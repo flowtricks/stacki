@@ -574,6 +574,8 @@ export function useFlushing(savers: ReturnType<typeof useSavers>, coreState: Ret
 
   // Autosave: a conflicted page simply stays unsaved (plan §7).
   const autosave = useCallback(() => Promise.all([pageSaver.flush(), fileSaver.flush()]), [fileSaver, pageSaver]);
+  // The same, with the page's first request sent before this returns (appHistory.ts saveNow).
+  const autosaveNow = useCallback(() => Promise.all([pageSaver.flushNow(), fileSaver.flush()]), [fileSaver, pageSaver]);
   // Everything else that flushes needs the edits on disk before it goes on:
   // navigating away, committing, reading lines back off the file. A conflicted
   // page's edits are not there, so the caller must stop rather than discard or
@@ -632,7 +634,7 @@ export function useFlushing(savers: ReturnType<typeof useSavers>, coreState: Ret
     },
     [flushSave, showToast, translate],
   );
-  return { autosave, dropPageHistory, flushSave, historyRef, leaveProject, pageLoadRef };
+  return { autosave, autosaveNow, dropPageHistory, flushSave, historyRef, leaveProject, pageLoadRef };
 }
 
 // Opening a page or a component file for editing.

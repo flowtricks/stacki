@@ -24,6 +24,7 @@ import type { EditBatchRequest, EditRequest } from '../../shared/engine/editRequ
 import { parsePageEditResult, type PageEditError, type PageEdited } from '../../shared/ipc/pageSave';
 import { parsePreviewVerdict, type PreviewRender, type PreviewVerdict } from '../../shared/page/previewToken';
 import type { Result } from '../../shared/core/result';
+import { editTrace } from '../lib/editTrace';
 
 export interface PageChangeEvent {
   readonly external: boolean;
@@ -123,7 +124,11 @@ export function watchProject(projectPath: string): Promise<boolean> {
 export function editProjectPage(request: EditRequest): Promise<Result<PageEdited, PageEditError>> {
   const payload = parseIpcPayload('page:edit', request);
   return sendPageEditWithRetry(payload, {
-    send: (attempt) => window.avb.editPage(attempt).then(parsePageEditResult),
+    send: (attempt) =>
+      window.avb.editPage(attempt).then((reply: unknown) => {
+        editTrace.mark('ipc answered');
+        return parsePageEditResult(reply);
+      }),
   });
 }
 

@@ -21,6 +21,7 @@ import { sendCode } from './codeEdits';
 import { carryHandles, seedOf } from './nodeHandles';
 import { recordWrite, recordNoChange, sendGesture, type EditDrafts, type EditGesture, type EditsRecord, type PageOrigin, type QueueEntry } from './pageEdits';
 import type { EntrySent } from './pagePersistence';
+import { editTrace } from '../lib/editTrace';
 import { saveStateBase, saveStateFailed, saveStateNeedsWrite, saveStateRefused, saveStateStarted, type SaveState } from './saveState';
 
 export interface SenderDeps {
@@ -106,6 +107,7 @@ async function sendGestureEntry(deps: SenderDeps, path: string, entry: Extract<Q
     deps.update(path, (current) => withSave(current, failed(current.save, 'The page’s text is not saved yet.')));
     return { tag: 'failed', error: new Error('The page’s text is not saved yet.') };
   }
+  editTrace.mark('edit sent');
   const sent = await sendGesture({
     path,
     origin,
@@ -116,8 +118,10 @@ async function sendGestureEntry(deps: SenderDeps, path: string, entry: Extract<Q
   });
   switch (sent.tag) {
     case 'applied':
+      editTrace.mark('edit replied');
       refusals.applied(entry.gesture);
       settle(deps, path, advanced(origin, sent.replies, entry.gesture));
+      editTrace.mark('reply installed');
       if (entry.gesture.urgency === true && sent.replies.length > 0) {
         deps.onAppliedUrgentEdit?.();
       }

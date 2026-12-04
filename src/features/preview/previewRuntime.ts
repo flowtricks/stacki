@@ -14,7 +14,7 @@ import { parsePreviewMessage } from './previewMessages';
 import { loopChildPaths, outlineBoxPath, sameCopy, type Box } from './outlineBoxes';
 import { assert } from '../../../shared/core/assert';
 import { setModifiers } from '../../editor/heldModifiers';
-import { noteCanvasReady, noteCanvasRendered, receiveCanvasReply, setCanvasFrame } from '../../editor/canvasQuery';
+import { noteCanvasReady, noteCanvasRendered, openCanvasChannel, receiveCanvasReply, setCanvasFrame } from '../../editor/canvasQuery';
 import type { Digest } from '../../../shared/core/brand';
 import type { PreviewIteration } from '../../../shared/page/previewIteration';
 import { judgeEventToken, type PreviewRender, type PreviewVerdict } from '../../../shared/page/previewToken';
@@ -190,6 +190,8 @@ export function usePreviewRuntime(props: PreviewRuntimeProps, url: string | unde
   const registerFrame = useCallback((): void => {
     const frame = iframeRef.current?.contentWindow;
     setCanvasFrame(frame ?? undefined);
+    // Each load is a new document, which needs a port of its own (canvasQuery.ts).
+    openCanvasChannel();
     // The frame may have announced its rendering before this listener mounted.
     // The load handler repeats this handshake after the preload is ready.
     frame?.postMessage({ type: 'avb:request-render' }, '*');

@@ -73,3 +73,43 @@ test('a run that throws synchronously is a rejected answer, not a crash', async 
   await assert.rejects(coalesced.request(), /thrown before a promise/);
   await assert.rejects(coalesced.request(), /thrown before a promise/);
 });
+
+// requestNow (a discrete edit's save, src/app/state/appHistory.ts saveNow): an idle coordinator runs
+// the run's synchronous part inside the call, so a request the run sends before its first await has
+// left before the caller's task goes on to render. A busy one queues exactly as request does.
+test('requestNow starts an idle run inside the call', async () => {
+  const { runs, coalesced } = deferredRuns();
+  const answer = coalesced.requestNow();
+  assert.equal(runs.length, 1, 'the run began before requestNow returned, with no tick between');
+  assert.equal(coalesced.superseded(), false);
+  runs[0].resolve('now');
+  assert.equal(await answer, 'now');
+});
+
+test('requestNow on a busy coordinator joins the waiting run', async () => {
+  const { runs, coalesced } = deferredRuns();
+  const first = coalesced.requestNow();
+  const second = coalesced.requestNow();
+  assert.equal(coalesced.request(), second, 'request and requestNow share the one waiting run');
+  assert.equal(runs.length, 1, 'nothing starts while a run is in flight');
+  runs[0].resolve('first');
+  assert.equal(await first, 'first');
+  await tick();
+  assert.equal(runs.length, 2, 'the waiting run starts once the first settles');
+  runs[1].resolve('second');
+  assert.equal(await second, 'second');
+});
+
+test('a run that throws before its first await rejects requestNow and frees the coordinator', async () => {
+  let calls = 0;
+  const coalesced = createCoalescedRun(() => {
+    calls += 1;
+    if (calls === 1) {
+      throw new Error('synchronous failure');
+    }
+    return Promise.resolve('recovered');
+  });
+  await assert.rejects(coalesced.requestNow(), /synchronous failure/);
+  await tick();
+  assert.equal(await coalesced.requestNow(), 'recovered', 'the coordinator is idle again after the failure');
+});

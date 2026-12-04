@@ -11,6 +11,9 @@ import { assert } from '../../shared/core/assert';
 export interface CoalescedRun<T> {
   /** The result of a run that starts no earlier than this call. */
   readonly request: () => Promise<T>;
+  /** As `request`, but an idle coordinator starts the run in this call's own stack, not on a
+   * microtask: whatever the run does before its first await happens before this returns. */
+  readonly requestNow: () => Promise<T>;
   /** Whether a newer run waits behind the one running: a run can ask this
    * before publishing, so a result a newer one supersedes is never shown. */
   readonly superseded: () => boolean;
@@ -27,23 +30,26 @@ type Phase<T> = { readonly tag: 'idle' } | { readonly tag: 'running'; readonly w
 export function createCoalescedRun<T>(run: () => Promise<T>): CoalescedRun<T> {
   // The coordinator's one piece of state, owned here and never handed out.
   let phase: Phase<T> = { tag: 'idle' };
+  // Read through a call, so a check after `start` is not narrowed by the check before it.
+  const phaseTag = (): Phase<T>['tag'] => phase.tag;
   // A run starts the next one from its settled promise's callback, not from the stack:
   // each run starts on its own microtask, and at most one run waits.
   // eslint-disable-next-line stacki/bounded-recursion -- promise re-entry, not recursion
-  const start = (answer: Waiting<T>): void => {
+  const start = (answer: Waiting<T>, at: 'microtask' | 'now' = 'microtask'): void => {
     phase = { tag: 'running', waiting: undefined };
-    void Promise.resolve()
-      .then(run)
-      .then(answer.resolve, answer.reject)
-      .finally(() => {
-        assert(phase.tag === 'running', 'Only a started run ends');
-        const next = phase.waiting;
-        if (next === undefined) {
-          phase = { tag: 'idle' };
-        } else {
-          start(next);
-        }
-      });
+    // 'now' runs the run's synchronous part here: a save whose request must leave before a long
+    // render that this task ends with (src/app/state/appHistory.ts saveNow). A run that throws
+    // before its first await rejects the answer, as one started on a microtask would.
+    const begun: Promise<T> = at === 'now' ? startedNow(run) : Promise.resolve().then(run);
+    void begun.then(answer.resolve, answer.reject).finally(() => {
+      assert(phase.tag === 'running', 'Only a started run ends');
+      const next = phase.waiting;
+      if (next === undefined) {
+        phase = { tag: 'idle' };
+      } else {
+        start(next);
+      }
+    });
   };
   return {
     request: () => {
@@ -57,8 +63,27 @@ export function createCoalescedRun<T>(run: () => Promise<T>): CoalescedRun<T> {
       assert(phase.waiting === next, 'A request joins the one waiting run');
       return next.promise;
     },
+    requestNow: () => {
+      if (phase.tag === 'idle') {
+        const answer = waiting<T>();
+        start(answer, 'now');
+        assert(phaseTag() === 'running', 'A run started now is running');
+        return answer.promise;
+      }
+      const next = phase.waiting ?? waiting<T>();
+      phase = { tag: 'running', waiting: next };
+      return next.promise;
+    },
     superseded: () => phase.tag === 'running' && phase.waiting !== undefined,
   };
+}
+
+function startedNow<T>(run: () => Promise<T>): Promise<T> {
+  try {
+    return run();
+  } catch (error: unknown) {
+    return Promise.reject(error);
+  }
 }
 
 function waiting<T>(): Waiting<T> {

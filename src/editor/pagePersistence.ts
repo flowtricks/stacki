@@ -40,6 +40,8 @@ export interface PageSaverDeps {
 
 export interface PageSaver {
   readonly flush: () => Promise<FlushOutcome>;
+  /** As `flush`, but an idle saver sends its first entry before this returns (coalescedRun requestNow). */
+  readonly flushNow: () => Promise<FlushOutcome>;
   /** True while an entry is on its way to disk; its outcome is authoritative. */
   readonly writing: () => boolean;
 }
@@ -98,6 +100,7 @@ export function createPageSaver(deps: PageSaverDeps): PageSaver {
   const runs = createCoalescedRun(flushOnce);
   return {
     flush: () => runs.request(),
+    flushNow: () => runs.requestNow(),
     writing: () => phase.tag === 'writing',
   };
 }

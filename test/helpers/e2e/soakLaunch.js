@@ -39,7 +39,7 @@ const SITE_COPY_SKIP = new Set(['node_modules', '.astro', 'dist', '.stacki']);
 const REMOVE_ATTEMPTS_MAX = 8;
 const REMOVE_RETRY_MS = 250;
 const CLONE_TIMEOUT_MS = 180000;
-const RENDERER_TREE = Object.freeze(['src', 'shared', 'index.html', 'vite.config.mjs', 'tsconfig.json']);
+const RENDERER_TREE = Object.freeze(['src', 'shared', 'index.html', 'vite.config.mjs', 'tsconfig.json', 'scripts/build/rendererCsp.mts']);
 const ARCHIVE_BYTES_MAX = 512 * 1024 * 1024;
 const SIGNAL_EXIT_CODE = 130;
 const RENDERER_CACHE_NAME = 'vite-cache';
@@ -218,7 +218,11 @@ async function runSoak({ scenarioModule, options, keepDirectory, scrollbars = 'a
     renderer = await startRendererServer(rendererRoot, directory, { preTransformRequests: true });
     const env = { ...process.env, ASTRO_TELEMETRY_DISABLED: '1' };
     delete env.ELECTRON_RUN_AS_NODE;
-    env.VITE_DEV_SERVER_URL = renderer.url;
+    // `rendererSite: 'own'` serves the app page as `localhost`, another site than the canvas's 127.0.0.1, so
+    // Chromium gives the canvas a process of its own, as it does in the packaged app (a file:// page). On one
+    // site the two share a main thread, and the app's renders hold back the canvas's work: a timing made that
+    // way is not the app's (editLatency.js).
+    env.VITE_DEV_SERVER_URL = options.rendererSite === 'own' ? renderer.url.replace('//127.0.0.1:', '//localhost:') : renderer.url;
     env.STACKI_SOAK_PROJECT = project;
     env.STACKI_SOAK_USER_DATA = userData;
     env.STACKI_SOAK_SCENARIO = scenarioModule;

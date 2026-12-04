@@ -41,6 +41,7 @@ import { revertedSteps, reloadChangedPage } from '../model/appKeys';
 import { useCoreState } from './appLifecycle';
 import { useLifecycle, useSelectPage, useProjectMenu, useGoToUrl, useReload, useOpenComponent, useCommitPreview, useGitInfo } from './appNavigation';
 import { codeRootsKept } from '../../editor/codeRoots';
+import { editTrace } from '../../lib/editTrace';
 
 // Opening files, pages and components.
 export function useNavigation(coreState: ReturnType<typeof useCoreState>, lifecycle: ReturnType<typeof useLifecycle>) {
@@ -480,7 +481,7 @@ export function useScheduleSave(
   historyPush: ReturnType<typeof useHistoryPush>,
 ) {
   const { pageStateRef, saveTimer, setLeftTab, setPageState } = coreState;
-  const { autosave, editDrafts, showToast } = lifecycle;
+  const { autosave, autosaveNow, editDrafts, showToast } = lifecycle;
   const translate = useTranslate();
   const { scheduleSaveRef } = typedParse;
   const { pushEditHistory } = historyPush;
@@ -507,6 +508,7 @@ export function useScheduleSave(
         // Nothing is pending once this runs: the next request starts a timer
         // of its own rather than keeping one that has already fired.
         saveTimer.current = undefined;
+        editTrace.mark('save started');
         autosave().catch((error: unknown) => {
           if (pageStateRef.current.pageState?.save.tag !== 'failed') {
             showToast(translate('shell.save.failed', { message: cleanError(error) }), 'error', { key: TOAST_KEYS.pageSave });
@@ -518,6 +520,23 @@ export function useScheduleSave(
     [autosave, showToast, saveTimer, pageStateRef, translate],
   );
   scheduleSaveRef.current = scheduleSave;
+
+  // A discrete gesture's save, sent in the gesture's own task. Why not the timeout-0 above: that
+  // timer fires after React has rendered the whole editor for the edit, and on a large page on a
+  // slower Mac that render alone kept the write waiting hundreds of milliseconds
+  // (docs/perf/edit-latency.md). The request leaves at once (Electron's IPC does not wait for the
+  // task to end) and main writes while the editor renders. The caller has already put the edited
+  // page in pageStateRef, which is all the saver reads.
+  const saveNow = useCallback((): void => {
+    clearTimeout(saveTimer.current?.handle);
+    saveTimer.current = undefined;
+    editTrace.mark('save started');
+    autosaveNow().catch((error: unknown) => {
+      if (pageStateRef.current.pageState?.save.tag !== 'failed') {
+        showToast(translate('shell.save.failed', { message: cleanError(error) }), 'error', { key: TOAST_KEYS.pageSave });
+      }
+    });
+  }, [autosaveNow, showToast, saveTimer, pageStateRef, translate]);
 
   // The conflict notice's actions (plan §7). Reload lives in reloadFromDisk.
   // Review shows the unsaved version as text. Typed code already is text;
@@ -553,7 +572,7 @@ export function useScheduleSave(
     }
     setLeftTab('code');
   }, [editDrafts, pushEditHistory, showToast, pageStateRef, setLeftTab, setPageState, translate]);
-  return { reviewConflictInCode, scheduleSave };
+  return { reviewConflictInCode, saveNow, scheduleSave };
 }
 
 // Committing a gesture, and keeping the local version of a conflict.
@@ -566,7 +585,7 @@ export function useCommitEdit(
   const { editDrafts, setConflictReason, showToast } = lifecycle;
   const translate = useTranslate();
   const { canvasPathForRef, pageStateRef, propertySave, setPageState, typedCodeUnparsed } = coreState;
-  const { scheduleSave } = scheduleSaveScope;
+  const { saveNow, scheduleSave } = scheduleSaveScope;
   const { pushEditHistory } = historyPush;
 
   // Deliberate: the user saw the conflict and keeps the local text, so it now
@@ -633,17 +652,39 @@ export function useCommitEdit(
         showToast(translate('structure.code.returnedFixed'), 'error');
         return false;
       }
+      editTrace.mark('commit planned');
       const record = pushEditHistory(gesture.coalesceKey, step.files);
       const queued = editDrafts.addGesture(path, gesture, record);
       assert(queued === 'queued', 'A gesture inside the bound is queued');
       setPageState((current) => (current?.editable ? { ...current, model: gesture.apply(current.model), save: saveStateEdited(current.save) } : current));
-      scheduleSave(gesture.urgency);
+      if (gesture.urgency === true) {
+        // The edited page is in the ref now, as the update above will leave it, so the save can
+        // start before React renders it (saveNow). Queued after the update above, the saver's own
+        // state changes keep their order.
+        pageStateRef.current = { currentPage, pageState: { ...state, model: predicted, save: saveStateEdited(state.save) } };
+        saveNow();
+      } else {
+        scheduleSave(gesture.urgency);
+      }
       // The canvas shows what the edit does to nodes it already has (attributes, words, a tag, an element
       // that is updating) in this frame; an added or removed node is shown by the action that made it.
       showModelChangeOnCanvas(state.model, predicted, { structure: 'leave' }, (id) => canvasPathForRef.current(id));
+      editTrace.mark('commit shown');
       return true;
     },
-    [scheduleSave, pushEditHistory, propertySave.saving, editDrafts, typedCodeUnparsed, showToast, canvasPathForRef, pageStateRef, setPageState, translate],
+    [
+      saveNow,
+      scheduleSave,
+      pushEditHistory,
+      propertySave.saving,
+      editDrafts,
+      typedCodeUnparsed,
+      showToast,
+      canvasPathForRef,
+      pageStateRef,
+      setPageState,
+      translate,
+    ],
   );
   // The held gesture goes in with the next edit; a field that made none
   // (the pick was refused) leaves it to go in alone once the click is done,

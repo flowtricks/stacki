@@ -10,6 +10,7 @@ import { buildEdit } from '../documents/editRequests';
 import { previewEdit, previewEdits } from '../documents/editPreview';
 import { createProjectText } from '../documents/documentWrites';
 import { sameFilesystemPath } from '../lib/platform';
+import { yieldToSockets } from '../lib/yieldToSockets';
 import { assert } from '../../shared/core/assert';
 import { describeRejection, type RejectionReason } from '../../shared/engine/intent';
 import { decodeUtf8, encodeUtf8 } from '../../shared/core/span';
@@ -107,6 +108,8 @@ function registerPageReadHandlers({ ipcMain, documents, noteAppWrite }: Pick<Mai
     // config compiles the file before Vite announces the new stylesheet
     // (avbRecompile in the generated avb-morph plugin).
     noteAppWrite(pagePath);
+    // The dev server hears of the write before the reply's parse holds the loop (yieldToSockets.ts).
+    await yieldToSockets();
     const reply = { ...parsePageSource(pagePath, text), checksum: report.checksum };
     return { ok: true as const, ...reply, inverse: report.inverse };
   });
@@ -143,6 +146,7 @@ function registerPageReadHandlers({ ipcMain, documents, noteAppWrite }: Pick<Mai
     }
     assert(report.checksum === planned.value.checksum, 'The batch wrote the bytes it planned');
     noteAppWrite(pagePath);
+    await yieldToSockets();
     const reply = { ...parsePageSource(pagePath, text), checksum: report.checksum };
     // The batch's own splices, not the write's: that one is a diff of the two files.
     return { ok: true as const, ...reply, inverse: planned.value.inverse };

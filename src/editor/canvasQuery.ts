@@ -1,6 +1,7 @@
 import { assert } from '../../shared/core/assert';
 import { LIMITS } from '../../shared/core/limits';
 import { parseCanvasReply, type CanvasAnswer } from './canvasReply';
+import { VARIANT_MESSAGE_TYPES } from '../../shared/page/variantOverride';
 export const CANVAS_LIMITS = { pendingMax: 1024 } as const;
 interface QueryMessage {
   readonly type: 'avb:query';
@@ -57,6 +58,9 @@ export function setCanvasFrame(target: Pick<Window, 'postMessage'> | undefined):
     return;
   }
   frame = target || undefined;
+  // The port belonged to the old frame's document.
+  channel?.close();
+  channel = undefined;
   // A new document can't answer questions the old one was asked.
   for (const [, entry] of pending) {
     clearTimeout(entry.timer);
@@ -75,9 +79,66 @@ export function requestCanvasReports(): boolean {
   return tellCanvas({ type: 'avb:resend-reports' });
 }
 
+// The canvas's fast lane: a MessagePort entangled with the frame's current document. Why: a
+// window.postMessage to a frame in another process (the packaged app's canvas, a file:// page
+// framing http://127.0.0.1) leaves only once the sending task ends, and the task that commits an
+// edit ends with React's render of the whole editor (measured: 100 ms on a large page on a fast
+// Mac, several times that on a slower one). A port message leaves at once (0.2 ms with the sender
+// busy, docs/perf/edit-latency.md), so a change shown ahead of the write reaches the canvas before
+// the render instead of after it. The frame re-dispatches each one as the window message it
+// would have been (electron/preload/frameChannel.ts), so its listeners are unchanged.
+//
+// Only the shown-ahead family, the prop preview and the patch nudge go this way (CANVAS_FAST_TYPES), so
+// those keep their order among themselves; the morph client (the page's own world) hears the preview and
+// the nudge as it did, since a re-dispatched window event reaches every world.
+// A new document has no port: every load opens a fresh one (openCanvasChannel), and until a frame
+// takes it the port queues what is sent, in order.
+let channel: MessagePort | undefined = undefined;
+
+/** The message types that show (or take back) an edit ahead of its write. */
+export const CANVAS_FAST_TYPES: ReadonlySet<string> = new Set([
+  'avb:hide-pending',
+  'avb:optimistic-edit',
+  'avb:optimistic-insert',
+  'avb:optimistic-move',
+  'avb:class-patch',
+  'avb:insert-revert',
+  'avb:move-revert',
+  // A prop pick's preview and its hold (desktopPropPreview.ts, morphVariant.ts): sent in the pick's own
+  // task, they too waited for the render, and the canvas started the picked option's render late.
+  VARIANT_MESSAGE_TYPES.show,
+  VARIANT_MESSAGE_TYPES.cancel,
+  VARIANT_MESSAGE_TYPES.commit,
+  // The pull after a confirmed write (pageSender.ts onAppliedUrgentEdit).
+  'avb:patch-now',
+]);
+
+/** The canvas's document changed (a load): open a port to the new one. */
+export function openCanvasChannel(): void {
+  channel?.close();
+  channel = undefined;
+  if (frame === undefined) {
+    return;
+  }
+  const pair = new MessageChannel();
+  try {
+    frame.postMessage({ type: 'avb:canvas-channel' }, '*', [pair.port2]);
+    channel = pair.port1;
+  } catch {
+    pair.port1.close();
+  }
+}
+
+const fastType = (message: unknown): boolean =>
+  typeof message === 'object' && message !== null && 'type' in message && typeof message.type === 'string' && CANVAS_FAST_TYPES.has(message.type);
+
 /** Say something to the canvas that needs no answer. */
 export function tellCanvas(message: unknown): boolean {
   try {
+    if (channel !== undefined && fastType(message)) {
+      channel.postMessage(message);
+      return true;
+    }
     frame?.postMessage(message, '*');
     return !!frame;
   } catch {
