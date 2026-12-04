@@ -3,14 +3,16 @@
 //
 //   node --experimental-strip-types scripts/release/releasePlan.mts --sha=<sha> [--wait-minutes=45] [--force-tests=true|false]
 //
-// Decides one thing: must this workflow run the test suite itself, or did check.yml already pass
-// this exact commit on every platform? It writes `run_tests=true|false` to GITHUB_OUTPUT and the
-// reason to the job summary. Every build, package, signing, install and smoke step runs either
-// way; only the suites the Check run already ran on the same commit and the same three operating
-// systems are skipped.
+// Decides one thing: must this workflow run the test suite itself, or did the release gate already
+// pass this exact commit? It writes `run_tests=true|false` to GITHUB_OUTPUT and the reason to the
+// job summary. Every build, package, signing, install and smoke step runs either way.
+//
+// Since 1.4.25 the release gate is check.yml's static checks and Windows risk set on GitHub plus
+// the full suite locally (release:ship refuses to tag without the local gate's marker), so a green
+// check.yml on the tagged commit means the whole suite already passed for that code.
 //
 // Conservative by construction: the answer is `false` (skip) only for a completed, successful
-// check.yml run on exactly this SHA whose required jobs and shards are all green. A run still going
+// check.yml run on exactly this SHA whose required jobs are all green. A run still going
 // is waited for, within the bound. No run, a red run, a missing job, an API failure or a forced
 // override all answer `true`, which is today's behaviour.
 

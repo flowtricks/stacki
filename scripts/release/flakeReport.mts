@@ -1,11 +1,11 @@
 // Which test suites fail Check, and how often a failure is a flake: run by hand, read-only.
 //
-//   node --experimental-strip-types scripts/release/flakeReport.mts [--runs=100] [--json]
+//   node --experimental-strip-types scripts/release/flakeReport.mts [--runs=100] [--json] [--workflow=suite.yml|check.yml]
 //
 // `--json` prints every shard result instead of the table, for a question the table does not answer
 // (which failures came after a suite was last changed, say).
 //
-// It reads the last Check runs through the GitHub CLI (`gh api`, GET only), every attempt of
+// It reads the last full-suite runs (suite.yml; check.yml for history before 1.4.25) through the GitHub CLI (`gh api`, GET only), every attempt of
 // each, so a failure a re-run hid still counts. For each failed shard job it reads the job's log
 // and takes the suites the gate printed as `[k/n] FAIL <suite>`. A suite that failed on a commit
 // where the same platform's shard later passed with the code unchanged is a flake: the code did
@@ -113,7 +113,7 @@ export function tallySuites(results: readonly ShardResult[]): readonly SuiteTall
 
 export function formatTally(rows: readonly SuiteTally[], runs: number): string {
   const shown = rows.slice(0, FLAKE_REPORT_LIMITS.rowsPrintedMax);
-  const lines = [`Suite failures in the last ${runs} Check runs, every attempt (flakes: the same commit's shard also passed):`, ''];
+  const lines = [`Suite failures in the last ${runs} full-suite runs, every attempt (flakes: the same commit's shard also passed):`, ''];
   lines.push('| Failures | Flakes | Last | Platforms | Suite |', '|---|---|---|---|---|');
   for (const row of shown) {
     lines.push(`| ${row.failures} | ${row.flakes} | ${row.lastDay} | ${row.platforms.join(', ')} | ${row.suite} |`);
@@ -190,9 +190,13 @@ function main(): void {
   assert(Number.isSafeInteger(runs), '--runs is a whole number');
   assert(runs >= 1, '--runs is at least 1');
   assert(runs <= FLAKE_REPORT_LIMITS.runsMax, `--runs is at most ${FLAKE_REPORT_LIMITS.runsMax}`);
-  const listing = gh(`repos/${REPOSITORY}/actions/workflows/check.yml/runs?per_page=${runs}`);
+  // The shards ran in check.yml until 1.4.24 and in suite.yml (nightly and on demand) since.
+  const workflowFlag = process.argv.slice(2).find((argument) => argument.startsWith('--workflow='));
+  const workflowFile = workflowFlag === undefined ? 'suite.yml' : workflowFlag.slice('--workflow='.length);
+  assert(workflowFile === 'suite.yml' || workflowFile === 'check.yml', '--workflow is suite.yml or check.yml');
+  const listing = gh(`repos/${REPOSITORY}/actions/workflows/${workflowFile}/runs?per_page=${runs}`);
   if (listing === undefined) {
-    console.error('flakeReport: GitHub did not list the Check runs; try again.');
+    console.error('flakeReport: GitHub did not list the runs; try again.');
     process.exitCode = 1;
     return;
   }

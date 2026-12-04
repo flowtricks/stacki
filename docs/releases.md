@@ -1,27 +1,39 @@
 # Releasing Desktop, Studio, and create-stacki
 
-> Releasing is `npm run release:ship -- --confirm`; [release-runbook.md](./release-runbook.md) has the
-> stages and what to do when one stops, [release-speed.md](./release-speed.md) the design and its
-> measurements. This file is the history and rules reference.
+> Releasing is `npm run release:preflight`, then `npm run release:ship -- --confirm`;
+> [release-runbook.md](./release-runbook.md) has the stages and what to do when one stops,
+> [release-speed.md](./release-speed.md) the design and its measurements. This file is the history
+> and rules reference.
 
 These are separate publication paths. A successful `Check` run publishes nothing:
 
 - While the version on `main` is unreleased, every push starts `.github/workflows/candidate.yml`:
-  Desktop installers (signed, notarized), Linux install checks and the Studio browser test, kept as
-  that run's artifacts. A version tag starts `.github/workflows/release.yml`, which publishes exactly
-  those files, and only when Check and the candidate are green on the tag's commit.
+  Desktop installers (signed, notarized, and started on macOS, Windows and Linux by a smoke test),
+  Linux install checks and the Studio browser test, kept as that run's artifacts. A version tag
+  starts `.github/workflows/release.yml`, which publishes exactly those files, and only when Check
+  and the candidate are green on the tag's commit.
 - `.github/workflows/publish-create-stacki.yml` is dispatched from the same tested tag by
   `.github/workflows/release-post.yml` once the desktop release is public.
   See [create-stacki publication](./create-stacki.md) for authentication and registry verification.
 
-Run the fast checks and complete regression suite locally before pushing. Also run Studio's
-`npm run verify` and `npm run test:browser` against a disposable fixture workspace before tagging:
-the Desktop regression gate does not run that separate Studio browser scenario.
+**What blocks a release, since 1.4.25** (owner decision after 1.4.24, which took 7 rounds of the
+full suite on GitHub after a green local gate):
+
+| Where | What | Blocks the tag |
+|---|---|---|
+| Local (pre-push hook, `npm run release:preflight`) | The full gate, `npm test`; the Windows risk scan | Yes: `release:ship` refuses a commit whose tree has no local gate marker |
+| GitHub `Check` (`check.yml`) | Format, policy scan, Windows risk scan, type checks, desktop static checks, the Windows risk set (11 suites, `windowsRiskSuites.mts`) | Yes, green on the exact SHA |
+| GitHub `Candidate` (`candidate.yml`) | Build, sign, notarize, packaged-app smoke on macOS, Windows, Linux; update feeds | Yes, green on the exact SHA |
+| GitHub `Full suite` (`suite.yml`) and `Nightly` | The full suite on three platforms, the nightly tier | No: nightly and on demand; a red night opens an issue |
+
+Run the fast checks and complete regression suite locally before pushing (the pre-push hook does).
+Also run Studio's `npm run verify` and `npm run test:browser` against a disposable fixture workspace
+before tagging: the Desktop regression gate does not run that separate Studio browser scenario.
 
 **Current release flow:** `npm run release:ship` (`docs/release-runbook.md`) makes the bump as a
-GitHub commit and creates the tag only once Check and Candidate are green on that commit, so no local
-push happens. The next paragraph describes the older local path (`releaseGo.mts`, `prepare.mts`),
-which still works.
+GitHub commit and creates the tag only once Check and Candidate are green on that commit and the
+local gate passed on its code, so no local push happens. The next paragraph describes the older
+local path (`releaseGo.mts`, `prepare.mts`), which still works.
 
 Pushing a version tag runs the Linux preflight automatically: the `pre-push` hook runs it after the
 full gate has rebuilt `dist/`, and a failure stops the tag reaching GitHub, so no release build

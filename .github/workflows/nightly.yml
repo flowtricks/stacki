@@ -2,9 +2,10 @@ name: Nightly
 
 # The nightly tier (scripts/gate/testSuites.ts, `tier: 'nightly'`): endurance suites that prove the
 # app survives a long session rather than that one change is right, so they left the full gate,
-# Check's shards and the pre-push gate. They run here every night on all three platforms, and on
-# every release candidate (candidate.yml, whose final job needs them), so a release cannot ship past
-# a red one. A failed night opens an issue, or comments on the one already open, so it is seen.
+# the full suite's shards and the pre-push gate. They run here every night on all three platforms
+# and on demand. Since 1.4.25 they no longer block a release candidate (the owner's decision: the
+# Candidate proves the app builds and starts; suites run locally and nightly). A failed night opens
+# an issue, or comments on the one already open, so it is seen.
 # test/scripts/gate/testTiers.test.ts holds this wiring.
 
 on:
@@ -72,5 +73,5 @@ jobs:
           if [ -n "$existing" ]; then
             gh issue comment "$existing" --body "Failed again: $RUN_URL"
           else
-            gh issue create --title "$title" --body "The nightly tier failed: $RUN_URL. A release candidate runs the same suites and cannot be promoted while they fail."
+            gh issue create --title "$title" --body "The nightly tier failed: $RUN_URL. It does not block a release; fix it on main with a regression test."
           fi

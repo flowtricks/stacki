@@ -1,6 +1,94 @@
 # Release speed: build once, test once, promote
 
-## One screen
+## 1.4.25: the full suite leaves the release path (owner decision, Dec 3)
+
+**The decision.** The full suite no longer runs on GitHub for every push and never blocks a
+release. It runs locally (the pre-push hook, `npm run release:preflight`), and `release:ship`
+refuses to bump or tag code whose tree has no local gate marker. On GitHub the tag needs, on the
+exact SHA: `Check` (static checks, the Windows risk scan, and the **Windows risk set**, 11 suites)
+and `Candidate` (build, sign, notarize, and **start the real app on macOS, Windows and Linux**).
+The full suite runs nightly and on demand (`suite.yml`); a red night opens an issue.
+
+### One screen
+
+| | Before (measured, 1.4.24) | After (this change) |
+|---|---|---|
+| Rounds after a green local gate | **7** Check rounds on `main`, 01:21 to 13:17 UTC and still not tagged | **1 to 2** (estimate): only the Windows risk set and static checks can fail on GitHub |
+| One Check round | **18.5 to 32.1 min** wall (p50 19.5, 21 runs); 172 to 235 runner-minutes | **8 to 10 min** (estimate: static job p50 8.1 measured; Windows risk job about 5, unmeasured) |
+| Failures per round shown to the fixer | whatever the agent read first | **all of them**, one digest (`runDigest.mts`); round 1 = 11 jobs, 19 suite runs, 15 suites |
+| macOS queue on the Candidate build | **5 to 17 min** in 7 of 8 candidate runs (Check held 5 macOS jobs, the nightly tier 1) | **about 0** (estimate): Check holds no macOS runner; the Candidate's build is the only macOS job |
+| Candidate, bump to green | 18.8 to 35.2 min (p50 27) | **16 to 18 min** (estimate: build-mac 14.9 to 17.2 min unqueued, measured) |
+| Green Candidate to live | 1.2 to 1.5 min (release.yml, measured) | same |
+| Bump to live | 1.4.23: 55 min (one red round); 1.4.24: not live after 6 h 40 min | **about 20 min** (estimate) |
+| Smoke test of the real app | Linux only | **macOS, Windows, Linux** (macOS verified locally on a packaged build) |
+
+### Measurements (gh run list/view, Nov 30 to Dec 3)
+
+Check, 21 runs on `main` and pull requests; minutes; success jobs only for durations.
+
+| Job | p50 | max | Note |
+|---|---|---|---|
+| shard macOS 1 to 4 | 13.2 to 14.9 | 19.5 | plus queue: 5.1, 10.1 or 17.1 min in 12 of 21 runs (the 5-job macOS cap) |
+| shard Windows 1 to 4 | 11.8 to 16.5 | 17.6 | shard 2 is the slowest |
+| shard Ubuntu 1 to 4 | 8.8 to 9.9 | 12.3 | |
+| studio macOS / Windows / Ubuntu | 15.3 / 16.3 / 10.3 | 19.9 / 18.9 / 11.9 | Studio verify alone |
+| static (Ubuntu) | 8.1 | 11.7 | kept in Check |
+| policy | 5.0 | 6.3 | kept in Check |
+| whole run (wall) | 19.5 | 32.1 | green in **6 of 21** |
+
+Candidate, 8 building runs: build-mac 14.9 p50 (electron-builder 10.6 to 10.9 of it: sign and
+notarize both architectures), build-windows 5.5, build-linux 6.4, build-studio 10.6, nightly tier
+2.5 to 4.8. Release (promotion) 1.2 to 1.5 min. Release post 18 to 33 min, of which `wait-npm` was
+20.7 min in 1.4.23.
+
+### The 1.4.24 timeline (UTC, Dec 3)
+
+| Push | Check | Failed (suites) | Would block now? |
+|---|---|---|---|
+| 01:21 merge of 394 commits from 8 branches (`fe5f87d4e`) | 29 min, red | 19 suite runs in 8 jobs: 11 Windows-only classes (temp path, `--import`, `^`, npm shim, EBUSY/EPERM, file mode), 8 Chromium timing or layout (macOS, Ubuntu, Windows) | **Yes**, the 11 Windows-class suites (the Windows risk set is exactly these) |
+| 03:38 `2fec144d7` | 28 min, red | codeWindowReveal (macOS), fontChanges (Windows, icacls) | fontChanges only |
+| 04:27 `19269a1a8` | 21 min, red | folderDrop, codeWindowHoverPreview (macOS) | No |
+| 05:30 `92546aacf` | 18.5 min, red | richToolbar (macOS, UnknownVizError) | No |
+| 06:15 `c8a77f208` | 19 min, **green** | | |
+| 06:35 bump `749e28348` (version lines only) | 18.6 min, red | `npm ci` NuGet timeout (Ubuntu), appTheme, quickPull (Windows races) | No (and the NuGet download is now skipped) |
+| 11:20 `8c4ef0631` (after 4 h 26 min idle: an agent on a permission prompt) | 32 min, red (17 min macOS queue) | cmsTableRichCells (Ubuntu timing) | No |
+| 12:35 `673f986cf` | red, then a rerun | Studio verify (Windows); macOS 4/4 cancelled | No |
+
+The bump commit changed only version lines and still failed: by definition those three failures
+were flakes. Of 7 red rounds, 2 had a failure the new gate holds; both are Windows-only classes a
+Mac cannot see, which is why the Windows risk set stays on GitHub.
+
+### What changed
+
+| Change | Where | Saves (estimate) | Risk |
+|---|---|---|---|
+| Full suite off the release path; nightly and on demand | `check.yml` → `suite.yml`; `candidate.yml` loses `nightly-suites` | 5 of 7 rounds of 18 to 32 min | A platform-only timing bug ships and is found by the nightly run |
+| Windows risk set in Check (11 suites, about 2 min of suite time) | `windowsRiskSuites.mts`, `check.yml` | catches the 1.4.24 Windows class in round 1 | A new Windows class outside the set |
+| No macOS job in Check | `check.yml` | 5 to 17 min macOS queue on the Candidate | none |
+| Packaged-app smoke on macOS and Windows | `packagedSmoke.ts`, `candidate.yml` | a release that does not start on a platform | Windows step unverified until a rehearsal |
+| Local gate required to bump and tag | `localGate.mts`, `releaseShip.mts` | the full suite still guards every release | a release from another machine needs `release:preflight` there |
+| `release:preflight` | `releasePreflight.mts` | one command; 0 min when the push already ran the gate | none |
+| One digest of every failure | `runDigest.mts`, printed by `release:ship` | one fix commit per round instead of one per failure | none |
+| Windows risk scan (ratchet) | `windowsRiskScan.mts`, `windowsRiskBaseline.json`; Check and preflight | stops the old patterns coming back (160 known, 0 new allowed) | text scan, narrow rules |
+
+### What still goes wrong (honest)
+
+- **The Windows install smoke is unproven** until a Candidate rehearsal runs it (silent NSIS
+  install with `/S /D=`, then the CDP probe with PowerShell). The macOS smoke passed locally on an
+  unsigned packaged build; the signed one runs it first in CI.
+- **The Windows risk job's time is an estimate** (suite times measured on the Windows runner:
+  127 s in total; install and build added from the shard logs).
+- **Chromium timing flakes are not fixed**, only moved: they now fail the nightly run instead of a
+  release. `flakeReport.mts` (now reading `suite.yml`) lists them.
+- **The local gate is per machine.** `release:ship` from a clone that never ran the gate stops and
+  says `npm run release:preflight`.
+- **Studio's verify on Windows** (round 7) runs only nightly now.
+- Protected-file follow-ups (the pre-push tag shortcut, AGENTS.md, enforcement.md, CLAUDE.md) are
+  exact diffs in [release-workflow-approvals.md](./release-workflow-approvals.md), not applied.
+
+## History: the Nov 17 design (build once, test once, promote)
+
+### One screen (Nov 17)
 
 | | Before (measured, Nov 11 to 17) | After (this design) |
 |---|---|---|

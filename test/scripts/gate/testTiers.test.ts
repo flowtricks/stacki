@@ -1,7 +1,7 @@
 // Goal: moving a suite out of the every-run gate never makes it stop running. Every suite is in
 // exactly one tier; the every-run tier is what the full gate, Check's shards and the pre-push gate
-// run; the nightly tier runs every night on all three platforms (nightly.yml) and on every release
-// candidate, whose final job, the one promotion reads, needs it (candidate.yml).
+// run; the nightly tier runs every night on all three platforms (nightly.yml); since 1.4.25 no
+// suite blocks a release candidate (candidate.yml builds and smoke-tests only).
 // Methodology: properties over the real suite list (the tiers partition it, the nightly tier is the
 // suites testSuites.ts marks and nothing else, every shard of the every-run tier leaves nightly
 // suites out), the gate plan for a nightly run, and the real workflow files parsed with the YAML
@@ -104,18 +104,18 @@ test('nightly.yml runs the nightly tier every night on all three platforms and r
   assert.ok(runsOf(report).some((run) => run.includes('gh issue create')));
 });
 
-test('every release candidate runs the nightly tier on all three platforms before it can be promoted', () => {
+test('since 1.4.25 no suite blocks a release candidate: the nightly tier runs nightly, not in candidate.yml', () => {
   const jobs = workflowJobs('candidate.yml');
-  const nightly = mapping(jobs['nightly-suites'], 'nightly-suites');
-  assert.equal(nightly['if'], "needs.plan.outputs.build == 'true'", 'it runs whenever the candidate builds');
-  assert.deepEqual(platformsOf(nightly), PLATFORMS);
-  assert.ok(runsOf(nightly).some((run) => run.endsWith('npm test -- --tier=nightly')));
+  assert.equal(jobs['nightly-suites'], undefined);
+  for (const [name, job] of Object.entries(jobs)) {
+    assert.ok(!runsOf(job).some((run) => /\bnpm test\b/.test(run)), `${name}: the candidate builds and smoke-tests, it runs no suite`);
+  }
   const needs = mapping(jobs['candidate'], 'candidate')['needs'];
-  assert.ok(Array.isArray(needs) && needs.includes('nightly-suites'), 'the job promote.mts reads needs the nightly suites');
+  assert.ok(Array.isArray(needs) && !needs.includes('nightly-suites'));
 });
 
-test("Check's shards run the every-run gate, never the nightly tier", () => {
-  const runs = runsOf(workflowJobs('check.yml')['shard']);
+test("the full suite's shards run the every-run gate, never the nightly tier", () => {
+  const runs = runsOf(workflowJobs('suite.yml')['shard']);
   assert.ok(runs.some((run) => run.endsWith('npm test -- --shard=${{ matrix.shard }}/4')));
   assert.ok(!runs.some((run) => run.includes('--tier=')));
 });

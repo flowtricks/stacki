@@ -33,6 +33,7 @@ test('every workflow that installs packages skips the onnxruntime-node download 
   assert.ok(names.length <= WORKFLOWS_MAX, 'the workflows are bounded');
   const installing = names.filter((name) => INSTALLS.test(readFileSync(`.github/workflows/${name}`, 'utf8')));
   assert.ok(installing.includes('check.yml'), 'the Check workflow installs, so this test sees it');
+  assert.ok(installing.includes('suite.yml'), 'the full-suite workflow installs, so this test sees it');
   for (const name of installing) {
     const parsed: unknown = parse(readFileSync(`.github/workflows/${name}`, 'utf8'), { maxAliasCount: 0, uniqueKeys: true });
     assert.ok(typeof parsed === 'object' && parsed !== null, `${name} is a mapping`);

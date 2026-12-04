@@ -7,12 +7,14 @@
 // It is a state machine over facts read from GitHub (never from this working tree), so it can be
 // stopped and started again at any point and always picks up where the release is:
 //
+//   no local full gate for origin/main  -> stop: the full suite runs locally, not on GitHub (localGate.mts);
+//                                           `npm run release:preflight` runs it, then this resumes.
 //   version on origin/main is released  -> bump: a GitHub commit `chore(release): version X.Y.Z` on
 //                                           top of origin/main (releaseBump.mts). The push starts
 //                                           check.yml and candidate.yml on that commit, in parallel.
 //   candidate or Check still running     -> wait, one status line a minute, with the macOS queue
 //                                           called out at minute five (the one stage outside our control).
-//   a job failed                         -> the rerun policy (rerunPolicy.mts): one rerun of the failed
+//   a job failed                         -> one digest of every failed job and suite (runDigest.mts), and the rerun policy (rerunPolicy.mts): one rerun of the failed
 //                                           jobs when every failure is a known infrastructure flake on
 //                                           the first attempt; anything else stops with the job URLs.
 //                                           A real failure is fixed on main as an ordinary commit: the
@@ -28,12 +30,14 @@
 
 import { pathToFileURL } from 'node:url';
 import { assert } from '../policy/assert.mts';
+import { type LocalGate, type LocalGateProbe, PREFLIGHT_NEXT_STEP, proveLocalGate, systemLocalGateProbe } from './localGate.mts';
 import { type CandidateEvidence, candidateProblem, readCandidate } from './promote.mts';
 import { flowtricksEnvironment, systemCommandRunner, systemSleeper, type CommandRunner, type Sleeper } from './releaseCommands.mts';
 import { planRemoteBump, writeRemoteBump, writeRemoteTag } from './releaseBump.mts';
 import { parseRecord, readString } from './releaseJson.mts';
-import { parseRunJobs, splitFailedLog, parseAnnotations, decideRerun, type FailedJob, type RerunDecision } from './rerunPolicy.mts';
+import { decideRerun, type RerunDecision } from './rerunPolicy.mts';
 import { fail, ok, type Result } from './releaseResult.mts';
+import { digestRun, readRunAttempt, readUnfinishedJobs } from './runDigest.mts';
 import { listRuns, newestSince, type WorkflowRun } from './releaseRuns.mts';
 import { exactCheckProblem, readExactCheckRun, SOURCE_REPOSITORY, type CheckJob, type RunEvidence } from './releaseStatus.mts';
 import { latestReleasedVersion, nextPatchVersion, parseVersion } from './releaseVersion.mts';
@@ -69,6 +73,8 @@ export interface ShipFacts {
   readonly releaseRun: WorkflowRun | undefined;
   readonly published: boolean;
   readonly postRun: WorkflowRun | undefined;
+  // The full gate on this machine for origin's code (localGate.mts): it no longer runs on GitHub.
+  readonly localGate: LocalGate;
 }
 
 export type ShipStep =
@@ -146,7 +152,8 @@ function decidePost(facts: ShipFacts): ShipStep {
 
 function bumpStep(facts: ShipFacts, note: string | undefined): ShipStep {
   // The bump commit skips the local pre-push gate only because the code under it is proven: Check
-  // green on the exact base SHA now, and Check and Candidate green on the bump SHA before any tag.
+  // green and the local full gate passed (localGate.mts) on the exact base SHA now, and Check and
+  // Candidate green on the bump SHA before any tag.
   const base = facts.check;
   if (base === undefined) {
     return { kind: 'wait', reason: `Check has not started on ${facts.originSha.slice(0, 8)}; the bump waits for a green Check on the code it releases` };
@@ -163,6 +170,9 @@ function bumpStep(facts: ShipFacts, note: string | undefined): ShipStep {
   const baseProblem = exactCheckProblem(base);
   if (baseProblem !== undefined) {
     return { kind: 'stop', reason: `Check on ${facts.originSha.slice(0, 8)}: ${baseProblem}`, nextStep: REAL_FAILURE };
+  }
+  if (facts.localGate.kind === 'missing') {
+    return { kind: 'stop', reason: `nothing is bumped: ${facts.localGate.reason}.`, nextStep: PREFLIGHT_NEXT_STEP };
   }
   const latest = latestReleasedVersion(facts.tags.map((tag) => tag.name));
   if (!latest.ok) {
@@ -212,6 +222,10 @@ function decideCandidateStage(facts: ShipFacts): ShipStep {
   if (problem !== undefined) {
     return { kind: 'stop', reason: `Candidate: ${problem}`, nextStep: 'Run candidate.yml on main (Actions > Candidate > Run workflow, rehearsal unticked).' };
   }
+  // The full suite's proof is local since 1.4.25: no tag on a commit whose code never passed it.
+  if (facts.localGate.kind === 'missing') {
+    return { kind: 'stop', reason: `not tagged: ${facts.localGate.reason}.`, nextStep: PREFLIGHT_NEXT_STEP };
+  }
   return { kind: 'tag', version: facts.version, sha: facts.originSha };
 }
 
@@ -237,33 +251,10 @@ export function forecastText(elapsedMinutes: number, facts: Pick<ShipFacts, 'che
   }
   const queued = [...(facts.check?.jobs ?? []), ...(facts.candidate?.jobs ?? [])].filter((job) => job.status === 'queued');
   if (queued.length === 0) {
-    return 'forecast: every job has a runner; on track for the budget (p50 about 35 minutes to live, p95 under 60).';
+    return 'forecast: every job has a runner; on track for the budget (about 20 minutes from the bump to live, the Candidate macOS build being the longest job).';
   }
   const names = queued.map((job) => job.name).slice(0, 4);
   return `forecast: AT RISK, ${queued.length} job(s) still waiting for a GitHub runner at minute ${Math.floor(elapsedMinutes)} (${names.join(', ')}). GitHub capacity, not our code; nothing to do but wait (the runner wait is capped by GitHub, then the rerun policy retries once).`;
-}
-
-/** Failed, timed-out and runner-less jobs of one attempt, each with its failed log and annotations. */
-export function readUnfinishedJobs(runner: CommandRunner, runId: number, attempt: number): Result<readonly FailedJob[]> {
-  const jobsText = runner({ command: 'gh', argumentsList: ['run', 'view', String(runId), '--attempt', String(attempt), '--repo', SOURCE_REPOSITORY, '--json', 'jobs'] });
-  if (!jobsText.ok) {
-    return jobsText;
-  }
-  const jobs = parseRunJobs(jobsText.value);
-  if (!jobs.ok) {
-    return jobs;
-  }
-  // A job GitHub never found a runner for ends `cancelled`, with its reason only in an annotation.
-  const unfinished = jobs.value.filter((job) => job.conclusion === 'failure' || job.conclusion === 'timed_out' || job.conclusion === 'cancelled');
-  const log = runner({ command: 'gh', argumentsList: ['run', 'view', String(runId), '--attempt', String(attempt), '--repo', SOURCE_REPOSITORY, '--log-failed'], timeoutMs: 180_000 });
-  const byJob = log.ok ? splitFailedLog(log.value) : new Map<string, string>();
-  const result: FailedJob[] = [];
-  for (const job of unfinished) {
-    const annotationsText = runner({ command: 'gh', argumentsList: ['api', `repos/${SOURCE_REPOSITORY}/check-runs/${job.id}/annotations`] });
-    const annotations = annotationsText.ok ? parseAnnotations(annotationsText.value) : ok([]);
-    result.push({ id: job.id, name: job.name, text: `${byJob.get(job.name) ?? ''}${(annotations.ok ? annotations.value : []).join('\n')}\n` });
-  }
-  return ok(result);
 }
 
 function failureOf(runner: CommandRunner, run: { readonly id: number; readonly status: string; readonly conclusion: string | undefined }, attempt: number): Result<RerunDecision | undefined> {
@@ -275,19 +266,6 @@ function failureOf(runner: CommandRunner, run: { readonly id: number; readonly s
   }
   const jobs = readUnfinishedJobs(runner, run.id, attempt);
   return jobs.ok ? ok(decideRerun(attempt, jobs.value)) : jobs;
-}
-
-function runAttempt(runner: CommandRunner, runId: number): Result<number> {
-  const text = runner({ command: 'gh', argumentsList: ['run', 'view', String(runId), '--repo', SOURCE_REPOSITORY, '--json', 'attempt'] });
-  if (!text.ok) {
-    return text;
-  }
-  const record = parseRecord(text.value, 'run attempt');
-  if (!record.ok) {
-    return record;
-  }
-  const attempt = record.value['attempt'];
-  return typeof attempt === 'number' && Number.isSafeInteger(attempt) && attempt >= 1 ? ok(attempt) : fail('json-field', 'run attempt is not a positive integer');
 }
 
 export function parseRemoteTags(lsRemote: string): Result<readonly Tag[]> {
@@ -334,7 +312,7 @@ function readPublished(runner: CommandRunner, version: string): boolean {
 }
 
 /** Everything decideShip needs, read from GitHub. */
-export function gatherShipFacts(runner: CommandRunner): Result<ShipFacts> {
+export function gatherShipFacts(runner: CommandRunner, probe: LocalGateProbe): Result<ShipFacts> {
   const main = runner({ command: 'git', argumentsList: ['ls-remote', 'origin', 'refs/heads/main'] });
   if (!main.ok) {
     return main;
@@ -356,8 +334,9 @@ export function gatherShipFacts(runner: CommandRunner): Result<ShipFacts> {
     return tags;
   }
   const tag = tags.value.find((candidate) => candidate.name === `v${version.value}`);
+  const localGate = proveLocalGate(originSha, probe);
   if (tag !== undefined) {
-    return gatherTaggedFacts(runner, { originSha, version: version.value, tags: tags.value, tag });
+    return gatherTaggedFacts(runner, { originSha, version: version.value, tags: tags.value, tag, localGate });
   }
   const check = readExactCheckRun(originSha, runner);
   if (!check.ok) {
@@ -386,6 +365,7 @@ export function gatherShipFacts(runner: CommandRunner): Result<ShipFacts> {
     releaseRun: undefined,
     published: false,
     postRun: undefined,
+    localGate,
   });
 }
 
@@ -396,13 +376,13 @@ function withAttempt(runner: CommandRunner, run: { readonly id: number; readonly
   if (run.conclusion === 'success') {
     return ok(undefined);
   }
-  const attempt = runAttempt(runner, run.id);
+  const attempt = readRunAttempt(runner, run.id);
   return attempt.ok ? failureOf(runner, run, attempt.value) : attempt;
 }
 
 function gatherTaggedFacts(
   runner: CommandRunner,
-  known: { readonly originSha: string; readonly version: string; readonly tags: readonly Tag[]; readonly tag: Tag },
+  known: { readonly originSha: string; readonly version: string; readonly tags: readonly Tag[]; readonly tag: Tag; readonly localGate: LocalGate },
 ): Result<ShipFacts> {
   const runs = listRuns(runner, { repository: SOURCE_REPOSITORY, workflow: 'release.yml', event: undefined, commit: known.tag.sha });
   if (!runs.ok) {
@@ -444,6 +424,7 @@ function gatherTaggedFacts(
     releaseRun,
     published,
     postRun,
+    localGate: known.localGate,
   });
 }
 
@@ -453,6 +434,7 @@ export interface ShipDependencies {
   readonly sleeper: Sleeper;
   readonly now: () => number;
   readonly print: (line: string) => void;
+  readonly localGateProbe: LocalGateProbe;
 }
 
 export type ShipMode = 'look' | 'confirm';
@@ -463,7 +445,7 @@ export async function ship(mode: ShipMode, dependencies: ShipDependencies): Prom
   let forecastPrinted = false;
   let tagCreatedMs: number | undefined;
   for (let iteration = 0; iteration < SHIP_LIMITS.iterationsMax; iteration += 1) {
-    const facts = gatherShipFacts(dependencies.runner);
+    const facts = gatherShipFacts(dependencies.runner, dependencies.localGateProbe);
     if (!facts.ok) {
       dependencies.print(`ship: could not read the release state: ${facts.error.message}`);
       return 2;
@@ -499,6 +481,7 @@ export async function ship(mode: ShipMode, dependencies: ShipDependencies): Prom
         return 0;
       case 'stop':
         dependencies.print(`${stamp} STOPPED: ${step.reason}`);
+        printDigests(facts.value, dependencies);
         dependencies.print(`${stamp} next step: ${step.nextStep}`);
         return 1;
       case 'bump': {
@@ -563,6 +546,33 @@ export async function ship(mode: ShipMode, dependencies: ShipDependencies): Prom
   return 1;
 }
 
+/** The red Check and Candidate runs of these facts, newest attempt each. */
+export function failedRunIds(facts: Pick<ShipFacts, 'check' | 'candidate'>): readonly number[] {
+  const ids: number[] = [];
+  for (const evidence of [facts.check, facts.candidate]) {
+    if (evidence !== undefined && evidence.run.status === 'completed' && evidence.run.conclusion !== 'success') {
+      ids.push(evidence.run.id);
+    }
+  }
+  assert(ids.length <= 2, 'failedRunIds: at most Check and Candidate');
+  return ids;
+}
+
+// One list of every failed job and suite, so one fix commit can answer the whole run (1.4.24 took
+// a round per failure it read first). A digest that cannot be read is said, never guessed.
+function printDigests(facts: ShipFacts, dependencies: Pick<ShipDependencies, 'runner' | 'print'>): void {
+  for (const runId of failedRunIds(facts)) {
+    const digest = digestRun(dependencies.runner, runId, undefined);
+    if (!digest.ok) {
+      dependencies.print(`  digest of run ${runId} unavailable (${digest.error.message}); run: node --experimental-strip-types scripts/release/runDigest.mts --run=${runId}`);
+      continue;
+    }
+    for (const line of digest.value) {
+      dependencies.print(`  ${line}`);
+    }
+  }
+}
+
 export function parseShipArguments(argumentsList: readonly string[]): Result<ShipMode> {
   if (argumentsList.length === 0) {
     return ok('look');
@@ -581,8 +591,10 @@ async function main(argumentsList: readonly string[]): Promise<number> {
   }
   const bootstrap = systemCommandRunner(process.env);
   const environment = flowtricksEnvironment(process.env, bootstrap);
+  const runner = systemCommandRunner(environment);
   return ship(mode.value, {
-    runner: systemCommandRunner(environment),
+    runner,
+    localGateProbe: systemLocalGateProbe(process.cwd(), runner),
     writer: systemWriteRunner(environment),
     sleeper: systemSleeper,
     now: () => Date.now(),
