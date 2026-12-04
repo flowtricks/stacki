@@ -6,10 +6,10 @@
 //
 // Method: run under the Electron binary, because only Chromium lays out and zooms the canvas. The page is built as the
 // canvas page is: the real chrome styles and script (canvasChrome.ts) around groups and frames for a Button split by
-// variant and emphasis, each frame holding a 120 by 40 stand-in. The editor's messages are posted as the editor posts
+// variant and emphasis (six frames), five frames with no groups and nine in groups, each frame a 120 by 40 stand-in. The editor's messages are posted as the editor posts
 // them: the card's cover on the right (324 px, the card's width and inset), then each arrangement (row, column, wrap)
 // for every level, then Fit. After each, the probe waits (once per animation frame, bounded) until the world's
-// transform holds still, then reads the world's box on screen, each label's drawn width against its text's width at
+// transform holds still, then reads the box around what is drawn on screen (never the world's own padded box), each label's drawn width against its text's width at
 // its drawn font, and the crowded and hidden flags. Screenshots go to node_modules/.stacki-test/component-canvas-fit/.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -19,9 +19,10 @@ const { repoPath } = require('../../helpers/sources.js');
 
 const ID = '0f8fad5b-d9cb-469f-a165-70867728950e';
 const COVER_PX = 324;
+// CHROME_LIMITS.fitMarginScreenPx: the space Fit leaves between the frames and the room's edges, on screen.
+const MARGIN_PX = 24;
 const WINDOW = { width: 1200, height: 800 };
 const ARRANGEMENTS = ['row', 'column', 'wrap'];
-const VARIANTS = ['main', 'play'];
 const EMPHASES = ['primary', 'secondary', 'tertiary'];
 
 const ENTRY = `
@@ -30,17 +31,32 @@ import { CANVAS_LEVEL } from './shared/properties/componentCanvas';
 window.canvasPage = { styles: chromeStyles('dark'), script: chromeScript(${JSON.stringify(ID)}, 'dark'), level: CANVAS_LEVEL };
 `;
 
-function markup() {
-  const frame = (variant, emphasis) =>
-    `<stacki-frame data-frame="variant=${variant}&amp;emphasis=${emphasis}" data-label="size: medium"><div style="width:120px;height:40px;background:#2f80ff;border-radius:6px"></div></stacki-frame>`;
+// The canvases measured: the owner's Button split by variant and emphasis (six frames in groups), five frames with
+// no groups (a component with one varied prop) and nine in groups (three variants by three emphases).
+const SCENES = {
+  six: { variants: ['main', 'play'], emphases: EMPHASES },
+  five: { frames: ['xs', 'sm', 'md', 'lg', 'xl'] },
+  nine: { variants: ['main', 'play', 'ghost'], emphases: EMPHASES },
+};
+
+function frameMarkup(key, label) {
+  return `<stacki-frame data-frame="${key}" data-label="${label}"><div style="width:120px;height:40px;background:#2f80ff;border-radius:6px"></div></stacki-frame>`;
+}
+
+function markup(scene) {
+  if (scene.frames !== undefined) {
+    return scene.frames.map((size) => frameMarkup(`size=${size}`, `size: ${size}`)).join('');
+  }
   const inner = (variant) =>
-    EMPHASES.map(
-      (emphasis) =>
-        `<stacki-group data-group="variant=${variant}&amp;emphasis=${emphasis}" data-label="emphasis: ${emphasis}" data-depth="1">${frame(variant, emphasis)}</stacki-group>`,
-    ).join('');
-  return VARIANTS.map(
-    (variant) => `<stacki-group data-group="variant=${variant}" data-label="variant: ${variant}" data-depth="0">${inner(variant)}</stacki-group>`,
-  ).join('');
+    scene.emphases
+      .map(
+        (emphasis) =>
+          `<stacki-group data-group="variant=${variant}&amp;emphasis=${emphasis}" data-label="emphasis: ${emphasis}" data-depth="1">${frameMarkup(`variant=${variant}&amp;emphasis=${emphasis}`, 'size: medium')}</stacki-group>`,
+      )
+      .join('');
+  return scene.variants
+    .map((variant) => `<stacki-group data-group="variant=${variant}" data-label="variant: ${variant}" data-depth="0">${inner(variant)}</stacki-group>`)
+    .join('');
 }
 
 const PROBE = (directory) => `
@@ -65,7 +81,18 @@ const SETTLE = \`new Promise((resolve) => {
 })\`;
 const MEASURE = \`(() => {
   const context = document.createElement('canvas').getContext('2d');
-  const world = document.body.getBoundingClientRect();
+  // What is drawn: every top-level frame or group, with the caption room kept above a frame (its top margin, zoomed).
+  const zoom = Number((/scale\\\\(([0-9.]+)\\\\)/.exec(document.body.style.transform) || [0, 1])[1]);
+  const tops = [...document.body.children].filter((child) => child.matches('stacki-frame, stacki-group')).map((child) => {
+    const box = child.getBoundingClientRect();
+    return { left: box.left, right: box.right, top: box.top - parseFloat(getComputedStyle(child).marginTop) * zoom, bottom: box.bottom };
+  });
+  const world = {
+    left: Math.min(...tops.map((box) => box.left)),
+    right: Math.max(...tops.map((box) => box.right)),
+    top: Math.min(...tops.map((box) => box.top)),
+    bottom: Math.max(...tops.map((box) => box.bottom)),
+  };
   const labels = [...document.querySelectorAll('stacki-group, stacki-frame')].map((box) => {
     const before = getComputedStyle(box, '::before');
     context.font = before.fontWeight + ' ' + before.fontSize + ' ' + before.fontFamily;
@@ -86,7 +113,8 @@ app.whenReady().then(async () => {
   const results = [];
   const win = new BrowserWindow({ show: false, width: ${WINDOW.width}, height: ${WINDOW.height}, useContentSize: true, webPreferences: { backgroundThrottling: false } });
   try {
-    await win.loadFile(path.join(DIRECTORY, 'canvas.html'));
+   for (const scene of ${JSON.stringify(Object.keys(SCENES))}) {
+    await win.loadFile(path.join(DIRECTORY, 'canvas-' + scene + '.html'));
     const post = (message) => win.webContents.executeJavaScript('window.postMessage(' + JSON.stringify(Object.assign({ type: ${JSON.stringify('stacki:component-canvas')}, canvas: ${JSON.stringify(ID)} }, message)) + ', "*")');
     await post({ command: 'inset', right: ${COVER_PX} });
     for (const arrangement of ARRANGEMENTS) {
@@ -96,9 +124,10 @@ app.whenReady().then(async () => {
       await post({ command: 'zoom', action: 'fit' });
       const settled = await win.webContents.executeJavaScript(SETTLE);
       const measured = await win.webContents.executeJavaScript(MEASURE);
-      fs.writeFileSync(path.join(DIRECTORY, arrangement + '.png'), (await capturePageRetrying(win.webContents)).toPNG());
-      results.push({ arrangement, settled, ...measured });
+      fs.writeFileSync(path.join(DIRECTORY, scene + '-' + arrangement + '.png'), (await capturePageRetrying(win.webContents)).toPNG());
+      results.push({ arrangement: scene + ' ' + arrangement, settled, ...measured });
     }
+   }
     console.log('RESULT ' + JSON.stringify({ results }));
   } catch (error) {
     console.log('RESULT ' + JSON.stringify({ error: String((error && error.stack) || error) }));
@@ -115,7 +144,7 @@ function check(result) {
     failures.push(`${where}: the canvas never held still`);
   }
   const { world } = result;
-  if (world.left < -0.5 || world.right > room + 0.5 || world.top < -0.5 || world.bottom > WINDOW.height + 0.5) {
+  if (world.left < MARGIN_PX - 0.5 || world.right > room - MARGIN_PX + 0.5 || world.top < MARGIN_PX - 0.5 || world.bottom > WINDOW.height - MARGIN_PX + 0.5) {
     failures.push(`${where}: the fitted frames leave the room beside the card: ${JSON.stringify(world)} in ${room}x${WINDOW.height}`);
   }
   const centreX = (world.left + world.right) / 2;
@@ -123,7 +152,11 @@ function check(result) {
   if (Math.abs(centreX - room / 2) > 1 || Math.abs(centreY - WINDOW.height / 2) > 1) {
     failures.push(`${where}: the frames are off centre: (${centreX}, ${centreY}), not (${room / 2}, ${WINDOW.height / 2})`);
   }
-  const tight = Math.abs(world.right - world.left - room) <= 1 || Math.abs(world.bottom - world.top - WINDOW.height) <= 1 || result.scale >= 2 - 0.001;
+  // The largest zoom: the drawn frames fill the room less Fit's margin one way or the other, or Fit's cap is reached.
+  const tight =
+    Math.abs(world.right - world.left - (room - 2 * MARGIN_PX)) <= 1 ||
+    Math.abs(world.bottom - world.top - (WINDOW.height - 2 * MARGIN_PX)) <= 1 ||
+    result.scale >= 2 - 0.001;
   if (!tight) {
     failures.push(`${where}: Fit is not at the largest zoom (scale ${result.scale}, drawn ${world.right - world.left}x${world.bottom - world.top})`);
   }
@@ -166,17 +199,19 @@ function check(result) {
   const sandbox = { window: {} };
   new Function('window', built.outputFiles[0].text)(sandbox.window);
   const page = sandbox.window.canvasPage;
-  const html =
-    '<!doctype html><html><head><meta charset="utf-8"><style>' +
-    page.styles +
-    '</style></head><body data-flow="column">' +
-    markup() +
-    '<script>window.canvasLevel = ' +
-    JSON.stringify(page.level) +
-    ';</script><script>' +
-    page.script +
-    '</script></body></html>';
-  fs.writeFileSync(path.join(directory, 'canvas.html'), html);
+  for (const [name, scene] of Object.entries(SCENES)) {
+    const html =
+      '<!doctype html><html><head><meta charset="utf-8"><style>' +
+      page.styles +
+      '</style></head><body data-flow="column">' +
+      markup(scene) +
+      '<script>window.canvasLevel = ' +
+      JSON.stringify(page.level) +
+      ';</script><script>' +
+      page.script +
+      '</script></body></html>';
+    fs.writeFileSync(path.join(directory, `canvas-${name}.html`), html);
+  }
   const probe = path.join(directory, 'probe.js');
   fs.writeFileSync(probe, PROBE(directory));
   const environment = { ...process.env };

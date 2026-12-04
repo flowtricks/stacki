@@ -37,6 +37,11 @@ export const CHROME_LIMITS = {
    * canvas, never so far that it stops reading as the component it is.
    */
   fitZoomMax: 2,
+  /**
+   * The space Fit leaves on screen between the frames and each edge of the room beside the Frame settings card, so
+   * the outlines never touch the canvas's edges. On screen, whatever the zoom.
+   */
+  fitMarginScreenPx: 24,
   /** Rounds Fit takes to settle a zoom and the label room that zoom needs (each round changes the layout's width). */
   fitRoundsMax: 6,
   /**
@@ -363,28 +368,69 @@ export function chromeScript(id: string, theme: 'light' | 'dark' = 'dark'): stri
   // their size on screen, so the room they need in the layout depends on the zoom: each round makes the room for the
   // zoom the last one chose and fits again, first with labels at full size, else at the least size they shrink to.
   // A canvas whose labels cannot fit at any zoom keeps the last round's, its labels then shrinking as they do anyway.
+  //
+  // It fits what is drawn, not the world's own box: the world keeps padding around the frames, and a wrapped row leaves
+  // it as wide as the wrap width however short its rows end, so fitting the world left the frames small and off to one
+  // side (owner report: a Button wrapped at 64%, empty space beside it).
   function fit() {
     var boxWidth = window.innerWidth, boxHeight = window.innerHeight;
+    var margin = ${String(CHROME_LIMITS.fitMarginScreenPx)};
     var room = Math.max(boxWidth - insetRight, boxWidth / 3);
     if (!room || !boxHeight) return;
+    var roomWidth = Math.max(room - 2 * margin, 1), roomHeight = Math.max(boxHeight - 2 * margin, 1);
     var types = [1, ${String(CHROME_LIMITS.labelScaleMin)}], chosen = null;
     for (var t = 0; t < types.length && !chosen; t++) {
       labelRoom = 1;
       captionRoom();
       for (var round = 0; round < ${String(CHROME_LIMITS.fitRoundsMax)}; round++) {
-        var width = world.offsetWidth, height = world.offsetHeight;
-        if (!width || !height) return;
-        var scale = clamp(Math.min(room / width, boxHeight / height), ZOOM_MIN, ${String(CHROME_LIMITS.fitZoomMax)});
+        var drawn = contentBox();
+        if (!drawn) return;
+        var scale = clamp(Math.min(roomWidth / drawn.width, roomHeight / drawn.height), ZOOM_MIN, ${String(CHROME_LIMITS.fitZoomMax)});
         var need = Math.max(1, types[t] / scale);
-        if (need <= labelRoom + 0.001) { chosen = { scale: scale, width: width, height: height }; break; }
+        if (need <= labelRoom + 0.001) { chosen = { scale: scale, box: drawn }; break; }
         // A little over what this zoom needs, so the slightly smaller zoom the wider layout brings still holds them.
         labelRoom = need * 1.02;
         captionRoom();
       }
     }
-    if (!chosen) chosen = { scale: clamp(Math.min(room / world.offsetWidth, boxHeight / world.offsetHeight), ZOOM_MIN, ${String(CHROME_LIMITS.fitZoomMax)}), width: world.offsetWidth, height: world.offsetHeight };
-    var drawnWidth = chosen.width * chosen.scale, drawnHeight = chosen.height * chosen.scale;
-    set({ scale: chosen.scale, x: Math.max((room - drawnWidth) / 2, 0), y: Math.max((boxHeight - drawnHeight) / 2, 0) });
+    if (!chosen) {
+      var last = contentBox();
+      if (!last) return;
+      chosen = { scale: clamp(Math.min(roomWidth / last.width, roomHeight / last.height), ZOOM_MIN, ${String(CHROME_LIMITS.fitZoomMax)}), box: last };
+    }
+    var box = chosen.box, scale = chosen.scale;
+    // Centred both ways in the room: the drawn box's own middle on the room's middle. Applying a zoom writes the
+    // captions' room for it (frameSizes), which moves what is drawn a little, so the box is read again after each and
+    // the view set again from it, a bounded few times, until it holds.
+    for (var settle = 0; settle < ${String(CHROME_LIMITS.fitRoundsMax)}; settle++) {
+      set({ scale: scale, x: (room - box.width * scale) / 2 - box.left * scale, y: (boxHeight - box.height * scale) / 2 - box.top * scale });
+      var again = contentBox();
+      if (!again) return;
+      if (Math.abs(again.width - box.width) < 0.01 && Math.abs(again.height - box.height) < 0.01 && Math.abs(again.left - box.left) < 0.01 && Math.abs(again.top - box.top) < 0.01) break;
+      box = again;
+      scale = Math.min(scale, clamp(Math.min(roomWidth / box.width, roomHeight / box.height), ZOOM_MIN, ${String(CHROME_LIMITS.fitZoomMax)}));
+    }
+  }
+  // The box around everything drawn on the world, in its own (unzoomed) pixels: each top-level frame or group with the
+  // room kept above it for its caption (its top margin). Undefined while nothing is laid out.
+  function contentBox() {
+    var left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+    var children = world.children;
+    for (var i = 0; i < children.length; i++) {
+      var child = children[i];
+      if (child.tagName !== 'STACKI-FRAME' && child.tagName !== 'STACKI-GROUP') continue;
+      if (!child.offsetWidth && !child.offsetHeight) continue;
+      var style = getComputedStyle(child);
+      left = Math.min(left, child.offsetLeft);
+      top = Math.min(top, child.offsetTop - (parseFloat(style.marginTop) || 0));
+      right = Math.max(right, child.offsetLeft + child.offsetWidth);
+      bottom = Math.max(bottom, child.offsetTop + child.offsetHeight);
+    }
+    if (!(right > left) || !(bottom > top)) {
+      if (!world.offsetWidth || !world.offsetHeight) return null;
+      return { left: 0, top: 0, width: world.offsetWidth, height: world.offsetHeight };
+    }
+    return { left: left, top: top, width: right - left, height: bottom - top };
   }
   function zoomAt(scale, x, y) {
     moved = true;
