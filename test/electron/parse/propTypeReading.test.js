@@ -48,7 +48,9 @@ test('functions and types no field can fill are code-only', () => {
   assert.deepEqual(normalizeType('(() => void) | undefined'), { type: 'other', codeKind: 'function' });
   assert.deepEqual(normalizeType('<T>(value: T) => T'), { type: 'other', codeKind: 'function' });
   assert.deepEqual(normalizeType('Function'), { type: 'other', codeKind: 'function' });
-  for (const opaque of ['any', 'unknown', 'object', '{}', 'symbol', 'bigint', 'Promise<string[]>', 'Map<string, number>']) {
+  // `object` is fields a designer names (a record of anything), no longer code only.
+  assert.deepEqual(normalizeType('object'), { type: 'other' });
+  for (const opaque of ['any', 'unknown', '{}', 'symbol', 'bigint', 'Promise<string[]>', 'Map<string, number>']) {
     assert.deepEqual(normalizeType(opaque), { type: 'other', codeKind: 'opaque' }, opaque);
   }
   // Negative space: a parenthesised union is not a function (it is the

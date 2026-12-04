@@ -10,6 +10,7 @@ import { assert } from '../core/assert';
 import { LIMITS } from '../core/limits';
 import type { CodeKind, PropDefault, PropItemKind, PropItemVariant, PropShapeField, PropUnion, PropValueType, PropVariantTag } from './propSchema';
 import type { ComponentPropModel, PropControl, PropMember, PropModel, PropUsage } from './propModel';
+import { VALUE_SHAPE_LIMITS, type ValueShape } from './valueShape';
 
 /** The schema's own word for each kind of value a field takes. */
 export type SchemaFieldType = 'enum' | 'attrs' | 'code' | 'string' | 'number' | 'boolean' | 'other';
@@ -76,6 +77,8 @@ export function schemaTypeOf(control: PropControl): { readonly type: SchemaField
     case 'entry':
     case 'date':
     case 'image':
+    case 'record':
+    case 'union':
       return { type: 'other', codeKind: undefined };
     case 'code':
       switch (control.reason) {
@@ -188,12 +191,17 @@ export function valueTypeOf(control: PropControl): PropValueType | undefined {
       return { kind: 'date' };
     case 'image':
       return { kind: 'image' };
+    case 'record':
+    case 'union':
+      return { kind: 'shape', shape: valueShapeOf(control, 0) };
+    case 'list':
+      // A list of records (or of different shapes) is built by hand like one; a list of known objects keeps the list editor.
+      return control.item.kind === 'record' || control.item.kind === 'union' ? { kind: 'shape', shape: valueShapeOf(control, 0) } : undefined;
     case 'text':
     case 'number':
     case 'switch':
     case 'choice':
     case 'attributes':
-    case 'list':
     case 'group':
     case 'callback':
     case 'code':
@@ -203,6 +211,52 @@ export function valueTypeOf(control: PropControl): PropValueType | undefined {
       return exhaustive;
     }
   }
+}
+
+/** A control as the value shape a designer builds by hand (shared/properties/valueShape.ts). */
+export function valueShapeOf(control: PropControl, depth: number): ValueShape {
+  assert(depth <= VALUE_SHAPE_LIMITS.depthMax, 'valueShapeOf: the shape is no deeper than the model');
+  switch (control.kind) {
+    case 'text':
+      return { kind: 'text' };
+    case 'number':
+      return { kind: 'number' };
+    case 'switch':
+      return { kind: 'switch' };
+    case 'choice':
+      return { kind: 'choice', options: control.options.map((option) => option.value) };
+    case 'attributes':
+      return { kind: 'record', value: { kind: 'text' } };
+    case 'list':
+      return { kind: 'list', item: anyOrShape(control.item, depth) };
+    case 'group':
+      return {
+        kind: 'group',
+        fields: control.fields.map((field) => ({ name: field.name, shape: valueShapeOf(field.control, depth + 1), optional: field.presence === 'optional' })),
+      };
+    case 'record':
+      return { kind: 'record', value: control.value === undefined ? undefined : anyOrShape(control.value, depth) };
+    case 'union':
+      return { kind: 'union', branches: control.branches.map((branch) => valueShapeOf(branch, depth + 1)), off: control.off };
+    case 'callback':
+    case 'entry':
+    case 'date':
+    case 'image':
+    case 'code':
+      return { kind: 'code' };
+    default: {
+      const exhaustive: never = control;
+      return exhaustive;
+    }
+  }
+}
+
+// What a field or item holds: its shape, or undefined when the type says it may be anything.
+function anyOrShape(control: PropControl, depth: number): ValueShape | undefined {
+  if (control.kind === 'code' && (control.reason === 'opaque' || control.reason === 'untyped')) {
+    return undefined;
+  }
+  return valueShapeOf(control, depth + 1);
 }
 
 // The kind of a list's items when they are plain values, as the editor names it.
@@ -223,6 +277,8 @@ function itemKindOf(item: PropControl): PropItemKind | undefined {
     case 'entry':
     case 'date':
     case 'image':
+    case 'record':
+    case 'union':
     case 'code':
       return undefined;
     default: {
