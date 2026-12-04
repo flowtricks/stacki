@@ -85,5 +85,9 @@ export async function checkPreviewNavigation(page: Page) {
   await destination.waitFor();
   await destination.click();
   await page.keyboard.press('Escape');
+  // The label shows Home as soon as the preview lands there, before the Escape is handled: wait for the exit itself.
+  // The idle-pause check installs a fake clock next; an Escape still on its way through the preview frame then reports
+  // a visitor interaction after the clock jumps, and the session never pauses (about half of the 1.4.25 local runs).
+  await page.locator('.preview-mode').waitFor({ state: 'detached' });
   await page.locator('.page-switch-label').filter({ hasText: 'Home' }).waitFor();
 }

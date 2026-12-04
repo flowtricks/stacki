@@ -111,23 +111,40 @@ export function packagedRendererProbe(project: string, probe: SmokeProbe): strin
   })()`;
 }
 
+/**
+ * The debugger address of the app's own page among DevTools' targets, or undefined while it has not loaded. Only a page
+ * on file:// is the app (a packaged build loads dist/renderer/index.html with loadFile). Why: a new window is listed
+ * first as about:blank, and an evaluation sent to it fails with "Inspected target navigated or closed" the moment the
+ * app's page replaces it (the first Windows smoke, Candidate run 47370258233, lost that race in 0.7 s).
+ */
+export function appPageSocket(input: unknown): string | undefined {
+  assert.ok(Array.isArray(input), 'DevTools lists its targets as an array');
+  assert.ok(input.length <= SMOKE_LIMITS.targetsMax, 'Unexpected number of debug targets');
+  for (const target of input) {
+    const page = parseRecord(target);
+    if (page['type'] === 'page') {
+      const pageURL = page['url'];
+      assert.ok(typeof pageURL === 'string', 'A page target names its URL');
+      if (pageURL.startsWith('file:')) {
+        const url = page['webSocketDebuggerUrl'];
+        assert.ok(typeof url === 'string');
+        assert.ok(url.startsWith('ws://127.0.0.1:9222/'));
+        return url;
+      }
+    }
+  }
+  return undefined;
+}
+
 export async function rendererSocket(): Promise<string> {
   for (let attempt = 0; attempt < SMOKE_LIMITS.socketAttemptsMax; attempt += 1) {
     const response = await fetch('http://127.0.0.1:9222/json/list', {
       signal: AbortSignal.timeout(1000),
     }).catch(() => undefined);
     if (response?.ok) {
-      const input: unknown = await response.json();
-      assert.ok(Array.isArray(input));
-      assert.ok(input.length <= SMOKE_LIMITS.targetsMax, 'Unexpected number of debug targets');
-      for (const target of input) {
-        const page = parseRecord(target);
-        if (page['type'] === 'page') {
-          const url = page['webSocketDebuggerUrl'];
-          assert.ok(typeof url === 'string');
-          assert.ok(url.startsWith('ws://127.0.0.1:9222/'));
-          return url;
-        }
+      const url = appPageSocket(await response.json());
+      if (url !== undefined) {
+        return url;
       }
     }
     await delay(SMOKE_LIMITS.socketDelayMs);
