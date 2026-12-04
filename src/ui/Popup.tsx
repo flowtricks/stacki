@@ -296,7 +296,8 @@ const FIRST_CONTROL =
  */
 function firstFocusOnControl(content: HTMLElement | undefined): void {
   const focused = document.activeElement;
-  if (content === undefined || !(focused instanceof HTMLElement) || !content.contains(focused)) {
+  // The window's own constructor, as the cleanup above reads it: the renderer suites' jsdom defines no global HTMLElement.
+  if (content === undefined || !(focused instanceof window.HTMLElement) || !content.contains(focused)) {
     return;
   }
   if (focused.closest(NEVER_FIRST_FOCUS) === null) {
