@@ -1,6 +1,6 @@
 // The single-value controls of a Config row: a switch, a choice, a short text and a number. Each shows the value
 // in effect as plain words: what the config writes, else Astro's default (selected in a dropdown, the placeholder
-// of a field), never a "Default:" prefix; the row's changed dot and its reset say whether it is the default. A
+// of a field), never a "Default:" prefix; the row's blue set label (and its reset menu) says whether it is the default. A
 // control never writes: it proposes a change, the screen reviews it first. Typed text is checked against the
 // option's own rules on commit; a value that fails is refused with a toast.
 import { useEffect, useState, type KeyboardEvent } from 'react';
@@ -43,9 +43,19 @@ export function ChoiceControl({ option, view, disabled, propose }: ControlProps)
   // names the default in words ("Astro decides", "Not set") and stands for "nothing written".
   const fallback = choices.find((choice) => choice === option.fallback);
   const shown = written ?? fallback;
+  // Choices with a second line read as the result they give, with Astro's default marked.
+  const descriptions = option.curated?.choiceDescriptions;
   const options = [
     ...(fallback === undefined ? [{ value: UNSET, label: fallbackText(translate, option) }] : []),
-    ...choices.map((choice) => ({ value: JSON.stringify(choice), label: choiceText(translate, option, { choice }) })),
+    ...choices.map((choice) => {
+      const description = descriptions?.[String(choice)];
+      return {
+        value: JSON.stringify(choice),
+        label: choiceText(translate, option, { choice }),
+        ...(description === undefined ? {} : { description: translate(description) }),
+        ...(descriptions !== undefined && choice === fallback ? { hint: translate('config.choice.default') } : {}),
+      };
+    }),
   ];
   const value = shown === undefined ? UNSET : JSON.stringify(shown);
   return (
@@ -54,6 +64,7 @@ export function ChoiceControl({ option, view, disabled, propose }: ControlProps)
       className="settings-dropdown"
       value={value}
       options={options}
+      optionLayout={descriptions === undefined ? 'line' : 'stacked'}
       disabled={disabled}
       onChange={(next) => {
         if (next !== value) {

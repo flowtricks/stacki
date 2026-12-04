@@ -79,10 +79,17 @@ export const CURATED_SITE: readonly CuratedOption[] = [
   {
     path: 'build.format',
     group: 'site',
+    // Told as the address a designer sees for an About page (owner feedback, 2026-12-04: "Page files" was confusing).
     label: 'site.field.buildFormat',
     help: 'site.field.buildFormatHelp',
     siteField: 'buildFormat',
+    synonyms: ['url', 'address', 'addresses', '.html', 'folder', 'page files'],
     choiceLabels: { directory: 'site.choice.buildFormat.directory', file: 'site.choice.buildFormat.file', preserve: 'site.choice.buildFormat.preserve' },
+    choiceDescriptions: {
+      directory: 'site.choice.buildFormat.directoryHelp',
+      file: 'site.choice.buildFormat.fileHelp',
+      preserve: 'site.choice.buildFormat.preserveHelp',
+    },
   },
   {
     path: 'build.inlineStylesheets',

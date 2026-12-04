@@ -16,10 +16,12 @@ export const messages = {
   'site.block.configUnreadable': 'No se puede leer astro.config',
   'site.block.configUnreadableHelp': 'Tu astro.config es demasiado grande o tiene un error, así que Stacki no lo cambiará. Arréglalo primero como código.',
   'site.cancel': 'Cancelar',
-  'site.changedCue': 'Cambiado respecto al valor predeterminado de Astro',
-  'site.choice.buildFormat.directory': 'Carpetas (about/index.html)',
-  'site.choice.buildFormat.file': 'Archivos (about.html)',
-  'site.choice.buildFormat.preserve': 'Como se llaman en src/pages',
+  'site.choice.buildFormat.directory': '/about/', // same
+  'site.choice.buildFormat.directoryHelp': 'Cada página tiene su propia carpeta',
+  'site.choice.buildFormat.file': '/about.html', // same
+  'site.choice.buildFormat.fileHelp': 'Las direcciones terminan en .html',
+  'site.choice.buildFormat.preserve': 'Igual que mis nombres de archivo',
+  'site.choice.buildFormat.preserveHelp': 'about.astro → /about.html, about/index.astro → /about/', // same
   'site.choice.imageLayout.constrained': 'Limitada',
   'site.choice.imageLayout.fixed': 'Tamaño fijo',
   'site.choice.imageLayout.fullWidth': 'Ancho completo',
@@ -46,9 +48,8 @@ export const messages = {
   'site.field.base': 'Ruta base',
   'site.field.baseHelp':
     'Úsala solo si el sitio vive en una carpeta de su dominio, como example.com/docs. Cada página y archivo pasa a estar debajo, así que los enlaces escritos desde / pueden romperse.',
-  'site.field.buildFormat': 'Archivos de página',
-  'site.field.buildFormatHelp':
-    'Cómo se guardan las páginas al construir el sitio. Las carpetas dan direcciones que terminan en /; los archivos dan direcciones como about.html.',
+  'site.field.buildFormat': 'Direcciones de página',
+  'site.field.buildFormatHelp': 'Cómo terminan las direcciones de tus páginas una vez publicado el sitio.',
   'site.field.checkOrigin': 'Comprobar de dónde vienen los formularios',
   'site.field.checkOriginHelp':
     'Rechaza envíos de formularios de otros sitios web en páginas creadas bajo demanda. Déjalo activado salvo que tu alojamiento necesite otra cosa.',

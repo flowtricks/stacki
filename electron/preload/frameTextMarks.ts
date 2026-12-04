@@ -33,6 +33,7 @@ import { pointOnWords } from './frameTextSelection';
 import {
   NO_PICK,
   isPickedWords,
+  keyOf,
   pickAfterClick,
   pickAfterRedraw,
   preferredWords,
@@ -237,11 +238,25 @@ function wordsToPick(source: MarkSource, at: { readonly x: number; readonly y: n
 // The picked words among the marked ones: the element clicked, else (a patch replaced it) the first that reads the same text.
 function keptPick(shown: readonly Words[], picked: WordsPick): Words | undefined {
   const same = shown.filter((words) => isPickedWords(words, picked));
-  const kept = same.find(({ element }) => element === picked.element) ?? same[0];
+  // A prop printed as HTML (`set:html={title}` with `<br>`s and an `<em>`) is one target per text node (`#0`, `#1`, ...), and
+  // its element is marked once, by its first segment: the segment clicked before the selection arrived is that same element,
+  // so it stays picked as it.
+  const kept = same.find(({ element }) => element === picked.element) ?? same[0] ?? sameElementSegment(shown, picked);
   if (kept?.kind === 'refused' && isInstanceRoot(kept.element, kept.scope)) {
     return undefined;
   }
   return kept;
+}
+
+function sameElementSegment(shown: readonly Words[], picked: WordsPick): Words | undefined {
+  const found = shown.find((words) => words.kind === picked.kind && words.element === picked.element && segmentBase(keyOf(words)) === segmentBase(picked.key));
+  assert(found === undefined || found.element === picked.element, 'A segment kept is on the element clicked');
+  return found;
+}
+
+// A key without its HTML segment (`...|0.0.0#2` names the third text node of the element at `...|0.0.0`).
+function segmentBase(key: string): string {
+  return key.replace(/#\d+$/, '');
 }
 
 function wordsClicked(catalog: CanvasTextCatalog | undefined, clicked: WordsPick): Words | undefined {
@@ -493,9 +508,18 @@ function report(words: Words | undefined) {
     h: box.height,
     ...labelOf(words.element),
     ...(scope === undefined ? {} : { scope }),
+    // The prop the words print, so the app can show its field when they are picked.
+    ...propField(keyOf(words)),
     // Prop text with no string to write is the component's own. The app's parser requires an owner on every mark.
     ...(words.kind === 'refused' ? { kind: 'refused', owner: 'component' } : { owner: ownerOfWords(words) }),
   };
+}
+
+// The prop a catalog key names: `prop:<instance>:<name>:<path>`, after any content-scan prefix (`cms:1:`).
+const PROP_KEY = /(?:^|:)prop:[^:]+:([A-Za-z_$][\w$-]{0,127}):/;
+function propField(key: string): { readonly prop?: string } {
+  const name = PROP_KEY.exec(key)?.[1];
+  return name === undefined ? {} : { prop: name };
 }
 
 function boxOf(words: Words): DOMRect {

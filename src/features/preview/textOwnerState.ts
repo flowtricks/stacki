@@ -5,8 +5,8 @@
 //
 //   state       when                                                   owner outline
 //   none        no words of this instance hovered or picked            its ordinary outline
-//   field       the pointer is on its words, none picked, owner unselected  faint thick outline, no name tag
-//   selected    the same, the owner being the selection                its selected outline and tag, unchanged, no fill
+//   field       the pointer is on its words, none picked, owner unselected  its own hover (outline and fill), no name tag
+//   selected    the same, the owner being the selection                its selected outline and tag, unchanged, context fill
 //   resting     some of its words are picked, whatever the pointer is on  faint thick outline and a light name tag
 //   body-hover  its words are picked, the pointer is on its own body   the plain solid green hover and its tag
 //
@@ -54,9 +54,25 @@ export function ownerState(marks: TextMarks | undefined, outline: OwnerOutline):
 export function ownerClasses(marks: TextMarks | undefined, outline: OwnerOutline): string {
   const state = ownerState(marks, outline);
   const own = state === 'field' ? ' text-owner' : state === 'resting' ? ' text-owner owner-tag' : '';
+  const fill = keepsContextFill(marks, outline) ? ' context-fill' : '';
   if (outline.slot !== 'sel') {
-    return own;
+    return `${own}${fill}`;
   }
   // Words picked make the selected instance their parent; the tint is only ever the body hover of the words' own owner.
-  return `${own}${state !== 'none' && marks?.picked?.scope === outline.path ? ' parent' : ''}${state === 'body-hover' ? ' tinted' : ''}`;
+  return `${own}${state !== 'none' && marks?.picked?.scope === outline.path ? ' parent' : ''}${state === 'body-hover' ? ' tinted' : ''}${fill}`;
+}
+
+/**
+ * Whether the owner keeps its faded context fill: its words are hovered or picked, and the pointer is somewhere inside it (on
+ * its body, or on any of its words). Computed from the owner of the picked words and the owner of the hovered target, never
+ * toggled by one hover event, so every combination keeps it: the instance hovered, its words hovered, its words picked with
+ * the pointer on other words of it, and its words picked with the pointer on its background.
+ */
+export function keepsContextFill(marks: TextMarks | undefined, outline: OwnerOutline): boolean {
+  if (outline.slot === 'highlight' || marks === undefined || !outline.ownable) {
+    return false;
+  }
+  const owns = marks.hover?.scope === outline.path || marks.picked?.scope === outline.path;
+  const pointerInside = outline.pointedAt || marks.hover?.scope === outline.path;
+  return owns && pointerInside;
 }

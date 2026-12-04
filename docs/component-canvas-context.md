@@ -88,10 +88,18 @@ A card's picture is rendered by the preview route (`electron/previewServer/compo
 it needs the same context, so the route's page reads it the same way: it fetches the page that first uses the
 component (else the home page, `previewContextRoute`), copies that page's stylesheets, its SVG definitions (cleaned as
 above) and its `<html>`/`<body>` classes, runs the project's own module scripts (`/src/…`, never inline or third-party
-ones), waits for them (bounded, `CONTEXT_MS_MAX`) and only then captures. The capture carries the definitions, and
-carries every picture, font and background as data: the editor showing a card is another origin than the dev server,
-and Astro's dev server refuses a cross-origin subresource (403), so an address would draw a broken image. Pictures are
-drawn at twice their size on the card, and the whole is bounded (`INLINE_CHARS_MAX`).
+ones), waits for them (bounded, `CONTEXT_MS_MAX`) and only then reports.
+
+A card is that page, live, in a frame of the dev server inside the card (`InsertPreview.tsx`, `snapshotProducer.ts`):
+hover styles and scripts work as on the page, and the frame's own origin loads its pictures and fonts. Cards on screen
+load, three at a time; a card's frame stays while the palette is open, and when its card goes (a search hides it, the
+palette closes) it is moved, not reloaded, into a parking place (`previewTiles.ts`, bounded), so it shows again without
+loading. The card is painted with the page's `color-scheme` (a frame whose document says another scheme than the frame
+element is painted opaque, which drew a black box around a shaped button) and filled with the component's band colour,
+else the page's. The page also hands over a still snapshot, kept across sessions and shown until the live frame
+answers; it carries the definitions and every picture, font and background as data, since the editor is another origin
+than the dev server and Astro's dev server refuses it the files (403). Its pictures are drawn at twice their size on
+the card, and the whole is bounded (`INLINE_CHARS_MAX`).
 
 ## 2. A route of its own
 

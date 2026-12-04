@@ -15,10 +15,12 @@ export const messages = {
   'site.block.configUnreadable': 'astro.config を読み取れません',
   'site.block.configUnreadableHelp': 'astro.config が大きすぎるかエラーがあるため、Stacki は変更しません。先にコードとして修正してください。',
   'site.cancel': 'キャンセル',
-  'site.changedCue': 'Astro の初期設定から変更済み',
-  'site.choice.buildFormat.directory': 'フォルダー (about/index.html)',
-  'site.choice.buildFormat.file': 'ファイル (about.html)',
-  'site.choice.buildFormat.preserve': 'src/pages の名前のまま',
+  'site.choice.buildFormat.directory': '/about/', // same
+  'site.choice.buildFormat.directoryHelp': 'ページごとに専用のフォルダー',
+  'site.choice.buildFormat.file': '/about.html', // same
+  'site.choice.buildFormat.fileHelp': 'アドレスは .html で終わります',
+  'site.choice.buildFormat.preserve': 'ファイル名に合わせる',
+  'site.choice.buildFormat.preserveHelp': 'about.astro → /about.html, about/index.astro → /about/', // same
   'site.choice.imageLayout.constrained': '制限付き',
   'site.choice.imageLayout.fixed': '固定サイズ',
   'site.choice.imageLayout.fullWidth': '全幅',
@@ -45,9 +47,8 @@ export const messages = {
   'site.field.base': 'ベースパス',
   'site.field.baseHelp':
     'サイトがドメイン内のフォルダー (example.com/docs など) にある場合のみ使います。すべてのページとファイルがその下に移るため、/ から書いたリンクは壊れる可能性があります。',
-  'site.field.buildFormat': 'ページファイル',
-  'site.field.buildFormatHelp':
-    'サイトのビルド時にページをどう保存するかです。フォルダーでは / で終わるアドレス、ファイルでは about.html のようなアドレスになります。',
+  'site.field.buildFormat': 'ページのアドレス',
+  'site.field.buildFormatHelp': 'サイトを公開したあと、ページのアドレスがどう終わるかです。',
   'site.field.checkOrigin': 'フォームの送信元を確認',
   'site.field.checkOriginHelp':
     'リクエスト時に作成されるページで、他のウェブサイトからのフォーム送信を拒否します。ホストで必要な場合を除き、オンのままにしてください。',

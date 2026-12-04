@@ -142,6 +142,7 @@ async function readSites(
     return [];
   }
   const propOf = propReader(source.extraFrontmatter, props);
+  const derivedLocal = derivedLocals(source.extraFrontmatter, propOf);
   const imported = new Set(source.imports.map((declaration) => declaration.name));
   const rel = context.relative(component.path);
   const walked = templateNodes(source.nodes);
@@ -151,22 +152,31 @@ async function readSites(
   const derivedFrom = (expression: string): DerivedFrom => ({ expression: propName(expression), file: rel });
   for (const { node, parent } of walked) {
     const shown =
-      printedSite(node, parent, { propOf, pathOf, derivedFrom }) ??
-      htmlSite(node, parent, { propOf, pathOf, imported, derivedFrom }) ??
-      loopSite(node, parent, { propOf, pathOf, derivedFrom });
+      printedSite(node, parent, { propOf, derivedLocal, pathOf, derivedFrom }) ??
+      htmlSite(node, parent, { propOf, derivedLocal, pathOf, imported, derivedFrom }) ??
+      loopSite(node, parent, { propOf, derivedLocal, pathOf, derivedFrom });
     if (shown) {
       sites.push(shown);
     }
     if (isInstance(node)) {
-      sites.push(...(await handedOn(node, component, source, { propOf, derivedFrom }, context, depth, inner)));
+      sites.push(...(await handedOn(node, component, source, { propOf, derivedLocal, derivedFrom }, context, depth, inner)));
     }
   }
   assert(
     sites.every((site) => props.has(site.prop)),
     'Every site shows one of the props',
   );
-  return sites.slice(0, SITES_MAX);
+  // A worked-out value is outlined only when it is text worked out from text (`heading.split(" ")`, `formatHeading(heading)`).
+  // A loop over a list prop (`buttons.map(…)` in a ButtonWrapper) or anything an object prop drives is no text of the prop's:
+  // its container gets no dashed outline, which says "type here" (docs/canvas-bound-text.md).
+  const textProps = new Set((component.schema ?? []).filter((field) => TEXT_PROP_TYPES.includes(field.type)).map((field) => field.name));
+  const shown = sites.filter((site) => site.derived === undefined || textProps.has(site.prop));
+  assert(shown.length <= sites.length, 'Only sites are dropped, never added');
+  return shown.slice(0, SITES_MAX);
 }
+
+// The prop types whose value is text: what a derived site may be worked out from.
+const TEXT_PROP_TYPES: readonly string[] = ['string', 'enum', 'number'];
 
 // Template names back to props: a destructured local reads its key, and a
 // prop's own name reads it only when the destructure does not rename it (then
@@ -184,6 +194,8 @@ function propReader(frontmatter: string, props: ReadonlySet<string>): PropOf {
 
 interface SiteReading {
   readonly propOf: PropOf;
+  /** The prop a frontmatter value is worked out from (`const title = heading.replace(…)` is `heading`'s), if exactly one. */
+  readonly derivedLocal: PropOf;
   readonly pathOf: (node: PropNode) => string | undefined;
   readonly derivedFrom: (expression: string) => DerivedFrom;
 }
@@ -193,7 +205,7 @@ function printedSite(node: PropNode, parent: PropNode | undefined, read: SiteRea
   const { pathOf } = read;
   // An expression with markup inside is a condition or a loop, read as markup or as a loop (loopSite).
   const printsMarkup = childrenOf(node).some((child) => child.kind === 'element' || child.kind === 'component');
-  const shown = node.kind === 'expr' && !printsMarkup ? shownProp(node.value ?? '', read.propOf) : undefined;
+  const shown = node.kind === 'expr' && !printsMarkup ? shownProp(node.value ?? '', read) : undefined;
   if (shown === undefined || !parent) {
     return undefined;
   }
@@ -239,7 +251,7 @@ function printedSite(node: PropNode, parent: PropNode | undefined, read: SiteRea
 // import): the host's whole content is the prop's HTML.
 function htmlSite(node: PropNode, parent: PropNode | undefined, read: SiteReading & { readonly imported: ReadonlySet<string> }): PropTextSite | undefined {
   const attr = 'props' in node ? node.props?.['set:html'] : undefined;
-  const shown = attr?.type === 'expr' ? shownProp(attr.value, read.propOf) : undefined;
+  const shown = attr?.type === 'expr' ? shownProp(attr.value, read) : undefined;
   if (shown === undefined || attr?.type !== 'expr') {
     return undefined;
   }
@@ -286,7 +298,7 @@ function loopSite(node: PropNode, parent: PropNode | undefined, read: SiteReadin
   }
   const head = node.head ?? '';
   const source = head.slice(0, Math.max(head.lastIndexOf('.map'), 0));
-  const shown = source === '' ? undefined : shownProp(source, read.propOf);
+  const shown = source === '' ? undefined : shownProp(source, read);
   const path = read.pathOf(parent);
   if (shown === undefined || path === undefined) {
     return undefined;
@@ -304,18 +316,16 @@ const SHOWN_EXPRESSION_CHARS_MAX = 2_048;
  * The prop an expression shows: the prop itself (`heading`), or a value worked out from exactly one prop
  * (`formatHeading(heading)`, `heading?.trim()`), which is `derived`. An expression reading two props, or none, shows neither.
  */
-function shownProp(expression: string, propOf: PropOf): Shown | undefined {
+function shownProp(expression: string, read: Pick<SiteReading, 'propOf' | 'derivedLocal'>): Shown | undefined {
   const bare = propName(expression);
-  const exact = propOf(bare);
+  const exact = read.propOf(bare);
   if (exact !== undefined) {
     return { prop: exact, derived: false };
   }
-  if (bare.length > SHOWN_EXPRESSION_CHARS_MAX) {
+  const props = propsRead(bare, (name) => read.propOf(name) ?? read.derivedLocal(name));
+  if (props === undefined) {
     return undefined;
   }
-  // Quoted words are not names: `"heading"` in a call reads no prop.
-  const code = bare.replace(/(["'`])(?:\\.|(?!\1)[^\\])*\1/g, '""');
-  const props = new Set((code.match(READ_NAME) ?? []).map(propOf).filter((prop): prop is string => prop !== undefined));
   if (props.size !== 1) {
     return undefined;
   }
@@ -324,19 +334,96 @@ function shownProp(expression: string, propOf: PropOf): Shown | undefined {
   return { prop, derived: true };
 }
 
+// The props code reads, through `propOf`; undefined for code too long to be anyone's text.
+function propsRead(code: string, propOf: PropOf): ReadonlySet<string> | undefined {
+  if (code.length > SHOWN_EXPRESSION_CHARS_MAX) {
+    return undefined;
+  }
+  // Quoted words are not names: `"heading"` in a call reads no prop.
+  const unquoted = code.replace(/(["'`])(?:\\.|(?!\1)[^\\])*\1/g, '""');
+  return new Set((unquoted.match(READ_NAME) ?? []).map(propOf).filter((prop): prop is string => prop !== undefined));
+}
+
+// Frontmatter values read before a component's template, at most this many: a section rarely works out more than a few.
+const DERIVED_LOCALS_MAX = 64;
+const LOCAL_DECLARATION = /(?:^|\n)[ \t]*(?:const|let)[ \t]+([A-Za-z_$][\w$]*)[ \t]*(?::[^=\n]+)?=(?!=)/g;
+
+/**
+ * The frontmatter values worked out from exactly one prop, by name: `const title = heading.includes("<em>") ? heading :
+ * heading.replace(…)` is `heading`'s, so `set:html={title}` prints that prop's text. Read in order, so a value worked out
+ * from another such value (`const shown = title.trim()`) is the same prop's. A value reading two props, or none, is nobody's.
+ */
+export function derivedLocals(frontmatter: string, propOf: PropOf): PropOf {
+  const derived = new Map<string, string>();
+  let count = 0;
+  for (const match of frontmatter.matchAll(LOCAL_DECLARATION)) {
+    if (count >= DERIVED_LOCALS_MAX) {
+      break;
+    }
+    count += 1;
+    const name = match[1];
+    const start = (match.index ?? 0) + match[0].length;
+    const value = statementAt(frontmatter, start);
+    if (name === undefined || value === undefined) {
+      continue;
+    }
+    const props = propsRead(value, (read) => propOf(read) ?? derived.get(read));
+    const [prop] = props === undefined ? [] : [...props];
+    if (props?.size === 1 && prop !== undefined && propOf(name) === undefined) {
+      derived.set(name, prop);
+    }
+  }
+  assert(derived.size <= DERIVED_LOCALS_MAX, 'derivedLocals: within its bound');
+  return (name) => derived.get(name);
+}
+
+// The value of a declaration from `start` to the end of its statement: a `;`, or a line break, outside brackets and strings,
+// that no continuation (`?`, `:`, `.`, an operator) follows. Undefined when it runs past the bound or never closes.
+function statementAt(text: string, start: number): string | undefined {
+  let depth = 0;
+  let quote: string | undefined;
+  const end = Math.min(text.length, start + SHOWN_EXPRESSION_CHARS_MAX);
+  for (let index = start; index < end; index += 1) {
+    const char = text[index] ?? '';
+    if (quote !== undefined) {
+      if (char === '\\') {
+        index += 1;
+      } else if (char === quote) {
+        quote = undefined;
+      }
+      continue;
+    }
+    if (char === '"' || char === "'" || char === '`') {
+      quote = char;
+    } else if ('([{'.includes(char)) {
+      depth += 1;
+    } else if (')]}'.includes(char)) {
+      depth -= 1;
+      if (depth < 0) {
+        return undefined;
+      }
+    } else if (depth === 0 && char === ';') {
+      return text.slice(start, index);
+    } else if (depth === 0 && char === '\n' && !/^\s*[?:.+\-*/|&]/.test(text.slice(index + 1, index + 80))) {
+      return text.slice(start, index);
+    }
+  }
+  return end === text.length && depth === 0 ? text.slice(start, end) : undefined;
+}
+
 // `<Heading text={prop} />`: the nested component's own sites for `text`, set
 // by this component's `prop`.
 async function handedOn(
   node: InstanceNode,
   component: ScanComponent,
   source: ComponentSource,
-  read: Pick<SiteReading, 'propOf' | 'derivedFrom'>,
+  read: Pick<SiteReading, 'propOf' | 'derivedLocal' | 'derivedFrom'>,
   context: PropSiteContext,
   depth: number,
   inner: (component: ScanComponent, depth: number) => Promise<PropTextSite[]>,
 ): Promise<PropTextSite[]> {
   const handed = Object.entries(('props' in node ? node.props : undefined) ?? {}).flatMap(([name, attr]) => {
-    const shown = attr.type === 'expr' ? shownProp(attr.value, read.propOf) : undefined;
+    const shown = attr.type === 'expr' ? shownProp(attr.value, read) : undefined;
     return shown === undefined || attr.type !== 'expr' ? [] : [{ name, prop: shown.prop, derived: shown.derived ? read.derivedFrom(attr.value) : undefined }];
   });
   if (handed.length === 0) {

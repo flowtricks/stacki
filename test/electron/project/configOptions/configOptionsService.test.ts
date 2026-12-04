@@ -148,7 +148,7 @@ test('vite.build.cssTarget joins an existing vite block with a plugins array, ke
   assert.match(configText(root), /build: \{ sourcemap: 'hidden', cssTarget: 'esnext' \},/);
 });
 
-test('each control type writes and reads back: switch, choice, text, number, list, map and a Site settings field', (context) => {
+test('each control type writes and reads back: switch, choice, text, number, list, map, patterns and a Site settings field', (context) => {
   const root = scratch(context, "import { defineConfig } from 'astro/config';\n\nexport default defineConfig({\n  site: 'https://example.com',\n});\n");
   const service = new ConfigOptionsService({ port: plainTextPort });
   const cases: readonly { readonly id: string; readonly value: unknown; readonly text: RegExp | string }[] = [
@@ -167,6 +167,12 @@ test('each control type writes and reads back: switch, choice, text, number, lis
     { id: 'server.port', value: 4400, text: /server: \{ port: 4400 \}/ },
     { id: 'prefetch', value: { prefetchAll: true, defaultStrategy: 'viewport' }, text: /prefetch: \{ prefetchAll: true, defaultStrategy: 'viewport' \}/ },
     { id: 'experimental.incrementalBuild', value: true, text: /experimental: \{ incrementalBuild: true \}/ },
+    { id: 'image.breakpoints', value: [640, 1280], text: /breakpoints: \[640, 1280\]/ },
+    {
+      id: 'image.remotePatterns',
+      value: [{ protocol: 'https', hostname: '**.example.com', pathname: '/images/**' }, { hostname: 'cdn.example.com' }],
+      text: /remotePatterns: \[\s*\{ protocol: 'https', hostname: '\*\*\.example\.com', pathname: '\/images\/\*\*' \},\s*\{ hostname: 'cdn\.example\.com' \},?\s*\]/,
+    },
   ];
   for (const each of cases) {
     const written = write(service, root, [{ id: each.id, value: each.value }]);

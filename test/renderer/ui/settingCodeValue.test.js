@@ -338,3 +338,91 @@ test('the band covers exactly the revealed lines, clamped; the editor bands a ra
   assert.equal(document.querySelectorAll('.cm-reveal-flash').length, 0, 'the band goes once it has faded');
   await unmount();
 });
+
+// Config draws a plain value written in another file as the row's own field: typing edits that constant where it is
+// written (reviewed, one undo step), a value its own rule refuses never reaches the host and says why as the field's
+// tip, the helper line names where it comes from and opens it, and a value only code decides stays read-only.
+const URL_CHECK = (text) => (/^https?:\/\/[^\s/]+\.[^\s]+$/.test(text.trim()) ? undefined : 'Web address: that value isn’t valid.');
+const typeInto = async (input, value) => {
+  const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+  await act(async () => {
+    setter.call(input, value);
+    input.dispatchEvent(new window.Event('input', { bubbles: true }));
+  });
+};
+const pressKey = (input, key) => act(async () => input.dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true })));
+
+test('a constant from another file is an editable field: typed through a review into that file, one undo step', async () => {
+  const { host, calls, release } = stubHost(OWNER_TRACE);
+  await mount(host, { hops: 'line', field: { label: 'Web address', check: URL_CHECK } });
+  release();
+  await settle();
+  const input = document.querySelector('input.setting-trace-field');
+  assert.ok(input, 'a normal input, no pencil');
+  assert.equal(input.value, 'https://example.com');
+  assert.ok(!button('Change value'), 'no pencil');
+  const source = document.querySelector('button.setting-trace-source');
+  assert.equal(source.textContent, 'From SITE_URL in src/consts.ts');
+  await act(async () => source.click());
+  assert.deepEqual(calls.opened.at(-1), { file: 'src/consts.ts', at: { line: 3, lineLast: 3 } }, 'the helper line opens the constant');
+  await typeInto(input, 'not a url');
+  await pressKey(input, 'Enter');
+  await settle();
+  assert.equal(input.getAttribute('aria-invalid'), 'true');
+  assert.equal(input.getAttribute('data-tooltip'), 'Web address: that value isn’t valid.', 'the reason is the field’s tip');
+  assert.equal(calls.previewed.length, 0, 'a refused value never reaches the host');
+  await typeInto(input, 'https://fernlow.example');
+  await pressKey(input, 'Enter');
+  await settle();
+  assert.deepEqual(calls.previewed.at(-1), { site: SITE, value: 'https://fernlow.example' });
+  await act(async () => document.querySelector('.setting-trace-review .modal-footer button.primary').click());
+  await settle();
+  assert.deepEqual(calls.changed.at(-1), { site: SITE, value: 'https://fernlow.example' });
+  assert.equal(calls.recorded.length, 1, 'one undo step');
+  await unmount();
+});
+
+test('a value only code decides stays read-only with its {}, even where a field is offered', async () => {
+  const trace = { ...OWNER_TRACE, value: { kind: 'unresolved', reason: 'call' } };
+  const { host, release } = stubHost(trace);
+  await mount(host, { hops: 'line', field: { label: 'Web address', check: URL_CHECK } });
+  release();
+  await settle();
+  assert.ok(!document.querySelector('input.setting-trace-field'), 'no field');
+  assert.ok(document.querySelector('.settings-read-only'), 'read-only value');
+  assert.ok(button('Open as code'), '{} to edit the code');
+  await unmount();
+});
+
+// Config's set label resets a value from a constant where it is written: the row is told how to write the constant
+// once the trace finds one, the write goes through the same review and undo step as typing, and a value only code
+// decides tells it there is nothing to write (so the label offers "Open as code" instead).
+test('a writable constant hands the row its writer; writing goes through the review', async () => {
+  const { host, calls, release } = stubHost(OWNER_TRACE);
+  const writers = [];
+  await mount(host, { hops: 'line', field: { label: 'Web address', check: URL_CHECK }, onWriter: (write) => writers.push(write) });
+  release();
+  await settle();
+  const write = writers.at(-1);
+  assert.equal(typeof write, 'function', 'a writer once the constant is found');
+  await act(async () => write('https://default.example'));
+  await settle();
+  assert.deepEqual(calls.previewed.at(-1), { site: SITE, value: 'https://default.example' });
+  await act(async () => document.querySelector('.setting-trace-review .modal-footer button.primary').click());
+  await settle();
+  assert.deepEqual(calls.changed.at(-1), { site: SITE, value: 'https://default.example' });
+  assert.equal(calls.recorded.length, 1, 'one undo step');
+  await unmount();
+});
+
+test('a value only code decides gives the row no writer', async () => {
+  const trace = { ...OWNER_TRACE, value: { kind: 'unresolved', reason: 'call' } };
+  const { host, release } = stubHost(trace);
+  const writers = [];
+  await mount(host, { hops: 'line', onWriter: (write) => writers.push(write) });
+  release();
+  await settle();
+  assert.ok(writers.length > 0);
+  assert.equal(writers.at(-1), undefined);
+  await unmount();
+});

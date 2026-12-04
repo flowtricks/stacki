@@ -4,7 +4,7 @@ import type { MessageKey } from '../en/configContent';
 
 export const messages = {
   'configContent.breakpoints': 'عروض الصور',
-  'configContent.breakpointsHelp': 'العروض التي ينشئها Astro لكل صورة متجاوبة. تُكتب كشيفرة.',
+  'configContent.breakpointsHelp': 'العروض، بالبكسل، التي ينشئها Astro لكل صورة متجاوبة. اكتب عرضًا واضغط Enter.',
   'configContent.codeTheme': 'سمة كتل الشيفرة',
   'configContent.codeThemeHelp': 'سمة الألوان للشيفرة في Markdown، مثل github-dark أو nord.',
   'configContent.codeWrap': 'التفاف أسطر الشيفرة الطويلة',
@@ -34,7 +34,8 @@ export const messages = {
   'configContent.remarkPlugins': 'إضافات Remark',
   'configContent.remarkPluginsHelp': 'أدوات تغيّر Markdown قبل أن يصبح HTML. تُكتب كشيفرة.',
   'configContent.remotePatterns': 'أنماط عناوين الصور',
-  'configContent.remotePatternsHelp': 'أنماط عناوين ويب يجوز لـ Astro تغيير حجم صورها. تُكتب كشيفرة.',
+  'configContent.remotePatternsHelp':
+    'عناوين ويب يجوز لـ Astro تغيير حجم صورها، حسب النمط: *.example.com يشمل كل النطاقات الفرعية، و /images/** يشمل كل مسار تحت /images/.',
   'configContent.smartypants': 'علامات ترقيم ذكية',
   'configContent.smartypantsHelp': 'يحوّل علامات الاقتباس المستقيمة إلى منحنية، و-- إلى شرطات، و... إلى علامة حذف.',
   'configContent.syntaxHighlight': 'مُبرِز الشيفرة',

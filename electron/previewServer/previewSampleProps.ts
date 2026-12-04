@@ -81,7 +81,7 @@ export function sampleInputs(model: ComponentPropModel, label: string, scope: Sa
   const props: Record<string, PreviewJSON> = {};
   const unsampled: string[] = [];
   for (const prop of model.props) {
-    if (prop.fallback.kind !== 'none' && scope === 'required') {
+    if (prop.fallback.kind !== 'none' && scope === 'required' && !emptyDataDefault(prop)) {
       // The author wrote a default; the component renders without this prop.
       continue;
     }
@@ -103,7 +103,7 @@ export function sampleInputs(model: ComponentPropModel, label: string, scope: Sa
 }
 
 function wantsSample(prop: PropModel, scope: SampleScope): boolean {
-  if (prop.fallback.kind !== 'none') {
+  if (prop.fallback.kind !== 'none' && !emptyDataDefault(prop)) {
     // An authored default stands, whatever the scope: the component author chose that value.
     return false;
   }
@@ -113,11 +113,42 @@ function wantsSample(prop: PropModel, scope: SampleScope): boolean {
   if (prop.presence === 'required') {
     return true;
   }
+  if (contentData(prop.control)) {
+    // An entry of a collection, or a list of them, is what a content component is about even where its type lets it
+    // go without: a clinic card with no clinic draws nothing, so the project's own entry stands in, in every scope.
+    return true;
+  }
   if (scope === 'required') {
     return false;
   }
+  if (prop.control.kind === 'list' || prop.control.kind === 'group') {
+    // A list or a group of fields (opening hours, a team) is the data a content component draws: without it, it
+    // draws nothing. Sample data fills it.
+    return true;
+  }
   // Optional props that make a card look like itself: its words and its picture, never behaviour.
   return /^(heading|title|label|text|description|caption|summary|content|eyebrow|subtitle|body|image|src|alt|href|name)$/i.test(prop.name);
+}
+
+/**
+ * Whether a prop of data (entries, a list, a group) defaults to nothing (`clinics = []`, `?? null`): the author's way of
+ * saying "draw nothing without data", which in a preview is a card with nothing on it. Sample data stands in for it.
+ */
+function emptyDataDefault(prop: PropModel): boolean {
+  const control = prop.control;
+  if (!contentData(control) && control.kind !== 'list' && control.kind !== 'group') {
+    return false;
+  }
+  const fallback = prop.fallback;
+  if (fallback.kind === 'expression') {
+    return /^\s*(\[\s*\]|\{\s*\}|null|undefined)\s*$/.test(fallback.code);
+  }
+  return fallback.kind === 'literal' && fallback.value === null;
+}
+
+/** Whether a prop takes entries of a content collection: one, or a list of them. */
+function contentData(control: PropControl): boolean {
+  return control.kind === 'entry' || (control.kind === 'list' && control.item.kind === 'entry');
 }
 
 function sampleMember(member: PropMember, label: string, depth: number, parent = ''): PreviewJSON | undefined {
@@ -128,6 +159,7 @@ function sampleMember(member: PropMember, label: string, depth: number, parent =
 }
 
 function sampleControl(control: PropControl, member: PropMember, label: string, depth: number, parent: string): PreviewJSON | undefined {
+  assert(depth <= LIMITS.treeDepthMax, 'sampleControl: a sample nests no deeper than the page tree');
   switch (control.kind) {
     case 'text':
       return sampleText(member, control.format, label, parent);
@@ -161,6 +193,14 @@ function sampleControl(control: PropControl, member: PropMember, label: string, 
       return sampleDate();
     case 'image':
       return sampleImageMetadata();
+    case 'record':
+      // Fields of any kind read as the fields a card reads; fields of one kind start empty.
+      return control.value === undefined ? genericBag(label) : {};
+    case 'union': {
+      // The first shape the type offers, as a designer's first pick would be.
+      const first = control.branches[0];
+      return first === undefined ? false : sampleControl(first, member, label, depth + 1, parent);
+    }
     case 'code':
       return sampleCode(member, label);
     default: {

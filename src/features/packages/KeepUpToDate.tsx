@@ -1,16 +1,18 @@
-// Keeping packages up to date, as small cards on the panel (owner, 2026-12-04: "still feels busy"; split it):
-// - An Astro card, only when a newer Astro exists: its logo, "Astro 7.4.14 is available", a muted "You have 7.4.13",
-//   and one button, Update Astro: blue when it is the only thing to do, secondary otherwise. A major Astro update
-//   says so and its button opens Review changes first.
-// - A Packages card: "3 updates · 1 major" with Review (or Check, Try again, or a skeleton while checking), and the
-//   security check as its muted second line with a small refresh at the end.
-// - When nothing needs doing, both collapse into one calm line: "Everything is up to date · checked yesterday".
-// - The project's problems (Node.js, the package manager, packages that need a look) are compact rows of their own,
-//   only when there are any (HealthDetail.tsx).
-// Cards sit on the panel side by side in a column, each one fill; nothing inside them draws another. The package
-// manager and lockfile are said once, in the panel's footer.
+// Keeping packages up to date, as up to three cards on the panel, each one row of the same design (owner, 2026-12-04):
+// Each card is ONE compact row, as short as the panel allows (owner, 2026-12-04): an icon, a title and one muted line
+// that cut with an ellipsis, and a short small button at the row's end, never a full-width button under the text.
+// - Astro, only when a newer Astro exists: its logo, "Astro 7.4.14", "You have 7.4.13", Update (blue when it is the
+//   only thing to do; a major one says so and its Review opens Review changes first).
+// - Updates: "3 updates" with its "?", "1 major" under it, and Review; "Not checked yet" with Check now; offline or failed with Try
+//   again; a skeleton while it checks. Nothing to say (checked, none found): no card.
+// - Security: Central's shield, "No known security issues" (or "2 security issues" in the warning colour, with
+//   Review), "Checked yesterday", and a refresh at the row's end. While the check is off it is the Turn on card, which
+//   turns both checks on and runs them.
+// - When all three would only say "fine", they collapse into one calm line: "Everything is up to date · checked
+//   yesterday". Problems (Node.js, the package manager, packages that need a look) are compact rows of their own.
+// One fill per card, nothing nested. The package manager and lockfile are said once, in the panel's footer.
 import { assert } from '../../../shared/core/assert';
-import type { CheckState, HealthChecks } from '../../../shared/properties/packages/healthChecks';
+import type { HealthChecks } from '../../../shared/properties/packages/healthChecks';
 import { shortVersion } from '../../../shared/properties/packages/semver';
 import type { Translator } from '../../lib/i18n/localeContext';
 import { useFormat, useTranslate } from '../../lib/i18n/useTranslate';
@@ -91,23 +93,24 @@ export function allCurrent(checks: HealthChecks, state: KeepState): boolean {
   return state.kind === 'current' && !astroNewer && securityClean && checks.problems.length === 0 && checks.astro.kind === 'installed';
 }
 
-/** The security line's words and its small action, from the security check's state. */
-function securityLine(
-  translate: Translator,
-  check: CheckState,
-  count: number,
-  relative: (at: number) => string,
-): { readonly words: string; readonly tone: 'calm' | 'problem' | 'off'; readonly action: 'turn-on' | 'check' } {
+/** What the security card says: off (it becomes the Turn on card), not checked, issues found, or none found. */
+export type SecurityCard =
+  | { readonly kind: 'off' }
+  | { readonly kind: 'unchecked' }
+  | { readonly kind: 'issues'; readonly count: number; readonly at: number }
+  | { readonly kind: 'clean'; readonly at: number };
+
+export function securityCardOf(checks: HealthChecks): SecurityCard {
+  const check = checks.security.check;
   switch (check.kind) {
     case 'off':
-      return { words: translate('packages.keep.securityOff'), tone: 'off', action: 'turn-on' };
+      return { kind: 'off' };
     case 'unchecked':
     case 'failed':
-      return { words: translate('packages.check.securityNotChecked'), tone: 'off', action: 'check' };
+      return { kind: 'unchecked' };
     case 'done':
-      return count > 0
-        ? { words: translate('packages.keep.securityIssues', { count, when: relative(check.at) }), tone: 'problem', action: 'check' }
-        : { words: translate('packages.keep.securityNone', { when: relative(check.at) }), tone: 'calm', action: 'check' };
+      assert(checks.security.count >= 0, 'securityCardOf: a count is never negative');
+      return checks.security.count > 0 ? { kind: 'issues', count: checks.security.count, at: check.at } : { kind: 'clean', at: check.at };
     default: {
       const exhaustive: never = check;
       return exhaustive;
@@ -115,17 +118,9 @@ function securityLine(
   }
 }
 
-/**
- * What to set up before anything can be said, when the update check has not run: the security check while it is off
- * ("Security check is off", Turn on, which allows the security and update checks together and runs both at once), else the update check ("Not
- * checked yet", Check now). Undefined once updates were checked: the Packages card says what was found.
- */
-export function setupOf(checks: HealthChecks): 'security' | 'updates' | undefined {
-  const updates = checks.updates.check.kind;
-  if (updates !== 'off' && updates !== 'unchecked') {
-    return undefined;
-  }
-  return checks.security.check.kind === 'off' ? 'security' : 'updates';
+/** Whether the updates card has something to say: anything but "checked, none found" (Astro has its own card). */
+export function updatesCardShown(state: KeepState): boolean {
+  return state.kind !== 'current';
 }
 
 /**
@@ -180,14 +175,20 @@ function SetupCard({
   );
 }
 
-/** The small refresh at the end of a line: checks again (the security check, and updates with it). */
+/** The small refresh at the end of the security card: checks again (security, and updates with it). */
 function Refresh({ label, disabled, onClick }: { readonly label: string; readonly disabled: boolean; readonly onClick: () => void }) {
   return (
-    <TipAnchor text={label}>
-      <button type="button" className="ghost packages-keep-small" disabled={disabled} aria-label={label} {...plain('retry')} onClick={onClick}>
-        <RefreshIcon size={12} />
-      </button>
-    </TipAnchor>
+    <button
+      type="button"
+      className="ghost packages-keep-small"
+      disabled={disabled}
+      aria-label={label}
+      data-tooltip={label}
+      {...plain('retry')}
+      onClick={onClick}
+    >
+      <RefreshIcon size={12} />
+    </button>
   );
 }
 
@@ -240,7 +241,7 @@ export function KeepUpToDate({
 
   const astro = checks.astro.kind === 'installed' && checks.astro.newer !== undefined && !offline ? checks.astro : undefined;
   const astroNewer = astro?.newer;
-  const security = securityLine(translate, checks.security.check, checks.security.count, relative);
+  const security = securityCardOf(checks);
   let words: string | undefined;
   let action: { readonly label: string; readonly run: (() => void) | undefined; readonly off: string | undefined; readonly primary: boolean } | undefined;
   switch (state.kind) {
@@ -250,7 +251,7 @@ export function KeepUpToDate({
       break;
     case 'unchecked':
       words = translate('packages.keep.unchecked');
-      action = { label: translate('packages.keep.check'), run: check, off: undefined, primary: false };
+      action = { label: translate('packages.keep.checkNow'), run: check, off: undefined, primary: true };
       break;
     case 'failed':
       words = translate('packages.keep.failed');
@@ -261,12 +262,12 @@ export function KeepUpToDate({
       action = undefined;
       break;
     case 'found':
-      words = keepWords(translate, state);
+      // Short enough for one line at 260px: "3 updates", with "1 major" as the muted line under it.
+      words = translate('packages.summary.updates', { count: state.updates });
       action = { label: translate('packages.keep.review'), run: onReview, off: reviewBlocked, primary: true };
       break;
     case 'current':
-      // The time is said once, on the security line under it.
-      words = translate('packages.keep.packagesCurrent');
+      words = undefined;
       action = undefined;
       break;
     default: {
@@ -274,18 +275,19 @@ export function KeepUpToDate({
       return exhaustive;
     }
   }
-  // Nothing checked yet: one calm card that sets checking up, the security check first (setupOf).
-  const setup = setupOf(checks);
-  // Update Astro is blue only when it is the one thing to do; beside Review it steps back.
-  const astroPrimary = action === undefined || !action.primary;
-  const packagesTone = state.kind === 'offline' ? 'offline' : state.kind === 'found' ? 'update' : state.kind === 'current' ? 'calm' : 'quiet';
+  // With security off the security card is the Turn on card, which turns both checks on: no second Check now beside it.
+  const updatesShown = updatesCardShown(state) && !(security.kind === 'off' && state.kind === 'unchecked');
+  // Update Astro is blue only when it is the one thing to do; beside another blue action it steps back.
+  const astroPrimary = !(updatesShown && action?.primary === true) && security.kind !== 'off';
   return (
     <section className="packages-keep" data-keep={state.kind} aria-label={translate('packages.keep.title')}>
       {astro !== undefined && astroNewer !== undefined && (
         <div className="packages-card" data-card="astro">
           <PackageLogo name="astro" />
           <span className="packages-card-words">
-            <span className="packages-card-title">{translate('packages.keep.astroAvailable', { version: shortVersion(astroNewer.version) })}</span>
+            <span className="packages-card-title">
+              <span>{translate('packages.keep.astroVersion', { version: shortVersion(astroNewer.version) })}</span>
+            </span>
             <span className="packages-card-muted">
               {translate(astroNewer.major ? 'packages.keep.astroMajor' : 'packages.keep.astroYouHave', { version: shortVersion(astro.installed) })}
             </span>
@@ -299,22 +301,20 @@ export function KeepUpToDate({
               {...helped(astroNewer.major ? 'updateKinds' : 'updateRisk')}
               onClick={() => actions.updateAstro?.(astroNewer.version)}
             >
-              {translate(astroNewer.major ? 'packages.keep.review' : 'packages.keep.updateAstro')}
+              {translate(astroNewer.major ? 'packages.keep.review' : 'packages.update')}
             </button>
           </TipAnchor>
         </div>
       )}
-      {setup !== undefined ? (
-        <SetupCard setup={setup} pending={checking} disabled={offline} onRun={setup === 'security' ? () => void actions.turnOnAll() : check} />
-      ) : (
-        <div className="packages-card" data-card="packages" data-tone={packagesTone}>
+      {updatesShown && (
+        <div className="packages-card" data-card="updates" data-tone={state.kind === 'found' ? 'update' : 'quiet'} aria-busy={state.kind === 'checking'}>
           <span className="packages-card-icon" aria-hidden="true">
-            {state.kind === 'offline' ? <OfflineIcon size={14} /> : state.kind === 'current' ? <CalmIcon size={14} /> : <UpdateIcon size={14} />}
+            {state.kind === 'offline' ? <OfflineIcon size={14} /> : <UpdateIcon size={14} />}
           </span>
           <span className="packages-card-words">
             <span className="packages-card-title">
               {words === undefined ? (
-                <span className="packages-card-skeleton" aria-busy="true">
+                <span className="packages-card-skeleton" data-progress="">
                   <Skeleton width="60%" height="10px" />
                 </span>
               ) : (
@@ -323,23 +323,16 @@ export function KeepUpToDate({
               {state.kind === 'found' && <PackagesHelp topic="updateKinds" />}
               {state.kind === 'offline' && <PackagesHelp topic="offline" />}
             </span>
-            <span className="packages-card-muted" data-keep-security={security.tone}>
-              <span className="packages-keep-words">{security.words}</span>
-              {security.action === 'turn-on' && (
-                <TipAnchor text={translate('packages.check.securityOffHelp')}>
-                  <button
-                    type="button"
-                    className="site-link packages-keep-link"
-                    disabled={busy}
-                    {...helped('security')}
-                    onClick={() => void actions.turnOnSecurity()}
-                  >
-                    {translate('packages.health.turnOn')}
-                  </button>
-                </TipAnchor>
-              )}
-              {security.action === 'check' && <Refresh label={translate('packages.keep.checkAgain')} disabled={busy} onClick={again} />}
-            </span>
+            {state.kind === 'unchecked' && (
+              <span className="packages-card-muted">
+                <span className="packages-keep-words">{translate('packages.keep.setupUpdates')}</span>
+              </span>
+            )}
+            {state.kind === 'found' && state.major > 0 && (
+              <span className="packages-card-muted">
+                <span className="packages-keep-words">{translate('packages.keep.major', { count: state.major })}</span>
+              </span>
+            )}
           </span>
           {action !== undefined && (
             <TipAnchor text={action.off}>
@@ -353,6 +346,43 @@ export function KeepUpToDate({
                 {action.label}
               </button>
             </TipAnchor>
+          )}
+        </div>
+      )}
+      {security.kind === 'off' ? (
+        <SetupCard setup="security" pending={checking} disabled={offline} onRun={() => void actions.turnOnAll()} />
+      ) : (
+        <div className="packages-card" data-card="security" data-tone={security.kind === 'issues' ? 'problem' : security.kind === 'clean' ? 'calm' : 'quiet'}>
+          <span className="packages-card-icon" aria-hidden="true">
+            <ShieldIcon size={16} />
+          </span>
+          <span className="packages-card-words">
+            <span className="packages-card-title" data-security-title="">
+              <span data-keep-security={security.kind}>
+                {security.kind === 'issues'
+                  ? translate('packages.summary.security', { count: security.count })
+                  : translate(security.kind === 'clean' ? 'packages.check.securityNone' : 'packages.check.securityNotChecked')}
+              </span>
+              {security.kind === 'issues' && <PackagesHelp topic="security" />}
+            </span>
+            {checking ? (
+              <span className="packages-card-skeleton" data-progress="">
+                <Skeleton width="50%" height="10px" />
+              </span>
+            ) : (
+              (security.kind === 'issues' || security.kind === 'clean') && (
+                <span className="packages-card-muted">
+                  <span className="packages-keep-words">{translate('packages.keep.checkedWhen', { when: relative(security.at) })}</span>
+                </span>
+              )
+            )}
+          </span>
+          {/* Before Review: on a narrow panel Review moves under, full width, and the refresh keeps the first row's end. */}
+          <Refresh label={translate('packages.keep.checkAgain')} disabled={busy} onClick={again} />
+          {security.kind === 'issues' && (
+            <button type="button" className="packages-card-action" data-action="review-security" {...plain('health')} onClick={actions.reveal}>
+              {translate('packages.keep.review')}
+            </button>
           )}
         </div>
       )}

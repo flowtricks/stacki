@@ -14,10 +14,12 @@ export const messages = {
   'site.block.configUnreadable': 'Nie można odczytać astro.config',
   'site.block.configUnreadableHelp': 'Twój astro.config jest zbyt duży lub zawiera błąd, więc Stacki go nie zmieni. Najpierw popraw go jako kod.',
   'site.cancel': 'Anuluj',
-  'site.changedCue': 'Zmieniono względem domyślnych ustawień Astro',
-  'site.choice.buildFormat.directory': 'Foldery (about/index.html)',
-  'site.choice.buildFormat.file': 'Pliki (about.html)',
-  'site.choice.buildFormat.preserve': 'Tak jak nazwano w src/pages',
+  'site.choice.buildFormat.directory': '/about/', // same
+  'site.choice.buildFormat.directoryHelp': 'Każda strona ma własny folder',
+  'site.choice.buildFormat.file': '/about.html', // same
+  'site.choice.buildFormat.fileHelp': 'Adresy kończą się na .html',
+  'site.choice.buildFormat.preserve': 'Tak jak nazwy moich plików',
+  'site.choice.buildFormat.preserveHelp': 'about.astro → /about.html, about/index.astro → /about/', // same
   'site.choice.imageLayout.constrained': 'Ograniczony',
   'site.choice.imageLayout.fixed': 'Stały rozmiar',
   'site.choice.imageLayout.fullWidth': 'Pełna szerokość',
@@ -44,9 +46,8 @@ export const messages = {
   'site.field.base': 'Ścieżka bazowa',
   'site.field.baseHelp':
     'Używaj tego tylko wtedy, gdy witryna leży w folderze swojej domeny, np. example.com/docs. Każda strona i plik przenosi się pod nią, więc linki zapisane od / mogą przestać działać.',
-  'site.field.buildFormat': 'Pliki stron',
-  'site.field.buildFormatHelp':
-    'Jak strony są zapisywane przy budowaniu witryny. Foldery dają adresy kończące się na /; pliki dają adresy takie jak about.html.',
+  'site.field.buildFormat': 'Adresy stron',
+  'site.field.buildFormatHelp': 'Jak kończą się adresy Twoich stron po opublikowaniu witryny.',
   'site.field.checkOrigin': 'Sprawdzaj, skąd pochodzą formularze',
   'site.field.checkOriginHelp':
     'Odrzuca formularze wysyłane z innych witryn na stronach tworzonych na żądanie. Zostaw włączone, chyba że Twój hosting wymaga inaczej.',

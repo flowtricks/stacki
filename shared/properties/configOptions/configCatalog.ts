@@ -18,7 +18,7 @@ import { CURATED_VITE, VITE_OPTIONS } from './viteOptions';
 export { ASTRO_CATALOG_VERSION };
 
 /** How a row edits its option. `code` rows show the option as written and never change it. */
-export type ControlKind = 'switch' | 'dropdown' | 'text' | 'number' | 'chips' | 'map' | 'prefetch' | 'code';
+export type ControlKind = 'switch' | 'dropdown' | 'text' | 'number' | 'chips' | 'map' | 'records' | 'prefetch' | 'code';
 
 export interface ConfigOption {
   /** The dotted path, which is also how requests name it. */
@@ -56,10 +56,13 @@ function controlOf(type: OptionType, curated: CuratedOption | undefined): Contro
     case 'number':
       return 'number';
     case 'list':
+    case 'numberList':
     case 'textOrList':
       return 'chips';
     case 'map':
       return 'map';
+    case 'records':
+      return 'records';
     case 'code':
       return 'code';
     default: {

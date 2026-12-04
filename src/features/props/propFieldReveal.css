@@ -1,0 +1,16 @@
+/* The input box of the prop field a canvas pick named (propFieldReveal.ts): the app's blue focus ring, the one keyboard focus
+   draws on a field (`border-color: var(--accent)`), drawn as an outline on the same edge so focus never moves. It fades out
+   calmly once its time is up. */
+.prop-field-ringed {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+.prop-field-ringed.is-fading {
+  animation: prop-field-ring-fade 0.4s ease-out forwards;
+}
+
+@keyframes prop-field-ring-fade {
+  to {
+    outline-color: transparent;
+  }
+}

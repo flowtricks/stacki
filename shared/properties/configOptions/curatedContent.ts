@@ -11,6 +11,7 @@ export const CURATED_CONTENT: readonly CuratedOption[] = [
     help: 'site.field.imageDomainsHelp',
     siteField: 'imageDomains',
     format: 'host',
+    example: 'images.example.com',
     synonyms: ['remote', 'cdn'],
   },
   {
@@ -62,9 +63,28 @@ export const CURATED_CONTENT: readonly CuratedOption[] = [
     group: 'images',
     label: 'configContent.breakpoints',
     help: 'configContent.breakpointsHelp',
+    // Widths in pixels: whole and positive, up to 8192, room above the largest of Astro's own default widths (6016).
+    type: { kind: 'numberList', min: 1, max: 8192 },
+    example: '640, 1280, 1920',
     synonyms: ['srcset', 'widths'],
   },
-  { path: 'image.remotePatterns', group: 'images', label: 'configContent.remotePatterns', help: 'configContent.remotePatternsHelp' },
+  {
+    path: 'image.remotePatterns',
+    group: 'images',
+    label: 'configContent.remotePatterns',
+    help: 'configContent.remotePatternsHelp',
+    // Astro's own pattern fields, in the order a web address reads; port is kept when written, never dropped.
+    type: {
+      kind: 'records',
+      fields: [
+        { key: 'protocol', format: 'protocol' },
+        { key: 'hostname', format: 'hostPattern' },
+        { key: 'port', format: 'port' },
+        { key: 'pathname', format: 'pathPattern' },
+      ],
+    },
+    synonyms: ['remote', 'cdn', 'hostname', 'wildcard'],
+  },
   { path: 'image.service', group: 'images', label: 'configContent.imageService', help: 'configContent.imageServiceHelp', synonyms: ['sharp'] },
   {
     path: 'markdown.gfm',

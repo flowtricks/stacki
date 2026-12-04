@@ -56,7 +56,13 @@ export const MARKDOWN_LIMITS = {
 /** The class of a block the editor shows as its source, kept as written. */
 export const KEPT_CLASS = 'stacki-markdown-kept';
 
-export type MarkdownBlockKind = 'paragraph' | 'heading' | 'code' | 'rule' | 'quote' | 'list' | 'table' | 'figure' | 'note' | 'kept';
+/**
+ * The class of a raw HTML block (`<div>…</div>`, `<!-- … -->`): edited as HTML code and written back as its text, so
+ * an untouched one keeps its bytes. A component (`<Card>`) is not one: it stays kept for the MDX tools.
+ */
+export const HTML_BLOCK_CLASS = 'stacki-markdown-html';
+
+export type MarkdownBlockKind = 'paragraph' | 'heading' | 'code' | 'rule' | 'quote' | 'list' | 'table' | 'html' | 'figure' | 'note' | 'kept';
 
 /** What the reader understands beyond CommonMark: `gfm` adds tables, task list items, footnotes and bare links. */
 export interface MarkdownReadOptions {
@@ -721,8 +727,25 @@ function keptHTML(source: string): string {
   return `<pre class="${KEPT_CLASS}">${escapeHTML(source)}</pre>`;
 }
 
+/** The element a raw HTML block is shown as: its own text, which the editor colours as HTML. */
+export function htmlBlockHTML(source: string): string {
+  return `<pre class="${HTML_BLOCK_CLASS}">${escapeHTML(source)}</pre>`;
+}
+
+// A raw HTML block, not a component: a comment, or an element whose name is lower case.
+function isRawHTMLBlock(line: string): boolean {
+  if (HTML_COMMENT.test(line)) {
+    return true;
+  }
+  const name = HTML_OPEN.exec(line)?.[1];
+  return name !== undefined && name === name.toLowerCase();
+}
+
 function topBlock(scan: Scan, lines: readonly Line[], source: string, context: RenderContext): MarkdownBlock {
   const texts = lines.slice(scan.first, scan.end).map((line) => line.text);
+  if (scan.kind === 'html' && isRawHTMLBlock(texts[0] ?? '')) {
+    return { kind: 'html', source, html: htmlBlockHTML(source), items: [] };
+  }
   if (scan.kind === 'list') {
     const items = listItems(texts, 0);
     const html = renderList(texts, items, context);
@@ -936,12 +959,18 @@ function renderFence(lines: readonly string[], context: RenderContext): string {
   if (language !== '' && language.length <= MARKDOWN_LIMITS.labelCharsMax && !context.style.infos.has(language)) {
     context.style.infos.set(language, info);
   }
-  return codeHTML(body.join('\n'), language === '' ? undefined : language);
+  return codeHTML(body.join('\n'), language === '' ? undefined : language, { fence: marks, info: (open[3] ?? '').trimEnd() });
 }
 
-function codeHTML(code: string, language: string | undefined): string {
+/**
+ * A code block's element. A fenced one carries its fence (`data-fence`) and its whole info string (`data-info`,
+ * `astro title="x" {2}`), so a block the person edits is written with the same fence and meta it had.
+ */
+function codeHTML(code: string, language: string | undefined, fenced?: { readonly fence: string; readonly info: string }): string {
   const safe = language === undefined ? undefined : /^[\w#+.-]{1,64}$/.test(language) ? language : undefined;
-  return `<pre><code${safe === undefined ? '' : ` class="language-${safe}"`}>${escapeHTML(code)}</code></pre>`;
+  const attributes =
+    fenced === undefined ? '' : ` data-fence="${escapeHTML(fenced.fence)}"${fenced.info === '' ? '' : ` data-info="${escapeHTML(fenced.info)}"`}`;
+  return `<pre${attributes}><code${safe === undefined ? '' : ` class="language-${safe}"`}>${escapeHTML(code)}</code></pre>`;
 }
 
 function renderQuote(lines: readonly string[], context: RenderContext): { readonly kind: MarkdownBlockKind; readonly html: string } | undefined {

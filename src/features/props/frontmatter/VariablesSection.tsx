@@ -12,7 +12,7 @@ import { FRONTMATTER_MANAGER_LIMITS } from '../../../../shared/engine/frontmatte
 import { frontmatterLines } from '../../../../shared/engine/frontmatterManager/frontmatterLines';
 import Menu from '../../../ui/Menu';
 import { CHIP_KIND_ICONS } from '../../../ui/chipKind/chipIcons';
-import { VariableIcon as VariablesRailIcon, BracesIcon, ExternalIcon, PencilIcon, ReplaceIcon, TrashIcon } from '../../../ui/Icons';
+import { CmsIcon, FrontmatterVariableIcon, BracesIcon, ExternalIcon, PencilIcon, ReplaceIcon, TrashIcon } from '../../../ui/Icons';
 import { confirmDialog } from '../../../ui/ConfirmDialog';
 import { CodeInline } from '../../../ui/CodeBlock';
 import TipAnchor from '../../../ui/TipAnchor';
@@ -30,6 +30,8 @@ import { codeExpressionOf, importedCallOf, type ImportedCall } from './codeVaria
 import { openAtDeclaration, requestFileSwitch } from './OtherFilesSection';
 import { rowElement } from './rowElement';
 import { refOf } from './importOperations';
+import { ContentCollectionIcon } from '../../../ui/ElementIcons';
+import { markedQueryLabel, markedQueryOf } from './markedQuery';
 
 // How long a variable a data picker asked for stays marked, in milliseconds.
 const REVEAL_MARK_MS = 2400;
@@ -148,7 +150,7 @@ export default function VariablesSection(props: {
       <ManagedSection
         id="frontmatter-variables"
         title={translate('frontmatter.section.variables')}
-        icon={<VariablesRailIcon size={12} />}
+        icon={<FrontmatterVariableIcon size={12} />}
         rows={rows}
         shownMax={FRONTMATTER_MANAGER_LIMITS.variablesMax}
         omitted={inventory.variablesOmitted}
@@ -199,6 +201,36 @@ export default function VariablesSection(props: {
             // A value written as code is one item: its name and its expression on one row; Edit code and Go to file,
             // the ways to change it, are in the row's menu.
             const expression = codeExpressionOf(variable, source);
+            const query = markedQueryOf(statementLine(source, variable.statement), expression);
+            if (query !== undefined) {
+              // Stacki's own query line (markedQuery.ts): named for what it reads, read-only, opened in the CMS.
+              const { openCollection } = host;
+              const openInCms =
+                openCollection === undefined ? undefined : () => openCollection(query.collection, query.kind === 'entry' ? query.id : undefined);
+              return (
+                <div
+                  key={`${variable.statement.from}:${variable.name}`}
+                  className={`${className} fm-variable-code fm-variable-query`}
+                  data-fm-variable={variable.name}
+                >
+                  <ManagedRow
+                    {...rowProps}
+                    leading={<ContentCollectionIcon size={14} />}
+                    detail={markedQueryLabel(query, translate)}
+                    tip={translate('frontmatter.query.tip')}
+                    reorder={undefined}
+                    onMove={undefined}
+                    onDelete={undefined}
+                    onRename={undefined}
+                    onOpen={openInCms ?? editCode}
+                    actions={[
+                      openInCms !== undefined && { label: translate('frontmatter.query.openInCms'), icon: <CmsIcon size={13} />, onSelect: openInCms },
+                      editCode !== undefined && { label: translate('frontmatter.editCode'), icon: <BracesIcon size={13} />, onSelect: editCode },
+                    ]}
+                  />
+                </div>
+              );
+            }
             const call = importedCallOf(expression, inventory.imports);
             const held = props.folded.get(variable.name) ?? [];
             const goToFile = call === undefined ? heldFileOpener(host, held[0]) : importedFileOpener(host, inventory.imports, call);
@@ -282,6 +314,17 @@ export default function VariablesSection(props: {
       </ManagedSection>
     </div>
   );
+}
+
+// The statement's last line, through its end, so a trailing `// stacki:query` mark is read with it. Only that line: the
+// statement's span starts with the comment above it, which can be the line before's own trailing mark.
+function statementLine(source: string, statement: { readonly from: number; readonly to: number }): string {
+  assert(statement.from < statement.to, 'A statement has text');
+  const last = statement.to - 1;
+  const start = source.lastIndexOf('\n', last) + 1;
+  const end = source.indexOf('\n', last);
+  assert(start <= last + 1, 'The last line starts before the statement ends');
+  return source.slice(Math.max(start, statement.from), end === -1 ? source.length : end);
 }
 
 // What a list or an object holds, said on its closed row; undefined for a simple value, which is edited on its row.

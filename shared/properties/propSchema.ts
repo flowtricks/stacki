@@ -5,6 +5,7 @@ import { assert } from '../core/assert';
 import { LIMITS } from '../core/limits';
 import { toArray, toRecord } from '../core/record';
 import { definedFields } from '../core/boundary';
+import { parseValueShape, type ValueShape } from './valueShape';
 
 export type PropDefault = string | number | boolean;
 export interface DefaultRule {
@@ -83,8 +84,13 @@ export interface ComputedDefault {
  * A value a control of its own fills and writes as code (propModelSchema.ts valueTypeOf): an entry of a
  * content collection (`CollectionEntry<"clinics">`), a `Date`, an imported picture's `ImageMetadata`.
  */
-export type PropValueType = { readonly kind: 'entry'; readonly collection: string } | { readonly kind: 'date' } | { readonly kind: 'image' };
-export const PROP_VALUE_TYPE_KINDS = ['entry', 'date', 'image'] as const satisfies readonly PropValueType['kind'][];
+export type PropValueType =
+  | { readonly kind: 'entry'; readonly collection: string }
+  | { readonly kind: 'date' }
+  | { readonly kind: 'image' }
+  // Structured data a designer builds by hand: a record, a list of them, a choice of shapes (valueShape.ts).
+  | { readonly kind: 'shape'; readonly shape: ValueShape };
+export const PROP_VALUE_TYPE_KINDS = ['entry', 'date', 'image', 'shape'] as const satisfies readonly PropValueType['kind'][];
 
 export interface PropField {
   readonly name: string;
@@ -289,6 +295,9 @@ function schemaValueType(input: unknown, where: string): PropValueType {
   const kind = PROP_VALUE_TYPE_KINDS.find((candidate) => candidate === value['kind']);
   if (kind === undefined) {
     fail(`${where}.kind`, `expected one of ${PROP_VALUE_TYPE_KINDS.join(', ')}`);
+  }
+  if (kind === 'shape') {
+    return { kind, shape: parseValueShape(value['shape'], `${where}.shape`) };
   }
   if (kind !== 'entry') {
     return { kind };

@@ -15,10 +15,12 @@ export const messages = {
   'site.block.configUnreadable': 'Не удаётся прочитать astro.config',
   'site.block.configUnreadableHelp': 'Ваш astro.config слишком большой или содержит ошибку, поэтому Stacki не будет его менять. Сначала исправьте его как код.',
   'site.cancel': 'Отмена',
-  'site.changedCue': 'Изменено относительно значения Astro по умолчанию',
-  'site.choice.buildFormat.directory': 'Папки (about/index.html)',
-  'site.choice.buildFormat.file': 'Файлы (about.html)',
-  'site.choice.buildFormat.preserve': 'Как названы в src/pages',
+  'site.choice.buildFormat.directory': '/about/', // same
+  'site.choice.buildFormat.directoryHelp': 'У каждой страницы своя папка',
+  'site.choice.buildFormat.file': '/about.html', // same
+  'site.choice.buildFormat.fileHelp': 'Адреса заканчиваются на .html',
+  'site.choice.buildFormat.preserve': 'Как имена моих файлов',
+  'site.choice.buildFormat.preserveHelp': 'about.astro → /about.html, about/index.astro → /about/', // same
   'site.choice.imageLayout.constrained': 'С ограничением',
   'site.choice.imageLayout.fixed': 'Фиксированный размер',
   'site.choice.imageLayout.fullWidth': 'На всю ширину',
@@ -45,8 +47,8 @@ export const messages = {
   'site.field.base': 'Базовый путь',
   'site.field.baseHelp':
     'Используйте, только если сайт находится в папке своего домена, например example.com/docs. Все страницы и файлы переезжают под неё, поэтому ссылки, написанные от /, могут сломаться.',
-  'site.field.buildFormat': 'Файлы страниц',
-  'site.field.buildFormatHelp': 'Как страницы сохраняются при сборке сайта. Папки дают адреса, оканчивающиеся на /; файлы дают адреса вроде about.html.',
+  'site.field.buildFormat': 'Адреса страниц',
+  'site.field.buildFormatHelp': 'Как заканчиваются адреса ваших страниц после публикации сайта.',
   'site.field.checkOrigin': 'Проверять, откуда приходят формы',
   'site.field.checkOriginHelp':
     'Отклоняет отправку форм с других сайтов на страницах, создаваемых по запросу. Оставьте включённым, если ваш хостинг не требует иного.',

@@ -16,6 +16,7 @@ import { MoreIcon } from './Icons';
 import Menu, { useMenuTrigger, type MenuEntry } from './Menu';
 import type { FormatState, RichTextAction } from './richTextCommands';
 import type { Block } from './richTextModel';
+import type { RichFeature } from './richTextFormat';
 import { richToolsFor, splitTools, type RichTool } from './richToolbarModel';
 import { MOD, RICH_TOOL_SPECS, richToolLabel, type FieldTool } from './richToolbarTools';
 import { useToolbarFit } from './useToolbarFit';
@@ -31,6 +32,8 @@ interface Props {
   readonly onImage?: (() => void) | undefined;
   /** GFM's table, task list and footnote; absent where the body's format has no GFM. */
   readonly onGfm?: ((tool: Exclude<FieldTool, 'image'>, anchor: HTMLElement | undefined) => void) | undefined;
+  /** What a Markdown body can hold (richTextFormat.ts), which decides its block tools; absent for an HTML field. */
+  readonly features?: ReadonlySet<RichFeature> | undefined;
 }
 
 // Labels are keys, translated where the toolbar draws them: a module-level constant cannot call a hook.
@@ -55,7 +58,7 @@ export function HtmlToolbar(props: Props) {
   const { format, onAction, onImage, onGfm } = props;
   const translate = useTranslate();
   const touch = useCoarsePointer();
-  const tools = richToolsFor({ image: onImage !== undefined, history: touch, gfm: onGfm !== undefined });
+  const tools = richToolsFor({ image: onImage !== undefined, history: touch, features: props.features, gfm: onGfm !== undefined });
   const fit = useToolbarFit(tools.length);
   const split = splitTools(tools, fit.count ?? tools.length);
   const press = (tool: RichTool): void => {

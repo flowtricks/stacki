@@ -9,7 +9,15 @@ import { componentPreviewStylesModule, componentPreviewStyleText } from './compo
 import { CANVAS_ROUTE_FILE, canvasRouteMiddleware, renderComponentCanvasPage } from './canvasRoute';
 import { readPropModel } from '../parse/propModel/readPropModel';
 import { previewRendersNoContent, previewRendersOnlyName, SAMPLE_ATTEMPT_LABELS } from '../../shared/properties/previewSnapshot';
-import { ATTEMPT_LIMITS, buildPreviewAttempts, previewDependencySources, previewKey, type AuthoredOrigin, type PreviewAttempt } from './previewAttempts';
+import {
+  ATTEMPT_LIMITS,
+  buildPreviewAttempts,
+  previewDependencyFiles,
+  previewDependencySources,
+  previewKey,
+  type AuthoredOrigin,
+  type PreviewAttempt,
+} from './previewAttempts';
 import { previewTypePrelude, readPathAliases, type PreludeFiles } from './previewTypePrelude';
 import { PREVIEW_DATE_TAG, PREVIEW_ENTRY_TAG, PREVIEW_IMAGE_TAG } from './previewSampleProps';
 import { PAGES_FOLDER, foldersFor, isWithin, type ProjectFolders } from '../../shared/properties/projectFolders';
@@ -281,7 +289,9 @@ export function componentPreviewPlugin(projectDirectories: readonly string[], pa
         }
       }
       const data = previewModuleData(root, file, relative, source, name, authored, projectStyles(), pathAliases(), files);
-      return previewModuleSource({ ...data, context }, recipe?.code);
+      // The files whose edit reloads a card's live frame: the component and what it imports, nothing else.
+      const watch = [file, ...previewDependencyFiles(file, source, pathAliases(), files)];
+      return previewModuleSource({ ...data, context, watch }, recipe?.code);
     },
   };
 }
@@ -364,6 +374,43 @@ export function previewModuleData(
   return { key, attempts, missing: [] };
 }
 
+/**
+ * Keeps the dev server from reloading a card for an edit that is not its component's: a full reload the server sends
+ * names the file that triggered it, and only one this page watches (meta avb-watch) gets through. Style updates
+ * still apply in place. Runs before the dev server's client, which opens its socket with the `vite-hmr` protocol.
+ */
+export const HMR_FILTER_SCRIPT = `(function () {
+  var Native = window.WebSocket;
+  if (!Native) return;
+  var watched = [];
+  try {
+    var meta = document.querySelector('meta[name="avb-watch"]');
+    watched = JSON.parse((meta && meta.getAttribute('content')) || '[]');
+  } catch (e) { watched = []; }
+  function wanted(data) {
+    var message;
+    try { message = JSON.parse(data); } catch (e) { return true; }
+    if (!message || message.type !== 'full-reload') return true;
+    return typeof message.triggeredBy === 'string' && watched.indexOf(message.triggeredBy) >= 0;
+  }
+  function Filtered(url, protocols) {
+    var socket = protocols === undefined ? new Native(url) : new Native(url, protocols);
+    if (String(protocols).indexOf('vite-hmr') < 0) return socket;
+    var add = socket.addEventListener.bind(socket);
+    socket.addEventListener = function (type, listener, options) {
+      if (type !== 'message') return add(type, listener, options);
+      return add(type, function (event) { if (wanted(event.data)) listener.call(socket, event); }, options);
+    };
+    return socket;
+  }
+  Filtered.prototype = Native.prototype;
+  Filtered.CONNECTING = Native.CONNECTING;
+  Filtered.OPEN = Native.OPEN;
+  Filtered.CLOSING = Native.CLOSING;
+  Filtered.CLOSED = Native.CLOSED;
+  window.WebSocket = Filtered;
+})();`;
+
 const PREVIEW_VIRTUAL_MODULES: readonly string[] = [
   'virtual:stacki-component-preview-context',
   'virtual:stacki-component-preview-styles',
@@ -442,6 +489,7 @@ export function renderComponentPreviewPage(config?: ProjectFolders): string {
   return PREVIEW_PAGE.replace('__STACKI_PREVIEW_PATH__', () => componentPreviewPath.toString() + '\n' + componentPreviewLayout.toString())
     .replace('__STACKI_PREVIEW_ATTEMPT__', PREVIEW_ATTEMPT_FILE)
     .replace('__STACKI_SAMPLE_LABELS__', () => JSON.stringify(SAMPLE_ATTEMPT_LABELS))
+    .replace('__STACKI_HMR_FILTER__', () => JSON.stringify(HMR_FILTER_SCRIPT))
     .replaceAll('__STACKI_PREVIEW_GLOBS__', () => list);
 }
 
@@ -518,14 +566,17 @@ let missing = [];
 let key = '';
 // The page whose styles, SVG definitions and scripts the component is drawn with: one that uses it, else the home page.
 let context = '';
+// The files whose edit reloads this page (the component and its imports), as the dev server names them.
+let watch = [];
 // The components a recipe nests inside an attempt, loaded before rendering: the node component renders synchronously.
 const recipeModules = {};
 // A snapshot request that names the key the host already holds gets a page that only confirms it, without
 // rendering the component or loading its styles' worth of markup.
 const known = Astro.url.searchParams.get('known') || '';
 let unchanged = false;
+const HMR_FILTER = __STACKI_HMR_FILTER__;
 if (selected) {
-  ({ attempts, missing, key, context } = await inputs[selected]());
+  ({ attempts, missing, key, context, watch = [] } = await inputs[selected]());
   // "Try with sample data": skip the project's own recipe, defaults and instance, and draw from the component's types.
   if (Astro.url.searchParams.get('attempts') === 'sample') {
     const sampled = attempts.filter((attempt) => __STACKI_SAMPLE_LABELS__.includes(attempt.label));
@@ -552,6 +603,10 @@ if (selected) {
     <meta name="avb-layout" content={layout} />
     <meta name="avb-key" content={key} />
     <meta name="avb-context" content={context} />
+    <meta name="avb-watch" content={JSON.stringify(watch)} />
+    {/* Before the dev server's client: a card's frame stays open while the palette is, so it reloads for an edit of
+        its own component or what that imports, never for an edit elsewhere or the dev server re-bundling. */}
+    <script is:inline set:html={HMR_FILTER}></script>
     <meta name="avb-unchanged" content={unchanged ? '1' : ''} />
     {/* Inline: the stage's own rules, kept as written. A processed style is scoped and served as a CSS module of
         this generated page, which Astro cannot find when the project root is reached through a symlink. */}
@@ -942,6 +997,34 @@ if (selected) {
             return swap(cssText);
           });
         }
+
+        // How the card around the component is painted: the component's own background when its root has one (a
+        // section's colour then fills the card, not a box on it), else the page's, else nothing; and the page's
+        // color-scheme, which the card's frame must share or the browser paints the frame opaque.
+        function opaque(color) {
+          return color && color !== 'transparent' && !/^rgba\\([^)]*,\\s*0\\)$/.test(color);
+        }
+        function cardPaint() {
+          var root = null;
+          for (var i = 0; i < stage.children.length; i++) {
+            var child = stage.children[i];
+            if (child.id === 'avb-attempt' || child.id === 'avb-error' || child.hidden) continue;
+            root = child;
+            break;
+          }
+          // Only a root as wide as the page is a band whose colour the card extends: a button's own fill stays the
+          // button's, and the page's colour is around it, as on the page.
+          var band = root && root.getBoundingClientRect().width >= stage.getBoundingClientRect().width * 0.9 ? root : null;
+          var candidates = [band, document.body, document.documentElement];
+          var fill = 'transparent';
+          for (var c = 0; c < candidates.length; c++) {
+            if (!candidates[c]) continue;
+            var color = getComputedStyle(candidates[c]).backgroundColor;
+            if (opaque(color)) { fill = color; break; }
+          }
+          var scheme = getComputedStyle(document.documentElement).colorScheme || 'normal';
+          return { fill: fill, scheme: scheme };
+        }
         // The stage as a standalone document with no script: what the host shows in a tile without the dev
         // server. The origin is a token the host replaces, since the dev server's port changes between runs.
         function capture() {
@@ -973,6 +1056,7 @@ if (selected) {
           var marker = document.getElementById('avb-attempt');
           var origin = location.origin;
           var label = marker ? marker.getAttribute('data-label') : 'authored';
+          var paint = cardPaint();
           inlineResources(clone, liveImages, absoluteCSS(used.css)).then(function (css) {
             var doc = '<!doctype html><html' + attrText(document.documentElement) + '><head><meta charset="utf-8"><base href="' + origin + '/">' + used.links +
               '<style>' + css.replace(/<\\/style/gi, '<\\\\/style') + '</style><style>html,body{margin:0!important;height:auto!important;overflow:hidden!important;background:transparent!important}</style></head><body' +
@@ -984,7 +1068,8 @@ if (selected) {
               key: keyMeta ? keyMeta.getAttribute('content') : '',
               html: doc,
               box: { left: box.l, top: box.t, width: Math.ceil(box.w), height: Math.ceil(box.h) },
-              attempt: label
+              attempt: label,
+              paint: paint
             }, '*');
           });
         }

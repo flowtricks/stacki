@@ -12,6 +12,7 @@ import type { ImportPaths } from '../../ipc/appBridge';
 import { newId } from './nodeFactory';
 import { WarmReads } from './componentWarm';
 import { chooseImportPath } from './pageGestures';
+import { withRequiredChoices, type FirstEntries } from './requiredChoices';
 
 export { INSTANCE_HEADING, INSTANCE_PARAGRAPH } from '../../../shared/properties/componentStarterDefaults';
 import { starterDefaults } from '../../../shared/properties/componentStarterDefaults';
@@ -172,11 +173,17 @@ export function componentInstance(
   return { node, components: [...components.values()], assets: [...assets], builtins: [...builtins.values()], missing: pruned.missing, bind };
 }
 
+/**
+ * Where an instance lands on the page: its node with every import named, the page's imports, and its
+ * frontmatter. Required props with a known first choice start on it (requiredChoices.ts); a collection
+ * entry's first id is read beforehand into `firstEntries`, so this stays pure and one edit.
+ */
 export function componentInstancePlacement(
   model: EditorModel,
   instance: ComponentInstance,
   resolved: readonly (InstanceImport | InstanceAssetImport)[],
-): { readonly node: EditorNode; readonly imports: readonly ImportDecl[] } {
+  firstEntries: FirstEntries = new Map(),
+): { readonly node: EditorNode; readonly imports: readonly ImportDecl[]; readonly extraFrontmatter: string } {
   assert(resolved.length === instance.components.length + instance.assets.length, 'Every instance dependency is resolved');
   assert(resolved.length <= INSTANCE_COMPONENTS_MAX, 'Instance imports exceed the preset limit');
   const imports = [...model.imports];
@@ -219,7 +226,8 @@ export function componentInstancePlacement(
           assert(name !== undefined, 'Every asset of the instance has an import binding');
           return name;
         });
-  return { node: componentInstanceRename(bound, names, 0), imports };
+  const chosen = withRequiredChoices(bound, { imports, extraFrontmatter: model.extraFrontmatter ?? '' }, instance.components, firstEntries);
+  return { node: componentInstanceRename(chosen.node, names, 0), imports: chosen.model.imports, extraFrontmatter: chosen.model.extraFrontmatter };
 }
 
 function componentInstanceName(base: string, taken: ReadonlySet<string>): string {

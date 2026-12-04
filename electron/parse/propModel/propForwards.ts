@@ -101,6 +101,8 @@ export function isVague(prop: PropModel): boolean {
     case 'entry':
     case 'date':
     case 'image':
+    case 'record':
+    case 'union':
       return false;
     default: {
       const exhaustive: never = control;

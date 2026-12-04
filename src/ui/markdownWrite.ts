@@ -24,6 +24,7 @@ import {
 } from '../../shared/page/markdownAstro';
 import { alignedTable, isAlignedTable, type TableAlign } from './markdownTables';
 import {
+  HTML_BLOCK_CLASS,
   KEPT_CLASS,
   TASK_CLASS,
   TASK_DONE_CLASS,
@@ -407,18 +408,46 @@ function headingMarkdown(element: Element, writer: Writer): string {
   return `${'#'.repeat(level)} ${text}`;
 }
 
-// A kept block is its own source again; a code block is fenced in the document's fence.
+// A kept block and a raw HTML block are their own text again. A code block is fenced as it was (`data-fence`, with its
+// whole info string, `data-info`), or in the document's fence when it is new; a fence grows past any run of its
+// character inside the code, so the code can never close it early.
 function codeMarkdown(element: Element, style: MarkdownStyle): string {
   const text = codeText(element).replace(/\n$/, '');
-  if (element.classList.contains(KEPT_CLASS)) {
+  if (element.classList.contains(KEPT_CLASS) || element.classList.contains(HTML_BLOCK_CLASS)) {
     return text;
   }
   const code = element.querySelector('code');
   const language = /(?:^|\s)language-([\w#+.-]+)/.exec(`${code?.getAttribute('class') ?? ''} ${element.getAttribute('class') ?? ''}`)?.[1];
-  const info = language === undefined ? '' : (style.infos.get(language) ?? language);
-  const longest = Math.max(0, ...[...text.matchAll(style.fence === '`' ? /`+/g : /~+/g)].map((match) => match[0].length));
-  const fence = style.fence.repeat(Math.max(3, longest + 1));
+  const info = codeInfo(language, element.getAttribute('data-info') ?? undefined, style);
+  const own = /^(`{3,}|~{3,})$/.exec(element.getAttribute('data-fence') ?? '')?.[1];
+  const character = own === undefined ? style.fence : own.startsWith('~') ? '~' : '`';
+  const longest = Math.max(0, ...[...text.matchAll(character === '`' ? /`+/g : /~+/g)].map((match) => match[0].length));
+  const fence = character.repeat(Math.max(own?.length ?? 3, longest + 1));
+  assert(fence.length >= 3, 'A fence is at least three marks');
+  assert(!text.split('\n').some((line) => line.trim() === fence), 'No line of the code closes its fence');
   return text === '' ? `${fence}${info}\n${fence}` : `${fence}${info}\n${text}\n${fence}`;
+}
+
+/**
+ * A code block's info string: its own (`data-info`) with the language the block now has in front, so a meta such as
+ * `title="x"` outlives a change of language; a block without one takes the info the document wrote that language with.
+ */
+export function codeInfo(language: string | undefined, own: string | undefined, style: Pick<MarkdownStyle, 'infos'>): string {
+  const written = own?.trim() ?? '';
+  if (written === '') {
+    return language === undefined ? '' : (style.infos.get(language) ?? language);
+  }
+  // The space the fence and its info were written apart with (`~~~ {1,3}`) stays.
+  const leading = /^\s*/.exec(own ?? '')?.[0] ?? '';
+  const first = written.split(/\s/, 1)[0] ?? '';
+  // A meta with no language before it (`~~~ {1,3}`) is all meta.
+  const named = !first.startsWith('{') && !first.includes('=');
+  const meta = named ? written.slice(first.length).trimStart() : written;
+  if (language === undefined) {
+    // A named meta with its language gone would read as the language (`title="x"`), so it goes with it.
+    return named ? '' : leading + meta;
+  }
+  return leading + (meta === '' ? language : `${language} ${meta}`);
 }
 
 // The text of a code block, with the line breaks the editor wrote as elements.

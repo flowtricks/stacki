@@ -527,3 +527,84 @@ button.html-block-plus[aria-expanded='true']:not(:disabled) {
 .canvas-rich-plus > * {
   pointer-events: auto;
 }
+
+/* A Markdown body's tools, drawn over its text and never in it (RichBodyTools.tsx): a layer the size of the text box,
+   clipped to it so a tool of a block scrolled out of view goes with it. Only the tools take the pointer. */
+.rich-body-layer {
+  position: absolute;
+  overflow: hidden;
+  pointer-events: none;
+}
+.rich-body-layer > * {
+  pointer-events: auto;
+}
+/* A code block leaves its first line clear for the language picker in its corner. */
+.html-content pre:not(.stacki-markdown-kept) {
+  padding-top: 32px;
+}
+.rich-code-language {
+  position: absolute;
+  transform: translateX(-100%);
+  max-width: 180px;
+}
+.rich-code-language .dd-trigger {
+  height: 22px;
+  padding: 0 8px;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 11px;
+  color: var(--text-dim);
+}
+.rich-code-language .dd-trigger:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+/* An HTML block is code while the caret is in it and its rendering while it is not; a press on the rendering edits it. */
+.html-content pre.stacki-markdown-html {
+  padding-top: 10px;
+}
+.rich-html-preview {
+  position: absolute;
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  /* Opaque, so the code under it never shows through: the field's tint laid on the panel it sits on. */
+  background: linear-gradient(var(--bg-input), var(--bg-input)), var(--bg-panel);
+  overflow: hidden;
+  cursor: text;
+}
+.html-field:hover .rich-html-preview,
+.html-field:focus-within .rich-html-preview {
+  background: linear-gradient(var(--bg-active), var(--bg-active)), var(--bg-panel);
+}
+.rich-html-preview iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  pointer-events: none;
+}
+/* The hovered heading's id, at the end of its line, and the press that copies a link to it. */
+.rich-heading-link {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  max-width: 50%;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-dim);
+  font-size: 11px;
+  cursor: pointer;
+}
+.rich-heading-link:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--text);
+}
+.rich-heading-id {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -165,6 +165,29 @@ test('a retry answers with the reason when sample data fails too, and with nothi
   assert.equal(await store.retry('a'), undefined, 'a retry of a tile that is fine does nothing and reports nothing');
 });
 
+test('live cards: only what is on screen loads, a card with its frame never loads again, an abandoned load waits', async () => {
+  const fake = fakeProducer();
+  const live = new Set();
+  const store = new PreviewSnapshotStore('p', fake.producer, { live: (id) => live.has(id) });
+  store.request([request('a', 0, 'visible'), request('b', 1), request('c', 2)]);
+  assert.deepEqual(fake.running(), ['a'], 'a card off screen waits to be seen');
+  await fake.answer('a', { kind: 'snapshot', message: message() });
+  live.add('a');
+  store.request([request('a', 0, 'visible')]);
+  assert.deepEqual(fake.running(), [], 'a card that holds its live frame is not loaded again, whatever the time');
+  live.delete('a');
+  store.request([request('a', 0, 'visible')]);
+  assert.deepEqual(fake.running(), ['a'], 'a card that lost its frame loads again, behind its picture');
+  assert.equal(store.tile('a').kind, 'ready', 'the picture stays while it loads');
+  await fake.answer('a', { kind: 'abandoned' });
+  assert.equal(store.tile('a').kind, 'ready', 'nobody was looking: the picture stays, and nothing failed');
+  store.request([request('b', 1, 'visible')]);
+  await fake.answer('b', { kind: 'abandoned' });
+  assert.equal(store.tile('b').kind, 'idle', 'with no picture, the card waits to be asked again');
+  store.request([request('b', 1, 'visible')]);
+  assert.deepEqual(fake.running(), ['b'], 'and is, the next time it is seen');
+});
+
 test('a timeout and an unresolved address are reasons, and a producer that throws is a reason too', async () => {
   const fake = fakeProducer();
   const store = new PreviewSnapshotStore('p', fake.producer);

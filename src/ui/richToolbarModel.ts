@@ -7,6 +7,7 @@
 //
 // Kept apart from the component so the arithmetic and the partition are tested without a browser.
 import { assert } from '../../shared/core/assert';
+import type { RichFeature } from './richTextFormat';
 
 /** Every tool, most wanted first: the row keeps a prefix of this order and the More menu holds the rest. */
 export const RICH_TOOLS = [
@@ -31,6 +32,10 @@ export const RICH_TOOLS = [
   'subscript',
   'footnote',
   'rule',
+  // Only where the body is Markdown (HtmlField `body`): a fenced block with a language, and a raw HTML block where
+  // the format holds HTML (richTextFormat.ts).
+  'codeBlock',
+  'htmlBlock',
   'clear',
 ] as const;
 export type RichTool = (typeof RICH_TOOLS)[number];
@@ -39,16 +44,29 @@ export type RichTool = (typeof RICH_TOOLS)[number];
 export const RICH_TOOL_SECTIONS: readonly (readonly RichTool[])[] = [
   ['bold', 'italic', 'underline', 'strike', 'code', 'superscript', 'subscript'],
   ['link', 'image', 'table', 'footnote'],
-  ['bulletList', 'numberList', 'taskList', 'quote', 'rule'],
+  ['bulletList', 'numberList', 'taskList', 'quote', 'rule', 'codeBlock', 'htmlBlock'],
   ['clear'],
   ['undo', 'redo'],
 ];
 
-/** GFM's tools: tables, task lists and footnotes, offered where the body's format has them. */
+/** GFM's tools: tables, task lists and footnotes, offered where the body reads GFM (MarkdownField.tsx). */
 export const GFM_TOOLS: ReadonlySet<RichTool> = new Set(['table', 'taskList', 'footnote']);
 
-/** The tools this field offers: images only where it holds them, GFM's where the format has it, history only where no keyboard does it. */
-export function richToolsFor(options: { readonly image: boolean; readonly history: boolean; readonly gfm?: boolean }): readonly RichTool[] {
+/** The tools that write HTML into the body, which a format without HTML (Markdoc) cannot hold. */
+const HTML_TOOLS: ReadonlySet<RichTool> = new Set(['underline', 'superscript', 'subscript', 'htmlBlock']);
+
+/**
+ * The tools this field offers: images only where it holds them, history only where no keyboard does it, and for a
+ * Markdown body (`features`, richTextFormat.ts) the blocks its format can hold. A field with no `features` is an HTML
+ * field: it has no Markdown block tools, and every inline mark is HTML it holds.
+ */
+export function richToolsFor(options: {
+  readonly image: boolean;
+  readonly history: boolean;
+  readonly features?: ReadonlySet<RichFeature> | undefined;
+  readonly gfm?: boolean;
+}): readonly RichTool[] {
+  const { features } = options;
   const tools = RICH_TOOLS.filter((tool) => {
     if (tool === 'image') {
       return options.image;
@@ -59,7 +77,13 @@ export function richToolsFor(options: { readonly image: boolean; readonly histor
     if (tool === 'undo' || tool === 'redo') {
       return options.history;
     }
-    return true;
+    if (tool === 'codeBlock') {
+      return features?.has('codeBlock') === true;
+    }
+    if (features !== undefined && HTML_TOOLS.has(tool)) {
+      return features.has('html');
+    }
+    return tool !== 'htmlBlock';
   });
   assert(tools.length > 0, 'richToolsFor: the toolbar has tools');
   assert(tools.length <= RICH_TOOLS.length, 'richToolsFor: no tool is offered twice');

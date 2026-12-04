@@ -32,6 +32,7 @@ export const messages = {
   'settingsSource.trace.error.undoGone': 'Esta alteração não pode mais ser desfeita.',
   'settingsSource.trace.error.unreadable': 'O Stacki não consegue ler o arquivo.',
   'settingsSource.trace.from': 'De onde isto vem',
+  'settingsSource.trace.fromLine': 'De {name} em {file}',
   'settingsSource.trace.numberInvalid': 'Digite um número igual ou maior que 0.',
   'settingsSource.trace.reason.call': 'Uma função calcula isto quando o site é gerado, então o Stacki não pode mostrar o valor.',
   'settingsSource.trace.reason.computed': 'O código calcula isto, então o Stacki não pode mostrar o valor sem executá-lo.',

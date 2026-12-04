@@ -16,10 +16,12 @@ export const messages = {
   'site.block.configUnreadable': 'astro.config okunamıyor',
   'site.block.configUnreadableHelp': 'astro.config dosyanız çok büyük ya da hatalı, bu yüzden Stacki onu değiştirmez. Önce kod olarak düzeltin.',
   'site.cancel': 'İptal',
-  'site.changedCue': 'Astro varsayılanından değiştirildi',
-  'site.choice.buildFormat.directory': 'Klasörler (about/index.html)',
-  'site.choice.buildFormat.file': 'Dosyalar (about.html)',
-  'site.choice.buildFormat.preserve': 'src/pages içindeki adlarıyla',
+  'site.choice.buildFormat.directory': '/about/', // same
+  'site.choice.buildFormat.directoryHelp': 'Her sayfanın kendi klasörü olur',
+  'site.choice.buildFormat.file': '/about.html', // same
+  'site.choice.buildFormat.fileHelp': 'Adresler .html ile biter',
+  'site.choice.buildFormat.preserve': 'Dosya adlarıma uy',
+  'site.choice.buildFormat.preserveHelp': 'about.astro → /about.html, about/index.astro → /about/', // same
   'site.choice.imageLayout.constrained': 'Sınırlı',
   'site.choice.imageLayout.fixed': 'Sabit boyut',
   'site.choice.imageLayout.fullWidth': 'Tam genişlik',
@@ -46,8 +48,8 @@ export const messages = {
   'site.field.base': 'Temel yol',
   'site.field.baseHelp':
     'Bunu yalnızca site, alan adının bir klasöründe duruyorsa kullanın, örneğin example.com/docs. Tüm sayfalar ve dosyalar bunun altına taşınır, bu yüzden / ile başlayan bağlantılar bozulabilir.',
-  'site.field.buildFormat': 'Sayfa dosyaları',
-  'site.field.buildFormatHelp': 'Site derlenirken sayfaların nasıl kaydedileceği. Klasörler / ile biten adresler, dosyalar ise about.html gibi adresler verir.',
+  'site.field.buildFormat': 'Sayfa adresleri',
+  'site.field.buildFormatHelp': 'Site yayımlandığında sayfa adreslerinin nasıl biteceği.',
   'site.field.checkOrigin': 'Formların nereden geldiğini denetle',
   'site.field.checkOriginHelp':
     'İstek üzerine oluşturulan sayfalarda başka sitelerden gelen form gönderimlerini reddeder. Barındırıcınız aksini gerektirmiyorsa açık bırakın.',

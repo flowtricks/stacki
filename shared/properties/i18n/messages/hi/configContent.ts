@@ -4,7 +4,7 @@ import type { MessageKey } from '../en/configContent';
 
 export const messages = {
   'configContent.breakpoints': 'इमेज की चौड़ाई',
-  'configContent.breakpointsHelp': 'वे चौड़ाइयाँ जिनमें Astro हर रिस्पॉन्सिव इमेज बनाता है। कोड के रूप में लिखा जाता है।',
+  'configContent.breakpointsHelp': 'वे चौड़ाइयाँ, पिक्सेल में, जिनमें Astro हर रिस्पॉन्सिव इमेज बनाता है। कोई चौड़ाई लिखें और Enter दबाएँ।',
   'configContent.codeTheme': 'कोड ब्लॉक थीम',
   'configContent.codeThemeHelp': 'Markdown में कोड का रंग-थीम, जैसे github-dark या nord।',
   'configContent.codeWrap': 'लंबी कोड लाइनें लपेटें',
@@ -34,7 +34,8 @@ export const messages = {
   'configContent.remarkPlugins': 'Remark प्लगइन',
   'configContent.remarkPluginsHelp': 'वे टूल जो Markdown के HTML बनने से पहले उसे बदलते हैं। कोड के रूप में लिखे जाते हैं।',
   'configContent.remotePatterns': 'इमेज पते के पैटर्न',
-  'configContent.remotePatternsHelp': 'वेब पतों के पैटर्न जिनकी इमेज का आकार Astro बदल सकता है। कोड के रूप में लिखे जाते हैं।',
+  'configContent.remotePatternsHelp':
+    'वे वेब पते जिनकी इमेज का आकार Astro बदल सकता है, पैटर्न के अनुसार: *.example.com हर सबडोमेन लेता है, /images/** /images/ के नीचे का हर पाथ।',
   'configContent.smartypants': 'स्मार्ट विराम चिह्न',
   'configContent.smartypantsHelp': 'सीधे उद्धरण चिह्नों को घुमावदार बनाता है, -- को डैश और ... को एलिप्सिस में बदलता है।',
   'configContent.syntaxHighlight': 'कोड हाइलाइटर',

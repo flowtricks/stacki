@@ -281,9 +281,11 @@ function usePopupFocus(
   }, [active, anchor, dialog, mode, surface]);
 }
 
-/** What a modal's first focus must never land on: a help "?" or a button that is only an icon. */
+/** What a modal's first focus must never land on: a help "?", a button that is only an icon, a set label's menu. */
 // A heading made focusable only for scripts (`tabindex="-1"`) counts too: showModal picks it, and its tip would open.
-const NEVER_FIRST_FOCUS = '.prop-tip-icon, .prop-expr-toggle, .settings-icon-action, [tabindex="-1"]';
+// `data-no-first-focus` marks the rest: a chip, a chip's or a row's remove button, whose ring would open the dialog
+// looking as if something were about to be removed.
+const NEVER_FIRST_FOCUS = '.prop-tip-icon, .prop-expr-toggle, .settings-icon-action, .prop-label, [data-no-first-focus], [tabindex="-1"]';
 /** The real controls a modal's first focus goes to instead, in document order. */
 const FIRST_CONTROL =
   'input:not([type=hidden]):not(:disabled), textarea:not(:disabled), [role="switch"]:not(:disabled), .dd-trigger:not(:disabled), button:not(:disabled):not(.prop-expr-toggle):not(.settings-icon-action)';

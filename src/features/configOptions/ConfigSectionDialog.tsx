@@ -17,7 +17,7 @@ import { BracesIcon, ChevronDownIcon, ChevronRightIcon, CloseIcon } from '../../
 import Popup from '../../ui/Popup';
 import { SettingsIconAction } from '../../ui/settingsList/SettingsRowParts';
 import TipAnchor from '../../ui/TipAnchor';
-import { addressPreview } from './configAddress';
+import { addressPreview, pageAddressNote } from './configAddress';
 import { ConfigRow } from './ConfigRow';
 import type { ConfigOwnRows } from './ConfigOwnRow';
 import type { ControlProps } from './ConfigControls';
@@ -109,6 +109,8 @@ export function ConfigSectionDialog(props: ConfigSectionDialogProps) {
   // "Site and URLs" shows what its settings make of a page's address, drafted edits included.
   const address = section.group === 'site' ? addressPreview(rows) : undefined;
   const chosenLocales = localesOf(rows);
+  // "Page addresses" says what the address really is when "Ending slash" disagrees with it.
+  const pageNote = section.group === 'site' ? pageAddressNote(rows) : undefined;
 
   useEffect(() => {
     // Opened at an option: bring its row into view once drawn. The mark itself fades by CSS. First focus is the
@@ -134,6 +136,7 @@ export function ConfigSectionDialog(props: ConfigSectionDialogProps) {
         openView={props.openView}
         own={own}
         chosenLocales={chosenLocales}
+        note={row.option.id === 'build.format' && pageNote !== undefined ? translate('config.pageAddress.actual', { address: pageNote }) : undefined}
       />
     ));
 

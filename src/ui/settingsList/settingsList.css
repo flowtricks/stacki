@@ -145,6 +145,11 @@
 .settings-read-only[data-tone='quiet'] .settings-read-only-text {
   color: var(--text-faint);
 }
+/* Words in place of a missing control: plain helper text on no fill, so it never reads as a disabled field. */
+.settings-read-only[data-tone='note'] {
+  padding-inline: 0;
+  background: none;
+}
 .settings-read-only-lead {
   display: flex;
   flex: 0 0 auto;
@@ -165,13 +170,6 @@
   color: var(--text-faint);
   font-size: 11.5px;
   overflow-wrap: anywhere;
-}
-.settings-changed-dot {
-  display: block;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--text-dim);
 }
 .settings-chip {
   display: inline-flex;

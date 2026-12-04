@@ -1,0 +1,153 @@
+/* Structured data built by hand (ShapeValueField.tsx): fills, never borders, as the panel's other groups. */
+.shape-union {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.shape-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.shape-row {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 6px;
+  border-radius: 6px;
+  background: var(--bg-input);
+}
+/* A row inside a row: one step lighter, so nesting reads without lines. */
+.shape-row .shape-row {
+  background: var(--bg-hover);
+}
+.shape-row.is-dragging {
+  opacity: 0.5;
+}
+.shape-row-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.shape-grip {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  flex: none;
+  color: var(--text-faint);
+  cursor: grab;
+}
+.shape-key,
+.shape-input {
+  min-width: 0;
+  flex: 1;
+}
+.shape-key {
+  font-family: var(--mono);
+  font-size: 11px;
+}
+.shape-kind {
+  flex: none;
+  width: 92px;
+}
+.shape-field-name {
+  font-size: 11px;
+  color: var(--text-dim);
+}
+.shape-toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.shape-item-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.shape-remove {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--text-faint);
+  cursor: pointer;
+}
+.shape-remove:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+.shape-add {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--text-dim);
+  font: inherit;
+  cursor: pointer;
+}
+.shape-add:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+/* A value that is code, not a literal: shown as it is, with the ways out beside it. */
+.shape-code {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--bg-input);
+}
+.shape-code-text {
+  font-family: var(--mono);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.shape-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+.shape-action {
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--bg-hover);
+  color: var(--text);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.shape-action.is-quiet {
+  background: none;
+  color: var(--text-dim);
+}
+.shape-action.is-quiet:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}

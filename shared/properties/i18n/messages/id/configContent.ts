@@ -4,7 +4,7 @@ import type { MessageKey } from '../en/configContent';
 
 export const messages = {
   'configContent.breakpoints': 'Lebar gambar',
-  'configContent.breakpointsHelp': 'Lebar yang dibuat Astro untuk setiap gambar responsif. Ditulis sebagai kode.',
+  'configContent.breakpointsHelp': 'Lebar, dalam piksel, yang dibuat Astro untuk setiap gambar responsif. Ketik lebar lalu tekan Enter.',
   'configContent.codeTheme': 'Tema blok kode',
   'configContent.codeThemeHelp': 'Tema warna untuk kode di Markdown, seperti github-dark atau nord.',
   'configContent.codeWrap': 'Bungkus baris kode panjang',
@@ -34,7 +34,8 @@ export const messages = {
   'configContent.remarkPlugins': 'Plugin Remark',
   'configContent.remarkPluginsHelp': 'Alat yang mengubah Markdown sebelum menjadi HTML. Ditulis sebagai kode.',
   'configContent.remotePatterns': 'Pola alamat gambar',
-  'configContent.remotePatternsHelp': 'Pola alamat web yang gambarnya boleh diubah ukurannya oleh Astro. Ditulis sebagai kode.',
+  'configContent.remotePatternsHelp':
+    'Alamat web yang gambarnya boleh diubah ukurannya oleh Astro, berdasarkan pola: *.example.com mencakup setiap subdomain, /images/** setiap path di bawah /images/.',
   'configContent.smartypants': 'Tanda baca cerdas',
   'configContent.smartypantsHelp': 'Mengubah tanda kutip lurus menjadi melengkung, -- menjadi tanda pisah, dan ... menjadi elipsis.',
   'configContent.syntaxHighlight': 'Penyorot kode',

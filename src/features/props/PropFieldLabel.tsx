@@ -129,12 +129,12 @@ export function PropFieldLabelRow({ state }: { readonly state: PropState }) {
   // no expression to write, so no `{}` either: one that did nothing was worse than none.
   const codeAllowed = useCodeAccess();
   return (
-    <label htmlFor={CAPTION_LABEL_FOR} onClick={noLabelActivation}>
+    <label htmlFor={CAPTION_LABEL_FOR} onClick={noLabelActivation} data-prop-name={field.name}>
       {pill}
       {state.spreadView?.mark !== undefined && <SpreadMark mark={state.spreadView.mark} />}
       {/* The prop's own documentation — the comment above it in the
           component's `interface Props`. */}
-      <PropTip text={withForwardedNote(fieldTooltip(field.doc, state.deprecated, translate), field.forwardedFrom, translate)} />
+      <PropTip text={withTypeTip(withForwardedNote(fieldTooltip(field.doc, state.deprecated, translate), field.forwardedFrom, translate), field, translate)} />
       {state.deprecated !== undefined && (
         <span
           className="prop-deprecated"
@@ -185,6 +185,15 @@ export function PropFieldLabelRow({ state }: { readonly state: PropState }) {
     </label>
   );
 }
+// Structured data says its declared type in the '?' tip, never under the field (ShapeValueField.tsx).
+function withTypeTip(tip: string, field: PropState['field'], translate: ReturnType<typeof useTranslate>): string {
+  if (field.valueType?.kind !== 'shape' || field.typeText === undefined) {
+    return tip;
+  }
+  const line = translate('props.shape.typeTip', { type: field.typeText });
+  return tip === '' ? line : `${tip}\n\n${line}`;
+}
+
 // The {} button and the host's toggle beside it. With a toggle the two are one unbreakable group, so a long prop name
 // wraps before the {} and the toggle never drops to a line of its own; without one the {} stands alone as it always has.
 function PropFieldActions({ hasExtra, extra, children }: { readonly hasExtra: boolean; readonly extra: React.ReactNode; readonly children: React.ReactNode }) {

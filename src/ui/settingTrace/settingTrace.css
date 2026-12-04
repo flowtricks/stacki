@@ -107,3 +107,25 @@ button.setting-trace-chip:hover:not(:disabled) {
 .setting-trace-line-dot {
   color: var(--text-faint);
 }
+
+/* A plain value from a project file, drawn as the row's own field, and the quiet line saying where it is written. */
+.setting-trace-field {
+  width: 100%;
+}
+.setting-trace-field[aria-invalid='true'] {
+  background: rgba(255, 69, 58, 0.18);
+}
+button.setting-trace-source {
+  align-self: flex-start;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--text-faint);
+  font-size: 11px;
+  font-weight: 400;
+  text-align: start;
+}
+button.setting-trace-source:hover {
+  color: var(--text-dim);
+  text-decoration: underline;
+}

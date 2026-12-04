@@ -4,7 +4,7 @@ import type { MessageKey } from '../en/configContent';
 
 export const messages = {
   'configContent.breakpoints': 'Görsel genişlikleri',
-  'configContent.breakpointsHelp': 'Astro’nun her duyarlı görselin hangi genişliklerde ürettiği. Kod olarak yazılır.',
+  'configContent.breakpointsHelp': 'Astro’nun her duyarlı görseli piksel cinsinden hangi genişliklerde ürettiği. Bir genişlik yazıp Enter’a basın.',
   'configContent.codeTheme': 'Kod bloğu teması',
   'configContent.codeThemeHelp': 'Markdown içindeki kod için renk teması, github-dark veya nord gibi.',
   'configContent.codeWrap': 'Uzun kod satırlarını kaydır',
@@ -34,7 +34,8 @@ export const messages = {
   'configContent.remarkPlugins': 'Remark eklentileri',
   'configContent.remarkPluginsHelp': 'Markdown HTML’ye dönüşmeden önce onu değiştiren araçlar. Kod olarak yazılır.',
   'configContent.remotePatterns': 'Görsel adresi kalıpları',
-  'configContent.remotePatternsHelp': 'Görsellerini Astro’nun yeniden boyutlandırabileceği web adresi kalıpları. Kod olarak yazılır.',
+  'configContent.remotePatternsHelp':
+    'Görsellerini Astro’nun yeniden boyutlandırabileceği web adresleri, kalıba göre: *.example.com her alt alan adını, /images/** ise /images/ altındaki her yolu kapsar.',
   'configContent.smartypants': 'Akıllı noktalama',
   'configContent.smartypantsHelp': 'Düz tırnakları kıvrık tırnaklara, -- işaretini tireye, ... işaretini üç noktaya çevirir.',
   'configContent.syntaxHighlight': 'Kod vurgulayıcı',

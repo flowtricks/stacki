@@ -4,7 +4,7 @@ import type { MessageKey } from '../en/configContent';
 
 export const messages = {
   'configContent.breakpoints': 'Bildbreiten',
-  'configContent.breakpointsHelp': 'Die Breiten, in denen Astro jedes responsive Bild erzeugt. Als Code geschrieben.',
+  'configContent.breakpointsHelp': 'Die Breiten in Pixeln, in denen Astro jedes responsive Bild erzeugt. Gib eine Breite ein und drücke Enter.',
   'configContent.codeTheme': 'Theme für Codeblöcke',
   'configContent.codeThemeHelp': 'Das Farbthema für Code in Markdown, etwa github-dark oder nord.',
   'configContent.codeWrap': 'Lange Codezeilen umbrechen',
@@ -34,7 +34,8 @@ export const messages = {
   'configContent.remarkPlugins': 'Remark-Plugins',
   'configContent.remarkPluginsHelp': 'Werkzeuge, die Markdown verändern, bevor es zu HTML wird. Als Code geschrieben.',
   'configContent.remotePatterns': 'Muster für Bildadressen',
-  'configContent.remotePatternsHelp': 'Muster für Webadressen, deren Bilder Astro skalieren darf. Als Code geschrieben.',
+  'configContent.remotePatternsHelp':
+    'Webadressen, deren Bilder Astro skalieren darf, als Muster: *.example.com erfasst jede Subdomain, /images/** jeden Pfad unter /images/.',
   'configContent.smartypants': 'Typografische Zeichensetzung',
   'configContent.smartypantsHelp': 'Macht aus geraden Anführungszeichen typografische, aus -- Gedankenstriche und aus ... Auslassungspunkte.',
   'configContent.syntaxHighlight': 'Code-Hervorhebung',

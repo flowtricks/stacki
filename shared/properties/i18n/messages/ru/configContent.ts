@@ -4,7 +4,7 @@ import type { MessageKey } from '../en/configContent';
 
 export const messages = {
   'configContent.breakpoints': 'Ширины изображений',
-  'configContent.breakpointsHelp': 'Ширины, в которых Astro создаёт каждое адаптивное изображение. Записывается кодом.',
+  'configContent.breakpointsHelp': 'Ширины в пикселях, в которых Astro создаёт каждое адаптивное изображение. Введите ширину и нажмите Enter.',
   'configContent.codeTheme': 'Тема блоков кода',
   'configContent.codeThemeHelp': 'Цветовая тема для кода в Markdown, например github-dark или nord.',
   'configContent.codeWrap': 'Переносить длинные строки кода',
@@ -34,7 +34,8 @@ export const messages = {
   'configContent.remarkPlugins': 'Плагины Remark',
   'configContent.remarkPluginsHelp': 'Инструменты, меняющие Markdown до превращения в HTML. Записываются кодом.',
   'configContent.remotePatterns': 'Шаблоны адресов изображений',
-  'configContent.remotePatternsHelp': 'Шаблоны веб-адресов, изображения с которых Astro может обрабатывать. Записываются кодом.',
+  'configContent.remotePatternsHelp':
+    'Веб-адреса, изображениям с которых Astro может менять размер, по шаблону: *.example.com охватывает все поддомены, /images/** — все пути внутри /images/.',
   'configContent.smartypants': 'Умная пунктуация',
   'configContent.smartypantsHelp': 'Превращает прямые кавычки в типографские, -- в тире, а ... в многоточие.',
   'configContent.syntaxHighlight': 'Подсветка кода',

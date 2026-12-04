@@ -451,17 +451,17 @@ export const messages = {
   'settings.secrets.error.denied': '{file} nicht lesbar. Prüfe die Rechte.',
   'settings.secrets.schema.addMissing': '{name} zu dieser Datei hinzufügen',
   'settings.secrets.schema.boolean': 'An oder aus',
-  'settings.secrets.schema.client': 'Browser',
+  'settings.secrets.schema.client': 'Browser', // same
   'settings.secrets.schema.code': 'Im Code gesetzt',
   'settings.secrets.schema.enum': 'Eins aus einer Liste',
   'settings.secrets.schema.inCode': 'astro.config legt diese Variablen im Code fest.',
   'settings.secrets.schema.missing': 'Von astro.config erwartet, fehlt in {file}',
   'settings.secrets.schema.number': 'Zahl',
-  'settings.secrets.schema.optional': 'Optional',
+  'settings.secrets.schema.optional': 'Optional', // same
   'settings.secrets.schema.public': 'Öffentlich',
   'settings.secrets.schema.secret': 'Geheim',
-  'settings.secrets.schema.server': 'Server',
-  'settings.secrets.schema.string': 'Text',
+  'settings.secrets.schema.server': 'Server', // same
+  'settings.secrets.schema.string': 'Text', // same
   'settings.secrets.schema.tagHelp':
     'Was env.schema in astro.config über diese Variable sagt: wo sie verwendet wird, ob sie öffentlich oder geheim ist, und ihr Typ.',
   'settings.secrets.unavailable': 'Starte Stacki neu, um Secrets zu nutzen.',
