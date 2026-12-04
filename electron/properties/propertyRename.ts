@@ -6,9 +6,8 @@
 // the panel edits a component that may not be the open page, so only main has
 // its parsed model; this file is the one transaction every host goes through,
 // Studio's server included; and a write is rechecked against the file it lands on.
-import type { Node, AttributeNode } from '@astrojs/compiler/types';
 import ts from 'typescript';
-import { parseCountedAstroTemplate, queueAstroChildren, type AstroTemplate } from './astroCompilerTemplate';
+import { parseCountedTemplate, queueTemplateChildren, type TemplateAttribute, type TemplateNode, type TemplateTree } from './templateWalk';
 import { readPropertyContracts } from './propertyContracts';
 import { parsePage } from '../parse/astroParser';
 import { assert } from '../../shared/core/assert';
@@ -136,15 +135,15 @@ export function renameComponentOptionValues(
   if (!parsed.ok) {
     return parsed;
   }
-  const template = parseCountedAstroTemplate(source);
+  const template = parseCountedTemplate(source);
   if (!template.ok) {
     return template;
   }
   const edits: SourceEdit[] = [];
-  const pending: Node[] = [template.value.root];
+  const pending: TemplateNode[] = [template.value.root];
   for (let index = 0; index < pending.length; index += 1) {
     const node = pending[index];
-    assert(node !== undefined, 'Queued Astro option node exists');
+    assert(node !== undefined, 'Queued template option node exists');
     const result = renameNodeOptions(source, node, names, propertyName, parsed.value);
     if (!result.ok) {
       return result;
@@ -154,7 +153,7 @@ export function renameComponentOptionValues(
       if (node.type === 'element' && ['script', 'style'].includes(node.name)) {
         continue;
       }
-      queueAstroChildren(pending, node.children, template.value.nodeCount, (child) => child);
+      queueTemplateChildren(pending, node.children, template.value.nodeCount, (child) => child);
     }
   }
   return ok(applySourceEdits(source, edits));
@@ -182,7 +181,7 @@ function parseOptionRenames(renames: readonly PropertyOptionRename[]): Result<re
 
 function renameNodeOptions(
   source: string,
-  node: Node,
+  node: TemplateNode,
   names: ReadonlySet<string>,
   propertyName: string,
   renames: readonly ParsedOptionRename[],
@@ -203,7 +202,7 @@ function renameNodeOptions(
 
 function renameOptionAttribute(
   source: string,
-  attribute: AttributeNode,
+  attribute: TemplateAttribute,
   propertyName: string,
   renames: readonly ParsedOptionRename[],
 ): Result<readonly SourceEdit[]> {
@@ -227,7 +226,12 @@ function renameOptionAttribute(
   return ok(renameOptionExpression(attribute.value, position, renames));
 }
 
-function renameQuotedOption(source: string, attribute: AttributeNode, renames: readonly ParsedOptionRename[], start: number): Result<readonly SourceEdit[]> {
+function renameQuotedOption(
+  source: string,
+  attribute: TemplateAttribute,
+  renames: readonly ParsedOptionRename[],
+  start: number,
+): Result<readonly SourceEdit[]> {
   const rename = renames.find((entry) => entry.from.kind === 'string' && entry.from.value === attribute.value);
   if (!rename) {
     return ok([]);
@@ -246,7 +250,7 @@ function renameQuotedOption(source: string, attribute: AttributeNode, renames: r
 
 function renameOptionSpread(
   source: string,
-  attribute: AttributeNode,
+  attribute: TemplateAttribute,
   propertyName: string,
   renames: readonly ParsedOptionRename[],
   position: number,
@@ -369,7 +373,7 @@ function editComponentReferences(
   owner: 'definition' | 'consumer',
   forwarded: ReadonlySet<string> = new Set(),
 ): Result<string> {
-  const template = parseCountedAstroTemplate(source);
+  const template = parseCountedTemplate(source);
   if (!template.ok) {
     return template;
   }
@@ -403,16 +407,16 @@ function editComponentReferences(
 
 function editAstroNodes(
   source: string,
-  template: AstroTemplate,
+  template: TemplateTree,
   names: ReadonlySet<string>,
   rename: PropertyReferenceEdit,
   { owner, forwarded }: { readonly owner: 'definition' | 'consumer'; readonly forwarded: ReadonlySet<string> },
 ): Result<readonly SourceEdit[]> {
   const edits: SourceEdit[] = [];
-  const pending: { readonly node: Node; readonly expression: boolean }[] = [{ node: template.root, expression: false }];
+  const pending: { readonly node: TemplateNode; readonly expression: boolean }[] = [{ node: template.root, expression: false }];
   for (let index = 0; index < pending.length; index += 1) {
     const entry = pending[index];
-    assert(entry !== undefined, 'Queued Astro node exists');
+    assert(entry !== undefined, 'Queued template node exists');
     const result = renameNode(source, entry.node, names, rename, {
       owner,
       forwarded,
@@ -427,7 +431,7 @@ function editAstroNodes(
         continue;
       }
       const expression = entry.node.type === 'expression';
-      queueAstroChildren(pending, entry.node.children, template.nodeCount, (child) => ({ node: child, expression }));
+      queueTemplateChildren(pending, entry.node.children, template.nodeCount, (child) => ({ node: child, expression }));
     }
   }
   return ok(edits);
@@ -435,7 +439,7 @@ function editAstroNodes(
 
 function renameNode(
   source: string,
-  node: Node,
+  node: TemplateNode,
   names: ReadonlySet<string>,
   rename: PropertyReferenceEdit,
   { owner, forwarded, expression }: { readonly owner: 'definition' | 'consumer'; readonly forwarded: ReadonlySet<string>; readonly expression: boolean },
@@ -479,18 +483,17 @@ function renameNode(
   return ok(edits);
 }
 
-function offset(source: string, node: { readonly position?: Node['position'] }): number {
-  const position = node.position?.start.offset;
-  assert(position !== undefined, 'Astro parser supplies requested source positions');
-  // Astro uses UTF-8 byte offsets; TypeScript and String.slice use UTF-16 offsets.
-  assert(position <= Buffer.byteLength(source), 'Astro source position is in bounds');
-  return Buffer.from(source).subarray(0, position).toString('utf8').length;
+// The template reader's offsets are UTF-16 offsets into the source, as TypeScript and String.slice read them.
+function offset(source: string, node: { readonly start: number }): number {
+  assert(node.start >= 0, 'A template position is not negative');
+  assert(node.start <= source.length, 'A template position is inside the source');
+  return node.start;
 }
 function positionError(): Result<never> {
   return err(refusal('position', 'props.rename.position'));
 }
 
-function renameAttribute(source: string, attribute: AttributeNode, rename: PropertyRename): Result<readonly SourceEdit[]> {
+function renameAttribute(source: string, attribute: TemplateAttribute, rename: PropertyRename): Result<readonly SourceEdit[]> {
   const start = offset(source, attribute);
   if (attribute.kind === 'spread') {
     return renameSpread(source, attribute, rename, start);
@@ -516,7 +519,7 @@ function renameAttribute(source: string, attribute: AttributeNode, rename: Prope
   return ok([{ start, end: start + attribute.name.length, text: rename.to }]);
 }
 
-function renameSpread(source: string, attribute: AttributeNode, rename: PropertyRename, position: number): Result<readonly SourceEdit[]> {
+function renameSpread(source: string, attribute: TemplateAttribute, rename: PropertyRename, position: number): Result<readonly SourceEdit[]> {
   const prefix = 'const spread = (';
   const object = literalSpreadObject(attribute.name, prefix);
   if (!object) {

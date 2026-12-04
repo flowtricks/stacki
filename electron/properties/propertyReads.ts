@@ -10,11 +10,10 @@
 // Keys (`{ direction: 1 }`, `x.direction`) are not reads. CSS, client scripts,
 // markup text and comments are never parsed as code, so `flex-direction` and a
 // word in a paragraph do not count.
-import type { AttributeNode, Node } from '@astrojs/compiler/types';
 import ts from 'typescript';
 import { assert } from '../../shared/core/assert';
 import { ok, type Result } from '../../shared/core/result';
-import { astroSourceOffset, parseCountedAstroTemplate, queueAstroChildren, sourceLineAt } from './astroCompilerTemplate';
+import { parseCountedTemplate, queueTemplateChildren, sourceLineAt, type TemplateAttribute, type TemplateNode } from './templateWalk';
 import { isAstroProps, readPropertySyntax, syntaxNodes, type SourceEdit } from './propertySyntax';
 
 /**
@@ -81,17 +80,9 @@ export function lineAt(source: string, position: number): number {
   return sourceLineAt(source, position);
 }
 
-/** The Astro parser's UTF-8 byte offset of a node, as a UTF-16 offset into `source`. */
-export function astroOffset(source: string, node: { readonly position?: Node['position'] }): number {
-  const position = node.position?.start.offset;
-  assert(position !== undefined, 'Astro parser supplies requested source positions');
-  // One conversion table per source, so a walk over a large page reads every position in constant time.
-  return astroSourceOffset(source, position);
-}
-
-/** The template's syntax tree, or the parser's first error. */
-export function parseAstroTemplate(source: string): Result<Node> {
-  const template = parseCountedAstroTemplate(source);
+/** The template's syntax tree, or the reader's first error. */
+export function parseTemplate(source: string): Result<TemplateNode> {
+  const template = parseCountedTemplate(source);
   return template.ok ? ok(template.value.root) : template;
 }
 
@@ -144,15 +135,15 @@ function identifierReads(node: ts.Identifier): boolean {
 
 // Offsets, into `source`, of every read in the template: expressions and the attributes of elements and components.
 function templateReads(source: string, target: PropertyReadTarget): Result<readonly number[]> {
-  const template = parseCountedAstroTemplate(source);
+  const template = parseCountedTemplate(source);
   if (!template.ok) {
     return template;
   }
   const offsets: number[] = [];
-  const pending: { readonly node: Node; readonly expression: boolean }[] = [{ node: template.value.root, expression: false }];
+  const pending: { readonly node: TemplateNode; readonly expression: boolean }[] = [{ node: template.value.root, expression: false }];
   for (let index = 0; index < pending.length; index += 1) {
     const entry = pending[index];
-    assert(entry !== undefined, 'Queued Astro node exists');
+    assert(entry !== undefined, 'Queued template node exists');
     const node = entry.node;
     if ('attributes' in node) {
       for (const attribute of node.attributes) {
@@ -160,7 +151,7 @@ function templateReads(source: string, target: PropertyReadTarget): Result<reado
       }
     }
     if (entry.expression && node.type === 'text') {
-      offsets.push(...fragmentReads(node.value, astroOffset(source, node), target));
+      offsets.push(...fragmentReads(node.value, node.start, target));
     }
     if ('children' in node) {
       // A client script and a style sheet never see the frontmatter's names.
@@ -168,14 +159,14 @@ function templateReads(source: string, target: PropertyReadTarget): Result<reado
         continue;
       }
       const expression = node.type === 'expression';
-      queueAstroChildren(pending, node.children, template.value.nodeCount, (child) => ({ node: child, expression }));
+      queueTemplateChildren(pending, node.children, template.value.nodeCount, (child) => ({ node: child, expression }));
     }
   }
   return ok(offsets);
 }
 
-function attributeReads(source: string, attribute: AttributeNode, target: PropertyReadTarget): readonly number[] {
-  const start = astroOffset(source, attribute);
+function attributeReads(source: string, attribute: TemplateAttribute, target: PropertyReadTarget): readonly number[] {
+  const start = attribute.start;
   switch (attribute.kind) {
     case 'shorthand':
       return attribute.name === target.local ? [start] : [];

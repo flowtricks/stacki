@@ -412,7 +412,6 @@
       "kind": "pending",
       "bound": "64",
       "files": [
-        "electron/properties/astroCompilerTemplate.ts",
         "shared/properties/cli/stackiAppCli.ts",
         "shared/properties/cmsConnections.ts",
         "shared/properties/cmsRemote.ts",
