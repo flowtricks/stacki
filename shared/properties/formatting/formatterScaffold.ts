@@ -77,7 +77,7 @@ export function planFormatterScaffold(chosen: CreateFormatter, files: TemplateFi
   let manifest: Record<string, unknown> = { ...original };
   const deletes: string[] = [];
   for (const id of removed) {
-    manifest = withoutFormatter(manifest, id);
+    manifest = withScripts(withoutFormatter(manifest, id), id, chosen);
     const entry = FORMATTERS[id];
     deletes.push(...[...entry.configFiles, ...entry.ignoreFiles].filter((name) => files.rootNames.includes(name)));
   }
@@ -124,6 +124,48 @@ function withoutFormatter(manifest: Readonly<Record<string, unknown>>, id: Forma
   }
   assert(key === undefined || next[key] === undefined, 'withoutFormatter: the formatter key is gone');
   return next;
+}
+
+/**
+ * The template's scripts with each step that runs the swapped-out formatter (`prettier --write .`, `npx prettier -c src`)
+ * turned into the chosen formatter's write or check, or dropped for No formatter; a script left with no step is removed.
+ * Steps are the parts of a script joined by `&&`; a step that runs anything else, and every other script, is kept.
+ */
+export function withScripts(manifest: Readonly<Record<string, unknown>>, removed: FormatterId, chosen: CreateFormatter): Record<string, unknown> {
+  const scripts = toRecord(manifest['scripts']);
+  if (scripts === undefined) {
+    return { ...manifest };
+  }
+  const next: Record<string, unknown> = {};
+  for (const [name, value] of Object.entries(scripts)) {
+    if (typeof value !== 'string') {
+      next[name] = value;
+    } else {
+      const steps = value.split('&&').map((step) => step.trim());
+      const kept = steps.flatMap((step) => replacedStep(step, removed, chosen));
+      if (kept.length > 0) {
+        next[name] = kept.length === steps.length && kept.every((step, index) => step === steps[index]) ? value : kept.join(' && ');
+      }
+    }
+  }
+  assert(Object.keys(next).length <= Object.keys(scripts).length, 'withScripts: scripts are rewritten or removed, never added');
+  return { ...manifest, scripts: next };
+}
+
+// One step of a script: as it is, the chosen formatter's write or check in its place, or nothing for No formatter.
+function replacedStep(step: string, removed: FormatterId, chosen: CreateFormatter): readonly string[] {
+  const command = step.replace(/^(npx|bunx|pnpm exec|pnpm dlx|yarn)\s+/, '');
+  const script = FORMATTERS[removed].script;
+  const runs = script.commands.some((word) => command === word || command.startsWith(`${word} `));
+  if (!runs) {
+    return [step];
+  }
+  if (chosen === 'none') {
+    return [];
+  }
+  const words = command.split(/\s+/);
+  const check = script.checkFlags.some((flag) => words.includes(flag)) || (script.checkFlags.length === 0 && !words.includes('--write'));
+  return [check ? FORMATTERS[chosen].script.check : FORMATTERS[chosen].script.write];
 }
 
 // The entry's packages not listed yet, added to devDependencies; one already listed keeps its version.

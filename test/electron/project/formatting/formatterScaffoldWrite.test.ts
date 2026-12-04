@@ -21,7 +21,7 @@ import { detectFormatter } from '#dist/shared/properties/formatting/formatterDet
 import { readFormatterFacts } from '#dist/electron/project/formatting/formatterFacts.js';
 
 const ASTRO_MANIFEST = `{\n  "name": "my-site",\n  "type": "module",\n  "version": "0.0.1",\n  "scripts": {\n    "dev": "astro dev"\n  },\n  "dependencies": {\n    "astro": "^6.0.0"\n  }\n}\n`;
-const LUMOS_MANIFEST = `{\n\t"name": "lumos-site",\n\t"type": "module",\n\t"scripts": {\n\t\t"format": "prettier --write ."\n\t},\n\t"dependencies": {\n\t\t"@astrojs/check": "^0.9.10",\n\t\t"astro": "^6.0.0",\n\t\t"typescript": "^6.0.3"\n\t},\n\t"devDependencies": {\n\t\t"prettier": "^3.9.6",\n\t\t"prettier-plugin-astro": "^0.14.1",\n\t\t"prettier-plugin-tailwindcss": "^0.6.0",\n\t\t"wrangler": "^4.123.0"\n\t},\n\t"prettier": {\n\t\t"semi": false\n\t}\n}\n`;
+const LUMOS_MANIFEST = `{\n\t"name": "lumos-site",\n\t"type": "module",\n\t"scripts": {\n\t\t"dev": "astro dev",\n\t\t"format": "prettier --write .",\n\t\t"format:check": "prettier --check .",\n\t\t"lint:format": "npx prettier -c src && astro check"\n\t},\n\t"dependencies": {\n\t\t"@astrojs/check": "^0.9.10",\n\t\t"astro": "^6.0.0",\n\t\t"typescript": "^6.0.3"\n\t},\n\t"devDependencies": {\n\t\t"prettier": "^3.9.6",\n\t\t"prettier-plugin-astro": "^0.14.1",\n\t\t"prettier-plugin-tailwindcss": "^0.6.0",\n\t\t"wrangler": "^4.123.0"\n\t},\n\t"prettier": {\n\t\t"semi": false\n\t}\n}\n`;
 const LUMOS_FILES = {
   '.prettierrc.json': '{ "plugins": ["prettier-plugin-astro"] }\n',
   '.prettierignore': 'dist\n',
@@ -53,7 +53,7 @@ test('Lumos-like template + Biome: Prettier is swapped out, Biome in, unrelated 
   assert.deepEqual(manifestOf(directory), {
     name: 'lumos-site',
     type: 'module',
-    scripts: { format: 'prettier --write .' },
+    scripts: { dev: 'astro dev', format: 'biome format --write .', 'format:check': 'biome format .', 'lint:format': 'biome format . && astro check' },
     dependencies: UNRELATED,
     devDependencies: { wrangler: '^4.123.0', '@biomejs/biome': '^2.6.10' },
   });
@@ -75,7 +75,8 @@ test('Lumos-like template + No formatter: the template formatter is removed, not
   assert.deepEqual(manifestOf(directory), {
     name: 'lumos-site',
     type: 'module',
-    scripts: { format: 'prettier --write .' },
+    // The formatter's scripts go; a step beside it stays, and so does every other script.
+    scripts: { dev: 'astro dev', 'lint:format': 'astro check' },
     dependencies: UNRELATED,
     devDependencies: { wrangler: '^4.123.0' },
   });
@@ -127,6 +128,27 @@ test('plain Astro template + Biome, + Prettier, + Vite+: the chosen formatter is
   const none = site(ASTRO_MANIFEST);
   writeFormatterScaffold(none, 'none');
   assert.equal(read(none, 'package.json'), ASTRO_MANIFEST);
+});
+
+test('Lumos-like template + Vite+: the scripts run vp fmt and its check', () => {
+  const directory = site(LUMOS_MANIFEST, LUMOS_FILES);
+  writeFormatterScaffold(directory, 'vite-plus');
+  const manifest: unknown = JSON.parse(read(directory, 'package.json'));
+  assert.ok(typeof manifest === 'object' && manifest !== null && 'scripts' in manifest);
+  assert.deepEqual(manifest.scripts, { dev: 'astro dev', format: 'vp fmt', 'format:check': 'vp fmt --check', 'lint:format': 'vp fmt --check && astro check' });
+});
+
+test('a Biome template swapped for Prettier: its scripts write and check with Prettier', () => {
+  const directory = site(
+    '{\n  "scripts": {\n    "format": "biome format --write .",\n    "format:check": "biome format src",\n    "lint": "biome lint ."\n  },\n  "devDependencies": {\n    "@biomejs/biome": "2"\n  }\n}\n',
+    { 'biome.json': '{}' },
+  );
+  writeFormatterScaffold(directory, 'prettier');
+  assert.deepEqual(manifestOf(directory), {
+    scripts: { format: 'prettier --write .', 'format:check': 'prettier --check .', lint: 'biome lint .' },
+    devDependencies: { prettier: '^3.10.2', 'prettier-plugin-astro': '^1.1.2' },
+  });
+  assert.equal(exists(directory, 'biome.json'), false);
 });
 
 test('what a template ships is read from its files, and a VS Code file with comments is left as written', () => {

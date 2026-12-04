@@ -160,9 +160,11 @@ template ships is read from its files, never assumed by name (Lumos ships Pretti
 
 - The template's own formatter chosen: it is left as it is.
 - Another formatter chosen: the template's is swapped out first: its packages and plugins (`pluginPrefixes`, such as
-  `prettier-plugin-*`), its config files, its `package.json` key and its ignore files (`.prettierignore`). Its scripts
-  (a `format` script running `prettier`) are left for the person, as are every other dependency (@astrojs/check,
-  typescript).
+  `prettier-plugin-*`), its config files, its `package.json` key and its ignore files (`.prettierignore`). Each
+  script step that runs it (`prettier --write .`, `npx prettier -c src`) becomes the chosen formatter's write or check
+  (Biome `biome format --write .` / `biome format .`, Vite+ `vp fmt` / `vp fmt --check`, Prettier
+  `prettier --write .` / `prettier --check .`), or is dropped for No formatter, a script left empty with it. Other
+  scripts, other steps and every other dependency (@astrojs/check, typescript) are left alone.
 - No formatter: the template's is removed and nothing is added.
 - `.vscode/settings.json` (`editor.defaultFormatter`, also per `[language]`) and `.vscode/extensions.json`
   (`recommendations`) naming a removed formatter's extension name the chosen one's, or drop it for No formatter. A VS
