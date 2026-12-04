@@ -66,7 +66,9 @@ import { type LeftTab } from '../appTypes';
 import type { CodeReveal, SourceRange } from '../../features/code/codePanelModel';
 import { openExternalURL, restoreProjectVersion } from '../../ipc/appBridge';
 import { PhonePreviewButton } from '../../features/preview/phone/PhonePreviewMenu';
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
+import { memoPanel } from '../../lib/memoPanel';
+import { assert } from '../../../shared/core/assert';
 import { parseExplorerPath, type ExplorerPath } from '../../../shared/ipc/fileExplorer';
 import { FileChangePanelPortal } from '../../features/files/FileChangePanel';
 import { useFileChanges } from '../../features/files/useFileChanges';
@@ -116,6 +118,7 @@ import { SettingsButton } from './WelcomeView';
 import { SettingsBackScope } from '../SettingsBackScope';
 import { PageLoadLine } from '../../features/preview/PageLoadLine';
 import { useCodeChips } from '../../features/style/codeChips/CodeChips';
+import { RenderProbe } from '../../lib/renderTrace';
 import { DesignModeHost } from '../designMode/DesignModeHost'; // Design mode (experimental): docs/design-mode/REMOVE.md
 
 // The editor around an open project.
@@ -173,7 +176,9 @@ export function AppShell({ app }: { readonly app: ShellView }) {
                 {translate('shell.saving.properties')}
               </div>
             )}
-            <TitleBar app={app} />
+            <RenderProbe name="TitleBar">
+              <TitleBar app={app} />
+            </RenderProbe>
             <DefaultsCanvasBar canvas={app.defaultsCanvas} />
             <div className="main">
               <LeftRail
@@ -195,16 +200,20 @@ export function AppShell({ app }: { readonly app: ShellView }) {
               {leftTab && filling === undefined && <LeftPanel app={app} tab={leftTab} />}
               <div className="center">
                 {/* Each pane is its own boundary, so one that throws names itself and the rest of the window keeps working. */}
-                <PanelBoundary name="The canvas" label={translate('recovery.pane.canvas')} resetKey={app.pageUrlPath}>
-                  <CanvasPane app={app} />
-                </PanelBoundary>
-                <PanelBoundary name="The canvas cover" label={translate('recovery.pane.canvas')} resetKey={app.leftTab}>
-                  <CanvasCovers app={app} />
-                  {/* A side panel filling the editor, over the other covers: it is the place the person just chose. */}
-                  <AssetsCover app={app} filling={filling} />
-                  {/* Last, so an expanded chat is on top of any other cover: it is the mode the person just chose. */}
-                  <AiCover app={app} />
-                </PanelBoundary>
+                <RenderProbe name="CanvasPane">
+                  <PanelBoundary name="The canvas" label={translate('recovery.pane.canvas')} resetKey={app.pageUrlPath}>
+                    <CanvasPane app={app} />
+                  </PanelBoundary>
+                </RenderProbe>
+                <RenderProbe name="CanvasCovers">
+                  <PanelBoundary name="The canvas cover" label={translate('recovery.pane.canvas')} resetKey={app.leftTab}>
+                    <CanvasCovers app={app} />
+                    {/* A side panel filling the editor, over the other covers: it is the place the person just chose. */}
+                    <AssetsCover app={app} filling={filling} />
+                    {/* Last, so an expanded chat is on top of any other cover: it is the mode the person just chose. */}
+                    <AiCover app={app} />
+                  </PanelBoundary>
+                </RenderProbe>
                 <ComponentCanvasZoom canvas={componentCanvas} />
                 <CanvasFramePopup canvas={componentCanvas} />
               </div>
@@ -226,15 +235,19 @@ export function AppShell({ app }: { readonly app: ShellView }) {
                 // Settings panel's width too. Hidden, not unmounted: closing the CMS
                 // returns the panel as it was, on the same tab and scroll.
                 <div style={{ display: cmsCovering(app) ? 'none' : 'contents' }}>
-                  <PanelBoundary name="The right panel" label={translate('recovery.pane.rightPanel')} resetKey={app.selectedId}>
-                    <RightPanel app={app} />
-                  </PanelBoundary>
+                  <RenderProbe name="RightPanel">
+                    <PanelBoundary name="The right panel" label={translate('recovery.pane.rightPanel')} resetKey={app.selectedId}>
+                      <RightPanel app={app} />
+                    </PanelBoundary>
+                  </RenderProbe>
                 </div>
               )}
             </div>
             {/* Reads the project's files ahead and keeps them current, so the Files panel opens on its tree. */}
             {canRailTab(role, 'files') && <FilesKeeper key={projectPath} projectPath={projectPath} gitSignal={app.gitInfo} />}
-            <AppOverlays app={app} />
+            <RenderProbe name="Overlays">
+              <AppOverlays app={app} />
+            </RenderProbe>
             <AuditsHost app={app} />
             <AiHost app={app} />
             <PinsHost app={app} />
@@ -310,6 +323,9 @@ function cmsCovering(app: ShellView): boolean {
   return Boolean(app.cmsRel ?? app.cmsRemote ?? app.contentName);
 }
 
+// The terminal shows none of the page: it renders when it opens or closes, never on a page edit (memoPanel.tsx).
+const MemoTerminalDock = memoPanel(TerminalDock, 'TerminalDock');
+
 // What floats over the editor: the terminal, the code window, the insert palette,
 // the conflict notice, the busy overlay and the toast.
 export function AppOverlays({ app }: { readonly app: ShellView }) {
@@ -322,7 +338,7 @@ export function AppOverlays({ app }: { readonly app: ShellView }) {
           by the panels. Always mounted but inert until opened: it spawns no
           shell until then, and once open it hides rather than unmounting, so
           toggling it doesn't discard the scrollback — see TerminalDock. */}
-      <TerminalDock projectPath={app.project.path} open={app.termOpen && canCode} onClose={() => app.setTermOpen(false)} />
+      <MemoTerminalDock projectPath={app.project.path} open={app.termOpen && canCode} onClose={() => app.setTermOpen(false)} />
       <PanelBoundary name="The code window" label={translate('recovery.pane.codeView')} resetKey={app.codeWin?.targetId}>
         <CodeWindowHost app={app} />
       </PanelBoundary>
@@ -659,14 +675,16 @@ export function LeftPanel({ app, tab }: { readonly app: ShellView; readonly tab:
   const { setLeftTab } = app;
   const backToSettings = useCallback(() => setLeftTab('projectSettings'), [setLeftTab]);
   return (
-    <ResizablePanel kind={tab === 'code' ? 'code' : 'left'}>
-      <PanelBoundary name="The left panel" label={translate('recovery.pane.leftPanel')} resetKey={tab}>
-        {/* A panel a person moved into Settings gets Settings' back chevron in its header (SettingsBackScope.tsx). */}
-        <SettingsBackScope tab={tab} onBack={backToSettings}>
-          <LeftPanelBody app={app} tab={tab} />
-        </SettingsBackScope>
-      </PanelBoundary>
-    </ResizablePanel>
+    <RenderProbe name={`LeftPanel:${tab}`}>
+      <ResizablePanel kind={tab === 'code' ? 'code' : 'left'}>
+        <PanelBoundary name="The left panel" label={translate('recovery.pane.leftPanel')} resetKey={tab}>
+          {/* A panel a person moved into Settings gets Settings' back chevron in its header (SettingsBackScope.tsx). */}
+          <SettingsBackScope tab={tab} onBack={backToSettings}>
+            <LeftPanelBody app={app} tab={tab} />
+          </SettingsBackScope>
+        </PanelBoundary>
+      </ResizablePanel>
+    </RenderProbe>
   );
 }
 
@@ -812,6 +830,35 @@ export function PagesTab({ app }: { readonly app: ShellView }) {
   );
 }
 
+// The Navigator renders when what it shows changes (the page's tree, the selection, the row states), never just because
+// the editor around it rendered (memoPanel.tsx; docs/perf/edit-latency.md, "Panel redraws").
+const MemoStructurePanel = memoPanel(StructurePanel, 'StructurePanel');
+const NO_IDS: ReadonlySet<string> = new Set<string>();
+const NO_LIVE_CLASSES: ReadonlyMap<string, readonly string[]> = new Map<string, readonly string[]>();
+
+type NavigatorPageState = NonNullable<ComponentProps<typeof StructurePanel>['pageState']>;
+
+// What the Navigator reads of the page: the tree and the source, or why it does not parse. The page state also carries
+// the save's progress, which changes twice per edit (saving, then saved) and is none of the Navigator's business, so
+// the projection keeps its identity across those changes.
+function useNavigatorPageState(pageState: ShellView['pageState']): NavigatorPageState | undefined {
+  const editable = pageState?.editable;
+  const model = pageState?.editable === true ? pageState.model : undefined;
+  const source = pageState?.source;
+  const reason = pageState?.editable === false ? pageState.reason : undefined;
+  const bail = pageState?.editable === false ? pageState.bail : undefined;
+  return useMemo((): NavigatorPageState | undefined => {
+    if (source === undefined) {
+      return undefined;
+    }
+    if (model !== undefined) {
+      assert(editable === true, 'A page with a tree is editable');
+      return { editable: true, model, source };
+    }
+    return { editable: false, source, ...(reason === undefined ? {} : { reason }), ...(bail === undefined ? {} : { bail }) };
+  }, [editable, model, source, reason, bail]);
+}
+
 export function NavigatorTab({ app }: { readonly app: ShellView }) {
   const translate = useTranslate();
   const intelligence = useCodeIntel(app.project.path, app.openRel);
@@ -835,26 +882,30 @@ export function NavigatorTab({ app }: { readonly app: ShellView }) {
   // On the component canvas's page the tree is its boxes, as divs, and in each frame its closed instance
   // (canvasFrameSettings.tsx). The page is generated, so nothing on it can be changed from here.
   const canvasView = canvasNavigatorView(app, componentCanvas);
-  const pseudoNodeIds = canvasView === undefined ? { before: app.stateIds.before, after: app.stateIds.after } : withoutBoxes(app.stateIds, canvasView.boxIds);
+  const { before, after } = app.stateIds;
+  const pagePseudoIds = useMemo(() => ({ before, after }), [before, after]);
+  const pseudoNodeIds = canvasView === undefined ? pagePseudoIds : withoutBoxes(app.stateIds, canvasView.boxIds);
+  const pageState = useNavigatorPageState(app.pageState);
+  const currentPage = useMemo(() => (page?.kind === 'route' ? { kind: 'route', route: page.route } : page), [page]);
   return (
     <PanelBoundary name="The Navigator" label={translate('shell.navigator.panelName')} resetKey={page?.path}>
-      <StructurePanel
+      <MemoStructurePanel
         key={page?.path}
         codeExtensions={intelligence}
-        pageState={canvasView?.pageState ?? app.pageState}
+        pageState={canvasView?.pageState ?? pageState}
         {...(canvasView === undefined ? {} : { rowLabels: canvasView.rowLabels })}
-        currentPage={page?.kind === 'route' ? { kind: 'route', route: page.route } : page}
+        currentPage={currentPage}
         layouts={app.scan.layouts}
         insertables={app.insertables}
         currentLayoutName={app.currentLayoutName}
         selectedId={app.selectedId}
-        emptyNodeIds={app.emptyNodeIds ?? new Set<string>()}
+        emptyNodeIds={app.emptyNodeIds ?? NO_IDS}
         hiddenNodeIds={app.stateIds.hidden}
         inertNodeIds={app.stateIds.inert}
         pseudoNodeIds={pseudoNodeIds}
         selectedPseudo={selectedPseudo(app.selectedId, app.pseudoPick)}
         onSelectPseudo={selectPseudo}
-        liveClassesById={app.liveClassesById ?? new Map<string, readonly string[]>()}
+        liveClassesById={app.liveClassesById ?? NO_LIVE_CLASSES}
         revealTick={app.revealTick}
         onSelect={selectNavigatorNode}
         onHoverNode={(id) => {

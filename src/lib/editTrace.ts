@@ -1,12 +1,12 @@
 // The stage trace for edits made in the app (shared/core/stageTrace.ts), off unless asked for.
-// Turn it on from the console with `localStorage.setItem('stacki.trace', 'edits')` and reload; read it
+// Turn it on from the console with `localStorage.setItem('stacki.trace', 'edits')` (or `'edits renders'`, renderTrace.tsx) and reload; read it
 // with `window.stackiEditTrace()`. Off, every call is the shared no-op and costs a call.
 
 import { createStageTrace, stageDurations, STAGE_TRACE_OFF, type StageTrace } from '../../shared/core/stageTrace';
 
 function requested(): boolean {
   try {
-    return window.localStorage.getItem('stacki.trace') === 'edits';
+    return (window.localStorage.getItem('stacki.trace') ?? '').split(/[\s,]+/).includes('edits');
   } catch {
     return false;
   }

@@ -19,6 +19,7 @@ import PropertySettingsDialog from '../../features/componentProperties/PropertyS
 import { shownPickerCollections } from '../state/projectSources';
 import type { AppView, ShellView } from '../App';
 import { AppShell } from './AppShell';
+import { RenderProbe } from '../../lib/renderTrace';
 import { useDesktopDataHomes } from '../state/desktopDataHomes';
 
 export type CanvasRoute = ReturnType<typeof canvasRouteOf>;
@@ -32,7 +33,11 @@ export default function ProjectWindow({ app, project }: { readonly app: AppView;
   livePathRef.current = route.pageUrlPath;
   const dataHomes = useDesktopDataHomes(app);
   const shell: ShellView = { ...app, ...route, bindContext: bindContextOf(app, route), project, dataHomes };
-  return <AppShell app={shell} />;
+  return (
+    <RenderProbe name="Editor">
+      <AppShell app={shell} />
+    </RenderProbe>
+  );
 }
 
 // Where the canvas is pointed, and what the titlebar says about it.

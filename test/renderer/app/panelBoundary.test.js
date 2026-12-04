@@ -100,8 +100,8 @@ const check = (what, condition, detail) => {
   const source = (file) => fs.readFileSync(repoPath(file), 'utf8');
   const panes = source('src/app/shell/AppPanes.tsx');
   check('the Style panel sits in a boundary', /<PanelBoundary name="The Style panel"[^>]*>\s*<StyleTab/.test(panes));
-  check('the Settings panel sits in a boundary', /<PanelBoundary name="The Settings panel"[^>]*>\s*<PropsPanel/.test(panes));
-  check('the Navigator sits in a boundary', /<PanelBoundary name="The Navigator"[^>]*>\s*<StructurePanel/.test(source('src/app/shell/AppShell.tsx')));
+  check('the Settings panel sits in a boundary', /<PanelBoundary name="The Settings panel"[^>]*>\s*<(?:Memo)?PropsPanel/.test(panes));
+  check('the Navigator sits in a boundary', /<PanelBoundary name="The Navigator"[^>]*>\s*<(?:Memo)?StructurePanel/.test(source('src/app/shell/AppShell.tsx')));
   check('the app root sits in a boundary', /<PanelBoundary name="Stacki"[^>]*>\s*<AppContent/.test(source('src/app/App.tsx')));
   check(
     "Studio's Style panel sits in one",

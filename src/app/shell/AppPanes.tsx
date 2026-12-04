@@ -16,6 +16,7 @@ import { desktopCanvasText } from './desktopCanvasText';
 import { RemoteCmsView } from '../../features/cms/RemoteCmsView';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type React from 'react';
+import { memoPanel } from '../../lib/memoPanel';
 import { pageComponentFiles } from '../model/componentReference';
 import { COMPONENT_SOURCES_MAX } from '../../features/style/model/componentSourceCache';
 import { useCurrentRole } from '../../lib/useCurrentRole';
@@ -91,6 +92,7 @@ import { CanvasSectionHeading } from '../../features/preview/componentCanvas/Can
 import type { PropsPanelProps } from '../../features/props/propsPanelTypes';
 import { installCssFieldChips } from '../../ui/cssFieldChips';
 import { snippetTarget, useFieldFormat } from '../../ui/codeFormat/fieldFormat';
+import { RenderProbe } from '../../lib/renderTrace';
 
 // The Settings panel's CSS fields (the style prop) draw the code editors' chips.
 installCssFieldChips(useCodeChips);
@@ -602,9 +604,11 @@ export function RightPanel({ app }: { readonly app: ShellView }) {
     <ResizablePanel kind="right">
       <RightTabs app={app} />
       <KeptTabPanel shown={app.rightTab === 'style'}>
-        <PanelBoundary name="The Style panel" label={translate('shell.rightTabs.stylePanel')} resetKey={app.selectedId}>
-          <StyleTab app={app} />
-        </PanelBoundary>
+        <RenderProbe name="StylePanel">
+          <PanelBoundary name="The Style panel" label={translate('shell.rightTabs.stylePanel')} resetKey={app.selectedId}>
+            <StyleTab app={app} />
+          </PanelBoundary>
+        </RenderProbe>
       </KeptTabPanel>
       <KeptTabPanel shown={app.rightTab === 'settings'}>
         {canvasInstance?.kind === 'instance' && componentCanvas?.state.kind === 'open' && (
@@ -619,9 +623,11 @@ export function RightPanel({ app }: { readonly app: ShellView }) {
         )}
         <PropPreviewContext.Provider value={propPreview}>
           <PropFieldExtrasContext.Provider value={canvasInstance === undefined ? undefined : canvasInstance.extras}>
-            <PanelBoundary name="The Settings panel" label={translate('shell.rightTabs.settingsPanel')} resetKey={app.selectedId}>
-              <PropsPanel {...settingsOf(settingsApp, translate, canvasInstance)} />
-            </PanelBoundary>
+            <RenderProbe name="SettingsPanel">
+              <PanelBoundary name="The Settings panel" label={translate('shell.rightTabs.settingsPanel')} resetKey={app.selectedId}>
+                <MemoPropsPanel {...settingsOf(settingsApp, translate, canvasInstance)} />
+              </PanelBoundary>
+            </RenderProbe>
           </PropFieldExtrasContext.Provider>
         </PropPreviewContext.Provider>
       </KeptTabPanel>
@@ -685,6 +691,13 @@ function sameIndicator(previous: TabIndicator | undefined, next: TabIndicator | 
   return previous.left === next.left && previous.width === next.width;
 }
 
+// The Style panel renders when what it shows changes (the page, the selection, the device, the classes), never just
+// because the editor around it rendered (memoPanel.tsx; docs/perf/edit-latency.md, "Panel redraws").
+const MemoStylePanel = memoPanel(StylePanel, 'StylePanel');
+const NO_CLASSES: readonly string[] = [];
+// The Settings panel likewise: its fields render when the selection's values or what they offer change.
+const MemoPropsPanel = memoPanel(PropsPanel, 'PropsPanel');
+
 export function StyleTab({ app }: { readonly app: ShellView }) {
   const { selectedId } = app;
   const pageFile = app.editStack[app.editStack.length - 1]?.path || app.currentPage?.path || undefined;
@@ -701,7 +714,7 @@ export function StyleTab({ app }: { readonly app: ShellView }) {
     [app.model, app.project.path, pageFile, app.insertables],
   );
   return (
-    <StylePanel
+    <MemoStylePanel
       project={app.project}
       lengthUnit={app.scan.lengthUnit}
       model={app.model}
@@ -750,7 +763,7 @@ export function StyleTab({ app }: { readonly app: ShellView }) {
       pageComponentPaths={pageComponentPaths}
       onSpacingHover={app.setSpacingHover}
       pathOf={app.pathFor}
-      renderedClasses={app.classesForRef.current === selectedId ? app.selectedClasses : []}
+      renderedClasses={app.classesForRef.current === selectedId ? app.selectedClasses : NO_CLASSES}
       renderedClassesKnown={renderedClassesKnown}
       projectClasses={app.projectClasses}
       historyTick={app.historyTick}

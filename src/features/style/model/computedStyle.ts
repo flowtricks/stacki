@@ -13,7 +13,7 @@ import { useStableStyleValue } from './useStableStyleValue';
 // use it to highlight options and show inherited source metadata. It never claims
 // that the selected selector owns the property; editing still uses the resolved model.
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { CASCADE_PROPERTIES_MAX, parseCascadeProperty, type CascadeProperty } from '../../../../shared/properties/cascadeOrigin';
 import { hasCanvas, onCanvasReady, queryCanvas } from '../../../editor/canvasQuery';
 import { assert } from '../../../../shared/core/assert';
@@ -222,6 +222,11 @@ function answeredNow(prop: string): Answer {
   return { value: known.answer ?? '', pending: false, path };
 }
 
+// What a field shows of an answer, as one string: equal strings render the same.
+function answerSignature(answer: Answer): string {
+  return [answer.pending ? 'pending' : 'settled', answer.path ?? '', answer.value].join(ELEMENT_KEY_SEPARATOR);
+}
+
 // The last answer the page gave per element and key, kept across the cache's invalidations (an
 // edit, a re-render): the stand-in while the same question is asked again. Never sent anywhere and
 // never written; bounded, and emptied when full.
@@ -249,24 +254,28 @@ function rememberAnswer(path: string, prop: string, value: string): void {
 // `pending` is the part worth having. '' means two different things — "the page
 // says nothing" and "the page has not been asked yet" — and a control that can't
 // tell them apart has to guess during the wait. See useHighlight.
+//
+// A field renders when its own answer changes, not on every change to the host or the cache: a
+// page edit changes the host twice and lands every field's answer, and each of the panel's
+// hundreds of fields used to render on each of those (docs/perf/edit-latency.md, "Panel redraws").
 function useComputedAnswer(prop: string): Answer {
-  const [, bump] = useState(0);
-
-  useEffect(() => {
-    if (!prop) {
-      return undefined;
-    }
-    const sync = () => bump((count) => count + 1);
-    const offCache = cache.subscribe(sync);
-    // The selection moves, or the page re-renders under it: ask for the element
-    // that's selected now.
-    const off = onHostChange(sync);
-    return () => {
-      offCache();
-      off();
-    };
-  }, [prop]);
-
+  const subscribe = useCallback(
+    (listener: () => void): (() => void) => {
+      if (!prop) {
+        return () => undefined;
+      }
+      const offCache = cache.subscribe(listener);
+      // The selection moves, or the page re-renders under it: ask for the element
+      // that's selected now.
+      const off = onHostChange(listener);
+      return () => {
+        offCache();
+        off();
+      };
+    },
+    [prop],
+  );
+  useSyncExternalStore(subscribe, () => answerSignature(answeredNow(prop)));
   const answer = answeredNow(prop);
   // Asking is a side effect, so it waits until after the render that noticed the
   // answer was missing. `request` is idempotent — already answered, or already
@@ -336,27 +345,10 @@ function readCascadeProperty(text: string): CascadeProperty | undefined {
  * an edit or an undo drops these answers together with the values.
  */
 export function useCascadeTruth(props: readonly string[]): ReadonlyMap<string, CascadeProperty> {
-  const [, bump] = useState(0);
-  useEffect(() => {
-    const sync = () => bump((tick) => tick + 1);
-    const offCache = cache.subscribe(sync);
-    const off = onHostChange(sync);
-    return () => {
-      offCache();
-      off();
-    };
-  }, []);
-  const path = hasCanvas() ? selectionKey() : undefined;
   const asked = props.slice(0, CASCADE_PROPERTIES_MAX);
-  const reading = path === undefined ? undefined : currentCache();
-  const texts = asked.map((prop) => {
-    if (path === undefined || reading === undefined) {
-      return '';
-    }
-    learnKey(`${CASCADE_PREFIX}${prop}`);
-    const known = reading.read(path, `${CASCADE_PREFIX}${prop}`);
-    return known.kind === 'pending' ? '' : (known.answer ?? '');
-  });
+  // Renders when the answers change, not on every change to the host or the cache (useComputedAnswer).
+  const textsKey = useSyncExternalStore(subscribeAnswers, () => cascadeTexts(asked).join(UNIT_SEPARATOR));
+  const path = hasCanvas() ? selectionKey() : undefined;
   useEffect(() => {
     if (path === undefined) {
       return;
@@ -366,8 +358,30 @@ export function useCascadeTruth(props: readonly string[]): ReadonlyMap<string, C
     }
   });
   const askedKey = asked.join(UNIT_SEPARATOR);
-  const textsKey = texts.join(UNIT_SEPARATOR);
   return useMemo(() => cascadeTruthOf(askedKey, textsKey), [askedKey, textsKey]);
+}
+
+function subscribeAnswers(listener: () => void): () => void {
+  const offCache = cache.subscribe(listener);
+  const off = onHostChange(listener);
+  return () => {
+    offCache();
+    off();
+  };
+}
+
+// The page's cascade answers for `asked` on the selection, '' for each not yet answered.
+function cascadeTexts(asked: readonly string[]): readonly string[] {
+  const path = hasCanvas() ? selectionKey() : undefined;
+  const reading = path === undefined ? undefined : currentCache();
+  return asked.map((prop) => {
+    if (path === undefined || reading === undefined) {
+      return '';
+    }
+    learnKey(`${CASCADE_PREFIX}${prop}`);
+    const known = reading.read(path, `${CASCADE_PREFIX}${prop}`);
+    return known.kind === 'pending' ? '' : (known.answer ?? '');
+  });
 }
 
 const UNIT_SEPARATOR = '\u0001';
