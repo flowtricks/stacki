@@ -87,6 +87,12 @@ const MEASURE = `new Promise((resolve) => {
       // A row's surface: its own fill, or the variable card it sits on.
       const rows = [...panel.querySelectorAll('.fm-row')].map((row) => ({ height: box(row).height, filled: fill(row) > 0 || (row.closest('.fm-variable') !== null && fill(row.closest('.fm-variable')) > 0), left: box(row).left }));
       const centre = (element) => { const rect = box(element); return rect.left + rect.width / 2; };
+      // An asset row's picture tile against its row: room above and below, centred on the row's middle.
+      const thumbs = [...panel.querySelectorAll('.fm-row .fm-thumb')].map((thumb) => {
+        const tile = box(thumb);
+        const row = box(thumb.closest('.fm-row'));
+        return { above: tile.top - row.top, below: row.bottom - tile.bottom, height: tile.height, width: tile.width, rowHeight: row.height, off: Math.abs(tile.top + tile.height / 2 - (row.top + row.height / 2)) };
+      });
       const headerIcons = [...panel.querySelectorAll('.panel-block-icon svg')].map(centre);
       const rowIcons = [...panel.querySelectorAll('.fm-row-leading svg, .fm-row-leading .fm-thumb')].map(centre);
       const headerChevrons = [...panel.querySelectorAll('.panel-block-chevron svg')].map(centre);
@@ -96,7 +102,7 @@ const MEASURE = `new Promise((resolve) => {
       const variable = (name) => panel.querySelector('[data-fm-variable="' + name + '"]');
       const nameLeft = (name) => box(variable(name).querySelector('.fm-row-name')).left;
       if (expanded === 0) {
-        resolve({ collapsed: true, wide, rows, headerIcons, rowIcons, headerChevrons, rowChevrons, summaries, valueRows: panel.querySelectorAll('.fm-variable-value').length });
+        resolve({ collapsed: true, wide, rows, thumbs, headerIcons, rowIcons, headerChevrons, rowChevrons, summaries, valueRows: panel.querySelectorAll('.fm-variable-value').length });
         return;
       }
       const hours = variable('hours');
@@ -186,8 +192,23 @@ app.whenReady().then(async () => {
 
 // Closed: lists and objects are one row each with their summary, nothing under them; every section header's icon and
 // chevron sit in the rows' icon and chevron columns.
-function checkCollapsed(result) {
+// An asset row's thumbnail is a small tile with breathing room inside its row, never as tall as the row (owner report:
+// the picture touched the row card's top and bottom edges).
+function checkThumbs(at, thumbs) {
   const failures = [];
+  if (thumbs.length === 0) {
+    failures.push(`${at}: no asset row drew its picture tile`);
+  }
+  for (const thumb of thumbs) {
+    if (thumb.height >= thumb.rowHeight || thumb.above < 4 - 0.5 || thumb.below < 4 - 0.5 || thumb.off > 0.5 || Math.abs(thumb.width - thumb.height) > 0.5) {
+      failures.push(`${at}: an asset thumbnail is not a centred square with 4px above and below: ${JSON.stringify(thumb)}`);
+    }
+  }
+  return failures;
+}
+
+function checkCollapsed(result) {
+  const failures = checkThumbs(`${result.width}px closed`, result.thumbs);
   const at = `${result.width}px closed`;
   const near = (left, right) => Math.abs(left - right) <= 0.5;
   if (result.wide.length > 0) {
