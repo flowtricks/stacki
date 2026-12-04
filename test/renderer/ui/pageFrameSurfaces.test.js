@@ -66,6 +66,11 @@ const SURFACES = {
   },
   'src/app/shell/AppPanes.tsx': { frames: 1, treatment: 'own', why: 'an old version of the site, filling the pane, only looked through' },
   'src/features/apps/AppFrame.tsx': { frames: 1, treatment: 'none', why: 'a Stacki app’s own interface' },
+  'src/ui/RichHtmlPreview.tsx': {
+    frames: 1,
+    treatment: 'none',
+    why: 'one HTML block of rich text, not a page, sized to its rendering so it never scrolls',
+  },
   'electron/previewServer/studioEntry.ts': { frames: 1, treatment: 'none', why: 'the page that holds Studio itself' },
   'electron/main.ts': { frames: 2, treatment: 'none', why: 'the app’s window, and the maker of the audit’s measuring window' },
   'electron/handlers/auditMeasure.ts': {

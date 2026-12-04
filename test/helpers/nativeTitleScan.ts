@@ -36,6 +36,15 @@ export const TITLE_PROPERTY_FILES_ALLOWED: ReadonlyMap<string, string> = new Map
   ['src/features/palette/snapshotProducer.ts', 'names the hidden preview iframe for assistive technology'],
 ]);
 
+/**
+ * Files whose `setAttribute('title', …)` writes the person's own content, with why. The rich text editor edits a
+ * Markdown image's title (`![alt](src "title")`), which the page keeps as the image's title: the site's markup, never a
+ * tooltip of the app. The lint rule holds the same line with its own disable comment.
+ */
+export const TITLE_SET_ATTRIBUTE_FILES_ALLOWED: ReadonlyMap<string, string> = new Map([
+  ['src/ui/richImageEdits.ts', "sets an image's title in the person's rich text content, which the page keeps"],
+]);
+
 const FILES_MAX = 12000;
 const NODES_MAX = 2_000_000;
 
@@ -111,7 +120,7 @@ function checkNode(node: ts.Node, source: ts.SourceFile, found: NativeTitle[]): 
   }
   if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && node.expression.name.text === 'setAttribute') {
     const first = node.arguments[0];
-    if (first !== undefined && ts.isStringLiteralLike(first) && first.text === 'title') {
+    if (first !== undefined && ts.isStringLiteralLike(first) && first.text === 'title' && !TITLE_SET_ATTRIBUTE_FILES_ALLOWED.has(source.fileName)) {
       found.push({ file: source.fileName, line: lineOf(node, source), reason: 'title-set-attribute', tag: node.expression.expression.getText(source) });
     }
     return;

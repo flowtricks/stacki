@@ -33,6 +33,15 @@ async function mount(text) {
   global.document = dom.window.document;
   global.HTMLElement = dom.window.HTMLElement;
   global.IS_REACT_ACT_ENVIRONMENT = true;
+  // TipAnchor shows its tip at once only for keyboard focus (`:focus-visible`), which jsdom does not track: here every
+  // focus the test makes stands for the keyboard's, so the focused element is the one that matches.
+  const matches = dom.window.Element.prototype.matches;
+  dom.window.Element.prototype.matches = function matchesFocusVisible(selector) {
+    if (selector === ':focus-visible') {
+      return this === this.ownerDocument.activeElement;
+    }
+    return matches.call(this, selector);
+  };
   const React = require('react');
   const { createRoot } = require('react-dom/client');
   const { Simulate } = require('react-dom/test-utils');
@@ -46,7 +55,11 @@ async function mount(text) {
     render,
     button: () => container.querySelector('button'),
     tip: () => document.querySelector('[role="tooltip"]'),
-    focus: () => React.act(async () => Simulate.focus(container.querySelector('button'))),
+    focus: () =>
+      React.act(async () => {
+        container.querySelector('button').focus();
+        Simulate.focus(container.querySelector('button'));
+      }),
     blur: () => React.act(async () => Simulate.blur(container.querySelector('button'))),
     escape: () => React.act(async () => Simulate.keyDown(container.querySelector('button'), { key: 'Escape' })),
     async unmount() {
