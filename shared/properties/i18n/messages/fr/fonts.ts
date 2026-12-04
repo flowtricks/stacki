@@ -83,12 +83,6 @@ export const messages = {
   'fonts.advanced.formats': 'Formats', // same
   'fonts.advanced.formatsHelp':
     'Les formats de fichier qu’Astro télécharge depuis le fournisseur. Le WOFF2 est le plus léger et tous les navigateurs actuels le lisent.',
-  'fonts.advanced.group.axes': 'Axes de polices variables',
-  'fonts.advanced.group.fallbacks': 'Polices de secours',
-  'fonts.advanced.group.features': 'Fonctionnalités OpenType',
-  'fonts.advanced.group.files': 'Langues et fichiers',
-  'fonts.advanced.group.loading': 'Chargement',
-  'fonts.advanced.group.width': 'Largeur',
   'fonts.advanced.groupChanged': 'Modifié par rapport aux valeurs par défaut d’Astro',
   'fonts.advanced.groupReset': 'Rétablir {group} aux valeurs par défaut d’Astro',
   'fonts.advanced.lastChoice': 'Astro en a besoin d’au moins un, donc le dernier reste.',

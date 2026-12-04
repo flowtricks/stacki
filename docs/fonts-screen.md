@@ -52,10 +52,11 @@ Leaving with unreviewed edits asks first. "Not set up" rows show their `@font-fa
 
 Only keys the provider takes in the installed Astro (7.4.13's `FontFamilySchema`); each tip says what a setting
 does and "Astro 7.x reads this setting" (the field's "?"). Opened, Advanced is part of the card's one surface: the
-Fallbacks field first, then the other settings in flat groups under small muted headings, each group shown in place
-(none holds four fields). A group's name line ends with the one changed indicator (a dot, purple for code) and one
-undo that takes every written key of the group out as one change (the `advanced` request's bounded `also` list): one
-Review changes, one undo step. Every other edit is one key of one entry. A value written as code shows "Set in code"
+Fallbacks field first, then the other settings as plain fields, related ones set apart from the next by a little more
+space, with no group headings (the owner's review: they repeated the fields' own labels). Each field's label line ends
+with its own changed indicator (a dot, purple for code) and its undo, as Props fields do: one Review changes, one undo
+step. On/off settings use the Props panel's On | Off control (`src/ui/SegSwitch.tsx`), stacked like every field.
+Disclosures' chevrons line up with the fields' left edge. Every other edit is one key of one entry. A value written as code shows "Set in code"
 and is never rewritten or reset; `{}` is the way to it.
 
 | Group | Built | Control |

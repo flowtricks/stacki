@@ -81,7 +81,7 @@ function AxisRow({
   );
 }
 
-export function AxesRow({ setting, editable, version, send }: RowProps<readonly AxisRange[]>) {
+export function AxesRow({ setting, editable, version, send, end }: RowProps<readonly AxisRange[]>) {
   const translate = useTranslate();
   const written = setting.kind === 'value' ? setting.value : [];
   const [draft, setDraft] = useState<{ readonly from: readonly AxisRange[]; readonly rows: readonly AxisRange[] } | undefined>(undefined);
@@ -95,7 +95,7 @@ export function AxesRow({ setting, editable, version, send }: RowProps<readonly 
     change([...rows, known === undefined ? { tag, min: span.min, max: span.max } : suggestedRange(known)]);
   };
   return (
-    <SettingRow name="variableAxis" status={statusOf(setting)} version={version} layout="field">
+    <SettingRow name="variableAxis" status={statusOf(setting)} version={version} layout="field" end={end}>
       {rows.length > 0 && (
         <div className="fonts-axes" role="list" aria-label={translate(ROW_KEYS.variableAxis.label)}>
           {rows.map((range, index) => (

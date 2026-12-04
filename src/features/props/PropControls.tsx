@@ -30,7 +30,7 @@ import { inlineProjection } from '../../ui/inlineHtmlModel';
 import DateField from '../../ui/DateField';
 import { containsHTML } from '../../ui/htmlFieldModel';
 import { calendarValue } from '../../ui/dateFieldModel';
-import SegSwitch from './SegSwitch';
+import SegSwitch from '../../ui/SegSwitch';
 import StyleEditor from './StyleEditor';
 import { ChevronDownIcon } from '../../ui/Icons';
 import {

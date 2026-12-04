@@ -238,6 +238,8 @@
   align-items: center;
   gap: 4px;
   padding: 2px 4px;
+  /* The chevron lines up with the labels and fields above; the padding hangs into the gutter. */
+  margin-inline-start: -4px;
   border: 0;
   background: transparent;
   color: var(--text-dim);

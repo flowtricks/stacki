@@ -25,6 +25,7 @@ export function SubsetsRow({
   editable,
   version,
   send,
+  end,
   catalogSubsets,
 }: RowProps<readonly string[]> & { readonly catalogSubsets: readonly string[] | undefined }) {
   const translate = useTranslate();
@@ -33,7 +34,7 @@ export function SubsetsRow({
   const choices = subsetChoices(catalogSubsets, written);
   const label = translate(ROW_KEYS.subsets.label);
   return (
-    <SettingRow name="subsets" status={statusOf(setting)} version={version} layout="field">
+    <SettingRow name="subsets" status={statusOf(setting)} version={version} layout="field" end={end}>
       <DropdownMulti<string>
         ariaLabel={label}
         values={written}
@@ -55,13 +56,13 @@ export function SubsetsRow({
   );
 }
 
-export function FormatsRow({ setting, editable, version, send, provider }: RowProps<readonly FontFileFormat[]> & { readonly provider: FontProvider }) {
+export function FormatsRow({ setting, editable, version, send, provider, end }: RowProps<readonly FontFileFormat[]> & { readonly provider: FontProvider }) {
   const translate = useTranslate();
   // Astro asks for WOFF2 when nothing is written.
   const written = valueOr<readonly FontFileFormat[]>(setting, ['woff2']);
   const choices = formatChoices(provider, written);
   return (
-    <SettingRow name="formats" status={statusOf(setting)} version={version} layout="field">
+    <SettingRow name="formats" status={statusOf(setting)} version={version} layout="field" end={end}>
       <DropdownMulti<FontFileFormat>
         ariaLabel={translate(ROW_KEYS.formats.label)}
         values={written}

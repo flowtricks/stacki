@@ -16,7 +16,7 @@ import { useTranslate } from '../../lib/i18n/useTranslate';
 import type { FontsHost } from '../../lib/fontsHost';
 import Dropdown from '../../ui/Dropdown';
 import InfoHint from '../../ui/InfoHint';
-import { Switch } from '../../ui/Switch';
+import SegSwitch from '../../ui/SegSwitch';
 import type { AddDraft } from './addFontModel';
 import { previewFamily, previewStack } from './fontFaces';
 import { PROVIDER_KEYS, serviceNameKey } from './fontsText';
@@ -250,12 +250,15 @@ export function OnlineFields({ host, draft, update }: { readonly host: FontsHost
         </div>
       </div>
       {spec.italic && (picked === undefined || picked.styles.includes('italic')) && (
-        <div className="fonts-switch">
+        <div className="fonts-field">
           <span className="fonts-label">{translate('fonts.online.italic')}</span>
-          <Switch
-            label={translate('fonts.online.italic')}
-            checked={draft.italic}
-            onToggle={() => update((current) => ({ ...current, italic: !current.italic }))}
+          <SegSwitch
+            options={[
+              { value: true, label: translate('config.choice.on') },
+              { value: false, label: translate('config.choice.off') },
+            ]}
+            current={draft.italic}
+            onPick={(italic) => update((current) => ({ ...current, italic }))}
           />
         </div>
       )}

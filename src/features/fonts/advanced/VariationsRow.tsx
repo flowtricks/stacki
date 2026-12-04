@@ -17,7 +17,7 @@ function numberOf(text: string): number {
   return text.trim() === '' ? Number.NaN : Number(text);
 }
 
-export function VariationsRow({ setting, editable, version, send }: RowProps<string>) {
+export function VariationsRow({ setting, editable, version, send, end }: RowProps<string>) {
   const translate = useTranslate();
   const written = setting.kind === 'value' ? (parseTagSettings(setting.value) ?? []) : [];
   const [rows, change] = useTagDraft(written);
@@ -28,7 +28,7 @@ export function VariationsRow({ setting, editable, version, send }: RowProps<str
     change([...rows, known === undefined ? { tag, value: axisSpan(tag, []).min } : suggestedSetting(known)]);
   };
   return (
-    <SettingRow name="variationSettings" status={statusOf(setting)} version={version} layout="field">
+    <SettingRow name="variationSettings" status={statusOf(setting)} version={version} layout="field" end={end}>
       {rows.length > 0 && (
         <div className="fonts-axes" role="list" aria-label={translate(ROW_KEYS.variationSettings.label)}>
           {rows.map((row, index) => {

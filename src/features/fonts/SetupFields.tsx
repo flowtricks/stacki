@@ -8,7 +8,7 @@ import { useTranslate } from '../../lib/i18n/useTranslate';
 import Dropdown from '../../ui/Dropdown';
 import InfoHint from '../../ui/InfoHint';
 import { ChevronDownIcon, ChevronRightIcon } from '../../ui/Icons';
-import { Switch } from '../../ui/Switch';
+import SegSwitch from '../../ui/SegSwitch';
 import { variableOf, type AddDraft } from './addFontModel';
 
 type Update = (change: (current: AddDraft) => AddDraft) => void;
@@ -88,15 +88,18 @@ export function SetupFields({
               onChange={(head) => update((current) => ({ ...current, head: head === NO_TAG ? undefined : head }))}
             />
           </div>
-          <div className="fonts-switch">
+          <div className="fonts-field">
             <span className="fonts-label">
               {translate('fonts.setup.preload')}
               <InfoHint text={translate('fonts.setup.preloadHelp')} />
             </span>
-            <Switch
-              label={translate('fonts.setup.preload')}
-              checked={draft.preload}
-              onToggle={() => update((current) => ({ ...current, preload: !current.preload }))}
+            <SegSwitch
+              options={[
+                { value: true, label: translate('config.choice.on') },
+                { value: false, label: translate('config.choice.off') },
+              ]}
+              current={draft.preload}
+              onPick={(preload) => update((current) => ({ ...current, preload }))}
             />
           </div>
         </>

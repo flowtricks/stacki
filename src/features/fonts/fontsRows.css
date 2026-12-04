@@ -224,10 +224,13 @@
   color: var(--text-faint);
   font-size: 11px;
 }
+/* A disclosure's chevron lines up with the fields' labels and inputs: the button's own padding (its hover fill)
+   hangs into the gutter instead (fontsScreen probe: chevron left == input left). */
 .fonts-disclosure {
   align-self: flex-start;
   gap: 4px;
   padding: 3px 4px;
+  margin-inline-start: -5px;
   border-radius: 5px;
   background: transparent;
   color: var(--text-dim);

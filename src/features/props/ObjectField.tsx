@@ -5,7 +5,7 @@ import type { ObjectRow } from './arrayValue';
 import { assert } from '../../../shared/core/assert';
 import { LIMITS } from '../../../shared/core/limits';
 import ListField from './ListField';
-import SegSwitch from './SegSwitch';
+import SegSwitch from '../../ui/SegSwitch';
 import { commitInPlace } from '../../ui/commitInPlace';
 
 // A prop whose value is an object, edited as the fields it holds.

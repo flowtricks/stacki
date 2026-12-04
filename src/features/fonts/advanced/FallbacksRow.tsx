@@ -4,7 +4,7 @@
 // generic family or a font nearly every computer has, and its last row takes any other font name. The list is a
 // draft until "Review changes". An empty list is Astro's "no fallbacks"; not
 // writing the key keeps Astro's default (`sans-serif`).
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
 import Dropdown from '../../../ui/Dropdown';
 import { CloseIcon } from '../../../ui/Icons';
@@ -19,7 +19,7 @@ import { statusOf, valueOr, type RowProps } from './rowProps';
 const ASTRO_DEFAULT: readonly string[] = ['sans-serif'];
 const PICK = '';
 
-export function FallbacksRow({ setting, editable, version, send, end }: RowProps<readonly string[]> & { readonly end: ReactNode }) {
+export function FallbacksRow({ setting, editable, version, send, end }: RowProps<readonly string[]>) {
   const translate = useTranslate();
   const written = valueOr(setting, ASTRO_DEFAULT);
   const [draft, setDraft] = useState<{ readonly from: readonly string[]; readonly values: readonly string[] } | undefined>(undefined);

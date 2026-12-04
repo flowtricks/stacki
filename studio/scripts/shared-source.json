@@ -2374,7 +2374,7 @@
     "src/features/props/PropsPanel.tsx",
     "src/features/props/RichContent.tsx",
     "src/features/props/RichFormatButtons.tsx",
-    "src/features/props/SegSwitch.tsx",
+    "src/ui/SegSwitch.tsx",
     "src/features/props/SourcePanels.tsx",
     "src/features/props/StyleEditor.tsx",
     "src/features/props/TemplateCodePanel.tsx",

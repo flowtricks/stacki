@@ -61,7 +61,7 @@ import { LimitSection, SortSection } from './LoopOrder';
 import { editableTrace, loadSanitySample, useCatalogFields, useLoopCatalog, writeTracedQuery } from './loopSettingsData';
 import { ItemsSection } from './LoopItems';
 import { LoopDetails, LoopDetailsTip } from './LoopRows';
-import SegSwitch from './SegSwitch';
+import SegSwitch from '../../ui/SegSwitch';
 import { err, ok, type Result } from '../../../shared/core/result';
 import type { PropDeclaration } from '../../editor/propDeclaration';
 import type { NewPropHost } from './newPropModel';
