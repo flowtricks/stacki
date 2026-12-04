@@ -10,7 +10,7 @@ panels below standard: the panel now leads with what a designer does here.
 | Part | Shows | Behind it |
 |---|---|---|
 | Add package | The one blue button, full width | The Add a package window |
-| Keep things up to date | A fill block: icon, title with its "?", "…", then one status line and one button | "…" opens the health popover (Node.js, the package manager, Astro, updates, security) |
+| Keep things up to date | One fill, lines set apart by spacing: title with its "?"; a newer Astro with an inline Update; the status line with one button; the project's problems (Node.js, the package manager, packages that need a look); security as a muted last line with a small Check again | Nothing: no "…", no popover (owner, 2026-12-03) |
 | Progress row | Only while a change runs: logo, "Updating 2 packages", "Step 2 of 4 · installing", a determinate bar, Details, Stop | Details opens the output window |
 | Filter | From 6 packages | |
 | Sections by purpose | Astro and integrations, Design and UI, Fonts, Tools, Other (last); each heading has a "?" | Open state kept per project in browser storage (a convenience) |
@@ -27,8 +27,8 @@ An empty project shows one card: icon, "No packages yet", one sentence, the blue
 | Checking | A skeleton line | Check (off) |
 | Offline (the browser says so, or the last check could not reach the registry) | You’re offline (the "?" says what still works) | Try again |
 | Failed for another reason | Couldn’t check (the reason is a toast) | Try again |
-| Found something | "1 security issue · 2 updates · 1 major", most urgent first, two lines at most | Review (blue) when updates wait, else Check again |
-| Up to date | "Up to date · 2 minutes ago" | Check again |
+| Found updates | "3 updates · 1 major" (Astro has its own line above) | Review (blue) |
+| Up to date | "Up to date · 2 minutes ago" | None; Check again is on the security line |
 
 ## Update packages
 
@@ -48,14 +48,16 @@ control with neither.
 
 ## A package's details window
 
-As before (`PackageDetailsDialog.tsx`: head, scrolling body, a foot that stays), with:
+One surface, no stacked cards (owner, 2026-12-03; `PackageDetailsDialog.tsx`, `PackageFacts.tsx`):
 
-- About: Stacki's translated words, else the README's opening paragraph (once the registry was asked), else the
-  package's own description; then license, size, weekly downloads and links (Website, Source code, Open on npm).
-  Skeleton rows while the registry answers.
-- A "?" on About (package or integration), Versions (lockfile), each version row (ranges, small or major,
-  dependency), Security and Where it's used.
-- Remove says in its tooltip when the package is still used in N files.
+- Head: logo, name, installed version, marks, close. The purpose is the lead line under it (Stacki's words, else the
+  README's opening paragraph, else the package's own description).
+- One aligned two-column list (one label column, labels muted, values regular, versions in the code font), grouped
+  by spacing: Version ("6.0.3 → 7.0.2" with a Major chip), Range (with its "?"), Used by (with "Not imported in your
+  code" when no use was found); Security; License, Size, Weekly downloads (compact). Only Range and Major carry a "?".
+- Where it's used and Parts you use under plain headings; the links as a row of small buttons (Website, Source, npm).
+- Foot: a major update's calm callout (amber icon, one line, "See what changed" to the GitHub releases page when the
+  repository is on GitHub), then Remove (its tooltip says when the package is still used) and Update to X.
 
 ## Width and input
 

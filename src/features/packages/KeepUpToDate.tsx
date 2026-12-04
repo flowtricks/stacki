@@ -1,48 +1,47 @@
 // "Keep things up to date": the second of the two jobs the Packages panel leads with (docs/packages-panel.md). One
-// block on a fill: a title with its "?", then one status line and one button. The line says, in a few words, what the
-// last check found ("3 updates · 1 major", "1 security issue · 2 updates", "Up to date"), that nothing was checked
-// yet, or that the computer is offline; the button does the next thing (Check, Review, Try again). Checking shows a
-// skeleton in the line's place, never words. The project's other health (Node.js, the package manager, packages
-// that need a look, the security check) is one click away in the health detail, a popover from the "…" button.
-import { useRef, useState } from 'react';
-import { healthSummary, type HealthChecks } from '../../../shared/properties/packages/healthChecks';
+// block on one fill, its lines set apart by spacing only (owner, 2026-12-03: no "…", no popover, no box in the box):
+// - the title with its "?";
+// - a newer Astro, when there is one, on its own line with an inline Update: Astro is the framework, so it comes first;
+// - the status line: "3 updates · 1 major" with Review, "Up to date · 2 minutes ago", "Not checked yet" with Check,
+//   or "You’re offline" with Try again; a check that is running shows a skeleton there, never words;
+// - the project's problems (Node.js, the package manager, packages that need a look), one line each (HealthDetail.tsx);
+// - security as a muted last line ("No known security issues · checked yesterday") with a small Check again (or
+//   Turn on while it is off).
+// The package manager and lockfile are said once, in the panel's footer.
 import { assert } from '../../../shared/core/assert';
+import type { CheckState, HealthChecks } from '../../../shared/properties/packages/healthChecks';
+import { shortVersion } from '../../../shared/properties/packages/semver';
 import type { Translator } from '../../lib/i18n/localeContext';
 import { useFormat, useTranslate } from '../../lib/i18n/useTranslate';
 import { centralIcon } from '../../ui/central/CentralIcon';
 import {
+  arrowRotateClockwise as centralRefresh,
   arrowUp as centralArrowUp,
   checkCircle as centralCheckCircle,
   globe as centralGlobe,
-  more as centralMore,
   warning as centralWarning,
 } from '../../ui/central/centralGeometry';
-import Popup from '../../ui/Popup';
 import { Skeleton } from '../../ui/Skeleton';
 import TipAnchor from '../../ui/TipAnchor';
-import { anchoredBox } from './anchoredBox';
-import { HealthDetail, type HealthActions } from './HealthDetail';
+import { ProblemLines, type HealthActions } from './HealthDetail';
 import { helped, PackagesHelp, plain } from './helpTopics';
-
-/** The detail's width, and the height it usually needs (it scrolls inside itself when the window is shorter). */
-const POPOVER_WIDTH_PX = 340;
-const POPOVER_HEIGHT_PX = 420;
 
 const CalmIcon = centralIcon(centralCheckCircle, 16);
 const ProblemIcon = centralIcon(centralWarning, 16);
 const UpdateIcon = centralIcon(centralArrowUp, 16);
 const OfflineIcon = centralIcon(centralGlobe, 16);
-const MoreIcon = centralIcon(centralMore, 16);
+const RefreshIcon = centralIcon(centralRefresh, 12);
 
-/** Where "Keep things up to date" stands, worked out from the checks; drawn by the block. */
+/** Where the update check stands, worked out from the checks; drawn as the box's status line. */
 export type KeepState =
   | { readonly kind: 'offline' }
   | { readonly kind: 'unchecked' }
   | { readonly kind: 'failed' }
   | { readonly kind: 'checking' }
-  | { readonly kind: 'found'; readonly security: number; readonly problems: number; readonly updates: number; readonly major: number }
+  | { readonly kind: 'found'; readonly updates: number; readonly major: number }
   | { readonly kind: 'current'; readonly at: number };
 
+/** The update check's state; Astro's own update is its own line, so it is not counted here. */
 export function keepState(checks: HealthChecks, facts: { readonly checking: boolean; readonly offline: boolean }): KeepState {
   if (facts.checking) {
     return { kind: 'checking' };
@@ -58,14 +57,9 @@ export function keepState(checks: HealthChecks, facts: { readonly checking: bool
     case 'failed':
       return { kind: 'failed' };
     case 'done': {
-      const summary = healthSummary(checks);
-      const astroMajor = checks.astro.kind === 'installed' && checks.astro.newer?.major === true ? 1 : 0;
-      const major = checks.updates.major + astroMajor;
-      assert(major <= summary.updates, 'keepState: major updates are among the updates');
-      if (summary.updates + summary.security + summary.problems === 0) {
-        return { kind: 'current', at: check.at };
-      }
-      return { kind: 'found', security: summary.security, problems: summary.problems, updates: summary.updates, major };
+      const updates = checks.updates.small + checks.updates.major;
+      assert(checks.updates.major <= updates, 'keepState: major updates are among the updates');
+      return updates === 0 ? { kind: 'current', at: check.at } : { kind: 'found', updates, major: checks.updates.major };
     }
     default: {
       const exhaustive: never = check;
@@ -74,52 +68,69 @@ export function keepState(checks: HealthChecks, facts: { readonly checking: bool
   }
 }
 
-/** The status line's words: most urgent first, every count named. */
+/** The status line's words for found updates: every count named, majors last. */
 export function keepWords(translate: Translator, state: Extract<KeepState, { readonly kind: 'found' }>): string {
-  const parts: string[] = [];
-  if (state.security > 0) {
-    parts.push(translate('packages.summary.security', { count: state.security }));
-  }
-  if (state.problems > 0) {
-    parts.push(translate('packages.summary.problems', { count: state.problems }));
-  }
-  if (state.updates > 0) {
-    parts.push(translate('packages.summary.updates', { count: state.updates }));
-  }
+  assert(state.updates > 0, 'keepWords: a found state counts updates');
+  const parts = [translate('packages.summary.updates', { count: state.updates })];
   if (state.major > 0) {
     parts.push(translate('packages.keep.major', { count: state.major }));
   }
-  assert(parts.length > 0, 'keepWords: a found state counts something');
   return parts.join(' · ');
 }
 
-function StateIcon({ state }: { readonly state: KeepState }) {
-  switch (state.kind) {
-    case 'offline':
-      return <OfflineIcon size={14} />;
-    case 'found':
-      return state.security + state.problems > 0 ? <ProblemIcon size={14} /> : <UpdateIcon size={14} />;
-    case 'current':
+/** The box's tone, for its icon: a problem or a security issue first, then updates, then calm or quiet. */
+function toneOf(checks: HealthChecks, state: KeepState): 'calm' | 'update' | 'problem' | 'quiet' {
+  if (checks.security.count > 0 || checks.problems.some((row) => row.kind !== 'changes-other-manager')) {
+    return 'problem';
+  }
+  const astroNewer = checks.astro.kind === 'installed' && checks.astro.newer !== undefined;
+  if (state.kind === 'found' || astroNewer) {
+    return 'update';
+  }
+  return state.kind === 'current' ? 'calm' : 'quiet';
+}
+
+function StateIcon({ tone, offline }: { readonly tone: ReturnType<typeof toneOf>; readonly offline: boolean }) {
+  if (offline) {
+    return <OfflineIcon size={14} />;
+  }
+  switch (tone) {
+    case 'problem':
+      return <ProblemIcon size={14} />;
+    case 'calm':
       return <CalmIcon size={14} />;
-    case 'unchecked':
-    case 'failed':
-    case 'checking':
+    case 'update':
+    case 'quiet':
       return <UpdateIcon size={14} />;
     default: {
-      const exhaustive: never = state;
+      const exhaustive: never = tone;
       return exhaustive;
     }
   }
 }
 
-function toneOf(state: KeepState): 'calm' | 'update' | 'problem' | 'quiet' {
-  if (state.kind === 'current') {
-    return 'calm';
+/** The security line's words and its small action, from the security check's state. */
+function securityLine(
+  translate: Translator,
+  check: CheckState,
+  count: number,
+  relative: (at: number) => string,
+): { readonly words: string; readonly tone: 'calm' | 'problem' | 'off'; readonly action: 'turn-on' | 'check' } {
+  switch (check.kind) {
+    case 'off':
+      return { words: translate('packages.keep.securityOff'), tone: 'off', action: 'turn-on' };
+    case 'unchecked':
+    case 'failed':
+      return { words: translate('packages.check.securityNotChecked'), tone: 'off', action: 'check' };
+    case 'done':
+      return count > 0
+        ? { words: translate('packages.keep.securityIssues', { count, when: relative(check.at) }), tone: 'problem', action: 'check' }
+        : { words: translate('packages.keep.securityNone', { when: relative(check.at) }), tone: 'calm', action: 'check' };
+    default: {
+      const exhaustive: never = check;
+      return exhaustive;
+    }
   }
-  if (state.kind === 'found') {
-    return state.security + state.problems > 0 ? 'problem' : 'update';
-  }
-  return 'quiet';
 }
 
 export function KeepUpToDate({
@@ -127,7 +138,6 @@ export function KeepUpToDate({
   checking,
   offline,
   actions,
-  made,
   onReview,
   reviewBlocked,
 }: {
@@ -136,32 +146,18 @@ export function KeepUpToDate({
   readonly offline: boolean;
   /** `checkAll` runs every check the person allowed again; undefined when none is allowed yet. */
   readonly actions: HealthActions & { readonly checkAll: (() => void) | undefined };
-  readonly made: string;
   /** Opens "Update packages"; undefined when there is nothing to update. */
   readonly onReview: (() => void) | undefined;
-  /** Why updates cannot run here (another manager, a role without Code, Studio): Review is off, with this tooltip. */
+  /** Why updates cannot run here (another manager, a role without Code): Review and Update are off, with this tooltip. */
   readonly reviewBlocked: string | undefined;
 }) {
   const translate = useTranslate();
   const format = useFormat();
-  const [anchor, setAnchor] = useState<HTMLElement | undefined>(undefined);
-  const more = useRef<HTMLButtonElement>(null);
+  const relative = (at: number): string => format.formatRelativeTime(at, Date.now());
   const state = keepState(checks, { checking, offline });
-  const close = (): void => setAnchor(undefined);
-  const closing = (run: () => void) => (): void => {
-    close();
-    run();
-  };
-  // A check started from the detail may first ask (the one-time notice, a dialog of its own, which closes this
-  // popover); once the check has its answer the detail opens again, so the person sees the result.
-  const reopening = (run: () => Promise<void>) => async (): Promise<void> => {
-    await run();
-    const button = more.current;
-    if (button !== null && button.isConnected) {
-      setAnchor(button);
-    }
-  };
+  const tone = toneOf(checks, state);
   const check = (): void => void actions.checkUpdates();
+  const again = actions.checkAll ?? check;
   let words: string | undefined;
   let action: { readonly label: string; readonly run: (() => void) | undefined; readonly off: string | undefined; readonly primary: boolean } | undefined;
   switch (state.kind) {
@@ -179,49 +175,53 @@ export function KeepUpToDate({
       break;
     case 'checking':
       words = undefined;
-      action = { label: translate('packages.keep.check'), run: undefined, off: undefined, primary: false };
+      action = undefined;
       break;
     case 'found':
       words = keepWords(translate, state);
-      action =
-        state.updates > 0
-          ? { label: translate('packages.keep.review'), run: onReview, off: reviewBlocked, primary: true }
-          : { label: translate('packages.keep.checkAgain'), run: actions.checkAll ?? check, off: undefined, primary: false };
+      action = { label: translate('packages.keep.review'), run: onReview, off: reviewBlocked, primary: true };
       break;
     case 'current':
-      words = translate('packages.keep.current', { when: format.formatRelativeTime(state.at, Date.now()) });
-      action = { label: translate('packages.keep.checkAgain'), run: actions.checkAll ?? check, off: undefined, primary: false };
+      words = translate('packages.keep.current', { when: relative(state.at) });
+      action = undefined;
       break;
     default: {
       const exhaustive: never = state;
       return exhaustive;
     }
   }
-  const disabled = action.run === undefined || action.off !== undefined;
+  const astro = checks.astro.kind === 'installed' && checks.astro.newer !== undefined && !offline ? checks.astro : undefined;
+  const astroNewer = astro?.newer;
+  const security = securityLine(translate, checks.security.check, checks.security.count, relative);
+  const securityRun = security.action === 'turn-on' ? () => void actions.turnOnSecurity() : again;
   return (
-    <section className="packages-keep" data-keep={state.kind} data-tone={toneOf(state)} aria-label={translate('packages.keep.title')}>
+    <section className="packages-keep" data-keep={state.kind} data-tone={tone} aria-label={translate('packages.keep.title')}>
       <div className="packages-keep-head">
         <span className="packages-keep-icon" aria-hidden="true">
-          <StateIcon state={state} />
+          <StateIcon tone={tone} offline={state.kind === 'offline'} />
         </span>
         <h3 className="packages-keep-title">{translate('packages.keep.title')}</h3>
         <PackagesHelp topic={state.kind === 'offline' ? 'offline' : 'updateRisk'} />
-        <TipAnchor text={translate('packages.health.title')} className="packages-keep-more-wrap">
-          <button
-            ref={more}
-            type="button"
-            className="ghost packages-keep-more"
-            aria-label={translate('packages.health.title')}
-            aria-haspopup="dialog"
-            aria-expanded={anchor !== undefined}
-            {...plain('health')}
-            onClick={(event) => setAnchor(anchor === undefined ? event.currentTarget : undefined)}
-          >
-            <MoreIcon size={14} />
-          </button>
-        </TipAnchor>
       </div>
-      <div className="packages-keep-status">
+      {astro !== undefined && astroNewer !== undefined && (
+        <div className="packages-keep-line" data-keep-astro="">
+          <span className="packages-keep-words packages-keep-strong">
+            {translate('packages.keep.astro', { installed: shortVersion(astro.installed), latest: shortVersion(astroNewer.version) })}
+          </span>
+          <TipAnchor text={reviewBlocked}>
+            <button
+              type="button"
+              className="packages-keep-action"
+              disabled={actions.updateAstro === undefined}
+              {...helped(astroNewer.major ? 'updateKinds' : 'updateRisk')}
+              onClick={() => actions.updateAstro?.(astroNewer.version)}
+            >
+              {translate('packages.update')}
+            </button>
+          </TipAnchor>
+        </div>
+      )}
+      <div className="packages-keep-line" data-keep-status="">
         {words === undefined ? (
           <span className="packages-keep-words" aria-busy="true">
             <Skeleton width="70%" height="10px" />
@@ -231,51 +231,36 @@ export function KeepUpToDate({
             {words}
           </span>
         )}
-        <TipAnchor text={action.off}>
+        {action !== undefined && (
+          <TipAnchor text={action.off}>
+            <button
+              type="button"
+              className={action.primary ? 'primary packages-keep-action' : 'packages-keep-action'}
+              disabled={action.run === undefined || action.off !== undefined}
+              {...helped(action.primary ? 'updateKinds' : 'updateRisk')}
+              onClick={action.run}
+            >
+              {action.label}
+            </button>
+          </TipAnchor>
+        )}
+      </div>
+      <ProblemLines checks={checks} actions={actions} />
+      <div className="packages-keep-line packages-keep-muted" data-keep-security={security.tone}>
+        <span className="packages-keep-words">{security.words}</span>
+        <TipAnchor text={security.action === 'turn-on' ? translate('packages.check.securityOffHelp') : translate('packages.keep.checkAgain')}>
           <button
             type="button"
-            className={action.primary ? 'primary packages-keep-action' : 'packages-keep-action'}
-            disabled={disabled}
-            {...helped(action.primary ? 'updateKinds' : 'updateRisk')}
-            onClick={action.run}
+            className="ghost packages-keep-small"
+            disabled={checking || offline}
+            aria-label={security.action === 'turn-on' ? translate('packages.health.turnOn') : translate('packages.keep.checkAgain')}
+            {...(security.action === 'turn-on' ? helped('security') : plain('retry'))}
+            onClick={securityRun}
           >
-            {action.label}
+            {security.action === 'turn-on' ? translate('packages.health.turnOn') : <RefreshIcon size={12} />}
           </button>
         </TipAnchor>
       </div>
-      {anchor !== undefined && (
-        <Popup
-          mode="popover"
-          anchor={anchor}
-          className="packages-health-popover"
-          style={anchoredBox(anchor, POPOVER_WIDTH_PX, POPOVER_HEIGHT_PX)}
-          role="dialog"
-          label={translate('packages.health.title')}
-          onClose={close}
-        >
-          <HealthDetail
-            checks={checks}
-            checking={checking}
-            made={made}
-            actions={{
-              ...actions,
-              checkUpdates: reopening(actions.checkUpdates),
-              turnOnSecurity: reopening(actions.turnOnSecurity),
-              updateAstro: actions.updateAstro === undefined ? undefined : (version) => closing(() => actions.updateAstro?.(version))(),
-              reveal: closing(actions.reveal),
-            }}
-            footer={
-              actions.checkAll !== undefined && (
-                <div className="packages-health-foot">
-                  <button type="button" className="site-link" disabled={checking} {...plain('retry')} onClick={actions.checkAll}>
-                    {translate('packages.health.checkAgain')}
-                  </button>
-                </div>
-              )
-            }
-          />
-        </Popup>
-      )}
     </section>
   );
 }
