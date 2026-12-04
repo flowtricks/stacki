@@ -2,6 +2,7 @@
 // contact Fontsource (asked once, in the app's own dialog). Both are per-viewer conveniences in this app's local
 // storage, never in the project; missing, full or blocked storage only means the default is used again.
 import { loadProjectPreference, saveProjectPreference, type ProjectPreferenceSpec } from '../../lib/projectPreference';
+import type { NetworkCatalog } from '../../../shared/properties/fonts/fontProviderRegistry';
 
 const OPEN_FONT: ProjectPreferenceSpec<string> = {
   storageKey: 'stacki.fonts.openFont',
@@ -20,19 +21,28 @@ export function saveOpenFont(project: string, cssVariable: string | undefined): 
   saveProjectPreference(OPEN_FONT, project, cssVariable ?? '');
 }
 
-const CONSENT_KEY = 'stacki.fonts.fontsourceConsent';
+/**
+ * The services a person agreed to contact, each asked once: Fontsource keeps the key it had before the other
+ * providers, so an earlier yes still counts.
+ */
+const CONSENT_KEYS: Readonly<Record<NetworkCatalog, string>> = {
+  fontsource: 'stacki.fonts.fontsourceConsent',
+  bunny: 'stacki.fonts.bunnyConsent',
+  fontshare: 'stacki.fonts.fontshareConsent',
+  'adobe-kit': 'stacki.fonts.adobeConsent',
+};
 
-export function hasOnlineConsent(): boolean {
+export function hasOnlineConsent(service: NetworkCatalog = 'fontsource'): boolean {
   try {
-    return window.localStorage.getItem(CONSENT_KEY) === 'yes';
+    return window.localStorage.getItem(CONSENT_KEYS[service]) === 'yes';
   } catch {
     return false;
   }
 }
 
-export function rememberOnlineConsent(): void {
+export function rememberOnlineConsent(service: NetworkCatalog): void {
   try {
-    window.localStorage.setItem(CONSENT_KEY, 'yes');
+    window.localStorage.setItem(CONSENT_KEYS[service], 'yes');
   } catch {
     // Storage is blocked: the notice is shown again next time, which is the safe side.
   }

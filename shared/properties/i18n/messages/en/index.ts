@@ -34,6 +34,7 @@ import { messages as editor } from './editor';
 import { messages as elements } from './elements';
 import { messages as emdash } from './emdash';
 import { messages as error } from './error';
+import { messages as fontProviders } from './fontProviders';
 import { messages as fonts } from './fonts';
 import { messages as formatting } from './formatting';
 import { messages as frontmatter } from './frontmatter';
@@ -103,6 +104,7 @@ export const messages = {
   ...elements,
   ...emdash,
   ...error,
+  ...fontProviders,
   ...fonts,
   ...formatting,
   ...frontmatter,

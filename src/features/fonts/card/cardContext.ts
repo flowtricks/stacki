@@ -21,5 +21,9 @@ export interface CardContext {
 
 /** The catalog's entry for a configured family, when the catalog is known. */
 export function catalogOf(context: CardContext, family: Family): CatalogFamily | undefined {
+  // The catalog the card holds is Fontsource's, which lists Google's and Fontsource's families only.
+  if (family.provider !== 'google' && family.provider !== 'fontsource') {
+    return undefined;
+  }
   return context.catalog?.find((each) => each.family.toLowerCase() === family.name.toLowerCase());
 }

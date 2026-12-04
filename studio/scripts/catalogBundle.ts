@@ -30,9 +30,10 @@ export const STANDALONE_NAMESPACES = ['studio'] as const satisfies readonly stri
 /**
  * Namespaces only Desktop shows, left out of Studio's catalogs. `formatting`: Studio never runs a formatter and maps the
  * module that words it to its own (src/features/formatting/formatMessages.ts), so its ~50 KB in eighteen languages would
- * be release bytes nothing reads (docs/formatting.md, "Studio").
+ * be release bytes nothing reads (docs/formatting.md, "Studio"). `fontProviders`: the Fonts screen's providers beyond Google
+ * Fonts and Fontsource; the Fonts screen is Desktop only (docs/fonts.md).
  */
-export const DESKTOP_ONLY_NAMESPACES = ['formatting'] as const satisfies readonly string[];
+export const DESKTOP_ONLY_NAMESPACES = ['formatting', 'fontProviders'] as const satisfies readonly string[];
 
 export const CATALOG_BUNDLE_LIMITS = {
   filesMax: 2_000,

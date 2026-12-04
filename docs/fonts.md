@@ -110,14 +110,48 @@ The move also adds the `<Font>` tag and points role variables that name the fami
   is offered offline with its date.
 - **Preview:** `GET https://cdn.jsdelivr.net/fontsource/fonts/{id}@latest/{subset}-{weight}-{style}.woff2`, built from
   checked parts, at most 1 MB, read by the reading process before it is drawn.
-- **Bounds:** 6 MB and 4,000 families; a reply with more than 10 % odd entries is refused; 60 results; no redirects
-  followed; only the two hosts; no cookies (safeFetch).
-- **Privacy:** asked once, in the app's own dialog: "Searching and previews contact Fontsource. It can see your network
-  address and which fonts you look at. What you type stays on this computer…". Remembered for this person; until
-  then a name can be typed by hand.
+- **Bounds:** 6 MB and 4,000 families per reply (the outside world's limit, not a cap on what is shown); a reply with
+  more than 10 % odd entries is refused; every match is listed and only the rows in view are drawn; no redirects
+  followed; only the allowed hosts; no cookies (safeFetch).
+- **Privacy:** asked once per service, in the app's own dialog: "Searching and previews contact {provider}. It can see
+  your network address and which fonts you look at. What you type stays on this computer…". Remembered for this
+  person (Fontsource keeps its earlier key); until then a name can be typed by hand.
 - **Not verified live:** the endpoint shapes and CDN path come from Fontsource's documentation and a stored reply
   (`test/fixtures/fonts/fontsourceCatalog.json`); the tests use a local stand-in for both hosts. Re-check them live
   when Fontsource changes its API.
+
+## Providers
+
+One registry, `shared/properties/fonts/fontProviderRegistry.ts`: one row per provider Astro 7.4 exports
+(`astro/dist/assets/fonts/providers/index.d.ts`: adobe, bunny, fontshare, fontsource, google, googleicons, local,
+npm), with its catalog, the value it needs and the keys it takes. Every other table is keyed by the same type, so a
+provider without a row does not compile: the config reader and writer (`electron/project/astroConfig/configFontProviders.ts`),
+the catalog loaders (`electron/project/fonts/fontOnline.ts`, `CATALOG_LOADERS`) and the marks
+(`src/features/fonts/providerLogos.tsx`). `test/electron/project/fonts/fontProviders.test.ts` and
+`test/renderer/fonts/fontProviderLogos.test.js` hold them equal, and hold the names to the installed Astro's.
+
+| Provider | Find a family | Written as | Sample in Add a font |
+|---|---|---|---|
+| Google Fonts | Fontsource's list, Google's families | `fontProviders.google()`, weights, styles, subsets | Fontsource's file |
+| Fontsource | Fontsource's list | `fontProviders.fontsource()`, weights, styles, subsets | Fontsource's file |
+| Bunny Fonts | `GET https://fonts.bunny.net/list` (an object keyed by family id) | `fontProviders.bunny()`, weights, styles, subsets | `fonts.bunny.net/{id}/files/{id}-{subset}-{weight}-{style}.woff2` |
+| Fontshare | `GET https://api.fontshare.com/v2/fonts?offset=&limit=100`, paged while `has_more`, at most 20 pages | `fontProviders.fontshare()`, weights, styles (no subsets) | the face's file key from the list, `cdn.fontshare.com/wf/{key}.woff2` |
+| Adobe Fonts | the web project's public description, `GET https://typekit.com/api/v1/json/kits/{id}/published`, after "Show its fonts" | `fontProviders.adobe({ id: '…' })`, weights, styles | none: Adobe serves a project's files only to its own sites |
+| From a package | the font packages package.json lists (name, `@fontsource/…`, or keywords), families from the package's stylesheet | `fontProviders.npm()`, weights, styles, subsets, `options: { package }` | none |
+| Google Icons | a fixed list of Material Symbols and Icons | `fontProviders.googleicons()`, weights | none |
+| Local | the person's files | `fontProviders.local()`, `options.variants` | the files |
+
+- **Adobe Fonts:** the web project ID (Web Projects on fonts.adobe.com) is not a secret: every page using the project
+  links `use.typekit.net/<id>.css`. Stacki writes it inline as Astro takes it, never asks for an Adobe password or key,
+  and reads only the project's public description. An ID written as code (`process.env.ADOBE_ID`) reads as code and is
+  never rewritten. Needs the person's own published web project; not verified against a live project (the recorded
+  reply follows Adobe's documented example).
+- **From a package:** a package not in the project yet is added on the Packages screen ("Add a package…" opens it).
+  Packages are read from the project only (`projectPath`, no link followed), nothing is fetched.
+- **Read back:** each written entry reads back as the same provider and values (`sameDetail`) or the write is refused.
+  A custom provider, extra arguments or a value written as code reads as `code`, shown and kept as written.
+- **Recorded replies:** `test/fixtures/fonts/bunnyList.json` and `fontshareFonts.json` were trimmed from live replies on
+  2026-12-03; tests never reach the network.
 
 ## Hostile files and crashes
 
@@ -137,6 +171,6 @@ takes the caller's permissions, so a host that serves others passes theirs.
 ## Not built yet
 
 - Studio (1f): the screen is Desktop only.
-- Bunny, Fontshare, Adobe and NPM providers; search lists Fontsource's catalog (Google families among it).
+- Samples in Add a font for Adobe Fonts, packages and Google Icons (shown once the site has run and Astro cached them).
 - Renaming the CSS variable itself; replacing a hand-written `@font-face` in place (move it first).
 - WOFF2 conversion and subsetting (out of scope for version 1).

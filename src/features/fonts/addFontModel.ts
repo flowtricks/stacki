@@ -7,7 +7,16 @@ import type { FontFormat } from '../../../shared/properties/fonts/fontFormat';
 import { cssVariableFor, isCssVariable, isFamilyName, type Fallback } from '../../../shared/properties/fonts/fontNames';
 import type { FontChangeRequest } from '../../../shared/properties/fonts/fontChanges';
 import type { CatalogFamily } from '../../../shared/properties/fonts/fontCatalog';
-import type { FontFileInspection, FontSetupRequest, FontStyle, FontsState, OnlineProvider } from '../../../shared/properties/fonts/fontsContract';
+import { FONT_PROVIDER_SPECS, isAdobeProjectId, isPackageName } from '../../../shared/properties/fonts/fontProviderRegistry';
+import type {
+  FontFileInspection,
+  FontSetupRequest,
+  FontSource,
+  FontStyle,
+  FontsState,
+  OnlineChoice,
+  OnlineProvider,
+} from '../../../shared/properties/fonts/fontsContract';
 import type { AddFontStart, AddMode } from './fontActions';
 
 export const ADD_SOURCES = ['upload', 'online'] as const;
@@ -36,6 +45,10 @@ export interface AddDraft {
   readonly source: AddSource;
   readonly faces: readonly DraftFace[];
   readonly provider: OnlineProvider;
+  /** The Adobe Fonts web project ID, as typed; checked before a setup is made. */
+  readonly project: string;
+  /** The npm package the family comes from, as chosen or typed. */
+  readonly packageName: string;
   readonly family: string;
   /** Undefined while it follows the family name. */
   readonly cssVariable: string | undefined;
@@ -53,13 +66,18 @@ export interface AddDraft {
 export const ONLINE_WEIGHTS = [100, 200, 300, 400, 500, 600, 700, 800, 900] as const;
 export const SUBSETS = ['latin', 'latin-ext', 'cyrillic', 'greek', 'vietnamese'] as const;
 
-export function initialDraft(state: FontsState, start: Pick<AddFontStart, 'cssVariable' | 'tag'> & Partial<Pick<AddFontStart, 'mode' | 'search'>>): AddDraft {
+export function initialDraft(
+  state: FontsState,
+  start: Pick<AddFontStart, 'cssVariable' | 'tag'> & Partial<Pick<AddFontStart, 'mode' | 'search' | 'provider'>>,
+): AddDraft {
   const mode = start.mode ?? { kind: 'add' };
   const kept = mode.kind === 'add' ? start.cssVariable : mode.cssVariable;
   return {
-    source: start.search === undefined ? 'upload' : 'online',
+    source: start.search === undefined && start.provider === undefined ? 'upload' : 'online',
     faces: [],
-    provider: 'google',
+    provider: start.provider ?? 'google',
+    project: '',
+    packageName: '',
     family: mode.kind === 'faces' ? mode.family : (start.search ?? ''),
     cssVariable: kept,
     picked: undefined,
@@ -125,7 +143,7 @@ export function variableOf(draft: AddDraft): string {
   return draft.cssVariable ?? cssVariableFor(draft.family);
 }
 
-export const DRAFT_PROBLEMS = ['family', 'variable', 'variable-taken', 'no-files', 'same-face', 'no-weights'] as const;
+export const DRAFT_PROBLEMS = ['family', 'variable', 'variable-taken', 'no-files', 'same-face', 'no-weights', 'project', 'package'] as const;
 export type DraftProblem = (typeof DRAFT_PROBLEMS)[number];
 
 /** What stops the draft from being set up, first problem first; undefined when it is ready. */
@@ -142,6 +160,12 @@ export function draftProblem(draft: AddDraft, state: FontsState, mode: AddMode =
     return 'variable-taken';
   }
   if (draft.source === 'online') {
+    if (draft.provider === 'adobe' && !isAdobeProjectId(draft.project.trim())) {
+      return 'project';
+    }
+    if (draft.provider === 'npm' && !isPackageName(draft.packageName.trim())) {
+      return 'package';
+    }
     return draft.weights.length === 0 ? 'no-weights' : undefined;
   }
   const used = draft.faces.filter((face) => !face.skipped);
@@ -164,12 +188,40 @@ export function requestOf(draft: AddDraft, state: FontsState, mode: AddMode = { 
     head: draft.head,
   };
   if (draft.source === 'online') {
-    const { provider, weights, italic, subsets } = draft;
-    return { ...shared, source: { kind: 'online', provider, weights: [...weights].sort((first, second) => first - second), italic, subsets } };
+    return { ...shared, source: onlineSourceOf(draft) };
   }
   const faces = draft.faces.filter((face) => !face.skipped).map((face) => ({ token: face.token, weight: face.weight, style: face.style }));
   assert(faces.length > 0, 'An upload sets up at least one file');
   return { ...shared, source: { kind: 'upload', faces } };
+}
+
+/** The provider and the value it needs, from what the draft holds; the draft was checked first (draftProblem). */
+export function onlineChoiceOf(draft: Pick<AddDraft, 'provider' | 'project' | 'packageName'>): OnlineChoice {
+  switch (draft.provider) {
+    case 'adobe':
+      assert(isAdobeProjectId(draft.project.trim()), 'An Adobe setup has a checked project ID');
+      return { provider: draft.provider, project: draft.project.trim() };
+    case 'npm':
+      assert(isPackageName(draft.packageName.trim()), 'A package setup has a checked package name');
+      return { provider: draft.provider, package: draft.packageName.trim() };
+    case 'google':
+    case 'fontsource':
+    case 'bunny':
+    case 'fontshare':
+    case 'googleicons':
+      return { provider: draft.provider };
+    default: {
+      const exhaustive: never = draft.provider;
+      return exhaustive;
+    }
+  }
+}
+
+function onlineSourceOf(draft: AddDraft): Extract<FontSource, { readonly kind: 'online' }> {
+  const spec = FONT_PROVIDER_SPECS[draft.provider];
+  const weights = [...draft.weights].sort((first, second) => first - second);
+  assert(weights.length > 0, 'An online setup has a weight');
+  return { kind: 'online', weights, italic: spec.italic && draft.italic, subsets: spec.subsets ? draft.subsets : [], ...onlineChoiceOf(draft) };
 }
 
 /** The weights a file can be set up as: a variable file's range, or one of the nine named weights. */

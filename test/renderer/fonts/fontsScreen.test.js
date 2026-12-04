@@ -423,9 +423,9 @@ app.whenReady().then(async () => { try {
   await js('document.querySelector(".fonts-dialog .modal-footer button").click()');
   await until('document.querySelector(".fonts-dialog .fonts-drop")');
   await js('[...document.querySelectorAll(".fonts-dialog button")].find((b) => b.textContent === "Online font").click()');
-  // This panel's screen opened before search was turned on: one click turns it on, with no second notice.
-  await until('document.querySelector(".fonts-dialog .fonts-search-on")');
-  await js('document.querySelector(".fonts-dialog .fonts-search-on").click()');
+  // Search was turned on in the other window: this one searches at once (or after one click), with no second notice.
+  await until('document.querySelector(".fonts-dialog .fonts-search-on, .fonts-dialog input[type=search]")');
+  await js('document.querySelector(".fonts-dialog .fonts-search-on")?.click()');
   const noticeAgain = await js('[...document.querySelectorAll("dialog, [role=dialog], [role=alertdialog]")].some((d) => d.textContent.includes("network address"))');
   await until('document.querySelector(".fonts-dialog input[type=search]")');
   // The search starts from the name the dropped files gave; typing over it searches anew.

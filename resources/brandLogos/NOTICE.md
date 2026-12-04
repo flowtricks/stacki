@@ -28,7 +28,10 @@ first and were moved here unchanged so there is one folder, one table and one dr
   files live here as the record of what was copied; `src/ui/brandLogos/brandLogoPaths.ts` holds each file's path data
   byte for byte (the test checks it). `BrandLogo` draws a mark as an `<img>` whose address is a data URL made from that
   path and the colour `src/ui/logoTile.ts` picks for the one dark tile: never injected as markup, never fetched.
-- Not in simple-icons 16.37.0 and not supplied, so shown with a Central icon instead: Common Crawl.
+- `googlefonts.svg` and `bunnydotnet.svg` (simple-icons 16.37.0, copied 2026-12-03) mark Google Fonts (and Google Icons)
+  and Bunny Fonts in the Fonts screen's provider lists (`src/features/fonts/providerLogos.tsx`).
+- Not in simple-icons 16.37.0 and not supplied, so shown with a Central icon instead: Common Crawl; Fontsource,
+  Fontshare and Adobe Fonts (Central `font` until the owner supplies their marks).
 - To add one: copy `icons/<slug>.svg` from the same release, add its brand colour as `fill`, copy its path into
   `brandLogoPaths.ts`, and add the slug, title and colour to `src/ui/brandLogos/brandLogoTable.ts`. Then map it where
   it is used: crawlers in `src/features/robots/crawlerLogos.ts`, package names in
