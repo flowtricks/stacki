@@ -91,6 +91,7 @@ const STATE = {
       name: 'Inter',
       cssVariable: '--font-inter',
       provider: 'local',
+      detail: { kind: 'none' },
       weights: undefined,
       styles: undefined,
       subsets: undefined,
@@ -135,6 +136,8 @@ test('a good state parses, and each bad shape of it is refused', () => {
     { ...STATE, config: { kind: 'plain', file: '../astro.config.mjs' } },
     { ...STATE, families: [{ kind: 'family' }] },
     { ...STATE, families: [{ kind: 'mystery' }] },
+    // An Adobe provider names at least one web project.
+    { ...STATE, families: [{ ...STATE.families[0], detail: { kind: 'adobe', projects: [] } }] },
     { ...STATE, families: Array.from({ length: 201 }, () => ({ kind: 'code', position: 0 })) },
     { ...STATE, problems: [{ code: 'on-fire', subject: 'x' }] },
     { ...STATE, heads: [{ file: '/abs.astro', pages: 1, hasFontTag: false }] },

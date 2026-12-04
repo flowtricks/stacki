@@ -54,6 +54,9 @@ test('every statically written message key exists in the English catalog', () =>
   // A literal passed straight to a translating call, or any literal of three or more segments in a key namespace (key tables).
   const call = /\b(?:translate|translateRich|translateMain|translateRef|messageRef|described|issue|ENGLISH_TRANSLATE)\(\s*'([A-Za-z0-9.]+)'/g;
   const literal = /'([a-z][A-Za-z0-9]*(?:\.[A-Za-z0-9]+){2,})'/g;
+  // A host name can take a namespace's shape (`fonts.bunny.net`, a host the Fonts screen contacts). No English key ends
+  // in a top-level domain, so a literal that does is an address, not a key.
+  const hostName = /\.(?:com|net|org|io|dev|app)$/;
   for (const file of files) {
     // Comments hold examples of keys, not uses of them.
     const text = fs
@@ -64,7 +67,7 @@ test('every statically written message key exists in the English catalog', () =>
     for (const match of candidates) {
       const key = match[1] ?? '';
       const namespace = key.slice(0, key.indexOf('.'));
-      if (namespaces.has(namespace) && !keys.has(key) && !keyList.some((known) => known.startsWith(`${key}.`))) {
+      if (namespaces.has(namespace) && !hostName.test(key) && !keys.has(key) && !keyList.some((known) => known.startsWith(`${key}.`))) {
         missing.push(`${path.relative(ROOT, file)}: ${key}`);
       }
     }

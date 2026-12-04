@@ -674,7 +674,7 @@ app.whenReady().then(async () => { try {
         typeof seen.advanced.features === 'string' && seen.advanced.features.length > 0 && seen.advanced.presets && seen.advanced.chips === 0,
         JSON.stringify(seen.advanced),
       );
-      check('the provider is shown as its call', seen.advanced.provider === 'fontOrigins.google()', String(seen.advanced.provider));
+      check('the provider is shown as its call', seen.advanced.provider === 'fontProviders.google()', String(seen.advanced.provider));
       check(
         'a typed axis end offers Review changes',
         seen.axisInvalid.values === '6–144' && seen.axisInvalid.disabled === false,
