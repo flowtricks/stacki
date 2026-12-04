@@ -349,14 +349,52 @@ app.whenReady().then(async () => { try {
   // No Config dialog has a row that drills in (a chevron that opens a sub-panel, a nested group or a fold of one).
   const drillIns = {};
   const openTips = {};
+  const firstFocus = {};
+  const dimmed = {};
+  // The disabled text colour, read from the theme; then each enabled control (and a value inside a menu's trigger) whose
+  // own colour is that, and every quiet read-only box.
+  const DIMMED =
+    '(() => { const d = document.querySelector("' + D + '"); const probe = document.createElement("span"); probe.style.color = "var(--text-faint)"; d.appendChild(probe); const faint = getComputedStyle(probe).color; probe.remove(); const enabled = [...d.querySelectorAll("input:not(:disabled), .dd-trigger:not(:disabled), .dd-trigger:not(:disabled) > span:not(.dd-chevron), button.config-chip-remove, button.config-record-remove, button.config-records-add")]; return { faint: enabled.filter((e) => getComputedStyle(e).color === faint).map((e) => (e.closest("[data-option]") || {}).dataset ? e.closest("[data-option]").dataset.option + " " + e.className : e.className), boxes: d.querySelectorAll(".settings-read-only[data-tone=quiet]").length, notes: [...d.querySelectorAll(".settings-read-only[data-tone=note]")].map((n) => n.textContent) }; })()';
   for (const group of await js('[...document.querySelectorAll("' + P + ' .config-index-row")].map((r) => r.dataset.section)')) {
     await click(P + ' .config-index-row[data-section=' + group + ']');
     await dialogOpen(group);
     // Opened after keyboard use (the Tab above), no tip shows with the dialog: first focus is a real control.
     openTips[group] = await js('document.querySelectorAll(".prop-tip, .rail-tooltip").length');
     drillIns[group] = await js('[...document.querySelectorAll("' + D + ' .config-section-body [aria-expanded], ' + D + ' .config-section-body .config-disclosure")].filter((e) => !e.matches(".config-more-head, .dd-trigger")).length');
+    firstFocus[group] = await js('(() => { const a = document.activeElement; return !a || !a.closest(".prop-label, [data-no-first-focus]"); })()');
+    // Every row shown, "More options" too: an enabled control never wears the disabled text colour, and nothing
+    // stands in for a control as a dimmed empty box.
+    await js('(() => { const more = document.querySelector("' + D + ' .config-more-head[aria-expanded=false]"); if (more) { more.click(); } return true; })()');
+    dimmed[group] = await steady(DIMMED);
     await closeDialog();
   }
+  // Images: an address pattern typed into the empty row (a refused host says why as its tip, nothing drafted), then a
+  // valid one drafted; a refused image domain says why on its field and never becomes a chip.
+  await click(P + ' .config-index-row[data-section=images]');
+  await dialogOpen('images');
+  const R = '[data-option$=remotePatterns]';
+  const patternsEmpty = await steady('(() => { const r = document.querySelector("' + D + ' ' + R + '"); return { rows: r.querySelectorAll(".config-record").length, placeholders: [...r.querySelectorAll(".config-record input")].map((i) => i.placeholder), protocol: (r.querySelector(".config-record-protocol") || {}).textContent, add: !!r.querySelector(".config-records-add"), disabled: [...r.querySelectorAll("input")].some((i) => i.disabled) }; })()');
+  const commitIn = async (selector, text) => {
+    await type(selector, text);
+    await js('document.querySelector(' + JSON.stringify(selector) + ').dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); true');
+  };
+  const hostField = D + ' ' + R + ' input.config-record-hostPattern';
+  await commitIn(hostField, 'bad host!');
+  const patternRefused = await until('(() => { const e = document.querySelector("' + hostField + '"); return e && e.getAttribute("aria-invalid") === "true" && { tip: e.dataset.tooltip, pending: (document.querySelector("' + D + ' .config-foot-pending") || {}).textContent || "" }; })()');
+  await commitIn(hostField, '**.cdn.example.com');
+  await seek('(() => { const p = document.querySelector("' + D + ' .config-foot-pending"); return p ? p.textContent : ""; })()', (text) => text.startsWith('1'));
+  await commitIn(D + ' ' + R + ' .config-record input.config-record-pathPattern', '/images/**');
+  const patternRows = await steady('(() => { const r = document.querySelector("' + D + ' ' + R + '"); return { rows: r.querySelectorAll(".config-record").length, add: !!r.querySelector(".config-records-add"), label: !!r.querySelector(".config-set-label") }; })()');
+  const chipField = D + ' [data-option^=image][data-option$=domains] input.config-chip-input';
+  await commitIn(chipField, 'not a host!');
+  const domainRefused = await until('(() => { const e = document.querySelector("' + chipField + '"); return e && e.getAttribute("aria-invalid") === "true" && { tip: e.dataset.tooltip, chips: e.closest("[data-option]").querySelectorAll(".config-chip").length }; })()');
+  await click(D + ' .config-section-foot button.primary');
+  await until('document.querySelector(".config-review-dialog .source-lines-added") && true');
+  const patternBatch = await js('JSON.stringify(window.configPreviews[window.configPreviews.length - 1].changes)');
+  await js('[...document.querySelectorAll(".config-review-dialog .modal-footer button")].find((b) => !b.classList.contains("primary")).click()');
+  await until('!document.querySelector(".config-review-dialog")');
+  await closeDialog();
+  const patterns = { empty: patternsEmpty, refused: patternRefused, rows: patternRows, domain: domainRefused, batch: patternBatch };
   // Languages: pick by native name, remove a tag, a custom code checked as a language tag.
   await click(P + ' .config-index-row[data-section=i18n]');
   await dialogOpen('i18n');
@@ -441,7 +479,7 @@ app.whenReady().then(async () => { try {
     }
   }
   await js('document.documentElement.dataset.theme = "dark"; true');
-  console.log('RESULT ' + JSON.stringify({ labels, untouched, resetMenu, constantMenu, lookMenu, linked, focusInside, index, indexBorders, images, columns, drafted, review, batch, kept, afterReset, resetBatch, openedAt, dialogBorders, reopened, siteCode, rowCode, written, version, svgResults, found, byKey, byKeyOpen, marks, none, changedOnly, changedCount, look, narrow, link, fontResult, widths, surface, closedFirst, quiet, rowFill, rowHover, keyboardTip, sourceOpened, sourceClosed, drillIns, openTips, quietFirst, keptEdits, locales }));
+  console.log('RESULT ' + JSON.stringify({ patterns, firstFocus, dimmed, labels, untouched, resetMenu, constantMenu, lookMenu, linked, focusInside, index, indexBorders, images, columns, drafted, review, batch, kept, afterReset, resetBatch, openedAt, dialogBorders, reopened, siteCode, rowCode, written, version, svgResults, found, byKey, byKeyOpen, marks, none, changedOnly, changedCount, look, narrow, link, fontResult, widths, surface, closedFirst, quiet, rowFill, rowHover, keyboardTip, sourceOpened, sourceClosed, drillIns, openTips, quietFirst, keptEdits, locales }));
   win.destroy();
   app.exit(0);
   } catch (error) { console.log('RESULT ' + JSON.stringify({ error: String(error && error.stack || error), logs })); app.exit(0); }
@@ -668,6 +706,53 @@ app.whenReady().then(async () => { try {
         Object.values(seen.drillIns).every((count) => count === 0) && Object.keys(seen.drillIns).length === 13,
         JSON.stringify(seen.drillIns),
       );
+      check(
+        'no dialog opens focused on a set label, a chip or a remove button',
+        Object.values(seen.firstFocus).every(Boolean),
+        JSON.stringify(seen.firstFocus),
+      );
+      check(
+        'an enabled control never wears the disabled colour; no dimmed empty box stands in for a control',
+        Object.values(seen.dimmed).every((each) => each.faint.length === 0 && each.boxes === 0),
+        JSON.stringify(seen.dimmed),
+      );
+      check(
+        'only code can set Image service: it says so in plain words, with {} to write it',
+        seen.dimmed.images.notes.includes('Not set. Only code can set this.'),
+        JSON.stringify(seen.dimmed.images),
+      );
+      {
+        const patterns = seen.patterns;
+        check(
+          'Image address patterns: an empty list is one row ready to type, examples as placeholders, never disabled',
+          patterns.empty.rows === 1 &&
+            !patterns.empty.disabled &&
+            !patterns.empty.add &&
+            patterns.empty.protocol === 'Any protocol' &&
+            JSON.stringify(patterns.empty.placeholders) === JSON.stringify(['e.g. **.example.com', 'Any port', 'e.g. /images/**']),
+          JSON.stringify(patterns.empty),
+        );
+        check(
+          'a refused host says why as its tip and drafts nothing; a valid pattern is drafted and its path joins it',
+          typeof patterns.refused.tip === 'string' &&
+            patterns.refused.tip.length > 0 &&
+            patterns.refused.pending === '' &&
+            patterns.rows.rows === 1 &&
+            patterns.rows.add &&
+            patterns.rows.label,
+          JSON.stringify(patterns),
+        );
+        check(
+          'Done writes the pattern as Astro takes it, fields in a web address’s order',
+          patterns.batch === JSON.stringify([{ id: 'image.remotePatterns', value: [{ hostname: '**.cdn.example.com', pathname: '/images/**' }] }]),
+          patterns.batch,
+        );
+        check(
+          'a refused image domain says why on its field and never becomes a chip',
+          typeof patterns.domain.tip === 'string' && patterns.domain.tip.includes('not a host!') && patterns.domain.chips === 2,
+          JSON.stringify(patterns.domain),
+        );
+      }
       check(
         'no dialog opens with a tip showing, even after keyboard use',
         Object.values(seen.openTips).every((count) => count === 0),

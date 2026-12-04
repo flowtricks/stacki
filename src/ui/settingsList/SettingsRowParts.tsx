@@ -21,7 +21,8 @@ export function SettingsReadOnly({
   end,
 }: {
   readonly children: ReactNode;
-  readonly tone?: 'text' | 'code' | 'quiet';
+  /** `note`: words in place of a control that is not there (why), drawn as plain text, never as an empty field. */
+  readonly tone?: 'text' | 'code' | 'quiet' | 'note';
   readonly lead?: ReactNode;
   readonly end?: ReactNode;
 }) {

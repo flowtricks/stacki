@@ -34,7 +34,8 @@ export const messages = {
   'configContent.remarkPlugins': 'Remark 플러그인',
   'configContent.remarkPluginsHelp': 'Markdown이 HTML이 되기 전에 바꾸는 도구입니다. 코드로 작성합니다.',
   'configContent.remotePatterns': '이미지 주소 패턴',
-  'configContent.remotePatternsHelp': 'Astro가 이미지 크기를 조정해도 되는 웹 주소의 패턴입니다. 코드로 작성합니다.',
+  'configContent.remotePatternsHelp':
+    'Astro가 이미지 크기를 조정해도 되는 웹 주소의 패턴입니다. *.example.com은 모든 하위 도메인을, /images/**는 /images/ 아래의 모든 경로를 포함합니다.',
   'configContent.smartypants': '스마트 문장 부호',
   'configContent.smartypantsHelp': '곧은 따옴표를 둥근 따옴표로, --를 대시로, ...를 말줄임표로 바꿉니다.',
   'configContent.syntaxHighlight': '코드 하이라이터',

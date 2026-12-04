@@ -21,10 +21,21 @@ export type OptionType =
   | { readonly kind: 'textOrList' }
   /** Text keys to text values (`vite.resolve.alias`, `i18n.fallback`). */
   | { readonly kind: 'map' }
+  /**
+   * A list of small objects whose values are texts of known fields, each optional (`image.remotePatterns`: protocol,
+   * hostname, port, pathname). Each field names the format its text is checked against.
+   */
+  | { readonly kind: 'records'; readonly fields: readonly RecordField[] }
   /** What the screen does not edit: functions, objects of many shapes, unions. `shape` is the schema's type, for "More options". */
   | { readonly kind: 'code'; readonly shape: string };
 
 export type OptionKind = OptionType['kind'];
+
+/** One field of a `records` option's objects: its key and the format of its text. */
+export interface RecordField {
+  readonly key: string;
+  readonly format: TextFormat;
+}
 
 /** One option as Astro's installed schema describes it (shared/properties/generated/astroConfigCatalog.ts). */
 export interface SchemaOption {
@@ -93,6 +104,39 @@ function mapValue(input: unknown, keyFormat: TextFormat, valueFormat: TextFormat
   return Object.fromEntries(parsed);
 }
 
+/**
+ * A list of objects holding only `fields`, each a text of its field's format, each object with at least one field and
+ * each object once. The order of an object's keys follows `fields`, so what is written reads the same every time.
+ */
+function recordList(input: unknown, fields: readonly RecordField[]): readonly Readonly<Record<string, string>>[] {
+  if (!isListOf(input)) {
+    throw new Error('Expected a list');
+  }
+  if (input.length > CONFIG_OPTIONS_LIMITS.listItemsMax) {
+    throw new Error('A list is too long');
+  }
+  const records = input.map((item) => {
+    const entries = Object.entries(plainRecord(item));
+    for (const [key] of entries) {
+      if (!fields.some((field) => field.key === key)) {
+        throw new Error(`Unknown field: ${key.slice(0, CONFIG_OPTIONS_LIMITS.keyCharsMax)}`);
+      }
+    }
+    const parsed = fields.flatMap((field) => {
+      const found = entries.find(([key]) => key === field.key);
+      return found === undefined ? [] : [[field.key, parseTextValue(field.format, found[1])] as const];
+    });
+    if (parsed.length === 0) {
+      throw new Error('Each item names at least one field');
+    }
+    return Object.fromEntries(parsed);
+  });
+  if (new Set(records.map((record) => JSON.stringify(record))).size !== records.length) {
+    throw new Error('A list names each item once');
+  }
+  return records;
+}
+
 /** The formats one option's texts are checked against: its keys (a map) and its values. */
 export interface OptionFormats {
   readonly key: TextFormat;
@@ -124,6 +168,8 @@ export function parseTypedValue(type: OptionType, formats: OptionFormats, input:
       return typeof input === 'string' ? parseTextValue(formats.value, input) : textList(input, formats.value);
     case 'map':
       return mapValue(input, formats.key, formats.value);
+    case 'records':
+      return recordList(input, type.fields);
     case 'code':
       throw new Error('This option is changed as code');
     default: {
@@ -150,6 +196,8 @@ export function typeShape(type: OptionType): string {
       return 'string | string[]';
     case 'map':
       return 'Record<string, string>';
+    case 'records':
+      return `{ ${type.fields.map((field) => `${field.key}?: string`).join('; ')} }[]`;
     case 'code':
       return type.shape;
     default: {

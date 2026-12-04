@@ -1,6 +1,6 @@
 // The single-value controls of a Config row: a switch, a choice, a short text and a number. Each shows the value
 // in effect as plain words: what the config writes, else Astro's default (selected in a dropdown, the placeholder
-// of a field), never a "Default:" prefix; the row's changed dot and its reset say whether it is the default. A
+// of a field), never a "Default:" prefix; the row's blue set label (and its reset menu) says whether it is the default. A
 // control never writes: it proposes a change, the screen reviews it first. Typed text is checked against the
 // option's own rules on commit; a value that fails is refused with a toast.
 import { useEffect, useState, type KeyboardEvent } from 'react';

@@ -34,7 +34,7 @@ export const messages = {
   'configContent.remarkPlugins': 'Remark 外掛',
   'configContent.remarkPluginsHelp': '在 Markdown 變成 HTML 之前對其進行修改的工具。以程式碼撰寫。',
   'configContent.remotePatterns': '圖片網址模式',
-  'configContent.remotePatternsHelp': 'Astro 可以調整其圖片尺寸的網址模式。以程式碼撰寫。',
+  'configContent.remotePatternsHelp': 'Astro 可以調整其圖片尺寸的網址，依模式比對：*.example.com 符合所有子網域，/images/** 符合 /images/ 下的所有路徑。',
   'configContent.smartypants': '智慧標點',
   'configContent.smartypantsHelp': '將直引號轉換為彎引號，-- 轉換為破折號，... 轉換為刪節號。',
   'configContent.syntaxHighlight': '程式碼醒目提示',

@@ -2,8 +2,8 @@
 // every settings row has: a plain label (no icon; its one explanation is the label's tip), small cues after it, small
 // actions at the end of its line, and the control under it in a narrow panel or in the fixed control column in a
 // wide one (a switch sits beside its label). A row is in one of the states the host reports: not set (the control
-// shows Astro's default as the value in effect, nothing marked), set plainly (editable, a changed dot after the
-// label and a reset with the row's hover or focus), set in code or written another way (a "Set in code" cue and the
+// shows Astro's default as the value in effect, nothing marked), set plainly (editable, its label the blue set
+// label whose menu resets it), set in code or written another way (a "Set in code" cue and the
 // code as written, read-only, in the control's place, with a way to the file). Options another screen owns
 // (redirects, packages) and options only code can hold show what is written and where to change it. The `{}`
 // action swaps the control for the row's exact code.
@@ -26,6 +26,7 @@ import type { ConfigRowModel } from './configModel';
 import { LocaleChoiceControl, LocaleListControl } from './ConfigLocales';
 import { ConfigOwnRow, type ConfigOwnRows } from './ConfigOwnRow';
 import { PrefetchControl } from './ConfigPrefetch';
+import { RecordsControl } from './ConfigRecords';
 import { fallbackText, optionHelp, optionLabel } from './configText';
 import { CodeBraceButton } from '../../ui/CodeBraceButton';
 import { parseOptionValue } from '../../../shared/properties/configOptions/configCatalog';
@@ -134,6 +135,8 @@ function editor(props: ConfigRowProps, { disabled }: { readonly disabled: boolea
       return { control: <ChipsControl {...control} suggestions={suggestions} />, controlKind: 'field' };
     case 'map':
       return { control: <MapControl {...control} chosen={props.chosenLocales} />, controlKind: 'field' };
+    case 'records':
+      return { control: <RecordsControl {...control} />, controlKind: 'field' };
     case 'prefetch':
       return { control: <PrefetchControl {...control} />, controlKind: 'field' };
     case 'code':
@@ -160,7 +163,16 @@ function fieldProblem(translate: Translator, option: ConfigRowModel['option'], t
 function shownValue(translate: Translator, row: ConfigRowModel, openCode: (() => void) | undefined): ReactNode {
   const { view, option } = row;
   if (view.state === 'unset') {
-    return <SettingsReadOnly tone="quiet">{translate('config.notSet')}</SettingsReadOnly>;
+    // Not a dimmed empty box, which reads as a disabled field: words that say why there is no field, and `{}` to write it.
+    const why = option.readOnly === undefined ? translate('config.codeOnlyUnset') : translate('config.notSet');
+    return (
+      <SettingsReadOnly
+        tone="note"
+        end={openCode === undefined || option.readOnly !== undefined ? undefined : <OpenOptionBrace path={option.path} openCode={openCode} />}
+      >
+        {why}
+      </SettingsReadOnly>
+    );
   }
   // Written as code. A plain value in another file (`site: SITE_URL`, `export const SITE_URL = 'https://…'`) is the
   // row's own field, editing that value where it is written, with "From SITE_URL in src/consts.ts" under it; a value

@@ -34,7 +34,8 @@ export const messages = {
   'configContent.remarkPlugins': 'Remark प्लगइन',
   'configContent.remarkPluginsHelp': 'वे टूल जो Markdown के HTML बनने से पहले उसे बदलते हैं। कोड के रूप में लिखे जाते हैं।',
   'configContent.remotePatterns': 'इमेज पते के पैटर्न',
-  'configContent.remotePatternsHelp': 'वेब पतों के पैटर्न जिनकी इमेज का आकार Astro बदल सकता है। कोड के रूप में लिखे जाते हैं।',
+  'configContent.remotePatternsHelp':
+    'वे वेब पते जिनकी इमेज का आकार Astro बदल सकता है, पैटर्न के अनुसार: *.example.com हर सबडोमेन लेता है, /images/** /images/ के नीचे का हर पाथ।',
   'configContent.smartypants': 'स्मार्ट विराम चिह्न',
   'configContent.smartypantsHelp': 'सीधे उद्धरण चिह्नों को घुमावदार बनाता है, -- को डैश और ... को एलिप्सिस में बदलता है।',
   'configContent.syntaxHighlight': 'कोड हाइलाइटर',

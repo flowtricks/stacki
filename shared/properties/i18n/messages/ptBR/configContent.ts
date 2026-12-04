@@ -34,7 +34,8 @@ export const messages = {
   'configContent.remarkPlugins': 'Plugins do Remark',
   'configContent.remarkPluginsHelp': 'Ferramentas que alteram o Markdown antes de virar HTML. Escritas como código.',
   'configContent.remotePatterns': 'Padrões de endereços de imagem',
-  'configContent.remotePatternsHelp': 'Padrões de endereços web cujas imagens o Astro pode redimensionar. Escritos como código.',
+  'configContent.remotePatternsHelp':
+    'Endereços web cujas imagens o Astro pode redimensionar, definidos por padrões: *.example.com abrange todos os subdomínios, /images/** todos os caminhos em /images/.',
   'configContent.smartypants': 'Pontuação tipográfica',
   'configContent.smartypantsHelp': 'Transforma aspas retas em curvas, -- em travessões e ... em reticências.',
   'configContent.syntaxHighlight': 'Realce de código',
