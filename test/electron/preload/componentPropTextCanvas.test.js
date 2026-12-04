@@ -233,8 +233,8 @@ const COMPONENTS = [
        await post(JSON.parse(fs.readFileSync(${JSON.stringify(catalogFile)}, 'utf8')));
        const centre = (selector, index) => run('(() => { const r = ' + frame + '.document.querySelectorAll(' + JSON.stringify(selector) + ')[' + index + '].getBoundingClientRect(); return { x: Math.round(r.left + 12), y: Math.round(r.top + r.height / 2) }; })()');
        const posts = () => run('JSON.stringify(window.posts.filter((m) => /^avb:text/.test(m.type)))').then(JSON.parse);
-       // With nothing selected, a click on a Card's words picks and names them at once (the pointer alone draws no outline of its own over a
-       // component's own words); pointing at nothing leaves no hover.
+       // With nothing selected, a click on a Card's words picks and names them at once (the pointer on them already outlined the same
+       // words); pointing at nothing leaves no hover.
        const point = (at) => win.webContents.sendInputEvent({ type: 'mouseMove', x: at.x, y: at.y });
        const marksWithPick = (list) => list.filter((m) => m.type === 'avb:text-marks' && m.picked);
        out.hover = await waitFor({

@@ -9,7 +9,7 @@
 // built preload runs in a hidden Electron window over markup shaped as the preview renders it (each component's root tagged
 // with its own path and the path of the instance that drew it, the slot wrapped in its markers). Real mouse moves hover
 // the words, the padding, the Heading and the badge; the `avb:text-marks` the frame posts are compared with the words' own
-// range box measured in the page (a click picks them; the pointer alone draws no outline of their own), and each carries the owner `slot` (the page wrote the words, so their run is blue while the
+// range box measured in the page (the pointer draws their outline before selection, and a click picks the same words), and each carries the owner `slot` (the page wrote the words, so their run is blue while the
 // component around them stays green). Both sides of the rule are checked: slot words are outlined as a run, including a
 // Heading that is only its words; words no slot or prop reaches (the badge) are not.
 // The window is as short as a CI screen leaves it, on every machine: input below the visible page reaches nothing, so every
@@ -220,9 +220,8 @@ const PAGE_SOURCE = [
          win.webContents.sendInputEvent({ type: 'mouseDown', x: Math.round(at.x), y: Math.round(at.y), button: 'left', clickCount: 1 });
          win.webContents.sendInputEvent({ type: 'mouseUp', x: Math.round(at.x), y: Math.round(at.y), button: 'left', clickCount: 1 });
        };
-       // A component's own words draw no hover of their own (the pointer on them is the instance's hover), so what the frame says about
-       // words is read from the pick a click makes. A click away first drops any earlier pick; a pick that is never reported
-       // (nothing there to pick) reads as none after a short settle. The hover is asserted empty on the way.
+       // What the frame says about words is read from the pick a click makes, and the hover before it is kept to compare. A click
+       // away first drops any earlier pick; a pick that is never reported (nothing there to pick) reads as none after a short settle.
        out.hoversOnWords = [];
        const pickAt = async (at, what, options) => {
          let picked;
@@ -331,11 +330,18 @@ const PAGE_SOURCE = [
     const near = (left, right) => Math.abs(left - right) <= 1;
     const hugs = (hover, box) => hover !== undefined && near(hover.x, box.x) && near(hover.y, box.y) && near(hover.w, box.w) && near(hover.h, box.h);
     // Nothing was selected while the first words were pointed at; then the first Button is, and its words carry a dashed mark.
-    check(
-      "words of an unselected instance draw no hover outline of their own, the pointer on them being the instance's hover",
-      out.hoversOnWords.slice(0, out.unselectedHoverCount).every((hover) => hover === undefined || hover === null),
-      JSON.stringify(out.hoversOnWords),
-    );
+    // Before selection the words draw their own hover outline, and it is exactly what the click there then picks.
+    const unselectedHovers = out.hoversOnWords.slice(0, out.unselectedHoverCount);
+    for (const [what, measured, picked] of [
+      ['the first Button', out.first, out.firstHover],
+      ['the Heading', out.heading, out.headingHover],
+    ]) {
+      check(
+        `words of an unselected instance (${what}) draw a hover outline of their own, the one a click picks`,
+        unselectedHovers.some((hover) => hover && hugs(hover, measured.words) && hover.scope === picked?.scope && hover.owner === picked?.owner),
+        JSON.stringify({ unselectedHovers, picked }),
+      );
+    }
     check(
       "the selected Button's marked words turn into a named hover outline under the pointer",
       out.markedHover?.scope === found['Start your free flight'].parent && out.markedHover?.label === '.button',

@@ -7,7 +7,7 @@
 // frame code (`installTextMarks`) is driven by pointer events over the first line of every text-bearing element; and the
 // overlays the app would draw (`PreviewOverlays`) are rendered for each state the frame's messages produce. The table that
 // results, one row per component, is printed and every row is asserted. Words a prop or the slot of the instance reaches get a
-// click pick (no outline of their own on hover until their instance is selected and marks them) and a double click that edits them; words the component writes itself (hardcoded or computed, no prop reaches
+// hover outline of their own (before their instance is selected too), a click pick of the same words, and a double click that edits them; words the component writes itself (hardcoded or computed, no prop reaches
 // them) get no text hover, no text outline and no editor, only the component's own hover (closedComponentReach.ts). An
 // element that breaks either side fails the test, as does any state whose classes differ from the machine's.
 const test = require('node:test');
@@ -245,13 +245,16 @@ test('every text-bearing element of the real page follows the state machine', as
     focus = new Set();
     settle();
     move(at.x, at.y);
-    // A component's own words draw no hover of their own (the pointer on them is the instance's hover); the words the instance
-    // reaches are the ones a click picks, so that is what classifies the element here.
-    if (last().hover !== undefined && last().hover.kind !== 'refused') {
-      failures.push(`${component} "${element.textContent.trim().slice(0, 20)}": words drew a hover of their own`);
-    }
+    // Words the instance reaches draw a hover of their own before it is selected, and a click picks exactly those words: what
+    // lights up is what a click selects.
+    const hovered = last().hover;
     click(at.x, at.y);
     const hover = last().picked;
+    if (JSON.stringify(hovered) !== JSON.stringify(hover)) {
+      failures.push(
+        `${component} "${element.textContent.trim().slice(0, 20)}": hovered ${JSON.stringify(hovered)} but a click picked ${JSON.stringify(hover)}`,
+      );
+    }
     // What a double click here would type in: the hover and the editor follow one rule (closedComponentReach.ts), so they agree.
     const hit = findTextHit(catalog, { target: document.elementFromPoint(at.x, at.y), clientX: at.x, clientY: at.y });
     const hitHere = hit !== undefined && (hit.match.element === element || element.contains(hit.match.element) || hit.match.element.contains(element));
@@ -288,10 +291,11 @@ test('every text-bearing element of the real page follows the state machine', as
       failures.push(`${component}: hover names no owner for "${element.textContent.trim().slice(0, 30)}"`);
       continue;
     }
-    // With nothing picked, the owner is drawn as any hovered component: no text-owner state, whatever is selected.
+    // With nothing picked and the pointer on the words, the owner is the faint field around them, with no tag of its own, whatever
+    // is selected: the words carry the hover's one tag.
     for (const selected of [undefined, 'layout']) {
-      const drawn = outlines({ scope, selected, hoverPath: scope, marks: { hover: undefined, picked: undefined } });
-      if (drawn.owner?.includes('text-owner')) {
+      const drawn = outlines({ scope, selected, hoverPath: scope, marks: { hover, picked: undefined } });
+      if (!drawn.owner?.includes('text-owner') || drawn.owner.includes('owner-tag')) {
         failures.push(`${component} "${element.textContent.trim().slice(0, 20)}" hovered, selected ${selected}: owner is ${drawn.owner}`);
       }
       if (selected === 'layout' && drawn.layout && (drawn.layout.includes('tinted') || drawn.layout.includes('text-owner'))) {

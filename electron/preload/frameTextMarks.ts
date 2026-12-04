@@ -107,11 +107,10 @@ export function installTextMarks(source: MarkSource): () => void {
         .filter((words) => !sameWords(words, hover) && !sameWords(words, refused) && !sameWords(words, kept))
         .map((words) => dashedMark(boxOf(words))),
     );
-    // A dashed mark under the pointer turns solid and named: its dash gives way to the app's hover outline, so it is reported.
-    // Words of an instance that is not selected carry no dash and draw no outline of their own: the pointer on them is the
-    // instance's hover (they stay hit-testable here for the click, which picks them). A refused prop text is reported either way,
-    // because it says why a double click opens nothing.
-    const message = { type: 'avb:text-marks', hover: report(refused ?? marked), picked: report(kept) };
+    // The words under the pointer are reported whether or not their instance is selected: a dashed mark turns solid and named,
+    // and prop or slot text inside an unselected instance draws its own hover outline and tag, so the element a single click
+    // picks is the one that lights up (docs/canvas-closed-component-text.md). The instance around them takes the faint field look.
+    const message = { type: 'avb:text-marks', hover: report(refused ?? hover), picked: report(kept) };
     const text = JSON.stringify(message);
     if (text !== reported) {
       reported = text;
