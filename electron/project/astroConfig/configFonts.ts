@@ -6,11 +6,12 @@
 import ts from 'typescript';
 import { assert } from '../../../shared/core/assert';
 import { ADVANCED_LIMITS, type FontAdvancedView } from '../../../shared/properties/fonts/fontAdvanced';
-import { FONT_PROVIDERS, type FontProvider } from '../../../shared/properties/fonts/fontsContract';
+import { FONT_PROVIDERS, type FontProvider, type OnlineChoice, type ProviderDetail } from '../../../shared/properties/fonts/fontsContract';
 import { FONT_LIMITS } from '../../../shared/properties/fonts/fontLimits';
 import { effectiveProperty, hasSpread, literalOf, propertyName, readConfigTree, settingOf, type ConfigTree, type Literal } from './configAst';
 import { applied, lineIndent, quoted, styleOf, type TextEdit, type TextStyle } from './configEdit';
 import { isAdvancedEntryKey, readAdvanced } from './configFontAdvanced';
+import { detailOf, providerCallCode, providerOptionsCode, sameDetail, type EntryOptions, type ProviderCall } from './configFontProviders';
 
 export interface ConfigFontVariant {
   readonly weight: string | undefined;
@@ -25,6 +26,8 @@ export type ConfigFont =
       readonly name: string;
       readonly cssVariable: string;
       readonly provider: FontProvider;
+      /** The provider's own values: an Adobe web project, an npm package (fontsContract.ts). */
+      readonly detail: ProviderDetail;
       readonly weights: readonly string[] | undefined;
       readonly styles: readonly string[] | undefined;
       readonly subsets: readonly string[] | undefined;
@@ -61,7 +64,8 @@ export function providersName(tree: ConfigTree): string | undefined {
   return undefined;
 }
 
-function providerOf(expression: ts.Expression, providers: string | undefined): FontProvider | undefined {
+/** `fontProviders.<name>(…)` under the imported name; `other` for a name Astro does not export. */
+function providerOf(expression: ts.Expression, providers: string | undefined): ProviderCall | undefined {
   if (!ts.isCallExpression(expression) || !ts.isPropertyAccessExpression(expression.expression)) {
     return undefined;
   }
@@ -70,7 +74,10 @@ function providerOf(expression: ts.Expression, providers: string | undefined): F
     return undefined;
   }
   const name = access.name.text;
-  return FONT_PROVIDERS.find((each) => each === name && each !== 'other') ?? 'other';
+  const provider = FONT_PROVIDERS.find((each) => each === name && each !== 'other') ?? 'other';
+  const argument = expression.arguments[0];
+  const unusual = expression.arguments.length > 1 || (argument !== undefined && ts.isSpreadElement(argument));
+  return { provider, argument, unusual };
 }
 
 function isList(value: Literal | undefined): value is readonly Literal[] {
@@ -142,7 +149,7 @@ function fontOf(element: ts.Expression, providers: string | undefined, source: t
     return { kind: 'code' };
   }
   const fields = new Map<string, Literal>();
-  let provider: FontProvider | undefined;
+  let provider: ProviderCall | undefined;
   for (const property of element.properties) {
     const key = propertyName(property);
     if (key === undefined || !ts.isPropertyAssignment(property)) {
@@ -168,15 +175,24 @@ function fontOf(element: ts.Expression, providers: string | undefined, source: t
   }
   // A local font's files are its options: they must be data for the entry to be.
   const optionsWritten = element.properties.some((property) => propertyName(property) === 'options');
-  if (provider === 'local' && optionsWritten && !fields.has('options')) {
+  if (provider.provider === 'local' && optionsWritten && !fields.has('options')) {
     return { kind: 'code' };
+  }
+  const optionsValue = fields.get('options');
+  // The entry's options for its provider's reader: data, code, or not written.
+  let options: EntryOptions = { kind: 'unwritten' };
+  if (optionsValue !== undefined) {
+    options = { kind: 'data', value: optionsValue };
+  } else if (optionsWritten) {
+    options = { kind: 'code' };
   }
   const code = entryCode(source, element);
   return {
     kind: 'plain',
     name,
     cssVariable,
-    provider,
+    provider: provider.provider,
+    detail: detailOf(provider, options),
     weights: textList(fields.get('weights')),
     styles: textList(fields.get('styles')),
     subsets: textList(fields.get('subsets')),
@@ -238,16 +254,17 @@ export interface FontEntryVariant {
 }
 
 /** A new family, as data: the text is written in the config's own quoting and indentation. */
-export interface FontEntry {
+export type FontEntry = {
   readonly name: string;
   readonly cssVariable: string;
-  readonly provider: 'local' | 'google' | 'fontsource';
   readonly weights: readonly number[];
   readonly styles: readonly string[];
+  /** Written only when the provider takes subsets and some are given. */
   readonly subsets: readonly string[];
   readonly fallbacks: readonly string[];
+  /** The local provider's files; empty for every other provider. */
   readonly variants: readonly FontEntryVariant[];
-}
+} & ({ readonly provider: 'local' } | OnlineChoice);
 
 function weightCode(weight: string): string {
   return /^\d+$/.test(weight) ? weight : `'${weight}'`;
@@ -258,7 +275,11 @@ export function fontEntryCode(entry: FontEntry, providers: string, layout: { rea
   const { style, base } = layout;
   const inner = base + style.step;
   const list = (values: readonly string[]): string => `[${values.map((value) => quoted(value, style)).join(', ')}]`;
-  const lines = [`name: ${quoted(entry.name, style)}`, `cssVariable: ${quoted(entry.cssVariable, style)}`, `provider: ${providers}.${entry.provider}()`];
+  const lines = [
+    `name: ${quoted(entry.name, style)}`,
+    `cssVariable: ${quoted(entry.cssVariable, style)}`,
+    `provider: ${providerCallCode(entry, providers, style)}`,
+  ];
   if (entry.provider === 'local') {
     const variants = entry.variants.map((variant) => {
       const weight = /^\d+$/.test(variant.weight) ? variant.weight : quoted(variant.weight, style);
@@ -268,8 +289,14 @@ export function fontEntryCode(entry: FontEntry, providers: string, layout: { rea
       `options: {${style.eol}${inner}${style.step}variants: [${style.eol}${variants.join(style.eol)}${style.eol}${inner}${style.step}],${style.eol}${inner}}`,
     );
   } else {
-    lines.push(`weights: [${entry.weights.map((weight) => weightCode(String(weight))).join(', ')}]`);
-    lines.push(`styles: ${list(entry.styles)}`, `subsets: ${list(entry.subsets)}`);
+    lines.push(`weights: [${entry.weights.map((weight) => weightCode(String(weight))).join(', ')}]`, `styles: ${list(entry.styles)}`);
+    if (entry.subsets.length > 0) {
+      lines.push(`subsets: ${list(entry.subsets)}`);
+    }
+    const options = providerOptionsCode(entry, style);
+    if (options !== undefined) {
+      lines.push(`options: ${options}`);
+    }
   }
   lines.push(`fallbacks: ${list(entry.fallbacks)}`, `display: ${quoted('swap', style)}`);
   return `{${style.eol}${lines.map((line) => `${inner}${line},`).join(style.eol)}${style.eol}${base}}`;
@@ -392,7 +419,12 @@ function confirmed(text: string, written: string, entry: FontEntry, added: strin
   const previous = before.kind === 'list' ? before.entries : [];
   const kept = JSON.stringify(after.entries.slice(0, previous.length)) === JSON.stringify(previous);
   const fresh = after.entries.at(-1);
-  const plain = fresh?.kind === 'plain' && fresh.cssVariable === entry.cssVariable && fresh.provider === entry.provider && fresh.name === entry.name;
+  const plain =
+    fresh?.kind === 'plain' &&
+    fresh.cssVariable === entry.cssVariable &&
+    fresh.provider === entry.provider &&
+    fresh.name === entry.name &&
+    sameDetail(fresh.detail, entry);
   const once = after.entries.length === previous.length + 1;
   return kept && plain && once ? { kind: 'written', text: written, added } : { kind: 'refused', reason: 'unusual' };
 }

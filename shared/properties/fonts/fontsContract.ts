@@ -9,15 +9,16 @@ import type { Result } from '../../core/result';
 import type { FontAdvancedView } from './fontAdvanced';
 import { FONT_FORMATS, type FontFormat } from './fontFormat';
 import { FONT_LIMITS } from './fontLimits';
+import { FONT_PROVIDER_SPECS, isAdobeProjectId, isPackageName, type FontProvider } from './fontProviderRegistry';
 import { FALLBACKS, isCssVariable, isFamilyName, type Fallback } from './fontNames';
 
-/** Where a configured font comes from: Astro's providers, by the name `fontProviders.<name>()` gives them. */
-export const FONT_PROVIDERS = ['local', 'google', 'fontsource', 'bunny', 'fontshare', 'adobe', 'npm', 'other'] as const;
-export type FontProvider = (typeof FONT_PROVIDERS)[number];
+export { FONT_PROVIDERS, type FontProvider } from './fontProviderRegistry';
 
-/** The online providers Stacki sets up (the owner's choice: these first, the others after their own tests). */
-export const ONLINE_PROVIDERS = ['google', 'fontsource'] as const;
+/** The online providers Stacki sets up: every provider Astro has except the person's own files (fontProviderRegistry.ts). */
+export const ONLINE_PROVIDERS = ['google', 'fontsource', 'bunny', 'fontshare', 'adobe', 'npm', 'googleicons'] as const;
 export type OnlineProvider = (typeof ONLINE_PROVIDERS)[number];
+/** The online providers that need nothing but the family. */
+export type PlainOnlineProvider = Exclude<OnlineProvider, 'adobe' | 'npm'>;
 
 export const FONT_STYLES = ['normal', 'italic'] as const;
 export type FontStyle = (typeof FONT_STYLES)[number];
@@ -42,12 +43,29 @@ export interface FontUse {
   readonly line: number;
 }
 
+export const PROVIDER_DETAIL_KINDS = ['none', 'adobe', 'npm', 'code'] as const;
+/**
+ * The provider's own values, as written. `adobe`: the web project IDs of `fontProviders.adobe({ id })`. `npm`: the
+ * entry's `options.package`, undefined when Astro finds the package by the family's name. `code`: the provider's
+ * arguments are written as code (an environment variable, a function call), shown and kept as written.
+ */
+export type ProviderDetail =
+  | { readonly kind: 'none' }
+  | { readonly kind: 'adobe'; readonly projects: readonly string[] }
+  | { readonly kind: 'npm'; readonly package: string | undefined }
+  | { readonly kind: 'code' };
+
+/** The most web projects one Adobe provider call names that Stacki reads. */
+export const ADOBE_PROJECTS_MAX = 8;
+
 export type FontFamilyView =
   | {
       readonly kind: 'family';
       readonly name: string;
       readonly cssVariable: string;
       readonly provider: FontProvider;
+      /** What the provider call and the entry's options say beyond the provider's name (an Adobe project, a package). */
+      readonly detail: ProviderDetail;
       /** As written; undefined when not written (Astro's defaults apply). */
       readonly weights: readonly string[] | undefined;
       readonly styles: readonly string[] | undefined;
@@ -214,15 +232,21 @@ export interface UploadFace {
   readonly style: FontStyle;
 }
 
+/** The provider of an online font and the value it needs: an Adobe Fonts web project, or an npm package. */
+export type OnlineChoice =
+  | { readonly provider: PlainOnlineProvider }
+  | { readonly provider: 'adobe'; readonly project: string }
+  | { readonly provider: 'npm'; readonly package: string };
+
 export type FontSource =
   | { readonly kind: 'upload'; readonly faces: readonly UploadFace[] }
-  | {
+  | ({
       readonly kind: 'online';
-      readonly provider: OnlineProvider;
       readonly weights: readonly number[];
       readonly italic: boolean;
+      /** Empty for a provider that takes no subsets (fontProviderRegistry.ts). */
       readonly subsets: readonly string[];
-    };
+    } & OnlineChoice);
 
 export interface FontSetupRequest {
   readonly revision: Digest;
@@ -412,11 +436,49 @@ export function parseFontSource(input: unknown): FontSource {
     return { kind, faces };
   }
   const weights = bounded(9, onlineWeight)(value['weights']);
-  const subsets = bounded(FONT_LIMITS.valuesMax, subset)(value['subsets']);
-  if (weights.length === 0 || subsets.length === 0) {
-    throw new Error('An online font has a weight and a character set');
+  const provider = oneOf(ONLINE_PROVIDERS)(value['provider']);
+  const spec = FONT_PROVIDER_SPECS[provider];
+  // A provider without subsets takes none: an old caller's `['latin']` for one is dropped, never written.
+  const subsets = spec.subsets ? bounded(FONT_LIMITS.valuesMax, subset)(value['subsets']) : [];
+  if (weights.length === 0) {
+    throw new Error('An online font has a weight');
   }
-  return { kind, provider: oneOf(ONLINE_PROVIDERS)(value['provider']), weights, italic: boolean(value['italic']), subsets };
+  if (spec.subsets && subsets.length === 0) {
+    throw new Error('An online font of this provider has a character set');
+  }
+  const italic = spec.italic && boolean(value['italic']);
+  const shared = { kind, weights, italic, subsets } as const;
+  return { ...shared, ...parseOnlineChoice(provider, value) };
+}
+
+/** The provider and the value it needs, checked: an Adobe project ID or a package name, never anything else. */
+export function parseOnlineChoice(provider: OnlineProvider, value: Readonly<Record<string, unknown>>): OnlineChoice {
+  switch (provider) {
+    case 'adobe': {
+      const project = text(value['project']);
+      if (!isAdobeProjectId(project)) {
+        throw new Error('An Adobe Fonts project ID is short lowercase letters and digits');
+      }
+      return { provider, project };
+    }
+    case 'npm': {
+      const name = text(value['package']);
+      if (!isPackageName(name)) {
+        throw new Error('A package is an npm package name');
+      }
+      return { provider, package: name };
+    }
+    case 'google':
+    case 'fontsource':
+    case 'bunny':
+    case 'fontshare':
+    case 'googleicons':
+      return { provider };
+    default: {
+      const exhaustive: never = provider;
+      return exhaustive;
+    }
+  }
 }
 
 export function parseFontSetupRequest(input: unknown): FontSetupRequest {
@@ -462,3 +524,35 @@ export function parseFontRevertRequest(input: unknown): FontRevertRequest {
 }
 
 export const parseFontFormat = oneOf(FONT_FORMATS);
+
+/** A provider detail as the host describes it; a host that sends none (an older one) means none. */
+export function parseProviderDetail(input: unknown): ProviderDetail {
+  if (input === undefined) {
+    return { kind: 'none' };
+  }
+  const value = record(input);
+  const kind = oneOf(PROVIDER_DETAIL_KINDS)(value['kind']);
+  switch (kind) {
+    case 'none':
+    case 'code':
+      return { kind };
+    case 'adobe': {
+      const projects = bounded(ADOBE_PROJECTS_MAX, text)(value['projects']);
+      if (projects.length === 0 || !projects.every(isAdobeProjectId)) {
+        throw new Error('An Adobe provider names its web projects');
+      }
+      return { kind, projects };
+    }
+    case 'npm': {
+      const name = optional(text)(value['package']);
+      if (name !== undefined && !isPackageName(name)) {
+        throw new Error('A package is an npm package name');
+      }
+      return { kind, package: name };
+    }
+    default: {
+      const exhaustive: never = kind;
+      return exhaustive;
+    }
+  }
+}
