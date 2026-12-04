@@ -614,7 +614,10 @@ app.whenReady().then(async () => {
       }
     }
   } catch (error) { output.error = String((error && error.stack) || error); }
-  console.log('RESULT ' + JSON.stringify(output));
+  // The result goes to a file, not stdout: past 64 KB a pipe still holds part of the line when the app quits, and the
+  // test read a cut-off JSON line (gate run of 2026-12-04).
+  fs.writeFileSync(path.join(DIRECTORY, 'result.json'), JSON.stringify(output));
+  console.log('RESULT result.json');
   win.destroy(); server.close(); app.quit();
 });
 `;
@@ -1008,7 +1011,7 @@ function check(output) {
     if (line === undefined) {
       failures.push(`the browser probe ran (exit ${String(run.status)})\n    ${(run.stderr || '').slice(0, 800)}`);
     } else {
-      const output = JSON.parse(line.slice('RESULT '.length));
+      const output = JSON.parse(fs.readFileSync(path.join(directory, line.slice('RESULT '.length)), 'utf8'));
       if (output.error !== undefined) {
         failures.push(`the probe ran to the end\n    ${output.error}`);
       } else {
