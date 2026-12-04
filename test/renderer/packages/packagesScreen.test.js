@@ -403,7 +403,7 @@ app.whenReady().then(async () => { try {
   await js('(() => { const style = document.createElement("style"); style.textContent = ".toast-stack { display: none !important; }"; document.head.append(style); return true; })()');
   await steady('document.querySelectorAll("[data-panel] .brand-logo img").length');
   // Offline panels: Check runs and comes back offline.
-  await js('[...document.querySelectorAll("[data-panel^=offline] [data-keep=all-current] button, [data-panel^=offline] [data-keep-security] button")].forEach((b) => b.click()); true');
+  await js('[...document.querySelectorAll("[data-panel^=offline] [data-keep=all-current] button, [data-panel^=offline] [data-card=security] .packages-keep-small")].forEach((b) => b.click()); true');
   await until('[...document.querySelectorAll("[data-panel^=offline] [data-keep]")].every((k) => k.dataset.keep === "offline")');
   await motionSettled();
 
@@ -428,7 +428,7 @@ app.whenReady().then(async () => { try {
       const lowContrast = [...panel.querySelectorAll('.packages-card-title, .packages-card-muted, .packages-calm-words, .packages-keep-words, .packages-section-label, .packages-name, .packages-version, .packages-foot-made, .packages-badge, .packages-add, .packages-keep-action, .packages-progress-title, .packages-progress-step, .ui-empty-state-title, .ui-empty-state-description')].filter((e) => e.getClientRects().length > 0 && e.textContent.trim() !== '' && !e.classList.contains('primary')).map((e) => [e.className.split(' ').find((c) => c.startsWith('packages') || c.startsWith('ui-')) || e.className, contrast(e)]).filter(([, ratio]) => ratio < 4.5).map(([name, ratio]) => name + ':' + ratio.toFixed(2));
       const borders = [...panel.querySelectorAll('*')].filter((e) => !e.closest('button, input, .ui-search, .prop-tip-icon')).filter((e) => { const s = getComputedStyle(e); return ['Top', 'Right', 'Bottom', 'Left'].some((side) => parseFloat(s['border' + side + 'Width']) > 0 && s['border' + side + 'Style'] !== 'none'); }).map((e) => e.className).slice(0, 10);
       const longName = panel.querySelector('[data-package^="@studio-freight"] .packages-name, [data-package^="an-extremely"] .packages-name');
-      out[panel.dataset.panel] = { width: Math.round(box.width), sideways: panel.scrollWidth > panel.clientWidth + 1, past, wrapped, lowContrast, borders, unexplained: unexplained(panel), misaligned: misaligned(panel), longName: longName ? { cut: longName.scrollWidth > longName.clientWidth, ellipsis: getComputedStyle(longName).textOverflow } : undefined, keep: panel.querySelector('[data-keep]')?.dataset.keep, cards: [...panel.querySelectorAll('[data-card]')].map((c) => c.dataset.card), setup: (() => { const c = panel.querySelector('[data-card=setup]'); if (!c) { return undefined; } const b = c.querySelector('button').getBoundingClientRect(); const w = c.querySelector('.packages-card-words').getBoundingClientRect(); return { kind: c.dataset.setup, buttons: [...c.querySelectorAll('button')].map((x) => x.textContent), below: b.top >= w.bottom - 1, fullWidth: Math.abs(b.width - (c.clientWidth - 20)) <= 2, sameRow: Math.abs((b.top + b.bottom) / 2 - (w.top + w.bottom) / 2) <= 2 }; })(), problems: [...panel.querySelectorAll('[data-problems] [data-line]')].map((l) => l.dataset.line), nested: [...panel.querySelectorAll('[data-card] *, [data-problems] *')].filter((e) => { const c = getComputedStyle(e).backgroundColor; return c !== 'rgba(0, 0, 0, 0)' && c !== 'transparent' && !e.closest('button, .brand-logo, .skeleton, .prop-tip-icon'); }).map((e) => e.className), words: panel.querySelector('[data-keep-words]')?.textContent, sections: [...panel.querySelectorAll('[data-section]')].map((s) => s.dataset.section), progress: panel.querySelector('.packages-progress [role=progressbar]')?.getAttribute('aria-valuenow'), empty: panel.querySelector('.ui-empty-state-title')?.textContent };
+      out[panel.dataset.panel] = { width: Math.round(box.width), sideways: panel.scrollWidth > panel.clientWidth + 1, past, wrapped, lowContrast, borders, unexplained: unexplained(panel), misaligned: misaligned(panel), longName: longName ? { cut: longName.scrollWidth > longName.clientWidth, ellipsis: getComputedStyle(longName).textOverflow } : undefined, keep: panel.querySelector('[data-keep]')?.dataset.keep, cards: [...panel.querySelectorAll('[data-card]')].map((c) => c.dataset.card), cardRows: [...panel.querySelectorAll('[data-card]')].map((c) => { const r = c.getBoundingClientRect(); const title = c.querySelector('.packages-card-title').getBoundingClientRect(); const actions = [...c.querySelectorAll(':scope > button, :scope > .tip-anchor > button')]; return { card: c.dataset.card, height: Math.round(r.height), sameRow: actions.every((b) => { const box = b.getBoundingClientRect(); return box.top < title.bottom && box.bottom > title.top - 12 && box.width < r.width / 2; }) }; }), setup: (() => { const c = panel.querySelector('[data-card=setup], [data-card=updates]'); if (!c) { return undefined; } const b = c.querySelector('.packages-card-action').getBoundingClientRect(); const w = c.querySelector('.packages-card-words').getBoundingClientRect(); return { kind: c.dataset.setup ?? c.dataset.card, buttons: [...c.querySelectorAll('.packages-card-action')].map((x) => x.textContent), below: b.top >= w.bottom - 1, fullWidth: Math.abs(b.width - (c.clientWidth - 20)) <= 2, sameRow: Math.abs((b.top + b.bottom) / 2 - (w.top + w.bottom) / 2) <= 2 }; })(), problems: [...panel.querySelectorAll('[data-problems] [data-line]')].map((l) => l.dataset.line), nested: [...panel.querySelectorAll('[data-card] *, [data-problems] *')].filter((e) => { const c = getComputedStyle(e).backgroundColor; return c !== 'rgba(0, 0, 0, 0)' && c !== 'transparent' && !e.closest('button, .brand-logo, .skeleton, .prop-tip-icon'); }).map((e) => e.className), words: panel.querySelector('[data-keep-words]')?.textContent, sections: [...panel.querySelectorAll('[data-section]')].map((s) => s.dataset.section), progress: panel.querySelector('.packages-progress [role=progressbar]')?.getAttribute('aria-valuenow'), empty: panel.querySelector('.ui-empty-state-title')?.textContent };
     }
     return out;
   } + ')()';
@@ -456,7 +456,7 @@ app.whenReady().then(async () => { try {
   win.setContentSize(1100, 760);
   await until('innerHeight === 760');
   const dialogs = {};
-  await js('document.querySelector("[data-panel=big-380] [data-card=packages] .packages-card-action").click()');
+  await js('document.querySelector("[data-panel=big-380] [data-card=updates] .packages-card-action").click()');
   await until('document.querySelector("dialog[open] [data-update-all]")');
   await motionSettled();
   dialogs.updateAll = await steady(DIALOG);
@@ -592,22 +592,21 @@ app.whenReady().then(async () => { try {
           JSON.stringify(at('calm')),
         );
         check(
-          `astro-${width}: an Astro update only: its card, then the Packages card`,
-          JSON.stringify(at('astro').cards) === JSON.stringify(['astro', 'packages']),
+          `astro-${width}: an Astro update only: its card, then the security card`,
+          JSON.stringify(at('astro').cards) === JSON.stringify(['astro', 'security']),
           JSON.stringify(at('astro').cards),
         );
         check(
-          `big-${width}: package updates only: one Packages card`,
-          JSON.stringify(at('big').cards) === JSON.stringify(['packages']),
+          `big-${width}: package updates: the updates card, then the security card`,
+          JSON.stringify(at('big').cards) === JSON.stringify(['updates', 'security']),
           JSON.stringify(at('big').cards),
         );
         check(
-          `attention-${width}: both cards, and the problems as rows of their own`,
-          JSON.stringify(at('attention').cards) === JSON.stringify(['astro', 'packages']) &&
+          `attention-${width}: all three cards, and the problems as rows of their own`,
+          JSON.stringify(at('attention').cards) === JSON.stringify(['astro', 'updates', 'security']) &&
             JSON.stringify(at('attention').problems) === JSON.stringify(['node-old', 'package-warnings']),
           JSON.stringify([at('attention').cards, at('attention').problems]),
         );
-        const narrow = width < 300;
         check(
           `pnpm-${width}: nothing checked, security off: one shield card with Turn on only`,
           at('pnpm').setup?.kind === 'security' && JSON.stringify(at('pnpm').setup.buttons) === JSON.stringify(['Turn on']),
@@ -618,12 +617,12 @@ app.whenReady().then(async () => { try {
           at('unchecked').setup?.kind === 'updates' && JSON.stringify(at('unchecked').setup.buttons) === JSON.stringify(['Check now']),
           JSON.stringify(at('unchecked').setup),
         );
-        for (const name of ['pnpm', 'unchecked']) {
-          const setup = at(name).setup;
+        for (const name of ['attention', 'astro', 'big', 'pnpm', 'unchecked', 'offline']) {
+          const rows = at(name).cardRows;
           check(
-            `${name}-${width}: ${narrow ? 'the action moves under the words, full width' : 'the action sits at the end of the row'}`,
-            setup !== undefined && (narrow ? setup.below && setup.fullWidth : setup.sameRow),
-            JSON.stringify(setup),
+            `${name}-${width}: every card is one compact row, at most 56px tall, its short button beside the title`,
+            rows.length > 0 && rows.every((row) => row.height <= 56 && row.sameRow),
+            JSON.stringify(rows),
           );
         }
         for (const name of ['calm', 'astro', 'big', 'attention', 'pnpm', 'offline', 'unchecked']) {
