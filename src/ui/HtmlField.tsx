@@ -121,6 +121,8 @@ export default function HtmlField({ value, label, blocks, images, pasteAs, body,
   const state = useHtmlEditor({ value, projection, media: blocks === 'insert', resolve: pasting.resolve, onReset: pasting.reset, onChange });
   const { editor, bubble, setBubble } = state;
   const image = useHtmlImages(editor, images);
+  // The toolbar button the component menu opens from while it is open: the Component tool, or More when it is there.
+  const [inserting, setInserting] = useState<HTMLElement>();
   const gfm = markdown?.gfm === true && !projection.restricted;
   const [picker, setPicker] = useState<{ readonly top: number; readonly left: number }>();
   const gfmTool = (tool: 'table' | 'taskList' | 'footnote', anchor: HTMLElement | undefined): void => {
@@ -156,9 +158,24 @@ export default function HtmlField({ value, label, blocks, images, pasteAs, body,
         onImage={images === undefined || projection.restricted ? undefined : image.insert}
         onGfm={gfm ? gfmTool : undefined}
         features={body?.capabilities.features}
+        onComponent={() => {
+          const toolbar = editor.host.current?.closest('.html-field')?.querySelector('.html-toolbar');
+          const anchor = toolbar?.querySelector<HTMLElement>('[data-tool="component"]') ?? toolbar?.querySelector<HTMLElement>('.html-tool-more') ?? undefined;
+          setInserting(anchor);
+        }}
       />
       <HtmlBody {...{ label: fieldLabel, projection, editor, blocks, pasting, body }} tasks={gfm} onAction={state.run} onPress={image.press} />
-      {body !== undefined && <RichBodyTools host={editor.host} body={body} editable={!projection.restricted} onEdit={editor.emit} />}
+      {body !== undefined && (
+        <RichBodyTools
+          host={editor.host}
+          body={body}
+          editable={!projection.restricted}
+          inserting={inserting}
+          onInsertClose={() => setInserting(undefined)}
+          onEdit={editor.emit}
+          onRestore={editor.restore}
+        />
+      )}
       {image.bubble && <HtmlImageRing ring={image.bubble.ring} />}
       {image.bubble && (
         <HtmlImagePopover

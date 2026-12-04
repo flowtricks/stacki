@@ -103,6 +103,9 @@ test('the toolbar shows only the tools a format can hold', () => {
   assert.ok(tools(caps('md').features).includes('codeBlock'));
   assert.ok(tools(caps('md').features).includes('htmlBlock'));
   assert.ok(tools(caps('mdx').features).includes('htmlBlock'));
+  assert.ok(tools(caps('mdx').features).includes('component'), 'MDX inserts components');
+  assert.ok(!tools(caps('md').features).includes('component'), 'Markdown has no components');
+  assert.ok(!tools(caps('mdoc').features).includes('component'), 'Markdoc has no MDX components');
   const mdoc = tools(caps('mdoc').features);
   for (const tool of ['htmlBlock', 'underline', 'superscript', 'subscript']) {
     assert.ok(!mdoc.includes(tool), `Markdoc without allowHTML has no ${tool}`);

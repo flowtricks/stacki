@@ -10,6 +10,7 @@ import {
   BulletListIcon,
   ClearFormatIcon,
   CodeBlockIcon,
+  ComponentToolIcon,
   HtmlBlockIcon,
   FootnoteIcon,
   ImageToolIcon,
@@ -39,12 +40,12 @@ export interface RichToolSpec {
   readonly icon: ReactNode;
   /** Whether the tool is on where the caret is; undefined for a tool that only acts (a divider, Undo). */
   readonly pressed: (format: FormatState) => boolean | undefined;
-  /** The editor action, or a tool the field carries out itself (its image picker, GFM's table, task list and footnote). */
+  /** The editor action, or a tool the field carries out itself (its image picker, GFM's table, task list and footnote, its component menu). */
   readonly action: RichTextAction | FieldTool;
 }
 
 /** The tools the field carries out itself rather than the editor's command set. */
-export type FieldTool = 'image' | 'table' | 'taskList' | 'footnote';
+export type FieldTool = 'image' | 'table' | 'taskList' | 'footnote' | 'component';
 
 const ICON_PX = 14;
 const never = (): undefined => undefined;
@@ -98,6 +99,7 @@ export const RICH_TOOL_SPECS: { readonly [tool in RichTool]: RichToolSpec } = {
     pressed: (format) => format.block === 'pre',
     action: { kind: 'block', block: 'pre' },
   },
+  component: { label: 'ui.richMdx.insert', keys: '', icon: <ComponentToolIcon size={ICON_PX} />, pressed: never, action: 'component' },
   htmlBlock: { label: 'ui.htmlToolbar.htmlBlock', keys: '', icon: <HtmlBlockIcon size={ICON_PX} />, pressed: never, action: { kind: 'htmlBlock' } },
   clear: { label: 'ui.htmlToolbar.clearFormatting', keys: `${MOD}\\`, icon: <ClearFormatIcon size={ICON_PX} />, pressed: never, action: { kind: 'clear' } },
   undo: { label: 'ui.htmlToolbar.undo', keys: `${MOD}Z`, icon: <UndoIcon size={ICON_PX} />, pressed: never, action: { kind: 'history', step: 'undo' } },

@@ -36,6 +36,8 @@ export const RICH_TOOLS = [
   // the format holds HTML (richTextFormat.ts).
   'codeBlock',
   'htmlBlock',
+  // Only where the body is MDX: inserts a project component and imports it.
+  'component',
   'clear',
 ] as const;
 export type RichTool = (typeof RICH_TOOLS)[number];
@@ -44,7 +46,7 @@ export type RichTool = (typeof RICH_TOOLS)[number];
 export const RICH_TOOL_SECTIONS: readonly (readonly RichTool[])[] = [
   ['bold', 'italic', 'underline', 'strike', 'code', 'superscript', 'subscript'],
   ['link', 'image', 'table', 'footnote'],
-  ['bulletList', 'numberList', 'taskList', 'quote', 'rule', 'codeBlock', 'htmlBlock'],
+  ['bulletList', 'numberList', 'taskList', 'quote', 'rule', 'codeBlock', 'htmlBlock', 'component'],
   ['clear'],
   ['undo', 'redo'],
 ];
@@ -79,6 +81,9 @@ export function richToolsFor(options: {
     }
     if (tool === 'codeBlock') {
       return features?.has('codeBlock') === true;
+    }
+    if (tool === 'component') {
+      return features?.has('component') === true;
     }
     if (features !== undefined && HTML_TOOLS.has(tool)) {
       return features.has('html');

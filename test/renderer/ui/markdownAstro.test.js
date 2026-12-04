@@ -85,7 +85,8 @@ test('every body opened and not changed writes back byte for byte', () => {
 test('GFM constructs are shown as what they are, not kept as source', () => {
   assert.deepEqual(kinds(CORPUS[0], GFM), ['paragraph', 'note']);
   assert.deepEqual(kinds(CORPUS[5], GFM), ['figure']);
-  assert.deepEqual(kinds(MDX_CORPUS[0], MDX), ['kept', 'paragraph']);
+  // An MDX body's import lines are an imports block: managed for the person, shown as one row (richTextMdx.test.js).
+  assert.deepEqual(kinds(MDX_CORPUS[0], MDX), ['imports', 'paragraph']);
   const html = md.markdownHTML(md.parseMarkdown(CORPUS[0], GFM));
   assert.match(html, /<sup class="stacki-note-ref" data-stacki-note="1" contenteditable="false">1<\/sup>/);
   assert.match(html, /<a href="http:\/\/www\.example\.com">www\.example\.com<\/a>,/);

@@ -8,11 +8,9 @@ import { SkeletonRows } from './Skeleton';
 import { assert } from '../../shared/core/assert';
 import { LIMITS } from '../../shared/core/limits';
 import { useTranslate } from '../lib/i18n/useTranslate';
+import { foldForSearch, searchMatches } from './dropdownSearch';
 
-/** Text as a search compares it: lower case with accents removed, so "cafe" finds "Café". */
-export function foldForSearch(text: string): string {
-  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-}
+export { foldForSearch, searchMatches } from './dropdownSearch';
 
 export const POPUP_GAP = 4;
 const POPUP_EDGE = 8;
@@ -124,6 +122,12 @@ export interface DropdownProps<T = string> {
   readonly menuClassName?: string;
   /** The menu's least width; it is never narrower than its trigger either way. */
   readonly menuWidthMin?: number;
+  /**
+   * Which edge of the trigger the menu hangs from. `start` (the default) lines the menu up with the trigger's text;
+   * `end` lines its far edge up with the trigger's, for a trigger at the end of a row or a block, so the menu opens
+   * back over the row instead of past it. An `end` menu keeps its least width, so its far edge stays put.
+   */
+  readonly menuAlign?: 'start' | 'end';
   /** `stacked` draws each option's description beneath its label; the trigger still shows the label alone. */
   readonly optionLayout?: 'line' | 'stacked';
   readonly placeholder?: string;
@@ -211,6 +215,8 @@ type PopupPosition = ReturnType<typeof popupBox> & {
   readonly width: number;
   /** A menu of described rows keeps the width it was given (its descriptions wrap); others grow to their longest. */
   readonly widthFixed: boolean;
+  /** The right edge the menu grows to at most: the panel's, less the gap, so a menu at its right stays inside it. */
+  readonly rightMax: number;
 };
 
 // Hover previews are opt-in (see `livePreview`) and remain distinct from committed
@@ -225,6 +231,7 @@ export default function Dropdown<T>(props: DropdownProps<T>) {
     searchable: props.searchable ?? false,
     stacked: props.optionLayout === 'stacked',
     widthPxMin: props.menuWidthMin ?? 0,
+    align: props.menuAlign ?? 'start',
   });
   useDropdownSound(state);
   useDropdownFocus(state, { searchable: props.searchable ?? false });
@@ -276,13 +283,7 @@ function useDropdownSelection<T>(props: DropdownProps<T>): Selection<T> {
   const committed = useRef(props.value);
   const previewed = useRef<{ readonly value: T } | undefined>(undefined);
   const queryText = foldForSearch(query.trim());
-  const matches =
-    props.searchable && queryText
-      ? props.options.filter(
-          (option) =>
-            option.pinned === true || foldForSearch(`${option.label} ${option.hint || ''} ${option.group || ''} ${option.keywords || ''}`).includes(queryText),
-        )
-      : props.options;
+  const matches = props.searchable && queryText ? searchMatches(props.options, queryText) : props.options;
   // A caller's cap draws at least one row; without one every match is drawn, and a list with no
   // options (or a search that matches none) draws none rather than failing.
   if (props.rowsMax !== undefined) {
@@ -470,11 +471,17 @@ function commitDropdownOption<T>(props: DropdownProps<T>, state: Selection<T>, o
 
 function useDropdownPosition<T>(
   state: Selection<T>,
-  options: { readonly optionHeightPx: number; readonly searchable: boolean; readonly stacked: boolean; readonly widthPxMin: number },
+  options: {
+    readonly optionHeightPx: number;
+    readonly searchable: boolean;
+    readonly stacked: boolean;
+    readonly widthPxMin: number;
+    readonly align: 'start' | 'end';
+  },
 ) {
   const [position, setPosition] = useState<PopupPosition | undefined>(undefined);
   const { open, triggerRef, visible } = state;
-  const { optionHeightPx, searchable, stacked, widthPxMin } = options;
+  const { optionHeightPx, searchable, stacked, widthPxMin, align } = options;
   useLayoutEffect(() => {
     if (!open || !triggerRef.current) {
       return;
@@ -492,17 +499,23 @@ function useDropdownPosition<T>(
     const least = searchable ? Math.max(widthPxMin, SEARCHABLE_WIDTH_MIN) : widthPxMin;
     const direction = document.documentElement.dir === 'rtl' ? 'rtl' : 'ltr';
     let span: { readonly left: number; readonly width: number };
+    const bound = menuBound(triggerRef.current);
     if (stacked) {
-      span = stackedMenuSpan(rectangle, menuBound(triggerRef.current), least, direction);
+      span = stackedMenuSpan(rectangle, bound, least, direction);
     } else {
-      const width = Math.min(Math.max(rectangle.width, least), window.innerWidth - POPUP_EDGE * 2);
+      // Inside the panel the trigger sits in, as a menu of described rows is: one opened at the panel's right edge
+      // slides left until it fits, rather than running over the next panel or out of the window.
+      const inner = { left: bound.left + POPUP_EDGE, right: bound.right - POPUP_EDGE };
+      const width = Math.min(Math.max(rectangle.width, least), inner.right - inner.left);
       // The menu hangs from the edge where the trigger's text starts: its right edge in a right-to-left interface.
-      const startLeft = direction === 'rtl' ? rectangle.right - width : rectangle.left;
-      span = { left: Math.max(POPUP_EDGE, Math.min(startLeft, window.innerWidth - POPUP_EDGE - width)), width };
+      const fromRight = (direction === 'rtl') === (align === 'start');
+      const startLeft = fromRight ? rectangle.right - width : rectangle.left;
+      span = { left: Math.max(inner.left, Math.min(startLeft, inner.right - width)), width };
     }
     const next = {
       ...span,
-      widthFixed: stacked,
+      widthFixed: stacked || align === 'end',
+      rightMax: bound.right - POPUP_EDGE,
       ...box,
       maxHeight: wanted > shown ? Math.min(box.maxHeight ?? shown, shown) : box.maxHeight,
     };
@@ -512,11 +525,12 @@ function useDropdownPosition<T>(
       previous.width === next.width &&
       previous.top === next.top &&
       previous.bottom === next.bottom &&
-      previous.maxHeight === next.maxHeight
+      previous.maxHeight === next.maxHeight &&
+      previous.rightMax === next.rightMax
         ? previous
         : next,
     );
-  }, [open, triggerRef, visible, optionHeightPx, searchable, stacked, widthPxMin]);
+  }, [open, triggerRef, visible, optionHeightPx, searchable, stacked, widthPxMin, align]);
   return position;
 }
 
@@ -623,11 +637,11 @@ interface PopupProps<T> {
 // grows to its longest option so none is clipped, up to the window's edge. A
 // menu of described rows keeps its given width instead: its descriptions wrap.
 function menuStyle(position: PopupPosition): CSSProperties {
-  const { widthFixed, ...box } = position;
+  const { widthFixed, rightMax, ...box } = position;
   if (widthFixed) {
     return { ...box, width: box.width };
   }
-  const room = Math.max(box.width, window.innerWidth - box.left - POPUP_EDGE);
+  const room = Math.max(box.width, rightMax - box.left);
   assert(room >= box.width, 'menuStyle: the menu has at least its least width');
   return { ...box, width: 'max-content', minWidth: box.width, maxWidth: room };
 }

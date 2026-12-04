@@ -61,6 +61,7 @@ function MarkdownEditor({
   images,
   capabilities = MARKDOWN_CAPABILITIES,
   astroVersion,
+  project,
   onChange,
 }: Props & { readonly images: RichImages | undefined; readonly astroVersion: string | undefined }) {
   const format = capabilities.format === 'mdx' ? 'mdx' : 'md';
@@ -70,14 +71,15 @@ function MarkdownEditor({
   const scope = useMemo(
     () => ({ gfm: extensions === 'gfm' && capabilities.format !== 'mdoc', mdx: capabilities.features.has('component'), astroVersion }),
     [extensions, capabilities, astroVersion],
-  )
+  );
   // The Markdown this field last wrote and the HTML it came from: while the value is
   // still that Markdown, the editor keeps its own HTML, so writing never moves the caret.
   const emitted = useRef<{ readonly markdown: string; readonly html: string }>();
   const own = emitted.current?.markdown === value ? emitted.current.html : undefined;
   const html = own ?? markdownHTML(parsed);
   assert(value === '' || html !== '' || parsed.blocks.length === 0, 'A body with blocks shows them');
-  const body = useMemo<RichBody>(() => ({ capabilities }), [capabilities]);
+  const folder = project?.folder;
+  const body = useMemo<RichBody>(() => ({ capabilities, folder }), [capabilities, folder]);
   return (
     <HtmlField
       value={html}

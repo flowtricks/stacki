@@ -9,7 +9,14 @@
 // Where the API is missing (a test's DOM), nothing is painted and the text shows plain, as code did before.
 import { assert } from '../../shared/core/assert';
 import { LIMITS } from '../../shared/core/limits';
-import { HTML_BLOCK_CLASS, KEPT_CLASS } from '../../shared/page/markdownRead';
+import {
+  HTML_BLOCK_CLASS,
+  KEPT_CLASS,
+  MDX_COMPONENT_CLASS,
+  MDX_EXPRESSION_CLASS,
+  MDX_IMPORTS_CLASS,
+  MDX_INLINE_COMPONENT_CLASS,
+} from '../../shared/page/markdownRead';
 import { astroCodeLinesNow } from './astroHighlight';
 import { codeTokenLines, languageNamed, type CodeLanguage, type CodeLine, type CodeTokenStyle } from './codeHighlight';
 import { blockLanguage, languageIdOf } from './richCodeLanguages';
@@ -21,13 +28,22 @@ export const CODE_PAINT_LIMITS = {
   looksMax: 64,
 } as const;
 
-/** The blocks that are code: code blocks and HTML blocks, never a block kept as its source. */
-export const PAINTED_BLOCKS = `pre:not(.${KEPT_CLASS})`;
+/** The text that is code: code, HTML and component blocks, imports and MDX chips; never a block kept as its source. */
+export const PAINTED_BLOCKS = `pre:not(.${KEPT_CLASS}), .${MDX_EXPRESSION_CLASS}, .${MDX_INLINE_COMPONENT_CLASS}`;
 
-/** The language a block is coloured as: HTML for an HTML block, else the one its fence names, if the app knows it. */
+// MDX text coloured as JSX: component blocks and chips, expressions, and import lines.
+const MDX_CODE_CLASSES = [MDX_COMPONENT_CLASS, MDX_EXPRESSION_CLASS, MDX_IMPORTS_CLASS, MDX_INLINE_COMPONENT_CLASS] as const;
+
+/**
+ * The language a block is coloured as: HTML for an HTML block, JSX (the TSX grammar) for MDX's components, imports
+ * and expressions, else the one a code block's fence names, if the app knows it.
+ */
 export function paintLanguage(block: Element): CodeLanguage | undefined {
   if (block.classList.contains(HTML_BLOCK_CLASS)) {
     return 'html';
+  }
+  if (MDX_CODE_CLASSES.some((name) => block.classList.contains(name))) {
+    return 'typescript';
   }
   const name = blockLanguage(block);
   return name === '' ? undefined : (languageNamed(name) ?? languageNamed(languageIdOf(name)));

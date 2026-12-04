@@ -14,6 +14,7 @@ import { useFormat, useTranslate, useTranslateRich } from '../../lib/i18n/useTra
 import type { MessageKey, Translator } from '../../lib/i18n/localeContext';
 import { desktopCanvasText } from './desktopCanvasText';
 import { RemoteCmsView } from '../../features/cms/RemoteCmsView';
+import { MdxComponentsContext } from '../../ui/mdxComponents';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type React from 'react';
 import { memoPanel } from '../../lib/memoPanel';
@@ -499,14 +500,17 @@ export function CanvasCovers({ app }: { readonly app: ShellView }) {
         />
       )}
       {app.cmsRemote && (
-        <RemoteCmsView
-          key={`${app.cmsRemote.connection.id}:${app.cmsRemote.collection}`}
-          projectPath={app.project.path}
-          selection={app.cmsRemote}
-          hidden={app.leftTab !== 'cms'}
-          onSelect={app.setCmsRemote}
-          onRecordUndo={(command) => app.pushCommand({ label: command.label, undo: command.undo, redo: command.redo })}
-        />
+        // An MDX body's component blocks edit their props from the project's components, and insert from them.
+        <MdxComponentsContext.Provider value={app.scan.components}>
+          <RemoteCmsView
+            key={`${app.cmsRemote.connection.id}:${app.cmsRemote.collection}`}
+            projectPath={app.project.path}
+            selection={app.cmsRemote}
+            hidden={app.leftTab !== 'cms'}
+            onSelect={app.setCmsRemote}
+            onRecordUndo={(command) => app.pushCommand({ label: command.label, undo: command.undo, redo: command.redo })}
+          />
+        </MdxComponentsContext.Provider>
       )}
     </>
   );

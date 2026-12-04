@@ -567,14 +567,13 @@ button.html-block-plus[aria-expanded='true']:not(:disabled) {
   padding: 0;
   border: 0;
   border-radius: 6px;
-  /* Opaque, so the code under it never shows through: the field's tint laid on the panel it sits on. */
-  background: linear-gradient(var(--bg-input), var(--bg-input)), var(--bg-panel);
+  /* The block under it is hidden while it is covered (richBlockSizes.ts), so the preview is only a faint tint. */
+  background: rgba(255, 255, 255, 0.03);
   overflow: hidden;
   cursor: text;
 }
-.html-field:hover .rich-html-preview,
-.html-field:focus-within .rich-html-preview {
-  background: linear-gradient(var(--bg-active), var(--bg-active)), var(--bg-panel);
+.rich-html-preview:hover {
+  background: rgba(255, 255, 255, 0.06);
 }
 .rich-html-preview iframe {
   display: block;
@@ -607,4 +606,105 @@ button.html-block-plus[aria-expanded='true']:not(:disabled) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* An MDX component block, while the caret is elsewhere: its name and a field per prop, in the props panel's look, drawn
+   over its source (MdxComponentCard.tsx). One fill, the field's own tint on the panel, so it is never a card in a card. */
+.html-content pre.stacki-mdx-component {
+  padding-top: 10px;
+}
+.rich-mdx-card {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px 12px;
+  border-radius: 6px;
+  /* Flat: a faint tint on the field, never a filled box in it. Its block is hidden under it (richBlockSizes.ts). */
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 12px;
+}
+/* The same fields in an inline component's popover, which is the surface itself. */
+.rich-mdx-popover {
+  padding: 4px;
+  border-radius: 8px;
+  background: #232323;
+}
+.rich-mdx-popover .rich-mdx-card {
+  position: static;
+  background: transparent;
+}
+/* The body's import lines, collapsed: one quiet row that opens them as code. */
+.rich-mdx-imports {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  height: 26px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 12px;
+  text-align: start;
+  cursor: pointer;
+}
+.rich-mdx-imports:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+}
+.html-content pre.stacki-mdx-imports {
+  padding-top: 10px;
+}
+.rich-mdx-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.rich-mdx-card-name {
+  font-weight: 600;
+  color: var(--text);
+}
+.rich-mdx-card-code {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+.rich-mdx-card-code:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+}
+.rich-mdx-card .props-field {
+  margin: 0;
+}
+.rich-mdx-card-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.rich-mdx-card-unset {
+  color: var(--text-faint);
+}
+/* An MDX expression in text: its code, coloured, on a quiet chip. */
+.html-content .stacki-mdx-expression,
+.html-content .stacki-mdx-inline {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  font: 0.9em/1.4 var(--mono);
+}
+/* An inline component opens its props on a press. */
+.html-content .stacki-mdx-inline {
+  cursor: pointer;
 }

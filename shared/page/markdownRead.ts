@@ -62,14 +62,36 @@ export const KEPT_CLASS = 'stacki-markdown-kept';
  */
 export const HTML_BLOCK_CLASS = 'stacki-markdown-html';
 
-export type MarkdownBlockKind = 'paragraph' | 'heading' | 'code' | 'rule' | 'quote' | 'list' | 'table' | 'html' | 'figure' | 'note' | 'kept';
+export type MarkdownBlockKind =
+  'paragraph' | 'heading' | 'code' | 'rule' | 'quote' | 'list' | 'table' | 'html' | 'figure' | 'note' | 'component' | 'imports' | 'kept';
 
 /** What the reader understands beyond CommonMark: `gfm` adds tables, task list items, footnotes and bare links. */
 export interface MarkdownReadOptions {
   readonly extensions: 'commonmark' | 'gfm';
-  /** An `.mdx` body: Astro's `<Image />` is shown as an image. Markdown when absent. */
+  /**
+   * An `.mdx` body: Astro's `<Image />` is shown as an image, a block that is one component (`<Card title="x" />`)
+   * is a component block, and `{expression}` in text is an expression chip, each written back as its own text.
+   * Markdown when absent.
+   */
   readonly format?: 'md' | 'mdx';
 }
+
+/** The class of an MDX component block: its own source, edited through the component's props. */
+export const MDX_COMPONENT_CLASS = 'stacki-mdx-component';
+
+/** The class of an MDX body's import lines: managed for the person, shown as one quiet row, edited as code. */
+export const MDX_IMPORTS_CLASS = 'stacki-mdx-imports';
+
+/** The class of a component inside a paragraph, `<Badge label="new" />`: its own source, edited through its props. */
+export const MDX_INLINE_COMPONENT_CLASS = 'stacki-mdx-inline';
+
+/** The class of an MDX expression in text, `{frontmatter.title}`: its own source, braces included. */
+export const MDX_EXPRESSION_CLASS = 'stacki-mdx-expression';
+
+export const MDX_READ_LIMITS = {
+  /** How deep braces nest inside one expression before the text is read as plain. */
+  braceDepthMax: 64,
+} as const;
 
 /** The class of a task list item, and of a ticked one beside it. */
 export const TASK_CLASS = 'task';
@@ -120,6 +142,8 @@ export interface MarkdownStyle {
   readonly autolinks: ReadonlySet<string>;
   /** An image's shown address and title (`imageKey`) → how the document writes the images that have them. */
   readonly images: ReadonlyMap<string, readonly MarkdownImage[]>;
+  /** The body is MDX: text the editor writes escapes `{` and `<`, which MDX would read as code. */
+  readonly mdx: boolean;
   /** Addresses the document writes as bare links (`www.example.com`), GFM's autolink literals. */
   readonly literals: ReadonlySet<string>;
   /** An MDX body's default imports: path → the name it is imported as. */
@@ -158,7 +182,7 @@ export function markdownHTML(document: MarkdownDocument): string {
 
 /** The body read into blocks. Total: Markdown it cannot model is kept, never refused. */
 export function parseMarkdown(markdown: string, options: MarkdownReadOptions = { extensions: 'commonmark' }): MarkdownDocument {
-  const style = newStyleBuilder();
+  const style = newStyleBuilder({ mdx: options.format === 'mdx' });
   const lines = splitLines(markdown);
   const references = linkDefinitions(lines.map((line) => line.text));
   const texts = lines.map((line) => line.text);
@@ -636,6 +660,7 @@ interface StyleBuilder {
   readonly references: Map<string, string>;
   readonly autolinks: Set<string>;
   readonly images: Map<string, MarkdownImage[]>;
+  readonly mdx: boolean;
   readonly literals: Set<string>;
   readonly imports: Map<string, string>;
 }
@@ -652,14 +677,15 @@ interface RenderContext {
   readonly depth: number;
   /** Tables, task list items, footnotes and bare links are shown, not kept. */
   readonly gfm: boolean;
-  /** Astro's `<Image />` is shown as an image. */
+  /** Astro's `<Image />` is shown as an image; components are blocks and braces are expressions. */
   readonly mdx: boolean;
   /** An MDX body's default imports: name → path. */
   readonly imports: ReadonlyMap<string, string>;
 }
 
-function newStyleBuilder(): StyleBuilder {
+function newStyleBuilder(options: { readonly mdx: boolean }): StyleBuilder {
   return {
+    mdx: options.mdx,
     bullet: undefined,
     delimiter: undefined,
     fence: undefined,
@@ -696,6 +722,7 @@ function finishStyle(style: StyleBuilder): MarkdownStyle {
     references: style.references,
     autolinks: style.autolinks,
     images: style.images,
+    mdx: style.mdx,
     literals: style.literals,
     imports: style.imports,
   };
@@ -732,6 +759,35 @@ export function htmlBlockHTML(source: string): string {
   return `<pre class="${HTML_BLOCK_CLASS}">${escapeHTML(source)}</pre>`;
 }
 
+// Import lines and nothing else: an export, which is code the person wrote, keeps the block as written.
+function isImportBlock(source: string): boolean {
+  return /^import\s/.test(source) && !/^\s*export\s/m.test(source);
+}
+
+/** How many import statements an imports block holds, for its row ("2 imports"). */
+export function importCount(source: string): number {
+  return (source.match(/^\s*import\s/gm) ?? []).length;
+}
+
+// One MDX component and nothing else: `<Card … />`, or `<Card …>` … `</Card>` closing the block. A block that holds
+// two components, or text after one, stays kept, so editing one's props can never touch another's.
+function isComponentBlock(source: string): boolean {
+  const name = /^ {0,3}<([A-Z][\w.]*)(?=[\s/>])/.exec(source)?.[1];
+  if (name === undefined) {
+    return false;
+  }
+  // Astro's own image components are images (renderAstroImage); one the editor cannot show as an image stays kept.
+  if (name === 'Image' || name === 'Picture') {
+    return false;
+  }
+  const trimmed = source.trimEnd();
+  if (trimmed.endsWith(`</${name}>`)) {
+    return true;
+  }
+  // Self-closing: the first `/>` outside a string or an expression ends the source.
+  return trimmed.endsWith('/>') && !trimmed.slice(0, -2).includes('\n<');
+}
+
 // A raw HTML block, not a component: a comment, or an element whose name is lower case.
 function isRawHTMLBlock(line: string): boolean {
   if (HTML_COMMENT.test(line)) {
@@ -745,6 +801,9 @@ function topBlock(scan: Scan, lines: readonly Line[], source: string, context: R
   const texts = lines.slice(scan.first, scan.end).map((line) => line.text);
   if (scan.kind === 'html' && isRawHTMLBlock(texts[0] ?? '')) {
     return { kind: 'html', source, html: htmlBlockHTML(source), items: [] };
+  }
+  if (scan.kind === 'esm' && context.mdx && isImportBlock(source)) {
+    return { kind: 'imports', source, html: `<pre class="${MDX_IMPORTS_CLASS}">${escapeHTML(source)}</pre>`, items: [] };
   }
   if (scan.kind === 'list') {
     const items = listItems(texts, 0);
@@ -765,6 +824,10 @@ function topBlock(scan: Scan, lines: readonly Line[], source: string, context: R
   }
   const rendered = renderScan(scan, texts, scan.first, context);
   if (rendered === undefined) {
+    // A component the editor does not draw as something else (Astro's `<Image />` is an image) is a component block.
+    if (scan.kind === 'html' && context.mdx && isComponentBlock(source)) {
+      return { kind: 'component', source, html: `<pre class="${MDX_COMPONENT_CLASS}">${escapeHTML(source)}</pre>`, items: [] };
+    }
     return { kind: 'kept', source, html: keptHTML(source), items: [] };
   }
   if (rendered.kind === 'table') {
@@ -1211,6 +1274,8 @@ function inlineStep(text: string, index: number, context: RenderContext, depth: 
       return emphasisStep(text, index, context, depth);
     case '<':
       return angleStep(text, index, context);
+    case '{':
+      return context.mdx ? expressionStep(text, index) : { html: '{', next: index + 1 };
     case '&': {
       const entity = ENTITY.exec(text.slice(index, index + 40))?.[0];
       return entity === undefined ? { html: '&amp;', next: index + 1 } : { html: entity, next: index + entity.length };
@@ -1222,6 +1287,84 @@ function inlineStep(text: string, index: number, context: RenderContext, depth: 
     default:
       return (context.gfm ? literalStep(text, index, context) : undefined) ?? plainStep(text, index);
   }
+}
+
+// An MDX expression: `{` to its matching `}`, strings and template literals skipped so a brace in one does not count.
+// An unclosed one is text, which MDX itself would refuse; the editor shows it as written.
+function expressionStep(text: string, index: number): Step {
+  const end = expressionEnd(text, index);
+  if (end === undefined) {
+    return { html: '{', next: index + 1 };
+  }
+  return { html: `<span class="${MDX_EXPRESSION_CLASS}">${escapeHTML(text.slice(index, end))}</span>`, next: end };
+}
+
+/**
+ * Where a self-closing component in text ends (after its `/>`): `<Badge label="new" />`. Strings and `{…}` values are
+ * skipped whole. Undefined for anything else: an element, Astro's image components (an image's own), or a component
+ * with children, whose paragraph stays kept as written.
+ */
+export function inlineComponentEnd(text: string, index: number): number | undefined {
+  const name = /^<([A-Z][\w.]*)(?=[\s/>])/.exec(text.slice(index, index + 200))?.[1];
+  if (name === undefined || name === 'Image' || name === 'Picture') {
+    return undefined;
+  }
+  let at = index + 1 + name.length;
+  while (at < text.length) {
+    const character = text[at] ?? '';
+    if (character === '"' || character === "'") {
+      const close = text.indexOf(character, at + 1);
+      if (close < 0) {
+        return undefined;
+      }
+      at = close + 1;
+    } else if (character === '{') {
+      const end = expressionEnd(text, at);
+      if (end === undefined) {
+        return undefined;
+      }
+      at = end;
+    } else if (character === '/' && text[at + 1] === '>') {
+      return at + 2;
+    } else if (character === '>' || character === '<') {
+      return undefined;
+    } else {
+      at += 1;
+    }
+  }
+  return undefined;
+}
+
+/** Where the expression opening at `index` ends (after its `}`); undefined when it never closes. */
+export function expressionEnd(text: string, index: number): number | undefined {
+  assert(text[index] === '{', 'An expression opens on a brace');
+  let depth = 0;
+  let quote: string | undefined;
+  for (let at = index; at < text.length; at++) {
+    const character = text[at] ?? '';
+    if (quote !== undefined) {
+      if (character === '\\') {
+        at += 1;
+      } else if (character === quote) {
+        quote = undefined;
+      }
+      continue;
+    }
+    if (character === '"' || character === "'" || character === '`') {
+      quote = character;
+    } else if (character === '{') {
+      depth += 1;
+      if (depth > MDX_READ_LIMITS.braceDepthMax) {
+        return undefined;
+      }
+    } else if (character === '}') {
+      depth -= 1;
+      if (depth === 0) {
+        return at + 1;
+      }
+    }
+  }
+  return undefined;
 }
 
 // A bare link where a word starts: GFM's `www.example.com`, `https://…` or an email address.
@@ -1240,7 +1383,7 @@ function literalStep(text: string, index: number, context: RenderContext): Step 
 
 function plainStep(text: string, index: number): Step {
   let end = index + 1;
-  while (end < text.length && !'\\`![*_~<&\n '.includes(text[end] ?? '')) {
+  while (end < text.length && !'\\`![*_~<&\n {'.includes(text[end] ?? '')) {
     end += 1;
   }
   return { html: escapeHTML(text.slice(index, end)), next: end };
@@ -1451,6 +1594,12 @@ function angleStep(text: string, index: number, context: RenderContext): Step | 
     }
     context.style.autolinks.add(href);
     return { html: `<a href="${escapeHTML(href)}">${escapeHTML(address)}</a>`, next: index + autolink[0].length };
+  }
+  if (context.mdx) {
+    const end = inlineComponentEnd(text, index);
+    if (end !== undefined) {
+      return { html: `<span class="${MDX_INLINE_COMPONENT_CLASS}">${escapeHTML(text.slice(index, end))}</span>`, next: end };
+    }
   }
   const tag = INLINE_TAG.exec(rest);
   if (tag !== null) {
