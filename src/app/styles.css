@@ -1993,7 +1993,6 @@ html[data-platform='win32'] .titlebar {
   position: relative;
   overflow: hidden;
   background: var(--bg-panel-2);
-  border: 1px solid var(--border);
   border-radius: 8px;
 }
 .insert-surface-card {
@@ -2010,10 +2009,12 @@ html[data-platform='win32'] .titlebar {
   box-shadow: inset 0 0 0 2px var(--text);
   pointer-events: none;
 }
+/* The card's background: the component's page (or band) colour once known, else the surface's own. It never flashes
+   another colour first; a first colour change eases with the component's fade. */
 .insert-snapshot {
   position: absolute;
   inset: 0;
-  background: #f2f2f2;
+  transition: background-color 0.18s ease-out;
 }
 /* The live component: the card's own frame of the dev server, fitted like the picture. It takes the pointer, so a
    hover style works; the page inside refuses clicks and reports them, and the card inserts. Unseen until it answers. */
@@ -2028,6 +2029,9 @@ html[data-platform='win32'] .titlebar {
 .insert-snapshot[data-live='true'] .insert-live {
   opacity: 1;
   pointer-events: auto;
+}
+.insert-snapshot[data-live='true'][data-fade='true'] .insert-live {
+  transition: opacity 0.18s ease-out;
 }
 .insert-live-frame {
   display: block;
@@ -2053,26 +2057,12 @@ html[data-platform='win32'] .titlebar {
   opacity: 1;
   transition: opacity 0.18s ease-out;
 }
-/* The tile before its picture exists: the tile's own size, so the picture replaces it without anything moving. */
-.insert-skeleton {
+/* The card while its component loads: nothing drawn, only the card's steady background; it names the wait for a
+   screen reader. */
+.insert-pending {
   position: absolute;
   inset: 0;
-  background: linear-gradient(100deg, var(--bg-panel-2) 30%, var(--bg-hover) 50%, var(--bg-panel-2) 70%);
-  background-size: 300% 100%;
-  animation: insert-skeleton 1.6s ease-in-out infinite;
-}
-@keyframes insert-skeleton {
-  from {
-    background-position: 100% 0;
-  }
-  to {
-    background-position: 0 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .insert-skeleton {
-    animation: none;
-  }
+  pointer-events: none;
 }
 .insert-surface-retry {
   margin-top: 2px;

@@ -123,7 +123,9 @@ function writeFixture(project) {
       )
       .replace(
         '</body>',
-        '  <script>\n      for (const button of document.querySelectorAll<HTMLElement>(".button_wrap")) {\n        button.style.clipPath = "url(#stacki-wave)";\n        button.dataset.wave = "on";\n      }\n    </script>\n  </body>',
+        // And a hover script that puts a wide note beside the button while the pointer is on it, as a menu or a
+        // tooltip does: the page measures a far larger box then, which must not move or rescale the card's button.
+        '  <script>\n      for (const button of document.querySelectorAll<HTMLElement>(".button_wrap")) {\n        button.style.clipPath = "url(#stacki-wave)";\n        button.dataset.wave = "on";\n        const note = document.createElement("div");\n        note.className = "button_note";\n        note.style.cssText = "width:900px;height:400px;background:#c33";\n        button.addEventListener("mouseenter", () => button.after(note));\n        button.addEventListener("mouseleave", () => note.remove());\n      }\n    </script>\n  </body>',
       ),
   );
   // A band: a full-width section with its own colour, which the card extends to its edges.
@@ -375,10 +377,20 @@ const near = (first, second, tolerance) => first.reduce((sum, value, index) => s
     } else {
       const background = () => buttonFrame.evaluate(() => getComputedStyle(document.querySelector('.button_wrap')).backgroundColor);
       await window.mouse.move(clipBox.x - 40, clipBox.y - 40);
+      const placement = () =>
+        window
+          .locator('.insert-results .insert-card')
+          .first()
+          .evaluate((card) => `${card.querySelector('.insert-live')?.style.transform} ${card.querySelector('.insert-snapshot-clip')?.getAttribute('style')}`);
       results.buttonRest = await background();
+      results.placementRest = await placement();
       await window.mouse.move(clipBox.x + clipBox.width / 2, clipBox.y + clipBox.height / 2, { steps: 4 });
-      await new Promise((resolve) => setTimeout(resolve, 600));
+      await new Promise((resolve) => setTimeout(resolve, 1200));
       results.buttonHover = await background();
+      results.placementHover = await placement();
+      if (results.placementHover !== results.placementRest) {
+        failures.push(`Button: hovering keeps it in place and at its scale (${results.placementRest} became ${results.placementHover})`);
+      }
       await shot('03-button-hover.png');
       if (results.buttonRest === results.buttonHover) {
         failures.push(`Button: hovering the live card changes its background (${results.buttonRest})`);

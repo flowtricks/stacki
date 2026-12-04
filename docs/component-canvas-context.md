@@ -96,8 +96,13 @@ load, three at a time; a card's frame stays while the palette is open, and when 
 palette closes) it is moved, not reloaded, into a parking place (`previewTiles.ts`, bounded), so it shows again without
 loading. The card is painted with the page's `color-scheme` (a frame whose document says another scheme than the frame
 element is painted opaque, which drew a black box around a shaped button) and filled with the component's band colour,
-else the page's. The page also hands over a still snapshot, kept across sessions and shown until the live frame
-answers; it carries the definitions and every picture, font and background as data, since the editor is another origin
+else the page's. A card appears once: until its frame answers it is only its background (its stored fill, else the
+fill most cards have), then the component fades in; a frame still loading is never shown. The frame's place and scale
+come from its first answer and stay while it lives, so a hover (a script that adds a note, a class) never moves or
+rescales it, and the page takes no snapshot while the pointer is on it. A root that paints nothing of its own is
+measured by what it holds, not by its 1200 px block, so a paragraph or an aside is drawn readable rather than as tiny
+text in an empty card. The page also hands over a still snapshot, kept across sessions; it gives the card its
+background and place, and is shown only where nothing live comes (no dev server, or the live render failed). It carries the definitions and every picture, font and background as data, since the editor is another origin
 than the dev server and Astro's dev server refuses it the files (403). Its pictures are drawn at twice their size on
 the card, and the whole is bounded (`INLINE_CHARS_MAX`).
 

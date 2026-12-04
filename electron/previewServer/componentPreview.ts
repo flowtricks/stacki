@@ -658,13 +658,58 @@ if (selected) {
             if (p === 'fixed' || p === 'sticky') el.style.position = 'relative';
           }
         }
+        // The component's box: the union of the stage's roots. A root that paints nothing of its own (no fill, edge
+        // or shadow) is as big as what it holds, not as its block: a paragraph or an aside laid out at the stage's
+        // 1200 px would otherwise be fitted to a card as a sliver of tiny text in an empty box.
+        var PAINTED_TAGS = /^(img|svg|video|canvas|iframe|picture|input|textarea|select|button|hr|object|embed)$/;
+        // A runaway guard far above any component's size; past it the root's own block is the box, as it was.
+        var CONTENT_NODES_MAX = 50000;
+        function paints(el, style) {
+          if (PAINTED_TAGS.test(el.localName)) return true;
+          if (opaque(style.backgroundColor) || style.backgroundImage !== 'none') return true;
+          if (style.boxShadow !== 'none') return true;
+          if (style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0) return true;
+          var sides = ['Top', 'Right', 'Bottom', 'Left'];
+          for (var i = 0; i < sides.length; i++) {
+            if (style['border' + sides[i] + 'Style'] !== 'none' && parseFloat(style['border' + sides[i] + 'Width']) > 0) return true;
+          }
+          return false;
+        }
+        function contentRect(root) {
+          var l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
+          var add = function (q) {
+            if (!q.width && !q.height) return;
+            l = Math.min(l, q.left); t = Math.min(t, q.top);
+            r = Math.max(r, q.right); b = Math.max(b, q.bottom);
+          };
+          var range = document.createRange();
+          var walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+          var seen = 0;
+          for (var node = walker.nextNode(); node; node = walker.nextNode()) {
+            seen++;
+            if (seen > CONTENT_NODES_MAX) return null;
+            if (node.nodeType === 3) {
+              if (!node.data.trim()) continue;
+              range.selectNodeContents(node);
+              add(range.getBoundingClientRect());
+              continue;
+            }
+            var style = getComputedStyle(node);
+            if (style.display === 'none' || style.visibility === 'hidden') continue;
+            if (paints(node, style)) add(node.getBoundingClientRect());
+          }
+          return isFinite(l) ? { left: l, top: t, right: r, bottom: b } : null;
+        }
         function bbox(el) {
           var l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
           for (var i = 0; i < el.children.length; i++) {
-            var q = el.children[i].getBoundingClientRect();
+            var child = el.children[i];
+            var q = child.getBoundingClientRect();
             if (!q.width && !q.height) continue;
-            l = Math.min(l, q.left); t = Math.min(t, q.top);
-            r = Math.max(r, q.right); b = Math.max(b, q.bottom);
+            var own = paints(child, getComputedStyle(child)) ? null : contentRect(child);
+            var rect = own || q;
+            l = Math.min(l, rect.left); t = Math.min(t, rect.top);
+            r = Math.max(r, rect.right); b = Math.max(b, rect.bottom);
           }
           return isFinite(l) ? { l: l, t: t, w: r - l, h: b - t } : null;
         }
@@ -1033,7 +1078,7 @@ if (selected) {
         }
         function captureNow() {
           var box = lastBox;
-          if (!box || captures >= 3) return;
+          if (!box || captures >= 3 || inside) return;
           captures++;
           capturedBox = box;
           var clone = stage.cloneNode(true);
@@ -1076,6 +1121,8 @@ if (selected) {
         // Wait for the page to settle (load, fonts, a steady box), then capture; again if it changes later, three times at most.
         function scheduleCapture() {
           if (captures >= 3) return;
+          // A hover is not the component at rest: what the pointer changes (a hover script, a class) is never kept.
+          if (inside) return;
           if (document.readyState !== 'complete') return;
           if (!contextReady) return;
           if (capturedBox && Math.abs(capturedBox.w - lastBox.w) < 2 && Math.abs(capturedBox.h - lastBox.h) < 2) return;
@@ -1171,6 +1218,8 @@ if (selected) {
         function arrive() {
           if (inside) return;
           inside = true;
+          if (captureTimer) clearTimeout(captureTimer);
+          captureTimer = 0;
           gesture('pointer');
         }
         window.addEventListener('mouseover', arrive, true);
