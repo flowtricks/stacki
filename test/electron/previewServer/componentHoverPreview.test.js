@@ -179,9 +179,10 @@ test('generated Astro route keeps its default slot and loads the selected source
   assert.match(template, /src\/layouts\/\*\*\/\*\.astro/);
   // The component itself is drawn by the attempt component, inside a guard that catches a throw.
   const attempt = renderComponentPreviewAttempt();
-  assert.match(attempt, /<C \{\.\.\.attempt\.props\}>\{name\}<\/C>/);
-  assert.match(attempt, /<C \{\.\.\.attempt\.props\}><Fragment set:html=\{slot\.html\} \/>/, 'sampled plain children fill the slot');
-  assert.match(attempt, /<C \{\.\.\.attempt\.props\} \/>/, 'a self-closing instance renders without slot content');
+  assert.match(attempt, /<C \{\.\.\.props\}>\{name\}<\/C>/);
+  assert.match(attempt, /<C \{\.\.\.props\}><Fragment set:html=\{slot\.html\} \/>/, 'sampled plain children fill the slot');
+  assert.match(attempt, /<C \{\.\.\.props\} \/>/, 'a self-closing instance renders without slot content');
+  assert.match(attempt, /const props = revive\(attempt\.props, 0\);/, 'sample dates become real dates before the component reads them');
   assert.match(attempt, /<Fragment slot="fallback">/, "the next attempt is the guard's fallback");
   assert.doesNotMatch(attempt, /__STACKI_/);
   const guard = renderComponentPreviewGuard();
@@ -282,7 +283,11 @@ test('Vite metadata exports plain ESM data and reflects source edits', async (co
   assert.deepEqual(imported.default.missing, []);
   assert.match(imported.default.key, /^[0-9a-f]{28}$/, 'every module names the key of its snapshot');
   const labels = imported.default.attempts.map((item) => item.label);
-  assert.deepEqual(labels, ['sample', 'sample-minimal', 'sample-bare'], 'with no instance the route tries sample content, then plainer ones');
+  assert.deepEqual(
+    labels,
+    ['defaults', 'sample-minimal', 'sample-bare'],
+    'with no recipe or instance the route draws its own defaults first, then plainer ones',
+  );
   assert.deepEqual(imported.default.attempts[0].props, { heading: 'AccordionItem' });
   assert.equal(imported.default.attempts[0].slot.kind, 'sample');
   fs.writeFileSync(file, accordion.replace('heading, headingTag', "heading = 'Saved', headingTag"));
@@ -328,6 +333,48 @@ test('the preview page answers the pointer but never acts: clicks, presses and s
     await new Promise((resolve) => setTimeout(resolve, 20));
     const gestures = posted.filter((data) => data.type === 'avb:component-preview-gesture').map((data) => data.gesture);
     assert.deepEqual(gestures, ['pointer', 'click'], 'the pointer coming in once, then the click; a move inside says nothing new');
+  } finally {
+    dom.window.close();
+  }
+});
+
+test('a snapshot page that gets no animation frames still settles, and says nothing is there only once it has loaded', async () => {
+  // Chromium gives a cross-origin frame it does not paint no animation frames: every palette tile once waited on one
+  // and timed out. Here requestAnimationFrame never calls back, the document is still loading at first (an empty
+  // stage then is not an answer), and the component's box appears when the page loads.
+  const { JSDOM } = require('jsdom');
+  const script = renderComponentPreviewPage().match(/<script is:inline>([\s\S]*?)<\/script>/)?.[1];
+  assert.ok(script, 'the test runs the generated page script itself');
+  const dom = new JSDOM(
+    `<head><meta name="avb-layout" content="snapshot"><meta name="avb-key" content="k"></head><body><div id="avb-stage"><p>Card</p></div><div id="avb-empty"></div></body>`,
+    { url: 'http://localhost/__avb/preview', runScripts: 'outside-only' },
+  );
+  try {
+    const { window } = dom;
+    let state = 'loading';
+    Object.defineProperty(window.document, 'readyState', { get: () => state });
+    window.requestAnimationFrame = () => 0;
+    let box = { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 };
+    window.HTMLElement.prototype.getBoundingClientRect = () => box;
+    const posted = [];
+    window.addEventListener('message', (event) => posted.push(event.data));
+    window.eval(script);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.deepEqual(
+      posted.filter((data) => data.type === 'avb:component-preview'),
+      [],
+      'an empty stage before the page loads is not reported as empty',
+    );
+    state = 'complete';
+    box = { left: 0, top: 0, right: 320, bottom: 80, width: 320, height: 80 };
+    window.dispatchEvent(new window.Event('load'));
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    const statuses = posted.filter((data) => data.type === 'avb:component-preview').map((data) => data.status);
+    assert.deepEqual(statuses, ['ready'], 'it fits without an animation frame, and never says empty');
+    const snapshot = posted.find((data) => data.type === 'avb:component-preview-snapshot');
+    assert.ok(snapshot, 'the snapshot is captured without an animation frame');
+    assert.match(snapshot.html, /<p>Card<\/p>/);
+    assert.equal(JSON.stringify(snapshot.box), JSON.stringify({ left: 0, top: 0, width: 320, height: 80 }));
   } finally {
     dom.window.close();
   }

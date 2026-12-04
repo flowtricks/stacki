@@ -237,7 +237,11 @@ test('the Vite plugin samples instances from a cached index and watches what it 
     assert.ok(code.startsWith('export default '));
     const parsed: unknown = JSON.parse(code.slice('export default '.length, -1));
     assert.ok(typeof parsed === 'object' && parsed !== null && 'attempts' in parsed && Array.isArray(parsed.attempts));
-    const first: unknown = parsed.attempts[0];
+    const list: readonly unknown[] = parsed.attempts;
+    const labels = list.map((attempt): unknown => (typeof attempt === 'object' && attempt !== null ? Reflect.get(attempt, 'label') : undefined));
+    assert.equal(labels[0], 'defaults', 'with no recipe the component draws its own defaults before the page instance');
+    // Without an instance, the first attempt after the defaults: what the component draws from sample data.
+    const first: unknown = labels.includes('instance') ? list[labels.indexOf('instance')] : list[1];
     assert.ok(typeof first === 'object' && first !== null);
     const label: unknown = Reflect.get(first, 'label');
     const props: unknown = Reflect.get(first, 'props');
@@ -245,7 +249,7 @@ test('the Vite plugin samples instances from a cached index and watches what it 
     return JSON.stringify({ label, props, slot });
   };
   const expected =
-    '{"label":"authored","props":{"text":"Choose a campus","variant":"primary","link":"/campuses","count":2,"wide":true},"slot":{"kind":"none"}}';
+    '{"label":"instance","props":{"text":"Choose a campus","variant":"primary","link":"/campuses","count":2,"wide":true},"slot":{"kind":"none"}}';
   const first = watcher();
   assert.equal(authored(plugin.load.call(first, propsID)), expected);
   assert.deepEqual(
@@ -261,7 +265,7 @@ test('the Vite plugin samples instances from a cached index and watches what it 
   assert.equal(authored(plugin.load.call(watcher(), propsID)), expected, 'non-Astro edits keep the index');
   plugin.watchChange(path.join(root, 'src/pages/index.astro'));
   assert.equal(
-    authored(plugin.load.call(watcher(), propsID)).includes('"label":"sample"'),
+    authored(plugin.load.call(watcher(), propsID)).includes('"label":"sample'),
     true,
     'an Astro edit discards the index, so the deleted pages no longer supply an instance and the component gets sample data',
   );

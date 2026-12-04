@@ -4,13 +4,15 @@
 // to the component, a component it imports, or the project's styles, and nothing is ever written to the project.
 // Method: write a small project to a temporary folder, load each component's preview module through the real
 // Vite plugin (the route's own code), read the attempts back as the page would, and compare the whole tree of
-// files before and after.
+// files before and after. A recipe in .stacki/components.json is drawn first; without one the component draws itself
+// from its own defaults, with sample values only for the required props nothing gives.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { componentPreviewPlugin } from '#dist/electron/previewServer/componentPreview.js';
+import { PREVIEW_DATE_TAG, SAMPLE_DATE } from '#dist/electron/previewServer/previewSampleProps.js';
 
 const FILES: Readonly<Record<string, string>> = {
   'tsconfig.json': '{ "compilerOptions": { "paths": { "@lib/*": ["./src/lib/*"] } } }',
@@ -104,6 +106,13 @@ test('every component has attempts and nothing is reported as missing data', (co
     const module = load(root, name);
     assert.ok(module.attempts.length > 0, `${name} has something to draw`);
     assert.deepEqual(module.missing, [], name);
+    // The last attempt's outcome is final, so it is always the plainest: a riskier guess that throws never stands last.
+    if (module.attempts.length > 1) {
+      assert.equal(module.attempts.at(-1)?.label, 'sample-bare', name);
+    } else {
+      assert.equal(module.attempts[0]?.label, 'defaults', name + ': its defaults are already the plainest inputs');
+    }
+    assert.equal(module.attempts.at(-1)?.slot.kind, 'none', name);
   }
 });
 
@@ -111,7 +120,7 @@ test('required props of every kind get a value of their type', (context) => {
   const root = project(context);
   const first = load(root, 'Needy').attempts[0];
   assert.ok(first);
-  assert.equal(first.label, 'sample');
+  assert.equal(first.label, 'defaults', 'with no recipe the component draws itself, with samples only where it requires them');
   assert.equal(first.props['title'], 'Needy');
   assert.equal(typeof first.props['count'], 'number');
   assert.equal(first.props['open'], true);
@@ -138,7 +147,7 @@ test('slots get sample content, and the plainer attempts follow', (context) => {
   assert.equal(attempts[0]?.slot.kind, 'sample');
   assert.deepEqual(
     attempts.map((attempt) => attempt.label),
-    ['sample', 'sample-minimal', 'sample-bare'],
+    ['defaults', 'sample-minimal', 'sample-bare'],
     'a throw in the first falls back to plainer inputs, the last with no slot at all',
   );
   assert.equal(attempts.at(-1)?.slot.kind, 'none');
@@ -163,6 +172,77 @@ test('the key follows the component, what it imports, and the project styles, an
   fs.writeFileSync(path.join(root, 'src/components/Quote.astro'), FILES['src/components/Quote.astro'] + '<!-- x -->');
   assert.notEqual(load(root, 'Quote').key, afterStyle, 'the component changed');
   assert.equal(load(root, 'Shell').key, load(root, 'Shell').key);
+});
+
+/** The whole first attempt of a component's module, nested slot included, as JSON text. */
+function firstAttemptText(root: string, name: string): string {
+  const plugin = componentPreviewPlugin([root]);
+  const code = plugin.load.call({}, path.join(root, 'src/components', name + '.astro') + '?raw&stacki-preview-props');
+  assert.ok(code !== undefined && code.startsWith('export default '), name);
+  const parsed: unknown = JSON.parse(code.slice('export default '.length, -1));
+  assert.ok(typeof parsed === 'object' && parsed !== null);
+  const attempts: unknown = Reflect.get(parsed, 'attempts');
+  assert.ok(Array.isArray(attempts));
+  const list: readonly unknown[] = attempts;
+  return JSON.stringify(list[0]);
+}
+
+const DEFAULTED = `---
+interface Props { variant?: 'main' | 'link'; text?: string }
+const { variant = 'main', text = 'Read more' } = Astro.props;
+---
+<a class={'button is-' + variant}>{text}</a>`;
+
+test('with no recipe the first attempt is the component with its own defaults: nothing set over them', (context) => {
+  const root = project(context);
+  fs.writeFileSync(path.join(root, 'src/components/Defaulted.astro'), DEFAULTED);
+  const first = load(root, 'Defaulted').attempts[0];
+  assert.ok(first);
+  assert.equal(first.label, 'defaults');
+  assert.deepEqual(first.props, {}, 'variant and text keep the defaults the component wrote');
+  assert.equal(first.slot.kind, 'none');
+});
+
+test('a required prop with no default and no recipe value gets sample data in the first attempt', (context) => {
+  const root = project(context);
+  fs.writeFileSync(
+    path.join(root, 'src/components/Dated.astro'),
+    `---
+interface Props { date: Date; title: string; tone?: 'a' | 'b' }
+const { date, title, tone = 'b' } = Astro.props;
+---
+<time class={tone}>{title} {date.getFullYear()}</time>`,
+  );
+  const first = load(root, 'Dated').attempts[0];
+  assert.ok(first);
+  assert.equal(first.label, 'defaults');
+  assert.equal(first.props['title'], 'Dated');
+  assert.deepEqual(first.props['date'], { [PREVIEW_DATE_TAG]: SAMPLE_DATE }, 'a date is tagged, and the route makes it a Date');
+  assert.equal(Object.hasOwn(first.props, 'tone'), false, 'the authored default stands');
+});
+
+test('a recipe in .stacki/components.json is drawn first: its props and its nested children, then the defaults', (context) => {
+  const root = project(context);
+  fs.writeFileSync(path.join(root, 'src/components/Defaulted.astro'), DEFAULTED);
+  fs.mkdirSync(path.join(root, '.stacki'), { recursive: true });
+  fs.writeFileSync(
+    path.join(root, '.stacki/components.json'),
+    JSON.stringify({
+      version: 1,
+      components: {
+        'src/components/Shell.astro': {
+          props: { heading: 'From the recipe' },
+          children: [{ component: 'src/components/Defaulted.astro', props: { variant: 'link', text: 'Nested child' } }],
+        },
+      },
+    }),
+  );
+  const labels = load(root, 'Shell').attempts.map((attempt) => attempt.label);
+  assert.deepEqual(labels.slice(0, 2), ['authored', 'defaults'], 'the recipe first, the component on its own defaults after it');
+  const first = firstAttemptText(root, 'Shell');
+  assert.match(first, /"slot":\{"kind":"recipe"/);
+  assert.match(first, /"heading":"From the recipe"/);
+  assert.match(first, /"component":"src\/components\/Defaulted\.astro","props":\{"variant":"link","text":"Nested child"\}/);
 });
 
 test('loading previews never writes to the project', (context) => {

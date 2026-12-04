@@ -71,6 +71,8 @@ export class PreviewSnapshotStore {
   private readonly reading = new Set<string>();
   // Tiles a person asked to try again: their next render skips the project's own instance and uses sample data.
   private readonly sampleOnly = new Set<string>();
+  // The people waiting on a retry's outcome, by tile: told the reason when it fails again, nothing when it draws.
+  private readonly retryWaiters = new Map<string, (reason: TileUnavailable | undefined) => void>();
   private queue: PreviewQueue = EMPTY_PREVIEW_QUEUE;
   private version = 0;
   private closed = false;
@@ -141,17 +143,29 @@ export class PreviewSnapshotStore {
     this.queue = reprioritize(this.queue, priorities);
   }
 
-  /** A person asked again for a tile that failed. */
-  retry(id: string): void {
+  /**
+   * A person asked again for a tile that failed: it renders with sample data. Resolves with the reason when that
+   * fails too (the caller says why, so the button never does nothing), and with undefined once it draws.
+   */
+  retry(id: string): Promise<TileUnavailable | undefined> {
     const state = this.tile(id);
     const source = this.sources.get(id);
-    if (state.kind !== 'unavailable' || source === undefined) {
-      return;
+    if (state.kind !== 'unavailable') {
+      return Promise.resolve(undefined);
+    }
+    if (source === undefined) {
+      return Promise.resolve(state.reason);
     }
     this.sampleOnly.add(id);
     this.dispatch(id, { kind: 'retry' });
+    assert(this.tile(id).kind === 'queued', 'A retried tile waits for its render');
     this.queue = enqueue(this.queue, { id, priority: 'visible', order: -1 });
+    const outcome = new Promise<TileUnavailable | undefined>((resolve) => {
+      this.retryWaiters.get(id)?.(undefined);
+      this.retryWaiters.set(id, resolve);
+    });
     this.pump();
+    return outcome;
   }
 
   /** Forgets what is waiting, for a project that closed or a dev server that restarted; pictures are kept. */
@@ -179,6 +193,10 @@ export class PreviewSnapshotStore {
   close(): void {
     this.closed = true;
     this.queue = cancelAll(this.queue);
+    for (const waiter of this.retryWaiters.values()) {
+      waiter(undefined);
+    }
+    this.retryWaiters.clear();
     this.listeners.clear();
   }
 
@@ -242,8 +260,20 @@ export class PreviewSnapshotStore {
     this.queue = finish(this.queue, id);
     if (!this.closed) {
       this.settle(id, outcome);
+      this.answerRetry(id);
       this.pump();
     }
+  }
+
+  private answerRetry(id: string): void {
+    const waiter = this.retryWaiters.get(id);
+    if (waiter === undefined) {
+      return;
+    }
+    this.retryWaiters.delete(id);
+    const state = this.tile(id);
+    assert(state.kind !== 'rendering', 'A settled tile is no longer rendering');
+    waiter(state.kind === 'unavailable' ? state.reason : undefined);
   }
 
   private settle(id: string, outcome: ProduceOutcome): void {

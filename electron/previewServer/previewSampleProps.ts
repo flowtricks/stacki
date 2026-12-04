@@ -24,6 +24,12 @@ export const SAMPLE_LIMITS = {
   membersMax: 24,
 } as const;
 
+/** The key of a sample that the preview route revives as a `Date`; no prop name starts with two underscores and stacki. */
+export const PREVIEW_DATE_TAG = '__stackiPreviewDate';
+
+/** The day every sample date names. */
+export const SAMPLE_DATE = '2025-01-15';
+
 /** A neutral picture for any prop that wants one: a soft grey card with a landscape mark. */
 export const SAMPLE_IMAGE_URL = sampleImageURL();
 
@@ -232,7 +238,9 @@ function sampleCode(member: PropMember, label: string): PreviewJSON | undefined 
     return sampleImageMetadata();
   }
   if (/\bDate\b/.test(type)) {
-    return '2025-01-15';
+    // JSON has no dates: the route turns this tagged value back into a Date (componentPreview.ts, PREVIEW_ATTEMPT),
+    // since a component typed `Date` checks `instanceof Date` and draws nothing for a string.
+    return { [PREVIEW_DATE_TAG]: SAMPLE_DATE };
   }
   const list = /^(?:readonly\s+)?(\w+)\[\]$/.exec(type) ?? /^(?:Readonly)?Array<(\w+)>$/.exec(type);
   const itemType = list?.[1];

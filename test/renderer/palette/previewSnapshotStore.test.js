@@ -150,6 +150,21 @@ test('a failed tile says why, is not asked again, and a retry renders it', async
   assert.deepEqual(fake.running(), [], 'a retry of a tile that is fine does nothing');
 });
 
+test('a retry answers with the reason when sample data fails too, and with nothing when it draws', async () => {
+  const fake = fakeProducer();
+  const store = new PreviewSnapshotStore('p', fake.producer);
+  store.request([request('a', 0)]);
+  await fake.answer('a', { kind: 'timeout' });
+  const failing = store.retry('a');
+  await fake.answer('a', { kind: 'empty', reason: 'Threw: data.items is undefined' });
+  assert.deepEqual(await failing, { kind: 'threw', message: 'data.items is undefined' }, 'the caller can say why the button changed nothing');
+  const drawing = store.retry('a');
+  await fake.answer('a', { kind: 'snapshot', message: message() });
+  assert.equal(await drawing, undefined, 'a retry that draws has nothing to report');
+  assert.equal(store.tile('a').kind, 'ready');
+  assert.equal(await store.retry('a'), undefined, 'a retry of a tile that is fine does nothing and reports nothing');
+});
+
 test('a timeout and an unresolved address are reasons, and a producer that throws is a reason too', async () => {
   const fake = fakeProducer();
   const store = new PreviewSnapshotStore('p', fake.producer);

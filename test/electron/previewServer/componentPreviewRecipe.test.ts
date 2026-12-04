@@ -101,9 +101,15 @@ function inputs(
   const prefix = 'export default ';
   assert.ok(loaded.startsWith(prefix));
   const parsed: unknown = JSON.parse(loaded.slice(prefix.length, -1));
-  // The route tries the project's own recipe or instance first; that attempt is what these tests are about.
+  // The route draws the project's own recipe first, and an instance after the component's own defaults; that attempt
+  // is what these tests are about, and the first one when the project gives neither.
   assert.ok(typeof parsed === 'object' && parsed !== null && 'attempts' in parsed && Array.isArray(parsed.attempts));
-  const first: unknown = parsed.attempts[0];
+  const list: readonly unknown[] = parsed.attempts;
+  const projectOwn = list.find((attempt) => {
+    const label: unknown = typeof attempt === 'object' && attempt !== null ? Reflect.get(attempt, 'label') : undefined;
+    return label === 'authored' || label === 'instance';
+  });
+  const first: unknown = projectOwn ?? list[0];
   assert.ok(typeof first === 'object' && first !== null);
   const props: unknown = Reflect.get(first, 'props');
   const slot: unknown = Reflect.get(first, 'slot');

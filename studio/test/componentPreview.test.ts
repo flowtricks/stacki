@@ -58,7 +58,7 @@ test('preview metadata reads current component source and rejects files outside 
     };
     await writeFile(file, '---\ntype Props = { label?: string };\n---\n<slot />');
     const sampled = metadata();
-    assert.deepEqual(sampled.labels, ['sample', 'sample-minimal', 'sample-bare']);
+    assert.deepEqual(sampled.labels, ['defaults', 'sample-minimal', 'sample-bare']);
     assert.deepEqual(sampled.props, { label: 'Card' });
     assert.deepEqual(sampled.missing, []);
     await writeFile(file, "---\ntype Props = { label?: string };\nconst { label = 'Saved' } = Astro.props;\n---\n<slot />");
