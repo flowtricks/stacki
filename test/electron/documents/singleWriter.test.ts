@@ -315,6 +315,9 @@ const ALLOWED: Readonly<Record<string, Readonly<Record<string, Allowed>>>> = {
   'electron/project/starter.ts': {
     writeFileSync: { count: 1, reason: 'package.json of a new project from a starter' },
   },
+  'electron/project/githubStart/githubStartCreate.ts': {
+    writeFileSync: { count: 1, reason: 'package.json of a new project cloned from GitHub, renamed for the site before it opens' },
+  },
   // The AI chat panel's own files, all in userData or the system temp folder, never in the project.
   // The project files an agent's edit is undone in go through the document actors (aiHandlers.ts).
   'electron/handlers/ai/agentInstaller.ts': {

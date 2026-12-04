@@ -3,7 +3,7 @@
 // never let an old generation of work touch a newer one, and always let go of
 // what they hold when a project closes.
 // Method: each module runs from its built output with its I/O replaced by
-// in-memory mocks (deferred esbuild builds, fake child processes, manual
+// in-memory mocks (deferred bundle processes, fake child processes, manual
 // timers), so every test drives the exact interleaving it names — a worker
 // exiting after its replacement started, a close during a build — and asserts
 // on what was spawned, resolved, rejected or cancelled.
@@ -35,24 +35,34 @@ function contentHarness(context) {
   const config = path.join(projectPath, 'src', 'content.config.ts');
   fs.mkdirSync(path.dirname(config), { recursive: true });
   fs.writeFileSync(config, 'export const collections = {};');
+  // A read needs the project's dependencies installed (its bundler is the project's own).
+  fs.writeFileSync(path.join(projectPath, 'package.json'), '{}');
+  fs.mkdirSync(path.join(projectPath, 'node_modules'));
   const builds = [];
   const children = [];
   const timers = new Set();
   const sentinel = '<<<stacki:content-config>>>';
+  const bundleSentinel = '<<<stacki:content-bundle>>>';
   const mocks = {
-    module: {
-      createRequire: () => () => ({
-        build: () => {
+    child_process: {
+      spawn: (_command, args) => {
+        // The bundle runs in a short process of its own (workers/bundleConfig.mjs): a build the test finishes by
+        // resolving it, which prints the bundler's answer and exits as the real one does.
+        if (String(args[0]).endsWith('bundleConfig.mjs')) {
+          const bundler = new EventEmitter();
+          bundler.stdout = new EventEmitter();
+          bundler.stderr = new EventEmitter();
+          bundler.kill = () => {
+            bundler.killed = true;
+          };
           const build = deferred();
           builds.push(build);
-          return build.promise.then(() => ({
-            metafile: { inputs: { 'src/content.config.ts': {} } },
-          }));
-        },
-      }),
-    },
-    child_process: {
-      spawn: () => {
+          void build.promise.then(() => {
+            bundler.stdout.emit('data', bundleSentinel + JSON.stringify({ kind: 'esbuild', inputs: ['src/content.config.ts'] }) + '\n');
+            bundler.emit('exit', 0);
+          });
+          return bundler;
+        }
         const child = new EventEmitter();
         child.stdout = new EventEmitter();
         child.stderr = new EventEmitter();

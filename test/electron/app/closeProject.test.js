@@ -230,7 +230,13 @@ const settle = (ms = 30) => new Promise((resolve) => setTimeout(resolve, ms));
   check('letting go stops the dev server', /devServers\.stop\(\)/.test(close), close.slice(0, 200));
   check('and the shells, which outlive a window', /cleanupTerminals\(\)/.test(close), close.slice(0, 200));
   check('and the watcher', /stopWatchingProject\(\)/.test(close), close.slice(0, 200));
-  check('and puts the project out of reach', /openProjectRoot = undefined/.test(close), close.slice(0, 200));
+  // Letting go of the root is one helper (forgetProjectRoot), shared by closing a project and closing the window.
+  check(
+    'the project is let go of in one place',
+    /function forgetProjectRoot\(\): void \{\s*\n\s*openProjectRoot = undefined;/.test(main),
+    'forgetProjectRoot no longer clears openProjectRoot',
+  );
+  check('and puts the project out of reach', /forgetProjectRoot\(\)/.test(close), close.slice(0, 200));
   check(
     'and starts the window over, which is what lets the renderer go',
     /mainWindow\?\.webContents\.reload\(\)/.test(close),
@@ -244,7 +250,7 @@ const settle = (ms = 30) => new Promise((resolve) => setTimeout(resolve, ms));
   );
   check(
     'and a window somebody CLOSED forgets what it had',
-    /mainWindow\.on\('closed', \(\) => \{\s*\n\s*openProjectRoot = undefined;/.test(main),
+    /mainWindow\.on\('closed', \(\) => \{\s*\n\s*forgetProjectRoot\(\);/.test(main),
     'the next window comes back holding the last project',
   );
 
