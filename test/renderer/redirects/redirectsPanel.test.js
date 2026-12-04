@@ -76,7 +76,7 @@ async function states() {
   const load = async (file) => import(pathToFileURL(repoPath(`dist/electron/project/${file}`)).href);
   const { RedirectsService } = await load('redirects/redirectsService.js');
   const { plainTextPort } = await load('changeSteps/textFiles.js');
-  const parent = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-redirects-panel-')));
+  const parent = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-redirects-panel-')));
   const all = { siteSettings: true, code: true };
   const service = new RedirectsService({ port: plainTextPort });
   const empty = service.read(copySite(parent, 'empty', {}), all);

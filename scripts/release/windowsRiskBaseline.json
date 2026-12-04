@@ -75,7 +75,6 @@
     "test/electron/project/seo/seoGenerated.test.ts": 1,
     "test/electron/project/settingTrace/settingTraceService.test.ts": 1,
     "test/electron/project/siteSettings/integrationOptions.test.ts": 1,
-    "test/electron/project/siteSettings/siteSettingsService.test.ts": 1,
     "test/electron/properties/sharedProperties.test.js": 1,
     "test/helpers/canvasSelectionApp.js": 1,
     "test/helpers/cliProject.ts": 1,
@@ -116,8 +115,6 @@
     "test/renderer/configOptions/configOptionsScreen.test.js": 1,
     "test/renderer/fonts/fontsScreen.test.js": 1,
     "test/renderer/packages/packagesScreen.test.js": 1,
-    "test/renderer/siteSettings/siteHostingChromium.test.js": 1,
-    "test/renderer/siteSettings/siteSettingsScreen.test.js": 1,
     "test/renderer/style/stylePanelSoakProcesses.test.js": 1,
     "test/renderer/style/stylePanelSoakRenderer.test.js": 1,
     "test/shared/properties/cmsSources/sheet/sheetLoaderSource.test.ts": 3

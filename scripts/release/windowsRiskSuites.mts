@@ -63,7 +63,7 @@ export const WINDOWS_RISK_SUITES: readonly WindowsRiskSuite[] = [
     evidence: 'run 47010859329: ERR_MODULE_NOT_FOUND under RUNNER~1, the 8.3 temporary path (fixed with longTemporaryFolder)',
   },
   {
-    name: 'electron/project/siteSettings/siteSettingsBuild',
+    name: 'electron/project/configOptions/siteBasicsBuild',
     riskClass: 'short-temp-path',
     secondsMeasured: 16,
     evidence: 'run 47010859329: "assets are served under the base" (Astro started in the short path attached no stylesheet)',

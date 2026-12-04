@@ -54,7 +54,7 @@ async function inputs() {
   const { plainTextPort } = await load('project/changeSteps/textFiles.js');
   const { planHosting } = await load('project/rendering/siteHosting.js');
   const { planIntegration, readIntegrationsView } = await load('handlers/siteIntegrationsHandlers.js');
-  const parent = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-site-hosting-')));
+  const parent = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-site-hosting-')));
   try {
     const server = copySite(parent, 'server', SERVER_CONFIG);
     const plain = copySite(parent, 'static', (text) => text);
@@ -94,6 +94,7 @@ const http = require('http');
 const path = require('path');
 const DIRECTORY = ${JSON.stringify(directory)};
 const { MOTION_SETTLED_EXPRESSION, pollUntil } = require(${JSON.stringify(repoPath('test/helpers/waitFor.js'))});
+const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
 app.on('window-all-closed', () => {});
 const logs = [];
 app.whenReady().then(async () => { try {
@@ -113,7 +114,7 @@ app.whenReady().then(async () => { try {
   const settled = () => pollUntil({ what: 'motion settled', read: () => js(MOTION_SETTLED_EXPRESSION), until: Boolean });
   // CONFIG_SHOTS names a folder to keep a picture of each step in; without it nothing is written.
   const SHOTS = process.env.CONFIG_SHOTS;
-  const shot = async (name) => { if (!SHOTS) { return; } await settled(); const image = await win.webContents.capturePage(); fs.writeFileSync(path.join(SHOTS, name + '.png'), image.toPNG()); };
+  const shot = async (name) => { if (!SHOTS) { return; } await settled(); const image = await capturePageRetrying(win.webContents); fs.writeFileSync(path.join(SHOTS, name + '.png'), image.toPNG()); };
   const pick = (panel, trigger, label) => js('(() => { document.querySelector("[data-panel=' + panel + '] ' + trigger + '").click(); return true; })()')
     .then(() => until('document.querySelector(".dd-popup .dd-option") && true'))
     .then(() => js('(() => { const option = [...document.querySelectorAll(".dd-popup .dd-option")].find((o) => o.querySelector(".dd-option-label").textContent === ' + JSON.stringify(label) + '); option.click(); return true; })()'));

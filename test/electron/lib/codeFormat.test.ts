@@ -29,7 +29,7 @@ interface Project {
 }
 
 function project(context: TestContext, files: Readonly<Record<string, string>>, options: { readonly linked?: 'unlinked' } = {}): Project {
-  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-format-')));
+  const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-format-')));
   context.after(() => fs.rmSync(root, { recursive: true, force: true }));
   for (const [file, text] of Object.entries(files)) {
     fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
