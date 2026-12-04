@@ -236,7 +236,7 @@ function CmsContent({ model, snapshot }: ContentProps) {
           pickAsset={model.rel.includes('#') ? model.pickAsset : undefined}
           onAdd={actions.addItem}
           lead={
-            <button className="ghost cms-back" title={translate('cms.view.close')} onClick={model.onClose}>
+            <button className="ghost cms-back" data-tip={translate('cms.view.close')} aria-label={translate('cms.view.close')} onClick={model.onClose}>
               <CloseIcon size={13} />
             </button>
           }
@@ -332,7 +332,7 @@ function CmsItems({ model, snapshot, actions }: ItemProps) {
         <span className="cms-items-title">{collection.label}</span>
         {!collection.single && !collection.error && <ItemsViewToggle />}
         {!collection.single && !collection.error && (
-          <button className="ghost" title={translate('cms.view.newItem')} onClick={actions.addItem}>
+          <button className="ghost" data-tooltip={translate('cms.view.newItem')} aria-label={translate('cms.view.newItem')} onClick={actions.addItem}>
             <PlusIcon size={14} />
           </button>
         )}
@@ -383,7 +383,7 @@ function CmsDetailHead({ model, snapshot, actions }: ItemProps) {
   const item = items[model.selection];
   return (
     <div className="cms-detail-head">
-      <button className="ghost cms-back" title={translate('cms.view.close')} onClick={model.onClose}>
+      <button className="ghost cms-back" data-tooltip={translate('cms.view.close')} aria-label={translate('cms.view.close')} onClick={model.onClose}>
         <CloseIcon size={13} />
       </button>
       {collection.single && (
@@ -399,12 +399,13 @@ function CmsDetailHead({ model, snapshot, actions }: ItemProps) {
       {model.openAsCode !== undefined && <OpenAsCodeButton onOpen={model.openAsCode} />}
       {item !== undefined && !collection.single && (
         <>
-          <button className="ghost" title={translate('cms.view.duplicate')} onClick={actions.duplicate}>
+          <button className="ghost" data-tooltip={translate('cms.view.duplicate')} aria-label={translate('cms.view.duplicate')} onClick={actions.duplicate}>
             <CopyIcon size={13} />
           </button>
           <button
             className="ghost danger"
-            title={translate('cms.view.deleteItem')}
+            data-tooltip={translate('cms.view.deleteItem')}
+            aria-label={translate('cms.view.deleteItem')}
             onClick={() => {
               // The confirm dialog answers; it never rejects, and a refusal changes nothing.
               void actions.removeItem();

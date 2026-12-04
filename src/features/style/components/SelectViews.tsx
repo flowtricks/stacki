@@ -88,7 +88,7 @@ export function OptionLabel({
 function titleWhenCut(label: string) {
   return (event: { readonly currentTarget: HTMLElement }): void => {
     const element = event.currentTarget;
-    element.title = element.scrollWidth > element.clientWidth ? label : '';
+    element.dataset['tooltip'] = element.scrollWidth > element.clientWidth ? label : '';
   };
 }
 
@@ -108,7 +108,7 @@ function OptionSubline({ items }: { readonly items: readonly string[] }) {
     return () => observer.disconnect();
   }, [items]);
   return (
-    <span ref={lineRef} className="u-select-subline" title={full}>
+    <span ref={lineRef} className="u-select-subline" data-tooltip={full}>
       {text}
     </span>
   );
@@ -219,7 +219,7 @@ export function SelectTrigger<T extends string>({
     return <LinkTrigger shared={shared} tone={selectedOption?.tone} icon={icon} label={triggerLabel} />;
   }
   return (
-    <button {...shared} className="u-select-button" data-tone={selectedOption?.tone} title={selectedOption?.title}>
+    <button {...shared} className="u-select-button" data-tone={selectedOption?.tone} data-tooltip={selectedOption?.title}>
       <span className="u-select-value">
         {icon}
         <OptionLabel
@@ -259,7 +259,7 @@ function LinkTrigger({
         {...shared}
         className="u-select-link"
         data-tone={tone}
-        title={truncated ? undefined : label}
+        data-tooltip={truncated ? undefined : label}
         onClick={(event) => {
           // A menu opening must not leave a tip standing over it.
           hide();
@@ -436,7 +436,7 @@ export function SelectRow<T extends string>({
       <div id={id} className={option.tag === undefined ? 'u-select-heading' : 'u-select-heading has-tag'} role="presentation">
         {icon}
         {option.tag === undefined ? undefined : <OptionTag tag={option.tag} />}
-        <span className="u-select-heading-label" title={option.label}>
+        <span className="u-select-heading-label" data-tooltip={option.label}>
           {option.label}
         </span>
       </div>
@@ -460,7 +460,7 @@ export function SelectRow<T extends string>({
         .join(' ')}
       role="option"
       aria-selected={selected}
-      title={option.title}
+      data-tooltip={option.title}
       data-active={active || undefined}
       onMouseEnter={onActivate}
       onPointerDown={(event) => {
@@ -481,7 +481,7 @@ export function SelectRow<T extends string>({
           edge (a rule across the app). */}
       {dotColumn === 'held' ? (
         <span className="u-select-dot-slot">
-          {option.marked ? <span className="u-select-dot" role="img" title={hasStyles} aria-label={hasStyles} /> : undefined}
+          {option.marked ? <span className="u-select-dot" role="img" data-tooltip={hasStyles} aria-label={hasStyles} /> : undefined}
         </span>
       ) : undefined}
       <span className="u-select-check">
@@ -508,7 +508,7 @@ export function RowAction({ action, onCancel }: { action: NonNullable<SelectOpti
     <button
       type="button"
       className="u-select-action"
-      title={action.label}
+      data-tooltip={action.label}
       aria-label={action.label}
       // The listbox owns arrow-key focus; this is reached with the
       // pointer (and by name from a screen reader), not by tabbing

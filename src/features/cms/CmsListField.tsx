@@ -41,7 +41,7 @@ export function CmsListField({ value, layout = 'collapsible', onChange }: Props)
         <>
           {value.map((entry, index) => (
             <div key={index} className={`cms-option-row ${reorder.rowClass(index)}`} {...reorder.rowProps(index)}>
-              <span className="cms-option-grip" title={translate('cms.list.dragReorder')}>
+              <span className="cms-option-grip" data-tooltip={translate('cms.list.dragReorder')} aria-label={translate('cms.list.dragReorder')}>
                 <DragIcon size={12} />
               </span>
               {renaming === index ? (
@@ -49,7 +49,13 @@ export function CmsListField({ value, layout = 'collapsible', onChange }: Props)
               ) : (
                 <OptionLabel text={optionText(entry)} onRename={() => setRenaming(index)} />
               )}
-              <button type="button" className="ghost cms-option-trash" title={translate('cms.delete')} onClick={() => list.remove(index)}>
+              <button
+                type="button"
+                className="ghost cms-option-trash"
+                data-tooltip={translate('cms.delete')}
+                aria-label={translate('cms.delete')}
+                onClick={() => list.remove(index)}
+              >
                 <TrashIcon size={13} />
               </button>
             </div>
@@ -70,7 +76,13 @@ function OptionLabel(props: { readonly text: string; readonly onRename: () => vo
       <span className="cms-option-text" onDoubleClick={props.onRename}>
         {props.text || <em>{translate('cms.list.empty')}</em>}
       </span>
-      <button type="button" className="ghost cms-option-rename" title={translate('cms.list.rename')} onClick={props.onRename}>
+      <button
+        type="button"
+        className="ghost cms-option-rename"
+        data-tooltip={translate('cms.list.rename')}
+        aria-label={translate('cms.list.rename')}
+        onClick={props.onRename}
+      >
         <PencilIcon size={12} />
       </button>
     </>

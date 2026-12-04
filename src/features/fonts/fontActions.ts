@@ -2,6 +2,7 @@
 // font), or Review changes for a ready request. The screen owns the one window open at a time.
 import type { FontsState } from '../../../shared/properties/fonts/fontsContract';
 import type { ChangeOf } from './ChangeDialog';
+import type { OnlineProvider } from '../../../shared/properties/fonts/fontsContract';
 
 export type AddMode =
   | { readonly kind: 'add' }
@@ -20,6 +21,8 @@ export interface AddFontStart {
   readonly search: string | undefined;
   /** Font files already in the project to set up as this font (a loose file's "Set up"), project-relative. */
   readonly files: readonly string[];
+  /** The online provider to start on (the card's provider list); Google Fonts when not given. */
+  readonly provider?: OnlineProvider;
 }
 
 export type FontAction =

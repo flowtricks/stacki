@@ -126,7 +126,7 @@ function BranchRow({
         </span>
         <Tooltip className="history-branch-name" text={branch} />
         {info.parked.includes(branch) && !current && (
-          <span className="branch-parked" title={translate('git.branch.parkedTitle')}>
+          <span className="branch-parked" data-tooltip={translate('git.branch.parkedTitle')}>
             {translate('git.branch.parkedLabel')}
           </span>
         )}

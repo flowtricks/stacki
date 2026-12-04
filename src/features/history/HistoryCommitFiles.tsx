@@ -40,13 +40,13 @@ export default function HistoryCommitFiles({
         onClick={() => setOpen(true)}
       >
         <span className="history-file-summary">
-          <span className="history-count-added" title={translate('history.files.added', { count: counts.added })}>
+          <span className="history-count-added" data-tooltip={translate('history.files.added', { count: counts.added })}>
             +{counts.added}
           </span>
-          <span className="history-count-deleted" title={translate('history.files.deleted', { count: counts.deleted })}>
+          <span className="history-count-deleted" data-tooltip={translate('history.files.deleted', { count: counts.deleted })}>
             −{counts.deleted}
           </span>
-          <span className="history-count-updated" title={translate('history.files.updated', { count: counts.updated })}>
+          <span className="history-count-updated" data-tooltip={translate('history.files.updated', { count: counts.updated })}>
             ~{counts.updated}
           </span>
         </span>

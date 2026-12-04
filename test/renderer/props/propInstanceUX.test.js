@@ -156,7 +156,7 @@ test('a required prop carries a marker, and a note while the instance leaves it 
   const marker = label('title').querySelector('.prop-required');
   assert.ok(marker, 'the required prop is marked');
   assert.ok(marker.classList.contains('missing'), 'unset, the marker says it is missing');
-  assert.equal(marker.title, 'Required — the component needs a value', "the marker's tooltip says what is missing");
+  assert.equal(marker.getAttribute('data-tooltip'), 'Required — the component needs a value', "the marker's tooltip says what is missing");
   assert.equal(noteAfter('title'), undefined, 'and no line is added under the field');
   assert.equal(one(label('subtitle'), '.prop-required'), undefined, 'an optional prop is not marked');
   assert.equal(one(label('count'), '.prop-required'), undefined, 'a prop with a default is not marked');
@@ -284,7 +284,7 @@ test('a deprecated prop shows a muted tag, with its notice leading the tooltip',
   const tag = field('text').querySelector('.prop-deprecated');
   assert.ok(tag, 'the deprecated prop is tagged');
   assert.equal(tag.textContent, 'Deprecated');
-  assert.equal(tag.getAttribute('title'), 'Deprecated: Use `label` instead.');
+  assert.equal(tag.getAttribute('data-tooltip'), 'Deprecated: Use `label` instead.');
   assert.ok(label('text').classList.contains('deprecated'));
   const tip = field('text').querySelector('.prop-tip-icon');
   assert.equal(tip.getAttribute('aria-label'), 'Deprecated: Use `label` instead.\nThe old name for label.');

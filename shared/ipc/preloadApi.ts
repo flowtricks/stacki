@@ -179,6 +179,7 @@ interface InvokeChannels {
   readonly changeFont: 'fonts:change';
   readonly recoverFonts: 'fonts:recover';
   readonly fontCatalog: 'fonts:catalog';
+  readonly fontPackages: 'fonts:packageFonts';
   readonly previewOnlineFont: 'fonts:onlinePreview';
   readonly fontSample: 'fonts:sample';
   readonly fontFileSample: 'fonts:fileSample';
@@ -403,6 +404,7 @@ interface InvokeChannels {
   readonly nativeUndo: 'native:undo';
   readonly nativeRedo: 'native:redo';
   readonly codeIntel: 'codeIntel:request';
+  readonly codeFormat: 'code:format';
   readonly listFiles: 'files:list';
   readonly readFile: 'files:read';
   readonly writeFile: 'files:write';
@@ -418,7 +420,6 @@ interface InvokeChannels {
   readonly fileCommittedText: 'files:committedText';
   readonly guardFilesClose: 'files:guardClose';
   readonly allowFilesClose: 'files:allowClose';
-  readonly formatText: 'format:text';
   readonly formatInfo: 'format:info';
   readonly addAstroSupport: 'format:addAstroSupport';
 }

@@ -193,7 +193,7 @@ export function AreasSection({ setProp, labels }: { setProp: SetProp; labels: La
           className="embed-editor_icon-btn"
           onClick={edits.add}
           disabled={busy}
-          title={translate('style.gridAreas.addArea')}
+          data-tooltip={translate('style.gridAreas.addArea')}
           aria-label={translate('style.gridAreas.addArea')}
         >
           <PlusIcon />
@@ -286,7 +286,7 @@ export function AreaRow({ area, busy, edits }: { area: GridArea; busy: boolean; 
             className={'embed-editor_grid-track-action ' + 'embed-editor_grid-track-action-danger'}
             onClick={() => edits.remove(area.name)}
             disabled={busy}
-            title={translate('style.gridAreas.removeArea')}
+            data-tooltip={translate('style.gridAreas.removeArea')}
             aria-label={translate('style.gridAreas.removeArea')}
           >
             <TrashIcon />

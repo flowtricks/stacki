@@ -18,7 +18,7 @@ function sorted(entries: Record<string, unknown>): Record<string, unknown> {
 /** package.json's text after `change`, or undefined when the file is not a JSON object. */
 export function predictedManifest(
   text: string,
-  change: PackageChange,
+  change: Exclude<PackageChange, { readonly kind: 'update-many' }>,
   options: { readonly section: PackageSection; readonly exact: boolean; readonly extras: readonly string[] },
 ): string | undefined {
   let parsed: unknown;

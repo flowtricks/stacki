@@ -1,0 +1,171 @@
+name: Full suite
+
+# The whole gate (`npm test`) on every platform the app ships on. Since 1.4.25 it no longer runs on
+# every push and it never blocks a release: the same gate runs locally in the pre-push hook
+# (scripts/gate/gateMarker.ts), release:ship refuses a commit whose tree has no local gate marker,
+# and check.yml keeps the fast release gate (static checks and the Windows risk set). Why: in the
+# 1.4.24 release the full suite on GitHub took 7 rounds of 20 to 30 minutes after the local gate
+# was green, almost all of them macOS and Ubuntu Chromium timing on shared runners
+# (docs/release-speed.md). It runs here every night and on demand, so a platform regression is
+# still seen within a day; a red night opens or comments on one issue.
+
+on:
+  schedule:
+    # 03:17 UTC, before the nightly tier (04:17), outside the working day's pushes.
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: suite-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  # The per-platform aggregate jobs read this run's shard results.
+  actions: read
+
+# onnxruntime-node (through @huggingface/transformers) downloads its CUDA 12 providers from NuGet on every Linux x64
+# install. Stacki runs the speech model on onnxruntime-web and loads none of them; the download made every install
+# depend on a host outside the npm registry, and one timeout failed a whole Check job (run 47051254279).
+env:
+  ONNXRUNTIME_NODE_INSTALL: skip
+
+jobs:
+  # The full gate on every platform the app ships on, split so no job carries
+  # more than about a quarter of it. One Linux job runs the builds and the
+  # desktop static checks (`--checks=desktop`: tsc, ESLint, Prettier, the
+  # policy scan, the adapter ratchet; platform-independent verdicts). Per
+  # platform, one job runs Studio's verify alone (`--checks=studio`, the long
+  # one), and four shards run the builds and their share of the suites (a
+  # stable hash of each suite's path, scripts/gate/testShard.ts). Together they
+  # run exactly `npm test` on Linux and every build and suite everywhere.
+  # Linux has no display, so the Electron probes run under a virtual one.
+  static:
+    name: test static (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # Linux only: tsc, ESLint, Prettier and the policy scan give the same verdict on every
+        # platform, and the shards below still build and test on all three
+        # (scripts/release/releaseStatus.mts, STATIC_CHECK_OPERATING_SYSTEMS).
+        os: [ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm --prefix studio ci
+      - if: runner.os == 'Linux'
+        run: |
+          sudo chown root:root node_modules/electron/dist/chrome-sandbox
+          sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
+      - if: runner.os == 'Linux'
+        run: xvfb-run --auto-servernum npm test -- --checks=desktop
+      - if: runner.os != 'Linux'
+        run: npm test -- --checks=desktop
+
+  studio:
+    name: test studio (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    # Studio's verify measured 600 s on the macOS runner; the gate's own limit for it is 25 minutes.
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm --prefix studio ci
+      # The fixture site the bake tests build, installed here and not inside a test batch: the
+      # verify runs its suites in batches of 20 under a 300 s child limit, and on Windows a batch
+      # that first had to install this site, build Studio and bake twice ran out (run 47107073321).
+      - run: npm --prefix studio/test/fixtures/site ci --ignore-scripts --no-audit --no-fund
+      - if: runner.os == 'Linux'
+        run: |
+          sudo chown root:root node_modules/electron/dist/chrome-sandbox
+          sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
+      - if: runner.os == 'Linux'
+        run: xvfb-run --auto-servernum npm test -- --checks=studio
+      - if: runner.os != 'Linux'
+        run: npm test -- --checks=studio
+
+  shard:
+    name: test shard (${{ matrix.os }}, ${{ matrix.shard }}/4)
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        shard: [1, 2, 3, 4]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm --prefix studio ci
+      # Electron's Linux browser probes require Chromium's setuid sandbox
+      # helper to be owned by root; npm installs it with ordinary file modes.
+      - if: runner.os == 'Linux'
+        run: |
+          sudo chown root:root node_modules/electron/dist/chrome-sandbox
+          sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
+      - if: runner.os == 'Linux'
+        run: xvfb-run --auto-servernum npm test -- --shard=${{ matrix.shard }}/4
+      - if: runner.os != 'Linux'
+        run: npm test -- --shard=${{ matrix.shard }}/4
+
+  # One job per platform (`test (<os>)`). It passes only when its
+  # platform's two checks jobs and all four shards passed in this run
+  # attempt; it runs even when one failed, so the platform reports red
+  # instead of skipped.
+  test:
+    name: test (${{ matrix.os }})
+    needs: [static, studio, shard]
+    if: ${{ !cancelled() }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ubuntu-latest
+    steps:
+      # The aggregate needs only the scripts; cone-mode sparse checkouts keep root files such as .nvmrc.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          sparse-checkout: scripts
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .nvmrc
+      - run: node --experimental-strip-types scripts/release/checkShards.mts --os=${{ matrix.os }} --run-id=${{ github.run_id }} --attempt=${{ github.run_attempt }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  # Only a scheduled or manual run on main reports: one open issue collects every red night.
+  report:
+    needs: [test]
+    if: ${{ failure() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title='The full suite is failing'
+          existing=$(gh issue list --state open --search "in:title \"$title\"" --json number,title --jq "map(select(.title == \"$title\")) | .[0].number // empty")
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "Failed again: $RUN_URL"
+          else
+            gh issue create --title "$title" --body "The full suite failed: $RUN_URL. Digest: node --experimental-strip-types scripts/release/runDigest.mts --run=<id>. It does not block a release; fix it on main with a regression test."
+          fi

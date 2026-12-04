@@ -9,7 +9,7 @@ import type { Translator } from '../../lib/i18n/localeContext';
 import type { PanelExpansion } from '../../lib/panelExpansion';
 import Menu, { useMenuTrigger, type MenuEntry } from '../../ui/Menu';
 import SegmentedControl from '../../ui/SegmentedControl';
-import { FilterIcon, FolderIcon, GridViewIcon, LayoutIcon, MaximizeIcon } from '../../ui/Icons';
+import { FilterIcon, FolderIcon, GridViewIcon, MaximizeIcon, MinimizeIcon } from '../../ui/Icons';
 import { ASSET_KIND_FILTERS, type AssetKindFilter } from './assetKinds';
 import type { AssetScope } from './assetScopePreferences';
 import './assetScope.css';
@@ -49,7 +49,7 @@ export function AssetKindFilterButton({ kind, onChange }: { readonly kind: Asset
         type="button"
         className={`ghost asset-footer-filter ${kind === 'all' ? '' : 'is-active'}`}
         aria-label={label}
-        title={label}
+        data-tooltip={label}
         aria-haspopup="menu"
         aria-expanded={menu.open}
         onClick={menu.toggle}
@@ -89,9 +89,18 @@ export function AssetExpandButton({ expansion }: { readonly expansion: PanelExpa
     return undefined;
   }
   const label = translate(expansion.expanded ? 'ui.panelExpansion.collapse' : 'ui.panelExpansion.expand');
+  // The tip is the one word the glyph means; the name says where the panel goes, for a screen reader that has no glyph.
+  const tip = translate(expansion.expanded ? 'ui.panelExpansion.collapseTip' : 'ui.panelExpansion.expandTip');
   return (
-    <button type="button" className="ghost asset-panel-expand" aria-label={label} title={label} aria-pressed={expansion.expanded} onClick={expansion.onToggle}>
-      {expansion.expanded ? <LayoutIcon size={14} /> : <MaximizeIcon size={14} />}
+    <button
+      type="button"
+      className="ghost asset-panel-expand"
+      aria-label={label}
+      data-tooltip={tip}
+      aria-pressed={expansion.expanded}
+      onClick={expansion.onToggle}
+    >
+      {expansion.expanded ? <MinimizeIcon size={14} /> : <MaximizeIcon size={14} />}
     </button>
   );
 }

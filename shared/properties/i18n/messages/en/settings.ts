@@ -282,6 +282,9 @@ export const messages = {
   'settings.editor.ai.trackChanges.label': 'Snapshot before & after each AI change',
   'settings.editor.code.chips.info': 'Variables, easings, shadows, gradients and clip-paths in CSS code show as chips that open their editors. Off: plain CSS.',
   'settings.editor.code.chips.label': 'Show CSS chips in code',
+  'settings.editor.code.formatOnSave.info':
+    'When you save from a code editor, the project’s own Prettier formats the file first. Projects without Prettier save as written. Edits on the canvas are never reformatted.',
+  'settings.editor.code.formatOnSave.label': 'Format with Prettier when saving',
   'settings.editor.loading': 'Loading preferences…',
   'settings.editor.preferences': 'App preferences',
   'settings.editor.privacy.hideDetails.info': 'Apps see only a per-project ID, not your Git name, email or GitHub account.',
@@ -711,6 +714,9 @@ export const messages = {
   'settings.mcp.value.show': 'Show {name}',
   'settings.hosted.mcp.info': 'MCP servers live in the project’s .mcp.json, which agents on your computer read. Hosted Studio cannot show or edit them yet.',
   'settings.hosted.mcp.line': 'Not available in hosted Studio yet. Use Stacki Desktop.',
+  'settings.hosted.packages.info':
+    'Packages are installed on the computer that builds your site. Add, update or remove them in Stacki Desktop, publish, then redeploy Studio.',
+  'settings.hosted.packages.line': 'Not available in hosted Studio. Use Stacki Desktop.',
   'settings.hosted.secrets.info': 'Secrets live in the project’s .env file, which is never committed, so hosted Studio cannot read or change them.',
   'settings.hosted.secrets.line': 'Not available in hosted Studio. Use Stacki Desktop.',
   'settings.folders.loading': 'Loading folders…',

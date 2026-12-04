@@ -222,7 +222,7 @@ const PAGE = {
     await settle();
     eq('no canvas: the background row is the stylesheet text', view.text('background'), 'var(--light-300)');
     eq('no canvas: a font stack row is the stylesheet text', view.text('primary-family'), 'var(--font-inter, system-ui, sans-serif)');
-    check('no canvas: no "Computes to" line', !(view.row('background')?.title ?? '').includes('Computes to'));
+    check('no canvas: no "Computes to" line', !(view.row('background')?.getAttribute('data-tooltip') ?? '').includes('Computes to'));
     await view.close();
   }
 
@@ -236,7 +236,7 @@ const PAGE = {
     eq('inside: a var() chain keeps its first level', view.text('display-font-family'), 'var(--primary-family)');
     eq('inside: color-mix is shown as written', view.text('mix'), 'color-mix(in srgb, var(--brand) 20%, transparent)');
     eq('inside: a literal hex is shown as written', view.text('literal'), '#112233');
-    const title = view.row('background')?.title ?? '';
+    const title = view.row('background')?.getAttribute('data-tooltip') ?? '';
     check('the tooltip names the declaration and where it is', title.includes('--background: var(--brand) (declared in theme.css on .theme-dark)'), title);
     check('and what it computes to', title.includes('Computes to #c6fb50 on this element'), title);
     check('the overridden marker shows (base says var(--light-300))', view.row('background')?.classList.contains('is-overridden') === true);
@@ -255,7 +255,10 @@ const PAGE = {
     await settle();
     eq('outside: background is var(--light-300)', view.text('background'), 'var(--light-300)');
     check('outside: not overridden', view.row('background')?.classList.contains('is-overridden') === false);
-    check('outside: the tooltip computes to the light colour', (view.row('background')?.title ?? '').includes('Computes to #f3f3f3 on this element'));
+    check(
+      'outside: the tooltip computes to the light colour',
+      (view.row('background')?.getAttribute('data-tooltip') ?? '').includes('Computes to #f3f3f3 on this element'),
+    );
     eq(
       'a name the page could not trace shows the stylesheet text, never the computed value',
       view.text('mix'),

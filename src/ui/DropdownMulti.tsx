@@ -203,7 +203,7 @@ export default function DropdownMulti<T>(props: DropdownMultiProps<T>) {
         aria-label={props.ariaLabel}
         aria-haspopup="listbox"
         aria-expanded={open}
-        title={props.title}
+        data-tooltip={props.title}
         className={`dd-trigger dd-multi ${props.className ?? ''}`}
         onClick={() => (open ? close() : openMenu())}
         onKeyDown={onKey}
@@ -250,7 +250,7 @@ export default function DropdownMulti<T>(props: DropdownMultiProps<T>) {
                     role="option"
                     aria-selected={chosen}
                     aria-disabled={locked === undefined ? undefined : true}
-                    title={locked === undefined || locked === '' ? option.title : locked}
+                    data-tooltip={locked === undefined || locked === '' ? option.title : locked}
                     data-value={String(option.value)}
                     onMouseEnter={() => setHighlight(index)}
                     onMouseDown={(event) => event.preventDefault()}

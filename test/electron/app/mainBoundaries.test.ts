@@ -172,8 +172,9 @@ test('the complete channel inventory matches real main and terminal registration
   // Settings > Site's Hosting and Add-ons rows add six (site:readHosting, :planHosting, :applyHosting,
   // :readIntegrations, :planIntegration and :applyIntegration), 418 in all.
   // Site settings folded into Config (docs/settings-duplicates.md) takes out its six (site: read, preview, change,
-  // revert, readSource and saveSource); its Hosting and Add-ons rows' six stay, drawn by Config, 412 in all.
-  // Code formatting adds three (format:text, :info and :addAstroSupport; electron/handlers/formattingHandlers.ts), 415 in all.
+  // revert, readSource and saveSource); its Hosting and Add-ons rows' six stay, drawn by Config. Formatting a file with
+  // the project's own Prettier adds one (code:format; shared/ipc/codeIntel.ts), and the project's formatter two
+  // (format:info and :addAstroSupport; electron/handlers/formattingHandlers.ts), 415 in all.
   assert.equal(harness.handlers.size, 415); // Design mode (experimental): docs/design-mode/REMOVE.md
   assert.equal(terminalChannels.length, 4);
   assert.deepEqual([...Object.keys(IPC_PAYLOADS)].sort(), [...harness.handlers.keys(), ...terminalChannels].sort());
@@ -261,9 +262,12 @@ test('disk parsers validate known shapes and fail on corrupt data', () => {
     aiReviewChanges: false,
     codeChips: true,
     showServerStatus: false,
+    formatOnSave: true,
     localePreference: 'system',
     httpCacheCleanupVersion: 0,
   });
+  // Format on save is on unless the person turned it off, and their off is kept.
+  assert.equal(parseSettings({ sound: true, formatOnSave: false }).formatOnSave, false);
   assert.equal(parseSettings({ sound: true, appsPersonHidden: true }).appsPersonHidden, true);
   assert.equal(parseSettings({ sound: true, aiAskBeforeTrust: true }).aiAskBeforeTrust, true);
   assert.throws(() => parseSettings({ sound: true, aiAskBeforeTrust: 'yes' }), /boolean/);
@@ -327,6 +331,7 @@ test('disk parsers validate known shapes and fail on corrupt data', () => {
       aiReviewChanges: false,
       codeChips: true,
       showServerStatus: false,
+      formatOnSave: true,
       localePreference: 'system',
       httpCacheCleanupVersion: 0,
     },

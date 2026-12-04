@@ -64,6 +64,7 @@ export const messages = {
   'props.chipKind.imageFrom': 'صورة من {file}',
   'props.chipKind.link': 'رابط',
   'props.chipKind.list': 'قائمة',
+  'props.chipKind.markup': 'ترميز',
   'props.chipKind.listOf': {
     zero: 'قائمة فارغة',
     one: 'قائمة بعنصر واحد',
@@ -314,6 +315,8 @@ export const messages = {
   'props.element.looseText': 'نص بجانب العناصر الفرعية أدناه',
   'props.element.resetHint': 'انقر مع ⌥ لإعادة الضبط إلى الافتراضي',
   'props.element.settings': 'الإعدادات',
+  'props.entry.chooseA': 'اختر {name}',
+  'props.entry.chooseAn': 'اختر {name}',
   'props.field.actionInCode': 'إجراء، مضبوط في الشيفرة',
   'props.field.chooseColor': 'اختر اللون لـ {name}',
   'props.field.clickForOptions': 'انقر للاطلاع على الخيارات',
@@ -774,4 +777,7 @@ export const messages = {
   'props.templateCode.declares': 'تُعرّف',
   'props.templateCode.title': 'الشيفرة',
   'props.textConnect.disconnectHint': 'انقر للفصل، أو انقر مع ⌥ للفصل فورًا',
+  'props.typed.bindToData': 'ربط بالبيانات…',
+  'props.typed.expects': 'المتوقَّع:',
+  'props.typed.noEntries': 'لا توجد مدخلات للاختيار في {collection}',
 } as const satisfies CatalogOf<MessageKey>;

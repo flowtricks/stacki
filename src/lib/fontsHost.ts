@@ -2,6 +2,7 @@
 // (src/ipc/fontsBridge.ts). The screen knows nothing else about its host. What the person may do arrives here
 // too, from their role; the host's own checks are what hold.
 import type { FontCatalog, OnlinePreviewRequest } from '../../shared/properties/fonts/fontCatalog';
+import type { CatalogRequest, PackageFonts } from '../../shared/properties/fonts/fontProviderRequests';
 import type { FontChangeRequest, FontFileSampleRequest, FontRecoverRequest, FontSample, FontSampleRequest } from '../../shared/properties/fonts/fontChanges';
 import type {
   FontInspection,
@@ -42,14 +43,18 @@ export interface FontsHost {
   readonly change: (request: FontChangeRequest) => Promise<FontsResult<FontsChanged>>;
   /** Puts back, or forgets, a change a crash left half written. */
   readonly recover: (request: FontRecoverRequest) => Promise<FontsResult<FontsChanged>>;
-  /** Fontsource's list of families, downloaded by the host once the person agreed to contact Fontsource. */
-  readonly catalog: () => Promise<FontsResult<FontCatalog>>;
+  /** A provider's list of families, downloaded by the host once the person agreed to contact that provider. */
+  readonly catalog: (request: CatalogRequest) => Promise<FontsResult<FontCatalog>>;
+  /** The font packages the project lists, for the npm provider; nothing is fetched. */
+  readonly packageFonts: () => Promise<FontsResult<PackageFonts>>;
   /** One face of a catalog family, as checked bytes. */
   readonly onlinePreview: (request: OnlinePreviewRequest) => Promise<FontsResult<{ readonly bytes: Uint8Array }>>;
   /** A configured font's own files, to draw it in itself. */
   readonly sample: (request: FontSampleRequest) => Promise<FontsResult<FontSample>>;
   /** A font file in the project that is not set up yet, read by the separate reading process, to draw it in itself. */
   readonly fileSample: (request: FontFileSampleRequest) => Promise<FontsResult<FontSample>>;
+  /** Opens the Packages screen, where a font package is added; undefined where the host has none. */
+  readonly openPackages: (() => void) | undefined;
   /** Shows a project file in the Files panel, at a line when given; undefined where the host has no Files panel. */
   readonly openFile: ((file: string, line: number | undefined) => void) | undefined;
   /** Hands the app an undo step for a change that was written. */

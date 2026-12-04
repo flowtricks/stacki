@@ -165,7 +165,7 @@ export function ContextRing({
                   type="button"
                   className="ai-ring-compact"
                   disabled={blocked !== undefined}
-                  title={blocked ?? translate('ai.context.compact.title')}
+                  data-tooltip={blocked ?? translate('ai.context.compact.title')}
                   onClick={() => {
                     close();
                     void compactChat(chat);

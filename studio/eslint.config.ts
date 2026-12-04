@@ -4,6 +4,7 @@ import tseslint from 'typescript-eslint';
 // vendored with the shared source (scripts/shared-source.json) and imports types
 // only, so it loads here on its own.
 import { noNativeSelect } from './vendor/stacki/scripts/eslintPlugin/noNativeSelect.mts';
+import { noNativeTitle } from './vendor/stacki/scripts/eslintPlugin/noNativeTitle.mts';
 export default tseslint.config(
   {
     ignores: ['vendor/**', 'test/fixtures/**', '.studio/**', 'dist/**', 'node_modules/**', '**/test-results/**', '**/.wrangler/**'],
@@ -27,8 +28,8 @@ export default tseslint.config(
     // The editor and the stacki.build demo choose from lists with the custom
     // dropdown (vendor/stacki/src/ui/Dropdown.tsx), never a native <select>.
     files: ['src/**/*.{ts,tsx}', 'demo/**/*.{ts,tsx}'],
-    plugins: { stacki: { rules: { 'no-native-select': noNativeSelect } } },
-    rules: { 'stacki/no-native-select': 'error' },
+    plugins: { stacki: { rules: { 'no-native-select': noNativeSelect, 'no-native-title': noNativeTitle } } },
+    rules: { 'stacki/no-native-select': 'error', 'stacki/no-native-title': 'error' },
   },
   {
     files: ['src/**/*.ts', 'src/**/*.tsx', 'scripts/**/*.ts', 'test/**/*.ts'],

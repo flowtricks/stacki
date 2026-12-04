@@ -93,7 +93,14 @@ const check = (what, condition, detail) => {
   // ── What it refuses to answer ─────────────────────────────────────────────
   // A value in a panel reads as fact. Guessing one is worse than leaving it
   // to the type, which at least says it doesn't know.
-  const unsure = (props, why) => check(why, got(props) === undefined || !(Object.keys(props)[0] in (got(props) || {})), JSON.stringify(got(props)));
+  // What it cannot work out is kept as the code it is (a `code` marker the picker shows as "set in code"),
+  // never as a guessed value.
+  const asCode = (value) => value !== null && typeof value === 'object' && value.__stacki === 'code';
+  const unsure = (props, why) => {
+    const answer = got(props);
+    const name = Object.keys(props)[0];
+    check(why, answer === undefined || !(name in answer) || asCode(answer[name]), JSON.stringify(answer));
+  };
   unsure({ meta: expr('formatDate(project.data.date)') }, 'a call is not worked out');
   unsure({ heading: expr('mystery.title') }, 'nor is a name the page never had');
   unsure({ href: expr('`/x/${mystery.id}`') }, 'one unknown piece leaves the whole string unsaid');
@@ -104,8 +111,8 @@ const check = (what, condition, detail) => {
     JSON.stringify(got({ '...rest': expr('card') })),
   );
   check(
-    'an instance with nothing knowable answers undefined, not an empty object',
-    got({ meta: expr('helper()') }) === undefined,
+    'an instance with nothing knowable answers only code, never an empty object or a guess',
+    asCode(got({ meta: expr('helper()') })?.meta),
     JSON.stringify(got({ meta: expr('helper()') })),
   );
   check('and so does a node with no props at all', resolveInstanceProps({ kind: 'component' }, PAGE) === undefined);

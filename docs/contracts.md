@@ -4071,20 +4071,6 @@ collision, and for `filesystem` the system's error code; never a path or file co
   code); an older commit needs `code:edit` or `component:edit`, and the History panel hides Put it back from other roles.
 - **Access.** The panel follows `code:edit` (`src/lib/roleAccess.ts`). Its shortcut is ⌥F. Studio has no Files panel yet.
 
-## Code formatting
-
-`shared/ipc/formatting.ts` is how an editor formats text with the open project's own formatter (docs/formatting.md).
-`format:text` takes the project, a project-relative `ExplorerPath` the text is formatted as, and the text (at most
-`FORMAT_LIMITS.inputCharsMax`); it answers `{ ok, value: { text } }` or `{ ok: false, error: { code, detail? } }`, never a
-throw, so a save that formats first always goes on. `format:info` answers the setting, what detection found, what runs
-(`resolved`), the code style, the extensions it formats and the formatters installed. Main accepts only the project it has
-open (`explorerRoot`), runs the project's installed package's own bin under the resolved Node with the text on stdin,
-bounded in time, output and concurrent runs, and parses stdout as strict UTF-8 text. The renderer parses both replies
-(`parseFormatTextReply`, `parseFormatInfo`). The per-project choice is the metadata kind `formatting`
-(`.stacki/formatting.json`, `shared/properties/formatting/formattingSetting.ts`). Studio maps the format service
-(`src/ui/codeFormat/formatCode.ts` and its store and words) to modules that answer `unavailable`, and shows Format disabled with a tooltip. `project:createAstro` and
-`project:createStarter` take an optional `formatter` (`CreateFormatter`, default `prettier`).
-
 ## Code intelligence
 
 `shared/ipc/codeIntel.ts` is what a full code editor may ask about its file (suggestions, a
@@ -4114,3 +4100,43 @@ Without installed dependencies only mistakes in the writing itself are reported.
 and `.mdx` components are typed as taking any props. `public/` is taken to be the public folder,
 since reading another from `astro.config` would mean running it. Studio has no intelligence process:
 its editors pass no extension and are unchanged.
+
+### Formatting with the project's Prettier
+
+`code:format` (same file, `CodeFormatRequest` and `CodeFormatReply`) asks for the Files editor's text formatted by
+the project's own Prettier. The request is the project, the file's path inside it and the editor's whole text, bounded
+by `CODE_INTEL_LIMITS.documentCharsMax`; the reply is the formatted text or why there is none: `unchanged`,
+`no-prettier`, `ignored` (named in the project's `.prettierignore`), `unsupported` (no parser or installed plugin
+reads this kind of file), `syntax` (with the line Prettier names, counted from 1, when it names one) or `failed`.
+Main and the renderer both parse the reply.
+
+The work runs in a fresh utility process per request (`electron/lib/codeFormat/`), stopped after
+`CODE_FORMAT_LIMITS.timeoutMs`, because a project's Prettier and its plugins are the project's code: it never runs
+in main. A project uses Prettier when its `package.json` lists `prettier` in `dependencies` or `devDependencies`,
+and that Prettier is loaded from the project's `node_modules`; Stacki ships none. Its config, `.editorconfig`,
+plugins and `.prettierignore` decide the result, as the project's `prettier` command would.
+
+Format acts only on code shown in a code editor (the Files editor and the Code panel, `src/ui/useCodeFormat.ts`):
+Shift+Option+F is a binding of the editor (`CodeEditor`'s `onFormat`), so it acts only while that editor has the
+cursor, and both editors offer Format in their right-click menu. The renderer applies a formatted text as one
+undoable edit of only the changed lines (`lineChanges`, `src/lib/lineDiff.ts`), and only when nothing was typed while
+Prettier ran; in the Code panel that edit takes the path of a typed edit. Format on save (`formatOnSave`,
+`shared/ipc/preferences.ts`, on by default) formats before Cmd+S or Save in the Files editor; a save from closing or
+switching files, the Code panel's own saves as you type, and every edit made on the visual canvas write the text as
+it is. A failed format never stops a save. The
+channel is outside the Design mode fence, like `codeIntel:request`. Studio has no Format.
+
+### The project's formatter
+
+`code:format` formats with the formatter the project uses (docs/formatting.md): main asks `routeCodeFormat`
+(`electron/project/formatting/formatService.ts`) first. Prettier goes to the utility process above; Biome and Vite+ run
+their package's own bin with the text on stdin (`formatRunner.ts`, bounded in time and output without capping the
+file); the rest is answered at once with four more replies: `off` (No formatter chosen for the project), `not-installed`
+(with the formatter's name), `other-formatter` (dprint or deno fmt, named) and `needs-astro-plugin` (an `.astro` file,
+Prettier without `prettier-plugin-astro` in its config). `shared/ipc/formatting.ts` adds `format:info` (the setting,
+what detection found, what runs, the code style, the extensions, the formatters installed, `prettierAstro`) and
+`format:addAstroSupport` (install the plugin with the project's manager through the safe installer, then register it
+in the config's own form, or return the lines to add to a config written as code). Both replies are parsed in the
+renderer. The per-project choice is the metadata kind `formatting` (`.stacki/formatting.json`).
+`project:createAstro` and `project:createStarter` take an optional `formatter` (`CreateFormatter`, default
+`prettier`).

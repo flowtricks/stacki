@@ -691,6 +691,7 @@ test('the saved preference is read once from the desktop bridge, and a failure k
         aiReviewChanges: false,
         codeChips: false,
         showServerStatus: false,
+        formatOnSave: false,
       };
     },
   };

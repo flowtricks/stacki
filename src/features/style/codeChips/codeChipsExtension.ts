@@ -556,8 +556,8 @@ class ChipWidget extends WidgetType {
         this.press(view, element);
       }
     });
-    if (!element.hasAttribute('title')) {
-      element.title = this.face.label;
+    if (!element.hasAttribute('data-tooltip')) {
+      element.dataset['tooltip'] = this.face.label;
     }
     // A press opens the chip's editor and leaves the caret and the selection where they were.
     element.addEventListener('mousedown', (event) => {

@@ -217,7 +217,7 @@ test('in a component: fitting props, CMS data, and a new prop bound in one undo 
   );
   assert.equal(name.getAttribute('aria-invalid'), 'true', 'the Name takes the error look');
   assert.ok(byText('Create').disabled);
-  assert.equal(byText('Create').title, 'This component already has a title property.', 'the disabled button says why');
+  assert.equal(byText('Create').getAttribute('data-tooltip'), 'This component already has a title property.', 'the disabled button says why');
   toasts.uninstall();
   await type(name, 'label');
   await type(document.querySelector('.new-prop-form textarea[aria-label="Tooltip"]'), 'The link’s label');
@@ -369,7 +369,7 @@ test('an attribute name the tag does not take is explained by a tooltip beside N
       React.createElement(modules.AttributesSection, { node: anchor, names: ['data-label'], bindContext: {}, tag: 'a', onSetProp() {}, onRenameProp() {} }),
     ),
   );
-  await click(container.querySelector('.props-label-row button[title="Add attribute"]'));
+  await click(container.querySelector('.props-label-row button[data-tooltip="Add attribute"]'));
   const input = document.querySelector('.attr-editor-row input');
   await type(input, 'required');
   const tip = () => document.querySelector('.attr-editor-row .prop-tip-icon')?.getAttribute('aria-label');

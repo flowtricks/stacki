@@ -125,7 +125,7 @@ function ProviderForm({
           type="button"
           className="ghost mcp-form-back"
           aria-label={translate('settings.mcp.cancel')}
-          title={translate('settings.mcp.cancel')}
+          data-tooltip={translate('settings.mcp.cancel')}
           onClick={onDone}
         >
           <ChevronLeftIcon size={14} />
@@ -187,7 +187,7 @@ function ProviderForm({
                 className="ghost"
                 aria-pressed={visible}
                 aria-label={translate(visible ? 'settings.mcp.value.hide' : 'settings.mcp.value.show', { name: secret.name })}
-                title={translate(visible ? 'settings.mcp.value.hide' : 'settings.mcp.value.show', { name: secret.name })}
+                data-tooltip={translate(visible ? 'settings.mcp.value.hide' : 'settings.mcp.value.show', { name: secret.name })}
                 onClick={() =>
                   setShown((current) => {
                     const next = new Set(current);

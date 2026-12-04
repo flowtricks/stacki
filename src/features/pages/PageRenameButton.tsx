@@ -10,7 +10,7 @@ export function PageRenameButton({ kind, rename }: { readonly kind: 'page' | 'fo
     rename();
   };
   return (
-    <button className="row-action rename-action" title={label} aria-label={label} onClick={click}>
+    <button className="row-action rename-action" data-tooltip={label} aria-label={label} onClick={click}>
       <PencilIcon size={12} />
     </button>
   );

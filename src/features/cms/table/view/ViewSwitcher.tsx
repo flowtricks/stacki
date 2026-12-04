@@ -50,7 +50,7 @@ export function ViewSwitcher(props: { readonly state: TableViewState; readonly o
               <button
                 type="button"
                 className="ghost cms-grid-icon-button"
-                title={translate('cmsGrid.view.rename')}
+                data-tip={translate('cmsGrid.view.rename')}
                 aria-label={translate('cmsGrid.view.renameNamed', { name: view.name })}
                 onClick={() => setRenaming(view.id)}
               >
@@ -60,7 +60,7 @@ export function ViewSwitcher(props: { readonly state: TableViewState; readonly o
                 type="button"
                 className="ghost cms-grid-icon-button"
                 disabled={full}
-                title={translate('cmsGrid.view.duplicate')}
+                data-tip={translate('cmsGrid.view.duplicate')}
                 aria-label={translate('cmsGrid.view.duplicateNamed', { name: view.name })}
                 onClick={() => state.duplicate(view.id, nextName(translate('cmsGrid.view.copyName', { name: view.name })))}
               >
@@ -70,7 +70,7 @@ export function ViewSwitcher(props: { readonly state: TableViewState; readonly o
                 type="button"
                 className="ghost cms-grid-icon-button"
                 disabled={state.views.length <= 1}
-                title={translate('cmsGrid.view.delete')}
+                data-tip={translate('cmsGrid.view.delete')}
                 aria-label={translate('cmsGrid.view.deleteNamed', { name: view.name })}
                 onClick={() =>
                   void confirmDialog({
@@ -110,7 +110,7 @@ export function ViewSwitcher(props: { readonly state: TableViewState; readonly o
           disabled={full}
           placeholder={translate('cmsGrid.view.addPlaceholder')}
           aria-label={translate('cmsGrid.view.add')}
-          title={full ? translate('cmsGrid.view.tooMany', { count: CMS_VIEWS_LIMITS.viewsMax }) : undefined}
+          data-tip={full ? translate('cmsGrid.view.tooMany', { count: CMS_VIEWS_LIMITS.viewsMax }) : undefined}
           onChange={(event) => setName(event.target.value)}
         />
       </form>

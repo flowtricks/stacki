@@ -1,5 +1,6 @@
 import type { FontInspection, FontPlan, FontsChanged, FontsResult, FontsState } from '../properties/fonts/fontsContract';
 import type { FontCatalog } from '../properties/fonts/fontCatalog';
+import type { PackageFonts } from '../properties/fonts/fontProviderRequests';
 import type { FontSample } from '../properties/fonts/fontChanges';
 import type { LiteralChanged, LiteralPlan, SettingTrace, TraceResult } from '../properties/settingTrace/settingTraceContract';
 import type { RedirectsChanged, RedirectsPlan, RedirectsResult, RedirectsSource, RedirectsState } from '../properties/redirects/redirectsContract';
@@ -17,7 +18,7 @@ import type { PendingStyleMove, StyleMoveResolution } from '../properties/styleM
 import type { AiResults } from './aiChat';
 import type { ClaudeBillingReply } from './claudeBillingChannel';
 import type { AgentResults } from './projectAgentChannels';
-import type { CodeIntelReply } from './codeIntel';
+import type { CodeFormatReply, CodeIntelReply } from './codeIntel';
 import type { FileExplorerResults, FileGitState } from './fileExplorer';
 import type { FormattingResults } from './formattingChannels';
 import type { DesignSessionResults } from './designSession'; // Design mode (experimental): docs/design-mode/REMOVE.md
@@ -187,6 +188,7 @@ export type WirePageEdit =
 export interface IpcResults extends AiResults, AgentResults, FileExplorerResults, FormattingResults, DesignSessionResults {
   readonly 'ai:billing': ClaudeBillingReply;
   readonly 'codeIntel:request': CodeIntelReply;
+  readonly 'code:format': CodeFormatReply;
   readonly 'project:createDefaultsCanvas': { readonly file: string };
   readonly 'project:removeDefaultsCanvas': undefined;
   readonly 'instructions:create': InstructionWriteResult;
@@ -811,6 +813,7 @@ export interface IpcResults extends AiResults, AgentResults, FileExplorerResults
   readonly 'fonts:change': FontsResult<FontsChanged>;
   readonly 'fonts:recover': FontsResult<FontsChanged>;
   readonly 'fonts:catalog': FontsResult<FontCatalog>;
+  readonly 'fonts:packageFonts': FontsResult<PackageFonts>;
   readonly 'fonts:onlinePreview': FontsResult<{ readonly bytes: Uint8Array }>;
   readonly 'fonts:sample': FontsResult<FontSample>;
   readonly 'fonts:fileSample': FontsResult<FontSample>;

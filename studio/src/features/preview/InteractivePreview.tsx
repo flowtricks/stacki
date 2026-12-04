@@ -241,7 +241,7 @@ export function PreviewButton({ preview }: { readonly preview: InteractivePrevie
     <button
       type="button"
       className={`titlebar-btn preview-btn ${preview.active ? 'on' : ''}`}
-      title={label}
+      data-tooltip={label}
       aria-label={label}
       aria-pressed={preview.active}
       onClick={preview.toggle}

@@ -50,7 +50,7 @@ export function ViewBar(props: {
       className={`ghost cms-grid-bar-button${state.on ? ' is-on' : ''}${props.panel === panel ? ' is-open' : ''}`}
       aria-expanded={props.panel === panel}
       aria-haspopup="dialog"
-      title={label}
+      data-tip={label}
       aria-label={label}
       onClick={() => props.onPanel(props.panel === panel ? undefined : panel)}
     >
@@ -72,7 +72,7 @@ export function ViewBar(props: {
         className={`ghost cms-grid-bar-button cms-grid-view-button${props.panel === 'views' ? ' is-open' : ''}`}
         aria-expanded={props.panel === 'views'}
         aria-haspopup="dialog"
-        title={translate('cmsGrid.view.title')}
+        data-tip={translate('cmsGrid.view.title')}
         onClick={() => props.onPanel(props.panel === 'views' ? undefined : 'views')}
       >
         <TableViewIcon size={12} />
@@ -92,7 +92,7 @@ export function ViewBar(props: {
           }
         }}
         className="ghost cms-grid-bar-button"
-        title={translate('cmsGrid.height.title')}
+        data-tip={translate('cmsGrid.height.title')}
         aria-label={translate('cmsGrid.height.title')}
         aria-haspopup="menu"
         onClick={() => setHeightOpen((open) => !open)}
@@ -106,13 +106,13 @@ export function ViewBar(props: {
           role="img"
           tabIndex={0}
           aria-label={translate('cmsGrid.bar.partial', { read: props.readCount.read, total: props.readCount.total })}
-          title={translate('cmsGrid.bar.partial', { read: props.readCount.read, total: props.readCount.total })}
+          data-tip={translate('cmsGrid.bar.partial', { read: props.readCount.read, total: props.readCount.total })}
         >
           <HelpCircleIcon size={12} />
         </span>
       )}
       {state.dirty && (
-        <span className="cms-grid-unsaved" title={state.blocked === undefined ? translate('cmsGrid.view.unsavedHint') : state.blocked}>
+        <span className="cms-grid-unsaved" data-tip={state.blocked === undefined ? translate('cmsGrid.view.unsavedHint') : state.blocked}>
           <span className="cms-grid-unsaved-dot" aria-hidden="true" />
           <button type="button" className="ghost" onClick={state.revert}>
             {translate('cmsGrid.view.revert')}

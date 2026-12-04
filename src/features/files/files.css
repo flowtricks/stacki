@@ -298,7 +298,10 @@
   display: flex;
   flex-direction: column;
 }
-.files-editor-body > .cm-host {
+/* The right-click Format menu's wrapper (FileEditorView.tsx) is `display: contents`, so the editor still lays out as the
+   body's child, but a child combinator sees the wrapper: both parents are named. */
+.files-editor-body > .cm-host,
+.files-editor-body > .files-editor-menu-area > .cm-host {
   flex: 1;
   min-height: 0;
 }
@@ -323,7 +326,8 @@
   object-fit: contain;
   background: repeating-conic-gradient(var(--bg-hover) 0% 25%, transparent 0% 50%) 50% / 16px 16px;
 }
-.files-editor-body > .cm-host .cm-editor {
+.files-editor-body > .cm-host .cm-editor,
+.files-editor-body > .files-editor-menu-area > .cm-host .cm-editor {
   height: 100%;
 }
 

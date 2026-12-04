@@ -268,7 +268,7 @@ function SettingField(props: {
           className="apps-icon-button"
           aria-label={revealed ? translate('apps.settings.hideNamed', { name: setting.label }) : translate('apps.settings.showNamed', { name: setting.label })}
           aria-pressed={revealed}
-          title={revealed ? translate('apps.settings.hide') : translate('apps.settings.show')}
+          data-tooltip={revealed ? translate('apps.settings.hide') : translate('apps.settings.show')}
           onClick={() => setRevealed((current) => !current)}
         >
           {revealed ? <HideIcon size={13} /> : <PreviewIcon size={13} />}

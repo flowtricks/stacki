@@ -1,0 +1,119 @@
+{
+ "abeezee": {
+  "variants": {
+   "latin": 2,
+   "latin-ext": 2
+  },
+  "isVariable": false,
+  "styles": [
+   "italic",
+   "normal"
+  ],
+  "weights": [
+   400
+  ],
+  "familyName": "ABeeZee",
+  "defSubset": "latin",
+  "category": "sans-serif"
+ },
+ "inter": {
+  "variants": {
+   "greek": 18,
+   "latin": 18,
+   "cyrillic": 18,
+   "greek-ext": 18,
+   "latin-ext": 18,
+   "vietnamese": 18,
+   "cyrillic-ext": 18
+  },
+  "isVariable": true,
+  "styles": [
+   "italic",
+   "normal"
+  ],
+  "weights": [
+   100,
+   200,
+   300,
+   400,
+   500,
+   600,
+   700,
+   800,
+   900
+  ],
+  "familyName": "Inter",
+  "defSubset": "latin",
+  "category": "sans-serif"
+ },
+ "playfair-display": {
+  "variants": {
+   "latin": 12,
+   "cyrillic": 12,
+   "latin-ext": 12,
+   "vietnamese": 12
+  },
+  "isVariable": true,
+  "styles": [
+   "italic",
+   "normal"
+  ],
+  "weights": [
+   400,
+   500,
+   600,
+   700,
+   800,
+   900
+  ],
+  "familyName": "Playfair Display",
+  "defSubset": "latin",
+  "category": "serif"
+ },
+ "roboto-mono": {
+  "variants": {
+   "greek": 14,
+   "latin": 14,
+   "cyrillic": 14,
+   "latin-ext": 14,
+   "vietnamese": 14,
+   "cyrillic-ext": 14
+  },
+  "isVariable": true,
+  "styles": [
+   "italic",
+   "normal"
+  ],
+  "weights": [
+   100,
+   200,
+   300,
+   400,
+   500,
+   600,
+   700
+  ],
+  "familyName": "Roboto Mono",
+  "defSubset": "latin",
+  "category": "monospace"
+ },
+ "lobster": {
+  "variants": {
+   "latin": 1,
+   "cyrillic": 1,
+   "latin-ext": 1,
+   "vietnamese": 1,
+   "cyrillic-ext": 1
+  },
+  "isVariable": false,
+  "styles": [
+   "normal"
+  ],
+  "weights": [
+   400
+  ],
+  "familyName": "Lobster",
+  "defSubset": "latin",
+  "category": "display"
+ }
+}

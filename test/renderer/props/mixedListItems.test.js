@@ -184,7 +184,7 @@ test('a list of words and images: each row shows its kind, an image its picture 
   const noAlt = all[4].querySelector('.list-field-text .list-field-blank');
   assert.ok(noAlt, 'an image without alt text says so, muted');
   assert.equal(noAlt.textContent, 'No alt text');
-  assert.match(noAlt.title, /screen readers/, 'and explains it in a tooltip');
+  assert.match(noAlt.getAttribute('data-tooltip'), /screen readers/, 'and explains it in a tooltip');
   assert.equal(all[4].querySelectorAll('p').length, 0, 'never a paragraph appended to the row');
   assert.equal(icon(all[5]) ?? undefined, undefined, 'a row of code names no kind');
 });

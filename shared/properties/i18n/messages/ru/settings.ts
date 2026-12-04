@@ -327,6 +327,9 @@ export const messages = {
   'settings.editor.code.chips.info':
     'Переменные, easing, тени, градиенты и clip-path в CSS-коде показываются как чипы, открывающие свои редакторы. Выключено: обычный CSS.',
   'settings.editor.code.chips.label': 'Показывать CSS-чипы в коде',
+  'settings.editor.code.formatOnSave.info':
+    'При сохранении файла из редактора кода Prettier проекта сначала форматирует его по настройкам проекта. Проекты без Prettier сохраняют текст как есть. Изменения на холсте никогда не переформатируются.',
+  'settings.editor.code.formatOnSave.label': 'Форматировать Prettier при сохранении',
   'settings.editor.loading': 'Загрузка настроек…',
   'settings.editor.preferences': 'Настройки приложения',
   'settings.editor.privacy.hideDetails.info': 'Приложения видят только ID для каждого проекта, а не ваше имя в Git, адрес эл. почты или аккаунт GitHub.',
@@ -764,6 +767,9 @@ export const messages = {
   'settings.hosted.mcp.info':
     'Серверы MCP хранятся в файле .mcp.json проекта, который читают агенты на вашем компьютере. Studio на хостинге пока не может их показывать или изменять.',
   'settings.hosted.mcp.line': 'Пока недоступно в Studio на хостинге. Используйте Stacki Desktop.',
+  'settings.hosted.packages.info':
+    'Пакеты устанавливаются на компьютере, который собирает сайт. Добавляйте, обновляйте и удаляйте их в Stacki Desktop, опубликуйте, затем разверните Studio заново.',
+  'settings.hosted.packages.line': 'Недоступно в Studio на хостинге. Используйте Stacki Desktop.',
   'settings.hosted.secrets.info':
     'Секреты хранятся в файле .env проекта, который никогда не коммитится, поэтому Studio на хостинге не может их читать или изменять.',
   'settings.hosted.secrets.line': 'Недоступно в Studio на хостинге. Используйте Stacki Desktop.',

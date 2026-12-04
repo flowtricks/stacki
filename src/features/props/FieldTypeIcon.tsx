@@ -9,6 +9,7 @@
 import type { PropField } from '../../../shared/properties/propSchema';
 import { ComponentPropertiesIcon, ElementSlotIcon, FieldListIcon } from '../../ui/Icons';
 import { CHIP_KIND_ICONS } from '../../ui/chipKind/chipIcons';
+import { IMAGE_LIMITS, isImageType } from '../../editor/imagePropDefault';
 
 /**
  * The type a field's icon is drawn for. A prop that holds a list (`string[]`,
@@ -17,9 +18,16 @@ import { CHIP_KIND_ICONS } from '../../ui/chipKind/chipIcons';
  * the list's, not code's; an object (`codeKind: 'object'`) and a value only
  * code can give keep their own.
  */
-export function fieldIconType(field: Pick<PropField, 'type' | 'codeKind'>): string {
+export function fieldIconType(field: Pick<PropField, 'type' | 'codeKind'> & { readonly typeText?: string | undefined }): string {
   if (field.type === 'code' && field.codeKind === undefined) {
     return 'list';
+  }
+  // An image typed as Astro's ImageMetadata wears the image icon, never the unknown one.
+  const typeText = field.typeText ?? '';
+  if (typeText.length <= IMAGE_LIMITS.sourceCharsMax) {
+    if (isImageType(typeText)) {
+      return 'image';
+    }
   }
   return field.type;
 }
@@ -33,6 +41,10 @@ export function FieldTypeIcon({ type, name, size = 12 }: { readonly type: string
   switch (type) {
     case 'list':
       return <FieldListIcon size={size} className={className} />;
+    case 'image': {
+      const Icon = CHIP_KIND_ICONS.image;
+      return <Icon size={size} className={className} />;
+    }
     case 'number': {
       const Icon = CHIP_KIND_ICONS.number;
       return <Icon size={size} className={className} />;

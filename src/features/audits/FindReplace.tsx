@@ -145,7 +145,7 @@ export function FindReplace(props: Pick<AuditsPanelProps, 'project' | 'fixDeps' 
     <div className="audits-find">
       <div className="audits-find-header">
         <h3 className="audits-find-title">{translate('auditsUi.find.title')}</h3>
-        <button className="ghost audits-icon-button" aria-label={translate('ui.close')} title={translate('ui.close')} onClick={props.onClose}>
+        <button className="ghost audits-icon-button" aria-label={translate('ui.close')} data-tooltip={translate('ui.close')} onClick={props.onClose}>
           <CloseIcon size={14} />
         </button>
       </div>
@@ -196,7 +196,7 @@ export function FindReplace(props: Pick<AuditsPanelProps, 'project' | 'fixDeps' 
         onPick={setScope}
       />
       <div className="audits-find-foot">
-        <span className="audits-find-status" role="status" title={status}>
+        <span className="audits-find-status" role="status" data-tooltip={status}>
           {status}
         </span>
         <button className="audits-secondary" disabled={pattern === undefined || busy} onClick={() => void search()}>
@@ -224,7 +224,7 @@ export function FindReplace(props: Pick<AuditsPanelProps, 'project' | 'fixDeps' 
                   className="list-item audits-row audits-occurrence-row"
                   role="button"
                   tabIndex={0}
-                  title={match.value}
+                  data-tooltip={match.value}
                   onClick={() => props.onReveal(result.file, match.path, undefined)}
                 >
                   <span className="label audits-title">{snippet(match.value, query)}</span>
@@ -277,7 +277,7 @@ export function FindReplace(props: Pick<AuditsPanelProps, 'project' | 'fixDeps' 
             <div
               key={match.keys.join('.')}
               className="list-item audits-row audits-occurrence-row"
-              title={match.value}
+              data-tooltip={match.value}
               onClick={() => props.onReveal(entry.rel, undefined, undefined)}
             >
               <span className="label audits-title">{snippet(match.value, query)}</span>
@@ -297,7 +297,7 @@ function Toggle(props: { readonly title: string; readonly on: boolean; readonly 
       className={`audits-toggle ${props.on ? 'on' : ''}`}
       aria-pressed={props.on}
       aria-label={props.title}
-      title={props.title}
+      data-tooltip={props.title}
       onClick={props.onToggle}
     >
       {props.children}

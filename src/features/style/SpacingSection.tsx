@@ -63,7 +63,7 @@ export function SpacingCenterButton({ read, busy, setProp, clearProp }: { read: 
       type="button"
       className={`embed-editor_spacing-center ${centered ? 'is-active' : ''}`}
       disabled={busy}
-      title={translate('style.spacingSection.centerTitle')}
+      data-tooltip={translate('style.spacingSection.centerTitle')}
       aria-label={translate('style.spacingSection.centerAria')}
       aria-pressed={centered}
       onClick={toggle}

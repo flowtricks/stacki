@@ -124,7 +124,8 @@ function stand(state) {
     openFile: (file) => window.opened.push(['files', file]),
     openCode: (file, line) => window.opened.push(['code', file, line]),
     openSitemapSettings: () => window.opened.push(['sitemap']),
-    openSiteSettings: undefined,
+    openWebAddress: undefined,
+    openRobotsSettings: undefined,
     watch: () => () => {},
   };
 }
@@ -183,6 +184,13 @@ window.steps = (() => {
       if (row === null) { return undefined; }
       const box = row.querySelector('.robots-name').getBoundingClientRect();
       return { x: Math.round(box.left + 4), y: Math.round(box.top + box.height / 2) };
+    },
+    // Waits until the browser has the row under the pointer and its hover fill has finished any transition, so the
+    // fill read next is the one a person sees, not a frame of the fade in.
+    async hovered(key) {
+      const row = await window.until(() => document.querySelector('[data-robots-row="' + key + '"]:hover'));
+      await settled();
+      return Boolean(row);
     },
     hoverFill(key) {
       const row = document.querySelector('[data-robots-row="' + key + '"]');
@@ -482,7 +490,7 @@ app.whenReady().then(async () => {
           const point = await host('window.steps.rowPoint("crawler:Claude-User")');
           if (point !== undefined) {
             pointAt(point);
-            await host('new Promise((resolve) => setTimeout(resolve, 900))');
+            await host('window.steps.hovered("crawler:Claude-User")');
             extra.hover = await host('window.steps.hoverFill("crawler:Claude-User")');
             await shoot(stem + '-hover', width);
             pointAt({ x: width + 200, y: 5 });

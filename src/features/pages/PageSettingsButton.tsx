@@ -11,7 +11,7 @@ export function PageSettingsButton({ open }: { readonly open: () => void }) {
     open();
   };
   return (
-    <button className="row-action settings-action" title={label} aria-label={label} onClick={click}>
+    <button className="row-action settings-action" data-tooltip={label} aria-label={label} onClick={click}>
       <GearIcon size={12} />
     </button>
   );

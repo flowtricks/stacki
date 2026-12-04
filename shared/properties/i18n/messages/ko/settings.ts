@@ -284,6 +284,9 @@ export const messages = {
   'settings.editor.ai.trackChanges.label': 'AI 변경 전후 스냅샷',
   'settings.editor.code.chips.info': 'CSS 코드의 변수, 이징, 그림자, 그라디언트, clip-path가 편집기를 여는 칩으로 표시됩니다. 끄면 일반 CSS로 표시됩니다.',
   'settings.editor.code.chips.label': '코드에 CSS 칩 표시',
+  'settings.editor.code.formatOnSave.info':
+    '코드 에디터에서 파일을 저장하면 프로젝트의 Prettier가 프로젝트 설정에 따라 먼저 서식을 지정합니다. Prettier를 쓰지 않는 프로젝트는 텍스트를 그대로 저장합니다. 캔버스에서 한 편집은 다시 서식이 지정되지 않습니다.',
+  'settings.editor.code.formatOnSave.label': '저장할 때 Prettier로 서식 지정',
   'settings.editor.loading': '환경설정 불러오는 중…',
   'settings.editor.preferences': '앱 환경설정',
   'settings.editor.privacy.hideDetails.info': '앱에는 프로젝트별 ID만 표시되며 Git 이름, 이메일, GitHub 계정은 공개되지 않습니다.',
@@ -714,6 +717,9 @@ export const messages = {
   'settings.mcp.value.show': '{name} 표시',
   'settings.hosted.mcp.info': 'MCP 서버는 컴퓨터의 에이전트가 읽는 프로젝트의 .mcp.json에 있습니다. 호스팅된 Studio에서는 아직 표시하거나 편집할 수 없습니다.',
   'settings.hosted.mcp.line': '호스팅된 Studio에서는 아직 사용할 수 없습니다. Stacki Desktop을 사용하세요.',
+  'settings.hosted.packages.info':
+    '패키지는 사이트를 빌드하는 컴퓨터에 설치됩니다. Stacki Desktop에서 추가, 업데이트, 제거하고 게시한 뒤 Studio를 다시 배포하세요.',
+  'settings.hosted.packages.line': '호스팅된 Studio에서는 사용할 수 없습니다. Stacki Desktop을 사용하세요.',
   'settings.hosted.secrets.info': '시크릿은 커밋되지 않는 프로젝트의 .env 파일에 있으므로 호스팅된 Studio에서 읽거나 변경할 수 없습니다.',
   'settings.hosted.secrets.line': '호스팅된 Studio에서는 사용할 수 없습니다. Stacki Desktop을 사용하세요.',
   'settings.folders.loading': '폴더 불러오는 중…',

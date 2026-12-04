@@ -1,7 +1,6 @@
-// The formatting contract (docs/formatting.md): `format:text` formats one text as a project file at a path with the
-// project's own formatter, `format:info` says which formatter that is and the project's code style. Both sides parse:
-// main parses the request, the renderer parses the reply. A formatting failure is an expected value, never a throw, so
-// a caller (a save) can always go on without it.
+// The formatting contract beside `code:format` (shared/ipc/codeIntel.ts, docs/formatting.md): `format:info` says which
+// formatter the project uses and its code style, `format:addAstroSupport` adds Prettier's Astro plugin. The run bounds
+// and the reply of the command-line runners (Biome, Vite+) used behind `code:format` are here too. Both sides parse.
 
 import { boolean, count, optional, pathText, record, text } from '../core/boundary';
 import { assert } from '../core/assert';
@@ -114,7 +113,7 @@ export function parseFormatInfo(input: unknown): FormatInfo {
   const settingValue = record(value['setting']);
   const extensions = parseExtensions(value['extensions']);
   return {
-    setting: { formatter: parseFormatterChoice(settingValue['formatter']), formatOnSave: boolean(settingValue['formatOnSave']) },
+    setting: { formatter: parseFormatterChoice(settingValue['formatter']) },
     settingReadable: boolean(value['settingReadable']),
     detection: parseDetection(value['detection']),
     resolved: parseResolved(value['resolved']),

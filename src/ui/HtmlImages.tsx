@@ -222,7 +222,7 @@ export function HtmlImageBubble(props: {
       <input
         aria-label={translate('ui.htmlImage.alt')}
         placeholder={translate('ui.htmlImage.altPlaceholder')}
-        title={translate('ui.htmlImage.alt')}
+        data-tooltip={translate('ui.htmlImage.alt')}
         value={bubble.alt}
         maxLength={RICH_IMAGE_LIMITS.altCharsMax}
         onChange={(event) => props.onAlt(event.target.value)}
@@ -234,13 +234,13 @@ export function HtmlImageBubble(props: {
           }
         }}
       />
-      <button type="submit" className="html-tool" title={translate('ui.close')} aria-label={translate('ui.close')}>
+      <button type="submit" className="html-tool" data-tooltip={translate('ui.close')} aria-label={translate('ui.close')}>
         <CheckIcon size={13} />
       </button>
       <button
         type="button"
         className="html-tool"
-        title={translate('ui.htmlImage.replace')}
+        data-tooltip={translate('ui.htmlImage.replace')}
         aria-label={translate('ui.htmlImage.replace')}
         onClick={props.onReplace}
       >
@@ -249,7 +249,7 @@ export function HtmlImageBubble(props: {
       <button
         type="button"
         className="html-tool"
-        title={translate('ui.htmlImage.remove')}
+        data-tooltip={translate('ui.htmlImage.remove')}
         aria-label={translate('ui.htmlImage.remove')}
         onClick={props.onRemove}
       >

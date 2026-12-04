@@ -9,6 +9,7 @@ import {
 import { parseFontInspectRequest, parseFontRevertRequest, parseFontSetupRequest } from '../properties/fonts/fontsContract';
 import { parseFontChangeRequest, parseFontFileSampleRequest, parseFontRecoverRequest, parseFontSampleRequest } from '../properties/fonts/fontChanges';
 import { parseOnlinePreviewRequest } from '../properties/fonts/fontCatalog';
+import { parseCatalogRequest } from '../properties/fonts/fontProviderRequests';
 import { parseLiteralEditRequest, parseTraceRequest, parseTraceRevertRequest } from '../properties/settingTrace/settingTraceContract';
 import { parseRedirectsChangeRequest, parseRedirectsRevertRequest, parseRedirectsSaveRequest } from '../properties/redirects/redirectsContract';
 import { parseConfigChangeRequest, parseConfigRevertRequest, parseConfigSaveRequest } from '../properties/configOptions/configOptionsContract';
@@ -21,7 +22,7 @@ import {
   parsePackagesStartRequest,
 } from '../properties/packages/packagesContract';
 import { parseGeneratedRequest } from '../properties/seo/seoGenerated';
-import { parseCodeIntelRequest } from './codeIntel';
+import { parseCodeFormatRequest, parseCodeIntelRequest } from './codeIntel';
 import { parseDeepLinkAnswerRequest, parseProjectOpenLinkRequest } from './deepLinkChannel';
 import { parsePasteImageUse, parsePasteImportImages } from '../properties/pasteImport';
 import { FILE_EXPLORER_PAYLOADS } from './fileExplorer';
@@ -353,11 +354,13 @@ export const IPC_PAYLOADS = {
   ...AGENT_PAYLOADS,
   // The Files panel (shared/ipc/fileExplorer.ts).
   ...FILE_EXPLORER_PAYLOADS,
-  // Code formatting with the project's own formatter (shared/ipc/formatting.ts).
+  // The project's formatter and Prettier's Astro support (shared/ipc/formatting.ts), beside `code:format`.
   ...FORMATTING_PAYLOADS,
   ...DESIGN_SESSION_PAYLOADS, // Design mode (experimental): docs/design-mode/REMOVE.md
   // The code editor's suggestions, hover and squiggles (shared/ipc/codeIntel.ts).
   'codeIntel:request': parseCodeIntelRequest,
+  // Formatting a file with the project's own Prettier (shared/ipc/codeIntel.ts).
+  'code:format': parseCodeFormatRequest,
   'instructions:create': object({ ...project, file: parseInstructionFilePath, source: text }),
   'instructions:createFolder': object({ ...project, folder: parseInstructionPath }),
   'instructions:list': object({ ...project }),
@@ -772,7 +775,9 @@ export const IPC_PAYLOADS = {
   'fonts:previewChange': object({ ...project, request: parseFontChangeRequest }),
   'fonts:change': object({ ...project, request: parseFontChangeRequest }),
   'fonts:recover': object({ ...project, request: parseFontRecoverRequest }),
-  'fonts:catalog': object({ ...project }),
+  // Which provider's list (Fontsource's when none is named, as older callers send), and the project's font packages.
+  'fonts:catalog': object({ ...project, request: parseCatalogRequest }),
+  'fonts:packageFonts': object({ ...project }),
   'fonts:onlinePreview': object({ ...project, request: parseOnlinePreviewRequest }),
   'fonts:sample': object({ ...project, request: parseFontSampleRequest }),
   // A font file in the project that is not set up yet, drawn in itself on its row.

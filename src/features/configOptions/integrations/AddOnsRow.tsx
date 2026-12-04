@@ -125,7 +125,7 @@ export function AddOnsRow({
                   <div className="site-addon" data-addon={entry.packageName ?? entry.name} data-direct={entry.direct ? 'yes' : 'no'}>
                     <div className="site-addon-head">
                       <BrandLogo look={slug === undefined ? { kind: 'icon', icon: <BoxIcon size={12} />, name: 'box' } : { kind: 'mark', slug }} />
-                      <span className="site-addon-name" title={entry.packageName ?? entry.name}>
+                      <span className="site-addon-name" data-tooltip={entry.packageName ?? entry.name}>
                         {entry.packageName ?? entry.name}
                       </span>
                       {home !== undefined && (

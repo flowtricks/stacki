@@ -76,7 +76,7 @@ export function ClassPicker({ tokens, selected, onChange, ariaLabel, className, 
             className={`class-picker_tag is-${kind}${isActive ? ' is-active' : ''}`}
             aria-pressed={isActive}
             disabled={disabled}
-            title={tagTitle ? tagTitle(token, isActive) : translate('styleModel.components.classPicker.combine', { name: token.label ?? token.name })}
+            data-tooltip={tagTitle ? tagTitle(token, isActive) : translate('styleModel.components.classPicker.combine', { name: token.label ?? token.name })}
             onClick={(event) => selectToken(token.name, { additive: event.shiftKey || event.altKey })}
           >
             {token.label ?? token.name}

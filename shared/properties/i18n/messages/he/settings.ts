@@ -281,6 +281,9 @@ export const messages = {
   'settings.editor.ai.trackChanges.label': 'Snapshot לפני ואחרי כל שינוי של AI',
   'settings.editor.code.chips.info': 'משתנים, easings, צללים, גרדיאנטים ו-clip-path בקוד CSS מופיעים כצ׳יפים שפותחים את העורכים שלהם. כבוי: CSS רגיל.',
   'settings.editor.code.chips.label': 'הצגת צ׳יפים של CSS בקוד',
+  'settings.editor.code.formatOnSave.info':
+    'כששומרים קובץ מעורך קוד, ה־Prettier של הפרויקט מעצב אותו קודם לפי הגדרות הפרויקט. פרויקטים בלי Prettier שומרים את הטקסט כפי שהוא. שינויים על הקנבס אף פעם לא מעוצבים מחדש.',
+  'settings.editor.code.formatOnSave.label': 'עיצוב עם Prettier בשמירה',
   'settings.editor.loading': 'טוען העדפות…',
   'settings.editor.preferences': 'העדפות האפליקציה',
   'settings.editor.privacy.hideDetails.info': 'אפליקציות רואות רק מזהה לכל פרויקט, לא את שם ה־Git, האימייל או חשבון ה־GitHub שלך.',
@@ -710,6 +713,8 @@ export const messages = {
   'settings.mcp.value.show': 'הצגת {name}',
   'settings.hosted.mcp.info': 'שרתי MCP נמצאים ב־.mcp.json של הפרויקט, שסוכנים במחשב שלך קוראים. Studio מתארח עדיין לא יכול להציג או לערוך אותם.',
   'settings.hosted.mcp.line': 'עדיין לא זמין ב־Studio מתארח. יש להשתמש ב־Stacki Desktop.',
+  'settings.hosted.packages.info': 'חבילות מותקנות במחשב שבונה את האתר. הוסיפו, עדכנו או הסירו אותן ב-Stacki Desktop, פרסמו ואז פרסו מחדש את Studio.',
+  'settings.hosted.packages.line': 'לא זמין ב-Studio המתארח. השתמשו ב-Stacki Desktop.',
   'settings.hosted.secrets.info': 'Secrets נמצאים בקובץ .env של הפרויקט, שאף פעם לא עובר commit, ולכן Studio מתארח לא יכול לקרוא או לשנות אותם.',
   'settings.hosted.secrets.line': 'לא זמין ב־Studio מתארח. יש להשתמש ב־Stacki Desktop.',
   'settings.folders.loading': 'טוען תיקיות…',

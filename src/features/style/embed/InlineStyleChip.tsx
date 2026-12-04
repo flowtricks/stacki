@@ -43,7 +43,7 @@ export function InlineStyleChip({ chip, busy }: { readonly chip: InlineChip; rea
         disabled={busy}
         aria-pressed={chip.active}
         aria-label={inlineChipLabel(chip, translate)}
-        title={inlineChipTitle(chip, translate)}
+        data-tooltip={inlineChipTitle(chip, translate)}
         onClick={() => {
           if (chip.active) {
             chip.onDeselect();
@@ -66,7 +66,7 @@ export function InlineStyleChip({ chip, busy }: { readonly chip: InlineChip; rea
         <button
           type="button"
           className="embed-editor_inline-chip-more"
-          title={translate('styleModel.embed.chip.options')}
+          data-tooltip={translate('styleModel.embed.chip.options')}
           aria-label={translate('styleModel.embed.chip.options')}
           aria-haspopup="menu"
           aria-expanded={open}

@@ -5,6 +5,7 @@ import type { ScanComponent } from '../../../shared/properties/projectScan';
 import { fitSnapshot } from '../../../shared/properties/previewSnapshot';
 import { tileView, type TileUnavailable } from '../../../shared/properties/previewTile';
 import { useTranslate } from '../../lib/i18n/useTranslate';
+import { reportErrorToast } from '../../ui/errorNotices';
 import type { Translator } from '../../lib/i18n/localeContext';
 import { ORIGIN_TOKEN, type PreviewSnapshotStore } from './previewSnapshotStore';
 import { tileId, useTileState } from './previewTiles';
@@ -45,7 +46,7 @@ export function InsertPreviewSurface({ source, icon }: { readonly source: Insert
       const held = store?.snapshot(id);
       content = held === undefined ? <PreviewSkeleton /> : <SnapshotPicture id={id} held={held} devURL={devURL} name={component.name} />;
     } else if (view === 'unavailable' && state.kind === 'unavailable') {
-      content = <PreviewNote icon={icon} reason={state.reason} onRetry={() => store?.retry(id)} />;
+      content = <PreviewNote icon={icon} reason={state.reason} onRetry={store === undefined ? undefined : () => store.retry(id)} />;
     } else {
       content = <PreviewSkeleton />;
     }
@@ -158,7 +159,15 @@ export function unavailableText(reason: TileUnavailable, translate: Translator):
   }
 }
 
-function PreviewNote({ icon, reason, onRetry }: { readonly icon: ReactNode; readonly reason: TileUnavailable; readonly onRetry: (() => void) | undefined }) {
+function PreviewNote({
+  icon,
+  reason,
+  onRetry,
+}: {
+  readonly icon: ReactNode;
+  readonly reason: TileUnavailable;
+  readonly onRetry: (() => Promise<TileUnavailable | undefined>) | undefined;
+}) {
   const translate = useTranslate();
   const text = unavailableText(reason, translate);
   assert(text.length > 0, 'An empty preview says why');
@@ -175,7 +184,12 @@ function PreviewNote({ icon, reason, onRetry }: { readonly icon: ReactNode; read
             // A click on the retry is not a click on the card: it must not insert the component.
             onClick={(event) => {
               event.stopPropagation();
-              onRetry();
+              // A retry that fails again says why in a toast: the button never seems to do nothing.
+              void onRetry().then((failed) => {
+                if (failed !== undefined) {
+                  reportErrorToast(unavailableText(failed, translate));
+                }
+              });
             }}
             onMouseDown={(event) => event.stopPropagation()}
           >

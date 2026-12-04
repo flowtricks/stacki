@@ -96,26 +96,29 @@ function registerProjectCreateStarterHandlers({ ipcMain, send }: Pick<MainHost, 
   // Starting from a starter. The scaffolder, the first commit and the package's
   // name are in ./starter.js; what is here is the install that follows and the
   // log the wizard reads.
-  ipcMain.handle('project:createStarter', async (_event, { starter = 'lumos', parentPath, name, packageManager = 'npm', formatter = CREATE_FORMATTER_DEFAULT }) => {
-    ensureToolPath(); // npm and git are both on the PATH the Dock does not have
-    await requirePackageManager(packageManager);
-    const result = await createStarter({
-      starter,
-      parentPath,
-      name,
-      manager: packageManager,
-      onLog: (text) => send('create:log', text),
-    });
-    const label = STARTERS[starter]?.label ?? starter;
-    await finishNewSite({ send }, result.projectPath, {
-      install: true,
-      manager: packageManager,
-      history: true,
-      formatter,
-      label,
-    });
-    return result;
-  });
+  ipcMain.handle(
+    'project:createStarter',
+    async (_event, { starter = 'lumos', parentPath, name, packageManager = 'npm', formatter = CREATE_FORMATTER_DEFAULT }) => {
+      ensureToolPath(); // npm and git are both on the PATH the Dock does not have
+      await requirePackageManager(packageManager);
+      const result = await createStarter({
+        starter,
+        parentPath,
+        name,
+        manager: packageManager,
+        onLog: (text) => send('create:log', text),
+      });
+      const label = STARTERS[starter]?.label ?? starter;
+      await finishNewSite({ send }, result.projectPath, {
+        install: true,
+        manager: packageManager,
+        history: true,
+        formatter,
+        label,
+      });
+      return result;
+    },
+  );
 }
 
 function registerAstroCopyHandlers({ ipcMain, send, showOpenDialog }: Pick<MainHost, 'ipcMain' | 'send' | 'showOpenDialog'>): void {
@@ -157,7 +160,7 @@ function registerAstroCopyHandlers({ ipcMain, send, showOpenDialog }: Pick<MainH
     const { projectPath, plan } = made.value;
     let install: AstroCopyInstall = { kind: 'done' };
     try {
-      await finishNewSite({ send }, projectPath, { install: true, manager, history: true, formatter: 'none', label: path.basename(request.sourcePath) });
+      await finishNewSite({ send }, projectPath, { install: true, manager, history: true, formatter: 'keep', label: path.basename(request.sourcePath) });
     } catch (error: unknown) {
       send('progress', PROGRESS_CLEARED);
       install = { kind: 'failed', detail: error instanceof Error ? error.message : String(error) };
@@ -220,16 +223,19 @@ async function finishNewSite(
     readonly install: boolean;
     readonly manager: PackageManager;
     readonly history: boolean;
-    /** The formatter the wizard chose (docs/formatting.md); an Astro copy keeps the original site's and passes `none`. */
-    readonly formatter: CreateFormatter;
+    /**
+     * The formatter the wizard chose (docs/formatting.md), swapped in for any the template ships; `keep` for an Astro
+     * copy, which keeps the original site's as it is (`none` would remove it).
+     */
+    readonly formatter: CreateFormatter | 'keep';
     readonly label: string;
   },
 ): Promise<void> {
   const onLog = (text: string): void => send('create:log', text);
   // Before the install, so the formatter's packages are installed and in the lockfile of the first commit.
   try {
-    const scaffold = writeFormatterScaffold(directory, options.formatter);
-    if ('skipped' in scaffold) {
+    const scaffold = options.formatter === 'keep' ? undefined : writeFormatterScaffold(directory, options.formatter);
+    if (scaffold !== undefined && 'skipped' in scaffold) {
       onLog(`\n(${scaffold.skipped})\n`);
     }
   } catch (error: unknown) {

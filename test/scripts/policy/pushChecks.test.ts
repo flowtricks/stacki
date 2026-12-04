@@ -181,7 +181,6 @@ test('reading refs returns everything up to the bound and nothing past it', () =
 const OTHER = 'b'.repeat(40);
 const markerFor = (proven: readonly string[]): PushEvidence => ({
   marker: (commit) => (proven.includes(commit) ? 'tree passed the full gate' : undefined),
-  taggedOnGreenMain: () => undefined,
 });
 
 test('the full gate is skipped only when every pushed object is proven', () => {
@@ -194,11 +193,10 @@ test('the full gate is skipped only when every pushed object is proven', () => {
   assert.equal(decidePushGate(`${main}\n`, NO_PUSH_EVIDENCE).kind, 'full');
 });
 
-test('a tag on a commit that green main already holds skips the gate; a branch never does that way', () => {
-  const onGreenMain: PushEvidence = { marker: () => undefined, taggedOnGreenMain: (commit) => (commit === OTHER ? 'on main, Check green' : undefined) };
-  assert.equal(decidePushGate(`refs/tags/v1.0.16 ${OTHER} refs/tags/v1.0.16 ${OBJECT_ZERO}\n`, onGreenMain).kind, 'skip');
-  assert.equal(decidePushGate(`refs/heads/main ${OTHER} refs/heads/main ${OBJECT}\n`, onGreenMain).kind, 'full');
-  assert.equal(decidePushGate(`refs/tags/v1.0.17 ${OBJECT} refs/tags/v1.0.17 ${OBJECT_ZERO}\n`, onGreenMain).kind, 'full');
+test('a tag without a marker runs the full gate, since check.yml no longer runs the full suite', () => {
+  const none: PushEvidence = { marker: () => undefined };
+  assert.equal(decidePushGate(`refs/tags/v1.0.16 ${OTHER} refs/tags/v1.0.16 ${OBJECT_ZERO}\n`, none).kind, 'full');
+  assert.equal(decidePushGate(`refs/tags/v1.0.17 ${OBJECT} refs/tags/v1.0.17 ${OBJECT_ZERO}\n`, markerFor([OBJECT])).kind, 'skip');
 });
 
 test('deletions carry no object and need no proof; ref lines are read from their end', () => {

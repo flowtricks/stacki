@@ -270,7 +270,7 @@ test('the picker heads the project data group and each of its files, shows no pe
   assert.match(markup, /dp-section-heading">Content Collections</);
   // Picking from a source the file does not read yet still writes it into the frontmatter, silently: the rows stay one line.
   assert.doesNotMatch(markup, /Adds to frontmatter/, 'no row carries the frontmatter hint');
-  assert.match(markup, /title="title/, 'the in-scope rows are still there');
+  assert.match(markup, /data-tooltip="title/, 'the in-scope rows are still there');
   const site = tree.find((node) => node.path === 'SITE');
   assert.deepEqual(needOf(site), { kind: 'import', import: site.importNeed, name: 'SITE' });
   assert.deepEqual(needOf(tree.find((node) => node.path === 'statsEntries')), { kind: 'collection', collection: 'stats', name: 'statsEntries' });

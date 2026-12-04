@@ -50,7 +50,7 @@ function CustomFrameWindow({ frame, app }: { readonly frame: CustomFrame; readon
           type="button"
           className="ghost apps-icon-button"
           onClick={close}
-          title={translate('ui.close')}
+          data-tooltip={translate('ui.close')}
           aria-label={translate('apps.frame.closeNamed', { name: app.manifest.name })}
         >
           <CloseIcon size={13} />

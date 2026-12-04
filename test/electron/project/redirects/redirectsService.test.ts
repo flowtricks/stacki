@@ -211,3 +211,100 @@ test('a config whose redirects are code only looks, and its {} view still opens'
   assert.ok(source.ok);
   assert.equal(source.value.writable, false);
 });
+
+test('a pasted list is one step: every rule or none, in either file, and one undo takes them all back', (context) => {
+  const root = project({ 'public/_redirects': '/keep /about 301\n' });
+  context.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const service = new RedirectsService({ port: plainTextPort });
+  const before = snapshot(root);
+  const rules = [
+    { from: '/one', to: '/about', status: 301 },
+    { from: '/two', to: '/contact', status: 302 },
+  ] as const;
+  const added = edit(service, root, { kind: 'add-many', rules });
+  assert.ok(added.ok);
+  assert.equal(fs.readFileSync(path.join(root, 'public/_redirects'), 'utf8'), '/keep /about 301\n/one /about 301\n/two /contact 302\n');
+  assert.ok(service.revert(root, { token: added.value.undo ?? '', direction: 'undo' }, ALL).ok);
+  assert.deepEqual(snapshot(root), before, 'one undo for the whole paste');
+  // A paste that repeats an address already there writes nothing at all.
+  assert.deepEqual(edit(service, root, { kind: 'add-many', rules: [rules[0], { from: '/keep/', to: '/x', status: 301 }] }), {
+    ok: false,
+    error: { code: 'exists' },
+  });
+  assert.deepEqual(snapshot(root), before);
+  const config = project();
+  context.after(() => fs.rmSync(config, { recursive: true, force: true }));
+  assert.ok(edit(service, config, { kind: 'add-many', rules }).ok);
+  assert.deepEqual(
+    read(service, config)
+      .rules.map((rule) => `${rule.from}>${rule.to}`)
+      .sort(),
+    ['/old>/about', '/one>/about', '/two>/contact'],
+  );
+});
+
+test('in _redirects a rule moves by drag, every line kept; astro.config’s order is not offered', (context) => {
+  const file = '# first match wins\n/blog/* /news/:splat 302\n/blog/old /about 301\n';
+  const root = project({ 'public/_redirects': file });
+  context.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const service = new RedirectsService({ port: plainTextPort });
+  const moved = edit(service, root, { kind: 'move', id: 2, before: 1 });
+  assert.ok(moved.ok);
+  assert.equal(fs.readFileSync(path.join(root, 'public/_redirects'), 'utf8'), '# first match wins\n/blog/old /about 301\n/blog/* /news/:splat 302\n');
+  assert.deepEqual(
+    moved.value.state.rules.map((rule) => rule.from),
+    ['/blog/old', '/blog/*'],
+  );
+  assert.ok(service.revert(root, { token: moved.value.undo ?? '', direction: 'undo' }, ALL).ok);
+  assert.equal(fs.readFileSync(path.join(root, 'public/_redirects'), 'utf8'), file);
+  assert.deepEqual(edit(service, root, { kind: 'move', id: 0, before: undefined }), { ok: false, error: { code: 'not-found' } }, 'a comment is not a rule');
+  const config = project();
+  context.after(() => fs.rmSync(config, { recursive: true, force: true }));
+  assert.deepEqual(edit(service, config, { kind: 'move', id: 0, before: undefined }), { ok: false, error: { code: 'not-editable' } });
+});
+
+test('the screen is told the site’s ending slash and its pattern pages', (context) => {
+  const root = project({
+    'src/pages/blog/[slug].astro': '<h1>Post</h1>\n',
+    'astro.config.mjs': CONFIG.replace('  site:', "  trailingSlash: 'always',\n  site:"),
+  });
+  context.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const service = new RedirectsService({ port: plainTextPort });
+  const state = read(service, root);
+  assert.equal(state.trailingSlash, 'always');
+  assert.deepEqual(state.routes, ['/blog/[slug]/']);
+});
+
+test('a 2 MB, 40,000-line _redirects is read whole, searched and edited one line, with nothing cut', (context) => {
+  // Never capped (AGENTS.md): every line is listed, the file is edited in place, and every other byte stays.
+  const lines = Array.from({ length: 40_000 }, (_, index) => `/archive/2019/posts/old-article-number-${index}  /blog/article-number-${index}  301`);
+  const file = `${lines.join('\n')}\n`;
+  assert.ok(file.length > 2_000_000, `the file is over 2 MB (${file.length})`);
+  const root = project({ 'public/_redirects': file });
+  context.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  // Desktop reads a person's list whole (redirectsHandlers.ts); the same port, on plain files.
+  const service = new RedirectsService({ port: (projectRoot: string) => plainTextPort(projectRoot, { reads: 'whole' }) });
+  const started = performance.now();
+  const state = read(service, root);
+  const readMs = performance.now() - started;
+  assert.deepEqual(state.target, { kind: 'file', file: 'public/_redirects', host: 'existing' });
+  assert.equal(state.rules.length, 40_000, 'every line is a rule');
+  // The screen's search, over the whole list.
+  const found = state.rules.filter((rule) => rule.from.includes('number-39999') || rule.to.includes('number-39999'));
+  assert.deepEqual(
+    found.map((rule) => rule.id),
+    [39_999],
+  );
+  const changed = edit(service, root, {
+    kind: 'update',
+    id: 20_000,
+    rule: { from: '/archive/2019/posts/old-article-number-20000', to: '/blog/renamed', status: 302 },
+  });
+  assert.ok(changed.ok, JSON.stringify(changed));
+  assert.equal(changed.value.state.rules.length, 40_000);
+  const after = fs.readFileSync(path.join(root, 'public/_redirects'), 'utf8');
+  assert.equal(after, file.replace(lines[20_000] ?? '', '/archive/2019/posts/old-article-number-20000  /blog/renamed  302'), 'one line changed');
+  assert.ok(service.revert(root, { token: changed.value.undo ?? '', direction: 'undo' }, ALL).ok);
+  assert.equal(fs.readFileSync(path.join(root, 'public/_redirects'), 'utf8'), file);
+  console.log(`  40,000 rules read and checked in ${Math.round(readMs)} ms`);
+});

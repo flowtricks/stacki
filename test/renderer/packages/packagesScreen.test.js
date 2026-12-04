@@ -1,29 +1,27 @@
-// The Packages screen, its "Review changes" window and "Add a package", drawn by Chromium with the app's own stylesheets.
+// The Packages panel, its windows and its toast, drawn by Chromium with the app's own stylesheets, and measured.
 //
-//   node test/renderer/packages/packagesScreen.test.js
+//   node test/renderer/packages/packagesScreen.test.js      (PACKAGES_SHOTS=<folder> keeps a screenshot of each)
 //
-// Goal: in real layout at the Settings panel's width (380px) and a wide one (760px), the screen is one status pill
-// ("1 security issue · 2 problems · 3 updates", "All good" only when both checks ran clean) whose detail lists
-// problems first (Node.js too old for Astro, with how to fix it), then Astro, package updates and security, each with
-// its own state and time; the packages are one-line rows with logos in "Needs attention" first, a long list gets a
-// filter and closed sections, gsap's Markdown description is stripped and only a description, no (i) mark remains;
-// a package opens a details window (its body scrolls with a stable gutter while the foot with Update and Remove stays
-// in view; "Where it's used" is tabs over a list that scrolls, never "Show more"); Update opens a review of the exact command and package.json lines before anything runs, with install
-// scripts blocked unless switched on; Add a package offers Astro's integrations, searches, shows a package's facts in
-// plain words and reviews before installing; a project on another package manager, or a role without Code, only
-// looks and says why; the first online check asks first. Nothing draws a border; nothing scrolls sideways.
+// Goal: at the panel widths the redesign is held to (280px, its minimum; 340px; 380px, the Settings panel's usual
+// width) and in every state a designer meets (things to look at, all up to date, another package manager that only
+// looks, a long list, an empty project, offline, a change running, a change that failed), the panel leads with Add
+// package and "Keep things up to date", groups packages by purpose with Other last, and holds the layout rules:
+// nothing runs past the panel's padding or scrolls sideways, no control or label wraps to a second line, a long name
+// is cut with an ellipsis, every "?" sits on its label's middle, text reads at WCAG AA (4.5:1) against what is drawn
+// under it, nothing draws a border, and every control carries a help topic or a stated plain reason (the help check,
+// helpTopics.ts). The windows hold the same help and gutter rules: Update packages ticks small updates and lists major
+// ones apart, unticked; a package's details show the README summary, its links and a still-used Remove; Add a package
+// keeps each result's whole name with its version, downloads and integration mark; the output highlights the commands.
+// Negative space: an offline check says offline (never an all-clear), a project that only looks never offers a
+// change, a failed change is a toast, never a paragraph.
 // Methodology: stand-in sites in the OS temp folder are described by the real packages service in Node (no network,
-// no package manager run: the checks' results are put in its memory directly), and the states and a real plan are
-// handed to a host page (test/helpers/packagesScreenHost.tsx), bundled fresh from source and served from 127.0.0.1 to
-// a hidden Electron window. Set PACKAGES_SHOTS to a folder to keep a screenshot of each step. Every wait is a bounded
-// poll. Nothing touches a real project and nothing leaves the computer.
-//
-// A pill counts as cut when its text's laid-out width (a Range over it) is wider than its box, to the 1/64 px Blink
-// lays out in: scrollWidth and clientWidth round, and a 1.3 px cut on Linux (where the system font is wider, and the
-// manager chip took the pill's room) passed under them on one panel and failed on another. The pnpm panel is also
-// squeezed to SQUEEZED_PX, where the row is short of room in any font: the chip must give way, never the pill.
-// A hover waits until the element matches :hover before it reads the fill: a synthesized pointer move lands a few
-// hundred milliseconds late under Xvfb, after the fill had already read steady as no fill at all.
+// no package manager run: the checks' results are put in its memory directly), and the states, a real plan, search
+// hits and a package's details are handed to a host page (test/helpers/packagesScreenHost.tsx) whose stand-in host
+// answers offline, mid-run or failed on cue. The page is bundled fresh from source, served from 127.0.0.1 to a hidden
+// Electron window, measured in the page and photographed. Every wait is a bounded poll. Nothing touches a real
+// project and nothing leaves the computer. The app's UI has one (dark) theme, so that is the one measured. Blue
+// (primary) buttons use the app's one accent token for every panel; their contrast is that token's, not this panel's,
+// so the text check leaves them out.
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -40,11 +38,6 @@ const check = (what, condition, detail) => {
 };
 
 const ALL = { packages: true, code: true };
-/** The Settings side panel's usual width, and a wide layout. */
-const NARROW_PX = 380;
-const WIDE_PX = 760;
-/** The pnpm panel squeezed so its top row is short of room whatever the font: the chip gives way, not the pill. */
-const SQUEEZED_PX = 300;
 const GSAP_DESCRIPTION =
   'GSAP is a **framework-agnostic** JavaScript animation library that turns developers into animation superheroes. Build high-performance animations that work in **every** major browser. Animate CSS, SVG, canvas, React, Vue, WebGL, colors, strings, motion paths, generic objects...anything JavaScript can touch! The ScrollTrigger plugin lets you create jaw-dropping scroll-based animations with minimal code. See [the docs](https://gsap.com).';
 
@@ -210,6 +203,7 @@ async function states() {
     'three',
     'swiper',
     '@fontsource/inter',
+    'an-extremely-long-package-name-that-must-cut-with-an-ellipsis',
   ];
   for (let index = 0; index < 13; index++) {
     extra.push(`helper-${index}`);
@@ -276,7 +270,8 @@ async function states() {
         ['prettier', '3.6.2'],
         ['gsap', '3.13.0'],
         ['zod', '1.4.0'],
-        ...extra.filter((name) => name !== 'gsap' && name !== 'zod').map((name) => [name, '1.0.0']),
+        ['lenis', '2.0.0'],
+        ...extra.filter((name) => name !== 'gsap' && name !== 'zod' && name !== 'lenis').map((name) => [name, '1.0.0']),
       ]),
     }),
   );
@@ -287,15 +282,21 @@ async function states() {
     attentionState.ok && calmState.ok && pnpmState.ok && bigState.ok && plan.ok,
     JSON.stringify([attentionState, calmState, pnpmState, bigState, plan].map((each) => (each.ok ? 'ok' : each.error.code))),
   );
+  const panels = [];
+  for (const width of WIDTHS) {
+    panels.push(
+      { name: `attention-${width}`, state: attentionState.value, mode: 'normal', width },
+      { name: `calm-${width}`, state: calmState.value, mode: 'normal', width },
+      { name: `pnpm-${width}`, state: pnpmState.value, mode: 'look', width },
+      { name: `big-${width}`, state: bigState.value, mode: 'normal', width },
+      { name: `empty-${width}`, state: { ...calmState.value, packages: [], packagesMore: 0 }, mode: 'normal', width },
+      { name: `offline-${width}`, state: calmState.value, mode: 'offline', width },
+      { name: `running-${width}`, state: calmState.value, mode: 'running', width },
+    );
+  }
+  panels.push({ name: 'failed-380', state: calmState.value, mode: 'failed', width: 380 });
   return {
-    panels: [
-      { name: 'attention', state: attentionState.value, look: false, width: NARROW_PX },
-      { name: 'calm', state: calmState.value, look: false, width: NARROW_PX },
-      { name: 'pnpm', state: pnpmState.value, look: true, width: NARROW_PX },
-      { name: 'big', state: bigState.value, look: false, width: NARROW_PX },
-      { name: 'attention-wide', state: attentionState.value, look: false, width: WIDE_PX },
-      { name: 'big-wide', state: bigState.value, look: false, width: WIDE_PX },
-    ],
+    panels,
     plan: plan.value,
     hits: [
       {
@@ -336,9 +337,15 @@ async function states() {
       integration: true,
       nodeRange: undefined,
       peers: [{ name: 'astro', range: '^4 || ^5 || ^6 || ^7' }],
+      homepage: 'https://gsap.com/',
+      repository: 'https://github.com/greensock/GSAP',
+      readme: 'Animate anything JavaScript can touch: CSS, SVG, canvas and more, in every major browser.',
     },
   };
 }
+
+/** The panel widths the redesign is held to: its 280px minimum, the right panel's 322px, a mid width, and the Settings panel's usual width. */
+const WIDTHS = [280, 322, 340, 380];
 
 const PROBE = (directory) => `
 const { app, BrowserWindow } = require('electron');
@@ -348,7 +355,6 @@ const http = require('http');
 const path = require('path');
 const DIRECTORY = ${JSON.stringify(directory)};
 const SHOTS = ${JSON.stringify(process.env.PACKAGES_SHOTS ?? '')};
-const SQUEEZED = ${JSON.stringify(SQUEEZED_PX)};
 app.on('window-all-closed', () => {});
 const logs = [];
 const { MOTION_SETTLED_EXPRESSION, pollUntil, waitForSteady } = require(${JSON.stringify(repoPath('test/helpers/waitFor.js'))});
@@ -361,169 +367,131 @@ app.whenReady().then(async () => { try {
     response.end(fs.readFileSync(file));
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const win = new BrowserWindow({ show: false, width: 1700, height: 2600, backgroundColor: '#1e1e1e', webPreferences: { contextIsolation: true, nodeIntegration: false, backgroundThrottling: false }, paintWhenInitiallyHidden: true });
+  const win = new BrowserWindow({ show: false, width: 1500, height: 2400, backgroundColor: '#1e1e1e', webPreferences: { contextIsolation: true, nodeIntegration: false, backgroundThrottling: false }, paintWhenInitiallyHidden: true });
   win.webContents.on('console-message', (event, level, message) => { logs.push(message); });
   await win.loadURL('http://127.0.0.1:' + server.address().port + '/');
   const js = (code) => win.webContents.executeJavaScript(code);
   const until = async (code) => { const outcome = await pollUntil({ what: code.slice(0, 120), read: () => js(code), until: Boolean }); return outcome.kind === 'reached' ? outcome.value : undefined; };
-  // Polls until the expected state holds and returns the last value seen either way, so the
-  // check that follows reports what was drawn instead of the probe stopping at a thrown wait.
-  const seek = async (code, expected) => (await pollUntil({ what: code.slice(0, 120), read: () => js(code), until: expected })).value;
-  // Reads a value once it has stopped changing: logos loaded, rows laid out, a hover fill run.
   const steady = (code) => waitForSteady({ what: code.slice(0, 120), read: () => js(code), until: () => true });
-  // No popup still opening and no finite transition still running: a popover or dialog drawn in full.
   const motionSettled = () => pollUntil({ what: 'motion settled', read: () => js(MOTION_SETTLED_EXPRESSION), until: Boolean });
+  const shots = [];
   const shot = async (name, selector) => {
     if (SHOTS === '') { return; }
     fs.mkdirSync(SHOTS, { recursive: true });
-    if (selector !== undefined && !(await js('!!document.querySelector(' + JSON.stringify(selector) + ')'))) { throw new Error('nothing to photograph for ' + name + ': ' + selector); }
-    const box = selector === undefined ? undefined : await js('(() => { const r = document.querySelector(' + JSON.stringify(selector) + ').getBoundingClientRect(); return { x: Math.floor(r.x), y: Math.floor(r.y), width: Math.ceil(r.width), height: Math.ceil(r.height) }; })()');
-    fs.writeFileSync(path.join(SHOTS, name + '.png'), (await capturePageRetrying(win.webContents, box)).toPNG());
+    const box = await js('(() => { const e = document.querySelector(' + JSON.stringify(selector) + '); if (!e) { return undefined; } const r = e.getBoundingClientRect(); return { x: Math.floor(r.x), y: Math.floor(r.y), width: Math.ceil(r.width), height: Math.ceil(r.height) }; })()');
+    if (box === undefined) { throw new Error('nothing to photograph for ' + name + ': ' + selector); }
+    const file = path.join(SHOTS, name + '.png');
+    try { fs.writeFileSync(file, (await capturePageRetrying(win.webContents, box)).toPNG()); } catch (error) { throw new Error("capturing " + name + " " + JSON.stringify(box) + ": " + error); }
+    shots.push(file);
   };
-  const type = (selector, text) => js('(() => { const input = document.querySelector(' + JSON.stringify(selector) + '); input.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, ' + JSON.stringify(text) + '); input.dispatchEvent(new Event("input", { bubbles: true })); return true; })()');
-  const borders = (selector) => js('[...document.querySelectorAll(' + JSON.stringify(selector) + ')].filter((e) => !e.closest("button, input, .dd-trigger, .ui-switch, .ui-search")).filter((e) => { const s = getComputedStyle(e); return ["Top", "Right", "Bottom", "Left"].some((side) => parseFloat(s["border" + side + "Width"]) > 0 && s["border" + side + "Style"] !== "none"); }).map((e) => e.className).slice(0, 10)');
-  await until('document.querySelectorAll("[data-packages-screen]").length === 6');
+  const panelCount = await until('window.packagesHostInput && window.packagesHostInput.panels.length');
+  await until('document.querySelectorAll("[data-packages-screen]").length === ' + panelCount);
+  // The failed panel's run ends at once: its toast is the failure toast, read once it is up.
+  const toast = await until('(() => { const t = [...document.querySelectorAll(".toast-stack [data-toast-kind=error], .toast-stack .toast")].map((e) => e.textContent).find((text) => text.includes("put back")); return t; })()');
   await motionSettled();
-  const panelShot = async (name) => { await js('document.querySelector("[data-panel=' + name + ']").scrollIntoView()'); await shot('panel-' + name, '[data-panel=' + name + ']'); };
-  // Opens a panel's health detail, reads its lines, photographs it with the panel, and closes it.
-  const detailOf = async (name) => {
-    await js('document.querySelector("[data-panel=' + name + '] .packages-pill").click()');
-    const lines = await until('document.querySelector(".packages-health-popover [data-line]") && [...document.querySelectorAll(".packages-health-popover [data-line]")].map((l) => l.dataset.line + "|" + l.dataset.tone + "|" + l.textContent)');
-    await motionSettled();
-    if (SHOTS !== '') {
-      const box = await js('(() => { const a = document.querySelector("[data-panel=' + name + ']").getBoundingClientRect(); const b = document.querySelector(".packages-health-popover").getBoundingClientRect(); const x = Math.floor(Math.min(a.x, b.x)); const y = Math.floor(Math.min(a.y, b.y)); return { x, y, width: Math.ceil(Math.max(a.right, b.right) - x), height: Math.ceil(Math.min(Math.max(a.bottom, b.bottom), a.y + 640) - y) }; })()');
-      fs.mkdirSync(SHOTS, { recursive: true });
-      fs.writeFileSync(path.join(SHOTS, 'detail-' + name + '.png'), (await capturePageRetrying(win.webContents, box)).toPNG());
-    }
-    await js('document.querySelector("[data-panel=' + name + '] .packages-pill").click()');
-    await until('!document.querySelector(".packages-health-popover")');
-    return lines;
-  };
-  // Whether an element's text is laid out wider than the element's box, to Blink's 1/64 px (see the method above).
-  const TEXT_CUT = '((t) => { const range = document.createRange(); range.selectNodeContents(t); return range.getBoundingClientRect().width > t.getBoundingClientRect().width + 1 / 64; })';
-  const read = await steady('(() => { const panel = (name) => document.querySelector("[data-panel=" + name + "]"); const sections = (name) => [...panel(name).querySelectorAll("[data-section]")].map((g) => g.dataset.section + ":" + [...g.querySelectorAll("[data-package]")].map((p) => p.dataset.package).join(",")); return { headings: (() => { const probe = document.createElement("span"); probe.style.color = "var(--text-faint)"; document.body.append(probe); const neutral = getComputedStyle(probe).color; probe.remove(); const labels = [...document.querySelectorAll("[data-packages-screen] .packages-section-label")]; return { neutral, colors: [...new Set(labels.map((l) => getComputedStyle(l).color))], weights: [...new Set(labels.map((l) => getComputedStyle(l).fontWeight))], sections: [...new Set(labels.map((l) => l.closest("[data-section]").dataset.section))] }; })(), pillFill: (() => { const pills = [...document.querySelectorAll(".packages-pill")]; return [...new Set(pills.filter((p) => p.dataset.tone !== "update").map((p) => getComputedStyle(p).backgroundColor))]; })(), breakdown: document.getElementById(panel("attention").querySelector(".packages-pill").getAttribute("aria-describedby"))?.textContent, pillCuts: [...document.querySelectorAll(".packages-pill-text")].filter(' + TEXT_CUT + ').map((t) => t.closest("[data-panel]").dataset.panel + ": " + t.textContent), pills: ["attention", "calm", "pnpm", "big"].map((name) => name + "|" + panel(name).querySelector(".packages-pill").dataset.tone + "|" + panel(name).querySelector(".packages-pill").textContent), chip: panel("pnpm").querySelector("[data-chip]")?.textContent, sections: sections("attention"), bigSections: sections("big"), bigSearch: !!panel("big").querySelector(".packages-search"), smallSearch: !!panel("attention").querySelector(".packages-search"), rowHeights: [...document.querySelectorAll("[data-panel=big] .packages-row-head, [data-panel=attention] .packages-row-head")].map((r) => Math.round(r.getBoundingClientRect().height)), infoMarks: document.querySelectorAll("[data-packages-screen] .settings-info").length, sideways: [...document.querySelectorAll("[data-panel]")].filter((p) => p.scrollWidth > p.clientWidth + 1).map((p) => p.dataset.panel), logos: [...document.querySelectorAll("[data-panel=big] .brand-logo")].map((l) => l.dataset.logo), brokenLogos: [...document.querySelectorAll("[data-panel=big] .brand-logo img")].filter((i) => !i.complete || i.naturalWidth === 0).length, gsapPurpose: (() => { const head = panel("big").querySelector("[data-package=gsap] .packages-row-head"); return head ? document.getElementById(head.getAttribute("aria-describedby"))?.textContent : undefined; })(), gsapHead: panel("big").querySelector("[data-package=gsap] .packages-row-head")?.textContent }; })()');
-  for (const name of ['attention', 'calm', 'pnpm', 'big', 'attention-wide', 'big-wide']) {
-    await panelShot(name);
+  if (toast !== undefined) {
+    await shot('toast-failure', '.toast-stack');
   }
-  // The pnpm panel squeezed, its top row short of room: which of the pill and the chip gave way. Its width is put back.
-  const pnpmWidth = await js('document.querySelector("[data-panel=pnpm]").style.width');
-  await js('document.querySelector("[data-panel=pnpm]").style.width = "' + SQUEEZED + 'px"');
-  const squeezed = await steady('(() => { const panel = document.querySelector("[data-panel=pnpm]"); const chip = panel.querySelector("[data-chip]"); return { width: panel.getBoundingClientRect().width, pillCut: ' + TEXT_CUT + '(panel.querySelector(".packages-pill-text")), chipCut: ' + TEXT_CUT + '(chip), sideways: panel.scrollWidth > panel.clientWidth + 1 }; })()');
-  await js('document.querySelector("[data-panel=pnpm]").style.width = ' + JSON.stringify(pnpmWidth));
-  await until('document.querySelector("[data-panel=pnpm]").style.width === ' + JSON.stringify(pnpmWidth));
-  // Rests the real pointer on an element's middle, so :hover applies as it does for a person.
-  const hover = async (selector) => {
-    const box = await js('(() => { const r = document.querySelector(' + JSON.stringify(selector) + ').getBoundingClientRect(); return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + Math.min(r.height / 2, 14)) }; })()');
-    win.webContents.sendInputEvent({ type: 'mouseMove', x: box.x, y: box.y });
-    // The move is delivered asynchronously (late under Xvfb): wait until the element is hovered before reading it.
-    await until('document.querySelector(' + JSON.stringify(selector) + ').matches(":hover")');
-    // The hover fill is a transition: wait until it has run and the element's fill has stopped changing.
-    await motionSettled();
-    await steady('getComputedStyle(document.querySelector(' + JSON.stringify(selector) + ')).backgroundColor');
-  };
-  // What fills a row on hover, which element draws it, and whether anything inside is cut off.
-  const SURFACE = '((row) => { const fill = (e) => getComputedStyle(e).backgroundColor; const clear = (c) => c === "rgba(0, 0, 0, 0)" || c === "transparent"; const drawn = [row, ...row.querySelectorAll("*")].filter((e) => !clear(fill(e)) && !e.closest(".brand-logo, .packages-tag, .packages-use-chip, .packages-flag, .packages-file, .packages-actions, .site-tag, .code-inline, code")).map((e) => { const r = e.getBoundingClientRect(); return { cls: e.className, x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }; }); const r = row.getBoundingClientRect(); const last = row.lastElementChild.getBoundingClientRect(); return { row: { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }, fill: fill(row), drawn, clipped: row.scrollHeight > row.clientHeight + 1 || last.bottom > r.bottom + 0.5 }; })';
-  const details = { attention: await detailOf('attention'), calm: await detailOf('calm'), pnpm: await detailOf('pnpm'), big: await detailOf('big') };
-  await detailOf('attention-wide');
-  await js('document.querySelector("[data-panel=big] [data-section=site] .packages-section-head") && [...document.querySelectorAll("[data-panel=big] [data-section] .packages-section-head")].forEach((head) => { if (head.getAttribute("aria-expanded") === "false") { head.click(); } })');
-  await seek('[...document.querySelectorAll("[data-panel=big] [data-section] .packages-section-head")].every((head) => head.getAttribute("aria-expanded") === "true")', Boolean);
-  const logos = await steady('[...document.querySelectorAll("[data-panel=big] .brand-logo")].map((l) => l.dataset.logo)');
-  const brokenLogos = await steady('[...document.querySelectorAll("[data-panel=big] .brand-logo img")].filter((i) => !i.complete || i.naturalWidth === 0).length');
-  // A package's details window: opened from its row, read, photographed, closed. The window is made short first, so
-  // the details' body scrolls and the foot has to stay in view on its own.
-  const DETAILS = '(() => { const d = document.querySelector(".packages-details-dialog"); const body = d.querySelector("[data-details-body]"); const foot = d.querySelector("[data-details-foot]"); const list = d.querySelector(".packages-files-list"); const box = (e) => { const r = e.getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom) }; }; return { name: d.querySelector(".packages-details-name").textContent, text: body.textContent, sections: [...d.querySelectorAll("[data-details-section]")].map((e) => e.dataset.detailsSection), tabs: [...d.querySelectorAll(".packages-files-tabs [role=tab]")].map((t) => t.textContent), files: [...d.querySelectorAll(".packages-files-list .packages-file-row")].map((r) => ({ file: r.dataset.file, text: r.querySelector(".packages-file-name").textContent, height: Math.round(r.getBoundingClientRect().height), cut: r.querySelector(".packages-file-name").scrollWidth > r.querySelector(".packages-file-name").clientWidth })), more: !!d.querySelector(".packages-files-more"), parts: [...d.querySelectorAll("[data-part]")].map((c) => c.dataset.part + ":" + c.dataset.missing), uses: [...d.querySelectorAll("[data-use]")].map((c) => c.dataset.use), listScrolls: list ? list.scrollHeight > list.clientHeight + 1 : false, listGutter: list ? getComputedStyle(list).scrollbarGutter : undefined, bodyScrolls: body.scrollHeight > body.clientHeight + 1, bodyGutter: getComputedStyle(body).scrollbarGutter, dialog: box(d), foot: box(foot), viewport: innerHeight, footButtons: [...foot.querySelectorAll("button")].map((b) => b.dataset.action + ":" + b.textContent + ":" + !!b.querySelector("[data-central-icon]") + ":" + b.disabled), registry: foot.querySelector("[data-registry-link]")?.getAttribute("href"), sideways: [d, body, list].filter(Boolean).some((e) => e.scrollWidth > e.clientWidth + 1), focusInside: d.contains(document.activeElement) }; })()';
-  const rowHead = (panel, name) => 'document.querySelector(' + JSON.stringify('[data-panel=' + panel + '] [data-package="' + name + '"] .packages-row-head') + ')';
-  const openDetails = async (panel, name) => {
-    await js(rowHead(panel, name) + '.focus()');
-    await js(rowHead(panel, name) + '.click()');
-    await until('document.querySelector("dialog[open] .packages-details-dialog [data-details-body]")');
-    await motionSettled();
-    return steady(DETAILS);
-  };
-  const closeDetails = async () => {
-    await js('document.querySelector("dialog[open] .packages-details-dialog button.packages-details-close").click()');
-    await until('!document.querySelector(".packages-details-dialog")');
-    await motionSettled();
-  };
-  win.setContentSize(1100, 640);
-  await until('innerHeight === 640');
-  const gsapDetails = await openDetails('big', 'gsap');
-  await shot('details-gsap', '.packages-details-dialog');
-  await closeDetails();
-  const sitemapDetails = await openDetails('big', '@astrojs/sitemap');
-  await closeDetails();
-  const swiperDetails = await openDetails('big', 'swiper');
-  await shot('details-swiper', '.packages-details-dialog');
-  // Scrolled to its end, the body moves; the foot does not.
-  await js('(() => { const body = document.querySelector("[data-details-body]"); body.scrollTop = body.scrollHeight; return true; })()');
+  // The toast is fixed to the window: hidden once photographed, so it covers no panel or window in later shots.
+  await js('(() => { const style = document.createElement("style"); style.textContent = ".toast-stack { display: none !important; }"; document.head.append(style); return true; })()');
+  await steady('document.querySelectorAll("[data-panel] .brand-logo img").length');
+  // Offline panels: Check runs and comes back offline.
+  await js('[...document.querySelectorAll("[data-panel^=offline] [data-keep-security] button")].forEach((b) => b.click()); true');
+  await until('[...document.querySelectorAll("[data-panel^=offline] [data-keep]")].every((k) => k.dataset.keep === "offline")');
   await motionSettled();
-  const swiperScrolled = await steady(DETAILS);
-  await shot('details-swiper-scrolled', '.packages-details-dialog');
-  const detailsBorders = await borders(".packages-details-body *");
-  await closeDetails();
-  const focusBack = await js('document.activeElement && document.activeElement.closest("[data-package]")?.dataset.package');
-  const tinyDetails = await openDetails('attention', 'tiny-lib');
-  await shot('details-tiny-lib', '.packages-details-dialog');
-  await closeDetails();
-  const lookDetails = await openDetails('pnpm', await js('document.querySelector("[data-panel=pnpm] [data-package]").dataset.package'));
-  await closeDetails();
-  win.setContentSize(1700, 2600);
-  await until('innerHeight === 2600');
+
+  // Measurements, per panel: nothing past the panel's edge, no control on two lines, help on every control, every "?"
+  // on its text's middle, the text contrast, borders, and the long name cut with an ellipsis.
+  const MEASURE = '(' + function measure() {
+    const parse = (c) => (c.match(/[0-9.]+/g) || []).map(Number);
+    const over = (top, under) => { const a = top[3] === undefined ? 1 : top[3]; return [0, 1, 2].map((i) => top[i] * a + under[i] * (1 - a)); };
+    const lum = (rgb) => { const [r, g, b] = rgb.map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const backdrop = (element) => { const layers = []; for (let e = element; e; e = e.parentElement) { const c = parse(getComputedStyle(e).backgroundColor); if (c.length >= 3 && (c[3] === undefined || c[3] > 0)) { layers.push(c); if (c[3] === undefined || c[3] === 1) { break; } } } let base = [27, 27, 27]; for (const layer of layers.reverse()) { base = over(layer, base); } return base; };
+    const contrast = (element) => { const text = parse(getComputedStyle(element).color); const fill = backdrop(element); const shown = over(text, fill); const [a, b] = [lum(shown), lum(fill)]; return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
+    const lines = (element) => { const range = document.createRange(); range.selectNodeContents(element); const rects = [...range.getClientRects()].filter((r) => r.width > 0.5 && r.height > 0.5); if (rects.length === 0) { return 0; } const firstBottom = Math.min(...rects.map((r) => r.bottom)); return rects.some((r) => r.top > firstBottom - 1) ? 2 : 1; };
+    const help = window.packagesHelp;
+    const controls = (root) => [...root.querySelectorAll('button, input, a[href], [role=switch], [tabindex="0"]')].filter((e) => !e.closest('.prop-tip-icon') && !e.classList.contains('prop-tip-icon') && e.getClientRects().length > 0);
+    const unexplained = (root) => controls(root).filter((e) => { const marked = e.closest('[data-help], [data-plain]'); if (marked) { const topic = marked.getAttribute('data-help'); const reason = marked.getAttribute('data-plain'); return !(topic !== null ? help.topics.includes(topic) : help.plain.includes(reason)); } return !e.closest('.tip-anchor[aria-describedby], .ui-search, .dd-trigger, label:has(.prop-tip-icon), .packages-scripts, .packages-choice, .packages-pick'); }).map((e) => (e.className || e.tagName) + ':' + (e.textContent || e.getAttribute('aria-label') || '').slice(0, 30));
+    const misaligned = (root) => [...root.querySelectorAll('.packages-help .prop-tip-icon')].filter((icon) => icon.getClientRects().length > 0).map((icon) => { const host = icon.closest('.packages-help').parentElement; const label = [...host.childNodes].find((n) => n !== icon.closest('.packages-help') && (n.nodeType === 3 ? n.textContent.trim() : n.getClientRects && n.getClientRects().length > 0 && !n.classList.contains('packages-keep-icon'))); if (!label) { return undefined; } let r; if (label.nodeType === 3) { const range = document.createRange(); range.selectNodeContents(label); r = range.getBoundingClientRect(); } else { r = label.getBoundingClientRect(); } const i = icon.getBoundingClientRect(); return Math.abs((i.top + i.bottom) / 2 - (r.top + r.bottom) / 2) > 2 ? host.className + ': ' + ((i.top + i.bottom) / 2 - (r.top + r.bottom) / 2).toFixed(1) : undefined; }).filter(Boolean);
+    const out = {};
+    for (const panel of document.querySelectorAll('[data-panel]')) {
+      const box = panel.getBoundingClientRect();
+      const past = [...panel.querySelectorAll('*')].filter((e) => { if (e.closest('.brand-logo') || e.getClientRects().length === 0) { return false; } const clip = e.parentElement && e.parentElement.closest('*'); const r = e.getBoundingClientRect(); if (r.width === 0) { return false; } let hidden = false; for (let p = e.parentElement; p && p !== panel; p = p.parentElement) { if (getComputedStyle(p).overflowX !== 'visible') { hidden = true; break; } } return !hidden && (r.right > box.right - 12 + 0.5 || r.left < box.left + 12 - 0.5); }).map((e) => e.className + ':' + Math.round(e.getBoundingClientRect().right - box.right));
+      const wrapped = [...panel.querySelectorAll('button, .packages-section-label, .packages-name, .packages-version, .packages-foot-made, .packages-progress-title, .packages-progress-step')].filter((e) => e.getClientRects().length > 0 && e.textContent.trim() !== '' && lines(e) > 1).map((e) => e.className + ':' + e.textContent.slice(0, 40));
+      const lowContrast = [...panel.querySelectorAll('.packages-keep-title, .packages-keep-words, .packages-section-label, .packages-name, .packages-version, .packages-foot-made, .packages-badge, .packages-add, .packages-keep-action, .packages-progress-title, .packages-progress-step, .ui-empty-state-title, .ui-empty-state-description')].filter((e) => e.getClientRects().length > 0 && e.textContent.trim() !== '' && !e.classList.contains('primary')).map((e) => [e.className.split(' ').find((c) => c.startsWith('packages') || c.startsWith('ui-')) || e.className, contrast(e)]).filter(([, ratio]) => ratio < 4.5).map(([name, ratio]) => name + ':' + ratio.toFixed(2));
+      const borders = [...panel.querySelectorAll('*')].filter((e) => !e.closest('button, input, .ui-search, .prop-tip-icon')).filter((e) => { const s = getComputedStyle(e); return ['Top', 'Right', 'Bottom', 'Left'].some((side) => parseFloat(s['border' + side + 'Width']) > 0 && s['border' + side + 'Style'] !== 'none'); }).map((e) => e.className).slice(0, 10);
+      const longName = panel.querySelector('[data-package^="@studio-freight"] .packages-name, [data-package^="an-extremely"] .packages-name');
+      out[panel.dataset.panel] = { width: Math.round(box.width), sideways: panel.scrollWidth > panel.clientWidth + 1, past, wrapped, lowContrast, borders, unexplained: unexplained(panel), misaligned: misaligned(panel), longName: longName ? { cut: longName.scrollWidth > longName.clientWidth, ellipsis: getComputedStyle(longName).textOverflow } : undefined, keep: panel.querySelector('[data-keep]')?.dataset.keep, words: panel.querySelector('[data-keep-words]')?.textContent, sections: [...panel.querySelectorAll('[data-section]')].map((s) => s.dataset.section), progress: panel.querySelector('.packages-progress [role=progressbar]')?.getAttribute('aria-valuenow'), empty: panel.querySelector('.ui-empty-state-title')?.textContent };
+    }
+    return out;
+  } + ')()';
+  const DIALOG = '(' + function dialog() {
+    const help = window.packagesHelp;
+    const d = document.querySelector('dialog[open] .modal, dialog[open] [role=dialog], dialog[open] > *');
+    if (!d) { return undefined; }
+    const controls = [...d.querySelectorAll('button, input, a[href], [role=switch], [tabindex="0"]')].filter((e) => !e.closest('.prop-tip-icon') && !e.classList.contains('prop-tip-icon') && e.getClientRects().length > 0);
+    const unexplained = controls.filter((e) => { const marked = e.closest('[data-help], [data-plain]'); if (marked) { const topic = marked.getAttribute('data-help'); const reason = marked.getAttribute('data-plain'); return !(topic !== null ? help.topics.includes(topic) : help.plain.includes(reason)); } return !e.closest('.tip-anchor[aria-describedby], .ui-search, .dd-trigger, label:has(.prop-tip-icon), .packages-scripts, .packages-choice, .packages-pick, .code-block, .log-block'); }).map((e) => (e.className || e.tagName) + ':' + (e.textContent || e.getAttribute('aria-label') || '').slice(0, 30));
+    const scrollers = [...d.querySelectorAll('*')].filter((e) => ['auto', 'scroll'].includes(getComputedStyle(e).overflowY) && getComputedStyle(e).scrollbarGutter !== 'stable').map((e) => e.className);
+    return { text: d.textContent.slice(0, 600), unexplained, scrollers, sideways: [...d.querySelectorAll('*')].filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX !== 'visible' && getComputedStyle(e).textOverflow !== 'ellipsis' && !e.closest('.code-block, .log-block, .info-hint-text')).map((e) => e.className), helps: d.querySelectorAll('.prop-tip-icon').length };
+  } + ')()';
+  await js('[...document.querySelectorAll(".packages-section-toggle[aria-expanded=false]")].forEach((b) => b.click()); true');
+  await until('document.querySelectorAll(".packages-section-toggle[aria-expanded=false]").length === 0');
   await motionSettled();
-  await hover('[data-panel=big] [data-package=zod] .packages-row-head');
-  const hoverClosed = await js(SURFACE + '(document.querySelector("[data-panel=big] [data-package=zod]"))');
-  await hover('[data-panel=big] [data-section=attention] .packages-section-head');
-  const hoverHeading = await js('(() => { const head = document.querySelector("[data-panel=big] [data-section=attention] .packages-section-head"); return getComputedStyle(head).backgroundColor; })()');
-  const screenBorders = await borders("[data-packages-screen] *");
-  await js('document.querySelector("[data-panel=attention] .packages-pill").click()');
-  await until('document.querySelector(".packages-health-popover [data-line=astro] button")');
-  await js('document.querySelector(".packages-health-popover [data-line=astro] button").click()');
-  const review = await until('document.querySelector(".packages-review-dialog [data-steps]") && { command: document.querySelector(".packages-review-dialog .packages-review-command").textContent, steps: document.querySelectorAll(".packages-review-dialog [data-steps] li").length, scripts: document.querySelector(".packages-review-dialog [data-scripts]").dataset.scripts, primary: document.querySelector(".packages-review-dialog .modal-footer .primary").textContent, highlighted: document.querySelectorAll(".packages-review-dialog .code-token").length, files: [...document.querySelectorAll(".packages-review-dialog [data-file]")].map((f) => f.dataset.file), sideways: [...document.querySelectorAll(".packages-review-body, .packages-review-command")].some((e) => e.scrollWidth > e.clientWidth + 1) }');
+  const measured = await steady(MEASURE);
+  const names = await js('[...document.querySelectorAll("[data-panel]")].map((p) => p.dataset.panel)');
+  for (const name of names) {
+    await js('document.querySelector("[data-panel=' + JSON.stringify(name).slice(1, -1) + ']").scrollIntoView()');
+    await shot('panel-' + name, '[data-panel="' + name + '"]');
+  }
+  const failureToast = toast;
+  // The dialogs, each opened from the 380px panel of its state, read, photographed and closed.
+  const close = async () => { await js('(() => { const d = document.querySelector("dialog[open]"); d && d.dispatchEvent(new Event("cancel", { cancelable: true })); return true; })()'); await until('!document.querySelector("dialog[open] .modal")'); await motionSettled(); };
+  win.setContentSize(1100, 760);
+  await until('innerHeight === 760');
+  const dialogs = {};
+  await js('document.querySelector("[data-panel=big-380] .packages-keep-action").click()');
+  await until('document.querySelector("dialog[open] [data-update-all]")');
   await motionSettled();
-  await shot('packages-update-review', '.packages-review-dialog');
-  const reviewBorders = await borders(".packages-review-body *");
-  await js('[...document.querySelectorAll(".packages-review-dialog .modal-footer button")][0].click()');
-  await until('!document.querySelector(".packages-review-dialog")');
-  await js('document.querySelector("[data-panel=attention] .packages-add").click()');
-  const integrations = await until('document.querySelector(".packages-add-dialog [data-results=integrations]") && [...document.querySelectorAll(".packages-add-dialog [data-results=integrations] .packages-result")].map((b) => b.textContent + (b.dataset.added === "true" ? "|added" : ""))');
-  const suggested = await js('[...document.querySelectorAll(".packages-add-dialog [data-results]")].map((g) => g.dataset.results + ":" + [...g.querySelectorAll("[data-result]")].map((r) => r.dataset.result).join(","))');
+  dialogs.updateAll = await steady(DIALOG);
+  dialogs.updateAllPicks = await js('[...document.querySelectorAll("[data-pick]")].map((p) => p.dataset.pick + ":" + p.dataset.kind + ":" + p.querySelector("input").checked)');
+  dialogs.updateAllButton = await js('document.querySelector("[data-action=update-all]").textContent');
+  await shot('dialog-update-all', 'dialog[open] .modal');
+  await js('document.querySelector("[data-pick][data-kind=major] input").click()');
+  dialogs.updateAllButtonMajor = await until('document.querySelector("[data-action=update-all]").textContent.startsWith("Review") && document.querySelector("[data-action=update-all]").textContent');
+  await close();
+  await js('document.querySelector("[data-panel=big-380] [data-package=lenis] .packages-row-head").click()');
+  await until('document.querySelector("dialog[open] [data-links] [data-link=homepage]") && document.querySelector("dialog[open] [data-fact=license]")');
+  win.setContentSize(380, 760);
+  await until('innerWidth === 380');
   await motionSettled();
-  await shot('packages-add', '.packages-add-dialog');
-  await type('.packages-add-dialog input[type=search]', 'astro icon');
-  const results = await until('document.querySelector(".packages-add-dialog [data-results=search]") && [...document.querySelectorAll(".packages-add-dialog [data-result]")].map((r) => r.textContent)');
-  const deprecated = await until('[...document.querySelectorAll(".packages-add-dialog [data-result] .packages-caution")].map((c) => c.closest("[data-result]").dataset.result + ":" + c.textContent).join(",") || undefined');
+  dialogs.details = await steady(DIALOG);
+  dialogs.detailsLinks = await js('[...document.querySelectorAll("[data-links] [data-link]")].map((a) => a.dataset.link + "=" + a.getAttribute("href"))');
+  dialogs.removeStillUsed = await js('document.querySelector("[data-action=remove]").dataset.stillUsed');
+  // Every fact's value starts at one x (a single label column), and nothing in the window draws a fill inside a fill.
+  dialogs.detailsLayout = await js('(() => { const d = document.querySelector("dialog[open] .modal"); const lefts = [...d.querySelectorAll("[data-fact] > dd")].map((v) => Math.round(v.getBoundingClientRect().left)); const clear = (e) => { const c = getComputedStyle(e).backgroundColor; return c === "rgba(0, 0, 0, 0)" || c === "transparent"; }; const filled = [...d.querySelectorAll(".packages-details-body *")].filter((e) => !clear(e) && !e.closest("button, a, input, .brand-logo, .packages-fact-chip, .packages-use-chip, .packages-flag, .code-inline, .packages-files-tabs, .ui-search, .packages-mark, .packages-badge, [role=tab], .skeleton")); const nested = filled.filter((e) => filled.some((other) => other !== e && other.contains(e))).map((e) => e.className); return { lefts, facts: [...d.querySelectorAll("[data-fact]")].map((f) => f.dataset.fact), nested, filled: filled.map((e) => e.className), callout: d.querySelector("[data-callout=major]")?.textContent, calloutInFoot: !!d.querySelector("[data-details-foot] [data-callout=major]"), changes: d.querySelector("[data-link=changes]")?.getAttribute("href"), major: !!d.querySelector("[data-fact=version] [data-chip=major]"), helps: d.querySelectorAll("[data-facts] .prop-tip-icon").length }; })()');
+  await shot('dialog-details', 'dialog[open] .modal');
+  await close();
+  win.setContentSize(1100, 760);
+  await until('innerWidth === 1100');
+  await js('document.querySelector("[data-panel=big-380] .packages-add").click()');
+  await until('document.querySelector("dialog[open] .packages-add-dialog [data-results=integrations]")');
+  await js('(() => { const input = document.querySelector("dialog[open] input[type=search]"); input.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, "astro icon"); input.dispatchEvent(new Event("input", { bubbles: true })); return true; })()');
+  await until('document.querySelector("dialog[open] [data-results=search]") && document.querySelector("dialog[open] [data-result=astro-seo] .packages-caution")');
   await motionSettled();
-  await shot('packages-add-search', '.packages-add-dialog');
-  await hover('.packages-add-dialog [data-result=astro-icon]');
-  const hoverResult = await js(SURFACE + '(document.querySelector(".packages-add-dialog [data-result=astro-icon]"))');
-  // The badge's text against its own fill laid over the hovered row, over the dialog: WCAG contrast.
-  const badge = await js('(() => { const parse = (c) => (c.match(/[0-9.]+/g) || []).map(Number); const over = (top, under) => { const a = top[3] === undefined ? 1 : top[3]; return [0, 1, 2].map((i) => top[i] * a + under[i] * (1 - a)); }; const lum = (rgb) => { const [r, g, b] = rgb.map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; }; const tag = document.querySelector(".packages-add-dialog [data-result=astro-icon] .packages-tag"); const row = tag.closest(".packages-result"); const dialog = parse(getComputedStyle(row.closest(".modal") || document.body).backgroundColor); const base = over(parse(getComputedStyle(row).backgroundColor), dialog.length >= 3 ? dialog : [30, 30, 30]); const fill = over(parse(getComputedStyle(tag).backgroundColor), base); const text = parse(getComputedStyle(tag).color); const [a, b] = [lum(text), lum(fill)]; return { ratio: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), distinct: getComputedStyle(tag).backgroundColor !== getComputedStyle(row).backgroundColor }; })()');
-  await js('document.querySelector(".packages-add-dialog [data-result=astro-icon]").click()');
-  const facts = await until('document.querySelector(".packages-add-dialog [data-facts]") && { facts: document.querySelector(".packages-add-dialog [data-facts]").textContent, cautions: document.querySelector(".packages-add-dialog .packages-cautions").textContent }');
+  dialogs.add = await steady(DIALOG);
+  dialogs.addResults = await js('[...document.querySelectorAll("dialog[open] [data-results=search] [data-result]")].map((r) => ({ name: r.dataset.result, nameCut: r.querySelector(".packages-name").scrollWidth > r.querySelector(".packages-name").clientWidth, tag: r.querySelector(".packages-tag")?.textContent, meta: r.querySelector(".packages-result-meta")?.textContent }))');
+  await shot('dialog-add-results', 'dialog[open] .modal');
+  await close();
+  await js('document.querySelector("[data-panel=running-380] .packages-progress-details").click()');
+  await until('document.querySelector("dialog[open] [data-output]")');
   await motionSettled();
-  await shot('packages-add-details', '.packages-add-dialog');
-  const addBorders = await borders(".packages-add-body *");
-  await js('document.querySelector(".packages-add-dialog .modal-footer .primary").click()');
-  const addReview = await until('document.querySelector(".packages-review-dialog [data-steps]") && document.querySelector(".packages-review-dialog .modal-header").textContent');
-  await motionSettled();
-  await shot('packages-add-review', '.packages-review-dialog');
-  await js('[...document.querySelectorAll(".packages-review-dialog .modal-footer button")][0].click()');
-  await until('!document.querySelector(".packages-review-dialog")');
-  await js('document.querySelector("[data-panel=pnpm] .packages-pill").click()');
-  await until('document.querySelector(".packages-health-popover [data-line=updates] button")');
-  await js('document.querySelector(".packages-health-popover [data-line=updates] button").click()');
-  const consent = await until('(() => { const body = document.querySelector("[data-consent=updates]"); if (!body) { return undefined; } const window_ = body.closest(".modal") || body.parentElement; window_.setAttribute("data-shot", "consent"); return window_.textContent; })()');
-  await motionSettled();
-  await shot('packages-consent', '[data-shot=consent]');
-  await js('[...document.querySelectorAll("[data-shot=consent] button")].find((b) => b.textContent === "Allow").click()');
-  const reopened = await until('(() => { const line = document.querySelector(".packages-health-popover [data-line=updates]"); return line && line.textContent.includes("Checked") ? line.textContent : undefined; })()');
-  await motionSettled();
-  await shot('packages-consent-result', '.packages-health-popover');
+  dialogs.output = await steady(DIALOG);
+  dialogs.outputHighlighted = await js('document.querySelectorAll("dialog[open] [data-output] .code-token").length');
+  await shot('dialog-output', 'dialog[open] .modal');
+  await close();
+  dialogs.keepLines = await js('[...document.querySelectorAll("[data-panel=attention-380] [data-keep] > div")].map((l) => l.dataset.line || Object.keys(l.dataset).filter((k) => k.startsWith("keep")).join(",")).filter(Boolean)');
   const asked = await js('window.packagesAsked');
-  const extra = { deprecated, reopened };
-  const health = { ...read, squeezed, details, logos, brokenLogos, hoverClosed, hoverHeading, hoverResult, badge };
-  const packageDetails = { gsap: gsapDetails, sitemap: sitemapDetails, swiper: swiperDetails, swiperScrolled, tiny: tinyDetails, look: lookDetails, borders: detailsBorders, focusBack };
-  console.log('RESULT ' + JSON.stringify({ extra, health, packageDetails, screenBorders, review, reviewBorders, integrations, suggested, results, facts, addBorders, addReview, consent, asked }));
+  console.log('RESULT ' + JSON.stringify({ measured, dialogs, failureToast, asked, shots }));
   win.destroy();
   app.exit(0);
   } catch (error) { console.log('RESULT ' + JSON.stringify({ error: String(error && error.stack || error), logs })); app.exit(0); }
@@ -576,11 +544,7 @@ app.whenReady().then(async () => { try {
   const run = spawnSync(
     electronPath,
     [probe, '--use-mock-keychain', `--user-data-dir=${fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-packages-screen-data-'))}`],
-    {
-      encoding: 'utf8',
-      timeout: 120_000,
-      env: environment,
-    },
+    { encoding: 'utf8', timeout: 180_000, env: environment },
   );
   const line = (run.stdout || '').split('\n').find((text) => text.startsWith('RESULT '));
   if (!line) {
@@ -590,257 +554,113 @@ app.whenReady().then(async () => { try {
     if (seen.error !== undefined) {
       check('the host page drew', false, `${seen.error}\n${seen.logs.join('\n').slice(0, 2000)}`);
     } else {
-      const lines = (name) => seen.health.details[name];
-      const kinds = lines('attention').map((line) => line.split('|')[0]);
+      for (const [name, panel] of Object.entries(seen.measured)) {
+        check(
+          `${name}: nothing scrolls sideways or runs past the panel's padding`,
+          panel.sideways === false && panel.past.length === 0,
+          JSON.stringify(panel.past),
+        );
+        check(`${name}: no control or label wraps to a second line`, panel.wrapped.length === 0, JSON.stringify(panel.wrapped));
+        check(`${name}: every control has a help topic or a stated plain reason`, panel.unexplained.length === 0, JSON.stringify(panel.unexplained));
+        check(`${name}: every "?" sits on its label's middle`, panel.misaligned.length === 0, JSON.stringify(panel.misaligned));
+        check(`${name}: text reads at 4.5:1 or better`, panel.lowContrast.length === 0, JSON.stringify(panel.lowContrast));
+        check(`${name}: nothing draws a border`, panel.borders.length === 0, JSON.stringify(panel.borders));
+      }
+      for (const width of WIDTHS) {
+        const big = seen.measured[`big-${width}`];
+        check(
+          `big-${width}: groups by purpose, Other last`,
+          JSON.stringify(big.sections) === JSON.stringify(['astro', 'design', 'fonts', 'tools', 'other']),
+          JSON.stringify(big.sections),
+        );
+        check(
+          `big-${width}: a long name is cut with an ellipsis`,
+          big.longName && big.longName.cut && big.longName.ellipsis === 'ellipsis',
+          JSON.stringify(big.longName),
+        );
+        check(`big-${width}: updates are counted in one line`, big.keep === 'found' && /updates?/.test(big.words), String(big.words));
+        check(
+          `calm-${width}: up to date says so with its time`,
+          seen.measured[`calm-${width}`].keep === 'current',
+          String(seen.measured[`calm-${width}`].words),
+        );
+        check(
+          `pnpm-${width}: nothing checked yet, never an all-clear`,
+          seen.measured[`pnpm-${width}`].keep === 'unchecked',
+          String(seen.measured[`pnpm-${width}`].keep),
+        );
+        check(
+          `offline-${width}: offline is said where checks are`,
+          seen.measured[`offline-${width}`].keep === 'offline',
+          String(seen.measured[`offline-${width}`].words),
+        );
+        check(
+          `running-${width}: a change shows a determinate bar`,
+          seen.measured[`running-${width}`].progress === '40',
+          String(seen.measured[`running-${width}`].progress),
+        );
+        check(
+          `empty-${width}: an empty project is a card`,
+          seen.measured[`empty-${width}`].empty === 'No packages yet',
+          String(seen.measured[`empty-${width}`].empty),
+        );
+      }
+      const { dialogs } = seen;
+      for (const [name, dialog] of Object.entries({ updateAll: dialogs.updateAll, details: dialogs.details, add: dialogs.add, output: dialogs.output })) {
+        check(`${name} window: every control has a help topic or a plain reason`, dialog.unexplained.length === 0, JSON.stringify(dialog.unexplained));
+        check(`${name} window: every scroll box keeps a stable gutter`, dialog.scrollers.length === 0, JSON.stringify(dialog.scrollers));
+        check(`${name} window: nothing scrolls sideways`, dialog.sideways.length === 0, JSON.stringify(dialog.sideways));
+      }
       check(
-        'the pill is one short count of everything to look at',
-        seen.health.pills[0] === 'attention|problem|6 to look at',
-        JSON.stringify(seen.health.pills),
+        'Update packages: small updates ticked, major ones listed apart and not ticked',
+        JSON.stringify(dialogs.updateAllPicks) === JSON.stringify(['gsap:small:true', 'zod:small:true', 'lenis:major:false']),
+        JSON.stringify(dialogs.updateAllPicks),
       );
       check(
-        'every section heading, "Needs attention" included, draws in the one neutral heading colour and weight',
-        seen.health.headings.sections.includes('attention') &&
-          seen.health.headings.colors.length === 1 &&
-          seen.health.headings.colors[0] === seen.health.headings.neutral &&
-          seen.health.headings.weights.length === 1,
-        JSON.stringify(seen.health.headings),
-      );
-      check('a problem pill keeps the neutral fill; only its icon is coloured', seen.health.pillFill.length === 1, JSON.stringify(seen.health.pillFill));
-      check('the breakdown names every count', seen.health.breakdown === '1 security issue · 2 problems · 3 updates', String(seen.health.breakdown));
-      check('no pill is cut off at the narrow width', seen.health.pillCuts.length === 0, JSON.stringify(seen.health.pillCuts));
-      check(
-        `squeezed to ${SQUEEZED_PX}px, the chip gives way and the pill keeps its words`,
-        seen.health.squeezed.width === SQUEEZED_PX &&
-          seen.health.squeezed.chipCut === true &&
-          seen.health.squeezed.pillCut === false &&
-          seen.health.squeezed.sideways === false,
-        JSON.stringify(seen.health.squeezed),
-      );
-      check('all well and both checked: "All good"', seen.health.pills[1] === 'calm|calm|All good', JSON.stringify(seen.health.pills));
-      check(
-        'nothing checked yet: never an all-clear, only the missing peer',
-        seen.health.pills[2] === 'pnpm|problem|1 to look at',
-        JSON.stringify(seen.health.pills),
-      );
-      check('a long list sums up too', seen.health.pills[3] === 'big|problem|3 to look at', JSON.stringify(seen.health.pills));
-      check(
-        'problems come first in the detail, then Astro, updates and security',
-        JSON.stringify(kinds) === JSON.stringify(['node-old', 'package-warnings', 'astro', 'updates', 'security']),
-        JSON.stringify(lines('attention')),
+        '…small ones run at once; ticking a major one leads to the review',
+        dialogs.updateAllButton === 'Update 2 packages' && dialogs.updateAllButtonMajor === 'Review 3 updates',
+        JSON.stringify([dialogs.updateAllButton, dialogs.updateAllButtonMajor]),
       );
       check(
-        'Node.js too old for Astro is said plainly, with how to fix it',
-        lines('attention').some((line) => line.startsWith('node-old|problem|Your computer has Node.js 20.11. Astro needs 22.12 or newer.How to fix')),
-        JSON.stringify(lines('attention')),
+        'details: the README summary leads, three link buttons, a still-used Remove',
+        dialogs.details.text.includes('Animate anything') && dialogs.detailsLinks.length === 3 && dialogs.removeStillUsed === 'true',
+        JSON.stringify([dialogs.detailsLinks, dialogs.removeStillUsed]),
+      );
+      const layout = dialogs.detailsLayout;
+      check('details: one aligned value column for every fact', layout.lefts.length >= 6 && new Set(layout.lefts).size === 1, JSON.stringify(layout));
+      check(
+        'details: one surface, no fill inside a fill',
+        layout.nested.length === 0 && layout.filled.length === 0,
+        JSON.stringify([layout.nested, layout.filled]),
       );
       check(
-        'a newer Astro is its own line, with Update, without arrows',
-        lines('attention').some((line) => line === 'astro|update|Astro 7.4.137.5 is availableUpdate'),
-        JSON.stringify(lines('attention')),
+        'details: facts in order',
+        JSON.stringify(layout.facts) === JSON.stringify(['version', 'range', 'used-by', 'security', 'license', 'size', 'downloads']),
+        JSON.stringify(layout.facts),
       );
       check(
-        'updates are counted with their own time',
-        lines('attention').some((line) => /^updates\|update\|Package updates2 packages can be updated · Checked 3 hours agoShow$/.test(line)),
-        JSON.stringify(lines('attention')),
+        'details: a major update has its chip, and a calm callout by Update with the releases link',
+        layout.major && layout.calloutInFoot && layout.changes === 'https://github.com/greensock/GSAP/releases',
+        JSON.stringify(layout),
       );
+      check('details: a "?" only on the range and the Major chip', layout.helps === 2, String(layout.helps));
       check(
-        'security has its own line and time',
-        lines('attention').some((line) => /^security\|danger\|Security1 security issue · Checked 3 hours agoShow$/.test(line)),
-        JSON.stringify(lines('attention')),
+        'Add: results keep the whole name, mark integrations and show version and downloads',
+        dialogs.addResults.every((hit) => !hit.nameCut) &&
+          dialogs.addResults[0].tag === 'Astro integration' &&
+          /1\.1\.5.*downloads a week/.test(dialogs.addResults[0].meta),
+        JSON.stringify(dialogs.addResults),
       );
+      check('output: the command is highlighted apart from the log', dialogs.outputHighlighted > 0, String(dialogs.outputHighlighted));
+      check('a failed change is a toast that says everything was put back', typeof seen.failureToast === 'string', String(seen.failureToast));
       check(
-        'security on with nothing found says so, with a tick',
-        lines('calm').some((line) => /^security\|calm\|SecurityNo known security issues · Checked 3 hours ago$/.test(line)),
-        JSON.stringify(lines('calm')),
+        'Keep things up to date holds Astro first, then the status, the problems and security, with no popover',
+        JSON.stringify(dialogs.keepLines) === JSON.stringify(['keepAstro', 'keepStatus', 'node-old', 'package-warnings', 'keepSecurity']),
+        JSON.stringify(dialogs.keepLines),
       );
-      check(
-        'security off says so, with Turn on',
-        lines('pnpm').some((line) => line === 'security|off|SecuritySecurity check is offTurn on'),
-        JSON.stringify(lines('pnpm')),
-      );
-      check(
-        'another manager is look only and says why',
-        seen.health.chip === 'Look only for this package manager' && lines('pnpm').some((line) => line.startsWith('changes-other-manager')),
-        JSON.stringify([seen.health.chip, lines('pnpm')]),
-      );
-      check(
-        '"Needs attention" comes first, then the plain-word groups, each row once',
-        JSON.stringify(seen.health.sections) === JSON.stringify(['attention:astro,@astrojs/mdx,tiny-lib,needs-react', 'build:prettier']),
-        JSON.stringify(seen.health.sections),
-      );
-      check(
-        'a long list gets the filter field; a short one does not',
-        seen.health.bigSearch === true && seen.health.smallSearch === false,
-        JSON.stringify(seen.health),
-      );
-      check(
-        'a long section starts closed',
-        seen.health.bigSections.some((section) => /^site:$/.test(section)),
-        JSON.stringify(seen.health.bigSections),
-      );
-      check(
-        'every row is one line',
-        seen.health.rowHeights.length > 0 && seen.health.rowHeights.every((height) => height === 30),
-        JSON.stringify(seen.health.rowHeights),
-      );
-      check('no (i) marks on the screen', seen.health.infoMarks === 0, String(seen.health.infoMarks));
-      check('nothing scrolls sideways', seen.health.sideways.length === 0, JSON.stringify(seen.health.sideways));
-      check(
-        'logos: brand marks for known names, the font and box icons otherwise',
-        ['astro', 'react', 'tailwindcss', 'gsap', 'font', 'box'].every((logo) => seen.health.logos.includes(logo)),
-        JSON.stringify(seen.health.logos),
-      );
-      const shown = seen.packageDetails;
-      check(
-        'gsap: SplitText is a part, MorphSVGPlugin is marked missing, files named by their shortest unique suffix',
-        shown.gsap.parts.includes('SplitText:false') &&
-          shown.gsap.parts.includes('MorphSVGPlugin:true') &&
-          shown.gsap.files.some((file) => file.text === 'global/Motion') &&
-          shown.gsap.files.some((file) => file.text === 'content/Motion'),
-        JSON.stringify(shown.gsap),
-      );
-      check(
-        'gsap’s details: the purpose, what it is used for, and the sections in order',
-        shown.gsap.text.includes('framework-agnostic JavaScript animation library') &&
-          shown.gsap.uses.includes('code') &&
-          JSON.stringify(shown.gsap.sections) === JSON.stringify(['about', 'versions', 'security', 'used-in', 'parts']),
-        JSON.stringify([shown.gsap.sections, shown.gsap.text.slice(0, 200)]),
-      );
-      check(
-        'the sitemap integration is used in astro.config, shown by its own name',
-        shown.sitemap.files.some((file) => file.text === 'astro.config.mjs') && shown.sitemap.uses.includes('integration'),
-        JSON.stringify(shown.sitemap),
-      );
-      check(
-        'a package in 33 files: Components 32 and Pages 1, the 32 in a list that scrolls inside the window, with no "Show more"',
-        JSON.stringify(shown.swiper.tabs) === JSON.stringify(['Components32', 'Pages1']) &&
-          shown.swiper.files.length === 32 &&
-          shown.swiper.more === false &&
-          shown.swiper.listScrolls === true &&
-          shown.swiper.listGutter === 'stable',
-        JSON.stringify([shown.swiper.files.length, shown.swiper.more, shown.swiper.listScrolls, shown.swiper.listGutter, shown.swiper.tabs]),
-      );
-      check(
-        'every file is one line, never wrapped',
-        [...shown.gsap.files, ...shown.sitemap.files, ...shown.swiper.files].every((file) => file.height === 24),
-        JSON.stringify(shown.swiper.files.slice(0, 3)),
-      );
-      check(
-        'two files with one name get the folder that tells them apart',
-        shown.swiper.files.some((file) => file.text === 'about/SectionWithAVeryLongDescriptiveComponentName0') &&
-          shown.swiper.files.some((file) => file.text === 'sections/SectionWithAVeryLongDescriptiveComponentName0'),
-        JSON.stringify(shown.swiper.files.slice(0, 3)),
-      );
-      check(
-        'the details body scrolls with a stable gutter; the foot stays in view, in the same place, while it scrolls',
-        shown.swiper.bodyScrolls === true &&
-          shown.swiper.bodyGutter === 'stable' &&
-          shown.swiper.foot.bottom <= shown.swiper.viewport &&
-          shown.swiper.foot.bottom <= shown.swiper.dialog.bottom &&
-          JSON.stringify(shown.swiperScrolled.foot) === JSON.stringify(shown.swiper.foot),
-        JSON.stringify([
-          shown.swiper.bodyScrolls,
-          shown.swiper.bodyGutter,
-          shown.swiper.foot,
-          shown.swiperScrolled.foot,
-          shown.swiper.dialog,
-          shown.swiper.viewport,
-        ]),
-      );
-      check(
-        'the foot: Remove and Update with their icons; Update names the newer version; Open on npm',
-        shown.gsap.footButtons.includes('remove:Remove:true:false') &&
-          shown.gsap.footButtons.includes('update:Update to 3.13:true:false') &&
-          shown.gsap.registry === 'https://www.npmjs.com/package/gsap',
-        JSON.stringify([shown.gsap.footButtons, shown.gsap.registry]),
-      );
-      check(
-        'a project that only looks: Update and Remove stay, disabled',
-        shown.look.footButtons.length === 2 && shown.look.footButtons.every((button) => button.endsWith(':true')),
-        JSON.stringify(shown.look.footButtons),
-      );
-      check(
-        'an opened package shows its security warning and where it is used',
-        shown.tiny.text.includes('Prototype pollution') && shown.tiny.files.some((file) => file.file === 'src/pages/index.astro'),
-        JSON.stringify([shown.tiny.text.slice(0, 300), shown.tiny.files]),
-      );
-      check('the details window draws no borders', shown.borders.length === 0, JSON.stringify(shown.borders));
-      check(
-        'the details window scrolls nothing sideways',
-        [shown.gsap, shown.swiper, shown.tiny].every((each) => each.sideways === false),
-      );
-      check(
-        'focus is in the window while it is open, and back on the row after',
-        shown.gsap.focusInside === true && shown.focusBack === 'swiper',
-        String(shown.focusBack),
-      );
-      const onlyRow = (surface) =>
-        (surface && surface.drawn.length === 1 && surface.drawn[0].cls === 'packages-row') ||
-        (surface && surface.drawn.length === 1 && surface.drawn[0].cls.startsWith('packages-result'));
-      const sameBox = (surface) =>
-        surface && surface.drawn[0] && JSON.stringify(surface.drawn[0]) === JSON.stringify({ cls: surface.drawn[0].cls, ...surface.row });
-      check(
-        'a hovered closed row: one surface, the whole row',
-        onlyRow(seen.health.hoverClosed) && sameBox(seen.health.hoverClosed),
-        JSON.stringify(seen.health.hoverClosed),
-      );
-      check('a section heading takes no fill on hover', seen.health.hoverHeading === 'rgba(0, 0, 0, 0)', seen.health.hoverHeading);
-      check(
-        'a hovered search result: one surface, the whole result',
-        onlyRow(seen.health.hoverResult) && sameBox(seen.health.hoverResult),
-        JSON.stringify(seen.health.hoverResult),
-      );
-      check(
-        'a badge keeps its own fill on a hovered result and reads at 4.5:1',
-        seen.health.badge.distinct && seen.health.badge.ratio >= 4.5,
-        JSON.stringify(seen.health.badge),
-      );
-      check('the screen draws no border', seen.screenBorders.length === 0, JSON.stringify(seen.screenBorders));
-      check(
-        'Update reviews the exact command first, scripts blocked',
-        seen.review && seen.review.command.includes('npm install astro@7.5.0') && seen.review.scripts === 'blocked',
-        JSON.stringify(seen.review),
-      );
-      check('…the save point, the run, the build and the way back are steps', seen.review && seen.review.steps === 4, JSON.stringify(seen.review));
-      check(
-        '…package.json’s lines are shown, highlighted',
-        seen.review && seen.review.files.includes('package.json') && seen.review.highlighted > 0,
-        JSON.stringify(seen.review),
-      );
-      check('the review draws no border', seen.reviewBorders.length === 0, JSON.stringify(seen.reviewBorders));
-      check('the command wraps rather than scrolling sideways', seen.review && seen.review.sideways === false, JSON.stringify(seen.review));
-      check(
-        'Add offers Astro’s integrations, marking those already added',
-        seen.integrations && seen.integrations.some((row) => row.includes('@astrojs/mdx') && row.endsWith('|added')),
-        JSON.stringify(seen.integrations),
-      );
-      check(
-        'Add suggests what designers add, grouped, before anything is typed',
-        JSON.stringify(seen.suggested.slice(0, 5)) ===
-          JSON.stringify(['animation:gsap,motion,lenis', 'ui:tailwindcss,sass', 'icons:lucide,fonts', 'forms:zod', 'images:sharp']),
-        JSON.stringify(seen.suggested),
-      );
-      check('a search lists results with plain facts', seen.results && seen.results[0].includes('downloads a week'), JSON.stringify(seen.results));
-      check(
-        'a package’s facts are in plain words, and a setup step is flagged',
-        seen.facts && seen.facts.facts.includes('Looked after by') && seen.facts.cautions.includes('Runs a setup step'),
-        JSON.stringify(seen.facts),
-      );
-      check('the add window draws no border', seen.addBorders.length === 0, JSON.stringify(seen.addBorders));
-      check('adding reviews before installing', seen.addReview === 'Add astro-icon', String(seen.addReview));
-      check('a deprecated search result is flagged once looked up', seen.extra.deprecated === 'astro-seo:No longer maintained', String(seen.extra.deprecated));
-      check(
-        'after Allow, the health detail opens again with the check’s answer',
-        typeof seen.extra.reopened === 'string' && /^Package updates.+Checked /.test(seen.extra.reopened),
-        String(seen.extra.reopened),
-      );
-      check('the first online check asks first, saying what is sent', seen.consent && seen.consent.includes('See what will be sent'), String(seen.consent));
-      check(
-        'only typed text and a chosen name were asked for',
-        JSON.stringify(seen.asked) ===
-          JSON.stringify(['plan:update:astro:blocked', 'search:astro icon', 'flags:2', 'details:astro-icon', 'plan:add:astro-icon:blocked', 'consent:updates']),
-        JSON.stringify(seen.asked),
-      );
+      if (seen.shots.length > 0) {
+        console.log(`packages-screen: ${seen.shots.length} screenshots in ${process.env.PACKAGES_SHOTS}`);
+      }
     }
   }
   if (failures.length > 0) {

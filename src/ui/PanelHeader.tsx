@@ -39,12 +39,12 @@ export function PanelHeader({ title, titleHint, titleClassName, back: ownBack, l
     <div className={className === undefined ? 'panel-header' : `panel-header ${className}`}>
       <div className="panel-header-lead">
         {back !== undefined && (
-          <button type="button" className="ghost panel-header-back" title={back.label} aria-label={back.label} onClick={back.onBack}>
+          <button type="button" className="ghost panel-header-back" data-tooltip={back.label} aria-label={back.label} onClick={back.onBack}>
             <ChevronLeftIcon size={14} className="icon-mirror-rtl" />
           </button>
         )}
         {lead}
-        <h2 className={titleClassName} title={titleHint}>
+        <h2 className={titleClassName} data-tooltip={titleHint}>
           {title}
         </h2>
       </div>

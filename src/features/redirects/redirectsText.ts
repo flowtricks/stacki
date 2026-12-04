@@ -2,6 +2,7 @@
 // rule is not edited here, and the other files rules come from. Records over every code, so a new one is a
 // compile error here until it has words.
 import type { RedirectProblemCode } from '../../../shared/properties/redirects/redirectChecks';
+import type { ImportNote, ImportSkip } from '../../../shared/properties/redirects/redirectImport';
 import type {
   OtherRedirectSource,
   RedirectErrorCode,
@@ -37,6 +38,31 @@ export const REDIRECT_PROBLEM_KEYS: Readonly<Record<RedirectProblemCode, { reado
   case: { label: 'redirects.problem.case', help: 'redirects.problem.caseHelp' },
 };
 
+/** The one-click fix each problem offers, named in its tip. */
+export const REDIRECT_FIX_KEYS: Readonly<Record<RedirectProblemCode, MessageKey>> = {
+  loop: 'redirects.fix.loop',
+  chain: 'redirects.fix.chain',
+  duplicate: 'redirects.fix.duplicate',
+  'page-hidden': 'redirects.fix.pageHidden',
+  'no-page': 'redirects.fix.noPage',
+  slash: 'redirects.fix.slash',
+  case: 'redirects.fix.case',
+};
+
+export const IMPORT_SKIP_KEYS: Readonly<Record<ImportSkip, MessageKey>> = {
+  columns: 'redirects.import.skip.columns',
+  from: 'redirects.import.skip.from',
+  to: 'redirects.import.skip.to',
+  status: 'redirects.import.skip.status',
+  repeated: 'redirects.import.skip.repeated',
+  exists: 'redirects.import.skip.exists',
+};
+
+export const IMPORT_NOTE_KEYS: Readonly<Record<ImportNote, MessageKey>> = {
+  'slash-added': 'redirects.import.note.slashAdded',
+  'domain-removed': 'redirects.import.note.domainRemoved',
+};
+
 export const REDIRECT_LOCK_KEYS: Readonly<Record<RedirectLock, { readonly label: MessageKey; readonly help: MessageKey }>> = {
   code: { label: 'redirects.lock.code', help: 'redirects.lock.codeHelp' },
   status: { label: 'redirects.lock.status', help: 'redirects.lock.statusHelp' },
@@ -59,7 +85,6 @@ const BLOCK_KEYS: Readonly<Record<RedirectTargetBlock, { readonly label: Message
   'config-unreadable': { label: 'redirects.block.configUnreadable', help: 'redirects.block.configUnreadableHelp' },
   'config-code': { label: 'redirects.block.configCode', help: 'redirects.block.configCodeHelp' },
   'file-unreadable': { label: 'redirects.block.fileUnreadable', help: 'redirects.block.fileUnreadableHelp' },
-  'too-many': { label: 'redirects.block.tooMany', help: 'redirects.block.tooManyHelp' },
 };
 
 /** The one line saying where the list is kept, and its tip. */
@@ -82,5 +107,13 @@ export function targetText(translate: Translator, target: RedirectsTarget): { re
       const exhaustive: never = target;
       return exhaustive;
     }
+  }
+}
+
+/** Marks the field a modal window should focus first, as `showModal` reads it: the DOM's own `autofocus` attribute. */
+export function markAutofocus(element: unknown): void {
+  // React hands a ref callback the element, then nothing once it is gone.
+  if (element instanceof HTMLElement) {
+    element.setAttribute('autofocus', '');
   }
 }

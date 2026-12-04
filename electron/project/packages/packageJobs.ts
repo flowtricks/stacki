@@ -33,14 +33,22 @@ export class PackageJobs {
   }
 
   /** Starts `work` in the background; undefined when another run is out. */
-  start(root: string, kind: JobKind, name: string, work: (control: JobControl) => Promise<JobOutcome>): string | undefined {
+  start(
+    root: string,
+    kind: JobKind,
+    subject: { readonly name: string; readonly count: number },
+    work: (control: JobControl) => Promise<JobOutcome>,
+  ): string | undefined {
     if (this.current !== undefined) {
       return undefined;
     }
+    assert(subject.count >= 1, 'A run changes at least one package');
+    assert(subject.count <= PACKAGES_LIMITS.updateNamesMax, 'A run changes a bounded number of packages');
+    const { name, count } = subject;
     const id = randomUUID();
     const entry: Entry = {
       root,
-      job: { id, kind, name, state: 'running', phase: 'installing', startedAt: this.now() },
+      job: { id, kind, name, count, state: 'running', phase: 'installing', startedAt: this.now() },
       log: '',
       controller: new AbortController(),
     };
@@ -66,7 +74,7 @@ export class PackageJobs {
         return { kind: 'recovery', reason: 'install-failed', files: ['package.json'] };
       })
       .then((outcome) => {
-        entry.job = { id, kind, name, state: 'finished', outcome, startedAt: entry.job.startedAt };
+        entry.job = { id, kind, name, count, state: 'finished', outcome, startedAt: entry.job.startedAt };
         this.finished.delete(root);
         this.finished.set(root, entry);
         for (const oldest of this.finished.keys()) {

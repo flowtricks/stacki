@@ -89,6 +89,6 @@ async function replaceSource(page: Page, source: string) {
   assert.ok(result.ok(), await result.text());
 }
 async function closePopup(page: Page) {
-  await page.getByTitle('Close (edits are saved live)', { exact: true }).click();
+  await page.locator('[data-tooltip="Close (edits are saved live)"]').click();
   await page.getByRole('dialog').waitFor({ state: 'hidden' });
 }

@@ -154,7 +154,7 @@ export function SubagentRow({
   return (
     <button
       className={`ai-agent ai-agent-${agent.status.kind}`}
-      title={agentTooltip([name, agent.role, model, statusTip(agent.status, translate)])}
+      data-tooltip={agentTooltip([name, agent.role, model, statusTip(agent.status, translate)])}
       onClick={() => onOpen(agent.call)}
     >
       <SubagentDot status={agent.status} />

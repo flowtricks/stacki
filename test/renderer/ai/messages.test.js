@@ -66,10 +66,10 @@ test('a user message shows its text, attachments, time and a Copy that writes th
   assert.equal(container.querySelector('.ai-user-text').textContent, 'Change line two');
   assert.equal(container.querySelector('.ai-message-attachments').textContent, 'shot.png');
   assert.match(container.querySelector('.ai-msg-time').textContent, /\d/);
-  assert.ok(container.querySelector('.ai-msg-time').title, 'the hover title carries the full date');
+  assert.ok(container.querySelector('.ai-msg-time').getAttribute('data-tooltip'), 'the hover title carries the full date');
   await click(action(container, 'Copy message'));
   assert.deepEqual(written, ['Change line two\n[shot.png]']);
-  assert.equal(action(container, 'Copy message').title, 'Copied');
+  assert.equal(action(container, 'Copy message').getAttribute('data-tooltip'), 'Copied');
 });
 
 test('the actions row sits outside the bubble, below it, with the time and Copy, on user and agent messages', async (context) => {
@@ -84,7 +84,7 @@ test('the actions row sits outside the bubble, below it, with the time and Copy,
   for (const { container } of [user, agent]) {
     const row = container.querySelector('.ai-msg-toolbar');
     assert.ok(row.querySelector('.ai-msg-time'), 'the row carries the time');
-    assert.equal(row.querySelector('[aria-label="Copy message"]').title, 'Copy message');
+    assert.equal(row.querySelector('[aria-label="Copy message"]').getAttribute('data-tooltip'), 'Copy message');
     assert.equal(row.closest('.ai-msg-bubble') ?? undefined, undefined, 'the row is not inside the bubble');
   }
   const bubble = user.container.querySelector('.ai-msg-bubble');
@@ -101,7 +101,7 @@ test('a refused clipboard says so instead of claiming it copied', async (context
   console.error = () => undefined;
   await click(action(container, 'Copy message'));
   console.error = original;
-  assert.equal(action(container, 'Copy message').title, 'Couldn’t copy');
+  assert.equal(action(container, 'Copy message').getAttribute('data-tooltip'), 'Couldn’t copy');
 });
 
 test('Edit and Resend exist only when the caller gives them, and call back without sending anything themselves', async (context) => {

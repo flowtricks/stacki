@@ -20,10 +20,12 @@ import {
   collectionCallIn,
   referenceCallIn,
 } from './dataSource';
-import { entrySampleKey, sampleAt, sampleKey, type TreeNode, sampleNode, literalNode, previewFields } from './dataSample';
+import { CODE_MARKER, codeMarker, entrySampleKey, marker, sampleAt, sampleKey, type TreeNode, sampleNode, literalNode, previewFields } from './dataSample';
 import { englishText, messageRef, type TypedMessageRef } from '../../shared/properties/i18n/messageRef';
 import { queriesInScope, namesInScope, type CollectionReader, type DataContext, type SchemaField, type ShapeMember, autoQueryName } from './dataScope';
 import { IMPORTED_FILES_PART } from './dataParts';
+import { isImageType } from './imagePropDefault';
+import { derivedProp, imageImports, writtenValue, type WrittenScope } from './writtenValue';
 import { loopSourcePath, parseLoopHead } from './loopSource';
 import { loopIndexesOfCopy } from './loopSelection';
 import type { LoopCopy } from './loopSelection';
@@ -239,7 +241,7 @@ function buildPropNodes(
       renamed.add(prop);
     }
     if (known(prop) && sampleRecord) {
-      addUnique(props, sampleNode(destructure.name, destructure.name, sampleRecord[prop], 0), seen);
+      addUnique(props, withRenamedFrom(sampleNode(destructure.name, destructure.name, sampleRecord[prop], 0), prop), seen);
       continue;
     }
     const field = schema.find((field) => field.name === prop);
@@ -247,14 +249,17 @@ function buildPropNodes(
     const node: TreeNode = {
       path: destructure.name,
       key: destructure.name,
-      kind: shape && field?.shapeIsList ? 'list' : destructure.kind === 'rest' ? 'rest props' : field?.type || destructure.kind || 'prop',
+      kind:
+        shape && field?.shapeIsList ? 'list' : destructure.kind === 'rest' ? 'rest props' : propTreeKind(field, destructure.name) || destructure.kind || 'prop',
       preview: '',
       children: shape,
     };
     // Rest props are whatever else the instance passes: no one value or default.
     addUnique(
       props,
-      destructure.kind === 'rest' ? node : withForwardedOptions(withPropValue(node, prop, { field, defaultText: destructure.defaultText, instance }), field),
+      destructure.kind === 'rest'
+        ? node
+        : withRenamedFrom(withForwardedOptions(withPropValue(node, prop, { field, defaultText: destructure.defaultText, instance }), field), prop),
       seen,
     );
   }
@@ -273,7 +278,7 @@ function buildPropNodes(
               {
                 path: field.name,
                 key: field.name,
-                kind: field.shape && field.shapeIsList ? 'list' : field.type || 'prop',
+                kind: field.shape && field.shapeIsList ? 'list' : propTreeKind(field, field.name) || 'prop',
                 preview: '',
                 children: shapeChildren(field, field.name),
               },
@@ -287,6 +292,44 @@ function buildPropNodes(
   }
   return props;
 }
+
+// A prop read by another name (`imageAlt: alt`) says which prop it is, under its
+// name, so the row is not mistaken for a value of the file's own.
+function withRenamedFrom(node: TreeNode, prop: string): TreeNode {
+  if (prop === node.key) {
+    return node;
+  }
+  return node.detailRef === undefined ? { ...node, detailRef: messageRef('editor.dataTree.fromProp', { name: prop }) } : node;
+}
+
+// The words a name ends in that make a prop typed only in code an image: `image`, `heroImage`, `img`.
+const IMAGE_PROP_NAME = /(?:^|[a-z0-9_])(?:image|img|photo|picture|poster|thumbnail)$/i;
+
+/**
+ * The tree kind a declared prop is listed as: its schema type, except that an
+ * image (typed `ImageMetadata`, or typed only in code under an image's name) is
+ * an `image`, so its row wears the image icon rather than an unknown one.
+ */
+function propTreeKind(field: SchemaField | undefined, name: string): string | undefined {
+  if (field === undefined) {
+    return undefined;
+  }
+  const typeText = field.typeText ?? '';
+  if (typeText.length <= IMAGE_TYPE_TEXT_CHARS_MAX) {
+    if (isImageType(typeText)) {
+      return 'image';
+    }
+  }
+  if (field.type === 'other') {
+    if (IMAGE_PROP_NAME.test(name)) {
+      return 'image';
+    }
+  }
+  return field.type;
+}
+
+// A declared type longer than this is not a plain `ImageMetadata`.
+const IMAGE_TYPE_TEXT_CHARS_MAX = 512;
 
 // The options shown in a row's detail line; a longer list ends in "…".
 const DETAIL_OPTIONS_MAX = 6;
@@ -373,6 +416,9 @@ function buildValueNodes(
 ): TreeNode[] {
   const { imports, samples } = page;
   const values: TreeNode[] = [];
+  // What each constant is read against: the props this instance passes (or their
+  // defaults), the file's image imports, and the constants declared before it.
+  const scope = writtenScopeOf(destructures, sample, imports);
   for (const [name, value] of decls) {
     if (looksCallable(value)) {
       continue; // getStaticPaths and friends are code, not data
@@ -411,7 +457,7 @@ function buildValueNodes(
       addUnique(values, referenced, seen);
       continue;
     }
-    addUnique(values, literalNode(name, name, value, 0), seen);
+    addUnique(values, writtenNode(name, value, scope), seen);
   }
   for (const destructure of destructures) {
     if (/^Astro\.props\b/.test(destructure.from)) {
@@ -1091,3 +1137,66 @@ function emptyLoopPreview(reason: 'emptyList' | 'noSample'): TypedMessageRef {
 function functionPreviewRef(path: string): TypedMessageRef {
   return path === '' ? messageRef('editor.dataTree.function') : messageRef('editor.dataTree.functionFrom', { path });
 }
+
+interface DeclarationScope {
+  readonly known: Map<string, unknown>;
+  readonly images: ReadonlyMap<string, string>;
+  /** The props, by the local name the code reads each by, and the prop each is. */
+  readonly props: ReadonlyMap<string, string>;
+}
+
+// The values a frontmatter constant can be worked out from: each prop the file
+// destructures from Astro.props, by its local name, as the instance passes it or
+// as its default says; later constants add themselves as they are read.
+function writtenScopeOf(destructures: readonly Destructure[], sample: unknown, imports: readonly ImportLike[]): DeclarationScope {
+  const record = toRecord(sample);
+  const known = new Map<string, unknown>();
+  const props = new Map<string, string>();
+  const images = imageImports(imports);
+  for (const destructure of destructures) {
+    if (/^Astro\.props\b/.test(destructure.from)) {
+      if (destructure.kind !== 'rest') {
+        props.set(destructure.name, destructure.prop);
+        known.set(destructure.name, propValueOf(record, destructure, { known, images }));
+      }
+    }
+  }
+  assert(props.size <= destructures.length, 'writtenScopeOf: one prop per destructured name at most');
+  return { known, images, props };
+}
+
+// A destructured prop's value: what the instance passes, else its default, else code nobody can read yet.
+function propValueOf(record: Readonly<Record<string, unknown>> | undefined, destructure: Destructure, scope: WrittenScope): unknown {
+  if (record !== undefined) {
+    if (Object.prototype.hasOwnProperty.call(record, destructure.prop)) {
+      return record[destructure.prop];
+    }
+  }
+  if (destructure.defaultText !== undefined) {
+    return writtenValue(destructure.defaultText, scope);
+  }
+  // The instance is known and does not pass it: the prop is undefined. With no instance, nobody can say.
+  return record === undefined ? codeMarker(destructure.name) : undefined;
+}
+
+/**
+ * A frontmatter constant's row. A literal keeps its literal row; anything else is
+ * read as far as its scope allows (writtenValue.ts), so `const alt = imageAlt ??
+ * "A pet"` shows the alt this instance passes, and code that cannot be read says
+ * "set in code" with the code in its tooltip. A constant worked out from a prop
+ * says which, under its name.
+ */
+function writtenNode(name: string, declaration: string, scope: DeclarationScope): TreeNode {
+  const value = writtenValue(declaration, scope);
+  scope.known.set(name, value);
+  const literal = literalNode(name, name, declaration, 0);
+  const computed = marker(value) === CODE_MARKER;
+  const node = literal.kind === 'value' ? { ...sampleNode(name, name, value, 0), ...(computed ? { code: clipCode(declaration) } : {}) } : literal;
+  assert(node.path === name, 'writtenNode: the row is the constant');
+  const prop = derivedProp(declaration, scope.props);
+  return prop === undefined ? node : { ...node, detailRef: messageRef('editor.dataTree.fromProp', { name: prop }) };
+}
+
+// A tooltip holds the code on one line; a longer declaration is clipped.
+const DECLARATION_TOOLTIP_CHARS_MAX = 200;
+const clipCode = (text: string): string => (text.length > DECLARATION_TOOLTIP_CHARS_MAX ? `${text.slice(0, DECLARATION_TOOLTIP_CHARS_MAX)}…` : text);

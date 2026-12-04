@@ -107,7 +107,7 @@
     },
     {
       "file": "src/features/apps/AppConnections.tsx",
-      "pattern": "<p className=\"apps-network-note external\" title={summary}>",
+      "pattern": "<p className=\"apps-network-note external\" data-tooltip={summary}>",
       "reason": "Persistent fact, empty or loading state, requirement checklist item or description that is the content of the apps view, not an appended failure."
     },
     {
@@ -277,7 +277,7 @@
     },
     {
       "file": "src/features/audits/AuditsPanel.tsx",
-      "pattern": "<span className=\"audits-note-line\" title={noteTitle}>",
+      "pattern": "<span className=\"audits-note-line\" data-tooltip={noteTitle}>",
       "reason": "Empty or clean state of the audits list, or a finding secondary line that also carries a title tooltip."
     },
     {
@@ -302,7 +302,7 @@
     },
     {
       "file": "src/features/content/ContentFields.tsx",
-      "pattern": "<span className=\"content-note\" title={props.context.parserNote}>",
+      "pattern": "<span className=\"content-note\" data-tooltip={props.context.parserNote}>",
       "reason": "Header badge that carries a title tooltip; the parser note is not appended text."
     },
     {
@@ -352,12 +352,12 @@
     },
     {
       "file": "src/features/structure/StructureTree.tsx",
-      "pattern": "<span className=\"node-note\" title={snippet}>",
+      "pattern": "<span className=\"node-note\" data-tooltip={snippet}>",
       "reason": "Comment snippet inside a tree label with a title tooltip; it is the node content."
     },
     {
       "file": "src/features/structure/StructureTree.tsx",
-      "pattern": "<span className=\"node-note\" title={noteValue.trim()}>",
+      "pattern": "<span className=\"node-note\" data-tooltip={noteValue.trim()}>",
       "reason": "Comment snippet inside a tree label with a title tooltip; it is the node content."
     },
     {
@@ -531,9 +531,19 @@
       "reason": "A quiet word inside the section heading (\"Set by code\") with its reason in a tip: a fixed label beside the title, not text that appears under a field."
     },
     {
-      "file": "src/ui/settingsList/useHelpTip.tsx",
-      "pattern": "className=\"info-hint-text\"",
-      "reason": "The visually hidden description a settings row or group label is described by (aria-describedby), for screen readers; never drawn. Its visible form is the tooltip."
+      "file": "src/ui/DropdownMulti.tsx",
+      "pattern": "<span className=\"dd-hint\">{option.hint}</span>",
+      "reason": "Inside the multi-value dropdown's open popup: an option's own hint, the same quiet label Dropdown draws, never a notice."
+    },
+    {
+      "file": "src/features/redirects/ImportDialog.tsx",
+      "pattern": "<span className=\"redirects-problem\" tabIndex={0} data-control=\"import-row\"",
+      "reason": "A warning icon (role img) in a fixed slot of a pasted line, named by aria-label with its reason in a tip; no text is drawn."
+    },
+    {
+      "file": "src/features/redirects/OtherRedirects.tsx",
+      "pattern": "<span className=\"redirects-problem\" tabIndex={0} data-control=\"row-problem\"",
+      "reason": "A warning icon (role img) in a fixed slot of a row another file holds, named by aria-label with its reason in a tip; no text is drawn."
     }
   ]
 }

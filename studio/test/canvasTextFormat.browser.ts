@@ -94,12 +94,12 @@ async function format(
   await selectWord(frame, press.word);
   await bubble.waitFor();
   // The buttons lit are exactly the formats the words already sit in.
-  const lit = await bubble.locator('button[aria-pressed="true"]').evaluateAll((buttons) => buttons.map((button) => button.getAttribute('title')));
+  const lit = await bubble.locator('button[aria-pressed="true"]').evaluateAll((buttons) => buttons.map((button) => button.getAttribute('data-tooltip')));
   assert.deepEqual(lit, press.lit === undefined ? [] : [press.lit]);
   if (press.glide === true) {
     await glidesBetween(page, 'Italic', 'Code');
   }
-  await bubble.locator(`button[title="${press.button}"]`).click();
+  await bubble.locator(`button[data-tooltip="${press.button}"]`).click();
   if (press.url !== undefined) {
     const field = bubble.locator('input');
     await field.fill(press.url);
@@ -163,7 +163,7 @@ async function glidesBetween(page: Page, first: string, second: string) {
   const bubble = page.locator('.rich-bubble');
   const glide = bubble.locator('.rich-format-glide');
   for (const title of [first, second]) {
-    const button = bubble.locator(`button[title="${title}"]`);
+    const button = bubble.locator(`button[data-tooltip="${title}"]`);
     await button.hover();
     const target = await button.boundingBox();
     assert.ok(target);

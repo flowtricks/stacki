@@ -67,6 +67,7 @@ function familyView(scan: FontScan, font: ConfigFont, position: number): FontFam
     name: font.name,
     cssVariable: font.cssVariable,
     provider: font.provider,
+    detail: font.detail,
     weights: font.weights,
     styles: font.styles,
     subsets: font.subsets,

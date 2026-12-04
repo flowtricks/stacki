@@ -81,7 +81,7 @@ app.whenReady().then(async () => {
       const s = search.getBoundingClientRect();
       const style = getComputedStyle(marker);
       return {
-        markerText: marker.textContent, markerTitle: marker.title, refreshTitle: refresh.title,
+        markerText: marker.textContent, markerTitle: (marker.dataset.tooltip || ''), refreshTitle: (refresh.dataset.tooltip || ''),
         border: style.borderTopWidth + ' ' + style.borderTopStyle, background: style.backgroundColor, color: style.color,
         barBackground: getComputedStyle(bar).backgroundColor,
         sameRow: Math.abs((m.top + m.height / 2) - (s.top + s.height / 2)) < 4 && Math.abs((r.top + r.height / 2) - (s.top + s.height / 2)) < 4,

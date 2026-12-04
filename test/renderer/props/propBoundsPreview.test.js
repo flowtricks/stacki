@@ -162,7 +162,7 @@ test('the number helpers hold what the range rejects and clamp it on commit', ()
 test('typing past max or min writes nothing out of range, and commit clamps', () => {
   const panel = mount([INTENSITY], { intensity: { type: 'expr', value: '0.5' } });
   const input = field('intensity').querySelector('input');
-  assert.match(input.getAttribute('title'), /Accepts 0–1, steps of 0.05/, 'the range is in the tooltip');
+  assert.match(input.getAttribute('data-tooltip'), /Accepts 0–1, steps of 0.05/, 'the range is in the tooltip');
   typeInto(input, '1.1');
   assert.equal(input.value, '1.1', 'what is typed stays visible');
   assert.deepEqual(values(panel, 'intensity'), [], 'nothing past max reaches the source');

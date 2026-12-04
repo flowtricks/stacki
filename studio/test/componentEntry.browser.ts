@@ -38,7 +38,7 @@ try {
   await page.getByRole('button', { name: 'Code', exact: true }).click();
   await page.locator('.code-panel-path').filter({ hasText: 'Heading.astro' }).waitFor();
   await page.locator('.code-panel-lines').waitFor();
-  await page.getByTitle('Back to page', { exact: true }).click();
+  await page.locator('[data-tooltip="Back to page"]').click();
   await saved(page);
   await page.locator('.code-panel-path').filter({ hasText: 'index.astro' }).waitFor();
   assert.equal(navigations, 0, 'Returning to the page keeps the preview mounted');
@@ -50,7 +50,7 @@ try {
     .dblclick();
   await selectedHeading(page);
   assert.equal(navigations, 0, 'Navigator entry keeps the same preview');
-  await page.getByTitle('Back to page', { exact: true }).click();
+  await page.locator('[data-tooltip="Back to page"]').click();
   await saved(page);
   await page.getByRole('button', { name: 'Current page', exact: true }).click();
   await page.getByRole('option').filter({ hasText: 'example-components' }).click();

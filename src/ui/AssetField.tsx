@@ -161,7 +161,7 @@ export default function AssetField(props: AssetFieldProps) {
     <div className="asset-field">
       {toggle}
       {remoteCard || <LocalCard state={state} srcRel={props.srcRel} />}
-      <button className="af-choose" onClick={state.choose} title={owner === undefined ? undefined : overrideTitle(translate, owner)}>
+      <button className="af-choose" onClick={state.choose} data-tooltip={owner === undefined ? undefined : overrideTitle(translate, owner)}>
         {translate(CHOOSE_KEYS[mediaKind])}
       </button>
       <OverrideNote point="assets.pick" />
@@ -317,10 +317,14 @@ function AssetMode({
   const translate = useTranslate();
   return (
     <div className="af-mode">
-      <button className={`af-mode-btn ${mode === 'asset' ? 'on' : ''}`} title={translate('ui.assetField.modeAssetTitle')} onClick={() => onMode('asset')}>
+      <button
+        className={`af-mode-btn ${mode === 'asset' ? 'on' : ''}`}
+        data-tooltip={translate('ui.assetField.modeAssetTitle')}
+        onClick={() => onMode('asset')}
+      >
         {translate('ui.assetField.modeAsset')}
       </button>
-      <button className={`af-mode-btn ${mode === 'url' ? 'on' : ''}`} title={translate('ui.assetField.modePlainTitle')} onClick={() => onMode('url')}>
+      <button className={`af-mode-btn ${mode === 'url' ? 'on' : ''}`} data-tooltip={translate('ui.assetField.modePlainTitle')} onClick={() => onMode('url')}>
         {plainLabel}
       </button>
     </div>
@@ -343,7 +347,7 @@ function RemoteCard({
         <RemoteThumb url={current} hint={mediaKind} poster={posterValue} onLoad={noteDims} />
       </div>
       <div className="af-meta">
-        <div className="af-name" title={current}>
+        <div className="af-name" data-tooltip={current}>
           {remoteName(current)}
         </div>
         <div className="af-sub">{remoteHost(current, translate)}</div>
@@ -365,7 +369,7 @@ function LocalCard({ state, srcRel: sourceRel }: { readonly state: AssetFieldSta
     <div className="af-card">
       <div className="af-thumb">{entry ? <AssetThumb file={entry} onImageLoad={noteDims} /> : <ElementImageIcon size={18} />}</div>
       <div className="af-meta">
-        <div className="af-name" title={sourceRel || current}>
+        <div className="af-name" data-tooltip={sourceRel || current}>
           {entry ? entry.name : sourceRel || current || translate('ui.assetField.noneSelected')}
         </div>
         {state.isFallback && <div className="af-sub">{translate('ui.assetField.componentFallback')}</div>}

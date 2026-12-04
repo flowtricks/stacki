@@ -11,7 +11,7 @@ import { useFormat, useTranslate } from '../../lib/i18n/useTranslate';
 import type { PackagesHost } from '../../lib/packagesHost';
 import Dropdown from '../../ui/Dropdown';
 import { reportErrorToast } from '../../ui/errorNotices';
-import InfoHint from '../../ui/InfoHint';
+import HelpTip from '../../ui/HelpTip';
 import Popup from '../../ui/Popup';
 import { SearchField } from '../../ui/SearchField';
 import { Skeleton, SkeletonRows } from '../../ui/Skeleton';
@@ -19,6 +19,7 @@ import { Switch } from '../../ui/Switch';
 import TipAnchor from '../../ui/TipAnchor';
 import { glossaryOf } from '../../../shared/properties/packages/packageGlossary';
 import { FEW_DOWNLOADS_WEEKLY_MAX, GROUP_KEYS, isVeryNew, NEEDS_SETUP, suggestionsByGroup, VERY_NEW_DAYS, type Suggestion } from './addSuggestions';
+import { PackagesHelp } from './helpTopics';
 import { PackageLogo } from './PackageLogo';
 import { GLOSSARY_KEYS, PACKAGES_ERROR_KEYS } from './packagesText';
 import { plainDescription } from './plainDescription';
@@ -35,36 +36,43 @@ function Caution({ label, help }: { readonly label: string; readonly help: strin
   );
 }
 
-/** One line of a list: logo, name, purpose (cut with an ellipsis, whole in the tooltip), and what is after it. */
+/**
+ * One result: the logo, then the name on its own line (it is what people read, so nothing else takes its room; an
+ * "Astro integration" tag sits after it), the purpose in one line, and a quiet line of facts (newest version, weekly
+ * downloads, cautions). Every line cuts with an ellipsis; the whole purpose is the tooltip.
+ */
 function ResultLine({
   name,
   purpose,
   added,
-  after,
+  integration,
+  meta,
   onOpen,
 }: {
   readonly name: string;
   readonly purpose: string | undefined;
   readonly added: boolean;
-  readonly after: ReactNode;
+  readonly integration: boolean;
+  readonly meta: ReactNode;
   readonly onOpen: () => void;
 }) {
   const translate = useTranslate();
   return (
-    <button type="button" className="packages-result" data-result={name} data-added={added ? 'true' : 'false'} onClick={onOpen}>
+    <button type="button" className="packages-result" data-result={name} data-added={added ? 'true' : 'false'} data-plain="result" onClick={onOpen}>
       <PackageLogo name={name} />
       <span className="packages-result-words">
         <span className="packages-result-head">
           <span className="packages-name">{name}</span>
-          {after}
+          {integration && <span className="packages-tag">{translate('packages.add.integrationTag')}</span>}
+          {added && <span className="packages-result-added">{translate('packages.add.alreadyAdded')}</span>}
         </span>
         {purpose !== undefined && (
           <HoverTip title={purpose} className="packages-result-purpose">
             {purpose}
           </HoverTip>
         )}
+        {meta}
       </span>
-      {added && <span className="packages-meta">{translate('packages.add.alreadyAdded')}</span>}
     </button>
   );
 }
@@ -83,23 +91,33 @@ type Step =
       readonly scripts: ScriptsChoice;
     };
 
-function Meta({ hit }: { readonly hit: Pick<SearchHit, 'downloadsWeekly' | 'maintainers' | 'license' | 'published'> }) {
+function Meta({
+  hit,
+  deprecated,
+}: {
+  readonly hit: Pick<SearchHit, 'version' | 'downloadsWeekly' | 'maintainers' | 'license' | 'published'>;
+  readonly deprecated: boolean;
+}) {
   const translate = useTranslate();
   const format = useFormat();
   const parts: string[] = [];
   if (hit.downloadsWeekly !== undefined) {
     parts.push(translate('packages.add.downloads', { count: hit.downloadsWeekly, amount: format.formatNumber(hit.downloadsWeekly, { notation: 'compact' }) }));
   }
-  if (hit.maintainers > 0) {
-    parts.push(translate('packages.add.maintainers', { count: hit.maintainers }));
-  }
-  if (hit.license !== undefined) {
-    parts.push(hit.license);
-  }
   if (hit.published !== undefined) {
     parts.push(translate('packages.add.published', { when: format.formatRelativeTime(Date.parse(hit.published), Date.now()) }));
   }
-  return <span className="packages-meta">{parts.join(' · ')}</span>;
+  const few = hit.downloadsWeekly !== undefined && hit.downloadsWeekly < FEW_DOWNLOADS_WEEKLY_MAX;
+  return (
+    <span className="packages-result-meta">
+      <span className="packages-result-version" dir="ltr">
+        {hit.version}
+      </span>
+      <span className="packages-meta">{parts.join(' · ')}</span>
+      {deprecated && <Caution label={translate('packages.add.deprecated')} help={translate('packages.add.deprecatedHelp')} />}
+      {few && <Caution label={translate('packages.add.fewDownloads')} help={translate('packages.add.fewDownloadsHelp', { count: FEW_DOWNLOADS_WEEKLY_MAX })} />}
+    </span>
+  );
 }
 
 function Facts({ details }: { readonly details: PackageDetails }) {
@@ -145,6 +163,7 @@ export function AddPackageDialog({
   host,
   openFonts,
   installed,
+  offline,
   onReview,
   onShowInstalled,
   onClose,
@@ -154,6 +173,8 @@ export function AddPackageDialog({
   readonly openFonts: (() => void) | undefined;
   /** Names already in package.json: shown as added, not offered again. */
   readonly installed: ReadonlySet<string>;
+  /** The computer is offline: a search says so beside the field, the curated list still shows. */
+  readonly offline: boolean;
   readonly onReview: (change: PackageChange, scripts: ScriptsChoice) => void;
   /** Opens the details window of a package already in the project, which a result for it leads to. */
   readonly onShowInstalled: (name: string) => void;
@@ -258,11 +279,20 @@ export function AddPackageDialog({
         };
         return (
           <>
-            <div className="modal-header">{title}</div>
+            <div className="modal-header packages-add-head">
+              <span>{title}</span>
+              <PackagesHelp topic="package" />
+            </div>
             <div className="modal-body packages-add-body" data-add-step={step.kind}>
               {step.kind === 'search' && (
                 <>
                   <SearchField label={translate('packages.add.search')} value={query} clearLabel={translate('packages.add.clear')} onChange={setQuery} />
+                  {offline && hits !== undefined && (
+                    <span className="packages-add-offline" data-offline="">
+                      {translate('packages.keep.offline')}
+                      <PackagesHelp topic="offline" />
+                    </span>
+                  )}
                   {hits === undefined && (
                     <Suggestions
                       installed={installed}
@@ -293,22 +323,9 @@ export function AddPackageDialog({
                           name={hit.name}
                           purpose={plainDescription(hit.description)}
                           added={installed.has(hit.name)}
+                          integration={hit.integration}
+                          meta={<Meta hit={hit} deprecated={flags.get(hit.name) === true} />}
                           onOpen={() => pick(hit.name)}
-                          after={
-                            <>
-                              {hit.integration && <span className="packages-tag">{translate('packages.add.integrationTag')}</span>}
-                              <Meta hit={hit} />
-                              {flags.get(hit.name) === true && (
-                                <Caution label={translate('packages.add.deprecated')} help={translate('packages.add.deprecatedHelp')} />
-                              )}
-                              {hit.downloadsWeekly !== undefined && hit.downloadsWeekly < FEW_DOWNLOADS_WEEKLY_MAX && (
-                                <Caution
-                                  label={translate('packages.add.fewDownloads')}
-                                  help={translate('packages.add.fewDownloadsHelp', { count: FEW_DOWNLOADS_WEEKLY_MAX })}
-                                />
-                              )}
-                            </>
-                          }
                         />
                       ))}
                     </div>
@@ -351,7 +368,7 @@ export function AddPackageDialog({
                   <div className="packages-choice">
                     <span className="packages-scripts-label">
                       {translate('packages.add.neededBy')}
-                      <InfoHint text={translate('packages.add.neededByHelp')} />
+                      <PackagesHelp topic="dependency" />
                     </span>
                     <Dropdown<PackageSection>
                       ariaLabel={translate('packages.add.neededBy')}
@@ -368,7 +385,7 @@ export function AddPackageDialog({
                     <label className="packages-scripts">
                       <span className="packages-scripts-label">
                         {translate('packages.add.switchOn')}
-                        <InfoHint
+                        <HelpTip
                           text={translate(knownIntegration(step.details.name) === undefined ? 'packages.add.switchOnCodeHelp' : 'packages.add.switchOnHelp')}
                         />
                       </span>
@@ -382,7 +399,7 @@ export function AddPackageDialog({
                   <label className="packages-scripts" data-scripts={step.scripts}>
                     <span className="packages-scripts-label">
                       {translate('packages.review.scripts')}
-                      <InfoHint text={translate('packages.review.scriptsHelp')} />
+                      <PackagesHelp topic="installScripts" />
                     </span>
                     <Switch
                       label={translate('packages.review.scripts')}
@@ -395,17 +412,18 @@ export function AddPackageDialog({
             </div>
             <div className="modal-footer">
               {step.kind !== 'search' ? (
-                <button type="button" onClick={back}>
+                <button type="button" data-plain="back" onClick={back}>
                   {translate('packages.back')}
                 </button>
               ) : (
-                <button type="button" onClick={close}>
+                <button type="button" data-plain="cancel" onClick={close}>
                   {translate('packages.cancelButton')}
                 </button>
               )}
               <button
                 type="button"
                 className="primary"
+                data-help="installScripts"
                 disabled={step.kind !== 'details'}
                 onClick={() => {
                   if (step.kind === 'details') {
@@ -440,7 +458,7 @@ function Suggestions({
   const line = (item: Suggestion) => {
     if (item.kind === 'fonts') {
       return openFonts === undefined ? undefined : (
-        <button key="fonts" type="button" className="packages-result" data-result="fonts" onClick={openFonts}>
+        <button key="fonts" type="button" className="packages-result" data-result="fonts" data-plain="result" onClick={openFonts}>
           <PackageLogo name="@fontsource/fonts" />
           <span className="packages-result-words">
             <span className="packages-result-head">
@@ -457,7 +475,8 @@ function Suggestions({
         name={item.name}
         purpose={translate(item.purpose)}
         added={installed.has(item.name)}
-        after={undefined}
+        integration={false}
+        meta={undefined}
         onOpen={() => onOpen(item.name)}
       />
     );
@@ -471,9 +490,10 @@ function Suggestions({
         </div>
       ))}
       <div className="packages-results" data-results="integrations">
-        <HoverTip title={translate('packages.add.integrationsHelp')} className="packages-results-title">
+        <span className="packages-results-title">
           {translate('packages.add.integrations')}
-        </HoverTip>
+          <PackagesHelp topic="integration" />
+        </span>
         {knownIntegrations().map((integration) => {
           const glossary = glossaryOf(integration.name)?.id;
           return (
@@ -482,7 +502,8 @@ function Suggestions({
               name={integration.name}
               purpose={glossary === undefined ? undefined : translate(GLOSSARY_KEYS[glossary])}
               added={installed.has(integration.name)}
-              after={undefined}
+              integration={false}
+              meta={undefined}
               onOpen={() => onOpen(integration.name)}
             />
           );

@@ -16,7 +16,7 @@ export function QueuedPrompts({ chat, queued, paused }: { readonly chat: ChatId;
     return undefined;
   }
   return (
-    <div className="ai-queue" role="list" aria-label={translate('ai.queue.label')} title={translate('ai.queue.hint')}>
+    <div className="ai-queue" role="list" aria-label={translate('ai.queue.label')} data-tooltip={translate('ai.queue.hint')}>
       {paused && (
         <div className="ai-queue-paused" role="status">
           <span>{translate('ai.queue.paused')}</span>
@@ -60,7 +60,7 @@ function QueuedImages({ attachments }: { readonly attachments: readonly DraftAtt
           className="ai-image-open ai-queued-image"
           aria-label={translate('ai.screenshot.enlarge', { name: imageName(entry) })}
           aria-haspopup="dialog"
-          title={imageName(entry)}
+          data-tooltip={imageName(entry)}
           onClick={() => setViewing(entry)}
         >
           <img src={entry.preview} alt="" />

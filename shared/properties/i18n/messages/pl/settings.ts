@@ -324,6 +324,9 @@ export const messages = {
   'settings.editor.code.chips.info':
     'Zmienne, easingi, cienie, gradienty i clip-path w kodzie CSS pokazują się jako chipy, które otwierają swoje edytory. Wyłączone: zwykły CSS.',
   'settings.editor.code.chips.label': 'Pokazuj chipy CSS w kodzie',
+  'settings.editor.code.formatOnSave.info':
+    'Gdy zapisujesz plik z edytora kodu, Prettier projektu najpierw go formatuje, według ustawień projektu. Projekty bez Prettiera zapisują tekst bez zmian. Zmiany na kanwie nigdy nie są ponownie formatowane.',
+  'settings.editor.code.formatOnSave.label': 'Formatuj Prettierem przy zapisywaniu',
   'settings.editor.loading': 'Wczytywanie preferencji…',
   'settings.editor.preferences': 'Preferencje aplikacji',
   'settings.editor.privacy.hideDetails.info': 'Aplikacje widzą tylko identyfikator projektu, a nie Twoje imię i nazwisko z Git, e-mail ani konto GitHub.',
@@ -756,6 +759,9 @@ export const messages = {
   'settings.hosted.mcp.info':
     'Serwery MCP znajdują się w pliku .mcp.json projektu, który czytają agenci na Twoim komputerze. Hostowane Studio nie może ich jeszcze pokazać ani edytować.',
   'settings.hosted.mcp.line': 'Jeszcze niedostępne w hostowanym Studio. Użyj Stacki Desktop.',
+  'settings.hosted.packages.info':
+    'Pakiety instaluje się na komputerze, który buduje stronę. Dodawaj, aktualizuj i usuwaj je w Stacki Desktop, opublikuj, a potem wdróż Studio ponownie.',
+  'settings.hosted.packages.line': 'Niedostępne w hostowanym Studio. Użyj Stacki Desktop.',
   'settings.hosted.secrets.info':
     'Sekrety znajdują się w pliku .env projektu, który nigdy nie jest zatwierdzany, więc hostowane Studio nie może ich odczytać ani zmienić.',
   'settings.hosted.secrets.line': 'Niedostępne w hostowanym Studio. Użyj Stacki Desktop.',

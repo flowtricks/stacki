@@ -81,7 +81,7 @@ export function StyleCard(card: StyleCardProps) {
       <fieldset
         className="embed-editor_controls"
         disabled={card.inlineCode?.kind === 'readonly'}
-        title={card.inlineCode?.kind === 'readonly' ? card.inlineCode.reason : undefined}
+        data-tooltip={card.inlineCode?.kind === 'readonly' ? card.inlineCode.reason : undefined}
       >
         {/* Every field's picker previews through this, on the canvas alone: a hover is never a write. */}
         <PreviewPropContext.Provider value={card.previewProp}>
@@ -474,7 +474,12 @@ export function SourcePickerRow({ card }: { card: StyleCardProps }) {
           ariaLabel={translate('styleModel.embed.card.source')}
         />
         {card.loading ? (
-          <span className="embed-editor_source-loading" title={translate('styleModel.embed.card.fetching')} aria-live="polite">
+          <span
+            className="embed-editor_source-loading"
+            data-tooltip={translate('styleModel.embed.card.fetching')}
+            aria-label={translate('styleModel.embed.card.fetching')}
+            aria-live="polite"
+          >
             <svg className="embed-editor_source-spinner" viewBox="0 0 16 16" aria-hidden="true">
               <circle cx="8" cy="8" r="6" />
             </svg>
@@ -482,7 +487,7 @@ export function SourcePickerRow({ card }: { card: StyleCardProps }) {
         ) : undefined}
       </div>
       {card.pending ? (
-        <span className="embed-editor_unsaved" title={translate('styleModel.embed.card.unsavedTip')}>
+        <span className="embed-editor_unsaved" data-tooltip={translate('styleModel.embed.card.unsavedTip')}>
           {translate('styleModel.embed.card.unsaved')}
         </span>
       ) : undefined}

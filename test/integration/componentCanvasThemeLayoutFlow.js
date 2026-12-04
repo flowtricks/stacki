@@ -70,7 +70,7 @@ function electronEnvironment(bin) {
 
 (async () => {
   fs.mkdirSync(SHOTS, { recursive: true });
-  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-canvas-theme-layout-')));
+  const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-canvas-theme-layout-')));
   const { project, bin } = writeFixture(root);
   const read = () => JSON.parse(fs.readFileSync(path.join(project, '.stacki/component-canvas.json'), 'utf8'));
   const app = await electron.launch({
@@ -91,12 +91,10 @@ function electronEnvironment(bin) {
       failures.push(`${name} ${JSON.stringify(detail)}`);
     }
   };
+  // Playwright's own screenshot of the first window, which waits for a frame (a raw capturePage can return an empty image
+  // on a busy runner; windowsRiskScan, raw-capture-page).
   const shot = async (name) => {
-    const png = await app.evaluate(async ({ BrowserWindow }) => {
-      const target = BrowserWindow.getAllWindows()[0];
-      return target === undefined ? '' : (await target.capturePage()).toPNG().toString('base64');
-    });
-    fs.writeFileSync(path.join(SHOTS, name), Buffer.from(png, 'base64'));
+    await (await app.firstWindow()).screenshot({ path: path.join(SHOTS, name) });
   };
   try {
     const window = await app.firstWindow();

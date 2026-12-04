@@ -127,7 +127,7 @@ test('with the box open, the chips go in at the editor’s caret as one edit the
     pills.map((pill) => pill.textContent),
     ['Section · L2–3', 'Home'],
   );
-  assert.equal(pills[0].getAttribute('title') ?? '', '', 'its card is the only tip');
+  assert.equal(pills[0].getAttribute('data-tooltip') ?? '', '', 'its card is the only tip');
   assert.equal(pills[0].tabIndex, 0, 'the keyboard can reach it');
 
   // Focus opens the card at once, with the code highlighted in a scrollable block.

@@ -25,7 +25,7 @@ try {
   await row.getByRole('button', { name: `${total} instance${total === 1 ? '' : 's'}`, exact: true }).click();
   await page.locator('.instances-head').getByText('Choice instances').waitFor();
   for (const file of choice) {
-    const entry = page.getByTitle(file.rel, { exact: true });
+    const entry = page.locator(`[data-tooltip="${file.rel}"]`);
     await entry.waitFor();
     assert.equal(await entry.locator('.instances-count').innerText(), String(file.count));
   }
@@ -33,7 +33,7 @@ try {
   await page.screenshot({ path: 'test-results/component-instances.png' });
   const example = choice.find((file) => file.rel === 'src/pages/example-components.astro');
   assert.ok(example);
-  await page.getByTitle(example.rel, { exact: true }).click();
+  await page.locator(`[data-tooltip="${example.rel}"]`).click();
   await page.locator('.save-state').filter({ hasText: 'Saved' }).waitFor();
   await page.getByRole('button', { name: 'Expand all', exact: true }).click();
   await page.getByRole('button', { name: 'Components', exact: true }).click();

@@ -5,6 +5,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { assert } from '../../../../shared/core/assert';
 import Popup from '../../../ui/Popup';
+import { useTableTips } from './TableTips';
 
 /** `below`: under the anchor, its start edges aligned. `over`: on top of the anchor, at least as wide. */
 export type PanelPlacement = 'below' | 'over';
@@ -27,13 +28,31 @@ export function AnchoredPanel(props: {
 }) {
   const surface = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState<CSSProperties | undefined>(undefined);
+  // The panel is drawn on the body, outside the table's own tip listener, so it carries its own.
+  const tips = useTableTips();
   const { anchor, placement, widthPxMin } = props;
   useLayoutEffect(() => {
     const element = surface.current;
     if (element === null || anchor === undefined) {
-      return;
+      return undefined;
     }
-    setBox(placeBox(anchor.getBoundingClientRect(), element.getBoundingClientRect(), { placement, widthPxMin }));
+    // The panel's own layout size, not its drawn box: while it opens it is drawn scaled (popup.css), and a box placed
+    // from the scaled height ended short of its cell's bottom edge.
+    // Placed again whenever the panel's own size changes: a field's editor grows once its picture or its toolbar
+    // draws, and a box placed for its first size ran past the window's edge.
+    const place = () => {
+      const next = placeBox(
+        anchor.getBoundingClientRect(),
+        { width: element.offsetWidth, height: element.offsetHeight },
+        { placement, widthPxMin },
+        boundsOf(anchor, placement),
+      );
+      setBox((previous) => (sameBox(previous, next) ? previous : next));
+    };
+    place();
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(place) : undefined;
+    observer?.observe(element);
+    return () => observer?.disconnect();
   }, [anchor, placement, widthPxMin]);
   return (
     <Popup
@@ -48,9 +67,61 @@ export function AnchoredPanel(props: {
       className={`cms-grid-panel ${props.className}`}
       style={{ position: 'fixed', ...(box ?? initialBox(anchor, { placement, widthPxMin })) }}
     >
-      {props.children}
+      <div
+        className="cms-grid-panel-content"
+        onPointerOver={tips.onPointerOver}
+        onPointerOut={tips.onPointerOut}
+        onPointerDown={tips.hide}
+        onFocus={tips.onFocus}
+        onBlur={tips.hide}
+      >
+        {props.children}
+      </div>
+      {tips.tip}
     </Popup>
   );
+}
+
+/** The box a panel stays inside: the window's, less its margin. */
+export interface PanelBounds {
+  readonly left: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+}
+
+/**
+ * Where a panel may sit. A cell's editor stays in the table's own viewport, below its header row, so it never covers
+ * the column names or spills over the view bar; a view bar panel has the whole window.
+ */
+function boundsOf(anchor: HTMLElement, placement: PanelPlacement): PanelBounds {
+  const whole = { left: EDGE_PX, top: EDGE_PX, right: window.innerWidth - EDGE_PX, bottom: window.innerHeight - EDGE_PX };
+  const scroller = placement === 'over' ? (anchor.closest<HTMLElement>('.cms-table-scroller') ?? undefined) : undefined;
+  if (scroller === undefined) {
+    return whole;
+  }
+  const area = scroller.getBoundingClientRect();
+  const head = scroller.querySelector<HTMLElement>('.cms-table-head');
+  const top = head === null ? area.top : head.getBoundingClientRect().bottom;
+  const bounds = {
+    left: Math.max(whole.left, area.left),
+    top: Math.max(whole.top, top),
+    right: Math.min(whole.right, area.left + scroller.clientWidth),
+    bottom: Math.min(whole.bottom, area.top + scroller.clientHeight),
+  };
+  // A table with no room (not laid out yet, or scrolled out of the window): the window holds the panel instead.
+  if (bounds.right <= bounds.left || bounds.bottom <= bounds.top) {
+    return whole;
+  }
+  return bounds;
+}
+
+function sameBox(previous: CSSProperties | undefined, next: CSSProperties): boolean {
+  if (previous === undefined) {
+    return false;
+  }
+  const keys = ['left', 'top', 'minWidth', 'maxWidth', 'maxHeight'] as const;
+  return keys.every((key) => previous[key] === next[key]);
 }
 
 function initialBox(anchor: HTMLElement | undefined, how: { readonly placement: PanelPlacement; readonly widthPxMin: number }): CSSProperties {
@@ -65,30 +136,40 @@ function initialBox(anchor: HTMLElement | undefined, how: { readonly placement: 
   };
 }
 
-/** Where the panel sits: by its anchor, flipped above when there is no room below, never past the window's edges. */
+/**
+ * Where the panel sits: by its anchor, inside `bounds`. `over` covers the cell from its top edge, or, with no room
+ * below, ends at the cell's bottom edge (it grows upward over the rows above, still on the cell); `below` hangs under
+ * its button, or above it. Either way it never crosses the bounds: a panel taller than the room is capped and scrolls.
+ */
 export function placeBox(
   anchor: Pick<DOMRect, 'left' | 'top' | 'bottom' | 'width'>,
   panel: Pick<DOMRect, 'width' | 'height'>,
   how: { readonly placement: PanelPlacement; readonly widthPxMin: number },
+  bounds: PanelBounds,
 ): CSSProperties {
-  const windowWidth = window.innerWidth;
-  const windowHeight = window.innerHeight;
-  const widthMin = Math.max(how.widthPxMin, how.placement === 'over' ? anchor.width : 0);
-  const width = Math.min(Math.max(panel.width, widthMin), windowWidth - EDGE_PX * 2);
-  const left = Math.min(Math.max(anchor.left, EDGE_PX), Math.max(EDGE_PX, windowWidth - width - EDGE_PX));
-  const below = how.placement === 'over' ? anchor.top : anchor.bottom + GAP_PX;
-  const roomBelow = windowHeight - below - EDGE_PX;
-  const fitsBelow = panel.height <= roomBelow;
-  const top = fitsBelow ? below : Math.max(EDGE_PX, (how.placement === 'over' ? anchor.top + 0 : anchor.top - GAP_PX) - panel.height);
-  const heightMax = windowHeight - top - EDGE_PX;
-  assert(left >= 0, 'placeBox: the panel starts inside the window');
-  assert(heightMax > 0 || windowHeight <= EDGE_PX * 2, 'placeBox: the panel has room to show');
-  // A phone is narrower than a panel's least width: the window's width wins, and the panel's rows wrap.
+  assert(bounds.right >= bounds.left, 'placeBox: the bounds have a width');
+  assert(bounds.bottom >= bounds.top, 'placeBox: the bounds have a height');
+  const roomWidth = bounds.right - bounds.left;
+  const roomHeight = bounds.bottom - bounds.top;
+  const widthMin = Math.min(Math.max(how.widthPxMin, how.placement === 'over' ? anchor.width : 0), roomWidth);
+  const width = Math.min(Math.max(panel.width, widthMin), roomWidth);
+  const left = Math.min(Math.max(anchor.left, bounds.left), bounds.right - width);
+  const downTop = how.placement === 'over' ? anchor.top : anchor.bottom + GAP_PX;
+  const upBottom = how.placement === 'over' ? anchor.bottom : anchor.top - GAP_PX;
+  const height = Math.min(panel.height, roomHeight);
+  const fitsDown = downTop + height <= bounds.bottom;
+  const fitsUp = upBottom - height >= bounds.top;
+  // Down when it fits (or when neither way does and down has the more room), else up, ending at the anchor.
+  const down = fitsDown || (!fitsUp && bounds.bottom - downTop >= upBottom - bounds.top);
+  const top = down ? Math.max(bounds.top, Math.min(downTop, bounds.bottom - height)) : Math.max(bounds.top, upBottom - height);
+  assert(left >= bounds.left - 0.5, 'placeBox: the panel starts inside its bounds');
+  assert(top >= bounds.top - 0.5, 'placeBox: the panel sits below the top of its bounds');
+  // A phone is narrower than a panel's least width: the bounds' width wins, and the panel's rows wrap.
   return {
     left,
-    top: fitsBelow ? top : Math.max(EDGE_PX, top),
-    minWidth: Math.min(widthMin, windowWidth - EDGE_PX * 2),
-    maxWidth: windowWidth - EDGE_PX * 2,
-    maxHeight: Math.max(heightMax, 120),
+    top,
+    minWidth: widthMin,
+    maxWidth: roomWidth,
+    maxHeight: Math.max(bounds.bottom - top, Math.min(120, roomHeight)),
   };
 }

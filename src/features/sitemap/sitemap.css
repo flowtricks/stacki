@@ -1,61 +1,222 @@
-/* The sitemap editor's own rows; the shared frame is src/ui/seo/seo.css. Rows are set apart by background fills,
-   never borders, and laid out with logical properties so a right-to-left interface mirrors them. */
-.sitemap-search {
-  width: 100%;
+/* The Sitemap panel. Parts are set apart by background fills, never borders or dividers, and no card holds another;
+   logical properties throughout so a right-to-left interface mirrors it. Built for the right panel's 322px minimum:
+   every row is one line whose words give way with an ellipsis, and no control wraps. The shared frame is
+   src/ui/seo/seo.css. */
+
+/* The header: two lines, each fixed parts at the ends and words that give way between them. */
+.sitemap-head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.sitemap-head-row,
+.sitemap-facts {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 24px;
+}
+.sitemap-source {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.sitemap-source-anchor {
+  display: flex;
+  min-width: 0;
+}
+.sitemap-source-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 24px;
+  padding-inline: 8px;
+  border-radius: 6px;
+  background: var(--bg-input);
+  color: var(--text);
+  font-size: 12px;
+  outline: none;
+}
+.sitemap-source-chip:focus-visible {
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.sitemap-source-icon,
+.sitemap-source-warn {
+  display: inline-flex;
+  flex: 0 0 auto;
+  color: var(--text-dim);
+}
+.sitemap-source-warn {
+  color: var(--warning, #f5a623);
+}
+.sitemap-source-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sitemap-head-row > .prop-expr-toggle,
+.sitemap-head-row .sitemap-head-more {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  padding: 6px;
+}
+.sitemap-head-row:hover > .prop-expr-toggle:not(.on) {
+  color: var(--text-dim);
+}
+.sitemap-help {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+}
+.sitemap-help .prop-tip-icon {
+  margin-inline-start: 4px;
 }
 
-/* The summary line: each count a chip that filters the list. */
-.sitemap-summary {
-  display: flex;
-  flex-wrap: wrap;
+/* Facts: the state chip and its '?', the count and age (giving way first), the failure mark, then Rebuild. */
+.sitemap-state {
+  display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
-  gap: 4px;
 }
-.sitemap-chip {
-  min-height: 22px;
-  padding: 1px 8px;
-  border: 0;
+.sitemap-state-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding-inline: 7px;
   border-radius: 999px;
-  background: transparent;
+  background: var(--bg-active);
   color: var(--text-dim);
   font-size: 11px;
   white-space: nowrap;
 }
-.sitemap-chip:hover {
-  background: var(--bg-active);
+.sitemap-state-chip.is-warn {
+  background: color-mix(in srgb, var(--warning, #f5a623) 18%, transparent);
   color: var(--text);
 }
-.sitemap-chip.is-on {
-  background: var(--bg-pressed);
-  color: var(--text);
+.sitemap-facts-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-faint);
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.sitemap-head-actions {
+.sitemap-failed-anchor {
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+.sitemap-failed {
+  display: inline-flex;
+  color: var(--warning, #f5a623);
+  outline: none;
+}
+.sitemap-build-anchor {
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+/* The one primary action. Blue in every state: hover, press, focus and busy keep the accent fill. */
+.sitemap-editor .sitemap-build,
+.sitemap-editor .sitemap-build:hover,
+.sitemap-editor .sitemap-build:active,
+.sitemap-editor .sitemap-build:focus-visible,
+.sitemap-editor .sitemap-build.is-busy {
+  background: var(--accent);
+  color: #fff;
+}
+.sitemap-editor .sitemap-build {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-}
-.sitemap-names {
-  min-height: 22px;
-  padding: 1px 8px;
+  gap: 5px;
+  height: 24px;
+  padding-inline: 10px;
   border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--text-faint);
-  font-size: 11px;
+  border-radius: 6px;
+  font-size: 12px;
+  white-space: nowrap;
 }
-.sitemap-names:hover {
-  background: var(--bg-active);
-  color: var(--text);
+.sitemap-editor .sitemap-build:hover:not(.is-busy) {
+  filter: brightness(1.08);
 }
-.sitemap-names.is-on {
-  background: var(--bg-pressed);
-  color: var(--text);
+.sitemap-editor .sitemap-build.is-busy {
+  cursor: progress;
+  animation: sitemap-busy 1.4s ease-in-out infinite;
+}
+@keyframes sitemap-busy {
+  50% {
+    opacity: 0.72;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sitemap-editor .sitemap-build.is-busy {
+    animation: none;
+  }
 }
 
-/* The list: compact rows, a small step per level, the icon column lined up. */
+/* The empty card: the shared empty state, its action a row of the failure mark and the one blue button. */
+.sitemap-empty-action,
+.sitemap-empty-desktop {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.sitemap-empty-desktop {
+  color: var(--text-dim);
+  font-size: 12px;
+}
+.sitemap-empty-building {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+.sitemap-empty-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(220px, 100%);
+}
+
+/* The pages: tabs with counts and their '?', the search, then the tree. */
+.sitemap-pages {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.sitemap-tabs-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.sitemap-tabs {
+  min-width: 0;
+}
+.sitemap-tabs .sitemap-tab {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding-inline: 8px;
+}
+.sitemap-search {
+  width: 100%;
+}
+
+/* The tree sits on the panel's own background; a row is a hover fill and nothing else. */
 .sitemap-list {
-  gap: 0;
-  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin-inline: -4px;
+  outline: none;
 }
 .sitemap-row {
   position: relative;
@@ -63,22 +224,33 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
-  min-height: 30px;
-  padding-inline-end: 4px;
+  min-height: 28px;
+  padding-inline-end: 2px;
   border-radius: 6px;
   font-size: 12px;
+  outline: none;
+  cursor: default;
+}
+.sitemap-folder,
+.sitemap-route {
+  cursor: pointer;
 }
 .sitemap-row:hover,
 .sitemap-row:focus-within {
+  background: var(--bg-hover);
+}
+.sitemap-row:focus-visible {
   background: var(--bg-active);
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 .sitemap-twisty {
   display: inline-flex;
-  flex: 0 0 16px;
+  flex: 0 0 14px;
   align-items: center;
   justify-content: center;
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
+  margin-inline-end: -2px;
 }
 .sitemap-twisty-button {
   padding: 0;
@@ -88,11 +260,15 @@
   color: var(--text-faint);
 }
 .sitemap-twisty-button:hover {
+  background: transparent;
   color: var(--text);
 }
 .sitemap-icon {
   display: inline-flex;
-  flex: 0 0 auto;
+  flex: 0 0 14px;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
   color: var(--text-faint);
 }
 .sitemap-icon[data-sitemap-icon='content'] {
@@ -100,7 +276,7 @@
 }
 .sitemap-name {
   display: flex;
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   align-items: baseline;
   gap: 6px;
   min-width: 0;
@@ -108,7 +284,8 @@
   white-space: nowrap;
 }
 /* The parent and the address give way long before the part that names the page. */
-.sitemap-parent {
+.sitemap-parent,
+.sitemap-address {
   flex: 0 1000 auto;
   min-width: 0;
   overflow: hidden;
@@ -119,6 +296,7 @@
   margin-inline-end: -6px;
 }
 .sitemap-address {
+  font-family: var(--mono);
   font-size: 11px;
 }
 .sitemap-last {
@@ -139,72 +317,98 @@
 }
 .sitemap-out .sitemap-last,
 .sitemap-out .sitemap-icon {
-  color: var(--text-faint);
+  color: var(--text-dim);
 }
-.sitemap-out .sitemap-name {
-  opacity: 0.7;
+.sitemap-route-anchor {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
 }
-.sitemap-badge {
+
+/* The end of a row: marks, a folder's count, and the `⋯`, each fixed so the name gives way first. */
+.sitemap-end {
+  display: inline-flex;
   flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
   margin-inline-start: auto;
-  color: var(--text-faint);
-  font-size: 11px;
-  white-space: nowrap;
 }
 .sitemap-mark-anchor {
   display: inline-flex;
-  flex: 0 0 auto;
-}
-.sitemap-mark {
-  color: var(--text-faint);
-  font-size: 10.5px;
-  white-space: nowrap;
 }
 .sitemap-mark-icon {
   display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
   color: var(--text-faint);
+  outline: none;
+}
+.sitemap-mark-icon[data-sitemap-mark='result-only'],
+.sitemap-mark-icon[data-sitemap-mark='noindex'] {
+  color: var(--warning, #f5a623);
+}
+.sitemap-count {
+  min-width: 16px;
+  color: var(--text-faint);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
 }
 .sitemap-hints {
-  flex: 0 1 auto;
-  min-width: 0;
+  max-width: 80px;
   overflow: hidden;
   color: var(--text-faint);
   font-size: 10.5px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.sitemap-route-anchor {
-  display: flex;
-  flex: 0 1 auto;
-  min-width: 0;
-}
-
-/* What can be done to a row shows on hover and on keyboard focus, over the end of the row so it takes no room
-   while hidden; a finger always sees it. */
-.sitemap-actions {
-  position: absolute;
-  inset-block: 0;
-  inset-inline-end: 0;
+.sitemap-row-menu,
+.sitemap-row-menu-slot {
   display: inline-flex;
+  flex: 0 0 22px;
   align-items: center;
-  padding-inline: 8px 4px;
-  border-radius: 6px;
-  /* The hovered row's own fill, laid the way it is laid (the row over the card over the panel), so the actions sit
-     on it without a seam and hide the end of the row beneath them. */
-  background: linear-gradient(var(--bg-active), var(--bg-active)), linear-gradient(var(--bg-hover), var(--bg-hover)), var(--bg-panel);
-  opacity: 0;
-}
-.sitemap-row:hover .sitemap-actions,
-.sitemap-row:focus-within .sitemap-actions {
-  opacity: 1;
-}
-.sitemap-action {
+  justify-content: center;
   width: 22px;
   height: 22px;
 }
+.sitemap-row-menu {
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-faint);
+  opacity: 0;
+}
+.sitemap-row:hover .sitemap-row-menu,
+.sitemap-row:focus-within .sitemap-row-menu,
+.sitemap-row-menu[aria-expanded='true'] {
+  opacity: 1;
+}
+.sitemap-row-menu:hover,
+.sitemap-row-menu[aria-expanded='true'] {
+  background: var(--bg-active);
+  color: var(--text);
+}
+@media (hover: none), (pointer: coarse) {
+  .sitemap-row-menu {
+    opacity: 1;
+  }
+}
+@media (pointer: coarse) {
+  .sitemap-row {
+    min-height: 44px;
+  }
+}
+.sitemap-no-match {
+  padding: 8px 4px;
+  color: var(--text-faint);
+  font-size: 12px;
+}
 .sitemap-more {
   align-self: flex-start;
-  margin: 2px 4px;
+  margin: 4px;
   padding: 2px 8px;
   border: 0;
   border-radius: 999px;
@@ -217,6 +421,88 @@
   color: var(--text);
 }
 
+/* An address added by hand, changed in place: the field takes the name's room in the row. */
+.sitemap-address-edit {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 22px;
+}
+
+/* Dialogs: Sitemap settings, View sitemap.xml, a page's options, Review changes. Sections are flat rows on the
+   dialog's own background; the body scrolls with a stable gutter. */
+.sitemap-dialog {
+  width: min(480px, calc(100vw - 32px));
+}
+.sitemap-file-dialog {
+  width: min(640px, calc(100vw - 32px));
+}
+.sitemap-dialog-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.sitemap-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-height: min(64vh, 620px);
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+.sitemap-settings-rows {
+  display: flex;
+  flex-direction: column;
+}
+.sitemap-settings-row,
+.sitemap-dialog .sitemap-field {
+  min-height: 30px;
+  padding-inline: 6px;
+  border-radius: 6px;
+}
+.sitemap-settings-row:hover,
+.sitemap-dialog .sitemap-field:hover {
+  background: var(--bg-hover);
+}
+.sitemap-settings-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.sitemap-open-code {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+}
+.sitemap-details {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.sitemap-field .seo-row-name {
+  color: var(--text-dim);
+}
+.sitemap-editor .sitemap-choice,
+.sitemap-dialog .sitemap-choice {
+  flex: 0 0 132px;
+  width: 132px;
+  min-width: 0;
+}
+.sitemap-editor .dd-trigger.sitemap-file {
+  flex: 0 1 170px;
+  width: 170px;
+  min-width: 0;
+}
+.sitemap-add-pick {
+  display: flex;
+  margin-top: 6px;
+}
+.sitemap-add-picker {
+  width: 100%;
+}
+
+/* Setting a sitemap up (no sitemap yet). */
 .seo-quiet-button {
   min-height: 22px;
   padding: 2px 8px;
@@ -227,62 +513,6 @@
 }
 .seo-quiet-button:hover:not(:disabled) {
   background: var(--accent-soft);
-}
-
-/* Advanced: folded, then flat rows like the list's (icon, words, a compact choice), no card. */
-.sitemap-advanced {
-  gap: 2px;
-}
-.sitemap-disclosure {
-  display: inline-flex;
-  align-self: flex-start;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 4px;
-  border: 0;
-  border-radius: 5px;
-  background: transparent;
-  color: var(--text-dim);
-  font-size: 11px;
-  font-weight: 500;
-}
-.sitemap-disclosure:hover {
-  background: var(--bg-active);
-  color: var(--text);
-}
-.sitemap-advanced-rows {
-  display: flex;
-  flex-direction: column;
-}
-.sitemap-advanced-rows .sitemap-field {
-  min-height: 30px;
-  padding-inline: 4px;
-  border-radius: 6px;
-}
-.sitemap-advanced-rows .sitemap-field:hover {
-  background: var(--bg-hover);
-}
-.sitemap-details {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-inline-start: 24px;
-  padding: 6px 8px;
-  border-radius: var(--radius);
-  background: var(--bg-input);
-}
-.sitemap-field .seo-row-name {
-  color: var(--text-dim);
-}
-.sitemap-editor .sitemap-choice {
-  flex: 0 0 116px;
-  width: 116px;
-  min-width: 0;
-}
-.sitemap-editor .dd-trigger.sitemap-file {
-  flex: 0 1 170px;
-  width: 170px;
-  min-width: 0;
 }
 .sitemap-site {
   display: flex;
@@ -296,49 +526,6 @@
 }
 .sitemap-start-choice .seo-wide-button {
   flex: 1;
-}
-@media (hover: none), (pointer: coarse) {
-  .sitemap-actions {
-    position: static;
-    margin-inline-start: auto;
-    background: transparent;
-    opacity: 1;
-  }
-}
-@media (pointer: coarse), (max-width: 760px) {
-  .sitemap-row {
-    min-height: 44px;
-  }
-}
-
-/* "Hidden": a small filled tag on a row not in the sitemap, the row itself dimmed. A fill, never a border. */
-.sitemap-mark-hidden {
-  padding: 0 6px;
-  border-radius: 999px;
-  background: var(--bg-active);
-  line-height: 16px;
-}
-
-/* An address added by hand, changed in place: the field takes the name's room in the row. */
-.sitemap-address-edit {
-  flex: 1 1 auto;
-  min-width: 0;
-  height: 22px;
-}
-
-/* Other addresses: the field, then the picker of pages the sitemap leaves out. */
-.sitemap-add-pick {
-  display: flex;
-  margin-top: 6px;
-}
-.sitemap-add-picker {
-  width: 100%;
-}
-
-.sitemap-head-actions [data-sitemap-open-code] {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
 }
 
 /* "Review changes" for a hide or an address that writes code: every file it writes, before anything is saved. */

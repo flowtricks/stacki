@@ -143,13 +143,13 @@ function FixList(props: {
               <Icon size={14} />
             </span>
             <span className="audits-fix-text">
-              <span className="audits-fix-name" title={auditText.checkTitle(description.check)}>
+              <span className="audits-fix-name" data-tooltip={auditText.checkTitle(description.check)}>
                 {auditText.checkTitle(description.check)}
               </span>
-              <span className="audits-fix-change" title={change}>
+              <span className="audits-fix-change" data-tooltip={change}>
                 {change}
               </span>
-              <span className="audits-fix-where" title={where}>
+              <span className="audits-fix-where" data-tooltip={where}>
                 {where}
               </span>
             </span>

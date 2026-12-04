@@ -143,7 +143,7 @@ export { subscribeErrorToasts } from ${JSON.stringify(repoPath('src/ui/errorNoti
   check('the name defaults to the folder name with -astro', input().value === 'shop-astro', input().value);
   check('the location is shown from home', location().querySelector('.code-inline')?.textContent === '~/Sites', location().textContent);
   check('as highlighted code', location().querySelector('.code-inline') !== null);
-  check('with the full path as its tooltip', location().getAttribute('title') === '/Users/me/Sites');
+  check('with the full path as its tooltip', location().getAttribute('data-tooltip') === '/Users/me/Sites');
   check('the field has focus', dom.window.document.activeElement === input());
   await until('the check of the defaults', () => !create().disabled);
   check('Create copy is enabled once main checked the defaults', !create().disabled && create().textContent === 'Create copy');

@@ -33,7 +33,7 @@ export const messages = {
   'componentCanvas.panel.background': 'Latar belakang',
   'componentCanvas.panel.backgroundVariable': 'Hubungkan ke variabel',
   'componentCanvas.panel.fixed': 'Tetap',
-  'componentCanvas.panel.frame': 'Frame',
+  'componentCanvas.panel.frame': 'Frame', // same
   'componentCanvas.panel.frames': {
     other: '{count} frame',
   },

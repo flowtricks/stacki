@@ -45,6 +45,42 @@ test('every assembled language holds exactly the messages its Stacki source does
   }
 });
 
+// A namespace left out of Studio's catalogs must be one Studio never reads: no Studio source and no vendored file (the
+// catalogs themselves aside) names a key of it. Keys are written whole ('welcome.title') or built from a literal start
+// (`welcome.${step}`), so a quote followed by the namespace and a dot finds both.
+test('no Studio or vendored code reads a Desktop-only namespace', async () => {
+  const sources: string[] = [];
+  const pending = [path.join(studio, 'src'), path.join(studio, 'vendor/stacki')];
+  // Every directory is visited once; the trees are bounded by the release file limit.
+  for (let visited = 0; pending.length > 0; visited += 1) {
+    assert.ok(visited < 10_000, 'The source trees stay bounded');
+    const folder = pending.pop();
+    assert.ok(folder !== undefined);
+    if (folder.includes(path.join('i18n', 'messages'))) {
+      continue;
+    }
+    for (const entry of await readdir(folder, { withFileTypes: true })) {
+      const full = path.join(folder, entry.name);
+      if (entry.isDirectory()) {
+        pending.push(full);
+      } else if (/\.(ts|tsx|mts|js|mjs)$/.test(entry.name)) {
+        sources.push(full);
+      }
+    }
+  }
+  assert.ok(sources.length > 100, 'The Studio and vendored sources are read');
+  const readers: string[] = [];
+  for (const file of sources) {
+    const text = await readFile(file, 'utf8');
+    for (const namespace of DESKTOP_ONLY_NAMESPACES) {
+      if (new RegExp(`['"\`]${namespace}\\.`).test(text)) {
+        readers.push(`${path.relative(studio, file)} reads ${namespace}`);
+      }
+    }
+  }
+  assert.deepEqual(readers, []);
+});
+
 test('awkward characters survive the merge, and other files are copied as they are', async () => {
   const folder = await mkdtemp(path.join(tmpdir(), 'stacki-catalog-'));
   try {

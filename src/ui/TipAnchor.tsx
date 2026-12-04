@@ -29,9 +29,9 @@ export default function TipAnchor({ text, className, children }: TipAnchorProps)
       ref={wrapper}
       className={className === undefined ? 'tip-anchor' : `tip-anchor ${className}`}
       aria-describedby={text === undefined ? undefined : descriptionId}
-      // An empty title blanks any `title` an ancestor carries, so the browser's native box never covers this tip. A control
-      // inside keeps its own title only if it sets one, which nativeTitleCollision.test.ts rejects.
-      title={text === undefined ? undefined : ''}
+      // An empty tip blanks any `data-tooltip` an ancestor carries, and GlobalTooltip shows no tip for anything inside a blank,
+      // so a control wrapped here never shows a second tip over this one.
+      data-tooltip={text === undefined ? undefined : ''}
       onMouseEnter={(event) => tip.show(event.currentTarget)}
       onMouseLeave={tip.hide}
       // Focus shows the tip for keyboard focus only, never for a press, a script or a dialog opening.

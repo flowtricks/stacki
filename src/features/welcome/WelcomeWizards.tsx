@@ -189,7 +189,7 @@ function SiteNameField(props: {
           }}
         />
       </label>
-      <div className="new-project-dir" title={folder}>
+      <div className="new-project-dir" data-tooltip={folder}>
         {folder}
       </div>
     </>

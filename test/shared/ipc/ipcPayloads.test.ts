@@ -299,6 +299,7 @@ const metadataSamples: Readonly<Record<string, unknown>> = {
   'fonts:change': { projectPath: '/site', request: { kind: 'connect', revision: 'a'.repeat(64), role: '--primary-family', cssVariable: '--font-inter' } },
   'fonts:recover': { projectPath: '/site', request: { action: 'undo' } },
   'fonts:catalog': { projectPath: '/site' },
+  'fonts:packageFonts': { projectPath: '/site' },
   'fonts:onlinePreview': { projectPath: '/site', request: { id: 'inter', subset: 'latin', weight: 400, style: 'normal' } },
   'fonts:sample': { projectPath: '/site', request: { cssVariable: '--font-inter', online: false } },
   'fonts:fileSample': { projectPath: '/site', request: { file: 'src/assets/fonts/inter-regular.woff2' } },
@@ -581,6 +582,7 @@ const metadataSamples: Readonly<Record<string, unknown>> = {
   // The Files panel (shared/ipc/fileExplorer.ts; its bad shapes are in fileExplorer.test.ts).
   'files:list': { projectPath: '/site', path: 'src' },
   'codeIntel:request': { projectPath: '/site', path: 'src/pages/index.astro', text: '<p></p>', query: { kind: 'hover', position: 1 } },
+  'code:format': { projectPath: '/site', path: 'src/pages/index.astro', text: '<p></p>' },
   'files:read': { projectPath: '/site', path: '.env' },
   'files:write': { projectPath: '/site', path: 'notes.txt', text: 'hello', byteOrderMark: false, base: 'c'.repeat(64) },
   'files:create': { projectPath: '/site', parent: '', name: 'notes.txt', kind: 'file' },
@@ -594,8 +596,7 @@ const metadataSamples: Readonly<Record<string, unknown>> = {
   'files:watch': { projectPath: '/site', directories: ['', 'src'] },
   'files:guardClose': { unsaved: true },
   'files:allowClose': { proceed: false },
-  // Code formatting (shared/ipc/formatting.ts; its replies are in formatting.test.ts).
-  'format:text': { projectPath: '/site', path: 'src/pages/index.astro', text: '---\n---\n' },
+  // The project's formatter (shared/ipc/formatting.ts; its replies are in formatting.test.ts).
   'format:info': { projectPath: '/site' },
   'format:addAstroSupport': { projectPath: '/site' },
   // The Astro copy of a plain website (shared/ipc/astroCopy.ts; its bad shapes are in astroCopyContract.test.ts).

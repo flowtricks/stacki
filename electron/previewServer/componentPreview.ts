@@ -8,9 +8,10 @@ import * as path from 'node:path';
 import { componentPreviewStylesModule, componentPreviewStyleText } from './componentPreviewStyles';
 import { CANVAS_ROUTE_FILE, canvasRouteMiddleware, renderComponentCanvasPage } from './canvasRoute';
 import { readPropModel } from '../parse/propModel/readPropModel';
-import { previewRendersNoContent, previewRendersOnlyName } from '../../shared/properties/previewSnapshot';
-import { ATTEMPT_LIMITS, buildPreviewAttempts, previewDependencySources, previewKey, type PreviewAttempt } from './previewAttempts';
+import { previewRendersNoContent, previewRendersOnlyName, SAMPLE_ATTEMPT_LABELS } from '../../shared/properties/previewSnapshot';
+import { ATTEMPT_LIMITS, buildPreviewAttempts, previewDependencySources, previewKey, type AuthoredOrigin, type PreviewAttempt } from './previewAttempts';
 import { previewTypePrelude, readPathAliases, type PreludeFiles } from './previewTypePrelude';
+import { PREVIEW_DATE_TAG } from './previewSampleProps';
 import { PAGES_FOLDER, foldersFor, isWithin, type ProjectFolders } from '../../shared/properties/projectFolders';
 import {
   componentPreviewContextModule,
@@ -260,13 +261,13 @@ export function componentPreviewPlugin(projectDirectories: readonly string[], pa
       addWatchFile(this, previewDefaultsPath(root));
       const config = readPreviewDefaults(root);
       const recipe = config === undefined ? undefined : componentPreviewRecipe(root, relative, config);
-      let authored: ComponentPreviewInputs | undefined;
+      let authored: AuthoredPreview | undefined;
       if (recipe !== undefined) {
         // The owner is this module's own file; the components it nests are watched here.
         for (const file of recipe.files.filter((candidate) => candidate !== relative)) {
           addWatchFile(this, path.join(root, file));
         }
-        authored = componentPreviewInputs(source, name, undefined, recipe);
+        authored = { origin: 'recipe', inputs: componentPreviewInputs(source, name, undefined, recipe) };
       } else {
         const found = componentPreviewSample(projectIndex(), relative);
         if (found !== undefined) {
@@ -274,7 +275,7 @@ export function componentPreviewPlugin(projectDirectories: readonly string[], pa
           addWatchFile(this, path.join(root, found.host));
           // Children with components or named slots render through the recipe node component, as the page has them.
           const instance = instanceRecipe(projectIndex(), relative, found.host, found.sample);
-          authored = componentPreviewInputs(source, name, instance === undefined ? found.sample : undefined, instance);
+          authored = { origin: 'instance', inputs: componentPreviewInputs(source, name, instance === undefined ? found.sample : undefined, instance) };
         }
       }
       return previewModuleSource(previewModuleData(root, file, relative, source, name, authored, projectStyles(), pathAliases(), files), recipe?.code);
@@ -300,6 +301,12 @@ function readTextFile(file: string): string | undefined {
   }
 }
 
+/** The inputs the project itself gives a preview, and whether they are its insertion recipe or a real instance. */
+export interface AuthoredPreview {
+  readonly origin: AuthoredOrigin;
+  readonly inputs: ComponentPreviewInputs;
+}
+
 /** Everything the route needs to draw one component: its attempts in order, and the key of the result. */
 export interface ComponentPreviewModule {
   readonly key: string;
@@ -314,7 +321,7 @@ export function previewModuleData(
   relative: string,
   source: string,
   name: string,
-  authored: ComponentPreviewInputs | undefined,
+  authored: AuthoredPreview | undefined,
   styles: string,
   aliases: ReturnType<typeof readPathAliases>,
   files: PreludeFiles,
@@ -327,7 +334,10 @@ export function previewModuleData(
     source,
     name,
     model,
-    authored: authored === undefined ? undefined : { props: authored.props, slot: authored.slot, complete: authored.missing.length === 0 },
+    authored:
+      authored === undefined
+        ? undefined
+        : { origin: authored.origin, props: authored.inputs.props, slot: authored.inputs.slot, complete: authored.inputs.missing.length === 0 },
     baseProps: base.props,
   });
   const dependencies = previewDependencySources(file, source, aliases, files);
@@ -385,6 +395,7 @@ export function renderComponentPreviewAttempt(): string {
     (_, index) => `<Fragment slot={namedName(${index})} set:html={namedHtml(${index})} />`,
   );
   return PREVIEW_ATTEMPT.replace('__STACKI_PREVIEW_RECIPE__', PREVIEW_RECIPE_FILE)
+    .replace('__STACKI_DATE_TAG__', PREVIEW_DATE_TAG)
     .replace('__STACKI_PREVIEW_GUARD__', PREVIEW_GUARD_FILE)
     .replace('__STACKI_NAMED_POSITIONS__', () => positions.join('\n      '));
 }
@@ -410,6 +421,7 @@ export function renderComponentPreviewPage(config?: ProjectFolders): string {
   const list = '[' + (globs.length === 0 ? ["'/src/__stacki_no_components__/*.astro'"] : globs).join(', ') + ']';
   return PREVIEW_PAGE.replace('__STACKI_PREVIEW_PATH__', () => componentPreviewPath.toString() + '\n' + componentPreviewLayout.toString())
     .replace('__STACKI_PREVIEW_ATTEMPT__', PREVIEW_ATTEMPT_FILE)
+    .replace('__STACKI_SAMPLE_LABELS__', () => JSON.stringify(SAMPLE_ATTEMPT_LABELS))
     .replaceAll('__STACKI_PREVIEW_GLOBS__', () => list);
 }
 
@@ -492,9 +504,9 @@ const known = Astro.url.searchParams.get('known') || '';
 let unchanged = false;
 if (selected) {
   ({ attempts, missing, key } = await inputs[selected]());
-  // "Try with sample data": skip the project's own instance and draw from the component's types.
+  // "Try with sample data": skip the project's own recipe, defaults and instance, and draw from the component's types.
   if (Astro.url.searchParams.get('attempts') === 'sample') {
-    const sampled = attempts.filter((attempt) => attempt.label !== 'authored');
+    const sampled = attempts.filter((attempt) => __STACKI_SAMPLE_LABELS__.includes(attempt.label));
     if (sampled.length > 0) attempts = sampled;
   }
   unchanged = layout === 'snapshot' && known !== '' && known === key;
@@ -714,6 +726,8 @@ if (selected) {
           unfix();
           var box = bbox(stage);
           if (!box || box.w < 1 || box.h < 1) {
+            // Before the page has loaded its styles and pictures, an empty stage is not an answer yet: load fits again.
+            if (document.readyState !== 'complete') return;
             document.body.classList.add('avb-is-empty');
             stage.style.visibility = 'hidden';
             var note = document.getElementById('avb-empty');
@@ -747,10 +761,13 @@ if (selected) {
           stage.style.visibility = 'visible';
           reportStatus('ready');
         }
+        // A frame the browser does not paint (off screen, or in a window behind others) gets no animation frames:
+        // the timer fits it anyway, so a snapshot never waits on a paint that does not come.
         function refit() {
           if (scheduled) return;
           scheduled = true;
-          requestAnimationFrame(fit);
+          requestAnimationFrame(function () { if (scheduled) fit(); });
+          setTimeout(function () { if (scheduled) fit(); }, 100);
         }
         var unchangedMeta = document.querySelector('meta[name="avb-unchanged"]');
         if (unchangedMeta && unchangedMeta.getAttribute('content') === '1') {
@@ -873,18 +890,27 @@ const { component: C, attempts, index, name, modules } = Astro.props;
 const attempt = attempts[index];
 const next = index + 1 < attempts.length;
 const slot = attempt.slot;
+// Sample dates arrive tagged (JSON has no Date) and become real dates here; the depth is the sample's own bound.
+const revive = (value, depth) => {
+  if (depth > 8 || typeof value !== 'object' || value === null) return value;
+  if (Array.isArray(value)) return value.map((item) => revive(item, depth + 1));
+  const tagged = value['__STACKI_DATE_TAG__'];
+  if (typeof tagged === 'string' && Object.keys(value).length === 1) return new Date(tagged);
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, revive(item, depth + 1)]));
+};
+const props = revive(attempt.props, 0);
 const named = slot.kind === 'sample' ? slot.named : [];
 const namedName = (position) => (named[position] ? named[position].name : 'stacki-unused-' + position);
 const namedHtml = (position) => (named[position] ? named[position].html : '');
 ---
 <Guard name={name} label={attempt.label} last={!next}>
   {slot.kind === 'recipe' ? <RecipeNode node={slot.node} modules={modules} />
-    : slot.kind === 'html' ? <C {...attempt.props}><Fragment set:html={slot.html} /></C>
-    : slot.kind === 'sample' ? <C {...attempt.props}><Fragment set:html={slot.html} />
+    : slot.kind === 'html' ? <C {...props}><Fragment set:html={slot.html} /></C>
+    : slot.kind === 'sample' ? <C {...props}><Fragment set:html={slot.html} />
       __STACKI_NAMED_POSITIONS__
     </C>
-    : slot.kind === 'none' ? <C {...attempt.props} />
-    : <C {...attempt.props}>{name}</C>}
+    : slot.kind === 'none' ? <C {...props} />
+    : <C {...props}>{name}</C>}
   <Fragment slot="fallback">{next ? <Astro.self component={C} attempts={attempts} index={index + 1} name={name} modules={modules} /> : null}</Fragment>
 </Guard>
 `;

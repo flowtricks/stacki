@@ -15,7 +15,8 @@ type Host = Pick<MainHost, 'ipcMain' | 'assertInProject'> & TextPortHost;
 const DESKTOP_CALLER = { siteSettings: true, code: true } as const;
 
 export function registerRedirectsHandlers(host: Host): void {
-  const port = (root: string): TextFilePort => desktopTextPort(root, host);
+  // A person's redirects are read whole, however long (AGENTS.md: never cap user content).
+  const port = (root: string): TextFilePort => desktopTextPort(root, host, { reads: 'whole' });
   const redirects = new RedirectsService({ port });
   // The canonical project, checked to be the one the app has open.
   const root = (projectPath: string): string => {

@@ -176,8 +176,8 @@ test('Git controls stay open in the panel and preserve repository actions', asyn
     assert.equal(document.querySelector('.dropdown') === null, true);
     assert.equal(document.querySelector('[aria-label="main, current branch"]').disabled, true);
     assert.equal(document.querySelector('.history-branch-row.active .row-action') === null, true);
-    assert.ok(document.querySelector('[title="Merge feature into main"]'));
-    assert.ok(document.querySelector('[title="Delete feature"]'));
+    assert.ok(document.querySelector('[data-tooltip="Merge feature into main"]'));
+    assert.ok(document.querySelector('[data-tooltip="Delete feature"]'));
     assert.ok(button('Commit all changes'));
     assert.equal(document.querySelector('.git-commit-destination').textContent, 'Commit to main');
     assert.ok(document.querySelector('.git-commit-destination .history-graph-color-0'));
@@ -192,7 +192,7 @@ test('Git controls stay open in the panel and preserve repository actions', asyn
     assert.ok(button('Pull from GitHub').querySelector('svg'));
     await render({ incoming: { kind: 'ready', commits: 0 } });
     assert.equal(button('Pull from GitHub').disabled, true);
-    assert.equal(button('Pull from GitHub').title, 'No changes to pull');
+    assert.equal(button('Pull from GitHub').getAttribute('data-tooltip'), 'No changes to pull');
     const noIncomingRequests = requests.filter(([kind]) => kind === 'pull').length;
     await click(button('Pull from GitHub'));
     assert.equal(requests.filter(([kind]) => kind === 'pull').length, noIncomingRequests);
@@ -200,10 +200,10 @@ test('Git controls stay open in the panel and preserve repository actions', asyn
     assert.equal(button('Pull from GitHub').disabled, true);
     await render({ incoming: { kind: 'unavailable', message: 'Offline' } });
     assert.equal(button('Pull from GitHub').disabled, true);
-    assert.match(button('Pull from GitHub').title, /Offline/);
+    assert.match(button('Pull from GitHub').getAttribute('data-tooltip'), /Offline/);
     await render();
     assert.equal(button('Pull from GitHub').disabled, false);
-    assert.equal(button('Pull from GitHub').title, '1 commit to pull');
+    assert.equal(button('Pull from GitHub').getAttribute('data-tooltip'), '1 commit to pull');
     const pullStart = requests.length;
     await click(button('Pull from GitHub'));
     assert.deepEqual(
@@ -283,7 +283,7 @@ test('Git controls stay open in the panel and preserve repository actions', asyn
     await click(filterRows[1]);
     assert.equal(document.querySelector('.dd-popup') === null, true);
     assert.equal(filter.textContent, 'Current branch');
-    assert.equal(filter.closest('.history-graph-filter').title, 'Showing commits on main');
+    assert.equal(filter.closest('.history-graph-filter').getAttribute('data-tooltip'), 'Showing commits on main');
     assert.equal(requests.filter(([kind]) => kind === 'log').at(-1)[1].ref, 'HEAD');
     // Keyboard: the arrows move, Enter picks, Escape closes without changing the filter.
     await act(async () => filter.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })));
@@ -292,10 +292,10 @@ test('Git controls stay open in the panel and preserve repository actions', asyn
     assert.equal(document.querySelector('.dd-popup') === null, true);
     assert.equal(filter.textContent, 'Current branch');
     assert.equal(checkouts().length, 0);
-    await click(document.querySelector('[title="Merge feature into main"]'));
+    await click(document.querySelector('[data-tooltip="Merge feature into main"]'));
     assert.match(document.querySelector('.modal').textContent, /Merge “feature” into “main”/);
     await click(button('Cancel'));
-    await click(document.querySelector('[title="Delete feature"]'));
+    await click(document.querySelector('[data-tooltip="Delete feature"]'));
     assert.match(document.querySelector('[role="alertdialog"]').textContent, /Delete.*feature/);
     assertSameElement(document.activeElement, button('Cancel'));
     assert.equal(
@@ -307,14 +307,14 @@ test('Git controls stay open in the panel and preserve repository actions', asyn
       requests.some(([kind]) => kind === 'delete'),
       false,
     );
-    await click(document.querySelector('[title="Delete feature"]'));
+    await click(document.querySelector('[data-tooltip="Delete feature"]'));
     await act(async () => document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
     assert.equal(document.querySelector('[role="alertdialog"]') === null, true);
     assert.equal(
       requests.some(([kind]) => kind === 'delete'),
       false,
     );
-    await click(document.querySelector('[title="Delete feature"]'));
+    await click(document.querySelector('[data-tooltip="Delete feature"]'));
     await act(async () => {
       const dialog = document.querySelector('[role="alertdialog"]');
       dialog.dispatchEvent(new window.MouseEvent('pointerdown', { bubbles: true }));
@@ -325,7 +325,7 @@ test('Git controls stay open in the panel and preserve repository actions', asyn
       requests.some(([kind]) => kind === 'delete'),
       false,
     );
-    await click(document.querySelector('[title="Delete feature"]'));
+    await click(document.querySelector('[data-tooltip="Delete feature"]'));
     await click(button('Delete branch'));
     assert.deepEqual(
       requests.filter(([kind]) => kind === 'delete'),
@@ -394,8 +394,8 @@ test('Git controls stay open in the panel and preserve repository actions', asyn
     assert.ok(document.querySelector('.git-commit-destination .history-graph-color-1'));
     assert.equal(document.querySelector('[aria-label="feature, current branch"]').disabled, true);
     assert.equal(document.querySelector('.history-branch-row.active .row-action') === null, true);
-    assert.ok(document.querySelector('[title="Merge main into feature"]'));
-    assert.equal(document.querySelector('[title="Delete main"]') === null, true);
+    assert.ok(document.querySelector('[data-tooltip="Merge main into feature"]'));
+    assert.equal(document.querySelector('[data-tooltip="Delete main"]') === null, true);
 
     checkoutReply = async () => ({
       ok: false,

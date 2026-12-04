@@ -73,7 +73,7 @@ export function RoleDetail(props: {
           type="button"
           className="app-role-back"
           aria-label={translate('settings.roles.detail.back')}
-          title={translate('settings.roles.detail.back')}
+          data-tooltip={translate('settings.roles.detail.back')}
           onClick={props.back}
         >
           <ChevronLeftIcon size={14} />
@@ -214,7 +214,7 @@ function MembersView(props: ViewProps & { readonly currentLogin: string | undefi
               <button
                 type="button"
                 aria-label={translate('settings.roles.members.remove', { member })}
-                title={translate('settings.roles.members.removeTip')}
+                data-tooltip={translate('settings.roles.members.removeTip')}
                 onClick={() => actions.removeMember(member)}
               >
                 <CloseIcon size={10} />
@@ -308,7 +308,7 @@ function PermissionGroup(props: {
         />
       </div>
       {group.rows.map((row) => (
-        <div key={row.feature} className="app-role-toggle" title={row.withheld ? translate('roles.permissions.locked') : undefined}>
+        <div key={row.feature} className="app-role-toggle" data-tooltip={row.withheld ? translate('roles.permissions.locked') : undefined}>
           <span className="app-role-toggle-icon" aria-hidden="true">
             <FeatureIcon feature={row.feature} size={14} />
           </span>

@@ -176,14 +176,18 @@ const element = (id, name, className, children = []) => ({ id, kind: 'element', 
   };
   const nestedRow = (rows) => rows.find((row) => groupHeading(row)?.querySelector('.u-select-heading-label')?.textContent === '.developer_layout');
   // A width query reads as its condition (`< 42rem`); its raw text is the row's tooltip.
-  const queryRows = (rows, query) => rows.filter((row) => row.title === query);
+  const queryRows = (rows, query) => rows.filter((row) => row.getAttribute('data-tooltip') === query);
 
   // 1. developer_title: inside the wrapper, nothing in the query for it.
   {
     const rows = await openRows();
     const nested = nestedRow(rows);
     check('developer_title: the nested query is listed', nested !== undefined, describe(rows));
-    check("developer_title: the query, under its wrapper's header", nested?.title === '@media (width < 42rem)', nested?.textContent ?? '');
+    check(
+      "developer_title: the query, under its wrapper's header",
+      nested?.getAttribute('data-tooltip') === '@media (width < 42rem)',
+      nested?.textContent ?? '',
+    );
     check('developer_title: the same query at the top level is a second row', queryRows(rows, '@media (width < 42rem)').length === 2, describe(rows));
     check(
       "developer_title: each query row's group names its stylesheet",

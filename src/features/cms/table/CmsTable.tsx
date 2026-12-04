@@ -9,6 +9,7 @@ import { assert } from '../../../../shared/core/assert';
 import { BOUNDARY_LIMITS } from '../../../../shared/core/boundary';
 import type { Translator } from '../../../lib/i18n/localeContext';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
+import { EmptyState } from '../../../ui/EmptyState';
 import { CmsIcon, PlusIcon, SearchIcon } from '../../../ui/Icons';
 import { BulkSetSheet } from './BulkSetSheet';
 import { CellEditors } from './edit/CellEditors';
@@ -22,6 +23,8 @@ import { TableHeader } from './TableHeader';
 import { useHeaderActions } from './useHeaderActions';
 import { useHeaderDrag } from './useHeaderDrag';
 import { useTableGrid } from './useTableGrid';
+import { useTableTips } from './TableTips';
+import { revealLeft, useColumnSnap } from './useColumnSnap';
 import { useCoarsePointer } from '../../../ui/coarsePointer';
 import { lineOffsets, useVirtualRows } from './useVirtualRows';
 import { useTableView } from './view/useTableView';
@@ -80,8 +83,20 @@ export function CmsTable(props: {
   const shownKeys = layout.order.map((index) => adapter.rows[index]?.key ?? '');
   const allChecked = shownKeys.length > 0 && shownKeys.every((key) => grid.checked.has(key));
   const focusGrid = () => scroller.current?.focus({ preventScroll: true });
+  const tips = useTableTips();
+  const pinnedPx = columns.slice(0, pinnedCount).reduce((sum, column) => sum + widthOf(column), 0);
+  useColumnSnap(scroller, { pinnedPx, layoutKey: columns.map((column) => `${column.key}:${widthOf(column)}`).join(',') });
+  const addItem = adapter.access.kind === 'edit' ? adapter.addItem : undefined;
   return (
-    <div className={`cms-table-view is-rows-${view.rowHeight}${grid.readOnly ? ' is-read-only' : ''}`} style={tableStyle(rowHeightPx, groupHeightPx)}>
+    <div
+      className={`cms-table-view is-rows-${view.rowHeight}${grid.readOnly ? ' is-read-only' : ''}`}
+      style={tableStyle(rowHeightPx, groupHeightPx)}
+      onPointerOver={tips.onPointerOver}
+      onPointerOut={tips.onPointerOut}
+      onPointerDown={tips.hide}
+      onFocus={tips.onFocus}
+      onBlur={tips.hide}
+    >
       <div className="cms-detail-head cms-table-toolbar">
         {props.lead}
         <span className="cms-detail-title">{props.title}</span>
@@ -97,75 +112,96 @@ export function CmsTable(props: {
         </label>
         {props.toggle}
         {adapter.access.kind === 'read' && <ReadOnlyTools access={adapter.access} />}
-        {adapter.access.kind === 'edit' && adapter.addItem !== undefined && (
-          <button type="button" className="primary cms-table-new" onClick={adapter.addItem} title={translate('cms.view.newItem')}>
+        {addItem !== undefined && (
+          <button type="button" className="primary cms-table-new" onClick={addItem} data-tip={translate('cms.view.newItem')}>
             <PlusIcon size={12} />
             <span className="cms-table-new-label">{translate('cms.view.newItem')}</span>
           </button>
         )}
       </div>
       <ViewBar state={tableView} columns={allColumns} panel={panel} onPanel={setPanel} readCount={adapter.readCount} />
-      <div
-        ref={scroller}
-        className="cms-table-scroller"
-        role="grid"
-        tabIndex={0}
-        aria-label={props.title}
-        aria-rowcount={layout.order.length + 1}
-        aria-colcount={columns.length + 1}
-        aria-multiselectable={true}
-        aria-activedescendant={grid.editing.kind === 'none' && layout.order.length > 0 ? cellId(grid.active.row, grid.active.column) : undefined}
-        onKeyDown={grid.onKeyDown}
-        onCopy={grid.onCopy}
-        onPaste={grid.onPaste}
-      >
-        <TableHeader
-          columns={columns}
-          widthOf={widthOf}
-          pinnedLeft={pinnedLeft}
-          pinnedCount={pinnedCount}
-          sorts={view.sorts}
-          allChecked={allChecked}
-          someChecked={grid.checked.size > 0}
-          onCheckAll={() => grid.setChecked(allChecked ? new Set() : new Set(shownKeys))}
-          onResize={actions.resize}
-          onFit={actions.fit}
-          drag={drag}
-          actions={actions}
-          fields={adapter.access.kind === 'edit' ? adapter.columnEdits : undefined}
-        />
-        <TableBody
-          adapter={adapter}
-          columns={columns}
-          widthOf={widthOf}
-          pinnedLeft={pinnedLeft}
-          pinnedCount={pinnedCount}
-          lines={layout.lines}
-          order={layout.order}
-          first={drawn.first}
-          end={drawn.end}
-          offsets={offsets}
-          active={grid.active}
-          range={grid.range}
-          inline={grid.editing.kind === 'inline' ? grid.editing : undefined}
-          edited={editedPoint(grid.editing)}
-          checked={grid.checked}
-          cellId={cellId}
-          onCheck={(row) => grid.setChecked(toggled(grid.checked, row.key))}
-          onCellPointer={(at, extend) => {
-            grid.select(at, { extend });
-            focusGrid();
-          }}
-          onCellOpen={(at) => grid.beginEdit(at, undefined)}
-          onToggle={(at) => grid.beginEdit(at, undefined)}
-          onFinishInline={(finish) => {
-            grid.finishCell(finish);
-            focusGrid();
-          }}
-          onFold={tableView.toggleFold}
-          groupLabel={(label) => groupLabel(label, allColumns.find((column) => column.key === view.group?.field)?.kind, translate)}
-        />
-        {layout.lines.length === 0 && <div className="props-empty cms-table-empty">{emptyText(adapter, query, translate)}</div>}
+      {/* The frame holds the scroller and the shade at its end edge that says more columns lie past it. */}
+      <div className="cms-table-frame">
+        <div
+          ref={scroller}
+          className="cms-table-scroller"
+          role="grid"
+          tabIndex={0}
+          aria-label={props.title}
+          aria-rowcount={layout.order.length + 1}
+          aria-colcount={columns.length + 1}
+          aria-multiselectable={true}
+          aria-activedescendant={grid.editing.kind === 'none' && layout.order.length > 0 ? cellId(grid.active.row, grid.active.column) : undefined}
+          onKeyDown={grid.onKeyDown}
+          onScroll={tips.hide}
+          onCopy={grid.onCopy}
+          onPaste={grid.onPaste}
+        >
+          <TableHeader
+            columns={columns}
+            widthOf={widthOf}
+            pinnedLeft={pinnedLeft}
+            pinnedCount={pinnedCount}
+            sorts={view.sorts}
+            allChecked={allChecked}
+            someChecked={grid.checked.size > 0}
+            onCheckAll={() => grid.setChecked(allChecked ? new Set() : new Set(shownKeys))}
+            onResize={actions.resize}
+            onFit={actions.fit}
+            drag={drag}
+            actions={actions}
+            fields={adapter.access.kind === 'edit' ? adapter.columnEdits : undefined}
+          />
+          <TableBody
+            adapter={adapter}
+            columns={columns}
+            widthOf={widthOf}
+            pinnedLeft={pinnedLeft}
+            pinnedCount={pinnedCount}
+            lines={layout.lines}
+            order={layout.order}
+            first={drawn.first}
+            end={drawn.end}
+            offsets={offsets}
+            active={grid.active}
+            range={grid.range}
+            inline={grid.editing.kind === 'inline' ? grid.editing : undefined}
+            edited={editedPoint(grid.editing)}
+            checked={grid.checked}
+            cellId={cellId}
+            onCheck={(row) => grid.setChecked(toggled(grid.checked, row.key))}
+            onCellPointer={(at, extend) => {
+              grid.select(at, { extend });
+              focusGrid();
+            }}
+            onCellOpen={(at) => grid.beginEdit(at, undefined)}
+            onToggle={(at) => grid.beginEdit(at, undefined)}
+            onFinishInline={(finish) => {
+              grid.finishCell(finish);
+              focusGrid();
+            }}
+            onFold={tableView.toggleFold}
+            groupLabel={(label) => groupLabel(label, allColumns.find((column) => column.key === view.group?.field)?.kind, translate)}
+          />
+          {layout.lines.length === 0 && (
+            <div className="cms-table-empty">
+              <EmptyState
+                icon={adapter.rows.length === 0 ? <CmsIcon size={16} /> : <SearchIcon size={16} />}
+                title={emptyText(adapter, query, translate)}
+                {...(adapter.rows.length === 0 && addItem !== undefined
+                  ? {
+                      action: (
+                        <button type="button" className="primary cms-table-new" onClick={addItem}>
+                          <PlusIcon size={12} />
+                          <span>{translate('cms.view.newItem')}</span>
+                        </button>
+                      ),
+                    }
+                  : {})}
+              />
+            </div>
+          )}
+        </div>
       </div>
       {drag.dragging !== undefined && (
         <span className="cms-table-drag-label" aria-hidden="true" style={{ left: drag.dragging.x, top: drag.dragging.y }}>
@@ -185,6 +221,7 @@ export function CmsTable(props: {
           )}
         </div>
       )}
+      {tips.tip}
       <CellEditors
         adapter={adapter}
         columns={columns}
@@ -318,16 +355,10 @@ function useKeepActiveInView(
       element.scrollTop = bottom - element.clientHeight;
     }
     const cell = document.getElementById(id);
-    const pins = element.querySelectorAll<HTMLElement>('.cms-table-head .cms-table-pinned');
-    const lastPin = pins.item(pins.length - 1);
-    if (cell !== null && lastPin !== null && at.column >= at.pinnedCount) {
-      // Where the pinned columns end on screen, measured from the scroller's own start: cells to its left are under them.
-      const pinnedEnd = lastPin.getBoundingClientRect().right - element.getBoundingClientRect().left;
-      const right = cell.offsetLeft + cell.offsetWidth - element.clientWidth;
-      if (cell.offsetLeft < element.scrollLeft + pinnedEnd) {
-        element.scrollLeft = Math.max(0, cell.offsetLeft - pinnedEnd);
-      } else if (right > element.scrollLeft) {
-        element.scrollLeft = right;
+    if (cell !== null && at.column >= at.pinnedCount) {
+      const left = revealLeft(element, { start: cell.offsetLeft, end: cell.offsetLeft + cell.offsetWidth });
+      if (left !== undefined) {
+        element.scrollLeft = left;
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `takeReveal` is asked only when the active cell moves

@@ -146,7 +146,11 @@ const check = (what, condition, detail) => {
     check('show all lists the hidden variable', dimmed !== null);
     check('dimmed', dimmed?.classList.contains('is-hidden') === true);
     check('with the eye-off mark', dimmed?.querySelector('.embed-editor_varpicker-item-hidden') !== null);
-    check("and the panel's tooltip", (dimmed?.getAttribute('title') ?? '').includes('Hidden from variable suggestions'), dimmed?.getAttribute('title'));
+    check(
+      "and the panel's tooltip",
+      (dimmed?.getAttribute('data-tooltip') ?? '').includes('Hidden from variable suggestions'),
+      dimmed?.getAttribute('data-tooltip'),
+    );
     check('a visible variable is not marked', view.row('w-bold')?.classList.contains('is-hidden') === false);
 
     // --- Showing it again in the panel's store clears the mark live.

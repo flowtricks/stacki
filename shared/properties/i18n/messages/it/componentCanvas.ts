@@ -37,7 +37,7 @@ export const messages = {
   'componentCanvas.panel.background': 'Sfondo',
   'componentCanvas.panel.backgroundVariable': 'Collega a variabile',
   'componentCanvas.panel.fixed': 'Fisso',
-  'componentCanvas.panel.frame': 'Frame',
+  'componentCanvas.panel.frame': 'Frame', // same
   'componentCanvas.panel.frames': {
     one: '{count} frame',
     other: '{count} frame',

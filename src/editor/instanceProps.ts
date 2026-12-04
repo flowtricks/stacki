@@ -19,6 +19,7 @@ import type { DataContext, TreeNode } from './dataSuggest';
 
 import { dataTree } from './dataSuggest';
 import { partsFromValue } from './bindings';
+import { imageImports, writtenValue } from './writtenValue';
 
 // Every path the page's data tree knows a value for, flattened. Sample nodes
 // carry the value itself; a literal node carries what the source said.
@@ -74,7 +75,8 @@ export function resolveInstanceProps(node: TreeView | undefined, context: DataCo
     // `class` is a prop like any other to the component that reads it
     // (`const { class: className } = Astro.props`), so its value is shown there.
     // A `class:list` directive is Astro's to combine, and is not worked out here.
-    if (!prop || name.startsWith('class:')) {
+    // A spread (`{...card}`) hands over whatever `card` holds: no one name to show it under.
+    if (!prop || name.startsWith('class:') || name.startsWith('...')) {
       continue;
     }
     // Written as text: `variant="cover"` is its own answer.
@@ -111,7 +113,12 @@ export function resolveInstanceProps(node: TreeView | undefined, context: DataCo
     const resolved = resolveInstanceExpression(source, known);
     if (resolved.ok) {
       out[name] = resolved.value;
+      continue;
     }
+    // A list or an object written out in place (`buttons={[{ label: "Book" }]}`), an
+    // imported image, or code: read as far as the source says, so every depth of the
+    // picker shows this instance's values, and code it cannot run says so.
+    out[name] = writtenValue(source, { known, images: imageImports(context.imports ?? []) });
   }
 
   return Object.keys(out).length ? out : undefined;

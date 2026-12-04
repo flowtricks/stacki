@@ -17,6 +17,7 @@ export const BRAND_LOGOS = {
   biome: { title: 'Biome', hex: '60A5FA' },
   bing: { title: 'Microsoft Bing', hex: '26B8F4' },
   bun: { title: 'Bun', hex: '000000' },
+  bunnydotnet: { title: 'bunny.net', hex: 'FFAA49' },
   bytedance: { title: 'ByteDance', hex: '3C8CFF' },
   chartdotjs: { title: 'Chart.js', hex: 'FF6384' },
   claude: { title: 'Claude', hex: 'D97757' },

@@ -77,7 +77,7 @@ function PinModelTag({ pin, view, call }: { readonly pin: SentPin; readonly view
   }
   const actual = ran.kind === 'chosen' ? chosenModelName(ran.id, view.options) : translate('ai.pins.model.chatPlain');
   return (
-    <span className="ai-pins-message-model is-different" title={translate('ai.pins.model.differed', { asked: pin.modelName, actual })}>
+    <span className="ai-pins-message-model is-different" data-tooltip={translate('ai.pins.model.differed', { asked: pin.modelName, actual })}>
       {actual}
     </span>
   );
@@ -105,7 +105,7 @@ function PinPicture({
         className="ai-image-open ai-pins-message-picture"
         aria-label={label}
         aria-haspopup="dialog"
-        title={original === undefined ? translate('ai.images.smallOnly') : label}
+        data-tooltip={original === undefined ? translate('ai.images.smallOnly') : label}
         onClick={() => setViewing(true)}
       >
         <img className="ai-pin-thumb ai-pins-message-thumb" src={thumbnail} alt="" />

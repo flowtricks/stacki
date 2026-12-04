@@ -912,12 +912,14 @@ export function useQueryCleanup(routes: ReturnType<typeof useRoutes>, history: R
         // The import goes with the last query that needed it — but only when
         // nothing else in the file mentions it, so an import someone else put
         // there and still uses stays put.
-        const mentions = (text: string) => /\bgetCollection\b/.test(text);
         let imports = pageModel.imports;
-        if (!mentions(next)) {
-          if (!mentions(JSON.stringify(pageModel.nodes || []))) {
-            const needed = (i: ImportDecl) => !(i.name === 'getCollection' && i.path === 'astro:content');
-            imports = pageModel.imports.filter(needed);
+        const markup = JSON.stringify(pageModel.nodes || []);
+        // `getEntry` goes the same way as `getCollection`: an entry chosen for a prop is a marked query too (entryQuery.ts).
+        for (const reader of ['getCollection', 'getEntry']) {
+          const mentions = (text: string) => new RegExp(`\\b${reader}\\b`).test(text);
+          if (!mentions(next) && !mentions(markup)) {
+            const needed = (i: ImportDecl) => !(i.name === reader && i.path === 'astro:content');
+            imports = imports.filter(needed);
           }
         }
         return { ...pageModel, extraFrontmatter: next, imports };

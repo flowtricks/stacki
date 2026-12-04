@@ -50,8 +50,8 @@ export function TipButton(props: TipButtonProps) {
         aria-haspopup={props.menu === undefined ? undefined : 'menu'}
         aria-expanded={props.menu?.open}
         aria-keyshortcuts={props.shortcut === undefined ? undefined : ariaKeyShortcuts(props.shortcut)}
-        // An empty title blanks any `title` an ancestor carries, so the browser's native box never covers this tip.
-        title=""
+        // An empty tip blanks any `data-tooltip` an ancestor carries, so GlobalTooltip never draws a second tip over this one.
+        data-tooltip=""
         onMouseEnter={(event) => placement.show(event.currentTarget)}
         onMouseLeave={placement.hide}
         onFocus={(event) => placement.show(event.currentTarget)}

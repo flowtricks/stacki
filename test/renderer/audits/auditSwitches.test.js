@@ -226,7 +226,7 @@ test('the panel: Add audit is a visible secondary button that opens the editor f
   assert.equal(add.classList.contains('primary'), false, 'not the blue primary: adding is not the panel’s main action');
   assert.equal(add.getAttribute('aria-haspopup'), 'menu');
   assert.equal(add.getAttribute('aria-expanded'), 'false');
-  assert.match(add.title, /start blank or from an example/);
+  assert.match(add.getAttribute('data-tooltip'), /start blank or from an example/);
   await act(async () => add.click());
   assert.equal(add.getAttribute('aria-expanded'), 'true');
   const labels = [...document.querySelectorAll('[role="menuitem"]')].map((row) => row.textContent);
@@ -284,7 +284,7 @@ test('the panel: only active audits list and count; the Turned off group is clos
   );
   const builtin = container.querySelector('.audits-off-row .audits-off-builtin');
   assert.equal(builtin.textContent, 'Built-in');
-  assert.match(builtin.title, /can’t be deleted/, 'the tooltip says why in plain words');
+  assert.match(builtin.getAttribute('data-tooltip'), /can’t be deleted/, 'the tooltip says why in plain words');
   assert.equal(container.querySelectorAll('.audits-off-row')[0].querySelector('.more-menu-button') ?? undefined, undefined, 'no delete for a built-in audit');
   assert.equal(audits.storedOffOpen(PROJECT), true, 'kept for this project');
   assert.equal(audits.storedOffOpen('/other'), false, 'another project starts closed');

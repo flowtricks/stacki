@@ -573,14 +573,14 @@ test('every kind of loop has the Items switch, Selected on only where its items 
     const selected = buttonNamed(host, 'Selected');
     assert.ok(selected, name);
     if (selected.disabled) {
-      assert.ok(selected.title.length > 20, `${name}: the reason is specific (${selected.title})`);
+      assert.ok(selected.getAttribute('data-tooltip').length > 20, `${name}: the reason is specific (${selected.getAttribute('data-tooltip')})`);
     }
   }
   const inline = await panel(context, '["a", "b", "c"]');
   assert.equal(buttonNamed(inline.host, 'Selected').disabled, false, 'an inline array can be picked from');
   const unseen = await panel(context, 'items');
   assert.equal(buttonNamed(unseen.host, 'Selected').disabled, true);
-  assert.match(buttonNamed(unseen.host, 'Selected').title, /not known here/);
+  assert.match(buttonNamed(unseen.host, 'Selected').getAttribute('data-tooltip'), /not known here/);
 });
 
 test('Selected on a list picks its items by their key and writes the picks, in the order picked', async (context) => {

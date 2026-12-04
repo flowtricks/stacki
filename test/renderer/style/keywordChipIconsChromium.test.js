@@ -127,7 +127,7 @@ window.steps = {
     const chips = [...document.querySelectorAll('[data-code-chip="keyword"]')].map((chip) => {
       const box = chip.getBoundingClientRect();
       const svg = chip.querySelector('svg').getBoundingClientRect();
-      return { icon: iconOf(chip), title: chip.title, width: box.width, height: box.height, svg: svg.width, border: borderOf(chip), fill: getComputedStyle(chip).backgroundColor, tabIndex: chip.tabIndex };
+      return { icon: iconOf(chip), title: (chip.dataset.tooltip || ''), width: box.width, height: box.height, svg: svg.width, border: borderOf(chip), fill: getComputedStyle(chip).backgroundColor, tabIndex: chip.tabIndex };
     });
     return { drawn: true, chips };
   },
@@ -136,7 +136,7 @@ window.steps = {
     const shown = await window.until(() => document.querySelector('#events-picker .embed-editor_display-seg') && document.querySelector('.embed-editor_layer-popover').style.visibility === 'visible');
     if (!shown) { return { shown: false }; }
     await window.until(() => document.getAnimations().every((animation) => animation.playState !== 'running'));
-    const segments = [...document.querySelectorAll('#events-picker .embed-editor_display-seg')].map((segment) => ({ icon: iconOf(segment), label: segment.getAttribute('aria-label'), title: segment.title, selected: segment.classList.contains('is-selected') }));
+    const segments = [...document.querySelectorAll('#events-picker .embed-editor_display-seg')].map((segment) => ({ icon: iconOf(segment), label: segment.getAttribute('aria-label'), title: (segment.dataset.tooltip || ''), selected: segment.classList.contains('is-selected') }));
     return { shown: true, segments };
   },
   async openDisplayMenu() {
@@ -159,7 +159,7 @@ window.steps = {
     await window.until(() => document.querySelectorAll('.code-chip-keywords').length === 0, 60);
     const chips = await window.until(() => document.querySelectorAll('#popover-editor [data-code-chip="keyword"]').length >= 2);
     if (!chips) { return { open: false, reason: 'no chips' }; }
-    const chip = [...document.querySelectorAll('#popover-editor [data-code-chip="keyword"]')].find((element) => element.title.includes('(' + property + ':'));
+    const chip = [...document.querySelectorAll('#popover-editor [data-code-chip="keyword"]')].find((element) => (element.dataset.tooltip || '').includes('(' + property + ':'));
     chip.focus();
     chip.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
     const open = await window.until(() => document.querySelector('.code-chip-keywords .menu-row, .code-chip-keywords .embed-editor_display-seg'));

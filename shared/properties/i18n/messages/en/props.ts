@@ -64,6 +64,7 @@ export const messages = {
   'props.chipKind.imageFrom': 'Image from {file}',
   'props.chipKind.link': 'Link',
   'props.chipKind.list': 'List',
+  'props.chipKind.markup': 'Markup',
   'props.chipKind.listOf': { one: 'List of {count} item', other: 'List of {count} items' },
   'props.chipKind.number': 'Number',
   'props.chipKind.object': 'Object',
@@ -302,6 +303,8 @@ export const messages = {
   'props.element.looseText': 'Text alongside the children below',
   'props.element.resetHint': '⌥-click to reset to default',
   'props.element.settings': 'Settings',
+  'props.entry.chooseA': 'Choose a {name}',
+  'props.entry.chooseAn': 'Choose an {name}',
   'props.field.actionInCode': 'Action, set in code',
   'props.field.chooseColor': 'Choose the colour for {name}',
   'props.field.clickForOptions': 'Click for options',
@@ -702,6 +705,9 @@ export const messages = {
   'props.templateCode.declares': 'Declares',
   'props.templateCode.title': 'Code',
   'props.textConnect.disconnectHint': 'Click to disconnect, ⌥-click disconnects at once',
+  'props.typed.bindToData': 'Bind to data…',
+  'props.typed.expects': 'Expects:',
+  'props.typed.noEntries': 'No entries to choose in {collection}',
 } as const satisfies CatalogOf<`props.${string}`>;
 
 export type MessageKey = keyof typeof messages;

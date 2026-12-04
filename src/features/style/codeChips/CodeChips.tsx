@@ -892,7 +892,7 @@ function BackgroundLayersList({ props }: { readonly props: StyleRowProps }) {
           type="button"
           className="embed-editor_icon-btn"
           onClick={add}
-          title={translate('style.backgroundSection.addLayer')}
+          data-tooltip={translate('style.backgroundSection.addLayer')}
           aria-label={translate('style.backgroundSection.addBackgroundLayer')}
         >
           <PlusIcon />

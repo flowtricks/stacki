@@ -372,7 +372,7 @@ function PickerSliders({ hsva, dragHue, dragAlpha, onPicked }: { hsva: HSVA; dra
         type="button"
         className={`u-color-eyedrop ${readEyeDropper() ? '' : 'is-hidden'}`}
         onClick={eyedrop}
-        title={translate('styleModel.components.colorPicker.eyedropperTitle')}
+        data-tooltip={translate('styleModel.components.colorPicker.eyedropperTitle')}
         aria-label={translate('styleModel.components.colorPicker.eyedropper')}
       >
         <EyedropperIcon />
@@ -467,7 +467,7 @@ function NotationRow({ notation }: { notation: Notation }) {
         className={`u-color-mode is-hex ${asHex ? 'is-on' : ''}`}
         onClick={notation.chooseHex}
         aria-pressed={asHex}
-        title={translate('styleModel.components.colorPicker.hexTitle')}
+        data-tooltip={translate('styleModel.components.colorPicker.hexTitle')}
       >
         HEX
       </button>
@@ -477,7 +477,7 @@ function NotationRow({ notation }: { notation: Notation }) {
         onClick={notation.toggleChannel}
         aria-pressed={!asHex}
         aria-label={translate('styleModel.components.colorPicker.channelLabel', { mode, other: channel === 'rgb' ? 'hsl' : 'rgb' })}
-        title={translate('styleModel.components.colorPicker.channelTitle')}
+        data-tooltip={translate('styleModel.components.colorPicker.channelTitle')}
       >
         {channelLabels(channel).map((lab, i) => (
           <span key={i}>{lab}</span>

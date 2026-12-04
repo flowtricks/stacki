@@ -69,8 +69,6 @@ export const messages = {
   'studio.components.createInSource': 'Create component templates in the project source.',
   'studio.dataFile.tooLarge': 'This file is too large to save from Studio ({size} MB max)',
   'studio.draft.queueFull': 'Draft save queue is full. Pause typing and retry.',
-  'studio.format.action': 'Format',
-  'studio.format.unavailable': 'Formatting runs in the Stacki app, with the project’s own formatter.',
   'studio.gateway.unavailable': 'The studio is not available yet. Deployment setup is still in progress.',
   'studio.header.backToPage': 'Back to page',
   'studio.header.goToSelection': 'Go to {name}’s selection',

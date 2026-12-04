@@ -161,7 +161,7 @@ app.whenReady().then(async () => {
       tagText: document.querySelector('.cms-web-stale-tag').firstChild.textContent,
       tagBorder: tag.borderTopWidth + ' ' + tag.borderTopStyle, tagBackground: tag.backgroundColor,
       tip: document.querySelector('.rail-tooltip').textContent,
-      refreshTitle: refresh.title, refreshWidth: refresh.getBoundingClientRect().width,
+      refreshTitle: (refresh.dataset.tooltip || ''), refreshWidth: refresh.getBoundingClientRect().width,
       paragraphs: document.querySelectorAll('.cms-table-view p').length,
     };
   })()\`);

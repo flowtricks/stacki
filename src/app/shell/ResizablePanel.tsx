@@ -119,7 +119,7 @@ export function usePanelResize(kind: PanelKind): PanelResize {
       aria-valuenow={width}
       onPointerDown={onPointerDown}
       onKeyDown={onKeyDown}
-      title={translate('shell.panel.resizeHint')}
+      data-tooltip={translate('shell.panel.resizeHint')}
     />
   );
   return { width, handle };

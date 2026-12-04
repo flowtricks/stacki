@@ -34,7 +34,12 @@ export interface RichPreviewProps {
 export default function RichPreview({ source, className }: RichPreviewProps) {
   const model = useMemo(() => richPreviewOf(source), [source]);
   return (
-    <span className={className === undefined ? 'rich-preview' : `rich-preview ${className}`} title={model.plain} onCopy={copyPlain}>
+    <span
+      className={className === undefined ? 'rich-preview' : `rich-preview ${className}`}
+      data-tooltip={model.plain}
+      aria-label={model.plain}
+      onCopy={copyPlain}
+    >
       <PreviewNodes nodes={model.nodes} depth={0} />
     </span>
   );

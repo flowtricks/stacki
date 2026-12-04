@@ -60,7 +60,7 @@ import {
   type NewPropHost,
   type NewPropSeed,
 } from './newPropModel';
-import SegSwitch from './SegSwitch';
+import SegSwitch from '../../ui/SegSwitch';
 import { classListLocal } from './classListProp';
 import './loopSettings.css';
 
@@ -79,7 +79,7 @@ export default function NewPropForm(props: NewPropFormProps) {
     <div className="loop-bind-dialog loop-property-settings new-prop-form" role="dialog" aria-label={translate('props.newProp.form.settings')}>
       <div className="loop-property-head">
         <span className="loop-bind-title">{translate('props.newProp.form.settings')}</span>
-        <button type="button" className="loop-settings-remove" aria-label={translate('ui.close')} title={translate('ui.close')} onClick={props.onCancel}>
+        <button type="button" className="loop-settings-remove" aria-label={translate('ui.close')} data-tooltip={translate('ui.close')} onClick={props.onCancel}>
           <CloseIcon size={12} />
         </button>
       </div>
@@ -141,7 +141,7 @@ export default function NewPropForm(props: NewPropFormProps) {
         <button type="button" className="loop-bind-button" onClick={props.onCancel}>
           {translate('ui.cancel')}
         </button>
-        <button type="button" className="loop-bind-button primary" disabled={problem !== undefined || created} title={problem} onClick={form.create}>
+        <button type="button" className="loop-bind-button primary" disabled={problem !== undefined || created} data-tooltip={problem} onClick={form.create}>
           {translate('props.newProp.form.create')}
         </button>
       </div>
@@ -533,7 +533,7 @@ export function AttributeDefaultsEditor(props: {
             type="button"
             className="loop-settings-remove"
             aria-label={translate('props.newProp.form.removeAttribute')}
-            title={translate('ui.remove')}
+            data-tooltip={translate('ui.remove')}
             onClick={() => onChange(defaults.filter((_, at) => at !== index))}
           >
             <TrashIcon size={12} />

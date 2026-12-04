@@ -70,8 +70,6 @@ export const messages = {
   'studio.components.createInSource': 'कंपोनेंट टेम्पलेट प्रोजेक्ट सोर्स में बनाएँ।',
   'studio.dataFile.tooLarge': 'यह फ़ाइल Studio से सेव करने के लिए बहुत बड़ी है (अधिकतम {size} MB)',
   'studio.draft.queueFull': 'ड्राफ़्ट सेव कतार भरी है। टाइप करना रोकें और फिर कोशिश करें।',
-  'studio.format.action': 'फ़ॉर्मैट करें',
-  'studio.format.unavailable': 'फ़ॉर्मैट Stacki ऐप में, प्रोजेक्ट के अपने फ़ॉर्मैटर से चलता है।',
   'studio.gateway.unavailable': 'Studio अभी उपलब्ध नहीं है। डिप्लॉयमेंट सेटअप अभी जारी है।',
   'studio.header.backToPage': 'पेज पर वापस',
   'studio.header.goToSelection': '{name} के चयन पर जाएँ',

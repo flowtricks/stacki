@@ -176,7 +176,7 @@ const STYLESHEET = `/* =========================================================
   const all = (selector) => [...container.querySelectorAll(selector)];
   const find = (selector) => container.querySelector(selector);
   const texts = (selector) => all(selector).map((node) => node.textContent);
-  // The name cell carries a glyph whose <title> is part of its text.
+  // The name cell carries a glyph named by its tip (VariableTypeIcon), never by text inside the name.
   const rowNames = () => all('.vars-name-text').map((node) => node.textContent);
 
   const show = async (index) =>
@@ -244,16 +244,16 @@ const STYLESHEET = `/* =========================================================
   check('a value is a field, not a button', all('input.var-input').length > 0 && all('.var-token').length === 0, `${all('input.var-input').length} fields`);
   check(
     'a colour row carries the colour glyph',
-    all('.vars-name svg title').some((node) => node.textContent === 'Colour'),
-    all('.vars-name svg title')
-      .map((node) => node.textContent)
+    all('.vars-name svg').some((node) => node.parentElement.getAttribute('data-tooltip') === 'Colour'),
+    all('.vars-name svg')
+      .map((node) => node.parentElement.getAttribute('data-tooltip'))
       .join('|'),
   );
   check(
     'a unitless number carries the number glyph',
-    all('.vars-name svg title').some((node) => node.textContent === 'Number'),
-    all('.vars-name svg title')
-      .map((node) => node.textContent)
+    all('.vars-name svg').some((node) => node.parentElement.getAttribute('data-tooltip') === 'Number'),
+    all('.vars-name svg')
+      .map((node) => node.parentElement.getAttribute('data-tooltip'))
       .join('|'),
   );
 
@@ -615,8 +615,8 @@ const STYLESHEET = `/* =========================================================
     // A preset moves the value in the field, and the file is written once —
     // when the editor closes, not per frame of a drag.
     const before = fs.readFileSync(file, 'utf8');
-    const preset = [...modal.querySelectorAll('button')].find((button) => (button.getAttribute('title') || '') === 'Ease In Back');
-    check('the presets are there', !!preset, [...modal.querySelectorAll('button')].map((button) => button.getAttribute('title')).join('|'));
+    const preset = [...modal.querySelectorAll('button')].find((button) => (button.getAttribute('data-tooltip') || '') === 'Ease In Back');
+    check('the presets are there', !!preset, [...modal.querySelectorAll('button')].map((button) => button.getAttribute('data-tooltip')).join('|'));
     await act(async () => {
       preset.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
       await settle(60);

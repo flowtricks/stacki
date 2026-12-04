@@ -13,7 +13,7 @@ export function CmsConnectionsDialog(props: { readonly onClose: () => void }) {
         <>
           <div className="modal-header cms-modal-header">
             <span>{translate('cmsConnections.dialog.title')}</span>
-            <button className="ghost" title={translate('ui.close')} onClick={close}>
+            <button className="ghost" data-tooltip={translate('ui.close')} aria-label={translate('ui.close')} onClick={close}>
               <CloseIcon size={12} />
             </button>
           </div>

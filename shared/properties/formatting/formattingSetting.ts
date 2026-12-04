@@ -1,7 +1,7 @@
-// `.stacki/formatting.json` (metadata kind `formatting`): the project's formatter choice and Format on save
-// (docs/formatting.md). `{ "version": 1, "formatter"?: …, "formatOnSave"?: boolean }`. Absent means "From this project"
-// and off; reading never writes, and the first change in Settings creates the file. Unknown keys and every other shape
-// are refused, so a hand edit that Stacki cannot read is never overwritten by a guess.
+// `.stacki/formatting.json` (metadata kind `formatting`): the project's formatter choice (docs/formatting.md).
+// `{ "version": 1, "formatter"?: … }`. Absent means "From this project"; reading never writes, and the first change in
+// Settings creates the file. Format on save is the person's app preference (Settings > Editor), not the project's.
+// Unknown keys and every other shape are refused, so a hand edit Stacki cannot read is never overwritten by a guess.
 
 import { assert } from '../../core/assert';
 import { err, ok, type Result } from '../../core/result';
@@ -16,13 +16,12 @@ export const FORMATTER_CHOICES: readonly FormatterChoice[] = ['project', ...FORM
 
 export interface FormattingSetting {
   readonly formatter: FormatterChoice;
-  readonly formatOnSave: boolean;
 }
 
-export const FORMATTING_SETTING_DEFAULT: FormattingSetting = { formatter: 'project', formatOnSave: false };
+export const FORMATTING_SETTING_DEFAULT: FormattingSetting = { formatter: 'project' };
 
 const SOURCE_CHARS_MAX = 4_096;
-const KEYS = ['version', 'formatter', 'formatOnSave'] as const;
+const KEYS = ['version', 'formatter'] as const;
 
 export function parseFormatterChoice(input: unknown): FormatterChoice {
   const choice = FORMATTER_CHOICES.find((candidate) => candidate === input);
@@ -61,27 +60,18 @@ export function parseFormattingSource(source: string | undefined): Result<Format
   if (formatter === undefined) {
     return err({ code: 'invalid-formatter', message: `${FORMATTING_FILE}: unknown formatter` });
   }
-  const formatOnSave = value['formatOnSave'] ?? FORMATTING_SETTING_DEFAULT.formatOnSave;
-  if (typeof formatOnSave !== 'boolean') {
-    return err({ code: 'invalid-format-on-save', message: `${FORMATTING_FILE}: formatOnSave must be true or false` });
-  }
-  return ok({ formatter, formatOnSave });
+  return ok({ formatter });
 }
 
-/** The file's text for a setting: only what differs from the default is written, keys in a fixed order. */
+/** The file's text for a setting: only what differs from the default is written. */
 export function serializeFormattingSetting(setting: FormattingSetting): string {
   const source = `${JSON.stringify(
-    {
-      version: 1,
-      ...(setting.formatter === FORMATTING_SETTING_DEFAULT.formatter ? {} : { formatter: setting.formatter }),
-      ...(setting.formatOnSave === FORMATTING_SETTING_DEFAULT.formatOnSave ? {} : { formatOnSave: setting.formatOnSave }),
-    },
+    { version: 1, ...(setting.formatter === FORMATTING_SETTING_DEFAULT.formatter ? {} : { formatter: setting.formatter }) },
     undefined,
     2,
   )}\n`;
   const reread = parseFormattingSource(source);
   assert(reread.ok, 'serializeFormattingSetting: the written file reads back');
   assert(reread.value.formatter === setting.formatter, 'serializeFormattingSetting: the formatter round-trips');
-  assert(reread.value.formatOnSave === setting.formatOnSave, 'serializeFormattingSetting: format on save round-trips');
   return source;
 }

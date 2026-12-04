@@ -90,7 +90,7 @@ export function AddSourceDialog(props: AddSourceDialogProps) {
             {phase.kind !== 'choose' && <SourceKindIcon kind={phase.source} size={14} />}
             <h4>{titleOf(phase, translate)}</h4>
             <StepMarks phase={phase} translate={translate} />
-            <button type="button" className="ghost" aria-label={translate('ui.close')} title={translate('ui.close')} onClick={close}>
+            <button type="button" className="ghost" aria-label={translate('ui.close')} data-tooltip={translate('ui.close')} onClick={close}>
               <CloseIcon size={13} />
             </button>
           </div>
@@ -317,7 +317,7 @@ function StepMarks(props: { readonly phase: Phase; readonly translate: Translato
   return (
     <ol className="add-source-steps" aria-label={props.translate('cmsSources.dialog.steps')}>
       {names.map((name, step) => (
-        <li key={name} className={step <= index ? 'is-reached' : ''} aria-current={step === index ? 'step' : undefined} title={name}>
+        <li key={name} className={step <= index ? 'is-reached' : ''} aria-current={step === index ? 'step' : undefined} data-tooltip={name}>
           <span className="add-source-step-name">{name}</span>
         </li>
       ))}

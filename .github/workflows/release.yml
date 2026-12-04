@@ -3,7 +3,10 @@ name: Release
 # Promotion only. A vX.Y.Z tag is created (by `npm run release:ship`) only when
 # check.yml and candidate.yml are both green on its exact commit; this
 # workflow then publishes the files candidate.yml already built, signed,
-# notarized and tested for that commit. Nothing is rebuilt or retested here,
+# notarized and smoke-tested for that commit. Check is the release gate (static
+# checks and the Windows risk set); the full suite is proven on the releasing
+# machine before the tag, which release:ship refuses to create without the
+# local gate's marker (scripts/release/localGate.mts). Nothing is rebuilt or retested here,
 # so the only things that can fail are a download or an upload, and both are
 # safe to re-run on the same tag: a version is never burned for infrastructure.
 #

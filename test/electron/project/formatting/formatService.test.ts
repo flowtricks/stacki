@@ -13,7 +13,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { binEntry, parsedOutput, runFormatter, spawnFormatter } from '#dist/electron/project/formatting/formatRunner.js';
-import { formatInfoOf, formatTextIn } from '#dist/electron/project/formatting/formatService.js';
+import { codeFormatReplyOf, formatInfoOf, formatTextIn, routeCodeFormat } from '#dist/electron/project/formatting/formatService.js';
 import { FORMATTERS } from '#dist/shared/properties/formatting/formatterRegistry.js';
 import { FORMAT_LIMITS, runBoundsFor } from '#dist/shared/ipc/formatting.js';
 
@@ -126,4 +126,30 @@ test('the real Prettier formats a copy project with that project’s own config'
   const reply = await formatTextIn(root, 'src/a.ts', 'const a = {b: "c"}\n', host);
   assert.deepEqual(reply, { ok: true, value: { text: "const a = { b: 'c' };\n" } });
   assert.deepEqual(formatInfoOf(root).style, { useTabs: true, tabWidth: 2, printWidth: 80 });
+});
+
+test('code:format routes by the project choice: Prettier to its process, Biome and Vite+ to their command, the rest answered', () => {
+  const prettier = standIn(UPPER);
+  assert.deepEqual(routeCodeFormat(prettier, 'src/a.css'), { kind: 'prettier' });
+  assert.deepEqual(routeCodeFormat(prettier, 'src/pages/index.astro'), { kind: 'reply', reply: { kind: 'needs-astro-plugin' } });
+  const off = project({ 'package.json': '{}', '.stacki/formatting.json': '{ "version": 1, "formatter": "none" }' });
+  assert.deepEqual(routeCodeFormat(off, 'a.css'), { kind: 'reply', reply: { kind: 'off' } });
+  const biomeMissing = project({ 'package.json': '{}', 'biome.json': '{}' });
+  assert.deepEqual(routeCodeFormat(biomeMissing, 'a.css'), { kind: 'reply', reply: { kind: 'not-installed', formatter: 'Biome' } });
+  const dprint = project({ 'package.json': '{}', 'dprint.json': '{}' });
+  assert.deepEqual(routeCodeFormat(dprint, 'a.css'), { kind: 'reply', reply: { kind: 'other-formatter', formatter: 'dprint' } });
+  assert.deepEqual(routeCodeFormat(project({ 'package.json': '{}' }), 'a.css'), { kind: 'reply', reply: { kind: 'no-prettier' } });
+  const biome = project({ 'package.json': '{}', 'biome.json': '{}', 'node_modules/@biomejs/biome/package.json': '{ "version": "2.6.10" }' });
+  assert.deepEqual(routeCodeFormat(biome, 'a.css'), { kind: 'cli' });
+});
+
+test('a command-line answer reads as code:format says it', () => {
+  assert.deepEqual(codeFormatReplyOf({ ok: true, value: { text: 'a\n' } }, 'a\n'), { kind: 'unchanged' });
+  assert.deepEqual(codeFormatReplyOf({ ok: true, value: { text: 'b\n' } }, 'a\n'), { kind: 'formatted', text: 'b\n' });
+  assert.deepEqual(codeFormatReplyOf({ ok: false, error: { code: 'unsupported' } }, ''), { kind: 'unsupported' });
+  assert.deepEqual(codeFormatReplyOf({ ok: false, error: { code: 'failed', detail: 'x.css: bad' } }, ''), { kind: 'failed', message: 'x.css: bad' });
+  assert.deepEqual(codeFormatReplyOf({ ok: false, error: { code: 'timeout' } }, ''), {
+    kind: 'failed',
+    message: 'The formatter took longer than 10 seconds and was stopped.',
+  });
 });

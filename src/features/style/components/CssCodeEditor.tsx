@@ -10,7 +10,7 @@ import { lockedEdgeExtensions, type CodeEditorLockedEdges } from '../../../ui/co
 import { type CodeVariableScope } from '../model/codeVariableScope';
 import { useCodeVariables } from './CodeVariables';
 import { useCodeChips } from '../codeChips/CodeChips';
-import { useFieldFormat } from '../../../ui/codeFormat/fieldFormat';
+import { snippetTarget, useFieldFormat } from '../../../ui/codeFormat/fieldFormat';
 import './CssCodeEditor.css';
 
 type CodeEditorLanguage = 'css';
@@ -204,7 +204,7 @@ export function CodeEditor({
     if (readOnly || prefixLength > 0 || suffixLength > 0 || language !== 'css') {
       return undefined;
     }
-    return text.includes('{') ? 'css' : 'declarations';
+    return snippetTarget(text.includes('{') ? 'css' : 'declarations', 'css');
   });
   const extensions = useMemo(() => {
     const highlights = tokenHighlights
@@ -236,7 +236,19 @@ export function CodeEditor({
       ...selectionExtensions,
       ...extraExtensions,
     ];
-  }, [language, lineOverflow, onSelectionChange, prefixLength, suffixLength, tokenHighlights, value.length, variableExtension, chipExtension, formatExtension, extraExtensions]);
+  }, [
+    language,
+    lineOverflow,
+    onSelectionChange,
+    prefixLength,
+    suffixLength,
+    tokenHighlights,
+    value.length,
+    variableExtension,
+    chipExtension,
+    formatExtension,
+    extraExtensions,
+  ]);
 
   // The frame holds the bind dot in the editor's top-left corner, shown on
   // hover as it is over every value field (embed-editor_varconnect's rules).

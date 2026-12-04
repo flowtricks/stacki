@@ -63,13 +63,13 @@ function VideoLinkCardReady(props: { readonly preview: LinkPreview; readonly onR
   const open = () => void openLinkPreview(preview.url);
   return (
     <div className="video-card">
-      <button type="button" className="video-card-thumb" title={translate('cms.video.open')} onClick={open}>
+      <button type="button" className="video-card-thumb" data-tooltip={translate('cms.video.open')} onClick={open}>
         {preview.thumbnail ? <img src={preview.thumbnail} alt="" /> : undefined}
       </button>
       <div className="video-card-body">
         <div className="video-card-title">
           <span>{preview.title}</span>
-          <button type="button" className="video-card-open" title={translate('cms.video.open')} onClick={open}>
+          <button type="button" className="video-card-open" data-tooltip={translate('cms.video.open')} aria-label={translate('cms.video.open')} onClick={open}>
             <ExternalIcon size={12} />
           </button>
         </div>

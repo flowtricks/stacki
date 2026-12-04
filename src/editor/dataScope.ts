@@ -184,6 +184,8 @@ export interface SchemaField {
   readonly shapeIsList?: boolean;
   /** The component the prop is handed to and takes its options from (shared/properties/propForwarding.ts). */
   readonly forwardedFrom?: string;
+  /** The declared type as written, for a prop whose value is set in code: `ImageMetadata` makes it an image. */
+  readonly typeText?: string;
 }
 
 export interface ScopeChip {

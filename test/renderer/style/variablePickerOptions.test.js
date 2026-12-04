@@ -195,8 +195,8 @@ const check = (what, condition, detail) => {
     const gap = document.querySelector('[data-binding="var(--gap)"]');
     check(
       'one the property refuses is muted, with the reason in its tooltip',
-      gap?.classList.contains('is-invalid') && /Not a valid value for this property/.test(gap.title),
-      gap?.title,
+      gap?.classList.contains('is-invalid') && /Not a valid value for this property/.test(gap.getAttribute('data-tooltip')),
+      gap?.getAttribute('data-tooltip'),
     );
     check('a valid one is not muted', !document.querySelector('[data-binding="var(--w-bold)"]')?.classList.contains('is-invalid'));
     await picker.close();

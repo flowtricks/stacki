@@ -59,7 +59,7 @@ const firstSettings = {
       },
     },
   },
-  formatting: { version: 1, formatter: 'prettier', formatOnSave: true },
+  formatting: { version: 1, formatter: 'prettier' },
   folders: { version: 1, folders: { components: ['src/ui'], assets: ['public', 'src/assets'] } },
   instructions: { version: 1, hidden: ['docs/archive', '**/CHANGELOG.md'] },
   audits: { version: 1, ignored: [{ id: 'img-alt|src/pages/index.astro|0.1|src="/a.png"', reason: 'Decorative hero' }] },

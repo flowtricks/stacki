@@ -15,6 +15,7 @@ test('desktop preference replies require boolean values and save status', () => 
     aiReviewChanges: false,
     codeChips: true,
     showServerStatus: false,
+    formatOnSave: false,
   };
   assert.deepEqual(parsePreferences(preferences), preferences);
   assert.deepEqual(parsePreferenceResult({ ...preferences, saved: true }), {
@@ -46,7 +47,16 @@ test('desktop preference replies require boolean values and save status', () => 
 });
 
 test('a preference change names a known preference', () => {
-  for (const name of ['sound', 'usageCountsEnabled', 'appsPersonHidden', 'aiAskBeforeTrust', 'aiTrackChanges', 'aiReviewChanges', 'codeChips']) {
+  for (const name of [
+    'sound',
+    'usageCountsEnabled',
+    'appsPersonHidden',
+    'aiAskBeforeTrust',
+    'aiTrackChanges',
+    'aiReviewChanges',
+    'codeChips',
+    'formatOnSave',
+  ]) {
     assert.equal(parsePreferenceName(name), name);
   }
   for (const name of [undefined, '', 'Sound', 'appsPerson', 17]) {

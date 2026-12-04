@@ -274,6 +274,9 @@ export const messages = {
   'settings.editor.ai.trackChanges.label': '每次 AI 更改前后创建快照',
   'settings.editor.code.chips.info': '代码中的 CSS 变量、缓动、阴影、渐变和 clip-path 会显示为可点击的标签，点击可打开对应的编辑器。关闭后显示纯 CSS。',
   'settings.editor.code.chips.label': '在代码中显示 CSS 标签',
+  'settings.editor.code.formatOnSave.info':
+    '从代码编辑器保存文件时，项目自己的 Prettier 会先按项目设置对其格式化。未使用 Prettier 的项目按原样保存。画布上的编辑不会被重新格式化。',
+  'settings.editor.code.formatOnSave.label': '保存时使用 Prettier 格式化',
   'settings.editor.loading': '正在加载偏好设置…',
   'settings.editor.preferences': '应用偏好设置',
   'settings.editor.privacy.hideDetails.info': '应用只能看到每个项目的 ID，看不到你的 Git 名称、邮箱或 GitHub 账户。',
@@ -701,6 +704,8 @@ export const messages = {
   'settings.mcp.value.show': '显示 {name}',
   'settings.hosted.mcp.info': 'MCP 服务器位于项目的 .mcp.json 中，由你电脑上的代理读取。托管版 Studio 暂时无法显示或编辑它们。',
   'settings.hosted.mcp.line': '托管版 Studio 暂不可用。请使用 Stacki Desktop。',
+  'settings.hosted.packages.info': '软件包安装在构建网站的电脑上。请在 Stacki Desktop 中添加、更新或移除，发布后重新部署 Studio。',
+  'settings.hosted.packages.line': '托管版 Studio 中不可用。请使用 Stacki Desktop。',
   'settings.hosted.secrets.info': '机密位于项目的 .env 文件中，该文件从不提交，因此托管版 Studio 无法读取或更改它们。',
   'settings.hosted.secrets.line': '托管版 Studio 中不可用。请使用 Stacki Desktop。',
   'settings.folders.loading': '正在加载文件夹…',

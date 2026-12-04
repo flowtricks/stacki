@@ -30,7 +30,13 @@ export function IntegrationReviewDialog({
   const undoNote =
     plan === undefined ? undefined : translate(removePackage && plan.removable !== undefined ? 'siteHosting.review.undoRemoved' : 'siteHosting.review.undo');
   return (
-    <Popup className="modal config-review-dialog" role="dialog" label={translate('site.review.title')} onClose={onCancel} dismissible={review.kind !== 'saving'}>
+    <Popup
+      className="modal config-review-dialog"
+      role="dialog"
+      label={translate('site.review.title')}
+      onClose={onCancel}
+      dismissible={review.kind !== 'saving'}
+    >
       {({ close }) => (
         <>
           <div className="modal-header">{translate('site.review.title')}</div>

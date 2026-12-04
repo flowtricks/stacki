@@ -293,6 +293,9 @@ export const messages = {
   'settings.editor.code.chips.info':
     'Variáveis, easings, sombras, gradientes e clip-paths no código CSS aparecem como chips que abrem seus editores. Desligado: CSS simples.',
   'settings.editor.code.chips.label': 'Mostrar chips de CSS no código',
+  'settings.editor.code.formatOnSave.info':
+    'Ao salvar um arquivo em um editor de código, o Prettier do projeto o formata antes, com as configurações do projeto. Projetos sem Prettier salvam o texto como está. Alterações no canvas nunca são reformatadas.',
+  'settings.editor.code.formatOnSave.label': 'Formatar com o Prettier ao salvar',
   'settings.editor.loading': 'Carregando preferências…',
   'settings.editor.preferences': 'Preferências do app',
   'settings.editor.privacy.hideDetails.info': 'Os apps veem só um ID por projeto, não seu nome nem e-mail do Git nem sua conta do GitHub.',
@@ -723,6 +726,9 @@ export const messages = {
   'settings.hosted.mcp.info':
     'Os servidores MCP ficam no .mcp.json do projeto, que os agentes do seu computador leem. O Studio hospedado ainda não pode mostrá-los nem editá-los.',
   'settings.hosted.mcp.line': 'Ainda indisponível no Studio hospedado. Use o Stacki Desktop.',
+  'settings.hosted.packages.info':
+    'Os pacotes são instalados no computador que compila o site. Adicione, atualize ou remova no Stacki Desktop, publique e depois implante o Studio de novo.',
+  'settings.hosted.packages.line': 'Indisponível no Studio hospedado. Use o Stacki Desktop.',
   'settings.hosted.secrets.info':
     'Os segredos ficam no arquivo .env do projeto, que nunca é commitado, então o Studio hospedado não pode lê-los nem alterá-los.',
   'settings.hosted.secrets.line': 'Indisponível no Studio hospedado. Use o Stacki Desktop.',

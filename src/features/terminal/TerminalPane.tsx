@@ -62,7 +62,12 @@ const TerminalPane = forwardRef<TerminalPaneHandle, TerminalPaneProps>(function 
     <div className="term-pane">
       <div className="term-host" ref={hostRef} />
       {scrolledUp && (
-        <button className="term-scroll-btn" title={translate('workspace.terminal.scrollBottom')} onClick={() => runtimeRef.current?.scrollToBottom()}>
+        <button
+          className="term-scroll-btn"
+          data-tooltip={translate('workspace.terminal.scrollBottom')}
+          aria-label={translate('workspace.terminal.scrollBottom')}
+          onClick={() => runtimeRef.current?.scrollToBottom()}
+        >
           <ArrowDownIcon size={14} />
         </button>
       )}

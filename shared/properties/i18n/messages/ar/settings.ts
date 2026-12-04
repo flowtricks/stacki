@@ -346,6 +346,9 @@ export const messages = {
   'settings.editor.ai.trackChanges.label': 'لقطة قبل كل تغيير من AI وبعده',
   'settings.editor.code.chips.info': 'تظهر المتغيرات ومنحنيات التسارع والظلال والتدرجات وclip-path في كود CSS كشارات تفتح محرراتها. عند الإيقاف: CSS عادي.',
   'settings.editor.code.chips.label': 'عرض شارات CSS في الكود',
+  'settings.editor.code.formatOnSave.info':
+    'عند حفظ ملف من محرر الكود، يقوم Prettier الخاص بالمشروع بتنسيقه أولًا وفق إعدادات المشروع. المشاريع التي لا تستخدم Prettier تحفظ النص كما هو. لا يُعاد تنسيق التعديلات على اللوحة أبدًا.',
+  'settings.editor.code.formatOnSave.label': 'التنسيق باستخدام Prettier عند الحفظ',
   'settings.editor.loading': 'جارٍ تحميل التفضيلات…',
   'settings.editor.preferences': 'تفضيلات التطبيق',
   'settings.editor.privacy.hideDetails.info': 'ترى التطبيقات معرّفًا خاصًا بالمشروع فقط، وليس اسمك في Git أو بريدك أو حساب GitHub.',
@@ -783,6 +786,8 @@ export const messages = {
   'settings.mcp.value.show': 'إظهار {name}',
   'settings.hosted.mcp.info': 'تعيش خوادم MCP في ملف .mcp.json الخاص بالمشروع، الذي يقرؤه الوكلاء على حاسوبك. لا يستطيع Studio المستضاف عرضها أو تعديلها بعد.',
   'settings.hosted.mcp.line': 'غير متاح في Studio المستضاف بعد. استخدم Stacki Desktop.',
+  'settings.hosted.packages.info': 'تُثبَّت الحزم على الحاسوب الذي يبني موقعك. أضفها أو حدّثها أو أزلها في Stacki Desktop، ثم انشر وأعد نشر Studio.',
+  'settings.hosted.packages.line': 'غير متاح في Studio المستضاف. استخدم Stacki Desktop.',
   'settings.hosted.secrets.info': 'تعيش الأسرار في ملف .env الخاص بالمشروع، الذي لا يُرفع أبدًا في commit، لذلك لا يستطيع Studio المستضاف قراءتها أو تغييرها.',
   'settings.hosted.secrets.line': 'غير متاح في Studio المستضاف. استخدم Stacki Desktop.',
   'settings.folders.loading': 'جارٍ تحميل المجلدات…',

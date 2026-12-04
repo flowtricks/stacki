@@ -96,7 +96,8 @@ export function SourceEditButton({ name, dataContext, anchorRef, className = 'at
     <>
       <button
         className={`${className} ${position ? 'on' : ''}`}
-        title={target === 'file' ? translate('props.binding.openDefinition', { name }) : translate('props.binding.edit', { name })}
+        data-tooltip={target === 'file' ? translate('props.binding.openDefinition', { name }) : translate('props.binding.edit', { name })}
+        aria-label={target === 'file' ? translate('props.binding.openDefinition', { name }) : translate('props.binding.edit', { name })}
         onClick={() => (position ? setPosition(undefined) : open())}
       >
         <PencilIcon size={12} />
@@ -282,7 +283,7 @@ export function BindHandle({ active, onOpen }: BindHandleProps) {
     <button
       type="button"
       className={`bind-handle${active ? ' on' : ''}`}
-      title={translate('props.binding.insertDataTitle')}
+      data-tooltip={translate('props.binding.insertDataTitle')}
       aria-label={translate('props.binding.insertData')}
       onPointerDown={(event) => {
         focusRef.current = fieldFocusOf(fieldOfHandle(event.currentTarget), event.currentTarget.ownerDocument.activeElement ?? undefined);
@@ -716,14 +717,16 @@ export function SourceEditorHeader(props: { readonly name: string; readonly file
       {file !== undefined && (
         <span
           className={`var-src-file ${file.kind}`}
-          title={file.kind === 'page' ? translate('props.binding.inPage', { name: file.name }) : translate('props.binding.inComponent', { name: file.name })}
+          data-tooltip={
+            file.kind === 'page' ? translate('props.binding.inPage', { name: file.name }) : translate('props.binding.inComponent', { name: file.name })
+          }
         >
           {file.kind === 'page' ? <FileIcon size={11} /> : <ElementComponentIcon size={11} />}
           <span className="var-src-file-name">{file.name}</span>
         </span>
       )}
       <span style={{ flex: 1 }} />
-      <button className="ghost" title={translate('ui.close')} onClick={onClose}>
+      <button className="ghost" data-tooltip={translate('ui.close')} aria-label={translate('ui.close')} onClick={onClose}>
         <CloseIcon size={12} />
       </button>
     </div>

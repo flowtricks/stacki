@@ -14,18 +14,20 @@
 // the reverse. Neither can reverse what an install script did (plan 4.2), and the screen says so.
 import { randomUUID } from 'node:crypto';
 import { assert } from '../../../shared/core/assert';
-import type { FailureReason, JobOutcome } from '../../../shared/properties/packages/packagesContract';
+import { changeNames, type FailureReason, type JobOutcome } from '../../../shared/properties/packages/packagesContract';
 import { PACKAGES_LIMITS } from '../../../shared/properties/packages/packagesLimits';
 import { applyTextStep, revertTextStep, type TextChange } from '../changeSteps/textSteps';
 import type { JobControl } from './packageJobs';
-import { changedSince, restoreProject, runInstall, takeSnapshot, type InstallerContext, type Snapshot } from './packageInstaller';
+import { changedSince, restoreProject, runInstalls, takeSnapshot, type InstallerContext, type Snapshot } from './packageInstaller';
 import type { PlannedChange } from './packageChange';
 import type { PackagesHostDeps } from './packagesHost';
 import { testBuild } from './testBuild';
 
 export interface UndoStep {
   readonly root: string;
+  /** The first package the change named, and how many it named, for the undo run's label. */
   readonly name: string;
+  readonly count: number;
   readonly before: Snapshot;
   readonly after: Snapshot;
   readonly config: TextChange | undefined;
@@ -129,7 +131,9 @@ export async function runChange(
 ): Promise<JobOutcome> {
   const { deps } = input;
   const installer: InstallerContext = { ...input.installer, onLog: control.log };
-  const name = planned.plan.change.name;
+  const names = changeNames(planned.plan.change);
+  const name = names.length === 1 ? (names[0] ?? '') : `${String(names.length)} packages`;
+  assert(name.length > 0, 'runChange: a change names its packages');
   if (input.unsaved === true) {
     control.phase('saving');
     control.log(`> Saving your work before changing ${name}\n`);
@@ -140,7 +144,11 @@ export async function runChange(
     }
   }
   control.phase('installing');
-  const installed = await runInstall(installer, planned.action, { scripts: planned.scripts, signal: control.signal, timeoutMs: PACKAGES_LIMITS.installMsMax });
+  const installed = await runInstalls(installer, planned.actions, {
+    scripts: planned.scripts,
+    signal: control.signal,
+    timeoutMs: PACKAGES_LIMITS.installMsMax,
+  });
   if (installed.kind === 'refused') {
     return { kind: 'restored', reason: 'install-failed', buildBefore: 'not-checked' };
   }
@@ -168,7 +176,15 @@ export async function runChange(
     deps.restartPreview(installer.root);
     return { kind: 'kept', undo: undefined, build: 'passed' };
   }
-  const token = input.undo.record({ root: installer.root, name, before: snapshot, after, config: planned.config, context: input.installer });
+  const token = input.undo.record({
+    root: installer.root,
+    name: names[0] ?? name,
+    count: names.length,
+    before: snapshot,
+    after,
+    config: planned.config,
+    context: input.installer,
+  });
   deps.restartPreview(installer.root);
   return { kind: 'kept', undo: token, build: 'passed' };
 }

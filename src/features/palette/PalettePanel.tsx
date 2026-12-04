@@ -324,7 +324,7 @@ function PaletteItem({ component, props }: { readonly component: ScanComponent; 
     <div
       className={classes}
       draggable={picking === undefined}
-      title={translate(picking === undefined ? 'palette.panel.itemHint' : 'palette.pick.itemHint')}
+      data-tooltip={translate(picking === undefined ? 'palette.panel.itemHint' : 'palette.pick.itemHint')}
       data-pick-file={picking}
       onClick={(event) => {
         if (picking !== undefined) {

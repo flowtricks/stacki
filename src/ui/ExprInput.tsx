@@ -17,7 +17,7 @@ import { javascript } from '@codemirror/lang-javascript';
 import { history, historyKeymap, defaultKeymap } from '@codemirror/commands';
 import { autocompletion, completionKeymap } from '@codemirror/autocomplete';
 import { appTheme, appHighlight } from './CodeEditor';
-import { useFieldFormat } from './codeFormat/fieldFormat';
+import { snippetTarget, useFieldFormat } from './codeFormat/fieldFormat';
 
 // The data inside an expression, drawn as chips. They are marks, not widgets:
 // the text underneath stays text, so the value is always exactly what is typed
@@ -207,7 +207,9 @@ function EditableExprInput(props: ExprInputProps) {
   const codeView = useRef(exprCodeView(initial, initial.value ?? ''));
   // Format (Shift+Alt+F) in a code popup: a field of several lines of script formats as an expression with the
   // project's formatter (docs/formatting.md). A one-line field, markup and a caller's own syntax are left alone.
-  const formatExtension = useFieldFormat(() => (initial.multiline === true && initial.language !== 'html' && initial.syntax === undefined ? 'expression' : undefined));
+  const formatExtension = useFieldFormat(() =>
+    initial.multiline === true && initial.language !== 'html' && initial.syntax === undefined ? snippetTarget('expression', 'typescript') : undefined,
+  );
   useEffect(() => {
     const parent = hostRef.current;
     assert(parent !== null, 'ExprInput: mounted host exists');

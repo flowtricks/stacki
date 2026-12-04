@@ -83,7 +83,7 @@ function chipTitle(chip: Chip): string {
   if (chip.value === undefined || chip.value === '') {
     return '';
   }
-  return ` data-value="${escapeAttribute(chip.value)}" title="${escapeAttribute(`${chip.name}: ${chip.value}`)}"`;
+  return ` data-value="${escapeAttribute(chip.value)}" data-tooltip="${escapeAttribute(`${chip.name}: ${chip.value}`)}"`;
 }
 
 // Value → contentEditable HTML: literal text, the chip in place of the variable, more

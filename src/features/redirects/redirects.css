@@ -1,78 +1,394 @@
-/* The Redirects screen and its windows, on the robots.txt and sitemap editors' frame (src/ui/seo/seo.css). Rows
-   are set apart by background fills, as across the app; none draws a border or a divider. Long addresses wrap
-   inside the Settings panel's width instead of scrolling sideways. */
-.redirects-row {
+/* Settings > Redirects and its windows. One calm list in the Settings panel's width (280px and up): a redirect a
+   line, 28px tall, its two addresses cut short with an ellipsis, never wrapped and never scrolling sideways. Rows are
+   set apart by a hover fill, as the Props panel's are; nothing draws a border or a divider, and the only filled box
+   is the empty state's card. Marks (warning, clock, lock) are 20px squares on the row's centre line; Edit and Remove
+   appear over the row's end on hover or focus, on the hover fill, so they take no room at rest. */
+.redirects {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 10px;
   min-width: 0;
-  padding: 8px;
-  border-radius: var(--radius);
-  background: var(--bg-hover);
 }
-.redirects-row-main {
+.redirects-lead {
   display: flex;
   align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+.redirects-lead-text {
+  flex: 1;
+  min-width: 0;
+  padding-block: 4px;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  text-wrap: balance;
+}
+.redirects-lead-text .prop-tip-icon {
+  vertical-align: -2px;
+}
+.redirects-lead-last {
+  white-space: nowrap;
+}
+/* The code toggle's name for the help audit (redirectHelp.ts); the shared CodeBraceButton inside lays out on its own. */
+.redirects-code-toggle {
+  display: contents;
+}
+.redirects-lead-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+}
+.redirects-menu {
+  display: inline-flex;
+}
+.redirects-icon-button,
+.redirects .more-menu-button.redirects-icon-button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-dim);
+}
+.redirects-icon-button:hover:not(:disabled),
+.redirects-icon-button:focus-visible,
+.redirects .more-menu-button.redirects-icon-button.is-open {
+  background: var(--bg-active);
+  color: var(--text);
+}
+/* On, the `{}` wears the same purple a field's `{}` does. */
+.redirects-icon-button.is-on,
+.redirects-icon-button.is-on:hover:not(:disabled) {
+  background: rgba(146, 116, 255, 0.2);
+  color: #9274ff;
+}
+.redirects-chip-anchor {
+  display: flex;
+}
+.redirects-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: 20px;
+  padding: 0 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--orange) 18%, transparent);
+  color: var(--text);
+  font-size: 11px;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: help;
+}
+.redirects-chip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.redirects-toolbar {
+  display: flex;
+  align-items: center;
   gap: 6px;
   min-width: 0;
 }
-.redirects-addresses {
-  display: flex;
+.redirects-search {
   flex: 1;
-  flex-wrap: wrap;
+  min-width: 0;
+}
+/* The blue + stays blue at rest, on hover, on press and on focus (owner rule: blue buttons stay blue). */
+.redirects button.primary.redirects-add-icon,
+.redirects button.primary.redirects-add-icon:hover:not(:disabled),
+.redirects button.primary.redirects-add-icon:active:not(:disabled),
+.redirects button.primary.redirects-add-icon:focus-visible {
+  display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
-  gap: 2px 6px;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: var(--accent);
+  color: #fff;
+}
+.redirects button.primary.redirects-add-icon:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+.redirects button.primary.redirects-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.redirects-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.redirects-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  height: 28px;
+  padding-inline: 0 4px;
+  border-radius: 6px;
+}
+.redirects-row:hover,
+.redirects-row:focus-within {
+  background: var(--bg-hover);
+}
+/* What a long list does not draw keeps its height, so the scroll bar is the whole list's (useVirtualRows.ts). */
+.redirects-spacer {
+  flex: 0 0 auto;
+}
+.redirects-row.is-dragging {
+  opacity: 0.5;
+}
+/* A zero-height strip centred in the gap above (or below) the row, holding the app's shared blue drop line. */
+.redirects-gap {
+  position: absolute;
+  inset-inline: 0;
+  height: 0;
+  pointer-events: none;
+}
+.redirects-gap.is-before {
+  top: 0;
+}
+.redirects-gap.is-after {
+  bottom: 0;
+}
+/* Each address takes half of what is left and gives up its end to an ellipsis first. */
+.redirects-address-anchor {
+  display: flex;
+  flex: 1 1 0;
   min-width: 0;
 }
 .redirects-address {
+  display: block;
+  width: 100%;
   min-width: 0;
-  max-width: 100%;
-  overflow-wrap: anywhere;
+  height: 22px;
+  padding: 0 6px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: text;
+}
+.redirects-address:disabled {
+  cursor: default;
+  opacity: 1;
+}
+.redirects-address:hover:not(:disabled) {
+  background: var(--bg-active);
+}
+.redirects-address:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.redirects-address .code-inline {
+  padding: 0;
+  background: transparent;
   font-size: 11px;
+  line-height: 22px;
+  white-space: nowrap;
+}
+.redirects-rename {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 22px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--bg-input);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 11px;
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 .redirects-arrow {
   flex: 0 0 auto;
   color: var(--text-faint);
 }
-.redirects-actions {
-  display: flex;
-  flex: 0 0 auto;
-  gap: 2px;
+/* The one mark a row may carry, in a fixed slot, so every row's arrow sits in the same place. */
+.redirects-slot {
+  display: inline-flex;
+  flex: 0 0 20px;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
 }
-.redirects-status {
+.redirects-mark-anchor,
+.redirects-issue-anchor {
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+.redirects-mark,
+.redirects-problem {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-dim);
+}
+.redirects-problem {
+  color: var(--orange);
+}
+button.redirects-problem:hover:not(:disabled),
+button.redirects-problem:focus-visible {
+  background: color-mix(in srgb, var(--orange) 18%, transparent);
+}
+.redirects-problem:disabled {
+  opacity: 1;
+}
+.redirects-mark:focus-visible,
+.redirects-problem:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.redirects-row-actions {
+  position: absolute;
+  inset-block: 0;
+  /* They stop before the mark's slot, so a warning stays in sight and can be pressed while the row is hovered. */
+  inset-inline-end: 24px;
+  display: none;
+  align-items: center;
+  gap: 2px;
+  padding-inline: 8px 0;
+  background: linear-gradient(to right, transparent, var(--bg-hover) 8px);
+}
+.redirects-row:hover .redirects-row-actions,
+.redirects-row:focus-within .redirects-row-actions {
+  display: flex;
+}
+.redirects-quiet {
+  padding: 4px 6px;
+  color: var(--text-dim);
+  font-size: 11.5px;
+}
+.redirects-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  min-width: 0;
+  padding-inline: 6px 4px;
+  color: var(--text-dim);
+  font-size: 11px;
+}
+.redirects-saved-anchor {
+  display: flex;
+  min-width: 0;
+}
+.redirects-saved {
   display: inline-flex;
   align-items: center;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--bg-input);
-  color: var(--text-dim);
-  font-size: 10.5px;
+  gap: 4px;
+  min-width: 0;
+  border-radius: 4px;
+  cursor: help;
 }
-.redirects-open,
-.redirects-suggestion {
+.redirects-saved:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.redirects-saved-label {
+  flex: 0 0 auto;
+}
+.redirects-saved-file {
+  min-width: 0;
+  overflow: hidden;
+  padding: 0;
+  background: transparent;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.redirects-order {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+.redirects-other {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.redirects-other-head {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  min-width: 0;
+  height: 24px;
+  padding-inline: 6px 0;
+  color: var(--text-dim);
+  font-size: 11px;
+  font-weight: 500;
+}
+.redirects-other-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.redirects-text-button {
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
   gap: 4px;
-  padding: 2px 6px;
+  height: 22px;
+  margin-inline-start: auto;
+  padding: 0 6px;
   border: 0;
   border-radius: 5px;
-  background: var(--bg-input);
+  background: transparent;
   color: var(--text-dim);
   font-size: 11px;
+  white-space: nowrap;
 }
-.redirects-open:hover:not(:disabled),
-.redirects-suggestion:hover:not(:disabled) {
+.redirects-text-button:hover:not(:disabled),
+.redirects-text-button:focus-visible {
   background: var(--bg-active);
   color: var(--text);
 }
+
+/* The windows. */
 .redirects-dialog {
-  width: min(520px, calc(100vw - 32px));
+  width: min(440px, calc(100vw - 32px));
+}
+.redirects-dialog-form {
+  display: contents;
 }
 .redirects-dialog-body {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 14px;
   max-height: min(60vh, 520px);
   overflow: auto;
   scrollbar-gutter: stable;
@@ -80,23 +396,109 @@
 .redirects-field {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-.redirects-field input {
-  width: 100%;
+  gap: 6px;
   min-width: 0;
 }
 .redirects-label {
   display: flex;
   align-items: center;
-  gap: 4px;
+  min-width: 0;
+  height: 20px;
   color: var(--text-dim);
   font-size: 11.5px;
 }
-.redirects-suggestions {
+.redirects-label .prop-tip-icon {
+  margin-inline-start: 4px;
+}
+.redirects-label .redirects-issue-anchor {
+  margin-inline-start: auto;
+}
+.redirects-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--bg-input);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.redirects-input[aria-invalid='true'] {
+  background: var(--danger-soft);
+}
+textarea.redirects-paste {
+  height: auto;
+  min-height: 96px;
+  padding: 6px 8px;
+  line-height: 18px;
+  resize: vertical;
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+.redirects-page-chooser {
+  min-width: 0;
+}
+.redirects-import-rows,
+.redirects-trace {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-top: -4px;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.redirects-import-rows {
+  max-height: 200px;
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+.redirects-import-row,
+.redirects-trace-step,
+.redirects-trace-end {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 26px;
+  padding-inline: 6px;
+  border-radius: 6px;
+}
+.redirects-import-row.is-skipped .redirects-import-address {
+  color: var(--text-faint);
+}
+.redirects-import-address {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  padding: 0;
+  background: transparent;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* A fixed column, so every step's arrow lines up whether or not it carries the "?". */
+.redirects-code {
+  display: inline-flex;
+  flex: 0 0 48px;
+  align-items: center;
+  justify-content: flex-end;
+  color: var(--text-dim);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.redirects-trace-end {
+  color: var(--text);
+  font-size: 12px;
+}
+.redirects-trace-end.is-missing,
+.redirects-trace-end.is-loop {
+  color: var(--orange);
+}
+.redirects-trace-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }

@@ -1,6 +1,6 @@
-// Settings > Editor > Code, for the open project: Formatter and Format on save (docs/formatting.md). This is the
-// setting's only home. Both are kept in `.stacki/formatting.json` (metadata kind `formatting`), written as each change is
-// made and witnessed by the bytes it was read from; a failure is a toast, the rows stay as they were.
+// Settings > Editor > Code, for the open project: Formatter (docs/formatting.md), beside the app preference Format on
+// save. This is the choice's only home, kept in `.stacki/formatting.json` (metadata kind `formatting`), written as it is
+// made and witnessed by the bytes it was read from; a failure is a toast, the row stays as it was.
 import { useState } from 'react';
 import { FORMATTERS, OFFERED_FORMATTERS, type FormatterId } from '../../../shared/properties/formatting/formatterRegistry';
 import {
@@ -14,12 +14,13 @@ import { readMetadata, writeMetadata } from '../../ipc/projectMetadataBridge';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import type { Translator } from '../../lib/i18n/localeContext';
 import { FormatterLogo } from '../../ui/brandLogos/toolLogos';
-import { formatShortcutLabel, otherFormatterLabel } from '../../ui/codeFormat/formatMessages';
+import { currentDesktopPlatform } from '../../lib/shortcutLabel';
+import { formatShortcutLabel } from '../../ui/useCodeFormat';
+import { otherFormatterLabel } from '../../ui/codeFormat/formatterNames';
 import { refreshProjectFormatting, useProjectFormatting } from '../../ui/codeFormat/projectFormatting';
 import Dropdown, { type DropdownOption } from '../../ui/Dropdown';
 import { NoticeToast } from '../../ui/NoticeToast';
 import { reportErrorToast } from '../../ui/errorNotices';
-import { Switch } from '../../ui/Switch';
 import { SettingsRow } from './SettingsLayout';
 
 export function FormattingSettings(props: { readonly projectPath: string | undefined; readonly track: <T>(save: Promise<T>) => Promise<T> }) {
@@ -43,11 +44,11 @@ export function FormattingSettings(props: { readonly projectPath: string | undef
       await refreshProjectFormatting(projectPath);
     }
   };
-  const setting = info?.setting ?? { formatter: 'project', formatOnSave: false };
+  const setting: FormattingSetting = info?.setting ?? { formatter: 'project' };
   const label = translate('formatting.settings.formatter.label');
   return (
     <>
-      <SettingsRow label={label} info={translate('formatting.settings.formatter.info', { shortcut: formatShortcutLabel() })}>
+      <SettingsRow label={label} info={translate('formatting.settings.formatter.info', { shortcut: formatShortcutLabel(currentDesktopPlatform()) })}>
         <Dropdown<FormatterChoice>
           ariaLabel={label}
           value={setting.formatter}
@@ -55,14 +56,6 @@ export function FormattingSettings(props: { readonly projectPath: string | undef
           livePreview={false}
           options={formatterOptions(translate, info)}
           onChange={(formatter) => void save({ ...setting, formatter })}
-        />
-      </SettingsRow>
-      <SettingsRow label={translate('formatting.settings.formatOnSave.label')} info={translate('formatting.settings.formatOnSave.info')}>
-        <Switch
-          label={translate('formatting.settings.formatOnSave.label')}
-          checked={setting.formatOnSave}
-          disabled={disabled}
-          onToggle={() => void save({ ...setting, formatOnSave: !setting.formatOnSave })}
         />
       </SettingsRow>
       {/* A hand-edited file Stacki cannot read is said once, as a toast; the next change here replaces it. */}

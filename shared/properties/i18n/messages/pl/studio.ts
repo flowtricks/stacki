@@ -69,8 +69,6 @@ export const messages = {
   'studio.components.createInSource': 'Twórz szablony komponentów w źródle projektu.',
   'studio.dataFile.tooLarge': 'Ten plik jest zbyt duży, aby zapisać go ze Studio (maks. {size} MB)',
   'studio.draft.queueFull': 'Kolejka zapisu wersji roboczej jest pełna. Przerwij pisanie i spróbuj ponownie.',
-  'studio.format.action': 'Formatuj',
-  'studio.format.unavailable': 'Formatowanie działa w aplikacji Stacki, z formaterem samego projektu.',
   'studio.gateway.unavailable': 'Studio nie jest jeszcze dostępne. Konfiguracja wdrożenia wciąż trwa.',
   'studio.header.backToPage': 'Wróć do strony',
   'studio.header.goToSelection': 'Przejdź do zaznaczenia użytkownika {name}',

@@ -491,7 +491,7 @@ function SecretRow({
     <div className="secrets-row" role="listitem">
       <span
         className="secrets-name"
-        title={
+        data-tooltip={
           entry.duplicate
             ? translate('settings.secrets.duplicate', named)
             : entry.overriddenBy !== undefined
@@ -503,7 +503,7 @@ function SecretRow({
         {field !== undefined && <SchemaTag field={field} />}
       </span>
       {entry.multiline ? (
-        <span className="secrets-value secrets-value-static" title={translate('settings.secrets.multiline', named)}>
+        <span className="secrets-value secrets-value-static" data-tooltip={translate('settings.secrets.multiline', named)}>
           {visible ? shown : SECRET_MASK}
         </span>
       ) : (
@@ -517,7 +517,7 @@ function SecretRow({
           className="ghost"
           aria-pressed={visible}
           aria-label={translate(visible ? 'settings.secrets.hide.action' : 'settings.secrets.reveal.action', { name: entry.name })}
-          title={translate(visible ? 'settings.secrets.hide.action' : 'settings.secrets.reveal.action', { name: entry.name })}
+          data-tooltip={translate(visible ? 'settings.secrets.hide.action' : 'settings.secrets.reveal.action', { name: entry.name })}
           onClick={onToggle}
         >
           {visible ? <HideIcon size={14} /> : <PreviewIcon size={14} />}
@@ -526,7 +526,7 @@ function SecretRow({
           type="button"
           className="ghost"
           aria-label={translate('settings.secrets.edit.action', { name: entry.name })}
-          title={translate('settings.secrets.edit.action', { name: entry.name })}
+          data-tooltip={translate('settings.secrets.edit.action', { name: entry.name })}
           onClick={onEdit}
         >
           <PencilIcon size={14} />
@@ -535,7 +535,7 @@ function SecretRow({
           type="button"
           className="ghost danger"
           aria-label={translate('settings.secrets.delete.action', { name: entry.name })}
-          title={translate('settings.secrets.delete.action', { name: entry.name })}
+          data-tooltip={translate('settings.secrets.delete.action', { name: entry.name })}
           onClick={onDelete}
         >
           <TrashIcon size={14} />
@@ -588,7 +588,7 @@ function DraftRow({
         onKeyDown={keys}
       />
       {valueLocked ? (
-        <span className="secrets-value secrets-value-static" title={translate('settings.secrets.multiline', { file })}>
+        <span className="secrets-value secrets-value-static" data-tooltip={translate('settings.secrets.multiline', { file })}>
           {SECRET_MASK}
         </span>
       ) : (

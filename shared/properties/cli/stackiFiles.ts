@@ -18,6 +18,7 @@ import { COMPONENT_CANVAS_FILE_SCHEMA } from './files/componentCanvasFile';
 import { COMPONENT_SOURCES_FILE } from './files/componentSourcesFile';
 import { COMPONENTS_FILE } from './files/componentsFile';
 import { FOLDERS_FILE } from './files/foldersFile';
+import { FORMATTING_FILE } from './files/formattingFile';
 import { GUIDE_FILE } from './files/guideFile';
 import { INSTRUCTIONS_FILE } from './files/instructionsFile';
 import { PAGES_FILE } from './files/pagesFile';
@@ -39,6 +40,7 @@ export const STACKI_FILES: readonly FileSchema[] = [
   COMPONENT_SOURCES_FILE,
   COMPONENTS_FILE,
   FOLDERS_FILE,
+  FORMATTING_FILE,
   GUIDE_FILE,
   INSTRUCTIONS_FILE,
   PAGES_FILE,

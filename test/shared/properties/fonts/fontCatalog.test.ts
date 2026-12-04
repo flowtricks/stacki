@@ -40,6 +40,8 @@ test('a Fontsource entry parses to what the screen needs, and odd entries are sk
     variable: true,
     category: 'sans-serif',
     google: true,
+    preview: { kind: 'fontsource' },
+    license: undefined,
   });
   const bad: readonly unknown[] = [
     undefined,
@@ -91,6 +93,8 @@ test('search ranks prefix, word and inner matches, filters to Google, and is bou
     variable: false,
     category: 'sans-serif',
     google: family !== 'Pinterest Sans',
+    preview: { kind: 'fontsource' },
+    license: undefined,
   }));
   assert.deepEqual(
     searchCatalog(families, 'inter', 'all').map((each) => each.family),
@@ -104,21 +108,23 @@ test('search ranks prefix, word and inner matches, filters to Google, and is bou
   const base = families[0];
   assert.ok(base !== undefined);
   const lots = Array.from({ length: 200 }, (_, index) => ({ ...base, id: `a-${index}`, family: `Alpha ${index}` }));
-  assert.equal(searchCatalog(lots, 'alpha', 'all').length, CATALOG_LIMITS.resultsMax);
+  // Every match is returned: the screen draws only the rows in view, it never hides a family.
+  assert.equal(searchCatalog(lots, 'alpha', 'all').length, 200);
 });
 
 test('a preview link is built only from checked parts, on the fixed host', () => {
   assert.equal(
-    previewUrlOf({ id: 'dm-mono', subset: 'latin-ext', weight: 300, style: 'italic' }),
+    previewUrlOf({ kind: 'fontsource', id: 'dm-mono', subset: 'latin-ext', weight: 300, style: 'italic' }),
     'https://cdn.jsdelivr.net/fontsource/fonts/dm-mono@latest/latin-ext-300-italic.woff2',
   );
-  assert.throws(() => previewUrlOf({ id: '../../x', subset: 'latin', weight: 400, style: 'normal' }));
-  assert.throws(() => previewUrlOf({ id: 'inter', subset: 'latin/../x', weight: 400, style: 'normal' }));
+  assert.throws(() => previewUrlOf({ kind: 'fontsource', id: '../../x', subset: 'latin', weight: 400, style: 'normal' }));
+  assert.throws(() => previewUrlOf({ kind: 'fontsource', id: 'inter', subset: 'latin/../x', weight: 400, style: 'normal' }));
   assert.equal(isCatalogHostUrl('https://api.fontsource.org/v1/fonts'), true);
   assert.equal(isCatalogHostUrl('http://api.fontsource.org/v1/fonts'), false);
   assert.equal(isCatalogHostUrl('https://api.fontsource.org.evil.example/v1'), false);
   assert.equal(isCatalogHostUrl('https://cdn.jsdelivr.net:8443/x'), false);
   assert.deepEqual(parseOnlinePreviewRequest({ id: 'inter', subset: 'latin', weight: 400, style: 'normal' }), {
+    kind: 'fontsource',
     id: 'inter',
     subset: 'latin',
     weight: 400,

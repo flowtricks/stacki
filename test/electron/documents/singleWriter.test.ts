@@ -360,6 +360,19 @@ const ALLOWED: Readonly<Record<string, Readonly<Record<string, Allowed>>>> = {
       reason: 'staged Studio release files and the ignore rules of .stacki/studio and its updates',
     },
   },
+  'electron/project/formatting/formatterScaffoldWrite.ts': {
+    writeFileSync: {
+      count: 2,
+      reason: "a new project's package.json and its new formatter config (exclusive create), before the install and any open document",
+    },
+  },
+  'electron/project/formatting/prettierAstroSetup.ts': {
+    writeFileSync: {
+      count: 1,
+      reason:
+        "the Prettier config (its own file or package.json's prettier key) gaining the Astro plugin after the installer added it; never a page, chunk or stylesheet",
+    },
+  },
   'electron/project/imageConversion.ts': {
     writeFileSync: {
       count: 1,

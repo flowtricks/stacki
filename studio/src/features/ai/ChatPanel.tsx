@@ -51,7 +51,7 @@ export function ChatPanel({ file, project, refresh }: PanelProps) {
           className="chat-switcher-button"
           aria-label={translate('ai.studio.chatHistory')}
           aria-expanded={listing}
-          title={listing ? translate('ai.studio.backToChat') : translate('ai.sessions.allChats')}
+          data-tooltip={listing ? translate('ai.studio.backToChat') : translate('ai.sessions.allChats')}
           onClick={() => setListing(!listing)}
         >
           <ChatIcon name="chat" />
@@ -61,7 +61,7 @@ export function ChatPanel({ file, project, refresh }: PanelProps) {
         <button
           className="chat-icon-button"
           aria-label={translate('ai.sessions.newChat')}
-          title={state.threads.length >= CHATS_MAX ? translate('ai.studio.makeRoom') : translate('ai.sessions.newChat')}
+          data-tooltip={state.threads.length >= CHATS_MAX ? translate('ai.studio.makeRoom') : translate('ai.sessions.newChat')}
           disabled={state.threads.length >= CHATS_MAX}
           onClick={() => {
             createChat(chat.model || config.defaultModel);

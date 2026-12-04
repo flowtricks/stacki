@@ -76,6 +76,7 @@ type TypeKey =
   | 'expressionOptions'
   | 'codeKind'
   | 'typeText'
+  | 'valueType'
   | 'min'
   | 'max'
   | 'step'
@@ -317,6 +318,7 @@ function typePart(field: PropField): TypePart {
       expressionOptions: field.expressionOptions,
       codeKind: field.codeKind,
       typeText: field.typeText,
+      valueType: field.valueType,
       min: field.min,
       max: field.max,
       step: field.step,

@@ -84,7 +84,9 @@ export function SectionHeader(props: SectionHeaderProps) {
         onKeyDown={(event) => moveSectionByKey(event, props.sections, section)}
         onClick={() => void collapseSection(section.id, { collapsed: !props.collapsed })}
         onDoubleClick={props.onRenameStart}
-        title={props.collapsed ? translate('ai.sessions.showSection', { name: section.name }) : translate('ai.sessions.hideSection', { name: section.name })}
+        data-tooltip={
+          props.collapsed ? translate('ai.sessions.showSection', { name: section.name }) : translate('ai.sessions.hideSection', { name: section.name })
+        }
       >
         <span className="ai-section-name">{section.name}</span>
         <span className="ai-section-count">{props.shownCount}</span>

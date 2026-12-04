@@ -408,8 +408,9 @@ const COMPUTED = {
     const widthRow = document.querySelector('[data-binding="var(--w)"] .embed-editor_varpicker-item-value');
     check(
       'a row shows the declaration that wins on this element, as written (400 at :root, 1rem here)',
-      widthRow?.textContent === '1rem' && /Overridden on this element/.test(document.querySelector('[data-binding="var(--w)"]')?.title ?? ''),
-      `${widthRow?.textContent} | ${document.querySelector('[data-binding="var(--w)"]')?.title}`,
+      widthRow?.textContent === '1rem' &&
+        /Overridden on this element/.test(document.querySelector('[data-binding="var(--w)"]')?.getAttribute('data-tooltip') ?? ''),
+      `${widthRow?.textContent} | ${document.querySelector('[data-binding="var(--w)"]')?.getAttribute('data-tooltip')}`,
     );
     await inside.close();
     // The applied local is declared nowhere the stylesheets list, and fails the filter: it still leads the list, marked.

@@ -55,7 +55,8 @@ export function AddSourceMenu(props: {
         ref={menu.ref}
         type="button"
         className="ghost"
-        title={translate('cmsSources.menu.add')}
+        data-tooltip={translate('cmsSources.menu.add')}
+        aria-label={translate('cmsSources.menu.add')}
         aria-haspopup="menu"
         aria-expanded={menu.open}
         onClick={menu.toggle}

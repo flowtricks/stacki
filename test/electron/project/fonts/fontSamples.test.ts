@@ -63,11 +63,14 @@ function stubOnline(asked: string[]): OnlineFonts {
               variable: false,
               category: 'monospace',
               google: true,
+              preview: { kind: 'fontsource' },
+              license: undefined,
             },
           ],
         }),
       ),
     preview: (request) => {
+      assert.ok(request.kind === 'fontsource', 'A configured Google or Fontsource font is sampled from Fontsource');
       asked.push(`${request.id}-${request.subset}-${request.weight}-${request.style}`);
       return Promise.resolve(request.id === 'dm-mono' ? ok({ bytes: woff2({ family: 'DM Mono' }) }) : err({ code: 'not-found' }));
     },

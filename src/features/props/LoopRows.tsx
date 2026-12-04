@@ -61,7 +61,7 @@ export function ListRow(props: {
         type="button"
         className="loop-settings-item-main"
         data-drag-through={props.dragThrough === true ? '' : undefined}
-        title={`${parts.lead} ${parts.rest}`}
+        data-tooltip={`${parts.lead} ${parts.rest}`}
         disabled={props.locked === true}
         aria-expanded={props.open}
         aria-haspopup="dialog"
@@ -70,7 +70,7 @@ export function ListRow(props: {
         <span className="loop-settings-item-lead">{parts.lead}</span>
         <span className="loop-settings-item-rest">{parts.rest}</span>
       </button>
-      <button type="button" className="loop-settings-item-remove" aria-label={props.removeLabel} title={translate('ui.remove')} onClick={props.onRemove}>
+      <button type="button" className="loop-settings-item-remove" aria-label={props.removeLabel} data-tooltip={translate('ui.remove')} onClick={props.onRemove}>
         <TrashIcon size={13} />
       </button>
       {props.open && props.editor !== undefined && (
@@ -177,7 +177,7 @@ export function SectionHeader(props: {
         {props.toggle}
       </span>
       <span className="loop-settings-header-tools">{props.extra}</span>
-      <button type="button" className="loop-settings-add" aria-label={addLabel} title={addLabel} disabled={!props.addable} onClick={props.onAdd}>
+      <button type="button" className="loop-settings-add" aria-label={addLabel} data-tooltip={addLabel} disabled={!props.addable} onClick={props.onAdd}>
         <PlusIcon size={13} />
       </button>
     </div>

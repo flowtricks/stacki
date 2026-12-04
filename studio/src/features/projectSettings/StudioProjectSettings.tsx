@@ -22,7 +22,7 @@ interface ViewNotice {
 }
 
 /** The views hosted Studio lists, in order. Instructions is not ported. */
-export const HOSTED_VIEWS = ['secrets', 'mcp'] as const satisfies readonly SettingsViewId[];
+export const HOSTED_VIEWS = ['secrets', 'mcp', 'packages'] as const satisfies readonly SettingsViewId[];
 /** The robots.txt and sitemap editors, which work here as on Desktop. */
 const SEARCH_FILE_VIEWS = ['robots', 'sitemap'] as const satisfies readonly SettingsViewId[];
 export type HostedViewId = (typeof HOSTED_VIEWS)[number];
@@ -31,6 +31,9 @@ export type HostedViewId = (typeof HOSTED_VIEWS)[number];
 export const HOSTED_VIEW_NOTICES = {
   secrets: { titleKey: 'settings.secrets.title', lineKey: 'settings.hosted.secrets.line', infoKey: 'settings.hosted.secrets.info' },
   mcp: { titleKey: 'settings.mcp.title', lineKey: 'settings.hosted.mcp.line', infoKey: 'settings.hosted.mcp.info' },
+  // Packages are installed where the site is built: hosted Studio installs them when its image is built and never runs
+  // a package manager itself, so it says so here, with no list it could not keep true (docs/packages-panel.md).
+  packages: { titleKey: 'packages.title', lineKey: 'settings.hosted.packages.line', infoKey: 'settings.hosted.packages.info' },
 } as const satisfies Record<HostedViewId, ViewNotice>;
 
 // Roles is a real view in hosted Studio, listed in the shared frame's root (ProjectSettingsShell) beside Secrets and MCP
@@ -59,7 +62,7 @@ export function StudioProjectSettings({ record }: { readonly record?: ((step: Se
         if (view === 'robots' || view === 'sitemap') {
           return <StudioSearchFiles key={view} view={view} record={record} />;
         }
-        return view === 'secrets' || view === 'mcp' ? <HostedViewNotice view={view} /> : undefined;
+        return view === 'secrets' || view === 'mcp' || view === 'packages' ? <HostedViewNotice view={view} /> : undefined;
       }}
     />
   );

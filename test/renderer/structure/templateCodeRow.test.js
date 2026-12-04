@@ -217,7 +217,7 @@ async function checkNavigator(StructurePanel, page, loop, codeId) {
   assert.equal(row.dataset.codeOf, loop.id);
   assert.equal(row.querySelector('.label').textContent, 'Code');
   assert.equal(row.querySelector('.prop-preview').textContent, 'label, href');
-  assert.equal(row.title, 'Code that runs before this loop’s items are drawn');
+  assert.equal(row.getAttribute('data-tooltip'), 'Code that runs before this loop’s items are drawn');
   // It is the loop's first row, above the markup it returns.
   const loopRow = container.querySelector(`.structure-node[data-node-id="${loop.id}"]`);
   const childRow = container.querySelector(`.structure-node[data-node-id="${loop.children[0].id}"]`);
@@ -260,14 +260,14 @@ async function checkNavigator(StructurePanel, page, loop, codeId) {
     [...typedPreview.querySelectorAll('.template-code-type')].map((entry) => entry.textContent),
     [': string', ': string[]'],
   );
-  assert.equal(typedPreview.title, 'label: string, tags: string[], n');
-  assert.equal(rows()[4].title, 'Code that runs as this loop draws its items, and chooses what each one shows');
+  assert.equal(typedPreview.getAttribute('data-tooltip'), 'label: string, tags: string[], n');
+  assert.equal(rows()[4].getAttribute('data-tooltip'), 'Code that runs as this loop draws its items, and chooses what each one shows');
   // The Code block reads as one, its Code row names what its code declares, and the markup it returns follows.
   const iifeRow = container.querySelector(`.structure-node[data-node-id="${iife.id}"]`);
   assert.equal(iifeRow.querySelector('.label').textContent, 'Code block');
-  assert.equal(iifeRow.querySelector('.label').title, 'Markup that code draws. Edit the markup here, and the code in the Code panel.');
+  assert.equal(iifeRow.querySelector('.label').getAttribute('data-tooltip'), 'Markup that code draws. Edit the markup here, and the code in the Code panel.');
   assert.equal(rows()[1].querySelector('.prop-preview').textContent, 'total');
-  assert.equal(rows()[1].title, 'Code that runs before this markup is drawn');
+  assert.equal(rows()[1].getAttribute('data-tooltip'), 'Code that runs before this markup is drawn');
   assert.equal(rows()[2].querySelector('.prop-preview').textContent, 'top');
   const returned = container.querySelector(`.structure-node[data-node-id="${iife.children[0].id}"]`);
   assert.ok(rows()[1].compareDocumentPosition(returned) & dom.window.Node.DOCUMENT_POSITION_FOLLOWING, 'the markup follows its code');
@@ -276,7 +276,7 @@ async function checkNavigator(StructurePanel, page, loop, codeId) {
   assert.equal(opaque.kind, 'expr');
   const opaqueLabel = container.querySelector(`.structure-node[data-node-id="${opaque.id}"] .label`);
   assert.equal(opaqueLabel.textContent, 'Code · n');
-  assert.equal(opaqueLabel.title, 'Code that draws part of this page. Edit it in the Code panel.');
+  assert.equal(opaqueLabel.getAttribute('data-tooltip'), 'Code that draws part of this page. Edit it in the Code panel.');
   await act(async () => reactRoot.unmount());
 }
 
@@ -293,7 +293,7 @@ async function checkPanel(TemplateCodePanel, selection) {
     await settle();
   });
   assert.equal(container.querySelector('.panel-header h2').textContent, 'Code');
-  assert.equal(container.querySelector('.panel-header h2').title, 'Code that runs before this loop’s items are drawn');
+  assert.equal(container.querySelector('.panel-header h2').getAttribute('data-tooltip'), 'Code that runs before this loop’s items are drawn');
   assert.equal(container.querySelector('.template-code-names code').textContent, 'label, href');
   // Read only and highlighted, the shared CodeBlock, with the lines as they read on their own.
   assert.equal(
@@ -323,7 +323,10 @@ async function checkFunctionPanel(FunctionCodePanel, node) {
     await settle();
   });
   assert.equal(container.querySelector('.panel-header h2').textContent, 'Code block');
-  assert.equal(container.querySelector('.panel-header h2').title, 'Markup that code draws. Edit the markup here, and the code in the Code panel.');
+  assert.equal(
+    container.querySelector('.panel-header h2').getAttribute('data-tooltip'),
+    'Markup that code draws. Edit the markup here, and the code in the Code panel.',
+  );
   assert.equal(container.querySelector('.template-code-block pre.code-block').textContent, '(() => { const total = items.length; return <p>{total}</p>; })()');
   assert.equal(container.querySelectorAll('textarea, input, [contenteditable]').length, 0, 'nothing in the panel edits the code');
   await act(async () => {

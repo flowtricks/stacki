@@ -1,24 +1,14 @@
-// The bounds of the Redirects screen, each checked where its values enter: a hosting file is read only up to
-// these, and a request or reply that names more is refused at the boundary.
+// The bounds of the Redirects screen. A person's redirects are never cut to a count or a size (AGENTS.md: never cap
+// user content): a `_redirects` file, a hosting file or a pasted list is read whole, however long, and every loop over
+// it is bounded by the input itself. What stays bounded is what is not their content: the length of one address a
+// host can serve, the read-only sources listed beside the list, and the undo steps kept.
 export const REDIRECT_LIMITS = {
-  /** Rules read from one source; a longer file is shown up to here and edited only in code. */
-  rulesMax: 2000,
-  /** Lines read from one `_redirects` file (comments and blank lines count). */
-  linesMax: 4000,
-  /** Characters of one hosting file read (`_redirects`, vercel.json, netlify.toml, .htaccess). */
-  fileCharsMax: 512 * 1024,
-  /** An old or new address. */
+  /** An old or new address: a host refuses longer ones, so a longer typed one is refused where it is typed. */
   addressCharsMax: 2048,
-  /** One line of `_redirects` as written, extras included. */
+  /** One line of `_redirects` read as a rule; a longer line is kept exactly as written, never cut. */
   lineCharsMax: 4096,
-  /** Read-only sources shown beside the editable one. */
+  /** Read-only sources shown beside the editable one: one per kind of hosting file, of which there are five. */
   otherSourcesMax: 6,
-  /** Problems reported for one list. */
-  problemsMax: 500,
-  /** Page addresses handed to the screen for the "no page here" check. */
-  pagesMax: 2000,
-  /** Steps followed through a chain of redirects before it is called a loop. */
-  chainStepsMax: 64,
   /** Undo steps the host keeps. */
   undoEntriesMax: 32,
 } as const satisfies Record<string, number>;

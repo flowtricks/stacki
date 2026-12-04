@@ -8,6 +8,7 @@ import { createRoot } from 'react-dom/client';
 import FontsScreen from '../../src/features/fonts/FontsScreen';
 import { parseCatalogReply } from '../../shared/properties/fonts/fontCatalog';
 import type { FontSample } from '../../shared/properties/fonts/fontChanges';
+import { parsePackageFonts } from '../../shared/properties/fonts/fontProviderRequests';
 import { parseFontInspection, parseFontPlan, parseFontsState } from '../../shared/properties/fonts/fontsReplies';
 import type { FontsAccess, FontsHost } from '../../src/lib/fontsHost';
 import { ConfirmHost } from '../../src/ui/ConfirmDialog';
@@ -26,6 +27,15 @@ const inspection = parseFontInspection(given.get('inspection'));
 const plan = parseFontPlan(given.get('plan'));
 const changePlan = parseFontPlan(given.get('changePlan'));
 const catalog = parseCatalogReply(given.get('catalog'));
+// Other providers' lists, by request key (`bunny`, `fontshare`, `adobe-kit:<project>`), when a probe hands them in.
+const catalogsInput: unknown = given.get('catalogs');
+const catalogs = new Map(
+  Object.entries(typeof catalogsInput === 'object' && catalogsInput !== null ? catalogsInput : {}).map(([key, value]: [string, unknown]) => [
+    key,
+    parseCatalogReply(value),
+  ]),
+);
+const packageFonts = parsePackageFonts(given.get('packageFonts') ?? { packages: [] });
 
 function bytesOf(base64: unknown): Uint8Array {
   if (typeof base64 !== 'string') {
@@ -77,7 +87,15 @@ function hostOf(state: unknown, access: FontsAccess): FontsHost {
     previewChange: () => Promise.resolve({ ok: true, value: changePlan }),
     change: () => Promise.resolve({ ok: false, error: { code: 'changed' } }),
     recover: () => Promise.resolve({ ok: false, error: { code: 'nothing-to-recover' } }),
-    catalog: () => Promise.resolve({ ok: true, value: catalog }),
+    catalog: (request) => {
+      if (request.catalog === 'fontsource') {
+        return Promise.resolve({ ok: true, value: catalog });
+      }
+      const other = catalogs.get(request.catalog === 'adobe-kit' ? `adobe-kit:${request.project}` : request.catalog);
+      return Promise.resolve(other === undefined ? { ok: false, error: { code: 'not-found' } } : { ok: true, value: other });
+    },
+    packageFonts: () => Promise.resolve({ ok: true, value: packageFonts }),
+    openPackages: () => undefined,
     onlinePreview: () => Promise.resolve({ ok: true, value: { bytes: previewBytes } }),
     sample: (request) => Promise.resolve({ ok: true, value: samples.get(request.cssVariable) ?? { kind: 'missing', reason: 'online-off' } }),
     fileSample: (request) => Promise.resolve({ ok: true, value: fileSamples.get(request.file) ?? { kind: 'missing', reason: 'no-file' } }),

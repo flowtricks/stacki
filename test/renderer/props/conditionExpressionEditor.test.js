@@ -188,7 +188,7 @@ test('a part the rows cannot draw is a locked Computed row; only code that canno
     const { root, writes } = await mount(code);
     assert.equal(rows().length, 1, `${code} is one row`);
     assert.equal(rows()[0].querySelector('.conditional-chip-computed').textContent, 'Computed', `${code} is locked as Computed`);
-    assert.equal(rows()[0].querySelector('.conditional-code-condition').title, code, 'its code is the tooltip');
+    assert.equal(rows()[0].querySelector('.conditional-code-condition').getAttribute('data-tooltip'), code, 'its code is the tooltip');
     assert.equal(toggle().getAttribute('aria-disabled'), 'false', 'the {} goes to the code and back');
     assert.deepEqual(writes, [], 'opening writes nothing');
     await act(async () => root.unmount());
@@ -369,8 +369,8 @@ test('a computed value is listed under Computed in code with its definition, and
   const groups = [...document.querySelectorAll('.dd-group-label')].map((label) => label.textContent);
   assert.ok(groups.includes('Computed in code'), `the computed values have their heading: ${groups.join(', ')}`);
   const option = [...document.querySelectorAll('.dd-option')].find((entry) => entry.querySelector('.dd-option-label')?.textContent === 'Is Written');
-  assert.match(option.title, /Is Written is computed in code: Variant is any of Main, Link/);
-  assert.match(option.title, /variant === "main" \|\| variant === "link"/, 'and its code');
+  assert.match(option.getAttribute('data-tooltip'), /Is Written is computed in code: Variant is any of Main, Link/);
+  assert.match(option.getAttribute('data-tooltip'), /variant === "main" \|\| variant === "link"/, 'and its code');
   await click(rows()[0].querySelector('[aria-label="Property"]'));
   const offer = document.querySelector('.conditional-plainer');
   assert.equal(offer.querySelector('.conditional-plainer-words').textContent, 'Same as: Variant is any of Main, Link');

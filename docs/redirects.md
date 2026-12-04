@@ -2,7 +2,8 @@
 
 Settings > Redirects (⌥L), in Desktop: old addresses that send visitors to new ones, as a list (old address, new
 address, permanent 301 or temporary 302) with the `{}` code view. Owner-approved addendum to stage 2 of the fonts,
-site settings and packages plan (2026-12-01).
+site settings and packages plan (2026-12-01). The panel's design, audit and help rules: [redirects-panel.md](redirects-panel.md).
+It is the only home of Astro's `redirects` option (Config no longer lists it); `build.redirects` is one menu row away.
 
 ## Where the list is kept
 
@@ -34,23 +35,30 @@ tip. A `public/_redirects` file is copied to the build unchanged.
 
 ## Checks
 
-Per rule, as a short tag with its explanation in a tip (`redirectChecks.ts`): **Loop** (directly or through other
-rules; a chain past 64 steps counts), **Chained** (lands on another redirect), **Duplicate** (the host's winner kept:
-first in `_redirects`, last in the config object), **Hides a page**, **No page there**, **Ending slash** (against
-`trailingSlash`) and **Capital letters**. Rules kept as written only take part in loops, chains and duplicates.
+Per rule, as a warning mark whose tip explains it and names the fix (`redirectChecks.ts`, `redirectFixes.ts`):
+**Loop** (directly or through other rules; a chain past 64 steps counts), **Chained** (lands on another redirect; the
+tip names where the chain finally lands), **Duplicate** (the host's winner kept: first in `_redirects`, last in the
+config object), **Hides a page**, **No page there** (an address a pattern page like `/blog/[slug]` makes counts as a
+page), **Ending slash** (against `trailingSlash`) and **Capital letters**. Pressing the mark fixes it where one edit can;
+a loop or a missing page opens the window. Rules kept as written only take part in loops, chains and duplicates. The
+add window runs the same checks on the typed redirect, plus a missing leading `/`.
 
 ## Writes
 
-Each add, change or remove is previewed ("Review changes": the lines taken out and put in), then written as one
-step through the document actors, only while the file holds what was read, and read back: the rule must read as
-asked and every other rule as it did. The first rule creates `public/_redirects`; its undo removes the file only
-while it holds what was written. Bounds: 2,000 rules, 4,000 lines, 512 KiB a file, 2,048 characters an address.
+Each add, change, remove, paste (`add-many`, every rule or none) or move (`_redirects` only) is written at once as
+one step, only while the file holds what was read, and read back: each rule must read as asked and every other rule
+as it did. The toast after it has Undo, which runs the app's own history step. The first rule creates
+`public/_redirects`; its undo removes the file only while it holds what was written. Nothing caps a person's list: `_redirects` and
+the hosting files beside it are read whole, however large, in one pass; every check walks each rule once and every
+loop is bounded by the list itself; the screen draws only the rows in view once a list passes 300 (a 2 MB,
+40,000-line file reads and checks in about 0.2 s, `redirectsService.test.ts`). A typed address is refused past 2,048
+characters, the most a host serves. astro.config is read by the shared site model, which keeps its own size bound.
 
 ## Renamed and deleted pages
 
 After Page settings renames a page, or deletes one that links point at, a toast offers "Add redirect"
-(`src/app/shell/redirectOffer.ts`). Taking it opens Settings > Redirects with the addresses filled in
-(`src/lib/redirectDraft.ts`); nothing is written until the person reviews and saves. Dynamic routes and the
+(`src/app/shell/redirectOffer.ts`). Taking it opens Settings > Redirects with the add window filled in
+(`src/lib/redirectDraft.ts`); nothing is written until the person saves. Dynamic routes and the
 homepage are not offered. The address is the route without a base path.
 
 ## Who may do what

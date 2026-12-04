@@ -495,7 +495,7 @@ test('model details are folded: the pinned commit is nowhere in the page until t
   assert.ok(path.querySelector('code.code-inline'), 'the path is highlighted code');
   assert.ok(path.textContent.length <= 44, 'a long path is cut to fit');
   assert.match(path.textContent, /^\/Users\/.*….*\/turbo$/u, 'cut in the middle, both ends kept');
-  assert.ok(path.title.includes(TURBO_REVISION), 'the tooltip keeps the whole folder');
+  assert.ok(path.getAttribute('data-tooltip').includes(TURBO_REVISION), 'the tooltip keeps the whole folder');
   await click(button('Show in Finder'));
   assert.deepEqual(window.revealed, { modelId: 'turbo' });
   await click(toggle);

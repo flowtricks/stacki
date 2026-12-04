@@ -10,7 +10,7 @@ import { assert } from '../../../shared/core/assert';
 import Popup from '../../ui/Popup';
 import StudioSetup from '../../features/studioSetup/StudioSetup';
 import { cleanError } from '../../lib/cleanError';
-import { readPreferences, savePreference } from './preferencesBridge';
+import { readPreferences, savePreference } from '../../ipc/preferencesBridge';
 import './settings.css';
 import { BracesIcon, CloseIcon, MicrophoneIcon } from '../../ui/Icons';
 import { Switch } from '../../ui/Switch';
@@ -378,8 +378,8 @@ function usePreferences() {
   return { value, busy, error, change, saving: indicator.state, track: indicator.track };
 }
 
-// Editor settings save each switch as it flips: each is safe to apply alone. The project's formatter rows sit with the
-// code preferences and share their save indicator (docs/formatting.md).
+// Editor settings save each switch as it flips: each is safe to apply alone. The open project's Formatter sits with the
+// code preferences and shares their save indicator (docs/formatting.md).
 function Preferences(props: { readonly projectPath: string | undefined }) {
   const translate = useTranslate();
   const { value, busy, error, change, saving, track } = usePreferences();
@@ -410,6 +410,13 @@ function Preferences(props: { readonly projectPath: string | undefined }) {
           checked={value?.codeChips ?? true}
           disabled={!value || busy}
           onToggle={() => void change({ setting: 'codeChips', enabled: !value?.codeChips })}
+        />
+        <PreferenceToggle
+          label={translate('settings.editor.code.formatOnSave.label')}
+          info={translate('settings.editor.code.formatOnSave.info')}
+          checked={value?.formatOnSave ?? false}
+          disabled={!value || busy}
+          onToggle={() => void change({ setting: 'formatOnSave', enabled: !value?.formatOnSave })}
         />
         <FormattingSettings projectPath={props.projectPath} track={track} />
       </SettingsSection>

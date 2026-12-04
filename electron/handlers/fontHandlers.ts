@@ -83,11 +83,13 @@ export function registerFontHandlers(host: Host, services: FontServices): void {
   host.ipcMain.handle('fonts:previewChange', (_event, input) => service.previewChange(root(input.projectPath), input.request, DESKTOP_CALLER));
   host.ipcMain.handle('fonts:change', (_event, input) => service.change(root(input.projectPath), input.request, DESKTOP_CALLER));
   host.ipcMain.handle('fonts:recover', (_event, input) => service.recover(root(input.projectPath), input.request, DESKTOP_CALLER));
-  // Online search and previews contact Fontsource only; the project path only checks the call comes from the open project.
+  // Online search and previews contact only the provider asked for (fontCatalog.ts, CATALOG_HOSTS); the project
+  // path only checks the call comes from the open project.
   host.ipcMain.handle('fonts:catalog', (_event, input) => {
     root(input.projectPath);
-    return service.catalog(DESKTOP_CALLER);
+    return service.catalog(input.request, DESKTOP_CALLER);
   });
+  host.ipcMain.handle('fonts:packageFonts', (_event, input) => service.packageFonts(root(input.projectPath), DESKTOP_CALLER));
   host.ipcMain.handle('fonts:onlinePreview', (_event, input) => {
     root(input.projectPath);
     return service.onlinePreview(input.request, DESKTOP_CALLER);

@@ -7,6 +7,7 @@ export const CHIP_KINDS = [
   'image',
   'component',
   'text',
+  'markup',
   'link',
   'number',
   'boolean',

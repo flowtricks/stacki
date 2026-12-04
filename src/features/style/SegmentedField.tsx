@@ -229,7 +229,7 @@ function SegmentButtons({ options, active, busy, onPick }: { options: readonly S
       role="radio"
       aria-checked={active === option.value}
       aria-label={option.ariaLabel ?? option.menuLabel}
-      title={option.ariaLabel ?? option.menuLabel}
+      data-tooltip={option.ariaLabel ?? option.menuLabel}
       className={`embed-editor_display-seg ${active === option.value ? 'is-selected' : ''}`}
       disabled={busy}
       onClick={() => onPick(option.value)}

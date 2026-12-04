@@ -14,7 +14,7 @@ import { characterCount, presetOn, toggledPreset, UNICODE_PRESETS } from './unic
 const RANGE_EXAMPLE = 'U+0000-00FF, U+0131'; // i18n-ignore: CSS syntax, the same in every language.
 const TEXT_CHARS_MAX = 2000;
 
-export function UnicodeRangeRow({ setting, editable, version, send }: RowProps<readonly string[]>) {
+export function UnicodeRangeRow({ setting, editable, version, send, end }: RowProps<readonly string[]>) {
   const translate = useTranslate();
   const { formatNumber } = useFormat();
   const written = valueOr(setting, []);
@@ -28,7 +28,7 @@ export function UnicodeRangeRow({ setting, editable, version, send }: RowProps<r
   const count = characterCount(parsed.values);
   const presetsOn = UNICODE_PRESETS.filter((preset) => presetOn(parsed.values, preset)).map((preset) => preset.id);
   return (
-    <SettingRow name="unicodeRange" status={statusOf(setting)} version={version} layout="field">
+    <SettingRow name="unicodeRange" status={statusOf(setting)} version={version} layout="field" end={end}>
       <DropdownMulti<string>
         ariaLabel={translate('fonts.advanced.unicodePresets')}
         className="fonts-unicode-presets"

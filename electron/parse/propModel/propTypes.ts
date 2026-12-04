@@ -15,7 +15,7 @@ import ts from 'typescript';
 import { assert } from '../../../shared/core/assert';
 import { LIMITS } from '../../../shared/core/limits';
 import type { ChoiceOption, PropControl, PropMember } from '../../../shared/properties/propModel';
-import { PROP_MODEL_LIMITS } from '../../../shared/properties/propModel';
+import { COLLECTION_NAME_RE, PROP_MODEL_LIMITS } from '../../../shared/properties/propModel';
 import { readPropTags } from '../../../shared/properties/propTags';
 import { commentDocumentation } from './propProse';
 import { listVariantsOf } from './listVariants';
@@ -269,6 +269,12 @@ function controlOfPart(part: TypePart, scope: TypeScope, walk: TypeWalk): PropCo
   if (ts.isTypeReferenceNode(node)) {
     return referenceControl(node, file, scope, walk);
   }
+  if (ts.isImportTypeNode(node)) {
+    // `import("astro:content").CollectionEntry<"clinics">`, the spelling an editor writes without an import.
+    return (
+      astroTypeControl(node.qualifier === undefined ? undefined : rightmostName(node.qualifier), node.typeArguments) ?? { kind: 'code', reason: 'unrecognized' }
+    );
+  }
   if (isOpaque(node)) {
     return { kind: 'code', reason: 'opaque' };
   }
@@ -363,13 +369,47 @@ function referenceControl(node: ts.TypeReferenceNode, file: ts.SourceFile, scope
   }
   const declaration = referencedDeclaration(node, scope);
   if (declaration === undefined) {
-    return { kind: 'code', reason: 'unrecognized' };
+    // A local declaration of the same name wins; only a name nothing here declares is Astro's or the platform's.
+    const named = scope.declarations.has(rightmostName(node.typeName)) ? undefined : astroTypeControl(rightmostName(node.typeName), node.typeArguments);
+    return named ?? { kind: 'code', reason: 'unrecognized' };
   }
   const followed = declaration.node.name.text;
   if (walk.aliases.includes(followed) || walk.aliases.length >= PROP_TYPE_LIMITS.aliasDepthMax) {
     return { kind: 'code', reason: 'unrecognized' };
   }
   return declarationControl(declaration, scope, { depth: walk.depth, aliases: [...walk.aliases, followed] });
+}
+
+/**
+ * The types Astro and the platform name that a field can fill: a content
+ * collection's entry (`CollectionEntry<"clinics">`, or `astro.CollectionEntry`
+ * through a namespace import), a `Date`, an imported picture's `ImageMetadata`.
+ * Undefined for any other name, and for an entry of a collection the type does
+ * not name as one literal word (`CollectionEntry<C>`, `CollectionEntry<"a" | "b">`).
+ */
+export function astroTypeControl(name: string | undefined, typeArguments: ts.NodeArray<ts.TypeNode> | undefined): PropControl | undefined {
+  if (name === 'Date' && typeArguments === undefined) {
+    return { kind: 'date' };
+  }
+  if (name === 'ImageMetadata' && typeArguments === undefined) {
+    return { kind: 'image' };
+  }
+  if (name !== 'CollectionEntry' || typeArguments?.length !== 1) {
+    return undefined;
+  }
+  const argument = typeArguments[0];
+  assert(argument !== undefined, 'astroTypeControl: one type argument exists');
+  const inner = ts.isParenthesizedTypeNode(argument) ? argument.type : argument;
+  if (!ts.isLiteralTypeNode(inner) || !(ts.isStringLiteral(inner.literal) || ts.isNoSubstitutionTemplateLiteral(inner.literal))) {
+    return undefined;
+  }
+  const collection = inner.literal.text;
+  return COLLECTION_NAME_RE.test(collection) ? { kind: 'entry', collection } : undefined;
+}
+
+// The last name of `astro.CollectionEntry` or `CollectionEntry`.
+function rightmostName(name: ts.EntityName): string {
+  return ts.isIdentifier(name) ? name.text : name.right.text;
 }
 
 /** The control a local alias or interface stands for. */

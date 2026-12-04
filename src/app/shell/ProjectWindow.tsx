@@ -154,6 +154,7 @@ export function bindContextOf(app: AppView, route: CanvasRoute) {
       // that fetches it, and answers with the name it ended up under.
       ensureQuery: app.ensureCollectionQuery,
       ensureImport: app.ensureDataImport,
+      ensureEntry: app.ensureEntryQuery,
       entryNav: entryNavOf(app, dynamicEntry),
       // Which file a binding is written into, and the page a component is shown
       // on: the picker heads each group of rows by where its data lives, so a

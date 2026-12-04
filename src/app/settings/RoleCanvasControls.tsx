@@ -111,7 +111,7 @@ function CanvasToggle({ row, editable, actions }: { readonly row: CanvasRow; rea
         {ICONS[row.part]}
       </span>
       {/* The reason sits on the name only: a title on the row would draw over the row's own tip. */}
-      <span className="app-role-toggle-label" title={blocked}>
+      <span className="app-role-toggle-label" data-tooltip={blocked}>
         {label}
       </span>
       <InfoHint text={blocked ?? translate(TIPS[row.part])} />

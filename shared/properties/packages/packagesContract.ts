@@ -189,13 +189,42 @@ export interface OnlineFacts {
   readonly securitySkipped: number;
 }
 
+/** One package moved to one exact version, inside an "Update all" change. */
+export interface PackageUpdate {
+  readonly name: string;
+  readonly version: string;
+}
+
 export type PackageChange =
   | { readonly kind: 'add'; readonly name: string; readonly version: string; readonly section: PackageSection; readonly integration: boolean }
   | { readonly kind: 'update'; readonly name: string; readonly version: string }
+  /**
+   * "Update all", as the person ticked it in its review: two or more packages in one run, so one save point, one
+   * test build and one undo step cover them all, and a failure puts every one of them back.
+   */
+  | { readonly kind: 'update-many'; readonly updates: readonly PackageUpdate[] }
   | { readonly kind: 'remove'; readonly name: string };
 
-export type JobPhase = 'saving' | 'installing' | 'configuring' | 'building' | 'restoring' | 'checking';
-export type JobKind = 'add' | 'update' | 'remove' | 'undo' | 'redo';
+/** Every package a change names, in the order the person chose them; never empty. */
+export function changeNames(change: PackageChange): readonly string[] {
+  switch (change.kind) {
+    case 'add':
+    case 'update':
+    case 'remove':
+      return [change.name];
+    case 'update-many':
+      return change.updates.map((update) => update.name);
+    default: {
+      const exhaustive: never = change;
+      return exhaustive;
+    }
+  }
+}
+
+export const JOB_PHASES = ['saving', 'installing', 'configuring', 'building', 'restoring', 'checking'] as const;
+export type JobPhase = (typeof JOB_PHASES)[number];
+export const JOB_KINDS = ['add', 'update', 'update-many', 'remove', 'undo', 'redo'] as const;
+export type JobKind = (typeof JOB_KINDS)[number];
 export type FailureReason = 'install-failed' | 'build-failed' | 'config-failed' | 'cancelled' | 'timeout' | 'save-failed';
 
 export type JobOutcome =
@@ -207,11 +236,21 @@ export type JobOutcome =
   | { readonly kind: 'reverted' };
 
 export type PackageJob =
-  | { readonly id: string; readonly kind: JobKind; readonly name: string; readonly state: 'running'; readonly phase: JobPhase; readonly startedAt: number }
+  | {
+      readonly id: string;
+      readonly kind: JobKind;
+      /** The first package the run changes; `count` says how many it changes in all. */
+      readonly name: string;
+      readonly count: number;
+      readonly state: 'running';
+      readonly phase: JobPhase;
+      readonly startedAt: number;
+    }
   | {
       readonly id: string;
       readonly kind: JobKind;
       readonly name: string;
+      readonly count: number;
       readonly state: 'finished';
       readonly outcome: JobOutcome;
       readonly startedAt: number;
@@ -277,6 +316,15 @@ export interface PackageDetails {
   readonly integration: boolean;
   readonly nodeRange: string | undefined;
   readonly peers: readonly { readonly name: string; readonly range: string }[];
+  /** The package's own website, an `https:` address; undefined when it names none or another kind. */
+  readonly homepage: string | undefined;
+  /** Where its source code lives, as an `https:` address (a `git+https:` or `github:` form is rewritten). */
+  readonly repository: string | undefined;
+  /**
+   * The README's opening paragraph as plain text (headings, badges, images, HTML and code left out), bounded by
+   * readmeCharsMax; undefined when the registry's document has none or was too large to read.
+   */
+  readonly readme: string | undefined;
 }
 
 export interface PackagesPlan {
@@ -351,9 +399,31 @@ export function parsePackageSection(input: unknown): PackageSection {
   return oneOf(PACKAGE_SECTIONS, input, 'package section');
 }
 
+/** "Update all"'s list: 2 to updateNamesMax packages, each named once, each to an exact version. */
+function parsePackageUpdates(input: unknown): readonly PackageUpdate[] {
+  if (!Array.isArray(input)) {
+    throw new Error('Update all names a list of packages');
+  }
+  const items: readonly unknown[] = input;
+  if (items.length < 2 || items.length > PACKAGES_LIMITS.updateNamesMax) {
+    throw new Error(`Update all names 2 to ${PACKAGES_LIMITS.updateNamesMax} packages`);
+  }
+  const updates = items.map((item) => {
+    const entry = record(item);
+    return { name: packageName(entry['name']), version: exactVersion(entry['version']) };
+  });
+  if (new Set(updates.map((update) => update.name)).size !== updates.length) {
+    throw new Error('Update all names each package once');
+  }
+  return updates;
+}
+
 export function parsePackageChange(input: unknown): PackageChange {
   const value = record(input);
-  const kind = oneOf(['add', 'update', 'remove'] as const, value['kind'], 'change');
+  const kind = oneOf(['add', 'update', 'update-many', 'remove'] as const, value['kind'], 'change');
+  if (kind === 'update-many') {
+    return { kind, updates: parsePackageUpdates(value['updates']) };
+  }
   const name = packageName(value['name']);
   switch (kind) {
     case 'add':

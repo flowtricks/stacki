@@ -6,8 +6,12 @@ export const PACKAGES_LIMITS = {
   nameCharsMax: 214,
   /** A version or a version range as package.json writes it ("^7.4.13", ">=22.12.0 <23", "workspace:*"). */
   specCharsMax: 256,
-  /** Direct packages listed from one package.json: real sites list tens; a monorepo root a few hundred. */
-  directPackagesMax: 400,
+  /**
+   * Direct packages read from one package.json: a runaway guard, never a display cap (AGENTS.md rule 11: every
+   * package listed is shown). The shortest entry, `"a":"1",`, is 8 bytes, so a package.json within manifestBytesMax
+   * can never list more; the screen draws a long list a window at a time.
+   */
+  directPackagesMax: Math.floor((1024 * 1024) / 8),
   /** Every package a lockfile records, direct and indirect: large sites reach a few thousand. */
   lockPackagesMax: 20_000,
   /** package.json is read whole; a real one is a few KiB. */
@@ -67,10 +71,26 @@ export const PACKAGES_LIMITS = {
    * date: a young package's is small; past this the history is long, and the package is not "very new".
    */
   packumentBytesMax: 4 * 1024 * 1024,
+  /** The README summary a package's details show: one paragraph, a few sentences. */
+  readmeCharsMax: 600,
+  /** The README text read for that summary, from its start: the opening paragraph sits near the top. */
+  readmeScanCharsMax: 64 * 1024,
+  /** A homepage or repository address. */
+  linkCharsMax: 500,
   /** Looking up the search results on screen (deprecated or not): past this the rest stay unknown. */
   flagsMsMax: 10_000,
   /** The security service's reply for every package at once. */
   advisoryReplyBytesMax: 4 * 1024 * 1024,
   /** Packages changed by one gesture: an Astro integration brings a framework's own packages with it. */
   changeNamesMax: 6,
+  /**
+   * Packages one "Update all" may take: every direct package (AGENTS.md rule 11, user content is never capped below
+   * what the project holds). One command names at most updateCommandNamesMax of them.
+   */
+  updateNamesMax: 400,
+  /**
+   * Packages named by one manager command: keeps a command line well under Windows' 8,191 characters (cmd.exe runs
+   * it there) at npm's 214-character name limit for real names, which are a few tens of characters.
+   */
+  updateCommandNamesMax: 40,
 } as const satisfies Record<string, number>;

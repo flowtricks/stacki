@@ -135,7 +135,7 @@ export function InstructionsSettings({ projectPath }: { readonly projectPath: st
                       type="button"
                       className="instructions-hidden-remove"
                       aria-label={translate('settings.instructions.hidden.show', { pattern })}
-                      title={translate('settings.instructions.hidden.show.title')}
+                      data-tooltip={translate('settings.instructions.hidden.show.title')}
                       onClick={() => void save(withoutHidden(state.stored.settings, pattern))}
                     >
                       <CloseIcon size={12} />

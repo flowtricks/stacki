@@ -400,7 +400,7 @@ function TreeRow(props: TreeRowProps) {
       ref={props.rowRef}
       data-node-id={node.id}
       aria-disabled={!props.canEdit(node.id)}
-      title={props.fragment ? fragmentTitle : undefined}
+      data-tooltip={props.fragment ? fragmentTitle : undefined}
       className={rowClassName(props)}
       data-depth={props.depth}
       style={{ paddingInlineStart: navigatorIndent(props.depth) }}
@@ -427,7 +427,7 @@ function TreeRow(props: TreeRowProps) {
         {...(bindingPath === undefined ? {} : { bindingPath })}
       />
       {props.hint && (
-        <span className="prop-preview" title={translate('structure.row.imported', { file: `${props.hint}.astro` })}>
+        <span className="prop-preview" data-tooltip={translate('structure.row.imported', { file: `${props.hint}.astro` })}>
           {props.hint}
         </span>
       )}
@@ -548,16 +548,16 @@ function RowLabel({
 }) {
   const noteValue = note?.kind === 'comment' ? note.value : undefined;
   return (
-    <span className="label" title={title} style={node.kind === 'text' ? { fontWeight: 400, fontStyle: 'italic' } : {}}>
+    <span className="label" data-tooltip={title} style={node.kind === 'text' ? { fontWeight: 400, fontStyle: 'italic' } : {}}>
       <MarkedLabel label={bindingPath ?? label} words={highlightWords} />
       {snippet !== undefined && (
-        <span className="node-note" title={snippet}>
+        <span className="node-note" data-tooltip={snippet}>
           {' / '}
           <MarkedLabel label={snippet} words={highlightWords} />
         </span>
       )}
       {noteValue !== undefined && (
-        <span className="node-note" title={noteValue.trim()}>
+        <span className="node-note" data-tooltip={noteValue.trim()}>
           {' / '}
           <MarkedLabel label={truncate(noteText(noteValue).replace(/\s+/g, ' '), 44)} words={highlightWords} />
         </span>

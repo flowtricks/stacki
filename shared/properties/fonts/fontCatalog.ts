@@ -1,15 +1,19 @@
-// The online font catalog: Fontsource's public list of families, read once and filtered on the person's own
+// The online font catalogs: a provider's public list of families, read once and filtered on the person's own
 // computer, so what they type is never sent anywhere (the approved plan: "Search downloads a provider's list,
-// then filters it on your device"). The endpoint and its reply are described in docs/fonts.md ("Online search");
-// they are read from Fontsource's documentation and stored test replies, and must be re-checked live whenever
-// Fontsource changes its API. Every field is parsed and bounded here; a reply that is not the expected shape is
-// refused whole, a single odd entry is skipped.
+// then filters it on your device"). Fontsource's list is parsed here; Bunny Fonts', Fontshare's and an Adobe Fonts
+// web project's are parsed in fontProviderCatalogs.ts into the same `CatalogFamily`. The endpoints and their replies
+// are described in docs/fonts.md ("Online search"); they are read from each service's documentation and recorded
+// replies (test/fixtures/fonts/), and must be re-checked live whenever a service changes its API. Every field is
+// parsed and bounded here; a reply that is not the expected shape is refused whole, a single odd entry is skipped.
 import { assert } from '../../core/assert';
 import { FONT_STYLES, type FontStyle } from './fontsContract';
 import { isFamilyName } from './fontNames';
 
-/** The two hosts Stacki contacts for online fonts, and nothing else. */
-export const CATALOG_HOSTS = ['api.fontsource.org', 'cdn.jsdelivr.net'] as const;
+/**
+ * The hosts Stacki contacts for online fonts, and nothing else: Fontsource's list and files, Bunny Fonts' list and
+ * files, Fontshare's list and files, and Adobe Fonts' public description of a web project.
+ */
+export const CATALOG_HOSTS = ['api.fontsource.org', 'cdn.jsdelivr.net', 'fonts.bunny.net', 'api.fontshare.com', 'cdn.fontshare.com', 'typekit.com'] as const;
 
 /** The whole list of families: `[{ id, family, subsets, weights, styles, defSubset, variable, category, type, ... }]`. */
 export const CATALOG_URL = 'https://api.fontsource.org/v1/fonts';
@@ -24,15 +28,38 @@ export const CATALOG_LIMITS = {
   skippedPercentMax: 10,
   subsetsMax: 64,
   weightsMax: 18,
+  /** Faces one Fontshare family lists with their files (its largest had 20 when this was written). */
+  facesMax: 64,
+  /** Pages of Fontshare's list, 100 families each (it had 100 families when this was written). */
+  pagesMax: 20,
+  /** Families one Adobe Fonts web project holds that are read. */
+  projectFamiliesMax: 200,
   /** One face downloaded to preview a family: Latin subsets of one weight are tens of kilobytes. */
   previewBytesMax: 1024 * 1024,
-  /** Families a search shows at once. */
-  resultsMax: 60,
   /** How long a downloaded list is used before it is fetched again. */
   freshMsMax: 24 * 60 * 60 * 1000,
   /** One search, typed. */
   queryCharsMax: 100,
 } as const satisfies Record<string, number>;
+
+/**
+ * How a family's sample is fetched: built from checked parts per provider, never a link taken from a reply.
+ * `fontsource`, `bunny`: the CDN path of one subset, weight and style. `fontshare`: the file keys Fontshare lists
+ * per face (three 32-letter parts of `cdn.fontshare.com/wf/…`). `none`: no sample (an Adobe web project's files are
+ * served only to the project's own sites).
+ */
+export type CatalogPreview =
+  | { readonly kind: 'fontsource' }
+  | { readonly kind: 'bunny' }
+  | { readonly kind: 'fontshare'; readonly faces: readonly FontshareFace[] }
+  | { readonly kind: 'none' };
+
+export interface FontshareFace {
+  readonly weight: number;
+  readonly style: FontStyle;
+  /** `A/B/C`: three runs of 32 capital letters and digits. */
+  readonly key: string;
+}
 
 export interface CatalogFamily {
   /** Fontsource's id, the slug its URLs use: `inter`, `playfair-display`. */
@@ -48,6 +75,9 @@ export interface CatalogFamily {
   readonly category: string;
   /** `google` for the families Google Fonts also serves. */
   readonly google: boolean;
+  readonly preview: CatalogPreview;
+  /** The licence in a short word where the provider says (`ofl`, `itf-ffl`); undefined when it does not. */
+  readonly license: string | undefined;
 }
 
 export interface FontCatalog {
@@ -59,6 +89,15 @@ export interface FontCatalog {
 const ID = /^[a-z0-9][a-z0-9-]{0,99}$/;
 const SUBSET = /^[a-z][a-z0-9-]{0,40}$/;
 const WORD = /^[a-z][a-z0-9-]{0,39}$/;
+const FONTSHARE_KEY = /^[A-Z0-9]{32}\/[A-Z0-9]{32}\/[A-Z0-9]{32}$/;
+
+export function isFontshareKey(value: string): boolean {
+  return FONTSHARE_KEY.test(value);
+}
+
+export function isCategoryWord(value: string): boolean {
+  return WORD.test(value);
+}
 
 export function isCatalogId(value: string): boolean {
   return ID.test(value);
@@ -68,11 +107,11 @@ export function isSubset(value: string): boolean {
   return SUBSET.test(value);
 }
 
-function field(input: object, key: string): unknown {
+export function field(input: object, key: string): unknown {
   return Reflect.get(input, key);
 }
 
-function textList(input: unknown, max: number, valid: (value: string) => boolean): readonly string[] | undefined {
+export function textList(input: unknown, max: number, valid: (value: string) => boolean): readonly string[] | undefined {
   if (!Array.isArray(input) || input.length > max) {
     return undefined;
   }
@@ -81,7 +120,7 @@ function textList(input: unknown, max: number, valid: (value: string) => boolean
   return kept.length === values.length ? [...new Set(kept)] : undefined;
 }
 
-function weightList(input: unknown): readonly number[] | undefined {
+export function weightList(input: unknown): readonly number[] | undefined {
   if (!Array.isArray(input) || input.length === 0 || input.length > CATALOG_LIMITS.weightsMax) {
     return undefined;
   }
@@ -123,28 +162,39 @@ export function parseCatalogFamily(input: unknown): CatalogFamily | undefined {
     variable,
     category: typeof category === 'string' && WORD.test(category) ? category : 'other',
     google: type === 'google',
+    preview: { kind: 'fontsource' },
+    license: undefined,
   };
 }
 
 export type CatalogParse = { readonly kind: 'catalog'; readonly families: readonly CatalogFamily[] } | { readonly kind: 'refused' };
 
-/** The whole list. Refused when it is not a list, is too long, or too many entries are odd to trust the rest. */
+/** Fontsource's whole list. Refused when it is not a list, is too long, or too many entries are odd to trust the rest. */
 export function parseCatalog(input: unknown): CatalogParse {
   if (!Array.isArray(input) || input.length === 0 || input.length > CATALOG_LIMITS.familiesMax) {
     return { kind: 'refused' };
   }
   const entries: readonly unknown[] = input;
+  return collectFamilies(entries, parseCatalogFamily);
+}
+
+/**
+ * Parses each entry of a bounded list, keeping the first of each id. Refused when too many entries are odd to trust
+ * the rest (`skippedPercentMax`), or none is left.
+ */
+export function collectFamilies<T>(entries: readonly T[], parse: (entry: T) => CatalogFamily | undefined): CatalogParse {
+  assert(entries.length <= CATALOG_LIMITS.familiesMax, 'A catalog reply is bounded before it is read');
   const families: CatalogFamily[] = [];
   const ids = new Set<string>();
   for (const entry of entries) {
-    const family = parseCatalogFamily(entry);
+    const family = parse(entry);
     if (family !== undefined && !ids.has(family.id)) {
       ids.add(family.id);
       families.push(family);
     }
   }
   const skipped = entries.length - families.length;
-  if (skipped * 100 > entries.length * CATALOG_LIMITS.skippedPercentMax) {
+  if (families.length === 0 || skipped * 100 > entries.length * CATALOG_LIMITS.skippedPercentMax) {
     return { kind: 'refused' };
   }
   assert(families.length <= CATALOG_LIMITS.familiesMax, 'The catalog is bounded');
@@ -162,7 +212,8 @@ function normalized(value: string): string {
 
 /**
  * The families matching what was typed: names that start with it first, then names with a word that starts with
- * it, then names that contain it, each alphabetical. Empty text lists nothing. Bounded by `resultsMax`.
+ * it, then names that contain it, each alphabetical. Empty text lists nothing. Every match is returned (the
+ * catalog itself is bounded); the screen draws only the rows in view.
  */
 export function searchCatalog(families: readonly CatalogFamily[], query: string, only: 'all' | 'google'): readonly CatalogFamily[] {
   assert(families.length <= CATALOG_LIMITS.familiesMax, 'A search reads a bounded catalog');
@@ -182,7 +233,8 @@ export function searchCatalog(families: readonly CatalogFamily[], query: string,
     }
   }
   ranked.sort((first, second) => first.rank - second.rank || first.family.family.localeCompare(second.family.family));
-  return ranked.slice(0, CATALOG_LIMITS.resultsMax).map((each) => each.family);
+  assert(ranked.length <= families.length, 'A search finds no more than the catalog holds');
+  return ranked.map((each) => each.family);
 }
 
 /** The family a configured name stands for, matched by name; undefined when the catalog has none. */
@@ -191,29 +243,46 @@ export function catalogFamilyNamed(families: readonly CatalogFamily[], name: str
   return families.find((family) => normalized(family.family) === wanted);
 }
 
-export interface PreviewFace {
-  readonly id: string;
-  readonly subset: string;
-  readonly weight: number;
-  readonly style: FontStyle;
-}
+/** One face of a catalog family to draw: the provider's CDN path, built from checked parts. */
+export type PreviewFace =
+  | { readonly kind: 'fontsource' | 'bunny'; readonly id: string; readonly subset: string; readonly weight: number; readonly style: FontStyle }
+  | { readonly kind: 'fontshare'; readonly key: string; readonly weight: number; readonly style: FontStyle };
 
 /**
- * The one file a preview downloads: Fontsource's CDN path `fonts/{id}@latest/{subset}-{weight}-{style}.woff2`.
- * Built here from checked parts, never taken from a reply, so a reply cannot point Stacki anywhere else.
+ * The one file a preview downloads, built here from checked parts, never taken from a reply, so a reply cannot point
+ * Stacki anywhere else. Fontsource: `cdn.jsdelivr.net/fontsource/fonts/{id}@latest/{subset}-{weight}-{style}.woff2`.
+ * Bunny Fonts: `fonts.bunny.net/{id}/files/{id}-{subset}-{weight}-{style}.woff2` (the path its stylesheets name).
+ * Fontshare: `cdn.fontshare.com/wf/{key}.woff2` (the file its list names for that face).
  */
 export function previewUrlOf(face: PreviewFace): string {
-  assert(isCatalogId(face.id), 'A preview names a catalog id');
-  assert(isSubset(face.subset), 'A preview names a character set');
   assert(Number.isSafeInteger(face.weight), 'A preview names a whole weight');
   assert(face.weight >= 1, 'A preview weight is at least 1');
   assert(face.weight <= 1000, 'A preview weight is at most 1000');
-  const url = `https://cdn.jsdelivr.net/fontsource/fonts/${face.id}@latest/${face.subset}-${face.weight}-${face.style}.woff2`;
-  assert(new URL(url).hostname === 'cdn.jsdelivr.net', 'A preview stays on the allowed host');
+  let url: string;
+  switch (face.kind) {
+    case 'fontsource':
+    case 'bunny':
+      assert(isCatalogId(face.id), 'A preview names a catalog id');
+      assert(isSubset(face.subset), 'A preview names a character set');
+      url =
+        face.kind === 'fontsource'
+          ? `https://cdn.jsdelivr.net/fontsource/fonts/${face.id}@latest/${face.subset}-${face.weight}-${face.style}.woff2`
+          : `https://fonts.bunny.net/${face.id}/files/${face.id}-${face.subset}-${face.weight}-${face.style}.woff2`;
+      break;
+    case 'fontshare':
+      assert(isFontshareKey(face.key), 'A preview names a Fontshare file');
+      url = `https://cdn.fontshare.com/wf/${face.key}.woff2`;
+      break;
+    default: {
+      const exhaustive: never = face;
+      return exhaustive;
+    }
+  }
+  assert(isCatalogHostUrl(url), 'A preview stays on the allowed hosts');
   return url;
 }
 
-/** Whether a link is on one of the two allowed hosts, over https. */
+/** Whether a link is on one of the allowed hosts, over https. */
 export function isCatalogHostUrl(url: string): boolean {
   try {
     const parsed = new URL(url);
@@ -237,47 +306,121 @@ export function parseCatalogReply(input: unknown): FontCatalog {
     throw new Error('A catalog is a bounded list');
   }
   const entries: readonly unknown[] = families;
-  const parsed = entries.map((entry) => {
-    if (typeof entry !== 'object' || entry === null) {
-      throw new Error('A catalog family is an object');
-    }
-    const family = parseCatalogFamily({
-      ...entry,
-      defSubset: field(entry, 'defaultSubset'),
-      type: field(entry, 'google') === true ? 'google' : 'other',
-    });
-    if (family === undefined) {
-      throw new Error('A catalog family is well formed');
-    }
-    return family;
-  });
-  return { fetchedMs, families: parsed };
+  return { fetchedMs, families: entries.map(parseCatalogFamilyReply) };
 }
 
-export interface OnlinePreviewRequest {
-  readonly id: string;
-  readonly subset: string;
-  readonly weight: number;
-  readonly style: FontStyle;
+/** One family as the host hands it on, every field checked again. */
+export function parseCatalogFamilyReply(entry: unknown): CatalogFamily {
+  if (typeof entry !== 'object' || entry === null) {
+    throw new Error('A catalog family is an object');
+  }
+  const family = parseCatalogFamily({
+    ...entry,
+    defSubset: field(entry, 'defaultSubset'),
+    type: field(entry, 'google') === true ? 'google' : 'other',
+  });
+  if (family === undefined) {
+    throw new Error('A catalog family is well formed');
+  }
+  const license = field(entry, 'license');
+  if (license !== undefined && (typeof license !== 'string' || !WORD.test(license))) {
+    throw new Error('A licence is a short word');
+  }
+  return { ...family, preview: parsePreview(field(entry, 'preview')), license };
 }
+
+function parsePreview(input: unknown): CatalogPreview {
+  // A host from before previews were per provider sent none: Fontsource's, the only one it had.
+  if (input === undefined) {
+    return { kind: 'fontsource' };
+  }
+  if (typeof input !== 'object' || input === null) {
+    throw new Error('A preview is an object');
+  }
+  const kind = field(input, 'kind');
+  switch (kind) {
+    case 'fontsource':
+    case 'bunny':
+    case 'none':
+      return { kind };
+    case 'fontshare': {
+      const faces = field(input, 'faces');
+      if (!Array.isArray(faces) || faces.length > CATALOG_LIMITS.facesMax) {
+        throw new Error('Fontshare faces are a bounded list');
+      }
+      const listed: readonly unknown[] = faces;
+      return { kind, faces: listed.map(parseFontshareFace) };
+    }
+    default:
+      throw new Error('A preview is of a known kind');
+  }
+}
+
+export function parseFontshareFace(input: unknown): FontshareFace {
+  if (typeof input !== 'object' || input === null) {
+    throw new Error('A Fontshare face is an object');
+  }
+  const weight = field(input, 'weight');
+  const style = FONT_STYLES.find((each) => each === field(input, 'style'));
+  const key = field(input, 'key');
+  if (typeof weight !== 'number' || !Number.isSafeInteger(weight) || weight < 1 || weight > 1000 || style === undefined) {
+    throw new Error('A Fontshare face has a weight and a style');
+  }
+  if (typeof key !== 'string' || !isFontshareKey(key)) {
+    throw new Error('A Fontshare face names its file');
+  }
+  return { weight, style, key };
+}
+
+export type OnlinePreviewRequest = PreviewFace;
 
 export function parseOnlinePreviewRequest(input: unknown): OnlinePreviewRequest {
   if (typeof input !== 'object' || input === null) {
     throw new Error('A preview request is an object');
   }
-  const id = field(input, 'id');
-  const subset = field(input, 'subset');
+  // A caller from before Bunny and Fontshare names no kind: Fontsource's.
+  const kind = field(input, 'kind') ?? 'fontsource';
   const weight = field(input, 'weight');
-  const style = field(input, 'style');
-  if (typeof id !== 'string' || !isCatalogId(id) || typeof subset !== 'string' || !isSubset(subset)) {
-    throw new Error('A preview names a catalog id and a character set');
-  }
+  const style = FONT_STYLES.find((each) => each === field(input, 'style'));
   if (typeof weight !== 'number' || !Number.isSafeInteger(weight) || weight < 1 || weight > 1000) {
     throw new Error('A preview names a weight');
   }
-  const found = FONT_STYLES.find((each) => each === style);
-  if (found === undefined) {
+  if (style === undefined) {
     throw new Error('A preview names a style');
   }
-  return { id, subset, weight, style: found };
+  if (kind === 'fontshare') {
+    const key = field(input, 'key');
+    if (typeof key !== 'string' || !isFontshareKey(key)) {
+      throw new Error('A Fontshare preview names its file');
+    }
+    return { kind, key, weight, style };
+  }
+  if (kind !== 'fontsource' && kind !== 'bunny') {
+    throw new Error('A preview is of a known provider');
+  }
+  const id = field(input, 'id');
+  const subset = field(input, 'subset');
+  if (typeof id !== 'string' || !isCatalogId(id) || typeof subset !== 'string' || !isSubset(subset)) {
+    throw new Error('A preview names a catalog id and a character set');
+  }
+  return { kind, id, subset, weight, style };
+}
+
+/** The face of a catalog family a sample downloads; undefined when the provider has no sample for it. */
+export function previewFaceOf(family: CatalogFamily, weight: number, style: FontStyle): PreviewFace | undefined {
+  switch (family.preview.kind) {
+    case 'fontsource':
+    case 'bunny':
+      return { kind: family.preview.kind, id: family.id, subset: family.defaultSubset, weight, style };
+    case 'fontshare': {
+      const face = family.preview.faces.find((each) => each.weight === weight && each.style === style);
+      return face === undefined ? undefined : { kind: 'fontshare', key: face.key, weight, style };
+    }
+    case 'none':
+      return undefined;
+    default: {
+      const exhaustive: never = family.preview;
+      return exhaustive;
+    }
+  }
 }

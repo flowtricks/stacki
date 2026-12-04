@@ -8,7 +8,7 @@
 //     things apart with backgrounds, never edges;
 //   - transparent and the faint text colour at rest, the hover fill when hovered, purple on a purple wash while
 //     pressed (the colour a binding is written in), 0.4 opacity when disabled, a ring on keyboard focus;
-//   - named by its label and titled by its tip, `aria-pressed` only on a switch;
+//   - named by its label and tipped (data-tooltip) by its tip, `aria-pressed` only on a switch;
 // and in a header row next to a file chip (the MCP header, drawn by the real McpHeader) its middle is the row's middle.
 // The window is 480px wide, under the 760px at which the Settings editors (`.seo`) grow their buttons to 44px for touch;
 // the `{}` keeps the reference's size there too.
@@ -42,14 +42,14 @@ const PRESSED_COLOUR = 'rgb(146, 116, 255)';
 const PRESSED_FILL = 'rgba(146, 116, 255, 0.16)';
 
 // Every place the button is drawn, by the id of its host. `props` is the reference the others are held to.
-const PLACES = ['props', 'header', 'seo-header', 'settings-row', 'dialog-head', 'modal-footer', 'data-edit', 'site-source'];
+const PLACES = ['props', 'header', 'seo-header', 'settings-row', 'dialog-head', 'modal-footer', 'data-edit'];
 const BASE_SHEETS = ['src/features/style/tokens.css', 'src/app/styles.css'];
 const FEATURE_SHEETS = [
   'src/ui/seo/seo.css',
   'src/ui/settingsList/settingsList.css',
   'src/features/projectSettings/projectSettings.css',
   'src/features/projectSettings/mcp.css',
-  'src/features/siteSettings/siteSettings.css',
+  'src/features/configOptions/configOptions.css',
   'src/features/props/dataHome/dataEditRow.css',
   'src/features/pages/pageTemplate.css',
   'src/features/pages/pageSettings.css',
@@ -129,12 +129,6 @@ function markup(pageDirectory) {
       element('button', { type: 'button', className: 'dp-edit-main' }, 'Edit'),
       ...states({ className: 'dp-edit-code' }),
     ),
-    'site-source': element(
-      'div',
-      { className: 'site-source' },
-      element('span', { className: 'site-file' }, 'astro.config.mjs'),
-      ...states({ className: 'site-source-code' }),
-    ),
     // The Robots, Sitemap and Packages headers sit inside `.seo`, whose narrow-window rule grows every button to 44px.
     'seo-header': element(
       'div',
@@ -198,7 +192,7 @@ async function measure(page) {
       radius: style.borderRadius,
       border: ['Top', 'Right', 'Bottom', 'Left'].map((side) => style['border' + side + 'Width']).join(' '),
       outline: style.outlineStyle,
-      title: button.getAttribute('title'),
+      title: button.getAttribute('data-tooltip'),
       label: button.getAttribute('aria-label'),
       pressed: button.getAttribute('aria-pressed'),
       disabled: button.disabled,

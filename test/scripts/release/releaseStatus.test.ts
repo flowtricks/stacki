@@ -83,7 +83,7 @@ test('parseCheckRuns reads gh output and turns every malformed shape into a fail
 });
 
 test('parseCheckJobs reads the jobs object and rejects missing or malformed jobs', () => {
-  const good = parseCheckJobs('{"jobs":[{"name":"policy","status":"completed","conclusion":"success"},{"name":"test (windows-latest)","status":"queued","conclusion":""}]}');
+  const good = parseCheckJobs('{"jobs":[{"name":"policy","status":"completed","conclusion":"success"},{"name":"test windows risk (windows-latest)","status":"queued","conclusion":""}]}');
   assert.ok(good.ok);
   assert.equal(good.value.length, 2);
   assert.equal(good.value[1]?.conclusion, undefined);
@@ -125,12 +125,19 @@ test('versionOnlyDelta allows exactly the version files and release notes', () =
   assert.equal(versionOnlyDelta(['./package.json']).allowed, false, 'paths are compared exactly');
 });
 
-test('checkJobProblems demands every required job, so a dropped platform is not green', () => {
+test('checkJobProblems demands every job of the release gate, so a dropped Windows risk job is not green', () => {
+  assert.deepEqual(REQUIRED_CHECK_JOBS, ['policy', 'test static (ubuntu-latest)', 'test windows risk (windows-latest)']);
   assert.deepEqual(checkJobProblems(greenJobs), []);
-  assert.deepEqual(checkJobProblems(greenJobs.slice(0, 3)), ['test (windows-latest): missing from the run']);
-  const red = greenJobs.map((job) => (job.name === 'test (macos-latest)' ? { ...job, conclusion: 'failure' } : job));
-  assert.deepEqual(checkJobProblems(red), ['test (macos-latest): failure']);
+  assert.deepEqual(checkJobProblems(greenJobs.slice(0, 2)), ['test windows risk (windows-latest): missing from the run']);
+  const red = greenJobs.map((job) => (job.name === 'test static (ubuntu-latest)' ? { ...job, conclusion: 'failure' } : job));
+  assert.deepEqual(checkJobProblems(red), ['test static (ubuntu-latest): failure']);
+  const cancelled = greenJobs.map((job) => (job.name === 'policy' ? { ...job, conclusion: undefined, status: 'in_progress' } : job));
+  assert.deepEqual(checkJobProblems(cancelled), ['policy: in_progress']);
+  assert.deepEqual(checkJobProblems([...greenJobs, greenJobs[2] ?? { name: '', status: '', conclusion: undefined }]), ['test windows risk (windows-latest): listed 2 times']);
   assert.equal(checkJobProblems([]).length, REQUIRED_CHECK_JOBS.length);
+  // A run of the old layout (full suite in check.yml) is not the release gate: its jobs do not count.
+  const oldLayout = ['policy', 'test (ubuntu-latest)', 'test (macos-latest)', 'test (windows-latest)'].map((name) => ({ name, status: 'completed', conclusion: 'success' }));
+  assert.deepEqual(checkJobProblems(oldLayout), ['test static (ubuntu-latest): missing from the run', 'test windows risk (windows-latest): missing from the run']);
 });
 
 test('READY when check.yml is green on the exact SHA', () => {
@@ -163,11 +170,11 @@ test('NOT READY when no green run exists in range', () => {
 });
 
 test('NOT READY when the exact run failed, even if an older run was green', () => {
-  const failed = greenJobs.map((job) => (job.name === 'test (windows-latest)' ? { ...job, conclusion: 'failure' } : job));
+  const failed = greenJobs.map((job) => (job.name === 'test windows risk (windows-latest)' ? { ...job, conclusion: 'failure' } : job));
   const base = { run: run(GREEN_BASE, 'completed', 'success'), jobs: greenJobs, distance: 1, deltaPaths: ['package.json'] };
   const verdict = assessReadiness(facts({ base, exact: { run: run(HEAD, 'completed', 'failure', 4), jobs: failed } }));
   assert.equal(verdict.ready, false);
-  assert.match(verdict.text, /test \(windows-latest\): failure/);
+  assert.match(verdict.text, /test windows risk \(windows-latest\): failure/);
 });
 
 test('NOT READY when a successful run lacks a required job', () => {

@@ -135,7 +135,7 @@ test('obsolete reads cannot replace the selected ' + 'collection and unreadable 
     });
     await act(async () => state.reads[2].reject(new Error('cannot read')));
     assert.match(toastMessages(), /cannot read/);
-    assert.ok(document.querySelector('[title="New item"]') === null);
+    assert.ok(document.querySelector('[data-tooltip="New item"]') === null);
     assert.ok(document.querySelector('.cms-items .primary') === null);
     assert.equal(state.writes.length, 0);
   } finally {

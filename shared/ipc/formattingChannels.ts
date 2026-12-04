@@ -2,12 +2,11 @@
 // and ipcResults.ts read only this file, so Studio, which vendors those and never formats, carries no more of the
 // formatting contract than this; the reply parsers and the run bounds are in formatting.ts, which re-exports this.
 
-import { object, pathText, text } from '../core/boundary';
+import { object, pathText } from '../core/boundary';
 import type { Result } from '../core/result';
 import type { CodeStyle, FormatterId } from '../properties/formatting/formatterRegistry';
 import type { FormattingSetting } from '../properties/formatting/formattingSetting';
 import type { FormatterDetection, PrettierAstroState, ResolvedFormatter } from '../properties/formatting/formattingTypes';
-import { parseExplorerPath } from './fileExplorer';
 
 export const FORMAT_ERROR_CODES = [
   'no-project',
@@ -51,7 +50,6 @@ export interface FormatInfo {
 const project = { projectPath: pathText };
 
 export const FORMATTING_PAYLOADS = {
-  'format:text': object({ ...project, path: parseExplorerPath, text }),
   'format:info': object({ ...project }),
   'format:addAstroSupport': object({ ...project }),
 } as const;
@@ -64,7 +62,6 @@ export type AstroSupportReply = Result<
 >;
 
 export interface FormattingResults {
-  readonly 'format:text': FormatTextReply;
   readonly 'format:info': FormatInfo;
   readonly 'format:addAstroSupport': AstroSupportReply;
 }

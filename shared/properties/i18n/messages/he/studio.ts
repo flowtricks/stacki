@@ -66,8 +66,6 @@ export const messages = {
   'studio.components.createInSource': 'יש ליצור תבניות רכיבים במקור הפרויקט.',
   'studio.dataFile.tooLarge': 'הקובץ הזה גדול מדי לשמירה מ־Studio (עד {size} MB)',
   'studio.draft.queueFull': 'תור שמירת הטיוטות מלא. יש להפסיק להקליד ולנסות שוב.',
-  'studio.format.action': 'עיצוב',
-  'studio.format.unavailable': 'העיצוב רץ באפליקציית Stacki, עם המעצב של הפרויקט עצמו.',
   'studio.gateway.unavailable': 'ה־Studio עדיין לא זמין. הגדרת הפריסה עדיין מתבצעת.',
   'studio.header.backToPage': 'חזרה לדף',
   'studio.header.goToSelection': 'מעבר לבחירה של {name}',

@@ -58,7 +58,7 @@ export default function BackgroundSection(props: Props) {
           className="embed-editor_icon-btn"
           onClick={stack.addLayer}
           disabled={busy}
-          title={translate('style.backgroundSection.addLayer')}
+          data-tooltip={translate('style.backgroundSection.addLayer')}
           aria-label={translate('style.backgroundSection.addBackgroundLayer')}
         >
           <PlusIcon />

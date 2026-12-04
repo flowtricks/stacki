@@ -487,7 +487,7 @@ function MarketplaceRow(props: {
           <button
             type="button"
             className="apps-icon-button"
-            title={translate('apps.market.appDetails')}
+            data-tooltip={translate('apps.market.appDetails')}
             aria-label={translate('apps.details.popupLabel', { name: app.name })}
             aria-haspopup="dialog"
             onClick={() => setDetailsOpen(true)}
@@ -535,7 +535,7 @@ function MarketplaceAction(props: {
     <button
       type="button"
       className="apps-button primary apps-market-install"
-      title={
+      data-tooltip={
         tooOld === undefined
           ? translate('apps.market.installTip', { name: props.app.name, version: latest.version, hash: latest.sha256.slice(0, 12) })
           : translateDescribed(tooOld)

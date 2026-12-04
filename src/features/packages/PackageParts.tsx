@@ -47,7 +47,7 @@ export function PackageParts({
   }
   const shown = partsMatching(parts, query);
   return (
-    <div className="packages-parts" data-parts="">
+    <div className="packages-parts" data-parts="" data-plain="file">
       {parts.length > PARTS_FILTER_FROM && (
         <SearchField
           label={translate('packages.details.filterParts')}

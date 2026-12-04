@@ -68,7 +68,7 @@ const TREE = dataTree({ frontmatter: "const title = 'Home';", collections: [{ na
 const PROJECT = 'Project data (not imported)';
 const headings = () => [...document.querySelectorAll('.dp-section')];
 const heading = (text) => headings().find((element) => element.querySelector('.dp-section-heading')?.textContent === text);
-const rowPaths = () => [...document.querySelectorAll('.dp-row')].map((row) => row.getAttribute('title').split(' — ')[0]);
+const rowPaths = () => [...document.querySelectorAll('.dp-row')].map((row) => row.getAttribute('data-tooltip').split(' — ')[0]);
 const click = (element) => act(async () => element.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })));
 const press = (element, key) => act(async () => element.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key, bubbles: true })));
 const search = (value) =>
@@ -192,7 +192,7 @@ test('an imported function is dimmed, says why, and picks nothing', async () => 
   const root = await mount({ tree, current: undefined, onPick: (picked) => picks.push(picked) });
   const row = [...document.querySelectorAll('.dp-row')].find((element) => element.querySelector('.dp-key')?.textContent === 'slotContent');
   assert.equal(row.getAttribute('aria-disabled'), 'true');
-  assert.match(row.getAttribute('title'), /slotContent is a function: call it in the frontmatter/);
+  assert.match(row.getAttribute('data-tooltip'), /slotContent is a function: call it in the frontmatter/);
   assert.match(row.textContent, /function · @\/utils\/slots\.ts/);
   await click(row);
   assert.deepEqual(picks, [], 'a function is not bound');

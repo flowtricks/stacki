@@ -116,7 +116,7 @@ test('a chip showing all its text keeps its native title', async () => {
   await hover(short);
   await rest();
   assert.equal(tip(), undefined);
-  assert.equal(short.title, SHORT);
+  assert.equal(short.getAttribute('data-tooltip'), SHORT);
   await unmount();
 });
 

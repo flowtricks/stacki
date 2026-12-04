@@ -1,15 +1,13 @@
 // "Add Astro support to Prettier", the one-click fix for the main file type of every Stacki project (docs/formatting.md,
 // "Astro files"). Main installs `prettier-plugin-astro` with the project's package manager and registers it in the
 // project's config; a config written as code is not edited, and its lines are shown in the app's own dialog to copy.
-// The Format button's menu and the shortcut's toast both call this. Every outcome is a toast or that dialog.
+// A Format that meets an `.astro` file Prettier cannot read yet offers this on its toast (useCodeFormat.ts).
 import type { Translator } from '../../lib/i18n/localeContext';
-import { addAstroSupport } from '../../ipc/codeFormatBridge';
+import { addAstroSupport } from '../../ipc/formattingBridge';
 import { CodeBlock } from '../CodeBlock';
 import { confirmDialog } from '../ConfirmDialog';
 import { reportActionToast } from '../errorNotices';
 import { refreshProjectFormatting } from './projectFormatting';
-import type { FormatBlocker } from './formatCode';
-import { astroSupportActionText, formatBlockerText } from './formatMessages';
 
 /** True when Prettier can now format `.astro` files: the caller formats then. */
 export async function runAddAstroSupport(projectPath: string, translate: Translator): Promise<boolean> {
@@ -50,14 +48,17 @@ export async function runAddAstroSupport(projectPath: string, translate: Transla
   return false;
 }
 
-/**
- * What a press of Format says when it cannot format: the reason as a toast, with the one-click fix on it when the
- * file is `.astro` and Prettier lacks its plugin (`retry` formats once the fix is in).
- */
-export function reportFormatBlocker(blocker: FormatBlocker, projectPath: string | undefined, translate: Translator, retry: () => void): void {
-  const recovery =
-    blocker.kind === 'astro-support' && projectPath !== undefined
-      ? [{ label: astroSupportActionText(translate), run: () => runAddAstroSupport(projectPath, translate).then((added) => (added ? retry() : undefined)) }]
-      : [];
-  reportActionToast(formatBlockerText(translate, blocker), 'info', recovery, { key: 'code-format' });
+/** The toast for an `.astro` file Prettier cannot read yet, with the fix on it; `retry` formats once the fix is in. */
+export function reportAstroSupportNeeded(projectPath: string, translate: Translator, retry: () => void): void {
+  reportActionToast(
+    translate('formatting.reason.astroSupport'),
+    'info',
+    [
+      {
+        label: translate('formatting.action.addAstroSupport'),
+        run: () => runAddAstroSupport(projectPath, translate).then((added) => (added ? retry() : undefined)),
+      },
+    ],
+    { key: 'code-format' },
+  );
 }

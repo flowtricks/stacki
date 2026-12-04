@@ -52,7 +52,7 @@ export default function ListFieldRow(props: ListFieldRowProps) {
       <button
         type="button"
         className="ghost list-field-remove"
-        title={translate('ui.remove')}
+        data-tooltip={translate('ui.remove')}
         aria-label={props.removeLabel}
         disabled={props.removeDisabled}
         onClick={props.onRemove}

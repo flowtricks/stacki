@@ -97,7 +97,7 @@ const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/
        await js("document.querySelector('.u-select-button').click(); true");
        await waitFor({ what: 'list open', read: () => js("document.querySelector('.u-select-list') !== null"), until: (open) => open });
        await waitFor({ what: 'motion settled', read: () => js(MOTION_SETTLED_EXPRESSION), until: (still) => still });
-       const rows = await js(\`[...document.querySelectorAll('.u-select-list [role=option]')].filter((r) => r.title).map((r) => ({ title: r.title, text: r.textContent, icon: r.querySelector('.u-select-icon svg')?.outerHTML ?? '' }))\`);
+       const rows = await js(\`[...document.querySelectorAll('.u-select-list [role=option]')].filter((r) => (r.dataset.tooltip || '')).map((r) => ({ title: (r.dataset.tooltip || ''), text: r.textContent, icon: r.querySelector('.u-select-icon svg')?.outerHTML ?? '' }))\`);
        const shots = process.env.STACKI_DROPDOWN_SHOTS;
        if (shots) {
          await js('new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))');

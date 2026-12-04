@@ -22,6 +22,7 @@ const { buildSync } = require('esbuild');
 const { JSDOM } = require('jsdom');
 const { ROOT, repoPath } = require('../../helpers/sources.js');
 const { installPopupDOM } = require('../../helpers/popupDom.js');
+const { waitFor } = require('../../helpers/waitFor.js');
 const { parsePage } = require('#dist/electron/parse/astroParser.js');
 
 const directory = repoPath('node_modules/.stacki-test/frontmatter-manager');
@@ -292,7 +293,8 @@ test('Edit code opens the code editor at the declaration line', async () => {
   await act(async () => kebab.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })));
   const edit = [...document.querySelectorAll('.more-menu-item')].find((node) => node.textContent === 'Edit code');
   await act(async () => edit.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })));
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  // The menu hands the line to the host after the click's own task: wait for the host to be asked, not a guessed pause.
+  await act(async () => waitFor({ what: 'the host asked to open the code', read: () => lines.length, until: (count) => count > 0 }));
   assert.deepEqual(lines, [6], 'services is declared on line 6 of the frontmatter');
   await act(async () => root.unmount());
 });
@@ -350,7 +352,8 @@ test("Go to file opens the imported module on the called function's declaration"
   await act(async () => kebab.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })));
   const go = [...document.querySelectorAll('.more-menu-item')].find((node) => node.textContent === 'Go to file');
   await act(async () => go.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })));
-  await act(async () => new Promise((resolve) => setTimeout(resolve, 50)));
+  // Go to file resolves and reads the module through the host's promises first: wait for the file to be opened.
+  await act(async () => waitFor({ what: 'the host asked to open the module', read: () => opened.length, until: (count) => count > 0 }));
   assert.deepEqual(opened, [{ path: 'src/utils/content.ts', at: { line: 3, lineLast: 5 } }]);
   await act(async () => root.unmount());
 });
@@ -365,7 +368,11 @@ test('a list opens and closes from its row, by the pointer and by the keyboard; 
   // The data picker's ask in an earlier test opened `options` (an ask opens what it names), and that is remembered for
   // the session: closed by its chevron first. A list nobody opened starts closed (the code variable test's `species`).
   if (open()) {
-    await act(async () => row().querySelector('.fm-row-grip').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })));
+    await act(async () =>
+      row()
+        .querySelector('.fm-row-grip')
+        .dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })),
+    );
   }
   assert.equal(open(), false, 'closed');
   assert.equal(row().getAttribute('aria-expanded'), 'false');

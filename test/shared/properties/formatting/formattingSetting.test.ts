@@ -16,7 +16,7 @@ import { METADATA_FILES, validateMetadata } from '#dist/shared/properties/projec
 test('absent and minimal files are the defaults', () => {
   assert.deepEqual(parseFormattingSource(undefined), { ok: true, value: FORMATTING_SETTING_DEFAULT });
   assert.deepEqual(parseFormattingSource('{ "version": 1 }'), { ok: true, value: FORMATTING_SETTING_DEFAULT });
-  assert.deepEqual(FORMATTING_SETTING_DEFAULT, { formatter: 'project', formatOnSave: false });
+  assert.deepEqual(FORMATTING_SETTING_DEFAULT, { formatter: 'project' });
 });
 
 test('each bad shape is refused with its code', () => {
@@ -27,7 +27,8 @@ test('each bad shape is refused with its code', () => {
     ['{ "version": 2 }', 'unsupported-version'],
     ['{ "formatter": "prettier" }', 'unsupported-version'],
     ['{ "version": 1, "formatter": "dprint" }', 'invalid-formatter'],
-    ['{ "version": 1, "formatOnSave": "yes" }', 'invalid-format-on-save'],
+    // Format on save is the person's app preference, never the project's.
+    ['{ "version": 1, "formatOnSave": true }', 'unknown-key'],
     ['{ "version": 1, "tabWidth": 4 }', 'unknown-key'],
     [`{ "version": 1, "x": "${'y'.repeat(5000)}" }`, 'too-large'],
   ];
@@ -41,16 +42,14 @@ test('each bad shape is refused with its code', () => {
 
 test('every choice round-trips, and the default writes only the version', () => {
   for (const formatter of FORMATTER_CHOICES) {
-    for (const formatOnSave of [true, false]) {
-      const source = serializeFormattingSetting({ formatter, formatOnSave });
-      assert.deepEqual(parseFormattingSource(source), { ok: true, value: { formatter, formatOnSave } });
-    }
+    const source = serializeFormattingSetting({ formatter });
+    assert.deepEqual(parseFormattingSource(source), { ok: true, value: { formatter } });
   }
   assert.equal(serializeFormattingSetting(FORMATTING_SETTING_DEFAULT), '{\n  "version": 1\n}\n');
 });
 
 test('the metadata transport knows the file and refuses what the parser refuses', () => {
   assert.equal(METADATA_FILES.formatting, '.stacki/formatting.json');
-  assert.doesNotThrow(() => validateMetadata('formatting', '{ "version": 1, "formatter": "biome", "formatOnSave": true }'));
+  assert.doesNotThrow(() => validateMetadata('formatting', '{ "version": 1, "formatter": "biome" }'));
   assert.throws(() => validateMetadata('formatting', '{ "version": 1, "formatter": "gofmt" }'), /unknown formatter/);
 });

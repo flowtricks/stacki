@@ -57,7 +57,7 @@ export function LinkedSetting(props: {
         className="loop-linked-bar"
         aria-haspopup="menu"
         aria-expanded={panel !== undefined}
-        title={translate('props.loop.binding.comesFrom', { title, name: home.key })}
+        data-tooltip={translate('props.loop.binding.comesFrom', { title, name: home.key })}
         onClick={() => setPanel(panel === undefined ? 'menu' : undefined)}
       >
         <span className="loop-linked-icon">{settingIcon(setting)}</span>
@@ -155,7 +155,7 @@ function PropertySettings(props: {
           type="button"
           className="loop-settings-remove"
           aria-label={translate('props.loop.binding.closeSettings')}
-          title={translate('ui.close')}
+          data-tooltip={translate('ui.close')}
           onClick={props.onClose}
         >
           <CloseIcon size={12} />

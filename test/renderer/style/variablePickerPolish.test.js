@@ -113,7 +113,7 @@ const check = (what, condition, detail) => {
   check('the input has an accessible name', !!input?.getAttribute('aria-label'));
   check(
     'the options button follows the search, named and with a tooltip',
-    !!document.querySelector('.embed-editor_varpicker-searchrow .embed-editor_varpicker-options[aria-label="View options"][title="View options"]'),
+    !!document.querySelector('.embed-editor_varpicker-searchrow .embed-editor_varpicker-options[aria-label="View options"][data-tooltip="View options"]'),
   );
   await act(async () => root.unmount());
 

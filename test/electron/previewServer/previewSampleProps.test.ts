@@ -55,6 +55,18 @@ test('an unreadable named type falls back to a generic bag, a plural to a list o
   assert.equal(Array.isArray(props['cards']), true);
 });
 
+test('a collection entry, a Date and a picture typed as such are sampled in the shape Astro hands over', () => {
+  const source = component('  clinic: CollectionEntry<"clinics">;\n  opens: Date;\n  photo: ImageMetadata;');
+  const { props, unsampled } = sampleInputs(readPropModel(source), 'Hours', 'required');
+  assert.deepEqual(unsampled, []);
+  // Compared as JSON: a sample is plain data, and its shape is what the component reads.
+  const clinic = JSON.stringify(props['clinic']);
+  assert.match(clinic, /^\{"id":"sample","collection":"clinics","data":\{"id":"sample","title":"Hours",/);
+  assert.match(clinic, /"href":"#"/);
+  assert.equal(props['opens'], '2025-01-15');
+  assert.deepEqual(props['photo'], { src: SAMPLE_IMAGE_URL, width: 1200, height: 800, format: 'svg' });
+});
+
 test('an imported interface is resolved through tsconfig paths and sampled', () => {
   const root = path.resolve('/project');
   const files = new Map<string, string>([

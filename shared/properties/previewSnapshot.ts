@@ -13,7 +13,7 @@ import { assert } from '../core/assert';
 /** Bounds of a snapshot, stated once: the page enforces them while capturing, the parser again on arrival. */
 export const PREVIEW_SNAPSHOT_LIMITS = {
   /** The attempt labels a page reports (previewAttemptLabels), so a message names one of a few words. */
-  attemptsMax: 4,
+  attemptsMax: 6,
   /** One snapshot's markup. A cache policy, not a limit on any project file: a larger render is shown live instead. */
   htmlCharsMax: 3_000_000,
   /** A rendered box's side, in CSS pixels; a stage cannot be wider than the 1200 px layout, but may be tall. */
@@ -23,8 +23,16 @@ export const PREVIEW_SNAPSHOT_LIMITS = {
   reasonCharsMax: 500,
 } as const;
 
-/** The order a page tries to render a component in; the first that renders wins. */
-export const PREVIEW_ATTEMPT_LABELS = ['authored', 'sample', 'sample-minimal', 'sample-bare'] as const;
+/**
+ * The order a page tries to render a component in; the first that renders wins. `authored` is the project's insertion
+ * recipe (.stacki/components.json): the preview shows what inserting the component writes. `defaults` is the component
+ * with nothing set, so its own prop defaults draw it, and sample values only for required props nothing else gives.
+ * `instance` is the first real use on a page. The `sample` attempts are the ones "Try with sample data" draws.
+ */
+export const PREVIEW_ATTEMPT_LABELS = ['authored', 'defaults', 'instance', 'sample', 'sample-minimal', 'sample-bare'] as const;
+
+/** The attempts "Try with sample data" keeps: the project's own inputs are skipped, sample data draws the component. */
+export const SAMPLE_ATTEMPT_LABELS: readonly PreviewAttemptLabel[] = ['sample', 'sample-minimal', 'sample-bare'];
 export type PreviewAttemptLabel = (typeof PREVIEW_ATTEMPT_LABELS)[number];
 
 /**

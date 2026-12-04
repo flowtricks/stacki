@@ -22,7 +22,7 @@ export default function BranchActions({ branch, current, trunk, onMerge, onDelet
       {onMerge && (
         <button
           className="row-action merge"
-          title={translate('git.branch.mergeInto', { branch, current })}
+          data-tooltip={translate('git.branch.mergeInto', { branch, current })}
           aria-label={translate('git.branch.mergeInto', { branch, current })}
           disabled={disabled}
           onClick={(event) => {
@@ -36,7 +36,7 @@ export default function BranchActions({ branch, current, trunk, onMerge, onDelet
       {branch !== trunk && onDelete && (
         <button
           className="row-action branch-action"
-          title={translate('git.branch.delete', { branch })}
+          data-tooltip={translate('git.branch.delete', { branch })}
           aria-label={translate('git.branch.delete', { branch })}
           disabled={disabled}
           onClick={(event) => {

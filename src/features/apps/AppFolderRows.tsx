@@ -33,7 +33,7 @@ export function BrokenAppRow({ broken, projectPath }: { readonly broken: AppFold
             <span className="apps-row-name">
               <span className="apps-row-title">{broken.folder}</span>
             </span>
-            <span className="apps-row-description" title={translateDescribed(broken)}>
+            <span className="apps-row-description" data-tooltip={translateDescribed(broken)}>
               {translateDescribed(broken)}
             </span>
           </span>
@@ -43,7 +43,7 @@ export function BrokenAppRow({ broken, projectPath }: { readonly broken: AppFold
             <button
               type="button"
               className="apps-icon-button"
-              title={translate('apps.folder.showInFinder')}
+              data-tooltip={translate('apps.folder.showInFinder')}
               aria-label={translate('apps.folder.showNamedInFinder', { name: broken.folder })}
               onClick={() => void revealAppFolder(projectPath, broken.folder)}
             >
@@ -105,7 +105,7 @@ export function AppServicesSection({ app }: { readonly app: AppSummary }) {
       <AppDetailsList label={translate('apps.services.listLabel', { name: app.manifest.name })}>
         {network.map((entry) => (
           <AppDetailsItem key={`host:${entry.host}`} label={<CodeInline text={entry.host} />} title={entry.host} tone="warning">
-            <span className="apps-details-muted" title={entry.purpose}>
+            <span className="apps-details-muted" data-tooltip={entry.purpose}>
               {entry.purpose}
             </span>
           </AppDetailsItem>

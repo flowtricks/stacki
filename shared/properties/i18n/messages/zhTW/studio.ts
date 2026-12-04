@@ -66,8 +66,6 @@ export const messages = {
   'studio.components.createInSource': '請在專案原始碼中建立元件範本。',
   'studio.dataFile.tooLarge': '此檔案過大，無法從 Studio 儲存（上限 {size} MB）',
   'studio.draft.queueFull': '草稿儲存佇列已滿。請暫停輸入後重試。',
-  'studio.format.action': '格式化',
-  'studio.format.unavailable': '格式化在 Stacki 應用程式中執行，使用專案自己的格式化工具。',
   'studio.gateway.unavailable': 'Studio 尚無法使用。部署設定仍在進行中。',
   'studio.header.backToPage': '返回頁面',
   'studio.header.goToSelection': '前往 {name} 的選取項目',

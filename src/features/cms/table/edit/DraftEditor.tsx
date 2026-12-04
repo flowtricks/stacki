@@ -90,7 +90,7 @@ export function DraftEditor(props: {
         {body}
       </div>
       <div className="cms-grid-draft-foot">
-        <button type="button" className="primary" onClick={save} title={translate('cmsGrid.edit.doneHint')}>
+        <button type="button" className="primary" onClick={save} data-tip={translate('cmsGrid.edit.doneHint')}>
           {translate('cms.settings.done')}
         </button>
       </div>

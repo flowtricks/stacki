@@ -109,7 +109,7 @@ function ProvenanceItem({
         ) : (
           <code className="embed-editor_provenance-sel">{contributor.display ?? contributor.selectorText}</code>
         )}
-        <span className="embed-editor_provenance-val" title={rawValue}>
+        <span className="embed-editor_provenance-val" data-tooltip={rawValue}>
           {rawValue}
         </span>
       </div>
@@ -169,7 +169,7 @@ function ProvenanceOrigin({ contributor, nav }: { contributor: Contributor; nav:
     <span
       className={`embed-editor_provenance-embed ${componentClass}`}
       role="button"
-      title={translate('style.provenanceList.selectOnCanvas', { name: embedName })}
+      data-tooltip={translate('style.provenanceList.selectOnCanvas', { name: embedName })}
       onClick={(event) => {
         event.stopPropagation();
         nav.open(embedKey);

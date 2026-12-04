@@ -407,7 +407,7 @@ test('the attributes prop is a row with its connections and defaults, saved as e
   const attributesRow = document.querySelector('.property-attributes-row .property-row-main');
   assert.match(attributesRow.textContent, /^rest/);
   assert.match(attributesRow.textContent, /Attributes · 2 elements/);
-  assert.equal(attributesRow.title, 'Extra link attributes');
+  assert.equal(attributesRow.getAttribute('data-tooltip'), 'Extra link attributes');
   assert.equal(document.querySelectorAll('.property-list .property-row').length, 1, 'the rest binding is not a declared prop row');
   await panel.click(attributesRow);
   const editor = document.querySelector('.property-attributes-editor');

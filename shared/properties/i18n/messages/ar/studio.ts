@@ -67,8 +67,6 @@ export const messages = {
   'studio.components.createInSource': 'أنشئ قوالب المكوّنات في مصدر المشروع.',
   'studio.dataFile.tooLarge': 'هذا الملف كبير جدًا للحفظ من Studio (الحد الأقصى {size} ميغابايت)',
   'studio.draft.queueFull': 'طابور حفظ المسودات ممتلئ. توقف عن الكتابة وأعد المحاولة.',
-  'studio.format.action': 'تنسيق',
-  'studio.format.unavailable': 'يعمل التنسيق داخل تطبيق Stacki، باستخدام منسّق المشروع نفسه.',
   'studio.gateway.unavailable': 'Studio غير متاح بعد. إعداد النشر لا يزال جاريًا.',
   'studio.header.backToPage': 'العودة إلى الصفحة',
   'studio.header.goToSelection': 'الانتقال إلى تحديد {name}',

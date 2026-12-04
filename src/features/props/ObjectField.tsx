@@ -5,7 +5,7 @@ import type { ObjectRow } from './arrayValue';
 import { assert } from '../../../shared/core/assert';
 import { LIMITS } from '../../../shared/core/limits';
 import ListField from './ListField';
-import SegSwitch from './SegSwitch';
+import SegSwitch from '../../ui/SegSwitch';
 import { commitInPlace } from '../../ui/commitInPlace';
 
 // A prop whose value is an object, edited as the fields it holds.
@@ -52,7 +52,7 @@ interface RowProps {
 function ObjectRowField(props: RowProps) {
   return (
     <div className="object-field-row">
-      <span className="object-field-key" title={props.field.key}>
+      <span className="object-field-key" data-tooltip={props.field.key}>
         {props.field.key}
       </span>
       <ObjectRowControl {...props} />

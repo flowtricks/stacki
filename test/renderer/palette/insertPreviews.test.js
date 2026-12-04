@@ -113,7 +113,12 @@ async function setup(options = {}) {
   const output = repoPath('node_modules/.stacki-test/insert-previews.cjs');
   fs.mkdirSync(path.dirname(output), { recursive: true });
   esbuild.buildSync({
-    entryPoints: [repoPath('src/features/palette/InsertSearch.tsx')],
+    // The palette and the toast channel in one bundle, so a test sees the toasts the palette reports.
+    stdin: {
+      contents: "export { default } from './src/features/palette/InsertSearch.tsx';\nexport { subscribeErrorToasts } from './src/ui/errorNotices.ts';\n",
+      resolveDir: repoPath('.'),
+      loader: 'ts',
+    },
     outfile: output,
     bundle: true,
     platform: 'node',
@@ -123,7 +128,13 @@ async function setup(options = {}) {
     external: ['react', 'react-dom', 'react-dom/client', 'react/jsx-runtime'],
   });
   delete require.cache[require.resolve(output)];
-  const InsertSearch = require(output).default;
+  const bundle = require(output);
+  const InsertSearch = bundle.default;
+  const toasts = [];
+  const stopToasts = bundle.subscribeErrorToasts(
+    (notice) => toasts.push(notice.message),
+    () => undefined,
+  );
   const container = document.getElementById('root');
   let root = createRoot(container);
   const events = { inserted: [], closed: 0 };
@@ -183,6 +194,7 @@ async function setup(options = {}) {
       }
     }
     await React.act(async () => root.unmount());
+    stopToasts();
     dom.window.close();
     delete global.IntersectionObserver;
     delete global.ResizeObserver;
@@ -221,6 +233,7 @@ async function setup(options = {}) {
     reveal,
     observers,
     finish,
+    toasts,
   };
 }
 
@@ -587,6 +600,13 @@ test('each card is rendered once through the preview route as a snapshot, three 
     assert.equal(url.searchParams.has('known'), false, 'nothing is held yet, so nothing to check');
     assert.equal(frames[0].getAttribute('sandbox'), 'allow-scripts allow-same-origin');
     assert.equal(frames[0].getAttribute('tabindex'), '-1');
+    // Inside the viewport: Chromium gives a cross-origin frame outside it no animation frames, and the page never settled.
+    const holder = frames[0].parentElement.style;
+    assert.equal(holder.position, 'fixed');
+    assert.equal(holder.left, '0px');
+    assert.equal(holder.top, '0px');
+    assert.equal(holder.opacity, '0', 'unseen');
+    assert.equal(holder.pointerEvents, 'none', 'untouchable');
     assert.equal(view.frames().length, 0, 'no frame sits in the grid');
     await send(view, frames[0], tileMessage());
     assert.equal(producers().filter((frame) => frame.getAttribute('src').includes('c=Hero')).length, 0, 'an answered frame is removed');
@@ -703,6 +723,9 @@ test('an empty report says why on hover, and Try with sample data renders the ti
     const again = producers().find((frame) => frame.getAttribute('src').includes('c=Hero'));
     assert.ok(again, 'the retried tile is rendered next');
     assert.equal(new URL(again.getAttribute('src')).searchParams.get('attempts'), 'sample', 'with the project instance set aside');
+    assert.deepEqual(view.toasts, [], 'nothing to report while the retry renders');
+    await send(view, again, { type: 'avb:component-preview', status: 'empty', reason: 'Threw: items is not iterable' });
+    assert.deepEqual(view.toasts, ['The component threw an error: items is not iterable'], 'a retry that fails again says why in a toast');
   } finally {
     await view.finish();
   }

@@ -3,10 +3,10 @@
 // and, for a major version, the plain warning first. Install scripts are blocked unless switched on here, with the
 // reason in a tip. A removal lists where the package is still used. Starting it closes the window; the run goes on
 // in the background.
-import type { PackageChange, PackagesPlan, ScriptsChoice } from '../../../shared/properties/packages/packagesContract';
+import { changeNames, type PackageChange, type PackagesPlan, type ScriptsChoice } from '../../../shared/properties/packages/packagesContract';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { CodeBlock, CodeInline } from '../../ui/CodeBlock';
-import InfoHint from '../../ui/InfoHint';
+import HelpTip from '../../ui/HelpTip';
 import Popup from '../../ui/Popup';
 import { ChangeReview as FileChanges } from '../../ui/settingsSource/ChangeReview';
 import { Skeleton, SkeletonRows } from '../../ui/Skeleton';
@@ -20,6 +20,8 @@ function titleKey(change: PackageChange) {
       return 'packages.review.add' as const;
     case 'update':
       return 'packages.review.update' as const;
+    case 'update-many':
+      return 'packages.review.updateMany' as const;
     case 'remove':
       return 'packages.review.remove' as const;
     default: {
@@ -36,7 +38,7 @@ function Steps({ plan }: { readonly plan: PackagesPlan }) {
       {plan.savePoint === 'will-save' && (
         <li>
           {translate('packages.review.stepSave')}
-          <InfoHint text={translate('packages.review.stepSaveHelp')} />
+          <HelpTip text={translate('packages.review.stepSaveHelp')} />
         </li>
       )}
       <li>
@@ -48,7 +50,7 @@ function Steps({ plan }: { readonly plan: PackagesPlan }) {
       {plan.integration === 'added' && <li>{translate('packages.review.stepConfig')}</li>}
       <li>
         {translate('packages.review.stepBuild')}
-        <InfoHint text={translate('packages.review.stepBuildHelp')} />
+        <HelpTip text={translate('packages.review.stepBuildHelp')} />
       </li>
       <li>{translate('packages.review.stepBack')}</li>
     </ol>
@@ -74,8 +76,9 @@ export function ChangeReviewDialog({
   readonly onConfirm: () => Promise<boolean>;
 }) {
   const translate = useTranslate();
-  const title = translate(titleKey(change), { name: change.name });
-  const confirmKey = change.kind === 'add' ? 'packages.add' : change.kind === 'update' ? 'packages.update' : 'packages.remove';
+  const names = changeNames(change);
+  const title = translate(titleKey(change), { name: names[0] ?? '', count: names.length });
+  const confirmKey = change.kind === 'add' ? 'packages.add' : change.kind === 'remove' ? 'packages.remove' : 'packages.update';
   return (
     <Popup className="modal packages-review-dialog" role="dialog" label={title} onClose={onCancel}>
       {({ close }) => (
@@ -99,7 +102,7 @@ export function ChangeReviewDialog({
                   <label className="packages-scripts" data-scripts={scripts}>
                     <span className="packages-scripts-label">
                       {translate('packages.review.scripts')}
-                      <InfoHint text={translate('packages.review.scriptsHelp')} />
+                      <HelpTip text={translate('packages.review.scriptsHelp')} />
                     </span>
                     <Switch
                       label={translate('packages.review.scripts')}
@@ -112,7 +115,7 @@ export function ChangeReviewDialog({
                   <div className="source-impact" data-impact="uses">
                     <span className="source-impact-title">
                       {translate('packages.review.stillUsed')}
-                      <InfoHint text={translate('packages.review.stillUsedHelp')} />
+                      <HelpTip text={translate('packages.review.stillUsedHelp')} />
                     </span>
                     <span>{plan.uses.map((use) => translate(USE_KEYS[use])).join(', ')}</span>
                     {plan.useFiles.map((file) => (
@@ -131,12 +134,13 @@ export function ChangeReviewDialog({
             )}
           </div>
           <div className="modal-footer">
-            <button type="button" onClick={close}>
+            <button type="button" data-plain="cancel" onClick={close}>
               {translate('packages.cancelButton')}
             </button>
             <button
               type="button"
               className={change.kind === 'remove' ? 'danger' : 'primary'}
+              data-help={change.kind === 'remove' ? 'usedIn' : 'updateRisk'}
               disabled={plan === undefined || look}
               onClick={() =>
                 void onConfirm().then((started) => {

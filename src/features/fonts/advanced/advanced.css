@@ -5,72 +5,13 @@
 .fonts-settings {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 18px;
   min-width: 0;
 }
 
-/* One group: a header line (a disclosure's button, or a small heading), then its fields. */
+/* One group: its fields, set apart from the next group by a little more space than fields are from each other; no
+   heading, no divider. */
 .fonts-group {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-}
-.fonts-group-head {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-  min-height: 24px;
-}
-.fonts-group-toggle {
-  display: grid;
-  flex: 1;
-  grid-template-columns: 12px auto minmax(0, 1fr);
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  min-height: 24px;
-  padding: 0 4px;
-  border: 0;
-  border-radius: 5px;
-  background: transparent;
-  color: var(--text);
-  font-size: 11px;
-  font-weight: 500;
-  text-align: start;
-}
-.fonts-group-toggle:hover:not(:disabled) {
-  background: transparent;
-  color: var(--text);
-}
-.fonts-group-chevron {
-  color: var(--text-dim);
-}
-.fonts-group-title {
-  white-space: nowrap;
-}
-/* A group's heading reads above its fields' labels: the text colour and a heavier weight, the labels stay dim. */
-.fonts-group-heading {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  overflow: hidden;
-  color: var(--text);
-  font-size: 11px;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.fonts-group-summary {
-  overflow: hidden;
-  color: var(--text-dim);
-  font-size: 10.5px;
-  font-weight: 400;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.fonts-group-body {
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -329,7 +270,6 @@
 }
 
 @media (pointer: coarse), (max-width: 760px) {
-  .fonts-group-toggle,
   .fonts-group-reset,
   .fonts-icon-button,
   .fonts-suggestion,

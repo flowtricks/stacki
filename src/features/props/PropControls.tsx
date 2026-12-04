@@ -28,9 +28,10 @@ import HtmlField from '../../ui/HtmlField';
 import InlineHtmlField from '../../ui/InlineHtmlField';
 import { inlineProjection } from '../../ui/inlineHtmlModel';
 import DateField from '../../ui/DateField';
+import { DateValueField, EntryField, ExpectedTypeField } from './TypedValueControls';
 import { containsHTML } from '../../ui/htmlFieldModel';
 import { calendarValue } from '../../ui/dateFieldModel';
-import SegSwitch from './SegSwitch';
+import SegSwitch from '../../ui/SegSwitch';
 import StyleEditor from './StyleEditor';
 import { ChevronDownIcon } from '../../ui/Icons';
 import {
@@ -441,7 +442,7 @@ export function NumberControlView({ state }: { readonly state: ReturnType<typeof
           placeholder={placeholderFor(field)}
           onKeyDown={onStepKey}
           onBlur={commit}
-          title={boundsHint(field, translate)}
+          data-tooltip={boundsHint(field, translate)}
           aria-label={boundsHint(field, translate)}
           onChange={(event) => onType(event.target.value)}
         />
@@ -452,7 +453,7 @@ export function NumberControlView({ state }: { readonly state: ReturnType<typeof
               type="button"
               tabIndex={-1}
               aria-label={direction > 0 ? translate('props.number.increase') : translate('props.number.decrease')}
-              title={direction > 0 ? translate('props.number.increaseTitle') : translate('props.number.decreaseTitle')}
+              data-tooltip={direction > 0 ? translate('props.number.increaseTitle') : translate('props.number.decreaseTitle')}
               onClick={(event) => step(direction, event, numberText)}
             >
               <ChevronDownIcon size={11} style={direction > 0 ? { transform: 'rotate(180deg)' } : undefined} />
@@ -626,7 +627,10 @@ export function CodeControl({ state }: { readonly state: PropControlState }) {
   return (
     <div className="props-field">
       {label}
-      <div className="props-code-row" title={field.typeText === undefined ? note : translate('props.field.noteWithType', { note, type: field.typeText })}>
+      <div
+        className="props-code-row"
+        data-tooltip={field.typeText === undefined ? note : translate('props.field.noteWithType', { note, type: field.typeText })}
+      >
         <span className="props-code-row-note">{note}</span>
         {field.typeText !== undefined && <CodeInline className="props-code-row-type" language="typescript" text={field.typeText} />}
         {shown !== undefined && <CodeInline className="props-code-row-value" language="typescript" text={shown} />}
@@ -693,6 +697,17 @@ function useColorCommit(commit: (color: string) => void): React.RefObject<HTMLIn
     return () => element.removeEventListener('change', settle);
   }, []);
   return input;
+}
+
+// A collection entry, a Date, and a type no control fills (TypedValueControls.tsx).
+export function EntryControl({ state }: { readonly state: PropControlState }) {
+  return <EntryField state={state} />;
+}
+export function DateValueControl({ state }: { readonly state: PropControlState }) {
+  return <DateValueField state={state} />;
+}
+export function ExpectedTypeControl({ state }: { readonly state: PropControlState }) {
+  return <ExpectedTypeField state={state} />;
 }
 
 export function TextControl({ state }: { readonly state: PropControlState }) {

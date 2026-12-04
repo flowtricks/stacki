@@ -15,7 +15,6 @@ import {
   ChevronLeftIcon,
   CollapseVerticalIcon,
   ExpandVerticalIcon,
-  LayoutIcon,
   MaximizeIcon,
   MinimizeIcon,
   MoreIcon,
@@ -124,7 +123,7 @@ function panelWindowEntries(expansion: PanelExpansion | undefined, windowToggle:
       kind: 'item',
       id: 'expand-panel',
       label: translate(expansion.expanded ? 'ai.panel.collapse' : 'ai.panel.expand'),
-      icon: <LayoutIcon size={14} />,
+      icon: expansion.expanded ? <MinimizeIcon size={14} /> : <MaximizeIcon size={14} />,
       onSelect: expansion.onToggle,
     });
   }
@@ -171,7 +170,7 @@ function OpenChatTitle({ chat, windowEntries }: { readonly chat: ChatSummary; re
   }
   return (
     <>
-      <h2 title={translate('ai.sessions.renameHint', { title: chat.title })} onDoubleClick={() => setRenaming(true)}>
+      <h2 data-tooltip={translate('ai.sessions.renameHint', { title: chat.title })} onDoubleClick={() => setRenaming(true)}>
         {chat.title}
       </h2>
       <TipButton buttonRef={trigger.ref} label={translate('ai.sessions.chatActions')} menu={{ open: trigger.open }} onClick={trigger.toggle}>

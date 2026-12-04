@@ -19,7 +19,7 @@ export function OverrideNote({ point }: { readonly point: AppOverridePoint }) {
     return undefined;
   }
   return (
-    <span className="override-note" title={overrideTitle(translate, owner)}>
+    <span className="override-note" data-tooltip={overrideTitle(translate, owner)}>
       {translate('ui.overrideNote.via', { owner })}
     </span>
   );

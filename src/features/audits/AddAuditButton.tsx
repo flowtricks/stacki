@@ -30,7 +30,7 @@ export function AddAuditButton(props: { readonly onPick: (preset: CustomAuditPre
         ref={buttonRef}
         type="button"
         className={`audits-add ${open ? 'is-open' : ''}`}
-        title={translate('auditsUi.add.title')}
+        data-tooltip={translate('auditsUi.add.title')}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => {

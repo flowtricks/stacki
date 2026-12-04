@@ -30,8 +30,6 @@ export interface RedirectsFile {
   readonly eol: '\n' | '\r\n';
   /** The text ends with a line break. */
   readonly closed: boolean;
-  /** More lines than are read; such a file is edited only in code. */
-  readonly truncated: boolean;
 }
 
 const STATUS = /^([1-5]\d\d)(!?)$/;
@@ -79,12 +77,12 @@ export function parseRuleLine(text: string): FileRule | undefined {
 }
 
 export function parseRedirectsFile(text: string): RedirectsFile {
-  assert(text.length <= REDIRECT_LIMITS.fileCharsMax, 'A redirects file is read within its bound');
   const eol = text.includes('\r\n') ? '\r\n' : '\n';
   const closed = text.endsWith('\n');
   const body = closed ? text.slice(0, text.endsWith('\r\n') ? -2 : -1) : text;
   const raw = body.length === 0 ? [] : body.split(/\r?\n/);
-  const lines = raw.slice(0, REDIRECT_LIMITS.linesMax).map((line): RedirectsLine => {
+  // One pass over every line, however many: the file is the person's, and a line is read once.
+  const lines = raw.map((line): RedirectsLine => {
     const trimmed = line.trim();
     if (trimmed.length === 0) {
       return { kind: 'blank', text: line };
@@ -95,7 +93,8 @@ export function parseRedirectsFile(text: string): RedirectsFile {
     const rule = parseRuleLine(line);
     return rule === undefined ? { kind: 'unreadable', text: line } : { kind: 'rule', text: line, rule };
   });
-  return { lines, eol, closed, truncated: raw.length > lines.length };
+  assert(lines.length === raw.length, 'Every line of the file is read');
+  return { lines, eol, closed };
 }
 
 /** A rule the list can edit: an old and a new address and a 301 or 302, nothing else on the line. */
@@ -116,12 +115,13 @@ export function ruleText(rule: { readonly from: string; readonly to: string; rea
 export type FileEdit =
   | { readonly kind: 'add'; readonly line: string }
   | { readonly kind: 'replace'; readonly index: number; readonly line: string }
-  | { readonly kind: 'remove'; readonly index: number };
+  | { readonly kind: 'remove'; readonly index: number }
+  /** The line at `index` goes just before the line at `before` (both as the file is now), or last when undefined. */
+  | { readonly kind: 'move'; readonly index: number; readonly before: number | undefined };
 
 /** The file's text with one line added, replaced or removed; every other line stays byte for byte. */
 export function editedRedirects(text: string, edit: FileEdit): string {
   const file = parseRedirectsFile(text);
-  assert(!file.truncated, 'Only a file read whole is edited');
   const lines = file.lines.map((line) => line.text);
   switch (edit.kind) {
     case 'add':
@@ -137,6 +137,17 @@ export function editedRedirects(text: string, edit: FileEdit): string {
       assert(edit.index < lines.length, 'A removed line exists');
       lines.splice(edit.index, 1);
       break;
+    case 'move': {
+      assert(edit.index >= 0, 'A moved line is in the file');
+      assert(edit.index < lines.length, 'A moved line exists');
+      assert(edit.before === undefined || (edit.before >= 0 && edit.before < lines.length), 'A move lands before a line of the file');
+      const [moved] = lines.splice(edit.index, 1);
+      assert(moved !== undefined, 'The moved line was taken out');
+      // Taking the line out shifts every later line up by one.
+      const landing = edit.before === undefined ? lines.length : edit.before > edit.index ? edit.before - 1 : edit.before;
+      lines.splice(landing, 0, moved);
+      break;
+    }
     default: {
       const exhaustive: never = edit;
       return exhaustive;
@@ -144,7 +155,7 @@ export function editedRedirects(text: string, edit: FileEdit): string {
   }
   // A new file, or one that ended with a line break, ends with one; a file that did not, still does not,
   // unless a line was added after its last.
-  const closed = file.closed || edit.kind === 'add' || lines.length === 0;
+  const closed = file.closed || edit.kind === 'add' || edit.kind === 'move' || lines.length === 0;
   const joined = lines.join(file.eol);
   return closed && lines.length > 0 ? `${joined}${file.eol}` : joined;
 }

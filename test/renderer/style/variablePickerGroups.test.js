@@ -231,11 +231,11 @@ const NAMES = [
     await act(async () => target.dispatchEvent(new dom.window.MouseEvent('pointerover', { bubbles: true })));
     check(
       `the tooltip of the hovered row names ${name}`,
-      target.getAttribute('title')?.includes(name) && target.getAttribute('aria-label')?.startsWith(`--${name}`),
-      `${target.title} | ${target.getAttribute('aria-label')}`,
+      target.getAttribute('data-tooltip')?.includes(name) && target.getAttribute('aria-label')?.startsWith(`--${name}`),
+      `${target.getAttribute('data-tooltip')} | ${target.getAttribute('aria-label')}`,
     );
   }
-  const titles = [...document.querySelectorAll('.embed-editor_varpicker-item')].map((node) => node.title);
+  const titles = [...document.querySelectorAll('.embed-editor_varpicker-item')].map((node) => node.getAttribute('data-tooltip'));
   check('and no two rows share a tooltip', new Set(titles).size === titles.length);
 
   // Three levels read apart, and nothing sits left of the list's edge.

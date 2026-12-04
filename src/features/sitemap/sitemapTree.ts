@@ -30,6 +30,8 @@ export interface PageItem {
   readonly fromRoute?: boolean | undefined;
   /** A server builds the page on each visit (from the Pages panel's scan). */
   readonly server?: boolean | undefined;
+  /** The page's name as the Pages panel shows it (from the scan), so a search finds it by name as well as by path. */
+  readonly title?: string | undefined;
 }
 
 export interface RouteItem {
@@ -133,10 +135,16 @@ export function treeRows(items: readonly PageItem[], base: string): readonly Tre
   return rows;
 }
 
-/** Whether a page matches a search (lower case, trimmed): its path, or for a file that makes many, its label or any of its pages. */
+/**
+ * Whether a page matches a search (lower case, trimmed): its path or its name, or for a file that makes many, its
+ * label or any of its pages.
+ */
 export function pageMatches(item: PageItem, wanted: string): boolean {
   assert(wanted === wanted.trim().toLowerCase(), 'A search is trimmed and lower case');
   if (item.path.toLowerCase().includes(wanted)) {
+    return true;
+  }
+  if (item.title !== undefined && item.title.toLowerCase().includes(wanted)) {
     return true;
   }
   const route = item.route;

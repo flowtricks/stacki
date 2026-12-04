@@ -1024,7 +1024,7 @@ export function ConnectDot({
       type="button"
       className="embed-editor_varconnect-dot"
       disabled={disabled}
-      title={ariaLabel}
+      data-tooltip={ariaLabel}
       aria-label={ariaLabel}
       aria-haspopup="dialog"
       aria-expanded={open}

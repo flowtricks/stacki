@@ -178,14 +178,14 @@ function PickedRow(props: {
         <DragIcon size={12} />
       </span>
       {props.thumb}
-      <span className={`loop-settings-picked-title${props.found ? '' : ' missing'}`} title={props.id}>
+      <span className={`loop-settings-picked-title${props.found ? '' : ' missing'}`} data-tooltip={props.id}>
         {props.title}
       </span>
       <button
         type="button"
         className="loop-settings-item-remove"
         aria-label={translate('props.loop.items.remove')}
-        title={translate('ui.remove')}
+        data-tooltip={translate('ui.remove')}
         onClick={props.onRemove}
       >
         <TrashIcon size={13} />

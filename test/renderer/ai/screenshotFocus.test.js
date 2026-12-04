@@ -124,6 +124,7 @@ function fakeMain() {
       aiReviewChanges: false,
       codeChips: true,
       showServerStatus: false,
+      formatOnSave: false,
     }),
     listAgents: async () => ({ agents: [], paired: [], truncated: false }),
     onInstructionsChanged: () => () => undefined,

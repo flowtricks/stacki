@@ -67,7 +67,7 @@ export default function TextConnectField(props: TextConnectFieldProps) {
       <label htmlFor={CAPTION_LABEL_FOR} onClick={(event) => event.preventDefault()}>
         <span
           className={`prop-label${path === undefined ? '' : ' set'}`}
-          title={path === undefined ? undefined : translate('props.textConnect.disconnectHint')}
+          data-tooltip={path === undefined ? undefined : translate('props.textConnect.disconnectHint')}
           onClick={(event) => {
             event.preventDefault();
             if (path === undefined) {

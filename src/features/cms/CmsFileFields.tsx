@@ -76,10 +76,15 @@ export default function CmsFileFields(props: CmsFileFieldsProps) {
     <div className={`cms-view remote-cms-view ${props.hidden ? 'hidden' : ''}`}>
       <div className="cms-detail remote-cms-settings">
         <div className="cms-detail-head remote-cms-toolbar">
-          <button className="ghost cms-back" title={translate('cms.fileFields.back')} onClick={props.onClose}>
+          <button
+            className="ghost cms-back"
+            data-tooltip={translate('cms.fileFields.back')}
+            aria-label={translate('cms.fileFields.back')}
+            onClick={props.onClose}
+          >
             <ChevronLeftIcon size={13} />
           </button>
-          <span className="cms-detail-title" title={`src/${props.fileRel}`}>
+          <span className="cms-detail-title" data-tooltip={`src/${props.fileRel}`}>
             {translate('cmsRemote.settings.title', { collection: props.label })}
           </span>
         </div>
@@ -376,7 +381,8 @@ function FieldRow(props: {
       <CodeInline className="cms-file-field-value" text={props.field.preview} language={props.language} />
       <button
         className="ghost remote-cms-settings-tool cms-file-field-delete"
-        title={translate('cms.fileFields.delete')}
+        data-tooltip={translate('cms.fileFields.delete')}
+        aria-label={translate('cms.fileFields.delete')}
         onClick={() => props.onRemove(props.field.name)}
       >
         <TrashIcon size={13} />

@@ -206,6 +206,7 @@ function fakeMain(over = {}) {
       aiReviewChanges: false,
       codeChips: true,
       showServerStatus: false,
+      formatOnSave: false,
     })),
     listAgents: record('listAgents', () => ({ agents: [], paired: [], truncated: false })),
     onInstructionsChanged: () => () => undefined,
@@ -645,7 +646,7 @@ test('the account line shows a name and plan, falls back to the plan, and keeps 
   fakeMain({ trusted: true });
   const { container, root } = await mount();
   context.after(() => act(() => root.unmount()));
-  assert.match(button(container, 'Account options').getAttribute('title'), /Timothy Ricks · Max/, 'the tooltip names the account');
+  assert.match(button(container, 'Account options').getAttribute('data-tooltip'), /Timothy Ricks · Max/, 'the tooltip names the account');
   assert.doesNotMatch(container.textContent, /designer@example\.com/, 'no email until the menu opens');
   await click(button(container, 'Account options'));
   // The menu is the shared popup, portalled to the body: it is not inside the panel.
@@ -817,7 +818,7 @@ test('whole panel: subagents show in a strip and as units holding their own call
   const row = strip.querySelector('.ai-agent');
   assert.equal(row.querySelector('.ai-agent-name').textContent, 'Tidy Hero.astro');
   assert.equal(row.querySelector('.ai-agent-model').textContent, '', 'no model asked for and none reported: no name to show');
-  assert.match(row.getAttribute('title'), /general-purpose/, 'its role is in the row’s tooltip');
+  assert.match(row.getAttribute('data-tooltip'), /general-purpose/, 'its role is in the row’s tooltip');
   assert.equal(row.querySelector('.ai-agent-dot').getAttribute('aria-label'), 'Working');
   assert.match(row.querySelector('.ai-agent-time').textContent, /^\d[\d.]*s$/, 'its elapsed time');
   assert.equal(row.querySelector('.ai-agent-doing').textContent, 'Editing Hero.astro');
@@ -1121,7 +1122,7 @@ test('a sign-in that could not be checked blocks nothing: no card, a quiet note 
   assert.equal(container.querySelector('.ai-send').disabled, false);
   const note = container.querySelector('button.ai-sign-in-chip');
   assert.equal(note.textContent, 'Sign-in not checked');
-  assert.match(note.getAttribute('title'), /You can keep typing and sending/);
+  assert.match(note.getAttribute('data-tooltip'), /You can keep typing and sending/);
   const checks = () => calls.filter((call) => call.name === 'aiSetup' && call.payload.action.kind === 'detect').length;
   const first = checks();
   await click(note);
@@ -1145,7 +1146,7 @@ test('a key, token or cloud sign-in is named quietly, without a value; an accoun
   const note = container.querySelector('.ai-sign-in-chip');
   assert.equal(note.textContent, 'API key');
   assert.equal(note.tagName, 'SPAN', 'it only tells');
-  assert.match(note.getAttribute('title'), /Codex is using an API key, not an account sign-in\. Usage may be billed to that key\./);
+  assert.match(note.getAttribute('data-tooltip'), /Codex is using an API key, not an account sign-in\. Usage may be billed to that key\./);
   assert.equal(ai.accountLabel('claude', { name: undefined, plan: undefined, email: undefined, source: 'cloud' }, ai.ENGLISH_TRANSLATE), 'Cloud sign-in');
 });
 

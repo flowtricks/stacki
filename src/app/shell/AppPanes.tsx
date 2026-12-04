@@ -89,6 +89,7 @@ import { desktopGuideSubject } from '../../features/preview/guideSettings';
 import { CanvasSectionHeading } from '../../features/preview/componentCanvas/CanvasScopeControl';
 import type { PropsPanelProps } from '../../features/props/propsPanelTypes';
 import { installCssFieldChips } from '../../ui/cssFieldChips';
+import { snippetTarget, useFieldFormat } from '../../ui/codeFormat/fieldFormat';
 
 // The Settings panel's CSS fields (the style prop) draw the code editors' chips.
 installCssFieldChips(useCodeChips);
@@ -1036,6 +1037,15 @@ export function CodeWindowHost({ app }: { readonly app: ShellView }) {
   // is a piece of a file, with nothing to ask about on its own.
   const wholeFile = codeWin?.kind === 'file' && codeWin.area === 'src' ? codeWin.rel : undefined;
   const intelligence = useCodeIntel(app.project.path, wholeFile);
+  // Format (Shift+Alt+F) with the project's formatter (docs/formatting.md): a whole file as itself, a page's frontmatter,
+  // script or style as a piece of its language.
+  const language = codeWin?.language;
+  const formatExtension = useFieldFormat(() => {
+    if (wholeFile !== undefined) {
+      return { path: wholeFile, fragment: 'file' };
+    }
+    return language === 'css' ? snippetTarget('css', 'css') : snippetTarget('script', 'typescript');
+  });
   if (!codeWin || codeWinValue === undefined || !canCode) {
     return undefined;
   }
@@ -1045,8 +1055,6 @@ export function CodeWindowHost({ app }: { readonly app: ShellView }) {
       title={codeWin.title}
       language={codeWin.language}
       indentation={codeWin.indentation}
-      // A whole project file formats as itself; a page's frontmatter, script or style as a piece of its language.
-      format={wholeFile === undefined ? undefined : { path: wholeFile, fragment: 'file' }}
       value={codeWinValue}
       editorKey={isFileWin ? `file:${codeWin.rel}` : targetId}
       revealLine={codeWin.revealLine}
@@ -1054,7 +1062,7 @@ export function CodeWindowHost({ app }: { readonly app: ShellView }) {
       revealColumn={codeWin.revealColumn}
       revealSpots={codeWin.revealSpots}
       revealSerial={codeWin.revealSerial}
-      extensions={wholeFile === undefined ? codeChips.extension : [codeChips.extension ?? [], intelligence]}
+      extensions={wholeFile === undefined ? [codeChips.extension ?? [], formatExtension] : [codeChips.extension ?? [], intelligence, formatExtension]}
       overlay={codeChips.overlay}
       onChange={(value) => {
         if (isFileWin) {

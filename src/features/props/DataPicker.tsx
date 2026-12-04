@@ -1,4 +1,5 @@
 import { useCodeAccess } from '../../ui/CodeAccess';
+import { CodeInline } from '../../ui/CodeBlock';
 import React, { createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { assert } from '../../../shared/core/assert';
@@ -200,6 +201,8 @@ export interface PickerNode {
   readonly unbindableRef?: TypedMessageRef | undefined;
   /** A muted word in place of a value: a prop the instance does not pass and has no default reads "not set". */
   readonly note?: string;
+  /** The code a value is written as when only running it would tell (`formatPrice(price)`): the tooltip shows it. */
+  readonly code?: string | undefined;
   readonly noteRef?: TypedMessageRef | undefined;
   /** A muted line under the name: where the row lives, when two rows could be mistaken for each other. */
   readonly detail?: string;
@@ -614,6 +617,8 @@ function DataRow({ node, depth, inset = 0, showPath, root, state, onPick, onStep
             <ItemNavigation path={node.path} nav={page} onStepItem={(_path, step) => stepEntry(node, step)} />
           ) : node.note !== undefined ? (
             <span className="dp-val kind">{node.noteRef !== undefined ? translateRef(node.noteRef) : node.note}</span>
+          ) : chipValueOfNode(node).kind === 'markup' ? (
+            <MarkupValue preview={node.preview} />
           ) : (
             <PreviewValue preview={previewText(node, translate)} kind={treeKindLabel(node.kind, translate)} image={node.image} />
           )
@@ -712,7 +717,39 @@ function rowReason(
   if (fit !== 'pick' && acceptsReason !== undefined) {
     return translate(acceptsReason);
   }
-  return treeKindLabel(node.kind, translate);
+  return rowValueWords(node, translate, translateRef);
+}
+
+// What a row holds, in words for its tooltip: `buttons[0].href — /book`. Code the
+// picker cannot run is shown as written; a row with no value says why (not set) or,
+// last, what kind of value it is.
+function rowValueWords(node: PickerNode, translate: Translator, translateRef: (ref: TypedMessageRef) => string): string {
+  if (node.code !== undefined) {
+    return node.code;
+  }
+  if (node.note !== undefined) {
+    return node.noteRef === undefined ? node.note : translateRef(node.noteRef);
+  }
+  const preview = previewText(node, translate);
+  assert(preview.length <= LIMITS.attrCharsMax, 'rowValueWords: a preview is bounded');
+  if (preview === '') {
+    return treeKindLabel(node.kind, translate);
+  }
+  // Words are shown quoted in the value column; the tooltip says them plainly.
+  const quoted = /^"([\s\S]*)"$/.exec(preview);
+  return quoted === null ? preview : (quoted[1] ?? '');
+}
+
+// Markup (an SVG, a piece of HTML) is code to the person reading it: its start, highlighted, in the value column.
+function MarkupValue({ preview }: { readonly preview: string }) {
+  // The preview is quoted, and clipped with an ellipsis after the quote is lost.
+  const text = preview.replace(/^"/, '').replace(/"$/, '');
+  assert(text.length <= LIMITS.attrCharsMax, 'MarkupValue: a preview is bounded');
+  return (
+    <span className="dp-val dp-markup">
+      <CodeInline text={text} language="html" />
+    </span>
+  );
 }
 
 // What every row leads with, at every depth: a prop's kind on a prop, the CMS
@@ -723,12 +760,17 @@ function rowReason(
 function DataRowLead({ node, depth }: { readonly node: PickerNode; readonly depth: number }) {
   const translate = useTranslate();
   assert(depth >= 0, 'DataRowLead: depth is not negative');
-  if (depth === 0 && node.section === 'props' && PROP_KIND_ICONS.has(node.kind)) {
-    return <PropKindIcon kind={node.kind} />;
+  // A prop holding markup wears the markup icon its value earns, not its declared type's quotation marks.
+  if (depth === 0 && node.section === 'props' && PROP_KIND_ICONS.has(node.kind) && chipValueOfNode(node).kind !== 'markup') {
+    return <PropKindIcon node={node} />;
   }
   if (depth === 0 && node.section === 'collections') {
     return (
-      <span className="dp-kind-icon" title={translate('props.dataPicker.contentCollection')}>
+      <span
+        className="dp-kind-icon"
+        data-tooltip={translate('props.dataPicker.contentCollection')}
+        aria-label={translate('props.dataPicker.contentCollection')}
+      >
         <CmsIcon size={12} />
       </span>
     );
@@ -754,7 +796,7 @@ function PropSettingsSlot({ propKey, onOpen }: { readonly propKey: string | unde
           type="button"
           className="dp-settings"
           aria-label={translate('props.dataPicker.editPropSettings', { name: propKey })}
-          title={translate('props.dataPicker.editSettings')}
+          data-tooltip={translate('props.dataPicker.editSettings')}
           // Pressing it keeps the caret in the field, as pressing the row does.
           onMouseDown={(event) => event.preventDefault()}
           onClick={(event) => {
@@ -916,13 +958,14 @@ function EntryNavigation({ entries }: { readonly entries: Entries }) {
       <button
         type="button"
         className="dp-step"
-        title={translate('props.dataPicker.previousEntry')}
+        data-tooltip={translate('props.dataPicker.previousEntry')}
+        aria-label={translate('props.dataPicker.previousEntry')}
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => entries.onStep(-1)}
       >
         <ChevronLeftIcon size={12} />
       </button>
-      <span className="dp-entry-label" title={entries.label}>
+      <span className="dp-entry-label" data-tooltip={entries.label}>
         {entries.label}
       </span>
       <span className="dp-entry-count">
@@ -931,7 +974,8 @@ function EntryNavigation({ entries }: { readonly entries: Entries }) {
       <button
         type="button"
         className="dp-step"
-        title={translate('props.dataPicker.nextEntry')}
+        data-tooltip={translate('props.dataPicker.nextEntry')}
+        aria-label={translate('props.dataPicker.nextEntry')}
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => entries.onStep(1)}
       >
@@ -957,16 +1001,18 @@ const PROP_KIND_ICONS: ReadonlyMap<string, { readonly kind: ChipKind; readonly t
   ['list', { kind: 'list', title: 'props.dataPicker.kind.list' }],
 ] as const);
 
-function PropKindIcon({ kind }: { readonly kind: string }) {
+function PropKindIcon({ node }: { readonly node: PickerNode }) {
   const translate = useTranslate();
-  const shown = PROP_KIND_ICONS.get(kind);
+  const shown = PROP_KIND_ICONS.get(node.kind);
   if (shown === undefined) {
     return undefined;
   }
   const Icon = CHIP_KIND_ICONS[shown.kind];
+  const icon = <Icon size={11} />;
+  // An image this instance passes is drawn as itself, the image icon standing in until it loads.
   return (
-    <span className="dp-kind-icon" title={translate(shown.title)} data-chip-kind={shown.kind}>
-      <Icon size={11} />
+    <span className="dp-kind-icon" data-tooltip={translate(shown.title)} aria-label={translate(shown.title)} data-chip-kind={shown.kind}>
+      {node.importSpec === undefined ? icon : <ImportRowIcon node={node} icon={icon} />}
     </span>
   );
 }
@@ -981,7 +1027,7 @@ function ValueKindIcon({ node }: { readonly node: PickerNode }) {
   const Icon = CHIP_KIND_ICONS[value.kind];
   const icon = <Icon size={11} />;
   return (
-    <span className="dp-kind-icon" title={chipKindWords(value, translate)} data-chip-kind={value.kind}>
+    <span className="dp-kind-icon" data-tooltip={chipKindWords(value, translate)} data-chip-kind={value.kind}>
       {node.importSpec === undefined ? icon : <ImportRowIcon node={node} icon={icon} />}
     </span>
   );

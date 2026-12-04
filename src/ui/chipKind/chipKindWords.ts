@@ -10,6 +10,7 @@ const KIND_KEYS: Readonly<Record<ChipKind, MessageKey>> = {
   image: 'props.chipKind.image',
   component: 'props.chipKind.component',
   text: 'props.chipKind.text',
+  markup: 'props.chipKind.markup',
   link: 'props.chipKind.link',
   number: 'props.chipKind.number',
   boolean: 'props.chipKind.boolean',
@@ -45,6 +46,7 @@ export function chipKindWords(value: ChipValue, translate: Translator): string {
     case 'object':
       return countWords(count, 'props.chipKind.object', 'props.chipKind.objectWith', translate);
     case 'text':
+    case 'markup':
     case 'link':
     case 'number':
     case 'boolean':

@@ -160,7 +160,7 @@ function PublishButtons(props: {
   const resting = props.state !== 'ready' && !props.busy;
   return (
     <div className="stacki-publish-split" data-state={resting ? props.state : 'ready'}>
-      <span className="stacki-publish-main" title={current ? rest : undefined}>
+      <span className="stacki-publish-main" data-tooltip={current ? rest : undefined}>
         <button
           className={resting ? undefined : 'primary'}
           disabled={props.busy || props.checking || current}

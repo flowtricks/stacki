@@ -163,7 +163,7 @@ test('the picker renders the pager, the chosen entry, and the source headings', 
   assert.match(third, /dp-item-count">3\/4</);
   assert.match(third, /Teams/);
   assert.doesNotMatch(third, /Uptime/, 'only the chosen entry is shown');
-  assert.match(third, /title="statsEntries\[2\]\.data\.Header/);
+  assert.match(third, /data-tooltip="statsEntries\[2\]\.data\.Header/);
   assert.match(third, /Content Collections/);
   assert.doesNotMatch(third, /Works anywhere|dp-section-note/, 'a section heading carries no note');
 
@@ -171,14 +171,14 @@ test('the picker renders the pager, the chosen entry, and the source headings', 
   // carries Astro's mark, and nothing in them is drawn.
   const closed = render(undefined);
   assert.doesNotMatch(closed, /dp-item-count/, 'no entry is opened');
-  assert.doesNotMatch(closed, /title="statsEntries/, 'the folded collection draws no rows');
+  assert.doesNotMatch(closed, /data-tooltip="statsEntries/, 'the folded collection draws no rows');
   assert.match(closed, /class="dp-section collapsible"[^>]*aria-expanded="false"/, 'the heading says it is folded');
   assert.match(closed, /dp-section-icon[^>]*data-file-type="astro"/, 'the Content Collections heading carries the coloured Astro mark');
 
   // Laid open, as the loop's Source picker draws it: the collection row closed, with the CMS mark.
   const laid = renderToStaticMarkup(React.createElement(DataPicker, { tree, current: undefined, origin, sources: 'open', onPick() {}, onExpand() {} }));
-  assert.doesNotMatch(laid, /title="statsEntries\[0\]\.data/, 'no entry fields are listed');
-  assert.match(laid, /title="Content collection"/, 'the collection row carries the CMS mark');
+  assert.doesNotMatch(laid, /data-tooltip="statsEntries\[0\]\.data/, 'no entry fields are listed');
+  assert.match(laid, /data-tooltip="Content collection"/, 'the collection row carries the CMS mark');
 
   // Bound to an entry not read yet: the reading row stands in for it.
   const unread = render('statsEntries[1].data.Header');

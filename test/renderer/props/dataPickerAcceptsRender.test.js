@@ -64,7 +64,7 @@ const TREE = [
   leaf('count', 'count', 'number', '3'),
 ];
 
-const rowOf = (pathText) => [...document.querySelectorAll('.dp-row')].find((row) => row.getAttribute('title').split(' — ')[0] === pathText);
+const rowOf = (pathText) => [...document.querySelectorAll('.dp-row')].find((row) => row.getAttribute('data-tooltip').split(' — ')[0] === pathText);
 const click = (element) => act(async () => element.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })));
 const press = (element, key) => act(async () => element.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key, bubbles: true })));
 
@@ -84,7 +84,7 @@ test('a list field dims the words, opens the item to its list, and picks only li
     const row = rowOf(dimmed);
     assert.equal(row.getAttribute('aria-disabled'), 'true', `${dimmed} is dimmed`);
     assert.ok(row.classList.contains('disabled'));
-    assert.equal(row.getAttribute('title'), `${dimmed} — This field takes a list`);
+    assert.equal(row.getAttribute('data-tooltip'), `${dimmed} — This field takes a list`);
     await click(row);
   }
   assert.deepEqual(picks, [], 'a dimmed row picks nothing');
@@ -116,7 +116,7 @@ test('the row the field holds now is never dimmed, and Enter keeps it', async ()
 
 test('a number field says so on its dimmed rows', async () => {
   const root = await mount({ accepts: 'number' });
-  assert.equal(rowOf('title').getAttribute('title'), 'title — This field takes a number');
+  assert.equal(rowOf('title').getAttribute('data-tooltip'), 'title — This field takes a number');
   assert.equal(rowOf('count').hasAttribute('aria-disabled'), false);
   await act(async () => root.unmount());
 });

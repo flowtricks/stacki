@@ -37,7 +37,7 @@ export function StatusChip({
       aria-label={ariaLabel}
       aria-haspopup="menu"
       aria-expanded={open}
-      title={title}
+      data-tooltip={title}
       disabled={disabled}
       onClick={onClick}
     >

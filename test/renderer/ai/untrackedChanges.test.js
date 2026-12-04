@@ -49,6 +49,7 @@ const saved = (enabled) => ({
   aiReviewChanges: false,
   codeChips: true,
   showServerStatus: false,
+  formatOnSave: false,
   saved: true,
 });
 

@@ -221,19 +221,28 @@ test('a preview downloads one WOFF2 face from the fixed CDN path, checked to be 
     response.end();
   });
   const fonts = online(fetch);
-  const preview = await fonts.preview({ id: 'inter', subset: 'latin', weight: 700, style: 'normal' });
+  const preview = await fonts.preview({ kind: 'fontsource', id: 'inter', subset: 'latin', weight: 700, style: 'normal' });
   assert.ok(preview.ok);
   assert.deepEqual(Buffer.from(preview.value.bytes), good);
   assert.deepEqual(requests.at(-1), { host: 'cdn.jsdelivr.net', url: '/fontsource/fonts/inter@latest/latin-700-normal.woff2', cookie: undefined });
-  const kept = await fonts.preview({ id: 'inter', subset: 'latin', weight: 700, style: 'normal' });
+  const kept = await fonts.preview({ kind: 'fontsource', id: 'inter', subset: 'latin', weight: 700, style: 'normal' });
   assert.ok(kept.ok);
   assert.equal(requests.length, 1, 'a preview is downloaded once');
-  assert.deepEqual(await fonts.preview({ id: 'fake', subset: 'latin', weight: 400, style: 'normal' }), { ok: false, error: { code: 'online-unexpected' } });
-  assert.deepEqual(await fonts.preview({ id: 'woff-only', subset: 'latin', weight: 400, style: 'normal' }), {
+  assert.deepEqual(await fonts.preview({ kind: 'fontsource', id: 'fake', subset: 'latin', weight: 400, style: 'normal' }), {
     ok: false,
     error: { code: 'online-unexpected' },
   });
-  assert.deepEqual(await fonts.preview({ id: 'huge', subset: 'latin', weight: 400, style: 'normal' }), { ok: false, error: { code: 'online-unexpected' } });
-  assert.deepEqual(await fonts.preview({ id: 'missing', subset: 'latin', weight: 400, style: 'normal' }), { ok: false, error: { code: 'not-found' } });
+  assert.deepEqual(await fonts.preview({ kind: 'fontsource', id: 'woff-only', subset: 'latin', weight: 400, style: 'normal' }), {
+    ok: false,
+    error: { code: 'online-unexpected' },
+  });
+  assert.deepEqual(await fonts.preview({ kind: 'fontsource', id: 'huge', subset: 'latin', weight: 400, style: 'normal' }), {
+    ok: false,
+    error: { code: 'online-unexpected' },
+  });
+  assert.deepEqual(await fonts.preview({ kind: 'fontsource', id: 'missing', subset: 'latin', weight: 400, style: 'normal' }), {
+    ok: false,
+    error: { code: 'not-found' },
+  });
   assert.ok(requests.every((request) => request.host === 'cdn.jsdelivr.net' && request.cookie === undefined));
 });

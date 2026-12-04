@@ -147,7 +147,7 @@ assert.match(css, /\.embed-editor_selector-chip-text \{[^}]*direction: rtl;[^}]*
       text: tip?.querySelector('code')?.textContent,
       direction: tip === null ? undefined : getComputedStyle(tip).direction,
       inside: tipBox !== undefined && tipBox.left >= 0 && tipBox.right <= window.innerWidth,
-      title: chip.getAttribute('title'),
+      title: chip.getAttribute('data-tooltip'),
     };
     const picksBefore = window.picks.length;
     chip.click();

@@ -281,7 +281,7 @@ test('an <img> src offers New Image property and the image props, and an importe
   );
   assert.ok(byText('New Image property'), 'the menu offers an Image property');
   assert.deepEqual(keys(), ['photo', 'hero'], 'only the image props, not the text one');
-  assert.equal(document.querySelectorAll('.dp-kind-icon[title="Image"]').length, 2, 'each with the image glyph');
+  assert.equal(document.querySelectorAll('.dp-kind-icon[data-tooltip="Image"]').length, 2, 'each with the image glyph');
   await click([...document.querySelectorAll('.dp-row')].find((row) => row.textContent.includes('photo')));
   assert.deepEqual(picked, ['photo.src'], 'an imported image picked for a URL reads its src');
 
@@ -399,7 +399,7 @@ test('the Source menu makes a List property with the item fields the designer de
   );
   await type(popup.querySelector('.props-field input'), 'Fast');
   await click([...popup.querySelectorAll('button')].find((button) => button.textContent === 'True'));
-  await click(popup.querySelector('button[title="Close"]'));
+  await click(popup.querySelector('button[data-tooltip="Close"]'));
   assert.deepEqual(
     [...document.querySelectorAll('.new-prop-form .list-field-row')].map((row) => row.textContent.trim()),
     ['Fast'],

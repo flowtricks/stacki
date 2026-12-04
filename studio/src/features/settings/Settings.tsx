@@ -1,7 +1,8 @@
 import { useMemo, useRef } from 'react';
 import { assert } from '../../../vendor/stacki/shared/core/assert';
 import type { ImportNeed } from '../../../vendor/stacki/src/editor/dataSample';
-import { collectionQueryEdit, dataImportEdit, type AddedSource } from './frontmatterAdditionEdit';
+import type { EntryRead } from '../../../vendor/stacki/src/editor/entryQuery';
+import { collectionQueryEdit, dataImportEdit, entryQueryEdit, type AddedSource } from './frontmatterAdditionEdit';
 import { isDefaultsCanvas } from '../../../vendor/stacki/shared/properties/defaultsCanvas';
 import { VariantPreview } from './VariantPreview';
 import { LockedSettings } from './LockedSettings';
@@ -173,7 +174,7 @@ export function Settings(props: Props) {
     </ChipKindBody>
   );
 }
-// The picker's ensureQuery and ensureImport: each answers with the name the
+// The picker's ensureQuery and ensureImport, and an entry field's ensureEntry: each answers with the name the
 // binding reads now and holds the frontmatter change for the field's edit. A
 // field that makes no edit leaves it to go in alone once the click is done.
 function frontmatterAdditions(
@@ -181,7 +182,11 @@ function frontmatterAdditions(
   held: { current: ((text: string) => string) | undefined },
   change: (edit: (source: string) => string) => void,
   report: (error: unknown) => void,
-): { readonly ensureQuery: (collection: string) => string | undefined; readonly ensureImport: (need: ImportNeed) => string | undefined } {
+): {
+  readonly ensureQuery: (collection: string) => string | undefined;
+  readonly ensureImport: (need: ImportNeed) => string | undefined;
+  readonly ensureEntry: (entry: EntryRead) => string | undefined;
+} {
   const hold = (addition: (text: string) => string): void => {
     assert(held.current === undefined, 'One frontmatter addition is held at a time');
     held.current = addition;
@@ -207,6 +212,7 @@ function frontmatterAdditions(
   return {
     ensureQuery: (collection) => ensure((text) => collectionQueryEdit(text, collection)),
     ensureImport: (need) => ensure((text) => dataImportEdit(text, need)),
+    ensureEntry: (entry) => ensure((text) => entryQueryEdit(text, entry)),
   };
 }
 

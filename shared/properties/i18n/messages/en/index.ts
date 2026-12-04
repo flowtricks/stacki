@@ -34,6 +34,7 @@ import { messages as editor } from './editor';
 import { messages as elements } from './elements';
 import { messages as emdash } from './emdash';
 import { messages as error } from './error';
+import { messages as fontProviders } from './fontProviders';
 import { messages as fonts } from './fonts';
 import { messages as formatting } from './formatting';
 import { messages as frontmatter } from './frontmatter';
@@ -53,6 +54,7 @@ import { messages as roles } from './roles';
 import { messages as safeFetch } from './safeFetch';
 import { messages as selectors } from './selectors';
 import { messages as seo } from './seo';
+import { messages as sitemapPanel } from './sitemapPanel';
 import { messages as redirects } from './redirects';
 import { messages as settings } from './settings';
 import { messages as settingsSource } from './settingsSource';
@@ -103,6 +105,7 @@ export const messages = {
   ...elements,
   ...emdash,
   ...error,
+  ...fontProviders,
   ...fonts,
   ...formatting,
   ...frontmatter,
@@ -122,6 +125,7 @@ export const messages = {
   ...safeFetch,
   ...selectors,
   ...seo,
+  ...sitemapPanel,
   ...redirects,
   ...settings,
   ...settingsSource,

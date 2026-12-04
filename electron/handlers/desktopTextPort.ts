@@ -6,17 +6,17 @@ import * as path from 'node:path';
 import { err, ok } from '../../shared/core/result';
 import { digestOf } from '../documents/atomicWrite';
 import type { DocumentActors } from '../documents/documentActors';
-import { readEditableText, removeProjectText } from '../project/changeSteps/textFiles';
+import { readEditableText, removeProjectText, type TextReads } from '../project/changeSteps/textFiles';
 import type { TextFilePort } from '../project/changeSteps/textSteps';
 import { projectPath } from '../project/seo/seoFiles';
 import type { MainHost } from './mainHost';
 
 export type TextPortHost = Pick<MainHost, 'noteAppWrite'> & { readonly documents: Pick<DocumentActors, 'writeText' | 'create'> };
 
-export function desktopTextPort(root: string, host: TextPortHost): TextFilePort {
+export function desktopTextPort(root: string, host: TextPortHost, options: TextReads = { reads: 'bounded' }): TextFilePort {
   const absoluteOf = (file: string): string | undefined => projectPath(root, file);
   return {
-    readText: (file) => readEditableText(root, file),
+    readText: (file) => readEditableText(root, file, options),
     writeText: (file, before, after) => {
       const absolute = absoluteOf(file);
       if (absolute === undefined) {

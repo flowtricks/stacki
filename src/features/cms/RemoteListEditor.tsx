@@ -163,7 +163,7 @@ function ItemRow(
   return (
     <div className={`remote-cms-list-item ${props.rowClass}`}>
       <div className={`remote-cms-list-row is-${shape}`} {...props.rowProps} onClick={shape === 'opens' ? props.onToggle : undefined}>
-        <span className="remote-cms-grip" title={translate('cmsRemote.list.dragToReorder')}>
+        <span className="remote-cms-grip" data-tooltip={translate('cmsRemote.list.dragToReorder')} aria-label={translate('cmsRemote.list.dragToReorder')}>
           <DragIcon size={11} />
         </span>
         <span className="remote-cms-list-mark">
@@ -242,7 +242,8 @@ function RemoveButton(props: { readonly onRemove: () => void }) {
     <button
       type="button"
       className="ghost"
-      title={translate('ui.remove')}
+      data-tooltip={translate('ui.remove')}
+      aria-label={translate('ui.remove')}
       onClick={(event) => {
         event.stopPropagation();
         props.onRemove();

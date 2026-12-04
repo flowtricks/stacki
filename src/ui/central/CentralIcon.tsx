@@ -22,7 +22,7 @@ export function centralIconSize(requested: number): IconSize {
 }
 
 export function centralIcon(geometry: CentralGeometry, defaultSize: IconSize = 16) {
-  return function CentralIcon({ size = defaultSize, className, style, title }: IconProps & { readonly title?: string }) {
+  return function CentralIcon({ size = defaultSize, className, style }: IconProps) {
     const pixels = centralIconSize(size);
     // Use the stronger of the two light outlines in small controls so they stay legible.
     const compact = pixels <= 16;
@@ -39,7 +39,6 @@ export function centralIcon(geometry: CentralGeometry, defaultSize: IconSize = 1
         aria-hidden="true"
         data-central-icon={geometry.name}
       >
-        {title === undefined ? undefined : <title>{title}</title>}
         {geometry.opticalOffset === undefined ? drawing : <g transform={`translate(${geometry.opticalOffset.x} ${geometry.opticalOffset.y})`}>{drawing}</g>}
       </svg>
     );

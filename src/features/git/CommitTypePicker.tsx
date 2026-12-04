@@ -196,7 +196,7 @@ export function CommitTypeDetails({ control, disabled }: { readonly control: Com
         value={control.scopeText}
         onChange={(event) => control.setScopeText(event.target.value)}
       />
-      <label className="check-row" title={translate('git.type.breakingHint')}>
+      <label className="check-row" data-tooltip={translate('git.type.breakingHint')}>
         <input type="checkbox" checked={control.breaking} disabled={disabled} onChange={(event) => control.setBreaking(event.target.checked)} />
         {translate('git.type.breaking')}
       </label>

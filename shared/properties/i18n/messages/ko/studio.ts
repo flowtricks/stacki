@@ -68,8 +68,6 @@ export const messages = {
   'studio.components.createInSource': '컴포넌트 템플릿은 프로젝트 소스에서 만드세요.',
   'studio.dataFile.tooLarge': '이 파일은 너무 커서 Studio에서 저장할 수 없습니다(최대 {size}MB)',
   'studio.draft.queueFull': '초안 저장 대기열이 가득 찼습니다. 입력을 잠시 멈추고 다시 시도하세요.',
-  'studio.format.action': '포맷',
-  'studio.format.unavailable': '포맷은 Stacki 앱에서 프로젝트 자체의 포맷터로 실행됩니다.',
   'studio.gateway.unavailable': '스튜디오를 아직 사용할 수 없습니다. 배포 설정이 진행 중입니다.',
   'studio.header.backToPage': '페이지로 돌아가기',
   'studio.header.goToSelection': '{name}님의 선택 항목으로 이동',

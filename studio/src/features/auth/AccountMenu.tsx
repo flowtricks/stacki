@@ -31,7 +31,7 @@ export function AccountMenu(props: AccountMenuProps) {
         aria-haspopup="dialog"
         className="studio-brand"
         aria-label={translate('studio.account.menu')}
-        title={translate('studio.account.menu')}
+        data-tooltip={translate('studio.account.menu')}
       >
         <StackiLogo />
       </button>
@@ -55,7 +55,7 @@ export function AccountMenu(props: AccountMenuProps) {
               aria-label={translate('studio.account.cursorChat')}
               aria-keyshortcuts="/"
               disabled={props.cursorChat === undefined}
-              title={props.cursorChat ? translate('studio.account.cursorChatShortcut') : translate('studio.account.cursorChatUnavailable')}
+              data-tooltip={props.cursorChat ? translate('studio.account.cursorChatShortcut') : translate('studio.account.cursorChatUnavailable')}
               onClick={() =>
                 actions.finish(() => {
                   close();
@@ -85,8 +85,8 @@ function AccountIdentity({ saved, session }: Pick<AccountMenuProps, 'saved' | 's
           <AccountAvatar name={session.name} avatarUrl={session.avatarUrl} />
         </span>
         <div className="account-profile-name">
-          <strong title={session.name}>{session.name}</strong>
-          <span title={session.identity}>{session.email ?? session.identity}</span>
+          <strong data-tooltip={session.name}>{session.name}</strong>
+          <span data-tooltip={session.identity}>{session.email ?? session.identity}</span>
         </div>
         <SignOut saved={saved} />
       </div>
@@ -101,7 +101,7 @@ function AccountIdentity({ saved, session }: Pick<AccountMenuProps, 'saved' | 's
         <Avatar key={session.id} id={session.id} name={session.login} />
       </span>
       <div className="account-profile-name">
-        <strong title={`@${session.login}`}>@{session.login}</strong>
+        <strong data-tooltip={`@${session.login}`}>@{session.login}</strong>
         <span>{translate('studio.account.github')}</span>
       </div>
       <SignOut saved={saved} />
@@ -117,7 +117,7 @@ function SignOut({ saved }: Pick<AccountMenuProps, 'saved'>) {
         className="account-sign-out"
         type="submit"
         disabled={!saved}
-        title={saved ? translate('studio.account.signOutTitle') : translate('studio.account.signOutWait')}
+        data-tooltip={saved ? translate('studio.account.signOutTitle') : translate('studio.account.signOutWait')}
       >
         {translate('studio.account.signOut')}
       </button>

@@ -231,6 +231,7 @@ function fakeMain({ agent = 'claude', options = CLAUDE_OPTIONS, remembered = { c
       aiReviewChanges: false,
       codeChips: true,
       showServerStatus: false,
+      formatOnSave: false,
     })),
     listAgents: record('listAgents', () => ({ agents: [], paired: [], truncated: false })),
     onInstructionsChanged: () => () => undefined,
@@ -553,7 +554,7 @@ test('the footer ⋯ is the agent switcher and account menu: Claude and Codex wi
   assert.ok(trigger, 'a ⋯ at the end of the line under the box');
   assert.equal(trigger.getAttribute('aria-haspopup'), 'menu');
   assert.equal(trigger.getAttribute('aria-expanded'), 'false');
-  assert.match(trigger.getAttribute('title'), /^Claude/, 'the tooltip names the active agent');
+  assert.match(trigger.getAttribute('data-tooltip'), /^Claude/, 'the tooltip names the active agent');
   await click(trigger);
   assert.equal(trigger.getAttribute('aria-expanded'), 'true');
   const list = [...document.querySelectorAll('[role="menu"]')].at(-1);

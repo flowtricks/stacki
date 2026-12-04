@@ -82,7 +82,7 @@ function useSpotSteps(props: Pick<CodeWindowProps, 'revealLine' | 'revealLineLas
 // A single pointer session owns movement and cleanup, including closing mid-drag.
 export default function CodeWindow(props: CodeWindowProps) {
   const translate = useTranslate();
-  const { title, language, indentation, value, onChange, onClose, editorKey, revealSerial, extensions, overlay, format } = props;
+  const { title, language, indentation, value, onChange, onClose, editorKey, revealSerial, extensions, overlay } = props;
   const reveal = useSpotSteps(props);
   const windowState = useWindowRectangle({ width: 340, height: 220 });
   const { rectangle } = windowState;
@@ -111,7 +111,7 @@ export default function CodeWindow(props: CodeWindowProps) {
         <span className="type-tag">{language}</span>
         <span style={{ flex: 1 }} />
         {reveal.spots !== undefined && <CodeSpotStepper index={reveal.index} count={reveal.spots.length} onStep={reveal.step} />}
-        <button className="ghost" title={translate('workspace.code.close')} onClick={onClose}>
+        <button className="ghost" data-tooltip={translate('workspace.code.close')} aria-label={translate('workspace.code.close')} onClick={onClose}>
           <CloseIcon size={12} />
         </button>
       </div>
@@ -120,7 +120,6 @@ export default function CodeWindow(props: CodeWindowProps) {
           key={editorKey}
           language={language}
           indentation={indentation}
-          format={format}
           stickyHeaders={codeWindowPinsHeaders(language)}
           value={value}
           onChange={onChange}

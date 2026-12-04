@@ -106,9 +106,12 @@ the rules that remain for review.
   All Desktop compiler targets and test source paths also run at agent finish,
   because config changes and deleted files can break unchanged callers.
 - Git hooks check staged files, commit messages, and pushes. Never skip them
-  (`--no-verify`); the agent hooks refuse it, and CI runs the same checks.
-- Pushes run the full clean-build and regression gate locally so passing
-  TypeScript alone cannot send a known test failure to GitHub.
+  (`--no-verify`); the agent hooks refuse it, and CI runs the same static checks.
+- Pushes run the full clean-build and regression gate locally; it is the only
+  place the full suite blocks anything. CI runs the static checks and the
+  Windows risk set on every push, and the full suite nightly (`suite.yml`).
+  `npm run release:ship` refuses to bump or tag code whose tree has no local
+  gate marker (`npm run release:preflight` makes one).
 - The files that define the gates (this file, lint and compiler configs,
   `scripts/{eslintPlugin,policy,agent}/`, hook configs, `shared/core/limits.ts`)
   change only with a human's approval.
@@ -678,6 +681,15 @@ never a native `<select>`, in Desktop, Studio and the demo alike. Why: a native 
 the operating system's menu, which cannot be styled or themed, so it looks and behaves unlike
 every other menu; one component keeps the look, the keyboard and the check at the end of the
 row the same everywhere. `stacki/no-native-select` rejects `<select>` and `createElement('select')`.
+
+## Tooltips
+
+Hover text is always the app's own tip: put `data-tooltip="…"` on the element (drawn by
+`GlobalTooltip`, `src/ui/GlobalTooltip.tsx`), never `title`, in Desktop, Studio and the demo alike;
+an icon-only control also keeps an `aria-label`. Why: the browser's tooltip is drawn by the operating
+system, cannot be styled or themed, waits its own long delay and covers the app's own tips.
+`stacki/no-native-title` and `test/renderer/ui/nativeTitleCollision.test.ts` reject a `title`
+(an iframe's `title`, its accessible name, is the one exception).
 
 ## Scroll containers
 

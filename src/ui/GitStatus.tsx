@@ -130,7 +130,7 @@ export default function FileStatus({ status, inCommit = false }: { readonly stat
   const word = known ? translate(known.word) : status;
   const why = known ? translate(inCommit ? known.inVersion : known.why) : translate('git.file.unknownWhy', { status });
   return (
-    <span className={`file-status s-${status}`} title={why}>
+    <span className={`file-status s-${status}`} data-tooltip={why}>
       {word}
     </span>
   );

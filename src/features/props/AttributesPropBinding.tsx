@@ -58,7 +58,7 @@ export function BoundSpreadRow({ local }: { readonly local: string }) {
         className="attrs-items-help"
         role="img"
         aria-label={translate('props.attributesBinding.itemsHelp')}
-        title={translate('props.attributesBinding.itemsHelp')}
+        data-tooltip={translate('props.attributesBinding.itemsHelp')}
       >
         <HelpCircleIcon size={12} />
       </span>
@@ -155,7 +155,7 @@ function BoundChip(props: AttributesPropProps & { readonly local: string }) {
         className="attrs-bound-chip"
         aria-haspopup="menu"
         aria-expanded={panel !== undefined}
-        title={translate('props.attributesBinding.through', { local: props.local })}
+        data-tooltip={translate('props.attributesBinding.through', { local: props.local })}
         onClick={() => setPanel(panel === undefined ? 'menu' : undefined)}
       >
         <BracesIcon size={11} />
@@ -205,7 +205,7 @@ function BoundMenu(props: AttributesPropProps & { readonly local: string; readon
         role="menuitem"
         className="loop-linked-item accent"
         disabled={true}
-        title={translate('props.attributesBinding.passesOnce', { local: props.local })}
+        data-tooltip={translate('props.attributesBinding.passesOnce', { local: props.local })}
       >
         <PlusIcon size={14} />
         {translate('props.attributesBinding.newProperty')}
@@ -264,7 +264,7 @@ function AttributesSettings(props: AttributesPropProps & { readonly local: strin
           type="button"
           className="loop-settings-remove"
           aria-label={translate('props.attributesBinding.closeSettings')}
-          title={translate('ui.close')}
+          data-tooltip={translate('ui.close')}
           onClick={props.onClose}
         >
           <CloseIcon size={12} />

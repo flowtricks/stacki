@@ -68,7 +68,7 @@ function LaunchCommand() {
         <CodeBlock className="studio-launch-code" label={translate('studioSetup.local.launch')} language="shell" text={STUDIO_LAUNCH_COMMAND} />
         <button
           aria-label={translate('studioSetup.local.copyLaunch')}
-          title={translate('studioSetup.local.copyLaunch')}
+          data-tooltip={translate('studioSetup.local.copyLaunch')}
           disabled={clipboard.status === 'copying'}
           onClick={() => void clipboard.copy()}
         >

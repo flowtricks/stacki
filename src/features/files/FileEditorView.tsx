@@ -5,12 +5,16 @@
 //
 // A file that is the one open on the canvas is not edited here: the page editor already writes it (single writer),
 // so the host passes that editor in (`liveEditor`) and it is shown in this frame instead.
-import { useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { Extension } from '@codemirror/state';
 import { FILE_EXPLORER_LIMITS, baseName, type ExplorerPath } from '../../../shared/ipc/fileExplorer';
+import { readPreferences } from '../../ipc/preferencesBridge';
+import { formatShortcutLabel, useCodeFormat } from '../../ui/useCodeFormat';
+import { PointerMenu, type PointerMenuPoint } from '../../ui/PointerMenu';
+import { currentDesktopPlatform } from '../../lib/shortcutLabel';
 import { useFormat, useTranslate } from '../../lib/i18n/useTranslate';
-import CodeEditor from '../../ui/CodeEditor';
+import CodeEditor, { type CodeEditorHandle } from '../../ui/CodeEditor';
 import { choiceDialog, confirmDialog } from '../../ui/ConfirmDialog';
 import { EmptyState } from '../../ui/EmptyState';
 import { CanvasIcon, CloseIcon, WarningTriangleIcon } from '../../ui/Icons';
@@ -32,10 +36,6 @@ import { FilesTipButton } from './FilesTipButton';
 import { useFileDocument, type FileDocument } from './useFileDocument';
 import './files.css';
 import { FileTypeIcon } from '../../ui/ElementIcons';
-import { FormatButton } from '../../ui/codeFormat/FormatButton';
-import { createCodeFormatController, type CodeFormatController } from '../../ui/codeFormat/editorFormat';
-import { formatBlockerOf, type CodeFormatTarget } from '../../ui/codeFormat/formatCode';
-import { projectFormattingOf } from '../../ui/codeFormat/projectFormatting';
 
 export interface FileEditorViewProps {
   readonly projectPath: string;
@@ -90,10 +90,19 @@ function TextOrMedia(props: FileEditorViewProps & { readonly name: string; reado
     updateFilesView(projectPath, (view) => (view.editor?.path === path ? { ...view, editor: undefined } : view));
   }, [projectPath, path, name, showToast, translate]);
   const document = useFileDocument(projectPath, path, deleted);
-  // The header's Format and Format on save reach the editor through this (docs/formatting.md).
-  const formatter = useMemo(() => createCodeFormatController(), []);
-  const formatTarget = useMemo((): CodeFormatTarget => ({ path, fragment: 'file' }), [path]);
-  const save = useSave(props, document, { controller: formatter, target: formatTarget });
+  const save = useSave(props, document);
+  const editorHandle = useRef<CodeEditorHandle | undefined>(undefined);
+  const draft = document.text?.session.draft;
+  const format = useCodeFormat({ projectPath, path, name, readText: () => draft, handle: editorHandle, notify: showToast });
+  // Cmd+S and the Save button: formatted first when the person turned Format on save on. A close or a switch
+  // (useSettler) saves the text as written, so leaving a file never waits on Prettier.
+  const saveFormatted = useCallback(async (): Promise<boolean> => {
+    const preferences = await readPreferences().catch(() => undefined);
+    if (preferences?.formatOnSave === true) {
+      await format.run('save');
+    }
+    return save();
+  }, [format, save]);
   useDirtyReport(projectPath, path, { dirty: document.dirty });
   useSettler(name, document, save);
   const { load, text } = document;
@@ -111,7 +120,7 @@ function TextOrMedia(props: FileEditorViewProps & { readonly name: string; reado
       onKeyDown={(event) => {
         if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === 's') {
           event.preventDefault();
-          void save();
+          void saveFormatted();
         }
       }}
     >
@@ -122,10 +131,10 @@ function TextOrMedia(props: FileEditorViewProps & { readonly name: string; reado
             {translate('workspace.files.editor.changedOnDisk')}
           </button>
         )}
-        {load.kind === 'text' && <FormatButton projectPath={projectPath} target={formatTarget} controller={formatter} />}
         {load.kind === 'text' && <OpenInCanvasButton projectPath={projectPath} path={path} canvasOpener={props.canvasOpener} />}
+        {load.kind === 'text' && <FormatButton platform={props.platform} busy={format.busy || document.saving} onFormat={() => void format.run('manual')} />}
         {load.kind === 'text' && (
-          <button type="button" className="primary files-editor-save" disabled={!document.dirty || document.saving} onClick={() => void save()}>
+          <button type="button" className="primary files-editor-save" disabled={!document.dirty || document.saving} onClick={() => void saveFormatted()}>
             {translate('workspace.files.editor.save')}
           </button>
         )}
@@ -139,9 +148,9 @@ function TextOrMedia(props: FileEditorViewProps & { readonly name: string; reado
             name={name}
             draft={text.session.draft}
             codeExtensions={props.codeExtensions}
-            formatTarget={formatTarget}
-            formatController={formatter}
-            onEdit={(draft) => document.edit(draft)}
+            handle={editorHandle}
+            onEdit={(edited) => document.edit(edited)}
+            onFormat={() => void format.run('manual')}
           />
         )}
         {load.kind === 'other' && load.content.kind === 'media' && (
@@ -182,10 +191,13 @@ function TextEditor(props: {
   readonly name: string;
   readonly draft: string;
   readonly codeExtensions: Extension | undefined;
-  readonly formatTarget: CodeFormatTarget;
-  readonly formatController: CodeFormatController;
+  /** Set while the editor is mounted: Format replaces the text through it, as an edit that can be undone. */
+  readonly handle: MutableRefObject<CodeEditorHandle | undefined>;
   readonly onEdit: (draft: string) => void;
+  /** ⇧⌥F while the editor has the cursor, and Format in its right-click menu. */
+  readonly onFormat: () => void;
 }) {
+  const translate = useTranslate();
   const { projectPath, path, codeExtensions } = props;
   const language = editorLanguageFor(props.name);
   const indentation = codeIndentStyleFor(path) === 'spaces' ? ('spaces' as const) : undefined;
@@ -195,21 +207,41 @@ function TextEditor(props: {
   // Lines asked for by whoever opened the file (an import's declaration): centred and banded once per ask.
   const editor = useFilesView(projectPath).editor;
   const reveal = editor?.path === path ? editor.reveal : undefined;
+  const [menuAt, setMenuAt] = useState<PointerMenuPoint | undefined>(undefined);
+  const formatLabel = translate('workspace.files.editor.format');
   return (
     <>
-      <CodeEditor
-        language={language}
-        {...(indentation === undefined ? {} : { indentation })}
-        stickyHeaders={false}
-        extensions={extensions}
-        format={props.formatTarget}
-        formatController={props.formatController}
-        value={props.draft}
-        onChange={props.onEdit}
-        revealLine={reveal?.line}
-        revealLineLast={reveal?.lineLast}
-        revealSerial={reveal?.serial}
-      />
+      {/* `display: contents` keeps the editor's own layout; the wrapper only hears the right click. */}
+      <div
+        className="files-editor-menu-area"
+        style={{ display: 'contents' }}
+        onContextMenu={(event) => {
+          event.preventDefault();
+          setMenuAt({ left: event.clientX, top: event.clientY });
+        }}
+      >
+        <CodeEditor
+          language={language}
+          {...(indentation === undefined ? {} : { indentation })}
+          stickyHeaders={false}
+          extensions={extensions}
+          value={props.draft}
+          handle={props.handle}
+          onChange={props.onEdit}
+          onFormat={props.onFormat}
+          revealLine={reveal?.line}
+          revealLineLast={reveal?.lineLast}
+          revealSerial={reveal?.serial}
+        />
+      </div>
+      {menuAt !== undefined && (
+        <PointerMenu
+          at={menuAt}
+          label={formatLabel}
+          onClose={() => setMenuAt(undefined)}
+          entries={[{ kind: 'item', id: 'format', label: formatLabel, shortcut: formatShortcutLabel(currentDesktopPlatform()), onSelect: props.onFormat }]}
+        />
+      )}
       <FileChangePanelPortal bridge={changes} path={path} />
     </>
   );
@@ -325,21 +357,11 @@ function MediaPreview(props: { readonly kind: 'image' | 'video' | 'audio'; reado
 
 type Translate = ReturnType<typeof useTranslate>;
 
-// Save with every answer handled: a conflict asks, a deleted file offers to come back, a failure is a toast. With Format
-// on save on and a formatter that formats this file, the text is formatted first, as one Undo step; a format that fails
-// has said why in a toast, and the text is saved as typed (docs/formatting.md).
-function useSave(
-  props: FileEditorViewProps & { readonly name: string },
-  document: FileDocument,
-  format: { readonly controller: CodeFormatController; readonly target: CodeFormatTarget },
-): () => Promise<boolean> {
+// Save with every answer handled: a conflict asks, a deleted file offers to come back, a failure is a toast.
+function useSave(props: FileEditorViewProps & { readonly name: string }, document: FileDocument): () => Promise<boolean> {
   const translate = useTranslate();
-  const { name, showToast, projectPath } = props;
+  const { name, showToast } = props;
   return useCallback(async () => {
-    const state = projectFormattingOf(projectPath);
-    if (document.dirty && state.kind === 'ready' && state.info.setting.formatOnSave && formatBlockerOf(state, format.target) === undefined) {
-      await format.controller.run();
-    }
     const saved = await document.save();
     switch (saved.outcome) {
       case 'saved':
@@ -371,7 +393,17 @@ function useSave(
         return exhaustive;
       }
     }
-  }, [document, name, showToast, translate, projectPath, format]);
+  }, [document, name, showToast, translate]);
+}
+
+function FormatButton(props: { readonly platform: string; readonly busy: boolean; readonly onFormat: () => void }) {
+  const translate = useTranslate();
+  const shortcut = formatShortcutLabel(props.platform);
+  return (
+    <FilesTipButton label={`${translate('workspace.files.editor.format.hint')} (${shortcut})`} disabled={props.busy} onClick={props.onFormat}>
+      {translate('workspace.files.editor.format')}
+    </FilesTipButton>
+  );
 }
 
 async function askConflict(name: string, document: FileDocument, translate: Translate): Promise<void> {

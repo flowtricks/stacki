@@ -260,7 +260,7 @@ function CellCurveButton({ state }: { readonly state: CellState }) {
         <button
           type="button"
           className="var-ease"
-          title={translate('variables.cell.editCurve', { name: cell.name })}
+          data-tooltip={translate('variables.cell.editCurve', { name: cell.name })}
           aria-label={translate('variables.cell.editCurve', { name: cell.name })}
           // The editor belongs over the sheet it was opened from, not over the
           // panel beside it — so it is handed the sheet's own box. Read at the
@@ -382,7 +382,7 @@ function CellInput({ state }: { readonly state: CellState }) {
         className="var-input"
         value={value}
         spellCheck={false}
-        title={`${cell.name}: ${cell.value}${cell.resolved ? `\n→ ${cell.resolved}` : ''}`}
+        data-tooltip={`${cell.name}: ${cell.value}${cell.resolved ? `\n→ ${cell.resolved}` : ''}`}
         onChange={(event) => setDraft(event.target.value)}
         onBlur={() => {
           if (!custom) {

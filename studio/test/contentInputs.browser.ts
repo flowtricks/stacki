@@ -124,8 +124,8 @@ async function waitForSave() {
 }
 async function openCollection(target: Page) {
   await target.getByRole('button', { name: 'Collections', exact: true }).click();
-  await target.locator('.cms-collection[title="src/data"]').click();
-  await target.locator(`.cms-collection[title="src/${rel}"]`).click();
+  await target.locator('.cms-collection[data-tooltip="src/data"]').click();
+  await target.locator(`.cms-collection[data-tooltip="src/${rel}"]`).click();
   await field(target, 'Title').locator('input').waitFor();
 }
 function field(target: Page, label: string) {

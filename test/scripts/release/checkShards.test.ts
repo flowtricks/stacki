@@ -1,8 +1,9 @@
-// Goal: each `test (<os>)` aggregate in check.yml is green only when all four of its platform's
-// shards are present once and green, so a red, missing or duplicated shard can never read as a
-// green platform; releaseStatus applies the same rule to any run that has shard jobs.
+// Goal: each `test (<os>)` aggregate in suite.yml (the full suite, nightly and on demand) is green
+// only when all four of its platform's shards are present once and green, so a red, missing or
+// duplicated shard can never read as a green platform; and the release gate (check.yml) is judged
+// by its own jobs, never by shards.
 // Methodology: assessShards and checkJobProblems get built job lists: all green, then each single
-// defect, and a run from before sharding (no shard jobs) that must still be judged as before.
+// defect.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { assessShards, parseShardArguments } from '../../../scripts/release/checkShards.mts';
@@ -34,18 +35,13 @@ test('a platform is green only with every shard present once and green', () => {
   assert.equal(assessShards('ubuntu-latest', redChecks).kind, 'red');
 });
 
-test('releaseStatus requires every shard too, and still accepts a run from before sharding', () => {
-  const aggregates = REQUIRED_CHECK_JOBS.map((name) => job(name));
-  assert.deepEqual(checkJobProblems(aggregates), [], 'an unsharded run is judged by its aggregates');
-  assert.deepEqual(checkJobProblems([...aggregates, ...allShards]), []);
-  const red = [...aggregates, ...allShards.map((candidate) => (candidate.name === shardJobName('macos-latest', 1) ? job(candidate.name, 'cancelled') : candidate))];
-  assert.deepEqual(checkJobProblems(red), ['test shard (macos-latest, 1/4): cancelled']);
-  const partial = [...aggregates, ...allShards.filter((candidate) => candidate.name !== shardJobName('ubuntu-latest', 2))];
-  assert.deepEqual(checkJobProblems(partial), ['test shard (ubuntu-latest, 2/4): missing from the run']);
-  const withoutChecks = [...aggregates, ...allShards.filter((candidate) => candidate.name !== staticJobName('ubuntu-latest'))];
-  assert.deepEqual(checkJobProblems(withoutChecks), ['test static (ubuntu-latest): missing from the run']);
-  const stray = [...aggregates, ...allShards, job('test shard (ubuntu-latest, 5/4)')];
-  assert.deepEqual(checkJobProblems(stray), ['test shard (ubuntu-latest, 5/4): not one of the 4 shards']);
+test('the release gate does not read the full suite: shards neither make nor break a Check run', () => {
+  const gate = REQUIRED_CHECK_JOBS.map((name) => job(name));
+  assert.deepEqual(checkJobProblems(gate), []);
+  const shards = allShards.filter((candidate) => candidate.name.startsWith('test shard ('));
+  assert.equal(shards.length, CHECK_OPERATING_SYSTEMS.length * CHECK_SHARD_COUNT);
+  assert.deepEqual(checkJobProblems([...gate, ...shards.map((candidate) => job(candidate.name, 'failure'))]), [], 'suite.yml shards are not in check.yml');
+  assert.equal(checkJobProblems(allShards).length, 2, 'a full-suite run is not the release gate');
 });
 
 test('arguments name a known platform, a run and an attempt', () => {

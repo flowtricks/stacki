@@ -290,6 +290,9 @@ export const messages = {
   'settings.editor.code.chips.info':
     'CSS kodundaki değişkenler, easing’ler, gölgeler, gradyanlar ve clip-path’ler, düzenleyicilerini açan çipler olarak görünür. Kapalı: düz CSS.',
   'settings.editor.code.chips.label': 'Kodda CSS çiplerini göster',
+  'settings.editor.code.formatOnSave.info':
+    'Bir dosyayı kod düzenleyiciden kaydettiğinizde, projenin kendi Prettier’ı onu önce projenin ayarlarıyla biçimlendirir. Prettier kullanmayan projeler metni olduğu gibi kaydeder. Tuval üzerindeki değişiklikler asla yeniden biçimlendirilmez.',
+  'settings.editor.code.formatOnSave.label': 'Kaydederken Prettier ile biçimlendir',
   'settings.editor.loading': 'Tercihler yükleniyor…',
   'settings.editor.preferences': 'Uygulama tercihleri',
   'settings.editor.privacy.hideDetails.info': 'Uygulamalar Git adınızı, e-postanızı veya GitHub hesabınızı değil, yalnızca proje başına bir kimlik görür.',
@@ -723,6 +726,9 @@ export const messages = {
   'settings.hosted.mcp.info':
     'MCP sunucuları projenin .mcp.json dosyasında bulunur ve bilgisayarınızdaki ajanlar bunu okur. Barındırılan Studio bunları henüz gösteremez veya düzenleyemez.',
   'settings.hosted.mcp.line': 'Barındırılan Studio’da henüz kullanılamıyor. Stacki Desktop’u kullanın.',
+  'settings.hosted.packages.info':
+    'Paketler sitenizi derleyen bilgisayara kurulur. Onları Stacki Desktop’ta ekleyin, güncelleyin veya kaldırın, yayınlayın, ardından Studio’yu yeniden dağıtın.',
+  'settings.hosted.packages.line': 'Barındırılan Studio’da yok. Stacki Desktop’ı kullanın.',
   'settings.hosted.secrets.info':
     'Gizli anahtarlar projenin hiçbir zaman commit edilmeyen .env dosyasında bulunur, bu yüzden barındırılan Studio bunları okuyamaz veya değiştiremez.',
   'settings.hosted.secrets.line': 'Barındırılan Studio’da kullanılamıyor. Stacki Desktop’u kullanın.',

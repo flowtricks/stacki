@@ -41,7 +41,7 @@ export function ResetLabel(props: {
         className={`prop-label${props.tone === 'overridden' ? ' embed-editor_prop-orange' : props.active ? ' set' : ''}`}
         role={props.active ? 'button' : undefined}
         tabIndex={props.active ? 0 : undefined}
-        title={props.tip ?? (props.active ? translate('ui.resetLabel.title') : undefined)}
+        data-tooltip={props.tip ?? (props.active ? translate('ui.resetLabel.title') : undefined)}
         onClick={(event) => {
           event.preventDefault();
           if (!props.active) {
@@ -134,7 +134,7 @@ export function ResetMenu({ position, onReset, resetLabel, onUnbind, unbindLabel
       <div
         className={`prop-menu-item${resetDisabledReason === undefined ? '' : ' disabled'}`}
         aria-disabled={resetDisabledReason !== undefined}
-        title={resetDisabledReason}
+        data-tooltip={resetDisabledReason}
         onClick={resetDisabledReason === undefined ? onReset : undefined}
       >
         <ResetIcon size={12} />

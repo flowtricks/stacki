@@ -200,7 +200,7 @@ export default function Dropdown<T>(props: DropdownProps<T>) {
         ref={state.triggerRef}
         className={`dd-trigger ${props.className || ''}`}
         // The chosen row's tooltip is the trigger's too: what it names is the same.
-        title={state.selected?.title}
+        data-tooltip={state.selected?.title}
         onMouseEnter={props.onPrepare}
         onFocus={props.onPrepare}
         onClick={() => (state.open ? actions.close() : actions.openPopup())}
@@ -725,7 +725,7 @@ function DropdownRow<T>({
       role="option"
       aria-selected={option.value === control.committed.current}
       aria-disabled={option.disabled === true ? true : undefined}
-      title={option.title}
+      data-tooltip={option.title}
       onMouseEnter={() => control.hover(index)}
       onPointerDown={(event) => {
         if (event.pointerType === 'mouse' && event.button === 0) {

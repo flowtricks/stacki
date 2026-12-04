@@ -88,7 +88,7 @@ function EditableValue(props: {
     return (
       <button
         className="audits-review-value-button"
-        title={translate('audits.review.value.edit', { property })}
+        data-tooltip={translate('audits.review.value.edit', { property })}
         aria-label={translate('audits.review.value.edit', { property })}
         disabled={props.actions.busy}
         onClick={() => setEditing(true)}
@@ -187,7 +187,7 @@ function ValueEditor(props: {
         }}
       />
       {props.count > 1 && (
-        <span className="audits-uses audits-review-edit-count" title={translate('audits.review.value.group', { count: props.count })}>
+        <span className="audits-uses audits-review-edit-count" data-tooltip={translate('audits.review.value.group', { count: props.count })}>
           {props.count}×
         </span>
       )}

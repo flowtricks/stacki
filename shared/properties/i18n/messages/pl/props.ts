@@ -64,6 +64,7 @@ export const messages = {
   'props.chipKind.imageFrom': 'Obraz z {file}',
   'props.chipKind.link': 'Link', // same
   'props.chipKind.list': 'Lista',
+  'props.chipKind.markup': 'Znaczniki',
   'props.chipKind.listOf': {
     one: 'Lista z {count} elementem',
     few: 'Lista z {count} elementami',
@@ -313,6 +314,8 @@ export const messages = {
   'props.element.looseText': 'Tekst obok poniższych elementów potomnych',
   'props.element.resetHint': '⌥-kliknij, aby przywrócić domyślną',
   'props.element.settings': 'Ustawienia',
+  'props.entry.chooseA': 'Wybierz {name}',
+  'props.entry.chooseAn': 'Wybierz {name}',
   'props.field.actionInCode': 'Akcja, ustawiona w kodzie',
   'props.field.chooseColor': 'Wybierz kolor dla {name}',
   'props.field.clickForOptions': 'Kliknij, aby zobaczyć opcje',
@@ -759,4 +762,7 @@ export const messages = {
   'props.templateCode.declares': 'Deklaruje',
   'props.templateCode.title': 'Kod',
   'props.textConnect.disconnectHint': 'Kliknij, aby rozłączyć, ⌥-kliknięcie rozłącza od razu',
+  'props.typed.bindToData': 'Powiąż z danymi…',
+  'props.typed.expects': 'Oczekiwany typ:',
+  'props.typed.noEntries': 'Brak wpisów do wyboru w {collection}',
 } as const satisfies CatalogOf<MessageKey>;

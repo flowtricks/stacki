@@ -140,7 +140,7 @@ export default function AstroCopyDialog({ source, onClose, onDone }: AstroCopyDi
             </label>
             <div className="starter-field">
               <span>{translate('welcome.copy.location')}</span>
-              <div className="astro-copy-location" aria-invalid={locationRefused ? true : undefined} title={parentPath}>
+              <div className="astro-copy-location" aria-invalid={locationRefused ? true : undefined} data-tooltip={parentPath}>
                 <FolderIcon size={12} />
                 <CodeInline language="shell" text={shortenLocation(parentPath, source.homePath)} />
                 <button type="button" className="ghost" disabled={running} onClick={() => void chooseLocation()}>

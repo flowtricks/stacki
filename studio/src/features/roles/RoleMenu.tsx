@@ -46,7 +46,7 @@ export function RoleMenu({ saved, close }: { readonly saved: boolean; readonly c
           aria-checked={role.id === item.id}
           className="role-menu-option"
           disabled={!saved}
-          title={saved ? undefined : translate('roles.menu.waitForSave')}
+          data-tooltip={saved ? undefined : translate('roles.menu.waitForSave')}
           onClick={() => {
             setEditorRole(item.id);
             close();

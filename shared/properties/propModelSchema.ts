@@ -8,7 +8,7 @@
 
 import { assert } from '../core/assert';
 import { LIMITS } from '../core/limits';
-import type { CodeKind, PropDefault, PropItemKind, PropItemVariant, PropShapeField, PropUnion, PropVariantTag } from './propSchema';
+import type { CodeKind, PropDefault, PropItemKind, PropItemVariant, PropShapeField, PropUnion, PropValueType, PropVariantTag } from './propSchema';
 import type { ComponentPropModel, PropControl, PropMember, PropModel, PropUsage } from './propModel';
 
 /** The schema's own word for each kind of value a field takes. */
@@ -27,6 +27,7 @@ export interface ModelSchemaField {
   readonly expressionOptions?: readonly string[];
   readonly codeKind?: CodeKind;
   readonly typeText?: string;
+  readonly valueType?: PropValueType;
   readonly doc?: string | undefined;
   readonly min?: number;
   readonly max?: number;
@@ -71,6 +72,11 @@ export function schemaTypeOf(control: PropControl): { readonly type: SchemaField
       return { type: 'code', codeKind: 'object' };
     case 'callback':
       return { type: 'other', codeKind: 'function' };
+    // Each is written as code (`clinic={eastAustin}`, `new Date(…)`, an import), and its own control says so (valueType).
+    case 'entry':
+    case 'date':
+    case 'image':
+      return { type: 'other', codeKind: undefined };
     case 'code':
       switch (control.reason) {
         case 'opaque':
@@ -144,14 +150,21 @@ function declaredField(prop: PropModel, type: SchemaFieldType, codeKind: CodeKin
   const shape = shapeOf(control, 1);
   // A value only code can give carries its type, so the panel can say what it
   // takes — when the type says so; a kind read from a default has no type to show.
-  const typed = prop.recognition.source === 'type' && codeKind !== undefined;
+  // A type no control fills (`Clinic` from a package) carries it too: the field says what it expects.
+  const valueType = valueTypeOf(control);
+  // A union that takes a word (`Date | string`) keeps its text field, and says nothing more.
+  const takesWords = /(^|\|)\s*string\s*(\||$)/.test(prop.typeText);
+  const unresolved = control.kind === 'code' && control.reason === 'unrecognized' && prop.typeText.trim() !== '' && !takesWords;
+  const typed = prop.recognition.source === 'type' && (codeKind !== undefined || valueType !== undefined || unresolved);
   return {
     name: prop.name,
     type,
     options: choice?.options.map((option) => option.value),
     numeric: choice?.numeric === true ? true : undefined,
     ...(written.length > 0 ? { expressionOptions: written } : {}),
-    ...(codeKind === undefined ? {} : typed ? { codeKind, typeText: shownTypeText(prop.typeText) } : { codeKind }),
+    ...(codeKind === undefined ? {} : { codeKind }),
+    ...(typed ? { typeText: shownTypeText(prop.typeText) } : {}),
+    ...(valueType === undefined ? {} : { valueType }),
     optional: prop.presence === 'optional',
     ...(shape === undefined ? {} : { shape: shape.fields, shapeIsList: shape.list }),
     ...(itemKind === undefined ? {} : { itemKind }),
@@ -164,6 +177,32 @@ function declaredField(prop: PropModel, type: SchemaFieldType, codeKind: CodeKin
     // describes the type, not the prop.
     unions: unions.length > 0 ? unions : undefined,
   };
+}
+
+/** The value a control of its own writes as code: a collection's entry, a Date, an imported picture. */
+export function valueTypeOf(control: PropControl): PropValueType | undefined {
+  switch (control.kind) {
+    case 'entry':
+      return { kind: 'entry', collection: control.collection };
+    case 'date':
+      return { kind: 'date' };
+    case 'image':
+      return { kind: 'image' };
+    case 'text':
+    case 'number':
+    case 'switch':
+    case 'choice':
+    case 'attributes':
+    case 'list':
+    case 'group':
+    case 'callback':
+    case 'code':
+      return undefined;
+    default: {
+      const exhaustive: never = control;
+      return exhaustive;
+    }
+  }
 }
 
 // The kind of a list's items when they are plain values, as the editor names it.
@@ -181,6 +220,9 @@ function itemKindOf(item: PropControl): PropItemKind | undefined {
     case 'list':
     case 'group':
     case 'callback':
+    case 'entry':
+    case 'date':
+    case 'image':
     case 'code':
       return undefined;
     default: {

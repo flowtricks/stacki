@@ -57,7 +57,7 @@ export function SortPanel(props: { readonly view: CmsView; readonly columns: rea
             <button
               type="button"
               className="ghost cms-grid-icon-button"
-              title={translate('cmsGrid.remove')}
+              data-tip={translate('cmsGrid.remove')}
               aria-label={translate('cmsGrid.remove')}
               onClick={() => setSorts(view.sorts.filter((_, at) => at !== index))}
             >

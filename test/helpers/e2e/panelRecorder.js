@@ -57,7 +57,7 @@ function recorderMain(limits, popoverSelector) {
     if (!(element instanceof Element)) {
       return String(element);
     }
-    const label = element.getAttribute('aria-label') || element.getAttribute('title') || '';
+    const label = element.getAttribute('aria-label') || element.getAttribute('data-tooltip') || '';
     const text = element.childElementCount === 0 ? (element.textContent || '').trim().slice(0, 30) : '';
     const className = typeof element.className === 'string' ? element.className.split(/\s+/).slice(0, 2).join('.') : '';
     return `${element.tagName.toLowerCase()}${className ? '.' + className : ''}${label ? `[${label.slice(0, 40)}]` : ''}${text ? ` "${text}"` : ''}`;

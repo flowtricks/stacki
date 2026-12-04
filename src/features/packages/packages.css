@@ -1,73 +1,248 @@
 /* Colour rule (owner, 2026-12-02): headings, chips, cautions and fills are neutral; only small marks carry colour,
    the warning token (--amber) for a real problem (a package warning, Node.js too old), red for security, the accent
-   for updates. packagesScreen.test.js checks that every section heading draws in the same neutral colour.
-   The Packages screen (docs/packages-screen.md): a top row with the status pill, the manager's name and Add, then
-   one-line package rows in collapsible sections. Rows and blocks are set apart by background fills and spacing, as
-   across the app; nothing draws a border or a divider. It lives in the Settings panel (260px and up) and in wide
-   layouts alike: rows never wrap, names cut with an ellipsis, versions keep the end. Logical properties only (RTL).
-   Windows scroll inside themselves with a stable gutter. */
+   for updates. The one blue button is "Add package" (and Review when updates wait); blue buttons never turn grey.
+   The Packages panel (docs/packages-panel.md): it leads with Add package and "Keep things up to date", then the
+   packages as one-line rows in sections by purpose, and ends with the package manager in plain words. Rows and
+   blocks are set apart by background fills and spacing, as across the app; nothing draws a border or a divider,
+   and no fill sits inside another fill. Designed for 280px and up: rows never wrap, names cut with an ellipsis,
+   versions keep the end. Logical properties only (RTL). Windows scroll inside themselves with a stable gutter. */
 .packages-screen {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   min-width: 0;
 }
-.packages-top {
+
+/* The two jobs the panel leads with. */
+.packages-lead {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.packages-lead > .tip-anchor {
+  display: flex;
+}
+.packages-add {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  height: 28px;
+  padding-inline: 10px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.packages-keep {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px 8px 8px 10px;
+  border-radius: 8px;
+  background: var(--bg-hover);
+}
+.packages-keep-head,
+.packages-keep-line {
   display: flex;
   align-items: center;
   gap: 6px;
   min-width: 0;
 }
-.packages-pill-wrap {
+.packages-keep-icon {
   display: inline-flex;
-  flex: 0 1 auto;
-  min-width: 0;
+  flex: 0 0 auto;
+  color: var(--text-faint);
 }
-.packages-pill {
+.packages-keep[data-tone='calm'] .packages-keep-icon {
+  color: var(--green);
+}
+.packages-keep[data-tone='update'] .packages-keep-icon {
+  color: var(--accent);
+}
+.packages-keep[data-tone='problem'] .packages-keep-icon {
+  color: var(--amber);
+}
+.packages-keep-title {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.packages-keep-head .packages-help {
+  flex: 0 0 auto;
+}
+/* Every line under the title starts past the icon's column, so the words line up with the title. */
+.packages-keep-line,
+.packages-keep > .packages-line {
+  min-height: 24px;
+  padding-inline-start: 20px;
+}
+.packages-keep-strong {
+  color: var(--text);
+}
+.packages-keep-muted .packages-keep-words {
+  color: var(--text-faint);
+  font-size: 11px;
+}
+.packages-keep-muted[data-keep-security='problem'] .packages-keep-words {
+  color: var(--amber);
+}
+.packages-keep-small {
   display: inline-flex;
-  flex: 0 1 auto;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding-inline: 4px;
+  color: var(--text-dim);
+  font-size: 11px;
+}
+/* A problem line inside the box: spacing only, never a fill of its own (no box in the box); its action is small. */
+.packages-keep > .packages-line[data-tone] {
+  display: flex;
   align-items: center;
   gap: 6px;
+  padding-block: 0;
+  padding-inline-end: 0;
+  background: transparent;
+  font-size: 11.5px;
+}
+.packages-keep > .packages-line .packages-line-action,
+.packages-keep > .packages-line .packages-line-words + button {
+  flex: 0 0 auto;
+  height: 22px;
+  padding-inline: 6px;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 11px;
+}
+.packages-keep > .packages-line .packages-line-icon {
+  margin-inline-start: -20px;
+  width: 14px;
+}
+/* The status is words, not a control: it may take a second line at the narrowest width rather than lose its counts. */
+.packages-keep-words {
+  display: -webkit-box;
+  flex: 1 1 auto;
   min-width: 0;
+  overflow: hidden;
+  color: var(--text-dim);
+  font-size: 11.5px;
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.packages-keep-action {
+  flex: 0 0 auto;
   height: 24px;
-  padding-inline: 8px 6px;
-  border: 0;
-  border-radius: 999px;
+  padding-inline: 10px;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+/* The "?" beside a heading or a label: the shared HelpTip, aligned on the text's middle. */
+.packages-help {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+.packages-help .prop-tip-icon {
+  margin-inline-start: 4px;
+}
+
+/* A change while it runs: one row, a determinate bar by step. */
+.packages-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px;
+  border-radius: 8px;
   background: var(--bg-hover);
-  color: var(--text);
+}
+.packages-progress-words {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.packages-progress-title,
+.packages-progress-step {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.packages-progress-title {
   font-size: 12px;
   font-weight: 500;
 }
-.packages-pill:hover,
-.packages-pill[aria-expanded='true'] {
+.packages-progress-step {
+  color: var(--text-faint);
+  font-size: 11px;
+}
+.packages-progress-bar {
+  position: relative;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 2px;
   background: var(--bg-active);
 }
-.packages-pill[data-tone='calm'] > svg:first-child {
-  color: var(--green);
+.packages-progress-bar::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: var(--packages-progress, 0%);
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 0.3s ease;
 }
-.packages-pill[data-tone='update'] {
-  background: color-mix(in srgb, var(--accent) 16%, var(--bg-hover));
+.packages-progress-details {
+  flex: 0 0 auto;
+  height: 24px;
+  padding-inline: 8px;
+  font-size: 11.5px;
 }
-.packages-pill[data-tone='update'] > svg:first-child {
-  color: var(--accent);
+.packages-progress-stop {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
 }
-.packages-pill[data-tone='problem'] > svg:first-child {
-  color: var(--amber);
+
+/* The package manager, last and quiet. */
+/* The chip, when there is one, takes its own line rather than squeezing the manager's name. */
+.packages-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 2px;
+  min-width: 0;
+  padding-inline: 6px;
+  color: var(--text-faint);
+  font-size: 11px;
 }
-.packages-pill-text {
+.packages-foot-made {
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.packages-pill-more {
-  color: var(--text-faint);
-}
-.packages-manager {
-  flex: 0 0 auto;
-  color: var(--text-faint);
-  font-family: var(--mono, ui-monospace, monospace);
-  font-size: 11px;
+.packages-foot > .tip-anchor:has(.packages-chip) {
+  display: flex;
+  flex-basis: 100%;
+  min-width: 0;
 }
 .packages-chip,
 .packages-caution {
@@ -81,32 +256,6 @@
   font-size: 10.5px;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-/* In the top row the chip takes only the room left over, up to its own width, and never any of the pill's: flex shares
-   a shortfall by each item's shrink times its width, so the pill lost part of its count to the long chip ("1 to look
-   a…" on Linux, whose system font is wider), and any shrink factor still leaves the pill a sliver of it. From a zero
-   basis the chip grows into what the pill, the manager and Add leave; the pill shrinks only when they alone do not fit. */
-.packages-top .packages-chip {
-  flex: 1 1 0;
-  max-width: max-content;
-}
-.packages-add {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 4px;
-  height: 24px;
-  margin-inline-start: auto;
-  padding-inline: 8px;
-  border: 0;
-  border-radius: var(--radius);
-  background: transparent;
-  color: var(--text-dim);
-  font-size: 12px;
-}
-.packages-add:hover:not(:disabled) {
-  background: var(--bg-hover);
-  color: var(--text);
 }
 
 /* The health detail, in its popover. */
@@ -231,29 +380,6 @@
 }
 
 /* The run in progress. */
-.packages-job {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-  padding: 8px;
-  border-radius: var(--radius);
-  background: var(--bg-hover);
-}
-.packages-job-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-.packages-job-title {
-  flex: 1 1 140px;
-  min-width: 0;
-  font-size: 12px;
-  overflow-wrap: anywhere;
-}
-
 /* The list. */
 .packages-list {
   display: flex;
@@ -279,32 +405,58 @@
 .packages-section-head {
   display: flex;
   align-items: center;
-  justify-content: flex-start;
-  gap: 4px;
   min-width: 0;
-  height: 24px;
-  padding-inline: 2px 6px;
+  height: 26px;
+}
+/* The app's panel-section heading (src/ui/panelSection.css): chevron, Central icon, small capitals, count. */
+.packages-section-toggle {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  min-width: 0;
+  height: 100%;
+  padding-block: 0;
+  padding-inline: 4px 2px;
   border: 0;
   border-radius: var(--radius);
   background: transparent;
-  color: var(--text-faint);
+  color: var(--text-dim);
   text-align: start;
 }
-.packages-section > .packages-section-head:is(:hover, :active):not(:disabled) {
+.packages-section-head > .packages-section-toggle:is(:hover, :active):not(:disabled) {
   background: transparent;
-  color: var(--text-dim);
+  color: var(--text);
 }
-.packages-section-head:focus-visible {
+.packages-section-toggle:focus-visible {
   outline: none;
   box-shadow: 0 0 0 1px var(--accent);
 }
+.packages-section-chevron {
+  display: inline-flex;
+  flex: 0 0 10px;
+  justify-content: center;
+  color: var(--text-faint);
+}
+.packages-section-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  color: var(--text-faint);
+}
 .packages-section-label {
+  min-width: 0;
+  overflow: hidden;
   font-size: 10.5px;
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
+  text-overflow: ellipsis;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 .packages-section-count {
+  flex: 0 0 auto;
+  color: var(--text-faint);
   font-size: 10.5px;
   font-variant-numeric: tabular-nums;
 }
@@ -383,8 +535,31 @@
   flex: 0 0 auto;
   margin-inline-start: auto;
   color: var(--text-faint);
+  font-family: var(--mono, ui-monospace, monospace);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
+}
+/* An update badge: the accent on a faint accent fill, naming the version it brings. */
+.packages-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 16px;
+  padding-inline: 4px 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 10px;
+  line-height: 1;
+}
+/* A major update is the calm warning colour: visible, never alarming. */
+.packages-badge[data-update='major'] {
+  background: color-mix(in srgb, var(--amber) 16%, transparent);
+  color: var(--amber);
+}
+.packages-badge-version {
+  white-space: nowrap;
 }
 .packages-uses,
 .packages-meta {
@@ -414,6 +589,8 @@
   font-size: 11.5px;
 }
 .packages-fact-name {
+  display: flex;
+  align-items: center;
   color: var(--text-faint);
 }
 .packages-fact-value {
@@ -812,7 +989,7 @@ button.packages-file-row:focus-visible {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  gap: 8px;
+  gap: 16px;
   min-height: 0;
   padding: 2px 12px 14px 16px;
   overflow: auto;
@@ -823,9 +1000,6 @@ button.packages-file-row:focus-visible {
   flex-direction: column;
   gap: 8px;
   min-width: 0;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: var(--bg-hover);
 }
 .packages-details-heading {
   display: flex;
@@ -904,4 +1078,300 @@ button.packages-file-row:focus-visible {
   outline: none;
   border-radius: 4px;
   box-shadow: 0 0 0 1px var(--accent);
+}
+
+/* A search result's facts: the newest version in mono, then downloads and age, then any caution; one line, cut. */
+.packages-result-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.packages-result-meta .packages-meta {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.packages-result-version {
+  flex: 0 0 auto;
+  color: var(--text-faint);
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 10.5px;
+}
+.packages-result-added {
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+  color: var(--text-faint);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+.packages-result-head .packages-tag {
+  flex: 0 0 auto;
+}
+.packages-add-head,
+.packages-update-head {
+  display: flex;
+  align-items: center;
+}
+.packages-add-offline {
+  display: flex;
+  align-items: center;
+  padding-inline: 4px;
+  color: var(--text-faint);
+  font-size: 11.5px;
+}
+
+/* Update packages: one line per package, small updates first, major ones apart. */
+.packages-update-dialog {
+  width: min(460px, calc(100vw - 32px));
+}
+.packages-update-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: min(60vh, 520px);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+.packages-update-group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.packages-update-group-title {
+  display: flex;
+  align-items: center;
+  margin: 0 0 2px;
+  padding-inline: 4px;
+  color: var(--text-dim);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+/* Beats `.modal-body label { display: block; margin-bottom: 5px }`, which stacked the tick, logo and name with no gap. */
+.modal-body label.packages-pick {
+  display: flex;
+  margin: 0;
+  color: var(--text);
+  font-weight: 400;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 30px;
+  padding-inline: 4px 8px;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.packages-pick:hover {
+  background: var(--bg-hover);
+}
+.packages-pick input {
+  flex: 0 0 auto;
+  margin: 0;
+}
+.packages-pick-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.packages-pick-versions {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-faint);
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 11px;
+}
+.packages-pick-to {
+  color: var(--accent);
+}
+.packages-pick[data-kind='major'] .packages-pick-to {
+  color: var(--amber);
+}
+
+/* The run's output. */
+.packages-output-dialog {
+  width: min(640px, calc(100vw - 32px));
+}
+.packages-output-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: min(70vh, 600px);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+/* What the registry says, in About: the README's first paragraph, facts and links. */
+.packages-details-readme {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--text-dim);
+  font-size: 12px;
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+.packages-details-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.packages-details-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* A long list, drawn a window at a time (VirtualRows.tsx): its own scroll box, every item one 30px line. */
+.packages-virtual {
+  position: relative;
+  min-width: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+.packages-virtual-space {
+  position: relative;
+  min-width: 0;
+}
+.packages-virtual-item {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+}
+
+/* A package's details: one surface. The purpose leads; the facts are one aligned list in two columns. */
+.packages-details-lead {
+  margin: 0;
+  color: var(--text);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.packages-fact-list {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr);
+  row-gap: 6px;
+  margin: 0;
+}
+.packages-fact {
+  display: contents;
+}
+.packages-fact-list .packages-fact[data-group-start='true'] > * {
+  margin-block-start: 10px;
+}
+.packages-fact-label {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  color: var(--text-faint);
+  font-size: 12px;
+}
+.packages-fact-list .packages-fact-value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  min-width: 0;
+  margin: 0;
+  color: var(--text);
+  font-size: 12px;
+}
+.packages-fact-arrow {
+  color: var(--text-faint);
+}
+.packages-fact-newest {
+  color: var(--accent);
+}
+.packages-fact-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding-inline: 7px 2px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--amber) 16%, transparent);
+  color: var(--amber);
+  font-size: 10.5px;
+  font-weight: 500;
+}
+.packages-fact-helper {
+  color: var(--text-faint);
+  font-size: 11.5px;
+}
+.packages-details-flags {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.packages-details-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.packages-link-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding-inline: 10px;
+  border-radius: var(--radius);
+  background: var(--surface-control, var(--bg-hover));
+  color: var(--text);
+  font-size: 12px;
+  text-decoration: none;
+}
+.packages-link-button:hover {
+  background: var(--surface-control-hover, var(--bg-active));
+}
+.packages-link-button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 1px var(--accent);
+}
+/* A major update's note, with Update: calm, an amber icon and one line, on its own line above the buttons. */
+.modal-footer.packages-details-foot {
+  flex-wrap: wrap;
+  row-gap: 10px;
+}
+.packages-details-foot button {
+  white-space: nowrap;
+}
+.packages-major-callout {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--text-dim);
+  font-size: 11.5px;
+}
+.packages-major-callout > svg {
+  flex: 0 0 auto;
+  color: var(--amber);
+}
+.packages-major-callout-text {
+  min-width: 0;
+}
+.packages-major-callout-link {
+  flex: 0 0 auto;
+  color: var(--accent);
+  text-decoration: none;
+}
+.packages-major-callout-link:hover {
+  text-decoration: underline;
+}
+
+/* Under a callout the buttons keep the end of the foot. */
+.packages-major-callout + .tip-anchor {
+  margin-inline-start: auto;
 }

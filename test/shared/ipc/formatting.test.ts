@@ -7,9 +7,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FORMAT_LIMITS, formatDetail, infoFormats, parseFormatInfo, parseFormatTextReply, type FormatInfo } from '#dist/shared/ipc/formatting.js';
 import { parseIpcPayload } from '#dist/shared/ipc/ipcPayloads.js';
+import { parseCodeFormatReply } from '#dist/shared/ipc/codeIntel.js';
 
 const info: FormatInfo = {
-  setting: { formatter: 'project', formatOnSave: true },
+  setting: { formatter: 'project' },
   settingReadable: true,
   detection: { kind: 'formatter', id: 'prettier', source: 'config', file: '.prettierrc' },
   resolved: { kind: 'formatter', id: 'prettier', packageName: 'prettier', version: '3.10.2' },
@@ -54,17 +55,25 @@ test('each bad reply is refused', () => {
     [{ ...info, resolved: { kind: 'formatter', id: 'prettier', packageName: 'evil', version: '1' } }, /does not run this formatter/],
     [{ ...info, resolved: { kind: 'none', reason: 'tired' } }, /unknown reason/],
     [{ ...info, detection: { kind: 'formatter', id: 'prettier', source: 'guess', file: 'x' } }, /unknown detection source/],
-    [{ ...info, setting: { formatter: 'gofmt', formatOnSave: false } }, /formatter is one of/],
+    [{ ...info, setting: { formatter: 'gofmt' } }, /formatter is one of/],
   ];
   for (const [input, message] of badInfo) {
     assert.throws(() => parseFormatInfo(input), message);
   }
 });
 
-test('a request past the input bound is refused before it is sent', () => {
-  // A large text is sent as it is (rule 11): no size refuses it.
-  assert.doesNotThrow(() => parseIpcPayload('format:text', { projectPath: '/site', path: 'a.ts', text: 'x'.repeat(8 * 1024 * 1024) }));
-  assert.throws(() => parseIpcPayload('format:text', { projectPath: '/site', path: '../a.ts', text: '' }));
+test('the formatting channels take a project path only', () => {
+  assert.deepEqual(parseIpcPayload('format:info', { projectPath: '/site' }), { projectPath: '/site' });
+  assert.deepEqual(parseIpcPayload('format:addAstroSupport', { projectPath: '/site' }), { projectPath: '/site' });
+  assert.throws(() => parseIpcPayload('format:info', { projectPath: 3 }));
+});
+
+test('code:format answers the project formatter choice, parsed like its other answers', () => {
+  assert.deepEqual(parseCodeFormatReply({ kind: 'off' }), { kind: 'off' });
+  assert.deepEqual(parseCodeFormatReply({ kind: 'needs-astro-plugin' }), { kind: 'needs-astro-plugin' });
+  assert.deepEqual(parseCodeFormatReply({ kind: 'not-installed', formatter: 'Biome' }), { kind: 'not-installed', formatter: 'Biome' });
+  assert.deepEqual(parseCodeFormatReply({ kind: 'other-formatter', formatter: 'dprint' }), { kind: 'other-formatter', formatter: 'dprint' });
+  assert.throws(() => parseCodeFormatReply({ kind: 'not-installed' }), /Expected string/);
 });
 
 test('a detail is one bounded line', () => {

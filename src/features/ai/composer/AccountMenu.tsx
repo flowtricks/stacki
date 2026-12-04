@@ -65,7 +65,7 @@ export function AccountMenu({
         aria-haspopup="menu"
         aria-expanded={trigger.open}
         aria-label={translate('ai.account.options')}
-        title={title}
+        data-tooltip={title}
         onClick={trigger.toggle}
       >
         <MoreIcon size={14} />

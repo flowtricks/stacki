@@ -492,7 +492,7 @@ test('an app’s details open in a popup from ⋯ → Details only, show each se
   assert.ok(surface.querySelector('section[aria-label="About"]'), 'About is a named section without a heading');
   assert.equal(surface.querySelector('.apps-details-name').textContent, 'Heat map');
   assert.equal(surface.querySelector('.apps-details-version').textContent, 'v1.0.0');
-  assert.equal(surface.querySelector('.apps-details-version').getAttribute('title'), 'Version 1.0.0');
+  assert.equal(surface.querySelector('.apps-details-version').getAttribute('data-tooltip'), 'Version 1.0.0');
   assert.ok(surface.querySelector('.apps-details-header .apps-open.primary'), 'the header has Open');
   assert.ok(surface.querySelector('.apps-details-header [aria-label="Heat map options"]'), 'the header has its ⋯ menu');
   assert.equal(surface.querySelector('.modal-footer') ?? undefined, undefined, 'no footer');
@@ -510,7 +510,7 @@ test('an app’s details open in a popup from ⋯ → Details only, show each se
   const recorder = commandRow.querySelector('.apps-details-item-value [aria-label="Shortcut for Toggle heat map"]');
   assert.ok(recorder, 'the shortcut recorder is the row’s value');
   assert.equal(recorder.textContent, 'None');
-  assert.equal(commandRow.querySelector('.apps-details-item-text').getAttribute('title'), 'Toggle heat map', 'a cut-short title shows whole on hover');
+  assert.equal(commandRow.querySelector('.apps-details-item-text').getAttribute('data-tooltip'), 'Toggle heat map', 'a cut-short title shows whole on hover');
   assert.ok(surface.querySelector('.apps-details-row-control input[type=password]'), 'the secret setting is a row control');
   assert.ok(surface.querySelector('.apps-details-item-value [role=switch]'), 'auto-update is a row control');
   assert.match(surface.textContent, /Update available · v1\.1\.0/);
@@ -612,7 +612,11 @@ test('an app with no author shows none, never "Unknown"; a non-admin sees no Uni
   assert.equal(surface.querySelector('.apps-details-meta .apps-details-repository') ?? undefined, undefined, 'no repository to link');
   const installed = [...surface.querySelectorAll('.apps-details-item')].find((row) => row.textContent.startsWith('Installed from'));
   assert.equal(installed.querySelector('.apps-details-item-value').textContent, 'Uploaded file');
-  assert.equal(installed.querySelector('.apps-details-item-value [title]').getAttribute('title'), 'Uploaded file · heat-map.zip', 'the file name on hover');
+  assert.equal(
+    installed.querySelector('.apps-details-item-value [data-tooltip]').getAttribute('data-tooltip'),
+    'Uploaded file · heat-map.zip',
+    'the file name on hover',
+  );
   // The long explanation is in the document, as the hint's description, not on show.
   assert.match(surface.textContent, /Uploaded as heat-map\.zip; only in this project's \.stacki\/apps folder\./);
   assert.ok(surface.querySelector('section[aria-label="About"]'));
@@ -951,7 +955,7 @@ test('Update installs from the row and the details and says so; a failure is sho
   assert.equal(container.querySelector('.apps-row-update').getAttribute('data-needs-ok'), 'false');
   const rowButton = container.querySelector('.apps-row [aria-label="Update Heat map"]');
   assert.ok(rowButton, 'the row has an Update button');
-  assert.equal(rowButton.getAttribute('title'), 'Update to 1.1.0');
+  assert.equal(rowButton.getAttribute('data-tooltip'), 'Update to 1.1.0');
   await click(rowButton);
   await settle();
   assert.deepEqual(applied, [{ projectPath: '/p', id: 'heat-map' }]);

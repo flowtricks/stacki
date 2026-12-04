@@ -292,6 +292,9 @@ export const messages = {
   'settings.editor.code.chips.info':
     'Variabelen, easings, schaduwen, verlopen en clip-paths in CSS-code verschijnen als chips die hun editors openen. Uit: gewone CSS.',
   'settings.editor.code.chips.label': 'CSS-chips in code tonen',
+  'settings.editor.code.formatOnSave.info':
+    'Als je een bestand opslaat vanuit een code-editor, maakt de Prettier van het project het eerst op, met de instellingen van het project. Projecten zonder Prettier slaan de tekst op zoals hij is. Wijzigingen op het canvas worden nooit opnieuw opgemaakt.',
+  'settings.editor.code.formatOnSave.label': 'Opmaken met Prettier bij opslaan',
   'settings.editor.loading': 'Voorkeuren laden…',
   'settings.editor.preferences': 'Appvoorkeuren',
   'settings.editor.privacy.hideDetails.info': 'Apps zien alleen een ID per project, niet je Git-naam, e-mailadres of GitHub-account.',
@@ -725,6 +728,9 @@ export const messages = {
   'settings.hosted.mcp.info':
     'MCP-servers staan in de .mcp.json van het project, die agents op je computer lezen. Gehoste Studio kan ze nog niet tonen of bewerken.',
   'settings.hosted.mcp.line': 'Nog niet beschikbaar in gehoste Studio. Gebruik Stacki Desktop.',
+  'settings.hosted.packages.info':
+    'Pakketten worden geïnstalleerd op de computer die je site bouwt. Voeg ze toe, werk ze bij of verwijder ze in Stacki Desktop, publiceer en zet Studio daarna opnieuw uit.',
+  'settings.hosted.packages.line': 'Niet beschikbaar in gehoste Studio. Gebruik Stacki Desktop.',
   'settings.hosted.secrets.info':
     'Secrets staan in het .env-bestand van het project, dat nooit wordt gecommit, dus gehoste Studio kan ze niet lezen of wijzigen.',
   'settings.hosted.secrets.line': 'Niet beschikbaar in gehoste Studio. Gebruik Stacki Desktop.',

@@ -360,6 +360,7 @@ function pageBridge() {
     changeFont: invoke('fonts:change'),
     recoverFonts: invoke('fonts:recover'),
     fontCatalog: invoke('fonts:catalog'),
+    fontPackages: invoke('fonts:packageFonts'),
     previewOnlineFont: invoke('fonts:onlinePreview'),
     fontSample: invoke('fonts:sample'),
     fontFileSample: invoke('fonts:fileSample'),
@@ -691,6 +692,7 @@ function eventBridge() {
     nativeRedo: invoke('native:redo'),
     // The Files panel (shared/ipc/fileExplorer.ts).
     codeIntel: invoke('codeIntel:request'),
+    codeFormat: invoke('code:format'),
     listFiles: invoke('files:list'),
     readFile: invoke('files:read'),
     writeFile: invoke('files:write'),
@@ -706,8 +708,7 @@ function eventBridge() {
     fileCommittedText: invoke('files:committedText'),
     guardFilesClose: invoke('files:guardClose'),
     allowFilesClose: invoke('files:allowClose'),
-    // Code formatting (shared/ipc/formatting.ts).
-    formatText: invoke('format:text'),
+    // The project's formatter (shared/ipc/formatting.ts).
     formatInfo: invoke('format:info'),
     addAstroSupport: invoke('format:addAstroSupport'),
     onFilesChanged: (callback: (data: unknown) => void) => {

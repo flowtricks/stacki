@@ -472,11 +472,11 @@ function CmsPanelHeader({
       back={open ? { label: translate('cms.panel.back'), onBack } : undefined}
       actions={
         connect ? (
-          <button className="ghost" title={translate('cms.panel.connect')} onClick={connect}>
+          <button className="ghost" data-tooltip={translate('cms.panel.connect')} aria-label={translate('cms.panel.connect')} onClick={connect}>
             <PlusIcon size={14} />
           </button>
         ) : (
-          <button className="ghost" title={translate('cms.panel.newCollection')} onClick={onCreate}>
+          <button className="ghost" data-tooltip={translate('cms.panel.newCollection')} aria-label={translate('cms.panel.newCollection')} onClick={onCreate}>
             <PlusIcon size={14} />
           </button>
         )
@@ -574,7 +574,7 @@ function GroupRow({
 }) {
   const translate = useTranslate();
   return (
-    <div className={`cms-collection ${selected ? 'on' : ''}`} onClick={onClick} title={title}>
+    <div className={`cms-collection ${selected ? 'on' : ''}`} onClick={onClick} data-tooltip={title}>
       {icon}
       <span className="cms-collection-name">{label}</span>
       {badge && <span className="badge">{badge === 'this page' ? translate('cms.panel.badgeThisPage') : translate('cms.panel.badgeOpen')}</span>}
@@ -587,7 +587,8 @@ function GroupRow({
           <button
             type="button"
             className="ghost cms-collection-settings"
-            title={translate('cms.panel.fileSettings')}
+            data-tooltip={translate('cms.panel.fileSettings')}
+            aria-label={translate('cms.panel.fileSettings')}
             onClick={(event) => {
               event.stopPropagation();
               onSettings();
@@ -621,7 +622,7 @@ function JsonCollectionList({
         broken: collection.error !== undefined,
       })}
       onClick={() => onSelect(collection.rel)}
-      title={`src/${collection.rel}`}
+      data-tooltip={`src/${collection.rel}`}
     >
       <CmsIcon size={14} />
       <span className="cms-collection-name">{collection.label}</span>
@@ -634,7 +635,8 @@ function JsonCollectionList({
         <button
           type="button"
           className="ghost cms-collection-settings"
-          title={translate('cms.panel.collectionSettings')}
+          data-tooltip={translate('cms.panel.collectionSettings')}
+          aria-label={translate('cms.panel.collectionSettings')}
           onClick={(event) => {
             event.stopPropagation();
             if (collection.error === undefined) {

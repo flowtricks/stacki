@@ -130,7 +130,7 @@ function mergeEditorMarks(props: MergeEditorProps, translate: Translator) {
       Decoration.mark({
         class: `merge-code-${range.source}`,
         attributes: {
-          title:
+          'data-tooltip':
             range.source === 'custom'
               ? translate('git.conflict.yourEdit')
               : translate('git.conflict.from', { branch: range.source === 'ours' ? props.ours : props.theirs }),

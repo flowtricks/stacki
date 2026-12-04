@@ -148,7 +148,7 @@ test('Current actions disable with explanations; settings stay available', async
   const { show, published } = fixture(context);
   await show({ github: 'current', hosting: 'current' });
   assert.equal(main().disabled, true);
-  assert.equal(main().parentElement.title, 'All changes are up to date');
+  assert.equal(main().parentElement.getAttribute('data-tooltip'), 'All changes are up to date');
   assert.equal(arrow().disabled, false);
   // Finished work rests as a neutral split control, not a dimmed blue call to action.
   assert.equal(split().dataset.state, 'current');
@@ -159,8 +159,8 @@ test('Current actions disable with explanations; settings stay available', async
   assert.equal(github.disabled, true);
   assert.equal(hosting.disabled, true);
   assert.equal(settings.disabled, false);
-  assert.equal(github.parentElement.title, 'All changes are up to date');
-  assert.equal(hosting.parentElement.title, 'All changes are up to date');
+  assert.equal(github.parentElement.getAttribute('data-tooltip'), 'All changes are up to date');
+  assert.equal(hosting.parentElement.getAttribute('data-tooltip'), 'All changes are up to date');
   assert.equal(document.querySelector('.stacki-publish-current') === null, true);
   await act(async () => {
     main().click();
@@ -173,7 +173,7 @@ test('Current actions disable with explanations; settings stay available', async
   assert.equal(split().dataset.state, 'ready');
   assert.equal(main().classList.contains('primary'), true);
   assert.equal(arrow().classList.contains('primary'), true);
-  assert.equal(main().parentElement.title, '');
+  assert.equal(main().parentElement.getAttribute('data-tooltip') ?? '', '');
   assert.equal(options()[0].disabled, false);
   assert.equal(options()[1].disabled, false);
   await act(async () => main().click());
@@ -588,8 +588,8 @@ test('each destination has its own row in order, with its label, status, last pu
   assert.equal(options()[3].disabled, true, 'only the current destination is disabled');
   assert.equal(options()[2].disabled, false);
   assert.equal(document.querySelector('[aria-label="Open Client review site"]').href, 'https://client.example.com/');
-  assert.equal(options()[2].parentElement.title, 'Deploys from this computer. GitHub and production are not touched.');
-  assert.match(options()[3].parentElement.title, /to the qa branch only/);
+  assert.equal(options()[2].parentElement.getAttribute('data-tooltip'), 'Deploys from this computer. GitHub and production are not touched.');
+  assert.match(options()[3].parentElement.getAttribute('data-tooltip'), /to the qa branch only/);
   const saved = view.writes.length;
   await act(async () => options()[2].click());
   assert.deepEqual(view.published, ['destination:d-b']);

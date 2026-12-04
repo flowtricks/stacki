@@ -11,6 +11,9 @@ import { RENDER_TIMEOUT_MS, type ProduceOutcome, type Producer, type TileSource 
 /** After its page loads, how long a frame may stay silent before it is taken for an error page. */
 export const SILENT_AFTER_LOAD_MS = 6000;
 
+/** Where the producing frames sit: in the viewport (so they are painted), unseen and untouchable. */
+export const FRAME_CONTAINER_STYLE = 'position:fixed;left:0;top:0;width:1200px;height:800px;opacity:0;pointer-events:none;overflow:hidden;z-index:-1';
+
 export interface FrameProducerOptions {
   /** The page the frames live in, read when a frame is made (a test swaps its page between runs). */
   readonly document: () => Document;
@@ -24,7 +27,9 @@ export function createFrameProducer({ document: hostDocument, resolve }: FramePr
     if (container === undefined || !container.isConnected) {
       container = hostDocument().createElement('div');
       container.setAttribute('aria-hidden', 'true');
-      container.style.cssText = 'position:fixed;left:-10000px;top:0;width:1200px;height:800px;opacity:0;pointer-events:none;overflow:hidden';
+      // Inside the viewport, invisible and under everything: Chromium gives a cross-origin frame that lies outside the
+      // viewport no animation frames, so a frame parked off screen never settled and every tile timed out.
+      container.style.cssText = FRAME_CONTAINER_STYLE;
       hostDocument().body.appendChild(container);
     }
     return container;
@@ -39,6 +44,7 @@ export function createFrameProducer({ document: hostDocument, resolve }: FramePr
     }
     return await new Promise<ProduceOutcome>((resolve) => {
       const frame = hostDocument().createElement('iframe');
+      // eslint-disable-next-line stacki/no-native-title -- names an iframe, never shown on hover
       frame.title = `${source.name} preview`;
       frame.tabIndex = -1;
       frame.setAttribute('sandbox', 'allow-scripts allow-same-origin');

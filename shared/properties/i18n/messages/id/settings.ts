@@ -287,6 +287,9 @@ export const messages = {
   'settings.editor.code.chips.info':
     'Variabel, easing, bayangan, gradien, dan clip-path di kode CSS tampil sebagai chip yang membuka editornya. Nonaktif: CSS biasa.',
   'settings.editor.code.chips.label': 'Tampilkan chip CSS di kode',
+  'settings.editor.code.formatOnSave.info':
+    'Saat Anda menyimpan file dari editor kode, Prettier milik proyek memformatnya terlebih dahulu, dengan pengaturan proyek. Proyek tanpa Prettier menyimpan teks apa adanya. Perubahan di kanvas tidak pernah diformat ulang.',
+  'settings.editor.code.formatOnSave.label': 'Format dengan Prettier saat menyimpan',
   'settings.editor.loading': 'Memuat preferensi…',
   'settings.editor.preferences': 'Preferensi app',
   'settings.editor.privacy.hideDetails.info': 'App hanya melihat ID per proyek, bukan nama Git, email, atau akun GitHub Anda.',
@@ -719,6 +722,9 @@ export const messages = {
   'settings.hosted.mcp.info':
     'Server MCP berada di .mcp.json proyek, yang dibaca agen di komputer Anda. Studio terhosting belum dapat menampilkan atau mengeditnya.',
   'settings.hosted.mcp.line': 'Belum tersedia di Studio terhosting. Gunakan Stacki Desktop.',
+  'settings.hosted.packages.info':
+    'Paket dipasang di komputer yang membangun situs Anda. Tambah, perbarui, atau hapus paket di Stacki Desktop, terbitkan, lalu deploy ulang Studio.',
+  'settings.hosted.packages.line': 'Tidak tersedia di Studio yang di-host. Gunakan Stacki Desktop.',
   'settings.hosted.secrets.info':
     'Secret berada di file .env proyek, yang tidak pernah di-commit, jadi Studio terhosting tidak dapat membaca atau mengubahnya.',
   'settings.hosted.secrets.line': 'Tidak tersedia di Studio terhosting. Gunakan Stacki Desktop.',

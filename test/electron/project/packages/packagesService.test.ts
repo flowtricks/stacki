@@ -31,6 +31,7 @@ const LIBRARY: StandInLibrary = {
   '@astrojs/mdx': { '4.3.0': { manifest: { keywords: ['astro-integration'], peerDependencies: { astro: '^7.0.0' } } } },
   'hostile-pkg': { '1.0.0': { postinstall: 'HOSTILE_SCRIPT_RAN', manifest: { scripts: { postinstall: 'node steal.js' } } } },
   'needs-react': { '1.0.0': { manifest: { peerDependencies: { react: '^18' } } } },
+  'small-lib': { '1.0.0': {}, '1.2.0': {} },
 };
 
 const CONFIG = "import { defineConfig } from 'astro/config';\n\nexport default defineConfig({\n  site: 'https://example.com',\n});\n";
@@ -356,4 +357,79 @@ test('online checks are refused until allowed, and allowing is remembered per pr
   assert.deepEqual(await site.service.search(site.root, { text: 'icons' }, ALL), { ok: false, error: { code: 'consent-needed' } });
   const declined = await site.service.consent(site.root, { check: 'security', allow: false }, ALL);
   assert.ok(declined.ok && declined.value.online.security === 'declined');
+});
+
+test('"Update all" runs every ticked update as one change: one save point, one build, one undo step', async (context) => {
+  const site = harness(context, { dependencies: { 'small-lib': '^1.0.0' }, installed: { 'small-lib': '1.0.0' } });
+  const { plan, outcome } = await run(site, {
+    kind: 'update-many',
+    updates: [
+      { name: 'tiny-lib', version: '1.1.0' },
+      { name: 'small-lib', version: '1.2.0' },
+    ],
+  });
+  assert.deepEqual(plan.targets, ['tiny-lib@1.1.0', 'small-lib@1.2.0'], 'both share a section and a version style: one command');
+  assert.equal(plan.command, 'npm_config_save_prefix=^ npm install tiny-lib@1.1.0 small-lib@1.2.0 --save-prod --no-audit --no-fund --ignore-scripts');
+  assert.deepEqual(plan.files[0]?.added, ['    "small-lib": "^1.2.0",', '    "tiny-lib": "^1.1.0"']);
+  assert.equal(plan.major, false);
+  assert.ok(outcome.kind === 'kept' && outcome.undo !== undefined);
+  assert.equal(installedVersion(site, 'tiny-lib'), '1.1.0');
+  assert.equal(installedVersion(site, 'small-lib'), '1.2.0');
+  const status = site.service.job(site.root, ALL);
+  assert.ok(status.ok && status.value.job?.kind === 'update-many' && status.value.job.count === 2, 'the run says it changed two packages');
+  const token = outcome.kind === 'kept' ? outcome.undo : undefined;
+  assert.ok(token !== undefined);
+  assert.ok((await site.service.start(site.root, { kind: 'revert', token, direction: 'undo' }, ALL)).ok);
+  await site.service.idle();
+  assert.equal(installedVersion(site, 'tiny-lib'), '1.0.0', 'one undo puts both back');
+  assert.equal(installedVersion(site, 'small-lib'), '1.0.0');
+});
+
+test('"Update all" with a failed install puts every package back, and refuses an update that is not one', async (context) => {
+  const site = harness(context, { dependencies: { 'small-lib': '^1.0.0' }, installed: { 'small-lib': '1.0.0' } });
+  const before = snapshotFolder(site.root);
+  process.env['STANDIN_MODE'] = 'fail';
+  const { outcome } = await run(site, {
+    kind: 'update-many',
+    updates: [
+      { name: 'tiny-lib', version: '2.0.0' },
+      { name: 'small-lib', version: '1.2.0' },
+    ],
+  });
+  delete process.env['STANDIN_MODE'];
+  assert.deepEqual(outcome, { kind: 'restored', reason: 'install-failed', buildBefore: 'not-checked' });
+  assert.deepEqual(snapshotFolder(site.root), before, 'nothing of either update is left');
+  const value = await state(site);
+  const same = await site.service.plan(
+    site.root,
+    {
+      revision: value.revision,
+      change: {
+        kind: 'update-many',
+        updates: [
+          { name: 'tiny-lib', version: '1.0.0' },
+          { name: 'small-lib', version: '1.2.0' },
+        ],
+      },
+      scripts: 'blocked',
+    },
+    ALL,
+  );
+  assert.deepEqual(same, { ok: false, error: { code: 'invalid' } }, 'a package already at that version is not an update');
+  const unlisted = await site.service.plan(
+    site.root,
+    {
+      revision: value.revision,
+      change: {
+        kind: 'update-many',
+        updates: [
+          { name: 'tiny-lib', version: '1.1.0' },
+          { name: 'not-listed', version: '1.0.0' },
+        ],
+      },
+      scripts: 'blocked',
+    },
+    ALL,
+  );
+  assert.deepEqual(unlisted, { ok: false, error: { code: 'invalid' } }, 'a package package.json does not list cannot be updated');
 });

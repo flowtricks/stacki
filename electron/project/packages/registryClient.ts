@@ -12,7 +12,8 @@ import { PACKAGES_LIMITS } from '../../../shared/properties/packages/packagesLim
 import {
   parseAdvisories,
   parseLatestManifest,
-  parsePackumentCreated,
+  parsePackument,
+  type PackumentFacts,
   parseSearchPage,
   parseWeeklyDownloads,
   type LatestManifest,
@@ -103,10 +104,11 @@ export class RegistryClient {
   }
 
   /**
-   * When the package was first published, from its full document (only that document has it). One request, for the
-   * one package about to be added; a document over its bound means a long history, so the answer is undefined.
+   * When the package was first published and its README's summary, from its full document (only that document has
+   * them). One request, for the one package being looked at; a document over its bound means a long history, so
+   * neither is known (the package is not "very new", and the details show no summary).
    */
-  async firstPublished(name: string, now: number): Promise<Result<string | undefined, RegistryFailure>> {
+  async packument(name: string, now: number): Promise<Result<PackumentFacts, RegistryFailure>> {
     const reply = await this.fetch({
       url: `${REGISTRY_ORIGIN}/${registryPath(name)}`,
       expect: 'json',
@@ -118,14 +120,14 @@ export class RegistryClient {
       timeoutMs: REGISTRY_LIMITS.requestMs,
     });
     if (!reply.ok) {
-      return reply.error.code === 'too-large' ? ok(undefined) : err(failureOf(reply.error.code));
+      return reply.error.code === 'too-large' ? ok({ created: undefined, readme: undefined }) : err(failureOf(reply.error.code));
     }
     if (reply.value.status < 200 || reply.value.status > 299) {
       return err('registry');
     }
     try {
       const parsed: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(reply.value.body));
-      return ok(parsePackumentCreated(parsed, name, now));
+      return ok(parsePackument(parsed, name, now));
     } catch {
       return err('registry');
     }

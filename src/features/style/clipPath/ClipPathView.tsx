@@ -167,7 +167,7 @@ export function ClipPathSourceMenu({ editor }: EditorProps) {
       <span className="clip-path_source-title">{translate('styleModel.shared.valueComesFrom')}</span>
       <div className="clip-path_source-row">
         {clipPathSourceBreakpoint ? (
-          <span className="clip-path_source-breakpoint" title={translate(BREAKPOINT_LABEL_KEYS[clipPathSourceBreakpoint])}>
+          <span className="clip-path_source-breakpoint" data-tooltip={translate(BREAKPOINT_LABEL_KEYS[clipPathSourceBreakpoint])}>
             <BreakpointIcon breakpoint={clipPathSourceBreakpoint} />
             {translate(BREAKPOINT_LABEL_KEYS[clipPathSourceBreakpoint])}
           </span>

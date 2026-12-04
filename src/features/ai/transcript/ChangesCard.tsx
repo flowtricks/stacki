@@ -163,7 +163,7 @@ function FileRow({
   return (
     <div className={`ai-file ai-file-${file.review}${open ? ' ai-file-open' : ''}`}>
       <div className="ai-file-row">
-        <button className="ai-file-toggle" aria-expanded={open} title={file.path} onClick={onToggle}>
+        <button className="ai-file-toggle" aria-expanded={open} data-tooltip={file.path} onClick={onToggle}>
           {open ? <ChevronDownIcon size={12} /> : <ChevronRightIcon size={12} />}
           <span className="ai-file-text">
             <span className="ai-file-line">
@@ -201,7 +201,7 @@ function FileRow({
         {onOpenFile !== undefined && (
           <button
             className="ai-file-open-button"
-            title={translate('ai.changes.openFile')}
+            data-tooltip={translate('ai.changes.openFile')}
             aria-label={translate('ai.changes.openNamed', { name })}
             onClick={() => onOpenFile(file.path)}
           >

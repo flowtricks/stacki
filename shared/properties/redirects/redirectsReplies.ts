@@ -1,5 +1,5 @@
-// Parsers for what the host sends the Redirects screen, each checked before the screen uses it, with the bounds
-// the host keeps.
+// Parsers for what the host sends the Redirects screen, each checked before the screen uses it. A person's lists
+// arrive whole: only the sources beside the list are bounded (one per kind of hosting file).
 import { boolean, count, digest, list, optional, record, text } from '../../core/boundary';
 import { projectFile } from '../fonts/fontsContract';
 import { parseChangePreview } from '../siteSettings/changePreview';
@@ -12,6 +12,7 @@ import {
   REDIRECT_HOSTS,
   REDIRECT_LOCKS,
   REDIRECT_TARGET_BLOCKS,
+  TRAILING_SLASHES,
   type OtherRedirects,
   type RedirectsChanged,
   type RedirectsPlan,
@@ -38,12 +39,9 @@ function bounded<T>(input: unknown, max: number, parse: (input: unknown) => T): 
   return values;
 }
 
+// An address as a file writes it, whole: a rule the list keeps as written may hold one longer than any host serves.
 function address(input: unknown): string {
-  const value = text(input);
-  if (value.length > REDIRECT_LIMITS.addressCharsMax) {
-    throw new Error('An address is too long');
-  }
-  return value;
+  return text(input);
 }
 
 function parseView(input: unknown): RedirectView {
@@ -88,7 +86,7 @@ function parseOther(input: unknown): OtherRedirects {
   return {
     source: oneOf(OTHER_REDIRECT_SOURCES, value['source']),
     file: projectFile(value['file']),
-    rules: bounded(value['rules'], REDIRECT_LIMITS.rulesMax, parseView),
+    rules: list(parseView)(value['rules']),
     unreadable: boolean(value['unreadable']),
   };
 }
@@ -98,11 +96,12 @@ export function parseRedirectsState(input: unknown): RedirectsState {
   return {
     revision: digest(value['revision']),
     target: parseTarget(value['target']),
-    rules: bounded(value['rules'], REDIRECT_LIMITS.rulesMax, parseView),
-    truncated: boolean(value['truncated']),
-    problems: bounded(value['problems'], REDIRECT_LIMITS.problemsMax, parseProblem),
+    rules: list(parseView)(value['rules']),
+    problems: list(parseProblem)(value['problems']),
     others: bounded(value['others'], REDIRECT_LIMITS.otherSourcesMax, parseOther),
-    pages: bounded(value['pages'], REDIRECT_LIMITS.pagesMax, address),
+    pages: list(address)(value['pages']),
+    routes: list(address)(value['routes']),
+    trailingSlash: oneOf(TRAILING_SLASHES, value['trailingSlash']),
     forwarding: boolean(value['forwarding']),
   };
 }
@@ -119,8 +118,9 @@ export function parseRedirectsChanged(input: unknown): RedirectsChanged {
 export function parseRedirectsSource(input: unknown): RedirectsSource {
   const value = record(input);
   const source = value['text'];
-  if (typeof source !== 'string' || source.length > 1_000_000) {
-    throw new Error('A source is bounded text');
+  // The person's own file, read whole however long (never capped).
+  if (typeof source !== 'string') {
+    throw new Error('A source is text');
   }
   return { file: projectFile(value['file']), text: source, revision: digest(value['revision']), writable: boolean(value['writable']) };
 }

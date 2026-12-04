@@ -66,7 +66,7 @@ export function SectionBlock({
             className={`embed-editor_section-dot ${mark === 'own' ? 'is-own' : ''}`}
             role="img"
             aria-label={translate(mark === 'own' ? 'styleModel.embed.row.hasOwnStyles' : 'styleModel.embed.row.hasOtherStyles', { label })}
-            title={translate(mark === 'own' ? 'styleModel.embed.row.setOnThis' : 'styleModel.embed.row.setOnOther')}
+            data-tooltip={translate(mark === 'own' ? 'styleModel.embed.row.setOnThis' : 'styleModel.embed.row.setOnOther')}
           />
         ) : undefined}
         <button
@@ -212,7 +212,7 @@ export function ResolvedRowLabel({
         type="button"
         className="embed-editor_prop-label embed-editor_prop-orange"
         disabled={busy}
-        title={translate('styleModel.embed.row.setBy', { selector: resolved.winner.selectorText })}
+        data-tooltip={translate('styleModel.embed.row.setBy', { selector: resolved.winner.selectorText })}
         onClick={(event) => onProvenance(prop, event.currentTarget.getBoundingClientRect())}
       >
         {prop}
@@ -417,7 +417,7 @@ export function VerticalAlignRow({
   const pick = (value: string) => setProp(prop, value, important);
 
   return (
-    <div className={`embed-editor_size-row ${dimmed ? 'is-inactive' : ''}`} title={dimmed ? translate('styleModel.embed.row.alignYApplies') : undefined}>
+    <div className={`embed-editor_size-row ${dimmed ? 'is-inactive' : ''}`} data-tooltip={dimmed ? translate('styleModel.embed.row.alignYApplies') : undefined}>
       <SizeRowLabel
         label={translate('styleModel.embed.row.alignY')}
         prop={prop}

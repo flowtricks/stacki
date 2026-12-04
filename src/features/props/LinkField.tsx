@@ -202,7 +202,7 @@ function LinkTypes({ type, setType }: { readonly type: LinkType; readonly setTyp
           }}
           type="button"
           className={type === option.id ? 'on' : ''}
-          title={translate(option.title)}
+          data-tooltip={translate(option.title)}
           onClick={() => setType(option.id)}
         >
           {option.icon}

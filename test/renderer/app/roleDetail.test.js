@@ -418,7 +418,7 @@ test('the Right panel switch hides the whole panel, keeps its tabs for later, an
   }
   assert.equal(checkedOf('Edit code'), 'false');
   assert.equal(permissionSwitch('Edit code').disabled, true);
-  assert.match(permissionSwitch('Edit code').closest('.app-role-toggle').getAttribute('title'), /right panel/);
+  assert.match(permissionSwitch('Edit code').closest('.app-role-toggle').getAttribute('data-tooltip'), /right panel/);
   await click(permissionSwitch('All Right panel'));
   assert.equal(savedClient().editorOff, undefined, 'with nothing off the file is written as before');
   assert.deepEqual(savedClient().access, BOTH_TABS);
@@ -456,7 +456,7 @@ test('a role with neither tab reads off, and the panel switch gives it both', as
   assert.equal(checkedOf('All Right panel'), 'false');
   assert.equal(canvasSwitch('images').disabled, true);
   assert.match(
-    canvasSwitch('images').closest('.app-role-toggle').querySelector('.app-role-toggle-label').getAttribute('title'),
+    canvasSwitch('images').closest('.app-role-toggle').querySelector('.app-role-toggle-label').getAttribute('data-tooltip'),
     /Style panel or Settings panel/,
   );
   await click(permissionSwitch('All Right panel'));

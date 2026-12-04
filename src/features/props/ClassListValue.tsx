@@ -61,7 +61,7 @@ export function ClassListField(props: ClassListFieldProps) {
         <BranchIcon size={11} />
         {translate('props.classList.title')}
       </button>
-      <button type="button" className="conditional-summary class-list-summary" title={translate('props.classList.edit')} onClick={() => setOpen(true)}>
+      <button type="button" className="conditional-summary class-list-summary" data-tooltip={translate('props.classList.edit')} onClick={() => setOpen(true)}>
         <span className="conditional-lines">
           {props.model.entries.map((entry, index) => (
             <span key={index} className="conditional-line class-list-line">
@@ -160,7 +160,13 @@ export function ClassListEditor(props: ClassListEditorProps) {
         <div className="loop-property-head">
           <span className="loop-bind-title">{translate('props.classList.title')}</span>
           <ConditionCodeToggle decision={decision} onChoose={choose} />
-          <button type="button" className="loop-settings-remove" aria-label={translate('props.classList.close')} title={translate('ui.close')} onClick={close}>
+          <button
+            type="button"
+            className="loop-settings-remove"
+            aria-label={translate('props.classList.close')}
+            data-tooltip={translate('ui.close')}
+            onClick={close}
+          >
             <CloseIcon size={12} />
           </button>
         </div>

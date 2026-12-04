@@ -32,12 +32,12 @@ export function GitPullControl({
   const description = shortcut === undefined ? words : translate('ui.shortcutTip', { label: words, shortcut });
   const refused = pullAccess === 'blocked' || info.branch === 'HEAD' || !info.head;
   return (
-    <div className="dropdown-row git-pull-control" title={description}>
+    <div className="dropdown-row git-pull-control" data-tooltip={description}>
       <button
         className="git-pull"
         disabled={busy !== undefined || !canPull || refused}
         onClick={onPull}
-        title={description}
+        data-tooltip={description}
         aria-keyshortcuts={shortcut === undefined ? undefined : ariaKeyShortcuts(shortcut)}
       >
         <GitHubIcon size={14} />

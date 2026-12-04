@@ -42,8 +42,8 @@ async function open(page: Page) {
   page.setDefaultTimeout(15000);
   await page.goto(url);
   await page.getByRole('button', { name: 'Collections', exact: true }).click();
-  await page.locator(`.cms-collection[title="src/${rel}"]`).click();
-  await page.locator(`.cms-collection[title="src/${rel}#*general"]`).click();
+  await page.locator(`.cms-collection[data-tooltip="src/${rel}"]`).click();
+  await page.locator(`.cms-collection[data-tooltip="src/${rel}#*general"]`).click();
   await title(page).waitFor();
 }
 function title(page: Page) {

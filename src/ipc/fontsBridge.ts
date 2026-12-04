@@ -2,6 +2,7 @@
 // use.
 import { parseIpcPayload } from '../../shared/ipc/ipcPayloads';
 import { parseCatalogReply } from '../../shared/properties/fonts/fontCatalog';
+import { parsePackageFonts } from '../../shared/properties/fonts/fontProviderRequests';
 import { parseFontSample, parseOnlinePreview } from '../../shared/properties/fonts/fontChanges';
 import { parseFontInspection, parseFontPlan, parseFontsChanged, parseFontsResult, parseFontsState } from '../../shared/properties/fonts/fontsReplies';
 import type { FontsAccess, FontsHost, FontsUndo } from '../lib/fontsHost';
@@ -13,8 +14,9 @@ export function desktopFontsHost(options: {
   readonly access: FontsAccess;
   readonly record: (step: FontsUndo) => void;
   readonly openFile: ((file: string) => void) | undefined;
+  readonly openPackages: (() => void) | undefined;
 }): FontsHost {
-  const { projectPath, access, record, openFile } = options;
+  const { projectPath, access, record, openFile, openPackages } = options;
   return {
     project: projectPath,
     access,
@@ -43,13 +45,15 @@ export function desktopFontsHost(options: {
       forgetSiteFonts();
       return parseFontsResult(await window.avb.recoverFonts(parseIpcPayload('fonts:recover', { projectPath, request })), parseFontsChanged);
     },
-    catalog: async () => parseFontsResult(await window.avb.fontCatalog(parseIpcPayload('fonts:catalog', { projectPath })), parseCatalogReply),
+    catalog: async (request) => parseFontsResult(await window.avb.fontCatalog(parseIpcPayload('fonts:catalog', { projectPath, request })), parseCatalogReply),
+    packageFonts: async () => parseFontsResult(await window.avb.fontPackages(parseIpcPayload('fonts:packageFonts', { projectPath })), parsePackageFonts),
     onlinePreview: async (request) =>
       parseFontsResult(await window.avb.previewOnlineFont(parseIpcPayload('fonts:onlinePreview', { projectPath, request })), parseOnlinePreview),
     sample: async (request) => parseFontsResult(await window.avb.fontSample(parseIpcPayload('fonts:sample', { projectPath, request })), parseFontSample),
     fileSample: async (request) =>
       parseFontsResult(await window.avb.fontFileSample(parseIpcPayload('fonts:fileSample', { projectPath, request })), parseFontSample),
     openFile: openFile === undefined ? undefined : (file) => openFile(file),
+    openPackages,
     // Files edited outside the app show when its window is focused again.
     watch: onWindowReturn,
   };
