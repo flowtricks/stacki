@@ -8,7 +8,7 @@ import { useTranslate } from '../../lib/i18n/useTranslate';
 import { reportErrorToast } from '../../ui/errorNotices';
 import type { Translator } from '../../lib/i18n/localeContext';
 import { ORIGIN_TOKEN, type PreviewSnapshotStore } from './previewSnapshotStore';
-import { hasLiveFrame, setLiveSlot, tileId, useTileState } from './previewTiles';
+import { hasAnsweredFrame, setLiveSlot, tileId, useTileState } from './previewTiles';
 import { parseComponentPreviewGesture, type ComponentPreviewGesture } from './paletteModel';
 import type { HeldSnapshot } from './snapshotPersistence';
 import { STILL_PAGE_FRAME } from '../../../shared/properties/canvasScrollbar';
@@ -16,10 +16,10 @@ import { STILL_PAGE_FRAME } from '../../../shared/properties/canvasScrollbar';
 // The picture of a component in the insert grid: the component itself, live, in a frame of the project's dev server
 // (the preview route), so a hover style, a script that shapes it and its pictures and fonts work as on the page. A
 // card loads its frame when it is on screen, a few at a time, once per opening of the palette; the frame then stays
-// for as long as the palette is open, so scrolling away and back reloads nothing. What the frame last showed is kept
-// as a still snapshot (previewSnapshotStore.ts), shown while the live frame loads, so a card reopens on its picture.
-// A card with nothing yet shows a skeleton of its final size; one known to have nothing says why and offers to try
-// again with sample data.
+// for as long as the palette is open, so scrolling away and back reloads nothing. A card appears once, in its final
+// state: until its frame answers it is its background, then the component fades in. What the frame showed is kept as a
+// still snapshot (previewSnapshotStore.ts) for its card's background and place, and shown only where nothing live can
+// come. One known to have nothing says why and offers to try again with sample data.
 
 export interface InsertPreviewSource {
   /** Undefined when the component has no file the preview route can address. */
@@ -31,7 +31,7 @@ export interface InsertPreviewSource {
   readonly projectKey: string | undefined;
 }
 
-/** The tiles whose picture has been shown once this session: they appear without the fade a first picture gets. */
+/** The tiles whose live component has been shown once this session: they appear without the fade a first one gets. */
 const shownTiles = new Set<string>();
 
 export function InsertPreviewSurface({
@@ -72,6 +72,7 @@ export function InsertPreviewSurface({
       <TileStage
         id={id}
         held={held}
+        store={store}
         devURL={devURL}
         name={component.name}
         projectKey={projectKey}
@@ -83,20 +84,16 @@ export function InsertPreviewSurface({
   );
 }
 
-/** The empty tile: a shimmer the size of the tile it will become, so nothing moves when the picture arrives. */
-function PreviewSkeleton() {
-  const translate = useTranslate();
-  return <div className="insert-skeleton" role="status" aria-label={translate('palette.preview.loading')} />;
-}
-
 /**
  * The card's stage: the slot the live frame is put in (always there while the card is, so the frame survives every
- * render), the still picture under it until the live frame answers, and a skeleton while there is neither. Both are
- * cut to the component's box and fitted into the tile the same way (previewSnapshot.ts fitSnapshot).
+ * render), shown once its frame has answered, with one fade the first time this session. Until then the card is its
+ * background and nothing else: no picture that the live component would then replace. A still picture is shown only
+ * where nothing live can come (no dev server, or the live render failed and the stored picture is kept).
  */
 function TileStage({
   id,
   held,
+  store,
   devURL,
   name,
   projectKey,
@@ -105,16 +102,20 @@ function TileStage({
 }: {
   readonly id: string;
   readonly held: HeldSnapshot | undefined;
+  readonly store: PreviewSnapshotStore | undefined;
   readonly devURL: string | undefined;
   readonly name: string;
   readonly projectKey: string | undefined;
   readonly ready: boolean;
   readonly onGesture: ((gesture: ComponentPreviewGesture) => void) | undefined;
 }) {
+  const translate = useTranslate();
   const ref = useRef<HTMLDivElement>(null);
   const slot = useRef<HTMLDivElement>(null);
   const size = useElementSize(ref);
-  const [loaded, setLoaded] = useState(shownTiles.has(id));
+  const [loaded, setLoaded] = useState(false);
+  // A card seen before this session comes back without the fade: its frame was parked, not reloaded.
+  const [fades] = useState(() => !shownTiles.has(id));
   useLayoutEffect(() => {
     const element = slot.current;
     if (projectKey === undefined || element === null) {
@@ -124,12 +125,20 @@ function TileStage({
     return () => setLiveSlot(projectKey, id, undefined);
   }, [projectKey, id]);
   useLiveGestures(slot, onGesture);
-  // Live once the store has its answer and the frame is still in the slot (an empty answer removes it).
-  const live = ready && projectKey !== undefined && hasLiveFrame(projectKey, id);
-  const box = held?.box;
+  const live = ready && projectKey !== undefined && hasAnsweredFrame(projectKey, id);
+  useEffect(() => {
+    if (live) {
+      shownTiles.add(id);
+    }
+  }, [live, id]);
+  const still = !live && held !== undefined && (devURL === undefined || store?.fellBack(id) === true);
+  // The live frame keeps the place its first answer gave it: what a hover or a later settle changes never moves it.
+  const placement = still || held === undefined ? held : (store?.placement(id) ?? held);
+  const box = placement?.box;
+  const fill = placement?.paint.fill ?? store?.commonFill();
   const fit = size === undefined || box === undefined ? undefined : fitSnapshot(box, size);
   const origin = devURL === undefined ? '' : new URL(devURL).origin;
-  const scheme = held?.paint.scheme ?? 'normal';
+  const scheme = placement?.paint.scheme ?? 'normal';
   const placed =
     fit === undefined || box === undefined
       ? { width: 1200, height: 800, transform: 'none', colorScheme: scheme }
@@ -149,13 +158,15 @@ function TileStage({
     <div
       ref={ref}
       className="insert-snapshot"
-      data-loaded={loaded || live}
+      data-loaded={loaded}
       data-live={live}
-      // The component's own band colour, else its page's, fills the whole card; an unpainted card keeps the stage grey.
-      style={held === undefined || held.paint.fill === 'transparent' ? undefined : { background: held.paint.fill }}
+      data-fade={fades}
+      // The component's own band colour, else its page's, fills the whole card; one not known yet takes the colour most
+      // of the project's cards have, so the background is the same before the component arrives as after.
+      style={fill === undefined || fill === 'transparent' ? undefined : { background: fill }}
     >
       <div className="insert-snapshot-clip" style={clip}>
-        {held !== undefined && !live && fit !== undefined && (
+        {still && held !== undefined && fit !== undefined && (
           <iframe
             className="insert-snapshot-frame"
             title={`${name} preview`}
@@ -166,15 +177,12 @@ function TileStage({
             {...STILL_PAGE_FRAME}
             srcDoc={held.html.split(ORIGIN_TOKEN).join(origin)}
             style={placed}
-            onLoad={() => {
-              shownTiles.add(id);
-              setLoaded(true);
-            }}
+            onLoad={() => setLoaded(true)}
           />
         )}
         <div ref={slot} className="insert-live" style={placed} />
       </div>
-      {!loaded && !live && <PreviewSkeleton />}
+      {!live && !still && <div className="insert-pending" role="status" aria-label={translate('palette.preview.loading')} />}
     </div>
   );
 }

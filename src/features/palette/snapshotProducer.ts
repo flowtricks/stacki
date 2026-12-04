@@ -73,7 +73,10 @@ export function createFrameProducer({ document: hostDocument, resolve, slot, lat
         stop();
         answered = true;
         const stays = outcome.kind === 'snapshot' && place !== undefined && frame.isConnected;
-        if (!stays) {
+        if (stays) {
+          // The card shows its frame from this answer on, never before: a frame still loading is blank.
+          frame.dataset['answered'] = 'true';
+        } else {
           window.removeEventListener('message', receive);
           frame.remove();
         }

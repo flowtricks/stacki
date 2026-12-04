@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 import type { ScanComponent } from '../../../shared/properties/projectScan';
 import type { PreviewPriority } from '../../../shared/properties/previewQueue';
 import type { TileState } from '../../../shared/properties/previewTile';
@@ -116,7 +116,12 @@ function dropParked(projectKey: string): void {
   waiting.clear();
 }
 
-/** Whether a card's slot holds its live frame now. */
+/** Whether a card's slot holds a live frame that has answered: the component is drawn in it and may be shown. */
+export function hasAnsweredFrame(projectKey: string, id: string): boolean {
+  return (slotsOf(projectKey).get(id)?.querySelector('iframe[data-answered="true"]') ?? undefined) !== undefined;
+}
+
+/** Whether a card's slot holds its live frame now, answered or still loading. */
 export function hasLiveFrame(projectKey: string, id: string): boolean {
   return (slotsOf(projectKey).get(id)?.querySelector('iframe') ?? undefined) !== undefined;
 }
@@ -186,6 +191,7 @@ export function tileRequests(
 
 /** The state of one tile, re-read whenever the store changes it. */
 export function useTileState(store: PreviewSnapshotStore | undefined, id: string | undefined): TileState {
-  const subscribe = (listener: () => void): (() => void) => (store === undefined ? () => undefined : store.subscribe(listener));
+  // Stable for a store: a new function each render would unsubscribe and subscribe again on every render.
+  const subscribe = useCallback((listener: () => void): (() => void) => (store === undefined ? () => undefined : store.subscribe(listener)), [store]);
   return useSyncExternalStore(subscribe, () => (store === undefined || id === undefined ? TILE_IDLE : store.tile(id)));
 }
