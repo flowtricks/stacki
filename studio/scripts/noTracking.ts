@@ -83,6 +83,8 @@ const CLIENT_HOSTS_ALLOWED: Readonly<Record<string, string>> = {
   'oauth2.googleapis.com': "Google's token endpoint for the Google connection, used only after someone connects Google.",
   'purl.org': 'The RSS 1.0, Dublin Core and content namespace identifiers the feed reader matches (feedXml.ts); never fetched.',
   'reactjs.org': "React's error decoder link, shown only in error text.",
+  'schema.org':
+    "The JSON-LD vocabulary written as the `@context` of the structured-data templates a prop offers (shapeTemplates.ts); text in the person's page, never fetched.",
   'search.yahoo.com': 'The Media RSS namespace identifier the feed reader matches (feedXml.ts); never fetched.',
   'stacki.build':
     "Stacki's own first-party site: reviewed marketplace app icons, loaded only while someone browses the marketplace, and the Submit an app link opened in the browser; the index itself is fetched by Studio's server.",
