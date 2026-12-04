@@ -15,7 +15,7 @@
 // - this process (the app's main): the input sent, `page:edit` received and answered (its
 //   handler wrapped in place), the page file changed on disk (fs.watch on its folder);
 // - the renderer: the app's own edit trace (src/lib/editTrace.ts, turned on for the run), which
-//   stamps the gesture's commit, the save timer, the request sent, the IPC answered, the reply
+//   stamps the gesture's commit, the save's start, the request sent, the IPC answered, the reply
 //   installed;
 // - the canvas: the morph client's page fetch (start, end), `avb:before-morph`, `avb:morphed`, the
 //   next animation frame after it, and the first moment the probe expression for the action is
@@ -29,7 +29,8 @@
 // Run: `npm run build:runtime` once, then
 //   env -u ELECTRON_RUN_AS_NODE node test/integration/editLatency.js --size large --cpu 4 [--runs 8]
 //   env -u ELECTRON_RUN_AS_NODE taskpolicy -b node test/integration/editLatency.js --size large --cpu 6
-// Outside the gate: it opens a hidden window and measures time.
+// `STACKI_LATENCY_DEBUG=1` also prints, before each run, the probe elements and the messages the canvas heard.
+// Outside the gate: it opens a hidden window and measures time. docs/perf/edit-latency.md has the results.
 
 const fs = require('node:fs');
 const os = require('node:os');
@@ -76,10 +77,25 @@ async function orchestrate() {
   fs.mkdirSync(outDirectory, { recursive: true });
   const cpuRate = Number(argument('--cpu', '1'));
   const only = argument('--only', '');
+  const profileRun = process.argv.includes('--profile');
   const label = argument('--label', `${size}-cpu${cpuRate}`);
   // The renderer at an earlier commit (soakLaunch.js exportRendererTree), so a before-and-after pair can run from one tree.
   const rendererRevision = argument('--renderer-revision', '');
-  const { code } = await runSoak({ scenarioModule: __filename, options: { runs, size, cpuRate, outDirectory, label, only, rendererSite: 'own', ...(rendererRevision === '' ? {} : { rendererRevision }) }, keepDirectory: false });
+  const { code } = await runSoak({
+    scenarioModule: __filename,
+    options: {
+      runs,
+      size,
+      cpuRate,
+      outDirectory,
+      label,
+      only,
+      profile: profileRun,
+      rendererSite: 'own',
+      ...(rendererRevision === '' ? {} : { rendererRevision }),
+    },
+    keepDirectory: false,
+  });
   process.exitCode = code;
 }
 
@@ -212,22 +228,35 @@ async function runInElectron({ window, project, options }) {
       mainMark('file written');
     }
   });
+  const sessions = await frameSessions(window.webContents);
   if (options.cpuRate > 1) {
-    await throttle(window.webContents, options.cpuRate);
+    await throttle(window.webContents, sessions, options.cpuRate);
   }
   if (options.only === 'ping') {
-    await driver.canvasEvaluate(`window.addEventListener('message', (e) => { if (e.data && e.data.type === 'lat-ping') { window.__pingAt = performance.timeOrigin + performance.now(); } }); 0`);
+    const work = `(() => { const t = performance.now(); let x = 0; for (let i = 0; i < 3e6; i += 1) { x += Math.sqrt(i); } return performance.now() - t; })()`;
+    console.log(`# fixed work: app ${(await driver.evaluate(work)).toFixed(1)} ms, canvas ${(await driver.canvasEvaluate(work)).toFixed(1)} ms`);
+    await driver.canvasEvaluate(
+      `window.addEventListener('message', (e) => { if (e.data && e.data.type === 'lat-ping') { window.__pingAt = performance.timeOrigin + performance.now(); } }); 0`,
+    );
     for (let i = 0; i < 3; i += 1) {
-      const sent = await driver.evaluate(`(() => { const f = document.querySelector('iframe[src$="#avb-design"]'); const t = performance.timeOrigin + performance.now(); f.contentWindow.postMessage({ type: 'lat-ping' }, '*'); const end = performance.now() + 200; while (performance.now() < end) {} return t; })()`);
+      const sent = await driver.evaluate(
+        `(() => { const f = document.querySelector('iframe[src$="#avb-design"]'); const t = performance.timeOrigin + performance.now(); f.contentWindow.postMessage({ type: 'lat-ping' }, '*'); const end = performance.now() + 200; while (performance.now() < end) {} return t; })()`,
+      );
       await sleep(400);
       const at = await driver.canvasEvaluate('window.__pingAt');
       console.log(`# ping arrived ${(at - sent).toFixed(1)} ms after it was posted (sender busy 200 ms after posting)`);
     }
-    await driver.canvasEvaluate(`window.addEventListener('message', (e) => { if (e.data && e.data.type === 'lat-port') { e.ports[0].onmessage = () => { window.__portAt = performance.timeOrigin + performance.now(); }; } }); 0`);
-    await driver.evaluate(`(() => { const f = document.querySelector('iframe[src$="#avb-design"]'); const channel = new MessageChannel(); window.__latPort = channel.port1; f.contentWindow.postMessage({ type: 'lat-port' }, '*', [channel.port2]); return 0; })()`);
+    await driver.canvasEvaluate(
+      `window.addEventListener('message', (e) => { if (e.data && e.data.type === 'lat-port') { e.ports[0].onmessage = () => { window.__portAt = performance.timeOrigin + performance.now(); }; } }); 0`,
+    );
+    await driver.evaluate(
+      `(() => { const f = document.querySelector('iframe[src$="#avb-design"]'); const channel = new MessageChannel(); window.__latPort = channel.port1; f.contentWindow.postMessage({ type: 'lat-port' }, '*', [channel.port2]); return 0; })()`,
+    );
     await sleep(500);
     for (let i = 0; i < 3; i += 1) {
-      const sent = await driver.evaluate(`(() => { const t = performance.timeOrigin + performance.now(); window.__latPort.postMessage('x'); const end = performance.now() + 200; while (performance.now() < end) {} return t; })()`);
+      const sent = await driver.evaluate(
+        `(() => { const t = performance.timeOrigin + performance.now(); window.__latPort.postMessage('x'); const end = performance.now() + 200; while (performance.now() < end) {} return t; })()`,
+      );
       await sleep(400);
       const at = await driver.canvasEvaluate('window.__portAt');
       console.log(`# port message arrived ${(at - sent).toFixed(1)} ms after it was posted (sender busy 200 ms after posting)`);
@@ -235,16 +264,21 @@ async function runInElectron({ window, project, options }) {
     const settingsChannel = [...ipcMain._invokeHandlers.keys()].find((name) => name === 'settings:get' || name === 'app:settings' || name === 'settings');
     const original = ipcMain._invokeHandlers.get(settingsChannel);
     let arrived = 0;
-    ipcMain._invokeHandlers.set(settingsChannel, (...args) => { arrived = performance.timeOrigin + performance.now(); return original(...args); });
+    ipcMain._invokeHandlers.set(settingsChannel, (...args) => {
+      arrived = performance.timeOrigin + performance.now();
+      return original(...args);
+    });
     for (let i = 0; i < 3; i += 1) {
-      const sent = await driver.evaluate(`(() => { const t = performance.timeOrigin + performance.now(); window.avb.settings(); const end = performance.now() + 200; while (performance.now() < end) {} return t; })()`);
+      const sent = await driver.evaluate(
+        `(() => { const t = performance.timeOrigin + performance.now(); window.avb.settings(); const end = performance.now() + 200; while (performance.now() < end) {} return t; })()`,
+      );
       await sleep(400);
       console.log(`# ipc (${settingsChannel}) arrived ${(arrived - sent).toFixed(1)} ms after it was sent (sender busy 200 ms after sending)`);
     }
     return 0;
   }
   const results = {};
-  try {
+  const runAll = async () => {
     const actions = options.only ? options.only.split(',') : ACTIONS;
     for (const action of actions) {
       results[action] = [];
@@ -257,13 +291,25 @@ async function runInElectron({ window, project, options }) {
         await restore(driver, action, run);
       }
     }
+  };
+  try {
+    if (options.profile) {
+      const profiles = await profile(window.webContents, sessions, runAll);
+      profiles.forEach((entry, index) => {
+        if (entry !== undefined) {
+          fs.writeFileSync(path.join(options.outDirectory, `${options.label}-${index === 0 ? 'app' : `frame${index}`}.cpuprofile`), JSON.stringify(entry));
+        }
+      });
+    } else {
+      await runAll();
+    }
   } finally {
     watcher.close();
   }
   const stages = [
     { name: 'commit (input to gesture planned)', from: 'input', to: 'commit planned' },
     { name: 'first visual change on canvas', from: 'input', to: 'shown' },
-    { name: 'save timer fired', from: 'input', to: 'save timer' },
+    { name: 'save started', from: 'input', to: 'save started' },
     { name: 'request sent', from: 'input', to: 'edit sent' },
     { name: 'main received', from: 'input', to: 'main received' },
     { name: 'file written', from: 'input', to: 'file written' },
@@ -289,7 +335,9 @@ async function runInElectron({ window, project, options }) {
 }
 
 // CPU throttling on the app page and on every frame in a process of its own (the canvas).
-async function throttle(contents, rate) {
+// The app page's debugger, attached to every frame that runs in a process of its own (the canvas):
+// their sessions, for commands sent to those processes.
+async function frameSessions(contents) {
   const debuggerApi = contents.debugger;
   if (!debuggerApi.isAttached()) {
     debuggerApi.attach('1.3');
@@ -298,14 +346,43 @@ async function throttle(contents, rate) {
   debuggerApi.on('message', (_event, method, parameters) => {
     if (method === 'Target.attachedToTarget') {
       sessions.push(parameters.sessionId);
-      debuggerApi.sendCommand('Emulation.setCPUThrottlingRate', { rate }, parameters.sessionId).catch(() => undefined);
       debuggerApi.sendCommand('Runtime.runIfWaitingForDebugger', {}, parameters.sessionId).catch(() => undefined);
     }
   });
-  await debuggerApi.sendCommand('Emulation.setCPUThrottlingRate', { rate });
   await debuggerApi.sendCommand('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: false, flatten: true });
   await new Promise((resolve) => setTimeout(resolve, 500));
+  return sessions;
+}
+
+// CPU throttling on the app page and on every frame in a process of its own (the canvas).
+async function throttle(contents, sessions, rate) {
+  await contents.debugger.sendCommand('Emulation.setCPUThrottlingRate', { rate });
+  for (const session of sessions) {
+    await contents.debugger
+      .sendCommand('Emulation.setCPUThrottlingRate', { rate }, session)
+      .catch((error) => console.log(`# frame throttle refused: ${String(error)}`));
+  }
   console.log(`# CPU throttled ${rate}x on the app page and ${sessions.length} frame process(es)`);
+}
+
+// `--profile`: the CPU profile of the app page and of each frame process across every action.
+async function profile(contents, sessions, run) {
+  const targets = [undefined, ...sessions];
+  for (const session of targets) {
+    await contents.debugger.sendCommand('Profiler.enable', {}, session).catch(() => undefined);
+    await contents.debugger.sendCommand('Profiler.setSamplingInterval', { interval: 200 }, session).catch(() => undefined);
+    await contents.debugger.sendCommand('Profiler.start', {}, session).catch(() => undefined);
+  }
+  try {
+    await run();
+  } finally {
+    const profiles = [];
+    for (const session of targets) {
+      const stopped = await contents.debugger.sendCommand('Profiler.stop', {}, session).catch(() => undefined);
+      profiles.push(stopped === undefined ? undefined : stopped.profile);
+    }
+    return profiles;
+  }
 }
 
 async function waitFor(check, limitMs, what) {
@@ -368,7 +445,9 @@ async function select(driver, selector) {
     })()`);
     await driver.sleep(400);
     await driver.settle();
-    const row = await driver.evaluate(`(() => { const e = document.querySelector('.structure-node.selected'); return e ? e.textContent.trim().slice(0, 60) : ''; })()`);
+    const row = await driver.evaluate(
+      `(() => { const e = document.querySelector('.structure-node.selected'); return e ? e.textContent.trim().slice(0, 60) : ''; })()`,
+    );
     if (row !== '' && !/^Layout/.test(row)) {
       return row;
     }
@@ -477,6 +556,14 @@ async function measure(driver, mainMarks, action, run) {
     return undefined;
   }
   console.log('# prepared');
+  if (process.env.STACKI_LATENCY_DEBUG === '1') {
+    console.log(
+      `# canvas before: ${await driver.canvasEvaluate(`JSON.stringify({ b: document.querySelectorAll('[data-lat="b"]').length, bp: [...document.querySelectorAll('[data-lat="b"]')].map((e) => e.getAttribute('data-avb-p')), seen: window.__latSeen || [] })`)}`,
+    );
+    await driver.canvasEvaluate(
+      `window.__latSeen = []; if (!window.__latSeenOn) { window.__latSeenOn = true; window.addEventListener('message', (e) => { window.__latSeen.push(String(e.data && e.data.type) + (e.data && e.data.path ? ':' + e.data.path : '') + '@' + Math.round(performance.now())); }); } 0`,
+    );
+  }
   await driver.canvasEvaluate(`window.__latCanvas.arm(${jsLiteral(expected(action, run))}); window.__latCanvas.take(); 0`);
   await driver.evaluate(`(async () => { const m = await import('/src/lib/editTrace.ts'); m.editTrace.finish(); m.editTrace.begin(${jsLiteral(action)}); })()`);
   console.log('# armed');
@@ -508,7 +595,8 @@ async function measure(driver, mainMarks, action, run) {
     if (entry.at === undefined && entry.atMs !== undefined) {
       entry.at = entry.atMs;
     }
-    const name = entry.name ?? entry.stage;
+    // The trace called the save's start 'save timer' while a timer started it.
+    const name = (entry.name ?? entry.stage) === 'save timer' ? 'save started' : (entry.name ?? entry.stage);
     if (entry.at >= input && marks[name] === undefined) {
       marks[name] = entry.at;
     }
