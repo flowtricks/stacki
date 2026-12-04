@@ -201,8 +201,9 @@ const sectionIds = () => all('[data-section]').map((section) => section.dataset.
 const openRows = (id) => all(`[data-section=${id}] [data-package]`).map((each) => each.dataset.package);
 
 const keep = () => one('[data-keep]');
-const security = () => one('[data-keep-security]');
-const securityWords = () => security().querySelector('.packages-keep-words').textContent;
+const security = () => one('[data-card=security]');
+const securityWords = () => security().querySelector('[data-keep-security]').textContent;
+const securityWhen = () => security().querySelector('.packages-card-muted')?.textContent;
 
 const card = (name) => one(`[data-card=${name}]`);
 const checked = (version, update) => ({ kind: 'checked', version, update, deprecated: false });
@@ -221,21 +222,37 @@ const withUpdates = (fields = {}, online = {}) =>
   );
 const newerAstro = (latest) => ({ astro: { installed: '7.4.13', wanted: '^7.4.13', latest } });
 
-test('packages only: one card, "3 updates · 1 major" with Review, security its muted second line with a refresh', async (context) => {
+test('updates and security are cards of their own: "3 updates · 1 major" with Review; the shield, its time and a refresh', async (context) => {
   await mount(context, withUpdates());
-  assert.equal(card('astro'), undefined, 'no Astro card without a newer Astro');
-  assert.equal(card('packages').querySelector('[data-keep-words]').textContent, '3 updates · 1 major');
-  const review = card('packages').querySelector('.packages-card-action');
+  assert.deepEqual(
+    all('[data-card]').map((each) => each.dataset.card),
+    ['updates', 'security'],
+  );
+  assert.equal(card('updates').querySelector('[data-keep-words]').textContent, '3 updates');
+  assert.equal(card('updates').querySelector('.packages-card-muted').textContent, '1 major', 'the majors are the muted line');
+  assert.ok(card('updates').querySelector('[data-help-tip=updateKinds]'), 'the counts have their "?"');
+  const review = card('updates').querySelector('.packages-card-action');
   assert.equal(review.textContent, 'Review');
   assert.ok(review.classList.contains('primary'));
-  assert.equal(securityWords(), 'No known security issues · checked yesterday');
-  assert.equal(security().querySelector('button').getAttribute('aria-label'), 'Check again', 'the small refresh ends the line');
-  assert.equal(one('.packages-keep-more'), undefined, 'no "…"');
+  assert.equal(card('updates').querySelectorAll('button').length, 1, 'the updates card holds nothing else');
+  assert.equal(securityWords(), 'No known security issues');
+  assert.equal(securityWhen(), 'Checked yesterday');
+  assert.equal(security().querySelector('[data-central-icon]').getAttribute('data-central-icon'), 'shield-search');
+  const refresh = security().querySelector('.packages-keep-small');
+  assert.equal(refresh.getAttribute('data-tooltip'), 'Check again', 'the app’s own tooltip, never a native title');
+  assert.equal(refresh.hasAttribute('title'), false);
   assert.equal(one('.packages-health-popover'), undefined, 'no popover');
-  assert.ok(!keep().textContent.includes('package-lock.json'), 'the manager is said only in the footer');
 });
 
-test('Astro only: its card with "Update Astro", blue as the one thing to do; the packages are up to date', async (context) => {
+test('security issues: the count in the warning tone with Review, its time and the refresh', async (context) => {
+  await mount(context, busyState());
+  assert.equal(security().dataset.tone, 'problem');
+  assert.equal(securityWords(), '1 security issue');
+  assert.equal(security().querySelector('[data-action=review-security]').textContent, 'Review');
+  assert.equal(securityWhen(), 'Checked 1 minute ago');
+});
+
+test('Astro only: its card, then the security card; nothing to say about other updates, so no updates card', async (context) => {
   const planned = [];
   await mount(
     context,
@@ -248,20 +265,23 @@ test('Astro only: its card with "Update Astro", blue as the one thing to do; the
       },
     },
   );
-  assert.equal(card('astro').querySelector('.packages-card-title').textContent, 'Astro 7.4.14 is available');
+  assert.deepEqual(
+    all('[data-card]').map((each) => each.dataset.card),
+    ['astro', 'security'],
+  );
+  assert.equal(card('astro').querySelector('.packages-card-title').textContent, 'Astro 7.4.14');
   assert.equal(card('astro').querySelector('.packages-card-muted').textContent, 'You have 7.4.13');
   const update = card('astro').querySelector('[data-action=update-astro]');
-  assert.equal(update.textContent, 'Update Astro');
+  assert.equal(update.textContent, 'Update', 'a short button');
   assert.ok(update.classList.contains('primary'), 'the only action is blue');
-  assert.equal(card('packages').querySelector('[data-keep-words]').textContent, 'Packages are up to date');
   await click(update);
-  assert.deepEqual(planned, [{ kind: 'update', name: 'astro', version: '7.4.14' }], 'a small Astro update runs at once (planned, then started)');
+  assert.deepEqual(planned, [{ kind: 'update', name: 'astro', version: '7.4.14' }], 'a small Astro update runs at once');
 });
 
 test('both: Update Astro steps back beside Review; a major Astro update says so and is reviewed first', async (context) => {
   await mount(context, withUpdates(newerAstro('7.4.14')));
   assert.equal(card('astro').querySelector('[data-action=update-astro]').classList.contains('primary'), false, 'secondary beside Review');
-  assert.ok(card('packages').querySelector('.packages-card-action.primary'));
+  assert.ok(card('updates').querySelector('.packages-card-action.primary'));
   await mount(context, withUpdates(newerAstro('8.0.0')), undefined, { plan: () => new Promise(() => undefined) });
   assert.equal(card('astro').querySelector('.packages-card-muted').textContent, 'Major update · you have 7.4.13');
   await click(card('astro').querySelector('[data-action=update-astro]'));
@@ -269,54 +289,52 @@ test('both: Update Astro steps back beside Review; a major Astro update says so 
   assert.ok(one('.packages-review-dialog'), 'a major Astro update opens Review changes');
 });
 
-test('none: the cards collapse into one calm line with a refresh; a check not run is never summed up as all clear', async (context) => {
+test('none: only when all three would say "fine" do they collapse into one calm line', async (context) => {
   await mount(context, state({}, { updates: 'allowed', security: 'allowed', updatesCheckedAt: NOW - 86_400_000, securityCheckedAt: NOW - 86_400_000 }));
   assert.equal(keep().dataset.keep, 'all-current');
   assert.equal(one('[data-keep-words]').textContent, 'Everything is up to date · checked yesterday');
   assert.equal(all('[data-card]').length, 0, 'no cards');
-  assert.equal(one('[data-keep=all-current] button').getAttribute('aria-label'), 'Check again');
+  assert.equal(one('[data-keep=all-current] button').getAttribute('data-tooltip'), 'Check again');
   await mount(context, state({}, { updates: 'allowed', updatesCheckedAt: NOW - 60_000 }));
-  assert.equal(keep().dataset.keep, 'current', 'security off: the Packages card stays and says so');
-  assert.equal(securityWords(), 'Security check is off');
-  assert.equal(security().querySelector('button').textContent, 'Turn on');
+  assert.deepEqual(
+    all('[data-card]').map((each) => each.dataset.card),
+    ['setup'],
+    'security off is something to say: the Turn on card, never an all-clear',
+  );
 });
 
-test('nothing checked, security off: one calm card with a shield, one line and ONE Turn on', async (context) => {
+test('nothing checked, security off: the security card is the Turn on card, with ONE action and no Check now beside it', async (context) => {
   await mount(context, state());
   const setup = card('setup');
   assert.equal(setup.dataset.setup, 'security');
   assert.equal(setup.querySelector('[data-keep-words]').textContent, 'Security check is off');
   assert.equal(setup.querySelector('.packages-card-muted').textContent, 'Turn it on to hear about known issues in your packages');
-  assert.equal(setup.querySelector('.packages-card-icon [data-central-icon]')?.getAttribute('data-central-icon'), 'shield-search', 'Central’s security shield');
-  const buttons = [...setup.querySelectorAll('button')];
+  assert.equal(setup.querySelector('.packages-card-icon [data-central-icon]')?.getAttribute('data-central-icon'), 'shield-search');
   assert.deepEqual(
-    buttons.map((button) => button.textContent),
+    all('[data-card] button').map((button) => button.textContent),
     ['Turn on'],
-    'one action, never a second Check',
+    'one action in all the cards: Turn on turns both checks on',
   );
-  assert.ok(buttons[0].classList.contains('primary'));
-  assert.equal(card('packages'), undefined, 'the setup card stands in for the Packages card');
 });
 
-test('security on, updates not checked: "Not checked yet" with ONE Check now; a check in flight is a skeleton', async (context) => {
+test('security on, updates not checked: the updates card says "Not checked yet" with ONE Check now; a check in flight is a skeleton', async (context) => {
   await mount(context, state({}, { security: 'allowed', securityCheckedAt: NOW - 120_000 }));
-  const setup = card('setup');
-  assert.equal(setup.dataset.setup, 'updates');
-  assert.equal(setup.querySelector('[data-keep-words]').textContent, 'Not checked yet');
-  assert.equal(setup.querySelector('.packages-card-muted').textContent, 'Check for updates and security issues');
   assert.deepEqual(
-    [...setup.querySelectorAll('button')].map((button) => button.textContent),
-    ['Check now'],
+    all('[data-card]').map((each) => each.dataset.card),
+    ['updates', 'security'],
   );
+  assert.equal(card('updates').querySelector('[data-keep-words]').textContent, 'Not checked yet');
+  assert.equal(card('updates').querySelector('.packages-card-muted').textContent, 'Check for updates and security issues');
+  assert.equal(card('updates').querySelector('.packages-card-action').textContent, 'Check now');
   let release;
   await mount(context, state({}, { updates: 'allowed', security: 'allowed', securityCheckedAt: NOW - 120_000 }), undefined, {
     check: () => new Promise((resolve) => (release = resolve)),
   });
-  await click(card('setup').querySelector('button'));
-  assert.ok(card('setup').querySelector('[data-progress]'), 'the muted line becomes a skeleton while it checks');
-  assert.equal(card('setup').querySelector('button').disabled, true, 'the action waits');
+  await click(card('updates').querySelector('.packages-card-action'));
+  assert.ok(card('updates').querySelector('[data-progress]'), 'a skeleton while it checks');
+  assert.ok(security().querySelector('[data-progress]'));
   await act(async () => release({ ok: true, value: state({}, { updates: 'allowed', security: 'allowed', updatesCheckedAt: NOW, securityCheckedAt: NOW }) }));
-  assert.equal(card('setup'), undefined, 'once checked, the setup card gives way');
+  assert.equal(keep().dataset.keep, 'all-current', 'all fine once checked: the calm line');
 });
 
 test('problems: compact rows of their own, only when present, with no fill', async (context) => {
@@ -330,8 +348,6 @@ test('problems: compact rows of their own, only when present, with no fill', asy
   const problem = one('[data-problems] [data-line=package-warnings]');
   assert.ok(problem, 'packages that need a look');
   assert.equal(problem.closest('[data-card]') ?? undefined, undefined, 'a problem is a row of its own, outside the cards');
-  await mount(context, busyState());
-  assert.match(securityWords(), /^1 security issue · checked 1 minute ago$/);
   await mount(context, withUpdates());
   assert.equal(one('[data-problems]'), undefined, 'no problems: no rows');
 });
@@ -762,6 +778,7 @@ test('Turn on asks once for both checks, allows both and runs them, so the card 
   assert.equal(current.online.updates, 'allowed', 'Turn on allows the update check too');
   assert.ok(current.online.securityCheckedAt !== undefined, 'and runs both at once');
   assert.equal(card('setup'), undefined, 'the card goes straight to results: no second Check now');
+  assert.equal(keep().dataset.keep, 'all-current');
 });
 
 // An opened package: its files with icons and short names, its parts, its facts, as the owner's screenshots asked.

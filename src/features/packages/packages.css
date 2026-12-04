@@ -1512,18 +1512,57 @@ button.packages-file-row:focus-visible {
   margin-inline-start: auto;
 }
 
-/* On a narrow panel a card's action moves under its words and takes the full width; buttons never sit stacked side by side. */
-.packages-keep {
-  container-type: inline-size;
+/* The security card: the shield, and the count in the warning tone when there are issues. */
+.packages-card[data-card='security'][data-tone='problem'] .packages-card-icon,
+.packages-card[data-card='security'][data-tone='problem'] [data-keep-security] {
+  color: var(--amber);
 }
-@container (max-width: 280px) {
-  .packages-card > .tip-anchor,
-  .packages-card > .packages-card-action {
-    flex: 1 0 100%;
-    margin-inline-start: 0;
-  }
-  .packages-card > .tip-anchor > .packages-card-action,
-  .packages-card > .packages-card-action {
-    width: 100%;
-  }
+.packages-card[data-card='security'][data-tone='calm'] .packages-card-icon {
+  color: var(--green);
+}
+.packages-card > .packages-keep-small {
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+}
+.packages-card > .packages-keep-small + .packages-card-action {
+  margin-inline-start: 0;
+}
+
+/* Cards are one compact row at every width (owner, 2026-12-04): the words cut with an ellipsis before the short, small
+   button would ever wrap; the row stays under 56px tall. */
+.packages-card {
+  flex-wrap: nowrap;
+  gap: 8px;
+  min-height: 0;
+  padding: 8px 8px 8px 10px;
+}
+.packages-card-words {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.packages-card-title,
+.packages-card-muted {
+  flex-wrap: nowrap;
+  min-width: 0;
+  white-space: nowrap;
+}
+.packages-card-title > span:first-child,
+.packages-card-muted .packages-keep-words {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.packages-card > .tip-anchor {
+  flex: 0 0 auto;
+}
+.packages-card .packages-card-action {
+  flex: 0 0 auto;
+  width: auto;
+  height: 24px;
+  padding-inline: 8px;
+  font-size: 11.5px;
+}
+.packages-card > .brand-logo {
+  flex: 0 0 auto;
 }
