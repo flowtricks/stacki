@@ -34,7 +34,8 @@ export const messages = {
   'configContent.remarkPlugins': 'Remark-plugins',
   'configContent.remarkPluginsHelp': 'Hulpmiddelen die Markdown aanpassen voordat het HTML wordt. Als code geschreven.',
   'configContent.remotePatterns': 'Patronen voor afbeeldingsadressen',
-  'configContent.remotePatternsHelp': 'Patronen van webadressen waarvan Astro de afbeeldingen mag schalen. Als code geschreven.',
+  'configContent.remotePatternsHelp':
+    'Webadressen waarvan Astro de afbeeldingen mag schalen, per patroon: *.example.com omvat elk subdomein, /images/** elk pad onder /images/.',
   'configContent.smartypants': 'Slimme interpunctie',
   'configContent.smartypantsHelp': 'Maakt van rechte aanhalingstekens gekrulde, van -- streepjes en van ... een beletselteken.',
   'configContent.syntaxHighlight': 'Codemarkering',

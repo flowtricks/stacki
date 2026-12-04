@@ -32,3 +32,23 @@ export function addressPreview(rows: ReadonlyMap<string, ConfigRowModel>): strin
   assert(!address.includes('//', site.length === 0 ? 0 : site.indexOf('//') + 2), 'The preview has no empty path segment');
   return address;
 }
+
+/**
+ * The About page's address when "Page addresses" and "Ending slash" pull different ways, for a helper line under
+ * "Page addresses": `/about.html` under "Always end with /" (a file name takes no slash), `/about` under "Never end
+ * with /" with folders. Undefined when they agree, or code decides either.
+ */
+export function pageAddressNote(rows: ReadonlyMap<string, ConfigRowModel>): string | undefined {
+  if (['trailingSlash', 'build.format'].some((id) => rows.get(id)?.view.state === 'code' || rows.get(id)?.view.state === 'unsupported')) {
+    return undefined;
+  }
+  const trailing = textOf(rows, 'trailingSlash', 'ignore');
+  const format = textOf(rows, 'build.format', 'directory');
+  if (format === 'file' && trailing === 'always') {
+    return `/${PREVIEW_PAGE}.html`;
+  }
+  if (format === 'directory' && trailing === 'never') {
+    return `/${PREVIEW_PAGE}`;
+  }
+  return undefined;
+}

@@ -146,6 +146,16 @@ app.whenReady().then(async () => { try {
   const click = (selector) => js('(() => { const e = document.querySelector(' + JSON.stringify(selector) + '); if (!e) { return false; } e.click(); return true; })()');
   const dialogOpen = (group) => seek('(() => { const d = document.querySelector("' + D + ' [data-config-section]"); return d ? d.dataset.configSection : ""; })()', (open) => open === group);
   const closeDialog = async () => { await js('[...document.querySelectorAll("' + D + ' .config-section-head .settings-icon-action")].find((b) => b.getAttribute("aria-label") === "Close").click()'); await until('!document.querySelector("' + D + '")'); };
+  // A set value's blue label opens its reset menu; a press outside the menu closes it, choosing nothing.
+  const labelMenu = async (row) => {
+    await js('(() => { const r = ' + row + '; r.querySelector(".config-set-label .prop-label").click(); return true; })()');
+    const items = await until('document.querySelector(".prop-menu") && [...document.querySelectorAll(".prop-menu .prop-menu-item")].map((i) => ({ text: i.textContent, disabled: i.classList.contains("disabled"), reason: i.dataset.tooltip || "" }))');
+    return items;
+  };
+  const closeLabelMenu = async (row) => {
+    await js('(() => { const r = ' + row + '; r.querySelector(".config-set-label .prop-label").dispatchEvent(new MouseEvent("mousedown", { bubbles: true })); return true; })()');
+    await until('!document.querySelector(".prop-menu")');
+  };
   const optionRow = (id) => '[...document.querySelectorAll("' + D + ' [data-option]")].find((r) => r.dataset.option === ' + JSON.stringify(id) + ')';
   await until('document.querySelectorAll("[data-config-screen]").length === 3');
   // A request asked for "Site and URLs" (robots.txt's "Set address"): the first panel opened that section's dialog.
@@ -161,7 +171,7 @@ app.whenReady().then(async () => { try {
   const quietFirst = await js('(() => { const a = document.activeElement; const s = getComputedStyle(a); const other = getComputedStyle(document.querySelectorAll("' + D + ' .dd-trigger")[1]); return { trigger: a.classList.contains("dd-trigger"), border: s.borderColor, rest: other.borderColor, outline: s.outlineStyle }; })()');
   await closeDialog();
   // The index.
-  const index = await steady('(() => { const panel = document.querySelector("' + P + '"); const rows = [...panel.querySelectorAll(".config-index-row")]; return rows.map((r) => ({ section: r.dataset.section, icon: (r.querySelector("svg[data-central-icon]") || {}).dataset ? r.querySelector("svg[data-central-icon]").dataset.centralIcon : "", name: r.querySelector(".config-index-name").textContent, summary: r.querySelector(".config-index-summary").textContent, dot: !!r.querySelector(".config-index-dot"), chevron: !!r.querySelector(".config-index-chevron svg"), oneLine: r.querySelector(".config-index-summary").getBoundingClientRect().height < 20 })); })()');
+  const index = await steady('(() => { const panel = document.querySelector("' + P + '"); const rows = [...panel.querySelectorAll(".config-index-row")]; return rows.map((r) => ({ section: r.dataset.section, icon: (r.querySelector("svg[data-central-icon]") || {}).dataset ? r.querySelector("svg[data-central-icon]").dataset.centralIcon : "", name: r.querySelector(".config-index-name").textContent, summary: r.querySelector(".config-index-summary").textContent, dot: !!r.querySelector(".config-index-dot"), dotTip: (r.querySelector(".config-index-dot") || { dataset: {} }).dataset.tooltip || "", chevron: !!r.querySelector(".config-index-chevron svg"), oneLine: r.querySelector(".config-index-summary").getBoundingClientRect().height < 20 })); })()');
   await shot('config-index', P);
   const BORDERS = '[...document.querySelectorAll("[data-config-screen] *, ' + D + ' *")].filter((e) => !e.closest("button, input, .dd-trigger, .search-field, .ui-switch")).filter((e) => { const s = getComputedStyle(e); return ["Top", "Right", "Bottom", "Left"].some((side) => parseFloat(s["border" + side + "Width"]) > 0 && s["border" + side + "Style"] !== "none"); }).map((e) => e.className).slice(0, 10)';
   const indexBorders = await js(BORDERS);
@@ -171,6 +181,22 @@ app.whenReady().then(async () => { try {
   await motionSettled();
   const images = await steady('(() => { const d = document.querySelector("' + D + '"); const body = d.querySelector(".config-section-body"); return { lead: [...body.children].filter((c) => c.matches(".settings-row, .config-disclosure")).map((c) => c.dataset.cluster || c.dataset.option), previews: [...body.querySelectorAll(":scope > .config-disclosure .config-disclosure-preview")].map((p) => p.textContent), more: (d.querySelector(".config-more-head") || {}).ariaExpanded, controls: body.querySelectorAll("input, .ui-switch, .dd-trigger").length, native: d.querySelectorAll("select").length + document.querySelectorAll("dialog:not(.popup-dialog)").length, foot: [...d.querySelectorAll(".config-section-foot button")].map((b) => b.textContent), role: d.closest("dialog").getAttribute("role"), label: d.closest("dialog").getAttribute("aria-label"), gutter: getComputedStyle(body).scrollbarGutter }; })()');
   await shot('config-images', D);
+  // Set labels: blue (the props panel's set chip) where the config sets a value, plain at Astro's default.
+  const labels = await steady('[...document.querySelectorAll("' + D + ' [data-option]")].map((r) => { const l = r.querySelector(".settings-row-label .prop-label"); return { id: r.dataset.option, state: r.dataset.state, set: !!(l && l.classList.contains("set")), color: getComputedStyle(l || r.querySelector(".settings-row-label")).color }; })');
+  // Opening every menu and every set label's menu without choosing writes nothing: no draft, no preview, same rows.
+  const untouchedBefore = await js('({ previews: window.configPreviews.length, states: [...document.querySelectorAll("' + D + ' [data-option]")].map((r) => r.dataset.option + "=" + r.dataset.state).join(",") })');
+  const triggers = await js('document.querySelectorAll("' + D + ' .dd-trigger").length');
+  for (let i = 0; i < triggers; i += 1) {
+    await js('document.querySelectorAll("' + D + ' .dd-trigger")[' + i + '].click(); true');
+    await until('document.querySelector(".dd-popup") && true');
+    await js('(document.querySelector(".dd-popup .dd-search") || document.querySelector(".dd-popup")).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); true');
+    await until('!document.querySelector(".dd-popup")');
+  }
+  for (const id of await js('[...document.querySelectorAll("' + D + ' [data-option]")].filter((r) => r.querySelector(".config-set-label")).map((r) => r.dataset.option)')) {
+    await labelMenu(optionRow(id));
+    await closeLabelMenu(optionRow(id));
+  }
+  const untouched = { triggers, before: untouchedBefore, after: await js('({ previews: window.configPreviews.length, states: [...document.querySelectorAll("' + D + ' [data-option]")].map((r) => r.dataset.option + "=" + r.dataset.state).join(","), pending: (document.querySelector("' + D + ' .config-foot-pending") || {}).textContent || "", dialog: !!document.querySelector("' + D + '") })') };
   // Every row: label above a full-width control (a switch beside its label).
   const columns = await steady('(() => { const rows = [...document.querySelectorAll("' + D + ' .config-section-body > .settings-row")].slice(0, 4); const box = (e) => e.getBoundingClientRect(); return rows.map((r) => { const label = box(r.querySelector(".settings-row-label")); const control = box(r.querySelector(".settings-row-control")); return r.dataset.control === "switch" ? control.left > label.right : control.top >= label.bottom - 1 && Math.abs(control.left - label.left) < 12; }); })()');
   await shot('config-images-layout', D);
@@ -190,7 +216,8 @@ app.whenReady().then(async () => { try {
   await until('!document.querySelector(".config-review-dialog")');
   const kept = await js('(() => { const p = document.querySelector("' + D + ' .config-foot-pending"); return p ? p.textContent : ""; })()');
   // A row's reset drops its edit.
-  await js('(() => { const r = ' + optionRow('image.responsiveStyles') + '; [...r.querySelectorAll(".settings-icon-action")].find((b) => b.getAttribute("aria-label") === "Use Astro’s default").click(); return true; })()');
+  const resetMenu = await labelMenu(optionRow('image.responsiveStyles'));
+  await js('[...document.querySelectorAll(".prop-menu .prop-menu-item")].find((i) => i.textContent.startsWith("Reset to default")).click(); true');
   const afterReset = await seek('(() => { const p = document.querySelector("' + D + ' .config-foot-pending"); return p ? p.textContent : ""; })()', (text) => text.startsWith('1'));
   // Reset section drafts the plainly set options back.
   await js('[...document.querySelectorAll("' + D + ' .config-section-foot button")].find((b) => b.textContent === "Reset section").click()');
@@ -259,6 +286,9 @@ app.whenReady().then(async () => { try {
   await win.webContents.debugger.sendCommand('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
   const keyboardTip = (await pollUntil({ what: 'keyboard tip', read: () => js('document.querySelectorAll(".prop-tip").length > 0'), until: Boolean })).kind === 'reached';
   await js('document.activeElement && document.activeElement.blur(); true');
+  // A value from a constant: its label's menu opens the code; reset is disabled with the reason (code is never rewritten).
+  const constantMenu = await labelMenu('document.querySelector("' + D + ' [data-option=site]")');
+  await closeLabelMenu('document.querySelector("' + D + ' [data-option=site]")');
   // The source line under the web address opens its file at the line, the dialog closed first.
   const beforeLink = await js('window.configOpened.length');
   await click(D + ' [data-option=site] .setting-trace-chip');
@@ -302,7 +332,9 @@ app.whenReady().then(async () => { try {
   // A look-only role: disabled controls, no reset.
   await click('[data-panel=config-look] .config-index-row[data-section=site]');
   await dialogOpen('site');
-  const look = await js('(() => { const d = document.querySelector("' + D + '"); return { disabled: [...d.querySelectorAll(".settings-row input, .ui-switch, .dd-trigger")].every((e) => e.disabled), resets: [...d.querySelectorAll(".settings-icon-action")].filter((b) => b.getAttribute("aria-label") === "Use Astro’s default").length, resetSection: [...d.querySelectorAll(".config-section-foot button")].some((b) => b.textContent === "Reset section"), openCode: [...d.querySelectorAll(".config-section-foot button")].some((b) => b.textContent.includes("Open as code")) }; })()');
+  const look = await js('(() => { const d = document.querySelector("' + D + '"); return { disabled: [...d.querySelectorAll(".settings-row input, .ui-switch, .dd-trigger")].every((e) => e.disabled), setLabels: d.querySelectorAll(".config-set-label").length, resetSection: [...d.querySelectorAll(".config-section-foot button")].some((b) => b.textContent === "Reset section"), openCode: [...d.querySelectorAll(".config-section-foot button")].some((b) => b.textContent.includes("Open as code")) }; })()');
+  const lookMenu = await labelMenu('document.querySelector("' + D + ' .config-set-label").closest("[data-option]")');
+  await closeLabelMenu('document.querySelector("' + D + ' .config-set-label").closest("[data-option]")');
   await closeDialog();
   // The app's 240px panel: summaries stay one line, nothing scrolls sideways.
   await js('document.querySelector("' + P + '").style.width = "240px"');
@@ -317,38 +349,87 @@ app.whenReady().then(async () => { try {
   // No Config dialog has a row that drills in (a chevron that opens a sub-panel, a nested group or a fold of one).
   const drillIns = {};
   const openTips = {};
+  const firstFocus = {};
+  const dimmed = {};
+  // The disabled text colour, read from the theme; then each enabled control (and a value inside a menu's trigger) whose
+  // own colour is that, and every quiet read-only box.
+  const DIMMED =
+    '(() => { const d = document.querySelector("' + D + '"); const probe = document.createElement("span"); probe.style.color = "var(--text-faint)"; d.appendChild(probe); const faint = getComputedStyle(probe).color; probe.remove(); const enabled = [...d.querySelectorAll("input:not(:disabled), .dd-trigger:not(:disabled), .dd-trigger:not(:disabled) > span:not(.dd-chevron), button.config-chip-remove, button.config-record-remove, button.config-records-add")]; return { faint: enabled.filter((e) => getComputedStyle(e).color === faint).map((e) => (e.closest("[data-option]") || {}).dataset ? e.closest("[data-option]").dataset.option + " " + e.className : e.className), boxes: d.querySelectorAll(".settings-read-only[data-tone=quiet]").length, notes: [...d.querySelectorAll(".settings-read-only[data-tone=note]")].map((n) => n.textContent) }; })()';
   for (const group of await js('[...document.querySelectorAll("' + P + ' .config-index-row")].map((r) => r.dataset.section)')) {
     await click(P + ' .config-index-row[data-section=' + group + ']');
     await dialogOpen(group);
     // Opened after keyboard use (the Tab above), no tip shows with the dialog: first focus is a real control.
     openTips[group] = await js('document.querySelectorAll(".prop-tip, .rail-tooltip").length');
     drillIns[group] = await js('[...document.querySelectorAll("' + D + ' .config-section-body [aria-expanded], ' + D + ' .config-section-body .config-disclosure")].filter((e) => !e.matches(".config-more-head, .dd-trigger")).length');
+    firstFocus[group] = await js('(() => { const a = document.activeElement; return !a || !a.closest(".prop-label, [data-no-first-focus]"); })()');
+    // Every row shown, "More options" too: an enabled control never wears the disabled text colour, and nothing
+    // stands in for a control as a dimmed empty box.
+    await js('(() => { const more = document.querySelector("' + D + ' .config-more-head[aria-expanded=false]"); if (more) { more.click(); } return true; })()');
+    dimmed[group] = await steady(DIMMED);
     await closeDialog();
   }
+  // Images: an address pattern typed into the empty row (a refused host says why as its tip, nothing drafted), then a
+  // valid one drafted; a refused image domain says why on its field and never becomes a chip.
+  await click(P + ' .config-index-row[data-section=images]');
+  await dialogOpen('images');
+  const R = '[data-option$=remotePatterns]';
+  const patternsEmpty = await steady('(() => { const r = document.querySelector("' + D + ' ' + R + '"); return { rows: r.querySelectorAll(".config-record").length, placeholders: [...r.querySelectorAll(".config-record input")].map((i) => i.placeholder), protocol: (r.querySelector(".config-record-protocol") || {}).textContent, add: !!r.querySelector(".config-records-add"), disabled: [...r.querySelectorAll("input")].some((i) => i.disabled) }; })()');
+  const commitIn = async (selector, text) => {
+    await type(selector, text);
+    await js('document.querySelector(' + JSON.stringify(selector) + ').dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); true');
+  };
+  const hostField = D + ' ' + R + ' input.config-record-hostPattern';
+  await commitIn(hostField, 'bad host!');
+  const patternRefused = await until('(() => { const e = document.querySelector("' + hostField + '"); return e && e.getAttribute("aria-invalid") === "true" && { tip: e.dataset.tooltip, pending: (document.querySelector("' + D + ' .config-foot-pending") || {}).textContent || "" }; })()');
+  await commitIn(hostField, '**.cdn.example.com');
+  await seek('(() => { const p = document.querySelector("' + D + ' .config-foot-pending"); return p ? p.textContent : ""; })()', (text) => text.startsWith('1'));
+  await commitIn(D + ' ' + R + ' .config-record input.config-record-pathPattern', '/images/**');
+  const patternRows = await steady('(() => { const r = document.querySelector("' + D + ' ' + R + '"); return { rows: r.querySelectorAll(".config-record").length, add: !!r.querySelector(".config-records-add"), label: !!r.querySelector(".config-set-label") }; })()');
+  const chipField = D + ' [data-option^=image][data-option$=domains] input.config-chip-input';
+  await commitIn(chipField, 'not a host!');
+  const domainRefused = await until('(() => { const e = document.querySelector("' + chipField + '"); return e && e.getAttribute("aria-invalid") === "true" && { tip: e.dataset.tooltip, chips: e.closest("[data-option]").querySelectorAll(".config-chip").length }; })()');
+  await click(D + ' .config-section-foot button.primary');
+  await until('document.querySelector(".config-review-dialog .source-lines-added") && true');
+  const patternBatch = await js('JSON.stringify(window.configPreviews[window.configPreviews.length - 1].changes)');
+  await js('[...document.querySelectorAll(".config-review-dialog .modal-footer button")].find((b) => !b.classList.contains("primary")).click()');
+  await until('!document.querySelector(".config-review-dialog")');
+  await closeDialog();
+  const patterns = { empty: patternsEmpty, refused: patternRefused, rows: patternRows, domain: domainRefused, batch: patternBatch };
   // Languages: pick by native name, remove a tag, a custom code checked as a language tag.
   await click(P + ' .config-index-row[data-section=i18n]');
   await dialogOpen('i18n');
-  const pickLocale = async (query) => {
-    await click(D + ' .config-locale-add');
-    await until('document.querySelector(".dd-popup .dd-search") && true');
-    await type('.dd-popup .dd-search', query);
-    return steady('[...document.querySelectorAll(".dd-popup .dd-option:not(.dd-create)")].map((o) => o.querySelector(".dd-hint") && o.querySelector(".dd-hint").textContent).filter(Boolean)');
-  };
-  const byNative = await pickLocale('français');
-  await js('[...document.querySelectorAll(".dd-popup .dd-option")].find((o) => (o.querySelector(".dd-hint") || {}).textContent === "fr").click()');
-  const byCode = await pickLocale('pt-br');
-  await js('[...document.querySelectorAll(".dd-popup .dd-option")].find((o) => (o.querySelector(".dd-hint") || {}).textContent === "pt-BR").click()');
+  // One open menu: three languages checked, one unchecked, the search keeping its text between them; the tags
+  // follow once the menu closes.
+  await click(D + ' .config-locale-add');
+  await until('document.querySelector(".dd-popup .dd-search") && true');
+  const rowOf = (code) => '[...document.querySelectorAll(".dd-popup .dd-option")].find((o) => (o.querySelector(".dd-hint") || {}).textContent === "' + code + '")';
+  const toggleRow = (code) => js('(() => { const row = ' + rowOf(code) + '; row.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })); row.click(); return true; })()');
+  await type('.dd-popup .dd-search', 'français');
+  const byNative = await steady('[...document.querySelectorAll(".dd-popup .dd-option .dd-hint")].map((h) => h.textContent)');
+  await toggleRow('fr');
+  await type('.dd-popup .dd-search', 'pt-br');
+  const byCode = await steady('[...document.querySelectorAll(".dd-popup .dd-option .dd-hint")].map((h) => h.textContent)');
+  await toggleRow('pt-BR');
+  await type('.dd-popup .dd-search', 'amharic');
+  await toggleRow('am');
+  await type('.dd-popup .dd-search', '');
+  const whileOpen = await js('({ open: !!document.querySelector(".dd-popup"), checked: [...document.querySelectorAll(".dd-popup .dd-option.selected .dd-hint")].map((h) => h.textContent), placeholderRow: [...document.querySelectorAll(".dd-popup .dd-option")].some((o) => o.textContent.includes("Add a language")) })');
+  await toggleRow('fr');
+  await js('document.querySelector(".dd-popup .dd-search").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); true');
+  await until('!document.querySelector(".dd-popup")');
   const tags = await steady('[...document.querySelectorAll("' + D + ' .config-locale-tag")].map((t) => t.dataset.locale)');
-  await js('document.querySelector("' + D + ' .config-locale-tag[data-locale=fr] .config-chip-remove").click()');
+  await js('document.querySelector("' + D + ' .config-locale-tag[data-locale=am] .config-chip-remove").click()');
   const afterRemove = await steady('[...document.querySelectorAll("' + D + ' .config-locale-tag")].map((t) => t.dataset.locale)');
-  await pickLocale('');
-  await js('document.querySelector(".dd-popup .dd-create").click()');
-  await until('document.querySelector(".dd-create-edit input") && true');
-  await type('.dd-create-edit input', 'english');
-  await js('document.querySelector(".dd-create-edit input").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); true');
-  const customError = await until('(() => { const e = document.querySelector(".dd-create-error"); return e && e.textContent; })()');
-  await type('.dd-create-edit input', 'gsw');
-  await js('document.querySelector(".dd-create-edit input").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); true');
+  // A code the list lacks: "Custom code…" at the end of the menu opens a field under the tags.
+  await click(D + ' .config-locale-add');
+  await until('document.querySelector(".dd-popup .dd-multi-action") && true');
+  await js('document.querySelector(".dd-popup .dd-multi-action").click(); true');
+  await until('document.querySelector("' + D + ' .config-locale-custom") && true');
+  await type(D + ' .config-locale-custom', 'english');
+  await js('document.querySelector("' + D + ' .config-locale-custom").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); true');
+  const customError = await until('(() => { const e = document.querySelector("' + D + ' .config-locale-custom"); return e && e.getAttribute("aria-invalid") === "true" && e.dataset.tooltip; })()');
+  await type(D + ' .config-locale-custom', 'gsw');
+  await js('document.querySelector("' + D + ' .config-locale-custom").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); true');
   const withCustom = await steady('[...document.querySelectorAll("' + D + ' .config-locale-tag")].map((t) => t.dataset.locale)');
   const defaultOffered = await (async () => {
     await click(D + ' [data-option="i18n.defaultLocale"] .dd-trigger');
@@ -358,7 +439,7 @@ app.whenReady().then(async () => { try {
     return offered;
   })();
   await shot('config-languages', D);
-  const locales = { byNative, byCode, tags, afterRemove, customError, withCustom, defaultOffered, pending: await js('(() => { const p = document.querySelector("' + D + ' .config-foot-pending"); return p ? p.textContent : ""; })()') };
+  const locales = { byNative, byCode, whileOpen, tags, afterRemove, customError, withCustom, defaultOffered, pending: await js('(() => { const p = document.querySelector("' + D + ' .config-foot-pending"); return p ? p.textContent : ""; })()') };
   await closeDialog();
   // The panel at the owner's three widths (280px the smallest): nothing scrolls sideways and no index summary wraps.
   // With CONFIG_SHOTS set, each width is kept, with every section's dialog, a search and a dropdown (the app has one,
@@ -398,7 +479,7 @@ app.whenReady().then(async () => { try {
     }
   }
   await js('document.documentElement.dataset.theme = "dark"; true');
-  console.log('RESULT ' + JSON.stringify({ linked, focusInside, index, indexBorders, images, columns, drafted, review, batch, kept, afterReset, resetBatch, openedAt, dialogBorders, reopened, siteCode, rowCode, written, version, svgResults, found, byKey, byKeyOpen, marks, none, changedOnly, changedCount, look, narrow, link, fontResult, widths, surface, closedFirst, quiet, rowFill, rowHover, keyboardTip, sourceOpened, sourceClosed, drillIns, openTips, quietFirst, keptEdits, locales }));
+  console.log('RESULT ' + JSON.stringify({ patterns, firstFocus, dimmed, labels, untouched, resetMenu, constantMenu, lookMenu, linked, focusInside, index, indexBorders, images, columns, drafted, review, batch, kept, afterReset, resetBatch, openedAt, dialogBorders, reopened, siteCode, rowCode, written, version, svgResults, found, byKey, byKeyOpen, marks, none, changedOnly, changedCount, look, narrow, link, fontResult, widths, surface, closedFirst, quiet, rowFill, rowHover, keyboardTip, sourceOpened, sourceClosed, drillIns, openTips, quietFirst, keptEdits, locales }));
   win.destroy();
   app.exit(0);
   } catch (error) { console.log('RESULT ' + JSON.stringify({ error: String(error && error.stack || error), logs })); app.exit(0); }
@@ -487,7 +568,9 @@ app.whenReady().then(async () => { try {
       );
       check(
         'Images summarises in words, with a dot',
-        row('images').summary === 'Remote images from 2 sites · Image layout: Constrained' && row('images').dot,
+        row('images').summary === 'Remote images from 2 sites · Image layout: Constrained' &&
+          row('images').dot &&
+          /^\d+ settings? set in your config$/.test(row('images').dotTip),
         JSON.stringify(row('images')),
       );
       check('code is summarised as "set in code"', row('site').summary.includes('set in code') && row('site').dot, JSON.stringify(row('site')));
@@ -536,7 +619,44 @@ app.whenReady().then(async () => { try {
         seen.batch,
       );
       check('Cancel on the review keeps the draft', seen.kept.startsWith('2'), seen.kept);
-      check('a row’s reset drops its edit', seen.afterReset.startsWith('1'), seen.afterReset);
+      check(
+        'a row’s reset is its blue label’s menu, "Reset to default (Astro’s default)", and drops its edit',
+        seen.resetMenu.length === 1 &&
+          /^Reset to default \(.+\)$/.test(seen.resetMenu[0].text) &&
+          !seen.resetMenu[0].disabled &&
+          seen.afterReset.startsWith('1'),
+        JSON.stringify({ menu: seen.resetMenu, pending: seen.afterReset }),
+      );
+      {
+        const set = seen.labels.filter((label) => label.state !== 'unset');
+        const unset = seen.labels.filter((label) => label.state === 'unset');
+        check(
+          'a set value’s label is blue, a default one grey: never a dot',
+          set.length > 0 &&
+            unset.length > 0 &&
+            set.every((label) => label.set) &&
+            unset.every((label) => !label.set) &&
+            set.every((label) => unset.every((plain) => plain.color !== label.color)),
+          JSON.stringify(seen.labels),
+        );
+      }
+      check(
+        'opening every menu and set label without choosing writes nothing',
+        seen.untouched.triggers > 0 &&
+          seen.untouched.after.dialog &&
+          seen.untouched.after.pending === '' &&
+          seen.untouched.after.previews === seen.untouched.before.previews &&
+          seen.untouched.after.states === seen.untouched.before.states,
+        JSON.stringify(seen.untouched),
+      );
+      check(
+        'a value from a constant offers its code; reset is disabled with the reason',
+        seen.constantMenu.length === 2 &&
+          seen.constantMenu[0].text.includes('Open as code') &&
+          seen.constantMenu[1].disabled &&
+          seen.constantMenu[1].reason.length > 0,
+        JSON.stringify(seen.constantMenu),
+      );
       const resetBatch = JSON.parse(seen.resetBatch);
       check(
         'Reset section drafts every plainly set option back to the default and drops edits to default ones',
@@ -587,6 +707,53 @@ app.whenReady().then(async () => { try {
         JSON.stringify(seen.drillIns),
       );
       check(
+        'no dialog opens focused on a set label, a chip or a remove button',
+        Object.values(seen.firstFocus).every(Boolean),
+        JSON.stringify(seen.firstFocus),
+      );
+      check(
+        'an enabled control never wears the disabled colour; no dimmed empty box stands in for a control',
+        Object.values(seen.dimmed).every((each) => each.faint.length === 0 && each.boxes === 0),
+        JSON.stringify(seen.dimmed),
+      );
+      check(
+        'only code can set Image service: it says so in plain words, with {} to write it',
+        seen.dimmed.images.notes.includes('Not set. Only code can set this.'),
+        JSON.stringify(seen.dimmed.images),
+      );
+      {
+        const patterns = seen.patterns;
+        check(
+          'Image address patterns: an empty list is one row ready to type, examples as placeholders, never disabled',
+          patterns.empty.rows === 1 &&
+            !patterns.empty.disabled &&
+            !patterns.empty.add &&
+            patterns.empty.protocol === 'Any protocol' &&
+            JSON.stringify(patterns.empty.placeholders) === JSON.stringify(['e.g. **.example.com', 'Any port', 'e.g. /images/**']),
+          JSON.stringify(patterns.empty),
+        );
+        check(
+          'a refused host says why as its tip and drafts nothing; a valid pattern is drafted and its path joins it',
+          typeof patterns.refused.tip === 'string' &&
+            patterns.refused.tip.length > 0 &&
+            patterns.refused.pending === '' &&
+            patterns.rows.rows === 1 &&
+            patterns.rows.add &&
+            patterns.rows.label,
+          JSON.stringify(patterns),
+        );
+        check(
+          'Done writes the pattern as Astro takes it, fields in a web address’s order',
+          patterns.batch === JSON.stringify([{ id: 'image.remotePatterns', value: [{ hostname: '**.cdn.example.com', pathname: '/images/**' }] }]),
+          patterns.batch,
+        );
+        check(
+          'a refused image domain says why on its field and never becomes a chip',
+          typeof patterns.domain.tip === 'string' && patterns.domain.tip.includes('not a host!') && patterns.domain.chips === 2,
+          JSON.stringify(patterns.domain),
+        );
+      }
+      check(
         'no dialog opens with a tip showing, even after keyboard use',
         Object.values(seen.openTips).every((count) => count === 0),
         JSON.stringify(seen.openTips),
@@ -612,12 +779,16 @@ app.whenReady().then(async () => { try {
         JSON.stringify(locales),
       );
       check(
-        'picked languages are tags in code order; a tag is removed',
-        JSON.stringify(locales.tags) === JSON.stringify(['fr', 'pt-BR']) && JSON.stringify(locales.afterRemove) === JSON.stringify(['pt-BR']),
+        'one open menu: checks stay, the menu stays open, no placeholder row; tags follow on close in code order',
+        locales.whileOpen.open &&
+          JSON.stringify(locales.whileOpen.checked) === JSON.stringify(['am', 'fr', 'pt-BR']) &&
+          !locales.whileOpen.placeholderRow &&
+          JSON.stringify(locales.tags) === JSON.stringify(['am', 'pt-BR']) &&
+          JSON.stringify(locales.afterRemove) === JSON.stringify(['pt-BR']),
         JSON.stringify(locales),
       );
       check(
-        'a custom code is checked: a word is refused with a reason, a valid code is kept',
+        'a custom code is checked: a word is refused with its reason as the tip, a valid code is kept',
         typeof locales.customError === 'string' && locales.customError.length > 0 && locales.withCustom.includes('gsw'),
         JSON.stringify(locales),
       );
@@ -653,7 +824,7 @@ app.whenReady().then(async () => { try {
       );
       check(
         'a look-only role gets disabled controls, no reset and no code',
-        seen.look.disabled && seen.look.resets === 0 && !seen.look.resetSection && !seen.look.openCode,
+        seen.look.disabled && seen.lookMenu.every((item) => item.disabled || !item.text.startsWith('Reset')) && !seen.look.resetSection && !seen.look.openCode,
         JSON.stringify(seen.look),
       );
       check(

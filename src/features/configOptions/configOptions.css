@@ -121,7 +121,8 @@
   border: 0;
   border-radius: 999px;
   background: transparent;
-  color: var(--text-faint);
+  /* An enabled button never wears the disabled text colour. */
+  color: var(--text-dim);
 }
 .config-chip-remove:hover {
   background: var(--bg-active);
@@ -445,4 +446,83 @@
 .config-map-row > .config-locale-choice {
   flex: 1 1 120px;
   min-width: 0;
+}
+
+/* A topic that sets anything in astro.config: one small blue dot, the set props' blue. */
+.config-index-dot {
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+/* The set label sits where the plain label does; the blue chip is the props panel's own (.prop-label.set). */
+.config-set-label {
+  display: inline-flex;
+}
+
+/* Image address patterns: one row of fields per pattern (protocol, host, port, path) with its remove button, wrapping
+   in a narrow dialog; "Add a pattern" under them. An empty list shows one row ready to type. */
+.config-records {
+  display: flex;
+  flex: 1 1 100%;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.config-record {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.config-record > .dd-trigger.config-record-protocol {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 112px;
+}
+.config-record > input.config-record-hostPattern {
+  flex: 2 1 160px;
+  width: auto;
+}
+.config-record > input.config-record-port {
+  flex: 0 1 80px;
+  width: auto;
+  min-width: 64px;
+}
+.config-record > input.config-record-pathPattern {
+  flex: 1 1 120px;
+  width: auto;
+}
+.config-record input[aria-invalid='true'],
+.settings-row input.config-chip-input[aria-invalid='true'] {
+  background: color-mix(in srgb, var(--danger) 12%, var(--bg-input));
+}
+.config-record-remove,
+.config-records-add {
+  display: inline-flex;
+  align-items: center;
+  border: 0;
+  background: transparent;
+  color: var(--text-dim);
+}
+.config-record-remove {
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 999px;
+}
+.config-records-add {
+  align-self: flex-start;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+.config-record-remove:hover,
+.config-records-add:hover {
+  background: var(--bg-active);
+  color: var(--text);
 }

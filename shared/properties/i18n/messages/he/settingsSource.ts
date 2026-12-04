@@ -32,6 +32,7 @@ export const messages = {
   'settingsSource.trace.error.undoGone': 'אי אפשר לבטל את השינוי הזה יותר.',
   'settingsSource.trace.error.unreadable': 'Stacki לא יכול לקרוא את הקובץ.',
   'settingsSource.trace.from': 'מאיפה זה מגיע',
+  'settingsSource.trace.fromLine': 'מתוך {name} ב-{file}',
   'settingsSource.trace.numberInvalid': 'יש להקליד מספר מ-0 ומעלה.',
   'settingsSource.trace.reason.call': 'פונקציה מחשבת את זה בזמן בניית האתר, ולכן Stacki לא יכול להציג את הערך.',
   'settingsSource.trace.reason.computed': 'קוד מחשב את זה, ולכן Stacki לא יכול להציג את הערך בלי להריץ אותו.',

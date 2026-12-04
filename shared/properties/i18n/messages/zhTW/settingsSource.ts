@@ -32,6 +32,7 @@ export const messages = {
   'settingsSource.trace.error.undoGone': '此變更已無法復原。',
   'settingsSource.trace.error.unreadable': 'Stacki 無法讀取該檔案。',
   'settingsSource.trace.from': '來源',
+  'settingsSource.trace.fromLine': '來自 {file} 中的 {name}',
   'settingsSource.trace.numberInvalid': '請輸入 0 或更大的數字。',
   'settingsSource.trace.reason.call': '網站建置時由函式計算此值，所以 Stacki 無法顯示。',
   'settingsSource.trace.reason.computed': '此值由程式碼計算，不執行程式碼的話 Stacki 無法顯示。',

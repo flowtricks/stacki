@@ -34,7 +34,8 @@ export const messages = {
   'configContent.remarkPlugins': 'Плагины Remark',
   'configContent.remarkPluginsHelp': 'Инструменты, меняющие Markdown до превращения в HTML. Записываются кодом.',
   'configContent.remotePatterns': 'Шаблоны адресов изображений',
-  'configContent.remotePatternsHelp': 'Шаблоны веб-адресов, изображения с которых Astro может обрабатывать. Записываются кодом.',
+  'configContent.remotePatternsHelp':
+    'Веб-адреса, изображениям с которых Astro может менять размер, по шаблону: *.example.com охватывает все поддомены, /images/** — все пути внутри /images/.',
   'configContent.smartypants': 'Умная пунктуация',
   'configContent.smartypantsHelp': 'Превращает прямые кавычки в типографские, -- в тире, а ... в многоточие.',
   'configContent.syntaxHighlight': 'Подсветка кода',

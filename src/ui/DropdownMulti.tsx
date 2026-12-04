@@ -145,7 +145,8 @@ export default function DropdownMulti<T>(props: DropdownMultiProps<T>) {
     const option = visible[index];
     if (option === undefined) {
       if (props.action !== undefined && index === visible.length) {
-        setOpen(false);
+        // The rows toggled so far are handed over first, so the action never drops them.
+        close();
         props.action.onSelect();
       }
       return;

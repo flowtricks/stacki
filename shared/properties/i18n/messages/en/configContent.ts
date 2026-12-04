@@ -34,7 +34,8 @@ export const messages = {
   'configContent.remarkPlugins': 'Remark plugins',
   'configContent.remarkPluginsHelp': 'Tools that change Markdown before it becomes HTML. Written as code.',
   'configContent.remotePatterns': 'Image address patterns',
-  'configContent.remotePatternsHelp': 'Patterns of web addresses whose images Astro may resize. Written as code.',
+  'configContent.remotePatternsHelp':
+    'Web addresses whose images Astro may resize, by pattern: *.example.com takes every subdomain, /images/** every path under /images/.',
   'configContent.smartypants': 'Smart punctuation',
   'configContent.smartypantsHelp': 'Turns straight quotes into curly ones, -- into dashes and ... into an ellipsis.',
   'configContent.syntaxHighlight': 'Code highlighter',

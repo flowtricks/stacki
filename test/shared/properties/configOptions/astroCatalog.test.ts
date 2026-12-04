@@ -110,7 +110,7 @@ test('the curated counts are stated, so a change to the catalog is a visible cha
   // their home is the Secrets screen).
   const more = CONFIG_OPTIONS.filter((option) => option.group === 'more' && option.curated === undefined).length;
   const editable = CONFIG_OPTIONS.filter((option) => option.control !== 'code').length;
-  assert.deepEqual({ all: CONFIG_OPTIONS.length, curated, more, editable }, { all: 104, curated: 86, more: 18, editable: 74 });
+  assert.deepEqual({ all: CONFIG_OPTIONS.length, curated, more, editable }, { all: 104, curated: 86, more: 18, editable: 75 });
 });
 
 test('versions gate options newer than the project’s Astro', () => {
@@ -141,6 +141,15 @@ test('text formats keep paths inside the project and values on one line', () => 
     ['package', '@scope/name/sub'],
     ['addressPath', '/_image'],
     ['locale', 'pt-br'],
+    ['hostPattern', 'images.example.com'],
+    ['hostPattern', '*.example.com'],
+    ['hostPattern', '**.example.com'],
+    ['protocol', 'https'],
+    ['port', '8080'],
+    ['port', '65535'],
+    ['pathPattern', '/images/**'],
+    ['pathPattern', '/media/*'],
+    ['pathPattern', '/'],
   ];
   for (const [format, value] of good) {
     assert.equal(parseTextValue(format, value), value, `${format}: ${value}`);
@@ -167,8 +176,52 @@ test('text formats keep paths inside the project and values on one line', () => 
     ['plain', 'x'.repeat(CONFIG_OPTIONS_LIMITS.valueCharsMax + 1)],
     ['plain', 42],
     ['cssValue', 'center; color: red'],
+    ['hostPattern', '***.example.com'],
+    ['hostPattern', 'example.*.com'],
+    ['hostPattern', 'https://example.com'],
+    ['protocol', 'ftp'],
+    ['protocol', 'https:'],
+    ['port', '0'],
+    ['port', '65536'],
+    ['port', '80a'],
+    ['pathPattern', 'images/**'],
+    ['pathPattern', '/images/**/x'],
+    ['pathPattern', '/a b'],
   ];
   for (const [format, value] of bad) {
     assert.throws(() => parseTextValue(format, value), Error, `${format}: ${String(value)}`);
+  }
+});
+
+// Image address patterns are a list of small objects: only Astro's four fields, each checked by its own format, written
+// in a web address's order whatever order they came in, each pattern once, at least one field each, the list bounded.
+test('image address patterns take Astro’s fields only, in order, each checked', () => {
+  const option = configOption('image.remotePatterns');
+  assert.ok(option !== undefined);
+  assert.equal(option.control, 'records');
+  const written = parseOptionValue(option, [
+    { pathname: '/images/**', hostname: '**.example.com', protocol: 'https' },
+    { hostname: 'cdn.example.com', port: '8443' },
+  ]);
+  assert.equal(
+    JSON.stringify(written),
+    JSON.stringify([
+      { protocol: 'https', hostname: '**.example.com', pathname: '/images/**' },
+      { hostname: 'cdn.example.com', port: '8443' },
+    ]),
+  );
+  const refused: readonly (readonly [string, unknown])[] = [
+    ['not a list', { hostname: 'example.com' }],
+    ['an empty pattern', [{}]],
+    ['an unknown field', [{ hostname: 'example.com', search: '?x' }]],
+    ['a bad host', [{ hostname: 'exa mple.com' }]],
+    ['a bad protocol', [{ protocol: 'ftp' }]],
+    ['a number for a port', [{ hostname: 'example.com', port: 8080 }]],
+    ['a pattern twice', [{ hostname: 'example.com' }, { hostname: 'example.com' }]],
+    ['not an object', ['example.com']],
+    ['too many', Array.from({ length: CONFIG_OPTIONS_LIMITS.listItemsMax + 1 }, (_, index) => ({ hostname: `h${index}.example.com` }))],
+  ];
+  for (const [what, value] of refused) {
+    assert.throws(() => parseOptionValue(option, value), Error, what);
   }
 });

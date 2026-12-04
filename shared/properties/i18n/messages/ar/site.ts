@@ -14,10 +14,12 @@ export const messages = {
   'site.block.configUnreadable': 'تعذّرت قراءة astro.config',
   'site.block.configUnreadableHelp': 'ملف astro.config كبير جدًا أو فيه خطأ، لذلك لن يغيّره Stacki. أصلحه أولًا كشيفرة.',
   'site.cancel': 'إلغاء',
-  'site.changedCue': 'تم التغيير عن إعداد Astro الافتراضي',
-  'site.choice.buildFormat.directory': 'مجلدات (about/index.html)',
-  'site.choice.buildFormat.file': 'ملفات (about.html)',
-  'site.choice.buildFormat.preserve': 'كما سُمّيت في src/pages',
+  'site.choice.buildFormat.directory': '/about/', // same
+  'site.choice.buildFormat.directoryHelp': 'لكل صفحة مجلدها الخاص',
+  'site.choice.buildFormat.file': '/about.html', // same
+  'site.choice.buildFormat.fileHelp': 'العناوين تنتهي بـ .html',
+  'site.choice.buildFormat.preserve': 'مطابقة أسماء ملفاتي',
+  'site.choice.buildFormat.preserveHelp': 'about.astro → /about.html, about/index.astro → /about/', // same
   'site.choice.imageLayout.constrained': 'مقيَّد',
   'site.choice.imageLayout.fixed': 'حجم ثابت',
   'site.choice.imageLayout.fullWidth': 'العرض الكامل',
@@ -44,8 +46,8 @@ export const messages = {
   'site.field.base': 'المسار الأساسي',
   'site.field.baseHelp':
     'استخدمه فقط إذا كان الموقع داخل مجلد من نطاقه، مثل example.com/docs. تنتقل كل صفحة وكل ملف إلى داخله، لذلك قد تتعطل الروابط المكتوبة انطلاقًا من /.',
-  'site.field.buildFormat': 'ملفات الصفحات',
-  'site.field.buildFormatHelp': 'كيف تُحفظ الصفحات عند بناء الموقع. المجلدات تعطي عناوين تنتهي بـ /؛ والملفات تعطي عناوين مثل about.html.',
+  'site.field.buildFormat': 'عناوين الصفحات',
+  'site.field.buildFormatHelp': 'كيف تنتهي عناوين صفحاتك بعد نشر الموقع.',
   'site.field.checkOrigin': 'التحقق من مصدر النماذج',
   'site.field.checkOriginHelp': 'يرفض إرسال النماذج من مواقع أخرى في الصفحات التي تُنشأ عند الطلب. أبقِه مفعّلًا ما لم تحتج استضافتك إلى غير ذلك.',
   'site.field.devToolbar': 'شريط أدوات Astro في المعاينة',

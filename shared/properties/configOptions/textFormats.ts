@@ -20,6 +20,10 @@ export const TEXT_FORMATS = [
   'locale',
   'cssValue',
   'name',
+  'hostPattern',
+  'protocol',
+  'port',
+  'pathPattern',
 ] as const;
 export type TextFormat = (typeof TEXT_FORMATS)[number];
 
@@ -29,6 +33,12 @@ const HOST = /^\.?(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)*[A-Za-z0-9
 const PACKAGE = /^(?:@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9][a-z0-9._~-]*(?:\/[A-Za-z0-9._~@-]+)*$/;
 const ALIAS_KEY = /^[A-Za-z0-9_@~#$][A-Za-z0-9_@~#$./-]*$/;
 const NAME = /^[A-Za-z0-9_][A-Za-z0-9._-]*$/;
+// An image address pattern's parts (Astro's `image.remotePatterns`): a host with an optional `*.` or `**.` before it,
+// `http` or `https`, a port number, and a path from `/` that may end in `/*` or `/**`.
+const HOST_PATTERN = /^(?:\*\*?\.)?(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)*[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/;
+const PROTOCOL = /^https?$/;
+const PORT = /^(?:[1-9]\d{0,3}|[1-5]\d{4}|6[0-4]\d{3}|65[0-4]\d{2}|655[0-2]\d|6553[0-5])$/;
+const PATH_PATTERN = /^\/[A-Za-z0-9._~%/-]*(?:\/\*\*?)?$/;
 
 /** One line of text: not empty, no spaces around it, no control characters, within the bound. */
 function line(input: unknown): string {
@@ -131,6 +141,14 @@ export function parseTextValue(format: TextFormat, input: unknown): string {
       return matching(/^[A-Za-z0-9 %.,#()-]+$/, value, 'A style value holds words, numbers and percentages');
     case 'name':
       return matching(NAME, value, 'A name holds letters, numbers, dots and dashes');
+    case 'hostPattern':
+      return matching(HOST_PATTERN, value, 'A host is a name such as example.com, *.example.com or **.example.com');
+    case 'protocol':
+      return matching(PROTOCOL, value, 'A protocol is http or https');
+    case 'port':
+      return matching(PORT, value, 'A port is a number from 1 to 65535');
+    case 'pathPattern':
+      return matching(PATH_PATTERN, value, 'A path starts with / and may end in /* or /**');
     default: {
       const exhaustive: never = format;
       return exhaustive;

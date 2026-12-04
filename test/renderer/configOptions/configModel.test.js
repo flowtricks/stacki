@@ -28,6 +28,9 @@ esbuild.buildSync({
       "export * from './src/features/configOptions/configModel';",
       "export * from './src/features/configOptions/configSummary';",
       "export * from './src/features/configOptions/configDraft';",
+      "export * from './src/features/configOptions/configAddress';",
+      "export { choiceText } from './src/features/configOptions/configText';",
+      "export { configOption } from './shared/properties/configOptions/configCatalog';",
       "export * from './shared/properties/configOptions/configSections';",
       "export { CONFIG_OPTIONS, isEditable } from './shared/properties/configOptions/configCatalog';",
       "export { CONFIG_OPTIONS_LIMITS } from './shared/properties/configOptions/configOptionsLimits';",
@@ -236,4 +239,37 @@ test('"Changed" leaves what the config decides, in section order', () => {
   assert.deepEqual(find('', true), ['site', 'compressHTML', 'image.domains', 'image.layout', 'image.responsiveStyles', 'vite.resolve.alias']);
   assert.equal(model.changedTotal(STATE), 6);
   assert.equal(model.isChanged({ id: 'base', state: 'unset' }), false);
+});
+
+test('Page addresses reads as the address an About page gets, with what each choice does and Astro’s default marked', () => {
+  const option = model.configOption('build.format');
+  assert.equal(translate(option.curated.label), 'Page addresses');
+  assert.equal(translate(option.curated.help), 'How your page addresses end once the site is published.');
+  assert.deepEqual(
+    ['directory', 'file', 'preserve'].map((choice) => [model.choiceText(translate, option, { choice }), translate(option.curated.choiceDescriptions[choice])]),
+    [
+      ['/about/', 'Each page gets its own folder'],
+      ['/about.html', 'Addresses end in .html'],
+      ['Match my file names', 'about.astro → /about.html, about/index.astro → /about/'],
+    ],
+  );
+  assert.equal(option.fallback, 'directory', '/about/ is Astro’s default, marked in the menu');
+  for (const word of ['url', 'address', '.html', 'folder']) {
+    assert.ok(option.curated.synonyms.includes(word), word);
+  }
+});
+
+test('the hint under Page addresses says the real address only when Ending slash disagrees', () => {
+  const rowsWith = (options) => model.allRowsById({ ...STATE, options });
+  const set = (id, value) => ({ id, state: 'value', value, code: '' });
+  assert.equal(model.pageAddressNote(rowsWith([set('build.format', 'file'), set('trailingSlash', 'always')])), '/about.html');
+  assert.equal(model.pageAddressNote(rowsWith([set('build.format', 'directory'), set('trailingSlash', 'never')])), '/about');
+  assert.equal(model.pageAddressNote(rowsWith([set('build.format', 'file'), set('trailingSlash', 'never')])), undefined, 'they agree');
+  assert.equal(model.pageAddressNote(rowsWith([])), undefined, 'defaults agree');
+  assert.equal(
+    model.pageAddressNote(rowsWith([{ id: 'trailingSlash', state: 'code', code: 'trailingSlash: pick()' }, set('build.format', 'file')])),
+    undefined,
+    'code decides: no guess',
+  );
+  assert.equal(translate('config.pageAddress.actual', { address: '/about.html' }), 'Pages will be at /about.html');
 });

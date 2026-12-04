@@ -32,6 +32,7 @@ export const messages = {
   'settingsSource.trace.error.undoGone': 'Cette modification ne peut plus être annulée.',
   'settingsSource.trace.error.unreadable': 'Stacki ne peut pas lire le fichier.',
   'settingsSource.trace.from': 'D’où ça vient',
+  'settingsSource.trace.fromLine': 'De {name} dans {file}',
   'settingsSource.trace.numberInvalid': 'Saisis un nombre supérieur ou égal à 0.',
   'settingsSource.trace.reason.call': 'Une fonction calcule ça à la compilation du site, donc Stacki ne peut pas afficher la valeur.',
   'settingsSource.trace.reason.computed': 'Du code calcule ça, donc Stacki ne peut pas afficher la valeur sans l’exécuter.',

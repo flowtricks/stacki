@@ -34,7 +34,8 @@ export const messages = {
   'configContent.remarkPlugins': 'תוספי Remark',
   'configContent.remarkPluginsHelp': 'כלים שמשנים Markdown לפני שהוא הופך ל-HTML. נכתבים כקוד.',
   'configContent.remotePatterns': 'תבניות כתובות תמונה',
-  'configContent.remotePatternsHelp': 'תבניות של כתובות אינטרנט שאת התמונות שלהן Astro רשאי לשנות בגודלן. נכתבות כקוד.',
+  'configContent.remotePatternsHelp':
+    'כתובות אינטרנט שאת התמונות שלהן Astro רשאי לשנות בגודלן, לפי תבנית: *.example.com כולל כל תת־דומיין, /images/** כולל כל נתיב תחת /images/.',
   'configContent.smartypants': 'פיסוק חכם',
   'configContent.smartypantsHelp': 'הופך מירכאות ישרות למעוקלות, -- למקפים ו-... לשלוש נקודות.',
   'configContent.syntaxHighlight': 'הדגשת קוד',

@@ -82,7 +82,7 @@ export function choiceText(translate: Translator, option: ConfigOption, { choice
 export function placeholderText(translate: Translator, option: ConfigOption): string {
   const example = option.curated?.example;
   if (example !== undefined) {
-    return example;
+    return translate('config.example', { value: example });
   }
   if (option.fallback === undefined && option.curated?.fallbackWords === undefined) {
     return translate('config.notSet');

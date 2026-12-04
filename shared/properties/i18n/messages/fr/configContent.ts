@@ -34,7 +34,8 @@ export const messages = {
   'configContent.remarkPlugins': 'Plugins Remark',
   'configContent.remarkPluginsHelp': 'Des outils qui modifient le Markdown avant qu’il devienne du HTML. Écrits en code.',
   'configContent.remotePatterns': 'Modèles d’adresses d’images',
-  'configContent.remotePatternsHelp': 'Des modèles d’adresses web dont Astro peut redimensionner les images. Écrits en code.',
+  'configContent.remotePatternsHelp':
+    'Adresses web dont Astro peut redimensionner les images, par modèle : *.example.com couvre tous les sous-domaines, /images/** tous les chemins sous /images/.',
   'configContent.smartypants': 'Ponctuation typographique',
   'configContent.smartypantsHelp': 'Transforme les guillemets droits en guillemets courbes, -- en tirets et ... en points de suspension.',
   'configContent.syntaxHighlight': 'Coloration du code',

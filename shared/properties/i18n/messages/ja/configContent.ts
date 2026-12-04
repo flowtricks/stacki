@@ -34,7 +34,8 @@ export const messages = {
   'configContent.remarkPlugins': 'Remark プラグイン',
   'configContent.remarkPluginsHelp': 'Markdown が HTML になる前に変更するツールです。コードで記述します。',
   'configContent.remotePatterns': '画像アドレスのパターン',
-  'configContent.remotePatternsHelp': 'Astro が画像のサイズを変更してよいウェブアドレスのパターンです。コードで記述します。',
+  'configContent.remotePatternsHelp':
+    'Astro が画像のサイズを変更してよいウェブアドレスのパターンです。*.example.com はすべてのサブドメイン、/images/** は /images/ 以下のすべてのパスに一致します。',
   'configContent.smartypants': 'スマート句読点',
   'configContent.smartypantsHelp': 'まっすぐな引用符を曲がった引用符に、-- をダッシュに、... を三点リーダーに変換します。',
   'configContent.syntaxHighlight': 'コードのハイライト',

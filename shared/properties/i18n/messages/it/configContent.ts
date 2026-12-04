@@ -34,7 +34,8 @@ export const messages = {
   'configContent.remarkPlugins': 'Plugin Remark',
   'configContent.remarkPluginsHelp': 'Strumenti che modificano il Markdown prima che diventi HTML. Scritti come codice.',
   'configContent.remotePatterns': 'Schemi di indirizzi delle immagini',
-  'configContent.remotePatternsHelp': 'Schemi di indirizzi web le cui immagini Astro può ridimensionare. Scritti come codice.',
+  'configContent.remotePatternsHelp':
+    'Indirizzi web le cui immagini Astro può ridimensionare, per schema: *.example.com comprende ogni sottodominio, /images/** ogni percorso sotto /images/.',
   'configContent.smartypants': 'Punteggiatura tipografica',
   'configContent.smartypantsHelp': 'Trasforma le virgolette dritte in virgolette curve, -- in trattini e ... in puntini di sospensione.',
   'configContent.syntaxHighlight': 'Evidenziatore di codice',

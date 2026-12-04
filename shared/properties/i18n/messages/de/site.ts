@@ -15,10 +15,12 @@ export const messages = {
   'site.block.configUnreadable': 'astro.config nicht lesbar',
   'site.block.configUnreadableHelp': 'Deine astro.config ist zu groß oder enthält einen Fehler, deshalb ändert Stacki sie nicht. Behebe das zuerst im Code.',
   'site.cancel': 'Abbrechen',
-  'site.changedCue': 'Gegenüber dem Astro-Standard geändert',
-  'site.choice.buildFormat.directory': 'Ordner (about/index.html)',
-  'site.choice.buildFormat.file': 'Dateien (about.html)',
-  'site.choice.buildFormat.preserve': 'Wie in src/pages benannt',
+  'site.choice.buildFormat.directory': '/about/', // same
+  'site.choice.buildFormat.directoryHelp': 'Jede Seite bekommt einen eigenen Ordner',
+  'site.choice.buildFormat.file': '/about.html', // same
+  'site.choice.buildFormat.fileHelp': 'Adressen enden auf .html',
+  'site.choice.buildFormat.preserve': 'Wie meine Dateinamen',
+  'site.choice.buildFormat.preserveHelp': 'about.astro → /about.html, about/index.astro → /about/', // same
   'site.choice.imageLayout.constrained': 'Begrenzt',
   'site.choice.imageLayout.fixed': 'Feste Größe',
   'site.choice.imageLayout.fullWidth': 'Volle Breite',
@@ -45,9 +47,8 @@ export const messages = {
   'site.field.base': 'Basispfad',
   'site.field.baseHelp':
     'Nutze das nur, wenn die Website in einem Ordner ihrer Domain liegt, etwa example.com/docs. Jede Seite und Datei liegt dann darunter, deshalb können Links, die mit / beginnen, brechen.',
-  'site.field.buildFormat': 'Seitendateien',
-  'site.field.buildFormatHelp':
-    'Wie Seiten beim Erstellen der Website gespeichert werden. Ordner ergeben Adressen, die auf / enden; Dateien ergeben Adressen wie about.html.',
+  'site.field.buildFormat': 'Seitenadressen',
+  'site.field.buildFormatHelp': 'Wie deine Seitenadressen enden, sobald die Website veröffentlicht ist.',
   'site.field.checkOrigin': 'Herkunft von Formularen prüfen',
   'site.field.checkOriginHelp':
     'Lehnt Formulareinsendungen von anderen Websites auf Seiten ab, die auf Anfrage erzeugt werden. Lass es an, außer dein Hoster braucht etwas anderes.',

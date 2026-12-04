@@ -34,7 +34,8 @@ export const messages = {
   'configContent.remarkPlugins': 'Remark eklentileri',
   'configContent.remarkPluginsHelp': 'Markdown HTML’ye dönüşmeden önce onu değiştiren araçlar. Kod olarak yazılır.',
   'configContent.remotePatterns': 'Görsel adresi kalıpları',
-  'configContent.remotePatternsHelp': 'Görsellerini Astro’nun yeniden boyutlandırabileceği web adresi kalıpları. Kod olarak yazılır.',
+  'configContent.remotePatternsHelp':
+    'Görsellerini Astro’nun yeniden boyutlandırabileceği web adresleri, kalıba göre: *.example.com her alt alan adını, /images/** ise /images/ altındaki her yolu kapsar.',
   'configContent.smartypants': 'Akıllı noktalama',
   'configContent.smartypantsHelp': 'Düz tırnakları kıvrık tırnaklara, -- işaretini tireye, ... işaretini üç noktaya çevirir.',
   'configContent.syntaxHighlight': 'Kod vurgulayıcı',

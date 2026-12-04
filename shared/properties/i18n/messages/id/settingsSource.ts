@@ -32,6 +32,7 @@ export const messages = {
   'settingsSource.trace.error.undoGone': 'Perubahan ini tidak bisa dibatalkan lagi.',
   'settingsSource.trace.error.unreadable': 'Stacki tidak bisa membaca file.',
   'settingsSource.trace.from': 'Asal nilai ini',
+  'settingsSource.trace.fromLine': 'Dari {name} di {file}',
   'settingsSource.trace.numberInvalid': 'Ketik angka 0 atau lebih.',
   'settingsSource.trace.reason.call': 'Sebuah fungsi menghitung ini saat situs dibangun, jadi Stacki tidak bisa menampilkan nilainya.',
   'settingsSource.trace.reason.computed': 'Kode menghitung ini, jadi Stacki tidak bisa menampilkan nilainya tanpa menjalankannya.',
