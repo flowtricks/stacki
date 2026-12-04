@@ -7,7 +7,7 @@ export const messages = {
   'config.astroVersion': 'Astro {version}', // same
   'config.astroVersionHelp': 'La versione installata in questo progetto. Le opzioni che non ha ancora vengono mostrate, ma non si possono attivare.',
   'config.cancel': 'Annulla',
-  'config.changed': 'Modificate',
+  'config.changed': 'Impostato nel tuo config',
   'config.changedHelp': 'Mostra solo le opzioni impostate dal tuo astro.config.',
   'config.chip.add': 'Aggiungi',
   'config.chip.addLabel': 'Aggiungi a {option}',
@@ -61,6 +61,10 @@ export const messages = {
   'config.group.siteHelp': 'Dove si trova il tuo sito e come appaiono gli indirizzi delle sue pagine.',
   'config.group.vite': 'Vite', // same
   'config.group.viteHelp': 'Vite costruisce gli script e gli stili del tuo sito. Queste sono le sue opzioni più comuni; i plugin restano nel codice.',
+  'config.index.setCount': {
+    one: '{count} impostazione definita nel tuo config',
+    other: '{count} impostazioni definite nel tuo config',
+  },
   'config.invalid': '{option}: questo valore non è valido.',
   'config.loadFailed': 'Impossibile leggere le opzioni di configurazione',
   'config.locale.add': 'Aggiungi una lingua',
@@ -94,7 +98,7 @@ export const messages = {
   'config.readOnly.redirects': 'Si modifica in Impostazioni > Reindirizzamenti.',
   'config.readOnly.secrets': 'Mostrato solo per nome. Valori e tipi restano nel codice e nei file .env.',
   'config.readOnly.sitemap': 'Le opzioni della sitemap si modificano in Impostazioni > Sitemap.',
-  'config.reset': 'Usa il predefinito di Astro',
+  'config.resetTo': 'Ripristina il predefinito ({value})',
   'config.retry': 'Riprova',
   'config.review.save': 'Salva',
   'config.review.title': 'Controlla le modifiche',
@@ -102,6 +106,7 @@ export const messages = {
   'config.search': 'Trova un’impostazione',
   'config.setInCode': 'Definito nel codice',
   'config.setInCodeHelp': 'Il tuo astro.config lo calcola con il codice. Un valore semplice a cui porta si può modificare sul posto con la matita.',
+  'config.setTip': 'Impostato nel tuo astro.config. Il predefinito di Astro è {value}.',
   'config.title': 'Configurazione',
   'config.undo.label': 'Modifica le opzioni di configurazione',
   'config.writtenOther': 'Scritto in un altro modo',

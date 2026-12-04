@@ -7,7 +7,7 @@ export const messages = {
   'config.astroVersion': 'Astro {version}', // same
   'config.astroVersionHelp': 'La versión instalada en este proyecto. Las opciones que aún no tiene se muestran, pero no se pueden activar.',
   'config.cancel': 'Cancelar',
-  'config.changed': 'Cambiadas',
+  'config.changed': 'Definido en tu config',
   'config.changedHelp': 'Muestra solo las opciones que define tu astro.config.',
   'config.chip.add': 'Añadir',
   'config.chip.addLabel': 'Añadir a {option}',
@@ -61,6 +61,10 @@ export const messages = {
   'config.group.siteHelp': 'Dónde vive tu sitio y cómo se ven las direcciones de sus páginas.',
   'config.group.vite': 'Vite', // same
   'config.group.viteHelp': 'Vite compila los scripts y estilos de tu sitio. Estas son sus opciones habituales; los plugins se quedan en el código.',
+  'config.index.setCount': {
+    one: '{count} ajuste definido en tu config',
+    other: '{count} ajustes definidos en tu config',
+  },
   'config.invalid': '{option}: ese valor no es válido.',
   'config.loadFailed': 'No se pudieron leer las opciones de configuración',
   'config.locale.add': 'Añadir un idioma',
@@ -94,7 +98,7 @@ export const messages = {
   'config.readOnly.redirects': 'Se edita en Ajustes > Redirecciones.',
   'config.readOnly.secrets': 'Se muestra solo por nombre. Los valores y los tipos se quedan en el código y en los archivos .env.',
   'config.readOnly.sitemap': 'Las opciones del sitemap se cambian en Ajustes > Sitemap.',
-  'config.reset': 'Usar el valor por defecto de Astro',
+  'config.resetTo': 'Restablecer el predeterminado ({value})',
   'config.retry': 'Reintentar',
   'config.review.save': 'Guardar',
   'config.review.title': 'Revisar cambios',
@@ -102,6 +106,7 @@ export const messages = {
   'config.search': 'Buscar un ajuste',
   'config.setInCode': 'Definido en el código',
   'config.setInCodeHelp': 'Tu astro.config lo calcula con código. Un valor simple al que lleve se puede editar en su sitio con el lápiz.',
+  'config.setTip': 'Definido en tu astro.config. El valor predeterminado de Astro es {value}.',
   'config.title': 'Configuración',
   'config.undo.label': 'Cambiar opciones de configuración',
   'config.writtenOther': 'Escrito de otra forma',

@@ -166,13 +166,6 @@
   font-size: 11.5px;
   overflow-wrap: anywhere;
 }
-.settings-changed-dot {
-  display: block;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--text-dim);
-}
 .settings-chip {
   display: inline-flex;
   align-items: center;

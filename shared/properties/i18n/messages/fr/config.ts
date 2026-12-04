@@ -7,7 +7,7 @@ export const messages = {
   'config.astroVersion': 'Astro {version}', // same
   'config.astroVersionHelp': 'La version installée dans ce projet. Les options qu’elle n’a pas encore sont affichées, mais ne peuvent pas être activées.',
   'config.cancel': 'Annuler',
-  'config.changed': 'Modifiées',
+  'config.changed': 'Défini dans votre config',
   'config.changedHelp': 'Affiche uniquement les options définies par votre astro.config.',
   'config.chip.add': 'Ajouter',
   'config.chip.addLabel': 'Ajouter à {option}',
@@ -63,6 +63,10 @@ export const messages = {
   'config.group.siteHelp': 'Où se trouve votre site et à quoi ressemblent les adresses de ses pages.',
   'config.group.vite': 'Vite', // same
   'config.group.viteHelp': 'Vite construit les scripts et les styles de votre site. Ce sont ses options courantes ; les plugins restent dans le code.',
+  'config.index.setCount': {
+    one: '{count} réglage défini dans votre config',
+    other: '{count} réglages définis dans votre config',
+  },
   'config.invalid': '{option} : cette valeur n’est pas valide.',
   'config.loadFailed': 'Impossible de lire les options de configuration',
   'config.locale.add': 'Ajouter une langue',
@@ -96,7 +100,7 @@ export const messages = {
   'config.readOnly.redirects': 'Modifié dans Réglages > Redirections.',
   'config.readOnly.secrets': 'Affiché par nom uniquement. Les valeurs et les types restent dans le code et les fichiers .env.',
   'config.readOnly.sitemap': 'Les options du sitemap se modifient dans Réglages > Sitemap.',
-  'config.reset': 'Utiliser la valeur par défaut d’Astro',
+  'config.resetTo': 'Rétablir la valeur par défaut ({value})',
   'config.retry': 'Réessayer',
   'config.review.save': 'Enregistrer',
   'config.review.title': 'Vérifier les modifications',
@@ -104,6 +108,7 @@ export const messages = {
   'config.search': 'Trouver un réglage',
   'config.setInCode': 'Défini en code',
   'config.setInCodeHelp': 'Votre astro.config le calcule avec du code. Une valeur simple à laquelle il mène peut être modifiée sur place avec le crayon.',
+  'config.setTip': 'Défini dans votre astro.config. La valeur par défaut d’Astro est {value}.',
   'config.title': 'Configuration',
   'config.undo.label': 'Modifier les options de configuration',
   'config.writtenOther': 'Écrit autrement',

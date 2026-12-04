@@ -14,7 +14,6 @@ export const messages = {
   'site.block.configUnreadable': 'تعذّرت قراءة astro.config',
   'site.block.configUnreadableHelp': 'ملف astro.config كبير جدًا أو فيه خطأ، لذلك لن يغيّره Stacki. أصلحه أولًا كشيفرة.',
   'site.cancel': 'إلغاء',
-  'site.changedCue': 'تم التغيير عن إعداد Astro الافتراضي',
   'site.choice.buildFormat.directory': '/about/', // same
   'site.choice.buildFormat.directoryHelp': 'لكل صفحة مجلدها الخاص',
   'site.choice.buildFormat.file': '/about.html', // same

@@ -15,7 +15,6 @@ export const messages = {
   'site.block.configUnreadable': 'astro.config를 읽을 수 없음',
   'site.block.configUnreadableHelp': 'astro.config가 너무 크거나 오류가 있어 Stacki가 바꾸지 않습니다. 먼저 코드로 고치세요.',
   'site.cancel': '취소',
-  'site.changedCue': 'Astro 기본값에서 변경됨',
   'site.choice.buildFormat.directory': '/about/', // same
   'site.choice.buildFormat.directoryHelp': '페이지마다 자체 폴더',
   'site.choice.buildFormat.file': '/about.html', // same

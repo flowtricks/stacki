@@ -15,7 +15,6 @@ export const messages = {
   'site.block.configUnreadable': 'astro.config tidak dapat dibaca',
   'site.block.configUnreadableHelp': 'astro.config Anda terlalu besar atau berisi kesalahan, jadi Stacki tidak akan mengubahnya. Perbaiki dulu sebagai kode.',
   'site.cancel': 'Batal',
-  'site.changedCue': 'Diubah dari bawaan Astro',
   'site.choice.buildFormat.directory': '/about/', // same
   'site.choice.buildFormat.directoryHelp': 'Setiap halaman punya foldernya sendiri',
   'site.choice.buildFormat.file': '/about.html', // same

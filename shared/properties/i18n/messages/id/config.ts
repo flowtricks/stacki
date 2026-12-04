@@ -7,7 +7,7 @@ export const messages = {
   'config.astroVersion': 'Astro {version}', // same
   'config.astroVersionHelp': 'Versi yang terpasang di proyek ini. Opsi yang belum dimilikinya tetap ditampilkan, tetapi tidak dapat diaktifkan.',
   'config.cancel': 'Batal',
-  'config.changed': 'Diubah',
+  'config.changed': 'Diatur di config Anda',
   'config.changedHelp': 'Tampilkan hanya opsi yang diatur astro.config Anda.',
   'config.chip.add': 'Tambah',
   'config.chip.addLabel': 'Tambahkan ke {option}',
@@ -61,6 +61,9 @@ export const messages = {
   'config.group.siteHelp': 'Di mana situs Anda berada dan seperti apa alamat halamannya.',
   'config.group.vite': 'Vite', // same
   'config.group.viteHelp': 'Vite membangun skrip dan gaya situs Anda. Ini opsi umumnya; plugin tetap di kode.',
+  'config.index.setCount': {
+    other: '{count} pengaturan diatur di config Anda',
+  },
   'config.invalid': '{option}: nilai itu tidak valid.',
   'config.loadFailed': 'Opsi konfigurasi tidak dapat dibaca',
   'config.locale.add': 'Tambahkan bahasa',
@@ -94,7 +97,7 @@ export const messages = {
   'config.readOnly.redirects': 'Diedit di Pengaturan > Pengalihan.',
   'config.readOnly.secrets': 'Hanya ditampilkan namanya. Nilai dan tipe tetap di kode dan file .env.',
   'config.readOnly.sitemap': 'Opsi sitemap diubah di Pengaturan > Sitemap.',
-  'config.reset': 'Pakai default Astro',
+  'config.resetTo': 'Setel ulang ke bawaan ({value})',
   'config.retry': 'Coba lagi',
   'config.review.save': 'Simpan',
   'config.review.title': 'Tinjau perubahan',
@@ -102,6 +105,7 @@ export const messages = {
   'config.search': 'Cari pengaturan',
   'config.setInCode': 'Diatur di kode',
   'config.setInCodeHelp': 'astro.config Anda menentukannya lewat kode. Nilai biasa yang dituju dapat diubah langsung di tempatnya dengan pensil.',
+  'config.setTip': 'Diatur di astro.config Anda. Bawaan Astro adalah {value}.',
   'config.title': 'Konfigurasi',
   'config.undo.label': 'Ubah opsi konfigurasi',
   'config.writtenOther': 'Ditulis dengan cara lain',

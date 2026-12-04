@@ -446,3 +446,16 @@
   flex: 1 1 120px;
   min-width: 0;
 }
+
+/* A topic that sets anything in astro.config: one small blue dot, the set props' blue. */
+.config-index-dot {
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+/* The set label sits where the plain label does; the blue chip is the props panel's own (.prop-label.set). */
+.config-set-label {
+  display: inline-flex;
+}

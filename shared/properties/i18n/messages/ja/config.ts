@@ -7,7 +7,7 @@ export const messages = {
   'config.astroVersion': 'Astro {version}', // same
   'config.astroVersionHelp': 'このプロジェクトにインストールされているバージョンです。まだ備わっていないオプションは表示されますが、オンにはできません。',
   'config.cancel': 'キャンセル',
-  'config.changed': '変更済み',
+  'config.changed': 'config で設定済み',
   'config.changedHelp': 'astro.config で設定されているオプションだけを表示します。',
   'config.chip.add': '追加',
   'config.chip.addLabel': '{option} に追加',
@@ -61,6 +61,9 @@ export const messages = {
   'config.group.siteHelp': 'サイトの置き場所と、ページのアドレスの見え方です。',
   'config.group.vite': 'Vite', // same
   'config.group.viteHelp': 'Vite がサイトのスクリプトとスタイルをビルドします。ここでは一般的なオプションを扱い、プラグインはコードに残ります。',
+  'config.index.setCount': {
+    other: 'config で設定済みの項目 {count}件',
+  },
   'config.invalid': '{option}: この値は正しくありません。',
   'config.loadFailed': '設定オプションを読み込めませんでした',
   'config.locale.add': '言語を追加',
@@ -95,7 +98,7 @@ export const messages = {
   'config.readOnly.redirects': '設定 > リダイレクトで編集します。',
   'config.readOnly.secrets': '名前のみ表示します。値と型はコードと .env ファイルに残ります。',
   'config.readOnly.sitemap': 'サイトマップのオプションは設定 > サイトマップで変更します。',
-  'config.reset': 'Astro の初期設定を使う',
+  'config.resetTo': '初期設定に戻す（{value}）',
   'config.retry': '再試行',
   'config.review.save': '保存',
   'config.review.title': '変更を確認',
@@ -103,6 +106,7 @@ export const messages = {
   'config.search': '設定を探す',
   'config.setInCode': 'コードで設定',
   'config.setInCodeHelp': 'astro.config がコードでこれを決めています。たどり着いた単純な値は、鉛筆で書かれている場所のまま編集できます。',
+  'config.setTip': 'astro.config で設定されています。Astro の初期設定は {value} です。',
   'config.title': '設定',
   'config.undo.label': '設定オプションを変更',
   'config.writtenOther': '別の書き方',

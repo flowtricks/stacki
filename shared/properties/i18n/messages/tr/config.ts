@@ -7,7 +7,7 @@ export const messages = {
   'config.astroVersion': 'Astro {version}', // same
   'config.astroVersionHelp': 'Bu projede kurulu olan sürüm. Henüz sahip olmadığı seçenekler gösterilir, ama açılamaz.',
   'config.cancel': 'İptal',
-  'config.changed': 'Değişenler',
+  'config.changed': 'Config dosyanızda ayarlı',
   'config.changedHelp': 'Yalnızca astro.config dosyanızın ayarladığı seçenekleri göster.',
   'config.chip.add': 'Ekle',
   'config.chip.addLabel': '{option} seçeneğine ekle',
@@ -61,6 +61,10 @@ export const messages = {
   'config.group.siteHelp': 'Sitenizin nerede durduğu ve sayfa adreslerinin nasıl göründüğü.',
   'config.group.vite': 'Vite', // same
   'config.group.viteHelp': 'Vite, sitenizin betiklerini ve stillerini derler. Bunlar yaygın seçenekleri; eklentiler kodda kalır.',
+  'config.index.setCount': {
+    one: '{count} ayar config dosyanızda ayarlı',
+    other: '{count} ayar config dosyanızda ayarlı',
+  },
   'config.invalid': '{option}: bu değer geçerli değil.',
   'config.loadFailed': 'Yapılandırma seçenekleri okunamadı',
   'config.locale.add': 'Dil ekle',
@@ -94,7 +98,7 @@ export const messages = {
   'config.readOnly.redirects': 'Ayarlar > Yönlendirmeler içinde düzenlenir.',
   'config.readOnly.secrets': 'Yalnızca adıyla gösterilir. Değerler ve türler kodda ve .env dosyalarında kalır.',
   'config.readOnly.sitemap': 'Site haritasının seçenekleri Ayarlar > Site haritası içinde değiştirilir.',
-  'config.reset': 'Astro’nun varsayılanını kullan',
+  'config.resetTo': 'Varsayılana sıfırla ({value})',
   'config.retry': 'Tekrar dene',
   'config.review.save': 'Kaydet',
   'config.review.title': 'Değişiklikleri gözden geçir',
@@ -102,6 +106,7 @@ export const messages = {
   'config.search': 'Bir ayar bul',
   'config.setInCode': 'Kodda belirlenmiş',
   'config.setInCodeHelp': 'astro.config dosyanız bunu kodla hesaplıyor. Ulaştığı düz bir değer, kalemle olduğu yerde düzenlenebilir.',
+  'config.setTip': 'astro.config dosyanızda ayarlı. Astro’nun varsayılanı {value}.',
   'config.title': 'Yapılandırma',
   'config.undo.label': 'Yapılandırma seçeneklerini değiştir',
   'config.writtenOther': 'Başka şekilde yazılmış',

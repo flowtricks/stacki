@@ -17,7 +17,6 @@ export const messages = {
   'site.block.configUnreadableHelp':
     'Votre astro.config est trop volumineux ou contient une erreur, donc Stacki ne le modifiera pas. Corrigez-le d’abord en code.',
   'site.cancel': 'Annuler',
-  'site.changedCue': 'Modifié par rapport à la valeur par défaut d’Astro',
   'site.choice.buildFormat.directory': '/about/', // same
   'site.choice.buildFormat.directoryHelp': 'Chaque page a son propre dossier',
   'site.choice.buildFormat.file': '/about.html', // same

@@ -146,6 +146,16 @@ app.whenReady().then(async () => { try {
   const click = (selector) => js('(() => { const e = document.querySelector(' + JSON.stringify(selector) + '); if (!e) { return false; } e.click(); return true; })()');
   const dialogOpen = (group) => seek('(() => { const d = document.querySelector("' + D + ' [data-config-section]"); return d ? d.dataset.configSection : ""; })()', (open) => open === group);
   const closeDialog = async () => { await js('[...document.querySelectorAll("' + D + ' .config-section-head .settings-icon-action")].find((b) => b.getAttribute("aria-label") === "Close").click()'); await until('!document.querySelector("' + D + '")'); };
+  // A set value's blue label opens its reset menu; a press outside the menu closes it, choosing nothing.
+  const labelMenu = async (row) => {
+    await js('(() => { const r = ' + row + '; r.querySelector(".config-set-label .prop-label").click(); return true; })()');
+    const items = await until('document.querySelector(".prop-menu") && [...document.querySelectorAll(".prop-menu .prop-menu-item")].map((i) => ({ text: i.textContent, disabled: i.classList.contains("disabled"), reason: i.dataset.tooltip || "" }))');
+    return items;
+  };
+  const closeLabelMenu = async (row) => {
+    await js('(() => { const r = ' + row + '; r.querySelector(".config-set-label .prop-label").dispatchEvent(new MouseEvent("mousedown", { bubbles: true })); return true; })()');
+    await until('!document.querySelector(".prop-menu")');
+  };
   const optionRow = (id) => '[...document.querySelectorAll("' + D + ' [data-option]")].find((r) => r.dataset.option === ' + JSON.stringify(id) + ')';
   await until('document.querySelectorAll("[data-config-screen]").length === 3');
   // A request asked for "Site and URLs" (robots.txt's "Set address"): the first panel opened that section's dialog.
@@ -161,7 +171,7 @@ app.whenReady().then(async () => { try {
   const quietFirst = await js('(() => { const a = document.activeElement; const s = getComputedStyle(a); const other = getComputedStyle(document.querySelectorAll("' + D + ' .dd-trigger")[1]); return { trigger: a.classList.contains("dd-trigger"), border: s.borderColor, rest: other.borderColor, outline: s.outlineStyle }; })()');
   await closeDialog();
   // The index.
-  const index = await steady('(() => { const panel = document.querySelector("' + P + '"); const rows = [...panel.querySelectorAll(".config-index-row")]; return rows.map((r) => ({ section: r.dataset.section, icon: (r.querySelector("svg[data-central-icon]") || {}).dataset ? r.querySelector("svg[data-central-icon]").dataset.centralIcon : "", name: r.querySelector(".config-index-name").textContent, summary: r.querySelector(".config-index-summary").textContent, dot: !!r.querySelector(".config-index-dot"), chevron: !!r.querySelector(".config-index-chevron svg"), oneLine: r.querySelector(".config-index-summary").getBoundingClientRect().height < 20 })); })()');
+  const index = await steady('(() => { const panel = document.querySelector("' + P + '"); const rows = [...panel.querySelectorAll(".config-index-row")]; return rows.map((r) => ({ section: r.dataset.section, icon: (r.querySelector("svg[data-central-icon]") || {}).dataset ? r.querySelector("svg[data-central-icon]").dataset.centralIcon : "", name: r.querySelector(".config-index-name").textContent, summary: r.querySelector(".config-index-summary").textContent, dot: !!r.querySelector(".config-index-dot"), dotTip: (r.querySelector(".config-index-dot") || { dataset: {} }).dataset.tooltip || "", chevron: !!r.querySelector(".config-index-chevron svg"), oneLine: r.querySelector(".config-index-summary").getBoundingClientRect().height < 20 })); })()');
   await shot('config-index', P);
   const BORDERS = '[...document.querySelectorAll("[data-config-screen] *, ' + D + ' *")].filter((e) => !e.closest("button, input, .dd-trigger, .search-field, .ui-switch")).filter((e) => { const s = getComputedStyle(e); return ["Top", "Right", "Bottom", "Left"].some((side) => parseFloat(s["border" + side + "Width"]) > 0 && s["border" + side + "Style"] !== "none"); }).map((e) => e.className).slice(0, 10)';
   const indexBorders = await js(BORDERS);
@@ -171,6 +181,22 @@ app.whenReady().then(async () => { try {
   await motionSettled();
   const images = await steady('(() => { const d = document.querySelector("' + D + '"); const body = d.querySelector(".config-section-body"); return { lead: [...body.children].filter((c) => c.matches(".settings-row, .config-disclosure")).map((c) => c.dataset.cluster || c.dataset.option), previews: [...body.querySelectorAll(":scope > .config-disclosure .config-disclosure-preview")].map((p) => p.textContent), more: (d.querySelector(".config-more-head") || {}).ariaExpanded, controls: body.querySelectorAll("input, .ui-switch, .dd-trigger").length, native: d.querySelectorAll("select").length + document.querySelectorAll("dialog:not(.popup-dialog)").length, foot: [...d.querySelectorAll(".config-section-foot button")].map((b) => b.textContent), role: d.closest("dialog").getAttribute("role"), label: d.closest("dialog").getAttribute("aria-label"), gutter: getComputedStyle(body).scrollbarGutter }; })()');
   await shot('config-images', D);
+  // Set labels: blue (the props panel's set chip) where the config sets a value, plain at Astro's default.
+  const labels = await steady('[...document.querySelectorAll("' + D + ' [data-option]")].map((r) => { const l = r.querySelector(".settings-row-label .prop-label"); return { id: r.dataset.option, state: r.dataset.state, set: !!(l && l.classList.contains("set")), color: getComputedStyle(l || r.querySelector(".settings-row-label")).color }; })');
+  // Opening every menu and every set label's menu without choosing writes nothing: no draft, no preview, same rows.
+  const untouchedBefore = await js('({ previews: window.configPreviews.length, states: [...document.querySelectorAll("' + D + ' [data-option]")].map((r) => r.dataset.option + "=" + r.dataset.state).join(",") })');
+  const triggers = await js('document.querySelectorAll("' + D + ' .dd-trigger").length');
+  for (let i = 0; i < triggers; i += 1) {
+    await js('document.querySelectorAll("' + D + ' .dd-trigger")[' + i + '].click(); true');
+    await until('document.querySelector(".dd-popup") && true');
+    await js('(document.querySelector(".dd-popup .dd-search") || document.querySelector(".dd-popup")).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); true');
+    await until('!document.querySelector(".dd-popup")');
+  }
+  for (const id of await js('[...document.querySelectorAll("' + D + ' [data-option]")].filter((r) => r.querySelector(".config-set-label")).map((r) => r.dataset.option)')) {
+    await labelMenu(optionRow(id));
+    await closeLabelMenu(optionRow(id));
+  }
+  const untouched = { triggers, before: untouchedBefore, after: await js('({ previews: window.configPreviews.length, states: [...document.querySelectorAll("' + D + ' [data-option]")].map((r) => r.dataset.option + "=" + r.dataset.state).join(","), pending: (document.querySelector("' + D + ' .config-foot-pending") || {}).textContent || "", dialog: !!document.querySelector("' + D + '") })') };
   // Every row: label above a full-width control (a switch beside its label).
   const columns = await steady('(() => { const rows = [...document.querySelectorAll("' + D + ' .config-section-body > .settings-row")].slice(0, 4); const box = (e) => e.getBoundingClientRect(); return rows.map((r) => { const label = box(r.querySelector(".settings-row-label")); const control = box(r.querySelector(".settings-row-control")); return r.dataset.control === "switch" ? control.left > label.right : control.top >= label.bottom - 1 && Math.abs(control.left - label.left) < 12; }); })()');
   await shot('config-images-layout', D);
@@ -190,7 +216,8 @@ app.whenReady().then(async () => { try {
   await until('!document.querySelector(".config-review-dialog")');
   const kept = await js('(() => { const p = document.querySelector("' + D + ' .config-foot-pending"); return p ? p.textContent : ""; })()');
   // A row's reset drops its edit.
-  await js('(() => { const r = ' + optionRow('image.responsiveStyles') + '; [...r.querySelectorAll(".settings-icon-action")].find((b) => b.getAttribute("aria-label") === "Use Astro’s default").click(); return true; })()');
+  const resetMenu = await labelMenu(optionRow('image.responsiveStyles'));
+  await js('[...document.querySelectorAll(".prop-menu .prop-menu-item")].find((i) => i.textContent.startsWith("Reset to default")).click(); true');
   const afterReset = await seek('(() => { const p = document.querySelector("' + D + ' .config-foot-pending"); return p ? p.textContent : ""; })()', (text) => text.startsWith('1'));
   // Reset section drafts the plainly set options back.
   await js('[...document.querySelectorAll("' + D + ' .config-section-foot button")].find((b) => b.textContent === "Reset section").click()');
@@ -259,6 +286,9 @@ app.whenReady().then(async () => { try {
   await win.webContents.debugger.sendCommand('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
   const keyboardTip = (await pollUntil({ what: 'keyboard tip', read: () => js('document.querySelectorAll(".prop-tip").length > 0'), until: Boolean })).kind === 'reached';
   await js('document.activeElement && document.activeElement.blur(); true');
+  // A value from a constant: its label's menu opens the code; reset is disabled with the reason (code is never rewritten).
+  const constantMenu = await labelMenu('document.querySelector("' + D + ' [data-option=site]")');
+  await closeLabelMenu('document.querySelector("' + D + ' [data-option=site]")');
   // The source line under the web address opens its file at the line, the dialog closed first.
   const beforeLink = await js('window.configOpened.length');
   await click(D + ' [data-option=site] .setting-trace-chip');
@@ -302,7 +332,9 @@ app.whenReady().then(async () => { try {
   // A look-only role: disabled controls, no reset.
   await click('[data-panel=config-look] .config-index-row[data-section=site]');
   await dialogOpen('site');
-  const look = await js('(() => { const d = document.querySelector("' + D + '"); return { disabled: [...d.querySelectorAll(".settings-row input, .ui-switch, .dd-trigger")].every((e) => e.disabled), resets: [...d.querySelectorAll(".settings-icon-action")].filter((b) => b.getAttribute("aria-label") === "Use Astro’s default").length, resetSection: [...d.querySelectorAll(".config-section-foot button")].some((b) => b.textContent === "Reset section"), openCode: [...d.querySelectorAll(".config-section-foot button")].some((b) => b.textContent.includes("Open as code")) }; })()');
+  const look = await js('(() => { const d = document.querySelector("' + D + '"); return { disabled: [...d.querySelectorAll(".settings-row input, .ui-switch, .dd-trigger")].every((e) => e.disabled), setLabels: d.querySelectorAll(".config-set-label").length, resetSection: [...d.querySelectorAll(".config-section-foot button")].some((b) => b.textContent === "Reset section"), openCode: [...d.querySelectorAll(".config-section-foot button")].some((b) => b.textContent.includes("Open as code")) }; })()');
+  const lookMenu = await labelMenu('document.querySelector("' + D + ' .config-set-label").closest("[data-option]")');
+  await closeLabelMenu('document.querySelector("' + D + ' .config-set-label").closest("[data-option]")');
   await closeDialog();
   // The app's 240px panel: summaries stay one line, nothing scrolls sideways.
   await js('document.querySelector("' + P + '").style.width = "240px"');
@@ -409,7 +441,7 @@ app.whenReady().then(async () => { try {
     }
   }
   await js('document.documentElement.dataset.theme = "dark"; true');
-  console.log('RESULT ' + JSON.stringify({ linked, focusInside, index, indexBorders, images, columns, drafted, review, batch, kept, afterReset, resetBatch, openedAt, dialogBorders, reopened, siteCode, rowCode, written, version, svgResults, found, byKey, byKeyOpen, marks, none, changedOnly, changedCount, look, narrow, link, fontResult, widths, surface, closedFirst, quiet, rowFill, rowHover, keyboardTip, sourceOpened, sourceClosed, drillIns, openTips, quietFirst, keptEdits, locales }));
+  console.log('RESULT ' + JSON.stringify({ labels, untouched, resetMenu, constantMenu, lookMenu, linked, focusInside, index, indexBorders, images, columns, drafted, review, batch, kept, afterReset, resetBatch, openedAt, dialogBorders, reopened, siteCode, rowCode, written, version, svgResults, found, byKey, byKeyOpen, marks, none, changedOnly, changedCount, look, narrow, link, fontResult, widths, surface, closedFirst, quiet, rowFill, rowHover, keyboardTip, sourceOpened, sourceClosed, drillIns, openTips, quietFirst, keptEdits, locales }));
   win.destroy();
   app.exit(0);
   } catch (error) { console.log('RESULT ' + JSON.stringify({ error: String(error && error.stack || error), logs })); app.exit(0); }
@@ -498,7 +530,9 @@ app.whenReady().then(async () => { try {
       );
       check(
         'Images summarises in words, with a dot',
-        row('images').summary === 'Remote images from 2 sites · Image layout: Constrained' && row('images').dot,
+        row('images').summary === 'Remote images from 2 sites · Image layout: Constrained' &&
+          row('images').dot &&
+          /^\d+ settings? set in your config$/.test(row('images').dotTip),
         JSON.stringify(row('images')),
       );
       check('code is summarised as "set in code"', row('site').summary.includes('set in code') && row('site').dot, JSON.stringify(row('site')));
@@ -547,7 +581,44 @@ app.whenReady().then(async () => { try {
         seen.batch,
       );
       check('Cancel on the review keeps the draft', seen.kept.startsWith('2'), seen.kept);
-      check('a row’s reset drops its edit', seen.afterReset.startsWith('1'), seen.afterReset);
+      check(
+        'a row’s reset is its blue label’s menu, "Reset to default (Astro’s default)", and drops its edit',
+        seen.resetMenu.length === 1 &&
+          /^Reset to default \(.+\)$/.test(seen.resetMenu[0].text) &&
+          !seen.resetMenu[0].disabled &&
+          seen.afterReset.startsWith('1'),
+        JSON.stringify({ menu: seen.resetMenu, pending: seen.afterReset }),
+      );
+      {
+        const set = seen.labels.filter((label) => label.state !== 'unset');
+        const unset = seen.labels.filter((label) => label.state === 'unset');
+        check(
+          'a set value’s label is blue, a default one grey: never a dot',
+          set.length > 0 &&
+            unset.length > 0 &&
+            set.every((label) => label.set) &&
+            unset.every((label) => !label.set) &&
+            set.every((label) => unset.every((plain) => plain.color !== label.color)),
+          JSON.stringify(seen.labels),
+        );
+      }
+      check(
+        'opening every menu and set label without choosing writes nothing',
+        seen.untouched.triggers > 0 &&
+          seen.untouched.after.dialog &&
+          seen.untouched.after.pending === '' &&
+          seen.untouched.after.previews === seen.untouched.before.previews &&
+          seen.untouched.after.states === seen.untouched.before.states,
+        JSON.stringify(seen.untouched),
+      );
+      check(
+        'a value from a constant offers its code; reset is disabled with the reason',
+        seen.constantMenu.length === 2 &&
+          seen.constantMenu[0].text.includes('Open as code') &&
+          seen.constantMenu[1].disabled &&
+          seen.constantMenu[1].reason.length > 0,
+        JSON.stringify(seen.constantMenu),
+      );
       const resetBatch = JSON.parse(seen.resetBatch);
       check(
         'Reset section drafts every plainly set option back to the default and drops edits to default ones',
@@ -668,7 +739,7 @@ app.whenReady().then(async () => { try {
       );
       check(
         'a look-only role gets disabled controls, no reset and no code',
-        seen.look.disabled && seen.look.resets === 0 && !seen.look.resetSection && !seen.look.openCode,
+        seen.look.disabled && seen.lookMenu.every((item) => item.disabled || !item.text.startsWith('Reset')) && !seen.look.resetSection && !seen.look.openCode,
         JSON.stringify(seen.look),
       );
       check(

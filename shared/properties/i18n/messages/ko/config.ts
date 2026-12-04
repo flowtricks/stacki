@@ -7,7 +7,7 @@ export const messages = {
   'config.astroVersion': 'Astro {version}', // same
   'config.astroVersionHelp': '이 프로젝트에 설치된 버전입니다. 아직 없는 옵션도 표시되지만 켤 수는 없습니다.',
   'config.cancel': '취소',
-  'config.changed': '변경됨',
+  'config.changed': '내 config에서 설정됨',
   'config.changedHelp': '내 astro.config가 설정한 옵션만 표시합니다.',
   'config.chip.add': '추가',
   'config.chip.addLabel': '{option}에 추가',
@@ -61,6 +61,9 @@ export const messages = {
   'config.group.siteHelp': '사이트가 있는 곳과 페이지 주소의 모양입니다.',
   'config.group.vite': 'Vite', // same
   'config.group.viteHelp': 'Vite가 사이트의 스크립트와 스타일을 빌드합니다. 자주 쓰는 옵션이며, 플러그인은 코드에 남아 있습니다.',
+  'config.index.setCount': {
+    other: '내 config에서 설정된 항목 {count}개',
+  },
   'config.invalid': '{option}: 이 값은 올바르지 않습니다.',
   'config.loadFailed': '구성 옵션을 읽지 못했습니다',
   'config.locale.add': '언어 추가',
@@ -94,7 +97,7 @@ export const messages = {
   'config.readOnly.redirects': '설정 > 리디렉션에서 편집합니다.',
   'config.readOnly.secrets': '이름만 표시합니다. 값과 유형은 코드와 .env 파일에 남습니다.',
   'config.readOnly.sitemap': '사이트맵 옵션은 설정 > 사이트맵에서 변경합니다.',
-  'config.reset': 'Astro 기본값 사용',
+  'config.resetTo': '기본값으로 재설정 ({value})',
   'config.retry': '다시 시도',
   'config.review.save': '저장',
   'config.review.title': '변경 사항 검토',
@@ -102,6 +105,7 @@ export const messages = {
   'config.search': '설정 찾기',
   'config.setInCode': '코드로 설정됨',
   'config.setInCodeHelp': 'astro.config가 코드로 이 값을 정합니다. 그 끝에 있는 단순한 값은 연필 아이콘으로 그 자리에서 바로 편집할 수 있습니다.',
+  'config.setTip': '내 astro.config에서 설정되었습니다. Astro의 기본값은 {value}입니다.',
   'config.title': '구성',
   'config.undo.label': '구성 옵션 변경',
   'config.writtenOther': '다른 방식으로 작성됨',

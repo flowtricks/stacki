@@ -34,7 +34,14 @@ export function ConfigSectionIndex({ rows, onOpen }: { readonly rows: ReadonlyMa
                 <span className="config-index-name">{translate(words.label)}</span>
                 <span className="config-index-summary">{summary.text}</span>
               </span>
-              {summary.changed > 0 && <span className="settings-changed-dot config-index-dot" role="img" aria-label={translate('site.changedCue')} />}
+              {summary.changed > 0 && (
+                <span
+                  className="config-index-dot"
+                  role="img"
+                  aria-label={translate('config.index.setCount', { count: summary.changed })}
+                  data-tooltip={translate('config.index.setCount', { count: summary.changed })}
+                />
+              )}
               <span className="config-index-chevron" aria-hidden="true">
                 <ChevronRightIcon size={12} />
               </span>

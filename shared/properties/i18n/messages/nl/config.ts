@@ -7,7 +7,7 @@ export const messages = {
   'config.astroVersion': 'Astro {version}', // same
   'config.astroVersionHelp': 'De versie die in dit project is geïnstalleerd. Opties die deze nog niet heeft worden getoond, maar kunnen niet worden aangezet.',
   'config.cancel': 'Annuleren',
-  'config.changed': 'Gewijzigd',
+  'config.changed': 'Ingesteld in je config',
   'config.changedHelp': 'Toon alleen opties die jouw astro.config instelt.',
   'config.chip.add': 'Toevoegen',
   'config.chip.addLabel': 'Toevoegen aan {option}',
@@ -61,6 +61,10 @@ export const messages = {
   'config.group.siteHelp': 'Waar je site staat en hoe de adressen van de pagina’s eruitzien.',
   'config.group.vite': 'Vite', // same
   'config.group.viteHelp': 'Vite bouwt de scripts en stijlen van je site. Dit zijn de gangbare opties; plugins blijven in code.',
+  'config.index.setCount': {
+    one: '{count} instelling ingesteld in je config',
+    other: '{count} instellingen ingesteld in je config',
+  },
   'config.invalid': '{option}: die waarde is niet geldig.',
   'config.loadFailed': 'Config-opties konden niet worden gelezen',
   'config.locale.add': 'Taal toevoegen',
@@ -94,7 +98,7 @@ export const messages = {
   'config.readOnly.redirects': 'Bewerkt in Instellingen > Omleidingen.',
   'config.readOnly.secrets': 'Alleen op naam getoond. Waarden en typen blijven in code en .env-bestanden.',
   'config.readOnly.sitemap': 'De opties van de sitemap wijzig je in Instellingen > Sitemap.',
-  'config.reset': 'Standaard van Astro gebruiken',
+  'config.resetTo': 'Terugzetten naar standaard ({value})',
   'config.retry': 'Opnieuw proberen',
   'config.review.save': 'Opslaan',
   'config.review.title': 'Wijzigingen bekijken',
@@ -102,6 +106,7 @@ export const messages = {
   'config.search': 'Een instelling zoeken',
   'config.setInCode': 'Ingesteld in code',
   'config.setInCodeHelp': 'Je astro.config bepaalt dit met code. Een gewone waarde waar het naartoe leidt, kun je met het potlood ter plekke bewerken.',
+  'config.setTip': 'Ingesteld in je astro.config. De standaard van Astro is {value}.',
   'config.title': 'Config', // same
   'config.undo.label': 'Config-opties wijzigen',
   'config.writtenOther': 'Anders geschreven',

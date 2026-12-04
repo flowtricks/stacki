@@ -13,11 +13,12 @@ import { useTranslate } from '../../lib/i18n/useTranslate';
 import type { Translator } from '../../lib/i18n/localeContext';
 import type { ConfigOtherView } from '../../lib/configOptionsHost';
 import { CodeBlock, CodeInline } from '../../ui/CodeBlock';
-import { ResetIcon } from '../../ui/Icons';
+import { BracesIcon } from '../../ui/Icons';
+import { ResetLabel } from '../../ui/ResetLabel';
 import { SettingsRow } from '../../ui/settingsList/SettingsRow';
 import { SettingCodeValue } from '../../ui/settingTrace/SettingCodeValue';
 import { useOpenSetting } from '../../ui/settingTrace/useOpenSetting';
-import { SettingsAction, SettingsChangedDot, SettingsChip, SettingsIconAction, SettingsReadOnly, SettingsValue } from '../../ui/settingsList/SettingsRowParts';
+import { SettingsAction, SettingsChip, SettingsReadOnly, SettingsValue } from '../../ui/settingsList/SettingsRowParts';
 import { ChipsControl } from './ConfigChips';
 import { ChoiceControl, SuggestedTextControl, SwitchControl, TextControl, type ControlProps } from './ConfigControls';
 import { MapControl } from './ConfigMap';
@@ -25,7 +26,7 @@ import type { ConfigRowModel } from './configModel';
 import { LocaleChoiceControl, LocaleListControl } from './ConfigLocales';
 import { ConfigOwnRow, type ConfigOwnRows } from './ConfigOwnRow';
 import { PrefetchControl } from './ConfigPrefetch';
-import { optionHelp, optionLabel } from './configText';
+import { fallbackText, optionHelp, optionLabel } from './configText';
 import { CodeBraceButton } from '../../ui/CodeBraceButton';
 import { parseOptionValue } from '../../../shared/properties/configOptions/configCatalog';
 
@@ -203,13 +204,10 @@ function rowHelp(translate: Translator, row: ConfigRowModel): string {
   }
 }
 
-function cuesOf(translate: Translator, props: ConfigRowProps, { shownOnly }: { readonly shownOnly: boolean }): ReactNode {
-  const { option, view, supported } = props.row;
+function cuesOf(translate: Translator, props: ConfigRowProps): ReactNode {
+  const { option, supported } = props.row;
   const marks: ReactNode[] = [];
-  // A value written as code says so in its "?" tip (`rowHelp`); the read-only code field shows it, so no chip is added.
-  if (view.state === 'value' && !shownOnly) {
-    marks.push(<SettingsChangedDot key="changed" label={translate('site.changedCue')} />);
-  }
+  // A value the config sets is the blue label (`setLabel`), as a set component prop: no separate dot.
   if (!supported) {
     marks.push(
       <SettingsChip key="version" tone="warn" tip={translate('config.newerAstroHelp', { current: props.state.astroVersion ?? '' })}>
@@ -242,6 +240,35 @@ export function ConfigRow(props: ConfigRowProps) {
   );
 }
 
+/**
+ * The label of an option the config sets, drawn as a set component prop's (the blue label, src/ui/ResetLabel.tsx):
+ * pressing it opens the reset menu. "Reset to default (Either way)" drafts the key's removal, written with the
+ * section's other edits as one undo step; a value only code decides offers "Open as code" instead, its reset disabled
+ * with the reason. An option at Astro's default keeps the plain label.
+ */
+function setLabel(translate: Translator, props: ConfigRowProps): ((label: ReactNode) => ReactNode) | undefined {
+  const { option, view, supported } = props.row;
+  if (view.state === 'unset') {
+    return undefined;
+  }
+  const plain = view.state === 'value' && option.control !== 'code';
+  const resetReason = !plain ? translate('config.setInCodeHelp') : !props.editable || !supported ? translate('config.lookOnlyHelp') : undefined;
+  const openCode = props.openCode;
+  return (label) => (
+    <span className="config-set-label" data-set="">
+      <ResetLabel
+        label={label}
+        active
+        tip={translate('config.setTip', { value: fallbackText(translate, option) })}
+        resetText={translate('config.resetTo', { value: fallbackText(translate, option) })}
+        resetDisabledReason={resetReason}
+        onReset={() => props.propose([{ id: option.id, value: undefined }])}
+        also={plain || openCode === undefined ? undefined : { label: translate('config.openCode'), icon: <BracesIcon size={12} />, run: openCode }}
+      />
+    </span>
+  );
+}
+
 /** An option the section's draft edits, or only shows. */
 function OptionRow(props: ConfigRowProps) {
   const translate = useTranslate();
@@ -249,20 +276,10 @@ function OptionRow(props: ConfigRowProps) {
   const { option, view, supported } = props.row;
   const label = optionLabel(translate, option);
   const shownOnly = option.control === 'code' || view.state === 'code' || view.state === 'unsupported';
-  const reset =
-    view.state === 'value' && props.editable && supported && !shownOnly ? (
-      <SettingsIconAction
-        label={translate('config.reset')}
-        icon={<ResetIcon size={12} />}
-        presence="hover"
-        onClick={() => props.propose([{ id: option.id, value: undefined }])}
-      />
-    ) : undefined;
   // A row only shown already is its code; `{}` swaps an editable control for the code it writes.
   const actions = (
     <>
       {shownOnly && ownerAction(translate, props)}
-      {reset}
       {!shownOnly && (
         <CodeBraceButton label={translate(codeOn ? 'config.code.hide' : 'config.code.show')} pressed={codeOn} onClick={() => setCodeOn(!codeOn)} />
       )}
@@ -294,8 +311,9 @@ function OptionRow(props: ConfigRowProps) {
     <SettingsRow
       attributes={{ 'data-option': option.id, 'data-state': view.state, 'data-group': option.group, ...(props.found ? { 'data-found': 'true' } : {}) }}
       label={label}
+      labelAs={setLabel(translate, props)}
       help={rowHelp(translate, props.row)}
-      cues={cuesOf(translate, props, { shownOnly })}
+      cues={cuesOf(translate, props)}
       actions={actions}
       control={body.control}
       controlKind={body.controlKind}

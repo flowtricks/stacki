@@ -7,7 +7,7 @@ export const messages = {
   'config.astroVersion': 'Astro {version}', // same
   'config.astroVersionHelp': 'Wersja zainstalowana w tym projekcie. Opcje, których jeszcze nie ma, są pokazane, ale nie można ich włączyć.',
   'config.cancel': 'Anuluj',
-  'config.changed': 'Zmienione',
+  'config.changed': 'Ustawione w Twoim configu',
   'config.changedHelp': 'Pokaż tylko opcje, które ustawia Twój astro.config.',
   'config.chip.add': 'Dodaj',
   'config.chip.addLabel': 'Dodaj do {option}',
@@ -61,6 +61,12 @@ export const messages = {
   'config.group.siteHelp': 'Gdzie działa Twoja witryna i jak wyglądają adresy jej stron.',
   'config.group.vite': 'Vite', // same
   'config.group.viteHelp': 'Vite buduje skrypty i style Twojej witryny. To jego typowe opcje; wtyczki zostają w kodzie.',
+  'config.index.setCount': {
+    one: '{count} ustawienie w Twoim configu',
+    few: '{count} ustawienia w Twoim configu',
+    many: '{count} ustawień w Twoim configu',
+    other: '{count} ustawienia w Twoim configu',
+  },
   'config.invalid': '{option}: ta wartość jest nieprawidłowa.',
   'config.loadFailed': 'Nie udało się odczytać opcji konfiguracji',
   'config.locale.add': 'Dodaj język',
@@ -94,7 +100,7 @@ export const messages = {
   'config.readOnly.redirects': 'Edytowane w Ustawieniach > Przekierowania.',
   'config.readOnly.secrets': 'Pokazane tylko z nazwy. Wartości i typy zostają w kodzie i plikach .env.',
   'config.readOnly.sitemap': 'Opcje mapy witryny zmienia się w Ustawieniach > Mapa witryny.',
-  'config.reset': 'Użyj domyślnego ustawienia Astro',
+  'config.resetTo': 'Przywróć domyślne ({value})',
   'config.retry': 'Spróbuj ponownie',
   'config.review.save': 'Zapisz',
   'config.review.title': 'Sprawdź zmiany',
@@ -102,6 +108,7 @@ export const messages = {
   'config.search': 'Znajdź ustawienie',
   'config.setInCode': 'Ustawione w kodzie',
   'config.setInCodeHelp': 'Twój astro.config wylicza to w kodzie. Prostą wartość, do której prowadzi, można edytować w miejscu ołówkiem.',
+  'config.setTip': 'Ustawione w Twoim astro.config. Domyślna wartość Astro to {value}.',
   'config.title': 'Konfiguracja',
   'config.undo.label': 'Zmień opcje konfiguracji',
   'config.writtenOther': 'Zapisane inaczej',

@@ -7,7 +7,7 @@ export const messages = {
   'config.astroVersion': 'Astro {version}', // same
   'config.astroVersionHelp': 'Версия, установленная в этом проекте. Параметры, которых в ней ещё нет, показаны, но включить их нельзя.',
   'config.cancel': 'Отмена',
-  'config.changed': 'Изменённые',
+  'config.changed': 'Заданы в вашем config',
   'config.changedHelp': 'Показывать только параметры, которые задаёт ваш astro.config.',
   'config.chip.add': 'Добавить',
   'config.chip.addLabel': 'Добавить в {option}',
@@ -61,6 +61,12 @@ export const messages = {
   'config.group.siteHelp': 'Где находится ваш сайт и как выглядят адреса его страниц.',
   'config.group.vite': 'Vite', // same
   'config.group.viteHelp': 'Vite собирает скрипты и стили вашего сайта. Это его частые параметры; плагины остаются в коде.',
+  'config.index.setCount': {
+    one: '{count} параметр задан в вашем config',
+    few: '{count} параметра заданы в вашем config',
+    many: '{count} параметров задано в вашем config',
+    other: '{count} параметра задано в вашем config',
+  },
   'config.invalid': '{option}: это значение недопустимо.',
   'config.loadFailed': 'Не удалось прочитать параметры конфигурации',
   'config.locale.add': 'Добавить язык',
@@ -94,7 +100,7 @@ export const messages = {
   'config.readOnly.redirects': 'Правится в «Настройки» > «Редиректы».',
   'config.readOnly.secrets': 'Показаны только имена. Значения и типы остаются в коде и файлах .env.',
   'config.readOnly.sitemap': 'Параметры карты сайта меняются в «Настройки» > «Карта сайта».',
-  'config.reset': 'Использовать значение Astro по умолчанию',
+  'config.resetTo': 'Сбросить к значению по умолчанию ({value})',
   'config.retry': 'Повторить',
   'config.review.save': 'Сохранить',
   'config.review.title': 'Проверить изменения',
@@ -102,6 +108,7 @@ export const messages = {
   'config.search': 'Найти настройку',
   'config.setInCode': 'Задано в коде',
   'config.setInCodeHelp': 'Ваш astro.config вычисляет это кодом. Простое значение, к которому он ведёт, можно изменить на месте карандашом.',
+  'config.setTip': 'Задано в вашем astro.config. По умолчанию в Astro: {value}.',
   'config.title': 'Конфигурация',
   'config.undo.label': 'Изменить параметры конфигурации',
   'config.writtenOther': 'Записано иначе',

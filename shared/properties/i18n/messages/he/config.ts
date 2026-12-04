@@ -7,7 +7,7 @@ export const messages = {
   'config.astroVersion': 'Astro {version}', // same
   'config.astroVersionHelp': 'הגרסה המותקנת בפרויקט הזה. אפשרויות שעדיין אין בה מוצגות, אך אי אפשר להפעיל אותן.',
   'config.cancel': 'ביטול',
-  'config.changed': 'ששונו',
+  'config.changed': 'נקבע ב-config שלכם',
   'config.changedHelp': 'הצגת האפשרויות שה-astro.config שלכם מגדיר בלבד.',
   'config.chip.add': 'הוספה',
   'config.chip.addLabel': 'הוספה אל {option}',
@@ -61,6 +61,11 @@ export const messages = {
   'config.group.siteHelp': 'איפה האתר שלכם נמצא ואיך נראות כתובות הדפים שלו.',
   'config.group.vite': 'Vite', // same
   'config.group.viteHelp': 'Vite בונה את הסקריפטים והסגנונות של האתר שלכם. אלה האפשרויות הנפוצות שלו; תוספים נשארים בקוד.',
+  'config.index.setCount': {
+    one: 'הגדרה אחת נקבעה ב-config שלכם',
+    two: '{count} הגדרות נקבעו ב-config שלכם',
+    other: '{count} הגדרות נקבעו ב-config שלכם',
+  },
   'config.invalid': '{option}: הערך הזה אינו תקין.',
   'config.loadFailed': 'לא ניתן היה לקרוא את אפשרויות התצורה',
   'config.locale.add': 'הוספת שפה',
@@ -94,7 +99,7 @@ export const messages = {
   'config.readOnly.redirects': 'נערך בהגדרות > הפניות.',
   'config.readOnly.secrets': 'מוצג לפי שם בלבד. ערכים וסוגים נשארים בקוד ובקובצי .env.',
   'config.readOnly.sitemap': 'אפשרויות מפת האתר משתנות בהגדרות > מפת אתר.',
-  'config.reset': 'שימוש בברירת המחדל של Astro',
+  'config.resetTo': 'איפוס לברירת המחדל ({value})',
   'config.retry': 'ניסיון חוזר',
   'config.review.save': 'שמירה',
   'config.review.title': 'בדיקת שינויים',
@@ -102,6 +107,7 @@ export const messages = {
   'config.search': 'חיפוש הגדרה',
   'config.setInCode': 'נקבע בקוד',
   'config.setInCodeHelp': 'ה-astro.config שלכם מחשב את זה בקוד. ערך פשוט שאליו הוא מוביל אפשר לערוך במקומו בעזרת העיפרון.',
+  'config.setTip': 'נקבע ב-astro.config שלכם. ברירת המחדל של Astro היא {value}.',
   'config.title': 'תצורה',
   'config.undo.label': 'שינוי אפשרויות תצורה',
   'config.writtenOther': 'נכתב בדרך אחרת',

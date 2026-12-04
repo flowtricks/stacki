@@ -38,15 +38,6 @@ export function SettingsReadOnly({
   );
 }
 
-/** The small dot after a label that says the setting differs from its default; its words are its tip and its name. */
-export function SettingsChangedDot({ label }: { readonly label: string }) {
-  return (
-    <TipAnchor text={label}>
-      <span className="settings-changed-dot" role="img" aria-label={label} tabIndex={-1} />
-    </TipAnchor>
-  );
-}
-
 /** A quiet chip. With a tip it is a tab stop, so the explanation is reachable from the keyboard. */
 export function SettingsChip({ children, tip, tone }: { readonly children: ReactNode; readonly tip?: string; readonly tone?: 'plain' | 'warn' }) {
   const chip = (

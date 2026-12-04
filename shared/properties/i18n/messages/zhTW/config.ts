@@ -7,7 +7,7 @@ export const messages = {
   'config.astroVersion': 'Astro {version}', // same
   'config.astroVersionHelp': '此專案中安裝的版本。它尚未支援的選項會顯示出來，但無法開啟。',
   'config.cancel': '取消',
-  'config.changed': '已變更',
+  'config.changed': '在你的設定檔中設定',
   'config.changedHelp': '只顯示你的 astro.config 設定過的選項。',
   'config.chip.add': '新增',
   'config.chip.addLabel': '新增到 {option}',
@@ -61,6 +61,9 @@ export const messages = {
   'config.group.siteHelp': '你的網站位於何處，以及其頁面網址的樣子。',
   'config.group.vite': 'Vite', // same
   'config.group.viteHelp': 'Vite 負責建置網站的指令碼和樣式。這些是它的常用選項；外掛仍保留在程式碼中。',
+  'config.index.setCount': {
+    other: '你的設定檔中設定了 {count} 項',
+  },
   'config.invalid': '{option}：該值無效。',
   'config.loadFailed': '無法讀取設定選項',
   'config.locale.add': '新增語言',
@@ -94,7 +97,7 @@ export const messages = {
   'config.readOnly.redirects': '在「設定」>「重新導向」中編輯。',
   'config.readOnly.secrets': '只顯示名稱。值和類型保留在程式碼和 .env 檔案中。',
   'config.readOnly.sitemap': '網站地圖的選項在「設定」>「網站地圖」中變更。',
-  'config.reset': '使用 Astro 的預設值',
+  'config.resetTo': '重設為預設值（{value}）',
   'config.retry': '重試',
   'config.review.save': '儲存',
   'config.review.title': '檢視變更',
@@ -102,6 +105,7 @@ export const messages = {
   'config.search': '尋找設定',
   'config.setInCode': '由程式碼設定',
   'config.setInCodeHelp': '你的 astro.config 以程式碼算出此項。它最終指向的一般值，可以用鉛筆直接在原處編輯。',
+  'config.setTip': '在你的 astro.config 中設定。Astro 的預設值是 {value}。',
   'config.title': '設定',
   'config.undo.label': '變更設定選項',
   'config.writtenOther': '以其他方式寫入',

@@ -8,7 +8,7 @@ export const messages = {
   'config.astroVersionHelp':
     'Die in diesem Projekt installierte Version. Optionen, die sie noch nicht kennt, werden angezeigt, lassen sich aber nicht aktivieren.',
   'config.cancel': 'Abbrechen',
-  'config.changed': 'Geändert',
+  'config.changed': 'In deiner Config gesetzt',
   'config.changedHelp': 'Nur Optionen zeigen, die deine astro.config setzt.',
   'config.chip.add': 'Hinzufügen',
   'config.chip.addLabel': 'Zu {option} hinzufügen',
@@ -63,6 +63,10 @@ export const messages = {
   'config.group.siteHelp': 'Wo deine Site liegt und wie ihre Seitenadressen aussehen.',
   'config.group.vite': 'Vite', // same
   'config.group.viteHelp': 'Vite baut die Skripte und Styles deiner Site. Das sind die üblichen Optionen; Plugins bleiben im Code.',
+  'config.index.setCount': {
+    one: '{count} Einstellung in deiner Config gesetzt',
+    other: '{count} Einstellungen in deiner Config gesetzt',
+  },
   'config.invalid': '{option}: Dieser Wert ist nicht gültig.',
   'config.loadFailed': 'Config-Optionen konnten nicht gelesen werden',
   'config.locale.add': 'Sprache hinzufügen',
@@ -96,7 +100,7 @@ export const messages = {
   'config.readOnly.redirects': 'Bearbeitet unter Einstellungen > Weiterleitungen.',
   'config.readOnly.secrets': 'Nur mit Namen angezeigt. Werte und Typen bleiben im Code und in .env-Dateien.',
   'config.readOnly.sitemap': 'Die Optionen der Sitemap werden unter Einstellungen > Sitemap geändert.',
-  'config.reset': 'Standard von Astro verwenden',
+  'config.resetTo': 'Auf Standard zurücksetzen ({value})',
   'config.retry': 'Erneut versuchen',
   'config.review.save': 'Speichern',
   'config.review.title': 'Änderungen prüfen',
@@ -104,6 +108,7 @@ export const messages = {
   'config.search': 'Einstellung finden',
   'config.setInCode': 'Im Code gesetzt',
   'config.setInCodeHelp': 'Deine astro.config ermittelt das per Code. Ein einfacher Wert, zu dem es führt, lässt sich mit dem Stift direkt dort bearbeiten.',
+  'config.setTip': 'In deiner astro.config gesetzt. Der Standard von Astro ist {value}.',
   'config.title': 'Config', // same
   'config.undo.label': 'Config-Optionen ändern',
   'config.writtenOther': 'Anders geschrieben',

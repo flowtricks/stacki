@@ -16,7 +16,6 @@ export const messages = {
   'site.block.configUnreadable': 'Can’t read astro.config',
   'site.block.configUnreadableHelp': 'Your astro.config is too large or has an error, so Stacki won’t change it. Fix it as code first.',
   'site.cancel': 'Cancel',
-  'site.changedCue': 'Changed from Astro’s default',
   'site.choice.buildFormat.directory': '/about/',
   'site.choice.buildFormat.directoryHelp': 'Each page gets its own folder',
   'site.choice.buildFormat.file': '/about.html',

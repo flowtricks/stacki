@@ -7,7 +7,7 @@ export const messages = {
   'config.astroVersion': 'Astro {version}', // same
   'config.astroVersionHelp': 'इस प्रोजेक्ट में इंस्टॉल किया गया वर्शन। जो विकल्प इसमें अभी नहीं हैं वे दिखते हैं, पर चालू नहीं किए जा सकते।',
   'config.cancel': 'रद्द करें',
-  'config.changed': 'बदले हुए',
+  'config.changed': 'आपके config में तय',
   'config.changedHelp': 'सिर्फ़ वे विकल्प दिखाएँ जो आपका astro.config तय करता है।',
   'config.chip.add': 'जोड़ें',
   'config.chip.addLabel': '{option} में जोड़ें',
@@ -61,6 +61,10 @@ export const messages = {
   'config.group.siteHelp': 'आपकी साइट कहाँ है और उसके पेजों के पते कैसे दिखते हैं।',
   'config.group.vite': 'Vite', // same
   'config.group.viteHelp': 'Vite आपकी साइट की स्क्रिप्ट और स्टाइल बनाता है। ये उसके आम विकल्प हैं; प्लगइन कोड में ही रहते हैं।',
+  'config.index.setCount': {
+    one: '{count} सेटिंग आपके config में तय',
+    other: '{count} सेटिंग आपके config में तय',
+  },
   'config.invalid': '{option}: यह वैल्यू मान्य नहीं है।',
   'config.loadFailed': 'कॉन्फ़िग विकल्प पढ़े नहीं जा सके',
   'config.locale.add': 'भाषा जोड़ें',
@@ -94,7 +98,7 @@ export const messages = {
   'config.readOnly.redirects': 'सेटिंग > रीडायरेक्ट में बदला जाता है।',
   'config.readOnly.secrets': 'सिर्फ़ नाम दिखते हैं। वैल्यू और प्रकार कोड और .env फ़ाइलों में रहते हैं।',
   'config.readOnly.sitemap': 'साइटमैप के विकल्प सेटिंग > साइटमैप में बदले जाते हैं।',
-  'config.reset': 'Astro का डिफ़ॉल्ट इस्तेमाल करें',
+  'config.resetTo': 'डिफ़ॉल्ट पर रीसेट करें ({value})',
   'config.retry': 'फिर कोशिश करें',
   'config.review.save': 'सेव करें',
   'config.review.title': 'बदलाव देखें',
@@ -102,6 +106,7 @@ export const messages = {
   'config.search': 'सेटिंग खोजें',
   'config.setInCode': 'कोड में तय',
   'config.setInCodeHelp': 'आपका astro.config इसे कोड से तय करता है। जिस सादे मान तक यह पहुँचता है, उसे पेंसिल से वहीं बदला जा सकता है।',
+  'config.setTip': 'आपके astro.config में तय। Astro का डिफ़ॉल्ट {value} है।',
   'config.title': 'कॉन्फ़िग',
   'config.undo.label': 'कॉन्फ़िग विकल्प बदलें',
   'config.writtenOther': 'दूसरे तरीके से लिखा गया',
