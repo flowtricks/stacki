@@ -10,6 +10,7 @@ import { assert } from '../../shared/core/assert';
 import { tooltipAnchor, tooltipHost, useDelayedPlacement, type TooltipAnchor } from './delayedTooltip';
 import FittedTooltip from './FittedTooltip';
 import './infoHint.css';
+import { keyboardFocus } from './HelpTip';
 
 interface TipAnchorProps {
   // Undefined when there is nothing to explain right now: the wrapper stays in place, so the control inside is never remounted.
@@ -33,7 +34,12 @@ export default function TipAnchor({ text, className, children }: TipAnchorProps)
       title={text === undefined ? undefined : ''}
       onMouseEnter={(event) => tip.show(event.currentTarget)}
       onMouseLeave={tip.hide}
-      onFocus={(event) => tip.showNow(event.currentTarget)}
+      // Focus shows the tip for keyboard focus only, never for a press, a script or a dialog opening.
+      onFocus={(event) => {
+        if (keyboardFocus(event.target)) {
+          tip.showNow(event.currentTarget);
+        }
+      }}
       onBlur={tip.hide}
       onKeyDown={(event) => {
         // Escape closes the tip first; a second Escape reaches the dialog.

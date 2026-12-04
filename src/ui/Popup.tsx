@@ -244,6 +244,7 @@ function usePopupFocus(
     const content = surface.current;
     if (mode === 'modal') {
       element?.showModal();
+      firstFocusOnControl(content ?? undefined);
     }
     return () => {
       const focused = document.activeElement;
@@ -258,6 +259,32 @@ function usePopupFocus(
       }
     };
   }, [active, anchor, dialog, mode, surface]);
+}
+
+/** What a modal's first focus must never land on: a help "?" or a button that is only an icon. */
+const NEVER_FIRST_FOCUS = '.prop-tip-icon, .prop-expr-toggle, .settings-icon-action';
+/** The real controls a modal's first focus goes to instead, in document order. */
+const FIRST_CONTROL =
+  'input:not([type=hidden]):not(:disabled), textarea:not(:disabled), [role="switch"]:not(:disabled), .dd-trigger:not(:disabled), button:not(:disabled):not(.prop-expr-toggle):not(.settings-icon-action)';
+
+/**
+ * `showModal` focuses the dialog's first focusable element, which in a settings dialog is often the "?" after the first
+ * label, so its tip would open with the dialog. Focus moves to the first real control instead (or the dialog itself).
+ */
+function firstFocusOnControl(content: HTMLElement | undefined): void {
+  const focused = document.activeElement;
+  if (content === undefined || !(focused instanceof HTMLElement) || !content.contains(focused)) {
+    return;
+  }
+  if (focused.closest(NEVER_FIRST_FOCUS) === null) {
+    return;
+  }
+  const first = [...content.querySelectorAll<HTMLElement>(FIRST_CONTROL)].find((each) => each.closest(NEVER_FIRST_FOCUS) === null);
+  if (first === undefined) {
+    focused.blur();
+  } else {
+    first.focus({ preventScroll: true });
+  }
 }
 
 function popupMotionStyle(): CSSProperties & { readonly '--popup-duration': string } {
