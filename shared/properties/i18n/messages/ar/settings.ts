@@ -772,6 +772,8 @@ export const messages = {
   'settings.mcp.value.show': 'إظهار {name}',
   'settings.hosted.mcp.info': 'تعيش خوادم MCP في ملف .mcp.json الخاص بالمشروع، الذي يقرؤه الوكلاء على حاسوبك. لا يستطيع Studio المستضاف عرضها أو تعديلها بعد.',
   'settings.hosted.mcp.line': 'غير متاح في Studio المستضاف بعد. استخدم Stacki Desktop.',
+  'settings.hosted.packages.info': 'تُثبَّت الحزم على الحاسوب الذي يبني موقعك. أضفها أو حدّثها أو أزلها في Stacki Desktop، ثم انشر وأعد نشر Studio.',
+  'settings.hosted.packages.line': 'غير متاح في Studio المستضاف. استخدم Stacki Desktop.',
   'settings.hosted.secrets.info': 'تعيش الأسرار في ملف .env الخاص بالمشروع، الذي لا يُرفع أبدًا في commit، لذلك لا يستطيع Studio المستضاف قراءتها أو تغييرها.',
   'settings.hosted.secrets.line': 'غير متاح في Studio المستضاف. استخدم Stacki Desktop.',
   'settings.folders.loading': 'جارٍ تحميل المجلدات…',

@@ -85,11 +85,11 @@ async function render(view: string | undefined): Promise<string> {
   return html;
 }
 
-test('the root lists Secrets, MCP, Robots.txt, Sitemap and Roles as links, and not Instructions', async () => {
+test('the root lists Secrets, MCP, Packages, Robots.txt, Sitemap and Roles as links, and not Instructions', async () => {
   const html = await render(undefined);
-  assert.equal((html.match(/settings-link/g) ?? []).length, 5, 'five views, all in the shared frame');
+  assert.equal((html.match(/settings-link/g) ?? []).length, 6, 'six views, all in the shared frame');
   assert.doesNotMatch(html, /data-hosted-roles-link/, 'no extra row below the list');
-  for (const view of ['Secrets', 'MCP', 'Robots\\.txt', 'Sitemap', 'Roles']) {
+  for (const view of ['Secrets', 'MCP', 'Packages', 'Robots\\.txt', 'Sitemap', 'Roles']) {
     assert.match(html, new RegExp(`settings-link[^>]*>.*?<span class="label">${view}</span>`), `${view} link`);
   }
   assert.doesNotMatch(html, /Instructions/, 'Instructions is not ported to hosted Studio');
@@ -104,7 +104,12 @@ test('each view states its hosted limit, names no endpoint and draws no form con
   const secrets = await render('secrets');
   assert.match(secrets, /Not available in hosted Studio\. Use Stacki Desktop\./);
   assert.match(secrets, /\.env/);
-  for (const html of [mcp, secrets]) {
+  // Packages: hosted Studio never runs a package manager, so it says where packages change instead of drawing a list.
+  const packages = await render('packages');
+  assert.match(packages, /Not available in hosted Studio\. Use Stacki Desktop\./);
+  assert.match(packages, /redeploy Studio/);
+  assert.doesNotMatch(packages, /data-package=/, 'no package list it could not keep true');
+  for (const html of [mcp, secrets, packages]) {
     assert.doesNotMatch(html, /<input|<textarea|<select|https?:\/\//, 'no field, no invented endpoint');
     assert.doesNotMatch(html, /Restart Stacki/, 'Desktop’s restart message is not the hosted answer');
   }

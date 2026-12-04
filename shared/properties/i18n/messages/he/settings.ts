@@ -699,6 +699,8 @@ export const messages = {
   'settings.mcp.value.show': 'הצגת {name}',
   'settings.hosted.mcp.info': 'שרתי MCP נמצאים ב־.mcp.json של הפרויקט, שסוכנים במחשב שלך קוראים. Studio מתארח עדיין לא יכול להציג או לערוך אותם.',
   'settings.hosted.mcp.line': 'עדיין לא זמין ב־Studio מתארח. יש להשתמש ב־Stacki Desktop.',
+  'settings.hosted.packages.info': 'חבילות מותקנות במחשב שבונה את האתר. הוסיפו, עדכנו או הסירו אותן ב-Stacki Desktop, פרסמו ואז פרסו מחדש את Studio.',
+  'settings.hosted.packages.line': 'לא זמין ב-Studio המתארח. השתמשו ב-Stacki Desktop.',
   'settings.hosted.secrets.info': 'Secrets נמצאים בקובץ .env של הפרויקט, שאף פעם לא עובר commit, ולכן Studio מתארח לא יכול לקרוא או לשנות אותם.',
   'settings.hosted.secrets.line': 'לא זמין ב־Studio מתארח. יש להשתמש ב־Stacki Desktop.',
   'settings.folders.loading': 'טוען תיקיות…',

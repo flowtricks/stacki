@@ -1,5 +1,6 @@
 // A row's status marks, drawn: one small icon each, its words as its name and tooltip (packageMarks.ts says which).
 import type { Translator } from '../../lib/i18n/localeContext';
+import { shortVersion } from '../../../shared/properties/packages/semver';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { centralIcon } from '../../ui/central/CentralIcon';
 import {
@@ -57,7 +58,13 @@ function MarkIcon({ mark }: { readonly mark: RowMark }) {
     case 'warning':
       return <WarningIcon size={12} />;
     case 'update':
-      return <UpdateIcon size={12} />;
+      // The one mark with words: an update badge names the version it brings ("↑ 3.13"), so it reads at a glance.
+      return (
+        <span className="packages-badge" data-update={mark.update}>
+          <UpdateIcon size={10} />
+          <span className="packages-badge-version">{shortVersion(mark.version)}</span>
+        </span>
+      );
     case 'not-installed':
       return <MissingIcon size={12} />;
     case 'no-use':

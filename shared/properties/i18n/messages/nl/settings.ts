@@ -713,6 +713,9 @@ export const messages = {
   'settings.hosted.mcp.info':
     'MCP-servers staan in de .mcp.json van het project, die agents op je computer lezen. Gehoste Studio kan ze nog niet tonen of bewerken.',
   'settings.hosted.mcp.line': 'Nog niet beschikbaar in gehoste Studio. Gebruik Stacki Desktop.',
+  'settings.hosted.packages.info':
+    'Pakketten worden geïnstalleerd op de computer die je site bouwt. Voeg ze toe, werk ze bij of verwijder ze in Stacki Desktop, publiceer en zet Studio daarna opnieuw uit.',
+  'settings.hosted.packages.line': 'Niet beschikbaar in gehoste Studio. Gebruik Stacki Desktop.',
   'settings.hosted.secrets.info':
     'Secrets staan in het .env-bestand van het project, dat nooit wordt gecommit, dus gehoste Studio kan ze niet lezen of wijzigen.',
   'settings.hosted.secrets.line': 'Niet beschikbaar in gehoste Studio. Gebruik Stacki Desktop.',

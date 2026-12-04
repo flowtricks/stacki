@@ -13,6 +13,8 @@ import {
   ADVISORY_SEVERITIES,
   CHANGE_BLOCKS,
   CONSENT_STATES,
+  JOB_KINDS,
+  JOB_PHASES,
   LOCK_READS,
   PACKAGE_FILES_STATES,
   PACKAGE_USES,
@@ -294,7 +296,19 @@ export function parsePackageDetails(input: unknown): PackageDetails {
       const entry = record(peer);
       return { name: packageName(entry['name']), range: spec(entry['range']) };
     }),
+    homepage: optional(webAddress)(value['homepage']),
+    repository: optional(webAddress)(value['repository']),
+    readme: optional(shortText(PACKAGES_LIMITS.readmeCharsMax))(value['readme']),
   };
+}
+
+/** An `https:` address the details window may open; anything else is refused at the boundary. */
+function webAddress(input: unknown): string {
+  const value = shortText(PACKAGES_LIMITS.linkCharsMax)(input);
+  if (!value.startsWith('https://')) {
+    throw new Error('A package link is an https address');
+  }
+  return value;
 }
 
 export function parsePackagesPlan(input: unknown): PackagesPlan {
@@ -302,7 +316,7 @@ export function parsePackagesPlan(input: unknown): PackagesPlan {
   return {
     digest: digest(value['digest']),
     change: parsePackageChange(value['change']),
-    targets: bounded(value['targets'], PACKAGES_LIMITS.changeNamesMax, shortText(PACKAGES_LIMITS.nameCharsMax + PACKAGES_LIMITS.specCharsMax + 1)),
+    targets: bounded(value['targets'], PACKAGES_LIMITS.updateNamesMax, shortText(PACKAGES_LIMITS.nameCharsMax + PACKAGES_LIMITS.specCharsMax + 1)),
     command: shortText(4000)(value['command']),
     files: bounded(value['files'], 4, (file) => parseChangePreview(file, projectFile)),
     major: boolean(value['major']),
@@ -335,17 +349,27 @@ function parseOutcome(input: unknown): JobOutcome {
   }
 }
 
+/** How many packages one run changes: at least one, at most one "Update all". */
+function jobCount(input: unknown): number {
+  const value = count(input);
+  if (value < 1 || value > PACKAGES_LIMITS.updateNamesMax) {
+    throw new Error('A run changes 1 to updateNamesMax packages');
+  }
+  return value;
+}
+
 function parseJob(input: unknown): PackageJob {
   const value = record(input);
   const base = {
     id: shortText(64)(value['id']),
-    kind: oneOf(['add', 'update', 'remove', 'undo', 'redo'] as const, value['kind']),
+    kind: oneOf(JOB_KINDS, value['kind']),
     name: packageName(value['name']),
+    count: jobCount(value['count']),
     startedAt: timestamp(value['startedAt']),
   };
   const state = oneOf(['running', 'finished'] as const, value['state']);
   if (state === 'running') {
-    return { ...base, state, phase: oneOf(['saving', 'installing', 'configuring', 'building', 'restoring', 'checking'] as const, value['phase']) };
+    return { ...base, state, phase: oneOf(JOB_PHASES, value['phase']) };
   }
   return { ...base, state, outcome: parseOutcome(value['outcome']) };
 }

@@ -37,25 +37,42 @@ export interface PackagesScreen {
   readonly cancel: () => void;
   readonly outputOpen: boolean;
   readonly setOutputOpen: (open: boolean) => void;
+  /** The computer is offline, or the last online check could not reach the registry. */
+  readonly offline: boolean;
 }
 
-function announce(translate: Translator, job: Extract<PackageJob, { readonly state: 'finished' }>, outcome: JobOutcome): void {
-  const subject = translate(JOB_KEYS[job.kind], { name: job.name });
+interface AnnounceActions {
+  /** Undoes a kept change; undefined when it cannot be undone. */
+  readonly undo: (() => Promise<void>) | undefined;
+  /** Opens the run's output. */
+  readonly output: () => void;
+}
+
+/** Says how a run ended, as a toast: a kept change offers Undo; a failure offers its output. Never a paragraph. */
+function announce(translate: Translator, job: Extract<PackageJob, { readonly state: 'finished' }>, outcome: JobOutcome, actions: AnnounceActions): void {
+  const subject = translate(JOB_KEYS[job.kind], { name: job.name, count: job.count });
+  const output = { label: translate('packages.output.show'), run: () => Promise.resolve(actions.output()) };
   switch (outcome.kind) {
-    case 'kept':
-      reportActionToast(translate('packages.done.kept', { subject }), 'success', []);
+    case 'kept': {
+      const undo = actions.undo;
+      reportActionToast(
+        translate('packages.done.kept', { subject }),
+        'success',
+        undo === undefined ? [] : [{ label: translate('packages.done.undo'), run: undo }],
+      );
       return;
+    }
     case 'reverted':
       reportActionToast(translate('packages.done.reverted', { subject }), 'success', []);
       return;
     case 'restored': {
       const reason = translate(FAILURE_KEYS[outcome.reason]);
       const before = outcome.buildBefore === 'failed' ? ` ${translate('packages.done.brokenBefore')}` : '';
-      reportErrorToast(translate('packages.done.restored', { subject, reason }) + before);
+      reportErrorToast(translate('packages.done.restored', { subject, reason }) + before, [output]);
       return;
     }
     case 'recovery':
-      reportErrorToast(translate('packages.done.recovery', { subject, files: outcome.files.join(', ') }));
+      reportErrorToast(translate('packages.done.recovery', { subject, files: outcome.files.join(', ') }), [output]);
       return;
     default: {
       const exhaustive: never = outcome;
@@ -73,6 +90,9 @@ export function usePackages(host: PackagesHost): PackagesScreen {
   const [job, setJob] = useState<JobStatus | undefined>(undefined);
   const [checking, setChecking] = useState(false);
   const [outputOpen, setOutputOpen] = useState(false);
+  const [unreachable, setUnreachable] = useState(false);
+  // Unknown counts as online: only a browser that says it is offline is (Node has a navigator with no onLine).
+  const [online, setOnline] = useState(() => navigator.onLine !== false);
   const hostRef = useRef(host);
   hostRef.current = host;
   const ticket = useRef(0);
@@ -142,10 +162,14 @@ export function usePackages(host: PackagesHost): PackagesScreen {
       }
       if (current.state === 'running') {
         if (toast.current === undefined) {
-          toast.current = reportActionToast(translate('packages.running', { subject: translate(JOB_KEYS[current.kind], { name: current.name }) }), 'info', [
-            { label: translate('packages.cancel'), run: () => hostRef.current.cancel().then(() => undefined) },
-            { label: translate('packages.output.show'), run: () => setOutputOpen(true) },
-          ]);
+          toast.current = reportActionToast(
+            translate('packages.running', { subject: translate(JOB_KEYS[current.kind], { name: current.name, count: current.count }) }),
+            'info',
+            [
+              { label: translate('packages.cancel'), run: () => hostRef.current.cancel().then(() => undefined) },
+              { label: translate('packages.output.show'), run: () => setOutputOpen(true) },
+            ],
+          );
         }
         setTimeout(() => void step(pollDepth + 1), FOLLOW_LIMITS.pollMs);
         return;
@@ -160,8 +184,8 @@ export function usePackages(host: PackagesHost): PackagesScreen {
         if (ANNOUNCED.size > ANNOUNCED_MAX) {
           ANNOUNCED.clear();
         }
-        announce(translate, current, current.outcome);
         const outcome = current.outcome;
+        let undo: (() => Promise<void>) | undefined;
         if (outcome.kind === 'kept' && outcome.undo !== undefined) {
           const token = outcome.undo;
           const revert = async (direction: 'undo' | 'redo'): Promise<void> => {
@@ -175,8 +199,12 @@ export function usePackages(host: PackagesHost): PackagesScreen {
               step(0).catch(() => FOLLOWING.delete(project));
             }
           };
-          hostRef.current.record({ label: translate('packages.undo.label', { name: current.name }), undo: () => revert('undo'), redo: () => revert('redo') });
+          undo = () => revert('undo');
+          const label =
+            current.count === 1 ? translate('packages.undo.label', { name: current.name }) : translate('packages.job.updateMany', { count: current.count });
+          hostRef.current.record({ label, undo: () => revert('undo'), redo: () => revert('redo') });
         }
+        announce(translate, current, outcome, { undo, output: () => setOutputOpen(true) });
         reload();
       }
     };
@@ -217,12 +245,18 @@ export function usePackages(host: PackagesHost): PackagesScreen {
     try {
       const result = await hostRef.current.check();
       if (result.ok) {
+        setUnreachable(false);
         settle(result.value);
       } else {
-        reportErrorToast(translate(PACKAGES_ERROR_KEYS[result.error.code]));
+        // Offline is said where the checks are ("Keep things up to date"); any other failure is a toast.
+        setUnreachable(result.error.code === 'offline');
+        if (result.error.code !== 'offline') {
+          reportErrorToast(translate(PACKAGES_ERROR_KEYS[result.error.code]));
+        }
       }
     } catch (failure: unknown) {
       console.warn('Checking online failed.', failure);
+      setUnreachable(true);
       reportErrorToast(translate('packages.error.offline'));
     } finally {
       setChecking(false);
@@ -243,5 +277,16 @@ export function usePackages(host: PackagesHost): PackagesScreen {
     [follow, reload, translate],
   );
 
-  return { load, reload, job, checking, setConsent, checkOnline, start, cancel, outputOpen, setOutputOpen };
+  // The browser's own word on the connection, kept current, so "Keep things up to date" can say it is offline.
+  useEffect(() => {
+    const update = (): void => setOnline(navigator.onLine !== false);
+    window.addEventListener('online', update);
+    window.addEventListener('offline', update);
+    return () => {
+      window.removeEventListener('online', update);
+      window.removeEventListener('offline', update);
+    };
+  }, []);
+
+  return { load, reload, job, checking, setConsent, checkOnline, start, cancel, outputOpen, setOutputOpen, offline: !online || unreachable };
 }

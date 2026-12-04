@@ -711,6 +711,9 @@ export const messages = {
   'settings.hosted.mcp.info':
     'MCP sunucuları projenin .mcp.json dosyasında bulunur ve bilgisayarınızdaki ajanlar bunu okur. Barındırılan Studio bunları henüz gösteremez veya düzenleyemez.',
   'settings.hosted.mcp.line': 'Barındırılan Studio’da henüz kullanılamıyor. Stacki Desktop’u kullanın.',
+  'settings.hosted.packages.info':
+    'Paketler sitenizi derleyen bilgisayara kurulur. Onları Stacki Desktop’ta ekleyin, güncelleyin veya kaldırın, yayınlayın, ardından Studio’yu yeniden dağıtın.',
+  'settings.hosted.packages.line': 'Barındırılan Studio’da yok. Stacki Desktop’ı kullanın.',
   'settings.hosted.secrets.info':
     'Gizli anahtarlar projenin hiçbir zaman commit edilmeyen .env dosyasında bulunur, bu yüzden barındırılan Studio bunları okuyamaz veya değiştiremez.',
   'settings.hosted.secrets.line': 'Barındırılan Studio’da kullanılamıyor. Stacki Desktop’u kullanın.',

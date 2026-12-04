@@ -1,13 +1,22 @@
-// The Packages screen, small enough for a test page: the real screen under the app's own stylesheets, at the
-// Settings panel's width, over stand-in hosts. The test that bundles it (test/renderer/packages/packagesScreen.test.js)
-// describes stand-in sites with the real service in Node and hands the states, a plan, search hits and a package's
-// details in as `window.packagesHostInput`; this page parses them with the screen's own parsers and draws one panel
-// per state. Nothing here reaches a project or the network.
+// The Packages panel, small enough for a test page: the real screen under the app's own stylesheets, at panel widths,
+// over stand-in hosts, with the app's own toast stack. The test that bundles it (test/renderer/packages/
+// packagesScreen.test.js) describes stand-in sites with the real service in Node and hands the states, a plan, search
+// hits and a package's details in as `window.packagesHostInput`; this page parses them with the screen's own parsers
+// and draws one panel per entry. A panel can be offline (every online answer is "offline"), or have a change running
+// (its job is mid-install, with output) or one that failed (its job ends put back, so the failure toast shows). The
+// help topics and plain reasons the screen accepts are handed back on `window.packagesHelp` for the help check.
+// Nothing here reaches a project or the network.
 import { createRoot } from 'react-dom/client';
 import PackagesScreen from '../../src/features/packages/PackagesScreen';
+import { HELP_KEYS, HELP_TOPICS, PLAIN_REASONS } from '../../src/features/packages/helpTopics';
 import type { PackagesHost } from '../../src/lib/packagesHost';
+import { changeNames, type JobStatus } from '../../shared/properties/packages/packagesContract';
 import { parsePackageDetails, parsePackagesPlan, parsePackagesState, parseSearchHits } from '../../shared/properties/packages/packagesReplies';
 import { ConfirmHost } from '../../src/ui/ConfirmDialog';
+import { ToastStack } from '../../src/features/notifications/ToastStack';
+import { useToastStack } from '../../src/features/notifications/useToastStack';
+import { useErrorToasts } from '../../src/ui/errorNotices';
+import type { ToastNotice } from '../../src/ui/toastNotice';
 
 const input: unknown = Reflect.get(window, 'packagesHostInput');
 if (typeof input !== 'object' || input === null) {
@@ -24,13 +33,40 @@ const hits = parseSearchHits(given.get('hits'));
 const details = parsePackageDetails(given.get('details'));
 const asked: string[] = [];
 Reflect.set(window, 'packagesAsked', asked);
+Reflect.set(window, 'packagesHelp', { topics: [...HELP_TOPICS], keys: Object.values(HELP_KEYS), plain: Object.keys(PLAIN_REASONS) });
 
-function host(state: unknown, options: { readonly look: boolean }): PackagesHost {
+type Mode = 'normal' | 'look' | 'offline' | 'running' | 'failed';
+
+const LOG = '> npm install gsap@3.13.0 zod@1.4.0 --save-prod --no-audit --no-fund --ignore-scripts\n\nadded 2 packages, changed 1 package in 3s\n';
+
+function jobOf(mode: Mode): JobStatus {
+  if (mode === 'running') {
+    return { job: { id: 'run-1', kind: 'update-many', name: 'gsap', count: 2, state: 'running', phase: 'installing', startedAt: Date.now() }, log: LOG };
+  }
+  if (mode === 'failed') {
+    return {
+      job: {
+        id: `failed-${Math.random()}`,
+        kind: 'update',
+        name: 'gsap',
+        count: 1,
+        state: 'finished',
+        outcome: { kind: 'restored', reason: 'install-failed', buildBefore: 'not-checked' },
+        startedAt: Date.now(),
+      },
+      log: `${LOG}npm error code E404\nnpm error 404 Not Found - GET https://registry.npmjs.org/gsap\n`,
+    };
+  }
+  return { job: undefined, log: '' };
+}
+
+function host(state: unknown, mode: Mode): PackagesHost {
   // Allowing a check and running it change what is read next, as the real host does: the security check finds nothing.
   let current = parsePackagesState(state);
+  const offline = { ok: false, error: { code: 'offline' } } as const;
   return {
     project: `packages-${Math.random()}`,
-    access: options.look ? { kind: 'look', missing: 'code' } : { kind: 'change' },
+    access: mode === 'look' ? { kind: 'look', missing: 'code' } : { kind: 'change' },
     read: () => Promise.resolve({ ok: true, value: current }),
     consent: (request) => {
       asked.push(`consent:${request.check}`);
@@ -38,6 +74,9 @@ function host(state: unknown, options: { readonly look: boolean }): PackagesHost
       return Promise.resolve({ ok: true, value: current });
     },
     check: () => {
+      if (mode === 'offline') {
+        return Promise.resolve(offline);
+      }
       const online = current.online;
       current = {
         ...current,
@@ -55,24 +94,36 @@ function host(state: unknown, options: { readonly look: boolean }): PackagesHost
     },
     search: (text) => {
       asked.push(`search:${text}`);
-      return Promise.resolve({ ok: true, value: hits });
+      return Promise.resolve(mode === 'offline' ? offline : { ok: true, value: hits });
     },
     details: (name) => {
       asked.push(`details:${name}`);
-      return Promise.resolve({ ok: true, value: details });
+      return Promise.resolve(mode === 'offline' ? offline : { ok: true, value: { ...details, name } });
     },
     plan: (request) => {
-      asked.push(`plan:${request.change.kind}:${request.change.name}:${request.scripts}`);
+      asked.push(`plan:${request.change.kind}:${changeNames(request.change).join(',')}:${request.scripts}`);
       return Promise.resolve({ ok: true, value: plan });
     },
     start: () => Promise.resolve({ ok: false, error: { code: 'busy' } }),
-    job: () => Promise.resolve({ ok: true, value: { job: undefined, log: '' } }),
+    job: () => Promise.resolve({ ok: true, value: jobOf(mode) }),
     cancel: () => Promise.resolve({ ok: true, value: { cancelled: true } }),
     record: () => undefined,
     watch: () => () => undefined,
-    openFile: options.look ? undefined : (file) => asked.push(`open:${file}`),
+    openFile: mode === 'look' ? undefined : (file) => asked.push(`open:${file}`),
     openFonts: () => asked.push('open:fonts'),
   };
+}
+
+function modeOf(value: unknown): Mode {
+  const modes: readonly Mode[] = ['normal', 'look', 'offline', 'running', 'failed'];
+  const found = modes.find((mode) => mode === value);
+  return found ?? 'normal';
+}
+
+function Toasts() {
+  const { notices, push, dismiss } = useToastStack<ToastNotice>();
+  useErrorToasts(push, dismiss);
+  return <ToastStack notices={notices} dismiss={dismiss} />;
 }
 
 function Panels() {
@@ -86,11 +137,12 @@ function Panels() {
             data-panel={String(panel.get('name'))}
             style={{ width: Number(panel.get('width') ?? 300), boxSizing: 'border-box', padding: 12, background: 'var(--bg-panel, #1b1b1b)', borderRadius: 8 }}
           >
-            <PackagesScreen host={host(panel.get('state'), { look: panel.get('look') === true })} />
+            <PackagesScreen host={host(panel.get('state'), modeOf(panel.get('mode')))} />
           </div>
         );
       })}
       <ConfirmHost />
+      <Toasts />
     </div>
   );
 }

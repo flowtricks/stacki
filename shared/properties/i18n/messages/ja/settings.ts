@@ -713,6 +713,9 @@ export const messages = {
   'settings.hosted.mcp.info':
     'MCPサーバーはプロジェクトの.mcp.jsonにあり、コンピューター上のエージェントが読み取ります。ホスト版Studioではまだ表示も編集もできません。',
   'settings.hosted.mcp.line': 'ホスト版Studioではまだ利用できません。Stacki Desktopを使用してください。',
+  'settings.hosted.packages.info':
+    'パッケージはサイトをビルドするコンピューターにインストールされます。Stacki Desktop で追加・更新・削除して公開し、Studio を再デプロイしてください。',
+  'settings.hosted.packages.line': 'ホスト版 Studio では使えません。Stacki Desktop を使ってください。',
   'settings.hosted.secrets.info':
     'シークレットはプロジェクトの.envファイルにあり、コミットされることはないため、ホスト版Studioでは読み取りも変更もできません。',
   'settings.hosted.secrets.line': 'ホスト版Studioでは利用できません。Stacki Desktopを使用してください。',

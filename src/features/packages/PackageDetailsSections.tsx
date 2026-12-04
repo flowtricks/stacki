@@ -10,6 +10,7 @@ import { globe as centralGlobe, server as centralServer, wand as centralWand } f
 import { FileTypeIcon } from '../../ui/ElementIcons';
 import { PlugIcon, TerminalIcon } from '../../ui/Icons';
 import TipAnchor from '../../ui/TipAnchor';
+import { PackagesHelp } from './helpTopics';
 import { GLOSSARY_KEYS, SEVERITY_KEYS, USE_KEYS, warningText } from './packagesText';
 import { plainDescription } from './plainDescription';
 import { HoverTip } from './StatusMark';
@@ -72,9 +73,14 @@ export function versionVerdict(row: Pick<Row, 'installed' | 'latest'>): Verdict 
   }
 }
 
-export function AboutSection({ row }: { readonly row: Row }) {
+/**
+ * What the package is for: Stacki's translated words first; else its README's opening paragraph, once the registry was
+ * asked (richer than the one-line description, and never shown beside it); else its own description.
+ */
+export function AboutSection({ row, readme }: { readonly row: Row; readonly readme: string | undefined }) {
   const translate = useTranslate();
-  const purpose = purposeOf(translate, row);
+  const known = purposeOf(translate, row);
+  const purpose = known !== undefined && !known.own ? known : readme !== undefined ? { text: readme, own: true } : known;
   return (
     <>
       {purpose === undefined ? (
@@ -102,19 +108,28 @@ export function VersionsSection({ row }: { readonly row: Row }) {
         <dd className="packages-fact-value">
           <span className="packages-mono">{row.installed === undefined ? translate('packages.notInstalledShort') : row.installed}</span>
         </dd>
-        <dt className="packages-fact-name">{translate('packages.fact.wanted')}</dt>
+        <dt className="packages-fact-name">
+          {translate('packages.fact.wanted')}
+          <PackagesHelp topic="range" />
+        </dt>
         <dd className="packages-fact-value">
           <span className="packages-mono">{row.wanted}</span>
         </dd>
         {newest !== undefined && (
           <>
-            <dt className="packages-fact-name">{translate('packages.fact.newest')}</dt>
+            <dt className="packages-fact-name">
+              {translate('packages.fact.newest')}
+              <PackagesHelp topic="updateKinds" />
+            </dt>
             <dd className="packages-fact-value" data-newer={verdict === 'small' || verdict === 'major' ? 'true' : 'false'}>
               <span className="packages-mono">{newest}</span>
             </dd>
           </>
         )}
-        <dt className="packages-fact-name">{translate('packages.fact.kept')}</dt>
+        <dt className="packages-fact-name">
+          {translate('packages.fact.kept')}
+          <PackagesHelp topic="dependency" />
+        </dt>
         <dd className="packages-fact-value" data-needed={row.section}>
           {row.section === 'dependencies' ? <SiteIcon size={12} /> : <BuildIcon size={12} />}
           <span>{translate(row.section === 'dependencies' ? 'packages.section.dependencies' : 'packages.section.devDependencies')}</span>
@@ -136,6 +151,7 @@ export function VersionsSection({ row }: { readonly row: Row }) {
       {row.warnings.map((warning) => (
         <span key={warningText(translate, warning)} className="packages-flag" data-warning={warning.kind}>
           {warningText(translate, warning)}
+          {(warning.kind === 'peer-missing' || warning.kind === 'peer-mismatch') && <PackagesHelp topic="peer" />}
         </span>
       ))}
     </>

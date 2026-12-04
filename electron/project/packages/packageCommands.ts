@@ -75,7 +75,7 @@ export function managerCommand(
   options: { readonly scripts: ScriptsChoice; readonly modernYarn: boolean },
 ): ManagerCommand {
   const targets = checkedTargets(action);
-  assert(targets.length <= PACKAGES_LIMITS.changeNamesMax, 'A change names a few packages');
+  assert(targets.length <= Math.max(PACKAGES_LIMITS.changeNamesMax, PACKAGES_LIMITS.updateCommandNamesMax), 'One command names a bounded number of packages');
   assert(
     targets.every((target) => !target.startsWith('-')),
     'A target can never be read as an option',

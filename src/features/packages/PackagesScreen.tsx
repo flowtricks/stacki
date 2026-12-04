@@ -1,12 +1,11 @@
-// The Packages screen (Settings > Packages), laid out as docs/packages-screen.md says: one status pill (its detail
-// is a popover), the manager's name, Add; then the packages as one-line rows in collapsible sections, with Add,
-// Update and Remove one at a time. Everything shown is read from the project's files; asking the
-// public registry (updates, search) and npm's advisory service (security) happens only after a one-time plain notice
-// per project on this computer. A change is reviewed first and then runs in the background — a save point, the
-// package manager with install scripts blocked, a test build, and everything put back if it fails — with its
-// progress in a status toast and its output here. Only one change runs at a time; Studio shows status only.
-// A package's details (where it is used, its versions, Update and Remove) open in a window of their own from its row,
-// or from a result in Add for a package already in the project (PackageDetailsDialog.tsx).
+// The Packages panel (Settings > Packages), laid out as docs/packages-panel.md says: it leads with the two things a
+// designer does here, "Add package" (the one blue button) and "Keep things up to date" (one status line and one
+// button, with the project's health one click away); then the packages, one line each, in sections by purpose; and
+// at the very end the package manager in plain words with its "?". Everything shown is read from the project's
+// files; asking the public registry (updates, search, a package's details) and npm's advisory service (security)
+// happens only after a one-time plain notice. A change is reviewed first (or, for small updates, runs at once with
+// Undo) and then runs in the background — a save point, the package manager with install scripts blocked, a test
+// build, and everything put back if it fails — with a progress row here and its output a click away.
 import { useEffect, useState } from 'react';
 import type { OnlineCheck, PackageChange, PackageRow, PackagesPlan, PackagesState, ScriptsChoice } from '../../../shared/properties/packages/packagesContract';
 import { packageManagerLabel } from '../../../shared/properties/packageManager';
@@ -18,20 +17,22 @@ import { box as centralBox, add as centralAdd } from '../../ui/central/centralGe
 import { confirmDialog } from '../../ui/ConfirmDialog';
 import { EmptyState } from '../../ui/EmptyState';
 import { reportErrorToast } from '../../ui/errorNotices';
-import { LogBlock } from '../../ui/LogBlock';
 import { Skeleton, SkeletonRows } from '../../ui/Skeleton';
 import TipAnchor from '../../ui/TipAnchor';
 import { healthChecks } from '../../../shared/properties/packages/healthChecks';
 import { AddPackageDialog } from './AddPackageDialog';
+import { helped, PackagesHelp, plain } from './helpTopics';
+import { JobProgress, OutputDialog } from './JobProgress';
+import { KeepUpToDate } from './KeepUpToDate';
 import { ChangeReviewDialog } from './PackageChangeReview';
-import { HealthSummary } from './HealthSummary';
 import { PackageDetailsDialog } from './PackageDetailsDialog';
 import { PackageList } from './PackageList';
 import { rowMarks } from './packageMarks';
-import { BLOCK_KEYS, JOB_KEYS, PACKAGES_ERROR_KEYS, PHASE_KEYS } from './packagesText';
+import { BLOCK_KEYS, PACKAGES_ERROR_KEYS } from './packagesText';
 import { hasSeenRegistryNotice, rememberRegistryNotice } from './registryNotice';
-import { HoverTip } from './StatusMark';
-import { usePackages, type PackagesScreen as Screen } from './usePackages';
+import { UpdateAllDialog } from './UpdateAllDialog';
+import { updateCandidates } from './updatePicks';
+import { usePackages } from './usePackages';
 import './packages.css';
 
 const PackagesIcon = centralIcon(centralBox);
@@ -40,6 +41,7 @@ const AddIcon = centralIcon(centralAdd);
 type Review =
   | { readonly kind: 'none' }
   | { readonly kind: 'add' }
+  | { readonly kind: 'update-all' }
   | { readonly kind: 'review'; readonly change: PackageChange; readonly scripts: ScriptsChoice; readonly plan: PackagesPlan | undefined };
 
 function madeLine(translate: Translator, state: PackagesState): string {
@@ -49,8 +51,8 @@ function madeLine(translate: Translator, state: PackagesState): string {
     : translate('packages.made', { manager, file: state.manager.lockfile });
 }
 
-/** The one quiet chip that says why the screen only looks, when it does; the reason is its tooltip. */
-function statusChip(
+/** Why the panel only looks, when it does: the footer's quiet chip, and the tooltip on every change it turns off. */
+function lookReason(
   translate: Translator,
   state: PackagesState,
   access: PackagesHost['access'],
@@ -71,10 +73,9 @@ function statusChip(
 function PackagesSkeleton() {
   return (
     <div className="packages-screen" aria-busy="true">
-      <div className="packages-top">
-        <Skeleton width="120px" height="24px" radius="999px" />
-      </div>
-      <SkeletonRows count={8} row={(width) => <Skeleton width={`${width}%`} height="28px" />} />
+      <Skeleton width="100%" height="28px" radius="6px" />
+      <Skeleton width="100%" height="58px" radius="8px" />
+      <SkeletonRows count={8} row={(width) => <Skeleton width={`${width}%`} height="24px" />} />
     </div>
   );
 }
@@ -110,35 +111,6 @@ async function askConsent(translate: Translator, check: OnlineCheck, state: Pack
   }
   rememberRegistryNotice(check);
   return true;
-}
-
-function JobBar({ screen }: { readonly screen: Screen }) {
-  const translate = useTranslate();
-  const job = screen.job?.job;
-  if (job === undefined) {
-    return undefined;
-  }
-  const subject = translate(JOB_KEYS[job.kind], { name: job.name });
-  const running = job.state === 'running';
-  return (
-    <div className="packages-job" data-job={job.state} aria-live="polite">
-      <div className="packages-job-head">
-        <span className="packages-job-title">
-          {running ? translate('packages.jobRunning', { subject, phase: translate(PHASE_KEYS[job.phase]) }) : translate('packages.jobFinished', { subject })}
-        </span>
-        {running && (
-          <button type="button" className="site-link" onClick={screen.cancel}>
-            {translate('packages.cancel')}
-          </button>
-        )}
-        <button type="button" className="site-link" aria-expanded={screen.outputOpen} onClick={() => screen.setOutputOpen(!screen.outputOpen)}>
-          {translate(screen.outputOpen ? 'packages.output.hide' : 'packages.output.show')}
-        </button>
-      </div>
-      {running && <Skeleton width="100%" height="4px" />}
-      {screen.outputOpen && <LogBlock text={screen.job?.log ?? ''} charsMax={16_000} label={translate('packages.output.label')} />}
-    </div>
-  );
 }
 
 export default function PackagesScreen({ host }: { readonly host: PackagesHost }) {
@@ -189,7 +161,7 @@ export default function PackagesScreen({ host }: { readonly host: PackagesHost }
         icon={<PackagesIcon size={18} />}
         title={translate('packages.loadFailed')}
         action={
-          <button type="button" onClick={screen.reload}>
+          <button type="button" {...plain('retry')} onClick={screen.reload}>
             {translate('packages.retry')}
           </button>
         }
@@ -197,7 +169,9 @@ export default function PackagesScreen({ host }: { readonly host: PackagesHost }
     );
   }
   const running = screen.job?.job?.state === 'running';
-  const canChange = host.access.kind === 'change' && state.block === undefined && state.canRun && state.packageFiles !== 'changed';
+  const reason = lookReason(translate, state, host.access);
+  // Why changes are off right now, for the tooltip on every control that would make one; undefined when they can run.
+  const changeBlocked = reason?.help ?? (running ? translate('packages.details.busy') : undefined);
   const online = async (check: OnlineCheck): Promise<void> => {
     const consent = check === 'updates' ? state.online.updates : state.online.security;
     if (consent !== 'allowed') {
@@ -222,54 +196,87 @@ export default function PackagesScreen({ host }: { readonly host: PackagesHost }
     }
     setReview({ kind: 'add' });
   };
+  // Small updates run at once: planned, then started on the plan's digest, with Undo in the toast when it ends.
+  const runNow = async (change: PackageChange): Promise<boolean> => {
+    const planned = await host.plan({ revision: state.revision, change, scripts: 'blocked' });
+    if (!planned.ok) {
+      reportErrorToast(translate(PACKAGES_ERROR_KEYS[planned.error.code]));
+      screen.reload();
+      return false;
+    }
+    return screen.start({ kind: 'change', request: { revision: state.revision, change, scripts: 'blocked' }, plan: planned.value.digest });
+  };
   const astro = state.packages.find((row) => row.name === 'astro');
   const checks = healthChecks(state);
+  const candidates = updateCandidates(state.packages);
   const anyAllowed = state.online.updates === 'allowed' || state.online.security === 'allowed';
-  const chip = statusChip(translate, state, host.access);
   const detailsRow = details === undefined ? undefined : state.packages.find((row) => row.name === details);
-  // Why the details window's Update and Remove are off, as their tooltip; undefined when they can run.
-  const changeBlocked = chip?.help ?? (running ? translate('packages.details.busy') : canChange ? undefined : translate('packages.statusOnlyHelp'));
+  const job = screen.job;
+  const addButton = (
+    <TipAnchor text={changeBlocked}>
+      <button
+        type="button"
+        className="primary packages-add"
+        data-action="add"
+        disabled={changeBlocked !== undefined}
+        {...plain('add')}
+        onClick={() => void addPackage()}
+      >
+        <AddIcon size={12} />
+        {translate('packages.lead.add')}
+      </button>
+    </TipAnchor>
+  );
   return (
     <div className="packages-screen" data-packages-screen="">
-      <div className="packages-top">
-        <HealthSummary
-          checks={checks}
-          checking={screen.checking}
-          made={madeLine(translate, state)}
-          actions={{
-            updateAstro:
-              canChange && !running && astro !== undefined ? (version) => openReview({ kind: 'update', name: 'astro', version }, 'blocked') : undefined,
-            checkUpdates: () => online('updates'),
-            turnOnSecurity: () => online('security'),
-            reveal: () => setReveal((count) => count + 1),
-            checkAll: anyAllowed ? () => void screen.checkOnline() : undefined,
-          }}
+      {state.packages.length > 0 && (
+        <div className="packages-lead">
+          {addButton}
+          <KeepUpToDate
+            checks={checks}
+            checking={screen.checking}
+            offline={screen.offline}
+            made={madeLine(translate, state)}
+            onReview={candidates.length === 0 ? undefined : () => setReview({ kind: 'update-all' })}
+            reviewBlocked={changeBlocked}
+            actions={{
+              updateAstro:
+                changeBlocked === undefined && astro !== undefined ? (version) => openReview({ kind: 'update', name: 'astro', version }, 'blocked') : undefined,
+              checkUpdates: () => online('updates'),
+              turnOnSecurity: () => online('security'),
+              reveal: () => setReveal((count) => count + 1),
+              checkAll: anyAllowed ? () => void screen.checkOnline() : undefined,
+            }}
+          />
+        </div>
+      )}
+      {job !== undefined && <JobProgress status={job} onDetails={() => screen.setOutputOpen(true)} onStop={screen.cancel} />}
+      {state.packages.length === 0 ? (
+        <EmptyState
+          icon={<PackagesIcon size={18} />}
+          title={translate(state.manifest === 'read' ? 'packages.empty.title' : 'packages.noManifest')}
+          description={translate('packages.empty.body')}
+          action={state.manifest === 'read' ? addButton : undefined}
         />
-        <HoverTip
-          title={madeLine(translate, state)}
-          help={`${translate('packages.madeHelp')} ${translate(state.usesComplete ? 'packages.list.help' : 'packages.list.helpPartial')}`}
-          className="packages-manager"
-        >
-          {packageManagerLabel(state.manager.manager)}
-        </HoverTip>
-        {chip !== undefined && (
-          <TipAnchor text={chip.help}>
-            <span className="packages-chip" tabIndex={0} data-chip="">
-              {chip.label}
+      ) : (
+        <PackageList state={state} project={host.project} reveal={reveal} onOpen={setDetails} />
+      )}
+      <div className="packages-foot" data-foot="">
+        <span className="packages-foot-made" dir="auto">
+          {madeLine(translate, state)}
+        </span>
+        <PackagesHelp topic={state.manager.lockfile === undefined ? 'manager' : 'lockfile'} />
+        {reason !== undefined && (
+          <TipAnchor text={reason.help}>
+            <span className="packages-chip" tabIndex={0} data-chip="" {...helped('manager')}>
+              {reason.label}
             </span>
           </TipAnchor>
         )}
-        {canChange && (
-          <button type="button" className="packages-add" disabled={running} onClick={() => void addPackage()}>
-            <AddIcon size={12} />
-            {translate('packages.add')}
-          </button>
-        )}
       </div>
-      <JobBar screen={screen} />
-      <PackageList state={state} project={host.project} reveal={reveal} onOpen={setDetails} />
       {detailsRow !== undefined && (
         <PackageDetailsDialog
+          host={host}
           row={detailsRow}
           marks={rowMarks(detailsRow, state.online.advisories)}
           online={state.online}
@@ -287,8 +294,17 @@ export default function PackagesScreen({ host }: { readonly host: PackagesHost }
           host={host}
           openFonts={host.openFonts}
           installed={new Set(state.packages.map((row) => row.name))}
+          offline={screen.offline}
           onReview={openReview}
           onShowInstalled={setDetails}
+          onClose={() => setReview({ kind: 'none' })}
+        />
+      )}
+      {review.kind === 'update-all' && (
+        <UpdateAllDialog
+          candidates={candidates}
+          onRun={runNow}
+          onReview={(change) => openReview(change, 'blocked')}
           onClose={() => setReview({ kind: 'none' })}
         />
       )}
@@ -297,7 +313,7 @@ export default function PackagesScreen({ host }: { readonly host: PackagesHost }
           change={review.change}
           scripts={review.scripts}
           plan={review.plan}
-          look={!canChange || running}
+          look={changeBlocked !== undefined}
           onScripts={(scripts) => setReview({ ...review, scripts, plan: undefined })}
           onCancel={() => setReview({ kind: 'none' })}
           onConfirm={async () => {
@@ -316,6 +332,7 @@ export default function PackagesScreen({ host }: { readonly host: PackagesHost }
           }}
         />
       )}
+      {screen.outputOpen && job !== undefined && <OutputDialog status={job} onClose={() => screen.setOutputOpen(false)} />}
     </div>
   );
 }

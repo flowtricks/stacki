@@ -25,6 +25,12 @@ const HOSTS: Readonly<Record<string, string>> = {
   'https://api.npmjs.org/': 'https://api.example.com/',
 };
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** The first publish date alone, from the package document's facts (its README summary is tested in registryFacts). */
+async function firstPublished(client: RegistryClient, name: string, now: number) {
+  const facts = await client.packument(name, now);
+  return facts.ok ? { ok: true, value: facts.value.created } : facts;
+}
 const NOW = Date.now();
 
 function json(response: http.ServerResponse, value: unknown, status = 200): void {
@@ -140,7 +146,7 @@ test('a slow registry is offline, never a hang; a redirect is refused and its ta
   assert.deepEqual(await client.search('slow'), { ok: false, error: 'offline' });
   assert.equal(slowAnswers.length, 1, 'the registry had not answered: the client gave up at its own deadline');
   assert.deepEqual(await client.search('away'), { ok: false, error: 'registry' });
-  assert.deepEqual(await client.firstPublished('moved', NOW), { ok: false, error: 'registry' });
+  assert.deepEqual(await firstPublished(client, 'moved', NOW), { ok: false, error: 'registry' });
   assert.deepEqual(
     seen.filter((each) => new URL(`http://${each}`).hostname === 'other.example.com'),
     [],
@@ -151,14 +157,14 @@ test('a slow registry is offline, never a hang; a redirect is refused and its ta
 test('the first publish date comes from the package document, with its edges', async (context) => {
   const seen: string[] = [];
   const client = new RegistryClient((await registry(context, seen)).fetcher);
-  const young = await client.firstPublished('young', NOW);
+  const young = await firstPublished(client, 'young', NOW);
   assert.ok(young.ok && young.value !== undefined && NOW - Date.parse(young.value) === 3 * DAY_MS);
-  assert.deepEqual(await client.firstPublished('old', NOW), { ok: true, value: '2015-03-01T00:00:00.000Z' });
-  assert.deepEqual(await client.firstPublished('future', NOW), { ok: true, value: undefined }, 'a date after now is unknown');
-  assert.deepEqual(await client.firstPublished('nodate', NOW), { ok: true, value: undefined });
-  assert.deepEqual(await client.firstPublished('wrongname', NOW), { ok: false, error: 'registry' });
-  assert.deepEqual(await client.firstPublished('bigdoc', NOW), { ok: true, value: undefined }, 'too large: a long history, never "very new"');
-  assert.deepEqual(await client.firstPublished('missing', NOW), { ok: false, error: 'registry' });
+  assert.deepEqual(await firstPublished(client, 'old', NOW), { ok: true, value: '2015-03-01T00:00:00.000Z' });
+  assert.deepEqual(await firstPublished(client, 'future', NOW), { ok: true, value: undefined }, 'a date after now is unknown');
+  assert.deepEqual(await firstPublished(client, 'nodate', NOW), { ok: true, value: undefined });
+  assert.deepEqual(await firstPublished(client, 'wrongname', NOW), { ok: false, error: 'registry' });
+  assert.deepEqual(await firstPublished(client, 'bigdoc', NOW), { ok: true, value: undefined }, 'too large: a long history, never "very new"');
+  assert.deepEqual(await firstPublished(client, 'missing', NOW), { ok: false, error: 'registry' });
   assert.ok(seen.includes('registry.example.com/young'), 'one request, for the package itself');
 });
 

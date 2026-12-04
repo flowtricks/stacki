@@ -38,6 +38,11 @@ export const INSTALLER_LIMITS = {
   snapshotBytesMax: 96 * 1024 * 1024,
   /** Files kept: package.json and six lockfile names, in the project and its workspace root. */
   snapshotFilesMax: 32,
+  /**
+   * Commands one install runs: "Update all" needs one per package.json section and version style (four), each split
+   * into commands of updateCommandNamesMax names.
+   */
+  commandsMax: 4 * Math.ceil(PACKAGES_LIMITS.updateNamesMax / PACKAGES_LIMITS.updateCommandNamesMax),
   /** Putting node_modules back after a failure. */
   restoreMsMax: PACKAGES_LIMITS.installMsMax,
 } as const satisfies Record<string, number>;
@@ -192,21 +197,40 @@ export async function restoreProject(context: InstallerContext, snapshot: Snapsh
 }
 
 /** Runs one manager action under a snapshot; on failure everything is put back (see the file's comment). */
-export async function runInstall(
+export function runInstall(
   context: InstallerContext,
   action: ManagerAction,
   options: { readonly scripts: ScriptsChoice; readonly signal: AbortSignal; readonly timeoutMs: number },
 ): Promise<InstallOutcome> {
+  return runInstalls(context, [action], options);
+}
+
+/**
+ * Runs several manager actions in order under one snapshot ("Update all": one command per package.json section and
+ * version style, since one npm command writes one of each). The time bound covers them all; when any fails, is
+ * cancelled or runs out of time, everything is put back to the snapshot taken before the first.
+ */
+export async function runInstalls(
+  context: InstallerContext,
+  actions: readonly ManagerAction[],
+  options: { readonly scripts: ScriptsChoice; readonly signal: AbortSignal; readonly timeoutMs: number },
+): Promise<InstallOutcome> {
   assert(options.timeoutMs > 0, 'An install has a time bound');
   assert(options.timeoutMs <= PACKAGES_LIMITS.installMsMax, 'An install stays within the stated bound');
+  assert(actions.length > 0, 'An install runs at least one command');
+  assert(actions.length <= INSTALLER_LIMITS.commandsMax, 'An install runs a bounded number of commands');
   const snapshot = takeSnapshot(context.root, context.homePath ?? os.homedir());
   if (snapshot === 'too-large' || snapshot === 'unreadable') {
     return { kind: 'refused', reason: snapshot };
   }
-  const command = commandFor(context, action, options.scripts);
+  const deadline = Date.now() + options.timeoutMs;
   try {
-    context.onLog(`> ${command.program} ${command.args.join(' ')}\n\n`);
-    await context.run(command.program, command.args, context.root, context.onLog, { signal: options.signal, timeoutMs: options.timeoutMs, env: command.env });
+    for (const action of actions) {
+      const command = commandFor(context, action, options.scripts);
+      const timeoutMs = Math.max(1, deadline - Date.now());
+      context.onLog(`> ${command.program} ${command.args.join(' ')}\n\n`);
+      await context.run(command.program, command.args, context.root, context.onLog, { signal: options.signal, timeoutMs, env: command.env });
+    }
     return { kind: 'done', snapshot };
   } catch (error: unknown) {
     const reason = failureOf(error, options.signal);

@@ -3,7 +3,8 @@
 // ran (off, on with no issues, on with issues, on but failed, each with its own time); packages are one-line rows
 // (logo, name, marks, version) whose purpose is a description, never on-screen text, with Markdown stripped; marks
 // have accessible names; "Needs attention" comes first and open; sections collapse and the choice is remembered per
-// project; the filter field appears only for a long list and narrows it; the arrow keys move between rows; an empty
+// project; the filter field appears only for a long list and narrows it; 3,000 packages are all listed, a window at a
+// time, and the last is reached by scrolling, the keyboard and search; the arrow keys move between rows; an empty
 // project, a project without a lockfile and a 400-package project all draw within bounds; no (i) marks remain.
 // A row opens a details window (a native modal dialog: focus inside, Escape and the close icon close it, focus back on
 // the row) whose foot keeps Update and Remove, with icons, outside the scrolling body; both still go through "Review
@@ -199,38 +200,42 @@ const click = (element) => act(async () => element.click());
 const sectionIds = () => all('[data-section]').map((section) => section.dataset.section);
 const openRows = (id) => all(`[data-section=${id}] [data-package]`).map((each) => each.dataset.package);
 
-test('one pill sums up health; the detail lists each check with its own state and time', async (context) => {
+const keep = () => one('[data-keep]');
+const openHealth = () => click(one('.packages-keep-more'));
+
+test('"Keep things up to date" says what the checks found in one line, and its "…" opens each check', async (context) => {
   await mount(context, busyState());
-  const pill = one('.packages-pill');
-  assert.equal(pill.dataset.tone, 'problem');
-  assert.equal(pill.textContent, '2 to look at', 'one short count, whatever the panel width');
-  assert.equal(
-    document.getElementById(pill.getAttribute('aria-describedby')).textContent,
-    '1 security issue · 1 update',
-    'the breakdown is its description and tooltip',
-  );
-  await click(pill);
+  assert.equal(keep().dataset.tone, 'problem');
+  assert.equal(one('[data-keep-words]').textContent, '1 security issue · 1 update');
+  const review = one('.packages-keep-action');
+  assert.equal(review.textContent, 'Review');
+  assert.ok(review.classList.contains('primary'), 'Review is the blue button while updates wait');
+  assert.equal(review.dataset.help, 'updateKinds');
+  await openHealth();
   const line = (id) => one(`.packages-health-popover [data-line=${id}]`);
   assert.match(line('security').textContent, /^Security1 security issue · Checked .+Show$/);
   assert.match(line('updates').textContent, /^Package updates1 package can be updated · Checked .+Show$/);
   assert.equal(line('astro').textContent, 'Astro 7.4.13Up to date');
   assert.ok(one('.packages-health-popover').textContent.includes('Check again'));
   assert.ok(one('.packages-health-popover').textContent.includes('npm · package-lock.json'));
-  assert.ok(!one('.packages-health-popover').textContent.includes('Last checked'), 'never a bare last-checked line');
 });
 
-test('security off, on with no issues, and on but failed each keep a visible line', async (context) => {
+test('not checked yet: Check; the health detail keeps the security line visible', async (context) => {
   await mount(context, state());
-  await click(one('.packages-pill'));
+  assert.equal(keep().dataset.keep, 'unchecked');
+  assert.equal(one('[data-keep-words]').textContent, 'Not checked yet');
+  assert.equal(one('.packages-keep-action').textContent, 'Check');
+  await openHealth();
   assert.equal(one('[data-line=security]').textContent, 'SecuritySecurity check is offTurn on');
   assert.equal(one('[data-line=updates]').textContent, 'Package updatesNot checkedCheck for updates');
-  assert.equal(one('.packages-pill').textContent, 'Nothing needs attention');
 });
 
-test('security on with no issues: a tick line and its own time; both checks clear makes "All good"', async (context) => {
+test('up to date: a calm line with its time; the security line keeps its own time', async (context) => {
   await mount(context, state({}, { updates: 'allowed', security: 'allowed', updatesCheckedAt: NOW - 3_600_000, securityCheckedAt: NOW - 120_000 }));
-  assert.equal(one('.packages-pill').textContent, 'All good');
-  await click(one('.packages-pill'));
+  assert.equal(keep().dataset.tone, 'calm');
+  assert.equal(one('[data-keep-words]').textContent, 'Up to date · 1 hour ago');
+  assert.equal(one('.packages-keep-action').textContent, 'Check again');
+  await openHealth();
   const security = one('[data-line=security]');
   assert.equal(security.dataset.tone, 'calm');
   assert.match(security.textContent, /^SecurityNo known security issues · Checked 2 minutes ago$/);
@@ -239,14 +244,15 @@ test('security on with no issues: a tick line and its own time; both checks clea
 
 test('security on but failed: "Security not checked", the last good time, and Try again', async (context) => {
   await mount(context, state({}, { security: 'allowed', securityCheckedAt: NOW - 120_000, securityFailed: true }));
-  await click(one('.packages-pill'));
+  await openHealth();
   assert.match(one('[data-line=security]').textContent, /^SecuritySecurity not checked · Last checked 2 minutes agoTry again$/);
 });
 
 test('rows are one line: logo, name, marks, version; the purpose is a description, stripped of Markdown', async (context) => {
   await mount(context, busyState());
-  assert.deepEqual(sectionIds(), ['attention', 'site', 'build']);
-  assert.deepEqual(openRows('attention'), ['tiny-lib', 'risky']);
+  assert.deepEqual(sectionIds(), ['astro', 'design', 'tools', 'other'], 'by purpose; nothing moves to a group of its own for a mark');
+  assert.deepEqual(openRows('design'), ['gsap']);
+  assert.ok(openRows('other').includes('risky') && openRows('other').includes('tiny-lib'));
   assert.deepEqual(
     [...one('[data-package=leftover] .packages-row-head').children].map((child) => child.className),
     ['brand-logo', 'packages-name', 'packages-marks', 'packages-version'],
@@ -338,7 +344,7 @@ test('the details window: the foot holds Update and Remove with their icons outs
   assert.ok(update.classList.contains('primary'));
   assert.ok(update.querySelector('[data-central-icon]'), 'Update wears its icon');
   assert.ok(remove.querySelector('[data-central-icon]'), 'Remove wears its icon');
-  assert.equal(foot.querySelector('[data-registry-link]').getAttribute('href'), 'https://www.npmjs.com/package/tiny-lib');
+  assert.equal(one('[data-links] [data-link=npm]').getAttribute('href'), 'https://www.npmjs.com/package/tiny-lib', 'the npm page is with the links in About');
   await click(update);
   await settle();
   assert.equal(dialog(), undefined, 'the details window left for the review');
@@ -392,13 +398,14 @@ test('Add: a result for a package already in the project opens its details windo
 
 test('sections collapse, and the choice is remembered for the project', async (context) => {
   const { project } = await mount(context, busyState());
-  await click(one('[data-section=site] .packages-section-head'));
-  assert.deepEqual(openRows('site'), []);
-  assert.equal(one('[data-section=site] .packages-section-head').getAttribute('aria-expanded'), 'false');
-  assert.equal(JSON.parse(localStorage.getItem(`stacki.packages.sections:${project}`)).site, false);
+  await click(one('[data-section=other] .packages-section-toggle'));
+  assert.deepEqual(openRows('other'), []);
+  assert.equal(one('[data-section=other] .packages-section-toggle').getAttribute('aria-expanded'), 'false');
+  assert.equal(JSON.parse(localStorage.getItem(`stacki.packages.sections:${project}`)).other, false);
   await mount(context, busyState(), project);
-  assert.deepEqual(openRows('site'), []);
-  assert.ok(openRows('build').length > 0);
+  assert.deepEqual(openRows('other'), []);
+  assert.ok(openRows('tools').length > 0);
+  assert.ok(one('[data-section=tools] [data-help-tip=tools] .prop-tip-icon'), 'every group heading has its "?"');
 });
 
 test('the filter shows for a long list only and narrows it, opening closed sections', async (context) => {
@@ -432,19 +439,64 @@ test('an empty project, a project without a lockfile, and 400 packages all draw 
     context,
     state({ manifest: 'missing', packages: [], astro: { installed: undefined, wanted: undefined, latest: undefined }, block: 'no-manifest' }),
   );
-  assert.equal(one('.packages-empty').textContent, 'No package.json');
+  assert.equal(one('.ui-empty-state-title').textContent, 'No package.json');
   assert.equal(one('[data-chip]').textContent, 'No package.json');
+  await mount(context, state({ packages: [] }));
+  assert.equal(one('.ui-empty-state-title').textContent, 'No packages yet');
+  const add = one('.ui-empty-state-action button.packages-add');
+  assert.ok(add && add.classList.contains('primary'), 'the empty card has the one blue Add package button');
+  assert.equal(one('[data-keep]'), undefined, 'nothing to keep up to date yet');
   await mount(context, state({ manager: { ...state().manager, lockfile: undefined, lockRead: 'missing' }, block: 'no-lockfile' }));
-  assert.equal(one('.packages-pill').textContent, '1 to look at');
-  await click(one('.packages-pill'));
+  assert.equal(one('[data-foot] .packages-foot-made').textContent, 'npm · no lockfile');
+  assert.equal(one('[data-foot] [data-help-tip]').dataset.helpTip, 'manager');
+  await openHealth();
   assert.ok(one('[data-line=manager-no-lockfile]'));
-  assert.ok(one('.packages-health-popover').textContent.includes('npm · no lockfile'));
-  const many = Array.from({ length: 400 }, (_, index) => row(`package-${index}`, { group: index % 2 === 0 ? 'site' : 'build' }));
-  await mount(context, state({ packages: many, packagesMore: 12 }));
-  assert.deepEqual(sectionIds(), ['site', 'build']);
+  const many = Array.from({ length: 400 }, (_, index) =>
+    row(`package-${index}`, { group: index % 2 === 0 ? 'site' : 'build', section: index % 2 === 0 ? 'dependencies' : 'devDependencies' }),
+  );
+  await mount(context, state({ packages: many }));
+  assert.deepEqual(sectionIds(), ['tools', 'other']);
   assert.equal(all('[data-package]').length, 0, 'long sections start closed');
   assert.ok(one('.packages-search'));
-  assert.equal(one('.packages-list > .packages-more').textContent, 'and 12 more packages');
+  assert.equal(one('.packages-more'), undefined, 'never "and N more": every package is listed');
+});
+
+test('3,000 packages: every one listed, drawn a window at a time; the last is reached by scrolling, the keyboard and search', async (context) => {
+  const count = 3000;
+  const many = Array.from({ length: count }, (_, index) => row(`package-${index}`));
+  const started = performance.now();
+  await mount(context, state({ packages: many }), `project-${Math.random()}`);
+  await click(one('[data-section=other] .packages-section-toggle'));
+  const elapsedMs = performance.now() - started;
+  const box = one('[data-virtual]');
+  assert.ok(box, 'a long list is drawn in its own window');
+  const drawn = () => all('[data-virtual] [data-package]').map((each) => each.dataset.package);
+  assert.ok(drawn().length > 0 && drawn().length < 80, `only a window of rows is in the page (${drawn().length})`);
+  assert.equal(one('[data-virtual] .packages-virtual-space').style.height, `${(count + 1) * 30}px`, 'the window is as tall as every package');
+  assert.ok(elapsedMs < 4000, `drawn in ${Math.round(elapsedMs)} ms`);
+  // Scrolled to the end, the last package is drawn.
+  await act(async () => {
+    box.scrollTop = (count + 1) * 30;
+    box.dispatchEvent(new dom.window.Event('scroll'));
+  });
+  assert.ok(drawn().includes('package-999'), 'names sort as text: package-999 is last');
+  // The keyboard walks the whole list: Home goes to the heading, End to the last row, focused.
+  const first = one('[data-virtual] [data-package] .packages-row-head');
+  first.focus();
+  await act(async () => first.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Home', bubbles: true })));
+  assert.equal(document.activeElement?.classList.contains('packages-section-toggle'), true, 'Home reaches the heading');
+  await act(async () => document.activeElement.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'End', bubbles: true })));
+  assert.equal(document.activeElement?.closest('[data-package]')?.dataset.package, 'package-999', 'End reaches the last package');
+  // Search finds one package among them all.
+  const field = one('.packages-search input');
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, 'value').set.call(field, 'package-2999');
+    field.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+  });
+  assert.deepEqual(
+    all('[data-package]').map((each) => each.dataset.package),
+    ['package-2999'],
+  );
 });
 
 // The Add a package dialog and the online checks, over a stand-in host whose answers the test controls.
@@ -609,7 +661,7 @@ test('turning the security check on from the detail shows its result there after
       return Promise.resolve({ ok: true, value: current });
     },
   });
-  await click(one('.packages-pill'));
+  await click(one('.packages-keep-more'));
   await click(one('[data-line=security] button'));
   await settle();
   const notice = one('[data-consent=security]');
