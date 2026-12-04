@@ -207,3 +207,82 @@ test('a loop over a list prop outlines nothing; the text props beside it still a
     'an item label with no field a click opens is not outlined',
   );
 });
+
+// Fernlow's SectionFaq: neither prop is passed, so both fall back to their defaults, and the heading reaches the template
+// through a frontmatter value worked out from it (`const title = … heading.replace(…, "$1<em>$2</em>")`, `set:html={title}`).
+// The intro was outlined and the heading was not: a template name that is a frontmatter value, not a prop, showed nothing.
+test('a defaulted heading worked out in the frontmatter (an italic last word) is outlined like the intro beside it', async () => {
+  const FAQ = '/site/src/components/sections/FaqDefaults.astro';
+  FILES[FAQ] = [
+    '---',
+    'const {',
+    '  heading = "Frequently asked questions",',
+    '  intro = "Quick answers to what pet owners ask us most.",',
+    '} = Astro.props;',
+    'const title = heading.includes("<em>")',
+    '  ? heading',
+    '  : heading.replace(/(\\s)(\\S+)$/, "$1<em>$2</em>");',
+    '---',
+    '<section class="section-faq">',
+    '  <h2 class="section-faq_title" set:html={title} />',
+    '  <p class="section-faq_intro">{intro}</p>',
+    '</section>',
+  ].join('\n');
+  // The schema carries each default, as the project scan reads it from the destructure.
+  COMPONENTS.push({
+    name: 'FaqDefaults',
+    path: FAQ,
+    schema: [
+      { ...field('heading'), default: 'Frequently asked questions' },
+      { ...field('intro'), default: 'Quick answers to what pet owners ask us most.' },
+    ],
+  });
+  const source = ['---', 'import FaqDefaults from "@/components/sections/FaqDefaults.astro";', '---', '<FaqDefaults />'].join('\n');
+  const page = parsed(source);
+  const tree = createTreeIndex(page.nodes);
+  const found = await canvasPropEdits(
+    { file: 'src/pages/index.astro', source, nodes: page.nodes, pathFor: (id) => tree.path(id) },
+    {
+      projectPath: ROOT,
+      file: PAGE,
+      nodes: page.nodes,
+      imports: page.imports,
+      components: COMPONENTS,
+      label: 'Component text',
+      relative: (file) => file.slice(ROOT.length + 1),
+      read: async (file) => (FILES[file] === undefined ? undefined : parsed(FILES[file])),
+      setProp: () => {},
+    },
+  );
+  const of = (prop) => found.filter((entry) => new RegExp(`(?:^|:)prop:[^:]+:${prop}:`).test(entry.target.key));
+  assert.equal(of('intro').length, 1, 'the defaulted intro is outlined');
+  const [heading] = of('heading');
+  assert.ok(heading, 'the defaulted heading is outlined too');
+  assert.equal(heading.target.from, 'prop', "it is the instance's prop text");
+  assert.equal(heading.target.path, heading.target.parent, 'outlined on the <h2> that shows it');
+  assert.match(heading.target.parent, /FaqDefaults\.astro\|/, 'the element the component writes');
+  assert.equal(heading.bound?.kind, 'blocked', 'worked out from the prop, so read-only on the canvas: Settings edits the prop');
+});
+
+test('a frontmatter value is a prop’s only when it reads exactly that one prop', () => {
+  const { derivedLocals } = loadRenderer('src/app/model/canvasPropSites.ts');
+  const props = new Set(['heading', 'intro']);
+  const propOf = (name) => (props.has(name) ? name : undefined);
+  const frontmatter = [
+    'const { heading = "A b", intro } = Astro.props;',
+    'const title = heading.includes("<em>")',
+    '  ? heading',
+    '  : heading.replace(/(\\s)(\\S+)$/, "$1<em>$2</em>");',
+    'const shown = title.trim();',
+    'const both = heading + intro',
+    'const label = "heading";',
+    'let count: number = 3;',
+  ].join('\n');
+  const derived = derivedLocals(frontmatter, propOf);
+  assert.equal(derived('title'), 'heading');
+  assert.equal(derived('shown'), 'heading', 'a value worked out from such a value is the same prop’s');
+  assert.equal(derived('both'), undefined, 'two props: nobody’s');
+  assert.equal(derived('label'), undefined, 'a quoted word reads no prop');
+  assert.equal(derived('count'), undefined);
+  assert.equal(derived('heading'), undefined, 'a prop itself is not a worked-out value');
+});

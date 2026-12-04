@@ -89,8 +89,11 @@ export interface PreviewRuntimeProps {
   readonly extraTrackPaths?: readonly string[] | undefined;
   /** A drag on the canvas, or one crossing into it; `reply` posts the editor's answer back to the frame. */
   readonly onCanvasDrag?: ((drag: CanvasDragMessage, reply: (message: unknown) => void) => void) | undefined;
-  /** Words printed from a prop were picked on the canvas: the app shows that prop's field (instance `scope`, prop `prop`). */
-  readonly onPickProp?: ((pick: { readonly scope: string; readonly prop: string }) => void) | undefined;
+  /**
+   * Words printed from a prop were picked on the canvas: the app shows that prop's field (instance `scope`, prop `prop`).
+   * Undefined when a pick of a prop's words was dropped (a click elsewhere on the canvas).
+   */
+  readonly onPickProp?: ((pick: { readonly scope: string; readonly prop: string } | undefined) => void) | undefined;
 }
 
 /** What a canvas click said besides its path: whether it landed outside the
@@ -930,7 +933,10 @@ function announcePickedProp(pickedPropRef: React.MutableRefObject<string | undef
   const scope = picked?.scope;
   const prop = picked?.prop;
   if (scope === undefined || prop === undefined) {
-    pickedPropRef.current = undefined;
+    if (pickedPropRef.current !== undefined) {
+      pickedPropRef.current = undefined;
+      props.onPickProp?.(undefined);
+    }
     return;
   }
   const identity = `${scope}\n${prop}`;
