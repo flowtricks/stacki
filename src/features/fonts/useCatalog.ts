@@ -47,7 +47,7 @@ export interface CatalogAccess {
 /** The toast for a failed download: an Adobe project that is not there says so in its own words. */
 function failureKey(request: CatalogRequest, code: FontErrorCode): MessageKey {
   if (request.catalog === 'adobe-kit' && code === 'not-found') {
-    return 'fontProviders.adobe.notFound';
+    return 'fontOrigins.adobe.notFound';
   }
   return FONT_ERROR_KEYS[code];
 }

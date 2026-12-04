@@ -29,8 +29,8 @@ export function AdobeProjectField({
   return (
     <div className="fonts-field">
       <span className="fonts-label">
-        <label htmlFor="fonts-adobe-project">{translate('fontProviders.adobe.project')}</label>
-        <InfoHint text={translate('fontProviders.adobe.projectHelp')} />
+        <label htmlFor="fonts-adobe-project">{translate('fontOrigins.adobe.project')}</label>
+        <InfoHint text={translate('fontOrigins.adobe.projectHelp')} />
       </span>
       <div className="fonts-inline-field">
         <input
@@ -43,7 +43,7 @@ export function AdobeProjectField({
           autoCapitalize="off"
           autoComplete="off"
           aria-invalid={invalid}
-          placeholder={translate('fontProviders.adobe.projectPlaceholder')}
+          placeholder={translate('fontOrigins.adobe.projectPlaceholder')}
           onChange={(event) => onChange(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === 'Enter' && valid) {
@@ -51,9 +51,9 @@ export function AdobeProjectField({
             }
           }}
         />
-        <TipAnchor text={valid ? undefined : translate('fontProviders.draft.project')}>
+        <TipAnchor text={valid ? undefined : translate('fontOrigins.draft.project')}>
           <button type="button" className="seo-button" disabled={!valid} onClick={onLoad}>
-            {translate('fontProviders.adobe.load')}
+            {translate('fontOrigins.adobe.load')}
           </button>
         </TipAnchor>
       </div>

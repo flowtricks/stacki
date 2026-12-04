@@ -91,7 +91,7 @@ export const PROVIDER_KEYS: Readonly<Record<FontProvider, MessageKey>> = {
   fontshare: 'fonts.provider.fontshare',
   adobe: 'fonts.provider.adobe',
   npm: 'fonts.provider.npm',
-  googleicons: 'fontProviders.provider.googleicons',
+  googleicons: 'fontOrigins.provider.googleicons',
   other: 'fonts.provider.other',
 };
 
@@ -159,6 +159,6 @@ export const DRAFT_KEYS: Readonly<Record<DraftProblem, MessageKey>> = {
   'no-files': 'fonts.draft.noFiles',
   'same-face': 'fonts.draft.sameFace',
   'no-weights': 'fonts.draft.noWeights',
-  project: 'fontProviders.draft.project',
-  package: 'fontProviders.draft.package',
+  project: 'fontOrigins.draft.project',
+  package: 'fontOrigins.draft.package',
 };

@@ -43,7 +43,7 @@ export const DESKTOP_ONLY_NAMESPACES = [
   'dialog',
   'dictation',
   'elements',
-  'fontProviders',
+  'fontOrigins',
   'formatting',
   'recovery',
   'siteHosting',

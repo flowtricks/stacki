@@ -33,7 +33,7 @@ export function ProviderField({ context, family }: { readonly context: CardConte
   const custom = family.provider === 'other';
   const logoOf = (provider: FontProvider) => <FontProviderLogo provider={provider} name={translate(PROVIDER_KEYS[provider])} />;
   const options = custom
-    ? [{ value: 'other', label: translate(PROVIDER_KEYS.other), icon: logoOf('other'), description: translate('fontProviders.custom') }]
+    ? [{ value: 'other', label: translate(PROVIDER_KEYS.other), icon: logoOf('other'), description: translate('fontOrigins.custom') }]
     : PROVIDER_ORDER.map((provider) => ({ value: provider, label: translate(PROVIDER_KEYS[provider]), icon: logoOf(provider) }));
   return (
     <div className="props-field fonts-choice-field" data-choice-field="provider" data-setting="provider">

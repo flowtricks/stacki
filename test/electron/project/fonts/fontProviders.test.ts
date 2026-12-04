@@ -90,21 +90,21 @@ test('each provider is written as Astro takes it and reads back as the same prov
 test('provider values written as code read as code, and Stacki leaves them alone', () => {
   const config = (provider: string, extra = ''): string =>
     `import { defineConfig, fontProviders } from 'astro/config';\nexport default defineConfig({\n  fonts: [{ name: 'A', cssVariable: '--font-a', provider: ${provider}${extra} }],\n});\n`;
-  assert.deepEqual(only(config('fontProviders.adobe({ id: process.env.ADOBE_ID })')).detail, { kind: 'code' });
+  assert.deepEqual(only(config('fontOrigins.adobe({ id: process.env.ADOBE_ID })')).detail, { kind: 'code' });
   assert.deepEqual(only(config("fontProviders.adobe({ id: ['abc1234', 'def5678'] })")).detail, { kind: 'adobe', projects: ['abc1234', 'def5678'] });
   assert.deepEqual(only(config("fontProviders.adobe({ id: 'NOT AN ID' })")).detail, { kind: 'code' });
-  assert.deepEqual(only(config('fontProviders.npm()')).detail, { kind: 'npm', package: undefined });
-  assert.deepEqual(only(config('fontProviders.npm()', ", options: { package: '@fontsource/inter', file: 'index.css' }")).detail, {
+  assert.deepEqual(only(config('fontOrigins.npm()')).detail, { kind: 'npm', package: undefined });
+  assert.deepEqual(only(config('fontOrigins.npm()', ", options: { package: '@fontsource/inter', file: 'index.css' }")).detail, {
     kind: 'npm',
     package: '@fontsource/inter',
   });
-  assert.deepEqual(only(config('fontProviders.npm({ remote: false }, extra)')).detail, { kind: 'code' });
-  assert.deepEqual(only(config('fontProviders.google({ odd: true })')).detail, { kind: 'code' });
-  const custom = only(config('fontProviders.custom()'));
+  assert.deepEqual(only(config('fontOrigins.npm({ remote: false }, extra)')).detail, { kind: 'code' });
+  assert.deepEqual(only(config('fontOrigins.google({ odd: true })')).detail, { kind: 'code' });
+  const custom = only(config('fontOrigins.custom()'));
   assert.equal(custom.provider, 'other');
   assert.deepEqual(custom.detail, { kind: 'code' });
   // Appending beside a code-valued Adobe entry keeps that entry byte for byte.
-  const before = config('fontProviders.adobe({ id: process.env.ADOBE_ID })');
+  const before = config('fontOrigins.adobe({ id: process.env.ADOBE_ID })');
   const after = appendFont(before, { ...BASE, cssVariable: '--font-b', name: 'Satoshi', provider: 'fontshare' });
   assert.ok(after.kind === 'written');
   assert.ok(after.text.includes('provider: fontProviders.adobe({ id: process.env.ADOBE_ID })'));

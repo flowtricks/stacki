@@ -63,7 +63,7 @@ export function PackagePicker({
   if (packages.kind === 'loading') {
     return (
       <div className="fonts-field" aria-busy="true">
-        <span className="fonts-label">{translate('fontProviders.package.package')}</span>
+        <span className="fonts-label">{translate('fontOrigins.package.package')}</span>
         <Skeleton width="100%" height="28px" />
       </div>
     );
@@ -72,17 +72,17 @@ export function PackagePicker({
   const addRow =
     openPackages === undefined ? undefined : (
       <button type="button" className="seo-button fonts-search-on" onClick={openPackages}>
-        {translate('fontProviders.package.add')}
+        {translate('fontOrigins.package.add')}
       </button>
     );
   if (packages.packages.length === 0) {
     return (
       <div className="fonts-field">
         <span className="fonts-label">
-          {translate('fontProviders.package.package')}
-          <InfoHint text={translate('fontProviders.package.packageHelp')} />
+          {translate('fontOrigins.package.package')}
+          <InfoHint text={translate('fontOrigins.package.packageHelp')} />
         </span>
-        <div className="seo-empty-line">{translate('fontProviders.package.none')}</div>
+        <div className="seo-empty-line">{translate('fontOrigins.package.none')}</div>
         {addRow}
       </div>
     );
@@ -92,18 +92,18 @@ export function PackagePicker({
     <>
       <div className="fonts-field">
         <span className="fonts-label">
-          {translate('fontProviders.package.package')}
-          <InfoHint text={translate('fontProviders.package.packageHelp')} />
+          {translate('fontOrigins.package.package')}
+          <InfoHint text={translate('fontOrigins.package.packageHelp')} />
         </span>
         <Dropdown<string>
-          ariaLabel={translate('fontProviders.package.package')}
+          ariaLabel={translate('fontOrigins.package.package')}
           value={packageName}
-          placeholder={translate('fontProviders.package.choose')}
+          placeholder={translate('fontOrigins.package.choose')}
           options={packages.packages.map((each) => ({
             value: each.name,
             label: each.name,
             icon: <PackageIcon />,
-            ...(each.installed ? {} : { description: translate('fontProviders.package.notInstalled'), dim: true }),
+            ...(each.installed ? {} : { description: translate('fontOrigins.package.notInstalled'), dim: true }),
           }))}
           optionLayout="stacked"
           onChange={onPackage}
@@ -113,14 +113,14 @@ export function PackagePicker({
       {chosen !== undefined && (
         <div className="fonts-field">
           <span className="fonts-label">
-            {translate('fontProviders.package.family')}
-            <InfoHint text={translate('fontProviders.package.familyHelp')} />
+            {translate('fontOrigins.package.family')}
+            <InfoHint text={translate('fontOrigins.package.familyHelp')} />
           </span>
           {families.length > 0 ? (
             <Dropdown<string>
-              ariaLabel={translate('fontProviders.package.family')}
+              ariaLabel={translate('fontOrigins.package.family')}
               value={family}
-              placeholder={translate('fontProviders.package.chooseFamily')}
+              placeholder={translate('fontOrigins.package.chooseFamily')}
               options={families.map((each) => ({ value: each.family, label: each.family }))}
               onChange={(name) => onFamily(families.find((each) => each.family === name) ?? name)}
             />
@@ -129,7 +129,7 @@ export function PackagePicker({
               type="text"
               value={family}
               maxLength={100}
-              aria-label={translate('fontProviders.package.family')}
+              aria-label={translate('fontOrigins.package.family')}
               placeholder={translate('fonts.online.familyPlaceholder')}
               onChange={(event) => onFamily(event.target.value)}
             />

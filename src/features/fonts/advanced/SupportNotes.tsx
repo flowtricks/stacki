@@ -13,7 +13,7 @@ export function UnknownSupport<T>({ offer }: { readonly offer: Offer<T> }) {
   }
   return (
     <span className="fonts-helper fonts-support-unknown" data-support="unknown">
-      {translate('fontProviders.support.unknown')}
+      {translate('fontOrigins.support.unknown')}
     </span>
   );
 }
@@ -39,7 +39,7 @@ export function UnsupportedValues({
   return (
     <div className="fonts-unsupported" role="list" data-unsupported="">
       {items.map((item) => {
-        const why = translate('fontProviders.support.missing', { name: item.name });
+        const why = translate('fontOrigins.support.missing', { name: item.name });
         return (
           <div key={item.key} className="fonts-unsupported-row" role="listitem" data-unsupported-value={item.key}>
             <TipAnchor text={why}>
@@ -49,11 +49,11 @@ export function UnsupportedValues({
             </TipAnchor>
             <span className="fonts-unsupported-name">{item.name}</span>
             {editable && (
-              <TipAnchor text={translate('fontProviders.support.remove', { name: item.name })}>
+              <TipAnchor text={translate('fontOrigins.support.remove', { name: item.name })}>
                 <button
                   type="button"
                   className="fonts-icon-button"
-                  aria-label={translate('fontProviders.support.remove', { name: item.name })}
+                  aria-label={translate('fontOrigins.support.remove', { name: item.name })}
                   data-remove-unsupported={item.key}
                   onClick={() => onRemove(item.key)}
                 >

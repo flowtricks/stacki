@@ -67,7 +67,7 @@ function Results({
             onClick={() => onPick(family)}
           >
             <span className="fonts-result-name">{family.family}</span>
-            <span className="seo-muted fonts-result-meta">{metaOf(family, translate('fontProviders.freeCommercial'))}</span>
+            <span className="seo-muted fonts-result-meta">{metaOf(family, translate('fontOrigins.freeCommercial'))}</span>
           </button>
         ))}
       </div>
@@ -153,7 +153,7 @@ export function CatalogPicker({
               text={translate('fonts.online.listDate', { date: formatDate(new Date(load.catalog.fetchedMs), { dateStyle: 'medium' }) })}
               className="seo-muted fonts-list-date"
             >
-              {translate('fontProviders.fromProvider', { provider })}
+              {translate('fontOrigins.fromProvider', { provider })}
             </TipAnchor>
           </>
         )

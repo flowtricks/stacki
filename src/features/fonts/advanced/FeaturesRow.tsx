@@ -55,7 +55,7 @@ export function FeaturesRow({ setting, editable, version, send, end, support }: 
           value: info.tag,
           label: translate(info.name),
           group: translate(FEATURE_GROUP_KEYS[info.group]),
-          ...(offer.kind === 'unknown' ? { hint: translate('fontProviders.support.mayNot') } : {}),
+          ...(offer.kind === 'unknown' ? { hint: translate('fontOrigins.support.mayNot') } : {}),
         }))}
         codeOf={(tag) => tag}
         searchable
