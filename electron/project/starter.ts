@@ -46,6 +46,9 @@ type OnLog = (text: string) => void;
 // A scaffolder only downloads a template, so a run this long has stalled, and the wizard
 // cannot be closed while it waits.
 const RUN_TIMEOUT_MS = 5 * 60 * 1000;
+// How long a stopped run may take to end its tree before the stop settles anyway; `taskkill /T /F` ends one in well
+// under a second, so this only bounds a process that will not die.
+const STOPPED_WAIT_MS = 10_000;
 /** The message of the error a stopped run rejects with, so a caller can tell a cancel from a failure. */
 export const RUN_CANCELLED = 'The command was cancelled.';
 
@@ -82,15 +85,39 @@ const run = (cmd: string, args: readonly string[], cwd: string, onLog?: OnLog, o
     }
     const child = proc;
     const timeoutMs = options.timeoutMs ?? RUN_TIMEOUT_MS;
-    const timer = setTimeout(() => {
-      stopProcessTree(child);
-      reject(new Error(`${path.basename(cmd)} ${args[0] ?? ''} took over ${Math.round(timeoutMs / 60000)} minutes and was stopped.`));
-    }, timeoutMs);
-    // Cancel stops the whole process tree and settles at once; the `exit` that follows is then ignored by the promise.
-    const cancel = (): void => {
+    // A stopped run settles only once its tree has let go of the folder, or after STOPPED_WAIT_MS at most. Why: the
+    // caller puts the folder back next (a package change restores node_modules), and on Windows a process that
+    // `taskkill` is still ending keeps its working folder and open files locked (EBUSY), and may still write.
+    let stopping: Error | undefined;
+    let closed = false;
+    child.once('close', () => {
+      closed = true;
+    });
+    const stop = (reason: Error): void => {
       clearTimeout(timer);
+      if (stopping !== undefined) {
+        return;
+      }
+      stopping = reason;
+      if (closed) {
+        reject(reason);
+        return;
+      }
       stopProcessTree(child);
-      reject(new Error(RUN_CANCELLED));
+      const settle = setTimeout(() => reject(reason), STOPPED_WAIT_MS);
+      // `close` comes after `exit`, once every process that inherited the output pipes (the tree under a shell) has
+      // ended, so it is the moment nothing of the run is left.
+      child.once('close', () => {
+        clearTimeout(settle);
+        reject(reason);
+      });
+    };
+    const timer = setTimeout(() => {
+      stop(new Error(`${path.basename(cmd)} ${args[0] ?? ''} took over ${Math.round(timeoutMs / 60000)} minutes and was stopped.`));
+    }, timeoutMs);
+    // Cancel stops the whole process tree; the `exit` that follows is then ignored by the promise.
+    const cancel = (): void => {
+      stop(new Error(RUN_CANCELLED));
     };
     if (options.signal?.aborted === true) {
       cancel();
@@ -125,7 +152,9 @@ const run = (cmd: string, args: readonly string[], cwd: string, onLog?: OnLog, o
     });
     proc.on('exit', (code) => {
       clearTimeout(timer);
-      if (code === 0) {
+      if (stopping !== undefined) {
+        // The stop settles the promise, once the tree has closed.
+      } else if (code === 0) {
         resolve(tail);
       } else {
         reject(new Error(`${cmd} ${args[0] ?? ''} exited with code ${code}.\n\n${tail}`));

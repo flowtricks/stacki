@@ -8,7 +8,8 @@
 // built file by file (a stand-in installed Astro), driven through the service Desktop calls, with the whole folder
 // compared before and after, a journal in a temporary folder, and file ports that fail or crash on chosen steps.
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -22,6 +23,7 @@ import type { FontChangeRequest } from '#dist/shared/properties/fonts/fontChange
 import type { FontPlan, FontsResult, FontsState } from '#dist/shared/properties/fonts/fontsContract.js';
 import { woff2 } from '../../../helpers/fontFiles.ts';
 import { testFontService } from '../../../helpers/fontServiceHost.ts';
+import { waitFor } from '../../../helpers/waitFor.js';
 
 const ALL = { fonts: true, code: true, assets: true };
 
@@ -642,39 +644,67 @@ test('recovery leaves a file edited since the crash alone, and Keep as it is for
 
 /**
  * Makes the system refuse to delete any file in `folder`, while files stay readable, and returns the undo. macOS and
- * Linux refuse through the folder's mode. Windows ignores a folder's mode, so there the files get a deny entry for
- * Everyone (S-1-1-0) on the specific right DE (delete) and the folder one on DC (delete child); a deny entry outranks
- * the runner's administrator rights. Not the simple right D: icacls maps it to DELETE with SYNCHRONIZE, and every
- * open asks for SYNCHRONIZE, so the font could no longer be read and the change kept it instead of deleting it.
+ * Linux refuse through the folder's mode. Windows ignores a folder's mode, so there another process holds every file
+ * open for reading and lets others only read (FileShare.Read): the way Windows refuses to delete a file in use, as a
+ * font viewer or a virus scanner holds it. Not an ACL deny entry: it held on one runner image and not on the next
+ * (1.4.25, Check run 47370249586, where the probe was deleted), because an elevated runner's privileges can pass an
+ * ACL, and no privilege passes another process's sharing mode.
  */
-function refuseDeletion(folder: string): () => void {
+async function refuseDeletion(folder: string): Promise<() => Promise<void>> {
   if (process.platform === 'win32') {
-    execFileSync('icacls', [folder, '/deny', '*S-1-1-0:(DC)'], { stdio: 'ignore' });
-    for (const name of fs.readdirSync(folder)) {
-      execFileSync('icacls', [path.join(folder, name), '/deny', '*S-1-1-0:(DE)'], { stdio: 'ignore' });
-    }
-    return () => execFileSync('icacls', [folder, '/remove:d', '*S-1-1-0', '/T'], { stdio: 'ignore' });
+    return holdFilesOpen(folder);
   }
   fs.chmodSync(folder, 0o555);
-  return () => fs.chmodSync(folder, 0o755);
+  return async () => fs.chmodSync(folder, 0o755);
 }
 
-test('a font file the system will not delete stops the change and nothing is left changed', () => {
+/** Windows only: a PowerShell process opens each file in `folder` with share mode Read until its input ends. */
+async function holdFilesOpen(folder: string): Promise<() => Promise<void>> {
+  assert.equal(folder.includes("'"), false, 'the folder is quoted for PowerShell with single quotes');
+  const script = [
+    `$held = @(Get-ChildItem -LiteralPath '${folder}' -File | ForEach-Object { [System.IO.File]::Open($_.FullName, 'Open', 'Read', 'Read') })`,
+    "[Console]::Out.WriteLine('held ' + $held.Count)",
+    '[Console]::Out.Flush()',
+    '[void][Console]::In.ReadLine()',
+    '$held | ForEach-Object { $_.Dispose() }',
+  ].join('; ');
+  const holder = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], { stdio: ['pipe', 'pipe', 'inherit'], windowsHide: true });
+  const exited = once(holder, 'exit');
+  let output = '';
+  holder.stdout.on('data', (chunk: Buffer) => {
+    output += chunk.toString('utf8');
+  });
+  const count = fs.readdirSync(folder).length;
+  await waitFor({
+    what: 'PowerShell holding the font files open',
+    read: () => {
+      assert.equal(holder.exitCode ?? undefined, undefined, `the holder ended early: ${output}`);
+      return output;
+    },
+    until: (text: string) => text.includes(`held ${count}`),
+  });
+  return async () => {
+    holder.stdin.end('\n');
+    await exited;
+  };
+}
+
+test('a font file the system will not delete stops the change and nothing is left changed', async () => {
   const root = project({ 'src/assets/fonts/refusal-probe.txt': 'probe\n' });
   const folder = path.join(root, 'src/assets/fonts');
   const service = testFontService({ port: plainFontPort, journal: fileJournal(journalFolder()) });
   const state = read(service, root);
   const before = contents(root);
-  const allow = refuseDeletion(folder);
+  const allow = await refuseDeletion(folder);
   try {
     // The system really refuses deletion and still lets the files be read, or this test proves nothing: a font that
     // cannot be read is kept by the plan, never deleted, and the change would succeed.
-    assert.throws(() => fs.rmSync(path.join(folder, 'refusal-probe.txt')), /EPERM|EACCES/);
+    assert.throws(() => fs.rmSync(path.join(folder, 'refusal-probe.txt')), /EPERM|EACCES|EBUSY/);
     assert.equal(fs.readFileSync(path.join(folder, 'refusal-probe.txt'), 'utf8'), 'probe\n', 'the probe stays readable');
     assert.ok(fs.readFileSync(path.join(folder, 'inter-400.woff2')).length > 0, 'the font stays readable');
     assert.equal(code(service.change(root, { kind: 'remove', revision: state.revision, cssVariable: '--font-inter', deleteFiles: true }, ALL)), 'filesystem');
   } finally {
-    allow();
+    await allow();
   }
   assert.deepEqual(contents(root), before);
 });

@@ -215,7 +215,8 @@ export function standInSite(
         // Already writable, or gone.
       }
     }
-    fs.rmSync(parent, { recursive: true, force: true });
+    // Bounded retries: Windows reports EBUSY for a moment while an ended stand-in's handles close.
+    fs.rmSync(parent, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   });
   return {
     root,
