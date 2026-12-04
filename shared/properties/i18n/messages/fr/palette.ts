@@ -130,6 +130,7 @@ export const messages = {
   'palette.preview.needsProps': 'Nécessite une valeur pour : {names}. Ouvrez une instance dans une page pour l’afficher.',
   'palette.preview.noFile': 'Ce composant n’a aucun fichier que l’aperçu peut charger.',
   'palette.preview.noServer': 'Le serveur de développement du projet n’est pas lancé.',
+  'palette.preview.headOnly': 'Ajoute au <head>, rien à afficher',
   'palette.preview.rendered': 'Le composant n’a rien affiché.',
   'palette.preview.retry': 'Essayer avec des données d’exemple',
   'palette.preview.silent':

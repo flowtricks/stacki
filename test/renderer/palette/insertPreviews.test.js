@@ -651,12 +651,12 @@ test('an answer makes the card live; another window cannot; a stored picture sho
     assert.ok(stage().querySelector('.insert-live iframe') === first, 'the card shows the frame that answered: the component, live');
     assert.equal(first.getAttribute('sandbox'), 'allow-scripts allow-same-origin', 'its scripts run, as on the page');
     assert.equal(stage().querySelector('iframe.insert-snapshot-frame') ?? undefined, undefined, 'no still picture under a live one');
-    // The frame gone (the parking place dropped it): a new frame loads, and the card stays its background until it
-    // answers. The stored picture is never shown first, so nothing swaps or jumps when the live component arrives.
+    // The frame gone (the parking place dropped it): the card has shown its component, so it keeps its last good render
+    // while a new frame loads, and never goes back to blank.
     first.remove();
     await view.remount();
     await view.reveal();
-    assert.equal(view.cards()[0].querySelector('iframe.insert-snapshot-frame') ?? undefined, undefined, 'no still picture while a live one loads');
+    assert.ok(view.cards()[0].querySelector('iframe.insert-snapshot-frame'), 'a card that rendered keeps its last render');
     // The three loading places are taken by the other cards: each answers, and the card's new frame starts.
     for (let turn = 0; turn < 8 && producers().every((frame) => !frame.getAttribute('src').includes('c=Hero')); turn++) {
       const waiting = producers().find((frame) => frame.closest('.insert-snapshot[data-live="false"]') !== null);
@@ -666,7 +666,7 @@ test('an answer makes the card live; another window cannot; a stored picture sho
     const second = producers().find((frame) => frame.getAttribute('src').includes('c=Hero'));
     assert.ok(second !== undefined && second !== first, 'a new frame loads in the card');
     assert.equal(stage().getAttribute('data-live'), 'false', 'a frame that has not answered is not shown');
-    assert.ok(stage().querySelector('.insert-pending'));
+    assert.equal(stage().querySelector('.insert-pending') ?? undefined, undefined, 'never blank');
     // That render fails: the card keeps its stored picture, and it is all the card will show.
     await send(view, second, { type: 'avb:component-preview', status: 'empty', reason: 'Threw: gone' });
     const picture = view.cards()[0].querySelector('iframe.insert-snapshot-frame');
@@ -937,4 +937,81 @@ test('the highlight ring is drawn inside the card, so the scrolling grid cannot 
   assert.match(ring, /box-shadow: inset 0 0 0 2px/);
   assert.match(ring, /pointer-events: none/, 'the ring never takes the pointer from the live preview');
   assert.doesNotMatch(css, /\.insert-item\.insert-card\.highlight \.insert-surface \{[^}]*box-shadow: 0 0 0/, 'no outer ring to be clipped');
+});
+
+// Scrolling a card into view must never show it large and then snap it down: it stays its background until its frame
+// has answered and the card knows its own size, and the frame's viewport keeps the height its page was laid out in.
+test('a card is shown only once fitted, and its frame keeps the viewport height it was measured in', async () => {
+  const view = await setup({ components: mixed() });
+  try {
+    await view.act(() => view.observers.show(view.cards()[0], true));
+    const [first] = producers();
+    const stage = () => view.cards()[0].querySelector('.insert-snapshot');
+    const slotHeight = () => stage().querySelector('.insert-live').style.height;
+    const before = slotHeight();
+    await send(view, first, tileMessage());
+    assert.equal(stage().getAttribute('data-live'), 'false', 'answered but not yet sized: not shown at full size');
+    assert.ok(stage().querySelector('.insert-pending'), 'it waits as its background');
+    await view.act(() => view.observers.size(stage(), 360));
+    assert.equal(stage().getAttribute('data-live'), 'true', 'sized and answered: shown, fitted');
+    assert.notEqual(stage().querySelector('.insert-live').style.transform, 'none');
+    assert.equal(slotHeight(), before, "the frame's viewport did not shrink to the component when it answered");
+    assert.equal(before, '800px');
+  } finally {
+    await view.finish();
+  }
+});
+
+// A real project's snapshots carry their pictures as data, a megabyte or more each, and the in-memory store keeps only
+// its byte budget of them. A card whose snapshot that budget dropped lost its place and went blank while its live frame
+// still drew the component. The place is kept apart from the picture, so a rendered card never goes back to blank.
+test('a live card stays shown when the memory budget drops its stored picture', async () => {
+  const components = Array.from({ length: 12 }, (_, at) => section(`S${String(at).padStart(2, '0')}`));
+  const view = await setup({ components });
+  try {
+    await view.reveal();
+    const big = '<p>' + 'x'.repeat(2_900_000) + '</p>';
+    const stage = (at) => view.cards()[at].querySelector('.insert-snapshot');
+    for (let turn = 0; turn < 12; turn++) {
+      const waiting = producers().find((frame) => frame.closest('.insert-snapshot[data-live="false"]') !== null && frame.dataset.answered !== 'true');
+      if (waiting === undefined) {
+        break;
+      }
+      await send(view, waiting, tileMessage('a'.repeat(28), big));
+    }
+    // Scrolling: the first cards leave the screen and come back, and the grid draws again.
+    for (const visible of [false, true]) {
+      await view.act(() => view.observers.show(view.cards()[0], visible));
+    }
+    // The twelve sections; Astro's own <Image> and <Picture> follow them, with no file to preview.
+    const shown = view
+      .cards()
+      .slice(0, 12)
+      .map((_, at) => stage(at).getAttribute('data-live'));
+    assert.deepEqual(
+      shown,
+      Array.from({ length: 12 }, () => 'true'),
+      'every answered card is shown, the first ones too',
+    );
+    assert.notEqual(stage(0).querySelector('.insert-live').style.transform, 'none', 'and still fitted');
+  } finally {
+    await view.finish();
+  }
+});
+
+test('a head-only component says so quietly, with no error and no retry', async () => {
+  const view = await setup({ components: mixed() });
+  try {
+    await view.reveal();
+    const [first] = producers();
+    await send(view, first, { type: 'avb:component-preview', status: 'empty', reason: 'Head only: the component adds to <head>.' });
+    const note = view.cards()[0].querySelector('.insert-surface-note');
+    assert.equal(note.querySelector('.insert-surface-note-text').textContent, 'Adds to <head>, nothing to show');
+    assert.ok(!note.textContent.includes("Couldn't render"), 'not an error');
+    assert.equal(note.querySelector('button') ?? undefined, undefined, 'no retry: sample data cannot change it');
+    assert.ok(note.querySelector('.insert-surface-note-icon svg'), 'the component icon');
+    assert.equal(view.cards()[0].querySelector('.insert-snapshot').getAttribute('style') ?? undefined, undefined, "the card keeps the app's surface");
+  } finally {
+    await view.finish();
+  }
 });

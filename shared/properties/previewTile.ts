@@ -14,6 +14,8 @@ export type TileUnavailable =
   | { readonly kind: 'threw'; readonly message: string }
   | { readonly kind: 'client-only' }
   | { readonly kind: 'rendered-nothing' }
+  /** It renders only what goes in <head> (meta, links, title): nothing to draw, and nothing wrong. */
+  | { readonly kind: 'head-only' }
   | { readonly kind: 'timeout' }
   | { readonly kind: 'too-large' };
 
@@ -179,6 +181,7 @@ function checkedReason(reason: TileUnavailable): TileUnavailable {
     case 'no-file':
     case 'client-only':
     case 'rendered-nothing':
+    case 'head-only':
     case 'timeout':
     case 'too-large':
       return reason;
@@ -231,6 +234,9 @@ export function readPageReason(text: string): TileUnavailable {
   }
   if (/^Threw: /.test(text)) {
     return { kind: 'threw', message: text.slice('Threw: '.length) || text };
+  }
+  if (/^Head only\b/.test(text)) {
+    return { kind: 'head-only' };
   }
   if (/client-only/i.test(text)) {
     return { kind: 'client-only' };

@@ -153,6 +153,7 @@ export const messages = {
   'palette.preview.needsProps': 'Нужно значение для: {names}. Откройте экземпляр на странице, чтобы увидеть предпросмотр.',
   'palette.preview.noFile': 'У этого компонента нет файла, который может загрузить предпросмотр.',
   'palette.preview.noServer': 'Dev-сервер проекта не запущен.',
+  'palette.preview.headOnly': 'Добавляет в <head>, показывать нечего',
   'palette.preview.rendered': 'Компонент ничего не отрисовал.',
   'palette.preview.retry': 'Попробовать с примерными данными',
   'palette.preview.silent':

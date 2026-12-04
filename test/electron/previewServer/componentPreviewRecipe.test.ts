@@ -38,7 +38,9 @@ import {
   RECIPE_LIMITS,
 } from '#dist/electron/previewServer/componentPreviewRecipe.js';
 import { componentPreviewInputs } from '#dist/electron/previewServer/componentPreview.js';
-import { parseComponentDefaults } from '#dist/shared/properties/componentDefaults.js';
+import { parseComponentDefaults, resolveComponentRecipeTree } from '#dist/shared/properties/componentDefaults.js';
+import { starterDefaults } from '#dist/shared/properties/componentStarterDefaults.js';
+import { defaultSlotInline, parsePropSchema, parseSlots } from '#dist/electron/parse/astroParser.js';
 
 const card = `---
 interface Props { title?: string; tone?: 'light' | 'dark'; }
@@ -512,4 +514,58 @@ test('issue #127: the dev server loads the preview of a component whose first in
     assert.equal(Reflect.get(loaded.slot, 'kind'), 'recipe', `${slides} slides render through the recipe node`);
     assert.deepEqual(Reflect.get(loaded.slot, 'files'), ['src/components/Card.astro', 'src/components/Button.astro']);
   }
+});
+
+// The insert palette's card draws what inserting the component writes. With no saved recipes an insert uses the
+// starter recipes (a ButtonWrapper holds a Button, a ContentWrapper a Heading, a Paragraph and a ButtonWrapper), so the
+// card's render input is that recipe, never the first page instance (a "GET STARTED" button beside a dropdown).
+test('the card renders the insert recipe: the starters without a saved file, the saved recipe with one', (context) => {
+  const root = project(context);
+  const sources: Record<string, string> = {
+    'src/components/Heading.astro': `---\ninterface Props { tag?: string; }\n---\n<h2><slot /></h2>`,
+    'src/components/Paragraph.astro': `---\n---\n<p><slot /></p>`,
+    'src/components/Dropdown.astro': `---\ninterface Props { label?: string; }\n---\n<details><summary>{Astro.props.label}</summary><slot /></details>`,
+    'src/components/ButtonWrapper.astro': `---\n---\n<div class="button-wrapper"><slot /></div>`,
+    'src/components/ContentWrapper.astro': `---\n---\n<div class="content-wrapper"><slot /></div>`,
+    'src/pages/example.astro': `---\nimport ContentWrapper from '../components/ContentWrapper.astro';\nimport ButtonWrapper from '../components/ButtonWrapper.astro';\nimport Button from '../components/Button.astro';\nimport Dropdown from '../components/Dropdown.astro';\n---\n<ContentWrapper><p>STACK</p><ButtonWrapper><Button label="GET STARTED" /><Dropdown label="Dropdown">Some text</Dropdown></ButtonWrapper></ContentWrapper>`,
+  };
+  for (const [relative, source] of Object.entries(sources)) {
+    fs.writeFileSync(path.join(root, relative), source);
+  }
+  const files = ['Button', 'Card', 'Section', 'Heading', 'Paragraph', 'Dropdown', 'ButtonWrapper', 'ContentWrapper'].map(
+    (name) => `src/components/${name}.astro`,
+  );
+  // The catalog an insert resolves with: each component's file, props and slots.
+  const catalog = files.map((file) => {
+    const source = fs.readFileSync(path.join(root, file), 'utf8');
+    return {
+      file,
+      name: path.basename(file, '.astro'),
+      props: parsePropSchema(source).map((field) => field.name),
+      slots: parseSlots(source),
+      slotText: defaultSlotInline(source),
+    };
+  });
+  const insertNode = (file: string, config: unknown) => {
+    const resolved = resolveComponentRecipeTree(file, parseComponentDefaults(config), catalog);
+    assert.ok(resolved.ok, 'the insert recipe resolves');
+    return previewRecipeNode(resolved.value.recipe, resolved.value.nodes - 1);
+  };
+  for (const file of ['src/components/ButtonWrapper.astro', 'src/components/ContentWrapper.astro']) {
+    const card = inputs(root, file).slot;
+    assert.deepEqual(Reflect.get(Object(card), 'node'), insertNode(file, starterDefaults(catalog)), `${file}: the card is the starter insert`);
+    assert.ok(!JSON.stringify(card).includes('GET STARTED'), `${file}: not the page instance`);
+    assert.ok(!JSON.stringify(card).includes('Dropdown.astro'), `${file}: no dropdown from the page`);
+  }
+  // A saved recipe is what an insert writes, and so what the card draws.
+  const saved = {
+    version: 1,
+    components: { 'src/components/ButtonWrapper.astro': { children: [{ component: 'src/components/Button.astro', props: { label: 'Book now' } }] } },
+  };
+  fs.mkdirSync(path.join(root, '.stacki'), { recursive: true });
+  fs.writeFileSync(path.join(root, '.stacki/components.json'), JSON.stringify(saved));
+  assert.deepEqual(
+    Reflect.get(Object(inputs(root, 'src/components/ButtonWrapper.astro').slot), 'node'),
+    insertNode('src/components/ButtonWrapper.astro', saved),
+  );
 });

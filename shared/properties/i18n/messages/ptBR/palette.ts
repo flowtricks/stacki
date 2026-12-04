@@ -127,6 +127,7 @@ export const messages = {
   'palette.preview.needsProps': 'Precisa de um valor para: {names}. Abra uma instância em uma página para visualizá-lo.',
   'palette.preview.noFile': 'Este componente não tem um arquivo que a prévia possa carregar.',
   'palette.preview.noServer': 'O servidor de desenvolvimento do projeto não está em execução.',
+  'palette.preview.headOnly': 'Adiciona ao <head>, nada para mostrar',
   'palette.preview.rendered': 'O componente não renderizou nada.',
   'palette.preview.retry': 'Tentar com dados de exemplo',
   'palette.preview.silent': 'A página de prévia carregou, mas não renderizou o componente; ele pode ter gerado um erro. Abra-o em uma página para ver o erro.',

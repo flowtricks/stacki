@@ -131,6 +131,7 @@ export const messages = {
   'palette.preview.needsProps': 'נדרש ערך עבור: {names}. יש לפתוח instance בדף כדי להציג אותו בתצוגה מקדימה.',
   'palette.preview.noFile': 'לרכיב הזה אין קובץ שהתצוגה המקדימה יכולה לטעון.',
   'palette.preview.noServer': 'שרת הפיתוח של הפרויקט אינו פועל.',
+  'palette.preview.headOnly': 'מוסיף ל-<head>, אין מה להציג',
   'palette.preview.rendered': 'הרכיב לא רינדר דבר.',
   'palette.preview.retry': 'ניסיון עם נתוני דוגמה',
   'palette.preview.silent': 'דף התצוגה המקדימה נטען אך לא רינדר את הרכיב. ייתכן שנזרקה שגיאה. יש לפתוח אותו בדף כדי לראות את השגיאה.',

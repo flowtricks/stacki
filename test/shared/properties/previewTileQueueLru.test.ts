@@ -55,6 +55,8 @@ test('the happy path and the failure path', () => {
 test('the page reason becomes a typed reason', () => {
   assert.deepEqual(readPageReason('Preview needs data for: a, b. Open an instance.'), { kind: 'needs-props', names: ['a', 'b'] });
   assert.deepEqual(readPageReason('Threw: boom'), { kind: 'threw', message: 'boom' });
+  assert.deepEqual(readPageReason('Head only: the component adds to <head>.'), { kind: 'head-only' });
+  assert.deepEqual(readPageReason('Headings rendered nothing'), { kind: 'rendered-nothing' }, 'only the page reason names it');
   assert.deepEqual(readPageReason('This is client-only'), { kind: 'client-only' });
   assert.deepEqual(readPageReason('The component rendered nothing.'), { kind: 'rendered-nothing' });
 });

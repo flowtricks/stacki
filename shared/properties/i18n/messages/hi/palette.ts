@@ -126,6 +126,7 @@ export const messages = {
   'palette.preview.needsProps': 'इनके लिए मान चाहिए: {names}। प्रीव्यू देखने के लिए किसी पेज पर इंस्टेंस खोलें।',
   'palette.preview.noFile': 'इस कंपोनेंट की कोई फ़ाइल नहीं है जिसे प्रीव्यू लोड कर सके।',
   'palette.preview.noServer': 'प्रोजेक्ट डेव सर्वर नहीं चल रहा है।',
+  'palette.preview.headOnly': '<head> में जोड़ता है, दिखाने को कुछ नहीं',
   'palette.preview.rendered': 'कंपोनेंट ने कुछ रेंडर नहीं किया।',
   'palette.preview.retry': 'नमूना डेटा के साथ आज़माएँ',
   'palette.preview.silent': 'प्रीव्यू पेज लोड हुआ पर कंपोनेंट रेंडर नहीं हुआ; शायद उसमें त्रुटि आई। त्रुटि देखने के लिए उसे किसी पेज पर खोलें।',

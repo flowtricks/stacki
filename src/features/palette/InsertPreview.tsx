@@ -31,6 +31,9 @@ export interface InsertPreviewSource {
   readonly projectKey: string | undefined;
 }
 
+/** The height a card's frame is laid out at, as the producer's own frames are (FRAME_CONTAINER_STYLE): 800 px. */
+const LIVE_VIEWPORT_HEIGHT = 800;
+
 /** The tiles whose live component has been shown once this session: they appear without the fade a first one gets. */
 const shownTiles = new Set<string>();
 
@@ -65,7 +68,12 @@ export function InsertPreviewSurface({
   }
   const note =
     state.kind === 'unavailable' ? (
-      <PreviewNote icon={icon} reason={state.reason} onRetry={store === undefined ? undefined : () => store.retry(id)} />
+      <PreviewNote
+        icon={icon}
+        reason={state.reason}
+        // A head-only component has nothing to draw whatever the data: no retry to offer.
+        onRetry={store === undefined || state.reason.kind === 'head-only' ? undefined : () => store.retry(id)}
+      />
     ) : undefined;
   return (
     <div className="insert-surface insert-surface-card">
@@ -77,6 +85,8 @@ export function InsertPreviewSurface({
         name={component.name}
         projectKey={projectKey}
         ready={tileView(state) === 'picture'}
+        // A card that says why it has nothing keeps the app's own surface, so its words and button read on it.
+        painted={note === undefined}
         onGesture={onGesture}
       />
       {note}
@@ -98,6 +108,7 @@ function TileStage({
   name,
   projectKey,
   ready,
+  painted,
   onGesture,
 }: {
   readonly id: string;
@@ -107,6 +118,7 @@ function TileStage({
   readonly name: string;
   readonly projectKey: string | undefined;
   readonly ready: boolean;
+  readonly painted: boolean;
   readonly onGesture: ((gesture: ComponentPreviewGesture) => void) | undefined;
 }) {
   const translate = useTranslate();
@@ -125,15 +137,13 @@ function TileStage({
     return () => setLiveSlot(projectKey, id, undefined);
   }, [projectKey, id]);
   useLiveGestures(slot, onGesture);
-  const live = ready && projectKey !== undefined && hasAnsweredFrame(projectKey, id);
-  useEffect(() => {
-    if (live) {
-      shownTiles.add(id);
-    }
-  }, [live, id]);
-  const still = !live && held !== undefined && (devURL === undefined || store?.fellBack(id) === true);
-  // The live frame keeps the place its first answer gave it: what a hover or a later settle changes never moves it.
-  const placement = still || held === undefined ? held : (store?.placement(id) ?? held);
+  const answered = ready && projectKey !== undefined && hasAnsweredFrame(projectKey, id);
+  // A still picture where nothing live comes (no server, a failed render), and for a card that has shown its component
+  // and lost its frame: a card that has rendered keeps its last good render and never goes back to blank.
+  const still = !answered && held !== undefined && (devURL === undefined || store?.fellBack(id) === true || shownTiles.has(id));
+  // The live frame keeps the place its first answer gave it: what a hover or a later settle changes never moves it. It
+  // is kept apart from the stored picture, which the memory budget may drop while the frame still shows.
+  const placement = still ? held : (store?.placement(id) ?? held);
   const box = placement?.box;
   const fill = placement?.paint.fill ?? store?.commonFill();
   const fit = size === undefined || box === undefined ? undefined : fitSnapshot(box, size);
@@ -141,15 +151,25 @@ function TileStage({
   const scheme = placement?.paint.scheme ?? 'normal';
   const placed =
     fit === undefined || box === undefined
-      ? { width: 1200, height: 800, transform: 'none', colorScheme: scheme }
+      ? { width: 1200, height: LIVE_VIEWPORT_HEIGHT, transform: 'none', colorScheme: scheme }
       : {
           width: 1200,
-          height: box.top + box.height,
+          // The frame's viewport keeps the height the page was measured in: shrinking it to the component's box when
+          // the frame answered re-laid out every viewport-sized rule (100svh, vh type) and the card snapped from large to
+          // small as it faded in. Only a component reaching below it makes it taller.
+          height: Math.max(LIVE_VIEWPORT_HEIGHT, Math.ceil(box.top + box.height)),
           transform: `translate(${-box.left * fit.scale}px, ${-box.top * fit.scale}px) scale(${fit.scale})`,
           // A frame whose document says another color-scheme than the frame element is painted opaque by the
           // browser: a dark site's button drew over a black box. The frame takes the page's scheme.
           colorScheme: scheme,
         };
+  // Shown only once it is fitted: a frame with no tile size yet would draw at full size and then snap down.
+  const live = answered && fit !== undefined;
+  useEffect(() => {
+    if (live) {
+      shownTiles.add(id);
+    }
+  }, [live, id]);
   const clip =
     fit === undefined || box === undefined
       ? { left: 0, top: 0, width: '100%', height: '100%' }
@@ -163,7 +183,7 @@ function TileStage({
       data-fade={fades}
       // The component's own band colour, else its page's, fills the whole card; one not known yet takes the colour most
       // of the project's cards have, so the background is the same before the component arrives as after.
-      style={fill === undefined || fill === 'transparent' ? undefined : { background: fill }}
+      style={!painted || fill === undefined || fill === 'transparent' ? undefined : { background: fill }}
     >
       <div className="insert-snapshot-clip" style={clip}>
         {still && held !== undefined && fit !== undefined && (
@@ -250,6 +270,8 @@ export function unavailableText(reason: TileUnavailable, translate: Translator):
       return translate('palette.preview.clientOnly');
     case 'rendered-nothing':
       return translate('palette.preview.rendered');
+    case 'head-only':
+      return translate('palette.preview.headOnly');
     case 'timeout':
       return translate('palette.preview.timeout');
     case 'too-large':
@@ -270,6 +292,9 @@ export function noteText(reason: TileUnavailable, explained: string, translate: 
     case 'no-server':
     case 'no-file':
       return translate('palette.preview.unavailable');
+    case 'head-only':
+      // Not a failure: a head-only component has nothing to draw, and says so plainly.
+      return explained;
     case 'threw':
       return translate('palette.preview.couldNotRender', { reason: reason.message });
     case 'needs-props':

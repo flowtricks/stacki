@@ -172,6 +172,7 @@ export const messages = {
   'palette.preview.needsProps': 'يحتاج إلى قيمة لـ: {names}. افتح نسخة في صفحة لمعاينته.',
   'palette.preview.noFile': 'لا يوجد لهذا المكوّن ملف تستطيع المعاينة تحميله.',
   'palette.preview.noServer': 'خادم تطوير المشروع غير قيد التشغيل.',
+  'palette.preview.headOnly': 'يضيف إلى <head>، لا شيء لعرضه',
   'palette.preview.rendered': 'لم يعرض المكوّن أي شيء.',
   'palette.preview.retry': 'جرّب ببيانات نموذجية',
   'palette.preview.silent': 'تم تحميل صفحة المعاينة لكنها لم تعرض المكوّن؛ ربما حدث خطأ. افتحه في صفحة لرؤية الخطأ.',

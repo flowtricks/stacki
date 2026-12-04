@@ -130,6 +130,7 @@ export const messages = {
   'palette.preview.needsProps': 'Şunun için bir değer gerekiyor: {names}. Önizlemek için bir sayfada bir örneği açın.',
   'palette.preview.noFile': 'Bu bileşenin önizlemenin yükleyebileceği bir dosyası yok.',
   'palette.preview.noServer': 'Proje geliştirme sunucusu çalışmıyor.',
+  'palette.preview.headOnly': '<head> içine ekler, gösterilecek bir şey yok',
   'palette.preview.rendered': 'Bileşen hiçbir şey oluşturmadı.',
   'palette.preview.retry': 'Örnek verilerle dene',
   'palette.preview.silent': 'Önizleme sayfası yüklendi ama bileşeni oluşturmadı; hata vermiş olabilir. Hatayı görmek için bir sayfada açın.',

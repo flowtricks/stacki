@@ -169,8 +169,8 @@ function tagsOfKey(catalog: Messages, key: string): readonly string[] {
 
 // Plain text that shows markup on purpose. The navigator search hint lists the `<tag>` selector as the person types
 // it and is drawn as a plain tooltip, never through translateRich, so it must keep `<tag>` in every language (the tag
-// comparison below still holds that) but cannot be rich text.
-const PLAIN_TEXT_WITH_MARKUP = new Set(['structure.search.hint']);
+// comparison below still holds that) but cannot be rich text. The palette's head-only card names `<head>` the same way.
+const PLAIN_TEXT_WITH_MARKUP = new Set(['structure.search.hint', 'palette.preview.headOnly']);
 
 test('rich messages keep exactly English’s tags in every language, and parse as rich text', async () => {
   for (const namespace of namespacesOf('en')) {
