@@ -43,7 +43,7 @@ buildSync({
 });
 const mdx = require(output);
 
-function open(body, options = { mdx: true }) {
+function open(body, options = { format: 'mdx' }) {
   const parsed = mdx.parseMarkdown(body, { extensions: 'gfm', ...options });
   const host = document.createElement('div');
   host.innerHTML = mdx.editableHTML(mdx.markdownHTML(parsed), document).html;
@@ -69,7 +69,7 @@ test('an MDX body reads components as blocks and braces as expressions, and an u
 });
 
 test('plain Markdown reads none of it: braces are text and a capitalised tag is kept', () => {
-  const editor = open('Hi {name}.\n\n<Card />\n', { mdx: false });
+  const editor = open('Hi {name}.\n\n<Card />\n', { format: 'md' });
   assert.equal(editor.host.querySelectorAll('.stacki-mdx-expression, pre.stacki-mdx-component').length, 0);
   assert.equal(editor.host.querySelector('p').textContent, 'Hi {name}.');
   assert.equal(write(editor), 'Hi {name}.\n\n<Card />\n');

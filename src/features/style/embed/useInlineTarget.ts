@@ -18,7 +18,7 @@
 // read is shown read-only, with the controls disabled.
 
 import { useTranslate, useTranslateDescribed } from '../../../lib/i18n/useTranslate';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { assert } from '../../../../shared/core/assert';
 import { readInlineStyle } from '../../../../shared/engine/inlineStyle';
 import type { StyleDeclaration } from '../../../../shared/engine/intent';
@@ -571,11 +571,12 @@ function useForgetHeldWrite(heldRef: { current: HeldInlineWrite | undefined }, n
 // state, it was one commit behind the host: on a switch the next element's first frame
 // showed the previous element's inline style (its colour, its letter spacing) in the
 // fields. StylePanel publishes the host before this renders, so the read is current; the
-// subscription re-renders for host changes that arrive without a render of the panel.
+// subscription re-renders for host changes that arrive without a render of the panel, and only
+// when the selected node itself changed: this hook sits in the panel's root, and re-rendering it
+// on every host change (two per page edit, more for the canvas's reports) drew the whole panel
+// again each time (docs/perf/edit-latency.md, "Panel redraws").
 function useSelectedHostNode(): HostNode | undefined {
-  const [, bump] = useState(0);
-  useEffect(() => onHostChange(() => bump((count) => count + 1)), []);
-  return readSelectedNode();
+  return useSyncExternalStore(onHostChange, readSelectedNode);
 }
 
 function readSelectedNode(): HostNode | undefined {

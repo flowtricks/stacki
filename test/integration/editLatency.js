@@ -78,6 +78,7 @@ async function orchestrate() {
   const cpuRate = Number(argument('--cpu', '1'));
   const only = argument('--only', '');
   const profileRun = process.argv.includes('--profile');
+  const rendersRun = process.argv.includes('--renders');
   const label = argument('--label', `${size}-cpu${cpuRate}`);
   // The renderer at an earlier commit (soakLaunch.js exportRendererTree), so a before-and-after pair can run from one tree.
   const rendererRevision = argument('--renderer-revision', '');
@@ -91,6 +92,7 @@ async function orchestrate() {
       label,
       only,
       profile: profileRun,
+      renders: rendersRun,
       rendererSite: 'own',
       ...(rendererRevision === '' ? {} : { rendererRevision }),
     },
@@ -193,7 +195,8 @@ async function runInElectron({ window, project, options }) {
   console.log(`# app pid ${window.webContents.mainFrame.osProcessId}; frames: ${processes.join(', ')}`);
   console.log(`# ${options.label}: ${fs.statSync(pagePath).size} bytes of source, ${elements} rendered elements`);
   // The renderer's edit trace is read at module load: turn it on and load the app again.
-  await driver.evaluate(`localStorage.setItem('stacki.trace', 'edits'); 0`);
+  // `--renders` also turns on the panel render trace (src/lib/renderTrace.tsx): React's Profiler around each panel.
+  await driver.evaluate(`localStorage.setItem('stacki.trace', ${jsLiteral(options.renders ? 'edits renders' : 'edits')}); 0`);
   window.webContents.reload();
   await sleep(1500);
   await driver.waitForApp();
@@ -278,14 +281,19 @@ async function runInElectron({ window, project, options }) {
     return 0;
   }
   const results = {};
+  // Per action, per run: each panel's renders and React time (`--renders`).
+  const panelRuns = {};
   const runAll = async () => {
     const actions = options.only ? options.only.split(',') : ACTIONS;
     for (const action of actions) {
       results[action] = [];
       for (let run = 0; run < options.runs; run += 1) {
-        const marks = await measure(driver, mainMarks, action, run);
+        const marks = await measure(driver, mainMarks, action, run, options);
         if (marks !== undefined) {
           results[action].push(marks);
+          if (options.renders) {
+            panelRuns[action] = [...(panelRuns[action] ?? []), marks.panels];
+          }
         }
         // Back to the page as it was, outside the measurement.
         await restore(driver, action, run);
@@ -329,6 +337,10 @@ async function runInElectron({ window, project, options }) {
     const table = stageTable(runs, stages);
     report.actions[action] = { table, runs };
     console.log(`\n## ${options.label}: ${action} (${runs.length} runs)\n${markdownTable(table)}`);
+    if (options.renders) {
+      report.actions[action].panels = panelTable(panelRuns[action] ?? []);
+      console.log(`\n### ${options.label}: ${action}, panel renders\n${panelMarkdown(report.actions[action].panels)}`);
+    }
   }
   fs.writeFileSync(path.join(options.outDirectory, `${options.label}-report.json`), JSON.stringify(report, undefined, 2));
   return 0;
@@ -546,7 +558,7 @@ const CONTENT_FIELD = `[...document.querySelectorAll('.embed-editor_root [conten
 const optionFinder = (value) =>
   `[...document.querySelectorAll('.dd-popup .dd-option')].find((e) => e.querySelector('.dd-option-label') && e.querySelector('.dd-option-label').textContent.trim() === ${jsLiteral(value)}) || undefined`;
 
-async function measure(driver, mainMarks, action, run) {
+async function measure(driver, mainMarks, action, run, options) {
   console.log(`# ${action} run ${run}`);
   await driver.canvasEvaluate(CANVAS_PROBE);
   console.log('# probe in');
@@ -566,6 +578,9 @@ async function measure(driver, mainMarks, action, run) {
   }
   await driver.canvasEvaluate(`window.__latCanvas.arm(${jsLiteral(expected(action, run))}); window.__latCanvas.take(); 0`);
   await driver.evaluate(`(async () => { const m = await import('/src/lib/editTrace.ts'); m.editTrace.finish(); m.editTrace.begin(${jsLiteral(action)}); })()`);
+  if (options.renders) {
+    await driver.evaluate('window.stackiRenderTrace.take(); 0');
+  }
   console.log('# armed');
   mainMarks.splice(0);
   const input = performance.timeOrigin + performance.now();
@@ -587,10 +602,11 @@ async function measure(driver, mainMarks, action, run) {
     mainMarks.push(...canvas);
     await driver.sleep(QUIET_MS);
   }
+  const panels = options.renders ? panelsSince(await driver.evaluate('window.stackiRenderTrace.take()'), input) : undefined;
   const trace = await driver.evaluate(
     `(async () => { const m = await import('/src/lib/editTrace.ts'); const run = m.editTrace.finish(); return run ? run.stages : []; })()`,
   );
-  const marks = { input };
+  const marks = { input, ...(panels === undefined ? {} : { panels }) };
   for (const entry of [...trace, ...mainMarks]) {
     if (entry.at === undefined && entry.atMs !== undefined) {
       entry.at = entry.atMs;
@@ -618,6 +634,41 @@ async function restore(driver, action, run) {
   await driver.menu('CmdOrCtrl+Z', 'undo');
   await driver.sleep(1500);
   await driver.settle();
+}
+
+// Each panel's renders after the input, and React's time in them: `{ [panel]: { renders, ms } }`.
+function panelsSince(taken, input) {
+  const panels = {};
+  for (const render of taken.renders) {
+    if (render.atMs < input) {
+      continue;
+    }
+    const entry = panels[render.panel] ?? { renders: 0, ms: 0 };
+    panels[render.panel] = { renders: entry.renders + 1, ms: entry.ms + render.durationMs };
+  }
+  return panels;
+}
+
+// Per panel across runs: renders p50 / max and React time p50 / p95 (nearest rank).
+function panelTable(runs) {
+  const names = [...new Set(runs.flatMap((run) => Object.keys(run)))].sort();
+  const rank = (values, percent) => {
+    const sorted = [...values].sort((left, right) => left - right);
+    return sorted[Math.max(0, Math.ceil((percent / 100) * sorted.length) - 1)] ?? 0;
+  };
+  return names.map((panel) => {
+    const renders = runs.map((run) => run[panel]?.renders ?? 0);
+    const ms = runs.map((run) => run[panel]?.ms ?? 0);
+    return { panel, rendersP50: rank(renders, 50), rendersMax: Math.max(...renders), msP50: Math.round(rank(ms, 50)), msP95: Math.round(rank(ms, 95)) };
+  });
+}
+
+function panelMarkdown(rows) {
+  const lines = ['| Panel | Renders p50 (max) | React ms p50 / p95 |', '|---|---|---|'];
+  for (const row of rows) {
+    lines.push(`| ${row.panel} | ${row.rendersP50} (${row.rendersMax}) | ${row.msP50} / ${row.msP95} |`);
+  }
+  return lines.join('\n');
 }
 
 module.exports = { runInElectron, pageSource };

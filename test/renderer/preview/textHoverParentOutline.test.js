@@ -134,10 +134,11 @@ function cardLook(selected, picked, pointerOnWords, hoverPath = '0.3') {
   return [...markup.matchAll(/class="(node-outline (?:hover|sel)[^"]*)"/g)].map((match) => match[1]).filter((name) => !name.includes('text-mark'));
 }
 
-test('matrix: the Card selected, pointer on its words: the selected outline and tag stay, no fill, no second outline', () => {
+test('matrix: the Card selected, pointer on its words: the selected outline and tag stay, with the context fill, no second outline', () => {
   const drawn = cardLook('0.3', false, true);
   assert.equal(drawn.length, 1, drawn.join(' | '));
-  assert.match(drawn[0], /^node-outline sel component$/);
+  // The pointer is inside the Card, so it keeps its faded context fill (ownerContextFill.test.js).
+  assert.match(drawn[0], /^node-outline sel component context-fill$/);
 });
 
 test('matrix: pointer on the words, the Card is the field around them whatever is selected', () => {

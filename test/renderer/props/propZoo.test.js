@@ -282,7 +282,8 @@ const SPEC = {
   RecordProp: {
     props: {
       labels: expectProp('attrs', 'AttributeControl', { required: true }),
-      totals: expectProp('attrs', 'AttributeControl', { default: '{ a: 1, b: 2 }' }),
+      // A Record of numbers is named fields holding numbers (ShapeValueField.tsx), not attributes, which are words.
+      totals: expectProp('other', 'ShapeControl', { default: '{ a: 1, b: 2 }' }),
     },
   },
   RenamedDestructure: { props: { title: text({ default: 'Untitled' }), class: expectProp('string', 'ClassControl') } },
@@ -303,7 +304,8 @@ const SPEC = {
   TwoOptionUnion: { props: { align: choice(['left', 'right'], { default: 'left' }), theme: choice(['light', 'dark']) } },
   TypeAliasProps: { props: { title: text({ required: true }), subtitle: text({ default: 'Sub' }), level: number({ default: 2 }) } },
   TypeAliasWithExtendsTag: { hasRest: true, extendsTag: 'button', props: { label: text({ required: true }) } },
-  UnknownAnyProps: { props: { data: code(), payload: setInCode(), thing: setInCode() } },
+  // `object` is named fields built by hand (ShapeValueField.tsx); unknown and any stay code.
+  UnknownAnyProps: { props: { data: code(), payload: setInCode(), thing: expectProp(undefined, 'ShapeControl') } },
 };
 
 // Aspects that fall short today, keyed `Component.prop.aspect` (or

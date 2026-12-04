@@ -27,16 +27,18 @@ export interface SettingsRowProps {
   /** What sits under the control: chips, a value as written. */
   readonly below?: ReactNode;
   readonly attributes?: SettingsRowAttributes;
+  /** Draws the label inside the caller's own wrapper (a set value's blue label with its reset menu). */
+  readonly labelAs?: ((label: ReactNode) => ReactNode) | undefined;
 }
 
-export function SettingsRow({ label, help, cues, actions, control, controlKind, below, attributes }: SettingsRowProps) {
+export function SettingsRow({ label, help, cues, actions, control, controlKind, below, attributes, labelAs }: SettingsRowProps) {
   const labelId = useId();
   const kind = control === undefined ? 'none' : (controlKind ?? 'field');
   return (
     <div {...attributes} className="settings-row" data-control={kind} role="group" aria-labelledby={labelId}>
       <div className="settings-row-head">
         <span className="settings-row-label" id={labelId}>
-          <HighlightedLabel text={label} />
+          {labelAs === undefined ? <HighlightedLabel text={label} /> : labelAs(<HighlightedLabel text={label} />)}
           {help !== undefined && help !== '' && (
             <span className="settings-row-tip" data-help="">
               <PropTip text={help} />

@@ -9,6 +9,8 @@ import {
   hashText,
   isSnapshotKey,
   parsePreviewSnapshotMessage,
+  parseSnapshotPaint,
+  SNAPSHOT_PAINT_NONE,
   parsePreviewUnchangedMessage,
   previewRendersNoContent,
   previewRendersOnlyName,
@@ -63,7 +65,27 @@ const message = {
 };
 
 test('a snapshot message is parsed, and each bad shape is refused', () => {
-  assert.deepEqual(parsePreviewSnapshotMessage(message), { key: message.key, html: message.html, box: message.box, attempt: 'sample' });
+  assert.deepEqual(parsePreviewSnapshotMessage(message), {
+    key: message.key,
+    html: message.html,
+    box: message.box,
+    attempt: 'sample',
+    paint: SNAPSHOT_PAINT_NONE,
+  });
+  // The card's paint: a colour and a scheme it can trust, else none (an older page sent none).
+  assert.deepEqual(parsePreviewSnapshotMessage({ ...message, paint: { fill: 'rgb(18, 52, 86)', scheme: 'dark' } })?.paint, {
+    fill: 'rgb(18, 52, 86)',
+    scheme: 'dark',
+  });
+  for (const paint of [
+    { fill: 'url(https://example.com/x.png)', scheme: 'dark' },
+    { fill: 'red; background: url(x)', scheme: 'dark' },
+    { fill: 'rgb(0, 0, 0)', scheme: 'sepia' },
+    { fill: 5, scheme: 'dark' },
+    'dark',
+  ]) {
+    assert.deepEqual(parseSnapshotPaint(paint), SNAPSHOT_PAINT_NONE, JSON.stringify(paint));
+  }
   const bad: unknown[] = [
     undefined,
     JSON.parse('null'),

@@ -72,6 +72,7 @@ import {
   moreVertical as centralMoreVertical,
   number as centralNumber,
   mathScientific as centralMathScientific,
+  mathNotes as centralMathNotes,
   brackets1 as centralBrackets1,
   openQuote2 as centralOpenQuote2,
   placeholder as centralPlaceholder,
@@ -586,6 +587,10 @@ export const PaintBrushIcon = /* @__PURE__ */ centralIcon(centralStyles, 20);
 
 // A value that is a function (central `math-scientific`): something the page calls, not data it shows.
 export const ValueFunctionIcon = /* @__PURE__ */ centralIcon(centralMathScientific);
+
+// A frontmatter (JavaScript) variable: the Frontmatter manager's Variables section and the data picker's Frontmatter group.
+// Central's `math-notes`; CSS variables keep VariableIcon, so the two kinds never read as one.
+export const FrontmatterVariableIcon = /* @__PURE__ */ centralIcon(centralMathNotes);
 // A value that is text (central `open-quote-2`): the quotation marks a string is written between.
 export const ValueTextIcon = /* @__PURE__ */ centralIcon(centralOpenQuote2);
 // A value that is a list (central `brackets-1`): the square brackets an array is written between.

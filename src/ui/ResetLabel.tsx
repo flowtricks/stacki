@@ -11,6 +11,8 @@ export interface ResetMenuProps {
   readonly resetLabel?: string;
   readonly onUnbind?: (() => void) | undefined;
   readonly unbindLabel: string;
+  /** The second item's icon; the unbind corner when absent. */
+  readonly unbindIcon?: React.ReactNode;
   /** Why the reset item cannot run, shown the same way. */
   readonly resetDisabledReason?: string | undefined;
   readonly onClose: () => void;
@@ -27,6 +29,10 @@ export function ResetLabel(props: {
    */
   readonly tone?: 'overridden' | undefined;
   readonly tip?: string | undefined;
+  /** The reset item's words ("Reset to default (Either way)"); "Reset" when absent. */
+  readonly resetText?: string | undefined;
+  /** A second item before Reset (Config's "Open as code" for a value only code can change). */
+  readonly also?: { readonly label: string; readonly icon: React.ReactNode; readonly run: () => void } | undefined;
 }) {
   const translate = useTranslate();
   const [position, setPosition] = useState<ResetMenuProps['position']>();
@@ -70,8 +76,17 @@ export function ResetLabel(props: {
           <ResetMenu
             position={position}
             onReset={reset}
-            resetLabel={translate('ui.reset')}
-            unbindLabel=""
+            resetLabel={props.resetText ?? translate('ui.reset')}
+            onUnbind={
+              props.also === undefined
+                ? undefined
+                : () => {
+                    setPosition(undefined);
+                    props.also?.run();
+                  }
+            }
+            unbindLabel={props.also?.label ?? ''}
+            unbindIcon={props.also?.icon}
             resetDisabledReason={props.resetDisabledReason}
             onClose={() => setPosition(undefined)}
           />,
@@ -89,7 +104,7 @@ function resetMenuLayer(label: HTMLElement): HTMLElement {
   return label.closest<HTMLElement>('.popup-surface') ?? popupLayer();
 }
 
-export function ResetMenu({ position, onReset, resetLabel, onUnbind, unbindLabel, resetDisabledReason, onClose }: ResetMenuProps) {
+export function ResetMenu({ position, onReset, resetLabel, onUnbind, unbindLabel, unbindIcon, resetDisabledReason, onClose }: ResetMenuProps) {
   const translate = useTranslate();
   const resetText = resetLabel ?? translate('ui.resetLabel.toDefault');
   const ref = useRef<HTMLDivElement>(null);
@@ -127,7 +142,7 @@ export function ResetMenu({ position, onReset, resetLabel, onUnbind, unbindLabel
     <div ref={ref} className="prop-menu" style={{ left: position.left, top: position.top }}>
       {onUnbind && (
         <div className="prop-menu-item" onClick={onUnbind}>
-          <CornerIcon size={12} />
+          {unbindIcon ?? <CornerIcon size={12} />}
           {unbindLabel}
         </div>
       )}

@@ -4,7 +4,7 @@ import type { MessageKey } from '../en/configContent';
 
 export const messages = {
   'configContent.breakpoints': '이미지 너비',
-  'configContent.breakpointsHelp': 'Astro가 반응형 이미지마다 만드는 너비입니다. 코드로 작성합니다.',
+  'configContent.breakpointsHelp': 'Astro가 반응형 이미지마다 만드는 너비(픽셀 단위)입니다. 너비를 입력하고 Enter 키를 누르세요.',
   'configContent.codeTheme': '코드 블록 테마',
   'configContent.codeThemeHelp': 'Markdown 안의 코드에 쓰는 색 테마입니다. github-dark나 nord 같은 것입니다.',
   'configContent.codeWrap': '긴 코드 줄 줄바꿈',
@@ -34,7 +34,8 @@ export const messages = {
   'configContent.remarkPlugins': 'Remark 플러그인',
   'configContent.remarkPluginsHelp': 'Markdown이 HTML이 되기 전에 바꾸는 도구입니다. 코드로 작성합니다.',
   'configContent.remotePatterns': '이미지 주소 패턴',
-  'configContent.remotePatternsHelp': 'Astro가 이미지 크기를 조정해도 되는 웹 주소의 패턴입니다. 코드로 작성합니다.',
+  'configContent.remotePatternsHelp':
+    'Astro가 이미지 크기를 조정해도 되는 웹 주소의 패턴입니다. *.example.com은 모든 하위 도메인을, /images/**는 /images/ 아래의 모든 경로를 포함합니다.',
   'configContent.smartypants': '스마트 문장 부호',
   'configContent.smartypantsHelp': '곧은 따옴표를 둥근 따옴표로, --를 대시로, ...를 말줄임표로 바꿉니다.',
   'configContent.syntaxHighlight': '코드 하이라이터',

@@ -33,6 +33,7 @@ export const messages = {
   'settingsSource.trace.error.undoGone': 'This change can’t be undone any more.',
   'settingsSource.trace.error.unreadable': 'Stacki can’t read the file.',
   'settingsSource.trace.from': 'Where this comes from',
+  'settingsSource.trace.fromLine': 'From {name} in {file}',
   'settingsSource.trace.numberInvalid': 'Type a number of 0 or more.',
   'settingsSource.trace.reason.call': 'A function works this out when the site builds, so Stacki can’t show the value.',
   'settingsSource.trace.reason.computed': 'Code works this out, so Stacki can’t show the value without running it.',

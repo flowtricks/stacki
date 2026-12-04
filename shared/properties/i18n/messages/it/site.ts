@@ -18,10 +18,12 @@ export const messages = {
   'site.block.configUnreadableHelp':
     'Il tuo astro.config è troppo grande o contiene un errore, quindi Stacki non lo modificherà. Correggilo prima come codice.',
   'site.cancel': 'Annulla',
-  'site.changedCue': 'Modificato rispetto al predefinito di Astro',
-  'site.choice.buildFormat.directory': 'Cartelle (about/index.html)',
-  'site.choice.buildFormat.file': 'File (about.html)',
-  'site.choice.buildFormat.preserve': 'Come nominati in src/pages',
+  'site.choice.buildFormat.directory': '/about/', // same
+  'site.choice.buildFormat.directoryHelp': 'Ogni pagina ha la sua cartella',
+  'site.choice.buildFormat.file': '/about.html', // same
+  'site.choice.buildFormat.fileHelp': 'Gli indirizzi finiscono con .html',
+  'site.choice.buildFormat.preserve': 'Come i nomi dei miei file',
+  'site.choice.buildFormat.preserveHelp': 'about.astro → /about.html, about/index.astro → /about/', // same
   'site.choice.imageLayout.constrained': 'Vincolato',
   'site.choice.imageLayout.fixed': 'Dimensione fissa',
   'site.choice.imageLayout.fullWidth': 'Larghezza piena',
@@ -48,9 +50,8 @@ export const messages = {
   'site.field.base': 'Percorso base',
   'site.field.baseHelp':
     'Usalo solo se il sito sta in una cartella del suo dominio, come example.com/docs. Ogni pagina e file si sposta lì sotto, quindi i link scritti a partire da / potrebbero rompersi.',
-  'site.field.buildFormat': 'File delle pagine',
-  'site.field.buildFormatHelp':
-    'Come vengono salvate le pagine quando il sito viene creato. Le cartelle danno indirizzi che finiscono con /; i file danno indirizzi come about.html.',
+  'site.field.buildFormat': 'Indirizzi delle pagine',
+  'site.field.buildFormatHelp': 'Come finiscono gli indirizzi delle tue pagine una volta pubblicato il sito.',
   'site.field.checkOrigin': 'Controlla da dove arrivano i moduli',
   'site.field.checkOriginHelp':
     'Rifiuta i moduli inviati da altri siti sulle pagine create su richiesta. Lascialo attivo, a meno che il tuo host non richieda altro.',

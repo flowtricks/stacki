@@ -4,7 +4,7 @@ import type { MessageKey } from '../en/configContent';
 
 export const messages = {
   'configContent.breakpoints': '图片宽度',
-  'configContent.breakpointsHelp': 'Astro 为每张响应式图片生成的宽度。以代码编写。',
+  'configContent.breakpointsHelp': 'Astro 为每张响应式图片生成的宽度（以像素为单位）。输入宽度后按 Enter 键。',
   'configContent.codeTheme': '代码块主题',
   'configContent.codeThemeHelp': 'Markdown 中代码的配色主题，例如 github-dark 或 nord。',
   'configContent.codeWrap': '自动换行长代码行',
@@ -34,7 +34,7 @@ export const messages = {
   'configContent.remarkPlugins': 'Remark 插件',
   'configContent.remarkPluginsHelp': '在 Markdown 变成 HTML 之前对其进行修改的工具。以代码编写。',
   'configContent.remotePatterns': '图片地址模式',
-  'configContent.remotePatternsHelp': 'Astro 可以调整其图片尺寸的网址模式。以代码编写。',
+  'configContent.remotePatternsHelp': 'Astro 可以调整其图片尺寸的网址，按模式匹配：*.example.com 匹配所有子域名，/images/** 匹配 /images/ 下的所有路径。',
   'configContent.smartypants': '智能标点',
   'configContent.smartypantsHelp': '将直引号转换为弯引号，-- 转换为破折号，... 转换为省略号。',
   'configContent.syntaxHighlight': '代码高亮器',

@@ -7,7 +7,7 @@
 // in code"), the trace fills in when it arrives: no spinner, no paragraph; failures are toasts.
 // Shared by Settings > Site, Config and Redirects; the trace comes from the app (SettingTraceContext), and where
 // there is none (Studio, a role without Code) the row opens the file as it always did.
-import { useContext, useEffect, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { assert } from '../../../shared/core/assert';
 import type {
   LiteralPlan,
@@ -30,6 +30,7 @@ import Popup from '../Popup';
 import { SettingsIconAction, SettingsReadOnly } from '../settingsList/SettingsRowParts';
 import { ChangeReview } from '../settingsSource/ChangeReview';
 import { Skeleton, SkeletonRows } from '../Skeleton';
+import { Switch } from '../Switch';
 import TipAnchor from '../TipAnchor';
 import './settingTrace.css';
 import { CodeBraceButton } from '../CodeBraceButton';
@@ -78,6 +79,19 @@ export interface SettingCodeValueProps {
    * (`SITE_URL · astro.config.mjs:4`, the name highlighted as code), for a screen that keeps one control per row.
    */
   readonly hops?: 'chips' | 'line';
+  /**
+   * Draw a plain value found in a project file (`export const SITE_URL = 'https://…'`) as the row's own field: an input
+   * (a switch for on/off) that edits that literal in its file, byte-minimal and reviewed, as one undo step, instead of
+   * read-only text with a pencil. `check` says why a typed value is refused (shown as the field's tip); undefined when
+   * it is fine. A value only code decides (an env variable, a call) stays read-only with its `{}`.
+   */
+  readonly field?: { readonly label: string; readonly check: (text: string) => string | undefined } | undefined;
+  /**
+   * Told how to write a new value into the literal where it is written (the same review and undo step as typing), or
+   * undefined while there is none to write (no trace yet, a value only code decides). Config's set label resets a
+   * constant-backed value this way. Pass a stable function.
+   */
+  readonly onWriter?: ((write: ((value: TraceLiteral) => void) | undefined) => void) | undefined;
 }
 
 type Edit =
@@ -165,7 +179,7 @@ function shownHops(hops: readonly TraceHop[]): readonly TraceHop[] {
   return hops.filter((hop, index) => hop.kind !== 'import' || index === hops.length - 1);
 }
 
-export function SettingCodeValue({ path, fallback, tone, openLabel, openCode, openPlace, hops: hopsLook }: SettingCodeValueProps) {
+export function SettingCodeValue({ path, fallback, tone, openLabel, openCode, openPlace, hops: hopsLook, field, onWriter }: SettingCodeValueProps) {
   const translate = useTranslate();
   const context = useContext(SettingTraceContext);
   // The trace shows the project's code, so it is read only where the row may open code.
@@ -247,16 +261,38 @@ export function SettingCodeValue({ path, fallback, tone, openLabel, openCode, op
     return true;
   };
   const hops = trace === undefined ? [] : shownHops(trace.hops);
+  // A plain value Stacki can write back is the row's own field, not text with a pencil.
+  const asField = field !== undefined && site !== undefined && host !== undefined && literal !== undefined;
+  // The latest `propose`, behind a stable writer, so the caller hears only when writing becomes possible or not.
+  const proposeRef = useRef(propose);
+  proposeRef.current = propose;
+  const literalKind = site !== undefined && host !== undefined && literal !== undefined ? typeof literal : undefined;
+  useEffect(() => {
+    if (onWriter === undefined) {
+      return undefined;
+    }
+    onWriter(literalKind === undefined ? undefined : (next) => void proposeRef.current(next));
+    return () => onWriter(undefined);
+  }, [onWriter, literalKind]);
   const actions = (
     <>
-      {site !== undefined && host !== undefined && edit.kind === 'none' && (
+      {!asField && site !== undefined && host !== undefined && edit.kind === 'none' && (
         <SettingsIconAction label={translate('settingsSource.trace.edit')} icon={<PencilIcon size={12} />} presence="always" onClick={startEdit} />
       )}
       {openCode !== undefined && openPlace !== 'row' && <CodeBraceButton label={openLabel} onClick={open} />}
     </>
   );
   const box =
-    edit.kind === 'typing' ? (
+    asField && field !== undefined && literal !== undefined ? (
+      <LiteralField
+        key={`${trace?.file ?? ''}:${literalText(literal)}`}
+        literal={literal}
+        label={field.label}
+        check={field.check}
+        busy={edit.kind === 'review'}
+        onCommit={(next) => void propose(next)}
+      />
+    ) : edit.kind === 'typing' ? (
       <span className="settings-read-only setting-trace-edit" data-tone="code">
         <input
           className="setting-trace-input"
@@ -302,7 +338,10 @@ export function SettingCodeValue({ path, fallback, tone, openLabel, openCode, op
   return (
     <span className="setting-trace" data-setting-trace={path?.join('.') ?? ''}>
       {box}
-      {hops.length > 0 && host !== undefined && (
+      {asField && hopsLook === 'line' && host !== undefined && hops.length > 0 && (
+        <SourceLine hop={hops[hops.length - 1]} onOpen={(at) => host.open(at.file, { line: at.line, lineLast: at.lineLast })} />
+      )}
+      {!(asField && hopsLook === 'line') && hops.length > 0 && host !== undefined && (
         <span className="setting-trace-hops" data-look={hopsLook ?? 'chips'} aria-label={translate('settingsSource.trace.from')}>
           {hops.map((hop, index) => (
             <span key={`${hop.span.file}:${hop.span.line}:${hop.label}`} className="setting-trace-step">
@@ -358,5 +397,91 @@ export function SettingCodeValue({ path, fallback, tone, openLabel, openCode, op
         </Popup>
       )}
     </span>
+  );
+}
+
+/**
+ * The row's own field for a plain value written in a project file: what is typed is checked, refused with its reason as
+ * the field's tip (never a paragraph), and otherwise handed on (Enter or leaving the field) to be reviewed and written
+ * into that file. Escape puts the value back. A switch for on and off.
+ */
+function LiteralField({
+  literal,
+  label,
+  check,
+  busy,
+  onCommit,
+}: {
+  readonly literal: TraceLiteral;
+  readonly label: string;
+  readonly check: (text: string) => string | undefined;
+  readonly busy: boolean;
+  readonly onCommit: (value: TraceLiteral) => void;
+}) {
+  const [text, setText] = useState(literalText(literal));
+  const [problem, setProblem] = useState<string | undefined>(undefined);
+  if (typeof literal === 'boolean') {
+    return <Switch label={label} checked={literal} disabled={busy} onToggle={() => onCommit(!literal)} />;
+  }
+  const commit = (): void => {
+    if (text === literalText(literal)) {
+      setProblem(undefined);
+      return;
+    }
+    const refused = check(text);
+    setProblem(refused);
+    if (refused === undefined) {
+      onCommit(typeof literal === 'number' ? Number(text.trim()) : text);
+    }
+  };
+  return (
+    <input
+      type="text"
+      className="settings-input setting-trace-field"
+      aria-label={label}
+      aria-invalid={problem === undefined ? undefined : true}
+      data-tooltip={problem}
+      value={text}
+      disabled={busy}
+      spellCheck={false}
+      onChange={(event) => {
+        setText(event.target.value);
+        setProblem(undefined);
+      }}
+      onBlur={commit}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          commit();
+        } else if (event.key === 'Escape' && text !== literalText(literal)) {
+          event.preventDefault();
+          event.stopPropagation();
+          setText(literalText(literal));
+          setProblem(undefined);
+        }
+      }}
+    />
+  );
+}
+
+/** "From SITE_URL in src/consts.ts": where a field's value is written, the name highlighted as code; opens it there. */
+function SourceLine({ hop, onOpen }: { readonly hop: TraceHop | undefined; readonly onOpen: (at: { file: string; line: number; lineLast: number }) => void }) {
+  const translate = useTranslate();
+  if (hop === undefined) {
+    return undefined;
+  }
+  const [before, after] = translate('settingsSource.trace.fromLine', { name: '\u0000', file: hop.span.file }).split('\u0000');
+  return (
+    <button
+      type="button"
+      className="setting-trace-source"
+      data-trace-hop={hop.kind}
+      data-tooltip={translate('settingsSource.trace.chip', { file: hop.span.file, line: hop.span.line })}
+      onClick={() => onOpen({ file: hop.span.file, line: hop.span.line, lineLast: hop.span.lineLast })}
+    >
+      {before}
+      <CodeInline text={hop.label} language="typescript" />
+      {after}
+    </button>
   );
 }

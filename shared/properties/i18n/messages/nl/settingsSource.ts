@@ -32,6 +32,7 @@ export const messages = {
   'settingsSource.trace.error.undoGone': 'Deze wijziging kan niet meer ongedaan worden gemaakt.',
   'settingsSource.trace.error.unreadable': 'Stacki kan het bestand niet lezen.',
   'settingsSource.trace.from': 'Waar dit vandaan komt',
+  'settingsSource.trace.fromLine': 'Uit {name} in {file}',
   'settingsSource.trace.numberInvalid': 'Typ een getal van 0 of hoger.',
   'settingsSource.trace.reason.call': 'Een functie berekent dit wanneer de site wordt gebouwd, dus Stacki kan de waarde niet tonen.',
   'settingsSource.trace.reason.computed': 'Code berekent dit, dus Stacki kan de waarde niet tonen zonder de code uit te voeren.',

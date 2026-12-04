@@ -211,11 +211,11 @@ const check = (what, condition, detail) => {
     );
     check('a named array is still code', withType('items?: Item[];') === 'code', withType('items?: Item[];'));
     check('and so is a plain one', withType('items?: string[];') === 'code', withType('items?: string[];'));
-    // The semicolons inside a Record are the same case, and it is still a bag
-    // of attributes rather than a list.
+    // The semicolons inside a Record are the same case: never a list. A Record of
+    // objects is data a designer builds by hand (ShapeValueField.tsx), not attributes.
     check(
-      'a Record with a shape in it is still attributes',
-      withType('items?: Record<string, { a: string; b: number }>;') === 'attrs',
+      'a Record with a shape in it is named fields, not a list',
+      withType('items?: Record<string, { a: string; b: number }>;') === 'other',
       withType('items?: Record<string, { a: string; b: number }>;'),
     );
     // What the semicolon rule must not eat: the ordinary members beside it.

@@ -4,7 +4,7 @@ import type { MessageKey } from '../en/configContent';
 
 export const messages = {
   'configContent.breakpoints': '画像の幅',
-  'configContent.breakpointsHelp': 'Astro がレスポンシブ画像ごとに作る幅です。コードで記述します。',
+  'configContent.breakpointsHelp': 'Astro がレスポンシブ画像ごとに作る幅（ピクセル単位）です。幅を入力して Enter キーを押します。',
   'configContent.codeTheme': 'コードブロックのテーマ',
   'configContent.codeThemeHelp': 'Markdown 内のコードの配色テーマです。github-dark や nord など。',
   'configContent.codeWrap': '長いコード行を折り返す',
@@ -34,7 +34,8 @@ export const messages = {
   'configContent.remarkPlugins': 'Remark プラグイン',
   'configContent.remarkPluginsHelp': 'Markdown が HTML になる前に変更するツールです。コードで記述します。',
   'configContent.remotePatterns': '画像アドレスのパターン',
-  'configContent.remotePatternsHelp': 'Astro が画像のサイズを変更してよいウェブアドレスのパターンです。コードで記述します。',
+  'configContent.remotePatternsHelp':
+    'Astro が画像のサイズを変更してよいウェブアドレスのパターンです。*.example.com はすべてのサブドメイン、/images/** は /images/ 以下のすべてのパスに一致します。',
   'configContent.smartypants': 'スマート句読点',
   'configContent.smartypantsHelp': 'まっすぐな引用符を曲がった引用符に、-- をダッシュに、... を三点リーダーに変換します。',
   'configContent.syntaxHighlight': 'コードのハイライト',

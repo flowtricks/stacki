@@ -32,6 +32,7 @@ export const messages = {
   'settingsSource.trace.error.undoGone': 'Bu değişiklik artık geri alınamaz.',
   'settingsSource.trace.error.unreadable': 'Stacki dosyayı okuyamıyor.',
   'settingsSource.trace.from': 'Bunun kaynağı',
+  'settingsSource.trace.fromLine': '{file} içindeki {name} değerinden',
   'settingsSource.trace.numberInvalid': '0 veya daha büyük bir sayı yaz.',
   'settingsSource.trace.reason.call': 'Bir fonksiyon bunu site oluşturulurken hesaplıyor, bu yüzden Stacki değeri gösteremez.',
   'settingsSource.trace.reason.computed': 'Bunu kod hesaplıyor, bu yüzden Stacki kodu çalıştırmadan değeri gösteremez.',

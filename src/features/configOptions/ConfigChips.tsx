@@ -3,13 +3,13 @@
 // Every edit proposes the whole new list; emptied, the option goes. A text-or-list option (`vite.build.cssTarget`)
 // is written as text while it holds one item, as Astro and Vite take either.
 import { useState, type KeyboardEvent } from 'react';
+import { parseOptionValue } from '../../../shared/properties/configOptions/configCatalog';
 import { parseTextValue } from '../../../shared/properties/configOptions/textFormats';
 import type { ConfigLiteral } from '../../../shared/properties/configOptions/optionTypes';
 import { CONFIG_OPTIONS_LIMITS } from '../../../shared/properties/configOptions/configOptionsLimits';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { CodeInline } from '../../ui/CodeBlock';
 import Dropdown from '../../ui/Dropdown';
-import { reportErrorToast } from '../../ui/errorNotices';
 import { CloseIcon } from '../../ui/Icons';
 import type { ControlProps } from './ConfigControls';
 import { fallbackText, optionLabel, placeholderText } from './configText';
@@ -21,9 +21,18 @@ function itemsOf(value: ConfigLiteral | undefined): readonly string[] {
     return [value];
   }
   if (Array.isArray(value)) {
-    return value.flatMap((item: ConfigLiteral) => (typeof item === 'string' ? [item] : []));
+    // A list of numbers (image widths) is shown as their digits; `listValue` turns them back.
+    return value.flatMap((item: ConfigLiteral) => (typeof item === 'string' ? [item] : typeof item === 'number' ? [String(item)] : []));
   }
   return [];
+}
+
+/** The chips as the option writes them: numbers for a list of numbers (only whole digits count as one), else the texts. */
+function listValue(option: ControlProps['option'], items: readonly string[]): readonly ConfigLiteral[] {
+  if (option.type.kind !== 'numberList') {
+    return items;
+  }
+  return items.map((item) => (/^\d{1,9}$/.test(item) ? Number(item) : item));
 }
 
 function moved(items: readonly string[], index: number, by: -1 | 1): readonly string[] {
@@ -43,6 +52,8 @@ export function ChipsControl({ option, view, disabled, propose, suggestions }: C
   const translate = useTranslate();
   const items = itemsOf(view.state === 'value' ? view.value : undefined);
   const [draft, setDraft] = useState('');
+  // Why the typed entry was refused, shown as the field's tip until it is edited; undefined while fine.
+  const [problem, setProblem] = useState<string | undefined>();
   const label = optionLabel(translate, option);
   const send = (next: readonly string[]): void => {
     if (next.length === 0) {
@@ -50,7 +61,15 @@ export function ChipsControl({ option, view, disabled, propose, suggestions }: C
     } else if (option.type.kind === 'textOrList' && next.length === 1 && next[0] !== undefined) {
       propose([{ id: option.id, value: next[0] }]);
     } else {
-      propose([{ id: option.id, value: [...next] }]);
+      propose([{ id: option.id, value: [...listValue(option, next)] }]);
+    }
+  };
+  const wholeValid = (next: readonly string[]): boolean => {
+    try {
+      parseOptionValue(option, listValue(option, next));
+      return true;
+    } catch {
+      return false;
     }
   };
   const valid = (text: string): string | undefined => {
@@ -66,13 +85,17 @@ export function ChipsControl({ option, view, disabled, propose, suggestions }: C
       setDraft('');
       return;
     }
-    // A locale list is held to Site settings' own rule (the field's parser, through the option's value check).
-    const value = option.siteField === undefined ? valid(trimmed) : trimmed;
+    // An option Site settings also shows is held to that screen's own rule (the field's parser, through the option's
+    // value check), and a list of numbers to its bounds (a positive whole width), checked here so a refused entry
+    // never becomes a chip.
+    const whole = option.siteField !== undefined || option.type.kind === 'numberList';
+    const value = whole ? (wholeValid([...items, trimmed]) ? trimmed : undefined) : valid(trimmed);
     if (value === undefined || items.length >= CONFIG_OPTIONS_LIMITS.listItemsMax) {
-      reportErrorToast(translate('config.invalid', { option: label }));
+      setProblem(translate('config.chip.invalid', { value: trimmed, option: label }));
       return;
     }
     setDraft('');
+    setProblem(undefined);
     send([...items, value]);
   };
   const chipKeys = (event: KeyboardEvent<HTMLSpanElement>, index: number): void => {
@@ -88,12 +111,20 @@ export function ChipsControl({ option, view, disabled, propose, suggestions }: C
   return (
     <div className="config-chips" role="list" aria-label={`${label}. ${translate('config.chip.moveHelp')}`}>
       {items.map((item, index) => (
-        <span key={item} className="config-chip" role="listitem" tabIndex={disabled ? undefined : 0} onKeyDown={(event) => chipKeys(event, index)}>
+        <span
+          key={item}
+          className="config-chip"
+          role="listitem"
+          tabIndex={disabled ? undefined : 0}
+          data-no-first-focus=""
+          onKeyDown={(event) => chipKeys(event, index)}
+        >
           <CodeInline text={item} />
           {!disabled && (
             <button
               type="button"
               className="config-chip-remove"
+              data-no-first-focus=""
               aria-label={translate('config.chip.remove', { value: item })}
               onClick={() => send(items.filter((each) => each !== item))}
             >
@@ -107,11 +138,17 @@ export function ChipsControl({ option, view, disabled, propose, suggestions }: C
           <input
             type="text"
             className="config-chip-input"
+            inputMode={option.type.kind === 'numberList' ? 'numeric' : undefined}
             value={draft}
             aria-label={translate('config.chip.addLabel', { option: label })}
+            aria-invalid={problem === undefined ? undefined : true}
+            data-tooltip={problem}
             placeholder={items.length === 0 ? placeholderText(translate, option) : translate('config.chip.add')}
             spellCheck={false}
-            onChange={(event) => setDraft(event.target.value)}
+            onChange={(event) => {
+              setDraft(event.target.value);
+              setProblem(undefined);
+            }}
             onBlur={() => add(draft)}
             onKeyDown={(event) => {
               if (event.key === 'Enter' || event.key === ',') {

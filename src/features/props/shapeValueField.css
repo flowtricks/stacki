@@ -1,0 +1,186 @@
+/* Structured data built by hand (ShapeValueField.tsx). Flat rows, as the Navigator draws a tree: no box
+   around a field and never a box in a box. A group's or a list's children sit indented under their row.
+   Only the inputs carry the standard field fill. */
+.shape-union {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.shape-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+/* Positioned for the drop line (DropGap), with no fill, border or padding of its own. */
+.shape-row {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.shape-row.is-dragging {
+  opacity: 0.5;
+}
+/* One line: grip, name, the value when it fits, the kind, ×. */
+.shape-line {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 28px;
+}
+/* A group's or a list's fields, indented under their row as the Navigator indents a child. */
+.shape-children {
+  min-width: 0;
+  padding-inline-start: 18px;
+}
+.shape-grip {
+  display: grid;
+  place-items: center;
+  width: 14px;
+  flex: none;
+  color: var(--text-faint);
+  cursor: grab;
+}
+.shape-key {
+  flex: 0 1 38%;
+  min-width: 0;
+  font-family: var(--mono);
+  font-size: 11px;
+}
+.shape-inline {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+.shape-inline > * {
+  flex: 1;
+  min-width: 0;
+}
+.shape-input {
+  min-width: 0;
+  flex: 1;
+}
+.shape-field-name {
+  flex: 0 1 38%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+/* The kind picker shows its icon only; the tooltip and the menu say the kind in words. */
+.shape-kind {
+  flex: none;
+}
+.shape-kind .dd-trigger {
+  width: auto;
+  min-width: 0;
+  gap: 2px;
+  padding-inline: 4px;
+  background: none;
+}
+.shape-kind .dd-trigger:hover {
+  background: var(--bg-hover);
+}
+.shape-kind .dd-trigger .dd-label {
+  display: none;
+}
+.shape-kind .dd-trigger .dd-chevron {
+  color: var(--text-faint);
+}
+.shape-toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.shape-item-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.shape-remove {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--text-faint);
+  cursor: pointer;
+}
+.shape-remove:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+.shape-add {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--text-dim);
+  font: inherit;
+  cursor: pointer;
+}
+.shape-add:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+/* A value that is code, not a literal: shown as it is, with the ways out beside it. */
+.shape-code {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--bg-input);
+}
+.shape-code-text {
+  font-family: var(--mono);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.shape-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+.shape-action {
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--bg-hover);
+  color: var(--text);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.shape-action.is-quiet {
+  background: none;
+  color: var(--text-dim);
+}
+.shape-action.is-quiet:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}

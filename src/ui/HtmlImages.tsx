@@ -1,6 +1,8 @@
 // A Markdown body's images in the rich text editor: the toolbar's Image button,
-// and the bubble over a pressed image that edits its alt text, replaces it or
-// takes it out. A file comes from the project's own asset picker (assetPick.ts),
+// and the popover under a pressed image (HtmlImagePopover.tsx) that edits its alt
+// text, title, link and caption, makes it Astro's optimized `<Image />` in MDX,
+// replaces it or takes it out. The pressed image wears the selection ring, drawn
+// over it by the field so its HTML is never touched. A file comes from the project's own asset picker (assetPick.ts),
 // which is also where one is uploaded, so there is one way in for a file. Only
 // what the person changes is written; the rest of the image keeps its bytes
 // (markdownWrite.ts).
@@ -12,10 +14,10 @@ import type { MessageKey } from '../lib/i18n/localeContext';
 import { useTranslate } from '../lib/i18n/useTranslate';
 import { chooseAsset, type AssetAltPick } from './assetPick';
 import { reportActionToast } from './errorNotices';
-import { ReplaceIcon, TrashIcon, CheckIcon } from './Icons';
+import type { ImagePopoverChange } from './HtmlImagePopover';
+import { setImageAstro, setImageCaption, setImageLink, setImageTitle } from './richImageEdits';
 import { inCode, insertBlock } from './richTextCommands';
 import {
-  RICH_IMAGE_LIMITS,
   imageAltText,
   imageMarkup,
   markdownImageAddress,
@@ -35,16 +37,26 @@ export interface RichImages {
   readonly relOf: (address: string) => string;
 }
 
-/** Where the bubble sits, in the field's own coordinates. */
+/** Where the popover sits, in the field's own coordinates. */
 interface ImagePlace {
   readonly top: number;
   readonly left: number;
 }
 
+/** The selected image's box, in the field's own coordinates, for its selection ring. */
+export interface ImageRing {
+  readonly top: number;
+  readonly left: number;
+  readonly width: number;
+  readonly height: number;
+}
+
 export interface ImageBubble {
   readonly element: HTMLImageElement;
-  readonly alt: string;
   readonly place: ImagePlace;
+  readonly ring: ImageRing;
+  /** Counts the popover's edits, so it draws again from the image each time. */
+  readonly revision: number;
 }
 
 interface ImageEditor {
@@ -60,18 +72,19 @@ const REFUSALS = {
   address: 'ui.htmlImage.address',
 } as const satisfies Record<ImageRefusal, MessageKey>;
 
-// The bubble opens inside the image's top corner, where it is in view however tall the image is, clear of the toolbar.
+// The popover opens just under the image, lined up with its start, kept inside the field.
 const BUBBLE_INSET_PX = 8;
 const BUBBLE_TOP_MIN_PX = 44;
-const BUBBLE_WIDTH_PX = 360;
+const BUBBLE_WIDTH_PX = 300;
 
-function bubbleFor(element: HTMLImageElement): ImageBubble {
+function bubbleFor(element: HTMLImageElement, revision = 0): ImageBubble {
   const field = element.closest('.html-field') ?? element;
   const box = field.getBoundingClientRect();
   const rect = element.getBoundingClientRect();
-  const left = Math.min(Math.max(rect.left - box.left + BUBBLE_INSET_PX, BUBBLE_INSET_PX), Math.max(box.width - BUBBLE_WIDTH_PX, BUBBLE_INSET_PX));
-  const top = Math.max(rect.top - box.top + BUBBLE_INSET_PX, BUBBLE_TOP_MIN_PX);
-  return { element, alt: element.getAttribute('alt') ?? '', place: { top, left } };
+  const left = Math.min(Math.max(rect.left - box.left, BUBBLE_INSET_PX), Math.max(box.width - BUBBLE_WIDTH_PX - BUBBLE_INSET_PX, BUBBLE_INSET_PX));
+  const top = Math.max(rect.bottom - box.top + BUBBLE_INSET_PX, BUBBLE_TOP_MIN_PX);
+  const ring = { top: rect.top - box.top, left: rect.left - box.left, width: rect.width, height: rect.height };
+  return { element, place: { top, left }, ring, revision };
 }
 
 /** One picked file or URL, checked before anything is written, with the alt text an app's picker may give. */
@@ -172,13 +185,30 @@ export function useHtmlImages(editor: ImageEditor, images: RichImages | undefine
     });
   };
 
-  const setAlt = (target: ImageBubble, typed: string): void => {
-    const alt = imageAltText(typed);
-    if (editor.host.current?.contains(target.element) === true) {
-      target.element.setAttribute('alt', alt);
-      editor.emit();
-      setBubble({ ...target, alt });
+  /** One change from the popover, written at once: the editor emits and the popover draws again from the image. */
+  const change = (target: ImageBubble, edit: ImagePopoverChange): void => {
+    const { element } = target;
+    if (editor.host.current?.contains(element) !== true) {
+      return;
     }
+    if (edit.alt !== undefined) {
+      element.setAttribute('alt', imageAltText(edit.alt));
+    }
+    if (edit.title !== undefined) {
+      setImageTitle(element, edit.title);
+    }
+    if (edit.href !== undefined) {
+      // As typed: the field shows the address it writes, so a half-typed one is never rewritten under the caret.
+      setImageLink(element, edit.href.trim());
+    }
+    if (edit.caption !== undefined) {
+      setImageCaption(element, edit.caption);
+    }
+    if (edit.astro !== undefined) {
+      setImageAstro(element, edit.astro === 'markdown' ? undefined : edit.astro);
+    }
+    editor.emit();
+    setBubble(bubbleFor(element, target.revision + 1));
   };
 
   const remove = (target: ImageBubble): void => {
@@ -209,63 +239,11 @@ export function useHtmlImages(editor: ImageEditor, images: RichImages | undefine
 
   // An image an outside change or an undo took away has no bubble left to show.
   const open = bubble !== undefined && editor.host.current?.contains(bubble.element) === true ? bubble : undefined;
-  return { bubble: open, insert, replace, setAlt, remove, press, close: () => setBubble(undefined) };
+  return { bubble: open, insert, replace, change, remove, press, close: () => setBubble(undefined) };
 }
 
-export function HtmlImageBubble(props: {
-  readonly bubble: ImageBubble;
-  readonly onAlt: (alt: string) => void;
-  readonly onReplace: () => void;
-  readonly onRemove: () => void;
-  readonly onClose: () => void;
-}) {
-  const translate = useTranslate();
-  const { bubble } = props;
-  return (
-    <form
-      className="html-link-bubble html-image-bubble"
-      style={{ top: bubble.place.top, left: bubble.place.left }}
-      onSubmit={(event) => {
-        event.preventDefault();
-        props.onClose();
-      }}
-    >
-      <input
-        aria-label={translate('ui.htmlImage.alt')}
-        placeholder={translate('ui.htmlImage.altPlaceholder')}
-        data-tooltip={translate('ui.htmlImage.alt')}
-        value={bubble.alt}
-        maxLength={RICH_IMAGE_LIMITS.altCharsMax}
-        onChange={(event) => props.onAlt(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') {
-            event.preventDefault();
-            event.stopPropagation();
-            props.onClose();
-          }
-        }}
-      />
-      <button type="submit" className="html-tool" data-tooltip={translate('ui.close')} aria-label={translate('ui.close')}>
-        <CheckIcon size={13} />
-      </button>
-      <button
-        type="button"
-        className="html-tool"
-        data-tooltip={translate('ui.htmlImage.replace')}
-        aria-label={translate('ui.htmlImage.replace')}
-        onClick={props.onReplace}
-      >
-        <ReplaceIcon size={13} />
-      </button>
-      <button
-        type="button"
-        className="html-tool"
-        data-tooltip={translate('ui.htmlImage.remove')}
-        aria-label={translate('ui.htmlImage.remove')}
-        onClick={props.onRemove}
-      >
-        <TrashIcon size={13} />
-      </button>
-    </form>
-  );
+/** The selection ring around the pressed image: an outline drawn over it, never a fill over the picture. */
+export function HtmlImageRing(props: { readonly ring: ImageRing }) {
+  const { ring } = props;
+  return <div className="html-image-ring" aria-hidden="true" style={{ top: ring.top, left: ring.left, width: ring.width, height: ring.height }} />;
 }

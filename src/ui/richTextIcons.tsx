@@ -1,5 +1,8 @@
 import { centralIcon } from './central/CentralIcon';
 import {
+  asterisk as centralAsterisk,
+  checkCircle as centralCheckCircle,
+  table as centralTable,
   bold as centralBold,
   bulletList as centralBulletList,
   clearFormat as centralClearFormat,
@@ -24,6 +27,12 @@ import {
 } from './central/centralGeometry';
 
 export const BoldIcon = centralIcon(centralBold);
+
+export const TableToolIcon = centralIcon(centralTable);
+
+export const TaskListIcon = centralIcon(centralCheckCircle);
+
+export const FootnoteIcon = centralIcon(centralAsterisk);
 
 export const ItalicIcon = centralIcon(centralItalic);
 

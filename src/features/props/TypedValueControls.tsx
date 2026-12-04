@@ -18,7 +18,6 @@ import { cmsTransport } from '../../ipc/editorEnvironment';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { useAssetEntries } from '../../ui/AssetField';
 import AssetThumb from '../../ui/AssetThumb';
-import { CodeInline } from '../../ui/CodeBlock';
 import DateField from '../../ui/DateField';
 import Dropdown, { type DropdownOption } from '../../ui/Dropdown';
 import { ElementImageIcon } from '../../ui/Icons';
@@ -115,8 +114,9 @@ export function DateValueField({ state }: { readonly state: PropControlState }) 
 }
 
 /**
- * A prop whose type no control fills (a package's `Doctor`, a generic): the code input as before,
- * and beneath it what the type expects, so the value is not a guess.
+ * A prop whose type no control fills (a package's `Doctor`, a generic): the code input as before. What
+ * the type expects is the '?' tip's (PropFieldLabel.tsx withTypeTip), never a line under the field, and
+ * "Bind to data…" stays as a quiet second action.
  */
 export function ExpectedTypeField({ state }: { readonly state: PropControlState }) {
   const translate = useTranslate();
@@ -127,15 +127,13 @@ export function ExpectedTypeField({ state }: { readonly state: PropControlState 
     <div ref={host} className="props-field typed-value-field">
       {label}
       <ExprValueField value={valueText} placeholder={placeholderFor(field)} dataContext={dataContext} onChange={onChange} />
-      <span className="typed-value-note">
-        <span>{translate('props.typed.expects')}</span>
-        <CodeInline className="typed-value-type" language="typescript" text={field.typeText} />
-        {state.bindable && (
+      {state.bindable && (
+        <span className="typed-value-actions">
           <button type="button" className="typed-value-bind" onClick={() => openPicker(state, host)}>
             {translate('props.typed.bindToData')}
           </button>
-        )}
-      </span>
+        </span>
+      )}
     </div>
   );
 }

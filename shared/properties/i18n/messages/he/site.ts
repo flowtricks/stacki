@@ -14,10 +14,12 @@ export const messages = {
   'site.block.configUnreadable': 'אי אפשר לקרוא את astro.config',
   'site.block.configUnreadableHelp': 'ה-astro.config שלכם גדול מדי או שיש בו שגיאה, ולכן Stacki לא ישנה אותו. תקנו אותו קודם כקוד.',
   'site.cancel': 'ביטול',
-  'site.changedCue': 'שונה מברירת המחדל של Astro',
-  'site.choice.buildFormat.directory': 'תיקיות (about/index.html)',
-  'site.choice.buildFormat.file': 'קבצים (about.html)',
-  'site.choice.buildFormat.preserve': 'כפי שנקראו ב-src/pages',
+  'site.choice.buildFormat.directory': '/about/', // same
+  'site.choice.buildFormat.directoryHelp': 'לכל עמוד תיקייה משלו',
+  'site.choice.buildFormat.file': '/about.html', // same
+  'site.choice.buildFormat.fileHelp': 'הכתובות מסתיימות ב-.html',
+  'site.choice.buildFormat.preserve': 'כמו שמות הקבצים שלי',
+  'site.choice.buildFormat.preserveHelp': 'about.astro → /about.html, about/index.astro → /about/', // same
   'site.choice.imageLayout.constrained': 'מוגבל',
   'site.choice.imageLayout.fixed': 'גודל קבוע',
   'site.choice.imageLayout.fullWidth': 'רוחב מלא',
@@ -44,8 +46,8 @@ export const messages = {
   'site.field.base': 'נתיב בסיס',
   'site.field.baseHelp':
     'השתמשו בזה רק אם האתר יושב בתיקייה בתוך הדומיין שלו, כמו example.com/docs. כל עמוד וקובץ עובר אליה, ולכן קישורים שנכתבו מ-/ עלולים להישבר.',
-  'site.field.buildFormat': 'קבצי עמודים',
-  'site.field.buildFormatHelp': 'איך עמודים נשמרים כשהאתר נבנה. תיקיות נותנות כתובות שמסתיימות ב-/; קבצים נותנים כתובות כמו about.html.',
+  'site.field.buildFormat': 'כתובות עמודים',
+  'site.field.buildFormatHelp': 'איך כתובות העמודים שלך מסתיימות אחרי שהאתר מתפרסם.',
   'site.field.checkOrigin': 'בדיקת מקור הטפסים',
   'site.field.checkOriginHelp': 'דוחה שליחת טפסים מאתרים אחרים בעמודים שנוצרים לפי בקשה. השאירו מופעל אלא אם האחסון שלכם דורש אחרת.',
   'site.field.devToolbar': 'סרגל הכלים של Astro בתצוגה מקדימה',

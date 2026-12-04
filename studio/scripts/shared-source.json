@@ -3261,6 +3261,7 @@
     "src/features/props/frontmatter/importFold.ts",
     "src/features/props/frontmatter/importOperations.ts",
     "src/features/props/frontmatter/managerHost.ts",
+    "src/features/props/frontmatter/markedQuery.ts",
     "src/features/props/frontmatter/managerProblems.ts",
     "src/features/props/frontmatter/rowElement.ts",
     "src/features/props/frontmatter/rowUsage.ts",
@@ -3295,7 +3296,23 @@
     "src/features/props/TypedValueControls.tsx",
     "src/features/props/entryChoices.ts",
     "src/features/props/typedValues.ts",
-    "src/features/props/typedValueControls.css"
+    "src/features/props/typedValueControls.css",
+    "shared/page/markdownAstro.ts",
+    "src/ui/markdownTables.ts",
+    "src/ui/HtmlImagePopover.tsx",
+    "src/ui/richImageEdits.ts",
+    "src/ui/GfmTableTools.tsx",
+    "src/ui/GfmTableGrips.tsx",
+    "src/ui/gfmTables.ts",
+    "src/ui/richGfm.ts",
+    "src/ui/useAstroVersion.ts",
+    "src/ui/astroImageSettings.ts",
+    "src/ui/richTextGfm.css",
+    "shared/properties/valueShape.ts",
+    "src/features/props/ShapeValueField.tsx",
+    "src/features/props/literalValue.ts",
+    "src/features/props/shapeTemplates.ts",
+    "src/features/props/shapeValueField.css"
   ],
   "adapters": [
     "electron/content/contentConfig.ts",
@@ -3372,6 +3389,7 @@
     "src/ipc/pasteImagesBridge.ts": "src/features/assets/pasteImagesClient.ts",
     "src/ui/codeFormat/fieldFormat.ts": "src/features/formatting/fieldFormat.ts",
     "src/ui/codeFormat/astroSupport.tsx": "src/features/formatting/astroSupport.ts",
-    "src/ui/codeFormat/formatterNotices.ts": "src/features/formatting/formatterNotices.ts"
+    "src/ui/codeFormat/formatterNotices.ts": "src/features/formatting/formatterNotices.ts",
+    "src/ui/useAstroVersion.ts": "src/ui/useAstroVersion.ts"
   }
 }

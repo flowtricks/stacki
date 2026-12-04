@@ -20,6 +20,11 @@ const ELEMENT_ATTRIBUTES: Readonly<Record<string, ReadonlySet<string>>> = {
   a: new Set(['target', 'rel']),
   // A Markdown code block's own fence and info string (markdownRead.ts), so an edited block is fenced as it was.
   pre: new Set(['data-fence', 'data-info']),
+  // A Markdown body's footnote reference and note, and an MDX body's `<Image />` (shared/page/markdownAstro.ts): the
+  // reader writes these, and the writer reads them back. A reference is one unit, never typed into.
+  sup: new Set(['data-stacki-note', 'contenteditable']),
+  div: new Set(['data-stacki-note']),
+  img: new Set(['data-stacki-astro']),
 };
 
 export function containsHTML(value: string): boolean {

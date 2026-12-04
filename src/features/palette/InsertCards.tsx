@@ -51,7 +51,12 @@ export function InsertCard({
       onMouseMove={highlighted ? undefined : onHover}
       onClick={onInsert}
     >
-      <InsertPreviewSurface source={{ ...host, component: item.preview }} icon={item.icon} />
+      <InsertPreviewSurface
+        source={{ ...host, component: item.preview }}
+        icon={item.icon}
+        // The live component takes the pointer: coming in highlights the card, a click inserts it, as on the card.
+        onGesture={(gesture) => (gesture === 'click' ? onInsert() : onHover())}
+      />
       <div className="insert-card-foot">
         <span className="insert-item-icon">{item.icon}</span>
         <span className="insert-item-label">{insertItemLabel(item, translate)}</span>

@@ -4,7 +4,7 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 
 export const messages = {
   'configContent.breakpoints': 'Image widths',
-  'configContent.breakpointsHelp': 'The widths Astro makes of each responsive image. Written as code.',
+  'configContent.breakpointsHelp': 'The widths, in pixels, Astro makes of each responsive image. Type a width and press Enter.',
   'configContent.codeTheme': 'Code block theme',
   'configContent.codeThemeHelp': 'The color theme for code in Markdown, like github-dark or nord.',
   'configContent.codeWrap': 'Wrap long code lines',
@@ -34,7 +34,8 @@ export const messages = {
   'configContent.remarkPlugins': 'Remark plugins',
   'configContent.remarkPluginsHelp': 'Tools that change Markdown before it becomes HTML. Written as code.',
   'configContent.remotePatterns': 'Image address patterns',
-  'configContent.remotePatternsHelp': 'Patterns of web addresses whose images Astro may resize. Written as code.',
+  'configContent.remotePatternsHelp':
+    'Web addresses whose images Astro may resize, by pattern: *.example.com takes every subdomain, /images/** every path under /images/.',
   'configContent.smartypants': 'Smart punctuation',
   'configContent.smartypantsHelp': 'Turns straight quotes into curly ones, -- into dashes and ... into an ellipsis.',
   'configContent.syntaxHighlight': 'Code highlighter',

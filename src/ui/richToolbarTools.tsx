@@ -12,6 +12,7 @@ import {
   CodeBlockIcon,
   ComponentToolIcon,
   HtmlBlockIcon,
+  FootnoteIcon,
   ImageToolIcon,
   InlineCodeIcon,
   ItalicIcon,
@@ -23,6 +24,8 @@ import {
   StrikeIcon,
   SubscriptIcon,
   SuperscriptIcon,
+  TableToolIcon,
+  TaskListIcon,
   UnderlineIcon,
   UndoIcon,
 } from './richTextIcons';
@@ -37,9 +40,12 @@ export interface RichToolSpec {
   readonly icon: ReactNode;
   /** Whether the tool is on where the caret is; undefined for a tool that only acts (a divider, Undo). */
   readonly pressed: (format: FormatState) => boolean | undefined;
-  /** The editor action, `image` for the field's own image picker, or `component` for its component menu. */
-  readonly action: RichTextAction | 'image' | 'component';
+  /** The editor action, or a tool the field carries out itself (its image picker, GFM's table, task list and footnote, its component menu). */
+  readonly action: RichTextAction | FieldTool;
 }
+
+/** The tools the field carries out itself rather than the editor's command set. */
+export type FieldTool = 'image' | 'table' | 'taskList' | 'footnote' | 'component';
 
 const ICON_PX = 14;
 const never = (): undefined => undefined;
@@ -61,6 +67,9 @@ export const RICH_TOOL_SPECS: { readonly [tool in RichTool]: RichToolSpec } = {
     action: { kind: 'link' },
   },
   image: { label: 'ui.htmlField.image', keys: '', icon: <ImageToolIcon size={ICON_PX} />, pressed: never, action: 'image' },
+  table: { label: 'ui.htmlToolbar.table', keys: '', icon: <TableToolIcon size={ICON_PX} />, pressed: never, action: 'table' },
+  taskList: { label: 'ui.htmlToolbar.taskList', keys: '- [ ]', icon: <TaskListIcon size={ICON_PX} />, pressed: never, action: 'taskList' },
+  footnote: { label: 'ui.htmlToolbar.footnote', keys: '[^1]', icon: <FootnoteIcon size={ICON_PX} />, pressed: never, action: 'footnote' },
   bulletList: {
     label: 'ui.htmlToolbar.bulletedList',
     keys: `${MOD}⇧8`,

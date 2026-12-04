@@ -16,17 +16,21 @@ export const RICH_TOOLS = [
   'link',
   // Only where the field holds images (HtmlField `images`).
   'image',
+  // Only in a Markdown body with GFM, which Astro turns on by default (HtmlField `markdown`).
+  'table',
   // Only on a touch screen, where there is no ⌘Z (coarsePointer.ts); a keyboard's shortcuts do these everywhere else.
   'undo',
   'redo',
   'bulletList',
   'numberList',
+  'taskList',
   'underline',
   'strike',
   'quote',
   'code',
   'superscript',
   'subscript',
+  'footnote',
   'rule',
   // Only where the body is Markdown (HtmlField `body`): a fenced block with a language, and a raw HTML block where
   // the format holds HTML (richTextFormat.ts).
@@ -41,11 +45,14 @@ export type RichTool = (typeof RICH_TOOLS)[number];
 /** The More menu's groups, in the order a reader expects them; a group with no hidden tool is left out. */
 export const RICH_TOOL_SECTIONS: readonly (readonly RichTool[])[] = [
   ['bold', 'italic', 'underline', 'strike', 'code', 'superscript', 'subscript'],
-  ['link', 'image'],
-  ['bulletList', 'numberList', 'quote', 'rule', 'codeBlock', 'htmlBlock', 'component'],
+  ['link', 'image', 'table', 'footnote'],
+  ['bulletList', 'numberList', 'taskList', 'quote', 'rule', 'codeBlock', 'htmlBlock', 'component'],
   ['clear'],
   ['undo', 'redo'],
 ];
+
+/** GFM's tools: tables, task lists and footnotes, offered where the body reads GFM (MarkdownField.tsx). */
+export const GFM_TOOLS: ReadonlySet<RichTool> = new Set(['table', 'taskList', 'footnote']);
 
 /** The tools that write HTML into the body, which a format without HTML (Markdoc) cannot hold. */
 const HTML_TOOLS: ReadonlySet<RichTool> = new Set(['underline', 'superscript', 'subscript', 'htmlBlock']);
@@ -59,11 +66,15 @@ export function richToolsFor(options: {
   readonly image: boolean;
   readonly history: boolean;
   readonly features?: ReadonlySet<RichFeature> | undefined;
+  readonly gfm?: boolean;
 }): readonly RichTool[] {
   const { features } = options;
   const tools = RICH_TOOLS.filter((tool) => {
     if (tool === 'image') {
       return options.image;
+    }
+    if (GFM_TOOLS.has(tool)) {
+      return options.gfm === true;
     }
     if (tool === 'undo' || tool === 'redo') {
       return options.history;

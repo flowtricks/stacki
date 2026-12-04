@@ -21,7 +21,8 @@ export function SettingsReadOnly({
   end,
 }: {
   readonly children: ReactNode;
-  readonly tone?: 'text' | 'code' | 'quiet';
+  /** `note`: words in place of a control that is not there (why), drawn as plain text, never as an empty field. */
+  readonly tone?: 'text' | 'code' | 'quiet' | 'note';
   readonly lead?: ReactNode;
   readonly end?: ReactNode;
 }) {
@@ -35,15 +36,6 @@ export function SettingsReadOnly({
       <span className="settings-read-only-text">{children}</span>
       {end}
     </span>
-  );
-}
-
-/** The small dot after a label that says the setting differs from its default; its words are its tip and its name. */
-export function SettingsChangedDot({ label }: { readonly label: string }) {
-  return (
-    <TipAnchor text={label}>
-      <span className="settings-changed-dot" role="img" aria-label={label} tabIndex={-1} />
-    </TipAnchor>
   );
 }
 

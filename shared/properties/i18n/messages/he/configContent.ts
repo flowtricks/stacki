@@ -4,7 +4,7 @@ import type { MessageKey } from '../en/configContent';
 
 export const messages = {
   'configContent.breakpoints': 'רוחבי תמונות',
-  'configContent.breakpointsHelp': 'הרוחבים שבהם Astro יוצר כל תמונה רספונסיבית. נכתב כקוד.',
+  'configContent.breakpointsHelp': 'הרוחבים, בפיקסלים, שבהם Astro יוצר כל תמונה רספונסיבית. הקלד רוחב והקש Enter.',
   'configContent.codeTheme': 'ערכת נושא לבלוקי קוד',
   'configContent.codeThemeHelp': 'ערכת הצבעים לקוד ב-Markdown, כמו github-dark או nord.',
   'configContent.codeWrap': 'גלישת שורות קוד ארוכות',
@@ -34,7 +34,8 @@ export const messages = {
   'configContent.remarkPlugins': 'תוספי Remark',
   'configContent.remarkPluginsHelp': 'כלים שמשנים Markdown לפני שהוא הופך ל-HTML. נכתבים כקוד.',
   'configContent.remotePatterns': 'תבניות כתובות תמונה',
-  'configContent.remotePatternsHelp': 'תבניות של כתובות אינטרנט שאת התמונות שלהן Astro רשאי לשנות בגודלן. נכתבות כקוד.',
+  'configContent.remotePatternsHelp':
+    'כתובות אינטרנט שאת התמונות שלהן Astro רשאי לשנות בגודלן, לפי תבנית: *.example.com כולל כל תת־דומיין, /images/** כולל כל נתיב תחת /images/.',
   'configContent.smartypants': 'פיסוק חכם',
   'configContent.smartypantsHelp': 'הופך מירכאות ישרות למעוקלות, -- למקפים ו-... לשלוש נקודות.',
   'configContent.syntaxHighlight': 'הדגשת קוד',

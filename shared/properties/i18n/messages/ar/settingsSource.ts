@@ -39,6 +39,7 @@ export const messages = {
   'settingsSource.trace.error.undoGone': 'لم يعد من الممكن التراجع عن هذا التغيير.',
   'settingsSource.trace.error.unreadable': 'لا يستطيع Stacki قراءة الملف.',
   'settingsSource.trace.from': 'مصدر هذه القيمة',
+  'settingsSource.trace.fromLine': 'من {name} في {file}',
   'settingsSource.trace.numberInvalid': 'اكتب رقمًا يساوي 0 أو أكثر.',
   'settingsSource.trace.reason.call': 'دالة تحسب هذه القيمة عند بناء الموقع، لذلك لا يستطيع Stacki عرضها.',
   'settingsSource.trace.reason.computed': 'الكود يحسب هذه القيمة، لذلك لا يستطيع Stacki عرضها دون تشغيله.',

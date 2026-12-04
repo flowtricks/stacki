@@ -7,7 +7,7 @@
 // The walk follows objects written with named properties down to their leaves. A few options are taken whole,
 // because their value is code a person writes (an adapter call, integration calls, plugin lists) or belongs to
 // another screen (redirects, fonts, the environment schema): those are leaves of kind `code`.
-import type { ConfigLiteral, OptionType, SchemaOption } from '../../shared/properties/configOptions/optionTypes.ts';
+import type { ConfigLiteral, OptionType, RecordField, SchemaOption } from '../../shared/properties/configOptions/optionTypes.ts';
 
 /** Paths taken whole: their values are calls, functions or other screens' business. */
 export const WHOLE_PATHS: readonly string[] = [
@@ -292,6 +292,35 @@ function itemsTakeText(node: Node): boolean {
   return kinds.some((kind) => singleType(kind) === 'string' && kind['const'] === undefined && kind['enum'] === undefined);
 }
 
+// Whether the node is a list of numbers (`image.breakpoints`).
+function itemsTakeNumbers(node: Node): boolean {
+  const items = asNode(node['items']);
+  if (singleType(node) !== 'array' || items === undefined) {
+    return false;
+  }
+  const kinds = members(items).length > 0 ? members(items) : [items];
+  return kinds.some((kind) => singleType(kind) === 'number' || singleType(kind) === 'integer');
+}
+
+// Whether the node is a list of objects that take each of `fields` as text (`image.remotePatterns`).
+function itemsTakeRecords(node: Node, fields: readonly RecordField[]): boolean {
+  const items = asNode(node['items']);
+  if (singleType(node) !== 'array' || items === undefined) {
+    return false;
+  }
+  const kinds = members(items).length > 0 ? members(items) : [items];
+  return kinds.some((kind) => {
+    const known = properties(kind);
+    if (singleType(kind) !== 'object' || known === undefined) {
+      return false;
+    }
+    return fields.every((field) => {
+      const property = asNode(known[field.key]);
+      return property !== undefined && typesOf(property).includes('string');
+    });
+  });
+}
+
 // Every type a node names: `'string'`, or each of `['string', 'boolean']`.
 function typesOf(node: Node): readonly unknown[] {
   const type = node['type'];
@@ -310,10 +339,14 @@ function memberAccepts(node: Node, type: OptionType): boolean {
       return typesOf(node).includes('number') || typesOf(node).includes('integer');
     case 'list':
       return itemsTakeText(node);
+    case 'numberList':
+      return itemsTakeNumbers(node);
     case 'textOrList':
       return false;
     case 'map':
       return isTextMap(node);
+    case 'records':
+      return itemsTakeRecords(node, type.fields);
     case 'code':
       return true;
     default: {
