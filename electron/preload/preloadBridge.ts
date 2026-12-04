@@ -360,6 +360,7 @@ function pageBridge() {
     changeFont: invoke('fonts:change'),
     recoverFonts: invoke('fonts:recover'),
     fontCatalog: invoke('fonts:catalog'),
+    fontPackages: invoke('fonts:packageFonts'),
     previewOnlineFont: invoke('fonts:onlinePreview'),
     fontSample: invoke('fonts:sample'),
     fontFileSample: invoke('fonts:fileSample'),

@@ -9,6 +9,7 @@ import {
 import { parseFontInspectRequest, parseFontRevertRequest, parseFontSetupRequest } from '../properties/fonts/fontsContract';
 import { parseFontChangeRequest, parseFontFileSampleRequest, parseFontRecoverRequest, parseFontSampleRequest } from '../properties/fonts/fontChanges';
 import { parseOnlinePreviewRequest } from '../properties/fonts/fontCatalog';
+import { parseCatalogRequest } from '../properties/fonts/fontProviderRequests';
 import { parseLiteralEditRequest, parseTraceRequest, parseTraceRevertRequest } from '../properties/settingTrace/settingTraceContract';
 import { parseRedirectsChangeRequest, parseRedirectsRevertRequest, parseRedirectsSaveRequest } from '../properties/redirects/redirectsContract';
 import { parseConfigChangeRequest, parseConfigRevertRequest, parseConfigSaveRequest } from '../properties/configOptions/configOptionsContract';
@@ -772,7 +773,9 @@ export const IPC_PAYLOADS = {
   'fonts:previewChange': object({ ...project, request: parseFontChangeRequest }),
   'fonts:change': object({ ...project, request: parseFontChangeRequest }),
   'fonts:recover': object({ ...project, request: parseFontRecoverRequest }),
-  'fonts:catalog': object({ ...project }),
+  // Which provider's list (Fontsource's when none is named, as older callers send), and the project's font packages.
+  'fonts:catalog': object({ ...project, request: parseCatalogRequest }),
+  'fonts:packageFonts': object({ ...project }),
   'fonts:onlinePreview': object({ ...project, request: parseOnlinePreviewRequest }),
   'fonts:sample': object({ ...project, request: parseFontSampleRequest }),
   // A font file in the project that is not set up yet, drawn in itself on its row.

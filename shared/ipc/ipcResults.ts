@@ -1,5 +1,6 @@
 import type { FontInspection, FontPlan, FontsChanged, FontsResult, FontsState } from '../properties/fonts/fontsContract';
 import type { FontCatalog } from '../properties/fonts/fontCatalog';
+import type { PackageFonts } from '../properties/fonts/fontProviderRequests';
 import type { FontSample } from '../properties/fonts/fontChanges';
 import type { LiteralChanged, LiteralPlan, SettingTrace, TraceResult } from '../properties/settingTrace/settingTraceContract';
 import type { RedirectsChanged, RedirectsPlan, RedirectsResult, RedirectsSource, RedirectsState } from '../properties/redirects/redirectsContract';
@@ -811,6 +812,7 @@ export interface IpcResults extends AiResults, AgentResults, FileExplorerResults
   readonly 'fonts:change': FontsResult<FontsChanged>;
   readonly 'fonts:recover': FontsResult<FontsChanged>;
   readonly 'fonts:catalog': FontsResult<FontCatalog>;
+  readonly 'fonts:packageFonts': FontsResult<PackageFonts>;
   readonly 'fonts:onlinePreview': FontsResult<{ readonly bytes: Uint8Array }>;
   readonly 'fonts:sample': FontsResult<FontSample>;
   readonly 'fonts:fileSample': FontsResult<FontSample>;

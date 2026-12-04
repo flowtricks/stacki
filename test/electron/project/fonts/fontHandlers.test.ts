@@ -83,6 +83,7 @@ test('the channels describe, check, set up and undo the open project through the
     'fonts:fileSample',
     'fonts:inspect',
     'fonts:onlinePreview',
+    'fonts:packageFonts',
     'fonts:preview',
     'fonts:previewChange',
     'fonts:read',

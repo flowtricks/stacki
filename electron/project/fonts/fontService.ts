@@ -10,6 +10,7 @@ import { assert } from '../../../shared/core/assert';
 import type { Digest } from '../../../shared/core/brand';
 import { err, ok } from '../../../shared/core/result';
 import type { FontCatalog, OnlinePreviewRequest } from '../../../shared/properties/fonts/fontCatalog';
+import type { CatalogRequest, PackageFonts } from '../../../shared/properties/fonts/fontProviderRequests';
 import type { FontChangeRequest, FontFileSampleRequest, FontRecoverRequest, FontSample, FontSampleRequest } from '../../../shared/properties/fonts/fontChanges';
 import { FONT_LIMITS } from '../../../shared/properties/fonts/fontLimits';
 import type {
@@ -29,6 +30,7 @@ import { projectExists } from './fontFiles';
 import type { FontJournal } from './fontJournal';
 import { planMigration } from './fontMigrate';
 import type { OnlineFonts } from './fontOnline';
+import { packageFontsOf } from './fontPackages';
 import type { FontReader } from './fontReader';
 import { recoverUnfinished } from './fontRecovery';
 import { fileSampleOf, SampleQueue, sampleOf, type CachedFace } from './fontSamples';
@@ -192,8 +194,13 @@ export class FontService {
     return recovered.ok ? ok({ state: this.describe(root), undo: undefined }) : recovered;
   }
 
-  catalog(caller: FontCaller): Promise<FontsResult<FontCatalog>> {
-    return caller.fonts ? this.host.online.catalog() : Promise.resolve(err({ code: 'needs-permission' }));
+  catalog(request: CatalogRequest, caller: FontCaller): Promise<FontsResult<FontCatalog>> {
+    return caller.fonts ? this.host.online.catalog(request) : Promise.resolve(err({ code: 'needs-permission' }));
+  }
+
+  /** The font packages the project lists, for the npm provider; read from the project only, nothing is fetched. */
+  packageFonts(root: string, caller: FontCaller): FontsResult<PackageFonts> {
+    return caller.fonts ? ok(packageFontsOf(root)) : err({ code: 'needs-permission' });
   }
 
   onlinePreview(request: OnlinePreviewRequest, caller: FontCaller): Promise<FontsResult<{ readonly bytes: Uint8Array }>> {

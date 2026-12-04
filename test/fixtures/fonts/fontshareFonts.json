@@ -1,0 +1,1308 @@
+{
+ "count": 4,
+ "count_total": 4,
+ "has_more": false,
+ "fonts": [
+  {
+   "id": "b1053935-ce3e-46a0-9eef-a1b74337212c",
+   "name": "Kihim",
+   "version": "1.0",
+   "script": "latin",
+   "category": "Display",
+   "is_new": false,
+   "inserted_at": "2021-10-09T11:03:29Z",
+   "font_tags": [
+    {
+     "name": "Posters"
+    },
+    {
+     "name": "Magazines"
+    },
+    {
+     "name": "Experimental"
+    },
+    {
+     "name": "Banners"
+    }
+   ],
+   "trials_enabled": true,
+   "native_name": null,
+   "is_shortlisted": null,
+   "is_hot": false,
+   "is_top": false,
+   "related_families": null,
+   "views": 1667,
+   "views_recent": 208,
+   "slug": "kihim",
+   "display_publisher_as_designer": true,
+   "license_type": "itf_ffl",
+   "show_latin_metrics": true,
+   "axes": [],
+   "styles": [
+    {
+     "default": true,
+     "id": "b7fd9c34-6a2e-472c-b4e4-dde4e7185aeb",
+     "file": "//cdn.fontshare.com/wf/KOGNLTCKMHYTVPJIEQEW4B7BPUKAQGXM/XLAHRPYFN6ZW2PAIAUG3R33QFYFJN5QB/4TN7YRXJ3XQYLUTKR4IXYSO62CQLPOJO",
+     "weight": {
+      "label": "Regular",
+      "name": "Regular",
+      "number": 400,
+      "weight": 400,
+      "native_name": null
+     },
+     "properties": {
+      "ascending_leading": 800,
+      "body_height": null,
+      "cap_height": 748,
+      "descending_leading": -248,
+      "max_char_width": 1395,
+      "x_height": 500,
+      "y_max": 990,
+      "y_min": -354
+     },
+     "is_variable": false,
+     "is_italic": false
+    }
+   ]
+  },
+  {
+   "id": "b37c8f3a-5635-4b57-9628-06c6cd25d7e3",
+   "name": "General Sans",
+   "version": "1.0",
+   "script": "latin",
+   "category": "Sans",
+   "is_new": false,
+   "inserted_at": "2021-03-12T20:35:03Z",
+   "font_tags": [
+    {
+     "name": "Branding"
+    },
+    {
+     "name": "Logos"
+    },
+    {
+     "name": "Poster"
+    },
+    {
+     "name": "Websites"
+    }
+   ],
+   "trials_enabled": true,
+   "native_name": null,
+   "is_shortlisted": null,
+   "is_hot": true,
+   "is_top": true,
+   "related_families": null,
+   "views": 59299,
+   "views_recent": 4403,
+   "slug": "general-sans",
+   "display_publisher_as_designer": true,
+   "license_type": "itf_ffl",
+   "show_latin_metrics": true,
+   "axes": [
+    {
+     "name": "wght",
+     "property": "wght",
+     "range_left": 200,
+     "range_right": 700,
+     "range_default": 550
+    }
+   ],
+   "styles": [
+    {
+     "default": false,
+     "id": "69b37f2d-2393-405f-acd6-ebada909d55d",
+     "file": "//cdn.fontshare.com/wf/FSGJYPLPXRLVZAZIVVF74LDN3Q3S2WUF/S5KG2IZFL42XIGI5UEGBWGDAYOGDCUXQ/XC3ORZWTJXPLYORAWMH6ZXES6GBV3W5L",
+     "weight": {
+      "label": "Extralight",
+      "name": "Extralight",
+      "number": 200,
+      "weight": 200,
+      "native_name": null
+     },
+     "properties": {
+      "ascending_leading": 1010,
+      "body_height": null,
+      "cap_height": 718,
+      "descending_leading": -193,
+      "max_char_width": 1739,
+      "x_height": 523,
+      "y_max": 1010,
+      "y_min": -240
+     },
+     "is_variable": false,
+     "is_italic": false
+    },
+    {
+     "default": false,
+     "id": "5e809a1a-1fef-486a-8cf7-2fa7f515a2f5",
+     "file": "//cdn.fontshare.com/wf/SK6LO24VHSNCBK22HPNN754CZCVWE5MG/45SGHCAPKETU6PVYRSN24BZ6542XVEO7/2RR4C66MFQLZHNGTYR4MOLXHMBDI4GH5",
+     "weight": {
+      "label": "Extralight Italic",
+      "name": "ExtralightItalic",
+      "number": 201,
+      "weight": 200,
+      "native_name": null
+     },
+     "properties": {
+      "ascending_leading": 1010,
+      "body_height": null,
+      "cap_height": 718,
+      "descending_leading": -193,
+      "max_char_width": 1819,
+      "x_height": 523,
+      "y_max": 1010,
+      "y_min": -240
+     },
+     "is_variable": false,
+     "is_italic": true
+    },
+    {
+     "default": false,
+     "id": "9a4a3e92-230a-4aee-aada-14e98faa270e",
+     "file": "//cdn.fontshare.com/wf/HFTXPYOBEE22ON2ZH2TDSTBQLGERA7LU/4AOH2PGTMHZO2YX5HMTOAV52ONC3WIXE/TW4KNQIPR4LNP4I6I6C6HKQ23B2EQAU5",
+     "weight": {
+      "label": "Light",
+      "name": "Light",
+      "number": 300,
+      "weight": 300,
+      "native_name": null
+     },
+     "properties": {
+      "ascending_leading": 1010,
+      "body_height": null,
+      "cap_height": 718,
+      "descending_leading": -193,
+      "max_char_width": 1739,
+      "x_height": 524,
+      "y_max": 1010,
+      "y_min": -240
+     },
+     "is_variable": false,
+     "is_italic": false
+    },
+    {
+     "default": false,
+     "id": "9375ca23-7db7-417e-916d-b29509872c78",
+     "file": "//cdn.fontshare.com/wf/HP3OLGI4FZQOEKZSBKGAS2GNVBXMQFN6/62TU7CTLGHWAIYQX4HBC5OBID4ONBIT2/NCX5HIWY7RWQAAWGBX7MHE2SYGQLFBC6",
+     "weight": {
+      "label": "Light Italic",
+      "name": "LightItalic",
+      "number": 301,
+      "weight": 300,
+      "native_name": null
+     },
+     "properties": {
+      "ascending_leading": 1010,
+      "body_height": null,
+      "cap_height": 718,
+      "descending_leading": -193,
+      "max_char_width": 1819,
+      "x_height": 524,
+      "y_max": 1010,
+      "y_min": -240
+     },
+     "is_variable": false,
+     "is_italic": true
+    },
+    {
+     "default": false,
+     "id": "1882923f-b220-4fbb-bcc2-985902e8f3c7",
+     "file": "//cdn.fontshare.com/wf/MFQT7HFGCR2L5ULQTW6YXYZXXHMPKLJ3/YWQ244D6TACUX5JBKATPOW5I5MGJ3G73/7YY3ZAAE3TRV2LANYOLXNHTPHLXVWTKH",
+     "weight": {
+      "label": "Regular",
+      "name": "Regular",
+      "number": 400,
+      "weight": 400,
+      "native_name": null
+     },
+     "properties": {
+      "ascending_leading": 1010,
+      "body_height": null,
+      "cap_height": 718,
+      "descending_leading": -193,
+      "max_char_width": 1739,
+      "x_height": 527,
+      "y_max": 1010,
+      "y_min": -240
+     },
+     "is_variable": false,
+     "is_italic": false
+    },
+    {
+     "default": false,
+     "id": "630e1257-4664-4d16-ba28-5590ebbd5624",
+     "file": "//cdn.fontshare.com/wf/GQOITZI54NH6HDBP26XAMQYTXB4JQ3NQ/VY7SXNCPHYFLQTOFY72GM4OZTBH62U2D/AHPLTG2YASI4OYLGJV4CF3P25VBHPK5X",
+     "weight": {
+      "label": "Italic",
+      "name": "Italic",
+      "number": 401,
+      "weight": 400,
+      "native_name": null
+     },
+     "properties": {
+      "ascending_leading": 1010,
+      "body_height": null,
+      "cap_height": 718,
+      "descending_leading": -193,
+      "max_char_width": 1819,
+      "x_height": 527,
+      "y_max": 1010,
+      "y_min": -240
+     },
+     "is_variable": false,
+     "is_italic": true
+    },
+    {
+     "default": false,
+     "id": "f6fe55e4-b53b-464b-9c37-8552efa33075",
+     "file": "//cdn.fontshare.com/wf/3RZHWSNONLLWJK3RLPEKUZOMM56GO4LJ/BPDRY7AHVI3MCDXXVXTQQ76H3UXA63S3/SB2OEB6IKZPRR6JT4GFJ2TFT6HBB6AZN",
+     "weight": {
+      "label": "Medium",
+      "name": "Medium",
+      "number": 500,
+      "weight": 500,
+      "native_name": null
+     },
+     "properties": {
+      "ascending_leading": 1010,
+      "body_height": null,
+      "cap_height": 718,
+      "descending_leading": -193,
+      "max_char_width": 1739,
+      "x_height": 530,
+      "y_max": 1010,
+      "y_min": -240
+     },
+     "is_variable": false,
+     "is_italic": false
+    },
+    {
+     "default": false,
+     "id": "eda681d0-7f0e-440a-aa95-44ca15047590",
+     "file": "//cdn.fontshare.com/wf/ST6AL2GVQRSWVDOXZNSHY2SMWYYSVFEK/WJ26NN5JS6IPLBXEKX7WHB7HACXDTAKH/H7W54QQR2V6KL5KMDA2PD2KSQRCZHPRE",
+     "weight": {
+      "label": "Medium Italic",
+      "name": "MediumItalic",
+      "number": 501,
+      "weight": 500,
+      "native_name": null
+     },
+     "properties": {
+      "ascending_leading": 1010,
+      "body_height": null,
+      "cap_height": 718,
+      "descending_leading": -193,
+      "max_char_width": 1819,
+      "x_height": 530,
+      "y_max": 1010,
+      "y_min": -240
+     },
+     "is_variable": false,
+     "is_italic": true
+    },
+    {
+     "default": false,
+     "id": "d133f198-5875-43e3-82cb-4e7598cb37eb",
+     "file": "//cdn.fontshare.com/wf/K46YRH762FH3QJ25IQM3VAXAKCHEXXW4/ISLWQPUZHZF33LRIOTBMFOJL57GBGQ4B/3ZLMEXZEQPLTEPMHTQDAUXP5ZZXCZAEN",
+     "weight": {
+      "label": "Semibold",
+      "name": "Semibold",
+      "number": 600,
+      "weight": 600,
+      "native_name": null
+     },
+     "properties": {
+      "ascending_leading": 1010,
+      "body_height": null,
+      "cap_height": 718,
+      "descending_leading": -193,
+      "max_char_width": 1739,
+      "x_height": 534,
+      "y_max": 1010,
+      "y_min": -240
+     },
+     "is_variable": false,
+     "is_italic": false
+    },
+    {
+     "default": false,
+     "id": "e2a07307-e005-48f3-81d6-5b7193108ff0",
+     "file": "//cdn.fontshare.com/wf/T2VB54RK54AYH45QBSFO6FWJJBOGDZQS/WZUJLZL2KK72TQFDHQ6EV4KREZ7WEUL2/6FVUUVSLJPCCVHIJND4LQZIT4MFZBXYJ",
+     "weight": {
+      "label": "Semibold Italic",
+      "name": "SemiboldItalic",
+      "number": 601,
+      "weight": 600,
+      "native_name": null
+     },
+     "properties": {
+      "ascending_leading": 1010,
+      "body_height": null,
+      "cap_height": 718,
+      "descending_leading": -193,
+      "max_char_width": 1819,
+      "x_height": 534,
+      "y_max": 1010,
+      "y_min": -241
+     },
+     "is_variable": false,
+     "is_italic": true
+    },
+    {
+     "default": false,
+     "id": "0a2b0be7-3aab-4a32-a245-d3ae10149504",
+     "file": "//cdn.fontshare.com/wf/KWXO5X3YW4X7OLUMPO4X24HQJGJU7E2Q/VOWUQZS3YLP66ZHPTXAFSH6YACY4WJHT/NIQ54PVBBIWVK3PFSOIOUJSXIJ5WTNDP",
+     "weight": {
+      "label": "Bold",
+      "name": "Bold",
+      "number": 700,
+      "weight": 700,
+      "native_name": null
+     },
+     "properties": {
+      "ascending_leading": 1010,
+      "body_height": null,
+      "cap_height": 718,
+      "descending_leading": -193,
+      "max_char_width": 1739,
+      "x_height": 538,
+      "y_max": 1010,
+      "y_min": -240
+     },
+     "is_variable": false,
+     "is_italic": false
+    },
+    {
+     "default": false,
+     "id": "3158a2d0-6cc9-4701-8279-43781c612ee4",
+     "file": "//cdn.fontshare.com/wf/IZAMKIKJNFHYAA4XTXOGUSQUJWNXQHPE/2S5HU7TKNAV6MHTRNU2NPZD7U4OT6VKE/HCZ5OQRTYQOAVSHRS6UOFWUZ5CGI6JRO",
+     "weight": {
+      "label": "Bold Italic",
+      "name": "BoldItalic",
+      "number": 701,
+      "weight": 700,
+      "native_name": null
+     },
+     "properties": {
+      "ascending_leading": 1010,
+      "body_height": null,
+      "cap_height": 718,
+      "descending_leading": -193,
+      "max_char_width": 1819,
+      "x_height": 538,
+      "y_max": 1010,
+      "y_min": -253
+     },
+     "is_variable": false,
+     "is_italic": true
+    },
+    {
+     "default": true,
+     "id": "562ef971-7491-4d21-852e-4751b3f85b2e",
+     "file": "//cdn.fontshare.com/wf/LHQJ5KSAL7VGAEIDSTEXCCOIUKFLT2I6/GW57XUEG4ZBVMLZZTQZTGYPROITRRQ5W/JA3IZUEMJ2J6WWT2OQVJOAWDXO3YL4YG",
+     "weight": {
+      "label": "Variable",
+      "name": "Variable",
+      "number": 1,
+      "weight": 0,
+      "native_name": null
+     },
+     "properties": {
+      "ascending_leading": 1010,
+      "body_height": null,
+      "cap_height": 718,
+      "descending_leading": -193,
+      "max_char_width": 1739,
+      "x_height": 538,
+      "y_max": 1010,
+      "y_min": -244
+     },
+     "is_variable": true,
+     "is_italic": false
+    },
+    {
+     "default": false,
+     "id": "f2b49980-639b-4b84-b77a-acdc0a302c7d",
+     "file": "//cdn.fontshare.com/wf/RRO6TYZXO7WQBHSH4BZYSTI7E7T2HKLF/55LXPUDQQQTSLB3M2T377FIN2EKQQWJY/3HUYMY6WP3BZQYPOVGG6IZQAM476CQDC",
+     "weight": {
+      "label": "Variable Italic",
+      "name": "VariableItalic",
+      "number": 2,
+      "weight": 0,
+      "native_name": null
+     },
+     "properties": {
+      "ascending_leading": 1010,
+      "body_height": null,
+      "cap_height": 718,
+      "descending_leading": -193,
+      "max_char_width": 1819,
+      "x_height": 538,
+      "y_max": 1010,
+      "y_min": -261
+     },
+     "is_variable": true,
+     "is_italic": true
+    }
+   ]
+  },
+  {
+   "id": "ab3263c7-4cd2-4cd1-94a6-6a6c1a8a57e5",
+   "name": "Be Vietnam Pro",
+   "version": "1.002",
+   "script": "latin",
+   "category": "Sans",
+   "is_new": false,
+   "inserted_at": "2022-05-25T14:24:27Z",
+   "font_tags": [
+    {
+     "name": "Websites"
+    },
+    {
+     "name": "Apps"
+    },
+    {
+     "name": "Banners"
+    },
+    {
+     "name": "Legible"
+    }
+   ],
+   "trials_enabled": null,
+   "native_name": "Be Vietnam",
+   "is_shortlisted": null,
+   "is_hot": false,
+   "is_top": false,
+   "related_families": null,
+   "views": 0,
+   "views_recent": 0,
+   "slug": "beVietnam-pro",
+   "display_publisher_as_designer": false,
+   "license_type": "sil_ofl",
+   "show_latin_metrics": true,
+   "axes": [
+    {
+     "name": "Weight",
+     "property": "wght",
+     "range_left": 100,
+     "range_right": 900,
+     "range_default": 820
+    }
+   ],
+   "styles": [
+    {
+     "default": false,
+     "id": "ea5dff75-72bc-486d-b77c-a5809867d2b5",
+     "file": "//cdn.fontshare.com/wf/KYLDR27COGBDKTPKIWHC4RUMAFNEYQJA/XZSFMOPYLIA52Z7AYBOBGGPM5NLR5J5C/SXNTYIR6SUC2GK2RTHC2BRVDKCNWPN32",
+     "weight": {
+      "label": "Thin",
+      "name": "Thin",
+      "number": 100,
+      "weight": 100,
+      "native_name": null
+     },
+     "properties": {
+      "ascending_leading": 1000,
+      "body_height": null,
+      "cap_height": 740,
+      "descending_leading": -195,
+      "max_char_width": 1097,
+      "x_height": 530,
+      "y_max": 1133,
+      "y_min": -265
+     },
+     "is_variable": false,
+     "is_italic": false
+    },
+    {
+     "default": false,
+     "id": "ae9ffc88-e7db-425f-b40f-66ac0434369b",
+     "file": "//cdn.fontshare.com/wf/62JKBLELVAN2RELOI3AAJTUG4CSDR4GW/OAJTBSDAUOWBVOMHPKT7Y4RYB3R5DNCB/AWTRZA55PXWZKOTNOY6RKTITCSJ77BMY",
+     "weight": {
+      "label": "Thin Italic",
+      "name": "ThinItalic",
+      "number": 101,
+      "weight": 100,
+      "native_name": null
+     },
+     "properties": {
+      "ascending_leading": 1000,
+      "body_height": null,
+      "cap_height": 740,
+      "descending_leading": -195,
+      "max_char_width": 1031,
+      "x_height": 530,
+      "y_max": 1133,
+      "y_min": -265
+     },
+     "is_variable": false,
+     "is_italic": true
+    },
+    {
+     "default": false,
+     "id": "3f413f8a-8a9d-4cef-a15d-caa553ae1c17",
+     "file": "//cdn.fontshare.com/wf/5UYSJMPQ52Y3KX7LW74DRHE7QQRFFUXZ/QYV5VQ5YANKWU5OVOXCVKUYTKTHMWE45/4WF4ED345NXFR3G3JJTJKUSKARB5FEHC",
+     "weight": {
+      "label": "Extra Light",
+      "name": "ExtraLight",
+      "number": 200,
+      "weight": 200,
+      "native_name": null
+     },
+     "properties": {
+      "ascending_leading": 1000,
+      "body_height": null,
+      "cap_height": 740,
+      "descending_leading": -195,
+      "max_char_width": 1140,
+      "x_height": 530,
+      "y_max": 1155,
+      "y_min": -265
+     },
+     "is_variable": false,
+     "is_italic": false
+    },
+    {
+     "default": false,
+     "id": "00994e99-27fd-4f4e-bf63-fdd212c060a7",
+     "file": "//cdn.fontshare.com/wf/QNJ3EMDBHUDCEOCETYXKGESYO3L7TV5N/T2TALPC2CB5KLKAZXMBDYWZKPEDLLDMC/IDBLHPWXTKZXPW6RU5R4NR7MUQIE4RS5",
+     "weight": {
+      "label": "Extra Light Italic",
+      "name": "ExtraLightItalic",
+      "number": 201,
+      "weight": 200,
+      "native_name": null
+     },
+     "properties": {
+      "ascending_leading": 1000,
+      "body_height": null,
+      "cap_height": 740,
+      "descending_leading": -195,
+      "max_char_width": 1081,
+      "x_height": 530,
+      "y_max": 1151,
+      "y_min": -265
+     },
+     "is_variable": false,
+     "is_italic": true
+    },
+    {
+     "default": false,
+     "id": "316ddece-996a-4813-bd4d-4fa2cdfe31aa",
+     "file": "//cdn.fontshare.com/wf/V3W76YFX56LHDI4L2YCUHVKHPKZBIKAN/M3TT7YNRG6JDNQ43ORZDMQALV7UWUWJX/LXYZEGIPPSH34NI6VM2IBVPJA64JZILW",
+     "weight": {
+      "label": "Light",
+      "name": "Light",
+      "number": 300,
+      "weight": 300,
+      "native_name": null
+     },
+     "properties": {
+      "ascending_leading": 1000,
+      "body_height": null,
+      "cap_height": 740,
+      "descending_leading": -196,
+      "max_char_width": 1182,
+      "x_height": 530,
+      "y_max": 1177,
+      "y_min": -265
+     },
+     "is_variable": false,
+     "is_italic": false
+    },
+    {
+     "default": false,
+     "id": "16fe811c-8131-4e2a-97bf-0437f3a893cc",
+     "file": "//cdn.fontshare.com/wf/TGX6EU6LPHKK5NKCDB6OTPNCRC2J5664/LV4CGQBCDQDDNMXDVYFYSMBND5MXPI5M/5Z5FO66WIE232CEFUQNNK2KKVSWKU5VC",
+     "weight": {
+      "label": "Light Italic",
+      "name": "LightItalic",
+      "number": 301,
+      "weight": 300,
+      "native_name": null
+     },
+     "properties": {
+      "ascending_leading": 1000,
+      "body_height": null,
+      "cap_height": 740,
+      "descending_leading": -195,
+      "max_char_width": 1132,
+      "x_height": 530,
+      "y_max": 1175,
+      "y_min": -265
+     },
+     "is_variable": false,
+     "is_italic": true
+    },
+    {
+     "default": false,
+     "id": "2bfaf3f8-ff34-4501-bffd-0bd39df720a6",
+     "file": "//cdn.fontshare.com/wf/QMIUKUCANYOW3DZTE34ZMVXC7KRYZNCO/X3SZZ4Z5SZNM5K75FPPASQ2YRIJMIPUD/G2K4CBVGEH7VFVIC3T6GBHAWO2E2W7YQ",
+     "weight": {
+      "label": "Regular",
+      "name": "Regular",
+      "number": 400,
+      "weight": 400,
+      "native_name": null
+     },
+     "properties": {
+      "ascending_leading": 1000,
+      "body_height": null,
+      "cap_height": 740,
+      "descending_leading": -196,
+      "max_char_width": 1225,
+      "x_height": 530,
+      "y_max": 1199,
+      "y_min": -274
+     },
+     "is_variable": false,
+     "is_italic": false
+    },
+    {
+     "default": false,
+     "id": "d4259783-ac5d-47d6-bcd6-64447a92505d",
+     "file": "//cdn.fontshare.com/wf/QHOAY7VCXJYW5ROJFZTESFFPKE4PECFH/A4TFC2ZRICXLRGJI7ECAKBJ7NX7HVNFF/IVQUU3WGE5LT5R7NEHUAZVFIO7Q7WAQA",
+     "weight": {
+      "label": "Italic",
+      "name": "Italic",
+      "number": 401,
+      "weight": 400,
+      "native_name": null
+     },
+     "properties": {
+      "ascending_leading": 1000,
+      "body_height": null,
+      "cap_height": 740,
+      "descending_leading": -195,
+      "max_char_width": 1182,
+      "x_height": 530,
+      "y_max": 1261,
+      "y_min": -274
+     },
+     "is_variable": false,
+     "is_italic": true
+    },
+    {
+     "default": false,
+     "id": "50d07d18-dd13-4ff0-aba3-f2584f9ab47a",
+     "file": "//cdn.fontshare.com/wf/VZXRYUQGJWOEW3WBHI2ZRU7QWD66UURZ/KPLUZ2LM37KI6366QBECNGUXYQRCQT5Y/YDWF2IPIKXPINAVFZDUWBJ7A2JGQE6MX",
+     "weight": {
+      "label": "Medium",
+      "name": "Medium",
+      "number": 500,
+      "weight": 500,
+      "native_name": null
+     },
+     "properties": {
+      "ascending_leading": 1000,
+      "body_height": null,
+      "cap_height": 740,
+      "descending_leading": -196,
+      "max_char_width": 1236,
+      "x_height": 530,
+      "y_max": 1207,
+      "y_min": -285
+     },
+     "is_variable": false,
+     "is_italic": false
+    },
+    {
+     "default": false,
+     "id": "bb3e6029-1ef8-4881-b5e5-b94d950293ec",
+     "file": "//cdn.fontshare.com/wf/GQG5ZOQQTWE7TYCFVUEDLZAXGCFFPWTO/ZS7HLA4YAYUIP2KB6XKQ7T6NUAVOJSS5/3AXN75NPVM526VVKLPKJ2W5XHIDEB6RD",
+     "weight": {
+      "label": "Medium Italic",
+      "name": "MediumItalic",
+      "number": 501,
+      "weight": 500,
+      "native_name": null
+     },
+     "properties": {
+      "ascending_leading": 1000,
+      "body_height": null,
+      "cap_height": 740,
+      "descending_leading": -195,
+      "max_char_width": 1201,
+      "x_height": 530,
+      "y_max": 1211,
+      "y_min": -285
+     },
+     "is_variable": false,
+     "is_italic": true
+    },
+    {
+     "default": false,
+     "id": "8e17e949-c475-4351-b52a-b2859f4203cd",
+     "file": "//cdn.fontshare.com/wf/MPWDEQ5P4DNS7O465A5AXO6KVHWMIF2Z/MNW3HVOPPNJBFIMMG2JLQ6HBXUDB63AO/G6AF2CHLF7U443YAKNG42CSO2I2VD6MV",
+     "weight": {
+      "label": "Semi Bold",
+      "name": "SemiBold",
+      "number": 600,
+      "weight": 600,
+      "native_name": null
+     },
+     "properties": {
+      "ascending_leading": 1000,
+      "body_height": null,
+      "cap_height": 740,
+      "descending_leading": -196,
+      "max_char_width": 1246,
+      "x_height": 530,
+      "y_max": 1215,
+      "y_min": -296
+     },
+     "is_variable": false,
+     "is_italic": false
+    },
+    {
+     "default": false,
+     "id": "08e3158e-f9cf-443c-8b37-9773b75288bf",
+     "file": "//cdn.fontshare.com/wf/WJKF7ZSVN7JYKGBC3HIO62QCENQR7XC4/NQ3OZHSOWM4G3XGD6JNLZKCG2YQULMAG/PNI7JG3UHYTH6JBHJYTD7OCYMALEQKUI",
+     "weight": {
+      "label": "Semi Bold Italic",
+      "name": "SemiBoldItalic",
+      "number": 601,
+      "weight": 600,
+      "native_name": null
+     },
+     "properties": {
+      "ascending_leading": 1000,
+      "body_height": null,
+      "cap_height": 740,
+      "descending_leading": -195,
+      "max_char_width": 1220,
+      "x_height": 530,
+      "y_max": 1207,
+      "y_min": -296
+     },
+     "is_variable": false,
+     "is_italic": true
+    },
+    {
+     "default": false,
+     "id": "2f52ffe6-8986-49e9-8224-47e18a13e7c3",
+     "file": "//cdn.fontshare.com/wf/5VCHQ5ZEGZIPFZ472YOH6F3OCBI3GFKL/UP3D2DUPMRCFFCI7XLZQDJKN3BPI5T2M/FCI4JZSZUOIDDV5CP4SCRBRVODF7IZGU",
+     "weight": {
+      "label": "Bold",
+      "name": "Bold",
+      "number": 700,
+      "weight": 700,
+      "native_name": null
+     },
+     "properties": {
+      "ascending_leading": 1000,
+      "body_height": null,
+      "cap_height": 740,
+      "descending_leading": -195,
+      "max_char_width": 1257,
+      "x_height": 530,
+      "y_max": 1223,
+      "y_min": -307
+     },
+     "is_variable": false,
+     "is_italic": false
+    },
+    {
+     "default": false,
+     "id": "3427b9f5-8fab-4840-9ea6-9a78c1e460f3",
+     "file": "//cdn.fontshare.com/wf/OAVQRFDHXBJBYSOXAWMCV5HR2RPKDS66/WPJYEPUVH6ZW5GODR6BGQ433RN4KCXRJ/VGXUNOHKAXNKEDBORZJPBFCJCWONDREM",
+     "weight": {
+      "label": "Bold Italic",
+      "name": "BoldItalic",
+      "number": 701,
+      "weight": 700,
+      "native_name": null
+     },
+     "properties": {
+      "ascending_leading": 1000,
+      "body_height": null,
+      "cap_height": 740,
+      "descending_leading": -195,
+      "max_char_width": 1239,
+      "x_height": 530,
+      "y_max": 1218,
+      "y_min": -307
+     },
+     "is_variable": false,
+     "is_italic": true
+    },
+    {
+     "default": false,
+     "id": "068c0048-2626-43d1-bef3-12500ee74450",
+     "file": "//cdn.fontshare.com/wf/344HBISQMLVUDJBF6UIZ2HL3XACLYRQ2/IHXYU2VZZXEARK5HJYTOTVCVQ43ER6QH/BTMBOVAO2CBOUHCA3TV37KID7TTE4ZQI",
+     "weight": {
+      "label": "Extra Bold",
+      "name": "ExtraBold",
+      "number": 800,
+      "weight": 800,
+      "native_name": null
+     },
+     "properties": {
+      "ascending_leading": 1000,
+      "body_height": null,
+      "cap_height": 740,
+      "descending_leading": -195,
+      "max_char_width": 1267,
+      "x_height": 530,
+      "y_max": 1231,
+      "y_min": -318
+     },
+     "is_variable": false,
+     "is_italic": false
+    },
+    {
+     "default": false,
+     "id": "26d5489c-bca6-4091-84f2-8d616f8934e1",
+     "file": "//cdn.fontshare.com/wf/G7VHQCT3HGA4AHOMUHN526TYHJDTBFEN/LXPG5F4U73UTD3ZFGMODEM2NQ5JMKFQV/XITPH26EUKBLEJ5FVV5WB7VNSMA4SBB5",
+     "weight": {
+      "label": "Extra Bold Italic",
+      "name": "ExtraBoldItalic",
+      "number": 801,
+      "weight": 800,
+      "native_name": null
+     },
+     "properties": {
+      "ascending_leading": 1000,
+      "body_height": null,
+      "cap_height": 740,
+      "descending_leading": -195,
+      "max_char_width": 1258,
+      "x_height": 530,
+      "y_max": 1228,
+      "y_min": -318
+     },
+     "is_variable": false,
+     "is_italic": true
+    },
+    {
+     "default": false,
+     "id": "22835522-8a2a-4e7e-8164-242fa8e2c507",
+     "file": "//cdn.fontshare.com/wf/YB3HULSDSBNPAE3OQV2XNHIVVYTDRN6L/TWU2TXVYBJEBCLKLJH6GZBA4BXRSRRLB/E45BEFJW67QAAJX7PZAF7HO2WP6JZJR6",
+     "weight": {
+      "label": "Black",
+      "name": "Black",
+      "number": 900,
+      "weight": 900,
+      "native_name": null
+     },
+     "properties": {
+      "ascending_leading": 1000,
+      "body_height": null,
+      "cap_height": 740,
+      "descending_leading": -195,
+      "max_char_width": 1278,
+      "x_height": 530,
+      "y_max": 1239,
+      "y_min": -329
+     },
+     "is_variable": false,
+     "is_italic": false
+    },
+    {
+     "default": false,
+     "id": "8f8a7371-c814-497a-9764-70983c6b49f5",
+     "file": "//cdn.fontshare.com/wf/2V2CJ2NYRZNAGFPIUTGVU7IZI2AIUHCA/HKU2XZEFFWYLEJXZMW7HJOCNNUFER2QG/7HBXQZDUZJ57IZDY6V7WLRM5NHTS5BFN",
+     "weight": {
+      "label": "Black Italic",
+      "name": "BlackItalic",
+      "number": 901,
+      "weight": 900,
+      "native_name": null
+     },
+     "properties": {
+      "ascending_leading": 1000,
+      "body_height": null,
+      "cap_height": 740,
+      "descending_leading": -195,
+      "max_char_width": 1277,
+      "x_height": 530,
+      "y_max": 1239,
+      "y_min": -329
+     },
+     "is_variable": false,
+     "is_italic": true
+    },
+    {
+     "default": true,
+     "id": "65aab649-27ac-4957-8303-360c7c517e65",
+     "file": "//cdn.fontshare.com/wf/RGOYEBOQST7KH4Z7OCETB5ASH6TBTVEY/Q445IPHLMA4CNDMTGWPUGWAZVIAJQB2B/BRTM62GWHURNPAD26DQXC27Y35KZOGJN",
+     "weight": {
+      "label": "Variable",
+      "name": "Variable",
+      "number": 1,
+      "weight": 0,
+      "native_name": null
+     },
+     "properties": {
+      "ascending_leading": 1000,
+      "body_height": null,
+      "cap_height": 740,
+      "descending_leading": -195,
+      "max_char_width": 1097,
+      "x_height": 530,
+      "y_max": 1133,
+      "y_min": -265
+     },
+     "is_variable": true,
+     "is_italic": false
+    },
+    {
+     "default": false,
+     "id": "127051d8-e3ac-4aa9-9473-44c6c9d727fa",
+     "file": "//cdn.fontshare.com/wf/RJC466UZORXDZIZSVFDEHMKGFSBSRJHR/E2XT7O4SLB2NIE7IJ3OAYOMXL3Q4YOY4/MX75UTP5TEEQSOYAMEJIH4WGSCHJ2GSX",
+     "weight": {
+      "label": "Variable Italic",
+      "name": "VariableItalic",
+      "number": 2,
+      "weight": 0,
+      "native_name": null
+     },
+     "properties": {
+      "ascending_leading": 1000,
+      "body_height": null,
+      "cap_height": 740,
+      "descending_leading": -195,
+      "max_char_width": 1031,
+      "x_height": 530,
+      "y_max": 1133,
+      "y_min": -265
+     },
+     "is_variable": true,
+     "is_italic": true
+    }
+   ]
+  },
+  {
+   "id": "20e9fcdc-1e41-4559-a43d-1ede0adc8896",
+   "name": "Satoshi",
+   "version": "1.0",
+   "script": "latin",
+   "category": "Sans",
+   "is_new": false,
+   "inserted_at": "2021-03-12T20:49:05Z",
+   "font_tags": [
+    {
+     "name": "Logos"
+    },
+    {
+     "name": "Magazines"
+    },
+    {
+     "name": "Branding"
+    }
+   ],
+   "trials_enabled": true,
+   "native_name": null,
+   "is_shortlisted": null,
+   "is_hot": true,
+   "is_top": true,
+   "related_families": null,
+   "views": 108818,
+   "views_recent": 10519,
+   "slug": "satoshi",
+   "display_publisher_as_designer": true,
+   "license_type": "itf_ffl",
+   "show_latin_metrics": true,
+   "axes": [
+    {
+     "name": "wght",
+     "property": "wght",
+     "range_left": 300,
+     "range_right": 900,
+     "range_default": 840
+    }
+   ],
+   "styles": [
+    {
+     "default": false,
+     "id": "74ea4f7a-0afa-47d6-bcc8-57a3a6d9cee6",
+     "file": "//cdn.fontshare.com/wf/D7WD5OXZFWQ5T76HSPWAC7MNKAJXE2YG/LUGNSPO5YC34ABNB2O6K7AFDSOJZT56V/WNDVG7O66ENLOD43GS7FBUCC4KMT5OM2",
+     "weight": {
+      "label": "Light",
+      "name": "Light",
+      "number": 300,
+      "weight": 300,
+      "native_name": null
+     },
+     "properties": {
+      "ascending_leading": 1010,
+      "body_height": null,
+      "cap_height": 710,
+      "descending_leading": -203,
+      "max_char_width": 1739,
+      "x_height": 480,
+      "y_max": 1010,
+      "y_min": -240
+     },
+     "is_variable": false,
+     "is_italic": false
+    },
+    {
+     "default": false,
+     "id": "5cd80048-d120-4367-be51-e1ed207eaa62",
+     "file": "//cdn.fontshare.com/wf/BRQAKSEW34X5RMZXKNWSVNXMNXSLSG6X/DOBF42XRXCZ2WDWJNNFFNBHBHYFWLRQD/MVBFGLEMN2LQF4RKXAFO4YZFKXTEZ7FQ",
+     "weight": {
+      "label": "Light Italic",
+      "name": "LightItalic",
+      "number": 301,
+      "weight": 300,
+      "native_name": null
+     },
+     "properties": {
+      "ascending_leading": 1010,
+      "body_height": null,
+      "cap_height": 710,
+      "descending_leading": -202,
+      "max_char_width": 1811,
+      "x_height": 480,
+      "y_max": 1010,
+      "y_min": -240
+     },
+     "is_variable": false,
+     "is_italic": true
+    },
+    {
+     "default": false,
+     "id": "f76802dd-00eb-4073-b8bd-95c3827a1b55",
+     "file": "//cdn.fontshare.com/wf/TTX2Z3BF3P6Y5BQT3IV2VNOK6FL22KUT/7QYRJOI3JIMYHGY6CH7SOIFRQLZOLNJ6/KFIAZD4RUMEZIYV6FQ3T3GP5PDBDB6JY",
+     "weight": {
+      "label": "Regular",
+      "name": "Regular",
+      "number": 400,
+      "weight": 400,
+      "native_name": null
+     },
+     "properties": {
+      "ascending_leading": 1010,
+      "body_height": null,
+      "cap_height": 716,
+      "descending_leading": -211,
+      "max_char_width": 1739,
+      "x_height": 484,
+      "y_max": 1026,
+      "y_min": -240
+     },
+     "is_variable": false,
+     "is_italic": false
+    },
+    {
+     "default": false,
+     "id": "fc9c23a3-8fb2-4224-b63b-12c6c4bd1ce8",
+     "file": "//cdn.fontshare.com/wf/MPIFA4B3XXRNY2MJDGP6GOOOAF6EOCLO/W5E4ZFYPJ3V6JKMBGHB6YMITK6EWS2XA/QOMBWPST76ICDYF6WOBS7SQ7RBT67QW2",
+     "weight": {
+      "label": "Italic",
+      "name": "Italic",
+      "number": 401,
+      "weight": 400,
+      "native_name": null
+     },
+     "properties": {
+      "ascending_leading": 1010,
+      "body_height": null,
+      "cap_height": 716,
+      "descending_leading": -210,
+      "max_char_width": 1811,
+      "x_height": 484,
+      "y_max": 1024,
+      "y_min": -240
+     },
+     "is_variable": false,
+     "is_italic": true
+    },
+    {
+     "default": false,
+     "id": "10188d82-ea8b-456a-99ac-f55e161f756b",
+     "file": "//cdn.fontshare.com/wf/P2LQKHE6KA6ZP4AAGN72KDWMHH6ZH3TA/ZC32TK2P7FPS5GFTL46EU6KQJA24ZYDB/7AHDUZ4A7LFLVFUIFSARGIWCRQJHISQP",
+     "weight": {
+      "label": "Medium",
+      "name": "Medium",
+      "number": 500,
+      "weight": 500,
+      "native_name": null
+     },
+     "properties": {
+      "ascending_leading": 1010,
+      "body_height": null,
+      "cap_height": 723,
+      "descending_leading": -219,
+      "max_char_width": 1739,
+      "x_height": 489,
+      "y_max": 1056,
+      "y_min": -240
+     },
+     "is_variable": false,
+     "is_italic": false
+    },
+    {
+     "default": false,
+     "id": "1312f9dd-909c-4fe1-aa36-15597e626dda",
+     "file": "//cdn.fontshare.com/wf/NID3I7RITWZSKXRCJGOCMP5NOADJK6IG/2HLHGD7OBTWCOHW64YXOE5KFXHU4KJHM/ZHME2QIRFR7UPJ47NLY27RCAFY44CKZJ",
+     "weight": {
+      "label": "Medium Italic",
+      "name": "MediumItalic",
+      "number": 501,
+      "weight": 500,
+      "native_name": null
+     },
+     "properties": {
+      "ascending_leading": 1010,
+      "body_height": null,
+      "cap_height": 723,
+      "descending_leading": -219,
+      "max_char_width": 1811,
+      "x_height": 489,
+      "y_max": 1054,
+      "y_min": -240
+     },
+     "is_variable": false,
+     "is_italic": true
+    },
+    {
+     "default": false,
+     "id": "aae8dfdf-9162-42fc-95d4-7c6f94480dcf",
+     "file": "//cdn.fontshare.com/wf/LAFFD4SDUCDVQEXFPDC7C53EQ4ZELWQI/PXCT3G6LO6ICM5I3NTYENYPWJAECAWDD/GHM6WVH6MILNYOOCXHXB5GTSGNTMGXZR",
+     "weight": {
+      "label": "Bold",
+      "name": "Bold",
+      "number": 700,
+      "weight": 700,
+      "native_name": null
+     },
+     "properties": {
+      "ascending_leading": 1010,
+      "body_height": null,
+      "cap_height": 731,
+      "descending_leading": -229,
+      "max_char_width": 1739,
+      "x_height": 494,
+      "y_max": 1090,
+      "y_min": -244
+     },
+     "is_variable": false,
+     "is_italic": false
+    },
+    {
+     "default": false,
+     "id": "9a1eb8cf-2f58-4c34-b5e0-1a5012a06b5f",
+     "file": "//cdn.fontshare.com/wf/CDEBEFT2R7XKNGXSBBLZGMY4MMHZG75P/HEVKDGQCYDZ7Z6CDVR2ZQGBCTUD6ZARH/BKWEE3VKGTFABE37K2DTH625VUSN2N35",
+     "weight": {
+      "label": "Bold Italic",
+      "name": "BoldItalic",
+      "number": 701,
+      "weight": 700,
+      "native_name": null
+     },
+     "properties": {
+      "ascending_leading": 1010,
+      "body_height": null,
+      "cap_height": 731,
+      "descending_leading": -229,
+      "max_char_width": 1810,
+      "x_height": 494,
+      "y_max": 1087,
+      "y_min": -242
+     },
+     "is_variable": false,
+     "is_italic": true
+    },
+    {
+     "default": false,
+     "id": "cd4cc90d-c45d-455e-b1b0-dc9fb3cc7ed5",
+     "file": "//cdn.fontshare.com/wf/NHPGVFYUXYXE33DZ75OIT4JFGHITX5PE/PSUTMASCDJTVPERDYJZPN23BVUFUCQIF/J64QX5IPOHK56I2KYUNBQ5M2XWZEYKYX",
+     "weight": {
+      "label": "Black",
+      "name": "Black",
+      "number": 900,
+      "weight": 900,
+      "native_name": null
+     },
+     "properties": {
+      "ascending_leading": 1010,
+      "body_height": null,
+      "cap_height": 740,
+      "descending_leading": -240,
+      "max_char_width": 1739,
+      "x_height": 500,
+      "y_max": 1129,
+      "y_min": -256
+     },
+     "is_variable": false,
+     "is_italic": false
+    },
+    {
+     "default": false,
+     "id": "48867a4a-cc27-4968-a8ed-82b5a4212acd",
+     "file": "//cdn.fontshare.com/wf/5ICO57VJIN252OT5L2KLEIPW754DTLAO/ZU64SLR2IEO66N27IVY5Z6JJJRTJECJK/TCTRLNEXANFIGSFCZTGQL7PZ5362GYK6",
+     "weight": {
+      "label": "Black Italic",
+      "name": "BlackItalic",
+      "number": 901,
+      "weight": 900,
+      "native_name": null
+     },
+     "properties": {
+      "ascending_leading": 1010,
+      "body_height": null,
+      "cap_height": 740,
+      "descending_leading": -240,
+      "max_char_width": 1810,
+      "x_height": 500,
+      "y_max": 1126,
+      "y_min": -256
+     },
+     "is_variable": false,
+     "is_italic": true
+    },
+    {
+     "default": true,
+     "id": "472d820c-e6fb-4042-b165-5fef5b961ab1",
+     "file": "//cdn.fontshare.com/wf/NWBQYJIM7GCZ5XWD7D26ARB3VDY55ZRT/K63EV2KZIGKLE7RANQ2U42S6SVHU5RJ7/X6XYTKIVDUW7GZTZPZNN4EUM5KH54KHF",
+     "weight": {
+      "label": "Variable",
+      "name": "Variable",
+      "number": 1,
+      "weight": 0,
+      "native_name": null
+     },
+     "properties": {
+      "ascending_leading": 1010,
+      "body_height": null,
+      "cap_height": 740,
+      "descending_leading": -240,
+      "max_char_width": 1739,
+      "x_height": 500,
+      "y_max": 1129,
+      "y_min": -256
+     },
+     "is_variable": true,
+     "is_italic": false
+    },
+    {
+     "default": false,
+     "id": "407a7207-b387-4f66-98dd-3c051035df6a",
+     "file": "//cdn.fontshare.com/wf/3JZIFUW7KLFSPLVCIUI2DLGNIER6IFCX/MMP4RUF5LYGUAZS3DCJC3GJ6F6SAGKSN/E3NEPGEAHYCHR37DSBXHV33XCYYRE2CY",
+     "weight": {
+      "label": "Variable Italic",
+      "name": "VariableItalic",
+      "number": 2,
+      "weight": 0,
+      "native_name": null
+     },
+     "properties": {
+      "ascending_leading": 1010,
+      "body_height": null,
+      "cap_height": 740,
+      "descending_leading": -240,
+      "max_char_width": 1810,
+      "x_height": 500,
+      "y_max": 1126,
+      "y_min": -256
+     },
+     "is_variable": true,
+     "is_italic": true
+    }
+   ]
+  }
+ ]
+}

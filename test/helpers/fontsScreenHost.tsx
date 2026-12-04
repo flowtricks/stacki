@@ -78,6 +78,8 @@ function hostOf(state: unknown, access: FontsAccess): FontsHost {
     change: () => Promise.resolve({ ok: false, error: { code: 'changed' } }),
     recover: () => Promise.resolve({ ok: false, error: { code: 'nothing-to-recover' } }),
     catalog: () => Promise.resolve({ ok: true, value: catalog }),
+    packageFonts: () => Promise.resolve({ ok: true, value: { packages: [] } }),
+    openPackages: undefined,
     onlinePreview: () => Promise.resolve({ ok: true, value: { bytes: previewBytes } }),
     sample: (request) => Promise.resolve({ ok: true, value: samples.get(request.cssVariable) ?? { kind: 'missing', reason: 'online-off' } }),
     fileSample: (request) => Promise.resolve({ ok: true, value: fileSamples.get(request.file) ?? { kind: 'missing', reason: 'no-file' } }),
