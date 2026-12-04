@@ -44,6 +44,15 @@ export const messages = {
   'packages.add.weekly': 'Downloads pro Woche',
   'packages.advisory': '{severity}: {title}', // same
   'packages.advisoryHelp': 'Vom Sicherheitsdienst von npm, auf Englisch. Betroffene Versionen: {range}',
+  'packages.autoInstall.done': 'Abhängigkeiten installiert',
+  'packages.autoInstall.failed': 'Abhängigkeiten wurden nicht installiert: {detail}',
+  'packages.autoInstall.managerMissing': 'Dieses Projekt nutzt {manager}, das nicht installiert ist. Installiere es und versuche es dann erneut.',
+  'packages.autoInstall.offline': 'Abhängigkeiten lassen sich offline nicht installieren. Verbinde dich mit dem Internet und versuche es dann erneut.',
+  'packages.autoInstall.outputEmpty': 'Noch keine Ausgabe.',
+  'packages.autoInstall.outputTitle': 'Abhängigkeiten werden installiert',
+  'packages.autoInstall.running': 'Abhängigkeiten werden mit {manager} installiert …',
+  'packages.autoInstall.runningOutdated': 'Abhängigkeiten werden mit {manager} aktualisiert …',
+  'packages.autoInstall.tryAgain': 'Erneut versuchen',
   'packages.back': 'Zurück',
   'packages.block.lockConflict': 'Zwei Arten von Lockfile',
   'packages.block.lockConflictHelp':

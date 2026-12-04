@@ -1,0 +1,4 @@
+/* The dependency install's output: as wide as a terminal line reads well; the log scrolls inside its own box. */
+.dependency-output-dialog {
+  width: min(640px, calc(100vw - 32px));
+}

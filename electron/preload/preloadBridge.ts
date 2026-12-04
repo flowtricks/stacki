@@ -450,6 +450,9 @@ function pageBridge() {
     gitRepositories: invoke('git:repositories'),
     gitClone: invoke('git:clone'),
     gitConnect: invoke('git:connect'),
+    ensureDependencies: invoke('deps:ensure'),
+    retryDependencies: invoke('deps:retry'),
+    dependencyOutput: invoke('deps:output'),
     gitPublish: invoke('git:publish'),
 
     openExternal: invoke('shell:openExternal'),
@@ -627,6 +630,11 @@ function eventBridge() {
       const listener = (_event: unknown, data: unknown) => callback(data);
       ipcRenderer.on('progress', listener);
       return () => ipcRenderer.removeListener('progress', listener);
+    },
+    onDependencyState: (callback: (data: unknown) => void) => {
+      const listener = (_event: unknown, data: unknown) => callback(data);
+      ipcRenderer.on('deps:state', listener);
+      return () => ipcRenderer.removeListener('deps:state', listener);
     },
     // Live output from `npm create astro@latest`, shown in the new-project wizard.
     onCreateLog: (callback: (chunk: unknown) => void) => {

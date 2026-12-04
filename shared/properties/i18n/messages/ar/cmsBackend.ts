@@ -12,6 +12,7 @@ export const messages = {
   'cmsBackend.config.notListed': '{collection} غير موجودة ضمن collections في إعدادات المحتوى.',
   'cmsBackend.config.tooLarge': 'إعدادات المحتوى كبيرة جدًا بحيث لا يمكن تعديلها هنا.',
   'cmsBackend.connection.cannotTest': 'لا يمكن اختبار هذا الاتصال.',
+  'cmsBackend.content.installing': 'جارٍ تثبيت التبعيات… تُحمَّل مجموعات المحتوى عند انتهائه.',
   'cmsBackend.content.unreadable': 'تعذّرت قراءة مجموعة المحتوى.',
   'cmsBackend.data.parseFailed': 'تعذّر تحليل {file} — {detail}',
   'cmsBackend.data.readFailed': 'تعذّرت قراءة {file} — {detail}',

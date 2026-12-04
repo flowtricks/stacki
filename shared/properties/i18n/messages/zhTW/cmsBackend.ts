@@ -12,6 +12,7 @@ export const messages = {
   'cmsBackend.config.notListed': '{collection} 不在內容設定的 collections 中。',
   'cmsBackend.config.tooLarge': '內容設定太大，無法在此編輯。',
   'cmsBackend.connection.cannotTest': '無法測試此連線。',
+  'cmsBackend.content.installing': '正在安裝相依套件… 完成後就會載入內容集合。',
   'cmsBackend.content.unreadable': '無法讀取內容集合。',
   'cmsBackend.data.parseFailed': '無法解析 {file}：{detail}',
   'cmsBackend.data.readFailed': '無法讀取 {file}：{detail}',

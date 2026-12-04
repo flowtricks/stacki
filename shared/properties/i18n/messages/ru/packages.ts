@@ -51,6 +51,15 @@ export const messages = {
   'packages.add.weekly': 'Загрузок в неделю',
   'packages.advisory': '{severity}: {title}', // same
   'packages.advisoryHelp': 'От службы безопасности npm, на английском. Затронутые версии: {range}',
+  'packages.autoInstall.done': 'Зависимости установлены',
+  'packages.autoInstall.failed': 'Зависимости не установились: {detail}',
+  'packages.autoInstall.managerMissing': 'Этот проект использует {manager}, который не установлен. Установите его и повторите попытку.',
+  'packages.autoInstall.offline': 'Зависимости нельзя установить без подключения к интернету. Подключитесь к интернету и повторите попытку.',
+  'packages.autoInstall.outputEmpty': 'Пока ничего не выведено.',
+  'packages.autoInstall.outputTitle': 'Установка зависимостей',
+  'packages.autoInstall.running': 'Установка зависимостей через {manager}…',
+  'packages.autoInstall.runningOutdated': 'Обновление зависимостей через {manager}…',
+  'packages.autoInstall.tryAgain': 'Повторить',
   'packages.back': 'Назад',
   'packages.block.lockConflict': 'Два вида lockfile',
   'packages.block.lockConflictHelp':

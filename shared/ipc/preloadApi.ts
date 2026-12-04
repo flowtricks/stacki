@@ -263,6 +263,9 @@ interface InvokeChannels {
   readonly gitRepositories: 'git:repositories';
   readonly gitClone: 'git:clone';
   readonly gitConnect: 'git:connect';
+  readonly ensureDependencies: 'deps:ensure';
+  readonly retryDependencies: 'deps:retry';
+  readonly dependencyOutput: 'deps:output';
   readonly publishStart: 'publish:start';
   readonly publishState: 'publish:state';
   readonly publishAvailability: 'publish:availability';
@@ -475,6 +478,8 @@ export type PreloadBridge = InvokeSurface & {
   readonly onAppPersonChanged: (callback: () => void) => () => void;
   readonly onAppAuthChanged: (callback: (data: unknown) => void) => () => void;
   readonly onCreateLog: (callback: (data: unknown) => void) => () => void;
+  /** The dependency install on open moved on (shared/ipc/dependencyInstall.ts, parseDependencyStateNotice). */
+  readonly onDependencyState: (callback: (data: unknown) => void) => () => void;
   /** A folder the app's icon or a second launch handed over while the window listens (shared/ipc/folderOpen.ts FolderOpenChoice). */
   readonly onFolderOpened: (callback: (data: unknown) => void) => () => void;
   /** An offer or a notice about a `stacki://` link, while the window listens (shared/ipc/deepLinkChannel.ts DeepLinkMessage). */

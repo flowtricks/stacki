@@ -538,6 +538,7 @@
     "shared/ipc/designSnapshot.ts",
     "shared/ipc/devNetwork.ts",
     "shared/ipc/devRestart.ts",
+    "shared/ipc/dependencyInstall.ts",
     "shared/ipc/devServerControl.ts",
     "shared/ipc/fileExplorer.ts",
     "shared/ipc/folderOpen.ts",

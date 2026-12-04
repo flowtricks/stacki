@@ -12,6 +12,7 @@ export const messages = {
   'cmsBackend.config.notListed': '{collection} no está en las colecciones de la configuración de contenido.',
   'cmsBackend.config.tooLarge': 'La configuración de contenido es demasiado grande para editarla aquí.',
   'cmsBackend.connection.cannotTest': 'Esta conexión no se puede probar.',
+  'cmsBackend.content.installing': 'Instalando dependencias… Las colecciones de contenido se cargan cuando termine.',
   'cmsBackend.content.unreadable': 'No se pudo leer la colección de contenido.',
   'cmsBackend.data.parseFailed': '{file} no se pudo analizar — {detail}',
   'cmsBackend.data.readFailed': 'No se pudo leer {file} — {detail}',

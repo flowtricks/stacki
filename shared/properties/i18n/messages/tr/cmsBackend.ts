@@ -12,6 +12,7 @@ export const messages = {
   'cmsBackend.config.notListed': '{collection}, içerik yapılandırmasının koleksiyonları arasında değil.',
   'cmsBackend.config.tooLarge': 'İçerik yapılandırması burada düzenlenemeyecek kadar büyük.',
   'cmsBackend.connection.cannotTest': 'Bu bağlantı test edilemez.',
+  'cmsBackend.content.installing': 'Bağımlılıklar yükleniyor… İçerik koleksiyonları bu bittiğinde yüklenir.',
   'cmsBackend.content.unreadable': 'İçerik koleksiyonu okunamadı.',
   'cmsBackend.data.parseFailed': '{file} ayrıştırılamadı — {detail}',
   'cmsBackend.data.readFailed': '{file} okunamadı — {detail}',

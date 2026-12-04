@@ -41,6 +41,15 @@ export const messages = {
   'packages.add.weekly': '주간 다운로드',
   'packages.advisory': '{severity}: {title}', // same
   'packages.advisoryHelp': 'npm 보안 서비스에서 가져온 영어 안내입니다. 영향을 받는 버전: {range}',
+  'packages.autoInstall.done': '종속성을 설치했습니다',
+  'packages.autoInstall.failed': '종속성을 설치하지 못했습니다: {detail}',
+  'packages.autoInstall.managerMissing': '이 프로젝트는 {manager}을(를) 사용하지만 설치되어 있지 않습니다. 설치한 다음 다시 시도하세요.',
+  'packages.autoInstall.offline': '오프라인 상태에서는 종속성을 설치할 수 없습니다. 인터넷에 연결한 다음 다시 시도하세요.',
+  'packages.autoInstall.outputEmpty': '아직 출력된 내용이 없습니다.',
+  'packages.autoInstall.outputTitle': '종속성 설치 중',
+  'packages.autoInstall.running': '{manager}(으)로 종속성 설치 중…',
+  'packages.autoInstall.runningOutdated': '{manager}(으)로 종속성 업데이트 중…',
+  'packages.autoInstall.tryAgain': '다시 시도',
   'packages.back': '뒤로',
   'packages.block.lockConflict': '두 종류의 락 파일',
   'packages.block.lockConflictHelp':

@@ -42,6 +42,16 @@ export const messages = {
   'packages.add.weekly': '週間ダウンロード数',
   'packages.advisory': '{severity}: {title}', // same
   'packages.advisoryHelp': 'npm のセキュリティサービスからの情報で、英語のままです。影響を受けるバージョン: {range}',
+  'packages.autoInstall.done': '依存関係をインストールしました',
+  'packages.autoInstall.failed': '依存関係をインストールできませんでした: {detail}',
+  'packages.autoInstall.managerMissing':
+    'このプロジェクトは {manager} を使用していますが、インストールされていません。インストールしてから、もう一度お試しください。',
+  'packages.autoInstall.offline': 'オフラインの間は依存関係をインストールできません。インターネットに接続してから、もう一度お試しください。',
+  'packages.autoInstall.outputEmpty': 'まだ出力はありません。',
+  'packages.autoInstall.outputTitle': '依存関係をインストール中',
+  'packages.autoInstall.running': '{manager} で依存関係をインストール中…',
+  'packages.autoInstall.runningOutdated': '{manager} で依存関係を更新中…',
+  'packages.autoInstall.tryAgain': '再試行',
   'packages.back': '戻る',
   'packages.block.lockConflict': 'ロックファイルが 2 種類あります',
   'packages.block.lockConflictHelp':

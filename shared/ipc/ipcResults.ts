@@ -101,6 +101,7 @@ import type { PreviewVerdict } from '../page/previewToken';
 import type { Result } from '../core/result';
 import type { Digest } from '../core/brand';
 import type { Data } from '../core/boundary';
+import type { DependencyInstallState } from './dependencyInstall';
 import {
   type WireAssetEntry,
   type WireCmsFile,
@@ -616,6 +617,9 @@ export interface IpcResults extends AiResults, AgentResults, FileExplorerResults
     | { readonly canceled: false; readonly projectPath: string }
     | { readonly canceled: false; readonly nested: NestedSitesChoice };
   readonly 'git:connect': IpcResults['git:publish'];
+  readonly 'deps:ensure': DependencyInstallState;
+  readonly 'deps:retry': DependencyInstallState;
+  readonly 'deps:output': { readonly log: string; readonly running: boolean };
   readonly 'publish:start': DesktopPublishState;
   readonly 'publish:state': DesktopPublishState;
   readonly 'publish:availability': PublishAvailability;

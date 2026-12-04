@@ -34,6 +34,8 @@ export interface ContentPreview {
   /** The guarded fetch a sheet source's preview and Refresh use: Desktop only. Studio's server passes none, so it never
    *  reaches the web and shows each sheet's saved rows (plan decision 7). */
   readonly sheetFetch?: SafeFetch | undefined;
+  /** Whether the project's packages are installing now (Desktop's install on open); Studio never installs. */
+  readonly dependenciesInstalling?: ((projectPath: string) => boolean) | undefined;
 }
 
 export function registerContentHandlers(host: Pick<MainHost, 'ipcMain' | 'noteAppWrite' | 'send' | 'shell'>, preview: ContentPreview): void {
@@ -59,7 +61,14 @@ function registerContentRemoteHandlers(
       refreshDevServer: (loaders) => refreshDevLoaders(preview.devUrlOf?.(projectPath), loaders),
       feedNetwork: preview.feedNetwork?.(projectPath),
     });
-  ipcMain.handle('content:remoteRead', async (_event, { projectPath, request }) => answered(() => readRemote(service(projectPath), request)));
+  ipcMain.handle('content:remoteRead', async (_event, { projectPath, request }) => {
+    // While the project's packages install the config cannot be read; the panel says so calmly, and reads again
+    // when the install ends (handlers/dependencyHandlers.ts sends cms:changed).
+    if (preview.dependenciesInstalling?.(projectPath) === true) {
+      return { ok: false as const, ...described('cmsBackend.content.installing') };
+    }
+    return answered(() => readRemote(service(projectPath), request));
+  });
   ipcMain.handle('content:remoteEdit', async (_event, { projectPath, request }) => {
     const result = await answered(() => editRemote(service(projectPath), request));
     noteAppWrite();

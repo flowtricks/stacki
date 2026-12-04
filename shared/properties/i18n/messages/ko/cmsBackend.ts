@@ -12,6 +12,7 @@ export const messages = {
   'cmsBackend.config.notListed': '{collection}은(는) 콘텐츠 설정의 collections에 없습니다.',
   'cmsBackend.config.tooLarge': '콘텐츠 설정이 너무 커서 여기서 편집할 수 없습니다.',
   'cmsBackend.connection.cannotTest': '이 연결은 테스트할 수 없습니다.',
+  'cmsBackend.content.installing': '종속성 설치 중… 완료되면 콘텐츠 컬렉션이 로드됩니다.',
   'cmsBackend.content.unreadable': '콘텐츠 컬렉션을 읽을 수 없습니다.',
   'cmsBackend.data.parseFailed': '{file}을(를) 파싱할 수 없습니다. {detail}',
   'cmsBackend.data.readFailed': '{file}을(를) 읽을 수 없습니다. {detail}',

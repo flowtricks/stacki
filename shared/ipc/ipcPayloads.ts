@@ -542,6 +542,10 @@ export const IPC_PAYLOADS = {
   'git:park': object({ ...project }),
   'git:repositories': nothing,
   'git:clone': object({ repository: parseGitHubRepository }),
+  // The dependency install on open (shared/ipc/dependencyInstall.ts).
+  'deps:ensure': object({ ...project }),
+  'deps:retry': object({ ...project }),
+  'deps:output': object({ ...project }),
   'git:connect': object({ ...project, repository: parseGitHubRepository }),
   'publish:start': object({
     ...project,
