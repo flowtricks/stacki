@@ -67,6 +67,7 @@ export const messages = {
   'ui.htmlImage.remove': 'Usuń obraz',
   'ui.htmlImage.replace': 'Zastąp obraz',
   'ui.htmlImage.type': 'Ten plik nie jest obrazem.',
+  'ui.htmlImage.unplaced': 'Nie udało się umieścić obrazu w tekście. Kliknij miejsce, w którym ma się znaleźć, i spróbuj ponownie.',
   'ui.htmlLink.address': 'Adres linku',
   'ui.htmlLink.edit': 'Edytuj link',
   'ui.htmlLink.open': 'Otwórz link',

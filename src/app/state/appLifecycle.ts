@@ -19,6 +19,7 @@ import { usePreviewSupervision } from './appPreviewSupervision';
 import { readPage, scanProject } from '../../ipc/bridge';
 import { assert } from '../../../shared/core/assert';
 import { onAssetRequest, clearAssetRequest } from '../../ui/assetPick';
+import { answerAssetPick } from '../../ui/assetPickAnswer';
 import { createFileSaver, createPageSaver, type PageSaver } from '../../editor/pagePersistence';
 import { createEntrySender } from '../../editor/pageSender';
 import { createCoalescedRun } from '../../lib/coalescedRun';
@@ -142,17 +143,21 @@ export function useAssetPick(coreState: ReturnType<typeof useCoreState>) {
         ...request,
         // The entry rides along: which root it came from decides whether the
         // field writes a URL, an import, or a path relative to its own file.
-        onPick: (rel, entry) => {
-          request.onPick(rel, entry);
-          endAssetPick(true);
-        },
+        onPick: (rel, entry) =>
+          answerAssetPick(
+            request,
+            () => endAssetPick(true),
+            () => request.onPick(rel, entry),
+          ),
         ...(request.onPickURL === undefined
           ? {}
           : {
-              onPickURL: (url: string) => {
-                request.onPickURL?.(url);
-                endAssetPick(true);
-              },
+              onPickURL: (url: string) =>
+                answerAssetPick(
+                  request,
+                  () => endAssetPick(true),
+                  () => request.onPickURL?.(url),
+                ),
             }),
       });
       // An overlay pick leaves the panels as they are: the pop-up answers it.

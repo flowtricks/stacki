@@ -67,6 +67,7 @@ export const messages = {
   'ui.htmlImage.remove': 'Görseli kaldır',
   'ui.htmlImage.replace': 'Görseli değiştir',
   'ui.htmlImage.type': 'Bu dosya bir görsel değil.',
+  'ui.htmlImage.unplaced': 'Görsel metne yerleştirilemedi. Gideceği yere tıklayıp yeniden deneyin.',
   'ui.htmlLink.address': 'Bağlantı adresi',
   'ui.htmlLink.edit': 'Bağlantıyı düzenle',
   'ui.htmlLink.open': 'Bağlantıyı aç',

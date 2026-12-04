@@ -48,7 +48,8 @@ import {
   type FormatState,
   type RichTextAction,
 } from './richTextCommands';
-import { blockShortcut, inlineShortcut, linkAddress, textCounts, type Block } from './richTextModel';
+import { blockShortcut, inlineShortcut, linkAddress, proseCounts, textCounts, type Block, type TextCounts } from './richTextModel';
+import { KEPT_CLASS } from '../../shared/page/markdownRead';
 import Menu, { type MenuEntry } from './Menu';
 import { PlusIcon } from './Icons';
 import './contentInputs.css';
@@ -167,7 +168,7 @@ function useHtmlEditor(options: {
   const refresh = (): void => {
     if (host.current !== undefined) {
       markEmpty(host.current);
-      setCounts(textCounts(host.current.innerText ?? host.current.textContent ?? ''));
+      setCounts(fieldCounts(host.current));
     }
   };
   // The value the field was last drawn from. Only a value that changed can be news from outside: a render in between
@@ -750,6 +751,13 @@ function writtenHTML(host: HTMLElement, options: { readonly rich: boolean; reado
     withoutTypingResidue(copy, options.opened);
   }
   return options.rich ? withoutTrailingEmptyBlocks(copy.innerHTML) : copy.innerHTML;
+}
+
+// The footer's counts: the prose's words, not the source of a block shown as written (an MDX component, an import).
+function fieldCounts(host: HTMLElement): TextCounts {
+  const shown = (element: HTMLElement): string => element.innerText ?? element.textContent ?? '';
+  const source = Array.from(host.querySelectorAll<HTMLElement>(`.${KEPT_CLASS}`), (block) => textCounts(shown(block)));
+  return proseCounts(textCounts(shown(host)), source);
 }
 
 // An empty editor shows its placeholder; a rule or a list is content, not empty.
