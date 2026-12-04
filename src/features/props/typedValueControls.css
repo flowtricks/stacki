@@ -35,30 +35,19 @@
   width: 100%;
 }
 
-/* What a code-only value expects, under its field: the type as code, then the way to bind it. */
-.typed-value-note {
+/* The quiet second action under a code-only value: bind it to data. */
+.typed-value-actions {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 6px;
-  min-width: 0;
+  justify-content: flex-end;
   margin-top: 4px;
-  font-size: 11px;
-  color: var(--text-dim);
-}
-.typed-value-type {
-  font-family: var(--mono);
-  font-size: 11px;
-  overflow-wrap: anywhere;
 }
 .typed-value-bind {
-  margin-inline-start: auto;
   padding: 2px 6px;
   border: 0;
   border-radius: 4px;
-  background: var(--bg-input);
-  color: var(--text);
-  font: inherit;
+  background: none;
+  font-size: 11px;
+  color: var(--text-dim);
   cursor: pointer;
 }
 .typed-value-bind:hover {

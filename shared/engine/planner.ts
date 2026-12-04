@@ -465,8 +465,9 @@ function setAttributeSplice(
   bytes: ByteString,
   node: ProjectedNode,
   attribute: ProjectedAttribute | undefined,
-  operation: Extract<Operation, { tag: 'set-attribute' }>,
+  given: Extract<Operation, { tag: 'set-attribute' }>,
 ): Splice {
+  const operation = { ...given, value: indentedValue(given.value, lineIndent(bytes, attribute === undefined ? node.span.start : attribute.span.start)) };
   if (attribute === undefined) {
     return insertionSplice(bytes, node, attributeText(operation.name, operation.value));
   }
@@ -493,6 +494,32 @@ function setAttributeSplice(
   assert(attribute.nameSpan !== undefined, 'A named attribute has a name span');
   const name = textOf(bytes, attribute.nameSpan);
   return spliceAt(bytes, attribute.span, attributeText(name, value));
+}
+
+/**
+ * A multi-line expression written from column 0 (a literal a field printed: `{\n  name: "A",\n}`), its
+ * later lines moved under the attribute's line, as Prettier lays an attribute's object out:
+ *
+ *   <Card
+ *     data={{
+ *       name: "A",
+ *     }}
+ *
+ * Only a value whose last line starts at column 0 is moved: one read back from the page already
+ * carries its indentation, so it is written as it is, and writing the same value again never
+ * indents it twice.
+ */
+export function indentedValue(value: AttributeValue, indent: string): AttributeValue {
+  if (value.type !== 'expr' || indent === '' || !value.value.includes('\n')) {
+    return value;
+  }
+  const last = value.value.slice(value.value.lastIndexOf('\n') + 1);
+  if (/^\s/.test(last)) {
+    return value;
+  }
+  const moved = value.value.replace(/\n(?=[^\n])/g, `\n${indent}`);
+  assert(moved.split('\n').length === value.value.split('\n').length, 'indentedValue: lines are moved, never added');
+  return { type: 'expr', value: moved };
 }
 
 /** How an attribute is written: the legacy serializer's form (astroParser.ts,
