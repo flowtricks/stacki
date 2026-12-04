@@ -1409,6 +1409,50 @@ body.is-scrubbing * {
   background: var(--color-accent);
 }
 
+/* A list with pins (SelectOption.pin) holds a wider dot column, so the pin has room where the
+   dot sits and every row's pin and dot stand in one column. The pin lies over the dot: at rest
+   the dot shows (this location has styles here); on the highlighted row the pin takes its place;
+   a pinned row shows the filled pin always. Fills, never borders. */
+.u-select-dot-slot.has-pin {
+  position: relative;
+  width: 20px;
+  height: 20px;
+}
+.u-select-row-pin {
+  position: absolute;
+  inset: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  opacity: 0;
+}
+.u-select-option.is-active .u-select-row-pin,
+.u-select-row-pin.is-pinned {
+  opacity: 1;
+}
+.u-select-option.is-active .u-select-dot-slot.has-pin .u-select-dot,
+.u-select-option.is-pinned .u-select-dot-slot.has-pin .u-select-dot {
+  visibility: hidden;
+}
+.u-select-row-pin:hover {
+  background: var(--color-bg-active);
+  color: var(--color-text-primary);
+}
+.u-select-row-pin.is-pinned {
+  color: var(--color-text-primary);
+}
+/* Pinned is the same Central pin, filled: its outline is one closed shape, so a fill reads as
+   the solid pin without a second drawing. */
+.u-select-row-pin.is-pinned svg path {
+  fill: currentColor;
+}
+
 /* A control that acts ON the row (edit, say) rather than picking it. Kept out of
    sight until the row is under the pointer, so a list of options reads as a list
    of options. It sits in the end slot over the check's column, wider than the

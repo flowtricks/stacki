@@ -244,7 +244,7 @@ function useEditorContexts(
     editorFoundation.inlineState,
     elementTokens,
   );
-  const nativeTarget = useNativeTarget(selectionState, nativeState, pendingWrites);
+  const nativeTarget = useNativeTarget(selectionState, nativeState, pendingWrites, styleContextsHook);
   const componentSource = useComponentSource(scanState, nativeState, nativeTarget);
   return {
     componentSource,

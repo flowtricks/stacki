@@ -9,7 +9,7 @@ import Select from '../components/Select';
 import type { SelectOption, SelectTag } from '../components/selectTypes';
 import { centralIcon } from '../../../ui/central/CentralIcon';
 import { homeRoundDoor as centralHomeRoundDoor, link as centralLink } from '../../../ui/central/centralGeometry';
-import { FilterIcon, GearIcon, UnlinkIcon } from '../../../ui/Icons';
+import { FilterIcon, GearIcon, PinIcon, UnlinkIcon } from '../../../ui/Icons';
 import { useHoverTip } from '../components/CssPropertyTip';
 import { useProjectBreakpoints } from '../../../ipc/useProjectBreakpoints';
 import { breakpointLabel } from '../../../lib/breakpointLabel';
@@ -50,6 +50,7 @@ import { SelectorPicker, ADD_QUERY, PlusIcon } from './SelectorPicker';
 import { useOptimisticEdits } from './useOptimisticEdits';
 import { PreviewPropContext } from '../connectFieldHelpers';
 import { AddQueryForm, EditQueryForm, CssCodeSection, type StyleCardProps } from './QueryForms';
+import type { SourcePinView } from './usePinnedSource';
 
 export function StyleCard(card: StyleCardProps) {
   const { resolved, busy, activeSelector, onSelectSelector } = card;
@@ -462,7 +463,7 @@ export function SourcePickerRow({ card }: { card: StyleCardProps }) {
           searchPlaceholder={translate('styleModel.embed.card.searchEmbeds')}
           className="embed-editor_source-link"
           value={card.sourceValue}
-          options={sourceOptionsWithDefaults(card.sourceOptions, translate('styleModel.embed.card.styleTagDefaults'))}
+          options={sourceOptionsWithDefaults(card.sourceOptions, translate('styleModel.embed.card.styleTagDefaults'), card.sourcePin, translate)}
           onChange={(next) => {
             const openSettings = getHost().openStyleTagSettings;
             if (next === STYLE_TAG_DEFAULTS && openSettings !== undefined) {
@@ -473,6 +474,7 @@ export function SourcePickerRow({ card }: { card: StyleCardProps }) {
           }}
           ariaLabel={translate('styleModel.embed.card.source')}
         />
+        {card.sourcePin === undefined ? undefined : <SourcePinButton card={card} sourcePin={card.sourcePin} />}
         {card.loading ? (
           <span
             className="embed-editor_source-loading"
@@ -501,12 +503,71 @@ const STYLE_TAG_DEFAULTS = '\u0000style-tag-defaults';
 
 // The sources, and last, pinned below them, "New style locations…": where what a new `<style>` holds
 // is set (Settings → New style locations). Only where the host has those settings (Desktop); Studio has none.
-function sourceOptionsWithDefaults(options: readonly SourceOption[], label: string): SelectOption<string>[] {
-  const rows: SelectOption<string>[] = options.map(sourceSelectOption);
+function sourceOptionsWithDefaults(
+  options: readonly SourceOption[],
+  label: string,
+  sourcePin: SourcePinView | undefined,
+  translate: ReturnType<typeof useTranslate>,
+): SelectOption<string>[] {
+  const rows: SelectOption<string>[] = options.map((option) => withRowPin(sourceSelectOption(option), option, sourcePin, translate));
   if (getHost().openStyleTagSettings === undefined) {
     return rows;
   }
   return [...rows, { value: STYLE_TAG_DEFAULTS, label, icon: <GearIcon />, footer: true }];
+}
+
+// Every location row that names a real place (a stylesheet, a component's styles, a `<style>` tag)
+// carries a pin; a heading and the virtual "Create <style>" entry have nothing to pin yet.
+function withRowPin(
+  row: SelectOption<string>,
+  option: SourceOption,
+  sourcePin: SourcePinView | undefined,
+  translate: ReturnType<typeof useTranslate>,
+): SelectOption<string> {
+  if (sourcePin === undefined || option.heading === true || option.create === true || !sourcePin.canPin(option.value)) {
+    return row;
+  }
+  const location = option.triggerLabel ?? option.label;
+  const pinned = sourcePin.isPinned(option.value);
+  return {
+    ...row,
+    pin: {
+      pinned,
+      label: translate(pinned ? 'styleModel.embed.card.unpinNamed' : 'styleModel.embed.card.pinNamed', { location }),
+      tip: translate(pinned ? 'styleModel.embed.card.unpinRowTip' : 'styleModel.embed.card.pinRowTip'),
+      onToggle: () => sourcePin.togglePin(option.value, location),
+    },
+  };
+}
+
+// The pin beside the location button while a location is pinned: filled while writes go there,
+// outlined and dimmed where this selection cannot take it (and the automatic choice is used), with
+// the app's tooltip saying which. One press unpins. A real button, so Tab reaches it.
+function SourcePinButton({ card, sourcePin }: { readonly card: StyleCardProps; readonly sourcePin: SourcePinView }) {
+  const translate = useTranslate();
+  const status = sourcePin.status;
+  if (status.kind === 'none') {
+    return undefined;
+  }
+  const current = card.sourceOptions.find((option) => option.value === card.sourceValue);
+  const writingTo = current === undefined ? card.sourceValue : (current.triggerLabel ?? current.label);
+  const tip =
+    status.kind === 'applies'
+      ? translate('styleModel.embed.card.pinnedTip', { location: status.label })
+      : status.reason === 'query-elsewhere'
+        ? translate('styleModel.embed.card.pinQueryElsewhereTip', { location: status.label, current: writingTo })
+        : translate('styleModel.embed.card.pinUnreachableTip', { location: status.label, current: writingTo });
+  return (
+    <button
+      type="button"
+      className={status.kind === 'applies' ? 'embed-editor_source-pin is-pinned' : 'embed-editor_source-pin is-not-here'}
+      data-tooltip={tip}
+      aria-label={translate('styleModel.embed.card.unpinNamed', { location: status.label })}
+      onClick={sourcePin.unpin}
+    >
+      <PinIcon />
+    </button>
+  );
 }
 
 // A source as a dropdown option. Trigger tag: component embeds show the component icon

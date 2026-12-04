@@ -162,6 +162,15 @@ export const messages = {
   'styleModel.embed.card.followCanvasFollow': 'Segui la dimensione del canvas (0)',
   'styleModel.embed.card.followCanvasHold': 'Smetti di seguire la dimensione del canvas (0)',
   'styleModel.embed.card.other': 'Altro',
+  'styleModel.embed.card.pinNamed': 'Fissa {location}',
+  'styleModel.embed.card.pinRowTip': 'Fissa: continua a scrivere gli stili qui mentre selezioni altri elementi (Shift+Enter)',
+  'styleModel.embed.card.pinnedTip': 'Gli stili sono fissati su {location}. Fai clic per sbloccare',
+  'styleModel.embed.card.pinQueryElsewhereTip':
+    'Fissato su {location}, ma questa query è scritta in {current}, quindi gli stili vanno lì. Fai clic per sbloccare',
+  'styleModel.embed.card.pinUnreachableTip':
+    'Fissato su {location}, che non può contenere stili per questa selezione, quindi gli stili vanno in {current}. Fai clic per sbloccare',
+  'styleModel.embed.card.unpinNamed': 'Sblocca {location}',
+  'styleModel.embed.card.unpinRowTip': 'Fissato: gli stili vanno qui. Fai clic per sbloccare (Shift+Enter)',
   'styleModel.embed.card.context': 'Contesto dello stile',
   'styleModel.embed.card.editQuery': 'Modifica {query}',
   'styleModel.embed.card.fetching': 'Recupero degli embed…',

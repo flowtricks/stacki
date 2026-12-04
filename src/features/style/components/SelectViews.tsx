@@ -10,7 +10,8 @@ const ChevronDownGlyph = centralIcon(centralChevronDown, 12);
 
 import { useLayoutEffect, useRef, useState, type ComponentProps, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { assert } from '../../../../shared/core/assert';
-import { type SelectOption, type SelectTag, type Props } from './selectTypes';
+import { type SelectOption, type SelectPin, type SelectTag, type Props } from './selectTypes';
+import { PinIcon } from '../../../ui/Icons';
 import { useHoverTip } from './CssPropertyTip';
 import { CodeInline } from '../../../ui/CodeBlock';
 
@@ -404,9 +405,13 @@ export function SelectList<T extends string>(list: SelectListProps<T>) {
 // Whether a list's rows hold a column for the status dot. A list where any row
 // can carry one holds it on every row, so the dots stand in one column; a list
 // with no dots at all holds none, so its rows carry no blank gutter.
-export type DotColumn = 'held' | 'none';
+// A list whose rows carry pins holds the wider `pin` column: the pin takes the dot's place.
+export type DotColumn = 'pin' | 'held' | 'none';
 
 export function dotColumnFor<T extends string>(options: readonly SelectOption<T>[]): DotColumn {
+  if (options.some((option) => option.pin !== undefined)) {
+    return 'pin';
+  }
   return options.some((option) => option.marked === true) ? 'held' : 'none';
 }
 
@@ -452,6 +457,7 @@ export function SelectRow<T extends string>({
         selected ? 'is-selected' : '',
         option.indent ? 'is-indented' : '',
         option.action ? 'has-action' : '',
+        option.pin?.pinned === true ? 'is-pinned' : '',
         option.footer ? 'is-footer' : '',
         option.header ? 'is-header' : '',
         (option.subline?.length ?? 0) > 0 ? 'has-subline' : '',
@@ -479,11 +485,12 @@ export function SelectRow<T extends string>({
           row's dot stands in one column and every row's check or pencil in the
           one after it. The end slot ends the row, so icons align down the left
           edge (a rule across the app). */}
-      {dotColumn === 'held' ? (
-        <span className="u-select-dot-slot">
+      {dotColumn === 'none' ? undefined : (
+        <span className={dotColumn === 'pin' ? 'u-select-dot-slot has-pin' : 'u-select-dot-slot'}>
           {option.marked ? <span className="u-select-dot" role="img" data-tooltip={hasStyles} aria-label={hasStyles} /> : undefined}
+          {option.pin === undefined ? undefined : <RowPin pin={option.pin} />}
         </span>
-      ) : undefined}
+      )}
       <span className="u-select-check">
         {option.switch ? undefined : selected ? CHECK : undefined}
         {option.action ? <RowAction action={option.action} onCancel={onCancel} /> : undefined}
@@ -502,6 +509,37 @@ const NOOP = (): void => undefined;
 
 const CheckIcon = centralIcon(centralCheck);
 export const CHECK = <CheckIcon />;
+
+// A row's pin (SelectOption.pin). It sits over the dot in the same slot: hidden at rest so the
+// dot keeps its meaning (this location has styles here), shown in the dot's place while the row
+// is highlighted, and shown filled, always, while the row is pinned. A press toggles the pin and
+// leaves the list open on the same row, so the person sees it take; it never picks the row.
+function RowPin({ pin }: { readonly pin: SelectPin }) {
+  return (
+    <button
+      type="button"
+      className={pin.pinned ? 'u-select-row-pin is-pinned' : 'u-select-row-pin'}
+      data-tooltip={pin.tip}
+      aria-label={pin.label}
+      aria-pressed={pin.pinned}
+      aria-keyshortcuts="Shift+Enter"
+      // The listbox owns arrow-key focus: Shift+Enter on the highlighted row reaches this from
+      // the keyboard (Select.tsx navigateByKey), as tabbing out of the list would close it.
+      tabIndex={-1}
+      onPointerDown={(event) => {
+        // Not the row's press: that picks the option.
+        event.stopPropagation();
+        event.preventDefault();
+      }}
+      onClick={(event) => {
+        event.stopPropagation();
+        pin.onToggle();
+      }}
+    >
+      <PinIcon />
+    </button>
+  );
+}
 
 export function RowAction({ action, onCancel }: { action: NonNullable<SelectOption<string>['action']>; onCancel: () => void }) {
   return (

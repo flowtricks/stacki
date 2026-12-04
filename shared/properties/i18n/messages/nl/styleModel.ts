@@ -162,6 +162,15 @@ export const messages = {
   'styleModel.embed.card.followCanvasFollow': 'De canvasgrootte volgen (0)',
   'styleModel.embed.card.followCanvasHold': 'Stoppen met het volgen van de canvasgrootte (0)',
   'styleModel.embed.card.other': 'Overig',
+  'styleModel.embed.card.pinNamed': '{location} vastzetten',
+  'styleModel.embed.card.pinRowTip': 'Vastzetten: blijf stijlen hier schrijven terwijl je andere elementen selecteert (Shift+Enter)',
+  'styleModel.embed.card.pinnedTip': 'Stijlen zijn vastgezet op {location}. Klik om los te maken',
+  'styleModel.embed.card.pinQueryElsewhereTip':
+    'Vastgezet op {location}, maar deze query staat in {current}, dus de stijlen gaan daarheen. Klik om los te maken',
+  'styleModel.embed.card.pinUnreachableTip':
+    'Vastgezet op {location}, dat geen stijlen voor deze selectie kan bevatten, dus de stijlen gaan naar {current}. Klik om los te maken',
+  'styleModel.embed.card.unpinNamed': '{location} losmaken',
+  'styleModel.embed.card.unpinRowTip': 'Vastgezet: stijlen gaan hierheen. Klik om los te maken (Shift+Enter)',
   'styleModel.embed.card.context': 'Stijlcontext',
   'styleModel.embed.card.editQuery': '{query} bewerken',
   'styleModel.embed.card.fetching': 'Embeds ophalen…',

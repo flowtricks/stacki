@@ -161,6 +161,15 @@ export const messages = {
   'styleModel.embed.card.followCanvasFollow': 'Tuval boyutunu izle (0)',
   'styleModel.embed.card.followCanvasHold': 'Tuval boyutunu izlemeyi durdur (0)',
   'styleModel.embed.card.other': 'Diğer',
+  'styleModel.embed.card.pinNamed': '{location} sabitle',
+  'styleModel.embed.card.pinRowTip': 'Sabitle: başka öğeler seçerken stiller burada yazılmaya devam eder (Shift+Enter)',
+  'styleModel.embed.card.pinnedTip': 'Stiller {location} konumuna sabitlendi. Sabitlemeyi kaldırmak için tıklayın',
+  'styleModel.embed.card.pinQueryElsewhereTip':
+    '{location} konumuna sabitlendi, ancak bu sorgu {current} içinde yazılı, bu yüzden stiller oraya gider. Sabitlemeyi kaldırmak için tıklayın',
+  'styleModel.embed.card.pinUnreachableTip':
+    '{location} konumuna sabitlendi, ancak bu konum bu seçim için stil tutamaz, bu yüzden stiller {current} konumuna gider. Sabitlemeyi kaldırmak için tıklayın',
+  'styleModel.embed.card.unpinNamed': '{location} sabitlemesini kaldır',
+  'styleModel.embed.card.unpinRowTip': 'Sabitlendi: stiller buraya gider. Sabitlemeyi kaldırmak için tıklayın (Shift+Enter)',
   'styleModel.embed.card.context': 'Stil bağlamı',
   'styleModel.embed.card.editQuery': '{query} düzenle',
   'styleModel.embed.card.fetching': 'Gömüler alınıyor…',

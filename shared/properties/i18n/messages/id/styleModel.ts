@@ -161,6 +161,15 @@ export const messages = {
   'styleModel.embed.card.followCanvasFollow': 'Ikuti ukuran kanvas (0)',
   'styleModel.embed.card.followCanvasHold': 'Berhenti mengikuti ukuran kanvas (0)',
   'styleModel.embed.card.other': 'Lainnya',
+  'styleModel.embed.card.pinNamed': 'Sematkan {location}',
+  'styleModel.embed.card.pinRowTip': 'Sematkan: tetap tulis gaya di sini saat Anda memilih elemen lain (Shift+Enter)',
+  'styleModel.embed.card.pinnedTip': 'Gaya disematkan ke {location}. Klik untuk melepas sematan',
+  'styleModel.embed.card.pinQueryElsewhereTip':
+    'Disematkan ke {location}, tetapi query ini ditulis di {current}, jadi gaya masuk ke sana. Klik untuk melepas sematan',
+  'styleModel.embed.card.pinUnreachableTip':
+    'Disematkan ke {location}, yang tidak dapat menampung gaya untuk pilihan ini, jadi gaya masuk ke {current}. Klik untuk melepas sematan',
+  'styleModel.embed.card.unpinNamed': 'Lepas sematan {location}',
+  'styleModel.embed.card.unpinRowTip': 'Disematkan: gaya masuk ke sini. Klik untuk melepas sematan (Shift+Enter)',
   'styleModel.embed.card.context': 'Konteks gaya',
   'styleModel.embed.card.editQuery': 'Edit {query}', // same
   'styleModel.embed.card.fetching': 'Mengambil embed…',

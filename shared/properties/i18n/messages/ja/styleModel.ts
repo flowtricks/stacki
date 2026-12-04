@@ -160,6 +160,15 @@ export const messages = {
   'styleModel.embed.card.followCanvasFollow': 'キャンバスのサイズに追従（0）',
   'styleModel.embed.card.followCanvasHold': 'キャンバスのサイズへの追従を停止（0）',
   'styleModel.embed.card.other': 'その他',
+  'styleModel.embed.card.pinNamed': '{location} に固定',
+  'styleModel.embed.card.pinRowTip': '固定：他の要素を選択しても、スタイルをここに書き込み続けます（Shift+Enter）',
+  'styleModel.embed.card.pinnedTip': 'スタイルは {location} に固定されています。クリックで固定を解除',
+  'styleModel.embed.card.pinQueryElsewhereTip':
+    '{location} に固定されていますが、このクエリは {current} に書かれているため、スタイルはそちらに入ります。クリックで固定を解除',
+  'styleModel.embed.card.pinUnreachableTip':
+    '{location} に固定されていますが、この選択のスタイルを保持できないため、スタイルは {current} に入ります。クリックで固定を解除',
+  'styleModel.embed.card.unpinNamed': '{location} の固定を解除',
+  'styleModel.embed.card.unpinRowTip': '固定中：スタイルはここに入ります。クリックで固定を解除（Shift+Enter）',
   'styleModel.embed.card.context': 'スタイルのコンテキスト',
   'styleModel.embed.card.editQuery': '{query}を編集',
   'styleModel.embed.card.fetching': '埋め込みを取得しています…',

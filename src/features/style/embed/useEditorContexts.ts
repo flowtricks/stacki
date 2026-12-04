@@ -37,6 +37,8 @@ import { followedContextKey } from '../model/followWidth';
 import { resolveActiveQuery } from '../model/activeQuery';
 import { followBreakpoint } from './followBreakpoint';
 import { useProjectBreakpoints } from '../../../ipc/useProjectBreakpoints';
+import { usePinnedSource } from './usePinnedSource';
+import { pinnedWriteSource } from '../model/pinnedLocation';
 import { followRetargetKey, useCanvasWidthPx, useFollowMode, useFollowToggleHandler, type FollowMode } from './contextFollow';
 import { followTransition, rowPlacement, type RowPlacement } from './followTransition';
 import { assert } from '../../../../shared/core/assert';
@@ -313,8 +315,10 @@ export function useNativeTarget(
   selectionState: ReturnType<typeof useSelectionState>,
   nativeState: ReturnType<typeof useNativeState>,
   pendingWrites: ReturnType<typeof usePendingWrites>,
+  styleContextsHook: ReturnType<typeof useStyleContexts>,
 ) {
   const { selectedTokens } = selectionState;
+  const { currentContext } = styleContextsHook;
   const { nativeModel, sourceSelection } = nativeState;
   const { documentByKey } = pendingWrites;
 
@@ -386,9 +390,24 @@ export function useNativeTarget(
   // the first embed in page order.
   // The virtual entry is a choice only while the file has no tag; the fallback is the first real source.
   const picked = sourceSelection === CREATE_STYLE_TAG_KEY ? (createOffered ? sourceSelection : undefined) : sourceSelection;
-  const effectiveSourceSelection =
+  const automaticSourceSelection =
     picked && (picked === CREATE_STYLE_TAG_KEY || sourceKeys.includes(picked)) ? picked : (sourceKeys[0] ?? (createOffered ? CREATE_STYLE_TAG_KEY : ''));
-  return { canNative, chosenFileKey, creatableClass, createOffered, defaultKey, effectiveSourceSelection, embedList, nativeIndex };
+  // A pinned location takes the automatic choice's place while it can hold this selection's styles;
+  // where it cannot, the automatic choice stands and the location button says why (usePinnedSource.ts).
+  const pinnedSource = usePinnedSource(embedList, currentContext.source);
+  const effectiveSourceSelection = pinnedWriteSource(pinnedSource.resolution, automaticSourceSelection);
+  return {
+    canNative,
+    chosenFileKey,
+    creatableClass,
+    createOffered,
+    defaultKey,
+    automaticSourceSelection,
+    effectiveSourceSelection,
+    embedList,
+    nativeIndex,
+    pinnedSource,
+  };
 }
 
 // Point the style source at an open component's own embed.
