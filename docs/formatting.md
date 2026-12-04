@@ -155,8 +155,23 @@ node_modules through that config; Stacki passes no `--plugin` flag (`shared/prop
 
 `project:createAstro` and `project:createStarter` take `formatter` (`CreateFormatter`, default `prettier`). Before the
 install, so the lockfile and the first commit include it, `writeFormatterScaffold` (`electron/project/formatting/`)
-adds the registry entry's devDependencies to `package.json` (never changing one already there) and writes its config
-file only when the project has no configuration for that formatter yet (a Lumos starter that ships its own keeps it):
+makes the site end with exactly the chosen formatter (`shared/properties/formatting/formatterScaffold.ts`). What the
+template ships is read from its files, never assumed by name (Lumos ships Prettier and its Astro plugin):
+
+- The template's own formatter chosen: it is left as it is.
+- Another formatter chosen: the template's is swapped out first: its packages and plugins (`pluginPrefixes`, such as
+  `prettier-plugin-*`), its config files, its `package.json` key and its ignore files (`.prettierignore`). Each
+  script step that runs it (`prettier --write .`, `npx prettier -c src`) becomes the chosen formatter's write or check
+  (Biome `biome format --write .` / `biome format .`, Vite+ `vp fmt` / `vp fmt --check`, Prettier
+  `prettier --write .` / `prettier --check .`), or is dropped for No formatter, a script left empty with it. Other
+  scripts, other steps and every other dependency (@astrojs/check, typescript) are left alone.
+- No formatter: the template's is removed and nothing is added.
+- `.vscode/settings.json` (`editor.defaultFormatter`, also per `[language]`) and `.vscode/extensions.json`
+  (`recommendations`) naming a removed formatter's extension name the chosen one's, or drop it for No formatter. A VS
+  Code file with comments is left as written.
+
+Then the chosen entry's devDependencies are added (one already listed keeps its version) and its config file is
+written when the project has no configuration for it:
 
 - Prettier: `prettier`, `prettier-plugin-astro`, and `.prettierrc` with the Astro plugin and its parser override.
 - Biome: `@biomejs/biome`, and `biome.json` with the formatter on.

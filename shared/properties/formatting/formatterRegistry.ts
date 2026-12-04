@@ -59,6 +59,22 @@ export interface FormatterEntry {
   readonly packages: readonly string[];
   readonly defaults: Required<CodeStyle>;
   readonly scaffold: FormatterScaffold;
+  /** Package name prefixes that are this formatter's plugins (`prettier-plugin-…`): removed with it when a new site swaps it out. */
+  readonly pluginPrefixes: readonly string[];
+  /** Its ignore files, removed with it when a new site swaps it out. */
+  readonly ignoreFiles: readonly string[];
+  /** Its VS Code extension: the `editor.defaultFormatter` id and the extension a project recommends. */
+  readonly editor: { readonly formatterId: string; readonly recommendation: string };
+  /**
+   * Its command in a package.json script: the words a step starts with (`commands`), the flags that make a step a
+   * check rather than a write (`checkFlags`), and the scripts a swapped-in formatter writes in their place.
+   */
+  readonly script: {
+    readonly commands: readonly string[];
+    readonly checkFlags: readonly string[];
+    readonly write: string;
+    readonly check: string;
+  };
 }
 
 const SCRIPT_EXTENSIONS = ['.js', '.jsx', '.mjs', '.cjs', '.ts', '.tsx', '.mts', '.cts'] as const;
@@ -109,6 +125,10 @@ export const FORMATTERS: Readonly<Record<FormatterId, FormatterEntry>> = {
       devDependencies: { prettier: '^3.10.2', 'prettier-plugin-astro': '^1.1.2' },
       configFile: { name: '.prettierrc', text: PRETTIER_CONFIG_TEXT },
     },
+    pluginPrefixes: ['prettier-plugin-', '@prettier/plugin-'],
+    ignoreFiles: ['.prettierignore'],
+    editor: { formatterId: 'esbenp.prettier-vscode', recommendation: 'esbenp.prettier-vscode' },
+    script: { commands: ['prettier'], checkFlags: ['--check', '-c', '--list-different', '-l'], write: 'prettier --write .', check: 'prettier --check .' },
   },
   biome: {
     id: 'biome',
@@ -128,6 +148,11 @@ export const FORMATTERS: Readonly<Record<FormatterId, FormatterEntry>> = {
       devDependencies: { '@biomejs/biome': '^2.6.10' },
       configFile: { name: 'biome.json', text: BIOME_CONFIG_TEXT },
     },
+    pluginPrefixes: [],
+    ignoreFiles: [],
+    editor: { formatterId: 'biomejs.biome', recommendation: 'biomejs.biome' },
+    // `biome format` only reports unless told to write (biomejs.dev/reference/cli).
+    script: { commands: ['biome format'], checkFlags: [], write: 'biome format --write .', check: 'biome format .' },
   },
   'vite-plus': {
     id: 'vite-plus',
@@ -149,6 +174,12 @@ export const FORMATTERS: Readonly<Record<FormatterId, FormatterEntry>> = {
     defaults: { useTabs: false, tabWidth: 2, printWidth: 100 },
     // Formatting only: the bundler, dev server and test runner stay Astro's, so no vite.config is written.
     scaffold: { devDependencies: { 'vite-plus': '^1.9.0' }, configFile: undefined },
+    pluginPrefixes: [],
+    ignoreFiles: [],
+    // viteplus.dev/guide/ide-integration: the extension pack, whose Oxc extension formats.
+    editor: { formatterId: 'oxc.oxc-vscode', recommendation: 'VoidZero.vite-plus-extension-pack' },
+    // `vp fmt` writes by default; `--check` reports (its help, crates/vp_cli_snapshots command_fmt_help).
+    script: { commands: ['vp fmt', 'oxfmt'], checkFlags: ['--check', '--list-different'], write: 'vp fmt', check: 'vp fmt --check' },
   },
 };
 
