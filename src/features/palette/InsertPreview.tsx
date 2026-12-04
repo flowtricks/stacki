@@ -8,16 +8,18 @@ import { useTranslate } from '../../lib/i18n/useTranslate';
 import { reportErrorToast } from '../../ui/errorNotices';
 import type { Translator } from '../../lib/i18n/localeContext';
 import { ORIGIN_TOKEN, type PreviewSnapshotStore } from './previewSnapshotStore';
-import { tileId, useTileState } from './previewTiles';
+import { hasLiveFrame, setLiveSlot, tileId, useTileState } from './previewTiles';
+import { parseComponentPreviewGesture, type ComponentPreviewGesture } from './paletteModel';
 import type { HeldSnapshot } from './snapshotPersistence';
 import { STILL_PAGE_FRAME } from '../../../shared/properties/canvasScrollbar';
 
-// The picture of a component in the insert grid. It is a snapshot, rendered once through the project's
-// preview route and kept (previewSnapshotStore.ts), so a tile never loads when it scrolls into view and
-// never unloads when it scrolls out: every tile of the grid stays mounted, the browser skips painting the
-// ones off screen (content-visibility on the card), and the pictures are the same ones the next opening
-// of the palette finds. A tile that has no picture yet shows a skeleton of its final size, and a tile that
-// is known to have none says why and offers to try again.
+// The picture of a component in the insert grid: the component itself, live, in a frame of the project's dev server
+// (the preview route), so a hover style, a script that shapes it and its pictures and fonts work as on the page. A
+// card loads its frame when it is on screen, a few at a time, once per opening of the palette; the frame then stays
+// for as long as the palette is open, so scrolling away and back reloads nothing. What the frame last showed is kept
+// as a still snapshot (previewSnapshotStore.ts), shown while the live frame loads, so a card reopens on its picture.
+// A card with nothing yet shows a skeleton of its final size; one known to have nothing says why and offers to try
+// again with sample data.
 
 export interface InsertPreviewSource {
   /** Undefined when the component has no file the preview route can address. */
@@ -25,33 +27,60 @@ export interface InsertPreviewSource {
   /** Undefined while the project's dev server is not running. */
   readonly devURL: string | undefined;
   readonly store: PreviewSnapshotStore | undefined;
+  /** The project the store belongs to; the card's live frame is registered under it. */
+  readonly projectKey: string | undefined;
 }
 
 /** The tiles whose picture has been shown once this session: they appear without the fade a first picture gets. */
 const shownTiles = new Set<string>();
 
-export function InsertPreviewSurface({ source, icon }: { readonly source: InsertPreviewSource; readonly icon: ReactNode }) {
-  const { component, store, devURL } = source;
+export function InsertPreviewSurface({
+  source,
+  icon,
+  onGesture,
+}: {
+  readonly source: InsertPreviewSource;
+  readonly icon: ReactNode;
+  /** The pointer came into the live component, or clicked it: the card's own hover and insert. */
+  readonly onGesture?: ((gesture: ComponentPreviewGesture) => void) | undefined;
+}) {
+  const { component, store, devURL, projectKey } = source;
   const id = component === undefined ? undefined : tileId(component);
   const state = useTileState(store, id);
-  let content: ReactNode;
   if (component === undefined) {
-    content = <PreviewNote icon={icon} reason={{ kind: 'no-file' }} onRetry={undefined} />;
-  } else if (devURL === undefined && state.kind !== 'ready') {
-    content = <PreviewNote icon={icon} reason={{ kind: 'no-server' }} onRetry={undefined} />;
-  } else {
-    assert(id !== undefined, 'A tile with a component has an id');
-    const view = tileView(state);
-    if (view === 'picture') {
-      const held = store?.snapshot(id);
-      content = held === undefined ? <PreviewSkeleton /> : <SnapshotPicture id={id} held={held} devURL={devURL} name={component.name} />;
-    } else if (view === 'unavailable' && state.kind === 'unavailable') {
-      content = <PreviewNote icon={icon} reason={state.reason} onRetry={store === undefined ? undefined : () => store.retry(id)} />;
-    } else {
-      content = <PreviewSkeleton />;
-    }
+    return (
+      <div className="insert-surface insert-surface-card">
+        <PreviewNote icon={icon} reason={{ kind: 'no-file' }} onRetry={undefined} />
+      </div>
+    );
   }
-  return <div className="insert-surface insert-surface-card">{content}</div>;
+  assert(id !== undefined, 'A tile with a component has an id');
+  const held = store?.snapshot(id);
+  if (devURL === undefined && held === undefined) {
+    return (
+      <div className="insert-surface insert-surface-card">
+        <PreviewNote icon={icon} reason={{ kind: 'no-server' }} onRetry={undefined} />
+      </div>
+    );
+  }
+  const note =
+    state.kind === 'unavailable' ? (
+      <PreviewNote icon={icon} reason={state.reason} onRetry={store === undefined ? undefined : () => store.retry(id)} />
+    ) : undefined;
+  return (
+    <div className="insert-surface insert-surface-card">
+      <TileStage
+        id={id}
+        held={held}
+        devURL={devURL}
+        name={component.name}
+        projectKey={projectKey}
+        ready={tileView(state) === 'picture'}
+        onGesture={onGesture}
+      />
+      {note}
+    </div>
+  );
 }
 
 /** The empty tile: a shimmer the size of the tile it will become, so nothing moves when the picture arrives. */
@@ -60,50 +89,115 @@ function PreviewSkeleton() {
   return <div className="insert-skeleton" role="status" aria-label={translate('palette.preview.loading')} />;
 }
 
-function SnapshotPicture({
+/**
+ * The card's stage: the slot the live frame is put in (always there while the card is, so the frame survives every
+ * render), the still picture under it until the live frame answers, and a skeleton while there is neither. Both are
+ * cut to the component's box and fitted into the tile the same way (previewSnapshot.ts fitSnapshot).
+ */
+function TileStage({
   id,
   held,
   devURL,
   name,
+  projectKey,
+  ready,
+  onGesture,
 }: {
   readonly id: string;
-  readonly held: HeldSnapshot;
+  readonly held: HeldSnapshot | undefined;
   readonly devURL: string | undefined;
   readonly name: string;
+  readonly projectKey: string | undefined;
+  readonly ready: boolean;
+  readonly onGesture: ((gesture: ComponentPreviewGesture) => void) | undefined;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const slot = useRef<HTMLDivElement>(null);
   const size = useElementSize(ref);
   const [loaded, setLoaded] = useState(shownTiles.has(id));
+  useLayoutEffect(() => {
+    const element = slot.current;
+    if (projectKey === undefined || element === null) {
+      return;
+    }
+    setLiveSlot(projectKey, id, element);
+    return () => setLiveSlot(projectKey, id, undefined);
+  }, [projectKey, id]);
+  useLiveGestures(slot, onGesture);
+  // Live once the store has its answer and the frame is still in the slot (an empty answer removes it).
+  const live = ready && projectKey !== undefined && hasLiveFrame(projectKey, id);
+  const box = held?.box;
+  const fit = size === undefined || box === undefined ? undefined : fitSnapshot(box, size);
   const origin = devURL === undefined ? '' : new URL(devURL).origin;
-  const fit = size === undefined ? undefined : fitSnapshot(held.box, size);
+  const scheme = held?.paint.scheme ?? 'normal';
+  const placed =
+    fit === undefined || box === undefined
+      ? { width: 1200, height: 800, transform: 'none', colorScheme: scheme }
+      : {
+          width: 1200,
+          height: box.top + box.height,
+          transform: `translate(${-box.left * fit.scale}px, ${-box.top * fit.scale}px) scale(${fit.scale})`,
+          // A frame whose document says another color-scheme than the frame element is painted opaque by the
+          // browser: a dark site's button drew over a black box. The frame takes the page's scheme.
+          colorScheme: scheme,
+        };
+  const clip =
+    fit === undefined || box === undefined
+      ? { left: 0, top: 0, width: '100%', height: '100%' }
+      : { left: fit.x, top: fit.y, width: box.width * fit.scale, height: box.height * fit.scale };
   return (
-    <div ref={ref} className="insert-snapshot" data-loaded={loaded}>
-      {fit !== undefined && (
-        <div className="insert-snapshot-clip" style={{ left: fit.x, top: fit.y, width: held.box.width * fit.scale, height: held.box.height * fit.scale }}>
+    <div
+      ref={ref}
+      className="insert-snapshot"
+      data-loaded={loaded || live}
+      data-live={live}
+      // The component's own band colour, else its page's, fills the whole card; an unpainted card keeps the stage grey.
+      style={held === undefined || held.paint.fill === 'transparent' ? undefined : { background: held.paint.fill }}
+    >
+      <div className="insert-snapshot-clip" style={clip}>
+        {held !== undefined && !live && fit !== undefined && (
           <iframe
             className="insert-snapshot-frame"
             title={`${name} preview`}
             tabIndex={-1}
             aria-hidden
-            // No scripts: a snapshot is a picture. Same origin so the dev server's fonts and images load as on the page.
+            // No scripts: a snapshot is a picture. Its pictures and fonts are carried in it as data.
             sandbox="allow-same-origin"
             {...STILL_PAGE_FRAME}
             srcDoc={held.html.split(ORIGIN_TOKEN).join(origin)}
-            style={{
-              width: 1200,
-              height: held.box.top + held.box.height,
-              transform: `translate(${-held.box.left * fit.scale}px, ${-held.box.top * fit.scale}px) scale(${fit.scale})`,
-            }}
+            style={placed}
             onLoad={() => {
               shownTiles.add(id);
               setLoaded(true);
             }}
           />
-        </div>
-      )}
-      {!loaded && <PreviewSkeleton />}
+        )}
+        <div ref={slot} className="insert-live" style={placed} />
+      </div>
+      {!loaded && !live && <PreviewSkeleton />}
     </div>
   );
+}
+
+/** Delivers the pointer gestures of the live frame in `slot` (none without `onGesture`), and ignores every other window. */
+function useLiveGestures(slot: RefObject<HTMLElement>, onGesture: ((gesture: ComponentPreviewGesture) => void) | undefined): void {
+  useEffect(() => {
+    if (onGesture === undefined) {
+      return;
+    }
+    const receive = (event: MessageEvent<unknown>): void => {
+      const frame = slot.current?.querySelector('iframe');
+      if (frame === undefined || frame === null || event.source !== frame.contentWindow) {
+        return;
+      }
+      const gesture = parseComponentPreviewGesture(event.data);
+      if (gesture !== undefined) {
+        onGesture(gesture);
+      }
+    };
+    window.addEventListener('message', receive);
+    return () => window.removeEventListener('message', receive);
+  }, [slot, onGesture]);
 }
 
 function useElementSize(ref: RefObject<HTMLElement>): { readonly width: number; readonly height: number } | undefined {

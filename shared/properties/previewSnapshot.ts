@@ -182,6 +182,39 @@ export interface PreviewSnapshotMessage {
   /** The rendered box inside the 1200 px stage: where it starts and how big it is, in CSS pixels. */
   readonly box: SnapshotBox;
   readonly attempt: PreviewAttemptLabel;
+  readonly paint: SnapshotPaint;
+}
+
+/**
+ * How a card around the component is painted. `fill` is the component's own background where its root has one, else
+ * the page's: the card shows it edge to edge, so a section's colour is not a box on a grey card. `scheme` is the page's
+ * color-scheme: a frame whose document says another than the frame element is painted opaque by the browser.
+ */
+export interface SnapshotPaint {
+  readonly fill: string;
+  readonly scheme: string;
+}
+
+/** A card painted as before a page said how: nothing behind the component, the browser's own scheme. */
+export const SNAPSHOT_PAINT_NONE: SnapshotPaint = { fill: 'transparent', scheme: 'normal' };
+
+const PAINT_FILL = /^(transparent|#[0-9a-f]{3,8}|(rgb|rgba|hsl|hsla|color|oklch|oklab|lab|lch)\([0-9a-z.,%/\s-]{1,120}\))$/i;
+const PAINT_SCHEME = /^(normal|light|dark|light dark|dark light|only light|only dark)$/;
+
+/** A page's paint, or none when it names a colour or scheme this side does not trust. */
+export function parseSnapshotPaint(input: unknown): SnapshotPaint {
+  if (typeof input !== 'object' || input === null) {
+    return SNAPSHOT_PAINT_NONE;
+  }
+  const fill: unknown = Reflect.get(input, 'fill');
+  const scheme: unknown = Reflect.get(input, 'scheme');
+  if (typeof fill !== 'string' || typeof scheme !== 'string') {
+    return SNAPSHOT_PAINT_NONE;
+  }
+  if (!PAINT_FILL.test(fill.trim()) || !PAINT_SCHEME.test(scheme.trim())) {
+    return SNAPSHOT_PAINT_NONE;
+  }
+  return { fill: fill.trim(), scheme: scheme.trim() };
 }
 
 export interface SnapshotBox {
@@ -213,7 +246,7 @@ export function parsePreviewSnapshotMessage(input: unknown): PreviewSnapshotMess
   if (html.length === 0 || html.length > PREVIEW_SNAPSHOT_LIMITS.htmlCharsMax) {
     return undefined;
   }
-  return { key, html, box, attempt };
+  return { key, html, box, attempt, paint: parseSnapshotPaint('paint' in input ? input.paint : undefined) };
 }
 
 export function parsePreviewUnchangedMessage(input: unknown): PreviewUnchangedMessage | undefined {

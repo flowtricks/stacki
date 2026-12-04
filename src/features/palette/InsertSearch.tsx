@@ -127,7 +127,7 @@ export default function InsertSearch(props: InsertSearchProps) {
     props.devUrl === undefined || props.projectKey === undefined
       ? undefined
       : previewStoreFor(props.projectKey, { devURL: props.devUrl, resolvePreviewURL: props.resolvePreviewURL });
-  const host: InsertPreviewHost = { devURL: props.devUrl, store };
+  const host: InsertPreviewHost = { devURL: props.devUrl, store, projectKey: props.projectKey };
   // Only Components is a grid of live previews; the other tabs are the plain list, which reads faster for tags and names.
   const grid = tab === 'components';
   const paletteRef = useRef<HTMLDivElement>(null);

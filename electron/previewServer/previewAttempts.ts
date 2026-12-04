@@ -111,8 +111,22 @@ const DEPENDENCY_FILE = /\.(astro|ts|tsx|mts|js|mjs|json|css|scss)$/;
  * They decide the key: editing a dependency changes how the component looks. Bounded by file count only.
  */
 export function previewDependencySources(componentFile: string, source: string, aliases: PathAliases | undefined, files: PreludeFiles): readonly string[] {
+  return previewDependencies(componentFile, source, aliases, files).map((dependency) => dependency.text);
+}
+
+/** The files a component imports, directly and through their own imports: what a card's frame reloads for. */
+export function previewDependencyFiles(componentFile: string, source: string, aliases: PathAliases | undefined, files: PreludeFiles): readonly string[] {
+  return previewDependencies(componentFile, source, aliases, files).map((dependency) => dependency.file);
+}
+
+function previewDependencies(
+  componentFile: string,
+  source: string,
+  aliases: PathAliases | undefined,
+  files: PreludeFiles,
+): readonly { readonly file: string; readonly text: string }[] {
   assert(path.isAbsolute(componentFile), 'Dependencies are read from an absolute component path');
-  const texts: string[] = [];
+  const texts: { readonly file: string; readonly text: string }[] = [];
   const seen = new Set<string>([componentFile]);
   const pending: { readonly file: string; readonly text: string }[] = [{ file: componentFile, text: source }];
   for (let step = 0; step < ATTEMPT_LIMITS.dependenciesMax * 2 && pending.length > 0 && texts.length < ATTEMPT_LIMITS.dependenciesMax; step += 1) {
@@ -128,7 +142,7 @@ export function previewDependencySources(componentFile: string, source: string, 
       seen.add(resolved);
       const text = files.read(resolved);
       if (text !== undefined && texts.length < ATTEMPT_LIMITS.dependenciesMax) {
-        texts.push(text);
+        texts.push({ file: resolved, text });
         pending.push({ file: resolved, text });
       }
     }
