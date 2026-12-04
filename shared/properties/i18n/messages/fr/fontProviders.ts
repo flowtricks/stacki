@@ -25,4 +25,8 @@ export const messages = {
   'fontProviders.package.packageHelp':
     'Les paquets de polices que votre projet liste dans package.json. À la compilation du site, Astro lit les fichiers de la police dans le paquet.',
   'fontProviders.provider.googleicons': 'Google Icons', // same
+  'fontProviders.support.mayNot': 'Peut-être non pris en charge',
+  'fontProviders.support.missing': '{name} n’est pas dans cette police, donc il n’a aucun effet.',
+  'fontProviders.support.remove': 'Retirer {name}',
+  'fontProviders.support.unknown': 'Impossible de vérifier ce que cette police prend en charge.',
 } as const satisfies CatalogOf<MessageKey>;

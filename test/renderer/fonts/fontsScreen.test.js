@@ -91,6 +91,7 @@ async function states() {
   const offline = {
     catalog: async () => ({ ok: false, error: { code: 'online-unreachable' } }),
     preview: async () => ({ ok: false, error: { code: 'online-unreachable' } }),
+    variableAxes: async () => ({ ok: false, error: { code: 'online-unreachable' } }),
   };
   const service = new FontService({ port: plainFontPort, reader: inProcessFontReader, journal: NO_JOURNAL, online: offline });
   const all = { fonts: true, code: true, assets: true };

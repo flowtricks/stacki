@@ -25,4 +25,8 @@ export const messages = {
   'fontProviders.package.packageHelp':
     'फ़ॉन्ट पैकेज जो आपका प्रोजेक्ट package.json में सूचीबद्ध करता है। साइट बनते समय Astro फ़ॉन्ट की फ़ाइलें पैकेज से पढ़ता है।',
   'fontProviders.provider.googleicons': 'Google Icons', // same
+  'fontProviders.support.mayNot': 'शायद समर्थित न हो',
+  'fontProviders.support.missing': '{name} इस फ़ॉन्ट में नहीं है, इसलिए इसका कोई असर नहीं होता।',
+  'fontProviders.support.remove': '{name} हटाएँ',
+  'fontProviders.support.unknown': 'यह जाँच नहीं हो सकी कि यह फ़ॉन्ट क्या समर्थित करता है।',
 } as const satisfies CatalogOf<MessageKey>;

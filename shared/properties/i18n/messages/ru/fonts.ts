@@ -138,7 +138,6 @@ export const messages = {
   'fonts.advanced.unicodePreset.numbers': 'Цифры',
   'fonts.advanced.unicodePreset.vietnamese': 'Вьетнамский',
   'fonts.advanced.unicodePresets': 'Частые диапазоны',
-  'fonts.advanced.unicodePresetsNone': 'Нет частого диапазона',
   'fonts.advanced.unicodeRange': 'Диапазон Unicode',
   'fonts.advanced.unicodeRangeHelp': 'Символы, для которых используется этот шрифт. Браузер скачивает его только для страниц, где есть один из них.',
   'fonts.advanced.value': 'Значение {tag}',

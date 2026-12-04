@@ -69,6 +69,7 @@ function stubOnline(asked: string[]): OnlineFonts {
           ],
         }),
       ),
+    variableAxes: () => Promise.resolve(err({ code: 'online-unreachable' })),
     preview: (request) => {
       assert.ok(request.kind === 'fontsource', 'A configured Google or Fontsource font is sampled from Fontsource');
       asked.push(`${request.id}-${request.subset}-${request.weight}-${request.style}`);

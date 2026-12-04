@@ -9,6 +9,8 @@ import Dropdown from '../../../ui/Dropdown';
 import SegSwitch from '../../../ui/SegSwitch';
 import { ROW_KEYS } from './advancedModel';
 import { SettingRow } from './SettingRow';
+import { UnsupportedValues } from './SupportNotes';
+import { axisOf } from './supportModel';
 import { statusOf, type RowProps } from './rowProps';
 
 const DEFAULT = 'default';
@@ -51,7 +53,7 @@ export function DisplayRow({ setting, editable, version, send, end }: RowProps<F
   );
 }
 
-export function StretchRow({ setting, editable, version, send, end }: RowProps<string>) {
+export function StretchRow({ setting, editable, version, send, end, support }: RowProps<string>) {
   const translate = useTranslate();
   const value = setting.kind === 'value' ? setting.value : DEFAULT;
   // A percentage written in the config is kept as a choice of its own, so reading it never loses it.
@@ -74,6 +76,14 @@ export function StretchRow({ setting, editable, version, send, end }: RowProps<s
             send({ key: 'stretch', value: next === DEFAULT ? undefined : next });
           }
         }}
+      />
+      {/* A width written for a font with no width axis has no effect: flagged, with its remove. */}
+      <UnsupportedValues
+        items={
+          setting.kind === 'value' && support.axes.kind === 'known' && axisOf(support, 'wdth') === undefined ? [{ key: 'stretch', name: setting.value }] : []
+        }
+        editable={editable}
+        onRemove={() => send({ key: 'stretch', value: undefined })}
       />
     </SettingRow>
   );

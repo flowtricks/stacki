@@ -133,7 +133,6 @@ export const messages = {
   'fonts.advanced.unicodePreset.numbers': '數字',
   'fonts.advanced.unicodePreset.vietnamese': '越南文',
   'fonts.advanced.unicodePresets': '常用範圍',
-  'fonts.advanced.unicodePresetsNone': '無常用範圍',
   'fonts.advanced.unicodeRange': 'Unicode 範圍',
   'fonts.advanced.unicodeRangeHelp': '使用此字型的字元。瀏覽器只會為顯示其中字元的頁面下載它。',
   'fonts.advanced.value': '{tag} 的值',

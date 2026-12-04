@@ -137,7 +137,6 @@ export const messages = {
   'fonts.advanced.unicodePreset.numbers': 'Sayılar',
   'fonts.advanced.unicodePreset.vietnamese': 'Vietnamca',
   'fonts.advanced.unicodePresets': 'Yaygın aralıklar',
-  'fonts.advanced.unicodePresetsNone': 'Yaygın aralık yok',
   'fonts.advanced.unicodeRange': 'Unicode aralığı',
   'fonts.advanced.unicodeRangeHelp': 'Bu yazı tipinin kullanıldığı karakterler. Tarayıcı onu yalnızca bunlardan birini gösteren sayfalar için indirir.',
   'fonts.advanced.value': '{tag} değeri',

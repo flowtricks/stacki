@@ -24,4 +24,8 @@ export const messages = {
   'fontProviders.package.package': '套件',
   'fontProviders.package.packageHelp': '你的專案在 package.json 中列出的字型套件。建置網站時，Astro 會從套件中讀取字型檔案。',
   'fontProviders.provider.googleicons': 'Google Icons', // same
+  'fontProviders.support.mayNot': '可能不受支援',
+  'fontProviders.support.missing': '此字型不包含 {name}，因此不會生效。',
+  'fontProviders.support.remove': '移除 {name}',
+  'fontProviders.support.unknown': '無法檢查此字型支援的內容。',
 } as const satisfies CatalogOf<MessageKey>;

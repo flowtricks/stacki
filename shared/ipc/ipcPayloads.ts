@@ -10,6 +10,7 @@ import { parseFontInspectRequest, parseFontRevertRequest, parseFontSetupRequest 
 import { parseFontChangeRequest, parseFontFileSampleRequest, parseFontRecoverRequest, parseFontSampleRequest } from '../properties/fonts/fontChanges';
 import { parseOnlinePreviewRequest } from '../properties/fonts/fontCatalog';
 import { parseCatalogRequest } from '../properties/fonts/fontProviderRequests';
+import { parseFontCapabilitiesRequest } from '../properties/fonts/fontCapabilities';
 import { parseLiteralEditRequest, parseTraceRequest, parseTraceRevertRequest } from '../properties/settingTrace/settingTraceContract';
 import { parseRedirectsChangeRequest, parseRedirectsRevertRequest, parseRedirectsSaveRequest } from '../properties/redirects/redirectsContract';
 import { parseConfigChangeRequest, parseConfigRevertRequest, parseConfigSaveRequest } from '../properties/configOptions/configOptionsContract';
@@ -790,6 +791,8 @@ export const IPC_PAYLOADS = {
   'fonts:packageFonts': object({ ...project }),
   'fonts:onlinePreview': object({ ...project, request: parseOnlinePreviewRequest }),
   'fonts:sample': object({ ...project, request: parseFontSampleRequest }),
+  // What one configured font supports, for the card's Advanced fields.
+  'fonts:capabilities': object({ ...project, request: parseFontCapabilitiesRequest }),
   // A font file in the project that is not set up yet, drawn in itself on its row.
   'fonts:fileSample': object({ ...project, request: parseFontFileSampleRequest }),
   // The Redirects screen (Settings > Redirects): describe the list in _redirects or astro.config, preview and make a

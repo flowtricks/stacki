@@ -10,6 +10,8 @@ import DropdownMulti from '../../../ui/DropdownMulti';
 import { ROW_KEYS, sameList, subsetChoices } from './advancedModel';
 import { formatChoices, subsetHint } from './fontChipModel';
 import { SettingRow } from './SettingRow';
+import { UnsupportedValues } from './SupportNotes';
+import { unsupportedOf } from './supportModel';
 import { statusOf, valueOr, type RowProps } from './rowProps';
 
 /** Names the closed field lists before it says "+N more". */
@@ -20,18 +22,14 @@ function listSummary(values: readonly string[], more: (count: number) => string)
   return values.length > NAMED_MAX ? `${named} ${more(values.length - NAMED_MAX)}` : named;
 }
 
-export function SubsetsRow({
-  setting,
-  editable,
-  version,
-  send,
-  end,
-  catalogSubsets,
-}: RowProps<readonly string[]> & { readonly catalogSubsets: readonly string[] | undefined }) {
+export function SubsetsRow({ setting, editable, version, send, end, support }: RowProps<readonly string[]>) {
   const translate = useTranslate();
   // Astro asks for latin when nothing is written.
   const written = valueOr(setting, ['latin']);
-  const choices = subsetChoices(catalogSubsets, written);
+  // Only the character sets the family ships, once that is known; a written one it lacks is flagged below.
+  const offer = support.subsets;
+  const choices = subsetChoices(offer.kind === 'known' ? offer.values : undefined, written);
+  const missing = setting.kind === 'value' ? unsupportedOf(offer, written) : [];
   const label = translate(ROW_KEYS.subsets.label);
   return (
     <SettingRow name="subsets" status={statusOf(setting)} version={version} layout="field" end={end}>
@@ -50,6 +48,14 @@ export function SubsetsRow({
           if (!sameList(chosen, written)) {
             send({ key: 'subsets', value: chosen });
           }
+        }}
+      />
+      <UnsupportedValues
+        items={missing.map((subset) => ({ key: subset, name: subset }))}
+        editable={editable}
+        onRemove={(subset) => {
+          const kept = written.filter((each) => each !== subset);
+          send({ key: 'subsets', value: kept.length === 0 ? undefined : kept });
         }}
       />
     </SettingRow>

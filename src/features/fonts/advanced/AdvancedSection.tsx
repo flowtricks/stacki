@@ -12,6 +12,9 @@ import { ChevronDownIcon, ChevronRightIcon } from '../../../ui/Icons';
 import { catalogOf, type CardContext, type Family } from '../card/cardContext';
 import { fieldGroup, groupResetAction, groupStatus, groupsFor, needsDisclosure, type ShownGroup } from './advancedGroups';
 import { advancedAction, ROW_KEYS } from './advancedModel';
+import { fieldSupportOf, hiddenFields, unknownOf, type FieldSupport } from './supportModel';
+import { UnknownSupport } from './SupportNotes';
+import { useFontCapabilities } from '../useFontCapabilities';
 import { AxesRow } from './AxesRow';
 import { ChangedMark } from './ChangedMark';
 import { DisplayRow, OptimizedFallbacksRow, StretchRow } from './ChoiceRows';
@@ -28,6 +31,7 @@ function Row({
   family,
   send,
   end,
+  support,
 }: {
   readonly name: AdvancedKey;
   readonly context: CardContext;
@@ -35,9 +39,10 @@ function Row({
   readonly send: (edit: AdvancedEdit) => void;
   /** The field's changed mark and undo, at the end of its label line. */
   readonly end: ReactNode;
+  readonly support: FieldSupport;
 }) {
   const advanced = family.advanced;
-  const shared = { editable: context.canChange, version: context.state.support.version, send, end };
+  const shared = { editable: context.canChange, version: context.state.support.version, send, end, support };
   switch (name) {
     case 'fallbacks':
       return <FallbacksRow setting={advanced.fallbacks} {...shared} />;
@@ -46,7 +51,7 @@ function Row({
     case 'display':
       return <DisplayRow setting={advanced.display} {...shared} />;
     case 'subsets':
-      return <SubsetsRow setting={advanced.subsets} catalogSubsets={catalogOf(context, family)?.subsets} {...shared} />;
+      return <SubsetsRow setting={advanced.subsets} {...shared} />;
     case 'formats':
       return <FormatsRow setting={advanced.formats} provider={family.provider} {...shared} />;
     case 'unicodeRange':
@@ -69,11 +74,18 @@ function Row({
 export function AdvancedSection({ context, family }: { readonly context: CardContext; readonly family: Family }) {
   const translate = useTranslate();
   const [open, setOpen] = useState(false);
-  const groups = groupsFor(family);
-  // The section itself follows the disclosure rule: with only a few settings, they are shown in place.
-  const fieldCount = groups.reduce((sum, group) => sum + group.shown.length, 0);
+  // The section follows the disclosure rule: with only a few settings, they are shown in place. Counted before what
+  // the font supports is known, so the section does not open or close itself once it is.
+  const fieldCount = groupsFor(family).reduce((sum, group) => sum + group.shown.length, 0);
   const collapsible = needsDisclosure({ fieldCount, rareAndRisky: false });
   const shown = !collapsible || open;
+  // What the font supports, checked once the fields show; fields it is known to lack are left out (supportModel.ts).
+  const capabilities = useFontCapabilities(context.host, { cssVariable: family.cssVariable, revision: context.state.revision, wanted: shown });
+  const support = fieldSupportOf(capabilities, catalogOf(context, family)?.subsets);
+  const hidden = hiddenFields(support, family.advanced);
+  const groups = groupsFor(family)
+    .map((group) => ({ ...group, shown: group.shown.filter((key) => !hidden.includes(key)) }))
+    .filter((group) => group.shown.length > 0);
   const Chevron = open ? ChevronDownIcon : ChevronRightIcon;
   const send = (edit: AdvancedEdit): void => context.act(advancedAction(translate, context, family, edit));
   // Each field carries its own changed mark and undo on its label line, as the Props panel's fields do.
@@ -98,11 +110,13 @@ export function AdvancedSection({ context, family }: { readonly context: CardCon
       )}
       {shown && (
         <div className="fonts-settings" data-advanced-rows="">
+          {/* Said once for the section, not under every field: what could not be checked keeps every choice. */}
+          <UnknownSupport offer={unknownOf(support)} />
           {/* Groups are set apart by space alone: no heading repeats what the fields' own labels say. */}
           {groups.map((group) => (
             <div key={group.id} className="fonts-group" data-group={group.id} data-group-body={group.id}>
               {group.shown.map((name) => (
-                <Row key={name} name={name} context={context} family={family} send={send} end={markOf(group, name)} />
+                <Row key={name} name={name} context={context} family={family} send={send} end={markOf(group, name)} support={support} />
               ))}
             </div>
           ))}

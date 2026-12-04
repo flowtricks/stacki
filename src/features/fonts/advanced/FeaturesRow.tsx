@@ -13,6 +13,8 @@ import { DRAFT_PROBLEM_KEYS, ROW_KEYS, sameList, tagSettingsProblem } from './ad
 import { CustomTagAdder } from './CustomTagAdder';
 import { customIndexes, FEATURE_GROUP_KEYS, FEATURES, featuresOn, rowsWithFeatures } from './featureModel';
 import { DraftReview, SettingRow } from './SettingRow';
+import { UnsupportedValues } from './SupportNotes';
+import { unsupportedOf } from './supportModel';
 import { statusOf, type RowProps } from './rowProps';
 import { useTagDraft } from './useTagDraft';
 
@@ -24,7 +26,7 @@ function numberOf(text: string): number {
   return text.trim() === '' ? Number.NaN : Number(text);
 }
 
-export function FeaturesRow({ setting, editable, version, send, end }: RowProps<string>) {
+export function FeaturesRow({ setting, editable, version, send, end, support }: RowProps<string>) {
   const translate = useTranslate();
   const written = setting.kind === 'value' ? (parseTagSettings(setting.value) ?? []) : [];
   const [rows, change] = useTagDraft(written);
@@ -36,12 +38,25 @@ export function FeaturesRow({ setting, editable, version, send, end }: RowProps<
   };
   const write = (next: readonly { readonly tag: string; readonly value: number }[]): void =>
     send({ key: 'featureSettings', value: next.length === 0 ? undefined : tagSettingsText(next) });
+  // Only the features the font's files contain, once read; while that is unknown, each is said to maybe not be there.
+  const offer = support.features;
+  const on = featuresOn(rows);
+  const listed = FEATURES.filter((info) => offer.kind !== 'known' || offer.values.includes(info.tag) || on.includes(info.tag));
+  const missing = unsupportedOf(
+    offer,
+    written.map((row) => row.tag),
+  );
   return (
     <SettingRow name="featureSettings" status={statusOf(setting)} version={version} layout="field" end={end}>
       <DropdownMulti<string>
         ariaLabel={translate(ROW_KEYS.featureSettings.label)}
-        values={featuresOn(rows)}
-        options={FEATURES.map((info) => ({ value: info.tag, label: translate(info.name), group: translate(FEATURE_GROUP_KEYS[info.group]) }))}
+        values={on}
+        options={listed.map((info) => ({
+          value: info.tag,
+          label: translate(info.name),
+          group: translate(FEATURE_GROUP_KEYS[info.group]),
+          ...(offer.kind === 'unknown' ? { hint: translate('fontProviders.support.mayNot') } : {}),
+        }))}
         codeOf={(tag) => tag}
         searchable
         disabled={!editable}
@@ -58,6 +73,11 @@ export function FeaturesRow({ setting, editable, version, send, end }: RowProps<
             write(next);
           }
         }}
+      />
+      <UnsupportedValues
+        items={missing.map((tag) => ({ key: tag, name: nameOf(tag) }))}
+        editable={editable}
+        onRemove={(tag) => write(written.filter((row) => row.tag !== tag))}
       />
       <div className="fonts-custom-tags" role="list" aria-label={translate('fonts.advanced.customTags')}>
         {customIndexes(rows).map((index) => {

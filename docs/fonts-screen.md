@@ -56,7 +56,16 @@ Fallbacks field first, then the other settings as plain fields, related ones set
 space, with no group headings (the owner's review: they repeated the fields' own labels). Each field's label line ends
 with its own changed indicator (a dot, purple for code) and its undo, as Props fields do: one Review changes, one undo
 step. On/off settings use the Props panel's On | Off control (`src/ui/SegSwitch.tsx`), stacked like every field.
-Disclosures' chevrons line up with the fields' left edge. Every other edit is one key of one entry. A value written as code shows "Set in code"
+Disclosures' chevrons line up with the fields' left edge.
+
+Advanced offers only what the font supports (`shared/properties/fonts/fontCapabilities.ts`, read by the host from the
+font's own files in the reading process and from the provider lists the person agreed to): character sets the family
+ships; Unicode presets its characters (or character sets) cover; its own variable axes with their real ranges and
+defaults, Fontsource's description for a variable Google or Bunny family; the OpenType features its files contain.
+Variable axes, Variation settings and Stretch are left out for a font known to have no axes (no width axis for
+Stretch). What cannot be checked (offline, no file, a provider with no list) keeps every choice, with one muted
+"Couldn't check what this font supports." at the top of the section. A value the config writes that the font lacks is
+never hidden: it gets a warning row (its tip says it has no effect) and a one-click remove. Every other edit is one key of one entry. A value written as code shows "Set in code"
 and is never rewritten or reset; `{}` is the way to it.
 
 | Group | Built | Control |

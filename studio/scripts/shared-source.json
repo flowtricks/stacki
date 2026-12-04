@@ -703,6 +703,7 @@
     "shared/properties/fieldChecks.ts",
     "shared/properties/envSchema.ts",
     "shared/properties/fonts/fontAdvanced.ts",
+    "shared/properties/fonts/fontCapabilities.ts",
     "shared/properties/fonts/fontCatalog.ts",
     "shared/properties/fonts/fontChanges.ts",
     "shared/properties/fonts/fontFormat.ts",

@@ -15,6 +15,7 @@ import {
   CATALOG_LIMITS,
   CATALOG_URL,
   isCatalogHostUrl,
+  isCatalogId,
   parseCatalog,
   parseCatalogReply,
   previewUrlOf,
@@ -31,6 +32,7 @@ import {
   parseBunnyCatalog,
   parseFontsharePage,
 } from '../../../shared/properties/fonts/fontProviderCatalogs';
+import { CAPABILITY_LIMITS, parseFontsourceAxes, type AxisCapability } from '../../../shared/properties/fonts/fontCapabilities';
 import type { NetworkCatalog } from '../../../shared/properties/fonts/fontProviderRegistry';
 import type { CatalogRequest } from '../../../shared/properties/fonts/fontProviderRequests';
 import type { FontError, FontsResult } from '../../../shared/properties/fonts/fontsContract';
@@ -42,7 +44,12 @@ export interface OnlineFonts {
   /** A provider's list of families; Fontsource's when no request is given (the samples of configured fonts). */
   readonly catalog: (request?: CatalogRequest) => Promise<FontsResult<FontCatalog>>;
   readonly preview: (request: OnlinePreviewRequest) => Promise<FontsResult<{ readonly bytes: Uint8Array }>>;
+  /** A Fontsource family's variable axes with their ranges and defaults; empty for a static family (404). */
+  readonly variableAxes: (id: string) => Promise<FontsResult<readonly AxisCapability[]>>;
 }
+
+/** Families whose axes are kept in memory: a card opens a few. */
+const AXES_KEPT_MAX = 64;
 
 export interface OnlineOptions {
   readonly fetch: SafeFetch;
@@ -265,6 +272,43 @@ export function createOnlineFonts(options: OnlineOptions): OnlineFonts {
     return known === undefined ? downloaded : ok(known);
   };
 
+  const axesKept = new Map<string, readonly AxisCapability[]>();
+  const variableAxes = async (id: string): Promise<FontsResult<readonly AxisCapability[]>> => {
+    assert(isCatalogId(id), 'Axes are asked for by a catalog id');
+    const known = axesKept.get(id);
+    if (known !== undefined) {
+      return ok(known);
+    }
+    const url = `https://api.fontsource.org/v1/variable/${id}`;
+    assert(isCatalogHostUrl(url), 'Axes are on an allowed host');
+    const reply = await options.fetch({
+      url,
+      expect: 'json',
+      redirects: 'report',
+      statuses: 'any',
+      body: { mode: 'whole', bytesMax: CAPABILITY_LIMITS.axesReplyBytesMax },
+      secretHeaders: [],
+      reach: 'public',
+      timeoutMs: options.timeoutMs,
+    });
+    if (!reply.ok) {
+      return err(onlineErrorOf(reply.error));
+    }
+    // Fontsource answers 404 for a family with no variable version: it is static.
+    const axes = reply.value.status === 404 ? [] : reply.value.status === 200 ? parseFontsourceAxes(decodeJson(reply.value.body)) : undefined;
+    if (axes === undefined) {
+      return err({ code: 'online-unexpected' });
+    }
+    axesKept.set(id, axes);
+    for (const oldest of axesKept.keys()) {
+      if (axesKept.size <= AXES_KEPT_MAX) {
+        break;
+      }
+      axesKept.delete(oldest);
+    }
+    return ok(axes);
+  };
+
   const preview = async (request: OnlinePreviewRequest): Promise<FontsResult<{ readonly bytes: Uint8Array }>> => {
     const url = previewUrlOf(request);
     assert(isCatalogHostUrl(url), 'A preview is on an allowed host');
@@ -303,5 +347,5 @@ export function createOnlineFonts(options: OnlineOptions): OnlineFonts {
     return ok({ bytes });
   };
 
-  return { catalog, preview };
+  return { catalog, preview, variableAxes };
 }

@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import type { AdvancedEdit, AdvancedSetting } from '../../../../shared/properties/fonts/fontAdvanced';
 import type { RowStatus } from './SettingRow';
+import type { FieldSupport } from './supportModel';
 
 export interface RowProps<T> {
   readonly setting: AdvancedSetting<T>;
@@ -11,6 +12,8 @@ export interface RowProps<T> {
   readonly send: (edit: AdvancedEdit) => void;
   /** What ends the field's label line: its changed mark and undo. */
   readonly end?: ReactNode;
+  /** What the font supports, for the choices this field offers (supportModel.ts). */
+  readonly support: FieldSupport;
 }
 
 export function statusOf<T>(setting: AdvancedSetting<T>): RowStatus {

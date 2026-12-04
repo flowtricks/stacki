@@ -139,7 +139,6 @@ export const messages = {
   'fonts.advanced.unicodePreset.numbers': 'Chiffres',
   'fonts.advanced.unicodePreset.vietnamese': 'Vietnamien',
   'fonts.advanced.unicodePresets': 'Plages courantes',
-  'fonts.advanced.unicodePresetsNone': 'Aucune plage courante',
   'fonts.advanced.unicodeRange': 'Plage Unicode',
   'fonts.advanced.unicodeRangeHelp':
     'Les caractères pour lesquels cette police est utilisée. Le navigateur ne la télécharge que pour les pages qui en affichent un.',

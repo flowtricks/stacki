@@ -4,7 +4,8 @@ import { FONT_LIMITS } from '../../../shared/properties/fonts/fontLimits';
 import { FONT_STYLES } from '../../../shared/properties/fonts/fontsContract';
 import { FONT_FORMATS } from '../../../shared/properties/fonts/fontFormat';
 import type { FontAxis } from '../../../shared/properties/fonts/fontsContract';
-import type { MetadataRead } from './fontMetadata';
+import { parseFontCapabilities } from '../../../shared/properties/fonts/fontCapabilities';
+import type { FontMetadata, MetadataRead } from './fontMetadata';
 
 export interface ReadRequest {
   readonly id: number;
@@ -60,6 +61,37 @@ function axes(input: unknown): readonly FontAxis[] | undefined {
   return parsed;
 }
 
+/** The defaults, features and character runs a reply carries, each checked; undefined when any is odd. */
+function parseExtra(metadata: object): Pick<FontMetadata, 'axisDefaults' | 'features' | 'characters'> | undefined {
+  try {
+    const capabilities = parseFontCapabilities({
+      subsets: { kind: 'unknown' },
+      axes: { kind: 'unknown' },
+      features: { kind: 'known', value: field(metadata, 'features') },
+      characters: { kind: 'known', value: field(metadata, 'characters') },
+    });
+    const defaults = field(metadata, 'axisDefaults');
+    if (!Array.isArray(defaults) || defaults.length > FONT_LIMITS.axesMax) {
+      return undefined;
+    }
+    const listed: readonly unknown[] = defaults;
+    const axisDefaults = listed.map((each) => {
+      const tag = typeof each === 'object' && each !== null ? field(each, 'tag') : undefined;
+      const value = typeof each === 'object' && each !== null ? field(each, 'value') : undefined;
+      if (typeof tag !== 'string' || tag.length !== 4 || typeof value !== 'number' || !Number.isFinite(value)) {
+        throw new Error('An axis default is a tag and a number');
+      }
+      return { tag, value };
+    });
+    if (capabilities.features.kind !== 'known' || capabilities.characters.kind !== 'known') {
+      return undefined;
+    }
+    return { axisDefaults, features: capabilities.features.value, characters: capabilities.characters.value };
+  } catch {
+    return undefined;
+  }
+}
+
 function parseRead(input: unknown): MetadataRead | undefined {
   if (typeof input !== 'object' || input === null) {
     return undefined;
@@ -82,7 +114,11 @@ function parseRead(input: unknown): MetadataRead | undefined {
   if (format === undefined || style === undefined || family === false || license === false || !weightOk || read === undefined) {
     return undefined;
   }
-  return { kind: 'font', metadata: { format, style, family, license, weight: typeof weight === 'number' ? weight : undefined, axes: read } };
+  const extra = parseExtra(metadata);
+  if (extra === undefined) {
+    return undefined;
+  }
+  return { kind: 'font', metadata: { format, style, family, license, weight: typeof weight === 'number' ? weight : undefined, axes: read, ...extra } };
 }
 
 export function parseReadReply(input: unknown): ReadReply | undefined {

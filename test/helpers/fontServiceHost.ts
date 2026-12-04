@@ -11,6 +11,7 @@ import type { FontFilePort } from '#dist/electron/project/fonts/fontStore.js';
 export const OFFLINE: OnlineFonts = {
   catalog: () => Promise.resolve(err({ code: 'online-unreachable' })),
   preview: () => Promise.resolve(err({ code: 'online-unreachable' })),
+  variableAxes: () => Promise.resolve(err({ code: 'online-unreachable' })),
 };
 
 export function testFontService(options: {

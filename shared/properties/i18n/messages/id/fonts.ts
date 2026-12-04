@@ -138,7 +138,6 @@ export const messages = {
   'fonts.advanced.unicodePreset.numbers': 'Angka',
   'fonts.advanced.unicodePreset.vietnamese': 'Vietnam',
   'fonts.advanced.unicodePresets': 'Rentang umum',
-  'fonts.advanced.unicodePresetsNone': 'Tidak ada rentang umum',
   'fonts.advanced.unicodeRange': 'Rentang Unicode',
   'fonts.advanced.unicodeRangeHelp': 'Karakter yang memakai font ini. Browser hanya mengunduhnya untuk halaman yang menampilkan salah satunya.',
   'fonts.advanced.value': 'Nilai {tag}',

@@ -25,4 +25,8 @@ export const messages = {
   'fontProviders.package.package': 'Paket',
   'fontProviders.package.packageHelp': 'Paket font yang dicantumkan proyekmu di package.json. Saat situs dibangun, Astro membaca file font dari paket.',
   'fontProviders.provider.googleicons': 'Google Icons', // same
+  'fontProviders.support.mayNot': 'Mungkin tidak didukung',
+  'fontProviders.support.missing': '{name} tidak ada di font ini, jadi tidak berpengaruh.',
+  'fontProviders.support.remove': 'Hapus {name}',
+  'fontProviders.support.unknown': 'Tidak bisa memeriksa apa yang didukung font ini.',
 } as const satisfies CatalogOf<MessageKey>;

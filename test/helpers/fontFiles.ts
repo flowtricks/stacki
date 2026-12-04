@@ -1,5 +1,5 @@
 // Small synthetic font files for the font tests: just the tables Stacki reads (head, name, OS/2 and, for a
-// variable font, fvar), wrapped as TTF, OTF, WOFF or WOFF2 the way each format's specification lays them out.
+// variable font, fvar; when asked, a GSUB feature list and a format 12 character map), wrapped as TTF, OTF, WOFF or WOFF2 the way each format's specification lays them out.
 // Real glyphs are not needed: the reader looks only at names and style. One real WOFF2 (Inter, SIL Open Font
 // License) lives in studio/test/fixtures/site for the build test.
 import * as zlib from 'node:zlib';
@@ -11,6 +11,12 @@ export interface FontSpec {
   readonly license?: string;
   /** A variable font's weight range. */
   readonly weightRange?: readonly [number, number];
+  /** A variable font's axes with their defaults; takes the place of `weightRange`. */
+  readonly axes?: readonly { readonly tag: string; readonly min: number; readonly default: number; readonly max: number }[];
+  /** OpenType feature tags for a GSUB table's feature list. */
+  readonly features?: readonly string[];
+  /** Characters the font maps, as first and last code point, for a format 12 cmap. */
+  readonly characters?: readonly (readonly [number, number])[];
   readonly outlines?: 'ttf' | 'otf';
 }
 
@@ -80,6 +86,24 @@ function fvarTable(range: readonly [number, number]): Buffer {
   ]);
 }
 
+function axesTable(axes: NonNullable<FontSpec['axes']>): Buffer {
+  const records = axes.map((axis) => Buffer.concat([Buffer.from(axis.tag), fixed(axis.min), fixed(axis.default), fixed(axis.max), uint16(0), uint16(256)]));
+  return Buffer.concat([uint16(1), uint16(0), uint16(16), uint16(2), uint16(axes.length), uint16(20), uint16(0), uint16(8 + axes.length * 4), ...records]);
+}
+
+/** GSUB 1.0: header with the feature list at offset 10; each record a tag and an empty feature table offset. */
+function gsubTable(features: readonly string[]): Buffer {
+  const list = Buffer.concat([uint16(features.length), ...features.map((tag) => Buffer.concat([Buffer.from(tag), uint16(0)]))]);
+  return Buffer.concat([uint16(1), uint16(0), uint16(0), uint16(10), uint16(0), list]);
+}
+
+/** cmap with one Windows full-repertoire subtable, format 12. */
+function cmapTable(characters: readonly (readonly [number, number])[]): Buffer {
+  const groups = characters.map(([first, last], index) => Buffer.concat([uint32(first), uint32(last), uint32(index + 1)]));
+  const subtable = Buffer.concat([uint16(12), uint16(0), uint32(16 + groups.length * 12), uint32(0), uint32(groups.length), ...groups]);
+  return Buffer.concat([uint16(0), uint16(1), uint16(3), uint16(10), uint32(12), subtable]);
+}
+
 export function fontTables(spec: FontSpec): ReadonlyMap<string, Buffer> {
   const names = new Map<number, string>();
   if (spec.family !== undefined) {
@@ -94,8 +118,16 @@ export function fontTables(spec: FontSpec): ReadonlyMap<string, Buffer> {
     ['name', nameTable(names)],
     ['OS/2', os2Table({ weight: spec.weight ?? 400, italic: spec.italic === true })],
   ]);
-  if (spec.weightRange !== undefined) {
+  if (spec.axes !== undefined) {
+    tables.set('fvar', axesTable(spec.axes));
+  } else if (spec.weightRange !== undefined) {
     tables.set('fvar', fvarTable(spec.weightRange));
+  }
+  if (spec.features !== undefined) {
+    tables.set('GSUB', gsubTable(spec.features));
+  }
+  if (spec.characters !== undefined) {
+    tables.set('cmap', cmapTable(spec.characters));
   }
   return tables;
 }
@@ -147,7 +179,7 @@ export function woff(spec: FontSpec): Buffer {
   return Buffer.concat([header, ...directory, ...stored.map((each) => padded(each.data))]);
 }
 
-const WOFF2_INDEX: Readonly<Record<string, number>> = { head: 1, name: 5, 'OS/2': 6, fvar: 47 };
+const WOFF2_INDEX: Readonly<Record<string, number>> = { cmap: 0, head: 1, name: 5, 'OS/2': 6, GSUB: 28, fvar: 47 };
 
 function base128(value: number): Buffer {
   const bytes = [value & 0x7f];

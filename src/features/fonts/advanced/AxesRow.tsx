@@ -14,6 +14,9 @@ import { AddAxisPicker } from './AddAxisPicker';
 import { axesDraftProblem, DRAFT_PROBLEM_KEYS, ROW_KEYS, sameList } from './advancedModel';
 import { axisInfo, axisSpan, axisSuggestions, suggestedRange } from './axisModel';
 import { DraftReview, SettingRow } from './SettingRow';
+import { UnsupportedValues } from './SupportNotes';
+import { axisOf } from './supportModel';
+import type { AxisCapability } from '../../../../shared/properties/fonts/fontCapabilities';
 import { statusOf, type RowProps } from './rowProps';
 
 function numberOf(text: string): number {
@@ -22,18 +25,21 @@ function numberOf(text: string): number {
 
 function AxisRow({
   range,
+  real,
   editable,
   onChange,
   onRemove,
 }: {
   readonly range: AxisRange;
+  /** The font's own range for the axis, when known. */
+  readonly real: AxisCapability | undefined;
   readonly editable: boolean;
   readonly onChange: (next: AxisRange) => void;
   readonly onRemove: () => void;
 }) {
   const translate = useTranslate();
   const info = axisInfo(range.tag);
-  const span = axisSpan(range.tag, [range.min, range.max]);
+  const span = real === undefined ? axisSpan(range.tag, [range.min, range.max]) : { ...axisSpan(range.tag, []), min: real.min, max: real.max };
   const name = info === undefined ? range.tag : translate(info.name);
   const order = range.min <= range.max ? undefined : translate('fonts.advanced.problem.order');
   return (
@@ -81,7 +87,7 @@ function AxisRow({
   );
 }
 
-export function AxesRow({ setting, editable, version, send, end }: RowProps<readonly AxisRange[]>) {
+export function AxesRow({ setting, editable, version, send, end, support }: RowProps<readonly AxisRange[]>) {
   const translate = useTranslate();
   const written = setting.kind === 'value' ? setting.value : [];
   const [draft, setDraft] = useState<{ readonly from: readonly AxisRange[]; readonly rows: readonly AxisRange[] } | undefined>(undefined);
@@ -90,10 +96,14 @@ export function AxesRow({ setting, editable, version, send, end }: RowProps<read
   const problem = rows.length === 0 ? undefined : axesDraftProblem(rows);
   const full = rows.length >= ADVANCED_LIMITS.axisRangesMax;
   const add = (tag: string): void => {
+    // The font's own range when it is known; else the axis's usual span.
+    const real = axisOf(support, tag);
     const known = axisSuggestions([]).find((axis) => axis.tag === tag);
     const span = axisSpan(tag, []);
-    change([...rows, known === undefined ? { tag, min: span.min, max: span.max } : suggestedRange(known)]);
+    const fallback = known === undefined ? { tag, min: span.min, max: span.max } : suggestedRange(known);
+    change([...rows, real === undefined ? fallback : { tag, min: real.min, max: real.max }]);
   };
+  const missing = support.axes.kind === 'known' ? written.map((range) => range.tag).filter((tag) => axisOf(support, tag) === undefined) : [];
   return (
     <SettingRow name="variableAxis" status={statusOf(setting)} version={version} layout="field" end={end}>
       {rows.length > 0 && (
@@ -102,6 +112,7 @@ export function AxesRow({ setting, editable, version, send, end }: RowProps<read
             <AxisRow
               key={range.tag.length === 0 ? `new-${String(index)}` : range.tag}
               range={range}
+              real={axisOf(support, range.tag)}
               editable={editable}
               onChange={(next) => change(rows.map((each, at) => (at === index ? next : each)))}
               onRemove={() => change(rows.filter((_, at) => at !== index))}
@@ -109,7 +120,15 @@ export function AxesRow({ setting, editable, version, send, end }: RowProps<read
           ))}
         </div>
       )}
-      {editable && <AddAxisPicker taken={rows.map((row) => row.tag)} disabled={full} onAdd={add} />}
+      <UnsupportedValues
+        items={missing.map((tag) => ({ key: tag, name: tag }))}
+        editable={editable}
+        onRemove={(tag) => {
+          const kept = written.filter((range) => range.tag !== tag);
+          send({ key: 'variableAxis', value: kept.length === 0 ? undefined : kept });
+        }}
+      />
+      {editable && <AddAxisPicker taken={rows.map((row) => row.tag)} axes={support.axes} disabled={full} onAdd={add} />}
       {editable && (
         <DraftReview
           problem={problem === undefined ? undefined : translate(DRAFT_PROBLEM_KEYS[problem])}

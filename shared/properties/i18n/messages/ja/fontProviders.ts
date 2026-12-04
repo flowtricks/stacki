@@ -26,4 +26,8 @@ export const messages = {
   'fontProviders.package.packageHelp':
     'プロジェクトの package.json に記載されているフォントパッケージです。サイトのビルド時に、Astro がパッケージからフォントのファイルを読み込みます。',
   'fontProviders.provider.googleicons': 'Google Icons', // same
+  'fontProviders.support.mayNot': '対応していない可能性あり',
+  'fontProviders.support.missing': '{name} はこのフォントに含まれていないため、効果はありません。',
+  'fontProviders.support.remove': '{name} を削除',
+  'fontProviders.support.unknown': 'このフォントが対応している内容を確認できませんでした。',
 } as const satisfies CatalogOf<MessageKey>;

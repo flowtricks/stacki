@@ -9,6 +9,7 @@ import FontsScreen from '../../src/features/fonts/FontsScreen';
 import { parseCatalogReply } from '../../shared/properties/fonts/fontCatalog';
 import type { FontSample } from '../../shared/properties/fonts/fontChanges';
 import { parsePackageFonts } from '../../shared/properties/fonts/fontProviderRequests';
+import { parseFontCapabilities, UNKNOWN_CAPABILITIES } from '../../shared/properties/fonts/fontCapabilities';
 import { parseFontInspection, parseFontPlan, parseFontsState } from '../../shared/properties/fonts/fontsReplies';
 import type { FontsAccess, FontsHost } from '../../src/lib/fontsHost';
 import { ConfirmHost } from '../../src/ui/ConfirmDialog';
@@ -36,6 +37,14 @@ const catalogs = new Map(
   ]),
 );
 const packageFonts = parsePackageFonts(given.get('packageFonts') ?? { packages: [] });
+// What each font supports, by CSS variable, when a probe hands it in; unknown otherwise.
+const capabilitiesInput: unknown = given.get('capabilities');
+const capabilities = new Map(
+  Object.entries(typeof capabilitiesInput === 'object' && capabilitiesInput !== null ? capabilitiesInput : {}).map(([variable, value]: [string, unknown]) => [
+    variable,
+    parseFontCapabilities(value),
+  ]),
+);
 
 function bytesOf(base64: unknown): Uint8Array {
   if (typeof base64 !== 'string') {
@@ -97,6 +106,7 @@ function hostOf(state: unknown, access: FontsAccess): FontsHost {
     packageFonts: () => Promise.resolve({ ok: true, value: packageFonts }),
     openPackages: () => undefined,
     onlinePreview: () => Promise.resolve({ ok: true, value: { bytes: previewBytes } }),
+    capabilities: (request) => Promise.resolve({ ok: true, value: capabilities.get(request.cssVariable) ?? UNKNOWN_CAPABILITIES }),
     sample: (request) => Promise.resolve({ ok: true, value: samples.get(request.cssVariable) ?? { kind: 'missing', reason: 'online-off' } }),
     fileSample: (request) => Promise.resolve({ ok: true, value: fileSamples.get(request.file) ?? { kind: 'missing', reason: 'no-file' } }),
     openFile: (file, line) => {

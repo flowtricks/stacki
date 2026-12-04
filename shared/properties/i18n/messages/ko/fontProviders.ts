@@ -24,4 +24,8 @@ export const messages = {
   'fontProviders.package.package': '패키지',
   'fontProviders.package.packageHelp': '프로젝트의 package.json에 나열된 글꼴 패키지입니다. 사이트를 빌드할 때 Astro가 패키지에서 글꼴 파일을 읽습니다.',
   'fontProviders.provider.googleicons': 'Google Icons', // same
+  'fontProviders.support.mayNot': '지원되지 않을 수 있음',
+  'fontProviders.support.missing': '{name}은(는) 이 글꼴에 없으므로 효과가 없습니다.',
+  'fontProviders.support.remove': '{name} 삭제',
+  'fontProviders.support.unknown': '이 글꼴이 지원하는 항목을 확인하지 못했습니다.',
 } as const satisfies CatalogOf<MessageKey>;

@@ -138,7 +138,6 @@ export const messages = {
   'fonts.advanced.unicodePreset.numbers': 'Cijfers',
   'fonts.advanced.unicodePreset.vietnamese': 'Vietnamees',
   'fonts.advanced.unicodePresets': 'Veelgebruikte bereiken',
-  'fonts.advanced.unicodePresetsNone': 'Geen veelgebruikt bereik',
   'fonts.advanced.unicodeRange': 'Unicodebereik',
   'fonts.advanced.unicodeRangeHelp': 'De tekens waarvoor dit lettertype wordt gebruikt. De browser downloadt het alleen voor pagina’s die er een tonen.',
   'fonts.advanced.value': 'Waarde van {tag}',
