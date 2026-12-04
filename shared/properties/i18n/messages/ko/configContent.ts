@@ -4,7 +4,7 @@ import type { MessageKey } from '../en/configContent';
 
 export const messages = {
   'configContent.breakpoints': '이미지 너비',
-  'configContent.breakpointsHelp': 'Astro가 반응형 이미지마다 만드는 너비입니다. 코드로 작성합니다.',
+  'configContent.breakpointsHelp': 'Astro가 반응형 이미지마다 만드는 너비(픽셀 단위)입니다. 너비를 입력하고 Enter 키를 누르세요.',
   'configContent.codeTheme': '코드 블록 테마',
   'configContent.codeThemeHelp': 'Markdown 안의 코드에 쓰는 색 테마입니다. github-dark나 nord 같은 것입니다.',
   'configContent.codeWrap': '긴 코드 줄 줄바꿈',

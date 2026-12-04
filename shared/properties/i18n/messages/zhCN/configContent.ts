@@ -4,7 +4,7 @@ import type { MessageKey } from '../en/configContent';
 
 export const messages = {
   'configContent.breakpoints': '图片宽度',
-  'configContent.breakpointsHelp': 'Astro 为每张响应式图片生成的宽度。以代码编写。',
+  'configContent.breakpointsHelp': 'Astro 为每张响应式图片生成的宽度（以像素为单位）。输入宽度后按 Enter 键。',
   'configContent.codeTheme': '代码块主题',
   'configContent.codeThemeHelp': 'Markdown 中代码的配色主题，例如 github-dark 或 nord。',
   'configContent.codeWrap': '自动换行长代码行',

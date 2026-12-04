@@ -7,7 +7,7 @@
 // code as written, read-only, in the control's place, with a way to the file). Options another screen owns
 // (redirects, packages) and options only code can hold show what is written and where to change it. The `{}`
 // action swaps the control for the row's exact code.
-import { useState, type ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import type { ConfigOptionsState } from '../../../shared/properties/configOptions/configOptionsContract';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import type { Translator } from '../../lib/i18n/localeContext';
@@ -30,6 +30,8 @@ import { RecordsControl } from './ConfigRecords';
 import { fallbackText, optionHelp, optionLabel } from './configText';
 import { CodeBraceButton } from '../../ui/CodeBraceButton';
 import { parseOptionValue } from '../../../shared/properties/configOptions/configCatalog';
+import type { TraceLiteral } from '../../../shared/properties/settingTrace/settingTraceContract';
+import { assert } from '../../../shared/core/assert';
 
 export interface ConfigRowProps {
   readonly row: ConfigRowModel;
@@ -160,7 +162,12 @@ function fieldProblem(translate: Translator, option: ConfigRowModel['option'], t
 }
 
 // The value of a row the screen only shows, in the control's place: the code as written, or "Not set".
-function shownValue(translate: Translator, row: ConfigRowModel, openCode: (() => void) | undefined): ReactNode {
+function shownValue(
+  translate: Translator,
+  row: ConfigRowModel,
+  openCode: (() => void) | undefined,
+  onWriter: (write: LiteralWriter | undefined) => void,
+): ReactNode {
   const { view, option } = row;
   if (view.state === 'unset') {
     // Not a dimmed empty box, which reads as a disabled field: words that say why there is no field, and `{}` to write it.
@@ -188,6 +195,7 @@ function shownValue(translate: Translator, row: ConfigRowModel, openCode: (() =>
         openCode={openCode}
         hops="line"
         field={option.control === 'code' ? undefined : { label, check: (text) => fieldProblem(translate, option, text) }}
+        onWriter={onWriter}
       />
     );
   }
@@ -252,20 +260,41 @@ export function ConfigRow(props: ConfigRowProps) {
   );
 }
 
+/** Writes a new value into a constant where it is written (SettingCodeValue's reviewed literal edit). */
+type LiteralWriter = (value: TraceLiteral) => void;
+
+function isTraceLiteral(value: unknown): value is TraceLiteral {
+  return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
+}
+
 /**
  * The label of an option the config sets, drawn as a set component prop's (the blue label, src/ui/ResetLabel.tsx):
  * pressing it opens the reset menu. "Reset to default (Either way)" drafts the key's removal, written with the
- * section's other edits as one undo step; a value only code decides offers "Open as code" instead, its reset disabled
- * with the reason. An option at Astro's default keeps the plain label.
+ * section's other edits as one undo step. A value from a constant (`site: SITE_URL`) is reset where it is written:
+ * the constant takes Astro's default through the same review and undo step as typing in the field, and the config
+ * line is left as it is. Only when the constant cannot be written (a value only code decides, or Astro has no plain
+ * default to write) is the reset disabled with the reason and "Open as code" offered. An option at Astro's default
+ * keeps the plain label.
  */
-function setLabel(translate: Translator, props: ConfigRowProps): ((label: ReactNode) => ReactNode) | undefined {
+function setLabel(translate: Translator, props: ConfigRowProps, writer: LiteralWriter | undefined): ((label: ReactNode) => ReactNode) | undefined {
   const { option, view, supported } = props.row;
   if (view.state === 'unset') {
     return undefined;
   }
-  const plain = view.state === 'value' && option.control !== 'code';
+  const fallback = option.fallback;
+  const inConstant = view.state === 'code' && writer !== undefined && isTraceLiteral(fallback) && option.control !== 'code';
+  const plain = (view.state === 'value' && option.control !== 'code') || inConstant;
   const resetReason = !plain ? translate('config.setInCodeHelp') : !props.editable || !supported ? translate('config.lookOnlyHelp') : undefined;
   const openCode = props.openCode;
+  const reset = (): void => {
+    if (inConstant) {
+      assert(writer !== undefined, 'A constant is reset through its writer');
+      assert(isTraceLiteral(fallback), 'A constant is reset to a plain default');
+      writer(fallback);
+    } else {
+      props.propose([{ id: option.id, value: undefined }]);
+    }
+  };
   return (label) => (
     <span className="config-set-label" data-set="">
       <ResetLabel
@@ -274,7 +303,7 @@ function setLabel(translate: Translator, props: ConfigRowProps): ((label: ReactN
         tip={translate('config.setTip', { value: fallbackText(translate, option) })}
         resetText={translate('config.resetTo', { value: fallbackText(translate, option) })}
         resetDisabledReason={resetReason}
-        onReset={() => props.propose([{ id: option.id, value: undefined }])}
+        onReset={reset}
         also={plain || openCode === undefined ? undefined : { label: translate('config.openCode'), icon: <BracesIcon size={12} />, run: openCode }}
       />
     </span>
@@ -285,6 +314,9 @@ function setLabel(translate: Translator, props: ConfigRowProps): ((label: ReactN
 function OptionRow(props: ConfigRowProps) {
   const translate = useTranslate();
   const [codeOn, setCodeOn] = useState(false);
+  // How to write this row's constant, while it has one Stacki can write (SettingCodeValue reports it).
+  const [writer, setWriter] = useState<LiteralWriter | undefined>();
+  const onWriter = useCallback((write: LiteralWriter | undefined) => setWriter(() => write), []);
   const { option, view, supported } = props.row;
   const label = optionLabel(translate, option);
   const shownOnly = option.control === 'code' || view.state === 'code' || view.state === 'unsupported';
@@ -310,7 +342,7 @@ function OptionRow(props: ConfigRowProps) {
         controlKind: 'field',
       }
     : shownOnly
-      ? { control: shownValue(translate, props.row, props.openCode), controlKind: 'field' }
+      ? { control: shownValue(translate, props.row, props.openCode, onWriter), controlKind: 'field' }
       : editor(props, { disabled: !props.editable || !supported });
   const listed = codeOn ? undefined : !shownOnly ? (
     props.note === undefined ? undefined : (
@@ -323,7 +355,7 @@ function OptionRow(props: ConfigRowProps) {
     <SettingsRow
       attributes={{ 'data-option': option.id, 'data-state': view.state, 'data-group': option.group, ...(props.found ? { 'data-found': 'true' } : {}) }}
       label={label}
-      labelAs={setLabel(translate, props)}
+      labelAs={setLabel(translate, props, writer)}
       help={rowHelp(translate, props.row)}
       cues={cuesOf(translate, props)}
       actions={actions}

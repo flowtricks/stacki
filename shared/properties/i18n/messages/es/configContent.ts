@@ -4,7 +4,7 @@ import type { MessageKey } from '../en/configContent';
 
 export const messages = {
   'configContent.breakpoints': 'Anchos de imagen',
-  'configContent.breakpointsHelp': 'Los anchos en que Astro genera cada imagen adaptable. Se escribe como código.',
+  'configContent.breakpointsHelp': 'Los anchos, en píxeles, en que Astro genera cada imagen adaptable. Escribe un ancho y pulsa Enter.',
   'configContent.codeTheme': 'Tema de los bloques de código',
   'configContent.codeThemeHelp': 'El tema de color del código en Markdown, como github-dark o nord.',
   'configContent.codeWrap': 'Ajustar líneas de código largas',

@@ -292,6 +292,16 @@ function itemsTakeText(node: Node): boolean {
   return kinds.some((kind) => singleType(kind) === 'string' && kind['const'] === undefined && kind['enum'] === undefined);
 }
 
+// Whether the node is a list of numbers (`image.breakpoints`).
+function itemsTakeNumbers(node: Node): boolean {
+  const items = asNode(node['items']);
+  if (singleType(node) !== 'array' || items === undefined) {
+    return false;
+  }
+  const kinds = members(items).length > 0 ? members(items) : [items];
+  return kinds.some((kind) => singleType(kind) === 'number' || singleType(kind) === 'integer');
+}
+
 // Whether the node is a list of objects that take each of `fields` as text (`image.remotePatterns`).
 function itemsTakeRecords(node: Node, fields: readonly RecordField[]): boolean {
   const items = asNode(node['items']);
@@ -329,6 +339,8 @@ function memberAccepts(node: Node, type: OptionType): boolean {
       return typesOf(node).includes('number') || typesOf(node).includes('integer');
     case 'list':
       return itemsTakeText(node);
+    case 'numberList':
+      return itemsTakeNumbers(node);
     case 'textOrList':
       return false;
     case 'map':

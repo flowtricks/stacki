@@ -7,7 +7,7 @@
 // in code"), the trace fills in when it arrives: no spinner, no paragraph; failures are toasts.
 // Shared by Settings > Site, Config and Redirects; the trace comes from the app (SettingTraceContext), and where
 // there is none (Studio, a role without Code) the row opens the file as it always did.
-import { useContext, useEffect, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { assert } from '../../../shared/core/assert';
 import type {
   LiteralPlan,
@@ -86,6 +86,12 @@ export interface SettingCodeValueProps {
    * it is fine. A value only code decides (an env variable, a call) stays read-only with its `{}`.
    */
   readonly field?: { readonly label: string; readonly check: (text: string) => string | undefined } | undefined;
+  /**
+   * Told how to write a new value into the literal where it is written (the same review and undo step as typing), or
+   * undefined while there is none to write (no trace yet, a value only code decides). Config's set label resets a
+   * constant-backed value this way. Pass a stable function.
+   */
+  readonly onWriter?: ((write: ((value: TraceLiteral) => void) | undefined) => void) | undefined;
 }
 
 type Edit =
@@ -173,7 +179,7 @@ function shownHops(hops: readonly TraceHop[]): readonly TraceHop[] {
   return hops.filter((hop, index) => hop.kind !== 'import' || index === hops.length - 1);
 }
 
-export function SettingCodeValue({ path, fallback, tone, openLabel, openCode, openPlace, hops: hopsLook, field }: SettingCodeValueProps) {
+export function SettingCodeValue({ path, fallback, tone, openLabel, openCode, openPlace, hops: hopsLook, field, onWriter }: SettingCodeValueProps) {
   const translate = useTranslate();
   const context = useContext(SettingTraceContext);
   // The trace shows the project's code, so it is read only where the row may open code.
@@ -257,6 +263,17 @@ export function SettingCodeValue({ path, fallback, tone, openLabel, openCode, op
   const hops = trace === undefined ? [] : shownHops(trace.hops);
   // A plain value Stacki can write back is the row's own field, not text with a pencil.
   const asField = field !== undefined && site !== undefined && host !== undefined && literal !== undefined;
+  // The latest `propose`, behind a stable writer, so the caller hears only when writing becomes possible or not.
+  const proposeRef = useRef(propose);
+  proposeRef.current = propose;
+  const literalKind = site !== undefined && host !== undefined && literal !== undefined ? typeof literal : undefined;
+  useEffect(() => {
+    if (onWriter === undefined) {
+      return undefined;
+    }
+    onWriter(literalKind === undefined ? undefined : (next) => void proposeRef.current(next));
+    return () => onWriter(undefined);
+  }, [onWriter, literalKind]);
   const actions = (
     <>
       {!asField && site !== undefined && host !== undefined && edit.kind === 'none' && (

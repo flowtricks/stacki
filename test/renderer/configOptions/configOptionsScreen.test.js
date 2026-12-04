@@ -388,13 +388,23 @@ app.whenReady().then(async () => { try {
   const chipField = D + ' [data-option^=image][data-option$=domains] input.config-chip-input';
   await commitIn(chipField, 'not a host!');
   const domainRefused = await until('(() => { const e = document.querySelector("' + chipField + '"); return e && e.getAttribute("aria-invalid") === "true" && { tip: e.dataset.tooltip, chips: e.closest("[data-option]").querySelectorAll(".config-chip").length }; })()');
+  // Image widths: a number tag input; a word or a fraction is refused on the field, a width becomes a tag.
+  await js('(() => { const more = document.querySelector("' + D + ' .config-more-head[aria-expanded=false]"); if (more) { more.click(); } return true; })()');
+  const widthField = D + ' [data-option$=breakpoints] input.config-chip-input';
+  await until('document.querySelector("' + widthField + '") && true');
+  const widthPlaceholder = await js('document.querySelector("' + widthField + '").placeholder');
+  await commitIn(widthField, '64.5');
+  const widthRefused = await until('(() => { const e = document.querySelector("' + widthField + '"); return e && e.getAttribute("aria-invalid") === "true" && e.dataset.tooltip; })()');
+  await commitIn(widthField, '1280');
+  await commitIn(widthField, '640');
+  const widthTags = await steady('[...document.querySelectorAll("' + D + ' [data-option$=breakpoints] .config-chip")].map((c) => c.textContent)');
   await click(D + ' .config-section-foot button.primary');
   await until('document.querySelector(".config-review-dialog .source-lines-added") && true');
   const patternBatch = await js('JSON.stringify(window.configPreviews[window.configPreviews.length - 1].changes)');
   await js('[...document.querySelectorAll(".config-review-dialog .modal-footer button")].find((b) => !b.classList.contains("primary")).click()');
   await until('!document.querySelector(".config-review-dialog")');
   await closeDialog();
-  const patterns = { empty: patternsEmpty, refused: patternRefused, rows: patternRows, domain: domainRefused, batch: patternBatch };
+  const patterns = { widths: { placeholder: widthPlaceholder, refused: widthRefused, tags: widthTags }, empty: patternsEmpty, refused: patternRefused, rows: patternRows, domain: domainRefused, batch: patternBatch };
   // Languages: pick by native name, remove a tag, a custom code checked as a language tag.
   await click(P + ' .config-index-row[data-section=i18n]');
   await dialogOpen('i18n');
@@ -718,7 +728,7 @@ app.whenReady().then(async () => { try {
       );
       check(
         'only code can set Image service: it says so in plain words, with {} to write it',
-        seen.dimmed.images.notes.includes('Not set. Only code can set this.'),
+        seen.dimmed.images.notes.length === 1 && seen.dimmed.images.notes[0] === 'Not set. Only code can set this.',
         JSON.stringify(seen.dimmed.images),
       );
       {
@@ -744,8 +754,20 @@ app.whenReady().then(async () => { try {
         );
         check(
           'Done writes the pattern as Astro takes it, fields in a web address’s order',
-          patterns.batch === JSON.stringify([{ id: 'image.remotePatterns', value: [{ hostname: '**.cdn.example.com', pathname: '/images/**' }] }]),
+          patterns.batch ===
+            JSON.stringify([
+              { id: 'image.remotePatterns', value: [{ hostname: '**.cdn.example.com', pathname: '/images/**' }] },
+              { id: 'image.breakpoints', value: [1280, 640] },
+            ]),
           patterns.batch,
+        );
+        check(
+          'Image widths is a number tag input: Enter adds a width, a fraction is refused with its reason',
+          patterns.widths.placeholder === 'e.g. 640, 1280, 1920' &&
+            typeof patterns.widths.refused === 'string' &&
+            patterns.widths.refused.length > 0 &&
+            JSON.stringify(patterns.widths.tags) === JSON.stringify(['1280', '640']),
+          JSON.stringify(patterns.widths),
         );
         check(
           'a refused image domain says why on its field and never becomes a chip',
