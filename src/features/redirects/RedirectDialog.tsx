@@ -1,5 +1,6 @@
-// "Add redirect" and "Edit redirect": the old address, where it sends visitors (a page of this site, chosen from the
-// page chooser, or any address typed: a path, a pattern, a full link to another site) and whether it is permanent or
+// "Add redirect" and "Edit redirect": the old address (a page or folder of the site from the site path picker, or any
+// address typed under Custom…), where it sends visitors (a page or folder of this site, chosen from the same picker,
+// or any address typed: a path, a pattern, a full link to another site) and whether it is permanent or
 // temporary, each with a "?" in plain words. What would go wrong with the redirect (a loop, a chain, an address used
 // twice, a page it hides, a missing leading slash) is checked as it is typed, against the list as it stands, and shown
 // as a warning mark on the field's label: its tip says what and how to fix it, and pressing it fixes the field. Save
@@ -9,10 +10,10 @@ import { checkRedirects, type RedirectProblem, type RedirectProblemCode } from '
 import { isNewAddress, isOldAddress, type RedirectStatus } from '../../../shared/properties/redirects/redirectValues';
 import type { RedirectEdit, RedirectsState } from '../../../shared/properties/redirects/redirectsContract';
 import { useTranslate } from '../../lib/i18n/useTranslate';
-import Dropdown from '../../ui/Dropdown';
 import { reportErrorToast } from '../../ui/errorNotices';
 import HelpTip from '../../ui/HelpTip';
-import { FileIcon, WarningTriangleIcon } from '../../ui/Icons';
+import { WarningTriangleIcon } from '../../ui/Icons';
+import { SitePathPicker, sitePathChoices, sitePathShown } from '../../ui/SitePathPicker';
 import Popup from '../../ui/Popup';
 import { markAutofocus } from './redirectsText';
 import SegmentedControl from '../../ui/SegmentedControl';
@@ -76,7 +77,9 @@ export function RedirectDialog({
   const [form, setForm] = useState(start);
   const [busy, setBusy] = useState(false);
   const [invalid, setInvalid] = useState<'from' | 'to' | undefined>(undefined);
-  const [targetKind, setTargetKind] = useState<TargetKind>(() => (start.to.length === 0 || state.pages.includes(start.to) ? 'page' : 'other'));
+  const [targetKind, setTargetKind] = useState<TargetKind>(() =>
+    start.to.length === 0 || sitePathShown(start.to, sitePathChoices(state.pages), { site: false }).kind === 'choice' ? 'page' : 'other',
+  );
   const problems = useMemo(() => draftProblems(state, form), [state, form]);
   const issueOf = (field: 'from' | 'to'): FieldIssue | undefined => {
     if (field === 'from') {
@@ -124,7 +127,14 @@ export function RedirectDialog({
     }
   };
   const title = translate(form.id === undefined ? 'redirects.add' : 'redirects.dialog.editTitle');
-  const pageOptions = state.pages.map((page) => ({ value: page, label: page, icon: <FileIcon size={12} /> }));
+  const choices = useMemo(() => sitePathChoices(state.pages), [state.pages]);
+  const pickerWords = {
+    label: translate('redirects.dialog.from'),
+    search: translate('redirects.dialog.searchPages'),
+    folderAll: translate('redirects.dialog.folderAll'),
+    site: undefined,
+    placeholder: translate('redirects.dialog.choosePage'),
+  };
   return (
     <Popup className="modal redirects-dialog" role="dialog" label={title} onClose={onClose}>
       {({ close }) => (
@@ -147,20 +157,38 @@ export function RedirectDialog({
               >
                 {form.from.includes('?') && <HelpTip text={translate('redirects.dialog.queryHelp')} />}
               </FieldLabel>
-              <input
-                type="text"
-                className="redirects-input"
-                data-control="dialog-from"
-                value={form.from}
-                placeholder="/old-page"
-                spellCheck={false}
-                aria-label={translate('redirects.dialog.from')}
-                aria-invalid={invalid === 'from'}
-                // A modal window gives its first focus to the element marked `autofocus` (showModal), else to its first
-                // focusable one, which here is a "?" whose tip would open at once; React's autoFocus sets no attribute.
-                ref={markAutofocus}
-                onChange={(event) => set('from', event.target.value)}
-              />
+              {/* A page or folder of the site from the menu, or Custom… for any old address (the usual case: an address
+                  no page has any more), typed as before. */}
+              <div data-control="dialog-from-pick" className="redirects-from-picker">
+                <SitePathPicker
+                  path={form.from}
+                  choices={choices}
+                  words={pickerWords}
+                  disabled={false}
+                  invalid={invalid === 'from'}
+                  custom={{
+                    label: translate('redirects.dialog.custom'),
+                    field: (
+                      <input
+                        type="text"
+                        className="redirects-input"
+                        data-control="dialog-from"
+                        value={form.from}
+                        placeholder="/old-page"
+                        spellCheck={false}
+                        aria-label={translate('redirects.dialog.from')}
+                        aria-invalid={invalid === 'from'}
+                        // A modal window gives its first focus to the element marked `autofocus` (showModal), else to its
+                        // first focusable one, which here is a "?" whose tip would open at once; React's autoFocus sets no
+                        // attribute.
+                        ref={markAutofocus}
+                        onChange={(event) => set('from', event.target.value)}
+                      />
+                    ),
+                  }}
+                  onChoose={(path) => set('from', path)}
+                />
+              </div>
             </div>
             <div className="redirects-field">
               <FieldLabel
@@ -183,16 +211,15 @@ export function RedirectDialog({
               </div>
               {targetKind === 'page' ? (
                 <div data-control="dialog-page" className="redirects-page-chooser">
-                  <Dropdown
-                    value={state.pages.includes(form.to) ? form.to : ''}
-                    options={pageOptions}
-                    placeholder={translate('redirects.dialog.choosePage')}
-                    searchable
-                    searchPlaceholder={translate('redirects.dialog.searchPages')}
-                    livePreview={false}
+                  {/* The same menu as From, without Custom…: any other address is "Other address". */}
+                  <SitePathPicker
+                    path={form.to}
+                    choices={choices}
+                    words={{ ...pickerWords, label: translate('redirects.dialog.choosePage') }}
+                    disabled={false}
                     invalid={invalid === 'to'}
-                    ariaLabel={translate('redirects.dialog.choosePage')}
-                    onChange={(page) => set('to', page)}
+                    custom={undefined}
+                    onChoose={(path) => set('to', path)}
                   />
                 </div>
               ) : (

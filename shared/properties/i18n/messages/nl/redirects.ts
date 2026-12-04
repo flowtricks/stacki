@@ -16,6 +16,8 @@ export const messages = {
   'redirects.block.fileUnreadableHelp': '{file} is te groot of geen platte tekst, dus Stacki wijzigt het niet.',
   'redirects.dialog.cancel': 'Annuleren',
   'redirects.dialog.choosePage': 'Kies een pagina',
+  'redirects.dialog.custom': 'Aangepast…',
+  'redirects.dialog.folderAll': 'Map en alles erin',
   'redirects.dialog.close': 'Sluiten',
   'redirects.dialog.editTitle': 'Omleiding bewerken',
   'redirects.dialog.from': 'Oud adres',

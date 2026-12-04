@@ -410,33 +410,13 @@
   width: 78px;
   min-width: 0;
 }
-/* A rule's path: the pages-and-folders menu, and beside it the field for a Custom pattern. */
-.robots-path-picker {
-  display: flex;
-  flex: 1 1 auto;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-}
-.robots-editor .dd-trigger.robots-path-menu {
-  flex: 1 1 auto;
-  min-width: 0;
+/* A rule's path (src/ui/sitePathPicker.css lays it out): its pages read as code, in the code's font. */
+.robots-editor .dd-trigger.site-path-menu {
   font-family: var(--mono);
   font-size: 11px;
 }
-/* In Custom, the menu shrinks to its own word ("Custom…") and the field takes the rest of the row. */
-.robots-path-custom .dd-trigger.robots-path-menu {
-  flex: 0 0 auto;
-  width: auto;
+.robots-editor .site-path-custom .dd-trigger.site-path-menu {
   font-family: inherit;
-}
-/* The label's own width, not the shared trigger's flex: 1 (a zero basis that gives a hugging trigger no width). */
-.robots-path-custom .dd-trigger.robots-path-menu .dd-label {
-  flex: 0 1 auto;
-}
-.robots-path-picker input.seo-commit {
-  flex: 1 1 auto;
-  min-width: 0;
 }
 .robots-rule input.seo-commit {
   font-family: var(--mono);
@@ -503,38 +483,52 @@
     display: none;
   }
 }
+/* The left panel at its usual width (about 260px: under 250px of editor), where a crawler's name needs every pixel. A
+   row that follows the rule above shows only its link mark in a compact menu (the answer stays in the menu, its tip
+   and its label, which is kept for screen readers); a row with its own answer keeps the word. Every menu still ends
+   on one right edge. */
+@container robots-editor (max-width: 250px) {
+  .robots-cell {
+    flex: 0 0 auto;
+    width: auto;
+    margin-inline-start: auto;
+  }
+  .robots-editor .dd-trigger.robots-access {
+    width: auto;
+  }
+  /* The word's own width, not the shared trigger's flex: 1 (a zero basis that gives a hugging menu no width). */
+  .robots-editor .dd-trigger.robots-access .dd-label {
+    flex: 0 1 auto;
+  }
+  .robots-cell .robots-value {
+    width: auto;
+  }
+  .robots-editor .dd-trigger.robots-access-inherit .dd-icon {
+    display: inline-flex;
+  }
+  .robots-editor .dd-trigger.robots-access-inherit .dd-label {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+/* The left panel at its usual width (about 260px, so under 280px of editor): a Custom path's field takes its own full line under Block and
+   Custom..., rather than shrinking to one character beside them. */
+@container robots-editor (max-width: 280px) {
+  .site-path-custom {
+    flex-wrap: wrap;
+  }
+  .site-path-custom input.seo-commit {
+    flex: 1 0 100%;
+  }
+}
 /* A finger needs a taller row and a 16px field (smaller makes iOS zoom the page); the layout stays the same. */
 @media (pointer: coarse) {
   .robots-editor {
     --robots-row-height: 44px;
-  }
-  /* A rule's path: the pages-and-folders menu, and beside it the field for a Custom pattern. */
-  .robots-path-picker {
-    display: flex;
-    flex: 1 1 auto;
-    align-items: center;
-    gap: 4px;
-    min-width: 0;
-  }
-  .robots-editor .dd-trigger.robots-path-menu {
-    flex: 1 1 auto;
-    min-width: 0;
-    font-family: var(--mono);
-    font-size: 11px;
-  }
-  /* In Custom, the menu shrinks to its own word ("Custom…") and the field takes the rest of the row. */
-  .robots-path-custom .dd-trigger.robots-path-menu {
-    flex: 0 0 auto;
-    width: auto;
-    font-family: inherit;
-  }
-  /* The label's own width, not the shared trigger's flex: 1 (a zero basis that gives a hugging trigger no width). */
-  .robots-path-custom .dd-trigger.robots-path-menu .dd-label {
-    flex: 0 1 auto;
-  }
-  .robots-path-picker input.seo-commit {
-    flex: 1 1 auto;
-    min-width: 0;
   }
   .robots-rule input.seo-commit {
     font-size: 16px;

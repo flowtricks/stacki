@@ -25,6 +25,7 @@ export const REDIRECT_CONTROLS = [
   'saved-in',
   'empty-add',
   'dialog-from',
+  'dialog-from-pick',
   'dialog-query',
   'dialog-to-kind',
   'dialog-page',
@@ -74,6 +75,10 @@ export const REDIRECT_CONTROL_HELP: Readonly<Record<RedirectControl, RedirectCon
   'dialog-query': { kind: 'help', text: 'redirects.dialog.queryHelp' },
   'dialog-to-kind': { kind: 'help', text: 'redirects.dialog.toHelp' },
   'dialog-page': { kind: 'self', reason: 'The page chooser: its rows are the site’s pages, searched by name.' },
+  'dialog-from-pick': {
+    kind: 'self',
+    reason: 'A menu of the site\'s pages and folders, or Custom... for any other old address; the From label\'s "?" explains the address.',
+  },
   'dialog-to': { kind: 'self', reason: 'Explained by the New address label’s tip just above it.' },
   'dialog-status': { kind: 'help', text: 'redirects.dialog.statusHelp' },
   'dialog-issue': { kind: 'tip' },

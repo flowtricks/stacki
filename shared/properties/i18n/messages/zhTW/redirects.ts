@@ -15,6 +15,8 @@ export const messages = {
   'redirects.block.fileUnreadableHelp': '{file} 過大或不是純文字，因此 Stacki 不會修改它。',
   'redirects.dialog.cancel': '取消',
   'redirects.dialog.choosePage': '選擇頁面',
+  'redirects.dialog.custom': '自訂…',
+  'redirects.dialog.folderAll': '資料夾及其中所有內容',
   'redirects.dialog.close': '關閉',
   'redirects.dialog.editTitle': '編輯重新導向',
   'redirects.dialog.from': '舊位址',
