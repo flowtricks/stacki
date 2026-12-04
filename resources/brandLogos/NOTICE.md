@@ -29,7 +29,7 @@ first and were moved here unchanged so there is one folder, one table and one dr
   byte for byte (the test checks it). `BrandLogo` draws a mark as an `<img>` whose address is a data URL made from that
   path and the colour `src/ui/logoTile.ts` picks for the one dark tile: never injected as markup, never fetched.
 - `bunnydotnet.svg` (simple-icons 16.37.0, copied 2026-12-03) marks Bunny Fonts in the Fonts screen's provider lists
-  (`src/features/fonts/providerLogos.tsx`). Google Fonts, Fontsource and Fontshare are drawn from their own sites' marks,
+  (`src/features/fonts/fontProviderLogos.tsx`). Google Fonts, Fontsource and Fontshare are drawn from their own sites' marks,
   kept in `resources/fontProviderLogos/` (its NOTICE.md).
 - Not in simple-icons 16.37.0 and not supplied, so shown with a Central icon instead: Common Crawl; Adobe Fonts (Adobe's
   trademark guidelines forbid its logos in third-party software without a written licence).

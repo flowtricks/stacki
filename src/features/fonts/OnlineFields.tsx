@@ -24,7 +24,7 @@ import { NAMED_WEIGHTS, weightWord } from './fontWords';
 import { AdobeProjectField, normalizedProject } from './online/AdobeProjectField';
 import { CatalogPicker, FixedPicker } from './online/CatalogPicker';
 import { PackagePicker } from './online/PackagePicker';
-import { FontProviderLogo } from './providerLogos';
+import { FontProviderLogo } from './fontProviderLogos';
 import { useCatalog } from './useCatalog';
 
 type Update = (change: (current: AddDraft) => AddDraft) => void;

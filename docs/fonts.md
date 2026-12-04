@@ -127,7 +127,7 @@ One registry, `shared/properties/fonts/fontProviderRegistry.ts`: one row per pro
 npm), with its catalog, the value it needs and the keys it takes. Every other table is keyed by the same type, so a
 provider without a row does not compile: the config reader and writer (`electron/project/astroConfig/configFontProviders.ts`),
 the catalog loaders (`electron/project/fonts/fontOnline.ts`, `CATALOG_LOADERS`) and the marks
-(`src/features/fonts/providerLogos.tsx`). `test/electron/project/fonts/fontProviders.test.ts` and
+(`src/features/fonts/fontProviderLogos.tsx`). `test/electron/project/fonts/fontProviders.test.ts` and
 `test/renderer/fonts/fontProviderLogos.test.js` hold them equal, and hold the names to the installed Astro's.
 
 | Provider | Find a family | Written as | Sample in Add a font |

@@ -5,7 +5,7 @@
 // Astro adds later is a compile error in every table keyed by `SettableProvider` until it has a row. The Desktop side
 // keeps its config writer and catalog loader per provider in tables keyed the same way
 // (electron/project/astroConfig/configFontProviders.ts, electron/project/fonts/fontOnline.ts), and the screen its logo
-// (src/features/fonts/providerLogos.tsx); test/shared/properties/fonts/fontProviderRegistry.test.ts holds them equal.
+// (src/features/fonts/fontProviderLogos.tsx); test/shared/properties/fonts/fontProviderRegistry.test.ts holds them equal.
 import { assert } from '../../core/assert';
 
 /**

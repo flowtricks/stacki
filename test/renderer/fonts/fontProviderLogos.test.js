@@ -1,14 +1,14 @@
 // Goal: every font provider, and the "custom provider" row, has a logo or icon in the provider lists; every brand mark
 // it names is one the app's vendored brand-logo set holds, or a provider's own mark vendored in
 // resources/fontProviderLogos/ and drawn byte for byte from its file, plain and safe; Adobe Fonts wears no Adobe logo
-// (its terms forbid it). Method: the pure tables (src/features/fonts/providerLogos.tsx, the shared registry, the
+// (its terms forbid it). Method: the pure tables (src/features/fonts/fontProviderLogos.tsx, the shared registry, the
 // brand-logo table and paths) bundled as the app bundles them and compared; the vendored files and the drawing's
 // source read from disk.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const loadRenderer = require('../../helpers/rendererModule.js');
 
-const logos = loadRenderer('src/features/fonts/providerLogos.tsx');
+const logos = loadRenderer('src/features/fonts/fontProviderLogos.tsx');
 const registry = loadRenderer('shared/properties/fonts/fontProviderRegistry.ts');
 const brands = loadRenderer('src/ui/brandLogos/brandLogoTable.ts');
 const paths = loadRenderer('src/ui/brandLogos/brandLogoPaths.ts');

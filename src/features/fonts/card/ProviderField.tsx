@@ -1,5 +1,5 @@
 // Where the font comes from, one of the four fields a font card shows first, drawn as the Props panel draws a field:
-// the label above, a full-width custom dropdown below whose rows wear the provider's mark (providerLogos.tsx, in the
+// the label above, a full-width custom dropdown below whose rows wear the provider's mark (fontProviderLogos.tsx, in the
 // shared tile of src/ui/ProviderLogo.tsx) and name, the check at the row's end, and under it the config's provider
 // call (`fontProviders.adobe({ id: 'abc1234' })`) as a small highlighted code line. Changing provider is a different
 // set of font files, so a pick opens "Replace…" on that provider for the same family. Every provider Astro has is
@@ -11,7 +11,7 @@ import { CodeInline } from '../../../ui/CodeBlock';
 import Dropdown from '../../../ui/Dropdown';
 import { GlobeIcon } from '../../../ui/Icons';
 import { PROVIDER_KEYS } from '../fontsText';
-import { FontProviderLogo } from '../providerLogos';
+import { FontProviderLogo } from '../fontProviderLogos';
 import { FieldHelp } from './FieldHelp';
 import type { CardContext, Family } from './cardContext';
 
