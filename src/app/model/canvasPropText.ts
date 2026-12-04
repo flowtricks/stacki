@@ -93,6 +93,11 @@ export async function canvasPropEdits(document: CanvasTextDocument, context: Pro
       if (spread.kind === 'unknown') {
         continue;
       }
+      if (site.derived !== undefined) {
+        // A value worked out from the prop: outlined as the prop's text, and named, never written.
+        edits.push(boundPropEdit({ instance, site, followed: derivedText(site.derived), scope, label: context.label }));
+        continue;
+      }
       if (repeated) {
         edits.push(...(await loopedEdits({ instance, site, loops, ordered, scope, context })));
         continue;
@@ -296,6 +301,15 @@ function htmlFollowed(followed: BoundPropText): BoundPropText {
     ...(followed.source === undefined ? {} : { source: followed.source }),
     bound: bound.kind === 'source' ? { kind: 'blocked', expression: bound.expression, file: bound.file, reason: 'computed' } : bound,
     apply: () => Promise.reject(new Error('HTML from data is edited in its source')),
+  };
+}
+
+// Text a component works out from a prop (`formatHeading(heading)`): the code that works it out is where it changes.
+function derivedText(derived: NonNullable<PropTextSite['derived']>): BoundPropText {
+  return {
+    value: '',
+    bound: { kind: 'blocked', expression: derived.expression, file: derived.file, reason: 'computed' },
+    apply: () => Promise.reject(new Error('Text worked out from a prop is edited in its component')),
   };
 }
 
