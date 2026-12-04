@@ -185,8 +185,8 @@ export function parseRedirectsRevertRequest(input: unknown): RedirectsRevertRequ
 export function parseRedirectsSaveRequest(input: unknown): RedirectsSaveRequest {
   const value = record(input);
   const source = value['text'];
-  // The larger of the two files the view saves: a hosting file, or an astro.config.
-  if (typeof source !== 'string' || source.length > 1_000_000) {
+  // A hosting file or an astro.config, of any size the platform holds (AGENTS.md rule 11).
+  if (typeof source !== 'string' || source.length > REDIRECT_LIMITS.fileCharsMax) {
     throw new Error('The saved text is bounded');
   }
   return { revision: digest(value['revision']), text: source };

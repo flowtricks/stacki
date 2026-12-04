@@ -72,7 +72,6 @@ export const messages = {
     'プロジェクトにはすでにこのファイルがあります。Cloudflare や Netlify などのホストはこれを読み取り、本物のリダイレクトで応答します。',
   'redirects.made.file': '{file} に保存',
   'redirects.made.netlifyHelp': 'このサイトは Netlify に公開されます。Netlify はこのファイルを読み取り、本物のリダイレクトで応答します。',
-  'redirects.more': { other: '他 {count} 件' },
   'redirects.none': 'リダイレクトはまだありません',
   'redirects.offer.action': 'リダイレクトを追加',
   'redirects.offer.deleted': '{from} が削除されました。古いリンクの行き先が残るよう、リダイレクトを追加しますか？',

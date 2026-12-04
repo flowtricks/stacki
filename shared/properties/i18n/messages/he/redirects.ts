@@ -70,7 +70,6 @@ export const messages = {
   'redirects.made.existingHelp': 'בפרויקט שלכם כבר יש את הקובץ הזה. אחסונים כמו Cloudflare ו-Netlify קוראים אותו ועונים בהפניות אמיתיות.',
   'redirects.made.file': 'נשמר ב-{file}',
   'redirects.made.netlifyHelp': 'האתר שלכם מתפרסם ב-Netlify, שקורא את הקובץ הזה ועונה בהפניות אמיתיות.',
-  'redirects.more': { one: '{count} נוספת', two: '{count} נוספות', other: '{count} נוספות' },
   'redirects.none': 'עדיין אין הפניות',
   'redirects.offer.action': 'הוספת הפניה',
   'redirects.offer.deleted': '{from} נמחק. להוסיף הפניה כדי שקישורים ישנים עדיין יגיעו לאנשהו?',

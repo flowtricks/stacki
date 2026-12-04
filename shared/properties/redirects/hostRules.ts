@@ -34,7 +34,7 @@ export function vercelRules(text: string): HostRules {
   if (list === undefined) {
     return { rules: [], unreadable: false };
   }
-  const rules = list.slice(0, REDIRECT_LIMITS.rulesMax).flatMap((item): HostRule[] => {
+  const rules = list.flatMap((item): HostRule[] => {
     const entry = toRecord(item);
     const from = entry?.['source'];
     const to = entry?.['destination'];
@@ -80,12 +80,12 @@ export function netlifyRules(text: string): HostRules {
     const from = table?.get('from');
     const to = table?.get('to');
     const status = table?.get('status');
-    if (typeof from === 'string' && typeof to === 'string' && rules.length < REDIRECT_LIMITS.rulesMax) {
+    if (typeof from === 'string' && typeof to === 'string') {
       rules.push({ from: clipped(from), to: clipped(to), status: typeof status === 'number' ? status : 301 });
     }
     table = undefined;
   };
-  for (const line of text.split(/\r?\n/).slice(0, REDIRECT_LIMITS.linesMax)) {
+  for (const line of text.split(/\r?\n/)) {
     const trimmed = line.trim();
     if (trimmed.startsWith('[')) {
       finish();
@@ -105,10 +105,7 @@ export function netlifyRules(text: string): HostRules {
 export function htaccessRules(text: string): HostRules {
   assert(text.length <= REDIRECT_LIMITS.fileCharsMax, 'A hosting file is read within its bound');
   const rules: HostRule[] = [];
-  for (const line of text.split(/\r?\n/).slice(0, REDIRECT_LIMITS.linesMax)) {
-    if (rules.length >= REDIRECT_LIMITS.rulesMax) {
-      break;
-    }
+  for (const line of text.split(/\r?\n/)) {
     const tokens = line.trim().split(/\s+/);
     const directive = tokens[0]?.toLowerCase();
     if (directive === 'redirect' || directive === 'redirectmatch') {

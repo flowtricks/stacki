@@ -119,7 +119,7 @@ export function parseRedirectsChanged(input: unknown): RedirectsChanged {
 export function parseRedirectsSource(input: unknown): RedirectsSource {
   const value = record(input);
   const source = value['text'];
-  if (typeof source !== 'string' || source.length > 1_000_000) {
+  if (typeof source !== 'string' || source.length > REDIRECT_LIMITS.fileCharsMax) {
     throw new Error('A source is bounded text');
   }
   return { file: projectFile(value['file']), text: source, revision: digest(value['revision']), writable: boolean(value['writable']) };

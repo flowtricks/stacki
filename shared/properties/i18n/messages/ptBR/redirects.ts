@@ -74,7 +74,6 @@ export const messages = {
   'redirects.made.existingHelp': 'Seu projeto já tem este arquivo. Hospedagens como Cloudflare e Netlify o leem e respondem com redirecionamentos reais.',
   'redirects.made.file': 'Salvo em {file}',
   'redirects.made.netlifyHelp': 'Seu site é publicado na Netlify, que lê este arquivo e responde com redirecionamentos reais.',
-  'redirects.more': { one: 'mais {count}', other: 'mais {count}' },
   'redirects.none': 'Ainda não há redirecionamentos',
   'redirects.offer.action': 'Adicionar redirecionamento',
   'redirects.offer.deleted': '{from} foi excluída. Adicionar um redirecionamento para que os links antigos ainda levem a algum lugar?',

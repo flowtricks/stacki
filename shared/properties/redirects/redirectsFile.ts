@@ -84,7 +84,7 @@ export function parseRedirectsFile(text: string): RedirectsFile {
   const closed = text.endsWith('\n');
   const body = closed ? text.slice(0, text.endsWith('\r\n') ? -2 : -1) : text;
   const raw = body.length === 0 ? [] : body.split(/\r?\n/);
-  const lines = raw.slice(0, REDIRECT_LIMITS.linesMax).map((line): RedirectsLine => {
+  const lines = raw.map((line): RedirectsLine => {
     const trimmed = line.trim();
     if (trimmed.length === 0) {
       return { kind: 'blank', text: line };

@@ -70,7 +70,6 @@ export const messages = {
   'redirects.made.existingHelp': '你的项目已有此文件。Cloudflare 和 Netlify 等托管服务会读取它并返回真正的重定向。',
   'redirects.made.file': '保存在 {file}',
   'redirects.made.netlifyHelp': '你的网站发布到 Netlify，它会读取此文件并返回真正的重定向。',
-  'redirects.more': { other: '另外 {count} 个' },
   'redirects.none': '还没有重定向',
   'redirects.offer.action': '添加重定向',
   'redirects.offer.deleted': '{from} 已被删除。要添加重定向，让旧链接仍能到达某处吗？',

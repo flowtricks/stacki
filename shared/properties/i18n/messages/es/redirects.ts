@@ -72,7 +72,6 @@ export const messages = {
   'redirects.made.existingHelp': 'Tu proyecto ya tiene este archivo. Alojamientos como Cloudflare y Netlify lo leen y responden con redirecciones reales.',
   'redirects.made.file': 'Guardada en {file}',
   'redirects.made.netlifyHelp': 'Tu sitio se publica en Netlify, que lee este archivo y responde con redirecciones reales.',
-  'redirects.more': { one: '{count} más', other: '{count} más' },
   'redirects.none': 'Aún no hay redirecciones',
   'redirects.offer.action': 'Añadir redirección',
   'redirects.offer.deleted': 'Se eliminó {from}. ¿Añadir una redirección para que los enlaces antiguos lleven a algún sitio?',

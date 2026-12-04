@@ -8,8 +8,6 @@ import { SeoChip, SeoSection } from '../../ui/seo/SeoFrame';
 import { RedirectRow } from './RedirectRow';
 import { OTHER_SOURCE_KEYS } from './redirectsText';
 
-const SHOWN_MAX = 20;
-
 export function OtherRedirects({ others, openFile }: { readonly others: readonly Other[]; readonly openFile: ((file: string) => void) | undefined }) {
   const translate = useTranslate();
   const openSetting = useOpenSetting();
@@ -36,10 +34,9 @@ export function OtherRedirects({ others, openFile }: { readonly others: readonly
         >
           <div className="seo-list" data-other={other.source}>
             {other.unreadable && <SeoChip tone="warn" label={translate('redirects.other.unreadable')} help={translate('redirects.other.unreadableHelp')} />}
-            {other.rules.slice(0, SHOWN_MAX).map((rule) => (
+            {other.rules.map((rule) => (
               <RedirectRow key={rule.id} rule={rule} problems={[]} editable={false} onEdit={() => undefined} onRemove={() => undefined} />
             ))}
-            {other.rules.length > SHOWN_MAX && <span className="seo-muted">{translate('redirects.more', { count: other.rules.length - SHOWN_MAX })}</span>}
           </div>
         </SeoSection>
       ))}

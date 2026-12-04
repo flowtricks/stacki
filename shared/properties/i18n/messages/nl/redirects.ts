@@ -71,7 +71,6 @@ export const messages = {
   'redirects.made.existingHelp': 'Je project heeft dit bestand al. Hosts zoals Cloudflare en Netlify lezen het en antwoorden met echte omleidingen.',
   'redirects.made.file': 'Opgeslagen in {file}',
   'redirects.made.netlifyHelp': 'Je site wordt gepubliceerd op Netlify, dat dit bestand leest en met echte omleidingen antwoordt.',
-  'redirects.more': { one: '{count} meer', other: '{count} meer' },
   'redirects.none': 'Nog geen omleidingen',
   'redirects.offer.action': 'Omleiding toevoegen',
   'redirects.offer.deleted': '{from} is verwijderd. Een omleiding toevoegen zodat oude links ergens op uitkomen?',

@@ -77,7 +77,6 @@ export const messages = {
     'Votre projet a déjà ce fichier. Les hébergeurs comme Cloudflare et Netlify le lisent et répondent avec de vraies redirections.',
   'redirects.made.file': 'Enregistrée dans {file}',
   'redirects.made.netlifyHelp': 'Votre site est publié sur Netlify, qui lit ce fichier et répond avec de vraies redirections.',
-  'redirects.more': { one: '{count} de plus', other: '{count} de plus' },
   'redirects.none': 'Aucune redirection pour l’instant',
   'redirects.offer.action': 'Ajouter une redirection',
   'redirects.offer.deleted': '{from} a été supprimée. Ajouter une redirection pour que les anciens liens mènent quelque part ?',

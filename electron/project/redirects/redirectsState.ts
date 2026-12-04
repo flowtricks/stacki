@@ -162,8 +162,9 @@ export function readRedirects(root: string): RedirectsSnapshot {
   // `_redirects` paths are the host's, with the base path; config keys are routes, without it.
   const pages = model.pages
     .filter((page) => page.kind === 'page')
-    .map((page) => (source.kind === 'config' && model.base !== '/' && page.path.startsWith(model.base) ? page.path.slice(model.base.length) || '/' : page.path))
-    .slice(0, REDIRECT_LIMITS.pagesMax);
+    .map((page) =>
+      source.kind === 'config' && model.base !== '/' && page.path.startsWith(model.base) ? page.path.slice(model.base.length) || '/' : page.path,
+    );
   const checked = rules.filter((rule) => rule.lock !== 'code' && rule.to.length > 0);
   const problems = checkRedirects(checked, { pages, trailingSlash: trailingSlashOf(model), winner: source.kind === 'file' ? 'first' : 'last' }).flatMap(
     (problem) => {

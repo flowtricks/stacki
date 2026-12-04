@@ -70,7 +70,6 @@ export const messages = {
   'redirects.made.existingHelp': '你的專案已有此檔案。Cloudflare 和 Netlify 等代管服務會讀取它並回應真正的重新導向。',
   'redirects.made.file': '儲存在 {file}',
   'redirects.made.netlifyHelp': '你的網站發布到 Netlify，它會讀取此檔案並回應真正的重新導向。',
-  'redirects.more': { other: '另外 {count} 個' },
   'redirects.none': '還沒有重新導向',
   'redirects.offer.action': '新增重新導向',
   'redirects.offer.deleted': '{from} 已被刪除。要新增重新導向，讓舊連結仍能到達某處嗎？',

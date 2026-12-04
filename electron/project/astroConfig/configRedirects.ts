@@ -55,7 +55,7 @@ export function readConfigRedirects(tree: ConfigTree | undefined): ConfigRedirec
   if (object === undefined || !ts.isObjectLiteralExpression(object) || hasSpread(object)) {
     return { kind: 'code' };
   }
-  const properties = object.properties.slice(0, REDIRECT_LIMITS.rulesMax);
+  const properties = object.properties;
   const entries = properties.map(entryOf);
   // A key written twice: Astro sees only the last one, so the earlier one is not what it does.
   const seen = new Set<string>();

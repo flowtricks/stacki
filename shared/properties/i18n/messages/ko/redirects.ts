@@ -70,7 +70,6 @@ export const messages = {
   'redirects.made.existingHelp': '프로젝트에 이미 이 파일이 있습니다. Cloudflare, Netlify 같은 호스트가 이를 읽고 진짜 리디렉션으로 응답합니다.',
   'redirects.made.file': '{file}에 저장됨',
   'redirects.made.netlifyHelp': '내 사이트는 Netlify에 게시되며, Netlify가 이 파일을 읽고 진짜 리디렉션으로 응답합니다.',
-  'redirects.more': { other: '{count}개 더' },
   'redirects.none': '아직 리디렉션이 없습니다',
   'redirects.offer.action': '리디렉션 추가',
   'redirects.offer.deleted': '{from}이(가) 삭제되었습니다. 이전 링크가 계속 어딘가로 연결되도록 리디렉션을 추가할까요?',

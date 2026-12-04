@@ -71,7 +71,6 @@ export const messages = {
   'redirects.made.existingHelp': 'Projenizde bu dosya zaten var. Cloudflare ve Netlify gibi barındırıcılar onu okur ve gerçek yönlendirmelerle yanıt verir.',
   'redirects.made.file': '{file} içine kaydedildi',
   'redirects.made.netlifyHelp': 'Siteniz Netlify’da yayınlanıyor; Netlify bu dosyayı okur ve gerçek yönlendirmelerle yanıt verir.',
-  'redirects.more': { one: '{count} tane daha', other: '{count} tane daha' },
   'redirects.none': 'Henüz yönlendirme yok',
   'redirects.offer.action': 'Yönlendirme ekle',
   'redirects.offer.deleted': '{from} silindi. Eski bağlantılar yine de bir yere ulaşsın diye yönlendirme eklensin mi?',

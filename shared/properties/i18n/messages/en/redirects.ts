@@ -71,7 +71,6 @@ export const messages = {
   'redirects.made.existingHelp': 'Your project already has this file. Hosts like Cloudflare and Netlify read it and answer with real redirects.',
   'redirects.made.file': 'Saved in {file}',
   'redirects.made.netlifyHelp': 'Your site publishes to Netlify, which reads this file and answers with real redirects.',
-  'redirects.more': { one: '{count} more', other: '{count} more' },
   'redirects.none': 'No redirects yet',
   'redirects.offer.action': 'Add redirect',
   'redirects.offer.deleted': '{from} was deleted. Add a redirect so old links still land somewhere?',

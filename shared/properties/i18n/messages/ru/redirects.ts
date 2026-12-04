@@ -76,7 +76,6 @@ export const messages = {
   'redirects.made.existingHelp': 'В вашем проекте уже есть этот файл. Хостинги вроде Cloudflare и Netlify читают его и отвечают настоящими редиректами.',
   'redirects.made.file': 'Сохранено в {file}',
   'redirects.made.netlifyHelp': 'Ваш сайт публикуется на Netlify, который читает этот файл и отвечает настоящими редиректами.',
-  'redirects.more': { one: 'ещё {count}', few: 'ещё {count}', many: 'ещё {count}', other: 'ещё {count}' },
   'redirects.none': 'Редиректов пока нет',
   'redirects.offer.action': 'Добавить редирект',
   'redirects.offer.deleted': '{from} удалена. Добавить редирект, чтобы старые ссылки всё ещё куда-то вели?',

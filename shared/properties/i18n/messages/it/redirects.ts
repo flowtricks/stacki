@@ -74,7 +74,6 @@ export const messages = {
   'redirects.made.existingHelp': 'Il tuo progetto ha già questo file. Host come Cloudflare e Netlify lo leggono e rispondono con veri reindirizzamenti.',
   'redirects.made.file': 'Salvato in {file}',
   'redirects.made.netlifyHelp': 'Il tuo sito si pubblica su Netlify, che legge questo file e risponde con veri reindirizzamenti.',
-  'redirects.more': { one: '{count} in più', other: '{count} in più' },
   'redirects.none': 'Ancora nessun reindirizzamento',
   'redirects.offer.action': 'Aggiungi reindirizzamento',
   'redirects.offer.deleted': '{from} è stato eliminato. Aggiungere un reindirizzamento così i vecchi link portano ancora da qualche parte?',

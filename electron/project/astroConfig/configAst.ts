@@ -7,13 +7,18 @@
 // The parser is TypeScript's (already a runtime dependency), so comments, strings and regular expressions are
 // read as the language reads them, and every node has the positions a surgical edit needs.
 import ts from 'typescript';
+import { PLATFORM_LIMITS } from '../../../shared/core/limits';
 
 export const ASTRO_CONFIG_LIMITS = {
-  charsMax: 1_000_000,
-  /** How deeply a value, or a chain of names leading to the config object, is followed. */
+  /** A config of any size is read (AGENTS.md rule 11): the platform's string ceiling is the only bound. */
+  charsMax: PLATFORM_LIMITS.stringUnitsMax,
+  /**
+   * How far a chain of names (a value held in a constant, held in another) is followed to the value it stands for.
+   * Past it the value reads as code: shown read-only and left as written, never refused. Not a size of the file.
+   */
   depthMax: 8,
-  /** Syntax nodes visited by one walk. */
-  nodesMax: 200_000,
+  /** Syntax nodes one walk visits: every node of the file, each once, held in one array at most. */
+  nodesMax: PLATFORM_LIMITS.arrayLengthMax,
 } as const satisfies Record<string, number>;
 
 export interface ConfigImport {

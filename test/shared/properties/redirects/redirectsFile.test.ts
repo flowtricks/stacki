@@ -69,13 +69,6 @@ test('lines that only look like rules are not rules', () => {
   }
 });
 
-test('a file past the line bound is read up to it and marked', () => {
-  const long = Array.from({ length: 4100 }, (_, index) => `/a${index} /b${index} 301`).join('\n');
-  const file = parseRedirectsFile(long);
-  assert.equal(file.truncated, true);
-  assert.equal(file.lines.length, 4000);
-});
-
 test('typed addresses are checked: one line, no spaces or quotes, the right start', () => {
   assert.equal(oldAddress(' /old '), '/old');
   assert.equal(newAddress('https://example.com/x'), 'https://example.com/x');
@@ -105,7 +98,6 @@ test('edit requests are parsed whole and refused for every bad shape', () => {
     { revision, edit: { kind: 'rename', id: 0 } },
     { revision, edit: { kind: 'remove', id: -1 } },
     { revision, edit: { kind: 'remove', id: 1.5 } },
-    { revision, edit: { kind: 'remove', id: 99_999 } },
     { revision, edit: { kind: 'update', id: 0, rule: { from: '/a', to: '/b', status: 418 } } },
     { revision, edit: { kind: 'add', rule: { from: 'a', to: '/b', status: 301 } } },
     { revision, edit: { kind: 'add', rule: { from: '/a', to: '/b c', status: 301 } } },
@@ -163,4 +155,23 @@ test('other hosting files are read tolerantly and never trusted', () => {
     { from: '^/blog/(.*)$', to: '/posts/$1', status: 302 },
     { from: '^x$', to: '/y', status: 301 },
   ]);
+});
+
+test('a redirects file of any size is read whole, fast (AGENTS.md rule 11)', () => {
+  // Past the old 512 KiB, 4,000 lines and 2,000 rules: 50,000 rules in each format.
+  const count = 50_000;
+  const lines = Array.from({ length: count }, (_, index) => `/old-${index}  /new-${index}  301`).join('\n');
+  assert.ok(lines.length > 512 * 1024, 'the file is past the old size bound');
+  const started = performance.now();
+  const file = parseRedirectsFile(lines);
+  assert.equal(file.lines.length, count);
+  assert.equal(file.truncated, false);
+  const vercel = vercelRules(JSON.stringify({ redirects: Array.from({ length: count }, (_, index) => ({ source: `/o${index}`, destination: `/n${index}` })) }));
+  assert.equal(vercel.rules.length, count);
+  const netlify = netlifyRules(Array.from({ length: count }, (_, index) => `[[redirects]]\nfrom = "/o${index}"\nto = "/n${index}"`).join('\n'));
+  assert.equal(netlify.rules.length, count);
+  const apache = htaccessRules(Array.from({ length: count }, (_, index) => `Redirect 301 /o${index} /n${index}`).join('\n'));
+  assert.equal(apache.rules.length, count);
+  const elapsedMs = performance.now() - started;
+  assert.ok(elapsedMs < 10_000, `read in ${elapsedMs.toFixed(0)} ms`);
 });

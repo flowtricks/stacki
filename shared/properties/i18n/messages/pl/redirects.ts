@@ -76,7 +76,6 @@ export const messages = {
   'redirects.made.existingHelp': 'Twój projekt ma już ten plik. Hostingi takie jak Cloudflare i Netlify czytają go i odpowiadają prawdziwymi przekierowaniami.',
   'redirects.made.file': 'Zapisane w {file}',
   'redirects.made.netlifyHelp': 'Twoja witryna publikuje się w Netlify, który czyta ten plik i odpowiada prawdziwymi przekierowaniami.',
-  'redirects.more': { one: '{count} więcej', few: '{count} więcej', many: '{count} więcej', other: '{count} więcej' },
   'redirects.none': 'Brak przekierowań',
   'redirects.offer.action': 'Dodaj przekierowanie',
   'redirects.offer.deleted': 'Usunięto {from}. Dodać przekierowanie, aby stare linki dokądś prowadziły?',

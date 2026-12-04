@@ -30,6 +30,23 @@ import './redirects.css';
 
 const RedirectsIcon = centralIcon(centralArrowRight);
 
+const NO_PROBLEMS: RedirectsState['problems'] = [];
+
+// Each rule's problems, by its index, in one pass: a list of any length (AGENTS.md rule 11) costs its length, never
+// its square.
+function problemsOfRules(problems: RedirectsState['problems']): ReadonlyMap<number, RedirectsState['problems']> {
+  const grouped = new Map<number, RedirectsState['problems'][number][]>();
+  for (const problem of problems) {
+    const held = grouped.get(problem.index);
+    if (held === undefined) {
+      grouped.set(problem.index, [problem]);
+    } else {
+      held.push(problem);
+    }
+  }
+  return grouped;
+}
+
 function canEdit(host: RedirectsHost, state: RedirectsState): boolean {
   if (state.target.kind === 'none') {
     return false;
@@ -162,6 +179,7 @@ export default function RedirectsScreen({ host, notify }: { readonly host: Redir
     );
   }
   const state = screen.load.state;
+  const problemsByRule = problemsOfRules(state.problems);
   const editable = canEdit(host, state);
   const made = targetText(translate, state.target);
   const file = state.target.file;
@@ -234,7 +252,7 @@ export default function RedirectsScreen({ host, notify }: { readonly host: Redir
                   <RedirectRow
                     key={rule.id}
                     rule={rule}
-                    problems={state.problems.filter((problem) => problem.index === index)}
+                    problems={problemsByRule.get(index) ?? NO_PROBLEMS}
                     editable={editable}
                     onEdit={() => setEditing({ id: rule.id, from: rule.from, to: rule.to, status: rule.status === 302 ? 302 : 301 })}
                     onRemove={() => setRemoving({ kind: 'remove', id: rule.id })}

@@ -72,7 +72,6 @@ export const messages = {
   'redirects.made.existingHelp': 'Proyek Anda sudah punya file ini. Host seperti Cloudflare dan Netlify membacanya dan menjawab dengan pengalihan sungguhan.',
   'redirects.made.file': 'Disimpan di {file}',
   'redirects.made.netlifyHelp': 'Situs Anda dipublikasikan ke Netlify, yang membaca file ini dan menjawab dengan pengalihan sungguhan.',
-  'redirects.more': { other: '{count} lagi' },
   'redirects.none': 'Belum ada pengalihan',
   'redirects.offer.action': 'Tambah pengalihan',
   'redirects.offer.deleted': '{from} telah dihapus. Tambahkan pengalihan agar tautan lama tetap menuju suatu tempat?',

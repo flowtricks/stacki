@@ -71,7 +71,6 @@ export const messages = {
   'redirects.made.existingHelp': 'आपके प्रोजेक्ट में यह फ़ाइल पहले से है। Cloudflare और Netlify जैसे होस्ट इसे पढ़कर असली रीडायरेक्ट से जवाब देते हैं।',
   'redirects.made.file': '{file} में सेव है',
   'redirects.made.netlifyHelp': 'आपकी साइट Netlify पर पब्लिश होती है, जो यह फ़ाइल पढ़कर असली रीडायरेक्ट से जवाब देता है।',
-  'redirects.more': { one: '{count} और', other: '{count} और' },
   'redirects.none': 'अभी कोई रीडायरेक्ट नहीं',
   'redirects.offer.action': 'रीडायरेक्ट जोड़ें',
   'redirects.offer.deleted': '{from} हटा दिया गया। रीडायरेक्ट जोड़ें, ताकि पुराने लिंक कहीं पहुँचें?',

@@ -2,7 +2,9 @@
 // rules), a chain that should point straight at its end, the same old address twice (the host's own winner kept),
 // an old address that hides a real page, a new address with no page, an ending slash that will not match the
 // site's trailingSlash, and capital letters. Valid lists report nothing. Method: a matrix of small lists, each
-// with the exact problems expected, plus a long chain that must stop at the bound.
+// with the exact problems expected; then lists far past the old caps (2,000 rules, 500 problems, 64 chain steps),
+// which are checked whole in time that grows with the list (AGENTS.md rule 11). Timing bounds are generous: they catch
+// quadratic work, not a slow machine.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { checkRedirects, comparable } from '#dist/shared/properties/redirects/redirectChecks.js';
@@ -104,10 +106,33 @@ test('ending slashes against trailingSlash, and capital letters', () => {
   assert.deepEqual(codes([['/old?Ref=1', '/about']]), [], 'a query is not the path');
 });
 
-test('a chain longer than the bound is a loop, and the walk stops', () => {
-  const rules = Array.from({ length: 200 }, (_, index) => [`/p${index}`, `/p${index + 1}`] as const);
-  const found = codes(rules, { ...IGNORE, pages: [] });
-  assert.ok(found.includes('0:loop'), 'the start of a 200-step chain is reported');
+test('a long chain is followed to its end, and a long loop is found, fast', () => {
+  const chain = Array.from({ length: 20_000 }, (_, index) => [`/p${index}`, `/p${index + 1}`] as const);
+  const started = performance.now();
+  const chained = codes(chain, { ...IGNORE, pages: [] });
+  assert.ok(!chained.includes('0:loop'), 'a 20,000-step chain that ends is no loop');
+  assert.equal(chained.filter((entry) => entry.endsWith(':chain')).length, 19_999, 'every rule but the last chains');
+  const ring = [...chain.slice(0, -1), ['/p19999', '/p0'] as const];
+  const looped = codes(ring, { ...IGNORE, pages: [] });
+  assert.equal(looped.filter((entry) => entry.endsWith(':loop')).length, 20_000, 'every rule of a 20,000-step loop');
+  const elapsedMs = performance.now() - started;
+  assert.ok(elapsedMs < 5_000, `checked in ${elapsedMs.toFixed(0)} ms`);
   assert.equal(comparable('/a/?x#y'), '/a');
   assert.equal(comparable('/'), '/');
+});
+
+test('a duplicate the host never uses still finds the loop back to its own address', () => {
+  // `/a` decides by the first rule; the second `/a` leads to /b, which leads back to /a.
+  assert.ok(
+    codes([
+      ['/a', '/about'],
+      ['/a', '/b'],
+      ['/b', '/a'],
+    ]).includes('1:loop'),
+  );
+});
+
+test('every problem of a long list is reported, none cut off', () => {
+  const rules = Array.from({ length: 5_000 }, (_, index) => [`/Old${index}`, '/about'] as const);
+  assert.equal(codes(rules).length, 5_000, 'one case problem per rule, past the old 500');
 });

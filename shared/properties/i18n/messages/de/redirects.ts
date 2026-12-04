@@ -75,7 +75,6 @@ export const messages = {
   'redirects.made.existingHelp': 'Dein Projekt hat diese Datei schon. Hoster wie Cloudflare und Netlify lesen sie und antworten mit echten Weiterleitungen.',
   'redirects.made.file': 'Gespeichert in {file}',
   'redirects.made.netlifyHelp': 'Deine Website wird bei Netlify veröffentlicht, das diese Datei liest und mit echten Weiterleitungen antwortet.',
-  'redirects.more': { one: '{count} weitere', other: '{count} weitere' },
   'redirects.none': 'Noch keine Weiterleitungen',
   'redirects.offer.action': 'Weiterleitung hinzufügen',
   'redirects.offer.deleted': '{from} wurde gelöscht. Eine Weiterleitung hinzufügen, damit alte Links noch irgendwo landen?',

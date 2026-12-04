@@ -317,7 +317,8 @@ test('request parsers refuse every bad shape', () => {
   ]) {
     assert.throws(() => parseSiteChangeRequest(bad), String(JSON.stringify(bad)).slice(0, 120));
   }
-  assert.throws(() => parseSiteSaveRequest({ revision, text: 'x'.repeat(1_000_001) }));
+  // A config of any size saves (AGENTS.md rule 11): past the old 1,000,000 characters.
+  assert.equal(parseSiteSaveRequest({ revision, text: 'x'.repeat(2_000_000) }).text.length, 2_000_000);
   assert.throws(
     () => parseSiteSettingsState({ revision, fields: [{ field: 'site', state: 'value', value: 'not a url' }] }),
     'a reply with a bad value is refused',
