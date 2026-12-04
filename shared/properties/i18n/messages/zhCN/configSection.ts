@@ -4,17 +4,6 @@ import type { MessageKey } from '../en/configSection';
 
 export const messages = {
   'configSection.close': '关闭',
-  'configSection.cluster.bodyLimits': '请求大小限制',
-  'configSection.cluster.browserTargets': '浏览器目标',
-  'configSection.cluster.buildOutput': '构建输出',
-  'configSection.cluster.building': '构建',
-  'configSection.cluster.codeBlocks': '代码块',
-  'configSection.cluster.dependencies': '依赖项',
-  'configSection.cluster.devServer': '开发服务器',
-  'configSection.cluster.folders': '文件夹',
-  'configSection.cluster.layoutFit': '布局与适配',
-  'configSection.cluster.plugins': '插件',
-  'configSection.cluster.remoteImages': '远程图片',
   'configSection.done': '完成',
   'configSection.inSection': '在 {section} 中',
   'configSection.more': '更多选项',

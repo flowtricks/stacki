@@ -165,15 +165,12 @@ app.whenReady().then(async () => { try {
   await motionSettled();
   const images = await steady('(() => { const d = document.querySelector("' + D + '"); const body = d.querySelector(".config-section-body"); return { lead: [...body.children].filter((c) => c.matches(".settings-row, .config-disclosure")).map((c) => c.dataset.cluster || c.dataset.option), previews: [...body.querySelectorAll(":scope > .config-disclosure .config-disclosure-preview")].map((p) => p.textContent), more: (d.querySelector(".config-more-head") || {}).ariaExpanded, controls: body.querySelectorAll("input, .ui-switch, .dd-trigger").length, native: d.querySelectorAll("select").length + document.querySelectorAll("dialog:not(.popup-dialog)").length, foot: [...d.querySelectorAll(".config-section-foot button")].map((b) => b.textContent), role: d.closest("dialog").getAttribute("role"), label: d.closest("dialog").getAttribute("aria-label"), gutter: getComputedStyle(body).scrollbarGutter }; })()');
   await shot('config-images', D);
-  // Layout and fit opens into its rows: label left, control right at the dialog's width.
-  await click(D + ' [data-cluster=layoutFit] .config-disclosure-head');
-  await until(optionRow('image.responsiveStyles'));
-  const columns = await steady('(() => { const rows = [...document.querySelectorAll("' + D + ' [data-cluster=layoutFit] .settings-row")]; const box = (e) => e.getBoundingClientRect(); return rows.map((r) => { const label = box(r.querySelector(".settings-row-label")); const control = box(r.querySelector(".settings-row-control")); return r.dataset.control === "switch" ? control.left > label.right : control.top >= label.bottom - 1 && Math.abs(control.left - label.left) < 12; }); })()');
+  // Every row: label above a full-width control (a switch beside its label).
+  const columns = await steady('(() => { const rows = [...document.querySelectorAll("' + D + ' .config-section-body > .settings-row")].slice(0, 4); const box = (e) => e.getBoundingClientRect(); return rows.map((r) => { const label = box(r.querySelector(".settings-row-label")); const control = box(r.querySelector(".settings-row-control")); return r.dataset.control === "switch" ? control.left > label.right : control.top >= label.bottom - 1 && Math.abs(control.left - label.left) < 12; }); })()');
   await shot('config-images-layout', D);
   // Two edits, no review yet.
   await js('(() => { const r = ' + optionRow('image.responsiveStyles') + '; r.querySelector(".ui-switch").click(); return true; })()');
   await click(D + ' .config-more-head');
-  await click(D + ' [data-cluster="image.dangerouslyProcessSVG"] .config-disclosure-head');
   await until(optionRow('image.dangerouslyProcessSVG'));
   await js('(() => { const r = ' + optionRow('image.dangerouslyProcessSVG') + '; r.querySelector(".ui-switch").click(); return true; })()');
   const drafted = await seek('(() => { const p = document.querySelector("' + D + ' .config-foot-pending"); return { pending: p ? p.textContent : "", review: !!document.querySelector(".config-review-dialog"), previews: window.configPreviews.length }; })()', (seen) => seen.pending.startsWith('2'));
@@ -197,12 +194,14 @@ app.whenReady().then(async () => { try {
   const resetBatch = await js('JSON.stringify(window.configPreviews[window.configPreviews.length - 1].changes)');
   await js('[...document.querySelectorAll(".config-review-dialog .modal-footer button")].find((b) => !b.classList.contains("primary")).click()');
   await until('!document.querySelector(".config-review-dialog")');
-  // Open as code: astro.config at the section's first written line.
+  const dialogBorders = await js(BORDERS);
+  // No ring on the dialog itself, no box around a value set in code.
+  const surface = await js('(() => { const dialog = document.querySelector("dialog.popup-dialog"); const box = document.querySelector("' + D + '"); return { dialog: getComputedStyle(dialog).outlineStyle, surface: getComputedStyle(box).outlineStyle, header: [...document.querySelectorAll("' + D + ' .config-section-head .prop-expr-toggle")].length }; })()');
+  // Open as code: the dialog closes first, then astro.config opens at the section's first written line.
   await js('[...document.querySelectorAll("' + D + ' .config-section-foot button")].find((b) => b.textContent.includes("Open as code")).click()');
   const openedAt = await seek('window.configOpened.slice()', (list) => list.some((entry) => entry.startsWith('file:astro.config.mjs@')));
-  const dialogBorders = await js(BORDERS);
-  // Closing drops the draft.
-  await closeDialog();
+  const closedFirst = await until('!document.querySelector("' + D + '")');
+  // Closing dropped the draft.
   await click(P + ' .config-index-row[data-section=images]');
   await dialogOpen('images');
   const reopened = await js('!document.querySelector("' + D + ' .config-foot-pending")');
@@ -213,9 +212,29 @@ app.whenReady().then(async () => { try {
   const siteCode = await seek('(() => { const r = ' + optionRow('site') + '; return r ? { cue: (r.querySelector(".settings-row-cues") || { textContent: "" }).textContent, brace: !!r.querySelector(".settings-row-control .prop-expr-toggle"), chips: r.querySelectorAll(".setting-trace-hops[data-look=chips]").length, value: (r.querySelector(".settings-row-control .settings-read-only[data-tone=code] .config-read-only-code") || {}).textContent, highlighted: r.querySelectorAll(".settings-row-control .code-inline span").length > 0, open: [...r.querySelectorAll(".settings-row-actions .settings-row-action")].map((b) => b.textContent).join(), input: !!r.querySelector(".settings-row-control input") } : undefined; })()', (code) => code !== undefined && code.highlighted);
   await js('[...' + optionRow('trailingSlash') + '.querySelectorAll(".settings-row-actions .prop-expr-toggle")].pop().click()');
   const rowCode = await until('(() => { const r = ' + optionRow('trailingSlash') + '; const c = r && r.querySelector(".config-code"); return c && c.textContent; })()');
-  await js('[...document.querySelectorAll("' + D + ' .config-section-head .prop-expr-toggle")].find((b) => b.getAttribute("aria-label") === "Show as code").click()');
-  const sectionCode = await until('(() => { const c = document.querySelector("' + D + ' .config-group-code"); return c && c.textContent; })()');
-  await closeDialog();
+  const quiet = await js('(() => ({ tips: document.querySelectorAll(".prop-tip").length, focusOnHelp: !!(document.activeElement && document.activeElement.closest(".prop-tip-icon")), codeBox: getComputedStyle(document.querySelector("' + D + ' .setting-trace > .settings-read-only")).backgroundColor }))()');
+  // The row never fills behind its label and control when a field inside it has focus.
+  const rowFill = await js('(() => { const row = ' + optionRow('base') + '; const before = getComputedStyle(row).backgroundColor; row.querySelector("input").focus(); const after = getComputedStyle(row).backgroundColor; return { before, after }; })()');
+  // And when the pointer rests on it: only the control under the pointer shows hover.
+  const rowBox = await js('(() => { const r = ' + optionRow('trailingSlash') + '.getBoundingClientRect(); return { x: Math.round(r.left + 12), y: Math.round(r.top + 8), before: getComputedStyle(' + optionRow('trailingSlash') + ').backgroundColor }; })()');
+  try { win.webContents.debugger.attach('1.3'); } catch { /* already attached */ }
+  await win.webContents.debugger.sendCommand('Input.dispatchMouseEvent', { type: 'mouseMoved', x: rowBox.x, y: rowBox.y });
+  const rowHover = { before: rowBox.before, after: await js('getComputedStyle(' + optionRow('trailingSlash') + ').backgroundColor'), hovered: await js(optionRow('trailingSlash') + '.matches(":hover")') };
+  // A key press, then focus on a "?": keyboard focus (:focus-visible), so its tip shows. A hidden window takes no
+  // Tab from the system, so the key press is sent and focus moved the way Tab would.
+  // The hidden window is told it has focus (DevTools' focus emulation), so a sent key is a real keyboard press.
+  try { win.webContents.debugger.attach('1.3'); } catch { /* already attached */ }
+  await win.webContents.debugger.sendCommand('Emulation.setFocusEmulationEnabled', { enabled: true });
+  await js('(() => { const icon = document.querySelector("' + D + ' .prop-tip-icon"); const before = [...document.querySelectorAll("' + D + ' button, ' + D + ' input, ' + D + ' [tabindex]")].filter((e) => e.tabIndex >= 0 && (icon.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_PRECEDING)).pop(); (before || document.querySelector("' + D + ' .config-section-title")).focus(); return true; })()');
+  await win.webContents.debugger.sendCommand('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+  await win.webContents.debugger.sendCommand('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+  const keyboardTip = (await pollUntil({ what: 'keyboard tip', read: () => js('document.querySelectorAll(".prop-tip").length > 0'), until: Boolean })).kind === 'reached';
+  await js('document.activeElement && document.activeElement.blur(); true');
+  // The source line under the web address opens its file at the line, the dialog closed first.
+  const beforeLink = await js('window.configOpened.length');
+  await click(D + ' [data-option=site] .setting-trace-chip');
+  const sourceOpened = await seek('window.configOpened.slice(' + beforeLink + ')', (list) => list.length > 0);
+  const sourceClosed = await until('!document.querySelector("' + D + '")');
   // Server and preview: written another way; Experimental: a version gate.
   await click(P + ' .config-index-row[data-section=server]');
   await dialogOpen('server');
@@ -266,6 +285,49 @@ app.whenReady().then(async () => { try {
   await click(P + ' .config-result[data-result=fonts]');
   const link = await js('window.configOpened.slice()');
   await type(P + ' .config-search input', '');
+  // No Config dialog has a row that drills in (a chevron that opens a sub-panel, a nested group or a fold of one).
+  const drillIns = {};
+  for (const group of await js('[...document.querySelectorAll("' + P + ' .config-index-row")].map((r) => r.dataset.section)')) {
+    await click(P + ' .config-index-row[data-section=' + group + ']');
+    await dialogOpen(group);
+    drillIns[group] = await js('[...document.querySelectorAll("' + D + ' .config-section-body [aria-expanded], ' + D + ' .config-section-body .config-disclosure")].filter((e) => !e.matches(".config-more-head, .dd-trigger")).length');
+    await closeDialog();
+  }
+  // Languages: pick by native name, remove a tag, a custom code checked as a language tag.
+  await click(P + ' .config-index-row[data-section=i18n]');
+  await dialogOpen('i18n');
+  const pickLocale = async (query) => {
+    await click(D + ' .config-locale-add');
+    await until('document.querySelector(".dd-popup .dd-search") && true');
+    await type('.dd-popup .dd-search', query);
+    return steady('[...document.querySelectorAll(".dd-popup .dd-option:not(.dd-create)")].map((o) => o.querySelector(".dd-hint") && o.querySelector(".dd-hint").textContent).filter(Boolean)');
+  };
+  const byNative = await pickLocale('français');
+  await js('[...document.querySelectorAll(".dd-popup .dd-option")].find((o) => (o.querySelector(".dd-hint") || {}).textContent === "fr").click()');
+  const byCode = await pickLocale('pt-br');
+  await js('[...document.querySelectorAll(".dd-popup .dd-option")].find((o) => (o.querySelector(".dd-hint") || {}).textContent === "pt-BR").click()');
+  const tags = await steady('[...document.querySelectorAll("' + D + ' .config-locale-tag")].map((t) => t.dataset.locale)');
+  await js('document.querySelector("' + D + ' .config-locale-tag[data-locale=fr] .config-chip-remove").click()');
+  const afterRemove = await steady('[...document.querySelectorAll("' + D + ' .config-locale-tag")].map((t) => t.dataset.locale)');
+  await pickLocale('');
+  await js('document.querySelector(".dd-popup .dd-create").click()');
+  await until('document.querySelector(".dd-create-edit input") && true');
+  await type('.dd-create-edit input', 'english');
+  await js('document.querySelector(".dd-create-edit input").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); true');
+  const customError = await until('(() => { const e = document.querySelector(".dd-create-error"); return e && e.textContent; })()');
+  await type('.dd-create-edit input', 'gsw');
+  await js('document.querySelector(".dd-create-edit input").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); true');
+  const withCustom = await steady('[...document.querySelectorAll("' + D + ' .config-locale-tag")].map((t) => t.dataset.locale)');
+  const defaultOffered = await (async () => {
+    await click(D + ' [data-option="i18n.defaultLocale"] .dd-trigger');
+    await until('document.querySelector(".dd-popup .dd-option") && true');
+    const offered = await js('[...document.querySelectorAll(".dd-popup .dd-option")].map((o) => (o.querySelector(".dd-hint") || {}).textContent).filter(Boolean)');
+    await js('document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); true');
+    return offered;
+  })();
+  await shot('config-languages', D);
+  const locales = { byNative, byCode, tags, afterRemove, customError, withCustom, defaultOffered, pending: await js('(() => { const p = document.querySelector("' + D + ' .config-foot-pending"); return p ? p.textContent : ""; })()') };
+  await closeDialog();
   // The panel at the owner's three widths (280px the smallest): nothing scrolls sideways and no index summary wraps.
   // With CONFIG_SHOTS set, each width is kept, with every section's dialog, a search and a dropdown (the app has one,
   // dark theme: src/app/styles.css).
@@ -304,7 +366,7 @@ app.whenReady().then(async () => { try {
     }
   }
   await js('document.documentElement.dataset.theme = "dark"; true');
-  console.log('RESULT ' + JSON.stringify({ linked, focusInside, index, indexBorders, images, columns, drafted, review, batch, kept, afterReset, resetBatch, openedAt, dialogBorders, reopened, siteCode, rowCode, sectionCode, written, version, svgResults, found, byKey, byKeyOpen, marks, none, changedOnly, changedCount, look, narrow, link, fontResult, widths }));
+  console.log('RESULT ' + JSON.stringify({ linked, focusInside, index, indexBorders, images, columns, drafted, review, batch, kept, afterReset, resetBatch, openedAt, dialogBorders, reopened, siteCode, rowCode, written, version, svgResults, found, byKey, byKeyOpen, marks, none, changedOnly, changedCount, look, narrow, link, fontResult, widths, surface, closedFirst, quiet, rowFill, rowHover, keyboardTip, sourceOpened, sourceClosed, drillIns, locales }));
   win.destroy();
   app.exit(0);
   } catch (error) { console.log('RESULT ' + JSON.stringify({ error: String(error && error.stack || error), logs })); app.exit(0); }
@@ -376,13 +438,13 @@ app.whenReady().then(async () => { try {
       );
       const index = seen.index;
       check(
-        'the index: eleven sections, one row each (no separate Languages)',
-        index.length === 11 && !index.some((row) => row.section === 'i18n'),
+        'the index: thirteen small topics, one row each',
+        index.length === 13 && index.some((row) => row.section === 'i18n') && !index.some((row) => row.section === 'env'),
         JSON.stringify(index.map((row) => row.section)),
       );
       check(
         'each section row has its own distinct Central icon and a chevron',
-        index.every((row) => row.icon !== '' && row.chevron) && new Set(index.map((row) => row.icon)).size === 11,
+        index.every((row) => row.icon !== '' && row.chevron) && new Set(index.map((row) => row.icon)).size === 13,
         JSON.stringify(index.map((row) => row.icon)),
       );
       const row = (section) => index.find((each) => each.section === section) || {};
@@ -405,16 +467,11 @@ app.whenReady().then(async () => { try {
       check('the index draws no border', seen.indexBorders.length === 0, JSON.stringify(seen.indexBorders));
       const images = seen.images;
       check(
-        'Images leads with remote images, layout and fit, then its three rarer settings inline (too few to fold)',
-        JSON.stringify(images.lead) === JSON.stringify(['remoteImages', 'layoutFit', 'image.breakpoints', 'image.dangerouslyProcessSVG', 'image.service']),
+        'Images leads with its five common settings, each its own row, nothing to drill into',
+        JSON.stringify(images.lead) === JSON.stringify(['image.domains', 'image.remotePatterns', 'image.layout', 'image.responsiveStyles', 'image.objectFit']),
         JSON.stringify(images.lead),
       );
-      check(
-        'a cluster previews what it says in words',
-        images.previews[0] === 'Remote images from 2 sites' && images.previews[1] === 'Image layout: Constrained',
-        JSON.stringify(images.previews),
-      );
-      check('a fold over fewer than four settings is never drawn', images.more === undefined, JSON.stringify(images));
+      check('its four rarer settings fold under More options', images.more === 'false', JSON.stringify(images));
       check(
         'the app’s own dialog, named, no native select',
         images.role === 'dialog' && images.label === 'Images' && images.native === 0,
@@ -468,7 +525,56 @@ app.whenReady().then(async () => { try {
         JSON.stringify(code),
       );
       check('a row’s {} shows its code', typeof seen.rowCode === 'string' && seen.rowCode.includes("trailingSlash: 'always'"), String(seen.rowCode));
-      check('a section’s {} shows its code', typeof seen.sectionCode === 'string' && seen.sectionCode.includes('site: SITE_URL'), String(seen.sectionCode));
+      check('one way to the section’s code: the footer’s, no {} in the header', seen.surface.header === 0, JSON.stringify(seen.surface));
+      check('the dialog draws no focus ring of its own', seen.surface.dialog === 'none' && seen.surface.surface === 'none', JSON.stringify(seen.surface));
+      check(
+        'Open as code closes the dialog first, then opens the file at its line',
+        seen.closedFirst === true && seen.openedAt.some((entry) => entry.startsWith('file:astro.config.mjs@')),
+        JSON.stringify([seen.closedFirst, seen.openedAt]),
+      );
+      check(
+        'a dialog opens with no tip showing and focus not on a "?"; a value set in code has no box',
+        seen.quiet.tips === 0 && !seen.quiet.focusOnHelp && seen.quiet.codeBox === 'rgba(0, 0, 0, 0)',
+        JSON.stringify(seen.quiet),
+      );
+      check('a row keeps its background when a field in it has focus', seen.rowFill.before === seen.rowFill.after, JSON.stringify(seen.rowFill));
+      check(
+        'a row keeps its background under the pointer',
+        seen.rowHover.hovered && seen.rowHover.before === seen.rowHover.after,
+        JSON.stringify(seen.rowHover),
+      );
+      check('Tab to a "?" shows its tip', seen.keyboardTip === true);
+      check(
+        'the web address’s source line opens its file at the line, the dialog closed first',
+        seen.sourceClosed === true && seen.sourceOpened.some((entry) => /@\d/.test(entry)),
+        JSON.stringify(seen.sourceOpened),
+      );
+      check(
+        'no Config dialog has a row that drills in',
+        Object.values(seen.drillIns).every((count) => count === 0) && Object.keys(seen.drillIns).length === 13,
+        JSON.stringify(seen.drillIns),
+      );
+      const locales = seen.locales;
+      check(
+        'a language is found by its own name and by its code',
+        locales.byNative.includes('fr') && locales.byCode.includes('pt-BR'),
+        JSON.stringify(locales),
+      );
+      check(
+        'picked languages are tags in code order; a tag is removed',
+        JSON.stringify(locales.tags) === JSON.stringify(['fr', 'pt-BR']) && JSON.stringify(locales.afterRemove) === JSON.stringify(['pt-BR']),
+        JSON.stringify(locales),
+      );
+      check(
+        'a custom code is checked: a word is refused with a reason, a valid code is kept',
+        typeof locales.customError === 'string' && locales.customError.length > 0 && locales.withCustom.includes('gsw'),
+        JSON.stringify(locales),
+      );
+      check(
+        'the default language is chosen among the site’s languages',
+        JSON.stringify(locales.defaultOffered) === JSON.stringify(['gsw', 'pt-BR']),
+        JSON.stringify(locales.defaultOffered),
+      );
       check(
         'a row written another way is shown as written',
         seen.written && seen.written.brace && seen.written.value.includes('allowedHosts: true'),
@@ -481,8 +587,8 @@ app.whenReady().then(async () => { try {
       );
       check('Find a setting finds a rarer option', seen.svgResults.includes('image.dangerouslyProcessSVG'), JSON.stringify(seen.svgResults));
       check(
-        'a result opens its dialog at the row, marked (Images folds nothing: its three rarer settings show inline)',
-        seen.found && seen.found.found === 'true' && seen.found.more === 'none',
+        'a result opens its dialog with More options open at the row, marked',
+        seen.found && seen.found.found === 'true' && seen.found.more === 'true',
         JSON.stringify(seen.found),
       );
       check('a search finds an option by its key', JSON.stringify(seen.byKey) === JSON.stringify(['vite.build.cssTarget']), JSON.stringify(seen.byKey));

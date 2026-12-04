@@ -4,17 +4,6 @@ import type { MessageKey } from '../en/configSection';
 
 export const messages = {
   'configSection.close': 'Sluiten',
-  'configSection.cluster.bodyLimits': 'Groottelimieten voor verzoeken',
-  'configSection.cluster.browserTargets': 'Browserdoelen',
-  'configSection.cluster.buildOutput': 'Build-uitvoer',
-  'configSection.cluster.building': 'Build',
-  'configSection.cluster.codeBlocks': 'Codeblokken',
-  'configSection.cluster.dependencies': 'Afhankelijkheden',
-  'configSection.cluster.devServer': 'Dev-server',
-  'configSection.cluster.folders': 'Mappen',
-  'configSection.cluster.layoutFit': 'Layout en pasvorm',
-  'configSection.cluster.plugins': 'Plugins', // same
-  'configSection.cluster.remoteImages': 'Externe afbeeldingen',
   'configSection.done': 'Klaar',
   'configSection.inSection': 'In {section}', // same
   'configSection.more': 'Meer opties',

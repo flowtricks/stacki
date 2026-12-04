@@ -4,7 +4,7 @@
 // drawing.
 import type { ConfigIcon } from '../../../shared/properties/configOptions/configGroups';
 import { centralIcon } from '../../ui/central/CentralIcon';
-import { box, code, gauge, globe, image, lock, markdown, more, server, sparkle, variables } from '../../ui/central/centralGeometry';
+import { box, bubbleText, cloud, code, folder, gauge, globe, image, lock, markdown, more, server, sparkle } from '../../ui/central/centralGeometry';
 import type { ComponentType } from 'react';
 import type { IconProps } from '../../ui/IconBase';
 
@@ -12,13 +12,15 @@ export type ConfigIconComponent = ComponentType<Pick<IconProps, 'size'>>;
 
 export const CONFIG_ICON_COMPONENTS: Readonly<Record<ConfigIcon, ConfigIconComponent>> = {
   globe: centralIcon(globe),
+  bubbleText: centralIcon(bubbleText),
+  cloud: centralIcon(cloud),
+  folder: centralIcon(folder),
   box: centralIcon(box),
   server: centralIcon(server),
   image: centralIcon(image),
   markdown: centralIcon(markdown),
   gauge: centralIcon(gauge),
   lock: centralIcon(lock),
-  variables: centralIcon(variables),
   sparkle: centralIcon(sparkle),
   code: centralIcon(code),
   more: centralIcon(more),

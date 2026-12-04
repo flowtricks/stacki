@@ -8,7 +8,15 @@ import { digest, list, record } from '../../core/boundary';
 import type { Digest } from '../../core/brand';
 import type { Result } from '../../core/result';
 import type { ChangePreview } from '../siteSettings/changePreview';
-import { SITE_ERROR_CODES, type EnvNames, type ReadOnlySetting, type SiteBlock, type SiteImpact, type SiteIntegration } from '../siteSettings/siteSettingsContract';
+import {
+  SITE_ERROR_CODES,
+  type EnvNames,
+  type ReadOnlySetting,
+  type SiteBlock,
+  type SiteImpact,
+  type SiteIntegration,
+} from '../siteSettings/siteSettingsContract';
+import type { EnvSchema, ValidateSecrets } from '../envSchema';
 import { parseConfigOptionId, parseOptionValue } from './configCatalog';
 import { CONFIG_OPTIONS_LIMITS } from './configOptionsLimits';
 import type { ConfigLiteral } from './optionTypes';
@@ -55,6 +63,10 @@ export interface ConfigOptionsState {
   readonly plugins: PluginList;
   /** Names in `env.schema`; read-only. */
   readonly envNames: EnvNames;
+  /** `env.schema` per variable, for the Secrets screen's .env list (its one home, settingHomes.ts). */
+  readonly envSchema: EnvSchema;
+  /** `env.validateSecrets`, the Secrets screen's "Check secrets on start". */
+  readonly validateSecrets: ValidateSecrets;
 }
 
 export const CONFIG_ERROR_CODES = [...SITE_ERROR_CODES, 'read-only', 'newer-astro'] as const;

@@ -44,39 +44,43 @@ robots.txt, Sitemap and Roles), so nothing there duplicates.
 | Web address | astro.config `site` | Site > Basics; Config > Site and URLs; Sitemap setup (only when unset) | yes | Config > Site and URLs. Sitemap setup keeps its one-time fill as a prerequisite. robots.txt's "Set address" opens Config there |
 | Base path | `base` | Site > Basics; Config > Site and URLs | yes | Config > Site and URLs |
 | Ending slash | `trailingSlash` | Site > Basics; Config > Site and URLs | yes | Config > Site and URLs |
-| Languages, default language, default language in addresses | `i18n.locales`, `i18n.defaultLocale`, `i18n.routing.prefixDefaultLocale` | Site > Basics; Config > Languages | yes | Config > Site and URLs ("Site languages"), and the rest of `i18n` (routing, fallbacks, domains) under its "More options": the separate Languages section is gone |
-| Page files | `build.format` | Site > More options; Config > Build and output | yes | Config > Build and output |
-| Stylesheets in the page | `build.inlineStylesheets` | Site > More options; Config > Build and output | yes | Config > Build and output |
+| Languages, default language, default language in addresses | `i18n.locales`, `i18n.defaultLocale`, `i18n.routing.prefixDefaultLocale` | Site > Basics; Config > Languages | yes | Config > Languages, with the rest of `i18n` (routing, fallbacks, domains): every language setting in one short dialog, picked by name |
+| Page files | `build.format` | Site > More options; Config > Build and output | yes | Config > Site and URLs |
+| Stylesheets in the page | `build.inlineStylesheets` | Site > More options; Config > Build and output | yes | Config > Building |
 | Image domains | `image.domains` | Site > More options; Config > Images | yes | Config > Images |
 | Image layout, responsive image styles | `image.layout`, `image.responsiveStyles` | Site > More options; Config > Images | yes | Config > Images |
 | Load links ahead | `prefetch` | Site > More options; Config > Prefetch | yes | Config > Prefetch |
 | Preview port, open preview on other devices, Astro toolbar | `server.port`, `server.host`, `devToolbar.enabled` | Site > More options; Config > Server and preview | yes | Config > Server and preview |
 | Check where forms come from | `security.checkOrigin` | Site > More options; Config > Security | yes | Config > Security |
-| Hosting mode | `output` | Site > Hosting (editable); Config (read-only) | yes | Config > Build and output, its own reviewed row |
-| Hosting adapter | `adapter` | Site > Hosting; Config (read-only); Page settings "Add a server adapter" (only when none) | yes | Config > Build and output, its own reviewed row; Page settings' add stays as a prerequisite |
-| Add-ons (options, removal) | `integrations` | Site > Hosting and add-ons; Config (names only) | yes | Config > Build and output, its own reviewed row |
+| Hosting mode | `output` | Site > Hosting (editable); Config (read-only) | yes | Config > Hosting, its own reviewed row |
+| Hosting adapter | `adapter` | Site > Hosting; Config (read-only); Page settings "Add a server adapter" (only when none) | yes | Config > Hosting, its own reviewed row; Page settings' add stays as a prerequisite |
+| Add-ons (options, removal) | `integrations` | Site > Hosting and add-ons; Config (names only) | yes | Config > Hosting, its own reviewed row |
 | Add-ons (adding one) | `integrations` + package.json | Packages "Switch it on"; Sitemap setup | prerequisite | Packages (and Sitemap setup) add; Config edits and removes |
 | Sitemap options | `integrations[@astrojs/sitemap]` options | Sitemap; Site's add-on option controls | yes | Sitemap only; Config's add-on row shows them read-only with "Open Sitemap" |
 | Redirects | `redirects` | Redirects; Site (count + link); Config (read-only row, "Redirects > Astro decides") | yes | Redirects only; Config has no row, its search links there |
 | Fonts | `fonts` | Fonts; Config > Other options (read-only "set in code") | yes | Fonts only; Config has no row, its search links there |
-| Environment variable names | `env.schema` | Site (read-only); Config > Environment variables (read-only) | shown twice, edited nowhere | Config > Environment variables (read-only) |
+| Environment variables (declared) | `env.schema` | Site (read-only); Config > Environment variables (read-only) | shown twice, edited nowhere | Settings > Secrets: each .env row says what the schema declares; declared variables missing from the file are flagged |
+| Check secrets on start | `env.validateSecrets` | Config > Environment variables | no | Settings > Secrets, one switch |
 | Published site URL | `.stacki/publish.json` `publishedSite.url` | Publish settings | no (another file, another meaning: where the site was published) | unchanged; see Decisions to review |
 | Source folder | `srcDir` | Config; Folders (read-only) | no (Folders only shows it) | unchanged |
 | Interface language | localStorage `stacki.locale` | App Settings | no (Stacki's language, not the site's) | unchanged |
 
-Counts: 13 panels audited; 23 settings appeared in more than one place; 19 were real duplicates (two places could
+Counts: 13 panels audited; 24 settings appeared in more than one place or moved home; 19 were real duplicates (two places could
 edit the same key), 3 were one-time prerequisites, 1 was shown twice but edited nowhere. All now have one home.
 
 ## What moved
 
 - Settings > Site is gone: its view, its rail and Settings-list entry, its ⌥W chord, its IPC channels (`site:read`,
   `:preview`, `:change`, `:revert`, `:readSource`, `:saveSource`) and its service. Its unique pieces moved into Config:
-  the basics lead "Site and URLs", the Hosting and Add-ons rows lead "Build and output", and the review's address
+  the basics are "Site and URLs", its Hosting and Add-ons rows are "Hosting", and the review's address
   examples and "Worth a look" files now show in Config's review.
 - Config no longer draws `fonts` or `redirects`; "Find a setting" lists them with "In Fonts" / "In Redirects" and opens
   that panel.
-- Compress HTML and the component style method moved from "Site and URLs" to "Build and output": they are how the build
-  writes pages, not where the site lives.
+- Config is small topics (owner feedback, 2026-12-03): Site and URLs, Languages, Hosting, Folders, Building, Server and
+  preview, Images, Markdown and MDX, Prefetch, Security, Experimental, Vite and Other options; each dialog is one row
+  per option, with no sub-groups or rows that drill in.
+- The Environment variables section is gone: `env.schema` and `env.validateSecrets` live on the Secrets screen with the
+  .env values; Config's search finds them and opens Secrets.
 - A "More options" fold hides at least four settings (`MORE_OPTIONS_FIELDS_MIN`), else its settings show inline; a
   lone setting is never a line to open first.
 

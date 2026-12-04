@@ -37,6 +37,9 @@ import InfoHint from '../../ui/InfoHint';
 import { cachedSecretsListing, secretsCacheKey, secretsListingCache } from './secretsCache';
 import { SecretsUnavailableError, applySecretsChange, ignoreSecretsFile, listSecrets, readSecret } from './secretsBridge';
 import { SECRET_MASK, SECRET_NAME_EXAMPLE, VALUE_KIB_MAX, nameProblem, problemKey, valueProblem, type DraftProblem } from './secretsModel';
+import { fieldNamed, missingFromFile, type EnvField } from '../../../shared/properties/envSchema';
+import type { EnvSchemaHost } from '../../lib/envSchemaHost';
+import { MissingRow, SchemaInCode, SchemaTag, useEnvSettings, ValidateSecretsSwitch } from './SecretsSchema';
 import './projectSettings.css';
 
 type ListingState =
@@ -72,23 +75,30 @@ interface FileChoice {
   readonly file: SecretsFileName;
 }
 
-export default function SecretsTab({ projectPath }: { readonly projectPath: string }) {
+export default function SecretsTab({ projectPath, envSchema }: { readonly projectPath: string; readonly envSchema?: EnvSchemaHost | undefined }) {
   const [choice, setChoice] = useState<FileChoice>({ projectPath, file: SECRETS_FILE_DEFAULT });
   const file = choice.projectPath === projectPath ? choice.file : SECRETS_FILE_DEFAULT;
-  return <SecretsFileView key={file} projectPath={projectPath} file={file} onFileChange={(next) => setChoice({ projectPath, file: next })} />;
+  return (
+    <SecretsFileView key={file} projectPath={projectPath} file={file} envSchema={envSchema} onFileChange={(next) => setChoice({ projectPath, file: next })} />
+  );
 }
 
 function SecretsFileView({
   projectPath,
   file,
+  envSchema,
   onFileChange,
 }: {
   readonly projectPath: string;
   readonly file: SecretsFileName;
+  /** astro.config's declarations and "Check secrets on start"; absent where there is no config to read. */
+  readonly envSchema: EnvSchemaHost | undefined;
   readonly onFileChange: (file: SecretsFileName) => void;
 }) {
   const translate = useTranslate();
   const { state, replace, reload } = useListing(projectPath, file);
+  const env = useEnvSettings(envSchema);
+  const schema = env.settings?.schema;
   // Every message that names the env file fills `{file}` from here.
   const named = { file };
   const [revealed, setRevealed] = useState<Revealed>(NO_REVEALED);
@@ -342,6 +352,7 @@ function SecretsFileView({
               key={entry.index}
               file={file}
               entry={entry}
+              field={schema === undefined ? undefined : fieldNamed(schema, entry.name)}
               shown={revealed.get(entry.index)}
               onToggle={() => (revealed.has(entry.index) ? hide(entry.index) : void show(entry.index))}
               onEdit={() => void beginEdit(entry)}
@@ -349,7 +360,23 @@ function SecretsFileView({
             />
           ),
         )}
+        {schema !== undefined &&
+          missingFromFile(
+            schema,
+            listing.entries.map((entry) => entry.name),
+          ).map((field) => (
+            <MissingRow key={field.name} field={field} file={file} onAdd={() => setDraft({ kind: 'add', name: field.name, value: '', problem: undefined })} />
+          ))}
       </div>
+      {schema?.kind === 'code' && <SchemaInCode onOpen={envSchema?.openSchema} />}
+      {env.settings !== undefined && (
+        <ValidateSecretsSwitch
+          settings={env.settings}
+          onChange={(on) => {
+            void envSchema?.setValidateSecrets(on).then(env.reload);
+          }}
+        />
+      )}
       <NoticeToast
         message={listing.invalidLines > 0 ? translate('settings.secrets.invalidLines', { count: listing.invalidLines, file }) : undefined}
         kind="warning"
@@ -442,6 +469,7 @@ function SecretSkeletonRow({ widthPercent }: { readonly widthPercent: number }) 
 function SecretRow({
   file,
   entry,
+  field,
   shown,
   onToggle,
   onEdit,
@@ -449,6 +477,8 @@ function SecretRow({
 }: {
   readonly file: SecretsFileName;
   readonly entry: SecretSummary;
+  /** What astro.config declares for this variable, shown as a quiet tag after its name. */
+  readonly field: EnvField | undefined;
   readonly shown: string | undefined;
   readonly onToggle: () => void;
   readonly onEdit: () => void;
@@ -470,6 +500,7 @@ function SecretRow({
         }
       >
         {entry.name}
+        {field !== undefined && <SchemaTag field={field} />}
       </span>
       {entry.multiline ? (
         <span className="secrets-value secrets-value-static" title={translate('settings.secrets.multiline', named)}>

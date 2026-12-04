@@ -1,29 +1,24 @@
 // What each Config section's dialog shows first and what it keeps under "More options" (docs/config-options.md).
 // Owner feedback (2026-12-02): a section drawn as a dozen labelled controls was "still pretty busy and complex", so
-// a dialog leads with the few settings most sites change and folds the rest. Options that belong together (the
-// image domains and address patterns, the four image layout options, Vite's two browser targets) form one cluster,
-// drawn as one row with a plain-words preview that opens into its controls. Every option of a group is reachable
+// a dialog leads with the few settings most sites change and folds the rest; owner feedback (2026-12-03): dialogs
+// held too much, so topics are small (Languages, Hosting, Folders and Building are sections of their own) and a
+// dialog is one row per option, with no sub-group headings or folds inside it. Every option of a group is reachable
 // exactly once: an option of the catalog not named here (a newer Astro's, an uncurated one) joins "More options" on
 // its own, so no option can be hidden by this list. The one exception is an option another panel owns (fonts,
 // redirects: settingHomes.ts): no section draws it, because a setting is edited in one place only.
 import { assert } from '../../core/assert';
-import type { MessageKey } from '../i18n/messageRef';
 import { isConfigHomed } from '../settingHomes';
 import { CONFIG_OPTIONS } from './configCatalog';
 import { CONFIG_GROUPS, type ConfigGroupId } from './configGroups';
 
 /**
- * One row of a section: a single option, or a named cluster of options. A `fold` cluster is one row with a preview in
- * words that opens into its options; a `group` is a plain heading over its options, always shown, on the dialog's own
- * surface (no fill, no card): for settings a designer changes together and reads at once (the site's languages).
+ * One row of a section: one option. Owner feedback (2026-12-03): a dialog holds no sub-group headings or folds of its
+ * own, so a topic that needs them is split into its own section instead.
  */
 export interface ConfigCluster {
-  /** The single option's id, or the cluster's own name for tests and requests. */
+  /** The option's id. */
   readonly id: string;
-  /** A cluster's name; undefined for a single option (its row carries the option's own label). */
-  readonly label: MessageKey | undefined;
-  readonly options: readonly string[];
-  readonly display: 'fold' | 'group';
+  readonly options: readonly [string];
 }
 
 export interface ConfigSection {
@@ -48,9 +43,7 @@ export const MORE_OPTIONS_FIELDS_MIN = 4;
 /** Sections whose "More options" may hide fewer than `MORE_OPTIONS_FIELDS_MIN` settings, and why. None today. */
 export const SMALL_FOLD_REASONS: Readonly<Partial<Record<ConfigGroupId, string>>> = {};
 
-const one = (id: string): ConfigCluster => ({ id, label: undefined, options: [id], display: 'fold' });
-const cluster = (id: string, label: MessageKey, options: readonly string[]): ConfigCluster => ({ id, label, options, display: 'fold' });
-const group = (id: string, label: MessageKey, options: readonly string[]): ConfigCluster => ({ id, label, options, display: 'group' });
+const one = (id: string): ConfigCluster => ({ id, options: [id] });
 
 interface SectionSpec {
   readonly primary: readonly ConfigCluster[];
@@ -59,99 +52,82 @@ interface SectionSpec {
 
 // Chosen by what a site owner changes first (Astro's docs and the starter templates set these), not by schema order.
 const SPECS: Readonly<Record<ConfigGroupId, SectionSpec>> = {
-  // The old Site screen's basics lead: the web address, the base path, the ending slash and the site's languages.
-  site: {
+  // Where the site lives and how its addresses look (the old Site screen's basics, and how page files are named).
+  site: { primary: [one('site'), one('base'), one('trailingSlash'), one('build.format')], more: [] },
+  // Every language setting, in one place.
+  i18n: {
     primary: [
-      one('site'),
-      one('base'),
-      one('trailingSlash'),
-      group('languages', 'site.section.languages', ['i18n.locales', 'i18n.defaultLocale', 'i18n.routing.prefixDefaultLocale']),
+      one('i18n.locales'),
+      one('i18n.defaultLocale'),
+      one('i18n.routing.prefixDefaultLocale'),
+      one('i18n.routing.redirectToDefaultLocale'),
+      one('i18n.routing.fallbackType'),
     ],
-    // How addresses carry the languages: rarer, and only for a site with several.
-    more: [one('i18n.routing.redirectToDefaultLocale'), one('i18n.routing.fallbackType'), one('i18n.fallback'), one('i18n.domains')],
+    more: [one('i18n.fallback'), one('i18n.domains')],
   },
-  // The hosting mode, the adapter and the add-ons are drawn by their own rows (the old Site screen's Hosting and
-  // add-ons group), each change reviewed and written on its own.
-  build: {
-    primary: [one('output'), one('adapter'), one('integrations'), one('build.format'), one('build.inlineStylesheets')],
-    more: [
-      cluster('folders', 'configSection.cluster.folders', ['outDir', 'publicDir', 'srcDir', 'cacheDir', 'build.assets', 'root']),
-      cluster('building', 'configSection.cluster.building', ['build.concurrency', 'build.redirects', 'prerenderConflictBehavior']),
-      one('compressHTML'),
-      one('scopedStyleStrategy'),
-    ],
+  // How the site runs: each row reviews and writes its own change.
+  hosting: { primary: [one('output'), one('adapter'), one('integrations')], more: [] },
+  folders: {
+    primary: [one('outDir'), one('publicDir'), one('srcDir'), one('build.assets'), one('cacheDir')],
+    more: [one('root')],
+  },
+  building: {
+    primary: [one('build.inlineStylesheets'), one('compressHTML'), one('scopedStyleStrategy'), one('build.concurrency'), one('build.redirects')],
+    more: [one('prerenderConflictBehavior')],
   },
   server: {
     primary: [one('server.port'), one('server.host'), one('server.open'), one('devToolbar.enabled')],
     more: [one('devToolbar.placement'), one('server.allowedHosts'), one('server.headers')],
   },
   images: {
-    primary: [
-      cluster('remoteImages', 'configSection.cluster.remoteImages', ['image.domains', 'image.remotePatterns']),
-      cluster('layoutFit', 'configSection.cluster.layoutFit', ['image.layout', 'image.responsiveStyles', 'image.objectFit', 'image.objectPosition']),
-    ],
-    more: [one('image.breakpoints'), one('image.dangerouslyProcessSVG'), one('image.service')],
+    primary: [one('image.domains'), one('image.remotePatterns'), one('image.layout'), one('image.responsiveStyles'), one('image.objectFit')],
+    more: [one('image.objectPosition'), one('image.breakpoints'), one('image.dangerouslyProcessSVG'), one('image.service')],
   },
   markdown: {
     primary: [
       one('markdown.gfm'),
       one('markdown.smartypants'),
-      cluster('codeBlocks', 'configSection.cluster.codeBlocks', ['markdown.shikiConfig.theme', 'markdown.shikiConfig.wrap']),
+      one('markdown.shikiConfig.theme'),
+      one('markdown.shikiConfig.wrap'),
+      one('markdown.syntaxHighlight'),
     ],
-    more: [one('markdown.syntaxHighlight'), cluster('markdownPlugins', 'configSection.cluster.plugins', ['markdown.remarkPlugins', 'markdown.rehypePlugins'])],
+    more: [one('markdown.remarkPlugins'), one('markdown.rehypePlugins')],
   },
   prefetch: { primary: [one('prefetch')], more: [] },
   security: {
     primary: [one('security.checkOrigin'), one('security.csp')],
-    more: [
-      cluster('bodyLimits', 'configSection.cluster.bodyLimits', ['security.actionBodySizeLimit', 'security.serverIslandBodySizeLimit']),
-      one('security.allowedDomains'),
-    ],
+    more: [one('security.actionBodySizeLimit'), one('security.serverIslandBodySizeLimit'), one('security.allowedDomains')],
   },
-  env: { primary: [one('env.schema'), one('env.validateSecrets')], more: [] },
   experimental: {
     primary: [one('experimental.clientPrerender'), one('experimental.incrementalBuild'), one('experimental.parallelPrerender')],
     more: [],
   },
   vite: {
-    primary: [
-      cluster('browserTargets', 'configSection.cluster.browserTargets', ['vite.build.target', 'vite.build.cssTarget']),
-      one('vite.build.minify'),
-      one('vite.resolve.alias'),
-    ],
+    primary: [one('vite.build.target'), one('vite.build.cssTarget'), one('vite.build.minify'), one('vite.resolve.alias')],
     more: [
-      cluster('buildOutput', 'configSection.cluster.buildOutput', [
-        'vite.build.sourcemap',
-        'vite.build.cssMinify',
-        'vite.build.cssCodeSplit',
-        'vite.build.assetsInlineLimit',
-        'vite.build.chunkSizeWarningLimit',
-        'vite.build.reportCompressedSize',
-      ]),
-      cluster('devServer', 'configSection.cluster.devServer', ['vite.server.allowedHosts', 'vite.server.proxy', 'vite.css.devSourcemap']),
+      one('vite.build.sourcemap'),
+      one('vite.build.cssMinify'),
+      one('vite.build.cssCodeSplit'),
+      one('vite.build.assetsInlineLimit'),
+      one('vite.build.chunkSizeWarningLimit'),
+      one('vite.build.reportCompressedSize'),
+      one('vite.server.allowedHosts'),
+      one('vite.server.proxy'),
+      one('vite.css.devSourcemap'),
       one('vite.css.transformer'),
-      cluster('dependencies', 'configSection.cluster.dependencies', [
-        'vite.optimizeDeps.include',
-        'vite.optimizeDeps.exclude',
-        'vite.ssr.noExternal',
-        'vite.ssr.external',
-      ]),
+      one('vite.optimizeDeps.include'),
+      one('vite.optimizeDeps.exclude'),
+      one('vite.ssr.noExternal'),
+      one('vite.ssr.external'),
       one('vite.plugins'),
     ],
   },
   more: { primary: [], more: [] },
 };
 
-// Keeps only the options the catalog has in this group: a cluster left with none is dropped, so an Astro without an
-// option draws no empty row.
+// Keeps only the options the catalog has in this group, so an Astro without an option draws no empty row.
 function present(clusters: readonly ConfigCluster[], inGroup: ReadonlySet<string>): readonly ConfigCluster[] {
-  return clusters.flatMap((each) => {
-    const options = each.options.filter((id) => inGroup.has(id));
-    if (options.length === 0) {
-      return [];
-    }
-    return [options.length === 1 && each.label !== undefined ? one(options[0] ?? each.id) : { ...each, options }];
-  });
+  return clusters.filter((each) => inGroup.has(each.id));
 }
 
 function buildSection(group: ConfigGroupId): ConfigSection {

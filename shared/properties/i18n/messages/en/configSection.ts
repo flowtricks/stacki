@@ -6,17 +6,6 @@ import type { CatalogOf } from '../../../../core/i18n/catalog';
 
 export const messages = {
   'configSection.close': 'Close',
-  'configSection.cluster.bodyLimits': 'Request size limits',
-  'configSection.cluster.browserTargets': 'Browser targets',
-  'configSection.cluster.buildOutput': 'Build output',
-  'configSection.cluster.building': 'Building',
-  'configSection.cluster.codeBlocks': 'Code blocks',
-  'configSection.cluster.dependencies': 'Dependencies',
-  'configSection.cluster.devServer': 'Dev server',
-  'configSection.cluster.folders': 'Folders',
-  'configSection.cluster.layoutFit': 'Layout and fit',
-  'configSection.cluster.plugins': 'Plugins',
-  'configSection.cluster.remoteImages': 'Remote images',
   'configSection.done': 'Done',
   'configSection.inSection': 'In {section}',
   'configSection.more': 'More options',

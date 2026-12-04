@@ -4,17 +4,6 @@ import type { MessageKey } from '../en/configSection';
 
 export const messages = {
   'configSection.close': 'बंद करें',
-  'configSection.cluster.bodyLimits': 'अनुरोध आकार की सीमाएँ',
-  'configSection.cluster.browserTargets': 'ब्राउज़र लक्ष्य',
-  'configSection.cluster.buildOutput': 'बिल्ड आउटपुट',
-  'configSection.cluster.building': 'बिल्ड',
-  'configSection.cluster.codeBlocks': 'कोड ब्लॉक',
-  'configSection.cluster.dependencies': 'डिपेंडेंसी',
-  'configSection.cluster.devServer': 'डेव सर्वर',
-  'configSection.cluster.folders': 'फ़ोल्डर',
-  'configSection.cluster.layoutFit': 'लेआउट और फ़िट',
-  'configSection.cluster.plugins': 'प्लगइन',
-  'configSection.cluster.remoteImages': 'रिमोट इमेज',
   'configSection.done': 'हो गया',
   'configSection.inSection': '{section} में',
   'configSection.more': 'और विकल्प',

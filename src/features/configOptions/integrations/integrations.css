@@ -1,5 +1,6 @@
-/* The Add-ons row's blocks: one quiet fill per add-on, its options as small label-over-value rows, code highlighted
-   inline. Fills, never borders; everything wraps in the Settings panel's width. */
+/* The Add-ons row: one plain row per add-on on the dialog's surface (mark, name, a compact action at the row's end),
+   its options as small label-over-value lines under it, code highlighted inline. No box, no border; everything wraps
+   in the panel's width. */
 .site-addon-list-blocks {
   display: flex;
   flex-direction: column;
@@ -9,11 +10,11 @@
 .site-addon {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
   min-width: 0;
-  padding: 6px 8px;
-  border-radius: 6px;
-  background: var(--bg-input);
+}
+.site-addon-option {
+  padding-inline-start: 26px;
 }
 .site-addon-head {
   display: flex;

@@ -6,26 +6,26 @@
 // section" drafts every option set here back to Astro's default. "Open as code" opens astro.config at the section's
 // first written line. A dialog opened by "Find a setting" opens the cluster or fold that holds the option, scrolls
 // to it and marks it. The footer stays put while the body scrolls.
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { CONFIG_GROUP_WORDS } from '../../../shared/properties/configOptions/configGroups';
 import { placeOfOption, type ConfigCluster as ConfigClusterSpec, type ConfigSection } from '../../../shared/properties/configOptions/configSections';
 import type { ConfigOptionsState } from '../../../shared/properties/configOptions/configOptionsContract';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import type { ConfigOtherView } from '../../lib/configOptionsHost';
-import { CodeBlock, CodeInline } from '../../ui/CodeBlock';
+import { CodeInline } from '../../ui/CodeBlock';
 import { BracesIcon, ChevronDownIcon, ChevronRightIcon, CloseIcon } from '../../ui/Icons';
 import Popup from '../../ui/Popup';
 import { SettingsIconAction } from '../../ui/settingsList/SettingsRowParts';
 import TipAnchor from '../../ui/TipAnchor';
 import { addressPreview } from './configAddress';
-import { ConfigCluster } from './ConfigCluster';
+import { ConfigRow } from './ConfigRow';
 import type { ConfigOwnRows } from './ConfigOwnRow';
 import type { ControlProps } from './ConfigControls';
 import { sectionResets } from './configDraft';
 import { CONFIG_ICON_COMPONENTS } from './configIcons';
-import { groupCode, isChanged, type ConfigRowModel } from './configModel';
+import { isChanged, type ConfigRowModel } from './configModel';
 import { sectionRows } from './configSummary';
-import { CodeBraceButton } from '../../ui/CodeBraceButton';
+import { SettingTraceContext, type SettingTraceHost } from '../../lib/settingTraceHost';
 
 export interface ConfigSectionDialogProps {
   readonly section: ConfigSection;
@@ -48,13 +48,46 @@ export interface ConfigSectionDialogProps {
   readonly onClose: () => void;
 }
 
-/** The clusters first shown open: the one holding the focused option. */
-function firstOpen(section: ConfigSection, focus: string | undefined): { readonly clusters: ReadonlySet<string>; readonly more: boolean } {
-  const place = focus === undefined ? undefined : placeOfOption(section.group, focus);
-  if (place === undefined) {
-    return { clusters: new Set(), more: false };
+/**
+ * Closes the dialog, then runs `open` once it is gone: the dialog hands focus back as it closes, so the code window
+ * opened after it keeps focus and shows its marked lines on top.
+ */
+function closeThen(close: () => void, open: () => void): void {
+  close();
+  window.setTimeout(open, 0);
+}
+
+/** The settings trace with every open closing the dialog first; reading the trace is unchanged. */
+function closingTraceHost(host: SettingTraceHost | undefined, close: () => void): SettingTraceHost | undefined {
+  if (host === undefined) {
+    return undefined;
   }
-  return { clusters: new Set([place.cluster.id]), more: place.inMore };
+  return { ...host, open: (file, at) => closeThen(close, () => host.open(file, at)) };
+}
+
+/** The own rows' hosts with an add-on's "open at its lines" closing the dialog first. */
+function closingOwnRows(own: ConfigOwnRows, close: () => void): ConfigOwnRows {
+  const integrations = own.integrations;
+  const openFile = integrations?.openFile;
+  if (integrations === undefined || openFile === undefined) {
+    return own;
+  }
+  return { ...own, integrations: { ...integrations, openFile: (file, at) => closeThen(close, () => openFile(file, at)) } };
+}
+
+/** The site's languages as drafted (`i18n.locales`), for the pickers that choose among them. */
+function localesOf(rows: ReadonlyMap<string, ConfigRowModel>): readonly string[] {
+  const view = rows.get('i18n.locales')?.view;
+  if (view?.state !== 'value' || !Array.isArray(view.value)) {
+    return [];
+  }
+  return view.value.flatMap((item: unknown) => (typeof item === 'string' ? [item] : []));
+}
+
+/** Whether "More options" starts open: when the dialog opens at an option inside it. */
+function moreAtFirst(section: ConfigSection, focus: string | undefined): boolean {
+  const place = focus === undefined ? undefined : placeOfOption(section.group, focus);
+  return place?.inMore === true;
 }
 
 export function ConfigSectionDialog(props: ConfigSectionDialogProps) {
@@ -63,21 +96,26 @@ export function ConfigSectionDialog(props: ConfigSectionDialogProps) {
   const words = CONFIG_GROUP_WORDS[section.group];
   const Icon = CONFIG_ICON_COMPONENTS[words.icon];
   const title = translate(words.label);
-  const [opened] = useState(() => firstOpen(section, props.focus));
-  const [openClusters, setOpenClusters] = useState<ReadonlySet<string>>(opened.clusters);
   // A section without settings to lead with (Other options) shows its list straight away.
-  const [moreOpen, setMoreOpen] = useState(opened.more || section.primary.length === 0);
-  const [codeOn, setCodeOn] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(() => moreAtFirst(section, props.focus) || section.primary.length === 0);
   const body = useRef<HTMLDivElement>(null);
+  // Every way to code from inside the dialog (a row's `{}`, a value's source line, an add-on's lines, the footer's
+  // "Open as code") closes the dialog first, so the code window opens on top with its line marked and keeps focus.
+  const traceHost = useContext(SettingTraceContext);
+  const closingTrace = useMemo(() => closingTraceHost(traceHost, props.onClose), [traceHost, props.onClose]);
+  const openCodeThen = props.openCode === undefined ? undefined : (ids: readonly string[]): void => closeThen(props.onClose, () => props.openCode?.(ids));
+  const own = useMemo(() => closingOwnRows(props.own, props.onClose), [props.own, props.onClose]);
   const all = sectionRows(rows, section);
   const resets = props.editable ? sectionResets(all) : [];
   const rowsOf = (cluster: ConfigClusterSpec): readonly ConfigRowModel[] => cluster.options.flatMap((id) => rows.get(id) ?? []);
   const moreChanged = section.more.flatMap(rowsOf).filter((row) => isChanged(row.view)).length;
   // "Site and URLs" shows what its settings make of a page's address, drafted edits included.
   const address = section.group === 'site' ? addressPreview(rows) : undefined;
+  const chosenLocales = localesOf(rows);
 
   useEffect(() => {
-    // Opened at an option: bring its row into view once drawn. The mark itself fades by CSS.
+    // Opened at an option: bring its row into view once drawn. The mark itself fades by CSS. First focus is the
+    // first real control (Popup.tsx), never a "?".
     const focus = props.focus;
     if (focus !== undefined) {
       const row = [...(body.current?.querySelectorAll<HTMLElement>('[data-option]') ?? [])].find((each) => each.dataset['option'] === focus);
@@ -85,32 +123,22 @@ export function ConfigSectionDialog(props: ConfigSectionDialogProps) {
     }
   }, [props.focus]);
 
-  const cluster = (each: ConfigClusterSpec) => (
-    <ConfigCluster
-      key={each.id}
-      cluster={each}
-      rows={rowsOf(each)}
-      open={openClusters.has(each.id)}
-      onToggle={() => {
-        const next = new Set(openClusters);
-        if (next.has(each.id)) {
-          next.delete(each.id);
-        } else {
-          next.add(each.id);
-        }
-        setOpenClusters(next);
-      }}
-      found={props.focus}
-      row={(row) => ({
-        state: props.state,
-        editable: props.editable,
-        propose: props.propose,
-        openCode: props.openCode === undefined ? undefined : () => props.openCode?.([row.option.id]),
-        openView: props.openView,
-        own: props.own,
-      })}
-    />
-  );
+  // One row per option: a dialog has no sub-groups of its own.
+  const cluster = (each: ConfigClusterSpec) =>
+    rowsOf(each).map((row) => (
+      <ConfigRow
+        key={row.option.id}
+        row={row}
+        found={props.focus === row.option.id}
+        state={props.state}
+        editable={props.editable}
+        propose={props.propose}
+        openCode={openCodeThen === undefined ? undefined : () => openCodeThen([row.option.id])}
+        openView={props.openView}
+        own={own}
+        chosenLocales={chosenLocales}
+      />
+    ));
 
   return (
     <Popup className="modal config-section-dialog" role="dialog" label={title} onClose={props.onClose}>
@@ -125,47 +153,37 @@ export function ConfigSectionDialog(props: ConfigSectionDialogProps) {
                 {title}
               </h2>
             </TipAnchor>
-            <CodeBraceButton label={translate(codeOn ? 'config.code.hide' : 'config.code.show')} pressed={codeOn} onClick={() => setCodeOn(!codeOn)} />
             <SettingsIconAction label={translate('configSection.close')} icon={<CloseIcon size={12} />} presence="always" onClick={close} />
           </div>
           <div ref={body} className="modal-body config-section-body">
-            {codeOn ? (
-              <CodeBlock
-                text={groupCode(all) ?? translate('config.groupCode.empty')}
-                language="typescript"
-                className="config-code config-group-code"
-                label={title}
-              />
-            ) : (
-              <>
-                {section.primary.map(cluster)}
-                {address !== undefined && (
-                  <div className="config-address-preview" data-address-preview="">
-                    <span className="config-address-preview-label">{translate('config.addressPreview')}</span>
-                    <CodeInline text={address} className="config-address-preview-value" />
+            <SettingTraceContext.Provider value={closingTrace}>
+              {section.primary.map(cluster)}
+              {address !== undefined && (
+                <div className="config-address-preview" data-address-preview="">
+                  <span className="config-address-preview-label">{translate('config.addressPreview')}</span>
+                  <CodeInline text={address} className="config-address-preview-value" />
+                </div>
+              )}
+              {section.more.length > 0 &&
+                (section.primary.length === 0 ? (
+                  section.more.map(cluster)
+                ) : (
+                  <div className="config-more" data-open={moreOpen ? 'true' : 'false'}>
+                    <button type="button" className="config-more-head" aria-expanded={moreOpen} onClick={() => setMoreOpen(!moreOpen)}>
+                      <span className="config-more-chevron" aria-hidden="true">
+                        {moreOpen ? <ChevronDownIcon size={12} /> : <ChevronRightIcon size={12} />}
+                      </span>
+                      {translate('configSection.more')}
+                      {moreChanged > 0 && <span className="settings-group-count">{moreChanged}</span>}
+                    </button>
+                    {moreOpen && <div className="config-more-body">{section.more.map(cluster)}</div>}
                   </div>
-                )}
-                {section.more.length > 0 &&
-                  (section.primary.length === 0 ? (
-                    section.more.map(cluster)
-                  ) : (
-                    <div className="config-more" data-open={moreOpen ? 'true' : 'false'}>
-                      <button type="button" className="config-more-head" aria-expanded={moreOpen} onClick={() => setMoreOpen(!moreOpen)}>
-                        <span className="config-more-chevron" aria-hidden="true">
-                          {moreOpen ? <ChevronDownIcon size={12} /> : <ChevronRightIcon size={12} />}
-                        </span>
-                        {translate('configSection.more')}
-                        {moreChanged > 0 && <span className="settings-group-count">{moreChanged}</span>}
-                      </button>
-                      {moreOpen && <div className="config-more-body">{section.more.map(cluster)}</div>}
-                    </div>
-                  ))}
-              </>
-            )}
+                ))}
+            </SettingTraceContext.Provider>
           </div>
           <div className="modal-footer config-section-foot">
-            {props.openCode !== undefined && (
-              <button type="button" className="config-foot-action" onClick={() => props.openCode?.(all.map((row) => row.option.id))}>
+            {openCodeThen !== undefined && (
+              <button type="button" className="config-foot-action" onClick={() => openCodeThen(all.map((row) => row.option.id))}>
                 <BracesIcon size={12} />
                 {translate('config.openCode')}
               </button>
