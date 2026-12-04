@@ -15,8 +15,16 @@ const { repoPath } = require('../../helpers/sources.js');
 const directory = repoPath('node_modules/.stacki-test/rule-path-picker');
 fs.mkdirSync(directory, { recursive: true });
 const output = `${directory}/bundle.cjs`;
+const entry = `${directory}/entry.js`;
+fs.writeFileSync(
+  entry,
+  [
+    `export { RulePathPicker, rulePathShown, CUSTOM_PATH } from ${JSON.stringify(repoPath('src/features/robots/RulePathPicker.tsx'))};`,
+    `export { SitePathPicker, sitePathChoices } from ${JSON.stringify(repoPath('src/ui/SitePathPicker.tsx'))};`,
+  ].join('\n'),
+);
 buildSync({
-  entryPoints: [repoPath('src/features/robots/RulePathPicker.tsx')],
+  entryPoints: [entry],
   outfile: output,
   bundle: true,
   platform: 'node',
@@ -41,7 +49,7 @@ dom.window.Element.prototype.scrollIntoView = function scrollIntoView() {};
 const React = require('react');
 const { createRoot } = require('react-dom/client');
 const { act } = React;
-const { RulePathPicker, rulePathShown, CUSTOM_PATH } = require(output);
+const { RulePathPicker, rulePathShown, CUSTOM_PATH, SitePathPicker, sitePathChoices } = require(output);
 
 const CHOICES = [
   { path: '/blog/', folder: true },
@@ -79,7 +87,7 @@ function choose(host, label) {
 
 test('picking a page or a folder writes its path; the folder is offered as everything in it', () => {
   const picker = mount('/about');
-  assert.equal(picker.host.querySelector('[data-robots-path-picker]').getAttribute('data-robots-path-picker'), 'choice');
+  assert.equal(picker.host.querySelector('[data-site-path-picker]').getAttribute('data-site-path-picker'), 'choice');
   assert.ok(picker.host.querySelector('input') === null, 'a listed page shows no text field');
   act(() => picker.host.querySelector('.dd-trigger').click());
   const folder = [...document.querySelectorAll('.dd-popup [role="option"]')].find((each) => each.textContent.startsWith('/blog/'));
@@ -99,7 +107,46 @@ test('Custom opens a field on the current path and writes nothing until the fiel
   assert.deepEqual(picker.written, [], 'choosing Custom writes nothing');
   picker.unmount();
   const custom = mount('/*.pdf$');
-  assert.equal(custom.host.querySelector('[data-robots-path-picker]').getAttribute('data-robots-path-picker'), 'custom');
+  assert.equal(custom.host.querySelector('[data-site-path-picker]').getAttribute('data-site-path-picker'), 'custom');
   assert.equal(custom.host.querySelector('input').value, '/*.pdf$', 'a pattern no page has opens as Custom with its text');
   custom.unmount();
+});
+
+// The redirect dialog's From and To use the same picker over the project's page paths (RedirectDialog.tsx).
+test('page paths give their folders as choices too, each once, a dynamic folder left out', () => {
+  assert.deepEqual(sitePathChoices(['/', '/about/', '/blog/first-post', '/blog/second', '/shop/[item]']), [
+    { path: '/', folder: false },
+    { path: '/about/', folder: false },
+    { path: '/blog/', folder: true },
+    { path: '/blog/first-post', folder: false },
+    { path: '/blog/second', folder: false },
+    { path: '/shop/', folder: true },
+    { path: '/shop/[item]', folder: false },
+  ]);
+});
+
+test('without Custom, an address no page has shows the placeholder, and a pick hands back the page', () => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const root = createRoot(host);
+  const chosen = [];
+  const words = { label: 'Choose a page', search: 'Search pages', folderAll: 'Folder and everything in it', site: undefined, placeholder: 'Choose a page' };
+  act(() =>
+    root.render(
+      React.createElement(SitePathPicker, {
+        path: 'https://elsewhere.test/',
+        choices: CHOICES,
+        words,
+        disabled: false,
+        invalid: false,
+        custom: undefined,
+        onChoose: (path) => chosen.push(path),
+      }),
+    ),
+  );
+  assert.ok(host.querySelector('input') === null, 'no field without Custom');
+  assert.match(host.querySelector('.dd-trigger').textContent, /Choose a page/);
+  choose(host, '/about');
+  assert.deepEqual(chosen, ['/about']);
+  act(() => root.unmount());
 });

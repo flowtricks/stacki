@@ -16,6 +16,8 @@ export const messages = {
   'redirects.block.fileUnreadableHelp': '{file} çok büyük ya da düz metin değil, bu yüzden Stacki onu değiştirmez.',
   'redirects.dialog.cancel': 'İptal',
   'redirects.dialog.choosePage': 'Bir sayfa seçin',
+  'redirects.dialog.custom': 'Özel…',
+  'redirects.dialog.folderAll': 'Klasör ve içindeki her şey',
   'redirects.dialog.close': 'Kapat',
   'redirects.dialog.editTitle': 'Yönlendirmeyi düzenle',
   'redirects.dialog.from': 'Eski adres',

@@ -266,7 +266,7 @@ window.steps = (() => {
         helps: section.querySelectorAll('.seo-section-head .prop-tip-icon').length,
         tip: section.querySelector('.seo-section-head .prop-tip-icon')?.getAttribute('aria-label') ?? '',
       }));
-      const lines = [...root.querySelectorAll('.robots-rule:not(:has(.robots-path-custom)), .robots-rule-head, .robots-add-other, .robots-rule-meta')].map((line) => Math.round(line.getBoundingClientRect().height));
+      const lines = [...root.querySelectorAll('.robots-rule:not(:has(.site-path-custom)), .robots-rule-head, .robots-add-other, .robots-rule-meta')].map((line) => Math.round(line.getBoundingClientRect().height));
       const crawlers = [...root.querySelectorAll('[data-robots-crawler]')].map((row) => {
         const tile = row.querySelector('.brand-logo');
         const image = tile?.querySelector('img');
@@ -304,7 +304,7 @@ window.steps = (() => {
         return {
           gap: controls === undefined || meta === undefined ? undefined : meta.top - controls.bottom,
           kindTips: block.querySelectorAll('.tip-anchor .robots-kind, .robots-kind[data-tooltip]').length,
-          picker: block.querySelector('[data-robots-path-picker]')?.getAttribute('data-robots-path-picker'),
+          picker: block.querySelector('[data-site-path-picker]')?.getAttribute('data-site-path-picker'),
         };
       });
       return {

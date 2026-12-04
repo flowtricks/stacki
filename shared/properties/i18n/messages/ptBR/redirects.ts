@@ -18,6 +18,8 @@ export const messages = {
   'redirects.block.fileUnreadableHelp': '{file} é grande demais ou não é texto simples, então o Stacki não vai alterá-lo.',
   'redirects.dialog.cancel': 'Cancelar',
   'redirects.dialog.choosePage': 'Escolha uma página',
+  'redirects.dialog.custom': 'Personalizado…',
+  'redirects.dialog.folderAll': 'A pasta e tudo dentro dela',
   'redirects.dialog.close': 'Fechar',
   'redirects.dialog.editTitle': 'Editar redirecionamento',
   'redirects.dialog.from': 'Endereço antigo',
