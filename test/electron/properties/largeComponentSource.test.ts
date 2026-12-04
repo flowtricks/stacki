@@ -176,6 +176,26 @@ test('a component past the old cap finds every read of a prop, on the lines it i
   assert.deepEqual(lines, [...Array.from({ length: READS }, (_, index) => 9 + index)]);
 });
 
+test('a member under more comments than the old 64 and 256 reads every one of its doc comment', () => {
+  const comments = Array.from({ length: 1_000 }, (_, index) => `  // Note ${index}.`).join('\n');
+  const source = [
+    '---',
+    'interface Props {',
+    comments,
+    '',
+    ...Array.from({ length: 300 }, (_, index) => `  // Line ${index}.`),
+    '  title: string;',
+    '}',
+    'const { title } = Astro.props;',
+    '---',
+    '<h1>{title}</h1>',
+    '',
+  ].join('\n');
+  const title = readComponentProperties(source).properties.find((property) => property.name === 'title');
+  // The blank line ends the notes' reach; the 300 lines after it are the member's doc, every one of them.
+  assert.equal(title?.description, Array.from({ length: 300 }, (_, index) => `Line ${index}.`).join('\n'));
+});
+
 test('a component with more variant groups and options than the old caps reads every one', () => {
   // 40 discriminated unions of 100 options each: past the old 32 groups (asserted) and 64 options (left unread).
   const groups = Array.from({ length: 40 }, (_, group) => {

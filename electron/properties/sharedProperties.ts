@@ -82,7 +82,6 @@ interface SharedUser {
   readonly source: string;
 }
 
-const SHARED_TYPES_MAX = 16;
 const SHARED_EXTENSIONS = /\.(?:ts|mts|cts)$/;
 
 /**
@@ -519,13 +518,14 @@ function planSharedOptionRenames(
 function readSharedTypes(location: SharedLocation, source: string): readonly SharedType[] {
   const document = readPropertySyntax(source);
   const types: SharedType[] = [];
-  for (const reference of sharedReferences(document.syntax)) {
+  const references = sharedReferences(document.syntax);
+  for (const reference of references) {
     const type = readSharedType(location, reference);
     if (type !== undefined && !types.some((existing) => sameFilesystemPath(existing.file, type.file) && existing.typeName === type.typeName)) {
       types.push(type);
     }
   }
-  assert(types.length <= SHARED_TYPES_MAX, 'Shared types per component are bounded');
+  assert(types.length <= references.length, 'Each shared type is one Props refers to');
   return types;
 }
 
@@ -574,7 +574,8 @@ function sharedReferences(syntax: ts.SourceFile): readonly SharedReference[] {
     } else {
       const name = referenceName(part);
       const reference = name === undefined ? undefined : imports.get(name);
-      if (reference !== undefined && references.length < SHARED_TYPES_MAX) {
+      // Every shared type Props is built from is read, however many it combines.
+      if (reference !== undefined) {
         references.push(reference);
       }
     }
