@@ -1,0 +1,79 @@
+// Goal: keep `npm ci` working on Linux, where node-pty has no prebuilt binding and node-gyp builds it.
+// The 1.4.25 rehearsal (Check run 47370249586) failed `npm ci` with code 7: a root override moved every
+// copy of tar to 8.x, and tar 8 refuses the stream-mode `extract({ cwd, strip })` that node-gyp 12 pipes
+// the Node headers through ("extract needs input or file"). The override now gives tar 8 to
+// app-builder-lib only and keeps node-gyp on tar 7.
+// Methodology: resolve tar exactly as each consumer does (a require from the consumer's own module), then
+// run the call that consumer makes in a child Node process: node-gyp's piped header extract, and
+// app-builder-lib's file extract and create. A macOS install never runs node-gyp for node-pty (it ships
+// darwin prebuilds), so only this test catches the Linux break before CI does.
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { test } from 'node:test';
+import { longTemporaryFolder } from '../../helpers/longTemporaryFolder.ts';
+
+const CHILD_TIMEOUT_MS = 30_000;
+
+// The child script: resolves tar from the consumer's module path (argv[1]) and runs one consumer's call.
+const CHILD_SCRIPT = `
+const { createRequire } = require('node:module');
+const fs = require('node:fs');
+const path = require('node:path');
+const { pipeline } = require('node:stream/promises');
+const [consumer, mode, workFolder] = process.argv.slice(1);
+const tar = createRequire(consumer)('tar');
+const source = path.join(workFolder, 'source');
+const archive = path.join(workFolder, 'headers.tar.gz');
+const target = path.join(workFolder, 'target');
+fs.mkdirSync(target);
+(async () => {
+  await tar.create({ gzip: true, file: archive, cwd: source }, ['node-v0']);
+  if (mode === 'stream') {
+    await pipeline(fs.createReadStream(archive), tar.extract({ strip: 1, cwd: target }));
+  } else {
+    await tar.extract({ file: archive, strip: 1, cwd: target });
+  }
+  process.stdout.write(require(createRequire(consumer).resolve('tar/package.json')).version);
+})().catch((error) => { process.stderr.write(String(error)); process.exit(1); });
+`;
+
+function runConsumer(consumer: string, mode: 'file' | 'stream'): { readonly version: string; readonly header: string } {
+  const workFolder = longTemporaryFolder('stacki-native-tar-');
+  try {
+    mkdirSync(join(workFolder, 'source', 'node-v0', 'include'), { recursive: true });
+    writeFileSync(join(workFolder, 'source', 'node-v0', 'include', 'node.h'), '// header\n');
+    const child = spawnSync(process.execPath, ['--eval', CHILD_SCRIPT, consumer, mode, workFolder], {
+      encoding: 'utf8',
+      timeout: CHILD_TIMEOUT_MS,
+    });
+    assert.equal(child.status, 0, `${consumer} ${mode} extract failed: ${child.stderr}`);
+    const header = readFileSync(join(workFolder, 'target', 'include', 'node.h'), 'utf8');
+    return { version: child.stdout, header };
+  } finally {
+    rmSync(workFolder, { recursive: true, force: true });
+  }
+}
+
+function majorOf(version: string): number {
+  const major = Number(version.split('.')[0]);
+  assert.ok(Number.isSafeInteger(major), `tar version ${JSON.stringify(version)} has no major`);
+  return major;
+}
+
+test('node-gyp extracts the Node headers it streams, as it does when node-pty builds on Linux', () => {
+  const consumer = resolve('node_modules/node-gyp/lib/install.js');
+  assert.ok(existsSync(consumer), 'node-gyp is installed for @electron/rebuild and node-pty');
+  const result = runConsumer(consumer, 'stream');
+  assert.equal(result.header, '// header\n');
+  assert.equal(majorOf(result.version), 7);
+});
+
+test('app-builder-lib keeps the patched tar 8 for its file extract and archive create', () => {
+  const consumer = resolve('node_modules/app-builder-lib/out/targets/archive.js');
+  assert.ok(existsSync(consumer), 'app-builder-lib is installed with electron-builder');
+  const result = runConsumer(consumer, 'file');
+  assert.equal(result.header, '// header\n');
+  assert.ok(majorOf(result.version) >= 8, `app-builder-lib resolved tar ${result.version}; the advisories are fixed only in 8`);
+});

@@ -283,7 +283,12 @@
     "@electron/get": {
       "global-agent": "4.1.3"
     },
-    "minimatch@>=7.0.0 <11.0.1": "^11.0.1",
-    "tar": "^8.1.1"
+    "app-builder-lib": {
+      "tar": "^8.1.1",
+      "node-gyp": {
+        "tar": "^7.5.24"
+      }
+    },
+    "minimatch@>=7.0.0 <11.0.1": "^11.0.1"
   }
 }
