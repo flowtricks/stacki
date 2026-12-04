@@ -81,3 +81,11 @@ user-content caps such as `DEFAULT_LIMITS` (insertion recipes: 256 nodes, 32 chi
 the recipe resolver's node budget, for one, is what stops a recipe that nests recipes from expanding
 exponentially, so lifting it needs memoised expansion, not a bigger number. Converting them belongs in
 scoped follow-ups once rule 11 is adopted, with the guard above listing what remains.
+
+## Done on fix/rule-11-caps (release 1.4.25, owner-approved)
+
+The owner approved rule 11 and the guard directly. The caps named above are converted on that branch (rich text,
+property walks, tree depth, paste, Files panel listings, the astro.config and Redirects reader, insertion recipes),
+and `stacki/no-fixed-user-content-cap` runs with `test/helpers/userContentCapAllowlist.json`: its `outside-world`
+entries are the limits that stay, with their reasons, and its `pending` entries are the caps still to convert. Each
+pending entry leaves the list in the change that converts it.
