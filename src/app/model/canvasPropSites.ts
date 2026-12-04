@@ -4,6 +4,14 @@
 // `<Title text={heading} />` and shown by the nested component. Each component
 // is read once per catalog; nesting is followed a few levels.
 //
+// A component often shows a prop through something: a condition (`{heading &&
+// <h2>…</h2>}`), a value worked out from it (`set:html={formatHeading(heading)}`,
+// `<Heading text={heading.trim()} />`), or a loop over one (`{heading.split(" ")
+// .map((word) => <span>{word}</span>)}`). A condition renders its content once,
+// so it is read like any other markup. A worked-out value or a loop is still
+// that prop's text on the canvas, but its words are not the prop's: such a site
+// is `derived`, outlined on the element that shows it, and read-only there.
+//
 // The template prints the name the frontmatter reads a prop by, which is not
 // always the prop's own: `const { text: propText = "…" } = Astro.props` prints
 // `{propText}` for the prop `text`. Every printed name is turned back into its
@@ -15,12 +23,23 @@ import { assert } from '../../../shared/core/assert';
 import { componentReference } from './componentReference';
 import { readPropsDestructure } from '../../editor/loopProps';
 
+/**
+ * A value worked out from a prop rather than the prop itself: the code that works it out, and the component file that
+ * holds it, which a double click on the read-only text names.
+ */
+export interface DerivedFrom {
+  readonly expression: string;
+  readonly file: string;
+}
+
 /** One place a component shows one of its props, in its own file's canvas paths. */
 export type PropTextSite =
   | {
       /** `{prop}` in an element's or nested component's content. */
       readonly kind: 'text';
       readonly prop: string;
+      /** Present when the text is worked out from the prop: `path` is then the element that shows it. */
+      readonly derived?: DerivedFrom | undefined;
       readonly path: string;
       readonly parent: string;
       readonly parentKind: 'element' | 'component';
@@ -35,6 +54,7 @@ export type PropTextSite =
        */
       readonly kind: 'html';
       readonly prop: string;
+      readonly derived?: DerivedFrom | undefined;
       readonly path: string;
       readonly parent: string;
       readonly parentKind: 'element' | 'component';
@@ -73,6 +93,12 @@ export interface ComponentSource {
 
 /** The prop a template name reads, or undefined when it reads none. */
 type PropOf = (local: string) => string | undefined;
+
+/** The prop an expression shows, and whether it shows the prop itself or a value worked out from it. */
+interface Shown {
+  readonly prop: string;
+  readonly derived: boolean;
+}
 
 export type InstanceNode = PropNode & {
   readonly kind: 'component';
@@ -122,13 +148,17 @@ async function readSites(
   const paths = new Map(walked.map(({ node, path }) => [node, `${rel}|${path}`]));
   const pathOf = (node: PropNode) => paths.get(node);
   const sites: PropTextSite[] = [];
+  const derivedFrom = (expression: string): DerivedFrom => ({ expression: propName(expression), file: rel });
   for (const { node, parent } of walked) {
-    const shown = printedSite(node, parent, propOf, pathOf) ?? htmlSite(node, parent, { propOf, pathOf, imported });
+    const shown =
+      printedSite(node, parent, { propOf, pathOf, derivedFrom }) ??
+      htmlSite(node, parent, { propOf, pathOf, imported, derivedFrom }) ??
+      loopSite(node, parent, { propOf, pathOf, derivedFrom });
     if (shown) {
       sites.push(shown);
     }
     if (isInstance(node)) {
-      sites.push(...(await handedOn(node, component, source, propOf, context, depth, inner)));
+      sites.push(...(await handedOn(node, component, source, { propOf, derivedFrom }, context, depth, inner)));
     }
   }
   assert(
@@ -152,12 +182,22 @@ function propReader(frontmatter: string, props: ReadonlySet<string>): PropOf {
   };
 }
 
-// `{prop}` printed straight into an element or a nested component's content.
-function printedSite(node: PropNode, parent: PropNode | undefined, propOf: PropOf, pathOf: (node: PropNode) => string | undefined): PropTextSite | undefined {
-  const prop = node.kind === 'expr' ? propOf(propName(node.value ?? '')) : undefined;
-  if (prop === undefined || !parent) {
+interface SiteReading {
+  readonly propOf: PropOf;
+  readonly pathOf: (node: PropNode) => string | undefined;
+  readonly derivedFrom: (expression: string) => DerivedFrom;
+}
+
+// `{prop}` printed straight into an element or a nested component's content, or `{formatHeading(prop)}`, a value worked out from it.
+function printedSite(node: PropNode, parent: PropNode | undefined, read: SiteReading): PropTextSite | undefined {
+  const { pathOf } = read;
+  // An expression with markup inside is a condition or a loop, read as markup or as a loop (loopSite).
+  const printsMarkup = childrenOf(node).some((child) => child.kind === 'element' || child.kind === 'component');
+  const shown = node.kind === 'expr' && !printsMarkup ? shownProp(node.value ?? '', read.propOf) : undefined;
+  if (shown === undefined || !parent) {
     return undefined;
   }
+  const prop = shown.prop;
   if (parent.kind !== 'element' && parent.kind !== 'component') {
     return undefined;
   }
@@ -168,6 +208,19 @@ function printedSite(node: PropNode, parent: PropNode | undefined, propOf: PropO
     .map(pathOf);
   if (!path || !parentPath || siblings.some((sibling) => sibling === undefined)) {
     return undefined;
+  }
+  if (shown.derived) {
+    // Words worked out from the prop are not the prop's words: the element that prints them is outlined, read-only.
+    return {
+      kind: 'text',
+      prop,
+      path: parentPath,
+      parent: parentPath,
+      parentKind: parent.kind,
+      tag: parent.name ?? '',
+      siblings: [],
+      derived: read.derivedFrom(node.value ?? ''),
+    };
   }
   return {
     kind: 'text',
@@ -184,16 +237,13 @@ function printedSite(node: PropNode, parent: PropNode | undefined, propOf: PropO
 // of its element or of a component that draws the element (`<Heading>`), or a
 // dynamic tag (`<Tag set:html={prop} />`, where `Tag` is a variable and not an
 // import): the host's whole content is the prop's HTML.
-function htmlSite(
-  node: PropNode,
-  parent: PropNode | undefined,
-  read: { readonly propOf: PropOf; readonly pathOf: (node: PropNode) => string | undefined; readonly imported: ReadonlySet<string> },
-): PropTextSite | undefined {
+function htmlSite(node: PropNode, parent: PropNode | undefined, read: SiteReading & { readonly imported: ReadonlySet<string> }): PropTextSite | undefined {
   const attr = 'props' in node ? node.props?.['set:html'] : undefined;
-  const prop = attr?.type === 'expr' ? read.propOf(propName(attr.value)) : undefined;
-  if (prop === undefined) {
+  const shown = attr?.type === 'expr' ? shownProp(attr.value, read.propOf) : undefined;
+  if (shown === undefined || attr?.type !== 'expr') {
     return undefined;
   }
+  const prop = shown.prop;
   const fragment = node.kind === 'component' && 'name' in node && node.name === 'Fragment';
   // A fragment in a named slot is placed by that slot, not by what holds it.
   if (fragment && 'props' in node && node.props?.['slot'] !== undefined) {
@@ -217,7 +267,61 @@ function htmlSite(
   if (path === undefined || nodePath === undefined) {
     return undefined;
   }
-  return { kind: 'html', prop, path: nodePath, parent: path, parentKind: host.kind === 'element' ? 'element' : 'component', tag: host.name ?? '' };
+  const parentKind = host.kind === 'element' ? 'element' : 'component';
+  if (shown.derived) {
+    // HTML worked out from the prop (`set:html={formatHeading(heading)}`): the element it fills is outlined, read-only.
+    return { kind: 'html', prop, path, parent: path, parentKind, tag: host.name ?? '', derived: read.derivedFrom(attr.value) };
+  }
+  return { kind: 'html', prop, path: nodePath, parent: path, parentKind, tag: host.name ?? '' };
+}
+
+// `{heading.split(" ").map((word) => <span>{word}</span>)}`: a loop over a value worked out from a prop prints that prop,
+// one piece per item. The element that holds the loop is outlined, read-only: no one item's words are the prop's.
+function loopSite(node: PropNode, parent: PropNode | undefined, read: SiteReading): PropTextSite | undefined {
+  if (node.kind !== 'map' || parent === undefined) {
+    return undefined;
+  }
+  if (parent.kind !== 'element' && parent.kind !== 'component') {
+    return undefined;
+  }
+  const head = node.head ?? '';
+  const source = head.slice(0, Math.max(head.lastIndexOf('.map'), 0));
+  const shown = source === '' ? undefined : shownProp(source, read.propOf);
+  const path = read.pathOf(parent);
+  if (shown === undefined || path === undefined) {
+    return undefined;
+  }
+  const parentKind = parent.kind === 'element' ? 'element' : 'component';
+  return { kind: 'text', prop: shown.prop, path, parent: path, parentKind, tag: parent.name ?? '', siblings: [], derived: read.derivedFrom(source) };
+}
+
+// The names an expression reads that are not properties of something else (`a.b` reads `a`) nor inside a string.
+const READ_NAME = /(?<![\w$.])[A-Za-z_$][\w$]*/g;
+// Characters of an expression read for the props it uses; a longer one is code nobody would call a prop's text.
+const SHOWN_EXPRESSION_CHARS_MAX = 2_048;
+
+/**
+ * The prop an expression shows: the prop itself (`heading`), or a value worked out from exactly one prop
+ * (`formatHeading(heading)`, `heading?.trim()`), which is `derived`. An expression reading two props, or none, shows neither.
+ */
+function shownProp(expression: string, propOf: PropOf): Shown | undefined {
+  const bare = propName(expression);
+  const exact = propOf(bare);
+  if (exact !== undefined) {
+    return { prop: exact, derived: false };
+  }
+  if (bare.length > SHOWN_EXPRESSION_CHARS_MAX) {
+    return undefined;
+  }
+  // Quoted words are not names: `"heading"` in a call reads no prop.
+  const code = bare.replace(/(["'`])(?:\\.|(?!\1)[^\\])*\1/g, '""');
+  const props = new Set((code.match(READ_NAME) ?? []).map(propOf).filter((prop): prop is string => prop !== undefined));
+  if (props.size !== 1) {
+    return undefined;
+  }
+  const [prop] = [...props];
+  assert(prop !== undefined, 'shownProp: one prop was read');
+  return { prop, derived: true };
 }
 
 // `<Heading text={prop} />`: the nested component's own sites for `text`, set
@@ -226,14 +330,14 @@ async function handedOn(
   node: InstanceNode,
   component: ScanComponent,
   source: ComponentSource,
-  propOf: PropOf,
+  read: Pick<SiteReading, 'propOf' | 'derivedFrom'>,
   context: PropSiteContext,
   depth: number,
   inner: (component: ScanComponent, depth: number) => Promise<PropTextSite[]>,
 ): Promise<PropTextSite[]> {
   const handed = Object.entries(('props' in node ? node.props : undefined) ?? {}).flatMap(([name, attr]) => {
-    const prop = attr.type === 'expr' ? propOf(propName(attr.value)) : undefined;
-    return prop === undefined ? [] : [{ name, prop }];
+    const shown = attr.type === 'expr' ? shownProp(attr.value, read.propOf) : undefined;
+    return shown === undefined || attr.type !== 'expr' ? [] : [{ name, prop: shown.prop, derived: shown.derived ? read.derivedFrom(attr.value) : undefined }];
   });
   if (handed.length === 0) {
     return [];
@@ -249,7 +353,20 @@ async function handedOn(
     return [];
   }
   const sites = await inner(nested, depth + 1);
-  return handed.flatMap(({ name, prop }) => sites.filter((site) => site.prop === name).map((site) => ({ ...site, prop })));
+  // A value worked out on the way (`text={heading.trim()}`) makes every site it reaches read-only, outlined on its element.
+  return handed.flatMap(({ name, prop, derived }) =>
+    sites
+      .filter((site) => site.prop === name)
+      .map((site) => (derived === undefined || site.derived !== undefined ? { ...site, prop } : derivedSite(site, prop, derived))),
+  );
+}
+
+// A nested site reached through a worked-out value: the element that shows it, read-only.
+function derivedSite(site: PropTextSite, prop: string, derived: DerivedFrom): PropTextSite {
+  if (site.kind === 'html') {
+    return { ...site, prop, path: site.parent, derived };
+  }
+  return { ...site, prop, path: site.parent, siblings: [], derived };
 }
 
 // A component's template, each node with its parent and its tree path — the
@@ -274,11 +391,24 @@ function templateNodes(nodes: readonly PropNode[]) {
       parent: entry.node,
       path: `${entry.path}.${at}`,
     }));
-    // A loop's or an expression's children are named, so their siblings and
-    // parents resolve, but nothing inside them is walked further.
-    queue.push(...(REPEATS.includes(entry.node.kind) ? [] : children));
+    // A loop's children are named, so their siblings and parents resolve, but
+    // nothing inside them is walked further: they render once per item. A
+    // condition (`{heading && <h2>…</h2>}`, a ternary) renders its content at
+    // most once, so it is walked like any other markup.
+    queue.push(...(REPEATS.includes(entry.node.kind) && !isCondition(entry.node) ? [] : children));
   }
   return out;
+}
+
+// An expression that renders markup at most once: a condition or a ternary, not a loop written as an expression.
+function isCondition(node: PropNode): boolean {
+  if (node.kind !== 'expr') {
+    return false;
+  }
+  if (/\.(?:map|flatMap|forEach)\s*\(/.test(node.value ?? '')) {
+    return false;
+  }
+  return childrenOf(node).some((child) => child.kind === 'element' || child.kind === 'component');
 }
 
 // `{headingText}` or `headingText`: the bare name an expression prints.
