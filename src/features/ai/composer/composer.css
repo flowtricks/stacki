@@ -385,7 +385,9 @@
   padding: 12px;
   border: 0;
   border-radius: 14px;
-  background: color-mix(in srgb, var(--bg-input), var(--text) 14%);
+  /* The solid surface menus and popovers use: --bg-input is translucent (white at 6%), so a mix of it stays
+     translucent and the composer and transcript showed through the card. */
+  background: var(--menu-surface, var(--color-bg-surface-raised, #3b3b3b));
   color: var(--text);
   box-shadow:
     0 12px 32px rgba(0, 0, 0, 0.5),
