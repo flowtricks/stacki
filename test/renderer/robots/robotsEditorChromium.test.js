@@ -254,7 +254,12 @@ window.steps = (() => {
           help: element.querySelector('.prop-tip-icon') !== null || element.querySelector('.tip-anchor[aria-describedby]') !== null,
         };
       });
-      const sections = [...root.querySelectorAll('.seo-section')].map((section) => ({ title: section.getAttribute('aria-label'), help: section.querySelector('.seo-section-head .prop-tip-icon') !== null }));
+      const sections = [...root.querySelectorAll('.seo-section')].map((section) => ({
+        title: section.getAttribute('aria-label'),
+        help: section.querySelector('.seo-section-head .prop-tip-icon') !== null,
+        helps: section.querySelectorAll('.seo-section-head .prop-tip-icon').length,
+        tip: section.querySelector('.seo-section-head .prop-tip-icon')?.getAttribute('aria-label') ?? '',
+      }));
       const lines = [...root.querySelectorAll('.robots-rule, .robots-rule-head, .robots-add-other, .robots-rule-meta')].map((line) => Math.round(line.getBoundingClientRect().height));
       const crawlers = [...root.querySelectorAll('[data-robots-crawler]')].map((row) => {
         const tile = row.querySelector('.brand-logo');
@@ -268,7 +273,18 @@ window.steps = (() => {
           size: box === undefined ? undefined : [Math.round(box.width), Math.round(box.height)],
         };
       });
+      const whoHead = [...root.querySelectorAll('.seo-section')].find((section) => section.querySelector('.robots-visitors') !== null)?.querySelector('.seo-section-head h4');
+      const everyoneIcon = root.querySelector('[data-robots-row="everyone"]')?.children[1];
+      const presetsMenu = root.querySelector('.robots-presets-menu');
       return {
+        align: {
+          headingLeft: whoHead?.getBoundingClientRect().left,
+          everyoneIconLeft: everyoneIcon?.getBoundingClientRect().left,
+          presetsRight: presetsMenu?.getBoundingClientRect().right,
+          presetsWidth: presetsMenu?.getBoundingClientRect().width,
+          cellRights: all.map((row) => row.querySelector('.robots-cell .dd-trigger, .robots-cell .robots-value')?.getBoundingClientRect().right),
+          cellWidths: all.map((row) => row.querySelector('.robots-cell .dd-trigger, .robots-cell .robots-value')?.getBoundingClientRect().width),
+        },
         file: document.querySelector('[data-file-chip]')?.getAttribute('data-file-chip'),
         summary: root.querySelector('[data-robots-summary] .robots-summary-text')?.textContent.trim(),
         summaryWarn: root.querySelector('.robots-summary-warn') !== null,
@@ -285,7 +301,7 @@ window.steps = (() => {
         settings,
         sections,
         lines: [...new Set(lines)],
-        names: [...root.querySelectorAll('.robots-name-text')].map((name) => ({ text: name.textContent, ellipsis: getComputedStyle(name).textOverflow === 'ellipsis' })),
+        names: [...root.querySelectorAll('.robots-name-text')].map((name) => ({ text: name.textContent, ellipsis: getComputedStyle(name).textOverflow === 'ellipsis', cut: name.scrollWidth > name.clientWidth + 1, need: name.scrollWidth - name.clientWidth })),
         kinds: [...root.querySelectorAll('.robots-row[data-robots-kind]')].map((row) => ({
           kind: row.getAttribute('data-robots-kind'),
           icon: row.querySelector('[data-robots-kind-icon] svg[data-central-icon]')?.getAttribute('data-central-icon'),
@@ -321,7 +337,17 @@ window.steps = (() => {
       document.querySelector('.robots-presets-menu').click();
       await window.until(() => document.querySelector('.dd-popup'));
       await settled();
-      return [...document.querySelectorAll('.dd-popup [role="option"]')].map((option) => option.textContent.trim());
+      const box = (element) => { const rect = element.getBoundingClientRect(); return { left: rect.left, right: rect.right, width: rect.width }; };
+      const descriptions = [...document.querySelectorAll('.dd-popup .dd-description')];
+      return {
+        options: [...document.querySelectorAll('.dd-popup [role="option"]')].map((option) => option.textContent.trim()),
+        // Its layout box, not its painted one: the open's scale-in transform would shrink the painted box by 1.5%.
+        menu: (() => { const menu = document.querySelector('.dd-popup'); return { left: menu.offsetLeft, right: menu.offsetLeft + menu.offsetWidth, width: menu.offsetWidth }; })(),
+        panel: box(document.getElementById('root')),
+        trigger: box(document.querySelector('.robots-presets-menu')),
+        descriptionLines: descriptions.map((each) => Math.round(each.getBoundingClientRect().height / parseFloat(getComputedStyle(each).lineHeight))),
+        descriptionsCut: descriptions.filter((each) => each.scrollHeight > each.clientHeight + 1).length,
+      };
     },
     async pickPreset(label) {
       const option = [...document.querySelectorAll('.dd-popup [role="option"]')].find((each) => each.textContent.includes(label));
@@ -610,6 +636,11 @@ function checkList(expect, label, measured) {
     measured.settings.length > 0 && measured.settings.every((setting) => setting.known && (setting.help || setting.self)),
     measured.settings.filter((setting) => !setting.known || !(setting.help || setting.self)),
   );
+  expect(
+    `${label}: every section head shows one "?", never two side by side`,
+    measured.sections.every((section) => section.helps === 1),
+    measured.sections.map((section) => [section.title, section.helps]),
+  );
   expect(`${label}: every section title carries a "?"`, measured.sections.length >= 3 && measured.sections.every((section) => section.help), measured.sections);
   expect(
     `${label}: every rule line, head and add field is one line`,
@@ -679,6 +710,11 @@ function check(output) {
       continue;
     }
     expect(
+      `${label}: the "Who can visit" tip explains the presets beside it`,
+      measured.sections.some((section) => section.title === 'Who can visit' && section.tip.includes('Set many crawlers at once.')),
+      measured.sections,
+    );
+    expect(
       `${label}: the summary leads`,
       measured.summary?.startsWith('Partly open to Search engines, AI training, and AI search.') && !measured.summaryWarn,
       measured.summary,
@@ -699,6 +735,30 @@ function check(output) {
       `${label}: an inherited answer's tip says what it follows`,
       measured.tips.length > 0 && measured.tips.every((tip) => tip.startsWith('Follows ')),
       measured.tips,
+    );
+    // The top-level row's icon starts on the heading's left edge; every row's menu and Presets share one right edge
+    // and one width.
+    const align = measured.align;
+    expect(
+      `${label}: Everyone's icon starts on the heading's left edge`,
+      align.headingLeft !== undefined && align.everyoneIconLeft !== undefined && Math.abs(align.headingLeft - align.everyoneIconLeft) <= 0.5,
+      align,
+    );
+    expect(
+      `${label}: Presets and every row's menu end on one right edge, at one width`,
+      align.presetsRight !== undefined &&
+        align.cellRights.every((right) => right !== undefined && Math.abs(right - align.presetsRight) <= 0.5) &&
+        align.cellWidths.every((width) => width !== undefined && Math.abs(width - align.presetsWidth) <= 0.5),
+      align,
+    );
+    // Every group and listed crawler shows its whole name even at the right panel's least width. Two may ellipsize: a
+    // name no list knows (the long custom crawler) and "Google-Extended (Gemini)", whose parenthesis alone is wider
+    // than any menu cut could free; both keep their whole name in the row's tip.
+    const MAY_ELLIPSIZE = ['ExtremelyLongCustomResearchCrawlerNameBot', 'Google-Extended (Gemini)'];
+    expect(
+      `${label}: common names show whole`,
+      measured.names.filter((each) => !MAY_ELLIPSIZE.includes(each.text)).every((each) => !each.cut),
+      measured.names.filter((each) => each.cut).map((each) => each.text + ' +' + each.need),
     );
     expect(
       `${label}: the link mark shows inside the menu, or gives way to the tip in a narrow panel`,
@@ -755,11 +815,29 @@ function check(output) {
     expect(`${label}: a linked row's menu offers "Same as Everyone" first`, each.menuInherit?.options[0]?.startsWith('Same as Everyone'), each.menuInherit);
     expect(
       `${label}: three presets`,
-      each.presets?.length === 3 &&
-        each.presets[0].startsWith('Open to everyone') &&
-        each.presets[1].startsWith('Block AI training') &&
-        each.presets[2].startsWith('Private'),
+      each.presets?.options.length === 3 &&
+        each.presets.options[0].startsWith('Open to everyone') &&
+        each.presets.options[1].startsWith('Block AI training') &&
+        each.presets.options[2].startsWith('Private'),
       each.presets,
+    );
+    // The presets menu's descriptions wrap inside a menu bounded by the panel; it never spills over the canvas.
+    const presets = each.presets;
+    expect(
+      `${label}: the presets menu stays inside the panel, hung from its trigger's right edge`,
+      presets !== undefined &&
+        presets.menu.right <= presets.panel.right + 0.5 &&
+        presets.menu.width <= presets.panel.width - 16 + 0.5 &&
+        Math.abs(presets.menu.right - presets.trigger.right) <= 0.5,
+      presets,
+    );
+    expect(
+      `${label}: the presets' descriptions wrap to at most two lines, none cut`,
+      presets !== undefined &&
+        presets.descriptionLines.every((lines) => lines <= 2) &&
+        presets.descriptionLines.some((lines) => lines === 2) &&
+        presets.descriptionsCut === 0,
+      presets,
     );
     expect(
       `${label}: Private shutting search engines out is confirmed first, and nothing is written before`,

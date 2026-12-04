@@ -19,8 +19,13 @@ const POPUP_EDGE = 8;
 const POPUP_MIN = 120;
 const POPUP_PADDING_HEIGHT = 8;
 const OPTION_HEIGHT = 26;
-// A row with its description beneath the label (styles.css `.dd-stacked`).
-const STACKED_OPTION_HEIGHT = 40;
+// A row with its description beneath the label (styles.css `.dd-stacked`): 40px for a one-line description, at most
+// 52px when it wraps to its second (and last) line. The list's height is worked out at the taller one, so a menu of
+// short descriptions only ends sooner than planned.
+const STACKED_OPTION_HEIGHT = 52;
+// A menu of described rows is never wider than this, or than the panel it opens from less POPUP_EDGE on each side:
+// its descriptions wrap instead of stretching it across the canvas (owner report, 2026-12-03).
+const STACKED_MENU_WIDTH_MAX = 280;
 const SEARCH_HEIGHT = 36;
 // A searchable menu is never narrower than this (styles.css `.dd-searchable`),
 // so its position is worked out at this width, inside the window.
@@ -28,6 +33,43 @@ const SEARCHABLE_WIDTH_MIN = 300;
 // The tallest a list grows before it scrolls: about a dozen options, so a long
 // list (time zones, locales) is a list to scroll, not a wall down the window.
 const MENU_HEIGHT_MAX = 320;
+/** A horizontal span on screen, in CSS pixels. */
+export interface Span {
+  readonly left: number;
+  readonly right: number;
+}
+
+/**
+ * Where a menu of described rows goes across: its trigger's (or stated least) width, capped at
+ * STACKED_MENU_WIDTH_MAX and at the panel less POPUP_EDGE each side. It hangs from the trigger's start edge, and from
+ * its end edge when that would run past the panel, so a menu opened at the panel's right stays inside it.
+ */
+export function stackedMenuSpan(trigger: Span, bound: Span, widthPxMin: number, direction: 'ltr' | 'rtl'): { readonly left: number; readonly width: number } {
+  assert(trigger.right >= trigger.left, 'stackedMenuSpan: the trigger has a width');
+  assert(bound.right - bound.left > POPUP_EDGE * 2, 'stackedMenuSpan: the bound has room inside its edges');
+  const inner: Span = { left: bound.left + POPUP_EDGE, right: bound.right - POPUP_EDGE };
+  const width = Math.min(Math.max(trigger.right - trigger.left, widthPxMin), STACKED_MENU_WIDTH_MAX, inner.right - inner.left);
+  const fromStart = direction === 'rtl' ? trigger.right - width : trigger.left;
+  const fromEnd = direction === 'rtl' ? trigger.left : trigger.right - width;
+  let left = fromStart;
+  if (left + width > inner.right || left < inner.left) {
+    left = fromEnd;
+  }
+  left = Math.max(inner.left, Math.min(left, inner.right - width));
+  assert(left >= inner.left, 'stackedMenuSpan: the menu starts inside the bound');
+  assert(left + width <= inner.right + 0.5, 'stackedMenuSpan: the menu ends inside the bound');
+  return { left, width };
+}
+
+/** The panel a trigger sits in, within the window; the window itself for a trigger in no panel. */
+function menuBound(trigger: HTMLElement): Span {
+  const panel = trigger.closest('.panel')?.getBoundingClientRect();
+  if (panel === undefined) {
+    return { left: 0, right: window.innerWidth };
+  }
+  return { left: Math.max(0, panel.left), right: Math.min(window.innerWidth, panel.right) };
+}
+
 export function popupBox(rectangle: Pick<DOMRect, 'top' | 'bottom'>, wanted: number, windowHeight: number) {
   const below = windowHeight - rectangle.bottom - POPUP_GAP - POPUP_EDGE;
   const above = rectangle.top - POPUP_GAP - POPUP_EDGE;
@@ -167,6 +209,8 @@ type Controller<T> = Selection<T> & Actions<T>;
 type PopupPosition = ReturnType<typeof popupBox> & {
   readonly left: number;
   readonly width: number;
+  /** A menu of described rows keeps the width it was given (its descriptions wrap); others grow to their longest. */
+  readonly widthFixed: boolean;
 };
 
 // Hover previews are opt-in (see `livePreview`) and remain distinct from committed
@@ -179,6 +223,7 @@ export default function Dropdown<T>(props: DropdownProps<T>) {
   const position = useDropdownPosition(state, {
     optionHeightPx: props.optionLayout === 'stacked' ? STACKED_OPTION_HEIGHT : OPTION_HEIGHT,
     searchable: props.searchable ?? false,
+    stacked: props.optionLayout === 'stacked',
     widthPxMin: props.menuWidthMin ?? 0,
   });
   useDropdownSound(state);
@@ -423,10 +468,13 @@ function commitDropdownOption<T>(props: DropdownProps<T>, state: Selection<T>, o
   triggerRef.current?.focus();
 }
 
-function useDropdownPosition<T>(state: Selection<T>, options: { readonly optionHeightPx: number; readonly searchable: boolean; readonly widthPxMin: number }) {
+function useDropdownPosition<T>(
+  state: Selection<T>,
+  options: { readonly optionHeightPx: number; readonly searchable: boolean; readonly stacked: boolean; readonly widthPxMin: number },
+) {
   const [position, setPosition] = useState<PopupPosition | undefined>(undefined);
   const { open, triggerRef, visible } = state;
-  const { optionHeightPx, searchable, widthPxMin } = options;
+  const { optionHeightPx, searchable, stacked, widthPxMin } = options;
   useLayoutEffect(() => {
     if (!open || !triggerRef.current) {
       return;
@@ -442,12 +490,19 @@ function useDropdownPosition<T>(state: Selection<T>, options: { readonly optionH
     // A menu wider than its trigger (a compact "Match all") grows to its
     // minimum and slides as far as it must to stay inside the window.
     const least = searchable ? Math.max(widthPxMin, SEARCHABLE_WIDTH_MIN) : widthPxMin;
-    const width = Math.min(Math.max(rectangle.width, least), window.innerWidth - POPUP_EDGE * 2);
-    // The menu hangs from the edge where the trigger's text starts: its right edge in a right-to-left interface.
-    const startLeft = document.documentElement.dir === 'rtl' ? rectangle.right - width : rectangle.left;
+    const direction = document.documentElement.dir === 'rtl' ? 'rtl' : 'ltr';
+    let span: { readonly left: number; readonly width: number };
+    if (stacked) {
+      span = stackedMenuSpan(rectangle, menuBound(triggerRef.current), least, direction);
+    } else {
+      const width = Math.min(Math.max(rectangle.width, least), window.innerWidth - POPUP_EDGE * 2);
+      // The menu hangs from the edge where the trigger's text starts: its right edge in a right-to-left interface.
+      const startLeft = direction === 'rtl' ? rectangle.right - width : rectangle.left;
+      span = { left: Math.max(POPUP_EDGE, Math.min(startLeft, window.innerWidth - POPUP_EDGE - width)), width };
+    }
     const next = {
-      left: Math.max(POPUP_EDGE, Math.min(startLeft, window.innerWidth - POPUP_EDGE - width)),
-      width,
+      ...span,
+      widthFixed: stacked,
       ...box,
       maxHeight: wanted > shown ? Math.min(box.maxHeight ?? shown, shown) : box.maxHeight,
     };
@@ -461,7 +516,7 @@ function useDropdownPosition<T>(state: Selection<T>, options: { readonly optionH
         ? previous
         : next,
     );
-  }, [open, triggerRef, visible, optionHeightPx, searchable, widthPxMin]);
+  }, [open, triggerRef, visible, optionHeightPx, searchable, stacked, widthPxMin]);
   return position;
 }
 
@@ -565,11 +620,16 @@ interface PopupProps<T> {
   readonly onKey: (event: KeyboardEvent<HTMLElement>) => void;
 }
 // The menu is never narrower than its trigger (or its stated least width), and
-// grows to its longest option so none is clipped, up to the window's edge.
+// grows to its longest option so none is clipped, up to the window's edge. A
+// menu of described rows keeps its given width instead: its descriptions wrap.
 function menuStyle(position: PopupPosition): CSSProperties {
-  const room = Math.max(position.width, window.innerWidth - position.left - POPUP_EDGE);
-  assert(room >= position.width, 'menuStyle: the menu has at least its least width');
-  return { ...position, width: 'max-content', minWidth: position.width, maxWidth: room };
+  const { widthFixed, ...box } = position;
+  if (widthFixed) {
+    return { ...box, width: box.width };
+  }
+  const room = Math.max(box.width, window.innerWidth - box.left - POPUP_EDGE);
+  assert(room >= box.width, 'menuStyle: the menu has at least its least width');
+  return { ...box, width: 'max-content', minWidth: box.width, maxWidth: room };
 }
 
 function DropdownPopup<T>({ control, props, position, onKey }: PopupProps<T>) {

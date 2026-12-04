@@ -18,6 +18,9 @@
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+  /* The rows' own 4px padding (their hover fill's breathing room) sits outside the content edge, so Everyone's icon
+     starts on the heading's left edge and every menu ends on the Presets menu's right edge. */
+  margin-inline: -4px;
 }
 .robots-row {
   display: flex;
@@ -56,6 +59,11 @@
   height: 14px;
   color: var(--text-dim);
   transition: transform 160ms ease;
+}
+/* Everyone, the root, opens nothing: it gives up the chevron slot so its icon starts on the heading's edge. Every
+   other level keeps the slot, and its indent counts from there. */
+.robots-row[data-robots-level='1'] .robots-chevron {
+  display: none;
 }
 .robots-chevron-open {
   transform: rotate(90deg);
@@ -196,8 +204,9 @@
 .robots-presets .prop-tip-icon {
   margin-inline-start: 0;
 }
+/* The rows' menu width, so Presets and every row's menu share one width and one right edge. */
 .robots-editor .dd-trigger.robots-presets-menu {
-  width: auto;
+  width: var(--robots-menu-width);
   min-width: 0;
   padding-block: 3px;
   font-size: 11.5px;
@@ -449,13 +458,18 @@
 .robots-preview-body .code-block {
   margin: 0;
 }
-/* A narrow panel keeps every row on one line: the menus give up the link mark (its meaning stays in the tip) and
-   narrow, and names ellipsize. Nothing wraps to a second line. */
+/* A narrow panel keeps every row on one line and gives the names the room: the menus give up the link mark (its
+   meaning stays in the tip) and shrink to just fit "Partly blocked" and the chevron, and each level indents less. At
+   the right panel's least width (322px) the groups and the listed crawlers show whole; only a long custom name
+   ellipsizes (robotsEditorChromium.test.js measures both). Nothing wraps to a second line. */
 @container robots-editor (max-width: 340px) {
   .robots-editor > * {
-    --robots-menu-width: 120px;
-    --robots-indent-step: 8px;
-    --robots-row-gap: 4px;
+    --robots-menu-width: 110px;
+    --robots-indent-step: 4px;
+    --robots-row-gap: 3px;
+  }
+  .robots-editor .dd-trigger.robots-access {
+    padding-inline: 5px;
   }
   .robots-editor .dd-trigger.robots-access-inherit .dd-icon,
   .robots-cell .robots-link-mark {

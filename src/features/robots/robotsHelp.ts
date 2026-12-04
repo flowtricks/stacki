@@ -9,7 +9,10 @@ export type RobotsHelp = { readonly kind: 'help'; readonly key: MessageKey } | {
 
 export const ROBOTS_HELP = {
   summary: { kind: 'help', key: 'seo.robots.summaryHelp' },
-  presets: { kind: 'help', key: 'seo.robots.presetsHelp' },
+  presets: {
+    kind: 'self',
+    reason: 'The "Who can visit" heading beside it carries one tip that explains the presets too, so the head shows one "?", not two.',
+  },
   who: { kind: 'help', key: 'seo.robots.whoHelp' },
   everyone: { kind: 'help', key: 'seo.robots.everyoneHelp' },
   search: { kind: 'help', key: 'seo.robots.searchHelp' },
