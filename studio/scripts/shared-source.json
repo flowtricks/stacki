@@ -324,6 +324,7 @@
     "electron/properties/variantRuleEdits.ts",
     "electron/properties/variantRuleModel.ts",
     "electron/properties/variantRulePlan.ts",
+    "scripts/eslintPlugin/noFixedUserContentCap.mts",
     "scripts/eslintPlugin/noNativeSelect.mts",
     "shared/core/assert.ts",
     "shared/core/boundary.ts",
@@ -3193,7 +3194,8 @@
     "shared/properties/i18n/messages/zhTW/frontmatter.ts",
     "src/ui/PanelSection.tsx",
     "src/ui/panelSection.css",
-    "src/editor/renameProblems.ts"
+    "src/editor/renameProblems.ts",
+    "test/helpers/userContentCapAllowlist.json"
   ],
   "adapters": [
     "electron/content/contentConfig.ts",

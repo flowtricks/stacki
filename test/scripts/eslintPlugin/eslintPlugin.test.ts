@@ -286,6 +286,39 @@ tester.run('no-native-select', rules['no-native-select'], {
   ],
 });
 
+const NO_EXCEPTIONS = [{ exceptions: [] }] as const;
+const ALLOWED_DEPTH = [{ exceptions: [{ kind: 'outside-world', bound: 'PASTE_LIMITS.depthMax', reason: 'The browser parser nests no deeper.' }] }] as const;
+
+tester.run('no-fixed-user-content-cap', rules['no-fixed-user-content-cap'], {
+  valid: [
+    // A bound derived from the input: the nodes the walk was given.
+    { code: 'assert(index < nodesGiven, "the walk visits each node once");', options: NO_EXCEPTIONS },
+    { code: 'if (index >= nodes.length) { return undefined; }', options: NO_EXCEPTIONS },
+    // The platform's own ceilings are no cap.
+    { code: 'assert(source.length <= PLATFORM_LIMITS.stringUnitsMax, "a string");', options: NO_EXCEPTIONS },
+    { code: 'if (items.length > 4294967295) { throw new Error("x"); }', options: NO_EXCEPTIONS },
+    // Small literals are structural, not sizes.
+    { code: 'if (parts.length > 2) { return undefined; }', options: NO_EXCEPTIONS },
+    // Not a guard: a comparison that neither asserts nor leaves.
+    { code: 'const over = nodes.length > LIMITS.nodesMax;', options: NO_EXCEPTIONS },
+    { code: 'if (nodes.length > LIMITS.nodesMax) { log(); }', options: NO_EXCEPTIONS },
+    // Not a quantity on the other side.
+    { code: 'if (timeoutMs > TIMEOUT_MAX) { return; }', options: NO_EXCEPTIONS },
+    // Listed with its outside-world reason.
+    { code: 'assert(depth <= PASTE_LIMITS.depthMax, "bounded");', options: ALLOWED_DEPTH },
+  ],
+  invalid: [
+    { code: 'assert(nodes.length <= LIMITS.nodesMax, "bounded");', options: NO_EXCEPTIONS, errors: [{ messageId: 'fixedCap' }] },
+    { code: 'if (entries.length > 5000) { return err("too many"); }', options: NO_EXCEPTIONS, errors: [{ messageId: 'fixedCap' }] },
+    { code: 'if (count >= ROWS_MAX) { break; }', options: NO_EXCEPTIONS, errors: [{ messageId: 'fixedCap' }] },
+    { code: 'if (depth + 1 > PASTE_LIMITS.depthMax) { throw new Error("deep"); }', options: NO_EXCEPTIONS, errors: [{ messageId: 'fixedCap' }] },
+    { code: 'assert(!(index >= LIMITS.treeDepthMax * 4), "x");', options: NO_EXCEPTIONS, errors: [{ messageId: 'fixedCap' }] },
+    { code: 'if (ok && text.length > TEXT_CHARS_MAX) { return undefined; }', options: NO_EXCEPTIONS, errors: [{ messageId: 'fixedCap' }] },
+    // An exception names its bound exactly.
+    { code: 'assert(depth <= PASTE_LIMITS.nodesMax, "bounded");', options: ALLOWED_DEPTH, errors: [{ messageId: 'fixedCap' }] },
+  ],
+});
+
 tester.run('no-partial-parameter', rules['no-partial-parameter'], {
   valid: ['function update(fields: Pick<Project, "title">) {}', 'type Draft = Partial<Project>;'],
   invalid: [

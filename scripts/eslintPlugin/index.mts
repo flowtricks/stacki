@@ -8,6 +8,7 @@ import { boundedRecursion } from './boundedRecursion.mts';
 import { commentSentence, requireDisableReason } from './comments.mts';
 import { naming } from './naming.mts';
 import { noBooleanParameter } from './noBooleanParameter.mts';
+import { noFixedUserContentCap } from './noFixedUserContentCap.mts';
 import { noNativeSelect } from './noNativeSelect.mts';
 import { noNull } from './noNull.mts';
 import { sourceLayers } from './sourceLayers.mts';
@@ -23,6 +24,7 @@ export const rules = {
   'no-boolean-parameter': noBooleanParameter,
   'no-compound-assert': noCompoundAssert,
   'no-enum': noEnum,
+  'no-fixed-user-content-cap': noFixedUserContentCap,
   'no-native-select': noNativeSelect,
   'no-null': noNull,
   'no-overloads': noOverloads,
