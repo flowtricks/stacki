@@ -15,17 +15,21 @@ export const RICH_TOOLS = [
   'link',
   // Only where the field holds images (HtmlField `images`).
   'image',
+  // Only in a Markdown body with GFM, which Astro turns on by default (HtmlField `markdown`).
+  'table',
   // Only on a touch screen, where there is no ⌘Z (coarsePointer.ts); a keyboard's shortcuts do these everywhere else.
   'undo',
   'redo',
   'bulletList',
   'numberList',
+  'taskList',
   'underline',
   'strike',
   'quote',
   'code',
   'superscript',
   'subscript',
+  'footnote',
   'rule',
   'clear',
 ] as const;
@@ -34,17 +38,23 @@ export type RichTool = (typeof RICH_TOOLS)[number];
 /** The More menu's groups, in the order a reader expects them; a group with no hidden tool is left out. */
 export const RICH_TOOL_SECTIONS: readonly (readonly RichTool[])[] = [
   ['bold', 'italic', 'underline', 'strike', 'code', 'superscript', 'subscript'],
-  ['link', 'image'],
-  ['bulletList', 'numberList', 'quote', 'rule'],
+  ['link', 'image', 'table', 'footnote'],
+  ['bulletList', 'numberList', 'taskList', 'quote', 'rule'],
   ['clear'],
   ['undo', 'redo'],
 ];
 
-/** The tools this field offers: images only where it holds them, history only where no keyboard does it. */
-export function richToolsFor(options: { readonly image: boolean; readonly history: boolean }): readonly RichTool[] {
+/** GFM's tools: tables, task lists and footnotes, offered where the body's format has them. */
+export const GFM_TOOLS: ReadonlySet<RichTool> = new Set(['table', 'taskList', 'footnote']);
+
+/** The tools this field offers: images only where it holds them, GFM's where the format has it, history only where no keyboard does it. */
+export function richToolsFor(options: { readonly image: boolean; readonly history: boolean; readonly gfm?: boolean }): readonly RichTool[] {
   const tools = RICH_TOOLS.filter((tool) => {
     if (tool === 'image') {
       return options.image;
+    }
+    if (GFM_TOOLS.has(tool)) {
+      return options.gfm === true;
     }
     if (tool === 'undo' || tool === 'redo') {
       return options.history;

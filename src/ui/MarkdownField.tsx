@@ -5,6 +5,7 @@
 // `{}` on the field's label (cms/RichFieldFrame.tsx), or the Instructions view's Source.
 import { useMemo, useRef } from 'react';
 import { assert } from '../../shared/core/assert';
+import { useAstroVersion } from './useAstroVersion';
 import { useAssetEntries } from './AssetField';
 import { sourceCandidates } from './AssetThumb';
 import HtmlField from './HtmlField';
@@ -18,6 +19,8 @@ interface Props {
   readonly label?: string | undefined;
   /** `gfm` shows tables and task list items (the Instructions panel); the CMS reads CommonMark. */
   readonly extensions?: MarkdownReadOptions['extensions'] | undefined;
+  /** An `.mdx` body offers Astro's `<Image />`; Markdown when absent. */
+  readonly format?: 'md' | 'mdx' | undefined;
   /**
    * The project the body is a file of, and its folder in it: images are then shown, chosen and written relative to
    * that folder. Absent for Markdown that is no project file, which holds no new images.
@@ -27,12 +30,17 @@ interface Props {
 }
 
 export default function MarkdownField(props: Props) {
-  return props.project === undefined ? <MarkdownEditor {...props} images={undefined} /> : <ProjectMarkdownEditor {...props} project={props.project} />;
+  return props.project === undefined ? (
+    <MarkdownEditor {...props} images={undefined} astroVersion={undefined} />
+  ) : (
+    <ProjectMarkdownEditor {...props} project={props.project} />
+  );
 }
 
 function ProjectMarkdownEditor(props: Props & { readonly project: NonNullable<Props['project']> }) {
   const { path, folder } = props.project;
   const entries = useAssetEntries(path);
+  const astroVersion = useAstroVersion(path);
   const images = useMemo<RichImages>(
     () => ({
       folder,
@@ -41,11 +49,20 @@ function ProjectMarkdownEditor(props: Props & { readonly project: NonNullable<Pr
     }),
     [folder, entries],
   );
-  return <MarkdownEditor {...props} images={images} />;
+  return <MarkdownEditor {...props} images={images} astroVersion={astroVersion} />;
 }
 
-function MarkdownEditor({ value, label, extensions = 'commonmark', images, onChange }: Props & { readonly images: RichImages | undefined }) {
-  const parsed = useMemo(() => parseMarkdown(value, { extensions }), [value, extensions]);
+function MarkdownEditor({
+  value,
+  label,
+  extensions = 'commonmark',
+  format = 'md',
+  images,
+  astroVersion,
+  onChange,
+}: Props & { readonly images: RichImages | undefined; readonly astroVersion: string | undefined }) {
+  const parsed = useMemo(() => parseMarkdown(value, { extensions, format }), [value, extensions, format]);
+  const scope = useMemo(() => ({ gfm: extensions === 'gfm', mdx: format === 'mdx', astroVersion }), [extensions, format, astroVersion]);
   // The Markdown this field last wrote and the HTML it came from: while the value is
   // still that Markdown, the editor keeps its own HTML, so writing never moves the caret.
   const emitted = useRef<{ readonly markdown: string; readonly html: string }>();
@@ -58,6 +75,7 @@ function MarkdownEditor({ value, label, extensions = 'commonmark', images, onCha
       label={label}
       images={images}
       pasteAs="markdown"
+      markdown={scope}
       onChange={(next) => {
         const markdown = markdownFromHTML(next, parsed, document);
         emitted.current = { markdown, html: next };

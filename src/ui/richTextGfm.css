@@ -1,0 +1,181 @@
+/* A Markdown body's images, GFM task items, footnotes and table picker in the rich text editor (HtmlField.tsx). */
+
+/* A selected image shows the selection ring drawn over it by the field (HtmlImageRing), never the browser's blue fill
+   over the picture. */
+.html-content img::selection {
+  background: transparent;
+}
+.html-image-ring {
+  position: absolute;
+  z-index: 2;
+  border-radius: 4px;
+  box-shadow: 0 0 0 2px var(--accent);
+  pointer-events: none;
+}
+.html-content figure {
+  margin: 1em 0;
+}
+.html-content figcaption {
+  margin-top: 6px;
+  color: var(--text-dim);
+  font-size: 0.9em;
+}
+
+/* The image popover: its fields in rows, a label at the start and the control filling the rest. */
+.html-image-popover {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: min(300px, calc(100% - 16px));
+  padding: 6px 8px 8px;
+  border-radius: 8px;
+  background: #2b2b2b;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+}
+.html-image-popover-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.html-image-popover-title {
+  flex: 1;
+  color: var(--text-dim);
+  font-size: 12px;
+  font-weight: 600;
+}
+.html-image-row {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+}
+.html-image-label {
+  overflow: hidden;
+  color: var(--text-dim);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.html-image-input {
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 5px;
+  background: var(--bg-input);
+  font-size: 12px;
+}
+.html-image-switch {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.html-image-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.04);
+}
+.html-image-pair {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.html-image-times {
+  color: var(--text-faint);
+  font-size: 12px;
+}
+
+/* GFM task items: a box at the item's start, ticked when done; a press on the box ticks it (richGfm.ts). */
+.html-content li.task {
+  position: relative;
+  list-style: none;
+  padding-inline-start: 22px;
+}
+.html-content li.task::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0.3em;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.14);
+  cursor: pointer;
+}
+.html-content li.task.done::before {
+  background: var(--accent)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3.5 7.2l2.3 2.3 4.7-5' fill='none' stroke='white' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / 14px no-repeat;
+}
+.html-content li.task.done {
+  color: var(--text-dim);
+}
+
+/* GFM footnotes: a reference is a small numbered chip in the text; its note is a block led by its number. */
+.html-content sup.stacki-note-ref {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--accent);
+  font-size: 0.7em;
+  user-select: all;
+}
+.html-content div.stacki-note {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  padding: 6px 8px 6px 28px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 0.92em;
+}
+.html-content div.stacki-note::before {
+  content: attr(data-stacki-note);
+  position: absolute;
+  inset-inline-start: 10px;
+  top: 7px;
+  color: var(--accent);
+  font-size: 0.85em;
+}
+.html-content div.stacki-note > p {
+  margin: 0;
+}
+
+/* The table size picker under the toolbar's Table button. */
+.gfm-table-picker {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 8px;
+  background: #2b2b2b;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+}
+.gfm-table-pick-grid {
+  display: grid;
+  gap: 3px;
+}
+.gfm-table-pick-cell {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.1);
+  cursor: pointer;
+}
+.gfm-table-pick-cell.is-on {
+  background: var(--accent);
+}
+.gfm-table-pick-size {
+  color: var(--text-dim);
+  font-size: 12px;
+  text-align: center;
+}

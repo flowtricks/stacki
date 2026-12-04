@@ -60,6 +60,8 @@ export function markdownFromHTML(html: string, base: MarkdownDocument, document:
   const matchedOriginals = new Set(matches.values());
   let markdown = base.lead;
   let previous: number | undefined;
+  // Set after a block that stood in no original's place: the next original is not "together" with the one before it.
+  let afterNew = false;
   let written = 0;
   for (const [at, unit] of units.entries()) {
     const matched = matches.get(at);
@@ -74,13 +76,14 @@ export function markdownFromHTML(html: string, base: MarkdownDocument, document:
       continue;
     }
     // Two blocks that stood together keep the lines between them; anything else is one blank line.
-    const together = placed !== undefined && original !== undefined && (previous === undefined ? original === 0 : original === previous + 1);
+    const together = !afterNew && placed !== undefined && original !== undefined && (previous === undefined ? original === 0 : original === previous + 1);
     // A kept block ends on its own `\r`; the line break after it is only the `\n`.
     const ending = markdown.endsWith('\r');
     const gap =
       written === 0 ? '' : together ? (eol === '\r\n' && placed.gap.startsWith('\n') && !ending ? '\r' : '') + placed.gap : (ending ? '\n' : eol) + eol;
     markdown += gap + text;
-    previous = original;
+    previous = original ?? previous;
+    afterNew = original === undefined;
     written += 1;
   }
   assert(matchedOriginals.size === matches.size, 'Each original block matches at most one unit');

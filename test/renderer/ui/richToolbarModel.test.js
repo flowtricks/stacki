@@ -66,12 +66,20 @@ test('a row that fits everything shows no More button; one pixel less reserves i
 });
 
 test('a row with no room keeps nothing and the menu holds everything, grouped in order', () => {
-  const tools = richToolsFor({ image: true, history: true });
+  const tools = richToolsFor({ image: true, history: true, gfm: true });
   assert.equal(fitCount({ toolCount: tools.length, toolPx: TOOL_PX, gapPx: GAP_PX, roomPx: 0 }), 0);
   assert.equal(fitCount({ toolCount: tools.length, toolPx: TOOL_PX, gapPx: GAP_PX, roomPx: -40 }), 0);
   const split = splitTools(tools, 0);
   assert.deepEqual(split.inline, []);
   assert.deepEqual(split.sections, RICH_TOOL_SECTIONS);
+});
+
+test('GFM tools are offered only where the body has GFM', () => {
+  const plain = richToolsFor({ image: true, history: false });
+  for (const tool of ['table', 'taskList', 'footnote']) {
+    assert.equal(plain.includes(tool), false, tool);
+    assert.equal(richToolsFor({ image: false, history: false, gfm: true }).includes(tool), true, tool);
+  }
 });
 
 test('the menu leaves out a group with nothing hidden', () => {

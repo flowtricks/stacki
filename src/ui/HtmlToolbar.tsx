@@ -17,7 +17,7 @@ import Menu, { useMenuTrigger, type MenuEntry } from './Menu';
 import type { FormatState, RichTextAction } from './richTextCommands';
 import type { Block } from './richTextModel';
 import { richToolsFor, splitTools, type RichTool } from './richToolbarModel';
-import { MOD, RICH_TOOL_SPECS, richToolLabel } from './richToolbarTools';
+import { MOD, RICH_TOOL_SPECS, richToolLabel, type FieldTool } from './richToolbarTools';
 import { useToolbarFit } from './useToolbarFit';
 
 export { MOD } from './richToolbarTools';
@@ -29,6 +29,8 @@ interface Props {
   readonly onAction: (action: RichTextAction) => void;
   /** Inserts a project image; absent where the field holds no images. */
   readonly onImage?: (() => void) | undefined;
+  /** GFM's table, task list and footnote; absent where the body's format has no GFM. */
+  readonly onGfm?: ((tool: Exclude<FieldTool, 'image'>, anchor: HTMLElement | undefined) => void) | undefined;
 }
 
 // Labels are keys, translated where the toolbar draws them: a module-level constant cannot call a hook.
@@ -50,16 +52,21 @@ const BLOCK_CHOICES: readonly {
 ];
 
 export function HtmlToolbar(props: Props) {
-  const { format, onAction, onImage } = props;
+  const { format, onAction, onImage, onGfm } = props;
   const translate = useTranslate();
   const touch = useCoarsePointer();
-  const tools = richToolsFor({ image: onImage !== undefined, history: touch });
+  const tools = richToolsFor({ image: onImage !== undefined, history: touch, gfm: onGfm !== undefined });
   const fit = useToolbarFit(tools.length);
   const split = splitTools(tools, fit.count ?? tools.length);
   const press = (tool: RichTool): void => {
     const action = RICH_TOOL_SPECS[tool].action;
     if (action === 'image') {
       onImage?.();
+    } else if (action === 'table' || action === 'taskList' || action === 'footnote') {
+      // The table's size picker opens under its button, or under More when the button is in the menu.
+      const row = document.activeElement?.closest('.html-field') ?? undefined;
+      const anchor = row?.querySelector<HTMLElement>(`[data-tool="${tool}"]`) ?? row?.querySelector<HTMLElement>('.html-tool-more') ?? undefined;
+      onGfm?.(action, anchor ?? undefined);
     } else {
       onAction(action);
     }

@@ -239,6 +239,7 @@ export function RemoteRichField(props: {
           value={text}
           label={name}
           extensions="gfm"
+          format={context.file?.toLowerCase().endsWith('.mdx') === true ? 'mdx' : 'md'}
           project={folder === undefined ? undefined : { path: context.projectPath, folder }}
           onChange={writeText}
         />

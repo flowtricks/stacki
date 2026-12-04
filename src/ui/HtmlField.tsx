@@ -12,7 +12,12 @@ import { assetValueFor } from './assetPath';
 import { HtmlLinkEditor, type LinkBubble, type LinkBubblePlace } from './HtmlLinkEditor';
 import { HtmlToolbar, MOD } from './HtmlToolbar';
 import { containsHTML, editableHTML } from './htmlFieldModel';
-import { HtmlImageBubble, useHtmlImages, type RichImages } from './HtmlImages';
+import { HtmlImageRing, useHtmlImages, type RichImages } from './HtmlImages';
+import { HtmlImagePopover } from './HtmlImagePopover';
+import { imageFacts } from './richImageEdits';
+import { GfmTableMenu, GfmTablePicker, insertGfmTable, performGfmTableAction } from './GfmTableTools';
+import { isGfmTable } from './gfmTables';
+import { insertFootnote, taskBoxAt, toggleTask, toggleTaskList } from './richGfm';
 import { restoredImagesHTML, showImage, shownImagesHTML } from './richTextImages';
 import { RICH_HISTORY_EVENT } from '../editor/canvasTextFocus';
 import { clipboardContent } from '../../shared/page/paste/pasteSource';
@@ -54,6 +59,7 @@ import Menu, { type MenuEntry } from './Menu';
 import { PlusIcon } from './Icons';
 import './contentInputs.css';
 import './richText.css';
+import './richTextGfm.css';
 import { useTranslate } from '../lib/i18n/useTranslate';
 import { useFieldPaste, pasteSurface, bringPastedImages, type PasteAs, type FieldPaste } from './htmlFieldPaste';
 import { HtmlTableMenu, performTableAction, tableCaretIn, type TableCaret } from './HtmlTableMenu';
@@ -72,7 +78,17 @@ interface Props {
   readonly images?: RichImages | undefined;
   /** What a paste may bring in, for text that is not kept as HTML: Markdown, or a CMS's own rich text blocks. */
   readonly pasteAs?: PasteAs | undefined;
+  /** A Markdown body: what its format has beyond CommonMark (MarkdownField.tsx); absent for HTML. */
+  readonly markdown?: MarkdownScope | undefined;
   readonly onChange: (value: string) => void;
+}
+
+/** What a Markdown body's format offers: GFM's tables, task lists and footnotes, and in MDX Astro's `<Image />`. */
+export interface MarkdownScope {
+  readonly gfm: boolean;
+  readonly mdx: boolean;
+  /** The project's installed Astro, which decides the `<Image />` settings offered. */
+  readonly astroVersion: string | undefined;
 }
 
 // The live editor and what it remembers between events.
@@ -88,7 +104,7 @@ interface Editor {
 
 type PastingEditor = Editor & { readonly emitLatest: () => void };
 
-export default function HtmlField({ value, label, blocks, images, pasteAs, onChange }: Props) {
+export default function HtmlField({ value, label, blocks, images, pasteAs, markdown, onChange }: Props) {
   const translate = useTranslate();
   const fieldLabel = label ?? translate('ui.htmlField.label');
   const projection = editableHTML(value, document, { media: blocks === 'insert' });
@@ -96,6 +112,32 @@ export default function HtmlField({ value, label, blocks, images, pasteAs, onCha
   const state = useHtmlEditor({ value, projection, media: blocks === 'insert', resolve: pasting.resolve, onReset: pasting.reset, onChange });
   const { editor, bubble, setBubble } = state;
   const image = useHtmlImages(editor, images);
+  const gfm = markdown?.gfm === true && !projection.restricted;
+  const [picker, setPicker] = useState<{ readonly top: number; readonly left: number }>();
+  const gfmTool = (tool: 'table' | 'taskList' | 'footnote', anchor: HTMLElement | undefined): void => {
+    if (tool === 'table') {
+      const field = editor.host.current?.closest('.html-field');
+      const box = field?.getBoundingClientRect();
+      const rect = anchor?.getBoundingClientRect();
+      setPicker(
+        box === undefined || rect === undefined ? { top: 44, left: 8 } : { top: rect.bottom - box.top + 4, left: Math.max(rect.left - box.left - 60, 8) },
+      );
+      return;
+    }
+    const element = editor.restore();
+    if (element === undefined) {
+      return;
+    }
+    if (tool === 'taskList') {
+      if (!toggleTaskList(element)) {
+        state.run({ kind: 'list', list: 'ul' });
+        toggleTaskList(element);
+      }
+    } else {
+      insertFootnote(element);
+    }
+    editor.emit();
+  };
   return (
     <div className={blocks === 'insert' ? 'html-field html-field-blocks' : 'html-field'}>
       <HtmlToolbar
@@ -103,15 +145,34 @@ export default function HtmlField({ value, label, blocks, images, pasteAs, onCha
         locked={projection.restricted}
         onAction={state.run}
         onImage={images === undefined || projection.restricted ? undefined : image.insert}
+        onGfm={gfm ? gfmTool : undefined}
       />
-      <HtmlBody {...{ label: fieldLabel, projection, editor, blocks, pasting }} onAction={state.run} onPress={image.press} />
+      <HtmlBody {...{ label: fieldLabel, projection, editor, blocks, pasting }} tasks={gfm} onAction={state.run} onPress={image.press} />
+      {image.bubble && <HtmlImageRing ring={image.bubble.ring} />}
       {image.bubble && (
-        <HtmlImageBubble
-          bubble={image.bubble}
-          onAlt={(alt) => image.bubble && image.setAlt(image.bubble, alt)}
+        <HtmlImagePopover
+          key={image.bubble.element.getAttribute('src') ?? ''}
+          facts={imageFacts(image.bubble.element)}
+          scope={{ markdown: markdown !== undefined, mdx: markdown?.mdx === true, astroVersion: markdown?.astroVersion }}
+          place={image.bubble.place}
+          onChange={(change) => image.bubble && image.change(image.bubble, change)}
           onReplace={() => image.bubble && image.replace(image.bubble)}
           onRemove={() => image.bubble && image.remove(image.bubble)}
           onClose={image.close}
+        />
+      )}
+      {picker && (
+        <GfmTablePicker
+          place={picker}
+          onClose={() => setPicker(undefined)}
+          onPick={(rows, columns) => {
+            setPicker(undefined);
+            const element = editor.restore();
+            if (element !== undefined) {
+              insertGfmTable(element, rows, columns);
+              editor.emit();
+            }
+          }}
         />
       )}
       {bubble && (
@@ -124,7 +185,19 @@ export default function HtmlField({ value, label, blocks, images, pasteAs, onCha
         />
       )}
       {blocks === 'insert' && !projection.restricted && <BlockInsert editor={editor} place={state.plus} onAction={state.run} />}
-      {state.table && !projection.restricted && (
+      {state.table && gfm && isGfmTable(state.table.cell.closest('table') ?? document.createElement('table')) && (
+        <GfmTableMenu
+          place={state.table}
+          onAction={(action) => {
+            const element = editor.host.current;
+            if (element !== undefined && state.table !== undefined && element.contains(state.table.cell)) {
+              performGfmTableAction(element, state.table.cell, action);
+              editor.emit();
+            }
+          }}
+        />
+      )}
+      {state.table && !projection.restricted && !gfm && (
         <HtmlTableMenu
           place={state.table}
           onAction={(action) => {
@@ -260,6 +333,8 @@ interface BodyProps extends Pick<Props, 'blocks'> {
   readonly onAction: (action: RichTextAction) => void;
   /** A press in the text, which may be on an image. */
   readonly onPress: (target: EventTarget) => void;
+  /** GFM task items: a press on an item's box ticks it. */
+  readonly tasks: boolean;
 }
 
 function HtmlBody(props: BodyProps) {
@@ -312,6 +387,15 @@ function HtmlBody(props: BodyProps) {
             return;
           }
           keyDown(editor, event, props.onAction);
+        }}
+        onMouseDown={(event) => {
+          const task = props.tasks ? taskBoxAt(event.target ?? undefined, event.clientX) : undefined;
+          if (task !== undefined) {
+            // The box is not text: the caret stays where it was, and the tick is one edit.
+            event.preventDefault();
+            toggleTask(task);
+            editor.emit();
+          }
         }}
         onClick={(event) => {
           if (props.blocks === 'insert' && event.target instanceof Element && event.target.matches('img, video, hr')) {
