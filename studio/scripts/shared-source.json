@@ -2427,6 +2427,7 @@
     "src/features/props/conditionalModel.ts",
     "src/features/props/conditionalValue.css",
     "src/features/props/dataPickerAccepts.ts",
+    "src/features/props/dataPickerImages.ts",
     "src/features/props/dataPickerModel.ts",
     "src/features/props/dataPickerParts.ts",
     "src/features/props/dataPickerReveal.ts",

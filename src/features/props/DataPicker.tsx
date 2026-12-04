@@ -45,13 +45,15 @@ import { useAssetEntries } from '../../ui/AssetField';
 import { ImportedImageContext, ImportedThumb, type ImportedImageSite } from '../../ui/importedImage';
 import { IMPORT_PICTURE_ROWS_MAX, rowMayDrawPicture } from '../../ui/importedImagePicture';
 import { revealPathOf } from './dataPickerReveal';
+import { imageAddressSpec } from './dataPickerImages';
 import type { FrontmatterPart } from '../../editor/dataParts';
 import { PROJECT_FILES_GROUP, foldKeysOf, orderFrontmatterParts, partContext, partHeading, rootCountOf, slotOf, startOpenKeys } from './dataPickerParts';
 import type { ImportNeed } from '../../editor/dataSample';
 import type { PickNeed } from '../../editor/bindings';
 import { DataEditRow, type DataEditRowProps } from './dataHome/DataEditRow';
 import type { BindingAccepts } from '../../../shared/properties/bindingAccepts';
-import { acceptsReasonKey, rowFitsOf, type RowFit } from './dataPickerAccepts';
+import { acceptsReasonKey, nothingTakesKey, rowFitsOf, shownRoots, type RowFit } from './dataPickerAccepts';
+import { Switch } from '../../ui/Switch';
 
 // The data behind the page, as something you can look through rather than
 // something you have to already know. Every row is a value that is in scope
@@ -214,6 +216,8 @@ export interface PickerNode {
   readonly image?: string;
   /** The module an imported image is read from; the row's icon becomes the picture. */
   readonly importSpec?: string;
+  /** The dev server's address of a sampled image (`/@fs/…/hero.webp`): its picture is drawn from the project file it names. */
+  readonly imageAddress?: string | undefined;
   /** The part of its group the root is listed under (dataParts.ts): the frontmatter's Imports or Imported files. */
   readonly part?: FrontmatterPart;
 }
@@ -295,6 +299,11 @@ export default function DataPicker(props: DataPickerProps) {
                 }
               }}
               onChange={setQuery}
+              end={
+                props.accepts === undefined ? undefined : (
+                  <OnlyMatchingSwitch on={state.onlyMatching} onToggle={() => state.setOnlyMatching(state.onlyMatching ? 'off' : 'on')} />
+                )
+              }
             />
             <DataPickerResults state={state} origin={origin} folding={props.sources ?? 'folded'} onPick={onPick} onStepItem={onStepItem} listRef={listRef} />
           </>
@@ -332,8 +341,12 @@ function DataPickerResults({
   readonly listRef: React.RefObject<HTMLDivElement>;
 }) {
   const translate = useTranslate();
-  const { matches, tree } = state;
-  const pictures = useImportPictures(tree);
+  const { matches: allMatches, tree: allRoots } = state;
+  const pictures = useImportPictures(allRoots);
+  // Only matching: the rows the field cannot take are left out, and a group with none left loses its heading too.
+  const tree = state.hideBlocked ? shownRoots(allRoots, state.fits) : allRoots;
+  const matches = allMatches === undefined || !state.hideBlocked ? allMatches : allMatches.filter((match) => state.fitOf(match.node) !== 'blocked');
+  const nothingFits = state.hideBlocked && state.acceptsKind !== undefined && allRoots.length > 0 && tree.length === 0;
   return (
     <ImportedImageContext.Provider value={pictures.site}>
       <ImportPicturePaths.Provider value={pictures.paths}>
@@ -355,8 +368,17 @@ function DataPickerResults({
           ) : (
             <DataRoots nodes={tree} origin={origin} folding={folding} state={state} onPick={onPick} onStepItem={onStepItem} />
           )}
-          {((matches && !matches.length) || (!matches && !tree.length)) && (
-            <div className="dp-empty">{matches ? translate('props.dataPicker.noMatch') : translate('props.dataPicker.empty')}</div>
+          {nothingFits && state.acceptsKind !== undefined ? (
+            <div className="dp-empty dp-empty-fit">
+              {translate(nothingTakesKey(state.acceptsKind))}
+              <button type="button" className="dp-empty-action" onMouseDown={(event) => event.preventDefault()} onClick={() => state.setOnlyMatching('off')}>
+                {translate('props.dataPicker.showAll')}
+              </button>
+            </div>
+          ) : (
+            ((matches && !matches.length) || (!matches && !tree.length)) && (
+              <div className="dp-empty">{matches ? translate('props.dataPicker.noMatch') : translate('props.dataPicker.empty')}</div>
+            )
           )}
         </div>
       </ImportPicturePaths.Provider>
@@ -375,6 +397,12 @@ function useImportPictures(tree: readonly PickerNode[]): { readonly site: Import
     const found = new Set<string>();
     for (const node of tree) {
       if (node.importSpec !== undefined && rowMayDrawPicture(found.size)) {
+        found.add(node.path);
+      }
+    }
+    // A sampled image (Astro's `{ src, … }`) anywhere in the tree draws its picture too, within the same bound.
+    for (const node of flatten(tree)) {
+      if (node.imageAddress !== undefined && rowMayDrawPicture(found.size)) {
         found.add(node.path);
       }
     }
@@ -399,6 +427,11 @@ function useDataPicker({ tree: rawTree, current: written, onExpand, onPick, prop
   const tree = useMemo(() => orderFrontmatterParts(withCurrent(rawTree ?? [], current, translate)), [rawTree, current, translate]);
   // How each row fits the kind the field takes: once per tree, read by every row and by Enter in the search.
   const fits = useMemo(() => rowFitsOf(tree, accepts, current), [tree, accepts, current]);
+  const [onlyMatching, setOnlyMatchingState] = useState(readOnlyMatching);
+  const setOnlyMatching = (choice: OnlyMatching): void => {
+    setOnlyMatchingState(choice === 'on');
+    writeOnlyMatching(choice);
+  };
   const fitOf = (node: PickerNode): RowFit => fits.get(node) ?? 'pick';
   // Which entry each list of entries shows: the one the binding names, else the first.
   const [pages, setPages] = useState<EntryPages>(() => pagesOfPath(current));
@@ -557,6 +590,11 @@ function useDataPicker({ tree: rawTree, current: written, onExpand, onPick, prop
     closeSettings,
     keyOf: propSettings?.keyOf,
     fitOf,
+    fits,
+    acceptsKind: accepts,
+    onlyMatching,
+    setOnlyMatching,
+    hideBlocked: accepts !== undefined && onlyMatching,
     acceptsReason: accepts === undefined ? undefined : acceptsReasonKey(accepts),
   };
 }
@@ -588,6 +626,9 @@ function DataRow({ node, depth, inset = 0, showPath, root, state, onPick, onStep
   const isCurrent = node.path === current;
   const fit = state.fitOf(node);
   const passage = isPassage(node, fit);
+  if (state.hideBlocked && fit === 'blocked') {
+    return undefined;
+  }
   return (
     <React.Fragment key={node.path}>
       <DataTreeRow
@@ -614,7 +655,12 @@ function DataRow({ node, depth, inset = 0, showPath, root, state, onPick, onStep
           node.nav && onStepItem ? (
             <ItemNavigation path={node.path} nav={node.nav} onStepItem={onStepItem} />
           ) : page !== undefined ? (
-            <ItemNavigation path={node.path} nav={page} onStepItem={(_path, step) => stepEntry(node, step)} />
+            <ItemNavigation
+              path={node.path}
+              nav={page}
+              label={shown === undefined ? undefined : itemLabelOf(shown.rows, entryPath(node.path, page.index))}
+              onStepItem={(_path, step) => stepEntry(node, step)}
+            />
           ) : node.note !== undefined ? (
             <span className="dp-val kind">{node.noteRef !== undefined ? translateRef(node.noteRef) : node.note}</span>
           ) : chipValueOfNode(node).kind === 'markup' ? (
@@ -634,7 +680,8 @@ function DataRow({ node, depth, inset = 0, showPath, root, state, onPick, onStep
       {isOpen &&
         (shown !== undefined ? (
           <>
-            {shown.rows.map((child) => (
+            {/* The pager chooses the item; its fields sit right under the list, with no row for the item between them. */}
+            {pagedRows(shown.rows, page === undefined ? undefined : entryPath(node.path, page.index)).map((child) => (
               <DataRow
                 key={child.path}
                 node={child}
@@ -675,6 +722,68 @@ function DataRow({ node, depth, inset = 0, showPath, root, state, onPick, onStep
     </React.Fragment>
   );
 }
+/**
+ * The rows under a paged list: the chosen item's own fields in the item's place, so the list opens straight onto them (the
+ * pager chooses the item, and every field's path still names it: `species[2].name`). An item with no fields (a word in a
+ * list of words) is its own row. Rows kept for a binding the data lacks stay as they are.
+ */
+export function pagedRows<Row extends { readonly path: string; readonly children?: readonly Row[] | undefined }>(
+  rows: readonly Row[],
+  chosen: string | undefined,
+): readonly Row[] {
+  const out = rows.flatMap((row) => (row.path === chosen && row.children !== undefined && row.children.length > 0 ? row.children : [row]));
+  assert(out.length >= rows.length - 1, 'pagedRows: only the chosen item gives way to its fields');
+  return out;
+}
+
+// The words that name the chosen item beside the pager ("Dogs"), read from its label (dataSample.ts); none for an item
+// read by its count.
+function itemLabelOf(rows: readonly PickerNode[], chosen: string): string | undefined {
+  const item = rows.find((row) => row.path === chosen);
+  const preview = item?.preview ?? '';
+  const quoted = /^"([\s\S]*)"$/.exec(preview);
+  if (quoted === null) {
+    return undefined;
+  }
+  return quoted[1] === '' ? undefined : quoted[1];
+}
+
+// Whether the picker shows only the rows its field can take, for this session: on unless the person turned it off.
+const ONLY_MATCHING_KEY = 'stacki.dataPicker.onlyMatching';
+
+function readOnlyMatching(): boolean {
+  try {
+    return globalThis.sessionStorage?.getItem(ONLY_MATCHING_KEY) !== 'off';
+  } catch {
+    return true; // Storage refused (a sandboxed view): the default, on.
+  }
+}
+
+/** Whether the picker shows only the rows its field can take. */
+type OnlyMatching = 'on' | 'off';
+
+function writeOnlyMatching(choice: OnlyMatching): void {
+  try {
+    globalThis.sessionStorage?.setItem(ONLY_MATCHING_KEY, choice);
+  } catch {
+    // Storage refused: the choice holds for this picker only.
+  }
+}
+
+// "Only matching" at the end of the search row: a switch, its words beside it, the whole of it one target.
+function OnlyMatchingSwitch({ on, onToggle }: { readonly on: boolean; readonly onToggle: () => void }) {
+  const translate = useTranslate();
+  const label = translate('props.dataPicker.onlyMatching');
+  return (
+    <span className="dp-only-matching" data-tooltip={translate('props.dataPicker.onlyMatchingHint')} onMouseDown={(event) => event.preventDefault()}>
+      <span className="dp-only-matching-label" aria-hidden="true" onClick={onToggle}>
+        {label}
+      </span>
+      <Switch label={label} checked={on} onToggle={onToggle} />
+    </span>
+  );
+}
+
 // How a row is drawn: a binding the data does not hold, a choice that cannot
 // work here (an imported function, a value of a kind the field does not take),
 // a row kept only for the way down, or a plain choice.
@@ -781,8 +890,15 @@ function DataRowLead({ node, depth }: { readonly node: PickerNode; readonly dept
 // An image import's row leads with its picture, the image icon standing in until it has loaded.
 function ImportRowIcon({ node, icon }: { readonly node: PickerNode; readonly icon: ReactNode }) {
   const allowed = useContext(ImportPicturePaths);
-  return <ImportedThumb spec={node.importSpec} wanted={allowed.has(node.path)} icon={icon} />;
+  const site = useContext(ImportedImageContext);
+  const spec =
+    node.importSpec ??
+    (node.imageAddress === undefined ? undefined : imageAddressSpec(node.imageAddress, { projectPath: site.projectPath, fromFile: site.filePath }));
+  return <ImportedThumb spec={spec} wanted={allowed.has(node.path)} icon={icon} />;
 }
+
+// Whether a row draws a picture in its icon's place: an image import, or an image the dev server sampled.
+const drawsPicture = (node: PickerNode): boolean => node.importSpec !== undefined || node.imageAddress !== undefined;
 
 // The end of every row of a picker that can open settings, filled only on a
 // prop's: the slot is there either way, so showing the gear moves nothing and
@@ -1012,7 +1128,7 @@ function PropKindIcon({ node }: { readonly node: PickerNode }) {
   // An image this instance passes is drawn as itself, the image icon standing in until it loads.
   return (
     <span className="dp-kind-icon" data-tooltip={translate(shown.title)} aria-label={translate(shown.title)} data-chip-kind={shown.kind}>
-      {node.importSpec === undefined ? icon : <ImportRowIcon node={node} icon={icon} />}
+      {drawsPicture(node) ? <ImportRowIcon node={node} icon={icon} /> : icon}
     </span>
   );
 }
@@ -1028,7 +1144,7 @@ function ValueKindIcon({ node }: { readonly node: PickerNode }) {
   const icon = <Icon size={11} />;
   return (
     <span className="dp-kind-icon" data-tooltip={chipKindWords(value, translate)} data-chip-kind={value.kind}>
-      {node.importSpec === undefined ? icon : <ImportRowIcon node={node} icon={icon} />}
+      {drawsPicture(node) ? <ImportRowIcon node={node} icon={icon} /> : icon}
     </span>
   );
 }

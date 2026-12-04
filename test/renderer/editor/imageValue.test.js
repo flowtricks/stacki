@@ -70,8 +70,9 @@ test('an object missing a member, or with a wrong type, is not ImageMetadata', (
 test('the src row of ImageMetadata is an image url and wears the image kind; its siblings do not', () => {
   const tree = fromSample({ image: METADATA }, 'page', 0);
   const image = tree.find((node) => node.key === 'image');
-  assert.equal(image.kind, 'object', 'the object itself keeps the object kind');
-  assert.equal(chipValueOfNode(image).kind, 'object');
+  // Astro's imported image is an image: one row, picked as the image, its fields still beneath it.
+  assert.equal(image.kind, 'image', 'the object itself is the image');
+  assert.equal(chipValueOfNode(image).kind, 'image');
   const address = kindOfRow(image.children, 'src');
   assert.equal(address.node.kind, 'image url');
   assert.equal(address.chip, 'image');
