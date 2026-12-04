@@ -287,6 +287,7 @@ async function states() {
     panels.push(
       { name: `attention-${width}`, state: attentionState.value, mode: 'normal', width },
       { name: `calm-${width}`, state: calmState.value, mode: 'normal', width },
+      { name: `astro-${width}`, state: { ...calmState.value, astro: { ...calmState.value.astro, latest: '7.4.14' } }, mode: 'normal', width },
       { name: `pnpm-${width}`, state: pnpmState.value, mode: 'look', width },
       { name: `big-${width}`, state: bigState.value, mode: 'normal', width },
       { name: `empty-${width}`, state: { ...calmState.value, packages: [], packagesMore: 0 }, mode: 'normal', width },
@@ -344,8 +345,8 @@ async function states() {
   };
 }
 
-/** The panel widths the redesign is held to: its 280px minimum, the right panel's 322px, a mid width, and the Settings panel's usual width. */
-const WIDTHS = [280, 322, 340, 380];
+/** The panel widths the redesign is held to: the left panel's 260px, the right panel's 322px, and the Settings panel's usual 380px. */
+const WIDTHS = [260, 322, 380];
 
 const PROBE = (directory) => `
 const { app, BrowserWindow } = require('electron');
@@ -396,7 +397,7 @@ app.whenReady().then(async () => { try {
   await js('(() => { const style = document.createElement("style"); style.textContent = ".toast-stack { display: none !important; }"; document.head.append(style); return true; })()');
   await steady('document.querySelectorAll("[data-panel] .brand-logo img").length');
   // Offline panels: Check runs and comes back offline.
-  await js('[...document.querySelectorAll("[data-panel^=offline] [data-keep-security] button")].forEach((b) => b.click()); true');
+  await js('[...document.querySelectorAll("[data-panel^=offline] [data-keep=all-current] button, [data-panel^=offline] [data-keep-security] button")].forEach((b) => b.click()); true');
   await until('[...document.querySelectorAll("[data-panel^=offline] [data-keep]")].every((k) => k.dataset.keep === "offline")');
   await motionSettled();
 
@@ -418,10 +419,10 @@ app.whenReady().then(async () => { try {
       const box = panel.getBoundingClientRect();
       const past = [...panel.querySelectorAll('*')].filter((e) => { if (e.closest('.brand-logo') || e.getClientRects().length === 0) { return false; } const clip = e.parentElement && e.parentElement.closest('*'); const r = e.getBoundingClientRect(); if (r.width === 0) { return false; } let hidden = false; for (let p = e.parentElement; p && p !== panel; p = p.parentElement) { if (getComputedStyle(p).overflowX !== 'visible') { hidden = true; break; } } return !hidden && (r.right > box.right - 12 + 0.5 || r.left < box.left + 12 - 0.5); }).map((e) => e.className + ':' + Math.round(e.getBoundingClientRect().right - box.right));
       const wrapped = [...panel.querySelectorAll('button, .packages-section-label, .packages-name, .packages-version, .packages-foot-made, .packages-progress-title, .packages-progress-step')].filter((e) => e.getClientRects().length > 0 && e.textContent.trim() !== '' && lines(e) > 1).map((e) => e.className + ':' + e.textContent.slice(0, 40));
-      const lowContrast = [...panel.querySelectorAll('.packages-keep-title, .packages-keep-words, .packages-section-label, .packages-name, .packages-version, .packages-foot-made, .packages-badge, .packages-add, .packages-keep-action, .packages-progress-title, .packages-progress-step, .ui-empty-state-title, .ui-empty-state-description')].filter((e) => e.getClientRects().length > 0 && e.textContent.trim() !== '' && !e.classList.contains('primary')).map((e) => [e.className.split(' ').find((c) => c.startsWith('packages') || c.startsWith('ui-')) || e.className, contrast(e)]).filter(([, ratio]) => ratio < 4.5).map(([name, ratio]) => name + ':' + ratio.toFixed(2));
+      const lowContrast = [...panel.querySelectorAll('.packages-card-title, .packages-card-muted, .packages-calm-words, .packages-keep-words, .packages-section-label, .packages-name, .packages-version, .packages-foot-made, .packages-badge, .packages-add, .packages-keep-action, .packages-progress-title, .packages-progress-step, .ui-empty-state-title, .ui-empty-state-description')].filter((e) => e.getClientRects().length > 0 && e.textContent.trim() !== '' && !e.classList.contains('primary')).map((e) => [e.className.split(' ').find((c) => c.startsWith('packages') || c.startsWith('ui-')) || e.className, contrast(e)]).filter(([, ratio]) => ratio < 4.5).map(([name, ratio]) => name + ':' + ratio.toFixed(2));
       const borders = [...panel.querySelectorAll('*')].filter((e) => !e.closest('button, input, .ui-search, .prop-tip-icon')).filter((e) => { const s = getComputedStyle(e); return ['Top', 'Right', 'Bottom', 'Left'].some((side) => parseFloat(s['border' + side + 'Width']) > 0 && s['border' + side + 'Style'] !== 'none'); }).map((e) => e.className).slice(0, 10);
       const longName = panel.querySelector('[data-package^="@studio-freight"] .packages-name, [data-package^="an-extremely"] .packages-name');
-      out[panel.dataset.panel] = { width: Math.round(box.width), sideways: panel.scrollWidth > panel.clientWidth + 1, past, wrapped, lowContrast, borders, unexplained: unexplained(panel), misaligned: misaligned(panel), longName: longName ? { cut: longName.scrollWidth > longName.clientWidth, ellipsis: getComputedStyle(longName).textOverflow } : undefined, keep: panel.querySelector('[data-keep]')?.dataset.keep, words: panel.querySelector('[data-keep-words]')?.textContent, sections: [...panel.querySelectorAll('[data-section]')].map((s) => s.dataset.section), progress: panel.querySelector('.packages-progress [role=progressbar]')?.getAttribute('aria-valuenow'), empty: panel.querySelector('.ui-empty-state-title')?.textContent };
+      out[panel.dataset.panel] = { width: Math.round(box.width), sideways: panel.scrollWidth > panel.clientWidth + 1, past, wrapped, lowContrast, borders, unexplained: unexplained(panel), misaligned: misaligned(panel), longName: longName ? { cut: longName.scrollWidth > longName.clientWidth, ellipsis: getComputedStyle(longName).textOverflow } : undefined, keep: panel.querySelector('[data-keep]')?.dataset.keep, cards: [...panel.querySelectorAll('[data-card]')].map((c) => c.dataset.card), problems: [...panel.querySelectorAll('[data-problems] [data-line]')].map((l) => l.dataset.line), nested: [...panel.querySelectorAll('[data-card] *, [data-problems] *')].filter((e) => { const c = getComputedStyle(e).backgroundColor; return c !== 'rgba(0, 0, 0, 0)' && c !== 'transparent' && !e.closest('button, .brand-logo, .skeleton, .prop-tip-icon'); }).map((e) => e.className), words: panel.querySelector('[data-keep-words]')?.textContent, sections: [...panel.querySelectorAll('[data-section]')].map((s) => s.dataset.section), progress: panel.querySelector('.packages-progress [role=progressbar]')?.getAttribute('aria-valuenow'), empty: panel.querySelector('.ui-empty-state-title')?.textContent };
     }
     return out;
   } + ')()';
@@ -449,7 +450,7 @@ app.whenReady().then(async () => { try {
   win.setContentSize(1100, 760);
   await until('innerHeight === 760');
   const dialogs = {};
-  await js('document.querySelector("[data-panel=big-380] .packages-keep-action").click()');
+  await js('document.querySelector("[data-panel=big-380] [data-card=packages] .packages-card-action").click()');
   await until('document.querySelector("dialog[open] [data-update-all]")');
   await motionSettled();
   dialogs.updateAll = await steady(DIALOG);
@@ -489,7 +490,6 @@ app.whenReady().then(async () => { try {
   dialogs.outputHighlighted = await js('document.querySelectorAll("dialog[open] [data-output] .code-token").length');
   await shot('dialog-output', 'dialog[open] .modal');
   await close();
-  dialogs.keepLines = await js('[...document.querySelectorAll("[data-panel=attention-380] [data-keep] > div")].map((l) => l.dataset.line || Object.keys(l.dataset).filter((k) => k.startsWith("keep")).join(",")).filter(Boolean)');
   const asked = await js('window.packagesAsked');
   console.log('RESULT ' + JSON.stringify({ measured, dialogs, failureToast, asked, shots }));
   win.destroy();
@@ -579,11 +579,31 @@ app.whenReady().then(async () => { try {
           JSON.stringify(big.longName),
         );
         check(`big-${width}: updates are counted in one line`, big.keep === 'found' && /updates?/.test(big.words), String(big.words));
+        const at = (name) => seen.measured[`${name}-${width}`];
         check(
-          `calm-${width}: up to date says so with its time`,
-          seen.measured[`calm-${width}`].keep === 'current',
-          String(seen.measured[`calm-${width}`].words),
+          `calm-${width}: nothing to do is one calm line, no cards`,
+          at('calm').keep === 'all-current' && at('calm').cards.length === 0,
+          JSON.stringify(at('calm')),
         );
+        check(
+          `astro-${width}: an Astro update only: its card, then the Packages card`,
+          JSON.stringify(at('astro').cards) === JSON.stringify(['astro', 'packages']),
+          JSON.stringify(at('astro').cards),
+        );
+        check(
+          `big-${width}: package updates only: one Packages card`,
+          JSON.stringify(at('big').cards) === JSON.stringify(['packages']),
+          JSON.stringify(at('big').cards),
+        );
+        check(
+          `attention-${width}: both cards, and the problems as rows of their own`,
+          JSON.stringify(at('attention').cards) === JSON.stringify(['astro', 'packages']) &&
+            JSON.stringify(at('attention').problems) === JSON.stringify(['node-old', 'package-warnings']),
+          JSON.stringify([at('attention').cards, at('attention').problems]),
+        );
+        for (const name of ['calm', 'astro', 'big', 'attention', 'pnpm', 'offline']) {
+          check(`${name}-${width}: no fill inside a card or a problem row`, at(name).nested.length === 0, JSON.stringify(at(name).nested));
+        }
         check(
           `pnpm-${width}: nothing checked yet, never an all-clear`,
           seen.measured[`pnpm-${width}`].keep === 'unchecked',
@@ -653,11 +673,6 @@ app.whenReady().then(async () => { try {
       );
       check('output: the command is highlighted apart from the log', dialogs.outputHighlighted > 0, String(dialogs.outputHighlighted));
       check('a failed change is a toast that says everything was put back', typeof seen.failureToast === 'string', String(seen.failureToast));
-      check(
-        'Keep things up to date holds Astro first, then the status, the problems and security, with no popover',
-        JSON.stringify(dialogs.keepLines) === JSON.stringify(['keepAstro', 'keepStatus', 'node-old', 'package-warnings', 'keepSecurity']),
-        JSON.stringify(dialogs.keepLines),
-      );
       if (seen.shots.length > 0) {
         console.log(`packages-screen: ${seen.shots.length} screenshots in ${process.env.PACKAGES_SHOTS}`);
       }
