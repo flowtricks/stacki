@@ -16,6 +16,7 @@ import {
 } from '#dist/shared/properties/componentDefaults.js';
 import { parseIpcPayload } from '#dist/shared/ipc/ipcPayloads.js';
 import { parseMetadataResult } from '#dist/shared/properties/projectMetadata.js';
+import { measureSpeedFactor } from '../../helpers/scaleFixtures.ts';
 
 const heading = 'src/components/Heading.astro';
 const wrapper = 'src/components/Wrapper.astro';
@@ -112,7 +113,9 @@ test('a recipe far past the old caps parses and resolves, and fast', () => {
     assert.ok(resolved.value.nodes > 2_000, `the tree holds ${resolved.value.nodes} nodes`);
     assert.ok(resolved.value.depth > 40, 'every level is kept');
   }
-  assert.ok(elapsedMs < 5_000, `a large recipe resolved in ${elapsedMs.toFixed(0)} ms`);
+  // The bound on the reference machine, scaled by how much slower this one runs a fixed workload (scaleFixtures.ts).
+  const resolveMsBound = Math.round(5_000 * measureSpeedFactor());
+  assert.ok(elapsedMs < resolveMsBound, `a large recipe resolved in ${elapsedMs.toFixed(0)} ms`);
 });
 
 test('a recipe that inserts the next twice, thirty levels down, resolves once per recipe', () => {
@@ -149,7 +152,9 @@ test('a recipe that inserts the next twice, thirty levels down, resolves once pe
     assert.equal(shallow.value.depth, 12);
   }
   const elapsedMs = performance.now() - started;
-  assert.ok(elapsedMs < 2_000, `the diamond resolved in ${elapsedMs.toFixed(0)} ms`);
+  // The bound on the reference machine, scaled by how much slower this one runs a fixed workload (scaleFixtures.ts).
+  const diamondMsBound = Math.round(2_000 * measureSpeedFactor());
+  assert.ok(elapsedMs < diamondMsBound, `the diamond resolved in ${elapsedMs.toFixed(0)} ms`);
 });
 
 test('a cycle is reported with the components on it, not capped', () => {

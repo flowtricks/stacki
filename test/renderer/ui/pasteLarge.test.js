@@ -8,6 +8,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { JSDOM } = require('jsdom');
 const loadRenderer = require('../../helpers/rendererModule');
+const { measureSpeedFactor } = loadRenderer('test/helpers/scaleFixtures.ts');
+// The bound on the reference machine, scaled by how much slower this one runs a fixed workload (scaleFixtures.ts).
+const msBound = (referenceMs) => Math.round(referenceMs * measureSpeedFactor());
 
 const dom = new JSDOM('<!doctype html><body></body>');
 const { window } = dom;
@@ -43,7 +46,7 @@ test('a paste of 200,000 nodes keeps every one of its words', () => {
   const { result, ms } = timed(() => written({ html, text: 'x' }));
   assert.equal(count(result.html, '<p>'), 50_000);
   assert.ok(result.html.includes('<p><strong>w49999</strong> x</p>'), 'the last paragraph arrives as the first');
-  assert.ok(ms < 20_000, `took ${ms} ms`);
+  assert.ok(ms < msBound(20_000), `took ${ms} ms`);
 });
 
 test('10 MB of plain text is pasted whole', () => {
@@ -52,7 +55,7 @@ test('10 MB of plain text is pasted whole', () => {
   const { result, ms } = timed(() => written({ text }));
   assert.equal(count(result.html, '<p>'), 200_000);
   assert.ok(result.html.includes('line 199999 '));
-  assert.ok(ms < 10_000, `took ${ms} ms`);
+  assert.ok(ms < msBound(10_000), `took ${ms} ms`);
 });
 
 test('quotes and lists nested 300 deep keep every level', () => {
@@ -82,7 +85,7 @@ test('a table of 10,000 cells is a table, in HTML and in Markdown', () => {
     assert.equal(count(result.html, '<table>'), 1);
     assert.equal(count(result.html, '<td>') + count(result.html, '<th>'), 10_000);
     assert.ok(result.html.includes('c99x99'));
-    assert.ok(ms < 10_000, `took ${ms} ms`);
+    assert.ok(ms < msBound(10_000), `took ${ms} ms`);
   }
 });
 
@@ -124,5 +127,5 @@ test("Word's RTF gives every picture, however many and however deep its groups",
   const { result, ms } = timed(() => wordPictures(rtf));
   assert.equal(result.length, 300);
   assert.equal(result[299], 'iVBORw==');
-  assert.ok(ms < 5_000, `took ${ms} ms`);
+  assert.ok(ms < msBound(5_000), `took ${ms} ms`);
 });

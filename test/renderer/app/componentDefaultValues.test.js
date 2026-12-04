@@ -14,6 +14,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const esbuild = require('esbuild');
 const { repoPath } = require('../../helpers/sources.js');
+const loadRenderer = require('../../helpers/rendererModule.js');
+const { measureSpeedFactor } = loadRenderer('test/helpers/scaleFixtures.ts');
 const { parsePage, parseSlots } = require('#dist/electron/parse/astroParser.js');
 const { serializeNodes } = require('#dist/electron/parse/astroSerialize.js');
 
@@ -181,7 +183,9 @@ test('a recipe holds as many assets and as long a literal as the user writes (AG
   const imports = Object.fromEntries(names.map((name) => [name, PHOTO]));
   assert.deepEqual(parse({ literals: { a: { source, imports } } }).components[IMG].literals.a, { source, imports });
   const elapsedMs = performance.now() - started;
-  assert.ok(elapsedMs < 2_000, `large literals read in ${elapsedMs.toFixed(0)} ms`);
+  // The bound on the reference machine, scaled by how much slower this one runs a fixed workload (scaleFixtures.ts).
+  const readMsBound = Math.round(2_000 * measureSpeedFactor());
+  assert.ok(elapsedMs < readMsBound, `large literals read in ${elapsedMs.toFixed(0)} ms`);
 });
 
 test('a file from before reads as before, and a key this version does not know is skipped, as older versions skip the new two', () => {

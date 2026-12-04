@@ -8,6 +8,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { JSDOM } = require('jsdom');
 const loadRenderer = require('../../helpers/rendererModule');
+const { measureSpeedFactor } = loadRenderer('test/helpers/scaleFixtures.ts');
+// The bound on the reference machine, scaled by how much slower this one runs a fixed workload (scaleFixtures.ts).
+const msBound = (referenceMs) => Math.round(referenceMs * measureSpeedFactor());
 
 const dom = new JSDOM('<!doctype html><body><div id="host"></div></body>');
 const { window } = dom;
@@ -29,7 +32,7 @@ test('empty blocks at the end go in one pass, however many there are', () => {
   const empty = '<p><br></p>\n<p>&nbsp;</p><h2 class="x"> </h2><pre></pre><blockquote><br/></blockquote>'.repeat(12_000);
   const { result, ms } = timed(() => rich.withoutTrailingEmptyBlocks(words + empty));
   assert.equal(result, words);
-  assert.ok(ms < 3_000, `took ${ms} ms`);
+  assert.ok(ms < msBound(3_000), `took ${ms} ms`);
 });
 
 test('only empty blocks at the very end go: words, mismatched tags and a block between stay', () => {
@@ -57,7 +60,7 @@ test('content with more than 20,000 blocks is tidied whole', () => {
   assert.equal(root.querySelectorAll('p > ul').length, 0, 'every nested list moved out, the last block as the first');
   assert.equal(root.querySelectorAll('ul').length, 3);
   assert.equal(root.querySelectorAll('p').length, 50_000);
-  assert.ok(ms < 5_000, `took ${ms} ms`);
+  assert.ok(ms < msBound(5_000), `took ${ms} ms`);
 });
 
 test('a paragraph of more than 20,000 runs of words has every non-breaking space read', () => {
@@ -71,7 +74,7 @@ test('a paragraph of more than 20,000 runs of words has every non-breaking space
   root.append(paragraph);
   const { ms } = timed(() => rich.withoutTypingResidue(root, '<p>a</p>'));
   assert.ok(!root.textContent.includes(' '), 'the last run is read as the first');
-  assert.ok(ms < 5_000, `took ${ms} ms`);
+  assert.ok(ms < msBound(5_000), `took ${ms} ms`);
 });
 
 test('a block goes in beside a caret nested 200 levels deep', () => {

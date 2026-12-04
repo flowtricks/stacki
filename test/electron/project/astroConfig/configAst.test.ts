@@ -9,6 +9,7 @@ import { integrationCalls, readConfigTree, settingOf } from '#dist/electron/proj
 import { addIntegration } from '#dist/electron/project/astroConfig/configEdit.js';
 import { connectSitemap, setConfigAddresses, setSitemapOption } from '#dist/electron/project/seo/sitemapConfigEdit.js';
 import { hostsIn } from '../../../helpers/urlHosts.js';
+import { measureSpeedFactor } from '../../../helpers/scaleFixtures.ts';
 
 function tree(text: string) {
   const read = readConfigTree(text);
@@ -147,5 +148,7 @@ test('a config of any size is read, its settings plain, fast (AGENTS.md rule 11)
   assert.deepEqual(settingOf(read, read.options, 'base'), plain('/docs'));
   assert.notEqual(read.changed, 'all', 'a large file is still read key by key, not all as code');
   const elapsedMs = performance.now() - started;
-  assert.ok(elapsedMs < 15_000, `read in ${elapsedMs.toFixed(0)} ms`);
+  // The bound on the reference machine, scaled by how much slower this one runs a fixed workload (scaleFixtures.ts).
+  const readMsBound = Math.round(15_000 * measureSpeedFactor());
+  assert.ok(elapsedMs < readMsBound, `read in ${elapsedMs.toFixed(0)} ms`);
 });

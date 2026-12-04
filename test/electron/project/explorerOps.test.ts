@@ -26,6 +26,7 @@ import {
   writeExplorerFile,
 } from '#dist/electron/project/explorerOps.js';
 import { parseExplorerListing, toExplorerPath } from '#dist/shared/ipc/fileExplorer.js';
+import { measureSpeedFactor } from '../../helpers/scaleFixtures.ts';
 
 const at = toExplorerPath;
 
@@ -125,7 +126,9 @@ test('a folder of 25,000 entries is listed whole, crosses the boundary whole, an
     assert.deepEqual(parsed.entries[0], { name: 'z-folder', kind: 'directory' }, 'folders first');
     assert.equal(parsed.entries[3]?.name, 'f2', 'natural order: f2 before f10');
     assert.equal(parsed.entries.at(-1)?.name, `f${count - 1}`, 'the last file is listed');
-    assert.ok(elapsedMs < 10_000, `listing and parsing ${count} entries took ${Math.round(elapsedMs)} ms`);
+    // The bound on the reference machine, scaled by how much slower this one runs a fixed workload (scaleFixtures.ts).
+    const listMsBound = Math.round(10_000 * measureSpeedFactor());
+    assert.ok(elapsedMs < listMsBound, `listing and parsing ${count} entries took ${Math.round(elapsedMs)} ms`);
   } finally {
     site.cleanup();
   }

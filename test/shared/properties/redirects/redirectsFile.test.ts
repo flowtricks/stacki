@@ -11,6 +11,7 @@ import { editedRedirects, isPlainRule, parseRedirectsFile, parseRuleLine, ruleTe
 import { htaccessRules, netlifyRules, vercelRules } from '#dist/shared/properties/redirects/hostRules.js';
 import { newAddress, oldAddress, redirectStatus } from '#dist/shared/properties/redirects/redirectValues.js';
 import { parseRedirectsChangeRequest } from '#dist/shared/properties/redirects/redirectsContract.js';
+import { measureSpeedFactor } from '../../../helpers/scaleFixtures.ts';
 
 const AWKWARD = [
   '# Moved pages',
@@ -195,5 +196,7 @@ test('a redirects file of any size is read whole, fast (AGENTS.md rule 11)', () 
   const apache = htaccessRules(Array.from({ length: count }, (_, index) => `Redirect 301 /o${index} /n${index}`).join('\n'));
   assert.equal(apache.rules.length, count);
   const elapsedMs = performance.now() - started;
-  assert.ok(elapsedMs < 10_000, `read in ${elapsedMs.toFixed(0)} ms`);
+  // The bound on the reference machine, scaled by how much slower this one runs a fixed workload (scaleFixtures.ts).
+  const readMsBound = Math.round(10_000 * measureSpeedFactor());
+  assert.ok(elapsedMs < readMsBound, `read in ${elapsedMs.toFixed(0)} ms`);
 });
