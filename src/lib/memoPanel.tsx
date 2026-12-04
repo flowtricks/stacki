@@ -45,6 +45,17 @@ export function memoPanel<Props extends object>(Panel: ComponentType<Props>, nam
   return MemoPanelOuter;
 }
 
+/**
+ * `value` with every function it holds (at the top level or inside its plain objects) replaced by a trampoline with one
+ * identity for the component's life, calling the latest render's function. For a context handed down a tree whose
+ * nodes are memoised on their data (the Navigator's rows): a row that does not render keeps handlers that still act on
+ * the current page.
+ */
+export function useTrampolined<Value extends object>(value: Value): Value {
+  const trampolines = useRef<Trampolines>({ byPlace: new Map(), copies: new WeakMap() });
+  return withTrampolines(value, trampolines.current);
+}
+
 function sameGiven<Props extends object>(previous: { readonly given: Props }, next: { readonly given: Props }): boolean {
   return samePanelData(previous.given, next.given, 0);
 }

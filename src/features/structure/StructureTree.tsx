@@ -62,6 +62,13 @@ export interface StructureTreeContext {
   readonly templateCodeRows?: boolean;
   readonly toggleCollapse: (node: NavigatorNode) => void;
   readonly openContextMenu: (left: number, top: number, nodeId: string) => void;
+  /**
+   * What `isCollapsed` and `canEdit` answer from, given as data so a memoised row (sameRow) knows when their answers may
+   * have changed: the person's folds, the rows a canvas drag holds open, and the tree an edit root is checked against.
+   */
+  readonly collapsedFrom?: unknown;
+  readonly expandedFrom?: unknown;
+  readonly editableFrom?: unknown;
 }
 
 export type PseudoKind = 'before' | 'after';
@@ -86,7 +93,7 @@ export function NodeList({ nodes, parentId, depth, ...context }: NodeListProps) 
         folded.has(index) ? undefined : (
           <React.Fragment key={node.id}>
             <Gap parentId={parentId} index={noteFor.has(index) ? index - 1 : index} depth={depth} {...context} />
-            <TreeNode node={node} note={noteFor.get(index)} depth={depth} {...context} />
+            <MemoTreeNode node={node} note={noteFor.get(index)} depth={depth} {...context} />
           </React.Fragment>
         ),
       )}
@@ -177,6 +184,34 @@ export function scrollRowIntoScroller(row: HTMLElement | undefined): void {
   } else if (rowBounds.bottom > scrollerBounds.bottom) {
     scroller.scrollTop += rowBounds.bottom - scrollerBounds.bottom;
   }
+}
+
+// A row and its subtree render when their node changes or the data the rows draw from does, never for an edit
+// elsewhere in the page: the tree is immutable, so an edit gives new objects only to the edited node and its ancestors,
+// and one edit on a large page redraws a handful of rows instead of thousands (docs/perf/edit-latency.md, "Panel
+// redraws"). Functions are alike: the Navigator hands its rows trampolines (memoPanel.tsx useTrampolined) that always
+// act on the current page, and what the render-time ones answer from is in the data (collapsedFrom and the rest).
+const MemoTreeNode = React.memo(TreeNode, sameRow);
+
+function sameRow(previous: TreeNodeProps, next: TreeNodeProps): boolean {
+  const keys = Object.keys(next);
+  if (Object.keys(previous).length !== keys.length) {
+    return false;
+  }
+  for (const key of keys) {
+    const before: unknown = Reflect.get(previous, key);
+    const after: unknown = Reflect.get(next, key);
+    if (before === after) {
+      continue;
+    }
+    if (typeof before === 'function') {
+      if (typeof after === 'function') {
+        continue;
+      }
+    }
+    return false;
+  }
+  return true;
 }
 
 function TreeNode(props: TreeNodeProps) {
@@ -332,6 +367,9 @@ function treeContextFromRow(props: TreeNodeProps): StructureTreeContext {
     ...(props.templateCodeRows === undefined ? {} : { templateCodeRows: props.templateCodeRows }),
     toggleCollapse: props.toggleCollapse,
     openContextMenu: props.openContextMenu,
+    collapsedFrom: props.collapsedFrom,
+    expandedFrom: props.expandedFrom,
+    editableFrom: props.editableFrom,
   };
 }
 

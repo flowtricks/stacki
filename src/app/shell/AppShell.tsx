@@ -876,6 +876,25 @@ function heldWhileTree(held: string | undefined, model: object | undefined): boo
   return model !== undefined;
 }
 
+function sameLiveClasses(held: ReadonlyMap<string, readonly string[]>, next: ReadonlyMap<string, readonly string[]>): boolean {
+  if (held.size !== next.size) {
+    return false;
+  }
+  for (const [id, classes] of next) {
+    const before = held.get(id);
+    if (before === undefined) {
+      return false;
+    }
+    if (before.length !== classes.length) {
+      return false;
+    }
+    if (!classes.every((name, index) => before[index] === name)) {
+      return false;
+    }
+  }
+  return true;
+}
+
 function sameIds(held: ReadonlySet<string>, next: ReadonlySet<string>): boolean {
   if (held.size !== next.size) {
     return false;
@@ -916,6 +935,9 @@ export function NavigatorTab({ app }: { readonly app: ShellView }) {
   const inert = useSameValue(app.stateIds.inert, sameIds);
   const before = useSameValue(app.stateIds.before, sameIds);
   const after = useSameValue(app.stateIds.after, sameIds);
+  // Rebuilt from the canvas's reports with every page: the rows (memoised on their data) keep them while they agree.
+  const emptyIds = useSameValue(app.emptyNodeIds ?? NO_IDS, sameIds);
+  const liveClasses = useSameValue(app.liveClassesById ?? NO_LIVE_CLASSES, sameLiveClasses);
   const pagePseudoIds = useMemo(() => ({ before, after }), [before, after]);
   const pseudoNodeIds = canvasView === undefined ? pagePseudoIds : withoutBoxes(app.stateIds, canvasView.boxIds);
   const pageState = useNavigatorPageState(app.pageState);
@@ -932,13 +954,13 @@ export function NavigatorTab({ app }: { readonly app: ShellView }) {
         insertables={app.insertables}
         currentLayoutName={app.currentLayoutName}
         selectedId={app.selectedId}
-        emptyNodeIds={app.emptyNodeIds ?? NO_IDS}
+        emptyNodeIds={emptyIds}
         hiddenNodeIds={hidden}
         inertNodeIds={inert}
         pseudoNodeIds={pseudoNodeIds}
         selectedPseudo={selectedPseudo(app.selectedId, app.pseudoPick)}
         onSelectPseudo={selectPseudo}
-        liveClassesById={app.liveClassesById ?? NO_LIVE_CLASSES}
+        liveClassesById={liveClasses}
         revealTick={app.revealTick}
         onSelect={selectNavigatorNode}
         onHoverNode={(id) => {
