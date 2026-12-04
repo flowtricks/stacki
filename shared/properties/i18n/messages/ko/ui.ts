@@ -67,6 +67,7 @@ export const messages = {
   'ui.htmlImage.remove': '이미지 삭제',
   'ui.htmlImage.replace': '이미지 바꾸기',
   'ui.htmlImage.type': '이 파일은 이미지가 아닙니다.',
+  'ui.htmlImage.unplaced': '이미지를 텍스트에 넣지 못했습니다. 넣을 위치를 클릭한 후 다시 시도하세요.',
   'ui.htmlLink.address': '링크 주소',
   'ui.htmlLink.edit': '링크 편집',
   'ui.htmlLink.open': '링크 열기',

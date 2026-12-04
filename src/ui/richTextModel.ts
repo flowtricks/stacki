@@ -89,13 +89,34 @@ export function inlineShortcut(textBeforeCaret: string): InlineShortcut | undefi
   return undefined;
 }
 
-/** Words and characters in the text, as the field's footer shows them. */
-export function textCounts(text: string): { readonly words: number; readonly characters: number } {
+/**
+ * Words and characters in the text, as the field's footer shows them. A word holds a letter or a digit: a dash, a
+ * bullet or an ellipsis standing between spaces is punctuation, not a word. Characters are those that are not space.
+ */
+export function textCounts(text: string): TextCounts {
   assert(text.length <= BOUNDARY_LIMITS.textLengthMax, 'Rich text: text limit exceeded');
   const trimmed = text.trim();
-  const words = trimmed === '' ? 0 : trimmed.split(/\s+/).length;
+  const words = trimmed === '' ? 0 : trimmed.split(/\s+/).filter((token) => /[\p{L}\p{N}]/u.test(token)).length;
   assert(words <= text.length, 'There are never more words than characters');
   return { words, characters: text.replace(/\s/g, '').length };
+}
+
+export interface TextCounts {
+  readonly words: number;
+  readonly characters: number;
+}
+
+/** The prose's counts: the whole text's, less what is shown as source (a kept MDX block, an import) and is not prose. */
+export function proseCounts(whole: TextCounts, source: readonly TextCounts[]): TextCounts {
+  let words = whole.words;
+  let characters = whole.characters;
+  for (const part of source) {
+    words -= part.words;
+    characters -= part.characters;
+  }
+  assert(words >= 0, 'Source is never more words than the text it is in');
+  assert(characters >= 0, 'Source is never more characters than the text it is in');
+  return { words, characters };
 }
 
 /** Escapes text for insertion as HTML. */

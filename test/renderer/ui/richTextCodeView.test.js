@@ -25,6 +25,7 @@ buildSync({
       export { default as MarkdownField } from './src/ui/MarkdownField';
       export { CodeAccess } from './src/ui/CodeAccess';
       export { default as PropField } from './src/features/props/PropField';
+      export { codeEdges } from './src/ui/RawCodeView';
       export { EditorView } from '@codemirror/view';`,
     resolveDir: ROOT,
     loader: 'ts',
@@ -117,7 +118,8 @@ async function checkCodeView({ writes }, saved, edit) {
   const [view] = editors();
   assert.ok(view !== undefined, 'the {} shows a code editor');
   assert.ok(container().querySelector('.html-field') === null, 'in place of the rich text editor');
-  assert.equal(view.state.doc.toString(), saved.replaceAll('\r\n', '\n'), 'the code is the content as saved');
+  // The line breaks around the content are kept but not shown (RawCodeView.tsx).
+  assert.equal(view.state.doc.toString(), modules.codeEdges(saved).core.replaceAll('\r\n', '\n'), 'the code is the content as saved');
   await click(codeButtons()[0]);
   assert.ok(container().querySelector('.html-field') !== null, 'and the {} goes back to the editor');
   assert.deepEqual(writes, [], 'viewing the code writes nothing');
@@ -247,7 +249,7 @@ test('a connected CMS Markdown field offers {} with the Markdown as saved', asyn
   await withField({ value: markdown, draw: remoteField({ kind: 'text', options: [], format: 'markdown' }) }, async ({ writes }) => {
     assert.equal(codeButtons().length, 1);
     await click(codeButtons()[0]);
-    assert.equal(editors()[0].state.doc.toString(), markdown);
+    assert.equal(editors()[0].state.doc.toString(), markdown.trimEnd(), 'the Markdown as saved, its closing newline kept but not shown');
     await click(codeButtons()[0]);
     assert.deepEqual(writes, []);
   });

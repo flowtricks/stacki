@@ -67,6 +67,7 @@ export const messages = {
   'ui.htmlImage.remove': 'इमेज हटाएँ',
   'ui.htmlImage.replace': 'इमेज बदलें',
   'ui.htmlImage.type': 'यह फ़ाइल इमेज नहीं है।',
+  'ui.htmlImage.unplaced': 'छवि को टेक्स्ट में नहीं रखा जा सका। जहाँ रखनी है वहाँ क्लिक करें और फिर से कोशिश करें।',
   'ui.htmlLink.address': 'लिंक का पता',
   'ui.htmlLink.edit': 'लिंक संपादित करें',
   'ui.htmlLink.open': 'लिंक खोलें',

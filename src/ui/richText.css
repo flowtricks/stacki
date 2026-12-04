@@ -345,10 +345,46 @@ button.html-table-menu {
   padding: 6px 4px;
   font-size: 12px;
 }
+/* A field's code (RawCodeView.tsx) is the field itself in another view: the rich text editor's one surface, fill and
+   16px inset, so toggling `{}` moves no text; no gutter box; as tall as its content from about four lines, then it
+   scrolls. Clipped so the active line keeps to the rounded corners. */
 .rich-raw-code {
   min-width: 0;
+  min-height: 0;
+  max-height: none;
+  padding: 0;
+  overflow: clip;
   border-radius: var(--radius);
   background: var(--bg-input);
+  transition: background-color 120ms ease;
+}
+.rich-raw-code:hover,
+.rich-raw-code:focus-within {
+  background: var(--bg-active);
+}
+.rich-raw-code .cm-editor.cm-editor {
+  height: auto;
+  max-height: 520px;
+}
+.rich-raw-code .cm-editor .cm-scroller {
+  overflow: auto;
+  scrollbar-gutter: stable;
+  line-height: 1.65;
+}
+.rich-raw-code .cm-editor .cm-content {
+  /* About four lines, the inset included. */
+  min-height: calc(4 * 1.65em + 32px);
+  padding: 16px 0;
+}
+.rich-raw-code .cm-editor .cm-line {
+  padding: 0 16px;
+}
+/* The line being edited is marked across the whole field, and only while the field has focus. */
+.rich-raw-code .cm-editor .cm-activeLine {
+  background: rgba(255, 255, 255, 0.04);
+}
+.rich-raw-code:not(:focus-within) .cm-editor .cm-activeLine {
+  background: transparent;
 }
 .html-notice {
   padding: 10px 16px 0;

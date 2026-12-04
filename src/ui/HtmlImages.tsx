@@ -120,6 +120,12 @@ export function useHtmlImages(editor: ImageEditor, images: RichImages | undefine
       if (element === undefined) {
         return;
       }
+      if (element.ownerDocument.activeElement !== element) {
+        // The text could not take focus back (something modal still holds it), so the browser's command would place
+        // the image nowhere: say so rather than doing nothing.
+        reportActionToast(translate('ui.htmlImage.unplaced'), 'error', []);
+        return;
+      }
       if (!had) {
         // A field never clicked into takes the image at its end, not ahead of its first word.
         const selection = element.ownerDocument.getSelection();
@@ -136,10 +142,15 @@ export function useHtmlImages(editor: ImageEditor, images: RichImages | undefine
       } else {
         element.ownerDocument.execCommand('insertHTML', false, markup);
       }
-      editor.emit();
       const added = [...element.querySelectorAll('img')].find((image) => !before.has(image));
+      if (added === undefined) {
+        reportActionToast(translate('ui.htmlImage.unplaced'), 'error', []);
+        return;
+      }
+      assert(element.contains(added), 'The placed image is in the text');
+      editor.emit();
       // Open on the new image, whose alt text is still to be written.
-      setBubble(added === undefined ? undefined : bubbleFor(added));
+      setBubble(bubbleFor(added));
     });
   };
 

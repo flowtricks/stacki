@@ -67,6 +67,7 @@ export const messages = {
   'ui.htmlImage.remove': 'Afbeelding verwijderen',
   'ui.htmlImage.replace': 'Afbeelding vervangen',
   'ui.htmlImage.type': 'Dat bestand is geen afbeelding.',
+  'ui.htmlImage.unplaced': 'De afbeelding kon niet in de tekst worden geplaatst. Klik waar ze moet komen en probeer het opnieuw.',
   'ui.htmlLink.address': 'Linkadres',
   'ui.htmlLink.edit': 'Link bewerken',
   'ui.htmlLink.open': 'Link openen',

@@ -67,6 +67,7 @@ export const messages = {
   'ui.htmlImage.remove': 'הסרת התמונה',
   'ui.htmlImage.replace': 'החלפת התמונה',
   'ui.htmlImage.type': 'הקובץ הזה אינו תמונה.',
+  'ui.htmlImage.unplaced': 'לא ניתן היה למקם את התמונה בטקסט. יש ללחוץ במקום שבו היא צריכה להיות ולנסות שוב.',
   'ui.htmlLink.address': 'כתובת הקישור',
   'ui.htmlLink.edit': 'עריכת קישור',
   'ui.htmlLink.open': 'פתיחת קישור',
