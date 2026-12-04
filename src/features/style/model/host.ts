@@ -6,6 +6,7 @@
 // answers the panel's questions from it. One panel, one selection, so a
 // module-level record is enough.
 
+import { forgetOwed, whileAwake } from './panelActivity';
 import { assert } from '../../../../shared/core/assert';
 import { LIMITS } from '../../../../shared/core/limits';
 import { PX_LENGTHS, type LengthUnit } from '../../../../shared/properties/lengthUnit';
@@ -288,10 +289,13 @@ export function getHost(): HostState {
   return state;
 }
 
+// Delivered only while the panel is shown; a hidden panel catches up when it is shown (panelActivity.ts).
 export function onHostChange(listener: () => void): () => void {
-  listeners.add(listener);
+  const delivered = whileAwake(listener);
+  listeners.add(delivered);
   return () => {
-    listeners.delete(listener);
+    listeners.delete(delivered);
+    forgetOwed(listener);
   };
 }
 

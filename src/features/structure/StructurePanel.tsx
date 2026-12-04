@@ -25,6 +25,7 @@ import {
 } from './structureModel';
 import CodeEditor from '../../ui/CodeEditor';
 import { NodeList, scrollRowIntoScroller } from './StructureTree';
+import { useTrampolined } from '../../lib/memoPanel';
 import {
   dropReasonText,
   selfRefusal,
@@ -539,6 +540,9 @@ function treeContextOf(props: EditableProps, state: TreeState, canvasDrag: Navig
       props.onSelect(nodeId);
       state.setContextMenu({ left, top, nodeId });
     },
+    collapsedFrom: state.toggled,
+    expandedFrom: canvasDrag?.expand,
+    editableFrom: props.editRootId === undefined ? undefined : props.pageState.model,
   };
 }
 
@@ -760,7 +764,10 @@ function NavigatorBody({
   const search = useNavigatorSearch(nodes, state.query, { idle: canvasDrag === undefined && bodyDrag === 'idle', rowLabels: props.rowLabels });
   // Searched, the tree is a copy holding the matches, drawn open so no match hides in a folded row; the user's own folds are untouched.
   useClearWhenSelectionHidden(props.selectedId, search, state);
-  const context = search.filtering ? { ...treeContext, isCollapsed: () => false, highlightWords: search.words, searchSnippets: search.snippets } : treeContext;
+  // Rows are memoised on their data (StructureTree.tsx sameRow): their handlers are trampolines to this render's.
+  const context = useTrampolined(
+    search.filtering ? { ...treeContext, isCollapsed: () => false, highlightWords: search.words, searchSnippets: search.snippets } : treeContext,
+  );
   return (
     <div
       className={bodyDrag === 'dragging' ? 'panel-body is-drag-over' : 'panel-body'}

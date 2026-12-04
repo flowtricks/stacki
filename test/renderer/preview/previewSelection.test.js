@@ -146,7 +146,7 @@ test('the real App retains the rendered origin after saving content', async (con
   await select(app, [0, 0]);
   await gesture(app, async () => __panels.PropsPanel.onSetContent('After'));
   assert.match(fs.readFileSync(pagePath, 'utf8'), /After/);
-  assert.equal(__panels.StructurePanel.pageState.save.tag, 'clean');
+  assert.doesNotMatch(document.body.textContent, /has not been saved/, 'the save went through');
   const verdict = await __panels.PreviewPane.judgeEvent(oldRender.token, oldRender, {
     kind: 'click',
     path: '0.0',

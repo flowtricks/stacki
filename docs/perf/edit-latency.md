@@ -123,7 +123,7 @@ What it means:
 **Measured with** `editLatency.js --renders`: a React Profiler around each panel (`src/lib/renderTrace.tsx`, on only
 when `stacki.trace` names `renders`) records every commit in the panel's subtree and React's time in it, from the
 input until the edit is quiet. Four runs per action and setting; p50 / p95 of React time per edit, with the panel's
-commits per edit (p50) in brackets. Before is `2fd300943` (the probe alone), after is `d4df63ff3`, both through
+commits per edit (p50) in brackets. Before is `2fd300943` (the probe alone), after is `e29523593`, both through
 `--renderer-revision`, so each side is one tree. *Whole editor* is every commit under the editor shell; the panels are
 inside it. The prop pick runs with the Settings tab open (the Style panel hidden); delete and duplicate with Style.
 
@@ -132,23 +132,28 @@ page 540 ms (Style 420 ms). The Navigator cost 2 ms (small) to 20 ms (large) per
 
 | Page, CPU | Edit | Whole editor | Style | Navigator | Settings | Canvas pane |
 |---|---|---|---|---|---|---|
-| small, 6x | prop | 544 / 670 (58×) → 378 / 513 (65×) | 423 / 575 (10×) → 291 / 430 (10×) | 11 / 13 (4×) → 9 / 12 (4×) | 31 / 50 (6×) → 23 / 29 (7×) | 13 / 15 (7×) → 14 / 15 (8×) |
-| small, 6x | delete | 781 / 1474 (46×) → 203 / 261 (61×) | 651 / 1323 (14×) → 132 / 159 (7×) | 20 / 37 (5×) → 12 / 20 (5×) | 21 / 54 (6×) → 11 / 17 (6×) | 19 / 22 (7×) → 13 / 17 (7×) |
-| small, 6x | duplicate | 546 / 1071 (64×) → 205 / 222 (62×) | 450 / 866 (15×) → 131 / 140 (7×) | 20 / 29 (5×) → 16 / 17 (5×) | 16 / 56 (6×) → 10 / 11 (6×) | 16 / 18 (7×) → 11 / 18 (7×) |
-| large, 1x | prop | 136 / 323 (89×) → 82 / 101 (88×) | 102 / 261 (23×) → 53 / 71 (15×) | 21 / 26 (5×) → 12 / 14 (5×) | 6 / 10 (8×) → 4 / 5 (8×) | 6 / 12 (22×) → 5 / 6 (21×) |
-| large, 1x | delete | 425 / 467 (113×) → 69 / 89 (88×) | 368 / 376 (51×) → 32 / 51 (13×) | 28 / 47 (7×) → 20 / 21 (8×) | 4 / 18 (7×) → 2 / 2 (8×) | 8 / 13 (21×) → 6 / 7 (24×) |
-| large, 1x | duplicate | 167 / 340 (97×) → 79 / 111 (88×) | 123 / 286 (30×) → 41 / 64 (13×) | 19 / 32 (7×) → 20 / 25 (8×) | 3 / 4 (7×) → 2 / 3 (8×) | 9 / 14 (27×) → 6 / 8 (24×) |
-| large, 4x | prop | 603 / 1471 (74×) → 315 / 461 (76×) | 439 / 1297 (17×) → 204 / 345 (12×) | 71 / 84 (4×) → 51 / 55 (5×) | 23 / 39 (6×) → 15 / 16 (7×) | 20 / 26 (12×) → 19 / 20 (17×) |
-| large, 4x | delete | 1216 / 3422 (64×) → 241 / 313 (73×) | 1061 / 2876 (40×) → 127 / 202 (10×) | 81 / 238 (4×) → 61 / 72 (4×) | 18 / 77 (5×) → 8 / 14 (5×) | 21 / 81 (8×) → 18 / 23 (15×) |
-| large, 4x | duplicate | 573 / 2405 (74×) → 262 / 346 (75×) | 424 / 2114 (18×) → 127 / 206 (10×) | 79 / 136 (4×) → 72 / 85 (4×) | 12 / 29 (5×) → 7 / 12 (5×) | 26 / 43 (15×) → 19 / 23 (18×) |
-| large, 6x | prop | 563 / 1984 (56×) → 736 / 844 (75×) | 413 / 1735 (12×) → 470 / 624 (14×) | 75 / 121 (4×) → 99 / 164 (4×) | 31 / 48 (6×) → 31 / 36 (6×) | 15 / 24 (8×) → 29 / 36 (13×) |
-| large, 6x | delete | 1618 / 3245 (87×) → 435 / 668 (50×) | 1481 / 2985 (41×) → 273 / 403 (10×) | 82 / 142 (4×) → 96 / 167 (4×) | 14 / 29 (5×) → 17 / 38 (5×) | 17 / 25 (8×) → 23 / 28 (9×) |
-| large, 6x | duplicate | 720 / 1303 (68×) → 462 / 563 (66×) | 550 / 1082 (18×) → 271 / 379 (8×) | 86 / 120 (4×) → 105 / 136 (4×) | 14 / 22 (5×) → 13 / 17 (5×) | 26 / 29 (13×) → 31 / 36 (12×) |
+| small, 6x | prop | 544 / 670 (58×) → 163 / 204 (68×) | 423 / 575 (10×) → 104 / 139 (4×) | 11 / 13 (4×) → 7 / 9 (4×) | 31 / 50 (6×) → 18 / 22 (7×) | 13 / 15 (7×) → 13 / 14 (12×) |
+| small, 6x | delete | 781 / 1474 (46×) → 129 / 144 (61×) | 651 / 1323 (14×) → 74 / 81 (4×) | 20 / 37 (5×) → 12 / 13 (6×) | 21 / 54 (6×) → 10 / 12 (6×) | 19 / 22 (7×) → 8 / 11 (8×) |
+| small, 6x | duplicate | 546 / 1071 (64×) → 132 / 143 (59×) | 450 / 866 (15×) → 73 / 83 (4×) | 20 / 29 (5×) → 14 / 16 (6×) | 16 / 56 (6×) → 8 / 8 (6×) | 16 / 18 (7×) → 9 / 12 (7×) |
+| large, 1x | prop | 136 / 323 (89×) → 43 / 47 (78×) | 102 / 261 (23×) → 16 / 18 (5×) | 21 / 26 (5×) → 12 / 15 (5×) | 6 / 10 (8×) → 3 / 4 (8×) | 6 / 12 (22×) → 4 / 5 (22×) |
+| large, 1x | delete | 425 / 467 (113×) → 47 / 55 (78×) | 368 / 376 (51×) → 12 / 15 (4×) | 28 / 47 (7×) → 18 / 22 (8×) | 4 / 18 (7×) → 2 / 2 (8×) | 8 / 13 (21×) → 6 / 7 (24×) |
+| large, 1x | duplicate | 167 / 340 (97×) → 51 / 55 (79×) | 123 / 286 (30×) → 12 / 12 (4×) | 19 / 32 (7×) → 22 / 25 (8×) | 3 / 4 (7×) → 2 / 2 (8×) | 9 / 14 (27×) → 5 / 7 (25×) |
+| large, 4x | prop | 603 / 1471 (74×) → 169 / 178 (71×) | 439 / 1297 (17×) → 75 / 84 (5×) | 71 / 84 (4×) → 42 / 55 (4×) | 23 / 39 (6×) → 12 / 14 (6×) | 20 / 26 (12×) → 13 / 16 (14×) |
+| large, 4x | delete | 1216 / 3422 (64×) → 175 / 193 (70×) | 1061 / 2876 (40×) → 50 / 53 (5×) | 81 / 238 (4×) → 70 / 87 (7×) | 18 / 77 (5×) → 6 / 8 (7×) | 21 / 81 (8×) → 19 / 22 (19×) |
+| large, 4x | duplicate | 573 / 2405 (74×) → 181 / 188 (69×) | 424 / 2114 (18×) → 53 / 58 (5×) | 79 / 136 (4×) → 80 / 85 (6×) | 12 / 29 (5×) → 7 / 7 (6×) | 26 / 43 (15×) → 16 / 20 (19×) |
+| large, 6x | prop | 563 / 1984 (56×) → 250 / 266 (65×) | 413 / 1735 (12×) → 113 / 119 (5×) | 75 / 121 (4×) → 67 / 75 (4×) | 31 / 48 (6×) → 20 / 23 (7×) | 15 / 24 (8×) → 16 / 19 (12×) |
+| large, 6x | delete | 1618 / 3245 (87×) → 223 / 271 (64×) | 1481 / 2985 (41×) → 83 / 91 (5×) | 82 / 142 (4×) → 75 / 117 (5×) | 14 / 29 (5×) → 10 / 13 (5×) | 17 / 25 (8×) → 19 / 22 (13×) |
+| large, 6x | duplicate | 720 / 1303 (68×) → 222 / 252 (63×) | 550 / 1082 (18×) → 81 / 88 (5×) | 86 / 120 (4×) → 92 / 100 (5×) | 14 / 22 (5×) → 8 / 10 (5×) | 26 / 29 (13×) → 17 / 21 (12×) |
+
+The first round (`d4df63ff3`, memoised panels) left the large page's 6x prop pick at 736 ms, worse than before: the
+Style panel was hidden behind the Settings tab yet still rendered 14 times from its own subscriptions. This round
+brings it to 250 ms.
 
 Where the time went: the Style panel. Its host (`src/features/style/model/host.ts`) woke every subscriber whenever any
 field changed, and the adapter handed it fresh callbacks on every editor render, so every editor render (6 per edit)
 woke it; its root hook then re-rendered the whole panel on each host change, and each of its hundreds of fields and
-swatches re-rendered on every host change and every cache answer.
+swatches re-rendered on every host change and every cache answer. Hidden, it went on doing all of that. Every panel
+showing the page then rendered twice per edit: for the gesture's tree and again for the save's reply, a fresh parse.
 
 What changed:
 
@@ -156,42 +161,46 @@ What changed:
   (identical, or plain objects and arrays equal a few levels down); any two functions are alike, and the panel holds
   trampolines that always call the latest render's function, at the top level or inside a context object, so no
   handler acts on an old selection. Used for the Style, Settings, Navigator and terminal panels.
-- **The Navigator** reads a projection of the page state that keeps its identity while the save progresses, and fixed
-  empty sets instead of new ones per render.
 - **The hidden inspector tab is held** (`src/ui/KeptTabPanel.tsx`, shared with Studio): it is not rendered while
-  hidden, and catches up in the render that shows it.
+  hidden, and catches up in the render that shows it. **The hidden Style panel sleeps**
+  (`src/features/style/model/panelActivity.ts`): its host changes, canvas answers, page renderings and poll are noted
+  while it is hidden and delivered once when it is shown. Studio never hides it.
 - **The Style panel's fields** (`useComputedAnswer`, `useCascadeTruth`, `useResolvedColor`) and its root's selected
   node subscribe with `useSyncExternalStore` on their own answer, so a change renders only the fields whose answer
   changed.
+- **One render per edit**: the reply nearly always parses to the tree the gesture predicted, with new source offsets.
+  The Navigator, Style and Settings panels read no offsets, so they keep their tree while the reply shows the same one
+  (`src/editor/shownTree.ts`, compared without the offset keys; anything that reads offsets reads the page state, which
+  holds the reply). A prop edit's prediction now states the attribute order the parse reports, so an added attribute
+  matches too.
+- **Navigator rows** are memoised on their node (`StructureTree.tsx` `sameRow`): an edit redraws the edited row and
+  its ancestors only, and each row reads whether it is selected from a store of its tree
+  (`src/features/structure/navigatorSelection.ts`), so a selection redraws the two rows it moved between.
 - `test/renderer/app/panelRedraws.test.js` drives a style write, a class added, a duplicate, a reorder, a delete, a
   prop and a text edit through the real App and fails when a panel that does not show the page renders, when the
-  Navigator or the shown inspector tab renders more than twice (the gesture's model, the reply's), or when the hidden
-  tab renders at all.
+  Navigator or the shown inspector tab renders more than once per edit (twice for a text edit, whose field shows the
+  written text), or when the hidden tab renders at all. `test/renderer/structure/navigatorRowRedraws.test.js` holds
+  the rows; `test/renderer/style/panelActivity.test.js` the sleeping panel; `test/renderer/editor/shownTree.test.js`
+  the comparison.
 
-What it means: on the large page at 1x and 4x, and the small page at 6x, the editor’s React time per edit falls to a half to a fifth (delete 1.2 s → 0.24 s), and
-the p95 tail is gone at 4x and 6x (3.4 s → 0.3 to 0.7 s). The 6x prop row did not improve: the Style panel there is
-hidden, yet it still renders 14 times, from its own subscriptions (below).
+What it means: the editor's React time per edit is a third to a seventh of before in every row, and the p95 tail is
+gone (large page, 4x delete: 1.2 s / 3.4 s → 175 / 193 ms). The large page's 6x prop pick is 250 ms p50 (was 563).
 
 Remaining:
 
-- **The Style panel's own subscriptions while hidden or after an edit** (canvas answers, the scan's re-resolve, the
-  native model): 8 to 14 commits per edit, 130 to 470 ms at 4x to 6x. Next: suspend its subscriptions while hidden,
-  and split `EmbedEditor` (one component of some hundred hooks) so a re-resolve renders the rows that changed.
-- **The Navigator** still renders 4 times per edit (the gesture, the reply, and the canvas's reports of rendered paths
-  and states, which it shows), 15 to 25 ms each at 4x to 6x on the large page: its rows are not memoised and not
-  virtualised.
-- **Two models per edit**: the reply's model is a fresh parse (new spans), so every panel showing the page renders for
-  the gesture and again for the reply.
-- **The canvas pane** (PreviewPane) is not memoised: it takes render functions (`overlayLayer`) whose output follows
-  state memoPanel cannot see.
+- **The Navigator** still costs 15 to 20 ms per render at 4x to 6x on the large page, 4 to 7 renders per edit (the
+  gesture, the selection moving, and the canvas's reports of rendered paths and states, which it shows); its cells are
+  within a few ms of before, a few slightly above (6x duplicate 86 → 92 ms). The rows no longer redraw; what is left
+  is the panel's own per-render work over the whole tree. Not virtualised: not needed for render time today.
+- **The Style panel when shown**: 4 to 5 commits per edit, 50 to 115 ms at 4x to 6x on the large page, from its
+  re-resolve after the page changes (one component, `EmbedEditor`, of some hundred hooks).
+- **The canvas pane** (PreviewPane) is not memoised: its overlay layer is a render function closing over the comment
+  pins, the app overlays and the node path mapping, which change without any prop saying so. Turning them into data
+  means moving each overlay's inputs into props of its own; at 13 to 22 ms per edit it was left.
 
 ## Remaining, needs a bigger redesign
 
-- **The editor's render per state change.** Every page-state update re-renders the whole editor (no panel is
-  memoised): 300 to 600 ms at 6x on these pages, several times per edit (commit, save started, reply). It no
-  longer delays the write or the shown change, but it delays the panels and the next interaction. Fix: split
-  page state from panel props (selectors or memoised panels keyed by the selected node), so an edit
-  re-renders the Navigator row and the panel that changed.
+- **The editor's render per state change**: done, see "Panel redraws" above.
 - **Astro's compile and SSR of a large page** dominate reconciliation (1 to 6 s on the large page with
   background QoS). Options: render only the edited region (a component-scoped render route), or keep the
   shown-ahead change for prop edits too (component props show the old DOM with an "updating" cue today).

@@ -68,7 +68,7 @@ export function propsGesture(
       }
       return edits;
     },
-    apply: (model) => withNode(model, nodeId, (node) => Object.assign({}, node, patchedAttributes(node.props, patch, options.placements))),
+    apply: (model) => withNode(model, nodeId, (node) => Object.assign({}, node, patchedAttributes(node, patch, options.placements))),
   };
 }
 
@@ -83,11 +83,11 @@ function placementOf(placements: PropPlacements | undefined, name: string): Attr
 // planner writes it. The order is stated too, so a later restatement of the node
 // prints the attributes where they now stand.
 function patchedAttributes(
-  props: Readonly<Record<string, Attr>> | undefined,
+  node: { readonly props?: Readonly<Record<string, Attr>> | undefined; readonly attrOrder?: readonly string[] | undefined },
   patch: PropPatch,
   placements: PropPlacements | undefined,
 ): { readonly props: Record<string, Attr>; readonly attrOrder?: readonly string[] } {
-  let entries = Object.entries(patchedProps(props, patch));
+  let entries = Object.entries(patchedProps(node.props, patch));
   let moved = false;
   for (const [name, value] of Object.entries(patch)) {
     const beside = value === undefined ? undefined : placementOf(placements, name);
@@ -108,7 +108,26 @@ function patchedAttributes(
     moved = true;
   }
   const next = Object.fromEntries(entries);
-  return moved ? { props: next, attrOrder: Object.keys(next) } : { props: next };
+  if (moved) {
+    return { props: next, attrOrder: Object.keys(next) };
+  }
+  const attrOrder = orderAfterPatch(node.attrOrder, next);
+  return attrOrder === undefined ? { props: next } : { props: next, attrOrder };
+}
+
+// The order the file will have once the patch is written, as the parse of it reports it: the names the tag keeps where
+// they stood, then the added ones at the end, where the writer puts them. Predicted, so the save's reply parses to the
+// same tree and the panels showing it keep what they drew (src/editor/shownTree.ts). Undefined while the tag has no
+// attributes and never had an order: a parse states none for a bare tag.
+function orderAfterPatch(order: readonly string[] | undefined, props: Readonly<Record<string, Attr>>): readonly string[] | undefined {
+  const kept = (order ?? []).filter((name) => Object.hasOwn(props, name));
+  const added = Object.keys(props).filter((name) => !kept.includes(name));
+  if (order === undefined) {
+    if (added.length === 0) {
+      return undefined;
+    }
+  }
+  return [...kept, ...added];
 }
 
 function attributeEdit(
