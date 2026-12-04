@@ -62,7 +62,7 @@ export const messages = {
   'ui.gfmTable.pick': 'Tabelle mit {rows} × {columns} einfügen',
   'ui.gfmTable.rowAbove': 'Zeile oberhalb einfügen',
   'ui.gfmTable.rowBelow': 'Zeile unterhalb einfügen',
-  'ui.gfmTable.size': '{rows} × {columns}',
+  'ui.gfmTable.size': '{rows} × {columns}', // same
   'ui.handoff.copied': 'Prompt kopiert. Füge ihn in deinen Coding-Agenten ein.',
   'ui.handoff.failed': 'Übergabe fehlgeschlagen: {reason}',
   'ui.handoff.sent': 'An {where} gesendet.',
@@ -88,12 +88,12 @@ export const messages = {
   'ui.htmlImage.fitNone': 'Keine',
   'ui.htmlImage.fitScaleDown': 'Verkleinern',
   'ui.htmlImage.height': 'Höhe',
-  'ui.htmlImage.layout': 'Layout',
+  'ui.htmlImage.layout': 'Layout', // same
   'ui.htmlImage.layoutConstrained': 'Begrenzt',
   'ui.htmlImage.layoutFixed': 'Fest',
   'ui.htmlImage.layoutFullWidth': 'Volle Breite',
   'ui.htmlImage.layoutNone': 'Keines',
-  'ui.htmlImage.link': 'Link',
+  'ui.htmlImage.link': 'Link', // same
   'ui.htmlImage.linkPlaceholder': 'https:// oder /seite',
   'ui.htmlImage.loading': 'Laden',
   'ui.htmlImage.loadingEager': 'Sofort',
@@ -101,8 +101,8 @@ export const messages = {
   'ui.htmlImage.optimized': 'Optimiertes Bild',
   'ui.htmlImage.optimizedHelp': 'Wird als Image-Komponente von Astro geschrieben, die das Bild beim Erstellen der Website skaliert und konvertiert.',
   'ui.htmlImage.outside': 'Wähle ein Bild aus dem Ordner public oder src des Projekts.',
-  'ui.htmlImage.position': 'Position',
-  'ui.htmlImage.positionPlaceholder': 'center',
+  'ui.htmlImage.position': 'Position', // same
+  'ui.htmlImage.positionPlaceholder': 'center', // same
   'ui.htmlImage.priority': 'Zuerst laden',
   'ui.htmlImage.priorityHelp': 'Für das Bild, das man zuerst sieht: Es lädt vor allem anderen auf der Seite.',
   'ui.htmlImage.remove': 'Bild entfernen',

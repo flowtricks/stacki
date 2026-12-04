@@ -106,10 +106,10 @@ export const messages = {
   'config.records.add': 'Dodaj wzorzec',
   'config.records.anyPort': 'Dowolny port',
   'config.records.anyProtocol': 'Dowolny protokół',
-  'config.records.hostname': 'Host',
+  'config.records.hostname': 'Host', // same
   'config.records.invalid': '{field}: ta wartość jest nieprawidłowa.',
   'config.records.pathname': 'Ścieżka',
-  'config.records.port': 'Port',
+  'config.records.port': 'Port', // same
   'config.records.protocol': 'Protokół',
   'config.records.remove': 'Usuń ten wzorzec',
   'config.resetTo': 'Przywróć domyślne ({value})',

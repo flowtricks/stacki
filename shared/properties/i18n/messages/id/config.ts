@@ -103,10 +103,10 @@ export const messages = {
   'config.records.add': 'Tambahkan pola',
   'config.records.anyPort': 'Port apa pun',
   'config.records.anyProtocol': 'Protokol apa pun',
-  'config.records.hostname': 'Host',
+  'config.records.hostname': 'Host', // same
   'config.records.invalid': '{field}: nilai itu tidak valid.',
-  'config.records.pathname': 'Path',
-  'config.records.port': 'Port',
+  'config.records.pathname': 'Jalur',
+  'config.records.port': 'Port', // same
   'config.records.protocol': 'Protokol',
   'config.records.remove': 'Hapus pola ini',
   'config.resetTo': 'Setel ulang ke bawaan ({value})',

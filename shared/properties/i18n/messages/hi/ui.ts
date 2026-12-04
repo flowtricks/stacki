@@ -62,7 +62,7 @@ export const messages = {
   'ui.gfmTable.pick': '{rows} × {columns} की तालिका जोड़ें',
   'ui.gfmTable.rowAbove': 'ऊपर पंक्ति जोड़ें',
   'ui.gfmTable.rowBelow': 'नीचे पंक्ति जोड़ें',
-  'ui.gfmTable.size': '{rows} × {columns}',
+  'ui.gfmTable.size': '{rows} × {columns}', // same
   'ui.handoff.copied': 'प्रॉम्प्ट कॉपी हो गया। इसे अपने कोडिंग एजेंट में पेस्ट करें।',
   'ui.handoff.failed': 'इसे सौंपा नहीं जा सका: {reason}',
   'ui.handoff.sent': '{where} को भेज दिया गया।',
@@ -102,7 +102,7 @@ export const messages = {
   'ui.htmlImage.optimizedHelp': 'Astro के Image कंपोनेंट के रूप में लिखा जाता है, जो साइट बिल्ड होते समय इमेज का आकार बदलता और उसे कन्वर्ट करता है।',
   'ui.htmlImage.outside': 'प्रोजेक्ट के public या src फ़ोल्डर से कोई इमेज चुनें।',
   'ui.htmlImage.position': 'स्थिति',
-  'ui.htmlImage.positionPlaceholder': 'center',
+  'ui.htmlImage.positionPlaceholder': 'center', // same
   'ui.htmlImage.priority': 'पहले लोड करें',
   'ui.htmlImage.priorityHelp': 'सबसे पहले दिखने वाली इमेज के लिए: यह पेज पर बाकी सब से पहले लोड होती है।',
   'ui.htmlImage.remove': 'इमेज हटाएँ',

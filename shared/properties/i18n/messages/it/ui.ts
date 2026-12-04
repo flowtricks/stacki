@@ -62,7 +62,7 @@ export const messages = {
   'ui.gfmTable.pick': 'Inserisci una tabella {rows} per {columns}',
   'ui.gfmTable.rowAbove': 'Inserisci riga sopra',
   'ui.gfmTable.rowBelow': 'Inserisci riga sotto',
-  'ui.gfmTable.size': '{rows} × {columns}',
+  'ui.gfmTable.size': '{rows} × {columns}', // same
   'ui.handoff.copied': 'Prompt copiato. Incollalo nel tuo agente di programmazione.',
   'ui.handoff.failed': 'Impossibile passare l’incarico: {reason}',
   'ui.handoff.sent': 'Inviato a {where}.',
@@ -88,12 +88,12 @@ export const messages = {
   'ui.htmlImage.fitNone': 'Nessuno',
   'ui.htmlImage.fitScaleDown': 'Riduci',
   'ui.htmlImage.height': 'Altezza',
-  'ui.htmlImage.layout': 'Layout',
+  'ui.htmlImage.layout': 'Layout', // same
   'ui.htmlImage.layoutConstrained': 'Vincolato',
   'ui.htmlImage.layoutFixed': 'Fisso',
   'ui.htmlImage.layoutFullWidth': 'Larghezza piena',
   'ui.htmlImage.layoutNone': 'Nessuno',
-  'ui.htmlImage.link': 'Link',
+  'ui.htmlImage.link': 'Link', // same
   'ui.htmlImage.linkPlaceholder': 'https:// o /pagina',
   'ui.htmlImage.loading': 'Caricamento',
   'ui.htmlImage.loadingEager': 'Subito',
@@ -102,7 +102,7 @@ export const messages = {
   'ui.htmlImage.optimizedHelp': 'Scritta come componente Image di Astro, che ridimensiona e converte l’immagine durante la build del sito.',
   'ui.htmlImage.outside': 'Scegli un’immagine dalla cartella public o src del progetto.',
   'ui.htmlImage.position': 'Posizione',
-  'ui.htmlImage.positionPlaceholder': 'center',
+  'ui.htmlImage.positionPlaceholder': 'center', // same
   'ui.htmlImage.priority': 'Carica per prima',
   'ui.htmlImage.priorityHelp': 'Per l’immagine vista per prima: si carica prima di tutto il resto della pagina.',
   'ui.htmlImage.remove': 'Rimuovi immagine',

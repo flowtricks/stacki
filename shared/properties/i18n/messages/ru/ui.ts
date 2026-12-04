@@ -62,7 +62,7 @@ export const messages = {
   'ui.gfmTable.pick': 'Вставить таблицу {rows} × {columns}',
   'ui.gfmTable.rowAbove': 'Вставить строку выше',
   'ui.gfmTable.rowBelow': 'Вставить строку ниже',
-  'ui.gfmTable.size': '{rows} × {columns}',
+  'ui.gfmTable.size': '{rows} × {columns}', // same
   'ui.handoff.copied': 'Запрос скопирован. Вставьте его в своего кодингового агента.',
   'ui.handoff.failed': 'Не удалось передать: {reason}',
   'ui.handoff.sent': 'Отправлено: {where}.',
@@ -102,7 +102,7 @@ export const messages = {
   'ui.htmlImage.optimizedHelp': 'Записывается как компонент Image из Astro, который масштабирует и конвертирует изображение при сборке сайта.',
   'ui.htmlImage.outside': 'Выберите изображение из папки public или src проекта.',
   'ui.htmlImage.position': 'Положение',
-  'ui.htmlImage.positionPlaceholder': 'center',
+  'ui.htmlImage.positionPlaceholder': 'center', // same
   'ui.htmlImage.priority': 'Загружать первым',
   'ui.htmlImage.priorityHelp': 'Для изображения, которое видно первым: оно загружается раньше всего остального на странице.',
   'ui.htmlImage.remove': 'Удалить изображение',

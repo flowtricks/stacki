@@ -62,7 +62,7 @@ export const messages = {
   'ui.gfmTable.pick': 'Insérer un tableau de {rows} sur {columns}',
   'ui.gfmTable.rowAbove': 'Insérer une ligne au-dessus',
   'ui.gfmTable.rowBelow': 'Insérer une ligne en dessous',
-  'ui.gfmTable.size': '{rows} × {columns}',
+  'ui.gfmTable.size': '{rows} × {columns}', // same
   'ui.handoff.copied': 'Prompt copié. Collez-le dans votre agent de code.',
   'ui.handoff.failed': 'Impossible de transmettre ceci : {reason}',
   'ui.handoff.sent': 'Envoyé à {where}.',
@@ -101,13 +101,13 @@ export const messages = {
   'ui.htmlImage.optimized': 'Image optimisée',
   'ui.htmlImage.optimizedHelp': 'Écrite avec le composant Image d’Astro, qui redimensionne et convertit l’image lors de la compilation du site.',
   'ui.htmlImage.outside': 'Choisissez une image dans le dossier public ou src du projet.',
-  'ui.htmlImage.position': 'Position',
-  'ui.htmlImage.positionPlaceholder': 'center',
+  'ui.htmlImage.position': 'Position', // same
+  'ui.htmlImage.positionPlaceholder': 'center', // same
   'ui.htmlImage.priority': 'Charger en premier',
   'ui.htmlImage.priorityHelp': 'Pour l’image vue en premier : elle se charge avant tout le reste de la page.',
   'ui.htmlImage.remove': 'Supprimer l’image',
   'ui.htmlImage.replace': 'Remplacer l’image',
-  'ui.htmlImage.settings': 'Image',
+  'ui.htmlImage.settings': 'Image', // same
   'ui.htmlImage.size': 'Taille',
   'ui.htmlImage.title': 'Titre',
   'ui.htmlImage.titlePlaceholder': 'Affiché au survol',

@@ -62,7 +62,7 @@ export const messages = {
   'frontmatter.problem.tagNameCase': 'Bir bileşenin adı büyük harfle başlar, yoksa Astro <{name}> öğesini HTML etiketi olarak okur.',
   'frontmatter.problem.usesInCode': '“{name}” kod içinde {lines}. satırda kullanılıyor. Önce bu kullanımları kodda kaldırın.',
   'frontmatter.query.collection': 'Tüm {collection}',
-  'frontmatter.query.entry': '{entry} {collection}',
+  'frontmatter.query.entry': '{entry} {collection}', // same
   'frontmatter.query.openInCms': 'CMS’de aç',
   'frontmatter.query.tip': 'Stacki bunu sayfadaki bir prop için okur ve hiçbir şey kullanmadığında kaldırır, bu yüzden burada düzenlenmez.',
   'frontmatter.remove': 'Sil',

@@ -104,7 +104,7 @@ export const messages = {
   'config.records.add': 'Aggiungi uno schema',
   'config.records.anyPort': 'Qualsiasi porta',
   'config.records.anyProtocol': 'Qualsiasi protocollo',
-  'config.records.hostname': 'Host',
+  'config.records.hostname': 'Host', // same
   'config.records.invalid': '{field}: questo valore non è valido.',
   'config.records.pathname': 'Percorso',
   'config.records.port': 'Porta',

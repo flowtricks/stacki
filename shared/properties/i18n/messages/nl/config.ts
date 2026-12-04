@@ -104,11 +104,11 @@ export const messages = {
   'config.records.add': 'Patroon toevoegen',
   'config.records.anyPort': 'Elke poort',
   'config.records.anyProtocol': 'Elk protocol',
-  'config.records.hostname': 'Host',
+  'config.records.hostname': 'Host', // same
   'config.records.invalid': '{field}: die waarde is niet geldig.',
   'config.records.pathname': 'Pad',
   'config.records.port': 'Poort',
-  'config.records.protocol': 'Protocol',
+  'config.records.protocol': 'Protocol', // same
   'config.records.remove': 'Dit patroon verwijderen',
   'config.resetTo': 'Terugzetten naar standaard ({value})',
   'config.retry': 'Opnieuw proberen',

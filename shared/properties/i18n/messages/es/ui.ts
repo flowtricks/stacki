@@ -62,7 +62,7 @@ export const messages = {
   'ui.gfmTable.pick': 'Insertar una tabla de {rows} por {columns}',
   'ui.gfmTable.rowAbove': 'Insertar fila arriba',
   'ui.gfmTable.rowBelow': 'Insertar fila abajo',
-  'ui.gfmTable.size': '{rows} × {columns}',
+  'ui.gfmTable.size': '{rows} × {columns}', // same
   'ui.handoff.copied': 'Prompt copiado. Pégalo en tu agente de código.',
   'ui.handoff.failed': 'No se pudo transferir esto: {reason}',
   'ui.handoff.sent': 'Enviado a {where}.',
@@ -102,7 +102,7 @@ export const messages = {
   'ui.htmlImage.optimizedHelp': 'Se escribe como el componente Image de Astro, que redimensiona y convierte la imagen al compilar el sitio.',
   'ui.htmlImage.outside': 'Elige una imagen de la carpeta public o src del proyecto.',
   'ui.htmlImage.position': 'Posición',
-  'ui.htmlImage.positionPlaceholder': 'center',
+  'ui.htmlImage.positionPlaceholder': 'center', // same
   'ui.htmlImage.priority': 'Cargar primero',
   'ui.htmlImage.priorityHelp': 'Para la imagen que se ve primero: se carga antes que todo lo demás en la página.',
   'ui.htmlImage.remove': 'Quitar imagen',

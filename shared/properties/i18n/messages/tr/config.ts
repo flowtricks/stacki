@@ -107,7 +107,7 @@ export const messages = {
   'config.records.hostname': 'Ana makine',
   'config.records.invalid': '{field}: bu değer geçerli değil.',
   'config.records.pathname': 'Yol',
-  'config.records.port': 'Port',
+  'config.records.port': 'Port', // same
   'config.records.protocol': 'Protokol',
   'config.records.remove': 'Bu kalıbı kaldır',
   'config.resetTo': 'Varsayılana sıfırla ({value})',

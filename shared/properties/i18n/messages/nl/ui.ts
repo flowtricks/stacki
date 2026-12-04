@@ -62,7 +62,7 @@ export const messages = {
   'ui.gfmTable.pick': 'Tabel van {rows} bij {columns} invoegen',
   'ui.gfmTable.rowAbove': 'Rij boven invoegen',
   'ui.gfmTable.rowBelow': 'Rij onder invoegen',
-  'ui.gfmTable.size': '{rows} × {columns}',
+  'ui.gfmTable.size': '{rows} × {columns}', // same
   'ui.handoff.copied': 'Prompt gekopieerd. Plak hem in je codeeragent.',
   'ui.handoff.failed': 'Overdragen is niet gelukt: {reason}',
   'ui.handoff.sent': 'Verstuurd naar {where}.',
@@ -93,7 +93,7 @@ export const messages = {
   'ui.htmlImage.layoutFixed': 'Vast',
   'ui.htmlImage.layoutFullWidth': 'Volledige breedte',
   'ui.htmlImage.layoutNone': 'Geen',
-  'ui.htmlImage.link': 'Link',
+  'ui.htmlImage.link': 'Link', // same
   'ui.htmlImage.linkPlaceholder': 'https:// of /pagina',
   'ui.htmlImage.loading': 'Laden',
   'ui.htmlImage.loadingEager': 'Direct',
@@ -102,7 +102,7 @@ export const messages = {
   'ui.htmlImage.optimizedHelp': 'Geschreven als de Image-component van Astro, die de afbeelding schaalt en converteert wanneer de site wordt gebouwd.',
   'ui.htmlImage.outside': 'Kies een afbeelding uit de map public of src van het project.',
   'ui.htmlImage.position': 'Positie',
-  'ui.htmlImage.positionPlaceholder': 'center',
+  'ui.htmlImage.positionPlaceholder': 'center', // same
   'ui.htmlImage.priority': 'Eerst laden',
   'ui.htmlImage.priorityHelp': 'Voor de afbeelding die mensen als eerste zien: deze laadt vóór al het andere op de pagina.',
   'ui.htmlImage.remove': 'Afbeelding verwijderen',

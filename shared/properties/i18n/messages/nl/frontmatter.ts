@@ -62,7 +62,7 @@ export const messages = {
   'frontmatter.problem.tagNameCase': 'De naam van een component begint met een hoofdletter, anders leest Astro <{name}> als een HTML-tag.',
   'frontmatter.problem.usesInCode': '“{name}” wordt in code gebruikt op regel {lines}. Verwijder die toepassingen eerst in de code.',
   'frontmatter.query.collection': 'Alle {collection}',
-  'frontmatter.query.entry': '{entry} {collection}',
+  'frontmatter.query.entry': '{entry} {collection}', // same
   'frontmatter.query.openInCms': 'Openen in CMS',
   'frontmatter.query.tip': 'Stacki leest dit voor een prop op de pagina en verwijdert het als niets het gebruikt, dus je bewerkt het hier niet.',
   'frontmatter.remove': 'Verwijderen',

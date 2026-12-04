@@ -62,7 +62,7 @@ export const messages = {
   'frontmatter.problem.tagNameCase': '组件名称以大写字母开头，否则 Astro 会把 <{name}> 当作 HTML 标签。',
   'frontmatter.problem.usesInCode': '“{name}”在代码的第 {lines} 行中被使用。请先在代码中移除这些使用。',
   'frontmatter.query.collection': '全部 {collection}',
-  'frontmatter.query.entry': '{entry} {collection}',
+  'frontmatter.query.entry': '{entry} {collection}', // same
   'frontmatter.query.openInCms': '在 CMS 中打开',
   'frontmatter.query.tip': 'Stacki 会为页面上的某个属性读取它，并在没有任何地方使用时将其移除，因此不在这里编辑。',
   'frontmatter.remove': '删除',

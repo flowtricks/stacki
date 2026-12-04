@@ -62,7 +62,7 @@ export const messages = {
   'frontmatter.problem.tagNameCase': 'कंपोनेंट का नाम बड़े अक्षर से शुरू होता है, वरना Astro <{name}> को HTML टैग समझता है।',
   'frontmatter.problem.usesInCode': '“{name}” का उपयोग कोड के अंदर पंक्ति {lines} में होता है। पहले कोड में वे उपयोग हटाएँ।',
   'frontmatter.query.collection': 'सभी {collection}',
-  'frontmatter.query.entry': '{entry} {collection}',
+  'frontmatter.query.entry': '{entry} {collection}', // same
   'frontmatter.query.openInCms': 'CMS में खोलें',
   'frontmatter.query.tip':
     'Stacki इसे पेज के किसी प्रॉप के लिए पढ़ता है और जब कोई इसका उपयोग नहीं करता तो इसे हटा देता है, इसलिए इसे यहाँ संपादित नहीं किया जाता।',

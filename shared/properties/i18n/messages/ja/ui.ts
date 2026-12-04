@@ -62,7 +62,7 @@ export const messages = {
   'ui.gfmTable.pick': '{rows} × {columns} の表を挿入',
   'ui.gfmTable.rowAbove': '上に行を挿入',
   'ui.gfmTable.rowBelow': '下に行を挿入',
-  'ui.gfmTable.size': '{rows} × {columns}',
+  'ui.gfmTable.size': '{rows} × {columns}', // same
   'ui.handoff.copied': 'プロンプトをコピーしました。コーディングエージェントに貼り付けてください。',
   'ui.handoff.failed': '引き渡せませんでした：{reason}',
   'ui.handoff.sent': '{where} に送信しました。',
@@ -102,7 +102,7 @@ export const messages = {
   'ui.htmlImage.optimizedHelp': 'Astro の Image コンポーネントとして書き出され、サイトのビルド時に画像のリサイズと変換が行われます。',
   'ui.htmlImage.outside': 'プロジェクトの public または src フォルダから画像を選んでください。',
   'ui.htmlImage.position': '位置',
-  'ui.htmlImage.positionPlaceholder': 'center',
+  'ui.htmlImage.positionPlaceholder': 'center', // same
   'ui.htmlImage.priority': '最初に読み込む',
   'ui.htmlImage.priorityHelp': '最初に目に入る画像向け：ページ上の他のすべてより先に読み込まれます。',
   'ui.htmlImage.remove': '画像を削除',

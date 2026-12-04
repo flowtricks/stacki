@@ -62,7 +62,7 @@ export const messages = {
   'ui.gfmTable.pick': 'Sisipkan tabel {rows} × {columns}',
   'ui.gfmTable.rowAbove': 'Sisipkan baris di atas',
   'ui.gfmTable.rowBelow': 'Sisipkan baris di bawah',
-  'ui.gfmTable.size': '{rows} × {columns}',
+  'ui.gfmTable.size': '{rows} × {columns}', // same
   'ui.handoff.copied': 'Prompt disalin. Tempelkan ke agen pengodean Anda.',
   'ui.handoff.failed': 'Tidak dapat menyerahkan ini: {reason}',
   'ui.handoff.sent': 'Dikirim ke {where}.',
@@ -80,7 +80,7 @@ export const messages = {
   'ui.htmlImage.caption': 'Keterangan',
   'ui.htmlImage.captionPlaceholder': 'Ditampilkan di bawah gambar',
   'ui.htmlImage.class': 'Kelas',
-  'ui.htmlImage.default': 'Default',
+  'ui.htmlImage.default': 'Bawaan',
   'ui.htmlImage.fit': 'Penyesuaian',
   'ui.htmlImage.fitContain': 'Muat',
   'ui.htmlImage.fitCover': 'Tutupi',
@@ -102,7 +102,7 @@ export const messages = {
   'ui.htmlImage.optimizedHelp': 'Ditulis sebagai komponen Image dari Astro, yang mengubah ukuran dan mengonversi gambar saat situs di-build.',
   'ui.htmlImage.outside': 'Pilih gambar dari folder public atau src proyek.',
   'ui.htmlImage.position': 'Posisi',
-  'ui.htmlImage.positionPlaceholder': 'center',
+  'ui.htmlImage.positionPlaceholder': 'center', // same
   'ui.htmlImage.priority': 'Muat lebih dulu',
   'ui.htmlImage.priorityHelp': 'Untuk gambar yang pertama dilihat: dimuat sebelum semua hal lain di halaman.',
   'ui.htmlImage.remove': 'Hapus gambar',

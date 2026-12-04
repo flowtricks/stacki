@@ -104,7 +104,7 @@ export const messages = {
   'config.records.add': 'Añadir un patrón',
   'config.records.anyPort': 'Cualquier puerto',
   'config.records.anyProtocol': 'Cualquier protocolo',
-  'config.records.hostname': 'Host',
+  'config.records.hostname': 'Host', // same
   'config.records.invalid': '{field}: ese valor no es válido.',
   'config.records.pathname': 'Ruta',
   'config.records.port': 'Puerto',

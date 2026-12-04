@@ -62,7 +62,7 @@ export const messages = {
   'frontmatter.problem.tagNameCase': 'コンポーネント名は大文字で始めてください。そうしないと Astro は <{name}> を HTML タグとして読み取ります。',
   'frontmatter.problem.usesInCode': '「{name}」はコード内の {lines} 行目で使われています。先にコードでそれらの使用を取り除いてください。',
   'frontmatter.query.collection': 'すべての{collection}',
-  'frontmatter.query.entry': '{entry} {collection}',
+  'frontmatter.query.entry': '{entry} {collection}', // same
   'frontmatter.query.openInCms': 'CMSで開く',
   'frontmatter.query.tip': 'Stackiはページ上のプロパティのためにこれを読み込み、使われなくなると削除します。そのため、ここでは編集しません。',
   'frontmatter.remove': '削除',

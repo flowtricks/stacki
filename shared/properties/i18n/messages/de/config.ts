@@ -106,10 +106,10 @@ export const messages = {
   'config.records.add': 'Muster hinzufügen',
   'config.records.anyPort': 'Beliebiger Port',
   'config.records.anyProtocol': 'Beliebiges Protokoll',
-  'config.records.hostname': 'Host',
+  'config.records.hostname': 'Host', // same
   'config.records.invalid': '{field}: Dieser Wert ist nicht gültig.',
   'config.records.pathname': 'Pfad',
-  'config.records.port': 'Port',
+  'config.records.port': 'Port', // same
   'config.records.protocol': 'Protokoll',
   'config.records.remove': 'Dieses Muster entfernen',
   'config.resetTo': 'Auf Standard zurücksetzen ({value})',

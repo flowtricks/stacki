@@ -62,7 +62,7 @@ export const messages = {
   'ui.gfmTable.pick': '插入 {rows} × {columns} 表格',
   'ui.gfmTable.rowAbove': '在上方插入行',
   'ui.gfmTable.rowBelow': '在下方插入行',
-  'ui.gfmTable.size': '{rows} × {columns}',
+  'ui.gfmTable.size': '{rows} × {columns}', // same
   'ui.handoff.copied': '提示词已复制。请将其粘贴到你的编程代理中。',
   'ui.handoff.failed': '无法移交：{reason}',
   'ui.handoff.sent': '已发送到 {where}。',
@@ -102,7 +102,7 @@ export const messages = {
   'ui.htmlImage.optimizedHelp': '写为 Astro 的 Image 组件，在构建网站时调整图片尺寸并转换格式。',
   'ui.htmlImage.outside': '请从项目的 public 或 src 文件夹中选择图片。',
   'ui.htmlImage.position': '位置',
-  'ui.htmlImage.positionPlaceholder': 'center',
+  'ui.htmlImage.positionPlaceholder': 'center', // same
   'ui.htmlImage.priority': '优先加载',
   'ui.htmlImage.priorityHelp': '用于最先看到的图片：它会先于页面上的其他内容加载。',
   'ui.htmlImage.remove': '移除图片',

@@ -62,7 +62,7 @@ export const messages = {
   'ui.gfmTable.pick': 'Wstaw tabelę {rows} na {columns}',
   'ui.gfmTable.rowAbove': 'Wstaw wiersz powyżej',
   'ui.gfmTable.rowBelow': 'Wstaw wiersz poniżej',
-  'ui.gfmTable.size': '{rows} × {columns}',
+  'ui.gfmTable.size': '{rows} × {columns}', // same
   'ui.handoff.copied': 'Skopiowano prompt. Wklej go do swojego agenta kodowania.',
   'ui.handoff.failed': 'Nie udało się tego przekazać: {reason}',
   'ui.handoff.sent': 'Wysłano do: {where}.',
@@ -93,7 +93,7 @@ export const messages = {
   'ui.htmlImage.layoutFixed': 'Stały',
   'ui.htmlImage.layoutFullWidth': 'Pełna szerokość',
   'ui.htmlImage.layoutNone': 'Brak',
-  'ui.htmlImage.link': 'Link',
+  'ui.htmlImage.link': 'Link', // same
   'ui.htmlImage.linkPlaceholder': 'https:// lub /strona',
   'ui.htmlImage.loading': 'Ładowanie',
   'ui.htmlImage.loadingEager': 'Od razu',
@@ -102,7 +102,7 @@ export const messages = {
   'ui.htmlImage.optimizedHelp': 'Zapisywany jako komponent Image z Astro, który skaluje i konwertuje obraz podczas budowania witryny.',
   'ui.htmlImage.outside': 'Wybierz obraz z folderu public lub src projektu.',
   'ui.htmlImage.position': 'Pozycja',
-  'ui.htmlImage.positionPlaceholder': 'center',
+  'ui.htmlImage.positionPlaceholder': 'center', // same
   'ui.htmlImage.priority': 'Wczytaj najpierw',
   'ui.htmlImage.priorityHelp': 'Dla obrazu widocznego jako pierwszy: wczytuje się przed wszystkim innym na stronie.',
   'ui.htmlImage.remove': 'Usuń obraz',

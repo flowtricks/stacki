@@ -62,7 +62,7 @@ export const messages = {
   'frontmatter.problem.tagNameCase': '컴포넌트 이름은 대문자로 시작해야 합니다. 그렇지 않으면 Astro가 <{name}>을(를) HTML 태그로 읽습니다.',
   'frontmatter.problem.usesInCode': '“{name}”은(는) 코드의 {lines}행에서 사용됩니다. 먼저 코드에서 해당 사용을 제거하세요.',
   'frontmatter.query.collection': '모든 {collection}',
-  'frontmatter.query.entry': '{entry} {collection}',
+  'frontmatter.query.entry': '{entry} {collection}', // same
   'frontmatter.query.openInCms': 'CMS에서 열기',
   'frontmatter.query.tip': 'Stacki가 페이지의 prop을 위해 이 값을 읽고, 아무것도 사용하지 않으면 제거합니다. 그래서 여기서는 편집하지 않습니다.',
   'frontmatter.remove': '삭제',

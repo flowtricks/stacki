@@ -62,7 +62,7 @@ export const messages = {
   'ui.gfmTable.pick': 'Inserir uma tabela de {rows} por {columns}',
   'ui.gfmTable.rowAbove': 'Inserir linha acima',
   'ui.gfmTable.rowBelow': 'Inserir linha abaixo',
-  'ui.gfmTable.size': '{rows} × {columns}',
+  'ui.gfmTable.size': '{rows} × {columns}', // same
   'ui.handoff.copied': 'Prompt copiado. Cole-o no seu agente de código.',
   'ui.handoff.failed': 'Não foi possível repassar isto: {reason}',
   'ui.handoff.sent': 'Enviado para {where}.',
@@ -88,12 +88,12 @@ export const messages = {
   'ui.htmlImage.fitNone': 'Nenhum',
   'ui.htmlImage.fitScaleDown': 'Reduzir',
   'ui.htmlImage.height': 'Altura',
-  'ui.htmlImage.layout': 'Layout',
+  'ui.htmlImage.layout': 'Layout', // same
   'ui.htmlImage.layoutConstrained': 'Restrito',
   'ui.htmlImage.layoutFixed': 'Fixo',
   'ui.htmlImage.layoutFullWidth': 'Largura total',
   'ui.htmlImage.layoutNone': 'Nenhum',
-  'ui.htmlImage.link': 'Link',
+  'ui.htmlImage.link': 'Link', // same
   'ui.htmlImage.linkPlaceholder': 'https:// ou /página',
   'ui.htmlImage.loading': 'Carregamento',
   'ui.htmlImage.loadingEager': 'Imediatamente',
@@ -102,7 +102,7 @@ export const messages = {
   'ui.htmlImage.optimizedHelp': 'Escrita como o componente Image do Astro, que redimensiona e converte a imagem ao gerar o site.',
   'ui.htmlImage.outside': 'Escolha uma imagem da pasta public ou src do projeto.',
   'ui.htmlImage.position': 'Posição',
-  'ui.htmlImage.positionPlaceholder': 'center',
+  'ui.htmlImage.positionPlaceholder': 'center', // same
   'ui.htmlImage.priority': 'Carregar primeiro',
   'ui.htmlImage.priorityHelp': 'Para a imagem vista primeiro: ela carrega antes de todo o resto da página.',
   'ui.htmlImage.remove': 'Remover imagem',

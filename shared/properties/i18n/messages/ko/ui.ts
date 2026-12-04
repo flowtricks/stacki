@@ -62,7 +62,7 @@ export const messages = {
   'ui.gfmTable.pick': '{rows} × {columns} 표 삽입',
   'ui.gfmTable.rowAbove': '위에 행 삽입',
   'ui.gfmTable.rowBelow': '아래에 행 삽입',
-  'ui.gfmTable.size': '{rows} × {columns}',
+  'ui.gfmTable.size': '{rows} × {columns}', // same
   'ui.handoff.copied': '프롬프트가 복사되었습니다. 코딩 에이전트에 붙여넣으세요.',
   'ui.handoff.failed': '전달할 수 없습니다: {reason}',
   'ui.handoff.sent': '{where}(으)로 보냈습니다.',
@@ -102,7 +102,7 @@ export const messages = {
   'ui.htmlImage.optimizedHelp': 'Astro의 Image 컴포넌트로 작성되며, 사이트를 빌드할 때 이미지 크기를 조정하고 변환합니다.',
   'ui.htmlImage.outside': '프로젝트의 public 또는 src 폴더에서 이미지를 선택하세요.',
   'ui.htmlImage.position': '위치',
-  'ui.htmlImage.positionPlaceholder': 'center',
+  'ui.htmlImage.positionPlaceholder': 'center', // same
   'ui.htmlImage.priority': '먼저 로드',
   'ui.htmlImage.priorityHelp': '가장 먼저 보이는 이미지용: 페이지의 다른 모든 요소보다 먼저 로드됩니다.',
   'ui.htmlImage.remove': '이미지 삭제',

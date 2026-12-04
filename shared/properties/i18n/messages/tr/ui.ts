@@ -62,7 +62,7 @@ export const messages = {
   'ui.gfmTable.pick': '{rows} × {columns} tablo ekle',
   'ui.gfmTable.rowAbove': 'Üste satır ekle',
   'ui.gfmTable.rowBelow': 'Alta satır ekle',
-  'ui.gfmTable.size': '{rows} × {columns}',
+  'ui.gfmTable.size': '{rows} × {columns}', // same
   'ui.handoff.copied': 'İstem kopyalandı. Kodlama ajanınıza yapıştırın.',
   'ui.handoff.failed': 'Devredilemedi: {reason}',
   'ui.handoff.sent': '{where} konumuna gönderildi.',
@@ -102,7 +102,7 @@ export const messages = {
   'ui.htmlImage.optimizedHelp': 'Astro’nun Image bileşeni olarak yazılır; bu bileşen site derlenirken görseli yeniden boyutlandırır ve dönüştürür.',
   'ui.htmlImage.outside': 'Projenin public veya src klasöründen bir görsel seçin.',
   'ui.htmlImage.position': 'Konum',
-  'ui.htmlImage.positionPlaceholder': 'center',
+  'ui.htmlImage.positionPlaceholder': 'center', // same
   'ui.htmlImage.priority': 'Önce yükle',
   'ui.htmlImage.priorityHelp': 'İlk görülen görsel için: sayfadaki her şeyden önce yüklenir.',
   'ui.htmlImage.remove': 'Görseli kaldır',

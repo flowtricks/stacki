@@ -62,7 +62,7 @@ export const messages = {
   'ui.gfmTable.pick': 'إدراج جدول {rows} × {columns}',
   'ui.gfmTable.rowAbove': 'إدراج صف أعلاه',
   'ui.gfmTable.rowBelow': 'إدراج صف أسفله',
-  'ui.gfmTable.size': '{rows} × {columns}',
+  'ui.gfmTable.size': '{rows} × {columns}', // same
   'ui.handoff.copied': 'تم نسخ الموجّه. الصقه في وكيل البرمجة لديك.',
   'ui.handoff.failed': 'تعذّر تسليم هذا: {reason}',
   'ui.handoff.sent': 'تم الإرسال إلى {where}.',
@@ -116,7 +116,7 @@ export const messages = {
   'ui.htmlImage.optimizedHelp': 'تُكتب كمكوّن Image من Astro، الذي يغيّر حجم الصورة ويحوّلها عند بناء الموقع.',
   'ui.htmlImage.outside': 'اختر صورة من مجلد public أو src في المشروع.',
   'ui.htmlImage.position': 'الموضع',
-  'ui.htmlImage.positionPlaceholder': 'center',
+  'ui.htmlImage.positionPlaceholder': 'center', // same
   'ui.htmlImage.priority': 'التحميل أولًا',
   'ui.htmlImage.priorityHelp': 'للصورة التي يراها الناس أولًا: تُحمَّل قبل أي شيء آخر في الصفحة.',
   'ui.htmlImage.remove': 'إزالة الصورة',

@@ -62,7 +62,7 @@ export const messages = {
   'ui.gfmTable.pick': 'הוספת טבלה של {rows} על {columns}',
   'ui.gfmTable.rowAbove': 'הוספת שורה מעל',
   'ui.gfmTable.rowBelow': 'הוספת שורה מתחת',
-  'ui.gfmTable.size': '{rows} × {columns}',
+  'ui.gfmTable.size': '{rows} × {columns}', // same
   'ui.handoff.copied': 'ההנחיה הועתקה. אפשר להדביק אותה בסוכן הקוד שלך.',
   'ui.handoff.failed': 'לא ניתן להעביר את זה: {reason}',
   'ui.handoff.sent': 'נשלח אל {where}.',
@@ -102,7 +102,7 @@ export const messages = {
   'ui.htmlImage.optimizedHelp': 'נכתבת כרכיב Image של Astro, שמשנה את גודל התמונה וממיר אותה בזמן בניית האתר.',
   'ui.htmlImage.outside': 'בחרו תמונה מתיקיית public או src של הפרויקט.',
   'ui.htmlImage.position': 'מיקום',
-  'ui.htmlImage.positionPlaceholder': 'center',
+  'ui.htmlImage.positionPlaceholder': 'center', // same
   'ui.htmlImage.priority': 'טעינה ראשונה',
   'ui.htmlImage.priorityHelp': 'לתמונה שרואים ראשונה: היא נטענת לפני כל דבר אחר בעמוד.',
   'ui.htmlImage.remove': 'הסרת התמונה',

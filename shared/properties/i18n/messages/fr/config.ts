@@ -109,7 +109,7 @@ export const messages = {
   'config.records.hostname': 'Hôte',
   'config.records.invalid': '{field} : cette valeur n’est pas valide.',
   'config.records.pathname': 'Chemin',
-  'config.records.port': 'Port',
+  'config.records.port': 'Port', // same
   'config.records.protocol': 'Protocole',
   'config.records.remove': 'Retirer ce modèle',
   'config.resetTo': 'Rétablir la valeur par défaut ({value})',
