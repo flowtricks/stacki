@@ -60,6 +60,13 @@ global.IS_REACT_ACT_ENVIRONMENT = true;
 global.MutationObserver = dom.window.MutationObserver;
 global.requestAnimationFrame = (callback) => setTimeout(() => callback(Date.now()), 0);
 global.cancelAnimationFrame = (handle) => clearTimeout(handle);
+// The CMS rich text field's tools follow its box with a ResizeObserver, which JSDOM lacks. JSDOM lays nothing out, so
+// a box never resizes and the stub never calls back.
+global.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
 dom.window.document.execCommand = () => true;
 
 // The project as main would answer for it.

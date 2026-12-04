@@ -276,7 +276,9 @@ function useComputedAnswer(prop: string): Answer {
     },
     [prop],
   );
-  useSyncExternalStore(subscribe, () => answerSignature(answeredNow(prop)));
+  const signature = (): string => answerSignature(answeredNow(prop));
+  // The same read serves a server render (a cell drawn to a string), which otherwise throws for want of it.
+  useSyncExternalStore(subscribe, signature, signature);
   const answer = answeredNow(prop);
   // Asking is a side effect, so it waits until after the render that noticed the
   // answer was missing. `request` is idempotent — already answered, or already

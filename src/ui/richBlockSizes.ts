@@ -43,7 +43,11 @@ export function blockSizeRules(name: string, covered: ReadonlyMap<number, number
 /** Sizes the covered blocks of `host` to `heights`, replacing what it sized before. */
 export function sizeCoveredBlocks(host: HTMLElement, heights: ReadonlyMap<number, number | undefined>): void {
   const view = host.ownerDocument.defaultView;
+  // A document that cannot adopt a constructed sheet (JSDOM has replaceSync but no adoptedStyleSheets) keeps its blocks unsized.
   if (view === null || typeof view.CSSStyleSheet !== 'function' || !('replaceSync' in view.CSSStyleSheet.prototype)) {
+    return;
+  }
+  if (!Array.isArray(view.document.adoptedStyleSheets)) {
     return;
   }
   let own = sheets.get(host);

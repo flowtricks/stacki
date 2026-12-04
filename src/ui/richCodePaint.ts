@@ -68,7 +68,15 @@ const painted = new WeakMap<HTMLElement, readonly { readonly highlight: Highligh
 
 function painterFor(document: Document): Painter | undefined {
   const view = document.defaultView;
-  if (view === null || !('highlights' in view.CSS) || typeof view.Highlight !== 'function') {
+  if (view === null) {
+    return undefined;
+  }
+  // A window without the CSS namespace, highlights or adoptable sheets (JSDOM) leaves code unpainted rather than throwing.
+  const css: unknown = view.CSS;
+  if (typeof css !== 'object' || css === null || !('highlights' in css) || typeof view.Highlight !== 'function') {
+    return undefined;
+  }
+  if (!Array.isArray(view.document.adoptedStyleSheets)) {
     return undefined;
   }
   if (painter === undefined) {
