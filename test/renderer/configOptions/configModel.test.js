@@ -71,6 +71,8 @@ const STATE = {
     { id: 'image.layout', state: 'value', value: 'constrained', code: "layout: 'constrained'" },
   ],
   plugins: { kind: 'none' },
+  envSchema: { kind: 'none' },
+  validateSecrets: { kind: 'unset' },
   integrations: [],
   integrationsByCode: false,
   output: { kind: 'unset' },
@@ -109,23 +111,19 @@ test('a dialog leads with a few rows and folds the rest, or shows a short rest i
       assert.ok(section.more.flatMap((cluster) => cluster.options).length >= model.MORE_OPTIONS_FIELDS_MIN, `${section.group} folds enough`);
     }
     for (const cluster of [...section.primary, ...section.more]) {
-      assert.ok(cluster.options.length > 0, `${cluster.id} holds an option`);
-      assert.equal(cluster.options.length > 1, cluster.label !== undefined, `${cluster.id}: a cluster of several is named, a single option is not`);
+      assert.equal(cluster.options.length, 1, `${cluster.id}: one option per row, nothing to drill into`);
     }
   }
   const images = model.configSection('images');
   assert.deepEqual(
-    images.primary.slice(0, 2).map((cluster) => cluster.options),
-    [
-      ['image.domains', 'image.remotePatterns'],
-      ['image.layout', 'image.responsiveStyles', 'image.objectFit', 'image.objectPosition'],
-    ],
-    'Images leads with remote images and layout and fit, each one row',
+    images.primary.map((cluster) => cluster.id),
+    ['image.domains', 'image.remotePatterns', 'image.layout', 'image.responsiveStyles', 'image.objectFit'],
+    'Images leads with its five common settings, each its own row',
   );
-  assert.deepEqual(images.more, [], 'three rarer image settings are too few to fold: they show inline');
-  assert.deepEqual(model.placeOfOption('images', 'image.dangerouslyProcessSVG').inMore, false, 'SVG handling is inline');
+  assert.equal(model.placeOfOption('images', 'image.dangerouslyProcessSVG').inMore, true, 'four rarer image settings fold');
   assert.ok(model.configSection('vite').more.length > 0, 'Vite folds its many rarer settings');
-  assert.deepEqual(model.placeOfOption('images', 'image.objectFit').cluster.id, 'layoutFit');
+  assert.deepEqual(model.configSection('i18n').more, [], 'two rarer language settings are too few to fold: they show inline');
+  assert.equal(model.placeOfOption('images', 'image.objectFit').cluster.id, 'image.objectFit');
   assert.equal(model.placeOfOption('images', 'nowhere'), undefined, 'an unknown option has no place');
   const other = model.configSection('more');
   assert.ok(
@@ -145,7 +143,7 @@ test('a section the config leaves alone reads Default; a set one reads in words'
   assert.deepEqual(summaryOf('server'), { text: 'Default', changed: 0 });
   assert.deepEqual(summaryOf('images'), { text: 'Remote images from 2 sites · Image layout: Constrained · +1 more', changed: 3 });
   assert.equal(summaryOf('site').text, 'Web address set in code');
-  assert.ok(summaryOf('build').text.includes('Compress HTML: Keep spaces between words'), 'how the build writes HTML is Build and output’s');
+  assert.ok(summaryOf('building').text.includes('Compress HTML: Keep spaces between words'), 'how the build writes HTML is Building’s');
   assert.equal(summaryOf('vite').text, 'Import shortcuts: 1 entry');
   // The hosting rows read in their own words, never "set in code", for a value the row shows and changes.
   const hosting = {
@@ -155,9 +153,9 @@ test('a section the config leaves alone reads Default; a set one reads in words'
     adapter: { kind: 'value', value: '@astrojs/node' },
     integrations: [{ name: '@astrojs/sitemap', direct: true }],
   };
-  assert.equal(summaryOf('build', hosting).text, 'Hosting mode: Build on each visit (SSR) · Hosting adapter: @astrojs/node · +1 more');
+  assert.equal(summaryOf('hosting', hosting).text, 'Hosting mode: Build on each visit (SSR) · Hosting adapter: @astrojs/node · +1 more');
   const byCode = { ...STATE, options: [{ id: 'adapter', state: 'code', code: 'adapter: pick()' }], adapter: { kind: 'code' } };
-  assert.equal(summaryOf('build', byCode).text, 'Hosting adapter set in code', 'code stays code');
+  assert.equal(summaryOf('hosting', byCode).text, 'Hosting adapter set in code', 'code stays code');
   const one = { ...STATE, options: [{ id: 'image.domains', state: 'value', value: ['a.example'], code: '' }] };
   assert.equal(summaryOf('images', one).text, 'Remote images from 1 site', 'plural by count');
   const flags = {
@@ -169,10 +167,8 @@ test('a section the config leaves alone reads Default; a set one reads in words'
     ],
   };
   assert.equal(summaryOf('markdown', flags).text, 'GitHub-style Markdown off');
-  assert.ok(summaryOf('site', flags).text.includes('3 languages'), 'the site’s languages lead Site and URLs');
+  assert.equal(summaryOf('i18n', flags).text, '3 languages', 'every language setting is in Languages');
   assert.equal(summaryOf('vite', flags).text, 'CSS browser support: safari15 +1');
-  const rowsOfCluster = model.configSection('images').primary[1].options.map((id) => rows.get(id));
-  assert.equal(model.rowsSummary(translate, rowsOfCluster), 'Image layout: Constrained · Responsive image styles on', 'a cluster previews in words');
   assert.equal(model.optionPhrase(translate, rows.get('base').option, { id: 'base', state: 'unset' }), undefined, 'a default has no phrase');
 });
 
@@ -201,12 +197,12 @@ test('a draft holds edits until Done, and drops an edit back to what the config 
 test('Reset section drafts only options set plainly that the screen writes', () => {
   const site = model.sectionRows(rows, model.configSection('site'));
   assert.deepEqual(model.sectionResets(site), [], 'code stays code');
-  const build = model.sectionRows(rows, model.configSection('build'));
+  const build = model.sectionRows(rows, model.configSection('building'));
   assert.deepEqual(model.sectionResets(build), [{ id: 'compressHTML', value: undefined }]);
   assert.deepEqual(model.sectionResets(model.sectionRows(rows, model.configSection('server'))), [], 'nothing set, nothing to reset');
   const output = { ...STATE, options: [{ id: 'output', state: 'value', value: 'server', code: "output: 'server'" }] };
   assert.deepEqual(
-    model.sectionResets(model.sectionRows(model.allRowsById(output), model.configSection('build'))),
+    model.sectionResets(model.sectionRows(model.allRowsById(output), model.configSection('hosting'))),
     [],
     'an option another screen owns is never reset here',
   );
@@ -224,7 +220,10 @@ test('Find a setting: by label, key, group or synonym, bounded and lower-cased, 
   assert.deepEqual(elsewhere('redirect'), ['redirects>redirects']);
   assert.ok(!find('font').includes('fonts'), 'never as a row of Config');
   assert.deepEqual(model.findElsewhere(translate, { query: '', changedOnly: true }), [], '"Changed" lists Config’s own only');
-  assert.throws(() => model.viewOfHome('secrets'), /Assertion failed/);
+  assert.equal(model.viewOfHome('secrets'), 'secrets');
+  assert.throws(() => model.viewOfHome('mcp'), /Assertion failed/);
+  assert.deepEqual(elsewhere('environment'), ['env.schema>secrets'], 'environment variables lead to Secrets');
+  assert.ok(elsewhere('secret').includes('env.validateSecrets>secrets'));
   assert.ok(find('www').includes('site'), 'plain words find the web address');
   assert.ok(find('translate').includes('i18n.locales'), 'and the site’s languages');
   assert.ok(find('cache').includes('cacheDir'));

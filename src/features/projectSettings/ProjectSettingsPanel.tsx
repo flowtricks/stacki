@@ -8,6 +8,7 @@ import type { SettingsSectionsContext, SettingsViewId } from '../../lib/settings
 import McpTab from './McpTab';
 import ProjectSettingsShell from './ProjectSettingsShell';
 import SecretsTab from './SecretsTab';
+import type { EnvSchemaHost } from '../../lib/envSchemaHost';
 
 export interface ProjectSettingsPanelProps {
   readonly projectPath: string;
@@ -25,6 +26,8 @@ export interface ProjectSettingsPanelProps {
   readonly renderSearchFiles?: ((view: 'robots' | 'sitemap') => ReactNode) | undefined;
   /** Draws the Fonts screen (its own feature, from the app layer); called only for that view. */
   readonly renderFonts?: (() => ReactNode) | undefined;
+  /** astro.config's environment declarations and "Check secrets on start", shown with the .env values. */
+  readonly envSchema?: EnvSchemaHost | undefined;
   /** Draws the Redirects screen (its own feature, from the app layer); called only for that view. */
   readonly renderRedirects?: (() => ReactNode) | undefined;
   /** Draws the Packages screen (its own feature, from the app layer); called only for that view. */
@@ -46,6 +49,7 @@ export default function ProjectSettingsPanel({
   renderSearchFiles,
   renderFonts,
   renderRedirects,
+  envSchema,
   renderPackages,
   renderConfig,
   renderRoot,
@@ -65,7 +69,7 @@ export default function ProjectSettingsPanel({
       renderView={(view, context) => {
         switch (view) {
           case 'secrets':
-            return <SecretsTab projectPath={projectPath} />;
+            return <SecretsTab projectPath={projectPath} envSchema={envSchema} />;
           case 'mcp':
             return <McpTab projectPath={projectPath} openFile={openFile} />;
           case 'instructions':

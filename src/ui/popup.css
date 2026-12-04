@@ -55,3 +55,11 @@
   overflow-wrap: anywhere;
   pointer-events: none;
 }
+
+/* A modal is focused as a whole only for a moment (showModal) or when its content takes focus away from it; it never
+   draws a ring of its own. Its fields show focus as they always do. */
+.popup-dialog:focus,
+.popup-dialog:focus-visible,
+.popup-surface:focus-visible {
+  outline: none;
+}

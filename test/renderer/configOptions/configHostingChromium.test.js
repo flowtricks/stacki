@@ -1,4 +1,4 @@
-// Goal: Settings > Config's Hosting and Add-ons rows ("Build and output", the old Site screen's) read and behave right
+// Goal: Settings > Config's Hosting dialog (hosting mode, adapter and add-ons, the old Site screen's) reads and behaves right
 // in real Chromium. The hosting mode and the
 // adapter are custom dropdowns (never a native select) in Page settings' words with the adapters' brand marks, the
 // host's adapter first; a look-only role gets them disabled with the reason as a tip. Choosing None opens Review
@@ -121,7 +121,7 @@ app.whenReady().then(async () => { try {
   const cancel = async (dialog) => { await settled(); await js('[...document.querySelectorAll("' + dialog + ' .modal-footer button, ' + dialog + ' .page-settings-confirm-buttons button")][0].click()'); await until('!document.querySelector("' + dialog + '")'); };
   const D = '.config-section-dialog';
   const openBuild = async (panel) => {
-    await js('(() => { document.querySelector("[data-panel=' + panel + '] .config-index-row[data-section=build]").click(); return true; })()');
+    await js('(() => { document.querySelector("[data-panel=' + panel + '] .config-index-row[data-section=hosting]").click(); return true; })()');
     await until('document.querySelector("' + D + ' [data-option=output]") && true');
     await settled();
   };
@@ -139,7 +139,7 @@ app.whenReady().then(async () => { try {
   result.look = await until('(() => { const d = document.querySelector("' + D + '"); const mode = d.querySelector(".site-hosting-mode"); if (!mode || !d.querySelector(".site-addon")) { return undefined; } return { disabled: mode.disabled && d.querySelector(".site-hosting-adapter").disabled, tip: !!d.querySelector("[data-option=output] .tip-anchor[aria-describedby]"), inputs: [...d.querySelectorAll(".site-addon input")].every((i) => i.disabled) }; })()');
   await closeSection();
   await openBuild('server');
-  result.rows = await until('(() => { const d = document.querySelector("' + D + '"); const mode = d.querySelector(".site-hosting-mode"); const adapter = d.querySelector(".site-hosting-adapter"); const sitemap = d.querySelector(".site-addon[data-addon$=sitemap]"); const mdx = d.querySelector(".site-addon[data-addon$=mdx]"); if (!mode || !adapter || !sitemap || !mdx) { return undefined; } return { mode: mode.textContent, adapter: adapter.textContent, logo: (adapter.querySelector(".brand-logo") || { dataset: {} }).dataset.logo, selects: document.querySelectorAll("select").length, order: [...d.querySelectorAll("[data-option]")].map((r) => r.dataset.option).filter((id) => ["output", "adapter", "integrations"].includes(id)), filterTokens: sitemap.querySelectorAll("[data-option=filter] .code-inline .code-token").length, filterMark: sitemap.querySelector("[data-option=filter]").textContent.includes("Set in code"), changefreqDisabled: (sitemap.querySelector("[data-option=changefreq] input") || { disabled: false }).disabled, openSitemap: !!sitemap.querySelector("[data-open=sitemap]"), mdxValue: (mdx.querySelector("[data-option=syntaxHighlight] input") || {}).value }; })()');
+  result.rows = await until('(() => { const d = document.querySelector("' + D + '"); const mode = d.querySelector(".site-hosting-mode"); const adapter = d.querySelector(".site-hosting-adapter"); const sitemap = d.querySelector(".site-addon[data-addon$=sitemap]"); const mdx = d.querySelector(".site-addon[data-addon$=mdx]"); if (!mode || !adapter || !sitemap || !mdx) { return undefined; } return { mode: mode.textContent, adapter: adapter.textContent, logo: (adapter.querySelector(".brand-logo") || { dataset: {} }).dataset.logo, selects: document.querySelectorAll("select").length, order: [...d.querySelectorAll("[data-option]")].map((r) => r.dataset.option).filter((id) => ["output", "adapter", "integrations"].includes(id)), filterTokens: sitemap.querySelectorAll("[data-option=filter] .code-inline .code-token").length, filterMark: !!sitemap.querySelector("[data-option=filter] .prop-expr-toggle") && !sitemap.querySelector("[data-option=filter] .settings-chip"), changefreqDisabled: (sitemap.querySelector("[data-option=changefreq] input") || { disabled: false }).disabled, openSitemap: !!sitemap.querySelector("[data-open=sitemap]"), mdxValue: (mdx.querySelector("[data-option=syntaxHighlight] input") || {}).value }; })()');
   await shot('config-hosting-build');
   // The adapter list: None first, then the host's adapter, each with its mark.
   await js('document.querySelector("' + D + ' .site-hosting-adapter").click()');
@@ -161,13 +161,13 @@ app.whenReady().then(async () => { try {
   await js('(() => { const input = document.querySelector("' + D + ' .site-addon[data-addon$=mdx] [data-option=syntaxHighlight] input"); input.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, "prism"); input.dispatchEvent(new Event("input", { bubbles: true })); input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); return true; })()');
   result.optionReview = await until('(() => { const d = document.querySelector("[data-integration-review]"); return d && d.querySelector(".source-lines-added") ? d.querySelector(".source-lines-added").textContent : undefined; })()');
   await cancel('.config-review-dialog');
-  // The add-on's {} action: astro.config opened at the block's lines, first through last, so the window bands all of them.
-  await js('(() => { document.querySelector("' + D + ' .site-addon[data-addon$=mdx] .site-addon-head button").click(); return true; })()');
   // The sitemap's options are Sitemap's: its action opens that panel.
   await js('(() => { document.querySelector("' + D + ' [data-open=sitemap]").click(); return true; })()');
-  result.calls = await js('window.siteHostingCalls.slice()');
   result.borders = await js('[...document.querySelectorAll("' + D + ' [data-option=integrations] *, ' + D + ' [data-option=output] *, ' + D + ' [data-option=adapter] *")].filter((e) => !e.closest("button, input, .dd-trigger")).filter((e) => { const s = getComputedStyle(e); return ["Top", "Right", "Bottom", "Left"].some((side) => parseFloat(s["border" + side + "Width"]) > 0 && s["border" + side + "Style"] !== "none"); }).map((e) => e.className).slice(0, 10)');
-  await closeSection();
+  // The add-on's {} action: the dialog closes first, then astro.config opens at the block's lines, first through last.
+  await js('(() => { document.querySelector("' + D + ' .site-addon[data-addon$=mdx] .site-addon-head button").click(); return true; })()');
+  result.closedFirst = Boolean(await until('!document.querySelector("' + D + '")'));
+  result.calls = await until('(() => { const calls = window.siteHostingCalls.slice(); return calls.some((call) => call.startsWith("open:")) ? calls : undefined; })()');
   // "Build on each visit" in a site with no adapter: the Pages panel's own dialog.
   await openBuild('static');
   await pickIn('.site-hosting-mode', 'Build on each visit (SSR)');
@@ -238,7 +238,7 @@ app.whenReady().then(async () => { try {
       const rows = seen.rows ?? {};
       const look = seen.look ?? {};
       check(
-        'hosting mode, adapter and add-ons lead "Build and output"',
+        'hosting mode, adapter and add-ons are the Hosting dialog',
         JSON.stringify(rows.order) === JSON.stringify(['output', 'adapter', 'integrations']),
         JSON.stringify(rows),
       );
@@ -246,7 +246,7 @@ app.whenReady().then(async () => { try {
       check('the adapter shows its brand mark', rows.adapter === 'Vercel' && rows.logo === 'vercel', JSON.stringify(rows));
       check('no native select anywhere', rows.selects === 0, JSON.stringify(rows));
       check('a look-only role gets disabled dropdowns, with the reason as a tip', look.disabled && look.tip, JSON.stringify(look));
-      check('code options are syntax highlighted and marked "Set in code"', rows.filterTokens > 0 && rows.filterMark, JSON.stringify(rows));
+      check('a code option is one highlighted helper line with one {}, no chip', rows.filterTokens > 0 && rows.filterMark, JSON.stringify(rows));
       check('a plain option is a real control holding its value', rows.mdxValue === 'shiki', JSON.stringify(rows));
       check('the sitemap’s options are Sitemap’s: read-only here, with "Open Sitemap"', rows.changefreqDisabled && rows.openSitemap, JSON.stringify(rows));
       check('a look-only role cannot change add-on options', look.inputs, JSON.stringify(look));
@@ -297,6 +297,7 @@ app.whenReady().then(async () => { try {
         JSON.stringify(calls),
       );
       check('"Open Sitemap" opens the Sitemap panel', calls.includes('view:sitemap'), JSON.stringify(calls));
+      check('opening code from the dialog closes the dialog first', seen.closedFirst === true, JSON.stringify(seen.closedFirst));
       check('the hosting and add-on rows draw no borders', (seen.borders ?? ['?']).length === 0, JSON.stringify(seen.borders));
     }
   }

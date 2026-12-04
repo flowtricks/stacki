@@ -30,7 +30,15 @@ export function OptionControl(props: OptionControlProps) {
   const label = labelKey === undefined ? option.key : translate(labelKey);
   return (
     <div className="site-addon-option" data-option={option.path.join('.')} data-kind={option.kind}>
-      <TipAnchor text={labelKey === undefined ? undefined : option.key}>
+      <TipAnchor
+        text={
+          option.kind === 'code'
+            ? `${labelKey === undefined ? option.key : option.key + ':'} ${translate('siteIntegrations.codeHelp')}`
+            : labelKey === undefined
+              ? undefined
+              : option.key
+        }
+      >
         <span className="site-addon-option-label">{label}</span>
       </TipAnchor>
       <div className="site-addon-option-value">
@@ -63,7 +71,6 @@ function OptionValueControl({ option, packageName, propose, openAt, label }: Opt
               </span>
             </TipAnchor>
           )}
-          <SettingsChip tip={translate('siteIntegrations.codeHelp')}>{translate('site.setInCode')}</SettingsChip>
           {openAt !== undefined && (
             <CodeBraceButton label={translate('site.openCode')} onClick={() => openAt({ line: option.line, lineLast: option.lineLast })} />
           )}

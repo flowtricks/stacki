@@ -4,10 +4,13 @@ Settings > Config (⌥J), in Desktop. Owner decision (2026-12-02): a screen that
 project's Astro supports, so what used to be reachable only in code (`vite: { build: { cssTarget: 'safari15.4' } }`)
 is a row with a control. It writes through the site settings' engine (docs/site-settings.md) and never rewrites code.
 
-Owner decision (2026-12-03): Config is the one home of astro.config's settings, and no setting is editable in more
+Owner decisions (2026-12-03): a dialog is one row per option, never a sub-group, a fold of one or a row that drills
+in; the site's languages are picked by name ("French · Français  fr", `Intl.DisplayNames`, a custom code checked as
+BCP 47); opening code from a dialog closes the dialog first; `env.schema` and `env.validateSecrets` live on the Secrets
+screen with the .env values. Config is the one home of astro.config's settings, and no setting is editable in more
 than one place ([settings-duplicates.md](settings-duplicates.md), `shared/properties/settingHomes.ts`). Settings > Site
-was folded in: its basics (web address, base path, ending slash, the site's languages) lead "Site and URLs", its
-Hosting and Add-ons rows lead "Build and output", and its review's address examples and "Worth a look" files are
+was folded in: its basics (web address, base path, ending slash) are "Site and URLs", the site's languages
+"Languages", its Hosting and Add-ons rows "Hosting", and its review's address examples and "Worth a look" files are
 Config's review's. Options a dedicated panel owns (`fonts`: Fonts; `redirects`: Redirects) are no row here; "Find a
 setting" lists them by that panel's name and opens it. The sitemap add-on's options are Sitemap's: Config's Add-ons
 row shows them read-only with "Open Sitemap".
@@ -22,8 +25,8 @@ row shows them read-only with "Open Sitemap".
 | Read, plan, service | `electron/project/configOptions/` (one `ConfigOptionsService`) |
 | Desktop host | `electron/handlers/configOptionsHandlers.ts`, `src/ipc/configOptionsBridge.ts`, `src/app/shell/DesktopConfigOptions.tsx` |
 | Screen | `src/features/configOptions/`, behind `ConfigOptionsHost` (`src/lib/configOptionsHost.ts`) |
-| What each section's dialog leads with, its clusters and "More options" | `shared/properties/configOptions/configSections.ts` (in Studio's shared sources) |
-| Index, dialog, clusters, results | `ConfigSectionIndex.tsx`, `ConfigSectionDialog.tsx`, `ConfigCluster.tsx`, `ConfigFindResults.tsx` |
+| What each section's dialog leads with and its "More options" | `shared/properties/configOptions/configSections.ts` (in Studio's shared sources) |
+| Index, dialog, results, language pickers | `ConfigSectionIndex.tsx`, `ConfigSectionDialog.tsx`, `ConfigFindResults.tsx`, `ConfigLocales.tsx` (`locales.ts`) |
 | Summaries in words, the dialog's draft | `configSummary.ts`, `configDraft.ts` |
 | Rows and the search | `src/ui/settingsList/` (`SettingsRow`, `SettingsReadOnly`, `SettingsChangedDot`, `settingsQuery.tsx`) |
 | Hosting and Add-ons rows (own review, own undo step) | `ConfigOwnRow.tsx`, `hosting/`, `integrations/`; hosts `src/app/shell/siteHostingDesktop.tsx`, `siteIntegrationsDesktop.ts` |
@@ -57,7 +60,7 @@ sections, each opened in a dialog that shows little at first.
 |---|---|
 | Header | The file chip, the Astro version chip, look-only warnings, `{}` for the whole file. |
 | Find | "Find a setting" and a quiet "Changed N" toggle (`ConfigFilters.tsx`). The search is the settings lists' one search (`settingsQuery.tsx`, at most 64 characters): it matches every option's label, key (`vite.build.cssTarget`), section name or synonyms, folded ones included, and lists the matches in section order, the match marked in the label, each with its section and value in words. A result opens its section's dialog with the cluster or "More options" fold that holds it open, scrolled to the row and marked with a fading accent fill. "Changed" lists only options the config decides. Nothing matching is one quiet line. |
-| Index | One row per section (eleven: every language setting is in Site and URLs, so there is no separate Languages section), a button: its Central icon (one distinct icon each), its name, one line of what the config sets there in words (`configSummary.ts`: "Remote images from 2 sites · Image layout: Constrained", "Web address set in code", at most two phrases and "+N more"), or "Default"; a quiet dot when anything is set; a chevron. Rows are set apart by a hover fill only. |
+| Index | One row per section, thirteen small topics (owner feedback, 2026-12-03: a dialog fits one screen): Site and URLs, Languages, Hosting, Folders, Building, Server and preview, Images, Markdown and MDX, Prefetch, Security, Experimental, Vite, Other options; a button: its Central icon (one distinct icon each), its name, one line of what the config sets there in words (`configSummary.ts`: "Remote images from 2 sites · Image layout: Constrained", "Web address set in code", at most two phrases and "+N more"), or "Default"; a quiet dot when anything is set; a chevron. Rows are set apart by a hover fill only. |
 | Dialog | The app's own dialog (`Popup`), 640px at most, header (icon, name with its tip, `{}` for the section's code, close), a body scrolled inside with a stable gutter, and a footer that stays put: "Open as code", "Reset section" (only when something is set plainly), the count of edits to review, Done. Escape or close drops the edits; Done sends them. Rows are the Props panel's field language at every width: label and "?" above a full-width control; only a switch sits beside its label. Options changed together (the site's languages) are a plain group heading on the same surface, never a filled card. |
 | Leads with | At most five rows (`SECTION_PRIMARY_ROWS_MAX`) while the rest is folded, the settings most sites change (`configSections.ts`). Options that belong together are one row, a cluster, with a preview of what they say in words, opening into their rows: Images leads with "Remote images" (domains, address patterns) and "Layout and fit" (layout, responsive styles, fit, position). |
 | More options | Everything else, folded until opened, with the count the config decides, but only when it hides at least four settings (`MORE_OPTIONS_FIELDS_MIN`; owner feedback 2026-12-03: a fold over two or three made a person click to reveal almost nothing). Fewer show inline after the leading rows. A lone option is always its plain row, never a line to open first. "Other options" (uncurated keys) has nothing to lead with and lists everything at once. Every option is reachable exactly once (`configModel.test.js`); an option the list does not name joins "More options" on its own. |

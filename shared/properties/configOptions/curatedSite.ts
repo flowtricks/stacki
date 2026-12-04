@@ -1,4 +1,4 @@
-// Curated words and shapes for the "Site and URLs" and "Build and output" groups. Options Site settings also
+// Curated words and shapes for the "Site and URLs", "Hosting", "Folders" and "Building" groups. Options Site settings also
 // shows reuse its field (and so its words and value rules); the rest have words in the `configSite` messages.
 import type { CuratedOption } from './curatedOption';
 
@@ -31,7 +31,7 @@ export const CURATED_SITE: readonly CuratedOption[] = [
   },
   {
     path: 'compressHTML',
-    group: 'build',
+    group: 'building',
     label: 'configSite.compressHtml',
     help: 'configSite.compressHtmlHelp',
     synonyms: ['minify', 'whitespace'],
@@ -39,7 +39,7 @@ export const CURATED_SITE: readonly CuratedOption[] = [
   },
   {
     path: 'scopedStyleStrategy',
-    group: 'build',
+    group: 'building',
     label: 'configSite.scopedStyleStrategy',
     help: 'configSite.scopedStyleStrategyHelp',
     synonyms: ['css', 'scope', 'specificity'],
@@ -52,7 +52,7 @@ export const CURATED_SITE: readonly CuratedOption[] = [
   { path: 'redirects', group: 'site', label: 'site.facts.redirects', help: 'configSite.redirectsHelp', readOnly: 'redirects' },
   {
     path: 'output',
-    group: 'build',
+    group: 'hosting',
     label: 'site.facts.output',
     help: 'site.facts.outputHelp',
     readOnly: 'ownRow',
@@ -62,7 +62,7 @@ export const CURATED_SITE: readonly CuratedOption[] = [
   },
   {
     path: 'adapter',
-    group: 'build',
+    group: 'hosting',
     label: 'site.facts.adapter',
     help: 'site.facts.adapterHelp',
     readOnly: 'ownRow',
@@ -70,7 +70,7 @@ export const CURATED_SITE: readonly CuratedOption[] = [
   },
   {
     path: 'integrations',
-    group: 'build',
+    group: 'hosting',
     label: 'site.facts.integrations',
     help: 'configSite.integrationsHelp',
     readOnly: 'ownRow',
@@ -78,7 +78,7 @@ export const CURATED_SITE: readonly CuratedOption[] = [
   },
   {
     path: 'build.format',
-    group: 'build',
+    group: 'site',
     label: 'site.field.buildFormat',
     help: 'site.field.buildFormatHelp',
     siteField: 'buildFormat',
@@ -86,7 +86,7 @@ export const CURATED_SITE: readonly CuratedOption[] = [
   },
   {
     path: 'build.inlineStylesheets',
-    group: 'build',
+    group: 'building',
     label: 'site.field.inlineStylesheets',
     help: 'site.field.inlineStylesheetsHelp',
     siteField: 'inlineStylesheets',
@@ -99,7 +99,7 @@ export const CURATED_SITE: readonly CuratedOption[] = [
   },
   {
     path: 'build.assets',
-    group: 'build',
+    group: 'folders',
     label: 'configSite.buildAssets',
     help: 'configSite.buildAssetsHelp',
     format: 'name',
@@ -107,16 +107,16 @@ export const CURATED_SITE: readonly CuratedOption[] = [
   },
   {
     path: 'build.concurrency',
-    group: 'build',
+    group: 'building',
     label: 'configSite.buildConcurrency',
     help: 'configSite.buildConcurrencyHelp',
     type: { kind: 'number', min: 1, max: 256, integer: true },
     synonyms: ['parallel', 'speed'],
   },
-  { path: 'build.redirects', group: 'build', label: 'configSite.buildRedirects', help: 'configSite.buildRedirectsHelp' },
+  { path: 'build.redirects', group: 'building', label: 'configSite.buildRedirects', help: 'configSite.buildRedirectsHelp' },
   {
     path: 'outDir',
-    group: 'build',
+    group: 'folders',
     label: 'configSite.outDir',
     help: 'configSite.outDirHelp',
     format: 'projectFolder',
@@ -124,18 +124,18 @@ export const CURATED_SITE: readonly CuratedOption[] = [
   },
   {
     path: 'publicDir',
-    group: 'build',
+    group: 'folders',
     label: 'configSite.publicDir',
     help: 'configSite.publicDirHelp',
     format: 'projectFolder',
     synonyms: ['static'],
   },
-  { path: 'srcDir', group: 'build', label: 'configSite.srcDir', help: 'configSite.srcDirHelp', format: 'projectFolder', synonyms: ['source'] },
-  { path: 'cacheDir', group: 'build', label: 'configSite.cacheDir', help: 'configSite.cacheDirHelp', format: 'projectFolder', synonyms: ['cache'] },
-  { path: 'root', group: 'build', label: 'configSite.root', help: 'configSite.rootHelp', readOnly: 'project' },
+  { path: 'srcDir', group: 'folders', label: 'configSite.srcDir', help: 'configSite.srcDirHelp', format: 'projectFolder', synonyms: ['source'] },
+  { path: 'cacheDir', group: 'folders', label: 'configSite.cacheDir', help: 'configSite.cacheDirHelp', format: 'projectFolder', synonyms: ['cache'] },
+  { path: 'root', group: 'folders', label: 'configSite.root', help: 'configSite.rootHelp', readOnly: 'project' },
   {
     path: 'prerenderConflictBehavior',
-    group: 'build',
+    group: 'building',
     label: 'configSite.prerenderConflict',
     help: 'configSite.prerenderConflictHelp',
     choiceLabels: { error: 'configSite.prerenderConflict.error', warn: 'configSite.prerenderConflict.warn', ignore: 'configSite.prerenderConflict.ignore' },

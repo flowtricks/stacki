@@ -4,17 +4,6 @@ import type { MessageKey } from '../en/configSection';
 
 export const messages = {
   'configSection.close': 'Zamknij',
-  'configSection.cluster.bodyLimits': 'Limity rozmiaru żądań',
-  'configSection.cluster.browserTargets': 'Docelowe przeglądarki',
-  'configSection.cluster.buildOutput': 'Wynik budowania',
-  'configSection.cluster.building': 'Budowanie',
-  'configSection.cluster.codeBlocks': 'Bloki kodu',
-  'configSection.cluster.dependencies': 'Zależności',
-  'configSection.cluster.devServer': 'Serwer deweloperski',
-  'configSection.cluster.folders': 'Foldery',
-  'configSection.cluster.layoutFit': 'Układ i dopasowanie',
-  'configSection.cluster.plugins': 'Wtyczki',
-  'configSection.cluster.remoteImages': 'Obrazy zdalne',
   'configSection.done': 'Gotowe',
   'configSection.inSection': 'W sekcji {section}',
   'configSection.more': 'Więcej opcji',

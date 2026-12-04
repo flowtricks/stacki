@@ -323,6 +323,8 @@ test('reply parsers refuse what a host never sends', () => {
     adapter: { kind: 'value', value: '@astrojs/node' },
     plugins: { kind: 'none' },
     envNames: { kind: 'none' },
+    envSchema: { kind: 'fields', fields: [{ kind: 'field', name: 'API_URL', type: 'string', context: 'server', access: 'secret', optional: false }] },
+    validateSecrets: { kind: 'value', value: true },
   };
   assert.ok(parseConfigOptionsState(good));
   const bad: readonly unknown[] = [
@@ -342,6 +344,18 @@ test('reply parsers refuse what a host never sends', () => {
     { ...good, output: { kind: 'weird' } },
     { ...good, adapter: { kind: 'value' } },
     { ...good, integrationsByCode: 'yes' },
+    { ...good, envSchema: { kind: 'fields', fields: [{ kind: 'field', name: 'A', type: 'date', optional: false }] } },
+    {
+      ...good,
+      envSchema: {
+        kind: 'fields',
+        fields: [
+          { kind: 'code', name: 'A' },
+          { kind: 'code', name: 'A' },
+        ],
+      },
+    },
+    { ...good, validateSecrets: { kind: 'value', value: 'yes' } },
   ];
   for (const each of bad) {
     assert.throws(() => parseConfigOptionsState(each));
@@ -390,4 +404,64 @@ test('the old Site screen’s facts and address review now come with Config: hos
   assert.deepEqual(quietPlan.value.impact, { examples: [], files: [], filesMore: 0, searchFiles: false });
   // The hosting rows write through their own reviewed step: a draft can never carry them.
   assert.throws(() => parseConfigChangeRequest({ revision: state.revision, changes: [{ id: 'adapter', value: '@astrojs/vercel' }] }));
+});
+
+test('languages picked by name round-trip to i18n.locales and defaultLocale; a bad code never reaches the file', (context) => {
+  const root = scratch(context, "import { defineConfig } from 'astro/config';\n\nexport default defineConfig({});\n");
+  const service = new ConfigOptionsService({ port: plainTextPort });
+  const state = described(service, root);
+  const request = parseConfigChangeRequest({
+    revision: state.revision,
+    changes: [
+      { id: 'i18n.locales', value: ['en', 'pt-BR', 'zh-Hant'] },
+      { id: 'i18n.defaultLocale', value: 'pt-BR' },
+    ],
+  });
+  assert.ok(parseConfigResult(JSON.parse(JSON.stringify(service.change(root, request, ALL))), parseConfigChanged).ok);
+  const after = described(service, root);
+  const locales = view(after, 'i18n.locales');
+  const fallback = view(after, 'i18n.defaultLocale');
+  assert.ok(locales.state === 'value' && fallback.state === 'value');
+  assert.deepEqual(locales.value, ['en', 'pt-BR', 'zh-Hant']);
+  assert.equal(fallback.value, 'pt-BR');
+  assert.match(configText(root), /locales: \['en', 'pt-BR', 'zh-Hant'\]/);
+  for (const bad of ['english', 'pt BR', '']) {
+    assert.throws(() => parseConfigChangeRequest({ revision: after.revision, changes: [{ id: 'i18n.defaultLocale', value: bad }] }), bad);
+  }
+});
+
+test('env.schema is read per variable for the Secrets screen, and "Check secrets on start" is written there', (context) => {
+  const config = [
+    "import { defineConfig, envField } from 'astro/config';",
+    '',
+    'export default defineConfig({',
+    '  env: {',
+    '    schema: {',
+    "      API_URL: envField.string({ context: 'server', access: 'secret' }),",
+    "      PUBLIC_SITE: envField.string({ context: 'client', access: 'public', optional: true }),",
+    "      PORT: envField.number({ context: 'server', access: 'public' }),",
+    '      ODD: makeField(),',
+    '    },',
+    '  },',
+    '});',
+    '',
+  ].join('\n');
+  const root = scratch(context, config);
+  const service = new ConfigOptionsService({ port: plainTextPort });
+  const state = described(service, root);
+  assert.deepEqual(state.envSchema, {
+    kind: 'fields',
+    fields: [
+      { kind: 'field', name: 'API_URL', type: 'string', context: 'server', access: 'secret', optional: false },
+      { kind: 'field', name: 'PUBLIC_SITE', type: 'string', context: 'client', access: 'public', optional: true },
+      { kind: 'field', name: 'PORT', type: 'number', context: 'server', access: 'public', optional: false },
+      { kind: 'code', name: 'ODD' },
+    ],
+  });
+  assert.deepEqual(state.validateSecrets, { kind: 'unset' });
+  const request = parseConfigChangeRequest({ revision: state.revision, changes: [{ id: 'env.validateSecrets', value: true }] });
+  assert.ok(service.change(root, request, ALL).ok);
+  assert.deepEqual(described(service, root).validateSecrets, { kind: 'value', value: true });
+  const spread = scratch(context, 'export default { env: { schema: { ...shared } } };\n');
+  assert.deepEqual(described(service, spread).envSchema, { kind: 'code' }, 'a schema built by code stays code');
 });

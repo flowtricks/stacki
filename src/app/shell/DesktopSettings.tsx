@@ -22,6 +22,9 @@ import { SettingsRailRows } from '../SettingsRailRows';
 import type { RailPanelId } from '../railItems';
 import type { CodeReveal } from '../../lib/codeReveal';
 import { useMemo, useRef } from 'react';
+import type { EnvSchemaHost } from '../../lib/envSchemaHost';
+import { useTranslate } from '../../lib/i18n/useTranslate';
+import { desktopEnvSchemaHost } from './desktopEnvSchema';
 import { desktopSettingTraceHost } from '../../ipc/settingTraceBridge';
 import { SettingTraceContext, type SettingTraceHost } from '../../lib/settingTraceHost';
 
@@ -58,12 +61,14 @@ export default function DesktopSettings({
   const role = useCurrentRole();
   const views = settingsViewsOf(role);
   const traceHost = useSettingTraceHost(projectPath, can(role, 'code:edit') ? openFile : undefined, pushCommand, showToast);
+  const envSchema = useEnvSchemaHost(projectPath, { code: can(role, 'code:edit') }, can(role, 'code:edit') ? openFile : undefined, pushCommand);
   return (
     // Every "Set in code" row under Settings traces its value to its source through this one host.
     <SettingTraceContext.Provider value={traceHost}>
       <ProjectSettingsPanel
         projectPath={projectPath}
         openFile={can(role, 'code:edit') ? openFile : undefined}
+        envSchema={envSchema}
         views={views}
         // Back closes the instruction opened from the list, as its own close button does: its edits are saved as it unmounts.
         onLeaveView={(view) => {
@@ -140,6 +145,31 @@ export default function DesktopSettings({
         renderRoot={(show) => <SettingsRailRows show={show} onOpenPanel={onOpenPanel} componentOpen={componentOpen} />}
       />
     </SettingTraceContext.Provider>
+  );
+}
+
+// astro.config's environment settings for the Secrets view (their one home): read and written through the Config
+// service, the app's undo and file opener read when used so the host is not rebuilt on every render.
+function useEnvSchemaHost(
+  projectPath: string,
+  { code }: { readonly code: boolean },
+  openFile: ((file: string, at?: CodeReveal) => void) | undefined,
+  pushCommand: (command: { readonly label: string; readonly undo: () => Promise<void>; redo: () => Promise<void> }) => void,
+): EnvSchemaHost {
+  const translate = useTranslate();
+  const latest = useRef({ openFile, pushCommand });
+  latest.current = { openFile, pushCommand };
+  const canOpen = openFile !== undefined;
+  return useMemo(
+    () =>
+      desktopEnvSchemaHost({
+        projectPath,
+        code,
+        translate,
+        record: (step) => latest.current.pushCommand({ label: step.label, undo: step.undo, redo: step.redo }),
+        openFile: canOpen ? (file, at) => latest.current.openFile?.(file, at) : undefined,
+      }),
+    [projectPath, code, canOpen, translate],
   );
 }
 

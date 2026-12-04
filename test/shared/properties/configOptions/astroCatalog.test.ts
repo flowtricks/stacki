@@ -106,7 +106,9 @@ test('options without curated words land in More options or Experimental, by key
 
 test('the curated counts are stated, so a change to the catalog is a visible change here', () => {
   const curated = CONFIG_OPTIONS.filter((option) => option.curated !== undefined).length;
-  const more = CONFIG_OPTIONS.filter((option) => option.group === 'more').length;
+  // Uncurated options are filed under Other options by their key (the curated env options are filed there too, but
+  // their home is the Secrets screen).
+  const more = CONFIG_OPTIONS.filter((option) => option.group === 'more' && option.curated === undefined).length;
   const editable = CONFIG_OPTIONS.filter((option) => option.control !== 'code').length;
   assert.deepEqual({ all: CONFIG_OPTIONS.length, curated, more, editable }, { all: 104, curated: 86, more: 18, editable: 74 });
 });

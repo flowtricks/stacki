@@ -24,7 +24,7 @@ export { settingsAccessOf as configAccessOf } from './settingsSteps';
  * The Settings views a row or a search result may send the person to: the panel that owns what Config only shows
  * or links to (shared/properties/settingHomes.ts).
  */
-export type ConfigOtherView = 'redirects' | 'packages' | 'fonts' | 'sitemap';
+export type ConfigOtherView = 'redirects' | 'packages' | 'fonts' | 'sitemap' | 'secrets';
 
 export interface ConfigOptionsHost {
   /** Names the project, for what is remembered between visits. */

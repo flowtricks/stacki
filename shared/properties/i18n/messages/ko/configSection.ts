@@ -4,17 +4,6 @@ import type { MessageKey } from '../en/configSection';
 
 export const messages = {
   'configSection.close': '닫기',
-  'configSection.cluster.bodyLimits': '요청 크기 제한',
-  'configSection.cluster.browserTargets': '브라우저 대상',
-  'configSection.cluster.buildOutput': '빌드 출력',
-  'configSection.cluster.building': '빌드',
-  'configSection.cluster.codeBlocks': '코드 블록',
-  'configSection.cluster.dependencies': '의존성',
-  'configSection.cluster.devServer': '개발 서버',
-  'configSection.cluster.folders': '폴더',
-  'configSection.cluster.layoutFit': '레이아웃 및 맞춤',
-  'configSection.cluster.plugins': '플러그인',
-  'configSection.cluster.remoteImages': '원격 이미지',
   'configSection.done': '완료',
   'configSection.inSection': '{section}에서',
   'configSection.more': '옵션 더 보기',

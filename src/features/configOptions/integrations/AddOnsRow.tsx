@@ -84,7 +84,7 @@ export function AddOnsRow({
     return (
       <SettingsRow
         {...row}
-        actions={actions}
+        cues={actions}
         below={below}
         control={
           <span className="site-addons" data-addons="">
@@ -102,7 +102,7 @@ export function AddOnsRow({
     <>
       <SettingsRow
         {...row}
-        actions={actions}
+        cues={actions}
         below={below}
         control={
           <div className="site-addon-list-blocks" data-addons="">
@@ -131,7 +131,8 @@ export function AddOnsRow({
                       {home !== undefined && (
                         <SettingsAction label={translate('config.openSitemap')} attributes={{ 'data-open': home }} onClick={() => openView(home)} />
                       )}
-                      {openAt !== undefined && (
+                      {/* One {} per add-on: on its line when it has no line of code of its own to carry one. */}
+                      {openAt !== undefined && !entry.options.some((option) => option.kind === 'code') && entry.optionsCode === undefined && (
                         <CodeBraceButton label={translate('site.openCode')} onClick={() => openAt({ line: entry.line, lineLast: entry.lineLast })} />
                       )}
                       {editable && (
@@ -146,10 +147,22 @@ export function AddOnsRow({
                     {entry.optionsCode !== undefined && (
                       <div className="site-addon-option" data-kind="code">
                         <span className="site-addon-option-label">{translate('siteIntegrations.options')}</span>
-                        <span className="site-addon-code">
-                          <CodeInline text={entry.optionsCode.code} language="javascript" />
-                          <SettingsChip tip={translate('siteIntegrations.codeHelp')}>{translate('site.setInCode')}</SettingsChip>
-                        </span>
+                        <TipAnchor text={translate('siteIntegrations.codeHelp')}>
+                          <span className="site-addon-code">
+                            <CodeInline text={entry.optionsCode.code} language="javascript" />
+                            {openAt !== undefined && (
+                              <CodeBraceButton
+                                label={translate('site.openCode')}
+                                onClick={() => {
+                                  const code = entry.optionsCode;
+                                  if (code !== undefined) {
+                                    openAt({ line: code.line, lineLast: code.lineLast });
+                                  }
+                                }}
+                              />
+                            )}
+                          </span>
+                        </TipAnchor>
                       </div>
                     )}
                     {entry.options.map((option) => (

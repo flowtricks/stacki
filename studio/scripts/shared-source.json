@@ -699,6 +699,7 @@
     "shared/properties/entryTitle.ts",
     "shared/properties/envFile.ts",
     "shared/properties/fieldChecks.ts",
+    "shared/properties/envSchema.ts",
     "shared/properties/fonts/fontAdvanced.ts",
     "shared/properties/fonts/fontCatalog.ts",
     "shared/properties/fonts/fontChanges.ts",

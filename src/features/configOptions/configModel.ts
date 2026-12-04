@@ -11,7 +11,6 @@ import { CONFIG_GROUP_WORDS } from '../../../shared/properties/configOptions/con
 import { CONFIG_SCREEN_OPTIONS, CONFIG_SECTIONS } from '../../../shared/properties/configOptions/configSections';
 import { CONFIG_OPTIONS, supportedOn, type ConfigOption } from '../../../shared/properties/configOptions/configCatalog';
 import type { ConfigOptionsState, OptionView } from '../../../shared/properties/configOptions/configOptionsContract';
-import { CONFIG_OPTIONS_LIMITS } from '../../../shared/properties/configOptions/configOptionsLimits';
 import { homeOfAstroOption, isConfigHomed, type SettingPanel } from '../../../shared/properties/settingHomes';
 import type { ConfigOtherView } from '../../lib/configOptionsHost';
 import type { Translator } from '../../lib/i18n/localeContext';
@@ -115,13 +114,13 @@ export function viewOfHome(panel: SettingPanel): ConfigOtherView {
     case 'redirects':
     case 'packages':
     case 'sitemap':
+    case 'secrets':
       return panel;
     case 'config':
-    case 'robots':
-    case 'secrets':
     case 'mcp':
     case 'instructions':
     case 'agents':
+    case 'robots':
     case 'publishing':
     case 'pageSettings':
     case 'appSettings':
@@ -164,14 +163,4 @@ export function findResults(translate: Translator, state: ConfigOptionsState, fi
 /** How many options the config decides, for the "Changed" filter's count. */
 export function changedTotal(state: ConfigOptionsState): number {
   return allRows(state).filter((row) => isChanged(row.view)).length;
-}
-
-/** The code a group's `{}` view shows: each option it sets, as written in astro.config, in catalog order. */
-export function groupCode(rows: readonly ConfigRowModel[]): string | undefined {
-  const lines = rows.flatMap((row) => (row.view.state === 'unset' || row.view.code === '' ? [] : [row.view.code]));
-  const text = lines.join('\n');
-  if (lines.length === 0) {
-    return undefined;
-  }
-  return text.length > CONFIG_OPTIONS_LIMITS.snippetCharsMax * 4 ? `${text.slice(0, CONFIG_OPTIONS_LIMITS.snippetCharsMax * 4 - 1)}…` : text;
 }
