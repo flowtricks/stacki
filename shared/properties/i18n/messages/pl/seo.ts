@@ -152,12 +152,16 @@ export const messages = {
   'seo.robots.rule.allow': 'Zezwól',
   'seo.robots.rule.block': 'Zablokuj',
   'seo.robots.rule.folder': 'Folder', // same
+  'seo.robots.rule.folderAll': 'Folder i cała jego zawartość',
+  'seo.robots.rule.custom': 'Niestandardowa…',
+  'seo.robots.rule.blockHelp': 'Nie wpuszczaj robotów na tę stronę ani do tego folderu',
+  'seo.robots.rule.allowHelp': 'Wpuść roboty na tę stronę w zablokowanym folderze',
   'seo.robots.rule.kind': 'Zablokuj lub zezwól',
   'seo.robots.rule.path': 'Ścieżka',
   'seo.robots.rule.search': 'Szukaj stron',
   'seo.robots.rules': 'Strony i foldery',
   'seo.robots.rules.empty': 'Nie ma jeszcze reguł dla pojedynczych stron.',
-  'seo.robots.rulesHelp': 'Blokuj ścieżki lub zezwalaj na nie. Wygrywa najbardziej szczegółowa reguła.',
+  'seo.robots.rulesHelp': 'Wybierz strony, których roboty nie mogą czytać, lub strony, które mogą czytać w zablokowanym folderze.',
   'seo.robots.search': 'Wyszukiwarki',
   'seo.robots.searchHelp': 'Ich zablokowanie może usunąć witrynę z wyników wyszukiwania.',
   'seo.robots.sitemap': 'Link do mapy witryny',
@@ -165,7 +169,6 @@ export const messages = {
   'seo.robots.sitemap.placeholder': 'https://example.com/sitemap.xml', // same
   'seo.robots.sitemapHelp': 'Opcjonalne, ale pomaga wyszukiwarkom znaleźć wszystkie Twoje strony.',
   'seo.robots.add.button': { one: 'Dodaj regułę', few: 'Dodaj {count} reguły', many: 'Dodaj {count} reguł', other: 'Dodaj {count} reguły' },
-  'seo.robots.add.kindHelp': 'Najpierw wybierz Zezwól lub Zablokuj; nic nie zostanie zapisane, dopóki nie dodasz.',
   'seo.robots.add.redundantAllow':
     'Dla {names} wszystko jest już dozwolone, więc reguła Zezwól ma znaczenie tylko w części, którą zamyka dłuższa reguła Zablokuj.',
   'seo.robots.add.redundantBlock':
@@ -228,8 +231,6 @@ export const messages = {
   'seo.robots.crawlerHelp': 'Jego nazwa w robots.txt to {agent}.',
   'seo.robots.otherHelp': 'Roboty wymienione w tym pliku, których nie ma na listach powyżej.',
   'seo.robots.blockOtherHelp': 'Wpisz nazwę, której robot używa w robots.txt, aby poprosić go o niewchodzenie na żadną stronę.',
-  'seo.robots.ruleKindHelp':
-    'Zablokuj (Disallow) prosi roboty o niczytanie pasujących stron; Zezwól otwiera część wewnątrz zablokowanej. Strony już obecne w wynikach wyszukiwania znikają z czasem, nie od razu.',
   'seo.robots.rule.hidesSite': 'To blokuje wszystkie strony dla wyszukiwarek, więc cała witryna może zniknąć z wyników wyszukiwania.',
   'seo.robots.rule.addFor': 'Dodaj reguły dla: {names}',
   'seo.robots.preview': 'Podgląd robots.txt',

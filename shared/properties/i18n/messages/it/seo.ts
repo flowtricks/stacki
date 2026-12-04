@@ -152,12 +152,16 @@ export const messages = {
   'seo.robots.rule.allow': 'Consenti',
   'seo.robots.rule.block': 'Blocca',
   'seo.robots.rule.folder': 'Cartella',
+  'seo.robots.rule.folderAll': 'La cartella e tutto il suo contenuto',
+  'seo.robots.rule.custom': 'Personalizzato…',
+  'seo.robots.rule.blockHelp': 'Tieni i crawler fuori da questa pagina o cartella',
+  'seo.robots.rule.allowHelp': 'Lascia entrare i crawler in questa pagina dentro una cartella bloccata',
   'seo.robots.rule.kind': 'Blocca o consenti',
   'seo.robots.rule.path': 'Percorso',
   'seo.robots.rule.search': 'Cerca pagine',
   'seo.robots.rules': 'Pagine e cartelle',
   'seo.robots.rules.empty': 'Ancora nessuna regola per singole pagine.',
-  'seo.robots.rulesHelp': 'Blocca o consenti percorsi. Vince la regola più specifica.',
+  'seo.robots.rulesHelp': 'Scegli le pagine che i crawler non possono leggere, o quelle che possono leggere in una cartella bloccata.',
   'seo.robots.search': 'Motori di ricerca',
   'seo.robots.searchHelp': 'Bloccarli può far sparire il sito dai risultati di ricerca.',
   'seo.robots.sitemap': 'Link alla sitemap',
@@ -165,7 +169,6 @@ export const messages = {
   'seo.robots.sitemap.placeholder': 'https://example.com/sitemap.xml', // same
   'seo.robots.sitemapHelp': 'Facoltativo, ma aiuta i motori di ricerca a trovare tutte le tue pagine.',
   'seo.robots.add.button': { one: 'Aggiungi regola', other: 'Aggiungi {count} regole' },
-  'seo.robots.add.kindHelp': 'Scegli prima Consenti o Blocca; non viene scritto nulla finché non aggiungi.',
   'seo.robots.add.redundantAllow':
     'Per {names} è già tutto consentito, quindi una regola Consenti conta solo dentro una parte che una regola Blocca più lunga chiude.',
   'seo.robots.add.redundantBlock':
@@ -224,8 +227,6 @@ export const messages = {
   'seo.robots.crawlerHelp': 'Il suo nome in robots.txt è {agent}.',
   'seo.robots.otherHelp': 'Crawler che questo file nomina e che non sono negli elenchi sopra.',
   'seo.robots.blockOtherHelp': 'Scrivi il nome che un crawler usa in robots.txt per chiedergli di stare fuori da ogni pagina.',
-  'seo.robots.ruleKindHelp':
-    'Blocca (Disallow) chiede ai crawler di non leggere le pagine corrispondenti; Consenti riapre una parte dentro una bloccata. Le pagine già nei risultati di ricerca spariscono col tempo, non subito.',
   'seo.robots.rule.hidesSite': 'Questo blocca ogni pagina ai motori di ricerca, quindi l’intero sito può sparire dai risultati di ricerca.',
   'seo.robots.rule.addFor': 'Aggiungi regole per {names}',
   'seo.robots.preview': 'Anteprima di robots.txt',

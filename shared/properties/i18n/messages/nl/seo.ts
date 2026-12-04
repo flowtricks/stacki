@@ -152,12 +152,16 @@ export const messages = {
   'seo.robots.rule.allow': 'Toestaan',
   'seo.robots.rule.block': 'Blokkeren',
   'seo.robots.rule.folder': 'Map',
+  'seo.robots.rule.folderAll': 'Map en alles erin',
+  'seo.robots.rule.custom': 'Aangepast…',
+  'seo.robots.rule.blockHelp': 'Houd crawlers weg van deze pagina of map',
+  'seo.robots.rule.allowHelp': 'Laat crawlers toe tot deze pagina in een geblokkeerde map',
   'seo.robots.rule.kind': 'Blokkeren of toestaan',
   'seo.robots.rule.path': 'Pad',
   'seo.robots.rule.search': 'Pagina’s zoeken',
   'seo.robots.rules': 'Pagina’s en mappen',
   'seo.robots.rules.empty': 'Nog geen regels voor losse pagina’s.',
-  'seo.robots.rulesHelp': 'Blokkeer paden of sta ze toe. De meest specifieke regel wint.',
+  'seo.robots.rulesHelp': 'Kies pagina’s die crawlers niet mogen lezen, of pagina’s die ze wel mogen lezen in een geblokkeerde map.',
   'seo.robots.search': 'Zoekmachines',
   'seo.robots.searchHelp': 'Als je deze blokkeert, kan je site uit de zoekresultaten verdwijnen.',
   'seo.robots.sitemap': 'Sitemaplink',
@@ -165,7 +169,6 @@ export const messages = {
   'seo.robots.sitemap.placeholder': 'https://example.com/sitemap.xml', // same
   'seo.robots.sitemapHelp': 'Optioneel, maar het helpt zoekmachines al je pagina’s te vinden.',
   'seo.robots.add.button': { one: 'Regel toevoegen', other: '{count} regels toevoegen' },
-  'seo.robots.add.kindHelp': 'Kies eerst Toestaan of Blokkeren; er wordt niets geschreven tot je toevoegt.',
   'seo.robots.add.redundantAllow':
     'Voor {names} is al alles toegestaan, dus een Toestaan-regel telt alleen binnen een deel dat een langere Blokkeren-regel sluit.',
   'seo.robots.add.redundantBlock':
@@ -223,8 +226,6 @@ export const messages = {
   'seo.robots.crawlerHelp': 'Zijn naam in robots.txt is {agent}.',
   'seo.robots.otherHelp': 'Crawlers die dit bestand noemt en die niet in de lijsten hierboven staan.',
   'seo.robots.blockOtherHelp': 'Typ de naam die een crawler in robots.txt gebruikt om hem te vragen van alle pagina’s weg te blijven.',
-  'seo.robots.ruleKindHelp':
-    'Blokkeren (Disallow) vraagt crawlers om overeenkomende pagina’s niet te lezen; Toestaan opent een deel binnen een geblokkeerd gedeelte. Pagina’s die al in de zoekresultaten staan verdwijnen na verloop van tijd, niet meteen.',
   'seo.robots.rule.hidesSite': 'Dit blokkeert elke pagina voor zoekmachines, dus je hele site kan uit de zoekresultaten verdwijnen.',
   'seo.robots.rule.addFor': 'Regels toevoegen voor {names}',
   'seo.robots.preview': 'robots.txt bekijken',

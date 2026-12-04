@@ -27,16 +27,16 @@ import { robotsPath } from '../../../shared/properties/seo/seoValues';
 import type { MessageKey } from '../../lib/i18n/localeContext';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { CodeInline } from '../../ui/CodeBlock';
-import Dropdown from '../../ui/Dropdown';
+import Dropdown, { type DropdownOption } from '../../ui/Dropdown';
 import { reportErrorToast } from '../../ui/errorNotices';
 import { CloseIcon, PlusIcon, TrashIcon, WarningTriangleIcon } from '../../ui/Icons';
 import MultiSelect from '../../ui/MultiSelect';
 import Popup from '../../ui/Popup';
 import TipAnchor from '../../ui/TipAnchor';
-import { SeoCommitField } from '../../ui/seo/SeoAddField';
 import { SeoChip, SeoSection } from '../../ui/seo/SeoFrame';
 import { ROBOTS_HELP } from './robotsHelp';
 import type { PathChoice } from './robotsModel';
+import { RulePathPicker } from './RulePathPicker';
 
 type RuleKind = 'allow' | 'disallow';
 /** How new rules are named: picked from the site's pages and folders, or one of the typed patterns. */
@@ -92,6 +92,14 @@ function isRobotsPath(value: string): boolean {
   }
 }
 
+/** Block and Allow, each with what it does in a short muted line under it. */
+function kindOptions(translate: ReturnType<typeof useTranslate>): DropdownOption<RuleKind>[] {
+  return [
+    { value: 'disallow', label: translate('seo.robots.rule.block'), description: translate('seo.robots.rule.blockHelp') },
+    { value: 'allow', label: translate('seo.robots.rule.allow'), description: translate('seo.robots.rule.allowHelp') },
+  ];
+}
+
 /** The line a rule writes, as robots.txt spells it: `Disallow: /blog/`. */
 export function ruleLine(kind: RuleKind, path: string): string {
   return `${DIRECTIVES[kind]}: ${path}`;
@@ -141,6 +149,7 @@ function HidesSiteMark() {
 
 function RuleRow(props: {
   readonly rule: RobotsRule;
+  readonly paths: readonly PathChoice[];
   readonly pages: readonly string[];
   readonly hidesSite: boolean;
   readonly readOnly: boolean;
@@ -152,11 +161,9 @@ function RuleRow(props: {
     return (
       <div className="robots-rule-block" data-robots-rule={rule.kind}>
         <div className="robots-rule robots-rule-read" data-robots-setting="rule-kind">
-          <TipAnchor text={translate(ROBOTS_HELP['rule-kind'].key)} className="robots-kind-tip">
-            <span className={rule.kind === 'disallow' ? 'robots-value robots-kind-value robots-value-blocked' : 'robots-value robots-kind-value'}>
-              {translate(KIND_WORDS[rule.kind])}
-            </span>
-          </TipAnchor>
+          <span className={rule.kind === 'disallow' ? 'robots-value robots-kind-value robots-value-blocked' : 'robots-value robots-kind-value'}>
+            {translate(KIND_WORDS[rule.kind])}
+          </span>
           <span className="robots-path" data-tooltip={rule.path}>
             {rule.path}
           </span>
@@ -169,25 +176,21 @@ function RuleRow(props: {
   return (
     <div className="robots-rule-block" data-robots-rule={rule.kind}>
       <div className="robots-rule" data-robots-setting="rule-kind">
-        <TipAnchor text={translate(ROBOTS_HELP['rule-kind'].key)} className="robots-kind-tip">
-          <Dropdown<RuleKind>
-            ariaLabel={translate('seo.robots.rule.kind')}
-            className="robots-kind"
-            menuWidthMin={110}
-            value={rule.kind}
-            disabled={!isRobotsPath(rule.path)}
-            options={[
-              { value: 'disallow', label: translate('seo.robots.rule.block') },
-              { value: 'allow', label: translate('seo.robots.rule.allow') },
-            ]}
-            onChange={(kind) => props.onEdit({ op: 'set-rule', line: rule.line, kind, path: rule.path })}
-          />
-        </TipAnchor>
-        <SeoCommitField
-          label={translate('seo.robots.rule.path')}
-          value={rule.path}
-          invalid={translate('seo.input.path')}
-          parse={robotsPath}
+        {/* No tip on a control that already shows its value: what each choice does is said in its menu. */}
+        <Dropdown<RuleKind>
+          ariaLabel={translate('seo.robots.rule.kind')}
+          className="robots-kind"
+          menuWidthMin={240}
+          optionLayout="stacked"
+          value={rule.kind}
+          disabled={!isRobotsPath(rule.path)}
+          options={kindOptions(translate)}
+          onChange={(kind) => props.onEdit({ op: 'set-rule', line: rule.line, kind, path: rule.path })}
+        />
+        <RulePathPicker
+          path={rule.path}
+          choices={props.paths}
+          disabled={false}
           onCommit={(path) => props.onEdit({ op: 'set-rule', line: rule.line, kind: rule.kind, path })}
         />
         {props.hidesSite && <HidesSiteMark />}
@@ -242,23 +245,18 @@ function AddRules(props: {
   return (
     <div className="robots-add" data-robots-add={props.group}>
       <div className="robots-rule">
+        {/* Only a choice that would change nothing carries a tip, a warning; the menu says what each choice does. */}
         <TipAnchor
-          text={
-            redundant
-              ? translate(kind === 'allow' ? 'seo.robots.add.redundantAllow' : 'seo.robots.add.redundantBlock', { names: props.names })
-              : translate('seo.robots.add.kindHelp')
-          }
+          text={redundant ? translate(kind === 'allow' ? 'seo.robots.add.redundantAllow' : 'seo.robots.add.redundantBlock', { names: props.names }) : undefined}
           className="robots-add-kind-tip"
         >
           <Dropdown<RuleKind>
             ariaLabel={translate('seo.robots.rule.kind')}
             className={redundant ? 'robots-kind robots-kind-redundant' : 'robots-kind'}
-            menuWidthMin={110}
+            menuWidthMin={240}
+            optionLayout="stacked"
             value={kind}
-            options={[
-              { value: 'disallow', label: translate('seo.robots.rule.block') },
-              { value: 'allow', label: translate('seo.robots.rule.allow') },
-            ]}
+            options={kindOptions(translate)}
             onChange={setChosenKind}
           />
         </TipAnchor>
@@ -416,6 +414,7 @@ function GroupRules(
         <RuleRow
           key={rule.line}
           rule={rule}
+          paths={props.paths}
           pages={props.pages}
           hidesSite={hidesSiteFromSearch(props.outline, group, rule)}
           readOnly={readOnly}

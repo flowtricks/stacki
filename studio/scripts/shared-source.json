@@ -487,6 +487,7 @@
     "src/features/robots/RobotsOverview.tsx",
     "src/features/robots/RobotsRules.tsx",
     "src/features/robots/RobotsSitemaps.tsx",
+    "src/features/robots/RulePathPicker.tsx",
     "src/features/robots/robotsInheritance.ts",
     "src/features/robots/robotsHelp.ts",
     "src/features/robots/robotsSummary.ts",

@@ -292,7 +292,19 @@ window.steps = (() => {
         const inner = button.getBoundingClientRect();
         return { standard, height: inner.height, above: inner.top - outer.top, below: outer.bottom - inner.bottom };
       };
+      // Pages and folders: the code line sits a clear step under its rule's controls; no tip on a control that shows its
+      // value; each rule's path is the picker.
+      const ruleBlocks = [...root.querySelectorAll('.robots-rule-block')].map((block) => {
+        const controls = block.querySelector('.robots-rule')?.getBoundingClientRect();
+        const meta = block.querySelector('.robots-rule-meta')?.getBoundingClientRect();
+        return {
+          gap: controls === undefined || meta === undefined ? undefined : meta.top - controls.bottom,
+          kindTips: block.querySelectorAll('.tip-anchor .robots-kind, .robots-kind[data-tooltip]').length,
+          picker: block.querySelector('[data-robots-path-picker]')?.getAttribute('data-robots-path-picker'),
+        };
+      });
       return {
+        ruleBlocks,
         notice: noticeOf(),
         align: {
           headingLeft: whoHead?.getBoundingClientRect().left,
@@ -747,6 +759,14 @@ function check(output) {
       measured.summary,
     );
     expect(`${label}: no rule here hides the site from search engines`, measured.hidesSite === 0, measured.hidesSite);
+    expect(
+      `${label}: each rule's code line sits 6px or more under its controls, which carry no tip, its path in the picker`,
+      measured.ruleBlocks.length === (name === 'long' ? 3 : 2) &&
+        measured.ruleBlocks.every((block) => block.gap !== undefined && block.gap >= 6 - 0.5 && block.kindTips === 0) &&
+        measured.ruleBlocks[0]?.picker === 'custom' &&
+        measured.ruleBlocks.slice(1).every((block) => block.picker === 'choice'),
+      measured.ruleBlocks,
+    );
     expect(`${label}: editable, every group has its menu and chevron`, measured.menus >= 4 && measured.chevrons === 3, measured.menus);
     expect(
       `${label}: only GPTBot (and the long-named crawler the file blocks) has its own rule`,
