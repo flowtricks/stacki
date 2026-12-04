@@ -26,12 +26,19 @@ const SETTINGS_TAB = { StructurePanel: 1, PropsPanel: 1, PreviewPane: 3 };
 // A text edit's field shows the element's content as the file holds it, which is known once the file is written.
 const SETTINGS_TAB_TEXT = { ...SETTINGS_TAB, PropsPanel: 2 };
 
-// Past the Style panel's wait for the canvas's class report (AppPanes.tsx RENDERED_CLASSES_WAIT_MS), which the
-// canvas never sends in jsdom: a new selection's chips settle before an edit is measured, not during it.
-const SELECTION_SETTLE_MS = 700;
+// The Style panel waits for the canvas to report the selected element's rendered classes (AppPanes.tsx,
+// useRenderedClassesKnown), and the canvas is a stub here. The test sends that report, as the canvas does once it has
+// drawn the selection, so a new selection's chips settle before an edit is measured, not during it.
+function renderedClassesOf(node) {
+  const attribute = node?.props?.['class'];
+  return attribute?.type === 'string' ? attribute.value.split(/\s+/).filter((name) => name.length > 0) : [];
+}
 
 async function settle(app) {
-  await app.act(() => new Promise((resolve) => setTimeout(resolve, SELECTION_SETTLE_MS)));
+  await app.act(async () => {
+    __panels.PreviewPane.onSelectedClasses(renderedClassesOf(__panels.StylePanel.node));
+  });
+  assert.equal(__panels.StylePanel.renderedClassesKnown, true, "the Style panel knows the selection's classes");
 }
 
 // Which panels rendered while `run` ran, how many times, and which props each render changed (for the failure message).

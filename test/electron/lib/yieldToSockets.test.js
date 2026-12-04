@@ -10,6 +10,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
 const { yieldToSockets } = require('#dist/electron/lib/yieldToSockets.js');
+const { waitFor } = require('../../helpers/waitFor.js');
 
 const BLOCK_MS = 120;
 const epochNow = () => performance.timeOrigin + performance.now();
@@ -53,7 +54,7 @@ async function withServer(run) {
   const url = `http://127.0.0.1:${port}/__avb/touch`;
   try {
     await fetch(url); // A warm pool, as the app's after its first touch.
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await heardCount(heard, 1);
     heard.length = 0;
     await run(url, heard);
   } finally {
@@ -61,7 +62,9 @@ async function withServer(run) {
   }
 }
 
-const settled = () => new Promise((resolve) => setTimeout(resolve, 50));
+// The server's stamp travels over its stdout, which can land after the response: wait for it.
+const heardCount = (heard, count) =>
+  waitFor({ what: `the server to have stamped ${count} request(s)`, read: () => heard.length, until: (length) => length >= count });
 
 test('without the yield, a started fetch waits for the synchronous work after it', async () => {
   await withServer(async (url, heard) => {
@@ -69,7 +72,7 @@ test('without the yield, a started fetch waits for the synchronous work after it
     const blockEnd = epochNow() + BLOCK_MS;
     block(BLOCK_MS);
     await done;
-    await settled();
+    await heardCount(heard, 1);
     assert.equal(heard.length, 1);
     assert.ok(heard[0] >= blockEnd - 1, 'the server heard it only once the block ended: the reason for the yield');
   });
@@ -83,7 +86,7 @@ test('after yieldToSockets, the server has the request before the synchronous wo
       block(BLOCK_MS);
       const blockEnd = epochNow();
       await done;
-      await settled();
+      await heardCount(heard, attempt + 1);
       assert.equal(heard.length, attempt + 1, 'one request per fetch');
       assert.ok(heard[attempt] < blockEnd - BLOCK_MS / 2, `the request arrived while the block ran (attempt ${attempt})`);
     }

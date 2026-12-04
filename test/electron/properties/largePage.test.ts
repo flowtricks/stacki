@@ -27,6 +27,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { performance } from 'node:perf_hooks';
 import { transform } from '@astrojs/compiler-rs';
+import { waitForSteady } from '../../helpers/waitFor.js';
 import { planComponentReferences } from '#dist/electron/handlers/componentRemovalPlan.js';
 import { markSourceFile } from '#dist/electron/previewServer/previewMarkers.js';
 import { propertyReadLines } from '#dist/electron/properties/propertyReads.js';
@@ -42,8 +43,9 @@ const SIZES_KB = [300, 1024] as const;
 const CARD = new Set(['Card']);
 // Per section: two Card tags at the top and one in the loop body, one Button.
 const CARDS_PER_SECTION = 3;
-// Longer than the Go runtime's scheduled timers took to throw after an exhausted heap (about a second).
-const LATE_ERROR_WAIT_MS = 1_500;
+// Longer than the Go runtime's scheduled timers took to throw after an exhausted heap (about a second): 31 equal
+// polls of 50 ms, the uncaught errors watched the whole time.
+const LATE_ERROR_POLL_COUNT = 31;
 
 const CARD_SOURCE = [
   '---',
@@ -191,9 +193,25 @@ for (const kilobytes of SIZES_KB) {
       'Astro 7 compiles the marked copy',
     );
 
-    await insertThroughMain(files.root, files.pageFile, kilobytes);
-    // Nothing throws after the operations return, as the exhausted Go runtime did.
-    await new Promise((resolve) => setTimeout(resolve, LATE_ERROR_WAIT_MS));
+    // Nothing throws after the operations return, as the exhausted Go runtime did: every uncaught error from here on is
+    // collected, and the list must stay empty for the span the runtime's timers took.
+    const late: string[] = [];
+    const collect = (error: unknown): void => {
+      late.push(String(error));
+    };
+    process.on('uncaughtException', collect);
+    try {
+      await insertThroughMain(files.root, files.pageFile, kilobytes);
+      const thrown: unknown = await waitForSteady({
+        what: 'no uncaught error after the operations',
+        read: () => [...late],
+        until: () => true,
+        steadyPollCount: LATE_ERROR_POLL_COUNT,
+      });
+      assert.deepEqual(thrown, [], 'nothing throws late');
+    } finally {
+      process.off('uncaughtException', collect);
+    }
   });
 }
 

@@ -17,6 +17,7 @@ const { buildSync } = require('esbuild');
 const { JSDOM } = require('jsdom');
 const { ROOT, repoPath } = require('../../helpers/sources.js');
 const { installPopupDOM } = require('../../helpers/popupDom.js');
+const { waitFor } = require('../../helpers/waitFor.js');
 const { parsePage } = require('#dist/electron/parse/astroParser.js');
 
 const directory = repoPath('node_modules/.stacki-test/frontmatter-astro-modules');
@@ -160,7 +161,8 @@ test('Edit source code opens the entry’s file through the loader’s folder', 
   const record = [];
   const { container, root } = await rendered(hostOf(record));
   await choose(await openMenu(rowNamed(container, '{ getEntry }')), 'Edit clinics source code');
-  await act(async () => new Promise((resolve) => setTimeout(resolve, 10)));
+  // The entry's file is found through the loader's folder before the host is asked: wait for the ask.
+  await act(async () => waitFor({ what: 'the host to be asked to open the file', read: () => record.length, until: (count) => count >= 1 }));
   assert.deepEqual(record, [['openFile', 'src/data/clinics/east-austin.md', undefined]]);
   await act(async () => root.unmount());
 });

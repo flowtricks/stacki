@@ -7,6 +7,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const compiler = require('@astrojs/compiler');
+const { waitFor, waitForSteady } = require('../../helpers/waitFor.js');
 const {
   componentPreviewInputs,
   componentPreviewPath,
@@ -332,8 +333,12 @@ test('the preview page answers the pointer but never acts: clicks, presses and s
     const submit = new window.Event('submit', { bubbles: true, cancelable: true });
     window.document.querySelector('form').dispatchEvent(submit);
     assert.equal(submit.defaultPrevented, true, 'a form does not submit');
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    const gestures = posted.filter((data) => data.type === 'avb:component-preview-gesture').map((data) => data.gesture);
+    // Messages arrive a task later; the list must reach both gestures and then stay put (a move adds nothing).
+    const gestures = await waitForSteady({
+      what: 'the gestures the page posts',
+      read: () => posted.filter((data) => data.type === 'avb:component-preview-gesture').map((data) => data.gesture),
+      until: (list) => list.length >= 2,
+    });
     assert.deepEqual(gestures, ['pointer', 'click'], 'the pointer coming in once, then the click; a move inside says nothing new');
   } finally {
     dom.window.close();
@@ -382,15 +387,22 @@ test("a snapshot carries its page's context: styles, SVG definitions and scripts
     const posted = [];
     window.addEventListener('message', (event) => posted.push(event.data));
     window.eval(script);
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await waitFor({
+      what: "the context page's script to be added",
+      read: () => window.document.querySelector('script[data-avb-context]') !== null,
+      until: (present) => present,
+    });
     const added = [...window.document.querySelectorAll('script[data-avb-context]')].map((element) => element.getAttribute('src'));
     assert.deepEqual(added, ['/src/layouts/Layout.astro?astro&type=script&index=0&lang.ts'], "the project's own script runs; a third-party one does not");
     assert.equal(posted.filter((data) => data.type === 'avb:component-preview-snapshot').length, 0, 'no capture while the script loads');
     // The layout script runs: here, by hand, what it would do.
     window.document.querySelector('.button_wrap').setAttribute('data-wave', 'on');
     window.document.querySelector('script[data-avb-context]').dispatchEvent(new window.Event('load'));
-    await new Promise((resolve) => setTimeout(resolve, 600));
-    const snapshot = posted.find((data) => data.type === 'avb:component-preview-snapshot');
+    const snapshot = await waitFor({
+      what: 'the snapshot once the script has run',
+      read: () => posted.find((data) => data.type === 'avb:component-preview-snapshot'),
+      until: (found) => found !== undefined,
+    });
     assert.ok(snapshot, 'captured once the script has run');
     assert.deepEqual(asked.slice(0, 1), ['/clinics'], 'the context is read from the page that uses the component');
     assert.match(snapshot.html, /data-wave="on"/, "the script's work is in the picture");
@@ -427,19 +439,23 @@ test('a snapshot page that gets no animation frames still settles, and says noth
     const posted = [];
     window.addEventListener('message', (event) => posted.push(event.data));
     window.eval(script);
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    assert.deepEqual(
-      posted.filter((data) => data.type === 'avb:component-preview'),
-      [],
-      'an empty stage before the page loads is not reported as empty',
-    );
+    // Nothing is meant to be posted while the page loads: the list must stay empty through a quiet span.
+    const early = await waitForSteady({
+      what: 'what the page posts while it loads',
+      read: () => posted.filter((data) => data.type === 'avb:component-preview'),
+      until: () => true,
+    });
+    assert.deepEqual(early, [], 'an empty stage before the page loads is not reported as empty');
     state = 'complete';
     box = { left: 0, top: 0, right: 320, bottom: 80, width: 320, height: 80 };
     window.dispatchEvent(new window.Event('load'));
-    await new Promise((resolve) => setTimeout(resolve, 600));
+    const snapshot = await waitFor({
+      what: 'the snapshot without an animation frame',
+      read: () => posted.find((data) => data.type === 'avb:component-preview-snapshot'),
+      until: (found) => found !== undefined,
+    });
     const statuses = posted.filter((data) => data.type === 'avb:component-preview').map((data) => data.status);
     assert.deepEqual(statuses, ['ready'], 'it fits without an animation frame, and never says empty');
-    const snapshot = posted.find((data) => data.type === 'avb:component-preview-snapshot');
     assert.ok(snapshot, 'the snapshot is captured without an animation frame');
     assert.match(snapshot.html, /<p>Card<\/p>/);
     assert.equal(JSON.stringify(snapshot.box), JSON.stringify({ left: 0, top: 0, width: 320, height: 80 }));

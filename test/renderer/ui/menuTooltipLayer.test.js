@@ -7,7 +7,7 @@
 // Method: the real GlobalTooltip, TipAnchor and MoreMenu, bundled with esbuild and mounted in jsdom. jsdom lays nothing
 // out, so getBoundingClientRect is replaced by a fixed layout: a row across the window and the menu opened over the
 // row's middle (the case the rect alone would get wrong), each item a row of the menu, and a tip at the place its
-// style says, 120×24. Pointer moves are the browser's mouseover events; the waits are the product's own delay. The
+// style says, 120×24. Pointer moves are the browser's mouseover events; the mocked clock moves past the product's own delay. The
 // placement rule (menuLayer.placeTip) is also driven directly, its negative space included.
 
 const assert = require('node:assert/strict');
@@ -81,7 +81,9 @@ dom.window.Element.prototype.getBoundingClientRect = function getBoundingClientR
   return rect(ROW);
 };
 
-const wait = (ms) => act(async () => new Promise((resolve) => setTimeout(resolve, ms)));
+// The clock is driven, not waited on: once the tree is mounted the test takes over `setTimeout` (node:test's mock
+// timers) and moves it past the product's own delays, so a loaded runner cannot show a tip late.
+const advance = (context, ms) => act(async () => context.mock.timers.tick(ms));
 const hover = (element) =>
   act(async () => {
     element.dispatchEvent(new window.MouseEvent('mouseover', { bubbles: true, relatedTarget: document.body }));
@@ -114,12 +116,13 @@ function Row() {
   );
 }
 
-test('an open menu: no tip from under it, the old tip gone, an item’s tip beside the menu', async () => {
+test('an open menu: no tip from under it, the old tip gone, an item’s tip beside the menu', async (context) => {
   const root = createRoot(document.getElementById('root'));
   await act(async () => root.render(React.createElement(React.Fragment, undefined, React.createElement(GlobalTooltip), React.createElement(Row))));
+  context.mock.timers.enable({ apis: ['setTimeout'] });
   // A tip on screen before the menu opens.
   await hover(document.querySelector('.trigger-tip'));
-  await wait(TOOLTIP_DELAY_MS + 100);
+  await advance(context, TOOLTIP_DELAY_MS + 100);
   assert.equal(document.querySelectorAll('.global-tip').length, 1, 'The trigger’s tip shows before any menu');
 
   await act(async () => document.querySelector('.more-menu-button').dispatchEvent(new window.MouseEvent('click', { bubbles: true })));
@@ -130,7 +133,7 @@ test('an open menu: no tip from under it, the old tip gone, an item’s tip besi
   // The row's own tip and the trigger's: asked for while the menu is open, neither is drawn over it.
   await hover(document.querySelector('.row'));
   await hover(document.querySelector('.trigger-tip'));
-  await wait(TOOLTIP_DELAY_MS + 100);
+  await advance(context, TOOLTIP_DELAY_MS + 100);
   for (const tip of visibleTips().filter(shownWithStylesheet)) {
     assert.ok(!overlapsMenu(tip.getBoundingClientRect(), [{ kind: 'menu', rect: MENU }]), `No tip covers the menu: ${tip.textContent}`);
     assert.notEqual(tip.textContent, 'Provided by Astro itself: there is no file to switch.');
@@ -141,7 +144,7 @@ test('an open menu: no tip from under it, the old tip gone, an item’s tip besi
   const item = document.querySelector('.more-menu-item');
   await act(async () => item.dispatchEvent(new window.MouseEvent('mouseover', { bubbles: true, relatedTarget: document.body })));
   await act(async () => item.dispatchEvent(new window.MouseEvent('mouseenter', { bubbles: false })));
-  await wait(TOOLTIP_DELAY_MS + 100);
+  await advance(context, TOOLTIP_DELAY_MS + 100);
   const itemTips = visibleTips().filter((tip) => tip.classList.contains('shortcut-tip'));
   assert.equal(itemTips.length, 1, 'The item’s shortcut tip shows');
   const placed = itemTips[0].getBoundingClientRect();
@@ -150,7 +153,8 @@ test('an open menu: no tip from under it, the old tip gone, an item’s tip besi
   assert.ok(!overlapsMenu(placed, [{ kind: 'menu', rect: MENU }]), 'It covers no item');
 
   await act(async () => document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
-  await wait(400);
+  // Past the menu's closing motion.
+  await advance(context, 400);
   await act(async () => root.unmount());
   assert.ok(!document.documentElement.hasAttribute('data-layer-open'), 'Closed and gone: no layer is open');
 });

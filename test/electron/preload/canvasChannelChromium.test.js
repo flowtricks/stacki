@@ -41,10 +41,10 @@ const http = require('http');
 const path = require('path');
 const DIRECTORY = ${JSON.stringify(directory)};
 const PRELOAD = ${JSON.stringify(repoPath('dist/electron/preload/preload.js'))};
+const { pollUntil, waitFor, waitForSteady } = require(${JSON.stringify(repoPath('test/helpers/waitFor.js'))});
 const BUSY_MS = ${BUSY_MS};
 app.on('window-all-closed', () => {});
 ipcMain.on('boot:read', (event) => { event.returnValue = undefined; });
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 app.whenReady().then(async () => {
   let port = 0;
   const server = http.createServer((request, response) => {
@@ -59,16 +59,19 @@ app.whenReady().then(async () => {
   const output = { error: undefined };
   try {
     await win.loadURL('http://localhost:' + port + '/');
-    for (let spin = 0; spin < 200 && !(await host('window.heard.includes("avb:render")')); spin += 1) { await sleep(25); }
+    await waitFor({ what: 'the frame to render', read: () => host('window.heard.includes("avb:render")'), until: (rendered) => rendered === true });
     const frameHandle = win.webContents.mainFrame.frames[0];
     output.ownProcess = frameHandle !== undefined && frameHandle.osProcessId !== win.webContents.mainFrame.osProcessId;
     const frame = (code) => frameHandle.executeJavaScript(code).catch((error) => { throw new Error(step + ' (frame): ' + error.message); });
     const offset = async () => { const before = await host('performance.timeOrigin + performance.now()'); const page = await frame('performance.timeOrigin + performance.now()'); const after = await host('performance.timeOrigin + performance.now()'); return page - (before + after) / 2; };
     const watch = (id) => frame('window.__gone_' + id + ' = undefined; new MutationObserver(() => { if (window.__gone_' + id + ' === undefined && !document.getElementById(' + JSON.stringify(id) + ')) window.__gone_' + id + ' = performance.timeOrigin + performance.now(); }).observe(document, { childList: true, subtree: true }); 0');
-    const goneAfter = async (id, sentAt, skew) => { let gone; for (let spin = 0; spin < 200 && typeof gone !== 'number'; spin += 1) { gone = await frame('window.__gone_' + id); if (typeof gone !== 'number') await sleep(5); } return typeof gone !== 'number' ? undefined : gone - skew - sentAt; };
+    const goneAfter = async (id, sentAt, skew) => { const outcome = await pollUntil({ what: '#' + id + ' to go', read: () => frame('window.__gone_' + id), until: (gone) => typeof gone === 'number', pollIntervalMs: 5, pollCountMax: 2000 }); return outcome.kind === 'reached' ? outcome.value - skew - sentAt : undefined; };
+    // The frame counts the handovers it has been sent; the preload's listener has taken the port by the time the count moves, as both run in the one dispatch.
+    await frame('window.__handovers = 0; window.addEventListener("message", (event) => { if (event.data && event.data.type === "avb:canvas-channel") window.__handovers += 1; }); 0');
+    const handedOver = (count) => waitFor({ what: 'handover ' + count + ' to reach the frame', read: () => frame('window.__handovers'), until: (heard) => heard >= count });
     // The handover, as openCanvasChannel makes it.
     await host('(() => { const pair = new MessageChannel(); document.querySelector("iframe").contentWindow.postMessage({ type: "avb:canvas-channel" }, "*", [pair.port2]); window.fast = pair.port1; return 0; })()');
-    await sleep(200);
+    await handedOver(1);
     // Through the port, the host busy right after sending.
     step = 'port'; await watch('p');
     let skew = await offset();
@@ -82,16 +85,15 @@ app.whenReady().then(async () => {
     step = 'replace';
     // A newer handover replaces the port: the old one is not listened to any more.
     await host('document.querySelector("iframe").contentWindow.postMessage({ type: "avb:insert-revert" }, "*")');
-    await sleep(100);
+    const restoredRead = () => frame('!!document.getElementById("p") && !!document.getElementById("q")');
+    output.restored = (await pollUntil({ what: 'the revert to bring both back', read: restoredRead, until: (both) => both === true })).value;
     await host('(() => { const pair = new MessageChannel(); document.querySelector("iframe").contentWindow.postMessage({ type: "avb:canvas-channel" }, "*", [pair.port2]); window.stale = window.fast; window.fast = pair.port1; return 0; })()');
-    await sleep(200);
-    output.restored = await frame('!!document.getElementById("p") && !!document.getElementById("q")');
+    await handedOver(2);
     await host('window.stale.postMessage({ type: "avb:hide-pending", path: "0.1" }); 0');
-    await sleep(150);
-    output.staleIgnored = await frame('!!document.getElementById("p")');
+    // Nothing is meant to happen: the paragraph must stay through a quiet span, not merely at one read.
+    output.staleIgnored = await waitForSteady({ what: 'the paragraph to stay after the replaced port speaks', read: () => frame('!!document.getElementById("p")'), until: () => true }).then((present) => present === true);
     await host('window.fast.postMessage({ type: "avb:hide-pending", path: "0.1" }); 0');
-    await sleep(150);
-    output.newerHeard = await frame('!document.getElementById("p")');
+    output.newerHeard = (await pollUntil({ what: 'the newer port to hide the paragraph', read: () => frame('!document.getElementById("p")'), until: (gone) => gone === true })).value;
   } catch (error) { output.error = String((error && error.stack) || error); }
   console.log(JSON.stringify(output));
   win.destroy(); server.close(); app.quit();
