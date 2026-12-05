@@ -1,10 +1,12 @@
 /*
- * The commit type each project last used, remembered for this person.
+ * The commit type picked in each project and not yet committed, remembered
+ * for this person.
  *
- * A way of writing commits is a habit per site, not per app: one project may
- * follow Conventional Commits while another never does, so the choice is kept
- * per project. Only the type is kept; a scope or a breaking mark describes one
- * commit, so carrying it into the next would put words in the person's mouth.
+ * A type describes one commit, so a successful commit clears it
+ * (`resetForNextCommit`); what is kept here is a pick made before the panel
+ * closed or the app restarted, so it is still there for the commit it was
+ * meant for. It is kept per project, so a pick in one site never appears in
+ * another. Only the type is kept; a half-typed scope is not worth restoring.
  * Nothing here ever picks a type on its own: an absent or unreadable entry is
  * "no type", and "no type" is stored by removing the entry.
  *

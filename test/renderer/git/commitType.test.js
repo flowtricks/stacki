@@ -8,8 +8,10 @@
 // parser on malformed storage; and the commit-subject highlighter. Then the real
 // GitChip in jsdom against a stubbed IPC transport: with the default (no type)
 // the typed message is committed unchanged, picking a type shows the preview
-// and changes the committed subject, and the type is remembered for the project
-// across a remount but not carried to another project.
+// and changes the committed subject, a failed commit keeps the type, scope and
+// breaking mark while a successful one sets them all back to none, and a type
+// not yet committed is remembered for the project across a remount but not
+// carried to another project.
 const assert = require('node:assert/strict');
 const { assertSameElement } = require('../../helpers/domIdentity.js');
 const { test } = require('node:test');
@@ -149,8 +151,12 @@ test('the Git panel commits as typed by default, and with the picked type once c
   const { createRoot } = require('react-dom/client');
   const { Controls } = require(outfile);
   const commits = [];
+  let commitFailure;
   window.avb = {
     gitCommit: async (payload) => {
+      if (commitFailure !== undefined) {
+        throw new Error(commitFailure);
+      }
       commits.push(payload.message);
       return { ok: true, files: 1 };
     },
@@ -251,7 +257,11 @@ test('the Git panel commits as typed by default, and with the picked type once c
     await key('Enter');
     assert.equal(query('.dd-popup') === null, true);
     assert.equal(query('[aria-label="Commit type"]').textContent, 'fix');
-    assert.ok(query('.git-commit-type-row > [aria-label="Commit scope"]'), 'the scope shares the type row');
+    // The scope and breaking switch take a row of their own under the type, so the scope gets the panel's width.
+    assert.ok(query('.git-commit-details-row > [aria-label="Commit scope"]'), 'the scope sits on the row under the type');
+    assert.equal(query('.git-commit-type-row [aria-label="Commit scope"]') ?? undefined, undefined, 'and not beside the picker');
+    assert.equal(query('input[type="checkbox"]') ?? undefined, undefined, 'breaking is the app switch, never a native checkbox');
+    assert.equal(query('.git-commit-details-row [role="switch"]').getAttribute('aria-label'), 'Breaking');
     await pickType('No type');
     assert.equal(query('[aria-label="Commit scope"]') === null, true);
 
@@ -267,20 +277,40 @@ test('the Git panel commits as typed by default, and with the picked type once c
     assert.match(toastMessages(), /no spaces/);
     assert.equal(button('Commit all changes').disabled, true);
     await fill('[aria-label="Commit scope"]', 'nav');
-    await act(async () => query('.git-commit-type-row input[type="checkbox"]').click());
+    await act(async () => query('.git-commit-details-row [role="switch"]').click());
+    assert.equal(query('.git-commit-details-row [role="switch"]').getAttribute('aria-checked'), 'true');
     assert.equal(query('.git-commit-preview').textContent, 'fix(nav)!: header gap');
+    // A failed commit keeps every choice, so a retry commits the same subject.
+    commitFailure = 'index.lock exists';
+    const committedBefore = commits.length;
+    await act(async () => button('Commit all changes').click());
+    assert.equal(commits.length, committedBefore, 'the failed commit wrote nothing');
+    assert.equal(query('[aria-label="Commit type"]').textContent, 'fix');
+    assert.equal(query('[aria-label="Commit scope"]').value, 'nav');
+    assert.equal(query('.git-commit-details-row [role="switch"]').getAttribute('aria-checked'), 'true');
+    assert.equal(query('.git-commit-preview').textContent, 'fix(nav)!: header gap');
+    commitFailure = undefined;
     await act(async () => button('Commit all changes').click());
     assert.equal(commits.at(-1), 'fix(nav)!: header gap');
-    // Scope and breaking described that commit; the type stays for the next.
-    assert.equal(query('[aria-label="Commit scope"]').value, '');
-    assert.equal(query('[aria-label="Commit type"]').textContent, 'fix');
+    // The type, scope and breaking mark described that commit: the next one starts with none.
+    assert.equal(query('[aria-label="Commit type"]').textContent, 'No type');
+    assert.equal(query('[aria-label="Commit scope"]') ?? undefined, undefined);
+    assert.equal(query('.git-commit-preview') ?? undefined, undefined);
+    await pickType('fix');
+    assert.equal(query('[aria-label="Commit scope"]').value, '', 'a new pick starts with an empty scope');
+    assert.equal(query('.git-commit-details-row [role="switch"]').getAttribute('aria-checked'), 'false', 'and breaking off');
 
-    // Remembered for this project across a remount, never carried to another.
+    // A type not yet committed is remembered for this project across a remount, never carried to another.
     await act(async () => root.render(React.createElement(React.Fragment)));
     await render({ path: '/site', name: 'Site' });
     assert.equal(query('[aria-label="Commit type"]').textContent, 'fix');
     await act(async () => button('Commit all changes').click());
     assert.equal(commits.at(-1), 'fix: Update from Stacki');
+    // Committing forgets it for the project too, so a remount starts with none.
+    await act(async () => root.render(React.createElement(React.Fragment)));
+    await render({ path: '/site', name: 'Site' });
+    assert.equal(query('[aria-label="Commit type"]').textContent, 'No type');
+    await pickType('fix');
     await render({ path: '/other', name: 'Other' });
     assert.equal(query('[aria-label="Commit type"]').textContent, 'No type');
 
