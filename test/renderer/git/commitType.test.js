@@ -160,7 +160,10 @@ test('the Git panel commits as typed by default, and with the picked type once c
       commits.push(payload.message);
       return { ok: true, files: 1 };
     },
-    gitStatus: async () => [],
+    // A changed file in the status read: the Commit button follows that read, as the Changes count does.
+    gitStatus: async () => [
+      { path: 'src/pages/index.astro', status: 'M', staged: false, untracked: false, kind: 'file', label: 'index.astro', state: 'modified' },
+    ],
     gitLog: async () => ({ commits: [], atEnd: true }),
   };
   const info = { isRepo: true, branch: 'main', branches: ['main'], parked: [], head: 'a'.repeat(40), dirty: true, ahead: 0, trunk: 'main' };

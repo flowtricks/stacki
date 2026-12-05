@@ -3,7 +3,7 @@
 // its rows and says how many are left out, follows the tree without redrawing an unchanged list, and draws nothing
 // at all for a clean tree.
 //
-// Method: the real ChangesList, bundled with esbuild and mounted in jsdom over a fake `window.avb.gitStatus` whose
+// Method: the real ChangesList fed by the real useGitChanges, bundled with esbuild and mounted in jsdom over a fake `window.avb.gitStatus` whose
 // reply goes through the real boundary parser. The tree changing is announced as the app announces it (a new git info
 // or a new signal), and mutations of the list are watched to prove an unchanged answer draws nothing.
 const test = require('node:test');
@@ -49,7 +49,16 @@ test.before(async () => {
   const outfile = repoPath('node_modules/.stacki-test/git-changes-list.cjs');
   fs.mkdirSync(path.dirname(outfile), { recursive: true });
   await esbuild.build({
-    stdin: { contents: `export { ChangesList, changeState, CHANGE_ROWS_MAX } from './src/features/git/CommitFilePicker';`, resolveDir: ROOT, loader: 'ts' },
+    // The panel reads the list with useGitChanges and hands it to ChangesList (GitChipView.tsx); this pairs them the same way.
+    stdin: {
+      contents: [
+        `import { ChangesList, useGitChanges } from './src/features/git/CommitFilePicker';`,
+        `export { changeState, CHANGE_ROWS_MAX } from './src/features/git/CommitFilePicker';`,
+        `export function ReadChangesList(props) { return <ChangesList {...props} files={useGitChanges(props)} />; }`,
+      ].join('\n'),
+      resolveDir: ROOT,
+      loader: 'tsx',
+    },
     bundle: true,
     outfile,
     platform: 'node',
@@ -77,7 +86,7 @@ test('closed by default, counted, one row per file with its letter, deleted incl
   const render = (projectPath, extra) =>
     act(async () =>
       root.render(
-        React.createElement(modules.ChangesList, {
+        React.createElement(modules.ReadChangesList, {
           key: projectPath,
           projectPath,
           info: { dirty: true },
@@ -184,7 +193,7 @@ test('Discard changes: a button on each file the last commit has, only where the
   const render = (extra) =>
     act(async () =>
       root.render(
-        React.createElement(modules.ChangesList, {
+        React.createElement(modules.ReadChangesList, {
           projectPath: '/discard',
           info: { dirty: true },
           onOpenFile: (file) => opened.push(file),
