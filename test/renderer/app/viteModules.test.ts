@@ -6,10 +6,10 @@
 import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, posix } from 'node:path';
 import { test } from 'node:test';
 import { SourceTextModule } from 'node:vm';
-import { createServer, type ViteDevServer } from 'vite';
+import { createServer, normalizePath, type ViteDevServer } from 'vite';
 
 // A bound on the walk, not a budget on the graph. The loader caches each module once, so the
 // walk ends on its own; this cap only turns a resolver that loops (a url that changes on every
@@ -39,7 +39,11 @@ test('Vite development modules link the renderer contract dependencies', async (
     logLevel: 'silent',
   });
   try {
-    const loadModule = createModuleLoader(server, `/@fs${cacheDirectory}/deps/`);
+    // Vite names a file outside the project as `/@fs/` and the file's normalized path (forward slashes, the drive
+    // letter kept on Windows: `/@fs/C:/…`), joined the way its import analysis joins them. Gluing `/@fs` to the
+    // platform's own spelling only matched where paths start with `/`, so on Windows every package fell outside the
+    // graph and the link stalled.
+    const loadModule = createModuleLoader(server, posix.join('/@fs/', normalizePath(server.config.cacheDir), 'deps/'));
     for (const entry of ENTRY_MODULES) {
       const module = await loadModule(`/${entry.file}`);
       await module.link(loadModule);

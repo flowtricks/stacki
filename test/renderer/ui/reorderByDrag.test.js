@@ -29,6 +29,12 @@ const INTO_TARGETS = new Map([
   ["src/app/styles.css: .rail-btn[data-drop-target='true']", 'A rail item dropped on the Settings button moves into Settings, not between buttons.'],
 ]);
 
+// A scanned file as the repository spells it, with `/` on every system: the allowed sheet and the into-targets are
+// written that way, and Windows' own `path.relative` would write `src\app\styles.css` and match neither.
+function repoRelative(file) {
+  return path.relative(ROOT, file).split(path.sep).join('/');
+}
+
 function filesUnder(root, pattern) {
   const found = [];
   const pending = [repoPath(root)];
@@ -70,7 +76,7 @@ test('no source renders a move-up or move-down control', () => {
       for (const pattern of MOVE_CONTROL) {
         const match = code.match(pattern);
         if (match !== null) {
-          offenders.push(`${path.relative(ROOT, file)}: ${match[0]}`);
+          offenders.push(`${repoRelative(file)}: ${match[0]}`);
         }
       }
     }
@@ -83,11 +89,11 @@ test('no message offers Move up or Move down, in any language', () => {
   for (const file of filesUnder('shared/properties/i18n/messages', /\.ts$/)) {
     const text = fs.readFileSync(file, 'utf8');
     for (const match of text.matchAll(/'([\w.]+\.move(?:Up|Down))'\s*:/g)) {
-      offenders.push(`${path.relative(ROOT, file)}: ${match[1]}`);
+      offenders.push(`${repoRelative(file)}: ${match[1]}`);
     }
     if (file.includes(`${path.sep}en${path.sep}`)) {
       for (const match of text.matchAll(/:\s*'(Move (?:\{\w+\} )?(?:up|down))'/gi)) {
-        offenders.push(`${path.relative(ROOT, file)}: ${match[1]}`);
+        offenders.push(`${repoRelative(file)}: ${match[1]}`);
       }
     }
   }
@@ -111,10 +117,10 @@ test("no stylesheet marks a drop by restyling an item: the shared line's rule is
         if (look === null) {
           continue;
         }
-        const shared = path.relative(ROOT, file) === SHARED_LINE_SHEET && selector.includes('.drop-indicator');
-        const into = INTO_TARGETS.has(`${path.relative(ROOT, file)}: ${selector}`);
+        const shared = repoRelative(file) === SHARED_LINE_SHEET && selector.includes('.drop-indicator');
+        const into = INTO_TARGETS.has(`${repoRelative(file)}: ${selector}`);
         if (!shared && !into) {
-          offenders.push(`${path.relative(ROOT, file)}: ${selector.replace(/\s+/g, ' ')} { ${look[1]} }`);
+          offenders.push(`${repoRelative(file)}: ${selector.replace(/\s+/g, ' ')} { ${look[1]} }`);
         }
       }
     }
