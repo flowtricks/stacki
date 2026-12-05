@@ -8,7 +8,7 @@
 // canvas page is: the real chrome styles and script (canvasChrome.ts) around groups and frames for a Button split by
 // variant and emphasis (six frames), five frames with no groups and nine in groups, each frame a 120 by 40 stand-in. The editor's messages are posted as the editor posts
 // them: the card's cover on the right (324 px, the card's width and inset), then each arrangement (row, column, wrap)
-// for every level, then Fit. After each, the probe waits (once per animation frame, bounded) until the world's
+// for every level, then Fit, in a viewport emulated at the window's size whatever the screen. After each, the probe waits (once per animation frame, bounded) until the world's
 // transform holds still, then reads the box around what is drawn on screen (never the world's own padded box), each label's drawn width against its text's width at
 // its drawn font, and the crowded and hidden flags. Screenshots go to node_modules/.stacki-test/component-canvas-fit/.
 const fs = require('node:fs');
@@ -21,7 +21,11 @@ const ID = '0f8fad5b-d9cb-469f-a165-70867728950e';
 const COVER_PX = 324;
 // CHROME_LIMITS.fitMarginScreenPx: the space Fit leaves between the frames and the room's edges, on screen.
 const MARGIN_PX = 24;
-const WINDOW = { width: 1200, height: 800 };
+// Wide enough that every scene has a zoom at which all its labels fit at their least size (9px captions) on every
+// platform's system font: the nine in a row need about 720 px of headings on macOS but 852 px in Linux's DejaVu Sans,
+// more than the 828 px a 1200 px window leaves beside the card, so there no zoom can hold them and the check measured
+// the font, not Fit (issue #131). At 1440 the room is 1068 px inside Fit's margin.
+const WINDOW = { width: 1440, height: 800 };
 const ARRANGEMENTS = ['row', 'column', 'wrap'];
 const EMPHASES = ['primary', 'secondary', 'tertiary'];
 
@@ -101,7 +105,9 @@ const MEASURE = \`(() => {
       label: box.getAttribute('data-label'),
       drawn: parseFloat(before.width),
       text,
-      fontSize: parseFloat(before.fontSize),
+      // On screen: the label's type is written in the world's own pixels, which the zoom scales (12px at 200% is
+      // written as 6px), so its computed size alone reads under the least whenever Fit zooms in past 100%.
+      fontSize: parseFloat(before.fontSize) * zoom,
       hidden: before.visibility === 'hidden' || box.hasAttribute('data-crowded'),
     };
   });
@@ -115,6 +121,14 @@ app.whenReady().then(async () => {
   try {
    for (const scene of ${JSON.stringify(Object.keys(SCENES))}) {
     await win.loadFile(path.join(DIRECTORY, 'canvas-' + scene + '.html'));
+    // The OS clamps a window to its screen: Windows CI's 1024x768 screen left a 1008x681 page, so Fit rightly centred
+    // the frames in a smaller room than the checks are written for. The viewport is emulated at the window's size once
+    // a page is loaded (sent before the first load, the command never answers), and each result carries the size the
+    // page read, checked against it. The canvas fits again when the page's size changes, and Fit is asked for below.
+    if (!win.webContents.debugger.isAttached()) {
+      win.webContents.debugger.attach('1.3');
+    }
+    await win.webContents.debugger.sendCommand('Emulation.setDeviceMetricsOverride', { width: ${WINDOW.width}, height: ${WINDOW.height}, deviceScaleFactor: 0, mobile: false });
     const post = (message) => win.webContents.executeJavaScript('window.postMessage(' + JSON.stringify(Object.assign({ type: ${JSON.stringify('stacki:component-canvas')}, canvas: ${JSON.stringify(ID)} }, message)) + ', "*")');
     await post({ command: 'inset', right: ${COVER_PX} });
     for (const arrangement of ARRANGEMENTS) {
@@ -125,7 +139,8 @@ app.whenReady().then(async () => {
       const settled = await win.webContents.executeJavaScript(SETTLE);
       const measured = await win.webContents.executeJavaScript(MEASURE);
       fs.writeFileSync(path.join(DIRECTORY, scene + '-' + arrangement + '.png'), (await capturePageRetrying(win.webContents)).toPNG());
-      results.push({ arrangement: scene + ' ' + arrangement, settled, ...measured });
+      const viewport = await win.webContents.executeJavaScript('({ width: innerWidth, height: innerHeight })');
+      results.push({ arrangement: scene + ' ' + arrangement, settled, viewport, ...measured });
     }
    }
     console.log('RESULT ' + JSON.stringify({ results }));
@@ -140,6 +155,11 @@ function check(result) {
   const failures = [];
   const where = result.arrangement;
   const room = WINDOW.width - COVER_PX;
+  if (result.viewport.width !== WINDOW.width || result.viewport.height !== WINDOW.height) {
+    failures.push(
+      `${where}: the page is ${result.viewport.width}x${result.viewport.height}, not the ${WINDOW.width}x${WINDOW.height} the checks are written for`,
+    );
+  }
   if (!result.settled) {
     failures.push(`${where}: the canvas never held still`);
   }
@@ -167,8 +187,9 @@ function check(result) {
     if (label.drawn + 0.5 < label.text) {
       failures.push(`${where}: "${label.label}" is cut short at fit (${label.drawn.toFixed(1)} of ${label.text.toFixed(1)} px)`);
     }
-    if (label.fontSize < 9) {
-      failures.push(`${where}: "${label.label}" is drawn at ${label.fontSize}px, under the 9px least`);
+    // The canvas writes type sizes to a thousandth of a world pixel, so on screen a 9px label may read a hair under 9.
+    if (label.fontSize < 9 - 0.01) {
+      failures.push(`${where}: "${label.label}" is drawn at ${label.fontSize}px on screen, under the 9px least`);
     }
   }
   return failures;
