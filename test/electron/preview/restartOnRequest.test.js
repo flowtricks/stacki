@@ -101,15 +101,18 @@ test('a port taken while the server was down: the restart answers on the next fr
 
 test('refusals: no server, someone else’s server, and a restart already running', async (context) => {
   const { directory, servers } = fixture(context);
-  assert.deepEqual(await servers.restartOnRequest({ projectPath: directory, reason: 'asked' }), { ok: false, error: 'no-server' });
+  assert.deepEqual(await servers.restartOnRequest({ projectPath: directory, reason: 'asked' }), { ok: false, error: { kind: 'no-server' } });
   servers.server = { proc: undefined, external: true, url: 'http://127.0.0.1:9', projectPath: directory };
-  assert.deepEqual(await servers.restartOnRequest({ projectPath: directory, reason: 'asked' }), { ok: false, error: 'external' });
+  assert.deepEqual(await servers.restartOnRequest({ projectPath: directory, reason: 'asked' }), { ok: false, error: { kind: 'external' } });
   servers.server = undefined;
   await servers.start(directory, () => {});
   const first = servers.restartOnRequest({ projectPath: directory, reason: 'asked' });
-  assert.deepEqual(await servers.restartOnRequest({ projectPath: directory, reason: 'asked' }), { ok: false, error: 'busy' });
+  assert.deepEqual(await servers.restartOnRequest({ projectPath: directory, reason: 'asked' }), { ok: false, error: { kind: 'busy' } });
   assert.equal((await first).ok, true);
-  assert.deepEqual(await servers.restartOnRequest({ projectPath: path.join(directory, 'other'), reason: 'asked' }), { ok: false, error: 'no-server' });
+  assert.deepEqual(await servers.restartOnRequest({ projectPath: path.join(directory, 'other'), reason: 'asked' }), {
+    ok: false,
+    error: { kind: 'no-server' },
+  });
 });
 
 test('a server that cannot start again: failed, and the app hears dev:exit with the log', async (context) => {
@@ -117,7 +120,7 @@ test('a server that cannot start again: failed, and the app hears dev:exit with 
   await servers.start(directory, () => {});
   fs.writeFileSync(path.join(directory, 'refuse-start'), '');
   const reply = await servers.restartOnRequest({ projectPath: directory, reason: 'asked' });
-  assert.deepEqual(reply, { ok: false, error: 'failed' });
+  assert.deepEqual(reply, { ok: false, error: { kind: 'failed' } });
   const exit = events.find((event) => event.channel === 'dev:exit');
   assert.ok(exit, 'the stopped screen is told');
   assert.match(exit.payload.log, /did not restart/);

@@ -116,6 +116,7 @@ export const messages = {
   'preview.reload.diffOverCap': '캔버스를 새로고침했습니다: 변경 사항이 너무 커서 그 자리에서 업데이트할 수 없습니다.',
   'preview.reload.markersOverCap': '캔버스를 새로고침했습니다: 이 페이지는 그 자리에서 업데이트할 수 있는 것보다 요소가 많습니다.',
   'preview.server.busy': '미리보기가 이미 다시 시작되고 있습니다.',
+  'preview.server.configInvalid': 'Astro 설정에 오류가 있어 미리보기에 마지막으로 정상 작동한 버전이 계속 표시됩니다. {message}',
   'preview.server.dotLabel': '{status}. 미리보기 옵션',
   'preview.server.external': '이 미리보기는 Stacki 밖에서 실행되고 있어 Stacki에서 다시 시작할 수 없습니다.',
   'preview.server.menu': '미리보기',

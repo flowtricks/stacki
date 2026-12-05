@@ -118,6 +118,7 @@ export const messages = {
   'preview.reload.diffOverCap': 'Le canevas a rechargé : la modification était trop importante pour une mise à jour sur place.',
   'preview.reload.markersOverCap': 'Le canevas a rechargé : cette page contient plus d’éléments qu’il n’en met à jour sur place.',
   'preview.server.busy': 'L’aperçu est déjà en cours de relance.',
+  'preview.server.configInvalid': 'La configuration Astro contient une erreur, l’aperçu affiche donc toujours la dernière version qui fonctionnait. {message}',
   'preview.server.dotLabel': '{status}. Options de l’aperçu',
   'preview.server.external': 'Cet aperçu s’exécute en dehors de Stacki, qui ne peut donc pas le relancer.',
   'preview.server.menu': 'Aperçu',

@@ -4,7 +4,7 @@
 // Method: the pure parsers over tables of good and bad values.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parseDevProjectChange, parseDevRestartReply, parseDevRestartRequest } from '#dist/shared/ipc/devServerControl.js';
+import { DEV_CONFIG_ERROR_CHARS_MAX, parseDevProjectChange, parseDevRestartReply, parseDevRestartRequest } from '#dist/shared/ipc/devServerControl.js';
 
 test('project changes: triggers, installs and activity pass', () => {
   assert.deepEqual(parseDevProjectChange({ kind: 'activity' }), { kind: 'activity' });
@@ -69,20 +69,29 @@ test('restart requests: asked, and auto with the time of the change', () => {
   }
 });
 
-test('restart replies: restarted with an http address, current, and the four refusals', () => {
+test('restart replies: restarted with an http address, current, the four refusals and a config that does not load', () => {
   assert.deepEqual(parseDevRestartReply({ ok: true, value: { kind: 'restarted', url: 'http://127.0.0.1:4321' } }), {
     ok: true,
     value: { kind: 'restarted', url: 'http://127.0.0.1:4321' },
   });
   assert.deepEqual(parseDevRestartReply({ ok: true, value: { kind: 'current' } }), { ok: true, value: { kind: 'current' } });
   for (const refusal of ['no-server', 'external', 'busy', 'failed']) {
-    assert.deepEqual(parseDevRestartReply({ ok: false, error: refusal }), { ok: false, error: refusal });
+    assert.deepEqual(parseDevRestartReply({ ok: false, error: { kind: refusal } }), { ok: false, error: { kind: refusal } });
   }
+  const invalid = { kind: 'config-invalid', message: 'Unexpected token (astro.config.mjs:3)' };
+  assert.deepEqual(parseDevRestartReply({ ok: false, error: invalid }), { ok: false, error: invalid });
+  const longest = { kind: 'config-invalid', message: 'x'.repeat(DEV_CONFIG_ERROR_CHARS_MAX) };
+  assert.deepEqual(parseDevRestartReply({ ok: false, error: longest }), { ok: false, error: longest }, 'the bound itself passes');
   for (const bad of [
     undefined,
     {},
     { ok: 'yes' },
     { ok: false, error: 'crashed' },
+    { ok: false, error: 'busy' },
+    { ok: false, error: { kind: 'crashed' } },
+    { ok: false, error: { kind: 'config-invalid' } },
+    { ok: false, error: { kind: 'config-invalid', message: 5 } },
+    { ok: false, error: { kind: 'config-invalid', message: 'x'.repeat(DEV_CONFIG_ERROR_CHARS_MAX + 1) } },
     { ok: true },
     { ok: true, value: { kind: 'started' } },
     { ok: true, value: { kind: 'restarted' } },

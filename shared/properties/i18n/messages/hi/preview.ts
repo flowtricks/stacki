@@ -116,6 +116,7 @@ export const messages = {
   'preview.reload.diffOverCap': 'कैनवास रीलोड हुआ: बदलाव इतना बड़ा था कि उसे सीधे अपडेट नहीं किया जा सका।',
   'preview.reload.markersOverCap': 'कैनवास रीलोड हुआ: इस पेज में सीधे अपडेट होने से ज़्यादा एलिमेंट हैं।',
   'preview.server.busy': 'प्रीव्यू पहले से फिर शुरू हो रहा है।',
+  'preview.server.configInvalid': 'Astro कॉन्फ़िग में एक त्रुटि है, इसलिए प्रीव्यू अभी भी आख़िरी काम करने वाला वर्शन दिखा रहा है। {message}',
   'preview.server.dotLabel': '{status}। प्रीव्यू विकल्प',
   'preview.server.external': 'यह प्रीव्यू Stacki के बाहर चल रहा है, इसलिए Stacki इसे फिर शुरू नहीं कर सकता।',
   'preview.server.menu': 'प्रीव्यू',

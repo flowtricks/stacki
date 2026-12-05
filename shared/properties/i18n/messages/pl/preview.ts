@@ -118,6 +118,7 @@ export const messages = {
   'preview.reload.diffOverCap': 'Kanwa została odświeżona: zmiana była zbyt duża, aby zaktualizować ją na miejscu.',
   'preview.reload.markersOverCap': 'Kanwa została odświeżona: ta strona ma więcej elementów, niż można zaktualizować na miejscu.',
   'preview.server.busy': 'Podgląd już się uruchamia ponownie.',
+  'preview.server.configInvalid': 'Konfiguracja Astro zawiera błąd, więc podgląd nadal pokazuje ostatnią działającą wersję. {message}',
   'preview.server.dotLabel': '{status}. Opcje podglądu',
   'preview.server.external': 'Ten podgląd działa poza Stacki, więc Stacki nie może go uruchomić ponownie.',
   'preview.server.menu': 'Podgląd',

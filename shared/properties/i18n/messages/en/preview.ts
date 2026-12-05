@@ -116,6 +116,7 @@ export const messages = {
   'preview.reload.diffOverCap': 'The canvas reloaded: the change was too large to update in place.',
   'preview.reload.markersOverCap': 'The canvas reloaded: this page has more elements than it updates in place.',
   'preview.server.busy': 'The preview is already restarting.',
+  'preview.server.configInvalid': 'The Astro config has an error, so the preview still shows the last version that worked. {message}',
   'preview.server.dotLabel': '{status}. Preview options',
   'preview.server.external': "This preview runs outside Stacki, so Stacki can't restart it.",
   'preview.server.menu': 'Preview',

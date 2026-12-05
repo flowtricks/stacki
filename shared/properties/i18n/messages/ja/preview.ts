@@ -119,6 +119,7 @@ export const messages = {
   'preview.reload.diffOverCap': '変更が大きすぎてその場で更新できないため、キャンバスを再読み込みしました。',
   'preview.reload.markersOverCap': 'このページはその場で更新できる要素数を超えているため、キャンバスを再読み込みしました。',
   'preview.server.busy': 'プレビューはすでに再起動中です。',
+  'preview.server.configInvalid': 'Astro の設定にエラーがあるため、プレビューには最後に正常に動作したバージョンが表示されたままです。{message}',
   'preview.server.dotLabel': '{status}。プレビューのオプション',
   'preview.server.external': 'このプレビューは Stacki の外で動いているため、Stacki から再起動できません。',
   'preview.server.menu': 'プレビュー',

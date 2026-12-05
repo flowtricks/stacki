@@ -11,7 +11,7 @@ import { onDevExit, onDevRestart, stopProjectPreview } from '../../ipc/appBridge
 import { cleanError } from '../../lib/cleanError';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { canvasTextDraft } from '../../ui/canvasTextDraft';
-import { dismissErrorToast, reportActionToast, reportErrorToast } from '../../ui/errorNotices';
+import { dismissErrorToast, dismissToastKey, reportActionToast, reportErrorToast } from '../../ui/errorNotices';
 import { aiState } from '../../features/ai/aiStore';
 import { useSupervision } from '../../features/preview/previewSupervisorBus';
 import type { PreviewSupervision } from '../../features/preview/previewSupervisor';
@@ -29,6 +29,9 @@ import { nextServerStatus, SERVER_STATUS_INITIAL, type ServerStatus, type Server
 import { typingNow, watchTyping } from '../../features/preview/server/typingWatch';
 import type { DevStatus } from '../appTypes';
 import type { useCoreState } from './appLifecycle';
+
+/** The toast that says the Astro config does not load: one at a time, replaced by the next, gone after a restart. */
+const CONFIG_INVALID_TOAST = 'preview-config-invalid';
 
 /** A restart this file asked main for, from its `begun` notice to its reply. */
 interface OwnRestart {
@@ -76,9 +79,13 @@ export function usePreviewServer(
     try {
       const reply = await restartPreviewServer(request);
       if (reply.ok) {
+        if (reply.value.kind === 'restarted') {
+          dismissToastKey(CONFIG_INVALID_TOAST);
+        }
         return reply.value.kind;
       }
-      switch (reply.error) {
+      const failure = reply.error;
+      switch (failure.kind) {
         case 'busy': {
           return 'busy';
         }
@@ -89,8 +96,14 @@ export function usePreviewServer(
         case 'failed': {
           return 'failed';
         }
+        case 'config-invalid': {
+          // The server was kept, so the canvas still shows the last page that worked; the toast says why, in Astro's
+          // words, and goes when a restart succeeds.
+          reportActionToast(translateRef.current('preview.server.configInvalid', { message: failure.message }), 'error', [], { key: CONFIG_INVALID_TOAST });
+          return 'config-invalid';
+        }
         default: {
-          const unreachable: never = reply.error;
+          const unreachable: never = failure;
           return unreachable;
         }
       }
@@ -300,7 +313,9 @@ export function restartGate({
 function reportAskedOutcome(outcome: RestartOutcome, translate: ReturnType<typeof useTranslate>, report: (message: string) => void): void {
   switch (outcome) {
     case 'restarted':
-    case 'current': {
+    case 'current':
+    case 'config-invalid': {
+      // A config that does not load has its own toast already (runRestart).
       return;
     }
     case 'busy': {

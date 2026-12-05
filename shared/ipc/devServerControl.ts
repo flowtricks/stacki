@@ -6,7 +6,9 @@
 // start (`activity`). The renderer's scheduler (src/features/preview/server/restartScheduler.ts) decides when.
 //
 // `dev:restartServer` (renderer to main) asks for the restart. `auto` carries when the change was seen, so main can
-// answer `current` when the server already started after it (another restart got there first); `asked` always restarts.
+// answer `current` when the server already started after it (another restart got there first); `asked` always restarts,
+// unless the project's Astro config does not load: then the running server is kept, and the reply says why
+// (`config-invalid`, with Astro's own message), so the canvas keeps the last page that worked.
 import { count, pathText, record } from '../core/boundary';
 import { assert } from '../core/assert';
 import { err, ok, type Result } from '../core/result';
@@ -32,10 +34,15 @@ export type DevRestartDone = { readonly kind: 'restarted'; readonly url: string 
 export const DEV_RESTART_REFUSALS = ['no-server', 'external', 'busy', 'failed'] as const;
 export type DevRestartRefusal = (typeof DEV_RESTART_REFUSALS)[number];
 
-export type DevRestartReply = Result<DevRestartDone, DevRestartRefusal>;
+/** Why a restart did not happen: one of the refusals, or a config that does not load (the server is kept running). */
+export type DevRestartFailure = { readonly kind: DevRestartRefusal } | { readonly kind: 'config-invalid'; readonly message: string };
+
+export type DevRestartReply = Result<DevRestartDone, DevRestartFailure>;
 
 /** An address longer than this is not a dev server's. */
 const DEV_URL_CHARS_MAX = 256;
+/** The most of a config error the reply carries: main keeps its end (configCheck.ts), where Astro names the file and line. */
+export const DEV_CONFIG_ERROR_CHARS_MAX = 2_000;
 
 export function parseDevProjectChange(input: unknown): DevProjectChange {
   const fields = record(input);
@@ -109,11 +116,7 @@ export function parseDevRestartRequest(input: unknown): DevRestartRequest {
 export function parseDevRestartReply(input: unknown): DevRestartReply {
   const fields = record(input);
   if (fields['ok'] === false) {
-    const refusal = DEV_RESTART_REFUSALS.find((known) => known === fields['error']);
-    if (refusal === undefined) {
-      throw new Error('DevRestartReply.error: unknown refusal');
-    }
-    return err(refusal);
+    return err(parseDevRestartFailure(fields['error']));
   }
   if (fields['ok'] !== true) {
     throw new Error('DevRestartReply.ok: expected a boolean');
@@ -126,6 +129,26 @@ export function parseDevRestartReply(input: unknown): DevRestartReply {
     throw new Error('DevRestartReply.kind: expected restarted or current');
   }
   return ok({ kind: 'restarted', url: parseDevUrl(value['url']) });
+}
+
+function parseDevRestartFailure(input: unknown): DevRestartFailure {
+  const fields = record(input);
+  const kind = fields['kind'];
+  if (kind === 'config-invalid') {
+    const message = fields['message'];
+    if (typeof message !== 'string') {
+      throw new Error('DevRestartReply.error.message: expected text');
+    }
+    if (message.length > DEV_CONFIG_ERROR_CHARS_MAX) {
+      throw new Error('DevRestartReply.error.message: exceeds limit');
+    }
+    return { kind, message };
+  }
+  const refusal = DEV_RESTART_REFUSALS.find((known) => known === kind);
+  if (refusal === undefined) {
+    throw new Error('DevRestartReply.error.kind: unknown refusal');
+  }
+  return { kind: refusal };
 }
 
 function parseDevUrl(input: unknown): string {

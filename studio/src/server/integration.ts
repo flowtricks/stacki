@@ -33,6 +33,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { markSourceFile } from '../../vendor/stacki/electron/previewServer/previewMarkers';
 import { componentPreviewPlugin, previewSupportFiles, renderComponentPreviewPage } from '../../vendor/stacki/electron/previewServer/componentPreview';
 import { CANVAS_ROUTE_FILE, CANVAS_ROUTE_PATTERN } from '../../vendor/stacki/electron/previewServer/canvasRoute';
+import { astroConfigFile, configImportFiles } from '../../vendor/stacki/electron/preview/configImports';
 import { createRooms } from '../features/collaboration/rooms';
 import { assert } from '../../vendor/stacki/shared/core/assert';
 import { safePath, preparePath, readSource } from '../features/project/projectServer';
@@ -113,8 +114,9 @@ function studioIntegration(options: Options): AstroIntegration {
         prioritizeRequests = () => prioritizeStudioRequests(server);
       },
       'astro:server:start': () => prioritizeRequests(),
-      'astro:config:setup': async ({ updateConfig, addMiddleware, injectRoute, command, config }) => {
+      'astro:config:setup': async ({ updateConfig, addMiddleware, injectRoute, addWatchFile, command, config }) => {
         if (command === 'dev') {
+          watchProjectConfig(options, addWatchFile);
           // `.stacki/studio/` ignores its own contents; an older `.studio-state` moves in.
           prepareStudioLocal(options.root);
           await mkdir(path.join(options.root, STUDIO_STATE_DIRECTORY), { recursive: true });
@@ -147,6 +149,33 @@ function studioIntegration(options: Options): AstroIntegration {
     },
   };
 }
+/**
+ * Restarts this dev server when the project's Astro config, or a local file it imports, changes.
+ *
+ * Why: Studio starts Astro with its own config (`astro.studio.config.ts`), which imports the project's, and Astro
+ * restarts by itself only when the config it was started with changes: an edit to the project's config was never
+ * loaded. Astro loads a TypeScript config through a new Vite server each time, so the restart reads the project's
+ * config and every file it imports afresh. A config that does not load keeps the server on the last one that did
+ * (Astro's "Continuing with previous valid configuration").
+ *
+ * Not for the Studio Desktop starts (`editing: 'source'`): Desktop restarts the whole preview, Studio with it, when
+ * the same files change (electron/preview/restartWatcher.ts), so a restart in place here would only be a second one.
+ * The list is read on every start and restart, so a new import is followed from the next one.
+ */
+function watchProjectConfig(options: Options, addWatchFile: (path: string) => void): void {
+  if (options.editing === 'source') {
+    return;
+  }
+  const config = astroConfigFile(path.resolve(options.root));
+  if (config === undefined) {
+    return;
+  }
+  addWatchFile(config);
+  for (const file of configImportFiles(config)) {
+    addWatchFile(file);
+  }
+}
+
 function prioritizeStudioRequests(server: ViteDevServer): void {
   // Astro prepends route policy after Vite configureServer and server:setup.
   // At server:start, move only our authenticated namespace ahead of site routing.

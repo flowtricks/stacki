@@ -119,6 +119,7 @@ export const messages = {
   'preview.reload.diffOverCap': 'Il canvas è stato ricaricato: la modifica era troppo grande per aggiornarlo sul posto.',
   'preview.reload.markersOverCap': 'Il canvas è stato ricaricato: questa pagina ha più elementi di quanti ne aggiorni sul posto.',
   'preview.server.busy': 'L’anteprima si sta già riavviando.',
+  'preview.server.configInvalid': 'La configurazione di Astro contiene un errore, quindi l’anteprima mostra ancora l’ultima versione funzionante. {message}',
   'preview.server.dotLabel': '{status}. Opzioni anteprima',
   'preview.server.external': 'Questa anteprima è eseguita fuori da Stacki, quindi Stacki non può riavviarla.',
   'preview.server.menu': 'Anteprima',

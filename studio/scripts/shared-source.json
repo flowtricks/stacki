@@ -196,6 +196,7 @@
     "electron/preload/pseudoHit.ts",
     "electron/preload/styleInheritance.ts",
     "electron/preload/unionHit.ts",
+    "electron/preview/configImports.ts",
     "electron/previewClient/morphAnchors.ts",
     "electron/previewClient/morphAssets.ts",
     "electron/previewClient/morphClient.ts",

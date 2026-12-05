@@ -115,6 +115,7 @@ export const messages = {
   'preview.reload.diffOverCap': 'أُعيد تحميل اللوحة: كان التغيير أكبر من أن يُحدَّث في مكانه.',
   'preview.reload.markersOverCap': 'أُعيد تحميل اللوحة: تحتوي هذه الصفحة على عناصر أكثر مما يمكن تحديثه في مكانه.',
   'preview.server.busy': 'المعاينة قيد إعادة التشغيل بالفعل.',
+  'preview.server.configInvalid': 'في إعدادات Astro خطأ، لذلك لا تزال المعاينة تعرض آخر نسخة كانت تعمل. {message}',
   'preview.server.dotLabel': '{status}. خيارات المعاينة',
   'preview.server.external': 'تعمل هذه المعاينة خارج Stacki، لذلك لا يستطيع Stacki إعادة تشغيلها.',
   'preview.server.menu': 'المعاينة',

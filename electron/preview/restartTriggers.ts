@@ -24,6 +24,12 @@ export const RESTART_TRIGGER_LIMITS = {
   nameCharsMax: 255,
 } as const satisfies Record<string, number>;
 
+/**
+ * Every name an Astro config can have (Astro's own restart matches `astro.config.{mjs,mts,cjs,cts,js,ts}`): the ones
+ * Astro finds by itself, and the ones a `--config` can name. Creating, deleting or renaming any of them is a change.
+ */
+export const ASTRO_CONFIG_WATCHED: readonly string[] = [...ASTRO_CONFIG_FILES, 'astro.config.cts'];
+
 const TYPESCRIPT_CONFIGS: readonly string[] = ['tsconfig.json', 'jsconfig.json'];
 const LOCKFILES: readonly string[] = ['package-lock.json', 'npm-shrinkwrap.json', 'pnpm-lock.yaml', 'yarn.lock', 'bun.lock', 'bun.lockb'];
 const INSTALL_MARKERS: readonly string[] = ['.package-lock.json', '.modules.yaml', '.yarn-state.yml', '.yarn-integrity'];
@@ -36,7 +42,7 @@ export function classifyProjectEntry(name: string): DevRestartTrigger | undefine
   if (name.length > RESTART_TRIGGER_LIMITS.nameCharsMax) {
     return undefined;
   }
-  if (ASTRO_CONFIG_FILES.includes(name)) {
+  if (ASTRO_CONFIG_WATCHED.includes(name)) {
     return 'astro-config';
   }
   if (TYPESCRIPT_CONFIGS.includes(name)) {

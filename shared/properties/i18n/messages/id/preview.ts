@@ -118,6 +118,7 @@ export const messages = {
   'preview.reload.diffOverCap': 'Kanvas dimuat ulang: perubahan terlalu besar untuk diperbarui di tempat.',
   'preview.reload.markersOverCap': 'Kanvas dimuat ulang: halaman ini memiliki lebih banyak elemen daripada yang dapat diperbarui di tempat.',
   'preview.server.busy': 'Pratinjau sedang dimulai ulang.',
+  'preview.server.configInvalid': 'Konfigurasi Astro mengandung kesalahan, jadi pratinjau masih menampilkan versi terakhir yang berfungsi. {message}',
   'preview.server.dotLabel': '{status}. Opsi pratinjau',
   'preview.server.external': 'Pratinjau ini berjalan di luar Stacki, jadi Stacki tidak bisa memulainya ulang.',
   'preview.server.menu': 'Pratinjau',
