@@ -70,10 +70,10 @@ export const messages = {
   'frontmatter.records.emptyCode': '{name} a besoin de code. Écrivez une valeur ou choisissez un autre type.',
   'frontmatter.records.family.component': 'Composants',
   'frontmatter.records.family.file': 'Fichiers',
-  'frontmatter.records.family.image': 'Images',
-  'frontmatter.records.family.variable': 'Variables',
+  'frontmatter.records.family.image': 'Images', // same
+  'frontmatter.records.family.variable': 'Variables', // same
   'frontmatter.records.invalidCode': 'Le code de {name} n’est pas une seule valeur complète : rien n’a donc été modifié.',
-  'frontmatter.records.kind.code': 'Code',
+  'frontmatter.records.kind.code': 'Code', // same
   'frontmatter.records.kind.reference': 'Variable ou import',
   'frontmatter.records.noNames': 'Cette page n’a encore aucune variable ni aucun import à choisir.',
   'frontmatter.records.notANumber': '{name} a besoin d’un nombre.',

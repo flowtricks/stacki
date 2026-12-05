@@ -73,7 +73,7 @@ export const messages = {
   'frontmatter.records.family.image': 'Bilder',
   'frontmatter.records.family.variable': 'Variablen',
   'frontmatter.records.invalidCode': 'Der Code für {name} ist kein einzelner vollständiger Wert, daher wurde nichts geändert.',
-  'frontmatter.records.kind.code': 'Code',
+  'frontmatter.records.kind.code': 'Code', // same
   'frontmatter.records.kind.reference': 'Variable oder Import',
   'frontmatter.records.noNames': 'Diese Seite hat noch keine Variable und keinen Import zur Auswahl.',
   'frontmatter.records.notANumber': '{name} braucht eine Zahl.',

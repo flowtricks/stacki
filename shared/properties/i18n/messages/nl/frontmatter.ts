@@ -72,7 +72,7 @@ export const messages = {
   'frontmatter.records.family.image': 'Afbeeldingen',
   'frontmatter.records.family.variable': 'Variabelen',
   'frontmatter.records.invalidCode': 'De code voor {name} is niet één volledige waarde, dus er is niets gewijzigd.',
-  'frontmatter.records.kind.code': 'Code',
+  'frontmatter.records.kind.code': 'Code', // same
   'frontmatter.records.kind.reference': 'Variabele of import',
   'frontmatter.records.noNames': 'Deze pagina heeft nog geen variabele of import om te kiezen.',
   'frontmatter.records.notANumber': '{name} heeft een getal nodig.',

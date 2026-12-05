@@ -71,7 +71,7 @@ export const messages = {
   'frontmatter.records.family.component': 'Componentes',
   'frontmatter.records.family.file': 'Archivos',
   'frontmatter.records.family.image': 'Imágenes',
-  'frontmatter.records.family.variable': 'Variables',
+  'frontmatter.records.family.variable': 'Variables', // same
   'frontmatter.records.invalidCode': 'El código de {name} no es un único valor completo, así que no se cambió nada.',
   'frontmatter.records.kind.code': 'Código',
   'frontmatter.records.kind.reference': 'Variable o importación',
