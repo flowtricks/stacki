@@ -320,6 +320,13 @@ const ALLOWED: Readonly<Record<string, Readonly<Record<string, Allowed>>>> = {
   },
   // The AI chat panel's own files, all in userData or the system temp folder, never in the project.
   // The project files an agent's edit is undone in go through the document actors (aiHandlers.ts).
+  'electron/handlers/ai/agentInstructions.ts': {
+    writeFileSync: {
+      count: 1,
+      reason:
+        "Gemini CLI's system defaults file in userData/agents (which instruction files it reads), never a project document; rewritten whenever it differs",
+    },
+  },
   'electron/handlers/ai/agentInstaller.ts': {
     writeFileSync: { count: 3, reason: "a pinned adapter's package.json, lockfile and install marker, staged in userData/agents" },
     renameSync: { count: 1, reason: 'puts the staged adapter folder in place whole' },
