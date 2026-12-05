@@ -12,7 +12,7 @@ import path from 'node:path';
 import { ASTRO_CONFIG_SEARCH, astroConfigFile, configImportFiles, localSpecifiers, resolveLocalImport } from '#dist/electron/preview/configImports.js';
 
 function project(context: { after: (run: () => void) => void }, files: Readonly<Record<string, string>>): string {
-  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-config-imports-')));
+  const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-config-imports-')));
   context.after(() => fs.rmSync(root, { recursive: true, force: true }));
   for (const [name, text] of Object.entries(files)) {
     fs.mkdirSync(path.dirname(path.join(root, name)), { recursive: true });
