@@ -65,7 +65,8 @@ import {
   type AppViewport,
 } from '../../../shared/properties/appsRpc';
 import type { AppCommand, AppReservedShortcut } from '../../../shared/properties/appShortcuts';
-import type { AppStorageChange, AppStorageScope } from '../../../shared/properties/appStorage';
+import type { AppStorageChange, AppStorageScope, AppStorageWriter } from '../../../shared/properties/appStorage';
+import { beginAppStep, endAppStep, stepOpen, stepStorageSet, type AppHostStep } from './appSteps';
 import { accessRoleRefusal, runAccessMethod, type AppHostAuth, type AppHostFiles, type AppHostNet } from './appAccessRpc';
 import { canPanel } from '../../lib/roleAccess';
 import { createAppPageIndex, type AppPageFiles, type AppPageIndex } from './appPageIndex';
@@ -120,6 +121,11 @@ export interface AppHostCommands {
   readonly remove: (nodeId: string, label: string | undefined) => Promise<AppEditOutcome>;
   readonly duplicate: (nodeId: string, label: string | undefined) => Promise<AppEditOutcome>;
   readonly history: AppHostAbility<{ readonly undo: () => Promise<AppEditOutcome>; readonly redo: () => Promise<AppEditOutcome> }>;
+  /**
+   * Records an app's finished `history.step` as one undo step (appSteps.ts); absent in a host that
+   * keeps no step for app changes (Studio), where a step still groups and rolls back.
+   */
+  readonly recordStep?: ((step: AppHostStep) => void) | undefined;
   /** What ⌘S does: the pending edits are written now. */
   readonly save: () => Promise<AppEditOutcome>;
   /** What ⌘E does: the insert palette opens on an editable page. */
@@ -198,8 +204,12 @@ export interface AppHostStorage {
   /** This editor window's own token: a change notice carrying it was this window's write. */
   readonly writer: string;
   readonly get: (appId: string, scope: AppStorageScope, key: string) => Promise<string | undefined>;
-  /** Sets a value, or removes it for undefined; a full scope answers `applied: false` with the bound it hit. */
-  readonly set: (appId: string, scope: AppStorageScope, key: string, value: string | undefined) => Promise<AppEditOutcome>;
+  /**
+   * Sets a value, or removes it for undefined; a full scope answers `applied: false` with the bound it hit.
+   * `writer` says who writes: the app (heard as `origin: 'self'`), or the history undoing or redoing an
+   * app's step, or putting back a failed one (heard as `origin: 'other'`, so the app reloads the value).
+   */
+  readonly set: (appId: string, scope: AppStorageScope, key: string, value: string | undefined, writer: AppStorageWriter) => Promise<AppEditOutcome>;
   readonly keys: (appId: string, scope: AppStorageScope) => Promise<readonly string[]>;
   /** Hears every stored change in the project, this window's included; returns the stop. */
   readonly watch: (listener: (change: AppStorageChange) => void) => () => void;
@@ -618,6 +628,10 @@ async function runMethod(method: AppMethod, rawParams: unknown, session: AppSess
       return pageEdit(context, session, host.history, (run) => run.undo());
     case 'history.redo':
       return pageEdit(context, session, host.history, (run) => run.redo());
+    case 'history.begin':
+      return beginAppStep(session, host, APP_METHODS['history.begin'].params(rawParams));
+    case 'history.end':
+      return endAppStep(session, APP_METHODS['history.end'].params(rawParams).outcome);
     case 'shortcuts.run':
       return runShortcut(host, APP_METHODS['shortcuts.run'].params(rawParams).shortcut);
     case 'shortcuts.focus':
@@ -674,11 +688,11 @@ async function runMethod(method: AppMethod, rawParams: unknown, session: AppSess
     }
     case 'storage.set': {
       const { key, scope, value } = APP_METHODS['storage.set'].params(rawParams);
-      return host.storage.set(session.app.manifest.id, scope, key, value);
+      return storageSet(session, host, scope, key, value);
     }
     case 'storage.remove': {
       const { key, scope } = APP_METHODS['storage.remove'].params(rawParams);
-      return host.storage.set(session.app.manifest.id, scope, key, undefined);
+      return storageSet(session, host, scope, key, undefined);
     }
     case 'files.list':
     case 'files.read':
@@ -800,12 +814,30 @@ async function pageEdit<T, O extends AppEditOutcome | AppInsertOutcome>(
   if (ability.kind === 'unable') {
     return refusedBy(ability);
   }
+  if (stepOpen(session)) {
+    // A step holds files and stored values; a page edit or the app's own undo inside it would land
+    // in the history before the step does, so it waits for the step to end.
+    return { applied: false, reason: 'A history.step is open: edit the page and undo after it ends' }; // i18n-ignore: refusal returned to the app over the SDK for its developer, never drawn by Stacki.
+  }
   const finish = context.editOrigin?.begin(session.app.manifest.id);
   try {
     return await edit(ability.run);
   } finally {
     finish?.();
   }
+}
+
+// A stored value written by the app: inside an open step a project value joins the step, so it is
+// undone with the step's files; otherwise, and for local values, it is written as it always was.
+function storageSet(session: AppSession, host: AppHostCommands, scope: AppStorageScope, key: string, value: string | undefined): Promise<AppEditOutcome> {
+  const appId = session.app.manifest.id;
+  if (scope === 'project') {
+    const inStep = stepStorageSet(session, key, value);
+    if (inStep !== undefined) {
+      return inStep;
+    }
+  }
+  return host.storage.set(appId, scope, key, value, 'app');
 }
 
 /** How often a navigation wait looks again: the editor opens a file within a few frames. */

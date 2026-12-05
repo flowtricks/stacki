@@ -32,6 +32,7 @@ const HAND_WRITTEN_HELPERS = {
   ui: ['openFrame'],
   shortcuts: ['claim'],
   canvas: ['startInsertDrag'],
+  history: ['step'],
 } as const;
 
 /** The SDK's JavaScript: plain ES2019, no imports, defines `window.stacki`. */
@@ -291,13 +292,41 @@ export function appSdkSource(): string {
     });
   }
 
+  // One undo step around several changes (docs/apps.md "Undo steps"): every file change and
+  // project storage write while run's promise is pending is one step. A run that throws has its
+  // changes put back and the error rethrown; a step whose change failed is put back and answers
+  // { applied: false, reason }. Steps do not nest: the inner one's begin is refused.
+  function step(label, run, options) {
+    if (typeof run !== 'function') { return Promise.reject(new Error('history.step runs a function')); }
+    var begin = { label: label };
+    if (options && options.merge !== undefined) { begin.merge = options.merge; }
+    return request('history.begin', begin).then(function () {
+      var ran;
+      try { ran = Promise.resolve(run()); } catch (error) { ran = Promise.reject(error); }
+      return ran.then(
+        function (value) {
+          return request('history.end', { outcome: 'commit' }).then(function (ended) {
+            return ended && ended.applied === true ? { applied: true, value: value } : ended;
+          });
+        },
+        function (error) {
+          return request('history.end', { outcome: 'abort' }).then(
+            function () { throw error; },
+            function () { throw error; }
+          );
+        }
+      );
+    });
+  }
+
   var api = { apiVersion: VERSION, request: request, on: on };
   var groups = ${groups};
   var custom = {
     overrides: { register: register, unregister: unregister },
     ui: { openFrame: openFrame },
     shortcuts: { claim: claim },
-    canvas: { startInsertDrag: startInsertDrag }
+    canvas: { startInsertDrag: startInsertDrag },
+    history: { step: step }
   };
   Object.keys(groups).forEach(function (group) {
     var helpers = {};

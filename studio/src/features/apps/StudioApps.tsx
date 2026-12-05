@@ -343,7 +343,8 @@ function studioAppHost(current: { readonly current: { readonly props: EditorProp
     },
     // Project files and sign-ins, on the server (appAccessServer.ts). A file change reaches open editors
     // through the server's watcher and the collaboration rooms; Studio's history is the shared
-    // document's, which keeps no step for a change on disk, so the label is not shown here.
+    // document's, which keeps no step for a change on disk, so the label is not shown here, and an
+    // app's history.step groups its changes and rolls them back but records no step (no recordStep).
     files: { run: (appId, operation) => runAppFileCall('', appId, operation) },
     auth: {
       connect: (appId, provider) => connectAppAuth('', appId, provider),

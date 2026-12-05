@@ -13,11 +13,18 @@ import type { AppAccessToken, AppAuthStatus } from '../../../shared/properties/a
 import type { AppNetRequest, AppNetResponse } from '../../../shared/properties/appNet';
 import { APP_METHODS, type AppEditOutcome, type AppMethod } from '../../../shared/properties/appsRpc';
 import type { AppRpcContext, AppSession } from './appRpcHost';
+import { failOpenStep, stepFileChange } from './appSteps';
 
-/** The project's files, through the host's store; `label` names the undo step a change makes, where the editor keeps one. */
+/** The project's files, through the host's store; `undo` says whether a change makes its own undo step, where the editor keeps one. */
 export interface AppHostFiles {
-  readonly run: (appId: string, operation: AppFileOperation, label: string) => Promise<AppsResult<AppFileAnswer>>;
+  readonly run: (appId: string, operation: AppFileOperation, undo: AppFileUndo) => Promise<AppsResult<AppFileAnswer>>;
 }
+
+/**
+ * Whether a file call makes its own undo step: a change on its own does, named by `label`; a read,
+ * a change inside an app's `history.step` (appSteps.ts records it) and an undo or redo do not.
+ */
+export type AppFileUndo = { readonly kind: 'step'; readonly label: string } | { readonly kind: 'none' };
 
 /** This person's sign-ins for each app, kept by the host's main process or server. */
 export interface AppHostAuth {
@@ -75,34 +82,46 @@ export async function runAccessMethod(
   const own = (path: string, options: { readonly allowRoot: boolean }): string => parseAppFilePath(path, appId, options);
   switch (method) {
     case 'files.list': {
-      const answer = await files(context).run(appId, { kind: 'list', dir: own(APP_METHODS['files.list'].params(rawParams).dir, { allowRoot: true }) }, '');
+      const answer = await files(context).run(
+        appId,
+        { kind: 'list', dir: own(APP_METHODS['files.list'].params(rawParams).dir, { allowRoot: true }) },
+        { kind: 'none' },
+      );
       return expectListing(answer);
     }
     case 'files.read': {
-      const answer = await files(context).run(appId, { kind: 'read', path: own(APP_METHODS['files.read'].params(rawParams).path, { allowRoot: false }) }, '');
+      const answer = await files(context).run(
+        appId,
+        { kind: 'read', path: own(APP_METHODS['files.read'].params(rawParams).path, { allowRoot: false }) },
+        { kind: 'none' },
+      );
       return expectContent(answer);
     }
-    case 'files.write': {
-      const { path, content, encoding, label } = APP_METHODS['files.write'].params(rawParams);
-      const target = own(path, { allowRoot: false });
-      return change(context, appId, { kind: 'write', path: target, content, encoding }, label ?? `${name}: write ${target}`);
-    }
-    case 'files.delete': {
-      const { path, label } = APP_METHODS['files.delete'].params(rawParams);
-      const target = own(path, { allowRoot: false });
-      return change(context, appId, { kind: 'delete', path: target }, label ?? `${name}: delete ${target}`);
-    }
-    case 'files.move': {
-      const { from, to, label } = APP_METHODS['files.move'].params(rawParams);
-      const source = own(from, { allowRoot: false });
-      const target = own(to, { allowRoot: false });
-      return change(context, appId, { kind: 'move', from: source, to: target }, label ?? `${name}: move ${source}`);
-    }
-    case 'files.mkdir': {
-      const { path, label } = APP_METHODS['files.mkdir'].params(rawParams);
-      const target = own(path, { allowRoot: false });
-      return change(context, appId, { kind: 'mkdir', path: target }, label ?? `${name}: new folder ${target}`);
-    }
+    case 'files.write':
+      return change(context, session, () => {
+        const { path, content, encoding, label } = APP_METHODS['files.write'].params(rawParams);
+        const target = own(path, { allowRoot: false });
+        return { operation: { kind: 'write', path: target, content, encoding }, label: label ?? `${name}: write ${target}` };
+      });
+    case 'files.delete':
+      return change(context, session, () => {
+        const { path, label } = APP_METHODS['files.delete'].params(rawParams);
+        const target = own(path, { allowRoot: false });
+        return { operation: { kind: 'delete', path: target }, label: label ?? `${name}: delete ${target}` };
+      });
+    case 'files.move':
+      return change(context, session, () => {
+        const { from, to, label } = APP_METHODS['files.move'].params(rawParams);
+        const source = own(from, { allowRoot: false });
+        const target = own(to, { allowRoot: false });
+        return { operation: { kind: 'move', from: source, to: target }, label: label ?? `${name}: move ${source}` };
+      });
+    case 'files.mkdir':
+      return change(context, session, () => {
+        const { path, label } = APP_METHODS['files.mkdir'].params(rawParams);
+        const target = own(path, { allowRoot: false });
+        return { operation: { kind: 'mkdir', path: target }, label: label ?? `${name}: new folder ${target}` };
+      });
     case 'auth.connect':
       return valueOf(await auth(context).connect(appId, APP_METHODS['auth.connect'].params(rawParams).provider));
     case 'auth.token':
@@ -132,12 +151,25 @@ export function isAccessMethod(method: AppMethod): method is AppAccessMethod {
 }
 
 // A change: run while the app is marked as its origin, so the project change it makes reaches it as its own.
-async function change(context: AppRpcContext, appId: string, operation: AppFileOperation, label: string): Promise<AppFileOutcome> {
+// Inside an open `history.step` it makes no step of its own: the step records it (appSteps.ts), and a
+// change refused before it ran (a path no app may change) fails the step as a refused write does.
+async function change(context: AppRpcContext, session: AppSession, plan: () => PlannedChange): Promise<AppFileOutcome> {
+  let planned: PlannedChange;
+  try {
+    planned = plan();
+  } catch (error: unknown) {
+    failOpenStep(session, error instanceof Error ? error.message : String(error));
+    throw error;
+  }
+  const { operation, label } = planned;
   assert(operation.kind !== 'list', 'A listing is not a change');
   assert(operation.kind !== 'read', 'A read is not a change');
+  const appId = session.app.manifest.id;
+  const host = files(context);
   const finish = context.editOrigin?.begin(appId);
   try {
-    const answer = await files(context).run(appId, operation, label);
+    const answer = await (stepFileChange(session, operation, () => host.run(appId, operation, { kind: 'none' })) ??
+      host.run(appId, operation, { kind: 'step', label }));
     if (!answer.ok) {
       return { applied: false, reason: answer.message };
     }
@@ -145,6 +177,12 @@ async function change(context: AppRpcContext, appId: string, operation: AppFileO
   } finally {
     finish?.();
   }
+}
+
+/** A change as its method planned it: the operation, and the undo step's name when it makes its own. */
+interface PlannedChange {
+  readonly operation: AppFileOperation;
+  readonly label: string;
 }
 
 function expectListing(answer: AppsResult<AppFileAnswer>): AppFileListing {

@@ -65,7 +65,7 @@ calls in the manifest's `"network": [{ "host", "purpose" }]`; the frame can reac
 auth proxies. Prefer `"auth": [{ "provider": "google" | "hubspot", "scopes": [...] }]` (Stacki
 connections: the installer just clicks Connect) and `stacki.auth.connect({ provider })`; use
 `stacki.net.fetch({ url, auth: provider })` for APIs without CORS, so the app never holds the token.
-`stacki.files.read/write/list/move/delete/mkdir` change project files (one undo step each).
+`stacki.files.read/write/list/move/delete/mkdir` change project files (one undo step each). To make several files and the `project` storage they come from one undo step, all or nothing, wrap them in `await stacki.history.step('Update tokens', async () => { ... }, { merge: 'radius' })`; steps with one `merge` key in a quick burst (a slider drag) fold into one step.
 Never put an API key in the app's files: declare a `"settings"` entry with `"kind": "secret"` and
 read it with `await stacki.settings.get()`; Stacki's secret scan blocks sharing an app that holds one.
 Keep state with `stacki.storage.set({ key: 'pins/home', value, scope: 'project' })` (committed with the site; `'local'` is this person's), sign work with `stacki.person.get()`, and check `(await stacki.app.info()).can` before an edit Studio may not have.

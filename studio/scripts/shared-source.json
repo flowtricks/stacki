@@ -1914,6 +1914,7 @@
     "src/features/apps/appPrompt.ts",
     "src/features/apps/appRpcHost.ts",
     "src/features/apps/appSettings.css",
+    "src/features/apps/appSteps.ts",
     "src/features/apps/appTheme.ts",
     "src/features/apps/appUpdates.tsx",
     "src/features/apps/appWindowPreferences.ts",

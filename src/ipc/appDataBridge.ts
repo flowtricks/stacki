@@ -22,6 +22,7 @@ import {
   parseAppStorageValue,
   type AppStorageChange,
   type AppStorageScope,
+  type AppStorageWriter,
 } from '../../shared/properties/appStorage';
 import { record } from '../../shared/core/boundary';
 import { toArray } from '../../shared/core/record';
@@ -30,6 +31,11 @@ const RESTART = 'Restart Stacki to use app storage.';
 
 /** This window's writer token: a change notice carrying it is this window's own write. */
 export const DESKTOP_STORAGE_WRITER = writerToken();
+/**
+ * The token this window's history writes with when it undoes, redoes or puts back an app's step: a
+ * token of its own, so the app hears those changes as `origin: 'other'` and reloads what it shows.
+ */
+export const DESKTOP_HISTORY_WRITER = writerToken();
 
 export async function readAppStorage(projectPath: string, appId: string, scope: AppStorageScope, key: string): Promise<string | undefined> {
   const input = parseIpcPayload('apps:storageGet', { projectPath, id: appId, scope, key });
@@ -49,8 +55,10 @@ export async function writeAppStorage(
   scope: AppStorageScope,
   key: string,
   value: string | undefined,
+  writer: AppStorageWriter,
 ): Promise<AppEditOutcome> {
-  const input = parseIpcPayload('apps:storageSet', { projectPath, id: appId, scope, key, value, writer: DESKTOP_STORAGE_WRITER });
+  const token = writer === 'app' ? DESKTOP_STORAGE_WRITER : DESKTOP_HISTORY_WRITER;
+  const input = parseIpcPayload('apps:storageSet', { projectPath, id: appId, scope, key, value, writer: token });
   const answer = parseAppsResult(await invoke(() => window.avb.appStorageSet(input)), parseOutcome);
   return answer.ok ? answer.value : { applied: false, reason: answer.message };
 }

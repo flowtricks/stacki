@@ -16,7 +16,7 @@ import { LIMITS } from '../../../shared/core/limits';
 import { assert } from '../../../shared/core/assert';
 import { scanContainsFile } from '../../editor/pagePersistence';
 import { createCoalescedRun } from '../../lib/coalescedRun';
-import { editStepPlacement } from '../model/editSteps';
+import { editStepPlacement, recordCommand } from '../model/editSteps';
 import { type AppliedEdit, type EditGesture, type EditsRecord } from '../../editor/pageEdits';
 import { sequence } from '../../editor/editGestures';
 import { saveStateAccepted, saveStateBase, saveStateEdited, saveStateNeedsWrite, saveStateRefused } from '../../editor/saveState';
@@ -110,37 +110,12 @@ export function useHistoryPush(coreState: ReturnType<typeof useCoreState>, lifec
 
   // Records an already-performed change from outside the page model. `undo`
   // and `redo` are async and do the work themselves (rewrite the file, restore
-  // the entry, rename back). Consecutive commands sharing a coalesceKey inside
-  // the same burst collapse into one step, so a slider drag or a run of live
-  // CSS writes is a single ⌘Z — the first one's `undo` (the oldest state) is
-  // kept and the newest `redo` replaces the previous.
+  // the entry, rename back). A burst of commands sharing a coalesceKey is one
+  // step (recordCommand in editSteps.ts holds the rule).
   const pushCommand = useCallback(
     (cmd: Omit<UndoCommand, 'kind'>) => {
-      const history = historyRef.current;
-      const now = Date.now();
-      const previous = history.past[history.past.length - 1];
       noteToastEvent('edit');
-      const coalesce =
-        cmd.coalesceKey !== undefined &&
-        cmd.coalesceKey === history.lastKey &&
-        now - history.lastPush < 800 &&
-        previous?.kind === 'cmd' &&
-        previous.coalesceKey === cmd.coalesceKey;
-      if (coalesce) {
-        previous.redo = cmd.redo;
-        if (cmd.label !== undefined) {
-          previous.label = cmd.label;
-          previous.labelRef = cmd.labelRef;
-        }
-      } else {
-        history.past.push({ kind: 'cmd', ...cmd });
-        if (history.past.length > LIMITS.undoEntriesMax) {
-          history.past.shift();
-        }
-      }
-      history.future = [];
-      history.lastKey = cmd.coalesceKey ?? undefined;
-      history.lastPush = now;
+      recordCommand(historyRef, cmd, Date.now());
     },
     [historyRef],
   );

@@ -44,7 +44,7 @@ import { PLACEMENT_END } from '../../editor/classAttr';
 import { cleanError } from '../../lib/cleanError';
 import { readPage } from '../../ipc/bridge';
 import { appFileStamps } from '../../ipc/appPageFilesBridge';
-import { desktopAppAuth, desktopAppFiles, desktopAppNet } from './desktopAppAccess';
+import { desktopAppAuth, desktopAppFiles, desktopAppNet, desktopAppStepRecorder } from './desktopAppAccess';
 import type { Translator } from '../../lib/i18n/localeContext';
 import { ENGLISH_TRANSLATE } from '../../../shared/properties/i18n/englishTranslator';
 import type { ShellView } from '../App';
@@ -242,12 +242,14 @@ export function desktopAppHost(
     storage: {
       writer: DESKTOP_STORAGE_WRITER,
       get: (appId, scope, key) => readAppStorage(app().project.path, appId, scope, key),
-      set: (appId, scope, key, value) => writeAppStorage(app().project.path, appId, scope, key, value),
+      set: (appId, scope, key, value, writer) => writeAppStorage(app().project.path, appId, scope, key, value, writer),
       keys: (appId, scope) => listAppStorageKeys(app().project.path, appId, scope),
       watch: (listener) => watchAppStorage(app().project.path, listener),
     },
     // Project files and sign-ins, through main (desktopAppAccess.ts): a file change is one undo step.
     files: desktopAppFiles(appRef, translateRef),
+    // An app's `history.step`: one command in the same history, folded by its merge key.
+    recordStep: desktopAppStepRecorder(appRef, translateRef),
     auth: desktopAppAuth(appRef),
     net: desktopAppNet(appRef),
     // Pages and components read from disk with the parser an opened page uses; ids as opening it would give them.

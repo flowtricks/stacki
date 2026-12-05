@@ -3924,7 +3924,12 @@ alignment. `apps:fileStamps` answers each named project file's
 modification time and size (at most `APP_FILE_STAMPS_MAX`, 2000, each confined to the project), and
 Studio's `/studio/api/file-stamps` (`panel:pages`) the same; `src/features/apps/appPageIndex.ts`
 caches other pages' trees by them for `page.getTree` and `page.findByAttribute`. `node.key` writes
-`data-stacki-key` through the app's attribute edit (`src/features/apps/nodeKeys.ts`). The "Build an app" prompt is generated
+`data-stacki-key` through the app's attribute edit (`src/features/apps/nodeKeys.ts`). `history.begin` and
+`history.end` (`parseStepBegin`, `APP_STEP_OUTCOMES`) open and close an app's undo step
+(`src/features/apps/appSteps.ts`): its file changes run through `AppHostFiles.run` with `undo: none` and its
+project storage writes are recorded, and the host's optional `recordStep` keeps the step (Desktop: one command
+folded by its merge key, `recordCommand` in `src/app/model/editSteps.ts`). A storage write names its writer
+(`AppStorageWriter`): the history writes with a token of its own, so the app hears undo as `origin: 'other'`. The "Build an app" prompt is generated
 from `docs/apps-prompt.md` (`scripts/build/appsPrompt.mts`); `docs/apps.md` is the full guide.
 
 ## List item fields
