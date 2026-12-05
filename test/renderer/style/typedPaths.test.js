@@ -3,7 +3,7 @@
 // re-picks the selector before its first edit (it does so on its own as the
 // canvas reports matches; a single slot cleared on every pick lost the path).
 // Method: the keyed paths directly (remember, re-pick, take once, per context,
-// bounded), then the nested write into a parsed region.
+// one entry per typed selector), then the nested write into a parsed region.
 const assert = require('node:assert/strict');
 const postcss = require('postcss');
 const load = require('../../helpers/rendererModule');
@@ -25,11 +25,13 @@ assert.equal(takeTypedPath(paths, parsed.selector, '@media (width < 40rem)'), un
 assert.deepEqual(takeTypedPath(paths, ' .faq_summary::before ', ''), parsed.path);
 assert.equal(takeTypedPath(paths, parsed.selector, ''), undefined, 'taken once: its rule now exists');
 assert.throws(() => rememberTypedPath(paths, '.x', '', [{ kind: 'selector', selector: '.x' }]), /A typed path nests at least one level/);
+// No fixed cap: every selector typed keeps its path, and typing one again replaces it.
 for (let index = 0; index < 40; index++) {
   rememberTypedPath(paths, `.c${index}::after`, '', parseNestedInput(`.c${index}{&::after}`).path);
 }
-assert.equal(paths.size, 32, 'bounded: the oldest go');
-assert.equal(takeTypedPath(paths, '.c0::after', ''), undefined);
+rememberTypedPath(paths, '.c0::after', '', parseNestedInput('.c0{&::after}').path);
+assert.equal(paths.size, 41, 'one entry per typed selector');
+assert.ok(takeTypedPath(paths, '.c0::after', '') !== undefined);
 assert.ok(takeTypedPath(paths, '.c39::after', '') !== undefined);
 
 // A nested selector with no rule yet keeps the text it was typed as on its chip.
@@ -48,7 +50,8 @@ assert.ok(takeTypedPath(paths, '.c39::after', '') !== undefined);
   for (let index = 0; index < 40; index++) {
     bounded = withTypedLabel(bounded, `.a${index} .b`, `.a${index} {.b}`);
   }
-  assert.equal(bounded.size, 32, 'bounded: the oldest go');
+  bounded = withTypedLabel(bounded, '.a0 .b', '.a0 {.b}');
+  assert.equal(bounded.size, 41, 'one label per typed selector, the first one kept too');
   assert.throws(() => withTypedLabel(new Map(), ' ', typed), /a label belongs to a selector/);
   assert.throws(() => withTypedLabel(new Map(), '.a', ' '), /a label has text/);
 }

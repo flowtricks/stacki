@@ -4,24 +4,17 @@
 // Inside `ContentWrapper.astro`, `<div class:list={[column1Class]}>` holds no
 // class text: the home page's `column1Class="hero_copy"` is what the canvas
 // renders. That class is the page's, not the component's (every other instance
-// passes its own, or none), so the selector well offers it as a chip of this
-// instance, and a rule for it goes where that page's class rules live: the
+// passes its own, or none), so a chip that styles it is marked as this
+// instance's, and a rule for it goes where that page's class rules live: the
 // page's `<style is:global>`, else a stylesheet. Never the component file, where
 // it would style every instance that ever passes the same name.
 
 import { assert } from '../../../../shared/core/assert';
 import { isGlobalRegion } from './projectResources';
-import { selectorKey, selectorsMatch, type MatchedSelector } from './resolved';
+import type { MatchedSelector } from './resolved';
 import { canonicalCompound } from './selectorParse';
-import { selectorSpecificity } from './selectors';
 import type { StyleRegion } from './styleTypes';
 import type { EmbedSource } from './webflow';
-
-/**
- * At most this many instance classes become chips. A real element carries a
- * handful; the cap keeps a runaway `class:list` from flooding the well.
- */
-export const INSTANCE_CLASSES_MAX = 32;
 
 // Astro's `scopedStyleStrategy: 'class'` adds `astro-XXXXXXXX` to scoped markup.
 // That is the compiler's hash, not a class anyone passed.
@@ -42,22 +35,15 @@ export type InstanceStyleDocument = {
  */
 export function instanceClassesOf(element: { readonly authored: readonly string[]; readonly rendered: readonly string[] }): string[] {
   const authored = new Set(element.authored);
-  const found: string[] = [];
+  // One pass over the rendered list, so the element's own class count is the bound.
+  const found = new Set<string>();
   for (const name of element.rendered) {
-    if (found.length < INSTANCE_CLASSES_MAX) {
-      if (name.length > 0 && !authored.has(name) && !found.includes(name) && !ASTRO_SCOPE_CLASS.test(name)) {
-        found.push(name);
-      }
-    } else {
-      break;
+    if (name.length > 0 && !authored.has(name) && !ASTRO_SCOPE_CLASS.test(name)) {
+      found.add(name);
     }
   }
-  assert(found.length <= INSTANCE_CLASSES_MAX, 'instanceClassesOf: bounded by INSTANCE_CLASSES_MAX');
-  assert(
-    found.every((name) => !authored.has(name)),
-    'instanceClassesOf: a class the component names is never the instance’s',
-  );
-  return found;
+  assert(found.size <= element.rendered.length, 'instanceClassesOf: one class per rendered name at most');
+  return [...found];
 }
 
 /**
@@ -77,37 +63,21 @@ export function namesInstanceClass(selector: string, instanceClasses: readonly s
 }
 
 /**
- * The chip list with the instance's classes in it. A chip already styling an
- * instance class is marked as the instance's; each instance class with no chip
- * of its own gets one, pending (no styles yet), so it can be picked to style.
+ * The chip list with the instance's chips marked: a chip whose selector names an
+ * instance class is the instance's (its rule belongs to the page). No chip is
+ * added. The well lists only selectors with styles, plus the one the person just
+ * typed (pendingActiveChip). A class the instance passed with no rule of its own
+ * (a `Button`'s `emphasis="secondary"` rendering `.secondary`) is not a chip until
+ * it is typed: listing every such class as a dashed chip filled the well with
+ * selectors nobody picked, and they never went away.
  */
 export function withInstanceChips(list: readonly MatchedSelector[], instanceClasses: readonly string[]): MatchedSelector[] {
-  assert(instanceClasses.length <= INSTANCE_CLASSES_MAX, 'withInstanceChips: instance classes are capped');
   if (instanceClasses.length === 0) {
     return [...list];
   }
   const marked = list.map((chip) => (namesInstanceClass(chip.text, instanceClasses) ? { ...chip, fromInstance: true } : chip));
-  const added: MatchedSelector[] = [];
-  for (const name of instanceClasses) {
-    const text = `.${name}`;
-    if (!marked.some((chip) => selectorsMatch(chip.text, text))) {
-      added.push({
-        text,
-        specificity: selectorSpecificity(text),
-        state: '',
-        simple: true,
-        key: selectorKey(text),
-        pending: true,
-        inContext: true,
-        fromComponent: false,
-        fromInstance: true,
-      });
-    }
-  }
-  const out = [...marked, ...added];
-  assert(out.length === list.length + added.length, 'withInstanceChips: every chip is kept');
-  assert(added.length <= instanceClasses.length, 'withInstanceChips: at most one chip per instance class');
-  return out;
+  assert(marked.length === list.length, 'withInstanceChips: marks chips, never adds or drops one');
+  return marked;
 }
 
 /**
