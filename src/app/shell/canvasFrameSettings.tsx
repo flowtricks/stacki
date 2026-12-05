@@ -15,7 +15,6 @@ import { can } from '../../../shared/properties/projectRoles';
 import {
   CANVAS_LIMITS,
   canvasContent,
-  frameKey,
   keyPairs,
   overridesIn,
   resolveFrame,
@@ -56,7 +55,7 @@ import { isColorField } from '../../features/props/propFieldModel';
 import type { PropsPanelProps } from '../../features/props/propsPanelTypes';
 import { richTextNodes, richTextView } from '../../features/props/richTextContent';
 import { CANVAS_FRAME_TAG, CANVAS_GROUP_TAG, canvasBoxLabel } from '../../features/preview/componentCanvas/canvasPage';
-import { partLabel } from '../../features/preview/componentCanvas/frameLabel';
+import { levelTip } from '../../features/preview/componentCanvas/frameLabel';
 import type { PropFieldAction, PropFieldExtra, PropFieldExtras, PropFieldProvenance } from '../../features/props/propFieldExtras';
 import { CanvasIcon } from '../../ui/Icons';
 import { useCurrentRole } from '../../lib/useCurrentRole';
@@ -393,18 +392,6 @@ function provenanceExtra(
 // Whether the scope's own entry holds the setting.
 function entryAt(settings: ComponentCanvas | undefined, scope: string, setting: FrameSetting): boolean {
   return resolveFrame(settings, scope).origins.get(setting) === scope;
-}
-
-// Who a value is set for, by the key of its entry as this frame meets it.
-function levelTip(source: string, frame: ModelFrame, translate: Translator): string {
-  if (source === frame.key && source !== '') {
-    return translate('componentCanvas.level.frame');
-  }
-  if (source === '') {
-    return translate('componentCanvas.level.all');
-  }
-  const named = frame.parts.filter((part) => keyPairs(source).includes(frameKey([part]))).map((part) => partLabel(part, translate));
-  return translate('componentCanvas.level.part', { part: named.join(' · ') });
 }
 
 interface Unfinished {

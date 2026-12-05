@@ -10,7 +10,9 @@
 // own parser. A harness stands in for the shell: it holds the editor's selection and the canvas state. Each commit
 // records what the DOM says (useLayoutEffect, before paint) and a MutationObserver records every element removed, so a
 // transient state or a remount between the old frame and the new one is caught. Selections cover an instance, a frame
-// box and a group box; the negative space is a selection that names nothing on the canvas.
+// box and a group box; the negative space is a selection that names nothing on the canvas. Frame settings' Apply to
+// (This frame, or All frames at the selected box's depth), its writes, the orange and blue labels, Layout on every box,
+// and no frame settings for the component itself are driven through the same exports.
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const fs = require('node:fs');
@@ -30,6 +32,9 @@ buildSync({
   stdin: {
     contents: [
       "export { useFrameFollowsEditor, frameSettingChange, resetChange, valuesChange, rootClassesChange, withSettings, arrangementChange, arrangementShown } from './src/app/state/useDesktopComponentCanvas';",
+      "export { frameLayoutTargets } from './src/features/preview/componentCanvas/ComponentCanvasPanel';",
+      "export { frameSettingsShown } from './src/features/preview/componentCanvas/componentCanvasSession';",
+      "export { boxPlaces, levelFrames, levelScope } from './src/features/preview/componentCanvas/canvasGroups';",
       "export { rootSettings } from './src/app/shell/canvasFrameSettings';",
       "export { ComponentCanvasPanel } from './src/features/preview/componentCanvas/ComponentCanvasPanel';",
       "export { noteComponentCanvas } from './src/features/preview/componentCanvas/componentCanvasSession';",
@@ -229,7 +234,13 @@ test('a selection change reaches Frame settings in the same commit, with no elem
     const before = commits.length;
     await act(async () => select(idAt(step.path)));
     const after = commits.slice(before);
-    assert.equal(after.length, 1, `${step.name}: one commit, not the selection first and the canvas a commit later`);
+    assert.ok(after.length > 0, `${step.name}: a commit`);
+    // The follow is also queued after the commit (so a rebase cannot drop it); it gives back the same state, so any
+    // commit after the first says exactly what the first did.
+    assert.ok(
+      after.every((later) => JSON.stringify(later) === JSON.stringify(after[0])),
+      `${step.name}: the first commit already says it all, not the selection first and the canvas a commit later`,
+    );
     const [commit] = after;
     assert.equal(commit.selection, step.path);
     assert.equal(commit.frame, step.frame, `${step.name}: the frame follows in that commit`);
@@ -257,7 +268,6 @@ test('a selection change reaches Frame settings in the same commit, with no elem
 // The size fields now start Fixed at the frame's drawn size and write it at the scope only: the frame's own Hug survives
 // and still wins there (frameSettingChange). Frames in scope that differ (one Hug, the others fixed) are said as they
 // are: neither choice marked, the label orange, saying the frame keeps its own value, with a Reset that gives it this one.
-// Since the one shared "Apply to", the write also takes the frame's Hug away (below).
 test('Fixed at All frames writes from the drawn size, and frames that differ are said to be Mixed', async (context) => {
   const { state: opened } = openCanvas();
   const link = opened.layout.frames[1].key;
@@ -269,7 +279,7 @@ test('Fixed at All frames writes from the drawn size, and frames that differ are
   const root = createRoot(host);
   context.after(() => act(async () => root.unmount()));
   const draw = (state) => act(async () => root.render(React.createElement(canvas.ComponentCanvasPanel, { canvas: panelControl, state })));
-  const base = { ...opened, settings, frame: link, scopes: { props: link, frame: '' } };
+  const base = { ...opened, settings, frame: link, scopes: { props: link, frame: '' }, picked: { kind: 'box' } };
   canvas.noteComponentCanvas(base);
   await draw(base);
   const width = () => host.querySelector('section[aria-label="Frame"]').querySelectorAll('.props-field')[0];
@@ -290,7 +300,7 @@ test('Fixed at All frames writes from the drawn size, and frames that differ are
   assert.match(label.className, /embed-editor_prop-orange/, 'frames that differ are said in orange');
   assert.match(
     label.getAttribute('data-tooltip'),
-    /frames here show different values\. A value set here gives them all that value\./,
+    /frames here show different values\. A value set here leaves each frame’s own value as it is\./,
     'and what a value set here does',
   );
   assert.match(
@@ -360,11 +370,12 @@ test('Layout shows direction icons, named and tipped by their words', async (con
   canvas.noteComponentCanvas({ kind: 'idle' });
 });
 
-// The owner's report: "this dropdown isn't working, it just keeps switching only the selected frame". An edit was
-// written at the chosen key alone, so a narrower setting, or one of another axis that merges later (`variant=main` over
-// `emphasis=primary`), still won on its frames. Now every frame the choice names takes the value, and no other frame
-// changes (componentCanvas.ts withSharedEdit). A frame can be given its own again afterwards. Preview values keep their
-// own rule: narrower ones survive a wider edit.
+// The owner's reports: "this dropdown isn't working, it just keeps switching only the selected frame", then "the all
+// frames option should style all those inner children unless they have an override with the this-frame option". An
+// edit at a scope reaches every frame it names except those with a value of their own, a narrower entry, which stays
+// and is said in orange (componentCanvas.ts withScopeEdit). An entry of another axis that merges later (`variant=main`
+// over `emphasis=primary`) is no choice for the frame, so the value still shows there. No frame outside the scope
+// changes. Preview values keep their own rule: narrower ones survive a wider edit.
 const STORED = (opened) => {
   const keys = opened.layout.frames.map((frame) => frame.key);
   return {
@@ -387,8 +398,12 @@ test('every scope offered reaches the frames it counts, and each of them takes a
   const frames = opened.layout.frames.map((frame) => frame.key);
   const shownBy = (file, key, setting) => canvas.resolveFrame(file.components[BUTTON], key)[setting];
   let weighed = 0;
+  const narrower = (key, scope, setting) => {
+    const from = canvas.resolveFrame(stored.components[BUTTON], key).origins.get(setting);
+    return from !== undefined && from !== scope && canvas.scopeHolds(scope, from);
+  };
   for (const frame of frames) {
-    const selected = { ...opened, settings: stored, frame };
+    const selected = { ...opened, settings: stored, frame, picked: { kind: 'box' } };
     for (const scope of canvas.sectionScopes({ ...selected, scopes: { props: frame, frame } }, 'frame', (key, values) => `${key} ${values?.count ?? ''}`)) {
       const state = { ...selected, scopes: { props: frame, frame: scope.value } };
       assert.equal(scope.hint, `componentCanvas.panel.frames ${scope.frames.length}`, 'the count is the frames it reaches');
@@ -403,7 +418,8 @@ test('every scope offered reaches the frames it counts, and each of them takes a
         const next = canvas.frameSettingChange(state, edit)(stored);
         const wanted = edit.value ?? 'hug';
         for (const key of frames) {
-          const expected = scope.frames.includes(key) ? wanted : shownBy(stored, key, setting);
+          const kept = !scope.frames.includes(key) || narrower(key, scope.value, setting);
+          const expected = kept ? shownBy(stored, key, setting) : wanted;
           assert.equal(shownBy(next, key, setting), expected, `${scope.value || 'all'} ${setting} on ${key}`);
           assert.deepEqual(canvas.resolveFrame(next.components[BUTTON], key).props, canvas.resolveFrame(stored.components[BUTTON], key).props);
         }
@@ -420,12 +436,21 @@ test('a later This-frame value wins, the shared field says so, and Reset gives t
   const frames = opened.layout.frames.map((frame) => frame.key);
   const scope = 'emphasis=primary';
   const primary = frames.filter((key) => canvas.scopeHolds(scope, key));
-  const at = (settings, chosen, frame = primary[0]) => ({ ...opened, settings, frame, scopes: { props: frame, frame: chosen } });
+  const at = (settings, chosen, frame = primary[0]) => ({ ...opened, settings, frame, scopes: { props: frame, frame: chosen }, picked: { kind: 'box' } });
   const stored = STORED(opened);
+  // A frame with its own width (frames[2], if primary) keeps it: the wider edit leaves it, and it is its override.
+  const keeps = primary.filter((key) => stored.components[BUTTON].frames[key]?.width !== undefined);
   const wide = canvas.frameSettingChange(at(stored, scope), { kind: 'field', field: 'width', value: 300 })(stored);
-  assert.deepEqual(canvas.sharedOverrides(wide.components[BUTTON], frames, scope, 'width'), []);
+  assert.deepEqual(canvas.sharedOverrides(wide.components[BUTTON], frames, scope, 'width'), keeps);
+  assert.ok(
+    primary.filter((key) => !keeps.includes(key)).every((key) => canvas.resolveFrame(wide.components[BUTTON], key).width === 300),
+    'the others show it, `variant=main`’s Hug of another axis included',
+  );
   const own = canvas.frameSettingChange(at(wide, primary[0]), { kind: 'field', field: 'width', value: 111 })(wide);
-  assert.deepEqual(canvas.sharedOverrides(own.components[BUTTON], frames, scope, 'width'), [primary[0]]);
+  assert.deepEqual(
+    canvas.sharedOverrides(own.components[BUTTON], frames, scope, 'width'),
+    [...new Set([primary[0], ...keeps])].sort((left, right) => frames.indexOf(left) - frames.indexOf(right)),
+  );
   const reset = canvas.resetChange(at(own, scope), 'frame', 'width')(own);
   assert.ok(primary.every((key) => canvas.resolveFrame(reset.components[BUTTON], key).width === 300));
   // With nothing of its own at the scope, Reset takes what narrower entries say.
@@ -437,9 +462,10 @@ test('a later This-frame value wins, the shared field says so, and Reset gives t
   assert.deepEqual(labelled.components[BUTTON].frames[frames[2]].props, { label: 'Own' });
 });
 
-// Layout under the shared choice: every group of several whose frames are all in the set; This frame has none, so no
-// control; the canvas itself is arranged only while it is selected.
-test('Layout arranges every group the chosen set holds, and is not offered where it holds none', async (context) => {
+// Layout under the shared choice: every group of several whose frames are all in the set. The owner: "the direction
+// arrows should always show on the frames": a box that holds no group of several (a frame's box) arranges the level it
+// sits in, beside its siblings.
+test('Layout arranges every group the chosen set holds, else the level the box sits in', async (context) => {
   const { state: opened } = openCanvas();
   const tree = canvas.groupFrames(opened.layout.frames);
   const reached = (scope) => new Set(opened.layout.frames.map((frame) => frame.key).filter((key) => canvas.scopeHolds(scope, key)));
@@ -459,11 +485,19 @@ test('Layout arranges every group the chosen set holds, and is not offered where
       root.render(React.createElement(canvas.ComponentCanvasPanel, { canvas: { ...control, setArrangement: (...call) => calls.push(call) }, state })),
     );
   const dropdowns = () => host.querySelectorAll('button.dd-trigger').length;
-  await draw(opened);
+  const box = { ...opened, picked: { kind: 'box' } };
+  await draw(box);
   assert.equal(dropdowns(), 1, 'one Apply to');
-  assert.equal(host.querySelector('section[aria-label="Layout"]') ?? undefined, undefined, 'This frame has nothing to arrange');
+  assert.deepEqual(canvas.frameLayoutTargets(box), ['variant=main'], 'a frame’s box arranges the group it sits in');
+  await act(async () =>
+    host
+      .querySelector('section[aria-label="Layout"]')
+      .querySelectorAll('[role="radio"]')[1]
+      .dispatchEvent(new window.MouseEvent('click', { bubbles: true })),
+  );
+  assert.deepEqual(calls.splice(0), [[['variant=main'], 'column']], 'This frame’s Layout is shown and arranges its siblings');
   const mixed = { version: 1, components: { [BUTTON]: { layouts: { 'variant=main': 'column' } } } };
-  await draw({ ...opened, settings: mixed, scopes: { ...opened.scopes, frame: '' } });
+  await draw({ ...box, settings: mixed, scopes: { ...opened.scopes, frame: '' } });
   assert.equal(dropdowns(), 1);
   const section = host.querySelector('section[aria-label="Layout"]');
   assert.equal(section.querySelector('[role="radio"][aria-checked="true"]') ?? undefined, undefined, 'groups arranged differently show no choice');
@@ -678,4 +712,105 @@ test('Backspace on a borrowed background removes it for this component, and only
   assert.equal(host.querySelector('.component-canvas-inherited').getAttribute('data-tooltip'), 'All components', 'orange says whose value it is');
   await press();
   assert.deepEqual(edits, [{ kind: 'background', value: 'transparent' }]);
+});
+
+// The owner: "when i have this frame selected, it should be just this frame. when i have all frames selected, it should
+// be this frame and all frames" at its level: All frames reaches every box at the selected box's depth, whatever group
+// each sits in, stored at the one key that reaches exactly their frames. Method: Apply to's rows for a frame's box and a
+// group's box on the Button canvas (two groups of two), then levels of an uneven tree built by hand.
+test('Apply to offers This frame and All frames at the selected box’s depth, with the frames each reaches', () => {
+  const { state: opened } = openCanvas();
+  const frames = opened.layout.frames.map((frame) => frame.key);
+  const rows = (state) =>
+    canvas.sectionScopes(state, 'frame', (key, values) => `${key} ${values?.count ?? ''}`).map((row) => [row.label, row.value, row.frames.length]);
+  const box = { ...opened, frame: frames[1], picked: { kind: 'box' } };
+  assert.deepEqual(rows(box), [
+    ['componentCanvas.panel.scope.frame ', frames[1], 1],
+    ['componentCanvas.panel.scope.all ', '', 4],
+  ]);
+  const group = { ...opened, frame: frames[0], picked: { kind: 'group', key: 'variant=main' } };
+  assert.deepEqual(rows(group), [
+    ['componentCanvas.panel.scope.frame ', 'variant=main', 2],
+    ['componentCanvas.panel.scope.all ', '', 4],
+  ]);
+  // No per-value rows in Frame settings: a value's frames are a group box, selected on its own.
+  assert.ok(rows(box).every(([label]) => !label.startsWith('componentCanvas.scope.valueFrames')));
+  // Uneven depths: a=1 holds groups of frames (depth 3), a=2 holds frames (depth 2), a=3 like a=1.
+  const leaf = (key) => ({ kind: 'frame', key, caption: [] });
+  const deep = (top) => ({
+    kind: 'group',
+    key: `a=${top}`,
+    header: [],
+    children: [1, 2].map((second) => ({
+      kind: 'group',
+      key: `a=${top}&b=${second}`,
+      header: [],
+      children: [leaf(`a=${top}&b=${second}&c=1`), leaf(`a=${top}&b=${second}&c=2`)],
+    })),
+  });
+  const shallow = { kind: 'group', key: 'a=2', header: [], children: [leaf('a=2&b=1'), leaf('a=2&b=2')] };
+  const one = canvas.boxPlaces([deep(1), shallow]);
+  const keys = one.filter((place) => place.kind === 'frame').map((place) => place.key);
+  assert.equal(canvas.levelScope(one, keys, canvas.levelFrames(one, 1)), '', 'the top level holds every frame');
+  assert.equal(canvas.levelScope(one, keys, canvas.levelFrames(one, 2)), '', 'so does the second, a=2’s frames among it');
+  assert.deepEqual(canvas.levelFrames(one, 3), ['a=1&b=1&c=1', 'a=1&b=1&c=2', 'a=1&b=2&c=1', 'a=1&b=2&c=2']);
+  assert.equal(canvas.levelScope(one, keys, canvas.levelFrames(one, 3)), 'a=1', 'the third is a=1’s alone: its key');
+  const two = canvas.boxPlaces([deep(1), shallow, deep(3)]);
+  const all = two.filter((place) => place.kind === 'frame').map((place) => place.key);
+  assert.equal(canvas.levelScope(two, all, canvas.levelFrames(two, 3)), undefined, 'two branches: no one key, so no All frames');
+  assert.deepEqual(
+    one.filter((place) => place.depth === 3).map((place) => place.around),
+    ['a=1&b=1', 'a=1&b=1', 'a=1&b=2', 'a=1&b=2'],
+    'a frame’s box sits in its group of several',
+  );
+});
+
+// The owner: "when i select the actual component itself, it shouldn't allow frame controls like bg color or width or
+// alignment". Frame settings are a box's and the canvas root's; the component's are its props.
+test('the component itself selected offers no frame settings and writes none', () => {
+  const { state: opened } = openCanvas();
+  assert.equal(canvas.frameSettingsShown(opened), false, 'the canvas opens on the component');
+  assert.equal(canvas.frameSettingChange(opened, { kind: 'field', field: 'width', value: 300 }), undefined, 'a size is not written');
+  assert.equal(canvas.frameSettingChange(opened, { kind: 'background', value: 'red' }), undefined, 'nor a background');
+  for (const picked of [{ kind: 'box' }, { kind: 'group', key: 'variant=main' }]) {
+    const state = { ...opened, picked };
+    assert.equal(canvas.frameSettingsShown(state), true, `${picked.kind}: a box has frame settings`);
+    assert.notEqual(canvas.frameSettingChange(state, { kind: 'field', field: 'width', value: 300 }), undefined);
+  }
+  assert.equal(canvas.frameSettingsShown({ ...opened, subject: 'root' }), true, 'the canvas root has its own');
+});
+
+// The Style panel's colours: at This frame, a value All frames gives is orange (inherited, its tip saying where it is
+// set); one set at This frame is blue. At All frames, a frame keeping its own makes the label orange with a Reset.
+test('Frame settings labels say set here in blue and set at All frames in orange', async (context) => {
+  const { state: opened } = openCanvas();
+  const frames = opened.layout.frames.map((frame) => frame.key);
+  const host = document.createElement('div');
+  document.body.append(host);
+  const root = createRoot(host);
+  context.after(() => act(async () => root.unmount()));
+  const label = async (frames$, scope) => {
+    const state = {
+      ...opened,
+      frame: frames[0],
+      picked: { kind: 'box' },
+      settings: { version: 1, components: { [BUTTON]: { frames: frames$ } } },
+      scopes: { props: frames[0], frame: scope },
+    };
+    canvas.noteComponentCanvas(state);
+    await act(async () => root.render(React.createElement(canvas.ComponentCanvasPanel, { canvas: control, state })));
+    const width = host.querySelector('section[aria-label="Frame"] .prop-label');
+    return {
+      tone: /prop-orange/.test(width.className) ? 'orange' : /\bset\b/.test(width.className) ? 'blue' : 'plain',
+      tip: width.getAttribute('data-tooltip'),
+    };
+  };
+  assert.deepEqual(await label({ '': { width: 300 } }, frames[0]), { tone: 'orange', tip: 'Set for all frames' }, 'inherited from All frames');
+  assert.equal((await label({ '': { width: 300 }, [frames[0]]: { width: 120 } }, frames[0])).tone, 'blue', 'its own value');
+  assert.equal((await label({ '': { width: 300 } }, '')).tone, 'blue', 'set at All frames');
+  const kept = await label({ '': { width: 300 }, [frames[1]]: { width: 120 } }, '');
+  assert.equal(kept.tone, 'orange', 'a frame keeps its own');
+  assert.match(kept.tip, /1 frame here keeps its own value\. Reset to give it this one\./);
+  assert.equal((await label({}, frames[0])).tone, 'plain', 'nothing set anywhere');
+  canvas.noteComponentCanvas({ kind: 'idle' });
 });

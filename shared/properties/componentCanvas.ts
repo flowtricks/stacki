@@ -1126,6 +1126,40 @@ export function withSharedEdit(file: ComponentCanvasFile, component: string, sco
   return result;
 }
 
+/**
+ * The file with one setting given at `scope`, as Frame settings writes it: the frames the scope reaches show the value,
+ * except those an entry narrower than the scope gives a value of their own (a This-frame value under All frames, a
+ * frame's own under its group's). Those keep it, and are the scope's overrides (overridesIn): the field says so and its
+ * Reset gives them the scope's value (withSharedEdit). Why not withSharedEdit for every edit: an All-frames edit took
+ * away each frame's own value, so a frame could never keep one while the rest changed. A frame won by an entry of
+ * another axis (`reverse=true` over `variant=columns`), which is no narrower and also reaches frames outside the scope,
+ * is made to show the value where the two meet, as withSharedEdit does, since that entry is no choice for this frame.
+ */
+export function withScopeEdit(file: ComponentCanvasFile, component: string, scope: string, edit: SharedEdit, frames: readonly string[]): ComponentCanvasFile {
+  assert(frames.length <= CANVAS_LIMITS.framesMax, 'A canvas has a bounded number of frames');
+  const setting: SharedSetting = edit.kind === 'field' ? edit.field : 'background';
+  const written = withFrameEdit(file, component, scope, edit);
+  if (edit.value === undefined) {
+    return written;
+  }
+  const value = written.components[component]?.frames?.[scope]?.[setting];
+  assert(value !== undefined, 'The scope holds the value it was given');
+  const narrower = (frame: string, settings: ComponentCanvas | undefined): boolean => {
+    const from = resolveFrame(settings, frame).origins.get(setting);
+    return from !== undefined && from !== scope && scopeHolds(scope, from);
+  };
+  const reached = frames.filter((frame) => scopeHolds(scope, frame) && !narrower(frame, written.components[component]));
+  const result = reached.reduce((next, frame) => withValueOn(next, component, { scope, frame, edit, value }), written);
+  const settled = result.components[component];
+  for (const frame of frames.filter((key) => scopeHolds(scope, key))) {
+    if (narrower(frame, settled)) {
+      continue; // An override: the frame's own value, kept.
+    }
+    assert(resolveFrame(settled, frame)[setting] === value, 'Every frame in scope without its own value shows the value');
+  }
+  return result;
+}
+
 // One frame in scope made to show the value: while another entry wins on it, the value is written at the scope's pairs
 // and that entry's together. Each round's key holds more pairs than the winner, so the frame's pairs bound the rounds.
 function withValueOn(
