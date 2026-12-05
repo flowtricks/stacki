@@ -271,8 +271,14 @@ function useRepositoryActions(props: RepositoryProps, state: ActionState, commit
     deleteBranch,
     createBranch: (branch: string) => createNamedBranch(props, state, branch),
     parkThenSwitch: (branch: string) => parkAndSwitch(props, branch),
-    commitThenSwitch: (branch: string, message: string) =>
-      commitAndSwitch(props, branch, buildCommitSubject(message, commitTypeConvention(commitType), message)),
+    commitThenSwitch: async (branch: string, message: string) => {
+      const done = await commitAndSwitch(props, branch, buildCommitSubject(message, commitTypeConvention(commitType), message));
+      // The type described that commit, as it does from the panel's own Commit button.
+      if (done) {
+        commitType.resetForNextCommit();
+      }
+      return done;
+    },
   } as const;
 }
 

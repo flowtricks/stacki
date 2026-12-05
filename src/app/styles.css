@@ -11282,9 +11282,10 @@ viewBox='0 0 16 16' fill='none' stroke='%23999999' stroke-width='1.5'%3E\
   flex: none;
 }
 
-/* The optional commit type sits under the full-width message, with its scope
-   and breaking toggle beside it once a type is picked. With no type the picker
-   fills the row; with one it stays narrow so the scope has room. */
+/* The optional commit type sits under the full-width message and fills its row.
+   Once a type is picked, the scope and breaking switch take the next row: the
+   panel is too narrow to fit a readable scope beside the picker, and with no
+   type neither field means anything, so the default form stays one row. */
 .git-commit-type-row {
   display: flex;
   align-items: center;
@@ -11295,17 +11296,18 @@ viewBox='0 0 16 16' fill='none' stroke='%23999999' stroke-width='1.5'%3E\
   flex: 1;
   min-width: 0;
 }
-.git-commit-type-row > .git-commit-type:not(:only-child) {
-  flex: none;
-  width: 92px;
+.git-commit-details-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
 }
-.git-commit-type-row > .git-commit-scope {
+.git-commit-details-row > .git-commit-scope {
   flex: 1;
   min-width: 0;
 }
-.git-commit-type-row > .check-row {
+.git-commit-details-row > .git-commit-breaking {
   flex: none;
-  margin: 0;
 }
 /* A refused scope or branch name takes the error look: a fill, never a border. The reason arrives as a toast. */
 .git-commit-scope[aria-invalid='true'],

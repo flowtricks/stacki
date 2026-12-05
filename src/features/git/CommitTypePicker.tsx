@@ -1,9 +1,12 @@
-// The Git panel's optional commit type: a type picker beside the message, a
-// scope field and a breaking toggle once a type is picked, and the subject the
-// commit will carry. With no type (the default) nothing is added to what the
-// person types, and the preview stays hidden because it would only repeat it.
+// The Git panel's optional commit type: a type picker under the message, a
+// scope field and a breaking switch on their own row once a type is picked, and
+// the subject the commit will carry. With no type (the default) nothing is added
+// to what the person types, and the preview stays hidden because it would only
+// repeat it. A type describes one commit, so a successful commit sets it back to
+// none, like the message, scope and breaking mark.
 import { useState } from 'react';
 import Dropdown, { type DropdownOption } from '../../ui/Dropdown';
+import { SwitchRow } from '../../ui/Switch';
 import { CodeInline } from '../../ui/CodeBlock';
 import { ErrorToast } from '../../ui/ErrorToast';
 import { useSettledMessage } from '../../ui/useSettledMessage';
@@ -83,11 +86,11 @@ export interface CommitTypeControl {
   readonly setType: (type: CommitTypeName | undefined) => void;
   readonly setScopeText: (text: string) => void;
   readonly setBreaking: (breaking: boolean) => void;
-  /** After a commit: the scope and breaking mark described that commit, the type is the habit. */
+  /** After a successful commit: the type, scope and breaking mark described that commit, so the next one starts with none. */
   readonly resetForNextCommit: () => void;
 }
 
-/** The commit type for one project, starting from the type this person last picked there. */
+/** The commit type for one project, starting from a type picked there and not yet committed. */
 export function useCommitType(project: { readonly path: string; readonly name: string }): CommitTypeControl {
   const translate = useTranslate();
   const projectKey = commitTypeProjectKey(project);
@@ -99,25 +102,24 @@ export function useCommitType(project: { readonly path: string; readonly name: s
   if (choice.projectKey !== projectKey) {
     setChoice({ projectKey, type });
   }
+  const setType = (next: CommitTypeName | undefined): void => {
+    setChoice({ projectKey, type: next });
+    saveCommitType(projectKey, next);
+    if (next === undefined) {
+      setScopeText('');
+      setBreaking(false);
+    }
+  };
   return {
     type,
     scopeText,
     breaking,
     state: commitTypeState({ type, scopeText, breaking }, translate),
-    setType: (next) => {
-      setChoice({ projectKey, type: next });
-      saveCommitType(projectKey, next);
-      if (next === undefined) {
-        setScopeText('');
-        setBreaking(false);
-      }
-    },
+    setType,
     setScopeText,
     setBreaking,
-    resetForNextCommit: () => {
-      setScopeText('');
-      setBreaking(false);
-    },
+    // The stored choice is cleared too, so reopening the panel does not bring back the type that was just used.
+    resetForNextCommit: () => setType(undefined),
   };
 }
 
@@ -177,7 +179,12 @@ export function CommitTypeSelect({ control, disabled }: { readonly control: Comm
   );
 }
 
-/** The scope and breaking toggle, beside the type, shown only once a type is picked. */
+/**
+ * The scope and breaking switch, on their own row under the type, shown only
+ * once a type is picked: neither means anything without one, so the default
+ * form stays a single compact row. The row of its own gives the scope the
+ * panel's full width, which the narrow panel cannot spare beside the picker.
+ */
 export function CommitTypeDetails({ control, disabled }: { readonly control: CommitTypeControl; readonly disabled: boolean }) {
   const translate = useTranslate();
   if (control.type === undefined) {
@@ -185,7 +192,7 @@ export function CommitTypeDetails({ control, disabled }: { readonly control: Com
   }
   const invalid = control.state.kind === 'invalid';
   return (
-    <>
+    <div className="git-commit-details-row">
       <input
         className="git-commit-scope"
         placeholder={translate('git.type.scopePlaceholder')}
@@ -196,11 +203,15 @@ export function CommitTypeDetails({ control, disabled }: { readonly control: Com
         value={control.scopeText}
         onChange={(event) => control.setScopeText(event.target.value)}
       />
-      <label className="check-row" data-tooltip={translate('git.type.breakingHint')}>
-        <input type="checkbox" checked={control.breaking} disabled={disabled} onChange={(event) => control.setBreaking(event.target.checked)} />
-        {translate('git.type.breaking')}
-      </label>
-    </>
+      <span className="git-commit-breaking" data-tooltip={translate('git.type.breakingHint')}>
+        <SwitchRow
+          label={translate('git.type.breaking')}
+          checked={control.breaking}
+          disabled={disabled}
+          onToggle={() => control.setBreaking(!control.breaking)}
+        />
+      </span>
+    </div>
   );
 }
 

@@ -185,11 +185,11 @@ function CommitControls({
             }
           }}
         />
-        {/* The message keeps the full width; the optional type and its scope share the row beneath. */}
+        {/* The message keeps the full width; the optional type takes the row beneath, and its scope and breaking switch the next. */}
         <div className="git-commit-type-row">
           <CommitTypeSelect control={commitType} disabled={working} />
-          <CommitTypeDetails control={commitType} disabled={working} />
         </div>
+        <CommitTypeDetails control={commitType} disabled={working} />
         <CommitTypeScopeError control={commitType} />
         <CommitSubjectPreview subject={subject} convention={commitType.state.kind === 'ready' ? commitType.state.convention : undefined} />
         <div className="git-commit-action-row">
