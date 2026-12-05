@@ -4306,6 +4306,12 @@
       "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
     },
     {
+      "kind": "outside-world",
+      "bound": "KEY_PRESS_LIMITS.nameCharsMax",
+      "files": ["shared/properties/keyPress.ts"],
+      "reason": "A key press's key and code are names the browser defines (KeyboardEvent key and code values such as ArrowRight or NumpadDecimal, all far under 32 units); a press forwarded from a frame is untrusted input, never the person's content."
+    },
+    {
       "kind": "pending",
       "bound": "KIT_MENU_ITEMS_MAX",
       "files": ["src/features/apps/uiKit/KitMenu.tsx", "src/features/apps/uiKit/kitElements.tsx"],

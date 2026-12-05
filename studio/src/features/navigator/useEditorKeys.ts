@@ -3,6 +3,7 @@ import { copyNode, pasteNode } from './clipboard';
 import { getStudioRole } from '../roles/roleStore';
 import { readOnlyEditor, type EditorPart } from '../../../vendor/stacki/shared/properties/projectRoles';
 import { menuPasteClaimed } from '../../../vendor/stacki/src/ui/menuPasteClaim';
+import { historyStepOfPress } from '../../../vendor/stacki/shared/properties/keyPress';
 import type { SharedDocument } from '../collaboration/useDocument';
 import type { TreeAction } from '../source/source';
 import type { Component } from '../project/projectClient';
@@ -45,13 +46,15 @@ export function useEditorKeys(
       }
       const primary = event.metaKey || event.ctrlKey;
       const value = event.key.toLowerCase();
-      if (primary && (value === 'z' || value === 'y')) {
+      // Named by Desktop's one rule (keyPress.ts), which app frames share: German Ctrl+Z undoes, Ctrl+Я too.
+      const step = historyStepOfPress(event);
+      if (step !== undefined) {
         event.preventDefault();
         // A read only role has made no change to take back.
         if (readOnlyEditor(getStudioRole().editorOff)) {
           return;
         }
-        stepHistory(document, event.shiftKey || value === 'y' ? 'redo' : 'undo', report);
+        stepHistory(document, step, report);
         return;
       }
       if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable=true], .cm-editor')) {

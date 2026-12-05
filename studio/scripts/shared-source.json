@@ -1641,6 +1641,7 @@
     "shared/properties/i18n/messages/zhTW/workspace.ts",
     "shared/properties/i18n/referencedError.ts",
     "shared/properties/instructions.ts",
+    "shared/properties/keyPress.ts",
     "shared/properties/lengthUnit.ts",
     "shared/properties/linkPreview.ts",
     "shared/properties/safeFetch/contentKinds.ts",

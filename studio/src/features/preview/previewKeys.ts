@@ -1,6 +1,7 @@
 import { record } from '../../shared/validation';
 import { railActionOf } from '../../../vendor/stacki/src/app/railShortcuts';
 import { isReservedShortcut, shortcutOfPress } from '../../../vendor/stacki/shared/properties/appShortcuts';
+import { historyStepOfPress, parseKeyPress, type HistoryStep } from '../../../vendor/stacki/shared/properties/keyPress';
 const keys = new Set([
   'z',
   'y',
@@ -124,14 +125,18 @@ export function forwardPreviewKeys(post: (message: unknown) => void, interactive
     if (DEVICE_KEY.test(event.key)) {
       return; // Forwarded above.
     }
-    const insert = (event.metaKey || event.ctrlKey) && ['f', 'e'].includes(event.key.toLowerCase());
+    // Undo and redo are named by the editor's one rule (keyPress.ts) and replayed as the letter it read:
+    // German Ctrl+Z types z on KeyY, Russian Ctrl+Я types я on KeyZ, and both undo, as in Desktop's canvas.
+    const step = historyStepOfPress(event);
+    const key = step === undefined ? event.key : historyLetter(step, event.shiftKey);
+    const insert = (event.metaKey || event.ctrlKey) && ['f', 'e'].includes(key.toLowerCase());
     if (
       event.defaultPrevented ||
       event.isComposing ||
       (event.target instanceof Element && event.target.closest('#studio-live-cursors')) ||
       interactive() ||
-      !keys.has(event.key.toLowerCase()) ||
-      (['f', 'e'].includes(event.key.toLowerCase()) && !insert) ||
+      !keys.has(key.toLowerCase()) ||
+      (['f', 'e'].includes(key.toLowerCase()) && !insert) ||
       event.altKey ||
       (!insert && event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable=true], [contenteditable=plaintext-only]'))
     ) {
@@ -140,12 +145,20 @@ export function forwardPreviewKeys(post: (message: unknown) => void, interactive
     event.preventDefault();
     post({
       type: 'studio:key',
-      key: event.key,
+      key,
       ctrlKey: event.ctrlKey,
       metaKey: event.metaKey,
       shiftKey: event.shiftKey,
     });
   });
+}
+// The letter a history step is replayed as, which the editor's listener names back to the same step: Mod+Z and
+// Mod+Shift+Z are z, Mod+Y is y.
+function historyLetter(step: HistoryStep, shift: boolean): string {
+  if (step === 'redo') {
+    return shift ? 'z' : 'y';
+  }
+  return 'z';
 }
 function isPanelChord(event: Pick<KeyboardEvent, 'altKey' | 'shiftKey' | 'metaKey' | 'ctrlKey' | 'key' | 'code'>): boolean {
   return event.altKey && railActionOf(event) !== undefined;
@@ -156,15 +169,21 @@ export function receivePreviewKey(input: unknown) {
     receivePanelChord(value);
     return;
   }
-  if (typeof value['key'] !== 'string' || !keys.has(value['key'].toLowerCase())) {
+  // The frame's message is a press from outside the editor: parsed, and a malformed one dropped.
+  const parsed = parseKeyPress(value);
+  if (!parsed.ok) {
+    return;
+  }
+  const press = parsed.value;
+  if (!keys.has(press.key.toLowerCase())) {
     return;
   }
   window.dispatchEvent(
     new KeyboardEvent('keydown', {
-      key: value['key'],
-      ctrlKey: value['ctrlKey'] === true,
-      metaKey: value['metaKey'] === true,
-      shiftKey: value['shiftKey'] === true,
+      key: press.key,
+      ctrlKey: press.ctrlKey,
+      metaKey: press.metaKey,
+      shiftKey: press.shiftKey,
       cancelable: true,
     }),
   );

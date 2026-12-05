@@ -13,6 +13,7 @@ import { type AppliedEdit, type PageOrigin } from '../../editor/pageEdits';
 import type { RejectionReason } from '../../../shared/engine/intent';
 import { templateCodeNames } from '../../editor/templateCodeRow';
 import { assert } from '../../../shared/core/assert';
+import { historyStepOfPress } from '../../../shared/properties/keyPress';
 import { type InsertPlace, insertGesture } from '../../editor/editGestures';
 import type { PageEditError, PageEdited } from '../../../shared/ipc/pageSave';
 import { loopVarsAt, strippedBindings } from '../../editor/loopBindings';
@@ -73,13 +74,15 @@ export function handleAppKeyDown(event: KeyboardEvent, keys: AppKeys): void {
   handleSelectionKey(event, keys);
 }
 
-// ⌘Z undoes, ⇧⌘Z / ⌘Y redoes. True when the key was one of those.
+// ⌘Z undoes, ⇧⌘Z / ⌘Y redoes. True when the key was one of those. The press is
+// named by the rule app frames use too (shared/properties/keyPress.ts), so
+// German Ctrl+Z, the key that types z, undoes here and in an app alike.
 export function handleHistoryKey(event: KeyboardEvent, keys: AppKeys): boolean {
-  const mod = event.metaKey || event.ctrlKey;
+  const step = historyStepOfPress(event);
   // Handled before the CMS check below and without requiring an open page:
   // the stack also holds CSS, CMS and asset changes, which are undoable from
   // anywhere.
-  if (mod && (event.key.toLowerCase() === 'z' || event.key.toLowerCase() === 'y')) {
+  if (step !== undefined) {
     // A field that answered the key itself (the token field, a code editor)
     // has undone its own typing; undoing a page step as well would take two.
     if (event.defaultPrevented) {
@@ -93,7 +96,7 @@ export function handleHistoryKey(event: KeyboardEvent, keys: AppKeys): boolean {
       return true;
     }
     const history = keys.historyRef.current;
-    const wantsRedo = event.key.toLowerCase() === 'y' || event.shiftKey;
+    const wantsRedo = step === 'redo';
     if (!(wantsRedo ? history.future : history.past).length) {
       return true;
     } // let the field's own undo have it

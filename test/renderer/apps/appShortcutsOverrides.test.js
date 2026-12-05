@@ -189,6 +189,42 @@ test('the SDK forwards each editor shortcut once, and leaves text fields and opt
   sdk.stop();
 });
 
+// flowtricks/stacki-releases#6: the SDK names a press with the editor's own rule
+// (shared/properties/keyPress.ts), so the key that types z undoes on every layout.
+test('the SDK reads the printed letter: German Ctrl+Z undoes, Ctrl+Y redoes, AZERTY claims follow the keycaps', async () => {
+  const sdk = sdkFrame();
+  const body = sdk.child.document.body;
+  await settle();
+  sdk.posts.length = 0;
+  sdk.press(body, { key: 'z', code: 'KeyY', ctrlKey: true }); // German QWERTZ Ctrl+Z
+  sdk.press(body, { key: 'y', code: 'KeyZ', ctrlKey: true }); // German QWERTZ Ctrl+Y
+  sdk.press(body, { key: 'Z', code: 'KeyY', ctrlKey: true, shiftKey: true }); // German QWERTZ Ctrl+Shift+Z
+  sdk.press(body, { key: 'я', code: 'KeyZ', ctrlKey: true }); // Russian Ctrl+Я, by position
+  sdk.press(body, { key: 'z', code: 'KeyW', metaKey: true }); // French AZERTY ⌘Z
+  sdk.press(body, { key: ';', code: 'KeyZ', ctrlKey: true }); // Dvorak Ctrl+; is no undo
+  await settle();
+  assert.deepEqual(
+    sdk.posts.filter((post) => post.method === 'shortcuts.run').map((post) => post.params.shortcut),
+    ['undo', 'redo', 'redo', 'undo', 'undo'],
+  );
+  const pressed = [];
+  sdk.child.stacki.on('shortcut.press', (data) => pressed.push(data.shortcut));
+  const claiming = sdk.child.stacki.shortcuts.claim(['mod+a', 'mod+w']);
+  await settle();
+  const request = sdk.posts.find((post) => post.method === 'shortcuts.claim');
+  sdk.answer(request.id, { shortcuts: ['Mod+A', 'Mod+W'] });
+  await claiming;
+  sdk.press(body, { key: 'a', code: 'KeyQ', ctrlKey: true }); // AZERTY: the key printed A
+  sdk.press(body, { key: 'q', code: 'KeyA', ctrlKey: true }); // AZERTY: the key printed Q, unclaimed
+  sdk.press(body, { key: 'w', code: 'KeyZ', ctrlKey: true }); // AZERTY: the key printed W
+  // The reserved range still reads the digit key, though AZERTY's digit row types symbols.
+  sdk.press(body, { key: '1', code: 'Digit1', ctrlKey: true, altKey: true, shiftKey: true });
+  await settle();
+  assert.deepEqual(pressed, ['Mod+A', 'Mod+W']);
+  assert.ok(sdk.posts.some((post) => post.method === 'commands.trigger' && post.params.shortcut === 'Mod+Alt+Shift+1'));
+  sdk.stop();
+});
+
 test('a claim keeps the key in the app, heard as shortcut.press; a reserved key runs a command', async () => {
   const sdk = sdkFrame();
   const body = sdk.child.document.body;

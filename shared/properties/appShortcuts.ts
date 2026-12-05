@@ -17,6 +17,10 @@
 import { assert } from '../core/assert';
 import { record, text } from '../core/boundary';
 import { toArray } from '../core/record';
+import { HISTORY_SHORTCUTS, shortcutOfPress, type KeyPress } from './keyPress';
+
+// A press is named by keyPress.ts, the one rule the editor and the SDK share.
+export { shortcutOfPress };
 
 export const APP_SHORTCUT_LIMITS = {
   /** Shortcuts one app may claim while it has focus. */
@@ -37,9 +41,7 @@ export type AppShortcut = (typeof APP_SHORTCUTS)[number];
 
 /** Each forwarded key, as canonical text, and what it asks Stacki for. The SDK is generated from this table. */
 export const APP_FORWARDED_KEYS: Readonly<Record<string, AppShortcut>> = {
-  'Mod+Z': 'undo',
-  'Mod+Shift+Z': 'redo',
-  'Mod+Y': 'redo',
+  ...HISTORY_SHORTCUTS,
   'Mod+S': 'save',
   'Mod+E': 'palette',
   Escape: 'escape',
@@ -69,39 +71,8 @@ export type AppReservedShortcut = (typeof APP_RESERVED_SHORTCUTS)[number];
 const NAMED_KEYS = ['Escape', 'Enter', 'Backspace', 'Delete', 'Tab', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'] as const;
 const MODIFIERS = ['Mod', 'Alt', 'Shift'] as const;
 
-/** A key press, as a KeyboardEvent carries it. */
-export interface AppKeyPress {
-  readonly key: string;
-  readonly code: string;
-  readonly metaKey: boolean;
-  readonly ctrlKey: boolean;
-  readonly altKey: boolean;
-  readonly shiftKey: boolean;
-}
-
-/**
- * A press as canonical text, or undefined for a key no shortcut uses (a bare
- * modifier, punctuation). Letters and digits are read from the physical key
- * (`code`), so Shift+1 is `Shift+1` and not `!`, and ⌥ cannot turn K into ˚.
- */
-export function shortcutOfPress(press: AppKeyPress): string | undefined {
-  const key = keyOfPress(press);
-  if (key === undefined) {
-    return undefined;
-  }
-  const parts: string[] = [];
-  if (press.metaKey || press.ctrlKey) {
-    parts.push('Mod');
-  }
-  if (press.altKey) {
-    parts.push('Alt');
-  }
-  if (press.shiftKey) {
-    parts.push('Shift');
-  }
-  parts.push(key);
-  return parts.join('+');
-}
+/** A key press, as a KeyboardEvent carries it (keyPress.ts). */
+export type AppKeyPress = KeyPress;
 
 /** The editor shortcut a press asks Stacki for, or undefined. */
 export function forwardedShortcutOf(press: AppKeyPress): AppShortcut | undefined {
@@ -226,24 +197,4 @@ export function shortcutLabel(shortcut: string, platform: 'mac' | 'other'): stri
     return parts.map((part) => symbols[part] ?? part).join('');
   }
   return parts.map((part) => (part === 'Mod' ? 'Ctrl' : part)).join('+');
-}
-
-function keyOfPress(press: AppKeyPress): string | undefined {
-  const letter = /^Key([A-Z])$/.exec(press.code);
-  if (letter?.[1] !== undefined) {
-    return letter[1];
-  }
-  const digit = /^(?:Digit|Numpad)([0-9])$/.exec(press.code);
-  if (digit?.[1] !== undefined) {
-    return digit[1];
-  }
-  if (press.key === ' ') {
-    return 'Space'; // i18n-ignore: key name, shown like Cmd and Esc, which stay English.
-  }
-  const named = NAMED_KEYS.find((name) => name === press.key);
-  if (named !== undefined) {
-    return named;
-  }
-  // A press without a physical code (a synthetic event): its letter or digit, as typed.
-  return /^[A-Za-z0-9]$/.test(press.key) ? press.key.toUpperCase() : undefined;
 }

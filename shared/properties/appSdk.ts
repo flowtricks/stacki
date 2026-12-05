@@ -9,6 +9,7 @@
 import { assert } from '../core/assert';
 import { APP_API_VERSION, APP_METHOD_NAMES, APP_RPC_LIMITS } from './appsRpc';
 import { APP_FORWARDED_KEYS, APP_RESERVED_SHORTCUTS } from './appShortcuts';
+import { shortcutOfPress } from './keyPress';
 
 /** `stacki.selection.get()` and friends, from `selection.get` and the rest of the method table. */
 function namespaces(): Readonly<Record<string, readonly string[]>> {
@@ -44,6 +45,10 @@ export function appSdkSource(): string {
   const groups = JSON.stringify(grouped);
   const forwarded = JSON.stringify(APP_FORWARDED_KEYS);
   const reserved = JSON.stringify(APP_RESERVED_SHORTCUTS);
+  // The SDK names a press with the editor's own function, its source written in,
+  // so an app frame and the canvas cannot read one key two ways (keyPress.ts).
+  const pressShortcut = shortcutOfPress.toString();
+  assert(pressShortcut.startsWith('function'), 'shortcutOfPress is a plain function the SDK can embed');
   const source = `/* Stacki app SDK, API version ${APP_API_VERSION}. Served by Stacki; see docs/apps.md. */
 (function () {
   'use strict';
@@ -114,31 +119,15 @@ export function appSdkSource(): string {
   // whose own undo is the typing's. Shortcuts are canonical text, as
   // shared/properties/appShortcuts.ts writes them.
   var claims = new Set();
-  var NAMED = ['Escape', 'Enter', 'Backspace', 'Delete', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
   function editableTarget(target) {
     if (!target || typeof target.closest !== 'function') { return false; }
     return target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])') !== null;
   }
-  function keyOf(event) {
-    var code = typeof event.code === 'string' ? event.code : '';
-    var letter = /^Key([A-Z])$/.exec(code);
-    if (letter) { return letter[1]; }
-    var digit = /^(?:Digit|Numpad)([0-9])$/.exec(code);
-    if (digit) { return digit[1]; }
-    if (event.key === ' ') { return 'Space'; }
-    if (NAMED.indexOf(event.key) >= 0) { return event.key; }
-    return /^[A-Za-z0-9]$/.test(event.key) ? event.key.toUpperCase() : undefined;
-  }
+  // shared/properties/keyPress.ts shortcutOfPress, as the editor runs it.
+  var shortcutOfPress = (${pressShortcut});
   function shortcutOf(event) {
-    if (typeof event.key !== 'string') { return undefined; }
-    var key = keyOf(event);
-    if (key === undefined) { return undefined; }
-    var parts = [];
-    if (event.metaKey || event.ctrlKey) { parts.push('Mod'); }
-    if (event.altKey) { parts.push('Alt'); }
-    if (event.shiftKey) { parts.push('Shift'); }
-    parts.push(key);
-    return parts.join('+');
+    if (typeof event.key !== 'string' || typeof event.code !== 'string') { return undefined; }
+    return shortcutOfPress(event);
   }
   window.addEventListener('keydown', function (event) {
     var shortcut = shortcutOf(event);
