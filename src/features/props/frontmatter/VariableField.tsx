@@ -55,6 +55,10 @@ export default function VariableField(props: VariableFieldProps) {
       );
     case 'object':
       return <ObjectField value={props.source} onChange={(text) => props.onChange(text)} />;
+    case 'reference':
+    case 'expression':
+      // A cell is only ever a record's field (staticValue.ts), and a list of records is drawn by RecordsField.
+      return <CodeInline text={props.source} language="typescript" className="fm-value-null" />;
     default: {
       const exhaustive: never = value;
       return exhaustive;

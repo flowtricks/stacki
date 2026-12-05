@@ -1,7 +1,8 @@
 // The Variables section: every top-level `const`, `let` and `var` of the frontmatter, one row each with its type's
 // icon and its name. A simple value is edited on its own row (words, a number, a switch at the row's end; code shows
 // its expression); a list or an object is a disclosure, closed at first with what it holds summed up ("5 items"),
-// open to edit its items. Whether each is open is kept for the session, per page; a variable added here opens. Rename renames every read; Delete asks
+// open to edit its items. A list of records (objects) is edited as rows of fields (RecordsField.tsx), where a field
+// that reads a name or holds code is one cell of its own, never a reason to show the whole list as code. Whether each is open is kept for the session, per page; a variable added here opens. Rename renames every read; Delete asks
 // first; a move is refused when a declaration would come before something it reads (reorderStatement.ts). Add
 // variable writes a new `const` of the kind chosen, with a name nothing on the page uses.
 import { useEffect, useRef, useState } from 'react';
@@ -21,6 +22,9 @@ import type { MessageKey } from '../../../lib/i18n/localeContext';
 import ManagedRow from './ManagedRow';
 import ManagedSection from './ManagedSection';
 import VariableField from './VariableField';
+import RecordsField from './RecordsField';
+import { scopeNamesFor } from './recordScope';
+import { readRecords } from '../../../../shared/engine/frontmatterManager/recordsModel';
 import { askDelete } from './deleteConsent';
 import { applyOperation, type Acting } from './importOperations';
 import type { FrontmatterManagerHost } from './managerHost';
@@ -270,16 +274,28 @@ export default function VariablesSection(props: {
             rename,
             removal,
           ];
-          const field = (
-            <VariableField
-              variable={variable}
-              source={valueSource}
-              projectPath={props.projectPath}
-              filePath={props.filePath}
-              disabled={!editable}
-              onChange={(text) => applyOperation(acting, { kind: 'value', name: variable.name, text })}
-            />
-          );
+          const records = variable.value.kind === 'data' ? readRecords(variable.value.value) : undefined;
+          const field =
+            records?.ok === true ? (
+              <RecordsField
+                records={records.value}
+                place={{ text: source.slice(records.value.list.span.from, records.value.list.span.to), from: records.value.list.span.from }}
+                names={scopeNamesFor(inventory, variable.name)}
+                host={host}
+                label={variable.name}
+                disabled={!editable}
+                onChange={(text) => applyOperation(acting, { kind: 'value', name: variable.name, text })}
+              />
+            ) : (
+              <VariableField
+                variable={variable}
+                source={valueSource}
+                projectPath={props.projectPath}
+                filePath={props.filePath}
+                disabled={!editable}
+                onChange={(text) => applyOperation(acting, { kind: 'value', name: variable.name, text })}
+              />
+            );
           const summary = summaryOf(variable, translate);
           if (summary === undefined) {
             // A simple value is edited on the row itself, at its end.
@@ -476,6 +492,12 @@ function VariableIcon({ variable }: { readonly variable: ManagedVariable }) {
       return <KindIcon kind="object" />;
     case 'null': {
       const Icon = CHIP_KIND_ICONS.empty;
+      return <Icon size={12} />;
+    }
+    case 'reference':
+    case 'expression': {
+      // Only a record's field is a cell (staticValue.ts); a variable's own value never is.
+      const Icon = CHIP_KIND_ICONS.expression;
       return <Icon size={12} />;
     }
     default: {
