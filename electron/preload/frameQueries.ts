@@ -43,6 +43,8 @@ import {
 import { ownClasses, resetThinCache } from './frameMeasure';
 import { forgetReportedKeys, paintOpened, scrollPathIntoView, sendClasses, sendRects, sendRendered } from './frameReports';
 import { answerClickQuery, enterDesignMode, nodeAtPoint, startOutlines } from './frameTargets';
+import { setWordHolders } from './frameUnionTarget';
+import { LIMITS } from '../../shared/core/limits';
 import { installCanvasDrag, receiveDragMessage } from './frameDrag';
 
 // Nodes that put nothing on the page: a component that returns null for the
@@ -444,6 +446,10 @@ const computeProperties = (element: Element, props: unknown[]): Record<string, s
 
 const track = (data: Record<string, unknown>, paths: unknown[]) => {
   enterDesignMode();
+  // The open file's Fragments and loops, whose words select them (frameUnionTarget.ts). An app that names none keeps
+  // words their element's. Strings only, and no more than a tree holds.
+  const holders = Array.isArray(data['wordHolders']) ? data['wordHolders'].slice(0, LIMITS.treeNodesMax) : [];
+  setWordHolders(holders.filter((nodePath): nodePath is string => typeof nodePath === 'string' && nodePath.length > 0));
   setTracking({
     paths: paths.filter((nodePath): nodePath is string => typeof nodePath === 'string'),
     scope: typeof data['scope'] === 'string' ? data['scope'] : '',

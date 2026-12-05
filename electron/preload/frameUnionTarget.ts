@@ -11,11 +11,23 @@
 // Measuring reads every box in those runs, which is not free on every mousemove
 // over a page's largest grid, so what was measured is kept briefly while the
 // pointer stays over the same element. A click measures afresh (forgetUnionBoxes).
+//
+// Words are the other thing with no element of their own. A Fragment or a loop
+// whose whole content under the pointer is words (`<Fragment set:html={text} />`
+// in a Paragraph, `{names.map((name) => name)}` with one name) puts one run of
+// text on the page: no space between things, so no union, and the browser names
+// the element around the words. The page cannot tell such a run from a text node
+// marked beside a block sibling, which must stay its element's, so the editor
+// names the nodes that answer for their words (setWordHolders). Their words are
+// measured line by line: the space beside a short last line is still the
+// element's, and only where the words are drawn is the holder's.
 
 import { assert } from '../../shared/core/assert';
+import { LIMITS } from '../../shared/core/limits';
 import { isElement, isText } from './frameBasics';
 import { boxOfRun } from './frameMeasure';
 import { inScope, regions, runsOf } from './frameRegions';
+import { inlineTextRuns } from './inlineText';
 import { UNION_RUNS_MAX, unionAt, type UnionCandidate } from './unionHit';
 
 /** A union the pointer is inside: the node that draws it and which copy of it. */
@@ -36,6 +48,20 @@ interface KeptUnions {
 }
 
 let kept: KeptUnions | undefined;
+
+// The open file's Fragments and loops, by path, as the editor last named them.
+let wordHolders: ReadonlySet<string> = new Set();
+
+/** Bounds the lines of words measured for one run: a run of words is one text node, rarely more than a page of lines. */
+export const WORD_LINES_MAX = 256;
+
+/** The nodes whose words select them (the open file's Fragments and loops), replacing the last list. */
+export function setWordHolders(paths: readonly string[]): void {
+  // Bounded by the tree: a file never names more holders than it has nodes.
+  assert(paths.length <= LIMITS.treeNodesMax, 'setWordHolders: the list is bounded by the tree');
+  wordHolders = new Set(paths);
+  kept = undefined;
+}
 
 /** Drops the kept boxes, so the next question measures again (a click must see the page as it is). */
 export function forgetUnionBoxes(): void {
@@ -90,8 +116,33 @@ function measureCandidates(best: string | undefined, target: Node): readonly Uni
       break;
     }
   }
+  if (best !== undefined) {
+    addStrippedHolders(best, target, out);
+  }
   assert(out.length <= UNION_RUNS_MAX, 'measureCandidates: candidates are capped');
   return out;
+}
+
+// A holder whose markers a component scrubbed: `<Paragraph><Fragment set:html={text} /></Paragraph>` where the Paragraph
+// renders its slot to a string and strips the comments (Lumos's slotContent). Its words are all that is left, as bare
+// text in the element its parent renders, and the outline already finds them there as the parent's unmarked text run
+// (inlineText.ts, frameMeasure.ts rectsForInlineText). The click finds them the same way, so it lands where the outline is.
+function addStrippedHolders(best: string, target: Node, out: UnionCandidate[]): void {
+  const prefix = `${best}.`;
+  for (const nodePath of wordHolders) {
+    if (out.length >= UNION_RUNS_MAX) {
+      return;
+    }
+    // A child of the node the pointer resolved to, with no run of its own.
+    const child = nodePath.startsWith(prefix) && !nodePath.slice(prefix.length).includes('.');
+    if (child && !regions.has(nodePath) && inScope(nodePath)) {
+      for (const [occurrence, words] of inlineTextRuns(nodePath).entries()) {
+        if (words.some((text) => text.parentNode === target)) {
+          addWordLines(nodePath, occurrence, words, out);
+        }
+      }
+    }
+  }
 }
 
 // The occurrence is the run's index in runsOf, narrowed to the focused instance,
@@ -102,10 +153,36 @@ function addCandidates(nodePath: string, target: Node, out: UnionCandidate[]): v
     if (out.length >= UNION_RUNS_MAX) {
       return;
     }
-    if (sitsIn(run, target) && drawsUnion(run)) {
-      const box = boxOfRun(nodePath, run, runs.length);
-      if (box !== undefined) {
-        out.push({ path: nodePath, occurrence, box });
+    if (sitsIn(run, target)) {
+      if (drawsUnion(run)) {
+        const box = boxOfRun(nodePath, run, runs.length);
+        if (box !== undefined) {
+          out.push({ path: nodePath, occurrence, box });
+        }
+      } else if (wordHolders.has(nodePath)) {
+        addWordLines(nodePath, occurrence, run, out);
+      }
+    }
+  }
+}
+
+// One candidate per line of the run's words. A line is smaller than any union
+// around it, so a loop's item that is a Fragment of words still wins over the
+// loop on its words (unionAt takes the smallest).
+function addWordLines(nodePath: string, occurrence: number, run: readonly Node[], out: UnionCandidate[]): void {
+  let lines = 0;
+  for (const node of run) {
+    if (isText(node) && node.isConnected && node.textContent.trim() !== '') {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      for (const rect of Array.from(range.getClientRects())) {
+        if (lines >= WORD_LINES_MAX || out.length >= UNION_RUNS_MAX) {
+          return;
+        }
+        if (rect.width > 0 && rect.height > 0) {
+          out.push({ path: nodePath, occurrence, box: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom } });
+          lines += 1;
+        }
       }
     }
   }

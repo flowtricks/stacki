@@ -29,7 +29,7 @@ import { receiveLiveText, applyLiveText } from './liveTextClient';
 import { installCursorPresence } from '../collaboration/cursorClient';
 import { receiveRenderPush } from './renderPushClient';
 import { cancelReveal, revealPath } from '../../../vendor/stacki/electron/preload/frameReveal';
-import { forgetUnionBoxes, unionTargetAt } from '../../../vendor/stacki/electron/preload/frameUnionTarget';
+import { forgetUnionBoxes, setWordHolders, unionTargetAt } from '../../../vendor/stacki/electron/preload/frameUnionTarget';
 import { startGuide } from '../../../vendor/stacki/electron/preload/frameGuide';
 import { taggedPlaces, inFocus, setTracking, resetFocusCache } from '../../../vendor/stacki/electron/preload/frameRegions';
 import { forwardPreviewKeys } from './previewKeys';
@@ -539,14 +539,21 @@ function occurrenceAt(id: string, x: number, y: number): number {
 
 function setLabels(values: readonly unknown[]) {
   labels = {};
+  const holders: string[] = [];
   for (const input of values.slice(0, 10_000)) {
     const value: unknown = input;
     if (value && typeof value === 'object' && 'id' in value && typeof value.id === 'string' && 'label' in value && typeof value.label === 'string') {
-      labels[value.id] = {
+      const node = {
         label: value.label.slice(0, 100),
         component: 'component' in value && value.component === true,
         nodeKind: 'nodeKind' in value && typeof value.nodeKind === 'string' ? value.nodeKind : 'element',
       };
+      labels[value.id] = node;
+      // Desktop's rule (src/features/preview/wordHolders.ts): a Fragment's or a loop's own words select it.
+      if (node.nodeKind === 'map' || (node.label === 'Fragment' && (node.nodeKind === 'component' || node.nodeKind === 'element'))) {
+        holders.push(scope + value.id);
+      }
     }
   }
+  setWordHolders(holders);
 }

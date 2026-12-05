@@ -44,6 +44,7 @@ import { canvasClickAction } from '../../editor/canvasClick';
 import { leftTabAfterCanvasSelection } from '../model/canvasSelectionTab';
 import { canvasLandingFor, dynamicEntryIndexOf } from '../model/previewPage';
 import PreviewPane from '../../features/preview/PreviewPane';
+import { wordHolderPaths } from '../../features/preview/wordHolders';
 import SaveConflictNotice from '../SaveConflictNotice';
 import { nodeAtPath } from '../../editor/editorTree';
 import type { AssetReference, PickedAsset } from '../../ui/AssetField';
@@ -122,11 +123,16 @@ export function CanvasPane({ app }: { readonly app: ShellView }) {
   const trackPaths = useMemo(() => [...appOverlayPaths, ...pinPaths, ...(dropKey === '' ? [] : dropKey.split('\n'))], [appOverlayPaths, pinPaths, dropKey]);
   const appOverlays = appOverlayLayer(app);
   const guideSubject = useGuideSubject(app);
+  // The Fragments and loops whose own words select them on the canvas (wordHolders.ts), in the frame's paths.
+  const holderNodes = app.model?.nodes;
+  const holderScope = app.editedRel ? `${app.editedRel}|` : '';
+  const holderPaths = useMemo(() => wordHolderPaths(holderNodes, holderScope), [holderNodes, holderScope]);
   return (
     <>
       <PreviewPane
         guideSubject={guideSubject}
         extraTrackPaths={trackPaths}
+        wordHolderPaths={holderPaths}
         overlayLayer={(frame) => (
           <>
             <NavigatorDropLine rects={frame.rects} scale={frame.scale} pathOf={(id) => app.pathFor(id)} />
