@@ -54,6 +54,8 @@ export interface PreviewRuntimeProps {
    * component canvas, the space between frames (the page's <body>, the frames' wrappers) is the page's root. Absent: as is.
    */
   readonly canvasPathOf?: ((path: string) => string) | undefined;
+  /** The open file's Fragments and loops, by path: on the canvas their own words select them (wordHolders.ts). */
+  readonly wordHolderPaths?: readonly string[] | undefined;
   readonly onContextPath?: (
     path: string | undefined,
     point: ContextPoint & {
@@ -202,6 +204,8 @@ export function usePreviewRuntime(props: PreviewRuntimeProps, url: string | unde
     frame?.postMessage({ type: 'avb:request-render' }, '*');
     link.notify();
   }, [link]);
+  // Joined, so a new list with the same paths (every model render makes one) sends nothing new.
+  const wordHolders = (props.wordHolderPaths ?? []).join('\n');
   const sendTrack = useCallback((): void => {
     link.post({
       type: 'avb:track',
@@ -209,8 +213,9 @@ export function usePreviewRuntime(props: PreviewRuntimeProps, url: string | unde
       scope: props.pathScope ?? '',
       focus: props.focusPath ?? '',
       focusOcc: props.focusOcc ?? 0,
+      wordHolders: wordHolders === '' ? [] : wordHolders.split('\n'),
     });
-  }, [link, props.focusOcc, props.focusPath, props.pathScope, trackPaths]);
+  }, [link, props.focusOcc, props.focusPath, props.pathScope, trackPaths, wordHolders]);
   useFrameRegistration(props, url, registerFrame, sendTrack);
   useSelectionScroll(props, iframeRef, refs);
   useResetOnReload(props, url, refs, setters);
