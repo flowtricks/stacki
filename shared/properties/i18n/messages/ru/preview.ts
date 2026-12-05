@@ -118,6 +118,7 @@ export const messages = {
   'preview.reload.diffOverCap': 'Холст перезагружен: изменение было слишком большим для обновления на месте.',
   'preview.reload.markersOverCap': 'Холст перезагружен: на этой странице больше элементов, чем можно обновить на месте.',
   'preview.server.busy': 'Предпросмотр уже перезапускается.',
+  'preview.server.configInvalid': 'В конфигурации Astro есть ошибка, поэтому предпросмотр по-прежнему показывает последнюю рабочую версию. {message}',
   'preview.server.dotLabel': '{status}. Параметры предпросмотра',
   'preview.server.external': 'Этот предпросмотр работает вне Stacki, поэтому Stacki не может его перезапустить.',
   'preview.server.menu': 'Предпросмотр',

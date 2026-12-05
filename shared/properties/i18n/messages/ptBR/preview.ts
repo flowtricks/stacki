@@ -116,6 +116,7 @@ export const messages = {
   'preview.reload.diffOverCap': 'O canvas foi recarregado: a alteração era grande demais para atualizar no lugar.',
   'preview.reload.markersOverCap': 'O canvas foi recarregado: esta página tem mais elementos do que ele atualiza no lugar.',
   'preview.server.busy': 'A pré-visualização já está sendo reiniciada.',
+  'preview.server.configInvalid': 'A configuração do Astro tem um erro, então a pré-visualização ainda mostra a última versão que funcionou. {message}',
   'preview.server.dotLabel': '{status}. Opções da pré-visualização',
   'preview.server.external': 'Esta pré-visualização roda fora do Stacki, então o Stacki não pode reiniciá-la.',
   'preview.server.menu': 'Pré-visualização',

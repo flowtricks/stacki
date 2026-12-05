@@ -119,6 +119,7 @@ export const messages = {
   'preview.reload.diffOverCap': 'Het canvas is opnieuw geladen: de wijziging was te groot om ter plekke bij te werken.',
   'preview.reload.markersOverCap': 'Het canvas is opnieuw geladen: deze pagina heeft meer elementen dan ter plekke kunnen worden bijgewerkt.',
   'preview.server.busy': 'Het voorbeeld wordt al opnieuw gestart.',
+  'preview.server.configInvalid': 'De Astro-configuratie bevat een fout, dus het voorbeeld toont nog de laatste versie die werkte. {message}',
   'preview.server.dotLabel': '{status}. Voorbeeldopties',
   'preview.server.external': 'Dit voorbeeld draait buiten Stacki, dus Stacki kan het niet opnieuw starten.',
   'preview.server.menu': 'Voorbeeld',

@@ -115,6 +115,7 @@ export const messages = {
   'preview.reload.diffOverCap': 'הקנבס נטען מחדש: השינוי היה גדול מדי לעדכון במקום.',
   'preview.reload.markersOverCap': 'הקנבס נטען מחדש: בדף הזה יש יותר אלמנטים ממה שאפשר לעדכן במקום.',
   'preview.server.busy': 'התצוגה המקדימה כבר מופעלת מחדש.',
+  'preview.server.configInvalid': 'בהגדרות של Astro יש שגיאה, ולכן התצוגה המקדימה עדיין מציגה את הגרסה האחרונה שעבדה. {message}',
   'preview.server.dotLabel': '{status}. אפשרויות תצוגה מקדימה',
   'preview.server.external': 'התצוגה המקדימה הזו פועלת מחוץ ל-Stacki, ולכן Stacki לא יכול להפעיל אותה מחדש.',
   'preview.server.menu': 'תצוגה מקדימה',

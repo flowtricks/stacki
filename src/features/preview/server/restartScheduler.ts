@@ -45,8 +45,12 @@ export type RestartHold = 'install' | 'typing' | 'ai-turn' | 'starting' | 'busy'
 /** What the app says about holding: one of the holds, nothing, or no preview (the change is dropped). */
 export type RestartGate = RestartHold | 'no-preview' | undefined;
 
-/** How a restart went. `current`: the server had already loaded the change; `refused`: not one Stacki can restart. */
-export type RestartOutcome = 'restarted' | 'current' | 'busy' | 'refused' | 'failed';
+/**
+ * How a restart went. `current`: the server had already loaded the change; `refused`: not one Stacki can restart;
+ * `config-invalid`: the Astro config does not load, so the running server was kept and nothing restarted. That one is
+ * not counted against the cap (no restart happened), and the next change to the config asks again.
+ */
+export type RestartOutcome = 'restarted' | 'current' | 'busy' | 'refused' | 'failed' | 'config-invalid';
 
 export type RestartSchedule =
   | { readonly kind: 'idle' }

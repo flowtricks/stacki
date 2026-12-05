@@ -25,12 +25,13 @@ import { claimOwnedProcess, ownsProcess, signalOwnedProcess, stopOwnedProcess } 
 import type { DevRestartReply, DevRestartRequest } from '../../shared/ipc/devServerControl';
 import { previewSupportFiles, renderComponentPreviewPage } from '../previewServer/componentPreview';
 import { probeUrl } from '../preview/devProbe';
+import { checkAstroConfig, type ConfigCheck } from '../preview/configCheck';
+import { ASTRO_CONFIG_SEARCH } from '../preview/configImports';
 import { inspectPreviewPage } from '../preview/previewInspect';
 import { PREVIEW_HEALTH_LIMITS, type PreviewHealth } from '../../shared/ipc/previewHealth';
 import { parsePreviewFailure } from '../../shared/ipc/previewFailure';
 import { readDevServerLog } from '../preview/devServerLog';
 import {
-  ASTRO_CONFIG_FILES,
   TRAILING_SLASH_MODES,
   nodeVersionOf,
   parseExistingServer,
@@ -167,6 +168,8 @@ export class DevServers {
   // When the running server of ours was spawned (wall clock): a change seen before it is one it already loaded
   // (restartOnRequest). Undefined while there is none, or for one the user runs themselves.
   private serverStartedAtMs: number | undefined = undefined;
+  // The config check a restart is waiting on (restartOnRequest): one at a time, and a second request meanwhile is busy.
+  private configCheck: Promise<ConfigCheck> | undefined = undefined;
 
   constructor(
     private readonly host: Pick<MainHost, 'send'>,
@@ -376,21 +379,37 @@ export class DevServers {
    * or the start itself, already loaded it. One restart at a time: while one runs, or the network mode changes, the
    * answer is `busy` and the scheduler asks again. A restart that fails leaves no server; the app hears `dev:exit`
    * with the log, which is what shows the stopped screen and its output.
+   *
+   * Before the server is stopped, the project's Astro config is loaded in a separate process (configCheck.ts). One
+   * that does not load is `config-invalid`, with Astro's message, and the running server is left as it is: the canvas
+   * keeps the last page that worked, and the next change to the config asks again.
    */
   async restartOnRequest(request: DevRestartRequest): Promise<DevRestartReply> {
     // First: while a restart runs there is no server to judge (it is stopped for a moment), and the answer is "wait".
-    if (this.restart !== undefined || this.networkChange === 'changing') {
-      return err('busy');
+    if (this.restart !== undefined || this.networkChange === 'changing' || this.configCheck !== undefined) {
+      return err({ kind: 'busy' });
     }
     const server = this.server;
     if (server === undefined || !sameFilesystemPath(server.projectPath, request.projectPath)) {
-      return err('no-server');
+      return err({ kind: 'no-server' });
     }
     if (server.external === true) {
-      return err('external');
+      return err({ kind: 'external' });
     }
     if (request.reason === 'auto' && this.serverStartedAtMs !== undefined && this.serverStartedAtMs > request.changedAtMs) {
       return ok({ kind: 'current' });
+    }
+    const check = await this.checkConfig(server.projectPath);
+    // The server may have stopped, or another start replaced it, while the config was loaded.
+    if (this.server !== server) {
+      return err({ kind: 'no-server' });
+    }
+    if (check.kind === 'fails') {
+      this.pushLog(`\n[stacki] the Astro config does not load, so the preview keeps running as it was: ${check.message}\n`);
+      return err({ kind: 'config-invalid', message: check.message });
+    }
+    if (check.kind === 'unchecked') {
+      this.pushLog(`\n[stacki] the Astro config was not checked before the restart (${check.why}).\n`);
     }
     this.pushLog(
       request.reason === 'auto'
@@ -404,7 +423,19 @@ export class DevServers {
     } catch (error: unknown) {
       this.pushLog(`\n[stacki] the preview did not restart: ${errorMessage(error)}\n`);
       this.host.send('dev:exit', { code: 1, log: this.recentLog() });
-      return err('failed');
+      return err({ kind: 'failed' });
+    }
+  }
+
+  // Loads the project's config in a process of its own, holding `configCheck` while it runs so no second restart starts.
+  private async checkConfig(projectPath: string): Promise<ConfigCheck> {
+    assert(this.configCheck === undefined, 'checkConfig: one check at a time');
+    const check = checkAstroConfig(path.resolve(projectPath), this.previewEnvironment(fs.realpathSync(projectPath)));
+    this.configCheck = check;
+    try {
+      return await check;
+    } finally {
+      this.configCheck = undefined;
     }
   }
 
@@ -430,7 +461,7 @@ export class DevServers {
     } catch {
       /* no server has run yet — read the config instead */
     }
-    for (const file of ASTRO_CONFIG_FILES) {
+    for (const file of ASTRO_CONFIG_SEARCH) {
       let text;
       try {
         text = readSource(path.join(projectPath, file));
@@ -569,7 +600,9 @@ export class DevServers {
       // config's own text is the better answer.
       fs.rmSync(path.join(directory, 'resolved.json'), { force: true });
       fs.rmSync(path.join(directory, 'routes.json'), { force: true });
-      const userConfig = ['astro.config.mjs', 'astro.config.js', 'astro.config.ts'].find((name) => fs.existsSync(path.join(projectPath, name)));
+      // The config Astro itself would load: the same names, in the same order (an `astro.config.mts` was left out once,
+      // and the preview then ran without the project's settings).
+      const userConfig = ASTRO_CONFIG_SEARCH.find((name) => fs.existsSync(path.join(projectPath, name)));
       // Unpacked copies: the dev server is plain Node (see runtimePaths.ts).
       const markersPath = RUNTIME_PATHS.previewMarkers;
       const previewHelperPath = RUNTIME_PATHS.componentPreview;

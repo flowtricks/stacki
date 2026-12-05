@@ -115,6 +115,7 @@ export const messages = {
   'preview.reload.diffOverCap': '畫布已重新載入：變更過大，無法就地更新。',
   'preview.reload.markersOverCap': '畫布已重新載入：此頁面的元素數量超過可就地更新的上限。',
   'preview.server.busy': '預覽已在重新啟動。',
+  'preview.server.configInvalid': 'Astro 設定有錯誤，因此預覽仍顯示上一個可用的版本。{message}',
   'preview.server.dotLabel': '{status}。預覽選項',
   'preview.server.external': '此預覽在 Stacki 之外執行，因此 Stacki 無法重新啟動它。',
   'preview.server.menu': '預覽',

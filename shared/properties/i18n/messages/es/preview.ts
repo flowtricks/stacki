@@ -118,6 +118,8 @@ export const messages = {
   'preview.reload.diffOverCap': 'El lienzo se recargó: el cambio era demasiado grande para actualizarlo en el sitio.',
   'preview.reload.markersOverCap': 'El lienzo se recargó: esta página tiene más elementos de los que actualiza en el sitio.',
   'preview.server.busy': 'La vista previa ya se está reiniciando.',
+  'preview.server.configInvalid':
+    'La configuración de Astro tiene un error, así que la vista previa sigue mostrando la última versión que funcionaba. {message}',
   'preview.server.dotLabel': '{status}. Opciones de vista previa',
   'preview.server.external': 'Esta vista previa se ejecuta fuera de Stacki, así que Stacki no puede reiniciarla.',
   'preview.server.menu': 'Vista previa',

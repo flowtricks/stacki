@@ -117,6 +117,7 @@ export const messages = {
   'preview.reload.diffOverCap': 'Tuval yenilendi: değişiklik yerinde güncellenemeyecek kadar büyüktü.',
   'preview.reload.markersOverCap': 'Tuval yenilendi: bu sayfada yerinde güncellenebilenden fazla öğe var.',
   'preview.server.busy': 'Önizleme zaten yeniden başlatılıyor.',
+  'preview.server.configInvalid': 'Astro yapılandırmasında bir hata var, bu yüzden önizleme hâlâ çalışan son sürümü gösteriyor. {message}',
   'preview.server.dotLabel': '{status}. Önizleme seçenekleri',
   'preview.server.external': 'Bu önizleme Stacki dışında çalışıyor, bu yüzden Stacki onu yeniden başlatamaz.',
   'preview.server.menu': 'Önizleme',

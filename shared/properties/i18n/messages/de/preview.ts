@@ -120,6 +120,8 @@ export const messages = {
   'preview.reload.diffOverCap': 'Der Canvas wurde neu geladen: Die Änderung war zu groß für eine direkte Aktualisierung.',
   'preview.reload.markersOverCap': 'Der Canvas wurde neu geladen: Diese Seite hat mehr Elemente, als direkt aktualisiert werden.',
   'preview.server.busy': 'Die Vorschau wird bereits neu gestartet.',
+  'preview.server.configInvalid':
+    'Die Astro-Konfiguration enthält einen Fehler, daher zeigt die Vorschau weiterhin die letzte funktionierende Version. {message}',
   'preview.server.dotLabel': '{status}. Vorschauoptionen',
   'preview.server.external': 'Diese Vorschau läuft außerhalb von Stacki, daher kann Stacki sie nicht neu starten.',
   'preview.server.menu': 'Vorschau',

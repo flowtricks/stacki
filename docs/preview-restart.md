@@ -47,7 +47,14 @@ above, and the classifier's suite (`test/electron/preview/restartTriggers.test.t
 
 From the table (`electron/preview/restartTriggers.ts`):
 
-- `astro-config`: `astro.config.{mjs,js,mts,ts,cjs}` in the project folder.
+- `astro-config`: `astro.config.{mjs,js,mts,ts,cjs,cts}` in the project folder (created, edited, deleted or renamed),
+  and every local file the config loads (`electron/preview/configImports.ts`): a relative `import`, `export … from`,
+  `import()`, `require()` or `new URL('./…', import.meta.url)`, resolved as Node and Vite do (`./fonts.js` naming
+  `fonts.ts`, a folder's `index`, a JSON file), and followed through the files it finds. Why the imported files:
+  Node keeps every module it has loaded, so a helper the config imports keeps its old content for as long as the
+  server runs (flowtricks/stacki-releases#5). Packages are not followed; an install restarts through its lockfile. The
+  watcher watches each folder that holds such a file (not the file: a save that renames a new file over the old one
+  ends a watch on the file), and reads the list again whenever the config or one of its files changes.
 - `typescript-config`: `tsconfig.json`, `jsconfig.json`.
 - `dependencies`: a lockfile (`package-lock.json`, `npm-shrinkwrap.json`, `pnpm-lock.yaml`, `yarn.lock`, `bun.lock`,
   `bun.lockb`), or the file a package manager writes into `node_modules` when an install ends (npm's
@@ -97,6 +104,17 @@ is covered by rule 2. A restart reloads the preview frame only: it never takes t
 - Back on the same page (the route is app state), the same selection (editor state), and the same scroll: each
   canvas frame's last reported scroll is asked for again (`placeRestore.ts`), at most 20 times over 6 seconds, and the
   help stops the moment the person presses, types, scrolls the app or scrolls the page the other way.
+- A config that does not load: before it stops the running server, main loads the project's Astro config in a
+  separate Node process with the project's own Astro (`electron/preview/configCheck.ts`: Astro's `resolveConfig`, the
+  function `astro dev` calls, so a syntax error, a config that throws, a missing import and a schema error are all
+  caught). One that fails is answered `config-invalid` with Astro's message, and nothing is stopped: the canvas keeps
+  the last page that worked, an error toast says "The Astro config has an error, so the preview still shows the last
+  version that worked." with Astro's words, and the next save of the config or one of its files asks again (the toast
+  goes when a restart succeeds). Why check first rather than swap servers: Astro allows one dev server per project (its
+  lock refuses a second, and `--force` ends the first), so the new server cannot start beside the old one. What the
+  check cannot see is an integration's hook that throws (hooks may write files, so they run only in the real start);
+  that restart fails as below. An Astro that keeps `resolveConfig` elsewhere, no Node, or a check past 30 seconds is
+  `unchecked`, and the restart goes ahead as it did before the check existed.
 - A restart that fails: main sends `dev:exit` with the log; the supervisor tries its bounded restarts and then shows
   the stopped screen, with "Show diagnostics" (the output) and Restart.
 
@@ -119,8 +137,17 @@ spawned is ever signalled; asking to stop any other is an assertion failure. On 
 
 ## Studio
 
+The Astro config, though, is Studio's concern too: Studio's own Astro process starts with its generated
+`astro.studio.config.ts`, which imports the project's config, and Astro restarts by itself only for the config it was
+started with. Studio's integration (`studio/src/server/integration.ts`, `watchProjectConfig`) registers the project's
+config and the files it imports (the same list, `configImports.ts`, vendored) with `addWatchFile`, so Astro restarts in
+place when one changes. That restart is enough there: Astro loads a TypeScript config through a new Vite server each
+time, so the project's config and its imports are read afresh, and a config that does not load keeps the server on the
+last one that did ("Continuing with previous valid configuration"). The Studio Desktop starts beside the preview
+(`editing: 'source'`) skips this: it is restarted with the preview.
+
 Studio's preview is served by Studio's own server (`studio/`), not by an Astro dev server Stacki starts per project,
-and it has no `DevServers`, no project watcher and no preview supervisor. None of this is added there: the dot is
+and it has no `DevServers`, no project watcher and no preview supervisor. None of the rest is added there: the dot is
 passed to Desktop's address bar only (`UrlGroup`'s `beside`), and every new renderer file sits outside
 `studio/scripts/shared-source.json`. Shared files Studio vendors that changed: `shared/ipc/preferences.ts` and
 `electron/app/mainValidation.ts` (a new preference, off by default) and the preview, menu and settings catalogs.

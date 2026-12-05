@@ -3,7 +3,7 @@
 // restart, a second after the last. An install of Stacki's own, and an outside one's activity, hold it back until they
 // end. Typing, an AI turn, a start under way or a busy server hold it back, and past their bound the restart is offered
 // instead of forced. No preview drops the change. More than the cap in a minute is offered instead. A change written
-// while a restart runs gets one more.
+// while a restart runs gets one more. A config that does not load (main kept the server) waits for the next change.
 // Method: the real scheduler under a fake clock with a scripted world: the gate it asks and the restart it calls are
 // counted, and time moves only when the test advances it, so a loop would show as a count that keeps growing.
 const assert = require('node:assert/strict');
@@ -200,6 +200,24 @@ test('a busy server is asked again; a current one counts as no restart', async (
     await advance(LIMITS.debounceMs + 10);
   }
   assert.notEqual(scheduler.state().kind, 'prompt', 'current answers are not restarts and do not spend the cap');
+});
+
+test('a config that does not load waits for the next change, and does not spend the cap', async () => {
+  const { state, scheduler, advance, trigger } = world();
+  state.outcome = 'config-invalid';
+  for (let round = 0; round < LIMITS.autoRestartsMax + 1; round++) {
+    trigger();
+    await advance(LIMITS.debounceMs + 10);
+  }
+  assert.equal(state.restarts.length, LIMITS.autoRestartsMax + 1, 'each save that still does not load asks once');
+  assert.deepEqual(scheduler.state(), { kind: 'idle' }, 'nothing is pending or offered while the config is broken');
+  await advance(60_000);
+  assert.equal(state.restarts.length, LIMITS.autoRestartsMax + 1, 'no retry without a change');
+  state.outcome = 'restarted';
+  trigger();
+  await advance(LIMITS.debounceMs + 10);
+  assert.equal(state.restarts.length, LIMITS.autoRestartsMax + 2, 'the fixing save restarts');
+  assert.deepEqual(scheduler.state(), { kind: 'idle' });
 });
 
 test('a change during a restart that is still running restarts once more afterwards', async () => {
