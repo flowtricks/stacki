@@ -190,6 +190,8 @@ export interface AcpInitialize {
   readonly title: boolean;
   /** `session/list`: the agent lists the sessions it keeps, including those started outside Stacki. */
   readonly list: boolean;
+  /** `mcpCapabilities`: the remote MCP kinds a session may be given; stdio is always taken. */
+  readonly mcp: { readonly http: boolean; readonly sse: boolean };
 }
 
 /** One session as `session/list` describes it. */
@@ -219,6 +221,12 @@ export interface AcpSession {
   readonly sessionId: string;
   readonly currentModeId: string | undefined;
   readonly modes: readonly AcpMode[];
+  /**
+   * Session models, the protocol's unstable `models` field (`availableModels`, `currentModelId`), which an agent
+   * without a model config option reports instead (Gemini CLI). Same shape as a mode: an id, a name, a description.
+   */
+  readonly currentModelId: string | undefined;
+  readonly models: readonly AcpMode[];
   readonly options: readonly AcpConfigOption[];
 }
 
@@ -339,6 +347,7 @@ export function parseInitializeResult(input: unknown): Result<AcpInitialize, Acp
       delete: toRecord(session['delete']) !== undefined,
       title: toRecord(session['title']) !== undefined,
       list: toRecord(session['list']) !== undefined,
+      mcp: { http: toRecord(capabilities['mcpCapabilities'])?.['http'] === true, sse: toRecord(capabilities['mcpCapabilities'])?.['sse'] === true },
     };
     assert(parsed.agentName.length > 0, 'initialize: the agent has a name');
     return parsed;
@@ -352,10 +361,14 @@ export function parseSessionResult(input: unknown, sessionId: string | undefined
     const id = sessionId ?? requiredText(value['sessionId'], AI_LIMITS.idCharsMax, 'session.sessionId');
     const modes = toRecord(value['modes']);
     const available = modes === undefined ? [] : bounded(modes['availableModes'], AI_LIMITS.configChoicesMax, 'session.modes');
+    const models = toRecord(value['models']);
+    const availableModels = models === undefined ? [] : bounded(models['availableModels'], AI_LIMITS.configChoicesMax, 'session.models');
     const session: AcpSession = {
       sessionId: id,
       currentModeId: modes === undefined ? undefined : optionalText(modes['currentModeId'], AI_LIMITS.idCharsMax),
       modes: available.map(parseMode),
+      currentModelId: models === undefined ? undefined : optionalText(models['currentModelId'], AI_LIMITS.idCharsMax),
+      models: availableModels.map(parseSessionModel),
       options: parseConfigOptions(value['configOptions']),
     };
     assert(session.sessionId.length > 0, 'session: a session has an id');
@@ -678,6 +691,16 @@ function parseSessionInfo(input: unknown): AcpSessionInfo {
     cwd,
     title: title === undefined || title === '' ? undefined : title,
     updatedAtMs: updatedAtMs === undefined || !Number.isSafeInteger(updatedAtMs) || updatedAtMs < 0 ? undefined : updatedAtMs,
+  };
+}
+
+/** One of the session's models (`{ modelId, name, description }`), held as a mode is. */
+function parseSessionModel(input: unknown): AcpMode {
+  const value = required(input, 'model');
+  return {
+    id: requiredText(value['modelId'], AI_LIMITS.idCharsMax, 'model.modelId'),
+    name: requiredText(value['name'], AI_LIMITS.labelCharsMax, 'model.name'),
+    description: optionalText(value['description'], AI_LIMITS.labelCharsMax),
   };
 }
 

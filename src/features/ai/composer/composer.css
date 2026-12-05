@@ -239,8 +239,8 @@
   color: var(--text-faint);
 }
 
-/* OpenAI's mark is monochrome: drawn in the full text colour, as OpenAI shows its white mark on dark. */
-.ai-logo-codex {
+/* The single-colour marks (OpenAI, Gemini, Antigravity) are drawn in the full text colour, as OpenAI shows its white mark on dark. */
+.ai-logo-mono {
   color: var(--text);
 }
 

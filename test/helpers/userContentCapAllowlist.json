@@ -5667,7 +5667,7 @@
     },
     {
       "kind": "pending",
-      "bound": "PROJECT_AGENT_LIMITS.agentsMax * AGENT_IDS.length",
+      "bound": "PROJECT_AGENT_LIMITS.agentsMax * DEFINITION_PROVIDERS.length",
       "files": ["shared/properties/projectAgents.ts"],
       "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
     },

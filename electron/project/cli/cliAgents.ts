@@ -16,7 +16,7 @@ import * as path from 'node:path';
 import { assert } from '../../../shared/core/assert';
 import { toArray, toRecord } from '../../../shared/core/record';
 import { err, ok, type Result } from '../../../shared/core/result';
-import { AGENT_IDS, type AgentId } from '../../../shared/properties/ai/agentIds';
+import { DEFINITION_PROVIDERS, type DefinitionProvider } from '../../../shared/properties/ai/agentIds';
 import { diffJson, type CliError, type CliErrorCode, type PlannedFile } from '../../../shared/properties/cli/stackiOutput';
 import {
   AGENT_SOURCE_FOLDER,
@@ -42,7 +42,7 @@ import { digestOfText } from './cliFiles';
 
 export const AGENT_CLI_LIMITS = {
   /** Files one agents effect changes: every paired agent's source and its two files (`agents sync --all`). */
-  effectFilesMax: PROJECT_AGENT_LIMITS.pairedMax * (AGENT_IDS.length + 1),
+  effectFilesMax: PROJECT_AGENT_LIMITS.pairedMax * (DEFINITION_PROVIDERS.length + 1),
   /** Characters of one file's text an effect journals: a generated file is at most twice the size bound of what it is made from. */
   effectTextCharsMax: PROJECT_AGENT_LIMITS.fileBytesMax * 2,
   /** Edited files a refusal names in its sentence; all of them are in `result.edited`. */
@@ -100,7 +100,7 @@ function agentsShow(context: CommandContext): Result<Outcome, CliError> {
   }
   const fields = pair.value.fields;
   const files = Object.fromEntries(
-    AGENT_IDS.map((provider) => {
+    DEFINITION_PROVIDERS.map((provider) => {
       const relative = agentPath(provider, name.value);
       const state = pair.value.files[provider];
       const drift = state === 'edited' && fields.ok ? driftOf(context.root, fields.value, provider) : undefined;
@@ -183,12 +183,12 @@ function agentsSync(context: CommandContext): Result<Outcome, CliError> {
   }
   const force = context.args['force'] === true;
   const notes: string[] = [];
-  const edited: { readonly name: string; readonly file: string; readonly provider: AgentId; readonly drift: PairedFileDrift }[] = [];
+  const edited: { readonly name: string; readonly file: string; readonly provider: DefinitionProvider; readonly drift: PairedFileDrift }[] = [];
   const readable: { readonly pair: PairedAgent; readonly fields: AgentFields }[] = [];
   for (const pair of targets) {
     if (pair.fields.ok) {
       readable.push({ pair, fields: pair.fields.value });
-      for (const provider of AGENT_IDS) {
+      for (const provider of DEFINITION_PROVIDERS) {
         const drift = pair.files[provider] === 'edited' ? driftOf(context.root, pair.fields.value, provider) : undefined;
         if (drift !== undefined) {
           edited.push({ name: pair.fields.value.name, file: agentPath(provider, pair.fields.value.name), provider, drift });
@@ -214,7 +214,7 @@ function agentsSync(context: CommandContext): Result<Outcome, CliError> {
   }
   const changes: AgentFileChange[] = [];
   for (const target of readable) {
-    const plan = planAgentSave(context.root, { fields: target.fields, mode: 'update', overwrite: force ? AGENT_IDS : [] });
+    const plan = planAgentSave(context.root, { fields: target.fields, mode: 'update', overwrite: force ? DEFINITION_PROVIDERS : [] });
     if (!plan.ok) {
       return err(cliErrorOf(plan.error));
     }
@@ -364,17 +364,17 @@ function pairedSummary(pair: PairedAgent): {
   readonly name: string;
   readonly description?: string;
   readonly source: string;
-  readonly providers: readonly AgentId[];
-  readonly files: Readonly<Record<AgentId, PairedFileState>>;
+  readonly providers: readonly DefinitionProvider[];
+  readonly files: Readonly<Record<DefinitionProvider, PairedFileState>>;
   readonly drift: AgentDrift;
 } {
-  const states = AGENT_IDS.map((provider) => pair.files[provider]);
+  const states = DEFINITION_PROVIDERS.map((provider) => pair.files[provider]);
   const drift: AgentDrift = !pair.fields.ok ? 'unreadable' : states.includes('edited') ? 'edited' : states.includes('missing') ? 'missing' : 'in-sync';
   return {
     name: pair.fields.ok ? pair.fields.value.name : agentFileStem(pair.source),
     ...(pair.fields.ok ? { description: pair.fields.value.description } : {}),
     source: pair.source,
-    providers: AGENT_IDS.filter((provider) => pair.files[provider] !== 'missing'),
+    providers: DEFINITION_PROVIDERS.filter((provider) => pair.files[provider] !== 'missing'),
     files: pair.files,
     drift,
   };
@@ -392,7 +392,7 @@ function fieldsOut(fields: AgentFields): Readonly<Record<string, unknown>> {
   };
 }
 
-function driftOf(root: string, fields: AgentFields, provider: AgentId): PairedFileDrift | undefined {
+function driftOf(root: string, fields: AgentFields, provider: DefinitionProvider): PairedFileDrift | undefined {
   const onDisk = readAgentText(root, agentPath(provider, fields.name));
   return onDisk === undefined ? undefined : pairedFileDrift(fields, provider, onDisk);
 }

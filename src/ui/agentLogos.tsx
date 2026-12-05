@@ -7,6 +7,12 @@
 //   https://www.anthropic.com/press-kit (Anthropic logos / Claude logos / 3 Claude Spark / SVG).
 // - Codex: the OpenAI mark as OpenAI's own Codex documentation shows it in its header,
 //   https://developers.openai.com/codex (openai.com/brand refused automated download).
+// - Gemini and Antigravity: the Central icon system's own brand glyphs (central/centralGeometry.tsx), monochrome
+//   in the text colour like the OpenAI mark.
+import type { ReactNode } from 'react';
+import type { AgentId } from '../../shared/properties/ai/agentIds';
+import { centralIcon } from './central/CentralIcon';
+import { antigravity as centralAntigravity, gemini as centralGemini } from './central/centralGeometry';
 import type { IconProps } from './IconBase';
 
 const CLAUDE_SPARK_PATH =
@@ -28,3 +34,31 @@ export const CodexLogo = ({ size = 16, className }: IconProps) => (
     <path fillRule="evenodd" clipRule="evenodd" d={OPENAI_MARK_PATH} fill="currentColor" />
   </svg>
 );
+
+/** Gemini's spark, from the Central icon set. */
+export const GeminiLogo = /* @__PURE__ */ centralIcon(centralGemini);
+
+/** Antigravity's arch, from the Central icon set. */
+export const AntigravityLogo = /* @__PURE__ */ centralIcon(centralAntigravity);
+
+/**
+ * The mark of any agent, for every place that names a chat's provider. One switch, so a new agent is a compile
+ * error here and nowhere else draws the wrong mark. `monochrome` is the class a single-colour mark takes, so it reads in
+ * the full text colour where the surrounding text is muted.
+ */
+export function AgentMark({ agent, size, monochrome }: { readonly agent: AgentId; readonly size: number; readonly monochrome?: string }): ReactNode {
+  switch (agent) {
+    case 'claude':
+      return <ClaudeLogo size={size} />;
+    case 'codex':
+      return <CodexLogo size={size} {...(monochrome === undefined ? {} : { className: monochrome })} />;
+    case 'gemini':
+      return <GeminiLogo size={size} {...(monochrome === undefined ? {} : { className: monochrome })} />;
+    case 'antigravity':
+      return <AntigravityLogo size={size} {...(monochrome === undefined ? {} : { className: monochrome })} />;
+    default: {
+      const exhaustive: never = agent;
+      return exhaustive;
+    }
+  }
+}

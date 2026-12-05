@@ -95,7 +95,7 @@ function install(initial, replies = {}) {
       aiMentions: record('aiMentions', () => ok([{ kind: 'file', path: 'src/a.ts', name: 'a.ts' }])),
       aiCancel: record('aiCancel', { ok: true }),
       aiSetOption: record('aiSetOption', ok({ set: true })),
-      aiRemember: record('aiRemember', () => ok({ claude: [], codex: [] })),
+      aiRemember: record('aiRemember', () => ok({ claude: [], codex: [], gemini: [], antigravity: [] })),
       aiAck: () => undefined,
       onAiEvents: () => () => undefined,
       onAiAgentStatus: () => () => undefined,
@@ -750,6 +750,8 @@ const REMEMBERED = {
     { option: 'model', value: 'opus' },
   ],
   codex: [],
+  gemini: [],
+  antigravity: [],
 };
 const withRemembered = (remembered) => ({
   aiAgents: async () => ({
@@ -767,11 +769,11 @@ test('the remembered settings arrive with the agents, so a new chat shows them i
 
 test('first run and a damaged reply: nothing remembered, and the panel still loads', async () => {
   await start(list([]));
-  assert.deepEqual(store.aiState().remembered, { claude: [], codex: [] }, 'first run');
+  assert.deepEqual(store.aiState().remembered, { claude: [], codex: [], gemini: [], antigravity: [] }, 'first run');
   for (const damaged of ['garbage', 7, JSON.parse('null'), { claude: 'x' }, { claude: [{ option: 4 }], codex: [{ option: 'model' }] }]) {
     await start(list([]), withRemembered(damaged));
     assert.equal(store.aiState().loaded, true, JSON.stringify(damaged));
-    assert.deepEqual(store.aiState().remembered, { claude: [], codex: [] }, JSON.stringify(damaged));
+    assert.deepEqual(store.aiState().remembered, { claude: [], codex: [], gemini: [], antigravity: [] }, JSON.stringify(damaged));
   }
 });
 
@@ -784,7 +786,7 @@ test('a new chat sends no settings: the main process applies what was remembered
 test('a choice is remembered at once, per agent, last writer wins; the main process is told', async () => {
   const fake = await start(list([]), {
     ...withRemembered(REMEMBERED),
-    aiRemember: async () => ({ ok: true, value: { claude: [], codex: [] } }),
+    aiRemember: async () => ({ ok: true, value: { claude: [], codex: [], gemini: [], antigravity: [] } }),
   });
   await store.rememberChoice('codex', 'model', 'gpt-5');
   await store.rememberChoice('claude', 'model', 'sonnet');

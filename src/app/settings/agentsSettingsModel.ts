@@ -2,7 +2,7 @@
 // words for each definition problem and field problem, and which paired files a re-sync would overwrite.
 // Kept apart from the component so the rules can be tested without a browser.
 import { assert } from '../../../shared/core/assert';
-import { AGENT_IDS, type AgentId } from '../../../shared/properties/ai/agentIds';
+import { DEFINITION_PROVIDERS, type DefinitionProvider } from '../../../shared/properties/ai/agentIds';
 import {
   PROJECT_AGENT_LIMITS,
   agentFieldProblems,
@@ -80,7 +80,7 @@ export function takenNames(listing: AgentListing, editing: string | undefined): 
     ...listing.agents.filter((agent) => ownSource === undefined || agent.pairedSource !== ownSource).map((agent) => agent.name),
     ...listing.paired.filter((pair) => pair.source !== ownSource).flatMap((pair) => (pair.fields.ok ? [pair.fields.value.name] : [])),
   ];
-  assert(names.length <= PROJECT_AGENT_LIMITS.agentsMax * AGENT_IDS.length + PROJECT_AGENT_LIMITS.pairedMax, 'takenNames: bounded by the listing');
+  assert(names.length <= PROJECT_AGENT_LIMITS.agentsMax * DEFINITION_PROVIDERS.length + PROJECT_AGENT_LIMITS.pairedMax, 'takenNames: bounded by the listing');
   return names;
 }
 
@@ -90,13 +90,13 @@ export function draftProblems(draft: AgentDraft, taken: readonly string[]): read
 }
 
 /** The providers whose generated file a re-sync or a field edit would overwrite: the files someone edited. */
-export function editedProviders(pair: PairedAgent): readonly AgentId[] {
-  return AGENT_IDS.filter((provider) => pair.files[provider] === 'edited');
+export function editedProviders(pair: PairedAgent): readonly DefinitionProvider[] {
+  return DEFINITION_PROVIDERS.filter((provider) => pair.files[provider] === 'edited');
 }
 
 /** Whether a pair needs a re-sync: a file someone edited, or one that is gone. */
 export function pairNeedsSync(pair: PairedAgent): boolean {
-  return AGENT_IDS.some((provider) => pair.files[provider] !== 'in-sync');
+  return DEFINITION_PROVIDERS.some((provider) => pair.files[provider] !== 'in-sync');
 }
 
 /** The key and parameters that word one definition problem. */

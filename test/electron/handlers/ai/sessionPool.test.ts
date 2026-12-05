@@ -17,7 +17,12 @@ const codex = { agent: 'codex', root: '/work/site' } as const;
 const elsewhere = { agent: 'claude', root: '/work/other' } as const;
 
 function parked(process: object, sessionId = 's1'): ParkedSession {
-  return { process, session: { sessionId, currentModeId: undefined, modes: [], options: [] }, sessionNewMs: 900, commands: [] };
+  return {
+    process,
+    session: { sessionId, currentModeId: undefined, modes: [], currentModelId: undefined, models: [], options: [] },
+    sessionNewMs: 900,
+    commands: [],
+  };
 }
 
 test('the slot is single-flight: a second begin, from the same or another target, gets nothing', () => {

@@ -24,7 +24,7 @@ import type { ClaudeBillingStore } from './claudeBillingStore';
 import type { ClaudeBilling } from '../../lib/claudeSubscriptionOnly';
 import { findCli } from './agentRegistry';
 import { McpSignIn, type ProjectServer } from './mcpSignIn';
-import { readMcpListing } from '../../content/mcpFiles';
+import { readMcpListing, readMcpServers } from '../../content/mcpFiles';
 import { described } from './aiMessages';
 import { UnreadableFile, type LedgerFiles } from './changeLedger';
 import { closeInterruptedTurns } from './chatEvents';
@@ -108,6 +108,7 @@ export function registerAiHandlers(host: Pick<MainHost, 'ipcMain' | 'openProject
       snapshots: GIT_SNAPSHOTS,
       environment: buildShellEnv,
       agentEnvironment,
+      projectMcpServers: readMcpServers,
       claudeBilling: () => options.claudeBilling.current(),
       permit: (agent) => agentSetup().permit(agent),
       sessionSignal: (agent, signal) => agentSetup().sessionSignal(agent, signal),
@@ -146,6 +147,8 @@ export function registerAiHandlers(host: Pick<MainHost, 'ipcMain' | 'openProject
       environment: buildShellEnv,
       agentEnvironment,
       signInCompleted: (agent) => agentHost().noteSignedIn(agent),
+      sessionNeedsSignIn: (agent) => agentHost().needsSignIn(agent),
+      clientVersion: options.version(),
       openExternal: (url) => void host.shell.openExternal(url),
       publish: (state) => {
         host.send('ai:setupState', state);

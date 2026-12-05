@@ -11,7 +11,7 @@
 // app, never a form under the list. A failed write, a cut-short listing and a refused form are toasts, and a refused
 // field takes the error look: no paragraph is ever added to the panel.
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { AGENT_IDS, agentLabel, type AgentId } from '../../../shared/properties/ai/agentIds';
+import { DEFINITION_PROVIDERS, agentLabel, type DefinitionProvider } from '../../../shared/properties/ai/agentIds';
 import { can } from '../../../shared/properties/projectRoles';
 import type { AgentFields, AgentListing, PairedAgent, PairedFileState, ProjectAgent } from '../../../shared/properties/projectAgents';
 import { selectInstruction } from '../../features/instructions/instructionSelection';
@@ -130,7 +130,7 @@ export function AgentsSettings({ projectPath }: { readonly projectPath: string }
     written();
   };
   const save = async (current: Form, fields: AgentFields): Promise<boolean> => {
-    let overwrite: readonly AgentId[] = [];
+    let overwrite: readonly DefinitionProvider[] = [];
     if (current.mode === 'update') {
       overwrite = editedProviders(current.pair);
       if (overwrite.length > 0) {
@@ -243,7 +243,7 @@ export function AgentsSettings({ projectPath }: { readonly projectPath: string }
   );
 }
 
-function ProviderMark({ provider }: { readonly provider: AgentId }): ReactNode {
+function ProviderMark({ provider }: { readonly provider: DefinitionProvider }): ReactNode {
   switch (provider) {
     case 'claude':
       return <ClaudeLogo size={16} />;
@@ -331,7 +331,7 @@ function PairRow(props: { readonly pair: PairedAgent; readonly editable: boolean
       <span className="agents-row-text">
         <span className="agents-row-name">{name}</span>
         <span className="agents-pair-states">
-          {AGENT_IDS.map((provider) => (
+          {DEFINITION_PROVIDERS.map((provider) => (
             <span key={provider} className={`agents-pair-state agents-pair-${pair.files[provider]}`}>
               <ProviderMark provider={provider} />
               {translate(STATE_KEYS[pair.files[provider]], { provider: agentLabel(provider) })}

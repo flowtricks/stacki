@@ -4,7 +4,7 @@
 // channels. The payload parsers are spread into IPC_PAYLOADS; the results extend IpcResults.
 import { list, object, pathText } from '../core/boundary';
 import { assert } from '../core/assert';
-import { AGENT_IDS, parseAgentId, type AgentId } from '../properties/ai/agentIds';
+import { DEFINITION_PROVIDERS, parseDefinitionProvider, type DefinitionProvider } from '../properties/ai/agentIds';
 import { parseAgentDeleteTarget, parseAgentFields, type AgentListing, type AgentWriteResult } from '../properties/projectAgents';
 
 const projectPath = pathText;
@@ -17,12 +17,12 @@ function parseSaveMode(input: unknown): 'create' | 'update' {
 }
 
 /** The providers whose edited file the person agreed to overwrite: each at most once. */
-function parseOverwrite(input: unknown): readonly AgentId[] {
-  const providers = list(parseAgentId)(input);
+function parseOverwrite(input: unknown): readonly DefinitionProvider[] {
+  const providers = list(parseDefinitionProvider)(input);
   if (new Set(providers).size !== providers.length) {
     throw new Error('agents:save overwrite: a provider is named twice');
   }
-  assert(providers.length <= AGENT_IDS.length, 'parseOverwrite: at most every provider');
+  assert(providers.length <= DEFINITION_PROVIDERS.length, 'parseOverwrite: at most every provider');
   return providers;
 }
 

@@ -9,7 +9,7 @@ import type { AgentAvailability, SetupState } from '../../../shared/ipc/aiChat';
 import { AGENT_IDS, agentLabel, type AgentId } from '../../../shared/properties/ai/agentIds';
 import type { ChatId } from '../../../shared/properties/ai/chatModel';
 import type { Translator } from '../../lib/i18n/localeContext';
-import { ClaudeLogo, CodexLogo } from '../../ui/agentLogos';
+import { AgentMark } from '../../ui/agentLogos';
 import type { MenuEntry } from '../../ui/Menu';
 import { rememberAgent, switchProvider, type AiState } from './aiStore';
 
@@ -113,14 +113,5 @@ export function agentSwitchEntries(input: {
 }
 
 export function AgentLogo({ agent, size = 12 }: { readonly agent: AgentId; readonly size?: number }): ReactNode {
-  switch (agent) {
-    case 'claude':
-      return <ClaudeLogo size={size} />;
-    case 'codex':
-      return <CodexLogo size={size} className="ai-logo-codex" />;
-    default: {
-      const exhaustive: never = agent;
-      return exhaustive;
-    }
-  }
+  return <AgentMark agent={agent} size={size} monochrome="ai-logo-mono" />;
 }

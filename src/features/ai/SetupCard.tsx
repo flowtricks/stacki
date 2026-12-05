@@ -8,7 +8,7 @@ import type { SetupAccount, SetupState } from '../../../shared/ipc/aiChat';
 import { agentLabel, type AgentId } from '../../../shared/properties/ai/agentIds';
 import type { Translator } from '../../lib/i18n/localeContext';
 import { useTranslate, useTranslateDescribed } from '../../lib/i18n/useTranslate';
-import { ClaudeLogo, CodexLogo } from '../../ui/agentLogos';
+import { AgentMark } from '../../ui/agentLogos';
 import { runSetup } from './aiStore';
 import { signInSourceText } from './signInSource';
 
@@ -101,7 +101,7 @@ function Card({
   return (
     <div className="ai-gate ai-setup" role={busy === true ? 'status' : undefined}>
       <div className="ai-setup-head">
-        <AgentMark agent={agent} />
+        <CardMark agent={agent} />
         <strong>{title}</strong>
         {busy === true && <span className="ai-working-dot" />}
       </div>
@@ -111,6 +111,6 @@ function Card({
   );
 }
 
-function AgentMark({ agent }: { readonly agent: AgentId }) {
-  return agent === 'claude' ? <ClaudeLogo size={18} /> : <CodexLogo size={18} className="ai-logo-codex" />;
+function CardMark({ agent }: { readonly agent: AgentId }) {
+  return <AgentMark agent={agent} size={18} monochrome="ai-logo-mono" />;
 }

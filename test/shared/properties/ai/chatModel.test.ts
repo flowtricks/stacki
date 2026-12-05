@@ -68,7 +68,7 @@ test('a version 1 summary migrates to the first section with the rank it is give
   assert.equal(migrated.unread, false);
   assert.equal(migrated.section, undefined);
   assert.throws(() => parseChatSummaryLegacy(legacy, -1));
-  assert.throws(() => parseChatSummaryLegacy({ ...legacy, agent: 'gemini' }, 0));
+  assert.throws(() => parseChatSummaryLegacy({ ...legacy, agent: 'copilot' }, 0));
 });
 
 test('sections: names are trimmed and bounded, ids are branded, the list is consistent', () => {

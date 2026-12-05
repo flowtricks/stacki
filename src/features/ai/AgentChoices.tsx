@@ -10,7 +10,7 @@ import { AGENT_CHOICE_SUPPORT, AGENT_SURFACES, type AgentSurface, type ResolvedA
 import type { ProjectAgent } from '../../../shared/properties/projectAgents';
 import type { MessageKey } from '../../lib/i18n/localeContext';
 import { useTranslate } from '../../lib/i18n/useTranslate';
-import { ClaudeLogo, CodexLogo } from '../../ui/agentLogos';
+import { AgentMark } from '../../ui/agentLogos';
 import Dropdown, { type DropdownOption } from '../../ui/Dropdown';
 import Popup from '../../ui/Popup';
 import { Skeleton, SkeletonRows } from '../../ui/Skeleton';
@@ -27,16 +27,7 @@ const DEFAULT_VALUE = 'default';
 
 /** The provider's official mark, as the composer's agent menu draws it. */
 export function ProviderLogo({ provider, size }: { readonly provider: AgentId; readonly size: number }): ReactNode {
-  switch (provider) {
-    case 'claude':
-      return <ClaudeLogo size={size} />;
-    case 'codex':
-      return <CodexLogo size={size} />;
-    default: {
-      const exhaustive: never = provider;
-      return exhaustive;
-    }
-  }
+  return <AgentMark agent={provider} size={size} />;
 }
 
 function optionValue(agent: Pick<ProjectAgent, 'provider' | 'name'>): string {

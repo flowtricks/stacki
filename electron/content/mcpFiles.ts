@@ -81,6 +81,22 @@ function error(code: McpErrorCode): McpError {
 
 // ---- The project's .mcp.json ----
 
+/**
+ * The servers in `.mcp.json` that read as servers, with their values, for an agent session that is given them
+ * (shared/properties/mcpAcp.ts). A missing or unreadable file, and an entry with a problem, are no servers.
+ */
+export function readMcpServers(projectRoot: string): readonly { readonly name: string; readonly config: McpServerConfig }[] {
+  const source = readProjectSource(projectRoot);
+  if (!source.ok) {
+    return [];
+  }
+  const scanned = scanMcpJson(source.value.text);
+  if (!scanned.ok) {
+    return [];
+  }
+  return mcpFileEntries(scanned.value).flatMap((entry) => (entry.status === 'server' ? [{ name: entry.name, config: entry.config }] : []));
+}
+
 /** The servers in `.mcp.json` as cards show them, and the revision a change must name. */
 export function readMcpListing(projectRoot: string): McpResult<McpListing> {
   const source = readProjectSource(projectRoot);

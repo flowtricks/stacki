@@ -4,7 +4,7 @@
 // `listAgents` on the bridge; that reads as `AgentsUnavailableError`, so the panel
 // can say "restart Stacki" instead of showing a failed read.
 import { parseIpcPayload } from '../../shared/ipc/ipcPayloads';
-import type { AgentId } from '../../shared/properties/ai/agentIds';
+import type { DefinitionProvider } from '../../shared/properties/ai/agentIds';
 import {
   parseAgentListing,
   parseAgentWriteResult,
@@ -36,7 +36,7 @@ export async function listProjectAgents(projectPath: string): Promise<AgentListi
 
 export async function saveProjectAgent(
   projectPath: string,
-  request: { readonly fields: AgentFields; readonly mode: 'create' | 'update'; readonly overwrite: readonly AgentId[] },
+  request: { readonly fields: AgentFields; readonly mode: 'create' | 'update'; readonly overwrite: readonly DefinitionProvider[] },
 ): Promise<AgentWriteResult> {
   if (!bridgeHasAgents()) {
     throw new AgentsUnavailableError();

@@ -11,7 +11,7 @@ import * as path from 'node:path';
 import * as YAML from 'yaml';
 import { assert } from '../../shared/core/assert';
 import { err, ok, type Result } from '../../shared/core/result';
-import { AGENT_IDS, type AgentId } from '../../shared/properties/ai/agentIds';
+import { DEFINITION_PROVIDERS, type DefinitionProvider } from '../../shared/properties/ai/agentIds';
 import {
   AGENT_FOLDERS,
   AGENT_SOURCE_FOLDER,
@@ -45,7 +45,7 @@ export function listAgents(root: string): AgentListing {
   assert(path.isAbsolute(root), 'listAgents: the project root is absolute');
   let truncated = false;
   const agents: ProjectAgent[] = [];
-  for (const provider of AGENT_IDS) {
+  for (const provider of DEFINITION_PROVIDERS) {
     const place = AGENT_FOLDERS[provider];
     const names = definitionNames(root, place.folder, place.extension);
     if (names.length > PROJECT_AGENT_LIMITS.agentsMax) {
@@ -60,7 +60,7 @@ export function listAgents(root: string): AgentListing {
     truncated = true;
   }
   const paired = sources.slice(0, PROJECT_AGENT_LIMITS.pairedMax).map((name) => pairedEntry(root, `${AGENT_SOURCE_FOLDER}/${name}`));
-  assert(agents.length <= PROJECT_AGENT_LIMITS.agentsMax * AGENT_IDS.length, 'listAgents: the listing holds its bound');
+  assert(agents.length <= PROJECT_AGENT_LIMITS.agentsMax * DEFINITION_PROVIDERS.length, 'listAgents: the listing holds its bound');
   assert(paired.length <= PROJECT_AGENT_LIMITS.pairedMax, 'listAgents: the paired listing holds its bound');
   return { agents, paired, truncated };
 }
@@ -91,7 +91,7 @@ export function readClaudeAgentMeta(source: string): AgentMeta {
 }
 
 /** What a definition's text says, for its provider. */
-export function readAgentMeta(provider: AgentId, source: string): AgentMeta {
+export function readAgentMeta(provider: DefinitionProvider, source: string): AgentMeta {
   switch (provider) {
     case 'claude':
       return readClaudeAgentMeta(source);
@@ -111,7 +111,7 @@ export function readAgentMeta(provider: AgentId, source: string): AgentMeta {
  */
 export function saveAgent(
   root: string,
-  request: { readonly fields: AgentFields; readonly mode: 'create' | 'update'; readonly overwrite: readonly AgentId[] },
+  request: { readonly fields: AgentFields; readonly mode: 'create' | 'update'; readonly overwrite: readonly DefinitionProvider[] },
 ): AgentWriteResult {
   const plan = planAgentSave(root, request);
   if (!plan.ok) {
@@ -142,7 +142,7 @@ export type AgentApplyFailure = { readonly code: AgentWriteFailure | 'conflict';
  */
 export function planAgentSave(
   root: string,
-  request: { readonly fields: AgentFields; readonly mode: 'create' | 'update'; readonly overwrite: readonly AgentId[] },
+  request: { readonly fields: AgentFields; readonly mode: 'create' | 'update'; readonly overwrite: readonly DefinitionProvider[] },
 ): Result<{ readonly fields: AgentFields; readonly changes: readonly AgentFileChange[] }, { readonly code: AgentWriteFailure; readonly message: string }> {
   const decision = agentSaveDecision(listAgents(root), request);
   if (!decision.ok) {
@@ -166,8 +166,8 @@ export function planAgentSave(
       changes.push({ path: file.path, before, after: file.text });
     }
   }
-  assert(changes.length <= AGENT_IDS.length + 1, 'planAgentSave: a pair is its source and one file per CLI');
-  assert(request.mode === 'update' || changes.length === AGENT_IDS.length + 1, 'planAgentSave: a new pair writes all its files');
+  assert(changes.length <= DEFINITION_PROVIDERS.length + 1, 'planAgentSave: a pair is its source and one file per CLI');
+  assert(request.mode === 'update' || changes.length === DEFINITION_PROVIDERS.length + 1, 'planAgentSave: a new pair writes all its files');
   return ok({ fields: decision.value.fields, changes });
 }
 
@@ -177,7 +177,10 @@ export function planAgentSave(
  * removed: only the command line does that, since the panel deletes to the Trash. Answers the paths written, in order.
  */
 export function applyAgentChanges(root: string, changes: readonly AgentFileChange[]): Result<readonly string[], AgentApplyFailure> {
-  assert(changes.length <= PROJECT_AGENT_LIMITS.pairedMax * (AGENT_IDS.length + 1), 'applyAgentChanges: bounded by the paired agents a project keeps');
+  assert(
+    changes.length <= PROJECT_AGENT_LIMITS.pairedMax * (DEFINITION_PROVIDERS.length + 1),
+    'applyAgentChanges: bounded by the paired agents a project keeps',
+  );
   const targets: { readonly change: AgentFileChange; readonly absolute: string }[] = [];
   for (const change of changes) {
     assert(change.before !== change.after, 'applyAgentChanges: a change changes the file');
@@ -218,7 +221,8 @@ export function agentDeleteFiles(
   root: string,
   target: AgentDeleteTarget,
 ): Result<readonly { readonly relative: string; readonly absolute: string }[], { readonly code: AgentWriteFailure; readonly message: string }> {
-  const relatives = target.kind === 'file' ? [target.path] : [agentSourcePath(target.name), ...AGENT_IDS.map((provider) => agentPath(provider, target.name))];
+  const relatives =
+    target.kind === 'file' ? [target.path] : [agentSourcePath(target.name), ...DEFINITION_PROVIDERS.map((provider) => agentPath(provider, target.name))];
   const resolved: { readonly relative: string; readonly absolute: string }[] = [];
   for (const relative of relatives) {
     const absolute = projectPath(root, relative);
@@ -232,7 +236,7 @@ export function agentDeleteFiles(
   if (resolved.length === 0) {
     return failure('missing', `${relatives[0] ?? target.kind} is already gone.`);
   }
-  assert(resolved.length <= AGENT_IDS.length + 1, 'agentDeleteFiles: one pair and its source at most');
+  assert(resolved.length <= DEFINITION_PROVIDERS.length + 1, 'agentDeleteFiles: one pair and its source at most');
   return ok(resolved);
 }
 
@@ -314,7 +318,7 @@ function definitionNames(root: string, folder: string, extension: string): reado
     .sort((left, right) => left.localeCompare(right, 'en', { sensitivity: 'base', numeric: true }));
 }
 
-function agentEntry(root: string, provider: AgentId, relative: string): ProjectAgent {
+function agentEntry(root: string, provider: DefinitionProvider, relative: string): ProjectAgent {
   const source = readText(path.join(root, ...relative.split('/')));
   const meta: AgentMeta =
     source === undefined
@@ -337,7 +341,7 @@ function pairedEntry(root: string, relative: string): PairedAgent {
   const text = readText(path.join(root, ...relative.split('/')));
   const fields = text === undefined ? err({ kind: 'too-large' as const }) : readAgentSource(text, relative);
   const stem = agentFileStem(relative);
-  const stateOf = (provider: AgentId): PairedFileState => {
+  const stateOf = (provider: DefinitionProvider): PairedFileState => {
     const onDisk = readText(path.join(root, ...agentPath(provider, stem).split('/')));
     if (fields.ok) {
       return pairedFileState(fields.value, provider, onDisk);

@@ -76,6 +76,23 @@ export const SIGN_IN_SETTINGS: Readonly<Record<AgentId, readonly string[]>> = {
     'SSL_CERT_FILE',
     ...PROXY_NAMES,
   ],
+  // Gemini CLI's own sign-in routes (packages/core/src/core/contentGenerator.ts, v0.72.0): a Gemini or Google key, Vertex
+  // AI with its project and location, or Code Assist; GEMINI_CLI_HOME moves its ~/.gemini folder.
+  gemini: [
+    'GEMINI_API_KEY',
+    'GOOGLE_API_KEY',
+    'GOOGLE_GENAI_USE_VERTEXAI',
+    'GOOGLE_GENAI_USE_GCA',
+    'GOOGLE_CLOUD_PROJECT',
+    'GOOGLE_CLOUD_LOCATION',
+    'GOOGLE_APPLICATION_CREDENTIALS',
+    'GEMINI_CLI_HOME',
+    'NODE_EXTRA_CA_CERTS',
+    ...PROXY_NAMES,
+  ],
+  // Antigravity CLI: a Gemini key (with `modelProvider: "gemini"` in its settings) or Google Cloud's own credentials
+  // (https://antigravity.google/docs/cli/reference). Its account sign-in is in the system keychain, not a variable.
+  antigravity: ['GEMINI_API_KEY', 'GOOGLE_CLOUD_PROJECT', 'GOOGLE_CLOUD_LOCATION', 'GOOGLE_APPLICATION_CREDENTIALS', ...PROXY_NAMES],
 };
 
 /** Every name any agent may take: what is kept from the shell's answer. Everything else is dropped as it is read. */
