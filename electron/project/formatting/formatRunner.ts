@@ -169,7 +169,31 @@ export function parsedOutput(output: Buffer, input: string): FormatTextReply {
   return ok({ text });
 }
 
-// The formatter's message names files by their absolute path; the toast says them relative to the project.
+// The formatter's message names files by their absolute path; the toast says them relative to the project. On Windows
+// the formatter may follow the root with `/` or `\` and may spell it with either separator, and a temporary or linked
+// folder may be named by its real path, so every spelling of the root followed by either separator is taken out.
 function withoutPaths(message: string, root: string): string {
-  return message.split(`${root}${path.sep}`).join('');
+  let result = message;
+  for (const spelling of rootSpellings(root)) {
+    for (const separator of ['/', '\\']) {
+      result = result.split(`${spelling}${separator}`).join('');
+    }
+  }
+  return result;
+}
+
+// At most four spellings: the root as given and its real path, each with its own and with forward separators.
+function rootSpellings(root: string): readonly string[] {
+  const spellings = new Set([root]);
+  try {
+    spellings.add(fs.realpathSync.native(root));
+  } catch {
+    // A root that cannot be resolved is only named as given.
+  }
+  for (const spelling of [...spellings]) {
+    spellings.add(spelling.split(path.sep).join('/'));
+  }
+  // Longest first: a root is often the tail of its real path (`/var/…` inside `/private/var/…`), and taking the short
+  // spelling out first would leave the real path's head behind.
+  return [...spellings].filter((spelling) => spelling.length > 0).sort((first, second) => second.length - first.length);
 }

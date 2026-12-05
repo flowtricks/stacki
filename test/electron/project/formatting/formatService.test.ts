@@ -79,6 +79,20 @@ test('a crash is `failed` with the first line of its message, paths made relativ
   assert.ok(!detail.includes(fs.realpathSync(root)) && !detail.includes(root), 'no absolute path');
 });
 
+// Windows formatters write the project root followed by `\` or `/`, and may spell the root with forward slashes; each
+// spelling is written here on every system, so the case that only Windows produces is held on every runner.
+test('a crash naming the root with either separator, in either spelling, is made relative', async () => {
+  const spellings = ["process.cwd() + '\\\\src\\\\a.css'", "process.cwd() + '/src/a.css'", "process.cwd().split(require('path').sep).join('/') + '/src/a.css'"];
+  for (const spelling of spellings) {
+    const root = standIn(`process.stderr.write('[error] ' + ${spelling} + ': SyntaxError: Unexpected }\\n');process.exit(2);`);
+    const reply = await formatTextIn(root, 'src/a.css', 'a{', host);
+    const detail = !reply.ok ? (reply.error.detail ?? '') : '';
+    assert.match(detail, /^\[error\] src[\\/]a\.css: SyntaxError/, spelling);
+    assert.ok(!detail.includes(fs.realpathSync.native(root)), `no real path: ${detail}`);
+    assert.ok(!detail.includes(root.split(path.sep).join('/')), `no forward-slash root: ${detail}`);
+  }
+});
+
 test('time and output bounds stop the process', async () => {
   const root = project({});
   const hang = await spawnFormatter(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { root, text: '' }, { timeoutMs: 300, outputBytesMax: 1024 });
