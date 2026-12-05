@@ -827,6 +827,12 @@ Every other key stays in the app. Shortcuts are written as text: modifiers `Mod`
 elsewhere), `Alt` and `Shift`, then a letter, a digit or `Escape`, `Enter`, `Backspace`, `Delete`,
 `Tab`, `Space` or an arrow (`ArrowUp`, …), in any case and order: `"mod+shift+k"` is `Mod+Shift+K`.
 
+A letter is the one printed on the key, on any layout, as in the canvas: German Ctrl+Z (the key that
+sends `code: 'KeyY'`) is `Mod+Z`, and an AZERTY `Mod+A` claim is the key labelled A. On a layout
+without Latin letters (Russian, Greek) or when ⌥ changes the character, the letter is the key's US
+position: Ctrl+Я is `Mod+Z`. A digit is always its key on the digit row or keypad, so `Mod+Alt+Shift+1`
+works on AZERTY too. The SDK and Stacki share one rule (`shared/properties/keyPress.ts`).
+
 ### The reserved range
 
 App commands run on keys no Stacki shortcut uses, from anywhere in the editor: its panels, the canvas

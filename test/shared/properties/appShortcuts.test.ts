@@ -57,7 +57,7 @@ test('shortcuts parse to one canonical text, in any case and order', () => {
   }
 });
 
-test('a press reads by its physical key, so Shift and Option cannot change it', () => {
+test('Shift and Option cannot change a press: digits by their key, an Option letter by its position (keyPress.test.ts has every layout)', () => {
   assert.equal(shortcutOfPress(press('Digit1', '!', { meta: true, shift: true })), 'Mod+Shift+1');
   assert.equal(shortcutOfPress(press('Digit1', '⁄', { meta: true, alt: true, shift: true })), 'Mod+Alt+Shift+1');
   assert.equal(shortcutOfPress(press('KeyK', '˚', { ctrl: true, alt: true })), 'Mod+Alt+K');
