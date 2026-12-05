@@ -15,7 +15,7 @@ import type { NativeModel } from '../model/styleTypes';
 import { standaloneNativeClass } from './EditorBasics';
 import { PLACEMENT_END, type ClassPlacement } from '../../../editor/classAttr';
 import {
-  loneTypedClass,
+  classToAddForTyped,
   type NestedInput,
   nativeModelCache,
   pseudoPickFor,
@@ -339,11 +339,13 @@ export function useTypedSelector(
   selectionState: ReturnType<typeof useSelectionState>,
   applyEditHook: ReturnType<typeof useApplyEdit>,
   selectorPick: ReturnType<typeof useSelectorPick>,
+  elementTokens: ReturnType<typeof useElementTokens>,
 ) {
   const { primedRef } = editorRefs;
   const { pendingDefaultRef, setSelectedSelectorText, setSelectedTokens, setStateKey, typedClassRef } = selectionState;
   const { classGatesRef } = applyEditHook;
   const { selectActiveSelector, selectNested } = selectorPick;
+  const { tokens } = elementTokens;
 
   const addTypedSelector = useCallback(
     (input: string, placement: ClassPlacement) => {
@@ -358,7 +360,10 @@ export function useTypedSelector(
           return;
         }
       }
-      const loneClass = loneTypedClass(trimmed);
+      // A class the element already renders (one a component instance passed, like
+      // `Button`'s `emphasis="secondary"`) is only picked: writing it into the
+      // markup again would change the component for every instance.
+      const loneClass = classToAddForTyped(trimmed, tokens);
       if (loneClass !== undefined) {
         typedClassRef.current = loneClass;
         const gate = getHost().addClass?.(loneClass, placement);
@@ -373,7 +378,7 @@ export function useTypedSelector(
       }
       selectActiveSelector(trimmed);
     },
-    [selectActiveSelector, selectNested, classGatesRef, primedRef, typedClassRef],
+    [selectActiveSelector, selectNested, classGatesRef, primedRef, tokens, typedClassRef],
   );
   // Deselect (click the active chip again): no selector is picked, so the panel
   // shows every property's cascade winner read-only. The first edit re-picks a

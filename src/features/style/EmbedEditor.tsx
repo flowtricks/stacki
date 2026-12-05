@@ -206,7 +206,7 @@ function useEditorElement(editorFoundation: ReturnType<typeof useEditorFoundatio
   useNativeRead(editorRefs, nativeState, tokenDefault, cachedNative);
   const activeSelectorHook = useActiveSelector(scanState, selectionState, nativeState, elementTokens, editorFoundation.inlineState);
   const selectorPick = useSelectorPick(editorRefs, selectionState, elementTokens);
-  const typedSelector = useTypedSelector(editorRefs, selectionState, applyEditHook, selectorPick);
+  const typedSelector = useTypedSelector(editorRefs, selectionState, applyEditHook, selectorPick, elementTokens);
   const focusPropHook = useFocusProp(editorRefs, selectorPick);
   usePseudoRequest(typedSelector, selectorPick, elementTokens, selectionState);
   return {

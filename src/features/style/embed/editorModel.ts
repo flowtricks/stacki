@@ -193,6 +193,23 @@ export function loneTypedClass(selector: string): string | undefined {
   return token.startsWith('class:') ? token.slice('class:'.length) : undefined;
 }
 
+/**
+ * The class typing `selector` in the box puts on the element: a lone class the
+ * element does not render yet. One it already renders (written in the markup, or
+ * passed by a component instance) is only picked, so the class attribute is
+ * left as it is.
+ */
+export function classToAddForTyped(selector: string, tokens: readonly { readonly name: string }[]): string | undefined {
+  const lone = loneTypedClass(selector);
+  if (lone === undefined) {
+    return undefined;
+  }
+  if (tokens.some((token) => token.name === `class:${lone}`)) {
+    return undefined;
+  }
+  return lone;
+}
+
 export interface ChipInputs {
   model: RuleModel | undefined;
   nativeModel: NativeModel | undefined;
@@ -277,15 +294,16 @@ export function chipsFor(inputs: ChipInputs): MatchedSelector[] {
     const canon = canonicalCompound(entry.text);
     return !(canon.simple && canon.tokens.some((tok) => removedClasses.has(tok)));
   });
-  // Inside a component opened from an instance, the classes that instance passed
-  // (`column1Class="hero_copy"`) are the element's too: chips of their own, even
-  // before any rule styles them, so they can be picked. Added before the pending
-  // chip, which then never doubles one.
-  const list = withInstanceChips(styled, inputs.instanceClasses ?? []);
-  const pending = pendingActiveChip(list, inputs);
+  // The well holds selectors with styles, plus the one the person just typed (the
+  // pending chip). A class on the element with no rule of its own is not a chip.
+  // Inside a component opened from an instance, a chip naming a class that instance
+  // passed (`column1Class="hero_copy"`) is marked as the instance's, the typed one too.
+  const withPending = [...styled];
+  const pending = pendingActiveChip(withPending, inputs);
   if (pending) {
-    list.push(pending);
+    withPending.push(pending);
   }
+  const list = withInstanceChips(withPending, inputs.instanceClasses ?? []);
   // A ::before or ::after layer picked in the navigator is its own target: only
   // the selectors that style that pseudo-element are about it, so the element's
   // own (`.stat_wrap`) and the other pseudo-element's are left out. The element's
@@ -717,26 +735,18 @@ export type NestedInput = NonNullable<ReturnType<typeof parseNestedInput>>;
  */
 export type TypedPaths = Map<string, NestedInput['path']>;
 
-// A panel holds a handful of typed selectors at once; past this the oldest goes.
-const TYPED_PATHS_MAX = 32;
-
 function typedPathKey(selector: string, context: string): string {
   return `${selector.trim()}\u0000${context}`;
 }
 
+// One entry per selector and context the person typed, so what they typed is the
+// bound; an entry goes when its rule is created (takeTypedPath).
 export function rememberTypedPath(paths: TypedPaths, selector: string, context: string, path: NestedInput['path']): void {
   assert(path.length >= 2, 'A typed path nests at least one level');
   const key = typedPathKey(selector, context);
-  paths.delete(key);
+  const sizeBefore = paths.size;
   paths.set(key, path);
-  while (paths.size > TYPED_PATHS_MAX) {
-    const oldest = paths.keys().next().value;
-    if (oldest === undefined) {
-      break;
-    }
-    paths.delete(oldest);
-  }
-  assert(paths.size <= TYPED_PATHS_MAX, 'Typed paths are bounded');
+  assert(paths.size <= sizeBefore + 1, 'rememberTypedPath: one entry per typed selector');
 }
 
 /** The typed path for this selector in this context, removed: its rule is being created. */
@@ -750,14 +760,13 @@ export function takeTypedPath(paths: TypedPaths, selector: string, context: stri
 /** The text each nested selector was typed as, by the selector it resolves to. */
 export type TypedLabels = ReadonlyMap<string, string>;
 
-/** `labels` with `typed` recorded for `selector`, the oldest going past the bound. */
+/** `labels` with `typed` recorded for `selector`: one label per selector typed, the latest kept. */
 export function withTypedLabel(labels: TypedLabels, selector: string, typed: string): TypedLabels {
   assert(selector.trim() !== '', 'withTypedLabel: a label belongs to a selector');
   assert(typed.trim() !== '', 'withTypedLabel: a label has text');
-  const key = selectorKey(selector);
-  const entries = [...labels].filter(([existing]) => existing !== key);
-  const next = new Map([...entries, [key, typed.trim()] as const].slice(-TYPED_PATHS_MAX));
-  assert(next.size <= TYPED_PATHS_MAX, 'withTypedLabel: labels are bounded');
+  const next = new Map(labels);
+  next.set(selectorKey(selector), typed.trim());
+  assert(next.size <= labels.size + 1, 'withTypedLabel: one label per typed selector');
   return next;
 }
 

@@ -4175,12 +4175,6 @@
     },
     {
       "kind": "pending",
-      "bound": "INSTANCE_CLASSES_MAX",
-      "files": ["src/features/style/model/instanceClasses.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
-    },
-    {
-      "kind": "pending",
       "bound": "INSTRUCTION_LIMITS.depthMax",
       "files": ["src/features/instructions/instructionsModel.ts"],
       "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
@@ -7633,12 +7627,6 @@
       "kind": "pending",
       "bound": "TRIGGER_QUERY_CHARS_MAX",
       "files": ["src/ui/chipEditor/chipModel.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
-    },
-    {
-      "kind": "pending",
-      "bound": "TYPED_PATHS_MAX",
-      "files": ["src/features/style/embed/editorModel.ts"],
       "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
     },
     {
