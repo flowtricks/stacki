@@ -210,7 +210,12 @@ test('an imported image address is written as a JavaScript string that reads bac
     assert.equal(written, literal, optimized);
     // JavaScript itself reads the literal back: the import names the very file the image showed.
     assert.equal(vm.runInNewContext(written), address, optimized);
+    // Read back, the import is the image's own: a later edit reuses it rather than importing the file a second time.
+    const again = rewrite(optimized, MDX, (content) => content.querySelector('img').setAttribute('alt', 'Two'));
+    assert.equal(again, optimized.replace('alt="One"', 'alt="Two"'), again);
   }
+  // A literal whose escapes are more than plain characters is not read as a file path.
+  assert.deepEqual([...md.defaultImports(["import a from './a\\n.png';", 'import b from "./it\'s.png";'])], [['b', "./it's.png"]]);
 });
 
 test('typed MDX text keeps every < and { as text, a backslash before them included', () => {
