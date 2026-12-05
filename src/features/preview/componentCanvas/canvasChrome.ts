@@ -581,11 +581,12 @@ export function chromeScript(id: string, theme: 'light' | 'dark' = 'dark'): stri
   // Resizing the selected frame from its right edge (width), bottom edge (height) or corner (both), at any zoom: the
   // frame follows the pointer at once and the editor is told each new size, once a frame; letting go tells it the size
   // to save, once; Escape puts the frame back. A side that hugged and is let go of within a few pixels of its own size
-  // keeps hugging. Nothing is saved here: the editor writes the size where a typed one would go.
+  // keeps hugging. Nothing is saved here: the editor writes the size where a typed one would go. Only a selected frame
+  // box has these edges: with the component inside it selected, the frame's size is not offered (frameSettingsShown).
   var resizing = null;
   var EDGE = ${String(CHROME_LIMITS.resizeEdgeScreenPx)}, SNAP = ${String(CHROME_LIMITS.resizeSnapScreenPx)};
   function selectedFrame() {
-    if (target !== 'component' && target !== 'box') return null;
+    if (target !== 'box') return null;
     var all = frames();
     for (var i = 0; i < all.length; i++) if (all[i].getAttribute('data-frame') === selected) return all[i];
     return null;

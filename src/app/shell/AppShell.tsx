@@ -15,7 +15,12 @@ import { desktopDefaultsHost, relativeComponentPath } from '../../features/compo
 import { FieldEditingContext, type FieldEditingHost } from '../../features/componentProperties/PropertyEditingSettings';
 import { editingOffered, withEditingFieldMoved, withFieldEditing } from '../../../shared/properties/componentDefaults';
 import { useDesktopComponentCanvas } from '../state/useDesktopComponentCanvas';
-import { ComponentCanvasContext, useComponentCanvas, type ComponentCanvasControl } from '../../features/preview/componentCanvas/componentCanvasSession';
+import {
+  ComponentCanvasContext,
+  frameSettingsShown,
+  useComponentCanvas,
+  type ComponentCanvasControl,
+} from '../../features/preview/componentCanvas/componentCanvasSession';
 import { ComponentCanvasFramePopup } from '../../features/preview/componentCanvas/ComponentCanvasFramePopup';
 import { canvasNavigatorView } from './canvasFrameSettings';
 import { ComponentCanvasBack, ComponentCanvasZoom } from '../../features/preview/componentCanvas/ComponentCanvasControls';
@@ -267,9 +272,10 @@ export function AppShell({ app }: { readonly app: ShellView }) {
 // stays the ordinary Style and Settings panel throughout; drilling into a component inside a frame hides this too.
 function CanvasFramePopup({ canvas }: { readonly canvas: ComponentCanvasControl }) {
   const state = canvas.state;
-  // Frame settings speak of the selected frame (the instance selected on the canvas page, or the one opened inside), so
-  // they show at any depth; minimized, their header stays, and expands them again.
-  if (state.kind !== 'open') {
+  // Frame settings speak of the selected box (a frame's or a group's) or the canvas root, at any depth; minimized, their
+  // header stays, and expands them again. With the component itself selected (on the canvas, in the Navigator, or opened
+  // inside) they are not offered: its settings are its props, in the Settings panel (frameSettingsShown).
+  if (state.kind !== 'open' || !frameSettingsShown(state)) {
     return undefined;
   }
   return <CanvasSwatches>{<ComponentCanvasFramePopup canvas={canvas} state={state} />}</CanvasSwatches>;

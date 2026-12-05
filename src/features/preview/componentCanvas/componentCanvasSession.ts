@@ -66,6 +66,15 @@ export type CanvasSection = keyof CanvasScopes;
 /** What is selected on the canvas page while a frame is the subject (CanvasOpen.picked). */
 export type CanvasPick = { readonly kind: 'component' } | { readonly kind: 'box' } | { readonly kind: 'group'; readonly key: string };
 
+/**
+ * Whether Frame settings (a frame's size, background and layout) are offered: for a selected box (a frame's or a
+ * group's) and the canvas root, never while the component inside a frame is selected, which is the component's own
+ * (its preview values are the Settings panel's). The popover, its edits and the canvas's resize edges all follow this.
+ */
+export function frameSettingsShown(current: Pick<CanvasOpen, 'subject' | 'picked'>): boolean {
+  return current.subject === 'root' || current.picked.kind !== 'component';
+}
+
 /** A box on the canvas page: a frame's (around its instance) or a group's (around the frames that share its values). */
 export interface CanvasBox {
   readonly kind: 'frame' | 'group';

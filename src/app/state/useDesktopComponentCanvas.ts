@@ -8,13 +8,14 @@
 // Leaving goes back to the file and selection the canvas was opened from, in one step from any depth; navigating
 // anywhere else leaves too. Frame settings are written to `.stacki/component-canvas.json` a moment after the last
 // change, only when the text changes; the canvas page is rewritten whole when its frames change.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { defaultsCanvasRoute } from '../../../shared/properties/defaultsCanvas';
 import {
   EMPTY_CANVAS_FILE,
   parseComponentCanvasSource,
   canvasAssetUses,
   withFrameEdit,
+  withScopeEdit,
   withSharedEdit,
   type FrameSetting,
   type SharedEdit,
@@ -58,6 +59,7 @@ import {
   canvasRootPath,
   canvasPageFile,
   COMPONENT_SCOPE,
+  frameSettingsShown,
   isCanvasRoot,
   noteComponentCanvas,
   PROJECT_SCOPE,
@@ -403,12 +405,17 @@ function settingsIo(project: string): CanvasSettingsIo {
 }
 
 /**
- * What a size or background edit from Frame settings writes: the value for every frame its scope reaches and no other
- * (componentCanvas.ts withSharedEdit), so what a narrower setting said for them goes. A frame can be given its own
- * value again afterwards. A background at a root scope goes to the canvas root. Exported for its regression test.
+ * What a size or background edit from Frame settings writes: the value at its scope, which every frame the scope reaches
+ * shows except those with a value of their own (componentCanvas.ts withScopeEdit): a This-frame value under All frames
+ * stays, and the field says so, with a Reset that gives them the scope's value. A background at a root scope goes to
+ * the canvas root. Nothing while the component itself is selected: a frame's size and background are its box's, so
+ * only a selected box edits them. Exported for its regression test.
  */
 export function frameSettingChange(current: CanvasOpen, edit: FrameEdit): CanvasChange | undefined {
   if (edit.kind !== 'field' && edit.kind !== 'background') {
+    return undefined;
+  }
+  if (!frameSettingsShown(current)) {
     return undefined;
   }
   const scope = current.scopes.frame;
@@ -419,7 +426,7 @@ export function frameSettingChange(current: CanvasOpen, edit: FrameEdit): Canvas
   }
   const component = current.component.file;
   const frames = current.layout.frames.map((frame) => frame.key);
-  return (file) => withSharedEdit(file, component, scope, edit, frames);
+  return (file) => withScopeEdit(file, component, scope, edit, frames);
 }
 
 /**
@@ -520,6 +527,9 @@ function resizeEdit(
   current: CanvasOpen,
   resize: { readonly frame: string; readonly width: FrameLength | undefined; readonly height: FrameLength | undefined },
 ): ComponentCanvasFile {
+  if (!frameSettingsShown(current)) {
+    return file; // The page draws no resize edges while the component is selected; a late message changes nothing.
+  }
   const component = current.component.file;
   const scope = current.scopes.frame;
   const frames = current.layout.frames.map((frame) => frame.key);
@@ -533,7 +543,7 @@ function resizeEdit(
     if (value === undefined) {
       return next;
     }
-    return withSharedEdit(next, component, scope, { kind: 'field', field: side, value: value === 'hug' && scope === '' ? undefined : value }, frames);
+    return withScopeEdit(next, component, scope, { kind: 'field', field: side, value: value === 'hug' && scope === '' ? undefined : value }, frames);
   }, file);
 }
 
@@ -546,18 +556,15 @@ function rootTarget(scope: string, current: CanvasOpen): RootTarget | undefined 
 }
 
 // The scopes after a frame is selected. Another frame (or one after the canvas root or a group) starts each section at
-// the frame itself, so a wider choice is always made for the frames in front of you. A wider set the person chose for
-// Frame settings holds while the new frame is one of it; the scope a selected group gave does not.
+// This frame, so an edit reaches only the selected box until the person widens it. All frames once held over a new
+// selection that it also reached; but All frames spans the selected box's depth, so a choice kept across boxes reached
+// a level the person had not chosen, and the next box selected said All frames before anyone chose it there.
 function scopesAfterSelect(current: CanvasOpen, key: string): CanvasOpen['scopes'] {
   const fresh = key !== current.frame || current.subject === 'root' || current.picked.kind === 'group';
   if (!fresh) {
     return current.scopes;
   }
-  const scope = current.scopes.frame;
-  const groupGave = current.picked.kind === 'group' && scope === current.picked.key;
-  const chosen = current.subject === 'frame' && !groupGave && scope !== current.frame && scopeHolds(scope, key);
-  const several = current.layout.frames.filter((frame) => scopeHolds(scope, frame.key)).length > 1;
-  return { props: key, frame: chosen && several ? scope : key };
+  return { props: key, frame: key };
 }
 
 // A section's scope reaches the selected frame: the frame, all frames, any set of its split values (one value, or a
@@ -1191,18 +1198,30 @@ export function useFrameFollowsEditor(
   const instances = state.kind === 'open' ? state.instances : undefined;
   const boxes = state.kind === 'open' ? state.boxes : undefined;
   const { model, setSelectedId } = app;
-  // What was last followed: only a moved selection (or a rewritten page) is followed again.
+  // What was last followed: only a moved selection (or a rewritten page) is followed again, during render, for the one
+  // paint. That update is a render-phase one, and React drops it when it later rebases the state over an update still
+  // pending from before (a page message, a settings write): the selected box went back to "the component" and the
+  // canvas root to a frame, so Frame settings showed a frame's fields for the root, no Layout, and a scope kept from an
+  // earlier box. The same follow is therefore also queued as an ordinary update once the render commits, which every
+  // rebase replays; where the render's own update held, it gives back the state unchanged (followedState returns
+  // `current` once it says what is selected) and nothing renders again.
   const done = useRef<{ readonly selection: string; readonly instances: unknown; readonly boxes: unknown } | undefined>(undefined);
-  const selection = `${inside === undefined ? 'page' : 'inside'}|${followed ?? ''}`;
+  const where = inside === undefined ? 'page' : 'inside';
+  const selection = `${where}|${followed ?? ''}`;
   if (!open || followed === undefined) {
     done.current = undefined;
   } else if (done.current?.selection !== selection || done.current.instances !== instances || done.current.boxes !== boxes) {
     done.current = { selection, instances, boxes };
-    const next = followedState(state, followed, inside === undefined ? 'page' : 'inside');
+    const next = followedState(state, followed, where);
     if (next !== state) {
       setState(next);
     }
   }
+  useLayoutEffect(() => {
+    if (open && followed !== undefined) {
+      setState((current) => followedState(current, followed, where));
+    }
+  }, [boxes, followed, instances, open, setState, where]);
   useEffect(() => {
     if (!open || followed === undefined || inside !== undefined || isCanvasRoot(followed) || canvasBoxOf(followed) !== undefined) {
       return;

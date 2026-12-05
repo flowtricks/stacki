@@ -5,7 +5,16 @@
 // with what the boxes around it do not already say. Frames keep the order the split makes them in (each
 // prop's values in the order the component lists them). Pure; the canvas page and the Navigator both draw this tree.
 import { assert } from '../../../../shared/core/assert';
-import { CANVAS_LEVEL, CANVAS_LIMITS, frameKey, type CanvasFrame, type CanvasLevels, type FramePart } from '../../../../shared/properties/componentCanvas';
+import {
+  CANVAS_LEVEL,
+  CANVAS_LIMITS,
+  frameKey,
+  keyPairs,
+  scopeHolds,
+  type CanvasFrame,
+  type CanvasLevels,
+  type FramePart,
+} from '../../../../shared/properties/componentCanvas';
 
 export interface CanvasFrameLeaf {
   readonly kind: 'frame';
@@ -93,6 +102,94 @@ export function rootLayoutTargets(items: readonly CanvasTreeItem[]): readonly st
   const targets = [CANVAS_LEVEL, ...layoutTargets(items, every)];
   assert(targets[0] === CANVAS_LEVEL, 'The canvas level comes first, where an edit starts');
   return targets;
+}
+
+/**
+ * A box of the canvas, where the Navigator lists it: its depth under the canvas root (1 for a top-level box, 2 for one
+ * inside it, and so on), the frames inside it (a frame's box holds itself), and the level a Layout on it arranges when
+ * it holds only one thing (`around`: the nearest group of several around it, or the canvas's own level).
+ */
+export interface CanvasBoxPlace {
+  readonly kind: 'frame' | 'group';
+  readonly key: string;
+  readonly depth: number;
+  readonly frames: readonly string[];
+  readonly around: string;
+}
+
+/**
+ * Every box of the tree with its place, level by level from the top. A box's level is its depth: the boxes "All frames"
+ * reaches for a selected box are every box at its depth across the whole canvas, whatever group each sits in (the inner
+ * `variant: stack` and the `reverse: true` and `reverse: false` boxes of every variant alike).
+ */
+export function boxPlaces(items: readonly CanvasTreeItem[]): readonly CanvasBoxPlace[] {
+  const total = leafCount(items);
+  const places: CanvasBoxPlace[] = [];
+  let level: readonly { readonly item: CanvasTreeItem; readonly around: string }[] = items.map((item) => ({ item, around: CANVAS_LEVEL }));
+  // Every group holds several things or one frame (groupFrames collapses a box that holds one box), so the tree is no
+  // deeper than it has frames, plus the frames' own boxes: the bound comes from the canvas itself.
+  for (let depth = 1; depth <= total + 1; depth++) {
+    if (level.length === 0) {
+      break;
+    }
+    const next: { readonly item: CanvasTreeItem; readonly around: string }[] = [];
+    for (const { item, around } of level) {
+      if (item.kind === 'frame') {
+        places.push({ kind: 'frame', key: item.key, depth, frames: [item.key], around });
+      } else {
+        places.push({ kind: 'group', key: item.key, depth, frames: framesOf(item), around });
+        const within = item.children.length > 1 ? item.key : around;
+        next.push(...item.children.map((child) => ({ item: child, around: within })));
+      }
+    }
+    level = next;
+  }
+  assert(level.length === 0, 'Every box is placed');
+  assert(places.filter((place) => place.kind === 'frame').length === total, 'Every frame has a box');
+  return places;
+}
+
+/** The place of the box selected on the canvas: a group's box by its key, else the frame's own box. */
+export function placeOf(places: readonly CanvasBoxPlace[], box: { readonly kind: 'frame' | 'group'; readonly key: string }): CanvasBoxPlace | undefined {
+  return places.find((place) => place.kind === box.kind && place.key === box.key);
+}
+
+/** The frames inside every box at `depth`: what "All frames" reaches from a box at that depth. */
+export function levelFrames(places: readonly CanvasBoxPlace[], depth: number): readonly string[] {
+  const frames = places.filter((place) => place.depth === depth).flatMap((place) => place.frames);
+  assert(new Set(frames).size === frames.length, 'Boxes at one depth hold no frame twice');
+  return frames;
+}
+
+/**
+ * The stored scope that reaches exactly `reached` among `frames`: `` (every frame) where the level holds them all, as
+ * it does on every canvas whose frames sit at one depth, else the widest group key whose frames they are. Undefined
+ * when no one key reaches exactly those frames (two branches deeper than a third): an "All frames" there would reach
+ * frames at another depth, so none is offered. Only frame keys are ever stored, so older versions read the file as
+ * before; a level's value is that key's entry, and a frame's own value (a narrower entry) wins over it.
+ */
+export function levelScope(places: readonly CanvasBoxPlace[], frames: readonly string[], reached: readonly string[]): string | undefined {
+  const wanted = [...reached].sort().join('\n');
+  const candidates = ['', ...places.filter((place) => place.kind === 'group').map((place) => place.key)];
+  const fits = candidates.filter(
+    (scope) =>
+      frames
+        .filter((frame) => scopeHolds(scope, frame))
+        .sort()
+        .join('\n') === wanted,
+  );
+  fits.sort((left, right) => keyPairs(left).length - keyPairs(right).length);
+  return fits[0];
+}
+
+/**
+ * The levels a Layout arranges for the boxes at `depth` whose frames are all in `reached`, where none of them holds a
+ * group of several: the level each sits in (CanvasBoxPlace.around), once each. A frame's box holds only its component,
+ * so its Layout arranges it beside its siblings.
+ */
+export function boxLayoutLevels(places: readonly CanvasBoxPlace[], depth: number, reached: ReadonlySet<string>): readonly string[] {
+  const covered = places.filter((place) => place.depth === depth && place.frames.every((frame) => reached.has(frame)));
+  return [...new Set(covered.map((place) => place.around))];
 }
 
 // The keys of the frames inside a group.

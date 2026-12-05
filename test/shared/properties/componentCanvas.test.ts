@@ -27,6 +27,7 @@ import {
   splitCandidates,
   unionAllows,
   withFrameEdit,
+  withScopeEdit,
   overridesIn,
   scopeHolds,
   withoutOverrides,
@@ -535,6 +536,40 @@ test('overrides: frames a scope reaches that a narrower entry sets are found, ke
   const heightReset = withoutOverrides(file, button, '', 'height');
   assert.equal(heightReset.components[button]?.frames?.['variant=main'], undefined);
   assert.equal(withoutOverrides(file, button, '', 'prop:label'), file, 'nothing narrower says label: the file is unchanged');
+});
+
+// Frame settings' write (withScopeEdit): a value at a scope reaches every frame in it except those a narrower entry
+// gives their own, which stay as overrides; an entry of another axis is no choice for the frame, so the value shows
+// there too, written where the two meet. Frames outside the scope never change, and clearing writes nothing else.
+test('a scope edit keeps narrower values as overrides, wins over another axis, and leaves other frames alone', () => {
+  const button = 'src/components/Button.astro';
+  const frames = [
+    'emphasis=primary&variant=main',
+    'emphasis=secondary&variant=main',
+    'emphasis=primary&variant=play',
+    'emphasis=secondary&variant=play',
+  ] as const;
+  let file = withFrameEdit(EMPTY_CANVAS_FILE, button, frames[0], { kind: 'field', field: 'width', value: 120 });
+  file = withFrameEdit(file, button, 'variant=main', { kind: 'background', value: 'green' });
+  const wide = withScopeEdit(file, button, '', { kind: 'field', field: 'width', value: 300 }, frames);
+  const settings = wide.components[button];
+  assert.equal(resolveFrame(settings, frames[0]).width, 120, 'a frame’s own value is kept');
+  assert.deepEqual(
+    frames.slice(1).map((key) => resolveFrame(settings, key).width),
+    [300, 300, 300],
+  );
+  assert.deepEqual(overridesIn(settings, frames, '', 'width'), [{ frame: frames[0], from: frames[0] }], 'and is the one override');
+  // Another axis: `variant=main` merges after `emphasis=primary` and would win on its frame; the edit still shows.
+  const axis = withScopeEdit(file, button, 'emphasis=primary', { kind: 'background', value: 'blue' }, frames);
+  assert.equal(resolveFrame(axis.components[button], frames[0]).background, 'blue');
+  assert.equal(resolveFrame(axis.components[button], frames[2]).background, 'blue');
+  assert.equal(resolveFrame(axis.components[button], frames[1]).background, 'green', 'a frame outside the scope keeps what it showed');
+  assert.equal(resolveFrame(axis.components[button], frames[3]).background, undefined);
+  // Clearing takes the scope's own value away and nothing else.
+  const cleared = withScopeEdit(wide, button, '', { kind: 'field', field: 'width', value: undefined }, frames);
+  assert.equal(resolveFrame(cleared.components[button], frames[0]).width, 120);
+  assert.equal(resolveFrame(cleared.components[button], frames[1]).width, 'hug');
+  assert.equal(parseComponentCanvasSource(serializeComponentCanvas(wide)).ok, true, 'only frame keys are written');
 });
 
 test('an empty text stored by an older version is no value: the wider one shows through', () => {
