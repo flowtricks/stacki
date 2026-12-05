@@ -12,6 +12,7 @@
 //
 // These helpers are pure: markdownRead.ts calls them while it reads, markdownWrite.ts while it writes.
 import { assert } from '../core/assert';
+import { plainStringBody } from '../core/codeLiteral';
 import { PLATFORM_LIMITS } from '../core/limits';
 
 // A person's tags and captions are read whole, however long (AGENTS.md rule 11): their bounds are the platform's.
@@ -140,16 +141,22 @@ function trimmedLiteral(link: string): string {
 // MDX: imports and <Image />
 // ---------------------------------------------------------------------------
 
-const DEFAULT_IMPORT = /^import[ \t]+([A-Za-z_$][\w$]*)[ \t]+from[ \t]+(['"])([^'"\n]+)\2[ \t]*;?[ \t]*$/;
+// The path is a single- or double-quoted literal, escapes and all; it is decoded before use, the same way the writer
+// encodes it (markdownWrite.ts), so a path holding a backslash or a quote reads back as the file it names.
+const DEFAULT_IMPORT = /^import[ \t]+([A-Za-z_$][\w$]*)[ \t]+from[ \t]+(?:'((?:[^'\\\n]|\\.)+)'|"((?:[^"\\\n]|\\.)+)")[ \t]*;?[ \t]*$/;
 const IMAGE_IMPORT = /^import[ \t]*\{[^}]*\bImage\b[^}]*\}[ \t]*from[ \t]*['"]astro:assets['"]/m;
 
-/** Every `import name from 'path'` line of the body: name → path. */
+/** Every `import name from 'path'` line of the body: name → path. A literal with escapes that are more than plain
+ * characters (`\n`, a `\u` code) is not a file path the editor shows, and is left out. */
 export function defaultImports(lines: readonly string[]): ReadonlyMap<string, string> {
   const imports = new Map<string, string>();
   for (const line of lines) {
     const match = DEFAULT_IMPORT.exec(line.trim());
     if (match !== null) {
-      imports.set(match[1] ?? '', match[3] ?? '');
+      const path = plainStringBody(match[2] ?? match[3] ?? '');
+      if (path !== undefined) {
+        imports.set(match[1] ?? '', path);
+      }
     }
   }
   return imports;

@@ -115,7 +115,7 @@ function withImports(markdown: string, base: MarkdownDocument, imports: ImportPl
     }
   }
   for (const [address, name] of imports.added) {
-    lines.push(`import ${name} from '${address.replace(/'/g, "\\'")}';`);
+    lines.push(`import ${name} from ${singleQuoted(address)};`);
   }
   if (lines.length === 0) {
     return markdown;
@@ -127,6 +127,24 @@ function withImports(markdown: string, base: MarkdownDocument, imports: ImportPl
   assert(result.length > markdown.length, 'withImports: imports are added, never taken');
   assert(result.endsWith(body), 'withImports: the body follows its imports unchanged');
   return result;
+}
+
+// A JavaScript string literal in single quotes, the quote MDX imports are written with, that reads back as `text`.
+// Every character that ends or bends the literal is escaped in one pass, the backslash first among them: escaping only
+// the quote would let `a\'` close the string early, and `\b` in a path would read as a backspace.
+const SINGLE_QUOTED_ESCAPES: Readonly<Record<string, string>> = {
+  '\\': '\\\\',
+  "'": "\\'",
+  '\n': '\\n',
+  '\r': '\\r',
+  '\u2028': '\\u2028',
+  '\u2029': '\\u2029',
+};
+
+function singleQuoted(text: string): string {
+  const body = text.replace(/[\\'\n\r\u2028\u2029]/g, (character) => SINGLE_QUOTED_ESCAPES[character] ?? character);
+  assert(!/(?<!\\)(?:\\\\)*'/.test(body), 'singleQuoted: every quote in the body is escaped');
+  return `'${body}'`;
 }
 
 /** HTML as the DOM serialises it, so rendered and edited blocks compare alike. */
@@ -690,16 +708,20 @@ function collapse(text: string): string {
 
 // Text as Markdown reads it literally: every character that would format is escaped.
 function escapeText(text: string, options: { readonly mdx: boolean } = { mdx: false }): string {
+  // MDX reads `{` as an expression and any `<` as a tag: typed text keeps both as text. Markdown reads `<` as a tag only
+  // before a name, a closing slash, a comment or an instruction. Each `<` is escaped here, in the one pass that sees
+  // it: a later pass could not tell a backslash this function wrote from one the text held (`\<` is `\\<`, a bare `<`).
+  const tagOpen = options.mdx ? /</g : /<(?=[A-Za-z/!?])/g;
   const escaped = text
-    // A backslash that ends the text meets whatever is written next: bold's `**`, a link's `[` or `]`, a hard break.
+    // CommonMark keeps a backslash literal unless punctuation follows it, so only those are doubled. One that ends the
+    // text meets whatever is written next: bold's `**`, a link's `[` or `]`, a hard break.
     .replace(/\\(?=[!-/:-@[-`{-~]|$)/g, '\\\\')
     .replace(/[*`[\]]/g, '\\$&')
     .replace(/~(?=~)/g, '\\~')
-    .replace(/<(?=[A-Za-z/!?])/g, '\\<')
+    .replace(tagOpen, '\\<')
     .replace(/&(?=#?[A-Za-z0-9]+;)/g, '\\&')
     .replace(/(?<![A-Za-z0-9])_|_(?![A-Za-z0-9])/g, '\\_');
-  // MDX reads `{` as an expression and any `<` as a tag: typed text keeps both as text.
-  return options.mdx ? escaped.replace(/(?<!\\)</g, '\\<').replace(/\{/g, '\\{') : escaped;
+  return options.mdx ? escaped.replace(/\{/g, '\\{') : escaped;
 }
 
 const RAW_TAGS = new Set('u sub sup mark small kbd'.split(' '));

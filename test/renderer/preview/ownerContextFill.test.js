@@ -3,7 +3,7 @@
 // pointer on sibling words, and its words picked with the pointer on its background. The bug: picking the title and then
 // hovering the intro beside it took the section's fill away, since the fill was toggled by single hover events. Each state
 // also draws the section's label at most once, and no label twice.
-// Method: render the real overlays (PreviewOverlays) to static markup for each combination, read every outline's classes and
+// Method: render the real overlays (PreviewOverlays) to static markup for each combination, parse it with JSDOM, read every outline's classes and
 // tag, and decide fill and label visibility from the stylesheet's own rules, which are checked to say what this test assumes.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -26,7 +26,9 @@ buildSync({
 });
 const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
+const { JSDOM } = require('jsdom');
 const { PreviewOverlays } = require(output);
+const { document } = new JSDOM('<!doctype html>').window;
 
 const SECTION = '0.0';
 const SECTION_BOX = { x: 0, y: 100, w: 800, h: 400 };
@@ -61,10 +63,16 @@ function draw({ selected, hovered, marks }) {
       overlayInfo: () => INFO,
     }),
   );
-  return [...markup.matchAll(/<div class="(node-outline [^"]*)"[^>]*>(?:<span class="node-outline-tag[^"]*">(.*?)<\/span>)?/g)].map((match) => ({
-    classes: match[1].split(' '),
-    label: (match[2] ?? '').replace(/<[^>]*>/g, ''),
-  }));
+  // The markup is read as HTML, the way a browser would: each outline's classes, and the text of the tag it opens with.
+  const host = document.createElement('template');
+  host.innerHTML = markup;
+  return [...host.content.querySelectorAll('div.node-outline')].map((outline) => {
+    const tag = outline.firstElementChild;
+    return {
+      classes: [...outline.classList],
+      label: tag !== null && tag.matches('span[class^="node-outline-tag"]') ? (tag.textContent ?? '') : '',
+    };
+  });
 }
 
 // The stylesheet's fill rules for a component's outline (checked below): a hovered component, a body-hovered selected owner,
