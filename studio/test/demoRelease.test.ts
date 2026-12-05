@@ -94,6 +94,25 @@ test('nothing an install runs imports the demo', async () => {
   }
 });
 
+// A file the release leaves out must stay unreached from every file it keeps: an install type
+// checks `src`, `scripts` and `vendor/stacki`, so one import of a left-out file fails there.
+test('nothing an install keeps imports a file the release leaves out', async () => {
+  const excluded: ReadonlySet<string> = new Set(RELEASE_EXCLUDED_FILES.map((file) => file.replace(/\.m?tsx?$/, '')));
+  for (const directory of RELEASE_DIRECTORIES) {
+    for (const file of await walk(directory)) {
+      if (/\.m?tsx?$/.test(file) && !RELEASE_EXCLUDED_FILES.some((left) => left === file)) {
+        const text = await readFile(path.join(studio, file), 'utf8');
+        for (const match of text.matchAll(/(?:from\s*|import\s*\(\s*|new URL\(\s*)['"](\.\.?\/[^'"?]+)/g)) {
+          const target = path.posix.join(path.posix.dirname(file), match[1] ?? '').replace(/\.m?tsx?$/, '');
+          assert.equal(excluded.has(target), false, `${file} imports ${target}, which the release leaves out`);
+        }
+      }
+    }
+  }
+  // The scan reads the specifiers it must: a kept file that imports a left-out one is caught.
+  assert.equal(excluded.has(path.posix.join('scripts', './demoAssets')), true);
+});
+
 test('the editor bundles carry no demo code, when they are built', async () => {
   const built = await lstat(path.join(studio, 'dist/studio.js')).then(
     () => true,

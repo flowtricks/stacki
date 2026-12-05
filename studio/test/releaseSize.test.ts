@@ -36,8 +36,13 @@ test('the release file stays under its target, below what installed clients acce
   assert.equal(parsed.files.length, release.files.length);
   assert.equal(parsed.version, release.version);
   // Studio's own sources keep their comments; only the generated vendor tree loses them.
-  const own = release.files.find((file) => file.path === 'scripts/releaseComments.ts');
-  assert.ok(own?.content.includes('// Why this exists'));
+  const own = release.files.find((file) => file.path === 'scripts/assemble.ts');
+  assert.ok(own?.content.includes('// A project release contains this generated tree.'));
+  // Repository-only files stay out: the release tooling itself is one of them.
+  assert.equal(
+    release.files.some((file) => file.path === 'scripts/releaseComments.ts'),
+    false,
+  );
 });
 
 test("the serialized size, not the content size, is held to the old clients' limit", () => {
