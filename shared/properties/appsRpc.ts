@@ -142,6 +142,11 @@ export const APP_RPC_LIMITS = {
   frameHeightPxMax: 1200,
   /** An edit's undo label (`label`), as History and the undo toast show it: about one short phrase. */
   undoLabelCharsMax: 60,
+  /**
+   * A `history.step` merge key (`merge`): a short name for one control's gesture ("radius-slider"),
+   * compared as written, so steps with one key fold into one undo step.
+   */
+  stepMergeKeyCharsMax: 64,
   /** A rail badge's count (`app.badge`); the rail draws 99+ past 99. */
   badgeCountMax: 9999,
   /** Project paths one `project.change` names; past it, `paths` is left out, meaning many. */
@@ -332,6 +337,16 @@ export interface AppRoleView {
 }
 
 export type AppEditOutcome = { readonly applied: true } | { readonly applied: false; readonly reason: string };
+
+/** How `history.end` closes a step: kept as one undo step, or every change in it put back. */
+export const APP_STEP_OUTCOMES = ['commit', 'abort'] as const;
+export type AppStepOutcome = (typeof APP_STEP_OUTCOMES)[number];
+
+/** `history.begin`'s params: the step's undo label, and the key that folds a burst of steps into one. */
+export interface AppStepBegin {
+  readonly label: string;
+  readonly merge: string | undefined;
+}
 
 /**
  * What `node.insert` answers: the new node's id, as `node.get` and the selection name it on the
@@ -900,6 +915,14 @@ export const APP_METHODS = {
   'node.duplicate': { params: parseNodeStep },
   'history.undo': { params: nothing },
   'history.redo': { params: nothing },
+  /**
+   * Opens one undo step for the app (`stacki.history.step`, docs/apps.md "Undo steps"): every file
+   * change and project-scope storage write until `history.end` is one step, and all of it or none
+   * of it stays. The SDK's `history.step` sends both; an app calls them directly only without it.
+   */
+  'history.begin': { params: parseStepBegin },
+  /** Closes the open step: `commit` keeps it as one undo step, `abort` puts back everything it changed. */
+  'history.end': { params: (input: unknown) => ({ outcome: oneOf(record(input)['outcome'], APP_STEP_OUTCOMES, 'outcome') }) },
   'shortcuts.run': { params: (input: unknown) => ({ shortcut: oneOf(record(input)['shortcut'], APP_SHORTCUTS, 'shortcut') }) },
   'shortcuts.focus': { params: (input: unknown) => ({ editable: requiredFlag(record(input)['editable'], 'editable') }) },
   'shortcuts.claim': { params: (input: unknown) => ({ shortcuts: parseShortcutClaims(record(input)['shortcuts']) }) },
@@ -1306,6 +1329,24 @@ export function optionalUndoLabel(input: unknown): string | undefined {
 }
 
 /** A file removal or folder creation: the path, and the step's label. */
+/** `history.begin`: a step always has a label (it is the only name the person sees); `merge` is optional. */
+export function parseStepBegin(input: unknown): AppStepBegin {
+  const value = record(input);
+  const label = optionalUndoLabel(value['label']);
+  if (label === undefined) {
+    throw new Error('label names the undo step');
+  }
+  const merge = value['merge'];
+  if (merge === undefined) {
+    return { label, merge: undefined };
+  }
+  const key = boundedLabel(merge, APP_RPC_LIMITS.stepMergeKeyCharsMax, 'merge');
+  if (!/^[A-Za-z0-9._:/-]+$/.test(key)) {
+    throw new Error('merge is letters, digits, and . _ : / -');
+  }
+  return { label, merge: key };
+}
+
 function parseFileStep(input: unknown): { readonly path: string; readonly label: string | undefined } {
   const value = record(input);
   return { path: parseFilePathShape(value['path'], { allowRoot: false }), label: optionalUndoLabel(value['label']) };

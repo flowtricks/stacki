@@ -17,12 +17,18 @@ import {
   parseAppStorageValue,
   type AppStorageChange,
   type AppStorageScope,
+  type AppStorageWriter,
 } from '../../../vendor/stacki/shared/properties/appStorage';
 import { record } from '../../shared/validation';
 import { request } from '../project/projectClient';
 
 /** This tab's writer token: a change notice carrying it is this tab's own write. */
 export const STUDIO_STORAGE_WRITER = writerToken();
+/**
+ * The token this tab writes with when it puts back an app's failed or aborted `history.step`: a token
+ * of its own, so the app hears those changes as `origin: 'other'` and reloads what it shows.
+ */
+export const STUDIO_HISTORY_WRITER = writerToken();
 
 const HIDDEN_KEY = 'studio-apps-person-hidden';
 const personListeners = new Set<() => void>();
@@ -43,8 +49,15 @@ export async function readStudioAppStorage(appId: string, scope: AppStorageScope
   return answer.value;
 }
 
-export async function writeStudioAppStorage(appId: string, scope: AppStorageScope, key: string, value: string | undefined): Promise<AppEditOutcome> {
-  const answer = parseAppsResult(await post('/studio/api/apps/storage/set', { id: appId, scope, key, value, writer: STUDIO_STORAGE_WRITER }), (input) => {
+export async function writeStudioAppStorage(
+  appId: string,
+  scope: AppStorageScope,
+  key: string,
+  value: string | undefined,
+  writer: AppStorageWriter,
+): Promise<AppEditOutcome> {
+  const token = writer === 'app' ? STUDIO_STORAGE_WRITER : STUDIO_HISTORY_WRITER;
+  const answer = parseAppsResult(await post('/studio/api/apps/storage/set', { id: appId, scope, key, value, writer: token }), (input) => {
     const outcome = record(input);
     if (outcome['applied'] === true) {
       return { applied: true } as const;

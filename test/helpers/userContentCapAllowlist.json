@@ -2,6 +2,12 @@
   "exceptions": [
     {
       "kind": "outside-world",
+      "bound": "APP_FILE_LIMITS.restorePathsMax",
+      "files": ["src/features/apps/appSteps.ts"],
+      "reason": "An app's history.step is input from a sandboxed app frame, not the person's content: the step is undone through the restore operation, whose IPC parser (shared/properties/appFiles.ts) takes at most this many paths, so a step past it fails with the reason instead of being split into steps undo would take apart. The files themselves are never capped by it."
+    },
+    {
+      "kind": "outside-world",
       "bound": "LIMITS.treeDepthMax",
       "reason": "Blink and WebKit HTML parsers nest no element deeper than 512 (kMaximumHTMLParserDOMTreeDepth); the canvas is Chromium, so a deeper page cannot render as written."
     },

@@ -42,6 +42,7 @@ import { overlayMeasure } from './overlayMeasure';
 import { createNodeRefTargets, type NodeRefHost, type NodeRefTargets } from './nodeRefs';
 import { createOutlineModeOwner, type OutlineModeOwner } from './outlineModeOwner';
 import { createInsertDrag, type InsertDrag, type InsertDragHit } from './insertDrag';
+import { abandonAppStep, forgetAppStep } from './appSteps';
 import { setCanvasHighlight, setCanvasOutlineMode } from '../../ui/canvasOutlineMode';
 import {
   answerAppMessage,
@@ -492,6 +493,9 @@ export function stopAllApps(): void {
   publish({ running: [], overlays: new Map(), frames: [] });
   for (const session of sessions.values()) {
     overrides.drop(session);
+    // The project is going: a step still open is forgotten, never put back, because the host's
+    // files and storage may already be the next project's.
+    forgetAppStep(session);
   }
   sessions.clear();
 }
@@ -505,11 +509,14 @@ export function attachAppFrame(source: MessageEventSource, app: AppSummary, fram
   sessions.set(source, session);
   assert(sessions.size <= FRAMES_MAX, 'App frames are bounded');
   return () => {
-    if (sessions.get(source) === session) {
-      sessions.delete(source);
-    }
     // A frame that goes mid-request (closed, crashed, unmounted) leaves Stacki's own picker to answer.
     overrides.drop(session);
+    if (sessions.get(source) === session) {
+      sessions.delete(source);
+      // And a step it left open is put back, so the project never keeps half a step (appSteps.ts).
+      // Only while the session is still this project's: stopAllApps forgot its step already.
+      putBackOpenStep(session);
+    }
   };
 }
 
@@ -524,6 +531,15 @@ export function appFrameReloaded(source: MessageEventSource): void {
   }
   overrides.drop(session);
   shortcutStates.delete(session);
+  putBackOpenStep(session);
+}
+
+// Nobody waits for the answer of a step whose frame went; a put-back that fails is said in the
+// console, as an app frame's other unanswered work is.
+function putBackOpenStep(session: AppSession): void {
+  abandonAppStep(session).catch((error: unknown) => {
+    console.error('[apps] An open step could not be put back:', error);
+  });
 }
 
 /** Where a menu shortcut goes when focus is in an element: a Stacki command, a text field in an app, or the app itself. */

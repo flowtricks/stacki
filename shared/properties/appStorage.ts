@@ -23,6 +23,13 @@ import { parseAppId } from './apps';
 export const APP_DATA_DIRECTORY = '.stacki/app-data';
 
 export const APP_STORAGE_SCOPES = ['project', 'local'] as const;
+
+/**
+ * Who writes a stored value, as the editor tells its own writes apart: the app itself (heard as
+ * `origin: 'self'`), or the editor's history undoing, redoing or putting back an app's step
+ * (heard as `origin: 'other'`, so the app reloads the value it shows).
+ */
+export type AppStorageWriter = 'app' | 'history';
 export type AppStorageScope = (typeof APP_STORAGE_SCOPES)[number];
 
 export const APP_STORAGE_LIMITS = {
