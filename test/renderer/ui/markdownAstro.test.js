@@ -10,6 +10,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 const { buildSync } = require('esbuild');
 const { JSDOM } = require('jsdom');
 const { ROOT, repoPath } = require('../../helpers/sources.js');
@@ -189,6 +190,50 @@ test('an image made optimized imports Astro and its file once, under a free name
   // Back to Markdown: the attribute goes, and the image is `![alt](src)` again; imports are left to the person.
   const plain = rewrite(MDX_CORPUS[0], MDX, (content) => content.querySelector('img').removeAttribute('data-stacki-astro'));
   assert.equal(plain, "import { Image } from 'astro:assets';\nimport hero from '../assets/hero.png';\n\n![Hero](../assets/hero.png)\n");
+});
+
+test('an imported image address is written as a JavaScript string that reads back as the address', () => {
+  // A backslash starts an escape in a JavaScript string: written as it is, `\b` is a backspace character, not the path
+  // the image named. A quote in the name must not end the string.
+  const cases = [
+    ['./a\\b.png', "'./a\\\\b.png'"],
+    ["./it's.png", "'./it\\'s.png'"],
+  ];
+  for (const [address, literal] of cases) {
+    const body = `![One](${address})\n`;
+    const optimized = rewrite(body, MDX, (content) => {
+      content.querySelector('img').setAttribute('data-stacki-astro', md.astroImageData(undefined, []));
+    });
+    const line = optimized.split('\n').find((each) => each.startsWith('import ') && !each.includes('astro:assets'));
+    assert.ok(line !== undefined, optimized);
+    const written = line.slice(line.indexOf(' from ') + ' from '.length, -1);
+    assert.equal(written, literal, optimized);
+    // JavaScript itself reads the literal back: the import names the very file the image showed.
+    assert.equal(vm.runInNewContext(written), address, optimized);
+  }
+});
+
+test('typed MDX text keeps every < and { as text, a backslash before them included', () => {
+  // MDX reads any `<` as a tag and `{` as an expression. A typed backslash is escaped first, so the `<` after it needs
+  // its own escape: `\\<` alone reads as an escaped backslash and then a bare `<`, which MDX refuses.
+  const cases = [
+    ['a \\< b', 'a \\\\\\< b'],
+    ['a \\<b', 'a \\\\\\<b'],
+    ['x \\{y}', 'x \\\\\\{y}'],
+    ['end \\', 'end \\\\'],
+    ['plain < text', 'plain \\< text'],
+    ['\\\\< two', '\\\\\\\\\\< two'],
+  ];
+  for (const [typed, expected] of cases) {
+    const written = rewrite('Text.\n', MDX, (content) => {
+      content.querySelector('p').textContent = typed;
+    });
+    assert.equal(written, `${expected}\n`, typed);
+    // Every `<` and `{` the writer leaves follows an odd run of backslashes: escaped, never bare.
+    for (const match of written.matchAll(/(\\*)[<{]/g)) {
+      assert.equal(match[1].length % 2, 1, `${typed} -> ${written}`);
+    }
+  }
 });
 
 test('an <Image /> the editor cannot model is kept as written', () => {
