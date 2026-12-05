@@ -58,6 +58,7 @@ const TRACKING_MARKERS = [
 const CLIENT_HOSTS_ALLOWED: Readonly<Record<string, string>> = {
   'accounts.google.com': "Google's sign-in page for the Google connection apps use (appConnections.ts), opened only when someone connects Google.",
   'aka.ms': "Links in the TypeScript compiler's diagnostic text.",
+  'antigravity.google': "Antigravity CLI's install page, opened in the browser from the AI panel's setup step (agentIds.ts); Studio never fetches it.",
   'api.hubapi.com': "HubSpot's API, called through Stacki's HubSpot connection only for an app the person connected to HubSpot.",
   'api.example.com': "Placeholder text in the API source's address field (cmsRest); never contacted, and Studio adds no API source.",
   'app.hubspot.com': "HubSpot's sign-in page for the HubSpot connection apps use, opened only when someone connects HubSpot.",
@@ -77,6 +78,7 @@ const CLIENT_HOSTS_ALLOWED: Readonly<Record<string, string>> = {
   'example.com': 'Placeholder text in link fields.',
   'fr.example.com': 'Placeholder per-language address in the i18n domains help text (configContent.domainsHelp); never contacted.',
   'fast.wistia.com': 'oEmbed endpoint, fetched only to preview a linked Wistia video.',
+  'geminicli.com': "Gemini CLI's install page, opened in the browser from the AI panel's setup step (agentIds.ts); Studio never fetches it.",
   'github.com': 'Repository links and sign-in, plus links in bundled diagnostic text.',
   'my.netscape.com': 'The RSS 0.90 namespace identifier the feed reader matches (feedXml.ts); never fetched.',
   'mths.be': 'A licence notice on the bundled cssesc package.',

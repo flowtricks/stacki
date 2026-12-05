@@ -13,6 +13,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { test } from 'node:test';
+import { waitFor } from '../../../helpers/waitFor.js';
 import { AgentSetup, AGENT_SETUP } from '#dist/electron/handlers/ai/agentSetup.js';
 import {
   ACP_SIGN_IN_IDS,
@@ -112,15 +113,10 @@ function fakeSetup(options: { readonly environment?: Record<string, string>; rea
   };
 }
 
-const until = async (label: string, condition: () => boolean) => {
-  for (let attempt = 0; attempt < 200; attempt++) {
-    if (condition()) {
-      return;
-    }
-    await new Promise((resolve) => setTimeout(resolve, 5));
-  }
-  assert.fail(`timed out waiting for ${label}`);
-};
+/** Waits on the state the test reads (waitFor.js polls it, bounded), never a fixed pause. */
+async function until(label: string, condition: () => boolean): Promise<void> {
+  await waitFor({ what: label, read: condition, until: (held: boolean) => held });
+}
 
 const GOOGLE_PAGE = 'https://accounts.google.com/o/oauth2/v2/auth?client_id=stand-in&redirect_uri=http%3A%2F%2F127.0.0.1%3A1%2Foauth2callback&state=s';
 
