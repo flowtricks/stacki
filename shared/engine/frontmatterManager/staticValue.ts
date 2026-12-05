@@ -2,6 +2,12 @@
 // those, nested up to a bound. Anything else (a call, an await, a spread, a template with `${}`, a computed key, an
 // operator) is code, and the reason is returned instead, so the Variables section can say "Set in code" and never
 // rewrite it. Nothing here runs the code.
+//
+// One shape is data even with code inside it: a list of records (`[{ icon: featureFocus, text: lorem.replace(…) }]`).
+// There a field's value that is not a literal is a cell of its own: a bare name is a `reference`, anything else an
+// `expression` kept as written. The Variables section draws the list as rows and only that cell as code, so one
+// expression never turns the whole list into code. Every other value reads exactly as it did: a record cell is
+// accepted only when the value is a list whose every item is an object (recordsModel.ts).
 import type { SyntaxNode } from '@lezer/common';
 import { assert } from '../../core/assert';
 import { FRONTMATTER_MANAGER_LIMITS } from './managerLimits';
@@ -17,13 +23,58 @@ export interface ReadContext {
 
 const PUNCTUATION = new Set(['[', ']', '{', '}', ',', ':']);
 
+/**
+ * Where a value sits: the variable's own value or inside it (`value`), an item of a list (`item`), or a field of a
+ * record or anything inside one (`cell`), where code is a cell rather than a reason.
+ */
+type Place = 'value' | 'item' | 'cell';
+
 /** The value written at `node`, or why it is code. */
 export function readStaticValue(node: SyntaxNode, context: ReadContext): StaticRead {
-  return readAt(node, context, 0);
+  const strict = readAt(node, context, { depth: 0, place: 'value' });
+  if (strict.ok || node.name !== 'ArrayExpression') {
+    return strict;
+  }
+  // A list of records may hold code in its cells; any other value keeps the reason the strict read gave.
+  const cells = readAt(node, context, { depth: 0, place: 'value' }, 'cells');
+  return cells.ok && isRecordList(cells.value) ? cells : strict;
 }
 
+/** Whether `value` is a list whose every item is an object: the one shape whose fields may be code cells. */
+export function isRecordList(value: StaticValue): boolean {
+  return value.kind === 'array' && value.items.length > 0 && value.items.every((item) => item.kind === 'object');
+}
+
+interface At {
+  readonly depth: number;
+  readonly place: Place;
+}
+
+// `cells` lets a record's field hold code; without it the read is the strict one every other value gets.
+type Mode = 'strict' | 'cells';
+
 // Recursion over a literal's nesting: the depth is checked against valueDepthMax on every call.
-function readAt(node: SyntaxNode, context: ReadContext, depth: number): StaticRead {
+function readAt(node: SyntaxNode, context: ReadContext, at: At, mode: Mode = 'strict'): StaticRead {
+  const read = readLiteral(node, context, at, mode);
+  if (read.ok || mode === 'strict' || at.place !== 'cell') {
+    return read;
+  }
+  return { ok: true, value: cellOf(node, context) };
+}
+
+// A record's field that is not a literal: a bare name it reads, or code kept exactly as written.
+function cellOf(node: SyntaxNode, context: ReadContext): StaticValue {
+  const span = spanOf(node, context);
+  const text = textOf(node, context);
+  assert(text.length > 0, 'A cell has text');
+  if (node.name === 'VariableName') {
+    return { kind: 'reference', name: text, span };
+  }
+  return { kind: 'expression', text, span };
+}
+
+function readLiteral(node: SyntaxNode, context: ReadContext, at: At, mode: Mode): StaticRead {
+  const depth = at.depth;
   assert(depth >= 0, 'A depth counts up from the declaration');
   if (depth > FRONTMATTER_MANAGER_LIMITS.valueDepthMax) {
     return { ok: false, reason: 'deep' };
@@ -43,9 +94,9 @@ function readAt(node: SyntaxNode, context: ReadContext, depth: number): StaticRe
     case 'null':
       return { ok: true, value: { kind: 'null', span } };
     case 'ArrayExpression':
-      return readArray(node, context, depth);
+      return readArray(node, context, at, mode);
     case 'ObjectExpression':
-      return readObject(node, context, depth);
+      return readObject(node, context, at, mode);
     case 'ParenthesizedExpression':
       return { ok: false, reason: 'expression' };
     case 'CallExpression':
@@ -114,7 +165,8 @@ function readNegative(node: SyntaxNode, context: ReadContext, span: Span): Stati
   return { ok: true, value: { kind: 'number', value: -read.value.value, span } };
 }
 
-function readArray(node: SyntaxNode, context: ReadContext, depth: number): StaticRead {
+function readArray(node: SyntaxNode, context: ReadContext, at: At, mode: Mode): StaticRead {
+  const inner: At = { depth: at.depth + 1, place: at.place === 'cell' ? 'cell' : 'item' };
   const items: StaticValue[] = [];
   let expectsItem = true;
   for (let child = node.firstChild; child !== null; child = child.nextSibling) {
@@ -134,7 +186,7 @@ function readArray(node: SyntaxNode, context: ReadContext, depth: number): Stati
     if (items.length >= FRONTMATTER_MANAGER_LIMITS.valueEntriesMax) {
       return { ok: false, reason: 'large' };
     }
-    const read = readAt(child, context, depth + 1);
+    const read = readAt(child, context, inner, mode);
     if (!read.ok) {
       return read;
     }
@@ -145,7 +197,9 @@ function readArray(node: SyntaxNode, context: ReadContext, depth: number): Stati
   return { ok: true, value: { kind: 'array', items, span, ...layoutOf(node, context, items.length) } };
 }
 
-function readObject(node: SyntaxNode, context: ReadContext, depth: number): StaticRead {
+function readObject(node: SyntaxNode, context: ReadContext, at: At, mode: Mode): StaticRead {
+  // The fields of a list's item, and everything inside them, are cells.
+  const inner: At = { depth: at.depth + 1, place: at.place === 'value' ? 'value' : 'cell' };
   const fields: StaticField[] = [];
   const keys = new Set<string>();
   for (let child = node.firstChild; child !== null; child = child.nextSibling) {
@@ -161,7 +215,7 @@ function readObject(node: SyntaxNode, context: ReadContext, depth: number): Stat
     if (fields.length >= FRONTMATTER_MANAGER_LIMITS.valueEntriesMax) {
       return { ok: false, reason: 'large' };
     }
-    const field = readField(child, context, depth);
+    const field = readField(child, context, inner, mode);
     if (!field.ok) {
       return field;
     }
@@ -179,7 +233,8 @@ function readObject(node: SyntaxNode, context: ReadContext, depth: number): Stat
 function readField(
   node: SyntaxNode,
   context: ReadContext,
-  depth: number,
+  at: At,
+  mode: Mode,
 ): { readonly ok: true; readonly value: StaticField } | { readonly ok: false; readonly reason: CodeReason } {
   const key = node.firstChild ?? undefined;
   const colon = key?.nextSibling ?? undefined;
@@ -202,7 +257,7 @@ function readField(
   if (name === undefined) {
     return { ok: false, reason: 'expression' };
   }
-  const read = readAt(value, context, depth + 1);
+  const read = readAt(value, context, at, mode);
   return read.ok ? { ok: true, value: { key: name, keyQuote, value: read.value } } : read;
 }
 

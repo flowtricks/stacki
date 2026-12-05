@@ -1,0 +1,163 @@
+/* A list of records in the Variables section (RecordsField.tsx). Flat rows, as the Navigator draws a tree: no box
+   around a row or a field and never a box in a box. A row's fields sit indented under it; only the inputs carry
+   the standard field fill. */
+.fm-records {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  margin-inline-start: 4px;
+}
+/* Positioned for the drop line (DropGap), with no fill, border or padding of its own. */
+.fm-record {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.fm-record.is-dragging {
+  opacity: 0.5;
+}
+/* One line: grip, chevron and name, ×. */
+.fm-record-line {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 28px;
+}
+.fm-record-grip {
+  display: grid;
+  place-items: center;
+  width: 14px;
+  flex: none;
+  color: var(--text-faint);
+  cursor: grab;
+}
+.fm-record-toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1;
+  justify-content: flex-start;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.fm-record-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fm-record-remove {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--text-faint);
+  cursor: pointer;
+}
+.fm-record-remove:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+/* A row's fields, indented under it as the Navigator indents a child. */
+.fm-record-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding-inline-start: 18px;
+  padding-block-end: 4px;
+}
+/* One field: its key, its value's control, its kind. */
+.fm-record-field {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 28px;
+}
+.fm-record-key {
+  flex: 0 1 24%;
+  max-width: 96px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+.fm-record-value {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+.fm-record-value > * {
+  flex: 1;
+  min-width: 0;
+}
+.fm-record-input {
+  min-width: 0;
+  block-size: 24px;
+  padding-block: 0;
+}
+.fm-record-switch {
+  display: flex;
+  justify-content: flex-start;
+}
+.fm-record-switch > * {
+  flex: none;
+}
+/* The code of one cell: a one-line highlighted field, wrapping only when the code is written on several lines. */
+.fm-record-code {
+  min-width: 0;
+  font-size: 11px;
+}
+/* The kind picker shows its icon only; the tooltip and the menu say the kind in words. */
+.fm-record-kind {
+  flex: none;
+}
+.fm-record-kind .dd-trigger {
+  width: auto;
+  min-width: 0;
+  gap: 2px;
+  padding-inline: 4px;
+  background: none;
+}
+.fm-record-kind .dd-trigger:hover {
+  background: var(--bg-hover);
+}
+.fm-record-kind .dd-trigger .dd-label {
+  display: none;
+}
+.fm-record-kind .dd-trigger .dd-chevron {
+  color: var(--text-faint);
+}
+.fm-record-add {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--text-dim);
+  font: inherit;
+  cursor: pointer;
+}
+.fm-record-add:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}

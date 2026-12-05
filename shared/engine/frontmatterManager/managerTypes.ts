@@ -50,6 +50,10 @@ export type StaticValue =
   | { readonly kind: 'number'; readonly value: number; readonly span: Span }
   | { readonly kind: 'boolean'; readonly value: boolean; readonly span: Span }
   | { readonly kind: 'null'; readonly span: Span }
+  /** A record's field that reads another top-level name or an import: `icon: featureFocus`. Only in a list of records. */
+  | { readonly kind: 'reference'; readonly name: string; readonly span: Span }
+  /** A record's field written as code, kept exactly as written: `text: lorem.replace("a", "b")`. Only in a list of records. */
+  | { readonly kind: 'expression'; readonly text: string; readonly span: Span }
   | {
       readonly kind: 'array';
       readonly items: readonly StaticValue[];

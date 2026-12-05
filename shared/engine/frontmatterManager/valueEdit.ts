@@ -213,6 +213,10 @@ export function valueKey(value: StaticValue, depth = 0): string {
       return `b${value.value}`;
     case 'null':
       return 'null';
+    case 'reference':
+      return `r${value.name}`;
+    case 'expression':
+      return `e${JSON.stringify(value.text)}`;
     case 'array':
       return `[${value.items.map((item) => valueKey(item, depth + 1)).join(',')}]`;
     case 'object':
