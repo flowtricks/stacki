@@ -520,6 +520,8 @@ function aiBridge() {
     aiAutoCompactGet: invoke('ai:autoCompactGet'),
     aiAutoCompactSet: invoke('ai:autoCompactSet'),
     aiChatFork: invoke('ai:chatFork'),
+    aiExternalSessions: invoke('ai:externalSessions'),
+    aiChatImport: invoke('ai:chatImport'),
     aiChatMove: invoke('ai:chatMove'),
     aiSections: invoke('ai:sections'),
     aiDiff: invoke('ai:diff'),

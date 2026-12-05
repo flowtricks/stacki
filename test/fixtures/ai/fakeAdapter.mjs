@@ -32,6 +32,8 @@
 // FAKE_PIN_GATE=<folder> keeps every pin's subagent, and every held reply, at work until the folder holds a file
 // that releases it: `pin-<n>` or `pins` for a subagent, `chat` for a held reply;
 // FAKE_CLOSE=1 advertises `session/close` and `session/resume`;
+// FAKE_LOAD=1 advertises `loadSession` and `session/list`: the list holds sessions "started outside" (`ext-1`, `ext-2`,
+// `ext-fail`) and the ones made here, in two pages; loading `ext-1` or `ext-2` replays a short history, `ext-fail` fails;
 // FAKE_PIN_ACTIVITY=1 gives each subagent a newest step of its own (an edit, a command, a search, a read);
 // FAKE_NEW_FAILS_FILE=<path> fails every new session while that file exists.
 import fs from 'node:fs';
@@ -49,6 +51,28 @@ const request = (method, params) =>
 const update = (sessionId, body) => send({ method: 'session/update', params: { sessionId, update: body } });
 const plain = process.env.FAKE_PLAIN === '1';
 const legacyModes = process.env.FAKE_LEGACY_MODES === '1';
+const loading = process.env.FAKE_LOAD === '1';
+// The sessions this adapter made, listed by `session/list` beside the ones started "outside" (EARLIER).
+const made = new Set();
+// Sessions started outside Stacki, as `session/list` reports them for any folder. Page one holds `ext-1` and the
+// sessions made here; page two holds `ext-2` and `ext-fail`, whose load fails.
+const EARLIER = [
+  { sessionId: 'ext-1', title: 'Fix the hero', updatedAt: '2026-12-01T10:00:00.000Z' },
+  { sessionId: 'ext-2', title: 'Write the footer', updatedAt: '2026-11-30T10:00:00.000Z' },
+  { sessionId: 'ext-fail', title: 'Broken', updatedAt: '2026-11-29T10:00:00.000Z' },
+];
+// What loading `ext-1` replays: a message of the person in two chunks, the agent's answer with a tool call, a second
+// message, and the agent's last words; then a session update that a replay keeps (`available_commands_update`).
+const replayOf = (sessionId) => [
+  { sessionUpdate: 'user_message_chunk', messageId: 'm1', content: { type: 'text', text: 'Fix the' } },
+  { sessionUpdate: 'user_message_chunk', messageId: 'm1', content: { type: 'text', text: 'hero' } },
+  { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: `Looking at ${sessionId}.` } },
+  { sessionUpdate: 'tool_call', toolCallId: 'toolu_r1', title: 'Read Hero.astro', kind: 'read', status: 'pending' },
+  { sessionUpdate: 'tool_call_update', toolCallId: 'toolu_r1', status: 'completed' },
+  { sessionUpdate: 'user_message_chunk', messageId: 'm2', content: { type: 'text', text: 'Thanks' } },
+  { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'You are welcome.' } },
+  { sessionUpdate: 'available_commands_update', availableCommands: [{ name: 'review', description: 'Review the change' }] },
+];
 // Claude's own mode ids, so Stacki's asking mode (`default`) and its unrestricted one are the real ones.
 const startMode = process.env.FAKE_BYPASS === '1' ? 'bypassPermissions' : 'auto';
 const MODES = [
@@ -136,9 +160,11 @@ readline.createInterface({ input: process.stdin }).on('line', async (line) => {
         protocolVersion: 1,
         agentInfo: { name: 'fake', version: '1' },
         agentCapabilities: {
-          loadSession: false,
+          loadSession: loading,
           promptCapabilities: { image: true, embeddedContext: true },
-          ...(plain ? {} : { sessionCapabilities: { fork: {}, ...(process.env.FAKE_CLOSE === '1' ? { close: {}, resume: {} } : {}) } }),
+          ...(plain
+            ? {}
+            : { sessionCapabilities: { fork: {}, ...(process.env.FAKE_CLOSE === '1' ? { close: {}, resume: {} } : {}), ...(loading ? { list: {} } : {}) } }),
         },
         ...(plain ? {} : { _meta: { steering: { supported: true } } }),
       },
@@ -150,10 +176,35 @@ readline.createInterface({ input: process.stdin }).on('line', async (line) => {
     modelValue = 'small';
     lastMode = startMode;
     const sessionId = `s${next++}`;
+    made.add(sessionId);
     send({ id, result: { sessionId, configOptions: options(startMode), ...modesOf(startMode) } });
     // FAKE_COMMANDS=1: slash commands arrive just after the session, as a real adapter announces them.
     if (process.env.FAKE_COMMANDS === '1') {
       update(sessionId, { sessionUpdate: 'available_commands_update', availableCommands: [{ name: 'review', description: 'Review the change' }] });
+    }
+  } else if (method === 'session/list') {
+    const row = (session) => ({ ...session, cwd: params.cwd });
+    if (params.cursor === undefined) {
+      const ours = [...made].map((sessionId) => row({ sessionId, title: `Made ${sessionId}`, updatedAt: '2026-12-02T10:00:00.000Z' }));
+      send({ id, result: { sessions: [row(EARLIER[0]), ...ours], nextCursor: 'page-2' } });
+    } else {
+      send({ id, result: { sessions: EARLIER.slice(1).map(row), nextCursor: null } });
+    }
+  } else if (method === 'session/load') {
+    // A session made here reloads with one replayed line (the host ignores it); `ext-1` and `ext-2` replay a history;
+    // `ext-fail` and unknown ids fail, as the real adapter answers a session it cannot find.
+    const known = made.has(params.sessionId) || params.sessionId === 'ext-1' || params.sessionId === 'ext-2';
+    if (known) {
+      const replay = made.has(params.sessionId)
+        ? [{ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'Replayed and ignored.' } }]
+        : replayOf(params.sessionId);
+      for (const body of replay) {
+        update(params.sessionId, body);
+      }
+      lastMode = startMode;
+      send({ id, result: { configOptions: options(startMode), ...modesOf(startMode) } });
+    } else {
+      send({ id, error: { code: -32002, message: `Resource not found: ${params.sessionId}` } });
     }
   } else if (method === 'session/delete' || method === 'session/close') {
     send({ id, result: {} });

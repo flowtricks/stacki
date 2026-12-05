@@ -187,6 +187,8 @@ const metadataSamples: Readonly<Record<string, unknown>> = {
   'ai:pinsRead': { projectPath: '/site' },
   'ai:pinsWrite': { projectPath: '/site', board: { version: 1, pins: [] }, images: [] },
   'ai:chatFork': aiChat,
+  'ai:externalSessions': { projectPath: '/site', agent: 'claude', cursor: 'offset:50' },
+  'ai:chatImport': { projectPath: '/site', agent: 'claude', sessionId: '0d4c1e2a-6f3b-4b1e-9d2a-7c5e8f1a2b3c', title: 'Fix the hero' },
   'ai:chatMove': { ...aiChat, section: `s${'1'.repeat(16)}` },
   'ai:sections': { projectPath: '/site', action: { kind: 'create', name: 'Launch' } },
   'ai:diff': { ...aiChat, turn: `t${'1'.repeat(16)}`, path: 'src/pages/index.astro' },

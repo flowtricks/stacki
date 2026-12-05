@@ -15,11 +15,13 @@ import {
   parseChatImageReply,
   parseChatList,
   parseDiffReply,
+  parseExternalSessionPage,
   parseMentionReply,
   parseCompactStarted,
   parseSteerReply,
 } from '#dist/shared/ipc/aiChat.js';
 import { parseChatSummary } from '#dist/shared/properties/ai/chatModel.js';
+import { ChatStore } from '#dist/electron/handlers/ai/chatStore.js';
 
 test('a new chat in the open project is stored under userData and listed', async (context) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-ai-handlers-'));
@@ -166,4 +168,43 @@ test('the list channels: move, sections, pin, archive, unread, fork, diff, menti
   );
   await assert.rejects(harness.invoke('ai:mentions', { projectPath: root, query: '', kinds: [] }), /open project only/);
   await assert.rejects(harness.invoke('ai:chatMove', { projectPath: root, chat: first }), /open project only/);
+});
+
+test('opening an earlier session: one a chat holds is refused, and a failed import leaves no chat behind', async (context) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-ai-import-'));
+  const userData = path.join(root, 'user');
+  const project = path.join(root, 'site');
+  fs.mkdirSync(path.join(project, 'src/pages'), { recursive: true });
+  fs.mkdirSync(userData);
+  fs.writeFileSync(path.join(project, 'package.json'), '{"dependencies":{"astro":"*"}}');
+  const harness = mainHarness(userData);
+  context.after(() => {
+    harness.dispose();
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+  await harness.invoke('project:scan', project);
+  const made = parseAiResult(await harness.invoke('ai:chatCreate', { projectPath: project, agent: 'claude' }), parseChatSummary);
+  assert.ok(made.ok);
+  // The store reads its index from disk on every call, so a second store over the same folder binds a session as a chat would.
+  const bound = new ChatStore(path.join(userData, 'ai')).update(project, made.value.id, (record) => ({ ...record, sessionId: 'ext-held' }));
+  assert.equal(bound?.sessionId, 'ext-held');
+  const list = async () => parseChatList(await harness.invoke('ai:chats', { projectPath: project })).chats.map((chat) => chat.id);
+
+  const held = parseAiResult(await harness.invoke('ai:chatImport', { projectPath: project, agent: 'claude', sessionId: 'ext-held' }), parseChatSummary);
+  assert.ok(!held.ok);
+  assert.equal(held.error.code, 'invalid');
+  assert.match(held.error.message, /already continues this session/);
+
+  // No adapter is installed in this harness, so the import fails before a session opens: the chat made for it goes.
+  const failed = parseAiResult(
+    await harness.invoke('ai:chatImport', { projectPath: project, agent: 'claude', sessionId: 'ext-1', title: 'Fix the hero' }),
+    parseChatSummary,
+  );
+  assert.ok(!failed.ok);
+  assert.ok(['missing-cli', 'not-installed'].includes(failed.error.code), failed.error.code);
+  assert.deepEqual(await list(), [made.value.id], 'only the first chat is left');
+  const listed = parseAiResult(await harness.invoke('ai:externalSessions', { projectPath: project, agent: 'claude' }), parseExternalSessionPage);
+  assert.ok(!listed.ok, 'listing needs the agent too, and fails as a value');
+  await assert.rejects(harness.invoke('ai:externalSessions', { projectPath: root, agent: 'claude' }), /open project only/);
+  await assert.rejects(harness.invoke('ai:chatImport', { projectPath: root, agent: 'claude', sessionId: 'ext-1' }), /open project only/);
 });

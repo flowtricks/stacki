@@ -3,6 +3,7 @@
 // Homebrew), the toast links the install guide.
 import type { AgentId } from '../../../../shared/properties/ai/agentIds';
 import { openExternalURL } from '../../../ipc/appBridge';
+import type { Translator } from '../../../lib/i18n/localeContext';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
 import { reportActionToast, reportErrorToast } from '../../../ui/errorNotices';
 import { updateAgentCli, type AiState } from '../aiStore';
@@ -17,18 +18,20 @@ export function useCliUpdate(state: AiState, agent: AgentId): ComposerSettings['
   if (version === undefined) {
     return undefined;
   }
-  const run = (): void => {
-    void updateAgentCli(agent)
-      .then((outcome) => {
-        if (outcome === 'updated') {
-          reportActionToast(translate('ai.composer.cli.updated'), 'success', []);
-        } else if (outcome === 'outdated') {
-          reportActionToast(translate('ai.composer.cli.stillOld'), 'warning', [
-            { label: translate('ai.composer.cli.howTo'), run: () => openExternalURL(UPDATE_GUIDE_URL) },
-          ]);
-        }
-      })
-      .catch((error: unknown) => reportErrorToast(String(error)));
-  };
-  return { version, busy: state.updating.has(agent), run };
+  return { version, busy: state.updating.has(agent), run: () => runCliUpdate(agent, translate) };
+}
+
+/** Updates the agent's CLI and says how it went as a toast; also the action of a toast that offers the update. */
+export function runCliUpdate(agent: AgentId, translate: Translator): void {
+  void updateAgentCli(agent)
+    .then((outcome) => {
+      if (outcome === 'updated') {
+        reportActionToast(translate('ai.composer.cli.updated'), 'success', []);
+      } else if (outcome === 'outdated') {
+        reportActionToast(translate('ai.composer.cli.stillOld'), 'warning', [
+          { label: translate('ai.composer.cli.howTo'), run: () => openExternalURL(UPDATE_GUIDE_URL) },
+        ]);
+      }
+    })
+    .catch((error: unknown) => reportErrorToast(String(error)));
 }
