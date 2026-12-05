@@ -3,7 +3,9 @@
 // 240 s kill away: cmsTableRichCellsChromium was killed there (round one of the 1.4.24 Check). Offscreen rendering
 // keeps its own 60 Hz frame clock on every platform. Measured in the Ubuntu 24.04 + Xvfb image with four CPUs, hidden
 // then offscreen: assetViewsChromium 75 s to 4 s, rolesDetailChromium 69 s to 4 s, assetGridLayoutChromium 54 s to 5 s,
-// dictationSettingsChromium 25 s to 3 s, each passing both ways and on macOS.
+// dictationSettingsChromium 25 s to 3 s, each passing both ways and on macOS. The scheduled full suite (run
+// 47518432764) then lost two more on Linux and Windows: robotsEditorChromium was killed at 120 s (17 s offscreen in
+// the image), and cmsTableGeometryChromium read a scroll before the frame that delivers its event.
 // Method: read each listed suite's source and require offscreen rendering on every hidden window its probe opens, so
 // a later edit that drops it fails here, in a second, instead of slowing Linux CI toward the kill.
 
@@ -18,6 +20,8 @@ const OFFSCREEN_PROBES = [
   'test/renderer/app/rolesDetailChromium.test.js',
   'test/renderer/assets/assetGridLayoutChromium.test.js',
   'test/renderer/app/dictationSettingsChromium.test.js',
+  'test/renderer/robots/robotsEditorChromium.test.js',
+  'test/renderer/cms/cmsTableGeometryChromium.test.js',
 ];
 
 const HIDDEN_WINDOW = /new BrowserWindow\(\{ show: false,[^\n]*/g;
