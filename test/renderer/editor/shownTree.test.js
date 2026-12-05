@@ -34,7 +34,7 @@ test('the same tree with moved offsets is the same; any shown change is not', ()
   assert.notDeepEqual(before.nodes, moved.nodes, 'the offsets did move');
   assert.equal(sameShownTree(before.nodes, moved.nodes), true, 'moved offsets are not news');
   assert.equal(sameShownTree(before.imports, moved.imports), true, 'an import keeps its place in the tree');
-  assert.equal(sameShownTree(before, parse(PAGE.replace('"Hi"', '"Hi"'))), true, 'a parse of the same text');
+  assert.equal(sameShownTree(before, parse(PAGE)), true, 'a parse of the same text');
   assert.equal(sameShownTree(before, parse(PAGE.replace('Hi', 'Hello'))), false, 'a text changed');
   assert.equal(sameShownTree(before, parse(PAGE.replace('tone="red"', 'tone="blue"'))), false, 'a value changed');
   assert.equal(sameShownTree(before, parse(PAGE.replace('<h1 class="title">', '<h1 id="x" class="title">'))), false, 'an attribute added');

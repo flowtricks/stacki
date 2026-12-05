@@ -74,7 +74,7 @@ test('past the depth the HTML parser nests to, every word is still kept', () => 
   const quotes = `${'<blockquote>w'.repeat(700)}${'</blockquote>'.repeat(700)}`;
   const html = written({ html: quotes, text: 'x' }).html;
   assert.equal(count(html, '<blockquote>'), 512);
-  assert.equal(count(html.replaceAll(/<[^>]+>/g, ''), 'w'), 700);
+  assert.equal(count(readers.parser.parseFromString(html, 'text/html').body.textContent, 'w'), 700);
 });
 
 test('a table of 10,000 cells is a table, in HTML and in Markdown', () => {
