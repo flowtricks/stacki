@@ -1,7 +1,11 @@
 // Goal: the Style panel scrolls while a component canvas is open. The report: on a Lumos Card's own canvas (variants
 // default, cover and stacked), with the Img inside the stacked frame's .card_visual selected, the Style panel did not
 // scroll at all. Cause: the canvas's Frame settings popover is a `role="dialog"` that stays open as long as the canvas
-// does, and the panel's scroll lock (usePopupOpen.ts) counted it as a popup over one of the panel's fields.
+// does, and the panel's scroll lock (usePopupOpen.ts) counted it as a popup over one of the panel's fields. Since
+// f56343b28 the owner's rule is that Frame settings stand open only while a box (a frame's or a group's) or the canvas
+// root is selected, never while the component inside a frame is, so the test checks both: the stacked frame selected,
+// with Frame settings standing beside the panel (the lock this test is about), then the reported Img inside its Card,
+// where Frame settings are not drawn.
 //   node test/electron/app/stylePanelScroll.test.js
 // Method: the built app (Playwright from studio/node_modules, mock keychain, temporary user data, hidden window,
 // stand-in claude and codex commands, classic scrollbars so a bar can be dragged) on a temporary copy of Studio's Lumos
@@ -96,8 +100,8 @@ async function launch(root) {
   });
 }
 
-// Open in canvas from the Components panel, go inside the stacked frame's Card, and select its Img from the Navigator.
-async function selectStackedImage(window) {
+// Open in canvas from the Components panel and select the stacked frame from the Navigator: Frame settings stand open.
+async function selectStackedFrame(window) {
   const canvas = window.frameLocator('.preview-frame-wrap iframe').first();
   await canvas.locator('body').waitFor({ timeout: 90_000 });
   await window.locator('[data-rail-id="components"]').click();
@@ -110,6 +114,20 @@ async function selectStackedImage(window) {
   if ((await window.locator('[data-node-id]').count()) === 0) {
     await window.locator('[data-rail-id="navigator"]').click();
   }
+  await window.locator('[data-node-id]', { hasText: /^variant: stacked$/ }).click();
+  await window.locator('[data-right-tab="style"]').click();
+  await waitFor({
+    what: 'the Style panel shows the stacked frame',
+    read: () => window.evaluate(() => document.querySelector('.embed-editor_element-id')?.textContent ?? ''),
+    until: (text) => text.includes('variant=stacked'),
+    pollCountMax: START_POLLS_MAX,
+  });
+  // The Frame settings popover stands open beside the panel: the case this test is about.
+  assert.equal(await window.locator('.component-canvas-popup[role="dialog"]').count(), 1, 'Frame settings are open');
+}
+
+// Go inside the stacked frame's Card and select its Img from the Navigator: the reported selection.
+async function selectStackedImage(window) {
   // The canvas page's Navigator: a row per frame holding its closed Card; the third Card is the stacked frame's.
   const stackedCard = window.locator('[data-node-id]', { hasText: /^Card$/ }).nth(2);
   await stackedCard.dblclick();
@@ -131,8 +149,8 @@ async function selectStackedImage(window) {
     until: (text) => text.includes('img'),
     pollCountMax: START_POLLS_MAX,
   });
-  // The Frame settings popover stands open beside the panel: the case this test is about.
-  assert.equal(await window.locator('.component-canvas-popup[role="dialog"]').count(), 1, 'Frame settings are open');
+  // The component inside a frame is selected, so Frame settings are not offered (frameSettingsShown).
+  assert.equal(await window.locator('.component-canvas-popup[role="dialog"]').count(), 0, 'Frame settings are not drawn inside the Card');
 }
 
 // Runs in the app window: each Size control that misses its own centre, with what lies there instead.
@@ -167,7 +185,7 @@ async function checkHeight(app, window, heightPx) {
   await app.evaluate(({ BrowserWindow }, size) => BrowserWindow.getAllWindows()[0].setSize(size.width, size.height), { width: WIDTH_PX, height: heightPx });
   const scroller = window.locator(SCROLLER);
   await waitForSteady({ what: `the panel at ${heightPx} px`, read: () => scroller.evaluate((element) => element.clientHeight), until: (value) => value > 0 });
-  assert.equal(await window.locator('.style-panel-host.is-locked').count(), 0, 'standing Frame settings leave the panel unlocked');
+  assert.equal(await window.locator('.style-panel-host.is-locked').count(), 0, 'the panel is unlocked, with or without Frame settings standing');
   const extent = await scroller.evaluate((element) => ({ scrollHeight: element.scrollHeight, clientHeight: element.clientHeight }));
   assert.ok(extent.scrollHeight > extent.clientHeight, `the panel has more than fits (${JSON.stringify(extent)})`);
   await scroller.evaluate((element) => element.scrollTo({ top: 0, behavior: 'instant' }));
@@ -240,8 +258,16 @@ test('the Style panel scrolls on a component canvas', { skip: missing ?? false, 
     width: WIDTH_PX,
     height: HEIGHTS_PX[0],
   });
+  await selectStackedFrame(window);
+  for (const heightPx of HEIGHTS_PX) {
+    await context.test(`the stacked frame, Frame settings open, ${heightPx} px tall`, () => checkHeight(app, window, heightPx));
+  }
+  await app.evaluate(({ BrowserWindow }, size) => BrowserWindow.getAllWindows()[0].setSize(size.width, size.height), {
+    width: WIDTH_PX,
+    height: HEIGHTS_PX[0],
+  });
   await selectStackedImage(window);
   for (const heightPx of HEIGHTS_PX) {
-    await context.test(`${heightPx} px tall`, () => checkHeight(app, window, heightPx));
+    await context.test(`the Img inside the stacked Card, ${heightPx} px tall`, () => checkHeight(app, window, heightPx));
   }
 });
