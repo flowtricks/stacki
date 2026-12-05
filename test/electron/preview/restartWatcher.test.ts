@@ -1,5 +1,6 @@
 // Goal: the restart watcher (electron/preview/restartWatcher.ts) reports a change a running preview never loads, once
-// per burst, and nothing else: a config edit is one trigger; the same bytes written again are none; a folder appearing
+// per burst, and nothing else: a config edit is one trigger; the same bytes written again are none; a local file the
+// config imports (in any folder) is part of the config, and an import added later is followed; a folder appearing
 // in node_modules is install activity; the marker an install writes last is a dependency trigger; Stacki's own cache
 // folder (.avb, written on every start) and .env are silent. Closing stops every report.
 // Method: the real watcher over a temporary project on disk and real fs.watch, with a recorder for what it sends. The
@@ -25,9 +26,13 @@ interface Delivered {
   readonly name: string | undefined;
 }
 
-function project(context: { after: (run: () => void) => void }) {
+function project(context: { after: (run: () => void) => void }, files: Readonly<Record<string, string>> = {}) {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-restart-watch-')));
   fs.writeFileSync(path.join(root, 'astro.config.mjs'), 'export default {};\n');
+  for (const [name, text] of Object.entries(files)) {
+    fs.mkdirSync(path.dirname(path.join(root, name)), { recursive: true });
+    fs.writeFileSync(path.join(root, name), text);
+  }
   fs.writeFileSync(path.join(root, 'package.json'), '{}');
   fs.mkdirSync(path.join(root, 'node_modules'));
   const sent: Sent[] = [];
@@ -78,23 +83,29 @@ function project(context: { after: (run: () => void) => void }) {
     endBurst();
   };
   // Writes probes both watchers ignore (a name no trigger has; a dot entry of node_modules) until both, and the
-  // observer, are seen receiving them: the system's watchers are armed. Then starts from a clean record.
-  const armed = async () => {
+  // observer, are seen receiving them: the system's watchers are armed. `folders`: more folders the watcher should be
+  // following (where imported files are), probed the same way. Then starts from a clean record.
+  const armed = async (folders: readonly string[] = []) => {
     let probe = 0;
+    const sentBefore = sent.length;
     await waitFor({
       what: 'the watchers armed',
       read: () => {
         probe += 1;
         fs.writeFileSync(path.join(root, `arm-${probe}.txt`), '');
         fs.writeFileSync(path.join(packages, `.arm-${probe}`), '');
+        for (const folder of folders) {
+          fs.writeFileSync(path.join(folder, `arm-${probe}.txt`), '');
+        }
         const rootSeen = delivered.some((each) => each.folder === root && each.name?.startsWith('arm-') === true);
         const packagesSeen = delivered.some((each) => each.folder === packages && each.name?.startsWith('.arm-') === true);
-        return rootSeen && packagesSeen && observed.length > 0;
+        const foldersSeen = folders.every((folder) => delivered.some((each) => each.folder === folder && each.name?.startsWith('arm-') === true));
+        return rootSeen && packagesSeen && foldersSeen && observed.length > 0;
       },
       until: (ready: boolean) => ready,
     });
     endBurst();
-    assert.deepEqual(sent, [], 'probes are not changes a restart is for');
+    assert.deepEqual(sent.slice(sentBefore), [], 'probes are not changes a restart is for');
   };
   return { root, packages, sent, watch, delivered, observed, armed, settle, endBurst };
 }
@@ -166,4 +177,60 @@ test('closed, it reports nothing', async (context) => {
   });
   endBurst();
   assert.deepEqual(sent, []);
+});
+
+test('a file the config imports is part of the config: an edit is one trigger, the same bytes none', async (context) => {
+  const { root, sent, delivered, armed, settle } = project(context, {
+    'astro.config.mjs': "import fonts from './config/fonts.mjs';\nimport site from './site.mjs';\nexport default { fonts };\n",
+    'config/fonts.mjs': 'export default [];\n',
+    'site.mjs': "export default 'a';\n",
+  });
+  const config = path.join(root, 'config');
+  await armed([config]);
+  let mark = delivered.length;
+  fs.writeFileSync(path.join(config, 'fonts.mjs'), "export default [{ name: 'Inter' }];\n");
+  fs.writeFileSync(path.join(config, 'fonts.mjs'), "export default [{ name: 'Inter', weights: [400] }];\n");
+  await settle(mark, [[config, 'fonts.mjs']]);
+  assert.deepEqual(triggersOf(sent), [{ kind: 'trigger', triggers: ['astro-config'], atMs: 1_000 }], 'a burst of saves is one report');
+  mark = delivered.length;
+  fs.writeFileSync(path.join(config, 'fonts.mjs'), "export default [{ name: 'Inter', weights: [400] }];\n");
+  await settle(mark, [[config, 'fonts.mjs']]);
+  assert.equal(triggersOf(sent).length, 1, 'the same bytes again change nothing');
+  mark = delivered.length;
+  fs.writeFileSync(path.join(root, 'site.mjs'), "export default 'b';\n");
+  await settle(mark, [[root, 'site.mjs']]);
+  assert.equal(triggersOf(sent).length, 2, 'an imported file beside the config is one too');
+  mark = delivered.length;
+  fs.writeFileSync(path.join(config, 'unrelated.mjs'), 'export default 1;\n');
+  await settle(mark, [[config, 'unrelated.mjs']]);
+  assert.equal(triggersOf(sent).length, 2, 'a file the config does not import is nothing');
+});
+
+test('an import the config gains is followed from then on, and one it drops is let go', async (context) => {
+  const { root, sent, delivered, armed, settle } = project(context, { 'helpers/later.mjs': 'export default 1;\n' });
+  const helpers = path.join(root, 'helpers');
+  await armed();
+  let mark = delivered.length;
+  fs.writeFileSync(path.join(helpers, 'later.mjs'), 'export default 2;\n');
+  fs.writeFileSync(path.join(root, 'arm-before.txt'), '');
+  await settle(mark, [[root, 'arm-before.txt']]);
+  assert.equal(triggersOf(sent).length, 0, 'not imported yet: nothing');
+  mark = delivered.length;
+  fs.writeFileSync(path.join(root, 'astro.config.mjs'), "import later from './helpers/later.mjs';\nexport default {};\n");
+  await settle(mark, [[root, 'astro.config.mjs']]);
+  assert.equal(triggersOf(sent).length, 1, 'the config edit that adds the import');
+  await armed([helpers]);
+  mark = delivered.length;
+  fs.writeFileSync(path.join(helpers, 'later.mjs'), 'export default 3;\n');
+  await settle(mark, [[helpers, 'later.mjs']]);
+  assert.equal(triggersOf(sent).length, 2, 'the newly imported file is part of the config now');
+  mark = delivered.length;
+  fs.writeFileSync(path.join(root, 'astro.config.mjs'), 'export default {};\n');
+  await settle(mark, [[root, 'astro.config.mjs']]);
+  assert.equal(triggersOf(sent).length, 3, 'the config edit that drops it');
+  mark = delivered.length;
+  fs.writeFileSync(path.join(helpers, 'later.mjs'), 'export default 4;\n');
+  fs.writeFileSync(path.join(root, 'arm-after.txt'), '');
+  await settle(mark, [[root, 'arm-after.txt']]);
+  assert.equal(triggersOf(sent).length, 3, 'dropped: its edits are nothing again');
 });
