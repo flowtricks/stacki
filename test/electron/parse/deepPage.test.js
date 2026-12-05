@@ -120,9 +120,16 @@ test('the stages after the parse grow with the depth, not its square', () => {
 });
 
 test('a deep page needs no more than half of a thread stack', () => {
-  // Node's default stack is about 984 KB, as is a renderer's. The platform's own
-  // structured clone of this tree needs about 384 KB; nothing of Stacki's may need
-  // much more, so every stage runs here in 512 KB.
+  // Node's default stack is about 984 KB, as is a renderer's. Every stage of
+  // Stacki's runs here in 512 KB: the parser, the wire parser, both writers and
+  // the projection. The wire value is the platform's to make, so the parent
+  // writes it at its full stack and the child reads it from stdin: V8's
+  // JSON.stringify recurses in C++ once per level of the value, and on Windows
+  // its frames are large enough that it alone ran out of 512 KB (issue #131),
+  // while JSON.parse is iterative and needs no stack for depth. What this
+  // measures is then Stacki's code alone, on every system. On an arm64 Mac the
+  // deepest of Stacki's stages, the marked writer, needs about 448 KB.
+  const wire = JSON.stringify(parsePage(nestedSource(SHAPES[0], LIMITS.treeDepthMax), { locs: true }));
   const script = [
     `const { parsePage, serializePage, serializePageMarked } = require(${JSON.stringify(require.resolve('#dist/electron/parse/astroParser.js'))});`,
     `const { parsePageResult } = require(${JSON.stringify(require.resolve('#dist/shared/page/pageNode.js'))});`,
@@ -130,12 +137,13 @@ test('a deep page needs no more than half of a thread stack', () => {
     `const source = ${JSON.stringify(nestedSource(SHAPES[0], LIMITS.treeDepthMax))};`,
     'const parsed = parsePage(source, { locs: true });',
     "if (!parsed.editable) { throw new Error('not editable'); }",
-    'const received = parsePageResult(JSON.parse(JSON.stringify(parsed)));',
+    "const received = parsePageResult(JSON.parse(require('node:fs').readFileSync(0, 'utf8')));",
     'serializePage(parsed.model);',
     'serializePageMarked(parsed.model);',
     "if (projectPage(source, received).tag !== 'valid') { throw new Error('not projected'); }",
   ].join('\n');
-  assert.doesNotThrow(() => execFileSync(process.execPath, ['--stack-size=512', '--eval', script], { stdio: 'pipe' }));
+  // The wire text goes on stdin, not the command line, which Windows caps at 32,767 characters.
+  assert.doesNotThrow(() => execFileSync(process.execPath, ['--stack-size=512', '--eval', script], { input: wire, stdio: 'pipe' }));
 });
 
 test('one level past the browser ceiling is refused with its number', () => {
