@@ -17,11 +17,13 @@
 //
 // Method: under the Electron binary (only Chromium lays out and paints), a harness bundles the real RobotsEditor
 // with the app's styles inside the real LocaleProvider, given a stand-in SeoHost whose replies are fixtures written
-// here and which records every change it is sent. Each scene is drawn in a hidden window with a temporary profile at
-// 322 and 380px (the right panel's least width and the panel the owner photographed), measured,
-// and photographed into node_modules/.stacki-test/robots-editor-chromium/ (and STACKI_ROBOTS_SHOTS, when set): every
-// group collapsed and opened, a hovered row (a real pointer move), a focused row (real key presses), a menu open, the
-// presets, the add and preview dialogs, a private file and an empty one. The app draws one theme today (dark), so
+// here and which records every change it is sent. Each scene is drawn in an offscreen window (a window that is only
+// hidden gets about one frame a second under Linux's Xvfb, and the probe's frame waits overran its 120 s kill on Linux
+// and Windows CI, run 47518432764) with a temporary profile at 260, 322 and 380px (the left panel's usual width, the
+// right panel's least and the panel the owner photographed), measured, and photographed into
+// node_modules/.stacki-test/robots-editor-chromium/ (and STACKI_ROBOTS_SHOTS, when set): every group collapsed and
+// opened, a hovered row (a real pointer move), a focused row (real key presses), a menu open, the presets, the add and
+// preview dialogs, a private file and an empty one. The app draws one theme today (dark), so
 // that is the theme drawn. Every wait is for a condition, bounded by frames and by the clock.
 const fs = require('node:fs');
 const os = require('node:os');
@@ -511,7 +513,7 @@ app.whenReady().then(async () => {
     response.end(fs.readFileSync(file));
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const win = new BrowserWindow({ show: false, width: 1200, height: ${HEIGHT_PX}, useContentSize: true, webPreferences: { contextIsolation: false, backgroundThrottling: false } });
+  const win = new BrowserWindow({ show: false, width: 1200, height: ${HEIGHT_PX}, useContentSize: true, webPreferences: { contextIsolation: false, backgroundThrottling: false, offscreen: true } });
   const host = (code) => win.webContents.executeJavaScript(code);
   const output = { cases: [], error: undefined };
   const shoot = async (name, width, height = ${HEIGHT_PX}) => {
@@ -556,8 +558,12 @@ app.whenReady().then(async () => {
             await frames();
           }
           await host('window.steps.collapse()');
-          // Keys reach a hidden window only once its page has focus.
-          win.webContents.focus();
+          // Keys reach the page only once it has focus, and :focus-visible holds only in a focused document. An
+          // offscreen window takes focus from focusOnWebView; webContents.focus() leaves document.hasFocus() false.
+          win.focusOnWebView();
+          if (!(await host('window.until(() => document.hasFocus())'))) {
+            throw new Error('the page never took focus');
+          }
           await host('window.steps.focusFirstRow()');
           await press('Down');
           extra.keyDown = await host('window.steps.focused()');

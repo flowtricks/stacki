@@ -146,11 +146,28 @@ const drawn = async (what, expression) => {
   await pollUntil({ what, read: () => js(expression), until: (seen) => seen === true });
   await pollUntil({ what: what + ', settled', read: () => js(MOTION_SETTLED_EXPRESSION), until: (settled) => settled });
 };
-// A snap scroll lands after its own frames: wait until two reads agree.
+// Setting scrollLeft moves the offset at once, but the scroll event that marks the frame (useColumnSnap.ts, and so the
+// pinned edge's shadow) comes with the next frame, and a snap lands after frames of its own. A scroll rests once the
+// page has heard a scroll event at the offset it now holds, in two reads that agree. Waiting on the offset alone read
+// the frame before its event on Linux and Windows CI (run 47518432764: scrollLeft 200, no data-scrolled).
+const SCROLL_HEARD = "(() => { const scroller = document.querySelector('.cms-table-scroller'); return JSON.stringify({ left: scroller.scrollLeft, heard: window.scrollHeard }); })()";
 const scrollRest = async () => {
   let last;
-  await pollUntil({ what: 'the scroll rests', read: async () => { const now = await js('document.querySelector(".cms-table-scroller").scrollLeft'); const same = now === last; last = now; return same; }, until: (same) => same });
+  await pollUntil({
+    what: 'the scroll rests, heard by the page',
+    read: async () => {
+      const now = JSON.parse(await js(SCROLL_HEARD));
+      const rests = now.left === now.heard && last !== undefined && now.left === last.left;
+      last = now;
+      return { rests, now };
+    },
+    until: (seen) => seen.rests,
+  });
 };
+// Records the offset of each scroll event the page hears, starting from the offset it holds now (a scroll to where it
+// already is fires no event).
+const HEAR_SCROLLS =
+  "(() => { const scroller = document.querySelector('.cms-table-scroller'); if (scroller !== null) { window.scrollHeard = scroller.scrollLeft; scroller.addEventListener('scroll', () => { window.scrollHeard = scroller.scrollLeft; }, { passive: true }); } return true; })()";
 const dir = process.env.STACKI_CMS_GEOMETRY_SHOTS;
 const shot = async (name) => {
   if (dir) {
@@ -161,9 +178,12 @@ const shot = async (name) => {
 const load = async (name) => {
   await win.loadURL('file://' + path.join(__dirname, 'index.html') + '?case=' + Date.now() + '#' + name);
   await drawn('the ' + name + ' table', "document.querySelector('.cms-table-head') !== null && window.geometry !== undefined");
+  await js(HEAR_SCROLLS);
 };
 app.whenReady().then(async () => {
-  win = new BrowserWindow({ show: false, width: 820, height: 480, backgroundColor: '#191919' });
+  // Offscreen: a window that is only hidden gets about one frame a second under Linux's Xvfb, so every frame wait here
+  // would crawl (test/renderer/lib/probeWindowsOffscreen.test.js).
+  win = new BrowserWindow({ show: false, width: 820, height: 480, backgroundColor: '#191919', webPreferences: { backgroundThrottling: false, offscreen: true } });
   js = (code) => win.webContents.executeJavaScript(code);
   const out = {};
   await load('full');

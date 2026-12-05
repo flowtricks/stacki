@@ -1,7 +1,7 @@
 // "Who can visit": Everyone's rule, then each kind of crawler (a group) and each crawler in it, as inheritance
 // (robotsInheritance.ts), drawn as one calm list (owner request, 2026-12-03). Every row is the same component with the
 // same layout and height: [chevron slot, kept even when empty] [icon or brand mark] [name, which ellipsizes, and its
-// "?"] ... [one menu of one fixed width, on one right edge]. Rows differ only by indent and weight: Everyone is the
+// "?"] ... [one menu of one width, on one right edge]. Rows differ only by indent and weight: Everyone is the
 // root, the kinds are indented one step and bold, their crawlers one more step and regular. Rows are set apart by
 // spacing and a hover fill, never a card per row or a border, and the only filled box in a row is its own menu.
 //
@@ -21,7 +21,7 @@ import type { MessageKey } from '../../lib/i18n/localeContext';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import Dropdown, { type DropdownOption } from '../../ui/Dropdown';
 import HelpTip from '../../ui/HelpTip';
-import { ChevronRightIcon, LinkIcon } from '../../ui/Icons';
+import { ChevronDownIcon, ChevronRightIcon, LinkIcon } from '../../ui/Icons';
 import TipAnchor from '../../ui/TipAnchor';
 import { SeoAddField } from '../../ui/seo/SeoAddField';
 import { SeoSection } from '../../ui/seo/SeoFrame';
@@ -69,6 +69,35 @@ const PRESET_WORDS: Readonly<Record<RobotsPreset, { readonly label: MessageKey; 
 
 const EVERYONE_KEY = 'everyone';
 
+/**
+ * Sets the one width every row's menu shares, and the least width of the Presets menu: an invisible copy of a row
+ * menu's face (its padding, link mark, widest answer and chevron), laid in the same grid cell as the real menu
+ * (robots.css, .robots-menu-sizer). Each cell holds the same words, so every row's menu is the same width, and that
+ * width is the widest answer in the language and font on screen. Why not a fixed width: 140px fitted "Partly blocked"
+ * in the macOS font only; Linux's DejaVu Sans and longer languages ("Diblokir sebagian", "Blokada częściowa") were
+ * cut short. The Presets menu grows past it only where its own word is longer ("Ajustes predefinidos"), so a long
+ * placeholder never takes room from every crawler's name.
+ */
+function MenuWidthSizer() {
+  const translate = useTranslate();
+  const words = [...new Set(Object.values(WORDS).map((key) => translate(key)))];
+  return (
+    <span className="robots-menu-sizer" aria-hidden="true">
+      <span className="robots-menu-sizer-mark">
+        <LinkIcon size={11} />
+      </span>
+      <span className="robots-menu-sizer-words">
+        {words.map((word) => (
+          <span key={word}>{word}</span>
+        ))}
+      </span>
+      <span className="robots-menu-sizer-chevron">
+        <ChevronDownIcon size={11} />
+      </span>
+    </span>
+  );
+}
+
 /** What the presets do, said inside the section heading's tip (ROBOTS_HELP.presets says why it has no "?" of its own). */
 const PRESETS_HELP: MessageKey = 'seo.robots.presetsHelp';
 
@@ -108,7 +137,7 @@ function shownOf(rule: RowRule): Effective | 'mixed' {
 }
 
 /**
- * A row's answer, in a menu of one fixed width. Inherited: the answer quiet after a link mark, "Follows <above>" in
+ * A row's answer, in a menu of the one shared width (MenuWidthSizer). Inherited: the answer quiet after a link mark, "Follows <above>" in
  * its tip, its menu's first option "Same as <above>". Its own: the answer plainly on the menu's fill (Blocked tinted
  * red), its menu's first option "Reset to <above>". `above` is undefined for Everyone, the root, which inherits from
  * nothing and has no reset.
@@ -155,6 +184,7 @@ function RuleCell(props: {
             <span className="robots-value-text">{translate(WORDS[shown])}</span>
           </span>
         </TipAnchor>
+        <MenuWidthSizer />
       </span>
     );
   }
@@ -200,6 +230,7 @@ function RuleCell(props: {
           }}
         />
       </TipAnchor>
+      <MenuWidthSizer />
     </span>
   );
 }
@@ -232,7 +263,13 @@ function VisitorRow(props: {
 }) {
   const { spec } = props;
   const disclosure = spec.disclosure;
-  const name = <span className="robots-name-text">{spec.label}</span>;
+  // A name ellipsizes when the panel is narrow and the language long ("Поисковики" beside "Частичный запрет" at 322px),
+  // so its whole words are always in a tip: a crawler's own tip names it, Everyone's and a kind's is the name itself.
+  const name = (
+    <span className="robots-name-text" data-tooltip={spec.nameTip === undefined ? spec.label : undefined}>
+      {spec.label}
+    </span>
+  );
   return (
     <div
       className="robots-row"
@@ -456,7 +493,9 @@ function Presets({ outline, onChoose }: { readonly outline: RobotsOutline; reado
       <Dropdown<RobotsPreset | 'none'>
         ariaLabel={translate('seo.robots.presets')}
         className="robots-presets-menu"
-        menuWidthMin={240}
+        menuClassName="robots-presets-popup"
+        // As wide as the panel allows (Dropdown caps a described menu at 280px), so a description stays within two lines.
+        menuWidthMin={280}
         optionLayout="stacked"
         placeholder={translate('seo.robots.presets')}
         value="none"
@@ -472,6 +511,7 @@ function Presets({ outline, onChoose }: { readonly outline: RobotsOutline; reado
           }
         }}
       />
+      <MenuWidthSizer />
     </span>
   );
 }
