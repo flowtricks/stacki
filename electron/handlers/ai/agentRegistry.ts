@@ -1,6 +1,15 @@
 // The agents the AI panel can drive and where each one's pieces are: the
-// person's own command-line tool (found on their PATH, signed in by them) and
-// the ACP adapter Stacki installs for it on demand (agentInstaller.ts).
+// person's own command-line tool (found on their PATH, signed in by them) and,
+// for a CLI that does not speak ACP itself, the ACP adapter Stacki installs for
+// it on demand (agentInstaller.ts).
+//
+// Two ways an agent is started (`agentLaunch`):
+// - `adapter` (Claude, Codex): Stacki runs a pinned npm adapter as Node, and the adapter runs the person's CLI.
+// - `native` (Gemini, Antigravity): the person's CLI is the ACP agent (`gemini --acp`, `agy acp`), so Stacki starts
+//   it directly and installs nothing. Why no pinned copy: Gemini CLI and Antigravity CLI keep their own sign-in and
+//   update themselves, as Claude Code and Codex do; Antigravity is a proprietary native binary whose terms allow
+//   driving it over ACP but not redistributing it; and a second, Stacki-installed Gemini CLI (~99 MB) would be a
+//   copy the person never signed in to.
 //
 // Each adapter is pinned: an exact version, the lockfile Stacki ships for it
 // (resources/agents/, every tarball's integrity inside), the lockfile's SHA-256
@@ -19,8 +28,14 @@ import { resourcePath } from '../../lib/runtimePaths';
 import { claudeInstalledVersion, isOlderVersion } from './cliVersion';
 import { pathExtensions } from './windowsCommand';
 
+/** The agents Stacki reaches through an ACP adapter. */
+export type AdapterAgentId = Extract<AgentId, 'claude' | 'codex'>;
+
+/** The agents whose own CLI speaks ACP. */
+export type NativeAgentId = Exclude<AgentId, AdapterAgentId>;
+
 export interface AdapterSpec {
-  readonly agent: AgentId;
+  readonly agent: AdapterAgentId;
   readonly packageName: string;
   readonly version: string;
   /** The shipped lockfile, under dist/resources/. */
@@ -43,7 +58,7 @@ export interface AdapterSpec {
   readonly cliVersionMin: string | undefined;
 }
 
-export const ADAPTERS: Readonly<Record<AgentId, AdapterSpec>> = {
+export const ADAPTERS: Readonly<Record<AdapterAgentId, AdapterSpec>> = {
   claude: {
     agent: 'claude',
     packageName: '@agentclientprotocol/claude-agent-acp',
@@ -71,6 +86,58 @@ export const ADAPTERS: Readonly<Record<AgentId, AdapterSpec>> = {
     cliVersionMin: undefined,
   },
 };
+
+export interface NativeSpec {
+  readonly agent: NativeAgentId;
+  /** What the CLI is started with to speak ACP on its standard streams. */
+  readonly args: readonly string[];
+  /**
+   * Whether each session is given the project's `.mcp.json` servers (shared/properties/mcpAcp.ts). Claude Code reads
+   * `.mcp.json` itself; Gemini CLI does not, but takes the servers a session names. Antigravity documents neither,
+   * so it is given none and keeps reading its own `.agents/mcp_config.json`.
+   */
+  readonly sessionMcpServers: boolean;
+  /** The mode a new chat starts in: the one that asks before every edit and command. */
+  readonly askMode: string;
+}
+
+export const NATIVE_AGENTS: Readonly<Record<NativeAgentId, NativeSpec>> = {
+  // `--acp` since Gemini CLI 0.33 (`--experimental-acp` is kept, deprecated); docs/cli/acp-mode.md, v0.72.0.
+  gemini: { agent: 'gemini', args: ['--acp'], askMode: 'default', sessionMcpServers: true },
+  // https://antigravity.google/docs/ide/extensions/acp/: `agy acp` serves ACP version 1 on stdio.
+  antigravity: { agent: 'antigravity', args: ['acp'], askMode: 'default', sessionMcpServers: false },
+};
+
+export type AgentLaunch = { readonly kind: 'adapter'; readonly spec: AdapterSpec } | { readonly kind: 'native'; readonly spec: NativeSpec };
+
+/** How `agent` is started. */
+export function agentLaunch(agent: AgentId): AgentLaunch {
+  switch (agent) {
+    case 'claude':
+    case 'codex':
+      return { kind: 'adapter', spec: ADAPTERS[agent] };
+    case 'gemini':
+    case 'antigravity':
+      return { kind: 'native', spec: NATIVE_AGENTS[agent] };
+    default: {
+      const exhaustive: never = agent;
+      return exhaustive;
+    }
+  }
+}
+
+/** The mode a new chat of `agent` starts in. */
+export function askModeOf(agent: AgentId): string {
+  const launch = agentLaunch(agent);
+  assert(launch.spec.agent === agent, 'askModeOf: the launch is the agent’s own');
+  return launch.spec.askMode;
+}
+
+/** The oldest CLI that lists today's models; undefined when it is not checked (every native agent). */
+export function cliVersionMinOf(agent: AgentId): string | undefined {
+  const launch = agentLaunch(agent);
+  return launch.kind === 'adapter' ? launch.spec.cliVersionMin : undefined;
+}
 
 /** The folder one pinned adapter installs into: userData/agents/<agent>-<version>. */
 export function adapterDirectory(userData: string, spec: AdapterSpec): string {
@@ -219,11 +286,11 @@ export function findCli(agent: AgentId, options: FindCliOptions): string | undef
 }
 
 export function adapterSpecs(): readonly AdapterSpec[] {
-  const specs = AGENT_IDS.map((id) => ADAPTERS[id]);
-  assert(
-    specs.every((spec, index) => spec.agent === AGENT_IDS[index]),
-    'adapterSpecs: one spec per agent, in order',
-  );
+  const specs = AGENT_IDS.flatMap((id) => {
+    const launch = agentLaunch(id);
+    return launch.kind === 'adapter' ? [launch.spec] : [];
+  });
+  assert(specs.length === Object.keys(ADAPTERS).length, 'adapterSpecs: one spec per adapter agent');
   return specs;
 }
 
@@ -283,4 +350,8 @@ export const FALLBACK_OPTIONS: Readonly<Record<AgentId, readonly ChatOption[]>> 
       ],
     },
   ],
+  // Gemini and Antigravity: nothing until the agent reports its own. Their model lists depend on the account (Code
+  // Assist, a key, a Google AI plan), so any list written here could offer a model the person cannot run.
+  gemini: [],
+  antigravity: [],
 };

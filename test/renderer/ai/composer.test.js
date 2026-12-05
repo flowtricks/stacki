@@ -537,7 +537,7 @@ test('More models holds the rest, and Agent switches provider (a started chat sa
   const agents = [...document.querySelectorAll('[role="menu"]')].at(-1);
   assert.deepEqual(
     [...agents.querySelectorAll('.menu-label')].map((label) => label.textContent),
-    ['Claude', 'Codex'],
+    ['Claude', 'Codex', 'Gemini', 'Antigravity'],
   );
   assert.equal(agents.querySelectorAll('.menu-check svg').length, 1, 'a check on the current provider');
   await click([...agents.querySelectorAll('button')].find((row) => row.textContent.startsWith('Codex')));

@@ -289,3 +289,44 @@ test('each malformed payload shape is refused, and bounds hold at the edge', () 
   assert.ok(skipped.value.update.kind === 'tool-call');
   assert.equal(skipped.value.update.call.content?.length, 1);
 });
+
+// Gemini CLI's own ACP server (0.72.0) reports session models in the protocol's unstable `models` field, beside session
+// modes, and its MCP kinds in `mcpCapabilities`. Shapes written from packages/cli/src/acp/acpUtils.ts, not recorded.
+test('session models and MCP capabilities: read when present, empty when absent, refused when malformed', () => {
+  const session = parseSessionResult(
+    {
+      sessionId: 'g1',
+      modes: { currentModeId: 'default', availableModes: [{ id: 'default', name: 'Default' }] },
+      models: {
+        currentModelId: 'gemini-2.5-pro',
+        availableModels: [
+          { modelId: 'gemini-2.5-pro', name: 'Gemini 2.5 Pro', description: 'Capable' },
+          { modelId: 'gemini-2.5-flash', name: 'Gemini 2.5 Flash' },
+        ],
+      },
+    },
+    undefined,
+  );
+  assert.ok(session.ok);
+  assert.equal(session.value.currentModelId, 'gemini-2.5-pro');
+  assert.deepEqual(
+    session.value.models.map((model) => [model.id, model.description]),
+    [
+      ['gemini-2.5-pro', 'Capable'],
+      ['gemini-2.5-flash', undefined],
+    ],
+  );
+  const none = parseSessionResult({ sessionId: 'c1' }, undefined);
+  assert.ok(none.ok);
+  assert.deepEqual(none.value.models, []);
+  assert.equal(none.value.currentModelId, undefined);
+  assert.ok(!parseSessionResult({ sessionId: 'g1', models: { availableModels: [{ name: 'no id' }] } }, undefined).ok, 'a model without an id');
+  const tooMany = Array.from({ length: AI_LIMITS.configChoicesMax + 1 }, (_, index) => ({ modelId: `m${index}`, name: `M${index}` }));
+  assert.ok(!parseSessionResult({ sessionId: 'g1', models: { availableModels: tooMany } }, undefined).ok, 'one past the bound');
+  const initialize = parseInitializeResult({ protocolVersion: 1, agentCapabilities: { mcpCapabilities: { http: true, sse: false } } });
+  assert.ok(initialize.ok);
+  assert.deepEqual(initialize.value.mcp, { http: true, sse: false });
+  const bare = parseInitializeResult({ protocolVersion: 1 });
+  assert.ok(bare.ok);
+  assert.deepEqual(bare.value.mcp, { http: false, sse: false }, 'an agent that names no MCP kinds is given stdio servers only');
+});

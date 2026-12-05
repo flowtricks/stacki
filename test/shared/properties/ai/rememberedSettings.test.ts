@@ -44,7 +44,7 @@ test('a damaged file reads as nothing remembered, and a damaged entry loses only
         { option: 'mode', value: 'plan' },
       ],
       codex: 'broken',
-      gemini: [{ option: 'model', value: 'x' }],
+      copilot: [{ option: 'model', value: 'x' }],
     },
   });
   assert.deepEqual(partial.claude, [
@@ -52,7 +52,7 @@ test('a damaged file reads as nothing remembered, and a damaged entry loses only
     { option: 'mode', value: 'plan' },
   ]);
   assert.deepEqual(partial.codex, [], 'a broken agent does not touch the other');
-  assert.equal('gemini' in partial, false, 'an unknown agent is not kept');
+  assert.equal('copilot' in partial, false, 'an unknown agent is not kept');
 });
 
 test('bounds: oversized text and too many entries are dropped, never stored', () => {

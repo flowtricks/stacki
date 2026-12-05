@@ -452,7 +452,8 @@ export type AgentAvailability =
   | { readonly agent: AgentId; readonly state: 'needs-install'; readonly adapterVersion: string; readonly downloadMegabytes: number }
   | { readonly agent: AgentId; readonly state: 'installing' }
   /** `outdatedCli`: the installed CLI's version, only when it is too old to list today's models. */
-  | { readonly agent: AgentId; readonly state: 'ready'; readonly adapterVersion: string; readonly running: boolean; readonly outdatedCli?: string }
+  /** `adapterVersion`: the pinned adapter's; undefined for an agent whose own CLI speaks ACP (agentRegistry.ts, `native`). */
+  | { readonly agent: AgentId; readonly state: 'ready'; readonly adapterVersion: string | undefined; readonly running: boolean; readonly outdatedCli?: string }
   | { readonly agent: AgentId; readonly state: 'sign-in' }
   | { readonly agent: AgentId; readonly state: 'failed'; readonly message: string; readonly messageRef?: MessageRef | undefined };
 
@@ -663,7 +664,7 @@ export function parseAgentAvailability(input: unknown): AgentAvailability {
       return {
         agent,
         state,
-        adapterVersion: bounded(AI_LIMITS.idCharsMax, 'adapterVersion')(value['adapterVersion']),
+        adapterVersion: optional(bounded(AI_LIMITS.idCharsMax, 'adapterVersion'))(value['adapterVersion']),
         running: boolean(value['running']),
         ...(value['outdatedCli'] === undefined ? {} : { outdatedCli: bounded(AI_LIMITS.idCharsMax, 'outdatedCli')(value['outdatedCli']) }),
       };

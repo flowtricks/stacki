@@ -20,6 +20,7 @@ import {
   parseCompactStarted,
   parseSteerReply,
 } from '#dist/shared/ipc/aiChat.js';
+import { AGENT_IDS } from '#dist/shared/properties/ai/agentIds.js';
 import { parseChatSummary } from '#dist/shared/properties/ai/chatModel.js';
 import { ChatStore } from '#dist/electron/handlers/ai/chatStore.js';
 
@@ -52,7 +53,7 @@ test('a new chat in the open project is stored under userData and listed', async
   );
   const agents = parseAiAgentsReply(await harness.invoke('ai:agents', { projectPath: project }));
   assert.equal(agents.trusted, true, 'opening the panel allows agents here (Settings can ask instead)');
-  assert.equal(agents.agents.length, 2);
+  assert.equal(agents.agents.length, AGENT_IDS.length, 'one availability per agent');
   await assert.rejects(harness.invoke('ai:chats', { projectPath: path.join(project, 'src') }), /open project only/);
   await assert.rejects(harness.invoke('ai:chats', { projectPath: root }), /open project only/);
 });

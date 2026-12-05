@@ -73,6 +73,8 @@ import { canCompact, isDangerousMode } from '../../../shared/properties/ai/agent
 import { AGENTS, AGENT_IDS, parseAgentId, type AgentId } from '../../../shared/properties/ai/agentIds';
 import { autoCompactEnvironment } from '../../../shared/properties/ai/autoCompact';
 import { AI_LIMITS } from '../../../shared/properties/ai/aiLimits';
+import { acpMcpServers, type AcpMcpServer } from '../../../shared/properties/mcpAcp';
+import type { McpServerConfig } from '../../../shared/properties/mcpConfig';
 import {
   parseChatOption,
   toTurnId,
@@ -102,9 +104,20 @@ import { described, noticeText } from './aiMessages';
 import { stopProcessTree } from '../../lib/nodeTools';
 import { AcpConnection, METHOD_NOT_FOUND, type AcpAnswer, type AcpRequestFailure } from './acpConnection';
 import { installAdapter, runNpm, type NpmRunner } from './agentInstaller';
-import { ADAPTERS, FALLBACK_OPTIONS, findCli, installedCliVersion, installedEntry, realCliFileSystem, type CliFileSystem } from './agentRegistry';
+import { withInstructionFiles } from './agentInstructions';
+import {
+  agentLaunch,
+  askModeOf,
+  cliVersionMinOf,
+  FALLBACK_OPTIONS,
+  findCli,
+  installedCliVersion,
+  installedEntry,
+  realCliFileSystem,
+  type CliFileSystem,
+} from './agentRegistry';
 import { isOlderVersion } from './cliVersion';
-import { realFileSystem, runnableCliPath } from './windowsCommand';
+import { realFileSystem, resolveWindowsCommand, runnableCliPath, type CommandLine } from './windowsCommand';
 import { ChangeLedger, parseLedgerTurns, serializeLedger, type LedgerDiff, type LedgerFiles, type TrackingMode } from './changeLedger';
 import { chatOption, CompactionCalls, eventsForUpdate, toolPaths } from './chatEvents';
 import { withAgentTitle, type ChatIndex, type ChatRecord, type ChatStore } from './chatStore';
@@ -187,6 +200,8 @@ export interface AgentHostDeps {
    * person's login shell sets (lib/loginShellSettings.ts). Nothing else gets these. Absent: `environment`.
    */
   readonly agentEnvironment?: (agent: AgentId) => Promise<Readonly<Record<string, string | undefined>>>;
+  /** The project's `.mcp.json` servers, read when a session of an agent that takes them from the client opens. Absent: none. */
+  readonly projectMcpServers?: (root: string) => readonly { readonly name: string; readonly config: McpServerConfig }[];
   /** Asked before an agent's process starts or takes a message (agentSetup.ts `permit`). Absent: always allowed. */
   readonly permit?: (agent: AgentId) => Promise<SessionPermit>;
   /**
@@ -216,6 +231,8 @@ export interface AgentHostDeps {
    */
   readonly currentBranch?: (root: string) => Promise<string | undefined>;
   readonly spawnAdapter?: (entry: string, root: string, environment: Readonly<Record<string, string | undefined>>) => ChildProcess;
+  /** Starts an agent whose own CLI speaks ACP (agentRegistry.ts, `native`); tests start a stand-in agent instead. */
+  readonly spawnNative?: (command: CommandLine, root: string, environment: Readonly<Record<string, string | undefined>>) => ChildProcess;
   readonly npm?: NpmRunner;
   /** The installed adapter's entry; tests point it at a stand-in adapter. */
   readonly entryOf?: (agent: AgentId) => string | undefined;
@@ -240,9 +257,16 @@ class AgentProcess {
   readonly root: string;
   /** The CLI file the adapter was told to run, as `findCli` answered it. */
   readonly cli: string;
+  /** The environment the agent started with: what a `${NAME}` in a server it is given expands from. */
+  readonly environment: Readonly<Record<string, string | undefined>>;
 
   constructor(
-    identity: { readonly agent: AgentId; readonly root: string; readonly cli: string },
+    identity: {
+      readonly agent: AgentId;
+      readonly root: string;
+      readonly cli: string;
+      readonly environment: Readonly<Record<string, string | undefined>>;
+    },
     readonly child: ChildProcess,
     readonly connection: AcpConnection,
     readonly ready: Promise<Result<AcpInitialize, AiFailure>>,
@@ -252,6 +276,7 @@ class AgentProcess {
     this.agent = identity.agent;
     this.root = identity.root;
     this.cli = identity.cli;
+    this.environment = identity.environment;
   }
 
   noteStderr(chunk: string): void {
@@ -287,6 +312,8 @@ class ChatRuntime {
   options: readonly ChatOption[] = [];
   /** How modes are set: as the `mode` config option, or (an agent that offers session modes only) with `session/set_mode`. */
   modeStyle: 'option' | 'session' = 'option';
+  /** How models are set: as a config option, or (an agent that offers session models only) with `session/set_model`. */
+  modelStyle: 'option' | 'session' = 'option';
   /** The slash commands the agent advertised last, without the slash. */
   commands: ReadonlySet<string> = new Set();
   /** Ids of tool calls that are compactions, so an update naming only the id is never shown as a tool. */
@@ -393,10 +420,11 @@ class ChatRuntime {
     });
   }
 
-  bind(sessionId: string, modeStyle: 'option' | 'session'): void {
+  bind(sessionId: string, styles: { readonly mode: 'option' | 'session'; readonly model: 'option' | 'session' }): void {
     assert(sessionId.length > 0, 'ChatRuntime.bind: a session has an id');
     this.sessionId = sessionId;
-    this.modeStyle = modeStyle;
+    this.modeStyle = styles.mode;
+    this.modelStyle = styles.model;
   }
 
   startReplay(replay: Exclude<Replay, { readonly kind: 'live' }>): void {
@@ -633,17 +661,18 @@ export class AgentHost {
   }
 
   availability(agent: AgentId, root: string | undefined): AgentAvailability {
-    const spec = ADAPTERS[agent];
+    const launch = agentLaunch(agent);
     if (this.installing.has(agent)) {
       return { agent, state: 'installing' };
     }
     if (this.cliPath(agent) === undefined) {
       return { agent, state: 'missing-cli' };
     }
-    if (this.entry(agent) === undefined) {
+    // An agent whose CLI speaks ACP has no adapter to install: a found CLI is all it needs.
+    if (launch.kind === 'adapter' && this.entry(agent) === undefined) {
       const failure = this.installFailures.get(agent);
       return failure === undefined
-        ? { agent, state: 'needs-install', adapterVersion: spec.version, downloadMegabytes: spec.installMegabytes }
+        ? { agent, state: 'needs-install', adapterVersion: launch.spec.version, downloadMegabytes: launch.spec.installMegabytes }
         : { agent, state: 'failed', message: failure };
     }
     if (this.signIn.has(agent)) {
@@ -657,7 +686,7 @@ export class AgentHost {
     return {
       agent,
       state: 'ready',
-      adapterVersion: spec.version,
+      adapterVersion: launch.kind === 'adapter' ? launch.spec.version : undefined,
       running: root !== undefined && this.processes.has(processKey(agent, root)),
       ...(outdated === undefined ? {} : { outdatedCli: outdated }),
     };
@@ -665,7 +694,7 @@ export class AgentHost {
 
   /** The installed CLI's version when it is older than the adapter's models need; undefined when it is not or cannot be read. */
   private outdatedCli(agent: AgentId): string | undefined {
-    const min = ADAPTERS[agent].cliVersionMin;
+    const min = cliVersionMinOf(agent);
     const cli = min === undefined ? undefined : this.cliPath(agent);
     const version = cli === undefined ? undefined : installedCliVersion(agent, cli, this.deps.cliFileSystem ?? realCliFileSystem);
     return min !== undefined && version !== undefined && isOlderVersion(version, min) ? version : undefined;
@@ -690,12 +719,13 @@ export class AgentHost {
     this.installFailures.delete(agent);
     this.crashes.delete(processKey(agent, root));
     this.signIn.delete(agent);
-    if (this.entry(agent) !== undefined) {
+    const launch = agentLaunch(agent);
+    if (launch.kind === 'native' || this.entry(agent) !== undefined) {
       return ok(this.publishStatus(agent, root));
     }
     this.installing.add(agent);
     this.publishStatus(agent, root);
-    const installed = await installAdapter(this.deps.userData, ADAPTERS[agent], this.deps.environment(), this.deps.npm ?? runNpm);
+    const installed = await installAdapter(this.deps.userData, launch.spec, this.deps.environment(), this.deps.npm ?? runNpm);
     this.installing.delete(agent);
     if (!installed.ok) {
       this.installFailures.set(agent, installed.error);
@@ -977,6 +1007,11 @@ export class AgentHost {
     return outcome;
   }
 
+  /** Whether a session of `agent` answered "authentication required" and no sign-in has happened since. */
+  needsSignIn(agent: AgentId): boolean {
+    return this.signIn.has(agent);
+  }
+
   /** The person signed in through the guided setup: the agent no longer waits on a sign-in. */
   noteSignedIn(agent: AgentId): void {
     this.signIn.delete(agent);
@@ -1094,7 +1129,7 @@ export class AgentHost {
       return err({ code: 'unsupported', ...described('ai.error.cannotOpenSessions', { agent: AGENTS[runtime.agent].label }) });
     }
     const recorder = new ReplayRecorder({ newTurn: () => toTurnId(`t${randomBytes(8).toString('hex')}`), now: () => this.deps.now() });
-    const params = { cwd: root, mcpServers: [], ...this.sessionMeta(runtime.agent, root), sessionId };
+    const params = { cwd: root, mcpServers: this.sessionMcpServers(process, ready.value), ...this.sessionMeta(runtime.agent, root), sessionId };
     runtime.startReplay({ kind: 'record', recorder });
     const loaded = await this.openSession(process, runtime, 'session/load', params, sessionId, AI_LIMITS.sessionLoadMsMax);
     runtime.endReplay();
@@ -1211,6 +1246,23 @@ export class AgentHost {
   }
 
   // The settings of a session: for Claude, the subscription ones and reading this project's pin pictures without asking.
+  /**
+   * The servers a session is given: the project's `.mcp.json`, for an agent that takes them from the client
+   * (agentRegistry.ts, `sessionMcpServers`); none for one that reads its own configuration. A server that cannot be
+   * sent (a secret with no value, a remote kind the agent does not take) is left out, and the log names it.
+   */
+  private sessionMcpServers(process: AgentProcess, init: AcpInitialize): readonly AcpMcpServer[] {
+    const launch = agentLaunch(process.agent);
+    if (launch.kind === 'adapter' || !launch.spec.sessionMcpServers || this.deps.projectMcpServers === undefined) {
+      return [];
+    }
+    const plan = acpMcpServers(this.deps.projectMcpServers(process.root), process.environment, init.mcp);
+    for (const skipped of plan.skipped) {
+      console.warn(`[ai] ${process.agent}: the MCP server "${skipped.name}" was not given to the session (${skipped.reason})`);
+    }
+    return plan.servers;
+  }
+
   private sessionMeta(agent: AgentId, root: string): ReturnType<typeof claudeSessionMeta> {
     return claudeSessionMeta(agent, agent === 'claude' ? [this.pictures.readRule(root)] : [], this.billing());
   }
@@ -1288,7 +1340,8 @@ export class AgentHost {
     if (cli === undefined) {
       return err({ code: 'missing-cli', ...described('ai.error.missingCli', { agent: AGENTS[agent].label }) });
     }
-    const entry = this.entry(agent);
+    // A native agent's entry is its CLI; an adapter agent's is the installed adapter.
+    const entry = agentLaunch(agent).kind === 'native' ? cli : this.entry(agent);
     if (entry === undefined) {
       return err({ code: 'not-installed', ...described('ai.error.installFirst', { agent: AGENTS[agent].label }) });
     }
@@ -1324,17 +1377,21 @@ export class AgentHost {
     readonly cli: string;
     readonly agentEnvironment: Readonly<Record<string, string | undefined>>;
   }): AgentProcess {
-    const runnable = runnableAdapterCli(cli, this.deps.environment());
-    const environment = {
-      ...adapterEnvironment(
-        pinsEnvironment(agent, claudeBillingEnvironment(agent, claudeSubscriptionEnvironment(agent, agentEnvironment), this.billing())),
-        ADAPTERS[agent].cliVariable,
-        runnable,
-      ),
-      ...autoCompactEnvironment(agent, this.deps.autoCompactPercent?.()),
-    };
+    const launch = agentLaunch(agent);
+    const shell = pinsEnvironment(agent, claudeBillingEnvironment(agent, claudeSubscriptionEnvironment(agent, agentEnvironment), this.billing()));
     const spawnedAt = this.deps.now();
-    const child = (this.deps.spawnAdapter ?? spawnAdapter)(entry, root, environment);
+    let child: ChildProcess;
+    if (launch.kind === 'adapter') {
+      const environment = {
+        ...adapterEnvironment(shell, launch.spec.cliVariable, runnableAdapterCli(cli, this.deps.environment())),
+        ...autoCompactEnvironment(agent, this.deps.autoCompactPercent?.()),
+      };
+      child = (this.deps.spawnAdapter ?? spawnAdapter)(entry, root, environment);
+    } else {
+      assert(entry === cli, 'spawnProcess: a native agent runs the CLI that was found');
+      const environment = withInstructionFiles(agent, agentProcessEnvironment(shell), this.deps.userData);
+      child = (this.deps.spawnNative ?? spawnNativeAgent)({ command: cli, args: launch.spec.args }, root, environment);
+    }
     let spawnMs: number | undefined;
     child.once('spawn', () => {
       spawnMs = this.deps.now() - spawnedAt;
@@ -1394,7 +1451,7 @@ export class AgentHost {
         }
         return ok(parsed.value);
       });
-    process = new AgentProcess({ agent, root, cli }, child, connection, ready, sessions);
+    process = new AgentProcess({ agent, root, cli, environment: agentProcessEnvironment(shell) }, child, connection, ready, sessions);
     child.stderr?.setEncoding('utf8');
     child.stderr?.on('data', (chunk: string) => {
       if (process !== undefined) {
@@ -1417,7 +1474,7 @@ export class AgentHost {
     }
     const init = ready.value;
     const stored = record.sessionId;
-    const base = { cwd: runtime.root, mcpServers: [], ...this.sessionMeta(runtime.agent, runtime.root) };
+    const base = { cwd: runtime.root, mcpServers: this.sessionMcpServers(process, init), ...this.sessionMeta(runtime.agent, runtime.root) };
     if (stored !== undefined && init.resumeSession) {
       const resumedAt = this.deps.now();
       const resumed = await this.openSession(process, runtime, 'session/resume', { ...base, sessionId: stored }, stored);
@@ -1543,7 +1600,7 @@ export class AgentHost {
     this.signIn.delete(runtime.agent);
     process.sessions.set(session.sessionId, runtime.chat);
     const settings = sessionSettings(session);
-    runtime.bind(session.sessionId, settings.legacyModes ? 'session' : 'option');
+    runtime.bind(session.sessionId, { mode: settings.legacyModes ? 'session' : 'option', model: settings.legacyModels ? 'session' : 'option' });
     this.deps.store.update(runtime.root, runtime.chat, (current) => ({ ...current, sessionId: session.sessionId }));
     if (settings.options.length > 0) {
       // Only a brand-new session reports the agent's own defaults; a resumed one reports that chat's values.
@@ -1556,7 +1613,7 @@ export class AgentHost {
 
   // A fork whose original ran unrestricted asks again: full access is never carried into a new conversation silently.
   private async applyAskMode(process: AgentProcess, runtime: ChatRuntime): Promise<void> {
-    const ask = ADAPTERS[runtime.agent].askMode;
+    const ask = askModeOf(runtime.agent);
     const mode = runtime.options.find((option) => option.category === 'mode' || option.id === 'mode');
     if (mode === undefined || mode.currentValue === ask || !mode.choices.some((choice) => choice.value === ask)) {
       return;
@@ -1571,6 +1628,9 @@ export class AgentHost {
   private changeSetting(process: AgentProcess, runtime: ChatRuntime, option: string, value: string): Promise<Result<unknown, AcpRequestFailure>> {
     if (runtime.modeStyle === 'session' && option === 'mode') {
       return process.connection.request('session/set_mode', { sessionId: runtime.sessionId, modeId: value }, AI_LIMITS.requestMsMax);
+    }
+    if (runtime.modelStyle === 'session' && option === LEGACY_MODEL_OPTION) {
+      return process.connection.request('session/set_model', { sessionId: runtime.sessionId, modelId: value }, AI_LIMITS.requestMsMax);
     }
     return process.connection.request('session/set_config_option', { sessionId: runtime.sessionId, configId: option, value }, AI_LIMITS.requestMsMax);
   }
@@ -1808,7 +1868,7 @@ export class AgentHost {
     }
     if (update.kind === 'config') {
       const incoming = update.options.map(chatOption);
-      this.updateOptions(runtime, runtime.modeStyle === 'session' ? keepLegacyMode(runtime.options, incoming) : incoming);
+      this.updateOptions(runtime, keepLegacyOptions(runtime, runtime.options, incoming));
       return;
     }
     if (update.kind === 'mode') {
@@ -2254,8 +2314,11 @@ export class AgentHost {
         this.releaseAwake(process.value);
         return;
       }
+      // `ensureProcess` answers only once the process is ready, so this read waits for nothing.
+      const ready = await process.value.ready;
+      const servers = ready.ok ? this.sessionMcpServers(process.value, ready.value) : [];
       const startedAt = this.deps.now();
-      const params = { cwd: root, mcpServers: [], ...this.sessionMeta(agent, root) };
+      const params = { cwd: root, mcpServers: servers, ...this.sessionMeta(agent, root) };
       const answer = await process.value.connection.request('session/new', params, AI_LIMITS.requestMsMax);
       const session = answer.ok ? parseSessionResult(answer.value, undefined) : undefined;
       if (session?.ok === true) {
@@ -2465,7 +2528,11 @@ export class AgentHost {
   }
 
   private entry(agent: AgentId): string | undefined {
-    return this.deps.entryOf === undefined ? installedEntry(this.deps.userData, ADAPTERS[agent]) : this.deps.entryOf(agent);
+    if (this.deps.entryOf !== undefined) {
+      return this.deps.entryOf(agent);
+    }
+    const launch = agentLaunch(agent);
+    return launch.kind === 'adapter' ? installedEntry(this.deps.userData, launch.spec) : undefined;
   }
 
   private cliPath(agent: AgentId): string | undefined {
@@ -2508,6 +2575,29 @@ function spawnAdapter(entry: string, root: string, environment: Readonly<Record<
   });
 }
 
+/**
+ * Starts the person's own CLI as an ACP agent. On Windows an npm .cmd shim (Gemini CLI) cannot be started without a
+ * shell, so it becomes the Node command it runs (windowsCommand.ts); a native .exe (Antigravity) is started as is.
+ */
+function spawnNativeAgent(command: CommandLine, root: string, environment: Readonly<Record<string, string | undefined>>): ChildProcess {
+  const resolved = resolveWindowsCommand(command, {
+    platform: process.platform,
+    environment,
+    home: os.homedir(),
+    execPath: process.execPath,
+    fileSystem: realFileSystem(fs),
+  });
+  // A shim that cannot be resolved is started as named: the spawn then fails, and the process's exit says so.
+  const started = resolved.ok ? resolved.value : { command, environment: {} };
+  return spawn(started.command.command, [...started.command.args], {
+    cwd: root,
+    env: { ...environment, ...started.environment },
+    stdio: ['pipe', 'pipe', 'pipe'],
+    detached: process.platform !== 'win32',
+    windowsHide: true,
+  });
+}
+
 // Variables a host agent session sets for its own children: an adapter that
 // inherited them (Stacki run from a Claude Code terminal) would act as that session's child.
 const HOST_SESSION_VARIABLES =
@@ -2527,12 +2617,11 @@ export function pinsEnvironment(agent: AgentId, environment: Readonly<Record<str
   return { ...environment, [SUBAGENT_CAP_VARIABLE]: String(PIN_LIMITS.subagentsAtOnceMax) };
 }
 
-/** The adapter's environment: the person's shell's, without Stacki's own variables, plus where their CLI is. */
-export function adapterEnvironment(
-  shell: Readonly<Record<string, string | undefined>>,
-  cliVariable: string,
-  cli: string,
-): Readonly<Record<string, string | undefined>> {
+/**
+ * An agent process's environment: the person's shell's, without Stacki's own variables, Electron's, or a host agent
+ * session's. A native agent (agentRegistry.ts) gets exactly this: it is the person's own program, not Node run by Electron.
+ */
+export function agentProcessEnvironment(shell: Readonly<Record<string, string | undefined>>): Readonly<Record<string, string | undefined>> {
   const environment: Record<string, string | undefined> = {};
   for (const [key, value] of Object.entries(shell)) {
     if (key.startsWith('STACKI_') || key.startsWith('ELECTRON_') || key.startsWith('VITE_') || HOST_SESSION_VARIABLES.test(key)) {
@@ -2540,6 +2629,17 @@ export function adapterEnvironment(
     }
     environment[key] = value;
   }
+  assert(!Object.keys(environment).some((key) => key.startsWith('ELECTRON_')), 'agentProcessEnvironment: no Electron variable reaches an agent');
+  return environment;
+}
+
+/** The adapter's environment: the agent's (agentProcessEnvironment), run as Node by Electron, plus where their CLI is. */
+export function adapterEnvironment(
+  shell: Readonly<Record<string, string | undefined>>,
+  cliVariable: string,
+  cli: string,
+): Readonly<Record<string, string | undefined>> {
+  const environment: Record<string, string | undefined> = { ...agentProcessEnvironment(shell) };
   environment['ELECTRON_RUN_AS_NODE'] = '1';
   environment[cliVariable] = cli;
   // The adapter starts Claude sessions with `promptSuggestions: true` (adapter dist/v1/acp-agent.js:7571), which makes the CLI spend one
@@ -2634,39 +2734,70 @@ function userEvent(
   };
 }
 
+/** The id of the option made of an agent's session models (`sessionSettings`). */
+const LEGACY_MODEL_OPTION = 'model';
+
 // The settings a session reports. An agent that offers modes only as session modes (no `mode` config option)
 // gets a `mode` option made of them, so the composer's mode menu works the same; `legacyModes` says to set it
-// with `session/set_mode`.
-function sessionSettings(session: AcpSession): { readonly options: readonly ChatOption[]; readonly legacyModes: boolean } {
+// with `session/set_mode`. Session models (Gemini CLI) become a `model` option the same way, set with
+// `session/set_model` (`legacyModels`).
+function sessionSettings(session: AcpSession): { readonly options: readonly ChatOption[]; readonly legacyModes: boolean; readonly legacyModels: boolean } {
   const options = session.options.map(chatOption);
   const offersMode = options.some((option) => option.category === 'mode' || option.id === 'mode');
-  const first = session.modes[0];
-  if (offersMode || first === undefined) {
-    return { options, legacyModes: false };
+  const offersModel = options.some((option) => option.category === 'model' || option.id === LEGACY_MODEL_OPTION);
+  const firstMode = session.modes[0];
+  const firstModel = session.models[0];
+  const legacyModes = !offersMode && firstMode !== undefined;
+  const legacyModels = !offersModel && firstModel !== undefined;
+  const made: ChatOption[] = [];
+  if (legacyModels) {
+    made.push({
+      id: LEGACY_MODEL_OPTION,
+      name: 'Model', // i18n-ignore: a session-model option name, data like the adapters' own option names.
+      category: 'model',
+      currentValue: session.currentModelId ?? firstModel.id,
+      choices: session.models.map((candidate) => ({ value: candidate.id, name: candidate.name, description: candidate.description })),
+    });
   }
-  const mode: ChatOption = {
-    id: 'mode',
-    name: 'Mode', // i18n-ignore: a legacy-mode option name, data like the adapters' own option names.
-    category: 'mode',
-    currentValue: session.currentModeId ?? first.id,
-    choices: session.modes.map((candidate) => ({ value: candidate.id, name: candidate.name, description: candidate.description })),
-  };
-  return { options: [...options, mode], legacyModes: true };
+  if (legacyModes) {
+    made.push({
+      id: 'mode',
+      name: 'Mode', // i18n-ignore: a legacy-mode option name, data like the adapters' own option names.
+      category: 'mode',
+      currentValue: session.currentModeId ?? firstMode.id,
+      choices: session.modes.map((candidate) => ({ value: candidate.id, name: candidate.name, description: candidate.description })),
+    });
+  }
+  assert(made.length <= 2, 'sessionSettings: at most a mode and a model option are made');
+  return { options: [...options, ...made], legacyModes, legacyModels };
 }
 
 // The options after the agent accepted one change. Some agents answer with every option; others only announce
 // the change in an update. A mode set through `session/set_mode` answers nothing but success.
 function optionsAfterChange(runtime: ChatRuntime, change: { readonly option: string; readonly value: string }, answer: unknown): readonly ChatOption[] {
-  const reply = runtime.modeStyle === 'session' && change.option === 'mode' ? undefined : parseSessionResult(answer, runtime.sessionId);
+  const legacy = (runtime.modeStyle === 'session' && change.option === 'mode') || (runtime.modelStyle === 'session' && change.option === LEGACY_MODEL_OPTION);
+  const reply = legacy ? undefined : parseSessionResult(answer, runtime.sessionId);
   const options =
     reply?.ok === true && reply.value.options.length > 0 ? reply.value.options.map(chatOption) : withValue(runtime.options, change.option, change.value);
-  return runtime.modeStyle === 'session' ? keepLegacyMode(runtime.options, options) : options;
+  return keepLegacyOptions(runtime, runtime.options, options);
 }
 
-// A config update names every option the agent has, and a session-mode agent's list has no `mode` in it.
-function keepLegacyMode(current: readonly ChatOption[], incoming: readonly ChatOption[]): readonly ChatOption[] {
-  const mode = current.find((option) => option.id === 'mode');
-  return mode === undefined || incoming.some((option) => option.id === 'mode') ? incoming : [...incoming, mode];
+// A config update names every option the agent has, and a session-mode (or session-model) agent's list has no
+// `mode` (or `model`) in it: the ones made of session modes and models are kept.
+function keepLegacyOptions(
+  runtime: Pick<ChatRuntime, 'modeStyle' | 'modelStyle'>,
+  current: readonly ChatOption[],
+  incoming: readonly ChatOption[],
+): readonly ChatOption[] {
+  const kept: ChatOption[] = [...incoming];
+  const legacyIds = [...(runtime.modeStyle === 'session' ? ['mode'] : []), ...(runtime.modelStyle === 'session' ? [LEGACY_MODEL_OPTION] : [])];
+  for (const id of legacyIds) {
+    const option = current.find((candidate) => candidate.id === id);
+    if (option !== undefined && !kept.some((candidate) => candidate.id === id)) {
+      kept.push(option);
+    }
+  }
+  return kept;
 }
 
 function titleFrom(text: string, attachments: readonly PromptAttachment[]): string {

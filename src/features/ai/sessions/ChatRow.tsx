@@ -11,7 +11,7 @@ import type { HTMLAttributes, KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { agentLabel } from '../../../../shared/properties/ai/agentIds';
 import type { ChatSection, ChatSummary } from '../../../../shared/properties/ai/chatModel';
 import { useFormat, useTranslate } from '../../../lib/i18n/useTranslate';
-import { ClaudeLogo, CodexLogo } from '../../../ui/agentLogos';
+import { AgentMark } from '../../../ui/agentLogos';
 import { MoreIcon, PinIcon } from '../../../ui/Icons';
 import { LoaderDots } from '../../../ui/LoaderDots';
 import Menu, { useMenuTrigger } from '../../../ui/Menu';
@@ -103,7 +103,7 @@ export function ChatRow(props: ChatRowProps) {
   ].filter((name) => name !== '');
   const lead = (
     <span className="ai-row-lead">
-      {chat.agent === 'claude' ? <ClaudeLogo size={14} /> : <CodexLogo size={14} />}
+      <AgentMark agent={chat.agent} size={14} />
       {chat.unread ? <span className="ai-unread-dot" role="img" aria-label={translate('ai.sessions.unread')} /> : undefined}
     </span>
   );

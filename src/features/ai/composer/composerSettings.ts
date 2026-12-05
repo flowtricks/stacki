@@ -29,16 +29,25 @@ export function optionById(options: readonly ChatOption[], optionId: string): Ch
   return options.find((option) => option.id === optionId);
 }
 
+/**
+ * The option the table names, or else the one the agent files under the same ACP category. Why the fallback: an
+ * agent whose option ids are not recorded here (Antigravity documents only "Model" and "Thinking level") still gets
+ * its model, effort and mode menus from the categories the protocol defines.
+ */
+function optionFor(options: readonly ChatOption[], optionId: string, category: ChatOption['category']): ChatOption | undefined {
+  return optionById(options, optionId) ?? options.find((option) => option.category === category);
+}
+
 export function modelOption(settings: ComposerSettings): ChatOption | undefined {
-  return optionById(settings.options, AGENT_PRESENTATION[settings.agent].modelOptionId);
+  return optionFor(settings.options, AGENT_PRESENTATION[settings.agent].modelOptionId, 'model');
 }
 
 export function effortOption(settings: ComposerSettings): ChatOption | undefined {
-  return optionById(settings.options, AGENT_PRESENTATION[settings.agent].effort.optionId);
+  return optionFor(settings.options, AGENT_PRESENTATION[settings.agent].effort.optionId, 'thought_level');
 }
 
 export function modeOption(settings: ComposerSettings): ChatOption | undefined {
-  return optionById(settings.options, AGENT_PRESENTATION[settings.agent].modes.optionId);
+  return optionFor(settings.options, AGENT_PRESENTATION[settings.agent].modes.optionId, 'mode');
 }
 
 /** Codex keeps "plan" in a second option; undefined for an agent that has none, or when it does not offer it. */

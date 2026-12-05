@@ -69,7 +69,7 @@ test('good payloads parse for every AI channel', () => {
 
 test('each bad payload shape is refused before main acts', () => {
   const bad: readonly (readonly [string, () => unknown])[] = [
-    ['ai:chatCreate', () => parseIpcPayload('ai:chatCreate', { projectPath, agent: 'gemini' })],
+    ['ai:chatCreate', () => parseIpcPayload('ai:chatCreate', { projectPath, agent: 'copilot' })],
     ['ai:chatUpdate', () => parseIpcPayload('ai:chatUpdate', { projectPath, chat: 'c123', title: 'x' })],
     ['ai:chatUpdate', () => parseIpcPayload('ai:chatUpdate', { projectPath, chat, title: '   ' })],
     ['ai:chatUpdate', () => parseIpcPayload('ai:chatUpdate', { projectPath, chat, title: 'x'.repeat(AI_LIMITS.titleCharsMax + 1) })],
@@ -104,10 +104,10 @@ test('each bad payload shape is refused before main acts', () => {
     ['ai:review', () => parseIpcPayload('ai:review', { projectPath, chat, turn: 'turn', path: 'a', action: { kind: 'keep' } })],
     ['ai:review', () => parseIpcPayload('ai:review', { projectPath, chat, turn, path: 'a', action: { kind: 'delete' } })],
     ['ai:setOption', () => parseIpcPayload('ai:setOption', { projectPath, chat, option: 'model', value: 'x'.repeat(AI_LIMITS.idCharsMax + 1) })],
-    ['ai:remember', () => parseIpcPayload('ai:remember', { projectPath, agent: 'gemini', action: { kind: 'reset' } })],
+    ['ai:remember', () => parseIpcPayload('ai:remember', { projectPath, agent: 'copilot', action: { kind: 'reset' } })],
     ['ai:prewarm', () => parseIpcPayload('ai:prewarm', { projectPath, agent: 'claude', action: 'start' })],
     ['ai:prewarm', () => parseIpcPayload('ai:prewarm', { projectPath, agent: 'claude' })],
-    ['ai:prewarm', () => parseIpcPayload('ai:prewarm', { projectPath, agent: 'gemini', action: 'warm' })],
+    ['ai:prewarm', () => parseIpcPayload('ai:prewarm', { projectPath, agent: 'copilot', action: 'warm' })],
     ['ai:remember', () => parseIpcPayload('ai:remember', { projectPath, agent: 'claude', action: { kind: 'forget' } })],
     ['ai:remember', () => parseIpcPayload('ai:remember', { projectPath, agent: 'claude', action: { kind: 'set', option: '', value: 'x' } })],
     [
@@ -287,7 +287,7 @@ test('earlier sessions: listing and importing take bounded ids, and the page rep
   assert.equal(imported.sessionId, 'a1');
   assert.equal(imported.title, 'Fix the hero');
   const bad: readonly (readonly [string, () => unknown])[] = [
-    ['list for an unknown agent', () => parseIpcPayload('ai:externalSessions', { projectPath, agent: 'gemini' })],
+    ['list for an unknown agent', () => parseIpcPayload('ai:externalSessions', { projectPath, agent: 'copilot' })],
     ['list with a numeric cursor', () => parseIpcPayload('ai:externalSessions', { projectPath, agent: 'claude', cursor: 50 })],
     ['list with a long cursor', () => parseIpcPayload('ai:externalSessions', { projectPath, agent: 'claude', cursor: 'x'.repeat(AI_LIMITS.idCharsMax + 1) })],
     ['import without a session', () => parseIpcPayload('ai:chatImport', { projectPath, agent: 'claude' })],

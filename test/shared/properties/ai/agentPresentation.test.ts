@@ -137,4 +137,19 @@ test('switches: Ultracode and Fast mode for Claude, Fast mode for Codex, nothing
 test('Compact exists for Claude only', () => {
   assert.equal(canCompact('claude'), true);
   assert.equal(canCompact('codex'), false);
+  assert.equal(canCompact('gemini'), false);
+  assert.equal(canCompact('antigravity'), false);
+});
+
+// Gemini CLI 0.72.0's session modes (acpUtils.ts), as written there, not recorded.
+test('Gemini modes: YOLO is dangerous and last, a mode the table does not know still shows', () => {
+  const choices = ['yolo', 'plan', 'default', 'autoEdit', 'newMode'].map((value) => ({ value, name: value, description: undefined }));
+  assert.deepEqual(
+    modeChoices('gemini', choices).map((choice) => choice.value),
+    ['default', 'autoEdit', 'plan', 'yolo', 'newMode'],
+  );
+  assert.equal(isDangerousMode('gemini', 'yolo'), true);
+  assert.equal(isDangerousMode('gemini', 'autoEdit'), false);
+  assert.equal(isRecommendedMode('gemini', 'default'), false);
+  assert.deepEqual(effortRows('gemini', []), [], 'Gemini offers no effort over ACP');
 });

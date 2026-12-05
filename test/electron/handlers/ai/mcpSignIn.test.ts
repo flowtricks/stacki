@@ -137,7 +137,7 @@ function world(context: { after: (run: () => void) => void }) {
   let trusted = true;
   const make = (extra: { readonly signInMs?: number; readonly codex?: 'absent' } = {}) => {
     const service = new McpSignIn({
-      findCli: (agent) => (agent === 'codex' && extra.codex === 'absent' ? undefined : clis[agent]),
+      findCli: (agent) => (agent === 'codex' && extra.codex === 'absent' ? undefined : agent === 'claude' || agent === 'codex' ? clis[agent] : undefined),
       environment: async () => ({ HOME: home, PATH: '/usr/bin:/bin', FAKE_CONFIG_DIR: config, ANTHROPIC_API_KEY: 'sk-ant-fake-for-this-test' }),
       projectServers: signInServers,
       trusted: () => trusted,

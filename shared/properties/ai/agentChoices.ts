@@ -14,7 +14,7 @@
 // A choice whose agent was deleted, renamed or broken since reads as the default with a notice:
 // `resolveAgentChoice` says which, and nothing is sent to the CLI for it.
 import { assert } from '../../core/assert';
-import { AGENT_IDS, type AgentId } from './agentIds';
+import { DEFINITION_PROVIDERS, type AgentId, type DefinitionProvider } from './agentIds';
 import type { RememberedSetting } from './rememberedSettings';
 import type { ProjectAgent } from '../projectAgents';
 
@@ -37,10 +37,13 @@ export const CLAUDE_AGENT_OPTION_ID = 'agent';
 export const AGENT_CHOICE_SUPPORT: Readonly<Record<AgentId, 'session-option' | 'unsupported'>> = {
   claude: 'session-option',
   codex: 'unsupported',
+  // Their definitions are not modelled (agentIds.ts, DEFINITION_PROVIDERS), so there is nothing to choose.
+  gemini: 'unsupported',
+  antigravity: 'unsupported',
 };
 
 export interface AgentChoice {
-  readonly provider: AgentId;
+  readonly provider: DefinitionProvider;
   readonly name: string;
 }
 
@@ -61,7 +64,7 @@ function parseChoice(input: unknown): AgentChoice | undefined {
   if (typeof input !== 'object' || input === null) {
     return undefined;
   }
-  const provider = AGENT_IDS.find((id) => id === Reflect.get(input, 'provider'));
+  const provider = DEFINITION_PROVIDERS.find((id) => id === Reflect.get(input, 'provider'));
   const name: unknown = Reflect.get(input, 'name');
   if (provider === undefined || typeof name !== 'string' || name.length === 0 || name.length > AGENT_CHOICE_LIMITS.nameCharsMax) {
     return undefined;

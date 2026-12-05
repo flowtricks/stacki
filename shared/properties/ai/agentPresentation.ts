@@ -122,6 +122,59 @@ export const AGENT_PRESENTATION: Readonly<Record<AgentId, AgentPresentation>> = 
     canCompact: false,
     pinSends: 'single',
   },
+  // Gemini CLI 0.72.0 offers session modes (`default`, `autoEdit`, `yolo`, `plan`; packages/cli/src/acp/acpUtils.ts)
+  // and session models; it has no effort setting over ACP, so no option carries the effort id and the menu is absent.
+  gemini: {
+    modes: {
+      optionId: 'mode',
+      order: ['default', 'autoEdit', 'plan', 'yolo'],
+      recommended: undefined,
+      dangerous: ['yolo'],
+      planOptionId: undefined,
+    },
+    effort: {
+      optionId: 'thought_level',
+      order: [],
+      hidden: [],
+      labels: {},
+      recommended: undefined,
+      info: {},
+      description: EFFORT_DESCRIPTION,
+    },
+    modelOptionId: 'model',
+    modelsPrimaryMax: 4,
+    toggleOptionIds: [],
+    toggleLabels: {},
+    canCompact: false,
+    pinSends: 'single',
+  },
+  // Antigravity documents its pickers by name only ("Model", "Thinking level": Low, Medium, High, Extra, Max;
+  // https://antigravity.google/docs/ide/extensions/acp/), not by id. The ids below are the protocol's usual ones; the
+  // composer also finds each option by its ACP category (composerSettings.ts), so other ids still get their menus.
+  antigravity: {
+    modes: {
+      optionId: 'mode',
+      order: ['default', 'accept-edits', 'plan', 'auto'],
+      recommended: undefined,
+      dangerous: [],
+      planOptionId: undefined,
+    },
+    effort: {
+      optionId: 'thought_level',
+      order: ['low', 'medium', 'high', 'extra', 'max'],
+      hidden: [],
+      labels: {},
+      recommended: undefined,
+      info: {},
+      description: EFFORT_DESCRIPTION,
+    },
+    modelOptionId: 'model',
+    modelsPrimaryMax: 4,
+    toggleOptionIds: [],
+    toggleLabels: {},
+    canCompact: false,
+    pinSends: 'single',
+  },
 };
 
 /** The choices in the table's order; any the table does not name follow in the adapter's order. */

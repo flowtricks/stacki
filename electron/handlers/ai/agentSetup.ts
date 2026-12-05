@@ -10,6 +10,14 @@
 // - Codex. Install: `npm install --global --prefix ~/.local @openai/codex` (into ~/.local/bin, no
 //   sudo; on Windows npm's own global folder). Status: `codex login status`. Sign in: `codex login`
 //   (ChatGPT). Sign out: `codex logout`.
+// - Gemini. Install: `npm install --global --prefix ~/.local @google/gemini-cli` (as Codex). It has no status,
+//   sign-in or sign-out command (localSignIn.ts says what is read instead): status is its saved sign-in file and
+//   the environment; sign in is ACP's `authenticate` through `gemini --acp`, which opens Google's page itself; sign
+//   out removes the saved sign-in file, as its own `/auth signout` does.
+// - Antigravity. Install: Google's installer, `curl -fsSL https://antigravity.google/cli/install.sh | bash` (into
+//   ~/.local/bin), or `irm https://antigravity.google/cli/install.ps1 | iex` on Windows. Status: nothing local
+//   can tell (the keychain holds it), so the session's own answer decides. Sign in: `agy acp --login`, which prints
+//   Google's page and asks for the code to be pasted back. Sign out: only from its own screen (`/logout`).
 //
 // Sign-in runs in a hidden pseudo-terminal, as the CLI expects. The first sign-in page it prints
 // (an https address on the provider's own hosts) is opened in the person's browser, only once it is known to be
@@ -59,6 +67,18 @@ import { CLAUDE_API_KEY_VARIABLE, claudeSettingsArguments, claudeSubscriptionEnv
 import { describeAttempt, realFileSystem, resolveWindowsCommand, type CommandFileSystem, type CommandLine, type ResolvedCommand } from './windowsCommand';
 import { described } from './aiMessages';
 import { readSignInLink, SIGN_IN_LINK_LIMITS, type SignInLinkReading, type SignInPrinting } from './signInLink';
+import {
+  acpSignInRequests,
+  GEMINI_SIGN_IN_METHOD,
+  geminiSignOutFiles,
+  LOCAL_SIGN_IN_LIMITS,
+  readAcpSignInReply,
+  readAntigravitySignIn,
+  readGeminiSignIn,
+  splitLines,
+  type LocalSignInReading,
+  type SignInPlace,
+} from './localSignIn';
 import { stripTerminalCodes } from './terminalText';
 import type { Described, TypedMessageRef } from '../../../shared/properties/i18n/messageRef';
 
@@ -125,17 +145,37 @@ export const STATUS_RETRY_DELAYS_MS: readonly number[] = [2_000, 10_000];
  */
 export type SetupCommand = CommandLine;
 
+/** How an agent's sign-in is learned. */
+export type StatusSource =
+  /** A status command, and the reader of what it printed when it ran to its end. */
+  | { readonly kind: 'command'; readonly args: readonly string[]; readonly read: (printed: StatusOutput) => StatusReading }
+  /** No status command: the disk and the environment (localSignIn.ts), then what the agent's sessions said. */
+  | { readonly kind: 'local'; readonly read: (place: SignInPlace) => LocalSignInReading };
+
+/** How an agent signs in. */
+export type SignInRoute =
+  /** The CLI's sign-in command in a pseudo-terminal: it prints a page to open and may ask for a pasted code. */
+  | { readonly kind: 'terminal'; readonly args: readonly string[] }
+  /** ACP's `authenticate` with `methodId`, through the CLI started with `args`: the CLI opens the page itself. */
+  | { readonly kind: 'acp'; readonly args: readonly string[]; readonly methodId: string };
+
+/** How an agent signs out. */
+export type SignOutRoute =
+  | { readonly kind: 'command'; readonly args: readonly string[] }
+  /** The CLI has no sign-out command: its saved sign-in files are removed, as its own screen does. */
+  | { readonly kind: 'remove-files'; readonly files: (place: Pick<SignInPlace, 'home' | 'environment'>) => readonly string[] }
+  /** Only the CLI's own screen signs out; the account menu offers nothing (agentIds.ts, `signOut`). */
+  | { readonly kind: 'none' };
+
 interface AgentSetupCommands {
   readonly install: (home: string, platform: NodeJS.Platform) => SetupCommand;
-  readonly status: readonly string[];
-  readonly signIn: readonly string[];
-  readonly signOut: readonly string[];
+  readonly status: StatusSource;
+  readonly signIn: SignInRoute;
+  readonly signOut: SignOutRoute;
   /** The CLI's own update command; undefined when the panel offers no update. */
   readonly update: readonly string[] | undefined;
   /** Hosts a sign-in page may be on; any other address the CLI prints is not opened. */
   readonly signInHosts: readonly string[];
-  /** Reads what a status command that ran to its end printed. */
-  readonly readStatus: (printed: StatusOutput) => StatusReading;
 }
 
 /** What a finished status command printed, the two streams kept apart, and how it ended. */
@@ -160,24 +200,45 @@ export const AGENT_SETUP: Readonly<Record<AgentId, AgentSetupCommands>> = {
       platform === 'win32'
         ? { command: 'powershell.exe', args: ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', 'irm https://claude.ai/install.ps1 | iex'] }
         : { command: '/bin/bash', args: ['-c', 'curl -fsSL https://claude.ai/install.sh | bash'] },
-    status: [...claudeSettingsArguments(), 'auth', 'status'],
-    signIn: [...claudeSettingsArguments(), 'auth', 'login', '--claudeai'],
-    signOut: [...claudeSettingsArguments(), 'auth', 'logout'],
+    status: { kind: 'command', args: [...claudeSettingsArguments(), 'auth', 'status'], read: readClaudeStatus },
+    signIn: { kind: 'terminal', args: [...claudeSettingsArguments(), 'auth', 'login', '--claudeai'] },
+    signOut: { kind: 'command', args: [...claudeSettingsArguments(), 'auth', 'logout'] },
     update: [...claudeSettingsArguments({ disableAllHooks: true }), 'update'],
     signInHosts: ['claude.ai', 'claude.com', 'anthropic.com', 'console.anthropic.com', 'platform.claude.com'],
-    readStatus: readClaudeStatus,
   },
   codex: {
     install: (home, platform) =>
       platform === 'win32'
         ? { command: 'npm.cmd', args: ['install', '--global', '@openai/codex'] }
         : { command: 'npm', args: ['install', '--global', '--prefix', path.join(home, '.local'), '@openai/codex'] },
-    status: ['login', 'status'],
-    signIn: ['login'],
-    signOut: ['logout'],
+    status: { kind: 'command', args: ['login', 'status'], read: readCodexStatus },
+    signIn: { kind: 'terminal', args: ['login'] },
+    signOut: { kind: 'command', args: ['logout'] },
     update: undefined,
     signInHosts: ['auth.openai.com', 'chatgpt.com', 'openai.com'],
-    readStatus: readCodexStatus,
+  },
+  gemini: {
+    install: (home, platform) =>
+      platform === 'win32'
+        ? { command: 'npm.cmd', args: ['install', '--global', '@google/gemini-cli'] }
+        : { command: 'npm', args: ['install', '--global', '--prefix', path.join(home, '.local'), '@google/gemini-cli'] },
+    status: { kind: 'local', read: readGeminiSignIn },
+    signIn: { kind: 'acp', args: ['--acp'], methodId: GEMINI_SIGN_IN_METHOD },
+    signOut: { kind: 'remove-files', files: geminiSignOutFiles },
+    update: undefined,
+    // Only shown, never opened by Stacki: the CLI opens its own page (localSignIn.ts).
+    signInHosts: ['accounts.google.com'],
+  },
+  antigravity: {
+    install: (_home, platform) =>
+      platform === 'win32'
+        ? { command: 'powershell.exe', args: ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', 'irm https://antigravity.google/cli/install.ps1 | iex'] }
+        : { command: '/bin/bash', args: ['-c', 'curl -fsSL https://antigravity.google/cli/install.sh | bash'] },
+    status: { kind: 'local', read: readAntigravitySignIn },
+    signIn: { kind: 'terminal', args: ['acp', '--login'] },
+    signOut: { kind: 'none' },
+    update: undefined,
+    signInHosts: ['google.com', 'antigravity.google'],
   },
 };
 
@@ -205,6 +266,17 @@ export interface SetupDeps {
   readonly claudeBilling?: () => ClaudeBilling['kind'];
   /** A sign-in command succeeded but the status could not be checked: the agent is no longer held as signed out. */
   readonly signInCompleted?: (agent: AgentId) => void;
+  /**
+   * Whether the agent's own sessions last answered "authentication required" (agentHost.ts). Read for an agent whose
+   * sign-in nothing local can show (`StatusSource` `local`): that answer is the only sign-out it gives. Absent: never.
+   */
+  readonly sessionNeedsSignIn?: (agent: AgentId) => boolean;
+  /** Stacki's version, named to an agent signed in through ACP. */
+  readonly clientVersion?: string;
+  /** Removes one file; tests give a fake one. Absent: the disk's. */
+  readonly removeFile?: (file: string) => void;
+  /** The disk as a local status reads it; tests give a fake one. Absent: the disk's. */
+  readonly signInFiles?: Pick<SignInPlace, 'fileExists' | 'readText'>;
   /** The clock extra usage ends by; tests set it. */
   readonly now?: () => number;
   /** How long an unfinished sign-in address waits for the rest (SETUP_LIMITS.signInLinkQuietMs); tests shorten it. */
@@ -240,6 +312,13 @@ interface SignInWatch {
   needsCode: boolean;
   /** Waits for the CLI to go quiet while the only address printed is unfinished. */
   quiet: ReturnType<typeof setTimeout> | undefined;
+}
+
+/** What an ACP sign-in has printed: unfinished answer lines, its other output, and the page shown on the card. */
+interface AcpSignInWatch {
+  replies: string;
+  printed: string;
+  shown: string | undefined;
 }
 
 interface Running {
@@ -467,12 +546,19 @@ export class AgentSetup {
       return this.set({ agent, step: 'ready', account: { name: undefined, plan: undefined, email: undefined, source: 'api-key' } });
     }
     const environment = await this.agentEnvironment(agent);
+    const source = AGENT_SETUP[agent].status;
+    if (source.kind === 'local') {
+      if (this.revisions.get(agent) !== revision) {
+        return this.newerAnswer(agent, revision);
+      }
+      return this.set(this.localState(agent, source.read(this.signInPlace(environment))));
+    }
     const timeoutMs = this.deps.statusTimeoutMs ?? SETUP_LIMITS.statusMsMax;
-    const run = await this.collect(agent, { command: cli, args: AGENT_SETUP[agent].status }, { timeoutMs, environment });
+    const run = await this.collect(agent, { command: cli, args: source.args }, { timeoutMs, environment });
     if (this.revisions.get(agent) !== revision) {
       return this.newerAnswer(agent, revision);
     }
-    let reading: StatusReading = run.end === 'exited' ? AGENT_SETUP[agent].readStatus(run) : { kind: 'unreadable' };
+    let reading: StatusReading = run.end === 'exited' ? source.read(run) : { kind: 'unreadable' };
     if (reading.kind === 'token') {
       reading = await this.checkToken(cli, environment, this.deps.statusTimeoutMs ?? SETUP_LIMITS.tokenCheckMsMax);
       if (this.revisions.get(agent) !== revision) {
@@ -499,6 +585,33 @@ export class AgentSetup {
         return exhaustive;
       }
     }
+  }
+
+  /**
+   * The state a local reading gives. A session that answered "authentication required" outweighs a saved sign-in,
+   * which may have expired; with nothing local to read, the account is shown as unknown until a session says otherwise.
+   */
+  private localState(agent: AgentId, reading: LocalSignInReading): SetupState {
+    if (this.deps.sessionNeedsSignIn?.(agent) === true) {
+      return { agent, step: 'signed-out' };
+    }
+    switch (reading.kind) {
+      case 'signed-in':
+        return { agent, step: 'ready', account: reading.account };
+      case 'signed-out':
+        return { agent, step: 'signed-out' };
+      case 'session':
+        return { agent, step: 'ready', account: NO_ACCOUNT };
+      default: {
+        const exhaustive: never = reading;
+        return exhaustive;
+      }
+    }
+  }
+
+  private signInPlace(environment: Readonly<Record<string, string | undefined>>): SignInPlace {
+    const files = this.deps.signInFiles ?? realSignInFiles;
+    return { home: this.deps.home ?? os.homedir(), environment, fileExists: files.fileExists, readText: files.readText };
   }
 
   /**
@@ -620,8 +733,12 @@ export class AgentSetup {
     if (this.running.has(agent)) {
       return this.state(agent);
     }
+    const route = AGENT_SETUP[agent].signIn;
+    if (route.kind === 'acp') {
+      return this.signInThroughAcp(agent, cli, route, environment);
+    }
     const spawnTerminal = this.deps.spawnTerminal ?? spawnPseudoTerminal;
-    const resolved = this.resolve({ command: cli, args: AGENT_SETUP[agent].signIn });
+    const resolved = this.resolve({ command: cli, args: route.args });
     if (!resolved.ok) {
       return this.set({
         agent,
@@ -675,6 +792,10 @@ export class AgentSetup {
         return;
       }
       this.forgetBilling(agent);
+      if (AGENT_SETUP[agent].status.kind === 'local') {
+        // Nothing but a session showed it signed out, and the CLI says it signed in: that answer no longer holds.
+        this.deps.signInCompleted?.(agent);
+      }
       void this.detect(agent).then((state) => {
         if (state.step === 'unchecked') {
           // The CLI said the sign-in worked and then could not be asked: that is not a failed sign-in. The next
@@ -797,16 +918,142 @@ export class AgentSetup {
     if (cli === undefined) {
       return this.set({ agent, step: 'missing' });
     }
-    const { output, exitCode, attempt } = await this.collect(
-      agent,
-      { command: cli, args: AGENT_SETUP[agent].signOut },
-      { timeoutMs: SETUP_LIMITS.statusMsMax, environment: await this.agentEnvironment(agent) },
-    );
+    const route = AGENT_SETUP[agent].signOut;
+    if (route.kind === 'none') {
+      return this.state(agent); // The account menu offers no sign-out for it; a request is answered with what stands.
+    }
+    const environment = await this.agentEnvironment(agent);
+    if (route.kind === 'remove-files') {
+      return this.removeSignIn(agent, route.files({ home: this.deps.home ?? os.homedir(), environment }));
+    }
+    const { output, exitCode, attempt } = await this.collect(agent, { command: cli, args: route.args }, { timeoutMs: SETUP_LIMITS.statusMsMax, environment });
     if (exitCode !== 0) {
       return this.set({ agent, step: 'failed', during: 'sign-out', ...described('ai.setupError.signOut'), details: this.attemptDetails(attempt, output) });
     }
     this.forgetBilling(agent);
     return this.detect(agent);
+  }
+
+  /** Removes the CLI's saved sign-in files (a missing one is already removed), then reads the sign-in again. */
+  private async removeSignIn(agent: AgentId, files: readonly string[]): Promise<SetupState> {
+    assert(files.length <= 4, 'removeSignIn: a sign-in is a few files');
+    const remove = this.deps.removeFile ?? ((file: string) => fs.rmSync(file, { force: true }));
+    try {
+      for (const file of files) {
+        assert(path.isAbsolute(file), 'removeSignIn: only an absolute path is removed');
+        remove(file);
+      }
+    } catch (error: unknown) {
+      return this.set({ agent, step: 'failed', during: 'sign-out', ...described('ai.setupError.signOut'), details: String(error) });
+    }
+    this.forgetBilling(agent);
+    return this.detect(agent);
+  }
+
+  /**
+   * Signs in through ACP's `authenticate` (localSignIn.ts): the CLI opens the sign-in page itself, so the card waits
+   * with a Cancel button and offers the page the CLI printed (Stacki never opens it a second time). It ends with the
+   * answer to `authenticate`, the process's exit, or SETUP_LIMITS.signInMsMax.
+   */
+  private signInThroughAcp(
+    agent: AgentId,
+    cli: string,
+    route: Extract<SignInRoute, { readonly kind: 'acp' }>,
+    environment: Readonly<Record<string, string | undefined>>,
+  ): SetupState {
+    const resolved = this.resolve({ command: cli, args: route.args });
+    if (!resolved.ok) {
+      return this.set({
+        agent,
+        step: 'failed',
+        during: 'sign-in',
+        ...described('ai.setupError.signInStartDetail', { detail: resolved.error }),
+        details: this.attemptDetails(cli, resolved.error),
+      });
+    }
+    let process: SetupProcess;
+    try {
+      process = (this.deps.spawnPipe ?? spawnPipeProcess)(resolved.value.command, { ...environment, ...resolved.value.environment });
+    } catch (error: unknown) {
+      return this.set({
+        agent,
+        step: 'failed',
+        during: 'sign-in',
+        ...signInStartFailureText(String(error)),
+        details: this.attemptDetails(resolved.value.description, String(error)),
+      });
+    }
+    const watch: AcpSignInWatch = { replies: '', printed: '', shown: undefined };
+    const finish = (outcome: SetupState | 'signed-in'): void => {
+      if (this.running.get(agent)?.process !== process) {
+        return; // Cancelled, timed out or already answered.
+      }
+      this.stop(agent);
+      if (outcome === 'signed-in') {
+        this.forgetBilling(agent);
+        this.deps.signInCompleted?.(agent);
+        void this.detect(agent);
+      } else {
+        this.set(outcome);
+      }
+    };
+    const timer = setTimeout(() => {
+      this.log(agent, `sign-in stopped after ${Math.round(SETUP_LIMITS.signInMsMax / 60_000)} minutes without finishing`);
+      finish({
+        agent,
+        step: 'failed',
+        during: 'sign-in',
+        ...described('ai.setupError.signInTimeout', { count: Math.round(SETUP_LIMITS.signInMsMax / 60_000) }),
+        details: redactSignInOutput(watch.printed),
+      });
+    }, SETUP_LIMITS.signInMsMax);
+    timer.unref();
+    this.running.set(agent, { process, timer });
+    process.onData((text, stream) => {
+      if (stream === 'stderr') {
+        watch.printed = stripTerminalCodes(watch.printed + text).slice(-SETUP_LIMITS.outputCharsMax);
+        const shown = this.running.get(agent)?.process === process ? this.acpSignInPage(agent, watch.printed, watch.shown) : undefined;
+        if (shown !== undefined) {
+          watch.shown = shown;
+          this.set({ agent, step: 'signing-in', url: shown, needsCode: false, output: '' });
+        }
+        return;
+      }
+      const split = splitLines((watch.replies + text).slice(-LOCAL_SIGN_IN_LIMITS.replyCharsMax));
+      watch.replies = split.rest;
+      for (const line of split.lines) {
+        const reply = readAcpSignInReply(line);
+        if (reply.kind === 'signed-in') {
+          this.log(agent, 'the agent accepted the sign-in');
+          finish('signed-in');
+          return;
+        }
+        if (reply.kind === 'failed') {
+          const said = redactSignInOutput(reply.message);
+          this.log(agent, `the agent refused the sign-in: ${said}`);
+          finish({ agent, step: 'failed', during: 'sign-in', ...signInStoppedText(1, said), details: redactSignInOutput(`${said}\n${watch.printed}`.trim()) });
+          return;
+        }
+      }
+    });
+    process.onExit((exitCode) => {
+      this.log(agent, `sign-in process exited with code ${exitCode}`);
+      const details = redactSignInOutput(watch.printed);
+      finish({ agent, step: 'failed', during: 'sign-in', ...signInStoppedText(exitCode, details), details });
+    });
+    process.write(acpSignInRequests(route.methodId, this.deps.clientVersion ?? '0.0.0'));
+    return this.set({ agent, step: 'signing-in', url: undefined, needsCode: false, output: '' });
+  }
+
+  /** A new page an ACP sign-in printed beside its answers, to show on the card (never opened again); undefined otherwise. */
+  private acpSignInPage(agent: AgentId, printed: string, shown: string | undefined): string | undefined {
+    // Read as settled: a pipe is no terminal, so nothing wraps a printed address onto the next line.
+    const link = readSignInLink(printed, AGENT_SETUP[agent].signInHosts, 'quiet');
+    if (link.kind !== 'link' || link.url === shown) {
+      return undefined;
+    }
+    assert(link.url.startsWith('https://'), 'acpSignInPage: only an https page is shown');
+    return link.url;
   }
 
   /**
@@ -980,6 +1227,25 @@ export function signInStoppedText(exitCode: number, redactedOutput: string): Des
 }
 
 const NO_ACCOUNT: SetupAccount = { name: undefined, plan: undefined, email: undefined, source: 'account' };
+
+/** The disk as a local status reads it: a file's presence, and a small file's text (LOCAL_SIGN_IN_LIMITS.fileBytesMax). */
+const realSignInFiles: Pick<SignInPlace, 'fileExists' | 'readText'> = {
+  fileExists: (file) => {
+    try {
+      return fs.statSync(file).isFile();
+    } catch {
+      return false;
+    }
+  },
+  readText: (file) => {
+    try {
+      const stat = fs.statSync(file);
+      return stat.isFile() && stat.size <= LOCAL_SIGN_IN_LIMITS.fileBytesMax ? fs.readFileSync(file, 'utf8') : undefined;
+    } catch {
+      return undefined;
+    }
+  },
+};
 
 /**
  * `claude auth status`, from normal output only (warnings go to the other stream): `loggedIn` true or false is an
