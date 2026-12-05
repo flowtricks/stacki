@@ -2961,7 +2961,13 @@ session, cancelled with `session/cancel`) and one background command only for Je
 `ai:chatUpdate` (rename, pin), `ai:chatDelete`, `ai:chatRead`, `ai:prompt`, `ai:cancel`,
 `ai:permission`, `ai:setOption` (an agent's session setting: model, mode, effort), `ai:remember` (the composer settings last used: one choice, or a reset for one agent; answers the whole set), `ai:review` (keep,
 undo or resolve one file's change), and, for chat management and the composer: `ai:steer`,
-`ai:compact`, `ai:chatFork`, `ai:chatMove`, `ai:sections`, `ai:diff`, `ai:mentions`. `ai:chats`,
+`ai:compact`, `ai:chatFork`, `ai:chatMove`, `ai:sections`, `ai:diff`, `ai:mentions`, and, to continue a
+session started outside Stacki (a terminal, an editor, the Claude app): `ai:externalSessions`
+(`{ projectPath, agent, cursor? }`, one page of the agent's `session/list` for the project, at most
+`sessionListPageMax` rows, without the sessions a chat already holds) and `ai:chatImport`
+(`{ projectPath, agent, sessionId, title? }`, a new chat that opens that session; a session a chat holds is
+`invalid`, and a failed import removes the chat it made). Both answer `unsupported` for an agent that does not
+advertise `sessionCapabilities.list` and `loadSession`; only Claude's adapter does today. `ai:chats`,
 `ai:chatMove` and `ai:sections` answer the whole `ChatList { chats, sections }` (chats in display
 order) so the renderer replaces its copy in one update; `ai:chatUpdate` also takes `archived` and
 `unread`; `ai:prompt` also takes `parts` (mention chips; `text` stays the plain fallback, each chip read
@@ -2993,7 +2999,9 @@ variables; it starts on the first prompt (or earlier, see "Starting early" below
 memory is under `memoryFreeRatioMin`; at `processesMax` the idle process used longest ago is evicted first),
 restarts after a crash with doubling delays at most `restartsMax` times, and stops on project close and quit. A chat is one ACP
 session: resumed (`session/resume`), else loaded (`session/load`, replay ignored), else started
-anew with a notice. Nothing starts before the person trusts the project (`ai:trust`, remembered in
+anew with a notice. An imported session is the one load whose replay is kept: `replayRecorder.ts` turns it
+into the chat's transcript, each message of the person (its chunks gathered by message id) opening a turn,
+and a session that was unrestricted switches to the asking mode, as a fork does. Nothing starts before the person trusts the project (`ai:trust`, remembered in
 the chat index); a new session starts with the composer settings last used for its agent
 ("Remembered settings" below), else the agent's own defaults (the person's own Claude `defaultMode`
 included); nothing forces the asking mode any more. `acpConnection.ts` frames lines (at most `lineBytesMax`, past which the connection

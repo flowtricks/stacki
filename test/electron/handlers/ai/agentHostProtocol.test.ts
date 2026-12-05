@@ -5,7 +5,8 @@
 // compaction and notice updates, a 401 that becomes the sign-in card, the exact
 // capabilities Stacki declares, and the remembered composer settings: whatever mode, model and other
 // options the person used last start the next new chat, per agent, and anything invalid, damaged or
-// refused leaves the chat on the agent's own settings instead of stopping it.
+// refused leaves the chat on the agent's own settings instead of stopping it. Earlier sessions: the agent's
+// session list without the sessions chats hold, and a session opened with its replayed history as turns.
 // Methodology: real modules from dist/ and the stand-in adapter process
 // (test/fixtures/ai/fakeAdapter.mjs), whose scenarios are chosen by what a prompt says
 // and by environment switches; temporary folders for the project and the store. Each
@@ -617,4 +618,90 @@ test('an option the adapter refuses does not block the chat: the rest applies an
   assert.equal(created(notices[0]).severity, 'info', 'quiet');
   assert.match(created(notices[0]).text, /did not accept your last Model/);
   assert.equal(ofKind(setup.events(), 'turn-end').length, 1, 'the first prompt still ran');
+});
+
+test('earlier sessions: listed in pages without the ones chats hold, opened with their history as turns, continued in place', async (context) => {
+  const trace = path.join(temporary('trace'), 'methods.txt');
+  const setup = fakeHost({ FAKE_LOAD: '1', FAKE_TRACE_FILE: trace });
+  context.after(() => setup.host.stopAll());
+  await primed(setup);
+  const first = await setup.host.externalSessions(setup.root, 'claude', undefined);
+  assert.ok(first.ok, first.ok ? '' : first.error.message);
+  assert.deepEqual(
+    first.value.sessions.map((session) => session.sessionId),
+    ['ext-1'],
+    'the session the first chat holds is left out',
+  );
+  assert.equal(first.value.sessions[0]?.title, 'Fix the hero');
+  assert.equal(first.value.sessions[0]?.updatedAt, Date.parse('2026-12-01T10:00:00.000Z'));
+  assert.equal(first.value.nextCursor, 'page-2');
+  const second = await setup.host.externalSessions(setup.root, 'claude', 'page-2');
+  assert.ok(second.ok);
+  assert.deepEqual(
+    second.value.sessions.map((session) => session.sessionId),
+    ['ext-2', 'ext-fail'],
+  );
+  assert.equal(second.value.nextCursor, undefined, 'a null cursor is the last page');
+
+  const chat = setup.chat();
+  const imported = await setup.host.importSession(setup.root, chat, 'ext-1');
+  assert.ok(imported.ok, imported.ok ? '' : imported.error.message);
+  assert.equal(created(setup.store.find(setup.root, chat)).sessionId, 'ext-1', 'the chat holds the session it opened');
+  const events = setup.store.read(setup.root, chat).events;
+  const users = ofKind(events, 'user');
+  assert.deepEqual(
+    users.map((event) => event.text),
+    ['Fix the\nhero', 'Thanks'],
+    'one message per message id, chunks joined',
+  );
+  assert.equal(ofKind(events, 'turn-start').length, 2);
+  assert.equal(ofKind(events, 'turn-end').length, 2, 'every replayed turn is closed');
+  // A tool call is stored as its first report and then each update, all in the turn of the message it answered.
+  const tool = ofKind(events, 'tool').filter((event) => event.call === 'toolu_r1');
+  assert.deepEqual(
+    tool.map((event) => event.status),
+    ['pending', 'completed'],
+  );
+  assert.ok(tool.every((event) => event.turn === created(users[0]).turn));
+  const words = ofKind(events, 'text').map((event) => `${event.turn === created(users[1]).turn ? 2 : 1}:${event.text}`);
+  assert.deepEqual(words, ['1:Looking at ext-1.', '2:You are welcome.']);
+
+  await runTurn(setup, chat, 'one more thing');
+  const methods = fs.readFileSync(trace, 'utf8').split('\n');
+  assert.equal(methods.filter((method) => method === 'session/new').length, 1, 'only the first chat made a session; the import continues ext-1');
+  assert.equal(methods.filter((method) => method === 'session/load').length, 1);
+});
+
+test('earlier sessions: an agent without list or load is unsupported, and a failed load leaves the chat without a session', async (context) => {
+  const plainSetup = fakeHost();
+  context.after(() => plainSetup.host.stopAll());
+  const listed = await plainSetup.host.externalSessions(plainSetup.root, 'claude', undefined);
+  assert.ok(!listed.ok);
+  assert.equal(listed.error.code, 'unsupported');
+  assert.match(listed.error.message, /Claude/);
+  const refused = await plainSetup.host.importSession(plainSetup.root, plainSetup.chat(), 'ext-1');
+  assert.ok(!refused.ok);
+  assert.equal(refused.error.code, 'unsupported');
+
+  const setup = fakeHost({ FAKE_LOAD: '1' });
+  context.after(() => setup.host.stopAll());
+  const chat = setup.chat();
+  const failed = await setup.host.importSession(setup.root, chat, 'ext-fail');
+  assert.ok(!failed.ok);
+  assert.equal(setup.store.find(setup.root, chat)?.sessionId, undefined, 'nothing is bound to a session that did not open');
+  assert.deepEqual(setup.store.read(setup.root, chat).events, [], 'nothing was replayed');
+});
+
+test('an earlier session left unrestricted asks again once opened in Stacki', async (context) => {
+  const setup = fakeHost({ FAKE_LOAD: '1', FAKE_BYPASS: '1' });
+  context.after(() => setup.host.stopAll());
+  const imported = await setup.host.importSession(setup.root, setup.chat(), 'ext-2');
+  assert.ok(imported.ok, imported.ok ? '' : imported.error.message);
+  assert.equal(
+    ofKind(setup.events(), 'options')[0]?.options.find((option) => option.id === 'mode')?.currentValue,
+    'bypassPermissions',
+    'the session opened unrestricted',
+  );
+  // The switch to asking is sent after the replay is written, so its options event leaves the pump on the next flush.
+  await until('the asking mode', () => startedWith(setup).mode === 'default');
 });

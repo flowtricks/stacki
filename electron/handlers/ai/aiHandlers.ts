@@ -302,6 +302,33 @@ export function registerAiHandlers(host: Pick<MainHost, 'ipcMain' | 'openProject
     const forked = chats().fork(open(input.projectPath), input.chat, Date.now());
     return forked.ok ? ok(summaryOf(forked.value)) : forked;
   });
+  host.ipcMain.handle('ai:externalSessions', (_event, input) => agentHost().externalSessions(open(input.projectPath), input.agent, input.cursor));
+  // A session started outside Stacki becomes a chat. The chat is made first, so the replayed history has a transcript to
+  // land in, and removed again when the agent could not open the session, so a failure leaves no empty chat behind.
+  host.ipcMain.handle('ai:chatImport', async (_event, input) => {
+    const root = open(input.projectPath);
+    if (
+      chats()
+        .readIndex(root)
+        .chats.some((record) => record.sessionId === input.sessionId)
+    ) {
+      return err({ code: 'invalid' as const, ...described('ai.error.sessionHeld') });
+    }
+    // The list's title is the agent's own, so the agent may name the chat again later; a person's rename still wins.
+    const titleSource = input.title === undefined ? 'first-line' : 'ai';
+    const record = chats().create(root, input.agent, input.title ?? NEW_CHAT_TITLE, Date.now(), [], titleSource);
+    if (record === undefined) {
+      return err({ code: 'read-only' as const, ...described('ai.error.chatsFull', { count: AI_LIMITS.chatsMax }) });
+    }
+    const imported = await agentHost().importSession(root, record.id, input.sessionId);
+    if (!imported.ok) {
+      agentHost().forget(root, record.id);
+      chats().delete(root, record.id);
+      return imported;
+    }
+    const stored = chats().find(root, record.id);
+    return stored === undefined ? err({ code: 'chat-missing' as const, ...described('ai.error.chatMissing') }) : ok(summaryOf(stored));
+  });
   host.ipcMain.handle('ai:chatMove', (_event, input) =>
     listResult(chats().mutate(open(input.projectPath), (index) => moveChat(index, input.chat, input.section, input.before))),
   );

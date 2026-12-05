@@ -9,6 +9,9 @@
 // Rows are two lines (title, then the agent and age) behind the agent's mark; sections head with their count; Up,
 // Down, Home and End walk the rows and headers; the split layout's sidebar marks the open chat and carries the
 // filter; the layout switches to split at 760px and Ctrl+Tab steps through the chats (chatLayout.ts).
+// "Open earlier session" lists Claude's sessions a page at a time, opens one as a chat, and warns once, as a toast
+// whose action is the update, while the person's Claude Code is too old to continue a session started with a newer
+// model.
 // Method: part 1 runs the pure model (sessionsModel.ts) over fixed cases and seeded random drops. Part 2 bundles the
 // real view, header, store and Stacki's confirm host with esbuild and mounts them in jsdom against a fake preload
 // (window.avb) whose "main process" is the REAL list logic of electron/handlers/ai/chatStore.ts, so every move,
@@ -40,6 +43,7 @@ esbuild.buildSync({
       "export { aiState, resetAiStore, loadAiProject, openChat, receiveEvents, setChatListFilter, DEFAULT_CHAT_FILTER } from './src/features/ai/aiStore';",
       "export * as chatStore from './electron/handlers/ai/chatStore';",
       "export { applyMove, resolveDrop } from './src/ui/sectionedDragModel';",
+      "export { subscribeErrorToasts } from './src/ui/errorNotices';",
       'export function ListHarness() {',
       '  const state = useAiState();',
       '  return createElement(Fragment, null, createElement(ConfirmHost), createElement(SessionsView, { chats: state.chats }));',
@@ -413,11 +417,13 @@ function fixtureIndex() {
   });
 }
 
-// A fake preload whose main process is chatStore's real list logic.
-function installMain(initial = fixtureIndex()) {
+// A fake preload whose main process is chatStore's real list logic. `outdatedCli`: the version of a Claude Code too
+// old for today's models, which the fake's `update` setup action brings up to date.
+function installMain(initial = fixtureIndex(), { outdatedCli } = {}) {
   const calls = [];
   let index = initial;
   let counter = 0;
+  let cli = outdatedCli;
   const settle = (result) => {
     if (!result.ok) {
       return result;
@@ -433,9 +439,16 @@ function installMain(initial = fixtureIndex()) {
   window.avb = {
     aiAgents: record_('aiAgents', () => ({
       trusted: true,
-      agents: [{ agent: 'claude', state: 'ready', adapterVersion: '1.0.0', running: false, downloadMegabytes: 1 }],
+      agents: [
+        { agent: 'claude', state: 'ready', adapterVersion: '1.0.0', running: false, downloadMegabytes: 1, ...(cli === undefined ? {} : { outdatedCli: cli }) },
+      ],
       options: [],
     })),
+    aiSetup: record_('aiSetup', (payload) => {
+      assert.equal(payload.action.kind, 'update', 'the sessions views only ever update the CLI');
+      cli = undefined;
+      return { agent: payload.agent, step: 'ready', account: { name: undefined, plan: undefined, email: undefined, source: 'account' } };
+    }),
     aiChats: record_('aiChats', () => chatStore.listOf(index)),
     aiChatCreate: record_('aiChatCreate', () => ({ ok: true, value: summaryOf(chatId('a')) })),
     aiChatRead: record_('aiChatRead', (payload) => ({ ok: true, value: { summary: summaryOf(payload.chat), events: [], full: false } })),
@@ -470,6 +483,35 @@ function installMain(initial = fixtureIndex()) {
       return { ok: true, value: chatStore.summaryOf(forked.value.record) };
     }),
     aiChatMove: record_('aiChatMove', (payload) => settle(chatStore.moveChat(index, payload.chat, payload.section, payload.before))),
+    // Earlier sessions: two pages, the second holding a session already on the first (it moved to the top while paging).
+    aiExternalSessions: record_('aiExternalSessions', (payload) =>
+      payload.cursor === undefined
+        ? {
+            ok: true,
+            value: {
+              sessions: [
+                { sessionId: 'ext-1', title: 'Fix the hero', updatedAt: Date.now() - 60_000 },
+                { sessionId: 'ext-2', title: undefined, updatedAt: undefined },
+              ],
+              nextCursor: 'page-2',
+            },
+          }
+        : {
+            ok: true,
+            value: {
+              sessions: [
+                { sessionId: 'ext-1', title: 'Fix the hero', updatedAt: 1 },
+                { sessionId: 'ext-3', title: 'Footer', updatedAt: 1 },
+              ],
+              nextCursor: undefined,
+            },
+          },
+    ),
+    aiChatImport: record_('aiChatImport', (payload) => {
+      const made = record('9', { title: payload.title ?? 'New chat', sessionId: payload.sessionId, rank: -1, updatedAt: 9_000 });
+      index = chatStore.normalizeIndex({ ...index, chats: [made, ...index.chats] });
+      return { ok: true, value: summaryOf(made.id) };
+    }),
     aiSections: record_('aiSections', (payload) => {
       const { action } = payload;
       switch (action.kind) {
@@ -516,10 +558,10 @@ async function settleUi() {
   });
 }
 
-async function mountView(harness, index) {
+async function mountView(harness, index, options) {
   sessions.resetAiStore();
   window.localStorage.clear();
-  const main = installMain(index);
+  const main = installMain(index, options);
   await sessions.loadAiProject(PROJECT);
   const container = document.createElement('div');
   document.body.append(container);
@@ -692,11 +734,73 @@ test('the list header: no filter with no chats; its menu makes a section, which 
   const view = await mountView('PanelHarness', emptyIndex());
   absent(view, '.ai-filter-button');
   await view.click(view.container.querySelector('button[aria-label="Chat actions"]'));
-  assert.deepEqual(view.menuTexts(), ['New section']);
+  assert.deepEqual(view.menuTexts(), ['New section', 'Open earlier session…']);
   await view.click(view.menuRow('New section'));
   assert.deepEqual(view.main.named('aiSections').at(-1).payload.action, { kind: 'create', name: 'New section' });
   assert.equal(view.container.querySelector('.ai-section-rename input, input.ai-section-rename').value, 'New section');
   await view.unmount();
+});
+
+test('Open earlier session lists Claude’s sessions a page at a time, and picking one opens it as a chat', async () => {
+  const view = await mountView('PanelHarness', emptyIndex());
+  await view.click(view.container.querySelector('button[aria-label="Chat actions"]'));
+  await view.click(view.menuRow('Open earlier session…'));
+  const dialog = () => document.querySelector('.ai-external-sessions');
+  assert.equal(document.querySelectorAll('.ai-external-sessions').length, 1, 'the dialog opens');
+  assert.deepEqual(view.main.named('aiExternalSessions')[0].payload, { projectPath: PROJECT, agent: 'claude' }, 'the first page has no cursor');
+  const names = () => [...dialog().querySelectorAll('.ai-external-sessions-name')].map((element) => element.textContent);
+  assert.deepEqual(names(), ['Fix the hero', 'Untitled session'], 'a session without a title still has a name');
+  assert.equal(dialog().querySelector('.ai-external-sessions-row .ai-external-sessions-age').textContent, '1m');
+
+  await view.click(dialog().querySelector('.ai-external-sessions-more'));
+  assert.equal(view.main.named('aiExternalSessions')[1].payload.cursor, 'page-2');
+  assert.deepEqual(names(), ['Fix the hero', 'Untitled session', 'Footer'], 'a session seen on both pages shows once');
+  assert.equal(dialog().querySelectorAll('.ai-external-sessions-more').length, 0, 'the last page offers no more');
+
+  await view.click(dialog().querySelectorAll('.ai-external-sessions-row')[0]);
+  assert.deepEqual(view.main.named('aiChatImport')[0].payload, { projectPath: PROJECT, agent: 'claude', sessionId: 'ext-1', title: 'Fix the hero' });
+  await settleUi();
+  assert.equal(document.querySelectorAll('.ai-external-sessions').length, 0, 'the dialog closes once the chat is open');
+  assert.equal(sessions.aiState().open, chatId('9'), 'the new chat is the open one');
+  await view.unmount();
+});
+
+test('Open earlier session warns once, as a toast, while Claude Code is out of date, and its action updates it', async () => {
+  const openDialog = async (view) => {
+    await view.click(view.container.querySelector('button[aria-label="Chat actions"]'));
+    await view.click(view.menuRow('Open earlier session…'));
+  };
+  const toasts = [];
+  const stop = sessions.subscribeErrorToasts(
+    (notice) => toasts.push(notice),
+    () => undefined,
+  );
+  try {
+    const current = await mountView('PanelHarness', emptyIndex());
+    await openDialog(current);
+    assert.equal(toasts.length, 0, 'an up-to-date Claude Code gets no toast');
+    await current.unmount();
+
+    const view = await mountView('PanelHarness', emptyIndex(), { outdatedCli: '2.1.235' });
+    await openDialog(view);
+    assert.equal(toasts.length, 1, 'one toast');
+    assert.equal(toasts[0].kind, 'warning');
+    assert.match(toasts[0].message, /Claude Code 2\.1\.235 is out of date/);
+    assert.deepEqual(
+      toasts[0].recovery.map((action) => action.label),
+      ['Update Claude Code'],
+    );
+    assert.equal(document.querySelectorAll('.ai-external-sessions .ai-notice').length, 0, 'the dialog adds no notice line');
+    assert.ok(document.querySelectorAll('.ai-external-sessions-row').length > 0, 'the sessions stay open to pick');
+    await act(async () => toasts[0].recovery[0].run());
+    await settleUi();
+    assert.deepEqual(view.main.named('aiSetup').at(-1).payload, { projectPath: PROJECT, agent: 'claude', action: { kind: 'update' } });
+    assert.equal(toasts.at(-1).kind, 'success', 'the update says it went through');
+    assert.equal(toasts.filter((notice) => notice.kind === 'warning').length, 1, 'a current Claude Code raises no second warning');
+    await view.unmount();
+  } finally {
+    stop();
+  }
 });
 
 test('folding a section asks main and hides its rows; a folded one opens again', async () => {

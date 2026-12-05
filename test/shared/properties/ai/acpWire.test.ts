@@ -15,6 +15,7 @@ import {
   parsePermissionRequest,
   parsePromptResult,
   parseReadFileRequest,
+  parseSessionListResult,
   parseSessionNotification,
   parseSessionResult,
   parseWriteFileRequest,
@@ -39,6 +40,11 @@ function message(name: string) {
   const parsed = parseAcpLine(line);
   assert.ok(parsed.ok, `fixture ${name} parses`);
   return parsed.value;
+}
+
+/** A message body as an adapter writes it: JSON, where absence can be `null`. */
+function fromWire(json: string): unknown {
+  return JSON.parse(json);
 }
 
 function update(name: string) {
@@ -71,12 +77,74 @@ test('initialize answers carry what the host decides by', () => {
   assert.equal(claudeInit.value.protocolVersion, 1);
   assert.equal(claudeInit.value.loadSession, true);
   assert.equal(claudeInit.value.resumeSession, true);
+  // Listing and loading together are what opening a session started outside Stacki needs.
+  assert.equal(claudeInit.value.list, true);
   assert.equal(claudeInit.value.images, true);
   const codex = message('codex-initialize');
   assert.ok(codex.kind === 'result');
   const codexInit = parseInitializeResult(codex.result);
   assert.ok(codexInit.ok);
   assert.equal(codexInit.value.agentName, '@agentclientprotocol/codex-acp');
+});
+
+test('session/list: the rows Stacki can open, newest first, with the cursor of the next page', () => {
+  // The shape claude-agent-acp 0.105.0 answers (acp-agent.js `listSessions`), read from JSON as it arrives, nulls included.
+  const page = parseSessionListResult(
+    fromWire(
+      '{"sessions":[' +
+        '{"sessionId":"a1","cwd":"/site","title":"  Fix the hero  ","updatedAt":"2026-12-01T10:00:00.000Z"},' +
+        '{"sessionId":"b2","cwd":"/site","title":null,"updatedAt":"not a date"},' +
+        '{"sessionId":"c3","cwd":"/site"}' +
+        '],"nextCursor":"offset:50"}',
+    ),
+  );
+  assert.ok(page.ok);
+  assert.deepEqual(page.value.sessions, [
+    { sessionId: 'a1', cwd: '/site', title: 'Fix the hero', updatedAtMs: Date.parse('2026-12-01T10:00:00.000Z') },
+    // A title or a time the agent did not give, or gave unreadably, is absent rather than a reason to drop the row.
+    { sessionId: 'b2', cwd: '/site', title: undefined, updatedAtMs: undefined },
+    { sessionId: 'c3', cwd: '/site', title: undefined, updatedAtMs: undefined },
+  ]);
+  assert.equal(page.value.nextCursor, 'offset:50');
+  const last = parseSessionListResult(fromWire('{"sessions":[],"nextCursor":null}'));
+  assert.ok(last.ok);
+  assert.equal(last.value.nextCursor, undefined);
+});
+
+test('session/list: a bad row is dropped, a bad page is refused, and the bounds hold at the edge', () => {
+  const rows = parseSessionListResult({
+    sessions: [{ sessionId: '', cwd: '/site' }, { sessionId: 'no-cwd' }, { sessionId: 7, cwd: '/site' }, 'row', { sessionId: 'kept', cwd: '/site' }],
+  });
+  assert.ok(rows.ok);
+  assert.deepEqual(
+    rows.value.sessions.map((session) => session.sessionId),
+    ['kept'],
+  );
+  const bad = [
+    parseSessionListResult(undefined),
+    parseSessionListResult({}),
+    parseSessionListResult({ sessions: 'all' }),
+    parseSessionListResult({ sessions: [], nextCursor: 5 }),
+    parseSessionListResult({ sessions: [], nextCursor: 'x'.repeat(AI_LIMITS.idCharsMax + 1) }),
+  ];
+  for (const [index, result] of bad.entries()) {
+    assert.equal(result.ok, false, `bad page ${index}`);
+  }
+  const full = Array.from({ length: AI_LIMITS.sessionListPageMax }, (_, index) => ({ sessionId: `s${index}`, cwd: '/site' }));
+  assert.ok(parseSessionListResult({ sessions: full }).ok);
+  assert.ok(!parseSessionListResult({ sessions: [...full, { sessionId: 'one-more', cwd: '/site' }] }).ok);
+  const longId = parseSessionListResult({ sessions: [{ sessionId: 'x'.repeat(AI_LIMITS.idCharsMax + 1), cwd: '/site' }] });
+  assert.ok(longId.ok);
+  assert.equal(longId.value.sessions.length, 0, 'an id past the bound is a bad row');
+});
+
+test('a replayed message of the person keeps its message id, so its turn stays apart from the next', () => {
+  const parsed = parseSessionNotification({
+    sessionId: 's',
+    update: { sessionUpdate: 'user_message_chunk', messageId: 'u1', content: { type: 'text', text: 'Fix the hero' } },
+  });
+  assert.ok(parsed.ok);
+  assert.deepEqual(parsed.value.update, { kind: 'message', role: 'user', content: { kind: 'text', text: 'Fix the hero' }, parent: undefined, message: 'u1' });
 });
 
 test('a new session lists its modes and its select options, model and mode among them', () => {

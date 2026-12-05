@@ -64,6 +64,15 @@ function bounded(max: number, name: string) {
   };
 }
 
+/** An agent's own session id, as `session/list` named it: opaque to Stacki, never empty. */
+function sessionId(input: unknown): string {
+  const value = bounded(AI_LIMITS.idCharsMax, 'sessionId')(input);
+  if (value.length === 0) {
+    throw new Error('sessionId: expected non-empty text');
+  }
+  return value;
+}
+
 function title(input: unknown): string {
   const value = bounded(AI_LIMITS.titleCharsMax, 'title')(input).trim();
   if (value.length === 0) {
@@ -406,6 +415,13 @@ export const AI_PAYLOADS = {
   /** `percent` undefined: the agent's own default. */
   'ai:autoCompactSet': object({ percent: optional(parseAutoCompactPercent) }),
   'ai:chatFork': object({ projectPath, chat }),
+  /**
+   * One page of the agent's sessions in this project that no chat holds yet (sessions started in a terminal, an editor
+   * or another app). `cursor` undefined: the first page; otherwise the `nextCursor` of the page before.
+   */
+  'ai:externalSessions': object({ projectPath, agent: parseAgentId, cursor: optional(bounded(AI_LIMITS.idCharsMax, 'cursor')) }),
+  /** Opens one of those sessions as a new chat whose transcript is the session's history. `title`: the one the list showed. */
+  'ai:chatImport': object({ projectPath, agent: parseAgentId, sessionId, title: optional(title) }),
   /** `section` undefined: the implicit first section. `before` undefined: after the section's last chat. */
   'ai:chatMove': object({ projectPath, chat, section: optional(section), before: optional(chat) }),
   'ai:sections': object({ projectPath, action: parseSectionAction }),
@@ -488,6 +504,21 @@ export interface SteerReply {
 export interface DiffReply {
   readonly oldText: string | undefined;
   readonly newText: string | undefined;
+}
+
+/** A session the agent keeps that no chat of this project holds yet. */
+export interface ExternalSession {
+  readonly sessionId: string;
+  /** Undefined when the agent has no title for it. */
+  readonly title: string | undefined;
+  /** When it last changed, in milliseconds since the epoch; undefined when the agent did not say. */
+  readonly updatedAt: number | undefined;
+}
+
+/** One page of `ai:externalSessions`, newest first. `nextCursor` asks for the next page; undefined on the last one. */
+export interface ExternalSessionPage {
+  readonly sessions: readonly ExternalSession[];
+  readonly nextCursor: string | undefined;
 }
 
 export interface ChatTranscript {
@@ -577,6 +608,8 @@ export interface AiResults {
   readonly 'ai:autoCompactGet': AutoCompactReply;
   readonly 'ai:autoCompactSet': AutoCompactReply;
   readonly 'ai:chatFork': Result<ChatSummary, AiFailure>;
+  readonly 'ai:externalSessions': Result<ExternalSessionPage, AiFailure>;
+  readonly 'ai:chatImport': Result<ChatSummary, AiFailure>;
   readonly 'ai:chatMove': Result<ChatList, AiFailure>;
   readonly 'ai:sections': Result<ChatList, AiFailure>;
   readonly 'ai:diff': Result<DiffReply, AiFailure>;
@@ -687,6 +720,27 @@ export function parseAiResult<T>(input: unknown, parse: (value: unknown) => T): 
 
 /** The reply of `ai:chats`, `ai:chatMove` and `ai:sections`: the whole list, so the renderer replaces its copy in one update. */
 export { parseChatList };
+
+/** The success value of `ai:externalSessions`. Main already dropped the rows it could not read, so a bad row here is a bad reply. */
+export function parseExternalSessionPage(input: unknown): ExternalSessionPage {
+  const value = record(input);
+  const rows = toArray(value['sessions']);
+  if (rows === undefined) {
+    throw new Error('externalSessions.sessions: expected array');
+  }
+  if (rows.length > AI_LIMITS.sessionListPageMax) {
+    throw new Error('externalSessions.sessions: exceeds limit');
+  }
+  const sessions = rows.map((row): ExternalSession => {
+    const item = record(row);
+    return {
+      sessionId: sessionId(item['sessionId']),
+      title: item['title'] === undefined ? undefined : title(item['title']),
+      updatedAt: item['updatedAt'] === undefined ? undefined : count(item['updatedAt']),
+    };
+  });
+  return { sessions, nextCursor: optional(bounded(AI_LIMITS.idCharsMax, 'nextCursor'))(value['nextCursor']) };
+}
 
 export function parseChatTranscript(input: unknown): ChatTranscript {
   const value = record(input);

@@ -218,7 +218,8 @@ function toolEvent(call: AcpToolCall, turn: TurnId, at: number | undefined): Cha
   return event;
 }
 
-function contentText(content: AcpContent): string {
+/** The words a content block shows in the transcript; empty for an image or a block it cannot show. */
+export function contentText(content: AcpContent): string {
   switch (content.kind) {
     case 'text':
       return content.text;

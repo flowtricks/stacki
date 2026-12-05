@@ -15,6 +15,16 @@ export const AI_LIMITS = {
   requestMsMax: 60_000,
   /** How long one prompt turn may run before Stacki cancels it. */
   turnMsMax: 60 * 60 * 1000,
+  /**
+   * How long opening a session from outside Stacki may take: `session/load` answers only after it has replayed the
+   * whole conversation, and a long session from the terminal is thousands of messages.
+   */
+  sessionLoadMsMax: 5 * 60 * 1000,
+  /**
+   * Sessions in one page of an agent's `session/list`. Claude's adapter sends 50 a page; four times that only guards
+   * against an adapter that sends everything at once.
+   */
+  sessionListPageMax: 200,
   /** Restarts of a crashed adapter before Stacki gives up until the person asks again. */
   restartsMax: 3,
   /** The first restart's delay; each later one doubles it. */

@@ -1,0 +1,73 @@
+/* "Open earlier session" (EarlierSessionsDialog.tsx): a small dialog with one row per session, laid out like the
+   agent choice dialog. Backgrounds, never borders, as everywhere in Stacki. */
+.ai-external-sessions {
+  width: min(460px, calc(100vw - 32px));
+}
+.ai-external-sessions-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+.ai-external-sessions-body h2 {
+  margin: 0;
+  font-size: 14px;
+}
+.ai-external-sessions-intro {
+  margin: 0;
+  color: var(--text-dim);
+}
+.ai-external-sessions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: min(360px, 60vh);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+.ai-external-sessions-row,
+.ai-external-sessions-more {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 34px;
+  padding-inline: 8px;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  text-align: start;
+}
+.ai-external-sessions-row:hover:not(:disabled),
+.ai-external-sessions-more:hover:not(:disabled),
+.ai-external-sessions-row:focus-visible,
+.ai-external-sessions-more:focus-visible {
+  background: var(--bg-hover);
+  outline: none;
+}
+.ai-external-sessions-row:disabled {
+  cursor: default;
+}
+.ai-external-sessions-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ai-external-sessions-age {
+  flex: none;
+  color: var(--text-faint);
+  font-size: 11px;
+}
+.ai-external-sessions-more {
+  justify-content: center;
+  color: var(--text-dim);
+}
+.ai-external-sessions-actions {
+  display: flex;
+  justify-content: flex-end;
+}

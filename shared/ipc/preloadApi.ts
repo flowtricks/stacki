@@ -377,6 +377,8 @@ interface InvokeChannels {
   readonly aiAutoCompactGet: 'ai:autoCompactGet';
   readonly aiAutoCompactSet: 'ai:autoCompactSet';
   readonly aiChatFork: 'ai:chatFork';
+  readonly aiExternalSessions: 'ai:externalSessions';
+  readonly aiChatImport: 'ai:chatImport';
   readonly aiChatMove: 'ai:chatMove';
   readonly aiSections: 'ai:sections';
   readonly aiDiff: 'ai:diff';

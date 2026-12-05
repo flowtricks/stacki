@@ -44,6 +44,7 @@ import type {
   AgentAvailability,
   AiAgentsReply,
   AiFailure,
+  ExternalSessionPage,
   PermissionAnswer,
   PrewarmAction,
   PromptAttachment,
@@ -58,6 +59,7 @@ import {
   parsePermissionRequest,
   parsePromptResult,
   parseReadFileRequest,
+  parseSessionListResult,
   parseSessionNotification,
   parseSessionResult,
   parseSteerResult,
@@ -105,13 +107,14 @@ import { isOlderVersion } from './cliVersion';
 import { realFileSystem, runnableCliPath } from './windowsCommand';
 import { ChangeLedger, parseLedgerTurns, serializeLedger, type LedgerDiff, type LedgerFiles, type TrackingMode } from './changeLedger';
 import { chatOption, CompactionCalls, eventsForUpdate, toolPaths } from './chatEvents';
-import { withAgentTitle, type ChatRecord, type ChatStore } from './chatStore';
+import { withAgentTitle, type ChatIndex, type ChatRecord, type ChatStore } from './chatStore';
 import { EventPump } from './eventPump';
 import { ParallelWrites, type TurnWrites } from './parallelWrites';
 import { cancelled, PermissionBroker } from './permissionBroker';
 import { buildPrompt, inside, type BuiltPrompt } from './promptBlocks';
 import { segmentsOfSent, sentTypedText } from '../../../shared/properties/ai/sentMessage';
 import { PinPictures, type PinPictureFiles } from './pinPictures';
+import { ReplayRecorder } from './replayRecorder';
 import { PIN_LIMITS, pinQuestionsOf } from '../../../shared/properties/ai/commentPinBrief';
 import type { PinBrief } from '../../../shared/properties/ai/commentPinBrief';
 import {
@@ -167,6 +170,9 @@ const SIGN_IN_MESSAGE = /API Error: 401\b|authentication_error|Invalid authentic
 
 /** How the host's own prompt of a turn was made: a person's message, or Stacki asking the agent to compact. */
 type TurnPurpose = 'message' | 'compaction';
+
+/** What a chat's session updates are: news, or history a `session/load` replays, ignored or recorded into the transcript. */
+type Replay = { readonly kind: 'live' } | { readonly kind: 'ignore' } | { readonly kind: 'record'; readonly recorder: ReplayRecorder };
 
 export interface AgentHostDeps {
   readonly userData: string;
@@ -271,8 +277,11 @@ class AgentProcess {
 
 class ChatRuntime {
   sessionId: string | undefined = undefined;
-  /** Session updates are replayed history while a `session/load` runs. */
-  replaying = false;
+  /**
+   * What session updates are while a `session/load` runs: replayed history. A chat's own history is already in its
+   * transcript, so it is ignored; a session opened from outside Stacki has none there yet, so it is recorded.
+   */
+  replay: Replay = { kind: 'live' };
   turn: TurnId | undefined = undefined;
   purpose: TurnPurpose | undefined = undefined;
   options: readonly ChatOption[] = [];
@@ -390,12 +399,13 @@ class ChatRuntime {
     this.modeStyle = modeStyle;
   }
 
-  startReplay(): void {
-    this.replaying = true;
+  startReplay(replay: Exclude<Replay, { readonly kind: 'live' }>): void {
+    assert(this.replay.kind === 'live', 'ChatRuntime.startReplay: one replay at a time');
+    this.replay = replay;
   }
 
   endReplay(): void {
-    this.replaying = false;
+    this.replay = { kind: 'live' };
   }
 
   setOptions(options: readonly ChatOption[]): void {
@@ -1015,6 +1025,95 @@ export class AgentHost {
     this.chats.delete(chat);
   }
 
+  /**
+   * One page of `agent`'s sessions in this project that no chat holds: those started in a terminal, an editor or another
+   * app. Only the agent knows its sessions, so asking starts its process, and the project must be trusted first, as for
+   * a message. An agent that cannot both list and load sessions answers `unsupported`.
+   */
+  async externalSessions(root: string, agent: AgentId, cursor: string | undefined): Promise<Result<ExternalSessionPage, AiFailure>> {
+    const trusted = this.trustedIndex(root);
+    if (!trusted.ok) {
+      return trusted;
+    }
+    const started = await this.ensureProcess(agent, root);
+    if (!started.ok) {
+      return started;
+    }
+    const process = started.value;
+    const ready = await process.ready;
+    if (!ready.ok) {
+      return ready;
+    }
+    if (!ready.value.list || !ready.value.loadSession) {
+      return err({ code: 'unsupported', ...described('ai.error.cannotOpenSessions', { agent: AGENTS[agent].label }) });
+    }
+    const answer = await process.connection.request('session/list', { cwd: root, ...(cursor === undefined ? {} : { cursor }) }, AI_LIMITS.requestMsMax);
+    if (!answer.ok) {
+      return err(failureOf(answer.error, agent, process.stderr));
+    }
+    const page = parseSessionListResult(answer.value);
+    if (!page.ok) {
+      console.warn(`[ai] ${agent}: unreadable session list: ${page.error.message}`);
+      return err({ code: 'agent-failed', ...described('ai.error.misunderstood', { agent: AGENTS[agent].label }) });
+    }
+    // Every chat's session is the agent's too: listed again, it would open the same conversation twice.
+    const held = new Set(trusted.value.chats.flatMap((record) => (record.sessionId === undefined ? [] : [record.sessionId])));
+    const sessions = page.value.sessions
+      .filter((session) => !held.has(session.sessionId))
+      .map((session) => ({ sessionId: session.sessionId, title: session.title, updatedAt: session.updatedAtMs }));
+    assert(sessions.length <= AI_LIMITS.sessionListPageMax, 'externalSessions: one page is bounded');
+    return ok({ sessions, nextCursor: page.value.nextCursor });
+  }
+
+  /**
+   * Opens the agent's session `sessionId` as `chat`, a chat made for it that has neither a session nor a transcript yet.
+   * The agent replays the session's history (`session/load`), which becomes the chat's turns (replayRecorder.ts), and
+   * the chat continues that same session from then on. A session left unrestricted asks again, as a fork does: full
+   * access is never carried into Stacki silently. On a failure the chat is the caller's to remove.
+   */
+  async importSession(root: string, chat: ChatId, sessionId: string): Promise<Result<{ readonly imported: true }, AiFailure>> {
+    const opened = this.openChat(root, chat);
+    if (!opened.ok) {
+      return opened;
+    }
+    const { record, runtime } = opened.value;
+    assert(record.sessionId === undefined, 'importSession: the chat is new, without a session');
+    if (runtime.turn !== undefined || runtime.sessionId !== undefined) {
+      return err({ code: 'busy', ...described('ai.error.stillAnswering') });
+    }
+    const started = await this.ensureProcess(runtime.agent, root);
+    if (!started.ok) {
+      return started;
+    }
+    const process = started.value;
+    const ready = await process.ready;
+    if (!ready.ok) {
+      return ready;
+    }
+    if (!ready.value.loadSession) {
+      return err({ code: 'unsupported', ...described('ai.error.cannotOpenSessions', { agent: AGENTS[runtime.agent].label }) });
+    }
+    const recorder = new ReplayRecorder({ newTurn: () => toTurnId(`t${randomBytes(8).toString('hex')}`), now: () => this.deps.now() });
+    const params = { cwd: root, mcpServers: [], ...this.sessionMeta(runtime.agent, root), sessionId };
+    runtime.startReplay({ kind: 'record', recorder });
+    const loaded = await this.openSession(process, runtime, 'session/load', params, sessionId, AI_LIMITS.sessionLoadMsMax);
+    runtime.endReplay();
+    if (!loaded.ok) {
+      // What the replay sent so far reaches the transcript now, before the caller removes the chat, never after.
+      this.pump.flush();
+      return loaded;
+    }
+    this.emit(runtime, recorder.finish());
+    this.pump.flush();
+    const mode = runtime.options.find((option) => option.category === 'mode' || option.id === 'mode');
+    if (mode !== undefined && isDangerousMode(runtime.agent, mode.currentValue)) {
+      await this.applyAskMode(process, runtime);
+    }
+    this.deps.store.update(root, chat, (current) => ({ ...current, updatedAt: Math.max(current.createdAt, this.deps.now()) }));
+    assert(runtime.sessionId === sessionId, 'importSession: the chat continues the session it opened');
+    return ok({ imported: true });
+  }
+
   acknowledge(chars: number): void {
     this.pump.acknowledge(chars);
   }
@@ -1043,14 +1142,11 @@ export class AgentHost {
   // The checks every message to a chat begins with: allowed here, still exists, not full. Trust is remembered
   // when Settings does not ask first (opening the panel counts as yes).
   private openChat(root: string, chat: ChatId): Result<{ readonly record: ChatRecord; readonly runtime: ChatRuntime }, AiFailure> {
-    if (!this.deps.store.readIndex(root).trusted && this.deps.askBeforeTrust?.() !== true) {
-      this.deps.store.trust(root);
+    const trusted = this.trustedIndex(root);
+    if (!trusted.ok) {
+      return trusted;
     }
-    const index = this.deps.store.readIndex(root);
-    if (!index.trusted) {
-      return err({ code: 'not-trusted', ...described('ai.error.notTrusted') });
-    }
-    const record = index.chats.find((candidate) => candidate.id === chat);
+    const record = trusted.value.chats.find((candidate) => candidate.id === chat);
     if (record === undefined) {
       return err({ code: 'chat-missing', ...described('ai.error.chatMissing') });
     }
@@ -1058,6 +1154,18 @@ export class AgentHost {
       return err({ code: 'read-only', ...described('ai.error.chatFull') });
     }
     return ok({ record, runtime: this.runtimeFor(root, record) });
+  }
+
+  // The project's chat index, once agents may work in it: nothing starts an agent before that.
+  private trustedIndex(root: string): Result<ChatIndex, AiFailure> {
+    if (!this.deps.store.readIndex(root).trusted && this.deps.askBeforeTrust?.() !== true) {
+      this.deps.store.trust(root);
+    }
+    const index = this.deps.store.readIndex(root);
+    if (!index.trusted) {
+      return err({ code: 'not-trusted', ...described('ai.error.notTrusted') });
+    }
+    return ok(index);
   }
 
   // What a message of this chat keeps of each image it was sent with.
@@ -1320,7 +1428,7 @@ export class AgentHost {
     }
     if (stored !== undefined && init.loadSession) {
       const loadedAt = this.deps.now();
-      runtime.startReplay();
+      runtime.startReplay({ kind: 'ignore' });
       const loaded = await this.openSession(process, runtime, 'session/load', { ...base, sessionId: stored }, stored);
       runtime.endReplay();
       if (loaded.ok) {
@@ -1410,12 +1518,13 @@ export class AgentHost {
     method: string,
     params: Readonly<Record<string, unknown>>,
     sessionId: string | undefined,
+    timeoutMs: number = AI_LIMITS.requestMsMax,
   ): Promise<Result<AcpSession, AiFailure>> {
     // Map first: a load replays its history as updates before it answers.
     if (sessionId !== undefined) {
       process.sessions.set(sessionId, runtime.chat);
     }
-    const answer = await process.connection.request(method, params, AI_LIMITS.requestMsMax);
+    const answer = await process.connection.request(method, params, timeoutMs);
     if (!answer.ok) {
       if (sessionId !== undefined) {
         process.sessions.delete(sessionId);
@@ -1677,10 +1786,14 @@ export class AgentHost {
         parsed.value.update.commands.map((command) => command.name),
       );
     }
-    if (runtime === undefined || runtime.replaying) {
+    if (runtime === undefined || runtime.replay.kind === 'ignore') {
       return;
     }
     const update = parsed.value.update;
+    if (runtime.replay.kind === 'record') {
+      this.recordReplayed(runtime, runtime.replay.recorder, update);
+      return;
+    }
     if (update.kind === 'message' && update.role !== 'user') {
       const line = this.timings.noteFirstToken(runtime.chat, this.deps.now());
       if (line !== undefined) {
@@ -1720,6 +1833,46 @@ export class AgentHost {
       // Outside a turn (a compaction the CLI ran on its own) nothing will persist it later.
       this.deps.store.update(runtime.root, runtime.chat, (current) => ({ ...current, context: runtime.takeContext() ?? current.context }));
     }
+  }
+
+  /**
+   * One update of a session's history, replayed while it is opened from outside Stacki. The chat-wide ones (commands,
+   * settings, the mode) apply as they would live; the conversation becomes transcript turns (replayRecorder.ts). The
+   * agent's title, the change ledger, the timings and background tracking are left out: none of it happened here.
+   */
+  private recordReplayed(runtime: ChatRuntime, recorder: ReplayRecorder, update: AcpUpdate): void {
+    switch (update.kind) {
+      case 'commands':
+        runtime.noteCommands(update.commands.map((command) => command.name));
+        return;
+      case 'config':
+        this.updateOptions(runtime, update.options.map(chatOption));
+        return;
+      case 'mode':
+      case 'info':
+      case 'usage':
+        return;
+      case 'message':
+      case 'tool-call':
+      case 'tool-call-update':
+      case 'compaction':
+      case 'compaction-summary':
+      case 'plan':
+      case 'notice':
+      case 'unknown-update':
+        break;
+      default: {
+        const exhaustive: never = update;
+        return exhaustive;
+      }
+    }
+    // No times: a replayed text or call carries none, and the moment it is recorded would show as its duration.
+    const events = recorder.take(update, (replayed, turn) =>
+      eventsForUpdate(replayed, turn, { compactions: runtime.compactionCalls }).flatMap((event) =>
+        event.kind === 'tool' ? [event] : this.refine(runtime, replayed, event),
+      ),
+    );
+    this.emit(runtime, events);
   }
 
   // The per-chat rules that decide whether an event is stored as it came, changed, or dropped.
@@ -2272,7 +2425,7 @@ export class AgentHost {
    * never the history an adapter replays or re-announces while a session loads, before any prompt of ours.
    */
   private applyAgentTitle(runtime: ChatRuntime, raw: string): void {
-    if (runtime.replaying || !runtime.hasPrompted) {
+    if (runtime.replay.kind !== 'live' || !runtime.hasPrompted) {
       return;
     }
     let applied: string | undefined;

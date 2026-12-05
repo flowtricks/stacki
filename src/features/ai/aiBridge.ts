@@ -17,6 +17,7 @@ import {
   parseChatTranscript,
   parseCompactStarted,
   parseDiffReply,
+  parseExternalSessionPage,
   parseMentionReply,
   parsePinsSaved,
   parsePromptTurn,
@@ -36,6 +37,7 @@ import {
   type ChatImageReply,
   type ChatTranscript,
   type DiffReply,
+  type ExternalSessionPage,
   type ReviewOutcome,
   type ScreenshotReply,
   type RecordReply,
@@ -180,6 +182,18 @@ export function aiCompact(input: IpcPayloads['ai:compact']): Promise<AiReply<{ r
 export function aiChatFork(input: IpcPayloads['ai:chatFork']): Promise<AiReply<ChatSummary>> {
   const payload = parseIpcPayload('ai:chatFork', input);
   return callResult(() => window.avb.aiChatFork(payload), parseChatSummary);
+}
+
+/** One page of the agent's sessions in this project that no chat holds yet. */
+export function aiExternalSessions(input: IpcPayloads['ai:externalSessions']): Promise<AiReply<ExternalSessionPage>> {
+  const payload = parseIpcPayload('ai:externalSessions', input);
+  return callResult(() => window.avb.aiExternalSessions(payload), parseExternalSessionPage);
+}
+
+/** Opens one of those sessions as a new chat; answers once its history is in the chat's transcript. */
+export function aiChatImport(input: IpcPayloads['ai:chatImport']): Promise<AiReply<ChatSummary>> {
+  const payload = parseIpcPayload('ai:chatImport', input);
+  return callResult(() => window.avb.aiChatImport(payload), parseChatSummary);
 }
 
 /** Moves a chat; the reply is the whole list, which replaces the renderer's copy. */

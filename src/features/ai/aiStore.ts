@@ -14,6 +14,8 @@ import type {
   AgentAvailability,
   AiFailure,
   DiffReply,
+  ExternalSession,
+  ExternalSessionPage,
   PromptAttachment,
   ReviewAction,
   ReviewOutcome,
@@ -59,6 +61,8 @@ import {
   aiChatCreate,
   aiChatDelete,
   aiChatFork,
+  aiChatImport,
+  aiExternalSessions,
   aiChatMove,
   aiChatRead,
   aiChats,
@@ -525,6 +529,41 @@ export async function markRead(chat: ChatId): Promise<void> {
 export async function forkChat(chat: ChatId): Promise<ChatId | undefined> {
   const projectPath = requireProject();
   const reply = await aiChatFork({ projectPath, chat });
+  if (!reply.ok) {
+    fail(reply.error);
+    return undefined;
+  }
+  await refreshChatList();
+  await openChat(reply.value.id);
+  return reply.value.id;
+}
+
+/**
+ * One page of `agent`'s sessions in this project that no chat holds (`cursor` undefined: the first). Undefined when
+ * they could not be listed: the reason is the panel's error toast.
+ */
+export async function listExternalSessions(agent: AgentId, cursor: string | undefined): Promise<ExternalSessionPage | undefined> {
+  const reply = await aiExternalSessions({ projectPath: requireProject(), agent, ...(cursor === undefined ? {} : { cursor }) });
+  if (!reply.ok) {
+    fail(reply.error);
+    return undefined;
+  }
+  return reply.value;
+}
+
+/**
+ * Opens `session`, one the agent keeps that started outside Stacki, as a new chat, and shows it. Main answers once the
+ * session's history is the chat's transcript, so the chat opens whole. Undefined when it could not: the reason is the
+ * panel's error toast, and main left no chat behind.
+ */
+export async function importSession(agent: AgentId, session: ExternalSession): Promise<ChatId | undefined> {
+  const projectPath = requireProject();
+  const reply = await aiChatImport({
+    projectPath,
+    agent,
+    sessionId: session.sessionId,
+    ...(session.title === undefined ? {} : { title: session.title }),
+  });
   if (!reply.ok) {
     fail(reply.error);
     return undefined;

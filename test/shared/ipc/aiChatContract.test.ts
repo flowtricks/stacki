@@ -15,6 +15,7 @@ import {
   parseChatTranscript,
   parseCompactStarted,
   parseDiffReply,
+  parseExternalSessionPage,
   parseMentionReply,
   parseSteerReply,
   parseReviewOutcome,
@@ -275,6 +276,44 @@ test('the new replies parse and their bad shapes are refused', () => {
     assert.deepEqual(parseAiResult({ ok: false, error: { code, message: 'm' } }, parseCompactStarted), { ok: false, error: { code, message: 'm' } });
   }
   assert.throws(() => parseAiResult({ ok: false, error: { code: 'nope', message: 'm' } }, parseCompactStarted));
+});
+
+// Opening a session started outside Stacki: the listing and the import take an agent and an opaque, bounded session id,
+// and the page that comes back is held to the same bounds main's own parser holds.
+test('earlier sessions: listing and importing take bounded ids, and the page reply is bounded', () => {
+  assert.deepEqual(parseIpcPayload('ai:externalSessions', { projectPath, agent: 'claude' }), { projectPath, agent: 'claude' });
+  assert.equal(parseIpcPayload('ai:externalSessions', { projectPath, agent: 'claude', cursor: 'offset:50' }).cursor, 'offset:50');
+  const imported = parseIpcPayload('ai:chatImport', { projectPath, agent: 'claude', sessionId: 'a1', title: '  Fix the hero ' });
+  assert.equal(imported.sessionId, 'a1');
+  assert.equal(imported.title, 'Fix the hero');
+  const bad: readonly (readonly [string, () => unknown])[] = [
+    ['list for an unknown agent', () => parseIpcPayload('ai:externalSessions', { projectPath, agent: 'gemini' })],
+    ['list with a numeric cursor', () => parseIpcPayload('ai:externalSessions', { projectPath, agent: 'claude', cursor: 50 })],
+    ['list with a long cursor', () => parseIpcPayload('ai:externalSessions', { projectPath, agent: 'claude', cursor: 'x'.repeat(AI_LIMITS.idCharsMax + 1) })],
+    ['import without a session', () => parseIpcPayload('ai:chatImport', { projectPath, agent: 'claude' })],
+    ['import an empty session id', () => parseIpcPayload('ai:chatImport', { projectPath, agent: 'claude', sessionId: '' })],
+    ['import a long session id', () => parseIpcPayload('ai:chatImport', { projectPath, agent: 'claude', sessionId: 'x'.repeat(AI_LIMITS.idCharsMax + 1) })],
+    ['import with a blank title', () => parseIpcPayload('ai:chatImport', { projectPath, agent: 'claude', sessionId: 'a1', title: '   ' })],
+  ];
+  for (const [name, parse] of bad) {
+    assert.throws(parse, Error, name);
+  }
+  const page = parseExternalSessionPage({
+    sessions: [
+      { sessionId: 'a1', title: 'Fix the hero', updatedAt: 1_700_000_000_000 },
+      { sessionId: 'b2', title: undefined, updatedAt: undefined },
+    ],
+    nextCursor: 'offset:50',
+  });
+  assert.equal(page.sessions.length, 2);
+  assert.equal(page.sessions[1]?.title, undefined);
+  assert.equal(page.nextCursor, 'offset:50');
+  const full = Array.from({ length: AI_LIMITS.sessionListPageMax }, (_, index) => ({ sessionId: `s${index}` }));
+  assert.equal(parseExternalSessionPage({ sessions: full }).sessions.length, AI_LIMITS.sessionListPageMax);
+  assert.throws(() => parseExternalSessionPage({ sessions: [...full, { sessionId: 'one-more' }] }), /exceeds limit/);
+  assert.throws(() => parseExternalSessionPage({ sessions: [{ sessionId: '' }] }), /non-empty/);
+  assert.throws(() => parseExternalSessionPage({ sessions: [{ sessionId: 'a1', updatedAt: -1 }] }));
+  assert.throws(() => parseExternalSessionPage({ sessions: 'all' }), /expected array/);
 });
 
 // The chooser's allowance: "Pick frames" fills the draft's free attachment slots, so these bounds are what it offers.

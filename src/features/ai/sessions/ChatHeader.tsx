@@ -1,4 +1,5 @@
-// The panel's header. On the list it reads "Chats" with the filter button and "+". In an open chat it is the way
+// The panel's header. On the list it reads "Chats" with the filter button, a "⋯" menu (which can open an earlier
+// Claude Code session, drawn here as a dialog) and "+". In an open chat it is the way
 // back to the list, the chat's title (double click renames it in place), a "⋯" menu with the same actions as
 // the row's menu (letters included) and "+". Archiving or deleting the open chat returns to the list: the store
 // does that, so the header only asks.
@@ -29,6 +30,7 @@ import { collapseAllItems, expandAllItems } from '../transcript/transcriptUi';
 import { RenameField } from './RenameField';
 import { useListMenuEntries } from './listMenu';
 import { AgentChoicesDialog } from '../AgentChoices';
+import { EarlierSessionsDialog } from '../earlierSessions/EarlierSessionsDialog';
 import { SessionsFilter } from './SessionsFilter';
 import { CHAT_TITLE_CHARS_MAX } from './sessionsModel';
 import { TipButton } from './TipButton';
@@ -57,7 +59,8 @@ export interface ChatHeaderProps {
 export function ChatHeader({ chat, layout = 'stacked', expansion, windowToggle }: ChatHeaderProps) {
   const translate = useTranslate();
   const windowEntries = panelWindowEntries(expansion, windowToggle, translate);
-  const listEntries = useListMenuEntries(windowEntries);
+  const [choosingEarlier, setChoosingEarlier] = useState(false);
+  const listEntries = useListMenuEntries(windowEntries, { openEarlierSession: () => setChoosingEarlier(true) });
   // One button per registered mode (comment pins, and any other) sits before "+", on the list as in a chat.
   const trailing = (
     <>
@@ -75,6 +78,7 @@ export function ChatHeader({ chat, layout = 'stacked', expansion, windowToggle }
         {layout === 'stacked' && <SessionsFilter />}
         <PanelMenu entries={listEntries} />
         {trailing}
+        {choosingEarlier && <EarlierSessionsDialog onClose={() => setChoosingEarlier(false)} />}
       </div>
     );
   }
