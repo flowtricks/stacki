@@ -114,7 +114,9 @@ function CommitFilesDialog(props: CommitFilePickerProps & { readonly onClose: ()
 //
 // It reads the picker's own list (`git:status`), when the panel's git info is read again and when the host says the
 // tree changed (`signal`): there is no timer of its own. The last list read stays on screen until a different one
-// arrives, and is held per project so a reopened panel paints it at once.
+// arrives, and is held per project so a reopened panel paints it at once. The read lives in a hook the panel calls
+// (`useGitChanges`), not in the list, so the Commit button and this count answer from the same read: the signal moves
+// sooner than the git info is read again, and a button following the info said "Nothing to commit" over a count of 4.
 
 /** Rows drawn; the header still counts everything, and a last line says how many are not shown. */
 export const CHANGE_ROWS_MAX = 200;
@@ -124,26 +126,42 @@ const HELD_PROJECTS_MAX = 8;
 type StatusFiles = IpcResults['git:status'];
 const heldChanges = new Map<string, StatusFiles>();
 
-interface ChangesProps {
+/** Where the list of changes comes from, and when it is read again. */
+export interface ChangesSource {
   readonly projectPath: string;
   /** Git's summary of the tree: a new one means git was just read. */
   readonly info: { readonly dirty: boolean };
   /** A host that follows the tree more closely passes what changes when it does. */
   readonly signal?: unknown;
+  readonly showToast: ShowToast;
+}
+
+interface ChangesProps {
+  /** The last list read (`useGitChanges`), or undefined before the first read lands. */
+  readonly files: StatusFiles | undefined;
+  /** Git's summary of the tree, which answers until the first read lands. */
+  readonly info: { readonly dirty: boolean };
   /** Opens a file that is still on disk; absent where the host has nowhere to open it. */
   readonly onOpenFile?: ((path: string) => void) | undefined;
   /** Puts a changed file back to the last commit, where the host lets this role do that; absent, a row has no Discard. */
   readonly onDiscardFile?: ((path: string) => void) | undefined;
-  readonly showToast: ShowToast;
+}
+
+/** Whether there is anything to commit, by the same read the list counts; git's summary answers until that read lands. */
+export function hasGitChanges(files: StatusFiles | undefined, info: { readonly dirty: boolean }): boolean {
+  if (files === undefined) {
+    return info.dirty;
+  }
+  return files.length > 0;
 }
 
 export function ChangesList(props: ChangesProps) {
   const translate = useTranslate();
   const [open, setOpen] = useState(false);
   const listId = useId();
-  const files = useChanges(props);
+  const files = props.files;
   // Nothing to say: no header and no empty line. Before the first read, git's summary already knows whether there is.
-  if (files === undefined ? !props.info.dirty : files.length === 0) {
+  if (!hasGitChanges(files, props.info)) {
     return undefined;
   }
   const hidden = files === undefined ? 0 : Math.max(0, files.length - CHANGE_ROWS_MAX);
@@ -253,7 +271,8 @@ function onePerPath(files: StatusFiles): StatusFiles {
   return [...new Map(files.map((file) => [file.path, file])).values()];
 }
 
-function useChanges({ projectPath, info, signal, showToast }: ChangesProps): StatusFiles | undefined {
+/** The working tree's changes for the panel: read when the git info is read again and when the host's signal moves. */
+export function useGitChanges({ projectPath, info, signal, showToast }: ChangesSource): StatusFiles | undefined {
   const translate = useTranslate();
   const [shown, setShown] = useState(() => ({ projectPath, files: heldChanges.get(projectPath) }));
   const told = useRef(false);

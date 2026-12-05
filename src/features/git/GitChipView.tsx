@@ -8,7 +8,7 @@ import type { WireGitInfo } from '../../../shared/ipc/ipcResults';
 import BranchCreate from './BranchCreate';
 import BranchActions from './BranchActions';
 import type FileBrowser from './FileBrowser';
-import CommitFilePicker, { ChangesList } from './CommitFilePicker';
+import CommitFilePicker, { ChangesList, hasGitChanges, useGitChanges, type ChangesSource } from './CommitFilePicker';
 import { CommitSubjectPreview, CommitTypeDetails, CommitTypeScopeError, CommitTypeSelect, type CommitTypeControl } from './CommitTypePicker';
 import { BranchIcon } from '../../ui/Icons';
 import Tooltip from '../../ui/Tooltip';
@@ -16,8 +16,8 @@ import Tooltip from '../../ui/Tooltip';
 type ChangedFiles = React.ComponentProps<typeof FileBrowser>['files'];
 
 interface GitChipViewProps {
-  /** The list of changes under the commit box (CommitFilePicker.tsx). */
-  readonly changes: React.ComponentProps<typeof ChangesList>;
+  /** The list of changes under the commit box (CommitFilePicker.tsx): where it is read from and what its rows do. */
+  readonly changes: ChangesSource & Pick<React.ComponentProps<typeof ChangesList>, 'onOpenFile' | 'onDiscardFile'>;
   readonly info: WireGitInfo;
   readonly busy: string | undefined;
   readonly error: string | undefined;
@@ -225,6 +225,9 @@ export default function GitChipView(props: GitChipViewProps) {
   const translate = useTranslate();
   const working = props.busy !== undefined;
   const colors = gitBranchColors(props.info.branches, props.info.trunk ?? 'main');
+  // One read answers both the Commit button and the Changes count, so they never disagree on whether there is anything to commit.
+  const files = useGitChanges(props.changes);
+  const dirty = hasGitChanges(files, props.info);
   return (
     <div className="git-panel-controls" aria-label={translate('git.chip.controls')} aria-busy={working}>
       {props.info.remote && (
@@ -253,7 +256,7 @@ export default function GitChipView(props: GitChipViewProps) {
         color={colors.get(props.info.branch) ?? 0}
         error={props.error}
         onRefreshFiles={props.onRefreshFiles}
-        dirty={props.info.dirty}
+        dirty={dirty}
         working={working}
         busy={props.busy}
         message={props.commitMessage}
@@ -268,7 +271,13 @@ export default function GitChipView(props: GitChipViewProps) {
         onCommit={props.onCommit}
         reminder={props.reminder}
       />
-      <ChangesList key={props.changes.projectPath} {...props.changes} />
+      <ChangesList
+        key={props.changes.projectPath}
+        files={files}
+        info={props.info}
+        onOpenFile={props.changes.onOpenFile}
+        onDiscardFile={props.changes.onDiscardFile}
+      />
     </div>
   );
 }
