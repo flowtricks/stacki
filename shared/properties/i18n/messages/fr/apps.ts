@@ -138,6 +138,8 @@ export const messages = {
   'apps.error.gitHubAnsweredReleases': 'GitHub a répondu {status} pour les versions de {repository}.',
   'apps.error.gitHubAnsweredRepository': 'GitHub a répondu {status} pour {repository}.',
   'apps.error.gitHubNoRelease': '{repository} n’a pas cette version, ou ce compte ne peut pas la lire.',
+  'apps.error.gitHubRateLimited': 'GitHub limite les requêtes provenant de ce réseau et n’a donc pas répondu pour {repository}. Réessayez plus tard.',
+  'apps.error.gitHubRateLimitedUntil': 'GitHub limite les requêtes provenant de ce réseau et n’a donc pas répondu pour {repository}. Réessayez après {time}.',
   'apps.error.gitHubWrite.addTopic': 'GitHub a répondu {status} à la demande de ajouter le sujet{detail}.', // review
   'apps.error.gitHubWrite.createRelease': 'GitHub a répondu {status} à la demande de créer la version{detail}.', // review
   'apps.error.gitHubWrite.createRepository': 'GitHub a répondu {status} à la demande de créer le dépôt{detail}.', // review
@@ -152,6 +154,8 @@ export const messages = {
   'apps.error.gitHubWrite.uploadFile': 'GitHub a répondu {status} à la demande de importer un fichier{detail}.', // review
   'apps.error.gitHubWrite.writeCommit': 'GitHub a répondu {status} à la demande de écrire le commit{detail}.', // review
   'apps.error.gitHubWrite.writeTree': 'GitHub a répondu {status} à la demande de écrire l’arborescence{detail}.', // review
+  'apps.error.hostRefused':
+    '{host} a refusé l’accès à {repository} (403). Un pare-feu, un VPN ou un proxy bloque peut-être {host}, ou le dépôt n’est pas ouvert à votre compte.',
   'apps.error.installedElsewhere': 'Une app avec l’identifiant « {id} » est déjà installée depuis une autre source. Supprimez-la d’abord.',
   'apps.error.makePublicStatus': 'GitHub a répondu {status} lors du passage de {repository} en public.',
   'apps.error.marketplaceDigestMismatch': '{name} {version} ne correspond pas au SHA-256 approuvé par la marketplace ; rien n’a été installé.',

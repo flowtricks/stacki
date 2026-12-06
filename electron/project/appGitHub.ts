@@ -8,6 +8,14 @@
 // while streaming, redirects only to GitHub's release hosts (at most four, the
 // token never following), a deadline, and the SHA-256 digest GitHub publishes
 // for the asset when it does.
+//
+// A public asset whose SHA-256 is already pinned (a marketplace version) can
+// skip the API: `downloadPinnedAsset` reads github.com's own download address,
+// which spends none of the API allowance (60 requests an hour per address for
+// anyone not signed in), and keeps it only when its digest equals the pin.
+//
+// A refusal says what it is: GitHub's rate limit with the time it lifts, or a
+// 403 naming the host that answered it (never a URL, a query or a token).
 import { createHash } from 'node:crypto';
 import { assert } from '../../shared/core/assert';
 import { record, text } from '../../shared/core/boundary';
@@ -41,6 +49,7 @@ export const APP_GITHUB_LIMITS = {
 } as const satisfies Record<string, number>;
 
 const API_ORIGIN = 'https://api.github.com';
+const GITHUB_ORIGIN = 'https://github.com';
 // Where a release asset's download may lead: GitHub, then its release storage.
 const DOWNLOAD_HOSTS: ReadonlySet<string> = new Set(['api.github.com', 'github.com', 'objects.githubusercontent.com', 'release-assets.githubusercontent.com']);
 
@@ -48,10 +57,12 @@ export interface ReleaseAsset {
   readonly tag: string;
   readonly name: string;
   readonly sizeBytes: number;
-  /** The API address of the asset: it downloads private assets too, with a token. */
+  /** Where the asset downloads from: its API address (which reads private assets too, with a token), or github.com's download address for a pinned public asset. */
   readonly url: string;
   /** Lowercase hex SHA-256, when GitHub published one. */
   readonly sha256: string | undefined;
+  /** `owner/repository`, for the messages a refused download shows. */
+  readonly repository: string;
 }
 
 export interface DownloadedAsset {
@@ -73,7 +84,7 @@ export async function releaseAsset(
     throw new ReferencedError('apps.error.gitHubNoRelease', { repository: `${source.owner}/${source.repository}` });
   }
   if (!response.ok) {
-    throw new ReferencedError('apps.error.gitHubAnsweredRelease', { status: response.status, repository: `${source.owner}/${source.repository}` });
+    throw apiRefusal(response, `${source.owner}/${source.repository}`, 'apps.error.gitHubAnsweredRelease');
   }
   const release = record(await readJSON(response));
   const tag = text(release['tag_name']);
@@ -99,7 +110,7 @@ export async function listReleases(fetcher: GitHubFetch, owner: string, reposito
     throw new ReferencedError('apps.error.repositoryNotFound', { repository: `${owner}/${repository}` });
   }
   if (!response.ok) {
-    throw new ReferencedError('apps.error.gitHubAnsweredReleases', { status: response.status, repository: `${owner}/${repository}` });
+    throw apiRefusal(response, `${owner}/${repository}`, 'apps.error.gitHubAnsweredReleases');
   }
   const items = toArray(await readJSON(response)) ?? [];
   const releases = items.slice(0, APP_GITHUB_CHOICE_LIMITS.releasesMax).flatMap((item) => {
@@ -341,16 +352,111 @@ function parseAsset(asset: Readonly<Record<string, unknown>>, tag: string, sourc
       throw new ReferencedError('apps.error.digestMalformed');
     }
   }
-  return { tag, name: source.asset, sizeBytes, url, sha256 };
+  return { tag, name: source.asset, sizeBytes, url, sha256, repository: `${source.owner}/${source.repository}` };
 }
 
 /** Downloads an asset, following GitHub's redirects only, and checks its size and digest. The token goes to the API only. */
 export async function downloadReleaseAsset(fetcher: GitHubFetch, asset: ReleaseAsset, token: string | undefined): Promise<DownloadedAsset> {
-  let url = asset.url;
+  const bytes = await followDownload(fetcher, asset.url, { token, bytesMax: asset.sizeBytes, repository: asset.repository });
+  if (bytes.byteLength !== asset.sizeBytes) {
+    throw new ReferencedError('apps.error.downloadSizeMismatch', { actual: bytes.byteLength, expected: asset.sizeBytes });
+  }
+  const sha256 = sha256Hex(bytes);
+  if (asset.sha256 !== undefined && asset.sha256 !== sha256) {
+    throw new ReferencedError('apps.error.downloadDigestMismatch');
+  }
+  return { asset, bytes, sha256 };
+}
+
+/** What a pinned download came to. `unavailable` means the caller reads the asset through the API instead. */
+export type PinnedDownload =
+  | { readonly kind: 'downloaded'; readonly url: string; readonly bytes: Uint8Array; readonly sha256: string }
+  | { readonly kind: 'digest-mismatch' }
+  | { readonly kind: 'unavailable'; readonly reason: string };
+
+/**
+ * Downloads a public release asset straight from github.com's download address
+ * (`/{owner}/{repo}/releases/download/{tag}/{asset}`), with no token and no API
+ * request, and keeps it only when its SHA-256 equals `pin.sha256`, a digest the
+ * caller already trusts. There is no stated size on this path, so the body is
+ * held to APP_LIMITS.archiveBytesMax while it streams. A refusal, a redirect off
+ * GitHub, a body too large, a network failure, or a tag that is not one path
+ * segment is `unavailable`; bytes that are not the pin are `digest-mismatch`,
+ * which no other path can fix.
+ */
+export async function downloadPinnedAsset(
+  fetcher: GitHubFetch,
+  source: AppGitHubSource,
+  pin: { readonly tag: string; readonly sha256: string },
+): Promise<PinnedDownload> {
+  assert(source.account === undefined, 'A pinned download is public and carries no account');
+  assert(/^[0-9a-f]{64}$/.test(pin.sha256), 'A pinned download has a SHA-256 to match');
+  for (const segment of [source.owner, source.repository, source.asset]) {
+    // parseGitHubSource already holds these to GitHub's name rules, so each is exactly one path segment.
+    assert(segment.length > 0, 'A download path segment is never empty');
+    assert(!segment.includes('/'), 'A download path segment holds no slash');
+    assert(segment !== '.', 'A download path segment is not a dot segment');
+    assert(segment !== '..', 'A download path segment is not a parent segment');
+  }
+  // A tag is any text a release may carry (`release/v1` is allowed), so one that is not a single segment uses the API.
+  if (!isPathSegment(pin.tag)) {
+    return { kind: 'unavailable', reason: 'The tag is not one path segment' }; // i18n-ignore: internal reason, never shown.
+  }
+  const path = [source.owner, source.repository, 'releases', 'download', pin.tag, source.asset].map((segment) => encodeURIComponent(segment)).join('/');
+  const url = `${GITHUB_ORIGIN}/${path}`;
+  let bytes: Uint8Array;
+  try {
+    bytes = await followDownload(fetcher, url, {
+      token: undefined,
+      bytesMax: APP_LIMITS.archiveBytesMax,
+      repository: `${source.owner}/${source.repository}`,
+    });
+  } catch (error: unknown) {
+    // Expected failures let the caller fall back to the API; anything else is a programmer error and crashes.
+    if (error instanceof ReferencedError) {
+      return { kind: 'unavailable', reason: error.message };
+    }
+    // `fetch` rejects with a TypeError when the network fails, and with a DOMException at the deadline.
+    if (error instanceof TypeError) {
+      return { kind: 'unavailable', reason: error.message };
+    }
+    if (error instanceof DOMException) {
+      return { kind: 'unavailable', reason: error.name };
+    }
+    throw error;
+  }
+  assert(bytes.byteLength <= APP_LIMITS.archiveBytesMax, 'A pinned download is bounded');
+  const sha256 = sha256Hex(bytes);
+  if (sha256 === pin.sha256) {
+    return { kind: 'downloaded', url, bytes, sha256 };
+  }
+  return { kind: 'digest-mismatch' };
+}
+
+function isPathSegment(value: string): boolean {
+  if (value.length === 0) {
+    return false;
+  }
+  if (value.includes('/')) {
+    return false;
+  }
+  if (value === '.') {
+    return false;
+  }
+  return value !== '..';
+}
+
+/** Follows a download through GitHub's redirects and reads its body, held to `bytesMax`. The token goes to the API only. */
+async function followDownload(
+  fetcher: GitHubFetch,
+  start: string,
+  options: { readonly token: string | undefined; readonly bytesMax: number; readonly repository: string },
+): Promise<Uint8Array> {
+  let url = start;
   for (let hop = 0; hop <= APP_GITHUB_LIMITS.redirectsMax; hop += 1) {
     const host = assertDownloadHost(url);
     // i18n-ignore: HTTP header value or request path, protocol text.
-    const authorization = token !== undefined && host === 'api.github.com' ? { Authorization: `Bearer ${token}` } : {};
+    const authorization = options.token !== undefined && host === 'api.github.com' ? { Authorization: `Bearer ${options.token}` } : {};
     const response = await fetcher(url, {
       // i18n-ignore: HTTP header value or request path, protocol text.
       headers: { Accept: 'application/octet-stream', 'User-Agent': 'Stacki', ...authorization },
@@ -366,19 +472,51 @@ export async function downloadReleaseAsset(fetcher: GitHubFetch, asset: ReleaseA
       continue;
     }
     if (!response.ok) {
-      throw new ReferencedError('apps.error.downloadStatus', { status: response.status });
+      throw downloadRefusal(response, host, options.repository);
     }
-    const bytes = await readBounded(response, asset.sizeBytes);
-    if (bytes.byteLength !== asset.sizeBytes) {
-      throw new ReferencedError('apps.error.downloadSizeMismatch', { actual: bytes.byteLength, expected: asset.sizeBytes });
-    }
-    const sha256 = sha256Hex(bytes);
-    if (asset.sha256 !== undefined && asset.sha256 !== sha256) {
-      throw new ReferencedError('apps.error.downloadDigestMismatch');
-    }
-    return { asset, bytes, sha256 };
+    return readBounded(response, options.bytesMax);
   }
   throw new ReferencedError('apps.error.downloadRedirectedTooMany');
+}
+
+/** An API refusal in the person's words: the rate limit and when it lifts, a 403 and who answered it, or the status. */
+function apiRefusal(
+  response: Response,
+  repository: string,
+  otherwise: 'apps.error.gitHubAnsweredRelease' | 'apps.error.gitHubAnsweredReleases',
+): ReferencedError {
+  const limited = rateLimitReset(response);
+  if (limited !== undefined) {
+    return rateLimitError(repository, limited.resetAtMs);
+  }
+  if (response.status === 403) {
+    return new ReferencedError('apps.error.hostRefused', { host: 'api.github.com', repository });
+  }
+  return new ReferencedError(otherwise, { status: response.status, repository });
+}
+
+/** A download refusal: the rate limit, a 403 naming only the host (never the signed address), or the status. */
+function downloadRefusal(response: Response, host: string, repository: string): ReferencedError {
+  assert(DOWNLOAD_HOSTS.has(host), 'Only a GitHub host is named in a refusal');
+  const limited = rateLimitReset(response);
+  if (limited !== undefined) {
+    return rateLimitError(repository, limited.resetAtMs);
+  }
+  if (response.status === 403) {
+    return new ReferencedError('apps.error.hostRefused', { host, repository });
+  }
+  return new ReferencedError('apps.error.downloadStatus', { status: response.status });
+}
+
+/** GitHub's rate limit for `repository`, with the time it lifts (UTC, to the minute) when GitHub said. */
+export function rateLimitError(repository: string, resetAtMs: number | undefined): ReferencedError {
+  if (resetAtMs === undefined) {
+    return new ReferencedError('apps.error.gitHubRateLimited', { repository });
+  }
+  assert(Number.isSafeInteger(resetAtMs), 'A rate-limit reset is a whole millisecond time');
+  // The same machine-formatted time in every language: `2026-11-10 15:00 UTC`.
+  const time = `${new Date(resetAtMs).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
+  return new ReferencedError('apps.error.gitHubRateLimitedUntil', { repository, time });
 }
 
 function assertDownloadHost(url: string): string {

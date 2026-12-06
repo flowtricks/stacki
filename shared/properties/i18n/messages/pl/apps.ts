@@ -147,6 +147,8 @@ export const messages = {
   'apps.error.gitHubAnsweredReleases': 'GitHub zwrócił {status} dla wydań {repository}.',
   'apps.error.gitHubAnsweredRepository': 'GitHub zwrócił {status} dla {repository}.',
   'apps.error.gitHubNoRelease': '{repository} nie ma takiego wydania lub to konto nie może go odczytać.',
+  'apps.error.gitHubRateLimited': 'GitHub ogranicza żądania z tej sieci, więc nie odpowiedział w sprawie {repository}. Spróbuj ponownie później.',
+  'apps.error.gitHubRateLimitedUntil': 'GitHub ogranicza żądania z tej sieci, więc nie odpowiedział w sprawie {repository}. Spróbuj ponownie po {time}.',
   'apps.error.gitHubWrite.addTopic': 'GitHub zwrócił {status} przy dodawaniu tematu{detail}.',
   'apps.error.gitHubWrite.createRelease': 'GitHub zwrócił {status} przy tworzeniu wydania{detail}.',
   'apps.error.gitHubWrite.createRepository': 'GitHub zwrócił {status} przy tworzeniu repozytorium{detail}.',
@@ -161,6 +163,8 @@ export const messages = {
   'apps.error.gitHubWrite.uploadFile': 'GitHub zwrócił {status} przy przesyłaniu pliku{detail}.',
   'apps.error.gitHubWrite.writeCommit': 'GitHub zwrócił {status} przy zapisie commita{detail}.',
   'apps.error.gitHubWrite.writeTree': 'GitHub zwrócił {status} przy zapisie drzewa{detail}.',
+  'apps.error.hostRefused':
+    '{host} odmówił dostępu do {repository} (403). Być może zapora, VPN lub serwer proxy blokuje {host}, albo repozytorium nie jest dla Ciebie otwarte.',
   'apps.error.installedElsewhere': 'Aplikacja o identyfikatorze „{id}” jest już zainstalowana z innego źródła. Najpierw ją usuń.',
   'apps.error.makePublicStatus': 'GitHub zwrócił {status} przy upublicznianiu {repository}.',
   'apps.error.marketplaceDigestMismatch': '{name} {version} nie zgadza się z SHA-256 zatwierdzonym przez Marketplace; nic nie zainstalowano.',

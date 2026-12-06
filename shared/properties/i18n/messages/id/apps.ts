@@ -137,6 +137,8 @@ export const messages = {
   'apps.error.gitHubAnsweredReleases': 'GitHub menjawab {status} untuk rilis {repository}.',
   'apps.error.gitHubAnsweredRepository': 'GitHub menjawab {status} untuk {repository}.',
   'apps.error.gitHubNoRelease': '{repository} tidak memiliki rilis tersebut, atau akun ini tidak dapat membacanya.',
+  'apps.error.gitHubRateLimited': 'GitHub membatasi permintaan dari jaringan ini sehingga tidak menjawab untuk {repository}. Coba lagi nanti.',
+  'apps.error.gitHubRateLimitedUntil': 'GitHub membatasi permintaan dari jaringan ini sehingga tidak menjawab untuk {repository}. Coba lagi setelah {time}.',
   'apps.error.gitHubWrite.addTopic': 'GitHub menjawab {status} saat diminta menambahkan topik{detail}.',
   'apps.error.gitHubWrite.createRelease': 'GitHub menjawab {status} saat diminta membuat rilis{detail}.',
   'apps.error.gitHubWrite.createRepository': 'GitHub menjawab {status} saat diminta membuat repositori{detail}.',
@@ -151,6 +153,8 @@ export const messages = {
   'apps.error.gitHubWrite.uploadFile': 'GitHub menjawab {status} saat diminta mengunggah file{detail}.',
   'apps.error.gitHubWrite.writeCommit': 'GitHub menjawab {status} saat diminta menulis commit{detail}.',
   'apps.error.gitHubWrite.writeTree': 'GitHub menjawab {status} saat diminta menulis tree{detail}.',
+  'apps.error.hostRefused':
+    '{host} menolak akses ke {repository} (403). Firewall, VPN, atau proxy mungkin memblokir {host}, atau repositori tidak terbuka untuk Anda.',
   'apps.error.installedElsewhere': 'Aplikasi dengan id "{id}" sudah diinstal dari tempat lain. Hapus dulu.',
   'apps.error.makePublicStatus': 'GitHub menjawab {status} saat menjadikan {repository} publik.',
   'apps.error.marketplaceDigestMismatch': '{name} {version} tidak cocok dengan SHA-256 yang disetujui marketplace; tidak ada yang diinstal.',

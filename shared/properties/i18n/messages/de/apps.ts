@@ -139,6 +139,9 @@ export const messages = {
   'apps.error.gitHubAnsweredReleases': 'GitHub hat für die Versionen von {repository} mit {status} geantwortet.',
   'apps.error.gitHubAnsweredRepository': 'GitHub hat für {repository} mit {status} geantwortet.',
   'apps.error.gitHubNoRelease': '{repository} hat diese Version nicht, oder dieses Konto kann sie nicht lesen.',
+  'apps.error.gitHubRateLimited': 'GitHub begrenzt Anfragen aus diesem Netzwerk und hat deshalb nicht für {repository} geantwortet. Versuche es später erneut.',
+  'apps.error.gitHubRateLimitedUntil':
+    'GitHub begrenzt Anfragen aus diesem Netzwerk und hat deshalb nicht für {repository} geantwortet. Versuche es nach {time} erneut.',
   'apps.error.gitHubWrite.addTopic': 'GitHub hat auf die Bitte, das Thema hinzuzufügen, mit {status} geantwortet{detail}.', // review
   'apps.error.gitHubWrite.createRelease': 'GitHub hat auf die Bitte, die Version zu erstellen, mit {status} geantwortet{detail}.', // review
   'apps.error.gitHubWrite.createRepository': 'GitHub hat auf die Bitte, das Repository zu erstellen, mit {status} geantwortet{detail}.', // review
@@ -153,6 +156,8 @@ export const messages = {
   'apps.error.gitHubWrite.uploadFile': 'GitHub hat auf die Bitte, eine Datei hochzuladen, mit {status} geantwortet{detail}.', // review
   'apps.error.gitHubWrite.writeCommit': 'GitHub hat auf die Bitte, den Commit zu schreiben, mit {status} geantwortet{detail}.', // review
   'apps.error.gitHubWrite.writeTree': 'GitHub hat auf die Bitte, den Tree zu schreiben, mit {status} geantwortet{detail}.', // review
+  'apps.error.hostRefused':
+    '{host} hat den Zugriff auf {repository} verweigert (403). Möglicherweise blockiert eine Firewall, ein VPN oder ein Proxy {host}, oder das Repository ist für dich nicht freigegeben.',
   'apps.error.installedElsewhere': 'Eine App mit der ID „{id}“ ist bereits aus einer anderen Quelle installiert. Entferne sie zuerst.',
   'apps.error.makePublicStatus': 'GitHub hat beim Veröffentlichen von {repository} mit {status} geantwortet.',
   'apps.error.marketplaceDigestMismatch': '{name} {version} stimmt nicht mit dem vom Marktplatz genehmigten SHA-256 überein; es wurde nichts installiert.',

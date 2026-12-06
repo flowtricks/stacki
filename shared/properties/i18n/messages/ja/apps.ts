@@ -137,6 +137,10 @@ export const messages = {
   'apps.error.gitHubAnsweredReleases': '{repository} のリリース一覧に対して GitHub が {status} を返しました。',
   'apps.error.gitHubAnsweredRepository': '{repository} に対して GitHub が {status} を返しました。',
   'apps.error.gitHubNoRelease': '{repository} にそのリリースがないか、このアカウントでは読み取れません。',
+  'apps.error.gitHubRateLimited':
+    'GitHub がこのネットワークからのリクエストを制限しているため、{repository} について応答がありませんでした。しばらくしてからもう一度お試しください。',
+  'apps.error.gitHubRateLimitedUntil':
+    'GitHub がこのネットワークからのリクエストを制限しているため、{repository} について応答がありませんでした。{time} 以降にもう一度お試しください。',
   'apps.error.gitHubWrite.addTopic': 'トピックの追加で GitHub が {status} を返しました{detail}。',
   'apps.error.gitHubWrite.createRelease': 'リリースの作成で GitHub が {status} を返しました{detail}。',
   'apps.error.gitHubWrite.createRepository': 'リポジトリの作成で GitHub が {status} を返しました{detail}。',
@@ -151,6 +155,8 @@ export const messages = {
   'apps.error.gitHubWrite.uploadFile': 'ファイルのアップロードで GitHub が {status} を返しました{detail}。',
   'apps.error.gitHubWrite.writeCommit': 'コミットの書き込みで GitHub が {status} を返しました{detail}。',
   'apps.error.gitHubWrite.writeTree': 'ツリーの書き込みで GitHub が {status} を返しました{detail}。',
+  'apps.error.hostRefused':
+    '{host} が {repository} へのアクセスを拒否しました (403)。ファイアウォール、VPN、プロキシが {host} をブロックしているか、このリポジトリが公開されていない可能性があります。',
   'apps.error.installedElsewhere': 'ID「{id}」のアプリが別の場所からすでにインストールされています。先に削除してください。',
   'apps.error.makePublicStatus': '{repository} を公開する際に GitHub が {status} を返しました。',
   'apps.error.marketplaceDigestMismatch': '{name} {version} はマーケットプレイスが承認した SHA-256 と一致しません。何もインストールされていません。',

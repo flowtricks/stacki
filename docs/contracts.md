@@ -3845,7 +3845,9 @@ one install, update and GitHub flow, shared by Desktop's main process and the St
 `apps:commit`, written to a staging folder and renamed into `.stacki/apps/<id>/`. Updates are
 recorded as available and `apps:applyUpdate` installs only bytes whose SHA-256 equals the checked
 ones. A private repository is read with the publish flow's GitHub account token, sent only to
-`api.github.com`. Installing, updating, removing and reading the account's repositories are
+`api.github.com`. A marketplace version, whose tag, asset and SHA-256 the index pins, downloads from
+`github.com/{owner}/{repo}/releases/download/{tag}/{asset}` with no API request and falls back to the
+API when that fails (docs/marketplace.md, "How Stacki downloads an approved version"). Installing, updating, removing and reading the account's repositories are
 admin-only on the Studio server.
 
 The folder is what is installed (`shared/properties/appFolders.ts`, `electron/project/appScan.ts`):

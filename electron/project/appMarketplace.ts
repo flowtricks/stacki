@@ -21,7 +21,7 @@ import {
   type MarketplaceIndex,
   type MarketplaceVersion,
 } from '../../shared/properties/appMarketplace';
-import { downloadReleaseAsset, readBounded, releaseAsset, type DownloadedAsset, type GitHubFetch } from './appGitHub';
+import { downloadPinnedAsset, downloadReleaseAsset, readBounded, releaseAsset, type DownloadedAsset, type GitHubFetch, type ReleaseAsset } from './appGitHub';
 
 /** The development-only variable that points the marketplace at another index. */
 export const MARKETPLACE_INDEX_URL_VARIABLE = 'STACKI_MARKETPLACE_INDEX_URL';
@@ -92,10 +92,44 @@ export async function fetchMarketplaceIndex(fetcher: GitHubFetch, url: string): 
 /**
  * Downloads one approved version of a marketplace app from its GitHub release,
  * as public, and refuses it unless its SHA-256 is the one the index approved.
+ *
+ * The index pins the tag, the asset and the SHA-256, so the bytes come straight
+ * from github.com's download address first: that spends none of GitHub's API
+ * allowance, which an office, VPN or carrier address shares with everyone
+ * behind it (60 requests an hour), and which once spent refused every install
+ * with a 403. When that address fails (a 404, a refusal, the network), the API
+ * path runs as before and its error is the one reported. Bytes that are not
+ * the pin are refused at once: GitHub serves the same asset on both paths.
  */
 export async function downloadApprovedVersion(fetcher: GitHubFetch, app: MarketplaceApp, approved: MarketplaceVersion): Promise<DownloadedAsset> {
   assert(app.versions.includes(approved), 'Only an approved version of this app downloads');
   assert(app.source.account === undefined, 'A marketplace app is read without credentials');
+  const direct = await downloadPinnedAsset(fetcher, app.source, { tag: approved.tag, sha256: approved.sha256 });
+  switch (direct.kind) {
+    case 'downloaded': {
+      assert(direct.sha256 === approved.sha256, 'A pinned download carries the pinned digest');
+      const asset: ReleaseAsset = {
+        tag: approved.tag,
+        name: app.source.asset,
+        sizeBytes: direct.bytes.byteLength,
+        url: direct.url,
+        sha256: approved.sha256,
+        repository: `${app.source.owner}/${app.source.repository}`,
+      };
+      return { asset, bytes: direct.bytes, sha256: direct.sha256 };
+    }
+    case 'digest-mismatch':
+      throw new ReferencedError('apps.error.marketplaceDigestMismatch', { name: app.name, version: approved.version });
+    case 'unavailable':
+      return downloadApprovedVersionFromAPI(fetcher, app, approved);
+    default: {
+      const exhaustive: never = direct;
+      return exhaustive;
+    }
+  }
+}
+
+async function downloadApprovedVersionFromAPI(fetcher: GitHubFetch, app: MarketplaceApp, approved: MarketplaceVersion): Promise<DownloadedAsset> {
   const asset = await releaseAsset(fetcher, app.source, { tag: approved.tag, token: undefined });
   const downloaded = await downloadReleaseAsset(fetcher, asset, undefined);
   if (downloaded.sha256 !== approved.sha256) {

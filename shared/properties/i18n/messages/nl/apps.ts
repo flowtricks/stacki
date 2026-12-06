@@ -137,6 +137,9 @@ export const messages = {
   'apps.error.gitHubAnsweredReleases': 'GitHub antwoordde {status} voor de releases van {repository}.',
   'apps.error.gitHubAnsweredRepository': 'GitHub antwoordde {status} voor {repository}.',
   'apps.error.gitHubNoRelease': '{repository} heeft zo’n release niet, of dit account kan hem niet lezen.',
+  'apps.error.gitHubRateLimited': 'GitHub beperkt verzoeken vanaf dit netwerk en heeft daarom niet geantwoord voor {repository}. Probeer het later opnieuw.',
+  'apps.error.gitHubRateLimitedUntil':
+    'GitHub beperkt verzoeken vanaf dit netwerk en heeft daarom niet geantwoord voor {repository}. Probeer het opnieuw na {time}.',
   'apps.error.gitHubWrite.addTopic': 'GitHub antwoordde {status} bij het toevoegen van het topic{detail}.',
   'apps.error.gitHubWrite.createRelease': 'GitHub antwoordde {status} bij het aanmaken van de release{detail}.',
   'apps.error.gitHubWrite.createRepository': 'GitHub antwoordde {status} bij het aanmaken van de repository{detail}.',
@@ -151,6 +154,8 @@ export const messages = {
   'apps.error.gitHubWrite.uploadFile': 'GitHub antwoordde {status} bij het uploaden van een bestand{detail}.',
   'apps.error.gitHubWrite.writeCommit': 'GitHub antwoordde {status} bij het schrijven van de commit{detail}.',
   'apps.error.gitHubWrite.writeTree': 'GitHub antwoordde {status} bij het schrijven van de tree{detail}.',
+  'apps.error.hostRefused':
+    '{host} weigerde toegang tot {repository} (403). Mogelijk blokkeert een firewall, VPN of proxy {host}, of is de repository niet open voor jou.',
   'apps.error.installedElsewhere': 'Een app met de id “{id}” is al van elders geïnstalleerd. Verwijder die eerst.',
   'apps.error.makePublicStatus': 'GitHub antwoordde {status} bij het openbaar maken van {repository}.',
   'apps.error.marketplaceDigestMismatch': '{name} {version} komt niet overeen met de SHA-256 die de marktplaats heeft goedgekeurd; er is niets geïnstalleerd.',

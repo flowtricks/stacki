@@ -147,6 +147,8 @@ export const messages = {
   'apps.error.gitHubAnsweredReleases': 'GitHub ответил {status} на запрос релизов {repository}.',
   'apps.error.gitHubAnsweredRepository': 'GitHub ответил {status} на запрос {repository}.',
   'apps.error.gitHubNoRelease': 'В {repository} нет такого релиза, или эта учётная запись не может его прочитать.',
+  'apps.error.gitHubRateLimited': 'GitHub ограничивает запросы из этой сети, поэтому не ответил по {repository}. Повторите попытку позже.',
+  'apps.error.gitHubRateLimitedUntil': 'GitHub ограничивает запросы из этой сети, поэтому не ответил по {repository}. Повторите попытку после {time}.',
   'apps.error.gitHubWrite.addTopic': 'GitHub ответил {status} на запрос добавить тему{detail}.',
   'apps.error.gitHubWrite.createRelease': 'GitHub ответил {status} на запрос создать релиз{detail}.',
   'apps.error.gitHubWrite.createRepository': 'GitHub ответил {status} на запрос создать репозиторий{detail}.',
@@ -161,6 +163,8 @@ export const messages = {
   'apps.error.gitHubWrite.uploadFile': 'GitHub ответил {status} на запрос загрузить файл{detail}.',
   'apps.error.gitHubWrite.writeCommit': 'GitHub ответил {status} на запрос записать коммит{detail}.',
   'apps.error.gitHubWrite.writeTree': 'GitHub ответил {status} на запрос записать дерево{detail}.',
+  'apps.error.hostRefused':
+    '{host} отказал в доступе к {repository} (403). Возможно, {host} блокирует брандмауэр, VPN или прокси, либо репозиторий для вас закрыт.',
   'apps.error.installedElsewhere': 'Приложение с id «{id}» уже установлено из другого источника. Сначала удалите его.',
   'apps.error.makePublicStatus': 'GitHub ответил {status} при попытке сделать {repository} публичным.',
   'apps.error.marketplaceDigestMismatch': '{name} {version} не совпадает с SHA-256, одобренным маркетплейсом; ничего не установлено.',

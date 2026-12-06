@@ -63,6 +63,40 @@ marketing-site repository; this file is the contract both sides hold.
 The whole file is at most 1 MiB. Stacki refuses an index that breaks any rule: the Apps panel says the marketplace isn't available, with the reason in small print.
 A download is also refused unless the zip's manifest has the entry's `id` and the approved `version`.
 
+## How Stacki downloads an approved version
+
+The index pins each version's tag, the asset name (`source.asset`) and the SHA-256, so an install or
+an update reads the zip straight from GitHub's public download address,
+`https://github.com/{owner}/{repo}/releases/download/{tag}/{asset}` (each part one encoded path
+segment), with no credentials and **no GitHub API request**. Why: GitHub's API allows 60 requests an
+hour to everyone behind one address who is not signed in, so an office, campus, VPN or mobile-carrier
+address can use it up, and then every API request answers 403 for every app. The download address is
+not counted against that allowance. Redirects follow the same rules as every app download: HTTPS only,
+GitHub's hosts only (`github.com`, `objects.githubusercontent.com`,
+`release-assets.githubusercontent.com`), at most four hops, with a deadline. There is no stated size on
+this path, so the body is refused past `APP_LIMITS.archiveBytesMax` while it streams. Bytes whose
+SHA-256 is not the pin are refused at once ("does not match the SHA-256 the marketplace approved;
+nothing was installed"); nothing else is tried, since GitHub serves the same asset everywhere.
+
+When the download address fails (a 404, a refusal, a redirect off GitHub, a body too large, the
+network, or a tag that is not one path segment, such as `release/v1`), Stacki falls back to the API
+path it used before (`GET /repos/{owner}/{repo}/releases/tags/{tag}`, then the asset), which spends
+two API requests. If that fails too, the API path's error is the one shown. The code is
+`downloadPinnedAsset` in `electron/project/appGitHub.ts` and `downloadApprovedVersion` in
+`electron/project/appMarketplace.ts`. Apps installed from a GitHub repository rather than the
+marketplace, and any private repository read with a signed-in account's token, always use the API (the
+token goes only to `api.github.com`).
+
+What a refused download says (`apps.error.*` in `shared/properties/i18n/messages/en/apps.ts`):
+
+| GitHub's answer | Message |
+|---|---|
+| 403 with `x-ratelimit-remaining: 0`, or 429 (the rate limit) | GitHub is limiting requests from this network, so it did not answer for {repository}. Try again after {time}. (`{time}` is GitHub's reset, as `2026-11-10 15:00 UTC`; "Try again later." when GitHub gives none.) |
+| Any other 403 | {host} refused access to {repository} (403). A firewall, VPN or proxy may be blocking {host}, or the repository is not open to you. (`{host}` is `api.github.com`, `github.com` or the release CDN; never a URL, a signed query or a token.) |
+| Anything else | The status, as before ("GitHub answered 404 for {repository}'s release.", "The download answered 500."). |
+
+The same wording covers the release lookup, the asset download and a repository's releases list.
+
 ## Submitting an app
 
 1. Publish the app through GitHub releases in a **public** repository with an **MIT `LICENSE`** (see

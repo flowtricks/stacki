@@ -135,6 +135,8 @@ export const messages = {
   'apps.error.gitHubAnsweredReleases': '{repository}의 릴리스 목록에 대해 GitHub가 {status}(으)로 응답했습니다.',
   'apps.error.gitHubAnsweredRepository': '{repository}에 대해 GitHub가 {status}(으)로 응답했습니다.',
   'apps.error.gitHubNoRelease': '{repository}에 해당 릴리스가 없거나 이 계정으로 읽을 수 없습니다.',
+  'apps.error.gitHubRateLimited': 'GitHub가 이 네트워크의 요청을 제한하고 있어 {repository}에 대해 응답하지 않았습니다. 나중에 다시 시도하세요.',
+  'apps.error.gitHubRateLimitedUntil': 'GitHub가 이 네트워크의 요청을 제한하고 있어 {repository}에 대해 응답하지 않았습니다. {time} 이후에 다시 시도하세요.',
   'apps.error.gitHubWrite.addTopic': '토픽 추가 요청에 GitHub가 {status}(으)로 응답했습니다{detail}.',
   'apps.error.gitHubWrite.createRelease': '릴리스 생성 요청에 GitHub가 {status}(으)로 응답했습니다{detail}.',
   'apps.error.gitHubWrite.createRepository': '저장소 생성 요청에 GitHub가 {status}(으)로 응답했습니다{detail}.',
@@ -149,6 +151,8 @@ export const messages = {
   'apps.error.gitHubWrite.uploadFile': '파일 업로드 요청에 GitHub가 {status}(으)로 응답했습니다{detail}.',
   'apps.error.gitHubWrite.writeCommit': '커밋 쓰기 요청에 GitHub가 {status}(으)로 응답했습니다{detail}.',
   'apps.error.gitHubWrite.writeTree': '트리 쓰기 요청에 GitHub가 {status}(으)로 응답했습니다{detail}.',
+  'apps.error.hostRefused':
+    '{host}가 {repository}에 대한 접근을 거부했습니다(403). 방화벽, VPN 또는 프록시가 {host}를 차단하고 있거나 저장소가 공개되어 있지 않을 수 있습니다.',
   'apps.error.installedElsewhere': 'id가 "{id}"인 앱이 이미 다른 곳에서 설치되어 있습니다. 먼저 제거하세요.',
   'apps.error.makePublicStatus': '{repository}을(를) 공개로 전환할 때 GitHub가 {status}(으)로 응답했습니다.',
   'apps.error.marketplaceDigestMismatch': '{name} {version}이(가) 마켓플레이스에서 승인한 SHA-256과 일치하지 않아 아무것도 설치하지 않았습니다.',

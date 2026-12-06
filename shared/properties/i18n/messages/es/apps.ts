@@ -136,6 +136,9 @@ export const messages = {
   'apps.error.gitHubAnsweredReleases': 'GitHub respondió {status} para las versiones de {repository}.',
   'apps.error.gitHubAnsweredRepository': 'GitHub respondió {status} para {repository}.',
   'apps.error.gitHubNoRelease': '{repository} no tiene esa versión, o esta cuenta no puede leerla.',
+  'apps.error.gitHubRateLimited': 'GitHub está limitando las solicitudes de esta red, así que no respondió para {repository}. Inténtalo de nuevo más tarde.',
+  'apps.error.gitHubRateLimitedUntil':
+    'GitHub está limitando las solicitudes de esta red, así que no respondió para {repository}. Inténtalo de nuevo después de {time}.',
   'apps.error.gitHubWrite.addTopic': 'GitHub respondió {status} al pedirle añadir el tema{detail}.', // review
   'apps.error.gitHubWrite.createRelease': 'GitHub respondió {status} al pedirle crear la versión{detail}.', // review
   'apps.error.gitHubWrite.createRepository': 'GitHub respondió {status} al pedirle crear el repositorio{detail}.', // review
@@ -150,6 +153,8 @@ export const messages = {
   'apps.error.gitHubWrite.uploadFile': 'GitHub respondió {status} al pedirle subir un archivo{detail}.', // review
   'apps.error.gitHubWrite.writeCommit': 'GitHub respondió {status} al pedirle escribir el commit{detail}.', // review
   'apps.error.gitHubWrite.writeTree': 'GitHub respondió {status} al pedirle escribir el árbol{detail}.', // review
+  'apps.error.hostRefused':
+    '{host} rechazó el acceso a {repository} (403). Puede que un firewall, una VPN o un proxy esté bloqueando {host}, o que el repositorio no esté abierto para ti.',
   'apps.error.installedElsewhere': 'Ya hay una app con el id «{id}» instalada desde otro origen. Elimínala primero.',
   'apps.error.makePublicStatus': 'GitHub respondió {status} al hacer público {repository}.',
   'apps.error.marketplaceDigestMismatch': '{name} {version} no coincide con el SHA-256 que aprobó el marketplace; no se instaló nada.',

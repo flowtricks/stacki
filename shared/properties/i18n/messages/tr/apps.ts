@@ -136,6 +136,9 @@ export const messages = {
   'apps.error.gitHubAnsweredReleases': 'GitHub {repository} deposunun sürümleri için {status} yanıtı verdi.',
   'apps.error.gitHubAnsweredRepository': 'GitHub {repository} için {status} yanıtı verdi.',
   'apps.error.gitHubNoRelease': '{repository} deposunda böyle bir sürüm yok veya bu hesap onu okuyamıyor.',
+  'apps.error.gitHubRateLimited': 'GitHub bu ağdan gelen istekleri sınırlıyor, bu yüzden {repository} için yanıt vermedi. Daha sonra tekrar deneyin.',
+  'apps.error.gitHubRateLimitedUntil':
+    'GitHub bu ağdan gelen istekleri sınırlıyor, bu yüzden {repository} için yanıt vermedi. {time} sonrasında tekrar deneyin.',
   'apps.error.gitHubWrite.addTopic': 'GitHub, konu eklenmesi istendiğinde {status} yanıtı verdi{detail}.',
   'apps.error.gitHubWrite.createRelease': 'GitHub, sürüm oluşturulması istendiğinde {status} yanıtı verdi{detail}.',
   'apps.error.gitHubWrite.createRepository': 'GitHub, depo oluşturulması istendiğinde {status} yanıtı verdi{detail}.',
@@ -150,6 +153,8 @@ export const messages = {
   'apps.error.gitHubWrite.uploadFile': 'GitHub, bir dosyanın yüklenmesi istendiğinde {status} yanıtı verdi{detail}.',
   'apps.error.gitHubWrite.writeCommit': 'GitHub, commit’in yazılması istendiğinde {status} yanıtı verdi{detail}.',
   'apps.error.gitHubWrite.writeTree': 'GitHub, ağacın yazılması istendiğinde {status} yanıtı verdi{detail}.',
+  'apps.error.hostRefused':
+    '{host}, {repository} erişimini reddetti (403). Bir güvenlik duvarı, VPN veya proxy {host} adresini engelliyor olabilir ya da depo size açık değil.',
   'apps.error.installedElsewhere': '"{id}" kimlikli bir uygulama zaten başka bir yerden yüklü. Önce onu kaldırın.',
   'apps.error.makePublicStatus': 'GitHub, {repository} herkese açık yapılırken {status} yanıtı verdi.',
   'apps.error.marketplaceDigestMismatch': '{name} {version}, marketplace’in onayladığı SHA-256 ile eşleşmiyor; hiçbir şey yüklenmedi.',

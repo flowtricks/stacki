@@ -136,6 +136,10 @@ export const messages = {
   'apps.error.gitHubAnsweredReleases': '{repository} की रिलीज़ के लिए GitHub ने {status} लौटाया।',
   'apps.error.gitHubAnsweredRepository': '{repository} के लिए GitHub ने {status} लौटाया।',
   'apps.error.gitHubNoRelease': '{repository} में ऐसी कोई रिलीज़ नहीं है, या यह खाता उसे पढ़ नहीं सकता।',
+  'apps.error.gitHubRateLimited':
+    'GitHub इस नेटवर्क से आने वाले अनुरोधों को सीमित कर रहा है, इसलिए उसने {repository} के लिए जवाब नहीं दिया। बाद में फिर कोशिश करें।',
+  'apps.error.gitHubRateLimitedUntil':
+    'GitHub इस नेटवर्क से आने वाले अनुरोधों को सीमित कर रहा है, इसलिए उसने {repository} के लिए जवाब नहीं दिया। {time} के बाद फिर कोशिश करें।',
   'apps.error.gitHubWrite.addTopic': 'टॉपिक जोड़ने पर GitHub ने {status} लौटाया{detail}।',
   'apps.error.gitHubWrite.createRelease': 'रिलीज़ बनाने पर GitHub ने {status} लौटाया{detail}।',
   'apps.error.gitHubWrite.createRepository': 'रिपॉज़िटरी बनाने पर GitHub ने {status} लौटाया{detail}।',
@@ -150,6 +154,8 @@ export const messages = {
   'apps.error.gitHubWrite.uploadFile': 'फ़ाइल अपलोड करने पर GitHub ने {status} लौटाया{detail}।',
   'apps.error.gitHubWrite.writeCommit': 'कमिट लिखने पर GitHub ने {status} लौटाया{detail}।',
   'apps.error.gitHubWrite.writeTree': 'ट्री लिखने पर GitHub ने {status} लौटाया{detail}।',
+  'apps.error.hostRefused':
+    '{host} ने {repository} तक पहुँच देने से मना कर दिया (403)। हो सकता है कोई फ़ायरवॉल, VPN या प्रॉक्सी {host} को रोक रहा हो, या रिपॉज़िटरी आपके लिए खुली न हो।',
   'apps.error.installedElsewhere': 'id "{id}" वाला ऐप कहीं और से पहले ही इंस्टॉल है। पहले उसे हटाएँ।',
   'apps.error.makePublicStatus': '{repository} को सार्वजनिक करने पर GitHub ने {status} लौटाया।',
   'apps.error.marketplaceDigestMismatch': '{name} {version} मार्केटप्लेस द्वारा स्वीकृत SHA-256 से मेल नहीं खाता; कुछ इंस्टॉल नहीं हुआ।',

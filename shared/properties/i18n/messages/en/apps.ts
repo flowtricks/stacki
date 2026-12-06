@@ -136,6 +136,8 @@ export const messages = {
   'apps.error.gitHubAnsweredReleases': "GitHub answered {status} for {repository}'s releases.",
   'apps.error.gitHubAnsweredRepository': 'GitHub answered {status} for {repository}.',
   'apps.error.gitHubNoRelease': '{repository} has no such release, or this account cannot read it.',
+  'apps.error.gitHubRateLimited': 'GitHub is limiting requests from this network, so it did not answer for {repository}. Try again later.',
+  'apps.error.gitHubRateLimitedUntil': 'GitHub is limiting requests from this network, so it did not answer for {repository}. Try again after {time}.',
   'apps.error.gitHubWrite.addTopic': 'GitHub answered {status} when asked to add the topic{detail}.',
   'apps.error.gitHubWrite.createRelease': 'GitHub answered {status} when asked to create the release{detail}.',
   'apps.error.gitHubWrite.createRepository': 'GitHub answered {status} when asked to create the repository{detail}.',
@@ -150,6 +152,8 @@ export const messages = {
   'apps.error.gitHubWrite.uploadFile': 'GitHub answered {status} when asked to upload a file{detail}.',
   'apps.error.gitHubWrite.writeCommit': 'GitHub answered {status} when asked to write the commit{detail}.',
   'apps.error.gitHubWrite.writeTree': 'GitHub answered {status} when asked to write the tree{detail}.',
+  'apps.error.hostRefused':
+    '{host} refused access to {repository} (403). A firewall, VPN or proxy may be blocking {host}, or the repository is not open to you.',
   'apps.error.installedElsewhere': 'An app with the id "{id}" is already installed from elsewhere. Remove it first.',
   'apps.error.makePublicStatus': 'GitHub answered {status} when making {repository} public.',
   'apps.error.marketplaceDigestMismatch': '{name} {version} does not match the SHA-256 the marketplace approved; nothing was installed.',
