@@ -763,6 +763,10 @@ export const messages = {
   'ai.signIn.expired': 'Votre session a expiré. Reconnectez-vous pour continuer à discuter.',
   'ai.signIn.reopen': 'Rien ne s’est ouvert ? Rouvrir la page',
   'ai.signIn.retryMessage': 'Renvoyer le message',
+  'ai.signIn.terminal.check': 'Vérifier à nouveau',
+  'ai.signIn.terminal.open': 'Se connecter dans le terminal',
+  'ai.signIn.terminal.text':
+    '{agent} demande quel fournisseur de modèles utiliser, vous vous connectez donc depuis le terminal. Suivez les étapes qui s’y affichent, puis vérifiez à nouveau.',
   'ai.signIn.title': 'Connectez-vous à {agent}',
   'ai.signIn.toStart': 'Connectez-vous pour commencer à discuter.',
   'ai.signIn.needsSubscription': 'Stacki a besoin d’une connexion avec un abonnement Claude.',

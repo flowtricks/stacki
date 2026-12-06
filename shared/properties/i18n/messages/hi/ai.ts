@@ -759,6 +759,10 @@ export const messages = {
   'ai.signIn.expired': 'आपके सत्र की अवधि समाप्त हो गई। चैट जारी रखने के लिए फिर साइन इन करें।',
   'ai.signIn.reopen': 'नहीं खुला? पेज फिर खोलें',
   'ai.signIn.retryMessage': 'संदेश फिर आज़माएँ',
+  'ai.signIn.terminal.check': 'फिर से जाँचें',
+  'ai.signIn.terminal.open': 'टर्मिनल में साइन इन करें',
+  'ai.signIn.terminal.text':
+    '{agent} पूछता है कि किस मॉडल प्रदाता का उपयोग करना है, इसलिए आप टर्मिनल से साइन इन करते हैं। वहाँ दिए चरणों का पालन करें, फिर दोबारा जाँचें।',
   'ai.signIn.title': '{agent} में साइन इन करें',
   'ai.signIn.toStart': 'चैट शुरू करने के लिए साइन इन करें।',
   'ai.signIn.needsSubscription': 'Stacki को Claude सदस्यता से साइन इन चाहिए।',

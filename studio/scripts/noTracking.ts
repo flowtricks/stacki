@@ -83,6 +83,7 @@ const CLIENT_HOSTS_ALLOWED: Readonly<Record<string, string>> = {
   'my.netscape.com': 'The RSS 0.90 namespace identifier the feed reader matches (feedXml.ts); never fetched.',
   'mths.be': 'A licence notice on the bundled cssesc package.',
   'oauth2.googleapis.com': "Google's token endpoint for the Google connection, used only after someone connects Google.",
+  'opencode.ai': "OpenCode's install page, opened in the browser from the AI panel's setup step (agentIds.ts); Studio never fetches it.",
   'purl.org': 'The RSS 1.0, Dublin Core and content namespace identifiers the feed reader matches (feedXml.ts); never fetched.',
   'reactjs.org': "React's error decoder link, shown only in error text.",
   'schema.org':

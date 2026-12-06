@@ -821,6 +821,10 @@ export const messages = {
   'ai.signIn.expired': 'Сеанс истёк. Войдите снова, чтобы продолжить общение.',
   'ai.signIn.reopen': 'Не открылась? Открыть страницу снова',
   'ai.signIn.retryMessage': 'Повторить сообщение',
+  'ai.signIn.terminal.check': 'Проверить снова',
+  'ai.signIn.terminal.open': 'Войти в терминале',
+  'ai.signIn.terminal.text':
+    '{agent} спрашивает, какого провайдера моделей использовать, поэтому вход выполняется в терминале. Выполните шаги там, затем проверьте снова.',
   'ai.signIn.title': 'Войти в {agent}',
   'ai.signIn.toStart': 'Войдите, чтобы начать общение.',
   'ai.signIn.needsSubscription': 'Для Stacki нужен вход с подпиской Claude.',

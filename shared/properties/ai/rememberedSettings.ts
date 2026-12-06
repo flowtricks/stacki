@@ -22,7 +22,7 @@ export interface RememberedSetting {
 export type RememberedSettings = Readonly<Record<AgentId, readonly RememberedSetting[]>>;
 
 /** Nothing remembered: every agent starts from its own defaults. */
-export const NO_REMEMBERED_SETTINGS: RememberedSettings = { claude: [], codex: [], gemini: [], antigravity: [] };
+export const NO_REMEMBERED_SETTINGS: RememberedSettings = { claude: [], codex: [], gemini: [], antigravity: [], opencode: [] };
 
 /** What a change to the remembered set does: remember one choice, or forget the agent's whole set. */
 export type RememberAction = { readonly kind: 'set'; readonly option: string; readonly value: string } | { readonly kind: 'reset' };
@@ -53,7 +53,7 @@ function parseAgentSettings(input: unknown): readonly RememberedSetting[] {
 }
 
 /**
- * The remembered set as the wire carries it (`{ claude: [...], codex: [...], gemini: [...], antigravity: [...] }`). Total: anything that is not the
+ * The remembered set as the wire carries it (`{ claude: [...], codex: [...], gemini: [...], antigravity: [...], opencode: [...] }`). Total: anything that is not the
  * expected shape reads as "nothing remembered" for the part that is damaged, so a damaged reply never stops the
  * panel and a damaged entry loses only itself.
  */
@@ -66,6 +66,7 @@ export function parseRememberedSettings(input: unknown): RememberedSettings {
     codex: parseAgentSettings(Reflect.get(input, 'codex')),
     gemini: parseAgentSettings(Reflect.get(input, 'gemini')),
     antigravity: parseAgentSettings(Reflect.get(input, 'antigravity')),
+    opencode: parseAgentSettings(Reflect.get(input, 'opencode')),
   };
   assert(
     AGENT_IDS.every((agent) => parsed[agent].length <= AI_LIMITS.configOptionsMax),

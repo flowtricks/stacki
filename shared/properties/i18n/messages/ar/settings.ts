@@ -337,7 +337,7 @@ export const messages = {
   'settings.cms.payload.test': 'اختبار الاتصال',
   'settings.cms.payload.testing': 'جارٍ الاختبار…',
   'settings.editor.ai.askBeforeTrust.info':
-    'إيقاف: يتيح فتح دردشة AI في مشروع لـ Claude وCodex العمل هناك، ويُتذكَّر ذلك. يشغّل الوكلاء أيضًا خطافات المشروع وخوادم .mcp.json.',
+    'إيقاف: يتيح فتح دردشة AI في مشروع لوكلاء AI الخاصين بك العمل هناك، ويُتذكَّر ذلك. يشغّل الوكلاء أيضًا خطافات المشروع وخوادم .mcp.json.',
   'settings.editor.ai.askBeforeTrust.label': 'اسألني قبل السماح للوكلاء في مشروع جديد',
   'settings.editor.ai.reviewChanges.info': 'إيقاف: تُطبَّق تعديلات AI فورًا وتُظهر “تم التطبيق” مع تراجع. تشغيل: ينتظر كل ملف معدّل «إبقاء» أو «تراجع».',
   'settings.editor.ai.reviewChanges.label': 'اسألني قبل إبقاء تغييرات AI',

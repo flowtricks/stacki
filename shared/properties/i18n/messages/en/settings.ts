@@ -273,7 +273,7 @@ export const messages = {
   'settings.cms.payload.test': 'Test connection',
   'settings.cms.payload.testing': 'Testing…',
   'settings.editor.ai.askBeforeTrust.info':
-    'Off: opening AI chat in a project lets Claude and Codex work there, remembered. Agents also run the project’s hooks and .mcp.json servers.',
+    'Off: opening AI chat in a project lets your AI agents work there, remembered. Agents also run the project’s hooks and .mcp.json servers.',
   'settings.editor.ai.askBeforeTrust.label': 'Ask before allowing agents in a new project',
   'settings.editor.ai.reviewChanges.info': 'Off: AI edits apply at once and show “Applied”, with Undo. On: each changed file waits for Keep or Undo.',
   'settings.editor.ai.reviewChanges.label': 'Ask me to keep AI changes',

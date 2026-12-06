@@ -286,7 +286,7 @@ export const messages = {
   'settings.cms.payload.test': 'Verbindung testen',
   'settings.cms.payload.testing': 'Wird getestet…',
   'settings.editor.ai.askBeforeTrust.info':
-    'Aus: Wer den KI-Chat in einem Projekt öffnet, lässt Claude und Codex dort arbeiten; das wird gemerkt. Agenten führen auch die Hooks und .mcp.json-Server des Projekts aus.',
+    'Aus: Wer den KI-Chat in einem Projekt öffnet, lässt die KI-Agenten dort arbeiten; das wird gemerkt. Agenten führen auch die Hooks und .mcp.json-Server des Projekts aus.',
   'settings.editor.ai.askBeforeTrust.label': 'Nachfragen, bevor Agenten in einem neuen Projekt erlaubt werden',
   'settings.editor.ai.reviewChanges.info':
     'Aus: KI-Änderungen werden sofort angewendet und zeigen „Angewendet“, mit Zurücksetzen. An: Jede geänderte Datei wartet auf Behalten oder Zurücksetzen.',

@@ -282,7 +282,7 @@ export const messages = {
   'settings.cms.payload.test': '接続をテスト',
   'settings.cms.payload.testing': 'テスト中…',
   'settings.editor.ai.askBeforeTrust.info':
-    'オフ：プロジェクトでAIチャットを開くと、ClaudeとCodexがそこで作業できるようになり、この設定は記憶されます。エージェントはプロジェクトのフックと.mcp.jsonのサーバーも実行します。',
+    'オフ：プロジェクトでAIチャットを開くと、お使いのAIエージェントがそこで作業できるようになり、この設定は記憶されます。エージェントはプロジェクトのフックと.mcp.jsonのサーバーも実行します。',
   'settings.editor.ai.askBeforeTrust.label': '新しいプロジェクトでエージェントを許可する前に確認',
   'settings.editor.ai.reviewChanges.info':
     'オフ：AIの編集はすぐに適用され、「適用済み」と表示されて取り消しもできます。オン：変更された各ファイルは「保持」または「取り消し」を待ちます。',

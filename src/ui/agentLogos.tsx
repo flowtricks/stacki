@@ -7,12 +7,12 @@
 //   https://www.anthropic.com/press-kit (Anthropic logos / Claude logos / 3 Claude Spark / SVG).
 // - Codex: the OpenAI mark as OpenAI's own Codex documentation shows it in its header,
 //   https://developers.openai.com/codex (openai.com/brand refused automated download).
-// - Gemini and Antigravity: the Central icon system's own brand glyphs (central/centralGeometry.tsx), monochrome
+// - Gemini, Antigravity and OpenCode: the Central icon system's own brand glyphs (central/centralGeometry.tsx), monochrome
 //   in the text colour like the OpenAI mark.
 import type { ReactNode } from 'react';
 import type { AgentId } from '../../shared/properties/ai/agentIds';
 import { centralIcon } from './central/CentralIcon';
-import { antigravity as centralAntigravity, gemini as centralGemini } from './central/centralGeometry';
+import { antigravity as centralAntigravity, gemini as centralGemini, opencode as centralOpenCode } from './central/centralGeometry';
 import type { IconProps } from './IconBase';
 
 const CLAUDE_SPARK_PATH =
@@ -41,6 +41,9 @@ export const GeminiLogo = /* @__PURE__ */ centralIcon(centralGemini);
 /** Antigravity's arch, from the Central icon set. */
 export const AntigravityLogo = /* @__PURE__ */ centralIcon(centralAntigravity);
 
+/** OpenCode's frame, from the Central icon set. */
+export const OpenCodeLogo = /* @__PURE__ */ centralIcon(centralOpenCode);
+
 /**
  * The mark of any agent, for every place that names a chat's provider. One switch, so a new agent is a compile
  * error here and nowhere else draws the wrong mark. `monochrome` is the class a single-colour mark takes, so it reads in
@@ -56,6 +59,8 @@ export function AgentMark({ agent, size, monochrome }: { readonly agent: AgentId
       return <GeminiLogo size={size} {...(monochrome === undefined ? {} : { className: monochrome })} />;
     case 'antigravity':
       return <AntigravityLogo size={size} {...(monochrome === undefined ? {} : { className: monochrome })} />;
+    case 'opencode':
+      return <OpenCodeLogo size={size} {...(monochrome === undefined ? {} : { className: monochrome })} />;
     default: {
       const exhaustive: never = agent;
       return exhaustive;

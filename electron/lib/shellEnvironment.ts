@@ -75,6 +75,8 @@ export function buildShellEnv(): Record<string, string | undefined> {
     home && path.join(home, '.asdf', 'shims'),
     home && path.join(home, '.npm-global', 'bin'),
     home && path.join(home, '.local', 'bin'),
+    // OpenCode's own installer (https://opencode.ai/v2/install) puts it here.
+    home && path.join(home, '.opencode', 'bin'),
     home && path.join(home, 'bin'),
   ].filter(Boolean);
 

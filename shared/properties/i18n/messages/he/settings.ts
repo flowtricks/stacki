@@ -272,7 +272,7 @@ export const messages = {
   'settings.cms.payload.test': 'בדיקת החיבור',
   'settings.cms.payload.testing': 'בודק…',
   'settings.editor.ai.askBeforeTrust.info':
-    'כבוי: פתיחת צ׳אט AI בפרויקט מאפשרת ל־Claude ול־Codex לעבוד בו, וזה נזכר. הסוכנים מריצים גם את ה־hooks של הפרויקט ואת שרתי .mcp.json.',
+    'כבוי: פתיחת צ׳אט AI בפרויקט מאפשרת לסוכני ה-AI שלך לעבוד בו, וזה נזכר. הסוכנים מריצים גם את ה־hooks של הפרויקט ואת שרתי .mcp.json.',
   'settings.editor.ai.askBeforeTrust.label': 'לשאול לפני שמאפשרים לסוכנים לעבוד בפרויקט חדש',
   'settings.editor.ai.reviewChanges.info': 'כבוי: שינויי AI חלים מיד ומוצגים כ־“Applied”, עם ביטול. פועל: כל קובץ ששונה ממתין ל־Keep או לביטול.',
   'settings.editor.ai.reviewChanges.label': 'לשאול אותי אם לשמור שינויי AI',

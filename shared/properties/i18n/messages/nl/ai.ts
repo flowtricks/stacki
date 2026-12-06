@@ -761,6 +761,10 @@ export const messages = {
   'ai.signIn.expired': 'Je sessie is verlopen. Meld je opnieuw aan om te blijven chatten.',
   'ai.signIn.reopen': 'Niet geopend? Open de pagina opnieuw',
   'ai.signIn.retryMessage': 'Bericht opnieuw proberen',
+  'ai.signIn.terminal.check': 'Opnieuw controleren',
+  'ai.signIn.terminal.open': 'Aanmelden in de terminal',
+  'ai.signIn.terminal.text':
+    '{agent} vraagt welke modelaanbieder je wilt gebruiken, dus je meldt je aan via de terminal. Volg daar de stappen en controleer daarna opnieuw.',
   'ai.signIn.title': 'Aanmelden bij {agent}',
   'ai.signIn.toStart': 'Meld je aan om te chatten.',
   'ai.signIn.needsSubscription': 'Stacki heeft een aanmelding met een Claude-abonnement nodig.',

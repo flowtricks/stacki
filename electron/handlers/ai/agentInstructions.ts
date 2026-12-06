@@ -1,9 +1,11 @@
 // Which project instruction files each agent reads, and how Stacki points Gemini CLI at AGENTS.md.
 //
-// Claude Code reads CLAUDE.md (a project's CLAUDE.md usually says `@AGENTS.md`), Codex reads AGENTS.md, and
-// Antigravity CLI reads both AGENTS.md and GEMINI.md (https://antigravity.google/docs/cli/gcli-migration/). Gemini
-// CLI reads only GEMINI.md unless its `context.fileName` setting names more (docs/reference/configuration.md,
-// v0.72.0), so a project that keeps its rules in AGENTS.md would reach every agent but Gemini.
+// Claude Code reads CLAUDE.md (a project's CLAUDE.md usually says `@AGENTS.md`), Codex reads AGENTS.md, Antigravity
+// CLI reads both AGENTS.md and GEMINI.md (https://antigravity.google/docs/cli/gcli-migration/), and OpenCode reads
+// AGENTS.md, falling back to CLAUDE.md (https://opencode.ai/docs/instructions/): none of them needs a file from
+// Stacki. Gemini CLI reads only GEMINI.md unless its `context.fileName` setting names more
+// (docs/reference/configuration.md, v0.72.0), so a project that keeps its rules in AGENTS.md would reach every agent
+// but Gemini.
 //
 // How it is mapped without writing into the person's project or their own settings: Gemini CLI reads a "system
 // defaults" file, the lowest layer of its settings (below the person's user and project settings), from the path

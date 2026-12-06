@@ -313,7 +313,7 @@ export const messages = {
   'settings.cms.payload.test': 'Testuj połączenie',
   'settings.cms.payload.testing': 'Testowanie…',
   'settings.editor.ai.askBeforeTrust.info':
-    'Wyłączone: otwarcie czatu AI w projekcie pozwala Claude i Codex tam pracować, z zapamiętaniem. Agenci uruchamiają też hooki projektu i serwery z .mcp.json.',
+    'Wyłączone: otwarcie czatu AI w projekcie pozwala twoim agentom AI tam pracować, z zapamiętaniem. Agenci uruchamiają też hooki projektu i serwery z .mcp.json.',
   'settings.editor.ai.askBeforeTrust.label': 'Pytaj przed zezwoleniem agentom w nowym projekcie',
   'settings.editor.ai.reviewChanges.info':
     'Wyłączone: zmiany AI są stosowane od razu i pokazują „Zastosowano” z opcją Cofnij. Włączone: każdy zmieniony plik czeka na Zachowaj lub Cofnij.',

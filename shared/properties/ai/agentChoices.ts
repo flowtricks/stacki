@@ -40,6 +40,7 @@ export const AGENT_CHOICE_SUPPORT: Readonly<Record<AgentId, 'session-option' | '
   // Their definitions are not modelled (agentIds.ts, DEFINITION_PROVIDERS), so there is nothing to choose.
   gemini: 'unsupported',
   antigravity: 'unsupported',
+  opencode: 'unsupported',
 };
 
 export interface AgentChoice {

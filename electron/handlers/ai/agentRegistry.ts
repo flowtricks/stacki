@@ -5,11 +5,11 @@
 //
 // Two ways an agent is started (`agentLaunch`):
 // - `adapter` (Claude, Codex): Stacki runs a pinned npm adapter as Node, and the adapter runs the person's CLI.
-// - `native` (Gemini, Antigravity): the person's CLI is the ACP agent (`gemini --acp`, `agy acp`), so Stacki starts
-//   it directly and installs nothing. Why no pinned copy: Gemini CLI and Antigravity CLI keep their own sign-in and
-//   update themselves, as Claude Code and Codex do; Antigravity is a proprietary native binary whose terms allow
-//   driving it over ACP but not redistributing it; and a second, Stacki-installed Gemini CLI (~99 MB) would be a
-//   copy the person never signed in to.
+// - `native` (Gemini, Antigravity, OpenCode): the person's CLI is the ACP agent (`gemini --acp`, `agy acp`,
+//   `opencode acp`), so Stacki starts it directly and installs nothing. Why no pinned copy: these CLIs keep their own
+//   sign-in and update themselves, as Claude Code and Codex do; Antigravity is a proprietary native binary whose terms
+//   allow driving it over ACP but not redistributing it; and a second, Stacki-installed Gemini CLI (~99 MB) or
+//   OpenCode would be a copy the person never signed in to.
 //
 // Each adapter is pinned: an exact version, the lockfile Stacki ships for it
 // (resources/agents/, every tarball's integrity inside), the lockfile's SHA-256
@@ -93,8 +93,8 @@ export interface NativeSpec {
   readonly args: readonly string[];
   /**
    * Whether each session is given the project's `.mcp.json` servers (shared/properties/mcpAcp.ts). Claude Code reads
-   * `.mcp.json` itself; Gemini CLI does not, but takes the servers a session names. Antigravity documents neither,
-   * so it is given none and keeps reading its own `.agents/mcp_config.json`.
+   * `.mcp.json` itself; Gemini CLI and OpenCode do not, but take the servers a session names. Antigravity documents
+   * neither, so it is given none and keeps reading its own `.agents/mcp_config.json`.
    */
   readonly sessionMcpServers: boolean;
   /** The mode a new chat starts in: the one that asks before every edit and command. */
@@ -106,6 +106,11 @@ export const NATIVE_AGENTS: Readonly<Record<NativeAgentId, NativeSpec>> = {
   gemini: { agent: 'gemini', args: ['--acp'], askMode: 'default', sessionMcpServers: true },
   // https://antigravity.google/docs/ide/extensions/acp/: `agy acp` serves ACP version 1 on stdio.
   antigravity: { agent: 'antigravity', args: ['acp'], askMode: 'default', sessionMcpServers: false },
+  // https://opencode.ai/docs/acp/: `opencode acp` serves ACP on stdio and takes stdio and HTTP MCP servers on
+  // `session/new` (not SSE; the plan in mcpAcp.ts follows the capabilities it reports). Its modes are its agents,
+  // `build` (the default, which edits) and `plan` (which does not); what asks first is its own `permission` setting,
+  // not a mode, so the mode a new chat starts in is OpenCode's own default.
+  opencode: { agent: 'opencode', args: ['acp'], askMode: 'build', sessionMcpServers: true },
 };
 
 export type AgentLaunch = { readonly kind: 'adapter'; readonly spec: AdapterSpec } | { readonly kind: 'native'; readonly spec: NativeSpec };
@@ -118,6 +123,7 @@ export function agentLaunch(agent: AgentId): AgentLaunch {
       return { kind: 'adapter', spec: ADAPTERS[agent] };
     case 'gemini':
     case 'antigravity':
+    case 'opencode':
       return { kind: 'native', spec: NATIVE_AGENTS[agent] };
     default: {
       const exhaustive: never = agent;
@@ -350,8 +356,10 @@ export const FALLBACK_OPTIONS: Readonly<Record<AgentId, readonly ChatOption[]>> 
       ],
     },
   ],
-  // Gemini and Antigravity: nothing until the agent reports its own. Their model lists depend on the account (Code
-  // Assist, a key, a Google AI plan), so any list written here could offer a model the person cannot run.
+  // Gemini, Antigravity and OpenCode: nothing until the agent reports its own. Their model lists depend on the account
+  // (Code Assist, a key, a Google AI plan, the providers OpenCode is connected to), so any list written here could
+  // offer a model the person cannot run.
   gemini: [],
   antigravity: [],
+  opencode: [],
 };

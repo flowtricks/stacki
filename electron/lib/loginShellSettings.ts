@@ -93,6 +93,29 @@ export const SIGN_IN_SETTINGS: Readonly<Record<AgentId, readonly string[]>> = {
   // Antigravity CLI: a Gemini key (with `modelProvider: "gemini"` in its settings) or Google Cloud's own credentials
   // (https://antigravity.google/docs/cli/reference). Its account sign-in is in the system keychain, not a variable.
   antigravity: ['GEMINI_API_KEY', 'GOOGLE_CLOUD_PROJECT', 'GOOGLE_CLOUD_LOCATION', 'GOOGLE_APPLICATION_CREDENTIALS', ...PROXY_NAMES],
+  // OpenCode reads a provider's variable from the process it runs in (https://opencode.ai/docs/cli/providers/, the
+  // "Environment" method, and /docs/providers/): the documented ones, the two keys its own examples use, the Bedrock
+  // key pair beside the documented key id, and its switch for free models (/docs/models/). A provider configured to
+  // read some other variable cannot be listed here.
+  opencode: [
+    'ANTHROPIC_API_KEY',
+    'OPENAI_API_KEY',
+    'OPENROUTER_API_KEY',
+    'AWS_BEARER_TOKEN_BEDROCK',
+    'AWS_PROFILE',
+    'AWS_ACCESS_KEY_ID',
+    'AWS_SECRET_ACCESS_KEY',
+    'AWS_REGION',
+    'AWS_DEFAULT_REGION',
+    'GOOGLE_APPLICATION_CREDENTIALS',
+    'GOOGLE_VERTEX_PROJECT',
+    'GOOGLE_CLOUD_PROJECT',
+    'GOOGLE_VERTEX_LOCATION',
+    'GOOGLE_CLOUD_LOCATION',
+    'AZURE_RESOURCE_NAME',
+    'OPENCODE_DISABLE_FREE_MODELS',
+    ...PROXY_NAMES,
+  ],
 };
 
 /** Every name any agent may take: what is kept from the shell's answer. Everything else is dropped as it is read. */

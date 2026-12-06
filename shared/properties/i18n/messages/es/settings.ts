@@ -282,7 +282,7 @@ export const messages = {
   'settings.cms.payload.test': 'Probar conexión',
   'settings.cms.payload.testing': 'Probando…',
   'settings.editor.ai.askBeforeTrust.info':
-    'Desactivado: abrir el chat de IA en un proyecto deja que Claude y Codex trabajen ahí, y se recuerda. Los agentes también ejecutan los hooks y servidores .mcp.json del proyecto.',
+    'Desactivado: abrir el chat de IA en un proyecto deja que tus agentes de IA trabajen ahí, y se recuerda. Los agentes también ejecutan los hooks y servidores .mcp.json del proyecto.',
   'settings.editor.ai.askBeforeTrust.label': 'Preguntar antes de permitir agentes en un proyecto nuevo',
   'settings.editor.ai.reviewChanges.info':
     'Desactivado: los cambios de IA se aplican al instante y muestran «Aplicado», con Deshacer. Activado: cada archivo espera Conservar o Deshacer.',

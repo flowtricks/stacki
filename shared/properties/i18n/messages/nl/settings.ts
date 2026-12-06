@@ -281,7 +281,7 @@ export const messages = {
   'settings.cms.payload.test': 'Verbinding testen',
   'settings.cms.payload.testing': 'Testen…',
   'settings.editor.ai.askBeforeTrust.info':
-    'Uit: als je de AI-chat in een project opent, kunnen Claude en Codex daar werken, onthouden. Agents voeren ook de hooks en .mcp.json-servers van het project uit.',
+    'Uit: als je de AI-chat in een project opent, kunnen je AI-agents daar werken, onthouden. Agents voeren ook de hooks en .mcp.json-servers van het project uit.',
   'settings.editor.ai.askBeforeTrust.label': 'Vragen voordat agents in een nieuw project worden toegestaan',
   'settings.editor.ai.reviewChanges.info':
     'Uit: AI-bewerkingen worden direct toegepast en tonen “Toegepast”, met Ongedaan maken. Aan: elk gewijzigd bestand wacht op Behouden of Ongedaan maken.',

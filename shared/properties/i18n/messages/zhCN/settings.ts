@@ -265,8 +265,7 @@ export const messages = {
   'settings.cms.payload.status.unchecked': '尚未检查',
   'settings.cms.payload.test': '测试连接',
   'settings.cms.payload.testing': '正在测试…',
-  'settings.editor.ai.askBeforeTrust.info':
-    '关闭时：在项目中打开 AI 聊天即允许 Claude 和 Codex 在其中工作，并会记住。代理还会运行项目的钩子和 .mcp.json 服务器。',
+  'settings.editor.ai.askBeforeTrust.info': '关闭时：在项目中打开 AI 聊天即允许你的 AI 代理在其中工作，并会记住。代理还会运行项目的钩子和 .mcp.json 服务器。',
   'settings.editor.ai.askBeforeTrust.label': '在新项目中允许代理前先询问',
   'settings.editor.ai.reviewChanges.info': '关闭时：AI 编辑立即生效并显示“已应用”，可撤销。开启时：每个更改的文件都等待“保留”或“撤销”。',
   'settings.editor.ai.reviewChanges.label': '询问是否保留 AI 更改',

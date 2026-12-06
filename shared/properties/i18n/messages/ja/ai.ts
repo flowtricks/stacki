@@ -729,6 +729,10 @@ export const messages = {
   'ai.signIn.expired': 'セッションの有効期限が切れました。チャットを続けるにはもう一度サインインしてください。',
   'ai.signIn.reopen': '開きませんでしたか？ページをもう一度開く',
   'ai.signIn.retryMessage': 'メッセージを再試行',
+  'ai.signIn.terminal.check': 'もう一度確認',
+  'ai.signIn.terminal.open': 'ターミナルでサインイン',
+  'ai.signIn.terminal.text':
+    '{agent} が使用するモデルプロバイダーを尋ねるため、ターミナルからサインインします。ターミナルの手順に従ってから、もう一度確認してください。',
   'ai.signIn.title': '{agent} にサインイン',
   'ai.signIn.toStart': 'チャットを始めるにはサインインしてください。',
   'ai.signIn.needsSubscription': 'Stacki には Claude のサブスクリプションでのサインインが必要です。',

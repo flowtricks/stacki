@@ -759,6 +759,10 @@ export const messages = {
   'ai.signIn.expired': 'Tu sesión caducó. Inicia sesión de nuevo para seguir chateando.',
   'ai.signIn.reopen': '¿No se abrió? Abre la página de nuevo',
   'ai.signIn.retryMessage': 'Reenviar mensaje',
+  'ai.signIn.terminal.check': 'Comprobar de nuevo',
+  'ai.signIn.terminal.open': 'Iniciar sesión en el terminal',
+  'ai.signIn.terminal.text':
+    '{agent} pregunta qué proveedor de modelos usar, así que inicias sesión desde el terminal. Sigue los pasos allí y vuelve a comprobar.',
   'ai.signIn.title': 'Inicia sesión en {agent}',
   'ai.signIn.toStart': 'Inicia sesión para empezar a chatear.',
   'ai.signIn.needsSubscription': 'Stacki necesita que inicies sesión con una suscripción de Claude.',

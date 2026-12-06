@@ -279,7 +279,7 @@ export const messages = {
   'settings.cms.payload.test': 'Bağlantıyı sına',
   'settings.cms.payload.testing': 'Sınanıyor…',
   'settings.editor.ai.askBeforeTrust.info':
-    'Kapalı: bir projede yapay zekâ sohbetini açmak Claude ve Codex’in orada çalışmasına izin verir ve hatırlanır. Ajanlar ayrıca projenin kancalarını ve .mcp.json sunucularını çalıştırır.',
+    'Kapalı: bir projede yapay zekâ sohbetini açmak yapay zekâ ajanlarınızın orada çalışmasına izin verir ve hatırlanır. Ajanlar ayrıca projenin kancalarını ve .mcp.json sunucularını çalıştırır.',
   'settings.editor.ai.askBeforeTrust.label': 'Yeni projede ajanlara izin vermeden önce sor',
   'settings.editor.ai.reviewChanges.info':
     'Kapalı: yapay zekâ düzenlemeleri hemen uygulanır ve Geri Al ile birlikte “Uygulandı” gösterilir. Açık: her değişen dosya Tut veya Geri Al seçimini bekler.',

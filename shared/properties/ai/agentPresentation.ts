@@ -175,6 +175,33 @@ export const AGENT_PRESENTATION: Readonly<Record<AgentId, AgentPresentation>> = 
     canCompact: false,
     pinSends: 'single',
   },
+  // OpenCode (packages/cli-rs/crates/acp/src/config_option.rs, v2.4.5) reports three config options: `mode` (its
+  // agents: `build`, `plan`, and any the project defines), `model` and, for a model with variants, `effort` (the
+  // model's variants plus `default`). It runs `/compact` as a built-in command (catalog.rs, BUILTIN_COMMANDS).
+  opencode: {
+    modes: {
+      optionId: 'mode',
+      order: ['build', 'plan'],
+      recommended: undefined,
+      dangerous: [],
+      planOptionId: undefined,
+    },
+    effort: {
+      optionId: 'effort',
+      order: ['default', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'],
+      hidden: [],
+      labels: { xhigh: 'ai.effort.extra' },
+      recommended: undefined,
+      info: {},
+      description: EFFORT_DESCRIPTION,
+    },
+    modelOptionId: 'model',
+    modelsPrimaryMax: 4,
+    toggleOptionIds: [],
+    toggleLabels: {},
+    canCompact: true,
+    pinSends: 'single',
+  },
 };
 
 /** The choices in the table's order; any the table does not name follow in the adapter's order. */

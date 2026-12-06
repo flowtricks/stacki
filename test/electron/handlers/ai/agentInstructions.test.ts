@@ -49,7 +49,7 @@ test('Gemini gets the defaults file; it says AGENTS.md then GEMINI.md and nothin
 
 test('other agents, a variable the person set, and a write that fails leave the environment as it was', () => {
   const memory = memoryWriter();
-  for (const agent of ['claude', 'codex', 'antigravity'] as const) {
+  for (const agent of ['claude', 'codex', 'antigravity', 'opencode'] as const) {
     assert.deepEqual(withInstructionFiles(agent, { A: '1' }, USER_DATA, memory.writer), { A: '1' });
   }
   const theirs = { [GEMINI_DEFAULTS_VARIABLE]: '/their/defaults.json' };

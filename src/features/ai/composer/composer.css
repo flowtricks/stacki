@@ -239,7 +239,7 @@
   color: var(--text-faint);
 }
 
-/* The single-colour marks (OpenAI, Gemini, Antigravity) are drawn in the full text colour, as OpenAI shows its white mark on dark. */
+/* The single-colour marks (OpenAI, Gemini, Antigravity, OpenCode) are drawn in the full text colour, as OpenAI shows its white mark on dark. */
 .ai-logo-mono {
   color: var(--text);
 }

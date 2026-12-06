@@ -134,11 +134,24 @@ test('switches: Ultracode and Fast mode for Claude, Fast mode for Codex, nothing
   assert.deepEqual(toggleOptions('claude', []), []);
 });
 
-test('Compact exists for Claude only', () => {
+test('Compact exists for Claude and OpenCode only', () => {
   assert.equal(canCompact('claude'), true);
   assert.equal(canCompact('codex'), false);
   assert.equal(canCompact('gemini'), false);
   assert.equal(canCompact('antigravity'), false);
+  assert.equal(canCompact('opencode'), true, 'OpenCode runs `/compact` as a built-in command');
+});
+
+// OpenCode 2.4.5's config options (cli-rs/crates/acp/src/config_option.rs), as written there, not recorded.
+test('OpenCode modes: Build then Plan, nothing dangerous, an agent the project defines still shows', () => {
+  const choices = ['plan', 'reviewer', 'build'].map((value) => ({ value, name: value, description: undefined }));
+  assert.deepEqual(
+    modeChoices('opencode', choices).map((choice) => choice.value),
+    ['build', 'plan', 'reviewer'],
+  );
+  assert.equal(isDangerousMode('opencode', 'build'), false);
+  assert.equal(isRecommendedMode('opencode', 'build'), false);
+  assert.deepEqual(effortRows('opencode', []), [], 'a model without variants has no effort option');
 });
 
 // Gemini CLI 0.72.0's session modes (acpUtils.ts), as written there, not recorded.

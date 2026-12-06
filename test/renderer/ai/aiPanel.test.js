@@ -124,6 +124,7 @@ function fakeMain(over = {}) {
           running: false,
           downloadMegabytes: 21,
         },
+        ...(over.opencode === undefined ? [] : [{ agent: 'opencode', state: over.opencode, adapterVersion: undefined, running: false }]),
       ],
       options: [
         { agent: 'claude', options: [] },
@@ -146,9 +147,11 @@ function fakeMain(over = {}) {
     })),
     aiChats: record('aiChats', () => ({ chats: [...chats], sections: over.sections ?? [] })),
     aiDiff: record('aiDiff', over.diff ?? { ok: true, value: { oldText: 'one\ntwo\n', newText: 'one\n2\n' } }),
-    aiChatCreate: record('aiChatCreate', () => {
-      chats.push(summary);
-      return { ok: true, value: summary };
+    aiChatCreate: record('aiChatCreate', (payload) => {
+      // A chat is made for the agent asked for; most tests here use Codex.
+      const created = over.opencode === undefined ? summary : { ...summary, agent: payload.agent };
+      chats.push(created);
+      return { ok: true, value: created };
     }),
     aiChatRead: record('aiChatRead', { ok: true, value: { summary, events: [], full: false } }),
     aiTrust: record('aiTrust', () => {
@@ -420,6 +423,32 @@ test('a first-time sign-in is one card: Sign in runs the CLI’s login, then wai
   await click(button(container, 'Cancel'));
   assert.deepEqual(calls.filter((call) => call.name === 'aiSetup').at(-1).payload.action, { kind: 'cancel' });
   assert.match(container.querySelector('.ai-signin strong').textContent, /^Sign in to Codex$/);
+});
+
+test('OpenCode signs in in the terminal: the card opens `opencode auth login` and checks again, never a key field', async (context) => {
+  ai.resetAiStore();
+  window.localStorage.setItem('stacki.ai.agent', 'opencode');
+  const { calls } = fakeMain({ trusted: true, opencode: 'ready', setup: { opencode: 'signed-out' } });
+  const { container, root, terminals } = await mount();
+  context.after(() => act(() => root.unmount()));
+  assert.equal(calls.find((call) => call.name === 'aiChatCreate')?.payload.agent, 'opencode');
+  assert.equal(container.querySelectorAll('.ai-signin').length, 1, 'one card');
+  assert.match(container.querySelector('.ai-signin strong').textContent, /^Sign in to OpenCode$/);
+  assert.match(container.textContent, /OpenCode asks which model provider to use, so you sign in from the terminal\./);
+  assert.equal(container.querySelector('.ai-signin input') ?? undefined, undefined, 'Stacki shows no field a key could be typed into');
+  const before = calls.filter((call) => call.name === 'aiSetup' && call.payload.action.kind === 'signIn').length;
+  await click(button(container, 'Sign in in the terminal'));
+  assert.deepEqual(terminals, ['opencode auth login']);
+  assert.equal(
+    calls.filter((call) => call.name === 'aiSetup' && call.payload.action.kind === 'signIn').length,
+    before,
+    'opening the terminal runs no sign-in of Stacki’s own',
+  );
+  await click(button(container, 'Check again'));
+  const checked = calls.filter((call) => call.name === 'aiSetup').at(-1).payload;
+  assert.equal(checked.agent, 'opencode');
+  assert.deepEqual(checked.action, { kind: 'signIn' }, 'Check again asks main to read the status anew');
+  window.localStorage.removeItem('stacki.ai.agent');
 });
 
 test('an expired sign-in is one card and nothing red or amber: the raw 401 sits behind Details, the draft survives, Retry comes after', async (context) => {

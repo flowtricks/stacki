@@ -2986,10 +2986,11 @@ roles with `panel:ai` and `code:edit`.
 **Main process** (`electron/handlers/ai/`, in the `handlers` area so it may use `lib`, `documents` and
 `git`). `agentRegistry.ts` pins each adapter (`@agentclientprotocol/claude-agent-acp`,
 `@agentclientprotocol/codex-acp`; docs/dependencies.md), names the agents whose own CLI speaks ACP and
-is started directly with no adapter (Gemini `gemini --acp`, Antigravity `agy acp`; their sessions take the
-project's `.mcp.json` servers through `session/new` when the registry says so, `shared/properties/mcpAcp.ts`,
-and Gemini reads AGENTS.md through a system defaults file, `agentInstructions.ts`; their sign-in is
-`localSignIn.ts`), and finds the person's CLI on the shell PATH
+is started directly with no adapter (Gemini `gemini --acp`, Antigravity `agy acp`, OpenCode `opencode acp`;
+their sessions take the project's `.mcp.json` servers through `session/new` when the registry says so,
+`shared/properties/mcpAcp.ts`, and Gemini reads AGENTS.md through a system defaults file,
+`agentInstructions.ts`; OpenCode reads AGENTS.md itself; Gemini's and Antigravity's sign-in is `localSignIn.ts`,
+OpenCode's status is `opencode auth list --format json` and it signs in in the terminal, `agentSetup.ts`), and finds the person's CLI on the shell PATH
 (`lib/shellEnvironment.ts`, the app's environment with the common tool folders added, which the
 terminal's login shell also starts from). The agents alone also get the sign-in settings set only in
 shell startup files (`lib/loginShellSettings.ts`, "Sign-in settings from the shell" below).

@@ -45,7 +45,7 @@ export function AccountMenu({
     }
     // Claude's (and Gemini's) key, token or cloud sign-in comes from the computer's settings: signing out would only
     // remove the saved account sign-in, which is not the one in use. Codex stores each of its own, so it can sign out
-    // of all. Antigravity signs out only from its own screen (agentIds.ts, `signOut`).
+    // of all. Antigravity and OpenCode sign out only from their own prompt (agentIds.ts, `signOut`).
     const signOut = AGENTS[agent].signOut;
     if (signOut === 'every-source' || (signOut === 'account-only' && account.source === 'account')) {
       entries.push({

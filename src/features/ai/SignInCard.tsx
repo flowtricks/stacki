@@ -80,6 +80,30 @@ export function SignInCard({
       <TerminalIcon size={12} /> {translate('ai.signIn.useTerminal')}
     </button>
   );
+  if (AGENTS[agent].signInPlace === 'terminal') {
+    const terminalDetails = terminalSignInDetails(stage);
+    if (terminalDetails !== undefined) {
+      // The CLI's own prompt asks which provider and may ask for its key (agentIds.ts, `signInPlace`): the person signs
+      // in in the terminal, where Stacki sees nothing they type, then asks the panel to check again.
+      return (
+        <Frame
+          icon={<LockGlyph size={16} />}
+          title={translate('ai.signIn.title', { agent: label })}
+          text={stage.expired ? translate('ai.signIn.expired') : translate('ai.signIn.terminal.text', { agent: label })}
+          details={joinDetails(terminalDetails.text, details)}
+        >
+          <div className="ai-signin-actions">
+            <button className="ai-primary" onClick={() => onOpenTerminal(AGENTS[agent].signInCommand)}>
+              <TerminalIcon size={12} /> {translate('ai.signIn.terminal.open')}
+            </button>
+            <button className="ghost" onClick={() => void runSetup(agent, { kind: 'signIn' })}>
+              {translate('ai.signIn.terminal.check')}
+            </button>
+          </div>
+        </Frame>
+      );
+    }
+  }
   switch (stage.kind) {
     case 'start': {
       // A turn stopped for its billing is the panel's warning in the card's own form.
@@ -139,6 +163,25 @@ export function SignInCard({
           </div>
         </Frame>
       );
+    default: {
+      const exhaustive: never = stage;
+      return exhaustive;
+    }
+  }
+}
+
+/**
+ * What a terminal sign-in's card puts behind Details, or undefined for a stage it does not draw: a sign-in the panel
+ * runs (`waiting`), or a start with a reason of its own (billing, a subscription), which keeps its own card.
+ */
+function terminalSignInDetails(stage: SignInStage): { readonly text: string } | undefined {
+  switch (stage.kind) {
+    case 'start':
+      return stage.reason === undefined ? { text: '' } : undefined;
+    case 'failed':
+      return { text: stage.details };
+    case 'waiting':
+      return undefined;
     default: {
       const exhaustive: never = stage;
       return exhaustive;

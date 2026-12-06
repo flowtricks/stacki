@@ -18,6 +18,12 @@
 //   ~/.local/bin), or `irm https://antigravity.google/cli/install.ps1 | iex` on Windows. Status: nothing local
 //   can tell (the keychain holds it), so the session's own answer decides. Sign in: `agy acp --login`, which prints
 //   Google's page and asks for the code to be pasted back. Sign out: only from its own screen (`/logout`).
+// - OpenCode. Install: `npm install --global --prefix ~/.local @opencode/cli` (as Codex; its own installer puts it in
+//   ~/.opencode/bin, which lib/shellEnvironment.ts also searches). Status: `opencode auth list --format json`, the
+//   providers it holds a credential for (names and kinds, never a secret); none is signed out. Sign in: `opencode auth
+//   login` asks which provider and may ask for that provider's key, which only OpenCode's own prompt may take, so it
+//   runs in Stacki's visible terminal (agentIds.ts, `signInPlace`) and the card's "Check again" reads the status anew.
+//   Sign out: per provider, from its own prompt (`opencode auth logout`), so the account menu offers none.
 //
 // Sign-in runs in a hidden pseudo-terminal, as the CLI expects. The first sign-in page it prints
 // (an https address on the provider's own hosts) is opened in the person's browser, only once it is known to be
@@ -57,7 +63,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { assert } from '../../../shared/core/assert';
-import { toRecord } from '../../../shared/core/record';
+import { toArray, toRecord } from '../../../shared/core/record';
 import type { Result } from '../../../shared/core/result';
 import { SETUP_DETAILS_CHARS_MAX, type SetupAccount, type SetupAction, type SetupState, type SignInSource } from '../../../shared/ipc/aiChat';
 import { NO_KEY_SOURCE, SAVED_KEY_SOURCE, type ClaudeBillingSignal } from '../../../shared/properties/ai/claudeBilling';
@@ -157,7 +163,12 @@ export type SignInRoute =
   /** The CLI's sign-in command in a pseudo-terminal: it prints a page to open and may ask for a pasted code. */
   | { readonly kind: 'terminal'; readonly args: readonly string[] }
   /** ACP's `authenticate` with `methodId`, through the CLI started with `args`: the CLI opens the page itself. */
-  | { readonly kind: 'acp'; readonly args: readonly string[]; readonly methodId: string };
+  | { readonly kind: 'acp'; readonly args: readonly string[]; readonly methodId: string }
+  /**
+   * The CLI's sign-in asks questions only its own prompt may take (which provider, a key typed into the CLI), so the
+   * person runs it in Stacki's terminal (`signInCommand`) and nothing runs here: a sign-in request reads the status anew.
+   */
+  | { readonly kind: 'own-terminal' };
 
 /** How an agent signs out. */
 export type SignOutRoute =
@@ -239,6 +250,18 @@ export const AGENT_SETUP: Readonly<Record<AgentId, AgentSetupCommands>> = {
     signOut: { kind: 'none' },
     update: undefined,
     signInHosts: ['google.com', 'antigravity.google'],
+  },
+  opencode: {
+    install: (home, platform) =>
+      platform === 'win32'
+        ? { command: 'npm.cmd', args: ['install', '--global', '@opencode/cli'] }
+        : { command: 'npm', args: ['install', '--global', '--prefix', path.join(home, '.local'), '@opencode/cli'] },
+    status: { kind: 'command', args: ['auth', 'list', '--format', 'json'], read: readOpenCodeStatus },
+    signIn: { kind: 'own-terminal' },
+    signOut: { kind: 'none' },
+    update: undefined,
+    // No page is opened by Stacki: the sign-in runs in the person's view, in the terminal.
+    signInHosts: [],
   },
 };
 
@@ -734,6 +757,11 @@ export class AgentSetup {
       return this.state(agent);
     }
     const route = AGENT_SETUP[agent].signIn;
+    if (route.kind === 'own-terminal') {
+      // The person signs in in the terminal; pressing "Check again" asks the CLI where it stands now.
+      assert(AGENTS[agent].signInPlace === 'terminal', 'signIn: an own-terminal sign-in is the terminal one the card offers');
+      return this.detect(agent);
+    }
     if (route.kind === 'acp') {
       return this.signInThroughAcp(agent, cli, route, environment);
     }
@@ -1348,6 +1376,55 @@ export function readCodexStatus(printed: StatusOutput): StatusReading {
     return { kind: 'unreadable' };
   }
   return { kind: 'signed-in', account: { ...NO_ACCOUNT, source: codexSignInSource(line) } };
+}
+
+/** The most provider names the account line shows; OpenCode's own `auth list` names the rest. */
+const OPENCODE_PROVIDER_NAMES_MAX = 3;
+
+/** Far above a real provider's name; a longer one is left out of the account line. */
+const OPENCODE_PROVIDER_NAME_CHARS_MAX = 64;
+
+/**
+ * What `opencode auth list --format json` printed (packages/cli/src/commands/handlers/auth/list.ts, v2.4.5): one entry
+ * per provider holding a credential, `{ id, name, connections }`, each connection a stored `credential` or a variable
+ * the server read. Only names and kinds are read, never a credential: the list prints none. An empty list is signed
+ * out; output that is not that shape (an older OpenCode without `--format`) says nothing.
+ */
+export function readOpenCodeStatus(printed: StatusOutput): StatusReading {
+  if (printed.exitCode !== 0) {
+    return { kind: 'unreadable' };
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(printed.stdout);
+  } catch {
+    return { kind: 'unreadable' };
+  }
+  const entries = toArray(parsed);
+  if (entries === undefined) {
+    return { kind: 'unreadable' };
+  }
+  const providers = entries.flatMap((entry) => {
+    const provider = toRecord(entry);
+    const name = provider?.['name'];
+    const connections = toArray(provider?.['connections']) ?? [];
+    if (typeof name !== 'string' || connections.length === 0) {
+      return [];
+    }
+    const stored = connections.some((connection) => toRecord(connection)?.['type'] === 'credential');
+    return [{ name: name.trim(), stored }];
+  });
+  if (providers.length === 0) {
+    return entries.length === 0 ? { kind: 'signed-out' } : { kind: 'unreadable' };
+  }
+  const names = providers
+    .map((provider) => provider.name)
+    .filter((name) => name !== '' && name.length <= OPENCODE_PROVIDER_NAME_CHARS_MAX)
+    .slice(0, OPENCODE_PROVIDER_NAMES_MAX);
+  assert(names.length <= OPENCODE_PROVIDER_NAMES_MAX, 'readOpenCodeStatus: the account line is bounded');
+  // Only variables the server read: a key set on the computer, as Codex's "API key configured" reads.
+  const source: SignInSource = providers.some((provider) => provider.stored) ? 'account' : 'api-key';
+  return { kind: 'signed-in', account: { ...NO_ACCOUNT, name: names.length === 0 ? undefined : names.join(', '), source } };
 }
 
 function codexSignInSource(line: string): SignInSource {

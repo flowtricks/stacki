@@ -276,7 +276,7 @@ export const messages = {
   'settings.cms.payload.test': 'Uji koneksi',
   'settings.cms.payload.testing': 'Menguji…',
   'settings.editor.ai.askBeforeTrust.info':
-    'Nonaktif: membuka chat AI di proyek mengizinkan Claude dan Codex bekerja di sana, dan diingat. Agen juga menjalankan hook proyek dan server .mcp.json.',
+    'Nonaktif: membuka chat AI di proyek mengizinkan agen AI Anda bekerja di sana, dan diingat. Agen juga menjalankan hook proyek dan server .mcp.json.',
   'settings.editor.ai.askBeforeTrust.label': 'Tanya sebelum mengizinkan agen di proyek baru',
   'settings.editor.ai.reviewChanges.info':
     'Nonaktif: suntingan AI langsung diterapkan dan menampilkan “Diterapkan”, dengan Urungkan. Aktif: setiap file yang berubah menunggu Simpan atau Urungkan.',

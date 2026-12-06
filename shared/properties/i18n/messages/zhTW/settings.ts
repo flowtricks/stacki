@@ -266,7 +266,7 @@ export const messages = {
   'settings.cms.payload.test': '測試連線',
   'settings.cms.payload.testing': '正在測試…',
   'settings.editor.ai.askBeforeTrust.info':
-    '關閉時：在專案中開啟 AI 聊天，即允許 Claude 與 Codex 在其中工作，並記住此設定。代理也會執行專案的 hook 與 .mcp.json 伺服器。',
+    '關閉時：在專案中開啟 AI 聊天，即允許你的 AI 代理在其中工作，並記住此設定。代理也會執行專案的 hook 與 .mcp.json 伺服器。',
   'settings.editor.ai.askBeforeTrust.label': '在新專案中允許代理前先詢問',
   'settings.editor.ai.reviewChanges.info': '關閉時：AI 編輯會立即套用並顯示「已套用」，可復原。開啟時：每個變更的檔案都會等待你選擇保留或復原。',
   'settings.editor.ai.reviewChanges.label': '詢問我是否保留 AI 變更',

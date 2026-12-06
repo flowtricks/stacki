@@ -758,6 +758,10 @@ export const messages = {
   'ai.signIn.expired': 'Oturumunuzun süresi doldu. Sohbete devam etmek için yeniden oturum açın.',
   'ai.signIn.reopen': 'Açılmadı mı? Sayfayı yeniden aç',
   'ai.signIn.retryMessage': 'Mesajı yeniden dene',
+  'ai.signIn.terminal.check': 'Yeniden denetle',
+  'ai.signIn.terminal.open': 'Terminalde oturum aç',
+  'ai.signIn.terminal.text':
+    '{agent} hangi model sağlayıcısının kullanılacağını sorar, bu yüzden terminalden oturum açarsınız. Oradaki adımları izleyin, ardından yeniden denetleyin.',
   'ai.signIn.title': '{agent} oturumu aç',
   'ai.signIn.toStart': 'Sohbete başlamak için oturum açın.',
   'ai.signIn.needsSubscription': 'Stacki için Claude aboneliğiyle giriş yapmanız gerekiyor.',

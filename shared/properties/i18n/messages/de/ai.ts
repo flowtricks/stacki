@@ -764,6 +764,10 @@ export const messages = {
   'ai.signIn.expired': 'Deine Sitzung ist abgelaufen. Melde dich erneut an, um weiterzuchatten.',
   'ai.signIn.reopen': 'Nicht geöffnet? Seite erneut öffnen',
   'ai.signIn.retryMessage': 'Nachricht erneut senden',
+  'ai.signIn.terminal.check': 'Erneut prüfen',
+  'ai.signIn.terminal.open': 'Im Terminal anmelden',
+  'ai.signIn.terminal.text':
+    '{agent} fragt, welchen Modellanbieter du verwenden möchtest, daher meldest du dich im Terminal an. Folge dort den Schritten und prüfe dann erneut.',
   'ai.signIn.title': 'Bei {agent} anmelden',
   'ai.signIn.toStart': 'Melde dich an, um zu chatten.',
   'ai.signIn.needsSubscription': 'Stacki benötigt eine Anmeldung mit einem Claude-Abo.',

@@ -278,7 +278,7 @@ export const messages = {
   'settings.cms.payload.test': 'कनेक्शन जाँचें',
   'settings.cms.payload.testing': 'जाँच हो रही है…',
   'settings.editor.ai.askBeforeTrust.info':
-    'बंद: किसी प्रोजेक्ट में AI चैट खोलने पर Claude और Codex वहाँ काम कर सकते हैं, यह याद रखा जाता है। एजेंट प्रोजेक्ट के हुक और .mcp.json सर्वर भी चलाते हैं।',
+    'बंद: किसी प्रोजेक्ट में AI चैट खोलने पर आपके AI एजेंट वहाँ काम कर सकते हैं, यह याद रखा जाता है। एजेंट प्रोजेक्ट के हुक और .mcp.json सर्वर भी चलाते हैं।',
   'settings.editor.ai.askBeforeTrust.label': 'नए प्रोजेक्ट में एजेंट की अनुमति देने से पहले पूछें',
   'settings.editor.ai.reviewChanges.info':
     'बंद: AI के संपादन तुरंत लागू होते हैं और “लागू” दिखाते हैं, पूर्ववत के साथ। चालू: हर बदली फ़ाइल रखें या पूर्ववत की प्रतीक्षा करती है।',

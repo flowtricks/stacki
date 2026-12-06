@@ -274,7 +274,7 @@ export const messages = {
   'settings.cms.payload.test': '연결 테스트',
   'settings.cms.payload.testing': '테스트 중…',
   'settings.editor.ai.askBeforeTrust.info':
-    '끄면 프로젝트에서 AI 채팅을 열 때 Claude와 Codex가 그곳에서 작업할 수 있으며, 이 설정은 기억됩니다. 에이전트는 프로젝트의 훅과 .mcp.json 서버도 실행합니다.',
+    '끄면 프로젝트에서 AI 채팅을 열 때 사용 중인 AI 에이전트가 그곳에서 작업할 수 있으며, 이 설정은 기억됩니다. 에이전트는 프로젝트의 훅과 .mcp.json 서버도 실행합니다.',
   'settings.editor.ai.askBeforeTrust.label': '새 프로젝트에서 에이전트를 허용하기 전에 묻기',
   'settings.editor.ai.reviewChanges.info':
     '끄면 AI 편집이 즉시 적용되고 “적용됨”과 실행 취소가 표시됩니다. 켜면 변경된 파일마다 유지 또는 실행 취소를 기다립니다.',
