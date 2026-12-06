@@ -169,6 +169,19 @@ const MEASURE = \`(() => [...document.querySelectorAll('stacki-frame')].map((fra
     below: frame.clientHeight - layout.offsetTop - layout.offsetHeight,
   };
 }))()\`;
+// The world's zoom, read from its transform.
+const ZOOM = \`Number((/scale\\\\(([0-9.e-]+)\\\\)/.exec(document.body.style.transform) || [0, 1])[1])\`;
+// Every box's place in the canvas's own pixels: its screen box from the world's corner, divided by the zoom.
+const PLACES = \`(() => {
+  const zoom = \${ZOOM}, world = document.body.getBoundingClientRect();
+  return [...document.querySelectorAll('stacki-frame, stacki-group')].map((box) => {
+    const rect = box.getBoundingClientRect();
+    return [(rect.left - world.left) / zoom, (rect.top - world.top) / zoom, rect.width / zoom, rect.height / zoom].map((value) => Math.round(value * 10) / 10);
+  });
+})()\`;
+// The canvas point under a screen point, and where a canvas point is on screen now.
+const CANVAS_POINT = (point) => \`(() => { const zoom = \${ZOOM}, world = document.body.getBoundingClientRect(); return { x: (\${point.x} - world.left) / zoom, y: (\${point.y} - world.top) / zoom }; })()\`;
+const SCREEN_POINT = (point) => \`(() => { const zoom = \${ZOOM}, world = document.body.getBoundingClientRect(); return { x: world.left + \${point.x} * zoom, y: world.top + \${point.y} * zoom, zoom }; })()\`;
 // Every group's own top room and its children's places inside it, in the canvas's own pixels.
 const GAPS = \`[...document.querySelectorAll('stacki-group')].map((group) => ({
   key: group.getAttribute('data-group'),
@@ -178,6 +191,8 @@ const GAPS = \`[...document.querySelectorAll('stacki-group')].map((group) => ({
   paddingInline: parseFloat(getComputedStyle(group).paddingLeft) + parseFloat(getComputedStyle(group).paddingRight),
   gap: parseFloat(getComputedStyle(group).columnGap),
   fixedWidth: group.hasAttribute('data-fixed-width'),
+  // The least width its heading takes at Fit's zoom (canvasChrome.ts captionRoom), when that is more than what it holds.
+  headingWidth: parseFloat(getComputedStyle(group).minWidth) || 0,
   width: group.offsetWidth,
   height: group.offsetHeight,
   children: [...group.children].map((child) => ({
@@ -211,25 +226,30 @@ app.whenReady().then(async () => {
       const settled = await win.webContents.executeJavaScript(SETTLE);
       const frames = await win.webContents.executeJavaScript(MEASURE);
       const fitGaps = await win.webContents.executeJavaScript(GAPS);
+      const fitZoom = await win.webContents.executeJavaScript(ZOOM);
       // A box around one frame lays nothing out: whatever is chosen, it is never drawn as a row, column or wrap.
       const laidLone = await win.webContents.executeJavaScript('[...document.querySelectorAll("stacki-group")].filter((group) => group.children.length < 2 && group.hasAttribute("data-arrange")).map((group) => group.getAttribute("data-group"))');
       fs.writeFileSync(path.join(DIRECTORY, arrangement + '.png'), (await capturePageRetrying(win.webContents)).toPNG());
-      // Zoomed in by hand to 100%, as the owner looks at a frame: the labels are their own size again, and so is the
-      // room kept for them.
-      await post({ command: 'zoom', action: 'reset', unit: 1 });
-      const zoomed = await win.webContents.executeJavaScript(SETTLE);
-      const gaps = await win.webContents.executeJavaScript(GAPS);
-      fs.writeFileSync(path.join(DIRECTORY, arrangement + '-100.png'), (await capturePageRetrying(win.webContents)).toPNG());
-      // For the eye: Fit again, then zoomed in with the wheel on the nested group, as a person looks closer at it.
-      await post({ command: 'zoom', action: 'fit' });
-      await win.webContents.executeJavaScript(SETTLE);
-      for (let step = 0; step < 4; step++) {
-        const at = await win.webContents.executeJavaScript('(() => { const box = document.querySelector("stacki-group").getBoundingClientRect(); return { x: Math.round(box.left + 4), y: Math.round(box.top + 4) }; })()');
-        win.webContents.sendInputEvent({ type: 'mouseWheel', x: at.x, y: at.y, deltaX: 0, deltaY: -120, wheelTicksY: 1, modifiers: ['control'] });
+      // Zoom is a pure scale of a fixed layout: every box keeps its place in the canvas's own pixels, and the canvas
+      // point under the pointer stays under it, through wheel zooms in and out at a point on the first frame.
+      const positions = [await win.webContents.executeJavaScript(PLACES)];
+      const anchors = [];
+      const point = await win.webContents.executeJavaScript('(() => { const box = document.querySelector("stacki-frame").getBoundingClientRect(); return { x: Math.round(box.left + box.width / 3), y: Math.round(box.top + box.height / 3) }; })()');
+      const under = await win.webContents.executeJavaScript(CANVAS_POINT(point));
+      for (const deltaY of [-120, -120, -120, 120, -120]) {
+        win.webContents.sendInputEvent({ type: 'mouseWheel', x: point.x, y: point.y, deltaX: 0, deltaY, wheelTicksY: deltaY < 0 ? 1 : -1, modifiers: ['control'] });
         await win.webContents.executeJavaScript(SETTLE);
+        positions.push(await win.webContents.executeJavaScript(PLACES));
+        anchors.push(await win.webContents.executeJavaScript(SCREEN_POINT(under)));
       }
       fs.writeFileSync(path.join(DIRECTORY, arrangement + '-zoomed.png'), (await capturePageRetrying(win.webContents)).toPNG());
-      results.push({ arrangement, settled, frames, laidLone, zoomed, gaps, fitGaps });
+      // And at 100%, by the zoom button: the same layout, the room Fit kept for the labels at its zoom.
+      await post({ command: 'zoom', action: 'reset', unit: 1 });
+      const zoomed = await win.webContents.executeJavaScript(SETTLE);
+      positions.push(await win.webContents.executeJavaScript(PLACES));
+      const gaps = await win.webContents.executeJavaScript(GAPS);
+      fs.writeFileSync(path.join(DIRECTORY, arrangement + '-100.png'), (await capturePageRetrying(win.webContents)).toPNG());
+      results.push({ arrangement, settled, frames, laidLone, zoomed, gaps, fitGaps, fitZoom, positions, point, anchors });
     }
     console.log('RESULT ' + JSON.stringify({ natural, results }));
   } catch (error) {
@@ -251,7 +271,21 @@ function check(natural, result) {
   if (!result.zoomed.settled) {
     failures.push(`${where} at 100%: the canvas never held still`);
   }
-  failures.push(...checkGaps(where, result.gaps));
+  failures.push(...checkGaps(where, result.gaps, result.fitZoom));
+  // Zoom is a scale of one layout: every box's place is the same at every zoom, and the wheel zooms about the pointer.
+  for (const [index, places] of result.positions.entries()) {
+    const moved = places.findIndex((place, box) => place.some((value, side) => Math.abs(value - result.positions[0][box][side]) > 0.5));
+    if (moved >= 0) {
+      failures.push(`${where}: zoom ${index} moved box ${moved}: ${JSON.stringify(result.positions[0][moved])} → ${JSON.stringify(places[moved])}`);
+    }
+  }
+  for (const anchor of result.anchors) {
+    if (Math.abs(anchor.x - result.point.x) > 1 || Math.abs(anchor.y - result.point.y) > 1) {
+      failures.push(
+        `${where}: at zoom ${anchor.zoom} the canvas point under the pointer moved to (${anchor.x}, ${anchor.y}) from (${result.point.x}, ${result.point.y})`,
+      );
+    }
+  }
   // At Fit's zoom too, frames stacked in one box are one width: the room their captions need widens them together.
   for (const group of result.fitGaps.filter((candidate) => candidate.arrange === 'column')) {
     const widths = [...new Set(group.children.filter((child) => child.frame).map((child) => child.width))];
@@ -284,20 +318,31 @@ function check(natural, result) {
 
 // At 100% every group keeps only the canvas's own spacing: its heading's room at the top, a caption's room above each
 // captioned frame, the gap between its children, its padding below. Nothing more, at any depth.
-function checkGaps(where, groups) {
+function checkGaps(where, groups, zoom) {
   const failures = [];
+  // The room Fit kept, read off the page: one for every caption, one for every group's top. Each is the canvas's own at
+  // 100%, else what the labels take at Fit's zoom, on screen no more than a full-size label's: never more than that.
+  const captionRoom = Math.max(...groups.flatMap((group) => group.children.filter((child) => child.captioned).map((child) => child.marginTop)));
+  const headingRoom = Math.max(...groups.map((group) => group.paddingTop));
+  const label = (base) => Math.max(base, (base * 1.02) / zoom);
+  if (captionRoom > Math.ceil(label(CAPTION_ROOM_PX)) + 1) {
+    failures.push(`${where}: ${captionRoom}px kept above a caption, more than a label at the Fit zoom ${zoom} takes`);
+  }
+  if (headingRoom > Math.ceil(16 + label(GROUP_PADDING_TOP_PX - 16)) + 1) {
+    failures.push(`${where}: ${headingRoom}px kept above a group's children, more than its heading at Fit takes`);
+  }
   for (const group of groups) {
     const at = `${where} at 100%: ${group.key}`;
-    if (group.paddingTop !== GROUP_PADDING_TOP_PX) {
-      failures.push(`${at} keeps ${group.paddingTop}px above its children, not ${GROUP_PADDING_TOP_PX}px`);
+    if (group.paddingTop !== headingRoom) {
+      failures.push(`${at} keeps ${group.paddingTop}px above its children, not the ${headingRoom}px every group keeps`);
     }
     const first = group.children[0];
-    const lead = first.captioned ? CAPTION_ROOM_PX : 0;
-    if (first.marginTop !== lead || Math.abs(first.top - GROUP_PADDING_TOP_PX - lead) > 1) {
-      failures.push(`${at}: ${first.key} starts ${first.top}px down, not ${GROUP_PADDING_TOP_PX + lead}px`);
+    const lead = first.captioned ? captionRoom : 0;
+    if (first.marginTop !== lead || Math.abs(first.top - headingRoom - lead) > 1) {
+      failures.push(`${at}: ${first.key} starts ${first.top}px down, not ${headingRoom + lead}px`);
     }
     for (const child of group.children) {
-      const room = child.captioned ? CAPTION_ROOM_PX : 0;
+      const room = child.captioned ? captionRoom : 0;
       if (child.marginTop !== room) {
         failures.push(`${at}: ${child.key} keeps ${child.marginTop}px above it, not ${room}px`);
       }
@@ -317,8 +362,10 @@ function checkGaps(where, groups) {
     const frames = group.children.filter((child) => child.frame);
     const inside = group.width - group.paddingInline;
     if (group.arrange === 'column') {
+      // Widened past its frames for its heading at Fit's zoom, a group's frames still share one width.
+      const widened = group.headingWidth > 0 && Math.abs(group.width - group.headingWidth) <= 1;
       for (const child of frames) {
-        if (Math.abs(child.width - inside) > 1) {
+        if (widened ? Math.abs(child.width - frames[0].width) > 1 : Math.abs(child.width - inside) > 1) {
           failures.push(`${at}: ${child.key} is ${child.width}px wide in a column ${inside}px wide inside (it fills)`);
         }
       }

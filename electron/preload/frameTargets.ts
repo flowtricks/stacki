@@ -92,9 +92,42 @@ const movedOutOfFocus = (target: Node | undefined): boolean => {
   return false;
 };
 
+// Nodes the open file shows closed (the component canvas page's instances: their slot content is theirs, not a
+// node of its own there). Anything the pointer finds inside one is that node: its path, its occurrence and so its
+// boxes, so the outline drawn and the name on its tag are one node's. Before, the frame named the deepest node (the
+// image a closed Content Wrapper's slot holds, its element tagged with the image's own path), and the editor showed
+// that as the instance while drawing the image's box. Empty everywhere but the canvas page.
+let closedPaths: readonly string[] = [];
+
+/** The closed nodes the app names in `avb:track` (frameQueries.ts). */
+export function setClosedPaths(paths: readonly string[]): void {
+  closedPaths = paths;
+}
+
+// The closed node `nodePath` is inside, if any: the outermost, should two nest.
+const closedAround = (nodePath: string): string | undefined => {
+  let found: string | undefined;
+  for (const closed of closedPaths) {
+    if (nodePath.startsWith(closed + '.') && (found === undefined || closed.length < found.length)) {
+      found = closed;
+    }
+  }
+  return found;
+};
+
 // Deepest marked node whose rendered DOM contains the target, plus which
-// instance of it was hit — the app outlines only that one.
-const nodeAt = (
+// instance of it was hit — the app outlines only that one; inside a closed node, that node.
+const nodeAt = (target: Node | undefined, x?: number, y?: number): ReturnType<typeof deepestNodeAt> => {
+  const found = deepestNodeAt(target, x, y);
+  const closed = found.path === undefined ? undefined : closedAround(found.path);
+  if (closed === undefined) {
+    return found;
+  }
+  assert(closed.length < (found.path ?? '').length, 'nodeAt: a closed node is an ancestor of what it holds');
+  return { path: closed, occurrence: occurrenceOf(closed, target), outside: false, pseudo: undefined };
+};
+
+const deepestNodeAt = (
   target: Node | undefined,
   x?: number,
   y?: number,

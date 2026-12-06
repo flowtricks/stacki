@@ -10,7 +10,7 @@
 // change, only when the text changes; the canvas page is rewritten whole when its frames change.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { defaultsCanvasRoute } from '../../../shared/properties/defaultsCanvas';
-import { resolveBox, withBoxSize, withoutBoxOverrides } from '../../../shared/properties/canvasBoxSizes';
+import { boxOverrides, resolveBox, withBoxSize, withoutBoxOverrides } from '../../../shared/properties/canvasBoxSizes';
 import {
   EMPTY_CANVAS_FILE,
   parseComponentCanvasSource,
@@ -290,7 +290,7 @@ export function useDesktopComponentCanvas(app: ShellView): ComponentCanvasContro
   const drawn = useRef<ReadonlyMap<string, { readonly width: number; readonly height: number }>>(new Map());
   const drawnGroups = useRef<ReadonlyMap<string, { readonly width: number; readonly height: number }>>(new Map());
   const commitResize = useCallback(
-    (resize: { readonly frame: string; readonly width: FrameLength | undefined; readonly height: FrameLength | undefined }) =>
+    (resize: { readonly frame: string; readonly kind: 'frame' | 'group'; readonly width: FrameLength | undefined; readonly height: FrameLength | undefined }) =>
       update((current) => (file) => resizeEdit(file, current, resize)),
     [update],
   );
@@ -561,20 +561,33 @@ function keptScopes(current: CanvasOpen, frame: string, layout: CanvasOpen['layo
 function resizeEdit(
   file: ComponentCanvasFile,
   current: CanvasOpen,
-  resize: { readonly frame: string; readonly width: FrameLength | undefined; readonly height: FrameLength | undefined },
+  resize: { readonly frame: string; readonly kind: 'frame' | 'group'; readonly width: FrameLength | undefined; readonly height: FrameLength | undefined },
 ): ComponentCanvasFile {
   if (!frameSettingsShown(current)) {
     return file; // The page draws no resize edges while the component is selected; a late message changes nothing.
   }
   const component = current.component.file;
   const scope = current.scopes.frame;
-  const frames = current.layout.frames.map((frame) => frame.key);
-  assert(frames.includes(resize.frame), 'A resized frame is a frame of this canvas');
-  assert(scopeHolds(scope, resize.frame), 'A resized frame is in the scope its size goes to');
   const sides = [
     ['width', resize.width],
     ['height', resize.height],
   ] as const;
+  if (resize.kind === 'group') {
+    // A group's edge: its own size, at the groups the scope reaches at its depth, as a typed group size goes.
+    const group = groupSizeTarget(current);
+    if (group === undefined || !group.groups.includes(resize.frame)) {
+      return file; // The selection moved off the group before its last message arrived.
+    }
+    return sides.reduce((next, [side, value]) => {
+      if (value === undefined) {
+        return next;
+      }
+      return withBoxSize(next, component, { depth: group.depth, scope, side }, value === 'hug' && scope === '' ? undefined : value);
+    }, file);
+  }
+  const frames = current.layout.frames.map((frame) => frame.key);
+  assert(frames.includes(resize.frame), 'A resized frame is a frame of this canvas');
+  assert(scopeHolds(scope, resize.frame), 'A resized frame is in the scope its size goes to');
   return sides.reduce((next, [side, value]) => {
     if (value === undefined) {
       return next;
@@ -1057,7 +1070,12 @@ function useCanvasMessages(
   setState: React.Dispatch<React.SetStateAction<CanvasState>>,
   refs: {
     /** Saves a resize let go of on the canvas, once (useDesktopComponentCanvas resizeEdit). */
-    readonly commitResize: (resize: { readonly frame: string; readonly width: FrameLength | undefined; readonly height: FrameLength | undefined }) => void;
+    readonly commitResize: (resize: {
+      readonly frame: string;
+      readonly kind: 'frame' | 'group';
+      readonly width: FrameLength | undefined;
+      readonly height: FrameLength | undefined;
+    }) => void;
     readonly cover: React.MutableRefObject<number>;
     readonly drawn: React.MutableRefObject<ReadonlyMap<string, { readonly width: number; readonly height: number }>>;
     readonly drawnGroups: React.MutableRefObject<ReadonlyMap<string, { readonly width: number; readonly height: number }>>;
@@ -1083,7 +1101,10 @@ function useCanvasMessages(
         setState((current) =>
           current.kind !== 'open'
             ? current
-            : { ...current, resizing: resize.phase === 'live' ? { frame: resize.frame, width: resize.width, height: resize.height } : undefined },
+            : {
+                ...current,
+                resizing: resize.phase === 'live' ? { frame: resize.frame, kind: resize.kind, width: resize.width, height: resize.height } : undefined,
+              },
         );
       } else if (message.event === 'sizes') {
         drawn.current = message.sizes;
@@ -1150,18 +1171,31 @@ function useCanvasMessages(
  * page sizes them with the dragged frame while the drag lasts (canvasChrome.ts followers), and writes nothing; the one
  * edit on letting go (resizeEdit) saves it. None while Frame settings speak of the canvas root. Exported for its test.
  */
-export function resizeReach(current: CanvasOpen): { readonly width: readonly string[]; readonly height: readonly string[] } {
+export function resizeReach(current: CanvasOpen): {
+  readonly kind: 'frame' | 'group';
+  readonly width: readonly string[];
+  readonly height: readonly string[];
+} {
   const scope = current.scopes.frame;
   if (current.subject === 'root' || scope === PROJECT_SCOPE || scope === COMPONENT_SCOPE) {
-    return { width: [], height: [] };
+    return { kind: 'frame', width: [], height: [] };
   }
   const settings = current.settings.components[current.component.file];
+  const group = groupSizeTarget(current);
+  if (group !== undefined) {
+    // A group's edge: the groups at its depth the scope reaches, less those keeping their own value.
+    const followGroup = (side: 'width' | 'height'): readonly string[] => {
+      const own = new Set(boxOverrides(settings, group.depth, group.groups, scope, side));
+      return group.groups.filter((key) => !own.has(key));
+    };
+    return { kind: 'group', width: followGroup('width'), height: followGroup('height') };
+  }
   const reached = current.layout.frames.map((frame) => frame.key).filter((key) => scopeHolds(scope, key));
   const follow = (side: 'width' | 'height'): readonly string[] => {
     const own = new Set(sharedOverrides(settings, reached, scope, side));
     return reached.filter((key) => !own.has(key));
   };
-  return { width: follow('width'), height: follow('height') };
+  return { kind: 'frame', width: follow('width'), height: follow('height') };
 }
 
 // What the canvas page is told is selected: the frame, and whether its component, its box, a group or the root.

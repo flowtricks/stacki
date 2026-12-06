@@ -244,10 +244,10 @@ export function chromeScript(id: string, theme: 'light' | 'dark' = 'dark'): stri
   var insetRight = 0;
   // The room the layout keeps for each caption and heading, in canvas pixels per pixel of the label at 100%. Labels keep
   // their size on screen, so zoomed out they need more of the canvas's own pixels: Fit sets this for the zoom it
-  // chooses, so at that zoom no label is cut short. A zoom by hand sets it again for the new zoom (roomFor), the box under
-  // the pointer held where the zoom puts it: kept at Fit's room, zooming in left the labels at their own small size in
-  // room made for them at a far smaller zoom, hundreds of the canvas's pixels of empty space between a group's heading
-  // and its frames (owner report: ~470px above "reverse: true" in "variant: columns"). Panning leaves it.
+  // chooses, so at that zoom no label is cut short. Zooming and panning by hand leave it, so a zoom is a pure scale of a
+  // fixed layout: the canvas point under the pointer stays there, and a wrapped row keeps its breaks at every zoom (owner
+  // reports). Setting the room again for each zoom (an earlier roomFor) moved the frames under the pointer as it zoomed and
+  // reflowed wrapped rows; the cost of keeping it is the room Fit made, which stays when zoomed in.
   var labelRoom = 1;
   try { var stored = JSON.parse(sessionStorage.getItem(KEY) || 'null'); if (stored && isFinite(stored.x) && isFinite(stored.y) && stored.scale > 0) { view = { x: stored.x, y: stored.y, scale: stored.scale }; restoredMoved = stored.moved === true; } } catch (e) {}
   function post(message) { message.type = TYPE; message.canvas = ID; try { window.parent.postMessage(message, '*'); } catch (e) {} }
@@ -468,24 +468,7 @@ export function chromeScript(id: string, theme: 'light' | 'dark' = 'dark'): stri
   function zoomAt(scale, x, y) {
     moved = true;
     var next = clamp(scale, ZOOM_MIN, ZOOM_MAX), ratio = next / view.scale;
-    // The box under the pointer (else the first drawn) stays where the zoom alone would put it, though the labels' room
-    // changes with the zoom and moves what sits under them.
-    var anchor = boxOf(document.elementFromPoint(x, y)) || world.firstElementChild, before = anchor ? anchor.getBoundingClientRect() : null;
     set({ scale: next, x: x - (x - view.x) * ratio, y: y - (y - view.y) * ratio });
-    if (!roomFor(next) || !anchor || !before) return;
-    var after = anchor.getBoundingClientRect();
-    var dx = x - (x - before.left) * ratio - after.left, dy = y - (y - before.top) * ratio - after.top;
-    if (Math.abs(dx) > 0.01 || Math.abs(dy) > 0.01) set({ scale: next, x: view.x + dx, y: view.y + dy });
-  }
-  // The labels' room for a zoom by hand: what their size there takes (typeScale, chosen for the zoom by frameSizes), a
-  // little over, as Fit leaves it; none beyond the canvas's own spacing once they fit in that. Whether it changed.
-  function roomFor(scale) {
-    var need = typeScale / scale, next = need <= 1 ? 1 : need * 1.02;
-    if (Math.abs(next - labelRoom) < 0.001) return false;
-    labelRoom = next;
-    captionRoom();
-    relabel();
-    return true;
   }
   function boxOf(node) { return node && node.closest ? node.closest('stacki-frame, stacki-group') : null; }
   function frames() { return document.querySelectorAll('stacki-frame'); }
@@ -644,18 +627,25 @@ export function chromeScript(id: string, theme: 'light' | 'dark' = 'dark'): stri
   // Resizing the selected frame from its right edge (width), bottom edge (height) or corner (both), at any zoom: the
   // frame follows the pointer at once and the editor is told each new size, once a frame; letting go tells it the size
   // to save, once; Escape puts the frame back. A side that hugged and is let go of within a few pixels of its own size
-  // keeps hugging. Nothing is saved here: the editor writes the size where a typed one would go. Only a selected frame
-  // box has these edges: with the component inside it selected, the frame's size is not offered (frameSettingsShown).
+  // keeps hugging. Nothing is saved here: the editor writes the size where a typed one would go. A selected frame's box
+  // and a selected group's box have these edges (a group's own size: Hug or Fixed); with the component inside a frame
+  // selected, no size is offered (frameSettingsShown). Before, only a frame's box had them, so a group set to Fixed in
+  // Frame settings could not be dragged at all (owner report).
   var resizing = null;
   // The other frames a drag's size reaches, by side (the editor's reach message: Frame settings' scope less the frames whose own
   // value wins there). They follow the pointer with the dragged frame, so All frames reads as all frames while the drag
   // lasts; the saved size, written once on letting go, then replaces what is drawn here.
-  var reach = { width: [], height: [] };
+  var reach = { kind: 'frame', width: [], height: [] };
   function reachOf(list) { return Array.isArray(list) ? list.filter(function (key) { return typeof key === 'string'; }) : []; }
-  function followers(frame, side) {
-    var keys = [].concat(side !== 'y' ? reach.width : [], side !== 'x' ? reach.height : []), key = frame.getAttribute('data-frame');
-    return [].filter.call(frames(), function (other) { var own = other.getAttribute('data-frame'); return own !== key && keys.indexOf(own) >= 0; }).map(function (other) {
-      return { frame: other, key: other.getAttribute('data-frame'), style: other.getAttribute('style') || '', fixed: { width: other.hasAttribute('data-fixed-width'), height: other.hasAttribute('data-fixed-height') } };
+  // A box's kind and key: a frame by its data-frame, a group by its data-group (a group's key can be a frame's too).
+  function boxKind(box) { return box.tagName.toLowerCase() === 'stacki-group' ? 'group' : 'frame'; }
+  function boxKey(box) { return box.getAttribute(boxKind(box) === 'group' ? 'data-group' : 'data-frame'); }
+  function followers(box, side) {
+    var kind = boxKind(box), key = boxKey(box);
+    if (reach.kind !== kind) return [];
+    var keys = [].concat(side !== 'y' ? reach.width : [], side !== 'x' ? reach.height : []);
+    return [].filter.call(kind === 'group' ? groups() : frames(), function (other) { var own = boxKey(other); return own !== key && keys.indexOf(own) >= 0; }).map(function (other) {
+      return { frame: other, key: boxKey(other), style: other.getAttribute('style') || '', fixed: { width: other.hasAttribute('data-fixed-width'), height: other.hasAttribute('data-fixed-height') } };
     });
   }
   function restore(entry) {
@@ -664,14 +654,13 @@ export function chromeScript(id: string, theme: 'light' | 'dark' = 'dark'): stri
     if (!entry.fixed.height) entry.frame.removeAttribute('data-fixed-height');
   }
   var EDGE = ${String(CHROME_LIMITS.resizeEdgeScreenPx)}, SNAP = ${String(CHROME_LIMITS.resizeSnapScreenPx)};
-  function selectedFrame() {
-    if (target !== 'box') return null;
-    var all = frames();
-    for (var i = 0; i < all.length; i++) if (all[i].getAttribute('data-frame') === selected) return all[i];
+  function selectedBox() {
+    var all = target === 'box' ? frames() : target === 'group' ? groups() : [], key = target === 'group' ? selectedGroup : selected;
+    for (var i = 0; i < all.length; i++) if (boxKey(all[i]) === key) return all[i];
     return null;
   }
   function edgeAt(x, y) {
-    var frame = selectedFrame();
+    var frame = selectedBox();
     if (!frame || space) return null;
     var r = frame.getBoundingClientRect();
     var right = Math.abs(x - r.right) <= EDGE && y >= r.top && y <= r.bottom + EDGE;
@@ -697,7 +686,7 @@ export function chromeScript(id: string, theme: 'light' | 'dark' = 'dark'): stri
   function sizeOf(frame) { return { width: frame.offsetWidth, height: frame.offsetHeight }; }
   function tellResize(phase) {
     if (!resizing) return;
-    var size = sizeOf(resizing.frame), message = { event: 'resize', frame: resizing.key, phase: phase };
+    var size = sizeOf(resizing.frame), message = { event: 'resize', frame: resizing.key, kind: resizing.kind, phase: phase };
     // A side let go of near the size it hugged at goes back to hugging.
     var hug = function (axis) { return phase === 'end' && resizing.hugged[axis] && Math.abs(size[axis] - resizing.start[axis]) * view.scale <= SNAP; };
     if (resizing.side !== 'y') message.width = hug('width') ? 'hug' : size.width;
@@ -712,7 +701,7 @@ export function chromeScript(id: string, theme: 'light' | 'dark' = 'dark'): stri
     if (phase === 'cancel') {
       restore(done);
       done.others.forEach(restore);
-      post({ event: 'resize', frame: done.key, phase: 'cancel' });
+      post({ event: 'resize', frame: done.key, kind: done.kind, phase: 'cancel' });
     } else {
       tellResize('end');
     }
@@ -749,7 +738,7 @@ export function chromeScript(id: string, theme: 'light' | 'dark' = 'dark'): stri
     if (edge && view) {
       event.preventDefault();
       var frame = edge.frame;
-      resizing = { frame: frame, key: frame.getAttribute('data-frame'), side: edge.side, x: event.clientX, y: event.clientY, start: sizeOf(frame), style: frame.getAttribute('style') || '',
+      resizing = { frame: frame, key: boxKey(frame), kind: boxKind(frame), side: edge.side, x: event.clientX, y: event.clientY, start: sizeOf(frame), style: frame.getAttribute('style') || '',
         fixed: { width: frame.hasAttribute('data-fixed-width'), height: frame.hasAttribute('data-fixed-height') },
         hugged: { width: !frame.hasAttribute('data-fixed-width'), height: !frame.hasAttribute('data-fixed-height') }, others: followers(frame, edge.side) };
       root.setAttribute('data-stacki-resize', edge.side);
@@ -777,7 +766,7 @@ export function chromeScript(id: string, theme: 'light' | 'dark' = 'dark'): stri
       insetRight = data.right;
       if (!moved) fit();
     }
-    if (data.command === 'reach') reach = { width: reachOf(data.width), height: reachOf(data.height) };
+    if (data.command === 'reach') reach = { kind: data.kind === 'group' ? 'group' : 'frame', width: reachOf(data.width), height: reachOf(data.height) };
     if (data.command === 'select') {
       selected = typeof data.frame === 'string' ? data.frame : null;
       target = data.target === 'component' || data.target === 'box' || data.target === 'group' ? data.target : 'none';
@@ -837,7 +826,7 @@ export function chromeScript(id: string, theme: 'light' | 'dark' = 'dark'): stri
   captionRoom();
   pageBackground();
   labelColor();
-  if (view) { moved = restoredMoved; apply(); if (moved) { roomFor(view.scale); remember(); } else fit(); } else { fit(); }
+  if (view) { moved = restoredMoved; apply(); if (moved) remember(); else fit(); } else { fit(); }
   if (!view) set({ scale: 1, x: 0, y: 0 });
   post({ event: 'ready' });
 })();`;
@@ -852,7 +841,9 @@ interface CanvasMessage {
   readonly event: 'view' | 'ready' | 'sizes' | 'resize';
   /** A resize on the canvas (`resize`): the frame, how far along, and the sides it changes. */
   readonly resize?: {
+    /** The box's key: a frame's, or a group's where `kind` says so. */
     readonly frame: string;
+    readonly kind: 'frame' | 'group';
     readonly phase: 'live' | 'end' | 'cancel';
     readonly width: ResizeLength | undefined;
     readonly height: ResizeLength | undefined;
@@ -904,7 +895,8 @@ function resizeMessage(read: (key: string) => unknown): CanvasMessage | undefine
       : typeof value === 'number' && Number.isSafeInteger(value) && value >= CANVAS_LIMITS.sizePxMin && value <= CANVAS_LIMITS.sizePxMax
         ? value
         : undefined;
-  const resize = { frame, phase, width: length(read('width')), height: length(read('height')) };
+  const kind = read('kind') === 'group' ? ('group' as const) : ('frame' as const);
+  const resize = { frame, kind, phase, width: length(read('width')), height: length(read('height')) };
   assert(resize.phase === phase, 'A resize keeps its phase');
   return { event: 'resize', scale: undefined, sizes: new Map(), resize };
 }

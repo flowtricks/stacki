@@ -86,6 +86,7 @@ import { pressWasForEditor, type CanvasPress } from '../../features/preview/canv
 import {
   canvasBoxOf,
   canvasInstanceAt,
+  canvasInstancePaths,
   canvasRootPath,
   isComponentCanvasPage,
   useComponentCanvas,
@@ -182,7 +183,7 @@ export function CanvasPane({ app }: { readonly app: ShellView }) {
         onPreviewReload={app.onPreviewReload}
         onContextPath={context.open}
         onSelectPath={(path, info) => selectCanvasPath(app, path ?? undefined, info)}
-        {...(atCanvasPage(app) ? { canvasPathOf: canvasPageNodePath, canvasWholePath: canvasRootPath() } : {})}
+        {...(atCanvasPage(app) ? { canvasPathOf: canvasPageNodePath, canvasWholePath: canvasRootPath(), closedPaths: canvasInstancePaths() } : {})}
         onSelectedClasses={app.receiveClasses}
         onRenderedPaths={app.setRenderedPaths}
         onNodeStates={app.setNodeStates}

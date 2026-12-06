@@ -42,7 +42,7 @@ import {
 } from './frameRegions';
 import { ownClasses, resetThinCache } from './frameMeasure';
 import { forgetReportedKeys, paintOpened, scrollPathIntoView, sendClasses, sendRects, sendRendered } from './frameReports';
-import { answerClickQuery, enterDesignMode, nodeAtPoint, startOutlines } from './frameTargets';
+import { answerClickQuery, enterDesignMode, nodeAtPoint, setClosedPaths, startOutlines } from './frameTargets';
 import { setWordHolders } from './frameUnionTarget';
 import { LIMITS } from '../../shared/core/limits';
 import { installCanvasDrag, receiveDragMessage } from './frameDrag';
@@ -450,6 +450,9 @@ const track = (data: Record<string, unknown>, paths: unknown[]) => {
   // words their element's. Strings only, and no more than a tree holds.
   const holders = Array.isArray(data['wordHolders']) ? data['wordHolders'].slice(0, LIMITS.treeNodesMax) : [];
   setWordHolders(holders.filter((nodePath): nodePath is string => typeof nodePath === 'string' && nodePath.length > 0));
+  // The nodes shown closed (the component canvas's instances): a hit inside one is that node (frameTargets.ts).
+  const closed = Array.isArray(data['closed']) ? data['closed'].slice(0, LIMITS.treeNodesMax) : [];
+  setClosedPaths(closed.filter((nodePath): nodePath is string => typeof nodePath === 'string' && nodePath.length > 0));
   setTracking({
     paths: paths.filter((nodePath): nodePath is string => typeof nodePath === 'string'),
     scope: typeof data['scope'] === 'string' ? data['scope'] : '',

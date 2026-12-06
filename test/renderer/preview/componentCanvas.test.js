@@ -164,8 +164,11 @@ test('only well-formed messages from this canvas are heard', () => {
   assert.equal(chrome.canvasMessage({ type, canvas: ID, event: 'sizes', frames: 'none' }, ID).sizes.size, 0);
   // A resize on the canvas: its frame, its phase, and whole bounded sizes or hug per side; anything else is not heard.
   const resize = (extra) => chrome.canvasMessage({ type, canvas: ID, event: 'resize', frame: 'variant=main', phase: 'end', ...extra }, ID)?.resize;
-  assert.deepEqual(resize({ width: 320, height: 'hug' }), { frame: 'variant=main', phase: 'end', width: 320, height: 'hug' });
-  assert.deepEqual(resize({ width: 0.5 }), { frame: 'variant=main', phase: 'end', width: undefined, height: undefined }, 'not a whole size');
+  assert.deepEqual(resize({ width: 320, height: 'hug' }), { frame: 'variant=main', kind: 'frame', phase: 'end', width: 320, height: 'hug' });
+  // A group's edge says so; any other kind is a frame's.
+  assert.equal(resize({ kind: 'group', width: 320 })?.kind, 'group');
+  assert.equal(resize({ kind: 'root', width: 320 })?.kind, 'frame');
+  assert.deepEqual(resize({ width: 0.5 }), { frame: 'variant=main', kind: 'frame', phase: 'end', width: undefined, height: undefined }, 'not a whole size');
   assert.equal(resize({ width: 99999 })?.width, undefined, 'past the bound');
   assert.equal(resize({ phase: 'drag' }), undefined, 'an unknown phase');
   assert.match(chrome.chromeScript(ID), /data\.command === 'cancelResize'/, 'the editor can cancel a resize (Escape)');

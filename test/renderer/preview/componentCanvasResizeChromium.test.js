@@ -19,7 +19,7 @@ const { buildSync } = require('esbuild');
 const { repoPath } = require('../../helpers/sources.js');
 
 const ID = '3a1e9b52-7c4d-4f8e-9b0a-5d6c7e8f9a01';
-const WINDOW = { width: 1200, height: 800 };
+const WINDOW = { width: 2400, height: 800 };
 const KEYS = ['size=sm', 'size=md', 'size=lg'];
 const DRAG_PX = 120;
 
@@ -38,6 +38,7 @@ const DIRECTORY = ${JSON.stringify(directory)};
 const KEYS = ${JSON.stringify(KEYS)};
 const NEXT_FRAME = 'new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))';
 const WIDTHS = 'Object.fromEntries([...document.querySelectorAll("stacki-frame")].map((frame) => [frame.getAttribute("data-frame"), frame.offsetWidth]))';
+const GROUP_WIDTHS = 'Object.fromEntries([...document.querySelectorAll("stacki-group")].map((group) => [group.getAttribute("data-group"), group.offsetWidth]))';
 app.on('window-all-closed', () => {});
 app.whenReady().then(async () => {
   const win = new BrowserWindow({ show: false, width: ${WINDOW.width}, height: ${WINDOW.height}, useContentSize: true, webPreferences: { backgroundThrottling: false } });
@@ -52,9 +53,9 @@ app.whenReady().then(async () => {
     const before = await run(WIDTHS);
     const send = (type, x, y) => win.webContents.sendInputEvent({ type, x, y, button: 'left', clickCount: 1 });
     let edge;
-    const drag = async () => {
-      // The dragged frame's right edge, where it is now.
-      edge = await run('(() => { const box = document.querySelector("stacki-frame").getBoundingClientRect(); return { x: Math.round(box.right), y: Math.round(box.top + box.height / 2) }; })()');
+    const drag = async (selector = 'stacki-frame', widths = WIDTHS) => {
+      // The dragged box's right edge, where it is now.
+      edge = await run('(() => { const box = document.querySelector(' + JSON.stringify(selector) + ').getBoundingClientRect(); return { x: Math.round(box.right), y: Math.round(box.top + box.height / 2) }; })()');
       send('mouseMove', edge.x, edge.y);
       await run(NEXT_FRAME);
       send('mouseDown', edge.x, edge.y);
@@ -63,7 +64,7 @@ app.whenReady().then(async () => {
       for (let step = 1; step <= 4; step++) {
         send('mouseMove', edge.x + (${DRAG_PX} * step) / 4, edge.y);
         await run(NEXT_FRAME);
-        steps.push(await run(WIDTHS));
+        steps.push(await run(widths));
       }
       return steps;
     };
@@ -79,7 +80,20 @@ app.whenReady().then(async () => {
     await run(NEXT_FRAME);
     const cancelled = await run(WIDTHS);
     send('mouseUp', edge.x + ${DRAG_PX}, edge.y);
-    console.log('RESULT ' + JSON.stringify({ before, steps, heardBeforeUp, ended, settledWidths, again, cancelled }));
+    await run(NEXT_FRAME);
+    // A group's box: its own width, typed (1130px, fixed) on one and hugging on the other; dragging the hugging one's
+    // edge makes it fixed and takes the other with it, as Apply to reaches both.
+    await post({ command: 'select', frame: 'kind=b&size=x', target: 'group', group: 'kind=b' });
+    await post({ command: 'reach', kind: 'group', width: ['kind=a', 'kind=b'], height: ['kind=a', 'kind=b'] });
+    for (let i = 0; i < 4; i++) await run(NEXT_FRAME);
+    const groupsBefore = await run(GROUP_WIDTHS);
+    await run('window.heard = []');
+    const groupSteps = await drag('stacki-group:last-of-type', GROUP_WIDTHS);
+    send('mouseUp', edge.x + ${DRAG_PX}, edge.y);
+    await run(NEXT_FRAME);
+    const groupEnded = await run('window.heard.filter((message) => message.phase === "end")');
+    const groupFixed = await run('[...document.querySelectorAll("stacki-group")].find((group) => group.getAttribute("data-group") === "kind=b").hasAttribute("data-fixed-width")');
+    console.log('RESULT ' + JSON.stringify({ before, steps, heardBeforeUp, ended, settledWidths, again, cancelled, groupsBefore, groupSteps, groupEnded, groupFixed }));
   } catch (error) {
     console.log('RESULT ' + JSON.stringify({ error: String((error && error.stack) || error) }));
   }
@@ -118,6 +132,22 @@ function check(result) {
       failures.push(`Escape left ${key} at ${result.cancelled[key]}px, not ${result.settledWidths[key]}px`);
     }
   }
+  if (result.groupsBefore['kind=a'] !== 1130) {
+    failures.push(`a group typed 1130px wide is drawn ${result.groupsBefore['kind=a']}px wide`);
+  }
+  const grown = result.groupSteps.at(-1);
+  if (grown['kind=b'] - result.groupsBefore['kind=b'] !== DRAG_PX) {
+    failures.push(`dragging a group's edge ${DRAG_PX}px grew it ${grown['kind=b'] - result.groupsBefore['kind=b']}px`);
+  }
+  if (result.groupSteps[1]['kind=a'] !== result.groupSteps[1]['kind=b']) {
+    failures.push(`mid-drag the other group in reach is ${result.groupSteps[1]['kind=a']}px, not the dragged ${result.groupSteps[1]['kind=b']}px`);
+  }
+  if (result.groupEnded.length !== 1 || result.groupEnded[0].kind !== 'group' || result.groupEnded[0].width !== grown['kind=b']) {
+    failures.push(`letting go of a group told the editor ${JSON.stringify(result.groupEnded)}, not one group size of ${grown['kind=b']}px`);
+  }
+  if (!result.groupFixed) {
+    failures.push('a hugging group dragged is not drawn fixed');
+  }
   return failures;
 }
 
@@ -155,6 +185,9 @@ function check(result) {
     view +
     '</head><body>' +
     KEYS.map(frame).join('') +
+    // Two groups, each around one frame: one typed 1130px wide (canvasPage.ts writes it so), one hugging.
+    `<stacki-group data-group="kind=a" data-label="kind: a" data-depth="0" data-fixed-width style="width: 1130px !important">${frame('kind=a&size=x')}</stacki-group>` +
+    `<stacki-group data-group="kind=b" data-label="kind: b" data-depth="0">${frame('kind=b&size=x')}</stacki-group>` +
     '<script>' +
     page.script +
     '</script></body></html>';

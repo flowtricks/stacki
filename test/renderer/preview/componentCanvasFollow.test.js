@@ -703,7 +703,7 @@ test('a resize drag reaches the frames the scope gives its size to, less their o
   const { state: opened } = openCanvas();
   const frames = opened.layout.frames.map((frame) => frame.key);
   const all = { ...opened, picked: { kind: 'box' }, scopes: { ...opened.scopes, frame: '' } };
-  assert.deepEqual(canvas.resizeReach(all), { width: frames, height: frames }, 'All frames: every frame');
+  assert.deepEqual(canvas.resizeReach(all), { kind: 'frame', width: frames, height: frames }, 'All frames: every frame');
   const own = { version: 1, components: { [BUTTON]: { frames: { [frames[1]]: { width: 240 } } } } };
   const reach = canvas.resizeReach({ ...all, settings: own });
   assert.deepEqual(
@@ -713,8 +713,17 @@ test('a resize drag reaches the frames the scope gives its size to, less their o
   );
   assert.deepEqual(reach.height, frames, 'and still follows the height');
   const alone = canvas.resizeReach({ ...all, scopes: { ...opened.scopes, frame: frames[0] } });
-  assert.deepEqual(alone, { width: [frames[0]], height: [frames[0]] }, 'This frame: the dragged frame alone');
-  assert.deepEqual(canvas.resizeReach({ ...all, subject: 'root', scopes: { ...opened.scopes, frame: '*component' } }), { width: [], height: [] });
+  assert.deepEqual(alone, { kind: 'frame', width: [frames[0]], height: [frames[0]] }, 'This frame: the dragged frame alone');
+  assert.deepEqual(canvas.resizeReach({ ...all, subject: 'root', scopes: { ...opened.scopes, frame: '*component' } }), {
+    kind: 'frame',
+    width: [],
+    height: [],
+  });
+  // A group's box: the groups at its depth the scope reaches, less one keeping its own width.
+  const group = { ...all, picked: { kind: 'group', key: 'variant=main' } };
+  assert.deepEqual(canvas.resizeReach(group), { kind: 'group', width: ['variant=main', 'variant=play'], height: ['variant=main', 'variant=play'] });
+  const kept = { version: 1, components: { [BUTTON]: { boxes: { 1: { 'variant=play': { width: 300 } } } } } };
+  assert.deepEqual(canvas.resizeReach({ ...group, settings: kept }).width, ['variant=main']);
 });
 
 test('a Layout choice tells the canvas each level it reaches, and Reset tells it each level’s own default', () => {

@@ -301,7 +301,7 @@ function LengthField({ side, canvas, state }: { readonly side: 'width' | 'height
   const scope = state.scopes.frame;
   const settings = state.settings.components[state.component.file];
   // What the frames in scope show; while the selected frame is being resized on the canvas, the size the pointer gives it.
-  const dragged = state.resizing?.frame === state.frame ? state.resizing[side] : undefined;
+  const dragged = state.resizing?.kind === 'frame' && state.resizing.frame === state.frame ? state.resizing[side] : undefined;
   // Frames in scope that differ: hug and fixed together select neither; fixed sizes alone leave the pixels empty.
   const lengths = sideValues(state, side);
   const shownMixed = dragged === undefined && lengths.length > 1;
@@ -352,7 +352,10 @@ function GroupLengthField({
   assert(state.picked.kind === 'group', 'A group size field is shown for a selected group');
   const selected = state.picked.key;
   const lengths = [...new Set(group.groups.map((key) => resolveBox(settings, group.depth, key)[side]))];
-  const value = lengths.length > 1 ? (lengths.every((length) => length !== 'hug') ? 'mixed' : 'unknown') : (lengths[0] ?? 'hug');
+  // While the selected group's edge is dragged on the canvas, the size the pointer gives it.
+  const dragged = state.resizing?.kind === 'group' && state.resizing.frame === selected ? state.resizing[side] : undefined;
+  const shown = lengths.length > 1 ? (lengths.every((length) => length !== 'hug') ? 'mixed' : 'unknown') : (lengths[0] ?? 'hug');
+  const value = dragged ?? shown;
   const own = settings?.boxes?.[String(group.depth)]?.[scope]?.[side] !== undefined;
   const overrides = boxOverrides(settings, group.depth, group.groups, scope, side);
   const tip = overrides.length === 0 ? undefined : translate('componentCanvas.level.overrides', { count: overrides.length });

@@ -50,7 +50,9 @@ export interface CanvasOpen {
 }
 
 export interface CanvasResizing {
+  /** The box being dragged: a frame's key, or a group's where `kind` says so. */
   readonly frame: string;
+  readonly kind: 'frame' | 'group';
   readonly width: FrameLength | undefined;
   readonly height: FrameLength | undefined;
 }
@@ -214,6 +216,11 @@ export function canvasInstanceAt(path: string | undefined): CanvasInstance | und
     const frame = framePathOf(instance.path);
     return path === frame || path.startsWith(frame + '.');
   });
+}
+
+/** The canvas page's instances, each shown closed: the frame names anything inside one as the instance. */
+export function canvasInstancePaths(): readonly string[] {
+  return noted.kind === 'open' ? noted.instances.map((instance) => instance.path) : [];
 }
 
 /** Whether `path` is the canvas page's root (its <html>): the canvas itself. */

@@ -56,6 +56,11 @@ export interface PreviewRuntimeProps {
   readonly canvasPathOf?: ((path: string) => string) | undefined;
   /** The open file's Fragments and loops, by path: on the canvas their own words select them (wordHolders.ts). */
   readonly wordHolderPaths?: readonly string[] | undefined;
+  /**
+   * Nodes shown closed, by path: the frame names anything inside one as that node, its boxes included, so a hover's
+   * outline and tag describe one node (the component canvas's instances: canvasInstancePaths). Absent: none.
+   */
+  readonly closedPaths?: readonly string[] | undefined;
   readonly onContextPath?: (
     path: string | undefined,
     point: ContextPoint & {
@@ -206,6 +211,7 @@ export function usePreviewRuntime(props: PreviewRuntimeProps, url: string | unde
   }, [link]);
   // Joined, so a new list with the same paths (every model render makes one) sends nothing new.
   const wordHolders = (props.wordHolderPaths ?? []).join('\n');
+  const closed = (props.closedPaths ?? []).join('\n');
   const sendTrack = useCallback((): void => {
     link.post({
       type: 'avb:track',
@@ -214,8 +220,9 @@ export function usePreviewRuntime(props: PreviewRuntimeProps, url: string | unde
       focus: props.focusPath ?? '',
       focusOcc: props.focusOcc ?? 0,
       wordHolders: wordHolders === '' ? [] : wordHolders.split('\n'),
+      closed: closed === '' ? [] : closed.split('\n'),
     });
-  }, [link, props.focusOcc, props.focusPath, props.pathScope, trackPaths, wordHolders]);
+  }, [closed, link, props.focusOcc, props.focusPath, props.pathScope, trackPaths, wordHolders]);
   useFrameRegistration(props, url, registerFrame, sendTrack);
   useSelectionScroll(props, iframeRef, refs);
   useResetOnReload(props, url, refs, setters);

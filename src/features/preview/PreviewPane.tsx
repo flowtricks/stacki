@@ -63,6 +63,7 @@ interface PreviewPaneProps {
   readonly onSelectPath?: (path: string | undefined, info: CanvasSelectInfo) => void;
   readonly canvasPathOf?: PreviewRuntimeProps['canvasPathOf'];
   readonly wordHolderPaths?: PreviewRuntimeProps['wordHolderPaths'];
+  readonly closedPaths?: PreviewRuntimeProps['closedPaths'];
   /**
    * A node that stands for the whole page as shown (the component canvas's <html> root): it is outlined around the
    * pane's viewport at every hover, selection and re-measure, never around the box the frame measures for it.
