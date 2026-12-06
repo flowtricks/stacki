@@ -3855,10 +3855,10 @@ import them.
 
 | Channel | Preload method | Request | Value |
 |---|---|---|---|
-| `lintAudits:status` | `lintAuditsStatus` | — | `LintAuditsStatus { revision, tools: [{ tool, setup, audits, recommended }] }` |
+| `lintAudits:status` | `lintAuditsStatus` | — | `LintAuditsStatus { revision, tools: [{ tool, setup, audits, recommended }], build: { manager, gates } }` |
 | `lintAudits:run` | `runLintAudits` | `{ tool, scope: { kind: 'project' } \| { kind: 'file', file }, deadlineMs }` | `LintRun { tool, scope, runId, findings, fileCount, tookMs }` |
 | `lintAudits:cancel` | `cancelLintAudits` | `{ tool }` | `{ cancelled }` |
-| `lintAudits:plan` | `planLintAudits` | `{ revision, operation }` | `LintPlan { operation, revision, digest, changes, skipped, wiring?, install? }` |
+| `lintAudits:plan` | `planLintAudits` | `{ revision, operation }` | `LintPlan { operation, revision, digest, changes, skipped, wiring?, install?, kept? }` |
 | `lintAudits:apply` | `applyLintAudits` | `{ revision, operation, plan, wiring?: 'approved' }` | `LintApplied { status, undo? }` |
 | `lintAudits:revert` | `revertLintAudits` | `{ token, direction: 'undo' \| 'redo' }` | `LintApplied` |
 
@@ -3873,9 +3873,17 @@ import them.
   An operation is `add-recommended { ids, severities? }` (`severities`: recommended id → `error` or `warning`, naming only
   ids in `ids`; an id it leaves out is added at its recommended severity; `off`, a tool's own spelling or an id the add
   does not name is refused), `set-severity { ruleId, severity }`, `set-options { ruleId, options }`,
-  `add-rule { ruleId, severity, options }`, `remove-rule { ruleId }` or `install { recommendedIds }`. Rule ids are one line
+  `add-rule { ruleId, severity, options }`, `remove-rule { ruleId }`, `install { recommendedIds }` or
+  `set-build-gate { gate: 'on' | 'off' }`. `build.manager` is `npm`, `pnpm`, `yarn` or `bun`; `build.gates` names every tool:
+  `on { script?, removable }`, `off`, `partly { reason: 'script-missing' | 'pre-script-skipped', script }`,
+  `manual { reason: 'no-build' | 'complex-build', script: { name, command, exists }, run }` or
+  `unavailable { reason: 'not-installed' | 'no-config' | 'config-error' | 'no-package-json' }`; script names and commands
+  are one line (`parseLintBuildStatus`). A build-gate plan's `kept` lists `{ script, reason: 'changed' | 'used' }`. Rule ids are one line
   of visible text, not capped; files are project-relative and `/`-separated; a deadline is whole milliseconds from 1 s to
   30 min; digests are sha-256 hex.
+- **Build step.** `set-build-gate` changes package.json's `scripts` only (and Stacki's record, `.stacki/build-gate.json`,
+  part of the revision), as one step; a manual or unavailable gate is `unsupported`/`not-installed`, an on gate turned on
+  is `nothing-to-do`; Lighthouse CI is never chained into `build` (docs/lint-audits.md, "When the site builds").
 - **Rules.** Findings and rules are not capped (AGENTS.md rule 11); a tool's output is parsed before use and a shape it
   never prints is `output-invalid`. An apply recomputes the plan and runs only when the revision and the plan digest
   match. A config written as code is changed only with `wiring: 'approved'`; a rule set in code is `set-in-code`; a

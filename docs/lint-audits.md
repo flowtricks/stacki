@@ -79,6 +79,87 @@ tooltip naming the file to change it in.
   project already sets that rule where Stacki may edit it, the entry is added to it (`set-options`), never replacing it.
 - Every change shows its dry run (the plan dialog), then a toast with Undo (then Redo).
 
+## When the site builds
+
+Setting a rule to Error does not by itself stop a publish: Error only makes the tool exit non-zero **when something runs
+it**. Settings → Audits offers to make the project's own `build` script run the tools, so an audit set to Error fails a
+build wherever the site is built; Warnings are printed and the build goes on. Stacki adds no switch of its own that
+blocks publishing.
+
+Code: decisions `shared/properties/lintAudits/lintBuildGate.ts` (pure), files
+`electron/project/lintAudits/lintBuildGateFiles.ts`, the operation `set-build-gate` in the service, the card
+`src/features/audits/lint/BuildGateSection.tsx` (mounted at the top of each tool's tab by `LintToolsSection.tsx`), the
+toast `src/features/audits/lint/buildStopToast.ts` (mounted by `src/app/shell/DesktopPublishButton.tsx`).
+
+### What it writes: package.json `scripts` only
+
+The package manager is the project's own (`packageManager` field, else the lockfile: `package-lock.json`, `pnpm-lock.yaml`,
+`yarn.lock`, `bun.lock(b)`; else npm) and names the scripts in the chain: `npm run`, `pnpm run`, `yarn`, `bun run`.
+
+| | Script it adds when none can be reused | Command |
+|---|---|---|
+| ESLint | `lint` (else `lint:js`, `lint:eslint`) | `eslint .` (the project's own config and ignores; no `--max-warnings`, so only Errors fail) |
+| Stylelint | `lint:css` (else `lint:styles`, `lint:stylelint`) | `stylelint "**/*.{css,astro}" --ignore-pattern "dist/**" --allow-empty-input` |
+| Lighthouse CI | `lighthouse` (else `lhci`, `lighthouse:ci`) | `lhci autorun` (a script of its own, never in `build`) |
+
+- A script the project already has that runs only lint tools, one of them this one, without `--fix`, is reused (the
+  conventional name first). A script is never overwritten or renamed; a name taken by something else is skipped.
+- `build` becomes an explicit chain, ESLint first, then Stylelint, then the build as it was:
+  `"npm run lint && npm run lint:css && astro build"`. Never `prebuild`: pnpm, Yarn 2+ and Bun do not run pre scripts by
+  default. Only the inserted text changes; the rest of the line stays byte for byte.
+- No `build` script, or one that is not plain commands joined by `&&` (`;`, `||`, a pipe, a lone `&`, subshells, `$(…)`,
+  redirects, a line break, `cross-env`): **Needs manual setup**, with the exact script line to add and what `build`
+  must run first. Nothing is guessed.
+- Stylelint's glob is the panel's own (stylesheets and `.astro` `<style>` blocks, parsed by the postcss-html override
+  Stacki writes in `stylelint.stacki.json`); `dist/` is skipped because a build that ran before leaves its CSS there,
+  and Stylelint skips `node_modules` by itself. If the project's own config lacks the `.astro` override, the build fails
+  the way the panel's run does: fix it in the panel first.
+- Lighthouse CI needs a built site, a server and Chrome, which a host's build usually lacks, so it is only offered as a
+  script a CI runs (`npm run lighthouse`); the card says so.
+
+Each change is a dry run first (the plan dialog shows package.json's lines), one atomic step (package.json edited key by
+key through the JSON span editor: key order, indentation, the trailing newline and every other key stay), undone and
+redone as one step like every lint-audits change, and a step that changes nothing is `nothing-to-do`. Nothing is
+installed: a tool that is not installed or has no config is **Not available** and the card offers the setup row's own
+step (Install…, Add recommended audits).
+
+**Turning it off** takes out what runs the tool: each segment of `build` that is the tool's own (`eslint .`, or a run of a
+script that is just that), so the rest of `build` is restored exactly, and the scripts Stacki added. Stacki records the
+scripts it added in `.stacki/build-gate.json` (`{ "scripts": { "lint": "eslint ." } }`); a script is removed only while it
+still holds the recorded command and nothing else runs it. One changed since, or still used by another script, is kept
+and the dry run says which and why (`kept`). A record that does not parse names nothing, so nothing is removed on its word.
+
+### States (`LintBuildGate`, per tool in `LintAuditsStatus.build`)
+
+| State | When | The card |
+|---|---|---|
+| `on` | `build` runs the tool, itself or through a script (npm: also `prebuild`) | Switch on; the command the build runs first. `removable: false` (a script that does more, `prebuild`, a build that is only the lint): switch disabled, the reason in the tooltip |
+| `off` | nothing runs it | Switch off |
+| `partly` | `build` names the tool's script but it is missing (`script-missing`), or only `prebuild` runs it and the manager skips pre scripts (`pre-script-skipped`) | Mixed switch and why; on fixes it |
+| `manual` | no `build`, or a complex one | The lines to add, highlighted; switch disabled |
+| `unavailable` | the tool is not installed, has no config, its config errors, or there is no package.json | What to do first, and the setup row's step |
+
+### Where it takes effect
+
+Stacki's Publish runs the project's script through npm, `npm run build` (Settings may name another script, `buildScript`:
+then the chain must be in that script), in a temporary copy of the committed files with the project's `node_modules`
+(`electron/project/publishSnapshot.ts`, `publishCommands.ts`). npm runs the chain in a shell, so a chain written for
+pnpm, Yarn or Bun needs that manager on the PATH, as it does in a terminal.
+
+| Destination | Who runs `build` | An audit set to Error |
+|---|---|---|
+| Cloudflare Pages, Cloudflare Workers (production and other destinations) | Stacki, locally, then uploads | Stops Stacki's Publish before anything is uploaded |
+| Netlify (with or without a build command in `netlify.toml`), Netlify alias | Stacki, locally | Stops Stacki's Publish |
+| Custom host with a deploy script, a script destination | Stacki, locally, then the script | Stops Stacki's Publish |
+| Vercel production | Stacki runs `npm run build` locally first, then Vercel builds again remotely | Stops Stacki's Publish; Vercel's own build also stops if its build command is the project's `build` |
+| Vercel preview, a host destination on Vercel | Vercel, remotely | Vercel's build log shows it, if its build command is the project's `build` |
+| GitHub only, custom GitHub auto-deploy, a deploy link, a branch destination | The host, after the push (Cloudflare Pages or Netlify Git builds, Vercel, …) | The host's build log shows it, if the host's build command is `npm run build` (the default for Astro); a host set to run `astro build` itself skips the chain |
+
+When Stacki's own build stops, the publish dialog keeps its failure ("npm failed (exit 1)…"; the build's output is not
+kept, it may hold credentials). If the project's `build` runs ESLint or Stylelint, the tools run over the project and,
+when they report Errors, one toast says "The build stopped: N audits set to Error are broken", the first three findings
+(rule and `file:line`) and Open Audits; a build that failed for another reason gets no second toast.
+
 ## What the contract carries
 
 - **Per tool, a setup state** (`LintToolSetup`):
@@ -218,7 +299,7 @@ rules accept either), Stylelint 18.2.0, postcss-html 2.0.1, stylelint-declaratio
 ## Changing audits
 
 Operations (`LintOperation`): `add-recommended` (with `severities`, the chosen severity of some of its ids), `set-severity`,
-`set-options`, `add-rule` (a custom rule), `remove-rule`, `install`. Each is a dry run first (`lintAudits:plan`: the files and their changed lines, what was skipped,
+`set-options`, `add-rule` (a custom rule), `remove-rule`, `install`, `set-build-gate` (above, "When the site builds"). Each is a dry run first (`lintAudits:plan`: the files and their changed lines, what was skipped,
 the wiring and install plans; nothing written), then applied only as the very plan the person saw (`lintAudits:apply` with
 the plan's digest and the revision it was made against; `plan-changed` / `changed` otherwise), written as one step
 through the app's text-step machinery (`electron/project/changeSteps/textSteps.ts`, the one Settings > Config, Site and
