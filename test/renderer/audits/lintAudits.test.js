@@ -1,0 +1,958 @@
+// Goal: the project's own ESLint, Stylelint and Lighthouse CI audits work in the Audits panel and in Settings → Audits as
+// docs/lint-audits.md says. The pure parts: findings group by tool and rule under the panel's priorities and categories;
+// a line becomes the element that holds it; a measured page becomes its route; "Your own audit" becomes the tool's rule
+// (a second entry added to a rule the project has, never replacing it; a rule set in code refused); the friendly option
+// fields round-trip. The screens: every setup state draws its row and its one next step (Install shows the packages first;
+// Finish setup shows the lines and writes nothing on Not now; a config error shows the tool's words; no Chrome is said
+// plainly); a project with nothing set up sees one "Add recommended audits" card; the recommended picker ticks what can be
+// added, shows "Already set" rows ticked and disabled, plans before it writes, reports what is skipped and never replaces
+// it, and offers Undo; findings of all three tools list with their tool, message and place, and go where they point;
+// a rule with thousands of findings draws in batches; Settings changes a severity, removes a rule and adds one of your
+// own, each after its dry run and with Undo; a rule set in code is read-only and says where to change it; failures are
+// toasts, never text added to a screen; a late run answer is dropped.
+// Method: bundle the real modules with esbuild and mount the real AuditsPanel and AuditsSettings in jsdom over a FAKE
+// main: an in-memory lint-audits service that answers the six channels with contract-shaped values and records every
+// call. No tool, browser or project on disk is touched.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const fs = require('node:fs');
+const esbuild = require('esbuild');
+const { JSDOM } = require('jsdom');
+const { repoPath } = require('../../helpers/sources.js');
+const { waitFor } = require('../../helpers/waitFor.js');
+
+const output = repoPath('node_modules/.stacki-test/lint-audits-ui.cjs');
+fs.mkdirSync(path.dirname(output), { recursive: true });
+esbuild.buildSync({
+  stdin: {
+    contents: [
+      "export { default as AuditsPanel } from './src/features/audits/AuditsPanel';",
+      "export { AuditsSettings } from './src/app/settings/AuditsSettings';",
+      "export { ConfirmHost } from './src/ui/ConfirmDialog';",
+      "export { resetAuditState, updateAuditState, auditState } from './src/features/audits/auditStore';",
+      "export { lintAuditsState, resetLintAuditsState, updateLintAuditsState } from './src/features/audits/lint/lintAuditsStore';",
+      "export { refreshLintStatus, runLintTool } from './src/features/audits/lint/useLintAuditRunner';",
+      "export { lintView, groupByRule } from './src/features/audits/lint/lintView';",
+      "export { offsetOfLine, trailAtOffset, routeOfPage } from './src/features/audits/lint/lintPlaces';",
+      "export { customRuleOperation, checkCustomRule, EMPTY_CUSTOM_RULE_FORM } from './src/features/audits/lint/lintCustomRule';",
+      "export { optionField, optionsWithField, fieldText } from './src/features/audits/lint/lintOptionFields';",
+      "export { subscribeErrorToasts } from './src/ui/errorNotices';",
+      "export { setActualRole } from './src/lib/currentRole';",
+      "export { ADMIN_VIEW } from './shared/properties/projectRoles';",
+      "export { ENGLISH_TRANSLATE } from './shared/properties/i18n/englishTranslator';",
+    ].join('\n'),
+    resolveDir: path.dirname(repoPath('package.json')),
+    loader: 'tsx',
+  },
+  outfile: output,
+  bundle: true,
+  platform: 'node',
+  format: 'cjs',
+  jsx: 'automatic',
+  loader: { '.css': 'empty', '.svg': 'empty' },
+  external: ['react', 'react-dom', 'react/jsx-runtime'],
+  logLevel: 'silent',
+});
+
+const dom = new JSDOM('<!doctype html><div id="root"></div>', { url: 'http://localhost/', pretendToBeVisual: true });
+require('../../helpers/popupDom').installPopupDOM(dom.window);
+global.window = dom.window;
+for (const name of [
+  'document',
+  'navigator',
+  'HTMLElement',
+  'HTMLInputElement',
+  'Element',
+  'Node',
+  'Event',
+  'KeyboardEvent',
+  'MouseEvent',
+  'getComputedStyle',
+  'localStorage',
+]) {
+  Object.defineProperty(global, name, { value: dom.window[name], configurable: true, writable: true });
+}
+global.IS_REACT_ACT_ENVIRONMENT = true;
+dom.window.requestAnimationFrame = (callback) => setTimeout(() => callback(Date.now()), 0);
+dom.window.cancelAnimationFrame = (handle) => clearTimeout(handle);
+global.requestAnimationFrame = dom.window.requestAnimationFrame;
+global.cancelAnimationFrame = dom.window.cancelAnimationFrame;
+global.ResizeObserver = class {
+  observe() {}
+  disconnect() {}
+};
+dom.window.HTMLElement.prototype.scrollIntoView = () => {};
+
+const React = require('react');
+const { act } = React;
+const { createRoot } = require('react-dom/client');
+const lint = require(output);
+
+const PROJECT = '/site';
+const DIGEST = 'a'.repeat(64);
+const PLAN_DIGEST = 'b'.repeat(64);
+
+// ----- contract-shaped fixtures -----
+
+const audit = (tool, ruleId, extra = {}) => ({
+  tool,
+  ruleId,
+  severity: 'error',
+  enabled: true,
+  options: [],
+  source: { kind: 'stacki', file: tool === 'eslint' ? 'eslint.stacki.json' : 'stylelint.stacki.json' },
+  category: 'accessibility',
+  icon: 'image',
+  priority: 'high',
+  title: ruleId,
+  fixable: false,
+  ...extra,
+});
+const recommended = (tool, id, ruleId, extra = {}) => ({
+  id,
+  tool,
+  ruleId,
+  title: `Title of ${ruleId}`,
+  why: `Why ${ruleId} matters.`,
+  category: 'accessibility',
+  icon: 'image',
+  state: 'available',
+  severity: 'error',
+  missingPackages: [],
+  ...extra,
+});
+const install = (names) => ({
+  manager: 'npm',
+  section: 'devDependencies',
+  packages: names.map((name) => ({ name, version: '1.0.0' })),
+  command: `npm install --save-dev ${names.map((name) => `${name}@1.0.0`).join(' ')}`,
+});
+const tool = (name, setup, audits = [], recs = []) => ({ tool: name, setup, audits, recommended: recs });
+const finding = (tool, ruleId, extra = {}) => ({
+  tool,
+  ruleId,
+  severity: 'error',
+  message: `${ruleId} found`,
+  fixable: false,
+  category: 'accessibility',
+  icon: 'image',
+  ...extra,
+});
+
+const WIRING_CHANGE = { file: 'eslint.config.mjs', line: 1, removed: [], added: ["import stackiAudits from './eslint.stacki.mjs';"], more: 0, created: false };
+
+/** A project with nothing set up: every tool not installed or without a config. */
+function unsetStatus() {
+  return {
+    revision: DIGEST,
+    tools: [
+      tool(
+        'eslint',
+        { state: 'not-installed', install: install(['eslint']) },
+        [],
+        [
+          recommended('eslint', 'eslint-alt', 'astro/jsx-a11y/alt-text', { missingPackages: [{ name: 'eslint-plugin-astro', version: '3.2.3' }] }),
+          recommended('eslint', 'eslint-no-alert', 'no-alert', { category: 'code', icon: 'braces', severity: 'warning' }),
+          recommended('eslint', 'eslint-no-eval', 'no-eval', { category: 'code', icon: 'braces' }),
+        ],
+      ),
+      tool(
+        'stylelint',
+        { state: 'no-config', version: '18.2.0' },
+        [],
+        [
+          recommended('stylelint', 'stylelint-no-hex', 'color-no-hex', { category: 'css', icon: 'droplet' }),
+          recommended('stylelint', 'stylelint-no-important', 'declaration-no-important', { category: 'css', icon: 'layers', severity: 'warning' }),
+        ],
+      ),
+      tool(
+        'lighthouse',
+        { state: 'not-installed', install: install(['@lhci/cli']) },
+        [],
+        [recommended('lighthouse', 'lh-perf', 'categories:performance', { category: 'performance', icon: 'gauge' })],
+      ),
+    ],
+  };
+}
+
+/** A project set up with all three tools, a rule set in code, one already-set recommended rule. */
+function configuredStatus() {
+  return {
+    revision: DIGEST,
+    tools: [
+      tool(
+        'eslint',
+        { state: 'configured', version: '10.16.0', configFile: 'eslint.config.mjs', managedFile: 'eslint.stacki.json' },
+        [
+          audit('eslint', 'astro/jsx-a11y/alt-text', { title: 'Enforce alt text', docsUrl: 'https://example.test/alt-text', recommendedId: 'eslint-alt' }),
+          audit('eslint', 'no-console', {
+            severity: 'warning',
+            priority: 'medium',
+            category: 'code',
+            icon: 'braces',
+            source: { kind: 'code', file: 'eslint.config.mjs' },
+          }),
+          audit('eslint', 'no-debugger', { severity: 'off', enabled: false, priority: 'low', category: 'code', icon: 'braces' }),
+        ],
+        [
+          recommended('eslint', 'eslint-alt', 'astro/jsx-a11y/alt-text', { state: 'already-set', currentSeverity: 'warning' }),
+          recommended('eslint', 'eslint-no-alert', 'no-alert', { category: 'code', icon: 'braces', severity: 'warning' }),
+          recommended('eslint', 'eslint-no-eval', 'no-eval', { category: 'code', icon: 'braces' }),
+        ],
+      ),
+      tool(
+        'stylelint',
+        { state: 'configured', version: '18.2.0', configFile: '.stylelintrc.json', managedFile: 'stylelint.stacki.json' },
+        [
+          audit('stylelint', 'color-no-hex', {
+            category: 'css',
+            icon: 'droplet',
+            severity: 'warning',
+            priority: 'medium',
+            source: { kind: 'data', file: '.stylelintrc.json', format: 'json' },
+          }),
+        ],
+        [recommended('stylelint', 'stylelint-no-hex', 'color-no-hex', { state: 'already-set', currentSeverity: 'warning', category: 'css', icon: 'droplet' })],
+      ),
+      tool(
+        'lighthouse',
+        { state: 'configured', version: '0.16.1', configFile: 'lighthouserc.json' },
+        [
+          audit('lighthouse', 'categories:performance', {
+            category: 'performance',
+            icon: 'gauge',
+            options: [{ minScore: 0.9 }],
+            source: { kind: 'data', file: 'lighthouserc.json', format: 'json' },
+          }),
+        ],
+        [],
+      ),
+    ],
+  };
+}
+
+const FINDINGS = {
+  eslint: [finding('eslint', 'astro/jsx-a11y/alt-text', { file: 'src/pages/index.astro', line: 4, column: 3, message: 'img elements must have an alt prop.' })],
+  stylelint: [
+    finding('stylelint', 'color-no-hex', {
+      severity: 'warning',
+      file: 'src/styles/site.css',
+      line: 2,
+      column: 10,
+      message: 'Unexpected hex color "#fff"',
+      category: 'css',
+      icon: 'droplet',
+    }),
+  ],
+  lighthouse: [
+    finding('lighthouse', 'categories:performance', {
+      page: 'http://localhost:4321/about/',
+      message: 'Performance score 0.62 is below 0.9',
+      measured: 'expected >= 0.9, found 0.62',
+      category: 'performance',
+      icon: 'gauge',
+    }),
+  ],
+};
+
+// ----- the fake main -----
+
+const main = {
+  status: unsetStatus(),
+  calls: [],
+  /** Overrides for one plan, by operation kind. */
+  planAnswer: undefined,
+  runAnswer: undefined,
+};
+let undoCount = 0;
+function planFor(operation) {
+  if (main.planAnswer !== undefined) {
+    return main.planAnswer(operation);
+  }
+  const base = { operation, revision: DIGEST, digest: PLAN_DIGEST, changes: [], skipped: [] };
+  switch (operation.kind) {
+    case 'install':
+      return { ok: true, value: { ...base, install: install(operation.tool === 'lighthouse' ? ['@lhci/cli'] : ['eslint', 'eslint-plugin-astro']) } };
+    case 'add-recommended':
+      return {
+        ok: true,
+        value: {
+          ...base,
+          changes: [
+            { file: `${operation.tool}.stacki.json`, line: 1, removed: [], added: operation.ids.map((id) => `"${id}": "error"`), more: 0, created: true },
+          ],
+        },
+      };
+    default:
+      return {
+        ok: true,
+        value: { ...base, changes: [{ file: 'eslint.stacki.json', line: 3, removed: ['"x": "error"'], added: ['"x": "warn"'], more: 0, created: false }] },
+      };
+  }
+}
+window.avb = new Proxy(
+  {
+    lintAuditsStatus: async () => {
+      main.calls.push(['status']);
+      return { ok: true, value: main.status };
+    },
+    runLintAudits: async ({ request }) => {
+      main.calls.push(['run', request.tool, request.scope.kind]);
+      if (main.runAnswer !== undefined) {
+        return main.runAnswer(request);
+      }
+      return { ok: true, value: { tool: request.tool, scope: request.scope, runId: 1, findings: FINDINGS[request.tool], fileCount: 1, tookMs: 5 } };
+    },
+    cancelLintAudits: async () => ({ ok: true, value: { cancelled: true } }),
+    planLintAudits: async ({ request }) => {
+      main.calls.push(['plan', request.operation]);
+      return planFor(request.operation);
+    },
+    applyLintAudits: async ({ request }) => {
+      main.calls.push(['apply', request.operation, request.wiring]);
+      undoCount += 1;
+      return {
+        ok: true,
+        value: { status: main.status, ...(request.operation.kind === 'install' ? {} : { undo: `abcdef${String(undoCount).padStart(2, '0')}` }) },
+      };
+    },
+    revertLintAudits: async ({ request }) => {
+      main.calls.push(['revert', request.token, request.direction]);
+      return { ok: true, value: { status: main.status, undo: request.token } };
+    },
+    openExternal: async (url) => {
+      main.calls.push(['external', url]);
+      return { ok: true };
+    },
+    projectMetadata: async () => ({ ok: true, value: {} }),
+    writeProjectMetadata: async (input) => ({ ok: true, value: { source: input.write.source } }),
+    listApps: async () => ({ ok: true, value: [] }),
+  },
+  { get: (known, name) => known[name] ?? (String(name).startsWith('on') ? () => () => {} : async () => ({})) },
+);
+
+const toasts = [];
+lint.subscribeErrorToasts(
+  (notice) => toasts.push(notice),
+  () => {},
+);
+lint.setActualRole(lint.ADMIN_VIEW);
+
+// ----- helpers -----
+
+const settle = () => act(async () => new Promise((resolve) => setImmediate(resolve)));
+async function settleMany(count = 4) {
+  for (let index = 0; index < count; index += 1) {
+    await settle();
+  }
+}
+const byText = (selector, text, scope = document) => [...scope.querySelectorAll(selector)].find((element) => element.textContent.trim() === text);
+const byTextStart = (selector, text, scope = document) => [...scope.querySelectorAll(selector)].find((element) => element.textContent.trim().startsWith(text));
+async function click(element, what) {
+  assert.ok(element, `${what} is drawn`);
+  await act(async () => element.click());
+  await settleMany();
+}
+async function typeInto(input, value) {
+  const setter = Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, 'value').set;
+  await act(async () => {
+    setter.call(input, value);
+    input.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+  });
+}
+
+const reveals = [];
+function panelProps() {
+  return {
+    project: { path: PROJECT, name: 'site' },
+    fixDeps: () => ({}),
+    onReveal: (...args) => reveals.push(args),
+    onHover: () => {},
+    onCreatePage: () => {},
+    routes: ['/', '/about'],
+    showToast: (message, kind) => toasts.push({ message, kind }),
+    measure: () => ({
+      projectPath: PROJECT,
+      devUrl: undefined,
+      current: undefined,
+      pages: [
+        { route: '/', file: 'src/pages/index.astro' },
+        { route: '/about', file: 'src/pages/about.astro' },
+      ],
+    }),
+    sources: () => ({ current: undefined, all: [] }),
+    onConfigure: () => {},
+  };
+}
+
+let root;
+let container;
+async function mount(element) {
+  if (root !== undefined) {
+    await act(async () => root.unmount());
+    container.remove();
+  }
+  document.body.innerHTML = '';
+  container = document.createElement('div');
+  document.body.append(container);
+  root = createRoot(container);
+  await act(async () => root.render(React.createElement(React.Fragment, undefined, element, React.createElement(lint.ConfirmHost))));
+  await settleMany();
+}
+
+/** A project's state as the runner leaves it: the status read, each static tool run. */
+async function loadProject(status, runs = {}) {
+  main.status = status;
+  main.calls.length = 0;
+  toasts.length = 0;
+  reveals.length = 0;
+  lint.resetAuditState(PROJECT);
+  lint.resetLintAuditsState(PROJECT);
+  await act(async () => lint.refreshLintStatus(PROJECT, lint.ENGLISH_TRANSLATE));
+  await act(async () =>
+    lint.updateLintAuditsState((current) => ({
+      ...current,
+      runs: {
+        eslint: { running: false, findings: runs.eslint ?? [], finishedAt: 1, problem: undefined },
+        stylelint: { running: false, findings: runs.stylelint ?? [], finishedAt: 1, problem: undefined },
+        lighthouse: { running: false, findings: runs.lighthouse ?? [], finishedAt: 1, problem: undefined },
+      },
+    })),
+  );
+}
+
+const callsOf = (kind) => main.calls.filter((call) => call[0] === kind);
+
+// ----- pure parts -----
+
+test('findings group by tool and rule under the panel priorities, counted by category, with lint-only categories', () => {
+  const findings = [
+    ...FINDINGS.eslint,
+    ...FINDINGS.eslint,
+    ...FINDINGS.stylelint,
+    ...FINDINGS.lighthouse,
+    finding('eslint', 'no-console', { category: 'code', icon: 'braces', severity: 'warning' }),
+  ];
+  const view = lint.lintView({ findings, tools: configuredStatus().tools, filter: 'all', search: '' });
+  assert.equal(view.counts.all, 5);
+  assert.equal(view.counts.accessibility, 2);
+  assert.equal(view.counts.tokens, 1, 'CSS findings count under Design tokens');
+  assert.equal(view.counts.performance, 1);
+  assert.deepEqual(
+    view.lintCategories.map((entry) => [entry.category, entry.count]),
+    [['code', 1]],
+    'code findings get a category of their own, listed only while there are some',
+  );
+  assert.deepEqual(
+    view.groups.high.map((rule) => [rule.key, rule.findings.length, rule.title]),
+    [
+      ['lint:eslint:astro/jsx-a11y/alt-text', 2, 'Title of astro/jsx-a11y/alt-text'],
+      ['lint:lighthouse:categories:performance', 1, 'categories:performance'],
+    ],
+    'a recommended rule shows Stacki’s plain title; the priority comes from the tool’s status',
+  );
+  assert.deepEqual(
+    view.groups.medium.map((rule) => rule.key),
+    ['lint:stylelint:color-no-hex', 'lint:eslint:no-console'],
+  );
+  const filtered = lint.lintView({ findings, tools: [], filter: 'tokens', search: '' });
+  assert.equal(filtered.shownCount, 1);
+  const searched = lint.lintView({ findings, tools: [], filter: 'all', search: 'hex site.css' });
+  assert.equal(searched.shownCount, 1, 'search reads the message, the rule and the place');
+  assert.equal(lint.lintView({ findings: [], tools: [], filter: 'all', search: '' }).shownCount, 0);
+});
+
+test('a line becomes the deepest element that holds it, and a measured page its route', () => {
+  const source = '---\n---\n<main>\n  <img src="a.png">\n</main>\n';
+  const imgStart = source.indexOf('<img');
+  const nodes = [
+    {
+      kind: 'element',
+      tag: 'main',
+      start: source.indexOf('<main>'),
+      end: source.indexOf('</main>') + 7,
+      children: [{ kind: 'element', tag: 'img', start: imgStart, end: imgStart + 18, children: [] }],
+    },
+  ];
+  assert.equal(lint.offsetOfLine(source, 4), source.indexOf('  <img'));
+  assert.equal(lint.offsetOfLine(source, 99), source.length, 'a line past the end is the end');
+  assert.deepEqual(lint.trailAtOffset(nodes, lint.offsetOfLine(source, 4) + 2), [0, 0]);
+  assert.deepEqual(lint.trailAtOffset(nodes, lint.offsetOfLine(source, 3)), [0]);
+  assert.equal(lint.trailAtOffset(nodes, 0), undefined, 'the frontmatter holds no element');
+  assert.equal(lint.routeOfPage('http://localhost:4321/about/', ['/', '/about']), '/about');
+  assert.equal(lint.routeOfPage('http://localhost:4321/', ['/', '/about']), '/');
+  assert.equal(lint.routeOfPage('http://localhost:4321/gone/', ['/']), undefined);
+});
+
+test('your own audit becomes the tool’s rule; a second one adds to the rule; code and bad input are refused', () => {
+  const form = { ...lint.EMPTY_CUSTOM_RULE_FORM, kind: 'value', target: 'color', detail: 'red', message: 'Use a variable' };
+  const added = lint.customRuleOperation('stylelint', form, undefined);
+  assert.deepEqual(added, {
+    ok: true,
+    value: {
+      kind: 'add-rule',
+      tool: 'stylelint',
+      ruleId: 'declaration-property-value-disallowed-list',
+      severity: 'warning',
+      options: [{ color: ['red'] }, { message: 'Use a variable' }],
+    },
+  });
+  const existing = { options: [{ color: ['blue'], margin: ['/px$/'] }, { message: 'Kept' }], source: { kind: 'stacki', file: 'stylelint.stacki.json' } };
+  const merged = lint.customRuleOperation('stylelint', form, existing);
+  assert.deepEqual(merged.value, {
+    kind: 'set-options',
+    tool: 'stylelint',
+    ruleId: 'declaration-property-value-disallowed-list',
+    options: [{ color: ['blue', 'red'], margin: ['/px$/'] }, { message: 'Kept' }],
+  });
+  const inCode = lint.customRuleOperation('stylelint', form, { ...existing, source: { kind: 'code', file: 'stylelint.config.js' } });
+  assert.deepEqual(inCode.error, { field: 'rule', reason: 'set-in-code', file: 'stylelint.config.js' });
+  const imports = lint.customRuleOperation(
+    'eslint',
+    { ...lint.EMPTY_CUSTOM_RULE_FORM, kind: 'import', target: 'lodash', message: 'Use the platform' },
+    {
+      options: [{ paths: [{ name: 'moment' }] }],
+      source: { kind: 'data', file: '.eslintrc.json', format: 'json' },
+    },
+  );
+  assert.deepEqual(imports.value.options, [{ paths: [{ name: 'moment' }, { name: 'lodash', message: 'Use the platform' }] }]);
+  assert.deepEqual(lint.checkCustomRule({ ...lint.EMPTY_CUSTOM_RULE_FORM, kind: 'unit', target: '' }).error, { field: 'target', reason: 'empty' });
+  assert.deepEqual(lint.checkCustomRule({ ...lint.EMPTY_CUSTOM_RULE_FORM, kind: 'score', detail: '120' }).error, { field: 'detail', reason: 'score' });
+  assert.deepEqual(lint.checkCustomRule({ ...lint.EMPTY_CUSTOM_RULE_FORM, kind: 'score', detail: '90' }).value, [{ minScore: 0.9 }]);
+  assert.deepEqual(lint.checkCustomRule({ ...lint.EMPTY_CUSTOM_RULE_FORM, kind: 'rule', target: 'max nesting', detail: '' }).error, {
+    field: 'target',
+    reason: 'spaces',
+  });
+  assert.deepEqual(lint.checkCustomRule({ ...lint.EMPTY_CUSTOM_RULE_FORM, kind: 'rule', target: 'max-nesting-depth', detail: '{' }).error, {
+    field: 'detail',
+    reason: 'json',
+  });
+  assert.deepEqual(lint.checkCustomRule({ ...lint.EMPTY_CUSTOM_RULE_FORM, kind: 'rule', target: 'max-nesting-depth', detail: '{"a":1}' }).error, {
+    field: 'detail',
+    reason: 'not-list',
+  });
+  assert.deepEqual(lint.checkCustomRule({ ...lint.EMPTY_CUSTOM_RULE_FORM, kind: 'rule', target: 'max-nesting-depth', detail: '[3]' }).value, [3]);
+  const rule = lint.customRuleOperation('stylelint', { ...lint.EMPTY_CUSTOM_RULE_FORM, kind: 'rule', target: 'max-nesting-depth', detail: '[3]' }, existing);
+  assert.equal(rule.error.reason, 'already-set', 'a rule by name the project already sets is never replaced');
+});
+
+test('friendly option fields round-trip and refuse what the rule does not take', () => {
+  const score = { tool: 'lighthouse', options: [{ minScore: 0.9, aggregationMethod: 'median' }] };
+  const field = lint.optionField(score);
+  assert.deepEqual(field, { kind: 'min-score', percent: 90 });
+  assert.equal(lint.fieldText(field), '90');
+  assert.deepEqual(lint.optionsWithField(score, field, '75'), [{ minScore: 0.75, aggregationMethod: 'median' }], 'other options are kept');
+  assert.equal(lint.optionsWithField(score, field, '150'), undefined);
+  const depth = { tool: 'stylelint', options: [3, { ignore: ['blockless-at-rules'] }] };
+  assert.deepEqual(lint.optionField(depth), { kind: 'number', value: 3 });
+  assert.deepEqual(lint.optionsWithField(depth, lint.optionField(depth), '4'), [4, { ignore: ['blockless-at-rules'] }]);
+  assert.equal(lint.optionsWithField(depth, lint.optionField(depth), '2.5'), undefined);
+  const units = { tool: 'stylelint', options: [['rem', '%']] };
+  assert.deepEqual(lint.optionField(units), { kind: 'words', words: ['rem', '%'] });
+  assert.deepEqual(lint.optionsWithField(units, lint.optionField(units), 'rem, em, rem'), [['rem', 'em']]);
+  assert.equal(lint.optionField({ tool: 'eslint', options: [{ allow: ['warn'] }] }), undefined, 'any other shape is edited as code');
+});
+
+// ----- the panel -----
+
+test('nothing set up: one calm card; the picker ticks the default set, plans (install first) and writes only after review', async () => {
+  await loadProject(unsetStatus());
+  await mount(React.createElement(lint.AuditsPanel, panelProps()));
+  const card = document.querySelector('[data-lint-empty]');
+  assert.ok(card, 'the Add recommended audits card shows');
+  assert.equal(document.querySelectorAll('.lint-tool-row').length, 0, 'no wall of tool rows when nothing is set up');
+  const button = byText('button', 'Add recommended audits', card);
+  assert.ok(button.classList.contains('primary'), 'the card’s action is the blue primary');
+  await click(button, 'Add recommended audits');
+  const picker = document.querySelector('.lint-picker-dialog');
+  assert.ok(picker, 'the picker opens');
+  const rows = [...picker.querySelectorAll('[role="checkbox"]')];
+  assert.equal(rows.length, 6);
+  assert.ok(
+    rows.every((row) => row.getAttribute('aria-checked') === 'true'),
+    'every addable row starts ticked: one click adds the default set',
+  );
+  assert.equal(picker.querySelector('.lint-picker-count').textContent, '6 audits will be added');
+  await click(rows[1], 'the no-alert row');
+  assert.equal(picker.querySelector('.lint-picker-count').textContent, '5 audits will be added');
+  assert.equal(callsOf('apply').length, 0, 'nothing is written while choosing');
+  await click(byText('button', 'Review changes'), 'Review changes');
+  const plans = callsOf('plan').map((call) => call[1]);
+  assert.deepEqual(
+    plans.map((operation) => [operation.tool, operation.kind, operation.recommendedIds ?? operation.ids]),
+    [
+      ['eslint', 'install', ['eslint-alt', 'eslint-no-eval']],
+      ['stylelint', 'add-recommended', ['stylelint-no-hex', 'stylelint-no-important']],
+      ['lighthouse', 'install', ['lh-perf']],
+    ],
+    'a tool not installed, or a rule whose plugin is missing, installs first; the rest are planned as adds',
+  );
+  const review = document.querySelector('.lint-picker-dialog');
+  assert.match(review.textContent, /eslint-plugin-astro/, 'the install’s packages are shown');
+  assert.match(review.textContent, /npm install --save-dev/, 'and the command');
+  assert.equal(callsOf('apply').length, 0, 'still nothing written');
+  main.calls.length = 0;
+  await click(byText('button', 'Install'), 'Install');
+  assert.deepEqual(
+    callsOf('apply').map((call) => call[1].kind),
+    ['install', 'install'],
+    'the installs run; the adds are planned again against the installed tools and shown before they are written',
+  );
+  assert.ok(document.querySelector('.lint-picker-dialog'), 'the review shows again');
+  assert.equal(callsOf('plan').length, 3);
+});
+
+test('rules the project already sets are shown "Already set", ticked and disabled, reported as skipped and never replaced; Undo reverts', async () => {
+  await loadProject(configuredStatus());
+  await mount(React.createElement(lint.AuditsPanel, panelProps()));
+  await click(document.querySelector('.panel-header .more-menu-button'), 'the panel ⋯');
+  await click(byText('[role="menuitem"]', 'Recommended audits…'), 'Recommended audits…');
+  const picker = document.querySelector('.lint-picker-dialog');
+  const set = [...picker.querySelectorAll('[role="checkbox"]')].filter((row) => row.disabled);
+  assert.equal(set.length, 2);
+  assert.ok(set.every((row) => row.getAttribute('aria-checked') === 'true'));
+  assert.match(set[0].textContent, /Already set · Warning/, 'with the project’s own severity');
+  assert.equal(picker.querySelector('.lint-picker-count').textContent, '2 audits will be added', 'only what can be added is counted');
+  main.planAnswer = (operation) => ({
+    ok: true,
+    value: {
+      operation,
+      revision: DIGEST,
+      digest: PLAN_DIGEST,
+      changes: [{ file: 'eslint.stacki.json', line: 2, removed: [], added: ['"no-alert": "warn"'], more: 0, created: false }],
+      // `no-eval` was set in the project meanwhile: the plan leaves it alone.
+      skipped: [{ ruleId: 'no-eval', reason: 'already-set', severity: 'warning' }],
+    },
+  });
+  await click(byText('button', 'Review changes'), 'Review changes');
+  const review = document.querySelector('.lint-picker-dialog');
+  assert.match(review.textContent, /1 rule is already set and is left alone/);
+  assert.match(review.textContent, /ESLint: adds 1 audit/, 'the count says what is really added');
+  assert.match(review.textContent, /kept as it is: Warning/);
+  assert.match(review.textContent, /eslint\.stacki\.json/, 'the file and its lines are shown');
+  await click(byText('.modal-footer button', 'Apply'), 'Apply');
+  main.planAnswer = undefined;
+  const applies = callsOf('apply');
+  assert.equal(applies.length, 1);
+  assert.deepEqual(
+    applies[0][1],
+    { kind: 'add-recommended', tool: 'eslint', ids: ['eslint-no-alert', 'eslint-no-eval'] },
+    'only the picked entries; a rule shown as already set is never sent',
+  );
+  const done = toasts.find((toast) => toast.message === '1 audit added');
+  assert.ok(done, 'a toast says what was added');
+  assert.equal(done.recovery[0].label, 'Undo');
+  await act(async () => done.recovery[0].run());
+  await settleMany();
+  assert.deepEqual(callsOf('revert')[0].slice(2), ['undo']);
+});
+
+test('findings of all three tools list with their tool, message and place, and go where they point', async () => {
+  await loadProject(configuredStatus(), FINDINGS);
+  await mount(React.createElement(lint.AuditsPanel, panelProps()));
+  const rules = [...document.querySelectorAll('[data-lint-rule]')];
+  assert.deepEqual(
+    rules.map((row) => row.getAttribute('data-lint-rule')),
+    ['eslint:astro/jsx-a11y/alt-text', 'lighthouse:categories:performance', 'stylelint:color-no-hex'],
+    'high first, then medium, as Stacki’s own rules',
+  );
+  assert.deepEqual(
+    rules.map((row) => row.querySelector('.lint-source-tag').textContent),
+    ['ESLint', 'Lighthouse', 'Stylelint'],
+  );
+  assert.equal(document.querySelector('.audits-pill').textContent, '3', 'the header count includes the tools’ findings');
+  // Stylelint: a stylesheet opens as code at the line.
+  await click(rules[2].querySelector('.audits-row'), 'the Stylelint rule');
+  assert.match(rules[2].textContent, /Unexpected hex color "#fff"/);
+  assert.match(rules[2].textContent, /site\.css:2:10/);
+  await click(rules[2].querySelector('.lint-occurrence-row'), 'the Stylelint finding');
+  assert.deepEqual(reveals.at(-1), ['src/styles/site.css', undefined, undefined, { tag: 'file', line: 2 }]);
+  // Lighthouse: the measured page opens.
+  await click(rules[1].querySelector('.audits-row'), 'the Lighthouse rule');
+  assert.match(rules[1].textContent, /expected >= 0\.9, found 0\.62/);
+  await click(rules[1].querySelector('.lint-occurrence-row'), 'the Lighthouse finding');
+  assert.deepEqual(reveals.at(-1).slice(0, 2), ['src/pages/about.astro', undefined]);
+  // ESLint in a page: the page opens (no tree read here, so nothing to select), with docs one click away.
+  await click(rules[0].querySelector('.audits-row'), 'the ESLint rule');
+  await click(rules[0].querySelector('.lint-occurrence-row'), 'the ESLint finding');
+  assert.deepEqual(reveals.at(-1).slice(0, 2), ['src/pages/index.astro', undefined]);
+  await click(rules[0].querySelector('.lint-docs-link'), 'Docs');
+  assert.deepEqual(callsOf('external')[0], ['external', 'https://example.test/alt-text']);
+  // Lighthouse is on demand: its row offers Run; the static tools show no button.
+  const lighthouse = document.querySelector('[data-lint-tool="lighthouse"]');
+  assert.ok(byText('button', 'Run', lighthouse), 'Lighthouse has its own Run');
+  main.calls.length = 0;
+  await click(byText('button', 'Run', lighthouse), 'Run');
+  assert.deepEqual(callsOf('run'), [['run', 'lighthouse', 'project']]);
+  assert.equal(document.querySelector('[data-lint-tool="eslint"] button') ?? undefined, undefined);
+});
+
+test('every setup state draws its row and its one next step; failures are toasts, never text added to the panel', async () => {
+  const status = {
+    revision: DIGEST,
+    tools: [
+      tool(
+        'eslint',
+        {
+          state: 'needs-wiring',
+          version: '10.16.0',
+          configFile: 'eslint.config.mjs',
+          wiring: {
+            file: 'eslint.config.mjs',
+            managedFile: 'eslint.stacki.json',
+            snippet: "import stackiAudits from './eslint.stacki.mjs';",
+            mode: 'apply',
+            change: WIRING_CHANGE,
+          },
+        },
+        [audit('eslint', 'no-alert', { category: 'code' })],
+      ),
+      tool('stylelint', { state: 'config-error', version: '18.2.0', configFile: '.stylelintrc.json', detail: 'Unexpected token } in JSON at position 41' }),
+      tool('lighthouse', { state: 'needs-chrome', version: '0.16.1', configFile: 'lighthouserc.json' }),
+    ],
+  };
+  await loadProject(status);
+  await mount(React.createElement(lint.AuditsPanel, panelProps()));
+  const row = (name) => document.querySelector(`[data-lint-tool="${name}"]`);
+  assert.equal(row('eslint').getAttribute('data-lint-state'), 'needs-wiring');
+  assert.match(row('stylelint').textContent, /Cannot read \.stylelintrc\.json/);
+  assert.match(row('stylelint').textContent, /Unexpected token \} in JSON at position 41/, 'the tool’s own words');
+  assert.ok(byText('button', 'Open config', row('stylelint')));
+  await click(byText('button', 'Open config', row('stylelint')), 'Open config');
+  assert.deepEqual(reveals.at(-1), ['.stylelintrc.json', undefined, undefined, { tag: 'file', line: 1 }]);
+  assert.match(row('lighthouse').textContent, /Needs Google Chrome to measure pages/);
+  assert.equal(row('lighthouse').querySelector('button.lint-tool-button') ?? undefined, undefined, 'no action: nothing is wrong with the project');
+  // Finish setup: the exact lines, Not now writes nothing and says what is missing.
+  await click(byText('button', 'Finish setup…', row('eslint')), 'Finish setup');
+  const dialog = document.querySelector('.lint-plan-dialog');
+  assert.ok(dialog, 'the wiring dialog opens');
+  // The fake plan for a set-severity has a change; the wiring-only plan has none.
+  assert.equal(callsOf('plan')[0][1].kind, 'set-severity');
+  await act(async () => root.unmount());
+  root = undefined;
+  // Again with a wiring-only plan, as main answers when only the lines are missing.
+  main.planAnswer = (operation) => ({
+    ok: true,
+    value: {
+      operation,
+      revision: DIGEST,
+      digest: PLAN_DIGEST,
+      changes: [],
+      skipped: [],
+      wiring: {
+        file: 'eslint.config.mjs',
+        managedFile: 'eslint.stacki.json',
+        snippet: "import stackiAudits from './eslint.stacki.mjs';",
+        mode: 'apply',
+        change: WIRING_CHANGE,
+      },
+    },
+  });
+  main.calls.length = 0;
+  await mount(React.createElement(lint.AuditsPanel, panelProps()));
+  await click(byText('button', 'Finish setup…', row('eslint')), 'Finish setup');
+  const wiring = document.querySelector('.lint-plan-dialog');
+  assert.match(wiring.textContent, /import stackiAudits from '\.\/eslint\.stacki\.mjs';/, 'the line is shown');
+  assert.ok(byText('.modal-footer button', 'Not now'));
+  assert.ok(byText('.modal-footer button', 'Approve').classList.contains('primary'));
+  await click(byText('.modal-footer button', 'Not now'), 'Not now');
+  assert.equal(callsOf('apply').length, 0, 'Not now writes nothing');
+  assert.ok(
+    toasts.some((toast) => /does not read eslint\.stacki\.json yet/.test(toast.message)),
+    'and says what is still missing',
+  );
+  await click(byText('button', 'Finish setup…', row('eslint')), 'Finish setup');
+  await click(byText('.modal-footer button', 'Approve'), 'Approve');
+  assert.equal(callsOf('apply')[0][2], 'approved', 'Approve writes the lines');
+  main.planAnswer = undefined;
+  // A failed plan is a toast; the panel gains no text.
+  const before = document.querySelector('.audits-panel').textContent;
+  main.planAnswer = () => ({ ok: false, error: { code: 'set-in-code', detail: 'eslint.config.mjs' } });
+  toasts.length = 0;
+  await click(byText('button', 'Finish setup…', row('eslint')), 'Finish setup');
+  main.planAnswer = undefined;
+  assert.ok(toasts.some((toast) => toast.kind === 'error' && /set in a config written as code/.test(toast.message)));
+  assert.equal(document.querySelector('.audits-panel').textContent, before);
+});
+
+test('Install shows the packages and the command in the app’s dialog before it installs', async () => {
+  const status = unsetStatus();
+  status.tools[1] = tool('stylelint', { state: 'configured', version: '18.2.0', configFile: '.stylelintrc.json' }, [
+    audit('stylelint', 'color-no-hex', { category: 'css' }),
+  ]);
+  await loadProject(status);
+  await mount(React.createElement(lint.AuditsPanel, panelProps()));
+  const eslint = document.querySelector('[data-lint-tool="eslint"]');
+  assert.equal(eslint.getAttribute('data-lint-state'), 'not-installed');
+  await click(byText('button', 'Install…', eslint), 'Install…');
+  const dialog = document.querySelector('.lint-plan-dialog');
+  assert.match(dialog.textContent, /Install ESLint\?/);
+  assert.match(dialog.textContent, /eslint-plugin-astro/);
+  assert.match(dialog.textContent, /npm install --save-dev/);
+  assert.equal(callsOf('apply').length, 0);
+  await click(byText('.modal-footer button', 'Install'), 'Install');
+  assert.deepEqual(callsOf('apply')[0][1], { kind: 'install', tool: 'eslint', recommendedIds: [] });
+  assert.ok(toasts.some((toast) => toast.message === 'ESLint installed'));
+});
+
+test('a rule with thousands of findings draws in batches, and nothing is left out', async () => {
+  const many = Array.from({ length: 5000 }, (_, index) =>
+    finding('eslint', 'astro/jsx-a11y/alt-text', {
+      file: `src/components/Card${index}.astro`,
+      line: 1 + (index % 40),
+      message: 'img elements must have an alt prop.',
+    }),
+  );
+  await loadProject(configuredStatus(), { eslint: many });
+  await mount(React.createElement(lint.AuditsPanel, panelProps()));
+  const rule = document.querySelector('[data-lint-rule="eslint:astro/jsx-a11y/alt-text"]');
+  assert.equal(rule.querySelector('.audits-count').textContent, '5000', 'every finding is counted');
+  await click(rule.querySelector('.audits-row'), 'the rule');
+  assert.equal(rule.querySelectorAll('.audits-file-group').length, 100, 'the first batch of places is drawn');
+  const more = rule.querySelector('.lint-more');
+  assert.equal(more.textContent, 'Show 100 more (4900 left)');
+  await click(more, 'Show more');
+  assert.equal(rule.querySelectorAll('.audits-file-group').length, 200);
+});
+
+test('a late run answer is dropped; a cancelled one is silent; a failure is one toast', async () => {
+  await loadProject(configuredStatus());
+  const answers = [];
+  main.runAnswer = (request) =>
+    new Promise((resolve) =>
+      answers.push(() =>
+        resolve({
+          ok: true,
+          value: {
+            tool: request.tool,
+            scope: request.scope,
+            runId: answers.length,
+            findings: answers.length === 1 ? FINDINGS.eslint : [],
+            fileCount: 1,
+            tookMs: 1,
+          },
+        }),
+      ),
+    );
+  const first = lint.runLintTool(PROJECT, 'eslint', { kind: 'project' }, lint.ENGLISH_TRANSLATE);
+  const second = lint.runLintTool(PROJECT, 'eslint', { kind: 'project' }, lint.ENGLISH_TRANSLATE);
+  await waitFor({ what: 'both runs asked', read: () => answers.length, until: (count) => count === 2 });
+  answers[1]();
+  await second;
+  answers[0]();
+  await first;
+  assert.equal(lint.lintAuditsState().runs.eslint.findings.length, 0, 'the older run’s answer, arriving last, is dropped');
+  main.runAnswer = () => ({ ok: false, error: { code: 'cancelled' } });
+  toasts.length = 0;
+  await lint.runLintTool(PROJECT, 'eslint', { kind: 'project' }, lint.ENGLISH_TRANSLATE);
+  assert.equal(toasts.length, 0);
+  main.runAnswer = () => ({ ok: false, error: { code: 'failed', detail: 'Oops! Something went wrong.' } });
+  await lint.runLintTool(PROJECT, 'eslint', { kind: 'project' }, lint.ENGLISH_TRANSLATE);
+  assert.equal(toasts.length, 1);
+  assert.match(toasts[0].message, /ESLint could not check the project\. The tool stopped with a problem\. Oops!/);
+  main.runAnswer = undefined;
+});
+
+// ----- Settings → Audits -----
+
+test('Settings: Stacki’s checks keep their tab; each tool lists its audits with icon, title, docs and severity', async () => {
+  await loadProject(configuredStatus());
+  await mount(React.createElement(lint.AuditsSettings, { projectPath: PROJECT }));
+  const tabs = [...document.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent);
+  assert.deepEqual(tabs, ['Stacki', 'ESLint2', 'Stylelint1', 'Lighthouse1'], 'Stacki first, then each tool with how many audits are on');
+  await click(byTextStart('[role="tab"]', 'ESLint'), 'the ESLint tab');
+  const settings = document.querySelector('[data-lint-settings="eslint"]');
+  assert.ok(settings);
+  const rows = [...settings.querySelectorAll('.lint-audit-row')];
+  assert.deepEqual(
+    rows.map((row) => row.getAttribute('data-lint-rule')),
+    ['astro/jsx-a11y/alt-text', 'no-console'],
+    'rules that are off wait behind Show off',
+  );
+  assert.match(rows[0].textContent, /Title of astro\/jsx-a11y\/alt-text/);
+  assert.ok(rows[0].querySelector('[aria-label="Docs for Title of astro/jsx-a11y/alt-text"]'));
+  // A rule set in code is read-only and says where to change it.
+  const locked = rows[1].querySelector('.lint-readonly');
+  assert.ok(locked, 'no dropdown for a rule set in code');
+  assert.equal(rows[1].querySelector('.dd-trigger') ?? undefined, undefined);
+  assert.match(locked.getAttribute('data-tooltip'), /Set in eslint\.config\.mjs, which is code/);
+  assert.equal(rows[1].querySelector('.more-menu-button') ?? undefined, undefined, 'and no ⋯ that would edit it');
+  await click(byTextStart('button', 'Show off'), 'Show off');
+  assert.equal(settings.querySelectorAll('.lint-audit-row').length, 3);
+});
+
+test('Settings: a severity change plans, shows the dry run, applies and offers Undo', async () => {
+  await loadProject(configuredStatus());
+  await mount(React.createElement(lint.AuditsSettings, { projectPath: PROJECT }));
+  await click(byTextStart('[role="tab"]', 'ESLint'), 'the ESLint tab');
+  const row = document.querySelector('[data-lint-rule="astro/jsx-a11y/alt-text"]');
+  await click(row.querySelector('.dd-trigger'), 'the severity dropdown');
+  const options = [...document.querySelectorAll('[role="option"]')];
+  assert.deepEqual(
+    options.map((option) => option.querySelector('.dd-option-label').textContent),
+    ['Error', 'Warning', 'Off'],
+  );
+  assert.equal(options[0].querySelector('.dd-description').textContent, 'Fails a build or check');
+  assert.equal(options[1].querySelector('.dd-description').textContent, 'Shown, but a build still passes');
+  assert.ok(options[0].querySelector('.dd-check svg'), 'the check sits at the end of the chosen row');
+  await click(options[1], 'Warning');
+  assert.deepEqual(callsOf('plan')[0][1], { kind: 'set-severity', tool: 'eslint', ruleId: 'astro/jsx-a11y/alt-text', severity: 'warning' });
+  const dialog = document.querySelector('.lint-plan-dialog');
+  assert.match(dialog.textContent, /Set “Title of astro\/jsx-a11y\/alt-text” to Warning\?/);
+  assert.equal(callsOf('apply').length, 0, 'nothing is written before Apply');
+  await click(byText('.modal-footer button', 'Apply'), 'Apply');
+  assert.equal(callsOf('apply').length, 1);
+  const done = toasts.find((toast) => /is now Warning/.test(toast.message));
+  assert.ok(done);
+  await act(async () => done.recovery[0].run());
+  await settleMany();
+  assert.equal(callsOf('revert')[0][2], 'undo');
+});
+
+test('Settings: remove asks first and says which file changes; your own audit is added after its dry run', async () => {
+  await loadProject(configuredStatus());
+  await mount(React.createElement(lint.AuditsSettings, { projectPath: PROJECT }));
+  await click(byTextStart('[role="tab"]', 'Stylelint'), 'the Stylelint tab');
+  const row = document.querySelector('[data-lint-rule="color-no-hex"]');
+  await click(row.querySelector('.more-menu-button'), 'the rule ⋯');
+  await click(byText('[role="menuitem"]', 'Remove…'), 'Remove…');
+  const dialog = document.querySelector('.lint-plan-dialog');
+  assert.match(dialog.textContent, /Remove “color-no-hex”\?/, 'a rule that is not a recommended one is named by its tool’s title');
+  assert.match(dialog.textContent, /Takes it out of \.stylelintrc\.json/);
+  const remove = byText('.modal-footer button', 'Remove');
+  assert.ok(remove.classList.contains('danger'));
+  await click(remove, 'Remove');
+  assert.deepEqual(callsOf('apply')[0][1], { kind: 'remove-rule', tool: 'stylelint', ruleId: 'color-no-hex' });
+  assert.ok(toasts.some((toast) => /removed/.test(toast.message) && toast.recovery[0]?.label === 'Undo'));
+  // Your own audit: the form, then the dry run.
+  main.calls.length = 0;
+  await click(document.querySelector('.lint-add-button'), 'Add audit');
+  await click(byText('[role="menuitem"]', 'Your own audit…'), 'Your own audit…');
+  const form = document.querySelector('.lint-custom-dialog');
+  assert.ok(form);
+  const inputs = [...form.querySelectorAll('input')];
+  await click(byText('.modal-footer button', 'Continue'), 'Continue with nothing filled in');
+  assert.equal(inputs[0].getAttribute('aria-invalid'), 'true', 'an empty field takes the error fill');
+  assert.equal(callsOf('plan').length, 0);
+  await typeInto(inputs[0], 'color');
+  await typeInto(inputs[1], 'red');
+  await typeInto(inputs[2], 'Use a colour variable');
+  await click(byText('.modal-footer button', 'Continue'), 'Continue');
+  assert.deepEqual(callsOf('plan')[0][1], {
+    kind: 'add-rule',
+    tool: 'stylelint',
+    ruleId: 'declaration-property-value-disallowed-list',
+    severity: 'warning',
+    options: [{ color: ['red'] }, { message: 'Use a colour variable' }],
+  });
+  assert.ok(document.querySelector('.lint-plan-dialog'), 'the dry run shows before anything is written');
+  await click(byText('.modal-footer button', 'Add audit'), 'Add audit');
+  assert.equal(callsOf('apply').length, 1);
+});
+
+test.after(async () => {
+  if (root !== undefined) {
+    await act(async () => root.unmount());
+  }
+});
