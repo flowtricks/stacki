@@ -21,8 +21,8 @@ export interface CanvasOpen {
   /**
    * Where edits go: a frame key (`` for all frames, a split value's, a group's, or the selected frame's own). The Settings
    * panel's preview values have their own choice; Frame settings has one for the size, background and layout, which on
-   * the canvas root is PROJECT_SCOPE or COMPONENT_SCOPE, for its background and classes. Both start at the frame (this
-   * component for the root).
+   * the canvas root is PROJECT_SCOPE or COMPONENT_SCOPE, for its background and classes. The preview values start at
+   * the frame, Frame settings at all frames (this component for the root).
    */
   readonly scopes: CanvasScopes;
   /** The scope the canvas root's settings are at: this component's, until the person picks every component's. */

@@ -246,7 +246,10 @@ test('a selection change reaches Frame settings in the same commit, with no elem
     assert.equal(commit.frame, step.frame, `${step.name}: the frame follows in that commit`);
     assert.equal(commit.picked, step.picked);
     assert.equal(commit.scope, step.scope);
-    assert.equal(commit.shared, step.scope, `${step.name}: Frame settings’ one scope starts at the frame, or the group selected`);
+    // Frame settings starts at All frames, every box at the selected one's depth (a frame's look is the canvas's, This
+    // frame the override): on this even canvas that is every frame for a frame's box, and both groups for a group's.
+    // The preview values start at the frame, or the group selected.
+    assert.equal(commit.shared, '', `${step.name}: Frame settings’ one scope starts at All frames`);
   }
   observer.disconnect();
   assert.equal(host.querySelector('.component-canvas-section'), section, 'Frame settings keeps its section: it changes words, it is not mounted again');
@@ -336,7 +339,8 @@ test('Layout shows direction icons, named and tipped by their words', async (con
   const root = createRoot(host);
   context.after(() => act(async () => root.unmount()));
   canvas.noteComponentCanvas(state);
-  const all = { ...state, scopes: { ...state.scopes, frame: '' } };
+  // A group selected: only a box around several frames has anything to lay out.
+  const all = { ...state, picked: { kind: 'group', key: 'variant=main' }, scopes: { ...state.scopes, frame: '' } };
   await act(async () => root.render(React.createElement(canvas.ComponentCanvasPanel, { canvas: panelControl, state: all })));
   const group = host.querySelector('.component-canvas-arrangement');
   assert.equal(group.getAttribute('aria-label'), 'Layout');
@@ -462,10 +466,10 @@ test('a later This-frame value wins, the shared field says so, and Reset gives t
   assert.deepEqual(labelled.components[BUTTON].frames[frames[2]].props, { label: 'Own' });
 });
 
-// Layout under the shared choice: every group of several whose frames are all in the set. The owner: "the direction
-// arrows should always show on the frames": a box that holds no group of several (a frame's box) arranges the level it
-// sits in, beside its siblings.
-test('Layout arranges every group the chosen set holds, else the level the box sits in', async (context) => {
+// Layout under the shared choice: every group of several whose frames are all in the set, while a group's box is
+// selected. The owner's later rule: a frame whose only child is the component (a leaf) is a block and offers no Layout;
+// boxes that hold other frames keep the arrows, with one always marked.
+test('Layout arranges every group the chosen set holds, and a frame offers none', async (context) => {
   const { state: opened } = openCanvas();
   const tree = canvas.groupFrames(opened.layout.frames);
   const reached = (scope) => new Set(opened.layout.frames.map((frame) => frame.key).filter((key) => canvas.scopeHolds(scope, key)));
@@ -488,22 +492,35 @@ test('Layout arranges every group the chosen set holds, else the level the box s
   const box = { ...opened, picked: { kind: 'box' } };
   await draw(box);
   assert.equal(dropdowns(), 1, 'one Apply to');
-  assert.deepEqual(canvas.frameLayoutTargets(box), ['variant=main'], 'a frame’s box arranges the group it sits in');
-  await act(async () =>
-    host
-      .querySelector('section[aria-label="Layout"]')
-      .querySelectorAll('[role="radio"]')[1]
-      .dispatchEvent(new window.MouseEvent('click', { bubbles: true })),
-  );
-  assert.deepEqual(calls.splice(0), [[['variant=main'], 'column']], 'This frame’s Layout is shown and arranges its siblings');
+  assert.deepEqual(canvas.frameLayoutTargets(box), [], 'a frame’s box has nothing to arrange');
+  assert.equal(host.querySelector('section[aria-label="Layout"]') ?? undefined, undefined, 'This frame has nothing to arrange');
+  // The owner's rule: a frame holds only its component, drawn as a block, so a frame selected (its component or its box)
+  // offers no Layout even at All frames, which reaches every group.
+  for (const picked of [{ kind: 'component' }, { kind: 'box' }]) {
+    await draw({ ...opened, picked, scopes: { ...opened.scopes, frame: '' } });
+    assert.equal(host.querySelector('section[aria-label="Layout"]') ?? undefined, undefined, `a frame selected by its ${picked.kind} has nothing to arrange`);
+  }
   const mixed = { version: 1, components: { [BUTTON]: { layouts: { 'variant=main': 'column' } } } };
-  await draw({ ...box, settings: mixed, scopes: { ...opened.scopes, frame: '' } });
+  await draw({ ...opened, settings: mixed, picked: { kind: 'group', key: 'variant=main' }, scopes: { ...opened.scopes, frame: '' } });
   assert.equal(dropdowns(), 1);
   const section = host.querySelector('section[aria-label="Layout"]');
-  assert.equal(section.querySelector('[role="radio"][aria-checked="true"]') ?? undefined, undefined, 'groups arranged differently show no choice');
-  assert.ok(section.querySelector('.component-canvas-changed.is-mixed'), 'the plain Layout heading carries the orange mixed mark');
+  const checked = [...section.querySelectorAll('[role="radio"][aria-checked="true"]')].map((radio) => radio.getAttribute('aria-label'));
+  assert.deepEqual(checked, ['Column'], 'groups arranged differently still mark one choice: the first group’s');
+  assert.equal(section.querySelector('.component-canvas-changed') ?? undefined, undefined, 'no dot beside the heading');
+  const label = section.querySelector('.component-canvas-heading-title .prop-label');
+  assert.equal(label.textContent, 'Layout');
+  assert.ok(label.classList.contains('embed-editor_prop-orange'), 'the Layout label itself is the Style panel’s orange while the groups differ');
   await act(async () => section.querySelectorAll('[role="radio"]')[0].dispatchEvent(new window.MouseEvent('click', { bubbles: true })));
   assert.deepEqual(calls, [[['variant=main', 'variant=play'], 'row']]);
+  // The marked choice is only the first group's: pressing it gives it to the groups that differ too.
+  await act(async () => section.querySelectorAll('[role="radio"]')[1].dispatchEvent(new window.MouseEvent('click', { bubbles: true })));
+  assert.deepEqual(calls.at(-1), [['variant=main', 'variant=play'], 'column']);
+  // Chosen and the same everywhere: the label is the blue set label, never a dot.
+  const chosen = { version: 1, components: { [BUTTON]: { layouts: { 'variant=main': 'column', 'variant=play': 'column' } } } };
+  await draw({ ...opened, settings: chosen, picked: { kind: 'group', key: 'variant=main' }, scopes: { ...opened.scopes, frame: '' } });
+  const set = host.querySelector('section[aria-label="Layout"] .component-canvas-heading-title .prop-label');
+  assert.ok(set.classList.contains('set'), 'a Layout chosen here is the blue label');
+  assert.ok(!set.classList.contains('embed-editor_prop-orange'));
 });
 
 // The canvas root's settings always start at this component; every component's is only ever the person's own pick,
@@ -646,11 +663,14 @@ test('at the canvas root, Layout arranges the whole canvas and says Mixed while 
     );
   const section = () => host.querySelector('section[aria-label="Layout"]');
   const checked = () => section().querySelector('[role="radio"][aria-checked="true"]')?.getAttribute('aria-label');
-  // Nobody arranged it: the canvas goes down the page and each group across, so no single choice is true.
+  // Nobody arranged it: the canvas goes down the page and each group across. The canvas's own is marked (owner report:
+  // at This component no arrow was lit), and the orange Layout label says the groups differ.
   const empty = { version: 1, components: {} };
   await draw(empty);
-  assert.equal(checked(), undefined, 'not Stacked: the groups’ frames sit side by side');
-  assert.ok(section().querySelector('.component-canvas-changed.is-mixed'), 'the plain Layout heading carries the orange mixed mark');
+  assert.equal(checked(), 'Column', 'the canvas’s own layout is marked');
+  assert.equal(section().querySelectorAll('[role="radio"][aria-checked="true"]').length, 1, 'exactly one choice is marked');
+  assert.equal(section().querySelector('.component-canvas-changed') ?? undefined, undefined, 'no dot beside the heading');
+  assert.ok(section().querySelector('.component-canvas-heading-title .prop-label.embed-editor_prop-orange'), 'the Layout label itself is orange');
   const stackedRadio = section().querySelector('[role="radio"][aria-label="Column"]');
   await act(async () => stackedRadio.dispatchEvent(new window.MouseEvent('click', { bubbles: true })));
   assert.deepEqual(calls, [[every, 'column']], 'Stacked reaches every level, so every frame goes down the page');
@@ -668,9 +688,10 @@ test('at the canvas root, Layout arranges the whole canvas and says Mixed while 
     await draw(canvas.arrangementChange(atRoot(saved.value), every, value)(saved.value));
     assert.equal(checked(), name, `${name} at every level is shown as ${name}`);
   }
-  // A group arranged on its own afterwards makes the whole canvas Mixed again.
+  // A group arranged on its own afterwards makes the whole canvas Mixed again: the canvas's own stays marked, the label orange.
   await draw(canvas.arrangementChange(atRoot(saved.value), ['variant=play'], 'row')(saved.value));
-  assert.equal(checked(), undefined);
+  assert.equal(checked(), 'Column');
+  assert.ok(section().querySelector('.component-canvas-heading-title .prop-label.embed-editor_prop-orange'));
 });
 
 // The canvas is told each level's layout the moment a choice is made (canvasChrome.ts `arrange`): it once waited for the

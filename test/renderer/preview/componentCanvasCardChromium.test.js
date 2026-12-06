@@ -1,5 +1,6 @@
 // Goal: the component canvas's Frame settings card reads in the Props panel's language. Every section heading is one
-// plain style (no chip behind Layout), headings and field labels start at one x, fields end at one x, the Apply to
+// plain style (no chip behind Layout unless its label says a value is set: blue chosen here, orange where levels differ,
+// as every field label in the card does; never a dot beside it), headings and field labels start at one x, fields end at one x, the Apply to
 // dropdown ends where the fields do, the Layout choice is the app's segmented control with each choice named (Row,
 // Column, Wrap), no section is a filled card inside the card, and every word and icon in it meets WCAG AA contrast on
 // what it is drawn over (4.5:1 for text, 3:1 for icons and the selected segment).
@@ -8,8 +9,10 @@
 //
 // Method: run under the Electron binary, because only Chromium lays the card out and resolves its colours. A harness
 // bundles the real ComponentCanvasFramePopup with the app's styles and renders it over a stand-in canvas area, for a
-// Button whose variant and emphasis each have frames of their own: once with a frame selected and nothing chosen, once
-// with a Layout chosen (the changed mark shows), and once with the canvas root selected. Each state is measured after
+// Button whose variant and emphasis each have frames of their own: once with a group selected and nothing chosen, once
+// with a Layout chosen (its label is the blue set label), once with the canvas root selected (its levels differ, so the
+// label is orange and the canvas's own choice is still marked), and once with a frame selected at All frames (a frame
+// holds only its component, so it offers no Layout). Each state is measured after
 // the card holds still for a frame (polled once per animation frame, bounded); nothing waits a fixed time. Contrast is
 // worked out from computed colours, compositing each translucent fill over the ones under it down to the card.
 // Screenshots go to node_modules/.stacki-test/component-canvas-card/.
@@ -19,7 +22,7 @@ const { spawnSync } = require('node:child_process');
 const { buildSync } = require('esbuild');
 const { repoPath } = require('../../helpers/sources.js');
 
-const STATES = ['frame', 'chosen', 'root'];
+const STATES = ['frame', 'chosen', 'root', 'leaf'];
 
 const HARNESS = `
 import { createRoot } from 'react-dom/client';
@@ -46,7 +49,7 @@ const stateOf = (name) => ({
   id: '0f8fad5b-d9cb-469f-a165-70867728950e',
   component,
   settings: name === 'chosen'
-    ? { version: 1, components: { [BUTTON]: { arrange: 'column' } } }
+    ? { version: 1, components: { [BUTTON]: { layouts: { 'variant=main': 'column', 'variant=play': 'column' } } } }
     : { version: 1, components: {} },
   layout,
   frame: first,
@@ -59,7 +62,7 @@ const stateOf = (name) => ({
   boxes: [],
   root: '',
   subject: name === 'root' ? 'root' : 'frame',
-  picked: { kind: 'component' },
+  picked: name === 'leaf' || name === 'root' ? { kind: 'component' } : { kind: 'group', key: 'variant=main' },
   resizing: undefined,
 });
 const root = createRoot(document.getElementById('root'));
@@ -120,7 +123,7 @@ const MEASURE = `new Promise((resolve) => {
         .filter((element) => parse(getComputedStyle(element).backgroundColor)[3] > 0)
         .map((element) => element.tagName.toLowerCase() + '.' + String(element.className).split(' ').join('.'));
       const chips = headings.flatMap((heading) => [...heading.querySelectorAll('*')])
-        .filter((element) => parse(getComputedStyle(element).backgroundColor)[3] > 0 && element.closest('.component-canvas-changed') === null)
+        .filter((element) => parse(getComputedStyle(element).backgroundColor)[3] > 0 && !element.matches('.prop-label.set, .prop-label.embed-editor_prop-orange'))
         .map((element) => element.className);
       const lowText = [];
       const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
@@ -146,7 +149,7 @@ const MEASURE = `new Promise((resolve) => {
       const arrangement = panel.querySelector('.component-canvas-arrangement');
       const indicator = arrangement?.querySelector('.u-segmented-indicator');
       const track = arrangement === null ? undefined : backdrop(arrangement);
-      const changed = panel.querySelector('.component-canvas-changed');
+      const layoutLabel = panel.querySelector('section[aria-label="Layout"] .component-canvas-heading-title .prop-label');
       resolve({
         headingStyles: [...new Set(headings.map((heading) => { const s = getComputedStyle(heading); return s.fontSize + ' ' + s.fontWeight + ' ' + s.color; }))],
         headingLefts: headings.map((heading) => box(heading).left),
@@ -160,7 +163,9 @@ const MEASURE = `new Promise((resolve) => {
         lowIcons,
         arrangementNames: arrangement === null ? [] : [...arrangement.querySelectorAll('button')].map((button) => button.getAttribute('aria-label')),
         selectedContrast: indicator === null || indicator === undefined || track === undefined ? undefined : contrast(parse(getComputedStyle(indicator).backgroundColor), track),
-        changed: changed === null ? undefined : { width: box(changed).width, label: changed.getAttribute('aria-label') },
+        dots: panel.querySelectorAll('.component-canvas-changed').length,
+        layoutLabel: layoutLabel === null ? undefined : String(layoutLabel.className),
+        checked: arrangement === null ? 0 : arrangement.querySelectorAll('[aria-checked="true"]').length,
       });
       return;
     }
@@ -244,17 +249,29 @@ function check(result) {
   if (result.lowIcons.length > 0) {
     failures.push(`${where}: icons under 3:1: ${result.lowIcons.join('; ')}`);
   }
+  if (result.dots > 0) {
+    failures.push(`${where}: a heading carries a dot; its label says what is set`);
+  }
+  if (where === 'leaf') {
+    if (result.arrangementNames.length > 0) {
+      failures.push(`${where}: a frame, which holds only its component, offers a Layout`);
+    }
+    return failures;
+  }
   if (result.arrangementNames.join(',') !== 'Row,Column,Wrap') {
     failures.push(`${where}: the Layout choices are named ${result.arrangementNames.join(', ')}, not Row, Column, Wrap`);
+  }
+  if (result.checked !== 1) {
+    failures.push(`${where}: ${result.checked} Layout choices are marked, not exactly one`);
   }
   if (result.selectedContrast === undefined || result.selectedContrast < 1.3) {
     failures.push(`${where}: the selected Layout segment does not stand out from its track (${result.selectedContrast})`);
   }
-  if (where === 'chosen' && result.changed === undefined) {
-    failures.push(`${where}: a chosen Layout shows no changed mark`);
-  }
-  if (where === 'frame' && result.changed !== undefined) {
-    failures.push(`${where}: an unchosen Layout shows a changed mark`);
+  const label = result.layoutLabel ?? '';
+  const expected = { frame: 'plain', chosen: 'set', root: 'embed-editor_prop-orange' }[where];
+  const shown = label.includes('embed-editor_prop-orange') ? 'embed-editor_prop-orange' : label.includes('set') ? 'set' : 'plain';
+  if (shown !== expected) {
+    failures.push(`${where}: the Layout label is ${shown}, not ${expected} (${label})`);
   }
   return failures;
 }

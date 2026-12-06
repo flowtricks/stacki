@@ -1,13 +1,14 @@
 // Frame settings, in the popover over the component canvas (ComponentCanvasFramePopup.tsx): the size, background and
 // layout of the box selected on the canvas or in the Navigator (never of the component inside it, whose settings are its
-// props). One "Apply to" at the top says which frames an edit reaches (CanvasScopeControl.tsx): This frame, where it
-// starts, or All frames, every box at the selected one's depth. Each field's label says where its value stands, in the
-// Style panel's colours: blue where it is set at the chosen scope (its menu resets it), orange where it comes from a
-// wider one (All frames, seen from This frame) or where frames in scope keep values of their own (This-frame values,
-// seen from All frames; an All-frames edit leaves them, the tip counts them and Reset gives them the scope's value).
-// Layout is always offered: it arranges the groups the scope holds, else the level around the selected boxes, or on
-// the canvas root the whole canvas. Which props get their own frames and the frames' preview values are the Settings
-// panel's (src/app/shell/canvasFrameSettings.tsx).
+// props). One "Apply to" at the top says which frames an edit reaches (CanvasScopeControl.tsx): All frames, every box
+// at the selected one's depth, where it starts, or This frame, the override. Each field's label says where its value
+// stands, in the Style panel's colours: blue where it is set at the chosen scope (its menu resets it), orange where it
+// comes from a wider one (All frames, seen from This frame) or where frames in scope keep values of their own
+// (This-frame values, seen from All frames; an All-frames edit leaves them, the tip counts them and Reset gives them the
+// scope's value). Layout arranges what a box holds: a selected group's box lays out the groups of several the scope
+// holds, and on the canvas root the whole canvas; a frame holds only its component, drawn as a block, so it offers no
+// Layout. Which props get their own frames and the frames' preview values are the Settings panel's
+// (src/app/shell/canvasFrameSettings.tsx).
 import { useEffect, useState, type ReactNode, type KeyboardEvent } from 'react';
 import { assert } from '../../../../shared/core/assert';
 import {
@@ -33,7 +34,7 @@ import type { Translator } from '../../../lib/i18n/localeContext';
 import ColorSwatch from '../../style/components/ColorSwatch';
 import VariableConnect from '../../style/VariableConnect';
 import { prettyComponentName } from './frameLabel';
-import { boxLayoutLevels, boxPlaces, canvasLevels, groupFrames, layoutTargets, rootLayoutTargets } from './canvasGroups';
+import { boxPlaces, canvasLevels, groupFrames, layoutTargets, rootLayoutTargets } from './canvasGroups';
 import { CanvasSectionHeading, selectedPlace } from './CanvasScopeControl';
 import { levelTip } from './frameLabel';
 import { COMPONENT_SCOPE, PROJECT_SCOPE, type CanvasOpen, type ComponentCanvasControl } from './componentCanvasSession';
@@ -83,7 +84,7 @@ function FrameSection({ canvas, state }: { readonly canvas: ComponentCanvasContr
         <LengthField side="height" canvas={canvas} state={state} />
         <BackgroundField canvas={canvas} state={state} />
       </section>
-      <LayoutSection canvas={canvas} state={state} targets={targets} />
+      {targets.length > 0 && <LayoutSection canvas={canvas} state={state} targets={targets} />}
     </>
   );
 }
@@ -100,22 +101,19 @@ function SectionTitle({ title, extra }: { readonly title: string; readonly extra
 }
 
 /**
- * The levels a box's Layout arranges: every group of several the scope holds whole, else the level around each box
- * the scope covers at the selected box's depth (the group of several it sits in, or the canvas's own). So a box that
- * holds one thing (a frame, or a box around one) still has a Layout: it arranges that box among its siblings. Exported
- * for its test.
+ * The levels a box's Layout arranges: every group of several the scope holds whole, while a group's box is selected.
+ * None for a frame's box (selected through it or its component), whatever the scope reaches: a frame holds only its
+ * component, drawn as a block, so it has nothing to lay out and Frame settings shows no Layout for it (the owner's rule;
+ * All frames reaches every group, whose layouts would otherwise be offered under a frame that has none). A group around
+ * one frame holds no group of several, so it offers none either. Exported for its test.
  */
 export function frameLayoutTargets(state: CanvasOpen): readonly string[] {
   const tree = groupFrames(state.layout.frames);
-  const reached = new Set(framesInScope(state));
-  const held = layoutTargets(tree, reached);
-  if (held.length > 0) {
-    return held;
+  const place = selectedPlace(state, boxPlaces(tree));
+  if (place.kind === 'frame') {
+    return [];
   }
-  const places = boxPlaces(tree);
-  const around = boxLayoutLevels(places, selectedPlace(state, places).depth, reached);
-  assert(around.length > 0, 'A box sits in a level that lays it out');
-  return around;
+  return layoutTargets(tree, new Set(framesInScope(state)));
 }
 
 // The frames Frame settings' scope reaches; none at a root scope.
@@ -125,8 +123,13 @@ function framesInScope(state: CanvasOpen): readonly string[] {
 }
 
 // How the direct children of each level the control arranges are laid out: the canvas's own and every group's (while
-// <html> is selected), or every group the scope holds. A level somebody chose is a set value (blue, with Reset back to the
-// defaults); one nobody chose is plain; levels arranged differently show no choice, in orange, until one is made.
+// <html> is selected), or every group the scope holds. The heading's own label says what is set, as every field label in
+// Frame settings does: blue where a level is chosen here, the Style panel's orange where the levels differ, plain where
+// nothing is chosen; either coloured label offers Reset, which puts every level back to its default.
+//
+// One choice is always marked: the first level's (the canvas's own on the root, else the outermost group's), chosen or
+// default. Levels that differ used to mark none, which read as no layout at all (owner report: at This component no
+// arrow was lit); the orange label now says they differ, and pressing the marked choice still gives it to them all.
 function LayoutSection({
   canvas,
   state,
@@ -140,10 +143,10 @@ function LayoutSection({
   const title = translate('componentCanvas.panel.layout');
   const levels = canvasLevels(groupFrames(state.layout.frames), state.layout.frames);
   const found = targets.map((level) => levelArrangement(state.settings.components[state.component.file], level, levels));
-  const shown = new Set(found.map((level) => level.value));
   const first = found[0];
   assert(first !== undefined, 'A Layout control arranges a level');
-  const value: CanvasArrangement | 'mixed' = shown.size === 1 ? first.value : 'mixed';
+  const value = first.value;
+  const mixed = found.some((level) => level.value !== value);
   const chosen = found.some((level) => level.chosen);
   // Drawn with the Style panel's direction icons; each choice's words (Row, Column, Wrap) are its tooltip and name.
   const option = (arrangement: CanvasArrangement, icon: ReactNode, name: string) => ({
@@ -157,24 +160,27 @@ function LayoutSection({
     option('column', <ArrowDownIcon />, translate('componentCanvas.panel.layout.column')),
     option('wrap', <RowWrapIcon />, translate('componentCanvas.panel.layout.wrap')),
   ];
+  assert(
+    options.some((candidate) => candidate.value === value),
+    'The Layout control marks one of its choices',
+  );
   return (
     <section className="component-canvas-section" aria-label={title}>
       <div className="component-canvas-heading-row">
         <span className="component-canvas-heading-title">
-          {title}
-          {(chosen || value === 'mixed') && (
-            <ChangedMark
-              tone={value === 'mixed' ? 'mixed' : 'set'}
-              tip={value === 'mixed' ? translate('componentCanvas.level.mixedLayout') : translate('componentCanvas.panel.layout.reset')}
-              onReset={() => canvas.setArrangement(targets, undefined)}
-            />
-          )}
+          <ResetLabel
+            label={title}
+            active={chosen || mixed}
+            tone={mixed ? 'overridden' : undefined}
+            tip={mixed ? translate('componentCanvas.level.mixedLayout') : chosen ? translate('componentCanvas.panel.layout.reset') : undefined}
+            onReset={() => canvas.setArrangement(targets, undefined)}
+          />
         </span>
         {/* The layout is never shared: at All components it says whose it is. */}
         {state.scopes.frame === PROJECT_SCOPE && <span className="component-canvas-own">{translate('componentCanvas.panel.scope.component')}</span>}
       </div>
       <div className="props-field">
-        <SegmentedControl<CanvasArrangement | 'mixed'>
+        <SegmentedControl<CanvasArrangement>
           // Levels of their own: the highlight never slides over from the levels shown before.
           key={targets.join('\n')}
           className="component-canvas-arrangement"
@@ -182,25 +188,14 @@ function LayoutSection({
           value={value}
           options={options}
           onChange={(next) => {
-            if (next !== value && next !== 'mixed') {
+            // Levels that differ take the marked choice too: it is only the first level's.
+            if (next !== value || mixed) {
               canvas.setArrangement(targets, next);
             }
           }}
         />
       </div>
     </section>
-  );
-}
-
-// A section heading's changed mark: the plain heading keeps its look, and a dot after it says a value is chosen here
-// (the accent, as a set field label is blue) or that the levels it covers differ (the Style panel's orange). The dot is
-// the reset: pressing it puts the section back to its defaults; its tip says so, or why the levels differ.
-function ChangedMark({ tone, tip, onReset }: { readonly tone: 'set' | 'mixed'; readonly tip: string; readonly onReset: () => void }) {
-  assert(tip.length > 0, 'A changed mark says what it means');
-  return (
-    <button type="button" className={`component-canvas-changed is-${tone}`} aria-label={tip} data-tooltip={tip} onClick={onReset}>
-      <span className="component-canvas-changed-dot" />
-    </button>
   );
 }
 

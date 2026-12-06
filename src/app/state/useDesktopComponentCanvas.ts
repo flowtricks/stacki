@@ -48,7 +48,7 @@ import { createDefaultsCanvas, onMetadataWrite, readMetadata, removeDefaultsCanv
 import { assetFileExists, defaultsSnapshot, missingAssetFiles, relativeComponentPath } from '../../features/componentDefaults/defaultsHost';
 import { onAssetEntriesChanged } from '../../ipc/assetBridge';
 import { buildCanvasLayout, type CanvasComponent } from '../../features/preview/componentCanvas/canvasModel';
-import { canvasLevels, groupFrames, type CanvasTreeItem } from '../../features/preview/componentCanvas/canvasGroups';
+import { boxPlaces, canvasLevels, groupFrames, startingBoxScope, type CanvasTreeItem } from '../../features/preview/componentCanvas/canvasGroups';
 import { canvasPageSource, canvasTreeOf, frameDefaults, type CanvasPageItem, type CanvasTree } from '../../features/preview/componentCanvas/canvasPage';
 import { CANVAS_MESSAGE, canvasMessage } from '../../features/preview/componentCanvas/canvasChrome';
 import { frameLabel, prettyComponentName } from '../../features/preview/componentCanvas/frameLabel';
@@ -517,7 +517,7 @@ export function withSettings(current: CanvasOpen, settings: ComponentCanvasFile)
 function keptScopes(current: CanvasOpen, frame: string, layout: CanvasOpen['layout']): CanvasOpen['scopes'] {
   const next = { ...current, frame, layout };
   const keep = (section: CanvasSection, fallback: string): string => (scopeFits(section, current.scopes[section], next) ? current.scopes[section] : fallback);
-  return { props: keep('props', frame), frame: keep('frame', current.subject === 'root' ? current.rootScope : frame) };
+  return { props: keep('props', frame), frame: keep('frame', current.subject === 'root' ? current.rootScope : startingScope(layout, frame, current.picked)) };
 }
 
 // A resize let go of, as one change: each side it changed goes where a typed size goes, to every frame Frame settings'
@@ -555,16 +555,27 @@ function rootTarget(scope: string, current: CanvasOpen): RootTarget | undefined 
   return scope === COMPONENT_SCOPE ? { kind: 'component', file: current.component.file } : undefined;
 }
 
-// The scopes after a frame is selected. Another frame (or one after the canvas root or a group) starts each section at
-// This frame, so an edit reaches only the selected box until the person widens it. All frames once held over a new
-// selection that it also reached; but All frames spans the selected box's depth, so a choice kept across boxes reached
-// a level the person had not chosen, and the next box selected said All frames before anyone chose it there.
-function scopesAfterSelect(current: CanvasOpen, key: string): CanvasOpen['scopes'] {
+// The scopes after a box is selected afresh (another frame, or one after the canvas root or a group). Its preview values
+// start at the frame itself; Frame settings starts at All frames, every box at the selected box's depth
+// (canvasGroups.ts startingBoxScope), because a frame's size, background and layout are the canvas's look, shared by the
+// boxes at its level, and This frame is the override, chosen on purpose. The level is worked out again for each new box,
+// never carried over from the last, so a choice made at one depth never reaches another.
+function scopesAfterSelect(current: CanvasOpen, key: string, picked: CanvasOpen['picked']): CanvasOpen['scopes'] {
   const fresh = key !== current.frame || current.subject === 'root' || current.picked.kind === 'group';
   if (!fresh) {
     return current.scopes;
   }
-  return { props: key, frame: key };
+  return { props: key, frame: startingScope(current.layout, key, picked) };
+}
+
+// Frame settings' starting scope for a box: All frames at its depth where that reaches more than the box, else the box.
+function startingScope(layout: CanvasOpen['layout'], frame: string, picked: CanvasOpen['picked']): string {
+  const box = picked.kind === 'group' ? { kind: 'group' as const, key: picked.key } : { kind: 'frame' as const, key: frame };
+  return startingBoxScope(
+    boxPlaces(groupFrames(layout.frames)),
+    layout.frames.map((candidate) => candidate.key),
+    box,
+  );
 }
 
 // A section's scope reaches the selected frame: the frame, all frames, any set of its split values (one value, or a
@@ -672,7 +683,7 @@ async function openCanvas(
         settings: parsed.value,
         layout,
         frame: first.key,
-        scopes: { props: first.key, frame: first.key },
+        scopes: { props: first.key, frame: startingScope(layout, first.key, { kind: 'component' }) },
         rootScope: COMPONENT_SCOPE,
         scale: 1,
         framePanel: rememberedFramePanel(),
@@ -1274,7 +1285,7 @@ function withFramePicked(current: CanvasState, key: string, picked: CanvasOpen['
   if (current.frame === key && current.subject === 'frame' && current.picked.kind === picked.kind) {
     return current;
   }
-  return { ...current, frame: key, scopes: scopesAfterSelect(current, key), subject: 'frame', picked };
+  return { ...current, frame: key, scopes: scopesAfterSelect(current, key, picked), subject: 'frame', picked };
 }
 
 // The canvas with a group's box selected: its edits go to every frame in it (the group's key is their shared values),
@@ -1293,8 +1304,10 @@ function withGroupPicked(current: CanvasState, key: string): CanvasState {
   if (current.subject === 'frame' && current.picked.kind === 'group' && current.picked.key === key && current.frame === frame) {
     return current;
   }
-  // Every section edits the group: that is what selecting it says.
-  return { ...current, frame, scopes: { props: key, frame: key }, subject: 'frame', picked: { kind: 'group', key } };
+  // The preview values edit the group: that is what selecting it says. Frame settings starts at All frames at the
+  // group's depth, as for any box (scopesAfterSelect).
+  const picked = { kind: 'group' as const, key };
+  return { ...current, frame, scopes: { props: key, frame: startingScope(current.layout, frame, picked) }, subject: 'frame', picked };
 }
 
 // The breakpoint devices do not apply to the canvas (its toolbar hides them), so their number keys do nothing there:

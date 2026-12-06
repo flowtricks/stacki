@@ -5,8 +5,9 @@
 // A value set at This frame wins over the All-frames value on that frame, and the fields say so in the Style panel's
 // colours (ComponentCanvasPanel.tsx). The Settings panel's preview values also offer each split value the frame shows
 // ("All play frames") and a selected group's values (frameScopes). A row that would reach exactly the frames another
-// reaches is left out. A new selection starts at This frame (useDesktopComponentCanvas.ts); on the canvas root the
-// background and classes choose between this component's canvas and every component's.
+// reaches is left out. A new selection starts Frame settings at All frames, This frame being the override, and the
+// preview values at the frame (useDesktopComponentCanvas.ts scopesAfterSelect); on the canvas root the background and
+// classes choose between this component's canvas and every component's.
 import { CANVAS_LIMITS, frameKey, keyPairs, scopeHolds } from '../../../../shared/properties/componentCanvas';
 import { boxPlaces, groupFrames, levelFrames, levelScope, placeOf, type CanvasBoxPlace } from './canvasGroups';
 import { assert } from '../../../../shared/core/assert';
@@ -36,7 +37,6 @@ export interface CanvasScope {
  * left out, so every row changes something different.
  */
 export function frameScopes(frame: ModelFrame, frames: readonly string[], translate: Translator, group?: string): readonly CanvasScope[] {
-  assert(frames.length <= CANVAS_LIMITS.framesMax, 'A canvas has a bounded number of frames');
   const reach = (scope: string): readonly string[] => frames.filter((key) => scopeHolds(scope, key));
   const count = (scope: string): string => translate('componentCanvas.panel.frames', { count: reach(scope).length });
   const valueOf = (part: ModelFrame['parts'][number]): string =>

@@ -148,32 +148,6 @@
   width: 16px;
   height: 16px;
 }
-/* A section heading's changed mark (ComponentCanvasPanel.tsx ChangedMark): a dot after the plain heading, in a hit area
-   the height of the heading's line; blue where the value is chosen here, orange where the levels differ. */
-.component-canvas-panel button.component-canvas-changed {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 16px;
-  height: 16px;
-  margin-inline-start: 2px;
-  padding: 0;
-  border: 0;
-  border-radius: 4px;
-  background: transparent;
-}
-.component-canvas-panel button.component-canvas-changed:hover {
-  background: var(--bg-hover);
-}
-.component-canvas-changed-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--accent);
-}
-.component-canvas-changed.is-mixed .component-canvas-changed-dot {
-  background: #ff9f0a;
-}
 /* Apply to as a field: its dropdown at the card's full width, the Props panel's field height. */
 .dd-trigger.component-canvas-scope.is-field {
   width: 100%;

@@ -183,13 +183,24 @@ export function levelScope(places: readonly CanvasBoxPlace[], frames: readonly s
 }
 
 /**
- * The levels a Layout arranges for the boxes at `depth` whose frames are all in `reached`, where none of them holds a
- * group of several: the level each sits in (CanvasBoxPlace.around), once each. A frame's box holds only its component,
- * so its Layout arranges it beside its siblings.
+ * Where Frame settings' edits start when a box is selected afresh: All frames, the one key that reaches every box at its
+ * depth (levelScope), since a box's size, background and layout are the canvas's look at that level and This frame is
+ * the override. The box's own key where no one key reaches its level, or where its level is the box alone (All frames
+ * is then not offered: CanvasScopeControl.tsx boxScopes).
  */
-export function boxLayoutLevels(places: readonly CanvasBoxPlace[], depth: number, reached: ReadonlySet<string>): readonly string[] {
-  const covered = places.filter((place) => place.depth === depth && place.frames.every((frame) => reached.has(frame)));
-  return [...new Set(covered.map((place) => place.around))];
+export function startingBoxScope(
+  places: readonly CanvasBoxPlace[],
+  frames: readonly string[],
+  box: { readonly kind: 'frame' | 'group'; readonly key: string },
+): string {
+  const place = placeOf(places, box);
+  assert(place !== undefined, 'A box selected is a box of the canvas');
+  const wide = levelScope(places, frames, levelFrames(places, place.depth));
+  if (wide === undefined) {
+    return place.key;
+  }
+  const reached = frames.filter((frame) => scopeHolds(wide, frame)).length;
+  return reached > place.frames.length ? wide : place.key;
 }
 
 // The keys of the frames inside a group.
