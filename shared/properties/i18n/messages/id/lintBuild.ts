@@ -1,0 +1,50 @@
+// Indonesian `lintBuild` strings. Held to English's keys by the compiler and to its placeholders by the parity test.
+import type { CatalogOf } from '../../../../core/i18n/catalog';
+import type { MessageKey } from '../en/lintBuild';
+
+export const messages = {
+  'lintBuild.done.lighthouseOff': 'Skrip Lighthouse CI dihapus',
+  'lintBuild.done.lighthouseOn': 'Skrip Lighthouse CI ditambahkan',
+  'lintBuild.done.off': '{tool} tidak lagi berjalan saat situs di-build',
+  'lintBuild.done.on': '{tool} kini berjalan saat situs di-build',
+  'lintBuild.lighthouse.line':
+    'Lighthouse CI membutuhkan situs yang sudah di-build, server, dan Chrome, yang biasanya tidak ada di build host, jadi tidak pernah berjalan di dalam build. Ini menambahkan skrip yang bisa dijalankan CI Anda.',
+  'lintBuild.lighthouse.locked': 'Skrip {script} sudah menjalankan Lighthouse CI. Ubah di package.json.',
+  'lintBuild.lighthouse.on': 'CI Anda bisa menjalankan:',
+  'lintBuild.lighthouse.switch': 'Tambah skrip Lighthouse CI untuk CI Anda',
+  'lintBuild.lighthouse.title': 'Skrip untuk CI Anda',
+  'lintBuild.line': 'Menghentikan build saat audit yang diatur ke Error bermasalah. Peringatan ditampilkan tetapi tidak menghentikannya.',
+  'lintBuild.locked': '{tool} berjalan lewat skrip {script}, yang mungkin melakukan lebih dari ini. Ubah di package.json.',
+  'lintBuild.lockedDirect': 'Skrip build menjalankan {tool} sendiri. Ubah di package.json.',
+  'lintBuild.manual.addScript': 'Tambahkan ini ke "scripts" di package.json:',
+  'lintBuild.manual.complex':
+    'Skrip build Anda lebih dari sekadar perintah yang digabung dengan &&, jadi Stacki tidak akan mengubahnya. Tambahkan {tool} sendiri.',
+  'lintBuild.manual.noBuild': 'package.json tidak punya skrip build, jadi tidak ada tempat untuk menambahkan {tool}.',
+  'lintBuild.manual.runFirst': 'Lalu mulai skrip build dengan ini, diikuti &&:',
+  'lintBuild.on': 'Build menjalankan ini lebih dulu:',
+  'lintBuild.onDirect': 'Skrip build menjalankan {tool} sendiri.',
+  'lintBuild.onPrebuild': 'npm menjalankan {tool} sebelum setiap build, dari skrip prebuild. Ubah di package.json.',
+  'lintBuild.openAudits': 'Buka Audit',
+  'lintBuild.partly.preScript':
+    'Hanya skrip prebuild yang menjalankan {tool}, dan {manager} melewati skrip pre. Aktifkan ini agar berjalan di dalam build itu sendiri.',
+  'lintBuild.partly.scriptMissing': 'Build menjalankan skrip {script}, tetapi package.json tidak punya skrip itu. Aktifkan ini untuk menambahkannya.',
+  'lintBuild.plan.kept.changed': 'Skrip {script} tetap ada: skrip itu diubah setelah Stacki menambahkannya.',
+  'lintBuild.plan.kept.used': 'Skrip {script} tetap ada: skrip lain masih menjalankannya.',
+  'lintBuild.plan.lighthouseOffTitle': 'Hapus skrip Lighthouse CI',
+  'lintBuild.plan.lighthouseOnTitle': 'Tambah skrip Lighthouse CI',
+  'lintBuild.plan.lighthouseSummary': 'Hanya skrip di package.json yang berubah. Tidak ada yang menjalankannya sampai CI Anda melakukannya.',
+  'lintBuild.plan.off': 'Matikan',
+  'lintBuild.plan.offSummary': 'Skrip build kembali seperti semula, dan skrip yang ditambahkan Stacki dihapus.',
+  'lintBuild.plan.offTitle': 'Berhenti menjalankan {tool} saat situs di-build',
+  'lintBuild.plan.on': 'Aktifkan',
+  'lintBuild.plan.onSummary': 'Hanya skrip di package.json yang berubah. Build berhenti saat audit yang diatur ke Error bermasalah.',
+  'lintBuild.plan.onTitle': 'Jalankan {tool} saat situs di-build',
+  'lintBuild.stopped': { other: 'Build berhenti: {count} audit yang diatur ke Error bermasalah. {findings}' },
+  'lintBuild.stoppedMore': { other: 'dan {count} lagi' },
+  'lintBuild.switch': 'Jalankan {tool} saat situs di-build',
+  'lintBuild.title': 'Jalankan saat situs di-build',
+  'lintBuild.unavailable.configError': 'Perbaiki konfigurasi {tool} dulu.',
+  'lintBuild.unavailable.noConfig': 'Tambahkan audit ke {tool} dulu.',
+  'lintBuild.unavailable.noPackageJson': 'Proyek ini tidak punya package.json untuk menambahkan langkahnya.',
+  'lintBuild.unavailable.notInstalled': 'Instal {tool} dulu.',
+} as const satisfies CatalogOf<MessageKey>;

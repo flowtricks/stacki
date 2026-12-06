@@ -1,0 +1,52 @@
+// German `lintBuild` strings. Held to English's keys by the compiler and to its placeholders by the parity test.
+import type { CatalogOf } from '../../../../core/i18n/catalog';
+import type { MessageKey } from '../en/lintBuild';
+
+export const messages = {
+  'lintBuild.done.lighthouseOff': 'Lighthouse-CI-Skript entfernt',
+  'lintBuild.done.lighthouseOn': 'Lighthouse-CI-Skript hinzugefügt',
+  'lintBuild.done.off': '{tool} läuft nicht mehr beim Build der Website',
+  'lintBuild.done.on': '{tool} läuft jetzt beim Build der Website',
+  'lintBuild.lighthouse.line':
+    'Lighthouse CI braucht eine gebaute Website, einen Server und Chrome, was der Build eines Hosts meist nicht hat, darum läuft es nie im Build. Das fügt ein Skript hinzu, das dein CI ausführen kann.',
+  'lintBuild.lighthouse.locked': 'Das Skript {script} führt Lighthouse CI bereits aus. Ändere es in package.json.',
+  'lintBuild.lighthouse.on': 'Dein CI kann ausführen:',
+  'lintBuild.lighthouse.switch': 'Lighthouse-CI-Skript für dein CI hinzufügen',
+  'lintBuild.lighthouse.title': 'Skript für dein CI',
+  'lintBuild.line': 'Stoppt den Build, wenn eine Prüfung auf Fehler verletzt ist. Warnungen werden angezeigt, stoppen ihn aber nicht.',
+  'lintBuild.locked': '{tool} läuft über das Skript {script}, das mehr tun kann als das. Ändere es in package.json.',
+  'lintBuild.lockedDirect': 'Das Build-Skript führt {tool} selbst aus. Ändere es in package.json.',
+  'lintBuild.manual.addScript': 'Füge das in "scripts" in package.json ein:',
+  'lintBuild.manual.complex': 'Dein Build-Skript ist mehr als mit && verbundene Befehle, darum ändert Stacki es nicht. Füge {tool} selbst hinzu.',
+  'lintBuild.manual.noBuild': 'package.json hat kein build-Skript, also gibt es nichts, wozu {tool} hinzugefügt werden könnte.',
+  'lintBuild.manual.runFirst': 'Beginne dann das Build-Skript hiermit, gefolgt von &&:',
+  'lintBuild.on': 'Der Build führt zuerst das aus:',
+  'lintBuild.onDirect': 'Das Build-Skript führt {tool} selbst aus.',
+  'lintBuild.onPrebuild': 'npm führt {tool} vor jedem Build aus, über das Skript prebuild. Ändere es in package.json.',
+  'lintBuild.openAudits': 'Prüfungen öffnen',
+  'lintBuild.partly.preScript':
+    'Nur das Skript prebuild führt {tool} aus, und {manager} überspringt pre-Skripte. Schalte das ein, um es im Build selbst auszuführen.',
+  'lintBuild.partly.scriptMissing': 'Der Build führt das Skript {script} aus, aber package.json hat kein solches Skript. Schalte das ein, um es hinzuzufügen.',
+  'lintBuild.plan.kept.changed': 'Das Skript {script} bleibt: Es wurde geändert, nachdem Stacki es hinzugefügt hat.',
+  'lintBuild.plan.kept.used': 'Das Skript {script} bleibt: Ein anderes Skript führt es noch aus.',
+  'lintBuild.plan.lighthouseOffTitle': 'Lighthouse-CI-Skript entfernen',
+  'lintBuild.plan.lighthouseOnTitle': 'Lighthouse-CI-Skript hinzufügen',
+  'lintBuild.plan.lighthouseSummary': 'Nur die Skripte in package.json ändern sich. Nichts führt es aus, bis dein CI es tut.',
+  'lintBuild.plan.off': 'Ausschalten',
+  'lintBuild.plan.offSummary': 'Das Build-Skript wird auf den alten Stand zurückgesetzt, und die von Stacki hinzugefügten Skripte werden entfernt.',
+  'lintBuild.plan.offTitle': '{tool} nicht mehr beim Build der Website ausführen',
+  'lintBuild.plan.on': 'Einschalten',
+  'lintBuild.plan.onSummary': 'Nur die Skripte in package.json ändern sich. Ein Build stoppt, wenn eine Prüfung auf Fehler verletzt ist.',
+  'lintBuild.plan.onTitle': '{tool} beim Build der Website ausführen',
+  'lintBuild.stopped': {
+    one: 'Der Build wurde gestoppt: {count} Prüfung auf Fehler ist verletzt. {findings}',
+    other: 'Der Build wurde gestoppt: {count} Prüfungen auf Fehler sind verletzt. {findings}',
+  },
+  'lintBuild.stoppedMore': { one: 'und {count} weitere', other: 'und {count} weitere' },
+  'lintBuild.switch': '{tool} beim Build der Website ausführen',
+  'lintBuild.title': 'Beim Build der Website ausführen',
+  'lintBuild.unavailable.configError': 'Behebe zuerst die Konfiguration von {tool}.',
+  'lintBuild.unavailable.noConfig': 'Füge zuerst Prüfungen zu {tool} hinzu.',
+  'lintBuild.unavailable.noPackageJson': 'Dieses Projekt hat keine package.json, zu der der Schritt hinzugefügt werden könnte.',
+  'lintBuild.unavailable.notInstalled': 'Installiere zuerst {tool}.',
+} as const satisfies CatalogOf<MessageKey>;

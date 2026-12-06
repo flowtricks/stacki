@@ -10,6 +10,7 @@
 //
 // A project with none of the tools set up sees one card instead: Add recommended audits, for all three at once. The
 // card is an invitation, not a warning; a project that never wants these tools loses nothing.
+// In Settings, "Run when the site builds" (BuildGateSection.tsx) sits above each tool's row.
 import { useState } from 'react';
 import type { LintTool, LintToolStatus } from '../../../../shared/properties/lintAudits/lintAuditsTypes';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
@@ -17,6 +18,7 @@ import InfoHint from '../../../ui/InfoHint';
 import { BracesIcon, DropletIcon, PlayIcon, RefreshIcon } from '../../../ui/Icons';
 import { Skeleton, SkeletonRows } from '../../../ui/Skeleton';
 import { GaugeIcon, StarIcon } from '../AuditIcons';
+import { BuildGateSection } from './BuildGateSection';
 import { useLintAuditsState } from './lintAuditsStore';
 import { RecommendedPicker } from './RecommendedPicker';
 import { SETUP_KEYS, toolName } from './lintText';
@@ -96,6 +98,19 @@ export function LintToolsSection(props: {
     });
   return (
     <div className="lint-tools">
+      {props.emptyCard === 'rows' &&
+        tools.map((status) => (
+          <BuildGateSection
+            key={`build-${status.tool}`}
+            projectPath={props.projectPath}
+            tool={status.tool}
+            setUp={
+              status.setup.state === 'not-installed'
+                ? { label: translate('auditsUi.lint.install.button'), run: () => install(status) }
+                : { label: translate('auditsUi.lint.addRecommended'), run: () => setPicking([status.tool]) }
+            }
+          />
+        ))}
       {tools.map((status) => (
         <ToolRow
           key={status.tool}

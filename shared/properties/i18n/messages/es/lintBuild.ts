@@ -1,0 +1,52 @@
+// Spanish `lintBuild` strings. Held to English's keys by the compiler and to its placeholders by the parity test.
+import type { CatalogOf } from '../../../../core/i18n/catalog';
+import type { MessageKey } from '../en/lintBuild';
+
+export const messages = {
+  'lintBuild.done.lighthouseOff': 'Script de Lighthouse CI eliminado',
+  'lintBuild.done.lighthouseOn': 'Script de Lighthouse CI añadido',
+  'lintBuild.done.off': '{tool} ya no se ejecuta al compilar el sitio',
+  'lintBuild.done.on': '{tool} ahora se ejecuta al compilar el sitio',
+  'lintBuild.lighthouse.line':
+    'Lighthouse CI necesita un sitio compilado, un servidor y Chrome, que la compilación de un host suele no tener, así que nunca se ejecuta en la compilación. Esto añade un script que tu CI puede ejecutar.',
+  'lintBuild.lighthouse.locked': 'El script {script} ya ejecuta Lighthouse CI. Cámbialo en package.json.',
+  'lintBuild.lighthouse.on': 'Tu CI puede ejecutar:',
+  'lintBuild.lighthouse.switch': 'Añadir un script de Lighthouse CI para tu CI',
+  'lintBuild.lighthouse.title': 'Script para tu CI',
+  'lintBuild.line': 'Detiene la compilación cuando falla una auditoría en Error. Las advertencias se muestran, pero no la detienen.',
+  'lintBuild.locked': '{tool} se ejecuta mediante el script {script}, que puede hacer más que esto. Cámbialo en package.json.',
+  'lintBuild.lockedDirect': 'El script build ejecuta {tool} por sí mismo. Cámbialo en package.json.',
+  'lintBuild.manual.addScript': 'Añade esto a "scripts" en package.json:',
+  'lintBuild.manual.complex': 'Tu script build es más que comandos unidos con &&, así que Stacki no lo cambiará. Añade {tool} tú mismo.',
+  'lintBuild.manual.noBuild': 'package.json no tiene un script build, así que no hay dónde añadir {tool}.',
+  'lintBuild.manual.runFirst': 'Después empieza el script build con esto, seguido de &&:',
+  'lintBuild.on': 'La compilación ejecuta esto primero:',
+  'lintBuild.onDirect': 'El script build ejecuta {tool} por sí mismo.',
+  'lintBuild.onPrebuild': 'npm ejecuta {tool} antes de cada compilación, desde el script prebuild. Cámbialo en package.json.',
+  'lintBuild.openAudits': 'Abrir Auditorías',
+  'lintBuild.partly.preScript':
+    'Solo el script prebuild ejecuta {tool}, y {manager} omite los scripts pre. Activa esto para ejecutarlo en la propia compilación.',
+  'lintBuild.partly.scriptMissing': 'La compilación ejecuta el script {script}, pero package.json no tiene ese script. Activa esto para añadirlo.',
+  'lintBuild.plan.kept.changed': 'El script {script} se queda: se cambió después de que Stacki lo añadiera.',
+  'lintBuild.plan.kept.used': 'El script {script} se queda: otro script todavía lo ejecuta.',
+  'lintBuild.plan.lighthouseOffTitle': 'Eliminar el script de Lighthouse CI',
+  'lintBuild.plan.lighthouseOnTitle': 'Añadir un script de Lighthouse CI',
+  'lintBuild.plan.lighthouseSummary': 'Solo cambian los scripts de package.json. Nada lo ejecuta hasta que lo haga tu CI.',
+  'lintBuild.plan.off': 'Desactivar',
+  'lintBuild.plan.offSummary': 'El script build vuelve a como estaba, y los scripts que añadió Stacki se eliminan.',
+  'lintBuild.plan.offTitle': 'Dejar de ejecutar {tool} al compilar el sitio',
+  'lintBuild.plan.on': 'Activar',
+  'lintBuild.plan.onSummary': 'Solo cambian los scripts de package.json. Una compilación se detiene cuando falla una auditoría en Error.',
+  'lintBuild.plan.onTitle': 'Ejecutar {tool} al compilar el sitio',
+  'lintBuild.stopped': {
+    one: 'La compilación se detuvo: falla {count} auditoría en Error. {findings}',
+    other: 'La compilación se detuvo: fallan {count} auditorías en Error. {findings}',
+  },
+  'lintBuild.stoppedMore': { one: 'y {count} más', other: 'y {count} más' },
+  'lintBuild.switch': 'Ejecutar {tool} al compilar el sitio',
+  'lintBuild.title': 'Ejecutar al compilar el sitio',
+  'lintBuild.unavailable.configError': 'Arregla primero la configuración de {tool}.',
+  'lintBuild.unavailable.noConfig': 'Añade primero auditorías a {tool}.',
+  'lintBuild.unavailable.noPackageJson': 'Este proyecto no tiene package.json donde añadir el paso.',
+  'lintBuild.unavailable.notInstalled': 'Instala primero {tool}.',
+} as const satisfies CatalogOf<MessageKey>;

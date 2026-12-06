@@ -1,0 +1,52 @@
+// Turkish `lintBuild` strings. Held to English's keys by the compiler and to its placeholders by the parity test.
+import type { CatalogOf } from '../../../../core/i18n/catalog';
+import type { MessageKey } from '../en/lintBuild';
+
+export const messages = {
+  'lintBuild.done.lighthouseOff': 'Lighthouse CI betiği kaldırıldı',
+  'lintBuild.done.lighthouseOn': 'Lighthouse CI betiği eklendi',
+  'lintBuild.done.off': 'Site derlenirken artık {tool} çalışmıyor',
+  'lintBuild.done.on': 'Site derlenirken artık {tool} çalışıyor',
+  'lintBuild.lighthouse.line':
+    'Lighthouse CI için derlenmiş bir site, bir sunucu ve Chrome gerekir; bir barındırıcının derlemesinde bunlar genelde bulunmaz, bu yüzden derlemede hiç çalışmaz. Bu, CI’nızın çalıştırabileceği bir betik ekler.',
+  'lintBuild.lighthouse.locked': '{script} betiği zaten Lighthouse CI çalıştırıyor. package.json içinde değiştirin.',
+  'lintBuild.lighthouse.on': 'CI’nız şunu çalıştırabilir:',
+  'lintBuild.lighthouse.switch': 'CI’nız için Lighthouse CI betiği ekle',
+  'lintBuild.lighthouse.title': 'CI’nız için betik',
+  'lintBuild.line': 'Hata olarak ayarlanmış bir denetim başarısız olduğunda derlemeyi durdurur. Uyarılar gösterilir ama derlemeyi durdurmaz.',
+  'lintBuild.locked': '{tool}, {script} betiği üzerinden çalışıyor ve bu betik bundan fazlasını yapıyor olabilir. package.json içinde değiştirin.',
+  'lintBuild.lockedDirect': 'build betiği {tool} aracını kendisi çalıştırıyor. package.json içinde değiştirin.',
+  'lintBuild.manual.addScript': 'Bunu package.json içindeki "scripts" bölümüne ekleyin:',
+  'lintBuild.manual.complex': 'build betiğiniz && ile birleştirilmiş komutlardan fazlası, bu yüzden Stacki onu değiştirmez. {tool} aracını kendiniz ekleyin.',
+  'lintBuild.manual.noBuild': 'package.json içinde build betiği yok, bu yüzden {tool} aracını ekleyecek bir yer yok.',
+  'lintBuild.manual.runFirst': 'Sonra build betiğini bununla başlatın ve ardından && ekleyin:',
+  'lintBuild.on': 'Derleme önce şunu çalıştırır:',
+  'lintBuild.onDirect': 'build betiği {tool} aracını kendisi çalıştırıyor.',
+  'lintBuild.onPrebuild': 'npm, her derlemeden önce prebuild betiğinden {tool} aracını çalıştırır. package.json içinde değiştirin.',
+  'lintBuild.openAudits': 'Denetimleri aç',
+  'lintBuild.partly.preScript':
+    '{tool} aracını yalnızca prebuild betiği çalıştırıyor ve {manager} pre betiklerini atlar. Derlemenin kendisinde çalıştırmak için bunu açın.',
+  'lintBuild.partly.scriptMissing': 'Derleme {script} betiğini çalıştırıyor ama package.json içinde böyle bir betik yok. Eklemek için bunu açın.',
+  'lintBuild.plan.kept.changed': '{script} betiği kalır: Stacki ekledikten sonra değiştirilmiş.',
+  'lintBuild.plan.kept.used': '{script} betiği kalır: başka bir betik hâlâ onu çalıştırıyor.',
+  'lintBuild.plan.lighthouseOffTitle': 'Lighthouse CI betiğini kaldır',
+  'lintBuild.plan.lighthouseOnTitle': 'Lighthouse CI betiği ekle',
+  'lintBuild.plan.lighthouseSummary': 'Yalnızca package.json içindeki betikler değişir. CI’nız çalıştırana kadar onu hiçbir şey çalıştırmaz.',
+  'lintBuild.plan.off': 'Kapat',
+  'lintBuild.plan.offSummary': 'build betiği eski haline döner ve Stacki’nin eklediği betikler kaldırılır.',
+  'lintBuild.plan.offTitle': 'Site derlenirken {tool} aracını çalıştırmayı durdur',
+  'lintBuild.plan.on': 'Aç',
+  'lintBuild.plan.onSummary': 'Yalnızca package.json içindeki betikler değişir. Hata olarak ayarlanmış bir denetim başarısız olduğunda derleme durur.',
+  'lintBuild.plan.onTitle': 'Site derlenirken {tool} aracını çalıştır',
+  'lintBuild.stopped': {
+    one: 'Derleme durdu: Hata olarak ayarlanmış {count} denetim başarısız. {findings}',
+    other: 'Derleme durdu: Hata olarak ayarlanmış {count} denetim başarısız. {findings}',
+  },
+  'lintBuild.stoppedMore': { one: 've {count} tane daha', other: 've {count} tane daha' },
+  'lintBuild.switch': 'Site derlenirken {tool} aracını çalıştır',
+  'lintBuild.title': 'Site derlenirken çalıştır',
+  'lintBuild.unavailable.configError': 'Önce {tool} yapılandırmasını düzeltin.',
+  'lintBuild.unavailable.noConfig': 'Önce {tool} aracına denetim ekleyin.',
+  'lintBuild.unavailable.noPackageJson': 'Bu projede adımın ekleneceği bir package.json yok.',
+  'lintBuild.unavailable.notInstalled': 'Önce {tool} aracını kurun.',
+} as const satisfies CatalogOf<MessageKey>;

@@ -1,0 +1,70 @@
+/* "Run when the site builds" (BuildGateSection.tsx): a calm card at the top of a tool's tab in Settings → Audits.
+   A fill, never a border (the app's rule): the card reads as one setting, the switch at the end of its title row. */
+.lint-build {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 6px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--bg-input);
+}
+.lint-build-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.lint-build-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.lint-build-title {
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+}
+.lint-build-line,
+.lint-build-detail {
+  margin: 0;
+  color: var(--text-dim);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+.lint-build-switch {
+  display: flex;
+  flex: none;
+  padding-top: 1px;
+}
+.lint-build-manual {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+/* The exact lines to add: highlighted code on the panel's own darker fill, scrolling sideways when a command is long. */
+.lint-build-code.code-block {
+  margin: 0;
+  padding: 6px 8px;
+  overflow-x: auto;
+  scrollbar-gutter: stable;
+  border-radius: 6px;
+  background: var(--bg-panel);
+  font-size: 11.5px;
+  white-space: pre;
+}
+.lint-build-first {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.lint-build-first > .lint-build-detail {
+  flex: 1 1 160px;
+}
+/* A script the dry run leaves in place, and why: its own line under the summary. */
+.lint-build-kept {
+  display: block;
+  margin-top: 4px;
+}

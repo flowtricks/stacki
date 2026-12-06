@@ -24,6 +24,7 @@ import { setUpWorker } from '../../features/publishing/setUpWorker';
 import { reportActionToast, reportErrorToast } from '../../ui/errorNotices';
 import { useTranslateDescribed } from '../../lib/i18n/useTranslate';
 import type { Translator } from '../../../shared/properties/i18n/messageRef';
+import { useBuildStopToast } from '../../features/audits/lint/buildStopToast';
 
 // The step shown before the main process reports one: its reference lets the status panel word it in the language on screen.
 const PREPARING = described('publish.status.preparing');
@@ -44,6 +45,8 @@ interface Props {
   readonly beforeBranch?: ReactNode;
   /** The reminder to commit, once due: the branch chip carries a dot and says it (features/git/useGitSession.ts). */
   readonly commitReminder?: string | undefined;
+  /** Opens the Audits panel: the toast for a build an audit set to Error stopped offers it. */
+  readonly onOpenAudits?: (() => void) | undefined;
 }
 
 export function DesktopPublishButton(props: Props) {
@@ -57,6 +60,7 @@ function DesktopPublishSession(props: Props) {
   const action = useDesktopPublishAction({ projectPath, flushSave, refresh }, state, setState);
   const availability = usePublishAvailability(projectPath, state.kind, saveState, repository, settingsRevision);
   usePublishPolling(projectPath, state, setState, refresh);
+  useBuildStopToast(projectPath, state, props.onOpenAudits);
   // Every way of starting a publish passes through the gate, so a branch nobody chose is asked about before anything is sent.
   const gate = usePublishBranchGate({ projectPath, repository, flushSave, refresh, withBranchChange, onBranchSwitched });
   const translate = useTranslate();

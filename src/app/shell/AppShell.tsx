@@ -449,6 +449,7 @@ export function TitleBar({ app }: { readonly app: ShellView }) {
           saveState={app.pageState?.save}
           repository={app.gitInfo}
           onOpenBranches={() => app.setLeftTab('history')}
+          onOpenAudits={() => app.setLeftTab('audits')}
           withBranchChange={app.withBranchChange}
           onBranchSwitched={app.reloadFromDisk}
           beforeBranch={<TitleBarPull />}

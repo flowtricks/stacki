@@ -1,0 +1,52 @@
+// Hindi `lintBuild` strings. Held to English's keys by the compiler and to its placeholders by the parity test.
+import type { CatalogOf } from '../../../../core/i18n/catalog';
+import type { MessageKey } from '../en/lintBuild';
+
+export const messages = {
+  'lintBuild.done.lighthouseOff': 'Lighthouse CI स्क्रिप्ट हटा दी गई',
+  'lintBuild.done.lighthouseOn': 'Lighthouse CI स्क्रिप्ट जोड़ दी गई',
+  'lintBuild.done.off': 'साइट बिल्ड होने पर {tool} अब नहीं चलता',
+  'lintBuild.done.on': 'साइट बिल्ड होने पर {tool} अब चलता है',
+  'lintBuild.lighthouse.line':
+    'Lighthouse CI को बिल्ट साइट, एक सर्वर और Chrome चाहिए, जो होस्ट के बिल्ड में आमतौर पर नहीं होते, इसलिए यह बिल्ड में कभी नहीं चलता। यह एक स्क्रिप्ट जोड़ता है जिसे आपका CI चला सकता है।',
+  'lintBuild.lighthouse.locked': '{script} स्क्रिप्ट पहले से Lighthouse CI चलाती है। इसे package.json में बदलें।',
+  'lintBuild.lighthouse.on': 'आपका CI यह चला सकता है:',
+  'lintBuild.lighthouse.switch': 'अपने CI के लिए Lighthouse CI स्क्रिप्ट जोड़ें',
+  'lintBuild.lighthouse.title': 'आपके CI के लिए स्क्रिप्ट',
+  'lintBuild.line': 'जब “त्रुटि” पर सेट कोई ऑडिट विफल हो, तो बिल्ड रोक देता है। चेतावनियाँ दिखती हैं, पर बिल्ड नहीं रुकता।',
+  'lintBuild.locked': '{tool} {script} स्क्रिप्ट से चलता है, जो इससे ज़्यादा भी कर सकती है। इसे package.json में बदलें।',
+  'lintBuild.lockedDirect': 'build स्क्रिप्ट {tool} खुद चलाती है। इसे package.json में बदलें।',
+  'lintBuild.manual.addScript': 'इसे package.json के "scripts" में जोड़ें:',
+  'lintBuild.manual.complex': 'आपकी build स्क्रिप्ट && से जुड़े कमांड से ज़्यादा है, इसलिए Stacki उसे नहीं बदलेगा। {tool} खुद जोड़ें।',
+  'lintBuild.manual.noBuild': 'package.json में build स्क्रिप्ट नहीं है, इसलिए {tool} जोड़ने के लिए कुछ नहीं है।',
+  'lintBuild.manual.runFirst': 'फिर build स्क्रिप्ट की शुरुआत इससे करें, उसके बाद &&:',
+  'lintBuild.on': 'बिल्ड सबसे पहले यह चलाता है:',
+  'lintBuild.onDirect': 'build स्क्रिप्ट {tool} खुद चलाती है।',
+  'lintBuild.onPrebuild': 'npm हर बिल्ड से पहले prebuild स्क्रिप्ट से {tool} चलाता है। इसे package.json में बदलें।',
+  'lintBuild.openAudits': 'ऑडिट खोलें',
+  'lintBuild.partly.preScript':
+    'सिर्फ़ prebuild स्क्रिप्ट {tool} चलाती है, और {manager} pre स्क्रिप्ट छोड़ देता है। इसे बिल्ड में ही चलाने के लिए यह चालू करें।',
+  'lintBuild.partly.scriptMissing': 'बिल्ड {script} स्क्रिप्ट चलाता है, पर package.json में ऐसी कोई स्क्रिप्ट नहीं है। उसे जोड़ने के लिए यह चालू करें।',
+  'lintBuild.plan.kept.changed': '{script} स्क्रिप्ट रहती है: Stacki के जोड़ने के बाद उसे बदला गया था।',
+  'lintBuild.plan.kept.used': '{script} स्क्रिप्ट रहती है: कोई और स्क्रिप्ट अब भी उसे चलाती है।',
+  'lintBuild.plan.lighthouseOffTitle': 'Lighthouse CI स्क्रिप्ट हटाएँ',
+  'lintBuild.plan.lighthouseOnTitle': 'Lighthouse CI स्क्रिप्ट जोड़ें',
+  'lintBuild.plan.lighthouseSummary': 'सिर्फ़ package.json की स्क्रिप्ट बदलती हैं। जब तक आपका CI नहीं चलाता, इसे कोई नहीं चलाता।',
+  'lintBuild.plan.off': 'बंद करें',
+  'lintBuild.plan.offSummary': 'build स्क्रिप्ट पहले जैसी हो जाती है, और Stacki की जोड़ी स्क्रिप्ट हटा दी जाती हैं।',
+  'lintBuild.plan.offTitle': 'साइट बिल्ड होने पर {tool} चलाना बंद करें',
+  'lintBuild.plan.on': 'चालू करें',
+  'lintBuild.plan.onSummary': 'सिर्फ़ package.json की स्क्रिप्ट बदलती हैं। “त्रुटि” पर सेट कोई ऑडिट विफल होने पर बिल्ड रुक जाता है।',
+  'lintBuild.plan.onTitle': 'साइट बिल्ड होने पर {tool} चलाएँ',
+  'lintBuild.stopped': {
+    one: 'बिल्ड रुक गया: “त्रुटि” पर सेट {count} ऑडिट विफल है। {findings}',
+    other: 'बिल्ड रुक गया: “त्रुटि” पर सेट {count} ऑडिट विफल हैं। {findings}',
+  },
+  'lintBuild.stoppedMore': { one: 'और {count} और', other: 'और {count} और' },
+  'lintBuild.switch': 'साइट बिल्ड होने पर {tool} चलाएँ',
+  'lintBuild.title': 'साइट बिल्ड होने पर चलाएँ',
+  'lintBuild.unavailable.configError': 'पहले {tool} का कॉन्फ़िग ठीक करें।',
+  'lintBuild.unavailable.noConfig': 'पहले {tool} में ऑडिट जोड़ें।',
+  'lintBuild.unavailable.noPackageJson': 'इस प्रोजेक्ट में package.json नहीं है जिसमें स्टेप जोड़ा जा सके।',
+  'lintBuild.unavailable.notInstalled': 'पहले {tool} इंस्टॉल करें।',
+} as const satisfies CatalogOf<MessageKey>;

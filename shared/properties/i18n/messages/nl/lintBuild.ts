@@ -1,0 +1,52 @@
+// Dutch `lintBuild` strings. Held to English's keys by the compiler and to its placeholders by the parity test.
+import type { CatalogOf } from '../../../../core/i18n/catalog';
+import type { MessageKey } from '../en/lintBuild';
+
+export const messages = {
+  'lintBuild.done.lighthouseOff': 'Lighthouse CI-script verwijderd',
+  'lintBuild.done.lighthouseOn': 'Lighthouse CI-script toegevoegd',
+  'lintBuild.done.off': '{tool} draait niet meer wanneer de site wordt gebouwd',
+  'lintBuild.done.on': '{tool} draait nu wanneer de site wordt gebouwd',
+  'lintBuild.lighthouse.line':
+    'Lighthouse CI heeft een gebouwde site, een server en Chrome nodig, die de build van een host meestal niet heeft, dus het draait nooit in de build. Dit voegt een script toe dat je CI kan uitvoeren.',
+  'lintBuild.lighthouse.locked': 'Het script {script} draait al Lighthouse CI. Wijzig het in package.json.',
+  'lintBuild.lighthouse.on': 'Je CI kan dit uitvoeren:',
+  'lintBuild.lighthouse.switch': 'Een Lighthouse CI-script toevoegen voor je CI',
+  'lintBuild.lighthouse.title': 'Script voor je CI',
+  'lintBuild.line': 'Stopt de build wanneer een audit die op Fout staat, niet slaagt. Waarschuwingen worden getoond maar stoppen de build niet.',
+  'lintBuild.locked': '{tool} draait via het script {script}, dat misschien meer doet dan dit. Wijzig het in package.json.',
+  'lintBuild.lockedDirect': 'Het buildscript draait {tool} zelf. Wijzig het in package.json.',
+  'lintBuild.manual.addScript': 'Voeg dit toe aan "scripts" in package.json:',
+  'lintBuild.manual.complex': 'Je buildscript is meer dan commando’s aan elkaar gekoppeld met &&, dus Stacki past het niet aan. Voeg {tool} zelf toe.',
+  'lintBuild.manual.noBuild': 'package.json heeft geen buildscript, dus er is niets om {tool} aan toe te voegen.',
+  'lintBuild.manual.runFirst': 'Laat het buildscript dan hiermee beginnen, gevolgd door &&:',
+  'lintBuild.on': 'De build draait dit eerst:',
+  'lintBuild.onDirect': 'Het buildscript draait {tool} zelf.',
+  'lintBuild.onPrebuild': 'npm draait {tool} voor elke build, vanuit het prebuild-script. Wijzig het in package.json.',
+  'lintBuild.openAudits': 'Audits openen',
+  'lintBuild.partly.preScript':
+    'Alleen het prebuild-script draait {tool}, en {manager} slaat pre-scripts over. Zet dit aan om het in de build zelf te draaien.',
+  'lintBuild.partly.scriptMissing': 'De build draait het script {script}, maar package.json heeft zo’n script niet. Zet dit aan om het toe te voegen.',
+  'lintBuild.plan.kept.changed': 'Het script {script} blijft: het is gewijzigd nadat Stacki het toevoegde.',
+  'lintBuild.plan.kept.used': 'Het script {script} blijft: een ander script draait het nog.',
+  'lintBuild.plan.lighthouseOffTitle': 'Het Lighthouse CI-script verwijderen',
+  'lintBuild.plan.lighthouseOnTitle': 'Een Lighthouse CI-script toevoegen',
+  'lintBuild.plan.lighthouseSummary': 'Alleen de scripts in package.json veranderen. Niets draait het totdat je CI dat doet.',
+  'lintBuild.plan.off': 'Uitzetten',
+  'lintBuild.plan.offSummary': 'Het buildscript gaat terug naar hoe het was, en de scripts die Stacki heeft toegevoegd worden verwijderd.',
+  'lintBuild.plan.offTitle': '{tool} niet meer draaien wanneer de site wordt gebouwd',
+  'lintBuild.plan.on': 'Aanzetten',
+  'lintBuild.plan.onSummary': 'Alleen de scripts in package.json veranderen. Een build stopt wanneer een audit die op Fout staat, niet slaagt.',
+  'lintBuild.plan.onTitle': '{tool} draaien wanneer de site wordt gebouwd',
+  'lintBuild.stopped': {
+    one: 'De build is gestopt: {count} audit die op Fout staat, slaagt niet. {findings}',
+    other: 'De build is gestopt: {count} audits die op Fout staan, slagen niet. {findings}',
+  },
+  'lintBuild.stoppedMore': { one: 'en {count} meer', other: 'en {count} meer' },
+  'lintBuild.switch': '{tool} draaien wanneer de site wordt gebouwd',
+  'lintBuild.title': 'Draaien wanneer de site wordt gebouwd',
+  'lintBuild.unavailable.configError': 'Herstel eerst de config van {tool}.',
+  'lintBuild.unavailable.noConfig': 'Voeg eerst audits toe aan {tool}.',
+  'lintBuild.unavailable.noPackageJson': 'Dit project heeft geen package.json om de stap aan toe te voegen.',
+  'lintBuild.unavailable.notInstalled': 'Installeer eerst {tool}.',
+} as const satisfies CatalogOf<MessageKey>;
