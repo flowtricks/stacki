@@ -34,6 +34,10 @@ const ARRANGEMENTS = ['row', 'column', 'wrap'];
 // CHROME_LIMITS.framePaddingPx and hugWidthPxMax: the room inside a frame's outline, and the widest a hugging frame grows.
 const FRAME_PADDING_PX = 32;
 const HUG_WIDTH_PX_MAX = 1440;
+// The canvas's own level key (componentCanvas.ts CANVAS_LEVEL), and the sizes set at All frames for frames, then groups.
+const CANVAS_LEVEL_KEY = '*canvas';
+const ALL_FRAMES_PX = 700;
+const ALL_GROUPS_PX = 1800;
 // The group drawn at a fixed width, and that width: wider than its frames would hug, so filling it shows.
 const FIXED_GROUP = 'split';
 const FIXED_GROUP_PX = 3200;
@@ -43,6 +47,7 @@ const GROUP_PADDING_TOP_PX = 16 + 18 + 12;
 const CAPTION_ROOM_PX = 16 + 8;
 const FRAME_GAP_PX = 16;
 const SUBGROUP_GAP_PX = 24;
+const GROUP_PADDING_INLINE_PX = 2 * 16;
 
 const ENTRY = `
 import { chromeScript, chromeStyles } from './src/features/preview/componentCanvas/canvasChrome';
@@ -206,6 +211,14 @@ const GAPS = \`[...document.querySelectorAll('stacki-group')].map((group) => ({
     bottom: child.offsetTop + child.offsetHeight,
   })),
 }))\`;
+// Each top-level group's width, fixed or not, with its lone frame's width where it holds one frame.
+const TOP_BOXES = \`[...document.querySelectorAll('stacki-group[data-depth="0"]')].map((group) => ({
+  key: group.getAttribute('data-group'),
+  fixed: group.hasAttribute('data-fixed-width'),
+  width: group.offsetWidth,
+  lone: group.children.length === 1 && group.children[0].tagName.toLowerCase() === 'stacki-frame' ? group.children[0].offsetWidth : undefined,
+}))\`;
+const WIDTHS_OF = (selector) => \`[...document.querySelectorAll('\${selector}')].map((box) => box.offsetWidth)\`;
 const NATURAL = \`[...document.querySelectorAll('.natural')].map((box) => {
   const layout = box.querySelector('.layout');
   return { variant: box.getAttribute('data-variant'), reverse: box.getAttribute('data-reverse'), width: layout.offsetWidth, height: layout.offsetHeight };
@@ -251,7 +264,26 @@ app.whenReady().then(async () => {
       fs.writeFileSync(path.join(DIRECTORY, arrangement + '-100.png'), (await capturePageRetrying(win.webContents)).toPNG());
       results.push({ arrangement, settled, frames, laidLone, zoomed, gaps, fitGaps, fitZoom, positions, point, anchors });
     }
-    console.log('RESULT ' + JSON.stringify({ natural, results }));
+    // The owner's canvas: groups stacked in a column, each group's frames side by side. Every top-level group is one
+    // width (they fill the column), a group's lone frame fills it, and one size set at All frames (written on each box
+    // as canvasPage.ts writes it) makes every box at that depth exactly that size, whatever group it sits in.
+    const rows = await win.webContents.executeJavaScript('Object.fromEntries([...document.querySelectorAll("stacki-group")].map((group) => [group.getAttribute("data-group"), "row"]))');
+    await post({ command: 'arrange', levels: { ...rows, [${JSON.stringify(CANVAS_LEVEL_KEY)}]: 'column' } });
+    await win.webContents.executeJavaScript(SETTLE);
+    const stacked = await win.webContents.executeJavaScript(TOP_BOXES);
+    const fix = (selector, pixels) =>
+      win.webContents.executeJavaScript('document.querySelectorAll(' + JSON.stringify(selector) + ').forEach((box) => { box.setAttribute("data-fixed-width", ""); box.style.setProperty("width", "' + pixels + 'px", "important"); })');
+    const unfix = (selector) =>
+      win.webContents.executeJavaScript('document.querySelectorAll(' + JSON.stringify(selector) + ').forEach((box) => { box.removeAttribute("data-fixed-width"); box.style.removeProperty("width"); })');
+    await fix('stacki-frame', ${ALL_FRAMES_PX});
+    await win.webContents.executeJavaScript(SETTLE);
+    const leavesFixed = await win.webContents.executeJavaScript(WIDTHS_OF('stacki-frame'));
+    await unfix('stacki-frame');
+    await fix('stacki-group[data-depth="0"]', ${ALL_GROUPS_PX});
+    await win.webContents.executeJavaScript(SETTLE);
+    const groupsFixed = await win.webContents.executeJavaScript(TOP_BOXES);
+    fs.writeFileSync(path.join(DIRECTORY, 'groups-fixed.png'), (await capturePageRetrying(win.webContents)).toPNG());
+    console.log('RESULT ' + JSON.stringify({ natural, results, stacked, leavesFixed, groupsFixed }));
   } catch (error) {
     console.log('RESULT ' + JSON.stringify({ error: String((error && error.stack) || error) }));
   }
@@ -311,6 +343,34 @@ function check(natural, result) {
     }
     if (frame.captionless && frame.frame.marginTop !== 0) {
       failures.push(`${where}: ${frame.key} draws no caption but keeps ${frame.frame.marginTop}px of caption room above it`);
+    }
+  }
+  return failures;
+}
+
+// One width for what stacks in a column, and exactly the size set at All frames for every box at its depth.
+function checkConsistent(output) {
+  const failures = [];
+  const widest = Math.max(...output.stacked.map((group) => group.width));
+  // A group with its own width keeps it (the fixed one here); every other fills the column.
+  for (const group of output.stacked) {
+    if (!group.fixed && group.width !== widest) {
+      failures.push(`stacked: ${group.key} is ${group.width}px wide in a column whose widest group is ${widest}px (groups fill it)`);
+    }
+    if (group.lone !== undefined && group.lone !== group.width - GROUP_PADDING_INLINE_PX) {
+      failures.push(`stacked: ${group.key}'s lone frame is ${group.lone}px wide in a group ${group.width}px wide (it fills it)`);
+    }
+  }
+  const leaves = [...new Set(output.leavesFixed)];
+  if (leaves.length !== 1 || leaves[0] !== ALL_FRAMES_PX) {
+    failures.push(`every frame set to ${ALL_FRAMES_PX}px at All frames measures ${leaves.join(', ')}px`);
+  }
+  for (const group of output.groupsFixed) {
+    if (group.width !== ALL_GROUPS_PX) {
+      failures.push(`every top-level group set to ${ALL_GROUPS_PX}px: ${group.key} measures ${group.width}px`);
+    }
+    if (group.lone !== undefined && group.lone !== ALL_GROUPS_PX - GROUP_PADDING_INLINE_PX) {
+      failures.push(`${group.key}'s lone frame is ${group.lone}px wide in its ${ALL_GROUPS_PX}px group (it fills it)`);
     }
   }
   return failures;
@@ -447,6 +507,7 @@ function checkGaps(where, groups, zoom) {
       for (const result of output.results) {
         failures.push(...check(output.natural, result));
       }
+      failures.push(...checkConsistent(output));
     }
   }
   if (failures.length > 0) {

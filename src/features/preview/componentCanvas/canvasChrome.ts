@@ -130,7 +130,7 @@ ${group}:has(> stacki-group) { gap: ${String(CHROME_LIMITS.subgroupGapPx)}px !im
 ${group}::before { content: attr(data-label) !important; ${type} top: ${String(CHROME_LIMITS.groupPaddingPx)}px !important; left: ${String(CHROME_LIMITS.groupPaddingPx)}px !important; bottom: auto !important; margin: 0 !important; max-width: calc(100% - ${String(CHROME_LIMITS.groupPaddingPx * 2)}px) !important; height: ${String(CHROME_LIMITS.headingHeightPx)}px !important; font: ${HEADING_FONT} ${FONT_STACK} !important; color: ${TYPE_COLORS[theme].heading} !important; }
 ${group}:not([data-depth="0"])::before { font: ${SUBHEADING_FONT} ${FONT_STACK} !important; color: ${TYPE_COLORS[theme].subheading} !important; }
 ${group}::after { content: none !important; }
-${scaffold} { flex: 0 0 auto !important; display: block !important; position: relative !important; width: max-content !important; height: auto !important; max-width: ${String(CHROME_LIMITS.hugWidthPxMax)}px !important; min-width: 24px !important; padding: ${String(CHROME_LIMITS.framePaddingPx)}px !important; ${reset} transform: translate(0) !important; margin-top: ${String(CAPTION_ROOM_PX)}px !important; }
+${scaffold} { flex: 0 0 auto !important; display: block !important; position: relative !important; width: max-content !important; height: auto !important; max-width: max(${String(CHROME_LIMITS.hugWidthPxMax)}px, 100%) !important; min-width: 24px !important; padding: ${String(CHROME_LIMITS.framePaddingPx)}px !important; ${reset} transform: translate(0) !important; margin-top: ${String(CAPTION_ROOM_PX)}px !important; }
 ${scaffold}::before { content: attr(data-label) !important; ${type} bottom: 100% !important; top: auto !important; margin: 0 0 ${String(CHROME_LIMITS.captionGapPx)}px !important; max-width: 100% !important; height: ${String(CHROME_LIMITS.captionHeightPx)}px !important; font: 400 12px/${String(CHROME_LIMITS.captionHeightPx)}px ${FONT_STACK} !important; color: ${label} !important; }
 ${scaffold}::after { content: none !important; }
 ${scaffold}[data-captionless]::before { visibility: hidden !important; }
@@ -159,6 +159,10 @@ ${fillRules(scaffold, group)}
 // box). A box hugs what it holds, so filling never makes it larger, and a frame never shrinks below its own size (its
 // flex-shrink stays 0). The box is a group, or the canvas itself for top-level frames, in the direction its arrangement
 // gives it (arrangementRules).
+//
+// A hugging frame grows no wider than the Desktop width (max-width max(1440px, 100%)): while the box works out how wide
+// it is, the percentage counts as nothing and the cap holds, so a component with a long line does not stretch the whole
+// canvas; once the box's width is known, a frame filling it may reach it, past 1440 where the box is wider.
 function fillRules(scaffold: string, group: string): string {
   const ready = 'html[data-stacki-ready]';
   const rowBox = `:is(${group}:not([data-arrange="column"]), ${ready}:not([data-stacki-arrange]) > body:not([data-flow="column"]), ${ready}[data-stacki-arrange="row"] > body, ${ready}[data-stacki-arrange="wrap"] > body)`;
@@ -169,6 +173,11 @@ function fillRules(scaffold: string, group: string): string {
     `${rowBox} > ${frame}:not([data-fixed-height]) { align-self: stretch !important; }`,
     `${columnBox} > ${frame}:not([data-fixed-width]) { align-self: stretch !important; width: auto !important; }`,
     `${columnBox} > ${frame}:not([data-fixed-height]) { flex-grow: 1 !important; }`,
+    // Groups fill across their box's direction as frames do, so boxes stacked share one width and boxes side by side one
+    // height at every level, the canvas's own included (owner report: top-level groups 355 to 535 wide in one column).
+    // Along it a group hugs: it holds what it holds. A fixed side stays as set.
+    `${rowBox} > stacki-group[data-group]:not([data-fixed-height]) { align-self: stretch !important; }`,
+    `${columnBox} > stacki-group[data-group]:not([data-fixed-width]) { align-self: stretch !important; width: auto !important; }`,
     // A fixed box is filled to its own size, past the widest a hugging frame grows. Side by side, its frames share its
     // width equally (each from nothing, as a design tool's fill does), since a frame's own width there could be its
     // text on one line; never below the narrowest its component can be. Wrapping, each line's frames fill that line.
@@ -473,13 +482,12 @@ export function chromeScript(id: string, theme: 'light' | 'dark' = 'dark'): stri
   function boxOf(node) { return node && node.closest ? node.closest('stacki-frame, stacki-group') : null; }
   function frames() { return document.querySelectorAll('stacki-frame'); }
   function groups() { return document.querySelectorAll('stacki-group'); }
-  // A caption wider than its small component widens a hugging frame, equally on both sides so the component stays
-  // centred, and the space between frames stays what it is. A fixed frame keeps its width and its caption is cut short.
+  // A caption wider than its small component widens the frame to it (a least width), and the space between frames stays
+  // what it is. A fixed frame keeps its width and its caption is cut short.
   var room = document.createElement('style');
   room.setAttribute('data-stacki-chrome', '');
   (document.head || root).appendChild(room);
   var measure = document.createElement('canvas').getContext('2d');
-  var widened = {};
   // Measured once per label and font: the labels' fit is weighed many times over at each zoom.
   var measured = {};
   function textWidth(element, font) {
@@ -492,25 +500,15 @@ export function chromeScript(id: string, theme: 'light' | 'dark' = 'dark'): stri
   }
   function captionRoom() {
     if (!measure) return;
-    var all = frames(), rules = '', next = {}, widest = new Map(), wanted = [];
+    var all = frames(), rules = '';
     for (var i = 0; i < all.length; i++) {
       var frame = all[i];
       if (frame.hasAttribute('data-fixed-width') || frame.hasAttribute('data-fallback') || frame.hasAttribute('data-captionless')) continue;
-      var key = frame.getAttribute('data-frame');
-      var natural = frame.offsetWidth - 2 * (widened[key] || 0);
-      var extra = Math.max(0, Math.ceil((textWidth(frame, '400 12px') * labelRoom - natural) / 2));
-      wanted.push({ frame: frame, key: key, extra: extra });
-      // Frames stacked in one box fill its width together, so they are widened together, by the most any of them needs:
-      // widened alone, one stood wider than its siblings (owner report: 735 and 775 wide in one box).
-      var box = frame.parentElement;
-      if (box && getComputedStyle(box).flexDirection === 'column') widest.set(box, Math.max(widest.get(box) || 0, extra));
-    }
-    for (var w = 0; w < wanted.length; w++) {
-      var held = widest.get(wanted[w].frame.parentElement), pad = held === undefined ? wanted[w].extra : held;
-      next[wanted[w].key] = pad;
-      // The widest a hugging frame grows rises with its padding, so the room its caption needs widens the frame around
-      // its component and never squeezes the component inside it (owner report: Content Wrappers one word to a line).
-      if (pad > 0) rules += 'html[data-stacki-ready] > body stacki-frame[data-frame="' + wanted[w].key + '"] { padding-inline: ' + (${String(CHROME_LIMITS.framePaddingPx)} + pad) + 'px !important; max-width: ' + (${String(CHROME_LIMITS.hugWidthPxMax)} + 2 * pad) + 'px !important; } ';
+      // At least as wide as its caption at the label room: a least width, from the caption alone, never from what the
+      // frame measures. Widening by padding from the measured width fed back on itself once frames filled their boxes
+      // (a frame stretched past its caption lost its padding on the next pass, and the layout changed under a zoom).
+      var least = Math.ceil(textWidth(frame, '400 12px') * labelRoom);
+      rules += 'html[data-stacki-ready] > body stacki-frame[data-frame="' + frame.getAttribute('data-frame') + '"] { min-width: ' + least + 'px !important; } ';
     }
     // Above each caption and inside the top of each group, the height its label takes at the zoom Fit chose. A frame
     // whose caption its group's heading says draws none, so it keeps no room for one: a hugging frame sits right under
@@ -521,14 +519,14 @@ export function chromeScript(id: string, theme: 'light' | 'dark' = 'dark'): stri
     }
     var boxes = groups();
     for (var g = 0; g < boxes.length; g++) {
+      // A group given a width keeps exactly that width: its heading is cut short there, never widening it past the size
+      // set (owner report: groups set to one width at All frames came out different).
+      if (boxes[g].hasAttribute('data-fixed-width')) continue;
       var header = Math.ceil(textWidth(boxes[g], boxes[g].getAttribute('data-depth') === '0' ? '600 13px' : '500 13px') * labelRoom) + ${String(CHROME_LIMITS.groupPaddingPx * 2)};
       rules += 'html[data-stacki-ready] > body stacki-group[data-group="' + boxes[g].getAttribute('data-group') + '"] { min-width: ' + header + 'px !important; } ';
     }
     var rule = '@layer ${CHROME_LAYER} { ' + rules + '}';
-    if (room.textContent !== rule) {
-      room.textContent = rule;
-      widened = next;
-    }
+    if (room.textContent !== rule) room.textContent = rule;
   }
   // The selected frame's caption is marked while its component or its box is selected.
   function mark() {
