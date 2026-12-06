@@ -232,8 +232,14 @@ function check(result) {
   fs.mkdirSync(directory, { recursive: true });
   // The page's two icons, on disk where its imports point, so their thumbnails draw.
   fs.mkdirSync(path.join(directory, 'src/assets/icons'), { recursive: true });
-  fs.writeFileSync(path.join(directory, 'src/assets/icons/focus.svg'), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="#f59e0b"/></svg>');
-  fs.writeFileSync(path.join(directory, 'src/assets/icons/global.svg'), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="3" fill="#3b82f6"/></svg>');
+  fs.writeFileSync(
+    path.join(directory, 'src/assets/icons/focus.svg'),
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="#f59e0b"/></svg>',
+  );
+  fs.writeFileSync(
+    path.join(directory, 'src/assets/icons/global.svg'),
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="3" fill="#3b82f6"/></svg>',
+  );
   const parsed = parsePage(PAGE, { locs: true });
   if (parsed.editable !== true) {
     throw new Error(`Assertion failed: the page parses (${parsed.reason})`);
@@ -244,7 +250,12 @@ function check(result) {
     throw new Error('Assertion failed: the Select declares options');
   }
   buildSync({
-    stdin: { contents: HARNESS({ source: PAGE, model: parsed.model }, optionsField, directory), resolveDir: repoPath('.'), loader: 'tsx', sourcefile: 'harness.tsx' },
+    stdin: {
+      contents: HARNESS({ source: PAGE, model: parsed.model }, optionsField, directory),
+      resolveDir: repoPath('.'),
+      loader: 'tsx',
+      sourcefile: 'harness.tsx',
+    },
     bundle: true,
     outfile: path.join(directory, 'harness.js'),
     platform: 'browser',

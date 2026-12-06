@@ -189,7 +189,10 @@ test('a row opens its fields: heading as words, the icon as its picture, the exp
   await act(async () => document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
   const last = written.at(-1);
   assert.ok(last, 'the edit was written');
-  assert.ok(written.every((operation) => operation.text.includes('People first')), 'no write puts the old words back');
+  assert.ok(
+    written.every((operation) => operation.text.includes('People first')),
+    'no write puts the old words back',
+  );
   assert.equal(last.kind, 'value');
   assert.equal(last.name, 'features');
   const items = modules.arrayItems(last.text, 0, 'bindable');

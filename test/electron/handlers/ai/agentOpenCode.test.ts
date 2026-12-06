@@ -321,12 +321,16 @@ const LISTED = JSON.stringify([
   { id: 'openrouter', name: 'OpenRouter', connections: [{ type: 'environment', name: 'OPENROUTER_API_KEY' }] },
 ]);
 
-test('OpenCode reads missing with no CLI, signed out with no provider, and ready with the providers it holds', async () => {
+test('OpenCode reads missing with no CLI, and ready with no provider (its free models) or with the providers it holds', async () => {
   const missing = openCodeSetup({ installed: false });
   assert.deepEqual(await missing.setup.act('opencode', { kind: 'detect' }), { agent: 'opencode', step: 'missing' });
   assert.equal(missing.started.length, 0, 'nothing runs without the CLI');
   const fake = openCodeSetup();
-  assert.deepEqual(await fake.setup.act('opencode', { kind: 'detect' }), { agent: 'opencode', step: 'signed-out' });
+  assert.deepEqual(
+    await fake.setup.act('opencode', { kind: 'detect' }),
+    { agent: 'opencode', step: 'ready', account: { name: undefined, plan: undefined, email: undefined, source: 'account' } },
+    'no provider is ready: OpenCode’s free models need none',
+  );
   assert.deepEqual(fake.started[0]?.args, ['auth', 'list', '--format', 'json']);
   assert.equal(fake.started[0]?.kind, 'pipe', 'the status is read from a pipe, not a terminal');
   fake.answer({ stdout: `${LISTED}\n`, exitCode: 0 });
@@ -341,7 +345,7 @@ test('OpenCode reads missing with no CLI, signed out with no provider, and ready
 
 test('OpenCode’s Sign in starts no process and reads the status again; sign-out runs nothing; install is npm’s @opencode/cli', async () => {
   const fake = openCodeSetup();
-  assert.equal((await fake.setup.act('opencode', { kind: 'detect' })).step, 'signed-out');
+  assert.equal((await fake.setup.act('opencode', { kind: 'detect' })).step, 'ready');
   // The person signs in in the terminal, outside the panel's sight; then "Check again".
   fake.answer({ stdout: `${LISTED}\n`, exitCode: 0 });
   const checked = await fake.setup.act('opencode', { kind: 'signIn' });
@@ -363,7 +367,11 @@ test('OpenCode’s Sign in starts no process and reads the status again; sign-ou
 
 test('readOpenCodeStatus: names and kinds only, bounded; damaged output says nothing', () => {
   const read = (stdout: string, exitCode = 0) => readOpenCodeStatus({ stdout, stderr: '', exitCode });
-  assert.deepEqual(read('[]'), { kind: 'signed-out' });
+  assert.deepEqual(
+    read('[]'),
+    { kind: 'signed-in', account: { name: undefined, plan: undefined, email: undefined, source: 'account' } },
+    'free models need no provider',
+  );
   assert.deepEqual(read(JSON.stringify([{ id: 'openai', name: 'OpenAI', connections: [{ type: 'environment', name: 'OPENAI_API_KEY' }] }])), {
     kind: 'signed-in',
     account: { name: 'OpenAI', plan: undefined, email: undefined, source: 'api-key' },

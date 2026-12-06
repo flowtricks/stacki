@@ -1387,8 +1387,10 @@ const OPENCODE_PROVIDER_NAME_CHARS_MAX = 64;
 /**
  * What `opencode auth list --format json` printed (packages/cli/src/commands/handlers/auth/list.ts, v2.4.5): one entry
  * per provider holding a credential, `{ id, name, connections }`, each connection a stored `credential` or a variable
- * the server read. Only names and kinds are read, never a credential: the list prints none. An empty list is signed
- * out; output that is not that shape (an older OpenCode without `--format`) says nothing.
+ * the server read. Only names and kinds are read, never a credential: the list prints none. An empty list is ready,
+ * not signed out: OpenCode offers free models with no provider connected, so the panel must let them be used, and a person
+ * who wants a provider connects it in OpenCode itself. Output that is not that shape (an older OpenCode without `--format`)
+ * says nothing.
  */
 export function readOpenCodeStatus(printed: StatusOutput): StatusReading {
   if (printed.exitCode !== 0) {
@@ -1415,7 +1417,7 @@ export function readOpenCodeStatus(printed: StatusOutput): StatusReading {
     return [{ name: name.trim(), stored }];
   });
   if (providers.length === 0) {
-    return entries.length === 0 ? { kind: 'signed-out' } : { kind: 'unreadable' };
+    return entries.length === 0 ? { kind: 'signed-in', account: { ...NO_ACCOUNT, source: 'account' } } : { kind: 'unreadable' };
   }
   const names = providers
     .map((provider) => provider.name)

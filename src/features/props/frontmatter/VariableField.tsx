@@ -51,7 +51,12 @@ export default function VariableField(props: VariableFieldProps) {
           disabled={props.disabled}
           projectPath={props.projectPath}
           filePath={absoluteFile(props.projectPath, props.filePath)}
-          dataContext={{ frontmatter: props.pageSource, imports: props.pageSource, projectPath: props.projectPath, filePath: absoluteFile(props.projectPath, props.filePath) }}
+          dataContext={{
+            frontmatter: props.pageSource,
+            imports: props.pageSource,
+            projectPath: props.projectPath,
+            filePath: absoluteFile(props.projectPath, props.filePath),
+          }}
           itemsMax={FRONTMATTER_MANAGER_LIMITS.valueEntriesMax}
           onChange={(text) => props.onChange(text)}
         />
