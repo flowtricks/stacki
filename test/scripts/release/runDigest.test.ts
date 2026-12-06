@@ -60,6 +60,22 @@ test('a job that failed before any suite gives its first real error line, not th
   assert.equal(digestJob({ id: 4, name: 'x', text: '\n' }).error, undefined);
 });
 
+test('a Studio check that ran out of time is named with its command, never a passing test titled with "error"', () => {
+  const text = [
+    '[gate] studio verify FAILED in 704.3s',
+    '# Subtest: a server error maps to its own cause, and anything else is an edit failure with a bounded detail',
+    'ok 56 - a server error maps to its own cause, and anything else is an edit failure with a bounded detail',
+    '# main.main.ConvertToTSX.func3({{}, 0x7ff8, 0x16/Users/runner/node: spawnSync /Users/runner/node ETIMEDOUTstudio verify: failed running --test --test-force-exit test/publish.test.ts test/roleCodeFastPath.test.ts',
+    '##[error]Process completed with exit code 1.',
+  ].join('\n');
+  const timedOut = digestJob({ id: 5, name: 'test studio (macos-latest)', text });
+  assert.equal(timedOut.error, 'timed out: studio verify: failed running --test --test-force-exit test/publish.test.ts test/roleCodeFastPath.test.ts');
+  const failed = digestJob({ id: 6, name: 'test studio (macos-latest)', text: 'studio verify: failed running --noEmit\n' });
+  assert.equal(failed.error, 'studio verify: failed running --noEmit');
+  const passingOnly = digestJob({ id: 7, name: 'x', text: 'ok 3 - an error is shown as a toast\n# Subtest: an error is shown as a toast\nError: the real one\n' });
+  assert.equal(passingOnly.error, 'Error: the real one');
+});
+
 test('the format counts jobs, suite runs and distinct suites, one line each, and stays bounded', () => {
   const lines = formatDigest(
     digestJobs([

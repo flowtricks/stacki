@@ -50,6 +50,11 @@ const YAML_ERROR = /^\s*error: (.*)$/;
 const PROBE_SUMMARY = /^\s*[\w-]+: \d+ (?:failure\(s\)|failed|of \d+ failed)\s*$/;
 // Lines that say a job failed without saying why; the line before them is the reason.
 const GENERIC = /Process completed with exit code|^\s*$|##\[group\]|##\[endgroup\]/;
+// The Studio check names the command that failed (scripts/policy/studioChecks.mts); a batch that ran out of time
+// prints spawnSync's ETIMEDOUT just before it on the same line. Run 47647715230's digest missed it and named a passing
+// test whose title holds the word "error" instead.
+const STUDIO_FAILURE = /studio verify: failed running .*$/;
+const PASSING_TEST = /^\s*(?:# Subtest: |ok \d+ - )/;
 
 function clip(text: string): string {
   const trimmed = text.trim().replace(/^##\[error\]/, '');
@@ -108,7 +113,15 @@ export function digestJob(job: FailedJob): JobDigest {
   if (suites.length > 0) {
     return { job: job.name, suites, error: undefined };
   }
-  const errors = lines.filter((line) => /##\[error\]|npm (?:ERR!|error)|\berror\b|Error:|was not acquired/i.test(line) && !GENERIC.test(line.replace(/^##\[error\]/, '')));
+  const studio = lines.find((line) => STUDIO_FAILURE.test(line));
+  if (studio !== undefined) {
+    const failed = STUDIO_FAILURE.exec(studio)?.[0] ?? studio;
+    return { job: job.name, suites, error: clip(studio.includes('ETIMEDOUT') ? `timed out: ${failed}` : failed) };
+  }
+  const errors = lines.filter(
+    (line) =>
+      /##\[error\]|npm (?:ERR!|error)|\berror\b|Error:|was not acquired/i.test(line) && !GENERIC.test(line.replace(/^##\[error\]/, '')) && !PASSING_TEST.test(line),
+  );
   return { job: job.name, suites, error: errors[0] === undefined ? undefined : clip(errors[0]) };
 }
 
