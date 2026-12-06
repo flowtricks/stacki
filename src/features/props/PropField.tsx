@@ -34,6 +34,7 @@ import { objectGroupOriginal } from './ObjectGroupField';
 import { objectGroupShape } from './objectGroupValue';
 import { entryOfExpression } from '../../editor/entryQuery';
 import { dateOfExpression } from './typedValues';
+import { shapeViewOf } from './shapeView';
 import './propFieldExtras.css';
 
 export { type AssetContext, type PropFieldProps, assetImportOf } from './propFieldModel';
@@ -200,9 +201,10 @@ function typedControl(view: PropControlState) {
     return undefined;
   }
   const value = view.value;
-  // Structured data reads its own value, whatever it holds: a literal is edited as its shape, other code is shown as code.
+  // Structured data is one item's fields or a list's rows while its value reads as one; other code (a variable, a
+  // call) is drawn below as any prop's expression is (shapeView.ts).
   if (valueType.kind === 'shape') {
-    return <ShapeControl state={view} />;
+    return shapeViewOf(valueType.shape, view.value).kind === 'code' ? undefined : <ShapeControl state={view} />;
   }
   if (value !== undefined && value.type !== 'expr') {
     return undefined;

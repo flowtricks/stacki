@@ -83,7 +83,14 @@ function objectFrom(source: string, nesting: number): { fields: ItemField[] } | 
     const key = /^(['"`])(.*)\1$/.test(rawKey) ? rawKey.slice(1, -1) : rawKey;
     const first = rawKey.charAt(0);
     const keyQuote = first === '"' || first === "'" ? first : undefined;
-    if (!/^[A-Za-z_$][\w$]*$/.test(key)) {
+    // A plain key is a name; a quoted one may be any words (`"@type"`, as JSON-LD writes them).
+    if (keyQuote === undefined) {
+      if (!/^[A-Za-z_$][\w$]*$/.test(key)) {
+        return undefined;
+      }
+    } else if (key.includes(keyQuote)) {
+      return undefined;
+    } else if (key.includes('\\')) {
       return undefined;
     }
     // A yes/no field is a switch in the item's popup (listItemShape.ts), so
@@ -427,7 +434,14 @@ export function objectFields(source: unknown): ObjectRow[] | undefined {
     const key = /^(['"`])(.*)\1$/.test(rawKey) ? rawKey.slice(1, -1) : rawKey;
     const first = rawKey.charAt(0);
     const keyQuote = first === '"' || first === "'" ? first : undefined;
-    if (!/^[A-Za-z_$][\w$]*$/.test(key)) {
+    // A plain key is a name; a quoted one may be any words (`"@type"`, as JSON-LD writes them).
+    if (keyQuote === undefined) {
+      if (!/^[A-Za-z_$][\w$]*$/.test(key)) {
+        return undefined;
+      }
+    } else if (key.includes(keyQuote)) {
+      return undefined;
+    } else if (key.includes('\\')) {
       return undefined;
     }
     const raw = part.slice(colon + 1).trim();
@@ -494,7 +508,9 @@ export function itemLabel(item: Item | undefined): string {
   const fields = item.fields;
   const named = (written: 'words' | 'code'): ItemField | undefined => {
     for (const want of NAMES) {
-      const field = fields.find((candidate) => candidate.key === want && String(candidate.text).trim() !== '' && (candidate.quote !== undefined) === (written === 'words'));
+      const field = fields.find(
+        (candidate) => candidate.key === want && String(candidate.text).trim() !== '' && (candidate.quote !== undefined) === (written === 'words'),
+      );
       if (field !== undefined) {
         return field;
       }

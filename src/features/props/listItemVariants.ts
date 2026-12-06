@@ -246,7 +246,9 @@ function sharedTagKey(objects: readonly (readonly ItemField[])[]): string | unde
   }
   return undefined;
 }
-const TAG_KEYS = ['type', 'kind', '_type', 'variant', 'as'] as const;
+// `@type` is how JSON-LD (schema.org structured data) names its kinds: a list of Questions is one kind, not two told
+// apart by an optional member.
+const TAG_KEYS = ['type', 'kind', '_type', '@type', 'variant', 'as'] as const;
 
 // Two kinds named alike ("Text" words and a `{ text }` object) are told apart by the object's first member.
 function uniqueNames(variants: readonly ItemVariant[]): readonly ItemVariant[] {

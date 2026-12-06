@@ -3316,6 +3316,7 @@
     "src/features/props/ShapeValueField.tsx",
     "src/features/props/literalValue.ts",
     "src/features/props/shapeTemplates.ts",
+    "src/features/props/shapeView.ts",
     "src/features/props/shapeValueField.css",
     "test/helpers/userContentCapAllowlist.json"
   ],
