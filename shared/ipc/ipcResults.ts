@@ -22,6 +22,7 @@ import type { AgentResults } from './projectAgentChannels';
 import type { CodeFormatReply, CodeIntelReply } from './codeIntel';
 import type { FileExplorerResults, FileGitState } from './fileExplorer';
 import type { FormattingResults } from './formattingChannels';
+import type { LintAuditsResults } from './lintAuditsChannels';
 import type { DesignSessionResults } from './designSession'; // Design mode (experimental): docs/design-mode/REMOVE.md
 import type { AppFileAnswer } from '../properties/appFiles';
 import type { AppAccessToken, AppAuthStatus } from '../properties/appAuth';
@@ -189,7 +190,7 @@ export type WirePageEdit =
   | { readonly ok: false; readonly error: WirePageEditError };
 
 // DesignSessionResults: Design mode (experimental), docs/design-mode/REMOVE.md.
-export interface IpcResults extends AiResults, AgentResults, FileExplorerResults, FormattingResults, DesignSessionResults {
+export interface IpcResults extends AiResults, AgentResults, FileExplorerResults, FormattingResults, LintAuditsResults, DesignSessionResults {
   readonly 'ai:billing': ClaudeBillingReply;
   readonly 'codeIntel:request': CodeIntelReply;
   readonly 'code:format': CodeFormatReply;

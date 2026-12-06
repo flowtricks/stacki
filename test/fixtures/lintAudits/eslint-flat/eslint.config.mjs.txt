@@ -1,0 +1,11 @@
+// A tiny flat config for the lint-audits tests: three core rules, one of each severity a designer sees.
+export default [
+  {
+    files: ['**/*.js'],
+    rules: {
+      'no-console': 'warn',
+      eqeqeq: ['error', 'always'],
+      'no-unused-vars': 'error',
+    },
+  },
+];

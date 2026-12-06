@@ -22,6 +22,7 @@ import { registerDictationHandlers } from './handlers/dictationHandlers';
 import { registerFileExplorerHandlers } from './handlers/fileExplorerHandlers';
 import { registerCodeIntelHandlers } from './handlers/codeIntelHandlers';
 import { registerFormattingHandlers } from './handlers/formattingHandlers';
+import { registerLintAuditsHandlers } from './handlers/lintAuditsHandlers';
 import { intelligenceProcess } from './lib/codeIntel/utilityChild';
 import { MODEL_SCHEME, MODEL_SCHEME_PRIVILEGES, serveModelRequest } from './app/dictationProtocol';
 import { whisperRoot } from './app/dictationStore';
@@ -1628,6 +1629,8 @@ const fileExplorer = registerFileExplorerHandlers(host, {
 const codeIntel = registerCodeIntelHandlers(host, { spawn: () => intelligenceProcess(utilityProcess), utility: utilityProcess });
 // The project's formatter and Prettier's Astro support (docs/formatting.md); formatting itself is `code:format`.
 registerFormattingHandlers(host);
+// The audits the project keeps in its own ESLint, Stylelint and Lighthouse CI (docs/lint-audits.md).
+registerLintAuditsHandlers(host);
 registerDictationHandlers(host, { root: () => whisperRoot(app.getPath('userData')), fetch: (url, init) => fetch(url, init) });
 
 // ---------------------------------------------------------------------------

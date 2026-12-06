@@ -727,6 +727,13 @@ function eventBridge() {
     // The project's formatter (shared/ipc/formatting.ts).
     formatInfo: invoke('format:info'),
     addAstroSupport: invoke('format:addAstroSupport'),
+    // The project's own lint audits (shared/ipc/lintAuditsChannels.ts).
+    lintAuditsStatus: invoke('lintAudits:status'),
+    runLintAudits: invoke('lintAudits:run'),
+    cancelLintAudits: invoke('lintAudits:cancel'),
+    planLintAudits: invoke('lintAudits:plan'),
+    applyLintAudits: invoke('lintAudits:apply'),
+    revertLintAudits: invoke('lintAudits:revert'),
     onFilesChanged: (callback: (data: unknown) => void) => {
       const listener = (_event: unknown, data: unknown) => callback(data);
       ipcRenderer.on('files:changed', listener);

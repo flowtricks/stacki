@@ -1,0 +1,537 @@
+// The lint-audits service Desktop's handlers call (docs/lint-audits.md): what each of ESLint, Stylelint and Lighthouse
+// CI runs in the project, a run of one tool, and the changes the panel makes to their configs. Every change is a dry
+// run first (`plan`: the files and their diffs, nothing written), then written as one step only when the person
+// applies the very plan they saw (`apply`), and undone or redone as one step (`revert`), through the app's text-step
+// machinery (changeSteps/textSteps.ts: each file only while it holds what was read, read back, put back on failure).
+// A config written as code is touched only by an approved wiring step; an install runs only on an apply.
+import { createHash } from 'node:crypto';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import { assert } from '../../../shared/core/assert';
+import { toRecord } from '../../../shared/core/record';
+import { err, ok } from '../../../shared/core/result';
+import { LINT_AUDITS_LIMITS } from '../../../shared/properties/lintAudits/lintAuditsLimits';
+import type {
+  LintApplyRequest,
+  LintCancelRequest,
+  LintPlanRequest,
+  LintRevertRequest,
+  LintRunRequest,
+} from '../../../shared/properties/lintAudits/lintAuditsRequests';
+import {
+  LINT_TOOLS,
+  type LintApplied,
+  type LintAuditsStatus,
+  type LintFileChange,
+  type LintInstallPlan,
+  type LintPlan,
+  type LintRecommendedState,
+  type LintResult,
+  type LintRun,
+  type LintToolSetup,
+  type LintToolStatus,
+  type LintWiring,
+} from '../../../shared/properties/lintAudits/lintAuditsTypes';
+import { chooseLintAuditIcon } from '../../../shared/properties/lintAudits/lintAuditIcon';
+import { packagesFor, RECOMMENDED_AUDITS, recommendedAudit, type RecommendedAudit } from '../../../shared/properties/lintAudits/lintRecommended';
+import { LINT_MANAGED_FILES, placementOf, planRuleOperation, type LintDataEdit, type LintRulePlan } from '../../../shared/properties/lintAudits/lintRulePlan';
+import {
+  lighthouseNodeOf,
+  parseEslintReport,
+  parseLighthouseAssertions,
+  parseStylelintReport,
+  type ToolReport,
+} from '../../../shared/properties/lintAudits/lintToolOutput';
+import type { LintDataFormat } from '../../../shared/properties/lintAudits/lintAuditsTypes';
+import { previewOf } from '../../../shared/properties/siteSettings/changePreview';
+import { applyTextStep, revertTextStep, TextUndoStore, type TextChange, type TextFilePort } from '../changeSteps/textSteps';
+import type { CommandRunner } from '../packages/packageInstaller';
+import { chromeInstalled, detectTool, installedVersion, type ToolDetection } from './lintDetect';
+import { lintInstallPlan, runLintInstall } from './lintInstall';
+import { complaintOf, runToolProcess, type ToolProcessOutcome } from './lintProcess';
+import { auditsOf, lighthouseMetaOf, readTool, type NodeRunner, type ToolReading } from './lintRead';
+import { LintRunCoordinator } from './lintRunCoordinator';
+import { eslintRunArguments, lighthouseRunArguments, stylelintRunArguments } from './lintToolCommands';
+import { codeWiring, stylelintDataWiring } from './lintWiring';
+
+/** What Desktop gives the service; tests give stand-ins (a fake Node tool, a fake package manager, no Chrome). */
+export interface LintAuditsHost {
+  readonly nodeBin: () => string | undefined;
+  readonly port: (root: string) => TextFilePort;
+  /** Key edits of a JSON/YAML/package.json config, in place (electron/properties/lintAudits/lintConfigText.ts). */
+  readonly editData: (text: string, format: LintDataFormat, prefix: readonly string[], edits: readonly LintDataEdit[]) => string;
+  readonly installRun: CommandRunner;
+  readonly chromeInstalled: () => boolean;
+  readonly homePath: string;
+  readonly now: () => number;
+}
+
+export const DEFAULT_LINT_HOST_PARTS = { chromeInstalled: () => chromeInstalled(), homePath: os.homedir(), now: Date.now } as const;
+
+/** A planned change, ready to write: the step, the wiring step the person may approve, and the install. */
+interface Prepared {
+  readonly plan: LintPlan;
+  readonly changes: readonly TextChange[];
+  readonly wiringChange: TextChange | undefined;
+  readonly install: LintInstallPlan | undefined;
+}
+
+function sha256(text: string): string {
+  return createHash('sha256').update(text).digest('hex');
+}
+
+function readOptional(root: string, file: string): string | undefined {
+  try {
+    return fs.readFileSync(path.join(root, file), 'utf8');
+  } catch {
+    return undefined;
+  }
+}
+
+export class LintAuditsService {
+  private readonly undo = new TextUndoStore(LINT_AUDITS_LIMITS.undoEntriesMax);
+  private readonly runs = new LintRunCoordinator();
+
+  constructor(private readonly host: LintAuditsHost) {}
+
+  private readonly runNode: NodeRunner = (argv, cwd, deadlineMs, signal) => {
+    const node = this.host.nodeBin();
+    if (node === undefined) {
+      return Promise.resolve<ToolProcessOutcome>({ kind: 'failed', detail: 'node-missing' });
+    }
+    return runToolProcess({ command: node, argv, cwd, deadlineMs, signal });
+  };
+
+  /** A digest of every file whose change would change a plan: each tool's config, Stacki's files and package.json. */
+  private revisionOf(root: string, detections: readonly ToolDetection[]): string {
+    const parts: string[] = [`package.json\n${readOptional(root, 'package.json') ?? ''}`];
+    for (const detection of detections) {
+      const files = [
+        detection.config?.file,
+        LINT_MANAGED_FILES[detection.tool].include,
+        detection.tool === 'eslint' ? LINT_MANAGED_FILES.eslint.loader : undefined,
+      ];
+      for (const file of files) {
+        if (file !== undefined) {
+          parts.push(`${file}\n${readOptional(root, file) ?? '\u0000missing'}`);
+        }
+      }
+    }
+    return sha256(parts.join('\n\u0000\n'));
+  }
+
+  private detectAll(root: string): readonly ToolDetection[] {
+    return LINT_TOOLS.map((tool) => detectTool(root, tool, this.host.homePath));
+  }
+
+  async status(root: string): Promise<LintResult<LintAuditsStatus>> {
+    const detections = this.detectAll(root);
+    const tools: LintToolStatus[] = [];
+    for (const detection of detections) {
+      tools.push(await this.toolStatus(root, detection));
+    }
+    return ok({ revision: this.revisionOf(root, detections), tools });
+  }
+
+  private async toolStatus(root: string, detection: ToolDetection): Promise<LintToolStatus> {
+    const reading = await readTool(root, detection, this.runNode, new AbortController().signal);
+    const audits = reading.ok ? auditsOf(reading.value) : [];
+    const recommended = reading.ok ? this.recommendedStates(root, reading.value) : [];
+    return { tool: detection.tool, setup: this.setupOf(root, detection, reading), audits, recommended };
+  }
+
+  private setupOf(root: string, detection: ToolDetection, reading: LintResult<ToolReading>): LintToolSetup {
+    const installed = detection.installed;
+    const configFile = detection.config?.file;
+    if (installed === undefined) {
+      return {
+        state: 'not-installed',
+        ...(configFile === undefined ? {} : { configFile }),
+        install: lintInstallPlan(root, detection.tool, [], this.host.homePath),
+      };
+    }
+    const version = installed.version;
+    if (configFile === undefined) {
+      return { state: 'no-config', version };
+    }
+    if (!reading.ok) {
+      return { state: 'config-error', version, configFile, detail: reading.error.detail ?? reading.error.code };
+    }
+    const wiring = detection.managed !== undefined && !detection.managed.referenced ? this.wiringFor(root, detection) : undefined;
+    if (wiring !== undefined) {
+      return { state: 'needs-wiring', version, configFile, wiring: wiring.wiring };
+    }
+    if (detection.tool === 'lighthouse' && !this.host.chromeInstalled()) {
+      return { state: 'needs-chrome', version, configFile };
+    }
+    return { state: 'configured', version, configFile, ...(detection.managed === undefined ? {} : { managedFile: detection.managed.file }) };
+  }
+
+  private recommendedStates(root: string, reading: ToolReading): readonly LintRecommendedState[] {
+    const { model } = reading;
+    return RECOMMENDED_AUDITS.filter((entry) => entry.tool === model.tool).map((entry) => {
+      const current = model.effective.get(entry.ruleId);
+      const set = current !== undefined || placementOf(model, entry.ruleId).kind !== 'none';
+      const missingPackages = packagesFor(entry.tool, [entry]).filter((needed) => installedVersion(root, needed.name, this.host.homePath) === undefined);
+      return {
+        id: entry.id,
+        tool: entry.tool,
+        ruleId: entry.ruleId,
+        title: entry.title,
+        why: entry.why,
+        category: entry.category,
+        icon: chooseLintAuditIcon({ tool: entry.tool, ruleId: entry.ruleId, category: entry.category, title: entry.title }).icon,
+        state: set ? 'already-set' : 'available',
+        ...(set ? { currentSeverity: current?.severity ?? 'off' } : {}),
+        severity: entry.severity,
+        missingPackages,
+      };
+    });
+  }
+
+  /** The wiring step for a config that does not read Stacki's include yet, with the config's text afterwards. */
+  private wiringFor(root: string, detection: ToolDetection): { readonly wiring: LintWiring; readonly change?: TextChange } | undefined {
+    const config = detection.config;
+    if (config === undefined) {
+      return undefined;
+    }
+    const before = readOptional(root, config.file);
+    if (before === undefined) {
+      return undefined;
+    }
+    if (config.form === 'code') {
+      const step = codeWiring(detection.tool, config.file, before);
+      if (step.after === undefined) {
+        return { wiring: step.wiring };
+      }
+      return { wiring: { ...step.wiring, change: previewOf(config.file, before, step.after) }, change: { file: config.file, before, after: step.after } };
+    }
+    if (detection.tool !== 'stylelint') {
+      // A Lighthouse CI data config and a legacy .eslintrc take rules in place: they never read an include.
+      return undefined;
+    }
+    const step = stylelintDataWiring(config.file, config.format, config.data);
+    const after = this.host.editData(before, config.format, step.prefix, [step.edit]);
+    return { wiring: { ...step.wiring, change: previewOf(config.file, before, after) }, change: { file: config.file, before, after } };
+  }
+
+  // ----- runs -----
+
+  async run(root: string, request: LintRunRequest): Promise<LintResult<LintRun>> {
+    const detection = detectTool(root, request.tool, this.host.homePath);
+    const installed = detection.installed;
+    if (installed === undefined) {
+      return err({ code: 'not-installed' });
+    }
+    if (detection.config === undefined) {
+      return err({ code: 'no-config' });
+    }
+    if (request.tool === 'lighthouse') {
+      if (request.scope.kind === 'file') {
+        return err({ code: 'unsupported', detail: 'Lighthouse CI measures pages, not files.' });
+      }
+      if (!this.host.chromeInstalled()) {
+        return err({ code: 'needs-chrome' });
+      }
+    }
+    if (this.host.nodeBin() === undefined) {
+      return err({ code: 'node-missing' });
+    }
+    const key = `${root}\u0000${request.tool}`;
+    const { runId, signal } = this.runs.start(key);
+    const startedAt = this.host.now();
+    try {
+      const report = await this.runTool(root, request, installed.entry, signal, startedAt);
+      // A run a newer one replaced answers `cancelled`, whatever it found: its answer is late.
+      if (!this.runs.isCurrent(key, runId)) {
+        return err({ code: 'cancelled' });
+      }
+      if (!report.ok) {
+        return report;
+      }
+      return ok({
+        tool: request.tool,
+        scope: request.scope,
+        runId,
+        findings: report.value.findings,
+        fileCount: report.value.fileCount,
+        tookMs: Math.max(0, this.host.now() - startedAt),
+      });
+    } finally {
+      this.runs.finish(key, runId);
+    }
+  }
+
+  cancel(root: string, request: LintCancelRequest): LintResult<{ readonly cancelled: boolean }> {
+    return ok({ cancelled: this.runs.cancel(`${root}\u0000${request.tool}`) });
+  }
+
+  private roots(root: string): readonly string[] {
+    try {
+      const real = fs.realpathSync.native(root);
+      return real === root ? [root] : [root, real];
+    } catch {
+      return [root];
+    }
+  }
+
+  private async runTool(root: string, request: LintRunRequest, entry: string, signal: AbortSignal, startedAt: number): Promise<LintResult<ToolReport>> {
+    switch (request.tool) {
+      case 'eslint': {
+        const outcome = await this.runNode([entry, ...eslintRunArguments(request.scope)], root, request.deadlineMs, signal);
+        // ESLint exits 1 when it found problems and 2 when it could not run.
+        const stdout = this.stdoutOf(outcome, root, [0, 1]);
+        if (!stdout.ok) {
+          return stdout;
+        }
+        return this.parsed(parseEslintReport(jsonOf(stdout.value), this.roots(root)));
+      }
+      case 'stylelint': {
+        const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-stylelint-'));
+        const outputFile = path.join(folder, 'report.json');
+        try {
+          const outcome = await this.runNode([entry, ...stylelintRunArguments(request.scope, outputFile)], root, request.deadlineMs, signal);
+          // Stylelint exits 2 when it found problems; 1, 64 and 78 when it could not run.
+          const finished = this.stdoutOf(outcome, root, [0, 2]);
+          if (!finished.ok) {
+            return finished;
+          }
+          return this.parsed(parseStylelintReport(jsonOf(readOptional(folder, 'report.json') ?? '[]'), this.roots(root)));
+        } finally {
+          fs.rmSync(folder, { recursive: true, force: true });
+        }
+      }
+      case 'lighthouse': {
+        const outcome = await this.runNode([entry, ...lighthouseRunArguments()], root, request.deadlineMs, signal);
+        // Lighthouse CI exits 1 when an error-level assertion failed; its results are written either way.
+        const finished = this.stdoutOf(outcome, root, [0, 1]);
+        if (!finished.ok) {
+          return finished;
+        }
+        return this.lighthouseReport(root, startedAt);
+      }
+      default: {
+        const exhaustive: never = request.tool;
+        return exhaustive;
+      }
+    }
+  }
+
+  private stdoutOf(outcome: ToolProcessOutcome, root: string, success: readonly number[]): LintResult<string> {
+    switch (outcome.kind) {
+      case 'exited':
+        return success.includes(outcome.code) ? ok(outcome.stdout) : err({ code: 'failed', detail: complaintOf(outcome.stderr, root) });
+      case 'timeout':
+        return err({ code: 'timeout' });
+      case 'cancelled':
+        return err({ code: 'cancelled' });
+      case 'failed':
+        return err({ code: outcome.detail === 'node-missing' ? 'node-missing' : 'failed', detail: outcome.detail });
+      default: {
+        const exhaustive: never = outcome;
+        return exhaustive;
+      }
+    }
+  }
+
+  private parsed(report: ReturnType<typeof parseEslintReport>): LintResult<ToolReport> {
+    return report.ok ? report : err({ code: 'output-invalid', detail: report.error.detail });
+  }
+
+  /** Lighthouse CI's results from this run: assertion-results.json and the reports beside it, newer than the start. */
+  private lighthouseReport(root: string, startedAt: number): LintResult<ToolReport> {
+    const directory = path.join(root, '.lighthouseci');
+    const resultsFile = path.join(directory, 'assertion-results.json');
+    let fresh = false;
+    try {
+      fresh = fs.statSync(resultsFile).mtimeMs >= startedAt - 1_000;
+    } catch {
+      fresh = false;
+    }
+    if (!fresh) {
+      return err({ code: 'failed', detail: 'Lighthouse CI wrote no assertion results. Does the config have ci.assert?' });
+    }
+    const reports = new Map<string, unknown>();
+    for (const name of safeList(directory)) {
+      if (/^lhr-\d+(-\d+)?\.json$/.test(name)) {
+        const report = jsonOf(readOptional(directory, name) ?? '');
+        const record = toRecord(report);
+        const page = record?.['finalUrl'] ?? record?.['requestedUrl'];
+        if (typeof page === 'string' && !reports.has(page)) {
+          reports.set(page, report);
+        }
+      }
+    }
+    const parsed = parseLighthouseAssertions(jsonOf(readOptional(directory, 'assertion-results.json') ?? ''), lighthouseMetaOf(root), (auditId, page) =>
+      page === undefined ? {} : lighthouseNodeOf(reports.get(page), auditId),
+    );
+    return this.parsed(parsed);
+  }
+
+  // ----- changes -----
+
+  private async prepare(root: string, request: LintPlanRequest): Promise<LintResult<Prepared>> {
+    const detections = this.detectAll(root);
+    const revision = this.revisionOf(root, detections);
+    if (revision !== request.revision) {
+      return err({ code: 'changed' });
+    }
+    const operation = request.operation;
+    const detection = detections.find((candidate) => candidate.tool === operation.tool);
+    assert(detection !== undefined, 'prepare: every tool is detected');
+    if (operation.kind === 'install') {
+      const entries: RecommendedAudit[] = [];
+      for (const id of operation.recommendedIds) {
+        const entry = recommendedAudit(id);
+        if (entry === undefined || entry.tool !== operation.tool) {
+          return err({ code: 'unknown-recommended', detail: id });
+        }
+        entries.push(entry);
+      }
+      const install = lintInstallPlan(root, operation.tool, entries, this.host.homePath);
+      const digest = sha256(JSON.stringify({ operation, revision, install }));
+      return ok({ plan: { operation, revision, digest, changes: [], skipped: [], install }, changes: [], wiringChange: undefined, install });
+    }
+    const reading = await readTool(root, detection, this.runNode, new AbortController().signal);
+    if (!reading.ok) {
+      return reading;
+    }
+    const planned = planRuleOperation(reading.value.model, operation);
+    if (!planned.ok) {
+      return planned;
+    }
+    const changes = this.textChanges(root, planned.value);
+    if (!changes.ok) {
+      return changes;
+    }
+    const wiring = planned.value.needsWiring ? this.wiringFor(root, detection) : undefined;
+    const previews: LintFileChange[] = changes.value.map((change) => previewOf(change.file, change.before, change.after ?? ''));
+    const digest = sha256(JSON.stringify({ operation, revision, changes: changes.value, wiring: wiring?.change ?? wiring?.wiring.snippet }));
+    return ok({
+      plan: {
+        operation,
+        revision,
+        digest,
+        changes: previews,
+        skipped: planned.value.skipped,
+        ...(wiring === undefined ? {} : { wiring: wiring.wiring }),
+      },
+      changes: changes.value,
+      wiringChange: wiring?.change,
+      install: undefined,
+    });
+  }
+
+  private textChanges(root: string, planned: LintRulePlan): LintResult<readonly TextChange[]> {
+    const port = this.host.port(root);
+    const changes: TextChange[] = [];
+    for (const file of planned.files) {
+      let before: string | undefined;
+      try {
+        before = port.readText(file.file);
+      } catch {
+        return err({ code: 'unreadable', detail: file.file });
+      }
+      let after: string;
+      if (file.kind === 'text') {
+        after = file.text;
+      } else {
+        if (before === undefined) {
+          return err({ code: 'changed', detail: file.file });
+        }
+        after = this.host.editData(before, file.format, file.prefix, file.edits);
+      }
+      if (after !== before) {
+        changes.push({ file: file.file, before, after });
+      }
+    }
+    return ok(changes);
+  }
+
+  async plan(root: string, request: LintPlanRequest): Promise<LintResult<LintPlan>> {
+    const prepared = await this.prepare(root, request);
+    return prepared.ok ? ok(prepared.value.plan) : prepared;
+  }
+
+  async apply(root: string, request: LintApplyRequest): Promise<LintResult<LintApplied>> {
+    const prepared = await this.prepare(root, request);
+    if (!prepared.ok) {
+      return prepared;
+    }
+    if (prepared.value.plan.digest !== request.plan) {
+      return err({ code: 'plan-changed' });
+    }
+    const install = prepared.value.install;
+    if (install !== undefined) {
+      return this.install(root, install);
+    }
+    const wiringChange = request.wiring === 'approved' ? prepared.value.wiringChange : undefined;
+    const changes = wiringChange === undefined ? prepared.value.changes : [...prepared.value.changes, wiringChange];
+    if (changes.length === 0) {
+      return err({ code: 'nothing-to-do' });
+    }
+    const written = this.writeStep(root, changes, 'forward');
+    if (!written.ok) {
+      return written;
+    }
+    const undo = this.undo.record({ root, changes });
+    const status = await this.status(root);
+    return status.ok ? ok({ status: status.value, undo }) : status;
+  }
+
+  private async install(root: string, plan: LintInstallPlan): Promise<LintResult<LintApplied>> {
+    if (plan.packages.length === 0) {
+      return err({ code: 'nothing-to-do' });
+    }
+    const outcome = await runLintInstall(root, plan, this.host.installRun, {
+      signal: AbortSignal.timeout(LINT_AUDITS_LIMITS.installMsMax),
+      homePath: this.host.homePath,
+    });
+    if (outcome.kind !== 'done') {
+      return err({ code: 'install-failed', detail: outcome.kind === 'failed' ? outcome.reason : outcome.reason });
+    }
+    const status = await this.status(root);
+    return status.ok ? ok({ status: status.value }) : status;
+  }
+
+  private writeStep(root: string, changes: readonly TextChange[], direction: 'forward' | 'back'): LintResult<void> {
+    try {
+      const port = this.host.port(root);
+      const written = direction === 'forward' ? applyTextStep(port, changes) : revertTextStep(port, changes);
+      return written.ok ? ok(undefined) : err({ code: written.error === 'filesystem' ? 'filesystem' : 'changed' });
+    } catch {
+      return err({ code: 'unreadable' });
+    }
+  }
+
+  async revert(root: string, request: LintRevertRequest): Promise<LintResult<LintApplied>> {
+    const step = this.undo.get(request.token);
+    if (step === undefined || step.root !== root) {
+      return err({ code: 'undo-gone' });
+    }
+    const written = this.writeStep(root, step.changes, request.direction === 'undo' ? 'back' : 'forward');
+    if (!written.ok) {
+      return written;
+    }
+    const status = await this.status(root);
+    return status.ok ? ok({ status: status.value, undo: request.token }) : status;
+  }
+}
+
+function safeList(directory: string): readonly string[] {
+  try {
+    return fs.readdirSync(directory);
+  } catch {
+    return [];
+  }
+}
+
+function jsonOf(text: string): unknown {
+  try {
+    const parsed: unknown = JSON.parse(text);
+    return parsed;
+  } catch {
+    return undefined;
+  }
+}

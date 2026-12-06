@@ -28,6 +28,7 @@ import { parseDeepLinkAnswerRequest, parseProjectOpenLinkRequest } from './deepL
 import { parsePasteImageUse, parsePasteImportImages } from '../properties/pasteImport';
 import { FILE_EXPLORER_PAYLOADS } from './fileExplorer';
 import { FORMATTING_PAYLOADS } from './formattingChannels';
+import { LINT_AUDITS_PAYLOADS } from './lintAuditsChannels';
 import { DESIGN_SESSION_PAYLOADS } from './designSession'; // Design mode (experimental): docs/design-mode/REMOVE.md
 import { parseLocaleSet } from './localeChannel';
 import { parseMergeResolution } from './mergeResolution';
@@ -358,6 +359,8 @@ export const IPC_PAYLOADS = {
   ...FILE_EXPLORER_PAYLOADS,
   // The project's formatter and Prettier's Astro support (shared/ipc/formatting.ts), beside `code:format`.
   ...FORMATTING_PAYLOADS,
+  // The audits the project keeps in its own ESLint, Stylelint and Lighthouse CI (shared/ipc/lintAuditsChannels.ts).
+  ...LINT_AUDITS_PAYLOADS,
   ...DESIGN_SESSION_PAYLOADS, // Design mode (experimental): docs/design-mode/REMOVE.md
   // The code editor's suggestions, hover and squiggles (shared/ipc/codeIntel.ts).
   'codeIntel:request': parseCodeIntelRequest,

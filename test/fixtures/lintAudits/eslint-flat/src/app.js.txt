@@ -1,0 +1,4 @@
+const unused = 1;
+if (window.name == 'x') {
+  console.log('hello');
+}

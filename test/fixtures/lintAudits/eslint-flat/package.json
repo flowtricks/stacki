@@ -1,0 +1,8 @@
+{
+  "name": "lint-audits-fixture",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "eslint": "10.16.0"
+  }
+}

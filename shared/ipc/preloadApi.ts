@@ -433,6 +433,12 @@ interface InvokeChannels {
   readonly allowFilesClose: 'files:allowClose';
   readonly formatInfo: 'format:info';
   readonly addAstroSupport: 'format:addAstroSupport';
+  readonly lintAuditsStatus: 'lintAudits:status';
+  readonly runLintAudits: 'lintAudits:run';
+  readonly cancelLintAudits: 'lintAudits:cancel';
+  readonly planLintAudits: 'lintAudits:plan';
+  readonly applyLintAudits: 'lintAudits:apply';
+  readonly revertLintAudits: 'lintAudits:revert';
 }
 
 type InvokeSurface = {

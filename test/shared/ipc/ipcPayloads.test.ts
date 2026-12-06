@@ -614,6 +614,24 @@ const metadataSamples: Readonly<Record<string, unknown>> = {
   // The project's formatter (shared/ipc/formatting.ts; its replies are in formatting.test.ts).
   'format:info': { projectPath: '/site' },
   'format:addAstroSupport': { projectPath: '/site' },
+  // The project's own lint audits (shared/ipc/lintAuditsChannels.ts; bad shapes in lintAuditsContract.test.ts).
+  'lintAudits:status': { projectPath: '/site' },
+  'lintAudits:run': { projectPath: '/site', request: { tool: 'eslint', scope: { kind: 'file', file: 'src/pages/index.astro' }, deadlineMs: 60_000 } },
+  'lintAudits:cancel': { projectPath: '/site', request: { tool: 'lighthouse' } },
+  'lintAudits:plan': {
+    projectPath: '/site',
+    request: { revision: 'a'.repeat(64), operation: { kind: 'add-recommended', tool: 'eslint', ids: ['image-alt-text'] } },
+  },
+  'lintAudits:apply': {
+    projectPath: '/site',
+    request: {
+      revision: 'a'.repeat(64),
+      plan: 'b'.repeat(64),
+      wiring: 'approved',
+      operation: { kind: 'set-severity', tool: 'stylelint', ruleId: 'color-no-hex', severity: 'off' },
+    },
+  },
+  'lintAudits:revert': { projectPath: '/site', request: { token: '0f0e2a8c-0000-4000-8000-000000000000', direction: 'undo' } },
   // The Astro copy of a plain website (shared/ipc/astroCopy.ts; its bad shapes are in astroCopyContract.test.ts).
   'project:checkAstroCopy': { sourcePath: '/sites/shop', parentPath: '/sites', name: 'shop-astro' },
   'project:createAstroCopy': { sourcePath: '/sites/shop', parentPath: '/sites', name: 'shop-astro' },
