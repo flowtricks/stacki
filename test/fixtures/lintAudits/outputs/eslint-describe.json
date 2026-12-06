@@ -1,0 +1,1 @@
+{"no-console":{"description":"Disallow the use of `console`","url":"https://eslint.org/docs/latest/rules/no-console"},"eqeqeq":{"description":"Require the use of `===` and `!==`","url":"https://eslint.org/docs/latest/rules/eqeqeq","fixable":"code"},"no-unused-vars":{"description":"Disallow unused variables","url":"https://eslint.org/docs/latest/rules/no-unused-vars"}}

@@ -1,0 +1,214 @@
+// Goal: every lint-audits request main receives and every reply the renderer receives passes one parser
+// (docs/contracts.md, "Lint audits"): known-good shapes pass, each known-bad shape throws, lists are not capped.
+// Methodology: the request parsers through `parseIpcPayload` (the IPC inventory main uses), the reply parsers directly,
+// with one valid sample per shape and each field corrupted in turn.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { parseIpcPayload } from '#dist/shared/ipc/ipcPayloads.js';
+import {
+  parseLintApplied,
+  parseLintAuditsStatus,
+  parseLintFinding,
+  parseLintPlan,
+  parseLintResult,
+  parseLintRun,
+} from '#dist/shared/properties/lintAudits/lintAuditsReplies.js';
+import { LINT_AUDITS_LIMITS } from '#dist/shared/properties/lintAudits/lintAuditsLimits.js';
+
+const DIGEST = 'a'.repeat(64);
+
+function run(request: unknown): unknown {
+  return parseIpcPayload('lintAudits:run', { projectPath: '/site', request });
+}
+
+function plan(operation: unknown): unknown {
+  return parseIpcPayload('lintAudits:plan', { projectPath: '/site', request: { revision: DIGEST, operation } });
+}
+
+test('a run names a tool, a scope inside the project and a deadline within the outside-world bounds', () => {
+  assert.deepEqual(run({ tool: 'stylelint', scope: { kind: 'project' }, deadlineMs: 5_000 }), {
+    projectPath: '/site',
+    request: { tool: 'stylelint', scope: { kind: 'project' }, deadlineMs: 5_000 },
+  });
+  const bad: unknown[] = [
+    { tool: 'prettier', scope: { kind: 'project' }, deadlineMs: 5_000 },
+    { tool: 'eslint', scope: { kind: 'folder' }, deadlineMs: 5_000 },
+    { tool: 'eslint', scope: { kind: 'file', file: '../outside.js' }, deadlineMs: 5_000 },
+    { tool: 'eslint', scope: { kind: 'file', file: '/abs.js' }, deadlineMs: 5_000 },
+    { tool: 'eslint', scope: { kind: 'file', file: 'src\\a.js' }, deadlineMs: 5_000 },
+    { tool: 'eslint', scope: { kind: 'file', file: 'C:/a.js' }, deadlineMs: 5_000 },
+    { tool: 'eslint', scope: { kind: 'file', file: 'src//a.js' }, deadlineMs: 5_000 },
+    { tool: 'eslint', scope: { kind: 'project' }, deadlineMs: LINT_AUDITS_LIMITS.deadlineMsMin - 1 },
+    { tool: 'eslint', scope: { kind: 'project' }, deadlineMs: LINT_AUDITS_LIMITS.deadlineMsMax + 1 },
+    { tool: 'eslint', scope: { kind: 'project' }, deadlineMs: 1.5e3 + 0.5 },
+    { tool: 'eslint', scope: { kind: 'project' } },
+  ];
+  for (const request of bad) {
+    assert.throws(() => run(request), JSON.stringify(request));
+  }
+});
+
+test('operations: each kind with its fields; bad severities, ids and options are refused', () => {
+  assert.deepEqual(plan({ kind: 'set-options', tool: 'eslint', ruleId: 'astro/jsx-a11y/alt-text', options: [{ elements: ['img'] }] }), {
+    projectPath: '/site',
+    request: { revision: DIGEST, operation: { kind: 'set-options', tool: 'eslint', ruleId: 'astro/jsx-a11y/alt-text', options: [{ elements: ['img'] }] } },
+  });
+  plan({ kind: 'remove-rule', tool: 'lighthouse', ruleId: 'categories:seo' });
+  plan({ kind: 'install', tool: 'stylelint', recommendedIds: [] });
+  plan({ kind: 'add-rule', tool: 'eslint', ruleId: 'curly', severity: 'warning', options: ['all'] });
+  const bad: unknown[] = [
+    { kind: 'add-recommended', tool: 'eslint', ids: [] },
+    { kind: 'add-recommended', tool: 'eslint', ids: ['Image Alt'] },
+    { kind: 'add-recommended', tool: 'eslint', ids: ['a', 'a'] },
+    { kind: 'set-severity', tool: 'eslint', ruleId: 'eqeqeq', severity: 'warn' },
+    { kind: 'set-severity', tool: 'eslint', ruleId: '', severity: 'off' },
+    { kind: 'set-severity', tool: 'eslint', ruleId: 'two words', severity: 'off' },
+    { kind: 'set-severity', tool: 'eslint', ruleId: 'line\nbreak', severity: 'off' },
+    { kind: 'add-rule', tool: 'eslint', ruleId: 'curly', severity: 'off', options: [] },
+    { kind: 'set-options', tool: 'eslint', ruleId: 'curly', options: [Number.NaN] },
+    { kind: 'set-options', tool: 'eslint', ruleId: 'curly', options: 'all' },
+    { kind: 'rename-rule', tool: 'eslint', ruleId: 'curly' },
+    { kind: 'remove-rule', tool: 'sonar', ruleId: 'curly' },
+  ];
+  for (const operation of bad) {
+    assert.throws(() => plan(operation), JSON.stringify(operation));
+  }
+  assert.throws(() =>
+    parseIpcPayload('lintAudits:plan', {
+      projectPath: '/site',
+      request: { revision: 'short', operation: { kind: 'remove-rule', tool: 'eslint', ruleId: 'x' } },
+    }),
+  );
+});
+
+test('apply carries the plan digest and the wiring approval only as "approved"; revert a token and a direction', () => {
+  const base = { revision: DIGEST, plan: DIGEST, operation: { kind: 'remove-rule', tool: 'eslint', ruleId: 'x' } };
+  assert.deepEqual(parseIpcPayload('lintAudits:apply', { projectPath: '/site', request: base }), { projectPath: '/site', request: base });
+  assert.throws(() => parseIpcPayload('lintAudits:apply', { projectPath: '/site', request: { ...base, wiring: true } }));
+  assert.throws(() => parseIpcPayload('lintAudits:apply', { projectPath: '/site', request: { ...base, plan: undefined } }));
+  assert.throws(() => parseIpcPayload('lintAudits:revert', { projectPath: '/site', request: { token: 'not a token', direction: 'undo' } }));
+  assert.throws(() => parseIpcPayload('lintAudits:revert', { projectPath: '/site', request: { token: '0123456789abcdef', direction: 'sideways' } }));
+});
+
+const FINDING = {
+  tool: 'eslint',
+  ruleId: 'no-console',
+  severity: 'warning',
+  message: 'Unexpected console statement.',
+  file: 'src/app.js',
+  line: 3,
+  column: 3,
+  fixable: false,
+  category: 'code',
+  icon: 'braces',
+};
+
+const AUDIT = {
+  tool: 'stylelint',
+  ruleId: 'color-no-hex',
+  severity: 'warning',
+  enabled: true,
+  options: [true],
+  source: { kind: 'stacki', file: 'stylelint.stacki.json' },
+  category: 'css',
+  icon: 'droplet',
+  priority: 'medium',
+  title: 'color-no-hex',
+  fixable: false,
+  recommendedId: 'no-hex-colours',
+};
+
+const STATUS = {
+  revision: DIGEST,
+  tools: [
+    {
+      tool: 'stylelint',
+      setup: {
+        state: 'needs-wiring',
+        version: '18.2.0',
+        configFile: 'stylelint.config.js',
+        wiring: { file: 'stylelint.config.js', managedFile: 'stylelint.stacki.json', snippet: 'extends', mode: 'manual' },
+      },
+      audits: [AUDIT],
+      recommended: [
+        {
+          id: 'no-hex-colours',
+          tool: 'stylelint',
+          ruleId: 'color-no-hex',
+          title: 'Colours come from variables',
+          why: 'Why.',
+          category: 'css',
+          icon: 'droplet',
+          state: 'already-set',
+          currentSeverity: 'warning',
+          severity: 'warning',
+          missingPackages: [],
+        },
+      ],
+    },
+    { tool: 'lighthouse', setup: { state: 'needs-chrome', version: '0.16.1' }, audits: [], recommended: [] },
+    {
+      tool: 'eslint',
+      setup: {
+        state: 'not-installed',
+        install: { manager: 'npm', section: 'devDependencies', packages: [{ name: 'eslint', version: '10.16.0' }], command: 'npm install' },
+      },
+      audits: [],
+      recommended: [],
+    },
+  ],
+};
+
+test('status, findings, runs, plans and applied writes read back; each corrupt field throws', () => {
+  assert.deepEqual(parseLintFinding(FINDING), FINDING);
+  assert.deepEqual(parseLintAuditsStatus(STATUS), STATUS);
+  const corruptions: readonly (readonly [string, unknown])[] = [
+    ['severity', 'off'],
+    ['line', 0],
+    ['file', '../x'],
+    ['icon', 'rocket'],
+    ['category', 'style'],
+    ['docsUrl', 'javascript:alert(1)'],
+    ['fixable', 'no'],
+  ];
+  for (const [key, value] of corruptions) {
+    assert.throws(() => parseLintFinding({ ...FINDING, [key]: value }), key);
+  }
+  assert.throws(
+    () => parseLintAuditsStatus({ ...STATUS, tools: [{ ...STATUS.tools[0], audits: [{ ...AUDIT, enabled: false }] }] }),
+    'enabled matches severity',
+  );
+  assert.throws(() => parseLintAuditsStatus({ ...STATUS, tools: [{ ...STATUS.tools[1], setup: { state: 'broken' } }] }));
+  assert.throws(() => parseLintAuditsStatus({ ...STATUS, revision: 'x' }));
+  const many = Array.from({ length: 50_000 }, (_, index) => ({ ...FINDING, line: index + 1 }));
+  const runReply = parseLintRun({ tool: 'eslint', scope: { kind: 'project' }, runId: 3, findings: many, fileCount: 1, tookMs: 12 });
+  assert.equal(runReply.findings.length, 50_000);
+  const planReply = {
+    operation: { kind: 'add-recommended', tool: 'eslint', ids: ['image-alt-text'] },
+    revision: DIGEST,
+    digest: DIGEST,
+    changes: [{ file: 'eslint.stacki.json', line: 1, removed: [], added: ['{'], more: 0, created: true }],
+    skipped: [{ ruleId: 'no-console', reason: 'already-set', severity: 'warning' }],
+    wiring: {
+      file: 'eslint.config.mjs',
+      managedFile: 'eslint.stacki.mjs',
+      snippet: "import stackiAudits from './eslint.stacki.mjs';",
+      mode: 'apply',
+      change: { file: 'eslint.config.mjs', line: 1, removed: [], added: ['x'], more: 0, created: false },
+    },
+  };
+  assert.deepEqual(parseLintPlan(planReply), planReply);
+  assert.throws(() => parseLintPlan({ ...planReply, skipped: [{ ruleId: 'x', reason: 'replaced', severity: 'error' }] }));
+  assert.deepEqual(parseLintApplied({ status: STATUS }), { status: STATUS });
+  assert.throws(() => parseLintApplied({ status: STATUS, undo: 'nope nope' }));
+});
+
+test('a reply is ok with a value, or an error with a known code', () => {
+  assert.deepEqual(parseLintResult({ ok: false, error: { code: 'needs-chrome' } }, parseLintRun), { ok: false, error: { code: 'needs-chrome' } });
+  assert.deepEqual(parseLintResult({ ok: false, error: { code: 'set-in-code', detail: 'eslint.config.js' } }, parseLintRun), {
+    ok: false,
+    error: { code: 'set-in-code', detail: 'eslint.config.js' },
+  });
+  assert.throws(() => parseLintResult({ ok: false, error: { code: 'oops' } }, parseLintRun));
+  assert.throws(() => parseLintResult({ value: 1 }, parseLintRun));
+});

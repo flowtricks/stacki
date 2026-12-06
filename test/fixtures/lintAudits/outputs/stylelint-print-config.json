@@ -1,0 +1,9 @@
+{
+  "defaultSeverity": "warning",
+  "rules": {
+    "color-no-hex": [true, { "severity": "warning" }],
+    "declaration-block-no-duplicate-properties": [true, { "severity": "error" }],
+    "selector-max-id": [0],
+    "color-named": null
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "linterOptions": {
+    "reportUnusedDisableDirectives": 1
+  },
+  "rules": {
+    "no-console": [
+      1,
+      {}
+    ],
+    "eqeqeq": [
+      2,
+      "always"
+    ],
+    "no-unused-vars": [
+      2,
+      {
+        "vars": "all",
+        "args": "after-used",
+        "ignoreRestSiblings": false,
+        "caughtErrors": "all",
+        "ignoreClassWithStaticInitBlock": false,
+        "ignoreUsingDeclarations": false,
+        "reportUsedIgnorePattern": false
+      }
+    ]
+  },
+  "plugins": [
+    "@"
+  ],
+  "language": "@/js",
+  "languageOptions": {
+    "sourceType": "module",
+    "ecmaVersion": 2026,
+    "parser": "espree@11.2.0",
+    "parserOptions": {
+      "sourceType": "module"
+    }
+  }
+}

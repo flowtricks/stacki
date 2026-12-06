@@ -1,0 +1,40 @@
+[
+  {
+    "source": "<root>/src/styles/global.css",
+    "deprecations": [],
+    "invalidOptionWarnings": [],
+    "parseErrors": [],
+    "errored": true,
+    "warnings": [
+      {
+        "line": 3,
+        "column": 10,
+        "endLine": 3,
+        "endColumn": 14,
+        "rule": "color-no-hex",
+        "severity": "warning",
+        "text": "Unexpected hex color \"#f00\" (color-no-hex)",
+        "url": "https://stylelint.io/user-guide/rules/color-no-hex"
+      },
+      {
+        "line": 7,
+        "column": 3,
+        "endLine": 7,
+        "endColumn": 26,
+        "rule": "declaration-block-no-duplicate-properties",
+        "severity": "error",
+        "text": "Unexpected duplicate \"color\" (declaration-block-no-duplicate-properties)",
+        "url": "https://stylelint.io/user-guide/rules/declaration-block-no-duplicate-properties",
+        "fix": { "range": [60, 84], "text": "" }
+      }
+    ]
+  },
+  {
+    "source": "<root>/src/pages/index.astro",
+    "deprecations": [],
+    "invalidOptionWarnings": [{ "text": "Invalid option value \"sometimes\" for rule \"color-named\"" }],
+    "parseErrors": [],
+    "errored": true,
+    "warnings": []
+  }
+]

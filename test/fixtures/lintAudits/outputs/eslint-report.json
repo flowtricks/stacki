@@ -1,0 +1,279 @@
+{
+  "results": [
+    {
+      "filePath": "<root>/src/app.js",
+      "messages": [
+        {
+          "ruleId": "no-unused-vars",
+          "severity": 2,
+          "message": "'unused' is assigned a value but never used.",
+          "line": 1,
+          "column": 7,
+          "messageId": "unusedVar",
+          "endLine": 1,
+          "endColumn": 13,
+          "suggestions": [
+            {
+              "messageId": "removeVar",
+              "data": {
+                "varName": "unused"
+              },
+              "fix": {
+                "range": [
+                  0,
+                  17
+                ],
+                "text": ""
+              },
+              "desc": "Remove unused variable 'unused'."
+            }
+          ]
+        },
+        {
+          "ruleId": "eqeqeq",
+          "severity": 2,
+          "message": "Expected '===' and instead saw '=='.",
+          "line": 2,
+          "column": 17,
+          "messageId": "unexpected",
+          "endLine": 2,
+          "endColumn": 19,
+          "suggestions": [
+            {
+              "messageId": "replaceOperator",
+              "data": {
+                "expectedOperator": "===",
+                "actualOperator": "=="
+              },
+              "fix": {
+                "range": [
+                  34,
+                  36
+                ],
+                "text": "==="
+              },
+              "desc": "Use '===' instead of '=='."
+            }
+          ]
+        },
+        {
+          "ruleId": "no-console",
+          "severity": 1,
+          "message": "Unexpected console statement.",
+          "line": 3,
+          "column": 3,
+          "messageId": "unexpected",
+          "endLine": 3,
+          "endColumn": 14,
+          "suggestions": [
+            {
+              "fix": {
+                "range": [
+                  46,
+                  67
+                ],
+                "text": ""
+              },
+              "messageId": "removeConsole",
+              "data": {
+                "propertyName": "log"
+              },
+              "desc": "Remove the console.log()."
+            }
+          ]
+        }
+      ],
+      "suppressedMessages": [],
+      "errorCount": 2,
+      "fatalErrorCount": 0,
+      "warningCount": 1,
+      "fixableErrorCount": 0,
+      "fixableWarningCount": 0,
+      "source": "const unused = 1;\nif (window.name == 'x') {\n  console.log('hello');\n}\n",
+      "usedDeprecatedRules": []
+    }
+  ],
+  "metadata": {
+    "cwd": "<root>",
+    "rulesMeta": {
+      "no-unused-vars": {
+        "type": "problem",
+        "docs": {
+          "description": "Disallow unused variables",
+          "recommended": true,
+          "url": "https://eslint.org/docs/latest/rules/no-unused-vars"
+        },
+        "hasSuggestions": true,
+        "schema": [
+          {
+            "oneOf": [
+              {
+                "enum": [
+                  "all",
+                  "local"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "vars": {
+                    "enum": [
+                      "all",
+                      "local"
+                    ]
+                  },
+                  "varsIgnorePattern": {
+                    "type": "string"
+                  },
+                  "args": {
+                    "enum": [
+                      "all",
+                      "after-used",
+                      "none"
+                    ]
+                  },
+                  "ignoreRestSiblings": {
+                    "type": "boolean"
+                  },
+                  "argsIgnorePattern": {
+                    "type": "string"
+                  },
+                  "caughtErrors": {
+                    "enum": [
+                      "all",
+                      "none"
+                    ]
+                  },
+                  "caughtErrorsIgnorePattern": {
+                    "type": "string"
+                  },
+                  "destructuredArrayIgnorePattern": {
+                    "type": "string"
+                  },
+                  "ignoreClassWithStaticInitBlock": {
+                    "type": "boolean"
+                  },
+                  "ignoreUsingDeclarations": {
+                    "type": "boolean"
+                  },
+                  "reportUsedIgnorePattern": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              }
+            ]
+          }
+        ],
+        "defaultOptions": [
+          {
+            "vars": "all",
+            "args": "after-used",
+            "ignoreRestSiblings": false,
+            "caughtErrors": "all",
+            "ignoreClassWithStaticInitBlock": false,
+            "ignoreUsingDeclarations": false,
+            "reportUsedIgnorePattern": false
+          }
+        ],
+        "messages": {
+          "unusedVar": "'{{varName}}' is {{action}} but never used{{additional}}.",
+          "usedIgnoredVar": "'{{varName}}' is marked as ignored but is used{{additional}}.",
+          "removeVar": "Remove unused variable '{{varName}}'."
+        }
+      },
+      "eqeqeq": {
+        "type": "suggestion",
+        "hasSuggestions": true,
+        "docs": {
+          "description": "Require the use of `===` and `!==`",
+          "recommended": false,
+          "url": "https://eslint.org/docs/latest/rules/eqeqeq"
+        },
+        "schema": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": [
+                {
+                  "enum": [
+                    "always"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "null": {
+                      "enum": [
+                        "always",
+                        "never",
+                        "ignore"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              ],
+              "additionalItems": false
+            },
+            {
+              "type": "array",
+              "items": [
+                {
+                  "enum": [
+                    "smart",
+                    "allow-null"
+                  ]
+                }
+              ],
+              "additionalItems": false
+            }
+          ]
+        },
+        "defaultOptions": [
+          "always"
+        ],
+        "fixable": "code",
+        "messages": {
+          "unexpected": "Expected '{{expectedOperator}}' and instead saw '{{actualOperator}}'.",
+          "replaceOperator": "Use '{{expectedOperator}}' instead of '{{actualOperator}}'.",
+          "addUndefinedComparison": "Use '{{expectedOperator}}' to compare with both null and undefined."
+        }
+      },
+      "no-console": {
+        "type": "suggestion",
+        "defaultOptions": [
+          {}
+        ],
+        "docs": {
+          "description": "Disallow the use of `console`",
+          "recommended": false,
+          "url": "https://eslint.org/docs/latest/rules/no-console"
+        },
+        "schema": [
+          {
+            "type": "object",
+            "properties": {
+              "allow": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              }
+            },
+            "additionalProperties": false
+          }
+        ],
+        "hasSuggestions": true,
+        "messages": {
+          "unexpected": "Unexpected console statement.",
+          "limited": "Unexpected console statement. Only these console methods are allowed: {{ allowed }}.",
+          "removeConsole": "Remove the console.{{ propertyName }}().",
+          "removeMethodCall": "Remove the console method call."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "requestedUrl": "http://localhost:4321/",
+  "finalUrl": "http://localhost:4321/",
+  "lighthouseVersion": "13.6.0",
+  "audits": {
+    "largest-contentful-paint": {
+      "id": "largest-contentful-paint",
+      "title": "Largest Contentful Paint",
+      "description": "Largest Contentful Paint marks the time at which the largest text or image is painted.",
+      "score": 0.61,
+      "numericValue": 3120.5
+    },
+    "color-contrast": {
+      "id": "color-contrast",
+      "title": "Background and foreground colors do not have a sufficient contrast ratio.",
+      "description": "Low-contrast text is difficult or impossible for many users to read.",
+      "score": 0,
+      "details": {
+        "type": "table",
+        "items": [{ "node": { "type": "node", "selector": "main > p.lede", "snippet": "<p class=\"lede\">" } }]
+      }
+    },
+    "document-title": {
+      "id": "document-title",
+      "title": "Document has a `<title>` element",
+      "description": "The title gives screen reader users an overview of the page.",
+      "score": 1
+    }
+  },
+  "categories": {
+    "performance": { "id": "performance", "title": "Performance", "auditRefs": [{ "id": "largest-contentful-paint", "weight": 25 }] },
+    "accessibility": {
+      "id": "accessibility",
+      "title": "Accessibility",
+      "auditRefs": [
+        { "id": "color-contrast", "weight": 7 },
+        { "id": "document-title", "weight": 7 }
+      ]
+    },
+    "seo": { "id": "seo", "title": "SEO", "auditRefs": [{ "id": "document-title", "weight": 1 }] }
+  }
+}

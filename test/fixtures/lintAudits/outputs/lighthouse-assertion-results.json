@@ -1,0 +1,51 @@
+[
+  {
+    "name": "maxNumericValue",
+    "expected": 2500,
+    "actual": 3120.5,
+    "values": [3120.5],
+    "operator": "<=",
+    "passed": false,
+    "auditProperty": null,
+    "auditId": "largest-contentful-paint",
+    "level": "warn",
+    "url": "http://localhost:4321/",
+    "auditTitle": "Largest Contentful Paint",
+    "auditDocumentationLink": "https://developer.chrome.com/docs/lighthouse/performance/lighthouse-largest-contentful-paint/"
+  },
+  {
+    "name": "minScore",
+    "expected": 0.9,
+    "actual": 0.82,
+    "values": [0.82],
+    "operator": ">=",
+    "passed": false,
+    "auditId": "categories",
+    "auditProperty": "accessibility",
+    "level": "error",
+    "url": "http://localhost:4321/"
+  },
+  {
+    "name": "minScore",
+    "expected": 1,
+    "actual": 0,
+    "values": [0],
+    "operator": ">=",
+    "passed": false,
+    "auditId": "color-contrast",
+    "level": "error",
+    "url": "http://localhost:4321/",
+    "auditTitle": "Background and foreground colors do not have a sufficient contrast ratio."
+  },
+  {
+    "name": "minScore",
+    "expected": 1,
+    "actual": 1,
+    "values": [1],
+    "operator": ">=",
+    "passed": true,
+    "auditId": "document-title",
+    "level": "error",
+    "url": "http://localhost:4321/"
+  }
+]
