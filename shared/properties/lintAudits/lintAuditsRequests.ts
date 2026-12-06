@@ -10,6 +10,7 @@ import {
   type LintOperation,
   type LintRunScope,
   type LintSeverity,
+  type LintSeverityChoices,
   type LintTool,
 } from './lintAuditsTypes';
 
@@ -94,6 +95,22 @@ function recommendedIds(input: unknown): readonly string[] {
   return ids;
 }
 
+/**
+ * The severities chosen for an add: an object from recommended id to `error` or `warning`, naming only ids the add
+ * names. An add carries at most one choice per id, so the map is bounded by `ids` (no fixed cap: rule 11).
+ */
+function severityChoices(input: unknown, ids: readonly string[]): LintSeverityChoices {
+  const value = record(input);
+  const choices: Record<string, LintFindingSeverity> = {};
+  for (const [id, severity] of Object.entries(value)) {
+    if (!ids.includes(recommendedId(id))) {
+      throw new Error('Lint audits: a severity is chosen only for an audit the add names');
+    }
+    choices[id] = findingSeverity(severity);
+  }
+  return choices;
+}
+
 function options(input: unknown): readonly Data[] {
   return list(data)(input);
 }
@@ -164,7 +181,8 @@ export function parseLintOperation(input: unknown): LintOperation {
       if (ids.length === 0) {
         throw new Error('Lint audits: add names at least one recommended audit');
       }
-      return { kind, tool, ids };
+      const severities = value['severities'];
+      return severities === undefined ? { kind, tool, ids } : { kind, tool, ids, severities: severityChoices(severities, ids) };
     }
     case 'set-severity':
       return { kind, tool, ruleId: parseLintRuleId(value['ruleId']), severity: parseLintSeverity(value['severity']) };

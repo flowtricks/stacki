@@ -207,9 +207,21 @@ export interface LintAuditsStatus {
 /** Which files a run reads. */
 export type LintRunScope = { readonly kind: 'project' } | { readonly kind: 'file'; readonly file: string };
 
+/** Recommended id → the severity it is added at, in place of the recommended one. */
+export type LintSeverityChoices = Readonly<Record<string, LintFindingSeverity>>;
+
 /** The changes the panel can make, each planned (a dry run) before it is applied. */
 export type LintOperation =
-  | { readonly kind: 'add-recommended'; readonly tool: LintTool; readonly ids: readonly string[] }
+  | {
+      readonly kind: 'add-recommended';
+      readonly tool: LintTool;
+      readonly ids: readonly string[];
+      /**
+       * The severity the person chose for some of `ids` before adding them (the picker's per-row choice). An id it
+       * leaves out is added at its recommended severity; it never names an id outside `ids`.
+       */
+      readonly severities?: LintSeverityChoices;
+    }
   | { readonly kind: 'set-severity'; readonly tool: LintTool; readonly ruleId: string; readonly severity: LintSeverity }
   | { readonly kind: 'set-options'; readonly tool: LintTool; readonly ruleId: string; readonly options: readonly Data[] }
   | {

@@ -3870,7 +3870,9 @@ import them.
   `description?`, `docsUrl?` (http or https only), `fixable`, `recommendedId?`. A `LintFinding` carries `ruleId`,
   `severity` (`error`/`warning`), `message`, `file?` (project-relative; never a path outside the project), 1-based
   `line?`/`column?`/`endLine?`/`endColumn?`, `fixable`, and for Lighthouse `page?`, `selector?`, `snippet?`, `measured?`.
-  An operation is `add-recommended { ids }`, `set-severity { ruleId, severity }`, `set-options { ruleId, options }`,
+  An operation is `add-recommended { ids, severities? }` (`severities`: recommended id → `error` or `warning`, naming only
+  ids in `ids`; an id it leaves out is added at its recommended severity; `off`, a tool's own spelling or an id the add
+  does not name is refused), `set-severity { ruleId, severity }`, `set-options { ruleId, options }`,
   `add-rule { ruleId, severity, options }`, `remove-rule { ruleId }` or `install { recommendedIds }`. Rule ids are one line
   of visible text, not capped; files are project-relative and `/`-separated; a deadline is whole milliseconds from 1 s to
   30 min; digests are sha-256 hex.

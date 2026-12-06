@@ -416,6 +416,76 @@ test('Lighthouse CI data config: recommended assertions written in place; one al
   assert.match(read(root, 'lighthouserc.json') ?? '', /^\{\n  "ci": \{\n    "collect": \{ "staticDistDir": "dist" \},/);
 });
 
+test('chosen severities: each tool plans, writes, undoes and redoes the severity the person picked', async () => {
+  const cases = [
+    {
+      tool: 'eslint',
+      files: { 'package.json': '{}' },
+      install: installEslint,
+      ids: ['no-browser-dialogs', 'no-debugger'],
+      severities: { 'no-browser-dialogs': 'warning' },
+      file: 'eslint.stacki.json',
+      shown: '"no-alert": "warn"',
+      written: { rules: { 'no-alert': 'warn', 'no-debugger': 'error' } },
+      chrome: false,
+    },
+    {
+      tool: 'stylelint',
+      files: { 'package.json': '{}', '.stylelintrc.json': '{ "extends": ["./stylelint.stacki.json"] }\n' },
+      install: installStylelint,
+      // The fake's printed config has `defaultSeverity: warning`, so a rule chosen as error says so in its entry.
+      ids: ['no-important'],
+      severities: { 'no-important': 'error' },
+      file: 'stylelint.stacki.json',
+      shown: '"severity": "error"',
+      written: {
+        overrides: [{ files: ['**/*.astro', '**/*.html'], customSyntax: 'postcss-html' }],
+        rules: { 'declaration-no-important': [true, { severity: 'error' }] },
+      },
+      chrome: false,
+    },
+    {
+      tool: 'lighthouse',
+      files: { 'package.json': '{}', 'lighthouserc.json': '{\n  "ci": {\n    "assert": {\n      "assertions": {}\n    }\n  }\n}\n' },
+      install: installLhci,
+      ids: ['largest-paint'],
+      severities: { 'largest-paint': 'error' },
+      file: 'lighthouserc.json',
+      shown: '"error",',
+      written: { ci: { assert: { assertions: { 'largest-contentful-paint': ['error', { maxNumericValue: 2500 }] } } } },
+      chrome: true,
+    },
+  ] as const;
+  for (const entry of cases) {
+    const root = project(entry.files);
+    entry.install(root);
+    const lint = service({ chrome: entry.chrome });
+    const status = await statusOf(lint, root);
+    const before = read(root, entry.file);
+    const operation = { kind: 'add-recommended', tool: entry.tool, ids: entry.ids, severities: entry.severities } as const;
+    const planned = await lint.plan(root, { revision: status.revision, operation });
+    assert.ok(planned.ok, `${entry.tool}: ${JSON.stringify(planned)}`);
+    assert.deepEqual(planned.value.operation, operation, `${entry.tool}: the plan carries the choices`);
+    const lines = planned.value.changes.filter((change) => change.file === entry.file).flatMap((change) => change.added);
+    assert.ok(
+      lines.some((line) => line.includes(entry.shown)),
+      `${entry.tool}: the dry run shows the chosen severity (${lines.join(' | ')})`,
+    );
+    assert.equal(read(root, entry.file), before, `${entry.tool}: a plan writes nothing`);
+    const applied = await lint.apply(root, { revision: status.revision, operation, plan: planned.value.digest });
+    assert.ok(applied.ok, `${entry.tool}: ${JSON.stringify(applied)}`);
+    assert.deepEqual(JSON.parse(read(root, entry.file) ?? ''), entry.written, entry.tool);
+    const after = read(root, entry.file);
+    assert.ok(applied.value.undo !== undefined);
+    const undone = await lint.revert(root, { token: applied.value.undo, direction: 'undo' });
+    assert.ok(undone.ok, entry.tool);
+    assert.equal(read(root, entry.file), before, `${entry.tool}: undo restores the bytes`);
+    const redone = await lint.revert(root, { token: applied.value.undo, direction: 'redo' });
+    assert.ok(redone.ok, entry.tool);
+    assert.equal(read(root, entry.file), after, `${entry.tool}: redo writes the chosen severity again`);
+  }
+});
+
 test('an apply runs only the plan the person saw, on the files they saw', async () => {
   const root = project({ 'package.json': '{}', '.stylelintrc.json': '{ "rules": { "color-named": "never" } }\n' });
   installStylelint(root);

@@ -6,7 +6,14 @@
 // Methodology: hand-built LintConfigModels (what main reads from a project) through planRuleOperation, a pure function.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { eslintLoaderText, eslintPluginPackage, planRuleOperation, ruleEntry, type LintConfigModel } from '#dist/shared/properties/lintAudits/lintRulePlan.js';
+import {
+  chosenSeverity,
+  eslintLoaderText,
+  eslintPluginPackage,
+  planRuleOperation,
+  ruleEntry,
+  type LintConfigModel,
+} from '#dist/shared/properties/lintAudits/lintRulePlan.js';
 import { RECOMMENDED_AUDITS, packagesFor } from '#dist/shared/properties/lintAudits/lintRecommended.js';
 
 type Model = LintConfigModel;
@@ -202,6 +209,86 @@ test('the include keeps rules it already holds when one is added', () => {
   assert.ok(plan.ok);
   assert.equal(plan.value.needsWiring, false);
   assert.deepEqual(JSON.parse(textOf(plan, 'eslint.stacki.json')), { rules: { 'no-eval': 'error', 'no-debugger': 'error' } });
+});
+
+test('chosen severities: each tool writes the choice in its own spelling; an id left out keeps the recommended one', () => {
+  // ESLint: error → "warn"; the untouched no-browser-dialogs keeps its recommended "error".
+  const eslint = planRuleOperation(model({ tool: 'eslint', config: { form: 'code', file: 'eslint.config.mjs' } }), {
+    kind: 'add-recommended',
+    tool: 'eslint',
+    ids: ['image-alt-text', 'no-browser-dialogs'],
+    severities: { 'image-alt-text': 'warning' },
+  });
+  assert.deepEqual(JSON.parse(textOf(eslint, 'eslint.stacki.json')), { rules: { 'astro/jsx-a11y/alt-text': 'warn', 'no-alert': 'error' } });
+  assert.ok(eslint.ok);
+  assert.equal(eslint.value.needsWiring, true, 'the wiring step is unchanged by a choice');
+  // Stylelint: warning → error, the project's default severity, so the entry carries no severity key (the options stay);
+  // the untouched no-hex-colours keeps "warning".
+  const stylelint = planRuleOperation(model({ tool: 'stylelint', config: { form: 'data', file: '.stylelintrc.json', format: 'json', data: {} } }), {
+    kind: 'add-recommended',
+    tool: 'stylelint',
+    ids: ['sizes-use-variables', 'no-hex-colours'],
+    severities: { 'sizes-use-variables': 'error' },
+  });
+  const rules: unknown = JSON.parse(textOf(stylelint, 'stylelint.stacki.json'));
+  assert.deepEqual(rules, {
+    plugins: ['stylelint-declaration-strict-value'],
+    overrides: [{ files: ['**/*.astro', '**/*.html'], customSyntax: 'postcss-html' }],
+    rules: {
+      'scale-unlimited/declaration-strict-value': [
+        ['/^(margin|padding|gap|row-gap|column-gap)/', 'font-size', 'line-height', 'letter-spacing', 'border-radius'],
+        { ignoreValues: ['0', 'auto', 'inherit', 'initial', 'unset', 'none', 'normal'] },
+      ],
+      'color-no-hex': [true, { severity: 'warning' }],
+    },
+  });
+  // Stylelint with a project default of warning: a rule chosen as error says so.
+  const warningDefault = planRuleOperation(model({ tool: 'stylelint', stylelintDefaultSeverity: 'warning' }), {
+    kind: 'add-recommended',
+    tool: 'stylelint',
+    ids: ['no-important'],
+    severities: { 'no-important': 'error' },
+  });
+  const warningInclude: unknown = JSON.parse(textOf(warningDefault, 'stylelint.stacki.json'));
+  assert.deepEqual(warningInclude, {
+    overrides: [{ files: ['**/*.astro', '**/*.html'], customSyntax: 'postcss-html' }],
+    rules: { 'declaration-no-important': [true, { severity: 'error' }] },
+  });
+  // Lighthouse CI data config, in place: warning → "error", the assertion's options kept.
+  const config = { form: 'data' as const, file: 'lighthouserc.json', format: 'json' as const, data: { ci: { assert: { assertions: {} } } } };
+  const lighthouse = planRuleOperation(model({ tool: 'lighthouse', config }), {
+    kind: 'add-recommended',
+    tool: 'lighthouse',
+    ids: ['largest-paint', 'layout-shift'],
+    severities: { 'largest-paint': 'error' },
+  });
+  assert.ok(lighthouse.ok);
+  const [file] = lighthouse.value.files;
+  assert.ok(file !== undefined && file.kind === 'data');
+  assert.deepEqual(file.edits, [
+    { path: ['ci', 'assert', 'assertions', 'largest-contentful-paint'], value: ['error', { maxNumericValue: 2500 }] },
+    { path: ['ci', 'assert', 'assertions', 'cumulative-layout-shift'], value: ['warn', { maxNumericValue: 0.1 }] },
+  ]);
+});
+
+test('a chosen severity never replaces a rule the project already sets', () => {
+  const flat = model({
+    tool: 'eslint',
+    config: { form: 'code', file: 'eslint.config.mjs' },
+    effective: new Map([['no-console', { severity: 'warning', options: [] }]]),
+  });
+  const plan = planRuleOperation(flat, { kind: 'add-recommended', tool: 'eslint', ids: ['no-console'], severities: { 'no-console': 'error' } });
+  assert.ok(plan.ok);
+  assert.deepEqual(plan.value.skipped, [{ ruleId: 'no-console', reason: 'already-set', severity: 'warning' }]);
+  assert.deepEqual(plan.value.files, []);
+});
+
+test('chosenSeverity reads only the choice map’s own keys', () => {
+  assert.equal(chosenSeverity(undefined, 'no-console', 'warning'), 'warning');
+  assert.equal(chosenSeverity({ 'no-console': 'error' }, 'no-console', 'warning'), 'error');
+  assert.equal(chosenSeverity({ 'no-console': 'error' }, 'no-eval', 'warning'), 'warning');
+  // `constructor` is on every object's prototype; it is not a choice.
+  assert.equal(chosenSeverity({}, 'constructor', 'warning'), 'warning');
 });
 
 test('an id that is not recommended, or belongs to another tool, is refused', () => {

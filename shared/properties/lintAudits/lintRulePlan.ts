@@ -13,7 +13,16 @@
 import { data, type Data, type DataRecord } from '../../core/boundary';
 import { toArray, toRecord } from '../../core/record';
 import { err, ok, type Result } from '../../core/result';
-import type { LintDataFormat, LintError, LintOperation, LintSeverity, LintSkipped, LintTool } from './lintAuditsTypes';
+import type {
+  LintDataFormat,
+  LintError,
+  LintFindingSeverity,
+  LintOperation,
+  LintSeverity,
+  LintSeverityChoices,
+  LintSkipped,
+  LintTool,
+} from './lintAuditsTypes';
 import { eslintSeverity, eslintSeverityText, lighthouseSeverity, lighthouseSeverityText, lintRulePlugin, stylelintSetting } from './lintRuleFacts';
 import { recommendedAudit, type RecommendedAudit } from './lintRecommended';
 import type { ToolRuleSetting } from './lintToolOutput';
@@ -203,6 +212,12 @@ interface NewRule {
   readonly stylelintPlugins: readonly string[];
 }
 
+/** The severity an `add-recommended` writes for one entry: the person's choice when there is one, else `recommended`. */
+export function chosenSeverity(choices: LintSeverityChoices | undefined, id: string, recommended: LintFindingSeverity): LintFindingSeverity {
+  // Own keys only: a recommended id such as `constructor` must never read a value off Object's prototype.
+  return choices !== undefined && Object.hasOwn(choices, id) ? (choices[id] ?? recommended) : recommended;
+}
+
 /** Plans one operation (not `install`, which writes no config). */
 export function planRuleOperation(model: LintConfigModel, operation: Exclude<LintOperation, { kind: 'install' }>): Result<LintRulePlan, LintError> {
   if (operation.tool !== model.tool) {
@@ -220,7 +235,12 @@ export function planRuleOperation(model: LintConfigModel, operation: Exclude<Lin
       }
       return planAdds(
         model,
-        entries.map((entry) => ({ ruleId: entry.ruleId, severity: entry.severity, options: entry.options, stylelintPlugins: entry.stylelintPlugins })),
+        entries.map((entry) => ({
+          ruleId: entry.ruleId,
+          severity: chosenSeverity(operation.severities, entry.id, entry.severity),
+          options: entry.options,
+          stylelintPlugins: entry.stylelintPlugins,
+        })),
       );
     }
     case 'add-rule':

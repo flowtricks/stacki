@@ -81,6 +81,38 @@ test('operations: each kind with its fields; bad severities, ids and options are
   );
 });
 
+test('an add carries chosen severities only as error or warning, and only for the ids it adds', () => {
+  const operation = { kind: 'add-recommended', tool: 'eslint', ids: ['image-alt-text', 'no-console'], severities: { 'image-alt-text': 'warning' } };
+  assert.deepEqual(plan(operation), { projectPath: '/site', request: { revision: DIGEST, operation } });
+  // Left out, the add is exactly the one it was before choices existed.
+  assert.deepEqual(plan({ kind: 'add-recommended', tool: 'eslint', ids: ['no-console'] }), {
+    projectPath: '/site',
+    request: { revision: DIGEST, operation: { kind: 'add-recommended', tool: 'eslint', ids: ['no-console'] } },
+  });
+  // An empty map names nothing and is accepted as it is.
+  plan({ kind: 'add-recommended', tool: 'eslint', ids: ['no-console'], severities: {} });
+  // A recommended id spelled like an Object member is an ordinary key.
+  assert.deepEqual(plan({ kind: 'add-recommended', tool: 'eslint', ids: ['constructor'], severities: { constructor: 'error' } }), {
+    projectPath: '/site',
+    request: { revision: DIGEST, operation: { kind: 'add-recommended', tool: 'eslint', ids: ['constructor'], severities: { constructor: 'error' } } },
+  });
+  const bad: unknown[] = [
+    // Off is not a severity a rule is added at: an unwanted rule is left out of `ids`.
+    { kind: 'add-recommended', tool: 'eslint', ids: ['no-console'], severities: { 'no-console': 'off' } },
+    // The tool's own spelling is mapped by Stacki, never sent.
+    { kind: 'add-recommended', tool: 'eslint', ids: ['no-console'], severities: { 'no-console': 'warn' } },
+    { kind: 'add-recommended', tool: 'eslint', ids: ['no-console'], severities: { 'no-console': 2 } },
+    // A choice for a rule the add does not name.
+    { kind: 'add-recommended', tool: 'eslint', ids: ['no-console'], severities: { 'no-eval': 'error' } },
+    { kind: 'add-recommended', tool: 'eslint', ids: ['no-console'], severities: { 'No Console': 'error' } },
+    { kind: 'add-recommended', tool: 'eslint', ids: ['no-console'], severities: [['no-console', 'error']] },
+    { kind: 'add-recommended', tool: 'eslint', ids: ['no-console'], severities: 'error' },
+  ];
+  for (const operation of bad) {
+    assert.throws(() => plan(operation), JSON.stringify(operation));
+  }
+});
+
 test('apply carries the plan digest and the wiring approval only as "approved"; revert a token and a direction', () => {
   const base = { revision: DIGEST, plan: DIGEST, operation: { kind: 'remove-rule', tool: 'eslint', ruleId: 'x' } };
   assert.deepEqual(parseIpcPayload('lintAudits:apply', { projectPath: '/site', request: base }), { projectPath: '/site', request: base });
@@ -184,7 +216,7 @@ test('status, findings, runs, plans and applied writes read back; each corrupt f
   const runReply = parseLintRun({ tool: 'eslint', scope: { kind: 'project' }, runId: 3, findings: many, fileCount: 1, tookMs: 12 });
   assert.equal(runReply.findings.length, 50_000);
   const planReply = {
-    operation: { kind: 'add-recommended', tool: 'eslint', ids: ['image-alt-text'] },
+    operation: { kind: 'add-recommended', tool: 'eslint', ids: ['image-alt-text'], severities: { 'image-alt-text': 'warning' } },
     revision: DIGEST,
     digest: DIGEST,
     changes: [{ file: 'eslint.stacki.json', line: 1, removed: [], added: ['{'], more: 0, created: true }],
