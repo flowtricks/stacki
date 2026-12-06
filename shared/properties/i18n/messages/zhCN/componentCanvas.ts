@@ -29,6 +29,7 @@ export const messages = {
   'componentCanvas.pageName': '{name} 画布',
   'componentCanvas.panel.background': '背景',
   'componentCanvas.panel.backgroundVariable': '连接到变量',
+  'componentCanvas.panel.fill': '填充',
   'componentCanvas.panel.fixed': '固定',
   'componentCanvas.panel.frame': '框架',
   'componentCanvas.panel.frames': {

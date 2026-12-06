@@ -39,6 +39,7 @@ export const messages = {
   'componentCanvas.pageName': 'لوحة {name}',
   'componentCanvas.panel.background': 'الخلفية',
   'componentCanvas.panel.backgroundVariable': 'ربط بمتغير',
+  'componentCanvas.panel.fill': 'ملء',
   'componentCanvas.panel.fixed': 'ثابت',
   'componentCanvas.panel.frame': 'الإطار',
   'componentCanvas.panel.frames': {

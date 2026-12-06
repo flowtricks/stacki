@@ -31,6 +31,7 @@ export const messages = {
   'componentCanvas.pageName': '{name} tuvali',
   'componentCanvas.panel.background': 'Arka plan',
   'componentCanvas.panel.backgroundVariable': 'Değişkene bağla',
+  'componentCanvas.panel.fill': 'Doldur',
   'componentCanvas.panel.fixed': 'Sabit',
   'componentCanvas.panel.frame': 'Çerçeve',
   'componentCanvas.panel.frames': {

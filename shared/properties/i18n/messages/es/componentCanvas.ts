@@ -32,6 +32,7 @@ export const messages = {
   'componentCanvas.pageName': 'Lienzo de {name}',
   'componentCanvas.panel.background': 'Fondo',
   'componentCanvas.panel.backgroundVariable': 'Conectar a una variable',
+  'componentCanvas.panel.fill': 'Rellenar',
   'componentCanvas.panel.fixed': 'Fijo',
   'componentCanvas.panel.frame': 'Marco',
   'componentCanvas.panel.frames': {

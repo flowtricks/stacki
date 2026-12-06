@@ -164,6 +164,7 @@ const MEASURE = `new Promise((resolve) => {
         arrangementNames: arrangement === null ? [] : [...arrangement.querySelectorAll('button')].map((button) => button.getAttribute('aria-label')),
         selectedContrast: indicator === null || indicator === undefined || track === undefined ? undefined : contrast(parse(getComputedStyle(indicator).backgroundColor), track),
         dots: panel.querySelectorAll('.component-canvas-changed').length,
+        sizeChoices: [...(panel.querySelector('.component-canvas-length')?.querySelectorAll('[role="radio"]') ?? [])].map((radio) => radio.textContent),
         layoutLabel: layoutLabel === null ? undefined : String(layoutLabel.className),
         checked: arrangement === null ? 0 : arrangement.querySelectorAll('[aria-checked="true"]').length,
       });
@@ -251,6 +252,11 @@ function check(result) {
   }
   if (result.dots > 0) {
     failures.push(`${where}: a heading carries a dot; its label says what is set`);
+  }
+  // A group's box offers Hug or Fixed, a frame's Fill or Fixed (the root has no size).
+  const choices = { frame: 'Hug,Fixed', chosen: 'Hug,Fixed', leaf: 'Fill,Fixed', root: '' }[where];
+  if (result.sizeChoices.join(',') !== choices) {
+    failures.push(`${where}: the size choices are ${result.sizeChoices.join(', ')}, not ${choices}`);
   }
   if (where === 'leaf') {
     if (result.arrangementNames.length > 0) {

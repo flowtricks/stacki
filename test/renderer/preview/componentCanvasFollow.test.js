@@ -31,7 +31,7 @@ const output = path.join(directory, 'component-canvas-follow.cjs');
 buildSync({
   stdin: {
     contents: [
-      "export { useFrameFollowsEditor, frameSettingChange, resetChange, valuesChange, rootClassesChange, withSettings, arrangementChange, arrangementShown, resizeReach } from './src/app/state/useDesktopComponentCanvas';",
+      "export { useFrameFollowsEditor, frameSettingChange, resetChange, valuesChange, rootClassesChange, withSettings, arrangementChange, arrangementShown, resizeReach, groupSizeTarget } from './src/app/state/useDesktopComponentCanvas';",
       "export { frameLayoutTargets } from './src/features/preview/componentCanvas/ComponentCanvasPanel';",
       "export { frameSettingsShown } from './src/features/preview/componentCanvas/componentCanvasSession';",
       "export { boxPlaces, heldBoxes, levelFrames, levelScope, startingBoxScope } from './src/features/preview/componentCanvas/canvasGroups';",
@@ -276,7 +276,7 @@ test('Fixed at All frames writes from the drawn size, and frames that differ are
   const link = opened.layout.frames[1].key;
   const settings = { version: 1, components: { [BUTTON]: { split: ['variant', 'emphasis'], frames: { [link]: { width: 'hug' } } } } };
   const edits = [];
-  const panelControl = { ...control, drawnSize: (key) => (key === link ? { width: 183, height: 96 } : undefined), edit: (edit) => edits.push(edit) };
+  const panelControl = { ...control, drawnSize: (box) => (box.key === link ? { width: 183, height: 96 } : undefined), edit: (edit) => edits.push(edit) };
   const host = document.createElement('div');
   document.body.append(host);
   const root = createRoot(host);
@@ -287,7 +287,8 @@ test('Fixed at All frames writes from the drawn size, and frames that differ are
   await draw(base);
   const width = () => host.querySelector('section[aria-label="Frame"]').querySelectorAll('.props-field')[0];
   const pressed = () => width().querySelector('[role="radio"][aria-checked="true"]')?.textContent;
-  assert.equal(pressed(), 'Hug', 'nothing set at All frames: Hug');
+  // A frame holds the component: not fixed, it fills its box (owner: a child offers Fill or Fixed, a parent Hug or Fixed).
+  assert.equal(pressed(), 'Fill', 'nothing set at All frames: Fill');
   const fixed = [...width().querySelectorAll('[role="radio"]')].find((button) => button.textContent === 'Fixed');
   await act(async () => fixed.dispatchEvent(new window.MouseEvent('click', { bubbles: true })));
   assert.deepEqual(edits, [{ kind: 'field', field: 'width', value: 183 }], 'Fixed starts at the frame’s drawn width, written to All frames');
@@ -834,11 +835,29 @@ test('the component itself selected offers no frame settings and writes none', (
   assert.equal(canvas.frameSettingChange(opened, { kind: 'field', field: 'width', value: 300 }), undefined, 'a size is not written');
   assert.equal(canvas.frameSettingChange(opened, { kind: 'background', value: 'red' }), undefined, 'nor a background');
   for (const picked of [{ kind: 'box' }, { kind: 'group', key: 'variant=main' }]) {
-    const state = { ...opened, picked };
+    // Selected, a group starts at All frames at its depth (useDesktopComponentCanvas.ts scopesAfterSelect).
+    const state = { ...opened, picked, scopes: { ...opened.scopes, frame: '' } };
     assert.equal(canvas.frameSettingsShown(state), true, `${picked.kind}: a box has frame settings`);
     assert.notEqual(canvas.frameSettingChange(state, { kind: 'field', field: 'width', value: 300 }), undefined);
   }
   assert.equal(canvas.frameSettingsShown({ ...opened, subject: 'root' }), true, 'the canvas root has its own');
+});
+
+// A group's box sizes the group itself (Hug or Fixed), stored apart from its frames' sizes: All frames reaches every
+// group at its depth, This frame the group alone, and Reset gives the groups keeping their own the scope's value.
+test('a group selected sizes the groups at its depth, never the frames inside them', () => {
+  const { state: opened } = openCanvas();
+  const all = { ...opened, picked: { kind: 'group', key: 'variant=main' }, scopes: { ...opened.scopes, frame: '' } };
+  assert.deepEqual(canvas.groupSizeTarget(all), { depth: 1, groups: ['variant=main', 'variant=play'] });
+  assert.equal(canvas.groupSizeTarget({ ...all, picked: { kind: 'box' } }), undefined, 'a frame’s box sizes the frame');
+  const wide = canvas.frameSettingChange(all, { kind: 'field', field: 'width', value: 900 })(opened.settings);
+  assert.deepEqual(wide.components[BUTTON], { boxes: { 1: { '': { width: 900 } } } }, 'no frame entry is written');
+  const alone = { ...all, scopes: { ...all.scopes, frame: 'variant=main' } };
+  assert.deepEqual(canvas.groupSizeTarget(alone), { depth: 1, groups: ['variant=main'] });
+  const own = canvas.frameSettingChange(alone, { kind: 'field', field: 'width', value: 'hug' })(wide);
+  assert.deepEqual(own.components[BUTTON].boxes, { 1: { '': { width: 900 }, 'variant=main': { width: 'hug' } } });
+  const reset = canvas.resetChange(all, 'frame', 'width')(own);
+  assert.deepEqual(reset.components[BUTTON].boxes, { 1: { '': { width: 900 } } }, 'Reset gives variant=main All frames’ width');
 });
 
 // The Style panel's colours: at This frame, a value All frames gives is orange (inherited, its tip saying where it is

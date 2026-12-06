@@ -10,6 +10,7 @@
 // change, only when the text changes; the canvas page is rewritten whole when its frames change.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { defaultsCanvasRoute } from '../../../shared/properties/defaultsCanvas';
+import { resolveBox, withBoxSize, withoutBoxOverrides } from '../../../shared/properties/canvasBoxSizes';
 import {
   EMPTY_CANVAS_FILE,
   parseComponentCanvasSource,
@@ -36,6 +37,7 @@ import {
   sharedOverrides,
   type FrameLength,
   withoutOverrides,
+  type ComponentCanvas,
   type ComponentCanvasFile,
   type FrameEdit,
 } from '../../../shared/properties/componentCanvas';
@@ -49,7 +51,7 @@ import { createDefaultsCanvas, onMetadataWrite, readMetadata, removeDefaultsCanv
 import { assetFileExists, defaultsSnapshot, missingAssetFiles, relativeComponentPath } from '../../features/componentDefaults/defaultsHost';
 import { onAssetEntriesChanged } from '../../ipc/assetBridge';
 import { buildCanvasLayout, type CanvasComponent } from '../../features/preview/componentCanvas/canvasModel';
-import { boxPlaces, canvasLevels, groupFrames, startingBoxScope, type CanvasTreeItem } from '../../features/preview/componentCanvas/canvasGroups';
+import { boxPlaces, canvasLevels, groupFrames, placeOf, startingBoxScope, type CanvasTreeItem } from '../../features/preview/componentCanvas/canvasGroups';
 import { canvasPageSource, canvasTreeOf, frameDefaults, type CanvasPageItem, type CanvasTree } from '../../features/preview/componentCanvas/canvasPage';
 import { CANVAS_MESSAGE, canvasMessage } from '../../features/preview/componentCanvas/canvasChrome';
 import { frameLabel, prettyComponentName } from '../../features/preview/componentCanvas/frameLabel';
@@ -286,12 +288,13 @@ export function useDesktopComponentCanvas(app: ShellView): ComponentCanvasContro
   useCanvasPageWrites(state, writes, catalog, { project, translate, shell, setState });
   // The frames' drawn sizes, as the page last told them: read when a size turns Fixed, never drawn from.
   const drawn = useRef<ReadonlyMap<string, { readonly width: number; readonly height: number }>>(new Map());
+  const drawnGroups = useRef<ReadonlyMap<string, { readonly width: number; readonly height: number }>>(new Map());
   const commitResize = useCallback(
     (resize: { readonly frame: string; readonly width: FrameLength | undefined; readonly height: FrameLength | undefined }) =>
       update((current) => (file) => resizeEdit(file, current, resize)),
     [update],
   );
-  useCanvasMessages(state, setState, { cover, drawn, commitResize });
+  useCanvasMessages(state, setState, { cover, drawn, drawnGroups, commitResize });
   useLiveSchema(state, app.scan, setState);
   useRelinkedSettings(state, writes, setState);
   useLeaveWhenAway(state, app, finish);
@@ -324,7 +327,7 @@ export function useDesktopComponentCanvas(app: ShellView): ComponentCanvasContro
         update((current) => {
           return resetChange(current, section, setting);
         }),
-      drawnSize: (frame) => drawn.current.get(frame),
+      drawnSize: (box) => (box.kind === 'frame' ? drawn.current : drawnGroups.current).get(box.key),
       paintBackground: (color, end) => {
         const current = stateRef.current;
         if (current.kind !== 'open') {
@@ -426,8 +429,35 @@ export function frameSettingChange(current: CanvasOpen, edit: FrameEdit): Canvas
     return edit.kind === 'background' ? (file) => withRootEdit(file, target, { kind: 'background', value: edit.value }) : undefined;
   }
   const component = current.component.file;
+  const group = groupSizeTarget(current);
+  if (group !== undefined && edit.kind === 'field') {
+    // A group's size is its own (Hug or Fixed), never the frames' inside it: written for the groups at its depth the
+    // scope reaches, a narrower group's own value left to win (canvasBoxSizes.ts).
+    const target = { depth: group.depth, scope, side: edit.field };
+    return (file) => withBoxSize(file, component, target, edit.value);
+  }
   const frames = current.layout.frames.map((frame) => frame.key);
   return (file) => withScopeEdit(file, component, scope, edit, frames);
+}
+
+/**
+ * Where a size edit goes while a group's box is selected: its depth, and the groups at that depth the scope reaches.
+ * Undefined while a frame's box (or the root) is selected, whose sizes are the frames'. Exported for its test.
+ */
+export function groupSizeTarget(current: CanvasOpen): { readonly depth: number; readonly groups: readonly string[] } | undefined {
+  if (current.subject !== 'frame' || current.picked.kind !== 'group') {
+    return undefined;
+  }
+  const places = boxPlaces(groupFrames(current.layout.frames));
+  const place = placeOf(places, { kind: 'group', key: current.picked.key });
+  assert(place !== undefined, 'A selected group is a box of the canvas');
+  const scope = current.scopes.frame;
+  const groups = places.filter((candidate) => candidate.kind === 'group' && candidate.depth === place.depth && scopeHolds(scope, candidate.key));
+  assert(
+    groups.some((candidate) => candidate.key === place.key),
+    'The scope reaches the selected group',
+  );
+  return { depth: place.depth, groups: groups.map((candidate) => candidate.key) };
 }
 
 /**
@@ -445,6 +475,11 @@ export function resetChange(current: CanvasOpen, section: CanvasSection, setting
   }
   if (setting !== 'width' && setting !== 'height' && setting !== 'background') {
     return undefined;
+  }
+  const group = groupSizeTarget(current);
+  if (group !== undefined && setting !== 'background') {
+    const target = { depth: group.depth, scope, side: setting };
+    return (file) => withoutBoxOverrides(file, component, target, group.groups);
   }
   const frames = current.layout.frames.map((frame) => frame.key);
   return (file) => {
@@ -727,7 +762,7 @@ function pageSourceOf(
     surface: root.background,
     rootClasses: root.classes,
     snapshot,
-    groups: pageItems(tree, { component, translate, arranged }),
+    groups: pageItems(tree, { component, translate, arranged, settings: own }),
     arrange: arranged(CANVAS_LEVEL),
     context,
     frames: layout.frames.map((frame) => ({
@@ -758,22 +793,32 @@ async function withMissingAssets(project: string, snapshot: DefaultsSnapshot, se
 // The frames' boxes with their headers and captions in words, each group with its own layout.
 function pageItems(
   items: readonly CanvasTreeItem[],
-  words: { readonly component: CanvasComponent; readonly translate: Translator; readonly arranged: (level: string) => CanvasArrangement },
+  words: {
+    readonly component: CanvasComponent;
+    readonly translate: Translator;
+    readonly arranged: (level: string) => CanvasArrangement;
+    readonly settings: ComponentCanvas | undefined;
+  },
   depth = 0,
 ): readonly CanvasPageItem[] {
   assert(depth <= CANVAS_LIMITS.splitPropsMax, 'Boxes nest no deeper than the split');
-  const { component, translate, arranged } = words;
-  return items.map((item) =>
-    item.kind === 'frame'
-      ? { kind: 'frame', key: item.key, caption: frameLabel({ parts: item.caption }, component, translate) }
-      : {
-          kind: 'group',
-          key: item.key,
-          header: frameLabel({ parts: item.header }, component, translate),
-          arrange: arranged(item.key),
-          children: pageItems(item.children, words, depth + 1),
-        },
-  );
+  const { component, translate, arranged, settings } = words;
+  return items.map((item) => {
+    if (item.kind === 'frame') {
+      return { kind: 'frame', key: item.key, caption: frameLabel({ parts: item.caption }, component, translate) };
+    }
+    // A group's own size, at its place's depth (canvasGroups.ts boxPlaces counts a top-level box as 1).
+    const size = resolveBox(settings, depth + 1, item.key);
+    return {
+      kind: 'group',
+      key: item.key,
+      header: frameLabel({ parts: item.header }, component, translate),
+      arrange: arranged(item.key),
+      ...(size.width === 'hug' ? {} : { width: size.width }),
+      ...(size.height === 'hug' ? {} : { height: size.height }),
+      children: pageItems(item.children, words, depth + 1),
+    };
+  });
 }
 
 // The insertion catalog from the scan the app already holds, the way the defaults host builds it from a fresh one.
@@ -1015,9 +1060,10 @@ function useCanvasMessages(
     readonly commitResize: (resize: { readonly frame: string; readonly width: FrameLength | undefined; readonly height: FrameLength | undefined }) => void;
     readonly cover: React.MutableRefObject<number>;
     readonly drawn: React.MutableRefObject<ReadonlyMap<string, { readonly width: number; readonly height: number }>>;
+    readonly drawnGroups: React.MutableRefObject<ReadonlyMap<string, { readonly width: number; readonly height: number }>>;
   },
 ): void {
-  const { cover, drawn, commitResize } = refs;
+  const { cover, drawn, drawnGroups, commitResize } = refs;
   const id = state.kind === 'open' ? state.id : undefined;
   const selection = state.kind === 'open' ? JSON.stringify(selectionOf(state)) : undefined;
   useEffect(() => {
@@ -1041,6 +1087,7 @@ function useCanvasMessages(
         );
       } else if (message.event === 'sizes') {
         drawn.current = message.sizes;
+        drawnGroups.current = message.groupSizes ?? new Map();
       } else if (message.event === 'view' && message.scale !== undefined) {
         // The zoom on screen: the canvas's own times the preview frame's (a fixed-width Desktop is drawn smaller).
         const scale = message.scale * previewScale();
@@ -1059,7 +1106,7 @@ function useCanvasMessages(
     };
     window.addEventListener('message', receive);
     return () => window.removeEventListener('message', receive);
-  }, [commitResize, cover, drawn, id, setState]);
+  }, [commitResize, cover, drawn, drawnGroups, id, setState]);
   // Escape while a frame is being resized puts it back, wherever the keyboard is.
   const resizing = state.kind === 'open' && state.resizing !== undefined;
   useEffect(() => {

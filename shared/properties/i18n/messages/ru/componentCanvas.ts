@@ -36,6 +36,7 @@ export const messages = {
   'componentCanvas.pageName': 'Холст {name}',
   'componentCanvas.panel.background': 'Фон',
   'componentCanvas.panel.backgroundVariable': 'Связать с переменной',
+  'componentCanvas.panel.fill': 'Заполнить',
   'componentCanvas.panel.fixed': 'Фиксированный',
   'componentCanvas.panel.frame': 'Фрейм',
   'componentCanvas.panel.frames': {

@@ -127,8 +127,8 @@ export interface ComponentCanvasControl {
   readonly edit: (edit: FrameEdit) => void;
   /** Gives every frame the section's scope reaches the scope's value of `setting`, dropping what overrode it. */
   readonly resetOverrides: (section: CanvasSection, setting: FrameSetting) => void;
-  /** A frame's size as the canvas draws it now, in its own pixels; undefined before the page has said. */
-  readonly drawnSize: (frame: string) => { readonly width: number; readonly height: number } | undefined;
+  /** A frame's or a group's size as the canvas draws it now, in its own pixels; undefined before the page has said. */
+  readonly drawnSize: (box: { readonly kind: 'frame' | 'group'; readonly key: string }) => { readonly width: number; readonly height: number } | undefined;
   /**
    * A background colour being dragged in a picker, painted at once on what the background's scope reaches, nothing
    * saved; undefined ends it: `restore` takes the paint back (a cancel), `keep` leaves it for the saved value to replace.

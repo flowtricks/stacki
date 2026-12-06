@@ -29,6 +29,7 @@ export const messages = {
   'componentCanvas.pageName': '{name} 캔버스',
   'componentCanvas.panel.background': '배경',
   'componentCanvas.panel.backgroundVariable': '변수에 연결',
+  'componentCanvas.panel.fill': '채우기',
   'componentCanvas.panel.fixed': '고정',
   'componentCanvas.panel.frame': '프레임',
   'componentCanvas.panel.frames': {

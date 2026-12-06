@@ -23,6 +23,7 @@ import {
   withSharedEdit,
   type ComponentCanvasFile,
 } from '#dist/shared/properties/componentCanvas.js';
+import { withBoxSize } from '#dist/shared/properties/canvasBoxSizes.js';
 
 type Current = typeof import('#dist/shared/properties/componentCanvas.js');
 // The older module has the same shapes for everything these calls touch.
@@ -71,14 +72,17 @@ function written(): ComponentCanvasFile {
   });
   const arranged = withLevelArrangement(start, button, 'variant=main', 'wrap', levels);
   const alone = withLevelArrangement(arranged, card, CANVAS_LEVEL, 'row', levels);
-  return withRootEdit(alone, { kind: 'component', file: button }, { kind: 'classes', value: [] });
+  const classless = withRootEdit(alone, { kind: 'component', file: button }, { kind: 'classes', value: [] });
+  // A group's own size, which sits at the top level for the same reason the layouts do.
+  return withBoxSize(classless, button, { depth: 1, scope: 'variant=main', side: 'width' }, 600);
 }
 
-const layoutsOf = (source: string): unknown => {
+const topLevel = (source: string, key: string): unknown => {
   const document: unknown = JSON.parse(source);
   assert.ok(typeof document === 'object' && document !== null);
-  return Reflect.get(document, 'levelLayouts');
+  return Reflect.get(document, key);
 };
+const layoutsOf = (source: string): unknown => topLevel(source, 'levelLayouts');
 
 function read(source: string): ComponentCanvasFile {
   const parsed = older.parseComponentCanvasSource(source);
@@ -111,6 +115,7 @@ test('1.4.20 gives the newer layouts back unchanged from every way it writes the
   for (const [what, edit] of Object.entries(edits)) {
     const rewritten = older.serializeComponentCanvas(edit(file));
     assert.deepEqual(layoutsOf(rewritten), layoutsOf(source), what);
+    assert.deepEqual(topLevel(rewritten, 'boxSizes'), { [button]: { 1: { 'variant=main': { width: 600 } } } }, `${what}: the group sizes too`);
     assert.ok(parseComponentCanvasSource(rewritten).ok, `${what}: this version reads it back`);
   }
 });

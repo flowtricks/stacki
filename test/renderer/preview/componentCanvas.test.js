@@ -281,7 +281,7 @@ test('the surface is the canvas setting, else the site page’s own; frames are 
   assert.doesNotMatch(plain, /content-visibility/, 'paint containment would cut off the caption above a fixed frame');
   assert.doesNotMatch(plain, /data-box-selected|:hover/, 'the editor draws hover and selection');
   assert.match(chrome.chromeScript(ID), /outline-width: ' \+ thin \+ 'px/, 'outlines keep their width on screen at any zoom');
-  assert.match(chrome.chromeScript(ID), /padding-inline: ' \+ \(32 \+ extra\)/, 'a caption wider than its component widens the frame evenly');
+  assert.match(chrome.chromeScript(ID), /padding-inline: ' \+ \(32 \+ pad\)/, 'a caption wider than its component widens the frame evenly');
   const { frameGapPx, subgroupGapPx, groupGapPx, captionGapPx, headingGapPx } = chrome.CHROME_LIMITS;
   assert.ok(captionGapPx < headingGapPx && headingGapPx < frameGapPx && frameGapPx < subgroupGapPx && subgroupGapPx < groupGapPx, 'each level is spaced wider');
   assert.match(plain, /data-flow="column"\] \{ flex-direction: column !important; gap: 32px/, 'groups stack on one left edge');
@@ -584,6 +584,13 @@ test('a box around one frame lines up with its sibling boxes, at any level, and 
     ['group', 'frame'],
     'the group and its frame are both selectable',
   );
+  // A group's own fixed size is drawn on its element, flagged per side, still a page the editor parses; a hugging one
+  // carries neither (componentCanvasHugChromium measures how its frames fill it).
+  const sized = pageOf({ ...layout, frames: kept }, { groups: items(tree).map((item) => (item.kind === 'group' ? { ...item, width: 1600 } : item)) });
+  assert.match(sized, /data-depth="0"[^>]* data-fixed-width style="width: 1600px !important">/);
+  assert.doesNotMatch(sized, /data-fixed-height style/);
+  assert.doesNotMatch(source, /<stacki-group[^>]*data-fixed-width/);
+  assert.equal(parsePage(sized).editable, true);
   const css = chrome.chromeStyles('dark');
   assert.match(css, /stacki-frame\[data-frame\]\[data-captionless\]::before \{ visibility: hidden !important; \}/);
   assert.match(chrome.chromeScript(ID), /hasAttribute\('data-captionless'\)\) \{ crowded\.push\(false\); continue; \}/, 'it crowds nothing');

@@ -31,6 +31,7 @@ export const messages = {
   'componentCanvas.pageName': '{name} कैनवास',
   'componentCanvas.panel.background': 'पृष्ठभूमि',
   'componentCanvas.panel.backgroundVariable': 'वेरिएबल से जोड़ें',
+  'componentCanvas.panel.fill': 'भरें',
   'componentCanvas.panel.fixed': 'स्थिर',
   'componentCanvas.panel.frame': 'फ़्रेम',
   'componentCanvas.panel.frames': {

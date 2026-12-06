@@ -37,6 +37,7 @@ import { prettyComponentName } from './frameLabel';
 import { boxPlaces, heldBoxes, canvasLevels, groupFrames, layoutTargets, rootLayoutTargets } from './canvasGroups';
 import { CanvasSectionHeading, selectedPlace } from './CanvasScopeControl';
 import { levelTip } from './frameLabel';
+import { boxOverrides, boxSource, resolveBox } from '../../../../shared/properties/canvasBoxSizes';
 import { COMPONENT_SCOPE, PROJECT_SCOPE, type CanvasOpen, type ComponentCanvasControl } from './componentCanvasSession';
 import './componentCanvas.css';
 import { CAPTION_LABEL_FOR } from '../../../ui/captionLabel';
@@ -48,7 +49,8 @@ const FIXED_HEIGHT_PX = 300;
 
 // Turned Fixed, a side starts at what the selected frame shows now, so nothing jumps; bounded as every size is.
 function fixedStart(canvas: ComponentCanvasControl, state: CanvasOpen, side: 'width' | 'height'): number {
-  const drawn = canvas.drawnSize(state.frame)?.[side];
+  const box = state.picked.kind === 'group' ? { kind: 'group' as const, key: state.picked.key } : { kind: 'frame' as const, key: state.frame };
+  const drawn = canvas.drawnSize(box)?.[side];
   const pixels = drawn === undefined || drawn === 0 ? (side === 'width' ? FIXED_WIDTH_PX : FIXED_HEIGHT_PX) : Math.round(drawn);
   return Math.min(Math.max(pixels, CANVAS_LIMITS.sizePxMin), CANVAS_LIMITS.sizePxMax);
 }
@@ -75,18 +77,37 @@ export function ComponentCanvasPanel({ canvas, state }: { readonly canvas: Compo
 function FrameSection({ canvas, state }: { readonly canvas: ComponentCanvasControl; readonly state: CanvasOpen }) {
   const translate = useTranslate();
   const targets = frameLayoutTargets(state);
+  // A group's box sizes the group (Hug or Fixed); a frame's box sizes the frame (Fill or Fixed).
+  const group = groupSizes(state);
   return (
     <>
       {/* One section per subject, as the canvas root's is: a heading, then its fields. */}
       <section className="component-canvas-section" aria-label={translate('componentCanvas.panel.frame')}>
         <SectionTitle title={translate('componentCanvas.panel.frame')} />
-        <LengthField side="width" canvas={canvas} state={state} />
-        <LengthField side="height" canvas={canvas} state={state} />
+        <SizeField side="width" canvas={canvas} state={state} group={group} />
+        <SizeField side="height" canvas={canvas} state={state} group={group} />
         <BackgroundField canvas={canvas} state={state} />
       </section>
       {targets.length > 0 && <LayoutSection canvas={canvas} state={state} targets={targets} />}
     </>
   );
+}
+
+// One side's size field, whichever box is selected: one element either way, its content drawn by the frame's or the
+// group's field called in place, so selecting a group after a frame changes its words and choices and never mounts the
+// field again (the selection-follow suite pins that). Each draws the same elements and calls the same one hook.
+function SizeField({
+  side,
+  canvas,
+  state,
+  group,
+}: {
+  readonly side: 'width' | 'height';
+  readonly canvas: ComponentCanvasControl;
+  readonly state: CanvasOpen;
+  readonly group: { readonly depth: number; readonly groups: readonly string[] } | undefined;
+}) {
+  return group === undefined ? LengthField({ side, canvas, state }) : GroupLengthField({ side, canvas, state, group });
 }
 
 function SectionTitle({ title, extra }: { readonly title: string; readonly extra?: ReactNode }) {
@@ -116,6 +137,23 @@ export function frameLayoutTargets(state: CanvasOpen): readonly string[] {
     return [];
   }
   return layoutTargets(tree, new Set(framesInScope(state)));
+}
+
+// While a group's box is selected: its depth and the groups at that depth the scope reaches, whose own size the fields
+// edit (useDesktopComponentCanvas.ts groupSizeTarget writes it the same way). Undefined for a frame's box.
+function groupSizes(state: CanvasOpen): { readonly depth: number; readonly groups: readonly string[] } | undefined {
+  if (state.picked.kind !== 'group') {
+    return undefined;
+  }
+  const places = boxPlaces(groupFrames(state.layout.frames));
+  const place = selectedPlace(state, places);
+  const scope = state.scopes.frame;
+  const groups = places.filter((candidate) => candidate.kind === 'group' && candidate.depth === place.depth && scopeHolds(scope, candidate.key));
+  assert(
+    groups.some((candidate) => candidate.key === place.key),
+    'The scope reaches the selected group',
+  );
+  return { depth: place.depth, groups: groups.map((candidate) => candidate.key) };
 }
 
 // The frames Frame settings' scope reaches; none at a root scope.
@@ -288,32 +326,105 @@ function LengthField({ side, canvas, state }: { readonly side: 'width' | 'height
           <InheritedLabel label={label} tip={wider} />
         )}
       </FieldTitle>
-      <div className="component-canvas-length">
-        <SegmentedControl<'hug' | 'fixed' | 'unknown'>
-          ariaLabel={label}
-          value={value === 'hug' ? 'hug' : value === 'unknown' ? 'unknown' : 'fixed'}
-          options={[
-            { value: 'hug', label: translate('componentCanvas.panel.hug') },
-            { value: 'fixed', label: translate('componentCanvas.panel.fixed') },
-          ]}
-          onChange={(mode) => set(mode === 'hug' ? 'hug' : fixedStart(canvas, state, side))}
-        />
-        {value !== 'hug' && value !== 'unknown' && (
-          <CommitInput
-            ariaLabel={translate('componentCanvas.panel.pixels', { side: label })}
-            value={value === 'mixed' ? '' : String(value)}
-            {...(value === 'mixed' ? { placeholder: translate('componentCanvas.panel.mixed') } : {})}
-            suffix="px"
-            stepMin={CANVAS_LIMITS.sizePxMin}
-            onCommit={(text) => {
-              const pixels = Math.round(Number(text));
-              if (Number.isFinite(pixels)) {
-                set(Math.min(Math.max(pixels, CANVAS_LIMITS.sizePxMin), CANVAS_LIMITS.sizePxMax));
-              }
-            }}
+      <LengthControl label={label} value={value} role="frame" fixedStart={() => fixedStart(canvas, state, side)} onSet={set} />
+    </div>
+  );
+}
+
+// A group's own size (canvasBoxSizes.ts), while its box is selected: Hug around what it holds, or Fixed. The groups at its
+// depth the scope reaches show it; the label is blue where the scope sets it, orange where a narrower group keeps its own
+// (Reset gives them this one) or where the value comes from a wider scope, as a frame's size field does.
+function GroupLengthField({
+  side,
+  canvas,
+  state,
+  group,
+}: {
+  readonly side: 'width' | 'height';
+  readonly canvas: ComponentCanvasControl;
+  readonly state: CanvasOpen;
+  readonly group: { readonly depth: number; readonly groups: readonly string[] };
+}) {
+  const translate = useTranslate();
+  const label = translate(side === 'width' ? 'componentCanvas.panel.width' : 'componentCanvas.panel.height');
+  const scope = state.scopes.frame;
+  const settings = state.settings.components[state.component.file];
+  assert(state.picked.kind === 'group', 'A group size field is shown for a selected group');
+  const selected = state.picked.key;
+  const lengths = [...new Set(group.groups.map((key) => resolveBox(settings, group.depth, key)[side]))];
+  const value = lengths.length > 1 ? (lengths.every((length) => length !== 'hug') ? 'mixed' : 'unknown') : (lengths[0] ?? 'hug');
+  const own = settings?.boxes?.[String(group.depth)]?.[scope]?.[side] !== undefined;
+  const overrides = boxOverrides(settings, group.depth, group.groups, scope, side);
+  const tip = overrides.length === 0 ? undefined : translate('componentCanvas.level.overrides', { count: overrides.length });
+  const source = boxSource(settings, group.depth, selected, side);
+  const frame = state.layout.frames.find((candidate) => candidate.key === state.frame);
+  assert(frame !== undefined, 'The selected frame is a frame of the canvas');
+  const wider = own || tip !== undefined || source === undefined || source === scope ? undefined : levelTip(source, frame, translate);
+  // Hug at the widest scope is what no setting says, so it is written as none.
+  const set = (next: FrameLength) => canvas.edit({ kind: 'field', field: side, value: next === 'hug' && scope === '' ? undefined : next });
+  return (
+    <div className="props-field">
+      <FieldTitle>
+        {wider === undefined ? (
+          <ResetLabel
+            label={label}
+            active={own || overrides.length > 0}
+            tone={tip === undefined ? undefined : 'overridden'}
+            tip={tip}
+            onReset={() => (overrides.length === 0 ? canvas.edit({ kind: 'field', field: side, value: undefined }) : canvas.resetOverrides('frame', side))}
           />
+        ) : (
+          <InheritedLabel label={label} tip={wider} />
         )}
-      </div>
+      </FieldTitle>
+      <LengthControl label={label} value={value} role="group" fixedStart={() => fixedStart(canvas, state, side)} onSet={set} />
+    </div>
+  );
+}
+
+// A side's choice and its pixels. What a side does when it is not fixed depends on the box: a group hugs what it holds,
+// a frame fills the box it sits in (canvasChrome.ts fillRules); both are stored as `hug`, the not-fixed value, so the
+// file keeps one form whatever the box (owner: a parent offers Hug or Fixed, a child Fill or Fixed).
+function LengthControl({
+  label,
+  value,
+  role,
+  fixedStart: start,
+  onSet,
+}: {
+  readonly label: string;
+  readonly value: FrameLength | 'mixed' | 'unknown';
+  readonly role: 'frame' | 'group';
+  readonly fixedStart: () => number;
+  readonly onSet: (next: FrameLength) => void;
+}) {
+  const translate = useTranslate();
+  return (
+    <div className="component-canvas-length">
+      <SegmentedControl<'hug' | 'fixed' | 'unknown'>
+        ariaLabel={label}
+        value={value === 'hug' ? 'hug' : value === 'unknown' ? 'unknown' : 'fixed'}
+        options={[
+          { value: 'hug', label: translate(role === 'group' ? 'componentCanvas.panel.hug' : 'componentCanvas.panel.fill') },
+          { value: 'fixed', label: translate('componentCanvas.panel.fixed') },
+        ]}
+        onChange={(mode) => onSet(mode === 'hug' ? 'hug' : start())}
+      />
+      {value !== 'hug' && value !== 'unknown' && (
+        <CommitInput
+          ariaLabel={translate('componentCanvas.panel.pixels', { side: label })}
+          value={value === 'mixed' ? '' : String(value)}
+          {...(value === 'mixed' ? { placeholder: translate('componentCanvas.panel.mixed') } : {})}
+          suffix="px"
+          stepMin={CANVAS_LIMITS.sizePxMin}
+          onCommit={(text) => {
+            const pixels = Math.round(Number(text));
+            if (Number.isFinite(pixels)) {
+              onSet(Math.min(Math.max(pixels, CANVAS_LIMITS.sizePxMin), CANVAS_LIMITS.sizePxMax));
+            }
+          }}
+        />
+      )}
     </div>
   );
 }

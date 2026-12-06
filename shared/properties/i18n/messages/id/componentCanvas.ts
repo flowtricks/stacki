@@ -29,6 +29,7 @@ export const messages = {
   'componentCanvas.pageName': 'Kanvas {name}',
   'componentCanvas.panel.background': 'Latar belakang',
   'componentCanvas.panel.backgroundVariable': 'Hubungkan ke variabel',
+  'componentCanvas.panel.fill': 'Isi',
   'componentCanvas.panel.fixed': 'Tetap',
   'componentCanvas.panel.frame': 'Frame', // same
   'componentCanvas.panel.frames': {

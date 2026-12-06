@@ -134,6 +134,20 @@ export interface ComponentCanvas {
    * Empty only beside `arrange`: every level is then at its default, whatever `arrange` says.
    */
   readonly layouts?: Readonly<Record<string, CanvasArrangement>>;
+  /**
+   * The group boxes' own sizes (a box that holds other boxes: Hug around them, or Fixed), by depth (`1` for a top-level
+   * box, BoxPlaces' depth) and then by scope key: a group's own key is This frame, a wider key every group at that depth
+   * it holds (canvasBoxSizes.ts resolveBox). A frame's own size stays in `frames`. In the file this is the top-level
+   * `boxSizes` entry of the component, as `layouts` is, so versions before it keep the file (they refuse a whole file
+   * over an unknown key of a component's).
+   */
+  readonly boxes?: Readonly<Record<string, Readonly<Record<string, BoxSize>>>>;
+}
+
+/** A group box's own size: each side `hug` (around what it holds) or CSS pixels; absent: what a wider scope says, else hug. */
+export interface BoxSize {
+  readonly width?: FrameLength;
+  readonly height?: FrameLength;
 }
 
 export interface ComponentCanvasFile {
@@ -153,7 +167,7 @@ export interface ComponentCanvasFile {
 
 // `levelLayouts` is a top-level key so that a version without it keeps the file: 1.4.20 refuses a whole file over an
 // unknown key of a component's, and keeps an unknown top-level key as read (ComponentCanvasFile.later).
-const FILE_FIELDS: ReadonlySet<string> = new Set(['version', 'background', 'classes', 'components', 'levelLayouts']);
+const FILE_FIELDS: ReadonlySet<string> = new Set(['version', 'background', 'classes', 'components', 'levelLayouts', 'boxSizes']);
 
 export const EMPTY_CANVAS_FILE: ComponentCanvasFile = { version: 1, components: {} };
 
@@ -193,7 +207,7 @@ export function parseComponentCanvasFile(input: unknown): ComponentCanvasFile {
     components[canvasComponentFile(file)] = parseComponentSettings(settings, file);
   }
   assert(Object.keys(components).length === entries.length, 'Component canvas: every component is kept');
-  const laidOut = withLevelLayouts(components, value['levelLayouts']);
+  const laidOut = withBoxSizes(withLevelLayouts(components, value['levelLayouts']), value['boxSizes']);
   const background = value['background'] === undefined ? undefined : canvasBackground(value['background']);
   assert((background?.length ?? 0) <= CANVAS_LIMITS.backgroundCharsMax, 'Component canvas: the project background is bounded');
   const classes = value['classes'] === undefined ? undefined : canvasRootClasses(value['classes']);
@@ -320,6 +334,59 @@ function withLevelLayouts(components: Readonly<Record<string, ComponentCanvas>>,
     throw new Error(`Component canvas: more than ${CANVAS_LIMITS.componentsMax} components`);
   }
   return merged;
+}
+
+// Each component's `boxes`, from the top-level `boxSizes` key: depth, then scope key, then a side's length. A side whose
+// value is no length (a later version's) is read as not set, as an unknown layout is; a malformed depth or key refuses
+// the file, as a malformed level key does.
+function withBoxSizes(components: Readonly<Record<string, ComponentCanvas>>, input: unknown): Readonly<Record<string, ComponentCanvas>> {
+  if (input === undefined) {
+    return components;
+  }
+  const sized = Object.entries(record(input)).flatMap(([name, depths]): readonly (readonly [string, ComponentCanvas])[] => {
+    const file = canvasComponentFile(name);
+    const boxes = parseBoxDepths(depths, file);
+    const own = components[file];
+    if (Object.keys(boxes).length === 0) {
+      return own === undefined ? [] : [[file, own]];
+    }
+    return [[file, { ...own, boxes }]];
+  });
+  const merged = { ...components, ...Object.fromEntries(sized) };
+  assert(
+    Object.keys(components).every((file) => Object.hasOwn(merged, file)),
+    'Component canvas: reading the box sizes drops no component',
+  );
+  return merged;
+}
+
+function parseBoxDepths(input: unknown, file: string): Readonly<Record<string, Readonly<Record<string, BoxSize>>>> {
+  const depths: Record<string, Readonly<Record<string, BoxSize>>> = {};
+  for (const [depth, scopes] of Object.entries(record(input))) {
+    if (!/^[1-9]\d{0,2}$/.test(depth)) {
+      throw new Error(`Component canvas: ${file}'s box sizes are keyed by depth, not ${depth}`);
+    }
+    const sizes: Record<string, BoxSize> = {};
+    for (const [scope, size] of Object.entries(record(scopes))) {
+      const sides = record(size);
+      const side = (value: unknown): FrameLength | undefined => {
+        try {
+          return value === undefined ? undefined : frameLength(value);
+        } catch {
+          return undefined; // A later version's value: not set here.
+        }
+      };
+      const width = side(sides['width']);
+      const height = side(sides['height']);
+      if (width !== undefined || height !== undefined) {
+        sizes[parseFrameKey(scope)] = { ...(width === undefined ? {} : { width }), ...(height === undefined ? {} : { height }) };
+      }
+    }
+    if (Object.keys(sizes).length > 0) {
+      depths[depth] = sizes;
+    }
+  }
+  return depths;
 }
 
 // A level whose stored value is none of the choices (a hand edit, a later version's new layout) is read as no choice:
@@ -541,25 +608,39 @@ export function serializeComponentCanvas(file: ComponentCanvasFile): string {
   const names = Object.keys(file.components).sort();
   const components: Record<string, ComponentCanvas> = {};
   const levelLayouts: Record<string, Readonly<Record<string, CanvasArrangement>>> = {};
+  const boxSizes: Record<string, Readonly<Record<string, Readonly<Record<string, BoxSize>>>>> = {};
   for (const name of names) {
-    const { layouts, ...settings } = file.components[name] ?? {};
+    const { layouts, boxes, ...settings } = file.components[name] ?? {};
     if (layouts !== undefined) {
       levelLayouts[name] = Object.fromEntries(Object.entries(layouts).sort(([left], [right]) => (left < right ? -1 : 1)));
     }
-    // A component whose only settings are its layouts is named there alone.
-    if (layouts === undefined || Object.keys(settings).length > 0) {
+    if (boxes !== undefined && Object.keys(boxes).length > 0) {
+      boxSizes[name] = sortedBoxes(boxes);
+    }
+    // A component whose only settings are its layouts or box sizes is named there alone.
+    if ((layouts === undefined && boxes === undefined) || Object.keys(settings).length > 0) {
       components[name] = sortedSettings(settings);
     }
   }
   assert(
-    names.every((name) => Object.hasOwn(components, name) || Object.hasOwn(levelLayouts, name)),
-    'Component canvas: every component is written, with its settings or its layouts',
+    names.every((name) => Object.hasOwn(components, name) || Object.hasOwn(levelLayouts, name) || Object.hasOwn(boxSizes, name)),
+    'Component canvas: every component is written, with its settings, its layouts or its box sizes',
   );
   const { later, ...known } = canvasFileOf({ background: file.background, classes: file.classes, later: file.later }, components);
   const layoutsKey = Object.keys(levelLayouts).length === 0 ? {} : { levelLayouts };
-  const text = JSON.stringify({ ...known, ...layoutsKey, ...later }, undefined, 2) + '\n';
+  const boxesKey = Object.keys(boxSizes).length === 0 ? {} : { boxSizes };
+  const text = JSON.stringify({ ...known, ...layoutsKey, ...boxesKey, ...later }, undefined, 2) + '\n';
   assert(parseComponentCanvasSource(text).ok, 'A serialised canvas file parses');
   return text;
+}
+
+// Depths in number order, scope keys sorted, each side as it is.
+function sortedBoxes(boxes: Readonly<Record<string, Readonly<Record<string, BoxSize>>>>): Readonly<Record<string, Readonly<Record<string, BoxSize>>>> {
+  return Object.fromEntries(
+    Object.keys(boxes)
+      .sort((left, right) => Number(left) - Number(right))
+      .map((depth) => [depth, byName(boxes[depth] ?? {})]),
+  );
 }
 
 function sortedSettings(settings: ComponentCanvas): ComponentCanvas {
@@ -1309,8 +1390,9 @@ export function withLevelArrangement(
 }
 
 // The file with one component's settings replaced. `settings` is everything the component keeps: a writer starts from
-// what is stored and changes only its own key. Only an empty `frames` or `root` is left out.
-function withComponentSettings(
+// what is stored and changes only its own key. Only an empty `frames`, `root` or `boxes` is left out. Exported for
+// canvasBoxSizes.ts.
+export function withComponentSettings(
   file: ComponentCanvasFile,
   component: string,
   settings: { readonly [K in keyof ComponentCanvas]: ComponentCanvas[K] | undefined },

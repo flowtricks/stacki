@@ -145,10 +145,39 @@ ${scaffold}[data-fixed-height] { clip-path: ${CLIP_BOTTOM} !important; }
 ${scaffold}[data-fixed-width][data-fixed-height] { clip-path: ${CLIP_BOTH} !important; }
 ${scaffold}[data-fallback]:not([data-fixed-width]) { width: ${String(CHROME_LIMITS.fallbackWidthPx)}px !important; }
 ${scaffold}[data-fallback]:not([data-fixed-height]) { height: ${String(CHROME_LIMITS.fallbackHeightPx)}px !important; }
+${fillRules(scaffold, group)}
 }
 `;
   assert(!css.includes('</'), 'The chrome styles never close their element');
   return css;
+}
+
+// Fill: a frame holds the component and fills the box it sits in, on each side that is not fixed. Along the box's
+// direction it grows into any room the box has (only a fixed box has any: a hugging one is as long as what it holds);
+// across it, it stretches to the box's inside, so frames side by side share the tallest one's height and frames
+// stacked share the widest one's width (owner report: "reverse: true" and "reverse: false" drawn 735 and 775 wide in one
+// box). A box hugs what it holds, so filling never makes it larger, and a frame never shrinks below its own size (its
+// flex-shrink stays 0). The box is a group, or the canvas itself for top-level frames, in the direction its arrangement
+// gives it (arrangementRules).
+function fillRules(scaffold: string, group: string): string {
+  const ready = 'html[data-stacki-ready]';
+  const rowBox = `:is(${group}:not([data-arrange="column"]), ${ready}:not([data-stacki-arrange]) > body:not([data-flow="column"]), ${ready}[data-stacki-arrange="row"] > body, ${ready}[data-stacki-arrange="wrap"] > body)`;
+  const columnBox = `:is(${group}[data-arrange="column"], ${ready}:not([data-stacki-arrange]) > body[data-flow="column"], ${ready}[data-stacki-arrange="column"] > body)`;
+  const frame = 'stacki-frame[data-frame]';
+  return [
+    `${rowBox} > ${frame}:not([data-fixed-width]) { flex-grow: 1 !important; }`,
+    `${rowBox} > ${frame}:not([data-fixed-height]) { align-self: stretch !important; }`,
+    `${columnBox} > ${frame}:not([data-fixed-width]) { align-self: stretch !important; width: auto !important; }`,
+    `${columnBox} > ${frame}:not([data-fixed-height]) { flex-grow: 1 !important; }`,
+    // A fixed box is filled to its own size, past the widest a hugging frame grows. Side by side, its frames share its
+    // width equally (each from nothing, as a design tool's fill does), since a frame's own width there could be its
+    // text on one line; never below the narrowest its component can be. Wrapping, each line's frames fill that line.
+    `${group}[data-fixed-width], ${group}[data-fixed-width] > ${frame} { max-width: none !important; }`,
+    `${group}[data-fixed-width]:not([data-arrange]) > ${frame}:not([data-fixed-width]) { flex: 1 1 0 !important; min-width: min-content !important; }`,
+    `${group}[data-fixed-width][data-arrange="wrap"] > ${frame}:not([data-fixed-width]) { flex: 1 1 auto !important; min-width: min-content !important; }`,
+    // Stretched across a column, a frame whose component draws nothing in flow keeps its window-like width as its least.
+    `${scaffold}[data-fallback]:not([data-fixed-width]) { min-width: ${String(CHROME_LIMITS.fallbackWidthPx)}px !important; }`,
+  ].join('\n');
 }
 
 // Each level's arrangement (canvasPage.ts), on the one element that holds that level's direct children, so no level
@@ -480,17 +509,25 @@ export function chromeScript(id: string, theme: 'light' | 'dark' = 'dark'): stri
   }
   function captionRoom() {
     if (!measure) return;
-    var all = frames(), rules = '', next = {};
+    var all = frames(), rules = '', next = {}, widest = new Map(), wanted = [];
     for (var i = 0; i < all.length; i++) {
       var frame = all[i];
       if (frame.hasAttribute('data-fixed-width') || frame.hasAttribute('data-fallback') || frame.hasAttribute('data-captionless')) continue;
       var key = frame.getAttribute('data-frame');
       var natural = frame.offsetWidth - 2 * (widened[key] || 0);
       var extra = Math.max(0, Math.ceil((textWidth(frame, '400 12px') * labelRoom - natural) / 2));
-      next[key] = extra;
+      wanted.push({ frame: frame, key: key, extra: extra });
+      // Frames stacked in one box fill its width together, so they are widened together, by the most any of them needs:
+      // widened alone, one stood wider than its siblings (owner report: 735 and 775 wide in one box).
+      var box = frame.parentElement;
+      if (box && getComputedStyle(box).flexDirection === 'column') widest.set(box, Math.max(widest.get(box) || 0, extra));
+    }
+    for (var w = 0; w < wanted.length; w++) {
+      var held = widest.get(wanted[w].frame.parentElement), pad = held === undefined ? wanted[w].extra : held;
+      next[wanted[w].key] = pad;
       // The widest a hugging frame grows rises with its padding, so the room its caption needs widens the frame around
       // its component and never squeezes the component inside it (owner report: Content Wrappers one word to a line).
-      if (extra > 0) rules += 'html[data-stacki-ready] > body stacki-frame[data-frame="' + key + '"] { padding-inline: ' + (${String(CHROME_LIMITS.framePaddingPx)} + extra) + 'px !important; max-width: ' + (${String(CHROME_LIMITS.hugWidthPxMax)} + 2 * extra) + 'px !important; } ';
+      if (pad > 0) rules += 'html[data-stacki-ready] > body stacki-frame[data-frame="' + wanted[w].key + '"] { padding-inline: ' + (${String(CHROME_LIMITS.framePaddingPx)} + pad) + 'px !important; max-width: ' + (${String(CHROME_LIMITS.hugWidthPxMax)} + 2 * pad) + 'px !important; } ';
     }
     // Above each caption and inside the top of each group, the height its label takes at the zoom Fit chose. A frame
     // whose caption its group's heading says draws none, so it keeps no room for one: a hugging frame sits right under
@@ -571,10 +608,11 @@ export function chromeScript(id: string, theme: 'light' | 'dark' = 'dark'): stri
   // Each frame's size as drawn, told to the editor when it changes: a size turned Fixed starts at what the frame shows.
   var told = '';
   function tellSizes() {
-    var all = frames(), sizes = {};
+    var all = frames(), sizes = {}, boxes = groups(), held = {};
     for (var i = 0; i < all.length; i++) sizes[all[i].getAttribute('data-frame')] = [all[i].offsetWidth, all[i].offsetHeight];
-    var text = JSON.stringify(sizes);
-    if (text !== told) { told = text; post({ event: 'sizes', frames: sizes }); }
+    for (var g = 0; g < boxes.length; g++) held[boxes[g].getAttribute('data-group')] = [boxes[g].offsetWidth, boxes[g].offsetHeight];
+    var text = JSON.stringify([sizes, held]);
+    if (text !== told) { told = text; post({ event: 'sizes', frames: sizes, groups: held }); }
   }
   var queued = false;
   function settle() { queued = false; eager(); apply(); mark(); fallbacks(); captionRoom(); pageBackground(); labelColor(); tellSizes(); if (view) relabel(); }
@@ -822,6 +860,8 @@ interface CanvasMessage {
   readonly scale: number | undefined;
   /** Each frame's drawn width and height in the canvas's own pixels, by key (`sizes`). */
   readonly sizes: ReadonlyMap<string, { readonly width: number; readonly height: number }>;
+  /** Each group's, by its key, in a `sizes` message: a group's key can be a frame's too (a box around one frame). */
+  readonly groupSizes?: ReadonlyMap<string, { readonly width: number; readonly height: number }>;
 }
 
 // What the page posts is untrusted until read here: the site's own scripts share its window.
@@ -843,7 +883,10 @@ export function canvasMessage(input: unknown, id: string): CanvasMessage | undef
   const scaleValue = read('scale');
   const scale = typeof scaleValue === 'number' && Number.isFinite(scaleValue) && scaleValue > 0 ? scaleValue : undefined;
   assert(id.length > 0, 'A canvas message is read for one canvas');
-  return { event, scale, sizes: event === 'sizes' ? frameSizesOf(read('frames')) : new Map() };
+  if (event === 'sizes') {
+    return { event, scale, sizes: frameSizesOf(read('frames')), groupSizes: frameSizesOf(read('groups')) };
+  }
+  return { event, scale, sizes: new Map() };
 }
 
 const RESIZE_PHASES = ['live', 'end', 'cancel'] as const;
