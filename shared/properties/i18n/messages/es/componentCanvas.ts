@@ -42,7 +42,6 @@ export const messages = {
   'componentCanvas.panel.hug': 'Al contenido',
   'componentCanvas.panel.layout': 'Disposición',
   'componentCanvas.panel.layout.column': 'Columna',
-  'componentCanvas.panel.layout.reset': 'La disposición se elige aquí. Pulsa para volver a la predeterminada.',
   'componentCanvas.panel.layout.row': 'Fila',
   'componentCanvas.panel.layout.wrap': 'Ajuste',
   'componentCanvas.panel.mixed': 'Mixto',

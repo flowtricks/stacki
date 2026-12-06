@@ -34,7 +34,7 @@ import type { Translator } from '../../../lib/i18n/localeContext';
 import ColorSwatch from '../../style/components/ColorSwatch';
 import VariableConnect from '../../style/VariableConnect';
 import { prettyComponentName } from './frameLabel';
-import { boxPlaces, canvasLevels, groupFrames, layoutTargets, rootLayoutTargets } from './canvasGroups';
+import { boxPlaces, heldBoxes, canvasLevels, groupFrames, layoutTargets, rootLayoutTargets } from './canvasGroups';
 import { CanvasSectionHeading, selectedPlace } from './CanvasScopeControl';
 import { levelTip } from './frameLabel';
 import { COMPONENT_SCOPE, PROJECT_SCOPE, type CanvasOpen, type ComponentCanvasControl } from './componentCanvasSession';
@@ -105,12 +105,14 @@ function SectionTitle({ title, extra }: { readonly title: string; readonly extra
  * None for a frame's box (selected through it or its component), whatever the scope reaches: a frame holds only its
  * component, drawn as a block, so it has nothing to lay out and Frame settings shows no Layout for it (the owner's rule;
  * All frames reaches every group, whose layouts would otherwise be offered under a frame that has none). A group around
- * one frame holds no group of several, so it offers none either. Exported for its test.
+ * one box has no direction to choose either (owner: direction only matters with two or more), even where All frames
+ * also reaches groups of several. Exported for its test.
  */
 export function frameLayoutTargets(state: CanvasOpen): readonly string[] {
   const tree = groupFrames(state.layout.frames);
-  const place = selectedPlace(state, boxPlaces(tree));
-  if (place.kind === 'frame') {
+  const places = boxPlaces(tree);
+  const place = selectedPlace(state, places);
+  if (place.kind === 'frame' || heldBoxes(places, place).length < 2) {
     return [];
   }
   return layoutTargets(tree, new Set(framesInScope(state)));
@@ -172,7 +174,7 @@ function LayoutSection({
             label={title}
             active={chosen || mixed}
             tone={mixed ? 'overridden' : undefined}
-            tip={mixed ? translate('componentCanvas.level.mixedLayout') : chosen ? translate('componentCanvas.panel.layout.reset') : undefined}
+            tip={mixed ? translate('componentCanvas.level.mixedLayout') : undefined}
             onReset={() => canvas.setArrangement(targets, undefined)}
           />
         </span>

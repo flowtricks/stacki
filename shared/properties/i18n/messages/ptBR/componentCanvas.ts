@@ -41,7 +41,6 @@ export const messages = {
   'componentCanvas.panel.hug': 'Ao conteúdo',
   'componentCanvas.panel.layout': 'Layout', // same
   'componentCanvas.panel.layout.column': 'Coluna',
-  'componentCanvas.panel.layout.reset': 'O layout é escolhido aqui. Clique para voltar ao padrão.',
   'componentCanvas.panel.layout.row': 'Linha',
   'componentCanvas.panel.layout.wrap': 'Quebra de linha',
   'componentCanvas.panel.mixed': 'Misto',

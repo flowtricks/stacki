@@ -38,7 +38,6 @@ export const messages = {
   'componentCanvas.panel.hug': '适应内容',
   'componentCanvas.panel.layout': '布局',
   'componentCanvas.panel.layout.column': '列',
-  'componentCanvas.panel.layout.reset': '布局在此处选择。点按可恢复为默认布局。',
   'componentCanvas.panel.layout.row': '行',
   'componentCanvas.panel.layout.wrap': '换行',
   'componentCanvas.panel.mixed': '混合',

@@ -38,7 +38,6 @@ export const messages = {
   'componentCanvas.panel.hug': 'Ikuti isi',
   'componentCanvas.panel.layout': 'Layout', // same
   'componentCanvas.panel.layout.column': 'Kolom',
-  'componentCanvas.panel.layout.reset': 'Layout dipilih di sini. Tekan untuk mengembalikannya ke bawaan.',
   'componentCanvas.panel.layout.row': 'Baris',
   'componentCanvas.panel.layout.wrap': 'Bungkus',
   'componentCanvas.panel.mixed': 'Campuran',

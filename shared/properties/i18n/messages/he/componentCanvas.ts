@@ -44,7 +44,6 @@ export const messages = {
   'componentCanvas.panel.hug': 'התאמה לתוכן',
   'componentCanvas.panel.layout': 'פריסה',
   'componentCanvas.panel.layout.column': 'עמודה',
-  'componentCanvas.panel.layout.reset': 'הפריסה נבחרה כאן. אפשר ללחוץ כדי להחזיר אותה לברירת המחדל.',
   'componentCanvas.panel.layout.row': 'שורה',
   'componentCanvas.panel.layout.wrap': 'גלישה',
   'componentCanvas.panel.mixed': 'מעורב',

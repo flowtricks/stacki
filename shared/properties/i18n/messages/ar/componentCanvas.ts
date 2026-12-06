@@ -53,7 +53,6 @@ export const messages = {
   'componentCanvas.panel.hug': 'حسب المحتوى',
   'componentCanvas.panel.layout': 'التخطيط',
   'componentCanvas.panel.layout.column': 'عمود',
-  'componentCanvas.panel.layout.reset': 'التخطيط محدد هنا. اضغط لإعادته إلى الافتراضي.',
   'componentCanvas.panel.layout.row': 'صف',
   'componentCanvas.panel.layout.wrap': 'التفاف',
   'componentCanvas.panel.mixed': 'مختلط',

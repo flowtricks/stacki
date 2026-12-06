@@ -42,7 +42,6 @@ export const messages = {
   'componentCanvas.panel.hug': 'Au contenu',
   'componentCanvas.panel.layout': 'Disposition',
   'componentCanvas.panel.layout.column': 'Colonne',
-  'componentCanvas.panel.layout.reset': 'La disposition est choisie ici. Cliquez pour revenir à celle par défaut.',
   'componentCanvas.panel.layout.row': 'Ligne',
   'componentCanvas.panel.layout.wrap': 'Retour à la ligne',
   'componentCanvas.panel.mixed': 'Mixte',

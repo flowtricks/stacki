@@ -41,7 +41,6 @@ export const messages = {
   'componentCanvas.panel.hug': 'コンテンツに合わせる',
   'componentCanvas.panel.layout': 'レイアウト',
   'componentCanvas.panel.layout.column': '列',
-  'componentCanvas.panel.layout.reset': 'レイアウトはここで選択されています。押すとデフォルトに戻します。',
   'componentCanvas.panel.layout.row': '行',
   'componentCanvas.panel.layout.wrap': '折り返し',
   'componentCanvas.panel.mixed': '混在',

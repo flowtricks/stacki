@@ -41,7 +41,6 @@ export const messages = {
   'componentCanvas.panel.hug': 'Naar inhoud',
   'componentCanvas.panel.layout': 'Layout', // same
   'componentCanvas.panel.layout.column': 'Kolom',
-  'componentCanvas.panel.layout.reset': 'De layout is hier gekozen. Klik om terug te gaan naar de standaard.',
   'componentCanvas.panel.layout.row': 'Rij',
   'componentCanvas.panel.layout.wrap': 'Omslaan',
   'componentCanvas.panel.mixed': 'Gemengd',

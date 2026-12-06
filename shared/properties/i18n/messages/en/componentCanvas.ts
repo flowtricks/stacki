@@ -41,7 +41,6 @@ export const messages = {
   'componentCanvas.panel.hug': 'Hug',
   'componentCanvas.panel.layout': 'Layout',
   'componentCanvas.panel.layout.column': 'Column',
-  'componentCanvas.panel.layout.reset': 'Layout is chosen here. Press to put it back to the default.',
   'componentCanvas.panel.layout.row': 'Row',
   'componentCanvas.panel.layout.wrap': 'Wrap',
   'componentCanvas.panel.mixed': 'Mixed',

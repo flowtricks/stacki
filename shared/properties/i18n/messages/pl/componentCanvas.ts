@@ -47,7 +47,6 @@ export const messages = {
   'componentCanvas.panel.hug': 'Do treści',
   'componentCanvas.panel.layout': 'Układ',
   'componentCanvas.panel.layout.column': 'Kolumna',
-  'componentCanvas.panel.layout.reset': 'Układ jest wybrany tutaj. Kliknij, aby przywrócić domyślny.',
   'componentCanvas.panel.layout.row': 'Wiersz',
   'componentCanvas.panel.layout.wrap': 'Zawijanie',
   'componentCanvas.panel.mixed': 'Różne',

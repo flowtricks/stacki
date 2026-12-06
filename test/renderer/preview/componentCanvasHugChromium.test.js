@@ -34,6 +34,12 @@ const ARRANGEMENTS = ['row', 'column', 'wrap'];
 // CHROME_LIMITS.framePaddingPx and hugWidthPxMax: the room inside a frame's outline, and the widest a hugging frame grows.
 const FRAME_PADDING_PX = 32;
 const HUG_WIDTH_PX_MAX = 1440;
+// CHROME_LIMITS at 100%: a group's room above its children (padding, heading, gap), a caption's room above its frame,
+// and the gaps between frames and between groups inside a group.
+const GROUP_PADDING_TOP_PX = 16 + 18 + 12;
+const CAPTION_ROOM_PX = 16 + 8;
+const FRAME_GAP_PX = 16;
+const SUBGROUP_GAP_PX = 24;
 
 const ENTRY = `
 import { chromeScript, chromeStyles } from './src/features/preview/componentCanvas/canvasChrome';
@@ -80,17 +86,35 @@ function frameMarkup(key, label, instance, captionless) {
   return `<stacki-frame data-frame="${key}" data-label="${label}"${captionless ? ' data-captionless' : ''} data-transparent>${instance}</stacki-frame>`;
 }
 
+// A deeper box: a group of two frames inside each of two groups inside a top-level group, as a third split prop draws.
+function nestedMarkup() {
+  const inner = (reverse) =>
+    ['sm', 'md']
+      .map((size) => frameMarkup(`variant=nested&amp;reverse=${reverse}&amp;size=${size}`, `size: ${size}`, wrapper('columns', reverse), false))
+      .join('');
+  const groups = ['false', 'true']
+    .map(
+      (reverse) =>
+        `<stacki-group data-group="variant=nested&amp;reverse=${reverse}" data-label="reverse: ${reverse}" data-depth="1">${inner(reverse)}</stacki-group>`,
+    )
+    .join('');
+  return `<stacki-group data-group="variant=nested" data-label="variant: nested" data-depth="0">${groups}</stacki-group>`;
+}
+
 function canvasMarkup() {
-  return VARIANTS.map((variant) => {
-    const group = `variant=${variant.name}`;
-    const frames =
-      variant.reverses.length === 0
-        ? frameMarkup(group, `variant: ${variant.name}`, wrapper(variant.name, 'false'), true)
-        : variant.reverses
-            .map((reverse) => frameMarkup(`${group}&amp;reverse=${reverse}`, `reverse: ${reverse}`, wrapper(variant.name, reverse), false))
-            .join('');
-    return `<stacki-group data-group="${group}" data-label="variant: ${variant.name}" data-depth="0">${frames}</stacki-group>`;
-  }).join('');
+  return (
+    nestedMarkup() +
+    VARIANTS.map((variant) => {
+      const group = `variant=${variant.name}`;
+      const frames =
+        variant.reverses.length === 0
+          ? frameMarkup(group, `variant: ${variant.name}`, wrapper(variant.name, 'false'), true)
+          : variant.reverses
+              .map((reverse) => frameMarkup(`${group}&amp;reverse=${reverse}`, `reverse: ${reverse}`, wrapper(variant.name, reverse), false))
+              .join('');
+      return `<stacki-group data-group="${group}" data-label="variant: ${variant.name}" data-depth="0">${frames}</stacki-group>`;
+    }).join('')
+  );
 }
 
 // The same instances with no canvas: each in a box that grows as a hugging frame does, up to its widest.
@@ -140,6 +164,21 @@ const MEASURE = \`(() => [...document.querySelectorAll('stacki-frame')].map((fra
     below: frame.clientHeight - layout.offsetTop - layout.offsetHeight,
   };
 }))()\`;
+// Every group's own top room and its children's places inside it, in the canvas's own pixels.
+const GAPS = \`[...document.querySelectorAll('stacki-group')].map((group) => ({
+  key: group.getAttribute('data-group'),
+  arrange: group.getAttribute('data-arrange') || 'row',
+  paddingTop: parseFloat(getComputedStyle(group).paddingTop),
+  paddingBottom: parseFloat(getComputedStyle(group).paddingBottom),
+  height: group.offsetHeight,
+  children: [...group.children].map((child) => ({
+    key: child.getAttribute('data-frame') || child.getAttribute('data-group'),
+    captioned: child.tagName.toLowerCase() === 'stacki-frame' && !child.hasAttribute('data-captionless'),
+    marginTop: parseFloat(getComputedStyle(child).marginTop),
+    top: child.offsetTop,
+    bottom: child.offsetTop + child.offsetHeight,
+  })),
+}))\`;
 const NATURAL = \`[...document.querySelectorAll('.natural')].map((box) => {
   const layout = box.querySelector('.layout');
   return { variant: box.getAttribute('data-variant'), reverse: box.getAttribute('data-reverse'), width: layout.offsetWidth, height: layout.offsetHeight };
@@ -162,7 +201,13 @@ app.whenReady().then(async () => {
       // A box around one frame lays nothing out: whatever is chosen, it is never drawn as a row, column or wrap.
       const laidLone = await win.webContents.executeJavaScript('[...document.querySelectorAll("stacki-group")].filter((group) => group.children.length < 2 && group.hasAttribute("data-arrange")).map((group) => group.getAttribute("data-group"))');
       fs.writeFileSync(path.join(DIRECTORY, arrangement + '.png'), (await capturePageRetrying(win.webContents)).toPNG());
-      results.push({ arrangement, settled, frames, laidLone });
+      // Zoomed in by hand to 100%, as the owner looks at a frame: the labels are their own size again, and so is the
+      // room kept for them.
+      await post({ command: 'zoom', action: 'reset', unit: 1 });
+      const zoomed = await win.webContents.executeJavaScript(SETTLE);
+      const gaps = await win.webContents.executeJavaScript(GAPS);
+      fs.writeFileSync(path.join(DIRECTORY, arrangement + '-100.png'), (await capturePageRetrying(win.webContents)).toPNG());
+      results.push({ arrangement, settled, frames, laidLone, zoomed, gaps });
     }
     console.log('RESULT ' + JSON.stringify({ natural, results }));
   } catch (error) {
@@ -181,9 +226,14 @@ function check(natural, result) {
   if (!result.settled.settled) {
     failures.push(`${where}: the canvas never held still (${result.settled.changes} changes)`);
   }
+  if (!result.zoomed.settled) {
+    failures.push(`${where} at 100%: the canvas never held still`);
+  }
+  failures.push(...checkGaps(where, result.gaps));
   for (const frame of result.frames) {
     const params = new URLSearchParams(frame.key);
-    const own = natural.find((entry) => entry.variant === params.get('variant') && entry.reverse === (params.get('reverse') ?? 'false'));
+    const variant = params.get('variant') === 'nested' ? 'columns' : params.get('variant');
+    const own = natural.find((entry) => entry.variant === variant && entry.reverse === (params.get('reverse') ?? 'false'));
     if (own === undefined) {
       failures.push(`${where}: ${frame.key} has no natural size to compare`);
       continue;
@@ -200,6 +250,44 @@ function check(natural, result) {
     }
     if (frame.captionless && frame.frame.marginTop !== 0) {
       failures.push(`${where}: ${frame.key} draws no caption but keeps ${frame.frame.marginTop}px of caption room above it`);
+    }
+  }
+  return failures;
+}
+
+// At 100% every group keeps only the canvas's own spacing: its heading's room at the top, a caption's room above each
+// captioned frame, the gap between its children, its padding below. Nothing more, at any depth.
+function checkGaps(where, groups) {
+  const failures = [];
+  for (const group of groups) {
+    const at = `${where} at 100%: ${group.key}`;
+    if (group.paddingTop !== GROUP_PADDING_TOP_PX) {
+      failures.push(`${at} keeps ${group.paddingTop}px above its children, not ${GROUP_PADDING_TOP_PX}px`);
+    }
+    const first = group.children[0];
+    const lead = first.captioned ? CAPTION_ROOM_PX : 0;
+    if (first.marginTop !== lead || Math.abs(first.top - GROUP_PADDING_TOP_PX - lead) > 1) {
+      failures.push(`${at}: ${first.key} starts ${first.top}px down, not ${GROUP_PADDING_TOP_PX + lead}px`);
+    }
+    for (const child of group.children) {
+      const room = child.captioned ? CAPTION_ROOM_PX : 0;
+      if (child.marginTop !== room) {
+        failures.push(`${at}: ${child.key} keeps ${child.marginTop}px above it, not ${room}px`);
+      }
+    }
+    if (group.arrange === 'column') {
+      for (let index = 1; index < group.children.length; index++) {
+        const before = group.children[index - 1];
+        const child = group.children[index];
+        const space = child.top - before.bottom - child.marginTop;
+        if (space !== FRAME_GAP_PX && space !== SUBGROUP_GAP_PX) {
+          failures.push(`${at}: ${space}px between ${before.key} and ${child.key}'s room, not the canvas's gap`);
+        }
+      }
+    }
+    const bottom = Math.max(...group.children.map((child) => child.bottom));
+    if (Math.abs(group.height - bottom - group.paddingBottom) > 1) {
+      failures.push(`${at} is ${group.height - bottom - group.paddingBottom}px taller than what it holds (it hugs)`);
     }
   }
   return failures;

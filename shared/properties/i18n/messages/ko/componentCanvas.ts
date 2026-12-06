@@ -38,7 +38,6 @@ export const messages = {
   'componentCanvas.panel.hug': '콘텐츠에 맞춤',
   'componentCanvas.panel.layout': '레이아웃',
   'componentCanvas.panel.layout.column': '열',
-  'componentCanvas.panel.layout.reset': '레이아웃이 여기에서 선택되었습니다. 누르면 기본값으로 되돌립니다.',
   'componentCanvas.panel.layout.row': '행',
   'componentCanvas.panel.layout.wrap': '줄바꿈',
   'componentCanvas.panel.mixed': '혼합',

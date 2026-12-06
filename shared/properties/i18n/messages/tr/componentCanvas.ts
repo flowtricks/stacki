@@ -41,7 +41,6 @@ export const messages = {
   'componentCanvas.panel.hug': 'İçeriğe göre',
   'componentCanvas.panel.layout': 'Düzen',
   'componentCanvas.panel.layout.column': 'Sütun',
-  'componentCanvas.panel.layout.reset': 'Düzen burada seçildi. Varsayılana döndürmek için basın.',
   'componentCanvas.panel.layout.row': 'Satır',
   'componentCanvas.panel.layout.wrap': 'Kaydırma',
   'componentCanvas.panel.mixed': 'Karışık',

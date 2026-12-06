@@ -31,10 +31,10 @@ const output = path.join(directory, 'component-canvas-follow.cjs');
 buildSync({
   stdin: {
     contents: [
-      "export { useFrameFollowsEditor, frameSettingChange, resetChange, valuesChange, rootClassesChange, withSettings, arrangementChange, arrangementShown } from './src/app/state/useDesktopComponentCanvas';",
+      "export { useFrameFollowsEditor, frameSettingChange, resetChange, valuesChange, rootClassesChange, withSettings, arrangementChange, arrangementShown, resizeReach } from './src/app/state/useDesktopComponentCanvas';",
       "export { frameLayoutTargets } from './src/features/preview/componentCanvas/ComponentCanvasPanel';",
       "export { frameSettingsShown } from './src/features/preview/componentCanvas/componentCanvasSession';",
-      "export { boxPlaces, levelFrames, levelScope } from './src/features/preview/componentCanvas/canvasGroups';",
+      "export { boxPlaces, heldBoxes, levelFrames, levelScope, startingBoxScope } from './src/features/preview/componentCanvas/canvasGroups';",
       "export { rootSettings } from './src/app/shell/canvasFrameSettings';",
       "export { ComponentCanvasPanel } from './src/features/preview/componentCanvas/ComponentCanvasPanel';",
       "export { noteComponentCanvas } from './src/features/preview/componentCanvas/componentCanvasSession';",
@@ -696,6 +696,26 @@ test('at the canvas root, Layout arranges the whole canvas and says Mixed while 
 
 // The canvas is told each level's layout the moment a choice is made (canvasChrome.ts `arrange`): it once waited for the
 // dev server to render the rewritten page, and the frames stayed as they were for as long as that took.
+// A resize drag on the canvas sizes, live, every frame the scope reaches that will show the saved size: never a frame
+// whose own value wins there, nor any at the canvas root (canvasChrome.ts followers; the Chromium suite drives the drag).
+test('a resize drag reaches the frames the scope gives its size to, less their own values', () => {
+  const { state: opened } = openCanvas();
+  const frames = opened.layout.frames.map((frame) => frame.key);
+  const all = { ...opened, picked: { kind: 'box' }, scopes: { ...opened.scopes, frame: '' } };
+  assert.deepEqual(canvas.resizeReach(all), { width: frames, height: frames }, 'All frames: every frame');
+  const own = { version: 1, components: { [BUTTON]: { frames: { [frames[1]]: { width: 240 } } } } };
+  const reach = canvas.resizeReach({ ...all, settings: own });
+  assert.deepEqual(
+    reach.width,
+    frames.filter((key) => key !== frames[1]),
+    'a frame with its own width keeps it',
+  );
+  assert.deepEqual(reach.height, frames, 'and still follows the height');
+  const alone = canvas.resizeReach({ ...all, scopes: { ...opened.scopes, frame: frames[0] } });
+  assert.deepEqual(alone, { width: [frames[0]], height: [frames[0]] }, 'This frame: the dragged frame alone');
+  assert.deepEqual(canvas.resizeReach({ ...all, subject: 'root', scopes: { ...opened.scopes, frame: '*component' } }), { width: [], height: [] });
+});
+
 test('a Layout choice tells the canvas each level it reaches, and Reset tells it each level’s own default', () => {
   const { state: opened } = openCanvas();
   const every = canvas.rootLayoutTargets(canvas.groupFrames(opened.layout.frames));
@@ -784,6 +804,26 @@ test('Apply to offers This frame and All frames at the selected box’s depth, w
     ['a=1&b=1', 'a=1&b=1', 'a=1&b=2', 'a=1&b=2'],
     'a frame’s box sits in its group of several',
   );
+  // What a box holds: a group its boxes one level down, a frame nothing; a group around one frame holds one, so it has
+  // no direction to choose (frameLayoutTargets).
+  const lone = { kind: 'group', key: 'a=4', header: [], children: [leaf('a=4&b=1')] };
+  const three = canvas.boxPlaces([deep(1), shallow, lone]);
+  const place = (key) => three.find((candidate) => candidate.key === key);
+  assert.deepEqual(
+    canvas.heldBoxes(three, place('a=1')).map((held) => held.key),
+    ['a=1&b=1', 'a=1&b=2'],
+  );
+  assert.deepEqual(
+    canvas.heldBoxes(three, place('a=4')).map((held) => held.key),
+    ['a=4&b=1'],
+  );
+  assert.deepEqual(canvas.heldBoxes(three, place('a=2&b=1')), []);
+  // A new selection starts at All frames at its depth, the box itself where its level has no one key or only it.
+  const threeKeys = three.filter((candidate) => candidate.kind === 'frame').map((candidate) => candidate.key);
+  assert.equal(canvas.startingBoxScope(three, threeKeys, { kind: 'group', key: 'a=2' }), '', 'top level: every frame');
+  assert.equal(canvas.startingBoxScope(one, keys, { kind: 'group', key: 'a=1&b=1' }), '', 'second level of one: every frame');
+  assert.equal(canvas.startingBoxScope(one, keys, { kind: 'frame', key: 'a=1&b=1&c=1' }), 'a=1', 'third level: a=1’s key');
+  assert.equal(canvas.startingBoxScope(two, all, { kind: 'frame', key: 'a=1&b=1&c=1' }), 'a=1&b=1&c=1', 'no one key: the box');
 });
 
 // The owner: "when i select the actual component itself, it shouldn't allow frame controls like bg color or width or

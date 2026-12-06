@@ -154,6 +154,17 @@ export function placeOf(places: readonly CanvasBoxPlace[], box: { readonly kind:
   return places.find((place) => place.kind === box.kind && place.key === box.key);
 }
 
+/** The boxes directly inside a box: those one level deeper whose frames are its own. A frame's box holds none. */
+export function heldBoxes(places: readonly CanvasBoxPlace[], place: CanvasBoxPlace): readonly CanvasBoxPlace[] {
+  if (place.kind === 'frame') {
+    return [];
+  }
+  const own = new Set(place.frames);
+  const held = places.filter((candidate) => candidate.depth === place.depth + 1 && candidate.frames.every((frame) => own.has(frame)));
+  assert(held.length > 0, 'A group holds at least one box');
+  return held;
+}
+
 /** The frames inside every box at `depth`: what "All frames" reaches from a box at that depth. */
 export function levelFrames(places: readonly CanvasBoxPlace[], depth: number): readonly string[] {
   const frames = places.filter((place) => place.depth === depth).flatMap((place) => place.frames);

@@ -41,7 +41,6 @@ export const messages = {
   'componentCanvas.panel.hug': 'कंटेंट के अनुसार',
   'componentCanvas.panel.layout': 'लेआउट',
   'componentCanvas.panel.layout.column': 'कॉलम',
-  'componentCanvas.panel.layout.reset': 'लेआउट यहाँ चुना गया है। इसे डिफ़ॉल्ट पर वापस लाने के लिए दबाएँ।',
   'componentCanvas.panel.layout.row': 'पंक्ति',
   'componentCanvas.panel.layout.wrap': 'रैप',
   'componentCanvas.panel.mixed': 'मिश्रित',

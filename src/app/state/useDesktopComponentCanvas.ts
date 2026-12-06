@@ -33,6 +33,7 @@ import {
   CANVAS_LIMITS,
   keyPairs,
   scopeHolds,
+  sharedOverrides,
   type FrameLength,
   withoutOverrides,
   type ComponentCanvasFile,
@@ -1048,6 +1049,7 @@ function useCanvasMessages(
         setState((current) => {
           if (current.kind === 'open') {
             postToCanvas(current.id, selectionOf(current));
+            postToCanvas(current.id, { command: 'reach', ...resizeReach(current) });
             // A page that loaded after the popover opened has not heard how much of it the popover covers.
             postToCanvas(current.id, { command: 'inset', right: cover.current / previewScale() });
           }
@@ -1083,6 +1085,36 @@ function useCanvasMessages(
     postToCanvas(id, { ...parsed });
     return measureSelectionTag(id);
   }, [id, selection]);
+  // Which other frames follow a resize drag on the canvas, told again as the scope, the selection or the settings change.
+  const reach = state.kind === 'open' ? JSON.stringify(resizeReach(state)) : undefined;
+  useEffect(() => {
+    if (id !== undefined && reach !== undefined) {
+      const parsed: unknown = JSON.parse(reach);
+      assert(typeof parsed === 'object', 'A resize reach is an object');
+      assert(parsed !== null, 'A resize reach is not null');
+      postToCanvas(id, { command: 'reach', ...parsed });
+    }
+  }, [id, reach]);
+}
+
+/**
+ * The frames a resize drag's size reaches on each side, besides the dragged one: every frame Frame settings' scope
+ * reaches that will show the size once it is saved, so not one whose own value wins there (sharedOverrides). The canvas
+ * page sizes them with the dragged frame while the drag lasts (canvasChrome.ts followers), and writes nothing; the one
+ * edit on letting go (resizeEdit) saves it. None while Frame settings speak of the canvas root. Exported for its test.
+ */
+export function resizeReach(current: CanvasOpen): { readonly width: readonly string[]; readonly height: readonly string[] } {
+  const scope = current.scopes.frame;
+  if (current.subject === 'root' || scope === PROJECT_SCOPE || scope === COMPONENT_SCOPE) {
+    return { width: [], height: [] };
+  }
+  const settings = current.settings.components[current.component.file];
+  const reached = current.layout.frames.map((frame) => frame.key).filter((key) => scopeHolds(scope, key));
+  const follow = (side: 'width' | 'height'): readonly string[] => {
+    const own = new Set(sharedOverrides(settings, reached, scope, side));
+    return reached.filter((key) => !own.has(key));
+  };
+  return { width: follow('width'), height: follow('height') };
 }
 
 // What the canvas page is told is selected: the frame, and whether its component, its box, a group or the root.

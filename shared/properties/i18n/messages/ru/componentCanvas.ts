@@ -48,7 +48,6 @@ export const messages = {
   'componentCanvas.panel.hug': 'По содержимому',
   'componentCanvas.panel.layout': 'Макет',
   'componentCanvas.panel.layout.column': 'Столбец',
-  'componentCanvas.panel.layout.reset': 'Макет выбран здесь. Нажмите, чтобы вернуть макет по умолчанию.',
   'componentCanvas.panel.layout.row': 'Строка',
   'componentCanvas.panel.layout.wrap': 'Перенос',
   'componentCanvas.panel.mixed': 'Разные',

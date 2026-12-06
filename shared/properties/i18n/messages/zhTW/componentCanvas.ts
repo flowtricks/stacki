@@ -38,7 +38,6 @@ export const messages = {
   'componentCanvas.panel.hug': '貼合內容',
   'componentCanvas.panel.layout': '版面配置',
   'componentCanvas.panel.layout.column': '欄',
-  'componentCanvas.panel.layout.reset': '版面配置在此處選擇。按一下即可恢復為預設版面配置。',
   'componentCanvas.panel.layout.row': '列',
   'componentCanvas.panel.layout.wrap': '換行',
   'componentCanvas.panel.mixed': '混合',
