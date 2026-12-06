@@ -9,14 +9,68 @@ in its own tooling, so a project built outside Stacki keeps its audits and desig
 | Stylelint | CSS and design tokens, `.astro` `<style>` blocks through postcss-html | `stylelint --formatter json --output-file`, `--print-config` |
 | Lighthouse CI | Speed, accessibility, SEO and best-practice assertions on built pages | `lhci autorun`, `.lighthouseci/assertion-results.json` and the reports beside it |
 
-This phase is the main-process contract only; the panel UI builds on it. Stacki's built-in checks and
-`.stacki/audits.json` custom audits are unchanged and shown beside these. Studio (hosted) has no Audits panel: Desktop only.
+The Audits panel and Settings → Audits show and manage them (below, "In the panel" and "In Settings"). Stacki's
+built-in checks and `.stacki/audits.json` custom audits are unchanged and shown beside these. Studio (hosted) has no Audits panel: Desktop only.
 
 Code: contract `shared/properties/lintAudits/`, channels `shared/ipc/lintAuditsChannels.ts`, main
 `electron/project/lintAudits/`, config text edits `electron/properties/lintAudits/lintConfigText.ts`, handlers
 `electron/handlers/lintAuditsHandlers.ts`. Contract details: docs/contracts.md, "Lint audits".
 
-## What the panel will show
+## In the panel
+
+Code: `src/features/audits/lint/` (bridge, store, runner, view, rows, dialogs), mounted by `AuditsPanel.tsx`; the runner
+(`useLintAuditRunner.ts`) is mounted with the shell in `src/app/shell/DesktopAudits.tsx`.
+
+- **Findings beside Stacki's own.** Each tool's findings group by rule, under the panel's priorities (High first; under each
+  priority Stacki's rules, then the tools'). A row has the rule's derived icon tinted by priority, its title (Stacki's
+  plain title for a recommended rule, else the tool's own), a tag naming the tool, and the count. Opened: the rule id, the
+  tool's description (or why a recommended rule matters), a Docs link, then findings by file (Lighthouse: by page), each
+  the tool's message and `file:line:column` (Lighthouse: what was measured, or the element's selector). Categories:
+  accessibility, SEO and performance join the panel's own; CSS joins Design tokens; code and best practices get dropdown
+  entries of their own while a tool reports them. The header count and category counts include the tools' findings.
+- **Go to a finding.** In a page or component, the line becomes the deepest element whose source holds it (the tree the
+  last built-in audit read, `lintPlaces.ts`) and that element is selected as a built-in row selects it; a line no element
+  holds opens the file. Any other file (a script, a stylesheet) opens as code at the line. A Lighthouse finding opens the
+  page whose route it measured.
+- **Runs.** ESLint and Stylelint run on the built-in static audit's triggers (project, Site / This page, the open file,
+  its save, files on disk, Re-audit), debounced; never two runs of one tool at once, and an answer that is not the newest
+  run's is dropped. Site lints the project; This page lints the open file. Lighthouse CI runs only from its row's Run
+  (Stop while it measures). The tools' setup is read once per project, on Re-audit, when a config file changes on disk,
+  and from every write's answer.
+- **Long lists** draw 100 places (or findings) at a time with "Show N more": nothing is left out (AGENTS.md rule 11).
+- **Setup, one calm row per tool, one next step:** Not installed → Install… (the plan dialog: packages, exact versions,
+  the command; installs on Install). Installed, no config → Add recommended audits (the picker). Needs wiring → Finish
+  setup… (the exact lines as a diff; Approve writes them, Not now writes nothing and a toast says what is missing).
+  Config error → the tool's own words (two lines, the rest in the tooltip) and Open config. Needs Chrome → said plainly,
+  with an (i) on how to give Lighthouse a Chrome; no action. A project with no tool set up sees one card instead: "Check
+  your code too", with Add recommended audits for all three.
+- **Recommended audits** (the picker, from the card, a tool row, the panel's ⋯ or Add audit's first row): grouped by tool,
+  each row its icon, plain title, one sentence on why and the severity it is added at, as the app's own checkbox. Every
+  addable row starts ticked (one click for the default set); a rule the project sets is "Already set · <its severity>",
+  ticked and disabled, and never sent. Review changes plans each tool (an install first when the tool, or a plugin a
+  picked rule needs, is missing; after installing, the adds are planned again and shown); the review shows the files and
+  lines, what is skipped and the wiring lines (with "Also add these lines to …"). Apply writes; a toast offers Undo.
+- **Turn off** (a rule's ⋯) sets it Off after its dry run. Every failure is a toast; nothing is appended to the panel.
+
+## In Settings
+
+Settings → Audits has tabs: **Stacki** (the built-in checks, as before) and one per tool, with the number of audits on.
+A tool's tab: its setup row, a search, "Show off (N)" (rules that are off are tucked away), Add audit, then its audits by
+category in collapsible groups. A row: icon, title over the rule id, the description behind (i), a Docs link, and how loud
+it is in the app's dropdown: Error ("Fails a build or check"), Warning ("Shown, but a build still passes"), Off; its ⋯:
+Edit options… and Remove…. A rule set in a config written as code is read-only: a lock and its severity, with a tooltip
+naming the file to change it in.
+
+- **Edit options**: a friendly field when the shape is plain (a Lighthouse `minScore` as 0 to 100, `maxNumericValue`, a
+  number such as `max-nesting-depth`, a list of words such as `unit-allowed-list`), else the options as JSON in the code
+  editor, checked before Continue (`lintOptionFields.ts`).
+- **Add audit → Your own audit**: what to look for (Stylelint: a CSS value, properties or units to avoid; ESLint: an
+  import, a browser global or a code pattern to avoid; Lighthouse: a category's lowest score; any tool: any rule by name
+  with JSON options), the message people see and how loud. It writes the tool's own rule (`lintCustomRule.ts`); when the
+  project already sets that rule where Stacki may edit it, the entry is added to it (`set-options`), never replacing it.
+- Every change shows its dry run (the plan dialog), then a toast with Undo (then Redo).
+
+## What the contract carries
 
 - **Per tool, a setup state** (`LintToolSetup`):
   - `not-installed`: the tool's package is not in the project's `node_modules` (its workspace root counts). Carries the

@@ -4,7 +4,8 @@ What the Audits panel checks, what each setting changes, and when results refres
 setting or a refresh path changes. Audits only read the project; a fix button edits only what its gesture owns (one
 attribute, one token), never a selector or its scoping.
 
-The audits a project keeps in its own ESLint, Stylelint and Lighthouse CI are described in docs/lint-audits.md.
+The audits a project keeps in its own ESLint, Stylelint and Lighthouse CI list in the same panel, beside these, each tagged
+with its tool; Settings → Audits has a tab per tool. docs/lint-audits.md ("In the panel", "In Settings") describes them.
 
 ## Where findings come from
 
@@ -49,6 +50,9 @@ The ids, titles, priorities and reasons live in `shared/page/auditFindings.ts` (
 
 ## Settings (`.stacki/audits.json`, per project, tracked)
 
+Settings → Audits opens on its **Stacki** tab, which holds everything below; the ESLint, Stylelint and Lighthouse tabs
+manage the project's own tools (docs/lint-audits.md, "In Settings").
+
 | Setting | On | Off |
 |---|---|---|
 | A check's switch | Its findings show | Its findings are dropped, measured ones included |
@@ -83,6 +87,8 @@ Each unit switch's description says what it does as it is set now ("On: …" or 
   category). Each row has the audit's switch to turn it back on (one write, then a re-audit). A custom audit's row keeps its ⋯:
   edit, duplicate, delete after the app's confirmation. A built-in audit cannot be deleted; its **Built-in** tag's tooltip says
   why. Code: `src/features/audits/TurnedOffGroup.tsx`.
+
+- **Add audit**'s menu starts with **Recommended audits…** when the project's own tools have recommended audits it can add.
 
 ## When results refresh
 
