@@ -1,0 +1,506 @@
+/* The project's own lint audits: the panel's tool rows and rule rows, the plan dialog, the recommended picker, the
+   options and custom-rule dialogs, and Settings → Audits' tool tabs. Fills, never borders or dividers; every scroll
+   container keeps its scrollbar's room (scrollbar-gutter: stable). */
+
+/* ----- the panel ----- */
+
+.lint-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.lint-tool-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-height: 36px;
+  padding: 4px 6px 4px 8px;
+  border-radius: 6px;
+}
+.lint-tool-row:hover,
+.lint-tool-row:focus-within {
+  background: var(--bg-hover);
+}
+.lint-tool-icon,
+.lint-audit-icon,
+.lint-picker-icon {
+  display: flex;
+  flex: none;
+  color: var(--text-dim);
+}
+.lint-tool-text {
+  display: flex;
+  flex: 1 1 120px;
+  flex-direction: column;
+  min-width: 0;
+}
+/* A next step too wide to sit beside the words goes under them, at the row's end, rather than cutting them off. */
+.lint-tool-row > button.lint-tool-button {
+  margin-inline-start: auto;
+}
+.lint-audit-text,
+.lint-picker-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+.lint-tool-name {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+}
+.lint-tool-line,
+.lint-tool-detail {
+  overflow: hidden;
+  color: var(--text-dim);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The tool's own words about its config: two lines at most, the rest in the tooltip. */
+.lint-tool-detail {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--text-faint);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+/* A secondary fill: a tool's next step is offered, never the panel's main action. */
+button.lint-tool-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--bg-input);
+  color: var(--text);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+button.lint-tool-button:hover:not(:disabled) {
+  background: var(--bg-active);
+}
+.lint-tool-running {
+  display: flex;
+  flex: none;
+  padding: 0 4px;
+  color: var(--text-dim);
+}
+
+/* No tool set up: one calm invitation, not a warning. */
+.lint-empty-card {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 10px;
+  align-items: start;
+  margin: 4px 4px 0;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--bg-input);
+}
+.lint-empty-icon {
+  display: flex;
+  grid-row: span 2;
+  padding-top: 1px;
+  color: var(--accent);
+}
+.lint-empty-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.lint-empty-title {
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+}
+.lint-empty-line {
+  color: var(--text-dim);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+/* The card's one main action is the blue primary; it stays blue under the pointer, pressed and focused. */
+button.primary.lint-empty-button,
+button.primary.lint-empty-button:hover:not(:disabled),
+button.primary.lint-empty-button:active,
+button.primary.lint-empty-button:focus-visible {
+  grid-column: 2;
+  justify-self: start;
+  height: 26px;
+  margin-top: 6px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--accent);
+  color: #fff;
+}
+button.primary.lint-empty-button:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+/* A rule's tool, beside its title: a small fill tag, never a border. */
+.lint-source-tag {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--bg-input);
+  color: var(--text-dim);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+.lint-rule-about {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 2px 8px 6px;
+  color: var(--text-dim);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+.lint-rule-id {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11px;
+  color: var(--text-faint);
+}
+.lint-rule-description {
+  flex: 1 1 100%;
+}
+.lint-docs-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-inline: 0;
+}
+.lint-severity-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-inline: 4px;
+  border-radius: 50%;
+  background: var(--audits-medium, #e8b45a);
+}
+.lint-severity-dot.error {
+  background: var(--audits-high, #ff6b6b);
+}
+button.audits-link.lint-more {
+  align-self: flex-start;
+  margin: 2px 8px;
+}
+
+/* ----- dialogs ----- */
+
+.modal.lint-plan-dialog,
+.modal.lint-options-dialog,
+.modal.lint-custom-dialog {
+  width: 520px;
+}
+.modal.lint-picker-dialog {
+  width: 560px;
+}
+.lint-plan-dialog,
+.lint-picker-dialog,
+.lint-options-dialog,
+.lint-custom-dialog {
+  display: flex;
+  flex-direction: column;
+  max-height: min(720px, calc(100vh - 64px));
+}
+.lint-plan-body,
+.lint-picker-body,
+.lint-options-body {
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+.lint-picker-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 4px;
+}
+.lint-picker-header h4 {
+  margin: 0;
+  font-size: 13px;
+}
+.lint-plan-summary {
+  margin: 0;
+  color: var(--text-dim);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.lint-plan-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--bg-input);
+}
+.lint-plan-heading {
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+}
+.lint-plan-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 11.5px;
+}
+.lint-plan-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.lint-plan-muted {
+  color: var(--text-dim);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+.lint-plan-snippet {
+  max-height: 160px;
+  margin: 0;
+  padding: 6px 8px;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.25);
+  font-size: 11.5px;
+}
+.lint-plan-approve {
+  padding: 6px 2px 0;
+  font-size: 12px;
+}
+.modal-footer .lint-footer-start {
+  margin-inline-end: auto;
+}
+
+/* The picker: a group per tool, a row per recommended audit. */
+.lint-picker-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.lint-picker-group-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 2px;
+}
+.lint-picker-group-heading h5 {
+  margin: 0;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+}
+button.ui-check.lint-picker-row {
+  gap: 10px;
+  min-height: 40px;
+  padding: 6px 8px;
+  border-radius: 6px;
+}
+button.ui-check.lint-picker-row:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+.lint-picker-title {
+  overflow: hidden;
+  color: var(--text);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lint-picker-why {
+  color: var(--text-dim);
+  font-size: 11px;
+  line-height: 1.4;
+}
+.lint-picker-row:disabled .lint-picker-title {
+  color: var(--text-dim);
+}
+.lint-severity-chip {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--bg-input);
+  color: var(--text-dim);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+.lint-severity-chip.error {
+  background: color-mix(in srgb, #ff6b6b 16%, var(--bg-input));
+  color: #ff8a8a;
+}
+.lint-severity-chip.warning {
+  background: color-mix(in srgb, #e8b45a 16%, var(--bg-input));
+  color: #eec27a;
+}
+.lint-picker-footer {
+  align-items: center;
+}
+.lint-picker-count {
+  margin-inline-end: auto;
+  color: var(--text-dim);
+  font-size: 11.5px;
+}
+.lint-plan-review {
+  gap: 8px;
+  padding-bottom: 6px;
+}
+
+/* Forms: the custom rule and the options. */
+.lint-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.modal-body label.lint-form-field {
+  display: flex;
+  margin-bottom: 0;
+}
+.lint-form-label {
+  color: var(--text-dim);
+  font-size: 11px;
+  font-weight: 500;
+}
+.lint-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.lint-form-field input.invalid,
+.lint-options-code.invalid {
+  background: color-mix(in srgb, #ff6b6b 14%, var(--bg-input));
+}
+.lint-options-code {
+  min-height: 120px;
+  max-height: 280px;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  border-radius: 6px;
+  background: var(--bg-input);
+}
+
+/* ----- Settings → Audits ----- */
+
+.audits-settings-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.lint-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.lint-settings-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lint-settings-toolbar .ui-search {
+  flex: 1 1 auto;
+}
+button.more-menu-button.lint-add-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  width: auto;
+  height: 24px;
+  padding: 0 10px 0 8px;
+  border-radius: 6px;
+  background: var(--bg-hover);
+  color: var(--text);
+  font-size: 12px;
+  white-space: nowrap;
+}
+button.more-menu-button.lint-add-button.is-open {
+  background: var(--bg-active);
+}
+.lint-settings-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.lint-audit-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 4px 4px 4px 8px;
+  border-radius: 6px;
+}
+.lint-audit-row:hover,
+.lint-audit-row:focus-within {
+  background: var(--bg-hover);
+}
+.lint-audit-row.off .lint-audit-title,
+.lint-audit-row.off .lint-audit-icon {
+  color: var(--text-faint);
+}
+.lint-audit-title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  color: var(--text);
+  font-size: 12px;
+}
+.lint-audit-title > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lint-audit-id {
+  overflow: hidden;
+  direction: ltr;
+  unicode-bidi: isolate;
+  color: var(--text-faint);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 10.5px;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lint-severity.dropdown,
+.lint-severity {
+  flex: none;
+  width: 104px;
+}
+.lint-readonly {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+  width: 104px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: var(--bg-input);
+  color: var(--text-dim);
+  font-size: 11.5px;
+}
+.lint-audit-menu-space {
+  flex: none;
+  width: 21px;
+}

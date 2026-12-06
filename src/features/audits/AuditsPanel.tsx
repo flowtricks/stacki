@@ -19,7 +19,7 @@ import { createContext, useContext, useEffect, useRef, useState, type KeyboardEv
 import type { PageNode } from '../../../shared/page/pageNode';
 import { nodeAt } from '../../../shared/page/auditTrace';
 import { describeNode } from '../../ui/navigatorLabel';
-import { type AuditCheckId, type AuditFinding, type AuditPriority, type AuditRuleGroup } from '../../../shared/page/auditFindings';
+import { AUDIT_PRIORITIES, type AuditCheckId, type AuditFinding, type AuditPriority, type AuditRuleGroup } from '../../../shared/page/auditFindings';
 import { brokenLink, copyNumbers, ignoresWithout, namedRoutes, nodeWords, placeKind, routesUsing } from './auditPlaces';
 import { auditPrompt, promptBatches, AUDIT_PROMPT_FINDINGS_MAX } from '../../../shared/page/auditPrompt';
 import { linkFix, relinkTarget } from '../../../shared/page/auditRepairs';
@@ -83,6 +83,16 @@ import { prefersReducedMotion } from '../../ui/segmentIndicator';
 import { AddAuditButton } from './AddAuditButton';
 import { TurnedOffGroup } from './TurnedOffGroup';
 import { activeFindings, auditRefKey, ruleRef, turnedOffAudits, withAuditSwitched, type AuditRef, type AuditSwitchState } from './auditSwitches';
+import { openExternalURL } from '../../ipc/appBridge';
+import { allLintFindings, useLintAuditsState } from './lint/lintAuditsStore';
+import { goToLintFinding } from './lint/lintGo';
+import { LintRuleRow, type LintRowActions } from './lint/LintRuleRow';
+import { LintToolsSection } from './lint/LintToolsSection';
+import { LINT_ONLY_CATEGORIES, LINT_ONLY_FILTERS, lintView, type LintRuleGroup, type LintView } from './lint/lintView';
+import { RecommendedPicker } from './lint/RecommendedPicker';
+import { useLintChange } from './lint/useLintChange';
+import { toolName } from './lint/lintText';
+import './lint/lint.css';
 
 type Toast = (message: string, kind?: 'info' | 'success' | 'error') => void;
 
@@ -171,6 +181,14 @@ export default function AuditsPanel(props: AuditsPanelProps) {
   });
   const [customView, setCustomView] = useState<CustomAuditView | undefined>(undefined);
   useCustomAuditNotices(props);
+  // The project's own ESLint, Stylelint and Lighthouse CI findings, beside Stacki's own (docs/lint-audits.md).
+  const lint = useLintAuditsState();
+  const lintTools = lint.status.kind === 'ready' ? lint.status.status.tools : [];
+  const lintShown = lintView({ findings: allLintFindings(lint), tools: lintTools, filter, search });
+  const [picking, setPicking] = useState(false);
+  const lintChange = useLintChange(props.project.path);
+  const lintActions = useLintRowActions(props, lintChange.change);
+  const recommendable = lintTools.some((tool) => tool.recommended.some((entry) => entry.state === 'available'));
   const [findOpen, setFindOpen] = useState(false);
   const rules: readonly ShownRule[] = view.groups.flatMap((group) => group.rules.map((rule) => ({ ...rule, priority: group.priority })));
   const toggle = (check: string): void =>
@@ -253,9 +271,11 @@ export default function AuditsPanel(props: AuditsPanelProps) {
         title={
           <>
             {translate('auditsUi.title')}
-            {view.counts.all > 0 && (
+            {view.counts.all + lintShown.counts.all > 0 && (
               <span className="audits-pill" data-tooltip={state.scope === 'page' ? translate('auditsUi.pill.pageTitle') : translate('auditsUi.pill.siteTitle')}>
-                {state.scope === 'page' ? translate('auditsUi.pill.page', { count: view.counts.all }) : view.counts.all}
+                {state.scope === 'page'
+                  ? translate('auditsUi.pill.page', { count: view.counts.all + lintShown.counts.all })
+                  : view.counts.all + lintShown.counts.all}
               </span>
             )}
           </>
@@ -282,6 +302,7 @@ export default function AuditsPanel(props: AuditsPanelProps) {
                 { label: findOpen ? translate('auditsUi.menu.closeFind') : translate('auditsUi.menu.find'), onSelect: () => setFindOpen((value) => !value) },
                 { label: translate('auditsUi.menu.configure'), onSelect: props.onConfigure },
                 { label: translate('customAudits.menu.add'), onSelect: () => setCustomView({ kind: 'new', preset: undefined }) },
+                recommendable && { label: translate('auditsUi.lint.addRecommendedMenu'), onSelect: () => setPicking(true) },
                 { label: translate('customAudits.menu.manage'), onSelect: () => setCustomView({ kind: 'list' }) },
                 {
                   label: showIgnored ? translate('auditsUi.menu.hideIgnored') : translate('auditsUi.menu.showIgnored', { count: view.ignoredCount }),
@@ -303,7 +324,7 @@ export default function AuditsPanel(props: AuditsPanelProps) {
           options={[
             ...AUDIT_FILTERS.map((value) => ({
               value,
-              label: `${translate(FILTER_LABELS[value])}${view.counts[value] > 0 ? `  ${view.counts[value]}` : ''}`,
+              label: `${translate(FILTER_LABELS[value])}${view.counts[value] + lintShown.counts[value] > 0 ? `  ${view.counts[value] + lintShown.counts[value]}` : ''}`,
               icon: <FilterIcon filter={value} />,
             })),
             // The project's own categories, named as its custom audits name them, after the built-in ones.
@@ -312,6 +333,8 @@ export default function AuditsPanel(props: AuditsPanelProps) {
               label: `${entry.name}${entry.count > 0 ? `  ${entry.count}` : ''}`,
               icon: <FilterIcon filter={entry.filter} />,
             })),
+            // The project's tools' own categories that no built-in one holds (code, best practices), while they report something.
+            ...lintCategoryOptions(lintShown, filter, translate),
           ]}
           onChange={(value) => {
             setFilter(value);
@@ -381,23 +404,43 @@ export default function AuditsPanel(props: AuditsPanelProps) {
               </button>
             </div>
           )}
-          {(ignoredView ? [] : rules).map((rule) => (
-            <RuleRow
-              onReview={(findings) => setReviewing(findings)}
-              key={rule.key}
-              rule={rule}
-              open={expanded.has(rule.key)}
-              onToggle={() => toggle(rule.key)}
-              leaving={leaving.has(auditRefKey(ruleRef(rule)))}
-              actions={actions}
-              panel={props}
-            />
-          ))}
-          {!ignoredView && rules.length === 0 && filter !== 'performance' && <EmptyState filtered={view.counts.all > 0} />}
-          {!ignoredView && rules.length === 0 && filter === 'performance' && <SpeedClear />}
+          {(ignoredView ? [] : byPriority(rules, lintShown)).map((entry) =>
+            entry.kind === 'builtin' ? (
+              <RuleRow
+                onReview={(findings) => setReviewing(findings)}
+                key={entry.rule.key}
+                rule={entry.rule}
+                open={expanded.has(entry.rule.key)}
+                onToggle={() => toggle(entry.rule.key)}
+                leaving={leaving.has(auditRefKey(ruleRef(entry.rule)))}
+                actions={actions}
+                panel={props}
+              />
+            ) : (
+              <LintRuleRow
+                key={entry.rule.key}
+                rule={entry.rule}
+                open={expanded.has(entry.rule.key)}
+                onToggle={() => toggle(entry.rule.key)}
+                actions={lintActions}
+              />
+            ),
+          )}
+          {!ignoredView && rules.length === 0 && lintShown.shownCount === 0 && filter !== 'performance' && (
+            <EmptyState filtered={view.counts.all + lintShown.counts.all > 0} />
+          )}
+          {!ignoredView && rules.length === 0 && lintShown.shownCount === 0 && filter === 'performance' && <SpeedClear />}
           {!ignoredView && (
             <div className="audits-list-end">
-              <AddAuditButton onPick={(preset) => setCustomView({ kind: 'new', preset })} />
+              <LintToolsSection
+                projectPath={props.project.path}
+                emptyCard="card"
+                onOpenFile={(file) => props.onReveal(file, undefined, undefined, { tag: 'file', line: 1 })}
+              />
+              <AddAuditButton
+                onPick={(preset) => setCustomView({ kind: 'new', preset })}
+                {...(recommendable ? { recommended: { label: translate('auditsUi.lint.addRecommendedMenu'), onSelect: () => setPicking(true) } } : {})}
+              />
               <TurnedOffGroup
                 projectPath={props.project.path}
                 audits={turnedOffAudits(state.ignores.value)}
@@ -410,6 +453,8 @@ export default function AuditsPanel(props: AuditsPanelProps) {
           )}
         </div>
       </ActiveRowContext.Provider>
+      {picking && <RecommendedPicker projectPath={props.project.path} onClose={() => setPicking(false)} />}
+      {lintChange.dialog}
       {customView !== undefined && (
         <CustomAuditDialog
           view={customView}
@@ -429,6 +474,53 @@ export default function AuditsPanel(props: AuditsPanelProps) {
       )}
     </div>
   );
+}
+
+/** One row of the list: a built-in or custom rule, or a rule of the project's own tools. */
+type ListedRule = { readonly kind: 'builtin'; readonly rule: ShownRule } | { readonly kind: 'lint'; readonly rule: LintRuleGroup };
+
+/** Stacki's rules and the tools' rules as one list, High first: under each priority, Stacki's own, then the tools'. */
+function byPriority(rules: readonly ShownRule[], lint: LintView): readonly ListedRule[] {
+  return AUDIT_PRIORITIES.flatMap((priority) => [
+    ...rules.filter((rule) => rule.priority === priority).map((rule) => ({ kind: 'builtin' as const, rule })),
+    ...lint.groups[priority].map((rule) => ({ kind: 'lint' as const, rule })),
+  ]);
+}
+
+/** The dropdown rows of the tools' categories no built-in one holds: listed while they report something, or while chosen. */
+function lintCategoryOptions(lint: LintView, filter: AuditFilter, translate: Translator) {
+  return LINT_ONLY_CATEGORIES.flatMap((category) => {
+    const value = LINT_ONLY_FILTERS[category];
+    const count = lint.lintCategories.find((entry) => entry.category === category)?.count ?? 0;
+    if (count === 0 && filter !== value) {
+      return [];
+    }
+    const name = translate(category === 'code' ? 'auditsUi.lint.category.code' : 'auditsUi.lint.category.bestPractices');
+    return [{ value, label: `${name}${count > 0 ? `  ${count}` : ''}`, icon: <FilterIcon filter={value} /> }];
+  });
+}
+
+/** What a lint rule's row does: go to a finding, open the tool's docs, turn the rule off (after its dry run), open Settings. */
+function useLintRowActions(props: AuditsPanelProps, change: ReturnType<typeof useLintChange>['change']): LintRowActions {
+  const translate = useTranslate();
+  return {
+    go: (finding) =>
+      void goToLintFinding(finding, {
+        projectPath: props.project.path,
+        onReveal: (file, path, prop, code) => props.onReveal(file, path, prop, code),
+        pages: () => props.measure().pages,
+      }),
+    openDocs: (url) => void openExternalURL(url).catch((error: unknown) => props.showToast(error instanceof Error ? error.message : String(error), 'error')),
+    turnOff: (rule) =>
+      void change({
+        operation: { kind: 'set-severity', tool: rule.tool, ruleId: rule.ruleId, severity: 'off' },
+        title: translate('auditsUi.lint.off.title', { title: rule.title }),
+        summary: translate('auditsUi.lint.off.summary', { tool: toolName(rule.tool) }),
+        applyLabel: translate('auditsUi.lint.off.apply'),
+        done: translate('auditsUi.lint.off.done', { title: rule.title }),
+      }),
+    configure: props.onConfigure,
+  };
 }
 
 export interface Actions {

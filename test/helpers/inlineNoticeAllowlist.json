@@ -579,6 +579,16 @@
       "file": "src/features/palette/InsertPreview.tsx",
       "pattern": "insert-surface-note-text",
       "reason": "The one short line of the same preview tile state, at the picture's height; its full reason is the tile's tooltip."
+    },
+    {
+      "file": "src/features/audits/lint/LintRuleRow.tsx",
+      "pattern": "<span className=\"audits-note-line\" data-tooltip={place ?? note}>",
+      "reason": "A lint finding row's own second line (its file and line, or what Lighthouse measured), drawn with the row as the built-in occurrence rows draw theirs; never appended."
+    },
+    {
+      "file": "src/features/audits/lint/LintToolSettings.tsx",
+      "pattern": "{shown.length === 0 && <p className=\"audits-note\">",
+      "reason": "The empty state of a tool's audit list in Settings (no audits yet, or none match the search), in place of the list, as the panel's empty line is."
     }
   ]
 }

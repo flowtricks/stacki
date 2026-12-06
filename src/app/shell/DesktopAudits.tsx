@@ -1,5 +1,5 @@
-// Desktop's side of the Audits panel: the runner that keeps the report current
-// (mounted with the shell, so findings are current when the panel opens),
+// Desktop's side of the Audits panel: the runners that keep the report and the
+// project's own lint tools' findings current (mounted with the shell, so findings are current when the panel opens),
 // the terminal dock registered as the agent-task handler until the AI
 // panel registers its own, and the panel's tab with what fixes and reveals
 // write through — the open page's own edit queue, and the page edit channels
@@ -16,6 +16,7 @@ import { editProjectPage, editProjectPageBatch } from '../../ipc/appBridge';
 import { nodeAtPath } from '../../editor/editorTree';
 import type { EditorNode } from '../../editor/pageView';
 import { useAuditRunner } from '../../features/audits/useAuditRunner';
+import { useLintAuditRunner } from '../../features/audits/lint/useLintAuditRunner';
 import { absolutePath, type FixDeps } from '../../features/audits/auditFixes';
 import { terminalAgentHandler } from '../../features/terminal/terminalAgent';
 import { AuditsPanel } from '../appPanels';
@@ -44,6 +45,12 @@ export function AuditsHost({ app }: { readonly app: ShellView }) {
       ? undefined
       : { path: app.currentPage.path, kind: app.currentPage.kind === 'component' ? ('component' as const) : ('page' as const) };
   useAuditRunner({ projectPath: app.project.path, scan: app.scan, open, pageState: app.pageState, devUrl: app.devStatus === 'on' ? app.devUrl : undefined });
+  // The project's own ESLint and Stylelint, on the same triggers (docs/lint-audits.md); Lighthouse CI only when asked.
+  useLintAuditRunner({
+    projectPath: app.project.path,
+    openPath: open?.path,
+    saved: app.pageState?.save.tag === 'clean' ? app.pageState.save.checksum : undefined,
+  });
   const role = useCurrentRole();
   const { setTermOpen } = app;
   useEffect(

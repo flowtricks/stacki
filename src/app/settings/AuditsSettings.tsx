@@ -1,4 +1,6 @@
-// Settings → Audits: which checks run and how loud, the design-token rules and
+// Settings → Audits, in tabs: "Stacki" (Stacki's own checks) and one per tool the project keeps its own audits in
+// (ESLint, Stylelint, Lighthouse CI: features/audits/lint/LintToolSettings.tsx, docs/lint-audits.md). The Stacki tab:
+// which checks run and how loud, the design-token rules and
 // the placeholder phrases (under Placeholders), kept in the project's tracked `.stacki/audits.json`
 // beside its ignored findings (shared/properties/auditIgnores.ts). It reads like
 // the Roles tab: collapsible sections with an "All" switch and a count, and rows
@@ -33,6 +35,11 @@ import { changeAuditIgnores, readAuditIgnores, type StoredIgnores } from '../../
 import { updateAuditState } from '../../features/audits/auditStore';
 import { useAuditText } from '../../features/audits/useAuditText';
 import { unitGroupText } from '../../features/audits/tokenActions';
+import { LINT_TOOLS, type LintTool } from '../../../shared/properties/lintAudits/lintAuditsTypes';
+import { lintToolStatus, useLintAuditsState } from '../../features/audits/lint/lintAuditsStore';
+import { LintToolSettings } from '../../features/audits/lint/LintToolSettings';
+import { toolName } from '../../features/audits/lint/lintText';
+import { SegmentedTabs } from '../../ui/SegmentedTabs';
 import '../../features/audits/audits.css';
 import './roles.css';
 
@@ -57,10 +64,46 @@ type State = { readonly kind: 'loading' } | { readonly kind: 'error'; readonly m
 
 const DEFAULT_SETTING: AuditCheckSetting = { enabled: true, priority: undefined };
 
+/** The tabs of Settings → Audits: Stacki's own checks, then each of the project's tools. */
+type AuditsTab = 'stacki' | LintTool;
+
 export function AuditsSettings({ projectPath }: { readonly projectPath: string }) {
   const translate = useTranslate();
   const role = useCurrentRole();
   const editable = can(role, 'settings:audits') || can(role, 'panel:audits');
+  const [tab, setTab] = useState<AuditsTab>('stacki');
+  const lint = useLintAuditsState();
+  const badge = (tool: LintTool): string | undefined => {
+    const count = lintToolStatus(lint, tool)?.audits.filter((audit) => audit.enabled).length ?? 0;
+    return count > 0 ? String(count) : undefined;
+  };
+  return (
+    <div className="audits-settings-tabs">
+      <SegmentedTabs<AuditsTab>
+        label={translate('settings.tab.audits')}
+        className={{ track: 'audits-settings-tabbar' }}
+        value={tab}
+        tabs={[
+          { value: 'stacki', label: translate('auditsUi.lint.settings.stacki') },
+          ...LINT_TOOLS.map((tool) => {
+            const count = badge(tool);
+            return { value: tool, label: toolName(tool), ...(count === undefined ? {} : { badge: count }) };
+          }),
+        ]}
+        onPick={setTab}
+      />
+      {tab === 'stacki' ? (
+        <StackiChecks projectPath={projectPath} editable={editable} />
+      ) : (
+        <LintToolSettings key={tab} projectPath={projectPath} tool={tab} editable={editable} />
+      )}
+    </div>
+  );
+}
+
+// Stacki's own checks: the sections by category, as they have always been.
+function StackiChecks({ projectPath, editable }: { readonly projectPath: string; readonly editable: boolean }) {
+  const translate = useTranslate();
   const [state, setState] = useState<State>({ kind: 'loading' });
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set(['accessibility']));
   const load = useCallback(() => {
