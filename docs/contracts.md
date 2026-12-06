@@ -3838,6 +3838,47 @@ turns it into `propsGesture` / `insertGesture` gestures, so it reaches disk as o
 requests (`src/features/audits/auditFixes.ts`). An agent hand-off is an `AgentTask`
 (`shared/properties/agentTask.ts`), bounded where it is built.
 
+## Lint audits
+
+The audits a project keeps in its own ESLint, Stylelint and Lighthouse CI (feature map: `docs/lint-audits.md`). Desktop
+only; Studio vendors the channel file, the types, the request parsers and their bounds because the shared IPC inventories
+import them.
+
+- **Contracts.** `shared/properties/lintAudits/`: `lintAuditsTypes.ts` (types and closed sets), `lintAuditsRequests.ts`
+  (request parsers), `lintAuditsReplies.ts` (reply parsers for the renderer's bridge), `lintToolOutput.ts` (parsers of
+  each tool's JSON), `lintRuleFacts.ts` (plugin, category, priority, severity spellings), `lintAuditIcon.ts` (the icon from
+  the words of a name), `lintRecommended.ts` (the one catalog), `lintRulePlan.ts` (what an operation writes, pure).
+  Bounds: `lintAuditsLimits.ts`.
+- **Channels** (`shared/ipc/lintAuditsChannels.ts`, `electron/handlers/lintAuditsHandlers.ts`), six, each naming the
+  open project (`projectPath`; `no-project` otherwise) and answering `LintResult<T>` (`{ ok: true, value }` or
+  `{ ok: false, error: { code, detail? } }`, codes `LINT_ERROR_CODES`):
+
+| Channel | Preload method | Request | Value |
+|---|---|---|---|
+| `lintAudits:status` | `lintAuditsStatus` | — | `LintAuditsStatus { revision, tools: [{ tool, setup, audits, recommended }] }` |
+| `lintAudits:run` | `runLintAudits` | `{ tool, scope: { kind: 'project' } \| { kind: 'file', file }, deadlineMs }` | `LintRun { tool, scope, runId, findings, fileCount, tookMs }` |
+| `lintAudits:cancel` | `cancelLintAudits` | `{ tool }` | `{ cancelled }` |
+| `lintAudits:plan` | `planLintAudits` | `{ revision, operation }` | `LintPlan { operation, revision, digest, changes, skipped, wiring?, install? }` |
+| `lintAudits:apply` | `applyLintAudits` | `{ revision, operation, plan, wiring?: 'approved' }` | `LintApplied { status, undo? }` |
+| `lintAudits:revert` | `revertLintAudits` | `{ token, direction: 'undo' \| 'redo' }` | `LintApplied` |
+
+- **Shapes.** `tool` is `eslint`, `stylelint` or `lighthouse`; severity `error`, `warning` or `off` (each tool's spelling
+  mapped). `setup.state` is `not-installed` (with `install`), `no-config`, `configured`, `needs-wiring` (with `wiring`),
+  `needs-chrome` or `config-error` (with `detail`). A `LintAudit` carries `ruleId`, `plugin?`, `severity`, `enabled`
+  (exactly `severity !== 'off'`), `options` (bounded JSON data, `core/boundary.ts` `data`), `source` (`data` with file and
+  format, `stacki`, or `code`), `category`, `icon` (one of the panel's custom-audit icons), `priority`, `title`,
+  `description?`, `docsUrl?` (http or https only), `fixable`, `recommendedId?`. A `LintFinding` carries `ruleId`,
+  `severity` (`error`/`warning`), `message`, `file?` (project-relative; never a path outside the project), 1-based
+  `line?`/`column?`/`endLine?`/`endColumn?`, `fixable`, and for Lighthouse `page?`, `selector?`, `snippet?`, `measured?`.
+  An operation is `add-recommended { ids }`, `set-severity { ruleId, severity }`, `set-options { ruleId, options }`,
+  `add-rule { ruleId, severity, options }`, `remove-rule { ruleId }` or `install { recommendedIds }`. Rule ids are one line
+  of visible text, not capped; files are project-relative and `/`-separated; a deadline is whole milliseconds from 1 s to
+  30 min; digests are sha-256 hex.
+- **Rules.** Findings and rules are not capped (AGENTS.md rule 11); a tool's output is parsed before use and a shape it
+  never prints is `output-invalid`. An apply recomputes the plan and runs only when the revision and the plan digest
+  match. A config written as code is changed only with `wiring: 'approved'`; a rule set in code is `set-in-code`; a
+  recommended rule the project already sets is `skipped` as `already-set`. An install runs only on apply.
+
 ## Stacki Apps
 
 `shared/properties/apps.ts` is the contract for installed apps: the bundle manifest

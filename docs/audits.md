@@ -4,6 +4,8 @@ What the Audits panel checks, what each setting changes, and when results refres
 setting or a refresh path changes. Audits only read the project; a fix button edits only what its gesture owns (one
 attribute, one token), never a selector or its scoping.
 
+The audits a project keeps in its own ESLint, Stylelint and Lighthouse CI are described in docs/lint-audits.md.
+
 ## Where findings come from
 
 | Source | What it reads | Code |
