@@ -56,6 +56,11 @@ test('operations: each kind with its fields; bad severities, ids and options are
   plan({ kind: 'remove-rule', tool: 'lighthouse', ruleId: 'categories:seo' });
   plan({ kind: 'install', tool: 'stylelint', recommendedIds: [] });
   plan({ kind: 'add-rule', tool: 'eslint', ruleId: 'curly', severity: 'warning', options: ['all'] });
+  plan({ kind: 'set-build-gate', tool: 'lighthouse', gate: 'off' });
+  assert.deepEqual(plan({ kind: 'set-build-gate', tool: 'eslint', gate: 'on' }), {
+    projectPath: '/site',
+    request: { revision: DIGEST, operation: { kind: 'set-build-gate', tool: 'eslint', gate: 'on' } },
+  });
   const bad: unknown[] = [
     { kind: 'add-recommended', tool: 'eslint', ids: [] },
     { kind: 'add-recommended', tool: 'eslint', ids: ['Image Alt'] },
@@ -69,6 +74,10 @@ test('operations: each kind with its fields; bad severities, ids and options are
     { kind: 'set-options', tool: 'eslint', ruleId: 'curly', options: 'all' },
     { kind: 'rename-rule', tool: 'eslint', ruleId: 'curly' },
     { kind: 'remove-rule', tool: 'sonar', ruleId: 'curly' },
+    { kind: 'set-build-gate', tool: 'eslint', gate: true },
+    { kind: 'set-build-gate', tool: 'eslint', gate: 'partly' },
+    { kind: 'set-build-gate', tool: 'eslint' },
+    { kind: 'set-build-gate', tool: 'prettier', gate: 'on' },
   ];
   for (const operation of bad) {
     assert.throws(() => plan(operation), JSON.stringify(operation));
@@ -189,6 +198,19 @@ const STATUS = {
       recommended: [],
     },
   ],
+  build: {
+    manager: 'pnpm',
+    gates: {
+      eslint: { state: 'on', script: 'lint', removable: true },
+      stylelint: {
+        state: 'manual',
+        reason: 'complex-build',
+        script: { name: 'lint:css', command: 'stylelint "**/*.{css,astro}"', exists: false },
+        run: 'pnpm run lint:css',
+      },
+      lighthouse: { state: 'unavailable', reason: 'not-installed' },
+    },
+  },
 };
 
 test('status, findings, runs, plans and applied writes read back; each corrupt field throws', () => {
@@ -233,6 +255,56 @@ test('status, findings, runs, plans and applied writes read back; each corrupt f
   assert.throws(() => parseLintPlan({ ...planReply, skipped: [{ ruleId: 'x', reason: 'replaced', severity: 'error' }] }));
   assert.deepEqual(parseLintApplied({ status: STATUS }), { status: STATUS });
   assert.throws(() => parseLintApplied({ status: STATUS, undo: 'nope nope' }));
+});
+
+test('the build step: every state reads back; unknown states, reasons, managers and multi-line commands throw', () => {
+  const states: readonly unknown[] = [
+    { state: 'on', removable: false },
+    { state: 'on', script: 'prebuild', removable: false },
+    { state: 'off' },
+    { state: 'partly', reason: 'script-missing', script: 'lint' },
+    { state: 'partly', reason: 'pre-script-skipped', script: 'prebuild' },
+    { state: 'manual', reason: 'no-build', script: { name: 'lint', command: 'eslint .', exists: true }, run: 'yarn lint' },
+    { state: 'unavailable', reason: 'no-package-json' },
+  ];
+  for (const gate of states) {
+    const status = { ...STATUS, build: { ...STATUS.build, gates: { ...STATUS.build.gates, eslint: gate } } };
+    assert.deepEqual(parseLintAuditsStatus(status), status);
+  }
+  const bad: readonly unknown[] = [
+    { state: 'maybe' },
+    { state: 'on' },
+    { state: 'on', script: '', removable: true },
+    { state: 'partly', reason: 'gone', script: 'lint' },
+    { state: 'manual', reason: 'no-build', script: { name: 'lint', command: 'eslint .\nrm -rf /', exists: false }, run: 'npm run lint' },
+    { state: 'manual', reason: 'no-build', script: { name: 'lint', command: 'eslint .', exists: false }, run: '' },
+    { state: 'unavailable', reason: 'busy' },
+  ];
+  for (const gate of bad) {
+    assert.throws(() => parseLintAuditsStatus({ ...STATUS, build: { ...STATUS.build, gates: { ...STATUS.build.gates, eslint: gate } } }), JSON.stringify(gate));
+  }
+  assert.throws(() => parseLintAuditsStatus({ ...STATUS, build: { ...STATUS.build, manager: 'deno' } }));
+  assert.throws(() => parseLintAuditsStatus({ ...STATUS, build: { manager: 'npm', gates: { eslint: { state: 'off' } } } }), 'every tool has a gate');
+  assert.throws(() => parseLintAuditsStatus({ revision: STATUS.revision, tools: STATUS.tools }), 'a status says what the build runs');
+  const offPlan = {
+    operation: { kind: 'set-build-gate', tool: 'eslint', gate: 'off' },
+    revision: DIGEST,
+    digest: DIGEST,
+    changes: [
+      {
+        file: 'package.json',
+        line: 6,
+        removed: ['    "build": "npm run lint && astro build"'],
+        added: ['    "build": "astro build"'],
+        more: 0,
+        created: false,
+      },
+    ],
+    skipped: [],
+    kept: [{ script: 'lint', reason: 'changed' }],
+  };
+  assert.deepEqual(parseLintPlan(offPlan), offPlan);
+  assert.throws(() => parseLintPlan({ ...offPlan, kept: [{ script: 'lint', reason: 'liked' }] }));
 });
 
 test('a reply is ok with a value, or an error with a known code', () => {

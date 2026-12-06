@@ -219,7 +219,10 @@ export function chosenSeverity(choices: LintSeverityChoices | undefined, id: str
 }
 
 /** Plans one operation (not `install`, which writes no config). */
-export function planRuleOperation(model: LintConfigModel, operation: Exclude<LintOperation, { kind: 'install' }>): Result<LintRulePlan, LintError> {
+export function planRuleOperation(
+  model: LintConfigModel,
+  operation: Exclude<LintOperation, { kind: 'install' | 'set-build-gate' }>,
+): Result<LintRulePlan, LintError> {
   if (operation.tool !== model.tool) {
     return err({ code: 'unsupported', detail: operation.tool });
   }

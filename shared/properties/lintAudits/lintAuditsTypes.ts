@@ -133,7 +133,7 @@ export interface LintPackage {
 
 /** What an install would do; the panel shows it and asks before `install` runs. */
 export interface LintInstallPlan {
-  readonly manager: 'npm' | 'pnpm' | 'yarn' | 'bun';
+  readonly manager: LintPackageManager;
   readonly section: 'devDependencies';
   /** Only the packages the project does not have yet; empty when nothing needs installing. */
   readonly packages: readonly LintPackage[];
@@ -202,6 +202,44 @@ export interface LintAuditsStatus {
   /** A digest of every config file read; a plan or apply made against another revision is refused `changed`. */
   readonly revision: string;
   readonly tools: readonly LintToolStatus[];
+  /** Whether the project's own `build` script runs each tool, so an audit set to Error stops a build (docs/lint-audits.md). */
+  readonly build: LintBuildStatus;
+}
+
+/** The package managers whose script runner a build chain names: `npm run`, `pnpm run`, `yarn`, `bun run`. */
+export const LINT_PACKAGE_MANAGERS = ['npm', 'pnpm', 'yarn', 'bun'] as const;
+export type LintPackageManager = (typeof LINT_PACKAGE_MANAGERS)[number];
+
+/**
+ * Whether a tool runs when the site builds (ESLint, Stylelint), or has a script of its own a CI can run (Lighthouse CI,
+ * which needs a built site, a server and a Chrome, so it is never chained into `build`).
+ *
+ * - `on`: `script` is the package.json script that runs the tool (absent when `build` runs the tool's command itself);
+ *   `removable` says Stacki can take it out again without touching anything else (else the person changes it).
+ * - `off`: nothing runs it; turning it on is planned like any change.
+ * - `partly`: the build names the tool's script but that script is missing (`script-missing`), or only `prebuild`
+ *   runs it and the package manager skips pre scripts (`pre-script-skipped`: pnpm, Yarn 2+, Bun).
+ * - `manual`: `build` is missing or not a plain command line Stacki can extend safely; the person adds `run` first
+ *   in `build`, and the script when `script.exists` is false.
+ * - `unavailable`: the tool is not set up yet (the setup row's step comes first), or the project has no package.json.
+ */
+export type LintBuildGate =
+  | { readonly state: 'on'; readonly script?: string; readonly removable: boolean }
+  | { readonly state: 'off' }
+  | { readonly state: 'partly'; readonly reason: 'script-missing' | 'pre-script-skipped'; readonly script: string }
+  | {
+      readonly state: 'manual';
+      readonly reason: 'no-build' | 'complex-build';
+      readonly script: { readonly name: string; readonly command: string; readonly exists: boolean };
+      /** What `build` runs first, as the person would type it: `npm run lint`. */
+      readonly run: string;
+    }
+  | { readonly state: 'unavailable'; readonly reason: 'not-installed' | 'no-config' | 'config-error' | 'no-package-json' };
+export type LintBuildGateState = LintBuildGate['state'];
+
+export interface LintBuildStatus {
+  readonly manager: LintPackageManager;
+  readonly gates: Readonly<Record<LintTool, LintBuildGate>>;
 }
 
 /** Which files a run reads. */
@@ -232,7 +270,9 @@ export type LintOperation =
       readonly options: readonly Data[];
     }
   | { readonly kind: 'remove-rule'; readonly tool: LintTool; readonly ruleId: string }
-  | { readonly kind: 'install'; readonly tool: LintTool; readonly recommendedIds: readonly string[] };
+  | { readonly kind: 'install'; readonly tool: LintTool; readonly recommendedIds: readonly string[] }
+  /** Runs the tool when the site builds (ESLint, Stylelint) or adds its CI script (Lighthouse CI), or takes that out again. */
+  | { readonly kind: 'set-build-gate'; readonly tool: LintTool; readonly gate: 'on' | 'off' };
 export type LintOperationKind = LintOperation['kind'];
 
 /** What one file would look like after a plan: the lines it takes out and puts in (ChangePreview's shape). */
@@ -266,6 +306,14 @@ export interface LintPlan {
   readonly wiring?: LintWiring;
   /** For `install`: what the package manager would add. */
   readonly install?: LintInstallPlan;
+  /** For `set-build-gate` off: scripts Stacki added that it leaves, because they were changed since or are still used. */
+  readonly kept?: readonly LintKeptScript[];
+}
+
+/** A script Stacki added that turning the build step off leaves in place, and why. */
+export interface LintKeptScript {
+  readonly script: string;
+  readonly reason: 'changed' | 'used';
 }
 
 export const LINT_ERROR_CODES = [

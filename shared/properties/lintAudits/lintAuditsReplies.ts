@@ -5,6 +5,7 @@ import { boolean, count, data, definedFields, list, record, text, type Data } fr
 import { err, ok } from '../../core/result';
 import {
   LINT_AUDIT_ICONS,
+  LINT_PACKAGE_MANAGERS,
   LINT_CATEGORIES,
   LINT_DATA_FORMATS,
   LINT_ERROR_CODES,
@@ -13,11 +14,14 @@ import {
   type LintApplied,
   type LintAudit,
   type LintAuditsStatus,
+  type LintBuildGate,
+  type LintBuildStatus,
   type LintError,
   type LintFileChange,
   type LintFinding,
   type LintFindingSeverity,
   type LintInstallPlan,
+  type LintKeptScript,
   type LintPackage,
   type LintPlan,
   type LintRecommendedState,
@@ -46,7 +50,7 @@ const icon = oneOf(LINT_AUDIT_ICONS, 'icon');
 const priority = oneOf(LINT_PRIORITIES, 'priority');
 const dataFormat = oneOf(LINT_DATA_FORMATS, 'config format');
 const errorCode = oneOf(LINT_ERROR_CODES, 'error code');
-const manager = oneOf(['npm', 'pnpm', 'yarn', 'bun'] as const, 'package manager');
+const manager = oneOf(LINT_PACKAGE_MANAGERS, 'package manager');
 
 function findingSeverity(input: unknown): LintFindingSeverity {
   const severity = oneOf(LINT_SEVERITIES, 'severity')(input);
@@ -241,9 +245,79 @@ function toolStatus(input: unknown): LintToolStatus {
   };
 }
 
+/** A package.json script's name: one line of visible text. */
+function scriptName(input: unknown): string {
+  const value = text(input);
+  if (value.length === 0) {
+    throw new Error('Lint audits: a script has a name');
+  }
+  if (/[\u0000-\u001f\u007f]/.test(value)) {
+    throw new Error('Lint audits: a script name is one line');
+  }
+  return value;
+}
+
+/** A command line as package.json holds it: one line. */
+function commandLine(input: unknown): string {
+  const value = text(input);
+  if (value.length === 0) {
+    throw new Error('Lint audits: a command is not empty');
+  }
+  if (/[\n\r\u0000]/.test(value)) {
+    throw new Error('Lint audits: a command is one line');
+  }
+  return value;
+}
+
+function buildGate(input: unknown): LintBuildGate {
+  const value = record(input);
+  switch (value['state']) {
+    case 'on':
+      return { state: 'on', ...definedFields({ script: optionalOf(scriptName)(value['script']) }), removable: boolean(value['removable']) };
+    case 'off':
+      return { state: 'off' };
+    case 'partly':
+      return {
+        state: 'partly',
+        reason: oneOf(['script-missing', 'pre-script-skipped'] as const, 'partly reason')(value['reason']),
+        script: scriptName(value['script']),
+      };
+    case 'manual': {
+      const script = record(value['script']);
+      return {
+        state: 'manual',
+        reason: oneOf(['no-build', 'complex-build'] as const, 'manual reason')(value['reason']),
+        script: { name: scriptName(script['name']), command: commandLine(script['command']), exists: boolean(script['exists']) },
+        run: commandLine(value['run']),
+      };
+    }
+    case 'unavailable':
+      return {
+        state: 'unavailable',
+        reason: oneOf(['not-installed', 'no-config', 'config-error', 'no-package-json'] as const, 'unavailable reason')(value['reason']),
+      };
+    default:
+      throw new Error('Lint audits: unknown build step state');
+  }
+}
+
+export function parseLintBuildStatus(input: unknown): LintBuildStatus {
+  const value = record(input);
+  const gates = record(value['gates']);
+  return {
+    manager: manager(value['manager']),
+    gates: { eslint: buildGate(gates['eslint']), stylelint: buildGate(gates['stylelint']), lighthouse: buildGate(gates['lighthouse']) },
+  };
+}
+
 export function parseLintAuditsStatus(input: unknown): LintAuditsStatus {
   const value = record(input);
-  return { revision: digestText(value['revision']), tools: list(toolStatus)(value['tools']) };
+  return { revision: digestText(value['revision']), tools: list(toolStatus)(value['tools']), build: parseLintBuildStatus(value['build']) };
+}
+
+function keptScript(input: unknown): LintKeptScript {
+  const value = record(input);
+  return { script: scriptName(value['script']), reason: oneOf(['changed', 'used'] as const, 'kept reason')(value['reason']) };
 }
 
 export function parseLintRun(input: unknown): LintRun {
@@ -291,7 +365,11 @@ export function parseLintPlan(input: unknown): LintPlan {
     digest: digestText(value['digest']),
     changes: list(fileChange)(value['changes']),
     skipped: list(skipped)(value['skipped']),
-    ...definedFields({ wiring: optionalOf(wiring)(value['wiring']), install: optionalOf(installPlan)(value['install']) }),
+    ...definedFields({
+      wiring: optionalOf(wiring)(value['wiring']),
+      install: optionalOf(installPlan)(value['install']),
+      kept: optionalOf(list(keptScript))(value['kept']),
+    }),
   };
 }
 

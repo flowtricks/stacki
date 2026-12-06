@@ -259,6 +259,12 @@ const FINDINGS = {
 
 // ----- the fake main -----
 
+/** What the build runs: nothing yet, for every status these tests use (BuildGateSection has its own suite). */
+const withBuild = (status) =>
+  status.build === undefined
+    ? { ...status, build: { manager: 'npm', gates: { eslint: { state: 'off' }, stylelint: { state: 'off' }, lighthouse: { state: 'off' } } } }
+    : status;
+
 const main = {
   status: unsetStatus(),
   calls: [],
@@ -296,7 +302,7 @@ window.avb = new Proxy(
   {
     lintAuditsStatus: async () => {
       main.calls.push(['status']);
-      return { ok: true, value: main.status };
+      return { ok: true, value: withBuild(main.status) };
     },
     runLintAudits: async ({ request }) => {
       main.calls.push(['run', request.tool, request.scope.kind]);
@@ -315,12 +321,12 @@ window.avb = new Proxy(
       undoCount += 1;
       return {
         ok: true,
-        value: { status: main.status, ...(request.operation.kind === 'install' ? {} : { undo: `abcdef${String(undoCount).padStart(2, '0')}` }) },
+        value: { status: withBuild(main.status), ...(request.operation.kind === 'install' ? {} : { undo: `abcdef${String(undoCount).padStart(2, '0')}` }) },
       };
     },
     revertLintAudits: async ({ request }) => {
       main.calls.push(['revert', request.token, request.direction]);
-      return { ok: true, value: { status: main.status, undo: request.token } };
+      return { ok: true, value: { status: withBuild(main.status), undo: request.token } };
     },
     openExternal: async (url) => {
       main.calls.push(['external', url]);

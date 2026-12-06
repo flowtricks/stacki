@@ -29,11 +29,14 @@ import {
   type LintRecommendedState,
   type LintResult,
   type LintRun,
+  type LintSetupState,
+  type LintTool,
   type LintToolSetup,
   type LintToolStatus,
   type LintWiring,
 } from '../../../shared/properties/lintAudits/lintAuditsTypes';
 import { chooseLintAuditIcon } from '../../../shared/properties/lintAudits/lintAuditIcon';
+import { buildGates, LINT_BUILD_RECORD_FILE } from '../../../shared/properties/lintAudits/lintBuildGate';
 import { packagesFor, RECOMMENDED_AUDITS, recommendedAudit, type RecommendedAudit } from '../../../shared/properties/lintAudits/lintRecommended';
 import { LINT_MANAGED_FILES, placementOf, planRuleOperation, type LintDataEdit, type LintRulePlan } from '../../../shared/properties/lintAudits/lintRulePlan';
 import {
@@ -47,6 +50,8 @@ import type { LintDataFormat } from '../../../shared/properties/lintAudits/lintA
 import { previewOf } from '../../../shared/properties/siteSettings/changePreview';
 import { applyTextStep, revertTextStep, TextUndoStore, type TextChange, type TextFilePort } from '../changeSteps/textSteps';
 import type { CommandRunner } from '../packages/packageInstaller';
+import { packageManagerOf } from '../packageManager';
+import { buildGateChanges, buildGateInput } from './lintBuildGateFiles';
 import { chromeInstalled, detectTool, installedVersion, type ToolDetection } from './lintDetect';
 import { lintInstallPlan, runLintInstall } from './lintInstall';
 import { complaintOf, runToolProcess, type ToolProcessOutcome } from './lintProcess';
@@ -105,7 +110,10 @@ export class LintAuditsService {
 
   /** A digest of every file whose change would change a plan: each tool's config, Stacki's files and package.json. */
   private revisionOf(root: string, detections: readonly ToolDetection[]): string {
-    const parts: string[] = [`package.json\n${readOptional(root, 'package.json') ?? ''}`];
+    const parts: string[] = [
+      `package.json\n${readOptional(root, 'package.json') ?? ''}`,
+      `${LINT_BUILD_RECORD_FILE}\n${readOptional(root, LINT_BUILD_RECORD_FILE) ?? '\u0000missing'}`,
+    ];
     for (const detection of detections) {
       const files = [
         detection.config?.file,
@@ -131,7 +139,10 @@ export class LintAuditsService {
     for (const detection of detections) {
       tools.push(await this.toolStatus(root, detection));
     }
-    return ok({ revision: this.revisionOf(root, detections), tools });
+    const setup = setupStates(tools.map((entry) => ({ tool: entry.tool, state: entry.setup.state })));
+    const manager = packageManagerOf(root, this.host.homePath).manager;
+    const build = { manager, gates: buildGates(buildGateInput(root, manager, setup)) };
+    return ok({ revision: this.revisionOf(root, detections), tools, build });
   }
 
   private async toolStatus(root: string, detection: ToolDetection): Promise<LintToolStatus> {
@@ -394,6 +405,9 @@ export class LintAuditsService {
       return ok({ plan: { operation, revision, digest, changes: [], skipped: [], install }, changes: [], wiringChange: undefined, install });
     }
     const reading = await readTool(root, detection, this.runNode, new AbortController().signal);
+    if (operation.kind === 'set-build-gate') {
+      return this.prepareBuildGate(root, revision, operation, detections, this.setupOf(root, detection, reading).state);
+    }
     if (!reading.ok) {
       return reading;
     }
@@ -419,6 +433,46 @@ export class LintAuditsService {
       },
       changes: changes.value,
       wiringChange: wiring?.change,
+      install: undefined,
+    });
+  }
+
+  /**
+   * Turning a tool's build step on or off: package.json's scripts and Stacki's record, as one step. The other tools'
+   * setup comes from their files alone (the one the operation names was read): their state only decides their own gate.
+   */
+  private prepareBuildGate(
+    root: string,
+    revision: string,
+    operation: Extract<LintPlanRequest['operation'], { kind: 'set-build-gate' }>,
+    detections: readonly ToolDetection[],
+    toolState: LintSetupState,
+  ): LintResult<Prepared> {
+    const setup = setupStates(
+      detections.map((detection) => ({
+        tool: detection.tool,
+        state:
+          detection.tool === operation.tool
+            ? toolState
+            : detection.installed === undefined
+              ? 'not-installed'
+              : detection.config === undefined
+                ? 'no-config'
+                : 'configured',
+      })),
+    );
+    const manager = packageManagerOf(root, this.host.homePath).manager;
+    const planned = buildGateChanges(root, buildGateInput(root, manager, setup), operation.tool, operation.gate, this.host.editData);
+    if (!planned.ok) {
+      return planned;
+    }
+    const { changes, kept } = planned.value;
+    const previews: LintFileChange[] = changes.map((change) => previewOf(change.file, change.before, change.after ?? ''));
+    const digest = sha256(JSON.stringify({ operation, revision, changes }));
+    return ok({
+      plan: { operation, revision, digest, changes: previews, skipped: [], ...(kept.length === 0 ? {} : { kept }) },
+      changes,
+      wiringChange: undefined,
       install: undefined,
     });
   }
@@ -534,4 +588,14 @@ function jsonOf(text: string): unknown {
   } catch {
     return undefined;
   }
+}
+
+/** Each tool's setup state by tool; every tool is named once. */
+function setupStates(entries: readonly { readonly tool: LintTool; readonly state: LintSetupState }[]): Readonly<Record<LintTool, LintSetupState>> {
+  const stateOf = (tool: LintTool): LintSetupState => {
+    const found = entries.find((entry) => entry.tool === tool);
+    assert(found !== undefined, 'setupStates: every tool has a state');
+    return found.state;
+  };
+  return { eslint: stateOf('eslint'), stylelint: stateOf('stylelint'), lighthouse: stateOf('lighthouse') };
 }

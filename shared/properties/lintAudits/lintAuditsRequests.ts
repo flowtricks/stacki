@@ -194,6 +194,13 @@ export function parseLintOperation(input: unknown): LintOperation {
       return { kind, tool, ruleId: parseLintRuleId(value['ruleId']) };
     case 'install':
       return { kind, tool, recommendedIds: recommendedIds(value['recommendedIds']) };
+    case 'set-build-gate': {
+      const gate = value['gate'];
+      if (gate !== 'on' && gate !== 'off') {
+        throw new Error('Lint audits: the build step is turned on or off');
+      }
+      return { kind, tool, gate };
+    }
     default:
       throw new Error('Lint audits: unknown operation');
   }
