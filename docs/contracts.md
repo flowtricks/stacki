@@ -4008,7 +4008,18 @@ the component a selected copy renders with every field bound to what the tag pas
 `<Block {...(props as any)} />` binds `eyebrow` to the chip `props.eyebrow`, an object the item holds as its fields'
 chips (`{ label: props.button.label }`), an attribute the tag writes as written. A value given over a chip is written
 through `cms:read`/`cms:write` at the item's pointer (`dataWithPointer`), field by field for an object, never into the
-page's markup; another binding or code is refused with a toast.
+page's markup; another binding or code is refused with a toast. `dataWithPointer` with an undefined value deletes the
+object key, so a cleared field (Reset) removes the key and the component's default applies again.
+
+Each bound field also says what the item's data holds for it (`src/app/shell/dynamicFieldStates.ts`), drawn through
+the field extras (`propFieldExtras.ts` `unset`, `reset`, `lockedReason`, `chipFacts`): a key the item holds is the
+normal chip, a declared prop it leaves out is a dimmed chip noted "Not set" (with the component's default), a required
+one missing takes the warning tint, and an item with no data file under `src/` (a Markdown entry) is locked with the
+reason. An object the item holds is bound with the fields the component declares for it, present or not. The chips'
+facts travel as the `data-chip-facts` attribute on the field (`src/ui/chipKind/chipHostFacts.ts`): per chip path, its
+kind (the declared prop's first, then the value's, else `unknown`), the value for the tooltip, and the Not set state
+and note; the window's chip watcher reads them before its own resolver and writes `data-chip-state`/`data-chip-note`
+on the chip. CMS keys the component does not declare stay hidden.
 
 ## Attributes props (`ScanComponent.extendsTag`)
 

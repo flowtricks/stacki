@@ -113,10 +113,12 @@ export function useChipKindRegion(root: HTMLElement | undefined, resolver: ChipR
   const translate = useTranslate();
   const place = useMemo(
     () =>
-      (chip: HTMLElement): ChipTip => ({
-        anchor: tooltipAnchor(chip.getBoundingClientRect()),
-        words: chipKindWords(chipFactsOf(chip, resolver).value, translate),
-      }),
+      (chip: HTMLElement): ChipTip => {
+        const facts = chipFactsOf(chip, resolver);
+        const kind = chipKindWords(facts.value, translate);
+        // A host that holds the value says what it is now ("Text · Build pages"), or why there is none.
+        return { anchor: tooltipAnchor(chip.getBoundingClientRect()), words: facts.tip === undefined ? kind : `${kind} · ${facts.tip}` };
+      },
     [resolver, translate],
   );
   const tip = useDelayedPlacement(place);

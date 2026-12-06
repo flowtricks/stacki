@@ -107,16 +107,17 @@ function isRecord(value: Data): value is { readonly [key: string]: Data } {
  * The binding a value at `path` is shown as: an object the item holds as its fields (`{ label: props.button.label }`),
  * each bound the same way, anything else the path itself. A key no object literal can name plainly keeps the object one
  * chip. The walk visits each value of the item once, so it ends within the item's own size; an object nested deeper
- * than a page tree can nest is shown as one chip rather than refused.
+ * than a page tree can nest is shown as one chip rather than refused. `declared` names the fields the component declares
+ * for the object: one the item leaves out is still a chip, so it can be given (dynamicFieldStates.ts shows it Not set).
  */
-export function bindingText(value: Data, path: string, depth = 0): string {
+export function bindingText(value: Data, path: string, depth = 0, declared: readonly string[] = []): string {
   if (depth > LIMITS.treeDepthMax) {
     return path;
   }
   if (!isRecord(value)) {
     return path;
   }
-  const keys = Object.keys(value);
+  const keys = [...Object.keys(value), ...declared.filter((key) => !Object.hasOwn(value, key))];
   if (keys.length === 0) {
     return path;
   }
@@ -139,6 +140,8 @@ export function boundAttrs(
   copy: DynamicCopy,
   tag: { readonly props?: Readonly<Record<string, Attr>> | undefined; readonly attrOrder?: readonly string[] | undefined },
   fieldNames: readonly string[],
+  /** The fields the component declares for each object prop, by prop name. */
+  members: ReadonlyMap<string, readonly string[]> = new Map(),
 ): Readonly<Record<string, Attr>> {
   const spread = spreadSourceOf(tag.props, tag.attrOrder);
   const values = new Map(copy.props.map((prop) => [prop.name, prop.value]));
@@ -153,7 +156,7 @@ export function boundAttrs(
     if (written !== undefined && written.type !== 'spread' && values.has(name)) {
       attrs[name] = written;
     } else {
-      attrs[name] = { type: 'expr', value: bindingText(values.get(name), memberPath(spread, name)) };
+      attrs[name] = { type: 'expr', value: bindingText(values.get(name), memberPath(spread, name), 0, members.get(name)) };
     }
   }
   assert(Object.keys(attrs).length <= names.length, 'boundAttrs: one attribute per prop');

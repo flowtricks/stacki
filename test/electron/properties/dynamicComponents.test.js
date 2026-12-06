@@ -480,6 +480,12 @@ test('a pointer reads and writes the value it names, and never invents container
   assert.equal(dataWithPointer(data, ['sections', 9, 'title'], 'x'), undefined);
   assert.equal(dataWithPointer(data, ['sections', 0, 'deep', 'title'], 'x'), undefined);
   assert.equal(dataWithPointer(data, ['sections', 'zero'], 'x'), undefined);
+  // Writing nothing into an object deletes the key, so the component's default applies again; never an empty value.
+  const cleared = dataWithPointer({ sections: [{ title: 'A', theme: 'light', body: 'b' }] }, ['sections', 0, 'theme'], undefined);
+  assert.deepEqual(cleared, { sections: [{ title: 'A', body: 'b' }] });
+  assert.equal(Object.hasOwn(cleared.sections[0], 'theme'), false);
+  assert.deepEqual(Object.keys(cleared.sections[0]), ['title', 'body'], 'the other keys keep their order');
+  assert.deepEqual(dataWithPointer(data, ['sections', 0, 'absent'], undefined), data, 'clearing an absent key changes nothing');
 });
 
 test('the wire parser refuses a reply that breaks the contract', () => {

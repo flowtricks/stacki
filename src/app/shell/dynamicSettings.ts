@@ -23,6 +23,8 @@ import type { ScanComponent } from '../../../shared/properties/projectScan';
 import type { PropValues } from '../../features/props/propRules';
 import { scannedComponentOf, selectedDynamicCopy } from './dynamicBlocks';
 import { boundAttrs, dataEditsOf, type DataEdit } from './dynamicBindings';
+import { dynamicFieldStates, type DynamicFieldState } from './dynamicFieldStates';
+import type { PropFieldExtra, PropFieldExtras } from '../../features/props/propFieldExtras';
 
 // Long enough for a run of keystrokes; short enough that the canvas follows the typing.
 const WRITE_DELAY_MS = 300;
@@ -33,6 +35,8 @@ export interface DynamicSettings {
   readonly component: ScanComponent;
   readonly onSetProp: SetProp;
   readonly onSetProps: (nodeId: string, patch: PropValues) => void;
+  /** Each field's state in the item's data (dynamicFieldStates.ts), as the field extras the panel reads. */
+  readonly extras: PropFieldExtras;
 }
 
 export function useDynamicSettings(app: ShellView, translate: Translator): DynamicSettings | undefined {
@@ -64,11 +68,19 @@ export function useDynamicSettings(app: ShellView, translate: Translator): Dynam
     if (shown === undefined) {
       return undefined;
     }
+    const schema = component.schema ?? [];
+    const members = new Map(
+      schema.flatMap((field) =>
+        field.shape === undefined || field.shapeIsList === true ? [] : [[field.name, field.shape.map((member) => member.name)] as const],
+      ),
+    );
     const attrs = boundAttrs(
       copy,
       shown.tag,
-      (component.schema ?? []).map((field) => field.name),
+      schema.map((field) => field.name),
+      members,
     );
+    const states = dynamicFieldStates(copy, shown.tag, schema, translate);
     const node: EditorNode = { ...shown.node, props: attrs, attrOrder: Object.keys(attrs) };
     const setProp: SetProp = (name, value, immediate) => {
       const bound = attrs[name];
@@ -93,6 +105,7 @@ export function useDynamicSettings(app: ShellView, translate: Translator): Dynam
     return {
       node,
       component,
+      extras: (name: string) => fieldExtraOf(states.get(name), translate, () => setProp(name, undefined, true)),
       onSetProp: setProp,
       onSetProps: (_nodeId: string, patch: PropValues) => {
         for (const [name, value] of Object.entries(patch)) {
@@ -100,7 +113,23 @@ export function useDynamicSettings(app: ShellView, translate: Translator): Dynam
         }
       },
     };
-  }, [app, selected, component, copyKey, write]);
+  }, [app, selected, component, copyKey, write, translate]);
+}
+
+/**
+ * A field's state as the panel's extras: a key the item holds clears by deleting it (`reset`), one it leaves out is
+ * unset, and an item that cannot be written is locked with the reason. Every field carries its chips' facts.
+ */
+export function fieldExtraOf(state: DynamicFieldState | undefined, translate: Translator, clear: () => void): PropFieldExtra | undefined {
+  if (state === undefined) {
+    return undefined;
+  }
+  const facts = { chipFacts: state.chipFacts };
+  const presence = state.presence.kind === 'present' ? { reset: clear } : { unset: true };
+  if (state.writable) {
+    return { ...facts, ...presence };
+  }
+  return { ...facts, ...(state.presence.kind === 'present' ? {} : { unset: true }), lockedReason: translate('props.dynamic.readOnly') };
 }
 
 // The selected tag's node, shown as the component it renders: a component's fields, never the tag's spread and class.

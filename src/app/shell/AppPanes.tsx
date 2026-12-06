@@ -658,7 +658,7 @@ export function RightPanel({ app }: { readonly app: ShellView }) {
           </div>
         )}
         <PropPreviewContext.Provider value={propPreview}>
-          <PropFieldExtrasContext.Provider value={canvasInstance === undefined ? undefined : canvasInstance.extras}>
+          <PropFieldExtrasContext.Provider value={canvasInstance === undefined ? dynamic?.extras : canvasInstance.extras}>
             <RenderProbe name="SettingsPanel">
               <PanelBoundary name="The Settings panel" label={translate('shell.rightTabs.settingsPanel')} resetKey={app.selectedId}>
                 <MemoPropsPanel {...settingsOf(settingsApp, translate, canvasInstance, dynamic)} />

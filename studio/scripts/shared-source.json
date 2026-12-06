@@ -479,6 +479,7 @@
     "src/features/props/spread/useSpreadReading.ts",
     "src/ui/chipKind/ChipKinds.tsx",
     "src/ui/chipKind/chipExpression.ts",
+    "src/ui/chipKind/chipHostFacts.ts",
     "src/ui/chipKind/chipIcons.tsx",
     "src/ui/chipKind/chipKind.ts",
     "src/ui/chipKind/chipKindDecorator.ts",

@@ -19,11 +19,14 @@ import { CHIP_KINDS, CHIP_KIND_LIMITS, type ChipKind, type ChipValue } from './c
 
 export { CHIP_KINDS, CHIP_KIND_LIMITS, type ChipKind, type ChipValue } from './chipKindTypes';
 
-export type ChipSource = 'scan' | 'sample' | 'expected' | 'none';
+/** `host`: the field around the chip says what it holds (chipHostFacts.ts); the rest are the resolver's own. */
+export type ChipSource = 'host' | 'scan' | 'sample' | 'expected' | 'none';
 
 export interface ChipFacts {
   readonly value: ChipValue;
   readonly source: ChipSource;
+  /** What the value is now, when the host knows it: the tooltip adds it after the kind. */
+  readonly tip?: string | undefined;
 }
 
 /** What the file around a chip establishes, indexed for lookups (chipScope.ts builds it). */

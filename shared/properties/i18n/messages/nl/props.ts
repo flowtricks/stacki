@@ -276,6 +276,8 @@ export const messages = {
   'props.dataPicker.showAll': 'Alles tonen',
   'props.dataPicker.writeExpression': 'Schrijf een expressie…',
   'props.dynamic.notData': '{name} is hier code. Een gegevensbestand bevat tekst, getallen en lijsten, dus het kan daar niet worden opgeslagen.',
+  'props.dynamic.readOnly':
+    'De waarden van deze sectie staan niet in een gegevensbestand waarin Stacki kan opslaan, zoals een Markdown-item of een lijst die in de pagina is geschreven. Wijzig ze waar ze zijn geschreven.',
   'props.dynamic.writeFailed': '{name} kon niet worden opgeslagen in {file}: {reason}',
   'props.edit.badPath': 'Selecteer een Astro-component in de src-map van dit project.',
   'props.edit.batchLimit': 'De eigenschappenbatch overschrijdt de gedeelde documentlimiet',

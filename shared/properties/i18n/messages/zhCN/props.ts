@@ -273,6 +273,7 @@ export const messages = {
   'props.dataPicker.showAll': '全部显示',
   'props.dataPicker.writeExpression': '编写表达式…',
   'props.dynamic.notData': '{name} 在此处是代码。数据文件只能存放文本、数字和列表，因此无法保存到那里。',
+  'props.dynamic.readOnly': '此区块的值不在 Stacki 可以保存的数据文件中，例如 Markdown 条目或写在页面里的列表。请在它们的编写位置进行修改。',
   'props.dynamic.writeFailed': '无法将 {name} 保存到 {file}：{reason}',
   'props.edit.badPath': '请选择此项目 src 文件夹中的 Astro 组件。',
   'props.edit.batchLimit': '属性批量操作超出了共享文档的限制',

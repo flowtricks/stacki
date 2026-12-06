@@ -276,6 +276,8 @@ export const messages = {
   'props.dataPicker.showAll': 'すべて表示',
   'props.dataPicker.writeExpression': '式を書く…',
   'props.dynamic.notData': 'ここでは{name}はコードです。データファイルにはテキスト、数値、リストのみ保存できるため、そこには保存できません。',
+  'props.dynamic.readOnly':
+    'このセクションの値は、Markdownエントリーやページ内に書かれたリストなど、Stackiが保存できるデータファイルにありません。値が書かれている場所で変更してください。',
   'props.dynamic.writeFailed': '{name}を{file}に保存できませんでした: {reason}',
   'props.edit.badPath': 'このプロジェクトのsrcフォルダー内にあるAstroコンポーネントを選択してください。',
   'props.edit.batchLimit': 'プロパティの一括処理が共有ドキュメントの上限を超えています',

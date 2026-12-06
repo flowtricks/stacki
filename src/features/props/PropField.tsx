@@ -40,6 +40,19 @@ import './propFieldExtras.css';
 export { type AssetContext, type PropFieldProps, assetImportOf } from './propFieldModel';
 
 export default function PropField(props: PropFieldProps) {
+  const extra = usePropFieldExtra(props.field.name);
+  const field = <PropFieldBody {...props} />;
+  // A host that knows what the field's chips hold says so around them (src/ui/chipKind/chipHostFacts.ts); the box
+  // draws nothing of its own (display: contents), so the field lays out as it always does.
+  return extra?.chipFacts === undefined ? (
+    field
+  ) : (
+    <div className="prop-field-chip-facts" data-chip-facts={extra.chipFacts}>
+      {field}
+    </div>
+  );
+}
+function PropFieldBody(props: PropFieldProps) {
   const state = usePropField(props);
   const extra = usePropFieldExtra(props.field.name);
   if (state.reason && !state.isSet) {

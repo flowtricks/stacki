@@ -274,6 +274,8 @@ export const messages = {
   'props.dataPicker.showAll': '모두 표시',
   'props.dataPicker.writeExpression': '표현식 작성…',
   'props.dynamic.notData': '여기서 {name}은(는) 코드입니다. 데이터 파일에는 텍스트, 숫자, 목록만 저장할 수 있어 그곳에 저장할 수 없습니다.',
+  'props.dynamic.readOnly':
+    '이 섹션의 값은 Markdown 항목이나 페이지에 작성된 목록처럼 Stacki가 저장할 수 있는 데이터 파일에 없습니다. 값이 작성된 곳에서 변경하세요.',
   'props.dynamic.writeFailed': '{name}을(를) {file}에 저장하지 못했습니다: {reason}',
   'props.edit.badPath': '이 프로젝트의 src 폴더 안에 있는 Astro 컴포넌트를 선택하세요.',
   'props.edit.batchLimit': '속성 일괄 작업이 공유 문서 한도를 초과합니다',

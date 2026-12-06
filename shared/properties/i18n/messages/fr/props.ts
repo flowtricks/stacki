@@ -277,6 +277,8 @@ export const messages = {
   'props.dataPicker.writeExpression': 'Écrire une expression…',
   'props.dynamic.notData':
     '{name} est du code ici. Un fichier de données contient du texte, des nombres et des listes ; il ne peut donc pas y être enregistré.',
+  'props.dynamic.readOnly':
+    'Les valeurs de cette section ne se trouvent pas dans un fichier de données où Stacki peut enregistrer, comme une entrée Markdown ou une liste écrite dans la page. Modifiez-les là où elles sont écrites.',
   'props.dynamic.writeFailed': 'Impossible d’enregistrer {name} dans {file} : {reason}',
   'props.edit.badPath': 'Choisissez un composant Astro dans le dossier src de ce projet.',
   'props.edit.batchLimit': 'Le lot de modifications de propriétés dépasse la limite de documents partagés',

@@ -277,6 +277,8 @@ export const messages = {
   'props.dataPicker.showAll': 'Mostrar tudo',
   'props.dataPicker.writeExpression': 'Escrever uma expressão…',
   'props.dynamic.notData': '{name} é código aqui. Um arquivo de dados guarda texto, números e listas, então não pode ser salvo lá.',
+  'props.dynamic.readOnly':
+    'Os valores desta seção não estão em um arquivo de dados em que o Stacki possa salvar, como uma entrada de Markdown ou uma lista escrita na página. Altere-os onde estão escritos.',
   'props.dynamic.writeFailed': 'Não foi possível salvar {name} em {file}: {reason}',
   'props.edit.badPath': 'Escolha um componente do Astro dentro da pasta src deste projeto.',
   'props.edit.batchLimit': 'O lote de alterações de propriedades excede o limite de documentos compartilhados',

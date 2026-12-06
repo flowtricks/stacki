@@ -273,6 +273,7 @@ export const messages = {
   'props.dataPicker.showAll': '全部顯示',
   'props.dataPicker.writeExpression': '撰寫運算式…',
   'props.dynamic.notData': '{name} 在此處是程式碼。資料檔案只能存放文字、數字和清單，因此無法儲存到那裡。',
+  'props.dynamic.readOnly': '此區塊的值不在 Stacki 可以儲存的資料檔案中，例如 Markdown 項目或寫在頁面裡的清單。請在它們的撰寫位置進行修改。',
   'props.dynamic.writeFailed': '無法將 {name} 儲存到 {file}：{reason}',
   'props.edit.badPath': '請選取此專案 src 資料夾中的 Astro 元件。',
   'props.edit.batchLimit': '屬性批次超過共用文件的上限',

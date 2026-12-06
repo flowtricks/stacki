@@ -33,6 +33,17 @@ export interface PropFieldExtra {
    * canvas field over frames that keep their own values, which Reset gives the field's value).
    */
   readonly reset?: () => void;
+  /**
+   * The host's value for this field is not set although the field shows a binding (a loop item's CMS data leaves the
+   * key out: src/app/shell/dynamicFieldStates.ts): the label is not marked set, Reset has nothing to clear, and a
+   * required field warns that it is missing.
+   */
+  readonly unset?: boolean;
+  /**
+   * What the host knows about each chip the field draws, as the attribute the window's chip watcher reads
+   * (src/ui/chipKind/chipHostFacts.ts): each chip's kind, its value for the tooltip, and its Not set state.
+   */
+  readonly chipFacts?: string;
 }
 
 /**

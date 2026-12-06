@@ -275,6 +275,8 @@ export const messages = {
   'props.dataPicker.showAll': 'Tümünü göster',
   'props.dataPicker.writeExpression': 'Bir ifade yazın…',
   'props.dynamic.notData': '{name} burada koddur. Veri dosyası metin, sayı ve liste tutar, bu yüzden oraya kaydedilemez.',
+  'props.dynamic.readOnly':
+    'Bu bölümün değerleri, bir Markdown girdisi ya da sayfada yazılmış bir liste gibi, Stacki’nin kaydedebileceği bir veri dosyasında değil. Onları yazıldıkları yerde değiştirin.',
   'props.dynamic.writeFailed': '{name}, {file} dosyasına kaydedilemedi: {reason}',
   'props.edit.badPath': 'Bu projenin src klasöründeki bir Astro bileşenini seçin.',
   'props.edit.batchLimit': 'Özellik toplu işlemi ortak doküman sınırını aşıyor',

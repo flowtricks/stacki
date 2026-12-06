@@ -275,6 +275,8 @@ export const messages = {
   'props.dataPicker.showAll': 'सभी दिखाएँ',
   'props.dataPicker.writeExpression': 'एक्सप्रेशन लिखें…',
   'props.dynamic.notData': '{name} यहाँ कोड है। डेटा फ़ाइल में टेक्स्ट, संख्याएँ और सूचियाँ रहती हैं, इसलिए इसे वहाँ सहेजा नहीं जा सकता।',
+  'props.dynamic.readOnly':
+    'इस सेक्शन के मान किसी ऐसी डेटा फ़ाइल में नहीं हैं जिसमें Stacki सहेज सके, जैसे Markdown एंट्री या पेज में लिखी सूची। उन्हें वहीं बदलें जहाँ वे लिखे हैं।',
   'props.dynamic.writeFailed': '{name} को {file} में सहेजा नहीं जा सका: {reason}',
   'props.edit.badPath': 'इस प्रोजेक्ट के src फ़ोल्डर के अंदर कोई Astro कंपोनेंट चुनें।',
   'props.edit.batchLimit': 'प्रॉपर्टी बैच साझा दस्तावेज़ सीमा से अधिक है',

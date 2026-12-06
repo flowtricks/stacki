@@ -279,7 +279,8 @@ export function usePropFieldModel(props: PropFieldProps) {
         ? ''
         : propFieldPlaceholder(target, assetContext, branchDefault);
   const { name, type } = field;
-  const isSet = written !== undefined;
+  // A host that holds the value says when it is not set, though the field still shows the binding it would read.
+  const isSet = written !== undefined && extra?.unset !== true;
   const [menuPosition, setMenuPosition] = useState<FieldPosition | undefined>(undefined);
   const [custom, setCustom] = useState(false);
   const [insertAt, setInsertAt] = useState<FieldPickerAt | undefined>(undefined);
@@ -325,9 +326,10 @@ export function usePropFieldModel(props: PropFieldProps) {
   const resetPlan: ResetPlan =
     props.spread?.underneath === true && isSet
       ? { kind: 'remove' }
-      : planReset({ field, value: written, required: required && !spreadsProps(assetContext?.siblingProps) });
+      : planReset({ field, value: isSet ? written : undefined, required: required && !spreadsProps(assetContext?.siblingProps) });
+  // A host's own Reset is always what Reset does, so the plan for clearing the field's own value never refuses it.
   const resetRefusal =
-    policy === 'preview' || resetPlan.kind !== 'disabled'
+    hostReset !== undefined || policy === 'preview' || resetPlan.kind !== 'disabled'
       ? undefined
       : translate(resetPlan.reason === 'already-default' ? 'props.control.resetAlready' : 'props.control.resetNoEmpty');
   const isColor = isColorField(props.field);

@@ -287,6 +287,8 @@ export const messages = {
   'props.dataPicker.showAll': 'عرض الكل',
   'props.dataPicker.writeExpression': 'اكتب تعبيرًا…',
   'props.dynamic.notData': '{name} شيفرة هنا. يحتوي ملف البيانات على نصوص وأرقام وقوائم، لذا لا يمكن حفظه فيه.',
+  'props.dynamic.readOnly':
+    'القيم في هذا القسم ليست في ملف بيانات يستطيع Stacki الحفظ فيه، مثل إدخال Markdown أو قائمة مكتوبة في الصفحة. غيّرها في المكان الذي كُتبت فيه.',
   'props.dynamic.writeFailed': 'تعذّر حفظ {name} في {file}: {reason}',
   'props.edit.badPath': 'اختر مكوّن Astro داخل مجلد src في هذا المشروع.',
   'props.edit.batchLimit': 'تتجاوز دفعة الخصائص حد المستند المشترك',

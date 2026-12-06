@@ -31,3 +31,9 @@
   color: var(--color-prop-orange, #ffbc86);
   background: var(--color-prop-orange-bg, rgba(223, 100, 12, 0.2));
 }
+
+/* The box a host's chip facts ride on (PropField.tsx): it holds an attribute and draws nothing, so the field inside
+   lays out exactly as it does without it. */
+.prop-field-chip-facts {
+  display: contents;
+}

@@ -274,6 +274,8 @@ export const messages = {
   'props.dataPicker.showAll': 'Show all',
   'props.dataPicker.writeExpression': 'Write an expression…',
   'props.dynamic.notData': '{name} is code here. A data file holds text, numbers and lists, so it can’t be saved there.',
+  'props.dynamic.readOnly':
+    'This section’s values aren’t in a data file Stacki can save to, such as a Markdown entry or a list written in the page. Change them where they are written.',
   'props.dynamic.writeFailed': 'Couldn’t save {name} to {file}: {reason}',
   'props.edit.badPath': 'Select an Astro component inside this project’s src folder.',
   'props.edit.batchLimit': 'Property batch exceeds the shared document limit',

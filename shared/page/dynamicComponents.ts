@@ -119,7 +119,9 @@ export function dataAtPointer(root: Data, pointer: readonly (string | number)[])
  * `root` with `value` written at `pointer`, as a new value: the steps that lead
  * there are copied, everything else is shared. Undefined when a step does not
  * exist as the pointer says (an index past a list's end, a field of a text):
- * a write never invents the containers on its way.
+ * a write never invents the containers on its way. An undefined `value` written
+ * into an object deletes its key, so a field cleared in Settings is gone from the
+ * item and the component's own default applies again.
  */
 export function dataWithPointer(root: Data, pointer: readonly (string | number)[], value: Data): Data | undefined {
   // Down: the container at each step, so the way back up can copy each one.
@@ -155,12 +157,27 @@ export function dataWithPointer(root: Data, pointer: readonly (string | number)[
       copy[step] = written;
       written = copy;
     } else if (isDataRecord(container) && typeof step === 'string') {
-      written = { ...container, [step]: written };
+      written = withField(container, step, written);
     } else {
       assert(false, 'dataWithPointer: the way up retraces the way down');
     }
   }
   return written;
+}
+
+// `record` with `key` set to `value`, or without `key` when `value` is undefined; the other keys keep their order.
+function withField(record: { readonly [key: string]: Data }, key: string, value: Data): Data {
+  if (value !== undefined) {
+    return { ...record, [key]: value };
+  }
+  const kept: { [key: string]: Data } = {};
+  for (const [name, field] of Object.entries(record)) {
+    if (name !== key) {
+      kept[name] = field;
+    }
+  }
+  assert(!Object.hasOwn(kept, key), 'withField: the cleared key is gone');
+  return kept;
 }
 
 function isDataRecord(value: Data): value is { readonly [key: string]: Data } {

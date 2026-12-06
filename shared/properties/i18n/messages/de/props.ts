@@ -278,6 +278,8 @@ export const messages = {
   'props.dataPicker.showAll': 'Alle anzeigen',
   'props.dataPicker.writeExpression': 'Ausdruck schreiben …',
   'props.dynamic.notData': '{name} ist hier Code. Eine Datendatei enthält Text, Zahlen und Listen, daher kann es dort nicht gespeichert werden.',
+  'props.dynamic.readOnly':
+    'Die Werte dieses Abschnitts stehen nicht in einer Datendatei, in die Stacki speichern kann, etwa einem Markdown-Eintrag oder einer in der Seite geschriebenen Liste. Ändere sie dort, wo sie geschrieben sind.',
   'props.dynamic.writeFailed': '{name} konnte nicht in {file} gespeichert werden: {reason}',
   'props.edit.badPath': 'Wähle eine Astro-Komponente im src-Ordner dieses Projekts.',
   'props.edit.batchLimit': 'Der Stapel von Eigenschaftsänderungen überschreitet das Limit für gemeinsame Dokumente',

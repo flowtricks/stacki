@@ -284,6 +284,8 @@ export const messages = {
   'props.dataPicker.showAll': 'Pokaż wszystko',
   'props.dataPicker.writeExpression': 'Wpisz wyrażenie…',
   'props.dynamic.notData': '{name} jest tutaj kodem. Plik danych przechowuje tekst, liczby i listy, więc nie można tam tego zapisać.',
+  'props.dynamic.readOnly':
+    'Wartości tej sekcji nie znajdują się w pliku danych, w którym Stacki może zapisywać, takim jak wpis Markdown czy lista zapisana na stronie. Zmień je tam, gdzie są zapisane.',
   'props.dynamic.writeFailed': 'Nie udało się zapisać {name} w {file}: {reason}',
   'props.edit.badPath': 'Wybierz komponent Astro w folderze src tego projektu.',
   'props.edit.batchLimit': 'Partia właściwości przekracza wspólny limit dokumentu',

@@ -273,6 +273,8 @@ export const messages = {
   'props.dataPicker.showAll': 'הצגת הכול',
   'props.dataPicker.writeExpression': 'כתיבת ביטוי…',
   'props.dynamic.notData': '{name} הוא כאן קוד. קובץ נתונים מכיל טקסט, מספרים ורשימות, ולכן אי אפשר לשמור אותו שם.',
+  'props.dynamic.readOnly':
+    'הערכים של הקטע הזה אינם בקובץ נתונים ש-Stacki יכול לשמור בו, כמו רשומת Markdown או רשימה שכתובה בעמוד. יש לשנות אותם במקום שבו הם כתובים.',
   'props.dynamic.writeFailed': 'לא ניתן היה לשמור את {name} ב-{file}: {reason}',
   'props.edit.badPath': 'יש לבחור רכיב Astro בתוך תיקיית src של הפרויקט הזה.',
   'props.edit.batchLimit': 'אצוות המאפיינים חורגת ממגבלת המסמך המשותפת',

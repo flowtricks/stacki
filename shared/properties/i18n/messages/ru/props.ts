@@ -284,6 +284,8 @@ export const messages = {
   'props.dataPicker.showAll': 'Показать все',
   'props.dataPicker.writeExpression': 'Написать выражение…',
   'props.dynamic.notData': '{name} здесь является кодом. Файл данных хранит текст, числа и списки, поэтому сохранить это туда нельзя.',
+  'props.dynamic.readOnly':
+    'Значения этого раздела находятся не в файле данных, в который Stacki может сохранять, например в записи Markdown или списке, написанном на странице. Измените их там, где они записаны.',
   'props.dynamic.writeFailed': 'Не удалось сохранить {name} в {file}: {reason}',
   'props.edit.badPath': 'Выберите компонент Astro внутри папки src этого проекта.',
   'props.edit.batchLimit': 'Пакет свойств превышает общий лимит документа',
