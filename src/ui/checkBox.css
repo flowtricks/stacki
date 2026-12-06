@@ -1,0 +1,57 @@
+/* The app's checkbox (CheckBox.tsx): a row-wide button whose box is a fill, never a border. Hover lifts the row a
+   little; the box keeps its colour, so a ticked box never turns grey under the pointer. */
+button.ui-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: start;
+  font: inherit;
+  cursor: pointer;
+}
+button.ui-check:hover:not(:disabled) {
+  background: transparent;
+}
+button.ui-check:disabled {
+  cursor: default;
+}
+.ui-check-box {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  transition: background-color 120ms ease;
+}
+button.ui-check:hover:not(:disabled) .ui-check-box {
+  background: rgba(255, 255, 255, 0.22);
+}
+.ui-check[aria-checked='true'] .ui-check-box,
+button.ui-check[aria-checked='true']:hover:not(:disabled) .ui-check-box {
+  background: var(--accent);
+}
+.ui-check[aria-checked='true']:disabled .ui-check-box {
+  opacity: 0.5;
+}
+.ui-check:focus-visible {
+  outline: none;
+}
+.ui-check:focus-visible .ui-check-box {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.ui-check-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
