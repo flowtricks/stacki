@@ -35,6 +35,8 @@ export type JudgeCanvasEvent = (token: Digest | undefined, render: PreviewRender
 export interface PreviewRuntimeProps {
   readonly selPath: string | undefined;
   readonly navigatorSelectionTick?: number;
+  /** The copy a Navigator row named, for a node whose rows are its copies (a loop item's dynamic tag); the first otherwise. */
+  readonly navigatorOccurrence?: number | undefined;
   /** A selection an audit went to: its scroll also asks the canvas to show whatever hides the element. */
   readonly unhidePath?: string | undefined;
   readonly navHoverPath?: string | undefined;
@@ -310,9 +312,10 @@ function useOccurrenceSelection(
     lastClickRef.current = undefined;
     if (previousNavigatorTick.current !== props.navigatorSelectionTick) {
       previousNavigatorTick.current = props.navigatorSelectionTick;
-      selectedOccurrenceRef.current = 0;
+      const occurrence = props.navigatorOccurrence ?? 0;
+      selectedOccurrenceRef.current = occurrence;
       selectedClassesRef.current = undefined;
-      setSelectedOccurrence(0);
+      setSelectedOccurrence(occurrence);
       return;
     }
     if (clicked !== undefined) {
@@ -324,7 +327,7 @@ function useOccurrenceSelection(
       return;
     }
     setSelectedOccurrence(undefined);
-  }, [props.navigatorSelectionTick, props.selPath, refs, setSelectedOccurrence]);
+  }, [props.navigatorSelectionTick, props.navigatorOccurrence, props.selPath, refs, setSelectedOccurrence]);
 }
 
 // The hovered ::before or ::after, from the same source as the hovered path:
@@ -882,7 +885,7 @@ function useSelectionScroll(props: PreviewRuntimeProps, iframeRef: React.RefObje
         {
           type: 'avb:scroll-to',
           path: pseudo === undefined ? props.selPath : pseudoPath(props.selPath, pseudo),
-          occ: navigatorSelected ? 0 : refs.selectedOccurrence.current,
+          occ: navigatorSelected ? (refs.props.current.navigatorOccurrence ?? 0) : refs.selectedOccurrence.current,
           ...(refs.props.current.unhidePath === props.selPath ? { unhide: true } : {}),
         },
         '*',

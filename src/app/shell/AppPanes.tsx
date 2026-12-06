@@ -165,6 +165,7 @@ export function CanvasPane({ app }: { readonly app: ShellView }) {
         pathScope={app.editedRel ? `${app.editedRel}|` : ''}
         selPath={app.pathFor(app.selectedId)}
         navigatorSelectionTick={app.navigatorSelectionTick}
+        navigatorOccurrence={app.canvasCopy !== undefined && app.canvasCopy.nodeId === app.selectedId ? app.canvasCopy.occurrence : undefined}
         unhidePath={app.revealedId !== undefined && app.revealedId === app.selectedId ? app.pathFor(app.selectedId) : undefined}
         navHoverPath={app.pathFor(hoverNodeId)}
         navHoverPseudo={hoverPseudo}

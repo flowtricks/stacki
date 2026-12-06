@@ -53,6 +53,8 @@ interface PreviewPaneProps {
   readonly onRestart?: () => void;
   readonly selPath?: string | undefined;
   readonly navigatorSelectionTick?: number;
+  /** The copy a Navigator row named, for a node whose rows are its copies (a loop item's dynamic tag). */
+  readonly navigatorOccurrence?: number | undefined;
   readonly unhidePath?: string | undefined;
   readonly navHoverPath?: string | undefined;
   /** The ::before or ::after row hovered in the navigator, of `navHoverPath`. */

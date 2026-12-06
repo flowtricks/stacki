@@ -3967,6 +3967,24 @@ field of an item in the default array literal (`arrayValue.ts`), kept exactly as
 fields as `item.children[0].title`; the loop's Filters and Sort list a Group's fields by path (`address.city`) and a nested
 List as a field that is set or empty.
 
+## Dynamic components (`shared/page/dynamicComponents.ts`)
+
+A page built from CMS sections loops over a data file's list and renders a component chosen per item
+(`const Block = blocks[_type]; <Block {...props} />`). `page:dynamicComponents` takes `{ projectPath, pagePath,
+source }` (the editor's live text) and answers, for each dynamic tag (`<Block>`, `<section.component>`) whose value
+involves a component, its tree path (`0.0.0`), the components its lookup can give (`candidates`), and per loop pass
+in render order (`copies`, undefined when the list cannot be read) the item's place in each loop, the lookup key,
+the outcome (`component`, `none` when the tag is empty for that item, `unresolved` with a reason) and the props it
+passes, each with the data file and pointer it was read from. `parseDynamicComponentsReply` checks the reply.
+
+Main reads it statically (`electron/properties/dynamicComponents/`), never running project code: names, imports
+(aliases, re-exports, `export *`, namespaces, defaults), object literals, Maps, functions with `switch`/`if` returns,
+`import.meta.glob`, `??`/`||`/ternaries/optional chaining, destructured keys and `.map`/`.flatMap`/`.filter`/
+`Object.entries` loops, nested ones too. Cycles end by what they read; anything else is unknown for that item and the
+tag stays as the editor showed it before. The canvas's n-th copy is the n-th copy whose outcome is not `none`
+(`copyAtOccurrence`). Settings writes a prop through `cms:read`/`cms:write` at its pointer (`dataWithPointer`), never
+into the page's markup.
+
 ## Attributes props (`ScanComponent.extendsTag`)
 
 `extendsTag` on a scanned component (`shared/properties/projectScan.ts`, Desktop) and on

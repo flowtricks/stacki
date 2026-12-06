@@ -214,9 +214,10 @@ export function useCrumbLabels(
   pageOps: ReturnType<typeof usePageOps>,
   canvasNotices: ReturnType<typeof useCanvasNotices>,
   coreState: ReturnType<typeof useCoreState>,
-  _shortcuts: ReturnType<typeof useShortcuts>,
+  shortcuts: ReturnType<typeof useShortcuts>,
 ) {
   const { currentLayoutName, tree } = pageOps;
+  const { dynamicTags } = shortcuts;
   const { liveLabel } = canvasNotices;
   const { currentPage, editStack, project, setNodeClasses, setNodeStates } = coreState;
   const { setRenderedPaths } = coreState;
@@ -234,6 +235,15 @@ export function useCrumbLabels(
     }
     if (node.id === 'layout') {
       return currentLayoutName || node.name || 'layout';
+    }
+    // A loop item's `<Block>` is named by the component the selected copy renders, as its Navigator row is.
+    const dynamicPath = dynamicTags.size === 0 ? undefined : tree.path(node.id);
+    const dynamicTag = dynamicPath === undefined ? undefined : dynamicTags.get(dynamicPath);
+    if (dynamicTag !== undefined) {
+      const copy = selectedCopy(dynamicTag, coreState.canvasCopy?.nodeId === node.id ? coreState.canvasCopy.occurrence : undefined);
+      if (copy?.copy.outcome.kind === 'component') {
+        return copy.copy.outcome.component.name;
+      }
     }
     switch (node.kind) {
       case 'text':
