@@ -114,7 +114,7 @@ test('the fixture page: each section is its component, the unknown type renders 
   const hero = tag.copies[0];
   assert.deepEqual(
     hero.props.map((prop) => prop.name),
-    ['title', 'subtitle', 'image'],
+    ['title', 'subtitle', 'image', 'button'],
     'the rest of the item, without _type',
   );
   assert.deepEqual(hero.props[0].origin, { file: 'src/content/home.json', pointer: ['sections', 0, 'title'] });

@@ -30,7 +30,8 @@ const ZOO = 'test/fixtures/propZoo/';
 
 // Keys the model adds to a schema field; the old reader had no such facts. `itemKind` is the kind of a list's
 // items, read from the declared type or the literal items (a3adcbb6), which draws each row with its own control.
-const ADDED_KEYS = new Set(['deprecated', 'usage', 'itemKind', 'itemVariants', 'valueType']);
+// `format` is `link` for a text prop the template hands to an `href` (electron/parse/propModel/propLinkUses.ts).
+const ADDED_KEYS = new Set(['deprecated', 'usage', 'itemKind', 'itemVariants', 'valueType', 'format']);
 // New facts a shape's members carry: `optional` marks a member declared with `?`, which an object
 // prop's fields leave out until they are given (src/features/props/objectGroupValue.ts).
 const ADDED_MEMBER_KEYS = new Set(['optional']);
@@ -126,7 +127,8 @@ const INTENDED = {
         name: 'link',
         type: 'code',
         shape: [
-          { name: 'href', type: 'string' },
+          // The template hands it to an href: a link (propLinkUses.ts).
+          { name: 'href', type: 'string', format: 'link' },
           { name: 'external', type: 'boolean' },
         ],
         shapeIsList: false,

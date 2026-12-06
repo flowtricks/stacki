@@ -1,20 +1,18 @@
-// A prop whose type is an object of plain fields, edited as those fields in a
-// labelled group: `scene: { src: ImageMetadata; alt?: string }` is an image
-// picker (Asset | URL, with its thumbnail) and a text box, not a "Set in code"
-// box showing the type. Each field is the control its kind takes, drawn by the
-// list item editor's own field (ListField.tsx GroupFields), so a field binds
-// to data and goes to code with `{}` as any prop does. A field the panel
-// cannot draw (an object inside the object, nested past the bound) is a
-// collapsed row that says it is set in code, and its value is kept.
+// A prop whose type is an object of plain fields, edited as a list of one item: `scene: { src: ImageMetadata; alt?:
+// string }` is drawn the way a list prop's item is (ListField.tsx), one row that reads as the item, and a click on it
+// opens the item's fields: an image picker (Asset | URL, with its thumbnail), a text box, a link setter for an `href`.
+// It holds one item, so there is nothing to add and nothing to reorder: no Add item, no drag handle (owner decision,
+// December 2026). Each field is the control its kind takes, drawn by the list item editor's own field, so a field binds
+// to data and goes to code with `{}` as any prop does.
 //
-// The value is written back as one object literal (objectGroupValue.ts): the
-// file's keys keep their order, keys the type does not name are kept, and a
-// field nobody gave is left out rather than written empty.
+// The value is written back as one object literal (objectGroupValue.ts): the file's keys keep their order, keys the
+// type does not name are kept, and a field nobody gave is left out rather than written empty. The row's bin unsets the
+// prop.
 
 import type { Attr } from '../../../shared/page/pageNode';
 import { assert } from '../../../shared/core/assert';
-import { GroupFields } from './ListField';
-import type { ItemField } from './arrayValue';
+import ListField from './ListField';
+import { arrayItems, arrayText, type ItemField } from './arrayValue';
 import { conformedItem, type ItemShapeField } from './listItemShape';
 import { objectGroupFieldsOf, objectGroupText, requiredMembers } from './objectGroupValue';
 import type { PropControlState } from './propFieldModel';
@@ -32,26 +30,36 @@ export default function ObjectGroupField({ state, shape, original }: ObjectGroup
   const { field, onChange, label } = state;
   const quote = original.find((own) => own.quote !== undefined)?.quote ?? '"';
   const required = requiredMembers(field.shape);
-  // The form shows every declared field; a blank is only on screen until it is given.
+  // The item shows every declared field; a blank is only on screen until it is given.
   const fields = conformedItem({ fields: original }, shape, quote).fields ?? [];
-  const write = (next: readonly ItemField[]): void => {
-    const text = objectGroupText(next, original, shape, required, quote);
-    const value: Attr | undefined = text === undefined ? undefined : { type: 'expr', value: text };
-    onChange(value, false);
+  // The object literal the list's one item writes; undefined when the bin took the item away (the prop is unset).
+  const literalOf = (text: string): string | undefined => {
+    const item = arrayItems(text, 0, 'bindable')?.[0];
+    return item?.fields === undefined ? undefined : objectGroupText(item.fields, original, shape, required, quote);
   };
   return (
     <div className="props-field">
       {label}
       <div className="object-group" role="group" aria-label={field.name}>
-        <GroupFields
-          fields={fields}
-          shape={shape}
+        <ListField
+          layout="one-item"
+          value={arrayText([{ fields }])}
+          itemShape={shape}
+          requiredFields={required}
+          itemsMax={1}
           projectPath={state.assetContext?.projectPath}
           filePath={state.assetContext?.filePath}
           bindContext={state.bindContext}
           dataContext={state.dataContext}
-          required={required}
-          onChange={write}
+          linkContext={state.linkContext}
+          onChange={(text, immediate) => {
+            const next = literalOf(text);
+            // Closing the item writes it back as it is; the same value is no edit, and no step to undo.
+            if ((next ?? '').trim() !== state.valueText.trim()) {
+              const value: Attr | undefined = next === undefined ? undefined : { type: 'expr', value: next };
+              onChange(value, immediate);
+            }
+          }}
         />
       </div>
     </div>

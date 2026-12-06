@@ -122,10 +122,11 @@ export function previewsOptions(field: ChoiceWriting): boolean {
  * Whether a string prop is a link: its `@format` says so, or it says nothing
  * else and its name ends in `href`, `url` or `link` (fieldNames.ts).
  */
-export function isLinkProp(field: Pick<FieldDefinition, 'name' | 'type' | 'doc'>): boolean {
+export function isLinkProp(field: Pick<FieldDefinition, 'name' | 'type' | 'doc' | 'format'>): boolean {
   if (field.type !== 'string' && field.type !== 'other') {
     return false;
   }
-  const format = readPropDocumentation(field.doc).format;
+  // The doc's `@format` is what the author wrote; the field's own is what the component's template uses it as.
+  const format = readPropDocumentation(field.doc).format ?? field.format;
   return format === undefined ? isLinkName(field.name) : format === 'link';
 }

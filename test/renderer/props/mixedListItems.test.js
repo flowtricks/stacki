@@ -3,8 +3,8 @@
 // kind each row holds before it is opened, lets Add item choose the kind, and
 // lets the Item dialog switch an item's kind; a list of one kind keeps its
 // one-click Add item. An object prop whose type names plain fields
-// (`scene: { src: ImageMetadata; alt?: string }`) is edited as those fields
-// rather than a "Set in code" box, and writes back only what was given while
+// (`scene: { src: ImageMetadata; alt?: string }`) is its one item, a row that
+// opens those fields (no Add item, no drag handle), rather than a "Set in code" box, and writes back only what was given while
 // keeping keys the type does not name. List props wear the list icon; a
 // required prop is marked with an asterisk.
 //
@@ -349,21 +349,34 @@ test('a required prop is marked with an asterisk glyph that keeps its label and 
   assert.match(css, /\.prop-required\.missing \{\s*color: var\(--danger-text\);/, 'red (the danger text colour) only while missing');
 });
 
-test('an object prop of plain fields is edited as a labelled group of its fields', async () => {
+test('an object prop of plain fields is its one item: a row that opens its fields, nothing to add or drag', async () => {
   const panel = mount(schemaOf('Scene'), { scene: expr('{ src: "/images/paw.svg", extra: 1 }') });
   await settle();
   const group = field('scene').querySelector('.object-group');
   assert.ok(group, 'a group, not a "Set in code" box');
   assert.equal(field('scene').querySelector('.props-code-row') ?? undefined, undefined);
-  const labels = [...group.querySelectorAll('.prop-label')].map((label) => label.textContent.replaceAll('*', '').trim());
+  assert.equal(rows('scene').length, 1, 'one row for the one item');
+  assert.equal(group.querySelector('.list-field-add') ?? undefined, undefined, 'one item: no Add item');
+  assert.equal(group.querySelector('.list-field-grip') ?? undefined, undefined, 'one item: no drag handle');
+  assert.equal(rows('scene')[0].getAttribute('draggable'), 'false');
+  click(rows('scene')[0].querySelector('.list-field-text'));
+  const editor = document.querySelector('.list-item-editor');
+  assert.ok(editor, 'a click opens the item’s fields');
+  const labels = [...editor.querySelectorAll('.prop-label')].map((label) => label.textContent.replaceAll('*', '').trim());
   assert.deepEqual(labels.slice(0, 3), ['src', 'alt', 'extra'], 'every declared field, then the unknown key');
-  assert.ok(group.querySelector('.asset-field, .af-card'), 'src is the image picker');
-  assert.ok(group.querySelector('.prop-required'), 'src, declared without ?, is marked required');
-  const alt = [...group.querySelectorAll('input')].find((input) => input.closest('.props-field')?.querySelector('.prop-label')?.textContent.startsWith('alt'));
-  typeInto(alt, 'A paw');
+  assert.ok(editor.querySelector('.asset-field, .af-card'), 'src is the image picker');
+  assert.ok(editor.querySelector('.prop-required'), 'src, declared without ?, is marked required');
+  const alt = () =>
+    [...document.querySelector('.list-item-editor').querySelectorAll('input')].find((input) =>
+      input.closest('.props-field')?.querySelector('.prop-label')?.textContent.startsWith('alt'),
+    );
+  typeInto(alt(), 'A paw');
   assert.equal(lastWrite(panel).value.value, '{ src: "/images/paw.svg", extra: 1, alt: "A paw" }', 'the file’s keys keep their order; the unknown key stays');
-  typeInto(alt, '');
+  typeInto(alt(), '');
   assert.equal(lastWrite(panel).value.value, '{ src: "/images/paw.svg", extra: 1 }', 'an optional field emptied again is left out');
+  const count = panel.writes.length;
+  close();
+  assert.equal(panel.writes.length, count, 'closing the item writes nothing more');
 });
 
 test('an object prop writes only the fields given, and a value it cannot read stays code', async () => {
@@ -371,9 +384,11 @@ test('an object prop writes only the fields given, and a value it cannot read st
   await settle();
   const group = field('options').querySelector('.object-group');
   assert.ok(group);
-  const title = [...group.querySelectorAll('input')][0];
+  click(rows('options')[0].querySelector('.list-field-text'));
+  const title = [...document.querySelector('.list-item-editor').querySelectorAll('input')][0];
   typeInto(title, 'Hi');
   assert.equal(lastWrite(panel).value.value, '{ title: "Hi" }', 'unset optional fields are not written');
+  close();
   mount(schemaOf('Scene'), { options: expr('makeOptions()') });
   assert.equal(field('options').querySelector('.object-group') ?? undefined, undefined, 'code is not drawn as fields');
 });

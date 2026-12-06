@@ -1,13 +1,16 @@
-/* An object prop's fields, grouped under its label on a quiet fill (never a
-   border), spaced as the panel spaces its own fields. */
+/* An object prop: its one item as a list row (ListField.tsx, layout one-item) on a quiet fill, never a border. The
+   row's own hover and open fills draw over it, as a list's rows do. */
 .object-group {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 10px;
+  margin-top: 2px;
   border-radius: 6px;
-  background: var(--bg-hover);
+  background: var(--bg-input);
+  overflow: hidden;
 }
-.object-group .props-field {
+.object-group .list-field.is-one-item {
   margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+.object-group .list-field.is-one-item .list-field-row {
+  padding-inline-start: 6px;
 }

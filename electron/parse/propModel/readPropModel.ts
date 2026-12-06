@@ -28,6 +28,7 @@ import { readPropTags } from '../../../shared/properties/propTags';
 import { memberDocumentation, readPropsType, splitFallbacks } from './propDeclarations';
 import { numberRules, sharedDocumentation, statedDefault } from './propProse';
 import { nullishFallbacks, readProps, type EntryFallback } from './propReads';
+import { readLinkUses, withLinkUses } from './propLinkUses';
 import {
   TOP_WALK,
   boundedText,
@@ -75,7 +76,9 @@ export function readPropModel(source: string, prelude = ''): ComponentPropModel 
     const usage: PropUsage = readNames.has(draft.name) ? 'read' : reads.escapes ? 'unknown' : 'unread';
     return finishedProp(fallback.draft, fallback.fallback, usage);
   });
-  const model = parsePropModel({ declaration: type.declaration, props, unions: type.unions });
+  // A prop (or a field of one) the template hands to an `href` is a link, whatever it is called (propLinkUses.ts).
+  const linked = withLinkUses(props, readLinkUses(frontmatterFile, template));
+  const model = parsePropModel({ declaration: type.declaration, props: linked, unions: type.unions });
   assert(model.props.length === props.length, 'readPropModel: the model keeps every prop it read');
   assert(
     model.props.every((prop) => prop.declared || prop.usage === 'read'),

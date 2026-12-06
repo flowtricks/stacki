@@ -68,7 +68,7 @@ export function describeNode(node: PageNode, live: readonly string[] | undefined
     case 'branch':
       return { icon: <CornerIcon size={12} />, label: node.name === 'else' ? 'else' : 'then' };
     case 'component':
-      return describeComponent(node, live);
+      return describeComponent(node);
   }
 }
 
@@ -103,9 +103,15 @@ function labelWithLive(node: PairedNode, live: readonly string[] | undefined): s
   return rendered === undefined ? source : classLabel(rendered);
 }
 
-function describeComponent(node: PairedNode, live?: readonly string[]) {
+function describeComponent(node: PairedNode) {
   if (node.dynamicTag) {
-    return { icon: <CustomElementIcon size={12} />, label: truncate(labelWithLive(node, live), 40) };
+    // The tag as the source writes it, `Block {...(props as any)}`: a loop renders it once per item, each a different
+    // component, so the class one copy happened to render with would name the tag after a single item.
+    const spreads = (node.attrOrder ?? Object.keys(node.props ?? {})).flatMap((name) => {
+      const attr = node.props?.[name];
+      return attr?.type === 'spread' ? [`{...${attr.value}}`] : [];
+    });
+    return { icon: <CustomElementIcon size={12} />, label: truncate([node.name, ...spreads].join(' '), 40), title: [node.name, ...spreads].join(' ') };
   }
   // Central icons snap to 12/16/20, so a requested 14 drew at 16 beside the 12px element icons. Rows use 12.
   // 'inherit': the row colours its own icon (component green, like the label), so Astro's brand orange must not override it.

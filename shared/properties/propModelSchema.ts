@@ -174,6 +174,8 @@ function declaredField(prop: PropModel, type: SchemaFieldType, codeKind: CodeKin
     ...(variants === undefined ? {} : { itemVariants: variants }),
     default: undefined,
     doc: prop.documentation === '' ? undefined : prop.documentation,
+    // What a text prop holds when its type says no more: `link` for a value the template hands to an href (propLinkUses.ts).
+    ...(control.kind === 'text' && control.format !== undefined ? { format: control.format } : {}),
     ...(control.kind === 'number' ? numberKeys(control) : items?.kind === 'number' ? numberKeys(items) : {}),
     // The union shapes this component declares, so the panel can show only the
     // branch that matches what's set. The same table on every field: it

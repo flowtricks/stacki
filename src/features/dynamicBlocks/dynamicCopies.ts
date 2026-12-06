@@ -1,10 +1,10 @@
 // What the editor does with main's answer about dynamic tags (shared/page/dynamicComponents.ts): find the tag at a
-// tree path, the copy a canvas click or a Navigator row names, the rows the Navigator draws for a tag's copies, and
-// the props a copy passes as the attributes the Settings panel edits, and back.
+// tree path, the copy a canvas click names, and the props a copy passes as the attributes the Settings panel edits,
+// and back.
 
 import { assert } from '../../../shared/core/assert';
 import type { Data } from '../../../shared/core/boundary';
-import { copyAtOccurrence, renderedCopies, type DynamicComponentsReply, type DynamicCopy, type DynamicTag } from '../../../shared/page/dynamicComponents';
+import { copyAtOccurrence, type DynamicComponentsReply, type DynamicCopy, type DynamicTag } from '../../../shared/page/dynamicComponents';
 import type { Attr } from '../../../shared/page/pageNode';
 import type { Result } from '../../../shared/core/result';
 
@@ -17,34 +17,6 @@ export function indexDynamicTags(reply: DynamicComponentsReply): DynamicTagIndex
   const index = new Map(reply.tags.map((tag) => [tag.path, tag]));
   assert(index.size <= reply.tags.length, 'indexDynamicTags: one entry per tag');
   return index;
-}
-
-/** One row of the Navigator for a dynamic tag: a copy, the component it is, and its place among the canvas's copies. */
-export interface DynamicRow {
-  /** Unique among the tag's rows: the copy's place in each loop. */
-  readonly key: string;
-  readonly copy: DynamicCopy;
-  /** The copy's place among the copies the canvas draws; undefined for a copy that renders nothing. */
-  readonly occurrence: number | undefined;
-}
-
-/** The rows for a tag's copies, in render order, or undefined when its copies are not known. */
-export function dynamicRowsOf(tag: DynamicTag): readonly DynamicRow[] | undefined {
-  if (tag.copies === undefined) {
-    return undefined;
-  }
-  let occurrence = 0;
-  const rows = tag.copies.map((copy): DynamicRow => {
-    const key = copy.iterations.join('.');
-    if (copy.outcome.kind === 'none') {
-      return { key, copy, occurrence: undefined };
-    }
-    const row = { key, copy, occurrence };
-    occurrence += 1;
-    return row;
-  });
-  assert(occurrence === (renderedCopies(tag)?.length ?? 0), 'dynamicRowsOf: each rendered copy has its own occurrence');
-  return rows;
 }
 
 /** The copy a selection names: the copy the canvas or a row picked, or the first one drawn when none was picked. */

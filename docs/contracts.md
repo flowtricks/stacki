@@ -812,6 +812,9 @@ How the scan reads the disk:
   plain words or an object `shape` with an optional `tag` (the member typed as one literal word,
   which must name a member of that shape); a shape member declared with `?` carries `optional`.
   The model's list control holds the same kinds as `variants` (text or group controls only).
+  A text field (and a shape member) may carry `format`: `link` when the component's template hands
+  it to an `href` (`<a href={button.to}>`, `electron/parse/propModel/propLinkUses.ts`), so the panel
+  draws the link setter whatever it is called; a `@format` in `doc` wins over it.
   A field may carry `forwardedFrom`: the name of the component whose prop it is handed to and
   whose type, options, literal default and doc it shows (`shared/properties/propForwarding.ts`;
   a one-line name of at most `LIMITS.tagNameCharsMax` characters). The scan adds it after every
@@ -3988,8 +3991,12 @@ names as the CMS panel lists them (main loads them before reading), and the opti
 values an open component's instance passes, so loops over `Astro.props` resolve too. A JSON entry's data keeps its
 file and pointer; a Markdown entry's is read only. Cycles end by what they read; anything else is unknown for that item and the
 tag stays as the editor showed it before. The canvas's n-th copy is the n-th copy whose outcome is not `none`
-(`copyAtOccurrence`). Settings writes a prop through `cms:read`/`cms:write` at its pointer (`dataWithPointer`), never
-into the page's markup.
+(`copyAtOccurrence`). The Navigator lists the one tag the loop writes, as any tag (no row per item). Settings shows
+the component a selected copy renders with every field bound to what the tag passes (`src/app/shell/dynamicBindings.ts`):
+`<Block {...(props as any)} />` binds `eyebrow` to the chip `props.eyebrow`, an object the item holds as its fields'
+chips (`{ label: props.button.label }`), an attribute the tag writes as written. A value given over a chip is written
+through `cms:read`/`cms:write` at the item's pointer (`dataWithPointer`), field by field for an object, never into the
+page's markup; another binding or code is refused with a toast.
 
 ## Attributes props (`ScanComponent.extendsTag`)
 

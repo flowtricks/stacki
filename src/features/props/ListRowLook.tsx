@@ -11,6 +11,8 @@
 // so a list of one kind is drawn exactly as before.
 
 import { useMemo } from 'react';
+import DataChip from '../../ui/DataChip';
+import { pureBindingPath } from '../../editor/bindingPath';
 import type { WireAssetEntry } from '../../../shared/ipc/ipcResults';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import AssetThumb from '../../ui/AssetThumb';
@@ -94,10 +96,12 @@ export function RowLabel({ item }: { readonly item: Item }) {
   if (label === '') {
     return <span className="list-field-blank">{translate('props.conditional.empty')}</span>;
   }
-  if (labelIsWords(item, label) && hasRichMarkup(label)) {
-    return <RichPreview source={label} />;
+  if (labelIsWords(item, label)) {
+    return hasRichMarkup(label) ? <RichPreview source={label} /> : <>{label}</>;
   }
-  return <>{label}</>;
+  // Data the item is bound to reads as the purple chip it is everywhere else, not as code.
+  const path = pureBindingPath(`{${label}}`);
+  return path === undefined ? <>{label}</> : <DataChip path={path} />;
 }
 
 /** A row's label as plain words, for an accessible name such as "Remove …": markup is read, never spoken as tags. */

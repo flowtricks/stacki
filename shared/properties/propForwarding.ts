@@ -85,7 +85,8 @@ type TypeKey =
   | 'shape'
   | 'shapeIsList'
   | 'itemKind'
-  | 'itemVariants';
+  | 'itemVariants'
+  | 'format';
 type TypePart = Pick<PropField, TypeKey>;
 /** The keys that say what the prop is to its own component: kept whatever its type becomes. */
 type OwnKey = 'name' | 'optional' | 'default' | 'defaultExpr' | 'computedDefault' | 'defaultAsset' | 'hint' | 'doc' | 'unions' | 'deprecated' | 'usage';
@@ -328,6 +329,7 @@ function typePart(field: PropField): TypePart {
       shapeIsList: field.shapeIsList,
       itemKind: field.itemKind,
       itemVariants: field.itemVariants,
+      format: field.format,
     }),
   };
   assert(part.type === field.type, 'typePart: the type is kept');

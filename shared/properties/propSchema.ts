@@ -115,6 +115,9 @@ export interface PropField {
   readonly defaultAsset?: string;
   readonly hint?: string;
   readonly doc?: string;
+  // What a text value is when the component's own code says so: `link` for a value its template hands to an `href`
+  // (`<a href={cta}>`). A `@format` in `doc` says more and wins (propKinds.ts isLinkProp).
+  readonly format?: string;
   readonly min?: number;
   readonly max?: number;
   readonly step?: number;
@@ -159,6 +162,7 @@ export function parseField(input: unknown, where: string): PropField {
       itemKind: schemaOptional(value, 'itemKind', where, schemaItemKind),
       itemVariants: schemaOptional(value, 'itemVariants', where, schemaItemVariants),
       usage: schemaOptional(value, 'usage', where, schemaUsage),
+      format: schemaOptional(value, 'format', where, schemaText),
       forwardedFrom: schemaOptional(value, 'forwardedFrom', where, schemaComponentName),
       computedDefault: schemaOptional(value, 'computedDefault', where, schemaComputedDefault),
       shape: schemaOptional(value, 'shape', where, (input, at) => schemaShape(input, at, 1, shapeBudget())),

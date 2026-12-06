@@ -3,11 +3,13 @@ interface Props {
   title: string;
   subtitle?: string;
   image?: string;
+  button?: { label: string; to: string };
 }
-const { title, subtitle = '', image } = Astro.props;
+const { title, subtitle = '', image, button } = Astro.props;
 ---
 <section class="hero">
   <h1 class="hero_title">{title}</h1>
   <p class="hero_subtitle">{subtitle}</p>
   {image && <img class="hero_image" src={image} alt="" />}
+  {button && <a class="hero_button" href={button.to}>{button.label}</a>}
 </section>

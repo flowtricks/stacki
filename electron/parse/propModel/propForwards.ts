@@ -150,7 +150,7 @@ function astroImports(frontmatter: ts.SourceFile): AstroImports {
 }
 
 /** How the frontmatter names the props: each local a destructure binds, the rest, and names that hold them whole. */
-interface PropLocals {
+export interface PropLocals {
   // `theme` → `theme`, `sectionTheme` → `theme` for `theme: sectionTheme`.
   readonly byLocal: ReadonlyMap<string, string>;
   // `rest` of `const { faqs, ...rest } = Astro.props`, with the props named before it.
@@ -159,7 +159,7 @@ interface PropLocals {
   readonly holders: ReadonlySet<string>;
 }
 
-function propLocals(frontmatter: ts.SourceFile): PropLocals {
+export function propLocals(frontmatter: ts.SourceFile): PropLocals {
   const byLocal = new Map<string, string>();
   const rests = new Map<string, ReadonlySet<string>>();
   const holders = new Set<string>();

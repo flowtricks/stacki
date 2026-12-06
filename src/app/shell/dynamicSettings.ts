@@ -1,19 +1,20 @@
 // The Settings panel for a loop item's `<Block>` (dynamicBlocks.ts): the fields of the component the item resolves to,
-// with the values the item passes, each written back to the place in the data file it was read from. The page's own
-// markup is never written: `<Block {...props} />` stays as it is, and the CMS item changes, as editing it in the CMS
-// panel would.
+// each shown as the binding the page's source writes for it (dynamicBindings.ts): `<Block {...props} />` passes Hero's
+// `eyebrow` as `props.eyebrow`, so the field is that purple chip, and the canvas shows the item's value. The page's own
+// markup is never written: a value given in a field (a word typed over the chip, a picked image, a choice from the
+// chip's menu) is written to the place in the data file the item's value was read from, as editing it in the CMS panel
+// would, and the field shows the binding again.
 //
-// A value is shown at once (a draft over main's answer) and written a moment after typing stops, or at once when the
-// field commits. A draft is dropped when main's answer reads it back, so typing never loses the caret to a late reply.
+// A value is written a moment after typing stops, or at once when the field commits. A field keeps its own text while
+// it is focused, so the binding coming back never takes the caret.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import type { ShellView } from '../App';
 import type { Attr } from '../../../shared/page/pageNode';
 import type { Data } from '../../../shared/core/boundary';
 import type { DataOrigin, DynamicCopy, DynamicTag } from '../../../shared/page/dynamicComponents';
 import { dataWithPointer } from '../../../shared/page/dynamicComponents';
 import { assert } from '../../../shared/core/assert';
-import { copyAttrs, dataOfAttr } from '../../features/dynamicBlocks/dynamicCopies';
 import { readCms, writeCms } from '../../features/cms/cmsBridge';
 import type { Translator } from '../../../shared/properties/i18n/messageRef';
 import type { EditorNode } from '../../editor/pageView';
@@ -21,12 +22,13 @@ import type { SetProp } from '../../features/props/propAttributes';
 import type { ScanComponent } from '../../../shared/properties/projectScan';
 import type { PropValues } from '../../features/props/propRules';
 import { scannedComponentOf, selectedDynamicCopy } from './dynamicBlocks';
+import { boundAttrs, dataEditsOf, type DataEdit } from './dynamicBindings';
 
 // Long enough for a run of keystrokes; short enough that the canvas follows the typing.
 const WRITE_DELAY_MS = 300;
 
 export interface DynamicSettings {
-  /** The instance as the panel shows it: the component's tag with the item's values as its attributes. */
+  /** The instance as the panel shows it: the component's tag with each prop bound as the source passes it. */
   readonly node: EditorNode;
   readonly component: ScanComponent;
   readonly onSetProp: SetProp;
@@ -37,19 +39,7 @@ export function useDynamicSettings(app: ShellView, translate: Translator): Dynam
   const selected = selectedDynamicCopy(app);
   const component = selected?.copy.outcome.kind === 'component' ? scannedComponentOf(app, selected.copy.outcome.component) : undefined;
   const copyKey = selected === undefined ? '' : `${selected.tag.path}#${selected.occurrence}`;
-  const [drafts, setDrafts] = useState<{ readonly key: string; readonly values: Readonly<Record<string, Attr | undefined>> }>({ key: '', values: {} });
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
-  // Main's answer read the drafts back: they are what the item holds now.
-  useEffect(() => {
-    if (selected === undefined) {
-      return;
-    }
-    const held = copyAttrs(selected.copy);
-    setDrafts((current) => {
-      const kept = Object.entries(current.values).filter(([name, value]) => !sameAttr(held[name], value));
-      return kept.length === Object.keys(current.values).length ? current : { key: current.key, values: Object.fromEntries(kept) };
-    });
-  }, [selected]);
   useEffect(() => {
     const pending = timers.current;
     return () => {
@@ -59,8 +49,8 @@ export function useDynamicSettings(app: ShellView, translate: Translator): Dynam
     };
   }, []);
   const write = useCallback(
-    (copy: DynamicCopy, name: string, value: Attr | undefined): void => {
-      void writeDynamicProp(app, copy, name, value, translate);
+    (copy: DynamicCopy, name: string, bound: Attr | undefined, value: Attr | undefined): void => {
+      void writeDynamicProp(app, copy, name, bound, value, translate);
     },
     [app, translate],
   );
@@ -69,22 +59,19 @@ export function useDynamicSettings(app: ShellView, translate: Translator): Dynam
       return undefined;
     }
     const { copy } = selected;
-    const shownDrafts = drafts.key === copyKey ? drafts.values : {};
-    const attrs: Record<string, Attr> = { ...copyAttrs(copy) };
-    for (const [name, value] of Object.entries(shownDrafts)) {
-      if (value === undefined) {
-        Reflect.deleteProperty(attrs, name);
-      } else {
-        attrs[name] = value;
-      }
-    }
-    const shown = instanceNodeOf(app, selected.tag, component);
+    const tagNode = app.selectedNode;
+    const shown = instanceNodeOf(tagNode, selected.tag, component);
     if (shown === undefined) {
       return undefined;
     }
-    const node: EditorNode = { ...shown, props: attrs, attrOrder: Object.keys(attrs) };
+    const attrs = boundAttrs(
+      copy,
+      shown.tag,
+      (component.schema ?? []).map((field) => field.name),
+    );
+    const node: EditorNode = { ...shown.node, props: attrs, attrOrder: Object.keys(attrs) };
     const setProp: SetProp = (name, value, immediate) => {
-      setDrafts((current) => ({ key: copyKey, values: { ...(current.key === copyKey ? current.values : {}), [name]: value } }));
+      const bound = attrs[name];
       const timerKey = `${copyKey}|${name}`;
       const held = timers.current.get(timerKey);
       if (held !== undefined) {
@@ -92,14 +79,14 @@ export function useDynamicSettings(app: ShellView, translate: Translator): Dynam
       }
       if (immediate === true) {
         timers.current.delete(timerKey);
-        write(copy, name, value);
+        write(copy, name, bound, value);
         return;
       }
       timers.current.set(
         timerKey,
         setTimeout(() => {
           timers.current.delete(timerKey);
-          write(copy, name, value);
+          write(copy, name, bound, value);
         }, WRITE_DELAY_MS),
       );
     };
@@ -113,25 +100,30 @@ export function useDynamicSettings(app: ShellView, translate: Translator): Dynam
         }
       },
     };
-  }, [app, selected, component, copyKey, drafts, write]);
+  }, [app, selected, component, copyKey, write]);
 }
 
 // The selected tag's node, shown as the component it renders: a component's fields, never the tag's spread and class.
-function instanceNodeOf(app: ShellView, tag: DynamicTag, component: ScanComponent): EditorNode | undefined {
-  const node = app.selectedNode;
+// The tag itself is kept beside it: its spread and its own attributes are what the fields are bound to.
+function instanceNodeOf(
+  node: ShellView['selectedNode'],
+  tag: DynamicTag,
+  component: ScanComponent,
+):
+  | {
+      readonly node: EditorNode;
+      readonly tag: { readonly props?: Readonly<Record<string, Attr>> | undefined; readonly attrOrder?: readonly string[] | undefined };
+    }
+  | undefined {
   assert(tag.path.length > 0, 'instanceNodeOf: the tag has a path');
   // A `<Block>` is a component node; a `<section.component>` the parser reads as an element.
   if (node?.kind === 'component' || node?.kind === 'element') {
-    return { ...node, kind: 'component', name: component.name, dynamicTag: false, children: undefined };
+    return {
+      node: { ...node, kind: 'component', name: component.name, dynamicTag: false, children: undefined },
+      tag: { props: node.props, attrOrder: node.attrOrder },
+    };
   }
   return undefined;
-}
-
-function sameAttr(left: Attr | undefined, right: Attr | undefined): boolean {
-  if (left === undefined || right === undefined) {
-    return left === right;
-  }
-  return JSON.stringify(left) === JSON.stringify(right);
 }
 
 /** Where a copy's prop lives in its data file: where it was read, or where the item's other props are. */
@@ -144,10 +136,39 @@ export function originOfProp(copy: DynamicCopy, name: string): DataOrigin | unde
   return home === undefined ? undefined : { file: home.file, pointer: [...home.pointer, name] };
 }
 
-async function writeDynamicProp(app: ShellView, copy: DynamicCopy, name: string, value: Attr | undefined, translate: Translator): Promise<void> {
-  const data = dataOfAttr(value);
-  if (!data.ok) {
+/** The data file's data with each edit written below `base`, in order; the failing edit's path when one cannot be. */
+export function withEdits(
+  data: Data,
+  base: readonly (string | number)[],
+  edits: readonly DataEdit[],
+): { readonly ok: true; readonly value: Data } | { readonly ok: false; readonly error: string } {
+  assert(edits.length > 0, 'withEdits: there is something to write');
+  let next: Data = data;
+  for (const edit of edits) {
+    const pointer = [...base, ...edit.pointer];
+    const written = dataWithPointer(next, pointer, edit.value);
+    if (written === undefined) {
+      return { ok: false, error: pointer.join('.') };
+    }
+    next = written;
+  }
+  return { ok: true, value: next };
+}
+
+async function writeDynamicProp(
+  app: ShellView,
+  copy: DynamicCopy,
+  name: string,
+  bound: Attr | undefined,
+  value: Attr | undefined,
+  translate: Translator,
+): Promise<void> {
+  const edits = dataEditsOf(bound, value);
+  if (!edits.ok) {
     app.showToast(translate('props.dynamic.notData', { name }), 'error');
+    return;
+  }
+  if (edits.value.length === 0) {
     return;
   }
   const origin = originOfProp(copy, name);
@@ -163,12 +184,12 @@ async function writeDynamicProp(app: ShellView, copy: DynamicCopy, name: string,
     failed(read.error);
     return;
   }
-  const next: Data | undefined = dataWithPointer(read.value.data, origin.pointer, data.value);
-  if (next === undefined) {
-    failed(origin.pointer.join('.'));
+  const next = withEdits(read.value.data, origin.pointer, edits.value);
+  if (!next.ok) {
+    failed(next.error);
     return;
   }
-  const written = await writeCms(app.project.path, rel, next);
+  const written = await writeCms(app.project.path, rel, next.value);
   if (!written.ok) {
     failed(written.error);
     return;
