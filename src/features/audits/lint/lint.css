@@ -175,14 +175,12 @@ button.primary.lint-empty-button:hover:not(:disabled) {
   font-size: 11px;
   color: var(--text-faint);
 }
-.lint-rule-description {
-  flex: 1 1 100%;
-}
 .lint-docs-link {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   padding-inline: 0;
+  margin-inline-start: auto;
 }
 .lint-severity-dot {
   flex: none;

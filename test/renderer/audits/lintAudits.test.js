@@ -677,6 +677,15 @@ test('findings of all three tools list with their tool, message and place, and g
   await click(rules[0].querySelector('.audits-row'), 'the ESLint rule');
   await click(rules[0].querySelector('.lint-occurrence-row'), 'the ESLint finding');
   assert.deepEqual(reveals.at(-1).slice(0, 2), ['src/pages/index.astro', undefined]);
+  // The rule's description lives in the (i) tip, not in a paragraph; the Docs link stays visible in the row.
+  const about = rules[0].querySelector('.lint-rule-about');
+  assert.equal(rules[0].querySelector('.lint-rule-description') ?? undefined, undefined, 'no description paragraph');
+  const hint = about.querySelector('button.settings-info');
+  assert.ok(hint, 'the (i) hint sits in the rule id row');
+  const described = document.getElementById(hint.getAttribute('aria-describedby'));
+  assert.equal(described.textContent, 'Why astro/jsx-a11y/alt-text matters.', 'the hint carries the description for the tip and screen readers');
+  assert.ok(about.querySelector('.lint-docs-link'), 'Docs stays visible');
+  assert.ok(rules[0].querySelector('.lint-occurrence-row'), 'the findings follow directly');
   await click(rules[0].querySelector('.lint-docs-link'), 'Docs');
   assert.deepEqual(callsOf('external')[0], ['external', 'https://example.test/alt-text']);
   // Lighthouse is on demand: its row offers Run; the static tools show no button.

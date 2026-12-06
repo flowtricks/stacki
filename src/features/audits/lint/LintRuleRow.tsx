@@ -1,6 +1,7 @@
 // A rule of the project's own ESLint, Stylelint or Lighthouse CI in the Audits panel, drawn like Stacki's own rules: a
 // single line with the icon its tool's words chose (tinted by priority), the tool's title, a small tag naming the tool,
-// and the count. Opened, it says what the rule checks (the tool's words) with a link to the tool's docs, then its
+// and the count. Opened, it shows the rule id, an (i) whose tip says what the rule checks (the tool's words, as Settings → Audits does) and a
+// link to the tool's docs at the row's end (the docs stay visible: a tooltip is never their only home), then its
 // findings by file (or, for Lighthouse, by page), each a plain message with its `file:line`.
 //
 // Clicking a finding goes there: in a page or component, the element whose source holds the line is selected (as the
@@ -10,6 +11,7 @@ import { useState, type KeyboardEvent } from 'react';
 import type { LintFinding } from '../../../../shared/properties/lintAudits/lintAuditsTypes';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
 import { ChevronRightIcon, ElementComponentIcon, ExternalIcon, FileIcon, PagePanelIcon } from '../../../ui/Icons';
+import InfoHint from '../../../ui/InfoHint';
 import MoreMenu from '../../../ui/MoreMenu';
 import { CUSTOM_AUDIT_ICON_COMPONENTS } from '../AuditIcons';
 import { lintByPlace, type LintRuleGroup } from './lintView';
@@ -74,7 +76,7 @@ export function LintRuleRow(props: { readonly rule: LintRuleGroup; readonly open
         <div className="audits-rule-body">
           <div className="lint-rule-about">
             <span className="lint-rule-id">{rule.ruleId}</span>
-            {rule.description !== undefined && <span className="lint-rule-description">{rule.description}</span>}
+            {rule.description !== undefined && rule.description !== rule.title && <InfoHint text={rule.description} />}
             {docs !== undefined && (
               <button type="button" className="audits-link lint-docs-link" onClick={() => props.actions.openDocs(docs)}>
                 {translate('auditsUi.lint.docs')}
