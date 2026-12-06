@@ -120,8 +120,8 @@ The package manager is the project's own (`packageManager` field, else the lockf
 Each change is a dry run first (the plan dialog shows package.json's lines), one atomic step (package.json edited key by
 key through the JSON span editor: key order, indentation, the trailing newline and every other key stay), undone and
 redone as one step like every lint-audits change, and a step that changes nothing is `nothing-to-do`. Nothing is
-installed: a tool that is not installed or has no config is **Not available** and the card offers the setup row's own
-step (Install…, Add recommended audits).
+installed: a tool that is not installed or has no config is **Not available**: the card says what comes first, and the
+setup row right below it has that step (Install…, Add recommended audits).
 
 **Turning it off** takes out what runs the tool: each segment of `build` that is the tool's own (`eslint .`, or a run of a
 script that is just that), so the rest of `build` is restored exactly, and the scripts Stacki added. Stacki records the
@@ -137,7 +137,7 @@ and the dry run says which and why (`kept`). A record that does not parse names 
 | `off` | nothing runs it | Switch off |
 | `partly` | `build` names the tool's script but it is missing (`script-missing`), or only `prebuild` runs it and the manager skips pre scripts (`pre-script-skipped`) | Mixed switch and why; on fixes it |
 | `manual` | no `build`, or a complex one | The lines to add, highlighted; switch disabled |
-| `unavailable` | the tool is not installed, has no config, its config errors, or there is no package.json | What to do first, and the setup row's step |
+| `unavailable` | the tool is not installed, has no config, its config errors, or there is no package.json | What to do first (the setup row below has the step); switch disabled |
 
 ### Where it takes effect
 

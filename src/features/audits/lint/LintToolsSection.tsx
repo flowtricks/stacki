@@ -99,18 +99,7 @@ export function LintToolsSection(props: {
   return (
     <div className="lint-tools">
       {props.emptyCard === 'rows' &&
-        tools.map((status) => (
-          <BuildGateSection
-            key={`build-${status.tool}`}
-            projectPath={props.projectPath}
-            tool={status.tool}
-            setUp={
-              status.setup.state === 'not-installed'
-                ? { label: translate('auditsUi.lint.install.button'), run: () => install(status) }
-                : { label: translate('auditsUi.lint.addRecommended'), run: () => setPicking([status.tool]) }
-            }
-          />
-        ))}
+        tools.map((status) => <BuildGateSection key={`build-${status.tool}`} projectPath={props.projectPath} tool={status.tool} />)}
       {tools.map((status) => (
         <ToolRow
           key={status.tool}

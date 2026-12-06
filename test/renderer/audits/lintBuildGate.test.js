@@ -1,7 +1,7 @@
 // Goal: "Run when the site builds" in Settings → Audits draws every state docs/lint-audits.md lists and changes only
 // through a dry run: Off (a switch), On (the command the build runs first, highlighted), Partly (a mixed switch and why),
 // a gate Stacki cannot take out (switch on and disabled, the reason in the app's tooltip), Needs manual setup (the exact
-// lines, highlighted, the switch disabled), Not available (what to do first and the setup row's own step), Lighthouse CI
+// lines, highlighted, the switch disabled), Not available (what to do first, the setup row's step below it), Lighthouse CI
 // as a CI script that never joins the build; turning it on plans first, shows package.json's lines in the plan dialog,
 // writes only on Turn on and offers Undo; a script the plan keeps is said in the dialog. And when a publish fails at the
 // build's npm exit with the gate on, the tools run and one toast says how many audits set to Error are broken, the first
@@ -273,7 +273,7 @@ test('needs manual setup: the exact lines, highlighted, and the switch disabled'
   assert.ok(card.querySelector('pre.code-block .code-token'), 'the lines are syntax highlighted');
 });
 
-test('not available: what to do first, and the setup row’s own step', async () => {
+test('not available: what to do first; the setup row below keeps its own step', async () => {
   const tools = [
     {
       tool: 'eslint',
@@ -290,9 +290,9 @@ test('not available: what to do first, and the setup row’s own step', async ()
   const card = await openTab(status({ eslint: { state: 'unavailable', reason: 'not-installed' } }, 'npm', tools));
   assert.match(card.textContent, /Install ESLint first\./);
   assert.equal(card.querySelector('[role="switch"]').disabled, true);
-  main.plan = { install: { manager: 'npm', section: 'devDependencies', packages: [{ name: 'eslint', version: '10.16.0' }], command: 'npm install eslint' } };
-  await click(byTextStart('button', 'Install', card), 'Install…');
-  assert.deepEqual(main.calls.at(-1), ['plan', { kind: 'install', tool: 'eslint', recommendedIds: [] }], 'the setup flow, plan first');
+  assert.equal(card.querySelectorAll('button').length, 1, 'only the switch: the setup row below holds Install…');
+  const row = document.querySelector('[data-lint-tool="eslint"]');
+  assert.match(row.textContent, /Install/, 'the setup row’s own step is right there');
 });
 
 test('Lighthouse CI: a script for a CI, never the build, said in plain words', async () => {

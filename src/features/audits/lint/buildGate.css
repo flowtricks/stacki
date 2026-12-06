@@ -54,15 +54,6 @@
   font-size: 11.5px;
   white-space: pre;
 }
-.lint-build-first {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
-}
-.lint-build-first > .lint-build-detail {
-  flex: 1 1 160px;
-}
 /* A script the dry run leaves in place, and why: its own line under the summary. */
 .lint-build-kept {
   display: block;

@@ -5,7 +5,7 @@
 // CI can run, and the card says so.
 //
 // The states: On (and the command the build runs first), Off, Partly (mixed switch and why), Needs manual setup (the
-// exact lines to add, highlighted, and where), Not available (what to do first, with the setup row's own next step).
+// exact lines to add, highlighted, and where), Not available (what to do first; the setup row below has the step).
 // Every change is the app's dry run (the plan dialog shows package.json's lines), then a toast with Undo.
 import { useState } from 'react';
 import type { LintBuildGate, LintPlan, LintTool } from '../../../../shared/properties/lintAudits/lintAuditsTypes';
@@ -28,12 +28,7 @@ interface Pending {
   readonly answer: (answer: LintPlanAnswer) => void;
 }
 
-export function BuildGateSection(props: {
-  readonly projectPath: string;
-  readonly tool: LintTool;
-  /** The setup row's next step (Install…, Add recommended audits), offered when the tool is not set up yet. */
-  readonly setUp?: { readonly label: string; readonly run: () => void };
-}) {
+export function BuildGateSection(props: { readonly projectPath: string; readonly tool: LintTool }) {
   const translate = useTranslate();
   const lint = useLintAuditsState();
   const [pending, setPending] = useState<Pending | undefined>(undefined);
@@ -82,7 +77,7 @@ export function BuildGateSection(props: {
           />
         </span>
       </div>
-      <GateDetail gate={gate} tool={props.tool} manager={build.manager} {...(props.setUp === undefined ? {} : { setUp: props.setUp })} />
+      <GateDetail gate={gate} tool={props.tool} manager={build.manager} />
       {pending !== undefined && (
         <LintPlanDialog
           title={planTitle(props.tool, pending.gate, translate)}
@@ -135,12 +130,7 @@ function lockedText(gate: Extract<LintBuildGate, { state: 'on' }>, tool: LintToo
 }
 
 /** The line under the switch: what the build runs, why it is partly on, the lines to add, or what to do first. */
-function GateDetail(props: {
-  readonly gate: LintBuildGate;
-  readonly tool: LintTool;
-  readonly manager: Parameters<typeof scriptRunner>[0];
-  readonly setUp?: { readonly label: string; readonly run: () => void };
-}) {
+function GateDetail(props: { readonly gate: LintBuildGate; readonly tool: LintTool; readonly manager: Parameters<typeof scriptRunner>[0] }) {
   const translate = useTranslate();
   const { gate } = props;
   const tool = toolName(props.tool);
@@ -185,19 +175,9 @@ function GateDetail(props: {
           <CodeBlock className="lint-build-code" text={`${gate.run} &&`} language="shell" />
         </div>
       );
-    case 'unavailable': {
-      const setUp = props.setUp;
-      return (
-        <div className="lint-build-first">
-          <p className="lint-build-detail">{unavailableText(gate.reason, tool, translate)}</p>
-          {setUp !== undefined && gate.reason !== 'no-package-json' && gate.reason !== 'config-error' && (
-            <button type="button" className="lint-tool-button" onClick={setUp.run}>
-              {setUp.label}
-            </button>
-          )}
-        </div>
-      );
-    }
+    case 'unavailable':
+      // The setup row right below offers the step (Install…, Add recommended audits); the card says it comes first.
+      return <p className="lint-build-detail">{unavailableText(gate.reason, tool, translate)}</p>;
     default: {
       const exhaustive: never = gate;
       return exhaustive;
