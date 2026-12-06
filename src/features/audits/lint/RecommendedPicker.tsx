@@ -1,14 +1,25 @@
 // "Add recommended audits": the recommended list (shared/properties/lintAudits/lintRecommended.ts) for the project's
 // tools, grouped by tool, each row its icon, a plain title, one sentence on why and the severity it is added at. Every
-// row the project can add starts ticked, so one click adds the default set; untick what is not wanted. A rule the
-// project already sets is shown "Already set" at its own severity, ticked and disabled: it is never replaced.
+// row the project can add starts ticked, so one click adds the default set; untick what is not wanted. Each addable row's
+// severity is a choice (Error or Warning, SeverityTag.tsx), starting at the recommended one; changing it never ticks or
+// unticks the row, and the add carries only the choices that differ (`severities`). A rule the project already sets is
+// shown "Already set" at its own severity, ticked and disabled: it is never replaced. The footer counts what will be
+// added and how many at each severity; the review lists each added rule with the severity it is written at.
 //
 // Nothing is written until the person has seen the dry run. Review plans each tool's change and shows it (the shared
 // plan view: files and lines, what is left alone, and the lines a config written as code needs). A tool that is not
 // installed, or a rule whose plugin is missing, is installed first, after its own review; the rules are then planned
 // against the installed tools and shown again before Apply writes them. The toast that follows offers Undo.
 import { useState } from 'react';
-import type { LintPlan, LintRecommendedState, LintTool, LintToolStatus } from '../../../../shared/properties/lintAudits/lintAuditsTypes';
+import type {
+  LintAuditIcon,
+  LintFindingSeverity,
+  LintPlan,
+  LintRecommendedState,
+  LintSeverityChoices,
+  LintTool,
+  LintToolStatus,
+} from '../../../../shared/properties/lintAudits/lintAuditsTypes';
 import type { Translator } from '../../../../shared/properties/i18n/messageRef';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
 import { CheckBox } from '../../../ui/CheckBox';
@@ -20,6 +31,10 @@ import { applyLintPlan, lintFailureToast, planLintChange, undoableToast } from '
 import { useLintAuditsState } from './lintAuditsStore';
 import { LintPlanReview } from './LintPlanReview';
 import { SEVERITY_KEYS, toolName } from './lintText';
+import { SeverityDropdown, SeverityTag } from './SeverityTag';
+
+/** The severities a recommended rule can be added at: a rule that is not wanted is unticked, so Off is not offered. */
+const ADD_SEVERITIES: readonly LintFindingSeverity[] = ['error', 'warning'];
 
 /** Placeholder rows while the plans are made. */
 const PLANNING_SKELETON_ROWS = 4;
@@ -39,7 +54,19 @@ export interface ToolPlan {
   readonly ids: readonly string[];
   /** Their rule ids, to tell what the plan skips from what it adds. */
   readonly ruleIds: readonly string[];
+  /** Each picked rule as the review lists it: its icon, title and the severity it is added at. */
+  readonly picks: readonly PickedRule[];
 }
+
+export interface PickedRule {
+  readonly ruleId: string;
+  readonly title: string;
+  readonly icon: LintAuditIcon;
+  readonly severity: LintFindingSeverity;
+}
+
+/** An entry's severity in the picker: the person's choice, else the recommended one. */
+type SeverityOf = (entry: LintRecommendedState) => LintFindingSeverity;
 
 export function RecommendedPicker(props: {
   readonly projectPath: string;
@@ -53,8 +80,22 @@ export function RecommendedPicker(props: {
     (entry) => (props.tools === undefined || props.tools.includes(entry.tool)) && entry.recommended.length > 0,
   );
   const [picked, setPicked] = useState<ReadonlySet<string>>(() => new Set(tools.flatMap((entry) => available(entry).map((item) => item.id))));
+  // Only the rows whose severity was changed; every other row is added at its recommended severity.
+  const [chosen, setChosen] = useState<ReadonlyMap<string, LintFindingSeverity>>(new Map());
   const [step, setStep] = useState<Step>({ kind: 'choose' });
   const count = picked.size;
+  const severityOf: SeverityOf = (entry) => chosen.get(entry.id) ?? entry.severity;
+  const choose = (entry: LintRecommendedState, severity: LintFindingSeverity): void =>
+    setChosen((current) => {
+      const next = new Map(current);
+      if (severity === entry.severity) {
+        next.delete(entry.id);
+      } else {
+        next.set(entry.id, severity);
+      }
+      return next;
+    });
+  const pickedEntries = tools.flatMap((entry) => available(entry).filter((item) => picked.has(item.id)));
   const toggle = (id: string): void =>
     setPicked((current) => {
       const next = new Set(current);
@@ -65,7 +106,7 @@ export function RecommendedPicker(props: {
     });
   const review = async (): Promise<void> => {
     setStep({ kind: 'planning' });
-    const plans = await planAll(props.projectPath, tools, picked, translate);
+    const plans = await planAll(props.projectPath, tools, picked, severityOf, translate);
     if (plans === undefined) {
       setStep({ kind: 'choose' });
       return;
@@ -125,6 +166,8 @@ export function RecommendedPicker(props: {
                     key={entry.tool}
                     status={entry}
                     picked={picked}
+                    severityOf={severityOf}
+                    onSeverity={choose}
                     onToggle={toggle}
                     onPickAll={(ids, change) => setPicked(withAll(picked, ids, change))}
                   />
@@ -132,7 +175,8 @@ export function RecommendedPicker(props: {
               </div>
               <div className="modal-footer lint-picker-footer">
                 <span className="lint-picker-count" role="status">
-                  {translate('auditsUi.lint.picker.count', { count })}
+                  <span className="lint-picker-count-text">{translate('auditsUi.lint.picker.count', { count })}</span>
+                  <SeverityCounts severities={pickedEntries.map(severityOf)} />
                 </span>
                 <button onClick={close}>{translate('ui.cancel')}</button>
                 <button className="primary" disabled={count === 0} onClick={() => void review()}>
@@ -159,6 +203,7 @@ export function RecommendedPicker(props: {
                         ? translate('auditsUi.lint.picker.installFirst', { tool: toolName(entry.tool), count: entry.ids.length })
                         : translate('auditsUi.lint.picker.adds', { tool: toolName(entry.tool), count: addedCount(entry) })
                     }
+                    added={entry.kind === 'add' ? addedPicks(entry) : []}
                     wiringApproved={step.wiring.has(entry.tool)}
                     onWiring={(choice) => setStep({ ...step, wiring: withAll(step.wiring, [entry.tool], choice === 'approved' ? 'add' : 'remove') })}
                   />
@@ -180,8 +225,45 @@ export function RecommendedPicker(props: {
 
 /** How many of a tool's picked rules its plan adds: the picked ones it does not skip (set meanwhile). */
 function addedCount(entry: ToolPlan): number {
+  return addedPicks(entry).length;
+}
+
+/** The picked rules a tool's plan adds, with the severity each is written at. */
+function addedPicks(entry: ToolPlan): readonly PickedRule[] {
   const skipped = new Set(entry.plan.skipped.map((item) => item.ruleId));
-  return entry.ruleIds.filter((ruleId) => !skipped.has(ruleId)).length;
+  return entry.picks.filter((pick) => !skipped.has(pick.ruleId));
+}
+
+/** Beside the footer's count: how many will be added at each severity, as the tags (none when nothing is picked). */
+function SeverityCounts(props: { readonly severities: readonly LintFindingSeverity[] }) {
+  const translate = useTranslate();
+  return (
+    <>
+      {ADD_SEVERITIES.map((severity) => {
+        const count = props.severities.filter((candidate) => candidate === severity).length;
+        if (count === 0) {
+          return undefined;
+        }
+        return (
+          <span key={severity} className="lint-picker-count-tag" data-severity-count={severity} data-tooltip={translate(SEVERITY_KEYS[severity])}>
+            <SeverityTag severity={severity} text={String(count)} />
+          </span>
+        );
+      })}
+    </>
+  );
+}
+
+/** The severities an add carries: only the picked entries whose chosen severity differs from the recommended one. */
+export function severityChoices(entries: readonly LintRecommendedState[], severityOf: SeverityOf): LintSeverityChoices {
+  const choices: Record<string, LintFindingSeverity> = {};
+  for (const entry of entries) {
+    const severity = severityOf(entry);
+    if (severity !== entry.severity) {
+      choices[entry.id] = severity;
+    }
+  }
+  return choices;
 }
 
 /** The entries of a tool the project can add. */
@@ -209,6 +291,7 @@ async function planAll(
   projectPath: string,
   tools: readonly LintToolStatus[],
   picked: ReadonlySet<string>,
+  severityOf: SeverityOf,
   translate: Translator,
 ): Promise<readonly ToolPlan[] | undefined> {
   const plans: ToolPlan[] = [];
@@ -220,15 +303,28 @@ async function planAll(
     }
     const needsInstall =
       status.setup.state === 'not-installed' || status.recommended.some((entry) => ids.includes(entry.id) && entry.missingPackages.length > 0);
+    // An install writes no rule; the adds are planned again after it, with the severities chosen here.
+    const severities = severityChoices(entries, severityOf);
     const planned = await planLintChange(
       projectPath,
-      needsInstall ? { kind: 'install', tool: status.tool, recommendedIds: ids } : { kind: 'add-recommended', tool: status.tool, ids },
+      needsInstall
+        ? { kind: 'install', tool: status.tool, recommendedIds: ids }
+        : Object.keys(severities).length === 0
+          ? { kind: 'add-recommended', tool: status.tool, ids }
+          : { kind: 'add-recommended', tool: status.tool, ids, severities },
     );
     if (!planned.ok) {
       lintFailureToast(planned.error, translate);
       return undefined;
     }
-    plans.push({ tool: status.tool, kind: needsInstall ? 'install' : 'add', plan: planned.value, ids, ruleIds: entries.map((entry) => entry.ruleId) });
+    plans.push({
+      tool: status.tool,
+      kind: needsInstall ? 'install' : 'add',
+      plan: planned.value,
+      ids,
+      ruleIds: entries.map((entry) => entry.ruleId),
+      picks: entries.map((entry) => ({ ruleId: entry.ruleId, title: entry.title, icon: entry.icon, severity: severityOf(entry) })),
+    });
   }
   return plans;
 }
@@ -236,6 +332,8 @@ async function planAll(
 function ToolGroup(props: {
   readonly status: LintToolStatus;
   readonly picked: ReadonlySet<string>;
+  readonly severityOf: SeverityOf;
+  readonly onSeverity: (entry: LintRecommendedState, severity: LintFindingSeverity) => void;
   readonly onToggle: (id: string) => void;
   readonly onPickAll: (ids: readonly string[], change: 'add' | 'remove') => void;
 }) {
@@ -256,28 +354,38 @@ function ToolGroup(props: {
       {props.status.recommended.map((entry) => {
         const Icon = CUSTOM_AUDIT_ICON_COMPONENTS[entry.icon];
         const set = entry.state === 'already-set';
+        // The severity sits beside the checkbox, not inside it: a dropdown is a button and cannot sit in one.
         return (
-          <CheckBox
-            key={entry.id}
-            className="lint-picker-row"
-            label={entry.title}
-            checked={set || props.picked.has(entry.id)}
-            disabled={set}
-            onToggle={() => props.onToggle(entry.id)}
-          >
-            <span className="lint-picker-icon" aria-hidden="true">
-              <Icon size={14} />
-            </span>
-            <span className="lint-picker-text">
-              <span className="lint-picker-title">{entry.title}</span>
-              <span className="lint-picker-why">{entry.why}</span>
-            </span>
-            <span className={`lint-severity-chip ${set ? 'set' : entry.severity}`}>
-              {set
-                ? translate('auditsUi.lint.picker.alreadySet', { severity: translate(SEVERITY_KEYS[entry.currentSeverity ?? 'off']) })
-                : translate(SEVERITY_KEYS[entry.severity])}
-            </span>
-          </CheckBox>
+          <div key={entry.id} className={`lint-picker-row ${set ? 'set' : ''}`} data-recommended={entry.id}>
+            <CheckBox
+              className="lint-picker-check"
+              label={entry.title}
+              checked={set || props.picked.has(entry.id)}
+              disabled={set}
+              onToggle={() => props.onToggle(entry.id)}
+            >
+              <span className="lint-picker-icon" aria-hidden="true">
+                <Icon size={14} />
+              </span>
+              <span className="lint-picker-text">
+                <span className="lint-picker-title">{entry.title}</span>
+                <span className="lint-picker-why">{entry.why}</span>
+              </span>
+            </CheckBox>
+            {set ? (
+              <SeverityTag
+                severity={entry.currentSeverity ?? 'off'}
+                text={translate('auditsUi.lint.picker.alreadySet', { severity: translate(SEVERITY_KEYS[entry.currentSeverity ?? 'off']) })}
+              />
+            ) : (
+              <SeverityDropdown<LintFindingSeverity>
+                ariaLabel={translate('auditsUi.lint.severityFor', { title: entry.title })}
+                value={props.severityOf(entry)}
+                choices={ADD_SEVERITIES}
+                onChange={(severity) => props.onSeverity(entry, severity)}
+              />
+            )}
+          </div>
         );
       })}
     </section>

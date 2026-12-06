@@ -309,14 +309,27 @@ button.audits-link.lint-more {
   font-size: 12px;
   font-weight: 600;
 }
-button.ui-check.lint-picker-row {
-  gap: 10px;
+/* A row is the checkbox (box, icon, title, why) and, beside it, the severity: a dropdown cannot sit inside a button. */
+.lint-picker-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   min-height: 40px;
+  padding-inline-end: 8px;
+  border-radius: 6px;
+}
+.lint-picker-row:not(.set):hover {
+  background: var(--bg-hover);
+}
+button.ui-check.lint-picker-check {
+  flex: 1;
+  min-width: 0;
+  gap: 10px;
   padding: 6px 8px;
   border-radius: 6px;
 }
-button.ui-check.lint-picker-row:hover:not(:disabled) {
-  background: var(--bg-hover);
+.lint-picker-row.set .lint-severity-tag {
+  opacity: 0.6;
 }
 .lint-picker-title {
   overflow: hidden;
@@ -333,30 +346,110 @@ button.ui-check.lint-picker-row:hover:not(:disabled) {
 .lint-picker-row:disabled .lint-picker-title {
   color: var(--text-dim);
 }
-.lint-severity-chip {
+/* How loud an audit is (SeverityTag.tsx): red Error, orange Warning, neutral Off, each with its icon. The tag's fill and
+   ink are set once per severity and read by the tag, the dropdown's closed trigger and its menu rows alike. Fills only. */
+.lint-severity-tag,
+.dd-trigger.lint-severity {
+  --lint-tag-fill: var(--bg-input);
+  --lint-tag-ink: var(--text-dim);
+}
+.lint-severity-tag.error,
+.dd-trigger.lint-severity.error {
+  --lint-tag-fill: color-mix(in srgb, #ff6b6b 16%, var(--bg-input));
+  --lint-tag-ink: #ff8a8a;
+}
+.lint-severity-tag.warning,
+.dd-trigger.lint-severity.warning {
+  --lint-tag-fill: color-mix(in srgb, #e8b45a 16%, var(--bg-input));
+  --lint-tag-ink: #eec27a;
+}
+.lint-severity-tag {
+  display: inline-flex;
   flex: none;
-  padding: 1px 6px;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 2px 6px;
   border-radius: 4px;
-  background: var(--bg-input);
-  color: var(--text-dim);
+  background: var(--lint-tag-fill);
+  color: var(--lint-tag-ink);
   font-size: 10.5px;
+  line-height: 14px;
   white-space: nowrap;
 }
-.lint-severity-chip.error {
-  background: color-mix(in srgb, #ff6b6b 16%, var(--bg-input));
-  color: #ff8a8a;
+.lint-severity-tag-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.lint-severity-chip.warning {
-  background: color-mix(in srgb, #e8b45a 16%, var(--bg-input));
-  color: #eec27a;
+.lint-severity-icon {
+  flex: none;
+}
+/* The closed switcher is the tag itself, with its chevron: the same fill and ink. */
+.dd-trigger.lint-severity {
+  gap: 6px;
+  height: 24px;
+  padding: 0 8px;
+  background: var(--lint-tag-fill);
+  color: var(--lint-tag-ink);
+  font-size: 11.5px;
+}
+.dd-trigger.lint-severity:hover {
+  background: color-mix(in srgb, var(--lint-tag-fill) 88%, #fff);
+}
+.dd-trigger.lint-severity .dd-icon,
+.dd-trigger.lint-severity .dd-chevron {
+  color: inherit;
+}
+.dd-trigger.lint-severity .dd-chevron {
+  opacity: 0.7;
+}
+/* In the menu the tag stands where the label would, and keeps its own colours on the highlighted row. */
+.lint-severity-menu .dd-row-view {
+  display: flex;
+  min-width: 0;
+}
+/* On the highlighted row's blue, a tinted tag loses its contrast: it takes a dark fill and white words instead. */
+.lint-severity-menu .dd-option.highlight .lint-severity-tag {
+  background: rgba(0, 0, 0, 0.28);
+  color: #fff;
 }
 .lint-picker-footer {
   align-items: center;
 }
 .lint-picker-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
   margin-inline-end: auto;
   color: var(--text-dim);
   font-size: 11.5px;
+}
+/* The review's list of what is added: icon, title, and the severity each rule is written at. */
+.lint-plan-added {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lint-plan-added li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 28px;
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+.lint-plan-added-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .lint-plan-review {
   gap: 8px;
@@ -484,6 +577,7 @@ button.more-menu-button.lint-add-button.is-open {
   flex: none;
   width: 104px;
 }
+/* A rule Stacki may not change: its tag, read-only, after a lock when it is set in code. */
 .lint-readonly {
   display: inline-flex;
   flex: none;
@@ -492,11 +586,7 @@ button.more-menu-button.lint-add-button.is-open {
   gap: 4px;
   width: 104px;
   height: 24px;
-  padding: 0 8px;
-  border-radius: 6px;
-  background: var(--bg-input);
-  color: var(--text-dim);
-  font-size: 11.5px;
+  color: var(--text-faint);
 }
 .lint-audit-menu-space {
   flex: none;

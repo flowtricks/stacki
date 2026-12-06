@@ -1,7 +1,8 @@
 // Settings → Audits, one of the project's tools (ESLint, Stylelint or Lighthouse CI): its setup row (the next step, as in
 // the panel), then every audit the tool runs, by category, in collapsible groups. A row is the audit's icon, its plain
 // title (the tool's words, or Stacki's for a recommended rule) over its rule id, the tool's description behind (i), a
-// link to the tool's docs, and how loud it is: Error (fails a build), Warning (does not) or Off, in the app's dropdown.
+// link to the tool's docs, and how loud it is: Error (fails a build), Warning (does not) or Off, as the red, orange or
+// neutral tag with its icon, switched in the app's dropdown (SeverityTag.tsx); read-only rules show the same tag.
 // Its ⋯ edits the options (friendly fields where the shape is plain, else JSON) or removes it.
 //
 // Every change is a dry run first (the plan dialog: the file and the lines that change), then a toast with Undo. A rule
@@ -9,11 +10,17 @@
 // are off are tucked behind "Show off", so a tool with hundreds of registered rules is not a wall of controls. Long
 // groups draw in batches; nothing is left out.
 import { useState } from 'react';
-import { LINT_CATEGORIES, type LintAudit, type LintCategory, type LintSeverity, type LintTool } from '../../../../shared/properties/lintAudits/lintAuditsTypes';
+import {
+  LINT_CATEGORIES,
+  LINT_SEVERITIES,
+  type LintAudit,
+  type LintCategory,
+  type LintSeverity,
+  type LintTool,
+} from '../../../../shared/properties/lintAudits/lintAuditsTypes';
 import type { MessageKey } from '../../../../shared/properties/i18n/messageRef';
 import { openExternalURL } from '../../../ipc/appBridge';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
-import Dropdown from '../../../ui/Dropdown';
 import { reportActionToast } from '../../../ui/errorNotices';
 import { ChevronRightIcon, ExternalIcon, LockIcon, PlusIcon } from '../../../ui/Icons';
 import InfoHint from '../../../ui/InfoHint';
@@ -27,6 +34,7 @@ import { LINT_ROWS_BATCH } from './LintRuleRow';
 import { LintToolsSection } from './LintToolsSection';
 import { RecommendedPicker } from './RecommendedPicker';
 import { auditDescription, auditTitle, SEVERITY_HINT_KEYS, SEVERITY_KEYS, toolName } from './lintText';
+import { SeverityDropdown, SeverityTag } from './SeverityTag';
 import { useLintChange } from './useLintChange';
 import './lint.css';
 
@@ -278,26 +286,14 @@ function AuditRow(props: { readonly audit: LintAudit; readonly recommended: Para
           data-tooltip={inCode ? translate('auditsUi.lint.inCode', { file: audit.source.file }) : undefined}
         >
           {inCode && <LockIcon size={11} />}
-          {translate(SEVERITY_KEYS[audit.severity])}
+          <SeverityTag severity={audit.severity} />
         </span>
       ) : (
-        <Dropdown<LintSeverity>
+        <SeverityDropdown<LintSeverity>
           ariaLabel={translate('auditsUi.lint.severityFor', { title })}
-          className={`lint-severity ${audit.severity}`}
           value={audit.severity}
-          optionLayout="stacked"
-          menuWidthMin={240}
-          menuAlign="end"
-          options={(['error', 'warning', 'off'] as const).map((severity) => ({
-            value: severity,
-            label: translate(SEVERITY_KEYS[severity]),
-            description: translate(SEVERITY_HINT_KEYS[severity]),
-          }))}
-          onChange={(severity) => {
-            if (severity !== audit.severity) {
-              actions.setSeverity(audit, severity);
-            }
-          }}
+          choices={LINT_SEVERITIES}
+          onChange={(severity) => actions.setSeverity(audit, severity)}
         />
       )}
       {!inCode && actions.editable ? (

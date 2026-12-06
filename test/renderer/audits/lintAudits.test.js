@@ -7,7 +7,8 @@
 // plainly); a project with nothing set up sees one "Add recommended audits" card; the recommended picker ticks what can be
 // added, shows "Already set" rows ticked and disabled, plans before it writes, reports what is skipped and never replaces
 // it, and offers Undo; findings of all three tools list with their tool, message and place, and go where they point;
-// a rule with thousands of findings draws in batches; Settings changes a severity, removes a rule and adds one of your
+// each addable row's severity is a choice (Error or Warning, the red and orange tags with their icons) carried by the add
+// only where it differs, shown in the footer and the review; a rule with thousands of findings draws in batches; Settings changes a severity, removes a rule and adds one of your
 // own, each after its dry run and with Undo; a rule set in code is read-only and says where to change it; failures are
 // toasts, never text added to a screen; a late run answer is dropped.
 // Method: bundle the real modules with esbuild and mount the real AuditsPanel and AuditsSettings in jsdom over a FAKE
@@ -573,9 +574,9 @@ test('nothing set up: one calm card; the picker ticks the default set, plans (in
     rows.every((row) => row.getAttribute('aria-checked') === 'true'),
     'every addable row starts ticked: one click adds the default set',
   );
-  assert.equal(picker.querySelector('.lint-picker-count').textContent, '6 audits will be added');
+  assert.equal(picker.querySelector('.lint-picker-count-text').textContent, '6 audits will be added');
   await click(rows[1], 'the no-alert row');
-  assert.equal(picker.querySelector('.lint-picker-count').textContent, '5 audits will be added');
+  assert.equal(picker.querySelector('.lint-picker-count-text').textContent, '5 audits will be added');
   assert.equal(callsOf('apply').length, 0, 'nothing is written while choosing');
   await click(byText('button', 'Review changes'), 'Review changes');
   const plans = callsOf('plan').map((call) => call[1]);
@@ -612,8 +613,11 @@ test('rules the project already sets are shown "Already set", ticked and disable
   const set = [...picker.querySelectorAll('[role="checkbox"]')].filter((row) => row.disabled);
   assert.equal(set.length, 2);
   assert.ok(set.every((row) => row.getAttribute('aria-checked') === 'true'));
-  assert.match(set[0].textContent, /Already set · Warning/, 'with the project’s own severity');
-  assert.equal(picker.querySelector('.lint-picker-count').textContent, '2 audits will be added', 'only what can be added is counted');
+  const setRow = set[0].closest('.lint-picker-row');
+  assert.match(setRow.textContent, /Already set · Warning/, 'with the project’s own severity');
+  assert.equal(setRow.querySelector('.dd-trigger') ?? undefined, undefined, 'an already-set row has no severity choice');
+  assert.equal(setRow.querySelector('.lint-severity-tag').getAttribute('data-severity'), 'warning', 'its severity is the read-only tag');
+  assert.equal(picker.querySelector('.lint-picker-count-text').textContent, '2 audits will be added', 'only what can be added is counted');
   main.planAnswer = (operation) => ({
     ok: true,
     value: {
@@ -646,6 +650,127 @@ test('rules the project already sets are shown "Already set", ticked and disable
   await act(async () => done.recovery[0].run());
   await settleMany();
   assert.deepEqual(callsOf('revert')[0].slice(2), ['undo']);
+});
+
+/** The severity tags a scope draws, as [severity, words, Central icon] (the icon proves the tag is not a bare word). */
+function tagsIn(scope) {
+  return [...scope.querySelectorAll('.lint-severity-tag')].map((tag) => [
+    tag.getAttribute('data-severity'),
+    tag.textContent.trim(),
+    tag.querySelector('svg')?.getAttribute('data-central-icon'),
+  ]);
+}
+
+async function openPicker() {
+  await loadProject(configuredStatus());
+  await mount(React.createElement(lint.AuditsPanel, panelProps()));
+  await click(document.querySelector('.panel-header .more-menu-button'), 'the panel ⋯');
+  await click(byText('[role="menuitem"]', 'Recommended audits…'), 'Recommended audits…');
+  return document.querySelector('.lint-picker-dialog');
+}
+
+test('the picker: each addable row chooses Error or Warning before it is added; the add, footer and review carry the choice', async () => {
+  const picker = await openPicker();
+  const row = (id) => picker.querySelector(`[data-recommended="${id}"]`);
+  const trigger = (id) => row(id).querySelector('.dd-trigger');
+  // The trigger is the recommended severity's tag: its word, its icon and its colour class.
+  assert.equal(trigger('eslint-no-alert').textContent, 'Warning');
+  assert.ok(trigger('eslint-no-alert').classList.contains('warning'));
+  assert.equal(trigger('eslint-no-alert').querySelector('svg').getAttribute('data-central-icon'), 'warning');
+  assert.equal(trigger('eslint-no-eval').textContent, 'Error');
+  assert.ok(trigger('eslint-no-eval').classList.contains('error'));
+  assert.equal(trigger('eslint-no-eval').querySelector('svg').getAttribute('data-central-icon'), 'exclamationCircle');
+  assert.equal(trigger('eslint-no-eval').getAttribute('aria-label'), 'How loud “Title of no-eval” is');
+  assert.deepEqual(
+    tagsIn(picker.querySelector('.lint-picker-count')),
+    [
+      ['error', '1', 'exclamationCircle'],
+      ['warning', '1', 'warning'],
+    ],
+    'the footer counts each severity',
+  );
+
+  await click(trigger('eslint-no-eval'), 'no-eval’s severity');
+  const options = [...document.querySelectorAll('.lint-severity-menu [role="option"]')];
+  assert.deepEqual(
+    options.map((option) => tagsIn(option)[0]),
+    [
+      ['error', 'Error', 'exclamationCircle'],
+      ['warning', 'Warning', 'warning'],
+    ],
+    'Error and Warning as the tags with their icons; no Off before a rule is added (an unticked row is not added)',
+  );
+  assert.equal(options[1].querySelector('.dd-description').textContent, 'Shown, but a build still passes');
+  assert.ok(options[0].querySelector('.dd-check svg'), 'the check ends the chosen row');
+  assert.equal(options[1].querySelector('.dd-check svg') ?? undefined, undefined);
+  await click(options[1], 'Warning');
+  assert.equal(trigger('eslint-no-eval').textContent, 'Warning');
+  assert.equal(row('eslint-no-eval').querySelector('[role="checkbox"]').getAttribute('aria-checked'), 'true', 'changing the severity keeps the tick');
+  assert.equal(picker.querySelector('.lint-picker-count-text').textContent, '2 audits will be added');
+  assert.deepEqual(tagsIn(picker.querySelector('.lint-picker-count')), [['warning', '2', 'warning']]);
+
+  // Unticking a row keeps its choice but sends nothing for it; ticking it again brings the choice back.
+  await click(row('eslint-no-alert').querySelector('[role="checkbox"]'), 'untick no-alert');
+  assert.equal(trigger('eslint-no-alert').textContent, 'Warning', 'unticking leaves the severity alone');
+  await click(trigger('eslint-no-alert'), 'no-alert’s severity');
+  await click(document.querySelectorAll('.lint-severity-menu [role="option"]')[0], 'Error');
+  assert.equal(row('eslint-no-alert').querySelector('[role="checkbox"]').getAttribute('aria-checked'), 'false', 'changing the severity does not tick');
+  main.calls.length = 0;
+  await click(byText('button', 'Review changes'), 'Review changes');
+  assert.deepEqual(
+    callsOf('plan').map((call) => call[1]),
+    [{ kind: 'add-recommended', tool: 'eslint', ids: ['eslint-no-eval'], severities: { 'eslint-no-eval': 'warning' } }],
+    'only the ticked row is sent, with the severity chosen for it',
+  );
+  const review = document.querySelector('.lint-picker-dialog');
+  assert.deepEqual(
+    [...review.querySelectorAll('[data-added-rule]')].map((item) => [item.getAttribute('data-added-rule'), tagsIn(item)[0][0]]),
+    [['no-eval', 'warning']],
+    'the review lists each added rule at its chosen severity',
+  );
+  await click(byText('button', 'Back'), 'Back');
+  await click(row('eslint-no-alert').querySelector('[role="checkbox"]'), 'tick no-alert again');
+  main.calls.length = 0;
+  await click(byText('button', 'Review changes'), 'Review changes');
+  await click(byText('.modal-footer button', 'Apply'), 'Apply');
+  assert.deepEqual(
+    callsOf('apply').map((call) => call[1]),
+    [
+      {
+        kind: 'add-recommended',
+        tool: 'eslint',
+        ids: ['eslint-no-alert', 'eslint-no-eval'],
+        severities: { 'eslint-no-alert': 'error', 'eslint-no-eval': 'warning' },
+      },
+    ],
+    'Apply writes the operation the review planned, choices and all',
+  );
+});
+
+test('the picker: a choice set back to the recommended severity is not sent; the keyboard picks a severity', async () => {
+  const picker = await openPicker();
+  const trigger = picker.querySelector('[data-recommended="eslint-no-alert"] .dd-trigger');
+  const key = (target, name) =>
+    act(async () => void target.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true })));
+  // Keyboard: Enter opens, the arrows move, Enter picks; the trigger names the open menu.
+  await key(trigger, 'Enter');
+  await settleMany();
+  assert.equal(trigger.getAttribute('aria-expanded'), 'true');
+  await key(trigger, 'ArrowUp');
+  await settleMany();
+  await key(trigger, 'Enter');
+  await settleMany();
+  assert.equal(trigger.textContent, 'Error', 'ArrowUp then Enter picked Error');
+  assert.equal(trigger.getAttribute('aria-expanded'), 'false');
+  await click(trigger, 'no-alert’s severity');
+  await click(document.querySelectorAll('.lint-severity-menu [role="option"]')[1], 'Warning');
+  main.calls.length = 0;
+  await click(byText('button', 'Review changes'), 'Review changes');
+  assert.deepEqual(
+    callsOf('plan').map((call) => call[1]),
+    [{ kind: 'add-recommended', tool: 'eslint', ids: ['eslint-no-alert', 'eslint-no-eval'] }],
+    'back at its recommended severity, nothing is carried',
+  );
 });
 
 test('findings of all three tools list with their tool, message and place, and go where they point', async () => {
@@ -882,8 +1007,15 @@ test('Settings: Stacki’s checks keep their tab; each tool lists its audits wit
   assert.match(rows[0].textContent, /Title of astro\/jsx-a11y\/alt-text/);
   assert.ok(rows[0].querySelector('[aria-label="Docs for Title of astro/jsx-a11y/alt-text"]'));
   // A rule set in code is read-only and says where to change it.
+  // The closed switcher is the severity's tag: its word, its colour class and its icon.
+  const severity = rows[0].querySelector('.dd-trigger');
+  assert.equal(severity.textContent, 'Error');
+  assert.ok(severity.classList.contains('lint-severity'));
+  assert.ok(severity.classList.contains('error'));
+  assert.equal(severity.querySelector('svg').getAttribute('data-central-icon'), 'exclamationCircle');
   const locked = rows[1].querySelector('.lint-readonly');
   assert.ok(locked, 'no dropdown for a rule set in code');
+  assert.deepEqual(tagsIn(locked), [['warning', 'Warning', 'warning']], 'a rule set in code shows its severity as the read-only tag');
   assert.equal(rows[1].querySelector('.dd-trigger') ?? undefined, undefined);
   assert.match(locked.getAttribute('data-tooltip'), /Set in eslint\.config\.mjs, which is code/);
   assert.equal(rows[1].querySelector('.more-menu-button') ?? undefined, undefined, 'and no ⋯ that would edit it');
@@ -901,6 +1033,15 @@ test('Settings: a severity change plans, shows the dry run, applies and offers U
   assert.deepEqual(
     options.map((option) => option.querySelector('.dd-option-label').textContent),
     ['Error', 'Warning', 'Off'],
+  );
+  assert.deepEqual(
+    options.map((option) => tagsIn(option)[0]),
+    [
+      ['error', 'Error', 'exclamationCircle'],
+      ['warning', 'Warning', 'warning'],
+      ['off', 'Off', 'eyeOff'],
+    ],
+    'each choice is its tag with its icon: red Error, orange Warning, neutral Off',
   );
   assert.equal(options[0].querySelector('.dd-description').textContent, 'Fails a build or check');
   assert.equal(options[1].querySelector('.dd-description').textContent, 'Shown, but a build still passes');

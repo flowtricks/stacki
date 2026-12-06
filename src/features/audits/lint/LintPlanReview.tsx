@@ -3,6 +3,9 @@
 // rules left alone because the project already sets them, and the lines a config written as code needs to read
 // Stacki's file. Nothing here writes; the caller decides what is applied.
 import type { LintPlan, LintTool } from '../../../../shared/properties/lintAudits/lintAuditsTypes';
+import { CUSTOM_AUDIT_ICON_COMPONENTS } from '../AuditIcons';
+import type { PickedRule } from './RecommendedPicker';
+import { SeverityTag } from './SeverityTag';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
 import { CheckBox } from '../../../ui/CheckBox';
 import { CodeBlock, CodeInline } from '../../../ui/CodeBlock';
@@ -84,11 +87,16 @@ function InstallSummary(props: { readonly plan: LintPlan }) {
   );
 }
 
-/** One tool's part of the picker's review: what it does, and, when its config needs them, the lines to approve. */
+/**
+ * One tool's part of the picker's review: the rules it adds, each at the severity it is written at, then what it does,
+ * and, when its config needs them, the lines to approve.
+ */
 export function LintPlanReview(props: {
   readonly tool: LintTool;
   readonly plan: LintPlan;
   readonly heading: string;
+  /** The rules this plan adds (none for an install, which writes no rule). */
+  readonly added: readonly PickedRule[];
   readonly wiringApproved: boolean;
   readonly onWiring: (choice: 'approved' | 'not-now') => void;
 }) {
@@ -99,6 +107,24 @@ export function LintPlanReview(props: {
       <div className="lint-picker-group-heading">
         <h5>{props.heading}</h5>
       </div>
+      {props.added.length > 0 && (
+        <ul className="lint-plan-added" data-section="added">
+          {props.added.map((rule) => {
+            const Icon = CUSTOM_AUDIT_ICON_COMPONENTS[rule.icon];
+            return (
+              <li key={rule.ruleId} data-added-rule={rule.ruleId}>
+                <span className="lint-picker-icon" aria-hidden="true">
+                  <Icon size={14} />
+                </span>
+                <span className="lint-plan-added-title" data-tooltip={rule.ruleId}>
+                  {rule.title}
+                </span>
+                <SeverityTag severity={rule.severity} />
+              </li>
+            );
+          })}
+        </ul>
+      )}
       <PlanContents plan={props.plan} wiring={wiring?.mode === 'apply' ? 'hide' : 'show'} />
       {wiring?.mode === 'apply' && (
         <>

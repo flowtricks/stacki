@@ -45,11 +45,20 @@ Code: `src/features/audits/lint/` (bridge, store, runner, view, rows, dialogs), 
   with an (i) on how to give Lighthouse a Chrome; no action. A project with no tool set up sees one card instead: "Check
   your code too", with Add recommended audits for all three.
 - **Recommended audits** (the picker, from the card, a tool row, the panel's ⋯ or Add audit's first row): grouped by tool,
-  each row its icon, plain title, one sentence on why and the severity it is added at, as the app's own checkbox. Every
-  addable row starts ticked (one click for the default set); a rule the project sets is "Already set · <its severity>",
-  ticked and disabled, and never sent. Review changes plans each tool (an install first when the tool, or a plugin a
-  picked rule needs, is missing; after installing, the adds are planned again and shown); the review shows the files and
-  lines, what is skipped and the wiring lines (with "Also add these lines to …"). Apply writes; a toast offers Undo.
+  each row its icon, plain title and one sentence on why, as the app's own checkbox, and beside it the severity it is
+  added at: a choice of Error or Warning (the severity switcher, below), starting at the recommended one. Off is not
+  offered: a rule that is not wanted is unticked. Changing a row's severity never ticks or unticks it. Every addable row
+  starts ticked (one click for the default set); a rule the project sets shows the read-only tag "Already set · <its
+  severity>", ticked and disabled, and is never sent. The footer counts what will be added and how many at each severity
+  (the tags). Review changes plans each tool (an install first when the tool, or a plugin a picked rule needs, is
+  missing; after installing, the adds are planned again, with the chosen severities, and shown); the review lists each
+  rule added with the tag of its severity, then the files and lines, what is skipped and the wiring lines (with "Also add
+  these lines to …"). Apply writes; a toast offers Undo. No "set all to" per tool: one choice per row keeps each row's
+  severity visible where it is chosen.
+- **The severity switcher** (`SeverityTag.tsx`, shared by the picker and Settings): the closed control is the severity's
+  tag, red Error with an exclamation in a circle, orange Warning with the warning triangle, neutral Off with the hidden
+  eye (all three from the Central icon set), and a chevron; the open menu lists each choice as the same tag over its
+  one-line explanation, with the check at the end of the chosen row. A read-only severity is the same tag.
 - **Turn off** (a rule's ⋯) sets it Off after its dry run. Every failure is a toast; nothing is appended to the panel.
 
 ## In Settings
@@ -57,9 +66,9 @@ Code: `src/features/audits/lint/` (bridge, store, runner, view, rows, dialogs), 
 Settings → Audits has tabs: **Stacki** (the built-in checks, as before) and one per tool, with the number of audits on.
 A tool's tab: its setup row, a search, "Show off (N)" (rules that are off are tucked away), Add audit, then its audits by
 category in collapsible groups. A row: icon, title over the rule id, the description behind (i), a Docs link, and how loud
-it is in the app's dropdown: Error ("Fails a build or check"), Warning ("Shown, but a build still passes"), Off; its ⋯:
-Edit options… and Remove…. A rule set in a config written as code is read-only: a lock and its severity, with a tooltip
-naming the file to change it in.
+it is in the severity switcher: Error ("Fails a build or check"), Warning ("Shown, but a build still passes"), Off; its ⋯:
+Edit options… and Remove…. A rule set in a config written as code is read-only: a lock and its severity's tag, with a
+tooltip naming the file to change it in.
 
 - **Edit options**: a friendly field when the shape is plain (a Lighthouse `minScore` as 0 to 100, `maxNumericValue`, a
   number such as `max-nesting-depth`, a list of words such as `unit-allowed-list`), else the options as JSON in the code
@@ -138,14 +147,18 @@ practices → star, CSS → variable, code → braces.
 | star | quality, practice, "best practices" |
 
 Every recommended audit resolves by a word (a test holds this). The icons are the panel's existing set (the same as
-custom audits); no new icon was added in this phase.
+custom audits); no new audit icon was added. The severity tags' Error icon, exclamation-circle, was added to the
+Central set from its Figma file (component set 13649:26254); Warning uses the existing warning triangle.
 
 ## Recommended audits
 
 `shared/properties/lintAudits/lintRecommended.ts` is the one catalog: each entry is a rule verified to exist in the pinned
 version, a plain title, one sentence on why it matters, the entry it writes, and the packages it needs. Each is addable
-alone (no two share a rule id). "Add recommended audits" adds the ones the person picks; a rule the project already sets,
-at any severity, is reported `already-set` and skipped, never replaced.
+alone (no two share a rule id). "Add recommended audits" adds the ones the person picks, each at its recommended severity
+or the one the person chose for it (`add-recommended`'s `severities`, written in the tool's own spelling: ESLint `"error"`
+/ `"warn"`, Stylelint's `severity` key, left out when it is the project's `defaultSeverity`, Lighthouse CI `error` /
+`warn`, the entry's options kept); a rule the project already sets, at any severity, is reported `already-set` and
+skipped, never replaced, whatever severity was chosen for it.
 
 Pinned versions (checked 2026-12-06): ESLint 10.16.0, eslint-plugin-astro 3.2.3, eslint-plugin-jsx-a11y-x 0.2.1 (the
 fork with ESLint 10 support; eslint-plugin-jsx-a11y 6.10.2 declares ESLint 9 at most, and eslint-plugin-astro's accessibility
@@ -204,8 +217,8 @@ rules accept either), Stylelint 18.2.0, postcss-html 2.0.1, stylelint-declaratio
 
 ## Changing audits
 
-Operations (`LintOperation`): `add-recommended`, `set-severity`, `set-options`, `add-rule` (a custom rule),
-`remove-rule`, `install`. Each is a dry run first (`lintAudits:plan`: the files and their changed lines, what was skipped,
+Operations (`LintOperation`): `add-recommended` (with `severities`, the chosen severity of some of its ids), `set-severity`,
+`set-options`, `add-rule` (a custom rule), `remove-rule`, `install`. Each is a dry run first (`lintAudits:plan`: the files and their changed lines, what was skipped,
 the wiring and install plans; nothing written), then applied only as the very plan the person saw (`lintAudits:apply` with
 the plan's digest and the revision it was made against; `plan-changed` / `changed` otherwise), written as one step
 through the app's text-step machinery (`electron/project/changeSteps/textSteps.ts`, the one Settings > Config, Site and
