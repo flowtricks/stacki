@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { runChild, type ChildResult } from './child.mts';
+import { POLICY_LIMITS } from './limits.mts';
 
 const STUDIO_SUITES_PER_BATCH = 20;
 const STUDIO_BATCHES_MAX = 50;
@@ -59,7 +60,9 @@ function verifyStudio(root: string): number {
   assert(batches.length <= STUDIO_BATCHES_MAX, 'verifyStudio: too many Studio test batches');
   const full = process.argv.includes('--full') ? [...batches, [tsx, 'scripts/build.ts']] : [];
   for (const argumentsList of [...commands, ...full]) {
-    const result = runChild(process.execPath, argumentsList, { cwd });
+    // A test batch has its own, longer limit: a slow runner needs minutes for the suites, which the 300 s limit cut off.
+    const timeoutMs = batches.includes(argumentsList) ? POLICY_LIMITS.studioBatchTimeoutMsMax : POLICY_LIMITS.childTimeoutMsMax;
+    const result = runChild(process.execPath, argumentsList, { cwd, timeoutMs });
     process.stdout.write(result.stdout);
     process.stderr.write(result.stderr);
     if (result.status !== 0) {

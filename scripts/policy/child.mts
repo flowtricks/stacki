@@ -25,7 +25,7 @@ export const CHILD_STATUS_FAILED_TO_RUN = -1;
 export function runChild(command: string, argumentsList: readonly string[], options: ChildOptions): ChildResult {
   const timeoutMs = options.timeoutMs ?? POLICY_LIMITS.childTimeoutMsMax;
   assert(timeoutMs > 0, 'runChild: timeout must be positive');
-  assert(timeoutMs <= POLICY_LIMITS.childTimeoutMsMax, 'runChild: timeout exceeds limit');
+  assert(timeoutMs <= Math.max(POLICY_LIMITS.childTimeoutMsMax, POLICY_LIMITS.studioBatchTimeoutMsMax), 'runChild: timeout exceeds limit');
   const result = spawnSync(command, [...argumentsList], {
     cwd: options.cwd,
     encoding: 'utf8',

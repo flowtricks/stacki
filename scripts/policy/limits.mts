@@ -18,6 +18,13 @@ export const POLICY_LIMITS = {
   filesPerCheckMax: 200,
   /** Wall-clock budget for one child process (ESLint, tsc, Prettier). */
   childTimeoutMsMax: 300_000,
+  /**
+   * Wall-clock budget for one batch of Studio's own test files: a runaway guard, not a budget. A batch took about 80 s on
+   * a developer's Mac and over 300 s on GitHub's macOS runner (`roleCodeFastPath` alone took 213 s there, the nightly of
+   * 2026-12-06), so the 300 s child limit cut it off; this stays under the 25 minutes the whole Studio check may take
+   * (`studioVerifyMsMax`, scripts/gate/testPool.ts).
+   */
+  studioBatchTimeoutMsMax: 900_000,
   /** Bytes accepted on a hook's stdin. Hook payloads are a few kilobytes. */
   hookPayloadBytesMax: 4_000_000,
   /** Times one agent session's stop is refused before it is let through. */
