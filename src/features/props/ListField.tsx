@@ -65,6 +65,8 @@ interface ItemEditorProps {
   readonly item: Item;
   readonly shape: readonly ItemShapeField[] | undefined;
   readonly projectPath: string | undefined;
+  /** The file the list is written in, so a field naming an imported picture finds it through the import. */
+  readonly filePath: string | undefined;
   readonly bindContext: RichContext | undefined;
   readonly dataContext: SourceContext | undefined;
   /** What the list's items are, and the type the component declares for them. */
@@ -84,6 +86,7 @@ function ItemEditor({
   item: given,
   shape,
   projectPath,
+  filePath,
   bindContext,
   dataContext,
   kind,
@@ -157,6 +160,7 @@ function ItemEditor({
             field={field}
             declaration={itemFieldDeclaration(field, ownShape)}
             projectPath={projectPath}
+            filePath={filePath}
             bindContext={bindContext}
             dataContext={dataContext}
             onSet={(next) => setFields(fields.map((own, index) => (index === at ? next : own)))}
@@ -749,6 +753,7 @@ function ListEditor({ state }: { readonly state: ListState }) {
           variants={state.variants}
           quote={state.quote}
           projectPath={state.projectPath}
+          filePath={state.assets.filePath}
           bindContext={state.bindContext}
           dataContext={state.dataContext}
           position={editor.position}
@@ -776,6 +781,7 @@ function ListEditor({ state }: { readonly state: ListState }) {
           variants={state.variants}
           quote={state.quote}
           projectPath={state.projectPath}
+          filePath={state.assets.filePath}
           bindContext={state.bindContext}
           dataContext={state.dataContext}
           position={editor.position}

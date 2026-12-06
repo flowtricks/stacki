@@ -20,6 +20,8 @@ export interface VariableFieldProps {
   readonly source: string;
   readonly projectPath: string | undefined;
   readonly filePath: string | undefined;
+  /** The page's code, whose imports a list item's field reads through (`icon: featureGlobal` shows the picture). */
+  readonly pageSource: string;
   readonly disabled: boolean;
   readonly onChange: (text: string) => void;
 }
@@ -48,7 +50,8 @@ export default function VariableField(props: VariableFieldProps) {
           value={props.source}
           disabled={props.disabled}
           projectPath={props.projectPath}
-          filePath={props.filePath}
+          filePath={absoluteFile(props.projectPath, props.filePath)}
+          dataContext={{ frontmatter: props.pageSource, imports: props.pageSource, projectPath: props.projectPath, filePath: absoluteFile(props.projectPath, props.filePath) }}
           itemsMax={FRONTMATTER_MANAGER_LIMITS.valueEntriesMax}
           onChange={(text) => props.onChange(text)}
         />
@@ -125,4 +128,16 @@ function NumberValue(props: { readonly value: number; readonly disabled: boolean
       }}
     />
   );
+}
+
+// The page as a path main resolves its imports from: the host names it relative to the project (`src/pages/index.astro`),
+// and a relative import (`./icon.svg`) is found from the page's own folder, not from wherever the app runs.
+function absoluteFile(projectPath: string | undefined, filePath: string | undefined): string | undefined {
+  if (filePath === undefined || projectPath === undefined) {
+    return filePath;
+  }
+  if (filePath.startsWith('/') || /^[A-Za-z]:[\\/]/.test(filePath)) {
+    return filePath;
+  }
+  return `${projectPath.replace(/[\\/]+$/, '')}/${filePath}`;
 }

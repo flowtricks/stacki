@@ -2,7 +2,7 @@
 // `icon: featureFocus`, `text: lorem.replace(…)`) is edited by the props panel's own list editor (ListField.tsx), not
 // an editor of its own: rows named by the item's words ("User focused"), each with a grip to drag and no up or down
 // arrow, + Add item under them, and a row that opens the Item dialog of regular fields. There heading is a text field,
-// icon and lorem are the names they read (chips), and the one expression the fields cannot model is shown as its code,
+// icon is the picture its import names, lorem the variable it reads (a chip), and the one expression the fields cannot model is shown as its code,
 // never dropped. Every edit goes through the host's one writer as the whole new value.
 //
 // Method: the panel's own components, bundled with esbuild and rendered in jsdom with React against a page parsed by
@@ -63,6 +63,13 @@ dom.window.Range.prototype.getBoundingClientRect = () => new dom.window.DOMRect(
 dom.window.Range.prototype.getClientRects = () => [];
 dom.window.HTMLElement.prototype.scrollIntoView = () => {};
 installPopupDOM(dom.window);
+// Main's side: the listing of the project's files and the resolver of an import (importedAssetCard.test.js has its cases).
+dom.window.avb = {
+  listAssets: async () => ({ entries: [] }),
+  onAssetsChanged: () => () => {},
+  resolveSourcePath: async ({ spec }) => ({ ok: true, rel: spec.replace(/^@\//, 'src/') }),
+};
+global.avb = dom.window.avb;
 const React = require('react');
 const { act } = React;
 const { createRoot } = require('react-dom/client');
@@ -156,7 +163,7 @@ test('features is the list editor: rows named by their words, a grip each, Add i
   await act(async () => root.unmount());
 });
 
-test('a row opens its fields: heading as words, names as chips, the expression as code, and a typed word is written', async () => {
+test('a row opens its fields: heading as words, the icon as its picture, the expression as code, and a typed word is written', async () => {
   const written = [];
   const { root, variable } = await opened(written);
   press(variable.querySelectorAll('.list-field-row .list-field-text')[0]);
@@ -165,7 +172,11 @@ test('a row opens its fields: heading as words, names as chips, the expression a
   const labels = [...editor.querySelectorAll('.prop-label')].map((label) => label.textContent.trim());
   assert.deepEqual(labels, ['heading', 'icon', 'text']);
   assert.equal(editor.querySelector('.html-field') ?? undefined, undefined, 'no rich text editor');
-  assert.match(editor.textContent, /featureFocus/, 'the icon reads its import');
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+  const icon = editor.querySelector('.af-card');
+  assert.ok(icon, 'the icon is its imported picture');
+  assert.match(icon.textContent, /focus\.svg/);
+  assert.match(editor.textContent, /lorem/, 'a variable the text reads is named');
   assert.match(editor.textContent, /lorem\.replace\("dolor sit", "<strong>dolor sit<\/strong>"\)/, 'the expression is shown as written');
   const heading = editor.querySelector('input');
   assert.equal(heading.value, 'User focused');

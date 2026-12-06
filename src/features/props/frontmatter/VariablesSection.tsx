@@ -276,6 +276,7 @@ export default function VariablesSection(props: {
             <VariableField
               variable={variable}
               source={valueSource}
+              pageSource={source}
               projectPath={props.projectPath}
               filePath={props.filePath}
               disabled={!editable}

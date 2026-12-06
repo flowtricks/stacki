@@ -39,7 +39,7 @@ const features = [
 {features.map((feature) => <p>{feature.heading}{lorem}</p>)}
 `;
 
-const HARNESS = (file, optionsField) => `
+const HARNESS = (file, optionsField, projectPath) => `
 import { createRoot } from 'react-dom/client';
 import { useState } from 'react';
 import './src/app/styles.css';
@@ -68,7 +68,7 @@ function Options() {
   const [value, setValue] = useState({ type: 'expr', value: '["Designer", "Developer", "Producer", "Something else"]' });
   return <PropField field={optionsField} value={value} onChange={setValue} />;
 }
-createRoot(document.getElementById('panel-features')).render(<FrontmatterPanel frontmatterManager={host} onOpenCode={noop} projectPath="/project" frontmatterSource="" />);
+createRoot(document.getElementById('panel-features')).render(<FrontmatterPanel frontmatterManager={host} onOpenCode={noop} projectPath={${JSON.stringify(projectPath)}} frontmatterSource="" />);
 createRoot(document.getElementById('panel-options')).render(<Options />);
 createRoot(document.getElementById('tips')).render(<GlobalTooltip />);
 `;
@@ -77,7 +77,9 @@ const HOST =
   '<!doctype html><html class="theme-dark"><head><meta charset="utf-8"><link rel="stylesheet" href="harness.css">' +
   `<style>html,body{margin:0;background:#111}.panel{width:${PANEL_WIDTH_PX}px;min-height:520px;padding:12px 0;margin:0 0 16px;background:var(--bg-panel);position:relative}</style></head><body>` +
   '<div class="panel panel-section" id="panel-features"></div><div class="panel panel-section" id="panel-options"></div><div id="tips"></div>' +
-  '<script>window.avb=new Proxy({},{get:()=>async()=>({ok:false,error:{code:"x",message:"x"}})});</script><script src="harness.js"></script></body></html>';
+  // Main's side: no listing of the project's files, and imports resolved as the app's resolver would (`@/` is src/), so
+  // the icon's picture is found through its import alone.
+  '<script>window.avb=new Proxy({resolveSourcePath:async({spec})=>({ok:true,rel:spec.replace(/^@\\//,"src/")}),listAssets:async()=>({entries:[]}),onAssetsChanged:()=>()=>{}},{get:(own,key)=>own[key]??(async()=>({ok:false,error:{code:"x",message:"x"}}))});</script><script src="harness.js"></script></body></html>';
 
 // Presses: the features disclosure, then a row's words, as a person opens an item.
 const OPEN_FEATURES = `(() => { const row = document.querySelector('[data-fm-variable="features"] .fm-row-main'); if (row === null) { return 'no features row'; } row.click(); return 'opened'; })()`;
@@ -188,6 +190,9 @@ function check(result) {
             failures.push(`features-item: no ${name} field (${result.labels.join(', ')})`);
           }
         }
+        if (!result.code.includes('focus.svg') || /not found/i.test(result.code)) {
+          failures.push('features-item: the icon is not its imported picture');
+        }
         if (!result.code.includes('lorem.replace')) {
           failures.push('features-item: the expression is not shown as code');
         }
@@ -225,6 +230,10 @@ function check(result) {
   const directory = repoPath('node_modules/.stacki-test/list-editors');
   fs.rmSync(directory, { recursive: true, force: true });
   fs.mkdirSync(directory, { recursive: true });
+  // The page's two icons, on disk where its imports point, so their thumbnails draw.
+  fs.mkdirSync(path.join(directory, 'src/assets/icons'), { recursive: true });
+  fs.writeFileSync(path.join(directory, 'src/assets/icons/focus.svg'), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="#f59e0b"/></svg>');
+  fs.writeFileSync(path.join(directory, 'src/assets/icons/global.svg'), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="3" fill="#3b82f6"/></svg>');
   const parsed = parsePage(PAGE, { locs: true });
   if (parsed.editable !== true) {
     throw new Error(`Assertion failed: the page parses (${parsed.reason})`);
@@ -235,7 +244,7 @@ function check(result) {
     throw new Error('Assertion failed: the Select declares options');
   }
   buildSync({
-    stdin: { contents: HARNESS({ source: PAGE, model: parsed.model }, optionsField), resolveDir: repoPath('.'), loader: 'tsx', sourcefile: 'harness.tsx' },
+    stdin: { contents: HARNESS({ source: PAGE, model: parsed.model }, optionsField, directory), resolveDir: repoPath('.'), loader: 'tsx', sourcefile: 'harness.tsx' },
     bundle: true,
     outfile: path.join(directory, 'harness.js'),
     platform: 'browser',
