@@ -29,6 +29,12 @@ export async function checkInteractivePreview(page: Page) {
   await exit.focus();
   await page.keyboard.press('Backspace');
   await preview.locator('h1').click();
+  // A key goes to the frame that holds focus. On a slow Linux runner the click returns before the frame's document
+  // has taken focus, and an Escape sent then is lost (the 1.4.26 Candidate failed this way once), so wait on the state.
+  await page.waitForFunction(() => {
+    const frame = document.querySelector('iframe[title="Site preview (interactive)"]');
+    return frame instanceof HTMLIFrameElement && frame.contentDocument?.hasFocus() === true;
+  });
   await page.keyboard.press('Escape');
   await page.locator('.preview-mode').waitFor({ state: 'detached' });
   assert.equal(await designer.locator('h1').innerText(), initial);
