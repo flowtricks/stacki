@@ -64,6 +64,56 @@ Use an isolated checkout when other tasks are editing the working directory. Mat
 Studio, Studio release manifest, and npm starter versions. Never move an existing release tag to
 include later changes.
 
+## 1.4.26
+
+- Desktop, the Studio source bundle and `create-stacki` are aligned at 1.4.26.
+- **Features**
+  - ai: open an earlier Claude Code session as a chat
+  - apps: history.step makes one undo step of several changes
+  - preview: restart for the files the Astro config imports
+  - preview: keep the preview running when the Astro config breaks
+  - ai: Gemini and Antigravity in the AI chat panel
+  - frontmatter: edit lists of records with names and code in fields
+  - canvas: a Fragment's words select it, as a loop's do
+  - canvas: Frame settings start at All frames; Layout label marks set
+  - canvas: groups hug or fix their size; frames fill their group
+  - props: structured data is one item's fields or the list editor
+  - blocks: read which component each loop item's dynamic tag renders
+  - blocks: loop items show as their components; edits go to CMS
+  - blocks: wrappers, built lists, collections and Astro.props
+  - ai: OpenCode in the AI chat panel
+- **Fixes**
+  - format: drop the project root from a crash in every spelling
+  - ai: the context panel is opaque
+  - main: wait until the touch request is written, not two loop turns
+  - test: hold the canvas Fit probe to its viewport and screen sizes
+  - shortcuts: name a key press by one rule in editor and app frames
+  - robots: size the access menus to their words, any font or language
+  - markdown: escape backslashes in written imports and before MDX tags
+  - markdown: read an MDX image import's path as the literal it is
+  - git: reset the commit type after a commit; give scope a row
+  - git: Commit button and Changes count answer from one status read
+  - style: selector box lists only styled selectors and the typed one
+  - canvas: Apply to is This frame or All frames at the box's depth
+  - ai: Gemini tests wait on state; Studio allows the two install pages
+  - studio: ship 2,933 release files by leaving out repo-only ones
+  - i18n: mark record words that are spelled as in English
+  - welcome: drop the path tooltip on recent project cards
+  - canvas: hugging frames keep their size under the label room
+  - canvas: label room follows the zoom; drags resize the whole scope
+  - canvas: instances hover whole; groups drag; zoom keeps the layout
+  - canvas: boxes stacked share one width; a size at All frames holds
+  - props: a Select's option words are a plain field, not rich text
+  - canvas: labels float over the layout; edge drags move nothing
+  - assets: an imported picture shows itself, not "not found"
+  - blocks: a Navigator item row selects its copy on the canvas
+  - ai: OpenCode with no provider is ready, so its free models work
+  - props: an empty alias map beats the @/ convention; native temp path
+- **Changes under the hood**
+  - frontmatter: edit lists of records with the props list editor
+- **CI and build**
+  - apps: regenerate the app UI kit bundle after the merges
+
 ## 1.4.25
 
 - Desktop, the Studio source bundle and `create-stacki` are aligned at 1.4.25.
