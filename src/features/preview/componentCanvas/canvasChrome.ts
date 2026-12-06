@@ -134,6 +134,7 @@ ${scaffold} { flex: 0 0 auto !important; display: block !important; position: re
 ${scaffold}::before { content: attr(data-label) !important; ${type} bottom: 100% !important; top: auto !important; margin: 0 0 ${String(CHROME_LIMITS.captionGapPx)}px !important; max-width: 100% !important; height: ${String(CHROME_LIMITS.captionHeightPx)}px !important; font: 400 12px/${String(CHROME_LIMITS.captionHeightPx)}px ${FONT_STACK} !important; color: ${label} !important; }
 ${scaffold}::after { content: none !important; }
 ${scaffold}[data-captionless]::before { visibility: hidden !important; }
+${scaffold}[data-captionless] { margin-top: 0 !important; }
 ${typeColorRules('light')}
 ${typeColorRules('dark')}
 html[data-stacki-ready] > body stacki-frame[data-frame][data-selected]::before { color: #2f80ff !important; }
@@ -467,11 +468,15 @@ export function chromeScript(id: string, theme: 'light' | 'dark' = 'dark'): stri
       var natural = frame.offsetWidth - 2 * (widened[key] || 0);
       var extra = Math.max(0, Math.ceil((textWidth(frame, '400 12px') * labelRoom - natural) / 2));
       next[key] = extra;
-      if (extra > 0) rules += 'html[data-stacki-ready] > body stacki-frame[data-frame="' + key + '"] { padding-inline: ' + (${String(CHROME_LIMITS.framePaddingPx)} + extra) + 'px !important; } ';
+      // The widest a hugging frame grows rises with its padding, so the room its caption needs widens the frame around
+      // its component and never squeezes the component inside it (owner report: Content Wrappers one word to a line).
+      if (extra > 0) rules += 'html[data-stacki-ready] > body stacki-frame[data-frame="' + key + '"] { padding-inline: ' + (${String(CHROME_LIMITS.framePaddingPx)} + extra) + 'px !important; max-width: ' + (${String(CHROME_LIMITS.hugWidthPxMax)} + 2 * extra) + 'px !important; } ';
     }
-    // Above each caption and inside the top of each group, the height its label takes at the zoom Fit chose.
+    // Above each caption and inside the top of each group, the height its label takes at the zoom Fit chose. A frame
+    // whose caption its group's heading says draws none, so it keeps no room for one: a hugging frame sits right under
+    // the heading (owner report: a tall empty band above a lone "variant: stack" frame).
     if (labelRoom > 1) {
-      rules += 'html[data-stacki-ready] > body stacki-frame[data-frame] { margin-top: ' + Math.ceil(${String(CAPTION_ROOM_PX)} * labelRoom) + 'px !important; } ';
+      rules += 'html[data-stacki-ready] > body stacki-frame[data-frame]:not([data-captionless]) { margin-top: ' + Math.ceil(${String(CAPTION_ROOM_PX)} * labelRoom) + 'px !important; } ';
       rules += 'html[data-stacki-ready] > body stacki-group { padding-top: ' + Math.ceil(${String(CHROME_LIMITS.groupPaddingPx)} + ${String(CHROME_LIMITS.headingHeightPx + CHROME_LIMITS.headingGapPx)} * labelRoom) + 'px !important; } ';
     }
     var boxes = groups();
@@ -611,7 +616,8 @@ export function chromeScript(id: string, theme: 'light' | 'dark' = 'dark'): stri
     var all = groups();
     for (var g = 0; g < all.length; g++) {
       if (all[g].getAttribute('data-group') !== level) continue;
-      if (value === ${JSON.stringify(DEFAULT_ARRANGEMENT)}) all[g].removeAttribute('data-arrange'); else all[g].setAttribute('data-arrange', value);
+      // A box around one frame lays nothing out (canvasPage.ts writes it no arrangement either).
+      if (value === ${JSON.stringify(DEFAULT_ARRANGEMENT)} || all[g].children.length < 2) all[g].removeAttribute('data-arrange'); else all[g].setAttribute('data-arrange', value);
     }
   }
   function sizeOf(frame) { return { width: frame.offsetWidth, height: frame.offsetHeight }; }

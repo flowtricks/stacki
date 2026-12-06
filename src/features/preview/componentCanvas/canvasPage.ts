@@ -385,7 +385,9 @@ function worldMarkup(input: CanvasPageInput, frames: ReadonlyMap<string, Written
     const children = item.children.map((child) => write(child, depth + 1, within)).join('\n');
     const own = item.arrange ?? DEFAULT_ARRANGEMENT;
     assert(CANVAS_ARRANGEMENTS.includes(own), 'A group is laid out one of the canvas’s ways');
-    const laid = own === DEFAULT_ARRANGEMENT ? '' : ` data-arrange="${own}"`;
+    // A box around one frame has nothing to lay out, so whatever arrangement is stored for it is never drawn: its frame
+    // sits in it as the block it is (canvasChrome.ts arrange does the same while a choice is drawn at once).
+    const laid = own === DEFAULT_ARRANGEMENT || item.children.length < 2 ? '' : ` data-arrange="${own}"`;
     const named = `data-group={${escapedLiteral(item.key)}} data-label={${escapedLiteral(item.header)}} data-depth="${String(depth)}"${laid}`;
     return `<${CANVAS_GROUP_TAG} ${named}>\n${children}\n</${CANVAS_GROUP_TAG}>`;
   };
@@ -396,7 +398,8 @@ function worldMarkup(input: CanvasPageInput, frames: ReadonlyMap<string, Written
 }
 
 // Whether a frame draws its caption, or the header of the box around it has said it. Either way the frame is named by it
-// (the Navigator, the editor's tag) and keeps the caption's room, so frame tops line up with a sibling box's.
+// (the Navigator, the editor's tag); only a drawn caption keeps room above the frame, so a hugging frame whose caption
+// is said sits right under its box's header (canvasChrome.ts).
 type FrameCaption = 'drawn' | 'said';
 
 function frameMarkup(frame: CanvasPageFrame, instance: string, drawn: { readonly caption: FrameCaption }): string {
