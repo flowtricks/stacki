@@ -117,6 +117,7 @@ import {
   styles as centralStyles,
   variables as centralVariables,
   warning as centralWarning,
+  exclamationCircle as centralExclamationCircle,
   documentSparkle as centralDocumentSparkle,
 } from './central/centralGeometry';
 import { type IconProps, ASTRO_ASSET_ACCENT, I, I24 } from './IconBase';
@@ -501,6 +502,9 @@ export const HelpCircleIcon = /* @__PURE__ */ centralIcon(centralHelp);
 
 // A warning: a triangle with an exclamation mark, the triangle at 40% so the mark reads first.
 export const WarningTriangleIcon = /* @__PURE__ */ centralIcon(centralWarning);
+
+// An error: an exclamation mark in a circle (the Audits severity tags pair it with the warning triangle).
+export const ExclamationCircleIcon = /* @__PURE__ */ centralIcon(centralExclamationCircle);
 
 export const GearIcon = /* @__PURE__ */ centralIcon(centralSettings);
 // A crosshair: "Show instances" finds where a component sits. Two people: the Roles submenu, as on the Roles tab.

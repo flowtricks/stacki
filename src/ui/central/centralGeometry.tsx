@@ -2208,6 +2208,27 @@ export const edit = {
   ),
 };
 
+export const exclamationCircle = {
+  name: 'exclamationCircle',
+  // Figma variant 13649:26319 (file ZzsjnrZ9Xq5MxLHjuvrYLm, central-icon-system-v1.35; component set 13649:26254,
+  // "exclamation-circle, info, warning"): an error, beside the warning triangle in the Audits severity tags.
+  compact: (
+    <>
+      <circle cx="12" cy="12" r="9.25" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M12 7.75V12.25" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      <circle cx="12" cy="16" r="1" fill="currentColor" />
+    </>
+  ),
+  // Figma variant 13649:26359.
+  standard: (
+    <>
+      <circle cx="12" cy="12" r="9.5" stroke="currentColor" />
+      <path d="M12 6.5V13.5" stroke="currentColor" strokeLinecap="round" />
+      <circle cx="12.0002" cy="16.8" r="0.8" fill="currentColor" />
+    </>
+  ),
+};
+
 export const expand = {
   name: 'expand',
   // Figma variant 5573:2871.

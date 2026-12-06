@@ -98,6 +98,11 @@ export interface DropdownOption<T = string> {
   readonly title?: string;
   readonly icon?: ReactNode;
   /**
+   * What the menu row draws in place of its `icon` and `label`: a coloured tag (an audit's Error, Warning or Off). The
+   * `label` stays the words a search matches and the closed trigger shows beside the `icon`.
+   */
+  readonly rowView?: ReactNode;
+  /**
    * `collection`: a page a CMS collection generates, purple as it is in the Pages panel (label, icon,
    * and the group heading over it). The highlighted row keeps the highlight's white for contrast.
    */
@@ -811,16 +816,22 @@ function DropdownRow<T>({
       onClick={() => control.pick(option)}
     >
       {/* The check sits at the end, so icons and images line up down the left edge. */}
-      {option.icon ? (
-        <span className="dd-icon">{option.icon}</span>
+      {option.rowView !== undefined ? (
+        <span className="dd-option-label dd-row-view">{option.rowView}</span>
       ) : (
-        iconSample && (
-          <span className="dd-icon dd-icon-spacer" aria-hidden="true">
-            {iconSample}
-          </span>
-        )
+        <>
+          {option.icon ? (
+            <span className="dd-icon">{option.icon}</span>
+          ) : (
+            iconSample && (
+              <span className="dd-icon dd-icon-spacer" aria-hidden="true">
+                {iconSample}
+              </span>
+            )
+          )}
+          <span className="dd-option-label">{option.label}</span>
+        </>
       )}
-      <span className="dd-option-label">{option.label}</span>
       {option.description && <span className="dd-description">{option.description}</span>}
       {option.hint && <span className="dd-hint">{option.hint}</span>}
       <span className="dd-check">{option.value === control.committed.current ? <CheckIcon size={11} /> : undefined}</span>
