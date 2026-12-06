@@ -147,3 +147,35 @@ test('a ternary choosing between two values is code, as in the template', () => 
   const { map } = parsed(loop('    const label = Block ? "a" : "b";\n    return <Block {...(props as any)} label={label} />;'));
   assert.equal(map.children[0].kind, 'component');
 });
+
+// An ordinary callback with several returns, as test/fixtures/editor-core/native-nodes.astro writes one: its last two
+// statements read as the early-return condition too. Each branch is one returned value, so a second node beside the
+// root is printed inside a fragment (the engine refuses that splice and saves the page whole: shared/engine/planTree.ts
+// returnedBranch; the gesture parity sweep over test/fixtures/editor-core/callback-returns.astro holds both paths equal).
+test('an ordinary multi-return callback: the guard round-trips, and a second root in a branch is wrapped', () => {
+  const source =
+    '<main>\n  {items.map((el) => {\n    if (!el) return null;\n    if (el.embed) return <Tag set:html={el.html} />;\n    return <Tag class="item">\n      <p>{el.text}</p>\n    </Tag>;\n  })}\n</main>\n';
+  const { model, map } = parsed(source);
+  assert.equal(serializePage(model), source, 'unchanged, it writes back byte for byte');
+  const cond = map.children.find((child) => child.kind === 'cond');
+  assert.ok(cond, 'the last two returns read as a condition');
+  assert.equal(cond.test, 'el.embed');
+  assert.deepEqual(names(cond.children[0]), ['Tag']);
+  assert.deepEqual(names(cond.children[1]), ['Tag']);
+  // Insert a paragraph before the early return's tag, as the legacy path does on the model.
+  const then = cond.children[0];
+  then.children.unshift({ id: 'x1', kind: 'element', name: 'p', props: {}, children: [{ id: 'x2', kind: 'text', value: 'Text' }] });
+  delete map.source;
+  delete cond.source;
+  delete then.source;
+  const printed = serializePage(model);
+  assert.match(printed, /if \(el\.embed\) return <>/, 'two roots in a returned branch are one fragment');
+  const reread = parsed(printed).map.children.find((child) => child.kind === 'cond');
+  assert.deepEqual(names(reread.children[0]), ['Fragment'], 'the branch still holds one returned value');
+  const wrapped = reread.children[0].children[0].children.filter((child) => child.kind !== 'text');
+  assert.deepEqual(
+    wrapped.map((child) => child.name),
+    ['p', 'Tag'],
+  );
+  assert.deepEqual(names(reread.children[1]), ['Tag'], 'the final return is untouched');
+});

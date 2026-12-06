@@ -382,7 +382,7 @@ function serializeNodeCallback(node: MapNode, indent: string, lines: string[], d
     node,
     (child) => {
       const rendered: string[] = [];
-      serializeNode(child, '', rendered, depth + 1, unit);
+      serializeNode(asTemplateCondition(child), '', rendered, depth + 1, unit);
       // A condition the callback returns its markup through stands where JavaScript is: an expression without the
       // braces it prints in, a guard as the statements it prints as.
       const root = rootUnder(markupIsMarkup(child) || isGuard(child) ? rendered : withoutBraces(rendered.join('\n')).split('\n'), written);
@@ -396,6 +396,16 @@ function serializeNodeCallback(node: MapNode, indent: string, lines: string[], d
     },
   );
   pushWritten(lines, indent, text);
+}
+
+// A condition a callback returns keeps the text it was written as, without braces (astroTemplate.ts
+// callbackCondition), so its span and its source agree; it prints as the template condition it reads as, in braces,
+// which the callback then takes off again.
+function asTemplateCondition(child: ParserNode): ParserNode {
+  if (child.kind !== 'cond' || isGuard(child) || child.source === undefined) {
+    return child;
+  }
+  return child.source.trimStart().startsWith('{') ? child : { ...child, source: `{${child.source}}` };
 }
 
 function isGuard(child: ParserNode): boolean {

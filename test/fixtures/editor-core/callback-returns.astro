@@ -1,0 +1,26 @@
+---
+// Loop callbacks that return their markup through a condition: the page-builder `Block ?` forms and an ordinary
+// callback with several returns, whose last two read as an early-return condition (CondNode.guard).
+import { blocks } from '../blocks';
+const home = { sections: [{ _type: 'hero', title: 'Hi' }] };
+const items = [{ tag: 'div', embed: false, html: '', text: 'One' }];
+---
+<main>
+  {home.sections.map(({ _type, ...props }) => {
+    const Block = blocks[_type as keyof typeof blocks];
+    return Block ? <Block {...(props as any)} /> : null;
+  })}
+  {home.sections.map(({ _type, ...props }) => {
+    const Block = blocks[_type as keyof typeof blocks];
+    if (!Block) return null;
+    return <Block {...(props as any)} />;
+  })}
+  {items.map((el) => {
+    const Tag = el.tag;
+    if (!Tag) return null;
+    if (el.embed) return <Tag class="embed" set:html={el.html} />;
+    return <Tag class="item">
+      <p>{el.text}</p>
+    </Tag>;
+  })}
+</main>

@@ -175,6 +175,11 @@ function callbackCondition(inner: string, condition: CallbackCondition, base: nu
         node.start = start;
         node.end = start + text.length;
       }
+      if (node !== undefined) {
+        // Its source is the text its span covers, without the braces it was read in: the callback writes no braces
+        // around it (astroSerialize.ts serializeNodeCallback puts them back to print it as a template condition).
+        node.source = text;
+      }
       return node;
     }
     case 'guard':

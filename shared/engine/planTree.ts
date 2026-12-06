@@ -505,6 +505,23 @@ function returnedByFunction(projection: ValidProjection, node: ProjectedNode): b
   return parent.kind === 'function';
 }
 
+// A branch of a condition a loop callback or a template function returns, rather than one written in markup: the
+// condition's parent is that callback (ProjectedNode.callback), so each branch is a single returned value.
+function returnedBranch(projection: ValidProjection, branch: ProjectedNode): boolean {
+  if (branch.kind !== 'branch') {
+    return false;
+  }
+  if (branch.path.length < 3) {
+    return false; // The condition is a root of the page, never inside a callback.
+  }
+  const condition = nodeAtPath(projection, parentPath(branch.path));
+  assert(condition !== undefined, 'A branch has its condition');
+  assert(condition.kind === 'cond', 'A branch belongs to a condition');
+  const owner = nodeAtPath(projection, parentPath(condition.path));
+  assert(owner !== undefined, 'A nested condition has a parent');
+  return owner.callback === true;
+}
+
 // A condition's branch and a loop's body are JavaScript around markup: taking
 // out the only node leaves `cond && ( )`, which the parser reads but no
 // JavaScript engine will run. The legacy printer writes `null` there; until a
@@ -788,6 +805,12 @@ function insertionInside(
   const first = children[0];
   const last = children[children.length - 1];
   if (first !== undefined) {
+    if (returnedBranch(projection, parent)) {
+      // A branch a callback returns (`return Block ? <Block/> : null`, `if (x) return <A/>; return <B/>`) is one
+      // JavaScript value: a second node beside its root is outside the return, `return <p/><Tag/>`. The legacy
+      // printer wraps the two in a fragment; until a planner rule does, the page is saved whole.
+      return err('unsupported-operation');
+    }
     if (last !== undefined) {
       const beside = placement === 'first-child' ? first : last;
       const anchorPath = parent.path;
