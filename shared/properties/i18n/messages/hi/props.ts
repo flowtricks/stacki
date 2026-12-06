@@ -274,6 +274,8 @@ export const messages = {
   'props.dataPicker.section.props': 'प्रॉप',
   'props.dataPicker.showAll': 'सभी दिखाएँ',
   'props.dataPicker.writeExpression': 'एक्सप्रेशन लिखें…',
+  'props.dynamic.notData': '{name} यहाँ कोड है। डेटा फ़ाइल में टेक्स्ट, संख्याएँ और सूचियाँ रहती हैं, इसलिए इसे वहाँ सहेजा नहीं जा सकता।',
+  'props.dynamic.writeFailed': '{name} को {file} में सहेजा नहीं जा सका: {reason}',
   'props.edit.badPath': 'इस प्रोजेक्ट के src फ़ोल्डर के अंदर कोई Astro कंपोनेंट चुनें।',
   'props.edit.batchLimit': 'प्रॉपर्टी बैच साझा दस्तावेज़ सीमा से अधिक है',
   'props.edit.changedDuringRename': 'नाम बदलते समय {file} बदल गई। फिर कोशिश करें।',

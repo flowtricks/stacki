@@ -104,6 +104,7 @@ import type { Digest } from '../core/brand';
 import type { Data } from '../core/boundary';
 import type { GitHubStartInspection, GitHubStartProblem, GitHubStartRepository } from './githubStart';
 import type { DependencyInstallState } from './dependencyInstall';
+import type { DynamicComponentsReply } from '../page/dynamicComponents';
 import {
   type WireAssetEntry,
   type WireCmsFile,
@@ -861,6 +862,7 @@ export interface IpcResults extends AiResults, AgentResults, FileExplorerResults
   readonly 'emdash:install': EmDashInstallResult;
   readonly 'emdash:installCancel': { readonly ok: true };
   readonly 'emdash:adminUrl': { readonly url: string | undefined };
+  readonly 'page:dynamicComponents': DynamicComponentsReply;
   readonly 'page:dynamicPaths':
     | {
         readonly entries: ReadonlyArray<never>;

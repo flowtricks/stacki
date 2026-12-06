@@ -275,6 +275,9 @@ export const messages = {
   'props.dataPicker.section.props': 'Propriétés',
   'props.dataPicker.showAll': 'Tout afficher',
   'props.dataPicker.writeExpression': 'Écrire une expression…',
+  'props.dynamic.notData':
+    '{name} est du code ici. Un fichier de données contient du texte, des nombres et des listes ; il ne peut donc pas y être enregistré.',
+  'props.dynamic.writeFailed': 'Impossible d’enregistrer {name} dans {file} : {reason}',
   'props.edit.badPath': 'Choisissez un composant Astro dans le dossier src de ce projet.',
   'props.edit.batchLimit': 'Le lot de modifications de propriétés dépasse la limite de documents partagés',
   'props.edit.changedDuringRename': '{file} a changé pendant le renommage. Réessayez.',

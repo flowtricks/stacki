@@ -25,6 +25,10 @@ export const messages = {
   'structure.function.label': 'Bloc de code',
   'structure.function.tip': 'Balisage dessiné par du code. Modifiez le balisage ici, et le code dans le panneau de code.',
   'structure.imports': { one: '1 import', other: '{count} imports' }, // same
+  'structure.item.component': '{component}, pour la section “{key}”. Double-cliquez pour modifier le composant.',
+  'structure.item.missingKey': 'Aucun composant n’est défini pour “{key}”, donc cette section n’apparaît pas sur la page.',
+  'structure.item.unknownItem': 'Stacki ne peut pas déterminer de quel composant il s’agit pour cette section. La page l’affiche quand même.',
+  'structure.item.unreadableLookup': 'Stacki ne peut pas déterminer quel composant est “{key}”. La page l’affiche quand même.',
   'structure.menu.convertTo': 'Convertir en',
   'structure.menu.copy': 'Copier',
   'structure.menu.cut': 'Couper',

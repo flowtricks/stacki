@@ -274,6 +274,8 @@ export const messages = {
   'props.dataPicker.section.props': 'Prop',
   'props.dataPicker.showAll': 'Tampilkan semua',
   'props.dataPicker.writeExpression': 'Tulis ekspresi…',
+  'props.dynamic.notData': '{name} di sini berupa kode. File data berisi teks, angka, dan daftar, jadi tidak dapat disimpan di sana.',
+  'props.dynamic.writeFailed': 'Tidak dapat menyimpan {name} ke {file}: {reason}',
   'props.edit.badPath': 'Pilih komponen Astro di dalam folder src proyek ini.',
   'props.edit.batchLimit': 'Batch properti melebihi batas dokumen bersama',
   'props.edit.changedDuringRename': '{file} berubah saat penggantian nama. Coba lagi.',

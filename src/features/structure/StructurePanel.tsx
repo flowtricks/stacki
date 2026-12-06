@@ -7,6 +7,7 @@ import { isSearching } from '../../lib/searchText';
 import { buildNavigatorIndex, navigatorHighlightWords, searchNavigator } from './navigatorSearch';
 import type { NavigatorNode, StructurePageState, StructureProjection, DropLocation, DropTarget } from './structureModel';
 import type { PseudoKind, PseudoNodeIds, StructureTreeContext } from './StructureTree';
+import type { NavigatorItemRow } from './ItemRows';
 import type { ContextPosition } from './StructureContextMenu';
 import { ElementContextMenu } from './ElementContextMenu';
 import type { WrapperTag } from '../../editor/wrapRules';
@@ -87,6 +88,10 @@ interface StructurePanelProps {
    * component canvas's frames), so the file's frontmatter row is left out.
    */
   readonly rowLabels?: ReadonlyMap<string, string>;
+  /** Rows that stand in for a node's own, one per loop item it renders (ItemRows.tsx), by node id. */
+  readonly itemRows?: ReadonlyMap<string, readonly NavigatorItemRow[]>;
+  readonly onSelectItem?: (id: string, occurrence: number | undefined) => void;
+  readonly onOpenItem?: (id: string, occurrence: number) => void;
   readonly revealTick?: number;
   readonly onSelect: (id: string) => void;
   readonly onHoverNode?: (id: string | undefined) => void;
@@ -506,6 +511,9 @@ function treeContextOf(props: EditableProps, state: TreeState, canvasDrag: Navig
     ...(props.onSelectPseudo === undefined ? {} : { onSelectPseudo: props.onSelectPseudo }),
     ...(props.liveClassesById === undefined ? {} : { liveClassesById: props.liveClassesById }),
     ...(props.rowLabels === undefined ? {} : { rowLabels: props.rowLabels }),
+    ...(props.itemRows === undefined ? {} : { itemRows: props.itemRows }),
+    ...(props.onSelectItem === undefined ? {} : { onSelectItem: props.onSelectItem }),
+    ...(props.onOpenItem === undefined ? {} : { onOpenItem: props.onOpenItem }),
     currentLayoutName: props.currentLayoutName,
     dropTarget: canvasDrag === undefined ? state.dropTarget : canvasDrag.navigator,
     setDropTarget: state.setDropTarget,

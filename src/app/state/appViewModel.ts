@@ -1,3 +1,5 @@
+import { mainDynamicBlocksBridge } from '../../features/dynamicBlocks/dynamicBlocksBridge';
+import { copyValues, selectedCopy } from '../../features/dynamicBlocks/dynamicCopies';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { componentReference } from '../model/componentReference';
 // What the shell is drawn from: the scope context, an instance's props, tag
@@ -143,6 +145,8 @@ export function useScopeContext(
 export function useInstanceProps(scopeContext: ReturnType<typeof useScopeContext>, coreState: ReturnType<typeof useCoreState>) {
   const { focusOf, hostFile, setInstancePassed, setInstanceProps } = scopeContext;
   const { collectionSamples, collections, scan } = coreState;
+  const projectPath = coreState.project?.path;
+  const focusOcc = coreState.currentPage?.kind === 'component' ? (coreState.currentPage.focusOcc ?? 0) : 0;
 
   useEffect(() => {
     if (!focusOf || !hostFile?.path) {
@@ -164,6 +168,16 @@ export function useInstanceProps(scopeContext: ReturnType<typeof useScopeContext
         if (!instance) {
           setInstanceProps(undefined);
           setInstancePassed(undefined);
+          return;
+        }
+        // A loop item's `<Block>`: what it passes is the item's data, read by main (src/features/dynamicBlocks/).
+        const dynamic = projectPath === undefined ? undefined : await dynamicInstanceValues(projectPath, hostFile.path, read.source, focusOf, focusOcc);
+        if (dropped) {
+          return;
+        }
+        if (dynamic !== undefined) {
+          setInstancePassed(Object.keys(dynamic));
+          setInstanceProps(dynamic);
           return;
         }
         // `class:list` reaches the component as its `class` prop.
@@ -194,7 +208,22 @@ export function useInstanceProps(scopeContext: ReturnType<typeof useScopeContext
     return () => {
       dropped = true;
     };
-  }, [focusOf, hostFile?.path, collectionSamples, collections, scan, setInstanceProps, setInstancePassed]);
+  }, [focusOf, focusOcc, projectPath, hostFile?.path, collectionSamples, collections, scan, setInstanceProps, setInstancePassed]);
+}
+
+// The props a dynamic tag's copy passes, when the instance at `focus` is one main could read; undefined otherwise.
+async function dynamicInstanceValues(
+  projectPath: string,
+  pagePath: string,
+  source: string,
+  focus: string,
+  occurrence: number,
+): Promise<Readonly<Record<string, unknown>> | undefined> {
+  const reading = mainDynamicBlocksBridge.read({ projectPath, pagePath, source });
+  const reply = reading === undefined ? undefined : await reading.catch(() => undefined);
+  const tag = reply?.tags.find((candidate) => candidate.path === (focus.split('|').pop() ?? focus));
+  const copy = tag === undefined ? undefined : selectedCopy(tag, occurrence);
+  return copy?.copy.outcome.kind === 'component' ? copyValues(copy.copy) : undefined;
 }
 
 // Link targets and the Tag field’s options.

@@ -274,6 +274,8 @@ export const messages = {
   'props.dataPicker.section.props': 'Propiedades',
   'props.dataPicker.showAll': 'Mostrar todo',
   'props.dataPicker.writeExpression': 'Escribir una expresión…',
+  'props.dynamic.notData': '{name} es código aquí. Un archivo de datos contiene texto, números y listas, así que no se puede guardar allí.',
+  'props.dynamic.writeFailed': 'No se pudo guardar {name} en {file}: {reason}',
   'props.edit.badPath': 'Elige un componente de Astro dentro de la carpeta src de este proyecto.',
   'props.edit.batchLimit': 'El lote de cambios de propiedades supera el límite de documentos compartidos',
   'props.edit.changedDuringRename': '{file} cambió durante el cambio de nombre. Inténtalo de nuevo.',

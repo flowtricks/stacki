@@ -41,6 +41,7 @@ import AddElementsPanel from '../../features/palette/AddElementsPanel';
 import { navigatorShown, useElementDragNavigator } from '../state/elementDragNavigator';
 import { useComponentRoleRules } from '../roles/componentRoleRules';
 import StructurePanel from '../../features/structure/StructurePanel';
+import { dynamicItemRows, openDynamicCopy, selectDynamicCopy } from './dynamicBlocks';
 import PanelBoundary from '../../ui/PanelBoundary';
 import GitChip from '../../features/git/GitChip';
 import { CopyOpenLinkMenu } from '../../features/deepLink/CopyOpenLinkMenu';
@@ -945,6 +946,14 @@ export function NavigatorTab({ app }: { readonly app: ShellView }) {
   const pseudoNodeIds = canvasView === undefined ? pagePseudoIds : withoutBoxes(app.stateIds, canvasView.boxIds);
   const pageState = useNavigatorPageState(app.pageState);
   const currentPage = useMemo(() => (page?.kind === 'route' ? { kind: 'route', route: page.route } : page), [page]);
+  // A page built from CMS sections: each loop item's `<Block>` is listed as the component it renders (dynamicBlocks.ts).
+  const itemRows = useMemo(
+    () =>
+      canvasView === undefined
+        ? dynamicItemRows({ dynamicTags: app.dynamicTags, model: app.model, selectedId: app.selectedId, canvasCopy: app.canvasCopy }, translate)
+        : undefined,
+    [canvasView, app.dynamicTags, app.model, app.selectedId, app.canvasCopy, translate],
+  );
   return (
     <PanelBoundary name="The Navigator" label={translate('shell.navigator.panelName')} resetKey={page?.path}>
       <MemoStructurePanel
@@ -952,6 +961,21 @@ export function NavigatorTab({ app }: { readonly app: ShellView }) {
         codeExtensions={intelligence}
         pageState={canvasView?.pageState ?? pageState}
         {...(canvasView === undefined ? {} : { rowLabels: canvasView.rowLabels })}
+        {...(itemRows === undefined
+          ? {}
+          : {
+              itemRows,
+              onSelectItem: (id: string, occurrence: number | undefined) => {
+                app.setNavigatorSelectionTick((tick) => tick + 1);
+                selectDynamicCopy(app, id, occurrence);
+              },
+              onOpenItem: (id: string, occurrence: number) => {
+                const path = app.pathFor(id);
+                if (path !== undefined) {
+                  openDynamicCopy(app, path, occurrence);
+                }
+              },
+            })}
         currentPage={currentPage}
         layouts={app.scan.layouts}
         insertables={app.insertables}

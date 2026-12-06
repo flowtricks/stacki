@@ -283,6 +283,8 @@ export const messages = {
   'props.dataPicker.section.props': 'Свойства',
   'props.dataPicker.showAll': 'Показать все',
   'props.dataPicker.writeExpression': 'Написать выражение…',
+  'props.dynamic.notData': '{name} здесь является кодом. Файл данных хранит текст, числа и списки, поэтому сохранить это туда нельзя.',
+  'props.dynamic.writeFailed': 'Не удалось сохранить {name} в {file}: {reason}',
   'props.edit.badPath': 'Выберите компонент Astro внутри папки src этого проекта.',
   'props.edit.batchLimit': 'Пакет свойств превышает общий лимит документа',
   'props.edit.changedDuringRename': '{file} изменился во время переименования. Повторите попытку.',

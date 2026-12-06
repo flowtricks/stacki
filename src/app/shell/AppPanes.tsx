@@ -65,6 +65,8 @@ import CmsFileFields from '../../features/cms/CmsFileFields';
 import { selectInstruction, useInstructionSelection } from '../../features/instructions/instructionSelection';
 import { holdsInlineText, commentAbove, schemaFor, trailOf, withClassField } from '../model/pageGestures';
 import type { ShellView } from '../App';
+import { openDynamicCopy } from './dynamicBlocks';
+import { useDynamicSettings, type DynamicSettings } from './dynamicSettings';
 import { editLoopProperty, type LoopPropertyEdit } from '../state/loopPropertyEdit';
 import { assert } from '../../../shared/core/assert';
 import { useListProps } from '../state/useListProps';
@@ -429,6 +431,10 @@ export function openCanvasPath(app: ShellView, path: string | undefined, occurre
   if (!node) {
     return;
   }
+  // A loop item's `<Block>` opens the component its item resolves to, as that copy (dynamicBlocks.ts).
+  if (openDynamicCopy(app, path, occurrence)) {
+    return;
+  }
   // Astro built-ins have no project component file to open.
   if (node.kind === 'component' && !node.astroAsset && node.name !== 'Fragment') {
     void app.openComponent(node.name, path, occurrence).catch(app.reportFailure);
@@ -604,12 +610,23 @@ export function RightPanel({ app }: { readonly app: ShellView }) {
   const scanComponent =
     canvasComponent === undefined ? undefined : app.scan.components.find((entry) => entry.path.replaceAll('\\', '/').endsWith('/' + canvasComponent));
   const canvasListProps = useListProps(app.project.path, scanComponent?.path);
+  // A loop item's `<Block>` shows the fields of the component its item resolves to (dynamicSettings.ts).
+  const dynamic = useDynamicSettings(app, translate);
+  const dynamicListProps = useListProps(app.project.path, dynamic?.component.path);
   // The save's reply parses to the same selected node with new offsets, which the fields do not read: they keep theirs.
   const shownNode = useSameValue(app.selectedNode, sameShownTree);
   const settingsApp: ShellView =
     canvasInstance?.kind === 'instance' && app.selectedNode?.id !== canvasInstance.node.id && scanComponent !== undefined
       ? { ...app, selectedNode: canvasInstance.node, selectedComponent: scanComponent, selectedSchema: schemaFor(scanComponent), listProps: canvasListProps }
-      : { ...app, selectedNode: shownNode };
+      : dynamic !== undefined
+        ? {
+            ...app,
+            selectedNode: dynamic.node,
+            selectedComponent: dynamic.component,
+            selectedSchema: schemaFor(dynamic.component),
+            listProps: dynamicListProps,
+          }
+        : { ...app, selectedNode: shownNode };
   useEffect(() => {
     if (fallback !== undefined) {
       setRightTab(fallback);
@@ -643,7 +660,7 @@ export function RightPanel({ app }: { readonly app: ShellView }) {
           <PropFieldExtrasContext.Provider value={canvasInstance === undefined ? undefined : canvasInstance.extras}>
             <RenderProbe name="SettingsPanel">
               <PanelBoundary name="The Settings panel" label={translate('shell.rightTabs.settingsPanel')} resetKey={app.selectedId}>
-                <MemoPropsPanel {...settingsOf(settingsApp, translate, canvasInstance)} />
+                <MemoPropsPanel {...settingsOf(settingsApp, translate, canvasInstance, dynamic)} />
               </PanelBoundary>
             </RenderProbe>
           </PropFieldExtrasContext.Provider>
@@ -843,11 +860,44 @@ function shownContentSource(app: ShellView): string | undefined {
 // preview values (canvasFrameSettings.tsx): its values, its fields' defaults and every writer are the frame's. Its tag,
 // free attributes and comment are the generated canvas page's, which is never edited, so they are not offered; nothing
 // on that page is in scope, so there is no data to connect to.
-function settingsOf(app: ShellView, translate: Translator, canvasInstance: CanvasInstanceSettings | undefined): PropsPanelProps {
+function settingsOf(
+  app: ShellView,
+  translate: Translator,
+  canvasInstance: CanvasInstanceSettings | undefined,
+  dynamic: DynamicSettings | undefined,
+): PropsPanelProps {
   const values = settingsValues(app);
   const handlers = settingsHandlers(app, translate);
   const { onChangeTag, onSetComment, ...kept } = handlers;
   const node = values.node;
+  if (canvasInstance === undefined && dynamic !== undefined) {
+    // A loop item's component: its values are the item's data, so every writer of the page's own markup is off and the
+    // props write to the data file (dynamicSettings.ts).
+    return {
+      ...values,
+      ...withoutPageWriters(kept),
+      onSetProp: dynamic.onSetProp,
+      onSetProps: dynamic.onSetProps,
+      onReplaceProps: (nodeId: string, props: Readonly<Record<string, Attr>>) => dynamic.onSetProps(nodeId, props),
+      // A data file holds a path, not an import: a file from public/ is written as its URL; a src/ file cannot be.
+      onSetAssetProp: (nodeId: string, name: string, picked: PickedAsset, _reference: AssetReference, also?: PropValues) => {
+        if (picked.root !== 'public') {
+          app.showToast(translate('props.dynamic.notData', { name }), 'error');
+          return;
+        }
+        dynamic.onSetProps(nodeId, { ...also, [name]: { type: 'string', value: `/${picked.rel.replace(/^\/+/, '')}` } });
+      },
+      allowAttrs: false,
+      comment: '',
+      onRenameProp: () => undefined,
+      onSetContent: () => undefined,
+      onSetText: () => undefined,
+      onSetInline: () => undefined,
+      onSetTextPieces: undefined,
+      onRenameVariable: undefined,
+      onCommitLoopHead: undefined,
+    };
+  }
   if (canvasInstance?.kind === 'root' && node?.kind === 'element') {
     // The canvas root: its class list is the canvas's own setting, the one field the root has.
     return {

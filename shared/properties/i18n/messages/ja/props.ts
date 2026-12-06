@@ -275,6 +275,8 @@ export const messages = {
   'props.dataPicker.section.props': 'Props', // same
   'props.dataPicker.showAll': 'すべて表示',
   'props.dataPicker.writeExpression': '式を書く…',
+  'props.dynamic.notData': 'ここでは{name}はコードです。データファイルにはテキスト、数値、リストのみ保存できるため、そこには保存できません。',
+  'props.dynamic.writeFailed': '{name}を{file}に保存できませんでした: {reason}',
   'props.edit.badPath': 'このプロジェクトのsrcフォルダー内にあるAstroコンポーネントを選択してください。',
   'props.edit.batchLimit': 'プロパティの一括処理が共有ドキュメントの上限を超えています',
   'props.edit.changedDuringRename': '名前の変更中に{file}が変更されました。もう一度お試しください。',

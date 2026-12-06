@@ -40,7 +40,7 @@ export interface PreviewRuntimeProps {
   readonly navHoverPath?: string | undefined;
   readonly navHoverPseudo?: PseudoLayer | undefined;
   readonly selPseudo?: PseudoLayer | undefined;
-  readonly overlayInfo?: ((path: string) => OverlayInfo | undefined) | undefined;
+  readonly overlayInfo?: ((path: string, occurrence?: number) => OverlayInfo | undefined) | undefined;
   readonly focusPath?: string | undefined;
   readonly focusOcc?: number | undefined;
   /** The opened copy: a selection with no copy of its own outlines this one, not every copy. */

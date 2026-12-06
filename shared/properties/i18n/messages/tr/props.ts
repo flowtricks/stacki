@@ -274,6 +274,8 @@ export const messages = {
   'props.dataPicker.section.props': 'Prop’lar',
   'props.dataPicker.showAll': 'Tümünü göster',
   'props.dataPicker.writeExpression': 'Bir ifade yazın…',
+  'props.dynamic.notData': '{name} burada koddur. Veri dosyası metin, sayı ve liste tutar, bu yüzden oraya kaydedilemez.',
+  'props.dynamic.writeFailed': '{name}, {file} dosyasına kaydedilemedi: {reason}',
   'props.edit.badPath': 'Bu projenin src klasöründeki bir Astro bileşenini seçin.',
   'props.edit.batchLimit': 'Özellik toplu işlemi ortak doküman sınırını aşıyor',
   'props.edit.changedDuringRename': '{file}, yeniden adlandırma sırasında değişti. Tekrar deneyin.',

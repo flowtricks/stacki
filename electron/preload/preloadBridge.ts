@@ -343,6 +343,7 @@ function pageBridge() {
     pendingStyleMove: invoke('styleMove:pending'),
     resolveStyleMove: invoke('styleMove:resolve'),
     dynamicPaths: invoke('page:dynamicPaths'),
+    dynamicComponents: invoke('page:dynamicComponents'),
     emDashProject: invoke('emdash:project'),
     readSeo: invoke('seo:read'),
     changeSeo: invoke('seo:change'),

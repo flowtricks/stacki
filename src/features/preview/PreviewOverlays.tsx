@@ -76,7 +76,8 @@ interface PreviewOverlaysProps {
   readonly focusWhole: boolean;
   /** Hovered or picked text of the selected instance; absent where the canvas reports none. */
   readonly textMarks?: TextMarks | undefined;
-  readonly overlayInfo?: (path: string) => OverlayInfo | undefined;
+  /** What a node's outline says about it; `occurrence` names one of its copies, for a node that differs per copy. */
+  readonly overlayInfo?: (path: string, occurrence?: number) => OverlayInfo | undefined;
   readonly onOpenComponent?: ((path: string, occurrence: number) => void) | undefined;
   /** The open file's path prefix ('' for a page): a hover outside it is a deep hover (shared/properties/deepOutline.ts). */
   readonly pathScope?: string | undefined;
@@ -215,20 +216,25 @@ function NodeOutlines(props: PreviewOverlaysProps) {
     // Words the frame reports for this path name it as their component instance (`scope`), whatever the Navigator calls the node
     // (a dynamic tag, a fragment): it is a component. A deep hover names a node as the editor would outline it with the component
     // open, so it is the open view's, not a closed component's own markup.
-    const kind = outlineKind({
-      insideComponent: false,
-      insideSlot: false,
-      nodeKind: info.kind === 'element' && ownsMarkedWords(props.textMarks, outline.path) ? 'component' : info.kind,
-    });
     return boxes.map((box, index) => {
       const collapse = collapseKind(box);
+      // A dynamic tag in a loop is a different component in each copy (a page built from CMS sections): each box is named
+      // by its own copy. Every other node answers the same for any copy.
+      const boxInfo =
+        (outline.slot === 'sel' || !outsideScope(outline.path, props.pathScope ?? '') ? props.overlayInfo?.(outline.path, all.indexOf(box)) : undefined) ??
+        info;
+      const kind = outlineKind({
+        insideComponent: false,
+        insideSlot: false,
+        nodeKind: boxInfo.kind === 'element' && ownsMarkedWords(props.textMarks, outline.path) ? 'component' : boxInfo.kind,
+      });
       return (
         <div
           key={`${outline.slot}-${index}`}
           className={`node-outline ${outline.type} ${kind}${info.bound ? ' bound' : ''}${muted ? ` host-content${props.selPath === outline.path ? ' is-selected' : ''}` : ''}${collapse === 'none' ? '' : ` collapsed is-${collapse}`}${ownerClasses(
             props.textMarks,
             {
-              ownable: kind === 'component' && !info.isLayout,
+              ownable: kind === 'component' && !boxInfo.isLayout,
               path: outline.path,
               slot: outline.slot === 'highlight' ? 'highlight' : outline.type === 'sel' ? 'sel' : 'hover',
               pointedAt: props.hoverPath === outline.path,
@@ -237,11 +243,11 @@ function NodeOutlines(props: PreviewOverlaysProps) {
           style={boxStyle(box, props.scale)}
         >
           <span className={`node-outline-tag ${box.y * props.scale < 20 ? 'inside' : ''}`}>
-            {outlineIcon(info)}
-            {info.label}
-            {outline.slot === 'sel' && <ComponentEditButton info={info} path={outline.path} occurrence={all.indexOf(box)} onOpen={props.onOpenComponent} />}
+            {outlineIcon(boxInfo)}
+            {boxInfo.label}
+            {outline.slot === 'sel' && <ComponentEditButton info={boxInfo} path={outline.path} occurrence={all.indexOf(box)} onOpen={props.onOpenComponent} />}
             {/* A highlight shows the selected chip's component icon, but opens nothing: it is display only. */}
-            {outline.slot === 'highlight' && outline.type === 'sel' && info.kind === 'component' && (
+            {outline.slot === 'highlight' && outline.type === 'sel' && boxInfo.kind === 'component' && (
               <span className="node-outline-edit" aria-hidden="true">
                 <ComponentEditIcon size={12} />
               </span>

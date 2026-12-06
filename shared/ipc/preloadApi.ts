@@ -162,6 +162,7 @@ interface InvokeChannels {
   readonly pendingStyleMove: 'styleMove:pending';
   readonly resolveStyleMove: 'styleMove:resolve';
   readonly dynamicPaths: 'page:dynamicPaths';
+  readonly dynamicComponents: 'page:dynamicComponents';
   readonly emDashProject: 'emdash:project';
   readonly readSeo: 'seo:read';
   readonly changeSeo: 'seo:change';

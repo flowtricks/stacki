@@ -273,6 +273,8 @@ export const messages = {
   'props.dataPicker.section.props': 'Props',
   'props.dataPicker.showAll': 'Show all',
   'props.dataPicker.writeExpression': 'Write an expression…',
+  'props.dynamic.notData': '{name} is code here. A data file holds text, numbers and lists, so it can’t be saved there.',
+  'props.dynamic.writeFailed': 'Couldn’t save {name} to {file}: {reason}',
   'props.edit.badPath': 'Select an Astro component inside this project’s src folder.',
   'props.edit.batchLimit': 'Property batch exceeds the shared document limit',
   'props.edit.changedDuringRename': '{file} changed during the rename. Try again.',

@@ -272,6 +272,8 @@ export const messages = {
   'props.dataPicker.section.props': 'Props', // same
   'props.dataPicker.showAll': '全部顯示',
   'props.dataPicker.writeExpression': '撰寫運算式…',
+  'props.dynamic.notData': '{name} 在此處是程式碼。資料檔案只能存放文字、數字和清單，因此無法儲存到那裡。',
+  'props.dynamic.writeFailed': '無法將 {name} 儲存到 {file}：{reason}',
   'props.edit.badPath': '請選取此專案 src 資料夾中的 Astro 元件。',
   'props.edit.batchLimit': '屬性批次超過共用文件的上限',
   'props.edit.changedDuringRename': '{file} 在重新命名期間已變更。請再試一次。',

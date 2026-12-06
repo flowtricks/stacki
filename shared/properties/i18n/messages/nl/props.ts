@@ -275,6 +275,8 @@ export const messages = {
   'props.dataPicker.section.props': 'Props', // same
   'props.dataPicker.showAll': 'Alles tonen',
   'props.dataPicker.writeExpression': 'Schrijf een expressie…',
+  'props.dynamic.notData': '{name} is hier code. Een gegevensbestand bevat tekst, getallen en lijsten, dus het kan daar niet worden opgeslagen.',
+  'props.dynamic.writeFailed': '{name} kon niet worden opgeslagen in {file}: {reason}',
   'props.edit.badPath': 'Selecteer een Astro-component in de src-map van dit project.',
   'props.edit.batchLimit': 'De eigenschappenbatch overschrijdt de gedeelde documentlimiet',
   'props.edit.changedDuringRename': '{file} is gewijzigd tijdens het hernoemen. Probeer het opnieuw.',

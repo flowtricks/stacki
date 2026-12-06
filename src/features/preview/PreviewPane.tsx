@@ -59,7 +59,7 @@ interface PreviewPaneProps {
   readonly navHoverPseudo?: PseudoLayer | undefined;
   /** The selection's ::before or ::after layer, when one is picked. */
   readonly selPseudo?: PseudoLayer | undefined;
-  readonly overlayInfo?: (path: string) => OverlayInfo | undefined;
+  readonly overlayInfo?: (path: string, occurrence?: number) => OverlayInfo | undefined;
   readonly onSelectPath?: (path: string | undefined, info: CanvasSelectInfo) => void;
   readonly canvasPathOf?: PreviewRuntimeProps['canvasPathOf'];
   readonly wordHolderPaths?: PreviewRuntimeProps['wordHolderPaths'];

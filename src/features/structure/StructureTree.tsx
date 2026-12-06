@@ -21,6 +21,7 @@ import type { Translator } from '../../../shared/properties/i18n/messageRef';
 import { highlightSegments } from '../../lib/searchText';
 import { templateCodeOf, templateCodeOwnerKind, templateCodeRowId } from '../../editor/templateCodeRow';
 import { TemplateCodeRow } from './TemplateCodeRow';
+import { ItemRows, type NavigatorItemRow } from './ItemRows';
 
 export interface StructureTreeContext {
   readonly clientMode?: boolean;
@@ -38,6 +39,12 @@ export interface StructureTreeContext {
   readonly liveClassesById?: ReadonlyMap<string, readonly string[]>;
   /** Labels that stand in for rows' own, by node id: the component canvas names its boxes by their captions. */
   readonly rowLabels?: ReadonlyMap<string, string>;
+  /** Rows that stand in for a node's own, one per loop item it renders (ItemRows.tsx), by node id. */
+  readonly itemRows?: ReadonlyMap<string, readonly NavigatorItemRow[]>;
+  /** An item row was picked: its node, and which of the canvas's copies it is (undefined when it draws none). */
+  readonly onSelectItem?: (id: string, occurrence: number | undefined) => void;
+  /** An item row was double-clicked: open the component it is, as that copy. */
+  readonly onOpenItem?: (id: string, occurrence: number) => void;
   readonly currentLayoutName: string;
   /** The search's folded words: rows draw them marked in their label. Absent when nothing is searched. */
   readonly highlightWords?: readonly string[];
@@ -116,7 +123,19 @@ function Rows({ nodes, parentId, depth, ...context }: NodeListProps) {
         folded.has(index) ? undefined : (
           <React.Fragment key={node.id}>
             <Gap parentId={parentId} index={noteFor.has(index) ? index - 1 : index} depth={depth} {...context} />
-            <MemoTreeNode node={node} note={noteFor.get(index)} depth={depth} {...context} />
+            {context.itemRows?.has(node.id) === true ? (
+              <ItemRows
+                nodeId={node.id}
+                rows={context.itemRows.get(node.id) ?? []}
+                indent={navigatorIndent(depth)}
+                depth={depth}
+                onSelect={context.onSelectItem ?? ((id) => context.onSelect(id))}
+                onOpen={context.onOpenItem}
+                onHover={context.onHoverNode}
+              />
+            ) : (
+              <MemoTreeNode node={node} note={noteFor.get(index)} depth={depth} {...context} />
+            )}
           </React.Fragment>
         ),
       )}
@@ -393,6 +412,9 @@ function treeContextFromRow(props: TreeNodeProps): StructureTreeContext {
     ...(props.onSelectPseudo === undefined ? {} : { onSelectPseudo: props.onSelectPseudo }),
     ...(props.liveClassesById === undefined ? {} : { liveClassesById: props.liveClassesById }),
     ...(props.rowLabels === undefined ? {} : { rowLabels: props.rowLabels }),
+    ...(props.itemRows === undefined ? {} : { itemRows: props.itemRows }),
+    ...(props.onSelectItem === undefined ? {} : { onSelectItem: props.onSelectItem }),
+    ...(props.onOpenItem === undefined ? {} : { onOpenItem: props.onOpenItem }),
     currentLayoutName: props.currentLayoutName,
     ...(props.highlightWords === undefined ? {} : { highlightWords: props.highlightWords }),
     ...(props.searchSnippets === undefined ? {} : { searchSnippets: props.searchSnippets }),

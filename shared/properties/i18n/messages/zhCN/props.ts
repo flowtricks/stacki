@@ -272,6 +272,8 @@ export const messages = {
   'props.dataPicker.section.props': '属性',
   'props.dataPicker.showAll': '全部显示',
   'props.dataPicker.writeExpression': '编写表达式…',
+  'props.dynamic.notData': '{name} 在此处是代码。数据文件只能存放文本、数字和列表，因此无法保存到那里。',
+  'props.dynamic.writeFailed': '无法将 {name} 保存到 {file}：{reason}',
   'props.edit.badPath': '请选择此项目 src 文件夹中的 Astro 组件。',
   'props.edit.batchLimit': '属性批量操作超出了共享文档的限制',
   'props.edit.changedDuringRename': '重命名期间 {file} 发生了更改。请重试。',

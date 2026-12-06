@@ -765,6 +765,8 @@ export const IPC_PAYLOADS = {
   'audit:render': object({ ...project, devUrl: loopbackOrigin, route: routePath }),
   'audit:measure': object({ ...project, devUrl: loopbackOrigin, route: routePath }),
   'page:dynamicPaths': object({ ...project, pagePath: pathText, devUrl: maybeText }),
+  // The component each loop item's dynamic tag renders, read from the page's live text (shared/page/dynamicComponents.ts).
+  'page:dynamicComponents': object({ ...project, pagePath: pathText, source: text }),
   // What an EmDash project holds, read from its own files and database (read only).
   'emdash:project': object({ ...project }),
   // Adding EmDash to this project: the plan (read only), the run (which names the command the person was shown) and its cancel.

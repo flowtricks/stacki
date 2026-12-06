@@ -52,6 +52,7 @@ import {
 } from './appShortcuts';
 import { useScopeSamples } from './scopeSamples';
 import { useDesktopProjectSources, useImportedValues } from './appImportedValues';
+import { useDesktopDynamicTags } from './appDynamicTags';
 import { newPropGesture, releasedRestGesture } from '../model/newPropGesture';
 import type { PropDeclaration } from '../../editor/propDeclaration';
 import { err, ok, type Result } from '../../../shared/core/result';
@@ -78,9 +79,10 @@ export function useShortcuts(
   useSampleValues(coreState, routes);
   useScopeSamples(coreState, routes);
   const importedValues = useImportedValues(coreState, routes);
+  const dynamicTagsScope = useDesktopDynamicTags(coreState);
   const projectSources = useDesktopProjectSources(coreState, routes);
   useQueryCleanup(routes, history);
-  return { ...insertItemScope, ...interactivePreview, ...routes, importedValues, projectSources };
+  return { ...insertItemScope, ...interactivePreview, ...routes, ...dynamicTagsScope, importedValues, projectSources };
 }
 
 // Changing the page’s layout.

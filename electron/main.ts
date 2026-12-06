@@ -109,6 +109,7 @@ import { removeLegacyComponentShots } from './project/legacyComponentShots';
 import { registerAssetHandlers } from './handlers/assetHandlers';
 import { registerCmsHandlers } from './handlers/cmsHandlers';
 import { registerCmsConstantHandlers } from './handlers/cmsConstantHandlers';
+import { registerDynamicComponentHandlers } from './handlers/dynamicComponentHandlers';
 import { registerComponentHandlers } from './handlers/componentHandlers';
 import { registerStyleMoveHandlers } from './handlers/styleMoveHandlers';
 import { StyleMoveJournals } from './content/styleMoveJournals';
@@ -1516,6 +1517,7 @@ const aiServices = registerAiHandlers(host, {
 registerAuditHandlers(host, { openMeasureWindow: (options) => new BrowserWindow(options) });
 registerCmsHandlers(host);
 registerCmsConstantHandlers(host);
+registerDynamicComponentHandlers(host);
 registerComponentHandlers(host);
 registerStyleMoveHandlers(
   host,

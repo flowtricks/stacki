@@ -66,7 +66,7 @@ export const DESIGN_CHANNELS: ReadonlySet<string> = new Set([
   'audit:measure',
   'audit:render',
   // Pages, the navigator, settings and props: the page write path, on the copy's files.
-  ...['page:applySettings', 'page:create', 'page:delete', 'page:dynamicPaths', 'page:edit', 'page:editBatch', 'page:importPathFor'],
+  ...['page:applySettings', 'page:create', 'page:delete', 'page:dynamicPaths', 'page:dynamicComponents', 'page:edit', 'page:editBatch', 'page:importPathFor'],
   ...['page:move', 'page:parse', 'page:planRemoveMany', 'page:planSettings', 'page:previewEdit', 'page:read', 'page:readTemplate'],
   ...['page:rebaseImport', 'page:removeMany', 'page:retargetTemplate', 'page:revertSettings', 'page:setRendering'],
   ...['pageTemplate:create', 'pageTemplate:plan', 'pageTemplate:sample', 'pagefolder:create', 'pagefolder:delete', 'pagefolder:rename'],

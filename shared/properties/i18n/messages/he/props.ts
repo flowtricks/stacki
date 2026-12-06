@@ -272,6 +272,8 @@ export const messages = {
   'props.dataPicker.section.props': 'Props', // same
   'props.dataPicker.showAll': 'הצגת הכול',
   'props.dataPicker.writeExpression': 'כתיבת ביטוי…',
+  'props.dynamic.notData': '{name} הוא כאן קוד. קובץ נתונים מכיל טקסט, מספרים ורשימות, ולכן אי אפשר לשמור אותו שם.',
+  'props.dynamic.writeFailed': 'לא ניתן היה לשמור את {name} ב-{file}: {reason}',
   'props.edit.badPath': 'יש לבחור רכיב Astro בתוך תיקיית src של הפרויקט הזה.',
   'props.edit.batchLimit': 'אצוות המאפיינים חורגת ממגבלת המסמך המשותפת',
   'props.edit.changedDuringRename': '{file} השתנה בזמן שינוי השם. יש לנסות שוב.',

@@ -283,6 +283,8 @@ export const messages = {
   'props.dataPicker.section.props': 'Właściwości',
   'props.dataPicker.showAll': 'Pokaż wszystko',
   'props.dataPicker.writeExpression': 'Wpisz wyrażenie…',
+  'props.dynamic.notData': '{name} jest tutaj kodem. Plik danych przechowuje tekst, liczby i listy, więc nie można tam tego zapisać.',
+  'props.dynamic.writeFailed': 'Nie udało się zapisać {name} w {file}: {reason}',
   'props.edit.badPath': 'Wybierz komponent Astro w folderze src tego projektu.',
   'props.edit.batchLimit': 'Partia właściwości przekracza wspólny limit dokumentu',
   'props.edit.changedDuringRename': '{file} zmienił się podczas zmiany nazwy. Spróbuj ponownie.',
