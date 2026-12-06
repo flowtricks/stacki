@@ -125,6 +125,10 @@ export function openDynamicCopy(app: ShellView, path: string, occurrence: number
   }
   const component = found.copy.outcome.component;
   const scanned = scannedComponentOf(app, component);
+  // An entry's Content is its Markdown, not a component file the editor opens.
+  if (scanned === undefined && !component.file.toLowerCase().endsWith('.astro')) {
+    return false;
+  }
   void app.openComponent(component.name, path, occurrence, scanned?.path).catch(app.reportFailure);
   return true;
 }

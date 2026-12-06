@@ -3980,7 +3980,12 @@ passes, each with the data file and pointer it was read from. `parseDynamicCompo
 Main reads it statically (`electron/properties/dynamicComponents/`), never running project code: names, imports
 (aliases, re-exports, `export *`, namespaces, defaults), object literals, Maps, functions with `switch`/`if` returns,
 `import.meta.glob`, `??`/`||`/ternaries/optional chaining, destructured keys and `.map`/`.flatMap`/`.filter`/
-`Object.entries` loops, nested ones too. Cycles end by what they read; anything else is unknown for that item and the
+`Object.entries` loops, nested ones too. A wrapper told which component to render (`<Dynamic component={Block} />`, `as`, `is`)
+reads the attribute as the tag. A list the frontmatter builds (`for…of`, `for`, `forEach`, `push`, `continue` and
+decidable `if`s) is followed. `getCollection`/`getEntry`/`render` from `astro:content` read the collections the page
+names as the CMS panel lists them (main loads them before reading), and the optional `astroProps` field carries the
+values an open component's instance passes, so loops over `Astro.props` resolve too. A JSON entry's data keeps its
+file and pointer; a Markdown entry's is read only. Cycles end by what they read; anything else is unknown for that item and the
 tag stays as the editor showed it before. The canvas's n-th copy is the n-th copy whose outcome is not `none`
 (`copyAtOccurrence`). Settings writes a prop through `cms:read`/`cms:write` at its pointer (`dataWithPointer`), never
 into the page's markup.

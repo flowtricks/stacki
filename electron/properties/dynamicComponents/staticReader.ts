@@ -39,10 +39,15 @@ import {
   truthiness,
   unknown,
   valueThunk,
+  NO_READER_CONTEXT,
+  type CollectionEntryRead,
+  type ContentFunction,
+  type ReaderContext,
   type Scope,
   type StaticValue,
   type Thunk,
 } from './staticValue';
+import { syntaxNodes } from '../../parse/astroSyntax';
 
 /** A lookup the reader made: the key, when known, and whether the table it looked in could be read. */
 export interface LookupTrace {
@@ -72,7 +77,10 @@ export class StaticReader {
   /** The lookups made since the last `takeLookups`, in order. */
   private lookups: LookupTrace[] = [];
 
-  constructor(private readonly host: ModuleHost) {}
+  constructor(
+    private readonly host: ModuleHost,
+    private readonly context: ReaderContext = NO_READER_CONTEXT,
+  ) {}
 
   /** The lookups made since the last call, oldest first; the trace starts over. */
   takeLookups(): readonly LookupTrace[] {
@@ -93,12 +101,27 @@ export class StaticReader {
 
   /** Binds each declaration in `statements` into `scope`; names in `mutated` read as unknown. */
   bindStatements(statements: readonly ts.Statement[], scope: Scope, mutated: ReadonlySet<string>): void {
-    for (const statement of statements) {
+    for (const [place, statement] of statements.entries()) {
       if (ts.isImportDeclaration(statement)) {
         this.bindImport(statement, scope);
       } else if (ts.isVariableStatement(statement)) {
         for (const declaration of statement.declarationList.declarations) {
           const initializer = declaration.initializer;
+          // A list the code builds after declaring it (`const sections = []; for (…) sections.push(…)`): read by following the building.
+          if (
+            ts.isIdentifier(declaration.name) &&
+            mutated.has(declaration.name.text) &&
+            initializer !== undefined &&
+            ts.isArrayLiteralExpression(initializer)
+          ) {
+            const name = declaration.name.text;
+            const after = statements.slice(place + 1);
+            scope.names.set(
+              name,
+              lazy(() => this.builtList(name, initializer, after, scope)),
+            );
+            continue;
+          }
           const value: Thunk = initializer === undefined ? valueThunk(UNDEFINED) : lazy(() => this.evaluate(initializer, scope, 0));
           this.bindPattern(declaration.name, value, scope, mutated);
         }
@@ -288,6 +311,7 @@ export class StaticReader {
         return oneOf(value.options.map((option) => this.member(option, key, depth + 1)));
       case 'component':
       case 'function':
+      case 'builtin':
       case 'unknown':
         return unknown('unsupported');
       default: {
@@ -318,6 +342,7 @@ export class StaticReader {
       case 'oneOf':
       case 'component':
       case 'function':
+      case 'builtin':
       case 'unknown':
         return unknown('unsupported');
       default: {
@@ -427,7 +452,8 @@ export class StaticReader {
     const name = expression.name.text;
     // `Astro.props` is what an instance passes: unknown on a page, read from the instance elsewhere.
     if (ts.isIdentifier(expression.expression) && expression.expression.text === 'Astro') {
-      return unknown('external');
+      const props = this.context.astroProps;
+      return name === 'props' && props !== undefined ? dataValue(props, undefined) : unknown('external');
     }
     const target = this.evaluate(expression.expression, scope, depth);
     // `a?.b`: nothing when `a` is nothing.
@@ -580,6 +606,9 @@ export class StaticReader {
       return this.builtinMethod(target, method, args, scope, depth);
     }
     const callable = this.evaluate(callee, scope, depth);
+    if (callable.kind === 'builtin') {
+      return this.contentCall(callable.name, args, scope, depth);
+    }
     if (callable.kind === 'function') {
       return this.apply(callable, args, scope, depth);
     }
@@ -886,6 +915,10 @@ export class StaticReader {
     }
     const spec = statement.moduleSpecifier.text;
     const from = scope.file;
+    if (spec === 'astro:content') {
+      this.bindContentImport(clause, scope);
+      return;
+    }
     const target = lazy(() => {
       const file = this.host.resolve(from, spec);
       return file === undefined ? unknown('external') : { kind: 'module', file };
@@ -911,6 +944,222 @@ export class StaticReader {
         scope.names.set(element.name.text, exportOfTarget((element.propertyName ?? element.name).text));
       }
     }
+  }
+
+  // `import { getCollection, getEntry, render } from "astro:content"`: the content functions the reader follows.
+  private bindContentImport(clause: ts.ImportClause, scope: Scope): void {
+    const bindings = clause.namedBindings;
+    if (bindings === undefined || !ts.isNamedImports(bindings)) {
+      return;
+    }
+    for (const element of bindings.elements) {
+      const imported = (element.propertyName ?? element.name).text;
+      const content = CONTENT_FUNCTIONS.find((name) => name === imported);
+      scope.names.set(element.name.text, valueThunk(content === undefined ? unknown('external') : { kind: 'builtin', name: content }));
+    }
+  }
+
+  // A content function called with what the editor's CMS reads of the collection: the entries, one, or an entry's Content.
+  private contentCall(name: ContentFunction, args: readonly ts.Expression[], scope: Scope, depth: number): StaticValue {
+    const argumentValue = (place: number): StaticValue => {
+      const argument = args[place];
+      return argument === undefined ? UNDEFINED : this.evaluate(argument, scope, depth);
+    };
+    switch (name) {
+      case 'getCollection': {
+        const collection = primitiveKey(argumentValue(0));
+        const entries = collection === undefined ? undefined : this.context.collections.get(collection);
+        if (collection === undefined || entries === undefined) {
+          return unknown('external');
+        }
+        const list: StaticValue = { kind: 'list', items: entries.map((entry) => valueThunk(entryValue(collection, entry))) };
+        const filter = argumentValue(1);
+        return filter.kind === 'function' ? this.listStep('filter', itemsOf(list) ?? [], filter, list, depth) : list;
+      }
+      case 'getEntry': {
+        const first = argumentValue(0);
+        const collection = primitiveKey(first) ?? primitiveKey(this.member(first, 'collection', depth));
+        const id = primitiveKey(argumentValue(1)) ?? primitiveKey(this.member(first, 'id', depth));
+        const entries = collection === undefined ? undefined : this.context.collections.get(collection);
+        if (collection === undefined || entries === undefined || id === undefined) {
+          return unknown('external');
+        }
+        const entry = entries.find((candidate) => candidate.id === id);
+        return entry === undefined ? UNDEFINED : entryValue(collection, entry);
+      }
+      case 'render': {
+        const file = primitiveKey(this.member(argumentValue(0), 'filePath', depth));
+        if (file === undefined) {
+          return unknown('external');
+        }
+        return { kind: 'record', fields: new Map([['Content', valueThunk({ kind: 'component', ref: { name: componentName(file), file } })]]), open: true };
+      }
+      default: {
+        const exhaustive: never = name;
+        return exhaustive;
+      }
+    }
+  }
+
+  /**
+   * A list a module builds after declaring it: its literal's items, then each `push` its statements make, followed
+   * through `for…of`, `for`, `forEach` and `if` the reader can decide. Anything else that touches the list leaves it unknown.
+   */
+  private builtList(name: string, initializer: ts.ArrayLiteralExpression, after: readonly ts.Statement[], scope: Scope): StaticValue {
+    const initial = itemsOf(this.evaluate(initializer, scope, 0));
+    if (initial === undefined) {
+      return unknown('mutated');
+    }
+    const items = [...initial];
+    for (const statement of after) {
+      if (!mentions(statement, name)) {
+        continue;
+      }
+      if (this.runBuilder(statement, { name, items }, scope, 0) === 'fail') {
+        return unknown('mutated');
+      }
+    }
+    return { kind: 'list', items };
+  }
+
+  private runBuilder(statement: ts.Statement, list: ListBuilding, scope: Scope, depth: number): BuilderStep {
+    if (depth > LIMITS.treeDepthMax) {
+      return 'fail';
+    }
+    if (ts.isBlock(statement)) {
+      const block = childScope(scope);
+      for (const inner of statement.statements) {
+        const step = this.runBuilder(inner, list, block, depth + 1);
+        if (step !== 'ok') {
+          return step;
+        }
+      }
+      return 'ok';
+    }
+    if (ts.isVariableStatement(statement) || ts.isFunctionDeclaration(statement)) {
+      this.bindStatements([statement], scope, new Set());
+      return 'ok';
+    }
+    if (ts.isContinueStatement(statement)) {
+      return 'continue';
+    }
+    if (ts.isIfStatement(statement)) {
+      const test = truthiness(this.evaluate(statement.expression, scope, depth));
+      if (test === undefined) {
+        return mentions(statement, list.name) ? 'fail' : 'ok';
+      }
+      const taken = test ? statement.thenStatement : statement.elseStatement;
+      return taken === undefined ? 'ok' : this.runBuilder(taken, list, scope, depth + 1);
+    }
+    if (ts.isForOfStatement(statement)) {
+      return this.runForOf(statement, list, scope, depth);
+    }
+    if (ts.isForStatement(statement)) {
+      return this.runFor(statement, list, scope, depth);
+    }
+    if (ts.isExpressionStatement(statement) && ts.isCallExpression(statement.expression)) {
+      return this.runBuilderCall(statement.expression, list, scope, depth);
+    }
+    return mentions(statement, list.name) ? 'fail' : 'ok';
+  }
+
+  private runBuilderCall(call: ts.CallExpression, list: ListBuilding, scope: Scope, depth: number): BuilderStep {
+    const callee = call.expression;
+    if (!ts.isPropertyAccessExpression(callee)) {
+      return mentions(call, list.name) ? 'fail' : 'ok';
+    }
+    const method = callee.name.text;
+    if (ts.isIdentifier(callee.expression) && callee.expression.text === list.name && method === 'push') {
+      for (const argument of call.arguments) {
+        if (ts.isSpreadElement(argument)) {
+          const spread = itemsOf(this.evaluate(argument.expression, scope, depth));
+          if (spread === undefined) {
+            return 'fail';
+          }
+          list.items.push(...spread);
+        } else {
+          list.items.push(lazy(() => this.evaluate(argument, scope, depth)));
+        }
+      }
+      return 'ok';
+    }
+    const callback = call.arguments[0];
+    if (method === 'forEach' && callback !== undefined && (ts.isArrowFunction(callback) || ts.isFunctionExpression(callback))) {
+      const source = itemsOf(this.evaluate(callee.expression, scope, depth));
+      if (source === undefined) {
+        return 'fail';
+      }
+      for (const [index, item] of source.entries()) {
+        const inner = childScope(scope);
+        const values = [item, valueThunk(dataValue(index, undefined))];
+        for (const [place, parameter] of callback.parameters.entries()) {
+          this.bindPattern(parameter.name, values[place] ?? valueThunk(UNDEFINED), inner, new Set());
+        }
+        const step = ts.isBlock(callback.body)
+          ? this.runBuilder(callback.body, list, inner, depth + 1)
+          : this.runBuilderExpression(callback.body, list, inner, depth + 1);
+        if (step === 'fail') {
+          return 'fail';
+        }
+      }
+      return 'ok';
+    }
+    return mentions(call, list.name) ? 'fail' : 'ok';
+  }
+
+  // An arrow's expression body: a push, or something that leaves the list alone.
+  private runBuilderExpression(body: ts.Expression, list: ListBuilding, scope: Scope, depth: number): BuilderStep {
+    if (ts.isCallExpression(body)) {
+      return this.runBuilderCall(body, list, scope, depth);
+    }
+    return mentions(body, list.name) ? 'fail' : 'ok';
+  }
+
+  private runForOf(statement: ts.ForOfStatement, list: ListBuilding, scope: Scope, depth: number): BuilderStep {
+    const declaration = ts.isVariableDeclarationList(statement.initializer) ? statement.initializer.declarations[0] : undefined;
+    const source = itemsOf(this.evaluate(statement.expression, scope, depth));
+    if (declaration === undefined || source === undefined) {
+      return 'fail';
+    }
+    for (const item of source) {
+      const inner = childScope(scope);
+      this.bindPattern(declaration.name, item, inner, new Set());
+      if (this.runBuilder(statement.statement, list, inner, depth + 1) === 'fail') {
+        return 'fail';
+      }
+    }
+    return 'ok';
+  }
+
+  // `for (let i = 0; i < n; i++)`, with a start and an end the reader can read: the end is the input's own size.
+  private runFor(statement: ts.ForStatement, list: ListBuilding, scope: Scope, depth: number): BuilderStep {
+    const init = statement.initializer;
+    const declaration = init !== undefined && ts.isVariableDeclarationList(init) ? init.declarations[0] : undefined;
+    const condition = statement.condition;
+    if (declaration === undefined || !ts.isIdentifier(declaration.name) || declaration.initializer === undefined || condition === undefined) {
+      return 'fail';
+    }
+    const counter = declaration.name.text;
+    const start = numberOf(this.evaluate(declaration.initializer, scope, depth));
+    if (start === undefined || !ts.isBinaryExpression(condition) || !ts.isIdentifier(condition.left) || condition.left.text !== counter) {
+      return 'fail';
+    }
+    const end = numberOf(this.evaluate(condition.right, scope, depth));
+    const inclusive = condition.operatorToken.kind === ts.SyntaxKind.LessThanEqualsToken;
+    const exclusive = condition.operatorToken.kind === ts.SyntaxKind.LessThanToken;
+    const stepsUp = statement.incrementor !== undefined && /^\s*(?:\+\+\s*\w+|\w+\s*\+\+|\w+\s*\+=\s*1)\s*$/.test(statement.incrementor.getText());
+    if (end === undefined || !stepsUp || (!inclusive && !exclusive)) {
+      return 'fail';
+    }
+    const last = inclusive ? end : end - 1;
+    for (let index = start; index <= last; index += 1) {
+      const inner = childScope(scope);
+      inner.names.set(counter, valueThunk(dataValue(index, undefined)));
+      if (this.runBuilder(statement.statement, list, inner, depth + 1) === 'fail') {
+        return 'fail';
+      }
+    }
+    return 'ok';
   }
 
   /** What module `file` exports as `name`: a component, data, or a value of its code. */
@@ -1120,6 +1369,34 @@ function binaryFamily(operator: ts.BinaryOperator): BinaryFamily {
     return 'unequal';
   }
   return operator === ts.SyntaxKind.PlusToken ? 'plus' : 'other';
+}
+
+const CONTENT_FUNCTIONS: readonly ContentFunction[] = ['getCollection', 'getEntry', 'render'];
+
+/** A list being built: its name and the items so far. */
+interface ListBuilding {
+  readonly name: string;
+  readonly items: Thunk[];
+}
+
+type BuilderStep = 'ok' | 'continue' | 'fail';
+
+// An entry as Astro hands it to a page: its data keeps where it lives, when that is a JSON file the CMS writes.
+function entryValue(collection: string, entry: CollectionEntryRead): StaticValue {
+  const origin = entry.file.toLowerCase().endsWith('.json') ? { file: entry.file, pointer: [...entry.locator] } : undefined;
+  const fields = new Map<string, Thunk>([
+    ['id', valueThunk(dataValue(entry.id, undefined))],
+    ['collection', valueThunk(dataValue(collection, undefined))],
+    ['data', valueThunk(dataValue(entry.data, origin))],
+    ['body', valueThunk(dataValue(entry.body, undefined))],
+    ['filePath', valueThunk(dataValue(entry.file, undefined))],
+  ]);
+  return { kind: 'record', fields, open: false };
+}
+
+// Whether `node` names `name` anywhere in it.
+function mentions(node: ts.Node, name: string): boolean {
+  return syntaxNodes(node).some((inner) => ts.isIdentifier(inner) && inner.text === name);
 }
 
 type BlockOutcome = { readonly kind: 'return'; readonly value: StaticValue } | { readonly kind: 'continue' } | { readonly kind: 'break' };
@@ -1394,7 +1671,7 @@ function textMethod(text: string, method: string, args: readonly StaticValue[], 
   }
 }
 
-function toData(input: unknown): Data {
+export function toData(input: unknown): Data {
   // JSON.parse gives only data; the walk below rebuilds it as the Data type without a cast.
   const root: { value: Data } = { value: undefined };
   const pending: { readonly input: unknown; readonly put: (value: Data) => void }[] = [{ input, put: (value) => (root.value = value) }];

@@ -61,16 +61,16 @@ function project(files) {
   return root;
 }
 
-function read(root, page = 'src/pages/index.astro') {
+function read(root, page = 'src/pages/index.astro', context = undefined) {
   const file = path.join(root, page);
-  const reply = readDynamicTags({ source: fs.readFileSync(file, 'utf8'), file, host: projectModuleHost(root) });
+  const reply = readDynamicTags({ source: fs.readFileSync(file, 'utf8'), file, host: projectModuleHost(root), context });
   // The reply crosses IPC: it must pass its own wire parser.
   return parseDynamicComponentsReply(JSON.parse(JSON.stringify(reply)));
 }
 
 // What each copy of the page's only dynamic tag resolves to: a component's name, `none`, or `?`.
-function outcomes(root, page) {
-  const reply = read(root, page);
+function outcomes(root, page, context) {
+  const reply = read(root, page, context);
   assert.equal(reply.tags.length, 1, 'the page has one dynamic tag that renders components');
   const [tag] = reply.tags;
   if (tag.copies === undefined) {
@@ -419,11 +419,11 @@ test('negative space: what cannot be read is unresolved, never a guess', async (
       ['unreadable-lookup', 'unreadable-lookup', 'unreadable-lookup'],
     );
   });
-  await context.test('a list built with push is not the empty literal it was declared as', () => {
+  await context.test('a list built where the reader cannot follow is not the empty literal it was declared as', () => {
     const root = project({
       'src/components/blocks/index.ts': DEFAULT_MAP,
       ...page(
-        `${imports}\nconst sections = [];\nfor (const section of home.sections) {\n  sections.push(section);\n}`,
+        `${imports}\nconst sections = [];\nwhile (sections.length < home.sections.length) {\n  sections.push(home.sections[sections.length]);\n}`,
         '{sections.map(({ _type, ...props }) => { const Block = blocks[_type]; return <Block {...props} />; })}',
       ),
     });
@@ -512,4 +512,133 @@ test('a glob lists the files its pattern matches, keyed as written', () => {
   assert.deepEqual(keys('/src/components/**/*.astro').length, 5);
   assert.deepEqual(keys('/src/components/blocks/{Hero,Cta}.astro'), ['/src/components/blocks/Cta.astro', '/src/components/blocks/Hero.astro']);
   assert.deepEqual(keys('components/*.astro'), [], 'a bare pattern is a package, not the project');
+});
+
+test('a wrapper component told which component to render', async (context) => {
+  const imports = 'import Dynamic from "@/components/Dynamic.astro";\nimport { blocks } from "@/components/blocks";\nimport home from "@/content/home.json";';
+  const files = {
+    'src/components/blocks/index.ts': DEFAULT_MAP,
+    'src/components/Dynamic.astro': '---\nconst { component: Component, ...rest } = Astro.props;\n---\n<Component {...rest} />\n',
+  };
+  for (const [name, template] of Object.entries({
+    'component={Block}': '{home.sections.map(({ _type, ...props }) => <Dynamic component={blocks[_type]} {...props} />)}',
+    'as={Block}': '{home.sections.map((section) => { const Block = blocks[section._type]; return <Dynamic as={Block} title="x" {...section} />; })}',
+  })) {
+    await context.test(name, () => {
+      const root = project({ ...files, ...page(imports, template) });
+      assert.deepEqual(outcomes(root), ['Hero', 'Section', 'Cta']);
+      const props = read(root).tags[0].copies[0].props.map((prop) => prop.name);
+      assert.ok(!props.includes('component') && !props.includes('as'), 'the wrapper’s own attribute is not a prop');
+    });
+  }
+  await context.test('a wrapper given something that is no component stays as it is', () => {
+    const root = project({ ...files, ...page(imports, '{home.sections.map((s) => <Dynamic component={s.title} />)}') });
+    assert.deepEqual(read(root).tags, []);
+  });
+});
+
+test('a list the frontmatter builds: for…of, for, forEach, push and continue', async (context) => {
+  const imports = 'import { blocks } from "@/components/blocks";\nimport home from "@/content/home.json";';
+  const template = '{sections.map(({ _type, ...props }) => { const Block = blocks[_type]; return Block ? <Block {...props} /> : null; })}';
+  const data = {
+    sections: [
+      { _type: 'hero', title: 'A' },
+      { _type: 'section', hidden: true },
+      { _type: 'cta', label: 'C' },
+    ],
+  };
+  const cases = {
+    'for…of with continue': 'const sections = [];\nfor (const section of home.sections) {\n  if (section.hidden) continue;\n  sections.push(section);\n}',
+    'for with an index':
+      'const sections = [];\nfor (let i = 0; i < home.sections.length; i++) {\n  const section = home.sections[i];\n  if (!section.hidden) {\n    sections.push({ ...section });\n  }\n}',
+    forEach: 'const sections = [];\nhome.sections.forEach((section) => {\n  if (!section.hidden) sections.push(section);\n});',
+    'a literal then spread pushes': 'const sections = [home.sections[0]];\nsections.push(...home.sections.slice(2));',
+  };
+  for (const [name, code] of Object.entries(cases)) {
+    await context.test(name, () => {
+      const root = project({ 'src/components/blocks/index.ts': DEFAULT_MAP, ...page(`${imports}\n${code}`, template, data) });
+      assert.deepEqual(outcomes(root), ['Hero', 'Cta']);
+      const title = read(root).tags[0].copies[0].props.find((prop) => prop.name === 'title');
+      assert.deepEqual(title.origin, { file: 'src/content/home.json', pointer: ['sections', 0, 'title'] }, 'a pushed item keeps its place in the file');
+    });
+  }
+  await context.test('a push under a condition the reader cannot decide leaves the list unknown', () => {
+    const root = project({
+      'src/components/blocks/index.ts': DEFAULT_MAP,
+      ...page(`${imports}\nconst sections = [];\nfor (const s of home.sections) {\n  if (Math.random() > 0.5) sections.push(s);\n}`, template, data),
+    });
+    assert.equal(read(root).tags[0].copies, undefined);
+  });
+  await context.test('a list replaced after it is declared is unknown', () => {
+    const root = project({
+      'src/components/blocks/index.ts': DEFAULT_MAP,
+      ...page(`${imports}\nlet sections = [];\nsections = load();`, template, data),
+    });
+    assert.equal(read(root).tags[0].copies, undefined);
+  });
+});
+
+test('a content collection and Astro.props, read as the CMS reads them', async (context) => {
+  const imports = 'import { getCollection, getEntry, render } from "astro:content";\nimport { blocks } from "@/components/blocks";';
+  const entries = [
+    { id: 'one', file: 'src/content/sections/one.json', locator: [], data: { _type: 'hero', title: 'One' }, body: undefined },
+    { id: 'two', file: 'src/content/sections/two.md', locator: [], data: { _type: 'cta', label: 'Two' }, body: 'Hi' },
+    { id: 'three', file: 'src/content/sections/three.json', locator: [], data: { _type: 'section', draft: true }, body: undefined },
+  ];
+  const withEntries = { collections: new Map([['sections', entries]]), astroProps: undefined };
+  const files = { 'src/components/blocks/index.ts': DEFAULT_MAP };
+  await context.test('getCollection with a filter', () => {
+    const root = project({
+      ...files,
+      ...page(
+        `${imports}\nconst sections = await getCollection("sections", ({ data }) => !data.draft);`,
+        '{sections.map(({ data }) => { const Block = blocks[data._type]; return <Block {...data} />; })}',
+      ),
+    });
+    assert.deepEqual(outcomes(root, undefined, withEntries), ['Hero', 'Cta']);
+    const [hero, cta] = read(root, undefined, withEntries).tags[0].copies;
+    assert.deepEqual(hero.props.find((prop) => prop.name === 'title').origin, { file: 'src/content/sections/one.json', pointer: ['title'] });
+    assert.equal(cta.props.find((prop) => prop.name === 'label').origin, undefined, 'a Markdown entry is read, not written');
+  });
+  await context.test('getEntry', () => {
+    const root = project({
+      ...files,
+      ...page(`${imports}\nconst entry = await getEntry("sections", "two");\nconst Block = blocks[entry.data._type];`, '<Block {...entry.data} />'),
+    });
+    assert.deepEqual(outcomes(root, undefined, withEntries), ['Cta']);
+  });
+  await context.test('an entry’s Content from render', () => {
+    const root = project({
+      ...files,
+      ...page(
+        `${imports}\nconst entries = await getCollection("sections");`,
+        '{entries.map(async (entry) => { const { Content } = await render(entry); return <Content />; })}',
+      ),
+    });
+    const [tag] = read(root, undefined, withEntries).tags;
+    assert.deepEqual(
+      tag.copies.map((copy) => copy.outcome.component.file),
+      entries.map((entry) => entry.file),
+    );
+  });
+  await context.test('a collection the CMS could not list stays unknown', () => {
+    const root = project({
+      ...files,
+      ...page(
+        `${imports}\nconst sections = await getCollection("other");`,
+        '{sections.map(({ data }) => { const Block = blocks[data._type]; return <Block />; })}',
+      ),
+    });
+    assert.equal(read(root, undefined, withEntries).tags[0].copies, undefined);
+  });
+  await context.test('Astro.props from the instance being edited', () => {
+    const root = project({
+      ...files,
+      'src/components/Page.astro':
+        '---\nimport { blocks } from "@/components/blocks";\nconst { sections } = Astro.props;\n---\n{sections.map((s) => { const Block = blocks[s._type]; return <Block {...s} />; })}\n',
+    });
+    const astroProps = { sections: [{ _type: 'cta', label: 'Go' }, { _type: 'hero' }] };
+    assert.deepEqual(outcomes(root, 'src/components/Page.astro', { collections: new Map(), astroProps }), ['Cta', 'Hero']);
+    assert.equal(read(root, 'src/components/Page.astro').tags[0].copies, undefined, 'without an instance, the items are unknown');
+  });
 });

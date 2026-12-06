@@ -25,8 +25,32 @@ export type StaticValue =
   | { readonly kind: 'function'; readonly node: ts.SignatureDeclaration; readonly body: ts.ConciseBody; readonly scope: Scope }
   /** A module's namespace: its exports are its members. */
   | { readonly kind: 'module'; readonly file: string }
+  /** One of Astro's content functions (`getCollection`, `getEntry`, `render` from `astro:content`): read, never run. */
+  | { readonly kind: 'builtin'; readonly name: ContentFunction }
   | { readonly kind: 'oneOf'; readonly options: readonly StaticValue[] }
   | { readonly kind: 'unknown'; readonly reason: UnknownReason };
+
+export type ContentFunction = 'getCollection' | 'getEntry' | 'render';
+
+/** One entry of a content collection as the editor's CMS reads it (electron/content/contentEntries.ts). */
+export interface CollectionEntryRead {
+  readonly id: string;
+  /** Project-relative path of the file the entry lives in. */
+  readonly file: string;
+  /** Where the entry's record sits inside its file; empty for one file per entry. */
+  readonly locator: readonly (string | number)[];
+  readonly data: Data;
+  readonly body: string | undefined;
+}
+
+/** What the reader knows beyond the code: the collections the page reads, and the props an instance passes. */
+export interface ReaderContext {
+  readonly collections: ReadonlyMap<string, readonly CollectionEntryRead[]>;
+  /** `Astro.props`: the values the instance being edited is given; undefined where none is known. */
+  readonly astroProps: Data | undefined;
+}
+
+export const NO_READER_CONTEXT: ReaderContext = { collections: new Map(), astroProps: undefined };
 
 /** A value read once, when first needed: a module's bindings are many, and a lookup reads a few. */
 export type Thunk = () => StaticValue;
@@ -107,6 +131,7 @@ export function truthiness(value: StaticValue): boolean | undefined {
     case 'component':
     case 'function':
     case 'module':
+    case 'builtin':
       return true;
     case 'oneOf': {
       const answers = new Set(value.options.map(truthiness));

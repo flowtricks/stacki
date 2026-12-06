@@ -4,6 +4,7 @@
 // Navigator and the canvas never fall back to the generic tag between two answers.
 
 import { useEffect, useState } from 'react';
+import type { Data } from '../../../shared/core/boundary';
 import { indexDynamicTags, NO_DYNAMIC_TAGS, type DynamicTagIndex } from './dynamicCopies';
 import { mainDynamicBlocksBridge, type DynamicBlocksBridge } from './dynamicBlocksBridge';
 
@@ -16,11 +17,13 @@ export interface DynamicTagsInput {
   readonly source: string | undefined;
   /** Changes when a data file the page reads was written: the copies' props are read again. */
   readonly refresh: number;
+  /** `Astro.props` of the open component: what the instance it was opened from passes. */
+  readonly astroProps?: Data | undefined;
   readonly bridge?: DynamicBlocksBridge;
 }
 
 export function useDynamicTags(input: DynamicTagsInput): DynamicTagIndex {
-  const { projectPath, pagePath, source, refresh } = input;
+  const { projectPath, pagePath, source, refresh, astroProps } = input;
   const bridge = input.bridge ?? mainDynamicBlocksBridge;
   const [answer, setAnswer] = useState<{ readonly key: string; readonly tags: DynamicTagIndex } | undefined>(undefined);
   const key = `${projectPath ?? ''}|${pagePath ?? ''}`;
@@ -34,7 +37,7 @@ export function useDynamicTags(input: DynamicTagsInput): DynamicTagIndex {
     }
     let live = true;
     const timer = setTimeout(() => {
-      const reading = bridge.read({ projectPath, pagePath, source });
+      const reading = bridge.read({ projectPath, pagePath, source, astroProps });
       if (reading === undefined) {
         return;
       }
@@ -51,6 +54,6 @@ export function useDynamicTags(input: DynamicTagsInput): DynamicTagIndex {
       live = false;
       clearTimeout(timer);
     };
-  }, [bridge, key, projectPath, pagePath, source, refresh]);
+  }, [bridge, key, projectPath, pagePath, source, refresh, astroProps]);
   return answer !== undefined && answer.key === key ? answer.tags : NO_DYNAMIC_TAGS;
 }

@@ -31,6 +31,7 @@ import { parsePage } from '../../parse/astroParser';
 import { readFence } from '../../parse/astroFence';
 import type { MapNode, ParserNode } from '../../parse/astroParserTypes';
 import type { ModuleHost } from './moduleHost';
+import type { ReaderContext } from './staticValue';
 import { StaticReader, itemsOf, type LookupTrace } from './staticReader';
 import { UNDEFINED, childScope, componentsOf, dataValue, isNullish, lazy, unknown, valueThunk, type Scope, type StaticValue } from './staticValue';
 
@@ -40,7 +41,12 @@ export interface DynamicTagsInput {
   /** The page's absolute path, which its imports resolve from. */
   readonly file: string;
   readonly host: ModuleHost;
+  /** The collections the page reads and the props its instance is given, as the editor's CMS reads them. */
+  readonly context?: ReaderContext | undefined;
 }
+
+// The attributes a wrapper component (`<Dynamic component={Block} />`) is told which component to render by.
+const COMPONENT_ATTRS: readonly string[] = ['component', 'as', 'is'];
 
 /** Each dynamic tag on the page that renders components, with its copies. */
 export function readDynamicTags(input: DynamicTagsInput): DynamicComponentsReply {
@@ -48,7 +54,7 @@ export function readDynamicTags(input: DynamicTagsInput): DynamicComponentsReply
   if (!parsed.editable) {
     return { tags: [] };
   }
-  const reader = new StaticReader(input.host);
+  const reader = new StaticReader(input.host, input.context);
   const fence = readFence(input.source);
   const top = reader.topScope(input.file, fence.kind === 'fence' ? fence.code : '');
   const found = dynamicTagSites(parsed.model.nodes);
@@ -115,14 +121,33 @@ function dynamicTagSites(nodes: readonly ParserNode[]): readonly TagSite[] {
 // the parser reads as an element because it starts lowercase).
 function isDynamicSite(node: ParserNode): boolean {
   if (node.kind === 'component') {
-    return node.dynamicTag === true;
+    return node.dynamicTag === true || componentAttr(node) !== undefined;
   }
   return node.kind === 'element' && /^[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)+$/.test(node.name);
 }
 
+// The attribute a wrapper component takes the component to render by (`<Dynamic component={Block} />`), when the tag is one.
+function componentAttr(node: ParserNode): { readonly name: string; readonly value: string } | undefined {
+  for (const name of COMPONENT_ATTRS) {
+    const attr = node.props?.[name];
+    if (attr?.type === 'expr') {
+      return { name, value: attr.value };
+    }
+  }
+  return undefined;
+}
+
+// What names the component a site renders: its own tag, or the wrapper's attribute.
+function tagExpressionOf(node: ParserNode): string {
+  if (node.kind === 'component' && node.dynamicTag !== true) {
+    return componentAttr(node)?.value ?? node.name;
+  }
+  return node.name ?? '';
+}
+
 // A tag outside any loop: one copy, read in the frontmatter's scope.
 function readLooseTag(reader: StaticReader, top: Scope, site: TagSite): DynamicTag | undefined {
-  const expression = parseExpression(site.name);
+  const expression = parseExpression(tagExpressionOf(site.node));
   if (expression === undefined) {
     return undefined;
   }
@@ -156,8 +181,11 @@ function readLoopTag(reader: StaticReader, top: Scope, site: TagSite): DynamicTa
   if (!steps.some((step) => step.kind === 'loop')) {
     return undefined;
   }
-  const tagName = element.tagName;
-  if (!ts.isIdentifier(tagName) && !ts.isPropertyAccessExpression(tagName)) {
+  const written = tagExpressionOf(site.node);
+  const ownTag = element.tagName;
+  const tagName: ts.Expression | undefined =
+    written !== site.name ? parseExpression(written) : ts.isIdentifier(ownTag) || ts.isPropertyAccessExpression(ownTag) ? ownTag : undefined;
+  if (tagName === undefined) {
     return undefined;
   }
   // What the tag can be at all: every loop's item unknown, so a lookup lists its entries.
@@ -351,9 +379,11 @@ function propsOf(
   const order = node.attrOrder ?? Object.keys(attrs);
   const props = new Map<string, DynamicProp>();
   let propsOrigin: DataOrigin | undefined;
+  // A wrapper's own attribute names the component; it is not one of the props it passes.
+  const wrapperAttr = node.kind === 'component' && node.dynamicTag !== true ? componentAttr(node)?.name : undefined;
   for (const name of order) {
     const attr: Attr | undefined = attrs[name];
-    if (attr === undefined || name.includes(':') || name === 'slot') {
+    if (attr === undefined || name.includes(':') || name === 'slot' || name === wrapperAttr) {
       continue;
     }
     switch (attr.type) {
