@@ -1,19 +1,20 @@
 // What each field of a loop item's component holds in the item's CMS data (dynamicSettings.ts): the Settings panel shows
-// every prop the component declares as the chip of the value the tag passes (`props.theme`), and this says, per field,
-// whether the item's data has that key, what kind of value the chip stands for, and whether the item can be written at
-// all. The panel draws it as:
+// every prop the component declares, and this says, per field, whether the item's data has that key, what kind of value
+// its chip stands for, and whether the item can be written at all. The panel draws it as:
 //
-//   - present: the normal chip; its tooltip names the kind and the value ("Text · Build pages"); Reset deletes the key;
-//   - missing: a dimmed chip with "Not set" (and the component's default, "Not set · defaults to dark"); setting a
-//     value adds the key to this item;
-//   - required and missing: the same, with a warning tint and the required marker's warning;
+//   - present: the chip of the binding the tag passes (`props.theme`); its tooltip names the kind and the value
+//     ("Text · Build pages"); Reset deletes the key;
+//   - missing: the empty field for its kind, as any prop with no value is drawn, the component's default as its
+//     placeholder; the label and the field are dimmed until the field takes focus; typing a value adds the key to this
+//     item, and clearing it deletes the key again;
+//   - required and missing: the same empty field, not dimmed, with the required marker's warning;
 //   - read-only: the item's data is not in a file the editor writes (a Markdown entry's frontmatter, a list written in
 //     the page): the field is greyed out and says why.
 //
 // A chip's kind comes from the component's declared prop first (a string is text, a list is a list, a value its
 // template hands to an `href` is a link), then from the value the item holds, and is `unknown` only when neither says.
-// An object the item holds shows its fields as chips (dynamicBindings.ts), each stated the same way, the fields the
-// component declares for it but the item leaves out included.
+// An object the item holds shows its fields as chips (dynamicBindings.ts), each stated the same way; a field the
+// component declares for it but the item leaves out is an empty field in the object's row, with no chip.
 //
 // Pure: the panel's own hook turns these into the field extras (propFieldExtras.ts), so every rule is pinned by a table
 // (test/renderer/structure/dynamicFieldStates.test.js). Every walk visits the item's own values and the component's own
@@ -25,9 +26,7 @@ import type { Data } from '../../../shared/core/boundary';
 import type { DynamicCopy } from '../../../shared/page/dynamicComponents';
 import type { Attr } from '../../../shared/page/pageNode';
 import type { CodeKind, PropItemKind, PropItemVariant, PropShapeField, PropValueType } from '../../../shared/properties/propSchema';
-import type { Translator } from '../../../shared/properties/i18n/messageRef';
 import type { FieldDefinition } from '../../features/props/propRules';
-import { isRequiredField } from '../../features/props/propFieldModel';
 import { isLinkProp } from '../../features/props/propKinds';
 import { isMediaName } from '../../editor/fieldNames';
 import { isImagePathText } from '../../editor/imageValue';
@@ -39,8 +38,7 @@ import { chipFactsAttribute, type ChipHostFact } from '../../ui/chipKind/chipHos
 import { memberPath, spreadSourceOf } from './dynamicBindings';
 
 /** Whether the item's data holds a field's key. */
-export type DynamicPresence =
-  { readonly kind: 'present'; readonly value: Data } | { readonly kind: 'missing'; readonly required: boolean; readonly fallback: string | undefined };
+export type DynamicPresence = { readonly kind: 'present'; readonly value: Data } | { readonly kind: 'missing' };
 
 /** One field as the panel draws it. */
 export interface DynamicFieldState {
@@ -86,7 +84,6 @@ export function dynamicFieldStates(
   copy: DynamicCopy,
   tag: { readonly props?: Readonly<Record<string, Attr>> | undefined; readonly attrOrder?: readonly string[] | undefined },
   schema: readonly FieldDefinition[],
-  translate: Translator,
 ): ReadonlyMap<string, DynamicFieldState> {
   const spread = spreadSourceOf(tag.props, tag.attrOrder);
   const states = new Map<string, DynamicFieldState>();
@@ -98,11 +95,11 @@ export function dynamicFieldStates(
     const written = tag.props?.[field.name];
     if (written === undefined || written.type === 'spread') {
       const present = values.has(field.name);
-      const presence: DynamicPresence = present
-        ? { kind: 'present', value: values.get(field.name) }
-        : { kind: 'missing', required: isRequiredField(field, undefined), fallback: fallbackOf(field) };
+      const presence: DynamicPresence = present ? { kind: 'present', value: values.get(field.name) } : { kind: 'missing' };
       const facts = new Map<string, ChipHostFact>();
-      addFacts(facts, memberPath(spread, field.name), field, presence, translate, 0);
+      if (presence.kind === 'present') {
+        addFacts(facts, memberPath(spread, field.name), field, presence.value, 0);
+      }
       states.set(field.name, { presence, writable: writableOrigin(copy, field.name), chipFacts: chipFactsAttribute(facts) });
     }
   }
@@ -110,50 +107,19 @@ export function dynamicFieldStates(
   return states;
 }
 
-// The component's own default, as words: `theme = 'dark'` gives "dark". A default only code computes says nothing.
-function fallbackOf(field: FieldDefinition): string | undefined {
-  if (field.default === undefined || field.defaultExpr === true) {
-    return undefined;
-  }
-  const words = String(field.default);
-  return words.length === 0 ? undefined : words;
-}
-
-// The facts for the chip at `path`, and, for an object the item holds, for the chip of each of its fields: the ones
-// the item holds and the ones the component declares for it that the item leaves out.
-function addFacts(facts: Map<string, ChipHostFact>, path: string, field: DeclaredField, presence: DynamicPresence, translate: Translator, depth: number): void {
-  facts.set(path, factOf(field, presence, translate));
-  if (presence.kind === 'missing') {
-    return;
-  }
-  const value = presence.value;
+// The facts for the chip at `path`, and, for an object the item holds, for the chip of each field it holds. A field the
+// component declares for the object that the item leaves out has no chip (dynamicBindings.ts bindingText), so no fact.
+function addFacts(facts: Map<string, ChipHostFact>, path: string, field: DeclaredField, value: Data, depth: number): void {
+  facts.set(path, { value: chipValueOf(field, value), tip: valueTip(value) });
   // An object nested deeper than a page tree can nest is one chip (dynamicBindings.ts bindingText), so it is one fact.
   if (!isRecord(value) || depth >= LIMITS.treeDepthMax) {
     return;
   }
   const declared = field.shapeIsList === true ? [] : (field.shape ?? []);
-  const names = [...Object.keys(value), ...declared.map((member) => member.name).filter((name) => !Object.hasOwn(value, name))];
-  for (const name of names) {
+  for (const [name, inner] of Object.entries(value)) {
     const member = declared.find((candidate) => candidate.name === name) ?? { name, type: '' };
-    const inner: DynamicPresence = Object.hasOwn(value, name)
-      ? { kind: 'present', value: value[name] }
-      : { kind: 'missing', required: member.optional === false, fallback: undefined };
-    addFacts(facts, memberPath(path, name), member, inner, translate, depth + 1);
+    addFacts(facts, memberPath(path, name), member, inner, depth + 1);
   }
-}
-
-function factOf(field: DeclaredField, presence: DynamicPresence, translate: Translator): ChipHostFact {
-  if (presence.kind === 'present') {
-    return { value: chipValueOf(field, presence.value), tip: valueTip(presence.value) };
-  }
-  const notSet = translate('contentUi.field.notSet');
-  const note = presence.fallback === undefined ? notSet : `${notSet} · ${translate('contentUi.field.defaultsTo', { value: presence.fallback })}`;
-  return {
-    value: chipValueOf(field, undefined),
-    note,
-    tip: presence.required ? `${note} · ${translate('props.field.requiredNeeds')}` : note,
-    state: presence.required ? 'required' : 'missing',
-  };
 }
 
 // What the tooltip says the value is: words, a number or a switch as they are. A list or an object is said by its kind

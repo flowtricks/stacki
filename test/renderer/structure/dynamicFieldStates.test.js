@@ -1,13 +1,17 @@
 // Goal: a loop item's Settings (`<Block {...props} />` over CMS sections) tells the person which of the component's
 // props the item's CMS data holds. A key the item holds is the normal chip, its tooltip saying the kind and the value; a
-// declared prop the item leaves out is a dimmed chip noting "Not set" (and the component's default); a required one that
-// is missing is dimmed with a warning; an item whose data no file the editor writes holds (a Markdown entry) is locked
-// with the reason. Clearing a field deletes its key, setting a missing one adds the key at the item's own place. Every
-// chip wears the kind of its value: what the component declares first, then what the item holds, else unknown.
-// Method: the shell's pure model (src/app/shell/dynamicFieldStates.ts) and the panel's extras (dynamicSettings.ts
-// fieldExtraOf) are bundled from source and called on the fixture test/fixtures/pageBlocks as main reads it and on
-// hand-made copies, valid, missing, read-only and invalid; the window's chip watcher (src/ui/chipKind/) then decorates
-// real chips in JSDOM under a holder carrying those facts, as the Settings panel draws them.
+// declared prop the item leaves out is the empty field for its kind (no chip, no "Not set" words), the component's
+// default as its placeholder, its label and field dimmed until it takes focus; a required one that is missing is the
+// same empty field, not dimmed, with the required warning; an item whose data no file the editor writes holds (a
+// Markdown entry) is locked with the reason. Typing into an empty field adds the key at the item's own place; clearing
+// it deletes the key, and the field is empty and dimmed again. Every chip wears the kind of its value: what the
+// component declares first, then what the item holds, else unknown.
+// Method: the shell's pure model (src/app/shell/dynamicFieldStates.ts), its bindings (dynamicBindings.ts) and the
+// panel's extras (dynamicSettings.ts fieldExtraOf) are bundled from source and called on the fixture
+// test/fixtures/pageBlocks as main reads it and on hand-made copies, valid, missing, read-only and invalid; the window's
+// chip watcher (src/ui/chipKind/) decorates real chips in JSDOM under a holder carrying those facts; and the real
+// PropsPanel renders a Feature section in JSDOM with those bindings and extras, as the Settings panel draws it, while a
+// value is typed into an empty field and cleared again.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -21,6 +25,8 @@ const { repoPath } = require('../../helpers/sources.js');
 const buildDirectory = repoPath('node_modules/.stacki-test');
 const FIXTURE = repoPath('test/fixtures/pageBlocks');
 const PAGE_FILE = path.join(FIXTURE, 'src/pages/index.astro');
+// One task boundary: the render and its effects land inside act; the panels draw synchronously, so nothing is timed.
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 const bundle = async (contents, name) => {
   const outfile = path.join(buildDirectory, name);
@@ -40,7 +46,6 @@ const bundle = async (contents, name) => {
 
 // Words a test can read back: the key, and its values when it has any.
 const translate = (key, values) => (values === undefined ? key : `${key}${JSON.stringify(values)}`);
-const NOT_SET = 'contentUi.field.notSet';
 const field = (input) => parseField({ optional: true, ...input }, input.name);
 const SPREAD_TAG = { props: { '...props': { type: 'spread', value: '(props as any)' } }, attrOrder: ['...props'] };
 const ORIGIN = { file: 'src/content/home.json', pointer: ['sections', 1] };
@@ -66,6 +71,7 @@ const SCHEMA = [
   field({ name: 'features', type: 'code', itemKind: 'text' }),
   field({ name: 'theme', type: 'enum', options: ['dark', 'light'], default: 'dark' }),
   field({ name: 'paddingTop', type: 'number', default: 4 }),
+  field({ name: 'eyebrow', type: 'string', default: 'New' }),
   field({ name: 'wide', type: 'boolean' }),
   field({
     name: 'button',
@@ -84,44 +90,31 @@ function checkPresence(helpers) {
     copyOf({ heading: 'Designed to belong', features: ['a', 'b', 'c'], extra: 'https://example.com', button: { label: 'Go' } }),
     SPREAD_TAG,
     SCHEMA,
-    translate,
   );
   // Present: the value, writable, a plain chip whose tip is the value.
   const heading = states.get('heading');
   assert.deepEqual(heading.presence, { kind: 'present', value: 'Designed to belong' });
   assert.equal(heading.writable, true);
-  assert.deepEqual(factsOf(helpers, heading).get('props.heading'), { value: { kind: 'text' }, tip: 'Designed to belong', note: undefined, state: undefined });
-  // An empty list is present, not "Not set"; a list's count rides with its kind.
+  assert.deepEqual(factsOf(helpers, heading).get('props.heading'), { value: { kind: 'text' }, tip: 'Designed to belong' });
+  // An empty list is present, not missing; a list's count rides with its kind.
   assert.deepEqual(factsOf(helpers, states.get('features')).get('props.features').value, { kind: 'list', count: 3 });
-  // Missing, optional, with a default: dimmed, "Not set · defaults to dark".
-  const theme = states.get('theme');
-  assert.deepEqual(theme.presence, { kind: 'missing', required: false, fallback: 'dark' });
-  const themeFact = factsOf(helpers, theme).get('props.theme');
-  assert.equal(themeFact.state, 'missing');
-  assert.equal(themeFact.note, `${NOT_SET} · contentUi.field.defaultsTo{"value":"dark"}`);
-  assert.equal(themeFact.value.kind, 'text', 'a choice is words, even while not set');
-  assert.equal(factsOf(helpers, states.get('paddingTop')).get('props.paddingTop').note, `${NOT_SET} · contentUi.field.defaultsTo{"value":"4"}`);
-  // Missing, optional, no default: just "Not set".
-  assert.equal(factsOf(helpers, states.get('wide')).get('props.wide').note, NOT_SET);
-  assert.equal(factsOf(helpers, states.get('body')).get('props.body').state, 'missing');
-  // Required and missing: the warning state.
-  const bare = helpers.dynamicFieldStates(copyOf({}), SPREAD_TAG, SCHEMA, translate);
-  assert.deepEqual(bare.get('heading').presence, { kind: 'missing', required: true, fallback: undefined });
-  const headingFact = factsOf(helpers, bare.get('heading')).get('props.heading');
-  assert.equal(headingFact.state, 'required');
-  assert.equal(headingFact.tip, `${NOT_SET} · props.field.requiredNeeds`);
-  // A whole object the item leaves out is one dimmed chip; a present one states each field, a declared one it leaves
-  // out included, as its own chip.
-  assert.equal(factsOf(helpers, bare.get('button')).get('props.button').state, 'missing');
+  // Missing: no chip, so no chip facts and no "Not set" words anywhere.
+  for (const name of ['theme', 'paddingTop', 'wide', 'body']) {
+    assert.deepEqual(states.get(name).presence, { kind: 'missing' }, `${name} is missing`);
+    assert.equal(factsOf(helpers, states.get(name)).size, 0, `${name} has no chip to state`);
+    assert.equal(states.get(name).chipFacts.includes('notSet'), false);
+  }
+  const bare = helpers.dynamicFieldStates(copyOf({}), SPREAD_TAG, SCHEMA);
+  assert.deepEqual(bare.get('heading').presence, { kind: 'missing' });
+  assert.equal(factsOf(helpers, bare.get('button')).size, 0, 'a whole object the item leaves out has no chip');
+  // A present object states each field it holds; a declared one it leaves out has no chip, so no fact.
   const button = factsOf(helpers, states.get('button'));
-  assert.equal(button.get('props.button.label').state, undefined);
   assert.equal(button.get('props.button.label').tip, 'Go');
-  assert.equal(button.get('props.button.to').state, 'missing', 'a declared field the object leaves out is Not set');
-  assert.equal(button.get('props.button.to').value.kind, 'link', 'its kind is still the declared one');
+  assert.equal(button.has('props.button.to'), false, 'a declared field the object leaves out is an empty field');
   // A field the tag writes itself is the tag's, not the item's data: no state. No spread: nothing is bound.
   const written = { ...SPREAD_TAG, props: { ...SPREAD_TAG.props, heading: { type: 'expr', value: 'item.title' } } };
-  assert.equal(helpers.dynamicFieldStates(copyOf({}), written, SCHEMA, translate).has('heading'), false);
-  assert.equal(helpers.dynamicFieldStates(copyOf({}), { props: {}, attrOrder: [] }, SCHEMA, translate).size, 0);
+  assert.equal(helpers.dynamicFieldStates(copyOf({}), written, SCHEMA).has('heading'), false);
+  assert.equal(helpers.dynamicFieldStates(copyOf({}), { props: {}, attrOrder: [] }, SCHEMA).size, 0);
 }
 
 function checkKinds(helpers) {
@@ -157,10 +150,10 @@ function checkKinds(helpers) {
 
 function checkWrites(helpers) {
   // Read-only: an item whose data no file the editor writes holds (a Markdown entry's frontmatter has no origin).
-  const markdown = helpers.dynamicFieldStates(copyOf({ heading: 'From Markdown' }, undefined), SPREAD_TAG, SCHEMA, translate);
+  const markdown = helpers.dynamicFieldStates(copyOf({ heading: 'From Markdown' }, undefined), SPREAD_TAG, SCHEMA);
   assert.equal(markdown.get('heading').writable, false);
   assert.equal(markdown.get('theme').writable, false);
-  const outside = helpers.dynamicFieldStates(copyOf({ heading: 'x' }, { file: 'content/home.json', pointer: [0] }), SPREAD_TAG, SCHEMA, translate);
+  const outside = helpers.dynamicFieldStates(copyOf({ heading: 'x' }, { file: 'content/home.json', pointer: [0] }), SPREAD_TAG, SCHEMA);
   assert.equal(outside.get('heading').writable, false, 'only a file under src/ is a CMS file the editor writes');
   let cleared = 0;
   const clear = () => {
@@ -171,7 +164,7 @@ function checkWrites(helpers) {
   assert.equal(locked.reset, undefined, 'nothing to clear where nothing can be written');
   assert.equal(helpers.fieldExtraOf(markdown.get('theme'), translate, clear).unset, true);
   // Writable: a present key clears through the host (deleting it), a missing one is unset with nothing to clear.
-  const states = helpers.dynamicFieldStates(copyOf({ heading: 'Hi' }), SPREAD_TAG, SCHEMA, translate);
+  const states = helpers.dynamicFieldStates(copyOf({ heading: 'Hi' }), SPREAD_TAG, SCHEMA);
   const present = helpers.fieldExtraOf(states.get('heading'), translate, clear);
   assert.equal(present.lockedReason, undefined);
   assert.equal(present.unset, undefined);
@@ -199,41 +192,40 @@ function checkWrites(helpers) {
   // Invalid input is refused: code or another binding is not data, and a place the data lacks is never invented.
   assert.deepEqual(helpers.dataEditsOf({ type: 'expr', value: 'props.theme' }, { type: 'expr', value: 'other.path' }), { ok: false, error: 'code' });
   assert.deepEqual(helpers.withEdits(data, ['sections', 9], [{ pointer: ['theme'], value: 'dark' }]), { ok: false, error: 'sections.9.theme' });
-  // The binding of an object shows the declared fields the item leaves out, so they can be given; unchanged, they
-  // write nothing.
-  const attrs = helpers.boundAttrs(copyOf({ button: { label: 'Go' } }), SPREAD_TAG, ['button'], new Map([['button', ['label', 'to']]]));
-  assert.deepEqual(attrs.button, { type: 'expr', value: '{ label: props.button.label, to: props.button.to }' });
+  // A prop the item leaves out has no binding, so its field is empty; an object binds only the fields it holds, and a
+  // declared one it leaves out, given in the object's row, is written at its key.
+  const attrs = helpers.boundAttrs(copyOf({ button: { label: 'Go' } }), SPREAD_TAG);
+  assert.deepEqual(Object.keys(attrs), ['button']);
+  assert.deepEqual(attrs.button, { type: 'expr', value: '{ label: props.button.label }' });
   assert.deepEqual(helpers.dataEditsOf(attrs.button, attrs.button), { ok: true, value: [] });
   assert.deepEqual(helpers.dataEditsOf(attrs.button, { type: 'expr', value: '{ label: props.button.label, to: "/x" }' }), {
     ok: true,
     value: [{ pointer: ['to'], value: '/x' }],
   });
+  // Typed into the empty field: the whole value at the prop's own place; cleared again: the key is deleted.
+  assert.deepEqual(helpers.dataEditsOf(undefined, { type: 'string', value: 'light' }), { ok: true, value: [{ pointer: [], value: 'light' }] });
+  assert.deepEqual(helpers.dataEditsOf({ type: 'expr', value: 'props.theme' }, undefined), { ok: true, value: [{ pointer: [], value: undefined }] });
 }
 
 function checkFacts(helpers) {
   // The attribute round-trips, and one that does not parse, or names unknown kinds, says nothing.
-  const facts = new Map([['props.a', { value: { kind: 'list', count: 2 }, tip: 'x', note: undefined, state: 'missing' }]]);
-  assert.deepEqual(helpers.parseChipFacts(helpers.chipFactsAttribute(facts)).get('props.a'), {
-    value: { kind: 'list', count: 2 },
-    tip: 'x',
-    note: undefined,
-    state: 'missing',
-  });
+  const facts = new Map([['props.a', { value: { kind: 'list', count: 2 }, tip: 'x' }]]);
+  assert.deepEqual(helpers.parseChipFacts(helpers.chipFactsAttribute(facts)).get('props.a'), { value: { kind: 'list', count: 2 }, tip: 'x' });
   assert.equal(helpers.parseChipFacts('{not json').size, 0);
   assert.equal(helpers.parseChipFacts('[]').size, 0);
   assert.equal(helpers.parseChipFacts('{"props.a":{"value":{"kind":"wizard"}}}').size, 0);
-  assert.equal(helpers.parseChipFacts('{"props.a":{"value":{"kind":"text","count":-1},"state":"odd"}}').get('props.a').state, undefined);
+  assert.equal(helpers.parseChipFacts('{"props.a":{"value":{"kind":"text"},"tip":7}}').get('props.a').tip, undefined);
   assert.deepEqual(helpers.parseChipFacts('{"props.a":{"value":{"kind":"text","count":-1}}}').get('props.a').value, { kind: 'text' });
 }
 
 function checkChips(helpers) {
-  // The window's watcher decorates chips under a holder with the host's facts: kind, state and note.
+  // The window's watcher decorates chips under a holder with the host's facts: the kind of each value the item holds.
   const { JSDOM } = require('jsdom');
   const dom = new JSDOM('<!doctype html><div id="root"></div>');
   const document = dom.window.document;
-  const states = helpers.dynamicFieldStates(copyOf({ heading: 'Hi', features: [] }), SPREAD_TAG, SCHEMA, translate);
+  const states = helpers.dynamicFieldStates(copyOf({ heading: 'Hi', features: [], paddingTop: 8 }), SPREAD_TAG, SCHEMA);
   const root = document.getElementById('root');
-  for (const name of ['heading', 'features', 'theme', 'paddingTop']) {
+  for (const name of ['heading', 'features', 'paddingTop']) {
     const holder = document.createElement('div');
     holder.setAttribute('data-chip-facts', states.get(name).chipFacts);
     const chip = document.createElement('span');
@@ -248,25 +240,15 @@ function checkChips(helpers) {
   const chip = (id) => document.getElementById(id);
   assert.equal(chip('heading').getAttribute('data-value-kind'), 'text');
   assert.equal(chip('features').getAttribute('data-value-kind'), 'list');
-  assert.equal(chip('theme').getAttribute('data-value-kind'), 'text');
   assert.equal(chip('paddingTop').getAttribute('data-value-kind'), 'number');
-  assert.equal(chip('heading').hasAttribute('data-chip-state'), false, 'a present key is the normal chip');
-  assert.equal(chip('features').hasAttribute('data-chip-note'), false, 'an empty list is set');
-  assert.equal(chip('theme').getAttribute('data-chip-state'), 'missing');
-  assert.equal(chip('theme').getAttribute('data-chip-note'), `${NOT_SET} · contentUi.field.defaultsTo{"value":"dark"}`);
   assert.deepEqual(helpers.chipFactsOf(chip('heading'), resolver), { value: { kind: 'text' }, source: 'host', tip: 'Hi' });
-  // A chip with no holder is the resolver's; once the key is set the holder changes and the chip is read again.
+  // A chip with no holder is the resolver's.
   const loose = document.createElement('span');
   loose.className = 'expr-chip';
   loose.setAttribute('data-expr', 'props.theme');
   root.append(loose);
   helpers.decorateWithin(root, resolver);
   assert.equal(loose.getAttribute('data-value-kind'), 'unknown');
-  const set = helpers.dynamicFieldStates(copyOf({ theme: 'light' }), SPREAD_TAG, SCHEMA, translate);
-  chip('theme').parentElement.setAttribute('data-chip-facts', set.get('theme').chipFacts);
-  helpers.decorateWithin(chip('theme').parentElement, resolver);
-  assert.equal(chip('theme').hasAttribute('data-chip-state'), false, 'set: the dimming goes');
-  assert.equal(chip('theme').hasAttribute('data-chip-note'), false);
 }
 
 function checkFixture(helpers) {
@@ -276,7 +258,7 @@ function checkFixture(helpers) {
   const hero = reply.tags[0].copies[0];
   const heroSource = fs.readFileSync(path.join(FIXTURE, 'src/components/blocks/Hero.astro'), 'utf8');
   const schema = parsePropSchema(heroSource).map((entry, index) => parseField(JSON.parse(JSON.stringify(entry)), `Hero[${index}]`));
-  const states = helpers.dynamicFieldStates(hero, SPREAD_TAG, schema, translate);
+  const states = helpers.dynamicFieldStates(hero, SPREAD_TAG, schema);
   for (const name of ['title', 'subtitle', 'image', 'button']) {
     assert.equal(states.get(name).presence.kind, 'present', `${name} is in the item`);
     assert.equal(states.get(name).writable, true, `${name} is in home.json`);
@@ -284,13 +266,144 @@ function checkFixture(helpers) {
   const facts = factsOf(helpers, states.get('image'));
   assert.equal(facts.get('props.image').value.kind, 'image', 'named for an image');
   assert.equal(factsOf(helpers, states.get('button')).get('props.button.to').value.kind, 'link', 'traced into an href');
-  // The same item without its subtitle: Not set, the declared default being empty words, so no "defaults to".
+  // The same item without its subtitle: missing, and not bound.
   const without = { ...hero, props: hero.props.filter((prop) => prop.name !== 'subtitle') };
-  const subtitle = helpers.dynamicFieldStates(without, SPREAD_TAG, schema, translate).get('subtitle');
-  assert.deepEqual(subtitle.presence, { kind: 'missing', required: false, fallback: undefined });
+  assert.deepEqual(helpers.dynamicFieldStates(without, SPREAD_TAG, schema).get('subtitle').presence, { kind: 'missing' });
+  assert.equal(Object.hasOwn(helpers.boundAttrs(without, SPREAD_TAG), 'subtitle'), false);
+}
+
+function installDom() {
+  const { JSDOM } = require('jsdom');
+  const dom = new JSDOM('<!doctype html><div id="root"></div>', { pretendToBeVisual: true });
+  global.window = dom.window;
+  global.document = dom.window.document;
+  global.navigator = dom.window.navigator;
+  for (const name of ['Node', 'Element', 'HTMLElement', 'MutationObserver', 'DOMRect', 'Window', 'KeyboardEvent']) {
+    global[name] = dom.window[name];
+  }
+  global.requestAnimationFrame = dom.window.requestAnimationFrame.bind(dom.window);
+  global.cancelAnimationFrame = dom.window.cancelAnimationFrame.bind(dom.window);
+  global.getComputedStyle = dom.window.getComputedStyle.bind(dom.window);
+  global.IS_REACT_ACT_ENVIRONMENT = true;
+  global.ResizeObserver = dom.window.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+  dom.window.Range.prototype.getBoundingClientRect = () => new dom.window.DOMRect();
+  dom.window.Range.prototype.getClientRects = () => [];
+  dom.window.Element.prototype.scrollIntoView = function scrollIntoView() {};
+  dom.window.avb = { listAssets: async () => ({ entries: [] }), onAssetsChanged: () => () => {}, resolveSourcePath: async () => ({ ok: false }) };
+  global.avb = dom.window.avb;
+  require('../../helpers/popupDom.js').installPopupDOM(dom.window);
+  return dom;
+}
+
+// The Settings panel for a Feature section, drawn as dynamicSettings.ts draws it: the item's bindings as the node's
+// props, each field's state as the extras around it.
+async function checkPanel(dom, helpers, panel) {
+  const React = require('react');
+  const { act } = require('react');
+  const { createRoot } = require('react-dom/client');
+  const container = dom.window.document.getElementById('root');
+  const reactRoot = createRoot(container);
+  const writes = [];
+  const render = (values) => {
+    const copy = copyOf(values);
+    const attrs = helpers.boundAttrs(copy, SPREAD_TAG);
+    const states = helpers.dynamicFieldStates(copy, SPREAD_TAG, SCHEMA);
+    const extras = (name) => helpers.fieldExtraOf(states.get(name), translate, () => writes.push({ name, value: undefined, immediate: true }));
+    return React.createElement(
+      panel.PropFieldExtrasContext.Provider,
+      { value: extras },
+      React.createElement(panel.PropsPanel, {
+        slotOptions: [],
+        takesSlotText: false,
+        tagOptions: [],
+        projectClasses: [],
+        layouts: [],
+        bindContext: {},
+        allowAttrs: false,
+        onSetProps: () => {},
+        onRenameProp: () => {},
+        onSetText: () => {},
+        onSetContent: () => {},
+        onSetInline: () => {},
+        onOpenCode: () => {},
+        onSetComment: () => {},
+        schema: SCHEMA,
+        projectPath: FIXTURE,
+        linkContext: { pages: [], projectPath: FIXTURE },
+        node: { id: 'n0', kind: 'component', name: 'Feature', props: attrs, attrOrder: Object.keys(attrs), children: undefined },
+        onSetProp: (name, value, immediate) => writes.push({ name, value, immediate }),
+      }),
+    );
+  };
+  const show = async (values) => {
+    await act(async () => {
+      reactRoot.render(render(values));
+      await settle();
+    });
+  };
+  const fieldOf = (name) =>
+    [...container.querySelectorAll('.props-field')].find((element) => element.querySelector('.prop-label')?.textContent.replaceAll('*', '').trim() === name);
+  const dimmed = (name) => fieldOf(name)?.parentElement?.classList.contains('prop-field-unset') === true;
+  await show({ heading: 'Designed to belong', features: ['a', 'b'] });
+  // Present: the chip, not dimmed.
+  assert.ok(fieldOf('heading').querySelector('.expr-chip'), 'a key the item holds is a chip');
+  assert.equal(dimmed('heading'), false);
+  assert.ok(fieldOf('features').querySelector('.expr-chip'));
+  assert.equal(dimmed('features'), false);
+  // Missing: the empty field for its kind, no chip, no "Not set", the label and field dimmed together.
+  for (const name of ['body', 'theme', 'paddingTop', 'eyebrow', 'wide', 'button']) {
+    const element = fieldOf(name);
+    assert.ok(element, `${name} is drawn`);
+    assert.equal(element.querySelector('.expr-chip') ?? undefined, undefined, `${name} shows no chip`);
+    assert.equal(element.textContent.includes('notSet'), false, `${name} says no "Not set"`);
+    assert.equal(element.textContent.includes('Not set'), false);
+    assert.ok(dimmed(name), `${name}'s label and field are dimmed`);
+    assert.ok(element.querySelector('.prop-label'), `${name}'s label is inside the dimmed row`);
+    assert.equal(element.querySelector('.prop-label').classList.contains('set'), false, `${name}'s label is not marked set`);
+  }
+  // The default is the input's placeholder, never its value.
+  const eyebrow = fieldOf('eyebrow').querySelector('input');
+  assert.equal(eyebrow.value, '');
+  assert.equal(eyebrow.getAttribute('placeholder'), 'New');
+  const padding = fieldOf('paddingTop').querySelector('input');
+  assert.equal(padding.value, '');
+  assert.equal(padding.getAttribute('placeholder'), '4');
+  assert.ok(fieldOf('theme').textContent.includes('dark'), 'the choice shows its default where a value would be');
+  // Required and missing: empty too, not dimmed, and the required marker warns.
+  await show({ features: ['a'] });
+  assert.equal(fieldOf('heading').querySelector('.expr-chip') ?? undefined, undefined);
+  assert.equal(dimmed('heading'), false, 'a required field that is missing is not dimmed');
+  assert.ok(fieldOf('heading').querySelector('.prop-required.missing'), 'its marker warns');
+  assert.ok(fieldOf('heading').querySelector('.prop-label.has-issue'), 'its label carries the warning');
+  // Typing into the empty field gives the value, which the host writes as the new key (checkWrites).
+  const input = fieldOf('eyebrow').querySelector('input');
+  await act(async () => {
+    const setter = Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, 'value').set;
+    setter.call(input, 'Fresh');
+    input.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    await settle();
+  });
+  const typed = writes.filter((write) => write.name === 'eyebrow');
+  assert.ok(typed.length > 0, 'typing gives a value');
+  assert.deepEqual(typed.at(-1).value, { type: 'string', value: 'Fresh' });
+  // The key now in the item: a chip, at full strength.
+  await show({ features: ['a'], eyebrow: 'Fresh' });
+  assert.ok(fieldOf('eyebrow').querySelector('.expr-chip'), 'set: the binding chip');
+  assert.equal(dimmed('eyebrow'), false, 'set: not dimmed');
+  // Cleared (the key deleted): empty and dimmed again.
+  await show({ features: ['a'] });
+  assert.equal(fieldOf('eyebrow').querySelector('input').value, '');
+  assert.ok(dimmed('eyebrow'), 'cleared: dimmed again');
+  await act(async () => reactRoot.unmount());
 }
 
 (async () => {
+  // The window first: React reads what the document supports when it loads, and the helpers load it.
+  const dom = installDom();
   const helpers = await bundle(
     [
       "export { chipValueOf, dynamicFieldStates, writableOrigin } from './src/app/shell/dynamicFieldStates';",
@@ -307,6 +420,14 @@ function checkFixture(helpers) {
   checkFacts(helpers);
   checkChips(helpers);
   checkFixture(helpers);
+  const panel = await bundle(
+    [
+      "export { default as PropsPanel } from './src/features/props/PropsPanel';",
+      "export { PropFieldExtrasContext } from './src/features/props/propFieldExtras';",
+    ].join('\n'),
+    'dynamic-field-states-panel.cjs',
+  );
+  await checkPanel(dom, helpers, panel);
   console.log('dynamicFieldStates: ok');
 })().catch((error) => {
   console.error(error);

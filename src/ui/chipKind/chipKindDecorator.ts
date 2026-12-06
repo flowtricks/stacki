@@ -3,15 +3,15 @@
 // DOM, so rather than teach every one of them, one watcher over a region of the
 // app finds every `.expr-chip` that appears or is repointed, and sets two
 // attributes: the kind (which the icon stylesheet draws, chipIcons.tsx) and the
-// kind's spoken name, and, where a host states it (chipHostFacts.ts), the chip's
-// state and note. The chip's class, its `data-expr`/`data-full`, its text and
-// its children are never touched, so copying, selecting and editing a chip work
-// exactly as before.
+// kind's spoken name, read first from what a host states (chipHostFacts.ts).
+// The chip's class, its `data-expr`/`data-full`, its text and its children
+// are never touched, so copying, selecting and editing a chip work exactly as
+// before.
 
 import { assert } from '../../../shared/core/assert';
 import { CHIP_KIND_ATTRIBUTE, CHIP_KIND_LABEL_ATTRIBUTE } from './chipIcons';
 import { CHIP_KINDS, type ChipFacts, type ChipKind, type ChipValue } from './chipKind';
-import { CHIP_FACTS_ATTRIBUTE, CHIP_NOTE_ATTRIBUTE, CHIP_STATE_ATTRIBUTE, hostFactOf } from './chipHostFacts';
+import { CHIP_FACTS_ATTRIBUTE, hostFactOf } from './chipHostFacts';
 
 /** How a region resolves its chips: the kind for a chip's text, and a kind's spoken name. */
 export interface ChipResolver {
@@ -66,25 +66,10 @@ export function chipFactsOf(chip: Element, resolver: ChipResolver): ChipFacts {
   return resolver.facts(text, expectedOf(chip));
 }
 
-// Sets `name` to `value` on `chip`, or removes it for undefined, touching the attribute only when it changes.
-function writeAttribute(chip: Element, name: string, value: string | undefined): void {
-  if (value === undefined) {
-    if (chip.hasAttribute(name)) {
-      chip.removeAttribute(name);
-    }
-  } else if (chip.getAttribute(name) !== value) {
-    chip.setAttribute(name, value);
-  }
-}
-
 /** Writes `chip`'s kind and spoken name, touching each attribute only when it changes. */
 export function decorateChip(chip: Element, resolver: ChipResolver, onValue?: ChipValueListener): ChipKind {
   assert(chip.matches(CHIP_SELECTOR), 'decorateChip: a chip');
   const { value } = chipFactsOf(chip, resolver);
-  // A host's state and note ride on the chip itself, so the stylesheet dims it and draws the note after its path.
-  const hosted = hostFactOf(chip, chipTextOf(chip));
-  writeAttribute(chip, CHIP_STATE_ATTRIBUTE, hosted?.state);
-  writeAttribute(chip, CHIP_NOTE_ATTRIBUTE, hosted?.note);
   if (chip.getAttribute(CHIP_KIND_ATTRIBUTE) !== value.kind) {
     chip.setAttribute(CHIP_KIND_ATTRIBUTE, value.kind);
   }

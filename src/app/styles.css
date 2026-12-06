@@ -3548,38 +3548,6 @@ body > .embed-editor_provenance {
   background: rgba(146, 116, 255, 0.42);
   color: #ddd0ff;
 }
-/* A chip whose host says its value is not set (src/ui/chipKind/chipHostFacts.ts: a CMS key the item leaves out):
-   dimmed, a fill only, with the host's note ("Not set · defaults to dark") after its path. A required one that is
-   missing takes the warning tint instead of the purple. */
-.expr-chip[data-chip-state='missing'],
-.expr-chip[data-chip-state='required'] {
-  background: rgba(146, 116, 255, 0.12);
-  color: color-mix(in srgb, #c4afff 55%, transparent);
-}
-.expr-chip[data-chip-state='required'] {
-  background: color-mix(in srgb, var(--orange) 16%, transparent);
-  color: color-mix(in srgb, var(--orange) 80%, transparent);
-}
-.expr-chip[data-chip-state='missing']:hover {
-  background: rgba(146, 116, 255, 0.22);
-}
-.expr-chip[data-chip-state='required']:hover {
-  background: color-mix(in srgb, var(--orange) 26%, transparent);
-}
-/* A note never pushes the chip past its field: it is cut at the end, and the tooltip says it whole. */
-.expr-chip[data-chip-note] {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  vertical-align: bottom;
-}
-.expr-chip[data-chip-note]::after {
-  content: ' · ' attr(data-chip-note);
-  font-family: var(--font);
-  font-style: italic;
-  pointer-events: none;
-  user-select: none;
-}
 .expr-menu {
   max-height: 260px;
   overflow-y: auto;

@@ -34,9 +34,9 @@ export interface PropFieldExtra {
    */
   readonly reset?: () => void;
   /**
-   * The host's value for this field is not set although the field shows a binding (a loop item's CMS data leaves the
-   * key out: src/app/shell/dynamicFieldStates.ts): the label is not marked set, Reset has nothing to clear, and a
-   * required field warns that it is missing.
+   * The host's value for this field is not set (a loop item's CMS data leaves the key out:
+   * src/app/shell/dynamicFieldStates.ts): the field is the empty one for its kind, its label and the field dimmed until
+   * it takes focus; Reset has nothing to clear, and a required field is not dimmed but warns that it is missing.
    */
   readonly unset?: boolean;
   /**

@@ -73,6 +73,15 @@ function PropFieldBody(props: PropFieldProps) {
     );
   }
   if (extra?.lockedReason === undefined) {
+    // A host's value that is not set (a loop item's CMS data leaves the key out) is the empty field, dimmed with its
+    // label until it takes focus. A required one is not dimmed, so its warning reads at full strength.
+    if (extra?.unset === true && !state.missingRequired) {
+      return (
+        <div className="prop-field-unset">
+          <PropFieldControls state={state} />
+        </div>
+      );
+    }
     return <PropFieldControls state={state} />;
   }
   // Greyed out and closed to pointer and keys, all but the host's own control beside the {} button.

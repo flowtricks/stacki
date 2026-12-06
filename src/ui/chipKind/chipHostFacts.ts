@@ -1,9 +1,9 @@
 // What a host knows about the chips of one field, said on the field around them. The window's resolver
 // (chipKind.ts) reads a chip's kind from the file it is drawn for; a host that holds the chip's value itself knows
 // better. A loop item's Settings (src/app/shell/dynamicFieldStates.ts) knows each prop the component declares and what
-// the item's CMS data holds for it, so `props.theme` is text, `props.features` a list of 3, and an absent key is "Not
-// set". The host writes those facts, by chip path, on the field's holder (`data-chip-facts`); the window's chip watcher
-// (chipKindDecorator.ts) reads them first, and draws a fact's state and note onto the chip it names.
+// the item's CMS data holds for it, so `props.theme` is text and `props.features` a list of 3. The host writes those
+// facts, by chip path, on the field's holder (`data-chip-facts`); the window's chip watcher (chipKindDecorator.ts)
+// reads them first.
 //
 // The attribute is written by the app's own code, but it is still read as data: it is parsed and checked before use,
 // and a holder whose attribute does not parse says nothing.
@@ -13,22 +13,11 @@ import { CHIP_KINDS, type ChipKind, type ChipValue } from './chipKindTypes';
 
 /** Set on a field around chips: what the host knows about each chip in it, by the chip's path. */
 export const CHIP_FACTS_ATTRIBUTE = 'data-chip-facts';
-/** Written on a chip whose fact has a state: `missing` (dimmed) or `required` (dimmed, with a warning tint). */
-export const CHIP_STATE_ATTRIBUTE = 'data-chip-state';
-/** Written on a chip whose fact has a note: the words the chip shows after its path ("Not set"). */
-export const CHIP_NOTE_ATTRIBUTE = 'data-chip-note';
-
-export const CHIP_HOST_STATES = ['missing', 'required'] as const;
-export type ChipHostState = (typeof CHIP_HOST_STATES)[number];
-
 /** One chip's facts as its host knows them. */
 export interface ChipHostFact {
   readonly value: ChipValue;
-  /** What the chip holds now, or why it holds nothing: the tooltip adds it after the kind. */
+  /** What the chip holds now: the tooltip adds it after the kind. */
   readonly tip?: string | undefined;
-  /** Shown after the chip's path, in the chip, while the value is not set. */
-  readonly note?: string | undefined;
-  readonly state?: ChipHostState | undefined;
 }
 
 /** `facts` as the holder's attribute value. */
@@ -92,12 +81,9 @@ function parseFact(input: unknown): ChipHostFact | undefined {
     return undefined;
   }
   const count = value['count'];
-  const state = CHIP_HOST_STATES.find((candidate) => candidate === input['state']);
   return {
     value: chipValue(kind, typeof count === 'number' && Number.isSafeInteger(count) && count >= 0 ? count : undefined),
     tip: optionalText(input['tip']),
-    note: optionalText(input['note']),
-    state,
   };
 }
 

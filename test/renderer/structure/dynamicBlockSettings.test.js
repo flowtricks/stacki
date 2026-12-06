@@ -81,20 +81,21 @@ function checkBindings(helpers, reply, block) {
   assert.equal(helpers.spreadSourceOf({ title: { type: 'string', value: 'Hi' } }, undefined), undefined, 'no spread, nothing to bind to');
   assert.equal(helpers.memberPath('props', 'campus-name'), 'props["campus-name"]');
   assert.equal(helpers.memberPath('load()', 'title'), '(load()).title', 'code is wrapped, never read as a path');
-  // Every field is the binding the source passes: words, a field the item leaves out, an object as its fields.
-  const attrs = helpers.boundAttrs(hero, block, ['title', 'subtitle', 'image', 'button', 'tone']);
+  // Every field the item passes is the binding the source writes: words, an object as its fields. A declared field the
+  // item leaves out has no binding: the panel draws it as the empty field it is.
+  const attrs = helpers.boundAttrs(hero, block);
   assert.deepEqual(attrs.title, { type: 'expr', value: 'props.title' });
   assert.deepEqual(attrs.image, { type: 'expr', value: 'props.image' });
   assert.deepEqual(attrs.button, { type: 'expr', value: '{ label: props.button.label, to: props.button.to }' });
-  assert.deepEqual(attrs.tone, { type: 'expr', value: 'props.tone' }, 'a declared field the item leaves out is still the spread’s');
+  assert.equal(Object.hasOwn(attrs, 'tone'), false, 'a field the item leaves out is not bound');
   for (const [name, attr] of Object.entries(attrs)) {
     assert.equal(attr.type, 'expr', `${name} is bound, not a literal`);
   }
   // An attribute the tag writes itself is that prop's source.
   const written = { ...block.props, title: { type: 'expr', value: 'item.heading' } };
-  assert.deepEqual(helpers.boundAttrs(hero, { props: written, attrOrder: undefined }, []).title, { type: 'expr', value: 'item.heading' });
+  assert.deepEqual(helpers.boundAttrs(hero, { props: written, attrOrder: undefined }).title, { type: 'expr', value: 'item.heading' });
   // No spread: the item's values, as before.
-  assert.deepEqual(helpers.boundAttrs(hero, { props: {}, attrOrder: [] }, []).title, { type: 'string', value: 'Build pages from blocks' });
+  assert.deepEqual(helpers.boundAttrs(hero, { props: {}, attrOrder: [] }).title, { type: 'string', value: 'Build pages from blocks' });
   // A list or an empty object is one chip; a key no object literal names plainly keeps the object one chip.
   assert.equal(helpers.bindingText(['a'], 'props.list'), 'props.list');
   assert.equal(helpers.bindingText({}, 'props.empty'), 'props.empty');

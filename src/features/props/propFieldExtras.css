@@ -37,3 +37,18 @@
 .prop-field-chip-facts {
   display: contents;
 }
+
+/* A host's value that is not set (PropField.tsx, propFieldExtras.ts unset): the empty field and its label at half
+   strength, still clickable and typeable. Focus, or an open menu, brings the row back to full strength so what the
+   person types or picks reads clearly. The box itself draws nothing, so the field lays out as it always does. */
+.prop-field-unset {
+  display: contents;
+}
+.prop-field-unset > * {
+  opacity: 0.5;
+  transition: opacity 0.12s ease;
+}
+.prop-field-unset > *:focus-within,
+.prop-field-unset > *:has([aria-expanded='true']) {
+  opacity: 1;
+}

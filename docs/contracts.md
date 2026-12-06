@@ -4013,13 +4013,15 @@ object key, so a cleared field (Reset) removes the key and the component's defau
 
 Each bound field also says what the item's data holds for it (`src/app/shell/dynamicFieldStates.ts`), drawn through
 the field extras (`propFieldExtras.ts` `unset`, `reset`, `lockedReason`, `chipFacts`): a key the item holds is the
-normal chip, a declared prop it leaves out is a dimmed chip noted "Not set" (with the component's default), a required
-one missing takes the warning tint, and an item with no data file under `src/` (a Markdown entry) is locked with the
-reason. An object the item holds is bound with the fields the component declares for it, present or not. The chips'
-facts travel as the `data-chip-facts` attribute on the field (`src/ui/chipKind/chipHostFacts.ts`): per chip path, its
-kind (the declared prop's first, then the value's, else `unknown`), the value for the tooltip, and the Not set state
-and note; the window's chip watcher reads them before its own resolver and writes `data-chip-state`/`data-chip-note`
-on the chip. CMS keys the component does not declare stay hidden.
+normal chip; a declared prop it leaves out has no binding (`boundAttrs` gives it no attribute), so it is the empty field
+for its kind with the component's default as its placeholder, its label and field dimmed (`.prop-field-unset`) until
+it takes focus; typing a value adds the key at the item's place and clearing it deletes the key again. A required one
+missing is the same empty field, not dimmed, with the required marker's warning. An item with no data file under
+`src/` (a Markdown entry) is locked with the reason. An object the item holds is bound with the fields it holds; a
+field the component declares for it that the item leaves out is an empty field in the object's row. The chips' facts
+travel as the `data-chip-facts` attribute on the field (`src/ui/chipKind/chipHostFacts.ts`): per chip path, its kind
+(the declared prop's first, then the value's, else `unknown`) and the value for the tooltip; the window's chip watcher
+reads them before its own resolver. CMS keys the component does not declare stay hidden.
 
 ## Attributes props (`ScanComponent.extendsTag`)
 

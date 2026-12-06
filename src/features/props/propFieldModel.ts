@@ -279,7 +279,7 @@ export function usePropFieldModel(props: PropFieldProps) {
         ? ''
         : propFieldPlaceholder(target, assetContext, branchDefault);
   const { name, type } = field;
-  // A host that holds the value says when it is not set, though the field still shows the binding it would read.
+  // A host that holds the value says when it is not set (propFieldExtras.ts unset): the label is never marked set then.
   const isSet = written !== undefined && extra?.unset !== true;
   const [menuPosition, setMenuPosition] = useState<FieldPosition | undefined>(undefined);
   const [custom, setCustom] = useState(false);

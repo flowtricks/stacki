@@ -3,7 +3,8 @@
 // `eyebrow` as `props.eyebrow`, so the field is that purple chip, and the canvas shows the item's value. The page's own
 // markup is never written: a value given in a field (a word typed over the chip, a picked image, a choice from the
 // chip's menu) is written to the place in the data file the item's value was read from, as editing it in the CMS panel
-// would, and the field shows the binding again.
+// would, and the field shows the binding again. A prop the item leaves out is the empty field, so a value typed into it
+// adds the key to the item, and clearing it deletes the key again.
 //
 // A value is written a moment after typing stops, or at once when the field commits. A field keeps its own text while
 // it is focused, so the binding coming back never takes the caret.
@@ -69,18 +70,8 @@ export function useDynamicSettings(app: ShellView, translate: Translator): Dynam
       return undefined;
     }
     const schema = component.schema ?? [];
-    const members = new Map(
-      schema.flatMap((field) =>
-        field.shape === undefined || field.shapeIsList === true ? [] : [[field.name, field.shape.map((member) => member.name)] as const],
-      ),
-    );
-    const attrs = boundAttrs(
-      copy,
-      shown.tag,
-      schema.map((field) => field.name),
-      members,
-    );
-    const states = dynamicFieldStates(copy, shown.tag, schema, translate);
+    const attrs = boundAttrs(copy, shown.tag);
+    const states = dynamicFieldStates(copy, shown.tag, schema);
     const node: EditorNode = { ...shown.node, props: attrs, attrOrder: Object.keys(attrs) };
     const setProp: SetProp = (name, value, immediate) => {
       const bound = attrs[name];
@@ -118,7 +109,8 @@ export function useDynamicSettings(app: ShellView, translate: Translator): Dynam
 
 /**
  * A field's state as the panel's extras: a key the item holds clears by deleting it (`reset`), one it leaves out is
- * unset, and an item that cannot be written is locked with the reason. Every field carries its chips' facts.
+ * unset (the panel draws it empty and dimmed), and an item that cannot be written is locked with the reason. Every
+ * field carries its chips' facts.
  */
 export function fieldExtraOf(state: DynamicFieldState | undefined, translate: Translator, clear: () => void): PropFieldExtra | undefined {
   if (state === undefined) {

@@ -107,17 +107,17 @@ function isRecord(value: Data): value is { readonly [key: string]: Data } {
  * The binding a value at `path` is shown as: an object the item holds as its fields (`{ label: props.button.label }`),
  * each bound the same way, anything else the path itself. A key no object literal can name plainly keeps the object one
  * chip. The walk visits each value of the item once, so it ends within the item's own size; an object nested deeper
- * than a page tree can nest is shown as one chip rather than refused. `declared` names the fields the component declares
- * for the object: one the item leaves out is still a chip, so it can be given (dynamicFieldStates.ts shows it Not set).
+ * than a page tree can nest is shown as one chip rather than refused. A field the component declares for the object but
+ * the item leaves out has no binding: the object's row draws it as the empty field it is (ObjectGroupField.tsx).
  */
-export function bindingText(value: Data, path: string, depth = 0, declared: readonly string[] = []): string {
+export function bindingText(value: Data, path: string, depth = 0): string {
   if (depth > LIMITS.treeDepthMax) {
     return path;
   }
   if (!isRecord(value)) {
     return path;
   }
-  const keys = [...Object.keys(value), ...declared.filter((key) => !Object.hasOwn(value, key))];
+  const keys = Object.keys(value);
   if (keys.length === 0) {
     return path;
   }
@@ -133,33 +133,30 @@ export function bindingText(value: Data, path: string, depth = 0, declared: read
 }
 
 /**
- * The attributes the Settings panel shows for a copy: each prop the item passes, and each field the component declares,
- * as the binding the source writes for it. Without a spread there is nothing to bind to, and the item's values are shown.
+ * The attributes the Settings panel shows for a copy: each prop the item passes, as the binding the source writes for
+ * it. A field the component declares but the item leaves out has no attribute, so the panel draws it as the empty field
+ * it is, with the component's default as its placeholder (dynamicFieldStates.ts dims it). Without a spread there is
+ * nothing to bind to, and the item's values are shown.
  */
 export function boundAttrs(
   copy: DynamicCopy,
   tag: { readonly props?: Readonly<Record<string, Attr>> | undefined; readonly attrOrder?: readonly string[] | undefined },
-  fieldNames: readonly string[],
-  /** The fields the component declares for each object prop, by prop name. */
-  members: ReadonlyMap<string, readonly string[]> = new Map(),
 ): Readonly<Record<string, Attr>> {
   const spread = spreadSourceOf(tag.props, tag.attrOrder);
-  const values = new Map(copy.props.map((prop) => [prop.name, prop.value]));
   if (spread === undefined) {
     return copyAttrs(copy);
   }
   const attrs: Record<string, Attr> = {};
-  const names = [...copy.props.map((prop) => prop.name), ...fieldNames.filter((name) => !values.has(name))];
-  for (const name of names) {
-    const written = tag.props?.[name];
+  for (const prop of copy.props) {
+    const written = tag.props?.[prop.name];
     // An attribute the tag writes is the source of that prop; the spread only fills the rest.
-    if (written !== undefined && written.type !== 'spread' && values.has(name)) {
-      attrs[name] = written;
+    if (written !== undefined && written.type !== 'spread') {
+      attrs[prop.name] = written;
     } else {
-      attrs[name] = { type: 'expr', value: bindingText(values.get(name), memberPath(spread, name), 0, members.get(name)) };
+      attrs[prop.name] = { type: 'expr', value: bindingText(prop.value, memberPath(spread, prop.name)) };
     }
   }
-  assert(Object.keys(attrs).length <= names.length, 'boundAttrs: one attribute per prop');
+  assert(Object.keys(attrs).length <= copy.props.length, 'boundAttrs: one attribute per prop the item passes');
   return attrs;
 }
 
