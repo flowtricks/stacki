@@ -89,6 +89,11 @@ export class DependencyInstalls {
     return this.start(projectPath, manager, 'missing').state;
   }
 
+  /** The state last known, without checking or starting anything; undefined for a project not seen yet. */
+  state(projectPath: string): DependencyInstallState | undefined {
+    return this.entries.get(projectPath)?.state;
+  }
+
   output(projectPath: string): { readonly log: string; readonly running: boolean } {
     const entry = this.entries.get(projectPath);
     return { log: entry?.log ?? '', running: entry?.running !== undefined };

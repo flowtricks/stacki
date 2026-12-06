@@ -9,6 +9,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { DevServers } = require('#dist/electron/handlers/devServers.js');
 const { setToolPathHome } = require('#dist/electron/lib/nodeTools.js');
+const { waitFor } = require('../../helpers/waitFor.js');
 setToolPathHome(os.homedir());
 
 async function fixture(context, failures) {
@@ -60,7 +61,14 @@ test('startup retries stay loading, while an exit after readiness is reported', 
   const exited = once(child, 'exit');
   child.kill();
   await exited;
-  assert.equal(events.filter((event) => event.channel === 'dev:exit').length, 1);
+  // The verdict follows the process's output being read (devServerExit.ts), so it is waited for, not assumed at `exit`.
+  const exits = await waitFor({
+    what: 'the exit after readiness to be reported',
+    read: () => events.filter((event) => event.channel === 'dev:exit'),
+    until: (found) => found.length > 0,
+  });
+  assert.equal(exits.length, 1);
+  assert.match(exits[0].payload.log, /ended by SIGTERM/, 'the log the stopped screen shows says how the server ended');
   assert.equal(servers.current(), undefined);
 });
 
