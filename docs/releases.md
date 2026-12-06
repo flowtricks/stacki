@@ -64,6 +64,19 @@ Use an isolated checkout when other tasks are editing the working directory. Mat
 Studio, Studio release manifest, and npm starter versions. Never move an existing release tag to
 include later changes.
 
+## 1.4.27
+
+- Desktop, the Studio source bundle and `create-stacki` are aligned at 1.4.27.
+- **Features**
+  - blocks: one Block tag in the Navigator; section fields as chips
+  - navigator: a loop's returned condition is a condition row
+  - blocks: Not set, required and read-only states; chip kinds
+  - blocks: a prop the CMS item leaves out is an empty, dimmed field
+- **Fixes**
+  - ui: double backslashes through one callback (code scanning 201)
+  - apps: marketplace downloads skip the GitHub API; explain a 403
+  - engine: a returned branch takes no second root; callback cond spans
+
 ## 1.4.26
 
 - Desktop, the Studio source bundle and `create-stacki` are aligned at 1.4.26.

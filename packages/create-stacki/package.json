@@ -1,6 +1,6 @@
 {
   "name": "create-stacki",
-  "version": "1.4.26",
+  "version": "1.4.27",
   "description": "Add Stacki Studio to an existing Astro project",
   "type": "module",
   "bin": {
