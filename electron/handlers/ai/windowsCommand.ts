@@ -75,6 +75,8 @@ const DEFAULT_PATHEXT = '.COM;.EXE;.BAT;.CMD';
 const KNOWN_ENTRIES: Readonly<Record<string, readonly string[]>> = {
   npm: ['node_modules/npm/bin/npm-cli.js'],
   codex: ['node_modules/@openai/codex/bin/codex.js'],
+  // OpenCode's npm package starts through a script with no file extension, which the shim text names without `.js`.
+  opencode: ['node_modules/opencode-ai/bin/opencode'],
 };
 
 export const realFileSystem = (fs: typeof import('node:fs')): CommandFileSystem => ({
@@ -214,9 +216,10 @@ function findEntry(shim: string, name: string, options: ResolveOptions): string 
   const folder = api.dirname(shim);
   const relatives: string[] = [];
   const text = options.fileSystem.readText(shim);
-  const parsed = text === undefined ? undefined : (/%dp0%\\([^"%\r\n]+\.(?:js|mjs|cjs))"/i.exec(text) ?? undefined);
-  if (parsed?.[1] !== undefined) {
-    relatives.push(parsed[1]);
+  // The entry is a script (`.js`, `.mjs`, `.cjs`) or a file with no extension at all (OpenCode's `bin\\opencode`).
+  const named = text === undefined ? undefined : /%dp0%\\([^"%\r\n]+)"/i.exec(text)?.[1];
+  if (named !== undefined && /(^|[\\/])([^\\/.]+|[^\\/]+\.(?:js|mjs|cjs))$/i.test(named)) {
+    relatives.push(named);
   }
   for (const known of KNOWN_ENTRIES[name.toLowerCase()] ?? []) {
     relatives.push(known.split('/').join('\\'));

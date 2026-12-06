@@ -124,6 +124,17 @@ test('a codex.cmd shim runs the entry its own text names, and an absolute shim p
   assert.deepEqual(result.ok && result.value.command.args, [entry, 'login']);
 });
 
+test('opencode.cmd runs its extension-less entry as Node, so a PATH without node cannot stop it ("operable program or batch file")', () => {
+  const prefix = 'C:\\Users\\Ada\\AppData\\Roaming\\npm';
+  const shim = win.join(prefix, 'opencode.cmd');
+  const entry = win.join(prefix, 'node_modules', 'opencode-ai', 'bin', 'opencode');
+  const files = { [shim]: '"%_prog%"  "%dp0%\\node_modules\\opencode-ai\\bin\\opencode" %*', [entry]: '' };
+  const result = resolveWindowsCommand({ command: 'opencode', args: ['acp'] }, windows(files, { Path: prefix }));
+  assert.equal(result.ok && result.value.command.command, 'C:\\Program Files\\Stacki\\Stacki.exe');
+  assert.deepEqual(result.ok && result.value.command.args, [entry, 'acp']);
+  assert.deepEqual(result.ok && result.value.environment, { ELECTRON_RUN_AS_NODE: '1' });
+});
+
 test('with no node.exe anywhere, Stacki’s own binary runs the entry as Node', () => {
   const files = { [win.join(NODE_DIRECTORY, 'npm.cmd')]: '', [win.join(NODE_DIRECTORY, 'node_modules', 'npm', 'bin', 'npm-cli.js')]: '' };
   const result = resolveWindowsCommand({ command: 'npm.cmd', args: NPM_ARGS }, windows(files));
