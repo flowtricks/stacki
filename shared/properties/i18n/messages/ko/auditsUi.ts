@@ -4,7 +4,6 @@ import type { MessageKey } from '../en/auditsUi';
 
 export const messages = {
   'auditsUi.add.button': '감사 추가',
-  'auditsUi.add.title': '나만의 감사를 추가하세요: 빈 상태로 시작하거나 예시로 시작할 수 있습니다',
   'auditsUi.after': '변경 후',
   'auditsUi.again': '다시 감사',
   'auditsUi.before': '변경 전',
@@ -94,10 +93,10 @@ export const messages = {
   'auditsUi.menu.sendAll': '모두 AI에 보내기',
   'auditsUi.menu.showIgnored': '무시된 항목 보기({count})',
   'auditsUi.more': '더 보기',
-  'auditsUi.off.builtIn': '기본 제공',
-  'auditsUi.off.builtInTitle': '기본 제공 감사는 Stacki에 포함되어 있어 삭제할 수 없습니다. 꺼 둔 채로 두거나 스위치로 다시 켜세요.',
   'auditsUi.off.group': '꺼짐 ({count})',
   'auditsUi.off.groupTitle': '꺼진 감사는 다시 켜기 전까지 아무것도 확인하지 않습니다',
+  'auditsUi.off.menu': '끄기',
+  'auditsUi.off.run': '{name} 실행',
   'auditsUi.off.toast': '감사를 껐습니다',
   'auditsUi.options': '감사 옵션',
   'auditsUi.perf.allPages': '모든 페이지',
@@ -134,6 +133,8 @@ export const messages = {
   'auditsUi.pill.siteTitle': '사이트 전체의 결과',
   'auditsUi.progress.files': '파일 읽는 중 · {total}개 중 {done}개',
   'auditsUi.progress.pages': '페이지 확인 중 · {total}개 중 {done}개',
+  'auditsUi.retiredCustom.toast':
+    '사용자 지정 감사는 더 이상 지원되지 않아 .stacki/audits.json에 있는 감사는 실행되지 않습니다. 파일은 그대로 둡니다. 대신 설정 → 검사에서 ESLint 또는 Stylelint 감사를 사용하세요.',
   'auditsUi.review.applyCount': '{count}개 적용',
   'auditsUi.review.applyExact': { other: '정확한 수정 {count}개 적용' },
   'auditsUi.review.button': '검토',

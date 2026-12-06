@@ -4,7 +4,6 @@ import type { MessageKey } from '../en/auditsUi';
 
 export const messages = {
   'auditsUi.add.button': '添加审查',
-  'auditsUi.add.title': '添加你自己的审查：从空白开始，或从示例开始',
   'auditsUi.after': '之后',
   'auditsUi.again': '重新审查',
   'auditsUi.before': '之前',
@@ -94,10 +93,10 @@ export const messages = {
   'auditsUi.menu.sendAll': '全部发送给 AI',
   'auditsUi.menu.showIgnored': '显示已忽略项（{count}）',
   'auditsUi.more': '更多',
-  'auditsUi.off.builtIn': '内置',
-  'auditsUi.off.builtInTitle': '内置审查随 Stacki 提供，因此无法删除。可以让它保持关闭，或用开关重新打开。',
   'auditsUi.off.group': '已关闭（{count}）',
   'auditsUi.off.groupTitle': '已关闭的审查在重新打开之前不会检查任何内容',
+  'auditsUi.off.menu': '关闭',
+  'auditsUi.off.run': '运行 {name}',
   'auditsUi.off.toast': '已关闭审查',
   'auditsUi.options': '审查选项',
   'auditsUi.perf.allPages': '所有页面',
@@ -134,6 +133,8 @@ export const messages = {
   'auditsUi.pill.siteTitle': '整个网站的问题',
   'auditsUi.progress.files': '正在读取文件 · {done}/{total}',
   'auditsUi.progress.pages': '正在检查页面 · {done}/{total}',
+  'auditsUi.retiredCustom.toast':
+    '自定义审查已不再支持，因此 .stacki/audits.json 中的审查不会运行。该文件保持原样。请改用 ESLint 或 Stylelint 审查，在 设置 → 审查 中。',
   'auditsUi.review.applyCount': '应用 {count} 项',
   'auditsUi.review.applyExact': { other: '应用 {count} 项精确修复' },
   'auditsUi.review.button': '审阅',

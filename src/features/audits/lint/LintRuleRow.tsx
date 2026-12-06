@@ -13,7 +13,7 @@ import { useTranslate } from '../../../lib/i18n/useTranslate';
 import { ChevronRightIcon, ElementComponentIcon, ExternalIcon, FileIcon, PagePanelIcon } from '../../../ui/Icons';
 import InfoHint from '../../../ui/InfoHint';
 import MoreMenu from '../../../ui/MoreMenu';
-import { CUSTOM_AUDIT_ICON_COMPONENTS } from '../AuditIcons';
+import { LINT_AUDIT_ICON_COMPONENTS } from '../AuditIcons';
 import { lintByPlace, type LintRuleGroup } from './lintView';
 import { findingPlace, pagePath, toolName } from './lintText';
 
@@ -34,7 +34,7 @@ export interface LintRowActions {
 export function LintRuleRow(props: { readonly rule: LintRuleGroup; readonly open: boolean; readonly onToggle: () => void; readonly actions: LintRowActions }) {
   const translate = useTranslate();
   const { rule } = props;
-  const Icon = CUSTOM_AUDIT_ICON_COMPONENTS[rule.icon];
+  const Icon = LINT_AUDIT_ICON_COMPONENTS[rule.icon];
   const places = lintByPlace(rule.findings);
   const [shown, setShown] = useState(LINT_ROWS_BATCH);
   const docs = rule.docsUrl;

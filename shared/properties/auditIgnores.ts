@@ -10,10 +10,12 @@
 //     "checks": { "token-value": { "enabled": false }, "token-color": { "priority": "high" } },
 //     "tokens": { "properties": ["border-radius", "gap"], "colors": true, "px": true, "remOutsideVariables": true, "sizes": true, "allowed": ["1px", "100%"], "allowedUnits": ["em"] },
 //     "placeholders": ["lorem ipsum", "button text"],
-//     "customAudits": [{ "id": "hard-coded-text-align", "name": "Hard-coded text-align", "icon": "text", "category": "tokens", "scope": "declaration", "match": { "property": "^text-align$", "valueMustNotMatch": "var\\(" }, "enabled": true }]
 //   }
 //
-// `customAudits` (shared/properties/customAudits.ts) is the project's own checks; it is optional and written only when there is one.
+// `customAudits` is retired: an older Stacki let a project write its own regular-expression audits there, and the
+// project's own ESLint, Stylelint and Lighthouse CI audits replace them (docs/lint-audits.md). A file that still holds the
+// field reads as before and the field is kept exactly as written on every save, so nothing a team wrote is lost silently;
+// nothing runs it, and the Audits panel says so once (src/features/audits/retiredCustomAudits.ts).
 //
 // One file, not a second `.stacki/lint.json`: ignores and settings are both "how
 // this project's audit behaves", are edited from the same panel and Settings tab,
@@ -33,7 +35,6 @@
 // checked in full, bounds included, before the panel reads a single entry.
 import { assert } from '../core/assert';
 import { toArray, toRecord } from '../core/record';
-import { parseCustomAudits, serializedCustomAudits, type CustomAudit } from './customAudits';
 
 export const AUDIT_IGNORES_FILE = '.stacki/audits.json';
 
@@ -153,8 +154,11 @@ export interface AuditFile {
   readonly tokens: AuditTokenSettings;
   /** Phrases that mark copy as placeholder: one word must be the whole text, several may be part of it. */
   readonly placeholders: readonly string[];
-  /** The project's own audits, in the order they were added. */
-  readonly customAudits: readonly CustomAudit[];
+  /**
+   * The retired `customAudits` field exactly as the file holds it (any JSON value); absent when the file has none.
+   * Never read for meaning: it is only written back, so a save never drops what an older Stacki wrote.
+   */
+  readonly retiredCustomAudits?: unknown;
 }
 
 /** Kept for callers that only read and write ignores. */
@@ -201,8 +205,18 @@ export const EMPTY_AUDIT_IGNORES: AuditFile = {
   checks: {},
   tokens: DEFAULT_TOKEN_SETTINGS,
   placeholders: DEFAULT_PLACEHOLDERS,
-  customAudits: [],
 };
+
+/** Whether the file still holds retired custom audits worth a word to the person: the field, and not an empty list. */
+export function hasRetiredCustomAudits(file: Pick<AuditFile, 'retiredCustomAudits'>): boolean {
+  if (file.retiredCustomAudits === undefined) {
+    return false;
+  }
+  if (Array.isArray(file.retiredCustomAudits)) {
+    return file.retiredCustomAudits.length > 0;
+  }
+  return true;
+}
 
 const TOP_FIELDS = ['version', 'ignored', 'ignoredPages', 'checks', 'tokens', 'placeholders', 'customAudits'] as const;
 const TOKEN_FIELDS = ['properties', 'colors', 'px', 'remOutsideVariables', 'sizes', 'allowed', 'allowedUnits'] as const;
@@ -247,7 +261,7 @@ export function parseAuditIgnores(input: unknown): AuditFile {
     checks: value['checks'] === undefined ? {} : parseChecks(value['checks']),
     tokens: value['tokens'] === undefined ? DEFAULT_TOKEN_SETTINGS : parseTokens(value['tokens']),
     placeholders: value['placeholders'] === undefined ? DEFAULT_PLACEHOLDERS : parseList(value['placeholders'], 'Audit settings.placeholders'),
-    customAudits: value['customAudits'] === undefined ? [] : parseCustomAudits(value['customAudits']),
+    ...(value['customAudits'] === undefined ? {} : { retiredCustomAudits: value['customAudits'] }),
   };
 }
 
@@ -442,7 +456,7 @@ export function serializeAuditIgnores(value: AuditFile): string {
     ...(Object.keys(value.checks).length === 0 ? {} : { checks: serializedChecks(value.checks) }),
     ...(same(value.tokens, DEFAULT_TOKEN_SETTINGS) ? {} : { tokens: serializedTokens(value.tokens) }),
     ...(same(value.placeholders, DEFAULT_PLACEHOLDERS) ? {} : { placeholders: value.placeholders }),
-    ...(value.customAudits.length === 0 ? {} : { customAudits: serializedCustomAudits(value.customAudits) }),
+    ...(value.retiredCustomAudits === undefined ? {} : { customAudits: value.retiredCustomAudits }),
   };
   const text = `${JSON.stringify(body, undefined, 2)}\n`;
   assert(parseAuditIgnoresSource(text).ignored.length === value.ignored.length, 'serializeAuditIgnores: what is written reads back');

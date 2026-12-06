@@ -26,7 +26,7 @@ import { ChevronRightIcon, ExternalIcon, LockIcon, PlusIcon } from '../../../ui/
 import InfoHint from '../../../ui/InfoHint';
 import MoreMenu from '../../../ui/MoreMenu';
 import { SearchField } from '../../../ui/SearchField';
-import { CUSTOM_AUDIT_ICON_COMPONENTS } from '../AuditIcons';
+import { LINT_AUDIT_ICON_COMPONENTS } from '../AuditIcons';
 import { lintToolStatus, useLintAuditsState } from './lintAuditsStore';
 import { LintCustomRuleDialog } from './LintCustomRuleDialog';
 import { LintOptionsDialog } from './LintOptionsDialog';
@@ -248,7 +248,7 @@ function CategoryGroup(props: {
 function AuditRow(props: { readonly audit: LintAudit; readonly recommended: Parameters<typeof auditTitle>[1]; readonly actions: AuditRowActions }) {
   const translate = useTranslate();
   const { audit, actions } = props;
-  const Icon = CUSTOM_AUDIT_ICON_COMPONENTS[audit.icon];
+  const Icon = LINT_AUDIT_ICON_COMPONENTS[audit.icon];
   const title = auditTitle(audit, props.recommended);
   const description = auditDescription(audit, props.recommended);
   const docs = audit.docsUrl;

@@ -13,13 +13,13 @@ import {
   type LintTool,
   type LintToolStatus,
 } from '../../../../shared/properties/lintAudits/lintAuditsTypes';
-import type { AuditFilter, BuiltinAuditFilter, CustomCategoryFilter } from '../auditView';
+import type { AuditFilter, BuiltinAuditFilter, ToolCategoryFilter } from '../auditView';
 import { auditDescription, auditTitle, findingPlace } from './lintText';
 
 /** The panel's filters for the two lint categories that have no built-in one. Prefixed so no project category is mistaken for them. */
 export const LINT_ONLY_FILTERS = { code: 'category:@lint-code', 'best-practices': 'category:@lint-best-practices' } as const satisfies Record<
   string,
-  CustomCategoryFilter
+  ToolCategoryFilter
 >;
 export type LintOnlyCategory = keyof typeof LINT_ONLY_FILTERS;
 /** The lint-only categories, in the order the dropdown lists them. */
@@ -71,7 +71,7 @@ export interface LintView {
   /** Findings in each built-in category (`all`: every one), before the filter and search. */
   readonly counts: Readonly<Record<BuiltinAuditFilter, number>>;
   /** The lint-only categories with findings, in a fixed order, with their counts. */
-  readonly lintCategories: readonly { readonly category: LintOnlyCategory; readonly filter: CustomCategoryFilter; readonly count: number }[];
+  readonly lintCategories: readonly { readonly category: LintOnlyCategory; readonly filter: ToolCategoryFilter; readonly count: number }[];
   /** The rules to show under each priority; a priority with none holds an empty list. */
   readonly groups: Readonly<Record<AuditPriority, readonly LintRuleGroup[]>>;
   /** Findings shown after the filter and search. */

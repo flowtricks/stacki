@@ -4,7 +4,6 @@ import type { MessageKey } from '../en/auditsUi';
 
 export const messages = {
   'auditsUi.add.button': 'Prüfung hinzufügen',
-  'auditsUi.add.title': 'Eigene Prüfung hinzufügen: leer starten oder mit einem Beispiel',
   'auditsUi.after': 'Nachher',
   'auditsUi.again': 'Erneut prüfen',
   'auditsUi.before': 'Vorher',
@@ -94,11 +93,10 @@ export const messages = {
   'auditsUi.menu.sendAll': 'Alle an KI senden',
   'auditsUi.menu.showIgnored': 'Ignorierte anzeigen ({count})',
   'auditsUi.more': 'Mehr',
-  'auditsUi.off.builtIn': 'Integriert',
-  'auditsUi.off.builtInTitle':
-    'Integrierte Prüfungen gehören zu Stacki und lassen sich deshalb nicht löschen. Lass sie ausgeschaltet oder schalte sie mit dem Schalter wieder ein.',
   'auditsUi.off.group': 'Ausgeschaltet ({count})',
   'auditsUi.off.groupTitle': 'Ausgeschaltete Prüfungen prüfen nichts, bis du sie wieder einschaltest',
+  'auditsUi.off.menu': 'Ausschalten',
+  'auditsUi.off.run': '{name} ausführen',
   'auditsUi.off.toast': 'Prüfung ausgeschaltet',
   'auditsUi.options': 'Prüfoptionen',
   'auditsUi.perf.allPages': 'Alle Seiten',
@@ -135,6 +133,8 @@ export const messages = {
   'auditsUi.pill.siteTitle': 'Funde auf der gesamten Website',
   'auditsUi.progress.files': 'Dateien werden gelesen · {done} von {total}',
   'auditsUi.progress.pages': 'Seiten werden geprüft · {done} von {total}',
+  'auditsUi.retiredCustom.toast':
+    'Eigene Prüfungen werden nicht mehr unterstützt, deshalb laufen die in .stacki/audits.json nicht mehr. Die Datei bleibt unverändert. Nutze stattdessen ESLint- oder Stylelint-Prüfungen, unter Einstellungen → Audits.',
   'auditsUi.review.applyCount': '{count} anwenden',
   'auditsUi.review.applyExact': { one: '{count} exakte Korrektur anwenden', other: '{count} exakte Korrekturen anwenden' },
   'auditsUi.review.button': 'Prüfen',

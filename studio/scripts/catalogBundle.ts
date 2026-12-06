@@ -31,14 +31,13 @@ export const STANDALONE_NAMESPACES = ['studio'] as const satisfies readonly stri
  * Namespaces only Desktop shows, left out of Studio's catalogs: release bytes nothing in Studio reads. `formatting`:
  * Studio never runs a formatter and maps the module that words it to its own (src/features/formatting/formatMessages.ts;
  * docs/formatting.md, "Studio"). The others word Desktop screens Studio does not vendor (scripts/shared-source.json):
- * the audits and custom audits panels, crash recovery, deep links, Desktop's dialogs, dictation, the element library,
+ * the audits panel, crash recovery, deep links, Desktop's dialogs, dictation, the element library,
  * the hosting and integration reviews, Desktop's own Studio setup and the welcome screen. No vendored file and no Studio
  * source names a key of any of them; test/catalogBundle.test.ts holds that, and a key one of them gains in Studio fails
  * Studio's type check, since English's assembled index defines MessageKey.
  */
 export const DESKTOP_ONLY_NAMESPACES = [
   'auditsUi',
-  'customAudits',
   'deepLink',
   'dialog',
   'dictation',

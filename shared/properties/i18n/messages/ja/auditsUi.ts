@@ -4,7 +4,6 @@ import type { MessageKey } from '../en/auditsUi';
 
 export const messages = {
   'auditsUi.add.button': '監査を追加',
-  'auditsUi.add.title': '自分だけの監査を追加します。空の状態または例から始められます',
   'auditsUi.after': '変更後',
   'auditsUi.again': '再監査',
   'auditsUi.before': '変更前',
@@ -94,10 +93,10 @@ export const messages = {
   'auditsUi.menu.sendAll': 'すべてを AI に送信',
   'auditsUi.menu.showIgnored': '無視した項目を表示（{count}）',
   'auditsUi.more': 'その他',
-  'auditsUi.off.builtIn': '組み込み',
-  'auditsUi.off.builtInTitle': '組み込みの監査は Stacki に付属しているため、削除できません。オフのままにするか、スイッチでオンに戻してください。',
   'auditsUi.off.group': 'オフ（{count}）',
   'auditsUi.off.groupTitle': 'オフの監査は、オンに戻すまで何もチェックしません',
+  'auditsUi.off.menu': 'オフにする',
+  'auditsUi.off.run': '{name} を実行',
   'auditsUi.off.toast': '監査をオフにしました',
   'auditsUi.options': '監査のオプション',
   'auditsUi.perf.allPages': 'すべてのページ',
@@ -134,6 +133,8 @@ export const messages = {
   'auditsUi.pill.siteTitle': 'サイト全体の指摘',
   'auditsUi.progress.files': 'ファイルを読み込み中 · {done}/{total}',
   'auditsUi.progress.pages': 'ページを確認中 · {done}/{total}',
+  'auditsUi.retiredCustom.toast':
+    'カスタム監査はサポートされなくなったため、.stacki/audits.json にある監査は実行されません。ファイルはそのまま残されます。代わりに、設定 → 監査で ESLint または Stylelint の監査をご利用ください。',
   'auditsUi.review.applyCount': '{count} 件を適用',
   'auditsUi.review.applyExact': { other: '完全一致の修正 {count} 件を適用' },
   'auditsUi.review.button': 'レビュー',

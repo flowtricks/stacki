@@ -1,4 +1,4 @@
-// Goal: `.stacki/audits.json` changed outside the Audits panel (`stacki audits add`, a pull, an editor) is what the next audit
+// Goal: `.stacki/audits.json` changed outside the Audits panel (`stacki config set`, a pull, an editor) is what the next audit
 // run uses, because no file watcher announces that file. A file that stops reading keeps the last good settings, and a read
 // overtaken by the panel's own write never puts the older text back.
 // Method: bundle the real runner hook, mount it in jsdom over a fake main whose audit file the test rewrites, ask for a run as

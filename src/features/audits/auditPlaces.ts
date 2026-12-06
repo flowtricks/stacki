@@ -113,13 +113,11 @@ export function brokenLink(
  */
 export function ignoresWithout(
   value: AuditIgnores,
-  finding: Pick<AuditFinding, 'id' | 'repeatOf' | 'formerIds'>,
+  finding: Pick<AuditFinding, 'id' | 'formerIds'>,
   findings: readonly Pick<AuditFinding, 'id' | 'formerIds'>[],
 ): AuditIgnores {
   const former = finding.formerIds ?? [];
-  // A repeat may be hidden by the first match's entry: that is the one to take away.
-  const own = [finding.id, ...(finding.repeatOf === undefined ? [] : [finding.repeatOf])];
-  let next = [...own, ...former].reduce(withoutIgnore, value);
+  let next = [finding.id, ...former].reduce(withoutIgnore, value);
   for (const entry of value.ignored.filter((candidate) => former.includes(candidate.id))) {
     for (const sibling of findings) {
       if (sibling.id !== finding.id && (sibling.formerIds ?? []).includes(entry.id)) {

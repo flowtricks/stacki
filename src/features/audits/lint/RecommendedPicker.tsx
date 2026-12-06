@@ -26,7 +26,7 @@ import { CheckBox } from '../../../ui/CheckBox';
 import { CloseIcon } from '../../../ui/Icons';
 import Popup from '../../../ui/Popup';
 import { SkeletonRows, Skeleton } from '../../../ui/Skeleton';
-import { CUSTOM_AUDIT_ICON_COMPONENTS } from '../AuditIcons';
+import { LINT_AUDIT_ICON_COMPONENTS } from '../AuditIcons';
 import { applyLintPlan, lintFailureToast, planLintChange, undoableToast } from './lintChanges';
 import { useLintAuditsState } from './lintAuditsStore';
 import { LintPlanReview } from './LintPlanReview';
@@ -352,7 +352,7 @@ function ToolGroup(props: {
         )}
       </div>
       {props.status.recommended.map((entry) => {
-        const Icon = CUSTOM_AUDIT_ICON_COMPONENTS[entry.icon];
+        const Icon = LINT_AUDIT_ICON_COMPONENTS[entry.icon];
         const set = entry.state === 'already-set';
         // The severity sits beside the checkbox, not inside it: a dropdown is a button and cannot sit in one.
         return (

@@ -34,6 +34,7 @@ import { AUDIT_ICONS } from '../../features/audits/AuditIcons';
 import { changeAuditIgnores, readAuditIgnores, type StoredIgnores } from '../../features/audits/auditsBridge';
 import { updateAuditState } from '../../features/audits/auditStore';
 import { useAuditText } from '../../features/audits/useAuditText';
+import { useRetiredCustomAuditsNotice } from '../../features/audits/retiredCustomAudits';
 import { unitGroupText } from '../../features/audits/tokenActions';
 import { LINT_TOOLS, type LintTool } from '../../../shared/properties/lintAudits/lintAuditsTypes';
 import { lintToolStatus, useLintAuditsState } from '../../features/audits/lint/lintAuditsStore';
@@ -110,6 +111,7 @@ function StackiChecks({ projectPath, editable }: { readonly projectPath: string;
     void readAuditIgnores(projectPath).then((read) => setState(read.ok ? { kind: 'ready', stored: read.value } : { kind: 'error', message: read.error }));
   }, [projectPath]);
   useEffect(load, [load]);
+  useRetiredCustomAuditsNotice(projectPath, state.kind === 'ready' ? state.stored.value : undefined);
   if (state.kind === 'loading') {
     return <SkeletonRows count={AUDIT_SETTINGS_SKELETON_ROWS} row={() => <Skeleton height="28px" radius="8px" />} />;
   }

@@ -23,6 +23,7 @@ import {
   tokenProperty,
   DEFAULT_PLACEHOLDERS,
   DEFAULT_TOKEN_SETTINGS,
+  hasRetiredCustomAudits,
 } from '#dist/shared/properties/auditIgnores.js';
 import { ignoreReasons, ignoredEntryCount, ignoredGroups } from '#dist/shared/properties/auditIgnoreList.js';
 import { AGENT_TASK_LIMITS, agentTask } from '#dist/shared/properties/agentTask.js';
@@ -300,4 +301,45 @@ test('files with reasons still parse and keep them; a present reason must say so
   const noted = withIgnore(read, { id: 'b', reason: 'Kept on purpose' });
   assert.equal(noted.ignored.find((entry) => entry.id === 'b')?.reason, 'Kept on purpose');
   assert.equal(withIgnore(noted, { id: 'b', reason: undefined }).ignored.find((entry) => entry.id === 'b')?.reason, undefined);
+});
+
+// The retired `customAudits` field: an older Stacki let a project write regular-expression audits there. Nothing reads it for
+// meaning now; it must still parse in any JSON shape, survive every save byte for byte, and say whether it is worth a notice.
+test('retired custom audits are kept exactly as written through a save, and never parsed for meaning', () => {
+  const retired = [
+    {
+      id: 'todo-comment',
+      name: 'TODO left in markup',
+      icon: 'placeholder',
+      category: 'Launch',
+      scope: 'markup',
+      match: { pattern: 'TODO|FIXME' },
+      enabled: true,
+    },
+    { id: 'broken', scope: 'nonsense', match: { pattern: '(a+)+' } },
+  ];
+  const source = `${JSON.stringify({ version: 2, ignored: [], placeholders: ['lorem'], customAudits: retired }, undefined, 2)}\n`;
+  const file = parseAuditIgnoresSource(source);
+  assert.deepEqual(file.retiredCustomAudits, retired, 'an entry an older parser would refuse still reads');
+  assert.equal(hasRetiredCustomAudits(file), true);
+  const saved = serializeAuditIgnores(withCheckSetting(file, 'img-alt', { enabled: false, priority: undefined }));
+  const written: unknown = JSON.parse(saved);
+  assert.ok(typeof written === 'object' && written !== null, 'the writer writes an object');
+  assert.deepEqual(Reflect.get(written, 'customAudits'), retired, 'a save keeps the field exactly');
+  assert.equal(serializeAuditIgnores(file), source, 'a file read and written back is the same bytes');
+  // Any JSON shape reads: the field is not Stacki's to judge any more.
+  assert.equal(parseAuditIgnoresSource('{"version":2,"ignored":[],"customAudits":"x"}').retiredCustomAudits, 'x');
+});
+
+test('a file without retired custom audits writes none, and an empty list is no news', () => {
+  assert.equal(EMPTY_AUDIT_IGNORES.retiredCustomAudits, undefined);
+  assert.equal(hasRetiredCustomAudits(EMPTY_AUDIT_IGNORES), false);
+  const written: unknown = JSON.parse(serializeAuditIgnores(EMPTY_AUDIT_IGNORES));
+  assert.ok(typeof written === 'object' && written !== null, 'the writer writes an object');
+  assert.equal(Reflect.has(written, 'customAudits'), false);
+  const empty = parseAuditIgnoresSource('{"version":2,"ignored":[],"customAudits":[]}');
+  assert.equal(hasRetiredCustomAudits(empty), false, 'an empty list says nothing');
+  assert.deepEqual(empty.retiredCustomAudits, [], 'but is kept as written');
+  assert.equal(hasRetiredCustomAudits({ retiredCustomAudits: { stray: true } }), true, 'any other value is worth a word');
+  assert.throws(() => parseAuditIgnoresSource('{"version":1,"ignored":[],"customAudits":[]}'), /settings need version 2/);
 });

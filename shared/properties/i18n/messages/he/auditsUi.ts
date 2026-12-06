@@ -4,7 +4,6 @@ import type { MessageKey } from '../en/auditsUi';
 
 export const messages = {
   'auditsUi.add.button': 'הוספת ביקורת',
-  'auditsUi.add.title': 'הוספת ביקורת משלך: להתחיל מאפס או מדוגמה',
   'auditsUi.after': 'אחרי',
   'auditsUi.again': 'ביקורת חוזרת',
   'auditsUi.before': 'לפני',
@@ -94,10 +93,10 @@ export const messages = {
   'auditsUi.menu.sendAll': 'שליחת הכול ל־AI',
   'auditsUi.menu.showIgnored': 'הצגת מה שהתעלמו ממנו ({count})',
   'auditsUi.more': 'עוד',
-  'auditsUi.off.builtIn': 'מובנית',
-  'auditsUi.off.builtInTitle': 'ביקורות מובנות מגיעות עם Stacki, ולכן אי אפשר למחוק אותן. אפשר להשאיר אותה כבויה, או להפעיל אותה שוב עם המתג שלה.',
   'auditsUi.off.group': 'כבויות ({count})',
   'auditsUi.off.groupTitle': 'ביקורות כבויות לא בודקות דבר עד שמפעילים אותן מחדש',
+  'auditsUi.off.menu': 'כיבוי',
+  'auditsUi.off.run': 'הרצת {name}',
   'auditsUi.off.toast': 'הביקורת כובתה',
   'auditsUi.options': 'אפשרויות ביקורת',
   'auditsUi.perf.allPages': 'כל הדפים',
@@ -134,6 +133,8 @@ export const messages = {
   'auditsUi.pill.siteTitle': 'ממצאים בכל האתר',
   'auditsUi.progress.files': 'קורא קבצים · {done} מתוך {total}',
   'auditsUi.progress.pages': 'בודק דפים · {done} מתוך {total}',
+  'auditsUi.retiredCustom.toast':
+    'ביקורות מותאמות אישית כבר אינן נתמכות, ולכן אלה שב-.stacki/audits.json לא רצות. הקובץ נשאר כפי שהוא. השתמשו במקומן בביקורות ESLint או Stylelint, בהגדרות → ביקורות.',
   'auditsUi.review.applyCount': 'החלת {count}',
   'auditsUi.review.applyExact': { one: 'החלת תיקון מדויק אחד', two: 'החלת שני תיקונים מדויקים', other: 'החלת {count} תיקונים מדויקים' },
   'auditsUi.review.button': 'סקירה',

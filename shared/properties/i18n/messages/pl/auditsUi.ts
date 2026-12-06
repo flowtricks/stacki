@@ -4,7 +4,6 @@ import type { MessageKey } from '../en/auditsUi';
 
 export const messages = {
   'auditsUi.add.button': 'Dodaj audyt',
-  'auditsUi.add.title': 'Dodaj własny audyt: zacznij od pustego lub od przykładu',
   'auditsUi.after': 'Po',
   'auditsUi.again': 'Przeprowadź audyt ponownie',
   'auditsUi.before': 'Przed',
@@ -119,10 +118,10 @@ export const messages = {
   'auditsUi.menu.sendAll': 'Wyślij wszystko do AI',
   'auditsUi.menu.showIgnored': 'Pokaż zignorowane ({count})',
   'auditsUi.more': 'Więcej',
-  'auditsUi.off.builtIn': 'Wbudowany',
-  'auditsUi.off.builtInTitle': 'Wbudowane audyty są częścią Stacki, więc nie można ich usunąć. Zostaw go wyłączonego albo włącz go ponownie przełącznikiem.',
   'auditsUi.off.group': 'Wyłączone ({count})',
   'auditsUi.off.groupTitle': 'Wyłączone audyty niczego nie sprawdzają, dopóki ich nie włączysz ponownie',
+  'auditsUi.off.menu': 'Wyłącz',
+  'auditsUi.off.run': 'Uruchom {name}',
   'auditsUi.off.toast': 'Wyłączono audyt',
   'auditsUi.options': 'Opcje audytu',
   'auditsUi.perf.allPages': 'Wszystkie strony',
@@ -159,6 +158,8 @@ export const messages = {
   'auditsUi.pill.siteTitle': 'Wyniki dla całej witryny',
   'auditsUi.progress.files': 'Odczyt plików · {done} z {total}',
   'auditsUi.progress.pages': 'Sprawdzanie stron · {done} z {total}',
+  'auditsUi.retiredCustom.toast':
+    'Własne audyty nie są już obsługiwane, więc te z pliku .stacki/audits.json się nie uruchamiają. Plik zostaje bez zmian. Zamiast nich użyj audytów ESLint lub Stylelint, w Ustawienia → Audyty.',
   'auditsUi.review.applyCount': 'Zastosuj {count}',
   'auditsUi.review.applyExact': {
     one: 'Zastosuj {count} dokładną naprawę',

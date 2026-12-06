@@ -4,7 +4,6 @@ import type { MessageKey } from '../en/auditsUi';
 
 export const messages = {
   'auditsUi.add.button': 'إضافة تدقيق',
-  'auditsUi.add.title': 'أضف تدقيقًا خاصًا بك: ابدأ من فراغ أو من مثال',
   'auditsUi.after': 'بعد',
   'auditsUi.again': 'إعادة التدقيق',
   'auditsUi.before': 'قبل',
@@ -192,10 +191,10 @@ export const messages = {
   'auditsUi.menu.sendAll': 'إرسال الكل إلى الذكاء الاصطناعي',
   'auditsUi.menu.showIgnored': 'إظهار المتجاهَل ({count})',
   'auditsUi.more': 'المزيد',
-  'auditsUi.off.builtIn': 'مضمّن',
-  'auditsUi.off.builtInTitle': 'عمليات التدقيق المضمّنة تأتي مع Stacki، لذا لا يمكن حذفها. اتركها متوقفة أو أعد تشغيلها بمفتاحها.',
   'auditsUi.off.group': 'متوقفة ({count})',
   'auditsUi.off.groupTitle': 'عمليات التدقيق المتوقفة لا تفحص أي شيء حتى تعيد تشغيلها',
+  'auditsUi.off.menu': 'إيقاف',
+  'auditsUi.off.run': 'تشغيل {name}',
   'auditsUi.off.toast': 'أُوقف التدقيق',
   'auditsUi.options': 'خيارات التدقيق',
   'auditsUi.perf.allPages': 'كل الصفحات',
@@ -232,6 +231,8 @@ export const messages = {
   'auditsUi.pill.siteTitle': 'النتائج في الموقع كله',
   'auditsUi.progress.files': 'جارٍ قراءة الملفات · {done} من {total}',
   'auditsUi.progress.pages': 'جارٍ فحص الصفحات · {done} من {total}',
+  'auditsUi.retiredCustom.toast':
+    'لم تعد التدقيقات المخصصة مدعومة، لذا لا تعمل التي في .stacki/audits.json. تُركَ الملف كما هو. استخدم تدقيقات ESLint أو Stylelint بدلًا منها، من الإعدادات ← التدقيق.',
   'auditsUi.review.applyCount': 'تطبيق {count}',
   'auditsUi.review.applyExact': {
     zero: 'تطبيق {count} إصلاح دقيق',

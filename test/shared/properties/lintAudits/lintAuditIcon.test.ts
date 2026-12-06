@@ -7,7 +7,6 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { chooseLintAuditIcon, lintAuditIcon, lintNameWords } from '#dist/shared/properties/lintAudits/lintAuditIcon.js';
 import { LINT_AUDIT_ICONS } from '#dist/shared/properties/lintAudits/lintAuditsTypes.js';
-import { CUSTOM_AUDIT_ICONS } from '#dist/shared/properties/customAudits.js';
 import { RECOMMENDED_AUDITS } from '#dist/shared/properties/lintAudits/lintRecommended.js';
 import { lintRuleCategory } from '#dist/shared/properties/lintAudits/lintRuleFacts.js';
 
@@ -16,10 +15,6 @@ type Tool = 'eslint' | 'stylelint' | 'lighthouse';
 function iconOf(tool: Tool, ruleId: string, lighthouseCategory?: string): string {
   return lintAuditIcon({ tool, ruleId, category: lintRuleCategory(tool, ruleId, lighthouseCategory) });
 }
-
-test('the icon set is the one the Audits panel draws for custom audits', () => {
-  assert.deepEqual([...LINT_AUDIT_ICONS], [...CUSTOM_AUDIT_ICONS]);
-});
 
 test('names split into whole words at punctuation and camelCase, keeping digits with their letters', () => {
   assert.deepEqual(lintNameWords('astro/jsx-a11y/alt-text'), ['astro', 'jsx', 'a11y', 'alt', 'text']);

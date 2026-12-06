@@ -4,7 +4,6 @@ import type { MessageKey } from '../en/auditsUi';
 
 export const messages = {
   'auditsUi.add.button': 'Añadir auditoría',
-  'auditsUi.add.title': 'Añade una auditoría propia: empieza en blanco o con un ejemplo',
   'auditsUi.after': 'Después',
   'auditsUi.again': 'Auditar de nuevo',
   'auditsUi.before': 'Antes',
@@ -94,11 +93,10 @@ export const messages = {
   'auditsUi.menu.sendAll': 'Enviar todo a la IA',
   'auditsUi.menu.showIgnored': 'Mostrar ignorados ({count})',
   'auditsUi.more': 'Más',
-  'auditsUi.off.builtIn': 'Integrada',
-  'auditsUi.off.builtInTitle':
-    'Las auditorías integradas vienen con Stacki, así que no se pueden eliminar. Déjala desactivada o vuelve a activarla con su interruptor.',
   'auditsUi.off.group': 'Desactivadas ({count})',
   'auditsUi.off.groupTitle': 'Las auditorías desactivadas no comprueban nada hasta que las vuelvas a activar',
+  'auditsUi.off.menu': 'Desactivar',
+  'auditsUi.off.run': 'Ejecutar {name}',
   'auditsUi.off.toast': 'Auditoría desactivada',
   'auditsUi.options': 'Opciones de auditoría',
   'auditsUi.perf.allPages': 'Todas las páginas',
@@ -135,6 +133,8 @@ export const messages = {
   'auditsUi.pill.siteTitle': 'Hallazgos en todo el sitio',
   'auditsUi.progress.files': 'Leyendo archivos · {done} de {total}',
   'auditsUi.progress.pages': 'Comprobando páginas · {done} de {total}',
+  'auditsUi.retiredCustom.toast':
+    'Las auditorías propias ya no son compatibles, así que las de .stacki/audits.json no se ejecutan. El archivo se queda como está. Usa auditorías de ESLint o Stylelint, en Ajustes → Auditorías.',
   'auditsUi.review.applyCount': 'Aplicar {count}',
   'auditsUi.review.applyExact': { one: 'Aplicar {count} corrección exacta', other: 'Aplicar {count} correcciones exactas' },
   'auditsUi.review.button': 'Revisar',

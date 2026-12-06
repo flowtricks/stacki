@@ -3078,50 +3078,8 @@
     },
     {
       "kind": "pending",
-      "bound": "CUSTOM_AUDIT_LIMITS.auditsMax",
-      "files": ["shared/properties/customAudits.ts", "src/features/audits/CustomAuditDialog.tsx"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
-    },
-    {
-      "kind": "pending",
-      "bound": "CUSTOM_AUDIT_LIMITS.categoryCharsMax",
-      "files": ["shared/properties/customAudits.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
-    },
-    {
-      "kind": "pending",
-      "bound": "CUSTOM_AUDIT_LIMITS.patternCharsMax",
-      "files": ["shared/properties/customAudits.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
-    },
-    {
-      "kind": "pending",
-      "bound": "CUSTOM_CATEGORIES_MAX",
-      "files": ["src/features/audits/auditView.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
-    },
-    {
-      "kind": "pending",
       "bound": "CUSTOM_COMMAND_CHARS_MAX",
       "files": ["src/features/terminal/TerminalDock.tsx"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
-    },
-    {
-      "kind": "pending",
-      "bound": "CUSTOM_MATCH_LIMITS.declarationsMax",
-      "files": ["shared/page/auditCustom.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
-    },
-    {
-      "kind": "pending",
-      "bound": "CUSTOM_MATCH_LIMITS.matchesPerRunMax",
-      "files": ["shared/page/auditCustom.ts", "src/features/audits/customAuditRun.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
-    },
-    {
-      "kind": "pending",
-      "bound": "CUSTOM_MATCH_LIMITS.textCharsMax",
-      "files": ["shared/page/auditCustom.ts", "src/features/audits/customAuditLive.ts", "src/features/audits/customAuditRun.ts"],
       "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
     },
     {
@@ -4545,12 +4503,6 @@
       "kind": "pending",
       "bound": "LITERAL_DEPTH_MAX",
       "files": ["src/editor/dataHome/dataHomeLeads.ts", "src/editor/dataSample.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
-    },
-    {
-      "kind": "pending",
-      "bound": "LIVE_FILE_LIMITS.filesMax",
-      "files": ["src/features/audits/customAuditLive.ts"],
       "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
     },
     {

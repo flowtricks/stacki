@@ -1249,9 +1249,6 @@ button.audits-add {
   color: var(--text);
   white-space: nowrap;
 }
-button.audits-add.is-open {
-  background: var(--bg-active);
-}
 button.audits-off-toggle {
   justify-content: flex-start;
   gap: 4px;
@@ -1310,12 +1307,6 @@ button.audits-off-toggle:focus-visible {
   font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.audits-off-builtin {
-  flex: none;
-  color: var(--text-faint);
-  font-size: 11px;
-  cursor: default;
 }
 /* A rule whose ⋯ holds only Turn off shows it under the pointer or the keyboard, so the count keeps the row's end. The
    wrapper is hidden, not only the button, so the row's gap does not hold an empty slot after the count. */

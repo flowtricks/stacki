@@ -24,9 +24,8 @@ export const LINT_CATEGORIES = ['accessibility', 'seo', 'performance', 'best-pra
 export type LintCategory = (typeof LINT_CATEGORIES)[number];
 
 /**
- * The icons the Audits panel already draws (the same set as `CUSTOM_AUDIT_ICONS`, shared/properties/customAudits.ts,
- * which `test/shared/properties/lintAudits/lintAuditIcon.test.ts` holds equal). Repeated here, not imported, because
- * Studio vendors this file and not the custom-audits module.
+ * The icons a lint audit can show, by name: every one is an icon the Audits panel already draws
+ * (src/features/audits/AuditIcons.tsx LINT_AUDIT_ICON_COMPONENTS maps each name, and its type holds the map total).
  */
 export const LINT_AUDIT_ICONS = [
   'droplet',

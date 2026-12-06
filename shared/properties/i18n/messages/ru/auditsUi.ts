@@ -4,7 +4,6 @@ import type { MessageKey } from '../en/auditsUi';
 
 export const messages = {
   'auditsUi.add.button': 'Добавить проверку',
-  'auditsUi.add.title': 'Добавьте свою проверку: начните с нуля или с примера',
   'auditsUi.after': 'После',
   'auditsUi.again': 'Проверить снова',
   'auditsUi.before': 'До',
@@ -119,10 +118,10 @@ export const messages = {
   'auditsUi.menu.sendAll': 'Отправить всё ИИ',
   'auditsUi.menu.showIgnored': 'Показать игнорируемые ({count})',
   'auditsUi.more': 'Ещё',
-  'auditsUi.off.builtIn': 'Встроенная',
-  'auditsUi.off.builtInTitle': 'Встроенные проверки входят в Stacki, поэтому их нельзя удалить. Оставьте её выключенной или включите снова переключателем.',
   'auditsUi.off.group': 'Выключены ({count})',
   'auditsUi.off.groupTitle': 'Выключенные проверки ничего не проверяют, пока вы не включите их снова',
+  'auditsUi.off.menu': 'Выключить',
+  'auditsUi.off.run': 'Запускать «{name}»',
   'auditsUi.off.toast': 'Проверка выключена',
   'auditsUi.options': 'Параметры проверки',
   'auditsUi.perf.allPages': 'Все страницы',
@@ -159,6 +158,8 @@ export const messages = {
   'auditsUi.pill.siteTitle': 'Замечания по всему сайту',
   'auditsUi.progress.files': 'Чтение файлов · {done} из {total}',
   'auditsUi.progress.pages': 'Проверка страниц · {done} из {total}',
+  'auditsUi.retiredCustom.toast':
+    'Собственные проверки больше не поддерживаются, поэтому проверки из .stacki/audits.json не запускаются. Файл остаётся без изменений. Используйте вместо них проверки ESLint или Stylelint в разделе Настройки → Проверки.',
   'auditsUi.review.applyCount': 'Применить {count}',
   'auditsUi.review.applyExact': {
     one: 'Применить {count} точное исправление',

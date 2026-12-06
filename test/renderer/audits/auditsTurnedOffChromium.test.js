@@ -1,6 +1,6 @@
 // Goal: the Audits panel's Add audit button and its Turned off group draw as the panel's own controls in real Chromium: the
 // button is a whole, 24px secondary fill (not the blue primary, no border) at the end of the list, inside the panel; the group's
-// disclosure is whole, says "Turned off (2)", and opens in place to rows whose names, Built-in tag, ⋯ and switches stay inside
+// disclosure is whole, says "Turned off (2)", and opens in place to rows whose names and switches stay inside
 // the panel with nothing scrolling sideways, at the narrowest panel (260px) and a usual one (340px). Screenshots of the panel
 // with the group closed and open are written for review.
 //
@@ -8,7 +8,8 @@
 //
 // Method: run under the Electron binary, because only Chromium lays out flex, ellipsis and scrollWidth. A harness bundles the
 // real AuditsPanel and styles.css into a `.panel.left` of the width under test, in English, with the audit store filled by a
-// fixture written here (two active rules, a built-in check and a custom audit turned off). One hidden window in a temporary
+// fixture written here (two active rules, two checks turned off, and a recommended audit the project's tools can add, so Add
+// audit shows). One hidden window in a temporary
 // profile with a mock keychain draws each width, reads the boxes, clicks the disclosure, reads again, and writes a screenshot
 // of each state to node_modules/.stacki-test/audits-turned-off-chromium/. Every wait is for a condition, polled once per
 // animation frame and bounded by the clock.
@@ -32,15 +33,9 @@ import { createRoot } from 'react-dom/client';
 import { LocaleProvider } from ${JSON.stringify(repoPath('src/lib/i18n/LocaleProvider.tsx'))};
 import AuditsPanel from ${JSON.stringify(repoPath('src/features/audits/AuditsPanel.tsx'))};
 import { updateAuditState } from ${JSON.stringify(repoPath('src/features/audits/auditStore.ts'))};
+import { updateLintAuditsState } from ${JSON.stringify(repoPath('src/features/audits/lint/lintAuditsStore.ts'))};
 import { EMPTY_AUDIT_IGNORES } from ${JSON.stringify(repoPath('shared/properties/auditIgnores.ts'))};
 
-const custom = (id, name, enabled) => ({
-  id, name, icon: 'text', category: 'tokens', severity: 'low',
-  match: { scope: 'declaration', property: '^text-align$', valueMustMatch: undefined, valueMustNotMatch: 'var\\\\(' },
-  exclude: undefined, message: undefined, enabled,
-});
-const ALIGN = custom('text-align', 'Hard-coded text-align', true);
-const TODO = custom('todo-left', 'TODO left in markup, a long name for a narrow panel', false);
 let counter = 0;
 const finding = (check, extra) => {
   counter += 1;
@@ -50,9 +45,19 @@ const findings = [
   finding('img-alt'),
   finding('img-alt'),
   finding('link-text'),
-  finding('custom', { custom: { id: ALIGN.id, name: ALIGN.name, icon: ALIGN.icon, category: ALIGN.category, message: undefined } }),
 ];
-const ignores = { ...EMPTY_AUDIT_IGNORES, checks: { 'html-lang': { enabled: false, priority: undefined } }, customAudits: [ALIGN, TODO] };
+const ignores = {
+  ...EMPTY_AUDIT_IGNORES,
+  checks: { 'html-lang': { enabled: false, priority: undefined }, 'structured-data': { enabled: false, priority: undefined } },
+};
+const recommendable = {
+  revision: 'r1',
+  tools: [{
+    tool: 'stylelint', setup: { state: 'no-config', version: '18.2.0' }, audits: [],
+    recommended: [{ id: 'stylelint-no-hex', tool: 'stylelint', ruleId: 'color-no-hex', title: 'Colours come from variables', why: 'Why it matters.',
+      category: 'css', icon: 'droplet', state: 'available', severity: 'error', missingPackages: [] }],
+  }],
+};
 window.mount = (widthPx) => {
   try { localStorage.clear(); } catch {}
   updateAuditState(() => ({
@@ -66,6 +71,7 @@ window.mount = (widthPx) => {
     progress: undefined,
     projectPath: '/fixture',
   }));
+  updateLintAuditsState((current) => ({ ...current, projectPath: '/fixture', status: { kind: 'ready', status: recommendable } }));
   window.root?.unmount();
   document.documentElement.lang = '';
   const host = document.getElementById('host');
@@ -262,7 +268,7 @@ function check(output) {
     expect(`${where}: the disclosure opens in place`, opened !== undefined && opened.opened === true);
     if (open !== undefined) {
       expect(`${where}: open says so`, open.toggleExpanded === 'true');
-      expect(`${where}: the built-in check and the custom audit are listed`, open.rows.length === 2 && open.rows[0].name === 'Missing lang', open.rows);
+      expect(`${where}: both checks turned off are listed`, open.rows.length === 2 && open.rows[0].name === 'Missing lang', open.rows);
       expect(
         `${where}: rows and switches are inside the panel`,
         open.rows.every((row) => row.inside && row.switchInside),

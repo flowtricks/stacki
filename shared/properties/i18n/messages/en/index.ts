@@ -26,7 +26,6 @@ import { messages as configSite } from './configSite';
 import { messages as configVite } from './configVite';
 import { messages as componentProps } from './componentProps';
 import { messages as contentUi } from './contentUi';
-import { messages as customAudits } from './customAudits';
 import { messages as deepLink } from './deepLink';
 import { messages as dialog } from './dialog';
 import { messages as dictation } from './dictation';
@@ -98,7 +97,6 @@ export const messages = {
   ...configVite,
   ...componentProps,
   ...contentUi,
-  ...customAudits,
   ...deepLink,
   ...dialog,
   ...dictation,

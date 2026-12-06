@@ -4,7 +4,6 @@ import type { MessageKey } from '../en/auditsUi';
 
 export const messages = {
   'auditsUi.add.button': 'Audit toevoegen',
-  'auditsUi.add.title': 'Voeg een eigen audit toe: begin leeg of met een voorbeeld',
   'auditsUi.after': 'Na',
   'auditsUi.again': 'Opnieuw auditen',
   'auditsUi.before': 'Voor',
@@ -94,11 +93,10 @@ export const messages = {
   'auditsUi.menu.sendAll': 'Alles naar AI sturen',
   'auditsUi.menu.showIgnored': 'Genegeerde tonen ({count})',
   'auditsUi.more': 'Meer',
-  'auditsUi.off.builtIn': 'Ingebouwd',
-  'auditsUi.off.builtInTitle':
-    'Ingebouwde audits horen bij Stacki en kunnen daarom niet worden verwijderd. Laat hem uit, of zet hem weer aan met de schakelaar.',
   'auditsUi.off.group': 'Uitgeschakeld ({count})',
   'auditsUi.off.groupTitle': 'Uitgeschakelde audits controleren niets totdat je ze weer inschakelt',
+  'auditsUi.off.menu': 'Uitschakelen',
+  'auditsUi.off.run': '{name} uitvoeren',
   'auditsUi.off.toast': 'Audit uitgeschakeld',
   'auditsUi.options': 'Auditopties',
   'auditsUi.perf.allPages': 'Alle pagina’s',
@@ -135,6 +133,8 @@ export const messages = {
   'auditsUi.pill.siteTitle': 'Bevindingen op de hele site',
   'auditsUi.progress.files': 'Bestanden lezen · {done} van {total}',
   'auditsUi.progress.pages': 'Pagina’s controleren · {done} van {total}',
+  'auditsUi.retiredCustom.toast':
+    'Eigen audits worden niet meer ondersteund, dus die in .stacki/audits.json worden niet uitgevoerd. Het bestand blijft zoals het is. Gebruik in plaats daarvan ESLint- of Stylelint-audits, via Instellingen → Audits.',
   'auditsUi.review.applyCount': '{count} toepassen',
   'auditsUi.review.applyExact': { one: '{count} exacte oplossing toepassen', other: '{count} exacte oplossingen toepassen' },
   'auditsUi.review.button': 'Beoordelen',

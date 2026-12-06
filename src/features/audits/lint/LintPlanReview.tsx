@@ -3,7 +3,7 @@
 // rules left alone because the project already sets them, and the lines a config written as code needs to read
 // Stacki's file. Nothing here writes; the caller decides what is applied.
 import type { LintPlan, LintTool } from '../../../../shared/properties/lintAudits/lintAuditsTypes';
-import { CUSTOM_AUDIT_ICON_COMPONENTS } from '../AuditIcons';
+import { LINT_AUDIT_ICON_COMPONENTS } from '../AuditIcons';
 import type { PickedRule } from './RecommendedPicker';
 import { SeverityTag } from './SeverityTag';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
@@ -110,7 +110,7 @@ export function LintPlanReview(props: {
       {props.added.length > 0 && (
         <ul className="lint-plan-added" data-section="added">
           {props.added.map((rule) => {
-            const Icon = CUSTOM_AUDIT_ICON_COMPONENTS[rule.icon];
+            const Icon = LINT_AUDIT_ICON_COMPONENTS[rule.icon];
             return (
               <li key={rule.ruleId} data-added-rule={rule.ruleId}>
                 <span className="lint-picker-icon" aria-hidden="true">

@@ -21,8 +21,8 @@ import {
 // a hash for ids, a half-filled circle for contrast. Existing icons
 // (src/ui/Icons.tsx) are reused where one says the same thing.
 import type { ComponentType } from 'react';
-import type { AuditCheckId, AuditCustomRef } from '../../../shared/page/auditFindings';
-import type { CustomAuditIcon } from '../../../shared/properties/customAudits';
+import type { AuditCheckId } from '../../../shared/page/auditFindings';
+import type { LintAuditIcon } from '../../../shared/properties/lintAudits/lintAuditsTypes';
 import type { IconProps } from '../../ui/IconBase';
 import {
   ArrowDownIcon,
@@ -137,14 +137,13 @@ export const AUDIT_ICONS: Readonly<Record<AuditCheckId, Icon>> = {
   'perf-fetchpriority': ImageIcon,
   'perf-font-display': TextIcon,
   'perf-third-party': ExternalIcon,
-  custom: StarIcon,
 };
 
 /**
- * The icons a custom audit can choose, by the name `.stacki/audits.json` stores (shared/properties/customAudits.ts). Total over
- * CUSTOM_AUDIT_ICONS, and every one is an icon this panel already draws: a custom audit never brings an icon of its own.
+ * The icons a lint audit shows, by the name lintAuditIcon chooses (shared/properties/lintAudits/lintAuditIcon.ts). Total over
+ * LINT_AUDIT_ICONS, and every one is an icon this panel already draws: a lint audit never brings an icon of its own.
  */
-export const CUSTOM_AUDIT_ICON_COMPONENTS: Readonly<Record<CustomAuditIcon, Icon>> = {
+export const LINT_AUDIT_ICON_COMPONENTS: Readonly<Record<LintAuditIcon, Icon>> = {
   droplet: DropletIcon,
   text: TextIcon,
   ruler: RulerIcon,
@@ -170,13 +169,3 @@ export const CUSTOM_AUDIT_ICON_COMPONENTS: Readonly<Record<CustomAuditIcon, Icon
   clock: ClockIcon,
   target: CrosshairIcon,
 };
-
-/** A rule row's icon: its check's, or the one its custom audit chose (an unknown name, from a newer file, falls back to the star). */
-export function ruleIcon(rule: { readonly check: AuditCheckId; readonly custom: AuditCustomRef | undefined }): Icon {
-  if (rule.custom === undefined) {
-    return AUDIT_ICONS[rule.check];
-  }
-  const name = rule.custom.icon;
-  const known = Object.entries(CUSTOM_AUDIT_ICON_COMPONENTS).find(([key]) => key === name);
-  return known === undefined ? StarIcon : known[1];
-}

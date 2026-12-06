@@ -10,12 +10,13 @@
 // exist, a slim row at the top applies them. Fixes preview their code first.
 // Ignore is one click: it writes the tracked `.stacki/audits.json` with no reason
 // asked, and a toast offers Undo, which puts the file's entries back as they were.
-// The project's own audits (shared/properties/customAudits.ts) list as rules like any other, with their own name, icon and
-// category; ⋯ adds one or opens the list, and a custom rule's ⋯ edits, duplicates, turns off or deletes it. "Add audit" at the
-// end of the list adds one too. Any rule's ⋯ turns its audit off: the row slides out (at once under reduced motion), a toast
-// offers Undo, and the audit waits in the collapsed "Turned off (N)" group at the bottom (TurnedOffGroup.tsx) with its switch.
+// The project's own ESLint, Stylelint and Lighthouse CI audits list beside Stacki's (lint/, docs/lint-audits.md); "Add audit"
+// at the end of the list offers their recommended audits. Any built-in rule's ⋯ turns its check off: the row slides out (at
+// once under reduced motion), a toast offers Undo, and the check waits in the collapsed "Turned off (N)" group at the bottom
+// (TurnedOffGroup.tsx) with its switch. A project that still holds the retired custom audits is told once that they no
+// longer run (retiredCustomAudits.ts).
 import { assert } from '../../../shared/core/assert';
-import { createContext, useContext, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { createContext, useContext, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { PageNode } from '../../../shared/page/pageNode';
 import { nodeAt } from '../../../shared/page/auditTrace';
 import { describeNode } from '../../ui/navigatorLabel';
@@ -47,10 +48,8 @@ import MoreMenu from '../../ui/MoreMenu';
 import { SearchField } from '../../ui/SearchField';
 import { CheckIcon, ChevronRightIcon, ElementComponentIcon, FileIcon, PagePanelIcon, RefreshIcon, SparkleIcon } from '../../ui/Icons';
 import { elementIcon } from '../../ui/ElementIcons';
-import { AUDIT_ICONS, ruleIcon } from './AuditIcons';
-import { CustomAuditDialog, deleteAudit, duplicateAudit, type CustomAuditView } from './CustomAuditDialog';
-import { readLiveFiles, type LiveFiles } from './customAuditLive';
-import type { CustomAudit } from '../../../shared/properties/customAudits';
+import { AUDIT_ICONS, StarIcon } from './AuditIcons';
+import { useRetiredCustomAuditsNotice } from './retiredCustomAudits';
 import { applyFixes, type FixDeps } from './auditFixes';
 import type { AuditScope } from './auditScope';
 import { SegmentedTabs } from '../../ui/SegmentedTabs';
@@ -82,7 +81,7 @@ import { PanelHeader } from '../../ui/PanelHeader';
 import { prefersReducedMotion } from '../../ui/segmentIndicator';
 import { AddAuditButton } from './AddAuditButton';
 import { TurnedOffGroup } from './TurnedOffGroup';
-import { activeFindings, auditRefKey, ruleRef, turnedOffAudits, withAuditSwitched, type AuditRef, type AuditSwitchState } from './auditSwitches';
+import { activeFindings, turnedOffAudits, withAuditSwitched, type AuditSwitchState } from './auditSwitches';
 import { openExternalURL } from '../../ipc/appBridge';
 import { allLintFindings, useLintAuditsState } from './lint/lintAuditsStore';
 import { goToLintFinding } from './lint/lintGo';
@@ -126,8 +125,6 @@ export interface AuditsPanelProps {
   readonly onConfigure: () => void;
   /** The Style panel's value input, for editing a raw value in the review window; absent, values are read-only. */
   readonly valueKit?: RawValueKit;
-  /** The files the custom audit editor's live count reads; absent, the pages and components of `sources` and the stylesheets. */
-  readonly customAuditFiles?: () => Promise<LiveFiles>;
 }
 
 export interface SearchSource {
@@ -167,20 +164,17 @@ export default function AuditsPanel(props: AuditsPanelProps) {
   const reasons = ignoreReasons(allFindings(state), state.ignores.value);
   const ignoredIds: ReadonlySet<string> = new Set(reasons.keys());
   const [ignoredView, setIgnoredView] = useState(false);
-  const customAudits = state.ignores.value.customAudits;
   // Rules whose audit is being turned off: they play their leaving animation before the write takes them out.
   const [leaving, setLeaving] = useState<ReadonlySet<string>>(new Set());
   const view = auditView({
-    // Only active audits: a check or custom audit turned off leaves the list and the header count at once, not after the next run.
+    // Only active audits: a check turned off leaves the list and the header count at once, not after the next run.
     findings: activeFindings(allFindings(state), state.ignores.value),
     ignored: ignoredIds,
     filter,
     search,
     showIgnored,
-    customCategories: customAudits.filter((audit) => audit.enabled).map((audit) => audit.category),
   });
-  const [customView, setCustomView] = useState<CustomAuditView | undefined>(undefined);
-  useCustomAuditNotices(props);
+  useRetiredCustomAuditsNotice(props.project.path, state.ignores.value);
   // The project's own ESLint, Stylelint and Lighthouse CI findings, beside Stacki's own (docs/lint-audits.md).
   const lint = useLintAuditsState();
   const lintTools = lint.status.kind === 'ready' ? lint.status.status.tools : [];
@@ -247,18 +241,13 @@ export default function AuditsPanel(props: AuditsPanelProps) {
     restore: async (finding) => void (await writeIgnores(props, translate, (value) => ignoresWithout(value, finding, allFindings(auditState())))),
     ignoredOf: (finding) => reasons.get(finding.id),
     changeTokens: (message, change) => changeTokenSettings(props, translate, message, change),
-    customAudit: (id) => customAudits.find((audit) => audit.id === id),
-    editCustom: (id) => setCustomView({ kind: 'edit', id }),
-    saveCustom: (change) => saveCustomAudits(props, translate, change),
-    turnOff: async (ref) => {
-      const key = auditRefKey(ref);
-      setLeaving((current) => new Set([...current, key]));
+    turnOff: async (check) => {
+      setLeaving((current) => new Set([...current, check]));
       await leaveDelay();
-      const saved = await switchAudit(props, translate, ref, 'off');
-      setLeaving((current) => new Set([...current].filter((entry) => entry !== key)));
+      const saved = await switchAudit(props, translate, check, 'off');
+      setLeaving((current) => new Set([...current].filter((entry) => entry !== check)));
       if (saved) {
-        const message = ref.kind === 'builtin' ? translate('auditsUi.off.toast') : translate('customAudits.toast.disabled');
-        undoToast(message, translate, () => switchAudit(props, translate, ref, 'on'));
+        undoToast(translate('auditsUi.off.toast'), translate, () => switchAudit(props, translate, check, 'on'));
       }
     },
   };
@@ -301,9 +290,7 @@ export default function AuditsPanel(props: AuditsPanelProps) {
                 },
                 { label: findOpen ? translate('auditsUi.menu.closeFind') : translate('auditsUi.menu.find'), onSelect: () => setFindOpen((value) => !value) },
                 { label: translate('auditsUi.menu.configure'), onSelect: props.onConfigure },
-                { label: translate('customAudits.menu.add'), onSelect: () => setCustomView({ kind: 'new', preset: undefined }) },
                 recommendable && { label: translate('auditsUi.lint.addRecommendedMenu'), onSelect: () => setPicking(true) },
-                { label: translate('customAudits.menu.manage'), onSelect: () => setCustomView({ kind: 'list' }) },
                 {
                   label: showIgnored ? translate('auditsUi.menu.hideIgnored') : translate('auditsUi.menu.showIgnored', { count: view.ignoredCount }),
                   disabled: view.ignoredCount === 0 && !showIgnored,
@@ -326,12 +313,6 @@ export default function AuditsPanel(props: AuditsPanelProps) {
               value,
               label: `${translate(FILTER_LABELS[value])}${view.counts[value] + lintShown.counts[value] > 0 ? `  ${view.counts[value] + lintShown.counts[value]}` : ''}`,
               icon: <FilterIcon filter={value} />,
-            })),
-            // The project's own categories, named as its custom audits name them, after the built-in ones.
-            ...view.customCategories.map((entry) => ({
-              value: entry.filter,
-              label: `${entry.name}${entry.count > 0 ? `  ${entry.count}` : ''}`,
-              icon: <FilterIcon filter={entry.filter} />,
             })),
             // The project's tools' own categories that no built-in one holds (code, best practices), while they report something.
             ...lintCategoryOptions(lintShown, filter, translate),
@@ -412,7 +393,7 @@ export default function AuditsPanel(props: AuditsPanelProps) {
                 rule={entry.rule}
                 open={expanded.has(entry.rule.key)}
                 onToggle={() => toggle(entry.rule.key)}
-                leaving={leaving.has(auditRefKey(ruleRef(entry.rule)))}
+                leaving={leaving.has(entry.rule.check)}
                 actions={actions}
                 panel={props}
               />
@@ -437,17 +418,11 @@ export default function AuditsPanel(props: AuditsPanelProps) {
                 emptyCard="card"
                 onOpenFile={(file) => props.onReveal(file, undefined, undefined, { tag: 'file', line: 1 })}
               />
-              <AddAuditButton
-                onPick={(preset) => setCustomView({ kind: 'new', preset })}
-                {...(recommendable ? { recommended: { label: translate('auditsUi.lint.addRecommendedMenu'), onSelect: () => setPicking(true) } } : {})}
-              />
+              {recommendable && <AddAuditButton onPick={() => setPicking(true)} />}
               <TurnedOffGroup
                 projectPath={props.project.path}
-                audits={turnedOffAudits(state.ignores.value)}
-                onTurnOn={(ref) => void switchAudit(props, translate, ref, 'on')}
-                onEdit={actions.editCustom}
-                onSave={actions.saveCustom}
-                showToast={props.showToast}
+                checks={turnedOffAudits(state.ignores.value)}
+                onTurnOn={(check) => void switchAudit(props, translate, check, 'on')}
               />
             </div>
           )}
@@ -455,28 +430,11 @@ export default function AuditsPanel(props: AuditsPanelProps) {
       </ActiveRowContext.Provider>
       {picking && <RecommendedPicker projectPath={props.project.path} onClose={() => setPicking(false)} />}
       {lintChange.dialog}
-      {customView !== undefined && (
-        <CustomAuditDialog
-          view={customView}
-          audits={customAudits}
-          loadFiles={
-            props.customAuditFiles ??
-            (() =>
-              readLiveFiles(
-                props.project.path,
-                props.sources().all.map((source) => source.file),
-              ))
-          }
-          onSave={actions.saveCustom}
-          showToast={props.showToast}
-          onClose={() => setCustomView(undefined)}
-        />
-      )}
     </div>
   );
 }
 
-/** One row of the list: a built-in or custom rule, or a rule of the project's own tools. */
+/** One row of the list: a built-in rule, or a rule of the project's own tools. */
 type ListedRule = { readonly kind: 'builtin'; readonly rule: ShownRule } | { readonly kind: 'lint'; readonly rule: LintRuleGroup };
 
 /** Stacki's rules and the tools' rules as one list, High first: under each priority, Stacki's own, then the tools'. */
@@ -542,14 +500,8 @@ export interface Actions {
   readonly ignoredOf: (finding: AuditFinding) => IgnoredFinding | undefined;
   /** Changes the design-token rules in one write, audits again, and offers Undo in a toast that says `message`. */
   readonly changeTokens: (message: string, change: (tokens: AuditTokenSettings) => AuditTokenSettings) => Promise<void>;
-  /** The project's custom audit `id`, as the file holds it now. */
-  readonly customAudit: (id: string) => CustomAudit | undefined;
-  /** Opens the editor on custom audit `id`. */
-  readonly editCustom: (id: string) => void;
-  /** Changes the custom audit list in one write and audits again; true once saved. */
-  readonly saveCustom: (change: (audits: readonly CustomAudit[]) => readonly CustomAudit[]) => Promise<boolean>;
-  /** Turns an audit off: its row leaves, the write is made, and a toast offers Undo. */
-  readonly turnOff: (ref: AuditRef) => Promise<void>;
+  /** Turns a check off: its row leaves, the write is made, and a toast offers Undo. */
+  readonly turnOff: (check: AuditCheckId) => Promise<void>;
 }
 
 /** How long a rule takes to leave the list when its audit is turned off (audits.css `audits-rule-leave`). */
@@ -563,46 +515,13 @@ function leaveDelay(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, RULE_LEAVE_MS));
 }
 
-// Switches one audit on or off in one write and audits again, so a check turned back on finds its places at once.
-async function switchAudit(props: AuditsPanelProps, translate: Translator, ref: AuditRef, state: AuditSwitchState): Promise<boolean> {
-  const saved = await writeIgnores(props, translate, (value) => withAuditSwitched(value, ref, state));
+// Switches one check on or off in one write and audits again, so a check turned back on finds its places at once.
+async function switchAudit(props: AuditsPanelProps, translate: Translator, check: AuditCheckId, state: AuditSwitchState): Promise<boolean> {
+  const saved = await writeIgnores(props, translate, (value) => withAuditSwitched(value, check, state));
   if (saved) {
     updateAuditState((current) => ({ ...current, request: current.request + 1 }));
   }
   return saved;
-}
-
-// A change to the custom audit list: saved, then audited again so the rows follow at once.
-async function saveCustomAudits(
-  props: AuditsPanelProps,
-  translate: Translator,
-  change: (audits: readonly CustomAudit[]) => readonly CustomAudit[],
-): Promise<boolean> {
-  const saved = await writeIgnores(props, translate, (value) => ({ ...value, customAudits: change(value.customAudits) }));
-  if (saved) {
-    updateAuditState((current) => ({ ...current, request: current.request + 1 }));
-  }
-  return saved;
-}
-
-// A custom audit that did not run (its pattern was refused) or stopped early is said once per report, as a toast.
-function useCustomAuditNotices(props: Pick<AuditsPanelProps, 'showToast'>): void {
-  const translate = useTranslate();
-  const report = useAuditState().report;
-  const told = useRef<number | undefined>(undefined);
-  useEffect(() => {
-    const custom = report?.custom;
-    if (report === undefined || custom === undefined || told.current === report.checkedAt) {
-      return;
-    }
-    told.current = report.checkedAt;
-    for (const skipped of custom.problems) {
-      props.showToast(translate('customAudits.toast.skipped', { name: skipped.name, problem: skipped.problem.message }), 'error');
-    }
-    for (const stopped of custom.stopped) {
-      props.showToast(translate('customAudits.toast.stopped', { name: stopped.name }), 'info');
-    }
-  }, [report, props, translate]);
 }
 
 // A quick token-rule change from a rule's ⋯ ("Allow em values"): saved, audited again, and undone by writing back the rules
@@ -750,10 +669,9 @@ function RuleRow(props: {
   const translate = useTranslate();
   const { rule } = props;
   const auditText = useAuditText();
-  const Icon = ruleIcon(rule);
-  // A custom audit's declarations are not raw values to swap for variables, so they have no review window.
-  const reviewable = rule.custom === undefined && rule.findings.some((finding) => finding.css !== undefined);
-  const title = auditText.ruleTitle(rule);
+  const Icon = AUDIT_ICONS[rule.check];
+  const reviewable = rule.findings.some((finding) => finding.css !== undefined);
+  const title = auditText.checkTitle(rule.check);
   const files = byFile(rule.findings);
   const trees = useAuditState().report?.trees;
   return (
@@ -769,7 +687,7 @@ function RuleRow(props: {
         <span className={`icon audits-icon audits-${rule.priority}`}>
           <Icon size={14} />
         </span>
-        <span className="label audits-title" data-tooltip={rule.custom?.message === undefined ? title : `${title}: ${rule.custom.message}`}>
+        <span className="label audits-title" data-tooltip={title}>
           {title}
         </span>
         {reviewable && (
@@ -789,11 +707,7 @@ function RuleRow(props: {
           </button>
         )}
         <span className="audits-count">{rule.findings.length}</span>
-        {rule.custom === undefined ? (
-          <BuiltinRuleMenu check={rule.check} findings={rule.findings} actions={props.actions} />
-        ) : (
-          <CustomRuleMenu id={rule.custom.id} actions={props.actions} panel={props.panel} />
-        )}
+        <BuiltinRuleMenu check={rule.check} findings={rule.findings} actions={props.actions} />
       </div>
       {props.open && (
         <div className="audits-rule-body">
@@ -831,32 +745,7 @@ function BuiltinRuleMenu(props: { readonly check: AuditCheckId; readonly finding
             label: translate('auditsUi.untrackSizes'),
             onSelect: () => void props.actions.changeTokens(translate('auditsUi.untrackSizesToast'), (current) => ({ ...current, sizes: false })),
           },
-          { label: translate('customAudits.row.disable'), onSelect: () => void props.actions.turnOff({ kind: 'builtin', check: props.check }) },
-        ]}
-      />
-    </span>
-  );
-}
-
-// A custom audit's ⋯: edit it, duplicate it, turn it off (one click with Undo in the toast), or delete it after a confirmation.
-function CustomRuleMenu(props: { readonly id: string; readonly actions: Actions; readonly panel: AuditsPanelProps }) {
-  const translate = useTranslate();
-  const audit = props.actions.customAudit(props.id);
-  if (audit === undefined) {
-    return undefined; // The file no longer holds it; the next run drops the row.
-  }
-  const deps = { onSave: props.actions.saveCustom, showToast: props.panel.showToast };
-  return (
-    <span onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
-      <MoreMenu
-        className="audits-icon-button"
-        title={translate('auditsUi.more')}
-        width={180}
-        items={[
-          { label: translate('customAudits.row.edit'), onSelect: () => props.actions.editCustom(audit.id) },
-          { label: translate('customAudits.row.duplicate'), onSelect: () => void duplicateAudit(audit, deps, translate) },
-          { label: translate('customAudits.row.disable'), onSelect: () => void props.actions.turnOff({ kind: 'custom', id: audit.id }) },
-          { label: translate('customAudits.row.delete'), danger: true, onSelect: () => void deleteAudit(audit, deps, translate) },
+          { label: translate('auditsUi.off.menu'), onSelect: () => void props.actions.turnOff(props.check) },
         ]}
       />
     </span>
@@ -1105,11 +994,11 @@ const FILTER_LABELS: Readonly<Record<BuiltinAuditFilter, MessageKey>> = {
 };
 
 function FilterIcon({ filter }: { readonly filter: AuditFilter }) {
-  const Icon = filter === 'all' ? AUDIT_ICONS['img-alt'] : filter.startsWith('category:') ? AUDIT_ICONS.custom : CATEGORY_ICONS[builtinFilter(filter)];
+  const Icon = filter === 'all' ? AUDIT_ICONS['img-alt'] : filter.startsWith('category:') ? StarIcon : CATEGORY_ICONS[builtinFilter(filter)];
   return <Icon size={14} />;
 }
 
-// A built-in category filter, `all` excluded: the caller has already sent `all` and the project's own categories elsewhere.
+// A built-in category filter, `all` excluded: the caller has already sent `all` and the lint-only categories elsewhere.
 function builtinFilter(filter: AuditFilter): Exclude<BuiltinAuditFilter, 'all'> {
   const found = AUDIT_FILTERS.find((candidate): candidate is Exclude<BuiltinAuditFilter, 'all'> => candidate === filter && candidate !== 'all');
   assert(found !== undefined, 'builtinFilter: a built-in category');
@@ -1130,10 +1019,23 @@ const FILTER_KEY = 'stacki.audits.category';
 export function storedFilter(projectPath: string): AuditFilter {
   try {
     const raw = localStorage.getItem(`${FILTER_KEY}:${projectPath}`);
-    return parseAuditFilter(raw ?? undefined) ?? 'all';
+    return listedFilter(parseAuditFilter(raw ?? undefined));
   } catch {
     return 'all'; // Storage blocked: every category.
   }
+}
+
+// A stored filter the dropdown still lists, or every category: a category an earlier Stacki's custom audits named is gone.
+function listedFilter(filter: AuditFilter | undefined): AuditFilter {
+  if (filter === undefined) {
+    return 'all';
+  }
+  const builtin = AUDIT_FILTERS.find((known) => known === filter);
+  if (builtin !== undefined) {
+    return builtin;
+  }
+  const lintOnly = LINT_ONLY_CATEGORIES.map((category) => LINT_ONLY_FILTERS[category]).find((known) => known === filter);
+  return lintOnly ?? 'all';
 }
 
 function storeFilter(projectPath: string, filter: AuditFilter): void {
@@ -1210,8 +1112,7 @@ export function missingRoute(finding: Pick<AuditFinding, 'check' | 'detail'>, ro
 /** A finding under its element's row: a raw CSS value reads as `padding: 12px`; anything else keeps its detail. */
 function nestedLabel(finding: AuditFinding, fallback: string, auditText: AuditText): string {
   if (finding.css !== undefined) {
-    // A custom audit's text match has no property: it reads as what matched.
-    return finding.css.property.length === 0 ? finding.css.value : `${finding.css.property}: ${finding.css.value}`;
+    return `${finding.css.property}: ${finding.css.value}`;
   }
   return finding.detail.length > 0 ? auditText.detail(finding) : fallback;
 }

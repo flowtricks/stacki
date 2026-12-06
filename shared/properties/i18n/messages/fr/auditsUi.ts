@@ -4,7 +4,6 @@ import type { MessageKey } from '../en/auditsUi';
 
 export const messages = {
   'auditsUi.add.button': 'Ajouter un audit',
-  'auditsUi.add.title': 'Ajoutez un audit à vous : partez de zéro ou d’un exemple',
   'auditsUi.after': 'Après',
   'auditsUi.again': 'Relancer l’audit',
   'auditsUi.before': 'Avant',
@@ -94,11 +93,10 @@ export const messages = {
   'auditsUi.menu.sendAll': 'Tout envoyer à l’IA',
   'auditsUi.menu.showIgnored': 'Afficher les ignorés ({count})',
   'auditsUi.more': 'Plus',
-  'auditsUi.off.builtIn': 'Intégré',
-  'auditsUi.off.builtInTitle':
-    'Les audits intégrés sont fournis avec Stacki, ils ne peuvent donc pas être supprimés. Laissez-le désactivé, ou réactivez-le avec son interrupteur.',
   'auditsUi.off.group': 'Désactivés ({count})',
   'auditsUi.off.groupTitle': 'Les audits désactivés ne vérifient rien tant que vous ne les réactivez pas',
+  'auditsUi.off.menu': 'Désactiver',
+  'auditsUi.off.run': 'Exécuter {name}',
   'auditsUi.off.toast': 'Audit désactivé',
   'auditsUi.options': 'Options d’audit',
   'auditsUi.perf.allPages': 'Toutes les pages',
@@ -135,6 +133,8 @@ export const messages = {
   'auditsUi.pill.siteTitle': 'Résultats sur tout le site',
   'auditsUi.progress.files': 'Lecture des fichiers · {done} sur {total}',
   'auditsUi.progress.pages': 'Vérification des pages · {done} sur {total}',
+  'auditsUi.retiredCustom.toast':
+    'Les audits personnalisés ne sont plus pris en charge, donc ceux de .stacki/audits.json ne s’exécutent pas. Le fichier reste tel quel. Utilisez plutôt des audits ESLint ou Stylelint, dans Réglages → Audits.',
   'auditsUi.review.applyCount': 'Appliquer {count}',
   'auditsUi.review.applyExact': { one: 'Appliquer {count} correction exacte', other: 'Appliquer {count} corrections exactes' },
   'auditsUi.review.button': 'Examiner',

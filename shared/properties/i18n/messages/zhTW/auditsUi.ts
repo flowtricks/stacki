@@ -4,7 +4,6 @@ import type { MessageKey } from '../en/auditsUi';
 
 export const messages = {
   'auditsUi.add.button': '新增檢查',
-  'auditsUi.add.title': '新增你自己的檢查：從空白開始，或從範例開始',
   'auditsUi.after': '之後',
   'auditsUi.again': '重新檢查',
   'auditsUi.before': '之前',
@@ -94,10 +93,10 @@ export const messages = {
   'auditsUi.menu.sendAll': '全部傳送給 AI',
   'auditsUi.menu.showIgnored': '顯示已忽略（{count}）',
   'auditsUi.more': '更多',
-  'auditsUi.off.builtIn': '內建',
-  'auditsUi.off.builtInTitle': '內建檢查隨 Stacki 提供，因此無法刪除。可以讓它保持關閉，或用開關重新開啟。',
   'auditsUi.off.group': '已關閉（{count}）',
   'auditsUi.off.groupTitle': '已關閉的檢查在重新開啟之前不會檢查任何內容',
+  'auditsUi.off.menu': '關閉',
+  'auditsUi.off.run': '執行 {name}',
   'auditsUi.off.toast': '已關閉檢查',
   'auditsUi.options': '檢查選項',
   'auditsUi.perf.allPages': '所有頁面',
@@ -134,6 +133,8 @@ export const messages = {
   'auditsUi.pill.siteTitle': '整個網站的檢查結果',
   'auditsUi.progress.files': '正在讀取檔案 · {done}/{total}',
   'auditsUi.progress.pages': '正在檢查頁面 · {done}/{total}',
+  'auditsUi.retiredCustom.toast':
+    '自訂檢查已不再支援，因此 .stacki/audits.json 中的檢查不會執行。該檔案維持原樣。請改用 ESLint 或 Stylelint 檢查，位於 設定 → 稽核。',
   'auditsUi.review.applyCount': '套用 {count} 項',
   'auditsUi.review.applyExact': { other: '套用 {count} 項精確修正' },
   'auditsUi.review.button': '檢閱',

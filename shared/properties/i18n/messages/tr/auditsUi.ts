@@ -4,7 +4,6 @@ import type { MessageKey } from '../en/auditsUi';
 
 export const messages = {
   'auditsUi.add.button': 'Denetim ekle',
-  'auditsUi.add.title': 'Kendi denetimini ekle: boş başla ya da bir örnekle',
   'auditsUi.after': 'Sonra',
   'auditsUi.again': 'Yeniden denetle',
   'auditsUi.before': 'Önce',
@@ -94,10 +93,10 @@ export const messages = {
   'auditsUi.menu.sendAll': 'Tümünü AI’a gönder',
   'auditsUi.menu.showIgnored': 'Yok sayılanları göster ({count})',
   'auditsUi.more': 'Daha fazla',
-  'auditsUi.off.builtIn': 'Yerleşik',
-  'auditsUi.off.builtInTitle': 'Yerleşik denetimler Stacki ile birlikte geldiği için silinemez. Kapalı bırakabilir veya anahtarıyla yeniden açabilirsin.',
   'auditsUi.off.group': 'Kapalı ({count})',
   'auditsUi.off.groupTitle': 'Kapalı denetimler, yeniden açana kadar hiçbir şeyi denetlemez',
+  'auditsUi.off.menu': 'Kapat',
+  'auditsUi.off.run': '{name} çalıştır',
   'auditsUi.off.toast': 'Denetim kapatıldı',
   'auditsUi.options': 'Denetim seçenekleri',
   'auditsUi.perf.allPages': 'Tüm sayfalar',
@@ -134,6 +133,8 @@ export const messages = {
   'auditsUi.pill.siteTitle': 'Sitedeki bulgular',
   'auditsUi.progress.files': 'Dosyalar okunuyor · {done} / {total}',
   'auditsUi.progress.pages': 'Sayfalar denetleniyor · {done} / {total}',
+  'auditsUi.retiredCustom.toast':
+    'Özel denetimler artık desteklenmiyor, bu yüzden .stacki/audits.json içindekiler çalışmaz. Dosya olduğu gibi bırakılır. Bunun yerine ESLint veya Stylelint denetimlerini kullan, Ayarlar → Denetimler bölümünde.',
   'auditsUi.review.applyCount': '{count} tanesini uygula',
   'auditsUi.review.applyExact': { one: '{count} kesin düzeltmeyi uygula', other: '{count} kesin düzeltmeyi uygula' },
   'auditsUi.review.button': 'İncele',
