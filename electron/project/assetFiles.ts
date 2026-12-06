@@ -10,6 +10,7 @@ import type { AssetEntry } from '../lib/mainTypes';
 import * as path from 'path';
 import * as fs from 'fs';
 import { runSliced, runSync, type SlicedWork } from '../lib/slicedWork';
+import { directoryEntriesSliced } from '../lib/directoryEntries';
 import { capture, toPosix } from '../lib/mainHelpers';
 import { projectFoldersFor } from '../lib/projectFolders';
 import { folderHolding, isAboveFolder } from '../../shared/properties/projectFolders';
@@ -257,9 +258,11 @@ export function* assetTreeSliced(root: string, rel: string, options: { readonly 
   const mediaOnly = options.mediaOnly;
   function* walk(directory: string, rel: string, depth: number): SlicedWork<boolean> {
     let held = false;
-    let names = [];
+    let names: fs.Dirent[] = [];
     try {
-      names = fs.readdirSync(directory, { withFileTypes: true });
+      // Read a few entries at a time, yielding between them: one readdirSync of a folder of 50,000 files blocked
+      // the main process for over a second on Windows (directoryEntries.ts).
+      names = yield* directoryEntriesSliced(directory);
     } catch {
       return false;
     }

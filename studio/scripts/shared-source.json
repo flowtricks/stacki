@@ -102,6 +102,7 @@
     "electron/handlers/contentHandlers.ts",
     "electron/lib/componentSources.ts",
     "electron/lib/contentPaths.ts",
+    "electron/lib/directoryEntries.ts",
     "electron/lib/installedPackages.ts",
     "electron/lib/installFolders.ts",
     "electron/lib/mainHelpers.ts",
