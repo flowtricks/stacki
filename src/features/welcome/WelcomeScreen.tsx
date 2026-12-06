@@ -323,7 +323,7 @@ function RecentRail({
     <div className="recents">
       <RecentRailScroller>
         {projects.map((project) => (
-          <div key={project.path} className="recent-card" data-tooltip={project.path} onClick={() => open(project.path)}>
+          <div key={project.path} className="recent-card" onClick={() => open(project.path)}>
             <button
               className="recent-remove"
               data-tooltip={translate('welcome.recent.remove')}
