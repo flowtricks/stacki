@@ -16,7 +16,7 @@ const { test } = require('node:test');
 const load = require('../../helpers/rendererModule');
 const { arrayItems } = load('src/features/props/arrayValue.ts');
 const variantsModule = load('src/features/props/listItemVariants.ts');
-const { listVariantsOf, inferredVariantsOf, variantOfItem, blankItemOfVariant, editableShape, imageAltOf, imageSourceOf } = variantsModule;
+const { listVariantsOf, inferredVariantsOf, variantOfItem, blankItemOfVariant, editableShape, imageAltOf, imageSourceOf, richTextItems } = variantsModule;
 const { objectGroupShape, objectGroupFieldsOf, objectGroupText, requiredMembers } = load('src/features/props/objectGroupValue.ts');
 const { itemShapeOf } = load('src/features/props/listItemShape.ts');
 const { fieldIconType } = load('src/features/props/FieldTypeIcon.tsx');
@@ -78,6 +78,25 @@ test('declared kinds: words and images, a discriminated union named by its tags'
     'the tag is not a field',
   );
   assert.equal(editableShape(mixed[0]), undefined, 'words have no fields');
+});
+
+test('words are rich text only beside images; beside value objects they are plain words', () => {
+  assert.equal(richTextItems(listVariantsOf(WORDS_AND_IMAGES, [])), true, 'words between pictures are prose');
+  const options = [
+    { kind: 'text' },
+    {
+      kind: 'object',
+      shape: [
+        { name: 'value', type: 'string' },
+        { name: 'label', type: 'string' },
+      ],
+    },
+  ];
+  assert.equal(richTextItems(listVariantsOf(options, [])), false, 'a Select’s option words are one line');
+  assert.equal(richTextItems(listVariantsOf(BLOCKS, [])), false, 'no words kind, nothing rich');
+  assert.equal(richTextItems(inferredVariantsOf(items('["One", { value: "b", label: "B" }]'))), false, 'inferred the same way');
+  assert.equal(richTextItems(inferredVariantsOf(items('["One", { src: "/a.png", alt: "A" }]'))), true);
+  assert.equal(richTextItems([]), false, 'one kind is no kinds');
 });
 
 test('declared kinds win over the items; fewer than two declared falls back to the items', () => {

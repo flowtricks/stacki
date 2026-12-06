@@ -165,6 +165,19 @@ export function editableShape(variant: ItemVariant | undefined): readonly ItemSh
   return shown;
 }
 
+/**
+ * Whether a text item is edited as rich text: only in a list that mixes words and images (`(string | { src; alt })[]`),
+ * where the words are prose between pictures and may carry `<em>`. Words beside any other kind are plain strings:
+ * `options: (string | { value; label })[]` holds `"Designer"`, which is one line of words a variable chip may stand in,
+ * never a paragraph (owner report: a Select's options opened a rich text editor with a Paragraph menu).
+ */
+export function richTextItems(variants: readonly ItemVariant[]): boolean {
+  if (!variants.some((variant) => variant.kind === 'text')) {
+    return false;
+  }
+  return variants.some((variant) => variant.kind === 'object' && variant.look === 'image');
+}
+
 /** What an image item's row says: its alt text, or undefined when it has none. */
 export function imageAltOf(item: Item): string | undefined {
   const alt = item.fields?.find((field) => field.key === 'alt' && field.quote !== undefined)?.text.trim();

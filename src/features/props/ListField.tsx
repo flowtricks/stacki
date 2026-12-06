@@ -26,7 +26,7 @@ import { useAssetEntries } from '../../ui/AssetField';
 import ListAddButton from './ListAddButton';
 import ItemKindSwitch from './ItemKindSwitch';
 import { RowLabel, RowLeading, RowWords, rowLabelPlain, type RowAssetContext } from './ListRowLook';
-import { blankItemOfVariant, editableShape, listVariantsOf, variantOfItem, type ItemVariant } from './listItemVariants';
+import { blankItemOfVariant, editableShape, listVariantsOf, richTextItems, variantOfItem, type ItemVariant } from './listItemVariants';
 
 // A prop that takes a list, edited as a list.
 //
@@ -144,7 +144,7 @@ function ItemEditor({
           item={item}
           kind={scalarKind}
           declared={itemType}
-          rich={variant?.kind === 'text'}
+          rich={variant?.kind === 'text' && richTextItems(variants)}
           quote={quote}
           bindContext={bindContext}
           dataContext={dataContext}
