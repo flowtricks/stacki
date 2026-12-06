@@ -28,6 +28,20 @@ function asPressed(value: unknown): Pressed | undefined {
   return typeof value === 'object' ? (value ?? undefined) : undefined;
 }
 
+// Set by the canvas page's own script while the pointer is over the selected box's resize edge, and for as long as
+// the resize it presses lasts (canvasChrome.ts edgeAt).
+const RESIZE_ATTRIBUTE = 'data-stacki-resize';
+
+/**
+ * Whether a press resizes a box of the component canvas: it lands on the selected box's edge, where the canvas page's
+ * script takes it. Never the start of a move: the edge reaches a few pixels outside the box, onto the space between
+ * boxes, and a press there was read as a drag of the page's root (the drop tint, "Moving element", "An element can't go
+ * inside itself", owner report). Read before the page's script answers the press, so from what the hover already set.
+ */
+export function canvasResizePress(root: { readonly hasAttribute: (name: string) => boolean }): boolean {
+  return root.hasAttribute(RESIZE_ATTRIBUTE);
+}
+
 /** Whether a press that began on a canvas box is still a click though the pointer has moved. */
 export function canvasPressStaysClick(pressed: { readonly onBox: boolean }, root: { readonly hasAttribute: (name: string) => boolean }): boolean {
   return pressed.onBox && !root.hasAttribute(PANNING_ATTRIBUTE);

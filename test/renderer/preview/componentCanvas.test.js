@@ -284,7 +284,6 @@ test('the surface is the canvas setting, else the site page’s own; frames are 
   assert.doesNotMatch(plain, /content-visibility/, 'paint containment would cut off the caption above a fixed frame');
   assert.doesNotMatch(plain, /data-box-selected|:hover/, 'the editor draws hover and selection');
   assert.match(chrome.chromeScript(ID), /outline-width: ' \+ thin \+ 'px/, 'outlines keep their width on screen at any zoom');
-  assert.match(chrome.chromeScript(ID), /\{ min-width: ' \+ least \+ 'px !important; \}/, 'a caption wider than its component widens the frame to it');
   const { frameGapPx, subgroupGapPx, groupGapPx, captionGapPx, headingGapPx } = chrome.CHROME_LIMITS;
   assert.ok(captionGapPx < headingGapPx && headingGapPx < frameGapPx && frameGapPx < subgroupGapPx && subgroupGapPx < groupGapPx, 'each level is spaced wider');
   assert.match(plain, /data-flow="column"\] \{ flex-direction: column !important; gap: 32px/, 'groups stack on one left edge');

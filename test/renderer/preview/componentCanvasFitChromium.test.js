@@ -1,6 +1,8 @@
 // Goal: Fit on the component canvas fills the part of the canvas the Frame settings card leaves, centred there, at the
-// largest zoom that fits, and at that zoom no group heading or frame caption is cut short ("emphasis: pri…") or hidden.
-// The owner's report: frames tiny and off centre, dead space beside them, and labels truncated at fit zoom.
+// largest zoom that fits, and at that zoom no group heading or frame caption is hidden or drawn under 9px. Labels float
+// over the layout (canvasChrome.ts), so a label longer than its box is cut short at the box's edge, never past it.
+// The owner's report: frames tiny and off centre, dead space beside them; later, room kept for labels at Fit's zoom
+// left empty bands once zoomed in, so labels no longer take room that depends on the zoom.
 //
 //   node test/renderer/preview/componentCanvasFitChromium.test.js
 //
@@ -43,8 +45,9 @@ const SCENES = {
   nine: { variants: ['main', 'play', 'ghost'], emphases: EMPHASES },
 };
 
-function frameMarkup(key, label) {
-  return `<stacki-frame data-frame="${key}" data-label="${label}"><div style="width:120px;height:40px;background:#2f80ff;border-radius:6px"></div></stacki-frame>`;
+// A frame alone in its box leaves its caption to the box's heading, as canvasPage.ts writes it (data-captionless).
+function frameMarkup(key, label, lone = false) {
+  return `<stacki-frame data-frame="${key}" data-label="${label}"${lone ? ' data-captionless' : ''}><div style="width:120px;height:40px;background:#2f80ff;border-radius:6px"></div></stacki-frame>`;
 }
 
 function markup(scene) {
@@ -55,7 +58,7 @@ function markup(scene) {
     scene.emphases
       .map(
         (emphasis) =>
-          `<stacki-group data-group="variant=${variant}&amp;emphasis=${emphasis}" data-label="emphasis: ${emphasis}" data-depth="1">${frameMarkup(`variant=${variant}&amp;emphasis=${emphasis}`, 'size: medium')}</stacki-group>`,
+          `<stacki-group data-group="variant=${variant}&amp;emphasis=${emphasis}" data-label="emphasis: ${emphasis}" data-depth="1">${frameMarkup(`variant=${variant}&amp;emphasis=${emphasis}`, 'size: medium', true)}</stacki-group>`,
       )
       .join('');
   return scene.variants
@@ -97,13 +100,14 @@ const MEASURE = \`(() => {
     top: Math.min(...tops.map((box) => box.top)),
     bottom: Math.max(...tops.map((box) => box.bottom)),
   };
-  const labels = [...document.querySelectorAll('stacki-group, stacki-frame')].map((box) => {
+  const labels = [...document.querySelectorAll('stacki-group, stacki-frame:not([data-captionless])')].map((box) => {
     const before = getComputedStyle(box, '::before');
     context.font = before.fontWeight + ' ' + before.fontSize + ' ' + before.fontFamily;
     const text = context.measureText(box.getAttribute('data-label')).width;
     return {
       label: box.getAttribute('data-label'),
       drawn: parseFloat(before.width),
+      box: box.getBoundingClientRect().width / zoom,
       text,
       // On screen: the label's type is written in the world's own pixels, which the zoom scales (12px at 200% is
       // written as 6px), so its computed size alone reads under the least whenever Fit zooms in past 100%.
@@ -184,8 +188,8 @@ function check(result) {
     if (label.hidden) {
       failures.push(`${where}: "${label.label}" is hidden at fit`);
     }
-    if (label.drawn + 0.5 < label.text) {
-      failures.push(`${where}: "${label.label}" is cut short at fit (${label.drawn.toFixed(1)} of ${label.text.toFixed(1)} px)`);
+    if (label.drawn > label.box + 0.5) {
+      failures.push(`${where}: "${label.label}" runs past its box at fit (${label.drawn.toFixed(1)} of ${label.box.toFixed(1)} px)`);
     }
     // The canvas writes type sizes to a thousandth of a world pixel, so on screen a 9px label may read a hair under 9.
     if (label.fontSize < 9 - 0.01) {

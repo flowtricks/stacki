@@ -19,9 +19,11 @@ const { buildSync } = require('esbuild');
 const { repoPath } = require('../../helpers/sources.js');
 
 const ID = '3a1e9b52-7c4d-4f8e-9b0a-5d6c7e8f9a01';
-const WINDOW = { width: 2400, height: 800 };
+const WINDOW = { width: 3000, height: 800 };
 const KEYS = ['size=sm', 'size=md', 'size=lg'];
 const DRAG_PX = 120;
+// The app's own preload, built (npm run build:runtime): it runs in the canvas's frame as in the editor.
+const PRELOAD = repoPath('dist/electron/preload/preload.js');
 
 const ENTRY = `
 import { chromeScript, chromeStyles } from './src/features/preview/componentCanvas/canvasChrome';
@@ -32,7 +34,11 @@ const frame = (key) =>
   `<stacki-frame data-frame="${key}" data-label="${key.replace('=', ': ')}" data-transparent><div style="width:160px;height:60px;background:#2f80ff"></div></stacki-frame>`;
 
 const PROBE = (directory) => `
-const { app, BrowserWindow } = require('electron');
+const { app, BrowserWindow, ipcMain } = require('electron');
+// The editor's own window reads a boot seed as it loads (preloadBridge.ts); this host has none to give.
+ipcMain.on('boot:read', (event) => {
+  event.returnValue = null;
+});
 const path = require('path');
 const DIRECTORY = ${JSON.stringify(directory)};
 const KEYS = ${JSON.stringify(KEYS)};
@@ -41,17 +47,46 @@ const WIDTHS = 'Object.fromEntries([...document.querySelectorAll("stacki-frame")
 const GROUP_WIDTHS = 'Object.fromEntries([...document.querySelectorAll("stacki-group")].map((group) => [group.getAttribute("data-group"), group.offsetWidth]))';
 app.on('window-all-closed', () => {});
 app.whenReady().then(async () => {
-  const win = new BrowserWindow({ show: false, width: ${WINDOW.width}, height: ${WINDOW.height}, useContentSize: true, webPreferences: { backgroundThrottling: false } });
+  // The canvas page in a frame of the editor's, as in the app, with the app's own preload in it: its move drag listens
+  // to the same presses the resize takes, and must start no move for them.
+  const win = new BrowserWindow({
+    show: false,
+    width: ${WINDOW.width},
+    height: ${WINDOW.height},
+    useContentSize: true,
+    webPreferences: { backgroundThrottling: false, preload: ${JSON.stringify(PRELOAD)}, nodeIntegrationInSubFrames: true, sandbox: false, contextIsolation: true },
+  });
   try {
-    await win.loadFile(path.join(DIRECTORY, 'canvas.html'));
-    const run = (code) => win.webContents.executeJavaScript(code);
-    await run('window.heard = []; window.addEventListener("message", (event) => { if (event.data && event.data.event === "resize") window.heard.push(event.data); });');
-    const post = (message) => run('window.postMessage(' + JSON.stringify(Object.assign({ type: ${JSON.stringify('stacki:component-canvas')}, canvas: ${JSON.stringify(ID)} }, message)) + ', "*")');
+    await win.loadFile(path.join(DIRECTORY, 'host.html'));
+    const host = (code) => win.webContents.executeJavaScript(code);
+    await host('new Promise((resolve) => { const frame = document.querySelector("iframe"); if (frame.contentDocument?.readyState === "complete") resolve(); else frame.addEventListener("load", () => resolve(), { once: true }); })');
+    const run = (code) => win.webContents.mainFrame.frames[0].executeJavaScript(code);
+    // What the frame tells the editor: the canvas's resize messages, and any move drag the preload starts.
+    await host('window.heard = []; window.moves = []; window.addEventListener("message", (event) => { if (event.data && event.data.event === "resize") window.heard.push(event.data); if (event.data && event.data.type === "avb:drag-start") window.moves.push(event.data); });');
+    const toFrame = (message) => host('document.querySelector("iframe").contentWindow.postMessage(' + JSON.stringify(message) + ', "*")');
+    const post = (message) => toFrame(Object.assign({ type: ${JSON.stringify('stacki:component-canvas')}, canvas: ${JSON.stringify(ID)} }, message));
+    // The canvas selects, as the editor puts it in design mode and tracks the page.
+    await toFrame({ type: 'avb:design', on: true });
+    await toFrame({ type: "avb:track", paths: [], scope: "", focus: "", focusOcc: 0 });
     await post({ command: 'select', frame: KEYS[0], target: 'box' });
     await post({ command: 'reach', width: [KEYS[0], KEYS[1]], height: [KEYS[0], KEYS[1]] });
     for (let i = 0; i < 10; i++) await run(NEXT_FRAME);
+    // Said again once the frame's preload is listening (it starts on a timer of its own), until a click is heard.
+    await host('window.clicks = 0; window.addEventListener("message", (event) => { if (event.data && event.data.type === "avb:click-node") window.clicks += 1; });');
+    for (let attempt = 0; attempt < 100; attempt++) {
+      await toFrame({ type: 'avb:design', on: true });
+      await toFrame({ type: 'avb:track', paths: [], scope: '', focus: '', focusOcc: 0 });
+      win.webContents.sendInputEvent({ type: 'mouseDown', x: 20, y: 700, button: 'left', clickCount: 1 });
+      win.webContents.sendInputEvent({ type: 'mouseUp', x: 20, y: 700, button: 'left', clickCount: 1 });
+      await run(NEXT_FRAME);
+      if ((await host('window.clicks')) > 0) break;
+    }
+    const selects = await host('window.clicks');
+    await post({ command: 'select', frame: KEYS[0], target: 'box' });
+    for (let i = 0; i < 4; i++) await run(NEXT_FRAME);
     const before = await run(WIDTHS);
-    const send = (type, x, y) => win.webContents.sendInputEvent({ type, x, y, button: 'left', clickCount: 1 });
+    const send = (type, x, y, held = false) =>
+      win.webContents.sendInputEvent({ type, x, y, button: 'left', clickCount: 1, ...(held ? { modifiers: ['leftButtonDown'] } : {}) });
     let edge;
     const drag = async (selector = 'stacki-frame', widths = WIDTHS) => {
       // The dragged box's right edge, where it is now.
@@ -62,21 +97,22 @@ app.whenReady().then(async () => {
       await run(NEXT_FRAME);
       const steps = [];
       for (let step = 1; step <= 4; step++) {
-        send('mouseMove', edge.x + (${DRAG_PX} * step) / 4, edge.y);
+        send('mouseMove', edge.x + (${DRAG_PX} * step) / 4, edge.y, true); // The button held, as a real drag is.
         await run(NEXT_FRAME);
         steps.push(await run(widths));
       }
       return steps;
     };
     const steps = await drag();
-    const heardBeforeUp = await run('window.heard.filter((message) => message.phase === "end").length');
+    const heardBeforeUp = await host('window.heard.filter((message) => message.phase === "end").length');
     send('mouseUp', edge.x + ${DRAG_PX}, edge.y);
     await run(NEXT_FRAME);
-    const ended = await run('window.heard.filter((message) => message.phase === "end")');
+    const ended = await host('window.heard.filter((message) => message.phase === "end")');
     // A second drag, let go with Escape: every frame goes back to what it was before it.
     const settledWidths = await run(WIDTHS);
     const again = await drag();
-    win.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
+    // Escape, as the editor passes it on (the keyboard is the editor's while the canvas frame drags).
+    await post({ command: 'cancelResize' });
     await run(NEXT_FRAME);
     const cancelled = await run(WIDTHS);
     send('mouseUp', edge.x + ${DRAG_PX}, edge.y);
@@ -87,13 +123,14 @@ app.whenReady().then(async () => {
     await post({ command: 'reach', kind: 'group', width: ['kind=a', 'kind=b'], height: ['kind=a', 'kind=b'] });
     for (let i = 0; i < 4; i++) await run(NEXT_FRAME);
     const groupsBefore = await run(GROUP_WIDTHS);
-    await run('window.heard = []');
+    await host('window.heard = []');
     const groupSteps = await drag('stacki-group:last-of-type', GROUP_WIDTHS);
     send('mouseUp', edge.x + ${DRAG_PX}, edge.y);
     await run(NEXT_FRAME);
-    const groupEnded = await run('window.heard.filter((message) => message.phase === "end")');
+    const groupEnded = await host('window.heard.filter((message) => message.phase === "end")');
     const groupFixed = await run('[...document.querySelectorAll("stacki-group")].find((group) => group.getAttribute("data-group") === "kind=b").hasAttribute("data-fixed-width")');
-    console.log('RESULT ' + JSON.stringify({ before, steps, heardBeforeUp, ended, settledWidths, again, cancelled, groupsBefore, groupSteps, groupEnded, groupFixed }));
+    const moves = await host('window.moves.length');
+    console.log('RESULT ' + JSON.stringify({ before, steps, heardBeforeUp, ended, settledWidths, again, cancelled, groupsBefore, groupSteps, groupEnded, groupFixed, moves, selects }));
   } catch (error) {
     console.log('RESULT ' + JSON.stringify({ error: String((error && error.stack) || error) }));
   }
@@ -131,6 +168,12 @@ function check(result) {
     if (result.cancelled[key] !== result.settledWidths[key]) {
       failures.push(`Escape left ${key} at ${result.cancelled[key]}px, not ${result.settledWidths[key]}px`);
     }
+  }
+  if (result.selects === 0) {
+    failures.push('the canvas frame never selected on a click: its move drag was not listening, so the check below says nothing');
+  }
+  if (result.moves !== 0) {
+    failures.push(`resizing an edge started ${result.moves} move drag(s): the drop tint and "Moving element" would show`);
   }
   if (result.groupsBefore['kind=a'] !== 1130) {
     failures.push(`a group typed 1130px wide is drawn ${result.groupsBefore['kind=a']}px wide`);
@@ -178,8 +221,10 @@ function check(result) {
   const page = sandbox.window.canvasPage;
   // The view starts at 100% (the page's own remembered view), so a pointer pixel is a canvas pixel.
   const view = `<script>sessionStorage.setItem('stacki-canvas-view:${ID}', JSON.stringify({ x: 40, y: 80, scale: 1, moved: true }));</script>`;
+  // The page's root carries its path, as the canvas page's <html> does: a press the canvas cannot place on a box is the
+  // root's, which the move drag would pick up and try to move (the owner's "An element can't go inside itself").
   const html =
-    '<!doctype html><html><head><meta charset="utf-8"><style>' +
+    '<!doctype html><html data-avb-p="0"><head><meta charset="utf-8"><style>' +
     page.styles +
     '</style>' +
     view +
@@ -192,6 +237,10 @@ function check(result) {
     page.script +
     '</script></body></html>';
   fs.writeFileSync(path.join(directory, 'canvas.html'), html);
+  fs.writeFileSync(
+    path.join(directory, 'host.html'),
+    '<!doctype html><html><body style="margin:0"><iframe src="canvas.html" style="position:fixed;inset:0;width:100%;height:100%;border:0"></iframe></body></html>',
+  );
   const probe = path.join(directory, 'probe.js');
   fs.writeFileSync(probe, PROBE(directory));
   const environment = { ...process.env };

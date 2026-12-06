@@ -49,6 +49,8 @@ export const CHROME_LIMITS = {
    * the room it keeps for them: 9px captions, still read at a glance. Below it, a label that has no room is hidden.
    */
   labelScaleMin: 0.75,
+  /** On screen, the narrowest box that shows its label: narrower, the label is hidden, not cut to a letter or two. */
+  labelBoxScreenPxMin: 40,
   /** On screen, how near the selected frame's right or bottom edge a press resizes it, either side of the edge. */
   resizeEdgeScreenPx: 6,
   /** On screen, how near the size a hugging frame had a drag may end and leave it hugging. */
@@ -251,13 +253,12 @@ export function chromeScript(id: string, theme: 'light' | 'dark' = 'dark'): stri
   var moved = false;
   // The part of the canvas the editor covers on its right (the frame settings popover), left out when fitting.
   var insetRight = 0;
-  // The room the layout keeps for each caption and heading, in canvas pixels per pixel of the label at 100%. Labels keep
-  // their size on screen, so zoomed out they need more of the canvas's own pixels: Fit sets this for the zoom it
-  // chooses, so at that zoom no label is cut short. Zooming and panning by hand leave it, so a zoom is a pure scale of a
-  // fixed layout: the canvas point under the pointer stays there, and a wrapped row keeps its breaks at every zoom (owner
-  // reports). Setting the room again for each zoom (an earlier roomFor) moved the frames under the pointer as it zoomed and
-  // reflowed wrapped rows; the cost of keeping it is the room Fit made, which stays when zoomed in.
-  var labelRoom = 1;
+  // Labels float on top of the layout, as a design tool's frame names do: each box keeps only the room its label takes
+  // at 100% (a caption's height and gap above a frame, a heading's inside a group's top), whatever the zoom, and the
+  // label itself is drawn at a size readable on screen (frameSizes), over whatever lies there, cut short at its box's
+  // width and hidden where it would cover another label or its box is too small on screen to name (placeLabels). Room
+  // that grew with the zoom Fit chose (an earlier labelRoom) left hundreds of the canvas's pixels empty between a
+  // heading and its frames once zoomed in (owner reports), and room that followed every zoom reflowed the layout.
   try { var stored = JSON.parse(sessionStorage.getItem(KEY) || 'null'); if (stored && isFinite(stored.x) && isFinite(stored.y) && stored.scale > 0) { view = { x: stored.x, y: stored.y, scale: stored.scale }; restoredMoved = stored.moved === true; } } catch (e) {}
   function post(message) { message.type = TYPE; message.canvas = ID; try { window.parent.postMessage(message, '*'); } catch (e) {} }
   function clamp(value, low, high) { return Math.min(Math.max(value, low), high); }
@@ -299,7 +300,17 @@ export function chromeScript(id: string, theme: 'light' | 'dark' = 'dark'): stri
     labelledAt = scale;
     rule += ' ' + typeRule(SCAFFOLD, 12, ${String(CHROME_LIMITS.captionHeightPx)}, unit, ${String(CHROME_LIMITS.captionGapPx)});
     rule += ' ' + typeRule(GROUP, 13, ${String(CHROME_LIMITS.headingHeightPx)}, unit, 0);
-    rule += ' ' + typeRule(GROUP + ':not([data-depth="0"])', 13, ${String(CHROME_LIMITS.headingHeightPx)}, unit, 0) + ' }';
+    rule += ' ' + typeRule(GROUP + ':not([data-depth="0"])', 13, ${String(CHROME_LIMITS.headingHeightPx)}, unit, 0);
+    // Larger than the room its box keeps for it (zoomed out past 100%), a label floats inside its box at the box's
+    // top-left, on a chip of the canvas's colour so it reads over what is drawn there: inside, never in the gap above,
+    // where it would sit on the box before it and read as that box's (labelRect, placeLabels).
+    if (unit > 1) {
+      var chip = Math.round(4 * unit * 1000) / 1000 + 'px', tint = root.hasAttribute('data-stacki-light') ? 'rgba(233, 233, 233, 0.9)' : 'rgba(30, 30, 30, 0.85)';
+      [SCAFFOLD, GROUP].forEach(function (box) {
+        rule += ' ' + box + '::before { top: 0 !important; bottom: auto !important; left: 0 !important; max-width: 100% !important; margin: 0 !important; padding: 0 ' + chip + ' !important; box-sizing: border-box !important; border-radius: 0 0 ' + chip + ' 0 !important; background: ' + tint + ' !important; z-index: 2 !important; }';
+      });
+    }
+    rule += ' }';
     if (sizes.textContent !== rule) {
       sizes.textContent = rule;
       typeScale = next;
@@ -318,12 +329,15 @@ export function chromeScript(id: string, theme: 'light' | 'dark' = 'dark'): stri
     return null;
   }
   // Where a box's caption or heading is on screen, at type times its size at 100%, cut short at the box's width: a
-  // frame's above it, a group's inside its padding at the top. The bounds are the box's own, when already measured.
+  // frame's above it, a group's inside its padding at the top while it fits there, else above it as a caption is. The bounds are the box's own, when already measured.
   function labelRect(box, scale, type, bounds) {
     bounds = bounds || box.getBoundingClientRect();
     var isGroup = box.tagName.toLowerCase() === 'stacki-group';
     var height = (isGroup ? ${String(CHROME_LIMITS.headingHeightPx)} : ${String(CHROME_LIMITS.captionHeightPx)}) * type;
     var text = textWidth(box, isGroup ? (box.getAttribute('data-depth') === '0' ? '600 13px' : '500 13px') : '400 12px') * type;
+    if (type > scale) {
+      return { left: bounds.left, top: bounds.top, right: bounds.left + Math.min(text, bounds.width), bottom: bounds.top + height };
+    }
     if (isGroup) {
       var inset = ${String(CHROME_LIMITS.groupPaddingPx)} * scale;
       var room = Math.max(bounds.width - 2 * inset, 0);
@@ -347,14 +361,11 @@ export function chromeScript(id: string, theme: 'light' | 'dark' = 'dark'): stri
       var box = all[i];
       // A caption that is not drawn takes no room and cannot be crowded.
       if (box.hasAttribute('data-captionless')) { crowded.push(false); continue; }
-      var label = labelRect(box, scale, type, rects[i]), over = false;
-      var isGroup = box.tagName.toLowerCase() === 'stacki-group';
+      // A label drawn inside its box (a heading, or any label floating at a far zoom): a box shorter on screen than its
+      // label is too small to name, and the label would spill over the box below it.
+      var label = labelRect(box, scale, type, rects[i]), isGroup = box.tagName.toLowerCase() === 'stacki-group';
+      var over = rects[i].width < LABEL_BOX_MIN || ((isGroup || type > scale) && label.bottom > rects[i].bottom);
       for (var k = 0; k < kept.length && !over; k++) over = overlaps(label, kept[k]);
-      for (var b = 0; b < all.length && !over; b++) {
-        var other = all[b];
-        if (other === box || other.contains(box) || (isGroup && box.contains(other))) continue;
-        over = overlaps(label, rects[b]);
-      }
       crowded.push(over);
       if (!over) kept.push(label);
     }
@@ -363,6 +374,8 @@ export function chromeScript(id: string, theme: 'light' | 'dark' = 'dark'): stri
   // The largest label size, from their size at 100% down to the least they shrink to, at which no label overlaps: a few
   // steps, the zoom's own size among them where it is larger (the canvas's spacing always holds labels at that size).
   var TYPE_MIN = ${String(CHROME_LIMITS.labelScaleMin)};
+  // A box narrower than this on screen is too small to name: its label is hidden rather than cut to a few letters.
+  var LABEL_BOX_MIN = ${String(CHROME_LIMITS.labelBoxScreenPxMin)};
   function labelScale(scale) {
     if (scale >= 1) return 1;
     var all = boxesByRank(), rects = all.map(function (box) { return box.getBoundingClientRect(); });
@@ -420,26 +433,9 @@ export function chromeScript(id: string, theme: 'light' | 'dark' = 'dark'): stri
     var room = Math.max(boxWidth - insetRight, boxWidth / 3);
     if (!room || !boxHeight) return;
     var roomWidth = Math.max(room - 2 * margin, 1), roomHeight = Math.max(boxHeight - 2 * margin, 1);
-    var types = [1, ${String(CHROME_LIMITS.labelScaleMin)}], chosen = null;
-    for (var t = 0; t < types.length && !chosen; t++) {
-      labelRoom = 1;
-      captionRoom();
-      for (var round = 0; round < ${String(CHROME_LIMITS.fitRoundsMax)}; round++) {
-        var drawn = contentBox();
-        if (!drawn) return;
-        var scale = clamp(Math.min(roomWidth / drawn.width, roomHeight / drawn.height), ZOOM_MIN, ${String(CHROME_LIMITS.fitZoomMax)});
-        var need = Math.max(1, types[t] / scale);
-        if (need <= labelRoom + 0.001) { chosen = { scale: scale, box: drawn }; break; }
-        // A little over what this zoom needs, so the slightly smaller zoom the wider layout brings still holds them.
-        labelRoom = need * 1.02;
-        captionRoom();
-      }
-    }
-    if (!chosen) {
-      var last = contentBox();
-      if (!last) return;
-      chosen = { scale: clamp(Math.min(roomWidth / last.width, roomHeight / last.height), ZOOM_MIN, ${String(CHROME_LIMITS.fitZoomMax)}), box: last };
-    }
+    var drawn = contentBox();
+    if (!drawn) return;
+    var chosen = { scale: clamp(Math.min(roomWidth / drawn.width, roomHeight / drawn.height), ZOOM_MIN, ${String(CHROME_LIMITS.fitZoomMax)}), box: drawn };
     var box = chosen.box, scale = chosen.scale;
     // Centred both ways in the room: the drawn box's own middle on the room's middle. Applying a zoom writes the
     // captions' room for it (frameSizes), which moves what is drawn a little, so the box is read again after each and
@@ -482,11 +478,6 @@ export function chromeScript(id: string, theme: 'light' | 'dark' = 'dark'): stri
   function boxOf(node) { return node && node.closest ? node.closest('stacki-frame, stacki-group') : null; }
   function frames() { return document.querySelectorAll('stacki-frame'); }
   function groups() { return document.querySelectorAll('stacki-group'); }
-  // A caption wider than its small component widens the frame to it (a least width), and the space between frames stays
-  // what it is. A fixed frame keeps its width and its caption is cut short.
-  var room = document.createElement('style');
-  room.setAttribute('data-stacki-chrome', '');
-  (document.head || root).appendChild(room);
   var measure = document.createElement('canvas').getContext('2d');
   // Measured once per label and font: the labels' fit is weighed many times over at each zoom.
   var measured = {};
@@ -497,36 +488,6 @@ export function chromeScript(id: string, theme: 'light' | 'dark' = 'dark'): stri
       measured[key] = Math.ceil(measure.measureText(text).width) + 1;
     }
     return measured[key];
-  }
-  function captionRoom() {
-    if (!measure) return;
-    var all = frames(), rules = '';
-    for (var i = 0; i < all.length; i++) {
-      var frame = all[i];
-      if (frame.hasAttribute('data-fixed-width') || frame.hasAttribute('data-fallback') || frame.hasAttribute('data-captionless')) continue;
-      // At least as wide as its caption at the label room: a least width, from the caption alone, never from what the
-      // frame measures. Widening by padding from the measured width fed back on itself once frames filled their boxes
-      // (a frame stretched past its caption lost its padding on the next pass, and the layout changed under a zoom).
-      var least = Math.ceil(textWidth(frame, '400 12px') * labelRoom);
-      rules += 'html[data-stacki-ready] > body stacki-frame[data-frame="' + frame.getAttribute('data-frame') + '"] { min-width: ' + least + 'px !important; } ';
-    }
-    // Above each caption and inside the top of each group, the height its label takes at the zoom Fit chose. A frame
-    // whose caption its group's heading says draws none, so it keeps no room for one: a hugging frame sits right under
-    // the heading (owner report: a tall empty band above a lone "variant: stack" frame).
-    if (labelRoom > 1) {
-      rules += 'html[data-stacki-ready] > body stacki-frame[data-frame]:not([data-captionless]) { margin-top: ' + Math.ceil(${String(CAPTION_ROOM_PX)} * labelRoom) + 'px !important; } ';
-      rules += 'html[data-stacki-ready] > body stacki-group { padding-top: ' + Math.ceil(${String(CHROME_LIMITS.groupPaddingPx)} + ${String(CHROME_LIMITS.headingHeightPx + CHROME_LIMITS.headingGapPx)} * labelRoom) + 'px !important; } ';
-    }
-    var boxes = groups();
-    for (var g = 0; g < boxes.length; g++) {
-      // A group given a width keeps exactly that width: its heading is cut short there, never widening it past the size
-      // set (owner report: groups set to one width at All frames came out different).
-      if (boxes[g].hasAttribute('data-fixed-width')) continue;
-      var header = Math.ceil(textWidth(boxes[g], boxes[g].getAttribute('data-depth') === '0' ? '600 13px' : '500 13px') * labelRoom) + ${String(CHROME_LIMITS.groupPaddingPx * 2)};
-      rules += 'html[data-stacki-ready] > body stacki-group[data-group="' + boxes[g].getAttribute('data-group') + '"] { min-width: ' + header + 'px !important; } ';
-    }
-    var rule = '@layer ${CHROME_LAYER} { ' + rules + '}';
-    if (room.textContent !== rule) room.textContent = rule;
   }
   // The selected frame's caption is marked while its component or its box is selected.
   function mark() {
@@ -596,7 +557,7 @@ export function chromeScript(id: string, theme: 'light' | 'dark' = 'dark'): stri
     if (text !== told) { told = text; post({ event: 'sizes', frames: sizes, groups: held }); }
   }
   var queued = false;
-  function settle() { queued = false; eager(); apply(); mark(); fallbacks(); captionRoom(); pageBackground(); labelColor(); tellSizes(); if (view) relabel(); }
+  function settle() { queued = false; eager(); apply(); mark(); fallbacks(); pageBackground(); labelColor(); tellSizes(); if (view) relabel(); }
   // After the frames change size or place, the labels' size is chosen again for the zoom as it is.
   function relabel() { labelledAt = null; sizes.textContent = ''; frameSizes(view.scale); }
   function queue() { if (!queued) { queued = true; requestAnimationFrame(settle); } }
@@ -815,13 +776,12 @@ export function chromeScript(id: string, theme: 'light' | 'dark' = 'dark'): stri
     }
   });
   if (typeof ResizeObserver === 'function') {
-    var refit = new ResizeObserver(function () { captionRoom(); tellSizes(); if (!moved) fit(); if (view) relabel(); });
+    var refit = new ResizeObserver(function () { tellSizes(); if (!moved) fit(); if (view) relabel(); });
     refit.observe(world);
     refit.observe(root);
   }
   eager();
   fallbacks();
-  captionRoom();
   pageBackground();
   labelColor();
   if (view) { moved = restoredMoved; apply(); if (moved) remember(); else fit(); } else { fit(); }

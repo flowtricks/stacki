@@ -7,7 +7,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const loadRenderer = require('../../helpers/rendererModule');
-const { pressedCanvasBox, canvasPressStaysClick } = loadRenderer('electron/preload/frameCanvasPress.ts');
+const { pressedCanvasBox, canvasPressStaysClick, canvasResizePress } = loadRenderer('electron/preload/frameCanvasPress.ts');
 
 const inside = (...tags) => ({ closest: (selector) => (selector.split(', ').some((one) => tags.includes(one)) ? {} : undefined) });
 const root = (panning) => ({ hasAttribute: (name) => panning && name === 'data-stacki-panning' });
@@ -25,4 +25,13 @@ test('it stays a click however far the pointer drifts, unless the canvas is pann
   assert.equal(canvasPressStaysClick({ onBox: true }, root(false)), true);
   assert.equal(canvasPressStaysClick({ onBox: true }, root(true)), false);
   assert.equal(canvasPressStaysClick({ onBox: false }, root(false)), false);
+});
+
+// A press on the selected box's resize edge (the canvas page marks the root while the pointer is over it) resizes the
+// box: the move drag never takes it, though the edge reaches past the box onto the space between boxes.
+test('a press on a resize edge is a resize, never a move', () => {
+  const marked = (name) => ({ hasAttribute: (asked) => asked === name });
+  assert.equal(canvasResizePress(marked('data-stacki-resize')), true);
+  assert.equal(canvasResizePress(marked('data-stacki-panning')), false);
+  assert.equal(canvasResizePress(root(false)), false);
 });

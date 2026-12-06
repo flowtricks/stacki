@@ -187,6 +187,18 @@ const PLACES = \`(() => {
 // The canvas point under a screen point, and where a canvas point is on screen now.
 const CANVAS_POINT = (point) => \`(() => { const zoom = \${ZOOM}, world = document.body.getBoundingClientRect(); return { x: (\${point.x} - world.left) / zoom, y: (\${point.y} - world.top) / zoom }; })()\`;
 const SCREEN_POINT = (point) => \`(() => { const zoom = \${ZOOM}, world = document.body.getBoundingClientRect(); return { x: world.left + \${point.x} * zoom, y: world.top + \${point.y} * zoom, zoom }; })()\`;
+// Each top-level group's heading as drawn: its size on screen, and whether it is hidden.
+const HEADINGS = \`[...document.querySelectorAll('stacki-group[data-depth="0"]')].map((group) => {
+  const before = getComputedStyle(group, '::before');
+  const zoom = \${ZOOM};
+  return {
+    label: group.getAttribute('data-label'),
+    fontPx: parseFloat(before.fontSize) * zoom,
+    hidden: before.visibility === 'hidden' || group.hasAttribute('data-crowded'),
+    // Whether the group is tall enough on screen to hold its heading (padding, then the heading's line).
+    roomy: group.getBoundingClientRect().height >= 16 * zoom + parseFloat(before.height) * zoom,
+  };
+})\`;
 // Every group's own top room and its children's places inside it, in the canvas's own pixels.
 const GAPS = \`[...document.querySelectorAll('stacki-group')].map((group) => ({
   key: group.getAttribute('data-group'),
@@ -240,6 +252,7 @@ app.whenReady().then(async () => {
       const frames = await win.webContents.executeJavaScript(MEASURE);
       const fitGaps = await win.webContents.executeJavaScript(GAPS);
       const fitZoom = await win.webContents.executeJavaScript(ZOOM);
+      const headings = await win.webContents.executeJavaScript(HEADINGS);
       // A box around one frame lays nothing out: whatever is chosen, it is never drawn as a row, column or wrap.
       const laidLone = await win.webContents.executeJavaScript('[...document.querySelectorAll("stacki-group")].filter((group) => group.children.length < 2 && group.hasAttribute("data-arrange")).map((group) => group.getAttribute("data-group"))');
       fs.writeFileSync(path.join(DIRECTORY, arrangement + '.png'), (await capturePageRetrying(win.webContents)).toPNG());
@@ -262,7 +275,7 @@ app.whenReady().then(async () => {
       positions.push(await win.webContents.executeJavaScript(PLACES));
       const gaps = await win.webContents.executeJavaScript(GAPS);
       fs.writeFileSync(path.join(DIRECTORY, arrangement + '-100.png'), (await capturePageRetrying(win.webContents)).toPNG());
-      results.push({ arrangement, settled, frames, laidLone, zoomed, gaps, fitGaps, fitZoom, positions, point, anchors });
+      results.push({ arrangement, settled, frames, laidLone, zoomed, gaps, fitGaps, fitZoom, headings, positions, point, anchors });
     }
     // The owner's canvas: groups stacked in a column, each group's frames side by side. Every top-level group is one
     // width (they fill the column), a group's lone frame fills it, and one size set at All frames (written on each box
@@ -303,7 +316,18 @@ function check(natural, result) {
   if (!result.zoomed.settled) {
     failures.push(`${where} at 100%: the canvas never held still`);
   }
-  failures.push(...checkGaps(where, result.gaps, result.fitZoom));
+  failures.push(...checkGaps(`${where} at 100%`, result.gaps));
+  failures.push(...checkGaps(`${where} at Fit`, result.fitGaps));
+  // Readable at Fit: every heading drawn is 9px or more on screen, and the first group's is drawn. Others give way where
+  // they would cover a heading kept before them: at Fit's zoom a short group is a few pixels tall (canvasChrome.ts).
+  for (const heading of result.headings.filter((candidate) => !candidate.hidden)) {
+    if (heading.fontPx < 9) {
+      failures.push(`${where} at Fit: "${heading.label}" is drawn at ${heading.fontPx}px`);
+    }
+  }
+  if (result.headings[0]?.hidden !== false) {
+    failures.push(`${where} at Fit: the first group's heading is not drawn`);
+  }
   // Zoom is a scale of one layout: every box's place is the same at every zoom, and the wheel zooms about the pointer.
   for (const [index, places] of result.positions.entries()) {
     const moved = places.findIndex((place, box) => place.some((value, side) => Math.abs(value - result.positions[0][box][side]) > 0.5));
@@ -378,21 +402,13 @@ function checkConsistent(output) {
 
 // At 100% every group keeps only the canvas's own spacing: its heading's room at the top, a caption's room above each
 // captioned frame, the gap between its children, its padding below. Nothing more, at any depth.
-function checkGaps(where, groups, zoom) {
+function checkGaps(where, groups) {
   const failures = [];
-  // The room Fit kept, read off the page: one for every caption, one for every group's top. Each is the canvas's own at
-  // 100%, else what the labels take at Fit's zoom, on screen no more than a full-size label's: never more than that.
-  const captionRoom = Math.max(...groups.flatMap((group) => group.children.filter((child) => child.captioned).map((child) => child.marginTop)));
-  const headingRoom = Math.max(...groups.map((group) => group.paddingTop));
-  const label = (base) => Math.max(base, (base * 1.02) / zoom);
-  if (captionRoom > Math.ceil(label(CAPTION_ROOM_PX)) + 1) {
-    failures.push(`${where}: ${captionRoom}px kept above a caption, more than a label at the Fit zoom ${zoom} takes`);
-  }
-  if (headingRoom > Math.ceil(16 + label(GROUP_PADDING_TOP_PX - 16)) + 1) {
-    failures.push(`${where}: ${headingRoom}px kept above a group's children, more than its heading at Fit takes`);
-  }
+  // Labels float: every box keeps the room its label takes at 100%, and nothing more, at every zoom.
+  const captionRoom = CAPTION_ROOM_PX;
+  const headingRoom = GROUP_PADDING_TOP_PX;
   for (const group of groups) {
-    const at = `${where} at 100%: ${group.key}`;
+    const at = `${where}: ${group.key}`;
     if (group.paddingTop !== headingRoom) {
       failures.push(`${at} keeps ${group.paddingTop}px above its children, not the ${headingRoom}px every group keeps`);
     }
