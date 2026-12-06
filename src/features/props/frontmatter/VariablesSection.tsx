@@ -1,8 +1,9 @@
 // The Variables section: every top-level `const`, `let` and `var` of the frontmatter, one row each with its type's
 // icon and its name. A simple value is edited on its own row (words, a number, a switch at the row's end; code shows
 // its expression); a list or an object is a disclosure, closed at first with what it holds summed up ("5 items"),
-// open to edit its items. A list of records (objects) is edited as rows of fields (RecordsField.tsx), where a field
-// that reads a name or holds code is one cell of its own, never a reason to show the whole list as code. Whether each is open is kept for the session, per page; a variable added here opens. Rename renames every read; Delete asks
+// open to edit its items with the list prop editor (ListField.tsx). A list of records whose fields read a name or hold
+// code (`icon: featureFocus`, `text: lorem.replace(…)`) is still that list, its rows opening on fields that show the name
+// as a chip and the code as code, never a reason to show the whole list as code. Whether each is open is kept for the session, per page; a variable added here opens. Rename renames every read; Delete asks
 // first; a move is refused when a declaration would come before something it reads (reorderStatement.ts). Add
 // variable writes a new `const` of the kind chosen, with a name nothing on the page uses.
 import { useEffect, useRef, useState } from 'react';
@@ -22,9 +23,6 @@ import type { MessageKey } from '../../../lib/i18n/localeContext';
 import ManagedRow from './ManagedRow';
 import ManagedSection from './ManagedSection';
 import VariableField from './VariableField';
-import RecordsField from './RecordsField';
-import { scopeNamesFor } from './recordScope';
-import { readRecords } from '../../../../shared/engine/frontmatterManager/recordsModel';
 import { askDelete } from './deleteConsent';
 import { applyOperation, type Acting } from './importOperations';
 import type { FrontmatterManagerHost } from './managerHost';
@@ -274,28 +272,16 @@ export default function VariablesSection(props: {
             rename,
             removal,
           ];
-          const records = variable.value.kind === 'data' ? readRecords(variable.value.value) : undefined;
-          const field =
-            records?.ok === true ? (
-              <RecordsField
-                records={records.value}
-                place={{ text: source.slice(records.value.list.span.from, records.value.list.span.to), from: records.value.list.span.from }}
-                names={scopeNamesFor(inventory, variable.name)}
-                host={host}
-                label={variable.name}
-                disabled={!editable}
-                onChange={(text) => applyOperation(acting, { kind: 'value', name: variable.name, text })}
-              />
-            ) : (
-              <VariableField
-                variable={variable}
-                source={valueSource}
-                projectPath={props.projectPath}
-                filePath={props.filePath}
-                disabled={!editable}
-                onChange={(text) => applyOperation(acting, { kind: 'value', name: variable.name, text })}
-              />
-            );
+          const field = (
+            <VariableField
+              variable={variable}
+              source={valueSource}
+              projectPath={props.projectPath}
+              filePath={props.filePath}
+              disabled={!editable}
+              onChange={(text) => applyOperation(acting, { kind: 'value', name: variable.name, text })}
+            />
+          );
           const summary = summaryOf(variable, translate);
           if (summary === undefined) {
             // A simple value is edited on the row itself, at its end.

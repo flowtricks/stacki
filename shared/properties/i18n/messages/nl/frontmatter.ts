@@ -65,18 +65,6 @@ export const messages = {
   'frontmatter.query.entry': '{entry} {collection}', // same
   'frontmatter.query.openInCms': 'Openen in CMS',
   'frontmatter.query.tip': 'Stacki leest dit voor een prop op de pagina en verwijdert het als niets het gebruikt, dus je bewerkt het hier niet.',
-  'frontmatter.records.choose': 'Kies een naam',
-  'frontmatter.records.emptyCode': '{name} heeft code nodig. Schrijf een waarde of kies een ander soort.',
-  'frontmatter.records.family.component': 'Componenten',
-  'frontmatter.records.family.file': 'Bestanden',
-  'frontmatter.records.family.image': 'Afbeeldingen',
-  'frontmatter.records.family.variable': 'Variabelen',
-  'frontmatter.records.invalidCode': 'De code voor {name} is niet één volledige waarde, dus er is niets gewijzigd.',
-  'frontmatter.records.kind.code': 'Code', // same
-  'frontmatter.records.kind.reference': 'Variabele of import',
-  'frontmatter.records.noNames': 'Deze pagina heeft nog geen variabele of import om te kiezen.',
-  'frontmatter.records.notANumber': '{name} heeft een getal nodig.',
-  'frontmatter.records.stale': 'De lijst is vóór deze bewerking gewijzigd. Probeer het opnieuw.',
   'frontmatter.remove': 'Verwijderen',
   'frontmatter.rename': 'Variabele hernoemen',
   'frontmatter.renameLabel': 'Nieuwe naam voor {name}',
