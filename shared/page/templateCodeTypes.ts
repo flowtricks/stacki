@@ -52,5 +52,9 @@ export interface TemplateCode {
   readonly shape: TemplateCodeShape;
 }
 
-/** Which function to read: a loop's callback (the outermost `.map`/`.flatMap`), or the first one in an expression. */
-export type TemplateCodeHost = 'loop' | 'expression';
+/**
+ * Which function to read: a loop's callback (the outermost `.map`/`.flatMap`), or the first one in an expression.
+ * `guarded-loop` is a loop's callback whose markup is returned through an early return, `if (!Block) return null;`
+ * then `return <Block />` (CondNode.guard): the `if` is that condition's row, so the code stops before it.
+ */
+export type TemplateCodeHost = 'loop' | 'guarded-loop' | 'expression';

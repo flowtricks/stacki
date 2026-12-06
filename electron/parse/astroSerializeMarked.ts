@@ -334,7 +334,10 @@ function markedMapCall(node: MapNode, indent: string, place: MarkedPlace): strin
     const text = serializeMapCallback(node, (child, index) => {
       const marked =
         child.kind === 'chunk-group' ? '' : markedText(child, '', { path: `${path}.${index}`, inSlot: true, atRoot, depth: depth + 1, stamp, source });
-      return '<Fragment>' + marked + '</Fragment>';
+      // A guard (`if (!Block) return null; return <Block />`) stands where statements are: in the preview it is the
+      // one return of the same condition as an expression, which renders the same and carries the branch markers.
+      const guard = child.kind === 'cond' && child.guard !== undefined;
+      return (guard ? 'return ' : '') + '<Fragment>' + marked + '</Fragment>';
     });
     assert(text.startsWith('{'), 'markedMap: a callback loop is written in braces');
     return text;

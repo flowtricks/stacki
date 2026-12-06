@@ -16,6 +16,13 @@ export interface MapSyntax {
   readonly head: string;
   readonly parts: readonly string[];
   readonly markup: readonly { readonly start: number; readonly end: number }[];
+  /** Where the callback's body starts in the source: `parts[0]` begins here. */
+  readonly bodyStart: number;
+  /**
+   * The conditions a statement body returns its markup through (callbackConditions, below): each covers the roots
+   * inside it, and the parser reads it as one condition node in their place when it can.
+   */
+  readonly conditions: readonly CallbackCondition[];
 }
 
 export function readMapSyntax(source: string): MapSyntax | undefined {
@@ -61,22 +68,30 @@ export function readMapSyntax(source: string): MapSyntax | undefined {
   if (bodyStart + 1 > LIMITS.attrCharsMax) {
     return undefined;
   }
-  const parts: string[] = [];
-  let position = bodyStart;
-  for (const span of markup) {
-    assert(span.start >= position, 'Callback markup roots are ordered and disjoint');
-    parts.push(source.slice(position, span.start));
-    position = span.end;
-  }
-  parts.push(source.slice(position) + '}');
   return {
     // Compact readers own map syntax only. Preserve flatMap's callback scopes
     // verbatim, including nested map calls that must not become the outer head.
     form: method === 'map' ? mapForm(callback, markup.length) : 'general',
     head: source.slice(0, bodyStart) + '(',
-    parts,
+    parts: callbackParts(source, bodyStart, markup),
     markup,
+    bodyStart,
+    conditions: ts.isArrowFunction(callback) || ts.isFunctionExpression(callback) ? callbackConditions(callback, syntax) : [],
   };
+}
+
+/** The callback's code around `holes` (ordered, disjoint spans in `source`), from `bodyStart` to the closing brace. */
+export function callbackParts(source: string, bodyStart: number, holes: readonly { readonly start: number; readonly end: number }[]): readonly string[] {
+  const parts: string[] = [];
+  let position = bodyStart;
+  for (const span of holes) {
+    assert(span.start >= position, 'Callback markup roots are ordered and disjoint');
+    parts.push(source.slice(position, span.start));
+    position = span.end;
+  }
+  parts.push(source.slice(position) + '}');
+  assert(parts.length === holes.length + 1, 'Callback code surrounds each hole');
+  return parts;
 }
 
 export function mapSourceFile(source: string): ts.SourceFile | undefined {
@@ -289,4 +304,121 @@ function siblingRunSpans(body: ts.Node, syntax: ts.SourceFile): MapSyntax['marku
 function required<T>(value: T | undefined): T {
   assert(value !== undefined, 'A sibling run index is in bounds');
   return value;
+}
+
+type SourceSpan = { readonly start: number; readonly end: number };
+
+/**
+ * A condition a callback's statement body returns its markup through, which the Navigator shows as the condition it
+ * is rather than as code around a tag:
+ *
+ * - `expression`: a `return` of a conditional expression that holds markup, `return Block ? <Block /> : null;` or
+ *   `return Block && <Block />;`. `span` is the returned expression, without parentheses around it.
+ * - `guard`: an early return and the return after it as the body's last two statements, `if (!Block) return null;`
+ *   then `return <Block />;`. `span` runs from the `if` to the end of the final returned value; `test` is the
+ *   condition, `early` the early return's value and `final` the last return's.
+ *
+ * Offsets are in the source readMapSyntax was given. A return inside a nested function is that function's.
+ */
+export type CallbackCondition =
+  | { readonly kind: 'expression'; readonly span: SourceSpan }
+  | { readonly kind: 'guard'; readonly span: SourceSpan; readonly test: SourceSpan; readonly early: SourceSpan; readonly final: SourceSpan };
+
+function callbackConditions(callback: ts.ArrowFunction | ts.FunctionExpression, syntax: ts.SourceFile): readonly CallbackCondition[] {
+  const body = callback.body;
+  if (!ts.isBlock(body)) {
+    return []; // An expression body is read whole, as a conditional loop (mapForm).
+  }
+  const guard = guardCondition(body, syntax);
+  const conditions: CallbackCondition[] = guard === undefined ? [] : [guard];
+  // Each syntax node is pushed once, by its parent: the walk is bounded by the callback's own size.
+  const pending: ts.Node[] = [body];
+  for (let index = 0; index < pending.length; index++) {
+    const node = pending[index];
+    assert(node !== undefined, 'callbackConditions: the traversal index is in bounds');
+    if (ts.isReturnStatement(node)) {
+      const returned = node.expression === undefined ? undefined : unwrapExpression(node.expression);
+      if (returned !== undefined && isConditionalExpression(returned) && holdsJsx(returned)) {
+        const span = { start: returned.getStart(syntax) - 1, end: returned.end - 1 };
+        // A guard's own returns are the guard's.
+        if (guard === undefined || span.end <= guard.span.start || span.start >= guard.span.end) {
+          conditions.push({ kind: 'expression', span });
+        }
+      }
+      continue;
+    }
+    if (ts.isFunctionLike(node) || ts.isClassLike(node)) {
+      continue;
+    }
+    node.forEachChild((child) => {
+      pending.push(child);
+    });
+  }
+  return conditions.sort((left, right) => left.span.start - right.span.start);
+}
+
+// `if (test) return early;` then `return final;`, the body's last two statements, the final value holding markup.
+// The early return may stand in braces of its own, `if (test) { return early; }`; an `else` is not a guard.
+function guardCondition(body: ts.Block, syntax: ts.SourceFile): CallbackCondition | undefined {
+  const statements = body.statements;
+  const last = statements[statements.length - 1];
+  const before = statements[statements.length - 2];
+  if (last === undefined || before === undefined) {
+    return undefined;
+  }
+  if (!ts.isReturnStatement(last) || last.expression === undefined || !holdsJsx(last.expression)) {
+    return undefined;
+  }
+  if (!ts.isIfStatement(before) || before.elseStatement !== undefined) {
+    return undefined;
+  }
+  const early = earlyReturn(before.thenStatement);
+  if (early === undefined) {
+    return undefined;
+  }
+  const finalValue = unwrapExpression(last.expression);
+  const earlyValue = unwrapExpression(early);
+  const span = { start: before.getStart(syntax) - 1, end: finalValue.end - 1 };
+  const test = { start: before.expression.getStart(syntax) - 1, end: before.expression.end - 1 };
+  const earlySpan = { start: earlyValue.getStart(syntax) - 1, end: earlyValue.end - 1 };
+  const finalSpan = { start: finalValue.getStart(syntax) - 1, end: finalValue.end - 1 };
+  assert(span.start < test.start, 'guardCondition: the test follows the if');
+  assert(test.end <= earlySpan.start, 'guardCondition: the early value follows the test');
+  assert(earlySpan.end <= finalSpan.start, 'guardCondition: the final value follows the early one');
+  return { kind: 'guard', span, test, early: earlySpan, final: finalSpan };
+}
+
+// The value an if's body returns when the body is only that return: `return x;` or `{ return x; }`.
+function earlyReturn(statement: ts.Statement): ts.Expression | undefined {
+  if (ts.isReturnStatement(statement)) {
+    return statement.expression;
+  }
+  if (ts.isBlock(statement) && statement.statements.length === 1) {
+    const only = statement.statements[0];
+    return only !== undefined && ts.isReturnStatement(only) ? only.expression : undefined;
+  }
+  return undefined;
+}
+
+function isConditionalExpression(expression: ts.Expression): boolean {
+  if (ts.isConditionalExpression(expression)) {
+    return true;
+  }
+  return ts.isBinaryExpression(expression) && expression.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken;
+}
+
+// Whether markup stands anywhere in `root`. Each node is visited once: bounded by the expression's own size.
+function holdsJsx(root: ts.Node): boolean {
+  const pending: ts.Node[] = [root];
+  for (let index = 0; index < pending.length; index++) {
+    const node = pending[index];
+    assert(node !== undefined, 'holdsJsx: the traversal index is in bounds');
+    if (isJsxRoot(node)) {
+      return true;
+    }
+    node.forEachChild((child) => {
+      pending.push(child);
+    });
+  }
+  return false;
 }

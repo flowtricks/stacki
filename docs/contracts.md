@@ -38,6 +38,16 @@ enforce these invariants:
   Its element attributes and nested markup remain editable through ordinary intents.
   Flat-map callbacks always retain their JavaScript slices, including nested map scopes,
   so the navigator exposes their markup without rewriting the flattening operation.
+- A `.map()` callback with a statement body that returns its markup through a condition has
+  that condition as one child `cond` node in place of the roots inside it, so the Navigator
+  shows the test and both branches (an empty else included) after the Code row:
+  `return Block ? <Block/> : null`, `return Block && <Block/>`, or an early return as the
+  body's last two statements, `if (!Block) return null; return <Block/>`. The early-return
+  form carries `guard: { open, middle, gap }`, the code between test, early value and final
+  value as written (`gap` indented relative to the `if` line); `then` is the early value and
+  `else` the final one, and both wire readers refuse a guard without its `if` and two
+  `return`s. The preview writes a guard as one `return` of the same condition. Main's
+  `page:dynamicComponents` paths count the condition and branch levels as the renderer does.
   Referenced callbacks remain loops without invented children: their markup belongs
   to the referenced implementation, not to the call site.
 - A loop call followed by array steps that leave each rendered item as it is carries them

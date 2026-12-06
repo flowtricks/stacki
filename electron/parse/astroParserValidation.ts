@@ -2,7 +2,7 @@
 // their wire shape once here; keep original nodes so source spelling survives.
 import { toArray, toRecord } from '../../shared/core/record';
 import { LIMITS } from '../../shared/core/limits';
-import { parseFunctionParts, parseMapBodyParts } from '../../shared/page/pageNode';
+import { parseCondGuard, parseFunctionParts, parseMapBodyParts } from '../../shared/page/pageNode';
 import { parseImportMember, parseImportSlots } from '../../shared/page/frontmatter';
 import type { ImportMember } from '../../shared/page/frontmatter';
 import { readLoopTail } from '../../shared/page/loopTail';
@@ -18,7 +18,7 @@ const NODE_VARIANT_FIELDS: Readonly<Record<string, readonly string[]>> = {
   raw: ['name', 'inner'],
   map: ['head', 'children', 'headSource', 'body', 'bodyParts', 'bare', 'tail'],
   function: ['parts', 'children'],
-  cond: ['op', 'test', 'children'],
+  cond: ['op', 'test', 'children', 'guard'],
   branch: ['name', 'children'],
   'chunk-group': ['name', 'chunkFile', 'children'],
 };
@@ -171,6 +171,9 @@ function parseSerializeNode(input: unknown): Record<string, unknown> {
       if (record['op'] !== '?' && record['op'] !== '&&') {
         throw new Error('SerializeNode: invalid conditional operator');
       }
+      if (record['guard'] !== undefined) {
+        parseCondGuard(record['guard'], 'node.guard');
+      }
       parseSerializeChildren(record);
       break;
     default:
@@ -218,6 +221,7 @@ function parseSerializeVariant(record: Record<string, unknown>): void {
     'tail',
     'op',
     'test',
+    'guard',
   ]) {
     if (record[field] !== undefined && !allowed.includes(field)) {
       throw new Error(`SerializeNode: ${field} is not valid on ${kind}`);

@@ -70,7 +70,7 @@ function installDom() {
 
 function checkBindings(helpers, reply, block) {
   const tags = helpers.indexDynamicTags(reply);
-  const hero = helpers.dynamicCopyAt({ dynamicTags: tags }, '0.0.0', 0).copy;
+  const hero = helpers.dynamicCopyAt({ dynamicTags: tags }, '0.0.0.0.0', 0).copy;
   // The spread the tag writes, however it is written.
   assert.equal(helpers.spreadSourceOf(block.props, block.attrOrder), 'props', '`{...(props as any)}` spreads `props`');
   const spread = (value) => ({ [`...${value}`]: { type: 'spread', value } });
@@ -137,7 +137,8 @@ async function checkNavigator(dom, StructurePanel, page) {
   const container = dom.window.document.getElementById('root');
   const reactRoot = createRoot(container);
   const loop = page.nodes[0].children[0];
-  const block = loop.children[0];
+  // The loop returns `Block ? <Block … /> : null`: the tag is the condition's then branch.
+  const block = loop.children[0].children[0].children[0];
   await act(async () => {
     reactRoot.render(
       React.createElement(StructurePanel, {
@@ -251,7 +252,7 @@ async function checkSettings(dom, PropsPanel, attrs) {
   const reply = readDynamicTags({ source, file: PAGE_FILE, host: projectModuleHost(FIXTURE) });
   const parsed = parsePage(source, { locs: true });
   assert.equal(parsed.editable, true, 'the fixture parses');
-  const block = parsed.model.nodes[0].children[0].children[0];
+  const block = parsed.model.nodes[0].children[0].children[0].children[0].children[0]; // Layout › loop › condition › then › tag
   assert.equal(block.name, 'Block');
   const helpers = await bundle(
     [

@@ -4,7 +4,7 @@
 
 import { parseSerializeNodes } from './astroParserValidation';
 import { collapseText, encodeText, textValue } from '../../shared/page/htmlText';
-import type { Attr } from '../../shared/page/pageNode';
+import type { Attr, CondGuard } from '../../shared/page/pageNode';
 import { assert } from '../../shared/core/assert';
 import { LIMITS } from '../../shared/core/limits';
 import type { ParserNode, MapNode, CondNode, FunctionNode, ValueNode } from './astroParserTypes';
@@ -330,6 +330,9 @@ export function serializeNode(node: ParserNode, indent: string, lines: string[],
         }
         return;
       }
+      if (node.guard !== undefined) {
+        return serializeGuard(node, node.guard, indent, lines, depth, unit);
+      }
       lines.push(indent + '{');
       serializeCondBody(node, indent + unit, lines, depth, unit);
       lines.push(indent + '}');
@@ -380,7 +383,9 @@ function serializeNodeCallback(node: MapNode, indent: string, lines: string[], d
     (child) => {
       const rendered: string[] = [];
       serializeNode(child, '', rendered, depth + 1, unit);
-      const root = rootUnder(rendered, written);
+      // A condition the callback returns its markup through stands where JavaScript is: an expression without the
+      // braces it prints in, a guard as the statements it prints as.
+      const root = rootUnder(markupIsMarkup(child) || isGuard(child) ? rendered : withoutBraces(rendered.join('\n')).split('\n'), written);
       written += root;
       return root;
     },
@@ -390,6 +395,34 @@ function serializeNodeCallback(node: MapNode, indent: string, lines: string[], d
       return dedented;
     },
   );
+  pushWritten(lines, indent, text);
+}
+
+function isGuard(child: ParserNode): boolean {
+  return child.kind === 'cond' && child.guard !== undefined;
+}
+
+// A condition written as an early return (CondNode.guard): `if (test) return then;` and `return else`, with the
+// person's code between the pieces as it was read. A side holding nothing returns `null`, as a ternary's does; with
+// no else (the else was switched off), the final return gives `null` too. The final `;` is the callback's own code.
+function serializeGuard(node: CondNode, guard: CondGuard, indent: string, lines: string[], depth: number, unit: string): void {
+  assert(depth <= LIMITS.treeDepthMax, 'serializeGuard: depth limit');
+  const value = (index: number): string => {
+    const kids = node.children[index]?.children ?? [];
+    if (kids.length === 0) {
+      return 'null';
+    }
+    const rendered: string[] = [];
+    for (const child of kids) {
+      serializeNode(child, '', rendered, depth + 2, unit);
+    }
+    const only = kids.length === 1 ? kids[0] : undefined;
+    // A value or a nested condition is JavaScript after `return`: written without its braces.
+    const text = only !== undefined && !markupIsMarkup(only) && !isGuard(only) ? withoutBraces(rendered.join('\n')) : rendered.join('\n');
+    // Several pieces of markup are one value only in a fragment.
+    return kids.length > 1 ? `<>${text}</>` : text;
+  };
+  const text = guard.open + node.test + guard.middle + value(0) + guard.gap + (node.op === '&&' ? 'null' : value(1));
   pushWritten(lines, indent, text);
 }
 

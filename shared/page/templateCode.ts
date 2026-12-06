@@ -176,12 +176,12 @@ function readUncached(source: string, host: TemplateCodeHost): TemplateCode | un
   const text = source.startsWith('{') && source.endsWith('}') ? `(${source.slice(1, -1)})` : source;
   assert(text.length === source.length, 'readTemplateCode: offsets are those of the source');
   const tree = templateParser.parse(text);
-  const body = host === 'loop' ? loopCallbackBody(tree.topNode, text) : firstFunctionBody(tree.topNode);
+  const body = host === 'expression' ? firstFunctionBody(tree.topNode) : loopCallbackBody(tree.topNode, text);
   if (body === undefined) {
     return undefined;
   }
   assert(body.name === 'Block', 'readTemplateCode: a function body with statements is a block');
-  return bodyCode(body, text);
+  return bodyCode(body, text, host);
 }
 
 // The outermost `.map(…)` or `.flatMap(…)` call's callback body, when it is a block. A nested loop is a loop
@@ -253,7 +253,7 @@ function blockBodyOf(node: SyntaxNode): SyntaxNode | undefined {
   return body?.name === 'Block' ? body : undefined;
 }
 
-function bodyCode(body: SyntaxNode, text: string): TemplateCode | undefined {
+function bodyCode(body: SyntaxNode, text: string, host: TemplateCodeHost): TemplateCode | undefined {
   const statements = statementsOf(body);
   if (statements === undefined) {
     return undefined;
@@ -262,13 +262,19 @@ function bodyCode(body: SyntaxNode, text: string): TemplateCode | undefined {
   if (markupAt <= 0) {
     return undefined; // No markup is not this row's to show, and markup first leaves no code before it.
   }
-  const leading = statements.slice(0, markupAt);
+  const guard = host === 'guarded-loop' ? guardAt(statements, markupAt) : undefined;
+  const codeEnd = guard ?? markupAt;
+  if (codeEnd <= 0) {
+    return undefined; // The guard is the body's first statement: no code stands before the condition.
+  }
+  const leading = statements.slice(0, codeEnd);
   const first = leading[0];
   const last = leading[leading.length - 1];
   assert(first !== undefined, 'bodyCode: the code has a first statement');
   assert(last !== undefined, 'bodyCode: the code has a last statement');
   const marked = statements[markupAt];
-  const around = markupAt !== statements.length - 1 || marked?.name !== 'ReturnStatement';
+  // A guard is the one condition the markup is returned through: the code is all before it.
+  const around = guard === undefined && (markupAt !== statements.length - 1 || marked?.name !== 'ReturnStatement');
   return {
     code: text.slice(first.from, last.to),
     from: first.from,
@@ -278,6 +284,20 @@ function bodyCode(body: SyntaxNode, text: string): TemplateCode | undefined {
     names: leading.some((statement) => recoveredFrom(statement, text)) ? [] : declaredNames(leading, text),
     shape: around ? 'around' : 'before',
   };
+}
+
+// Where a guarded callback's code ends: at the `if` of its early return, the statement before the last return, which
+// the parser read as a condition (electron/parse/astroMapSyntax.ts, guardCondition), when no markup stands before it.
+// Undefined when the body does not end that way: it is read as any loop's.
+function guardAt(statements: readonly SyntaxNode[], markupAt: number): number | undefined {
+  const at = statements.length - 2;
+  if (markupAt < at) {
+    return undefined;
+  }
+  if (statements[at]?.name !== 'IfStatement') {
+    return undefined;
+  }
+  return statements[at + 1]?.name === 'ReturnStatement' ? at : undefined;
 }
 
 function statementsOf(body: SyntaxNode): readonly SyntaxNode[] | undefined {

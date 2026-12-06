@@ -109,6 +109,26 @@ export interface CondNode {
   readonly op: '?' | '&&';
   readonly test: string;
   readonly children: readonly BranchNode[];
+  /**
+   * Present when the condition is written as an early return in a loop's callback, `if (!Block) return null;` then
+   * `return <Block />`: `then` is what the early return gives and `else` the return after it. Absent for an
+   * expression (`test ? … : …`, `test && …`), wherever it stands.
+   */
+  readonly guard?: CondGuard;
+}
+
+/**
+ * The person's code between the pieces of a guard (CondNode.guard), as written, so the statements are printed back
+ * as they were: `open` + test + `middle` + then + `gap` + else. Lines inside `gap` are indented relative to the line
+ * the `if` stands on.
+ */
+export interface CondGuard {
+  /** From the `if` to the test: `if (`. */
+  readonly open: string;
+  /** From the test to the early return's value: `) return `. */
+  readonly middle: string;
+  /** From the early return's value to the final one: `;\n\treturn `. */
+  readonly gap: string;
 }
 
 export interface BranchNode {

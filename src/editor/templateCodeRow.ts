@@ -46,7 +46,9 @@ export function templateCodeOf(node: EditorNode): TemplateCode | undefined {
     return undefined;
   }
   if (node.source !== undefined) {
-    return readTemplateCode(node.source, 'loop');
+    // An early return the parser read as a condition is that condition's row, not code before the markup.
+    const guarded = node.children.some((child) => child.kind === 'cond' && child.guard !== undefined);
+    return readTemplateCode(node.source, guarded ? 'guarded-loop' : 'loop');
   }
   // A loop made in this session, not yet read back from the file: its declarations are what it holds.
   if (node.body === undefined || node.body.length === 0) {

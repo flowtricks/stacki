@@ -95,7 +95,8 @@ test('the fixture page: each section is its component, the unknown type renders 
   const reply = read(FIXTURE);
   assert.equal(reply.tags.length, 1);
   const [tag] = reply.tags;
-  assert.equal(tag.path, '0.0.0', 'the tag is the loop’s only child, inside the layout');
+  // Layout › loop › `Block ? … : null` › its then branch › the tag: the condition the callback returns is a node.
+  assert.equal(tag.path, '0.0.0.0.0', 'the tag is the then branch of the condition the loop returns, inside the layout');
   assert.equal(tag.name, 'Block');
   assert.deepEqual(
     tag.candidates.map((ref) => ref.file),

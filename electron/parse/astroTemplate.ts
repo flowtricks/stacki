@@ -33,7 +33,7 @@ import {
 } from './astroParseState';
 import { isInlineRun } from './astroSerialize';
 import { scanTag } from './astroTag';
-import { readMapSyntax, type MapSyntax } from './astroMapSyntax';
+import { callbackParts, readMapSyntax, type CallbackCondition, type MapSyntax } from './astroMapSyntax';
 import { splitMapTail } from './astroMapTail';
 import { readFunctionSyntax, type FunctionHoleKind } from './astroFunctionSyntax';
 
@@ -107,28 +107,127 @@ function parseMapSimple(inner: string, syntax: MapSyntax, base: number | undefin
   }
 }
 
+// A callback whose body is code: the person's statements kept as parts, each piece of markup it returns a child. A
+// condition it returns its markup through (`return Block ? <Block /> : null;`, `if (!Block) return null; return
+// <Block />;`) is one child, the condition, with the markup in its branches, as a condition written in the template
+// is: the Navigator shows the test and both sides, an empty one included, instead of a tag with its test hidden in
+// the code around it. A condition that does not read as one (a branch that is neither markup nor a value) leaves the
+// callback read as before, root by root.
 function parseMapCallback(inner: string, syntax: MapSyntax, base: number | undefined): MapNode | undefined {
+  const conditional = syntax.conditions.length === 0 ? undefined : parseMapCallbackHoles(inner, syntax, base, syntax.conditions);
+  return conditional ?? parseMapCallbackHoles(inner, syntax, base, []);
+}
+
+function parseMapCallbackHoles(inner: string, syntax: MapSyntax, base: number | undefined, conditions: readonly CallbackCondition[]): MapNode | undefined {
+  // The roots inside a condition are its branches' business; the condition stands in their place.
+  const roots = syntax.markup.filter((root) => !conditions.some((condition) => condition.span.start <= root.start && root.end <= condition.span.end));
+  const holes = [...roots.map((span) => ({ span, condition: undefined })), ...conditions.map((condition) => ({ span: condition.span, condition }))].sort(
+    (left, right) => left.span.start - right.span.start,
+  );
   const children: ParserNode[] = [];
   const count = parseState.nodes;
   const previousBail = parseState.lastBail;
-  for (const span of syntax.markup) {
-    const parsed = parseTemplate(inner.slice(span.start, span.end), base === undefined ? undefined : base + span.start);
-    if (!parsed.clean || parsed.nodes.length !== 1) {
+  for (const hole of holes) {
+    const at = base === undefined ? undefined : base + hole.span.start;
+    const child = hole.condition === undefined ? callbackRoot(inner.slice(hole.span.start, hole.span.end), at) : callbackCondition(inner, hole.condition, base);
+    if (child === undefined) {
       parseState.nodes = count;
       parseState.lastBail = previousBail;
       return undefined;
     }
-    children.push(required(parsed.nodes[0], 'A callback markup root parsed as one node'));
+    children.push(child);
   }
-  assert(syntax.parts.length === children.length + 1, 'Callback code surrounds each markup root');
+  const parts =
+    conditions.length === 0
+      ? syntax.parts
+      : callbackParts(
+          inner,
+          syntax.bodyStart,
+          holes.map((hole) => hole.span),
+        );
+  assert(parts.length === children.length + 1, 'Callback code surrounds each markup root');
   return {
     id: makeId(),
     kind: 'map',
     head: normalizeHead(syntax.head),
     headSource: syntax.head,
-    bodyParts: syntax.parts,
+    bodyParts: parts,
     children,
   };
+}
+
+function callbackRoot(text: string, at: number | undefined): ParserNode | undefined {
+  const parsed = parseTemplate(text, at);
+  return parsed.clean && parsed.nodes.length === 1 ? parsed.nodes[0] : undefined;
+}
+
+// One condition a callback returns its markup through, as a condition node. `inner` is the loop's source the
+// condition's offsets are in, and `base` where that source starts in the file.
+function callbackCondition(inner: string, condition: CallbackCondition, base: number | undefined): CondNode | undefined {
+  const at = (offset: number): number | undefined => (base === undefined ? undefined : base + offset);
+  const text = inner.slice(condition.span.start, condition.span.end);
+  switch (condition.kind) {
+    case 'expression': {
+      // Read as the template expression it would be in braces, one character before the text, as a function's is.
+      const start = at(condition.span.start);
+      const node = tryParseCond(`{${text}}`, start === undefined ? undefined : start - 1);
+      if (node !== undefined && start !== undefined) {
+        node.start = start;
+        node.end = start + text.length;
+      }
+      return node;
+    }
+    case 'guard':
+      return guardNode(inner, condition, at);
+    default: {
+      const exhaustive: never = condition;
+      return exhaustive;
+    }
+  }
+}
+
+// `if (test) return early;` then `return final;` as a condition: `then` is the early value, `else` the final one,
+// each read as a ternary's side is (branchNodes), a value beside markup included. Its code between the pieces is
+// kept as written (CondNode.guard) so the statements print back as they were.
+function guardNode(inner: string, guard: Extract<CallbackCondition, { kind: 'guard' }>, at: (offset: number) => number | undefined): CondNode | undefined {
+  const earlyRaw = inner.slice(guard.early.start, guard.early.end);
+  const finalRaw = inner.slice(guard.final.start, guard.final.end);
+  let thenKids = branchNodes(earlyRaw, at(guard.early.start));
+  let elseKids = branchNodes(finalRaw, at(guard.final.start));
+  if (thenKids && !elseKids && branchIsMarkup(thenKids)) {
+    elseKids = exprBranch(finalRaw, at(guard.final.start));
+  } else if (elseKids && !thenKids && branchIsMarkup(elseKids)) {
+    thenKids = exprBranch(earlyRaw, at(guard.early.start));
+  }
+  if (!thenKids || !elseKids) {
+    return undefined;
+  }
+  if (!branchIsMarkup(thenKids) && !branchIsMarkup(elseKids)) {
+    return undefined; // Two values are code, not markup.
+  }
+  // The gap's later lines are written relative to the line the `if` stands on, as every node's continuation lines are.
+  const lineStart = inner.lastIndexOf('\n', guard.span.start - 1) + 1;
+  const ifIndent = (inner.slice(lineStart, guard.span.start).match(/^[ \t]*/) ?? [''])[0];
+  const gap = inner
+    .slice(guard.early.end, guard.final.start)
+    .split('\n')
+    .map((line, index) => (index > 0 && line.startsWith(ifIndent) ? line.slice(ifIndent.length) : line))
+    .join('\n');
+  const node: CondNode = {
+    id: makeId(),
+    kind: 'cond',
+    op: '?',
+    test: inner.slice(guard.test.start, guard.test.end),
+    guard: { open: inner.slice(guard.span.start, guard.test.start), middle: inner.slice(guard.test.end, guard.early.start), gap },
+    children: [makeBranch('then', thenKids, earlyRaw, at(guard.early.start)), makeBranch('else', elseKids, finalRaw, at(guard.final.start))],
+    source: inner.slice(guard.span.start, guard.span.end),
+  };
+  const start = at(guard.span.start);
+  if (start !== undefined) {
+    node.start = start;
+    node.end = start + (guard.span.end - guard.span.start);
+  }
+  return node;
 }
 
 // A map callback can return a conditional directly, with or without parens

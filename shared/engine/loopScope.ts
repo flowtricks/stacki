@@ -374,7 +374,9 @@ function testRegion(projection: ValidProjection, bytes: ByteString, node: Projec
   if (first === undefined) {
     return undefined;
   }
-  const region = toByteSpan(node.span.start + 1, first.span.start);
+  // In the template a condition is written in braces; one a function or a loop's callback returns is not.
+  const open = bytes[node.span.start] === 0x7b ? 1 : 0;
+  const region = toByteSpan(node.span.start + open, first.span.start);
   const text = textOf(bytes, region);
   const match = TEST_RE.exec(text);
   if (match === null) {

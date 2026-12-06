@@ -38,7 +38,9 @@ const PAGE = [
   '<ul class="plain">{items.map((item) => (<li>{item.title}</li>))}</ul>',
   '<div class="iife">{(() => { const total = items.length; return <p>{total}</p>; })()}</div>',
   '<div class="nested">{cond && (() => { const top = items.slice(0, 2); return <ol>{top.map((item) => { const t = item.title; return <li>{t}</li>; })}</ol>; })()}</div>',
-  '<ul class="early">{items.map((item) => { const t = item.title; if (t) { return <li>{t}</li>; } return <p>none</p>; })}</ul>',
+  // Code after the early return keeps the if in the code ("around"); an if right before the last return is a
+  // condition row of its own (test/electron/parse/mapCallbackConditions.test.ts).
+  '<ul class="early">{items.map((item) => { const t = item.title; if (t) { return <li>{t}</li>; } const none = "none"; return <p>{none}</p>; })}</ul>',
   '<ul class="typed">{items.map((item) => { const label: string = item.title; let tags: string[] = []; const n = 1; return <li>{label}</li>; })}</ul>',
   '<div class="opaque">{(() => { const n = 1; const el = <b>x</b>; return <i>{el}</i>; })()}</div>',
   '',

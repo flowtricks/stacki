@@ -19,6 +19,7 @@ import type {
   FunctionNode,
   LoopFragment,
   CondNode,
+  CondGuard,
   BranchNode,
   MarkdownNodeMetadata,
   AttrSpan,
@@ -53,6 +54,26 @@ export function parseFunctionParts(input: unknown, children: unknown): readonly 
     throw new Error('Function.parts: expected the expression’s closing brace last');
   }
   return parts;
+}
+
+/** A guard's code between its pieces (CondNode.guard): three strings, the code of one function body. Both wire
+ * readers use it. */
+export function parseCondGuard(input: unknown, where: string): CondGuard {
+  const record = asRecord(input, where);
+  const open = asString(record['open'], `${where}.open`, LIMITS.nodeValueCharsMax);
+  const middle = asString(record['middle'], `${where}.middle`, LIMITS.nodeValueCharsMax);
+  const gap = asString(record['gap'], `${where}.gap`, LIMITS.nodeValueCharsMax);
+  // The words that make the statements: a guard without them would print an expression where a statement stands.
+  if (!/^if\b/.test(open)) {
+    fail(where, 'a guard opens with its if');
+  }
+  if (!/\breturn\b/.test(middle)) {
+    fail(where, 'a guard returns early');
+  }
+  if (!/\breturn\b/.test(gap)) {
+    fail(where, 'a guard returns after its early return');
+  }
+  return { open, middle, gap };
 }
 
 function parseCodeParts(input: unknown, children: unknown, where: string): readonly string[] {
@@ -442,12 +463,14 @@ function parseCond(record: Record<string, unknown>, where: string, depth: number
       fail(where, 'cond children must be branch nodes');
     }
   }
+  const guard = record['guard'] === undefined ? {} : { guard: parseCondGuard(record['guard'], `${where}.guard`) };
   return {
     kind: 'cond',
     id: asNodeId(record['id'], `${where}.id`),
     op,
     test: asString(record['test'], `${where}.test`, LIMITS.attrCharsMax),
     children: branches as readonly BranchNode[],
+    ...guard,
   };
 }
 
