@@ -706,6 +706,14 @@ function collapse(text: string): string {
   return text.replace(/[\s\u00a0]+/g, ' ');
 }
 
+// A backslash Markdown would read as an escape: one followed by ASCII punctuation, or the last character of the text.
+const ESCAPABLE = /^[!-/:-@[-`{-~]$/;
+
+function doubleBackslashBefore(backslash: string, offset: number, whole: string): string {
+  const following = whole.charAt(offset + 1);
+  return following === '' || ESCAPABLE.test(following) ? '\\\\' : backslash;
+}
+
 // Text as Markdown reads it literally: every character that would format is escaped.
 function escapeText(text: string, options: { readonly mdx: boolean } = { mdx: false }): string {
   // MDX reads `{` as an expression and any `<` as a tag: typed text keeps both as text. Markdown reads `<` as a tag only
@@ -715,7 +723,7 @@ function escapeText(text: string, options: { readonly mdx: boolean } = { mdx: fa
   const escaped = text
     // CommonMark keeps a backslash literal unless punctuation follows it, so only those are doubled. One that ends the
     // text meets whatever is written next: bold's `**`, a link's `[` or `]`, a hard break.
-    .replace(/\\(?=[!-/:-@[-`{-~]|$)/g, '\\\\')
+    .replace(/\\/g, doubleBackslashBefore)
     .replace(/[*`[\]]/g, '\\$&')
     .replace(/~(?=~)/g, '\\~')
     .replace(tagOpen, '\\<')
