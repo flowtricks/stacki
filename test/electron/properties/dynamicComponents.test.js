@@ -52,7 +52,7 @@ export const blocks = { hero: Hero, section: Section, cta: Cta };
 
 // A project in a temporary folder: the shared components, then `files` over them.
 function project(files) {
-  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-dynamic-')));
+  const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-dynamic-')));
   for (const [relative, text] of Object.entries({ ...COMPONENTS, ...files })) {
     const file = path.join(root, relative);
     fs.mkdirSync(path.dirname(file), { recursive: true });

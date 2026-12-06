@@ -19,6 +19,14 @@ import { identifierMentionSource } from '../../shared/page/identifierMention';
 // the trailing /* stripped. Astro's own config is extended, not read: only the
 // project's aliases matter here, and those live in its own file.
 export function projectAliases(projectPath: string) {
+  return readAliasConfig(projectPath).aliases;
+}
+
+/**
+ * The aliases of the first config that declares a `paths` map, and whether one did. An empty map is still a
+ * declaration: it says the project has no aliases, which is not the same as saying nothing.
+ */
+function readAliasConfig(projectPath: string): { readonly declared: boolean; readonly aliases: ReturnType<typeof parseAliases> } {
   for (const name of ['tsconfig.json', 'jsconfig.json']) {
     const file = path.join(projectPath, name);
     if (!fs.existsSync(file)) {
@@ -34,13 +42,13 @@ export function projectAliases(projectPath: string) {
       const input: unknown = JSON.parse(raw);
       const aliases = toRecord(toRecord(input)?.['compilerOptions'])?.['paths'];
       if (aliases) {
-        return parseAliases(input);
+        return { declared: true, aliases: parseAliases(input) };
       }
     } catch {
       // A malformed config just means no aliases.
     }
   }
-  return [];
+  return { declared: false, aliases: [] };
 }
 
 export const SOURCE_EXTENSIONS = ['', '.ts', '.js', '.mjs', '.mts', '.tsx', '.jsx', '.json', '.astro'];
@@ -79,7 +87,8 @@ export function resolveImportPath(projectPath: string, fromFile: string, spec: s
   if (specifier.startsWith('.')) {
     return firstExisting(path.resolve(path.dirname(fromFile), specifier));
   }
-  for (const [prefix, targets] of projectAliases(projectPath)) {
+  const config = readAliasConfig(projectPath);
+  for (const [prefix, targets] of config.aliases) {
     if (!prefix || !specifier.startsWith(prefix)) {
       continue;
     }
@@ -92,12 +101,16 @@ export function resolveImportPath(projectPath: string, fromFile: string, spec: s
     }
   }
   // `@/` and `~/` are the source folder by convention, also when the alias lives in astro.config's Vite settings
-  // rather than in tsconfig `paths` (which this reads, above, and which wins when it says otherwise).
-  const conventional = /^[@~]\/(.+)$/.exec(specifier);
-  if (conventional?.[1] !== undefined) {
-    const found = firstExisting(path.join(projectPath, 'src', conventional[1]));
-    if (found) {
-      return found;
+  // rather than in a tsconfig `paths` map that names other aliases. An empty map says the project has no aliases at all,
+  // so the convention does not fill in there (the map, read above, wins).
+  if (config.aliases.length > 0 || !config.declared) {
+    const conventional = /^[@~]\/(.+)$/.exec(specifier);
+    const rest = conventional?.[1];
+    if (rest !== undefined) {
+      const found = firstExisting(path.join(projectPath, 'src', rest));
+      if (found) {
+        return found;
+      }
     }
   }
   if (specifier.startsWith('/')) {
