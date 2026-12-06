@@ -1,0 +1,10 @@
+---
+interface Props {
+  label: string;
+  href: string;
+}
+const { label, href } = Astro.props;
+---
+<div class="cta">
+  <a class="cta_link" href={href}>{label}</a>
+</div>

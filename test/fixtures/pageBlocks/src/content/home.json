@@ -1,0 +1,8 @@
+{
+  "sections": [
+    { "_type": "hero", "title": "Build pages from blocks", "subtitle": "Each section names its block.", "image": "/hero.svg" },
+    { "_type": "section", "heading": "Why blocks", "body": "Editors pick sections; developers build them once." },
+    { "_type": "cta", "label": "Get started", "href": "/start" },
+    { "_type": "gallery", "images": [] }
+  ]
+}

@@ -1,0 +1,12 @@
+---
+interface Props {
+  navOverlap?: boolean;
+}
+const { navOverlap = false } = Astro.props;
+---
+<html lang="en">
+  <head><meta charset="utf-8" /><title>Blocks</title></head>
+  <body class:list={['page', { 'nav-overlap': navOverlap }]}>
+    <slot />
+  </body>
+</html>

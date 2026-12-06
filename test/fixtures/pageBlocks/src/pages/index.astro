@@ -1,0 +1,11 @@
+---
+import Layout from "@/layouts/BaseLayout.astro";
+import { blocks } from "@/components/blocks";
+import home from "@/content/home.json";
+---
+<Layout navOverlap>
+	{home.sections.map(({ _type, ...props }) => {
+		const Block = blocks[_type as keyof typeof blocks];
+		return Block ? <Block {...(props as any)} /> : null;
+	})}
+</Layout>
