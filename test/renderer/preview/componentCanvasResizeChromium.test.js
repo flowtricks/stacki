@@ -7,7 +7,8 @@
 //
 // Method: run under the Electron binary, because only Chromium lays out the canvas and delivers real pointer events.
 // The page is built as the canvas page is: the real chrome styles and script (canvasChrome.ts) around three hugging
-// frames. The editor's messages are posted as the editor posts them: the selected frame's box, then the reach
+// frames, in a viewport emulated at the window's size whatever the screen. The editor's messages are posted as the
+// editor posts them: the selected frame's box, then the reach
 // (useDesktopComponentCanvas.ts resizeReach) naming the first two frames for the width. The probe presses the dragged
 // frame's right edge and moves the pointer in steps with real input events, reading every frame's width between the
 // steps (each read waits for an animation frame, never a fixed time), then lets go; a second drag ends with Escape.
@@ -58,7 +59,15 @@ app.whenReady().then(async () => {
   });
   try {
     await win.loadFile(path.join(DIRECTORY, 'host.html'));
+    // The OS clamps a window to its screen: Linux CI's 1280 px Xvfb screen left the second group's right edge (near
+    // x 2466) outside the page, so its drag pressed nothing, and Windows CI's 1024x768 screen also left the click at
+    // y 700 outside, so the select loop ran out its attempts and the probe its time (run 47647715230). The viewport is
+    // emulated at the window's size once the page is loaded (sent before the first load, the command never answers),
+    // and the result carries the size the page read, checked against it.
+    win.webContents.debugger.attach('1.3');
+    await win.webContents.debugger.sendCommand('Emulation.setDeviceMetricsOverride', { width: ${WINDOW.width}, height: ${WINDOW.height}, deviceScaleFactor: 0, mobile: false });
     const host = (code) => win.webContents.executeJavaScript(code);
+    const viewport = await host('({ width: innerWidth, height: innerHeight })');
     await host('new Promise((resolve) => { const frame = document.querySelector("iframe"); if (frame.contentDocument?.readyState === "complete") resolve(); else frame.addEventListener("load", () => resolve(), { once: true }); })');
     const run = (code) => win.webContents.mainFrame.frames[0].executeJavaScript(code);
     // What the frame tells the editor: the canvas's resize messages, and any move drag the preload starts.
@@ -130,7 +139,7 @@ app.whenReady().then(async () => {
     const groupEnded = await host('window.heard.filter((message) => message.phase === "end")');
     const groupFixed = await run('[...document.querySelectorAll("stacki-group")].find((group) => group.getAttribute("data-group") === "kind=b").hasAttribute("data-fixed-width")');
     const moves = await host('window.moves.length');
-    console.log('RESULT ' + JSON.stringify({ before, steps, heardBeforeUp, ended, settledWidths, again, cancelled, groupsBefore, groupSteps, groupEnded, groupFixed, moves, selects }));
+    console.log('RESULT ' + JSON.stringify({ before, steps, heardBeforeUp, ended, settledWidths, again, cancelled, groupsBefore, groupSteps, groupEnded, groupFixed, moves, selects, viewport }));
   } catch (error) {
     console.log('RESULT ' + JSON.stringify({ error: String((error && error.stack) || error) }));
   }
@@ -140,6 +149,9 @@ app.whenReady().then(async () => {
 
 function check(result) {
   const failures = [];
+  if (result.viewport.width !== WINDOW.width || result.viewport.height !== WINDOW.height) {
+    failures.push(`the page is ${result.viewport.width}x${result.viewport.height}, not the ${WINDOW.width}x${WINDOW.height} the drags are placed in`);
+  }
   const [dragged, follower, outside] = KEYS;
   const middle = result.steps[1];
   if (middle[dragged] <= result.before[dragged]) {

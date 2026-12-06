@@ -20,7 +20,8 @@
 // here and which records every change it is sent. Each scene is drawn in an offscreen window (a window that is only
 // hidden gets about one frame a second under Linux's Xvfb, and the probe's frame waits overran its 120 s kill on Linux
 // and Windows CI, run 47518432764) with a temporary profile at 260, 322 and 380px (the left panel's usual width, the
-// right panel's least and the panel the owner photographed), measured, and photographed into
+// right panel's least and the panel the owner photographed), in a viewport emulated at the window's size whatever the
+// screen, measured, and photographed into
 // node_modules/.stacki-test/robots-editor-chromium/ (and STACKI_ROBOTS_SHOTS, when set): every group collapsed and
 // opened, a hovered row (a real pointer move), a focused row (real key presses), a menu open, the presets, the add and
 // preview dialogs, a private file and an empty one. The app draws one theme today (dark), so
@@ -515,7 +516,7 @@ app.whenReady().then(async () => {
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const win = new BrowserWindow({ show: false, width: 1200, height: ${HEIGHT_PX}, useContentSize: true, webPreferences: { contextIsolation: false, backgroundThrottling: false, offscreen: true } });
   const host = (code) => win.webContents.executeJavaScript(code);
-  const output = { cases: [], error: undefined };
+  const output = { cases: [], viewport: undefined, error: undefined };
   const shoot = async (name, width, height = ${HEIGHT_PX}) => {
     const image = await capturePageRetrying(win.webContents, { x: 0, y: 0, width, height });
     fs.writeFileSync(path.join(DIRECTORY, name + '.png'), image.toPNG());
@@ -533,6 +534,13 @@ app.whenReady().then(async () => {
   };
   try {
     await win.loadURL('http://127.0.0.1:' + server.address().port + '/');
+    // The OS clamps a window to its screen, offscreen or not: Windows CI's 1024x768 screen leaves about 681 px of
+    // page, and the hovered row sits near y 750 in a ${HEIGHT_PX} px page, so the pointer moved outside the page and
+    // no row ever took :hover (run 47647715230). The viewport is emulated at the window's size once the page is loaded
+    // (sent before the first load, the command never answers), and the result carries the size the page read.
+    win.webContents.debugger.attach('1.3');
+    await win.webContents.debugger.sendCommand('Emulation.setDeviceMetricsOverride', { width: 1200, height: ${HEIGHT_PX}, deviceScaleFactor: 0, mobile: false });
+    output.viewport = await host('({ width: innerWidth, height: innerHeight })');
     for (const name of ${JSON.stringify(SCENARIOS)}) {
       for (const width of ${JSON.stringify(WIDTHS_PX)}) {
         await host('window.mount(' + JSON.stringify(name) + ', ' + width + ')');
@@ -551,7 +559,7 @@ app.whenReady().then(async () => {
           const point = await host('window.steps.rowPoint("crawler:Claude-User")');
           if (point !== undefined) {
             pointAt(point);
-            await host('window.steps.hovered("crawler:Claude-User")');
+            extra.hovered = await host('window.steps.hovered("crawler:Claude-User")');
             extra.hover = await host('window.steps.hoverFill("crawler:Claude-User")');
             await shoot(stem + '-hover', width);
             pointAt({ x: width + 200, y: 5 });
@@ -706,6 +714,11 @@ function check(output) {
     output.cases.length === SCENARIOS.length * WIDTHS_PX.length && output.cases.every((each) => each.drawn === true),
     output.cases.length,
   );
+  expect(
+    `the page is the window's 1200x${HEIGHT_PX}, whatever the screen`,
+    output.viewport?.width === 1200 && output.viewport.height === HEIGHT_PX,
+    output.viewport,
+  );
   for (const each of output.cases) {
     const { name, width, measured } = each;
     if (measured === undefined) {
@@ -849,6 +862,7 @@ function check(output) {
     if (name !== 'plain' && name !== 'long') {
       continue;
     }
+    expect(`${label}: the pointer reached the hovered row`, each.hovered === true, each.hovered);
     expect(
       `${label}: one fill on the hovered row, none added over its menu`,
       each.hover?.row !== 'rgba(0, 0, 0, 0)' && each.hover?.menu === 'rgba(0, 0, 0, 0)',
