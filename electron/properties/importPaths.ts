@@ -91,6 +91,15 @@ export function resolveImportPath(projectPath: string, fromFile: string, spec: s
       }
     }
   }
+  // `@/` and `~/` are the source folder by convention, also when the alias lives in astro.config's Vite settings
+  // rather than in tsconfig `paths` (which this reads, above, and which wins when it says otherwise).
+  const conventional = /^[@~]\/(.+)$/.exec(specifier);
+  if (conventional?.[1] !== undefined) {
+    const found = firstExisting(path.join(projectPath, 'src', conventional[1]));
+    if (found) {
+      return found;
+    }
+  }
   if (specifier.startsWith('/')) {
     return firstExisting(path.join(projectPath, specifier.slice(1)));
   }

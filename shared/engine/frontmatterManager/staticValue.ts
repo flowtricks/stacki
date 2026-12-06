@@ -5,9 +5,10 @@
 //
 // One shape is data even with code inside it: a list of records (`[{ icon: featureFocus, text: lorem.replace(…) }]`).
 // There a field's value that is not a literal is a cell of its own: a bare name is a `reference`, anything else an
-// `expression` kept as written. The Variables section draws the list as rows and only that cell as code, so one
-// expression never turns the whole list into code. Every other value reads exactly as it did: a record cell is
-// accepted only when the value is a list whose every item is an object (recordsModel.ts).
+// `expression` kept as written. The Variables section draws the list with the list prop editor (ListField.tsx), whose
+// Item dialog shows a name as a chip and code as code, so one expression never turns the whole list into code. Every
+// other value reads exactly as it did: a record cell is accepted only when the value is a list whose every item is an
+// object.
 import type { SyntaxNode } from '@lezer/common';
 import { assert } from '../../core/assert';
 import { FRONTMATTER_MANAGER_LIMITS } from './managerLimits';

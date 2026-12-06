@@ -220,6 +220,39 @@ test('Add item asks which kind, and each kind starts as itself', async () => {
   close();
 });
 
+// Owner report: `<Select options={["Designer", "Developer"]} />` opened each option in a rich text editor (a
+// Paragraph menu, bold, italic). Words beside a value object are one line of words, edited by the plain text field
+// that takes variable chips; only words beside images are prose.
+test('words in a list of words and value objects are a plain one-line field, never rich text', async () => {
+  const panel = mount(schemaOf('Select'), { options: expr('["Designer", "Developer", role]') });
+  await settle();
+  const all = rows('options');
+  assert.equal(all.length, 3);
+  click(all[0].querySelector('.list-field-text'));
+  const editor = document.querySelector('.list-item-editor');
+  assert.ok(editor, 'the Item dialog opens on the word');
+  assert.equal(editor.querySelector('.html-field, .inline-html-field') ?? undefined, undefined, 'no rich text editor for an option');
+  assert.equal(editor.querySelector('textarea') ?? undefined, undefined, 'one line, not a box of prose');
+  const input = editor.querySelector('input');
+  assert.ok(input, 'the plain text field');
+  assert.equal(input.value, 'Designer');
+  typeInto(input, 'Product designer');
+  assert.equal(lastWrite(panel).value.value, '["Product designer", "Developer", role]', 'written back as words, the code item kept');
+  close();
+  // A new word item is plain too.
+  click(field('options').querySelector('.list-field-add'));
+  click(menuRow('Text'));
+  const added = document.querySelector('.list-item-editor');
+  assert.equal(added.querySelector('.html-field') ?? undefined, undefined, 'a new option opens as a plain field');
+  close();
+  // Negative space: words beside images are still prose, edited as rich text.
+  mount(schemaOf('IntroInline'), { parts: expr('["One", { src: "/images/paw.svg", alt: "Paw" }]') });
+  await settle();
+  click(rows('parts')[0].querySelector('.list-field-text'));
+  assert.ok(document.querySelector('.list-item-editor .html-field'), 'words between pictures stay rich text');
+  close();
+});
+
 test('the Item dialog switches an item’s kind as one undoable step, starting it fresh', async () => {
   const panel = mount(schemaOf('IntroInline'), { parts: expr('["One", { src: "/images/paw.svg", alt: "Paw" }]') });
   await settle();

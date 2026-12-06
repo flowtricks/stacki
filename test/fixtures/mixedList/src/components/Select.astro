@@ -1,0 +1,14 @@
+---
+// A form's choices: each option is its words, or a value with the words shown for it.
+interface Props {
+  label: string;
+  options: (string | { value: string; label: string })[];
+}
+const { label, options } = Astro.props;
+---
+<fieldset>
+  <legend>{label}</legend>
+  <ul>
+    {options.map((option) => (typeof option === 'string' ? <li>{option}</li> : <li data-value={option.value}>{option.label}</li>))}
+  </ul>
+</fieldset>

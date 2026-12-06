@@ -66,18 +66,6 @@ export const messages = {
   'frontmatter.query.entry': '{collection} {entry}',
   'frontmatter.query.openInCms': 'Ouvrir dans le CMS',
   'frontmatter.query.tip': 'Stacki lit ceci pour une prop de la page et le retire quand plus rien ne l’utilise : il ne se modifie donc pas ici.',
-  'frontmatter.records.choose': 'Choisir un nom',
-  'frontmatter.records.emptyCode': '{name} a besoin de code. Écrivez une valeur ou choisissez un autre type.',
-  'frontmatter.records.family.component': 'Composants',
-  'frontmatter.records.family.file': 'Fichiers',
-  'frontmatter.records.family.image': 'Images', // same
-  'frontmatter.records.family.variable': 'Variables', // same
-  'frontmatter.records.invalidCode': 'Le code de {name} n’est pas une seule valeur complète : rien n’a donc été modifié.',
-  'frontmatter.records.kind.code': 'Code', // same
-  'frontmatter.records.kind.reference': 'Variable ou import',
-  'frontmatter.records.noNames': 'Cette page n’a encore aucune variable ni aucun import à choisir.',
-  'frontmatter.records.notANumber': '{name} a besoin d’un nombre.',
-  'frontmatter.records.stale': 'La liste a changé avant cette modification. Réessayez.',
   'frontmatter.remove': 'Supprimer',
   'frontmatter.rename': 'Renommer la variable',
   'frontmatter.renameLabel': 'Nouveau nom pour {name}',

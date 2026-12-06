@@ -83,7 +83,14 @@ function objectFrom(source: string, nesting: number): { fields: ItemField[] } | 
     const key = /^(['"`])(.*)\1$/.test(rawKey) ? rawKey.slice(1, -1) : rawKey;
     const first = rawKey.charAt(0);
     const keyQuote = first === '"' || first === "'" ? first : undefined;
-    if (!/^[A-Za-z_$][\w$]*$/.test(key)) {
+    // A plain key is a name; a quoted one may be any words (`"@type"`, as JSON-LD writes them).
+    if (keyQuote === undefined) {
+      if (!/^[A-Za-z_$][\w$]*$/.test(key)) {
+        return undefined;
+      }
+    } else if (key.includes(keyQuote)) {
+      return undefined;
+    } else if (key.includes('\\')) {
       return undefined;
     }
     // A yes/no field is a switch in the item's popup (listItemShape.ts), so
@@ -280,7 +287,8 @@ export function arrayItems(source: unknown, nesting = 0, mode: ItemMode = 'liter
     return undefined;
   }
   const items: Item[] = [];
-  for (const [i, part] of parts.entries()) {
+  for (const [i, written] of parts.entries()) {
+    const part = withoutLeadingComments(written);
     // A trailing comma leaves one empty part at the end, which is punctuation
     // rather than an item. An empty part anywhere else is a hole — `[a, , b]` —
     // and that is not a list of things.
@@ -297,6 +305,29 @@ export function arrayItems(source: unknown, nesting = 0, mode: ItemMode = 'liter
     items.push(item);
   }
   return items;
+}
+
+// An item's text without the comments written before it: `{ a: 1 }, // Second.` puts `// Second.` at the start of the
+// next item's part, and the item is still the object after it. The list is written back through the planner, which
+// changes only the items that changed, so the comment stays in the file where it was.
+function withoutLeadingComments(part: string): string {
+  let rest = part.trimStart();
+  // Each pass removes one comment, so a part holds at most as many passes as it has characters.
+  for (let pass = 0; pass <= part.length; pass++) {
+    if (rest.startsWith('//')) {
+      const end = rest.indexOf('\n');
+      rest = end < 0 ? '' : rest.slice(end + 1).trimStart();
+    } else if (rest.startsWith('/*')) {
+      const end = rest.indexOf('*/');
+      if (end < 0) {
+        return part;
+      }
+      rest = rest.slice(end + 2).trimStart();
+    } else {
+      return rest;
+    }
+  }
+  return rest;
 }
 
 /**
@@ -403,7 +434,14 @@ export function objectFields(source: unknown): ObjectRow[] | undefined {
     const key = /^(['"`])(.*)\1$/.test(rawKey) ? rawKey.slice(1, -1) : rawKey;
     const first = rawKey.charAt(0);
     const keyQuote = first === '"' || first === "'" ? first : undefined;
-    if (!/^[A-Za-z_$][\w$]*$/.test(key)) {
+    // A plain key is a name; a quoted one may be any words (`"@type"`, as JSON-LD writes them).
+    if (keyQuote === undefined) {
+      if (!/^[A-Za-z_$][\w$]*$/.test(key)) {
+        return undefined;
+      }
+    } else if (key.includes(keyQuote)) {
+      return undefined;
+    } else if (key.includes('\\')) {
       return undefined;
     }
     const raw = part.slice(colon + 1).trim();
@@ -454,10 +492,11 @@ export function objectText(fields: readonly ObjectRow[] | undefined): string {
 }
 
 // What a row calls an item. An object is named by the field a person would read
-// it by — its label, its name, its title — and falls back to its first text
-// field, then its first field, because a row with nothing written on it is a
-// row nobody can aim at.
-const NAMES = ['label', 'name', 'title', 'text', 'value'] as const;
+// it by — its label, its name, its title, its heading — written as words, then by
+// its first field of words, and only then by code (`text: lorem.replace(…)` is not
+// what a person calls the row "User focused" by), then its first field, because a
+// row with nothing written on it is a row nobody can aim at.
+const NAMES = ['label', 'name', 'title', 'heading', 'text', 'value'] as const;
 
 export function itemLabel(item: Item | undefined): string {
   if (!item) {
@@ -466,16 +505,20 @@ export function itemLabel(item: Item | undefined): string {
   if (!item.fields) {
     return String(item.text);
   }
-  for (const want of NAMES) {
-    const field = item.fields.find((candidate) => {
-      return candidate.key === want && String(candidate.text).trim();
-    });
-    if (field) {
-      return String(field.text);
+  const fields = item.fields;
+  const named = (written: 'words' | 'code'): ItemField | undefined => {
+    for (const want of NAMES) {
+      const field = fields.find(
+        (candidate) => candidate.key === want && String(candidate.text).trim() !== '' && (candidate.quote !== undefined) === (written === 'words'),
+      );
+      if (field !== undefined) {
+        return field;
+      }
     }
-  }
-  const words = item.fields.find((field) => field.quote !== undefined && String(field.text).trim());
-  return String((words ?? item.fields[0])?.text ?? '');
+    return undefined;
+  };
+  const words = named('words') ?? fields.find((field) => field.quote !== undefined && String(field.text).trim() !== '') ?? named('code') ?? fields[0];
+  return String(words?.text ?? '');
 }
 
 /**

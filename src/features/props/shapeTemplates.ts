@@ -1,6 +1,6 @@
 // Starter values for structured data whose documentation names a known format: a prop documented as
 // JSON-LD or schema.org structured data offers an Organization, a LocalBusiness and an FAQ page in its
-// shape menu, each with the keys search engines read, ready to fill in. A designer who has never
+// ⋯ menu while it is empty (Start from …), each with the keys search engines read, ready to fill in. A designer who has never
 // written JSON-LD gets the right `@context`, `@type` and field names without looking them up.
 
 import { assert } from '../../../shared/core/assert';

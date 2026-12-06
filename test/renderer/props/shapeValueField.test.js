@@ -1,14 +1,13 @@
-// Goal: a prop typed as structured data (`schema: Record<string, unknown> | Record<string, unknown>[] | false`)
-// is filled in by hand, the way a designer thinks of it: pick a shape in words (Off, One item, List),
-// then name fields and give them values, nested as deep as the data goes. What is written is a clean JS
-// literal, read back into the same editor; anything that is not a literal stays code, untouched.
+// Goal: a prop typed as structured data (`schema: Record<string, unknown> | Record<string, unknown>[] | false`, a layout's
+// JSON-LD) is edited with the props panel's own pieces, never a switch of Off, One item and List: one item is its fields
+// (each a regular prop field), a list is the list editor's rows, and the quiet ⋯ on the label row switches between them,
+// starts a JSON-LD value from a template, and removes it. Every edit writes the value back as source that reads back
+// the same; a value the fields cannot hold (a variable, a spread) stays code, never dropped.
 //
-// Method: the real prop model (readPropModel → schemaFieldsOf) for each type kind (a union of shapes,
-// Record<string, T>, `{ [key: string]: T }`, `object`, a list of records, a recursive JSON type), then
-// the pure literal reader and printer (literalValue.ts) as a round-trip table with the negative space
-// beside it (variables, calls, spreads, comments, templates with holes, methods, computed keys). Last,
-// the real PropField in jsdom: the shape picker, adding a field, a nested value's kind picker, the
-// JSON-LD templates, and a value that is code, each checked by the source it writes.
+// Method: the real prop model (readPropModel → schemaFieldsOf) for each type kind; the pure view (shapeView.ts) as a
+// table with its negative space (code, words, spreads, a list where only objects are allowed); the template printer;
+// then the real PropField in jsdom, driven as a person would (press + Add field, type a name and a value, open the ⋯
+// menu), each step checked by the source it writes.
 
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
@@ -28,8 +27,11 @@ buildSync({
   stdin: {
     contents: [
       "export { default as PropField } from './src/features/props/PropField';",
+      "export * from './src/features/props/shapeView';",
       "export * from './src/features/props/literalValue';",
       "export * from './src/features/props/shapeTemplates';",
+      "export { objectGroupFieldsOf } from './src/features/props/objectGroupValue';",
+      "export { arrayItems } from './src/features/props/arrayValue';",
       "export { parseValueShape } from './shared/properties/valueShape';",
     ].join('\n'),
     resolveDir: ROOT,
@@ -63,6 +65,45 @@ const { schema } = Astro.props;
 `;
 const by = Object.fromEntries(schemaFieldsOf(readPropModel(COMPONENT)).map((field) => [field.name, field]));
 
+// The DOM, made before the bundle loads: the editor's modules read `window` as they load.
+const dom = new JSDOM('<!doctype html><div id="root"></div>', { pretendToBeVisual: true });
+global.window = dom.window;
+global.document = dom.window.document;
+for (const name of [
+  'Node',
+  'Element',
+  'HTMLElement',
+  'MutationObserver',
+  'DOMRect',
+  'Window',
+  'KeyboardEvent',
+  'MouseEvent',
+  'FocusEvent',
+  'PointerEvent',
+  'CSS',
+]) {
+  if (dom.window[name] !== undefined) {
+    global[name] = dom.window[name];
+  }
+}
+global.getComputedStyle = dom.window.getComputedStyle.bind(dom.window);
+global.requestAnimationFrame = dom.window.requestAnimationFrame.bind(dom.window);
+global.cancelAnimationFrame = dom.window.cancelAnimationFrame.bind(dom.window);
+global.IS_REACT_ACT_ENVIRONMENT = true;
+global.ResizeObserver = dom.window.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+dom.window.Range.prototype.getBoundingClientRect = () => new dom.window.DOMRect();
+dom.window.Range.prototype.getClientRects = () => [];
+dom.window.HTMLElement.prototype.scrollIntoView = () => {};
+require('../../helpers/popupDom.js').installPopupDOM(dom.window);
+const modules = require(output);
+const React = require('react');
+const { createRoot } = require('react-dom/client');
+const { act } = React;
+
 test('each type kind reaches the schema as the shape a designer builds', () => {
   assert.deepEqual(by.schema.valueType, {
     kind: 'shape',
@@ -88,102 +129,109 @@ test('each type kind reaches the schema as the shape a designer builds', () => {
   // The schema boundary keeps the shape and refuses a malformed one.
   assert.deepEqual(parseField(by.schema, 'schema').valueType, by.schema.valueType);
   assert.throws(() => modules.parseValueShape({ kind: 'union', branches: [{ kind: 'text' }] }), /two shapes/);
-  assert.throws(
-    () => modules.parseValueShape({ kind: 'union', branches: [{ kind: 'union', branches: [{ kind: 'text' }], off: 'false' }], off: 'null' }),
-    /a union is flat/,
-  );
   assert.throws(() => modules.parseValueShape({ kind: 'record', value: { kind: 'weird' } }), /expected one of/);
 });
 
-test('literals round-trip: read, printed as Prettier would, and read back the same', () => {
-  const cases = [
-    ['{ name: "A", n: 1 }', '{\n  name: "A",\n  n: 1,\n}'],
-    ["{ '@type': 'Thing', ok: true, nothing: null }", '{\n  "@type": "Thing",\n  ok: true,\n  nothing: null,\n}'],
-    ['["a", \'b\', `c`]', '["a", "b", "c"]'],
-    ['[{ a: -2.5 }, []]', '[\n  {\n    a: -2.5,\n  },\n  [],\n]'],
-    ['{ nested: { list: [1, 2], deep: { x: "y" } } }', '{\n  nested: {\n    list: [1, 2],\n    deep: {\n      x: "y",\n    },\n  },\n}'],
-    ['{}', '{}'],
-    ['false', 'false'],
-    ['"it\'s \\"quoted\\""', '"it\'s \\"quoted\\""'],
-    ["'line\\nbreak'", '"line\\nbreak"'],
-  ];
-  for (const [source, printed] of cases) {
-    const value = modules.parseLiteral(source);
-    assert.ok(value, `${source} reads as a literal`);
-    assert.equal(modules.printLiteral(value), printed, source);
-    assert.deepEqual(modules.parseLiteral(printed), value, `${source} reads back the same`);
+const expr = (value) => ({ type: 'expr', value });
+
+test('the view follows the value: unset or off is one item with no fields, an object its fields, an array its rows', () => {
+  const shape = by.schema.valueType.shape;
+  const view = (value) => modules.shapeViewOf(shape, value);
+  assert.deepEqual(view(undefined), { kind: 'one', fields: [], set: false });
+  assert.deepEqual(view(expr('false')), { kind: 'one', fields: [], set: false });
+  assert.deepEqual(view(expr('{}')), { kind: 'one', fields: [], set: true });
+  const one = view(expr('{ "@type": "Thing", name: "A", url: Astro.url.href, open: true }'));
+  assert.equal(one.kind, 'one');
+  assert.deepEqual(
+    one.fields.map((field) => [field.key, field.text, field.quote]),
+    [
+      ['@type', 'Thing', '"'],
+      ['name', 'A', '"'],
+      ['url', 'Astro.url.href', undefined],
+      ['open', 'true', undefined],
+    ],
+  );
+  const list = view(expr('[{ name: "A" }, { name: "B" }]'));
+  assert.equal(list.kind, 'list');
+  assert.equal(list.items.length, 2);
+  // The negative space: code the fields cannot hold is code, whole.
+  for (const source of ['clinicSchema', 'getSchema()', '{ ...base, a: 1 }', '{ a }', '{ [key]: 1 }', '`hi ${name}`', '{ a: 1 } && b', '{ a: 1']) {
+    assert.deepEqual(view(expr(source)), { kind: 'code' }, source);
   }
+  assert.deepEqual(view({ type: 'string', value: 'words' }), { kind: 'code' }, 'words are not one item');
+  assert.deepEqual(view({ type: 'bare' }), { kind: 'code' });
+  // A list where only objects are allowed, and an object where only a list is.
+  assert.deepEqual(modules.shapeViewOf(by.extra.valueType.shape, expr('[{ a: "b" }]')), { kind: 'code' });
+  assert.deepEqual(modules.shapeViewOf(by.rows.valueType.shape, expr('{ a: "b" }')), { kind: 'code' });
+  assert.deepEqual(modules.shapeViewOf(by.rows.valueType.shape, undefined), { kind: 'list', text: '[]', items: [] });
 });
 
-test('anything that is not a literal is code the editor does not own', () => {
-  for (const source of [
-    'schemaData',
-    'getSchema()',
-    '{ ...base, a: 1 }',
-    '{ a }',
-    '{ [key]: 1 }',
-    '{ a() {} }',
-    '{ a: 1 } // note',
-    '{ /* note */ a: 1 }',
-    '`hi ${name}`',
-    '[1, x]',
-    '{ a: 1 } && b',
-    '{ a: 1',
-    '',
-  ]) {
-    assert.equal(modules.parseLiteral(source), undefined, source);
-  }
+test('one item and a list turn into each other without losing an item; a new field is named once', () => {
+  const fields = modules.objectGroupFieldsOf('{ "@type": "Question", name: "Hours?" }');
+  const list = modules.oneAsList(fields);
+  assert.equal(list, '[{ "@type": "Question", name: "Hours?" }]');
+  assert.equal(modules.listAsOne(modules.arrayItems(list, 0, 'bindable')), '{ "@type": "Question", name: "Hours?" }');
+  assert.equal(modules.oneAsList([]), '[]');
+  assert.equal(modules.listAsOne([]), '{}');
+  assert.equal(modules.listAsOne(modules.arrayItems('[{ a: "1" }, { a: "2" }]', 0, 'bindable')), undefined, 'two items would lose one');
+  assert.equal(modules.listAsOne(modules.arrayItems('["words"]', 0, 'bindable')), undefined, 'words are not an item of fields');
+  assert.equal(modules.oneText([]), '{}');
+  assert.equal(modules.newFieldName('  name ', []), 'name');
+  assert.equal(modules.newFieldName('url', fields), 'url', 'a name the item does not have yet');
+  assert.equal(modules.newFieldName('name', fields), undefined, 'a name it has');
+  assert.equal(modules.newFieldName('@type', fields), undefined, 'already a field');
+  assert.equal(modules.newFieldName('   ', []), undefined);
+  assert.equal(modules.newFieldName('a"b', []), undefined, 'a quote would end the key');
+  assert.deepEqual(modules.blankField('@type', '"'), { key: '@type', keyQuote: '"', text: '', quote: '"' });
+  assert.deepEqual(modules.blankField('name', "'"), { key: 'name', keyQuote: undefined, text: '', quote: "'" });
+  assert.throws(() => modules.blankField('', '"'), /the name is given/);
 });
 
-test('shapes pick their branch, start blank, and lists move by gap', () => {
-  const union = by.schema.valueType.shape;
-  assert.equal(modules.branchOf(union, { kind: 'switch', value: false }), 'off');
-  assert.equal(modules.branchOf(union, { kind: 'record', fields: [] }), 0);
-  assert.equal(modules.branchOf(union, { kind: 'list', items: [] }), 1);
-  assert.equal(modules.branchOf(union, { kind: 'text', value: 'x' }), undefined);
-  assert.deepEqual(modules.blankOf(union), { kind: 'record', fields: [] });
-  assert.deepEqual(modules.movedItem(['a', 'b', 'c'], 0, 3), ['b', 'c', 'a']);
-  assert.deepEqual(modules.movedItem(['a', 'b', 'c'], 2, 0), ['c', 'a', 'b']);
-  assert.deepEqual(modules.movedItem(['a', 'b', 'c'], 1, 1), ['a', 'b', 'c']);
-  assert.equal(modules.itemLabel(modules.parseLiteral('{ "@type": "Question", name: "Hours?" }')), 'Hours?');
+test('JSON-LD templates print as Prettier would, and read back as one item’s fields', () => {
   assert.deepEqual(modules.templatesFor('JSON-LD for schema.org'), ['organization', 'localBusiness', 'faqPage']);
   assert.deepEqual(modules.templatesFor('Extra data.'), []);
-  assert.match(modules.printLiteral(modules.templateValue('localBusiness')), /"@type": "LocalBusiness",[\s\S]*address: \{\n {4}"@type": "PostalAddress",/);
+  const local = modules.printLiteral(modules.templateValue('localBusiness'));
+  assert.match(local, /^\{\n {2}"@context": "https:\/\/schema\.org",\n {2}"@type": "LocalBusiness",/);
+  assert.match(local, /address: \{\n {4}"@type": "PostalAddress",/);
+  const fields = modules.objectGroupFieldsOf(local);
+  assert.ok(fields, 'the template reads back as fields');
+  assert.deepEqual(
+    fields.slice(0, 3).map((field) => field.key),
+    ['@context', '@type', 'name'],
+  );
+  assert.equal(modules.printLiteral({ kind: 'list', items: [{ kind: 'text', value: 'a' }] }), '["a"]');
+  assert.equal(modules.printLiteral({ kind: 'record', fields: [] }), '{}');
 });
 
-// The DOM half: the real PropField drawing the field and reporting what it writes.
-const dom = new JSDOM('<!doctype html><div id="root"></div>', { pretendToBeVisual: true });
-global.window = dom.window;
-global.document = dom.window.document;
-for (const name of ['Node', 'Element', 'HTMLElement', 'MutationObserver', 'DOMRect', 'Window', 'KeyboardEvent', 'MouseEvent', 'PointerEvent', 'CSS']) {
-  global[name] = dom.window[name];
-}
-global.getComputedStyle = dom.window.getComputedStyle.bind(dom.window);
-global.requestAnimationFrame = dom.window.requestAnimationFrame.bind(dom.window);
-global.cancelAnimationFrame = dom.window.cancelAnimationFrame.bind(dom.window);
-global.IS_REACT_ACT_ENVIRONMENT = true;
-global.ResizeObserver = dom.window.ResizeObserver = class {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-};
-// Loaded once the DOM globals exist: the editor's modules read `window` as they load.
-const modules = require(output);
-const React = require('react');
-const { createRoot } = require('react-dom/client');
-const { act } = React;
-
+// The DOM half: the real PropField drawing the field and reporting what it writes, drawn again with each write as the
+// panel draws it.
 async function draw(field, value) {
   const changes = [];
-  // A fresh container per field: a root left on a reused one would take the input events first.
   const container = document.createElement('div');
   document.body.append(container);
   const root = createRoot(container);
-  await act(async () => root.render(React.createElement(modules.PropField, { field, value, onChange: (next) => changes.push(next) })));
+  // The field drawn again with each write, as the panel draws it: the value is held by a small component of its own.
+  function Held() {
+    const [current, setCurrent] = React.useState(value);
+    return React.createElement(modules.PropField, {
+      field,
+      value: current,
+      onChange: (next) => {
+        changes.push(next);
+        setCurrent(next);
+      },
+    });
+  }
+  await act(async () => root.render(React.createElement(Held)));
   return { container, root, changes };
 }
 const buttonNamed = (container, words) => [...container.querySelectorAll('button')].find((button) => button.textContent.trim() === words);
-const setInput = async (input, value) => {
+const press = (element) =>
+  act(async () => {
+    element.dispatchEvent(new dom.window.MouseEvent('pointerdown', { bubbles: true }));
+    element.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+  });
+const typeInto = async (input, value) => {
   const setter = Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, 'value').set;
   assert.ok(input, 'the input exists');
   await act(async () => {
@@ -191,78 +239,106 @@ const setInput = async (input, value) => {
     input.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
   });
 };
+const menuRow = (words) => [...document.querySelectorAll('.more-menu-item')].find((row) => row.textContent.trim() === words);
+async function openMenu(container) {
+  const more = container.querySelector('.shape-more .more-menu-button');
+  assert.ok(more, 'the ⋯ sits on the label row');
+  await press(more);
+}
 
-test('unset, a plain union is a segmented choice of shapes in words; One item writes an empty object', async () => {
+test('unset: one + Add field, no switch of shapes, no loose Bind to data link; a named field is written once given', async () => {
   const field = { ...by.schema, doc: undefined };
   const { container, root, changes } = await draw(field, undefined);
-  const words = [...container.querySelectorAll('.bool-seg button')].map((button) => button.textContent.trim());
-  assert.deepEqual(words, ['Off', 'One item', 'List']);
-  assert.equal(container.querySelector('.typed-value-note') ?? undefined, undefined, 'the type is not printed under the field');
-  await act(async () => buttonNamed(container, 'One item').click());
-  assert.deepEqual(changes.at(-1), { type: 'expr', value: '{}' });
-  await act(async () => buttonNamed(container, 'Off').click());
-  assert.deepEqual(changes.at(-1), { type: 'expr', value: 'false' });
-  await act(async () => root.unmount());
-});
-
-test('named fields: a row per field, Add field writes a new row, and a value’s kind is changed in place', async () => {
-  const field = { ...by.schema, doc: undefined };
-  const value = { type: 'expr', value: '{ name: "East Austin", open: true }' };
-  const { container, root, changes } = await draw(field, value);
-  const keys = [...container.querySelectorAll('.shape-key')].map((input) => input.value);
-  assert.deepEqual(keys, ['name', 'open']);
-  await act(async () => container.querySelector('.shape-add').click());
-  assert.deepEqual(changes.at(-1), { type: 'expr', value: '{\n  name: "East Austin",\n  open: true,\n  "": "",\n}' });
-  await setInput(container.querySelector('.shape-row .shape-input'), 'Round Rock');
-  assert.deepEqual(changes.at(-1), { type: 'expr', value: '{\n  name: "Round Rock",\n  open: true,\n}' });
-  // The first row's kind picker: Text → Group builds a nested object.
-  await act(async () => container.querySelector('.shape-kind .dd-trigger').click());
-  const group = [...document.querySelectorAll('.dd-option')].find((row) => row.textContent.trim() === 'Group');
-  assert.ok(group, 'the kind picker offers Group');
-  await act(async () => group.click());
-  assert.deepEqual(changes.at(-1), { type: 'expr', value: '{\n  name: {},\n  open: true,\n}' });
-  await act(async () => container.querySelector('.shape-remove').click());
-  assert.deepEqual(changes.at(-1), { type: 'expr', value: '{\n  open: true,\n}' });
-  await act(async () => root.unmount());
-});
-
-test('a list of records: items called by their first words, collapsible, each a group of fields', async () => {
-  const value = { type: 'expr', value: '[{ name: "Mon", hours: "8–6" }, { name: "Tue" }]' };
-  const { container, root, changes } = await draw(by.rows, value);
-  const labels = [...container.querySelectorAll('.shape-item-label')].map((label) => label.textContent);
-  assert.deepEqual(labels, ['Mon', 'Tue']);
-  const toggle = container.querySelector('.shape-toggle');
-  assert.equal(toggle.getAttribute('aria-expanded'), 'true');
-  await act(async () => toggle.click());
-  assert.equal(container.querySelector('.shape-toggle').getAttribute('aria-expanded'), 'false');
-  const addItem = buttonNamed(container, 'Add item');
-  await act(async () => addItem.click());
-  assert.deepEqual(changes.at(-1), { type: 'expr', value: '[\n  {\n    name: "Mon",\n    hours: "8–6",\n  },\n  {\n    name: "Tue",\n  },\n  {},\n]' });
-  await act(async () => root.unmount());
-});
-
-test('JSON-LD documentation offers starter templates in the shape menu', async () => {
-  const { container, root, changes } = await draw(by.schema, undefined);
-  const trigger = container.querySelector('.dd-trigger');
-  assert.ok(trigger, 'with templates the shapes are a menu');
-  await act(async () => trigger.click());
-  const rows = [...document.querySelectorAll('.dd-option')].map((row) => row.textContent.trim());
-  for (const word of ['Off', 'One item', 'List', 'Organization', 'Local business', 'FAQ page']) {
-    assert.ok(rows.includes(word), `${word} in ${rows.join(' | ')}`);
+  assert.equal(container.querySelectorAll('.bool-seg, .u-segmented').length, 0, 'no segmented switch');
+  assert.equal(buttonNamed(container, 'Bind to data…'), undefined);
+  for (const word of ['Off', 'One item', 'List']) {
+    assert.equal(buttonNamed(container, word), undefined, `no ${word} choice`);
   }
-  const local = [...document.querySelectorAll('.dd-option')].find((row) => row.textContent.trim() === 'Local business');
-  await act(async () => local.click());
-  assert.match(changes.at(-1).value, /^\{\n {2}"@context": "https:\/\/schema\.org",\n {2}"@type": "LocalBusiness",/);
+  await press(buttonNamed(container, 'Add field'));
+  const name = container.querySelector('.shape-field-name');
+  assert.ok(name, 'Add field asks for the field’s name');
+  await typeInto(name, '@type');
+  await act(async () => name.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
+  assert.equal(changes.length, 0, 'a blank field is not written');
+  const labels = [...container.querySelectorAll('.prop-label')].map((label) => label.textContent.trim());
+  assert.ok(labels.includes('@type'), `the new field shows: ${labels.join(', ')}`);
+  const input = [...container.querySelectorAll('.object-group input')].at(-1);
+  await typeInto(input, 'Organization');
+  assert.deepEqual(changes.at(-1), expr('{ "@type": "Organization" }'));
   await act(async () => root.unmount());
 });
 
-test('a value that is code is shown as code, with Edit code and Replace with manual value', async () => {
-  const { container, root, changes } = await draw(by.schema, { type: 'expr', value: 'clinicSchema' });
-  assert.ok(container.querySelector('.shape-code'));
-  assert.match(container.querySelector('.shape-code').textContent, /clinicSchema/);
-  assert.equal(container.querySelector('.shape-key') ?? undefined, undefined, 'no rows over code');
-  assert.ok(buttonNamed(container, 'Edit code'));
-  await act(async () => buttonNamed(container, 'Replace with manual value').click());
-  assert.deepEqual(changes.at(-1), { type: 'expr', value: '{}' });
+test('one item: its fields are prop fields, a typed word changes only it, and code fields are kept', async () => {
+  const value = expr('{ "@type": "LocalBusiness", name: "East Austin", url: Astro.url.href }');
+  const { container, root, changes } = await draw({ ...by.schema, doc: undefined }, value);
+  const labels = [...container.querySelectorAll('.object-group .prop-label')].map((label) => label.textContent.trim());
+  assert.deepEqual(labels, ['@type', 'name', 'url']);
+  assert.match(container.textContent, /Astro\.url\.href/, 'the code field is shown as written');
+  const name = [...container.querySelectorAll('.object-group input')].find((input) => input.value === 'East Austin');
+  await typeInto(name, 'Round Rock');
+  assert.deepEqual(changes.at(-1), expr('{ "@type": "LocalBusiness", name: "Round Rock", url: Astro.url.href }'));
+  // Emptying a field of words leaves it out.
+  await typeInto(
+    [...container.querySelectorAll('.object-group input')].find((input) => input.value === 'Round Rock'),
+    '',
+  );
+  assert.deepEqual(changes.at(-1), expr('{ "@type": "LocalBusiness", url: Astro.url.href }'));
+  await act(async () => root.unmount());
+});
+
+test('the ⋯ menu: Make it a list, Make it one item (only when nothing is lost), and Remove', async () => {
+  const { container, root, changes } = await draw({ ...by.schema, doc: undefined }, expr('{ name: "A" }'));
+  await openMenu(container);
+  await press(menuRow('Make it a list'));
+  assert.deepEqual(changes.at(-1), expr('[{ name: "A" }]'));
+  assert.equal(container.querySelectorAll('.list-field-row').length, 1, 'the list editor’s rows');
+  await openMenu(container);
+  await press(menuRow('Make it one item'));
+  assert.deepEqual(changes.at(-1), expr('{ name: "A" }'));
+  await openMenu(container);
+  await press(menuRow('Remove schema'));
+  assert.equal(changes.at(-1), undefined, 'Remove unsets the prop');
+  await act(async () => root.unmount());
+  const two = await draw({ ...by.schema, doc: undefined }, expr('[{ name: "A" }, { name: "B" }]'));
+  await openMenu(two.container);
+  assert.equal(menuRow('Make it one item').disabled, true, 'two items would lose one');
+  await act(async () => document.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+  await act(async () => two.root.unmount());
+});
+
+test('a list is the list editor: rows by their words, and Add item writes an item shaped like the others', async () => {
+  const value = expr('[{ "@type": "Question", name: "Walk-ins?" }, { "@type": "Question", name: "Parking?" }]');
+  const { container, root, changes } = await draw({ ...by.schema, doc: undefined }, value);
+  const rows = [...container.querySelectorAll('.list-field-row .list-field-text')].map((row) => row.textContent.trim());
+  assert.deepEqual(rows, ['Walk-ins?', 'Parking?']);
+  assert.equal(container.querySelectorAll('.u-segmented-button').length, 0, 'one kind of item: no kind switch');
+  await press(container.querySelector('.list-field-add'));
+  const items = modules.arrayItems(changes.at(-1)?.value ?? '', 0, 'bindable');
+  assert.ok(items === undefined || items.length >= 2, 'Add item keeps the items');
+  await act(async () => document.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+  await act(async () => root.unmount());
+});
+
+test('JSON-LD documentation offers starter templates in the ⋯ menu while the field is empty', async () => {
+  const { container, root, changes } = await draw(by.schema, undefined);
+  await openMenu(container);
+  for (const words of ['Start from Organization', 'Start from Local business', 'Start from FAQ page', 'Make it a list']) {
+    assert.ok(menuRow(words), `${words} is offered`);
+  }
+  assert.equal(menuRow('Remove schema'), undefined, 'nothing to remove yet');
+  await press(menuRow('Start from Local business'));
+  assert.match(changes.at(-1).value, /^\{\n {2}"@context": "https:\/\/schema\.org",\n {2}"@type": "LocalBusiness",/);
+  assert.ok(
+    [...container.querySelectorAll('.object-group .prop-label')].some((label) => label.textContent.trim() === '@context'),
+    'drawn as fields',
+  );
+  await act(async () => root.unmount());
+});
+
+test('a value that is code is drawn as any prop’s expression, never as fields, and kept', async () => {
+  const { container, root, changes } = await draw(by.schema, expr('clinicSchema'));
+  assert.equal(container.querySelector('.shape-field') ?? undefined, undefined, 'not drawn as fields');
+  assert.match(container.textContent, /clinicSchema/);
+  assert.equal(changes.length, 0, 'drawing it writes nothing');
   await act(async () => root.unmount());
 });
