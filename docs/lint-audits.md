@@ -10,7 +10,9 @@ in its own tooling, so a project built outside Stacki keeps its audits and desig
 | Lighthouse CI | Speed, accessibility, SEO and best-practice assertions on built pages | `lhci autorun`, `.lighthouseci/assertion-results.json` and the reports beside it |
 
 The Audits panel and Settings → Audits show and manage them (below, "In the panel" and "In Settings"). Stacki's
-built-in checks and `.stacki/audits.json` custom audits are unchanged and shown beside these. Studio (hosted) has no Audits panel: Desktop only.
+built-in checks are unchanged and shown beside these. These audits replace the regular-expression custom audits an older
+Stacki kept in `.stacki/audits.json`: a file that still holds them keeps them as written, nothing runs them, and the panel
+says so once (docs/audits.md). Studio (hosted) has no Audits panel: Desktop only.
 
 Code: contract `shared/properties/lintAudits/`, channels `shared/ipc/lintAuditsChannels.ts`, main
 `electron/project/lintAudits/`, config text edits `electron/properties/lintAudits/lintConfigText.ts`, handlers
@@ -227,8 +229,8 @@ practices → star, CSS → variable, code → braces.
 | braces | script, js, javascript, eval, console, debugger, alert, unused, directive, selector, nesting, vendor, prefix, duplicate, property, properties, code, third |
 | star | quality, practice, "best practices" |
 
-Every recommended audit resolves by a word (a test holds this). The icons are the panel's existing set (the same as
-custom audits); no new audit icon was added. The severity tags' Error icon, exclamation-circle, was added to the
+Every recommended audit resolves by a word (a test holds this). The icons are the panel's existing set
+(`LINT_AUDIT_ICON_COMPONENTS`, src/features/audits/AuditIcons.tsx); no new audit icon was added. The severity tags' Error icon, exclamation-circle, was added to the
 Central set from its Figma file (component set 13649:26254); Warning uses the existing warning triangle.
 
 ## Recommended audits

@@ -16,7 +16,6 @@ with its tool; Settings → Audits has a tab per tool. docs/lint-audits.md ("In 
 | Rendered | Each route as the dev server serves it, while it runs | `shared/page/auditRendered.ts` |
 | Site | Config, `public/`, constants: sitemap, robots, favicon, 404, analytics, social image | `shared/page/auditSite.ts` |
 | Measured | Speed, on demand, in a hidden window against the dev server | `shared/page/auditPerformance.ts` |
-| Custom | The project's own audits (`customAudits` in `.stacki/audits.json`) | `shared/page/auditCustom.ts` |
 
 ## Checks
 
@@ -75,20 +74,25 @@ Each unit switch's description says what it does as it is set now ("On: …" or 
 ## Adding and turning off audits (the panel)
 
 - **Add audit**: a secondary fill button at the end of the list (not the blue primary; adding is offered, not the panel's main
-  action). It opens the same starts as the custom audit dialog's Add menu (Blank, then each preset) and opens the editor on
-  the one picked. The header ⋯ keeps **Add custom audit…** and **Custom audits…**. Code: `src/features/audits/AddAuditButton.tsx`.
-- **Turn off**: every rule's ⋯ offers it (a built-in rule whose ⋯ holds nothing else shows it on hover and keyboard focus, so
-  the count keeps the row's end). The row slides out (at once under reduced motion), one write sets `checks.<id>.enabled:
-  false` or the custom audit's `enabled: false`, and a toast offers Undo.
-- **Only active audits list**: a turned-off check's or custom audit's findings leave the list and the header count at once,
-  before the next run (`src/features/audits/auditSwitches.ts` `activeFindings`).
+  action), shown while the project's own tools have a recommended audit to add. It opens their recommended audits
+  (docs/lint-audits.md); the header ⋯ offers the same as **Recommended audits…**. Code: `src/features/audits/AddAuditButton.tsx`.
+- **Turn off**: every rule's ⋯ offers it (a rule whose ⋯ holds nothing else shows it on hover and keyboard focus, so the count
+  keeps the row's end). The row slides out (at once under reduced motion), one write sets `checks.<id>.enabled: false`, and a
+  toast offers Undo.
+- **Only active audits list**: a turned-off check's findings leave the list and the header count at once, before the next run
+  (`src/features/audits/auditSwitches.ts` `activeFindings`).
 - **Turned off (N)**: a collapsed group at the bottom of the list, hidden when nothing is off. Its disclosure is a button with
   `aria-expanded`, `aria-controls` and the count in its name; open or closed is remembered per project (local storage, like the
-  category). Each row has the audit's switch to turn it back on (one write, then a re-audit). A custom audit's row keeps its ⋯:
-  edit, duplicate, delete after the app's confirmation. A built-in audit cannot be deleted; its **Built-in** tag's tooltip says
-  why. Code: `src/features/audits/TurnedOffGroup.tsx`.
+  category). Each row has the check's switch to turn it back on (one write, then a re-audit). Code:
+  `src/features/audits/TurnedOffGroup.tsx`.
 
-- **Add audit**'s menu starts with **Recommended audits…** when the project's own tools have recommended audits it can add.
+## Custom audits (retired)
+
+An older Stacki let a project write its own regular-expression audits under `customAudits` in `.stacki/audits.json`, with an
+editor in the panel and `stacki audits` commands. They are gone: the project's own ESLint, Stylelint and Lighthouse CI audits
+replace them (docs/lint-audits.md). A file that still holds the field is not changed or deleted: it reads as before, every
+save writes the field back exactly as it was, and nothing runs it. The Audits panel and Settings → Audits say so once per
+project per session, as an info toast (`src/features/audits/retiredCustomAudits.ts`).
 
 ## When results refresh
 
@@ -98,7 +102,7 @@ Each unit switch's description says what it does as it is set now ("On: …" or 
 - when the open page saves, and on undo or redo (its checksum moves), using the editor's unsaved text for the open file;
 - when files change on disk (only the named files are read again);
 - when a setting changes in Settings or from the panel, on Re-audit, and after a fix (all reads are dropped);
-- every run reads `.stacki/audits.json` again, so a change made outside Stacki (`stacki audits`, a pull) applies.
+- every run reads `.stacki/audits.json` again, so a change made outside Stacki (`stacki config set`, a pull) applies.
 
 Measured speed findings are kept until the next measurement; the check switches and priorities apply to them when they are
 read, so turning a speed check off hides its findings at once.
