@@ -355,7 +355,6 @@ export const RECOMMENDED_AUDITS: readonly RecommendedAudit[] = [
     ['stylelint-declaration-strict-value'],
   ),
   stylelint(
-  stylelint(
     'no-px-outside-variables',
     'unit-disallowed-list',
     'warning',
