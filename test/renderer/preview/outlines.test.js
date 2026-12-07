@@ -314,6 +314,8 @@ const stacked = (layers, opacity = 0.14) => 1 - (1 - opacity) ** layers;
   global.Node = window.Node;
   global.MouseEvent = window.MouseEvent;
   global.requestAnimationFrame = window.requestAnimationFrame.bind(window);
+  // The guide's per-frame measurement calls the bare global; a frame that fires late must find it, or the run ends in a ReferenceError.
+  global.getComputedStyle = window.getComputedStyle.bind(window);
 
   const sent = [];
   window.parent = { postMessage: (message) => sent.push(message) };

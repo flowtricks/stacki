@@ -301,7 +301,15 @@ async function changedFileIsReadAgain(context: TestContext, watching: ProjectWat
     pollIntervalMs: 25,
   });
   assert.equal(errors.length, 1);
-  assert.equal(project.labels(PAGE, '<Lat‸')[0], 'Late');
+  // The watch can report the two files in separate events, so the added file is awaited on its own, not assumed with the first.
+  const added = await waitFor({
+    what: 'the added component to be offered',
+    read: () => project.labels(PAGE, '<Lat‸')[0],
+    until: (label) => label === 'Late',
+    pollCountMax: 600,
+    pollIntervalMs: 25,
+  });
+  assert.equal(added, 'Late');
 }
 
 // The walking index alone, on a fake clock: once the interval passes, the next question's takeChanges reports

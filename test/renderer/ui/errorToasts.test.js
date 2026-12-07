@@ -9,6 +9,7 @@ const esbuild = require('esbuild');
 const { JSDOM } = require('jsdom');
 const { repoPath } = require('../../helpers/sources');
 const { installPopupDOM } = require('../../helpers/popupDom');
+const { waitFor } = require('../../helpers/waitFor.js');
 
 test('errors are toasts only, including within modal forms and during recovery', async () => {
   const directory = repoPath('node_modules/.stacki-test/error-toasts');
@@ -97,7 +98,9 @@ test('errors are toasts only, including within modal forms and during recovery',
     const dialog = document.querySelector('dialog');
     assert.ok(dialog.open);
     assert.equal(document.querySelector('.tested-panel').textContent, '', 'No inline error');
-    assert.ok(dialog.querySelector('.toast.error'), 'Native modal owns the visible toast');
+    // The toast moves into the open dialog from a MutationObserver callback, which jsdom runs as its own task: under load it can run
+    // after the render's act() returns, so the state is awaited instead of asserted at once.
+    await waitFor({ what: 'the toast to move into the open dialog', read: () => dialog.querySelector('.toast.error'), until: Boolean });
     const id = dialog.querySelector('.toast-slot').dataset.toastId;
     await render({ message: 'Could not save the name', modal: true, version: 2 });
     assert.equal(dialog.querySelector('.toast-slot').dataset.toastId, id, 'No rerender spam');
