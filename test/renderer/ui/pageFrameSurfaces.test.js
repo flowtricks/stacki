@@ -54,7 +54,6 @@ const SURFACES = {
     proof: { 'studio/src/features/preview/InteractivePreview.tsx': /<PreviewModeStage / },
   },
   'src/app/designMode/DesignFrameDocument.tsx': { frames: 1, treatment: 'copy' },
-  'src/features/audits/renderedDom.ts': { frames: 1, treatment: 'copy' },
   'src/features/palette/InsertPreview.tsx': { frames: 1, treatment: 'still' },
   'src/features/palette/ComponentPreviewPopup.tsx': { frames: 1, treatment: 'still' },
   'src/features/palette/snapshotProducer.ts': { frames: 1, treatment: 'still' },

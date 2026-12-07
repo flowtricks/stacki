@@ -498,13 +498,15 @@ test('the write primitives, the actor disk and the host each have one owner', ()
   assert.deepEqual(users(/\bwriteFileAtomic\b/), []);
 });
 
-// The three generated-loader templates are the text of files Stacki writes into a person's own site (src/loaders/).
+// The generated-loader templates are the text of files Stacki writes into a person's own site (src/loaders/).
 // They run in that site's build, not in the app, and read the saved copy with one read function. Each entry names
 // the only function it may import from node:fs, so a write API can never slip in behind the exemption.
 const LOADER_TEMPLATES: Readonly<Record<string, string>> = {
   'shared/properties/cmsSources/rest/restLoaderSource.ts': 'readFile',
   'shared/properties/cmsSources/sheet/sheetLoaderSource.ts': 'readFileSync',
   'shared/properties/generated/feedLoaderSource.ts': 'readFile',
+  // The ESLint loader Stacki writes beside a site's own config (eslint.stacki.mjs) reads eslint.stacki.json.
+  'shared/properties/lintAudits/lintRulePlan.ts': 'readFileSync',
 };
 
 test('the renderer and the shared contracts hold no file-writing API', () => {

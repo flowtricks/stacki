@@ -296,11 +296,6 @@
       "reason": "Empty state or loading step of the performance card, replaced in place at the same height."
     },
     {
-      "file": "src/features/audits/StyleReview.tsx",
-      "pattern": "{shown.length === 0 && <p className=\"audits-note\">{translate('auditsUi.review.noMatch')}</p>}",
-      "reason": "Empty or clean state of the audits list, or a finding secondary line that also carries a title tooltip."
-    },
-    {
       "file": "src/features/content/ContentFields.tsx",
       "pattern": "<span className=\"content-note\" data-tooltip={props.context.parserNote}>",
       "reason": "Header badge that carries a title tooltip; the parser note is not appended text."
