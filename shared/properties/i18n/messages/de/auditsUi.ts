@@ -288,6 +288,7 @@ export const messages = {
   'auditsUi.lint.options.title': 'Optionen von „{title}“',
   'auditsUi.lint.options.words': 'Werte',
   'auditsUi.lint.options.wordsHint': 'Trenne sie mit Kommas.',
+  'auditsUi.lint.pageMissing': 'Keine Seite in diesem Projekt liefert {page} aus',
   'auditsUi.lint.picker.addAudits': { one: '{count} Prüfung hinzufügen', other: '{count} Prüfungen hinzufügen' },
   'auditsUi.lint.picker.all': 'Alle auswählen',
   'auditsUi.lint.picker.alreadySet': 'Bereits gesetzt · {severity}',

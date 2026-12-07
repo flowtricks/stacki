@@ -292,6 +292,7 @@ export const messages = {
   'auditsUi.lint.options.title': 'Options de « {title} »',
   'auditsUi.lint.options.words': 'Valeurs',
   'auditsUi.lint.options.wordsHint': 'Séparez-les par des virgules.',
+  'auditsUi.lint.pageMissing': 'Aucune page de ce projet ne sert {page}',
   'auditsUi.lint.picker.addAudits': { one: 'Ajouter {count} audit', other: 'Ajouter {count} audits' },
   'auditsUi.lint.picker.all': 'Tout sélectionner',
   'auditsUi.lint.picker.alreadySet': 'Déjà défini · {severity}',

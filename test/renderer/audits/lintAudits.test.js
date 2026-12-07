@@ -22,6 +22,7 @@ const esbuild = require('esbuild');
 const { JSDOM } = require('jsdom');
 const { repoPath } = require('../../helpers/sources.js');
 const { waitFor } = require('../../helpers/waitFor.js');
+const { parsePage } = require('#dist/electron/parse/astroParser.js');
 
 const output = repoPath('node_modules/.stacki-test/lint-audits-ui.cjs');
 fs.mkdirSync(path.dirname(output), { recursive: true });
@@ -35,7 +36,7 @@ esbuild.buildSync({
       "export { lintAuditsState, resetLintAuditsState, updateLintAuditsState } from './src/features/audits/lint/lintAuditsStore';",
       "export { refreshLintStatus, runLintTool } from './src/features/audits/lint/useLintAuditRunner';",
       "export { lintView, groupByRule } from './src/features/audits/lint/lintView';",
-      "export { offsetOfLine, trailAtOffset, routeOfPage } from './src/features/audits/lint/lintPlaces';",
+      "export { offsetOfLine, trailAtOffset, pageOfAddress } from './src/features/audits/lint/lintPlaces';",
       "export { customRuleOperation, checkCustomRule, EMPTY_CUSTOM_RULE_FORM } from './src/features/audits/lint/lintCustomRule';",
       "export { optionField, optionsWithField, fieldText } from './src/features/audits/lint/lintOptionFields';",
       "export { subscribeErrorToasts } from './src/ui/errorNotices';",
@@ -274,6 +275,8 @@ const main = {
   /** True: every write moves the project's revision, and an apply made against an older one is refused, as the real main does. */
   movingRevision: false,
   writes: 0,
+  /** Pages and components on disk, by absolute path, for readPage. */
+  pages: new Map(),
 };
 /** A revision is a sha-256 hex: each write changes its last digit. */
 const revisionAfter = (writes) => DIGEST.slice(0, DIGEST.length - 1) + String(writes % 10);
@@ -344,6 +347,11 @@ window.avb = new Proxy(
     projectMetadata: async () => ({ ok: true, value: {} }),
     writeProjectMetadata: async (input) => ({ ok: true, value: { source: input.write.source } }),
     listApps: async () => ({ ok: true, value: [] }),
+    // A page or component on disk, read as main reads it (the parser, with source offsets); any other answers nothing.
+    readPage: async (file) => {
+      const source = main.pages.get(file);
+      return source === undefined ? {} : { ...parsePage(source, { locs: true }), source, checksum: DIGEST };
+    },
   },
   { get: (known, name) => known[name] ?? (String(name).startsWith('on') ? () => () => {} : async () => ({})) },
 );
@@ -397,6 +405,12 @@ function panelProps() {
         { route: '/about', file: 'src/pages/about.astro' },
       ],
     }),
+    pages: () => [
+      { route: '/', file: 'src/pages/index.astro' },
+      { route: '/about', file: 'src/pages/about.astro' },
+      { route: '/404', file: 'src/pages/404.astro' },
+      { route: '/blog/[slug]', file: 'src/pages/blog/[slug].astro' },
+    ],
     sources: () => ({ current: undefined, all: [] }),
     onConfigure: () => {},
   };
@@ -496,9 +510,14 @@ test('a line becomes the deepest element that holds it, and a measured page its 
   assert.deepEqual(lint.trailAtOffset(nodes, lint.offsetOfLine(source, 4) + 2), [0, 0]);
   assert.deepEqual(lint.trailAtOffset(nodes, lint.offsetOfLine(source, 3)), [0]);
   assert.equal(lint.trailAtOffset(nodes, 0), undefined, 'the frontmatter holds no element');
-  assert.equal(lint.routeOfPage('http://localhost:4321/about/', ['/', '/about']), '/about');
-  assert.equal(lint.routeOfPage('http://localhost:4321/', ['/', '/about']), '/');
-  assert.equal(lint.routeOfPage('http://localhost:4321/gone/', ['/']), undefined);
+  // The address forms in full: lintPlaces.test.js.
+  const pages = [
+    { route: '/', file: 'index.astro' },
+    { route: '/about', file: 'about.astro' },
+  ];
+  assert.equal(lint.pageOfAddress('http://localhost:4321/about/', pages)?.file, 'about.astro');
+  assert.equal(lint.pageOfAddress('http://localhost:4321/', pages)?.file, 'index.astro');
+  assert.equal(lint.pageOfAddress('http://localhost:4321/gone/', pages), undefined);
 });
 
 test('your own audit becomes the tool’s rule; a second one adds to the rule; code and bad input are refused', () => {
@@ -871,7 +890,7 @@ test('findings of all three tools list with their tool, message and place, and g
   assert.match(rules[2].textContent, /Unexpected hex color "#fff"/);
   assert.match(rules[2].textContent, /site\.css:2:10/);
   await click(rules[2].querySelector('.lint-occurrence-row'), 'the Stylelint finding');
-  assert.deepEqual(reveals.at(-1), ['src/styles/site.css', undefined, undefined, { tag: 'file', line: 2 }]);
+  assert.deepEqual(reveals.at(-1), ['src/styles/site.css', undefined, undefined, { tag: 'file', line: 2, column: 10 }]);
   // Lighthouse: the measured page opens.
   await click(rules[1].querySelector('.audits-row'), 'the Lighthouse rule');
   assert.match(rules[1].textContent, /expected >= 0\.9, found 0\.62/);
@@ -899,6 +918,128 @@ test('findings of all three tools list with their tool, message and place, and g
   await click(byText('button', 'Run', lighthouse), 'Run');
   assert.deepEqual(callsOf('run'), [['run', 'lighthouse', 'project']]);
   assert.equal(document.querySelector('[data-lint-tool="eslint"] button') ?? undefined, undefined);
+});
+
+test('a finding goes to the exact code it names: a block, a script, the frontmatter, an element; a page by any address', async () => {
+  const component = [
+    '---',
+    'var title = "Hi";',
+    '---',
+    '<section class="wrap">',
+    '  <h2>{title}</h2>',
+    '</section>',
+    '<style>',
+    '  .wrap {',
+    '    &.split { & > :first-child { order: 2; } }',
+    '  }',
+    '</style>',
+    '<style is:global>',
+    '  .wrap {',
+    '    &.card {',
+    '      & > :first-child { padding: 0; }',
+    '      & > :first-child { margin: 0; }',
+    '    }',
+    '  }',
+    '</style>',
+    '<script>',
+    '  if (window.x == 1) {}',
+    '</script>',
+    '',
+  ].join('\n');
+  main.pages.set(`${PROJECT}/src/components/Wrap.astro`, component);
+  const file = 'src/components/Wrap.astro';
+  // The n-th (1-based) line holding `text`, and the column where it starts, as a tool reports them.
+  const lineOf = (text, nth = 1) => {
+    const lines = component.split('\n');
+    const index = lines.map((line, at) => (line.includes(text) ? at : -1)).filter((at) => at >= 0)[nth - 1];
+    return { line: index + 1, column: lines[index].indexOf(text) + 1 };
+  };
+  const duplicate = lineOf('& > :first-child', 3);
+  const equals = lineOf('==');
+  const at = (place, extra) => ({ file, line: place.line, column: place.column, ...extra });
+  await loadProject(configuredStatus(), {
+    stylelint: [
+      finding('stylelint', 'no-duplicate-selectors', {
+        ...at(duplicate, { endLine: duplicate.line, endColumn: duplicate.column + 16 }),
+        message: 'Duplicate selector "& > :first-child", first used at line 15',
+        category: 'css',
+        icon: 'braces',
+      }),
+    ],
+    eslint: [
+      finding('eslint', 'eqeqeq', { ...at(equals), message: "Expected '===' and instead saw '=='." }),
+      finding('eslint', 'no-var', { file, line: 2, column: 1, endLine: 2, endColumn: 4, message: 'Unexpected var.' }),
+      finding('eslint', 'astro/jsx-a11y/heading-has-content', { ...at(lineOf('<h2>')), message: 'Headings must have content.' }),
+    ],
+    lighthouse: ['/index.html', 'http://localhost:61234/404.html', '/blog/hello/index.html', '/gone/index.html'].map((page) =>
+      finding('lighthouse', 'render-blocking-insight', { page, message: 'Nothing blocks the first paint', category: 'performance', icon: 'gauge' }),
+    ),
+  });
+  await mount(React.createElement(lint.AuditsPanel, panelProps()));
+  const ruleOf = (key) => document.querySelector(`[data-lint-rule="${key}"]`);
+  const go = async (key, index = 0, selector = '.lint-occurrence-row') => {
+    if (!ruleOf(key).classList.contains('open')) {
+      await click(ruleOf(key).querySelector('.audits-row'), key);
+    }
+    await click(ruleOf(key).querySelectorAll(selector)[index], `${key} #${index}`);
+    await waitFor({ what: `${key} goes somewhere`, read: () => reveals.length, until: (count) => count > 0 });
+    return reveals.at(-1);
+  };
+  const blockText = (trail) => {
+    const nodes = parsePage(component, { locs: true }).model.nodes;
+    return nodes[trail[0]].inner;
+  };
+
+  // The real duplicate, in the second (is:global) block, at its own selector: the block's code, not the first block's look-alike.
+  reveals.length = 0;
+  const [dupFile, dupTrail, dupProp, dupCode] = await go('stylelint:no-duplicate-selectors');
+  assert.equal(dupFile, file);
+  assert.equal(dupProp, undefined);
+  assert.equal(dupCode.tag, 'style-block');
+  assert.deepEqual(dupCode.path, dupTrail, 'the block is selected and its code shown');
+  const inner = blockText(dupTrail);
+  assert.match(inner, /&\.card/, 'the block the duplicate is in');
+  assert.ok(inner.slice(dupCode.offset).startsWith('& > :first-child { margin: 0; }'), 'the offset is the second use');
+  assert.equal(inner.slice(dupCode.offset, dupCode.end), '& > :first-child', 'the range is the selector');
+
+  reveals.length = 0;
+  const [, scriptTrail, , scriptCode] = await go('eslint:eqeqeq');
+  assert.equal(scriptCode.tag, 'style-block', 'a script block is a block too');
+  assert.ok(blockText(scriptTrail).slice(scriptCode.offset).startsWith('== 1'));
+
+  reveals.length = 0;
+  assert.deepEqual(await go('eslint:no-var'), [file, undefined, undefined, { tag: 'frontmatter', line: 1, lineLast: 1, column: 1 }]);
+
+  reveals.length = 0;
+  const [, headingTrail, , headingCode] = await go('eslint:astro/jsx-a11y/heading-has-content');
+  assert.deepEqual(headingTrail, [0, 0], 'markup selects its element');
+  assert.equal(headingCode, undefined, 'and opens no code');
+
+  // Lighthouse: every address form opens the page that serves it; its heading goes too; none says so in a toast.
+  const lighthouse = 'lighthouse:render-blocking-insight';
+  reveals.length = 0;
+  assert.deepEqual(await go(lighthouse, 0), ['src/pages/index.astro', undefined, undefined, undefined]);
+  assert.deepEqual((await go(lighthouse, 1)).slice(0, 2), ['src/pages/404.astro', undefined]);
+  assert.deepEqual((await go(lighthouse, 2)).slice(0, 2), ['src/pages/blog/[slug].astro', undefined], 'a template serves its addresses');
+  reveals.length = 0;
+  toasts.length = 0;
+  await click(ruleOf(lighthouse).querySelectorAll('.lint-occurrence-row')[3], 'the page no file serves');
+  assert.equal(reveals.length, 0, 'nothing opens');
+  assert.deepEqual(
+    toasts.map((toast) => toast.message),
+    ['No page in this project serves /gone/index.html'],
+  );
+  // Last: a heading click also closes its group.
+  reveals.length = 0;
+  await go(lighthouse, 1, '.audits-group-row');
+  assert.deepEqual(reveals.at(-1).slice(0, 2), ['src/pages/404.astro', undefined], 'the page’s heading goes to it too');
+  // The rule's own controls never go anywhere.
+  reveals.length = 0;
+  for (const control of ruleOf(lighthouse).querySelectorAll('.lint-rule-about button')) {
+    await click(control, 'a control in the rule’s about row');
+  }
+  assert.equal(reveals.length, 0, 'the (i) and Docs do not jump');
+  main.pages.clear();
 });
 
 test('every setup state draws its row and its one next step; failures are toasts, never text added to the panel', async () => {

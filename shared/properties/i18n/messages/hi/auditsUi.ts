@@ -291,6 +291,7 @@ export const messages = {
   'auditsUi.lint.options.title': '“{title}” के विकल्प',
   'auditsUi.lint.options.words': 'मान',
   'auditsUi.lint.options.wordsHint': 'उन्हें कॉमा से अलग करें।',
+  'auditsUi.lint.pageMissing': 'इस प्रोजेक्ट में कोई पेज {page} नहीं दिखाता',
   'auditsUi.lint.picker.addAudits': { one: '{count} ऑडिट जोड़ें', other: '{count} ऑडिट जोड़ें' },
   'auditsUi.lint.picker.all': 'सभी चुनें',
   'auditsUi.lint.picker.alreadySet': 'पहले से सेट · {severity}',

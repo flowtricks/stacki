@@ -289,6 +289,7 @@ export const messages = {
   'auditsUi.lint.options.title': 'Opsi “{title}”',
   'auditsUi.lint.options.words': 'Nilai',
   'auditsUi.lint.options.wordsHint': 'Pisahkan dengan koma.',
+  'auditsUi.lint.pageMissing': 'Tidak ada halaman di proyek ini yang melayani {page}',
   'auditsUi.lint.picker.addAudits': { other: 'Tambahkan {count} audit' },
   'auditsUi.lint.picker.all': 'Pilih semua',
   'auditsUi.lint.picker.alreadySet': 'Sudah diatur · {severity}',

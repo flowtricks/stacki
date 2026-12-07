@@ -27,19 +27,26 @@ export function revealNode(target: RevealTarget, id: string, schedule: Schedule 
   schedule(() => target.setHoverNodeId(undefined), REVEAL_FLASH_MS);
 }
 
-/** A go-to waiting for its file: `opening` until the file shows, `rendering` until the canvas reports that file rendered. */
+/**
+ * A go-to waiting for its file: `opening` until the file shows, `rendering` until the canvas reports that file rendered.
+ * It names an element to select, code to show, or both.
+ */
 export interface PendingReveal {
   readonly path: string;
-  readonly trail: readonly number[];
+  readonly trail: readonly number[] | undefined;
   readonly phase: 'opening' | 'rendering';
-  /** A declaration in a `<style>` block to show in the code window once the element is selected. */
-  readonly code?: StyleBlockCode;
+  /** A place in a `<style>` or `<script>` block, or in the frontmatter, to show in the code window once the file shows. */
+  readonly code?: PendingCode;
 }
 
-/** A `<style>` block, by its path in the file, and an offset into its text. */
+export type PendingCode =
+  ({ readonly tag: 'block' } & StyleBlockCode) | { readonly tag: 'frontmatter'; readonly line: number; readonly lineLast?: number; readonly column?: number };
+
+/** A `<style>` or `<script>` block, by its path in the file, and an offset into its text (through `end` for a range). */
 export interface StyleBlockCode {
   readonly path: readonly number[];
   readonly offset: number;
+  readonly end?: number;
 }
 
 /** The next state of a waiting go-to, and whether to select now. */
@@ -47,7 +54,11 @@ export function nextReveal(
   pending: PendingReveal,
   seen: { readonly shownPath: string | undefined; readonly editable: boolean; readonly rendered: boolean },
 ): { readonly pending: PendingReveal | undefined; readonly select: boolean } {
-  assert(pending.trail.length > 0, 'nextReveal: names an element');
+  if (pending.trail === undefined) {
+    assert(pending.code !== undefined, 'nextReveal: names an element or code');
+  } else {
+    assert(pending.trail.length > 0, 'nextReveal: an element is named by a trail');
+  }
   if (seen.shownPath !== pending.path || !seen.editable) {
     return { pending, select: false };
   }

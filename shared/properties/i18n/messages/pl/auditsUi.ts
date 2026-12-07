@@ -323,6 +323,7 @@ export const messages = {
   'auditsUi.lint.options.title': 'Opcje „{title}”',
   'auditsUi.lint.options.words': 'Wartości',
   'auditsUi.lint.options.wordsHint': 'Rozdziel je przecinkami.',
+  'auditsUi.lint.pageMissing': 'Żadna strona w tym projekcie nie obsługuje {page}',
   'auditsUi.lint.picker.addAudits': { one: 'Dodaj {count} audyt', few: 'Dodaj {count} audyty', many: 'Dodaj {count} audytów', other: 'Dodaj {count} audytu' },
   'auditsUi.lint.picker.all': 'Zaznacz wszystko',
   'auditsUi.lint.picker.alreadySet': 'Już ustawione · {severity}',

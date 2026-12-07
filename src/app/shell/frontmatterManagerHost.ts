@@ -51,7 +51,7 @@ export function frontmatterManagerHost(app: ShellView): FrontmatterManagerHost |
       if (at === undefined) {
         app.openCodeWindow();
       } else {
-        app.openCodeWindowAt('frontmatter', at.line, at.lineLast);
+        app.openCodeWindowAt('frontmatter', at);
       }
     },
   };

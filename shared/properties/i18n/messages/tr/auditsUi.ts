@@ -288,6 +288,7 @@ export const messages = {
   'auditsUi.lint.options.title': '“{title}” seçenekleri',
   'auditsUi.lint.options.words': 'Değerler',
   'auditsUi.lint.options.wordsHint': 'Virgülle ayırın.',
+  'auditsUi.lint.pageMissing': 'Bu projede {page} adresini sunan bir sayfa yok',
   'auditsUi.lint.picker.addAudits': { one: '{count} denetim ekle', other: '{count} denetim ekle' },
   'auditsUi.lint.picker.all': 'Tümünü seç',
   'auditsUi.lint.picker.alreadySet': 'Zaten ayarlı · {severity}',

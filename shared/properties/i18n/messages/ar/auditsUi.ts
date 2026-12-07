@@ -399,6 +399,7 @@ export const messages = {
   'auditsUi.lint.options.title': 'خيارات “{title}”',
   'auditsUi.lint.options.words': 'القيم',
   'auditsUi.lint.options.wordsHint': 'افصل بينها بفواصل.',
+  'auditsUi.lint.pageMissing': 'لا توجد صفحة في هذا المشروع تخدم {page}',
   'auditsUi.lint.picker.addAudits': {
     zero: 'أضف {count} تدقيق',
     one: 'أضف تدقيقًا واحدًا',

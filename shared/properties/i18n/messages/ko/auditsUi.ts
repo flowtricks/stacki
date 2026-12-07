@@ -288,6 +288,7 @@ export const messages = {
   'auditsUi.lint.options.title': '“{title}”의 옵션',
   'auditsUi.lint.options.words': '값',
   'auditsUi.lint.options.wordsHint': '쉼표로 구분하세요.',
+  'auditsUi.lint.pageMissing': '이 프로젝트에는 {page}을(를) 제공하는 페이지가 없습니다',
   'auditsUi.lint.picker.addAudits': { other: '감사 {count}개 추가' },
   'auditsUi.lint.picker.all': '모두 선택',
   'auditsUi.lint.picker.alreadySet': '이미 설정됨 · {severity}',

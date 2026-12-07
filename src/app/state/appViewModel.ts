@@ -326,19 +326,21 @@ export function useCodeWindow(
   };
   // Read by the keydown effect, which is set up long before this exists.
   openCodeWindowRef.current = openCodeWindow;
-  // An audit's go-to for a declaration in a <style> block: the block's window, at `line` of the block's own text (the line
-  // the window counts, not the .astro file's). The serial makes a second go-to to the line already shown select it again.
-  // The Frontmatter panel's Variables rows go to `frontmatter` the same way, through `lineLast` for a declaration over
-  // several lines.
-  const openCodeWindowAt = (id: string, line: number, lineLast?: number): boolean => {
+  // An audit's go-to for a place in a <style> or <script> block: the block's window, at `line` and `column` of the block's
+  // own text (the place the window counts, not the .astro file's). The serial makes a second go-to to the line already
+  // shown select it again. The Frontmatter panel's Variables rows and lint findings in the frontmatter go to `frontmatter`
+  // the same way, through `lineLast` for a range over several lines.
+  const openCodeWindowAt = (id: string, at: Pick<CodeReveal, 'line' | 'lineLast' | 'column'>): boolean => {
     const codeWindow = codeWindowForNode(id === FRONTMATTER_SUBJECT.id ? FRONTMATTER_SUBJECT : tree.node(id));
     if (codeWindow === undefined) {
       return false;
     }
+    const { line, lineLast, column } = at;
     setCodeWin((current) => ({
       ...codeWindow,
       revealLine: line,
       ...(lineLast === undefined || lineLast <= line ? {} : { revealLineLast: lineLast }),
+      ...(column === undefined ? {} : { revealColumn: column }),
       revealSerial: (current?.revealSerial ?? 0) + 1,
     }));
     return true;

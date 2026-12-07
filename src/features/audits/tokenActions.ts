@@ -49,12 +49,23 @@ export function unitGroupText(group: AuditUnitGroup, form: 'short' | 'full'): st
 }
 
 /**
- * Where a finding's code is, for the code window: the offset inside a `<style>` block's text (the editor shows that text, so
- * its line is counted there, not in the .astro file), or a stylesheet's own line. Undefined when there is no code to show:
- * markup has no code window of its own, and an inline `style=""` is edited in the Style panel.
+ * Where a finding's code is, for the code window: the offset inside a `<style>` or `<script>` block's text (the editor
+ * shows that text, so its line and column are counted there, not in the .astro file), through `end` when the finding
+ * names a range; a line (through `lineLast`, at `column`) of the frontmatter's own code; or a file's own line. Undefined
+ * when there is no code to show: markup has no code window of its own, and an inline `style=""` is edited in the Style
+ * panel.
  */
 export type AuditCodeTarget =
-  { readonly tag: 'style-block'; readonly path: readonly number[]; readonly offset: number } | { readonly tag: 'file'; readonly line: number };
+  | { readonly tag: 'style-block'; readonly path: readonly number[]; readonly offset: number; readonly end?: number }
+  | ({ readonly tag: 'frontmatter' } & AuditCodeLines)
+  | ({ readonly tag: 'file' } & AuditCodeLines);
+
+/** A place in code by lines: 1-based, `lineLast` on or after `line`, the column on `line`. */
+export interface AuditCodeLines {
+  readonly line: number;
+  readonly lineLast?: number;
+  readonly column?: number;
+}
 
 export function codeTarget(finding: Pick<AuditFinding, 'css'>): AuditCodeTarget | undefined {
   const place = finding.css?.place;
@@ -88,6 +99,15 @@ export function lineAtOffset(text: string, offset: number): number {
     }
   }
   return line;
+}
+
+/** The 1-based line and column of `offset` in `text`, clamped to the text: where the code window puts the cursor. */
+export function placeAtOffset(text: string, offset: number): { readonly line: number; readonly column: number } {
+  const line = lineAtOffset(text, offset);
+  const end = Math.min(offset, text.length);
+  const lineStart = text.lastIndexOf('\n', end - 1) + 1;
+  assert(lineStart <= end, 'placeAtOffset: the line starts on or before the offset');
+  return { line, column: end - lineStart + 1 };
 }
 
 /**

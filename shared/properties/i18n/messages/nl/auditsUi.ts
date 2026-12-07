@@ -291,6 +291,7 @@ export const messages = {
   'auditsUi.lint.options.title': 'Opties van “{title}”',
   'auditsUi.lint.options.words': 'Waarden',
   'auditsUi.lint.options.wordsHint': 'Scheid ze met komma’s.',
+  'auditsUi.lint.pageMissing': 'Geen pagina in dit project serveert {page}',
   'auditsUi.lint.picker.addAudits': { one: '{count} audit toevoegen', other: '{count} audits toevoegen' },
   'auditsUi.lint.picker.all': 'Alles selecteren',
   'auditsUi.lint.picker.alreadySet': 'Al ingesteld · {severity}',

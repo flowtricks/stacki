@@ -90,7 +90,7 @@ import { LintToolsSection } from './lint/LintToolsSection';
 import { LINT_ONLY_CATEGORIES, LINT_ONLY_FILTERS, lintView, type LintRuleGroup, type LintView } from './lint/lintView';
 import { RecommendedPicker } from './lint/RecommendedPicker';
 import { useLintChange } from './lint/useLintChange';
-import { toolName } from './lint/lintText';
+import { pagePath, toolName } from './lint/lintText';
 import './lint/lint.css';
 
 type Toast = (message: string, kind?: 'info' | 'success' | 'error') => void;
@@ -119,6 +119,8 @@ export interface AuditsPanelProps {
     readonly current: MeasureTarget | undefined;
     readonly pages: readonly MeasureTarget[];
   };
+  /** Every page of the project, templates (`/blog/[slug]`) included: where a measured address goes. */
+  readonly pages: () => readonly { readonly route: string; readonly file: string }[];
   /** The files Find & replace searches: the open one, and every page and component. */
   readonly sources: () => { readonly current: SearchSource | undefined; readonly all: readonly SearchSource[] };
   /** Opens Settings on the Audits tab. */
@@ -466,7 +468,8 @@ function useLintRowActions(props: AuditsPanelProps, change: ReturnType<typeof us
       void goToLintFinding(finding, {
         projectPath: props.project.path,
         onReveal: (file, path, prop, code) => props.onReveal(file, path, prop, code),
-        pages: () => props.measure().pages,
+        pages: props.pages,
+        onPageMissing: (page) => props.showToast(translate('auditsUi.lint.pageMissing', { page: pagePath(page) }), 'info'),
       }),
     openDocs: (url) => void openExternalURL(url).catch((error: unknown) => props.showToast(error instanceof Error ? error.message : String(error), 'error')),
     turnOff: (rule) =>

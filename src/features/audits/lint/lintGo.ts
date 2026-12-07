@@ -1,57 +1,98 @@
 // Going to a lint finding, through the panel's own reveal (the one the built-in rows use). In a page or component the
-// line becomes the element whose source holds it, read from the tree the last audit parsed and the file's text as it
-// is on disk; when no element holds it (the frontmatter, a script) the file opens with nothing selected. Any other
-// file opens as code at the line. A Lighthouse finding opens the page it measured.
+// place becomes the element whose source holds it, in the file as it is on disk (what the tool read). A place in a `<style>` or `<script>` block opens that block's code window at the exact place (the window
+// shows the block's own text, so the place is counted there), and one in the frontmatter the frontmatter's window; a
+// place nothing holds opens the file with nothing selected. Any other file opens as code at the line and column. A
+// Lighthouse finding opens the page that serves the address it measured, and says so when no page in the project does.
 import type { LintFinding } from '../../../../shared/properties/lintAudits/lintAuditsTypes';
-import { readText } from '../../../ipc/bridge';
-import { auditState } from '../auditStore';
+import { readPage } from '../../../ipc/bridge';
+import { absolutePath } from '../auditFixes';
 import type { AuditCodeTarget } from '../tokenActions';
-import { isMarkupFile, offsetOfLine, routeOfPage, trailAtOffset } from './lintPlaces';
+import { isMarkupFile, markupPlace, pageOfAddress, type LintPlace, type MarkupPlace, type ProjectPage } from './lintPlaces';
 
 export interface LintGoDeps {
   readonly projectPath: string;
   readonly onReveal: (file: string, path: readonly number[] | undefined, prop: string | undefined, code?: AuditCodeTarget) => void;
-  /** The project's static pages: their routes and files. */
-  readonly pages: () => readonly { readonly route: string; readonly file: string }[];
+  /** Every page of the project, templates (`/blog/[slug]`) included: their routes and files. */
+  readonly pages: () => readonly ProjectPage[];
+  /** Said when a measured address is served by no page of the project; the page's address is in it. */
+  readonly onPageMissing: (page: string) => void;
 }
 
 export async function goToLintFinding(finding: LintFinding, deps: LintGoDeps): Promise<void> {
   const file = finding.file;
   if (file === undefined) {
-    const page = finding.page;
-    const pages = deps.pages();
-    const route =
-      page === undefined
-        ? undefined
-        : routeOfPage(
-            page,
-            pages.map((entry) => entry.route),
-          );
-    const target = pages.find((entry) => entry.route === route);
-    if (target !== undefined) {
-      deps.onReveal(target.file, undefined, undefined);
-    }
+    goToPage(finding.page, deps);
     return;
   }
-  const line = finding.line ?? 1;
+  const place: LintPlace = { line: finding.line ?? 1, column: finding.column, endLine: finding.endLine, endColumn: finding.endColumn };
   if (!isMarkupFile(file)) {
-    deps.onReveal(file, undefined, undefined, { tag: 'file', line });
+    deps.onReveal(file, undefined, undefined, fileLines(place));
     return;
   }
-  deps.onReveal(file, await trailOf(deps.projectPath, file, line), undefined);
+  const found = await placeOf(deps.projectPath, file, place);
+  switch (found?.tag) {
+    case undefined:
+      deps.onReveal(file, undefined, undefined);
+      return;
+    case 'element':
+      deps.onReveal(file, found.trail, undefined);
+      return;
+    case 'block':
+      deps.onReveal(file, found.trail, undefined, { tag: 'style-block', path: found.trail, offset: found.offset, end: found.end });
+      return;
+    case 'frontmatter':
+      // Markdown's frontmatter is YAML data with no code window: the file opens.
+      deps.onReveal(
+        file,
+        undefined,
+        undefined,
+        file.endsWith('.astro')
+          ? { tag: 'frontmatter', line: found.line, lineLast: found.lineLast, ...(found.column === undefined ? {} : { column: found.column }) }
+          : undefined,
+      );
+      return;
+    default: {
+      const exhaustive: never = found;
+      return exhaustive;
+    }
+  }
 }
 
-/** The element at `line` in a page or component the last audit read; undefined when it did not read it or none holds the line. */
-async function trailOf(projectPath: string, file: string, line: number): Promise<readonly number[] | undefined> {
-  const nodes = auditState().report?.trees.get(file);
-  if (nodes === undefined) {
+/** A Lighthouse finding's page: the one that serves its address, or a word that none does. */
+function goToPage(page: string | undefined, deps: LintGoDeps): void {
+  if (page === undefined) {
+    return; // A finding about no page (a whole-run assertion) has nowhere to go.
+  }
+  const target = pageOfAddress(page, deps.pages());
+  if (target === undefined) {
+    deps.onPageMissing(page);
+    return;
+  }
+  deps.onReveal(target.file, undefined, undefined);
+}
+
+function fileLines(place: LintPlace): AuditCodeTarget {
+  const lineLast = place.endLine !== undefined && place.endLine > place.line ? place.endLine : undefined;
+  return {
+    tag: 'file',
+    line: Math.max(1, place.line),
+    ...(lineLast === undefined ? {} : { lineLast }),
+    ...(place.column === undefined ? {} : { column: Math.max(1, place.column) }),
+  };
+}
+
+/**
+ * Where `place` is in a page or component, read from disk now, as the tool read it: the tree and the text it is parsed
+ * from are one read, so the place and the trail agree even when the file changed since the last audit, and a file the
+ * audit did not read (another page's component under "This page") is found as well. Undefined when the file is gone or
+ * the editor cannot read it: the file opens, nothing is selected.
+ */
+async function placeOf(projectPath: string, file: string, place: LintPlace): Promise<MarkupPlace | undefined> {
+  let read: Awaited<ReturnType<typeof readPage>>;
+  try {
+    read = await readPage(absolutePath(projectPath, file));
+  } catch {
     return undefined;
   }
-  let source: string;
-  try {
-    source = await readText(projectPath, file);
-  } catch {
-    return undefined; // Gone since the run: the file opens, nothing is selected.
-  }
-  return trailAtOffset(nodes, offsetOfLine(source, line));
+  return read.editable ? markupPlace(read.model.nodes, read.source, place) : undefined;
 }

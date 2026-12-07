@@ -288,6 +288,7 @@ export const messages = {
   'auditsUi.lint.options.title': '「{title}」のオプション',
   'auditsUi.lint.options.words': '値',
   'auditsUi.lint.options.wordsHint': 'カンマで区切ってください。',
+  'auditsUi.lint.pageMissing': 'このプロジェクトに {page} を提供するページはありません',
   'auditsUi.lint.picker.addAudits': { other: '監査を {count} 件追加' },
   'auditsUi.lint.picker.all': 'すべて選択',
   'auditsUi.lint.picker.alreadySet': '設定済み · {severity}',

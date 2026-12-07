@@ -292,6 +292,7 @@ export const messages = {
   'auditsUi.lint.options.title': 'אפשרויות של “{title}”',
   'auditsUi.lint.options.words': 'ערכים',
   'auditsUi.lint.options.wordsHint': 'יש להפריד ביניהם בפסיקים.',
+  'auditsUi.lint.pageMissing': 'אין בפרויקט הזה עמוד שמגיש את {page}',
   'auditsUi.lint.picker.addAudits': { one: 'הוספת ביקורת {count}', two: 'הוספת {count} ביקורות', other: 'הוספת {count} ביקורות' },
   'auditsUi.lint.picker.all': 'בחירת הכול',
   'auditsUi.lint.picker.alreadySet': 'כבר מוגדר · {severity}',

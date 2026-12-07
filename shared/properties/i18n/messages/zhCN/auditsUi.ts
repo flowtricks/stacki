@@ -287,6 +287,7 @@ export const messages = {
   'auditsUi.lint.options.title': '“{title}”的选项',
   'auditsUi.lint.options.words': '值',
   'auditsUi.lint.options.wordsHint': '用逗号分隔。',
+  'auditsUi.lint.pageMissing': '此项目中没有页面对应 {page}',
   'auditsUi.lint.picker.addAudits': { other: '添加 {count} 项审查' },
   'auditsUi.lint.picker.all': '全选',
   'auditsUi.lint.picker.alreadySet': '已设置 · {severity}',

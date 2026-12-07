@@ -323,6 +323,7 @@ export const messages = {
   'auditsUi.lint.options.title': 'Параметры «{title}»',
   'auditsUi.lint.options.words': 'Значения',
   'auditsUi.lint.options.wordsHint': 'Разделяйте их запятыми.',
+  'auditsUi.lint.pageMissing': 'В этом проекте нет страницы, которая отдаёт {page}',
   'auditsUi.lint.picker.addAudits': {
     one: 'Добавить {count} проверку',
     few: 'Добавить {count} проверки',

@@ -5,7 +5,8 @@
 // findings by file (or, for Lighthouse, by page), each a plain message with its `file:line`.
 //
 // Clicking a finding goes there: in a page or component, the element whose source holds the line is selected (as the
-// built-in rows do); in any other file the code opens at the line; a Lighthouse page opens that page. Long lists draw
+// built-in rows do), and a place in a `<style>`, `<script>` or the frontmatter opens that code at the place; in any other
+// file the code opens at the line; a Lighthouse page (its row or its heading) opens that page. Long lists draw
 // in batches ("Show more") so a rule with thousands of findings stays quick: nothing is left out, only drawn later.
 import { useState, type KeyboardEvent } from 'react';
 import type { LintFinding } from '../../../../shared/properties/lintAudits/lintAuditsTypes';
@@ -109,9 +110,16 @@ const PLACE_OPEN_MAX = 5;
 function PlaceGroup(props: { readonly place: string; readonly findings: readonly LintFinding[]; readonly actions: LintRowActions }) {
   const [open, setOpen] = useState(props.findings.length <= PLACE_OPEN_MAX);
   const [shown, setShown] = useState(LINT_ROWS_BATCH);
-  const toggle = (): void => setOpen((value) => !value);
   const [first] = props.findings;
   const page = first?.file === undefined ? first?.page : undefined;
+  // A measured page's heading also goes to that page, each time it is clicked, as a `<style>` block's heading goes to
+  // its code: the page is the place, and its findings are about it as a whole.
+  const toggle = (): void => {
+    if (page !== undefined && first !== undefined) {
+      props.actions.go(first);
+    }
+    setOpen((value) => !value);
+  };
   const label = page !== undefined ? pagePath(page) : first?.file === undefined ? props.place : (first.file.split('/').pop() ?? first.file);
   return (
     <div className={`audits-file-group ${open ? 'open' : ''}`}>
