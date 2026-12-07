@@ -4052,11 +4052,24 @@ through `cms:read`/`cms:write` at the item's pointer (`dataWithPointer`), field 
 page's markup; another binding or code is refused with a toast. `dataWithPointer` with an undefined value deletes the
 object key, so a cleared field (Reset) removes the key and the component's default applies again.
 
+The write path is `src/app/shell/dynamicPropWrite.ts`. Every write is one step of the editor's history (`pushCommand`):
+Undo writes back the value each edit replaced at the same pointer in the file as it is now (undefined removes a key the
+step added), never the whole file as it was, so edits made elsewhere in the file since are kept; Redo writes the edits
+again. A write that gives a value to a key the item does not hold (`createdKeysOf`: a prop the item leaves out, or a
+field of an object prop it leaves out) first asks in Stacki's own confirm dialog ("Add paddingBottom to this item?",
+naming the data file; Cancel and Add field). Cancel writes nothing and records nothing; the field shows the item's data
+again. Add field writes once, after reading the file again, and is a step of its own (label `props.dynamic.undoAdd`), so
+edits typed into the new field next are undone before the key goes. While the question is open, later values for the
+same field wait behind it and the newest is the one written; one question is asked once. Editing or clearing a key the
+item holds never asks, and clearing a key it does not hold writes nothing. Only the item's data is written: no
+`cms:setMeta` declared type and no content-collection schema is created.
+
 Each bound field also says what the item's data holds for it (`src/app/shell/dynamicFieldStates.ts`), drawn through
 the field extras (`propFieldExtras.ts` `unset`, `reset`, `lockedReason`, `chipFacts`): a key the item holds is the
 normal chip; a declared prop it leaves out has no binding (`boundAttrs` gives it no attribute), so it is the empty field
 for its kind with the component's default as its placeholder, its label and field dimmed (`.prop-field-unset`) until
-it takes focus; typing a value adds the key at the item's place and clearing it deletes the key again. A required one
+it takes focus; a value given there adds the key at the item's place once the confirm dialog says yes, and clearing it
+deletes the key again. A required one
 missing is the same empty field, not dimmed, with the required marker's warning. An item with no data file under
 `src/` (a Markdown entry) is locked with the reason. An object the item holds is bound with the fields it holds; a
 field the component declares for it that the item leaves out is an empty field in the object's row. The chips' facts

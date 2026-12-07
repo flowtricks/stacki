@@ -275,9 +275,14 @@ export const messages = {
   'props.dataPicker.section.props': 'Props', // same
   'props.dataPicker.showAll': 'すべて表示',
   'props.dataPicker.writeExpression': '式を書く…',
+  'props.dynamic.addBody':
+    'このセクションの項目（{file}内）には、まだ{name}がありません。追加すると値が項目に保存され、{name}がCMSでこの項目の新しいフィールドとして表示されます。元に戻すと、再び削除されます。',
+  'props.dynamic.addConfirm': 'フィールドを追加',
+  'props.dynamic.addTitle': 'この項目に{name}を追加しますか？',
   'props.dynamic.notData': 'ここでは{name}はコードです。データファイルにはテキスト、数値、リストのみ保存できるため、そこには保存できません。',
   'props.dynamic.readOnly':
     'このセクションの値は、Markdownエントリーやページ内に書かれたリストなど、Stackiが保存できるデータファイルにありません。値が書かれている場所で変更してください。',
+  'props.dynamic.undoAdd': '{name}の追加',
   'props.dynamic.writeFailed': '{name}を{file}に保存できませんでした: {reason}',
   'props.edit.badPath': 'このプロジェクトのsrcフォルダー内にあるAstroコンポーネントを選択してください。',
   'props.edit.batchLimit': 'プロパティの一括処理が共有ドキュメントの上限を超えています',

@@ -260,7 +260,7 @@ async function checkSettings(dom, PropsPanel, attrs) {
       "export * from './src/features/dynamicBlocks/dynamicCopies';",
       "export { dynamicCopyAt } from './src/app/shell/dynamicBlocks';",
       "export { bindingText, boundAttrs, dataEditsOf, memberPath, spreadSourceOf } from './src/app/shell/dynamicBindings';",
-      "export { originOfProp, withEdits } from './src/app/shell/dynamicSettings';",
+      "export { originOfProp, withEdits } from './src/app/shell/dynamicPropWrite';",
     ].join('\n'),
     'dynamic-block-settings-helpers.cjs',
   );

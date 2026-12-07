@@ -272,8 +272,13 @@ export const messages = {
   'props.dataPicker.section.props': 'Props', // same
   'props.dataPicker.showAll': '全部顯示',
   'props.dataPicker.writeExpression': '撰寫運算式…',
+  'props.dynamic.addBody':
+    '此區塊在 {file} 中的項目還沒有 {name}。新增後會把您的值儲存到該項目中，{name} 將在 CMS 中顯示為此項目的新欄位。復原會將其再次移除。',
+  'props.dynamic.addConfirm': '新增欄位',
+  'props.dynamic.addTitle': '要將 {name} 新增到此項目嗎？',
   'props.dynamic.notData': '{name} 在此處是程式碼。資料檔案只能存放文字、數字和清單，因此無法儲存到那裡。',
   'props.dynamic.readOnly': '此區塊的值不在 Stacki 可以儲存的資料檔案中，例如 Markdown 項目或寫在頁面裡的清單。請在它們的撰寫位置進行修改。',
+  'props.dynamic.undoAdd': '新增 {name}',
   'props.dynamic.writeFailed': '無法將 {name} 儲存到 {file}：{reason}',
   'props.edit.badPath': '請選取此專案 src 資料夾中的 Astro 元件。',
   'props.edit.batchLimit': '屬性批次超過共用文件的上限',

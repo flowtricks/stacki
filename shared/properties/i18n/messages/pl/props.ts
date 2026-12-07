@@ -283,9 +283,14 @@ export const messages = {
   'props.dataPicker.section.props': 'Właściwości',
   'props.dataPicker.showAll': 'Pokaż wszystko',
   'props.dataPicker.writeExpression': 'Wpisz wyrażenie…',
+  'props.dynamic.addBody':
+    'Element tej sekcji w {file} nie ma jeszcze pola {name}. Dodanie go zapisuje Twoją wartość w elemencie, a {name} pojawia się w CMS jako nowe pole tego elementu. Cofnięcie usuwa je ponownie.',
+  'props.dynamic.addConfirm': 'Dodaj pole',
+  'props.dynamic.addTitle': 'Dodać {name} do tego elementu?',
   'props.dynamic.notData': '{name} jest tutaj kodem. Plik danych przechowuje tekst, liczby i listy, więc nie można tam tego zapisać.',
   'props.dynamic.readOnly':
     'Wartości tej sekcji nie znajdują się w pliku danych, w którym Stacki może zapisywać, takim jak wpis Markdown czy lista zapisana na stronie. Zmień je tam, gdzie są zapisane.',
+  'props.dynamic.undoAdd': 'dodanie {name}',
   'props.dynamic.writeFailed': 'Nie udało się zapisać {name} w {file}: {reason}',
   'props.edit.badPath': 'Wybierz komponent Astro w folderze src tego projektu.',
   'props.edit.batchLimit': 'Partia właściwości przekracza wspólny limit dokumentu',

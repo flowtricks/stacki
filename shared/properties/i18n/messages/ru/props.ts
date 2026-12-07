@@ -283,9 +283,14 @@ export const messages = {
   'props.dataPicker.section.props': 'Свойства',
   'props.dataPicker.showAll': 'Показать все',
   'props.dataPicker.writeExpression': 'Написать выражение…',
+  'props.dynamic.addBody':
+    'В элементе этого раздела в {file} пока нет {name}. При добавлении ваше значение сохраняется в элемент, а {name} появляется в CMS как новое поле этого элемента. Отмена убирает его обратно.',
+  'props.dynamic.addConfirm': 'Добавить поле',
+  'props.dynamic.addTitle': 'Добавить {name} в этот элемент?',
   'props.dynamic.notData': '{name} здесь является кодом. Файл данных хранит текст, числа и списки, поэтому сохранить это туда нельзя.',
   'props.dynamic.readOnly':
     'Значения этого раздела находятся не в файле данных, в который Stacki может сохранять, например в записи Markdown или списке, написанном на странице. Измените их там, где они записаны.',
+  'props.dynamic.undoAdd': 'добавление {name}',
   'props.dynamic.writeFailed': 'Не удалось сохранить {name} в {file}: {reason}',
   'props.edit.badPath': 'Выберите компонент Astro внутри папки src этого проекта.',
   'props.edit.batchLimit': 'Пакет свойств превышает общий лимит документа',

@@ -272,8 +272,13 @@ export const messages = {
   'props.dataPicker.section.props': '属性',
   'props.dataPicker.showAll': '全部显示',
   'props.dataPicker.writeExpression': '编写表达式…',
+  'props.dynamic.addBody':
+    '此区块在 {file} 中的条目还没有 {name}。添加后会把您的值保存到该条目中，{name} 将在 CMS 中显示为此条目的新字段。撤销会将其再次移除。',
+  'props.dynamic.addConfirm': '添加字段',
+  'props.dynamic.addTitle': '要将 {name} 添加到此条目吗？',
   'props.dynamic.notData': '{name} 在此处是代码。数据文件只能存放文本、数字和列表，因此无法保存到那里。',
   'props.dynamic.readOnly': '此区块的值不在 Stacki 可以保存的数据文件中，例如 Markdown 条目或写在页面里的列表。请在它们的编写位置进行修改。',
+  'props.dynamic.undoAdd': '添加 {name}',
   'props.dynamic.writeFailed': '无法将 {name} 保存到 {file}：{reason}',
   'props.edit.badPath': '请选择此项目 src 文件夹中的 Astro 组件。',
   'props.edit.batchLimit': '属性批量操作超出了共享文档的限制',

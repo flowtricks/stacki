@@ -274,9 +274,14 @@ export const messages = {
   'props.dataPicker.section.props': 'Prop',
   'props.dataPicker.showAll': 'Tampilkan semua',
   'props.dataPicker.writeExpression': 'Tulis ekspresi…',
+  'props.dynamic.addBody':
+    'Item bagian ini di {file} belum memiliki {name}. Menambahkannya akan menyimpan nilai Anda ke dalam item, dan {name} muncul sebagai bidang baru dari item ini di CMS. Urungkan akan menghapusnya lagi.',
+  'props.dynamic.addConfirm': 'Tambah bidang',
+  'props.dynamic.addTitle': 'Tambahkan {name} ke item ini?',
   'props.dynamic.notData': '{name} di sini berupa kode. File data berisi teks, angka, dan daftar, jadi tidak dapat disimpan di sana.',
   'props.dynamic.readOnly':
     'Nilai bagian ini tidak ada di file data yang dapat Stacki simpan, seperti entri Markdown atau daftar yang ditulis di halaman. Ubah di tempat nilai itu ditulis.',
+  'props.dynamic.undoAdd': 'tambah {name}',
   'props.dynamic.writeFailed': 'Tidak dapat menyimpan {name} ke {file}: {reason}',
   'props.edit.badPath': 'Pilih komponen Astro di dalam folder src proyek ini.',
   'props.edit.batchLimit': 'Batch properti melebihi batas dokumen bersama',

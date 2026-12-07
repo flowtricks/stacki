@@ -277,9 +277,14 @@ export const messages = {
   'props.dataPicker.section.props': 'Eigenschaften',
   'props.dataPicker.showAll': 'Alle anzeigen',
   'props.dataPicker.writeExpression': 'Ausdruck schreiben …',
+  'props.dynamic.addBody':
+    'Der Eintrag dieses Abschnitts in {file} hat noch kein Feld {name}. Beim Hinzufügen wird dein Wert im Eintrag gespeichert, und {name} erscheint im CMS als neues Feld dieses Eintrags. Rückgängig entfernt es wieder.',
+  'props.dynamic.addConfirm': 'Feld hinzufügen',
+  'props.dynamic.addTitle': '{name} zu diesem Eintrag hinzufügen?',
   'props.dynamic.notData': '{name} ist hier Code. Eine Datendatei enthält Text, Zahlen und Listen, daher kann es dort nicht gespeichert werden.',
   'props.dynamic.readOnly':
     'Die Werte dieses Abschnitts stehen nicht in einer Datendatei, in die Stacki speichern kann, etwa einem Markdown-Eintrag oder einer in der Seite geschriebenen Liste. Ändere sie dort, wo sie geschrieben sind.',
+  'props.dynamic.undoAdd': '{name} hinzufügen',
   'props.dynamic.writeFailed': '{name} konnte nicht in {file} gespeichert werden: {reason}',
   'props.edit.badPath': 'Wähle eine Astro-Komponente im src-Ordner dieses Projekts.',
   'props.edit.batchLimit': 'Der Stapel von Eigenschaftsänderungen überschreitet das Limit für gemeinsame Dokumente',

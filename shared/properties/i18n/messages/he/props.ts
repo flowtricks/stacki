@@ -272,9 +272,14 @@ export const messages = {
   'props.dataPicker.section.props': 'Props', // same
   'props.dataPicker.showAll': 'הצגת הכול',
   'props.dataPicker.writeExpression': 'כתיבת ביטוי…',
+  'props.dynamic.addBody':
+    'לפריט של הקטע הזה ב-{file} עדיין אין {name}. בהוספה הערך נשמר בפריט, ו-{name} מופיע ב-CMS כשדה חדש של הפריט הזה. ביטול הפעולה מסיר אותו שוב.',
+  'props.dynamic.addConfirm': 'הוספת שדה',
+  'props.dynamic.addTitle': 'להוסיף את {name} לפריט הזה?',
   'props.dynamic.notData': '{name} הוא כאן קוד. קובץ נתונים מכיל טקסט, מספרים ורשימות, ולכן אי אפשר לשמור אותו שם.',
   'props.dynamic.readOnly':
     'הערכים של הקטע הזה אינם בקובץ נתונים ש-Stacki יכול לשמור בו, כמו רשומת Markdown או רשימה שכתובה בעמוד. יש לשנות אותם במקום שבו הם כתובים.',
+  'props.dynamic.undoAdd': 'הוספת {name}',
   'props.dynamic.writeFailed': 'לא ניתן היה לשמור את {name} ב-{file}: {reason}',
   'props.edit.badPath': 'יש לבחור רכיב Astro בתוך תיקיית src של הפרויקט הזה.',
   'props.edit.batchLimit': 'אצוות המאפיינים חורגת ממגבלת המסמך המשותפת',

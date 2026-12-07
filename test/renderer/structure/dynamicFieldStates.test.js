@@ -408,7 +408,8 @@ async function checkPanel(dom, helpers, panel) {
     [
       "export { chipValueOf, dynamicFieldStates, writableOrigin } from './src/app/shell/dynamicFieldStates';",
       "export { boundAttrs, dataEditsOf } from './src/app/shell/dynamicBindings';",
-      "export { fieldExtraOf, originOfProp, withEdits } from './src/app/shell/dynamicSettings';",
+      "export { fieldExtraOf } from './src/app/shell/dynamicSettings';",
+      "export { originOfProp, withEdits } from './src/app/shell/dynamicPropWrite';",
       "export { chipFactsAttribute, parseChipFacts } from './src/ui/chipKind/chipHostFacts';",
       "export { chipFactsOf, decorateWithin } from './src/ui/chipKind/chipKindDecorator';",
     ].join('\n'),

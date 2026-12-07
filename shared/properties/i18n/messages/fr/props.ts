@@ -275,10 +275,15 @@ export const messages = {
   'props.dataPicker.section.props': 'Propriétés',
   'props.dataPicker.showAll': 'Tout afficher',
   'props.dataPicker.writeExpression': 'Écrire une expression…',
+  'props.dynamic.addBody':
+    'L’entrée de cette section dans {file} n’a pas encore de {name}. L’ajouter enregistre votre valeur dans l’entrée, et {name} apparaît dans le CMS comme un nouveau champ de cette entrée. Annuler le retire de nouveau.',
+  'props.dynamic.addConfirm': 'Ajouter le champ',
+  'props.dynamic.addTitle': 'Ajouter {name} à cette entrée ?',
   'props.dynamic.notData':
     '{name} est du code ici. Un fichier de données contient du texte, des nombres et des listes ; il ne peut donc pas y être enregistré.',
   'props.dynamic.readOnly':
     'Les valeurs de cette section ne se trouvent pas dans un fichier de données où Stacki peut enregistrer, comme une entrée Markdown ou une liste écrite dans la page. Modifiez-les là où elles sont écrites.',
+  'props.dynamic.undoAdd': 'ajout de {name}',
   'props.dynamic.writeFailed': 'Impossible d’enregistrer {name} dans {file} : {reason}',
   'props.edit.badPath': 'Choisissez un composant Astro dans le dossier src de ce projet.',
   'props.edit.batchLimit': 'Le lot de modifications de propriétés dépasse la limite de documents partagés',

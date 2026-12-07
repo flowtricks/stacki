@@ -273,9 +273,14 @@ export const messages = {
   'props.dataPicker.section.props': 'Props',
   'props.dataPicker.showAll': 'Show all',
   'props.dataPicker.writeExpression': 'Write an expression…',
+  'props.dynamic.addBody':
+    'This section’s item in {file} has no {name} yet. Adding it saves your value into the item, and {name} shows up as a new field of this item in the CMS. Undo takes it out again.',
+  'props.dynamic.addConfirm': 'Add field',
+  'props.dynamic.addTitle': 'Add {name} to this item?',
   'props.dynamic.notData': '{name} is code here. A data file holds text, numbers and lists, so it can’t be saved there.',
   'props.dynamic.readOnly':
     'This section’s values aren’t in a data file Stacki can save to, such as a Markdown entry or a list written in the page. Change them where they are written.',
+  'props.dynamic.undoAdd': 'add {name}',
   'props.dynamic.writeFailed': 'Couldn’t save {name} to {file}: {reason}',
   'props.edit.badPath': 'Select an Astro component inside this project’s src folder.',
   'props.edit.batchLimit': 'Property batch exceeds the shared document limit',

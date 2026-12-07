@@ -274,9 +274,14 @@ export const messages = {
   'props.dataPicker.section.props': 'प्रॉप',
   'props.dataPicker.showAll': 'सभी दिखाएँ',
   'props.dataPicker.writeExpression': 'एक्सप्रेशन लिखें…',
+  'props.dynamic.addBody':
+    'इस सेक्शन की {file} में मौजूद एंट्री में अभी {name} नहीं है। जोड़ने पर आपका मान एंट्री में सहेज दिया जाता है, और {name} CMS में इस एंट्री के नए फ़ील्ड के रूप में दिखता है। पूर्ववत करने पर यह फिर हट जाता है।',
+  'props.dynamic.addConfirm': 'फ़ील्ड जोड़ें',
+  'props.dynamic.addTitle': 'इस एंट्री में {name} जोड़ें?',
   'props.dynamic.notData': '{name} यहाँ कोड है। डेटा फ़ाइल में टेक्स्ट, संख्याएँ और सूचियाँ रहती हैं, इसलिए इसे वहाँ सहेजा नहीं जा सकता।',
   'props.dynamic.readOnly':
     'इस सेक्शन के मान किसी ऐसी डेटा फ़ाइल में नहीं हैं जिसमें Stacki सहेज सके, जैसे Markdown एंट्री या पेज में लिखी सूची। उन्हें वहीं बदलें जहाँ वे लिखे हैं।',
+  'props.dynamic.undoAdd': '{name} जोड़ना',
   'props.dynamic.writeFailed': '{name} को {file} में सहेजा नहीं जा सका: {reason}',
   'props.edit.badPath': 'इस प्रोजेक्ट के src फ़ोल्डर के अंदर कोई Astro कंपोनेंट चुनें।',
   'props.edit.batchLimit': 'प्रॉपर्टी बैच साझा दस्तावेज़ सीमा से अधिक है',

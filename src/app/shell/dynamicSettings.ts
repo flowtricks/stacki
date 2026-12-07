@@ -4,7 +4,8 @@
 // markup is never written: a value given in a field (a word typed over the chip, a picked image, a choice from the
 // chip's menu) is written to the place in the data file the item's value was read from, as editing it in the CMS panel
 // would, and the field shows the binding again. A prop the item leaves out is the empty field, so a value typed into it
-// adds the key to the item, and clearing it deletes the key again.
+// adds the key to the item, after Stacki asks (dynamicPropWrite.ts), and clearing it deletes the key again. Every write
+// is one step of the editor's history.
 //
 // A value is written a moment after typing stops, or at once when the field commits. A field keeps its own text while
 // it is focused, so the binding coming back never takes the caret.
@@ -12,18 +13,18 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import type { ShellView } from '../App';
 import type { Attr } from '../../../shared/page/pageNode';
-import type { Data } from '../../../shared/core/boundary';
-import type { DataOrigin, DynamicCopy, DynamicTag } from '../../../shared/page/dynamicComponents';
-import { dataWithPointer } from '../../../shared/page/dynamicComponents';
+import type { DynamicCopy, DynamicTag } from '../../../shared/page/dynamicComponents';
 import { assert } from '../../../shared/core/assert';
 import { readCms, writeCms } from '../../features/cms/cmsBridge';
+import { confirmDialog } from '../../ui/ConfirmDialog';
 import type { Translator } from '../../../shared/properties/i18n/messageRef';
 import type { EditorNode } from '../../editor/pageView';
 import type { SetProp } from '../../features/props/propAttributes';
 import type { ScanComponent } from '../../../shared/properties/projectScan';
 import type { PropValues } from '../../features/props/propRules';
 import { scannedComponentOf, selectedDynamicCopy } from './dynamicBlocks';
-import { boundAttrs, dataEditsOf, type DataEdit } from './dynamicBindings';
+import { boundAttrs } from './dynamicBindings';
+import { createDynamicPropWriter, type DynamicPropWriter, type DynamicWritePort } from './dynamicPropWrite';
 import { dynamicFieldStates, type DynamicFieldState } from './dynamicFieldStates';
 import type { PropFieldExtra, PropFieldExtras } from '../../features/props/propFieldExtras';
 
@@ -53,11 +54,15 @@ export function useDynamicSettings(app: ShellView, translate: Translator): Dynam
       }
     };
   }, []);
+  // The app is read through a ref: the writer outlives a render, and its question may be answered after several.
+  const appRef = useRef(app);
+  appRef.current = app;
+  const writer = useMemo<DynamicPropWriter>(() => createDynamicPropWriter(desktopWritePort(appRef), translate), [translate]);
   const write = useCallback(
-    (copy: DynamicCopy, name: string, bound: Attr | undefined, value: Attr | undefined): void => {
-      void writeDynamicProp(app, copy, name, bound, value, translate);
+    (key: string, copy: DynamicCopy, name: string, bound: Attr | undefined, value: Attr | undefined): void => {
+      void writer.write(key, { copy, name, bound, value });
     },
-    [app, translate],
+    [writer],
   );
   return useMemo(() => {
     if (selected === undefined || component === undefined) {
@@ -82,14 +87,14 @@ export function useDynamicSettings(app: ShellView, translate: Translator): Dynam
       }
       if (immediate === true) {
         timers.current.delete(timerKey);
-        write(copy, name, bound, value);
+        write(timerKey, copy, name, bound, value);
         return;
       }
       timers.current.set(
         timerKey,
         setTimeout(() => {
           timers.current.delete(timerKey);
-          write(copy, name, bound, value);
+          write(timerKey, copy, name, bound, value);
         }, WRITE_DELAY_MS),
       );
     };
@@ -147,73 +152,18 @@ function instanceNodeOf(
   return undefined;
 }
 
-/** Where a copy's prop lives in its data file: where it was read, or where the item's other props are. */
-export function originOfProp(copy: DynamicCopy, name: string): DataOrigin | undefined {
-  const read = copy.props.find((prop) => prop.name === name)?.origin;
-  if (read !== undefined) {
-    return read;
-  }
-  const home = copy.propsOrigin;
-  return home === undefined ? undefined : { file: home.file, pointer: [...home.pointer, name] };
-}
-
-/** The data file's data with each edit written below `base`, in order; the failing edit's path when one cannot be. */
-export function withEdits(
-  data: Data,
-  base: readonly (string | number)[],
-  edits: readonly DataEdit[],
-): { readonly ok: true; readonly value: Data } | { readonly ok: false; readonly error: string } {
-  assert(edits.length > 0, 'withEdits: there is something to write');
-  let next: Data = data;
-  for (const edit of edits) {
-    const pointer = [...base, ...edit.pointer];
-    const written = dataWithPointer(next, pointer, edit.value);
-    if (written === undefined) {
-      return { ok: false, error: pointer.join('.') };
-    }
-    next = written;
-  }
-  return { ok: true, value: next };
-}
-
-async function writeDynamicProp(
-  app: ShellView,
-  copy: DynamicCopy,
-  name: string,
-  bound: Attr | undefined,
-  value: Attr | undefined,
-  translate: Translator,
-): Promise<void> {
-  const edits = dataEditsOf(bound, value);
-  if (!edits.ok) {
-    app.showToast(translate('props.dynamic.notData', { name }), 'error');
-    return;
-  }
-  if (edits.value.length === 0) {
-    return;
-  }
-  const origin = originOfProp(copy, name);
-  // Only a data file under src/ is a CMS file the editor writes (cms:write); a value written in the page's markup is not data.
-  if (origin === undefined || !origin.file.startsWith('src/')) {
-    app.showToast(translate('props.dynamic.notData', { name }), 'error');
-    return;
-  }
-  const rel = origin.file.slice('src/'.length);
-  const failed = (reason: string): void => app.showToast(translate('props.dynamic.writeFailed', { name, file: origin.file, reason }), 'error');
-  const read = await readCms(app.project.path, rel);
-  if (!read.ok) {
-    failed(read.error);
-    return;
-  }
-  const next = withEdits(read.value.data, origin.pointer, edits.value);
-  if (!next.ok) {
-    failed(next.error);
-    return;
-  }
-  const written = await writeCms(app.project.path, rel, next.value);
-  if (!written.ok) {
-    failed(written.error);
-    return;
-  }
-  app.refreshDynamicTags();
+// The writer's way to the window: the CMS files through cms:read and cms:write, Stacki's confirm dialog, the history.
+function desktopWritePort(appRef: { readonly current: ShellView }): DynamicWritePort {
+  const projectPath = (): string => appRef.current.project.path;
+  return {
+    read: async (rel) => {
+      const read = await readCms(projectPath(), rel);
+      return read.ok ? { ok: true, value: read.value.data } : read;
+    },
+    write: (rel, data) => writeCms(projectPath(), rel, data),
+    confirm: async (question) => (await confirmDialog(question)) !== false,
+    record: (command) => appRef.current.pushCommand(command),
+    toast: (message) => appRef.current.showToast(message, 'error'),
+    refresh: () => appRef.current.refreshDynamicTags(),
+  };
 }

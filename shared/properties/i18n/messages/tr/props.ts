@@ -274,9 +274,14 @@ export const messages = {
   'props.dataPicker.section.props': 'Prop’lar',
   'props.dataPicker.showAll': 'Tümünü göster',
   'props.dataPicker.writeExpression': 'Bir ifade yazın…',
+  'props.dynamic.addBody':
+    'Bu bölümün {file} içindeki öğesinde henüz {name} yok. Eklemek değerinizi öğeye kaydeder ve {name}, CMS’te bu öğenin yeni bir alanı olarak görünür. Geri alma onu tekrar kaldırır.',
+  'props.dynamic.addConfirm': 'Alan ekle',
+  'props.dynamic.addTitle': '{name} bu öğeye eklensin mi?',
   'props.dynamic.notData': '{name} burada koddur. Veri dosyası metin, sayı ve liste tutar, bu yüzden oraya kaydedilemez.',
   'props.dynamic.readOnly':
     'Bu bölümün değerleri, bir Markdown girdisi ya da sayfada yazılmış bir liste gibi, Stacki’nin kaydedebileceği bir veri dosyasında değil. Onları yazıldıkları yerde değiştirin.',
+  'props.dynamic.undoAdd': '{name} ekleme',
   'props.dynamic.writeFailed': '{name}, {file} dosyasına kaydedilemedi: {reason}',
   'props.edit.badPath': 'Bu projenin src klasöründeki bir Astro bileşenini seçin.',
   'props.edit.batchLimit': 'Özellik toplu işlemi ortak doküman sınırını aşıyor',
