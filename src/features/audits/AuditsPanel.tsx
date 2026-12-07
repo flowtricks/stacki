@@ -74,6 +74,7 @@ import { goToLintFinding } from './lint/lintGo';
 import { LintRuleRow, type LintRowActions } from './lint/LintRuleRow';
 import { LintToolsSection } from './lint/LintToolsSection';
 import { LINT_ONLY_CATEGORIES, LINT_ONLY_FILTERS, lintView, type LintRuleGroup, type LintView } from './lint/lintView';
+import type { LintTool } from '../../../shared/properties/lintAudits/lintAuditsTypes';
 import { RecommendedPicker } from './lint/RecommendedPicker';
 import { useLintChange } from './lint/useLintChange';
 import { pagePath, toolName } from './lint/lintText';
@@ -135,6 +136,8 @@ interface ShownRule extends AuditRuleGroup {
  */
 const ActiveRowContext = createContext<{ readonly key: string | undefined; readonly pick: (key: string) => void }>({ key: undefined, pick: () => undefined });
 
+// Oxlint is added from Settings → Audits, where its Vite-only setup is explained; this card offers the tools every project can have.
+const PANEL_PICKER_TOOLS: readonly LintTool[] = ['eslint', 'stylelint', 'lighthouse'];
 export default function AuditsPanel(props: AuditsPanelProps) {
   const translate = useTranslate();
   const translateDescribed = useTranslateDescribed();
@@ -408,7 +411,7 @@ export default function AuditsPanel(props: AuditsPanelProps) {
           )}
         </div>
       </ActiveRowContext.Provider>
-      {picking && <RecommendedPicker projectPath={props.project.path} onClose={() => setPicking(false)} />}
+      {picking && <RecommendedPicker projectPath={props.project.path} tools={PANEL_PICKER_TOOLS} onClose={() => setPicking(false)} />}
       {lintChange.dialog}
     </div>
   );
