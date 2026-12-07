@@ -1,3 +1,4 @@
+import { pageFileSlug } from '../../../shared/properties/pageSlug';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { assertCanAddComponent } from '../../features/palette/componentVisibility';
 import { currentRole } from '../../lib/currentRole';
@@ -197,7 +198,7 @@ export function usePageCreation(
           // Opening a page reports its own failures.
           void selectPage(page);
         }
-        showToast(translate('shell.pages.created', { name: `${name}.astro` }), 'success');
+        showToast(translate('shell.pages.created', { name: `${pageFileSlug(name)}.astro` }), 'success');
       } catch (error: unknown) {
         showToast(cleanError(error), 'error');
       }

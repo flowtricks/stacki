@@ -1,3 +1,4 @@
+import { pageFileSlug } from '../../shared/properties/pageSlug';
 import { projectAliases } from '../properties/importPaths';
 import { desktopRenameWriter } from '../project/pageRenameDesktop';
 import { parsePageRename } from '../../shared/properties/pageRename';
@@ -177,8 +178,7 @@ function registerPageReadHandlers({ ipcMain, documents, noteAppWrite }: Pick<Mai
 
   ipcMain.handle('page:create', async (_event, { projectPath, name, layout }) => {
     const pagesDirectory = pagesDirectoryOf(projectPath);
-    let fileName = name.trim().replace(/\.astro$/i, '');
-    fileName = fileName.replace(/[^a-zA-Z0-9/_-]+/g, '-');
+    const fileName = pageFileSlug(name);
     if (!fileName) {
       throw new Error('Invalid page name');
     }
