@@ -328,7 +328,7 @@ export const RECOMMENDED_AUDITS: readonly RecommendedAudit[] = [
     'shallow-nesting',
     'max-nesting-depth',
     'warning',
-    [3],
+    [5],
     'Nesting stays shallow',
     'Deeply nested rules make long, fragile selectors that are hard to override.',
   ),
