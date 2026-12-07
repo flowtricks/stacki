@@ -258,11 +258,45 @@
   cursor: pointer;
 }
 
+/* A radio drawn by the app, not the operating system: a fill when clear, the accent with a white dot when chosen. */
 .ai-elicitation-option input {
-  inline-size: 1em;
-  block-size: 1em;
-  margin: 2px 0 0;
-  accent-color: var(--accent);
+  appearance: none;
+  display: grid;
+  place-content: center;
+  inline-size: 14px;
+  block-size: 14px;
+  margin: 1px 0 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--bg-active);
+  cursor: pointer;
+}
+
+.ai-elicitation-option input::before {
+  content: '';
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background: #fff;
+  transform: scale(0);
+}
+
+.ai-elicitation-option input:checked {
+  background: var(--accent);
+}
+
+.ai-elicitation-option input:checked::before {
+  transform: scale(1);
+}
+
+.ai-elicitation-option input:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.ai-elicitation-option input:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .ai-elicitation-description {
@@ -273,8 +307,13 @@
 .ai-elicitation-text {
   min-inline-size: 0;
   padding: 4px 6px;
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: 6px;
   background: var(--bg-active);
   color: var(--text);
+}
+
+.ai-elicitation-text:focus-visible {
+  outline: none;
+  background: var(--accent-soft);
 }
