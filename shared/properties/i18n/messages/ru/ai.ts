@@ -876,6 +876,7 @@ export const messages = {
   'ai.status.phase.searching': 'Поиск',
   'ai.status.phase.thinking': 'Размышление',
   'ai.status.phase.waiting': 'Ожидание вашего ответа',
+  'ai.status.syncing': 'Синхронизация с другими приложениями',
   'ai.step.build': 'Собрал проект',
   'ai.step.check': 'Проверил, нет ли в коде ошибок',
   'ai.step.commandMany': {

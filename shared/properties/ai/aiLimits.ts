@@ -25,6 +25,12 @@ export const AI_LIMITS = {
    * against an adapter that sends everything at once.
    */
   sessionListPageMax: 200,
+  /**
+   * Pages of `session/list` a catch-up reads to find one chat's session (agentHost.ts `sessionUpdatedAt`). A runaway
+   * guard against an adapter whose pages never end, not a budget: the list is newest first, so a changed session is
+   * on the first page, and a thousand pages of 50 is far beyond any project's sessions.
+   */
+  sessionListPagesMax: 1_000,
   /** Restarts of a crashed adapter before Stacki gives up until the person asks again. */
   restartsMax: 3,
   /** The first restart's delay; each later one doubles it. */

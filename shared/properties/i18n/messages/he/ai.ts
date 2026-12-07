@@ -833,6 +833,7 @@ export const messages = {
   'ai.status.phase.searching': 'מחפשים',
   'ai.status.phase.thinking': 'חושבים',
   'ai.status.phase.waiting': 'ממתינים לך',
+  'ai.status.syncing': 'מסנכרנים עם אפליקציות אחרות',
   'ai.step.build': 'בנה את הפרויקט',
   'ai.step.check': 'בדק אם יש טעויות בקוד',
   'ai.step.commandMany': {

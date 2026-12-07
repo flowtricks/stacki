@@ -373,6 +373,12 @@ export function registerAiHandlers(host: Pick<MainHost, 'ipcMain' | 'openProject
     return { ok: true as const };
   });
   host.ipcMain.handle('ai:elicitation', (_event, input) => agentHost().answerElicitation(open(input.projectPath), input.chat, input.request, input.answer));
+  // Answered once the catch-up is over, so the panel can say a long one is running; what it adds reaches the panel as
+  // `ai:events` before the answer.
+  host.ipcMain.handle('ai:chatCatchUp', async (_event, input) => {
+    await agentHost().catchUp(open(input.projectPath), input.chat);
+    return { ok: true as const };
+  });
   host.ipcMain.handle('ai:permission', (_event, input) => agentHost().answerPermission(open(input.projectPath), input.chat, input.request, input.answer));
   host.ipcMain.handle('ai:setOption', (_event, input) => agentHost().setOption(open(input.projectPath), input.chat, input.option, input.value));
   host.ipcMain.handle('ai:remember', (_event, input) => {

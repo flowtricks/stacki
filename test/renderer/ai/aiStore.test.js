@@ -7,7 +7,8 @@
 // turn that ended normally — held, never auto-sent, after an error or a stop; drafts hold chips,
 // are bounded, survive a reload through storage that may be bad, and build the parts a prompt carries;
 // the settings last used (mode, model, effort, switches) arrive with the agents, are remembered per agent
-// with the last writer winning, and are forgotten per agent by Reset to defaults.
+// with the last writer winning, and are forgotten per agent by Reset to defaults. Opening a chat asks main to catch
+// it up with its session, and a catch-up still running after a short wait shows as syncing until it answers.
 // Method: bundle the real store with esbuild and drive it against a fake preload (window.avb) that
 // records every call, with a Map-backed localStorage; push events through receiveEvents as main would.
 const test = require('node:test');
@@ -16,6 +17,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 const esbuild = require('esbuild');
 const { repoPath } = require('../../helpers/sources.js');
+const { waitFor } = require('../../helpers/waitFor.js');
 
 const output = repoPath('node_modules/.stacki-test/aiStore.cjs');
 fs.mkdirSync(path.dirname(output), { recursive: true });
@@ -94,6 +96,7 @@ function install(initial, replies = {}) {
       aiDiff: record('aiDiff', () => ok({ oldText: 'a', newText: 'b' })),
       aiMentions: record('aiMentions', () => ok([{ kind: 'file', path: 'src/a.ts', name: 'a.ts' }])),
       aiCancel: record('aiCancel', { ok: true }),
+      aiChatCatchUp: record('aiChatCatchUp', { ok: true }),
       aiSetOption: record('aiSetOption', ok({ set: true })),
       aiRemember: record('aiRemember', () => ok({ claude: [], codex: [], gemini: [], antigravity: [], opencode: [] })),
       aiAck: () => undefined,
@@ -865,4 +868,33 @@ test('an answer the host refuses still shows its message, and can be retried', a
   assert.equal(store.aiState().error, expired.error.message);
   await store.answerPermission(FIRST, 'p3', 'yes');
   assert.equal(fake.named('aiPermission').length, 2, 'a finished call frees the request');
+});
+
+test('a catch-up that runs past a short wait shows the syncing line until it answers; a quick one never shows it', async () => {
+  let answerSlow = () => undefined;
+  const slow = new Promise((resolve) => {
+    answerSlow = () => resolve({ ok: true });
+  });
+  const fake = await start(list([summary(FIRST), summary(SECOND)]), {
+    aiChatCatchUp: (payload) => (payload.chat === SECOND ? slow : { ok: true }),
+  });
+  const seen = new Set();
+  const unsubscribe = store.subscribeAiState(() => {
+    for (const chat of store.aiState().syncing) {
+      seen.add(chat);
+    }
+  });
+  await store.openChat(FIRST);
+  await store.openChat(SECOND);
+  assert.deepEqual(
+    fake.named('aiChatCatchUp').map((call) => call.payload.chat),
+    [FIRST, SECOND],
+    'opening a chat asks main to catch it up',
+  );
+  // The slow one shows past the wait; by then the quick one's wait had passed too, so its absence is real.
+  await waitFor({ what: 'the slow catch-up shows as syncing', read: () => store.aiState().syncing, until: (syncing) => syncing.has(SECOND) });
+  assert.equal(seen.has(FIRST), false, 'a catch-up that answered in time never shows the line');
+  answerSlow();
+  await waitFor({ what: 'the line goes once the catch-up answers', read: () => store.aiState().syncing, until: (syncing) => syncing.size === 0 });
+  unsubscribe();
 });

@@ -251,6 +251,14 @@ export function aiElicitation(input: IpcPayloads['ai:elicitation']): Promise<AiR
   );
 }
 
+export function aiChatCatchUp(input: IpcPayloads['ai:chatCatchUp']): Promise<AiReply<true>> {
+  const payload = parseIpcPayload('ai:chatCatchUp', input);
+  return call(
+    () => window.avb.aiChatCatchUp(payload),
+    () => true as const,
+  );
+}
+
 export function aiPermission(input: IpcPayloads['ai:permission']): Promise<AiReply<unknown>> {
   const payload = parseIpcPayload('ai:permission', input);
   return callResult(

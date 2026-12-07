@@ -769,6 +769,7 @@ export const messages = {
   'ai.status.phase.searching': 'Mencari',
   'ai.status.phase.thinking': 'Berpikir',
   'ai.status.phase.waiting': 'Menunggu Anda',
+  'ai.status.syncing': 'Sinkronisasi dengan aplikasi lain',
   'ai.step.build': 'Membangun proyek',
   'ai.step.check': 'Memeriksa kesalahan pada kode',
   'ai.step.commandMany': {

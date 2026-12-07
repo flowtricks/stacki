@@ -132,6 +132,7 @@ import { buildPrompt, inside, type BuiltPrompt } from './promptBlocks';
 import { segmentsOfSent, sentTypedText } from '../../../shared/properties/ai/sentMessage';
 import { PinPictures, type PinPictureFiles } from './pinPictures';
 import { ReplayRecorder } from './replayRecorder';
+import { ReplaySieve, heldTurns } from './replaySieve';
 import { PIN_LIMITS, pinQuestionsOf } from '../../../shared/properties/ai/commentPinBrief';
 import type { PinBrief } from '../../../shared/properties/ai/commentPinBrief';
 import {
@@ -188,8 +189,14 @@ const SIGN_IN_MESSAGE = /API Error: 401\b|authentication_error|Invalid authentic
 /** How the host's own prompt of a turn was made: a person's message, or Stacki asking the agent to compact. */
 type TurnPurpose = 'message' | 'compaction';
 
-/** What a chat's session updates are: news, or history a `session/load` replays, ignored or recorded into the transcript. */
-type Replay = { readonly kind: 'live' } | { readonly kind: 'ignore' } | { readonly kind: 'record'; readonly recorder: ReplayRecorder };
+/**
+ * What a chat's session updates are: news, or history a `session/load` replays, ignored or recorded into the transcript.
+ * A recorded replay with a sieve is a catch-up: only the turns the chat does not hold are kept (replaySieve.ts).
+ */
+type Replay =
+  | { readonly kind: 'live' }
+  | { readonly kind: 'ignore' }
+  | { readonly kind: 'record'; readonly recorder: ReplayRecorder; readonly sieve: ReplaySieve | undefined };
 
 export interface AgentHostDeps {
   readonly userData: string;
@@ -346,6 +353,12 @@ class ChatRuntime {
   pinsOnly: boolean | undefined = undefined;
   /** A close of the chat's last session still on its way: the next message waits for it before resuming. */
   closing: Promise<unknown> | undefined = undefined;
+  /** A catch-up with the session as it was continued elsewhere, while one runs: a message waits for it, a second open joins it. */
+  catchingUp: Promise<void> | undefined = undefined;
+
+  noteCatchingUp(catchingUp: Promise<void> | undefined): void {
+    this.catchingUp = catchingUp;
+  }
 
   /** `history` says whether the chat had a conversation before this run's first message: if so it is not one made for pins. */
   notePromptKind(kind: 'pins' | 'other', history: 'none' | 'earlier'): void {
@@ -775,6 +788,9 @@ export class AgentHost {
     runtime.notePromptKind(options.pins === undefined ? 'other' : 'pins', history);
     // The clock for the first-token timing starts at the send, so a cold start is inside it.
     this.timings.noteSend(chat, this.deps.now());
+    // A session continued elsewhere is caught up first: the reply hears the whole conversation, and the transcript
+    // shows what was said there before this message.
+    await this.catchUpOnce(runtime);
     const started = await this.startTurn(runtime, record);
     if (!started.ok) {
       runtime.release();
@@ -915,6 +931,8 @@ export class AgentHost {
     }
     const turn = toTurnId(`t${randomBytes(8).toString('hex')}`);
     runtime.claim(turn, 'compaction');
+    // Compacting the copy this process holds would leave out what was said elsewhere: the session is caught up first.
+    await this.catchUpOnce(runtime);
     const started = await this.startTurn(runtime, record);
     if (!started.ok) {
       runtime.release();
@@ -1151,7 +1169,7 @@ export class AgentHost {
     }
     const recorder = new ReplayRecorder({ newTurn: () => toTurnId(`t${randomBytes(8).toString('hex')}`), now: () => this.deps.now() });
     const params = { cwd: root, mcpServers: this.sessionMcpServers(process, ready.value), ...this.sessionMeta(runtime.agent, root), sessionId };
-    runtime.startReplay({ kind: 'record', recorder });
+    runtime.startReplay({ kind: 'record', recorder, sieve: undefined });
     const loaded = await this.openSession(process, runtime, 'session/load', params, sessionId, AI_LIMITS.sessionLoadMsMax);
     runtime.endReplay();
     if (!loaded.ok) {
@@ -1161,13 +1179,188 @@ export class AgentHost {
     }
     this.emit(runtime, recorder.finish());
     this.pump.flush();
+    await this.askAgainWhenUnrestricted(process, runtime);
+    this.deps.store.update(root, chat, (current) => ({ ...current, updatedAt: Math.max(current.createdAt, this.deps.now()) }));
+    // The history is in: only a later change to the session is news for a catch-up.
+    await this.noteSessionSeen(process, runtime);
+    assert(runtime.sessionId === sessionId, 'importSession: the chat continues the session it opened');
+    return ok({ imported: true });
+  }
+
+  /**
+   * Brings `chat` up to date with its agent session when the session was continued outside Stacki (the Claude app, a
+   * terminal): the turns added there join the transcript, and the agent's process holds the whole conversation again,
+   * so the next reply hears it. Asked when a chat is shown; a message asks the same before it is sent (`prompt`).
+   * Nothing waits for it and nothing it finds is an error: a chat that cannot catch up stays as it was.
+   *
+   * No tokens: the agent's session list and its replay (`session/load`) read the session's stored history, and
+   * neither sends anything to the model.
+   */
+  async catchUp(root: string, chat: ChatId): Promise<void> {
+    const record = this.deps.store.find(root, chat);
+    if (record === undefined || record.sessionId === undefined || !this.trustedIndex(root).ok) {
+      return;
+    }
+    const runtime = this.runtimeFor(root, record);
+    // A running reply is writing the session itself; its end is the next moment to look.
+    if (runtime.turn !== undefined) {
+      return;
+    }
+    await this.catchUpOnce(runtime);
+  }
+
+  // One catch-up per chat at a time: a second asker waits for the one running.
+  private catchUpOnce(runtime: ChatRuntime): Promise<void> {
+    const running = runtime.catchingUp;
+    if (running !== undefined) {
+      return running;
+    }
+    const started = this.catchUpSession(runtime).finally(() => runtime.noteCatchingUp(undefined));
+    runtime.noteCatchingUp(started);
+    return started;
+  }
+
+  private async catchUpSession(runtime: ChatRuntime): Promise<void> {
+    const record = this.deps.store.find(runtime.root, runtime.chat);
+    const sessionId = record?.sessionId;
+    if (record === undefined || sessionId === undefined) {
+      return;
+    }
+    // Each step's time goes to the log, so a slow catch-up shows which step to make faster.
+    const startedAt = this.deps.now();
+    const started = await this.ensureProcess(runtime.agent, runtime.root);
+    if (!started.ok) {
+      return; // A message reports why the agent will not start; a look only stops.
+    }
+    const process = started.value;
+    const ready = await process.ready;
+    if (!ready.ok || !ready.value.list || !ready.value.loadSession) {
+      return;
+    }
+    const readyAt = this.deps.now();
+    const seen = record.sessionSeen?.sessionId === sessionId ? record.sessionSeen.updatedAt : undefined;
+    const updatedAt = await this.sessionUpdatedAt(process, runtime.root, sessionId, seen);
+    const listedAt = this.deps.now();
+    if (updatedAt === undefined) {
+      return;
+    }
+    if (seen !== undefined && updatedAt <= seen) {
+      console.debug(`[ai] ${runtime.agent}: session unchanged: startMs=${readyAt - startedAt} listMs=${listedAt - readyAt}`);
+      return;
+    }
+    if ((await this.releaseSession(process, runtime, ready.value)) === 'held') {
+      return;
+    }
+    const closedAt = this.deps.now();
+    const sieve = new ReplaySieve(heldTurns(this.deps.store.read(runtime.root, runtime.chat).events));
+    const recorder = new ReplayRecorder({ newTurn: () => toTurnId(`t${randomBytes(8).toString('hex')}`), now: () => this.deps.now() });
+    const params = { cwd: runtime.root, mcpServers: this.sessionMcpServers(process, ready.value), ...this.sessionMeta(runtime.agent, runtime.root), sessionId };
+    runtime.startReplay({ kind: 'record', recorder, sieve });
+    const loaded = await this.openSession(process, runtime, 'session/load', params, sessionId, AI_LIMITS.sessionLoadMsMax);
+    runtime.endReplay();
+    const loadedAt = this.deps.now();
+    if (!loaded.ok) {
+      // The turns kept before the failure are whole and stay; the turns still waiting for the replay's end are dropped,
+      // since an unfinished replay cannot tell whether they are new. The next message resumes the session as usual.
+      this.pump.flush();
+      return;
+    }
+    this.emit(runtime, sieve.take(recorder.finish()));
+    // The turns after a compaction wait for the end of the replay, which tells whether they are new (replaySieve.ts).
+    const finished = sieve.finish();
+    this.emit(runtime, finished.events);
+    const added = finished.turns;
+    this.pump.flush();
+    console.debug(
+      `[ai] ${runtime.agent}: caught up with the session, ${added} turn(s) added: startMs=${readyAt - startedAt} listMs=${listedAt - readyAt} ` +
+        `closeMs=${closedAt - listedAt} loadMs=${loadedAt - closedAt} totalMs=${this.deps.now() - startedAt}`,
+    );
+    await this.askAgainWhenUnrestricted(process, runtime);
+    // The time listed before the load is the one to keep: loading a session leaves it as it was, and another listing
+    // would only add a step to every catch-up.
+    this.deps.store.update(runtime.root, runtime.chat, (current) => {
+      if (current.sessionId !== sessionId) {
+        return current;
+      }
+      const touched = added > 0 ? Math.max(current.updatedAt, this.deps.now()) : current.updatedAt;
+      return { ...current, updatedAt: touched, sessionSeen: { sessionId, updatedAt } };
+    });
+    assert(runtime.sessionId === sessionId, 'catchUpSession: the chat holds its session again');
+  }
+
+  /**
+   * The chat's session as this process holds it in memory knows nothing of what was added elsewhere, so it is closed
+   * before the session is loaded again. `held` when it cannot be: the agent has no `session/close`, or the close failed.
+   */
+  private async releaseSession(process: AgentProcess, runtime: ChatRuntime, init: AcpInitialize): Promise<'released' | 'held'> {
+    const sessionId = runtime.sessionId;
+    if (sessionId === undefined || process.sessions.get(sessionId) !== runtime.chat) {
+      return 'released';
+    }
+    if (!init.close) {
+      return 'held';
+    }
+    runtime.unbind();
+    process.sessions.delete(sessionId);
+    const closed = await process.connection.request('session/close', { sessionId }, AI_LIMITS.requestMsMax);
+    return closed.ok ? 'released' : 'held';
+  }
+
+  /**
+   * The session's last change as the agent lists it for the project, or undefined when it is not listed. The Claude
+   * adapter lists the newest first, so the search ends at a page whose oldest session is older than `seen`: the one
+   * sought would be above it had it changed.
+   */
+  private async sessionUpdatedAt(process: AgentProcess, root: string, sessionId: string, seen: number | undefined): Promise<number | undefined> {
+    let cursor: string | undefined = undefined;
+    for (let page = 0; page < AI_LIMITS.sessionListPagesMax; page++) {
+      const answer = await process.connection.request('session/list', { cwd: root, ...(cursor === undefined ? {} : { cursor }) }, AI_LIMITS.requestMsMax);
+      if (!answer.ok) {
+        return undefined;
+      }
+      const listed = parseSessionListResult(answer.value);
+      if (!listed.ok) {
+        return undefined;
+      }
+      const found = listed.value.sessions.find((session) => session.sessionId === sessionId);
+      if (found !== undefined) {
+        return found.updatedAtMs;
+      }
+      const oldest = listed.value.sessions.at(-1)?.updatedAtMs;
+      if (seen !== undefined && oldest !== undefined && oldest < seen) {
+        return undefined;
+      }
+      cursor = listed.value.nextCursor;
+      if (cursor === undefined) {
+        return undefined;
+      }
+    }
+    return undefined;
+  }
+
+  /** After Stacki itself wrote to the session (a reply, an import, a catch-up), its new time is no news: it is the chat's mark. */
+  private async noteSessionSeen(process: AgentProcess, runtime: ChatRuntime): Promise<void> {
+    const sessionId = runtime.sessionId;
+    const ready = await process.ready;
+    if (sessionId === undefined || !ready.ok || !ready.value.list || !ready.value.loadSession) {
+      return;
+    }
+    const updatedAt = await this.sessionUpdatedAt(process, runtime.root, sessionId, undefined);
+    if (updatedAt === undefined) {
+      return;
+    }
+    this.deps.store.update(runtime.root, runtime.chat, (current) =>
+      current.sessionId === sessionId ? { ...current, sessionSeen: { sessionId, updatedAt } } : current,
+    );
+  }
+
+  // A session that was left unrestricted (opened from outside, or switched there elsewhere) asks again in Stacki:
+  // full access is never carried in silently.
+  private async askAgainWhenUnrestricted(process: AgentProcess, runtime: ChatRuntime): Promise<void> {
     const mode = runtime.options.find((option) => option.category === 'mode' || option.id === 'mode');
     if (mode !== undefined && isDangerousMode(runtime.agent, mode.currentValue)) {
       await this.applyAskMode(process, runtime);
     }
-    this.deps.store.update(root, chat, (current) => ({ ...current, updatedAt: Math.max(current.createdAt, this.deps.now()) }));
-    assert(runtime.sessionId === sessionId, 'importSession: the chat continues the session it opened');
-    return ok({ imported: true });
   }
 
   acknowledge(chars: number): void {
@@ -1715,6 +1908,8 @@ export class AgentHost {
       this.releasePinPictures(runtime, turn);
     }
     runtime.release();
+    // The reply wrote to the session: that change is Stacki's own, not one a catch-up should load again for.
+    void this.noteSessionSeen(process, runtime);
     this.closeFinishedPinSession(process, runtime);
     this.releaseAwake(process);
   }
@@ -1878,7 +2073,7 @@ export class AgentHost {
     }
     const update = parsed.value.update;
     if (runtime.replay.kind === 'record') {
-      this.recordReplayed(runtime, runtime.replay.recorder, update);
+      this.recordReplayed(runtime, runtime.replay, update);
       return;
     }
     if (update.kind === 'message' && update.role !== 'user') {
@@ -1925,9 +2120,10 @@ export class AgentHost {
   /**
    * One update of a session's history, replayed while it is opened from outside Stacki. The chat-wide ones (commands,
    * settings, the mode) apply as they would live; the conversation becomes transcript turns (replayRecorder.ts). The
-   * agent's title, the change ledger, the timings and background tracking are left out: none of it happened here.
+   * agent's title, the change ledger, the timings and background tracking are left out: none of it happened here. A
+   * catch-up's sieve keeps only the turns the chat does not hold.
    */
-  private recordReplayed(runtime: ChatRuntime, recorder: ReplayRecorder, update: AcpUpdate): void {
+  private recordReplayed(runtime: ChatRuntime, replay: Extract<Replay, { readonly kind: 'record' }>, update: AcpUpdate): void {
     switch (update.kind) {
       case 'commands':
         runtime.noteCommands(update.commands.map((command) => command.name));
@@ -1954,12 +2150,31 @@ export class AgentHost {
       }
     }
     // No times: a replayed text or call carries none, and the moment it is recorded would show as its duration.
-    const events = recorder.take(update, (replayed, turn) =>
-      eventsForUpdate(replayed, turn, { compactions: runtime.compactionCalls }).flatMap((event) =>
-        event.kind === 'tool' ? [event] : this.refine(runtime, replayed, event),
-      ),
+    const events = replay.recorder.take(update, (replayed, turn) =>
+      eventsForUpdate(replayed, turn, { compactions: runtime.compactionCalls }).flatMap((event) => this.refineReplayed(runtime, replay, replayed, event)),
     );
-    this.emit(runtime, events);
+    this.emit(runtime, replay.sieve === undefined ? events : replay.sieve.take(events));
+  }
+
+  // A replayed event goes through the chat's rules, except a compaction during a catch-up: the runtime drops a
+  // compaction it has already seen, which keeps repeated live reports out, but a catch-up's sieve needs the compaction
+  // every time the session replays from it (replaySieve.ts), whether or not an earlier load of this process saw it.
+  private refineReplayed(
+    runtime: ChatRuntime,
+    replay: Extract<Replay, { readonly kind: 'record' }>,
+    update: AcpUpdate,
+    event: ChatEvent,
+  ): readonly ChatEvent[] {
+    if (event.kind === 'tool') {
+      return [event];
+    }
+    if (event.kind === 'compaction') {
+      if (replay.sieve !== undefined) {
+        runtime.noteCompaction(event.id, event.status);
+        return [event];
+      }
+    }
+    return this.refine(runtime, update, event);
   }
 
   // The per-chat rules that decide whether an event is stored as it came, changed, or dropped.

@@ -34,6 +34,11 @@
 // FAKE_CLOSE=1 advertises `session/close` and `session/resume`;
 // FAKE_LOAD=1 advertises `loadSession` and `session/list`: the list holds sessions "started outside" (`ext-1`, `ext-2`,
 // `ext-fail`) and the ones made here, in two pages; loading `ext-1` or `ext-2` replays a short history, `ext-fail` fails;
+// FAKE_OUTSIDE_FILE=<path> continues `ext-1` outside Stacki while that file exists: its listed time moves a day later
+// and its replay gains a turn (`m3`, answered `a3`). The file's words choose how: `more` adds the turn, `compacted`
+// replays a compaction and that turn alone (compacted after the turns Stacki holds), `compacted-earlier` a compaction,
+// the second held turn and the new one (compacted before it), `compacted-fails` replays as `compacted` and then
+// fails the load, `plain` adds it with no message ids anywhere;
 // FAKE_PIN_ACTIVITY=1 gives each subagent a newest step of its own (an edit, a command, a search, a read);
 // FAKE_NEW_FAILS_FILE=<path> fails every new session while that file exists.
 import fs from 'node:fs';
@@ -62,17 +67,50 @@ const EARLIER = [
   { sessionId: 'ext-fail', title: 'Broken', updatedAt: '2026-11-29T10:00:00.000Z' },
 ];
 // What loading `ext-1` replays: a message of the person in two chunks, the agent's answer with a tool call, a second
-// message, and the agent's last words; then a session update that a replay keeps (`available_commands_update`).
-const replayOf = (sessionId) => [
+// message, and the agent's last words; then a session update that a replay keeps (`available_commands_update`). The
+// agent's messages carry ids as the Claude adapter's do, the same live and replayed.
+const COMMANDS = { sessionUpdate: 'available_commands_update', availableCommands: [{ name: 'review', description: 'Review the change' }] };
+const historyOf = (sessionId) => [
   { sessionUpdate: 'user_message_chunk', messageId: 'm1', content: { type: 'text', text: 'Fix the' } },
   { sessionUpdate: 'user_message_chunk', messageId: 'm1', content: { type: 'text', text: 'hero' } },
-  { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: `Looking at ${sessionId}.` } },
+  { sessionUpdate: 'agent_message_chunk', messageId: 'a1', content: { type: 'text', text: `Looking at ${sessionId}.` } },
   { sessionUpdate: 'tool_call', toolCallId: 'toolu_r1', title: 'Read Hero.astro', kind: 'read', status: 'pending' },
   { sessionUpdate: 'tool_call_update', toolCallId: 'toolu_r1', status: 'completed' },
   { sessionUpdate: 'user_message_chunk', messageId: 'm2', content: { type: 'text', text: 'Thanks' } },
-  { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'You are welcome.' } },
-  { sessionUpdate: 'available_commands_update', availableCommands: [{ name: 'review', description: 'Review the change' }] },
+  { sessionUpdate: 'agent_message_chunk', messageId: 'a2', content: { type: 'text', text: 'You are welcome.' } },
 ];
+// The turn added to `ext-1` outside Stacki (FAKE_OUTSIDE_FILE).
+const ADDED_OUTSIDE = [
+  { sessionUpdate: 'user_message_chunk', messageId: 'm3', content: { type: 'text', text: 'Done in the app?' } },
+  { sessionUpdate: 'agent_message_chunk', messageId: 'a3', content: { type: 'text', text: 'Yes, from the app.' } },
+];
+const outside = () => {
+  const file = process.env.FAKE_OUTSIDE_FILE;
+  return file !== undefined && fs.existsSync(file) ? fs.readFileSync(file, 'utf8').trim() : undefined;
+};
+const withoutIds = (bodies) => bodies.map(({ messageId: _dropped, ...body }) => body);
+// A compacted session replays from its last compaction on, which the Claude adapter sends first as a completed
+// compaction under the summary message's id.
+const COMPACTED = { sessionUpdate: 'compaction_update', compactionId: 'summary-1', status: 'completed' };
+const replayOf = (sessionId) => {
+  const how = sessionId === 'ext-1' ? outside() : undefined;
+  if (how === 'more') {
+    return [...historyOf(sessionId), ...ADDED_OUTSIDE, COMMANDS];
+  }
+  if (how === 'compacted' || how === 'compacted-fails') {
+    return [COMPACTED, ...ADDED_OUTSIDE, COMMANDS];
+  }
+  if (how === 'compacted-earlier') {
+    return [COMPACTED, ...historyOf(sessionId).slice(-2), ...ADDED_OUTSIDE, COMMANDS];
+  }
+  if (how === 'plain') {
+    return [...withoutIds([...historyOf(sessionId), ...ADDED_OUTSIDE]), COMMANDS];
+  }
+  return [...historyOf(sessionId), COMMANDS];
+};
+// `ext-1` as listed: a day later once it was continued outside.
+const listedEarlier = () =>
+  outside() === undefined ? EARLIER : EARLIER.map((session) => (session.sessionId === 'ext-1' ? { ...session, updatedAt: '2026-12-02T12:00:00.000Z' } : session));
 // Claude's own mode ids, so Stacki's asking mode (`default`) and its unrestricted one are the real ones.
 const startMode = process.env.FAKE_BYPASS === '1' ? 'bypassPermissions' : 'auto';
 const MODES = [
@@ -186,9 +224,9 @@ readline.createInterface({ input: process.stdin }).on('line', async (line) => {
     const row = (session) => ({ ...session, cwd: params.cwd });
     if (params.cursor === undefined) {
       const ours = [...made].map((sessionId) => row({ sessionId, title: `Made ${sessionId}`, updatedAt: '2026-12-02T10:00:00.000Z' }));
-      send({ id, result: { sessions: [row(EARLIER[0]), ...ours], nextCursor: 'page-2' } });
+      send({ id, result: { sessions: [row(listedEarlier()[0]), ...ours], nextCursor: 'page-2' } });
     } else {
-      send({ id, result: { sessions: EARLIER.slice(1).map(row), nextCursor: null } });
+      send({ id, result: { sessions: listedEarlier().slice(1).map(row), nextCursor: null } });
     }
   } else if (method === 'session/load') {
     // A session made here reloads with one replayed line (the host ignores it); `ext-1` and `ext-2` replay a history;
@@ -200,6 +238,10 @@ readline.createInterface({ input: process.stdin }).on('line', async (line) => {
         : replayOf(params.sessionId);
       for (const body of replay) {
         update(params.sessionId, body);
+      }
+      if (params.sessionId === 'ext-1' && outside() === 'compacted-fails') {
+        send({ id, error: { code: -32603, message: 'Internal error' } });
+        return;
       }
       lastMode = startMode;
       send({ id, result: { configOptions: options(startMode), ...modesOf(startMode) } });

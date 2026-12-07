@@ -811,6 +811,7 @@ export const messages = {
   'ai.status.phase.searching': 'Sucht',
   'ai.status.phase.thinking': 'Denkt nach',
   'ai.status.phase.waiting': 'Wartet auf dich',
+  'ai.status.syncing': 'Abgleich mit anderen Apps',
   'ai.step.build': 'Das Projekt gebaut',
   'ai.step.check': 'Den Code auf Fehler geprüft',
   'ai.step.commandMany': {

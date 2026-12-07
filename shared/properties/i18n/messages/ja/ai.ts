@@ -771,6 +771,7 @@ export const messages = {
   'ai.status.phase.searching': '検索中',
   'ai.status.phase.thinking': '思考中',
   'ai.status.phase.waiting': 'あなたの操作を待っています',
+  'ai.status.syncing': '他のアプリと同期中',
   'ai.step.build': 'プロジェクトをビルドしました',
   'ai.step.check': 'コードに間違いがないか確認しました',
   'ai.step.commandMany': {

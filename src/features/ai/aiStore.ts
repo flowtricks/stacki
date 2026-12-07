@@ -59,6 +59,7 @@ import {
   acknowledgeAiEvents,
   aiAgents,
   aiCancel,
+  aiChatCatchUp,
   aiChatCreate,
   aiChatDelete,
   aiChatFork,
@@ -249,6 +250,8 @@ export interface AiState {
   readonly queue: ReadonlyMap<ChatId, readonly QueuedPrompt[]>;
   /** Chats whose queue is held because their last turn did not end normally; shown as "Paused". */
   readonly queuePaused: ReadonlySet<ChatId>;
+  /** Chats whose catch-up with their session has run past `SYNCING_SHOW_MS`; shown as a syncing line. */
+  readonly syncing: ReadonlySet<ChatId>;
   readonly error: string | undefined;
   /** The same sentence as a reference, so the panel shows it in the person's language; `error` stays for logs and old readers. */
   readonly errorRef: MessageRef | undefined;
@@ -291,6 +294,7 @@ const INITIAL: AiState = {
   drafts: new Map(),
   queue: new Map(),
   queuePaused: new Set(),
+  syncing: new Set(),
   error: undefined,
   errorRef: undefined,
   composerFocusRequests: 0,
@@ -474,7 +478,11 @@ export async function openChat(chat: ChatId | undefined): Promise<void> {
       void markRead(chat);
     }
   }
-  if (chat === undefined || state.views.has(chat)) {
+  if (chat === undefined) {
+    return;
+  }
+  if (state.views.has(chat)) {
+    catchUpChat(chat);
     return;
   }
   const projectPath = requireProject();
@@ -484,6 +492,39 @@ export async function openChat(chat: ChatId | undefined): Promise<void> {
     return;
   }
   update((current) => ({ ...current, views: withView(current.views, chat, reduceChat(EMPTY_CHAT, reply.value.events)) }));
+  // After the view exists, so the turns the catch-up adds land in it.
+  catchUpChat(chat);
+}
+
+/**
+ * How long a catch-up runs before the chat says it is syncing. A look that finds nothing new (a session listing) ends
+ * well within it, so opening a chat does not flash the line; reloading a long session takes seconds, and the line
+ * tells the person why the newest turns are not there yet.
+ */
+const SYNCING_SHOW_MS = 600;
+
+/**
+ * Asks main to bring `chat` up to date with its session as it was continued outside Stacki (the Claude app, a
+ * terminal). What it adds arrives as `ai:events`; past `SYNCING_SHOW_MS` the chat shows a syncing line until the
+ * answer. A chat that cannot catch up (no session, Design mode, an agent that cannot replay) stays as it is, without
+ * a word, since the person asked for nothing.
+ */
+export function catchUpChat(chat: ChatId): void {
+  const projectPath = state.projectPath;
+  if (projectPath === undefined) {
+    return;
+  }
+  const shown = setTimeout(() => {
+    if (state.projectPath === projectPath) {
+      update((current) => ({ ...current, syncing: new Set([...current.syncing, chat]) }));
+    }
+  }, SYNCING_SHOW_MS);
+  void aiChatCatchUp({ projectPath, chat }).finally(() => {
+    clearTimeout(shown);
+    if (state.syncing.has(chat)) {
+      update((current) => ({ ...current, syncing: withoutChat(current.syncing, chat) }));
+    }
+  });
 }
 
 /**

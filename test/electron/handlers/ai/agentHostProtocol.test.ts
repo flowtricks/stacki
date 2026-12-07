@@ -6,7 +6,10 @@
 // capabilities Stacki declares, and the remembered composer settings: whatever mode, model and other
 // options the person used last start the next new chat, per agent, and anything invalid, damaged or
 // refused leaves the chat on the agent's own settings instead of stopping it. Earlier sessions: the agent's
-// session list without the sessions chats hold, and a session opened with its replayed history as turns.
+// session list without the sessions chats hold, and a session opened with its replayed history as turns. A session
+// continued outside Stacki: the new turns join the chat once (held turns recognised by message id, or by answer when
+// the replay has no ids), before the next message, and nothing reloads while the session is unchanged; a session
+// compacted outside after the chat's last turn adds its compaction and the turns after it.
 // Methodology: real modules from dist/ and the stand-in adapter process
 // (test/fixtures/ai/fakeAdapter.mjs), whose scenarios are chosen by what a prompt says
 // and by environment switches; temporary folders for the project and the store. Each
@@ -760,4 +763,149 @@ test('an earlier session left unrestricted asks again once opened in Stacki', as
   );
   // The switch to asking is sent after the replay is written, so its options event leaves the pump on the next flush.
   await until('the asking mode', () => startedWith(setup).mode === 'default');
+});
+
+/** A host whose `ext-1` can be continued outside Stacki by writing `how` (fakeAdapter.mjs FAKE_OUTSIDE_FILE), and the methods it was called with. */
+function outsideHost(context: { after: (cleanup: () => void) => void }, environment: Record<string, string> = { FAKE_CLOSE: '1' }) {
+  const folder = temporary('outside');
+  const trace = path.join(folder, 'methods.txt');
+  const outsideFile = path.join(folder, 'outside.txt');
+  const setup = fakeHost({ FAKE_LOAD: '1', FAKE_TRACE_FILE: trace, FAKE_OUTSIDE_FILE: outsideFile, ...environment });
+  context.after(() => setup.host.stopAll());
+  const methods = (): readonly string[] => (fs.existsSync(trace) ? fs.readFileSync(trace, 'utf8').split('\n') : []);
+  const count = (method: string): number => methods().filter((called) => called === method).length;
+  return {
+    ...setup,
+    methods,
+    count,
+    continueOutside: (how: 'more' | 'compacted' | 'compacted-earlier' | 'compacted-fails' | 'plain') => fs.writeFileSync(outsideFile, how),
+  };
+}
+
+async function imported(setup: ReturnType<typeof outsideHost>): Promise<ChatId> {
+  const chat = setup.chat();
+  const opened = await setup.host.importSession(setup.root, chat, 'ext-1');
+  assert.ok(opened.ok, opened.ok ? '' : opened.error.message);
+  return chat;
+}
+
+const asked = (setup: ReturnType<typeof outsideHost>, chat: ChatId): readonly string[] =>
+  ofKind(setup.store.read(setup.root, chat).events, 'user').map((event) => event.text);
+const answered = (setup: ReturnType<typeof outsideHost>, chat: ChatId): readonly string[] =>
+  ofKind(setup.store.read(setup.root, chat).events, 'text').map((event) => event.text);
+
+test('a session continued outside Stacki: the new turn joins the chat once, the session is reloaded, and nothing reloads while unchanged', async (context) => {
+  const setup = outsideHost(context);
+  const chat = await imported(setup);
+  assert.equal(setup.count('session/load'), 1);
+  assert.deepEqual(created(setup.store.find(setup.root, chat)).sessionSeen, { sessionId: 'ext-1', updatedAt: Date.parse('2026-12-01T10:00:00.000Z') });
+
+  await setup.host.catchUp(setup.root, chat);
+  assert.equal(setup.count('session/load'), 1, 'an unchanged session is not loaded again');
+
+  setup.continueOutside('more');
+  await setup.host.catchUp(setup.root, chat);
+  assert.equal(setup.count('session/close'), 1, 'the copy the process held is closed first');
+  assert.equal(setup.count('session/load'), 2);
+  assert.deepEqual(asked(setup, chat), ['Fix the\nhero', 'Thanks', 'Done in the app?'], 'only the turn added outside joins');
+  assert.deepEqual(answered(setup, chat), ['Looking at ext-1.', 'You are welcome.', 'Yes, from the app.']);
+  const record = created(setup.store.find(setup.root, chat));
+  assert.equal(record.sessionId, 'ext-1', 'the chat holds the same session');
+  assert.deepEqual(record.sessionSeen, { sessionId: 'ext-1', updatedAt: Date.parse('2026-12-02T12:00:00.000Z') });
+
+  await setup.host.catchUp(setup.root, chat);
+  assert.equal(setup.count('session/load'), 2, 'caught up: the next look loads nothing');
+  assert.deepEqual(asked(setup, chat), ['Fix the\nhero', 'Thanks', 'Done in the app?'], 'and adds nothing twice');
+});
+
+test('a message catches up first: the turn said outside comes before it, and the reply goes to the reloaded session', async (context) => {
+  const setup = outsideHost(context);
+  const chat = await imported(setup);
+  setup.continueOutside('more');
+  // Two turns end: the one caught up, then the message's own, so the shared helper's wait for one would stop early.
+  const ended = ofKind(setup.events(), 'turn-end').length;
+  const started = await setup.host.prompt(setup.root, chat, 'one more thing', []);
+  assert.ok(started.ok, started.ok ? '' : started.error.message);
+  await until('the end of both turns', () => ofKind(setup.events(), 'turn-end').length === ended + 2);
+  assert.deepEqual(asked(setup, chat), ['Fix the\nhero', 'Thanks', 'Done in the app?', 'one more thing']);
+  const methods = setup.methods();
+  assert.ok(methods.lastIndexOf('session/load') < methods.lastIndexOf('session/prompt'), 'the session was loaded again before the message went out');
+  assert.equal(setup.count('session/load'), 2);
+});
+
+test('two looks at once are one catch-up', async (context) => {
+  const setup = outsideHost(context);
+  const chat = await imported(setup);
+  setup.continueOutside('more');
+  await Promise.all([setup.host.catchUp(setup.root, chat), setup.host.catchUp(setup.root, chat)]);
+  assert.equal(setup.count('session/load'), 2, 'one load for two looks');
+  assert.deepEqual(asked(setup, chat), ['Fix the\nhero', 'Thanks', 'Done in the app?']);
+});
+
+test('a replay without message ids is matched by its answers', async (context) => {
+  const plain = outsideHost(context);
+  const plainChat = await imported(plain);
+  plain.continueOutside('plain');
+  await plain.host.catchUp(plain.root, plainChat);
+  assert.equal(plain.count('session/load'), 2, 'the session was loaded again');
+  assert.deepEqual(asked(plain, plainChat), ['Fix the\nhero', 'Thanks', 'Done in the app?'], 'the older turns are recognised by their answers');
+});
+
+test("a session compacted outside: after the chat's last turn, the compaction and the turns after it join; before a held turn, only what follows that turn", async (context) => {
+  const after = outsideHost(context);
+  const chat = await imported(after);
+  after.continueOutside('compacted');
+  await after.host.catchUp(after.root, chat);
+  assert.deepEqual(
+    asked(after, chat),
+    ['Fix the\nhero', 'Thanks', 'Done in the app?'],
+    'the replay holds nothing the chat holds, and the compaction places the new turn',
+  );
+  const compactions = ofKind(after.store.read(after.root, chat).events, 'compaction');
+  assert.deepEqual(
+    compactions.map((event) => event.status),
+    ['completed'],
+    'the chat shows that the session was compacted',
+  );
+  await after.host.catchUp(after.root, chat);
+  assert.deepEqual(asked(after, chat), ['Fix the\nhero', 'Thanks', 'Done in the app?'], 'caught up: nothing joins twice');
+
+  const before = outsideHost(context);
+  const earlierChat = await imported(before);
+  before.continueOutside('compacted-earlier');
+  await before.host.catchUp(before.root, earlierChat);
+  assert.deepEqual(asked(before, earlierChat), ['Fix the\nhero', 'Thanks', 'Done in the app?'], 'the held turn after the compaction places the new one');
+  assert.deepEqual(ofKind(before.store.read(before.root, earlierChat).events, 'compaction'), [], 'a compaction older than a held turn is not added');
+});
+
+test('a compaction an earlier catch-up of the same process already saw still places the turns after it', async (context) => {
+  const setup = outsideHost(context);
+  const chat = await imported(setup);
+  // The first catch-up sees the compaction, then its load fails: the turns that waited behind it are not added.
+  setup.continueOutside('compacted-fails');
+  await setup.host.catchUp(setup.root, chat);
+  assert.deepEqual(asked(setup, chat), ['Fix the\nhero', 'Thanks'], 'an unfinished replay adds nothing it waited on');
+  setup.continueOutside('compacted');
+  await setup.host.catchUp(setup.root, chat);
+  assert.equal(setup.count('session/load'), 3, 'the failed catch-up left the session unseen, so the next look loads it');
+  assert.deepEqual(asked(setup, chat), ['Fix the\nhero', 'Thanks', 'Done in the app?']);
+  assert.equal(ofKind(setup.store.read(setup.root, chat).events, 'compaction').length, 1);
+});
+
+test('no catch-up without a session, nor while the process cannot let go of the copy it holds', async (context) => {
+  const setup = outsideHost(context);
+  const fresh = setup.chat();
+  await setup.host.catchUp(setup.root, fresh);
+  assert.deepEqual(
+    setup.methods().filter((method) => method !== ''),
+    [],
+    'a chat with no session starts no agent',
+  );
+
+  const unclosable = outsideHost(context, {});
+  const chat = await imported(unclosable);
+  unclosable.continueOutside('more');
+  await unclosable.host.catchUp(unclosable.root, chat);
+  assert.equal(unclosable.count('session/load'), 1, 'without session/close the held copy stays, and nothing is loaded over it');
+  assert.deepEqual(asked(unclosable, chat), ['Fix the\nhero', 'Thanks']);
 });
