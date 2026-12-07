@@ -248,7 +248,7 @@ function auditOf(reading: ToolReading, ruleId: string, setting: ToolRuleSetting)
   const meta = reading.meta.get(ruleId);
   const category = lintRuleCategory(tool, ruleId, known?.category);
   const plugin = lintRulePlugin(tool, ruleId);
-  const recommended = recommendedFor(tool, ruleId);
+  const recommended = recommendedFor(tool, ruleId, setting.options);
   const title = known?.title ?? meta?.description ?? ruleId;
   const description = tool === 'lighthouse' ? known?.description : undefined;
   const icon = chooseLintAuditIcon({

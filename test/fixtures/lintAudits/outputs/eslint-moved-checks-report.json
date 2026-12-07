@@ -1,0 +1,415 @@
+{
+  "results": [
+    {
+      "filePath": "<root>/src/pages/a11y.astro",
+      "messages": [
+        {
+          "ruleId": "astro/jsx-a11y/html-has-lang",
+          "severity": 2,
+          "message": "<html> elements must have the lang prop.",
+          "line": 5,
+          "column": 1,
+          "endLine": 5,
+          "endColumn": 7
+        },
+        {
+          "ruleId": "astro/jsx-a11y/alt-text",
+          "severity": 2,
+          "message": "img elements must have an alt prop, either with meaningful text, or an empty string for decorative images.",
+          "line": 7,
+          "column": 5,
+          "endLine": 7,
+          "endColumn": 28
+        },
+        {
+          "ruleId": "astro/jsx-a11y/anchor-has-content",
+          "severity": 2,
+          "message": "Anchors must have content and the content must be accessible by a screen reader.",
+          "line": 9,
+          "column": 5,
+          "endLine": 9,
+          "endColumn": 22
+        },
+        {
+          "ruleId": "astro/jsx-a11y/aria-role",
+          "severity": 2,
+          "message": "Elements with ARIA roles must use a valid, non-abstract ARIA role.",
+          "line": 11,
+          "column": 10,
+          "endLine": 11,
+          "endColumn": 22
+        },
+        {
+          "ruleId": "astro/jsx-a11y/no-aria-hidden-on-focusable",
+          "severity": 2,
+          "message": "aria-hidden=\"true\" must not be set on focusable elements.",
+          "line": 13,
+          "column": 5,
+          "endLine": 13,
+          "endColumn": 32
+        },
+        {
+          "ruleId": "astro/jsx-a11y/no-noninteractive-tabindex",
+          "severity": 1,
+          "message": "`tabIndex` should only be declared on interactive elements.",
+          "line": 14,
+          "column": 10,
+          "endLine": 14,
+          "endColumn": 22
+        },
+        {
+          "ruleId": "astro/jsx-a11y/tabindex-no-positive",
+          "severity": 2,
+          "message": "Avoid positive integer values for tabIndex.",
+          "line": 14,
+          "column": 10,
+          "endLine": 14,
+          "endColumn": 22
+        },
+        {
+          "ruleId": "astro/jsx-a11y/no-noninteractive-tabindex",
+          "severity": 1,
+          "message": "`tabIndex` should only be declared on interactive elements.",
+          "line": 15,
+          "column": 10,
+          "endLine": 15,
+          "endColumn": 22
+        },
+        {
+          "ruleId": "astro/jsx-a11y/iframe-has-title",
+          "severity": 2,
+          "message": "<iframe> elements must have a unique title property.",
+          "line": 16,
+          "column": 5,
+          "endLine": 16,
+          "endColumn": 50
+        },
+        {
+          "ruleId": "no-restricted-syntax",
+          "severity": 2,
+          "message": "Placeholder image: replace it with the real picture.",
+          "line": 18,
+          "column": 14,
+          "messageId": "restrictedSyntax",
+          "endLine": 18,
+          "endColumn": 44
+        },
+        {
+          "ruleId": "no-restricted-syntax",
+          "severity": 2,
+          "message": "Placeholder image: replace it with the real picture.",
+          "line": 19,
+          "column": 14,
+          "messageId": "restrictedSyntax",
+          "endLine": 19,
+          "endColumn": 44
+        },
+        {
+          "ruleId": "no-restricted-syntax",
+          "severity": 2,
+          "message": "Placeholder image: replace it with the real picture.",
+          "line": 20,
+          "column": 16,
+          "messageId": "restrictedSyntax",
+          "endLine": 20,
+          "endColumn": 43
+        }
+      ],
+      "suppressedMessages": [],
+      "errorCount": 10,
+      "fatalErrorCount": 0,
+      "warningCount": 2,
+      "fixableErrorCount": 0,
+      "fixableWarningCount": 0,
+      "source": "---\nimport { Image } from 'astro:assets';\nimport hero from '../assets/hero.png';\n---\n<html>\n  <body>\n    <img src=\"/team.jpg\" />\n    <img src=\"/ok.jpg\" alt=\"Our team at the clinic\" />\n    <a href=\"/about\"></a>\n    <a href=\"/contact\">Contact us</a>\n    <div role=\"buton\">Fake</div>\n    <div role=\"button\" tabindex=\"0\">Real role</div>\n    <button aria-hidden=\"true\">Hidden button</button>\n    <div tabindex=\"3\">Jumps ahead</div>\n    <div tabindex=\"0\">Fine</div>\n    <iframe src=\"https://maps.example.com/embed\"></iframe>\n    <iframe src=\"https://maps.example.com/embed\" title=\"Map to the clinic\"></iframe>\n    <img src=\"https://placehold.co/600x400\" alt=\"Hero\" />\n    <img src=\"/images/hero-placeholder.png\" alt=\"Hero\" />\n    <Image src=\"https://picsum.photos/200\" alt=\"Team\" width=\"200\" height=\"200\" />\n    <img src=\"/images/real-team.jpg\" alt=\"Team\" />\n  </body>\n</html>\n<style>\n  .card {\n    color: #121212;\n    background: rgb(0 0 0 / 50%);\n    border-color: red;\n    border: 1px solid var(--line);\n    border-top-width: 1px;\n    width: 320px;\n    box-shadow: 0 2px 4px var(--shadow);\n    --space: 12px;\n    color: var(--ink);\n  }\n</style>\n",
+      "usedDeprecatedRules": []
+    }
+  ],
+  "metadata": {
+    "cwd": "<root>",
+    "rulesMeta": {
+      "astro/jsx-a11y/html-has-lang": {
+        "messages": {},
+        "schema": [],
+        "type": "problem",
+        "docs": {
+          "description": "apply `jsx-a11y/html-has-lang` rule to Astro components",
+          "category": "A11Y Extension Rules",
+          "recommended": false,
+          "url": "https://ota-meshi.github.io/eslint-plugin-astro/rules/jsx-a11y/html-has-lang/",
+          "ruleId": "astro/jsx-a11y/html-has-lang",
+          "ruleName": "jsx-a11y/html-has-lang",
+          "extensionRule": {
+            "plugin": "eslint-plugin-jsx-a11y-x",
+            "url": "https://github.com/eslint-community/eslint-plugin-jsx-a11y-x/tree/HEAD/docs/rules/html-has-lang.md"
+          }
+        }
+      },
+      "astro/jsx-a11y/alt-text": {
+        "messages": {},
+        "schema": [
+          {
+            "type": "object",
+            "properties": {
+              "elements": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "uniqueItems": true,
+                "additionalItems": false
+              },
+              "img": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "uniqueItems": true,
+                "additionalItems": false
+              },
+              "object": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "uniqueItems": true,
+                "additionalItems": false
+              },
+              "area": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "uniqueItems": true,
+                "additionalItems": false
+              },
+              "input[type=\"image\"]": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "uniqueItems": true,
+                "additionalItems": false
+              }
+            },
+            "additionalProperties": false
+          }
+        ],
+        "type": "problem",
+        "docs": {
+          "description": "apply `jsx-a11y/alt-text` rule to Astro components",
+          "category": "A11Y Extension Rules",
+          "recommended": false,
+          "url": "https://ota-meshi.github.io/eslint-plugin-astro/rules/jsx-a11y/alt-text/",
+          "ruleId": "astro/jsx-a11y/alt-text",
+          "ruleName": "jsx-a11y/alt-text",
+          "extensionRule": {
+            "plugin": "eslint-plugin-jsx-a11y-x",
+            "url": "https://github.com/eslint-community/eslint-plugin-jsx-a11y-x/tree/HEAD/docs/rules/alt-text.md"
+          }
+        }
+      },
+      "astro/jsx-a11y/anchor-has-content": {
+        "messages": {},
+        "schema": [
+          {
+            "type": "object",
+            "properties": {
+              "components": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "uniqueItems": true,
+                "additionalItems": false
+              }
+            },
+            "additionalProperties": false
+          }
+        ],
+        "type": "problem",
+        "docs": {
+          "description": "apply `jsx-a11y/anchor-has-content` rule to Astro components",
+          "category": "A11Y Extension Rules",
+          "recommended": false,
+          "url": "https://ota-meshi.github.io/eslint-plugin-astro/rules/jsx-a11y/anchor-has-content/",
+          "ruleId": "astro/jsx-a11y/anchor-has-content",
+          "ruleName": "jsx-a11y/anchor-has-content",
+          "extensionRule": {
+            "plugin": "eslint-plugin-jsx-a11y-x",
+            "url": "https://github.com/eslint-community/eslint-plugin-jsx-a11y-x/tree/HEAD/docs/rules/anchor-has-content.md"
+          }
+        }
+      },
+      "astro/jsx-a11y/aria-role": {
+        "messages": {},
+        "schema": [
+          {
+            "type": "object",
+            "properties": {
+              "allowedInvalidRoles": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "uniqueItems": true
+              },
+              "ignoreNonDOM": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          }
+        ],
+        "type": "problem",
+        "docs": {
+          "description": "apply `jsx-a11y/aria-role` rule to Astro components",
+          "category": "A11Y Extension Rules",
+          "recommended": false,
+          "url": "https://ota-meshi.github.io/eslint-plugin-astro/rules/jsx-a11y/aria-role/",
+          "ruleId": "astro/jsx-a11y/aria-role",
+          "ruleName": "jsx-a11y/aria-role",
+          "extensionRule": {
+            "plugin": "eslint-plugin-jsx-a11y-x",
+            "url": "https://github.com/eslint-community/eslint-plugin-jsx-a11y-x/tree/HEAD/docs/rules/aria-role.md"
+          }
+        }
+      },
+      "astro/jsx-a11y/no-aria-hidden-on-focusable": {
+        "messages": {},
+        "schema": [],
+        "type": "problem",
+        "docs": {
+          "description": "apply `jsx-a11y/no-aria-hidden-on-focusable` rule to Astro components",
+          "category": "A11Y Extension Rules",
+          "recommended": false,
+          "url": "https://ota-meshi.github.io/eslint-plugin-astro/rules/jsx-a11y/no-aria-hidden-on-focusable/",
+          "ruleId": "astro/jsx-a11y/no-aria-hidden-on-focusable",
+          "ruleName": "jsx-a11y/no-aria-hidden-on-focusable",
+          "extensionRule": {
+            "plugin": "eslint-plugin-jsx-a11y-x",
+            "url": "https://github.com/eslint-community/eslint-plugin-jsx-a11y-x/tree/HEAD/docs/rules/no-aria-hidden-on-focusable.md"
+          }
+        }
+      },
+      "astro/jsx-a11y/no-noninteractive-tabindex": {
+        "messages": {},
+        "schema": [
+          {
+            "type": "object",
+            "properties": {
+              "roles": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "uniqueItems": true,
+                "additionalItems": false,
+                "description": "An array of ARIA roles"
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "uniqueItems": true,
+                "additionalItems": false,
+                "description": "An array of HTML tag names"
+              },
+              "allowExpressionValues": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          }
+        ],
+        "type": "problem",
+        "docs": {
+          "description": "apply `jsx-a11y/no-noninteractive-tabindex` rule to Astro components",
+          "category": "A11Y Extension Rules",
+          "recommended": false,
+          "url": "https://ota-meshi.github.io/eslint-plugin-astro/rules/jsx-a11y/no-noninteractive-tabindex/",
+          "ruleId": "astro/jsx-a11y/no-noninteractive-tabindex",
+          "ruleName": "jsx-a11y/no-noninteractive-tabindex",
+          "extensionRule": {
+            "plugin": "eslint-plugin-jsx-a11y-x",
+            "url": "https://github.com/eslint-community/eslint-plugin-jsx-a11y-x/tree/HEAD/docs/rules/no-noninteractive-tabindex.md"
+          }
+        }
+      },
+      "astro/jsx-a11y/tabindex-no-positive": {
+        "messages": {},
+        "schema": [],
+        "type": "problem",
+        "docs": {
+          "description": "apply `jsx-a11y/tabindex-no-positive` rule to Astro components",
+          "category": "A11Y Extension Rules",
+          "recommended": false,
+          "url": "https://ota-meshi.github.io/eslint-plugin-astro/rules/jsx-a11y/tabindex-no-positive/",
+          "ruleId": "astro/jsx-a11y/tabindex-no-positive",
+          "ruleName": "jsx-a11y/tabindex-no-positive",
+          "extensionRule": {
+            "plugin": "eslint-plugin-jsx-a11y-x",
+            "url": "https://github.com/eslint-community/eslint-plugin-jsx-a11y-x/tree/HEAD/docs/rules/tabindex-no-positive.md"
+          }
+        }
+      },
+      "astro/jsx-a11y/iframe-has-title": {
+        "messages": {},
+        "schema": [],
+        "type": "problem",
+        "docs": {
+          "description": "apply `jsx-a11y/iframe-has-title` rule to Astro components",
+          "category": "A11Y Extension Rules",
+          "recommended": false,
+          "url": "https://ota-meshi.github.io/eslint-plugin-astro/rules/jsx-a11y/iframe-has-title/",
+          "ruleId": "astro/jsx-a11y/iframe-has-title",
+          "ruleName": "jsx-a11y/iframe-has-title",
+          "extensionRule": {
+            "plugin": "eslint-plugin-jsx-a11y-x",
+            "url": "https://github.com/eslint-community/eslint-plugin-jsx-a11y-x/tree/HEAD/docs/rules/iframe-has-title.md"
+          }
+        }
+      },
+      "no-restricted-syntax": {
+        "type": "suggestion",
+        "docs": {
+          "description": "Disallow specified syntax",
+          "recommended": false,
+          "url": "https://eslint.org/docs/latest/rules/no-restricted-syntax"
+        },
+        "schema": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "selector": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "selector"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "uniqueItems": true,
+          "minItems": 0
+        },
+        "defaultOptions": [],
+        "messages": {
+          "restrictedSyntax": "{{message}}"
+        }
+      }
+    }
+  }
+}

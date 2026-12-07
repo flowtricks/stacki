@@ -1,0 +1,236 @@
+{
+  "results": [
+    {
+      "filePath": "<root>/eslint.config.mjs",
+      "messages": [],
+      "suppressedMessages": [],
+      "errorCount": 0,
+      "fatalErrorCount": 0,
+      "warningCount": 0,
+      "fixableErrorCount": 0,
+      "fixableWarningCount": 0,
+      "usedDeprecatedRules": []
+    },
+    {
+      "filePath": "<root>/eslint.stacki.mjs",
+      "messages": [],
+      "suppressedMessages": [],
+      "errorCount": 0,
+      "fatalErrorCount": 0,
+      "warningCount": 0,
+      "fixableErrorCount": 0,
+      "fixableWarningCount": 0,
+      "usedDeprecatedRules": []
+    },
+    {
+      "filePath": "<root>/src/pages/index.astro",
+      "messages": [
+        {
+          "ruleId": "no-restricted-syntax",
+          "severity": 2,
+          "message": "Placeholder text: replace it with the real copy.",
+          "line": 3,
+          "column": 15,
+          "messageId": "restrictedSyntax",
+          "endLine": 3,
+          "endColumn": 43
+        },
+        {
+          "ruleId": "no-restricted-syntax",
+          "severity": 2,
+          "message": "Placeholder text: replace it with the real copy.",
+          "line": 12,
+          "column": 9,
+          "messageId": "restrictedSyntax",
+          "endLine": 12,
+          "endColumn": 16
+        },
+        {
+          "ruleId": "no-restricted-syntax",
+          "severity": 2,
+          "message": "Placeholder text: replace it with the real copy.",
+          "line": 14,
+          "column": 8,
+          "messageId": "restrictedSyntax",
+          "endLine": 14,
+          "endColumn": 64
+        },
+        {
+          "ruleId": "no-restricted-syntax",
+          "severity": 2,
+          "message": "Placeholder text: replace it with the real copy.",
+          "line": 16,
+          "column": 8,
+          "messageId": "restrictedSyntax",
+          "endLine": 16,
+          "endColumn": 15
+        },
+        {
+          "ruleId": "no-restricted-syntax",
+          "severity": 2,
+          "message": "Placeholder text: replace it with the real copy.",
+          "line": 18,
+          "column": 18,
+          "messageId": "restrictedSyntax",
+          "endLine": 18,
+          "endColumn": 27
+        },
+        {
+          "ruleId": "no-restricted-syntax",
+          "severity": 2,
+          "message": "Placeholder text: replace it with the real copy.",
+          "line": 19,
+          "column": 27,
+          "messageId": "restrictedSyntax",
+          "endLine": 19,
+          "endColumn": 40
+        },
+        {
+          "ruleId": "no-restricted-syntax",
+          "severity": 2,
+          "message": "Placeholder text: replace it with the real copy.",
+          "line": 22,
+          "column": 17,
+          "messageId": "restrictedSyntax",
+          "endLine": 22,
+          "endColumn": 26
+        },
+        {
+          "ruleId": "no-restricted-syntax",
+          "severity": 2,
+          "message": "Placeholder text: replace it with the real copy.",
+          "line": 22,
+          "column": 50,
+          "messageId": "restrictedSyntax",
+          "endLine": 22,
+          "endColumn": 66
+        },
+        {
+          "ruleId": "no-restricted-syntax",
+          "severity": 2,
+          "message": "Placeholder text: replace it with the real copy.",
+          "line": 25,
+          "column": 8,
+          "messageId": "restrictedSyntax",
+          "endLine": 25,
+          "endColumn": 14
+        },
+        {
+          "ruleId": "no-restricted-syntax",
+          "severity": 2,
+          "message": "Placeholder text: replace it with the real copy.",
+          "line": 26,
+          "column": 9,
+          "messageId": "restrictedSyntax",
+          "endLine": 26,
+          "endColumn": 24
+        },
+        {
+          "ruleId": "no-restricted-syntax",
+          "severity": 2,
+          "message": "Placeholder text: replace it with the real copy.",
+          "line": 27,
+          "column": 69,
+          "messageId": "restrictedSyntax",
+          "endLine": 27,
+          "endColumn": 83
+        }
+      ],
+      "suppressedMessages": [],
+      "errorCount": 11,
+      "fatalErrorCount": 0,
+      "warningCount": 0,
+      "fixableErrorCount": 0,
+      "fixableWarningCount": 0,
+      "source": "---\nimport Card from '../components/Card.astro';\nconst intro = 'Lorem ipsum dolor sit amet';\nconst variant = 'heading';\nconst real = 'Book a visit';\n---\n<html lang=\"en\">\n  <head>\n    <title>Lorem ipsum</title>\n  </head>\n  <body>\n    <h1>Heading</h1>\n    <h2>Our story</h2>\n    <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p>\n    <p>Real copy about the clinic and its people.</p>\n    <p>Example</p>\n    <p>For example, we open at nine.</p>\n    <a href=\"/x\">Link text</a>\n    <img src=\"/a.png\" alt=\"Lorem ipsum\" />\n    <img src=\"/b.png\" alt=\"A dog on a sofa\" />\n    <input placeholder=\"Your text here\" name=\"example\" />\n    <Card title=\"Heading\" variant=\"heading\" body=\"Your text here\" />\n    <Card title=\"Opening hours\" />\n    <code>lorem ipsum</code>\n    <p>Lorem {intro}</p>\n    <p>{`Sample text ${real}`}</p>\n    <div class=\"box\" style=\"padding: 24px; margin: var(--space-m);\">Text goes here</div>\n  </body>\n</html>\n<style>\n  .box {\n    padding: 2rem;\n    margin: 0 auto;\n    gap: var(--gap);\n    font-size: 18px;\n    line-height: 1.5;\n    letter-spacing: 1px;\n    border-radius: 0.5em;\n    padding-inline: 1rem var(--x);\n    margin-top: calc(var(--s) * 2);\n    margin-bottom: calc(1rem + 2px);\n    padding-block: var(--a, 12px);\n    width: 20rem;\n    max-width: 100%;\n    font-size: clamp(1rem, 2vw, 3rem);\n    gap: 2%;\n    padding: 1em;\n    margin: -1rem;\n    line-height: 1;\n    PADDING: 12PX;\n    padding-top: 0px;\n  }\n</style>\n",
+      "usedDeprecatedRules": []
+    },
+    {
+      "filePath": "<root>/src/scripts/data.js",
+      "messages": [
+        {
+          "ruleId": "no-restricted-syntax",
+          "severity": 2,
+          "message": "Placeholder text: replace it with the real copy.",
+          "line": 2,
+          "column": 12,
+          "messageId": "restrictedSyntax",
+          "endLine": 2,
+          "endColumn": 29
+        },
+        {
+          "ruleId": "no-restricted-syntax",
+          "severity": 2,
+          "message": "Placeholder text: replace it with the real copy.",
+          "line": 2,
+          "column": 37,
+          "messageId": "restrictedSyntax",
+          "endLine": 2,
+          "endColumn": 48
+        },
+        {
+          "ruleId": "no-restricted-syntax",
+          "severity": 2,
+          "message": "Placeholder text: replace it with the real copy.",
+          "line": 6,
+          "column": 25,
+          "messageId": "restrictedSyntax",
+          "endLine": 6,
+          "endColumn": 42
+        }
+      ],
+      "suppressedMessages": [],
+      "errorCount": 3,
+      "fatalErrorCount": 0,
+      "warningCount": 0,
+      "fixableErrorCount": 0,
+      "fixableWarningCount": 0,
+      "source": "export const cards = [\n  { title: 'Title goes here', body: 'Body text' },\n  { title: 'Real title', body: 'Real body' },\n];\nexport const pattern = /lorem ipsum/;\nexport const template = `Add your text ${cards.length}`;\nexport const kind = 'placeholder';\n",
+      "usedDeprecatedRules": []
+    }
+  ],
+  "metadata": {
+    "cwd": "<root>",
+    "rulesMeta": {
+      "no-restricted-syntax": {
+        "type": "suggestion",
+        "docs": {
+          "description": "Disallow specified syntax",
+          "recommended": false,
+          "url": "https://eslint.org/docs/latest/rules/no-restricted-syntax"
+        },
+        "schema": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "selector": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "selector"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "uniqueItems": true,
+          "minItems": 0
+        },
+        "defaultOptions": [],
+        "messages": {
+          "restrictedSyntax": "{{message}}"
+        }
+      }
+    }
+  }
+}

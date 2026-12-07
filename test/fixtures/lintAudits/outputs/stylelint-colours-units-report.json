@@ -1,0 +1,74 @@
+[
+  {
+    "source": "<root>/src/pages/a11y.astro",
+    "deprecations": [],
+    "invalidOptionWarnings": [],
+    "parseErrors": [],
+    "errored": true,
+    "warnings": [
+      {
+        "line": 28,
+        "column": 19,
+        "endLine": 28,
+        "endColumn": 22,
+        "rule": "color-named",
+        "severity": "warning",
+        "text": "Disallowed named color \"red\" (color-named)"
+      },
+      {
+        "line": 26,
+        "column": 12,
+        "endLine": 26,
+        "endColumn": 19,
+        "rule": "color-no-hex",
+        "severity": "warning",
+        "text": "Disallowed hex color \"#121212\" (color-no-hex)"
+      },
+      {
+        "line": 26,
+        "column": 5,
+        "endLine": 26,
+        "endColumn": 10,
+        "rule": "declaration-block-no-duplicate-properties",
+        "severity": "error",
+        "text": "Duplicate property \"color\" (declaration-block-no-duplicate-properties)"
+      },
+      {
+        "line": 27,
+        "column": 17,
+        "endLine": 27,
+        "endColumn": 20,
+        "rule": "function-disallowed-list",
+        "severity": "warning",
+        "text": "Disallowed function \"rgb\" (function-disallowed-list)"
+      },
+      {
+        "line": 31,
+        "column": 15,
+        "endLine": 31,
+        "endColumn": 17,
+        "rule": "unit-disallowed-list",
+        "severity": "warning",
+        "text": "Disallowed unit \"px\" (unit-disallowed-list)"
+      },
+      {
+        "line": 32,
+        "column": 20,
+        "endLine": 32,
+        "endColumn": 22,
+        "rule": "unit-disallowed-list",
+        "severity": "warning",
+        "text": "Disallowed unit \"px\" (unit-disallowed-list)"
+      },
+      {
+        "line": 32,
+        "column": 24,
+        "endLine": 32,
+        "endColumn": 26,
+        "rule": "unit-disallowed-list",
+        "severity": "warning",
+        "text": "Disallowed unit \"px\" (unit-disallowed-list)"
+      }
+    ]
+  }
+]

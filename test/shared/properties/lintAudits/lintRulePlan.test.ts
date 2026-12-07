@@ -14,7 +14,7 @@ import {
   ruleEntry,
   type LintConfigModel,
 } from '#dist/shared/properties/lintAudits/lintRulePlan.js';
-import { RECOMMENDED_AUDITS, packagesFor } from '#dist/shared/properties/lintAudits/lintRecommended.js';
+import { RECOMMENDED_AUDITS, packagesFor, recommendedAudit, recommendedFor } from '#dist/shared/properties/lintAudits/lintRecommended.js';
 
 type Model = LintConfigModel;
 
@@ -36,6 +36,23 @@ function textOf(plan: ReturnType<typeof planRuleOperation>, file: string): strin
   assert.ok(found !== undefined && found.kind === 'text', `${file} is written whole`);
   return found.text;
 }
+
+// The raw-value entry as it is written (the old built-in Raw value check's defaults, docs/lint-audits.md).
+const RAW_VALUE_PROPERTIES = ['/^(margin|padding|gap|row-gap|column-gap)/i', '/^(font-size|line-height|letter-spacing|border-radius)$/i'];
+const RAW_VALUE_FINE = [
+  '0',
+  'auto',
+  'inherit',
+  'initial',
+  'unset',
+  'none',
+  'normal',
+  '100%',
+  '1',
+  '1px',
+  '/^-?(\\d+\\.?\\d*|\\.\\d+)em$/i',
+  '/^-?(0+\\.?0*|\\.0+)[a-z%]*$/i',
+];
 
 test('ESLint flat config: recommended rules go into the include and its loader; the config needs wiring', () => {
   const flat = model({
@@ -97,10 +114,7 @@ test('Stylelint: the include loads the plugins its rules need and reads .astro <
     plugins: ['stylelint-declaration-strict-value'],
     overrides: [{ files: ['**/*.astro', '**/*.html'], customSyntax: 'postcss-html' }],
     rules: {
-      'scale-unlimited/declaration-strict-value': [
-        ['/^(margin|padding|gap|row-gap|column-gap)/', 'font-size', 'line-height', 'letter-spacing', 'border-radius'],
-        { ignoreValues: ['0', 'auto', 'inherit', 'initial', 'unset', 'none', 'normal'], severity: 'warning' },
-      ],
+      'scale-unlimited/declaration-strict-value': [RAW_VALUE_PROPERTIES, { ignoreValues: RAW_VALUE_FINE, severity: 'warning' }],
       'color-no-hex': [true, { severity: 'warning' }],
     },
   });
@@ -235,10 +249,7 @@ test('chosen severities: each tool writes the choice in its own spelling; an id 
     plugins: ['stylelint-declaration-strict-value'],
     overrides: [{ files: ['**/*.astro', '**/*.html'], customSyntax: 'postcss-html' }],
     rules: {
-      'scale-unlimited/declaration-strict-value': [
-        ['/^(margin|padding|gap|row-gap|column-gap)/', 'font-size', 'line-height', 'letter-spacing', 'border-radius'],
-        { ignoreValues: ['0', 'auto', 'inherit', 'initial', 'unset', 'none', 'normal'] },
-      ],
+      'scale-unlimited/declaration-strict-value': [RAW_VALUE_PROPERTIES, { ignoreValues: RAW_VALUE_FINE }],
       'color-no-hex': [true, { severity: 'warning' }],
     },
   });
@@ -317,9 +328,32 @@ test('the loader imports each plugin by ESLint naming convention and nothing for
   assert.equal(eslintPluginPackage('astro'), 'eslint-plugin-astro');
   assert.equal(eslintPluginPackage('@scope'), '@scope/eslint-plugin');
   assert.equal(eslintPluginPackage('@scope/name'), '@scope/eslint-plugin-name');
-  const core = eslintLoaderText(['no-eval']);
+  const core = eslintLoaderText({ 'no-eval': 'error' });
   assert.doesNotMatch(core, /^import plugin/m);
   assert.match(core, /\{ rules: settings\.rules \}/);
+});
+
+test('No placeholder text is that entry only with its own options, and its loader parses .astro templates', () => {
+  const entry = recommendedAudit('no-placeholder-content');
+  assert.ok(entry !== undefined);
+  assert.equal(entry.ruleId, 'no-restricted-syntax');
+  assert.equal(recommendedFor('eslint', 'no-restricted-syntax', entry.options)?.id, 'no-placeholder-content');
+  // A project's own restricted syntax is never shown with this entry's title.
+  assert.equal(recommendedFor('eslint', 'no-restricted-syntax', [{ selector: 'ForInStatement', message: 'No for-in.' }]), undefined);
+  assert.equal(recommendedFor('eslint', 'no-restricted-syntax', []), undefined);
+  // An entry known by its rule id is known whatever its options.
+  assert.equal(recommendedFor('eslint', 'no-console', [{ allow: ['warn'] }])?.id, 'no-console');
+  const astroLoader = eslintLoaderText({ 'no-restricted-syntax': ['error', ...entry.options] });
+  assert.match(astroLoader, /^import pluginAstro from 'eslint-plugin-astro';$/m);
+  assert.match(astroLoader, /\.\.\.pluginAstro\.configs\.base,/);
+  const ownLoader = eslintLoaderText({ 'no-restricted-syntax': ['error', { selector: 'ForInStatement' }] });
+  assert.doesNotMatch(ownLoader, /eslint-plugin-astro|configs\.base/, 'a project rule never imports a plugin it may not have');
+  const added = planRuleOperation(model({ tool: 'eslint' }), { kind: 'add-recommended', tool: 'eslint', ids: ['no-placeholder-content'] });
+  assert.match(textOf(added, 'eslint.stacki.mjs'), /pluginAstro\.configs\.base/);
+  assert.deepEqual(
+    packagesFor('eslint', [entry]).map((item) => item.name),
+    ['eslint', 'eslint-plugin-astro'],
+  );
 });
 
 test('every recommended entry is addable alone: one entry per rule id, with pinned packages', () => {

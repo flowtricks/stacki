@@ -3,7 +3,7 @@
 // a rule the pinned tool or plugin really has (verified against the versions in LINT_TOOL_PACKAGES, see the doc), a
 // plain title, one sentence on why it matters, the entry it writes, and the packages it needs. Each is addable alone:
 // no two entries share a rule id. Nothing here describes a rule the project already has; those come from the tools.
-import type { Data } from '../../core/boundary';
+import type { Data, DataRecord } from '../../core/boundary';
 import type { LintCategory, LintFindingSeverity, LintPackage, LintTool } from './lintAuditsTypes';
 
 export interface RecommendedAudit {
@@ -20,6 +20,12 @@ export interface RecommendedAudit {
   readonly needs: readonly string[];
   /** Stylelint plugins the include file must load for this rule (its `plugins` entry). */
   readonly stylelintPlugins: readonly string[];
+  /**
+   * How a rule the project sets is known as this entry. `rule`: by its id. `rule-and-options`: only with exactly these
+   * options, for a general-purpose rule (`no-restricted-syntax`) a project may also set for its own patterns, which must
+   * never show this entry's title.
+   */
+  readonly identity: 'rule' | 'rule-and-options';
 }
 
 /** The versions an install pins, exact. Verified on 2026-12-06 against the npm registry and each package's docs. */
@@ -56,7 +62,7 @@ function eslint(
   needs: readonly string[],
   category: LintCategory,
 ): RecommendedAudit {
-  return { id, tool: 'eslint', ruleId, title, why, category, severity, options: [], needs, stylelintPlugins: [] };
+  return { id, tool: 'eslint', ruleId, title, why, category, severity, options: [], needs, stylelintPlugins: [], identity: 'rule' };
 }
 
 function accessible(id: string, rule: string, severity: LintFindingSeverity, title: string, why: string): RecommendedAudit {
@@ -72,7 +78,19 @@ function stylelint(
   why: string,
   plugins: readonly string[] = [],
 ): RecommendedAudit {
-  return { id, tool: 'stylelint', ruleId, title, why, category: 'css', severity, options, needs: [...ASTRO_STYLES, ...plugins], stylelintPlugins: plugins };
+  return {
+    id,
+    tool: 'stylelint',
+    ruleId,
+    title,
+    why,
+    category: 'css',
+    severity,
+    options,
+    needs: [...ASTRO_STYLES, ...plugins],
+    stylelintPlugins: plugins,
+    identity: 'rule',
+  };
 }
 
 function lighthouse(
@@ -84,8 +102,59 @@ function lighthouse(
   title: string,
   why: string,
 ): RecommendedAudit {
-  return { id, tool: 'lighthouse', ruleId, title, why, category, severity, options: [options], needs: [], stylelintPlugins: [] };
+  return { id, tool: 'lighthouse', ruleId, title, why, category, severity, options: [options], needs: [], stylelintPlugins: [], identity: 'rule' };
 }
+
+// Placeholder copy: the built-in Placeholder text check moved here (owner's decision, 2026-12-06; docs/lint-audits.md,
+// "Placeholder text and raw values"). Stock ESLint's no-restricted-syntax with esquery selectors over the tree
+// eslint-plugin-astro's parser builds: an .astro template's text is JSXText, an attribute's value a Literal under its
+// JSXAttribute; frontmatter and scripts are ordinary JavaScript. The phrases are the old check's default list. A single
+// word counts only as the whole text ("Heading", never "the heading of"), several words anywhere as whole words, as before.
+const PLACEHOLDER_WORD = String.raw`^\s*(?:lorem|heading|subheading|placeholder|example)\s*$`;
+const PLACEHOLDER_PHRASE = String.raw`\b(?:lorem\s+ipsum|ipsum\s+dolor|dolor\s+sit\s+amet|button\s+text|text\s+alongside|your\s+text\s+here|sample\s+text|body\s+text|link\s+text|title\s+goes\s+here|example\s+text|heading\s+text|paragraph\s+text|add\s+your\s+text|text\s+goes\s+here)\b`;
+/** Tags whose text is code or metadata, never copy (the old check's list; the head's title is the SEO checks' job). */
+const PLACEHOLDER_NOT_COPY_TAGS = String.raw`^(?:code|pre|kbd|samp|script|style|title|textarea|option)$`;
+/** Attributes and props that hold copy, where a single word counts: an element's alt, title, aria-label, aria-description or value, and props named like copy. */
+const PLACEHOLDER_COPY_NAMES = String.raw`^(?:alt|title|aria-label|aria-description|value)$|text|title|heading|label|description|content|eyebrow|caption|copy|body|subtitle|tagline|summary|quote|.name$`;
+/** Attributes that never hold copy, or hold a placeholder by design (an input's placeholder). */
+const PLACEHOLDER_NEVER_COPY_NAMES = String.raw`^(?:placeholder|class|className|class:list|id|style|href|src|srcset|slot|name|for|type|rel|target|role)$`;
+const PLACEHOLDER_MESSAGE = 'Placeholder text: replace it with the real copy.';
+// Placeholder images, as the built-in Placeholder image check knew them: "placeholder" in the file name, or a stock
+// placeholder host. esquery's regular expressions cannot hold a `/`, so a slash is written `\x2f`.
+const PLACEHOLDER_IMAGE = String.raw`(?:^|\x2f)[^\x2f?#]*placeholder[^\x2f?#]*(?:[?#]|$)|^(?:https?:)?\x2f\x2f(?:[\w-]+\.)*(?:placehold\.co|placeholder\.com|picsum\.photos|placekitten\.com|dummyimage\.com|fakeimg\.pl|loremflickr\.com|source\.unsplash\.com)(?:[\x2f:?#]|$)`;
+const PLACEHOLDER_IMAGE_MESSAGE = 'Placeholder image: replace it with the real picture.';
+
+/** The selectors, one finding per piece of copy: template text, copy attributes, strings in code, then image addresses. */
+export const PLACEHOLDER_SELECTORS: readonly DataRecord[] = [
+  ...[
+    `JSXText[value=/${PLACEHOLDER_WORD}|${PLACEHOLDER_PHRASE}/i]:not(JSXElement[openingElement.name.name=/${PLACEHOLDER_NOT_COPY_TAGS}/] > JSXText)`,
+    `JSXAttribute[name.name=/${PLACEHOLDER_COPY_NAMES}/i] > Literal[value=/${PLACEHOLDER_WORD}/i]`,
+    `JSXAttribute[name.name!=/${PLACEHOLDER_NEVER_COPY_NAMES}/] > Literal[value=/${PLACEHOLDER_PHRASE}/i]`,
+    `Literal[value=/${PLACEHOLDER_PHRASE}/i]:not(JSXAttribute > Literal)`,
+    `TemplateElement[value.raw=/${PLACEHOLDER_PHRASE}/i]`,
+  ].map((selector) => ({ selector, message: PLACEHOLDER_MESSAGE })),
+  { selector: `JSXAttribute[name.name='src'] > Literal[value=/${PLACEHOLDER_IMAGE}/i]`, message: PLACEHOLDER_IMAGE_MESSAGE },
+];
+
+// Raw values: the built-in Raw value check moved here too. Its default properties (padding*, margin*, gap, row-gap,
+// column-gap, font-size, line-height, letter-spacing, border-radius; widths and heights were off by default) and the
+// values it never flagged: keywords, zero in any unit, 1 and 1px, 100%, and em, which follows the font size by design.
+// Property names match without case, as CSS does (`PADDING`).
+const RAW_VALUE_PROPERTIES: readonly string[] = ['/^(margin|padding|gap|row-gap|column-gap)/i', '/^(font-size|line-height|letter-spacing|border-radius)$/i'];
+const RAW_VALUE_FINE: readonly string[] = [
+  '0',
+  'auto',
+  'inherit',
+  'initial',
+  'unset',
+  'none',
+  'normal',
+  '100%',
+  '1',
+  '1px',
+  String.raw`/^-?(\d+\.?\d*|\.\d+)em$/i`,
+  String.raw`/^-?(0+\.?0*|\.0+)[a-z%]*$/i`,
+];
 
 export const RECOMMENDED_AUDITS: readonly RecommendedAudit[] = [
   // ESLint: accessibility in .astro markup (eslint-plugin-astro's jsx-a11y rules), then code that ships to visitors.
@@ -237,6 +306,20 @@ export const RECOMMENDED_AUDITS: readonly RecommendedAudit[] = [
     [],
     'code',
   ),
+  {
+    id: 'no-placeholder-content',
+    tool: 'eslint',
+    ruleId: 'no-restricted-syntax',
+    title: 'No placeholder text or images',
+    why: 'Lorem ipsum, template copy and stock placeholder pictures look unfinished and say nothing to readers.',
+    category: 'code',
+    severity: 'error',
+    options: PLACEHOLDER_SELECTORS,
+    // The parser reads .astro templates; without it only scripts are checked.
+    needs: ASTRO,
+    stylelintPlugins: [],
+    identity: 'rule-and-options',
+  },
 
   // Stylelint: design tokens and CSS that stays maintainable; .astro <style> blocks are read through postcss-html.
   stylelint(
@@ -260,13 +343,22 @@ export const RECOMMENDED_AUDITS: readonly RecommendedAudit[] = [
     'sizes-use-variables',
     'scale-unlimited/declaration-strict-value',
     'warning',
-    [
-      ['/^(margin|padding|gap|row-gap|column-gap)/', 'font-size', 'line-height', 'letter-spacing', 'border-radius'],
-      { ignoreValues: ['0', 'auto', 'inherit', 'initial', 'unset', 'none', 'normal'] },
-    ],
+    [[...RAW_VALUE_PROPERTIES], { ignoreValues: [...RAW_VALUE_FINE] }],
     'Spacing and type sizes use variables',
-    'Spacing and type set from variables stay on the design system’s scale.',
+    'Spacing, radius and type written by hand drift from the scale the variables define.',
     ['stylelint-declaration-strict-value'],
+  ),
+  stylelint(
+  stylelint(
+    'no-px-outside-variables',
+    'unit-disallowed-list',
+    'warning',
+    [
+      ['px'],
+      { ignoreProperties: { px: [String.raw`/^--/`, String.raw`/^(border|outline)(-(top|right|bottom|left|block|inline)(-(start|end))?)?(-width)?$/i`] } },
+    ],
+    'px stays in variables',
+    'Sizes written in px skip the design system’s scale; define them once as variables.',
   ),
   stylelint(
     'no-important',
@@ -507,14 +599,103 @@ export const RECOMMENDED_AUDITS: readonly RecommendedAudit[] = [
     'The page fits phone screens',
     'Without a viewport tag, phones show a shrunken desktop page.',
   ),
+  // Lighthouse CI: built-in checks moved here (owner's decision, 2026-12-06; docs/lint-audits.md, "Built-in checks that
+  // moved"). They read the page as it is served, components and CMS content included.
+  lighthouse(
+    'button-name',
+    'button-name',
+    'error',
+    { minScore: 1 },
+    'accessibility',
+    'Buttons have a label',
+    'A button with no text or label, an icon button included, is announced as just "button".',
+  ),
+  lighthouse(
+    'field-label',
+    'label',
+    'error',
+    { minScore: 1 },
+    'accessibility',
+    'Fields have a label',
+    'People using screen readers or voice control cannot tell what to enter in a field without one.',
+  ),
+  lighthouse(
+    'select-label',
+    'select-name',
+    'error',
+    { minScore: 1 },
+    'accessibility',
+    'Dropdowns have a label',
+    'A select without a label is announced with no hint of what it chooses.',
+  ),
+  lighthouse(
+    'link-name',
+    'link-name',
+    'error',
+    { minScore: 1 },
+    'accessibility',
+    'Links have a name (rendered)',
+    'Checks the page as it is served, including links that components and content add.',
+  ),
+  lighthouse(
+    'heading-order',
+    'heading-order',
+    'warning',
+    { minScore: 1 },
+    'accessibility',
+    'Heading levels are not skipped',
+    'Skipping levels breaks the outline people navigate a page by.',
+  ),
+  lighthouse(
+    'hidden-not-focusable-rendered',
+    'aria-hidden-focus',
+    'error',
+    { minScore: 1 },
+    'accessibility',
+    'Hidden things take no focus (rendered)',
+    'Catches focusable elements inside an aria-hidden parent, across components.',
+  ),
+  lighthouse(
+    'images-have-size',
+    'unsized-images',
+    'warning',
+    { minScore: 1 },
+    'performance',
+    'Images have a width and height',
+    'The page jumps when an image without a size loads, which hurts Core Web Vitals.',
+  ),
+  lighthouse(
+    'lcp-discovery',
+    'lcp-discovery-insight',
+    'warning',
+    { minScore: 1 },
+    'performance',
+    'The main image loads first',
+    'The largest image should load eagerly with fetchpriority="high" so it appears sooner.',
+  ),
 ];
 
 export function recommendedAudit(id: string): RecommendedAudit | undefined {
   return RECOMMENDED_AUDITS.find((entry) => entry.id === id);
 }
 
-export function recommendedFor(tool: LintTool, ruleId: string): RecommendedAudit | undefined {
-  return RECOMMENDED_AUDITS.find((entry) => entry.tool === tool && entry.ruleId === ruleId);
+/** The entry a rule the project sets is, if any: by its id, or for a general-purpose rule only with exactly the entry's options. */
+export function recommendedFor(tool: LintTool, ruleId: string, options: readonly unknown[]): RecommendedAudit | undefined {
+  return RECOMMENDED_AUDITS.find((entry) => {
+    if (entry.tool !== tool || entry.ruleId !== ruleId) {
+      return false;
+    }
+    switch (entry.identity) {
+      case 'rule':
+        return true;
+      case 'rule-and-options':
+        return JSON.stringify(entry.options) === JSON.stringify(options);
+      default: {
+        const exhaustive: never = entry.identity;
+        return exhaustive;
+      }
+    }
+  });
 }
 
 /** Every package the given entries need, the tool itself first, each once, at its pinned version. */

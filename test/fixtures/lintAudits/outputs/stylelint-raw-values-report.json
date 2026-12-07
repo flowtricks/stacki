@@ -1,0 +1,128 @@
+[
+  {
+    "source": "<root>/src/pages/index.astro",
+    "deprecations": [],
+    "invalidOptionWarnings": [],
+    "parseErrors": [],
+    "errored": false,
+    "warnings": [
+      {
+        "line": 27,
+        "column": 29,
+        "endLine": 27,
+        "endColumn": 42,
+        "rule": "scale-unlimited/declaration-strict-value",
+        "severity": "warning",
+        "text": "Expected variable, function or keyword for \"24px\" of \"padding\" (scale-unlimited/declaration-strict-value)"
+      },
+      {
+        "line": 32,
+        "column": 5,
+        "endLine": 32,
+        "endColumn": 18,
+        "rule": "scale-unlimited/declaration-strict-value",
+        "severity": "warning",
+        "text": "Expected variable, function or keyword for \"2rem\" of \"padding\" (scale-unlimited/declaration-strict-value)"
+      },
+      {
+        "line": 39,
+        "column": 5,
+        "endLine": 39,
+        "endColumn": 34,
+        "rule": "scale-unlimited/declaration-strict-value",
+        "severity": "warning",
+        "text": "Expected variable, function or keyword for \"1rem\" of \"padding-inline\" (scale-unlimited/declaration-strict-value)"
+      },
+      {
+        "line": 46,
+        "column": 5,
+        "endLine": 46,
+        "endColumn": 12,
+        "rule": "scale-unlimited/declaration-strict-value",
+        "severity": "warning",
+        "text": "Expected variable, function or keyword for \"2%\" of \"gap\" (scale-unlimited/declaration-strict-value)"
+      },
+      {
+        "line": 48,
+        "column": 5,
+        "endLine": 48,
+        "endColumn": 18,
+        "rule": "scale-unlimited/declaration-strict-value",
+        "severity": "warning",
+        "text": "Expected variable, function or keyword for \"-1rem\" of \"margin\" (scale-unlimited/declaration-strict-value)"
+      },
+      {
+        "line": 50,
+        "column": 5,
+        "endLine": 50,
+        "endColumn": 18,
+        "rule": "scale-unlimited/declaration-strict-value",
+        "severity": "warning",
+        "text": "Expected variable, function or keyword for \"12PX\" of \"PADDING\" (scale-unlimited/declaration-strict-value)"
+      },
+      {
+        "line": 35,
+        "column": 5,
+        "endLine": 35,
+        "endColumn": 20,
+        "rule": "scale-unlimited/declaration-strict-value",
+        "severity": "warning",
+        "text": "Expected variable, function or keyword for \"18px\" of \"font-size\" (scale-unlimited/declaration-strict-value)"
+      },
+      {
+        "line": 36,
+        "column": 5,
+        "endLine": 36,
+        "endColumn": 21,
+        "rule": "scale-unlimited/declaration-strict-value",
+        "severity": "warning",
+        "text": "Expected variable, function or keyword for \"1.5\" of \"line-height\" (scale-unlimited/declaration-strict-value)"
+      }
+    ]
+  },
+  {
+    "source": "<root>/src/styles/global.css",
+    "deprecations": [],
+    "invalidOptionWarnings": [],
+    "parseErrors": [],
+    "errored": false,
+    "warnings": [
+      {
+        "line": 5,
+        "column": 3,
+        "endLine": 5,
+        "endColumn": 21,
+        "rule": "scale-unlimited/declaration-strict-value",
+        "severity": "warning",
+        "text": "Expected variable, function or keyword for \"16px\" of \"padding\" (scale-unlimited/declaration-strict-value)"
+      },
+      {
+        "line": 8,
+        "column": 3,
+        "endLine": 8,
+        "endColumn": 15,
+        "rule": "scale-unlimited/declaration-strict-value",
+        "severity": "warning",
+        "text": "Expected variable, function or keyword for \"1.25rem\" of \"gap\" (scale-unlimited/declaration-strict-value)"
+      },
+      {
+        "line": 9,
+        "column": 3,
+        "endLine": 9,
+        "endColumn": 21,
+        "rule": "scale-unlimited/declaration-strict-value",
+        "severity": "warning",
+        "text": "Expected variable, function or keyword for \"4px\" of \"border-radius\" (scale-unlimited/declaration-strict-value)"
+      },
+      {
+        "line": 10,
+        "column": 3,
+        "endLine": 10,
+        "endColumn": 20,
+        "rule": "scale-unlimited/declaration-strict-value",
+        "severity": "warning",
+        "text": "Expected variable, function or keyword for \"120%\" of \"line-height\" (scale-unlimited/declaration-strict-value)"
+      }
+    ]
+  }
+]

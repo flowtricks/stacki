@@ -7,7 +7,12 @@
 // (`eslint --print-config`) and eslint-describe.json (Stacki's describe script against ESLint 10.16.0's API). HAND-WRITTEN
 // from each tool's documented types (Stylelint 18's `LintResult`/`Warning`, Lighthouse CI 0.16's assertion results and
 // a Lighthouse 13 report): stylelint-report.json, stylelint-print-config.json, lighthouse-assertion-results.json,
-// lighthouse-lhr.json. `<root>` in a canned report stands for the project folder.
+// lighthouse-lhr.json. `<root>` in a canned report stands for the project folder. Also CAPTURED, from real runs on a probe
+// project with the files Stacki's planner writes for the two audits that replaced built-in checks (2026-12-06):
+// eslint-placeholder-report.json (ESLint 10.16.0 with eslint-plugin-astro 3.2.3, "No placeholder text") and
+// stylelint-raw-values-report.json (Stylelint 18.2.0, postcss-html 2.0.1, stylelint-declaration-strict-value 1.13.0,
+// "Spacing and type sizes use variables"); eslint-moved-checks-report.json and stylelint-colours-units-report.json (every
+// recommended ESLint and Stylelint audit, on the src/pages/a11y.astro probe whose source the ESLint report carries).
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as fs from 'node:fs';
@@ -151,6 +156,94 @@ test('Stylelint json: messages without the rule suffix, severities, fixes, inval
   for (const bad of [{}, [{ warnings: 'x' }], [{ warnings: [{ rule: 'a', severity: 'loud', text: 't', line: 1, column: 1 }] }], [3]]) {
     assert.equal(parseStylelintReport(bad, [ROOT]).ok, false, JSON.stringify(bad));
   }
+});
+
+test('real runs: No placeholder text fires on .astro template text, attributes and script strings', () => {
+  const report = parseEslintReport(canned('eslint-placeholder-report.json'), [ROOT]);
+  assert.ok(report.ok);
+  const places = report.value.findings.map((finding) => `${finding.ruleId} ${finding.file}:${finding.line}:${finding.column}`);
+  assert.deepEqual(places, [
+    'no-restricted-syntax src/pages/index.astro:3:15', // A frontmatter string.
+    'no-restricted-syntax src/pages/index.astro:12:9', // <h1>Heading</h1>: a single word as the whole text.
+    'no-restricted-syntax src/pages/index.astro:14:8', // Lorem ipsum inside a sentence.
+    'no-restricted-syntax src/pages/index.astro:16:8',
+    'no-restricted-syntax src/pages/index.astro:18:18',
+    'no-restricted-syntax src/pages/index.astro:19:27', // alt="Lorem ipsum".
+    'no-restricted-syntax src/pages/index.astro:22:17', // A component's title="Heading"; variant="heading" is not copy.
+    'no-restricted-syntax src/pages/index.astro:22:50',
+    'no-restricted-syntax src/pages/index.astro:25:8',
+    'no-restricted-syntax src/pages/index.astro:26:9', // A template literal in an expression.
+    'no-restricted-syntax src/pages/index.astro:27:69',
+    'no-restricted-syntax src/scripts/data.js:2:12',
+    'no-restricted-syntax src/scripts/data.js:2:37',
+    'no-restricted-syntax src/scripts/data.js:6:25',
+  ]);
+  assert.ok(report.value.findings.every((finding) => finding.severity === 'error'));
+});
+
+test('real runs: Spacing and type sizes use variables flags raw sizes in stylesheets, <style> blocks and style=""', () => {
+  const report = parseStylelintReport(canned('stylelint-raw-values-report.json'), [ROOT]);
+  assert.ok(report.ok);
+  const places = report.value.findings.map((finding) => `${finding.file}:${finding.line}`).sort();
+  assert.deepEqual(places, [
+    'src/pages/index.astro:27', // An inline style="padding: 24px".
+    'src/pages/index.astro:32',
+    'src/pages/index.astro:35',
+    'src/pages/index.astro:36',
+    'src/pages/index.astro:39',
+    'src/pages/index.astro:46',
+    'src/pages/index.astro:48',
+    'src/pages/index.astro:50', // PADDING: 12PX, without case.
+    'src/styles/global.css:10',
+    'src/styles/global.css:5',
+    'src/styles/global.css:8',
+    'src/styles/global.css:9',
+  ]);
+  assert.ok(report.value.findings.every((finding) => finding.ruleId === 'scale-unlimited/declaration-strict-value'));
+  assert.ok(report.value.findings.every((finding) => finding.severity === 'warning'));
+});
+
+test('real runs: the accessibility rules and placeholder images that replaced built-in checks fire in an .astro page', () => {
+  const report = parseEslintReport(canned('eslint-moved-checks-report.json'), [ROOT]);
+  assert.ok(report.ok);
+  const fired = report.value.findings.map((finding) => `${finding.line} ${finding.ruleId}`);
+  for (const expected of [
+    '5 astro/jsx-a11y/html-has-lang', // Missing lang.
+    '7 astro/jsx-a11y/alt-text', // Missing alt text.
+    '9 astro/jsx-a11y/anchor-has-content', // Unnamed link.
+    '11 astro/jsx-a11y/aria-role', // Invalid role.
+    '13 astro/jsx-a11y/no-aria-hidden-on-focusable', // Hidden but focusable.
+    '14 astro/jsx-a11y/tabindex-no-positive', // Positive tabindex.
+    '16 astro/jsx-a11y/iframe-has-title', // Untitled iframe.
+    '18 no-restricted-syntax', // A placeholder host.
+    '19 no-restricted-syntax', // "placeholder" in the file name.
+    '20 no-restricted-syntax', // Astro's <Image> with a placeholder host.
+  ]) {
+    assert.ok(fired.includes(expected), expected);
+  }
+  // The well-formed twin of each line stays quiet.
+  for (const quiet of [8, 10, 12, 17, 21]) {
+    assert.equal(
+      report.value.findings.some((finding) => finding.line === quiet && finding.ruleId !== 'astro/jsx-a11y/no-noninteractive-tabindex'),
+      false,
+      `line ${quiet}`,
+    );
+  }
+});
+
+test('real runs: colours and px outside variables are flagged in an .astro <style>, hairlines and definitions are not', () => {
+  const report = parseStylelintReport(canned('stylelint-colours-units-report.json'), [ROOT]);
+  assert.ok(report.ok);
+  const fired = report.value.findings.map((finding) => `${finding.line}:${finding.column} ${finding.ruleId}`).sort();
+  assert.deepEqual(fired, [
+    '26:12 color-no-hex',
+    '26:5 declaration-block-no-duplicate-properties',
+    '27:17 function-disallowed-list',
+    '28:19 color-named',
+    '31:15 unit-disallowed-list', // width: 320px.
+    '32:20 unit-disallowed-list', // box-shadow: 0 2px 4px, each px.
+    '32:24 unit-disallowed-list',
+  ]);
 });
 
 test('Stylelint --print-config: null is off, the secondary severity wins, else defaultSeverity', () => {

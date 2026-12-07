@@ -24,7 +24,7 @@ import type {
   LintTool,
 } from './lintAuditsTypes';
 import { eslintSeverity, eslintSeverityText, lighthouseSeverity, lighthouseSeverityText, lintRulePlugin, stylelintSetting } from './lintRuleFacts';
-import { recommendedAudit, type RecommendedAudit } from './lintRecommended';
+import { recommendedAudit, recommendedFor, type RecommendedAudit } from './lintRecommended';
 import type { ToolRuleSetting } from './lintToolOutput';
 
 /** The project's config for one tool, as main read it. */
@@ -365,7 +365,7 @@ function stackiPlans(model: LintConfigModel, change: (rules: Readonly<Record<str
   const plans: LintFilePlan[] = [{ kind: 'text', file: include, text: `${JSON.stringify(after, undefined, 2)}\n` }];
   const directory = include.includes('/') ? include.slice(0, include.lastIndexOf('/') + 1) : '';
   if (model.tool === 'eslint') {
-    plans.push({ kind: 'text', file: `${directory}${LINT_MANAGED_FILES.eslint.loader}`, text: eslintLoaderText(Object.keys(rulesOf(after, 'eslint'))) });
+    plans.push({ kind: 'text', file: `${directory}${LINT_MANAGED_FILES.eslint.loader}`, text: eslintLoaderText(rulesOf(after, 'eslint')) });
   }
   if (model.config === undefined) {
     plans.push(createdConfig(model.tool, after));
@@ -418,10 +418,13 @@ function identifierFor(prefix: string): string {
  * The loader ESLint reads (`eslint.stacki.mjs`): it imports each plugin the include's rules name, registers them, and
  * applies the rules in eslint.stacki.json. The rules themselves stay in the JSON file, which is all Stacki edits; the
  * loader changes only when the set of plugins does. eslint-plugin-astro's `configs.base` is spread first so .astro
- * files are parsed even when the project's own config never set that up.
+ * files are parsed even when the project's own config never set that up: for an `astro/` rule, and for a recommended
+ * entry that reads .astro templates with a core rule (No placeholder text), whose install brought the plugin.
  */
-export function eslintLoaderText(ruleIds: readonly string[]): string {
-  const prefixes = [...new Set(ruleIds.map((ruleId) => lintRulePlugin('eslint', ruleId)).filter((prefix): prefix is string => prefix !== undefined))].sort();
+export function eslintLoaderText(rules: Readonly<Record<string, unknown>>): string {
+  const named = Object.keys(rules).map((ruleId) => lintRulePlugin('eslint', ruleId));
+  const parsesAstro = Object.entries(rules).some(([ruleId, entry]) => readsAstro(ruleId, entry));
+  const prefixes = [...new Set([...named, ...(parsesAstro ? ['astro'] : [])].filter((prefix): prefix is string => prefix !== undefined))].sort();
   const imports = prefixes.map((prefix) => `import ${identifierFor(prefix)} from '${eslintPluginPackage(prefix)}';`);
   const plugins = prefixes.map((prefix) => `${JSON.stringify(prefix)}: ${identifierFor(prefix)}`);
   const base = prefixes.includes('astro') ? `  ...${identifierFor('astro')}.configs.base,\n` : '';
@@ -438,6 +441,12 @@ export function eslintLoaderText(ruleIds: readonly string[]): string {
     '];',
     '',
   ].join('\n');
+}
+
+// Whether a core rule's entry is a recommended one that reads .astro templates through eslint-plugin-astro's parser.
+function readsAstro(ruleId: string, entry: unknown): boolean {
+  const options = toArray(entry)?.slice(1) ?? [];
+  return recommendedFor('eslint', ruleId, options)?.needs.includes('eslint-plugin-astro') ?? false;
 }
 
 /** Edits one rule the project sets: where it is written, or refused when that is code. `next` undefined removes it. */
