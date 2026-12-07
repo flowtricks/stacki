@@ -53,9 +53,14 @@ Code: `src/features/audits/lint/` (bridge, store, runner, view, rows, dialogs), 
   starts ticked (one click for the default set); a rule the project sets shows the read-only tag "Already set · <its
   severity>", ticked and disabled, and is never sent. The footer counts what will be added and how many at each severity
   (the tags). Review changes plans each tool (an install first when the tool, or a plugin a picked rule needs, is
-  missing; after installing, the adds are planned again, with the chosen severities, and shown); the review lists each
-  rule added with the tag of its severity, then the files and lines, what is skipped and the wiring lines (with "Also add
-  these lines to …"). Apply writes; a toast offers Undo. No "set all to" per tool: one choice per row keeps each row's
+  missing; after installing, the adds are planned again, with the chosen severities, and shown). The review gives each
+  tool a header: its mark (`LintToolLogo.tsx`), its name, a quiet count chip ("26 audits") and "Installs first" when it
+  installs before it adds. An install lists its packages (name, then version) in one fill with the command folded behind
+  "Show command" (it opens to the highlighted command, wrapped, never a sideways scroll); how an install is kept safe is
+  said once under every tool, not per tool. An add lists each rule with the tag of its severity, then the files and
+  lines, what is skipped and the wiring lines (with "Also add these lines to …"). The main button says what it does:
+  "Install 7 packages" when the review installs (the rules are shown again after), "Add 26 audits" when it only adds.
+  Settings' Install… dialog draws the same package list, folded command and note. Apply writes; a toast offers Undo. No "set all to" per tool: one choice per row keeps each row's
   severity visible where it is chosen.
 - **The severity switcher** (`SeverityTag.tsx`, shared by the picker and Settings): the closed control is the severity's
   tag, red Error with an exclamation in a circle, orange Warning with the warning triangle, neutral Off with the hidden
@@ -348,6 +353,10 @@ Never silent. A tool that is not installed reports its plan; `install { recommen
 those entries need, at their pinned exact versions, as dev dependencies, with the command the project's own package
 manager would run. It runs only on apply, through the app's one safe installer (`packageInstaller.ts`: install scripts
 blocked, package.json and lockfiles put back on failure), and Desktop's preview hears it as Stacki's own install.
+
+The tools' marks (ESLint, Stylelint, Lighthouse) are vendored from simple-icons (CC0-1.0) in `LintToolLogo.tsx`: the one
+owner-approved exception to "every icon comes from the Central set", and only for these three. They show beside the
+tool's name in the panel's tool rows, the picker and the review, aria-hidden since the name is beside them.
 
 ## What is verified, and what is not
 

@@ -605,11 +605,49 @@ test('nothing set up: one calm card; the picker ticks the default set, plans (in
     'a tool not installed, or a rule whose plugin is missing, installs first; the rest are planned as adds',
   );
   const review = document.querySelector('.lint-picker-dialog');
-  assert.match(review.textContent, /eslint-plugin-astro/, 'the install’s packages are shown');
-  assert.match(review.textContent, /npm install --save-dev/, 'and the command');
+  assert.deepEqual(
+    [...review.querySelectorAll('[data-review-tool]')].map((section) => [
+      section.getAttribute('data-review-tool'),
+      section.getAttribute('data-review-kind'),
+      section.querySelector('[data-tool-logo]')?.getAttribute('data-tool-logo'),
+      section.querySelector('.lint-plan-chip').textContent,
+      section.querySelector('[data-installs-first]')?.textContent,
+    ]),
+    [
+      ['eslint', 'install', 'eslint', '2 audits', 'Installs first'],
+      ['stylelint', 'add', 'stylelint', '2 audits', undefined],
+      ['lighthouse', 'install', 'lighthouse', '1 audit', 'Installs first'],
+    ],
+    'each tool’s header is its mark, its name, a quiet count, and "Installs first" only where it installs',
+  );
+  assert.ok(
+    [...review.querySelectorAll('[data-tool-logo]')].every((logo) => logo.getAttribute('aria-hidden') === 'true'),
+    'the marks are decorative: the name beside each is the accessible text',
+  );
+  assert.deepEqual(
+    [...review.querySelectorAll('[data-package]')].map((row) => row.getAttribute('data-package')),
+    ['eslint', 'eslint-plugin-astro', '@lhci/cli'],
+    'the install’s packages are listed by name, with their versions',
+  );
+  assert.doesNotMatch(review.textContent, /npm install --save-dev/, 'the command, which repeats the list, starts folded');
+  const toggle = review.querySelector('[data-command-toggle]');
+  assert.equal(toggle.textContent, 'Show command');
+  assert.equal(toggle.getAttribute('aria-expanded'), 'false');
+  await click(toggle, 'Show command');
+  assert.equal(toggle.getAttribute('aria-expanded'), 'true');
+  assert.equal(toggle.textContent, 'Hide command');
+  assert.match(
+    review.querySelector('.lint-plan-command').textContent,
+    /npm install --save-dev eslint@1\.0\.0 eslint-plugin-astro@1\.0\.0/,
+    'opened, the command shows',
+  );
+  const notes = review.querySelectorAll('[data-install-note]');
+  assert.equal(notes.length, 1, 'how an install is kept safe is said once, not per tool');
+  assert.match(notes[0].textContent, /Install scripts are blocked/);
+  assert.equal(review.querySelector('[data-review-apply]').textContent, 'Install 3 packages', 'the main button says what it does');
   assert.equal(callsOf('apply').length, 0, 'still nothing written');
   main.calls.length = 0;
-  await click(byText('button', 'Install'), 'Install');
+  await click(byText('button', 'Install 3 packages'), 'Install 3 packages');
   assert.deepEqual(
     callsOf('apply').map((call) => call[1].kind),
     ['install', 'install'],
@@ -628,7 +666,7 @@ test('installing several tools in one go plans each again after the one before i
     await click(byText('button', 'Add recommended audits', document.querySelector('[data-lint-empty]')), 'Add recommended audits');
     await click(byText('button', 'Review changes'), 'Review changes');
     main.calls.length = 0;
-    await click(byText('button', 'Install'), 'Install');
+    await click(byText('button', 'Install 3 packages'), 'Install 3 packages');
     assert.deepEqual(
       callsOf('apply').map((call) => call[1].kind),
       ['install', 'install'],
@@ -672,10 +710,11 @@ test('rules the project already sets are shown "Already set", ticked and disable
   await click(byText('button', 'Review changes'), 'Review changes');
   const review = document.querySelector('.lint-picker-dialog');
   assert.match(review.textContent, /1 rule is already set and is left alone/);
-  assert.match(review.textContent, /ESLint: adds 1 audit/, 'the count says what is really added');
+  assert.equal(review.querySelector('[data-review-tool="eslint"] .lint-plan-chip').textContent, '1 audit', 'the count says what is really added');
+  assert.equal(review.querySelectorAll('[data-install-note]').length, 0, 'nothing installs, so no install note');
   assert.match(review.textContent, /kept as it is: Warning/);
   assert.match(review.textContent, /eslint\.stacki\.json/, 'the file and its lines are shown');
-  await click(byText('.modal-footer button', 'Apply'), 'Apply');
+  await click(byText('.modal-footer button', 'Add 1 audit'), 'Add 1 audit');
   main.planAnswer = undefined;
   const applies = callsOf('apply');
   assert.equal(applies.length, 1);
@@ -772,7 +811,7 @@ test('the picker: each addable row chooses Error or Warning before it is added; 
   await click(row('eslint-no-alert').querySelector('[role="checkbox"]'), 'tick no-alert again');
   main.calls.length = 0;
   await click(byText('button', 'Review changes'), 'Review changes');
-  await click(byText('.modal-footer button', 'Apply'), 'Apply');
+  await click(document.querySelector('[data-review-apply]'), 'Add 2 audits');
   assert.deepEqual(
     callsOf('apply').map((call) => call[1]),
     [
@@ -963,7 +1002,10 @@ test('Install shows the packages and the command in the app’s dialog before it
   const dialog = document.querySelector('.lint-plan-dialog');
   assert.match(dialog.textContent, /Install ESLint\?/);
   assert.match(dialog.textContent, /eslint-plugin-astro/);
+  assert.doesNotMatch(dialog.textContent, /npm install --save-dev/, 'the command starts folded, as in the picker');
+  await click(dialog.querySelector('[data-command-toggle]'), 'Show command');
   assert.match(dialog.textContent, /npm install --save-dev/);
+  assert.equal(dialog.querySelectorAll('[data-install-note]').length, 1, 'the install note, once');
   assert.equal(callsOf('apply').length, 0);
   await click(byText('.modal-footer button', 'Install'), 'Install');
   assert.deepEqual(callsOf('apply')[0][1], { kind: 'install', tool: 'eslint', recommendedIds: [] });

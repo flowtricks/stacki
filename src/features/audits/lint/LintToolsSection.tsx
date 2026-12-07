@@ -15,10 +15,11 @@ import { useState } from 'react';
 import type { LintTool, LintToolStatus } from '../../../../shared/properties/lintAudits/lintAuditsTypes';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
 import InfoHint from '../../../ui/InfoHint';
-import { BracesIcon, DropletIcon, PlayIcon, RefreshIcon } from '../../../ui/Icons';
+import { PlayIcon, RefreshIcon } from '../../../ui/Icons';
 import { Skeleton, SkeletonRows } from '../../../ui/Skeleton';
-import { GaugeIcon, StarIcon } from '../AuditIcons';
+import { StarIcon } from '../AuditIcons';
 import { BuildGateSection } from './BuildGateSection';
+import { LintToolLogo } from './LintToolLogo';
 import { useLintAuditsState } from './lintAuditsStore';
 import { RecommendedPicker } from './RecommendedPicker';
 import { SETUP_KEYS, toolName } from './lintText';
@@ -117,22 +118,6 @@ export function LintToolsSection(props: {
   );
 }
 
-/** A tool's own mark, from the icons the panel already draws. */
-export function ToolIcon(props: { readonly tool: LintTool }) {
-  switch (props.tool) {
-    case 'eslint':
-      return <BracesIcon size={14} />;
-    case 'stylelint':
-      return <DropletIcon size={14} />;
-    case 'lighthouse':
-      return <GaugeIcon size={14} />;
-    default: {
-      const exhaustive: never = props.tool;
-      return exhaustive;
-    }
-  }
-}
-
 function ToolRow(props: {
   readonly projectPath: string;
   readonly status: LintToolStatus;
@@ -152,7 +137,7 @@ function ToolRow(props: {
   return (
     <div className="lint-tool-row" data-lint-tool={status.tool} data-lint-state={setup.state}>
       <span className="lint-tool-icon" aria-hidden="true">
-        <ToolIcon tool={status.tool} />
+        <LintToolLogo tool={status.tool} size={14} />
       </span>
       <span className="lint-tool-text">
         <span className="lint-tool-name">

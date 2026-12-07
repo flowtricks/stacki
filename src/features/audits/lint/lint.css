@@ -304,6 +304,8 @@ button.audits-link.lint-more {
   padding: 4px 2px;
 }
 .lint-picker-group-heading h5 {
+  flex: 1;
+  min-width: 0;
   margin: 0;
   color: var(--text);
   font-size: 12px;
@@ -453,8 +455,142 @@ button.ui-check.lint-picker-check {
   white-space: nowrap;
 }
 .lint-plan-review {
+  display: flex;
+  flex-direction: column;
   gap: 8px;
-  padding-bottom: 6px;
+}
+/* A tool's review header: its mark, its name, a quiet count, and "Installs first" at the end when it installs. Wraps
+   in a narrow window rather than cutting the name off. */
+.lint-plan-tool-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 2px 2px 0;
+}
+.lint-plan-tool-heading h5 {
+  margin: 0;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+.lint-plan-chip {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--bg-input);
+  color: var(--text-dim);
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.lint-plan-status {
+  flex: none;
+  margin-inline-start: auto;
+  color: var(--text-faint);
+  font-size: 11px;
+  white-space: nowrap;
+}
+/* The install: one fill holding the packages (name, then its version at the row's end) and the folded command. */
+.lint-plan-install {
+  gap: 4px;
+  padding: 10px 12px;
+}
+.lint-plan-subheading {
+  padding-bottom: 2px;
+  color: var(--text-dim);
+  font-size: 11px;
+}
+.lint-plan-packages {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lint-plan-packages li {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+  min-height: 20px;
+}
+.lint-plan-package {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 11.5px;
+  overflow-wrap: anywhere;
+}
+.lint-plan-version {
+  flex: none;
+  direction: ltr;
+  unicode-bidi: isolate;
+  color: var(--text-faint);
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 11px;
+}
+/* "Show command": a quiet row under the list; its chevron turns down when the command is open. */
+button.lint-plan-disclosure {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  margin: 4px 0 0 -4px;
+  padding: 0 6px 0 4px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 11.5px;
+}
+button.lint-plan-disclosure:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+button.lint-plan-disclosure svg {
+  flex: none;
+  transition: transform 0.12s ease;
+}
+button.lint-plan-disclosure[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+/* The command wraps at any length, so it never scrolls sideways; a command longer than the box scrolls down. */
+.lint-plan-command {
+  max-height: 160px;
+  padding: 2px 0 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  font-size: 11px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* Said once, under every tool: how an install is kept safe. */
+.lint-plan-note {
+  margin: 0;
+  padding: 0 2px;
+  color: var(--text-faint);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+/* The tools' own marks (LintToolLogo.tsx), the one owner-approved exception to the Central icons. Each colour reads at
+   3:1 or more on the dark panels and popovers (#111111 to #232323): ESLint's own lighter purple (#8080f2, from its
+   two-colour logo; the main #4b32c3 is about 2:1 on #232323), Stylelint's near-black mark in the text colour, and
+   Lighthouse's orange (#f44b21, about 4.4:1). */
+.lint-tool-logo {
+  display: block;
+  flex: none;
+}
+.lint-tool-logo.eslint {
+  color: #8080f2;
+}
+.lint-tool-logo.stylelint {
+  color: var(--text);
+}
+.lint-tool-logo.lighthouse {
+  color: #f44b21;
 }
 
 /* Forms: the custom rule and the options. */

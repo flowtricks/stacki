@@ -30,7 +30,8 @@ import { SkeletonRows, Skeleton } from '../../../ui/Skeleton';
 import { LINT_AUDIT_ICON_COMPONENTS } from '../AuditIcons';
 import { applyLintPlan, lintFailureToast, planLintChange, undoableToast } from './lintChanges';
 import { useLintAuditsState } from './lintAuditsStore';
-import { LintPlanReview } from './LintPlanReview';
+import { InstallNote, LintPlanReview } from './LintPlanReview';
+import { LintToolLogo } from './LintToolLogo';
 import { SEVERITY_KEYS, toolName } from './lintText';
 import { SeverityDropdown, SeverityTag } from './SeverityTag';
 
@@ -201,21 +202,19 @@ export function RecommendedPicker(props: {
                     key={`${entry.tool}:${entry.kind}`}
                     tool={entry.tool}
                     plan={entry.plan}
-                    heading={
-                      entry.kind === 'install'
-                        ? translate('auditsUi.lint.picker.installFirst', { tool: toolName(entry.tool), count: entry.ids.length })
-                        : translate('auditsUi.lint.picker.adds', { tool: toolName(entry.tool), count: addedCount(entry) })
-                    }
+                    kind={entry.kind}
+                    count={entry.kind === 'install' ? entry.ids.length : addedCount(entry)}
                     added={entry.kind === 'add' ? addedPicks(entry) : []}
                     wiringApproved={step.wiring.has(entry.tool)}
                     onWiring={(choice) => setStep({ ...step, wiring: withAll(step.wiring, [entry.tool], choice === 'approved' ? 'add' : 'remove') })}
                   />
                 ))}
+                <InstallNote plans={step.plans.map((entry) => entry.plan)} />
               </div>
               <div className="modal-footer lint-picker-footer">
                 <button onClick={() => setStep({ kind: 'choose' })}>{translate('auditsUi.lint.picker.back')}</button>
-                <button className="primary" onClick={() => void apply(step.plans, step.wiring, close)}>
-                  {step.plans.some((entry) => entry.kind === 'install') ? translate('auditsUi.lint.install.apply') : translate('auditsUi.lint.picker.apply')}
+                <button className="primary" data-review-apply="" onClick={() => void apply(step.plans, step.wiring, close)}>
+                  {applyLabel(step.plans, translate)}
                 </button>
               </div>
             </>
@@ -224,6 +223,20 @@ export function RecommendedPicker(props: {
       )}
     </Popup>
   );
+}
+
+/**
+ * The review's main button says what it does. Installs run first and the rules are shown again after them, so a review
+ * with an install says how many packages it installs; one that only adds says how many audits it adds.
+ */
+function applyLabel(plans: readonly ToolPlan[], translate: Translator): string {
+  const installs = plans.filter((entry) => entry.kind === 'install');
+  if (installs.length > 0) {
+    const packages = installs.reduce((sum, entry) => sum + (entry.plan.install?.packages.length ?? 0), 0);
+    return packages > 0 ? translate('auditsUi.lint.picker.installPackages', { count: packages }) : translate('auditsUi.lint.install.apply');
+  }
+  const added = plans.reduce((sum, entry) => sum + addedCount(entry), 0);
+  return added > 0 ? translate('auditsUi.lint.picker.addAudits', { count: added }) : translate('auditsUi.lint.picker.apply');
 }
 
 /** How many of a tool's picked rules its plan adds: the picked ones it does not skip (set meanwhile). */
@@ -357,6 +370,7 @@ function ToolGroup(props: {
   return (
     <section className="lint-picker-group" aria-label={name}>
       <div className="lint-picker-group-heading">
+        <LintToolLogo tool={props.status.tool} size={16} />
         <h5>{name}</h5>
         {ids.length > 0 && (
           <button type="button" className="audits-link" onClick={() => props.onPickAll(ids, all ? 'remove' : 'add')}>

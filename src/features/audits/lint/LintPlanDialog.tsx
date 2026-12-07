@@ -1,5 +1,5 @@
 // The dry run of a change to a project's lint audits, in the app's own dialog, before anything is written: what will be
-// installed (the packages, at their exact versions, and the command), the files and the lines that change (highlighted,
+// installed (the packages, at their exact versions, and the command behind "Show command"), the files and the lines that change (highlighted,
 // the shared "Review changes" view), the rules left alone because the project already sets them, and the one or two
 // lines a config written as code needs to read Stacki's file. Those lines are written only when the person approves
 // them; "Not now" writes Stacki's own files and leaves their config as it is.
@@ -7,7 +7,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import type { LintPlan } from '../../../../shared/properties/lintAudits/lintAuditsTypes';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
 import Popup from '../../../ui/Popup';
-import { PlanContents } from './LintPlanReview';
+import { InstallNote, PlanContents } from './LintPlanReview';
 
 /** What the person chose: write the plan (with or without the wiring), or nothing. */
 export type LintPlanAnswer = { readonly kind: 'apply'; readonly wiring: 'approved' | undefined } | { readonly kind: 'not-now' } | { readonly kind: 'cancel' };
@@ -42,6 +42,7 @@ export function LintPlanDialog(props: {
           <div className="modal-body lint-plan-body">
             {props.summary !== undefined && <p className="lint-plan-summary">{props.summary}</p>}
             <PlanContents plan={plan} wiring="show" />
+            <InstallNote plans={[plan]} />
           </div>
           <div className="modal-footer">
             {wiring?.mode === 'apply' ? (

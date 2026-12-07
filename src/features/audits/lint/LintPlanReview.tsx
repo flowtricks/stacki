@@ -1,7 +1,9 @@
 // What a dry run shows, shared by the plan dialog and the recommended picker's review: the packages an install adds (at
-// their exact versions, with the command), the files and lines that change (the shared "Review changes" view), the
-// rules left alone because the project already sets them, and the lines a config written as code needs to read
-// Stacki's file. Nothing here writes; the caller decides what is applied.
+// their exact versions; the command folded behind "Show command", since it repeats the list), the files and lines that
+// change (the shared "Review changes" view), the rules left alone because the project already sets them, and the lines
+// a config written as code needs to read Stacki's file. The note on how an install is kept safe is said once, under
+// every tool (InstallNote), never per tool. Nothing here writes; the caller decides what is applied.
+import { useState } from 'react';
 import type { LintPlan, LintTool } from '../../../../shared/properties/lintAudits/lintAuditsTypes';
 import { LINT_AUDIT_ICON_COMPONENTS } from '../AuditIcons';
 import type { PickedRule } from './RecommendedPicker';
@@ -9,7 +11,9 @@ import { SeverityTag } from './SeverityTag';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
 import { CheckBox } from '../../../ui/CheckBox';
 import { CodeBlock, CodeInline } from '../../../ui/CodeBlock';
+import { ChevronRightIcon } from '../../../ui/Icons';
 import { ChangeReview } from '../../../ui/settingsSource/ChangeReview';
+import { LintToolLogo } from './LintToolLogo';
 import { SEVERITY_KEYS, toolName } from './lintText';
 
 /** The plan's install, changes and skipped rules; the wiring too when `wiring` says how to show it. */
@@ -71,30 +75,61 @@ function InstallSummary(props: { readonly plan: LintPlan }) {
     return undefined;
   }
   return (
-    <div className="lint-plan-section" data-section="install">
-      <span className="lint-plan-heading">{translate('auditsUi.lint.install.heading', { count: install.packages.length })}</span>
-      <ul className="lint-plan-list">
+    <div className="lint-plan-section lint-plan-install" data-section="install">
+      <span className="lint-plan-subheading">{translate('auditsUi.lint.install.heading', { count: install.packages.length })}</span>
+      <ul className="lint-plan-packages">
         {install.packages.map((entry) => (
-          <li key={entry.name}>
-            <CodeInline text={entry.name} language="shell" />
-            <span className="lint-plan-muted">{entry.version}</span>
+          <li key={entry.name} data-package={entry.name}>
+            <CodeInline text={entry.name} language="shell" className="lint-plan-package" />
+            <span className="lint-plan-version">{entry.version}</span>
           </li>
         ))}
       </ul>
-      <CodeBlock text={install.command} language="shell" className="lint-plan-snippet" label={translate('auditsUi.lint.install.command')} />
-      <span className="lint-plan-muted">{translate('auditsUi.lint.install.safe')}</span>
+      <CommandDisclosure command={install.command} />
     </div>
   );
 }
 
+/** The install command, folded: it repeats the list above, so it opens only for someone who wants to read or copy it. */
+function CommandDisclosure(props: { readonly command: string }) {
+  const translate = useTranslate();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className="lint-plan-disclosure" aria-expanded={open} data-command-toggle="" onClick={() => setOpen(!open)}>
+        <ChevronRightIcon size={12} />
+        {open ? translate('auditsUi.lint.install.hideCommand') : translate('auditsUi.lint.install.showCommand')}
+      </button>
+      {open && <CodeBlock text={props.command} language="shell" className="lint-plan-command" label={translate('auditsUi.lint.install.command')} />}
+    </>
+  );
+}
+
+/** How an install is kept safe, said once under every plan that installs (none when nothing installs). */
+export function InstallNote(props: { readonly plans: readonly LintPlan[] }) {
+  const translate = useTranslate();
+  if (!props.plans.some((plan) => plan.install !== undefined)) {
+    return undefined;
+  }
+  return (
+    <p className="lint-plan-note" data-install-note="">
+      {translate('auditsUi.lint.install.safe')}
+    </p>
+  );
+}
+
 /**
- * One tool's part of the picker's review: the rules it adds, each at the severity it is written at, then what it does,
- * and, when its config needs them, the lines to approve.
+ * One tool's part of the picker's review: a header (the tool's mark and name, how many audits, and "Installs first"
+ * when it installs before it adds), the rules it adds, each at the severity it is written at, then what it does, and,
+ * when its config needs them, the lines to approve.
  */
 export function LintPlanReview(props: {
   readonly tool: LintTool;
   readonly plan: LintPlan;
-  readonly heading: string;
+  /** An install runs first and adds nothing yet; an add writes the rules. */
+  readonly kind: 'install' | 'add';
+  /** The audits this tool adds, now or after its install. */
+  readonly count: number;
   /** The rules this plan adds (none for an install, which writes no rule). */
   readonly added: readonly PickedRule[];
   readonly wiringApproved: boolean;
@@ -102,10 +137,20 @@ export function LintPlanReview(props: {
 }) {
   const translate = useTranslate();
   const wiring = props.plan.wiring;
+  const name = toolName(props.tool);
   return (
-    <section className="lint-picker-group lint-plan-review" aria-label={props.heading}>
-      <div className="lint-picker-group-heading">
-        <h5>{props.heading}</h5>
+    <section className="lint-plan-review" aria-label={name} data-review-tool={props.tool} data-review-kind={props.kind}>
+      <div className="lint-plan-tool-heading">
+        <LintToolLogo tool={props.tool} size={20} />
+        <h5>{name}</h5>
+        <span className="lint-plan-chip" data-audit-count={props.count}>
+          {translate('auditsUi.lint.picker.auditCount', { count: props.count })}
+        </span>
+        {props.kind === 'install' && (
+          <span className="lint-plan-status" data-installs-first="">
+            {translate('auditsUi.lint.picker.installsFirst')}
+          </span>
+        )}
       </div>
       {props.added.length > 0 && (
         <ul className="lint-plan-added" data-section="added">
