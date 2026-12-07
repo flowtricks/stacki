@@ -64,6 +64,18 @@ Use an isolated checkout when other tasks are editing the working directory. Mat
 Studio, Studio release manifest, and npm starter versions. Never move an existing release tag to
 include later changes.
 
+## 1.4.29
+
+- Desktop, the Studio source bundle and `create-stacki` are aligned at 1.4.29.
+- **Features**
+  - lint-audits: Oxlint as a fourth tool, Vite projects only
+  - variables: List / Tree view of the Variables panel's files
+- **Fixes**
+  - ai: show Codex Plan mode questions in chat
+  - ai: start OpenCode's native exe on Windows; no double quoting
+  - ai: draw Codex question controls with Stacki fills, not borders
+  - audits: the panel's add card offers ESLint, Stylelint, Lighthouse
+
 ## 1.4.28
 
 - Desktop, the Studio source bundle and `create-stacki` are aligned at 1.4.28.
