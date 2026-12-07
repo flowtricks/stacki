@@ -44,7 +44,7 @@ export const AUDIT_LIMITS = {
   renderedHtmlCharsMax: 4_000_000,
 } as const satisfies Record<string, number>;
 
-export const AUDIT_CATEGORIES = ['accessibility', 'seo', 'content', 'tokens', 'performance'] as const;
+export const AUDIT_CATEGORIES = ['accessibility', 'seo', 'tokens', 'performance'] as const;
 export type AuditCategory = (typeof AUDIT_CATEGORIES)[number];
 
 /** High first: the order the panel's groups are drawn in. */
@@ -55,61 +55,28 @@ export type AuditPriority = (typeof AUDIT_PRIORITIES)[number];
 export type AuditSource = 'static' | 'rendered';
 
 export const AUDIT_CHECK_IDS = [
-  'img-alt',
   'img-decorative',
-  'link-name',
-  'button-name',
-  'svg-button-label',
-  'control-label',
-  'heading-order',
   'h1-count',
-  'html-lang',
   'duplicate-id',
-  'aria-role',
-  'aria-hidden-focusable',
-  'tabindex-positive',
   'video-autoplay',
-  'contrast',
-  'iframe-title',
-  'title-missing',
   'title-duplicate',
-  'description-missing',
   'description-duplicate',
   'description-short',
   'description-long',
   'canonical',
   'social-tags',
-  'noindex',
-  'img-dimensions',
   'link-broken',
   'sitemap',
   'robots',
-  'link-text',
   'structured-data',
-  'img-large',
   'link-noopener',
-  'placeholder-text',
-  'placeholder-image',
   'launch-favicon',
   'launch-404',
   'launch-social-image',
   'launch-analytics',
-  'token-color',
-  'token-value',
-  'token-unit',
   'style-global',
   'style-layer',
-  'perf-lcp',
-  'perf-cls',
-  'perf-tbt',
-  'perf-weight',
-  'perf-blocking',
-  'perf-image-size',
-  'perf-image-format',
   'perf-lazy',
-  'perf-fetchpriority',
-  'perf-font-display',
-  'perf-third-party',
 ] as const;
 export type AuditCheckId = (typeof AUDIT_CHECK_IDS)[number];
 
@@ -128,15 +95,6 @@ export interface AuditCheckInfo {
 
 /** Every check's description. Total over AUDIT_CHECK_IDS: a new check is a compile error here until described. */
 export const AUDIT_CHECKS: Readonly<Record<AuditCheckId, AuditCheckInfo>> = {
-  'img-alt': {
-    title: 'Missing alt text',
-    titleRef: checkRef('audits.check.imgAlt.title'),
-    category: 'accessibility',
-    priority: 'high',
-    why: 'Screen readers announce the file name, or nothing, instead of what the image shows.',
-    whyRef: checkRef('audits.check.imgAlt.why'),
-    reference: 'WCAG 2.2 SC 1.1.1 Non-text Content (A)',
-  },
   'img-decorative': {
     title: 'Decorative image has alt',
     titleRef: checkRef('audits.check.imgDecorative.title'),
@@ -145,51 +103,6 @@ export const AUDIT_CHECKS: Readonly<Record<AuditCheckId, AuditCheckInfo>> = {
     why: 'An image marked decorative is still announced while its alt text is not empty.',
     whyRef: checkRef('audits.check.imgDecorative.why'),
     reference: 'WCAG 2.2 SC 1.1.1 Non-text Content (A)',
-  },
-  'link-name': {
-    title: 'Unnamed link',
-    titleRef: checkRef('audits.check.linkName.title'),
-    category: 'accessibility',
-    priority: 'high',
-    why: 'Assistive technology announces only "link", so nobody can tell where it goes.',
-    whyRef: checkRef('audits.check.linkName.why'),
-    reference: 'WCAG 2.2 SC 2.4.4 Link Purpose (A), SC 4.1.2 Name, Role, Value (A)',
-  },
-  'button-name': {
-    title: 'Unnamed button',
-    titleRef: checkRef('audits.check.buttonName.title'),
-    category: 'accessibility',
-    priority: 'high',
-    why: 'A button with no text or label is announced as "button" with no purpose.',
-    whyRef: checkRef('audits.check.buttonName.why'),
-    reference: 'WCAG 2.2 SC 4.1.2 Name, Role, Value (A)',
-  },
-  'svg-button-label': {
-    title: 'Unlabelled icon button',
-    titleRef: checkRef('audits.check.svgButtonLabel.title'),
-    category: 'accessibility',
-    priority: 'high',
-    why: 'The icon is drawn, not read: without a label the control has no name.',
-    whyRef: checkRef('audits.check.svgButtonLabel.why'),
-    reference: 'WCAG 2.2 SC 1.1.1 Non-text Content (A), SC 4.1.2 Name, Role, Value (A)',
-  },
-  'control-label': {
-    title: 'Unlabelled field',
-    titleRef: checkRef('audits.check.controlLabel.title'),
-    category: 'accessibility',
-    priority: 'high',
-    why: 'People using screen readers or voice control cannot tell what to enter.',
-    whyRef: checkRef('audits.check.controlLabel.why'),
-    reference: 'WCAG 2.2 SC 1.3.1 Info and Relationships (A), SC 3.3.2 Labels or Instructions (A)',
-  },
-  'heading-order': {
-    title: 'Skipped heading level',
-    titleRef: checkRef('audits.check.headingOrder.title'),
-    category: 'accessibility',
-    priority: 'medium',
-    why: 'Skipping levels breaks the outline people navigate a page by.',
-    whyRef: checkRef('audits.check.headingOrder.why'),
-    reference: 'WCAG 2.2 SC 1.3.1 Info and Relationships (A)',
   },
   'h1-count': {
     title: 'Missing or extra h1',
@@ -200,15 +113,6 @@ export const AUDIT_CHECKS: Readonly<Record<AuditCheckId, AuditCheckInfo>> = {
     whyRef: checkRef('audits.check.h1Count.why'),
     reference: 'WCAG 2.2 SC 2.4.6 Headings and Labels (AA); search engines read the h1 as the main topic',
   },
-  'html-lang': {
-    title: 'Missing lang',
-    titleRef: checkRef('audits.check.htmlLang.title'),
-    category: 'accessibility',
-    priority: 'high',
-    why: 'Screen readers pick the wrong voice and pronunciation without a lang attribute.',
-    whyRef: checkRef('audits.check.htmlLang.why'),
-    reference: 'WCAG 2.2 SC 3.1.1 Language of Page (A)',
-  },
   'duplicate-id': {
     title: 'Duplicate id',
     titleRef: checkRef('audits.check.duplicateId.title'),
@@ -217,33 +121,6 @@ export const AUDIT_CHECKS: Readonly<Record<AuditCheckId, AuditCheckInfo>> = {
     why: 'Labels, anchors and ARIA references point at the first element only.',
     whyRef: checkRef('audits.check.duplicateId.why'),
     reference: 'WCAG 2.2 SC 4.1.2 Name, Role, Value (A); HTML requires unique ids',
-  },
-  'aria-role': {
-    title: 'Invalid role',
-    titleRef: checkRef('audits.check.ariaRole.title'),
-    category: 'accessibility',
-    priority: 'medium',
-    why: 'An unknown role is ignored, or misleads assistive technology about the element.',
-    whyRef: checkRef('audits.check.ariaRole.why'),
-    reference: 'WCAG 2.2 SC 4.1.2 Name, Role, Value (A)',
-  },
-  'aria-hidden-focusable': {
-    title: 'Hidden but focusable',
-    titleRef: checkRef('audits.check.ariaHiddenFocusable.title'),
-    category: 'accessibility',
-    priority: 'high',
-    why: 'Keyboard focus lands on something screen readers were told does not exist.',
-    whyRef: checkRef('audits.check.ariaHiddenFocusable.why'),
-    reference: 'WCAG 2.2 SC 4.1.2 Name, Role, Value (A), SC 2.4.3 Focus Order (A)',
-  },
-  'tabindex-positive': {
-    title: 'Positive tabindex',
-    titleRef: checkRef('audits.check.tabindexPositive.title'),
-    category: 'accessibility',
-    priority: 'medium',
-    why: 'A positive tabindex jumps the element ahead of the page’s reading order.',
-    whyRef: checkRef('audits.check.tabindexPositive.why'),
-    reference: 'WCAG 2.2 SC 2.4.3 Focus Order (A)',
   },
   'video-autoplay': {
     title: 'Autoplaying video',
@@ -254,33 +131,6 @@ export const AUDIT_CHECKS: Readonly<Record<AuditCheckId, AuditCheckInfo>> = {
     whyRef: checkRef('audits.check.videoAutoplay.why'),
     reference: 'WCAG 2.2 SC 1.4.2 Audio Control (A), SC 2.2.2 Pause, Stop, Hide (A)',
   },
-  contrast: {
-    title: 'Low contrast',
-    titleRef: checkRef('audits.check.contrast.title'),
-    category: 'accessibility',
-    priority: 'high',
-    why: 'Low-contrast text is hard to read, in sunlight and for people with low vision.',
-    whyRef: checkRef('audits.check.contrast.why'),
-    reference: 'WCAG 2.2 SC 1.4.3 Contrast (Minimum) (AA)',
-  },
-  'iframe-title': {
-    title: 'Untitled iframe',
-    titleRef: checkRef('audits.check.iframeTitle.title'),
-    category: 'accessibility',
-    priority: 'medium',
-    why: 'Screen readers list frames by title; an untitled frame is a mystery.',
-    whyRef: checkRef('audits.check.iframeTitle.why'),
-    reference: 'WCAG 2.2 SC 4.1.2 Name, Role, Value (A)',
-  },
-  'title-missing': {
-    title: 'Missing title',
-    titleRef: checkRef('audits.check.titleMissing.title'),
-    category: 'seo',
-    priority: 'high',
-    why: 'The title is the tab name, the bookmark and the search result headline.',
-    whyRef: checkRef('audits.check.titleMissing.why'),
-    reference: 'Search engines show <title> as the result headline; WCAG 2.2 SC 2.4.2 Page Titled (A)',
-  },
   'title-duplicate': {
     title: 'Duplicate title',
     titleRef: checkRef('audits.check.titleDuplicate.title'),
@@ -289,15 +139,6 @@ export const AUDIT_CHECKS: Readonly<Record<AuditCheckId, AuditCheckInfo>> = {
     why: 'Pages with the same title compete with each other in search results.',
     whyRef: checkRef('audits.check.titleDuplicate.why'),
     reference: 'Unique titles help search engines tell pages apart',
-  },
-  'description-missing': {
-    title: 'Missing description',
-    titleRef: checkRef('audits.check.descriptionMissing.title'),
-    category: 'seo',
-    priority: 'medium',
-    why: 'Without one, search engines pick a snippet from the page, often a poor one.',
-    whyRef: checkRef('audits.check.descriptionMissing.why'),
-    reference: 'The meta description is the search result snippet',
   },
   'description-duplicate': {
     title: 'Duplicate description',
@@ -344,24 +185,6 @@ export const AUDIT_CHECKS: Readonly<Record<AuditCheckId, AuditCheckInfo>> = {
     whyRef: checkRef('audits.check.socialTags.why'),
     reference: 'Open Graph and Twitter card metadata drive link previews',
   },
-  noindex: {
-    title: 'Hidden from search',
-    titleRef: checkRef('audits.check.noindex.title'),
-    category: 'seo',
-    priority: 'high',
-    why: 'A noindex robots tag keeps the page out of every search engine.',
-    whyRef: checkRef('audits.check.noindex.why'),
-    reference: '<meta name="robots" content="noindex"> removes a page from search results',
-  },
-  'img-dimensions': {
-    title: 'Image without size',
-    titleRef: checkRef('audits.check.imgDimensions.title'),
-    category: 'seo',
-    priority: 'medium',
-    why: 'The page jumps when the image loads (layout shift), which hurts Core Web Vitals.',
-    whyRef: checkRef('audits.check.imgDimensions.why'),
-    reference: 'Cumulative Layout Shift (Core Web Vitals)',
-  },
   'link-broken': {
     title: 'Broken link',
     titleRef: checkRef('audits.check.linkBroken.title'),
@@ -389,15 +212,6 @@ export const AUDIT_CHECKS: Readonly<Record<AuditCheckId, AuditCheckInfo>> = {
     whyRef: checkRef('audits.check.robots.why'),
     reference: 'robots.txt points crawlers at the sitemap',
   },
-  'link-text': {
-    title: 'Vague link text',
-    titleRef: checkRef('audits.check.linkText.title'),
-    category: 'seo',
-    priority: 'low',
-    why: '"Click here" says nothing out of context, to people or to search engines.',
-    whyRef: checkRef('audits.check.linkText.why'),
-    reference: 'WCAG 2.2 SC 2.4.4 Link Purpose (A); link text is a ranking signal',
-  },
   'structured-data': {
     title: 'No structured data',
     titleRef: checkRef('audits.check.structuredData.title'),
@@ -407,15 +221,6 @@ export const AUDIT_CHECKS: Readonly<Record<AuditCheckId, AuditCheckInfo>> = {
     whyRef: checkRef('audits.check.structuredData.why'),
     reference: 'schema.org JSON-LD in <script type="application/ld+json">',
   },
-  'img-large': {
-    title: 'Large image',
-    titleRef: checkRef('audits.check.imgLarge.title'),
-    category: 'seo',
-    priority: 'medium',
-    why: 'Large images slow the page’s first paint, most of all on mobile.',
-    whyRef: checkRef('audits.check.imgLarge.why'),
-    reference: 'Largest Contentful Paint (Core Web Vitals)',
-  },
   'link-noopener': {
     title: 'New tab without noopener',
     titleRef: checkRef('audits.check.linkNoopener.title'),
@@ -424,24 +229,6 @@ export const AUDIT_CHECKS: Readonly<Record<AuditCheckId, AuditCheckInfo>> = {
     why: 'A page opened in a new tab can reach back into this one through window.opener.',
     whyRef: checkRef('audits.check.linkNoopener.why'),
     reference: 'rel="noopener" cuts the opener reference',
-  },
-  'placeholder-text': {
-    title: 'Placeholder text',
-    titleRef: checkRef('audits.check.placeholderText.title'),
-    category: 'content',
-    priority: 'high',
-    why: 'Lorem ipsum and template copy look unfinished and say nothing to readers or search engines.',
-    whyRef: checkRef('audits.check.placeholderText.why'),
-    reference: 'Pages should ship with their real copy',
-  },
-  'placeholder-image': {
-    title: 'Placeholder image',
-    titleRef: checkRef('audits.check.placeholderImage.title'),
-    category: 'content',
-    priority: 'medium',
-    why: 'A stock placeholder image is not the picture the page needs.',
-    whyRef: checkRef('audits.check.placeholderImage.why'),
-    reference: 'Pages should ship with their real images',
   },
   'launch-favicon': {
     title: 'No favicon',
@@ -479,33 +266,6 @@ export const AUDIT_CHECKS: Readonly<Record<AuditCheckId, AuditCheckInfo>> = {
     whyRef: checkRef('audits.check.launchAnalytics.why'),
     reference: 'Launch checklist: an analytics snippet or integration',
   },
-  'token-color': {
-    title: 'Raw colour',
-    titleRef: checkRef('audits.check.tokenColor.title'),
-    category: 'tokens',
-    priority: 'medium',
-    why: 'A colour written by hand drifts from the palette; a variable keeps every use in step.',
-    whyRef: checkRef('audits.check.tokenColor.why'),
-    reference: 'Design tokens: colours come from variables',
-  },
-  'token-value': {
-    title: 'Raw value',
-    titleRef: checkRef('audits.check.tokenValue.title'),
-    category: 'tokens',
-    priority: 'low',
-    why: 'Spacing, radius and type written by hand drift from the scale the variables define.',
-    whyRef: checkRef('audits.check.tokenValue.why'),
-    reference: 'Design tokens: sizes come from variables',
-  },
-  'token-unit': {
-    title: 'Unit outside a variable',
-    titleRef: checkRef('audits.check.tokenUnit.title'),
-    category: 'tokens',
-    priority: 'low',
-    why: 'The project keeps this unit inside variable definitions only.',
-    whyRef: checkRef('audits.check.tokenUnit.why'),
-    reference: 'Design tokens: unit rules from .stacki/audits.json',
-  },
   'style-global': {
     title: 'Style block not global',
     titleRef: checkRef('audits.check.styleGlobal.title'),
@@ -524,69 +284,6 @@ export const AUDIT_CHECKS: Readonly<Record<AuditCheckId, AuditCheckInfo>> = {
     whyRef: checkRef('audits.check.styleLayer.why'),
     reference: 'Global styles sit inside an @layer',
   },
-  'perf-lcp': {
-    title: 'Slow largest paint',
-    titleRef: checkRef('audits.check.perfLcp.title'),
-    category: 'performance',
-    priority: 'high',
-    why: 'The biggest element takes long to appear, so the page feels slow to load.',
-    whyRef: checkRef('audits.check.perfLcp.why'),
-    reference: 'Largest Contentful Paint (Core Web Vitals): good under 2.5 s',
-  },
-  'perf-cls': {
-    title: 'Layout shift',
-    titleRef: checkRef('audits.check.perfCls.title'),
-    category: 'performance',
-    priority: 'high',
-    why: 'Content jumps as the page loads, and people click the wrong thing.',
-    whyRef: checkRef('audits.check.perfCls.why'),
-    reference: 'Cumulative Layout Shift (Core Web Vitals): good under 0.1',
-  },
-  'perf-tbt': {
-    title: 'Long tasks',
-    titleRef: checkRef('audits.check.perfTbt.title'),
-    category: 'performance',
-    priority: 'medium',
-    why: 'Script work blocks the page from answering clicks and typing.',
-    whyRef: checkRef('audits.check.perfTbt.why'),
-    reference: 'Total Blocking Time: good under 200 ms',
-  },
-  'perf-weight': {
-    title: 'Heavy page',
-    titleRef: checkRef('audits.check.perfWeight.title'),
-    category: 'performance',
-    priority: 'medium',
-    why: 'Many or large downloads slow the page on mobile connections.',
-    whyRef: checkRef('audits.check.perfWeight.why'),
-    reference: 'Page weight and request count',
-  },
-  'perf-blocking': {
-    title: 'Render-blocking resource',
-    titleRef: checkRef('audits.check.perfBlocking.title'),
-    category: 'performance',
-    priority: 'medium',
-    why: 'A stylesheet or script in the head holds back the first paint.',
-    whyRef: checkRef('audits.check.perfBlocking.why'),
-    reference: 'Render-blocking resources delay First Contentful Paint',
-  },
-  'perf-image-size': {
-    title: 'Oversized image',
-    titleRef: checkRef('audits.check.perfImageSize.title'),
-    category: 'performance',
-    priority: 'medium',
-    why: 'The file has far more pixels than the page shows.',
-    whyRef: checkRef('audits.check.perfImageSize.why'),
-    reference: 'Serve images at their displayed size (times the screen’s density)',
-  },
-  'perf-image-format': {
-    title: 'Image not AVIF or WebP',
-    titleRef: checkRef('audits.check.perfImageFormat.title'),
-    category: 'performance',
-    priority: 'low',
-    why: 'Modern formats are much smaller for the same picture.',
-    whyRef: checkRef('audits.check.perfImageFormat.why'),
-    reference: 'Serve images in AVIF or WebP',
-  },
   'perf-lazy': {
     title: 'Offscreen image loads eagerly',
     titleRef: checkRef('audits.check.perfLazy.title'),
@@ -595,33 +292,6 @@ export const AUDIT_CHECKS: Readonly<Record<AuditCheckId, AuditCheckInfo>> = {
     why: 'Images below the fold compete with what people see first.',
     whyRef: checkRef('audits.check.perfLazy.why'),
     reference: 'loading="lazy" for images below the fold',
-  },
-  'perf-fetchpriority': {
-    title: 'Largest image not prioritised',
-    titleRef: checkRef('audits.check.perfFetchpriority.title'),
-    category: 'performance',
-    priority: 'medium',
-    why: 'The browser fetches the most important image no sooner than the rest.',
-    whyRef: checkRef('audits.check.perfFetchpriority.why'),
-    reference: 'fetchpriority="high" on the LCP image',
-  },
-  'perf-font-display': {
-    title: 'Font without font-display',
-    titleRef: checkRef('audits.check.perfFontDisplay.title'),
-    category: 'performance',
-    priority: 'low',
-    why: 'Text stays invisible while the font downloads.',
-    whyRef: checkRef('audits.check.perfFontDisplay.why'),
-    reference: 'font-display: swap on @font-face',
-  },
-  'perf-third-party': {
-    title: 'Third-party script',
-    titleRef: checkRef('audits.check.perfThirdParty.title'),
-    category: 'performance',
-    priority: 'low',
-    why: 'Scripts from other origins add requests and work you do not control.',
-    whyRef: checkRef('audits.check.perfThirdParty.why'),
-    reference: 'Audit third-party scripts',
   },
 };
 
@@ -655,22 +325,6 @@ export type AuditEdit =
       /** A statement the frontmatter gains, unless it already holds it (a per-instance key). */
       readonly tag: 'frontmatter-append';
       readonly code: string;
-    }
-  | {
-      /** Text swapped inside a raw node (a `<style>` block's CSS): `before` at `offset` of its inside becomes `after`. */
-      readonly tag: 'raw-text';
-      readonly path: readonly number[];
-      readonly expect: string;
-      readonly offset: number;
-      readonly before: string;
-      readonly after: string;
-    }
-  | {
-      /** Text swapped in a file that is not markup (a stylesheet): `before` at `offset` becomes `after`. */
-      readonly tag: 'file-text';
-      readonly offset: number;
-      readonly before: string;
-      readonly after: string;
     }
   | {
       /** A text node's words, replaced: `value` is the node's new raw text. */
@@ -725,10 +379,6 @@ export interface AuditFinding {
   readonly measureRef?: MessageRef;
   /** On a component instance found by tracing a value to where it is written: the prop to edit there. */
   readonly prop?: string;
-  /** Other fixes to choose from, when several are equally right (two variables hold the same value). */
-  readonly choices?: readonly AuditFix[];
-  /** For a raw value in CSS: the rule and declaration it is in, for the review window. */
-  readonly css?: AuditCssContext;
   /** The project's own priority for this check, from `.stacki/audits.json`. */
   readonly priority?: AuditPriority;
   /** For a finding in a component's own markup seen on rendered pages: the routes it shows on. One finding, many occurrences. */
@@ -737,23 +387,6 @@ export interface AuditFinding {
    * once listed on the component that renders it): an ignore saved against one still holds. */
   readonly formerIds?: readonly string[];
 }
-
-/** Where a raw CSS value is: its rule's selector, the declaration, the token, the file's line, and what kind of value it is. */
-export interface AuditCssContext {
-  readonly selector: string;
-  readonly property: string;
-  readonly value: string;
-  readonly token: string;
-  readonly line: number | undefined;
-  /** colour, spacing, radius, type, size or unit (shared/page/auditTokens.ts tokenGroup). */
-  readonly group: string;
-  /** Where the token's bytes are, so the review window can replace them without a variable to swap to. Absent for an inline `style` attribute. */
-  readonly place?: AuditCssPlace;
-}
-
-/** The bytes of a raw token: inside a `<style>` block's text at `path`, or in a stylesheet file, at `offset`. */
-export type AuditCssPlace =
-  { readonly tag: 'style-block'; readonly path: readonly number[]; readonly offset: number } | { readonly tag: 'stylesheet'; readonly offset: number };
 
 /**
  * Tag names that appear inside messages. A catalog message cannot hold a literal `<tag>` (it reads as a rich-text mark), so a

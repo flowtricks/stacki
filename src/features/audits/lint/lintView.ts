@@ -79,7 +79,7 @@ export interface LintView {
 }
 
 export function lintView(input: LintViewInput): LintView {
-  const counts: Record<BuiltinAuditFilter, number> = { all: 0, accessibility: 0, seo: 0, content: 0, tokens: 0, performance: 0 };
+  const counts: Record<BuiltinAuditFilter, number> = { all: 0, accessibility: 0, seo: 0, tokens: 0, performance: 0 };
   const lintOnly = new Map<LintOnlyCategory, number>();
   for (const finding of input.findings) {
     counts.all += 1;

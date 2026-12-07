@@ -147,8 +147,6 @@ export function performanceScore(measurement: Pick<Measurement, 'lcpMs' | 'cls' 
   return clamped;
 }
 
-const MODERN_FORMAT = /\.(avif|webp|svg)(\?|#|$)|format=(avif|webp)|[?&]f=(avif|webp)|\/_image\?/i;
-
 /** The findings one page's measurement shows, each placed at its element's source when the dev server marked it. */
 export function performanceFindings(measurement: Measurement, page: { readonly file: string; readonly route: string }): readonly AuditFinding[] {
   assert(page.route.startsWith('/'), 'performanceFindings: a route');
@@ -182,36 +180,10 @@ export function performanceFindings(measurement: Measurement, page: { readonly f
       }),
     );
   };
-  if (measurement.lcpMs !== undefined && measurement.lcpMs > 2_500) {
-    add('perf-lcp', detailText('audits.detail.perfLcp', { seconds: (measurement.lcpMs / 1000).toFixed(1), route: page.route }), measurement.lcpElement);
-  }
-  if (measurement.cls > 0.1) {
-    add('perf-cls', `CLS ${measurement.cls.toFixed(2)}`, measurement.shifts[0]);
-  }
-  if (measurement.tbtMs > 200) {
-    add('perf-tbt', detailText('audits.detail.perfTbt', { milliseconds: Math.round(measurement.tbtMs), route: page.route }), undefined);
-  }
-  if (measurement.transferBytes > 2_000_000 || measurement.requests > 150) {
-    add(
-      'perf-weight',
-      detailText('audits.detail.perfWeight', {
-        megabytes: (measurement.transferBytes / 1_000_000).toFixed(1),
-        requests: measurement.requests,
-        route: page.route,
-      }),
-      undefined,
-    );
-  }
-  for (const url of measurement.blocking.slice(0, 10)) {
-    add('perf-blocking', shortUrl(url), undefined);
-  }
-  for (const url of measurement.thirdParty.slice(0, 10)) {
-    add('perf-third-party', shortUrl(url), undefined);
-  }
-  for (const family of measurement.fontsWithoutDisplay.slice(0, 10)) {
-    add('perf-font-display', `@font-face "${family}"`, undefined);
-  }
-  imageFindings(measurement, add, page.route);
+  // Largest paint, layout shift, blocking time, weight, render-blocking files, third parties, font-display, image size,
+  // format and the main image's priority are Lighthouse CI's audits now (docs/lint-audits.md, "Built-in checks that
+  // moved"). An offscreen image that loads eagerly has no Lighthouse 13 audit, so it stays here.
+  lazyImageFindings(measurement, add);
   return findings;
 }
 
@@ -230,26 +202,10 @@ function onRoute(detail: string | ReturnType<typeof detailText>, route: string):
   return detail;
 }
 
-function imageFindings(measurement: Measurement, add: Add, route: string): void {
-  const lcpMarker = measurement.lcpElement?.marker;
+function lazyImageFindings(measurement: Measurement, add: Add): void {
   for (const image of measurement.images) {
-    const name = shortUrl(image.url);
-    const wanted = image.displayWidth * measurement.devicePixelRatio;
-    if (image.displayWidth > 0 && image.naturalWidth > wanted * 1.5 && image.naturalWidth - wanted > 200) {
-      add(
-        'perf-image-size',
-        detailText('audits.detail.perfImageSize', { name, natural: image.naturalWidth, shown: Math.round(image.displayWidth), route }),
-        image.element,
-      );
-    }
-    if (!MODERN_FORMAT.test(image.url) && !image.url.startsWith('data:')) {
-      add('perf-image-format', name, image.element);
-    }
     if (image.belowFold && image.loading !== 'lazy') {
-      add('perf-lazy', name, image.element, { label: labelText('audits.fix.addLazy'), name: 'loading', value: 'lazy' });
-    }
-    if (lcpMarker !== undefined && image.element.marker === lcpMarker && image.fetchPriority !== 'high') {
-      add('perf-fetchpriority', name, image.element, { label: labelText('audits.fix.addFetchpriority'), name: 'fetchpriority', value: 'high' });
+      add('perf-lazy', shortUrl(image.url), image.element, { label: labelText('audits.fix.addLazy'), name: 'loading', value: 'lazy' });
     }
   }
 }

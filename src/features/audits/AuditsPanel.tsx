@@ -32,12 +32,9 @@ import {
   withoutAnyIgnores,
   withoutIgnore,
   withoutIgnoredPage,
-  withUnitGroup,
   type AuditIgnore,
   type AuditIgnoredPage,
   type AuditIgnores,
-  type AuditTokenSettings,
-  type AuditUnitGroup,
 } from '../../../shared/properties/auditIgnores';
 import { dismissErrorToast, reportActionToast } from '../../ui/errorNotices';
 import { agentTaskMessage, requestAgentTask } from '../../lib/agentTasks';
@@ -46,9 +43,9 @@ import { ErrorToast } from '../../ui/ErrorToast';
 import Dropdown from '../../ui/Dropdown';
 import MoreMenu from '../../ui/MoreMenu';
 import { SearchField } from '../../ui/SearchField';
-import { CheckIcon, ChevronRightIcon, ElementComponentIcon, FileIcon, PagePanelIcon, RefreshIcon, SparkleIcon } from '../../ui/Icons';
+import { CheckIcon, ChevronRightIcon, DropletIcon, ElementComponentIcon, FileIcon, PagePanelIcon, RefreshIcon, SparkleIcon, TextIcon } from '../../ui/Icons';
 import { elementIcon } from '../../ui/ElementIcons';
-import { AUDIT_ICONS, StarIcon } from './AuditIcons';
+import { AUDIT_ICONS, AccessibilityIcon, GaugeIcon, ImageIcon, StarIcon } from './AuditIcons';
 import { useRetiredCustomAuditsNotice } from './retiredCustomAudits';
 import { applyFixes, type FixDeps } from './auditFixes';
 import type { AuditScope } from './auditScope';
@@ -64,18 +61,7 @@ import { FindReplace } from './FindReplace';
 import { FixesInfo } from './FixesInfo';
 import { PerformanceBar } from './PerformanceBar';
 import { AUDIT_FILTERS, auditView, parseAuditFilter, type AuditFilter, type BuiltinAuditFilter } from './auditView';
-import type { RawValueKit } from './RawValueField';
-import { StyleReview } from './StyleReview';
-import {
-  codeTarget,
-  declarationNote,
-  declarationUnderElement,
-  findingRowKey,
-  flaggedUnitGroups,
-  holdsSizeFindings,
-  unitGroupText,
-  type AuditCodeTarget,
-} from './tokenActions';
+import type { AuditCodeTarget } from './codeTarget';
 import './audits.css';
 import { PanelHeader } from '../../ui/PanelHeader';
 import { prefersReducedMotion } from '../../ui/segmentIndicator';
@@ -125,8 +111,6 @@ export interface AuditsPanelProps {
   readonly sources: () => { readonly current: SearchSource | undefined; readonly all: readonly SearchSource[] };
   /** Opens Settings on the Audits tab. */
   readonly onConfigure: () => void;
-  /** The Style panel's value input, for editing a raw value in the review window; absent, values are read-only. */
-  readonly valueKit?: RawValueKit;
 }
 
 export interface SearchSource {
@@ -156,7 +140,6 @@ export default function AuditsPanel(props: AuditsPanelProps) {
   const translateDescribed = useTranslateDescribed();
   const state = useAuditState();
   const [filter, setFilter] = useState<AuditFilter>(() => storedFilter(props.project.path));
-  const [reviewing, setReviewing] = useState<readonly AuditFinding[] | undefined>(undefined);
   const [search, setSearch] = useState('');
   const [showIgnored, setShowIgnored] = useState(false);
   const [searching, setSearching] = useState(false);
@@ -242,7 +225,6 @@ export default function AuditsPanel(props: AuditsPanelProps) {
     unignoreAll: async () => void (await writeIgnores(props, translate, withoutAnyIgnores)),
     restore: async (finding) => void (await writeIgnores(props, translate, (value) => ignoresWithout(value, finding, allFindings(auditState())))),
     ignoredOf: (finding) => reasons.get(finding.id),
-    changeTokens: (message, change) => changeTokenSettings(props, translate, message, change),
     turnOff: async (check) => {
       setLeaving((current) => new Set([...current, check]));
       await leaveDelay();
@@ -357,9 +339,6 @@ export default function AuditsPanel(props: AuditsPanelProps) {
           })}
         </p>
       )}
-      {reviewing !== undefined && (
-        <StyleReview findings={reviewing.filter((item) => !ignoredIds.has(item.id))} actions={actions} panel={props} onClose={() => setReviewing(undefined)} />
-      )}
       <ActiveRowContext.Provider value={{ key: activeRow, pick: setActiveRow }}>
         <div className="audits-list">
           {ignoredView && <IgnoredList findings={allFindings(state)} ignores={state.ignores.value} actions={actions} />}
@@ -390,7 +369,6 @@ export default function AuditsPanel(props: AuditsPanelProps) {
           {(ignoredView ? [] : byPriority(rules, lintShown)).map((entry) =>
             entry.kind === 'builtin' ? (
               <RuleRow
-                onReview={(findings) => setReviewing(findings)}
                 key={entry.rule.key}
                 rule={entry.rule}
                 open={expanded.has(entry.rule.key)}
@@ -501,8 +479,6 @@ export interface Actions {
   readonly restore: (finding: AuditFinding) => Promise<void>;
   /** Whether the finding is ignored, and the note behind it when someone left one. */
   readonly ignoredOf: (finding: AuditFinding) => IgnoredFinding | undefined;
-  /** Changes the design-token rules in one write, audits again, and offers Undo in a toast that says `message`. */
-  readonly changeTokens: (message: string, change: (tokens: AuditTokenSettings) => AuditTokenSettings) => Promise<void>;
   /** Turns a check off: its row leaves, the write is made, and a toast offers Undo. */
   readonly turnOff: (check: AuditCheckId) => Promise<void>;
 }
@@ -525,28 +501,6 @@ async function switchAudit(props: AuditsPanelProps, translate: Translator, check
     updateAuditState((current) => ({ ...current, request: current.request + 1 }));
   }
   return saved;
-}
-
-// A quick token-rule change from a rule's ⋯ ("Allow em values"): saved, audited again, and undone by writing back the rules
-// exactly as they were, so Undo never touches a rule the change did not.
-async function changeTokenSettings(
-  props: AuditsPanelProps,
-  translate: Translator,
-  message: string,
-  change: (tokens: AuditTokenSettings) => AuditTokenSettings,
-): Promise<void> {
-  const before = auditState().ignores.value.tokens;
-  const rerun = (): void => updateAuditState((current) => ({ ...current, request: current.request + 1 }));
-  if (await writeIgnores(props, translate, (value) => ({ ...value, tokens: change(value.tokens) }))) {
-    rerun();
-    undoToast(message, translate, async () => {
-      const restored = await writeIgnores(props, translate, (value) => ({ ...value, tokens: before }));
-      if (restored) {
-        rerun();
-      }
-      return restored;
-    });
-  }
 }
 
 /** How long the Undo toast stays up before it goes by itself. */
@@ -665,15 +619,12 @@ function RuleRow(props: {
   readonly open: boolean;
   readonly leaving: boolean;
   readonly onToggle: () => void;
-  readonly onReview: (findings: readonly AuditFinding[]) => void;
   readonly actions: Actions;
   readonly panel: AuditsPanelProps;
 }) {
-  const translate = useTranslate();
   const { rule } = props;
   const auditText = useAuditText();
   const Icon = AUDIT_ICONS[rule.check];
-  const reviewable = rule.findings.some((finding) => finding.css !== undefined);
   const title = auditText.checkTitle(rule.check);
   const files = byFile(rule.findings);
   const trees = useAuditState().report?.trees;
@@ -693,24 +644,8 @@ function RuleRow(props: {
         <span className="label audits-title" data-tooltip={title}>
           {title}
         </span>
-        {reviewable && (
-          <span className="audits-breakdown" data-tooltip={breakdown(rule.findings, translate)}>
-            {breakdown(rule.findings, translate)}
-          </span>
-        )}
-        {reviewable && props.open && (
-          <button
-            className="audits-review-button"
-            onClick={(event) => {
-              event.stopPropagation();
-              props.onReview(rule.findings);
-            }}
-          >
-            {translate('auditsUi.review.button')}
-          </button>
-        )}
         <span className="audits-count">{rule.findings.length}</span>
-        <BuiltinRuleMenu check={rule.check} findings={rule.findings} actions={props.actions} />
+        <BuiltinRuleMenu check={rule.check} actions={props.actions} />
       </div>
       {props.open && (
         <div className="audits-rule-body">
@@ -723,33 +658,16 @@ function RuleRow(props: {
   );
 }
 
-// A built-in rule's ⋯: for a raw-value rule, allow a unit it flags or stop flagging widths and heights; for every rule, turn
-// its audit off. Each is one click with Undo. A rule with only Turn off shows its ⋯ on hover and focus, so the count keeps the
-// row's end; a raw-value rule's ⋯ stays in view, as it always has.
-function BuiltinRuleMenu(props: { readonly check: AuditCheckId; readonly findings: readonly AuditFinding[]; readonly actions: Actions }) {
+// A built-in rule's ⋯: turn its audit off, one click with Undo. It shows on hover and focus, so the count keeps the row's end.
+function BuiltinRuleMenu(props: { readonly check: AuditCheckId; readonly actions: Actions }) {
   const translate = useTranslate();
-  const tokens = useAuditState().ignores.value.tokens;
-  const groups = flaggedUnitGroups(props.findings, tokens);
-  const sizes = tokens.sizes && holdsSizeFindings(props.findings);
-  const quiet = groups.length === 0 && !sizes;
-  const allow = (group: AuditUnitGroup): void => {
-    const units = unitGroupText(group, 'short');
-    void props.actions.changeTokens(translate('auditsUi.allowUnitToast', { units }), (current) => withUnitGroup(current, group, 'allowed'));
-  };
   return (
-    <span className={quiet ? 'audits-rule-more-quiet' : undefined} onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
+    <span className="audits-rule-more-quiet" onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
       <MoreMenu
         className="audits-icon-button"
         title={translate('auditsUi.more')}
         width={220}
-        items={[
-          ...groups.map((group) => ({ label: translate('auditsUi.allowUnit', { units: unitGroupText(group, 'short') }), onSelect: () => allow(group) })),
-          sizes && {
-            label: translate('auditsUi.untrackSizes'),
-            onSelect: () => void props.actions.changeTokens(translate('auditsUi.untrackSizesToast'), (current) => ({ ...current, sizes: false })),
-          },
-          { label: translate('auditsUi.off.menu'), onSelect: () => void props.actions.turnOff(props.check) },
-        ]}
+        items={[{ label: translate('auditsUi.off.menu'), onSelect: () => void props.actions.turnOff(props.check) }]}
       />
     </span>
   );
@@ -762,40 +680,6 @@ export function byFile(findings: readonly AuditFinding[]): readonly (readonly [s
     groups.set(finding.file, [...(groups.get(finding.file) ?? []), finding]);
   }
   return [...groups];
-}
-
-/** "12 colours · 9 spacing · 7 radius": what kinds of raw values a rule holds, most first. */
-export function breakdown(findings: readonly AuditFinding[], translate: Translator = ENGLISH_TRANSLATE): string {
-  const counts = new Map<string, number>();
-  for (const finding of findings) {
-    const group = finding.css?.group;
-    if (group !== undefined) {
-      counts.set(group, (counts.get(group) ?? 0) + 1);
-    }
-  }
-  return [...counts]
-    .sort((left, right) => right[1] - left[1])
-    .slice(0, 3)
-    .map(([group, count]) => translate(breakdownKey(group), { count }))
-    .join(' · ');
-}
-
-/** The kind's count phrase, "12 colours": a plural message per known kind. */
-function breakdownKey(group: string): MessageKey {
-  switch (group) {
-    case 'colour':
-      return 'auditsUi.breakdown.colour';
-    case 'spacing':
-      return 'auditsUi.breakdown.spacing';
-    case 'radius':
-      return 'auditsUi.breakdown.radius';
-    case 'type':
-      return 'auditsUi.breakdown.type';
-    case 'size':
-      return 'auditsUi.breakdown.size';
-    default:
-      return 'auditsUi.breakdown.unit';
-  }
 }
 
 /** Groups with at most this many occurrences start open; larger ones start closed. */
@@ -852,7 +736,7 @@ function FileGroup(props: {
       {open && (
         <div className="audits-file-body">
           {sameElementRuns(props.findings).map(([only, ...others]) =>
-            only === undefined ? undefined : others.length === 0 && !declarationUnderElement(only) ? (
+            only === undefined ? undefined : others.length === 0 ? (
               <Occurrence
                 key={only.id}
                 finding={only}
@@ -905,14 +789,7 @@ function ElementGroup(props: {
   const auditText = useAuditText();
   const [first] = props.findings;
   assert(first !== undefined, 'An element group has findings');
-  const code = codeTarget(first);
-  // A `<style>` block's row also goes to its code, at its first declaration, each time it is clicked.
-  const toggle = (): void => {
-    if (code !== undefined) {
-      props.panel.onReveal(first.file, first.element?.path, undefined, code, props.routes);
-    }
-    setOpen((value) => !value);
-  };
+  const toggle = (): void => setOpen((value) => !value);
   const view = occurrenceView(first, props.nodes, auditText);
   const element = first.element;
   return (
@@ -939,15 +816,7 @@ function ElementGroup(props: {
       {open && (
         <div className="audits-file-body">
           {props.findings.map((finding) => (
-            <Occurrence
-              key={findingRowKey(finding)}
-              finding={finding}
-              nodes={props.nodes}
-              routes={props.routes}
-              actions={props.actions}
-              panel={props.panel}
-              nested={true}
-            />
+            <Occurrence key={finding.id} finding={finding} nodes={props.nodes} routes={props.routes} actions={props.actions} panel={props.panel} />
           ))}
         </div>
       )}
@@ -991,13 +860,12 @@ const FILTER_LABELS: Readonly<Record<BuiltinAuditFilter, MessageKey>> = {
   all: 'auditsUi.filter.all',
   accessibility: 'auditsUi.filter.accessibility',
   seo: 'auditsUi.filter.seo',
-  content: 'auditsUi.filter.content',
   tokens: 'auditsUi.filter.tokens',
   performance: 'auditsUi.filter.performance',
 };
 
 function FilterIcon({ filter }: { readonly filter: AuditFilter }) {
-  const Icon = filter === 'all' ? AUDIT_ICONS['img-alt'] : filter.startsWith('category:') ? StarIcon : CATEGORY_ICONS[builtinFilter(filter)];
+  const Icon = filter === 'all' ? ImageIcon : filter.startsWith('category:') ? StarIcon : CATEGORY_ICONS[builtinFilter(filter)];
   return <Icon size={14} />;
 }
 
@@ -1009,11 +877,10 @@ function builtinFilter(filter: AuditFilter): Exclude<BuiltinAuditFilter, 'all'> 
 }
 
 const CATEGORY_ICONS = {
-  accessibility: AUDIT_ICONS['aria-role'],
-  seo: AUDIT_ICONS['title-missing'],
-  content: AUDIT_ICONS['placeholder-text'],
-  tokens: AUDIT_ICONS['token-color'],
-  performance: AUDIT_ICONS['perf-lcp'],
+  accessibility: AccessibilityIcon,
+  seo: TextIcon,
+  tokens: DropletIcon,
+  performance: GaugeIcon,
 } as const;
 
 const FILTER_KEY = 'stacki.audits.category';
@@ -1112,14 +979,6 @@ export function missingRoute(finding: Pick<AuditFinding, 'check' | 'detail'>, ro
   return routes.some((known) => trim(known) === trim(route)) ? undefined : route;
 }
 
-/** A finding under its element's row: a raw CSS value reads as `padding: 12px`; anything else keeps its detail. */
-function nestedLabel(finding: AuditFinding, fallback: string, auditText: AuditText): string {
-  if (finding.css !== undefined) {
-    return `${finding.css.property}: ${finding.css.value}`;
-  }
-  return finding.detail.length > 0 ? auditText.detail(finding) : fallback;
-}
-
 /** The muted second line: the text in the finding's detail (`"Button Text"`, `href="/x"`), or that it is ignored and why, when a note says. */
 export function occurrenceNote(
   finding: Pick<AuditFinding, 'detail' | 'excerpt'>,
@@ -1144,8 +1003,6 @@ function Occurrence(props: {
   readonly copy?: { readonly index: number; readonly count: number } | undefined;
   readonly actions: Actions;
   readonly panel: AuditsPanelProps;
-  /** Under its element's own row (ElementGroup): the row says what is wrong, not which element, which the parent row says. */
-  readonly nested?: boolean;
 }) {
   const translate = useTranslate();
   const { finding, actions, panel } = props;
@@ -1154,11 +1011,11 @@ function Occurrence(props: {
   const ignoredBecause = actions.ignoredOf(finding);
   const fix = ignoredBecause === undefined ? finding.fix : undefined;
   const active = useContext(ActiveRowContext);
-  const rowKey = findingRowKey(finding);
+  const rowKey = finding.id;
   const selected = active.key === rowKey;
   const go = (): void => {
     active.pick(rowKey);
-    panel.onReveal(finding.file, element?.path ?? fixTarget(finding), finding.prop, codeTarget(finding), props.routes);
+    panel.onReveal(finding.file, element?.path ?? fixTarget(finding), finding.prop, undefined, props.routes);
   };
   const href = /href="([^"]*)"/.exec(finding.detail)?.[1];
   const brokenRoute = missingRoute(finding, panel.routes);
@@ -1166,17 +1023,12 @@ function Occurrence(props: {
   const relink =
     finding.check === 'link-broken' && element !== undefined && props.nodes !== undefined ? relinkTarget(props.nodes, element.path, finding.prop) : undefined;
   const auditText = useAuditText();
-  const whole = occurrenceView(finding, props.nodes, auditText);
-  // A raw value reads as its declaration wherever it is listed: under its block's row, or alone for a stylesheet's (no element).
-  const declaration = finding.css !== undefined && (props.nested === true || element === undefined);
-  const view = declaration ? { icon: <span className="audits-occurrence-icon" />, label: nestedLabel(finding, whole.label, auditText) } : whole;
+  const view = occurrenceView(finding, props.nodes, auditText);
   const link = ignoredBecause === undefined ? brokenLink(finding, brokenRoute) : undefined;
   const note =
-    declaration && finding.css !== undefined && ignoredBecause === undefined
-      ? declarationNote(finding.css, translate)
-      : link === undefined
-        ? occurrenceNote(finding, ignoredBecause, translate)
-        : translate(link.missing === 'page' ? 'auditsUi.link.noPage' : 'auditsUi.link.noSection', { url: link.url });
+    link === undefined
+      ? occurrenceNote(finding, ignoredBecause, translate)
+      : translate(link.missing === 'page' ? 'auditsUi.link.noPage' : 'auditsUi.link.noSection', { url: link.url });
   const noteTitle =
     link === undefined ? note : translate(link.missing === 'page' ? 'auditsUi.link.noPageTitle' : 'auditsUi.link.noSectionTitle', { url: link.url });
   const tag =
@@ -1237,21 +1089,6 @@ function Occurrence(props: {
           />
         </span>
       </div>
-      {mode === 'preview' && fix !== undefined && finding.choices !== undefined && (
-        <div className="audits-inset">
-          <Dropdown<string>
-            ariaLabel={translate('auditsUi.variableToUse')}
-            value={fix.label}
-            options={finding.choices.map((choice) => ({ value: choice.label, label: choice.label.replace(/^Use /, '') }))}
-            onChange={(label) => {
-              const chosen = finding.choices?.find((choice) => choice.label === label);
-              if (chosen !== undefined) {
-                void actions.fix([{ ...finding, fix: chosen }], chosen.label).then(() => setMode('idle'));
-              }
-            }}
-          />
-        </div>
-      )}
       {mode === 'preview' && fix !== undefined && (
         <div className="audits-inset">
           <CodeBlock text={fix.before} language="astro" className="audits-code audits-before" label={translate('auditsUi.before')} />

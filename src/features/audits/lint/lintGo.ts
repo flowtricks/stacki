@@ -6,7 +6,7 @@
 import type { LintFinding } from '../../../../shared/properties/lintAudits/lintAuditsTypes';
 import { readPage } from '../../../ipc/bridge';
 import { absolutePath } from '../auditFixes';
-import type { AuditCodeTarget } from '../tokenActions';
+import type { AuditCodeTarget } from '../codeTarget';
 import { isMarkupFile, markupPlace, pageOfAddress, type LintPlace, type MarkupPlace, type ProjectPage } from './lintPlaces';
 
 export interface LintGoDeps {

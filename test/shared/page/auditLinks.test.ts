@@ -182,14 +182,10 @@ const element = (tag: string, attrs: Record<string, string> = {}, children: read
   attrs,
   children: children.map((child) => (typeof child === 'string' ? { kind: 'text', value: child } : child)),
   source,
-  style: undefined,
 });
 const HEAD = element('head', {}, [element('title', {}, ['Home'])]);
 const renderedLinks = (body: readonly Child[], route = '/') =>
-  auditRenderedPage(
-    { file: 'src/pages/index.astro', route, root: element('html', { lang: 'en' }, [HEAD, element('body', {}, body)]) },
-    { noindexRoutes: [], placeholders: [], links: FACTS },
-  );
+  auditRenderedPage({ file: 'src/pages/index.astro', route, root: element('html', { lang: 'en' }, [HEAD, element('body', {}, body)]) }, { links: FACTS });
 
 test('the rendered pass hands on every link the project does not serve, wherever it was written', () => {
   const inButton = { file: BUTTON.file, path: [0, 0], within: [{ file: 'src/pages/index.astro', path: [0, 1] }] };
@@ -225,7 +221,7 @@ test('the rendered pass hands on every link the project does not serve, wherever
       route: '/',
       root: element('html', { lang: 'en' }, [HEAD, element('body', {}, [element('a', { href: '/abuot' }, ['x'])])]),
     },
-    { noindexRoutes: [], placeholders: [] },
+    {},
   );
   assert.deepEqual(unjudged.links, [], 'without link facts nothing is judged');
 });

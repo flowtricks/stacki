@@ -1,6 +1,7 @@
 // Goal: the audits registry accepts a document written the way the app writes `.stacki/audits.json`, and refuses what the app would ignore or reject.
-// Method: build a realistic document (finding and page ignores, a check override, token rules, placeholders), run it through the registry check and
-// the app parser (refusalOfSource), then check known-bad shapes: unknown key, wrong type, out-of-bounds, missing required, legacy-free closed world.
+// Method: build a realistic document (finding and page ignores, check overrides), run it through the registry check and the app parser
+// (refusalOfSource), then check known-bad shapes: unknown key, wrong type, out-of-bounds, missing required, legacy-free closed world. The retired
+// token rules and placeholder phrases (their checks moved to the project's own Stylelint and ESLint) are legacy keys: any shape, kept as written.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { AUDITS_FILE } from '#dist/shared/properties/cli/files/auditsFile.js';
@@ -10,11 +11,9 @@ import { checkValue } from '#dist/shared/properties/cli/stackiSchema.js';
 const schema = { kind: 'object', fields: AUDITS_FILE.fields } as const;
 const good = {
   version: 2,
-  ignored: [{ id: 'img-alt|src/pages/index.astro|0.3|src="/a.png"', reason: 'Decorative hero' }],
+  ignored: [{ id: 'duplicate-id|src/pages/index.astro|0.3|id="hero"', reason: 'Two heroes on purpose' }],
   ignoredPages: [{ file: 'src/pages/legal.astro', reason: 'Copy comes from the lawyers' }],
-  checks: { 'token-value': { enabled: false }, 'token-color': { priority: 'high' } },
-  tokens: { properties: ['border-radius', 'padding*'], colors: true, px: false, remOutsideVariables: true, allowed: ['1px', '100%'] },
-  placeholders: ['lorem ipsum'],
+  checks: { 'style-layer': { enabled: false }, 'link-broken': { priority: 'high' } },
 };
 
 test('a document the app writes passes the registry and the parser', () => {
@@ -23,33 +22,15 @@ test('a document the app writes passes the registry and the parser', () => {
   assert.equal(checkValue(schema, AUDITS_FILE.empty, 'audits'), undefined);
 });
 
-test('the size rule and the allowed units are settable, and the app parser keeps them', () => {
-  const tokens = {
-    properties: ['padding*'],
-    colors: true,
-    px: true,
-    remOutsideVariables: false,
-    sizes: true,
-    allowed: ['0'],
-    allowedUnits: ['em', 'vw', 'ch'],
-  };
-  const document = { ...good, tokens };
-  assert.equal(checkValue(schema, document, 'audits'), undefined);
+test('the retired token rules and placeholder phrases read in any shape and are written back as they were', () => {
+  const tokens = { properties: ['padding*'], colors: true, px: true, sizes: 'yes', allowedUnits: ['furlong'] };
+  const document = { ...good, checks: { 'token-value': { enabled: false } }, tokens, placeholders: ['lorem ipsum', 42] };
+  assert.notEqual(checkValue(schema, document, 'audits'), undefined, 'a retired key is not a setting the CLI sets');
   const written: unknown = JSON.parse(serializeDocument(AUDITS_FILE, document));
   assert.ok(typeof written === 'object' && written !== null, 'the writer writes an object');
-  const writtenTokens: unknown = Reflect.get(written, 'tokens');
-  assert.ok(typeof writtenTokens === 'object' && writtenTokens !== null, 'with a tokens object');
-  assert.equal(Reflect.get(writtenTokens, 'sizes'), true, 'the size rule survives the canonical writer');
-  assert.deepEqual(Reflect.get(writtenTokens, 'allowedUnits'), ['em', 'vw', 'ch'], 'and so do the allowed units, in the app’s order');
+  assert.deepEqual(Reflect.get(written, 'tokens'), tokens, 'the canonical writer keeps them exactly');
+  assert.deepEqual(Reflect.get(written, 'placeholders'), ['lorem ipsum', 42]);
   assert.equal(refusalOfSource(AUDITS_FILE, serializeDocument(AUDITS_FILE, document)), undefined);
-});
-
-test('a unit that is not allowable, px and rem among them, is refused', () => {
-  for (const unit of ['px', 'rem', 'furlong', '']) {
-    const document = { ...good, tokens: { ...good.tokens, allowedUnits: [unit] } };
-    assert.notEqual(checkValue(schema, document, 'audits'), undefined, `${JSON.stringify(unit)} is not an allowable unit`);
-  }
-  assert.notEqual(checkValue(schema, { ...good, tokens: { ...good.tokens, sizes: 'yes' } }, 'audits'), undefined, 'sizes is a boolean');
 });
 
 test('the canonical writer leaves out settings at their defaults', () => {
@@ -61,8 +42,7 @@ test('the canonical writer leaves out settings at their defaults', () => {
 const prototypeDocument: unknown = JSON.parse('{"version":2,"ignored":[],"checks":{"__proto__":{}}}');
 const bad: ReadonlyArray<readonly [string, unknown]> = [
   ['an unknown top-level key', { ...good, ignoreed: [] }],
-  ['an unknown token key', { ...good, tokens: { colours: true } }],
-  ['an unknown check key', { ...good, checks: { 'token-value': { enable: false } } }],
+  ['an unknown check key', { ...good, checks: { 'style-layer': { enable: false } } }],
   ['a wrong type', { ...good, ignored: 'none' }],
   ['a bad priority', { ...good, checks: { a: { priority: 'urgent' } } }],
   ['a check id that is not one', { ...good, checks: { 'Not An Id': { enabled: false } } }],

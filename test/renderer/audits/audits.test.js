@@ -16,7 +16,9 @@
 // Method: bundle the real modules with esbuild, parse real .astro sources with
 // the editor's parser for fixtures, drive the runner and the fixes with fake
 // IO and a fake main that records every request, and mount the panel and the
-// rail in jsdom.
+// rail in jsdom. The raw-value review window, its value field and the placeholder copy's attribution went with
+// the checks that moved to the project's own Stylelint and ESLint (docs/lint-audits.md); the rendered tree's own
+// placing of a slotted element, which every rendered check reads, is still pinned.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
@@ -46,13 +48,10 @@ esbuild.buildSync({
       "export { canPanel } from './src/lib/roleAccess';",
       "export { parsePageResult } from './shared/page/pageNode';",
       "export { EMPTY_AUDIT_IGNORES } from './shared/properties/auditIgnores';",
-      "export { findInTree, findPattern, replacementFinding, findInData, replacedInData } from './src/features/audits/findText';",
-      "export { storedFilter, breakdown } from './src/features/audits/AuditsPanel';",
-      "export { parseRawValue, valueFixes } from './shared/page/auditValueEdit';",
-      "export { RawValueField } from './src/features/audits/RawValueField';",
+      "export { findInTree, findPattern, replacementFix, findInData, replacedInData } from './src/features/audits/findText';",
+      "export { storedFilter } from './src/features/audits/AuditsPanel';",
       "export { subscribeErrorToasts } from './src/ui/errorNotices';",
       "export { withIgnoredPage } from './shared/properties/auditIgnores';",
-      "export { reviewRows, reviewMatches } from './src/features/audits/StyleReview';",
       "export { revealNode, nextReveal, REVEAL_FLASH_MS, REVEAL_SETTLE_MS } from './src/app/shell/auditReveal';",
       "export { selectFromPanel } from './src/app/shell/panelSelection';",
       "export { occurrenceName, occurrenceNote, fixTarget, sameElementRuns, GROUP_OPEN_MAX } from './src/features/audits/AuditsPanel';",
@@ -148,15 +147,11 @@ const baseIO = (over) => ({
     ok: true,
     value: [{ rel: 'public/hero.png', name: 'hero.png', parent: 'public', root: 'public', isDir: false, size: 10, abs: '/site/public/hero.png' }],
   }),
-  imageSize: async () => ({ width: 800, height: 600 }),
   renderPage: async (route) => (RENDERED[route] === undefined ? { ok: true, status: 404, html: '' } : { ok: true, status: 200, html: RENDERED[route] }),
   tree: async (html, file) => {
     const { parsedTree } = require(rendered);
     return parsedTree(html, file);
   },
-  variables: async () => new Map([['--color-ink', '#121212']]),
-  styleFiles: async () => [],
-  readStyle: async () => undefined,
   ...over,
 });
 const rendered = repoPath('node_modules/.stacki-test/audits-rendered.cjs');
@@ -322,7 +317,7 @@ test('a fix on the open page goes on its own queue, carrying the other files as 
   const main = fakeMain();
   const finding = {
     id: 'x',
-    check: 'html-lang',
+    check: 'img-decorative',
     file: 'src/pages/index.astro',
     fileKind: 'page',
     element: { path: [0], tag: 'html', line: 1 },
@@ -440,25 +435,26 @@ test('findings about one element are one run, so seven raw values in one style t
 
 test('the view filters by category, searches, hides ignored findings and groups by rule', () => {
   const findings = [
-    finding({ id: 'a', check: 'img-alt' }),
-    finding({ id: 'b', check: 'img-alt', file: 'src/pages/about.astro' }),
-    finding({ id: 'c', check: 'link-text' }),
-    finding({ id: 'd', check: 'html-lang', fix: { label: 'Add lang', before: '', after: '', file: 'f', edits: [] } }),
+    finding({ id: 'a', check: 'duplicate-id' }),
+    finding({ id: 'b', check: 'duplicate-id', file: 'src/pages/about.astro' }),
+    finding({ id: 'c', check: 'link-noopener' }),
+    finding({ id: 'd', check: 'h1-count', fix: { label: 'Make this heading an h1', before: '', after: '', file: 'f', edits: [] } }),
   ];
   const view = audits.auditView({ findings, ignored: new Set(['c']), filter: 'all', search: '', showIgnored: false });
-  assert.deepEqual(view.counts, { all: 3, accessibility: 3, seo: 0, content: 0, tokens: 0, performance: 0 });
-  assert.deepEqual(view.priorities, { high: 3, medium: 0, low: 0 });
+  assert.deepEqual(view.counts, { all: 3, accessibility: 3, seo: 0, tokens: 0, performance: 0 });
+  assert.deepEqual(view.priorities, { high: 0, medium: 3, low: 0 });
   assert.equal(view.ignoredCount, 1);
   assert.deepEqual(
     view.groups.map((group) => group.priority),
-    ['high'],
+    ['medium'],
   );
   assert.deepEqual(
     view.groups[0].rules.map((rule) => [rule.check, rule.findings.length]),
     [
-      ['img-alt', 2],
-      ['html-lang', 1],
+      ['h1-count', 1],
+      ['duplicate-id', 2],
     ],
+    'rules in AUDIT_CHECK_IDS order',
   );
   assert.equal(view.fixable.length, 1);
   assert.equal(audits.auditView({ findings, ignored: new Set(), filter: 'seo', search: '', showIgnored: false }).shown.length, 1);
@@ -500,9 +496,9 @@ test('the panel: a calm clean state, one flat list of one-line rules, and a fixe
     audits.updateAuditState((state) => ({
       ...state,
       report: report([
-        finding({ id: 'd', check: 'link-text' }),
-        finding({ id: 'a', check: 'img-alt' }),
-        finding({ id: 'b', check: 'img-alt', element: { path: [1], tag: 'img', line: 9 } }),
+        finding({ id: 'd', check: 'link-noopener' }),
+        finding({ id: 'a', check: 'duplicate-id' }),
+        finding({ id: 'b', check: 'duplicate-id', element: { path: [1], tag: 'img', line: 9 } }),
       ]),
     })),
   );
@@ -524,12 +520,12 @@ test('the panel: a calm clean state, one flat list of one-line rules, and a fixe
   assert.deepEqual(
     rows.map((row) => [row.querySelector('.audits-title').textContent, row.querySelector('.audits-count').textContent]),
     [
-      ['Missing alt text', '2'],
-      ['Vague link text', '1'],
+      ['Duplicate id', '2'],
+      ['New tab without noopener', '1'],
     ],
-    'flat, High first, one line each: title and count, no file',
+    'flat, the louder priority first, one line each: title and count, no file',
   );
-  assert.ok(rows[0].querySelector('.audits-icon.audits-high'), 'severity is the icon’s tint');
+  assert.ok(rows[0].querySelector('.audits-icon.audits-medium'), 'severity is the icon’s tint');
   await act(async () => rows[0].click());
   assert.equal(container.querySelector('.audits-why') ?? undefined, undefined, 'an open rule lists its findings, with no paragraph of explanation');
   const group = container.querySelector('.audits-file-group > .audits-row');
@@ -557,8 +553,8 @@ test('the panel: a calm clean state, one flat list of one-line rules, and a fixe
       report: report([
         finding({
           id: 'e',
-          check: 'html-lang',
-          fix: { label: 'Add lang="en"', before: '<html>', after: '<html lang="en">', file: 'src/pages/index.astro', edits: [] },
+          check: 'img-decorative',
+          fix: { label: 'Set alt=""', before: '<img alt="Swirl">', after: '<img alt="">', file: 'src/pages/index.astro', edits: [] },
         }),
       ]),
     })),
@@ -603,7 +599,7 @@ test('the rail shows Audits, without a count, to roles with the panel, and ⌥U 
       ...state,
       report: {
         scope: 'page',
-        findings: [finding({ id: 'a', check: 'img-alt' })],
+        findings: [finding({ id: 'a', check: 'duplicate-id' })],
         files: 1,
         unreadable: 0,
         skipped: 0,
@@ -723,10 +719,9 @@ const siteIO = (over = {}) =>
           ? 'export const GET = () => new Response("")'
           : undefined,
     renderPage: async (route) => (route === '/' ? { ok: true, status: 200, html: SITE_HTML } : { ok: true, status: 404, html: '' }),
-    tree: async (html, file, route, options) => {
+    tree: async (html, file) => {
       const { parsedTree } = require(rendered);
-      // A layout frame that never loaded: an empty document.
-      return options.styled ? parsedTree('<html><head></head><body></body></html>', file) : parsedTree(html, file);
+      return parsedTree(html, file);
     },
     ...over,
   });
@@ -735,7 +730,8 @@ test('the rendered head is the truth: a layout’s props through BaseHead are pr
   for (const scope of ['page', 'site']) {
     const report = await runSite(scope);
     const checks = report.findings.map((finding) => finding.check);
-    for (const check of ['title-missing', 'description-missing', 'canonical']) {
+    // A missing title or description is Lighthouse CI's audit now; the canonical is still read from the rendered head.
+    for (const check of ['canonical']) {
       assert.ok(!checks.includes(check), `${scope}: no ${check} while the rendered head has it`);
     }
   }
@@ -852,16 +848,16 @@ test('find & replace matches text and attributes, finds code only when asked, an
   );
   const pattern = audits.findPattern({ query: 'acme', caseSensitive: false, wholeWord: true });
   const [text, attribute] = find({});
-  assert.deepEqual(audits.replacementFinding('src/pages/a.astro', text, pattern, 'Stacki').fix.edits, [
+  assert.deepEqual(audits.replacementFix('src/pages/a.astro', text, pattern, 'Stacki').fix.edits, [
     { tag: 'text', path: [0, 0, 0], before: 'Acme makes things. acme!', value: 'Stacki makes things. Stacki!' },
   ]);
   assert.deepEqual(
-    audits.replacementFinding('src/pages/a.astro', attribute, pattern, '$1').fix.edits[0].patch,
+    audits.replacementFix('src/pages/a.astro', attribute, pattern, '$1').fix.edits[0].patch,
     { alt: { type: 'string', value: '$1 logo' } },
     'the replacement is literal',
   );
   assert.equal(
-    audits.replacementFinding(
+    audits.replacementFix(
       'src/pages/a.astro',
       find({ includeCode: true }).find((match) => match.place.kind === 'code'),
       pattern,
@@ -880,144 +876,14 @@ test('find & replace matches text and attributes, finds code only when asked, an
   assert.deepEqual(audits.replacedInData({ title: 'Acme', n: 3 }, pattern, 'Stacki'), { title: 'Stacki', n: 3 });
 });
 
-test('the category is a dropdown remembered per project, and code-style rules show what kinds of values they hold', () => {
+test('the category is a dropdown remembered per project', () => {
   localStorage.setItem('stacki.audits.category:/site', 'tokens');
   assert.equal(audits.storedFilter('/site'), 'tokens');
   assert.equal(audits.storedFilter('/other'), 'all');
   localStorage.setItem('stacki.audits.category:/site', 'bogus');
   assert.equal(audits.storedFilter('/site'), 'all');
-  const css = (group, token) =>
-    finding({
-      id: `${group}${token}${Math.random()}`,
-      check: 'token-value',
-      css: { selector: '.a', property: 'padding', value: token, token, line: 3, group },
-    });
-  assert.equal(
-    audits.breakdown([css('spacing', '1px'), css('spacing', '2px'), css('radius', '3px'), css('colour', '#fff'), css('colour', '#000')]),
-    '2 spacing · 2 colours · 1 radius',
-  );
-  const rows = audits.reviewRows([css('spacing', '6px'), css('spacing', '6px'), css('spacing', '8px')], { collapse: true });
-  assert.deepEqual(
-    rows.map((row) => row.findings.length),
-    [2, 1],
-    '"6px used 2×"',
-  );
-  assert.equal(audits.reviewRows([css('spacing', '6px'), css('spacing', '6px')], { collapse: false }).length, 2);
-  assert.equal(audits.reviewMatches(css('radius', '3px'), { kind: 'spacing', file: 'all', fixable: false }), false);
-  assert.equal(audits.reviewMatches(css('radius', '3px'), { kind: 'all', file: 'all', fixable: true }), false, 'no fix');
-});
-
-// Editing a raw value in the review window: the same fix pipeline writes the one token.
-const SHEET = '.button_wrap {\n  gap: 0.5em !important;\n  padding: 0.5em;\n}\n.card { gap: 0.5em; }\n';
-// By default em is allowed; this project turned Flag em on, so its em values are raw values to review.
-const FLAG_EM = { ...audits.EMPTY_AUDIT_IGNORES, tokens: { ...audits.EMPTY_AUDIT_IGNORES.tokens, allowedUnits: [] } };
-async function sheetFindings() {
-  const report = await audits.runAudit(
-    { settings: FLAG_EM, scope: 'site', projectPath: PROJECT, scan, open: undefined },
-    io({ styleFiles: async () => [{ rel: 'src/styles/a.css', path: '/site/src/styles/a.css' }], readStyle: async () => SHEET }),
-  );
-  return report.findings.filter((entry) => entry.css !== undefined && entry.css.token === '0.5em');
-}
-const sheetDeps = (store, commands) => ({
-  projectPath: PROJECT,
-  open: undefined,
-  readPage: async () => ({ editable: false }),
-  readText: async () => store.text,
-  writeText: async (_path, text) => {
-    store.text = text;
-  },
-  send: async () => ({ ok: false }),
-  sendBatch: async () => ({ ok: false }),
-  pushCommand: (command) => commands.push(command),
-});
-
-test('a raw value typed over in the review window changes only its token; !important stays; identical values change together; undo restores', async () => {
-  const found = await sheetFindings();
-  assert.equal(found.length, 3, 'gap, padding and the card gap are raw');
-  const gaps = found.filter((entry) => entry.css.property === 'gap');
-  const store = { text: SHEET };
-  const commands = [];
-  const targets = audits.valueFixes(gaps, 'var(--space-2)');
-  const outcome = await audits.applyFixes(targets, sheetDeps(store, commands), 'Set gap');
-  assert.deepEqual(outcome.failures, []);
-  assert.equal(store.text, SHEET.replace(/gap: 0\.5em/g, 'gap: var(--space-2)'), 'both gaps, the !important kept, the padding and the formatting untouched');
-  assert.equal(commands.length, 1, 'one undo step for the group');
-  await commands[0].undo();
-  assert.equal(store.text, SHEET, 'undo puts the old bytes back');
-});
-
-test("a stylesheet's Use variable fix carries its words by reference, as a style block's does, so they follow the language", async () => {
-  const report = await audits.runAudit(
-    { settings: FLAG_EM, scope: 'site', projectPath: PROJECT, scan, open: undefined },
-    io({
-      styleFiles: async () => [{ rel: 'src/styles/a.css', path: '/site/src/styles/a.css' }],
-      readStyle: async () => SHEET,
-      variables: async () => new Map([['--space-s', '0.5em']]),
-    }),
-  );
-  const fixes = report.findings.filter((entry) => entry.file === 'src/styles/a.css').map((entry) => entry.fix);
-  assert.equal(fixes.length, 3);
-  for (const fix of fixes) {
-    assert.equal(fix?.label, 'Use var(--space-s)');
-    assert.equal(fix?.labelRef?.key, 'audits.fix.useVariable', 'translated where it is drawn');
-  }
-});
-
-test('a declaration that changed since it was listed is refused with a message, never written', async () => {
-  const [first] = await sheetFindings();
-  const store = { text: SHEET.replace('gap: 0.5em !important', 'gap: 0.75em !important') };
-  const before = store.text;
-  const outcome = await audits.applyFixes(audits.valueFixes([first], '1rem'), sheetDeps(store, []), 'Set');
-  assert.equal(outcome.fixed, 0);
-  assert.match(outcome.failures[0].message, /changed since the audit/);
-  assert.equal(store.text, before, 'nothing written');
-});
-
-test('the value field is read-only without the style kit, and a refused value keeps the editor open with the reason', async () => {
-  const [first] = await sheetFindings();
-  const container = document.createElement('div');
-  document.body.append(container);
-  const root = createRoot(container);
-  const fixed = [];
-  const actions = { busy: false, fix: async (targets, label) => fixed.push([targets.length, label]) };
-  await act(async () => root.render(React.createElement(audits.RawValueField, { findings: [first], actions, kit: undefined })));
-  assert.equal(container.querySelector('button') ?? undefined, undefined, 'no kit: a plain pill');
-  let draft;
-  const kit = {
-    supports: (_property, value) => !value.startsWith('banana'),
-    Input: (props) => {
-      draft = props;
-      return React.createElement('input', {
-        'aria-label': props.ariaLabel,
-        value: props.value,
-        onChange: (event) => props.onChange(event.target.value),
-        onBlur: props.onBlur,
-      });
-    },
-  };
-  await act(async () => root.render(React.createElement(audits.RawValueField, { findings: [first], actions, kit })));
-  await act(async () => container.querySelector('button.audits-review-value-button').click());
-  assert.ok(draft, 'pressing the pill opens the input');
-  assert.equal(draft.value, '0.5em', 'pre-filled with the declared value');
-  await act(async () => draft.onChange('banana'));
-  const toasts = installToastLog(audits.subscribeErrorToasts);
-  await act(async () => draft.onBlur());
-  assert.match(toasts.messages().join('\n'), /does not accept/, 'the reason is a toast');
-  assert.equal(container.querySelector('[role="alert"]') ?? undefined, undefined, 'no alert paragraph in the field');
-  assert.ok(container.querySelector('.audits-review-edit.is-refused'), 'the field takes the error look');
-  toasts.uninstall();
-  assert.deepEqual(fixed, [], 'a refused value writes nothing');
-  await act(async () => draft.onChange('1rem'));
-  await act(async () => draft.onBlur());
-  assert.deepEqual(fixed, [[1, 'Set gap to 1rem']]);
-  assert.equal(container.querySelector('input') ?? undefined, undefined, 'the editor closes after a commit');
-  await act(async () => container.querySelector('button.audits-review-value-button').click());
-  await act(async () =>
-    container.querySelector('.audits-review-edit').dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })),
-  );
-  assert.equal(container.querySelector('input') ?? undefined, undefined, 'Escape closes without a write');
-  assert.equal(fixed.length, 1);
-  await act(async () => root.unmount());
+  localStorage.setItem('stacki.audits.category:/site', 'content');
+  assert.equal(audits.storedFilter('/site'), 'all', 'the retired Placeholders category reads as all');
 });
 
 // Ignore is one click: no popover, no reason. The write has no `reason` key; a toast says so and
@@ -1035,7 +901,7 @@ test('the panel: Ignore is one click with no reason, and Undo in the toast puts 
   const root = createRoot(container);
   const report = {
     scope: 'site',
-    findings: [finding({ id: 'a', check: 'img-alt' })],
+    findings: [finding({ id: 'a', check: 'duplicate-id' })],
     files: 1,
     unreadable: 0,
     skipped: 0,
@@ -1096,9 +962,9 @@ test('the panel: ignoring a page hides its findings and drops the counts; the Ig
   const report = {
     scope: 'site',
     findings: [
-      finding({ id: 'a', check: 'img-alt' }),
-      finding({ id: 'b', check: 'link-text' }),
-      finding({ id: 'c', check: 'img-alt', file: 'src/pages/about.astro' }),
+      finding({ id: 'a', check: 'duplicate-id' }),
+      finding({ id: 'b', check: 'link-noopener' }),
+      finding({ id: 'c', check: 'duplicate-id', file: 'src/pages/about.astro' }),
     ],
     files: 2,
     unreadable: 0,
@@ -1135,15 +1001,11 @@ test('the panel: ignoring a page hides its findings and drops the counts; the Ig
   audits.resetAuditState('/site');
 });
 
-// The placeholder rule's attribution through a component that renders its slot to a string,
-// scrubs the comments and puts it back with `<Fragment set:html>` (Section > section > if content >
-// .container > Fragment, as Lumos writes it). The scrub takes the slotted markup's comment markers,
-// so the Fragment's own marker sits right before the first slotted element; read as that element's,
-// it put the page's copy on Section's Fragment. Now every finding is where its text is written: copy
-// the page writes inline on the page's own node; copy a page expression feeds into Paragraph's
-// `set:html` on that Paragraph instance (inside Section's slot and outside it); a component's own
-// literal copy in the component. Negative space: no finding lands on Section's section, container
-// or Fragment, and real copy (the hero heading) is never flagged.
+// A component that renders its slot to a string, scrubs the comments and puts it back with `<Fragment set:html>`
+// (Section > section > if content > .container > Fragment, as Lumos writes it). The scrub takes the slotted markup's
+// comment markers, so the Fragment's own marker sits right before the first slotted element; the rendered tree must
+// still place that element at its own path, never at the Fragment's. Placeholder copy here is ESLint's to find now, so
+// the run reports none of it.
 const SLOT_FILES = {
   '/site/src/pages/index.astro': [
     '---',
@@ -1221,7 +1083,7 @@ const SLOT_HTML =
   marked('0.1.2', marked(`${NOTE}|0`, `<aside class="note" data-avb-p="${NOTE}|0 0.1.2"><p data-avb-p="${NOTE}|0.0">Sample text</p></aside>`)) +
   '</body></html>';
 
-test('placeholder copy is attributed to the node that writes it, never to a wrapper that passes a slot on', async () => {
+test('a slotted element is placed at its own path, never at the wrapper that passes the slot on', async () => {
   const slotScan = {
     ...scan,
     pages: [{ path: '/site/src/pages/index.astro', name: 'index.astro', route: '/', title: 'Home' }],
@@ -1234,23 +1096,10 @@ test('placeholder copy is attributed to the node that writes it, never to a wrap
       renderPage: async (route) => (route === '/' ? { ok: true, status: 200, html: SLOT_HTML } : { ok: true, status: 404, html: '' }),
     }),
   );
-  const placeholders = report.findings.filter((finding) => finding.check === 'placeholder-text');
-  const where = placeholders.map((finding) => [finding.file, finding.element?.path.join('.'), finding.element?.tag, finding.detail]).sort();
-  assert.deepEqual(where, [
-    [NOTE, '0.0', 'p', '"Sample text"'],
-    ['src/pages/index.astro', '0.1.0.0', 'Paragraph', '"Lorem ipsum dolor sit amet"'],
-    ['src/pages/index.astro', '0.1.0.2', 'p', '"Lorem ipsum dolor sit amet, consectetur adipiscing elit."'],
-    ['src/pages/index.astro', '0.1.1', 'Paragraph', '"Lorem ipsum dolor sit amet"'],
-  ]);
   assert.equal(
-    placeholders.some((finding) => finding.file === SECTION || finding.file === PARAGRAPH),
+    report.findings.some((finding) => finding.file === SECTION || finding.file === PARAGRAPH),
     false,
-    'nothing on the wrappers that only pass the slot on',
-  );
-  assert.equal(
-    placeholders.some((finding) => /We build things/.test(finding.detail)),
-    false,
-    'real copy is not placeholder text',
+    'nothing lands on the wrappers that only pass the slot on',
   );
   // The rendered tree itself: the slotted paragraph's location is its own path, not the Fragment's marker before it.
   const { parsedTree } = require(rendered);
@@ -1283,17 +1132,18 @@ test('a speed check turned off in Settings hides its measured findings at once, 
     detail: 'x',
     source: 'rendered',
   });
-  const performance = { findings: [measured('perf-lcp'), measured('perf-tbt')] };
+  // perf-lazy is the one measured check left built in; the others are Lighthouse CI's audits now.
+  const performance = { findings: [measured('perf-lazy')] };
   const withChecks = (checks) => ({ report: undefined, performance, ignores: { source: undefined, value: { ...audits.EMPTY_AUDIT_IGNORES, checks } } });
   assert.deepEqual(
     audits.allFindings(withChecks({})).map((finding) => finding.check),
-    ['perf-lcp', 'perf-tbt'],
+    ['perf-lazy'],
   );
   assert.deepEqual(
-    audits.allFindings(withChecks({ 'perf-lcp': { enabled: false, priority: undefined } })).map((finding) => finding.check),
-    ['perf-tbt'],
+    audits.allFindings(withChecks({ 'perf-lazy': { enabled: false, priority: undefined } })),
+    [],
     'the measurement was taken before the check was turned off; it still follows the setting',
   );
-  const [lcp] = audits.allFindings(withChecks({ 'perf-lcp': { enabled: true, priority: 'low' } }));
-  assert.equal(lcp?.priority, 'low');
+  const [lazy] = audits.allFindings(withChecks({ 'perf-lazy': { enabled: true, priority: 'high' } }));
+  assert.equal(lazy?.priority, 'high');
 });

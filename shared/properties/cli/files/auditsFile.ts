@@ -1,24 +1,12 @@
 // i18n-ignore-file: the CLI and its MCP tools speak to agents and scripts in English; none of this is interface text.
-// `.stacki/audits.json`: how the project audits itself: ignored findings and pages, which checks run and how loud, the design-token rules and the placeholder phrases.
-import {
-  AUDIT_ALLOWABLE_UNITS,
-  AUDIT_IGNORE_LIMITS,
-  AUDIT_SETTING_PRIORITIES,
-  DEFAULT_PLACEHOLDERS,
-  DEFAULT_TOKEN_SETTINGS,
-  parseAuditIgnores,
-  serializeAuditIgnores,
-} from '../../auditIgnores';
+// `.stacki/audits.json`: how the project audits itself: ignored findings and pages, and which checks run and how loud.
+import { AUDIT_IGNORE_LIMITS, AUDIT_SETTING_PRIORITIES, parseAuditIgnores, serializeAuditIgnores } from '../../auditIgnores';
 import { arrayOf, bool, field, jsonValue, literal, mapOf, objectOf, oneOf, text, type FileSchema } from '../stackiSchema';
-
-// The parser lowercases `allowed` and trims every list item; a registry value is checked as written.
-const listItem = text(AUDIT_IGNORE_LIMITS.listItemCharsMax, { charsMin: 1 });
 
 export const AUDITS_FILE: FileSchema = {
   id: 'audits',
   file: '.stacki/audits.json',
-  description:
-    'Audit configuration shared by the team: ignored findings and pages (each with a reason), per-check overrides, the design-token rules and the placeholder phrases.',
+  description: 'Audit configuration shared by the team: ignored findings and pages (each with a reason) and per-check overrides.',
   requires: 'panel:audits',
   metadataKind: 'audits',
   fields: {
@@ -65,40 +53,14 @@ export const AUDITS_FILE: FileSchema = {
       { default: 'no overrides' },
     ),
     tokens: field(
-      objectOf({
-        properties: field(
-          arrayOf(listItem, AUDIT_IGNORE_LIMITS.listItemsMax),
-          'CSS properties whose values must come from variables; a trailing * matches a prefix (padding* covers every padding longhand).',
-          {
-            default: DEFAULT_TOKEN_SETTINGS.properties.join(', '),
-          },
-        ),
-        colors: field(bool(), 'Flag raw hex, rgb() and hsl() colours.', { default: DEFAULT_TOKEN_SETTINGS.colors }),
-        px: field(bool(), 'Flag any px value outside a variable definition.', { default: DEFAULT_TOKEN_SETTINGS.px }),
-        remOutsideVariables: field(bool(), 'Flag any rem value outside a variable definition.', { default: DEFAULT_TOKEN_SETTINGS.remOutsideVariables }),
-        sizes: field(
-          bool(),
-          'Flag raw widths and heights (width, height, inline-size, block-size and their min and max). A component’s own size is not a token, so it is off by default.',
-          {
-            default: DEFAULT_TOKEN_SETTINGS.sizes,
-          },
-        ),
-        allowed: field(arrayOf(listItem, AUDIT_IGNORE_LIMITS.listItemsMax), 'Raw values that are fine as written, compared lower-cased: 0, auto, 1px, 100%.', {
-          default: DEFAULT_TOKEN_SETTINGS.allowed.join(', '),
-        }),
-        allowedUnits: field(
-          arrayOf(oneOf(...AUDIT_ALLOWABLE_UNITS), AUDIT_ALLOWABLE_UNITS.length),
-          'Units whose raw values are fine as written on every property (padding-inline-end: 3em), each listed once. px and rem are not here: they have their own switches. Absent means the default, em; [] flags every unit.',
-          { default: DEFAULT_TOKEN_SETTINGS.allowedUnits.join(', ') },
-        ),
-      }),
-      'The design-token linter rules. Written only when they differ from the defaults.',
-      { default: 'the app defaults' },
+      jsonValue('Kept exactly as written on every save; nothing reads it.'),
+      'Retired: the design-token rules of the built-in raw colour, raw value and unit checks. Those checks moved to the project’s own Stylelint (docs/lint-audits.md, "Built-in checks that moved"); left untouched so nothing is lost.',
+      { legacy: true },
     ),
     placeholders: field(
-      arrayOf(listItem, AUDIT_IGNORE_LIMITS.listItemsMax),
-      'Phrases that mark copy as placeholder: one word must be the whole text, several may be part of it. Written only when they differ from the defaults.',
-      { default: DEFAULT_PLACEHOLDERS.join(', ') },
+      jsonValue('Kept exactly as written on every save; nothing reads it.'),
+      'Retired: the phrases of the built-in placeholder text check. It moved to the project’s own ESLint (docs/lint-audits.md, "Built-in checks that moved"); left untouched so nothing is lost.',
+      { legacy: true },
     ),
     customAudits: field(
       jsonValue('Kept exactly as written on every save; nothing reads or runs it.'),
@@ -110,16 +72,8 @@ export const AUDITS_FILE: FileSchema = {
   // The app's writer leaves out settings at their defaults and an empty ignoredPages; the CLI writes the same bytes.
   serialize: (document) => serializeAuditIgnores(parseAuditIgnores(document)),
   commands: [],
-  parserSources: ['shared/properties/auditIgnores.ts', 'shared/properties/auditIgnoreList.ts', 'shared/page/auditTokens.ts'],
+  parserSources: ['shared/properties/auditIgnores.ts', 'shared/properties/auditIgnoreList.ts'],
   parserKeyExceptions: {
-    em: 'A unit-group name (AUDIT_UNIT_GROUPS.em, the Settings switch for the em unit), not a key read from the file.',
     page: 'A type lookup (IgnoredGroup["page"]) in the ignore list, not a key read from the file.',
-    rel: 'Wire key of a scanned stylesheet handed to the token linter, not a setting of the file.',
-    declarations: 'Wire key of a scanned stylesheet handed to the token linter, not a setting of the file.',
-    selector: 'Wire key of a scanned CSS rule handed to the token linter, not a setting of the file.',
-    entries: 'Wire key of a scanned CSS rule handed to the token linter, not a setting of the file.',
-    kind: 'Wire key of a scanned CSS entry handed to the token linter, not a setting of the file.',
-    name: 'Wire key of a scanned CSS variable handed to the token linter, not a setting of the file.',
-    value: 'Wire key of a scanned CSS variable handed to the token linter, not a setting of the file.',
   },
 };

@@ -7,17 +7,13 @@
 import { useEffect, useRef } from 'react';
 import type { ScanResult } from '../../../shared/properties/projectScan';
 import { onFilesChanged } from '../../ipc/appBridge';
-import { readAssetDimensions, listAssetEntries } from '../../ipc/assetBridge';
+import { listAssetEntries } from '../../ipc/assetBridge';
 import { readPage, readText, resolvePath } from '../../ipc/bridge';
-import { readVariables, styleTransport } from '../../ipc/editorEnvironment';
-import { record, text } from '../../../shared/core/boundary';
-import { toArray, toRecord } from '../../../shared/core/record';
 import type { EditorPageState } from '../../editor/pageState';
 import { auditCache, runAudit, type AuditCache, type AuditIO, type AuditRead } from './auditRunner';
-import { tokenVariables } from '../../../shared/page/auditTokens';
 import { fetchRenderedPage, readAuditIgnores } from './auditsBridge';
 import { auditState, resetAuditState, updateAuditState, useAuditState } from './auditStore';
-import { parsedTree, styledTree } from './renderedDom';
+import { parsedTree } from './renderedDom';
 
 const DEBOUNCE_MS = 800;
 // The newest run's number: an older run's answer, arriving late, is dropped.
@@ -168,24 +164,7 @@ function projectIO(input: AuditRunnerInput): AuditIO {
       return resolved.ok && resolved.rel === rel;
     },
     listAssets: () => listAssetEntries(projectPath),
-    imageSize: async (rel) => {
-      const read = await readAssetDimensions(projectPath, rel);
-      return read.ok && read.value !== undefined ? { width: read.value.w, height: read.value.h } : undefined;
-    },
     renderPage: devUrl === undefined ? undefined : (route) => fetchRenderedPage(projectPath, devUrl, route),
-    // Only the project's design tokens are offered as replacements (shared/page/auditTokens.ts tokenVariables).
-    variables: async () => tokenVariables(record(await readVariables(projectPath))['files']),
-    styleFiles: async () => {
-      const files = toArray(record(await styleTransport.listStyleFiles(projectPath))['files']) ?? [];
-      return files.flatMap((entry) => {
-        const value = toRecord(entry);
-        const rel = value?.['rel'];
-        const path = value?.['path'];
-        return typeof rel === 'string' && typeof path === 'string' ? [{ rel: rel.split('\\').join('/'), path }] : [];
-      });
-    },
-    readStyle: async (path) => text(record(await styleTransport.readStyleFile(path))['css']),
-    tree: (html, file, route, options) =>
-      options.styled && devUrl !== undefined ? styledTree(html, file, new URL(route, devUrl).href) : Promise.resolve(parsedTree(html, file)),
+    tree: (html, file) => Promise.resolve(parsedTree(html, file)),
   };
 }

@@ -4,7 +4,7 @@
 // files; the head a layout writes holds the page's real title. The renderer
 // reads the rendered HTML into the plain tree below (no DOM crosses into
 // shared/), with each element's source location taken from the dev server's
-// `<!--avb-s:…-->` markers and, for contrast, its computed colours.
+// `<!--avb-s:…-->` markers. Colour contrast is Lighthouse CI's color-contrast audit now (docs/lint-audits.md).
 import { assert } from '../core/assert';
 import {
   AUDIT_LIMITS,
@@ -17,9 +17,8 @@ import {
   type AuditFinding,
 } from './auditFindings';
 import type { MessageRef } from '../core/i18n/messageReference';
-import { contrastVerdict } from './auditContrast';
 import { linkTarget, type LinkFacts } from './auditLinks';
-import { DESCRIPTION_CHARS_MAX, DESCRIPTION_CHARS_MIN, VAGUE_LINK_TEXT, placeholderDetail, placeholderImage, placeholderPhrase } from './auditStatic';
+import { DESCRIPTION_CHARS_MAX, DESCRIPTION_CHARS_MIN } from './auditStatic';
 
 /** Where a rendered element was written: the file and the structural path its marker names. */
 export interface RenderedSource {
@@ -43,15 +42,6 @@ export interface RenderedPlace {
   readonly path: readonly number[];
 }
 
-/** The computed style the contrast check reads; absent where the renderer could not compute one. */
-export interface RenderedStyle {
-  readonly color: string;
-  /** The first opaque background behind the element, or `unknown` behind an image or gradient. */
-  readonly background: string | 'unknown';
-  readonly fontSizePx: number;
-  readonly fontWeight: number;
-}
-
 export interface RenderedElement {
   readonly kind: 'element';
   /** Lower case. */
@@ -59,7 +49,6 @@ export interface RenderedElement {
   readonly attrs: Readonly<Record<string, string>>;
   readonly children: readonly RenderedNode[];
   readonly source: RenderedSource | undefined;
-  readonly style: RenderedStyle | undefined;
 }
 
 /** A text node; `source` is the marker written right before it, the text's own node in its file. */
@@ -138,13 +127,6 @@ interface Visit {
 
 /** Every rendered finding on one page. */
 export interface RenderedOptions {
-  readonly noindexRoutes: readonly string[];
-  /** What the node at a location does with the copy it renders, read from the parsed files: writes
-   * it (`own`), or puts out content an instance gave it (`given`: a `<slot>`, a `<Fragment set:html>`
-   * of slot content). Without it, or where it answers undefined, every location counts as `own`. */
-  readonly copyAt?: (place: { readonly file: string; readonly path: readonly number[] }) => CopyHolding | undefined;
-  /** The placeholder phrases the project checks copy against (shared/properties/auditIgnores.ts). */
-  readonly placeholders: readonly string[];
   /** What the project serves, for the link check; without it links are not judged. */
   readonly links?: LinkFacts;
 }
@@ -158,16 +140,9 @@ export function auditRenderedPage(page: RenderedPage, options: RenderedOptions):
       findings.push(renderedFinding(page, element, check, detail, extra ?? {}));
     }
   };
-  checkDocument(page, elements, add, options);
+  checkDocument(page, elements, add);
   checkOutline(elements, add);
-  checkNames(elements, add);
   checkIds(elements, add);
-  checkContrast(elements, add);
-  checkPlaceholders(page, elements, { phrases: options.placeholders, copyAt: options.copyAt }, (finding) => {
-    if (findings.length < AUDIT_LIMITS.findingsPerFileMax) {
-      findings.push(finding);
-    }
-  });
   const ids = renderedIds(elements);
   const links = options.links === undefined ? [] : checkLinks(page, elements, ids, options.links);
   const title = elements.find((visit) => visit.element.tag === 'title');
@@ -330,42 +305,19 @@ function writtenDetail(detail: string | DetailText, options: { readonly byCompon
   return options.byComponent ? { detail: `${detail.detail} (written by the component here)` } : detail;
 }
 
-function checkDocument(page: RenderedPage, elements: readonly Visit[], add: Add, options: Pick<RenderedOptions, 'noindexRoutes'>): void {
-  const html = page.root;
-  if ((html.attrs['lang'] ?? '').trim().length === 0) {
-    add(html, 'html-lang', detailText('audits.detail.htmlNoLang', { html: AUDIT_TAGS.html }));
-  }
-  const title = elements.find((visit) => visit.element.tag === 'title');
-  if (title === undefined || renderedText(title.element).trim().length === 0) {
-    add(
-      title?.element,
-      'title-missing',
-      detailText(title === undefined ? 'audits.detail.renderedNoTitle' : 'audits.detail.renderedTitleEmpty', { title: AUDIT_TAGS.title }),
-    );
-  }
+// The page's language, title, a missing description and noindex are Lighthouse CI's audits now (html-has-lang,
+// document-title, meta-description, is-crawlable; docs/lint-audits.md). The description's length and the canonical stay.
+function checkDocument(page: RenderedPage, elements: readonly Visit[], add: Add): void {
   const meta = (name: string): RenderedElement | undefined =>
     elements.find((visit) => visit.element.tag === 'meta' && (visit.element.attrs['name'] ?? '').toLowerCase() === name)?.element;
   const description = meta('description');
   const content = description?.attrs['content']?.trim() ?? '';
-  if (content.length === 0) {
-    add(description, 'description-missing', detailText('audits.detail.renderedNoDescription'));
-  } else {
-    const check = descriptionLengthCheck(content.length);
-    if (check !== undefined) {
-      add(
-        description,
-        check,
-        detailText('audits.detail.descriptionLength', { length: content.length, min: DESCRIPTION_CHARS_MIN, max: DESCRIPTION_CHARS_MAX }),
-        {
-          excerpt: content,
-          ...measureText('audits.measure.characters', { count: content.length }),
-        },
-      );
-    }
-  }
-  const robots = meta('robots');
-  if (robots !== undefined && /\bnoindex\b/i.test(robots.attrs['content'] ?? '') && !options.noindexRoutes.includes(page.route)) {
-    add(robots, 'noindex', `content="${robots.attrs['content'] ?? ''}"`);
+  const check = content.length === 0 ? undefined : descriptionLengthCheck(content.length);
+  if (check !== undefined) {
+    add(description, check, detailText('audits.detail.descriptionLength', { length: content.length, min: DESCRIPTION_CHARS_MIN, max: DESCRIPTION_CHARS_MAX }), {
+      excerpt: content,
+      ...measureText('audits.measure.characters', { count: content.length }),
+    });
   }
   checkCanonical(page, elements, add);
 }
@@ -401,69 +353,6 @@ function checkOutline(elements: readonly Visit[], add: Add): void {
   } else if (ones.length > 1) {
     add(ones[1]?.element, 'h1-count', detailText('audits.detail.renderedH1Count', { total: ones.length, h1: AUDIT_TAGS.h1 }));
   }
-  let previous: number | undefined;
-  for (const heading of headings) {
-    if (previous !== undefined && heading.level > previous + 1) {
-      add(heading.element, 'heading-order', `h${previous} → h${heading.level}`);
-    }
-    previous = heading.level;
-  }
-}
-
-function checkNames(elements: readonly Visit[], add: Add): void {
-  for (const { element } of elements) {
-    if (element.tag !== 'a' && element.tag !== 'button') {
-      continue;
-    }
-    if (element.tag === 'a' && element.attrs['href'] === undefined) {
-      continue;
-    }
-    const name = renderedName(element);
-    if (name.length === 0) {
-      add(element, element.tag === 'a' ? 'link-name' : 'button-name', element.tag === 'a' ? `href="${element.attrs['href'] ?? ''}"` : '<button>');
-    } else if (
-      element.tag === 'a' &&
-      VAGUE_LINK_TEXT.has(
-        name
-          .toLowerCase()
-          .replace(/[^\p{L}\p{N} ]/gu, '')
-          .trim(),
-      )
-    ) {
-      add(element, 'link-text', `"${name}"`);
-    }
-  }
-}
-
-// The accessible name after slots: label attributes, then text, image alts and svg titles.
-function renderedName(element: RenderedElement): string {
-  for (const name of ['aria-label', 'title']) {
-    const value = element.attrs[name]?.trim() ?? '';
-    if (value.length > 0) {
-      return value;
-    }
-  }
-  if ((element.attrs['aria-labelledby'] ?? '').trim().length > 0) {
-    return 'labelled';
-  }
-  const parts: string[] = [];
-  const pending: RenderedNode[] = [...element.children];
-  for (let visited = 0; pending.length > 0; visited++) {
-    assert(visited < AUDIT_LIMITS.elementsPerFileMax, 'renderedName: a name read is bounded');
-    const node = pending.pop();
-    assert(node !== undefined, 'renderedName: the stack holds a node');
-    if (node.kind === 'text') {
-      parts.push(node.value);
-    } else if (node.attrs['aria-hidden'] !== 'true') {
-      const label = node.attrs['aria-label'] ?? (node.tag === 'img' ? node.attrs['alt'] : undefined);
-      if (label !== undefined) {
-        parts.push(` ${label} `);
-      } else {
-        pending.push(...node.children);
-      }
-    }
-  }
-  return parts.join('').replace(/\s+/g, ' ').trim();
 }
 
 function checkIds(elements: readonly Visit[], add: Add): void {
@@ -481,32 +370,6 @@ function checkIds(elements: readonly Visit[], add: Add): void {
   }
 }
 
-function checkContrast(elements: readonly Visit[], add: Add): void {
-  for (const { element } of elements) {
-    const style = element.style;
-    if (style === undefined || style.background === 'unknown') {
-      continue;
-    }
-    const ownText = element.children.some((child) => child.kind === 'text' && child.value.trim().length > 0);
-    if (!ownText) {
-      continue;
-    }
-    const verdict = contrastVerdict({ foreground: style.color, background: style.background, fontSizePx: style.fontSizePx, fontWeight: style.fontWeight });
-    if (verdict.tag === 'fail') {
-      add(
-        element,
-        'contrast',
-        detailText('audits.detail.contrastRatio', {
-          ratio: verdict.ratio.toFixed(2),
-          required: verdict.required,
-          color: style.color,
-          background: style.background,
-        }),
-      );
-    }
-  }
-}
-
 // The og:image (or twitter:image) the page names.
 function socialImageOf(elements: readonly Visit[]): { readonly url: string; readonly element: RenderedElement } | undefined {
   for (const key of ['og:image', 'twitter:image']) {
@@ -519,149 +382,4 @@ function socialImageOf(elements: readonly Visit[]): { readonly url: string; read
     }
   }
   return undefined;
-}
-
-/** What a node does with the copy it renders: writes it, or puts out content an instance gave it. */
-export type CopyHolding = 'own' | 'given';
-
-// Placeholder copy as the page renders it: what a constant, a prop default or a loop put there
-// as well as what is written inline. A text with its own marker is located at the node that
-// holds it in its file (the element, or the instance whose slot it fills); one without is
-// located at its element, which the runner traces back to the prop or constant behind it.
-// A location whose node only passes on content it was given (a `<slot>`, a Fragment that
-// `set:html`s a rendered slot) does not hold the copy: the finding moves to the instance that
-// gave it, or, when no instance is named, stays on the page with no element. It never points at
-// a wrapper whose source does not contain the text.
-function checkPlaceholders(
-  page: RenderedPage,
-  elements: readonly Visit[],
-  options: { readonly phrases: readonly string[]; readonly copyAt: RenderedOptions['copyAt'] },
-  push: (finding: AuditFinding) => void,
-): void {
-  const phrases = options.phrases;
-  assert(phrases.length <= AUDIT_LIMITS.findingsPerFileMax * 4, 'checkPlaceholders: the phrases are bounded');
-  if (phrases.length === 0) {
-    return;
-  }
-  const copyAt = options.copyAt ?? ((): CopyHolding => 'own');
-  for (const { element } of elements) {
-    if (PLACEHOLDER_SKIPPED_TAGS.has(element.tag)) {
-      continue;
-    }
-    for (const text of ownTexts(element)) {
-      if (placeholderPhrase(text.value, phrases) === undefined) {
-        continue;
-      }
-      const finding = renderedFinding(page, element, 'placeholder-text', placeholderDetail(text.value), {});
-      push(placeholderLocated(finding, page, { element, text: text.source }, copyAt));
-    }
-    const source = element.tag === 'img' ? (element.attrs['src'] ?? '') : '';
-    if (source.length > 0 && placeholderImage(source)) {
-      push(renderedFinding(page, element, 'placeholder-image', `src="${source}"`, {}));
-    }
-  }
-}
-
-/** Elements whose text is code, metadata or a template, never copy. */
-const PLACEHOLDER_SKIPPED_TAGS: ReadonlySet<string> = new Set([
-  'head',
-  'title',
-  'script',
-  'style',
-  'noscript',
-  'template',
-  'code',
-  'pre',
-  'textarea',
-  'option',
-]);
-
-// An element's own text runs: each run of adjacent text nodes, with the marker of its first node.
-function ownTexts(element: RenderedElement): readonly { readonly value: string; readonly source: RenderedSource | undefined }[] {
-  const runs: { value: string; source: RenderedSource | undefined }[] = [];
-  let open: { value: string; source: RenderedSource | undefined } | undefined;
-  for (const child of element.children) {
-    if (child.kind === 'element') {
-      open = undefined;
-      continue;
-    }
-    if (open === undefined) {
-      open = { value: '', source: child.source };
-      runs.push(open);
-    }
-    open.value += child.value;
-  }
-  assert(runs.length <= element.children.length, 'ownTexts: at most one run per child');
-  return runs.map((run) => ({ value: run.value.replace(/\s+/g, ' ').trim(), source: run.source })).filter((run) => run.value.length > 0);
-}
-
-// Where a placeholder finding belongs. Its text's own marker names the text (or the expression
-// that wrote it) unless that node only passed on given content; without one, the element's own
-// location holds it unless that node only passes content on. Given content belongs to the
-// instance that gave it: the caller the element's `data-avb-p` names after its own path.
-function placeholderLocated(
-  finding: AuditFinding,
-  page: RenderedPage,
-  at: { readonly element: RenderedElement; readonly text: RenderedSource | undefined },
-  copyAt: NonNullable<RenderedOptions['copyAt']>,
-): AuditFinding {
-  const marked = at.text;
-  if (marked !== undefined && copyAt(marked) !== 'given') {
-    const holder = textHolder(marked);
-    return holder === undefined ? finding : relocatedTo(finding, page, holder);
-  }
-  const own = at.element.source;
-  if (marked === undefined && (own === undefined || copyAt(own) !== 'given')) {
-    return finding;
-  }
-  const instance = givingInstance(at.element, page.file);
-  if (instance !== undefined) {
-    return relocatedTo(finding, page, instance);
-  }
-  const unplaced = auditFinding({
-    check: finding.check,
-    file: page.file,
-    fileKind: 'page',
-    element: undefined,
-    detail: finding.detail,
-    ...(finding.detailRef === undefined ? {} : { detailRef: finding.detailRef }),
-    source: 'rendered',
-    fix: undefined,
-  });
-  assert(unplaced.element === undefined, 'placeholderLocated: given copy with no instance is located at no element');
-  return unplaced;
-}
-
-/** The instance that placed an element's file: the second path of its `data-avb-p` (own path first, the caller's after). */
-export function givingInstance(element: Pick<RenderedElement, 'attrs'>, pageFile: string): RenderedSource | undefined {
-  const paths = (element.attrs['data-avb-p'] ?? '').trim().split(/\s+/);
-  const caller = paths[1];
-  if (caller === undefined || caller.length === 0) {
-    return undefined;
-  }
-  const place = parseMarker(`avb-s:${caller}`, pageFile);
-  assert(place === undefined || place.path.length > 0, 'givingInstance: a caller names a node');
-  return place;
-}
-
-/** The node holding a marked text: the text's parent in its file, the element or the instance whose slot it fills. */
-function textHolder(source: RenderedSource): RenderedSource | undefined {
-  assert(source.path.length > 0, 'textHolder: a marker names a node');
-  return source.path.length > 1 ? { file: source.file, path: source.path.slice(0, -1) } : undefined;
-}
-
-function relocatedTo(finding: AuditFinding, page: RenderedPage, holder: RenderedSource): AuditFinding {
-  assert(holder.path.length > 0, 'relocatedTo: the holder is a node');
-  const fileKind: AuditFileKind = holder.file === page.file ? 'page' : holder.file.includes('/layouts/') ? 'layout' : 'component';
-  return auditFinding({
-    check: finding.check,
-    file: holder.file,
-    fileKind,
-    element: { path: holder.path, tag: finding.element?.tag ?? 'text', line: undefined },
-    detail: finding.detail,
-    ...(finding.detailRef === undefined ? {} : { detailRef: finding.detailRef }),
-    source: 'rendered',
-    fix: undefined,
-    ...(holder.file === page.file ? {} : { routes: [page.route] }),
-  });
 }

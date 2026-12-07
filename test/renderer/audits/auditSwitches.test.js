@@ -9,6 +9,7 @@
 // row leaves, the write is made, and Undo in the toast writes it back.
 // Method: bundle the real modules with esbuild, mount the real AuditsPanel in jsdom with the audit store filled by fixture
 // findings and settings, and a fake main that records every `.stacki/audits.json` write; read toasts with the toast log helper.
+// The fixture checks are ones that stayed built in (h1, duplicate id, duplicate title); the rest moved to the lint audits.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
@@ -90,14 +91,14 @@ const finding = (over) => ({
   ...over,
 });
 const FINDINGS = [
-  finding({ id: 'alt-1', check: 'img-alt' }),
-  finding({ id: 'alt-2', check: 'img-alt', element: { path: [1], tag: 'img', line: 4 } }),
-  finding({ id: 'lang-1', check: 'html-lang', element: { path: [0], tag: 'html', line: 1 } }),
-  finding({ id: 'title-1', check: 'title-missing', element: { path: [0], tag: 'head', line: 1 } }),
+  finding({ id: 'alt-1', check: 'h1-count' }),
+  finding({ id: 'alt-2', check: 'h1-count', element: { path: [1], tag: 'img', line: 4 } }),
+  finding({ id: 'lang-1', check: 'duplicate-id', element: { path: [0], tag: 'html', line: 1 } }),
+  finding({ id: 'title-1', check: 'title-duplicate', element: { path: [0], tag: 'head', line: 1 } }),
 ];
 const SETTINGS = {
   ...audits.EMPTY_AUDIT_IGNORES,
-  checks: { 'html-lang': { enabled: false, priority: 'low' } },
+  checks: { 'duplicate-id': { enabled: false, priority: 'low' } },
 };
 // What an older Stacki wrote under `customAudits`: kept exactly, never run.
 const RETIRED = [
@@ -157,19 +158,19 @@ test('turnedOffAudits lists the checks turned off in Stacki order; nothing off i
   assert.deepEqual(audits.turnedOffAudits(audits.EMPTY_AUDIT_IGNORES), []);
   const off = audits.turnedOffAudits({
     ...SETTINGS,
-    checks: { ...SETTINGS.checks, 'img-alt': { enabled: false, priority: undefined }, 'title-missing': { enabled: true, priority: 'high' } },
+    checks: { ...SETTINGS.checks, 'h1-count': { enabled: false, priority: undefined }, 'title-duplicate': { enabled: true, priority: 'high' } },
   });
-  assert.deepEqual(off, ['img-alt', 'html-lang'], 'in AUDIT_CHECKS order; a re-prioritised check that is on is not off');
+  assert.deepEqual(off, ['h1-count', 'duplicate-id'], 'in AUDIT_CHECKS order; a re-prioritised check that is on is not off');
 });
 
 test('withAuditSwitched switches one check and keeps its priority', () => {
-  const on = audits.withAuditSwitched(SETTINGS, 'html-lang', 'on');
-  assert.deepEqual(on.checks, { 'html-lang': { enabled: true, priority: 'low' } }, 'the priority stays');
-  const plain = audits.withAuditSwitched(audits.EMPTY_AUDIT_IGNORES, 'img-alt', 'off');
-  assert.deepEqual(plain.checks, { 'img-alt': { enabled: false, priority: undefined } });
-  const back = audits.withAuditSwitched(plain, 'img-alt', 'on');
+  const on = audits.withAuditSwitched(SETTINGS, 'duplicate-id', 'on');
+  assert.deepEqual(on.checks, { 'duplicate-id': { enabled: true, priority: 'low' } }, 'the priority stays');
+  const plain = audits.withAuditSwitched(audits.EMPTY_AUDIT_IGNORES, 'h1-count', 'off');
+  assert.deepEqual(plain.checks, { 'h1-count': { enabled: false, priority: undefined } });
+  const back = audits.withAuditSwitched(plain, 'h1-count', 'on');
   assert.deepEqual(back.checks, {}, 'back to its defaults, nothing is written for it');
-  const kept = audits.withAuditSwitched({ ...SETTINGS, retiredCustomAudits: RETIRED }, 'img-alt', 'off');
+  const kept = audits.withAuditSwitched({ ...SETTINGS, retiredCustomAudits: RETIRED }, 'h1-count', 'off');
   assert.equal(kept.retiredCustomAudits, RETIRED, 'the retired custom audits ride along untouched');
 });
 
@@ -243,7 +244,7 @@ test('the panel: Add audit shows only while the project’s tools have a recomme
 test('the panel: only active checks list and count; the Turned off group is closed, accessible, and remembered per project', async () => {
   localStorage.clear();
   const { container, root } = await mount(SETTINGS);
-  assert.deepEqual(ruleTitles(container).sort(), ['Missing alt text', 'Missing title'], 'a check turned off is not listed');
+  assert.deepEqual(ruleTitles(container).sort(), ['Duplicate title', 'Missing or extra h1'], 'a check turned off is not listed');
   assert.equal(container.querySelector('.audits-pill').textContent, '3', 'the header counts only active checks’ findings');
   const toggle = toggleOf(container);
   assert.ok(toggle, 'the group shows when something is off');
@@ -256,11 +257,11 @@ test('the panel: only active checks list and count; the Turned off group is clos
   const body = document.getElementById(toggle.getAttribute('aria-controls'));
   assert.ok(body && container.contains(body), 'aria-controls names the rows it opens');
   assert.equal(body.getAttribute('role'), 'list');
-  assert.deepEqual(offNames(container), ['Missing lang']);
+  assert.deepEqual(offNames(container), ['Duplicate id']);
   const switches = [...container.querySelectorAll('.audits-off-row [role="switch"]')];
   assert.deepEqual(
     switches.map((control) => [control.getAttribute('aria-label'), control.getAttribute('aria-checked')]),
-    [['Run Missing lang', 'false']],
+    [['Run Duplicate id', 'false']],
   );
   assert.equal(container.querySelector('.audits-off-row .more-menu-button') ?? undefined, undefined, 'a check cannot be deleted, so its row has no ⋯');
   assert.equal(audits.storedOffOpen(PROJECT), true, 'kept for this project');
@@ -290,12 +291,12 @@ test('the panel: a row’s switch turns its check back on; a rule’s ⋯ turns 
   await act(async () => langSwitch.click());
   await settle();
   assert.equal(writes.length, 1, 'one switch, one write');
-  assert.deepEqual(audits.parseAuditIgnoresSource(writes[0]).checks, { 'html-lang': { enabled: true, priority: 'low' } });
+  assert.deepEqual(audits.parseAuditIgnoresSource(writes[0]).checks, { 'duplicate-id': { enabled: true, priority: 'low' } });
   assert.equal(toggleOf(container) ?? undefined, undefined, 'nothing is off any more');
-  assert.ok(ruleTitles(container).includes('Missing lang'), 'its findings list again');
+  assert.ok(ruleTitles(container).includes('Duplicate id'), 'its findings list again');
   assert.equal(container.querySelector('.audits-pill').textContent, '4');
   // Off from the list: the rule leaves, the check is written off, the toast offers Undo.
-  const altRule = [...container.querySelectorAll('.audits-rule')].find((rule) => rule.querySelector('.audits-title').textContent === 'Missing alt text');
+  const altRule = [...container.querySelectorAll('.audits-rule')].find((rule) => rule.querySelector('.audits-title').textContent === 'Missing or extra h1');
   const altMenu = altRule.querySelector('.audits-row .more-menu-button');
   assert.ok(altMenu.parentElement.classList.contains('audits-rule-more-quiet'), 'a rule with only Turn off shows its ⋯ on hover and focus');
   // With motion allowed (the DOM helper reports reduced motion), the row plays its leaving animation before the write.
@@ -318,17 +319,17 @@ test('the panel: a row’s switch turns its check back on; a rule’s ⋯ turns 
   assert.equal(altRule.getAttribute('aria-hidden'), 'true', 'and is out of the accessibility tree while it goes');
   await leave(writes, 2);
   assert.equal(writes.length, 2);
-  assert.deepEqual(audits.parseAuditIgnoresSource(writes[1]).checks['img-alt'], { enabled: false, priority: undefined });
-  assert.equal(ruleTitles(container).includes('Missing alt text'), false, 'gone from the list');
+  assert.deepEqual(audits.parseAuditIgnoresSource(writes[1]).checks['h1-count'], { enabled: false, priority: undefined });
+  assert.equal(ruleTitles(container).includes('Missing or extra h1'), false, 'gone from the list');
   assert.equal(container.querySelector('.audits-pill').textContent, '2', 'and from the header count');
-  assert.deepEqual(offNames(container), ['Missing alt text'], 'and waiting in the group');
+  assert.deepEqual(offNames(container), ['Missing or extra h1'], 'and waiting in the group');
   assert.ok(toasts.messages().includes('Audit turned off'));
   const undo = [...document.querySelectorAll('.toast-log-item button')].filter((button) => button.textContent === 'Undo').at(-1);
   await act(async () => undo.click());
   await settle();
   assert.equal(writes.length, 3);
-  assert.equal(audits.parseAuditIgnoresSource(writes[2]).checks['img-alt'], undefined, 'Undo turns it back on');
-  assert.ok(ruleTitles(container).includes('Missing alt text'));
+  assert.equal(audits.parseAuditIgnoresSource(writes[2]).checks['h1-count'], undefined, 'Undo turns it back on');
+  assert.ok(ruleTitles(container).includes('Missing or extra h1'));
   toasts.uninstall();
   await act(async () => root.unmount());
 });
@@ -358,13 +359,13 @@ test('the panel: retired custom audits are said once, never listed, and kept byt
   );
   await act(async () => header.click());
   // A save (a check turned off) writes the retired field back exactly as it was read.
-  const altRule = [...container.querySelectorAll('.audits-rule')].find((rule) => rule.querySelector('.audits-title').textContent === 'Missing alt text');
+  const altRule = [...container.querySelectorAll('.audits-rule')].find((rule) => rule.querySelector('.audits-title').textContent === 'Missing or extra h1');
   await act(async () => altRule.querySelector('.audits-row .more-menu-button').click());
   await act(async () => [...document.querySelectorAll('[role="menuitem"]')].find((row) => row.textContent === 'Turn off').click());
   await leave(writes, 1);
   const written = JSON.parse(writes[0]);
   assert.deepEqual(written.customAudits, RETIRED, 'the file keeps what an older Stacki wrote');
-  assert.deepEqual(written.checks, { 'img-alt': { enabled: false } });
+  assert.deepEqual(written.checks, { 'h1-count': { enabled: false } });
   // Opened again in the same session: not said again.
   await act(async () => root.unmount());
   const again = await mount(retired);

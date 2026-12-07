@@ -10,7 +10,6 @@ import {
   image as centralImage,
   input as centralInput,
   link as centralLink,
-  move as centralMove,
   number as centralNumber,
   placeholder as centralPlaceholder,
   ruler as centralRuler,
@@ -25,12 +24,9 @@ import type { AuditCheckId } from '../../../shared/page/auditFindings';
 import type { LintAuditIcon } from '../../../shared/properties/lintAudits/lintAuditsTypes';
 import type { IconProps } from '../../ui/IconBase';
 import {
-  ArrowDownIcon,
   BracesIcon,
-  CanvasIcon,
   ClockIcon,
   DropletIcon,
-  ExternalIcon,
   FileIcon,
   HideIcon,
   LayersIcon,
@@ -72,8 +68,6 @@ export const RulerIcon: Icon = centralIcon(centralRuler);
 
 export const GaugeIcon: Icon = centralIcon(centralGauge);
 
-export const ShiftIcon: Icon = centralIcon(centralMove);
-
 export const BlockIcon: Icon = centralIcon(centralBlock);
 
 /** Go to the element: a crosshair. */
@@ -81,62 +75,29 @@ export const CrosshairIcon: Icon = centralIcon(centralTarget);
 
 /** Every rule's icon. Total over AUDIT_CHECK_IDS, so a new rule needs one. */
 export const AUDIT_ICONS: Readonly<Record<AuditCheckId, Icon>> = {
-  'img-alt': ImageIcon,
   'img-decorative': ImageIcon,
-  'img-dimensions': ImageIcon,
-  'img-large': ImageIcon,
-  'link-name': LinkIcon,
-  'link-text': LinkIcon,
   'link-noopener': LinkIcon,
   'link-broken': UnlinkIcon,
-  'button-name': AccessibilityIcon,
-  'svg-button-label': AccessibilityIcon,
-  'aria-role': AccessibilityIcon,
-  'aria-hidden-focusable': AccessibilityIcon,
-  'tabindex-positive': AccessibilityIcon,
-  'control-label': FormIcon,
-  'heading-order': HeadingIcon,
   'h1-count': HeadingIcon,
-  'html-lang': GlobeIcon,
   'duplicate-id': HashIcon,
-  contrast: ContrastIcon,
   'video-autoplay': PreviewIcon,
-  'iframe-title': CanvasIcon,
-  'title-missing': TextIcon,
   'title-duplicate': TextIcon,
-  'description-missing': TextIcon,
   'description-duplicate': TextIcon,
   'description-short': TextIcon,
   'description-long': TextIcon,
   canonical: TagIcon,
   'social-tags': TagIcon,
-  noindex: HideIcon,
   // The same icons as the Robots.txt and Sitemap rows in Settings, where these findings are fixed.
   sitemap: SitemapIcon,
   robots: RobotsIcon,
   'structured-data': BracesIcon,
-  'placeholder-text': PlaceholderIcon,
-  'placeholder-image': PlaceholderIcon,
   'launch-favicon': StarIcon,
   'launch-404': FileIcon,
   'launch-social-image': ImageIcon,
   'launch-analytics': ChartIcon,
-  'token-color': DropletIcon,
-  'token-value': VariableIcon,
-  'token-unit': RulerIcon,
   'style-global': LayersIcon,
   'style-layer': LayersIcon,
-  'perf-lcp': GaugeIcon,
-  'perf-cls': ShiftIcon,
-  'perf-tbt': ClockIcon,
-  'perf-weight': ArrowDownIcon,
-  'perf-blocking': BlockIcon,
-  'perf-image-size': ImageIcon,
-  'perf-image-format': ImageIcon,
   'perf-lazy': ImageIcon,
-  'perf-fetchpriority': ImageIcon,
-  'perf-font-display': TextIcon,
-  'perf-third-party': ExternalIcon,
 };
 
 /**

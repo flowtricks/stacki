@@ -111,35 +111,6 @@ function duplicates(pages: readonly SitePage[], field: 'title' | 'description'):
   return found;
 }
 
-/** Routes a project marks noindex on purpose: the string literals of an exported `NOINDEX_ROUTES`-style array. */
-export function noindexRoutesIn(source: string): readonly string[] {
-  assert(source.length <= AUDIT_LIMITS.renderedHtmlCharsMax, 'noindexRoutesIn: a constants file is bounded');
-  const match = /export\s+const\s+\w*NO_?INDEX\w*\s*(?::[^=]+)?=\s*\[([^\]]*)\]/i.exec(source);
-  if (match === null) {
-    return [];
-  }
-  const routes = [...(match[1] ?? '').matchAll(/['"`]([^'"`]+)['"`]/g)].map((entry) => entry[1] ?? '').filter((route) => route.startsWith('/'));
-  assert(
-    routes.every((route) => route.length > 0),
-    'noindexRoutesIn: every route is a path',
-  );
-  return routes;
-}
-
-/** A string constant a project exports (`export const SITE_TITLE = '…'`), or undefined. */
-export function exportedString(source: string, names: readonly string[]): { readonly name: string; readonly value: string } | undefined {
-  assert(names.length > 0, 'exportedString: asks for at least one name');
-  for (const name of names) {
-    assert(/^[A-Z_][A-Z0-9_]*$/.test(name), 'exportedString: asks for a constant name');
-    const match = new RegExp(`export\\s+const\\s+${name}\\s*(?::\\s*string\\s*)?=\\s*(['"\`])((?:(?!\\1)[^\\\\]|\\\\.)*)\\1`).exec(source);
-    const value = match?.[2];
-    if (value !== undefined && !value.includes('${')) {
-      return { name, value };
-    }
-  }
-  return undefined;
-}
-
 /** Integrations in an Astro config's text that make a sitemap, or a robots.txt. */
 export function configMakes(text: string, file: 'sitemap' | 'robots'): boolean {
   assert(text.length <= AUDIT_LIMITS.renderedHtmlCharsMax, 'configMakes: a config is bounded');

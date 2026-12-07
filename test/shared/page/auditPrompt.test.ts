@@ -21,13 +21,13 @@ const finding = (over: Pick<AuditFinding, 'check' | 'file'> & Partial<Pick<Audit
   });
 
 test('one finding: its title, where, why and reference, and the project rules', () => {
-  const task = auditPrompt([finding({ check: 'img-alt', file: 'src/pages/index.astro' })], 'acme');
-  assert.equal(task.title, 'Fix: Missing alt text');
+  const task = auditPrompt([finding({ check: 'link-broken', file: 'src/pages/index.astro' })], 'acme');
+  assert.equal(task.title, 'Fix: Broken link');
   assert.match(task.prompt, /Astro project "acme"/);
   assert.match(task.prompt, /## src\/pages\/index\.astro\n/);
-  assert.match(task.prompt, /1\. Missing alt text — src="\/a\.png"/);
+  assert.match(task.prompt, /1\. Broken link — src="\/a\.png"/);
   assert.match(task.prompt, /Where: <img> on line 12, element path 0\.2/);
-  assert.match(task.prompt, /Reference: WCAG 2\.2 SC 1\.1\.1/);
+  assert.match(task.prompt, /Reference: Broken internal links waste crawl budget/);
   for (const rule of STACKI_PROJECT_RULES) {
     assert.ok(task.prompt.includes(rule), rule);
   }
@@ -39,8 +39,8 @@ test('one finding: its title, where, why and reference, and the project rules', 
 test('several files: one section each, components say a fix changes every use', () => {
   const task = auditPrompt(
     [
-      finding({ check: 'link-name', file: 'src/pages/b.astro' }),
-      finding({ check: 'contrast', file: 'src/components/Card.astro', fileKind: 'component', source: 'rendered' }),
+      finding({ check: 'link-noopener', file: 'src/pages/b.astro' }),
+      finding({ check: 'duplicate-id', file: 'src/components/Card.astro', fileKind: 'component', source: 'rendered' }),
     ],
     'acme',
   );
@@ -52,7 +52,7 @@ test('several files: one section each, components say a fix changes every use', 
 
 test('hand-offs are bounded and split into parts', () => {
   assert.throws(() => auditPrompt([], 'acme'), /at least one/);
-  const many = Array.from({ length: AUDIT_PROMPT_FINDINGS_MAX * 2 + 1 }, (_, index) => finding({ check: 'img-alt', file: `src/pages/p${index}.astro` }));
+  const many = Array.from({ length: AUDIT_PROMPT_FINDINGS_MAX * 2 + 1 }, (_, index) => finding({ check: 'link-broken', file: `src/pages/p${index}.astro` }));
   assert.throws(() => auditPrompt(many, 'acme'), /bounded/);
   const parts = promptBatches(many);
   assert.deepEqual(
@@ -62,16 +62,16 @@ test('hand-offs are bounded and split into parts', () => {
 });
 
 test('findings group by priority, order by file and path, and dedupe preferring static', () => {
-  const high = finding({ check: 'img-alt', file: 'src/pages/b.astro' });
-  const low = finding({ check: 'link-text', file: 'src/pages/a.astro' });
+  const high = finding({ check: 'link-broken', file: 'src/pages/b.astro' });
+  const low = finding({ check: 'img-decorative', file: 'src/pages/a.astro' });
   const groups = groupedFindings([low, high]);
   assert.deepEqual([...groups.keys()], ['high', 'medium', 'low']);
   assert.deepEqual(groups.get('high'), [high]);
   assert.deepEqual(groups.get('low'), [low]);
-  const rendered = finding({ check: 'img-alt', file: 'src/pages/b.astro', source: 'rendered' });
+  const rendered = finding({ check: 'link-broken', file: 'src/pages/b.astro', source: 'rendered' });
   assert.equal(rendered.id, high.id);
   assert.deepEqual(uniqueFindings([rendered, high]), [high]);
   assert.deepEqual(safeFixes([high]), []);
   assert.equal(findingId({ check: 'robots', file: 'public/robots.txt', element: undefined, detail: 'x' }), 'robots|public/robots.txt|-|x');
-  assert.equal(finding({ check: 'img-alt', file: 'f', detail: 'x'.repeat(500) }).detail.length, 240);
+  assert.equal(finding({ check: 'link-broken', file: 'f', detail: 'x'.repeat(500) }).detail.length, 240);
 });

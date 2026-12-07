@@ -24,7 +24,7 @@ esbuild.buildSync({
   stdin: {
     contents: [
       "export { offsetOfPlace, markupPlace, frontmatterBody, pageOfAddress, routeOfAddress } from './src/features/audits/lint/lintPlaces';",
-      "export { placeAtOffset } from './src/features/audits/tokenActions';",
+      "export { placeAtOffset } from './src/features/audits/codeTarget';",
       "export { openCodeView, codeViewPlace } from './src/ui/codeIndentView';",
       "export { codeLineClassifier } from './src/ui/codeLineRoles';",
     ].join('\n'),

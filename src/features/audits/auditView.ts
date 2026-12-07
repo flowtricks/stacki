@@ -17,7 +17,7 @@ import {
 } from '../../../shared/page/auditFindings';
 import { planFixes, type FixPlan } from './fixPlan';
 
-export const AUDIT_FILTERS = ['all', 'accessibility', 'seo', 'content', 'tokens', 'performance'] as const;
+export const AUDIT_FILTERS = ['all', 'accessibility', 'seo', 'tokens', 'performance'] as const;
 export type BuiltinAuditFilter = (typeof AUDIT_FILTERS)[number];
 /** A category beyond the built-in ones, named by the project's lint audits: `category:@lint-code` (lint/lintView.ts). */
 export type ToolCategoryFilter = `category:${string}`;
@@ -80,11 +80,10 @@ export function auditView(input: AuditViewInput): AuditView {
     all: open.length,
     accessibility: count('accessibility'),
     seo: count('seo'),
-    content: count('content'),
     tokens: count('tokens'),
     performance: count('performance'),
   };
-  assert(counts.accessibility + counts.seo + counts.content + counts.tokens + counts.performance === counts.all, 'auditView: every finding is in one category');
+  assert(counts.accessibility + counts.seo + counts.tokens + counts.performance === counts.all, 'auditView: every finding is in one category');
   const priorities = { high: 0, medium: 0, low: 0 };
   for (const finding of open) {
     priorities[findingPriority(finding)] += 1;

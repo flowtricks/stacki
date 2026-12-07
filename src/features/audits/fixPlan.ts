@@ -64,16 +64,13 @@ function describeFix(finding: AuditFinding, fix: AuditFix): FixDescription {
     element: finding.element,
     label: fix.label,
     labelRef: fix.labelRef,
-    change: changeLine(finding, fix),
+    change: changeLine(fix),
     finding,
   };
 }
 
-/** A raw value reads `padding: 0.9375rem` → `var(--space-m)`; markup shows only the part that differs. */
-export function changeLine(finding: Pick<AuditFinding, 'css'>, fix: Pick<AuditFix, 'label' | 'before' | 'after'>): FixDescription['change'] {
-  if (finding.css !== undefined) {
-    return { before: clip(`${finding.css.property}: ${finding.css.value}`), after: clip(fix.label.replace(/^Use /, '')) };
-  }
+/** What a fix changes: only the part of the markup that differs. */
+export function changeLine(fix: Pick<AuditFix, 'before' | 'after'>): FixDescription['change'] {
   return differing(fix.before, fix.after);
 }
 

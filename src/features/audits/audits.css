@@ -2,7 +2,6 @@
    padding, the full-width hover fill, nothing else. Severity is the tint of a
    rule's icon; actions appear on an occurrence's hover and take no width at
    rest. Fills, never borders. */
-
 .audits-panel {
   --audits-high: #ff6b6b;
   --audits-medium: #e8b45a;
@@ -229,8 +228,7 @@
   outline-offset: -2px;
 }
 /* A click focuses a row or button without a ring; the keyboard still gets one (above). */
-.audits-panel :focus:not(:focus-visible),
-.audits-review :focus:not(:focus-visible) {
+.audits-panel :focus:not(:focus-visible) {
   outline: none;
   box-shadow: none;
 }
@@ -532,6 +530,13 @@
   flex-direction: column;
   gap: 4px;
 }
+/* One muted line above the Stacki tab's sections: where the checks a code tool runs are now. */
+.audits-settings-moved {
+  margin: 0 0 6px;
+  color: var(--text-dim);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
 .audits-settings-section {
   padding: 4px 10px;
   border-radius: 8px;
@@ -582,14 +587,6 @@
   grid-template-columns: 16px minmax(0, 1fr) auto;
   padding: 5px 0;
 }
-.audits-settings .audits-settings-plain {
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-.audits-settings-description {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .audits-settings-priority {
   margin-inline-start: 6px;
   padding: 0 5px;
@@ -603,104 +600,7 @@
   align-items: center;
   gap: 4px;
 }
-.audits-settings-subpanel {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 12px;
-}
-.audits-settings-subpanel h5 {
-  margin: 4px 0 0;
-  color: var(--text-dim);
-  font-size: 11px;
-  font-weight: 600;
-}
-/* A list as tags: each item is a filled chip, all on one gap, wrapping; the add field follows on the same gap. The fill is a
-   step above the card's (--bg-input) so a chip reads on it; the remove × takes its width at rest and shows on hover and focus. */
-.audits-chips {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-.audits-chip-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  min-height: 24px;
-  padding: 0 2px 0 8px;
-  border-radius: 6px;
-  background: var(--bg-active);
-  color: var(--text);
-  font-size: 12px;
-}
-.audits-chip-item:not(:has(.audits-chip-remove)) {
-  padding-inline-end: 8px;
-}
-.audits-chip-remove {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  min-height: 0;
-  padding: 0;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--text-dim);
-  opacity: 0;
-}
-.audits-chip-item:hover .audits-chip-remove,
-.audits-chip-remove:focus-visible {
-  opacity: 1;
-}
-.audits-chip-remove:hover:not(:disabled) {
-  background: var(--bg-hover);
-  color: var(--text);
-}
-.audits-chip-remove:focus-visible,
-.audits-chip-input:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-.audits-chip-input {
-  flex: 1 1 100%;
-  min-width: 0;
-  height: 28px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: 6px;
-  background: var(--bg);
-  color: var(--text);
-  font-size: 12px;
-}
 
-/* The review window for raw CSS values: a toolbar, then a table whose columns line up on every row. */
-.audits-review .dockable-window-body {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-.audits-review-title {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 600;
-}
-.audits-review-filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 12px;
-}
-.audits-review-filters .audits-review-filter {
-  flex: 0 0 auto;
-  width: auto;
-  min-width: 0;
-}
 .audits-pill-toggle {
   display: inline-flex;
   flex: none;
@@ -737,130 +637,12 @@
 .audits-ready .audits-apply {
   flex: none;
 }
-.audits-review-confirm {
-  margin: 0 12px 8px;
-}
-.audits-review-body {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  scrollbar-gutter: stable;
-  padding: 0 8px 12px;
-}
-/* Selector | Declaration | Suggestion | Line | Actions. Every cell clips its own content. */
-.audits-review-row {
-  display: grid;
-  grid-template-columns: minmax(80px, 1fr) minmax(180px, 1.3fr) minmax(110px, 0.9fr) 40px 52px;
-  align-items: center;
-  gap: 10px;
-  min-height: 28px;
-  padding: 2px 8px;
-  border-radius: 6px;
-  font-size: 11.5px;
-}
-.audits-review-row:hover:not(.audits-review-columns) {
-  background: var(--bg-hover);
-}
-.audits-review-row.nested {
-  opacity: 0.85;
-}
-.audits-review-row.nested .audits-review-selector {
-  padding-inline-start: 14px;
-}
-.audits-review-columns {
-  position: sticky;
-  z-index: 1;
-  top: 0;
-  min-height: 24px;
-  background: var(--bg-panel, var(--bg));
-  color: var(--text-dim);
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-.audits-review-cell {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-}
-.audits-review-selector > *,
 .audits-muted-text {
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .audits-muted-text {
   color: var(--text-dim);
-}
-.audits-review-value {
-  padding: 0 3px;
-  border-radius: 3px;
-  background: var(--bg-input);
-}
-.audits-uses {
-  flex: none;
-  height: 16px;
-  padding: 0 5px;
-  border-radius: 8px;
-  background: var(--bg-input);
-  color: var(--text-dim);
-  font-size: 10px;
-}
-.audits-review-suggestion {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.audits-review-choice {
-  width: auto;
-  max-width: 100%;
-}
-.audits-review-line {
-  justify-content: flex-end;
-  color: var(--text-dim);
-  font-variant-numeric: tabular-nums;
-}
-.audits-review-actions {
-  justify-content: flex-end;
-  visibility: hidden;
-}
-.audits-review-row:hover .audits-review-actions,
-.audits-review-row:focus-within .audits-review-actions {
-  visibility: visible;
-}
-.audits-review-file {
-  margin-top: 6px;
-}
-.audits-review-file-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-  height: 28px;
-  padding: 0 8px;
-  border-radius: 6px;
-  background: var(--bg-input);
-  color: var(--text-dim);
-  font-size: 11.5px;
-  text-align: start;
-}
-.audits-review-path {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--text);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.audits-swatch {
-  display: inline-block;
-  flex: none;
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 12%);
 }
 
 .audits-measure-line {
@@ -886,9 +668,8 @@
   font-size: 11px;
 }
 
-/* A rule's or a file's title keeps its whole width while the row has room: the breakdown beside it (muted
-   detail, a zero basis below) is cut first, then the title ends in an ellipsis, so the count and the menu
-   are never pushed past the row's edge. The full text is the title's tooltip. */
+/* A rule's or a file's title keeps its whole width while the row has room, then ends in an ellipsis, so the
+   count and the menu are never pushed past the row's edge. The full text is the title's tooltip. */
 .list-item.audits-row:not(.audits-occurrence-row) > .label.audits-title {
   flex: 0 1 auto;
   min-width: 0;
@@ -896,38 +677,9 @@
 .audits-group-row > .label.audits-title {
   flex: 1 1 auto;
 }
-/* The breakdown is the row's secondary text: it takes only the room the title and the count leave (a zero
-   basis), and is the first thing cut, with an ellipsis, so the title and the count stay whole. */
-.audits-rule > .audits-row .audits-breakdown {
-  flex: 1 1 0;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--text-faint);
-  font-size: 11px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.audits-rule > .audits-row .audits-review-button {
-  flex: none;
-  align-self: center;
-  height: 24px;
-  min-height: 0;
-  padding: 0 10px;
-  border-radius: 6px;
-  background: var(--bg-input);
-  color: var(--text);
-  font-size: 11.5px;
-  line-height: 24px;
-}
-.audits-rule > .audits-row .audits-review-button:hover {
-  background: var(--bg-hover);
-}
-/* A rule's count sits at the row's right whether or not a breakdown or Review precedes it. */
+/* A rule's count sits at the row's right. */
 .audits-rule > .audits-row .audits-count {
   margin-inline-start: auto;
-}
-.audits-review-columns span:nth-child(4) {
-  text-align: end;
 }
 
 /* The Speed card: measuring, measured and failed, on one calm fill. */
@@ -1182,34 +934,6 @@
   min-height: 28px;
   padding-top: 3px;
   padding-bottom: 3px;
-}
-
-/* A raw value edited in place: the pill at rest, the Style panel's value input while editing. */
-.audits-review-value-button {
-  min-width: 0;
-  padding: 0;
-  background: none;
-  color: inherit;
-  text-align: start;
-}
-.audits-review-value-button:hover:not(:disabled) .audits-review-value {
-  background: var(--bg-hover);
-}
-.audits-review-edit {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex: 1;
-  min-width: 80px;
-}
-.audits-review-edit .embed-editor_varconnect {
-  flex: 1;
-  min-width: 0;
-}
-/* A refused value takes the error look (a fill, never a border); the reason arrives once as a toast. */
-.audits-review-edit.is-refused {
-  background: color-mix(in srgb, var(--red) 18%, transparent);
-  border-radius: var(--radius);
 }
 
 /* The Ignored view: entries grouped by file, each row a name, its reason and Unignore. */

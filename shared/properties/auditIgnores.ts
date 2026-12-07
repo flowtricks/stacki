@@ -1,16 +1,19 @@
 // `.stacki/audits.json`: how a project audits itself. It is tracked, so the
 // whole team shares one list of ignored findings (each with the note someone
-// left, when they left one) and one configuration of the checks: which run and how loud, the
-// design-token rules, and the placeholder phrases.
+// left, when they left one) and one configuration of the checks: which run and how loud.
 //
 //   {
 //     "version": 2,
-//     "ignored": [{ "id": "img-alt|src/pages/index.astro|0.3|src=\"/a.png\"", "reason": "Decorative hero" }, { "id": "…" }],
+//     "ignored": [{ "id": "duplicate-id|src/pages/index.astro|0.3|id=\"hero\"", "reason": "Two heroes on purpose" }, { "id": "…" }],
 //     "ignoredPages": [{ "file": "src/pages/legal.astro", "reason": "Copy comes from the lawyers" }],
-//     "checks": { "token-value": { "enabled": false }, "token-color": { "priority": "high" } },
-//     "tokens": { "properties": ["border-radius", "gap"], "colors": true, "px": true, "remOutsideVariables": true, "sizes": true, "allowed": ["1px", "100%"], "allowedUnits": ["em"] },
-//     "placeholders": ["lorem ipsum", "button text"],
+//     "checks": { "style-layer": { "enabled": false }, "link-broken": { "priority": "high" } },
 //   }
+//
+// `tokens` (the design-token rules) and `placeholders` (the placeholder phrases) are retired: the checks that read them
+// moved to the project's own Stylelint and ESLint (docs/lint-audits.md, "Built-in checks that moved"). A file that still
+// holds them reads as before, nothing reads them, and every save writes them back exactly as written, so nothing a team
+// wrote is lost; unlike custom audits they are left without a word, since the recommended audits replace them whole.
+// Their entries under `checks` and `ignored` (a `token-value` switch, an ignored `img-alt` finding) are kept the same way.
 //
 // `customAudits` is retired: an older Stacki let a project write its own regular-expression audits there, and the
 // project's own ESLint, Stylelint and Lighthouse CI audits replace them (docs/lint-audits.md). A file that still holds the
@@ -44,8 +47,6 @@ export const AUDIT_IGNORE_LIMITS = {
   idCharsMax: 1_024,
   reasonCharsMax: 500,
   checksMax: 100,
-  listItemsMax: 200,
-  listItemCharsMax: 120,
 } as const satisfies Record<string, number>;
 
 export interface AuditIgnore {
@@ -70,79 +71,6 @@ export interface AuditCheckSetting {
   readonly priority: AuditSettingPriority | undefined;
 }
 
-/** The design-token linter's rules. */
-export interface AuditTokenSettings {
-  /** Properties whose values must come from variables; `padding*` matches every padding longhand. */
-  readonly properties: readonly string[];
-  /** Raw hex, rgb() and hsl() colours are flagged. */
-  readonly colors: boolean;
-  /** Any px value outside a variable definition is flagged. */
-  readonly px: boolean;
-  /** Any rem value outside a variable definition is flagged. */
-  readonly remOutsideVariables: boolean;
-  /**
-   * Raw widths and heights (width, height, inline-size, block-size and their min and max; shared/page/auditTokens.ts
-   * SIZE_PROPERTIES) are flagged. Off by default and when absent from the file: a component's own size is not a token.
-   */
-  readonly sizes: boolean;
-  /** Raw values that are fine as written, compared lower-cased: `0`, `auto`, `1px`, `100%`. */
-  readonly allowed: readonly string[];
-  /**
-   * Units whose raw values are fine as written on every property (`padding-inline-end: 3em`), from AUDIT_ALLOWABLE_UNITS.
-   * Absent in the file reads as the default, `["em"]`: em follows the font size, so it is fine without a variable unless the
-   * project turns Flag em on, which writes the list explicitly (an empty list flags every unit).
-   */
-  readonly allowedUnits: readonly AuditAllowableUnit[];
-}
-
-/**
- * The units a project may allow as written. px and rem are not here: they are the units the design tokens are written in,
- * and each already has its own switch (`px`, `remOutsideVariables`), so allowing them here would contradict those.
- */
-export const AUDIT_ALLOWABLE_UNITS = ['em', '%', 'vw', 'vh', 'vmin', 'vmax', 'svh', 'dvh', 'lvh', 'ch', 'ex', 'cqw', 'cqh', 'pt'] as const;
-export type AuditAllowableUnit = (typeof AUDIT_ALLOWABLE_UNITS)[number];
-
-/** The units Settings and the panel switch together: one switch for em, one for %, one for every viewport unit, one for ch and ex. */
-export const AUDIT_UNIT_GROUPS = {
-  em: ['em'],
-  percent: ['%'],
-  viewport: ['vw', 'vh', 'vmin', 'vmax', 'svh', 'dvh', 'lvh'],
-  character: ['ch', 'ex'],
-} as const satisfies Record<string, readonly AuditAllowableUnit[]>;
-export type AuditUnitGroup = keyof typeof AUDIT_UNIT_GROUPS;
-export const AUDIT_UNIT_GROUP_IDS = ['em', 'percent', 'viewport', 'character'] as const satisfies readonly AuditUnitGroup[];
-
-/** The unit of a raw number token (`3em` → `em`, `-50%` → `%`), lower-cased; empty for a unitless number. */
-export function tokenUnit(token: string): string {
-  const unit = token.replace(/^-?(?:\d+\.?\d*|\.\d+)/, '').toLowerCase();
-  assert(unit.length < token.length || token.length === 0, 'tokenUnit: a token starts with its number');
-  return unit;
-}
-
-/** The unit group a raw token's unit belongs to, when it is one Settings can allow. */
-export function unitGroupOf(token: string): AuditUnitGroup | undefined {
-  const unit = tokenUnit(token);
-  return AUDIT_UNIT_GROUP_IDS.find((group) => AUDIT_UNIT_GROUPS[group].some((member) => member === unit));
-}
-
-/** Whether every unit in `group` is allowed as written. */
-export function unitGroupAllowed(settings: Pick<AuditTokenSettings, 'allowedUnits'>, group: AuditUnitGroup): boolean {
-  const members: readonly AuditAllowableUnit[] = AUDIT_UNIT_GROUPS[group];
-  assert(members.length > 0, 'unitGroupAllowed: a group has units');
-  return members.every((unit) => settings.allowedUnits.includes(unit));
-}
-
-/** The token rules with `group`'s units allowed as written (`allowed`) or flagged again; other units are kept as they were. */
-export function withUnitGroup(settings: AuditTokenSettings, group: AuditUnitGroup, allowed: 'allowed' | 'flagged'): AuditTokenSettings {
-  const members: readonly AuditAllowableUnit[] = AUDIT_UNIT_GROUPS[group];
-  const others = settings.allowedUnits.filter((unit) => !members.includes(unit));
-  const next = allowed === 'allowed' ? [...others, ...members] : others;
-  // Kept in the list's own order, so the file does not change when the same switches are set in another order.
-  const allowedUnits = AUDIT_ALLOWABLE_UNITS.filter((unit) => next.includes(unit));
-  assert(allowedUnits.length <= AUDIT_ALLOWABLE_UNITS.length, 'withUnitGroup: bounded by the known units');
-  return { ...settings, allowedUnits };
-}
-
 export interface AuditFile {
   readonly version: 2;
   /** Unique by id, in the order they were added. */
@@ -151,9 +79,10 @@ export interface AuditFile {
   readonly ignoredPages: readonly AuditIgnoredPage[];
   /** Overrides by check id; a check not named keeps its defaults. */
   readonly checks: Readonly<Record<string, AuditCheckSetting>>;
-  readonly tokens: AuditTokenSettings;
-  /** Phrases that mark copy as placeholder: one word must be the whole text, several may be part of it. */
-  readonly placeholders: readonly string[];
+  /** The retired `tokens` field exactly as the file holds it (any JSON value); absent when the file has none. Never read for meaning. */
+  readonly retiredTokens?: unknown;
+  /** The retired `placeholders` field exactly as the file holds it (any JSON value); absent when the file has none. Never read for meaning. */
+  readonly retiredPlaceholders?: unknown;
   /**
    * The retired `customAudits` field exactly as the file holds it (any JSON value); absent when the file has none.
    * Never read for meaning: it is only written back, so a save never drops what an older Stacki wrote.
@@ -164,47 +93,11 @@ export interface AuditFile {
 /** Kept for callers that only read and write ignores. */
 export type AuditIgnores = AuditFile;
 
-export const DEFAULT_TOKEN_SETTINGS: AuditTokenSettings = {
-  properties: ['border-radius', 'gap', 'row-gap', 'column-gap', 'font-size', 'line-height', 'letter-spacing', 'padding*', 'margin*', 'width', 'max-width'],
-  colors: true,
-  px: true,
-  remOutsideVariables: false,
-  sizes: false,
-  allowed: ['0', 'auto', 'inherit', 'initial', 'unset', 'currentcolor', 'transparent', 'none', 'normal', '100%'],
-  // The em unit is relative to the font size by design (Lumos pads with it), so it is fine as written unless the project says otherwise.
-  allowedUnits: ['em'],
-};
-
-export const DEFAULT_PLACEHOLDERS: readonly string[] = [
-  'lorem',
-  'lorem ipsum',
-  'ipsum dolor',
-  'dolor sit amet',
-  'button text',
-  'heading',
-  'subheading',
-  'text alongside',
-  'your text here',
-  'sample text',
-  'body text',
-  'link text',
-  'title goes here',
-  'placeholder',
-  'example',
-  'example text',
-  'heading text',
-  'paragraph text',
-  'add your text',
-  'text goes here',
-];
-
 export const EMPTY_AUDIT_IGNORES: AuditFile = {
   version: 2,
   ignored: [],
   ignoredPages: [],
   checks: {},
-  tokens: DEFAULT_TOKEN_SETTINGS,
-  placeholders: DEFAULT_PLACEHOLDERS,
 };
 
 /** Whether the file still holds retired custom audits worth a word to the person: the field, and not an empty list. */
@@ -219,7 +112,6 @@ export function hasRetiredCustomAudits(file: Pick<AuditFile, 'retiredCustomAudit
 }
 
 const TOP_FIELDS = ['version', 'ignored', 'ignoredPages', 'checks', 'tokens', 'placeholders', 'customAudits'] as const;
-const TOKEN_FIELDS = ['properties', 'colors', 'px', 'remOutsideVariables', 'sizes', 'allowed', 'allowedUnits'] as const;
 
 /** The file's value, or a throw naming the first field that is wrong. */
 export function parseAuditIgnores(input: unknown): AuditFile {
@@ -259,8 +151,9 @@ export function parseAuditIgnores(input: unknown): AuditFile {
     ignored,
     ignoredPages: parseIgnoredPages(value['ignoredPages']),
     checks: value['checks'] === undefined ? {} : parseChecks(value['checks']),
-    tokens: value['tokens'] === undefined ? DEFAULT_TOKEN_SETTINGS : parseTokens(value['tokens']),
-    placeholders: value['placeholders'] === undefined ? DEFAULT_PLACEHOLDERS : parseList(value['placeholders'], 'Audit settings.placeholders'),
+    // Retired, kept as written and never judged: a hand-edited slip in a field nothing reads must not break the file.
+    ...(value['tokens'] === undefined ? {} : { retiredTokens: value['tokens'] }),
+    ...(value['placeholders'] === undefined ? {} : { retiredPlaceholders: value['placeholders'] }),
     ...(value['customAudits'] === undefined ? {} : { retiredCustomAudits: value['customAudits'] }),
   };
 }
@@ -376,66 +269,6 @@ function parseChecks(input: unknown): Readonly<Record<string, AuditCheckSetting>
   return checks;
 }
 
-function parseTokens(input: unknown): AuditTokenSettings {
-  const value = toRecord(input);
-  if (value === undefined) {
-    throw new Error('Audit settings.tokens: expected an object');
-  }
-  for (const key of Object.keys(value)) {
-    if (!TOKEN_FIELDS.some((field) => field === key)) {
-      throw new Error(`Audit settings.tokens: unknown field "${key}"`);
-    }
-  }
-  const flag = (key: 'colors' | 'px' | 'remOutsideVariables' | 'sizes'): boolean => {
-    const raw = value[key] ?? DEFAULT_TOKEN_SETTINGS[key];
-    if (typeof raw !== 'boolean') {
-      throw new Error(`Audit settings.tokens.${key}: expected a boolean`);
-    }
-    return raw;
-  };
-  return {
-    properties: value['properties'] === undefined ? DEFAULT_TOKEN_SETTINGS.properties : parseList(value['properties'], 'Audit settings.tokens.properties'),
-    colors: flag('colors'),
-    px: flag('px'),
-    remOutsideVariables: flag('remOutsideVariables'),
-    sizes: flag('sizes'),
-    allowed:
-      value['allowed'] === undefined
-        ? DEFAULT_TOKEN_SETTINGS.allowed
-        : parseList(value['allowed'], 'Audit settings.tokens.allowed').map((item) => item.toLowerCase()),
-    allowedUnits: value['allowedUnits'] === undefined ? DEFAULT_TOKEN_SETTINGS.allowedUnits : parseAllowedUnits(value['allowedUnits']),
-  };
-}
-
-// The allowed units: an array of strings like any list, read leniently past that. A unit Stacki does not know (a typo, or
-// px and rem, which have their own switches) is dropped rather than failing the whole file, so one hand-edited slip
-// never turns the audit off; case and repeats do not matter, and the result is in AUDIT_ALLOWABLE_UNITS order.
-function parseAllowedUnits(input: unknown): readonly AuditAllowableUnit[] {
-  const items = parseList(input, 'Audit settings.tokens.allowedUnits').map((item) => item.toLowerCase());
-  const units = AUDIT_ALLOWABLE_UNITS.filter((unit) => items.includes(unit));
-  assert(units.length <= items.length, 'parseAllowedUnits: never more units than were written');
-  return units;
-}
-
-function parseList(input: unknown, where: string): readonly string[] {
-  const list = toArray(input);
-  if (list === undefined) {
-    throw new Error(`${where}: expected an array`);
-  }
-  if (list.length > AUDIT_IGNORE_LIMITS.listItemsMax) {
-    throw new Error(`${where}: more than ${AUDIT_IGNORE_LIMITS.listItemsMax} items`);
-  }
-  return list.map((item, index) => {
-    if (typeof item !== 'string' || item.trim().length === 0) {
-      throw new Error(`${where}[${index}]: expected a non-empty string`);
-    }
-    if (item.length > AUDIT_IGNORE_LIMITS.listItemCharsMax) {
-      throw new Error(`${where}[${index}]: longer than ${AUDIT_IGNORE_LIMITS.listItemCharsMax} characters`);
-    }
-    return item.trim();
-  });
-}
-
 /** The file's text, or the defaults when there is none. A malformed file throws: it is never silently replaced. */
 export function parseAuditIgnoresSource(source: string | undefined): AuditFile {
   if (source === undefined) {
@@ -448,14 +281,13 @@ export function parseAuditIgnoresSource(source: string | undefined): AuditFile {
 /** The file's text: two-space JSON with a trailing newline. Settings at their defaults are left out, so the file says only what the project chose. */
 export function serializeAuditIgnores(value: AuditFile): string {
   assert(value.ignored.length <= AUDIT_IGNORE_LIMITS.entriesMax, 'serializeAuditIgnores: the list is bounded');
-  const same = (left: unknown, right: unknown): boolean => JSON.stringify(left) === JSON.stringify(right);
   const body = {
     version: 2,
     ignored: value.ignored.map((entry) => ({ id: entry.id, ...reasonField(entry.reason) })),
     ...(value.ignoredPages.length === 0 ? {} : { ignoredPages: value.ignoredPages.map((page) => ({ file: page.file, ...reasonField(page.reason) })) }),
     ...(Object.keys(value.checks).length === 0 ? {} : { checks: serializedChecks(value.checks) }),
-    ...(same(value.tokens, DEFAULT_TOKEN_SETTINGS) ? {} : { tokens: serializedTokens(value.tokens) }),
-    ...(same(value.placeholders, DEFAULT_PLACEHOLDERS) ? {} : { placeholders: value.placeholders }),
+    ...(value.retiredTokens === undefined ? {} : { tokens: value.retiredTokens }),
+    ...(value.retiredPlaceholders === undefined ? {} : { placeholders: value.retiredPlaceholders }),
     ...(value.retiredCustomAudits === undefined ? {} : { customAudits: value.retiredCustomAudits }),
   };
   const text = `${JSON.stringify(body, undefined, 2)}\n`;
@@ -466,18 +298,6 @@ export function serializeAuditIgnores(value: AuditFile): string {
 /** The `reason` key, only when there is one: a plain ignore writes no field. */
 function reasonField(reason: string | undefined): { readonly reason?: string } {
   return reason === undefined ? {} : { reason };
-}
-
-// The token rules as written: `sizes` off and `allowedUnits` at its default are left out (both read back as their defaults), so
-// a project that changes neither writes a file an older Stacki, whose parser does not know the fields, still reads. Any other
-// list is written as it is, an empty one included: an absent field reads as the default (em allowed), so "flag every unit"
-// must be said.
-function serializedTokens(
-  tokens: AuditTokenSettings,
-): Omit<AuditTokenSettings, 'allowedUnits' | 'sizes'> & { readonly sizes?: true; readonly allowedUnits?: readonly AuditAllowableUnit[] } {
-  const { allowedUnits, sizes, ...rest } = tokens;
-  const atDefault = JSON.stringify(allowedUnits) === JSON.stringify(DEFAULT_TOKEN_SETTINGS.allowedUnits);
-  return { ...rest, ...(sizes ? { sizes: true } : {}), ...(atDefault ? {} : { allowedUnits }) };
 }
 
 function serializedChecks(checks: Readonly<Record<string, AuditCheckSetting>>): Record<string, { enabled?: boolean; priority?: AuditSettingPriority }> {
@@ -548,10 +368,4 @@ export function withCheckSetting(value: AuditFile, id: string, setting: AuditChe
   }
   assert(Object.keys(checks).length <= AUDIT_IGNORE_LIMITS.checksMax, 'withCheckSetting: bounded');
   return { ...value, checks };
-}
-
-/** Whether `property` is one the token rules cover: an exact name, or a `prefix*` pattern. */
-export function tokenProperty(settings: Pick<AuditTokenSettings, 'properties'>, property: string): boolean {
-  const name = property.toLowerCase();
-  return settings.properties.some((pattern) => (pattern.endsWith('*') ? name.startsWith(pattern.slice(0, -1)) : name === pattern.toLowerCase()));
 }

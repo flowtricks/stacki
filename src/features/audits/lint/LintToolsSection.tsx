@@ -65,6 +65,7 @@ export function LintToolsSection(props: {
           <span className="lint-empty-text">
             <span className="lint-empty-title">{translate('auditsUi.lint.empty.title')}</span>
             <span className="lint-empty-line">{translate('auditsUi.lint.empty.line')}</span>
+            <span className="lint-empty-line">{translate('auditsUi.lint.empty.moved')}</span>
           </span>
           <button type="button" className="primary lint-empty-button" onClick={() => setPicking(tools.map((entry) => entry.tool))}>
             {translate('auditsUi.lint.addRecommended')}

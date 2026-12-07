@@ -1,6 +1,5 @@
 // One audit run: read the files the scope names, gather the facts the checks
-// need (routes, public files and their sizes, image dimensions, site constants,
-// the Astro config), run the static checks on every file, the rendered checks
+// need (routes, public files and their sizes, the Astro config), run the static checks on every file, the rendered checks
 // on every page the dev server can render, and the site checks, then drop
 // duplicates and ignored findings. Every read goes through `AuditIO`, so a test
 // runs the same code on fixtures and the panel runs it on the project.
@@ -11,37 +10,17 @@
 import { assert } from '../../../shared/core/assert';
 import type { Result } from '../../../shared/core/result';
 import { AUDIT_LIMITS, uniqueFindings, type AuditFinding } from '../../../shared/page/auditFindings';
-import { auditRenderedPage, sameRoute, type RenderedElement, type RenderedLink, type RenderedOptions } from '../../../shared/page/auditRendered';
-import { copyHolding } from './copyHolding';
+import { auditRenderedPage, sameRoute, type RenderedElement, type RenderedLink } from '../../../shared/page/auditRendered';
 import { configuredFindings } from './configuredFindings';
 import { instanceLinkFindings, LINK_HOPS_MAX, type LinkFacts } from '../../../shared/page/auditLinks';
-import {
-  SITE_FILE_ENDPOINTS,
-  SITE_FILE_URLS,
-  auditSite,
-  configHasAnalytics,
-  configMakes,
-  exportedString,
-  noindexRoutesIn,
-  type SitePage,
-} from '../../../shared/page/auditSite';
-import { lintCss, tokenGroup, variablesFor } from '../../../shared/page/auditTokens';
-import { lineOf, lineStarts, nodeChildren } from '../../../shared/page/auditMarkup';
-import { swapped } from '../../../shared/page/auditStatic';
+import { SITE_FILE_ENDPOINTS, SITE_FILE_URLS, auditSite, configHasAnalytics, configMakes, type SitePage } from '../../../shared/page/auditSite';
+import { nodeChildren } from '../../../shared/page/auditMarkup';
 import type { AuditFile } from '../../../shared/properties/auditIgnores';
 import type { RenderedElement as RenderedNodeElement } from '../../../shared/page/auditRendered';
-import {
-  auditFile,
-  localPath,
-  urlPath,
-  type AuditFacts,
-  type AuditFileInput,
-  type AuditFileSummary,
-  type SiteConstants,
-} from '../../../shared/page/auditStatic';
+import { auditFile, type AuditFacts, type AuditFileInput, type AuditFileSummary } from '../../../shared/page/auditStatic';
 import { HEADING_TAG_PROPS, headingPromotionFix, instanceIdFix } from '../../../shared/page/auditRepairs';
-import { nodeAt, traceAuthored, traceThrough, type Authored } from '../../../shared/page/auditTrace';
-import { auditFinding, detailText, labelText, measureText } from '../../../shared/page/auditFindings';
+import { traceAuthored, traceThrough, type Authored } from '../../../shared/page/auditTrace';
+import { auditFinding, detailText, measureText } from '../../../shared/page/auditFindings';
 import type { ImportDecl, PageNode } from '../../../shared/page/pageNode';
 import type { ScanResult } from '../../../shared/properties/projectScan';
 import type { WireAssetEntry } from '../../../shared/ipc/ipcResults';
@@ -60,16 +39,10 @@ export interface AuditIO {
   /** Whether a project file exists: one check that never fails, for probes of files that are usually absent. */
   readonly fileExists: (rel: string) => Promise<boolean>;
   readonly listAssets: () => Promise<Result<readonly WireAssetEntry[], string>>;
-  readonly imageSize: (rel: string) => Promise<{ readonly width: number; readonly height: number } | undefined>;
   /** Undefined when no dev server is running. */
   readonly renderPage: ((route: string) => Promise<RenderedHtml>) | undefined;
-  /** The rendered HTML as a tree; `styled` lays it out for contrast. */
-  readonly tree: (html: string, file: string, route: string, options: { readonly styled: boolean }) => Promise<RenderedElement>;
-  /** The project's CSS variables, by name, with their values. */
-  readonly variables: () => Promise<ReadonlyMap<string, string>>;
-  /** The stylesheets the project owns: project-relative and absolute paths. */
-  readonly styleFiles: () => Promise<readonly { readonly rel: string; readonly path: string }[]>;
-  readonly readStyle: (path: string) => Promise<string | undefined>;
+  /** The rendered HTML as a tree. */
+  readonly tree: (html: string, file: string, route: string) => Promise<RenderedElement>;
 }
 
 export interface AuditRunInput {
@@ -100,7 +73,7 @@ export interface AuditProgress {
  */
 export interface AuditCache {
   readonly reads: Map<string, AuditRead>;
-  readonly rendered: Map<string, { readonly html: string; readonly placeholders: string; readonly audit: ReturnType<typeof auditRenderedPage> }>;
+  readonly rendered: Map<string, { readonly html: string; readonly read: string; readonly audit: ReturnType<typeof auditRenderedPage> }>;
 }
 
 /** Entries an audit cache holds at most of each kind; past it, the oldest are dropped. */
@@ -143,10 +116,6 @@ export interface AuditReport {
   readonly usage?: ReadonlyMap<string, readonly string[]>;
 }
 
-/** Candidate modules for the site constants a fix may write, in the order Astro starters use them. */
-export const SITE_CONSTANT_FILES = ['src/consts.ts', 'src/consts.js', 'src/consts.mjs', 'src/config.ts', 'src/config/site.ts', 'src/site.ts'] as const;
-const IMAGE_SIZES_MAX = 400;
-
 export async function runAudit(input: AuditRunInput, io: AuditIO): Promise<AuditReport> {
   const plan = auditPlan({ scope: input.scope, projectPath: input.projectPath, scan: input.scan, open: input.open });
   const reads = await readTargets(input, plan.targets, io);
@@ -178,11 +147,9 @@ export async function runAudit(input: AuditRunInput, io: AuditIO): Promise<Audit
   const known = await withRenderedComponents(input, inputs, io);
   const resolve = componentResolver(input);
   findings.push(...instanceLinkFindings({ files: known, resolve, facts: linkFacts(facts) }));
-  const rendered = await renderedPass(input, plan.routes, { facts, copyAt: copyHolding(inputs) }, io, (finding, pageFile) =>
-    relocated(finding, { pageFile, inputs, input, io }),
-  );
+  const rendered = await renderedPass(input, plan.routes, facts, io, (finding, pageFile) => relocated(finding, { pageFile, inputs, input, io }));
   const headings = headingComponents(input.scan);
-  findings.push(...renderedPlaceholdersNew(rendered.findings, findings).map((finding) => retagged(repaired(finding, inputs, headings), inputs)));
+  findings.push(...rendered.findings.map((finding) => repaired(finding, inputs, headings)));
   const links = await renderedLinkFindings(rendered.links, { files: known, resolve, ids: rendered.ids, io });
   findings.push(...links.map((link) => link.finding));
   const served = await servedLinkIds(findings, links, input, io);
@@ -197,9 +164,6 @@ export async function runAudit(input: AuditRunInput, io: AuditIO): Promise<Audit
       launch: plan.site ? await launchFacts(input, rendered.pages, config?.text, facts) : undefined,
     });
     findings.push(...siteFindings);
-  }
-  if (plan.site || input.scope === 'components') {
-    findings.push(...(await stylesheetFindings(input, facts, io)));
   }
   if (plan.site || input.scope === 'pages') {
     findings.push(...(await socialImageFindings(rendered.pages, io)));
@@ -333,26 +297,10 @@ async function gatherFacts(input: AuditRunInput, reads: readonly { readonly read
       }
     }
   }
-  const imageSizes = new Map<string, { readonly width: number; readonly height: number }>();
-  for (const url of imageSources(reads).slice(0, IMAGE_SIZES_MAX)) {
-    if (publicFiles.has(url)) {
-      const size = await io.imageSize(`public${url}`).catch(() => undefined);
-      if (size !== undefined) {
-        imageSizes.set(url, size);
-      }
-    }
-  }
-  const constants = await siteConstants(io);
   const config = await configFacts(input, io);
   return {
     routes: input.scan.pages.map((page) => page.route),
     publicFiles,
-    imageSizes,
-    site: constants.site,
-    noindexRoutes: constants.noindexRoutes,
-    tokens: input.settings.tokens,
-    variables: await io.variables().catch(() => new Map<string, string>()),
-    placeholders: input.settings.placeholders,
     trailingSlash: input.scan.trailingSlash,
     base: config === undefined ? undefined : configBase(config.text),
   };
@@ -368,56 +316,6 @@ function linkFacts(facts: AuditFacts): LinkFacts {
   return { routes: facts.routes, publicFiles: facts.publicFiles, trailingSlash: facts.trailingSlash, base: facts.base };
 }
 
-// Every same-site `<img src>` the files write, so their sizes are read once, before the checks.
-function imageSources(reads: readonly { readonly read: AuditRead }[]): readonly string[] {
-  const found = new Set<string>();
-  for (const { read } of reads) {
-    if (!read.editable) {
-      continue;
-    }
-    const pending = [...read.nodes];
-    for (let visited = 0; pending.length > 0 && visited < AUDIT_LIMITS.elementsPerFileMax; visited++) {
-      const node = pending.pop();
-      if (node === undefined) {
-        break;
-      }
-      if (node.kind === 'element' && node.name.toLowerCase() === 'img') {
-        const source = node.props?.['src'];
-        if (source?.type === 'string' && localPath(source.value)) {
-          found.add(urlPath(source.value));
-        }
-      }
-      if ('children' in node && Array.isArray(node.children)) {
-        const children: readonly PageNode[] = node.children;
-        pending.push(...children);
-      }
-    }
-  }
-  return [...found];
-}
-
-async function siteConstants(io: AuditIO): Promise<{ readonly site: SiteConstants; readonly noindexRoutes: readonly string[] }> {
-  for (const rel of SITE_CONSTANT_FILES) {
-    const source = await io.readText(rel).catch(() => undefined);
-    if (source === undefined) {
-      continue;
-    }
-    const module = rel.replace(/\.(ts|js|mjs)$/, '');
-    const title = exportedString(source, ['SITE_TITLE', 'SITE_NAME', 'TITLE']);
-    const description = exportedString(source, ['SITE_DESCRIPTION', 'DESCRIPTION']);
-    const lang = exportedString(source, ['SITE_LANG', 'SITE_LOCALE', 'LANG', 'LOCALE']);
-    return {
-      site: {
-        title: title === undefined ? undefined : { ...title, module },
-        description: description === undefined ? undefined : { ...description, module },
-        lang: lang?.value,
-      },
-      noindexRoutes: noindexRoutesIn(source),
-    };
-  }
-  return { site: { title: undefined, description: undefined, lang: undefined }, noindexRoutes: [] };
-}
-
 async function configFacts(input: AuditRunInput, io: AuditIO): Promise<{ readonly file: string; readonly text: string } | undefined> {
   const file = input.scan.astroConfig;
   if (file === undefined) {
@@ -427,18 +325,11 @@ async function configFacts(input: AuditRunInput, io: AuditIO): Promise<{ readonl
   return text === undefined ? undefined : { file, text };
 }
 
-// Each route the dev server renders, through the shared rendered checks. Contrast
-// needs layout, which costs a frame per page: only the current page's audit lays it out.
+// Each route the dev server renders, through the shared rendered checks.
 async function renderedPass(
   input: AuditRunInput,
   routes: readonly { readonly route: string; readonly file: string }[],
-  {
-    facts,
-    copyAt,
-  }: {
-    readonly facts: AuditFacts;
-    readonly copyAt: RenderedOptions['copyAt'];
-  },
+  facts: AuditFacts,
   io: AuditIO,
   relocate: (finding: AuditFinding, pageFile: string) => Promise<AuditFinding>,
 ): Promise<{
@@ -471,10 +362,9 @@ async function renderedPass(
       continue;
     }
     // The dev server's HTML, parsed as served, is the truth for what the page holds: its head
-    // (title, description, canonical), outline, names and ids. The laid-out frame only adds
-    // colours for contrast; a frame that loaded late or not at all can never report a head missing.
+    // (description, canonical), outline and ids.
     input.onProgress?.({ stage: 'pages', done: pages.length + 1, total: routes.length });
-    const audit = await renderedAudit(input, { file, route, html: html.html }, { facts, copyAt }, io);
+    const audit = await renderedAudit(input, { file, route, html: html.html }, facts, io);
     if (audit === undefined) {
       continue;
     }
@@ -483,9 +373,6 @@ async function renderedPass(
     }
     links.push(...audit.links.map((link) => ({ ...link, pageFile: file })));
     ids.set(route, new Set(audit.ids));
-    if (input.scope === 'page') {
-      findings.push(...(await contrastFindings(html.html, { file, route }, facts, io)));
-    }
     pages.push({
       file,
       route,
@@ -504,34 +391,6 @@ async function renderedPass(
     failure !== undefined && pages.length === 0 && routes.length > 0 ? { tag: 'failed', message: failure } : { tag: 'done', pages: pages.length };
   assert(ids.size <= routes.length, 'renderedPass: one id set per rendered route');
   return { findings, pages: pages.length > 0 ? pages : pagesFromScan, status, links, ids };
-}
-
-// The static pass already reports placeholder copy written inline, at the node that holds it; the
-// rendered pass adds what only rendering shows (constants, prop defaults, loops). The same text
-// found by both is reported once, where the static pass put it.
-function renderedPlaceholdersNew(rendered: readonly AuditFinding[], statics: readonly AuditFinding[]): readonly AuditFinding[] {
-  // The quoted text alone: a prop finding writes `name="…"`, a rendered one may add where it was written.
-  const quoted = (detail: string): string => detail.slice(detail.indexOf('"'), detail.lastIndexOf('"') + 1);
-  const known = new Set(statics.filter((finding) => finding.check === 'placeholder-text').map((finding) => `${quoted(finding.detail)}`));
-  const kept = rendered.filter((finding) => finding.check !== 'placeholder-text' || !known.has(quoted(finding.detail)));
-  assert(kept.length <= rendered.length, 'renderedPlaceholdersNew: only removes');
-  return kept;
-}
-
-// A rendered finding moved onto a node of a file names that node's own tag (a component
-// instance, not the element it renders), so its occurrence reads as the Navigator does.
-function retagged(finding: AuditFinding, inputs: ReadonlyMap<string, AuditFileInput>): AuditFinding {
-  const element = finding.element;
-  const file = inputs.get(finding.file);
-  if (element === undefined || file === undefined || finding.source !== 'rendered' || !finding.check.startsWith('placeholder-')) {
-    return finding;
-  }
-  const node = nodeAt(file.nodes, element.path);
-  if (node === undefined || (node.kind !== 'element' && node.kind !== 'component')) {
-    return finding;
-  }
-  assert(node.name.length > 0, 'retagged: a tag has a name');
-  return node.name === element.tag ? finding : { ...finding, element: { ...element, tag: node.name } };
 }
 
 /** Heading components and the prop they take their level by: a component named like a heading whose props include a tag prop. */
@@ -564,55 +423,29 @@ function repaired(finding: AuditFinding, inputs: ReadonlyMap<string, AuditFileIn
   return finding;
 }
 
-// One page's rendered checks, reused from the cache when its HTML and phrases are the same as last time.
+// One page's rendered checks, reused from the cache when its HTML and the facts it reads are the same as last time.
 async function renderedAudit(
   input: AuditRunInput,
   page: { readonly file: string; readonly route: string; readonly html: string },
-  { facts, copyAt }: { readonly facts: AuditFacts; readonly copyAt: RenderedOptions['copyAt'] },
+  facts: AuditFacts,
   io: AuditIO,
 ): Promise<ReturnType<typeof auditRenderedPage> | undefined> {
   // Everything the checks read besides the HTML: a cached audit is reused only while all of it is the same.
-  const placeholders = [
-    facts.placeholders.join('\n'),
-    facts.noindexRoutes.join('\n'),
-    facts.routes.join('\n'),
-    [...facts.publicFiles.keys()].join('\n'),
-    facts.trailingSlash ?? '',
-    facts.base ?? '',
-  ].join('\n|');
+  const read = [facts.routes.join('\n'), [...facts.publicFiles.keys()].join('\n'), facts.trailingSlash ?? '', facts.base ?? ''].join('\n|');
   const key = `${page.file}\n${page.route}`;
   const cached = input.cache?.rendered.get(key);
-  if (cached !== undefined && cached.html === page.html && cached.placeholders === placeholders) {
+  if (cached !== undefined && cached.html === page.html && cached.read === read) {
     return cached.audit;
   }
-  const root = await io.tree(page.html, page.file, page.route, { styled: false });
+  const root = await io.tree(page.html, page.file, page.route);
   if (root.tag !== 'html') {
     return undefined;
   }
-  const audit = auditRenderedPage(
-    { file: page.file, route: page.route, root },
-    { noindexRoutes: facts.noindexRoutes, placeholders: facts.placeholders, links: linkFacts(facts), ...(copyAt === undefined ? {} : { copyAt }) },
-  );
+  const audit = auditRenderedPage({ file: page.file, route: page.route, root }, { links: linkFacts(facts) });
   if (input.cache !== undefined) {
-    remember(input.cache.rendered, key, { html: page.html, placeholders, audit });
+    remember(input.cache.rendered, key, { html: page.html, read, audit });
   }
   return audit;
-}
-
-// Contrast, from the page laid out in a frame: only its contrast findings are kept.
-async function contrastFindings(
-  html: string,
-  page: { readonly file: string; readonly route: string },
-  facts: AuditFacts,
-  io: AuditIO,
-): Promise<readonly AuditFinding[]> {
-  const styled = await io.tree(html, page.file, page.route, { styled: true });
-  if (styled.tag !== 'html') {
-    return [];
-  }
-  return auditRenderedPage({ ...page, root: styled }, { noindexRoutes: facts.noindexRoutes, placeholders: [] }).findings.filter(
-    (finding) => finding.check === 'contrast',
-  );
 }
 
 // Whether the site makes a sitemap (or robots.txt): the dev server's answer first, then a public
@@ -654,10 +487,6 @@ const TRACED: ReadonlyMap<AuditFinding['check'], string | undefined> = new Map<A
   ['description-short', 'content'],
   ['description-long', 'content'],
   ['canonical', 'href'],
-  ['noindex', 'content'],
-  ['title-missing', undefined],
-  ['placeholder-text', undefined],
-  ['placeholder-image', 'src'],
 ]);
 const CONSTANT_EXTENSIONS = ['.ts', '.js', '.mjs', ''] as const;
 
@@ -962,60 +791,6 @@ function normalized(path: string): string {
     }
   }
   return parts.join('/');
-}
-
-/** Stylesheets one run lints, and the bytes of each it reads. */
-const STYLESHEETS_MAX = 200;
-const STYLESHEET_CHARS_MAX = 2_000_000;
-
-// The project's own stylesheets through the token rules: a finding per raw value, with "Use
-// variable" when a variable holds exactly that value. Only the value is ever swapped.
-async function stylesheetFindings(input: AuditRunInput, facts: AuditFacts, io: AuditIO): Promise<readonly AuditFinding[]> {
-  const files = (await io.styleFiles().catch(() => []))
-    .filter((entry) => !/(^|\/)(node_modules|dist|\.astro|\.stacki)\//.test(entry.rel))
-    .slice(0, STYLESHEETS_MAX);
-  const findings: AuditFinding[] = [];
-  for (const entry of files) {
-    const text = await io.readStyle(entry.path).catch(() => undefined);
-    if (text === undefined || text.length > STYLESHEET_CHARS_MAX) {
-      continue;
-    }
-    const lines = lineStarts(text);
-    for (const issue of lintCss(text, facts.tokens).slice(0, AUDIT_LIMITS.findingsPerFileMax)) {
-      const fixes = variablesFor(issue.token, facts.variables).map((name) => ({
-        // The same words a `<style>` block's fix uses, by reference, so the label follows the app's language.
-        ...labelText('audits.fix.useVariable', { variable: `var(${name})` }),
-        before: `${issue.property}: ${issue.value};`,
-        after: `${issue.property}: ${swapped(issue, name)};`,
-        file: entry.rel,
-        edits: [{ tag: 'file-text' as const, offset: issue.offset, before: issue.token, after: `var(${name})` }],
-      }));
-      const [first] = fixes;
-      findings.push(
-        auditFinding({
-          check: issue.kind,
-          file: entry.rel,
-          fileKind: 'site',
-          element: undefined,
-          detail: `${issue.selector} { ${issue.property}: ${issue.token} }`,
-          css: {
-            selector: issue.selector,
-            property: issue.property,
-            value: issue.value,
-            token: issue.token,
-            line: lineOf(lines, issue.offset),
-            group: tokenGroup(issue),
-            place: { tag: 'stylesheet' as const, offset: issue.offset },
-          },
-          source: 'static',
-          fix: first,
-          ...(fixes.length > 1 ? { choices: fixes } : {}),
-        }),
-      );
-    }
-  }
-  assert(input.projectPath.length > 0, 'stylesheetFindings: a project');
-  return findings;
 }
 
 // The launch checklist's facts: what the rendered pages link and run, the public folder, the pages, the config.

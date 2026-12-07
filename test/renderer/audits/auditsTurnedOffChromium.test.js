@@ -42,13 +42,13 @@ const finding = (check, extra) => {
   return { id: check + ':' + counter, check, file: 'src/pages/index.astro', fileKind: 'page', element: { path: [0, counter], tag: 'img', line: counter }, detail: '', source: 'static', fix: undefined, ...extra };
 };
 const findings = [
-  finding('img-alt'),
-  finding('img-alt'),
-  finding('link-text'),
+  finding('h1-count'),
+  finding('h1-count'),
+  finding('link-noopener'),
 ];
 const ignores = {
   ...EMPTY_AUDIT_IGNORES,
-  checks: { 'html-lang': { enabled: false, priority: undefined }, 'structured-data': { enabled: false, priority: undefined } },
+  checks: { 'duplicate-id': { enabled: false, priority: undefined }, 'structured-data': { enabled: false, priority: undefined } },
 };
 const recommendable = {
   revision: 'r1',
@@ -268,7 +268,7 @@ function check(output) {
     expect(`${where}: the disclosure opens in place`, opened !== undefined && opened.opened === true);
     if (open !== undefined) {
       expect(`${where}: open says so`, open.toggleExpanded === 'true');
-      expect(`${where}: both checks turned off are listed`, open.rows.length === 2 && open.rows[0].name === 'Missing lang', open.rows);
+      expect(`${where}: both checks turned off are listed`, open.rows.length === 2 && open.rows[0].name === 'Duplicate id', open.rows);
       expect(
         `${where}: rows and switches are inside the panel`,
         open.rows.every((row) => row.inside && row.switchInside),

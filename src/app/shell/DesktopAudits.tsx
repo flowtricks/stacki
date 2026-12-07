@@ -10,8 +10,6 @@ import { can } from '../../../shared/properties/projectRoles';
 import { registerAgentTaskHandler } from '../../lib/agentTasks';
 import { useCurrentRole } from '../../lib/useCurrentRole';
 import { readPage } from '../../ipc/bridge';
-import { styleTransport } from '../../ipc/editorEnvironment';
-import { record, text } from '../../../shared/core/boundary';
 import { editProjectPage, editProjectPageBatch } from '../../ipc/appBridge';
 import { nodeAtPath } from '../../editor/editorTree';
 import type { EditorNode } from '../../editor/pageView';
@@ -24,8 +22,7 @@ import { relativeTo } from '../../features/audits/auditScope';
 import { hostRoute } from '../../features/audits/auditPlaces';
 import { openAppSettings } from '../settings/LazySettings';
 import { nextReveal, revealNode, type PendingCode, type PendingReveal, type StyleBlockCode } from './auditReveal';
-import { placeAtOffset, type AuditCodeTarget } from '../../features/audits/tokenActions';
-import { AUDIT_VALUE_KIT } from './auditValueKit';
+import { placeAtOffset, type AuditCodeTarget } from '../../features/audits/codeTarget';
 import { selectFromPanel } from './panelSelection';
 import type { ShellView } from '../App';
 import { plainStepFiles } from '../model/componentCreation';
@@ -110,7 +107,6 @@ export function AuditsTab({ app }: { readonly app: ShellView }) {
       pages={() => projectPages(app)}
       sources={() => searchSources(app)}
       onConfigure={() => openAppSettings('audits')}
-      valueKit={AUDIT_VALUE_KIT}
     />
   );
 }
@@ -216,18 +212,13 @@ function fixDeps(app: ShellView): FixDeps {
     readPage,
     send: editProjectPage,
     sendBatch: editProjectPageBatch,
-    readText: async (path) => text(record(await styleTransport.readStyleFile(path))['css']),
-    writeText: async (path, css) => {
-      await styleTransport.writeStyleFile({ filePath: path, css });
-    },
     pushCommand: (command) => app.pushCommand({ label: command.label, undo: command.undo, redo: command.redo }),
   };
 }
 
 // The open file's element is selected now; another file opens first, as the Pages
-// panel and the canvas open it, and its element is selected when it has loaded. A
-// declaration also opens the code window at its line: a `<style>` block's own window
-// (selected and re-targeted, never a second window), or a stylesheet's file.
+// panel and the canvas open it, and its element is selected when it has loaded. A lint
+// finding in a script or a stylesheet opens that file's code at its line.
 function reveal(
   app: ShellView,
   wanted: {

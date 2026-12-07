@@ -25,7 +25,7 @@ import {
   findPattern,
   replacedIn,
   replacedInData,
-  replacementFinding,
+  replacementFix,
   type FindOptions,
   type TextMatch,
 } from './findText';
@@ -88,7 +88,7 @@ export function FindReplace(props: Pick<AuditsPanelProps, 'project' | 'fixDeps' 
     if (pattern === undefined) {
       return;
     }
-    const findings = files.flatMap((result) => result.matches.flatMap((match) => replacementFinding(result.file, match, pattern, replacement) ?? []));
+    const findings = files.flatMap((result) => result.matches.flatMap((match) => replacementFix(result.file, match, pattern, replacement) ?? []));
     if (findings.length === 0) {
       props.showToast(translate('auditsUi.find.onlyCode'), 'info');
       return;

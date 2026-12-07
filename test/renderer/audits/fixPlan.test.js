@@ -1,6 +1,6 @@
 // Goal: the "N fixes ready" planner describes exactly the fixes Apply makes: one description per fixable finding up to
-// the cap, in the same order, each with its audit, file, element and a one-line change (a raw CSS value reads
-// `padding: 0.9375rem` to `var(--space-m)`; markup shows only the tokens that differ); past the cap the count of the
+// the cap, in the same order, each with its audit, file, element and a one-line change (only the markup tokens that
+// differ); past the cap the count of the
 // rest is reported, and the view's plan holds the very findings its `fixable` list holds, so the count, the list and
 // Apply cannot diverge.
 // Method: bundle the real planner and view with esbuild and call them on findings written here, valid ones and the
@@ -47,9 +47,13 @@ function finding(check, extra) {
     ...extra,
   };
 }
-const fixOf = (before, after, label = 'Add alt') => ({ label, before, after, file: 'src/pages/index.astro', edits: [] });
+const fixOf = (before, after, label = 'Set alt=""') => ({ label, before, after, file: 'src/pages/index.astro', edits: [] });
 const fixable = (count) =>
-  Array.from({ length: count }, (_, index) => finding('img-alt', { fix: fixOf(`<img src="/a${index}.png">`, `<img src="/a${index}.png" alt="">`) }));
+  Array.from({ length: count }, (_, index) =>
+    finding('img-decorative', {
+      fix: fixOf(`<img src="/a${index}.png" alt="Swirl" role="presentation">`, `<img src="/a${index}.png" alt="" role="presentation">`),
+    }),
+  );
 
 test('no fixes make an empty plan', () => {
   const plan = planFixes([]);
@@ -78,10 +82,10 @@ test('one past the cap says how many more, and Apply still holds them all', () =
 
 test('a description names the audit, the file, the element and the label', () => {
   const [only] = planFixes(fixable(1)).descriptions;
-  assert.equal(only.check, 'img-alt');
+  assert.equal(only.check, 'img-decorative');
   assert.equal(only.file, 'src/pages/index.astro');
   assert.equal(only.element.tag, 'img');
-  assert.equal(only.label, 'Add alt');
+  assert.equal(only.label, 'Set alt=""');
 });
 
 test('markup changes show only the tokens that differ', () => {
@@ -90,9 +94,8 @@ test('markup changes show only the tokens that differ', () => {
   assert.deepEqual(differing('<html>', '<html lang="en">'), { before: '', after: 'lang="en"' });
 });
 
-test('a raw value reads property: value to the variable', () => {
-  const change = changeLine({ css: { property: 'padding', value: '0.9375rem' } }, fixOf('', '', 'Use var(--space-m)'));
-  assert.deepEqual(change, { before: 'padding: 0.9375rem', after: 'var(--space-m)' });
+test('a fix’s change line is the markup that differs', () => {
+  assert.deepEqual(changeLine(fixOf('<img alt="Swirl">', '<img alt="">')), { before: 'Swirl', after: '' });
 });
 
 test('a long change is clipped to the limit with an ellipsis', () => {
@@ -103,7 +106,7 @@ test('a long change is clipped to the limit with an ellipsis', () => {
 });
 
 test('a finding without a fix is a programmer error', () => {
-  assert.throws(() => planFixes([finding('img-alt', {})]), /every planned finding has a fix/);
+  assert.throws(() => planFixes([finding('img-decorative', {})]), /every planned finding has a fix/);
 });
 
 test('the view plans exactly its fixable findings and skips ignored ones', () => {

@@ -2,7 +2,9 @@
 // ignored finding ids, each with an optional reason (files from when a reason
 // was required read unchanged); every other shape is refused with a message
 // naming the field; what is written reads back, a plain ignore without a
-// `reason` key; adding and removing keep the list unique. The agent task value is bounded where it is built.
+// `reason` key; adding and removing keep the list unique. The agent task value is bounded where it is built. The
+// retired settings (`tokens`, `placeholders`) and entries for checks that moved to the lint audits read in any shape
+// and are written back exactly as they were.
 // Method: parse the known-good file, then each known-bad shape and each bound
 // just past its limit, pinning the error; round-trip through the serializer;
 // exercise withIgnore / withoutIgnore; build agent tasks across their bounds.
@@ -20,9 +22,6 @@ import {
   withIgnoredPage,
   withoutAnyIgnores,
   withoutIgnoredPage,
-  tokenProperty,
-  DEFAULT_PLACEHOLDERS,
-  DEFAULT_TOKEN_SETTINGS,
   hasRetiredCustomAudits,
 } from '#dist/shared/properties/auditIgnores.js';
 import { ignoreReasons, ignoredEntryCount, ignoredGroups } from '#dist/shared/properties/auditIgnoreList.js';
@@ -44,12 +43,8 @@ test('each bad shape is refused, naming the field', () => {
     [{ version: 3, ignored: [] }, /version/],
     [{ version: 1, ignored: [], tokens: {} }, /settings need version 2/],
     [{ version: 2, ignored: [], checks: { 'Bad Id': {} } }, /not a check id/],
-    [{ version: 2, ignored: [], checks: { 'img-alt': { enabled: 'no' } } }, /enabled: expected a boolean/],
-    [{ version: 2, ignored: [], checks: { 'img-alt': { priority: 'urgent' } } }, /priority/],
-    [{ version: 2, ignored: [], tokens: { colours: true } }, /unknown field "colours"/],
-    [{ version: 2, ignored: [], tokens: { px: 1 } }, /px: expected a boolean/],
-    [{ version: 2, ignored: [], placeholders: [''] }, /placeholders\[0\]/],
-    [{ version: 2, ignored: [], tokens: { allowed: 'auto' } }, /allowed: expected an array/],
+    [{ version: 2, ignored: [], checks: { 'link-broken': { enabled: 'no' } } }, /enabled: expected a boolean/],
+    [{ version: 2, ignored: [], checks: { 'link-broken': { priority: 'urgent' } } }, /priority/],
     [{ version: 1 }, /ignored: expected an array/],
     [{ version: 1, ignored: [], extra: true }, /unknown field "extra"/],
     [{ version: 1, ignored: ['x'] }, /ignored\[0\]: expected an object/],
@@ -111,41 +106,48 @@ test('an agent task is bounded where it is built', () => {
   assert.throws(() => agentTask({ ...task, context: { ...task.context, files: ['/abs/file.astro'] } }), /project-relative/);
 });
 
-test('px flag: a file that never set it reads on; an explicit false stays off', () => {
-  assert.equal(DEFAULT_TOKEN_SETTINGS.px, true, 'new projects flag px outside variables');
-  assert.equal(parseAuditIgnores({ version: 2, ignored: [], tokens: { colors: false } }).tokens.px, true, 'unset reads as the default');
-  assert.equal(parseAuditIgnores({ version: 2, ignored: [], tokens: { px: false } }).tokens.px, false, 'an explicit false is honoured');
-});
-
-function withoutUnitFields(tokens: typeof DEFAULT_TOKEN_SETTINGS) {
-  const { sizes, allowedUnits, ...rest } = tokens;
-  assert.equal(sizes, false);
-  assert.deepEqual(allowedUnits, ['em'], 'em is allowed by default (a0429f6ad), so the file leaves it out');
-  return rest;
-}
-
-test('version 2 settings: defaults fill what the file leaves out, and only choices are written', () => {
+test('version 2 settings: only choices are written, and a check back at its defaults writes nothing', () => {
   const read = parseAuditIgnores({ version: 1, ignored: [] });
   assert.equal(read.version, 2, 'version 1 reads as version 2');
-  assert.deepEqual(read.tokens, DEFAULT_TOKEN_SETTINGS);
-  assert.deepEqual(read.placeholders, DEFAULT_PLACEHOLDERS);
-  const chosen = withCheckSetting({ ...read, tokens: { ...read.tokens, px: false, allowed: ['1px'] } }, 'token-value', { enabled: false, priority: undefined });
+  const chosen = withCheckSetting(read, 'style-layer', { enabled: false, priority: undefined });
   const text = serializeAuditIgnores(chosen);
-  assert.deepEqual(JSON.parse(text), {
-    version: 2,
-    ignored: [],
-    checks: { 'token-value': { enabled: false } },
-    // `sizes` off and the default allowed units (em) are their defaults, so the file leaves them out.
-    tokens: { ...withoutUnitFields(DEFAULT_TOKEN_SETTINGS), px: false, allowed: ['1px'] },
-  });
+  assert.deepEqual(JSON.parse(text), { version: 2, ignored: [], checks: { 'style-layer': { enabled: false } } });
   assert.deepEqual(parseAuditIgnoresSource(text), chosen);
-  assert.deepEqual(withCheckSetting(chosen, 'token-value', { enabled: true, priority: undefined }).checks, {}, 'back to its defaults: nothing written');
+  assert.deepEqual(withCheckSetting(chosen, 'style-layer', { enabled: true, priority: undefined }).checks, {}, 'back to its defaults: nothing written');
   assert.equal(serializeAuditIgnores(EMPTY_AUDIT_IGNORES), '{\n  "version": 2,\n  "ignored": []\n}\n', 'defaults are not written');
-  const lists = (count: number) => Array.from({ length: count }, (_, index) => `p${index}`);
-  assert.doesNotThrow(() => parseAuditIgnores({ version: 2, ignored: [], placeholders: lists(AUDIT_IGNORE_LIMITS.listItemsMax) }));
-  assert.throws(() => parseAuditIgnores({ version: 2, ignored: [], placeholders: lists(AUDIT_IGNORE_LIMITS.listItemsMax + 1) }), /more than/);
-  assert.equal(tokenProperty(DEFAULT_TOKEN_SETTINGS, 'padding-inline-start'), true);
-  assert.equal(tokenProperty(DEFAULT_TOKEN_SETTINGS, 'color'), false);
+});
+
+// The settings of the checks that moved to the project's own Stylelint and ESLint (docs/lint-audits.md): a file an older
+// Stacki wrote keeps them, in any shape, through every save, and nothing reads them. A switch or an ignore for a check
+// that moved (img-alt, token-value) is an ordinary entry and is kept too.
+test('retired token rules and placeholder phrases are kept exactly as written, in any shape, and never judged', () => {
+  const tokens = { properties: ['gap', 'padding*'], colors: true, px: 1, allowedUnits: ['em', 'nonsense'], sizes: true, colours: 'typo' };
+  const placeholders = ['lorem ipsum', '', 42];
+  const source = `${JSON.stringify(
+    {
+      version: 2,
+      ignored: [{ id: 'token-value|src/styles/a.css|-|.a { padding: 12px }' }],
+      checks: { 'token-value': { enabled: false }, 'img-alt': { priority: 'high' } },
+      tokens,
+      placeholders,
+    },
+    undefined,
+    2,
+  )}\n`;
+  const file = parseAuditIgnoresSource(source);
+  assert.deepEqual(file.retiredTokens, tokens, 'a shape the old parser refused still reads: nothing judges it now');
+  assert.deepEqual(file.retiredPlaceholders, placeholders);
+  assert.equal(serializeAuditIgnores(file), source, 'read and written back, the same bytes');
+  const saved: unknown = JSON.parse(serializeAuditIgnores(withCheckSetting(file, 'style-layer', { enabled: false, priority: undefined })));
+  assert.ok(typeof saved === 'object' && saved !== null);
+  assert.deepEqual(Reflect.get(saved, 'tokens'), tokens, 'another change keeps them');
+  assert.deepEqual(Reflect.get(saved, 'placeholders'), placeholders);
+  assert.deepEqual(Reflect.get(saved, 'checks'), { 'token-value': { enabled: false }, 'img-alt': { priority: 'high' }, 'style-layer': { enabled: false } });
+  assert.equal(EMPTY_AUDIT_IGNORES.retiredTokens, undefined);
+  const empty: unknown = JSON.parse(serializeAuditIgnores(EMPTY_AUDIT_IGNORES));
+  assert.ok(typeof empty === 'object' && empty !== null);
+  assert.equal(Reflect.has(empty, 'tokens'), false, 'a file without them writes none');
+  assert.throws(() => parseAuditIgnoresSource('{"version":1,"ignored":[],"placeholders":[]}'), /settings need version 2/);
 });
 
 // Whole-page ignores: an optional list beside the per-finding one. Old files read
@@ -322,7 +324,7 @@ test('retired custom audits are kept exactly as written through a save, and neve
   const file = parseAuditIgnoresSource(source);
   assert.deepEqual(file.retiredCustomAudits, retired, 'an entry an older parser would refuse still reads');
   assert.equal(hasRetiredCustomAudits(file), true);
-  const saved = serializeAuditIgnores(withCheckSetting(file, 'img-alt', { enabled: false, priority: undefined }));
+  const saved = serializeAuditIgnores(withCheckSetting(file, 'style-layer', { enabled: false, priority: undefined }));
   const written: unknown = JSON.parse(saved);
   assert.ok(typeof written === 'object' && written !== null, 'the writer writes an object');
   assert.deepEqual(Reflect.get(written, 'customAudits'), retired, 'a save keeps the field exactly');

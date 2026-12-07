@@ -11,8 +11,8 @@
 // Method: run under the Electron binary, because only Chromium lays out flex-wrap, ellipsis and
 // scrollWidth. A harness bundles the real AuditsPanel and styles.css into a `.panel.left` of the
 // width under test, inside the real LocaleProvider, with the audit store filled by a fixture of
-// findings written here: every kind of row (a rule with a raw-value breakdown, a rule with a long
-// title, a file and an element group with long names, a fix that is ready, ignored entries). The
+// findings written here: every kind of row (a rule with a long title, a file and an element group with
+// long names, a fix that is ready, ignored entries), all of checks that stayed built in. The
 // fixture is drawn at 260, 340 and 600px in en, de, fr, es and pt-BR (de and fr have the longest
 // strings), with every rule and group opened so the nested rows are measured too. The probe
 // reads each element's box against the panel's, the list's and the panel's scroll widths, the
@@ -47,7 +47,7 @@ import AuditsPanel from ${JSON.stringify(repoPath('src/features/audits/AuditsPan
 import { updateAuditState } from ${JSON.stringify(repoPath('src/features/audits/auditStore.ts'))};
 import { EMPTY_AUDIT_IGNORES } from ${JSON.stringify(repoPath('shared/properties/auditIgnores.ts'))};
 
-const fix = { label: 'Add alt', before: '<img>', after: '<img alt="">', file: 'src/pages/index.astro', edits: [] };
+const fix = { label: 'Set alt=""', before: '<img alt="Swirl">', after: '<img alt="">', file: 'src/pages/index.astro', edits: [] };
 let counter = 0;
 const finding = (check, file, extra) => {
   counter += 1;
@@ -63,29 +63,24 @@ const finding = (check, file, extra) => {
     ...extra,
   };
 };
-const css = (group, property, value) => ({ selector: '.a-very-long-selector-name-for-a-hero-section', property, value, token: value, line: 3, group });
 const longPage = 'src/pages/a-landing-page-with-an-extremely-long-file-name.astro';
 const findings = [
   finding('link-broken', 'src/pages/example-components.astro', { detail: 'href="/about"' }),
-  finding('placeholder-text', longPage, { detail: '"Lorem ipsum dolor sit amet, consectetur adipiscing elit"' }),
-  finding('placeholder-text', 'src/components/Card.astro', { detail: '"Your headline here"' }),
-  finding('img-alt', longPage, { detail: 'src="/images/hero.png"', fix }),
+  finding('description-long', longPage, { detail: '"A description that runs on and on, well past what a search result shows"' }),
+  finding('launch-social-image', 'src/components/Card.astro', { detail: 'No og:image on /a-landing-page-with-an-extremely-long-route' }),
+  finding('img-decorative', longPage, { detail: 'alt="Swirl"', fix }),
   finding('h1-count', 'src/pages/index.astro', { detail: 'No h1' }),
   finding('duplicate-id', 'src/pages/index.astro', { detail: 'id="hero"' }),
-  finding('token-color', 'src/components/Card.astro', { css: css('colour', 'color', '#ff6b6b') }),
-  finding('token-color', 'src/components/Card.astro', { css: css('colour', 'background', '#123456') }),
-  ...['spacing', 'spacing', 'size', 'size', 'type', 'radius', 'colour', 'unit'].map((group, index) =>
-    finding('token-value', 'src/components/Card.astro', {
-      element: { path: [1], tag: 'style', line: 1 },
-      css: css(group, 'padding', index + 'px'),
-    }),
+  // Several findings on one element: an element group under its file.
+  ...Array.from({ length: 3 }, (_, index) =>
+    finding('video-autoplay', 'src/components/Card.astro', { element: { path: [1], tag: 'video', line: 1 }, detail: 'Autoplays without muted ' + index }),
   ),
   finding('style-global', 'src/components/Hero.astro', { detail: 'A style block that is not global' }),
   // Nine more fixes, so ten are ready: the (i) list shows eight and says "+ 2 more".
   ...Array.from({ length: 9 }, (_, index) =>
-    finding('img-alt', 'src/pages/index.astro', { detail: 'src="/more-' + index + '.png"', fix: { ...fix, before: '<img src="/more-' + index + '.png">', after: '<img src="/more-' + index + '.png" alt="">' } }),
+    finding('img-decorative', 'src/pages/index.astro', { detail: 'alt="Swirl ' + index + '"', fix: { ...fix, before: '<img alt="Swirl ' + index + '">', after: '<img alt="">' } }),
   ),
-  finding('perf-image-size', longPage, { detail: 'src="/images/hero.png"', measure: '1.2 MB' }),
+  finding('perf-lazy', longPage, { detail: 'example.com/images/hero.png', measure: '1.2 MB' }),
 ];
 const ignores = { ...EMPTY_AUDIT_IGNORES, ignored: [{ id: 'gone:1', reason: 'Kept on purpose' }, { id: 'gone:2', reason: 'Kept on purpose' }] };
 window.revealed = [];
@@ -309,7 +304,7 @@ window.steps = (() => {
         const count = row.querySelector(':scope > .audits-count');
         return { title: row.querySelector('.audits-title').textContent, countShown: count !== null && box(count).width > 0 && box(count).right <= box(row).right + ${EDGE_TOLERANCE_PX}, countAtEdge: count !== null && box(row).right - box(count).right <= 12 };
       });
-      const cutText = [...panel.querySelectorAll('.audits-title, .audits-breakdown, .audits-note-line, .audits-ready-text, .audits-find-title, .audits-find-status')].filter(cut);
+      const cutText = [...panel.querySelectorAll('.audits-title, .audits-note-line, .audits-ready-text, .audits-find-title, .audits-find-status')].filter(cut);
       const trigger = document.querySelector('.audits-category');
       const scope = document.querySelector('.audits-scope');
       const pill = document.querySelector('.audits-pill-toggle');
@@ -331,7 +326,6 @@ window.steps = (() => {
         applyWhole: !cut(apply) && box(apply).right <= edge + ${EDGE_TOLERANCE_PX},
         heights: { pill: box(pill).height, tab: box(scope.querySelector('.ui-tab')).height, apply: box(apply).height },
         toolbarRows: new Set([trigger, scope, pill].map((control) => Math.round(box(control).top))).size,
-        reviewShown: [...panel.querySelectorAll('.audits-review-button')].every((button) => box(button).width > 0 && box(button).right <= edge + ${EDGE_TOLERANCE_PX}),
       };
     },
   };
@@ -411,7 +405,6 @@ function checkMeasured(expect, where, width, measured) {
   expect(`${where}: both scope tabs are whole`, measured.scopeTabsWhole === true);
   expect(`${where}: Ignored is whole`, measured.pillWhole === true);
   expect(`${where}: Apply is whole and inside the panel`, measured.applyWhole === true);
-  expect(`${where}: Review buttons are whole and inside the panel`, measured.reviewShown === true);
   expect(`${where}: tap targets keep their height`, JSON.stringify(measured.heights) === JSON.stringify(HEIGHTS_PX), measured.heights);
   expect(
     `${where}: every rule's count is visible at the row's right`,

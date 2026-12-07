@@ -36,9 +36,6 @@ export interface FixDeps {
   readonly readPage: (path: string) => Promise<PageDiskRead>;
   readonly send: (request: EditRequest) => Promise<Result<PageEdited, PageEditError>>;
   readonly sendBatch: (request: EditBatchRequest) => Promise<Result<PageEdited, PageEditError>>;
-  /** A stylesheet's text, and its write over the bytes read: for fixes in files that are not markup. */
-  readonly readText: (path: string) => Promise<string>;
-  readonly writeText: (path: string, text: string) => Promise<void>;
   /** Records a step for files other than the open page. */
   readonly pushCommand: (command: { readonly label: string; readonly undo: () => Promise<void>; redo: () => Promise<void> }) => void;
 }
@@ -63,10 +60,10 @@ export function fixGesture(model: EditorModel, edits: readonly AuditEdit[], opti
   const add = (next: EditGesture): void => {
     gesture = gesture === undefined ? next : sequence(gesture, next);
   };
-  // Swaps inside one node's text are made together, from the end back, so each offset still names its bytes.
-  const swaps = new Map<string, Extract<AuditEdit, { readonly tag: 'raw-text' | 'text' }>[]>();
+  // A text node's words are replaced once per node: two replacements of one node would each state its old words.
+  const swaps = new Map<string, Extract<AuditEdit, { readonly tag: 'text' }>[]>();
   for (const edit of edits) {
-    if (edit.tag === 'raw-text' || edit.tag === 'text') {
+    if (edit.tag === 'text') {
       const key = edit.path.join('.');
       swaps.set(key, [...(swaps.get(key) ?? []), edit]);
       continue;
@@ -88,40 +85,22 @@ export function fixGesture(model: EditorModel, edits: readonly AuditEdit[], opti
   return { ok: true, value: gesture };
 }
 
-// The node restated with its swaps made: a style block's inside, or a text node's words.
-function swapGesture(
-  model: EditorModel,
-  group: readonly Extract<AuditEdit, { readonly tag: 'raw-text' | 'text' }>[],
-  coalesceKey: string,
-): Result<EditGesture, Described> {
+// The text node restated with its new words, while it still holds the words the match saw.
+function swapGesture(model: EditorModel, group: readonly Extract<AuditEdit, { readonly tag: 'text' }>[], coalesceKey: string): Result<EditGesture, Described> {
   const [first] = group;
   assert(first !== undefined, 'swapGesture: a group has an edit');
   const node = nodeAtPath<EditorNode>(model.nodes, first.path);
-  if (first.tag === 'text') {
-    if (node?.kind !== 'text' || node.value !== first.before || group.length !== 1) {
-      return { ok: false, error: described('auditsUi.fix.textChanged') };
-    }
-    return { ok: true, value: nodeGesture(node.id, { ...node, value: first.value }, { coalesceKey, urgency: true }) };
+  if (node?.kind !== 'text' || node.value !== first.before || group.length !== 1) {
+    return { ok: false, error: described('auditsUi.fix.textChanged') };
   }
-  if (node?.kind !== 'raw' || node.name.toLowerCase() !== first.expect.toLowerCase()) {
-    return { ok: false, error: described('auditsUi.fix.moved', { element: `<${first.expect}>` }) };
-  }
-  let inner = node.inner;
-  const ordered = [...group].sort((left, right) => (right.tag === 'raw-text' && left.tag === 'raw-text' ? right.offset - left.offset : 0));
-  for (const edit of ordered) {
-    if (edit.tag !== 'raw-text' || inner.slice(edit.offset, edit.offset + edit.before.length) !== edit.before) {
-      return { ok: false, error: described('auditsUi.fix.styleBlockChanged') };
-    }
-    inner = `${inner.slice(0, edit.offset)}${edit.after}${inner.slice(edit.offset + edit.before.length)}`;
-  }
-  return { ok: true, value: nodeGesture(node.id, { ...node, inner }, { coalesceKey, urgency: true }) };
+  return { ok: true, value: nodeGesture(node.id, { ...node, value: first.value }, { coalesceKey, urgency: true }) };
 }
 
 function editGesture(model: EditorModel, edit: AuditEdit, coalesceKey: string): Result<EditGesture, Described> {
   if (edit.tag === 'frontmatter-append') {
     return { ok: true, value: frontmatterGesture(edit.code, coalesceKey) };
   }
-  if (edit.tag === 'file-text' || edit.tag === 'raw-text' || edit.tag === 'text') {
+  if (edit.tag === 'text') {
     return { ok: false, error: described('auditsUi.fix.swapAlone') };
   }
   const node = nodeAtPath<EditorNode>(model.nodes, edit.path);
@@ -181,9 +160,9 @@ export function newElement(element: AuditNewElement): EditorNode {
   return { kind: 'element', id: freshId(), name: element.name, props, children };
 }
 
-/** Applies every fix of `findings`, grouped by file, as one undo step. */
-export async function applyFixes(findings: readonly AuditFinding[], deps: FixDeps, label: string): Promise<FixOutcome> {
-  const byFile = new Map<string, AuditFinding[]>();
+/** Applies every fix of `findings` (audit findings, or Find & replace's replacements), grouped by file, as one undo step. */
+export async function applyFixes(findings: readonly Pick<AuditFinding, 'fix'>[], deps: FixDeps, label: string): Promise<FixOutcome> {
+  const byFile = new Map<string, Pick<AuditFinding, 'fix'>[]>();
   for (const finding of findings) {
     const fix = finding.fix;
     if (fix !== undefined) {
@@ -196,7 +175,6 @@ export async function applyFixes(findings: readonly AuditFinding[], deps: FixDep
   const failures: ({ file: string } & Described)[] = [];
   const written: { readonly path: string; readonly applied: readonly AppliedEdit[] }[] = [];
   let openGesture: { readonly gesture: EditGesture; readonly count: number } | undefined;
-  const textWrites: TextWrite[] = [];
   let fixed = 0;
   for (const [file, list] of byFile) {
     const path = absolutePath(deps.projectPath, file);
@@ -211,13 +189,7 @@ export async function applyFixes(findings: readonly AuditFinding[], deps: FixDep
       continue;
     }
     if (!/\.(astro|mdx?)$/.test(file)) {
-      const swapped = await fixTextFile(path, edits, deps);
-      if (swapped.ok) {
-        textWrites.push(swapped.value);
-        fixed += list.length;
-      } else {
-        failures.push({ file, ...swapped.error });
-      }
+      failures.push({ file, ...described('auditsUi.fix.notEditable') }); // Fixes edit markup; no fix plans another kind of file.
       continue;
     }
     const outcome = await fixFile(path, edits, deps, coalesceKey);
@@ -228,72 +200,18 @@ export async function applyFixes(findings: readonly AuditFinding[], deps: FixDep
       failures.push({ file, ...outcome.error });
     }
   }
-  const work = written.length === 0 && textWrites.length === 0 ? undefined : joinedWork(stepWork(written, deps), textWork(textWrites, deps));
+  const work = written.length === 0 ? undefined : stepWork(written, deps);
   if (openGesture !== undefined && deps.open !== undefined) {
     if (deps.open.commit(openGesture.gesture, work)) {
       fixed += openGesture.count;
-      return { files: written.length + textWrites.length + 1, fixed, failures };
+      return { files: written.length + 1, fixed, failures };
     }
     failures.push({ file: deps.open.path, ...described('auditsUi.fix.busy') });
   }
   if (work !== undefined) {
     deps.pushCommand({ label, undo: work.undo, redo: work.redo });
   }
-  return { files: written.length + textWrites.length, fixed, failures };
-}
-
-/** One stylesheet's write: the text before and after, for Undo and Redo. */
-interface TextWrite {
-  readonly path: string;
-  readonly before: string;
-  readonly after: string;
-}
-
-// A stylesheet's swaps, made from the end back on the text as it is now; refused when a swap's bytes moved.
-async function fixTextFile(path: string, edits: readonly AuditEdit[], deps: FixDeps): Promise<Result<TextWrite, Described>> {
-  const before = await deps.readText(path);
-  let after = before;
-  const swaps = edits
-    .filter((edit): edit is Extract<AuditEdit, { readonly tag: 'file-text' }> => edit.tag === 'file-text')
-    .sort((left, right) => right.offset - left.offset);
-  if (swaps.length !== edits.length) {
-    return { ok: false, error: described('auditsUi.fix.stylesheetSwapsOnly') };
-  }
-  for (const swap of swaps) {
-    if (after.slice(swap.offset, swap.offset + swap.before.length) !== swap.before) {
-      return { ok: false, error: described('auditsUi.fix.stylesheetChanged') };
-    }
-    after = `${after.slice(0, swap.offset)}${swap.after}${after.slice(swap.offset + swap.before.length)}`;
-  }
-  await deps.writeText(path, after);
-  return { ok: true, value: { path, before, after } };
-}
-
-// Undo writes each stylesheet back while it still holds what the fix wrote; Redo the reverse.
-function textWork(writes: readonly TextWrite[], deps: FixDeps): StepWork {
-  const flip = (from: 'before' | 'after', to: 'before' | 'after') => async (): Promise<void> => {
-    for (const write of writes) {
-      const now = await deps.readText(write.path);
-      if (now !== write[from]) {
-        throw new Error(`${write.path.split(/[\\/]/).pop() ?? write.path} changed since the fix; it was left as it is.`);
-      }
-      await deps.writeText(write.path, write[to]);
-    }
-  };
-  return { undo: flip('after', 'before'), redo: flip('before', 'after') };
-}
-
-function joinedWork(first: StepWork, second: StepWork): StepWork {
-  return {
-    undo: async () => {
-      await second.undo();
-      await first.undo();
-    },
-    redo: async () => {
-      await first.redo();
-      await second.redo();
-    },
-  };
+  return { files: written.length, fixed, failures };
 }
 
 async function fixFile(path: string, edits: readonly AuditEdit[], deps: FixDeps, coalesceKey: string): Promise<Result<readonly AppliedEdit[], Described>> {

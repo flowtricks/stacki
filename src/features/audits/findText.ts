@@ -112,7 +112,7 @@ function ownMatches(node: PageNode, path: readonly number[], pattern: RegExp, op
 }
 
 /** The replacement as a fix plan, so it is written by the audit's edit path; undefined where only code matched. */
-export function replacementFinding(file: string, match: TextMatch, pattern: RegExp, replacement: string): AuditFinding | undefined {
+export function replacementFix(file: string, match: TextMatch, pattern: RegExp, replacement: string): Pick<AuditFinding, 'fix'> | undefined {
   const after = replacedIn(match.value, pattern, replacement);
   let edit: AuditEdit;
   switch (match.place.kind) {
@@ -130,13 +130,6 @@ export function replacementFinding(file: string, match: TextMatch, pattern: RegE
     }
   }
   return {
-    id: `replace|${file}|${match.path.join('.')}|${match.place.kind === 'attribute' ? match.place.name : 'text'}`,
-    check: 'placeholder-text',
-    file,
-    fileKind: 'page',
-    element: undefined,
-    detail: after,
-    source: 'static',
     // i18n-ignore: the fix label is an identity for the undo step; the Find panel draws its own translated buttons.
     fix: { label: 'Replace', before: match.value, after, file, edits: [edit] },
   };
