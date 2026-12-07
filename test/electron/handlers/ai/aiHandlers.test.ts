@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { test } from 'node:test';
+import { afterEach, beforeEach, mock, test } from 'node:test';
 import { mainHarness } from '../../../helpers/mainHarness.ts';
 import {
   parseAiAgentsReply,
@@ -23,6 +23,13 @@ import {
 import { AGENT_IDS } from '#dist/shared/properties/ai/agentIds.js';
 import { parseChatSummary } from '#dist/shared/properties/ai/chatModel.js';
 import { ChatStore } from '#dist/electron/handlers/ai/chatStore.js';
+import agentRegistry from '#dist/electron/handlers/ai/agentRegistry.js';
+
+// These handlers exercise the no-agent case even when a contributor has agents installed.
+beforeEach(() => {
+  mock.method(agentRegistry, 'findCli', () => undefined);
+});
+afterEach(() => mock.restoreAll());
 
 test('a new chat in the open project is stored under userData and listed', async (context) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-ai-handlers-'));
@@ -41,6 +48,12 @@ test('a new chat in the open project is stored under userData and listed', async
   const created = parseAiResult(await harness.invoke('ai:chatCreate', { projectPath: project, agent: 'codex' }), parseChatSummary);
   assert.ok(created.ok, created.ok ? '' : created.error.message);
   assert.equal(created.value.title, 'New chat');
+  const answer = { chat: created.value.id, request: `e${'1'.repeat(24)}`, answer: { kind: 'cancel' } };
+  const stale = parseAiResult(await harness.invoke('ai:elicitation', { projectPath: project, ...answer }), () =>
+    assert.fail('an idle chat has no pending question'),
+  );
+  assert.ok(!stale.ok && stale.error.code === 'chat-missing');
+  await assert.rejects(harness.invoke('ai:elicitation', { projectPath: root, ...answer }), /open project only/);
   assert.deepEqual(fs.readdirSync(project).sort(), before, 'nothing is written in the project');
   const stores = fs.readdirSync(path.join(userData, 'ai', 'projects'));
   assert.equal(stores.length, 1);

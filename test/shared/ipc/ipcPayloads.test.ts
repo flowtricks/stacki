@@ -196,6 +196,7 @@ const metadataSamples: Readonly<Record<string, unknown>> = {
   'ai:screenshot': { projectPath: '/site', rect: { x: 0, y: 0, width: 320, height: 200 } },
   'ai:record': { projectPath: '/site', action: { kind: 'start', rect: { x: 0, y: 0, width: 320, height: 200 } } },
   'ai:cancel': aiChat,
+  'ai:elicitation': { ...aiChat, request: `e${'1'.repeat(24)}`, answer: { kind: 'submit', values: { layout: 'Grid' } } },
   'ai:permission': { ...aiChat, request: 'p1', answer: { kind: 'cancel' } },
   'ai:setOption': { ...aiChat, option: 'model', value: 'large' },
   'ai:remember': { projectPath: '/site', agent: 'claude', action: { kind: 'reset' } },

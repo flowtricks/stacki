@@ -12,6 +12,7 @@
 import { assert } from '../../../shared/core/assert';
 import type { MessageRef } from '../../../shared/core/i18n/messageReference';
 import { AI_LIMITS } from '../../../shared/properties/ai/aiLimits';
+import type { ElicitationForm, ElicitationId } from '../../../shared/properties/ai/elicitation';
 import type {
   ChatAttachmentName,
   ChatCommand,
@@ -79,6 +80,15 @@ export interface PermissionItem {
   readonly answer: { readonly outcome: 'selected' | 'cancelled'; readonly optionId: string | undefined } | undefined;
 }
 
+export interface ElicitationItem {
+  readonly kind: 'elicitation';
+  readonly id: number;
+  readonly turn: TurnId;
+  readonly request: ElicitationId;
+  readonly form: ElicitationForm;
+  readonly outcome: 'submitted' | 'cancelled' | undefined;
+}
+
 /** A compaction of the agent's context, reported by the agent or derived from its "Compact conversation" call. */
 export interface CompactionItem {
   readonly kind: 'compaction';
@@ -123,6 +133,7 @@ export type TranscriptItem =
     }
   | ToolItem
   | PermissionItem
+  | ElicitationItem
   | CompactionItem
   | { readonly kind: 'changes'; readonly id: number; readonly turn: TurnId; readonly files: readonly ChatFileChange[] }
   | { readonly kind: 'changes-untracked'; readonly id: number; readonly turn: TurnId; readonly reason: UntrackedReason }
@@ -251,6 +262,17 @@ export function applyEvent(view: ChatView, event: ChatEvent): ChatView {
       return mapItems(view, (item) =>
         item.kind === 'permission' && item.request === event.request ? { ...item, answer: { outcome: event.outcome, optionId: event.optionId } } : item,
       );
+    case 'elicitation':
+      return push(view, (id) => ({
+        kind: 'elicitation',
+        id,
+        turn: event.turn,
+        request: event.request,
+        form: event.form,
+        outcome: undefined,
+      }));
+    case 'elicitation-closed':
+      return mapItems(view, (item) => (item.kind === 'elicitation' && item.request === event.request ? { ...item, outcome: event.outcome } : item));
     case 'turn-start':
       return { ...view, running: event.turn, turnStartedAt: event.at };
     case 'turn-end': {

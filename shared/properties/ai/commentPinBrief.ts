@@ -265,9 +265,8 @@ const QUESTION_LINE = /^\s*(?:#{1,6}\s+)?(?:\*\*)?question for pin\s*#?(\d{1,4})
 const CHOICE_LINE = /^\s*(?:[-*•]|\d{1,2}[.)])\s+(.+)$/u;
 
 /**
- * The questions a message asks about pins, in the order asked. Why a written form and not a question tool: Claude's
- * own question tool is off for a client that cannot draw ACP forms (Stacki declares no `elicitation`), and Codex
- * has none here, so a pin's agent can only ask in words. A line "Question for pin 2: …" asks; the list lines right
+ * The questions a message asks about pins, in the order asked. Pin replies use a written form because this
+ * lets Stacki associate each question with a specific pin across adapters. A line "Question for pin 2: …" asks; the list lines right
  * under it are the choices. Words without that line are not read as a question. Total and bounded: it reads the last
  * `questionScanCharsMax` characters and returns at most `questionsPerTextMax` questions.
  */

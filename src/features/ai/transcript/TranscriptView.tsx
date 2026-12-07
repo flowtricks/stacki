@@ -22,7 +22,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ChatId, SentPart, TurnId, TurnStop } from '../../../../shared/properties/ai/chatModel';
 import { ArrowDownIcon } from '../../../ui/Icons';
 import { currentDesktopPlatform } from '../../../lib/shortcutLabel';
-import { answerPermission, newChat, preferredAgent, sendPrompt, readSentImage, resendMessage, setDraft, stopChat } from '../aiStore';
+import { answerElicitation, answerPermission, newChat, preferredAgent, sendPrompt, readSentImage, resendMessage, setDraft, stopChat } from '../aiStore';
 import { chatShortcut } from '../chatShortcuts';
 import { waitingPermissions, type ChatView, type ToolItem, type TranscriptItem } from '../chatReducer';
 import { useFormat, useTranslate, useTranslateDescribed } from '../../../lib/i18n/useTranslate';
@@ -40,6 +40,7 @@ import { CompactionRow } from './CompactionRow';
 import { ErrorRow } from './ErrorRow';
 import { AgentMessage, UserMessage } from './Messages';
 import { answerableMessageId, lastUserMessageId } from './messageModel';
+import { ElicitationCard } from './ElicitationCard';
 import { PermissionCard, PermissionPin } from './PermissionCard';
 import { relativePath } from './paths';
 import { sentPartsView } from './SentParts';
@@ -320,6 +321,7 @@ export function Transcript({
               resendable={view.running === undefined && row.item.id === lastUser}
               answerable={row.item.id === answerable}
               retryPrompt={row.item.id === answerable ? retryReplyPrompt : undefined}
+              running={view.running}
               streaming={view.running !== undefined && row === rows[rows.length - 1] && row.item === lastItem}
             />
           ),
@@ -419,6 +421,7 @@ const Item = memo(function Item({
   resendable,
   answerable,
   retryPrompt,
+  running,
   streaming,
 }: {
   readonly item: TranscriptItem;
@@ -436,6 +439,7 @@ const Item = memo(function Item({
   readonly answerable: boolean;
   /** The prompt the agent's last reply answered, given to that reply alone so it can be asked for again. */
   readonly retryPrompt: ChatView['lastPrompt'];
+  readonly running: ChatView['running'];
   /** The reply is still arriving: it is drawn whole, never cut to a preview. */
   readonly streaming: boolean;
 }) {
@@ -453,6 +457,8 @@ const Item = memo(function Item({
       );
     case 'tool':
       return <ToolCard item={item} chatId={chatId} projectPath={projectPath} live={false} childCount={0} />;
+    case 'elicitation':
+      return <ElicitationCard item={item} live={running === item.turn} onAnswer={(answer) => answerElicitation(chatId, item.request, answer)} />;
     case 'permission':
       return (
         <PermissionCard item={item} tool={tool} projectPath={projectPath} onAnswer={(optionId) => void answerPermission(chatId, item.request, optionId)} />

@@ -243,6 +243,14 @@ export function aiCancel(input: IpcPayloads['ai:cancel']): Promise<AiReply<true>
   );
 }
 
+export function aiElicitation(input: IpcPayloads['ai:elicitation']): Promise<AiReply<unknown>> {
+  const payload = parseIpcPayload('ai:elicitation', input);
+  return callResult(
+    () => window.avb.aiElicitation(payload),
+    () => true,
+  );
+}
+
 export function aiPermission(input: IpcPayloads['ai:permission']): Promise<AiReply<unknown>> {
   const payload = parseIpcPayload('ai:permission', input);
   return callResult(

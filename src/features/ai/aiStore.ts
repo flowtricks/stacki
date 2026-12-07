@@ -26,6 +26,7 @@ import type {
 } from '../../../shared/ipc/aiChat';
 import { AGENT_IDS, type AgentId } from '../../../shared/properties/ai/agentIds';
 import { AI_LIMITS } from '../../../shared/properties/ai/aiLimits';
+import type { ElicitationAnswer, ElicitationId } from '../../../shared/properties/ai/elicitation';
 import { PIN_LIMITS, type PinBrief } from '../../../shared/properties/ai/commentPinBrief';
 import { applyRemember, NO_REMEMBERED_SETTINGS, type RememberedSettings } from '../../../shared/properties/ai/rememberedSettings';
 import type {
@@ -70,6 +71,7 @@ import {
   aiCompact,
   aiChatImage,
   aiDiff,
+  aiElicitation,
   aiInstallAgent,
   aiMentions,
   aiPermission,
@@ -1042,6 +1044,13 @@ export async function stopChat(chat: ChatId): Promise<boolean> {
     fail(reply.error);
   }
   return reply.ok;
+}
+
+export async function answerElicitation(chat: ChatId, request: ElicitationId, answer: ElicitationAnswer): Promise<void> {
+  const reply = await aiElicitation({ projectPath: requireProject(), chat, request, answer });
+  if (!reply.ok) {
+    fail(reply.error);
+  }
 }
 
 // Requests whose answer is on its way to the main process. The card's buttons, its number keys (a held

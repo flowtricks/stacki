@@ -68,11 +68,14 @@ import {
   type AcpSession,
   type AcpToolCall,
   type AcpUpdate,
+  type JsonRpcId,
 } from '../../../shared/properties/ai/acpWire';
 import { canCompact, isDangerousMode } from '../../../shared/properties/ai/agentPresentation';
 import { AGENTS, AGENT_IDS, parseAgentId, type AgentId } from '../../../shared/properties/ai/agentIds';
 import { autoCompactEnvironment } from '../../../shared/properties/ai/autoCompact';
 import { AI_LIMITS } from '../../../shared/properties/ai/aiLimits';
+import { toRecord } from '../../../shared/core/record';
+import { parseElicitationRequest, type ElicitationAnswer, type ElicitationId } from '../../../shared/properties/ai/elicitation';
 import { acpMcpServers, type AcpMcpServer } from '../../../shared/properties/mcpAcp';
 import type { McpServerConfig } from '../../../shared/properties/mcpConfig';
 import {
@@ -122,6 +125,7 @@ import { ChangeLedger, parseLedgerTurns, serializeLedger, type LedgerDiff, type 
 import { chatOption, CompactionCalls, eventsForUpdate, toolPaths } from './chatEvents';
 import { withAgentTitle, type ChatIndex, type ChatRecord, type ChatStore } from './chatStore';
 import { EventPump } from './eventPump';
+import { CANCELLED_ELICITATION, ElicitationBroker } from './elicitationBroker';
 import { ParallelWrites, type TurnWrites } from './parallelWrites';
 import { cancelled, PermissionBroker } from './permissionBroker';
 import { buildPrompt, inside, type BuiltPrompt } from './promptBlocks';
@@ -155,7 +159,7 @@ export const NEW_CHAT_TITLE = 'New chat';
  * it send warnings as `notice` updates, and `_meta.terminal_output_delta` makes it stream a command's
  * output. NOT `_meta.jetbrains` (the adapters send background-task data, the recommended effort and
  * native subagent sessions only to JetBrains AIR clients, and Stacki does not impersonate one), NOT
- * `session.configOptions.boolean` (toggles stay two-choice selects) and NOT `elicitation`.
+ * `session.configOptions.boolean` (toggles stay two-choice selects). Codex also gets form elicitation.
  */
 export const CLIENT_CAPABILITIES = {
   fs: { readTextFile: true, writeTextFile: true },
@@ -561,6 +565,7 @@ export class AgentHost {
   private stops = 0;
   private readonly installFailures = new Map<AgentId, string>();
   private readonly permissions = new PermissionBroker();
+  private readonly elicitations = new ElicitationBroker();
   /** What the replies running now write, so those that run at the same time keep their reviews apart. */
   private readonly parallel = new ParallelWrites();
   private readonly pump: EventPump;
@@ -937,6 +942,7 @@ export class AgentHost {
       return;
     }
     this.permissions.cancel(chat);
+    this.elicitations.cancelChat(chat);
     const process = this.processes.get(processKey(runtime.agent, root));
     if (process !== undefined && runtime.sessionId !== undefined) {
       process.connection.notify('session/cancel', { sessionId: runtime.sessionId });
@@ -963,6 +969,21 @@ export class AgentHost {
     }
     // A repeat of the person's own answer is a success: the first one stands and already ran.
     if (this.permissions.answer(chat, request, answer) === 'unknown') {
+      return err({ code: 'busy', ...described('ai.error.requestAnswered') });
+    }
+    return ok({ answered: true });
+  }
+
+  answerElicitation(root: string, chat: ChatId, request: ElicitationId, answer: ElicitationAnswer): Result<{ readonly answered: true }, AiFailure> {
+    const runtime = this.chats.get(chat);
+    if (runtime === undefined || runtime.root !== root) {
+      return err({ code: 'chat-missing', ...described('ai.error.chatNotRunning') });
+    }
+    const result = this.elicitations.answer(chat, request, answer);
+    if (result === 'invalid') {
+      return err({ code: 'agent-failed', ...described('ai.turn.error') });
+    }
+    if (result === 'expired') {
       return err({ code: 'busy', ...described('ai.error.requestAnswered') });
     }
     return ok({ answered: true });
@@ -1157,6 +1178,7 @@ export class AgentHost {
   stopAll(): void {
     this.stops += 1;
     this.permissions.cancel(undefined);
+    this.elicitations.cancelChat(undefined);
     this.pump.flush();
     this.releaseWarm();
     for (const process of [...this.processes.values()]) {
@@ -1403,7 +1425,7 @@ export class AgentHost {
     const connection = new AcpConnection(
       { input: child.stdout, output: child.stdin },
       {
-        onRequest: (method, params) => (process === undefined ? Promise.resolve(METHOD_NOT_FOUND) : this.handleRequest(process, method, params)),
+        onRequest: (method, params, id) => (process === undefined ? Promise.resolve(METHOD_NOT_FOUND) : this.handleRequest(process, method, params, id)),
         onNotification: (method, params) => {
           if (process !== undefined) {
             this.handleNotification(process, method, params);
@@ -1423,7 +1445,7 @@ export class AgentHost {
         'initialize',
         {
           protocolVersion: ACP_PROTOCOL_VERSION,
-          clientCapabilities: CLIENT_CAPABILITIES,
+          clientCapabilities: agent === 'codex' ? { ...CLIENT_CAPABILITIES, elicitation: { form: {} } } : CLIENT_CAPABILITIES,
           // i18n-ignore: the client name sent to the agent, a brand.
           clientInfo: { name: 'stacki', title: 'Stacki', version: this.deps.version },
         },
@@ -1654,6 +1676,7 @@ export class AgentHost {
       stop = failure.code === 'sign-in' ? 'sign-in' : 'error';
     }
     this.permissions.cancel(runtime.chat);
+    this.elicitations.cancelChat(runtime.chat);
     const events: ChatEvent[] = [];
     // A compaction has an end whatever happened: a row left "in progress" under a finished turn would spin forever.
     const at = this.deps.now();
@@ -1825,6 +1848,10 @@ export class AgentHost {
   }
 
   private handleNotification(process: AgentProcess, method: string, params: unknown): void {
+    if (method === '$/cancel_request') {
+      this.elicitations.cancelRequest(process.connection, toRecord(params)?.['requestId']);
+      return;
+    }
     if (method === CLAUDE_RAW_MESSAGE_METHOD) {
       this.watchBilling(process, params);
       return;
@@ -1952,8 +1979,10 @@ export class AgentHost {
     return [event];
   }
 
-  private async handleRequest(process: AgentProcess, method: string, params: unknown): Promise<AcpAnswer> {
+  private async handleRequest(process: AgentProcess, method: string, params: unknown, id: JsonRpcId): Promise<AcpAnswer> {
     switch (method) {
+      case 'elicitation/create':
+        return process.agent === 'codex' ? this.requestElicitation(process, params, id) : METHOD_NOT_FOUND;
       case 'session/request_permission':
         return this.requestPermission(process, params);
       case 'fs/read_text_file':
@@ -1963,6 +1992,28 @@ export class AgentHost {
       default:
         return METHOD_NOT_FOUND;
     }
+  }
+
+  private requestElicitation(process: AgentProcess, params: unknown, rpcId: JsonRpcId): AcpAnswer | Promise<AcpAnswer> {
+    const parsed = parseElicitationRequest(params);
+    if (!parsed.ok) {
+      return err({ code: -32602, message: parsed.error });
+    }
+    const { sessionId, form } = parsed.value;
+    const runtime = this.runtimeOfSession(process, sessionId);
+    if (runtime?.turn === undefined) {
+      return CANCELLED_ELICITATION;
+    }
+    const asked = this.elicitations.ask(runtime.chat, form, process.connection, rpcId, (request, outcome) => {
+      this.emit(runtime, [{ kind: 'elicitation-closed', request, outcome }]);
+      this.pump.flush();
+    });
+    if (asked === undefined) {
+      return CANCELLED_ELICITATION;
+    }
+    this.emit(runtime, [{ kind: 'elicitation', turn: runtime.turn, request: asked.id, form }]);
+    this.pump.flush();
+    return asked.answer;
   }
 
   private requestPermission(process: AgentProcess, params: unknown): Promise<AcpAnswer> {

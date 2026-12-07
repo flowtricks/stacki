@@ -13,6 +13,7 @@ import type { Brand } from '../../core/brand';
 import { toArray, toRecord } from '../../core/record';
 import { parseAgentId, type AgentId } from './agentIds';
 import { AI_LIMITS } from './aiLimits';
+import { parseElicitationForm, toElicitationId, type ElicitationForm, type ElicitationId } from './elicitation';
 import { PIN_LIMITS, PIN_SEND_MODES, parseSentPins, type PinSendMode, type SentPin } from './commentPinBrief';
 import {
   BUILTIN_CHIP_IDS,
@@ -270,6 +271,8 @@ export type ChatEvent =
       readonly outcome: 'selected' | 'cancelled';
       readonly optionId: string | undefined;
     }
+  | { readonly kind: 'elicitation'; readonly turn: TurnId; readonly request: ElicitationId; readonly form: ElicitationForm }
+  | { readonly kind: 'elicitation-closed'; readonly request: ElicitationId; readonly outcome: 'submitted' | 'cancelled' }
   | { readonly kind: 'usage'; readonly used: number; readonly size: number }
   | { readonly kind: 'turn-start'; readonly turn: TurnId; readonly at: number }
   | { readonly kind: 'turn-end'; readonly turn: TurnId; readonly stop: TurnStop; readonly message: string | undefined; readonly at: number }
@@ -542,6 +545,19 @@ function parseChatEventOfKind(kind: unknown, value: Record<string, unknown>): Ch
         request: toPermissionRequestId(identifier(value['request'])),
         outcome: oneOf(value['outcome'], ['selected', 'cancelled'] as const, 'permission-answered.outcome'),
         optionId: value['optionId'] === undefined ? undefined : identifier(value['optionId']),
+      };
+    case 'elicitation':
+      return {
+        kind,
+        turn: turnOf(value),
+        request: toElicitationId(identifier(value['request'])),
+        form: parseElicitationForm(value['form']),
+      };
+    case 'elicitation-closed':
+      return {
+        kind,
+        request: toElicitationId(identifier(value['request'])),
+        outcome: oneOf(value['outcome'], ['submitted', 'cancelled'] as const, 'elicitation.outcome'),
       };
     case 'usage': {
       const usage = parseChatContext(value);

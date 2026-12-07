@@ -2972,7 +2972,7 @@ session, cancelled with `session/cancel`) and one background command only for Je
 
 **Channels.** `ai:agents`, `ai:installAgent`, `ai:trust`, `ai:chats`, `ai:chatCreate`,
 `ai:chatUpdate` (rename, pin), `ai:chatDelete`, `ai:chatRead`, `ai:prompt`, `ai:cancel`,
-`ai:permission`, `ai:setOption` (an agent's session setting: model, mode, effort), `ai:remember` (the composer settings last used: one choice, or a reset for one agent; answers the whole set), `ai:review` (keep,
+`ai:permission`, `ai:elicitation` (submit or cancel a Codex question), `ai:setOption` (an agent's session setting: model, mode, effort), `ai:remember` (the composer settings last used: one choice, or a reset for one agent; answers the whole set), `ai:review` (keep,
 undo or resolve one file's change), and, for chat management and the composer: `ai:steer`,
 `ai:compact`, `ai:chatFork`, `ai:chatMove`, `ai:sections`, `ai:diff`, `ai:mentions`, and, to continue a
 session started outside Stacki (a terminal, an editor, the Claude app): `ai:externalSessions`
@@ -3239,9 +3239,11 @@ keyboard focus (`useChipCard.tsx`).
 
 **Protocol capabilities Stacki declares.** The host declares only open ACP capabilities
 (`session.compaction`, `session.notices`, `_meta.terminal_output_delta`; not `jetbrains`, not
-`session.configOptions.boolean`, not `elicitation`): the adapters send background-task data, the
-recommended effort and native subagent sessions only to JetBrains AIR clients, and Stacki does not
-impersonate one. Spike of the installed Claude adapter 0.105.0 (recorded in
+`session.configOptions.boolean`). Codex also receives `elicitation.form`. The chat renders its text and
+single-choice fields for the active turn and returns the answers by field ID. Closing a form, stopping
+the turn or withdrawing the request clears the pending reply. The transcript keeps the question and its
+outcome. The submitted values travel directly to the adapter. The adapters send background-task data,
+the recommended effort and native subagent sessions only to JetBrains AIR clients. Spike of the installed Claude adapter 0.105.0 (recorded in
 `test/fixtures/ai/acpTrace.jsonl`): `_session/steering` on an idle session answers
 `{outcome: 'promptRequired', reason: 'noRunningTurn'}`; `session/fork` answers a new session shaped
 like `session/new`'s; `/compact` is accepted as an ordinary prompt even though the command list does not
@@ -3710,9 +3712,8 @@ on the chat's, said in a toast. Effort is not per pin: it stays the chat's setti
 work waits on; its newest subagent, in the send's reply or any later one (a person can have it resumed or restarted);
 else the reply it is in. "Needs you" is only ever the first two, so there is always something to answer: the badge
 shows the card, or opens the message box on that pin. A question is a written line, `Question for pin <n>: …`, with the
-choices listed under it (`pinQuestionsOf`; the instructions ask for it): neither agent can show a question card here
-(Claude's question tool is off for a client without ACP `elicitation`). Words that ask without that form are not
-detected. The pin shows the question, its choices as buttons and Reply. A reply opens with the pin's quoted words
+choices listed under it (`pinQuestionsOf`; the instructions ask for it). The numbered form links each
+written question to its pin across adapters. The pin shows the question, its choices as buttons and Reply. A reply opens with the pin's quoted words
 (`pinReplyLead`) and answers that pin; a message opening with no pin's words answers every question before it. A pin
 not done reads "Didn't finish", "Stopped" or "Not started"; "Waiting" is a pin on its way, or one whose subagent has
 not started yet.
