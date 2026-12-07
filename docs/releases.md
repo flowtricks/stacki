@@ -64,6 +64,55 @@ Use an isolated checkout when other tasks are editing the working directory. Mat
 Studio, Studio release manifest, and npm starter versions. Never move an existing release tag to
 include later changes.
 
+## 1.4.28
+
+- Desktop, the Studio source bundle and `create-stacki` are aligned at 1.4.28.
+- **Features**
+  - lint-audits: contract for the project's own lint audits
+  - lint-audits: main-process status, runs, plans and writes
+  - ui: the app's own checkbox, drawn with fills, not the OS's
+  - lint-audits: the project's ESLint, Stylelint, Lighthouse in Audits
+  - lint-audits: a rule's description moves into an (i) tooltip
+  - ui: exclamation-circle icon; a dropdown row can draw a tag
+  - lint-audits: an add carries the severity chosen for each rule
+  - lint-audits: severity tags with icons; choose one before adding
+  - lint-audits: run ESLint and Stylelint when the site builds
+  - audits: "Run when the site builds" and the build-stopped toast
+  - pages: a new page's file name and URL are a lower-case slug
+  - audits: clearer install review with the tools' own marks
+  - lint-audits: recommended Stylelint nesting depth is 5
+  - lint-audits: drop z-index and vendor-prefix recommended audits
+  - audits: recommended lint audits for the moved built-in checks
+  - lint-audits: group the recommended picker by category
+- **Fixes**
+  - assets: read a folder a few entries at a time, yielding between
+  - release: the digest names a Studio check's failed command
+  - policy: Studio test batches get their own, longer time limit
+  - preview: say why a dev server ended before it was ready
+  - ai: run OpenCode's npm shim as Node on Windows
+  - audits: one Install, in the setup row, not also in the build card
+  - audits: unique test name; list build-gate.json as not settable
+  - audits: lighter ink on the severity tags for 7:1 contrast
+  - audits: plan each later install again after the one before it
+  - blocks: ask before adding a CMS key; every Settings write undoes
+  - ui: escape backslashes in one pass with Markdown marks (scan 201)
+  - code: a go-to's column counts in the source, moved onto the view
+  - lint-audits: findings jump to the exact code and page they name
+  - lint-audits: read TypeScript and skip generated folders
+  - lint-audits: remove a duplicated entry opener from the merge
+  - audits: install note as a tooltip; Windows-safe lint tests
+- **Changes under the hood**
+  - cli: remove the stacki audits commands and their MCP tools
+  - audits: remove custom audits; keep a leftover file as is
+  - audits: remove the built-in checks the lint tools cover
+- **Documentation**
+  - lint-audits: feature map, contract section and coverage
+  - lint-audits: what the panel and Settings show and do
+  - lint-audits: when the site builds, and where it takes effect
+  - audits: custom audits are retired; what a leftover file does
+  - lint-audits: recommended Stylelint set after the drops
+  - audits: which built-in checks moved to the lint tools, and why
+
 ## 1.4.27
 
 - Desktop, the Studio source bundle and `create-stacki` are aligned at 1.4.27.
