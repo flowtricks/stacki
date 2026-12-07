@@ -1,5 +1,5 @@
 // "Add recommended audits": the recommended list (shared/properties/lintAudits/lintRecommended.ts) for the project's
-// tools, grouped by tool, each row its icon, a plain title, one sentence on why and the severity it is added at. Every
+// tools, grouped by tool and, under each tool, by category (the list is long and has no cap), each row its icon, a plain title, one sentence on why and the severity it is added at. Every
 // row the project can add starts ticked, so one click adds the default set; untick what is not wanted. Each addable row's
 // severity is a choice (Error or Warning, SeverityTag.tsx), starting at the recommended one; changing it never ticks or
 // unticks the row, and the add carries only the choices that differ (`severities`). A rule the project already sets is
@@ -11,6 +11,7 @@
 // installed, or a rule whose plugin is missing, is installed first, after its own review; the rules are then planned
 // against the installed tools and shown again before Apply writes them. The toast that follows offers Undo.
 import { useState } from 'react';
+import { LINT_CATEGORIES } from '../../../../shared/properties/lintAudits/lintAuditsTypes';
 import type {
   LintAuditIcon,
   LintFindingSeverity,
@@ -32,7 +33,7 @@ import { applyLintPlan, lintFailureToast, planLintChange, undoableToast } from '
 import { useLintAuditsState } from './lintAuditsStore';
 import { InstallNote, LintPlanReview } from './LintPlanReview';
 import { LintToolLogo } from './LintToolLogo';
-import { SEVERITY_KEYS, toolName } from './lintText';
+import { LINT_CATEGORY_KEYS, SEVERITY_KEYS, toolName } from './lintText';
 import { SeverityDropdown, SeverityTag } from './SeverityTag';
 
 /** The severities a recommended rule can be added at: a rule that is not wanted is unticked, so Off is not offered. */
@@ -378,43 +379,56 @@ function ToolGroup(props: {
           </button>
         )}
       </div>
-      {props.status.recommended.map((entry) => {
-        const Icon = LINT_AUDIT_ICON_COMPONENTS[entry.icon];
-        const set = entry.state === 'already-set';
-        // The severity sits beside the checkbox, not inside it: a dropdown is a button and cannot sit in one.
-        return (
-          <div key={entry.id} className={`lint-picker-row ${set ? 'set' : ''}`} data-recommended={entry.id}>
-            <CheckBox
-              className="lint-picker-check"
-              label={entry.title}
-              checked={set || props.picked.has(entry.id)}
-              disabled={set}
-              onToggle={() => props.onToggle(entry.id)}
-            >
-              <span className="lint-picker-icon" aria-hidden="true">
-                <Icon size={14} />
-              </span>
-              <span className="lint-picker-text">
-                <span className="lint-picker-title">{entry.title}</span>
-                <span className="lint-picker-why">{entry.why}</span>
-              </span>
-            </CheckBox>
-            {set ? (
-              <SeverityTag
-                severity={entry.currentSeverity ?? 'off'}
-                text={translate('auditsUi.lint.picker.alreadySet', { severity: translate(SEVERITY_KEYS[entry.currentSeverity ?? 'off']) })}
-              />
-            ) : (
-              <SeverityDropdown<LintFindingSeverity>
-                ariaLabel={translate('auditsUi.lint.severityFor', { title: entry.title })}
-                value={props.severityOf(entry)}
-                choices={ADD_SEVERITIES}
-                onChange={(severity) => props.onSeverity(entry, severity)}
-              />
-            )}
-          </div>
-        );
-      })}
+      {recommendedByCategory(props.status.recommended).map(([category, entries]) => (
+        <div key={category} className="lint-picker-category" role="group" aria-label={translate(LINT_CATEGORY_KEYS[category])}>
+          <h6 className="lint-picker-category-heading">{translate(LINT_CATEGORY_KEYS[category])}</h6>
+          {entries.map((entry) => {
+            const Icon = LINT_AUDIT_ICON_COMPONENTS[entry.icon];
+            const set = entry.state === 'already-set';
+            // The severity sits beside the checkbox, not inside it: a dropdown is a button and cannot sit in one.
+            return (
+              <div key={entry.id} className={`lint-picker-row ${set ? 'set' : ''}`} data-recommended={entry.id}>
+                <CheckBox
+                  className="lint-picker-check"
+                  label={entry.title}
+                  checked={set || props.picked.has(entry.id)}
+                  disabled={set}
+                  onToggle={() => props.onToggle(entry.id)}
+                >
+                  <span className="lint-picker-icon" aria-hidden="true">
+                    <Icon size={14} />
+                  </span>
+                  <span className="lint-picker-text">
+                    <span className="lint-picker-title">{entry.title}</span>
+                    <span className="lint-picker-why">{entry.why}</span>
+                  </span>
+                </CheckBox>
+                {set ? (
+                  <SeverityTag
+                    severity={entry.currentSeverity ?? 'off'}
+                    text={translate('auditsUi.lint.picker.alreadySet', { severity: translate(SEVERITY_KEYS[entry.currentSeverity ?? 'off']) })}
+                  />
+                ) : (
+                  <SeverityDropdown<LintFindingSeverity>
+                    ariaLabel={translate('auditsUi.lint.severityFor', { title: entry.title })}
+                    value={props.severityOf(entry)}
+                    choices={ADD_SEVERITIES}
+                    onChange={(severity) => props.onSeverity(entry, severity)}
+                  />
+                )}
+              </div>
+            );
+          })}
+        </div>
+      ))}
     </section>
   );
+}
+
+/** A tool's recommended rows by category, in LINT_CATEGORIES order, each category's rows in catalog order; empty categories left out. */
+export function recommendedByCategory(
+  entries: readonly LintRecommendedState[],
+): readonly (readonly [LintRecommendedState['category'], readonly LintRecommendedState[]])[] {
+  const groups = LINT_CATEGORIES.map((category) => [category, entries.filter((entry) => entry.category === category)] as const);
+  return groups.filter(([, list]) => list.length > 0);
 }

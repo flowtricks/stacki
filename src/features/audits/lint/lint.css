@@ -311,6 +311,17 @@ button.audits-link.lint-more {
   font-size: 12px;
   font-weight: 600;
 }
+/* Under a tool, its rows by category: a small muted label over each run, so a long list reads in parts. */
+.lint-picker-category + .lint-picker-category {
+  margin-top: 6px;
+}
+.lint-picker-category-heading {
+  margin: 0;
+  padding: 6px 2px 2px;
+  color: var(--text-dim);
+  font-size: 11px;
+  font-weight: 500;
+}
 /* A row is the checkbox (box, icon, title, why) and, beside it, the severity: a dropdown cannot sit inside a button. */
 .lint-picker-row {
   display: flex;

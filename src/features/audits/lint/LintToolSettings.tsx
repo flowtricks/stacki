@@ -18,7 +18,6 @@ import {
   type LintSeverity,
   type LintTool,
 } from '../../../../shared/properties/lintAudits/lintAuditsTypes';
-import type { MessageKey } from '../../../../shared/properties/i18n/messageRef';
 import { openExternalURL } from '../../../ipc/appBridge';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
 import { reportActionToast } from '../../../ui/errorNotices';
@@ -33,19 +32,10 @@ import { LintOptionsDialog } from './LintOptionsDialog';
 import { LINT_ROWS_BATCH } from './LintRuleRow';
 import { LintToolsSection } from './LintToolsSection';
 import { RecommendedPicker } from './RecommendedPicker';
-import { auditDescription, auditTitle, SEVERITY_HINT_KEYS, SEVERITY_KEYS, toolName } from './lintText';
+import { auditDescription, auditTitle, LINT_CATEGORY_KEYS, SEVERITY_HINT_KEYS, SEVERITY_KEYS, toolName } from './lintText';
 import { SeverityDropdown, SeverityTag } from './SeverityTag';
 import { useLintChange } from './useLintChange';
 import './lint.css';
-
-const CATEGORY_KEYS: Readonly<Record<LintCategory, MessageKey>> = {
-  accessibility: 'auditsUi.filter.accessibility',
-  seo: 'auditsUi.filter.seo',
-  performance: 'auditsUi.filter.performance',
-  'best-practices': 'auditsUi.lint.category.bestPractices',
-  css: 'auditsUi.lint.category.css',
-  code: 'auditsUi.lint.category.code',
-};
 
 export function LintToolSettings(props: { readonly projectPath: string; readonly tool: LintTool; readonly editable: boolean }) {
   const translate = useTranslate();
@@ -140,7 +130,7 @@ export function LintToolSettings(props: { readonly projectPath: string; readonly
             return (
               <CategoryGroup
                 key={category}
-                title={translate(CATEGORY_KEYS[category])}
+                title={translate(LINT_CATEGORY_KEYS[category])}
                 summary={translate('auditsUi.lint.settings.on', { on: inCategory.filter((audit) => audit.enabled).length, total: inCategory.length })}
                 open={open}
                 onToggle={() =>

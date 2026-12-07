@@ -4,6 +4,7 @@
 // its tool gives, and Lighthouse's markdown links read as their words.
 import type {
   LintAudit,
+  LintCategory,
   LintError,
   LintErrorCode,
   LintFinding,
@@ -29,6 +30,16 @@ export function toolName(tool: LintTool): string {
     }
   }
 }
+
+/** A lint category's name: the panel's own word where it has a built-in filter, else the lint-only one. */
+export const LINT_CATEGORY_KEYS: Readonly<Record<LintCategory, MessageKey>> = {
+  accessibility: 'auditsUi.filter.accessibility',
+  seo: 'auditsUi.filter.seo',
+  performance: 'auditsUi.filter.performance',
+  'best-practices': 'auditsUi.lint.category.bestPractices',
+  css: 'auditsUi.lint.category.css',
+  code: 'auditsUi.lint.category.code',
+};
 
 export const SEVERITY_KEYS: Readonly<Record<LintSeverity, MessageKey>> = {
   error: 'auditsUi.lint.severity.error',
