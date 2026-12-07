@@ -269,14 +269,6 @@ export const RECOMMENDED_AUDITS: readonly RecommendedAudit[] = [
     ['stylelint-declaration-strict-value'],
   ),
   stylelint(
-    'z-index-uses-variables',
-    'declaration-property-value-allowed-list',
-    'warning',
-    [{ 'z-index': ['/var\\(/', 'auto', '0', '-1'] }],
-    'Layer order (z-index) uses variables',
-    'A hard-coded z-index starts a numbers race; named layers keep the stacking order readable.',
-  ),
-  stylelint(
     'no-important',
     'declaration-no-important',
     'warning',
@@ -315,14 +307,6 @@ export const RECOMMENDED_AUDITS: readonly RecommendedAudit[] = [
     [true],
     'Fonts have a fallback',
     'Without serif or sans-serif at the end, a font that fails to load falls back to the browser’s default.',
-  ),
-  stylelint(
-    'no-vendor-prefixes',
-    'property-no-vendor-prefix',
-    'warning',
-    [true],
-    'No vendor prefixes',
-    'Browsers no longer need -webkit- and friends for these; the build adds any that are still needed.',
   ),
   stylelint(
     'shallow-nesting',
