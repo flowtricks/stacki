@@ -14,7 +14,7 @@ import { syntaxHighlighting, HighlightStyle, indentOnInput, LanguageDescription,
 import { search } from '@codemirror/search';
 import { astroHighlight } from './astroHighlight';
 import { codeIndentExtensions } from './codeEditorIndent';
-import { codeSourceOffset, codeViewOffset, editCodeView, openCodeView, sourceCodeView, type CodeExtent, type CodeView } from './codeIndentView';
+import { codeSourceOffset, codeViewOffset, codeViewPlace, editCodeView, openCodeView, sourceCodeView, type CodeExtent, type CodeView } from './codeIndentView';
 import { codeLineClassifier } from './codeLineRoles';
 import { CODE_TOKEN_RULES } from './codeHighlight';
 import { codeStickyScroll } from './codeStickyScroll';
@@ -265,11 +265,16 @@ function EditableCodeEditor(props: CodeEditorProps) {
     assert(revealLineLast === undefined || revealLineLast >= revealLine, 'CodeEditor: a revealed range ends on or after its first line');
     // Source lines to the editor's own: the view may hide opening lines (codeIndentView.ts). The line is centred, the
     // cursor put on the token and the lines banded briefly (codeRevealFlash.ts).
-    const headLines = codeViewRef.current?.headLineCount ?? 0;
+    // A column is counted in the source too: where the view moves the line's text (a block's shared indent left out, an
+    // indent shown as tabs), the place is moved with it, so the cursor lands on the token the go-to names.
+    const codeView = codeViewRef.current;
+    const headLines = codeView?.headLineCount ?? 0;
+    const place = revealColumn === undefined || codeView === undefined ? undefined : codeViewPlace(codeView, revealLine, revealColumn);
+    const line = place?.line ?? revealLine - headLines;
     return revealCode(view, {
-      line: revealLine - headLines,
-      lineLast: revealLineLast === undefined ? undefined : revealLineLast - headLines,
-      column: revealColumn,
+      line,
+      lineLast: revealLineLast === undefined ? undefined : Math.max(line, revealLineLast - headLines),
+      column: place?.column,
     });
   }, [revealLine, revealLineLast, revealColumn, revealSerial, language]);
   return <div ref={hostRef} className="cm-host" />;

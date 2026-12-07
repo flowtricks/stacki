@@ -155,6 +155,39 @@ export function codeViewOffset(view: CodeView, sourceOffset: number): number {
   return Math.min(offset, view.text.length);
 }
 
+/**
+ * Where a 1-based line and column of the source sit in the shown text: the place a go-to names, counted in the source
+ * (a `<style>` block's own text), moved onto what the editor shows, where a block's shared indent and opening blank lines
+ * are left out and indents show as tabs. A column past its line's text is the line's end; a line past the source is its
+ * last line.
+ */
+export function codeViewPlace(view: CodeView, line: number, column: number): { readonly line: number; readonly column: number } {
+  assert(Number.isSafeInteger(line), 'codeViewPlace: a whole line');
+  assert(Number.isSafeInteger(column), 'codeViewPlace: a whole column');
+  const source = view.source;
+  let lineStart = 0;
+  // Bounded by the line asked for and by the source: each turn moves past one newline.
+  for (let current = 1; current < line; current += 1) {
+    const next = source.indexOf('\n', lineStart);
+    if (next < 0) {
+      break;
+    }
+    lineStart = next + 1;
+  }
+  const newline = source.indexOf('\n', lineStart);
+  const textEnd = newline < 0 ? source.length : newline > lineStart && source.charCodeAt(newline - 1) === 13 ? newline - 1 : newline;
+  const sourceOffset = lineStart + Math.min(Math.max(column, 1) - 1, textEnd - lineStart);
+  const shown = codeViewOffset(view, sourceOffset);
+  const shownLineStart = view.text.lastIndexOf('\n', shown - 1) + 1;
+  let shownLine = 1;
+  // Bounded by the shown offset: one turn per newline before it.
+  for (let at = view.text.indexOf('\n'); at >= 0 && at < shown; at = view.text.indexOf('\n', at + 1)) {
+    shownLine += 1;
+  }
+  assert(shownLineStart <= shown, 'codeViewPlace: the shown line starts on or before the place');
+  return { line: shownLine, column: shown - shownLineStart + 1 };
+}
+
 /** Where a shown offset sits in the source. */
 export function codeSourceOffset(view: CodeView, shownOffset: number): number {
   assert(Number.isSafeInteger(shownOffset), 'codeSourceOffset: an offset is a safe integer');
