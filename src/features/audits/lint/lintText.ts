@@ -43,12 +43,19 @@ export const SEVERITY_HINT_KEYS: Readonly<Record<LintSeverity, MessageKey>> = {
   off: 'auditsUi.lint.severity.offHint',
 };
 
+/**
+ * The rule ids a tool's report gives a file it could not read at all (ESLint's fatal parse error, Stylelint's CSS syntax
+ * error). They are no rule the person set, so their row reads in plain words (`auditsUi.lint.parseError.*`), not the id.
+ */
+export const UNREADABLE_FILE_RULES: ReadonlySet<string> = new Set(['parse-error', 'CssSyntaxError']);
+
 /** A tool's setup state in a few words, for its row's second line. */
 export const SETUP_KEYS: Readonly<Record<LintSetupState, MessageKey>> = {
   'not-installed': 'auditsUi.lint.setup.notInstalled',
   'no-config': 'auditsUi.lint.setup.noConfig',
   configured: 'auditsUi.lint.setup.configured',
   'needs-wiring': 'auditsUi.lint.setup.needsWiring',
+  'needs-update': 'auditsUi.lint.setup.needsUpdate',
   'needs-chrome': 'auditsUi.lint.setup.needsChrome',
   'config-error': 'auditsUi.lint.setup.configError',
 };

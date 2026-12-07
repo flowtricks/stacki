@@ -4,6 +4,7 @@
 // legacy ESLint data config); a recommended rule the project already sets, at any severity, is skipped, never replaced;
 // and with no config at all Stacki creates one that reads the include.
 // Methodology: hand-built LintConfigModels (what main reads from a project) through planRuleOperation, a pure function.
+import { LINT_GENERATED_GLOBS } from '#dist/shared/properties/lintAudits/lintGenerated.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
@@ -12,6 +13,7 @@ import {
   eslintPluginPackage,
   planRuleOperation,
   ruleEntry,
+  stackiFilesNow,
   type LintConfigModel,
 } from '#dist/shared/properties/lintAudits/lintRulePlan.js';
 import { RECOMMENDED_AUDITS, packagesFor, recommendedAudit, recommendedFor } from '#dist/shared/properties/lintAudits/lintRecommended.js';
@@ -112,6 +114,7 @@ test('Stylelint: the include loads the plugins its rules need and reads .astro <
   const include: unknown = JSON.parse(textOf(plan, 'stylelint.stacki.json'));
   assert.deepEqual(include, {
     plugins: ['stylelint-declaration-strict-value'],
+    ignoreFiles: LINT_GENERATED_GLOBS,
     overrides: [{ files: ['**/*.astro', '**/*.html'], customSyntax: 'postcss-html' }],
     rules: {
       'scale-unlimited/declaration-strict-value': [RAW_VALUE_PROPERTIES, { ignoreValues: RAW_VALUE_FINE, severity: 'warning' }],
@@ -180,6 +183,7 @@ test('edits go where the rule is written; code is refused; an unknown rule is re
   const inInclude = planRuleOperation(styles, { kind: 'remove-rule', tool: 'stylelint', ruleId: 'color-no-hex' });
   assert.ok(inInclude.ok);
   assert.deepEqual(JSON.parse(textOf(inInclude, 'stylelint.stacki.json')), {
+    ignoreFiles: LINT_GENERATED_GLOBS,
     overrides: [{ files: ['**/*.astro', '**/*.html'], customSyntax: 'postcss-html' }],
     rules: {},
   });
@@ -247,6 +251,7 @@ test('chosen severities: each tool writes the choice in its own spelling; an id 
   const rules: unknown = JSON.parse(textOf(stylelint, 'stylelint.stacki.json'));
   assert.deepEqual(rules, {
     plugins: ['stylelint-declaration-strict-value'],
+    ignoreFiles: LINT_GENERATED_GLOBS,
     overrides: [{ files: ['**/*.astro', '**/*.html'], customSyntax: 'postcss-html' }],
     rules: {
       'scale-unlimited/declaration-strict-value': [RAW_VALUE_PROPERTIES, { ignoreValues: RAW_VALUE_FINE }],
@@ -262,6 +267,7 @@ test('chosen severities: each tool writes the choice in its own spelling; an id 
   });
   const warningInclude: unknown = JSON.parse(textOf(warningDefault, 'stylelint.stacki.json'));
   assert.deepEqual(warningInclude, {
+    ignoreFiles: LINT_GENERATED_GLOBS,
     overrides: [{ files: ['**/*.astro', '**/*.html'], customSyntax: 'postcss-html' }],
     rules: { 'declaration-no-important': [true, { severity: 'error' }] },
   });
@@ -352,8 +358,49 @@ test('No placeholder text is that entry only with its own options, and its loade
   assert.match(textOf(added, 'eslint.stacki.mjs'), /pluginAstro\.configs\.base/);
   assert.deepEqual(
     packagesFor('eslint', [entry]).map((item) => item.name),
-    ['eslint', 'eslint-plugin-astro'],
+    ['eslint', 'eslint-plugin-astro', '@typescript-eslint/parser', 'typescript'],
   );
+});
+
+test('the loader ignores generated folders and reads TypeScript only when the project has the parser', () => {
+  const loader = eslintLoaderText({ 'astro/jsx-a11y/alt-text': 'error' });
+  assert.match(loader, /\{ ignores: \[".astro\/\*\*","dist\/\*\*","node_modules\/\*\*",".stacki\/\*\*"/);
+  // Imported tolerantly: a project without the parser (JavaScript only, or set up before it was recommended) still loads.
+  assert.match(loader, /await import\('@typescript-eslint\/parser'\)\.then\(\(module\) => module\.default \?\? module, \(\) => undefined\)/);
+  assert.match(loader, /typescript === undefined \? \[\] : \[\{ files: \['\*\*\/\*\.\{ts,tsx,mts,cts\}'\], languageOptions: \{ parser: typescript \} \}\]/);
+  assert.doesNotMatch(loader, /project:/, 'syntax only: no type-aware linting, no tsconfig needed');
+  assert.ok(loader.indexOf('ignores') < loader.indexOf('configs.base'), 'the ignores come first');
+  // Every entry that reads .astro brings the parser and TypeScript, so a TypeScript frontmatter parses.
+  for (const entry of RECOMMENDED_AUDITS.filter((candidate) => candidate.needs.includes('eslint-plugin-astro'))) {
+    assert.ok(entry.needs.includes('@typescript-eslint/parser'), entry.id);
+    assert.ok(entry.needs.includes('typescript'), entry.id);
+  }
+});
+
+test('Stylelint\u2019s include ignores generated folders and keeps globs the person added', () => {
+  const managed = { file: 'stylelint.stacki.json', data: { ignoreFiles: ['legacy/**', 'dist/**'], rules: { 'color-no-hex': true } }, referenced: true };
+  const plan = planRuleOperation(model({ tool: 'stylelint', config: { file: '.stylelintrc.json', form: 'data', format: 'json', data: {} }, managed }), {
+    kind: 'set-severity',
+    tool: 'stylelint',
+    ruleId: 'color-no-hex',
+    severity: 'warning',
+  });
+  const include: unknown = JSON.parse(textOf(plan, 'stylelint.stacki.json'));
+  assert.ok(typeof include === 'object' && include !== null);
+  assert.deepEqual(Reflect.get(include, 'ignoreFiles'), [...LINT_GENERATED_GLOBS, 'legacy/**'], 'merged, never replaced, each once');
+});
+
+test('Stacki\u2019s files now: what this version writes for the rules they hold, nothing without a file of Stacki\u2019s', () => {
+  const managed = { file: 'eslint.stacki.json', data: { rules: { 'no-eval': 'error' } }, referenced: true };
+  const config = { file: 'eslint.config.mjs', form: 'code' } as const;
+  const files = stackiFilesNow(model({ tool: 'eslint', config, managed }));
+  assert.deepEqual(
+    files.map((file) => file.file),
+    ['eslint.stacki.json', 'eslint.stacki.mjs'],
+  );
+  assert.equal(files[1]?.text, eslintLoaderText({ 'no-eval': 'error' }));
+  assert.deepEqual(stackiFilesNow(model({ tool: 'eslint', config })), [], 'no file of Stacki\u2019s, nothing to update');
+  assert.deepEqual(stackiFilesNow(model({ tool: 'eslint', managed })), [], 'no config: Stacki creates one when it adds');
 });
 
 test('every recommended entry is addable alone: one entry per rule id, with pinned packages', () => {

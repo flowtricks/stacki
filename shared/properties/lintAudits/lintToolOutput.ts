@@ -4,6 +4,7 @@
 // Every value stays `unknown` until it passes here. A shape the tool would never print is `output-invalid`, not a crash:
 // the tool is the outside world. Nothing is capped by count: a project with 40,000 findings gets 40,000 (rule 11);
 // each string is bounded by the platform (core/boundary.ts `text`).
+import { lintGeneratedFile } from './lintGenerated';
 import { count, data, text, type Data } from '../../core/boundary';
 import { toArray, toRecord } from '../../core/record';
 import { err, ok, type Result } from '../../core/result';
@@ -173,14 +174,19 @@ export function parseEslintReport(input: unknown, roots: readonly string[]): Too
       rulesMeta.set(ruleId, eslintRuleMeta(meta));
     }
     const findings: LintFinding[] = [];
+    let fileCount = 0;
     for (const entry of results) {
       const result = recordOf(entry, 'A result');
       const file = projectRelativeFile(text(result['filePath']), roots);
+      if (file !== undefined && lintGeneratedFile(file)) {
+        continue; // Generated, never the person's code, whatever the project's config lints (lintGenerated.ts).
+      }
+      fileCount += 1;
       for (const item of arrayOf(result['messages'], 'messages')) {
         findings.push(eslintFinding(recordOf(item, 'A message'), file, rulesMeta));
       }
     }
-    return { findings, fileCount: results.length, rulesMeta };
+    return { findings, fileCount, rulesMeta };
   });
 }
 
@@ -258,10 +264,15 @@ export function parseStylelintReport(input: unknown, roots: readonly string[]): 
     const results = arrayOf(input, 'The report');
     const rulesMeta = new Map<string, ToolRuleMeta>();
     const findings: LintFinding[] = [];
+    let fileCount = 0;
     for (const entry of results) {
       const result = recordOf(entry, 'A result');
       const source = optionalText(result['source']);
       const file = source === undefined ? undefined : projectRelativeFile(source, roots);
+      if (file !== undefined && lintGeneratedFile(file)) {
+        continue; // Generated, never the person's code, whatever the project's config lints (lintGenerated.ts).
+      }
+      fileCount += 1;
       for (const item of arrayOf(result['warnings'] ?? [], 'warnings')) {
         const warning = recordOf(item, 'A warning');
         const rule = text(warning['rule']);
@@ -293,7 +304,7 @@ export function parseStylelintReport(input: unknown, roots: readonly string[]): 
         findings.push(findingOf({ tool: 'stylelint', ruleId: 'invalid-option', severity: 'error', message: text(warning['text']), fixable: false }));
       }
     }
-    return { findings, fileCount: results.length, rulesMeta };
+    return { findings, fileCount, rulesMeta };
   });
 }
 

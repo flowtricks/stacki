@@ -175,6 +175,11 @@ when they report Errors, one toast says "The build stopped: N audits set to Erro
   - `no-config`: installed, no config file.
   - `configured`: installed, with a config the tool reads.
   - `needs-wiring`: Stacki's include file exists but the config written as code does not read it yet (below).
+  - `needs-update`: Stacki's own files (include, ESLint loader) were written by an older Stacki, or a package their
+    recommended rules need is missing (the TypeScript parser came after the rules did). Carries `recommendedIds` and
+    `missingPackages`. The row's **Update setup…** installs what is missing (its own dry run, `install { recommendedIds }`),
+    then rewrites Stacki's files for the rules they hold (a `set-severity` of one of them, as it is). The person's own
+    config is not touched; nothing runs without the dry run.
   - `needs-chrome`: Lighthouse CI is set up but no Chrome was found (`CHROME_PATH`, then the usual install places; nothing
     is launched to look). Not a failure.
   - `config-error`: the tool could not read its own config; its words, without the project path.
@@ -248,7 +253,8 @@ or the one the person chose for it (`add-recommended`'s `severities`, written in
 `warn`, the entry's options kept); a rule the project already sets, at any severity, is reported `already-set` and
 skipped, never replaced, whatever severity was chosen for it.
 
-Pinned versions (checked 2026-12-06): ESLint 10.16.0, eslint-plugin-astro 3.2.3, eslint-plugin-jsx-a11y-x 0.2.1 (the
+Pinned versions (checked 2026-12-06): ESLint 10.16.0, eslint-plugin-astro 3.2.3, @typescript-eslint/parser 8.74.0 with
+TypeScript 6.0.3 (the parser accepts TypeScript below 6.1; a project that already has TypeScript keeps its own), eslint-plugin-jsx-a11y-x 0.2.1 (the
 fork with ESLint 10 support; eslint-plugin-jsx-a11y 6.10.2 declares ESLint 9 at most, and eslint-plugin-astro's accessibility
 rules accept either), Stylelint 18.2.0, postcss-html 2.0.1, stylelint-declaration-strict-value 1.13.0, @lhci/cli 0.16.1
 (Lighthouse 13.6.0).
@@ -327,6 +333,30 @@ Where a change goes:
   data config (only rules whose plugin that config already loads; otherwise `unsupported`).
 - No config at all: Stacki creates `eslint.config.mjs` (`export default [...stackiAudits]`), `.stylelintrc.json`
   (`extends` the include) or `lighthouserc.json` (the assertions).
+
+### TypeScript and generated folders
+
+An ordinary TypeScript Astro project reads without one parse error, and nothing generated is ever linted. Proven with a
+real ESLint 10.16.0 run (fixtures `eslint-typescript-report.json`, `eslint-old-setup-report.json`) on a probe holding an
+.astro frontmatter with `import type`, `interface Props` and `as Props`, a .ts, a .tsx, a `declare module` .d.ts,
+Astro's `.astro/content.d.ts`, a `.stacki/canvas/<uuid>.astro` and `dist/`.
+
+- **The TypeScript parser.** Every recommended entry that reads .astro files needs `@typescript-eslint/parser` and
+  `typescript`, so they install with it. eslint-plugin-astro finds the parser by itself for .astro frontmatter; the
+  loader gives it to `.ts`, `.tsx`, `.mts` and `.cts` files. It is imported tolerantly (`await import(…)` that answers
+  undefined), so a JavaScript-only project, or one set up before the parser was recommended, still loads: there, .ts
+  files are simply not linted. Syntax only: no `parserOptions.project`, so no tsconfig is needed.
+- **Generated folders** (`shared/properties/lintAudits/lintGenerated.ts`): `.astro/`, `dist/`, `node_modules/`, all of
+  `.stacki/` (Stacki's own canvas pages, previews and caches), `.vercel/`, `.netlify/`, `.output/`. Kept out three ways:
+  the loader's global `ignores` (ESLint merges it with the project's own), `ignoreFiles` in `stylelint.stacki.json`
+  (merged with any globs already there, never replaced) and Stylelint's `--ignore-pattern`, and a report's findings in
+  them are dropped when it is read, so a project whose config predates this never shows them either.
+- **A file a tool could not read** (ESLint's fatal parse error, Stylelint's CSS syntax error) is one row, "File couldn't
+  be read", with why in the (i) ("ESLint could not read this file. It is usually a syntax mistake, or a language
+  feature ESLint is not set up for."), no rule id and no Turn off; each file still opens at its line.
+- **Before this** (the owner's report): `.astro/content.d.ts:1:9` and `.astro` frontmatters at `2:13` were parse errors,
+  and `.stacki/canvas/*.astro` listed accessibility findings. An older setup reads as `needs-update` and one Update
+  setup… fixes it.
 
 ### Needs wiring
 

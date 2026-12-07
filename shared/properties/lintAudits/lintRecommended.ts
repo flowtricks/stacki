@@ -39,6 +39,11 @@ export const LINT_TOOL_PACKAGES: Readonly<Record<string, string>> = {
   // Reads the `<style>` blocks of .astro files for Stylelint (the include file's `customSyntax` override).
   'postcss-html': '2.0.1',
   'stylelint-declaration-strict-value': '1.13.0',
+  // TypeScript in .ts files and .astro frontmatter (the loader, lintRulePlan.ts eslintLoaderText; eslint-plugin-astro finds
+  // it by itself). 8.74.0 accepts ESLint 10 and TypeScript below 6.1, so TypeScript is pinned to the newest it accepts;
+  // a project that already has TypeScript keeps its own.
+  '@typescript-eslint/parser': '8.74.0',
+  typescript: '6.0.3',
   '@lhci/cli': '0.16.1',
 };
 
@@ -49,8 +54,9 @@ export const LINT_TOOL_PACKAGE: Readonly<Record<LintTool, string>> = {
   lighthouse: '@lhci/cli',
 };
 
-const ASTRO = ['eslint-plugin-astro'] as const;
-const ASTRO_ACCESSIBILITY = ['eslint-plugin-astro', 'eslint-plugin-jsx-a11y-x'] as const;
+// An entry that reads .astro files brings the TypeScript parser too, so a TypeScript frontmatter parses.
+const ASTRO = ['eslint-plugin-astro', '@typescript-eslint/parser', 'typescript'] as const;
+const ASTRO_ACCESSIBILITY = ['eslint-plugin-astro', 'eslint-plugin-jsx-a11y-x', '@typescript-eslint/parser', 'typescript'] as const;
 const ASTRO_STYLES = ['postcss-html'] as const;
 
 function eslint(

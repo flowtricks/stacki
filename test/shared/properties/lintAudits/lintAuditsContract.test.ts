@@ -257,6 +257,27 @@ test('status, findings, runs, plans and applied writes read back; each corrupt f
   assert.throws(() => parseLintApplied({ status: STATUS, undo: 'nope nope' }));
 });
 
+test('an older setup reads back as needs-update with what it would install; a bad package or id throws', () => {
+  const setup = {
+    state: 'needs-update',
+    version: '10.16.0',
+    configFile: 'eslint.config.mjs',
+    managedFile: 'eslint.stacki.json',
+    recommendedIds: ['image-alt-text'],
+    missingPackages: [{ name: '@typescript-eslint/parser', version: '8.74.0' }],
+  };
+  const status = { ...STATUS, tools: [{ ...STATUS.tools[0], setup }] };
+  assert.deepEqual(parseLintAuditsStatus(status), status);
+  for (const broken of [
+    { ...setup, managedFile: '/abs/eslint.stacki.json' },
+    { ...setup, missingPackages: [{ name: '@typescript-eslint/parser' }] },
+    { ...setup, recommendedIds: [7] },
+    { ...setup, recommendedIds: undefined },
+  ]) {
+    assert.throws(() => parseLintAuditsStatus({ ...STATUS, tools: [{ ...STATUS.tools[0], setup: broken }] }), JSON.stringify(broken));
+  }
+});
+
 test('the build step: every state reads back; unknown states, reasons, managers and multi-line commands throw', () => {
   const states: readonly unknown[] = [
     { state: 'on', removable: false },

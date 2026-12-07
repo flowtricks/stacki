@@ -165,6 +165,19 @@ export type LintToolSetup =
       readonly configFile: string;
       readonly wiring: LintWiring;
     }
+  /**
+   * Stacki's own files (include, loader) were written by an older Stacki, or a package their recommended rules need is
+   * missing: the TypeScript parser, the ignores for generated folders. One step brings them up to date: an install of
+   * `missingPackages` (for `recommendedIds`) when there are any, then the files rewritten for the rules they hold.
+   */
+  | {
+      readonly state: 'needs-update';
+      readonly version: string;
+      readonly configFile: string;
+      readonly managedFile: string;
+      readonly recommendedIds: readonly string[];
+      readonly missingPackages: readonly LintPackage[];
+    }
   | { readonly state: 'needs-chrome'; readonly version: string; readonly configFile?: string }
   /** The tool could not read its own config: its words, so the person can fix the file. */
   | { readonly state: 'config-error'; readonly version: string; readonly configFile?: string; readonly detail: string };

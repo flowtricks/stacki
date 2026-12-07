@@ -1153,6 +1153,53 @@ test('Install shows the packages and the command in the app’s dialog before it
   assert.ok(toasts.some((toast) => toast.message === 'ESLint installed'));
 });
 
+test('an older setup offers Update setup: install what is missing, then rewrite Stacki’s files, each after its dry run', async () => {
+  const status = configuredStatus();
+  status.tools[0] = tool(
+    'eslint',
+    {
+      state: 'needs-update',
+      version: '10.16.0',
+      configFile: 'eslint.config.mjs',
+      managedFile: 'eslint.stacki.json',
+      recommendedIds: ['image-alt-text'],
+      missingPackages: [{ name: '@typescript-eslint/parser', version: '8.74.0' }],
+    },
+    [audit('eslint', 'astro/jsx-a11y/alt-text', { category: 'accessibility', source: { kind: 'stacki', file: 'eslint.stacki.json' } })],
+  );
+  await loadProject(status);
+  await mount(React.createElement(lint.AuditsPanel, panelProps()));
+  const row = document.querySelector('[data-lint-tool="eslint"]');
+  assert.equal(row.getAttribute('data-lint-state'), 'needs-update');
+  assert.match(row.textContent, /Its setup needs a small update/);
+  await click(byText('button', 'Update setup…', row), 'Update setup');
+  assert.match(document.querySelector('.lint-plan-dialog').textContent, /Update ESLint setup/);
+  assert.deepEqual(callsOf('plan')[0][1], { kind: 'install', tool: 'eslint', recommendedIds: ['image-alt-text'] });
+  await click(byText('.modal-footer button', 'Install'), 'Install');
+  // The install applied, the files are planned next: the same rule set again as it is, which rewrites Stacki's files.
+  await waitFor({ what: 'the rewrite planned', read: () => callsOf('plan').length, until: (count) => count === 2 });
+  assert.deepEqual(callsOf('plan')[1][1], { kind: 'set-severity', tool: 'eslint', ruleId: 'astro/jsx-a11y/alt-text', severity: 'error' });
+});
+
+test('a file the tool could not read is one plain row, not a wall of parse-error ids; it still goes to the line', async () => {
+  const unreadable = ['src/components/Button.astro', 'src/components/Cta.astro'].map((file) =>
+    finding('eslint', 'parse-error', { file, line: 2, column: 13, message: 'Parsing error: Unexpected token {' }),
+  );
+  await loadProject(configuredStatus(), { eslint: unreadable });
+  await mount(React.createElement(lint.AuditsPanel, panelProps()));
+  const rule = document.querySelector('[data-lint-rule="eslint:parse-error"]');
+  assert.ok(rule, 'one row for every unreadable file');
+  assert.equal(rule.querySelector('.audits-title').textContent, 'File couldn’t be read');
+  assert.equal(rule.querySelector('.audits-count').textContent, '2');
+  await click(rule.querySelector('.audits-row'), 'the rule');
+  assert.equal(rule.querySelector('.lint-rule-id') ?? undefined, undefined, 'no rule id: it is no rule anyone set');
+  assert.ok(
+    rule.querySelector('[data-tooltip*="could not read this file"], [aria-label*="could not read this file"]') !== null ||
+      /could not read/.test(rule.innerHTML),
+  );
+  assert.equal(rule.querySelectorAll('.audits-file-group').length, 2);
+});
+
 test('a rule with thousands of findings draws in batches, and nothing is left out', async () => {
   const many = Array.from({ length: 5000 }, (_, index) =>
     finding('eslint', 'astro/jsx-a11y/alt-text', {

@@ -10,6 +10,7 @@
 // in test/fixtures/lintAudits/outputs (ESLint's captured from ESLint 10.16.0, the others hand-written from the tools'
 // documented shapes). The fake ESLint also has the API entry Stacki's describe step imports. Chrome is a switch on the
 // host; the package manager is a recording stand-in that writes the packages it was asked for.
+import { LINT_GENERATED_GLOBS } from '#dist/shared/properties/lintAudits/lintGenerated.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as fs from 'node:fs';
@@ -439,6 +440,7 @@ test('chosen severities: each tool plans, writes, undoes and redoes the severity
       file: 'stylelint.stacki.json',
       shown: '"severity": "error"',
       written: {
+        ignoreFiles: LINT_GENERATED_GLOBS,
         overrides: [{ files: ['**/*.astro', '**/*.html'], customSyntax: 'postcss-html' }],
         rules: { 'declaration-no-important': [true, { severity: 'error' }] },
       },
@@ -598,4 +600,74 @@ test('never two runs of a tool at once: a newer run stops the older, whose late 
 
   const timed = await lint.run(root, { tool: 'eslint', scope: { kind: 'project' }, deadlineMs: 1_000 });
   assert.deepEqual(timed, { ok: false, error: { code: 'timeout' } });
+});
+
+// A setup an older Stacki wrote: its loader has no ignores and no TypeScript parser, and the parser was never installed.
+// The status offers one update (`needs-update`); the person installs what is missing, then Stacki's files are rewritten,
+// each through its own dry run; afterwards the tool is set up as this version writes it.
+test('needs update: an older setup gets the TypeScript parser installed and its files rewritten, then reads as set up', async () => {
+  const oldLoader = [
+    "import { readFileSync } from 'node:fs';",
+    "import pluginAstro from 'eslint-plugin-astro';",
+    '',
+    "const settings = JSON.parse(readFileSync(new URL('./eslint.stacki.json', import.meta.url), 'utf8'));",
+    '',
+    'export default [',
+    '  ...pluginAstro.configs.base,',
+    '  { plugins: { "astro": pluginAstro }, rules: settings.rules },',
+    '];',
+    '',
+  ].join('\n');
+  const config = "import stackiAudits from './eslint.stacki.mjs';\n\nexport default [...stackiAudits];\n";
+  const root = project({
+    'package.json': '{}',
+    'eslint.config.mjs': config,
+    'eslint.stacki.json': `${JSON.stringify({ rules: { 'astro/jsx-a11y/alt-text': 'error' } }, undefined, 2)}\n`,
+    'eslint.stacki.mjs': oldLoader,
+  });
+  installEslint(root);
+  for (const name of ['eslint-plugin-astro', 'eslint-plugin-jsx-a11y-x']) {
+    fs.mkdirSync(path.join(root, 'node_modules', name), { recursive: true });
+    fs.writeFileSync(path.join(root, 'node_modules', name, 'package.json'), JSON.stringify({ name, version: '1.0.0' }));
+  }
+  const installs: InstallCall[] = [];
+  const lint = service({ installs });
+  const status = await statusOf(lint, root);
+  const before = toolOf(status, 'eslint');
+  assert.equal(before.setup.state, 'needs-update');
+  assert.ok(before.setup.state === 'needs-update');
+  assert.deepEqual(before.setup.recommendedIds, ['image-alt-text']);
+  assert.deepEqual(
+    before.setup.missingPackages.map((item) => `${item.name}@${item.version}`),
+    ['@typescript-eslint/parser@8.74.0', 'typescript@6.0.3'],
+  );
+  assert.equal(before.setup.managedFile, 'eslint.stacki.json');
+
+  // Step one: the install, planned and applied like any other.
+  const install = { kind: 'install', tool: 'eslint', recommendedIds: before.setup.recommendedIds } as const;
+  const installPlan = await lint.plan(root, { revision: status.revision, operation: install });
+  assert.ok(installPlan.ok, JSON.stringify(installPlan));
+  assert.deepEqual(
+    installPlan.value.install?.packages.map((item) => item.name),
+    ['@typescript-eslint/parser', 'typescript'],
+  );
+  const installed = await lint.apply(root, { revision: status.revision, operation: install, plan: installPlan.value.digest });
+  assert.ok(installed.ok, JSON.stringify(installed));
+  assert.equal(installs.length, 1);
+  const halfway = toolOf(installed.value.status, 'eslint');
+  assert.equal(halfway.setup.state, 'needs-update', 'the loader is still the old one');
+  assert.ok(halfway.setup.state === 'needs-update');
+  assert.deepEqual(halfway.setup.missingPackages, []);
+
+  // Step two: Stacki's files rewritten for the rules they hold; the person's config does not change.
+  const rewrite = { kind: 'set-severity', tool: 'eslint', ruleId: 'astro/jsx-a11y/alt-text', severity: 'error' } as const;
+  const rewritePlan = await lint.plan(root, { revision: installed.value.status.revision, operation: rewrite });
+  assert.ok(rewritePlan.ok, JSON.stringify(rewritePlan));
+  const rewritten = await lint.apply(root, { revision: installed.value.status.revision, operation: rewrite, plan: rewritePlan.value.digest });
+  assert.ok(rewritten.ok, JSON.stringify(rewritten));
+  const loader = read(root, 'eslint.stacki.mjs') ?? '';
+  assert.match(loader, /\{ ignores: \[".astro\/\*\*"/);
+  assert.match(loader, /@typescript-eslint\/parser/);
+  assert.equal(read(root, 'eslint.config.mjs'), config);
+  assert.equal(toolOf(rewritten.value.status, 'eslint').setup.state, 'configured');
 });

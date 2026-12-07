@@ -89,6 +89,38 @@ export function LintToolsSection(props: {
       done: translate('auditsUi.lint.toast.wired', { tool: toolName(status.tool) }),
     });
   };
+  // An older setup brought up to date: what its recommended rules need installed first (with its own review), then Stacki's
+  // files rewritten for the rules they hold, through the same dry run (the TypeScript parser, the generated folders ignored).
+  const update = async (status: LintToolStatus): Promise<void> => {
+    const setup = status.setup;
+    if (setup.state !== 'needs-update') {
+      return;
+    }
+    const tool = toolName(status.tool);
+    if (setup.missingPackages.length > 0) {
+      const installed = await change({
+        operation: { kind: 'install', tool: status.tool, recommendedIds: setup.recommendedIds },
+        title: translate('auditsUi.lint.update.title', { tool }),
+        summary: translate('auditsUi.lint.update.installSummary', { tool }),
+        applyLabel: translate('auditsUi.lint.install.apply'),
+        done: translate('auditsUi.lint.toast.installed', { tool }),
+      });
+      if (!installed) {
+        return;
+      }
+    }
+    const managed = status.audits.find((audit) => audit.source.kind === 'stacki');
+    if (managed === undefined) {
+      return; // Nothing of Stacki's to rewrite: the install was all it needed.
+    }
+    await change({
+      operation: { kind: 'set-severity', tool: status.tool, ruleId: managed.ruleId, severity: managed.severity },
+      title: translate('auditsUi.lint.update.title', { tool }),
+      summary: translate('auditsUi.lint.update.summary', { tool }),
+      applyLabel: translate('ui.apply'),
+      done: translate('auditsUi.lint.toast.updated', { tool }),
+    });
+  };
   const install = (status: LintToolStatus): void =>
     void change({
       operation: { kind: 'install', tool: status.tool, recommendedIds: [] },
@@ -109,6 +141,7 @@ export function LintToolsSection(props: {
           onInstall={() => install(status)}
           onRecommended={() => setPicking([status.tool])}
           onFinishSetup={() => finishSetup(status)}
+          onUpdate={() => void update(status)}
           {...(props.onOpenFile === undefined ? {} : { onOpenFile: props.onOpenFile })}
         />
       ))}
@@ -124,6 +157,7 @@ function ToolRow(props: {
   readonly onInstall: () => void;
   readonly onRecommended: () => void;
   readonly onFinishSetup: () => void;
+  readonly onUpdate: () => void;
   readonly onOpenFile?: (file: string) => void;
 }) {
   const translate = useTranslate();
@@ -165,6 +199,7 @@ function ToolAction(props: {
   readonly onInstall: () => void;
   readonly onRecommended: () => void;
   readonly onFinishSetup: () => void;
+  readonly onUpdate: () => void;
   readonly onOpenFile?: (file: string) => void;
 }) {
   const translate = useTranslate();
@@ -186,6 +221,12 @@ function ToolAction(props: {
       return (
         <button type="button" className="lint-tool-button" onClick={props.onFinishSetup}>
           {translate('auditsUi.lint.wiring.button')}
+        </button>
+      );
+    case 'needs-update':
+      return (
+        <button type="button" className="lint-tool-button" onClick={props.onUpdate}>
+          {translate('auditsUi.lint.update.button')}
         </button>
       );
     case 'config-error': {

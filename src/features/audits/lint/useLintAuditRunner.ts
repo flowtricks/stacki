@@ -144,7 +144,7 @@ export async function refreshLintStatus(projectPath: string, translate: Translat
 export function toolRuns(tool: LintTool): boolean {
   const status = lintToolStatus(lintAuditsState(), tool);
   const setup = status?.setup.state;
-  return setup === 'configured' || setup === 'needs-wiring';
+  return setup === 'configured' || setup === 'needs-wiring' || setup === 'needs-update';
 }
 
 /** Runs one tool; an answer that is not the newest run's is dropped, and a failure is said once as a toast. */

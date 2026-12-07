@@ -1,0 +1,324 @@
+{
+  "results": [
+    {
+      "filePath": "<root>/.astro/content.d.ts",
+      "messages": [
+        {
+          "ruleId": null,
+          "fatal": true,
+          "severity": 2,
+          "message": "Parsing error: Unexpected token module",
+          "line": 1,
+          "column": 9
+        }
+      ],
+      "suppressedMessages": [],
+      "errorCount": 1,
+      "fatalErrorCount": 1,
+      "warningCount": 0,
+      "fixableErrorCount": 0,
+      "fixableWarningCount": 0,
+      "source": "declare module 'astro:content' {\n  export type CollectionKey = 'blog';\n}\n",
+      "usedDeprecatedRules": []
+    },
+    {
+      "filePath": "<root>/.stacki/canvas/e249a332-0572-4deb-900d-e48bed83b0ae.astro",
+      "messages": [
+        {
+          "ruleId": "astro/jsx-a11y/html-has-lang",
+          "severity": 2,
+          "message": "<html> elements must have the lang prop.",
+          "line": 4,
+          "column": 1,
+          "endLine": 4,
+          "endColumn": 7
+        },
+        {
+          "ruleId": "astro/jsx-a11y/alt-text",
+          "severity": 2,
+          "message": "img elements must have an alt prop, either with meaningful text, or an empty string for decorative images.",
+          "line": 6,
+          "column": 5,
+          "endLine": 6,
+          "endColumn": 25
+        },
+        {
+          "ruleId": "no-restricted-syntax",
+          "severity": 2,
+          "message": "Placeholder text: replace it with the real copy.",
+          "line": 7,
+          "column": 19,
+          "messageId": "restrictedSyntax",
+          "endLine": 7,
+          "endColumn": 32
+        }
+      ],
+      "suppressedMessages": [],
+      "errorCount": 3,
+      "fatalErrorCount": 0,
+      "warningCount": 0,
+      "fixableErrorCount": 0,
+      "fixableWarningCount": 0,
+      "source": "---\nimport Button from '../../src/components/Button.astro';\n---\n<html>\n  <body>\n    <img src=\"/x.png\" />\n    <Button label=\"Lorem ipsum\" />\n  </body>\n</html>\n<style>\n  .x { padding: 13px; color: #00ff00; }\n</style>\n",
+      "usedDeprecatedRules": []
+    },
+    {
+      "filePath": "<root>/dist/app.js",
+      "messages": [
+        {
+          "ruleId": "no-debugger",
+          "severity": 2,
+          "message": "Unexpected 'debugger' statement.",
+          "line": 1,
+          "column": 11,
+          "messageId": "unexpected",
+          "endLine": 1,
+          "endColumn": 20
+        },
+        {
+          "ruleId": "no-alert",
+          "severity": 2,
+          "message": "Unexpected alert.",
+          "line": 1,
+          "column": 20,
+          "messageId": "unexpected",
+          "endLine": 1,
+          "endColumn": 28
+        }
+      ],
+      "suppressedMessages": [],
+      "errorCount": 2,
+      "fatalErrorCount": 0,
+      "warningCount": 0,
+      "fixableErrorCount": 0,
+      "fixableWarningCount": 0,
+      "source": "const a=1;debugger;alert(a);\n",
+      "usedDeprecatedRules": []
+    },
+    {
+      "filePath": "<root>/eslint.config.mjs",
+      "messages": [],
+      "suppressedMessages": [],
+      "errorCount": 0,
+      "fatalErrorCount": 0,
+      "warningCount": 0,
+      "fixableErrorCount": 0,
+      "fixableWarningCount": 0,
+      "usedDeprecatedRules": []
+    },
+    {
+      "filePath": "<root>/eslint.stacki.mjs",
+      "messages": [],
+      "suppressedMessages": [],
+      "errorCount": 0,
+      "fatalErrorCount": 0,
+      "warningCount": 0,
+      "fixableErrorCount": 0,
+      "fixableWarningCount": 0,
+      "usedDeprecatedRules": []
+    },
+    {
+      "filePath": "<root>/old.stacki.mjs",
+      "messages": [],
+      "suppressedMessages": [],
+      "errorCount": 0,
+      "fatalErrorCount": 0,
+      "warningCount": 0,
+      "fixableErrorCount": 0,
+      "fixableWarningCount": 0,
+      "usedDeprecatedRules": []
+    },
+    {
+      "filePath": "<root>/src/components/Button.astro",
+      "messages": [
+        {
+          "ruleId": null,
+          "fatal": true,
+          "severity": 2,
+          "message": "Parsing error: Unexpected token {",
+          "line": 2,
+          "column": 13
+        }
+      ],
+      "suppressedMessages": [],
+      "errorCount": 1,
+      "fatalErrorCount": 1,
+      "warningCount": 0,
+      "fixableErrorCount": 0,
+      "fixableWarningCount": 0,
+      "source": "---\nimport type { HTMLAttributes } from 'astro/types';\ninterface Props extends HTMLAttributes<'a'> {\n  label: string;\n  variant?: 'primary' | 'secondary';\n}\nconst { label, variant = 'primary', ...rest } = Astro.props as Props;\nconst classes: string[] = ['button', `is-${variant}`];\n---\n<a class:list={classes} {...rest}>{label}</a>\n<img src=\"/icon.png\" />\n<p>Lorem ipsum dolor sit amet</p>\n<style is:global>\n  .button { padding: 12px; color: #ff0000; }\n</style>\n",
+      "usedDeprecatedRules": []
+    },
+    {
+      "filePath": "<root>/src/pages/index.astro",
+      "messages": [
+        {
+          "ruleId": null,
+          "fatal": true,
+          "severity": 2,
+          "message": "Parsing error: Unexpected token Section",
+          "line": 4,
+          "column": 6
+        }
+      ],
+      "suppressedMessages": [],
+      "errorCount": 1,
+      "fatalErrorCount": 1,
+      "warningCount": 0,
+      "fixableErrorCount": 0,
+      "fixableWarningCount": 0,
+      "source": "---\nimport Button from '../components/Button.astro';\nimport { greet } from '../lib/greet';\ntype Section = { readonly id: string; readonly title: string };\nconst sections: Section[] = [{ id: 'a', title: greet('there') }];\n---\n<html>\n  <head><title>Home</title></head>\n  <body>\n    <h1>Home</h1>\n    {sections.map((section) => <h2 id={section.id}>{section.title}</h2>)}\n    <Button label=\"Book a visit\" href=\"/book\" />\n  </body>\n</html>\n",
+      "usedDeprecatedRules": []
+    }
+  ],
+  "metadata": {
+    "cwd": "<root>",
+    "rulesMeta": {
+      "astro/jsx-a11y/html-has-lang": {
+        "messages": {},
+        "schema": [],
+        "type": "problem",
+        "docs": {
+          "description": "apply `jsx-a11y/html-has-lang` rule to Astro components",
+          "category": "A11Y Extension Rules",
+          "recommended": false,
+          "url": "https://ota-meshi.github.io/eslint-plugin-astro/rules/jsx-a11y/html-has-lang/",
+          "ruleId": "astro/jsx-a11y/html-has-lang",
+          "ruleName": "jsx-a11y/html-has-lang",
+          "extensionRule": {
+            "plugin": "eslint-plugin-jsx-a11y-x",
+            "url": "https://github.com/eslint-community/eslint-plugin-jsx-a11y-x/tree/HEAD/docs/rules/html-has-lang.md"
+          }
+        }
+      },
+      "astro/jsx-a11y/alt-text": {
+        "messages": {},
+        "schema": [
+          {
+            "type": "object",
+            "properties": {
+              "elements": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "uniqueItems": true,
+                "additionalItems": false
+              },
+              "img": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "uniqueItems": true,
+                "additionalItems": false
+              },
+              "object": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "uniqueItems": true,
+                "additionalItems": false
+              },
+              "area": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "uniqueItems": true,
+                "additionalItems": false
+              },
+              "input[type=\"image\"]": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "uniqueItems": true,
+                "additionalItems": false
+              }
+            },
+            "additionalProperties": false
+          }
+        ],
+        "type": "problem",
+        "docs": {
+          "description": "apply `jsx-a11y/alt-text` rule to Astro components",
+          "category": "A11Y Extension Rules",
+          "recommended": false,
+          "url": "https://ota-meshi.github.io/eslint-plugin-astro/rules/jsx-a11y/alt-text/",
+          "ruleId": "astro/jsx-a11y/alt-text",
+          "ruleName": "jsx-a11y/alt-text",
+          "extensionRule": {
+            "plugin": "eslint-plugin-jsx-a11y-x",
+            "url": "https://github.com/eslint-community/eslint-plugin-jsx-a11y-x/tree/HEAD/docs/rules/alt-text.md"
+          }
+        }
+      },
+      "no-restricted-syntax": {
+        "type": "suggestion",
+        "docs": {
+          "description": "Disallow specified syntax",
+          "recommended": false,
+          "url": "https://eslint.org/docs/latest/rules/no-restricted-syntax"
+        },
+        "schema": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "selector": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "selector"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "uniqueItems": true,
+          "minItems": 0
+        },
+        "defaultOptions": [],
+        "messages": {
+          "restrictedSyntax": "{{message}}"
+        }
+      },
+      "no-debugger": {
+        "type": "problem",
+        "docs": {
+          "description": "Disallow the use of `debugger`",
+          "recommended": true,
+          "url": "https://eslint.org/docs/latest/rules/no-debugger"
+        },
+        "fixable": null,
+        "schema": [],
+        "messages": {
+          "unexpected": "Unexpected 'debugger' statement."
+        }
+      },
+      "no-alert": {
+        "type": "suggestion",
+        "docs": {
+          "description": "Disallow the use of `alert`, `confirm`, and `prompt`",
+          "recommended": false,
+          "url": "https://eslint.org/docs/latest/rules/no-alert"
+        },
+        "schema": [],
+        "messages": {
+          "unexpected": "Unexpected {{name}}."
+        }
+      }
+    }
+  }
+}

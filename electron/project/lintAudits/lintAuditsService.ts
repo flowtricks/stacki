@@ -23,6 +23,7 @@ import {
   LINT_TOOLS,
   type LintApplied,
   type LintAuditsStatus,
+  type LintPackage,
   type LintFileChange,
   type LintInstallPlan,
   type LintPlan,
@@ -37,8 +38,23 @@ import {
 } from '../../../shared/properties/lintAudits/lintAuditsTypes';
 import { chooseLintAuditIcon } from '../../../shared/properties/lintAudits/lintAuditIcon';
 import { buildGates, LINT_BUILD_RECORD_FILE } from '../../../shared/properties/lintAudits/lintBuildGate';
-import { packagesFor, RECOMMENDED_AUDITS, recommendedAudit, type RecommendedAudit } from '../../../shared/properties/lintAudits/lintRecommended';
-import { LINT_MANAGED_FILES, placementOf, planRuleOperation, type LintDataEdit, type LintRulePlan } from '../../../shared/properties/lintAudits/lintRulePlan';
+import {
+  packagesFor,
+  RECOMMENDED_AUDITS,
+  recommendedAudit,
+  recommendedFor,
+  type RecommendedAudit,
+} from '../../../shared/properties/lintAudits/lintRecommended';
+import {
+  includeRuleIds,
+  includeRuleSetting,
+  LINT_MANAGED_FILES,
+  placementOf,
+  planRuleOperation,
+  stackiFilesNow,
+  type LintDataEdit,
+  type LintRulePlan,
+} from '../../../shared/properties/lintAudits/lintRulePlan';
 import {
   lighthouseNodeOf,
   parseEslintReport,
@@ -173,6 +189,10 @@ export class LintAuditsService {
     if (wiring !== undefined) {
       return { state: 'needs-wiring', version, configFile, wiring: wiring.wiring };
     }
+    const update = detection.managed === undefined ? undefined : this.updateFor(root, reading.value);
+    if (update !== undefined && detection.managed !== undefined) {
+      return { state: 'needs-update', version, configFile, managedFile: detection.managed.file, ...update };
+    }
     if (detection.tool === 'lighthouse' && !this.host.chromeInstalled()) {
       return { state: 'needs-chrome', version, configFile };
     }
@@ -199,6 +219,28 @@ export class LintAuditsService {
         missingPackages,
       };
     });
+  }
+
+  /**
+   * What an older setup lacks: Stacki's files as this version writes them (the TypeScript parser in the loader, the
+   * generated folders ignored), and the packages its recommended rules need (the parser came after the rules did).
+   * Undefined when it is up to date. A file that cannot be read counts as out of date; nothing is written here.
+   */
+  private updateFor(
+    root: string,
+    reading: ToolReading,
+  ): { readonly recommendedIds: readonly string[]; readonly missingPackages: readonly LintPackage[] } | undefined {
+    const { model } = reading;
+    const stale = stackiFilesNow(model).some((expected) => readTextOrUndefined(path.join(root, expected.file)) !== expected.text);
+    const entries = includeRuleIds(model).flatMap((ruleId) => {
+      const entry = recommendedFor(model.tool, ruleId, includeRuleSetting(model, ruleId)?.options ?? []);
+      return entry === undefined ? [] : [entry];
+    });
+    const missingPackages = packagesFor(model.tool, entries).filter((needed) => installedVersion(root, needed.name, this.host.homePath) === undefined);
+    if (!stale && missingPackages.length === 0) {
+      return undefined;
+    }
+    return { recommendedIds: entries.map((entry) => entry.id), missingPackages };
   }
 
   /** The wiring step for a config that does not read Stacki's include yet, with the config's text afterwards. */
@@ -598,4 +640,13 @@ function setupStates(entries: readonly { readonly tool: LintTool; readonly state
     return found.state;
   };
   return { eslint: stateOf('eslint'), stylelint: stateOf('stylelint'), lighthouse: stateOf('lighthouse') };
+}
+
+/** A file's text, or undefined when it cannot be read. */
+function readTextOrUndefined(file: string): string | undefined {
+  try {
+    return fs.readFileSync(file, 'utf8');
+  } catch {
+    return undefined;
+  }
 }

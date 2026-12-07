@@ -66,7 +66,7 @@ export function LintToolSettings(props: { readonly projectPath: string; readonly
     .filter((word) => word.length > 0);
   const offCount = audits.filter((audit) => !audit.enabled).length;
   const shown = audits.filter((audit) => (showOff || audit.enabled) && matches(audit, auditTitle(audit, recommended), words));
-  const runs = status?.setup.state === 'configured' || status?.setup.state === 'needs-wiring';
+  const runs = status?.setup.state === 'configured' || status?.setup.state === 'needs-wiring' || status?.setup.state === 'needs-update';
   const name = toolName(props.tool);
   const actions: AuditRowActions = {
     editable: props.editable,

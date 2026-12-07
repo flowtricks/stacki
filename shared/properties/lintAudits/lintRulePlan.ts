@@ -24,6 +24,7 @@ import type {
   LintTool,
 } from './lintAuditsTypes';
 import { eslintSeverity, eslintSeverityText, lighthouseSeverity, lighthouseSeverityText, lintRulePlugin, stylelintSetting } from './lintRuleFacts';
+import { LINT_GENERATED_GLOBS } from './lintGenerated';
 import { recommendedAudit, recommendedFor, type RecommendedAudit } from './lintRecommended';
 import type { ToolRuleSetting } from './lintToolOutput';
 
@@ -332,8 +333,12 @@ function includeAfter(model: LintConfigModel, change: (rules: Readonly<Record<st
           plugins.add(plugin);
         }
       }
+      // Generated folders are never linted (lintGenerated.ts); globs the person added to Stacki's file are kept.
+      const ignored = (toArray(current['ignoreFiles']) ?? []).filter((glob): glob is string => typeof glob === 'string');
+      const ignoreFiles = [...LINT_GENERATED_GLOBS, ...ignored.filter((glob) => !LINT_GENERATED_GLOBS.includes(glob))];
       return {
         ...(plugins.size === 0 ? {} : { plugins: [...plugins].sort() }),
+        ignoreFiles,
         // .astro, .html and .vue files keep their CSS in <style> blocks; postcss-html reads them.
         overrides: [{ files: ['**/*.astro', '**/*.html'], customSyntax: 'postcss-html' }],
         rules,
@@ -355,6 +360,18 @@ function stylelintPluginsFor(ruleId: string): readonly string[] {
 
 function addRules(model: LintConfigModel, rules: Readonly<Record<string, Data>>, added: readonly NewRule[]): Readonly<Record<string, Data>> {
   return { ...rules, ...Object.fromEntries(added.map((rule) => [rule.ruleId, entryOf(model, rule)])) };
+}
+
+/**
+ * Stacki's own files (the include and, for ESLint, its loader) as this version writes them for the rules they hold now;
+ * none when Stacki keeps no file for the tool or the project has no config of its own. A file on disk that differs was
+ * written by an older Stacki (or edited by hand) and is offered an update (the `needs-update` setup state).
+ */
+export function stackiFilesNow(model: LintConfigModel): readonly { readonly file: string; readonly text: string }[] {
+  if (model.managed === undefined || model.config === undefined || model.tool === 'lighthouse') {
+    return [];
+  }
+  return stackiPlans(model, (rules) => rules).flatMap((plan) => (plan.kind === 'text' ? [{ file: plan.file, text: plan.text }] : []));
 }
 
 /** The include file, its ESLint loader, and the config Stacki creates when the project has none. */
@@ -417,9 +434,18 @@ function identifierFor(prefix: string): string {
 /**
  * The loader ESLint reads (`eslint.stacki.mjs`): it imports each plugin the include's rules name, registers them, and
  * applies the rules in eslint.stacki.json. The rules themselves stay in the JSON file, which is all Stacki edits; the
- * loader changes only when the set of plugins does. eslint-plugin-astro's `configs.base` is spread first so .astro
- * files are parsed even when the project's own config never set that up: for an `astro/` rule, and for a recommended
- * entry that reads .astro templates with a core rule (No placeholder text), whose install brought the plugin.
+ * loader changes only when the set of plugins does. It also makes an ordinary TypeScript Astro project read without a
+ * single parse error:
+ *
+ * - Generated and vendored folders are ignored (lintGenerated.ts), as a global `ignores` entry, which ESLint merges with
+ *   any the project's own config has: Astro's `.astro/*.d.ts` types, `dist/`, Stacki's `.stacki/` canvas pages.
+ * - eslint-plugin-astro's `configs.base` is spread so .astro files are parsed even when the project's own config never
+ *   set that up: for an `astro/` rule, and for a recommended entry that reads .astro templates with a core rule (No
+ *   placeholder text or images), whose install brought the plugin. The plugin finds the project's TypeScript parser by
+ *   itself, so a frontmatter's `interface Props` parses.
+ * - `.ts`, `.tsx`, `.mts` and `.cts` files use @typescript-eslint/parser. It is imported only if the project has it, so a
+ *   JavaScript-only project, or one set up before the parser was recommended, still loads; syntax only, no `project`
+ *   (type-aware linting needs a tsconfig and is the project's own choice).
  */
 export function eslintLoaderText(rules: Readonly<Record<string, unknown>>): string {
   const named = Object.keys(rules).map((ruleId) => lintRulePlugin('eslint', ruleId));
@@ -435,9 +461,14 @@ export function eslintLoaderText(rules: Readonly<Record<string, unknown>>): stri
     ...imports,
     '',
     "const settings = JSON.parse(readFileSync(new URL('./eslint.stacki.json', import.meta.url), 'utf8'));",
+    '// TypeScript files are read with the TypeScript parser when the project has it; without it they are left alone.',
+    "const typescript = await import('@typescript-eslint/parser').then((module) => module.default ?? module, () => undefined);",
     '',
     'export default [',
-    `${base}  { ${plugins.length === 0 ? '' : `plugins: { ${plugins.join(', ')} }, `}rules: settings.rules },`,
+    '  // Generated and vendored folders: never code anyone writes by hand.',
+    `  { ignores: ${JSON.stringify(LINT_GENERATED_GLOBS)} },`,
+    `${base}  ...(typescript === undefined ? [] : [{ files: ['**/*.{ts,tsx,mts,cts}'], languageOptions: { parser: typescript } }]),`,
+    `  { ${plugins.length === 0 ? '' : `plugins: { ${plugins.join(', ')} }, `}rules: settings.rules },`,
     '];',
     '',
   ].join('\n');

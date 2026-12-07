@@ -205,6 +205,15 @@ function setup(input: unknown): LintToolSetup {
       };
     case 'needs-wiring':
       return { state: 'needs-wiring', version: text(value['version']), configFile: parseLintProjectFile(value['configFile']), wiring: wiring(value['wiring']) };
+    case 'needs-update':
+      return {
+        state: 'needs-update',
+        version: text(value['version']),
+        configFile: parseLintProjectFile(value['configFile']),
+        managedFile: parseLintProjectFile(value['managedFile']),
+        recommendedIds: list(text)(value['recommendedIds']),
+        missingPackages: list(lintPackage)(value['missingPackages']),
+      };
     case 'needs-chrome':
       return { state: 'needs-chrome', version: text(value['version']), ...definedFields({ configFile }) };
     case 'config-error':

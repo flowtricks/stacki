@@ -8,6 +8,9 @@
 // built-in rows do), and a place in a `<style>`, `<script>` or the frontmatter opens that code at the place; in any other
 // file the code opens at the line; a Lighthouse page (its row or its heading) opens that page. Long lists draw
 // in batches ("Show more") so a rule with thousands of findings stays quick: nothing is left out, only drawn later.
+//
+// A file the tool could not read at all (a parse error) is no rule anyone set: its row says so in plain words, "File
+// couldn't be read", with why in the (i), no rule id and no Turn off; its files still open at the line.
 import { useState, type KeyboardEvent } from 'react';
 import type { LintFinding } from '../../../../shared/properties/lintAudits/lintAuditsTypes';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
@@ -16,7 +19,7 @@ import InfoHint from '../../../ui/InfoHint';
 import MoreMenu from '../../../ui/MoreMenu';
 import { LINT_AUDIT_ICON_COMPONENTS } from '../AuditIcons';
 import { lintByPlace, type LintRuleGroup } from './lintView';
-import { findingPlace, pagePath, toolName } from './lintText';
+import { findingPlace, pagePath, toolName, UNREADABLE_FILE_RULES } from './lintText';
 
 /** Rows drawn at first, and added by each "Show more": a batch, never a cap. */
 export const LINT_ROWS_BATCH = 100;
@@ -38,7 +41,10 @@ export function LintRuleRow(props: { readonly rule: LintRuleGroup; readonly open
   const Icon = LINT_AUDIT_ICON_COMPONENTS[rule.icon];
   const places = lintByPlace(rule.findings);
   const [shown, setShown] = useState(LINT_ROWS_BATCH);
-  const docs = rule.docsUrl;
+  const unreadable = UNREADABLE_FILE_RULES.has(rule.ruleId);
+  const title = unreadable ? translate('auditsUi.lint.parseError.title') : rule.title;
+  const description = unreadable ? translate('auditsUi.lint.parseError.why', { tool: toolName(rule.tool) }) : rule.description;
+  const docs = unreadable ? undefined : rule.docsUrl;
   return (
     <div className={`audits-rule lint-rule ${props.open ? 'open' : ''}`} data-lint-rule={`${rule.tool}:${rule.ruleId}`}>
       <div
@@ -52,8 +58,8 @@ export function LintRuleRow(props: { readonly rule: LintRuleGroup; readonly open
         <span className={`icon audits-icon audits-${rule.priority}`}>
           <Icon size={14} />
         </span>
-        <span className="label audits-title" data-tooltip={`${rule.title} (${rule.ruleId})`}>
-          {rule.title}
+        <span className="label audits-title" data-tooltip={unreadable ? title : `${title} (${rule.ruleId})`}>
+          {title}
         </span>
         <span className="lint-source-tag" data-tooltip={translate('auditsUi.lint.fromTool', { tool: toolName(rule.tool) })}>
           {toolName(rule.tool)}
@@ -67,7 +73,7 @@ export function LintRuleRow(props: { readonly rule: LintRuleGroup; readonly open
             width={200}
             items={[
               docs !== undefined && { label: translate('auditsUi.lint.docs'), icon: <ExternalIcon size={12} />, onSelect: () => props.actions.openDocs(docs) },
-              { label: translate('auditsUi.lint.turnOff'), onSelect: () => props.actions.turnOff(rule) },
+              !unreadable && { label: translate('auditsUi.lint.turnOff'), onSelect: () => props.actions.turnOff(rule) },
               { label: translate('auditsUi.menu.configure'), onSelect: props.actions.configure },
             ]}
           />
@@ -76,8 +82,8 @@ export function LintRuleRow(props: { readonly rule: LintRuleGroup; readonly open
       {props.open && (
         <div className="audits-rule-body">
           <div className="lint-rule-about">
-            <span className="lint-rule-id">{rule.ruleId}</span>
-            {rule.description !== undefined && rule.description !== rule.title && <InfoHint text={rule.description} />}
+            {unreadable ? <span>{title}</span> : <span className="lint-rule-id">{rule.ruleId}</span>}
+            {description !== undefined && description !== title && <InfoHint text={description} />}
             {docs !== undefined && (
               <button type="button" className="audits-link lint-docs-link" onClick={() => props.actions.openDocs(docs)}>
                 {translate('auditsUi.lint.docs')}

@@ -2,11 +2,12 @@
 // the tools"). Every flag that matters is written out rather than left to the tool's default: the output format, where
 // it goes, which files. Paths are passed as arguments, never through a shell.
 import type { LintRunScope, LintTool } from '../../../shared/properties/lintAudits/lintAuditsTypes';
+import { LINT_GENERATED_GLOBS } from '../../../shared/properties/lintAudits/lintGenerated';
 
 /** Files Stylelint reads on a project run: stylesheets and the `<style>` blocks of component files. */
 const STYLELINT_PROJECT_GLOB = '**/*.{css,pcss,scss,sass,less,astro,html,vue,svelte}';
-/** Build output and caches are not the project's source. */
-const STYLELINT_IGNORED = ['dist/**', '.astro/**', '.stacki/**', '.lighthouseci/**'];
+/** Generated and vendored folders (lintGenerated.ts) and Lighthouse CI's reports are not the project's source. */
+const STYLELINT_IGNORED = [...LINT_GENERATED_GLOBS, '.lighthouseci/**'];
 
 /** A file whose effective config stands for the project's when no real file is named: the tools accept a path that does not exist. */
 export const REPRESENTATIVE_FILES: Readonly<Record<Exclude<LintTool, 'lighthouse'>, readonly string[]>> = {

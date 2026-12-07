@@ -246,6 +246,76 @@ test('real runs: colours and px outside variables are flagged in an .astro <styl
   ]);
 });
 
+// The files an ESLint report names, read by narrowing.
+function filePaths(report: unknown): readonly string[] {
+  const results: unknown = typeof report === 'object' && report !== null ? Reflect.get(report, 'results') : undefined;
+  assert.ok(Array.isArray(results));
+  return results.map((result: unknown) => {
+    const file: unknown = typeof result === 'object' && result !== null ? Reflect.get(result, 'filePath') : undefined;
+    assert.ok(typeof file === 'string');
+    return file;
+  });
+}
+
+test('real runs: a TypeScript Astro project reads without one parse error, and generated folders are never linted', () => {
+  // The files Stacki writes now, with @typescript-eslint/parser 8.74.0 and TypeScript 6.0.3 installed: a frontmatter with
+  // `import type`, `interface Props` and `as Props`, a .ts file, a .tsx file and a .d.ts with `declare module`.
+  const report = parseEslintReport(canned('eslint-typescript-report.json'), [ROOT]);
+  assert.ok(report.ok);
+  assert.deepEqual(
+    report.value.findings.filter((finding) => finding.ruleId === 'parse-error'),
+    [],
+  );
+  assert.deepEqual(
+    report.value.findings.map((finding) => `${finding.file}:${finding.line} ${finding.ruleId}`),
+    [
+      'src/components/Button.astro:11 astro/jsx-a11y/alt-text',
+      'src/components/Button.astro:12 no-restricted-syntax',
+      'src/lib/greet.ts:7 no-console',
+      'src/pages/index.astro:7 astro/jsx-a11y/html-has-lang',
+    ],
+    'the rules still fire, in .ts files too',
+  );
+  const linted = filePaths(canned('eslint-typescript-report.json'));
+  for (const file of ['src/env.d.ts', 'src/lib/Badge.tsx', 'src/lib/greet.ts']) {
+    assert.ok(linted.includes(`${ROOT}/${file}`), `${file} is read`);
+  }
+  assert.ok(
+    linted.every((file) => !/\/(\.astro|\.stacki|dist)\//.test(file)),
+    'the ignores keep .astro/, .stacki/ and dist/ out of the run',
+  );
+});
+
+test('reading a report drops findings in generated folders, so an older setup never shows them', () => {
+  // A real run with the files an older Stacki wrote (no ignores, no TypeScript parser): what the owner saw.
+  const raw = canned('eslint-old-setup-report.json');
+  assert.ok(
+    filePaths(raw).some((file) => file.includes('/.stacki/canvas/')),
+    'the old run did lint Stacki’s canvas pages',
+  );
+  assert.ok(filePaths(raw).some((file) => file.includes('/.astro/content.d.ts')));
+  const report = parseEslintReport(raw, [ROOT]);
+  assert.ok(report.ok);
+  assert.deepEqual(
+    report.value.findings.map((finding) => `${finding.file}:${finding.line}:${finding.column} ${finding.ruleId}`),
+    ['src/components/Button.astro:2:13 parse-error', 'src/pages/index.astro:4:6 parse-error'],
+    'only the person’s own files: their frontmatter needed the TypeScript parser',
+  );
+  // The same holds for Stylelint, and for every generated folder.
+  const stylelint = parseStylelintReport(
+    ['.stacki/canvas/a.astro', '.astro/x.css', 'dist/a.css', 'node_modules/p/a.css', '.vercel/a.css', '.netlify/a.css', '.output/a.css', 'src/a.css'].map(
+      (file) => ({ source: `${ROOT}/${file}`, warnings: [{ line: 1, column: 1, rule: 'color-no-hex', severity: 'warning', text: 'Hex' }] }),
+    ),
+    [ROOT],
+  );
+  assert.ok(stylelint.ok);
+  assert.deepEqual(
+    stylelint.value.findings.map((finding) => finding.file),
+    ['src/a.css'],
+  );
+  assert.equal(stylelint.value.fileCount, 1);
+});
+
 test('Stylelint --print-config: null is off, the secondary severity wins, else defaultSeverity', () => {
   const config = parseStylelintPrintConfig(canned('stylelint-print-config.json'));
   assert.ok(config.ok);
