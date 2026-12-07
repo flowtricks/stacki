@@ -132,6 +132,11 @@ export function resolveWindowsCommand(command: CommandLine, options: ResolveOpti
   if (entry !== undefined) {
     return ok(nodeCommand(entry, shim, command.args, options));
   }
+  // A shim that runs a native program (a package that ships its own .exe) starts that program as it is.
+  const native = findNativeProgram(shim, options);
+  if (native !== undefined) {
+    return ok({ command: { command: native, args: command.args }, environment: {}, description: describe(native, command.args) });
+  }
   return commandProcessorCommand(shim, command.args, options);
 }
 
@@ -236,6 +241,23 @@ function findEntry(shim: string, name: string, options: ResolveOptions): string 
     }
   }
   return undefined;
+}
+
+/** The `.exe` a shim names under its own node_modules, when it exists: never a path outside that folder. */
+function findNativeProgram(shim: string, options: ResolveOptions): string | undefined {
+  const api = path.win32;
+  const text = options.fileSystem.readText(shim);
+  const named = text === undefined ? undefined : /%dp0%\\([^"%\r\n]+\.exe)"/i.exec(text)?.[1];
+  if (named === undefined) {
+    return undefined;
+  }
+  const parts = named.split(/[\\/]+/);
+  // Only inside the shim's own node_modules: a shim cannot point this at another place.
+  if (parts[0] !== 'node_modules' || parts.includes('..') || parts.includes('.')) {
+    return undefined;
+  }
+  const program = api.join(api.dirname(shim), ...parts);
+  return options.fileSystem.fileExists(program) ? program : undefined;
 }
 
 function findNode(shim: string, options: ResolveOptions): string | undefined {

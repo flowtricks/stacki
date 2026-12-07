@@ -2646,6 +2646,8 @@ function spawnNativeAgent(command: CommandLine, root: string, environment: Reado
     stdio: ['pipe', 'pipe', 'pipe'],
     detached: process.platform !== 'win32',
     windowsHide: true,
+    // A command line built for cmd.exe is already quoted: Node must not quote it again (agentSetup.ts does the same).
+    windowsVerbatimArguments: started.command.argumentStyle === 'verbatim',
   });
 }
 
