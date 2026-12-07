@@ -1,0 +1,31 @@
+/* The Variables panel's List / Tree switch in its header, and the tree's folder rows (VariableTreeRows.tsx).
+   Rows are the panel's own .cms-collection rows; only the chevron is new. Fills, never borders. */
+
+/* The switch matches the Assets panel's By folder / All assets one: 2px track, 28 by 20px segments, so it sits
+   inside the header's 24px action row without changing the header's height. The header's button rule
+   (.panel-header button) would otherwise size the segments as 24px square actions. */
+.variable-view-toggle.u-segmented {
+  width: auto;
+  flex: none;
+  --seg-pad: 2px;
+}
+.panel-header .variable-view-toggle .u-segmented-button {
+  min-width: 28px;
+  height: 20px;
+  min-height: 20px;
+  padding: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .variable-view-toggle .u-segmented-indicator {
+    transition: none;
+  }
+}
+
+/* The folder's open/closed chevron, quiet like the file rows' own chevron. */
+.variable-tree-chevron {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: center;
+  width: 12px;
+  color: var(--text-faint);
+}

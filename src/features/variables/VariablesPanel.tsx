@@ -12,6 +12,7 @@ import { variableFileListed, type VariablePlace } from '../../editor/variablePla
 import { assert } from '../../../shared/core/assert';
 import { FileTypeIcon } from '../../ui/ElementIcons';
 import { PanelHeader } from '../../ui/PanelHeader';
+import { useVariableTreeView, VariableTreeRows, VariableViewToggle } from './VariableTreeRows';
 
 export interface VariablesPanelProps {
   readonly project: { readonly path: string };
@@ -50,6 +51,8 @@ function VariableFilesPanel(props: VariablesPanelProps) {
     }
   }, [selected, openFile, files]);
   const open = openFile ? files.find((file) => file.rel === openFile) : undefined;
+  // The tree is another drawing of the same files; it is offered only where the files span folders.
+  const tree = useVariableTreeView(project.path, files, selected?.file);
   return (
     <div className="panel-section grow">
       <PanelHeader
@@ -66,9 +69,19 @@ function VariableFilesPanel(props: VariablesPanelProps) {
               }
             : undefined
         }
+        actions={!open && tree.applies ? <VariableViewToggle view={tree.view} onChange={tree.choose} /> : undefined}
       />
       <div className="panel-body">
-        {!open && files.map((file) => <VariableFileRow key={file.rel} file={file} selected={selected} onOpen={setOpenFile} onSelect={onSelect} />)}
+        {!open &&
+          tree.rows === undefined &&
+          files.map((file) => <VariableFileRow key={file.rel} file={file} selected={selected} onOpen={setOpenFile} onSelect={onSelect} />)}
+        {!open && tree.rows !== undefined && (
+          <VariableTreeRows
+            rows={tree.rows}
+            onToggle={tree.toggle}
+            renderFile={(file, indentPx) => <VariableFileRow file={file} selected={selected} onOpen={setOpenFile} onSelect={onSelect} indentPx={indentPx} />}
+          />
+        )}
         {open &&
           open.groups.map((group, index) => (
             <VariableGroupRow key={`${group.label}-${index}`} group={group} file={open.rel} index={index} selected={selected} onSelect={onSelect} />
@@ -124,13 +137,16 @@ interface FileRowProps {
   readonly selected: VariableSelection | undefined;
   readonly onOpen: (file: string) => void;
   readonly onSelect: VariablesPanelProps['onSelect'];
+  /** The row's start padding in the tree view; absent in the list, which keeps the row's own. */
+  readonly indentPx?: number | undefined;
 }
-function VariableFileRow({ file, selected, onOpen, onSelect }: FileRowProps) {
+function VariableFileRow({ file, selected, onOpen, onSelect, indentPx }: FileRowProps) {
   const translate = useTranslate();
   return (
     <div
       className={`cms-collection ${file.error ? 'broken' : ''} ${onlyGroup(file) && selected?.file === file.rel ? 'on' : ''}`}
       data-tooltip={file.rel}
+      style={indentPx === undefined ? undefined : { paddingInlineStart: indentPx }}
       onClick={() => {
         if (!file.groups.length) {
           return;
