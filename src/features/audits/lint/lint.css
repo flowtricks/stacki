@@ -347,7 +347,8 @@ button.ui-check.lint-picker-check {
   color: var(--text-dim);
 }
 /* How loud an audit is (SeverityTag.tsx): red Error, orange Warning, neutral Off, each with its icon. The tag's fill and
-   ink are set once per severity and read by the tag, the dropdown's closed trigger and its menu rows alike. Fills only. */
+   ink are set once per severity and read by the tag, the dropdown's closed trigger and its menu rows alike. Fills only.
+   The inks are light tints of the fill's hue: 7:1 or more against the fill (the plain red and orange read at about 5:1). */
 .lint-severity-tag,
 .dd-trigger.lint-severity {
   --lint-tag-fill: var(--bg-input);
@@ -356,12 +357,12 @@ button.ui-check.lint-picker-check {
 .lint-severity-tag.error,
 .dd-trigger.lint-severity.error {
   --lint-tag-fill: color-mix(in srgb, #ff6b6b 16%, var(--bg-input));
-  --lint-tag-ink: #ff8a8a;
+  --lint-tag-ink: #ffb8b8;
 }
 .lint-severity-tag.warning,
 .dd-trigger.lint-severity.warning {
   --lint-tag-fill: color-mix(in srgb, #e8b45a 16%, var(--bg-input));
-  --lint-tag-ink: #eec27a;
+  --lint-tag-ink: #f5d28f;
 }
 .lint-severity-tag {
   display: inline-flex;
