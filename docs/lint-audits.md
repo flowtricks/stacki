@@ -9,8 +9,9 @@ in its own tooling, so a project built outside Stacki keeps its audits and desig
 | Stylelint | CSS and design tokens, `.astro` `<style>` blocks through postcss-html | `stylelint --formatter json --output-file`, `--print-config` |
 | Lighthouse CI | Speed, accessibility, SEO and best-practice assertions on built pages | `lhci autorun`, `.lighthouseci/assertion-results.json` and the reports beside it |
 
-The Audits panel and Settings → Audits show and manage them (below, "In the panel" and "In Settings"). Stacki's
-built-in checks are unchanged and shown beside these. These audits replace the regular-expression custom audits an older
+The Audits panel and Settings → Audits show and manage them (below, "In the panel" and "In Settings"). Every built-in
+check one of these tools covers moved here as a recommended audit (below, "Built-in checks that moved"); the few Stacki
+keeps (docs/audits.md) are shown beside these. These audits replace the regular-expression custom audits an older
 Stacki kept in `.stacki/audits.json`: a file that still holds them keeps them as written, nothing runs them, and the panel
 says so once (docs/audits.md). Studio (hosted) has no Audits panel: Desktop only.
 
@@ -44,10 +45,11 @@ Code: `src/features/audits/lint/` (bridge, store, runner, view, rows, dialogs), 
   the command; installs on Install). Installed, no config → Add recommended audits (the picker). Needs wiring → Finish
   setup… (the exact lines as a diff; Approve writes them, Not now writes nothing and a toast says what is missing).
   Config error → the tool's own words (two lines, the rest in the tooltip) and Open config. Needs Chrome → said plainly,
-  with an (i) on how to give Lighthouse a Chrome; no action. A project with no tool set up sees one card instead: "Check
-  your code too", with Add recommended audits for all three.
+  with an (i) on how to give Lighthouse a Chrome; no action. Needs update → Update setup… (below, "TypeScript and
+  generated folders"). A project with no tool set up sees one card instead: "Check your code too", whose second line says
+  that alt text, placeholder copy, raw sizes and speed are checked here now, with Add recommended audits for all three.
 - **Recommended audits** (the picker, from the card, a tool row, the panel's ⋯ or Add audit's first row): grouped by tool,
-  each row its icon, plain title and one sentence on why, as the app's own checkbox, and beside it the severity it is
+  and under each tool by category (a small muted heading per category: the list is long and has no cap), each row its icon, plain title and one sentence on why, as the app's own checkbox, and beside it the severity it is
   added at: a choice of Error or Warning (the severity switcher, below), starting at the recommended one. Off is not
   offered: a rule that is not wanted is unticked. Changing a row's severity never ticks or unticks it. Every addable row
   starts ticked (one click for the default set); a rule the project sets shows the read-only tag "Already set · <its
@@ -264,29 +266,78 @@ rules accept either), Stylelint 18.2.0, postcss-html 2.0.1, stylelint-declaratio
   autofocus, page language and valid language codes, nothing focusable inside `aria-hidden`, labels tied to fields, video
   captions, no redundant roles, no tab stops on static elements, clicks with key events, no marquee/blink, table `scope`;
   `astro/no-set-html-directive`, `astro/no-conflict-set-directives`; core `no-alert` (custom dialogs only), `no-debugger`,
-  `no-eval`, `no-console`.
+  `no-eval`, `no-console`; No placeholder text or images (`no-restricted-syntax`, below).
 - **Stylelint**: no hex colours (`color-no-hex`), no raw colour functions (`function-disallowed-list`), no named colours,
-  spacing and type sizes from variables (`scale-unlimited/declaration-strict-value`), no `!important`, no duplicate properties or selectors, no id selectors,
+  spacing and type sizes from variables (`scale-unlimited/declaration-strict-value`), px kept in variables
+  (`unit-disallowed-list`), no `!important`, no duplicate properties or selectors, no id selectors,
   fonts with a generic fallback, nesting at most 5 deep.
 - **Lighthouse CI** (Lighthouse 13 ids): performance, accessibility, SEO and best-practices scores of 0.9; largest
   contentful paint 2.5 s, layout shift 0.1, total blocking time 200 ms, page weight 1.6 MB, `render-blocking-insight`,
   `image-delivery-insight`, `font-display-insight`, `unused-javascript`, `third-parties-insight`, `meta-description`,
-  `document-title`, `link-text`, `image-alt`, `color-contrast`, `is-crawlable`, `canonical`, `meta-viewport`.
+  `document-title`, `link-text`, `image-alt`, `color-contrast`, `is-crawlable`, `canonical`, `meta-viewport`,
+  `button-name`, `label`, `select-name`, `link-name`, `heading-order`, `aria-hidden-focus`, `unsized-images`,
+  `lcp-discovery-insight` (each verified in Lighthouse 13.6.0's default config).
 - **Dropped** because the pinned version does not have them: Lighthouse 13 removed `render-blocking-resources`,
   `uses-responsive-images`, `modern-image-formats`, `offscreen-images`, `font-display`, `third-party-summary` (replaced by
   the insight audits above) and has no `viewport` (it is `meta-viewport`). eslint-plugin-astro has no button-content rule;
   `control-has-associated-label` covers it but is noisy, so it is left out. `astro/no-unused-css-selector` is left out: it
   flags selectors used only through `is:global` and components, which Stacki's projects rely on.
 
-## Coverage against the built-in checks
+## Built-in checks that moved
 
-| Built-in area | Covered by | Not covered (keep the built-in) |
-|---|---|---|
-| Accessibility (markup) | ESLint astro/jsx-a11y rules; Lighthouse accessibility audits on the rendered page | skipped heading levels, one h1, duplicate ids in source, hidden but focusable across components |
-| Design tokens | Stylelint rules above | "style block not global", "global styles outside `@layer`", the token settings' exact semantics |
-| Speed | Lighthouse CI (needs Chrome, on demand only) | — |
-| SEO and launch | Lighthouse SEO audits (title, description, canonical, crawlable, link text) | site files (sitemap, robots.txt, favicon, 404, analytics, social image), cross-page duplicate titles and descriptions, description length, social tags, structured data validity, broken links |
-| Placeholders | — | placeholder text and images |
+Owner's decision (2026-12-06): every built-in check a lint rule or a Lighthouse audit covers in substance is now a
+recommended audit of that tool, and the built-in is gone (its id, finder, row, settings, strings and tests). A project
+that had its findings sees them again once it adds the recommended audits; the "Check your code too" card and Settings →
+Audits → Stacki say where they went, in one line each. No toast. What stayed built in, and why: docs/audits.md, "Checks".
+
+Evidence: real ESLint 10.16.0 (eslint-plugin-astro 3.2.3, eslint-plugin-jsx-a11y-x 0.2.1, @typescript-eslint/parser 8.74.0)
+and Stylelint 18.2.0 (postcss-html 2.0.1, stylelint-declaration-strict-value 1.13.0) runs on probe projects with exactly
+the files Stacki's planner writes; the reports are the fixtures `eslint-moved-checks-report.json`,
+`eslint-placeholder-report.json`, `eslint-typescript-report.json`, `stylelint-raw-values-report.json` and
+`stylelint-colours-units-report.json`, pinned by `test/shared/properties/lintAudits/lintToolOutput.test.ts`. Lighthouse
+needs Chrome, which no test launches: its audit ids were checked in Lighthouse 13.6.0's default config, not run.
+
+| Built-in check | Now | Evidence | Match |
+|---|---|---|---|
+| Missing alt text (`img-alt`) | ESLint `astro/jsx-a11y/alt-text`; Lighthouse `image-alt` (rendered) | fires on `<img>` and Astro's `<Image>` | full |
+| Unnamed link (`link-name`) | ESLint `anchor-has-content`; Lighthouse `link-name` | fires on `<a href>` with nothing inside | full |
+| Missing lang (`html-lang`) | ESLint `html-has-lang`, `lang` | fires | full |
+| Invalid role (`aria-role`) | ESLint `aria-role` | fires on `role="buton"` | full |
+| Positive tabindex (`tabindex-positive`) | ESLint `tabindex-no-positive` | fires | full (no fix button) |
+| Untitled iframe (`iframe-title`) | ESLint `iframe-has-title` | fires | full (no fix button) |
+| Hidden but focusable (`aria-hidden-focusable`) | ESLint `no-aria-hidden-on-focusable` (the element itself); Lighthouse `aria-hidden-focus` (inside a hidden parent) | ESLint fires; Lighthouse not run | partial: the inside case needs Lighthouse |
+| Unnamed button, unlabelled icon button (`button-name`, `svg-button-label`) | Lighthouse `button-name` | not run (Chrome) | partial: rendered only, on demand |
+| Unlabelled field (`control-label`) | Lighthouse `label`, `select-name` | not run | partial: rendered only, on demand |
+| Skipped heading level (`heading-order`) | Lighthouse `heading-order` | not run | partial: rendered only, on demand |
+| Low contrast (`contrast`) | Lighthouse `color-contrast` | not run | full in substance (axe's own contrast), on demand |
+| Missing title, missing description, hidden from search, vague link text (`title-missing`, `description-missing`, `noindex`, `link-text`) | Lighthouse `document-title`, `meta-description`, `is-crawlable`, `link-text` | not run | full in substance, on demand; the project's NOINDEX list is not read |
+| Image without size, large image (`img-dimensions`, `img-large`) | Lighthouse `unsized-images`, `image-delivery-insight` | not run | partial: no width/height fix button; "large" is Lighthouse's savings measure, not 500 KB |
+| Speed (`perf-lcp`, `perf-cls`, `perf-tbt`, `perf-weight`, `perf-blocking`, `perf-image-size`, `perf-image-format`, `perf-fetchpriority`, `perf-font-display`, `perf-third-party`) | Lighthouse `largest-contentful-paint`, `cumulative-layout-shift`, `total-blocking-time`, `total-byte-weight`, `render-blocking-insight`, `image-delivery-insight`, `lcp-discovery-insight`, `font-display-insight`, `third-parties-insight` | not run | full in substance; thresholds are Lighthouse's (LCP 2.5 s, CLS 0.1, TBT 200 ms, 1.6 MB) |
+| Placeholder text (`placeholder-text`) | ESLint No placeholder text or images (`no-restricted-syntax`) | fires in template text, copy attributes, frontmatter and script strings | partial (below) |
+| Placeholder image (`placeholder-image`) | the same rule, `src` addresses | fires on placeholder hosts and "placeholder" file names, `<img>` and `<Image>` | partial (below) |
+| Raw colour (`token-color`) | Stylelint `color-no-hex`, `function-disallowed-list`, `color-named` | fires | partial (below) |
+| Raw value (`token-value`) | Stylelint `scale-unlimited/declaration-strict-value` | fires in stylesheets, `<style>` blocks and `style=""` | partial (below) |
+| Unit outside a variable (`token-unit`) | Stylelint `unit-disallowed-list` `px` | fires; custom properties and border/outline widths are exempt | partial (below) |
+
+### Partial matches (for the owner's veto)
+
+- **Lighthouse-only checks** (button and field names, heading order, contrast, title, description, noindex, image size,
+  speed): Lighthouse measures the built page, needs Chrome and runs only on demand, so these no longer show as you edit.
+- **Placeholder text and images**: ESLint sees text written in source, never text that comes from CMS data or props
+  rendered from a constant (the old rendered pass found those). A project that already sets `no-restricted-syntax` for
+  its own patterns shows the entry "Already set" and keeps its own; the placeholder selectors are not merged into it. The
+  phrase list is fixed in the entry (the old list's defaults); edit the selectors with Edit options. Copy split by an
+  element (`Lorem <b>ipsum</b>`) is missed, as before.
+- **Raw values**: Stylelint reports one finding per declaration (the first raw value), not one per value; values inside a
+  function (`calc(1rem + 2px)`, `clamp()`) pass, where the old check flagged them; the old Settings (properties that need
+  variables, widths and heights, em/%/vw switches, raw values that are fine) are now the rule's options (Edit options),
+  starting from the old defaults (em, 1, 1px, 0 in any unit and 100% are fine). The "Use variable" fix and the review
+  window are gone: Stylelint has no fix that picks a variable.
+- **Raw colours and px**: `function-disallowed-list` flags `rgb(var(--r) 0 0)` too, and a var() fallback with a raw
+  colour; `unit-disallowed-list` flags px inside a var() fallback and `1px` outside borders and outlines (the old check
+  let 1px through everywhere). rem outside variables (off by default) has no recommended entry.
+- **Fix buttons**: the built-in fixes for these checks (add lang, add width and height, set tabindex, iframe title, use
+  variable) are gone; ESLint and Stylelint show where, and the person fixes it.
 
 ## Running the tools
 
@@ -389,10 +440,11 @@ tool's name in the panel's tool rows, the picker and the review, aria-hidden sin
 
 ## What is verified, and what is not
 
-- ESLint output shapes were captured from ESLint 10.16.0 (`test/fixtures/lintAudits/outputs/eslint-*.json`); Stylelint and
-  Lighthouse CI outputs are hand-written from their documented types (Stylelint 18 `LintResult`, Lighthouse CI 0.16
-  assertion results, a Lighthouse 13 report). Rule names were checked against each pinned package's docs and the npm
-  registry, not by installing the plugins.
-- Not verified here: a real Stylelint, eslint-plugin-astro or Lighthouse CI run; that `require()` of `eslint.stacki.mjs`
+- ESLint output shapes were captured from ESLint 10.16.0 (`test/fixtures/lintAudits/outputs/eslint-*.json`), and real
+  ESLint and Stylelint runs with eslint-plugin-astro, the jsx-a11y fork, the TypeScript parser, postcss-html and the
+  strict-value plugin are kept as fixtures (above, "Built-in checks that moved"). Lighthouse CI outputs are hand-written
+  from their documented types (Lighthouse CI 0.16 assertion results, a Lighthouse 13 report); Lighthouse audit ids were
+  checked against Lighthouse 13.6.0's default config.
+- Not verified here: a real Lighthouse CI run (it needs Chrome); that `require()` of `eslint.stacki.mjs`
   from a CommonJS config works on every Node the project might use (it needs Node 22.12+, which eslint-plugin-astro 3
   requires anyway).

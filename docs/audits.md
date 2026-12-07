@@ -7,45 +7,40 @@ attribute, one token), never a selector or its scoping.
 The audits a project keeps in its own ESLint, Stylelint and Lighthouse CI list in the same panel, beside these, each tagged
 with its tool; Settings → Audits has a tab per tool. docs/lint-audits.md ("In the panel", "In Settings") describes them.
 
+Most of Stacki's own checks moved there (owner's decision, 2026-12-06): every check a lint rule or a Lighthouse audit covers
+in substance is now a recommended audit of that tool, and the built-in is gone. docs/lint-audits.md, "Built-in checks that
+moved", lists each one, the rule that replaced it, the real run that proves it fires, and what differs. What stays below is
+what no lint tool can see: page-wide and site-wide state, the rendered page, Stacki's own conventions.
+
 ## Where findings come from
 
 | Source | What it reads | Code |
 |---|---|---|
-| Static | Every `.astro` file in scope: markup, `<style>` blocks, inline `style=""` | `shared/page/auditStatic.ts` |
-| Stylesheets | The project's own `.css` files (not `node_modules`, `dist`, `.astro`, `.stacki`), on the Site scope | `src/features/audits/auditRunner.ts` `stylesheetFindings` |
+| Static | Every `.astro` file in scope: markup and `<style>` blocks | `shared/page/auditStatic.ts` |
 | Rendered | Each route as the dev server serves it, while it runs | `shared/page/auditRendered.ts` |
-| Site | Config, `public/`, constants: sitemap, robots, favicon, 404, analytics, social image | `shared/page/auditSite.ts` |
-| Measured | Speed, on demand, in a hidden window against the dev server | `shared/page/auditPerformance.ts` |
+| Site | Config and `public/`: sitemap, robots, favicon, 404, analytics, social image | `shared/page/auditSite.ts` |
+| Measured | Speed, on demand, in a hidden window against the dev server (the score bar, and offscreen images) | `shared/page/auditPerformance.ts` |
 
 ## Checks
 
-The ids, titles, priorities and reasons live in `shared/page/auditFindings.ts` (`AUDIT_CHECKS`).
+The ids, titles, priorities and reasons live in `shared/page/auditFindings.ts` (`AUDIT_CHECKS`). Each stays built in for a
+reason no lint tool covers:
 
-- **Accessibility**: missing alt, decorative image with alt, unnamed link or button, unlabelled icon button or field, skipped
-  heading level, missing or extra h1, missing `lang`, duplicate id, invalid role, hidden but focusable (an element written
-  `aria-hidden="true"` that takes focus, or a focusable element inside one), positive tabindex, autoplaying video, low
-  contrast, untitled iframe.
-- **SEO and launch**: missing or duplicate title and description, description length, canonical, social tags, noindex, image
-  without size, large image, broken link, vague link text, new tab without noopener, structured data, sitemap, robots.txt,
-  favicon, 404 page, social image, analytics.
-- **Placeholders**: placeholder text (the phrases in Settings) and placeholder images.
-- **Design tokens**: raw colour, raw value, unit outside a variable, style block not global, global styles outside `@layer`.
-- **Speed**: largest paint, layout shift, long tasks, page weight, render-blocking resources, oversized or old-format images,
-  eager offscreen images, largest image not prioritised, font without `font-display`, third-party scripts.
-
-## Raw values (Design tokens)
-
-`shared/page/auditTokens.ts` `lintCss` reads declarations only (property, colon, value), never a selector.
-
-- **Never flagged**: custom property definitions (`--x: 1rem`), anything inside `var(…)` (fallbacks too), keywords, zero in any
-  unit, `1` and `1px`, unitless factors inside `calc()`, anything inside `url(…)` or a quoted string, comments, a colour
-  function built from a variable (`rgb(var(--r) 0 0)`), and the values in **Raw values that are fine**.
-- **Raw colour**: hex, `rgb()`, `hsl()`, `hwb()`, `lab()`, `lch()`, `oklab()`, `oklch()` outside variables.
-- **Raw value**: any number with a unit in a property listed under **Properties that need variables** (`padding*` covers every
-  padding), plus widths and heights when **Flag widths and heights** is on.
-- **Unit outside a variable**: px anywhere when **Flag px** is on; rem anywhere when **Flag rem outside variables** is on.
-- Units and colour functions match without case (`12PX` is px). Every nesting level is read: `@layer`, `@media`, `@supports`,
-  `@container`, nested rules, and declarations after a nested rule.
+| Check | Why it stays built in |
+|---|---|
+| Decorative image has alt (`img-decorative`) | An image marked decorative (role, aria-hidden, a decorative class) with alt text: no ESLint, Stylelint or Lighthouse 13 rule judges it |
+| Missing or extra h1 (`h1-count`) | Counted across the rendered page, layouts and components together; ESLint sees one file |
+| Duplicate id (`duplicate-id`) | Ids a loop repeats, and ids repeated across components on the rendered page; Lighthouse's `duplicate-id-aria` only covers ARIA-referenced ids |
+| Autoplaying video (`video-autoplay`) | No rule in eslint-plugin-astro's jsx-a11y set or Lighthouse 13 flags autoplay without muted or controls |
+| Duplicate title, duplicate description (`title-duplicate`, `description-duplicate`) | Compared across pages |
+| Description too short or too long (`description-short`, `description-long`) | Lighthouse only checks that a description exists |
+| Canonical link (`canonical`) | Flags a missing canonical; Lighthouse's `canonical` only validates one that is there |
+| Missing social tags (`social-tags`), no structured data (`structured-data`) | No lint rule or Lighthouse 13 audit |
+| Broken link (`link-broken`) | Resolved against the project's routes and files, across pages and components |
+| No sitemap, no robots.txt (`sitemap`, `robots`), launch checks (`launch-favicon`, `launch-404`, `launch-social-image`, `launch-analytics`) | Site files and config, not one page's markup |
+| New tab without noopener (`link-noopener`) | Lighthouse 13 removed its audit; the installed ESLint plugins have no rule |
+| Style block not global, global styles outside `@layer` (`style-global`, `style-layer`) | Stacki's own conventions; Stylelint cannot see `is:global`, and no core rule requires `@layer` |
+| Eager offscreen image (`perf-lazy`) | Lighthouse 13 removed `offscreen-images`; the measured pass still sees it |
 
 ## Settings (`.stacki/audits.json`, per project, tracked)
 
@@ -56,20 +51,15 @@ manage the project's own tools (docs/lint-audits.md, "In Settings").
 |---|---|---|
 | A check's switch | Its findings show | Its findings are dropped, measured ones included |
 | A check's priority | Its findings sort under that priority | Default priority |
-| Raw colours | Colours outside variables are flagged | Colours are fine |
-| Flag px | px outside variables is flagged on every property | px is only judged on listed properties |
-| Flag rem outside variables | rem outside variables is flagged on every property | rem is only judged on listed properties |
-| Flag widths and heights | Raw widths and heights are flagged | They are fine as written |
-| Flag em / % / vw… / ch, ex | That unit in a listed property needs a variable | That unit is fine as written everywhere (`allowedUnits`) |
-| Properties that need variables | — | — |
-| Raw values that are fine | — | — |
-| Phrases | Copy that matches is placeholder text | — |
 
-**Defaults:** em is allowed (Flag em is Off); %, viewport units and ch/ex are flagged. A file without `allowedUnits` gets
-the default; Flag em On writes `allowedUnits: []`, which wins over it. Only a list equal to the default is left out of the file.
+The tab opens with one line saying where the checks a code tool runs are now (the ESLint, Stylelint and Lighthouse tabs).
 
-Each unit switch's description says what it does as it is set now ("On: …" or "Off: …"). The panel's **Allow … values**
-(a Raw value rule's ⋯) writes the same `allowedUnits` field and offers Undo.
+**Retired settings.** The design-token rules (`tokens`: raw colours, px, rem, properties that need variables, raw values
+that are fine, widths and heights, allowed units) and the placeholder phrases (`placeholders`) belonged to checks that
+moved to Stylelint and ESLint. A file that holds them reads as before, nothing reads them, and every save writes them back
+exactly as written; nothing is said about them, since the recommended audits replace them whole. A switch or an ignore
+saved for a check that moved (`checks.token-value`, an ignored `img-alt` finding) is kept the same way; an ignore whose
+finding is gone stays removable in the Ignored list.
 
 ## Adding and turning off audits (the panel)
 
@@ -101,7 +91,7 @@ project per session, as an info toast (`src/features/audits/retiredCustomAudits.
 - when the project, the scope (Site / This page), the open file or the scan (pages added, removed, renamed) changes;
 - when the open page saves, and on undo or redo (its checksum moves), using the editor's unsaved text for the open file;
 - when files change on disk (only the named files are read again);
-- when a setting changes in Settings or from the panel, on Re-audit, and after a fix (all reads are dropped);
+- when a setting changes in Settings, on Re-audit, and after a fix (all reads are dropped);
 - every run reads `.stacki/audits.json` again, so a change made outside Stacki (`stacki config set`, a pull) applies.
 
 Measured speed findings are kept until the next measurement; the check switches and priorities apply to them when they are
@@ -109,6 +99,4 @@ read, so turning a speed check off hides its findings at once.
 
 ## Known gaps
 
-- A declaration inside `@media` nested in a rule (`.a { @media (…) { padding: 2em } }`) is listed under the at-rule
-  (`@media (…)`), not `.a`.
 - Studio has no Audits panel; Settings → Audits and the panel are Desktop only.
