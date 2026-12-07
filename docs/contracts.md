@@ -2980,7 +2980,17 @@ session started outside Stacki (a terminal, an editor, the Claude app): `ai:exte
 `sessionListPageMax` rows, without the sessions a chat already holds) and `ai:chatImport`
 (`{ projectPath, agent, sessionId, title? }`, a new chat that opens that session; a session a chat holds is
 `invalid`, and a failed import removes the chat it made). Both answer `unsupported` for an agent that does not
-advertise `sessionCapabilities.list` and `loadSession`; only Claude's adapter does today. `ai:chats`,
+advertise `sessionCapabilities.list` and `loadSession`; only Claude's adapter does today. A chat's session
+can go on outside Stacki after either: `ai:chatCatchUp` (`{ projectPath, chat }`, answered `{ ok: true }`
+once the catch-up is over) brings the chat up to date, and the renderer sends it when a chat is opened and
+when the window comes back to the front; a catch-up still running after a short wait shows a syncing line. Main compares the session's `updatedAt` in `session/list` with the chat record's
+`sessionSeen` (the time it listed after Stacki's own last write to the session), and when the session is
+newer closes the copy its process holds (`session/close`), loads it again (`session/load`) and keeps only
+the replayed turns the transcript lacks that come after one it holds, or after a compaction no held turn
+follows (a session compacted outside Stacki replays from its compaction on; those turns wait for the end of
+the replay). A held turn is recognised by the agent's message ids, or by its whole answer for an agent that
+renames messages on replay (Codex); a replay that matches nothing adds nothing (`replaySieve.ts`). The kept turns arrive as `ai:events`. A prompt and a compaction do the same before they are sent. No step sends anything
+to the model. `ai:chats`,
 `ai:chatMove` and `ai:sections` answer the whole `ChatList { chats, sections }` (chats in display
 order) so the renderer replaces its copy in one update; `ai:chatUpdate` also takes `archived` and
 `unread`; `ai:prompt` also takes `parts` (mention chips; `text` stays the plain fallback, each chip read

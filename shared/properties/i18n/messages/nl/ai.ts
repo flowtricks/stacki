@@ -807,6 +807,7 @@ export const messages = {
   'ai.status.phase.searching': 'Zoeken',
   'ai.status.phase.thinking': 'Nadenken',
   'ai.status.phase.waiting': 'Wachten op jou',
+  'ai.status.syncing': 'Synchroniseren met andere apps',
   'ai.step.build': 'Het project gebouwd',
   'ai.step.check': 'De code op fouten gecontroleerd',
   'ai.step.commandMany': {

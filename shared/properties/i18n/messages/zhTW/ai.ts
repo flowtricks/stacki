@@ -760,6 +760,7 @@ export const messages = {
   'ai.status.phase.searching': '搜尋中',
   'ai.status.phase.thinking': '思考中',
   'ai.status.phase.waiting': '等候你的回應',
+  'ai.status.syncing': '正在與其他 App 同步',
   'ai.step.build': '建置了專案',
   'ai.step.check': '檢查了程式碼是否有錯誤',
   'ai.step.commandMany': {

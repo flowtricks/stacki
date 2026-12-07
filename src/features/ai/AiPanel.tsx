@@ -45,6 +45,8 @@ import {
   resendMessage,
   setPanelVisibility,
   useAiState,
+  aiState,
+  catchUpChat,
   type AiState,
 } from './aiStore';
 import { loadReviewMode } from './reviewChanges';
@@ -105,6 +107,17 @@ export default function AiPanel(props: AiPanelProps) {
   useEffect(() => {
     setPanelVisibility('visible');
     return () => setPanelVisibility('hidden');
+  }, []);
+  // Back from another app (the Claude app, a terminal) where the open chat's session may have gone on: catch it up.
+  useEffect(() => {
+    const onFocus = (): void => {
+      const open = aiState().open;
+      if (open !== undefined) {
+        catchUpChat(open);
+      }
+    };
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
   }, []);
   const chat = state.open === undefined ? undefined : state.chats.find((candidate) => candidate.id === state.open);
   const { ref: bodyRef, widthPx } = useBodyWidth();

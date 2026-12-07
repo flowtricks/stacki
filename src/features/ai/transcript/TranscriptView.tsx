@@ -49,6 +49,7 @@ import { segmentsOfSent, sentReadableText, sentTypedText } from '../../../../sha
 import { SubagentCard } from './SubagentCard';
 import { ThinkingBlock } from './ThinkingBlock';
 import { ToolCard } from './ToolCard';
+import { SyncStatus } from './SyncStatus';
 import { TurnStatus } from './TurnStatus';
 import { PinsMessage } from '../pins/PinsMessage';
 import { buildRows, finishedTasks, windowRows, type PositionedItem, type TranscriptRow } from './transcriptModel';
@@ -328,6 +329,7 @@ export function Transcript({
         )}
         <BackgroundTasks tasks={tasks} finished={finished} chatId={chatId} onStop={stop} />
         <TurnStatus view={view} />
+        <SyncStatus chatId={chatId} view={view} />
         {standaloneRetry && (
           <button className="ai-retry" onClick={retryLast}>
             {translate('ui.retry')}

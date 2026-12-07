@@ -940,6 +940,7 @@ export const messages = {
   'ai.status.phase.searching': 'يبحث',
   'ai.status.phase.thinking': 'يفكر',
   'ai.status.phase.waiting': 'في انتظارك',
+  'ai.status.syncing': 'مزامنة مع تطبيقات أخرى',
   'ai.step.build': 'بنى المشروع',
   'ai.step.check': 'فحص الكود بحثًا عن أخطاء',
   'ai.step.commandMany': {

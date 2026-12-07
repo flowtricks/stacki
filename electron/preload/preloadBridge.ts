@@ -531,6 +531,7 @@ function aiBridge() {
     aiRecord: invoke('ai:record'),
     aiCancel: invoke('ai:cancel'),
     aiElicitation: invoke('ai:elicitation'),
+    aiChatCatchUp: invoke('ai:chatCatchUp'),
     aiPermission: invoke('ai:permission'),
     aiSetOption: invoke('ai:setOption'),
     aiRemember: invoke('ai:remember'),

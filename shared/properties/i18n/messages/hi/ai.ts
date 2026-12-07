@@ -805,6 +805,7 @@ export const messages = {
   'ai.status.phase.searching': 'खोज रहा है',
   'ai.status.phase.thinking': 'सोच रहा है',
   'ai.status.phase.waiting': 'आपकी प्रतीक्षा में',
+  'ai.status.syncing': 'दूसरे ऐप्स से सिंक हो रहा है',
   'ai.step.build': 'प्रोजेक्ट बिल्ड किया',
   'ai.step.check': 'कोड में गलतियाँ जाँचीं',
   'ai.step.commandMany': {
