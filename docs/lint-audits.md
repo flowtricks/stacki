@@ -261,7 +261,7 @@ rules accept either), Stylelint 18.2.0, postcss-html 2.0.1, stylelint-declaratio
   `no-eval`, `no-console`.
 - **Stylelint**: no hex colours (`color-no-hex`), no raw colour functions (`function-disallowed-list`), no named colours,
   spacing and type sizes from variables (`scale-unlimited/declaration-strict-value`), no `!important`, no duplicate properties or selectors, no id selectors,
-  fonts with a generic fallback, no vendor prefixes, nesting at most 3 deep.
+  fonts with a generic fallback, nesting at most 5 deep.
 - **Lighthouse CI** (Lighthouse 13 ids): performance, accessibility, SEO and best-practices scores of 0.9; largest
   contentful paint 2.5 s, layout shift 0.1, total blocking time 200 ms, page weight 1.6 MB, `render-blocking-insight`,
   `image-delivery-insight`, `font-display-insight`, `unused-javascript`, `third-parties-insight`, `meta-description`,
