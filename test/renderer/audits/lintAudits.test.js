@@ -271,13 +271,18 @@ const main = {
   /** Overrides for one plan, by operation kind. */
   planAnswer: undefined,
   runAnswer: undefined,
+  /** True: every write moves the project's revision, and an apply made against an older one is refused, as the real main does. */
+  movingRevision: false,
+  writes: 0,
 };
+/** A revision is a sha-256 hex: each write changes its last digit. */
+const revisionAfter = (writes) => DIGEST.slice(0, DIGEST.length - 1) + String(writes % 10);
 let undoCount = 0;
 function planFor(operation) {
   if (main.planAnswer !== undefined) {
     return main.planAnswer(operation);
   }
-  const base = { operation, revision: DIGEST, digest: PLAN_DIGEST, changes: [], skipped: [] };
+  const base = { operation, revision: main.movingRevision ? revisionAfter(main.writes) : DIGEST, digest: PLAN_DIGEST, changes: [], skipped: [] };
   switch (operation.kind) {
     case 'install':
       return { ok: true, value: { ...base, install: install(operation.tool === 'lighthouse' ? ['@lhci/cli'] : ['eslint', 'eslint-plugin-astro']) } };
@@ -318,6 +323,10 @@ window.avb = new Proxy(
     },
     applyLintAudits: async ({ request }) => {
       main.calls.push(['apply', request.operation, request.wiring]);
+      if (main.movingRevision && request.revision !== revisionAfter(main.writes)) {
+        return { ok: false, error: { code: 'changed' } };
+      }
+      main.writes += 1;
       undoCount += 1;
       return {
         ok: true,
@@ -607,7 +616,32 @@ test('nothing set up: one calm card; the picker ticks the default set, plans (in
     'the installs run; the adds are planned again against the installed tools and shown before they are written',
   );
   assert.ok(document.querySelector('.lint-picker-dialog'), 'the review shows again');
-  assert.equal(callsOf('plan').length, 3);
+  assert.equal(callsOf('plan').length, 4, 'three reviewed plans, and the second install planned again after the first moved the revision');
+});
+
+test('installing several tools in one go plans each again after the one before it, so a moved revision never refuses it', async () => {
+  main.movingRevision = true;
+  main.writes = 0;
+  try {
+    await loadProject(unsetStatus());
+    await mount(React.createElement(lint.AuditsPanel, panelProps()));
+    await click(byText('button', 'Add recommended audits', document.querySelector('[data-lint-empty]')), 'Add recommended audits');
+    await click(byText('button', 'Review changes'), 'Review changes');
+    main.calls.length = 0;
+    await click(byText('button', 'Install'), 'Install');
+    assert.deepEqual(
+      callsOf('apply').map((call) => call[1].kind),
+      ['install', 'install'],
+      'both installs ran: the second was planned again against the revision the first left (it would be refused as changed otherwise)',
+    );
+    assert.deepEqual(
+      callsOf('plan').map((call) => call[1].kind),
+      ['install', 'install', 'add-recommended', 'install'],
+      'the second install is planned again (the first is the reviewed plan), then the review plans the three tools afresh',
+    );
+  } finally {
+    main.movingRevision = false;
+  }
 });
 
 test('rules the project already sets are shown "Already set", ticked and disabled, reported as skipped and never replaced; Undo reverts', async () => {

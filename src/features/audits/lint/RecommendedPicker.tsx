@@ -16,6 +16,7 @@ import type {
   LintFindingSeverity,
   LintPlan,
   LintRecommendedState,
+  LintResult,
   LintSeverityChoices,
   LintTool,
   LintToolStatus,
@@ -117,8 +118,9 @@ export function RecommendedPicker(props: {
     setStep({ kind: 'applying' });
     const installs = plans.filter((entry) => entry.kind === 'install');
     if (installs.length > 0) {
-      for (const entry of installs) {
-        const installed = await applyLintPlan(props.projectPath, entry.plan, undefined);
+      for (const [position, entry] of installs.entries()) {
+        const current = await planAfterEarlierWrites(props.projectPath, entry.plan, position);
+        const installed = current.ok ? await applyLintPlan(props.projectPath, current.value, undefined) : current;
         if (!installed.ok) {
           lintFailureToast(installed.error, translate);
           setStep({ kind: 'review', plans, wiring });
@@ -131,8 +133,9 @@ export function RecommendedPicker(props: {
     }
     const tokens: string[] = [];
     let added = 0;
-    for (const entry of plans) {
-      const applied = await applyLintPlan(props.projectPath, entry.plan, wiring.has(entry.tool) ? 'approved' : undefined);
+    for (const [position, entry] of plans.entries()) {
+      const current = await planAfterEarlierWrites(props.projectPath, entry.plan, position);
+      const applied = current.ok ? await applyLintPlan(props.projectPath, current.value, wiring.has(entry.tool) ? 'approved' : undefined) : current;
       if (!applied.ok) {
         lintFailureToast(applied.error, translate);
         break;
@@ -281,6 +284,16 @@ function withAll<T>(current: ReadonlySet<T>, values: readonly T[], change: 'add'
     }
   }
   return next;
+}
+
+/**
+ * The plan to apply for the tool at `position` in one go. The project's revision covers package.json and every tool's
+ * config, so each write moves it: a plan made before an earlier write would be refused as "changed meanwhile". The
+ * first plan is the one the person reviewed; the later ones are made again from the same operation, against the
+ * revision the writes before them left.
+ */
+async function planAfterEarlierWrites(projectPath: string, reviewed: LintPlan, position: number): Promise<LintResult<LintPlan>> {
+  return position === 0 ? { ok: true, value: reviewed } : planLintChange(projectPath, reviewed.operation);
 }
 
 /**
