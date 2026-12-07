@@ -12,6 +12,7 @@ import { err, ok, type Result } from '../core/result';
 import { toArray } from '../core/record';
 import { parseAgentId, type AgentId } from '../properties/ai/agentIds';
 import { AI_LIMITS } from '../properties/ai/aiLimits';
+import { parseElicitationAnswer, toElicitationId } from '../properties/ai/elicitation';
 import {
   parseChatEvent,
   parseChatList,
@@ -428,6 +429,7 @@ export const AI_PAYLOADS = {
   'ai:diff': object({ projectPath, chat, turn: (input: unknown) => toTurnId(text(input)), path: pathText }),
   'ai:mentions': object({ projectPath, query: parseMentionQuery, kinds: parseMentionKinds }),
   'ai:cancel': object({ projectPath, chat }),
+  'ai:elicitation': object({ projectPath, chat, request: (input: unknown) => toElicitationId(text(input)), answer: parseElicitationAnswer }),
   'ai:permission': object({ projectPath, chat, request: (input: unknown) => toPermissionRequestId(text(input)), answer: permissionAnswer }),
   'ai:setOption': object({ projectPath, chat, option: bounded(AI_LIMITS.idCharsMax, 'option'), value: bounded(AI_LIMITS.idCharsMax, 'value') }),
   /** Remember one composer choice for the agent's next new chats, or forget the agent's whole remembered set. */
@@ -616,6 +618,7 @@ export interface AiResults {
   readonly 'ai:diff': Result<DiffReply, AiFailure>;
   readonly 'ai:mentions': Result<readonly MentionCandidate[], AiFailure>;
   readonly 'ai:cancel': { readonly ok: true };
+  readonly 'ai:elicitation': Result<{ readonly answered: true }, AiFailure>;
   readonly 'ai:permission': Result<{ readonly answered: true }, AiFailure>;
   readonly 'ai:setOption': Result<{ readonly set: true }, AiFailure>;
   readonly 'ai:remember': Result<RememberedSettings, AiFailure>;

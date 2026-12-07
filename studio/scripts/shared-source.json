@@ -617,6 +617,7 @@
     "shared/properties/ai/claudeApiKey.ts",
     "shared/properties/ai/commentPinBrief.ts",
     "shared/properties/ai/commentPins.ts",
+    "shared/properties/ai/elicitation.ts",
     "shared/properties/ai/mentions.ts",
     "shared/properties/ai/rememberedSettings.ts",
     "shared/properties/appAuth.ts",

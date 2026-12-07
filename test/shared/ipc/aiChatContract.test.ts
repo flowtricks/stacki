@@ -99,6 +99,11 @@ test('each bad payload shape is refused before main acts', () => {
         }),
     ],
     ['ai:prompt', () => parseIpcPayload('ai:prompt', { projectPath, chat, text: 'hi', attachments: [{ kind: 'url', href: 'x' }] })],
+    ['ai:elicitation', () => parseIpcPayload('ai:elicitation', { projectPath, chat, request: 'e1', answer: { kind: 'cancel' } })],
+    [
+      'ai:elicitation',
+      () => parseIpcPayload('ai:elicitation', { projectPath, chat, request: `e${'1'.repeat(24)}`, answer: { kind: 'submit', values: { layout: 1 } } }),
+    ],
     ['ai:permission', () => parseIpcPayload('ai:permission', { projectPath, chat, request: '3', answer: { kind: 'cancel' } })],
     ['ai:permission', () => parseIpcPayload('ai:permission', { projectPath, chat, request: 'p3', answer: { kind: 'always' } })],
     ['ai:review', () => parseIpcPayload('ai:review', { projectPath, chat, turn: 'turn', path: 'a', action: { kind: 'keep' } })],

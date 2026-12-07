@@ -232,3 +232,49 @@
   margin-top: 4px;
   font-size: 11px;
 }
+
+.ai-elicitation-field {
+  min-inline-size: 0;
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.ai-elicitation-field legend {
+  margin-bottom: 4px;
+  padding: 0;
+  font-weight: 600;
+}
+
+.ai-elicitation-option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.ai-elicitation-option input {
+  inline-size: 1em;
+  block-size: 1em;
+  margin: 2px 0 0;
+  accent-color: var(--accent);
+}
+
+.ai-elicitation-description {
+  display: block;
+  color: var(--text-dim);
+}
+
+.ai-elicitation-text {
+  min-inline-size: 0;
+  padding: 4px 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-active);
+  color: var(--text);
+}

@@ -287,6 +287,36 @@ readline.createInterface({ input: process.stdin }).on('line', async (line) => {
       holdTurn(sessionId, id);
       return;
     }
+    if (text.includes('ask for a layout')) {
+      const rpcId = next;
+      const answer = request('elicitation/create', {
+        sessionId,
+        mode: 'form',
+        message: 'Codex needs your input to continue.',
+        requestedSchema: {
+          type: 'object',
+          properties: {
+            layout: {
+              type: 'string',
+              title: 'Grid or list?',
+              oneOf: [
+                { const: 'Grid', title: 'Grid', description: 'Cards in columns' },
+                { const: 'List', title: 'List' },
+              ],
+            },
+            layout_note: { type: 'string', title: 'Additional answer or note' },
+          },
+          required: ['layout'],
+        },
+      });
+      if (text.includes('withdraw')) {
+        send({ method: '$/cancel_request', params: { requestId: rpcId } });
+      }
+      const response = await answer;
+      update(sessionId, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: JSON.stringify(response.result) } });
+      send({ id, result: { stopReason: cancelled.has(sessionId) ? 'cancelled' : 'end_turn' } });
+      return;
+    }
     if (text.includes('hold')) {
       update(sessionId, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'Working' } });
       holdTurn(sessionId, id);

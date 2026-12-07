@@ -23,7 +23,7 @@ export type AcpRequestFailure =
 export type AcpAnswer = Result<unknown, { readonly code: number; readonly message: string }>;
 
 export interface AcpConnectionHandlers {
-  readonly onRequest: (method: string, params: unknown) => Promise<AcpAnswer>;
+  readonly onRequest: (method: string, params: unknown, id: JsonRpcId) => Promise<AcpAnswer>;
   readonly onNotification: (method: string, params: unknown) => void;
   /** A line that was not JSON-RPC, or the line bound was hit; the adapter keeps running unless `fatal`. */
   readonly onProtocolError: (message: string, severity: 'fatal' | 'skipped') => void;
@@ -195,12 +195,15 @@ export class AcpConnection {
   private async answer(id: JsonRpcId, method: string, params: unknown): Promise<void> {
     let answer: AcpAnswer;
     try {
-      answer = await this.handlers.onRequest(method, params);
+      answer = await this.handlers.onRequest(method, params, id);
     } catch (error: unknown) {
       // A handler that throws is a Stacki bug; the agent still hears an answer, so its turn does not hang.
       console.error(`[ai] ${method} handler failed:`, error);
       // i18n-ignore: a JSON-RPC answer read by the agent, not by a person.
       answer = err({ code: -32603, message: 'Internal error' });
+    }
+    if (this.closed) {
+      return;
     }
     if (answer.ok) {
       this.write({ jsonrpc: '2.0', id, result: answer.value ?? {} });

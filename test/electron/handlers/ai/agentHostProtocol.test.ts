@@ -112,7 +112,7 @@ async function runTurn(setup: ReturnType<typeof fakeHost>, chat: ChatId, text: s
   await until('the end of the turn', () => ofKind(setup.events(), 'turn-end').length === ended + 1);
 }
 
-test('the declared capabilities are exactly the open ones: no JetBrains AIR, no boolean options, no elicitation', async (context) => {
+test('other agents receive the original capabilities, without Codex form elicitation', async (context) => {
   const setup = fakeHost();
   context.after(() => setup.host.stopAll());
   await runTurn(setup, setup.chat(), 'tell me the capabilities');
@@ -134,6 +134,62 @@ test('the declared capabilities are exactly the open ones: no JetBrains AIR, no 
     assert.ok(!source.toLowerCase().includes(forbidden.toLowerCase()), `no ${forbidden} capability`);
   }
 });
+
+test('Codex receives form capability and a submitted answer resumes the same turn', async (context) => {
+  const setup = fakeHost();
+  context.after(() => setup.host.stopAll());
+  const chat = setup.chat('codex');
+  await runTurn(setup, chat, 'tell me the capabilities');
+  const capabilities = ofKind(setup.events(), 'text')
+    .map((event) => event.text)
+    .join('');
+  assert.deepEqual(JSON.parse(capabilities.slice(0, capabilities.indexOf('Done'))), { ...CLIENT_CAPABILITIES, elicitation: { form: {} } });
+
+  const other = setup.chat('codex');
+  const started = await setup.host.prompt(setup.root, chat, 'ask for a layout', []);
+  assert.ok(started.ok);
+  await until('the form', () => ofKind(setup.events(), 'elicitation').length === 1);
+  const event = created(ofKind(setup.events(), 'elicitation')[0]);
+  assert.equal(event.turn, started.value.turn);
+  assert.equal(ofKind(setup.events(), 'turn-end').length, 1, 'this turn is waiting for input');
+  const answer = { kind: 'submit' as const, values: { layout: 'Grid', layout_note: 'Three columns' } };
+  assert.equal(setup.host.answerElicitation(setup.root, other, event.request, answer).ok, false);
+  assert.equal(setup.host.answerElicitation(setup.root, chat, event.request, { kind: 'submit', values: {} }).ok, false);
+  assert.equal(setup.host.answerElicitation(setup.root, chat, event.request, { kind: 'submit', values: { layout: 'Other' } }).ok, false);
+  assert.ok(setup.host.answerElicitation(setup.root, chat, event.request, answer).ok);
+  assert.equal(setup.host.answerElicitation(setup.root, chat, event.request, answer).ok, false, 'a late answer cannot be sent again');
+  await until('the answer followed by the end of the turn', () => ofKind(setup.events(), 'turn-end').length === 2);
+  assert.deepEqual(ofKind(setup.events(), 'elicitation-closed'), [{ kind: 'elicitation-closed', request: event.request, outcome: 'submitted' }]);
+  const continuation = ofKind(setup.events(), 'text')
+    .filter((piece) => piece.turn === started.value.turn)
+    .map((piece) => piece.text)
+    .join('');
+  assert.deepEqual(JSON.parse(continuation), { action: 'accept', content: answer.values });
+});
+
+for (const exit of ['cancel the form', 'stop the turn', 'withdraw the request'] as const) {
+  test(`a Codex form closes when asked to ${exit}`, async (context) => {
+    const setup = fakeHost();
+    context.after(() => setup.host.stopAll());
+    const chat = setup.chat('codex');
+    assert.ok((await setup.host.prompt(setup.root, chat, exit === 'withdraw the request' ? 'ask for a layout then withdraw' : 'ask for a layout', [])).ok);
+    await until('the form', () => ofKind(setup.events(), 'elicitation').length === 1);
+    const request = created(ofKind(setup.events(), 'elicitation')[0]).request;
+    if (exit === 'cancel the form') {
+      assert.ok(setup.host.answerElicitation(setup.root, chat, request, { kind: 'cancel' }).ok);
+    }
+    if (exit === 'stop the turn') {
+      setup.host.cancel(setup.root, chat);
+    }
+    await until('the cancelled form and the end of the turn', () => ofKind(setup.events(), 'turn-end').length === 1);
+    assert.deepEqual(ofKind(setup.events(), 'elicitation-closed'), [{ kind: 'elicitation-closed', request, outcome: 'cancelled' }]);
+    assert.equal(setup.host.answerElicitation(setup.root, chat, request, { kind: 'submit', values: { layout: 'Grid' } }).ok, false);
+    const continuation = ofKind(setup.events(), 'text')
+      .map((piece) => piece.text)
+      .join('');
+    assert.deepEqual(JSON.parse(continuation), { action: 'cancel' });
+  });
+}
 
 test('steering injects into the running turn, a second send stays busy, and an idle steer starts a turn', async (context) => {
   const setup = fakeHost();
