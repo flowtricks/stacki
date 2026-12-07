@@ -3,6 +3,7 @@
 // change (the shared "Review changes" view), the rules left alone because the project already sets them, and the lines
 // a config written as code needs to read Stacki's file. The note on how an install is kept safe is said once, under
 // every tool (InstallNote), never per tool. Nothing here writes; the caller decides what is applied.
+import InfoHint from '../../../ui/InfoHint';
 import { useState } from 'react';
 import type { LintPlan, LintTool } from '../../../../shared/properties/lintAudits/lintAuditsTypes';
 import { LINT_AUDIT_ICON_COMPONENTS } from '../AuditIcons';
@@ -105,16 +106,19 @@ function CommandDisclosure(props: { readonly command: string }) {
   );
 }
 
-/** How an install is kept safe, said once under every plan that installs (none when nothing installs). */
+/**
+ * How an install is kept safe, said once under every plan that installs (none when nothing installs). It is the (i)
+ * tooltip, not a paragraph: a notice appended to a dialog is a toast or a tooltip (the owner's rule).
+ */
 export function InstallNote(props: { readonly plans: readonly LintPlan[] }) {
   const translate = useTranslate();
   if (!props.plans.some((plan) => plan.install !== undefined)) {
     return undefined;
   }
   return (
-    <p className="lint-plan-note" data-install-note="">
-      {translate('auditsUi.lint.install.safe')}
-    </p>
+    <div className="lint-plan-safety" data-install-note="">
+      <InfoHint text={translate('auditsUi.lint.install.safe')} />
+    </div>
   );
 }
 

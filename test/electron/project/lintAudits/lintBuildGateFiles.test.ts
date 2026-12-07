@@ -23,7 +23,7 @@ import { err, ok } from '#dist/shared/core/result.js';
 const OUTPUTS = path.join(process.cwd(), 'test/fixtures/lintAudits/outputs');
 
 function project(files: Readonly<Record<string, string>>): string {
-  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-build-gate-')));
+  const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-build-gate-')));
   for (const [name, text] of Object.entries(files)) {
     fs.mkdirSync(path.dirname(path.join(root, name)), { recursive: true });
     fs.writeFileSync(path.join(root, name), text);
@@ -292,7 +292,13 @@ test(
     const lint = service();
     await turn(lint, root, 'eslint', 'on');
     await turn(lint, root, 'stylelint', 'on');
-    const build = () => spawnSync('npm', ['run', 'build'], { cwd: root, encoding: 'utf8', env: { ...process.env, npm_config_update_notifier: 'false' } });
+    const build = () =>
+      spawnSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['run', 'build'], {
+        cwd: root,
+        encoding: 'utf8',
+        env: { ...process.env, npm_config_update_notifier: 'false' },
+        shell: process.platform === 'win32',
+      });
 
     fs.writeFileSync(path.join(root, 'src/index.js'), '// WARN_HERE\n');
     const warned = build();

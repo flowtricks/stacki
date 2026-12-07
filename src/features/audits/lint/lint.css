@@ -578,12 +578,13 @@ button.lint-plan-disclosure[aria-expanded='true'] svg {
   overflow-wrap: anywhere;
 }
 /* Said once, under every tool: how an install is kept safe. */
-.lint-plan-note {
+.lint-plan-safety {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
   margin: 0;
   padding: 0 2px;
   color: var(--text-faint);
-  font-size: 11px;
-  line-height: 1.45;
 }
 
 /* The tools' own marks (LintToolLogo.tsx), the one owner-approved exception to the Central icons. Each colour reads at

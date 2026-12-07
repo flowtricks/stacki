@@ -24,7 +24,7 @@ const OUTPUTS = path.join(process.cwd(), 'test/fixtures/lintAudits/outputs');
 const FLAT_FIXTURE = path.join(process.cwd(), 'test/fixtures/lintAudits/eslint-flat');
 
 function project(files: Readonly<Record<string, string>>): string {
-  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-lint-audits-')));
+  const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-lint-audits-')));
   for (const [name, text] of Object.entries(files)) {
     fs.mkdirSync(path.dirname(path.join(root, name)), { recursive: true });
     fs.writeFileSync(path.join(root, name), text);
