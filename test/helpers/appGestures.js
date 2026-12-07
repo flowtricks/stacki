@@ -166,6 +166,23 @@ async function mountApp(root, files, build, options = {}) {
         relative: '../' + path.relative(path.join(root, 'src'), targetPath).split(path.sep).join('/'),
         srcRelative: undefined,
       }),
+      // As main answers a project with no lint tools installed (lintAudits:status): nothing to run, nothing to toast.
+      lintAuditsStatus: async () => ({
+        ok: true,
+        value: {
+          revision: 'a'.repeat(64),
+          tools: ['eslint', 'stylelint', 'lighthouse'].map((name) => ({
+            tool: name,
+            setup: {
+              state: 'not-installed',
+              install: { manager: 'npm', section: 'devDependencies', packages: [{ name, version: '1.0.0' }], command: `npm install --save-dev ${name}@1.0.0` },
+            },
+            audits: [],
+            recommended: [],
+          })),
+          build: { manager: 'npm', gates: { eslint: { state: 'off' }, stylelint: { state: 'off' }, lighthouse: { state: 'off' } } },
+        },
+      }),
       onFsChanged: () => () => {},
       gitInfo: async () => ({ isRepo: false }),
       publishAvailability: async () => ({ github: 'unknown', hosting: 'unconfigured' }),
