@@ -4,6 +4,7 @@
 import { data, list, record, text, type Data } from '../../core/boundary';
 import { LINT_AUDITS_LIMITS } from './lintAuditsLimits';
 import {
+  LINT_GATE_TOOLS,
   LINT_SEVERITIES,
   LINT_TOOLS,
   type LintFindingSeverity,
@@ -199,7 +200,12 @@ export function parseLintOperation(input: unknown): LintOperation {
       if (gate !== 'on' && gate !== 'off') {
         throw new Error('Lint audits: the build step is turned on or off');
       }
-      return { kind, tool, gate };
+      // Oxlint has no build step of Stacki's (LINT_GATE_TOOLS says why).
+      const gated = LINT_GATE_TOOLS.find((candidate) => candidate === tool);
+      if (gated === undefined) {
+        throw new Error('Lint audits: this tool has no build step');
+      }
+      return { kind, tool: gated, gate };
     }
     default:
       throw new Error('Lint audits: unknown operation');

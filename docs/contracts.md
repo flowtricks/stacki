@@ -3831,7 +3831,7 @@ requests (`src/features/audits/auditFixes.ts`). An agent hand-off is an `AgentTa
 
 ## Lint audits
 
-The audits a project keeps in its own ESLint, Stylelint and Lighthouse CI (feature map: `docs/lint-audits.md`). Desktop
+The audits a project keeps in its own ESLint, Oxlint, Stylelint and Lighthouse CI (feature map: `docs/lint-audits.md`). Desktop
 only; Studio vendors the channel file, the types, the request parsers and their bounds because the shared IPC inventories
 import them.
 
@@ -3853,9 +3853,12 @@ import them.
 | `lintAudits:apply` | `applyLintAudits` | `{ revision, operation, plan, wiring?: 'approved' }` | `LintApplied { status, undo? }` |
 | `lintAudits:revert` | `revertLintAudits` | `{ token, direction: 'undo' \| 'redo' }` | `LintApplied` |
 
-- **Shapes.** `tool` is `eslint`, `stylelint` or `lighthouse`; severity `error`, `warning` or `off` (each tool's spelling
-  mapped). `setup.state` is `not-installed` (with `install`), `no-config`, `configured`, `needs-wiring` (with `wiring`),
-  `needs-chrome` or `config-error` (with `detail`). A `LintAudit` carries `ruleId`, `plugin?`, `severity`, `enabled`
+- **Shapes.** `tool` is `eslint`, `oxlint`, `stylelint` or `lighthouse`; severity `error`, `warning` or `off` (each tool's
+  spelling mapped; Oxlint's `deny`/`allow` too). `tools` lists every tool main offers: Oxlint only in a Vite project or one
+  that already has it installed or configured. `setup.state` is `not-installed` (with `install`), `no-config`,
+  `configured` (with `readOnly?: 'vite-lint-code'` when a Vite+ `lint` block is built with code), `needs-wiring` (with
+  `wiring`), `needs-chrome` or `config-error` (with `detail`). A data `source.format` is `json`, `yaml`, `package-json`,
+  `jsonc` (`.oxlintrc.json`) or `vite-lint` (a Vite+ `lint` block). A `LintAudit` carries `ruleId`, `plugin?`, `severity`, `enabled`
   (exactly `severity !== 'off'`), `options` (bounded JSON data, `core/boundary.ts` `data`), `source` (`data` with file and
   format, `stacki`, or `code`), `category`, `icon` (one of the panel's existing icons, `LINT_AUDIT_ICONS`), `priority`, `title`,
   `description?`, `docsUrl?` (http or https only), `fixable`, `recommendedId?`. A `LintFinding` carries `ruleId`,
@@ -3865,7 +3868,8 @@ import them.
   ids in `ids`; an id it leaves out is added at its recommended severity; `off`, a tool's own spelling or an id the add
   does not name is refused), `set-severity { ruleId, severity }`, `set-options { ruleId, options }`,
   `add-rule { ruleId, severity, options }`, `remove-rule { ruleId }`, `install { recommendedIds }` or
-  `set-build-gate { gate: 'on' | 'off' }`. `build.manager` is `npm`, `pnpm`, `yarn` or `bun`; `build.gates` names every tool:
+  `set-build-gate { gate: 'on' | 'off' }` (ESLint, Stylelint and Lighthouse CI only: `LINT_GATE_TOOLS`; Oxlint is refused).
+  `build.manager` is `npm`, `pnpm`, `yarn` or `bun`; `build.gates` names every gate tool (not Oxlint):
   `on { script?, removable }`, `off`, `partly { reason: 'script-missing' | 'pre-script-skipped', script }`,
   `manual { reason: 'no-build' | 'complex-build', script: { name, command, exists }, run }` or
   `unavailable { reason: 'not-installed' | 'no-config' | 'config-error' | 'no-package-json' }`; script names and commands

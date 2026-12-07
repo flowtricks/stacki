@@ -36,7 +36,7 @@ export interface LintAuditsState {
 const IDLE_RUN: LintToolRunState = { running: false, findings: [], finishedAt: undefined, problem: undefined };
 
 function idleRuns(): Readonly<Record<LintTool, LintToolRunState>> {
-  return { eslint: IDLE_RUN, stylelint: IDLE_RUN, lighthouse: IDLE_RUN };
+  return { eslint: IDLE_RUN, oxlint: IDLE_RUN, stylelint: IDLE_RUN, lighthouse: IDLE_RUN };
 }
 
 const INITIAL: LintAuditsState = { projectPath: undefined, status: { kind: 'loading' }, runs: idleRuns() };
@@ -84,6 +84,17 @@ export function useLintAuditsState(): LintAuditsState {
 /** The tool's status as main last reported it; undefined while it loads or after a failed read. */
 export function lintToolStatus(current: Pick<LintAuditsState, 'status'>, tool: LintTool): LintToolStatus | undefined {
   return current.status.kind === 'ready' ? current.status.status.tools.find((entry) => entry.tool === tool) : undefined;
+}
+
+/**
+ * Whether Settings gives the tool a tab: every tool main reports. Before the status is read, the tools offered in every
+ * project; Oxlint only once main says the project offers it (a Vite project, or one that already has it).
+ */
+export function offeredLintTool(current: Pick<LintAuditsState, 'status'>, tool: LintTool): boolean {
+  if (current.status.kind === 'ready') {
+    return current.status.status.tools.some((entry) => entry.tool === tool);
+  }
+  return tool !== 'oxlint';
 }
 
 /** Every finding of every tool's last run, in the tools' order. */

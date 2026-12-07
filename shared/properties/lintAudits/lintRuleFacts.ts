@@ -9,7 +9,7 @@ export function lintRulePlugin(tool: LintTool, ruleId: string): string | undefin
   if (tool === 'lighthouse') {
     return undefined;
   }
-  // ESLint and Stylelint name a plugin's rule `<plugin>/<rule>`; a scoped plugin is `@scope/<rule>` or `@scope/name/<rule>`.
+  // ESLint, Oxlint and Stylelint name a plugin's rule `<plugin>/<rule>`; a scoped plugin is `@scope/<rule>` or `@scope/name/<rule>`.
   const first = ruleId.indexOf('/');
   if (first <= 0) {
     return ruleId.startsWith('@') && first < 0 ? ruleId : undefined;
@@ -47,6 +47,7 @@ export function lintRuleCategory(tool: LintTool, ruleId: string, lighthouseCateg
     case 'lighthouse':
       return lighthouseCategory(ruleId.startsWith('categories:') ? ruleId.slice('categories:'.length) : lighthouseCategoryId);
     case 'eslint':
+    case 'oxlint':
       return ACCESSIBILITY_PLUGIN.test(ruleId.toLowerCase()) ? 'accessibility' : 'code';
     case 'stylelint':
       return ACCESSIBILITY_PLUGIN.test(ruleId.toLowerCase()) ? 'accessibility' : 'css';
@@ -86,6 +87,42 @@ export function eslintSeverity(value: unknown): LintSeverity | undefined {
     default:
       return undefined;
   }
+}
+
+/** Oxlint's spelling: ESLint's, plus its own "allow" (off) and "deny" (error), which `--print-config` writes. */
+export function oxlintSeverity(value: unknown): LintSeverity | undefined {
+  switch (value) {
+    case 'allow':
+      return 'off';
+    case 'deny':
+      return 'error';
+    default:
+      return eslintSeverity(value);
+  }
+}
+
+/**
+ * An Oxlint rule as its config writes it, one spelling per rule: a core rule bare (`no-debugger`, never
+ * `eslint/no-debugger`), a plugin's rule `<plugin>/<rule>` with the plugin as the config names it (`jsx-a11y`,
+ * `react-perf`, `typescript`). `--print-config` writes `jsx_a11y/…` and `react_perf/…`, a report `jsx-a11y(alt-text)`,
+ * and a config may say `@typescript-eslint/…`: all of them are the same rule.
+ */
+export function oxlintRuleId(written: string): string {
+  const report = /^([a-z0-9_@/-]+)\((.+)\)$/.exec(written);
+  const spelled = report === null ? written : `${report[1] ?? ''}/${report[2] ?? ''}`;
+  const slash = spelled.lastIndexOf('/');
+  if (slash < 0) {
+    return spelled;
+  }
+  const plugin = spelled.slice(0, slash);
+  const rule = spelled.slice(slash + 1);
+  if (plugin === 'eslint') {
+    return rule;
+  }
+  if (plugin === '@typescript-eslint') {
+    return `typescript/${rule}`;
+  }
+  return `${plugin.replace(/_/g, '-')}/${rule}`;
 }
 
 /** Lighthouse CI's spelling: "off", "warn", "error". */

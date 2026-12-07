@@ -226,6 +226,9 @@ export const messages = {
   'auditsUi.lint.off.summary': 'Sets it to Off in your {tool} config. Its findings stop showing.',
   'auditsUi.lint.off.title': 'Turn off “{title}”?',
   'auditsUi.lint.openConfig': 'Open config',
+  'auditsUi.lint.oxlint.astroInfo':
+    'Oxlint checks the scripts in .astro files, not their markup. Markup and accessibility rules need ESLint with eslint-plugin-astro.',
+  'auditsUi.lint.oxlint.viteCodeInfo': 'The lint block in {file} is built with code, so Stacki only reads it. Change Oxlint’s rules in that file.',
   'auditsUi.lint.options.asCode': 'Edit as code',
   'auditsUi.lint.options.asField': 'Simple view',
   'auditsUi.lint.options.codeHint': 'A list in square brackets, as the tool’s docs show it after the severity.',

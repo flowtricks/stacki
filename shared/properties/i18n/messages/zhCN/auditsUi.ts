@@ -225,6 +225,8 @@ export const messages = {
   'auditsUi.lint.off.summary': '在你的 {tool} 配置中将其设为关闭。它的检查结果将不再显示。',
   'auditsUi.lint.off.title': '关闭“{title}”？',
   'auditsUi.lint.openConfig': '打开配置',
+  'auditsUi.lint.oxlint.astroInfo': 'Oxlint 检查 .astro 文件中的脚本，不检查其标记。标记和无障碍规则需要搭配 eslint-plugin-astro 的 ESLint。',
+  'auditsUi.lint.oxlint.viteCodeInfo': '{file} 中的 lint 块由代码生成，因此 Stacki 只读取它。请在该文件中更改 Oxlint 的规则。',
   'auditsUi.lint.options.asCode': '以代码编辑',
   'auditsUi.lint.options.asField': '简单视图',
   'auditsUi.lint.options.codeHint': '一个用方括号括起来的列表，写在严重程度之后，格式参见该工具的文档。',

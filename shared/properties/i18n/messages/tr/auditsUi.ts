@@ -226,6 +226,9 @@ export const messages = {
   'auditsUi.lint.off.summary': '{tool} yapılandırmanızda Kapalı olarak ayarlar. Bulguları artık gösterilmez.',
   'auditsUi.lint.off.title': '“{title}” kapatılsın mı?',
   'auditsUi.lint.openConfig': 'Yapılandırmayı aç',
+  'auditsUi.lint.oxlint.astroInfo':
+    'Oxlint, .astro dosyalarındaki betikleri denetler, işaretlemeyi denetlemez. İşaretleme ve erişilebilirlik kuralları için eslint-plugin-astro ile ESLint gerekir.',
+  'auditsUi.lint.oxlint.viteCodeInfo': '{file} içindeki lint bloğu kodla oluşturulduğu için Stacki onu yalnızca okur. Oxlint kurallarını o dosyada değiştirin.',
   'auditsUi.lint.options.asCode': 'Kod olarak düzenle',
   'auditsUi.lint.options.asField': 'Basit görünüm',
   'auditsUi.lint.options.codeHint': 'Aracın belgelerinde önem düzeyinden sonra gösterildiği gibi, köşeli parantez içinde bir liste.',

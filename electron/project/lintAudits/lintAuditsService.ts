@@ -1,5 +1,5 @@
-// The lint-audits service Desktop's handlers call (docs/lint-audits.md): what each of ESLint, Stylelint and Lighthouse
-// CI runs in the project, a run of one tool, and the changes the panel makes to their configs. Every change is a dry
+// The lint-audits service Desktop's handlers call (docs/lint-audits.md): what each of ESLint, Oxlint, Stylelint and
+// Lighthouse CI runs in the project, a run of one tool, and the changes the panel makes to their configs. Every change is a dry
 // run first (`plan`: the files and their diffs, nothing written), then written as one step only when the person
 // applies the very plan they saw (`apply`), and undone or redone as one step (`revert`), through the app's text-step
 // machinery (changeSteps/textSteps.ts: each file only while it holds what was read, read back, put back on failure).
@@ -39,18 +39,21 @@ import {
 import { chooseLintAuditIcon } from '../../../shared/properties/lintAudits/lintAuditIcon';
 import { buildGates, LINT_BUILD_RECORD_FILE } from '../../../shared/properties/lintAudits/lintBuildGate';
 import {
+  LINT_TOOL_PACKAGE,
   packagesFor,
   RECOMMENDED_AUDITS,
   recommendedAudit,
   recommendedFor,
   type RecommendedAudit,
+  VITE_PLUS_PACKAGE,
 } from '../../../shared/properties/lintAudits/lintRecommended';
 import {
   includeRuleIds,
   includeRuleSetting,
   LINT_MANAGED_FILES,
-  placementOf,
+  lintIncludeFile,
   planRuleOperation,
+  projectSetsRule,
   stackiFilesNow,
   type LintDataEdit,
   type LintRulePlan,
@@ -59,6 +62,7 @@ import {
   lighthouseNodeOf,
   parseEslintReport,
   parseLighthouseAssertions,
+  parseOxlintReport,
   parseStylelintReport,
   type ToolReport,
 } from '../../../shared/properties/lintAudits/lintToolOutput';
@@ -71,9 +75,10 @@ import { buildGateChanges, buildGateInput } from './lintBuildGateFiles';
 import { chromeInstalled, detectTool, installedVersion, type ToolDetection } from './lintDetect';
 import { lintInstallPlan, runLintInstall } from './lintInstall';
 import { complaintOf, runToolProcess, type ToolProcessOutcome } from './lintProcess';
-import { auditsOf, lighthouseMetaOf, readTool, type NodeRunner, type ToolReading } from './lintRead';
+import { auditsOf, lighthouseMetaOf, oxlintRunner, readTool, type NodeRunner, type ToolReading } from './lintRead';
 import { LintRunCoordinator } from './lintRunCoordinator';
-import { eslintRunArguments, lighthouseRunArguments, stylelintRunArguments } from './lintToolCommands';
+import { eslintRunArguments, lighthouseRunArguments, oxlintRunArguments, stylelintRunArguments } from './lintToolCommands';
+import { editOxlintLiteral } from './oxlintLiteralConfig';
 import { codeWiring, stylelintDataWiring } from './lintWiring';
 
 /** What Desktop gives the service; tests give stand-ins (a fake Node tool, a fake package manager, no Chrome). */
@@ -133,8 +138,9 @@ export class LintAuditsService {
     for (const detection of detections) {
       const files = [
         detection.config?.file,
-        LINT_MANAGED_FILES[detection.tool].include,
+        lintIncludeFile(detection.tool),
         detection.tool === 'eslint' ? LINT_MANAGED_FILES.eslint.loader : undefined,
+        detection.oxlint?.vitePlusConfig,
       ];
       for (const file of files) {
         if (file !== undefined) {
@@ -151,20 +157,24 @@ export class LintAuditsService {
 
   async status(root: string): Promise<LintResult<LintAuditsStatus>> {
     const detections = this.detectAll(root);
-    const tools: LintToolStatus[] = [];
+    const all: LintToolStatus[] = [];
     for (const detection of detections) {
-      tools.push(await this.toolStatus(root, detection));
+      all.push(await this.toolStatus(root, detection));
     }
-    const setup = setupStates(tools.map((entry) => ({ tool: entry.tool, state: entry.setup.state })));
+    const setup = setupStates(all.map((entry) => ({ tool: entry.tool, state: entry.setup.state })));
     const manager = packageManagerOf(root, this.host.homePath).manager;
     const build = { manager, gates: buildGates(buildGateInput(root, manager, setup)) };
+    // Oxlint is offered only in a Vite project, or where it is already installed or configured (owner's decision): a
+    // tool not offered is left out, so nothing in the panel or Settings names it.
+    const offered = new Set(detections.filter((detection) => detection.oxlint?.offered !== false).map((detection) => detection.tool));
+    const tools = all.filter((entry) => offered.has(entry.tool));
     return ok({ revision: this.revisionOf(root, detections), tools, build });
   }
 
   private async toolStatus(root: string, detection: ToolDetection): Promise<LintToolStatus> {
     const reading = await readTool(root, detection, this.runNode, new AbortController().signal);
     const audits = reading.ok ? auditsOf(reading.value) : [];
-    const recommended = reading.ok ? this.recommendedStates(root, reading.value) : [];
+    const recommended = reading.ok ? this.recommendedStates(root, reading.value, detection) : [];
     return { tool: detection.tool, setup: this.setupOf(root, detection, reading), audits, recommended };
   }
 
@@ -175,7 +185,7 @@ export class LintAuditsService {
       return {
         state: 'not-installed',
         ...(configFile === undefined ? {} : { configFile }),
-        install: lintInstallPlan(root, detection.tool, [], this.host.homePath),
+        install: lintInstallPlan(root, detection.tool, [], { homePath: this.host.homePath, toolPackage: toolPackageOf(detection) }),
       };
     }
     const version = installed.version;
@@ -196,15 +206,24 @@ export class LintAuditsService {
     if (detection.tool === 'lighthouse' && !this.host.chromeInstalled()) {
       return { state: 'needs-chrome', version, configFile };
     }
-    return { state: 'configured', version, configFile, ...(detection.managed === undefined ? {} : { managedFile: detection.managed.file }) };
+    const readOnly = detection.oxlint?.readOnly;
+    return {
+      state: 'configured',
+      version,
+      configFile,
+      ...(detection.managed === undefined ? {} : { managedFile: detection.managed.file }),
+      ...(readOnly === undefined ? {} : { readOnly }),
+    };
   }
 
-  private recommendedStates(root: string, reading: ToolReading): readonly LintRecommendedState[] {
+  private recommendedStates(root: string, reading: ToolReading, detection: ToolDetection): readonly LintRecommendedState[] {
     const { model } = reading;
     return RECOMMENDED_AUDITS.filter((entry) => entry.tool === model.tool).map((entry) => {
       const current = model.effective.get(entry.ruleId);
-      const set = current !== undefined || placementOf(model, entry.ruleId).kind !== 'none';
-      const missingPackages = packagesFor(entry.tool, [entry]).filter((needed) => installedVersion(root, needed.name, this.host.homePath) === undefined);
+      const set = projectSetsRule(model, entry.ruleId);
+      const missingPackages = packagesFor(entry.tool, [entry], toolPackageOf(detection)).filter(
+        (needed) => installedVersion(root, needed.name, this.host.homePath) === undefined,
+      );
       return {
         id: entry.id,
         tool: entry.tool,
@@ -253,14 +272,19 @@ export class LintAuditsService {
     if (before === undefined) {
       return undefined;
     }
+    const tool = detection.tool;
+    if (tool === 'oxlint') {
+      // Oxlint keeps no include file of Stacki's, so nothing is ever wired.
+      return undefined;
+    }
     if (config.form === 'code') {
-      const step = codeWiring(detection.tool, config.file, before);
+      const step = codeWiring(tool, config.file, before);
       if (step.after === undefined) {
         return { wiring: step.wiring };
       }
       return { wiring: { ...step.wiring, change: previewOf(config.file, before, step.after) }, change: { file: config.file, before, after: step.after } };
     }
-    if (detection.tool !== 'stylelint') {
+    if (tool !== 'stylelint' || config.format === 'jsonc' || config.format === 'vite-lint') {
       // A Lighthouse CI data config and a legacy .eslintrc take rules in place: they never read an include.
       return undefined;
     }
@@ -355,6 +379,20 @@ export class LintAuditsService {
           fs.rmSync(folder, { recursive: true, force: true });
         }
       }
+      case 'oxlint': {
+        const runner = oxlintRunner(detectTool(root, 'oxlint', this.host.homePath));
+        const outcome = await this.runNode([entry, ...oxlintRunArguments(request.scope, runner)], root, request.deadlineMs, signal);
+        // Oxlint exits 1 when it found errors, and also when it could not read its config (said on stdout, not JSON).
+        const stdout = this.stdoutOf(outcome, root, [0, 1]);
+        if (!stdout.ok) {
+          return stdout;
+        }
+        const report = jsonOf(stdout.value);
+        if (report === undefined) {
+          return err({ code: 'failed', detail: complaintOf(stdout.value, root) });
+        }
+        return this.parsed(parseOxlintReport(report, this.roots(root)));
+      }
       case 'lighthouse': {
         const outcome = await this.runNode([entry, ...lighthouseRunArguments()], root, request.deadlineMs, signal);
         // Lighthouse CI exits 1 when an error-level assertion failed; its results are written either way.
@@ -442,7 +480,7 @@ export class LintAuditsService {
         }
         entries.push(entry);
       }
-      const install = lintInstallPlan(root, operation.tool, entries, this.host.homePath);
+      const install = lintInstallPlan(root, operation.tool, entries, { homePath: this.host.homePath, toolPackage: toolPackageOf(detection) });
       const digest = sha256(JSON.stringify({ operation, revision, install }));
       return ok({ plan: { operation, revision, digest, changes: [], skipped: [], install }, changes: [], wiringChange: undefined, install });
     }
@@ -536,13 +574,29 @@ export class LintAuditsService {
         if (before === undefined) {
           return err({ code: 'changed', detail: file.file });
         }
-        after = this.host.editData(before, file.format, file.prefix, file.edits);
+        const edited = this.editConfig(before, file);
+        if (!edited.ok) {
+          return edited;
+        }
+        after = edited.value;
       }
       if (after !== before) {
         changes.push({ file: file.file, before, after });
       }
     }
     return ok(changes);
+  }
+
+  /**
+   * A data config's key edits: Oxlint's (`.oxlintrc.json` with its comments, a Vite+ `lint` block) through the literal
+   * editor, which refuses a path written as code; every other format through the host's span editors.
+   */
+  private editConfig(before: string, file: Extract<LintRulePlan['files'][number], { kind: 'data' }>): LintResult<string> {
+    if (file.format === 'jsonc' || file.format === 'vite-lint') {
+      const edited = editOxlintLiteral(before, file.format, file.file, file.prefix, file.edits);
+      return edited.ok ? edited : err({ code: 'set-in-code', detail: file.file });
+    }
+    return ok(this.host.editData(before, file.format, file.prefix, file.edits));
   }
 
   async plan(root: string, request: LintPlanRequest): Promise<LintResult<LintPlan>> {
@@ -639,7 +693,12 @@ function setupStates(entries: readonly { readonly tool: LintTool; readonly state
     assert(found !== undefined, 'setupStates: every tool has a state');
     return found.state;
   };
-  return { eslint: stateOf('eslint'), stylelint: stateOf('stylelint'), lighthouse: stateOf('lighthouse') };
+  return { eslint: stateOf('eslint'), oxlint: stateOf('oxlint'), stylelint: stateOf('stylelint'), lighthouse: stateOf('lighthouse') };
+}
+
+/** The package that is the tool in this project: vite-plus for Oxlint in a Vite+ project, else the tool's own. */
+function toolPackageOf(detection: ToolDetection): string {
+  return detection.oxlint?.vitePlus === true ? VITE_PLUS_PACKAGE : LINT_TOOL_PACKAGE[detection.tool];
 }
 
 /** A file's text, or undefined when it cannot be read. */

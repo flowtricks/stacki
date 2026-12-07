@@ -7,7 +7,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { record, text } from '../../../shared/core/boundary';
 import { err, ok } from '../../../shared/core/result';
-import type { LintDataFormat, LintPackageManager, LintResult, LintSetupState, LintTool } from '../../../shared/properties/lintAudits/lintAuditsTypes';
+import type { LintDataFormat, LintGateTool, LintPackageManager, LintResult, LintSetupState } from '../../../shared/properties/lintAudits/lintAuditsTypes';
 import {
   buildGateRecordText,
   LINT_BUILD_RECORD_FILE,
@@ -73,7 +73,7 @@ export function recordOf(recordText: string | undefined): ReadonlyMap<string, st
   }
 }
 
-export function buildGateInput(root: string, manager: LintPackageManager, setup: Readonly<Record<LintTool, LintSetupState>>): BuildGateInput {
+export function buildGateInput(root: string, manager: LintPackageManager, setup: Readonly<Record<LintGateTool, LintSetupState>>): BuildGateInput {
   return {
     scripts: scriptsOf(readOptional(root, 'package.json')),
     manager,
@@ -86,7 +86,7 @@ export function buildGateInput(root: string, manager: LintPackageManager, setup:
 export function buildGateChanges(
   root: string,
   input: BuildGateInput,
-  tool: LintTool,
+  tool: LintGateTool,
   gate: 'on' | 'off',
   editData: EditData,
 ): LintResult<{ readonly changes: readonly TextChange[]; readonly kept: readonly LintKeptScript[] }> {

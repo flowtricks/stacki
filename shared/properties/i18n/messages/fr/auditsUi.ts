@@ -230,6 +230,10 @@ export const messages = {
   'auditsUi.lint.off.summary': 'Le passe sur Désactivé dans votre configuration {tool}. Ses constats ne s’affichent plus.',
   'auditsUi.lint.off.title': 'Désactiver « {title} » ?',
   'auditsUi.lint.openConfig': 'Ouvrir la configuration',
+  'auditsUi.lint.oxlint.astroInfo':
+    'Oxlint vérifie les scripts des fichiers .astro, pas leur balisage. Les règles de balisage et d’accessibilité nécessitent ESLint avec eslint-plugin-astro.',
+  'auditsUi.lint.oxlint.viteCodeInfo':
+    'Le bloc lint de {file} est construit par du code, donc Stacki se contente de le lire. Modifiez les règles d’Oxlint dans ce fichier.',
   'auditsUi.lint.options.asCode': 'Modifier en code',
   'auditsUi.lint.options.asField': 'Vue simple',
   'auditsUi.lint.options.codeHint': 'Une liste entre crochets, comme la doc de l’outil la présente après le niveau de gravité.',

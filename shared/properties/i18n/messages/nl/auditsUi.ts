@@ -229,6 +229,10 @@ export const messages = {
   'auditsUi.lint.off.summary': 'Zet het op Uit in je {tool}-configuratie. De bevindingen worden niet meer getoond.',
   'auditsUi.lint.off.title': '“{title}” uitzetten?',
   'auditsUi.lint.openConfig': 'Configuratie openen',
+  'auditsUi.lint.oxlint.astroInfo':
+    'Oxlint controleert de scripts in .astro-bestanden, niet de markup. Regels voor markup en toegankelijkheid vragen ESLint met eslint-plugin-astro.',
+  'auditsUi.lint.oxlint.viteCodeInfo':
+    'Het lint-blok in {file} wordt met code opgebouwd, dus Stacki leest het alleen. Wijzig de regels van Oxlint in dat bestand.',
   'auditsUi.lint.options.asCode': 'Als code bewerken',
   'auditsUi.lint.options.asField': 'Eenvoudige weergave',
   'auditsUi.lint.options.codeHint': 'Een lijst tussen vierkante haken, zoals de documentatie van de tool die na de ernst toont.',

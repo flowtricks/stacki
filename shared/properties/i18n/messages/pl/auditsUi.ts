@@ -256,6 +256,9 @@ export const messages = {
   'auditsUi.lint.off.summary': 'Ustawia go na Wyłączony w konfiguracji {tool}. Jego wyniki przestają się pokazywać.',
   'auditsUi.lint.off.title': 'Wyłączyć „{title}”?',
   'auditsUi.lint.openConfig': 'Otwórz konfigurację',
+  'auditsUi.lint.oxlint.astroInfo':
+    'Oxlint sprawdza skrypty w plikach .astro, a nie ich znaczniki. Reguły dla znaczników i dostępności wymagają ESLint z eslint-plugin-astro.',
+  'auditsUi.lint.oxlint.viteCodeInfo': 'Blok lint w {file} jest zbudowany kodem, więc Stacki tylko go odczytuje. Zmień reguły Oxlint w tym pliku.',
   'auditsUi.lint.options.asCode': 'Edytuj jako kod',
   'auditsUi.lint.options.asField': 'Widok prosty',
   'auditsUi.lint.options.codeHint': 'Lista w nawiasach kwadratowych, tak jak pokazuje ją dokumentacja narzędzia po poziomie ważności.',

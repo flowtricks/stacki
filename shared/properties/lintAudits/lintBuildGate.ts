@@ -16,10 +16,10 @@
 import { assert } from '../../core/assert';
 import { record as parseRecordValue, text } from '../../core/boundary';
 import { err, ok, type Result } from '../../core/result';
-import type { LintBuildGate, LintError, LintKeptScript, LintPackageManager, LintSetupState, LintTool } from './lintAuditsTypes';
+import type { LintBuildGate, LintError, LintGateTool, LintKeptScript, LintPackageManager, LintSetupState } from './lintAuditsTypes';
 
 /** The tools a build runs, in the order its chain runs them. */
-export const LINT_BUILD_TOOLS = ['eslint', 'stylelint'] as const satisfies readonly LintTool[];
+export const LINT_BUILD_TOOLS = ['eslint', 'stylelint'] as const satisfies readonly LintGateTool[];
 export type LintBuildTool = (typeof LINT_BUILD_TOOLS)[number];
 
 /** Where Stacki records the scripts it added, so turning a tool off removes only those. */
@@ -31,20 +31,20 @@ export const LINT_BUILD_RECORD_FILE = '.stacki/build-gate.json';
  * Stacki writes parses them with postcss-html), never the build output, and a project without CSS passes.
  * Lighthouse CI: its whole run as the project configured it.
  */
-export const LINT_SCRIPT_COMMANDS: Readonly<Record<LintTool, string>> = {
+export const LINT_SCRIPT_COMMANDS: Readonly<Record<LintGateTool, string>> = {
   eslint: 'eslint .',
   stylelint: 'stylelint "**/*.{css,astro}" --ignore-pattern "dist/**" --allow-empty-input',
   lighthouse: 'lhci autorun',
 };
 
 /** The conventional names of each tool's script, the first one free is used when no script can be reused. */
-export const LINT_SCRIPT_NAMES: Readonly<Record<LintTool, readonly string[]>> = {
+export const LINT_SCRIPT_NAMES: Readonly<Record<LintGateTool, readonly string[]>> = {
   eslint: ['lint', 'lint:js', 'lint:eslint'],
   stylelint: ['lint:css', 'lint:styles', 'lint:stylelint'],
   lighthouse: ['lighthouse', 'lhci', 'lighthouse:ci'],
 };
 
-const TOOL_BINS: Readonly<Record<LintTool, string>> = { eslint: 'eslint', stylelint: 'stylelint', lighthouse: 'lhci' };
+const TOOL_BINS: Readonly<Record<LintGateTool, string>> = { eslint: 'eslint', stylelint: 'stylelint', lighthouse: 'lhci' };
 
 /** How a package manager runs a script by name, as the chain names it. */
 export function scriptRunner(manager: LintPackageManager): string {
@@ -69,7 +69,7 @@ export interface BuildGateInput {
   readonly scripts: ReadonlyMap<string, string> | undefined;
   readonly manager: LintPackageManager;
   readonly record: ReadonlyMap<string, string>;
-  readonly setup: Readonly<Record<LintTool, LintSetupState>>;
+  readonly setup: Readonly<Record<LintGateTool, LintSetupState>>;
 }
 
 /** A plan's writes: each script set or removed, and the record afterwards (empty: the record file goes). */
@@ -181,12 +181,12 @@ function scriptCallsOf(line: string, scripts: ReadonlyMap<string, string>): read
 }
 
 /** The tool a line runs itself, by its bin's name (`eslint`, `./node_modules/.bin/eslint`, `npx eslint`). */
-function runsDirectly(line: string, tool: LintTool): boolean {
+function runsDirectly(line: string, tool: LintGateTool): boolean {
   return wordsOf(line).some((word) => word.slice(word.lastIndexOf('/') + 1) === TOOL_BINS[tool]);
 }
 
 /** Whether a line runs the tool, itself or through the scripts it calls: a walk that reads each script once. */
-function runsTool(line: string, tool: LintTool, scripts: ReadonlyMap<string, string>, seen: ReadonlySet<string> = new Set()): boolean {
+function runsTool(line: string, tool: LintGateTool, scripts: ReadonlyMap<string, string>, seen: ReadonlySet<string> = new Set()): boolean {
   const read = new Set(seen);
   const pending = [line];
   // Each pass takes one line off the list and adds only scripts not read yet: at most one pass per script, plus the first.
@@ -210,7 +210,7 @@ function runsTool(line: string, tool: LintTool, scripts: ReadonlyMap<string, str
 }
 
 /** A segment that runs exactly one tool and nothing else: `eslint .`, or `npm run lint` whose script is just that. */
-function gateScriptOf(segment: string, tool: LintTool, scripts: ReadonlyMap<string, string>): { readonly gate: boolean; readonly script?: string } {
+function gateScriptOf(segment: string, tool: LintGateTool, scripts: ReadonlyMap<string, string>): { readonly gate: boolean; readonly script?: string } {
   if (isToolCommand(segment, tool)) {
     return { gate: true };
   }
@@ -224,7 +224,7 @@ function gateScriptOf(segment: string, tool: LintTool, scripts: ReadonlyMap<stri
 }
 
 /** A line that is one command running the tool: `eslint .`, `npx eslint src`, never a chain. */
-function isToolCommand(line: string, tool: LintTool): boolean {
+function isToolCommand(line: string, tool: LintGateTool): boolean {
   const chain = chainOf(line);
   if (chain.kind !== 'simple' || chain.segments.length !== 1) {
     return false;
@@ -246,7 +246,7 @@ function isScriptCall(segment: string, name: string): boolean {
 }
 
 /** A script Stacki can put in a chain for the tool: one plain run of lint tools that includes this one, and no `--fix`. */
-function reusable(line: string, tool: LintTool): boolean {
+function reusable(line: string, tool: LintGateTool): boolean {
   const chain = chainOf(line);
   if (chain.kind !== 'simple') {
     return false;
@@ -259,7 +259,7 @@ function reusable(line: string, tool: LintTool): boolean {
 }
 
 /** The script a tool's chain runs: one that can be reused (conventional names first), else the first free name. */
-function scriptFor(tool: LintTool, scripts: ReadonlyMap<string, string>): { readonly name: string; readonly exists: boolean } {
+function scriptFor(tool: LintGateTool, scripts: ReadonlyMap<string, string>): { readonly name: string; readonly exists: boolean } {
   const conventional = LINT_SCRIPT_NAMES[tool];
   const candidates = [...conventional, ...[...scripts.keys()].filter((name) => !conventional.includes(name))];
   for (const name of candidates) {
@@ -305,7 +305,7 @@ function unavailable(state: LintSetupState): LintBuildGate | undefined {
 }
 
 /** Every tool's state as package.json stands. */
-export function buildGates(input: BuildGateInput): Readonly<Record<LintTool, LintBuildGate>> {
+export function buildGates(input: BuildGateInput): Readonly<Record<LintGateTool, LintBuildGate>> {
   return {
     eslint: buildToolGate(input, 'eslint'),
     stylelint: buildToolGate(input, 'stylelint'),
@@ -352,7 +352,7 @@ function buildToolGate(input: BuildGateInput, tool: LintBuildTool): LintBuildGat
 }
 
 /** The script through which `build` runs the tool: the first it calls that does; none when `build` runs it itself. */
-function onScript(build: string, tool: LintTool, scripts: ReadonlyMap<string, string>): { readonly script?: string } {
+function onScript(build: string, tool: LintGateTool, scripts: ReadonlyMap<string, string>): { readonly script?: string } {
   if (runsDirectly(build, tool)) {
     return {};
   }
@@ -364,7 +364,7 @@ function onScript(build: string, tool: LintTool, scripts: ReadonlyMap<string, st
 }
 
 /** A script `build` calls that is not there, named as this tool's (conventional, or recorded with its command). */
-function missingScriptOf(build: string, tool: LintTool, input: BuildGateInput): string | undefined {
+function missingScriptOf(build: string, tool: LintGateTool, input: BuildGateInput): string | undefined {
   const scripts = input.scripts;
   assert(scripts !== undefined, 'missingScriptOf: package.json was read');
   // `yarn lint:css` names a script only if one exists, so the tool's own names count as scripts while reading the line.
@@ -398,7 +398,7 @@ function lighthouseGate(input: BuildGateInput): LintBuildGate {
 // ----- plans -----
 
 /** The `build` line with the tool's gate segments taken out, or undefined when that cannot be done cleanly. */
-function removalOf(build: string, tool: LintTool, scripts: ReadonlyMap<string, string>): string | undefined {
+function removalOf(build: string, tool: LintGateTool, scripts: ReadonlyMap<string, string>): string | undefined {
   const chain = chainOf(build);
   if (chain.kind !== 'simple') {
     return undefined;
@@ -454,7 +454,7 @@ function insertionOf(build: string, tool: LintBuildTool, run: string, scripts: R
 }
 
 /** What turning the tool's build step on or off writes; an error when the state does not allow it. */
-export function planBuildGate(input: BuildGateInput, tool: LintTool, gate: 'on' | 'off'): Result<BuildGateEdits, LintError> {
+export function planBuildGate(input: BuildGateInput, tool: LintGateTool, gate: 'on' | 'off'): Result<BuildGateEdits, LintError> {
   const current = buildGates(input)[tool];
   const scripts = input.scripts;
   if (current.state === 'unavailable' || scripts === undefined) {
@@ -466,7 +466,7 @@ export function planBuildGate(input: BuildGateInput, tool: LintTool, gate: 'on' 
   return planOff(input, scripts, tool, current);
 }
 
-function planOn(input: BuildGateInput, scripts: ReadonlyMap<string, string>, tool: LintTool, current: LintBuildGate): Result<BuildGateEdits, LintError> {
+function planOn(input: BuildGateInput, scripts: ReadonlyMap<string, string>, tool: LintGateTool, current: LintBuildGate): Result<BuildGateEdits, LintError> {
   switch (current.state) {
     case 'on':
       return err({ code: 'nothing-to-do' });
@@ -500,7 +500,7 @@ function planOn(input: BuildGateInput, scripts: ReadonlyMap<string, string>, too
   return ok({ scripts: edits, record, kept: [] });
 }
 
-function planOff(input: BuildGateInput, scripts: ReadonlyMap<string, string>, tool: LintTool, current: LintBuildGate): Result<BuildGateEdits, LintError> {
+function planOff(input: BuildGateInput, scripts: ReadonlyMap<string, string>, tool: LintGateTool, current: LintBuildGate): Result<BuildGateEdits, LintError> {
   if (current.state !== 'on') {
     return err({ code: 'nothing-to-do' });
   }

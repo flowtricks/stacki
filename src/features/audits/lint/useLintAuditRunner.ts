@@ -1,6 +1,6 @@
 // Keeps the project's own lint audits current, on the same triggers as Stacki's static audits (useAuditRunner.ts): when
 // the project, the scope (Site / This page), the open file, its saved checksum or files on disk change, and on Re-audit.
-// ESLint and Stylelint run debounced, each tool never twice at once (main stops a tool's older run when a newer one
+// ESLint, Oxlint and Stylelint run debounced, each tool never twice at once (main stops a tool's older run when a newer one
 // starts, and this side drops any answer that is not the newest), over the whole project or only the open file.
 // Lighthouse CI measures built pages, so it runs only when the person asks (runLighthouse). The tools' setup is read
 // once per project, again on Re-audit and when a config file changes on disk; a change made from Stacki brings its own.
@@ -23,11 +23,11 @@ export const STATIC_RUN_DEADLINE_MS = 10 * 60_000;
 /** Lighthouse CI's deadline: it builds and measures pages, which takes minutes on a slow site. */
 export const LIGHTHOUSE_DEADLINE_MS = 20 * 60_000;
 
-/** The tools that run on every trigger; Lighthouse CI is on demand only. */
-const STATIC_TOOLS: readonly LintTool[] = ['eslint', 'stylelint'];
+/** The tools that run on every trigger (Oxlint only where the project offers it: toolRuns); Lighthouse CI is on demand only. */
+const STATIC_TOOLS: readonly LintTool[] = ['eslint', 'oxlint', 'stylelint'];
 
 // The newest run of each tool: a reply for an older one, arriving late, is dropped.
-const newestRun: Record<LintTool, number> = { eslint: 0, stylelint: 0, lighthouse: 0 };
+const newestRun: Record<LintTool, number> = { eslint: 0, oxlint: 0, stylelint: 0, lighthouse: 0 };
 // The newest status read: an older read's answer never replaces a newer one's.
 let newestStatus = 0;
 
@@ -95,7 +95,7 @@ export function useLintAuditRunner(input: LintAuditRunnerInput): void {
 // What the runner last ran with, so a change made from Settings or a dialog runs the tools as the panel would.
 let context: { readonly openPath: string | undefined; readonly translate: Translator } | undefined;
 
-/** ESLint and Stylelint over what the panel shows now: the whole project, or the open file on This page. */
+/** ESLint, Oxlint and Stylelint over what the panel shows now: the whole project, or the open file on This page. */
 export function rerunStaticTools(projectPath: string): void {
   const now = context;
   if (now === undefined) {
@@ -111,7 +111,7 @@ export function rerunStaticTools(projectPath: string): void {
 /** A config, Stacki's include or package.json changed on disk: the tools' setup may have changed. */
 export function isToolConfigFile(file: string): boolean {
   const name = file.split(/[\\/]/).pop() ?? file;
-  return /^(eslint\.config\.[cm]?[jt]s|\.eslintrc(\.[a-z]+)?|eslint\.stacki\.(json|mjs)|stylelint\.config\.[cm]?[jt]s|\.stylelintrc(\.[a-z]+)?|stylelint\.stacki\.json|\.?lighthouserc(\.[a-z]+)?|lighthouserc\.stacki\.json|package\.json)$/.test(
+  return /^(eslint\.config\.[cm]?[jt]s|\.eslintrc(\.[a-z]+)?|eslint\.stacki\.(json|mjs)|\.oxlintrc\.jsonc?|oxlint\.config\.m?ts|vite\.config\.[cm]?[jt]s|stylelint\.config\.[cm]?[jt]s|\.stylelintrc(\.[a-z]+)?|stylelint\.stacki\.json|\.?lighthouserc(\.[a-z]+)?|lighthouserc\.stacki\.json|package\.json)$/.test(
     name,
   );
 }

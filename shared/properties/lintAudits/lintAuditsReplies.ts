@@ -10,6 +10,7 @@ import {
   LINT_DATA_FORMATS,
   LINT_ERROR_CODES,
   LINT_PRIORITIES,
+  LINT_READ_ONLY_REASONS,
   LINT_SEVERITIES,
   type LintApplied,
   type LintAudit,
@@ -49,6 +50,7 @@ const category = oneOf(LINT_CATEGORIES, 'category');
 const icon = oneOf(LINT_AUDIT_ICONS, 'icon');
 const priority = oneOf(LINT_PRIORITIES, 'priority');
 const dataFormat = oneOf(LINT_DATA_FORMATS, 'config format');
+const readOnlyReason = oneOf(LINT_READ_ONLY_REASONS, 'read-only reason');
 const errorCode = oneOf(LINT_ERROR_CODES, 'error code');
 const manager = oneOf(LINT_PACKAGE_MANAGERS, 'package manager');
 
@@ -201,7 +203,10 @@ function setup(input: unknown): LintToolSetup {
         state: 'configured',
         version: text(value['version']),
         configFile: parseLintProjectFile(value['configFile']),
-        ...definedFields({ managedFile: optionalOf(parseLintProjectFile)(value['managedFile']) }),
+        ...definedFields({
+          managedFile: optionalOf(parseLintProjectFile)(value['managedFile']),
+          readOnly: optionalOf(readOnlyReason)(value['readOnly']),
+        }),
       };
     case 'needs-wiring':
       return { state: 'needs-wiring', version: text(value['version']), configFile: parseLintProjectFile(value['configFile']), wiring: wiring(value['wiring']) };

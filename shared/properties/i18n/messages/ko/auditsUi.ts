@@ -226,6 +226,9 @@ export const messages = {
   'auditsUi.lint.off.summary': '{tool} 설정에서 끔으로 바꿉니다. 해당 결과는 더 이상 표시되지 않습니다.',
   'auditsUi.lint.off.title': '“{title}”을(를) 끌까요?',
   'auditsUi.lint.openConfig': '설정 열기',
+  'auditsUi.lint.oxlint.astroInfo':
+    'Oxlint는 .astro 파일의 스크립트를 검사하며 마크업은 검사하지 않습니다. 마크업과 접근성 규칙에는 eslint-plugin-astro를 사용하는 ESLint가 필요합니다.',
+  'auditsUi.lint.oxlint.viteCodeInfo': '{file}의 lint 블록은 코드로 만들어져 있어 Stacki는 읽기만 합니다. Oxlint 규칙은 해당 파일에서 변경하세요.',
   'auditsUi.lint.options.asCode': '코드로 편집',
   'auditsUi.lint.options.asField': '간단히 보기',
   'auditsUi.lint.options.codeHint': '도구 문서에 나온 대로, 심각도 뒤에 오는 대괄호 목록입니다.',

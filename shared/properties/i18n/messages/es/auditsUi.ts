@@ -229,6 +229,10 @@ export const messages = {
   'auditsUi.lint.off.summary': 'La pone en Desactivado en tu configuración de {tool}. Sus hallazgos dejan de mostrarse.',
   'auditsUi.lint.off.title': '¿Desactivar “{title}”?',
   'auditsUi.lint.openConfig': 'Abrir configuración',
+  'auditsUi.lint.oxlint.astroInfo':
+    'Oxlint revisa los scripts de los archivos .astro, no su marcado. Las reglas de marcado y accesibilidad necesitan ESLint con eslint-plugin-astro.',
+  'auditsUi.lint.oxlint.viteCodeInfo':
+    'El bloque lint de {file} se construye con código, así que Stacki solo lo lee. Cambia las reglas de Oxlint en ese archivo.',
   'auditsUi.lint.options.asCode': 'Editar como código',
   'auditsUi.lint.options.asField': 'Vista simple',
   'auditsUi.lint.options.codeHint': 'Una lista entre corchetes, como la muestra la documentación de la herramienta tras el nivel de aviso.',

@@ -1,4 +1,4 @@
-// The marks of the three lint tools, beside their names wherever a tool is named in a header or row (the panel's
+// The marks of the lint tools, beside their names wherever a tool is named in a header or row (the panel's
 // tool rows, the recommended picker, the install review). They are the one owner-approved exception to "every icon
 // comes from the Central icon set": a tool's own mark tells the three apart at a glance, which no generic glyph does.
 // Only these three; any other icon still comes from Central.
@@ -8,12 +8,16 @@
 // path strings (24 x 24 viewBox) are vendored; the package is not a dependency (AGENTS.md section 17). Trademarks
 // belong to their owners and are used only to name the tool.
 //
+// Oxlint has no approved mark: it shows the Central set's braces icon (code), in the text colour, until the owner
+// approves one. Nothing of Oxlint's own artwork is drawn or vendored.
+//
 // The colour is set per tool in lint.css (`.lint-tool-logo.<tool>`), not here, so contrast is tuned in one place: the
 // marks are drawn in `currentColor`. The name beside a mark is the accessible text, so the mark is aria-hidden.
 import type { LintTool } from '../../../../shared/properties/lintAudits/lintAuditsTypes';
+import { BracesIcon } from '../../../ui/Icons';
 
 // i18n-ignore-file: brand marks carry no words.
-const LOGO_PATHS: Readonly<Record<LintTool, string>> = {
+const LOGO_PATHS: Readonly<Record<Exclude<LintTool, 'oxlint'>, string>> = {
   eslint:
     'M7.257 9.132L11.816 6.5a.369.369 0 0 1 .368 0l4.559 2.632a.369.369 0 0 1 .184.32v5.263a.37.37 0 0 1-.184.319l-4.559 2.632a.369.369 0 0 1-.368 0l-4.559-2.632a.369.369 0 0 1-.184-.32V9.452a.37.37 0 0 1 .184-.32M23.852 11.53l-5.446-9.475c-.198-.343-.564-.596-.96-.596H6.555c-.396 0-.762.253-.96.596L.149 11.509a1.127 1.127 0 0 0 0 1.117l5.447 9.398c.197.342.563.517.959.517h10.893c.395 0 .76-.17.959-.512l5.446-9.413a1.069 1.069 0 0 0 0-1.086m-4.51 4.556a.4.4 0 0 1-.204.338L12.2 20.426a.395.395 0 0 1-.392 0l-6.943-4.002a.4.4 0 0 1-.205-.338V8.08c0-.14.083-.269.204-.338L11.8 3.74c.12-.07.272-.07.392 0l6.943 4.003a.4.4 0 0 1 .206.338z',
   stylelint:
@@ -23,6 +27,14 @@ const LOGO_PATHS: Readonly<Record<LintTool, string>> = {
 
 /** A lint tool's own mark, in the tool's colour (lint.css), decorative beside the tool's name. */
 export function LintToolLogo(props: { readonly tool: LintTool; readonly size: number }) {
+  if (props.tool === 'oxlint') {
+    return (
+      <span className="lint-tool-logo oxlint" data-tool-logo="oxlint" aria-hidden="true">
+        {/* The Central icon rounds its size up to a grid; the marks beside it are drawn at exactly this size. */}
+        <BracesIcon size={props.size} style={{ width: props.size, height: props.size }} />
+      </span>
+    );
+  }
   return (
     <svg
       className={`lint-tool-logo ${props.tool}`}

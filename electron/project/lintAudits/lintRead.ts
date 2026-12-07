@@ -1,5 +1,6 @@
 // Reads what each tool runs in a project (docs/lint-audits.md, "Reading a project's audits"): the effective rules come
-// from the tool itself (`eslint --print-config`, `stylelint --print-config`, and for a Lighthouse CI config written as
+// from the tool itself (`eslint --print-config`, `oxlint --print-config` (through `vp lint` in a Vite+ project),
+// `stylelint --print-config`, and for a Lighthouse CI config written as
 // code, the config as Node loads it), never from parsing a config written as code. The descriptions and links come
 // from the tools too: ESLint's rule meta, a Lighthouse report's audit titles. Category, icon and priority are derived.
 import * as fs from 'node:fs';
@@ -16,6 +17,8 @@ import {
   parseEslintRuleDescriptions,
   parseLighthouseAssertionsConfig,
   parseLighthouseReport,
+  parseOxlintPrintConfig,
+  parseOxlintRules,
   parseStylelintPrintConfig,
   type LighthouseAuditMeta,
   type ToolRuleMeta,
@@ -27,6 +30,8 @@ import {
   ESLINT_DESCRIBE_SCRIPT,
   eslintPrintConfigArguments,
   LIGHTHOUSE_CONFIG_SCRIPT,
+  oxlintPrintConfigArguments,
+  oxlintRulesArguments,
   REPRESENTATIVE_FILES,
   stylelintPrintConfigArguments,
 } from './lintToolCommands';
@@ -81,7 +86,7 @@ async function printedRules(
   signal: AbortSignal,
 ): Promise<ReadResult<{ readonly rules: ReadonlyMap<string, ToolRuleSetting>; readonly defaultSeverity: 'error' | 'warning' }>> {
   const installed = detection.installed;
-  if (installed === undefined || detection.tool === 'lighthouse') {
+  if (installed === undefined || detection.tool === 'lighthouse' || detection.tool === 'oxlint') {
     return ok({ rules: new Map(), defaultSeverity: 'error' });
   }
   const tool = detection.tool;
@@ -114,6 +119,42 @@ async function eslintDescriptions(root: string, run: NodeRunner, signal: AbortSi
   // Descriptions are words for the panel; a project whose ESLint cannot describe its rules still lists them by id.
   const parsed = output.ok ? parseEslintRuleDescriptions(jsonOf(output.value)) : undefined;
   return parsed?.ok === true ? parsed.value : new Map();
+}
+
+/** How Oxlint runs here: its own binary, or Vite+'s `vp lint`. */
+export function oxlintRunner(detection: ToolDetection): 'oxlint' | 'vite-plus' {
+  return detection.oxlint?.vitePlus === true ? 'vite-plus' : 'oxlint';
+}
+
+/**
+ * Oxlint's effective rules (`--print-config`, every rule its categories turn on written out) and its words for them
+ * (`--rules --format json`: the docs link and whether it fixes). Oxlint prints a config it cannot read on stdout, so a
+ * failure's words are taken from either stream.
+ */
+async function oxlintRules(
+  root: string,
+  detection: ToolDetection,
+  run: NodeRunner,
+  signal: AbortSignal,
+): Promise<ReadResult<{ readonly rules: ReadonlyMap<string, ToolRuleSetting>; readonly meta: ReadonlyMap<string, ToolRuleMeta> }>> {
+  const installed = detection.installed;
+  if (installed === undefined) {
+    return ok({ rules: new Map(), meta: new Map() });
+  }
+  const runner = oxlintRunner(detection);
+  const printed = await run([installed.entry, ...oxlintPrintConfigArguments(runner)], root, LINT_AUDITS_LIMITS.readMsMax, signal);
+  const output = outputOf(printed.kind === 'exited' && printed.code !== 0 ? { ...printed, stderr: `${printed.stderr}\n${printed.stdout}` } : printed, root);
+  if (!output.ok) {
+    return output;
+  }
+  const parsed = parseOxlintPrintConfig(jsonOf(output.value));
+  if (!parsed.ok) {
+    return err({ code: 'output-invalid', detail: parsed.error.detail });
+  }
+  const listed = outputOf(await run([installed.entry, ...oxlintRulesArguments(runner)], root, LINT_AUDITS_LIMITS.readMsMax, signal), root);
+  // The list is words for the panel; a project whose Oxlint cannot list its rules still shows them by id.
+  const described = listed.ok ? parseOxlintRules(jsonOf(listed.value)) : undefined;
+  return ok({ rules: parsed.value.rules, meta: described?.ok === true ? described.value : new Map() });
 }
 
 /** Lighthouse's words for its audits, from the newest report a run left in `.lighthouseci/`. */
@@ -189,6 +230,15 @@ export async function readTool(root: string, detection: ToolDetection, run: Node
     }
     effective = rules.value;
     lighthouse = lighthouseMetaOf(root);
+  } else if (detection.tool === 'oxlint') {
+    if (detection.config !== undefined) {
+      const rules = await oxlintRules(root, detection, run, signal);
+      if (!rules.ok) {
+        return rules;
+      }
+      effective = rules.value.rules;
+      meta = rules.value.meta;
+    }
   } else if (detection.installed !== undefined && detection.config !== undefined) {
     const printed = await printedRules(root, detection, run, signal);
     if (!printed.ok) {
@@ -206,6 +256,7 @@ export async function readTool(root: string, detection: ToolDetection, run: Node
     effective,
     stylelintDefaultSeverity: defaultSeverity,
     eslintPlugins: eslintPluginsOf(effective),
+    ...(detection.oxlint?.vitePlusConfig === undefined ? {} : { vitePlusConfig: detection.oxlint.vitePlusConfig }),
   };
   return ok({ model, meta, lighthouse });
 }

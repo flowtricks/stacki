@@ -8,7 +8,7 @@
 // exact lines to add, highlighted, and where), Not available (what to do first; the setup row below has the step).
 // Every change is the app's dry run (the plan dialog shows package.json's lines), then a toast with Undo.
 import { useState } from 'react';
-import type { LintBuildGate, LintPlan, LintTool } from '../../../../shared/properties/lintAudits/lintAuditsTypes';
+import type { LintBuildGate, LintGateTool, LintPlan } from '../../../../shared/properties/lintAudits/lintAuditsTypes';
 import { packageManagerLabel } from '../../../../shared/properties/packageManager';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
 import { reportActionToast } from '../../../ui/errorNotices';
@@ -28,7 +28,7 @@ interface Pending {
   readonly answer: (answer: LintPlanAnswer) => void;
 }
 
-export function BuildGateSection(props: { readonly projectPath: string; readonly tool: LintTool }) {
+export function BuildGateSection(props: { readonly projectPath: string; readonly tool: LintGateTool }) {
   const translate = useTranslate();
   const lint = useLintAuditsState();
   const [pending, setPending] = useState<Pending | undefined>(undefined);
@@ -91,14 +91,14 @@ export function BuildGateSection(props: { readonly projectPath: string; readonly
   );
 }
 
-function planTitle(tool: LintTool, gate: 'on' | 'off', translate: ReturnType<typeof useTranslate>): string {
+function planTitle(tool: LintGateTool, gate: 'on' | 'off', translate: ReturnType<typeof useTranslate>): string {
   if (tool === 'lighthouse') {
     return translate(gate === 'on' ? 'lintBuild.plan.lighthouseOnTitle' : 'lintBuild.plan.lighthouseOffTitle');
   }
   return translate(gate === 'on' ? 'lintBuild.plan.onTitle' : 'lintBuild.plan.offTitle', { tool: toolName(tool) });
 }
 
-function PlanSummary(props: { readonly plan: LintPlan; readonly tool: LintTool; readonly gate: 'on' | 'off' }) {
+function PlanSummary(props: { readonly plan: LintPlan; readonly tool: LintGateTool; readonly gate: 'on' | 'off' }) {
   const translate = useTranslate();
   const kept = props.plan.kept ?? [];
   const first =
@@ -117,7 +117,7 @@ function PlanSummary(props: { readonly plan: LintPlan; readonly tool: LintTool; 
   );
 }
 
-function lockedText(gate: Extract<LintBuildGate, { state: 'on' }>, tool: LintTool, translate: ReturnType<typeof useTranslate>): string {
+function lockedText(gate: Extract<LintBuildGate, { state: 'on' }>, tool: LintGateTool, translate: ReturnType<typeof useTranslate>): string {
   if (tool === 'lighthouse') {
     return translate('lintBuild.lighthouse.locked', { script: gate.script ?? 'build' });
   }
@@ -130,7 +130,7 @@ function lockedText(gate: Extract<LintBuildGate, { state: 'on' }>, tool: LintToo
 }
 
 /** The line under the switch: what the build runs, why it is partly on, the lines to add, or what to do first. */
-function GateDetail(props: { readonly gate: LintBuildGate; readonly tool: LintTool; readonly manager: Parameters<typeof scriptRunner>[0] }) {
+function GateDetail(props: { readonly gate: LintBuildGate; readonly tool: LintGateTool; readonly manager: Parameters<typeof scriptRunner>[0] }) {
   const translate = useTranslate();
   const { gate } = props;
   const tool = toolName(props.tool);

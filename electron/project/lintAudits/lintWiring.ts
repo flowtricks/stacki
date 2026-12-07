@@ -31,7 +31,10 @@ interface Insertion {
   readonly text: string;
 }
 
-const IMPORT_NAMES: Readonly<Record<LintTool, string>> = { eslint: 'stackiAudits', stylelint: 'stackiStyles', lighthouse: 'stackiLighthouse' };
+/** Oxlint has no include file, so it is never wired (lintRulePlan.ts LINT_MANAGED_FILES). */
+type WiredTool = Exclude<LintTool, 'oxlint'>;
+
+const IMPORT_NAMES: Readonly<Record<WiredTool, string>> = { eslint: 'stackiAudits', stylelint: 'stackiStyles', lighthouse: 'stackiLighthouse' };
 
 type ModuleSystem = 'esm' | 'commonjs';
 
@@ -132,7 +135,7 @@ function applyInsertions(text: string, insertions: readonly Insertion[]): string
     .reduce((result, item) => `${result.slice(0, item.at)}${item.text}${result.slice(item.at)}`, text);
 }
 
-function importLine(tool: LintTool, system: ModuleSystem, relative: string): string {
+function importLine(tool: WiredTool, system: ModuleSystem, relative: string): string {
   const name = IMPORT_NAMES[tool];
   if (relative.endsWith('.json')) {
     return system === 'esm' ? `import ${name} from '${relative}' with { type: 'json' };` : `const ${name} = require('${relative}');`;
@@ -152,7 +155,7 @@ function propertyOf(object: ts.ObjectLiteralExpression, name: string, source: ts
 }
 
 /** The wiring a config written as code needs so the tool reads Stacki's include for `tool`. */
-export function codeWiring(tool: LintTool, file: string, text: string): WiringStep {
+export function codeWiring(tool: WiredTool, file: string, text: string): WiringStep {
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, /\.(ts|mts|cts)$/.test(file) ? ts.ScriptKind.TS : ts.ScriptKind.JS);
   const system = moduleSystemOf(file, source);
   const names = LINT_MANAGED_FILES[tool];

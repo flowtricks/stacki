@@ -10,6 +10,8 @@
 // | ESLint     | import    | a package or file people import  | no-restricted-imports                            |
 // | ESLint     | global    | a browser global (alert, …)      | no-restricted-globals                            |
 // | ESLint     | syntax    | a code pattern (AST selector)    | no-restricted-syntax                             |
+// | Oxlint     | import    | a package or file people import  | no-restricted-imports (ESLint's options)         |
+// | Oxlint     | global    | a browser global (alert, …)      | no-restricted-globals (ESLint's options)         |
 // | Lighthouse | score     | a category's lowest score        | categories:<id> { minScore }                     |
 // | any        | rule      | any rule by its name, with JSON  | that rule                                        |
 //
@@ -23,6 +25,8 @@ import type { LintAudit, LintFindingSeverity, LintOperation, LintTool } from '..
 
 export const CUSTOM_RULE_KINDS = {
   eslint: ['import', 'global', 'syntax', 'rule'],
+  // Oxlint has ESLint's restricted-imports and restricted-globals rules, not no-restricted-syntax (1.97.0's rule list).
+  oxlint: ['import', 'global', 'rule'],
   stylelint: ['value', 'property', 'unit', 'rule'],
   lighthouse: ['score', 'rule'],
 } as const;

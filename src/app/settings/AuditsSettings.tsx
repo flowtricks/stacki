@@ -27,7 +27,7 @@ import { updateAuditState } from '../../features/audits/auditStore';
 import { useAuditText } from '../../features/audits/useAuditText';
 import { useRetiredCustomAuditsNotice } from '../../features/audits/retiredCustomAudits';
 import { LINT_TOOLS, type LintTool } from '../../../shared/properties/lintAudits/lintAuditsTypes';
-import { lintToolStatus, useLintAuditsState } from '../../features/audits/lint/lintAuditsStore';
+import { lintToolStatus, offeredLintTool, useLintAuditsState } from '../../features/audits/lint/lintAuditsStore';
 import { LintToolSettings } from '../../features/audits/lint/LintToolSettings';
 import { toolName } from '../../features/audits/lint/lintText';
 import { SegmentedTabs } from '../../ui/SegmentedTabs';
@@ -75,7 +75,8 @@ export function AuditsSettings({ projectPath }: { readonly projectPath: string }
         value={tab}
         tabs={[
           { value: 'stacki', label: translate('auditsUi.lint.settings.stacki') },
-          ...LINT_TOOLS.map((tool) => {
+          // A tool main leaves out of the status (Oxlint outside a Vite project) gets no tab.
+          ...LINT_TOOLS.filter((tool) => offeredLintTool(lint, tool)).map((tool) => {
             const count = badge(tool);
             return { value: tool, label: toolName(tool), ...(count === undefined ? {} : { badge: count }) };
           }),

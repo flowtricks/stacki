@@ -288,6 +288,8 @@ export const messages = {
   'auditsUi.lint.off.summary': 'يضبطه على «متوقف» في إعدادات {tool}. تتوقف نتائجه عن الظهور.',
   'auditsUi.lint.off.title': 'إيقاف “{title}”؟',
   'auditsUi.lint.openConfig': 'فتح الإعدادات',
+  'auditsUi.lint.oxlint.astroInfo': 'يفحص Oxlint السكربتات داخل ملفات .astro وليس الترميز. قواعد الترميز وإمكانية الوصول تحتاج ESLint مع eslint-plugin-astro.',
+  'auditsUi.lint.oxlint.viteCodeInfo': 'كتلة lint في {file} مبنية بالكود، لذلك يكتفي Stacki بقراءتها. غيّر قواعد Oxlint في ذلك الملف.',
   'auditsUi.lint.options.asCode': 'تحرير ككود',
   'auditsUi.lint.options.asField': 'عرض مبسّط',
   'auditsUi.lint.options.codeHint': 'قائمة بين قوسين مربعين، كما يعرضها توثيق الأداة بعد مستوى الحدة.',

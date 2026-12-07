@@ -230,6 +230,8 @@ export const messages = {
   'auditsUi.lint.off.summary': 'מגדיר אותה כמכובה בהגדרות של {tool}. הממצאים שלה מפסיקים להופיע.',
   'auditsUi.lint.off.title': 'לכבות את “{title}”?',
   'auditsUi.lint.openConfig': 'פתיחת ההגדרות',
+  'auditsUi.lint.oxlint.astroInfo': 'Oxlint בודק את הסקריפטים בקובצי .astro ולא את הסימון שלהם. כללי סימון ונגישות דורשים ESLint עם eslint-plugin-astro.',
+  'auditsUi.lint.oxlint.viteCodeInfo': 'בלוק ה-lint ב-{file} נבנה בקוד, ולכן Stacki רק קורא אותו. שנו את הכללים של Oxlint בקובץ הזה.',
   'auditsUi.lint.options.asCode': 'עריכה כקוד',
   'auditsUi.lint.options.asField': 'תצוגה פשוטה',
   'auditsUi.lint.options.codeHint': 'רשימה בסוגריים מרובעים, כפי שהתיעוד של הכלי מציג אותה אחרי רמת ההתראה.',

@@ -445,6 +445,7 @@ async function loadProject(status, runs = {}) {
       ...current,
       runs: {
         eslint: { running: false, findings: runs.eslint ?? [], finishedAt: 1, problem: undefined },
+        oxlint: { running: false, findings: runs.oxlint ?? [], finishedAt: 1, problem: undefined },
         stylelint: { running: false, findings: runs.stylelint ?? [], finishedAt: 1, problem: undefined },
         lighthouse: { running: false, findings: runs.lighthouse ?? [], finishedAt: 1, problem: undefined },
       },

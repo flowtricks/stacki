@@ -226,6 +226,10 @@ export const messages = {
   'auditsUi.lint.off.summary': '{tool} の設定でオフにします。検出結果は表示されなくなります。',
   'auditsUi.lint.off.title': '「{title}」をオフにしますか?',
   'auditsUi.lint.openConfig': '設定を開く',
+  'auditsUi.lint.oxlint.astroInfo':
+    'Oxlint は .astro ファイル内のスクリプトを検査しますが、マークアップは検査しません。マークアップとアクセシビリティのルールには、eslint-plugin-astro を使った ESLint が必要です。',
+  'auditsUi.lint.oxlint.viteCodeInfo':
+    '{file} の lint ブロックはコードで組み立てられているため、Stacki は読み取るだけです。Oxlint のルールはそのファイルで変更してください。',
   'auditsUi.lint.options.asCode': 'コードで編集',
   'auditsUi.lint.options.asField': 'シンプル表示',
   'auditsUi.lint.options.codeHint': 'ツールのドキュメントにあるとおり、重要度の後ろに角括弧のリストを書きます。',

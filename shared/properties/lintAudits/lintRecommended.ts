@@ -45,14 +45,22 @@ export const LINT_TOOL_PACKAGES: Readonly<Record<string, string>> = {
   '@typescript-eslint/parser': '8.74.0',
   typescript: '6.0.3',
   '@lhci/cli': '0.16.1',
+  // Oxlint for a plain project. A Vite+ project runs the Oxlint that vite-plus bundles (`vp lint`), so it installs
+  // vite-plus instead, never a second Oxlint that could drift from the one `vp` loads (Vite+'s docs, "Lint").
+  oxlint: '1.97.0',
+  'vite-plus': '1.9.0',
 };
 
 /** The package that is the tool itself. */
 export const LINT_TOOL_PACKAGE: Readonly<Record<LintTool, string>> = {
   eslint: 'eslint',
+  oxlint: 'oxlint',
   stylelint: 'stylelint',
   lighthouse: '@lhci/cli',
 };
+
+/** The package that runs Oxlint in a Vite+ project: `vp lint` reads the `lint` block of vite.config. */
+export const VITE_PLUS_PACKAGE = 'vite-plus';
 
 // An entry that reads .astro files brings the TypeScript parser too, so a TypeScript frontmatter parses.
 const ASTRO = ['eslint-plugin-astro', '@typescript-eslint/parser', 'typescript'] as const;
@@ -69,6 +77,13 @@ function eslint(
   category: LintCategory,
 ): RecommendedAudit {
   return { id, tool: 'eslint', ruleId, title, why, category, severity, options: [], needs, stylelintPlugins: [], identity: 'rule' };
+}
+
+// Oxlint reads only JavaScript and TypeScript: in an .astro file its frontmatter and `<script>` blocks, never the
+// template. So its entries are code-correctness rules; markup and accessibility in .astro need ESLint with
+// eslint-plugin-astro (the picker says so). Each id was checked in Oxlint 1.97.0's `--rules --format json`.
+function oxlint(id: string, ruleId: string, severity: LintFindingSeverity, title: string, why: string): RecommendedAudit {
+  return { id, tool: 'oxlint', ruleId, title, why, category: 'code', severity, options: [], needs: [], stylelintPlugins: [], identity: 'rule' };
 }
 
 function accessible(id: string, rule: string, severity: LintFindingSeverity, title: string, why: string): RecommendedAudit {
@@ -312,6 +327,12 @@ export const RECOMMENDED_AUDITS: readonly RecommendedAudit[] = [
     [],
     'code',
   ),
+  oxlint('oxlint-no-debugger', 'no-debugger', 'error', 'No debugger left in', 'A debugger statement stops the page for anyone with developer tools open.'),
+  oxlint('oxlint-no-eval', 'no-eval', 'error', 'No eval', 'eval runs text as code, a common way for attackers to get in.'),
+  oxlint('oxlint-no-alert', 'no-alert', 'error', 'No browser pop-ups', 'alert, confirm and prompt block the page and cannot be styled to match the site.'),
+  oxlint('oxlint-no-console', 'no-console', 'warning', 'No console messages', 'Leftover console messages clutter visitors’ consoles and can leak details.'),
+  oxlint('oxlint-no-unused-vars', 'no-unused-vars', 'warning', 'No unused variables', 'A variable nobody reads is usually a leftover or a typo.'),
+  oxlint('oxlint-eqeqeq', 'eqeqeq', 'warning', 'Strict comparisons in scripts', '== converts values before comparing them, so 0 == "" is true; === does not.'),
   {
     id: 'no-placeholder-content',
     tool: 'eslint',
@@ -703,9 +724,9 @@ export function recommendedFor(tool: LintTool, ruleId: string, options: readonly
   });
 }
 
-/** Every package the given entries need, the tool itself first, each once, at its pinned version. */
-export function packagesFor(tool: LintTool, entries: readonly RecommendedAudit[]): readonly LintPackage[] {
-  const names = [LINT_TOOL_PACKAGE[tool], ...entries.flatMap((entry) => entry.needs)];
+/** Every package the given entries need, the tool itself first (`toolPackage`: vite-plus for Oxlint in Vite+), each once, at its pinned version. */
+export function packagesFor(tool: LintTool, entries: readonly RecommendedAudit[], toolPackage: string = LINT_TOOL_PACKAGE[tool]): readonly LintPackage[] {
+  const names = [toolPackage, ...entries.flatMap((entry) => entry.needs)];
   const unique = [...new Set(names)];
   return unique.map((name) => {
     const version = LINT_TOOL_PACKAGES[name];

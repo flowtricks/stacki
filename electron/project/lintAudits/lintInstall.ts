@@ -11,10 +11,21 @@ import { installTarget, type ManagerAction } from '../packages/packageCommands';
 import { commandFor, runInstall, type CommandRunner, type InstallOutcome } from '../packages/packageInstaller';
 import { installedVersion } from './lintDetect';
 
-/** The packages these entries (and the tool itself) need that the project has not installed, and the command. */
-export function lintInstallPlan(root: string, tool: LintTool, entries: readonly RecommendedAudit[], homePath: string = os.homedir()): LintInstallPlan {
+/**
+ * The packages these entries (and the tool itself) need that the project has not installed, and the command. The tool
+ * is `toolPackage` when it runs through another package (Oxlint in a Vite+ project: vite-plus).
+ */
+export function lintInstallPlan(
+  root: string,
+  tool: LintTool,
+  entries: readonly RecommendedAudit[],
+  options: { readonly homePath?: string; readonly toolPackage?: string } = {},
+): LintInstallPlan {
+  const homePath = options.homePath ?? os.homedir();
   const manager = packageManagerOf(root, homePath).manager;
-  const packages: readonly LintPackage[] = packagesFor(tool, entries).filter((entry) => installedVersion(root, entry.name, homePath) === undefined);
+  const packages: readonly LintPackage[] = packagesFor(tool, entries, options.toolPackage).filter(
+    (entry) => installedVersion(root, entry.name, homePath) === undefined,
+  );
   if (packages.length === 0) {
     return { manager, section: 'devDependencies', packages, command: '' };
   }

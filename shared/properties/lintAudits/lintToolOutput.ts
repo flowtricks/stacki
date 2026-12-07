@@ -1,5 +1,6 @@
 // What the project's own tools print, read at the boundary (AGENTS.md §2): ESLint's `--format json-with-metadata` and
-// `--print-config`, the rule descriptions ESLint's API gives (lintDescribe in electron), Stylelint's `--formatter json`
+// `--print-config`, the rule descriptions ESLint's API gives (lintDescribe in electron), Oxlint's `--format json`,
+// `--print-config` and `--rules --format json`, Stylelint's `--formatter json`
 // and `--print-config`, and Lighthouse CI's `.lighthouseci/assertion-results.json` with the Lighthouse reports beside it.
 // Every value stays `unknown` until it passes here. A shape the tool would never print is `output-invalid`, not a crash:
 // the tool is the outside world. Nothing is capped by count: a project with 40,000 findings gets 40,000 (rule 11);
@@ -10,7 +11,16 @@ import { toArray, toRecord } from '../../core/record';
 import { err, ok, type Result } from '../../core/result';
 import { lintAuditIcon } from './lintAuditIcon';
 import type { LintFinding, LintFindingSeverity, LintSeverity, LintTool } from './lintAuditsTypes';
-import { eslintSeverity, lintRuleCategory, lintRulePlugin, lighthouseSeverity, stylelintSetting, type StylelintSetting } from './lintRuleFacts';
+import {
+  eslintSeverity,
+  lintRuleCategory,
+  lintRulePlugin,
+  lighthouseSeverity,
+  oxlintRuleId,
+  oxlintSeverity,
+  stylelintSetting,
+  type StylelintSetting,
+} from './lintRuleFacts';
 
 export type ToolOutputResult<T> = Result<T, { readonly code: 'output-invalid'; readonly detail: string }>;
 
@@ -235,6 +245,116 @@ export function parseEslintRuleDescriptions(input: unknown): ToolOutputResult<Re
     for (const [ruleId, value] of Object.entries(recordOf(input, 'The descriptions'))) {
       const entry = toRecord(value) ?? {};
       described.set(ruleId, eslintRuleMeta({ docs: { description: entry['description'], url: entry['url'] }, fixable: entry['fixable'] }));
+    }
+    return described;
+  });
+}
+
+// ----- Oxlint -----
+
+/**
+ * A file an Oxlint report names: relative to the folder it ran in (the project), `/`-separated; an absolute one is made
+ * project-relative like any tool's. A path that climbs out of the project keeps no `file`.
+ */
+function oxlintFile(filename: string, roots: readonly string[]): string | undefined {
+  const slashed = filename.split('\\').join('/');
+  if (slashed.startsWith('/') || /^[A-Za-z]:\//.test(slashed)) {
+    return projectRelativeFile(slashed, roots);
+  }
+  const relative = slashed.replace(/^(\.\/)+/, '');
+  return relative.length === 0 || relative.split('/').includes('..') ? undefined : relative;
+}
+
+function oxlintFindingSeverity(input: unknown): LintFindingSeverity {
+  if (input === 'error') {
+    return 'error';
+  }
+  // Oxlint's third level, `advice`, never fails a run: it reads as a warning.
+  if (input === 'warning' || input === 'advice') {
+    return 'warning';
+  }
+  throw new Error('A diagnostic is an error, a warning or advice');
+}
+
+/**
+ * Oxlint's `--format json`: `{ diagnostics: [{ message, code?, severity, url?, filename, labels: [{ span: { line,
+ * column } }] }], number_of_files }`. A diagnostic without a `code` is Oxlint's own: the file could not be parsed, so
+ * it reads as one `parse-error` like ESLint's fatal message. The place is the first label's, in the file's own lines
+ * (an .astro file's `<script>` and frontmatter are reported at their place in the .astro file).
+ */
+export function parseOxlintReport(input: unknown, roots: readonly string[]): ToolOutputResult<ToolReport> {
+  return attempt('Oxlint report', () => {
+    const report = recordOf(input, 'The report');
+    const diagnostics = arrayOf(report['diagnostics'], 'diagnostics');
+    const rulesMeta = new Map<string, ToolRuleMeta>();
+    const findings: LintFinding[] = [];
+    const generated = new Set<string>();
+    for (const entry of diagnostics) {
+      const diagnostic = recordOf(entry, 'A diagnostic');
+      const file = oxlintFile(text(diagnostic['filename']), roots);
+      if (file !== undefined && lintGeneratedFile(file)) {
+        generated.add(file); // Generated, never the person's code, whatever the project's config lints (lintGenerated.ts).
+        continue;
+      }
+      const code = optionalText(diagnostic['code']);
+      const ruleId = code === undefined ? 'parse-error' : oxlintRuleId(code);
+      const docsUrl = webLink(diagnostic['url']);
+      if (code !== undefined && !rulesMeta.has(ruleId)) {
+        rulesMeta.set(ruleId, { ...(docsUrl === undefined ? {} : { docsUrl }), fixable: false });
+      }
+      const labels = toArray(diagnostic['labels']) ?? [];
+      const span = toRecord(toRecord(labels[0])?.['span']) ?? {};
+      findings.push(
+        findingOf({
+          ...withPlace(
+            { tool: 'oxlint', ruleId, severity: oxlintFindingSeverity(diagnostic['severity']), message: text(diagnostic['message']), fixable: false },
+            file,
+            { line: span['line'], column: span['column'], endLine: undefined, endColumn: undefined },
+          ),
+          ...(docsUrl === undefined ? {} : { docsUrl }),
+        }),
+      );
+    }
+    // Oxlint counts the files it read; the generated ones it was not told to skip are taken back out.
+    const read = count(report['number_of_files'] ?? 0);
+    return { findings, fileCount: Math.max(0, read - generated.size), rulesMeta };
+  });
+}
+
+/**
+ * Oxlint's `--print-config`: the config it resolved, `{ rules: { id: severity | [severity, ...options] } }`, every rule a
+ * category turns on written out. A rule's id is the config's spelling (oxlintRuleId).
+ */
+export function parseOxlintPrintConfig(input: unknown): ToolOutputResult<ToolEffectiveConfig> {
+  return attempt('Oxlint config', () => {
+    const config = recordOf(input, 'The config');
+    const rules = new Map<string, ToolRuleSetting>();
+    for (const [written, value] of Object.entries(toRecord(config['rules']) ?? {})) {
+      const items = toArray(value);
+      const severity = oxlintSeverity(items === undefined ? value : items[0]);
+      if (severity === undefined) {
+        throw new Error(`${written} has no severity Oxlint writes`);
+      }
+      rules.set(oxlintRuleId(written), { severity, options: items === undefined ? [] : items.slice(1).map(data) });
+    }
+    return { rules, defaultSeverity: 'error' };
+  });
+}
+
+/**
+ * Oxlint's `--rules --format json`: every rule it has, `[{ scope, value, fix, docs_url }]`. Its links and whether it
+ * fixes are the rules' words for the panel; it has no descriptions, so a rule's title is its id.
+ */
+export function parseOxlintRules(input: unknown): ToolOutputResult<ReadonlyMap<string, ToolRuleMeta>> {
+  return attempt('Oxlint rules', () => {
+    const described = new Map<string, ToolRuleMeta>();
+    for (const item of arrayOf(input, 'The rules')) {
+      const rule = recordOf(item, 'A rule');
+      const ruleId = oxlintRuleId(`${text(rule['scope'])}/${text(rule['value'])}`);
+      const fix = optionalText(rule['fix']) ?? 'none';
+      const docsUrl = webLink(rule['docs_url']);
+      // `fixable_fix`, `conditional_fix` and the like: the rule fixes code; `none`, `pending` and suggestions only do not.
+      described.set(ruleId, { ...(docsUrl === undefined ? {} : { docsUrl }), fixable: /(^|_)fix($|_)/.test(fix) && !fix.startsWith('pending') });
     }
     return described;
   });

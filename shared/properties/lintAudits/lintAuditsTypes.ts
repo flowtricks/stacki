@@ -1,15 +1,15 @@
 // The lint-audits contract (docs/lint-audits.md, docs/contracts.md "Lint audits"): the audits a project already keeps in
-// its own tools (ESLint, Stylelint, Lighthouse CI), normalized so the Audits panel shows and manages them beside
+// its own tools (ESLint, Oxlint, Stylelint, Lighthouse CI), normalized so the Audits panel shows and manages them beside
 // Stacki's own checks. Types only, plus the closed sets they are built from: the request parsers are in
 // lintAuditsRequests.ts and the reply parsers in lintAuditsReplies.ts. Nothing here describes a rule: titles,
 // descriptions and links come from the tools; category and icon are derived (lintCategory.ts, lintAuditIcon.ts).
 import type { Data } from '../../core/boundary';
 import type { Result } from '../../core/result';
 
-export const LINT_TOOLS = ['eslint', 'stylelint', 'lighthouse'] as const;
+export const LINT_TOOLS = ['eslint', 'oxlint', 'stylelint', 'lighthouse'] as const;
 export type LintTool = (typeof LINT_TOOLS)[number];
 
-/** One severity for all three tools: ESLint `warn`, Stylelint `warning` and Lighthouse CI `warn` are all `warning`. */
+/** One severity for every tool: ESLint and Oxlint `warn`, Stylelint `warning` and Lighthouse CI `warn` are all `warning`. */
 export const LINT_SEVERITIES = ['error', 'warning', 'off'] as const;
 export type LintSeverity = (typeof LINT_SEVERITIES)[number];
 /** What a finding carries: a rule that is off reports nothing. */
@@ -55,8 +55,12 @@ export const LINT_AUDIT_ICONS = [
 ] as const;
 export type LintAuditIcon = (typeof LINT_AUDIT_ICONS)[number];
 
-/** The format of a config file Stacki can edit in place, key by key. Anything else is code, and only read. */
-export const LINT_DATA_FORMATS = ['json', 'yaml', 'package-json'] as const;
+/**
+ * The format of a config file Stacki can edit in place, key by key. Anything else is code, and only read. `jsonc`: JSON
+ * with comments and trailing commas (`.oxlintrc.json`). `vite-lint`: the `lint` block of a Vite+ `vite.config.*`, edited
+ * only while it and its `rules` are plain values written out (docs/lint-audits.md, "Oxlint").
+ */
+export const LINT_DATA_FORMATS = ['json', 'yaml', 'package-json', 'jsonc', 'vite-lint'] as const;
 export type LintDataFormat = (typeof LINT_DATA_FORMATS)[number];
 
 /**
@@ -158,7 +162,17 @@ export interface LintWiring {
 export type LintToolSetup =
   | { readonly state: 'not-installed'; readonly configFile?: string; readonly install: LintInstallPlan }
   | { readonly state: 'no-config'; readonly version: string }
-  | { readonly state: 'configured'; readonly version: string; readonly configFile: string; readonly managedFile?: string }
+  | {
+      readonly state: 'configured';
+      readonly version: string;
+      readonly configFile: string;
+      readonly managedFile?: string;
+      /**
+       * Why Stacki only reads this config, when it is one it would otherwise edit: a Vite+ `lint` block built with code
+       * (a spread, a variable, a call) is shown, never rewritten.
+       */
+      readonly readOnly?: LintReadOnlyReason;
+    }
   | {
       readonly state: 'needs-wiring';
       readonly version: string;
@@ -182,6 +196,10 @@ export type LintToolSetup =
   /** The tool could not read its own config: its words, so the person can fix the file. */
   | { readonly state: 'config-error'; readonly version: string; readonly configFile?: string; readonly detail: string };
 export type LintSetupState = LintToolSetup['state'];
+
+/** Why a config Stacki would edit is only read. */
+export const LINT_READ_ONLY_REASONS = ['vite-lint-code'] as const;
+export type LintReadOnlyReason = (typeof LINT_READ_ONLY_REASONS)[number];
 
 /** A recommended audit as this project stands. */
 export interface LintRecommendedState {
@@ -249,9 +267,17 @@ export type LintBuildGate =
   | { readonly state: 'unavailable'; readonly reason: 'not-installed' | 'no-config' | 'config-error' | 'no-package-json' };
 export type LintBuildGateState = LintBuildGate['state'];
 
+/**
+ * The tools "Run when the site builds" manages. Oxlint is not one of them (docs/lint-audits.md, "Oxlint"): a Vite+
+ * project runs it as `vp lint`, a subcommand the build chain's one-binary-per-tool reading cannot tell apart from the
+ * other `vp` commands, and Vite+ chains its own checks (`vp check`).
+ */
+export const LINT_GATE_TOOLS = ['eslint', 'stylelint', 'lighthouse'] as const satisfies readonly LintTool[];
+export type LintGateTool = (typeof LINT_GATE_TOOLS)[number];
+
 export interface LintBuildStatus {
   readonly manager: LintPackageManager;
-  readonly gates: Readonly<Record<LintTool, LintBuildGate>>;
+  readonly gates: Readonly<Record<LintGateTool, LintBuildGate>>;
 }
 
 /** Which files a run reads. */
@@ -284,7 +310,7 @@ export type LintOperation =
   | { readonly kind: 'remove-rule'; readonly tool: LintTool; readonly ruleId: string }
   | { readonly kind: 'install'; readonly tool: LintTool; readonly recommendedIds: readonly string[] }
   /** Runs the tool when the site builds (ESLint, Stylelint) or adds its CI script (Lighthouse CI), or takes that out again. */
-  | { readonly kind: 'set-build-gate'; readonly tool: LintTool; readonly gate: 'on' | 'off' };
+  | { readonly kind: 'set-build-gate'; readonly tool: LintGateTool; readonly gate: 'on' | 'off' };
 export type LintOperationKind = LintOperation['kind'];
 
 /** What one file would look like after a plan: the lines it takes out and puts in (ChangePreview's shape). */

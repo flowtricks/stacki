@@ -26,6 +26,7 @@ import type { Translator } from '../../../../shared/properties/i18n/messageRef';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
 import { CheckBox } from '../../../ui/CheckBox';
 import { CloseIcon } from '../../../ui/Icons';
+import InfoHint from '../../../ui/InfoHint';
 import Popup from '../../../ui/Popup';
 import { SkeletonRows, Skeleton } from '../../../ui/Skeleton';
 import { LINT_AUDIT_ICON_COMPONENTS } from '../AuditIcons';
@@ -372,7 +373,11 @@ function ToolGroup(props: {
     <section className="lint-picker-group" aria-label={name}>
       <div className="lint-picker-group-heading">
         <LintToolLogo tool={props.status.tool} size={16} />
-        <h5>{name}</h5>
+        <span className="lint-picker-group-title">
+          <h5>{name}</h5>
+          {/* Oxlint reads an .astro file's scripts only: markup rules are ESLint's (eslint-plugin-astro). */}
+          {props.status.tool === 'oxlint' && <InfoHint text={translate('auditsUi.lint.oxlint.astroInfo')} />}
+        </span>
         {ids.length > 0 && (
           <button type="button" className="audits-link" onClick={() => props.onPickAll(ids, all ? 'remove' : 'add')}>
             {all ? translate('auditsUi.lint.picker.none') : translate('auditsUi.lint.picker.all')}

@@ -227,6 +227,9 @@ export const messages = {
   'auditsUi.lint.off.summary': 'Mengatur ke Mati di konfigurasi {tool}-mu. Temuannya tidak lagi ditampilkan.',
   'auditsUi.lint.off.title': 'Matikan “{title}”?',
   'auditsUi.lint.openConfig': 'Buka konfigurasi',
+  'auditsUi.lint.oxlint.astroInfo':
+    'Oxlint memeriksa skrip di file .astro, bukan markup-nya. Aturan markup dan aksesibilitas memerlukan ESLint dengan eslint-plugin-astro.',
+  'auditsUi.lint.oxlint.viteCodeInfo': 'Blok lint di {file} dibuat dengan kode, jadi Stacki hanya membacanya. Ubah aturan Oxlint di file itu.',
   'auditsUi.lint.options.asCode': 'Edit sebagai kode',
   'auditsUi.lint.options.asField': 'Tampilan sederhana',
   'auditsUi.lint.options.codeHint': 'Daftar dalam tanda kurung siku, seperti di dokumen alat setelah tingkat keparahan.',

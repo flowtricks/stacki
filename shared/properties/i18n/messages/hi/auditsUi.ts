@@ -229,6 +229,9 @@ export const messages = {
   'auditsUi.lint.off.summary': 'आपके {tool} कॉन्फ़िग में इसे बंद पर सेट करता है। इसके निष्कर्ष दिखना बंद हो जाते हैं।',
   'auditsUi.lint.off.title': '“{title}” बंद करें?',
   'auditsUi.lint.openConfig': 'कॉन्फ़िग खोलें',
+  'auditsUi.lint.oxlint.astroInfo':
+    'Oxlint .astro फ़ाइलों की स्क्रिप्ट जाँचता है, उनका मार्कअप नहीं। मार्कअप और एक्सेसिबिलिटी नियमों के लिए eslint-plugin-astro के साथ ESLint चाहिए।',
+  'auditsUi.lint.oxlint.viteCodeInfo': '{file} में lint ब्लॉक कोड से बनाया गया है, इसलिए Stacki उसे केवल पढ़ता है। Oxlint के नियम उसी फ़ाइल में बदलें।',
   'auditsUi.lint.options.asCode': 'कोड के रूप में संपादित करें',
   'auditsUi.lint.options.asField': 'सरल दृश्य',
   'auditsUi.lint.options.codeHint': 'चौकोर कोष्ठक में एक सूची, जैसा टूल के दस्तावेज़ गंभीरता के बाद दिखाते हैं।',

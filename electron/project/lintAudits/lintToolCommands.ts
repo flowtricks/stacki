@@ -10,7 +10,7 @@ const STYLELINT_PROJECT_GLOB = '**/*.{css,pcss,scss,sass,less,astro,html,vue,sve
 const STYLELINT_IGNORED = [...LINT_GENERATED_GLOBS, '.lighthouseci/**'];
 
 /** A file whose effective config stands for the project's when no real file is named: the tools accept a path that does not exist. */
-export const REPRESENTATIVE_FILES: Readonly<Record<Exclude<LintTool, 'lighthouse'>, readonly string[]>> = {
+export const REPRESENTATIVE_FILES: Readonly<Record<Exclude<LintTool, 'lighthouse' | 'oxlint'>, readonly string[]>> = {
   eslint: ['src/pages/index.astro', 'src/scripts/index.js', 'src/scripts/index.ts'],
   stylelint: ['src/pages/index.astro', 'src/styles/global.css'],
 };
@@ -18,6 +18,32 @@ export const REPRESENTATIVE_FILES: Readonly<Record<Exclude<LintTool, 'lighthouse
 export function eslintRunArguments(scope: LintRunScope): readonly string[] {
   const files = scope.kind === 'file' ? ['--no-warn-ignored', scope.file] : ['.'];
   return ['--format', 'json-with-metadata', ...files];
+}
+
+/**
+ * Oxlint's run (flags checked against `oxlint --help` 1.97.0 and `vp lint --help` 1.9.0, which forwards them): JSON
+ * on stdout, generated folders skipped (`--ignore-pattern`, on top of the project's own ignores), and a project or a
+ * file that has nothing to lint answers an empty report rather than failing. In a Vite+ project the same flags follow
+ * `vp lint`, so the `lint` block of vite.config is the config.
+ */
+export function oxlintRunArguments(scope: LintRunScope, runner: 'oxlint' | 'vite-plus'): readonly string[] {
+  const files = scope.kind === 'file' ? [scope.file] : ['.'];
+  const ignored = LINT_GENERATED_GLOBS.map((pattern) => `--ignore-pattern=${pattern}`);
+  return [...oxlintPrefix(runner), '--format', 'json', '--no-error-on-unmatched-pattern', ...ignored, ...files];
+}
+
+/** The config Oxlint resolved, every rule its categories turn on written out. */
+export function oxlintPrintConfigArguments(runner: 'oxlint' | 'vite-plus'): readonly string[] {
+  return [...oxlintPrefix(runner), '--print-config'];
+}
+
+/** Every rule Oxlint has, with its docs link and whether it fixes: the panel's words for a rule. */
+export function oxlintRulesArguments(runner: 'oxlint' | 'vite-plus'): readonly string[] {
+  return [...oxlintPrefix(runner), '--rules', '--format', 'json'];
+}
+
+function oxlintPrefix(runner: 'oxlint' | 'vite-plus'): readonly string[] {
+  return runner === 'vite-plus' ? ['lint'] : [];
 }
 
 export function eslintPrintConfigArguments(file: string): readonly string[] {

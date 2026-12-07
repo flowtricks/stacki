@@ -20,6 +20,8 @@ export function toolName(tool: LintTool): string {
   switch (tool) {
     case 'eslint':
       return 'ESLint';
+    case 'oxlint':
+      return 'Oxlint';
     case 'stylelint':
       return 'Stylelint';
     case 'lighthouse':

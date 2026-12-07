@@ -256,6 +256,9 @@ export const messages = {
   'auditsUi.lint.off.summary': 'Ставит значение «Выкл.» в конфигурации {tool}. Её результаты перестанут показываться.',
   'auditsUi.lint.off.title': 'Выключить «{title}»?',
   'auditsUi.lint.openConfig': 'Открыть конфигурацию',
+  'auditsUi.lint.oxlint.astroInfo':
+    'Oxlint проверяет скрипты в файлах .astro, но не их разметку. Для правил разметки и доступности нужен ESLint с eslint-plugin-astro.',
+  'auditsUi.lint.oxlint.viteCodeInfo': 'Блок lint в {file} собирается кодом, поэтому Stacki только читает его. Меняйте правила Oxlint в этом файле.',
   'auditsUi.lint.options.asCode': 'Редактировать как код',
   'auditsUi.lint.options.asField': 'Простой вид',
   'auditsUi.lint.options.codeHint': 'Список в квадратных скобках, как показано в документации инструмента после уровня строгости.',

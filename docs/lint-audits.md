@@ -1,4 +1,4 @@
-# Lint audits: the project's own ESLint, Stylelint and Lighthouse CI
+# Lint audits: the project's own ESLint, Oxlint, Stylelint and Lighthouse CI
 
 The Audits panel runs Stacki's own checks (docs/audits.md). It also shows and manages the audits a project already keeps
 in its own tooling, so a project built outside Stacki keeps its audits and designers can manage them visually:
@@ -6,6 +6,7 @@ in its own tooling, so a project built outside Stacki keeps its audits and desig
 | Tool | What it checks | How Stacki reads it |
 |---|---|---|
 | ESLint | Markup accessibility in `.astro` (eslint-plugin-astro), code rules | `eslint --format json-with-metadata`, `--print-config`, rule meta from ESLint's API |
+| Oxlint (Vite projects only) | Code rules in scripts: .js/.ts, an `.astro` file's frontmatter and `<script>` blocks, never its markup | `oxlint --format json` (or `vp lint …` in Vite+), `--print-config`, `--rules --format json` |
 | Stylelint | CSS and design tokens, `.astro` `<style>` blocks through postcss-html | `stylelint --formatter json --output-file`, `--print-config` |
 | Lighthouse CI | Speed, accessibility, SEO and best-practice assertions on built pages | `lhci autorun`, `.lighthouseci/assertion-results.json` and the reports beside it |
 
@@ -69,6 +70,64 @@ Code: `src/features/audits/lint/` (bridge, store, runner, view, rows, dialogs), 
   eye (all three from the Central icon set), and a chevron; the open menu lists each choice as the same tag over its
   one-line explanation, with the check at the end of the chosen row. A read-only severity is the same tag.
 - **Turn off** (a rule's ⋯) sets it Off after its dry run. Every failure is a toast; nothing is appended to the panel.
+
+## Oxlint
+
+Owner's decisions (2026-12-07): Oxlint is offered **only in a Vite project**, and its configs are edited as "A + B with a
+read-only fallback". Code: detection `electron/project/lintAudits/lintDetect.ts` (`detectOxlint`), the literal editor
+`electron/project/lintAudits/oxlintLiteralConfig.ts`, outputs `lintToolOutput.ts` (`parseOxlint*`), plans `lintRulePlan.ts`.
+
+- **Where it is offered.** A Vite project: `vite` or `vite-plus` in the `dependencies` or `devDependencies` of the
+  project's package.json or its workspace root's, or a `vite.config.*` in the project. Anywhere else main leaves Oxlint
+  out of the status, so no tool row, picker group, Settings tab or run names it. A project that already has Oxlint
+  installed or configured (`.oxlintrc.json`, `.oxlintrc.jsonc`, `oxlint.config.ts`/`.mts`) lists it wherever it is:
+  existing audits are never hidden. An Astro site depends on Vite only through Astro, so it is not a Vite project.
+- **Plain Oxlint.** Installs `oxlint` (pinned 1.97.0) as a dev dependency through the project's package manager, like
+  ESLint. Config: `.oxlintrc.json` (JSON with comments and trailing commas), edited key by key in place; `oxlint.config.ts`
+  is code, read through the tool only. With no config, adding audits creates `.oxlintrc.json` (`{ "rules": { … } }`).
+- **Vite+** (`vite-plus` declared or installed, or a `vite.config.*` whose export has a `lint` block). Vite+ bundles its
+  own Oxlint and reads the `lint` block of vite.config; its docs advise against a separate `.oxlintrc.json`. So Stacki
+  runs `vp lint` (vite-plus's own `vp` bin, with Oxlint's flags after `lint`), installs `vite-plus` (pinned 1.9.0) when it
+  is missing, never a second `oxlint`, and edits `lint.rules` in place. **When a Vite+ `lint` block and `.oxlintrc.json`
+  both exist, the block wins**; the other file is never touched. With no lint block and no Oxlint config, the first add
+  writes a `lint: { rules: { … } }` block into a vite.config whose export is a plain object; otherwise it creates
+  `.oxlintrc.json`, which `vp lint` also reads.
+- **The literal-only edit.** A vite.config is code, so it is edited only while the path is plain values written out: the
+  default export (`export default defineConfig({ … })`, `export default { … }`, `module.exports = …`, through `satisfies`
+  or `as`) is an object literal with no spread, `lint` is an object literal with no spread, and `lint.rules` an object
+  literal whose keys are names or strings and whose values are strings, numbers, booleans, null and lists and objects of
+  them. Other keys of `lint` may be code. TypeScript's parser (a runtime dependency already) finds the spans; an edit
+  replaces only the changed property's span (a new one goes after the last, in the object's own indentation, quotes and
+  trailing-comma style; a removed one takes its line and any comment after it on that line); every other byte stays.
+  Anything else (a spread, a variable, a call, a function config, a computed key) is **code**: the rules are read from
+  `vp lint --print-config`, the setup row carries `readOnly: 'vite-lint-code'` and an (i) ("The lint block in
+  vite.config.ts is built with code, so Stacki only reads it…"), each rule is locked like any rule set in code, and a
+  change is `set-in-code`. Nothing else in a code config is ever parsed.
+- **Rules and words from the tool.** `--print-config` gives every rule Oxlint runs, its categories' rules written out
+  (`deny`/`warn`/`allow` read as Error/Warning/Off). `--rules --format json` gives each rule's docs link and whether it
+  fixes; it has no descriptions, so a rule's title is its id. One id per rule, the config's spelling: a core rule bare
+  (`no-debugger`, never `eslint/no-debugger`), a plugin's `<plugin>/<rule>` (`typescript/…`, `jsx-a11y/…`, `unicorn/…`;
+  `--print-config`'s `jsx_a11y` and a report's `eslint(no-debugger)` normalize to it). A rule a config writes as
+  `eslint/no-debugger` is edited under that key.
+- **Category rules.** Oxlint turns whole categories on (correctness, by default). Such a rule is listed as data, so its
+  severity can be set: the change writes its entry into `rules`. It is not "set by the project", so a recommended entry
+  for it stays addable and writes its entry at the chosen severity; Remove is refused (there is no entry to take out; Off
+  stops it).
+- **Runs.** `oxlint --format json --no-error-on-unmatched-pattern --ignore-pattern=<each generated folder> .` (or the
+  open file), the project as working directory; exit 0 and 1 are reports. Oxlint prints a config it cannot read on stdout,
+  not JSON: that is `failed` with its words. Generated folders are also dropped when the report is read. A diagnostic
+  without a rule (`code`) is a file Oxlint could not parse: the one "File couldn't be read" row (`parse-error`).
+- **.astro files.** Oxlint reads an `.astro` file's frontmatter and `<script>` blocks (verified on a real run: a
+  `debugger` in the frontmatter at 5:1 and in a `<script>` at 14:7), never its template. It reports places in the .astro
+  file's own lines, so a finding jumps like ESLint's (`lintGo.ts`, `lintPlaces.ts`). Its recommended entries are
+  code-correctness rules only; markup and accessibility need ESLint with eslint-plugin-astro, which the (i) beside
+  Oxlint's name says in its row and in the picker.
+- **No build step.** "Run when the site builds" does not manage Oxlint (`LINT_GATE_TOOLS`): Vite+ runs it as `vp lint`,
+  a subcommand the build chain's one-binary-per-tool reading (`eslint`, `stylelint`, `lhci`) cannot tell apart from
+  `vp build` or `vp dev`, and Vite+ chains its own checks (`vp check`). Oxlint's Settings tab has no build card; a
+  `set-build-gate` for it is refused at the boundary.
+- **Its mark.** No Oxlint logo is approved, so its rows show the Central set's braces icon in the text colour
+  (`LintToolLogo.tsx`). Nothing of Oxlint's artwork is drawn or vendored.
 
 ## In Settings
 
@@ -255,7 +314,8 @@ or the one the person chose for it (`add-recommended`'s `severities`, written in
 `warn`, the entry's options kept); a rule the project already sets, at any severity, is reported `already-set` and
 skipped, never replaced, whatever severity was chosen for it.
 
-Pinned versions (checked 2026-12-06): ESLint 10.16.0, eslint-plugin-astro 3.2.3, @typescript-eslint/parser 8.74.0 with
+Pinned versions (checked 2026-12-06; Oxlint and Vite+ 2026-12-07): Oxlint 1.97.0, vite-plus 1.9.0 (bundles Oxlint
+1.96.0), ESLint 10.16.0, eslint-plugin-astro 3.2.3, @typescript-eslint/parser 8.74.0 with
 TypeScript 6.0.3 (the parser accepts TypeScript below 6.1; a project that already has TypeScript keeps its own), eslint-plugin-jsx-a11y-x 0.2.1 (the
 fork with ESLint 10 support; eslint-plugin-jsx-a11y 6.10.2 declares ESLint 9 at most, and eslint-plugin-astro's accessibility
 rules accept either), Stylelint 18.2.0, postcss-html 2.0.1, stylelint-declaration-strict-value 1.13.0, @lhci/cli 0.16.1
@@ -267,6 +327,9 @@ rules accept either), Stylelint 18.2.0, postcss-html 2.0.1, stylelint-declaratio
   captions, no redundant roles, no tab stops on static elements, clicks with key events, no marquee/blink, table `scope`;
   `astro/no-set-html-directive`, `astro/no-conflict-set-directives`; core `no-alert` (custom dialogs only), `no-debugger`,
   `no-eval`, `no-console`; No placeholder text or images (`no-restricted-syntax`, below).
+- **Oxlint** (each id checked in 1.97.0's `--rules --format json`, kept as `oxlint-rules.json`): `no-debugger`,
+  `no-eval`, `no-alert` (Error), `no-console`, `no-unused-vars`, `eqeqeq` (Warning). No markup or accessibility rule: Oxlint
+  does not read an .astro template.
 - **Stylelint**: no hex colours (`color-no-hex`), no raw colour functions (`function-disallowed-list`), no named colours,
   spacing and type sizes from variables (`scale-unlimited/declaration-strict-value`), px kept in variables
   (`unit-disallowed-list`), no `!important`, no duplicate properties or selectors, no id selectors,
@@ -445,6 +508,10 @@ tool's name in the panel's tool rows, the picker and the review, aria-hidden sin
   strict-value plugin are kept as fixtures (above, "Built-in checks that moved"). Lighthouse CI outputs are hand-written
   from their documented types (Lighthouse CI 0.16 assertion results, a Lighthouse 13 report); Lighthouse audit ids were
   checked against Lighthouse 13.6.0's default config.
+- Oxlint outputs were captured from Oxlint 1.97.0 on a probe project (`oxlint-report.json`, `oxlint-print-config.json`,
+  `oxlint-rules.json`), and the service was run once against real installs in temporary projects: plain `oxlint` 1.97.0
+  (`.oxlintrc.json` with comments; generated folders skipped) and `vp lint` from vite-plus 1.9.0 (a literal `lint` block in
+  `vite.config.ts`). Not verified: pnpm or Yarn layouts of vite-plus (only npm's), and Oxlint's type-aware rules.
 - Not verified here: a real Lighthouse CI run (it needs Chrome); that `require()` of `eslint.stacki.mjs`
   from a CommonJS config works on every Node the project might use (it needs Node 22.12+, which eslint-plugin-astro 3
   requires anyway).

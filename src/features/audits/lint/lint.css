@@ -303,6 +303,13 @@ button.audits-link.lint-more {
   gap: 8px;
   padding: 4px 2px;
 }
+.lint-picker-group-title {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
 .lint-picker-group-heading h5 {
   flex: 1;
   min-width: 0;
@@ -600,6 +607,14 @@ button.lint-plan-disclosure[aria-expanded='true'] svg {
 }
 .lint-tool-logo.stylelint {
   color: var(--text);
+}
+/* Oxlint: the Central braces icon in the text colour, standing in until an Oxlint mark is approved. */
+.lint-tool-logo.oxlint {
+  color: var(--text);
+}
+/* Beside the name, its (i): the title keeps its own width so the hint sits next to it, not at the row's end. */
+.lint-picker-group-title h5 {
+  flex: none;
 }
 .lint-tool-logo.lighthouse {
   color: #f44b21;

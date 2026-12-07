@@ -8,11 +8,15 @@
 // - Lighthouse CI without Chrome: what it needs, in plain words; nothing is wrong with the project;
 // - set up: how many audits it runs, and for Lighthouse CI, Run (it measures built pages, so only when asked).
 //
+// Oxlint is listed only where main offers it (a Vite project, or one that already has it). Its name carries an (i):
+// it reads the scripts of .astro files, not their markup, so markup and accessibility rules need ESLint with
+// eslint-plugin-astro; and when its Vite+ lint block is built with code, a second (i) says Stacki only reads it.
+//
 // A project with none of the tools set up sees one card instead: Add recommended audits, for all three at once. The
 // card is an invitation, not a warning; a project that never wants these tools loses nothing.
 // In Settings, "Run when the site builds" (BuildGateSection.tsx) sits above each tool's row.
 import { useState } from 'react';
-import type { LintTool, LintToolStatus } from '../../../../shared/properties/lintAudits/lintAuditsTypes';
+import { LINT_GATE_TOOLS, type LintGateTool, type LintTool, type LintToolStatus } from '../../../../shared/properties/lintAudits/lintAuditsTypes';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
 import InfoHint from '../../../ui/InfoHint';
 import { PlayIcon, RefreshIcon } from '../../../ui/Icons';
@@ -133,7 +137,10 @@ export function LintToolsSection(props: {
   return (
     <div className="lint-tools">
       {props.emptyCard === 'rows' &&
-        tools.map((status) => <BuildGateSection key={`build-${status.tool}`} projectPath={props.projectPath} tool={status.tool} />)}
+        tools.flatMap((status) => {
+          const gated = gateToolOf(status.tool);
+          return gated === undefined ? [] : [<BuildGateSection key={`build-${gated}`} projectPath={props.projectPath} tool={gated} />];
+        })}
       {tools.map((status) => (
         <ToolRow
           key={status.tool}
@@ -178,6 +185,7 @@ function ToolRow(props: {
         <span className="lint-tool-name">
           {name}
           {setup.state === 'needs-chrome' && <InfoHint text={translate('auditsUi.lint.chrome.info')} />}
+          {status.tool === 'oxlint' && <InfoHint text={oxlintInfo(status, translate)} />}
         </span>
         <span className="lint-tool-line" data-tooltip={line}>
           {setup.state === 'config-error' && setup.configFile !== undefined ? translate('auditsUi.lint.setup.configErrorIn', { file: setup.configFile }) : line}
@@ -254,7 +262,22 @@ function ToolAction(props: {
   }
 }
 
-// ESLint and Stylelint run by themselves: a quiet spinner while they do.
+/** Oxlint's (i): what it cannot check in .astro files, after why Stacki only reads a Vite+ lint block built with code. */
+function oxlintInfo(status: LintToolStatus, translate: ReturnType<typeof useTranslate>): string {
+  const setup = status.setup;
+  const astro = translate('auditsUi.lint.oxlint.astroInfo');
+  if (setup.state === 'configured' && setup.readOnly === 'vite-lint-code') {
+    return `${translate('auditsUi.lint.oxlint.viteCodeInfo', { file: setup.configFile })} ${astro}`;
+  }
+  return astro;
+}
+
+/** The tool when "Run when the site builds" manages it (not Oxlint: LINT_GATE_TOOLS says why). */
+function gateToolOf(tool: LintTool): LintGateTool | undefined {
+  return LINT_GATE_TOOLS.find((candidate) => candidate === tool);
+}
+
+// ESLint, Oxlint and Stylelint run by themselves: a quiet spinner while they do.
 function StaticState(props: { readonly running: boolean }) {
   const translate = useTranslate();
   return props.running ? (

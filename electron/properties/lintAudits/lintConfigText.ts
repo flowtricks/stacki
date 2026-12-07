@@ -11,6 +11,9 @@ import * as yamlText from '../../content/formats/yaml';
 /** Applies key edits to a config's text. `prefix` is package.json's key for the tool (`["stylelint"]`), else empty. */
 export function editLintConfigText(text: string, format: LintDataFormat, prefix: readonly string[], edits: readonly LintDataEdit[]): string {
   assert(edits.length > 0, 'editLintConfigText: a change edits something');
+  // Oxlint's configs (JSON with comments, a Vite+ lint block) go through the project's literal editor, never here.
+  assert(format !== 'jsonc', 'editLintConfigText: .oxlintrc.json is edited by oxlintLiteralConfig.ts');
+  assert(format !== 'vite-lint', 'editLintConfigText: a Vite+ lint block is edited by oxlintLiteralConfig.ts');
   if (format === 'yaml') {
     return yamlText.applyEdits(
       text,

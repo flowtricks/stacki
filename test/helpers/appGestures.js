@@ -166,7 +166,8 @@ async function mountApp(root, files, build, options = {}) {
         relative: '../' + path.relative(path.join(root, 'src'), targetPath).split(path.sep).join('/'),
         srcRelative: undefined,
       }),
-      // As main answers a project with no lint tools installed (lintAudits:status): nothing to run, nothing to toast.
+      // As main answers a project with no lint tools installed (lintAudits:status): nothing to run, nothing to toast. The
+      // fixture projects are Astro sites, not Vite projects, so main leaves Oxlint out (docs/lint-audits.md, "Oxlint").
       lintAuditsStatus: async () => ({
         ok: true,
         value: {

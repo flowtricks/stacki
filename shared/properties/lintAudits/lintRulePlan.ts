@@ -8,7 +8,9 @@
 //   that file changes.
 // - A rule set in a config written as code, or by a preset it loads, is never rewritten (`set-in-code`).
 // - A rule the project does not set yet goes into Stacki's include file (always for ESLint flat configs, Stylelint and a
-//   Lighthouse CI config written as code), or into a Lighthouse CI or legacy ESLint data config in place.
+//   Lighthouse CI config written as code), or into a Lighthouse CI, legacy ESLint or Oxlint data config in place.
+// - Oxlint keeps no include file: its rules are edited in `.oxlintrc.json` or a Vite+ `lint` block written as plain
+//   values, a rule its categories turn on is set by writing its entry there, and with no config one is created.
 // - A recommended rule the project already sets, at any severity, is skipped and reported `already-set`: never replaced.
 import { data, type Data, type DataRecord } from '../../core/boundary';
 import { toArray, toRecord } from '../../core/record';
@@ -23,7 +25,16 @@ import type {
   LintSkipped,
   LintTool,
 } from './lintAuditsTypes';
-import { eslintSeverity, eslintSeverityText, lighthouseSeverity, lighthouseSeverityText, lintRulePlugin, stylelintSetting } from './lintRuleFacts';
+import {
+  eslintSeverity,
+  eslintSeverityText,
+  lighthouseSeverity,
+  lighthouseSeverityText,
+  lintRulePlugin,
+  oxlintRuleId,
+  oxlintSeverity,
+  stylelintSetting,
+} from './lintRuleFacts';
 import { LINT_GENERATED_GLOBS } from './lintGenerated';
 import { recommendedAudit, recommendedFor, type RecommendedAudit } from './lintRecommended';
 import type { ToolRuleSetting } from './lintToolOutput';
@@ -51,6 +62,11 @@ export interface LintConfigModel {
   readonly stylelintDefaultSeverity: 'error' | 'warning';
   /** ESLint plugin prefixes the project's own config loads (from the effective config). */
   readonly eslintPlugins: ReadonlySet<string>;
+  /**
+   * Oxlint in a Vite+ project with no Oxlint config yet: the vite.config.* whose `lint` block Stacki may add, because its
+   * default export is a plain object (Vite+'s docs keep Oxlint's settings there, not in `.oxlintrc.json`).
+   */
+  readonly vitePlusConfig?: string;
 }
 
 /** One key edit of a data config: set a value, or take the key out. */
@@ -77,14 +93,24 @@ export interface LintRulePlan {
   readonly needsWiring: boolean;
 }
 
-/** Names of the files Stacki manages beside a tool's config, and the config it creates when there is none. */
+/**
+ * Names of the files Stacki manages beside a tool's config, and the config it creates when there is none. Oxlint has no
+ * include: every config it reads as data is edited in place, and one written as code is only read.
+ */
 export const LINT_MANAGED_FILES = {
   eslint: { include: 'eslint.stacki.json', loader: 'eslint.stacki.mjs', created: 'eslint.config.mjs' },
+  oxlint: { created: '.oxlintrc.json' },
   stylelint: { include: 'stylelint.stacki.json', created: '.stylelintrc.json' },
   lighthouse: { include: 'lighthouserc.stacki.json', created: 'lighthouserc.json' },
 } as const;
 
-/** Where a tool's rules sit inside its config object. */
+/** The include file Stacki manages for a tool, or undefined for Oxlint, which has none. */
+export function lintIncludeFile(tool: LintTool): string | undefined {
+  const names = LINT_MANAGED_FILES[tool];
+  return 'include' in names ? names.include : undefined;
+}
+
+/** Where a tool's rules sit inside its config object (for a Vite+ `lint` block, inside that block). */
 export function rulesPath(tool: LintTool): readonly string[] {
   return tool === 'lighthouse' ? ['ci', 'assert', 'assertions'] : ['rules'];
 }
@@ -96,6 +122,7 @@ export function packageJsonKey(tool: LintTool): string | undefined {
       return 'eslintConfig';
     case 'stylelint':
       return 'stylelint';
+    case 'oxlint':
     case 'lighthouse':
       return undefined;
     default: {
@@ -105,7 +132,7 @@ export function packageJsonKey(tool: LintTool): string | undefined {
   }
 }
 
-/** The config object behind a data config: package.json's key, or the whole file. */
+/** The config object behind a data config: package.json's key, or the whole file (for a Vite+ config, its `lint` block). */
 function dataObject(config: Extract<LintConfigFile, { form: 'data' }>, tool: LintTool): Record<string, unknown> {
   const whole = toRecord(config.data) ?? {};
   const key = packageJsonKey(tool);
@@ -124,6 +151,7 @@ function rulesOf(container: unknown, tool: LintTool): Record<string, unknown> {
 export function ruleEntry(tool: LintTool, severity: LintSeverity, options: readonly Data[], stylelintDefault: 'error' | 'warning'): Data {
   switch (tool) {
     case 'eslint':
+    case 'oxlint':
       return options.length === 0 ? eslintSeverityText(severity) : [eslintSeverityText(severity), ...options];
     case 'lighthouse': {
       const text = lighthouseSeverityText(severity);
@@ -154,11 +182,26 @@ export function ruleEntry(tool: LintTool, severity: LintSeverity, options: reado
   }
 }
 
+/**
+ * Where a rule the project sets is written. `data`: in a data config, under `key` (the config's own spelling of the
+ * rule); `inherited` when only Oxlint's categories turn it on, so a change writes its entry where none was.
+ */
 type Placement =
-  | { readonly kind: 'data'; readonly config: Extract<LintConfigFile, { form: 'data' }> }
+  | { readonly kind: 'data'; readonly config: Extract<LintConfigFile, { form: 'data' }>; readonly key: string; readonly inherited: boolean }
   | { readonly kind: 'stacki'; readonly file: string }
   | { readonly kind: 'code'; readonly file: string }
   | { readonly kind: 'none' };
+
+/**
+ * The key a config's rules write a rule under, or undefined. Oxlint accepts several spellings of one rule
+ * (`no-debugger`, `eslint/no-debugger`), so its keys are compared as the rule they name (oxlintRuleId).
+ */
+function writtenKey(tool: LintTool, rules: Readonly<Record<string, unknown>>, ruleId: string): string | undefined {
+  if (Object.hasOwn(rules, ruleId)) {
+    return ruleId;
+  }
+  return tool === 'oxlint' ? Object.keys(rules).find((key) => oxlintRuleId(key) === ruleId) : undefined;
+}
 
 /** Where a rule the project sets is written. */
 export function placementOf(model: LintConfigModel, ruleId: string): Placement {
@@ -166,8 +209,14 @@ export function placementOf(model: LintConfigModel, ruleId: string): Placement {
     return { kind: 'stacki', file: model.managed.file };
   }
   const config = model.config;
-  if (config !== undefined && config.form === 'data' && Object.hasOwn(rulesOf(dataObject(config, model.tool), model.tool), ruleId)) {
-    return { kind: 'data', config };
+  if (config !== undefined && config.form === 'data') {
+    const key = writtenKey(model.tool, rulesOf(dataObject(config, model.tool), model.tool), ruleId);
+    if (key !== undefined) {
+      return { kind: 'data', config, key, inherited: false };
+    }
+    if (model.tool === 'oxlint' && model.effective.has(ruleId)) {
+      return { kind: 'data', config, key: ruleId, inherited: true };
+    }
   }
   if (model.effective.has(ruleId)) {
     return { kind: 'code', file: config?.file ?? '' };
@@ -175,8 +224,24 @@ export function placementOf(model: LintConfigModel, ruleId: string): Placement {
   return { kind: 'none' };
 }
 
-/** Where a new rule goes: the include file, a data config in place, or nowhere this project supports. */
-type Target = { readonly kind: 'data'; readonly config: Extract<LintConfigFile, { form: 'data' }> } | { readonly kind: 'stacki' };
+/**
+ * Whether the project sets a rule itself, so a recommended entry for it is `already-set` and never replaced. An Oxlint
+ * rule that only its categories turn on (every correctness rule, by default) is not set by the project: adding it
+ * writes its entry at the chosen severity. Behind an Oxlint config written as code, the tool's reading is all there is.
+ */
+export function projectSetsRule(model: LintConfigModel, ruleId: string): boolean {
+  const placement = placementOf(model, ruleId);
+  if (model.tool === 'oxlint') {
+    return placement.kind === 'data' ? !placement.inherited : placement.kind !== 'none';
+  }
+  return model.effective.has(ruleId) || placement.kind !== 'none';
+}
+
+/**
+ * Where a new rule goes: the include file, a data config in place, or (Oxlint with no config) a config Stacki creates:
+ * the `lint` block of a Vite+ config, else `.oxlintrc.json`.
+ */
+type Target = { readonly kind: 'data'; readonly config: Extract<LintConfigFile, { form: 'data' }> } | { readonly kind: 'stacki' } | { readonly kind: 'create' };
 
 function targetFor(model: LintConfigModel, ruleId: string): Result<Target, LintError> {
   const config = model.config;
@@ -195,6 +260,12 @@ function targetFor(model: LintConfigModel, ruleId: string): Result<Target, LintE
       }
       return ok({ kind: 'data', config });
     }
+    case 'oxlint':
+      if (config === undefined) {
+        return ok({ kind: 'create' });
+      }
+      // An Oxlint config written as code (oxlint.config.ts, a Vite+ lint block built with code) is only read.
+      return config.form === 'data' ? ok({ kind: 'data', config }) : err({ code: 'set-in-code', detail: config.file });
     case 'stylelint':
       return ok({ kind: 'stacki' });
     case 'lighthouse':
@@ -266,23 +337,36 @@ function planAdds(model: LintConfigModel, rules: readonly NewRule[]): Result<Lin
   const skipped: LintSkipped[] = [];
   const toStacki: NewRule[] = [];
   const toData: { readonly config: Extract<LintConfigFile, { form: 'data' }>; readonly rule: NewRule }[] = [];
+  const toCreate: NewRule[] = [];
   for (const rule of rules) {
-    const current = model.effective.get(rule.ruleId);
-    if (current !== undefined || placementOf(model, rule.ruleId).kind !== 'none') {
-      skipped.push({ ruleId: rule.ruleId, reason: 'already-set', severity: current?.severity ?? 'off' });
+    if (projectSetsRule(model, rule.ruleId)) {
+      skipped.push({ ruleId: rule.ruleId, reason: 'already-set', severity: model.effective.get(rule.ruleId)?.severity ?? 'off' });
       continue;
     }
     const target = targetFor(model, rule.ruleId);
     if (!target.ok) {
       return target;
     }
-    if (target.value.kind === 'stacki') {
-      toStacki.push(rule);
-    } else {
-      toData.push({ config: target.value.config, rule });
+    switch (target.value.kind) {
+      case 'stacki':
+        toStacki.push(rule);
+        break;
+      case 'data':
+        toData.push({ config: target.value.config, rule });
+        break;
+      case 'create':
+        toCreate.push(rule);
+        break;
+      default: {
+        const exhaustive: never = target.value;
+        return exhaustive;
+      }
     }
   }
   const files: LintFilePlan[] = [];
+  if (toCreate.length > 0) {
+    files.push(oxlintCreated(model, toCreate));
+  }
   const firstData = toData[0];
   if (firstData !== undefined) {
     files.push(
@@ -299,12 +383,33 @@ function planAdds(model: LintConfigModel, rules: readonly NewRule[]): Result<Lin
   return ok({ files, skipped, needsWiring: toStacki.length > 0 && needsWiring(model) });
 }
 
+/**
+ * Oxlint's first config: rules in the `lint` block of a Vite+ config written as a plain object (added there, as Vite+
+ * advises), else a new `.oxlintrc.json`.
+ */
+function oxlintCreated(model: LintConfigModel, rules: readonly NewRule[]): LintFilePlan {
+  if (model.vitePlusConfig !== undefined) {
+    return {
+      kind: 'data',
+      file: model.vitePlusConfig,
+      format: 'vite-lint',
+      prefix: ['lint'],
+      edits: rules.map((rule) => ({ path: ['rules', rule.ruleId], value: entryOf(model, rule) })),
+    };
+  }
+  const written = Object.fromEntries(rules.map((rule) => [rule.ruleId, entryOf(model, rule)]));
+  return { kind: 'text', file: LINT_MANAGED_FILES.oxlint.created, text: `${JSON.stringify({ rules: written }, undefined, 2)}\n` };
+}
+
 function entryOf(model: LintConfigModel, rule: Pick<NewRule, 'severity' | 'options'>): Data {
   return ruleEntry(model.tool, rule.severity, rule.options, model.stylelintDefaultSeverity);
 }
 
 function dataPlan(model: LintConfigModel, config: Extract<LintConfigFile, { form: 'data' }>, edits: readonly LintDataEdit[]): LintFilePlan {
   const key = packageJsonKey(model.tool);
+  if (config.format === 'vite-lint') {
+    return { kind: 'data', file: config.file, format: config.format, prefix: ['lint'], edits };
+  }
   return { kind: 'data', file: config.file, format: config.format, prefix: config.format === 'package-json' && key !== undefined ? [key] : [], edits };
 }
 
@@ -325,6 +430,7 @@ function includeAfter(model: LintConfigModel, change: (rules: Readonly<Record<st
   const rules = change(before);
   switch (model.tool) {
     case 'eslint':
+    case 'oxlint':
       return { rules };
     case 'stylelint': {
       const plugins = new Set((toArray(current['plugins']) ?? []).filter((name): name is string => typeof name === 'string'));
@@ -376,8 +482,7 @@ export function stackiFilesNow(model: LintConfigModel): readonly { readonly file
 
 /** The include file, its ESLint loader, and the config Stacki creates when the project has none. */
 function stackiPlans(model: LintConfigModel, change: (rules: Readonly<Record<string, Data>>) => Readonly<Record<string, Data>>): readonly LintFilePlan[] {
-  const names = LINT_MANAGED_FILES[model.tool];
-  const include = model.managed?.file ?? names.include;
+  const include = model.managed?.file ?? lintIncludeFile(model.tool) ?? LINT_MANAGED_FILES[model.tool].created;
   const after = includeAfter(model, change);
   const plans: LintFilePlan[] = [{ kind: 'text', file: include, text: `${JSON.stringify(after, undefined, 2)}\n` }];
   const directory = include.includes('/') ? include.slice(0, include.lastIndexOf('/') + 1) : '';
@@ -392,6 +497,8 @@ function stackiPlans(model: LintConfigModel, change: (rules: Readonly<Record<str
 
 function createdConfig(tool: LintTool, include: DataRecord): LintFilePlan {
   switch (tool) {
+    case 'oxlint':
+      return { kind: 'text', file: LINT_MANAGED_FILES.oxlint.created, text: `${JSON.stringify(include, undefined, 2)}\n` };
     case 'eslint':
       return {
         kind: 'text',
@@ -490,7 +597,11 @@ function planEdit(model: LintConfigModel, ruleId: string, next: ((current: ToolR
     case 'code':
       return err({ code: 'set-in-code', detail: placement.file });
     case 'data': {
-      const path = [...rulesPath(model.tool), ruleId];
+      if (next === undefined && placement.inherited) {
+        // Only Oxlint's categories turn it on: there is no entry to take out. Off is how it stops.
+        return err({ code: 'unsupported', detail: ruleId });
+      }
+      const path = [...rulesPath(model.tool), placement.key];
       const edit: LintDataEdit = next === undefined ? { path, remove: true } : { path, value: entryOf(model, next(current)) };
       return ok({ files: [dataPlan(model, placement.config, [edit])], skipped: [], needsWiring: false });
     }
@@ -528,9 +639,10 @@ function writtenSetting(model: LintConfigModel, written: unknown): ToolRuleSetti
     case 'stylelint':
       return stylelintSetting(written, model.stylelintDefaultSeverity) ?? { severity: 'off', options: [] };
     case 'eslint':
+    case 'oxlint':
     case 'lighthouse': {
       const items = toArray(written);
-      const read = model.tool === 'eslint' ? eslintSeverity : lighthouseSeverity;
+      const read = model.tool === 'eslint' ? eslintSeverity : model.tool === 'oxlint' ? oxlintSeverity : lighthouseSeverity;
       const severity = read(items === undefined ? written : items[0]) ?? 'off';
       return { severity, options: items === undefined ? [] : items.slice(1).map(data) };
     }
