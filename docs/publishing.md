@@ -126,6 +126,30 @@ already deploys on push, that automation still runs. Disable the provider's auto
 when using direct publishing to avoid duplicate deployments. Leave the provider set to
 “GitHub only / existing automation” to retain an existing Git-triggered deployment.
 
+## FTP
+
+Choose **Custom host → How it deploys → FTP upload** for a host that takes files over FTP, such as shared hosting.
+Stacki builds the site, then uploads the build folder (Astro's `outDir`, `./dist` by default) into the server folder.
+Files already on the server are replaced or kept. Sites that render on demand need a server, not FTP: upload only
+static builds.
+
+By default nothing is deleted, so a page you removed stays online. **Delete removed files from the server** changes
+that: files that an earlier publish uploaded and the new build no longer has are deleted. Stacki keeps the list of what
+it uploaded in `.stacki-published.json` in the server folder, so files it did not upload are never touched. An empty
+build deletes nothing.
+
+`.stacki/publish.json` keeps the protocol, server name, port and folder. The username and password are each person's
+own: they are typed in Publish settings and kept encrypted on that computer, the same way a deploy link is, never in
+the project. A login is sent only to the server, port and protocol it was saved for; after any of them changes,
+Publish asks for the login again.
+
+FTPS (explicit TLS, the default) encrypts the password and files and checks the server's certificate against its
+name. When the check fails, the publish stops and shows the certificate's SHA-256 fingerprint. **Trust certificate and
+publish** accepts that one certificate for this server on this computer; if the server later shows another, the publish
+stops again, before the password is sent. Plain FTP sends both readable; choose it only for a server that offers nothing else. Implicit FTPS (port 990)
+and SFTP are not supported. FTP upload works in the desktop app only; Studio refuses it, and destinations other than
+production cannot use it yet.
+
 ## Staging and other destinations
 
 Desktop can publish to up to ten destinations besides production. **Publish settings → Add destination**

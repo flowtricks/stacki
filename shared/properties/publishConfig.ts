@@ -27,8 +27,20 @@ export type Hosting =
       readonly provider: 'netlify';
       readonly siteId: string;
     };
-export const CUSTOM_DEPLOYS = ['github', 'script', 'link'] as const;
+export const CUSTOM_DEPLOYS = ['github', 'script', 'link', 'ftp'] as const;
 export type CustomDeploy = (typeof CUSTOM_DEPLOYS)[number];
+/** `ftps`: explicit TLS on the control and data connections (AUTH TLS). `ftp`: plain text, password included. */
+export const FTP_PROTOCOLS = ['ftps', 'ftp'] as const;
+export type FtpProtocol = (typeof FTP_PROTOCOLS)[number];
+/** Where an FTP deploy uploads. The username and password are a secret kept on each computer, never in this file. */
+export interface FtpServer {
+  readonly protocol: FtpProtocol;
+  readonly host: string;
+  readonly port: number;
+  readonly remoteDirectory: string;
+  /** Delete from the server what an earlier publish uploaded and the site no longer has. Absent means keep it. */
+  readonly removeDeletedFiles?: boolean;
+}
 interface CustomHostingDetails {
   readonly hostName?: string;
   readonly siteUrl?: string;
@@ -37,9 +49,15 @@ interface CustomHostingDetails {
  * A host Stacki has no integration for. `github`: the host deploys by itself when GitHub changes, so Stacki only pushes.
  * `script`: Stacki builds, then runs a package.json script. `link`: Stacki pushes, then sends a request to the host's
  * private deploy link. The link is a secret: it is never a key of this file (electron/project/deployLinkStore.ts).
+ * `ftp`: Stacki builds, then uploads the build folder to an FTP server; the login is kept like a deploy link.
  */
 export type CustomHosting = CustomHostingDetails &
-  ({ readonly deploy: 'github' } | { readonly deploy: 'script'; readonly script: string } | { readonly deploy: 'link' });
+  (
+    | { readonly deploy: 'github' }
+    | { readonly deploy: 'script'; readonly script: string }
+    | { readonly deploy: 'link' }
+    | ({ readonly deploy: 'ftp' } & FtpServer)
+  );
 export interface PublishConfig {
   readonly publishedSite?: PublishedSite;
   /**
@@ -138,9 +156,9 @@ export function parseCustomHosting(input: unknown): CustomHosting {
   const value = record(input);
   const deploy = CUSTOM_DEPLOYS.find((entry) => entry === value['deploy']);
   if (deploy === undefined) {
-    throw new Error('Choose GitHub auto-deploy, a deploy script, or a deploy link.');
+    throw new Error('Choose GitHub auto-deploy, a deploy script, a deploy link, or FTP upload.');
   }
-  const allowed = ['deploy', 'hostName', 'siteUrl', ...(deploy === 'script' ? ['script'] : [])];
+  const allowed = ['deploy', 'hostName', 'siteUrl', ...(deploy === 'script' ? ['script'] : []), ...(deploy === 'ftp' ? FTP_KEYS : [])];
   if (Object.keys(value).some((key) => !allowed.includes(key))) {
     // The key is not echoed: a pasted link could be the key itself.
     throw new Error('Custom hosting has a setting Stacki does not know. A deploy link is never saved in this file.');
@@ -149,9 +167,53 @@ export function parseCustomHosting(input: unknown): CustomHosting {
     ...(value['hostName'] === undefined ? {} : { hostName: parseHostName(value['hostName']) }),
     ...(value['siteUrl'] === undefined ? {} : { siteUrl: parseCustomSiteURL(value['siteUrl']) }),
   };
-  const custom: CustomHosting = deploy === 'script' ? { deploy, script: identifier(value['script']), ...details } : { deploy, ...details };
+  const custom: CustomHosting =
+    deploy === 'script'
+      ? { deploy, script: identifier(value['script']), ...details }
+      : deploy === 'ftp'
+        ? { deploy, ...parseFtpServer(value), ...details }
+        : { deploy, ...details };
   assert(custom.deploy === deploy, 'A custom host keeps the way it was said to deploy');
   return custom;
+}
+
+const FTP_KEYS = ['protocol', 'host', 'port', 'remoteDirectory', 'removeDeletedFiles'];
+// A DNS name or an IPv4 address: no scheme, user, port or path, so the server is exactly what it reads as.
+export const FTP_HOST = /^(?=.{1,253}$)[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/;
+
+export function parseFtpServer(value: Readonly<Record<string, unknown>>): FtpServer {
+  const protocol = FTP_PROTOCOLS.find((entry) => entry === value['protocol']);
+  if (protocol === undefined) {
+    throw new Error('Choose FTPS or FTP.');
+  }
+  const host = text(value['host']).trim();
+  if (!FTP_HOST.test(host)) {
+    throw new Error('Enter the FTP server name, such as ftp.example.com, without ftp:// or a path.');
+  }
+  const port = value['port'];
+  if (typeof port !== 'number' || !Number.isSafeInteger(port) || port < 1 || port > 65_535) {
+    throw new Error('An FTP port is a number from 1 to 65535.');
+  }
+  const remove = value['removeDeletedFiles'];
+  if (remove !== undefined && typeof remove !== 'boolean') {
+    throw new Error('Remove deleted files is true or false.');
+  }
+  const server = { protocol, host: host.toLowerCase(), port, remoteDirectory: parseFtpDirectory(value['remoteDirectory']) };
+  return remove === true ? { ...server, removeDeletedFiles: true } : server;
+}
+
+/** An absolute folder on the server, `/` for the login's home; never `..`, so an upload stays where it was pointed. */
+export function parseFtpDirectory(input: unknown): string {
+  const value = text(input).trim();
+  if (!value.startsWith('/') || /[\\\p{Cc}]/u.test(value)) {
+    throw new Error('The FTP folder starts with /, such as /public_html.');
+  }
+  if (value.split('/').some((part) => part === '..' || part === '.')) {
+    throw new Error('The FTP folder cannot contain . or .. parts.');
+  }
+  const normalized = value.replace(/\/+/g, '/').replace(/(.)\/$/, '$1');
+  assert(normalized.startsWith('/'), 'An FTP folder stays absolute');
+  return normalized;
 }
 
 export function parseHostName(input: unknown): string {

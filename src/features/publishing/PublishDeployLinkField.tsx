@@ -27,7 +27,7 @@ export function PublishDeployLinkField({ state, draft, change, remove }: Props) 
           <output className="publish-link-mask" aria-label={label} dir="ltr">
             {saved.mask}
           </output>
-          <button type="button" onClick={() => change({ text: '', replacing: true })}>
+          <button type="button" onClick={() => change({ ...EMPTY_LINK_DRAFT, replacing: true })}>
             {translate('publish.custom.link.replace')}
           </button>
           <button type="button" onClick={remove}>

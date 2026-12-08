@@ -28,6 +28,14 @@ pin with round-trip tests.
 **Why not the platform:** no incremental JS parser exists in the browser. **Cost:** small; already
 a transitive dependency of CodeMirror, declared because we import it directly.
 
+### `basic-ftp`
+
+**Does:** uploads a built site to an FTP or FTPS server for the custom host's FTP upload
+(`electron/project/publishFtpDeploy.ts`), in main only. **Why not the platform:** Node has no FTP client; the
+protocol needs a control connection, passive-mode data connections and explicit TLS upgrades (AUTH TLS), which
+would be a few hundred lines of our own network code to get right. **Cost:** small, no dependencies of its own,
+MIT; it opens network connections only to the server the settings name, and only during a publish.
+
 ### `electron-updater`
 
 **Does:** in-app updates from GitHub releases. **Why not the platform:** Electron's `autoUpdater`

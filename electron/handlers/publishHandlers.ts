@@ -109,6 +109,9 @@ async function changeDeployLink(
   request: Exclude<CustomPublishRequest, { readonly action: 'read' }>,
   deployLinks: DeployLinkStore,
 ): Promise<Result<undefined, Described>> {
+  if (request.action === 'trustCertificate') {
+    return deployLinks.trustFtpCertificate(project, request.fingerprint);
+  }
   if (request.action === 'removeLink') {
     // A removed destination is no longer in the file, and its link must still be removable.
     return deployLinks.remove(project, request.destination);

@@ -14,7 +14,16 @@ import { assert } from '../../shared/core/assert';
 import { record, text } from '../../shared/core/boundary';
 import { err, ok, type Result } from '../../shared/core/result';
 import { described, type Described } from '../../shared/properties/i18n/messageRef';
-import { maskDeployLink, parseDeployLink, PRODUCTION_LINK, type DeployLinkDestination, type DeployLinkState } from '../../shared/properties/publishDeployLink';
+import {
+  maskDeployLink,
+  parseDeployLink,
+  parseDeploySecret,
+  parseFtpLogin,
+  trustedFtpLoginLink,
+  PRODUCTION_LINK,
+  type DeployLinkDestination,
+  type DeployLinkState,
+} from '../../shared/properties/publishDeployLink';
 import { DESTINATION_LIMITS, type DestinationId } from '../../shared/properties/publishDestinations';
 import { git } from '../lib/nodeTools';
 
@@ -72,6 +81,10 @@ export class DeployLinkStore {
     const opened = await this.openLink(projectRoot, destination);
     switch (opened.kind) {
       case 'saved': {
+        // The same slot may hold an FTP login, which is never sent as a request.
+        if (!parseDeployLink(opened.link).ok) {
+          return err(described('publish.custom.link.missing'));
+        }
         // Checked again at sending: another link may have been saved after this one. Publishing production is not held
         // back by a destination's link; it is the destination that may not send production's.
         const taken = destination === PRODUCTION_LINK ? undefined : await this.sharedWith(projectRoot, destination, others, opened.link);
@@ -90,13 +103,38 @@ export class DeployLinkStore {
     }
   }
 
+  /** Production's FTP login, for the one upload a publish makes. Main process only; it never crosses IPC. */
+  async ftpLoginToSend(projectRoot: string): Promise<Result<string, Described>> {
+    const opened = await this.openLink(projectRoot, PRODUCTION_LINK);
+    switch (opened.kind) {
+      case 'saved':
+        return parseFtpLogin(opened.link).ok ? ok(opened.link) : err(described('publish.custom.ftp.loginMissing'));
+      case 'none':
+        return err(described('publish.custom.ftp.loginMissing'));
+      case 'other-repository':
+        return err(described('publish.custom.link.otherRepository'));
+      case 'unavailable':
+        return err(described('publish.custom.link.unavailable'));
+      default: {
+        const exhaustive: never = opened;
+        return exhaustive;
+      }
+    }
+  }
+
+  /** Trusts one certificate for the saved FTP login, chosen by the person after a publish showed its fingerprint. */
+  async trustFtpCertificate(projectRoot: string, fingerprint: string): Promise<Result<undefined, Described>> {
+    const login = await this.ftpLoginToSend(projectRoot);
+    return login.ok ? this.save(projectRoot, trustedFtpLoginLink(login.value, fingerprint)) : login;
+  }
+
   async save(
     projectRoot: string,
     input: string,
     destination: DeployLinkDestination = PRODUCTION_LINK,
     others: readonly DestinationId[] = [],
   ): Promise<Result<undefined, Described>> {
-    const link = parseDeployLink(input);
+    const link = parseDeploySecret(input);
     if (!link.ok) {
       return link;
     }
@@ -175,7 +213,7 @@ export class DeployLinkStore {
     try {
       const parsed: unknown = JSON.parse(this.crypt.decrypt(Buffer.from(sealed, 'base64')));
       const value = record(parsed);
-      const link = parseDeployLink(value['link']);
+      const link = parseDeploySecret(value['link']);
       if (value['version'] !== 1 || !link.ok) {
         return { kind: 'none' };
       }

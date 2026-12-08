@@ -27,7 +27,15 @@ export function deploymentConfiguration(config: PublishConfig): string {
   const custom =
     customHosting === undefined
       ? {}
-      : { custom: { deploy: customHosting.deploy, ...(customHosting.deploy === 'script' ? { script: customHosting.script } : {}) } };
+      : {
+          custom: {
+            deploy: customHosting.deploy,
+            ...(customHosting.deploy === 'script' ? { script: customHosting.script } : {}),
+            ...(customHosting.deploy === 'ftp'
+              ? { server: [customHosting.protocol, customHosting.host, customHosting.port, customHosting.remoteDirectory, customHosting.removeDeletedFiles] }
+              : {}),
+          },
+        };
   return createHash('sha256')
     .update(JSON.stringify({ hosting, buildScript, beforePublish, afterPublish, ...custom }))
     .digest('hex');

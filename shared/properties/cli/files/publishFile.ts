@@ -4,7 +4,7 @@
 // never stored here: the parser refuses a githubAccount that is not a username, and no key of this file carries a secret, so nothing
 // is listed as unsettable. Credentials live outside the project.
 import { PUBLISH_LIMITS, parsePublishConfig, type PublishConfig } from '../../publishConfig';
-import { arrayOf, field, literal, objectOf, oneOf, text, variantOf, type FileSchema } from '../stackiSchema';
+import { arrayOf, bool, field, integer, literal, objectOf, oneOf, text, variantOf, type FileSchema } from '../stackiSchema';
 
 // The parser's own patterns (shared/properties/publishConfig.ts), restated so a registry check refuses what the parser refuses.
 const IDENTIFIER = '^[a-zA-Z0-9][a-zA-Z0-9_:.-]*$';
@@ -17,6 +17,7 @@ const SITE_ORIGIN = '^https://(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z](
 // The parser bounds a build output folder at 256 characters and a published URL at 2048; neither number is exported.
 // No slashes or control characters, so a link never passes as a name.
 const HOST_NAME = '^[^/\\\\\\p{Cc}]+$';
+const FTP_HOST = '^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$';
 const DIRECTORY_CHARS_MAX = 256;
 const SITE_URL_CHARS_MAX = 2_048;
 
@@ -79,8 +80,16 @@ export const PUBLISH_FILE: FileSchema = {
           ...customDetails,
         },
         link: customDetails,
+        ftp: {
+          protocol: field(oneOf('ftps', 'ftp'), 'ftps: explicit TLS. ftp: plain text, password included.', { required: true }),
+          host: field(text(253, { charsMin: 1, pattern: FTP_HOST }), 'The FTP server name, without ftp:// or a path.', { required: true }),
+          port: field(integer(1, 65_535), 'The FTP control port, usually 21.', { required: true }),
+          remoteDirectory: field(text(1_024, { charsMin: 1, pattern: '^/' }), 'The server folder to upload into, such as /public_html.', { required: true }),
+          removeDeletedFiles: field(bool(), 'Delete files Stacki uploaded earlier that the site no longer has.', { default: false }),
+          ...customDetails,
+        },
       }),
-      'A host Stacki has no integration for; hosting must stay none. github: the host deploys from GitHub. script: Stacki builds, then runs a script. link: Stacki sends a request to a deploy link, which each person adds in the app and which is never stored in this file.',
+      'A host Stacki has no integration for; hosting must stay none. github: the host deploys from GitHub. script: Stacki builds, then runs a script. link: Stacki sends a request to a deploy link, which each person adds in the app and which is never stored in this file. ftp: Stacki builds, then uploads the build folder; each person adds their own FTP login in the app, never in this file.',
       { default: 'none' },
     ),
     buildScript: field(identifier, 'The package.json script that builds the site, a name and never a command.', { required: true, default: 'build' }),

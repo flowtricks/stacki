@@ -5,7 +5,14 @@ import { err, ok, type AppError, type Result } from '../../shared/core/result';
 import { described, type Described } from '../../shared/properties/i18n/messageRef';
 import { readPublishConfig } from './publishConfig';
 import { ensureToolPath } from '../lib/nodeTools';
-import { deploysFromStacki, parsePublishCommitMessage, type CustomDeploy, type PublishConfig, type PublishTarget } from '../../shared/properties/publishConfig';
+import {
+  deploysFromStacki,
+  parsePublishCommitMessage,
+  type CustomDeploy,
+  type FtpServer,
+  type PublishConfig,
+  type PublishTarget,
+} from '../../shared/properties/publishConfig';
 import type { DeployLinkStore } from './deployLinkStore';
 import { findDestination, requestedDestination, type DestinationId, type PublishRequestTarget } from '../../shared/properties/publishDestinations';
 import { DESTINATION_SERVICES, readPublishDestinations, type DestinationServices } from './publishDestination';
@@ -20,6 +27,8 @@ import { PUBLISH_TEMPORARY_SEAMS, releasePublishTemporary, sweepPublishTemporari
 import { publishFilesystemFailure, runPublishGit } from './publishGitCommand';
 import { checkPublishIncoming, commitPublishSource, requirePublishMessage, type PublishRepository } from './publishCommit';
 import { translateMain } from '../lib/mainLocale';
+import { deployFtp, ftpLoginFor } from './publishFtpDeploy';
+import type { FtpLogin } from '../../shared/properties/publishDeployLink';
 
 type PublishPlan =
   { readonly kind: 'github'; readonly repository: PublishRepository } | { readonly kind: 'hosting'; readonly repository: PublishRepository | undefined };
@@ -165,11 +174,25 @@ export class DesktopPublisher {
   }
 
   private async checkReady(job: PublishJob): Promise<Result<void, Described>> {
-    if (job.config.customHosting?.deploy !== 'link') {
+    const custom = job.config.customHosting;
+    if (custom?.deploy === 'ftp') {
+      const login = await this.ftpLogin(job.root, custom);
+      return login.ok ? ok(undefined) : login;
+    }
+    if (custom?.deploy !== 'link') {
       return checkHostingReady(job.root, job.config);
     }
     const link = await this.deployLink(job.root);
     return link.ok ? ok(undefined) : link;
+  }
+
+  private async ftpLogin(root: string, server: FtpServer): Promise<Result<FtpLogin, Described>> {
+    const store = this.deployLinks.store;
+    if (store === undefined) {
+      return err(described('publish.custom.link.unavailable'));
+    }
+    const secret = await store.ftpLoginToSend(root);
+    return secret.ok ? ftpLoginFor(server, secret.value) : secret;
   }
 
   private async deployLink(root: string): Promise<Result<string, Described>> {
@@ -179,7 +202,13 @@ export class DesktopPublisher {
 
   /** The destination's own step: its provider's tool, the chosen script, or one request to the deploy link. */
   private async runDeployment(job: PublishJob, root: string): Promise<Result<unknown, Pick<AppError, 'message' | 'messageRef'>>> {
-    if (job.config.customHosting?.deploy !== 'link') {
+    const custom = job.config.customHosting;
+    if (custom?.deploy === 'ftp') {
+      // Read again at the moment of sending, like a deploy link: it may have been replaced while the build ran.
+      const login = await this.ftpLogin(job.root, custom);
+      return login.ok ? deployFtp(root, custom, login.value) : login;
+    }
+    if (custom?.deploy !== 'link') {
       return deployHosting(root, job.config, productionEnvironment(job.target)).then(ok, publishFilesystemFailure);
     }
     // Read again at the moment of sending: the repository may have been reconnected while the push ran.
@@ -319,6 +348,8 @@ function deployStep(config: PublishConfig): Described {
       return described('publish.status.step.deployScript');
     case 'link':
       return described('publish.status.step.deployLink');
+    case 'ftp':
+      return described('publish.status.step.deployFtp');
     case 'github':
     case undefined:
       return described('publish.status.step.deployingTo', { provider: config.hosting.provider });

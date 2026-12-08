@@ -556,6 +556,8 @@ const MISSING_FIELD_MESSAGES = {
   hostingProject: 'publish.settings.missing.hostingProject',
   vercelOrganization: 'publish.settings.missing.vercelOrganization',
   deployScript: 'publish.settings.missing.deployScript',
+  ftpHost: 'publish.settings.missing.ftpHost',
+  ftpPort: 'publish.settings.missing.ftpPort',
   buildScript: 'publish.settings.missing.buildScript',
 } as const satisfies Record<MissingPublishField, MessageKey>;
 

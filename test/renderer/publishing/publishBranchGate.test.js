@@ -279,10 +279,11 @@ test('every publish entry point goes through the gate and nothing else starts on
   assert.equal(source.match(/startPublish\(/g).length, 1, 'one place starts a publish');
   assert.equal(
     (source.match(/action\.publish\(/g) ?? []).length,
-    3,
-    'the gated menu path, the gated retry a Worker setup offers, and the commit-message follow-up of an already gated start',
+    4,
+    'the gated menu path, the gated retries a Worker setup and a certificate trust offer, and the commit-message follow-up of an already gated start',
   );
   assert.match(source, /run: \(\) => gate\.guard\(\(\) => void action\.publish\(target\)\)/, 'the retry after setup is gated too');
+  assert.match(source, /gate\.guard\(\(\) => void action\.publish\('hosting'\)\)/, 'the retry after trusting a certificate is gated too');
   const control = fs.readFileSync(repoPath('src/features/publishing/PublishControl.tsx'), 'utf8');
   assert.equal((control.match(/\bpublish\(target\)/g) ?? []).length, 1, 'PublishControl hands every target to the one publish callback');
 });

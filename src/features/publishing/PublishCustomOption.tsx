@@ -20,7 +20,9 @@ export function CustomHostOption({ custom, availability, busy, publish, url, has
   const translate = useTranslate();
   const format = useFormat();
   const fromGitHub = custom.deploy === 'github';
-  const sent = translate(custom.deploy === 'script' ? 'publish.custom.scriptRan' : 'publish.custom.requestSent');
+  const sent = translate(
+    custom.deploy === 'script' ? 'publish.custom.scriptRan' : custom.deploy === 'ftp' ? 'publish.custom.ftp.uploaded' : 'publish.custom.requestSent',
+  );
   const descriptions = {
     current: sent,
     pending: translate('publish.menu.hostingPending'),

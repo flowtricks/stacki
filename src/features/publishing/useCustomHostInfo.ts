@@ -9,11 +9,14 @@ export type CustomHostInfo = Extract<CustomPublishResult, { readonly kind: 'read
 
 /** What a deploy link field holds before Save. The draft is the only place the renderer ever has a link. */
 export interface LinkDraft {
+  /** The deploy link, or an FTP password. */
   readonly text: string;
+  /** An FTP login's username; unused by a deploy link. */
+  readonly username: string;
   readonly replacing: boolean;
 }
 
-export const EMPTY_LINK_DRAFT: LinkDraft = { text: '', replacing: false };
+export const EMPTY_LINK_DRAFT: LinkDraft = { text: '', username: '', replacing: false };
 
 /**
  * The project's scripts, Wrangler environments and saved deploy links, read only once a setting that needs them is

@@ -21,6 +21,7 @@ import { usePublishAvailability } from './usePublishAvailability';
 import type { SaveState } from '../../editor/saveState';
 import type { IpcResults } from '../../../shared/ipc/ipcResults';
 import { setUpWorker } from '../../features/publishing/setUpWorker';
+import { publishingCustomHost } from '../../ipc/publishCustomBridge';
 import { reportActionToast, reportErrorToast } from '../../ui/errorNotices';
 import { useTranslateDescribed } from '../../lib/i18n/useTranslate';
 import type { Translator } from '../../../shared/properties/i18n/messageRef';
@@ -85,6 +86,19 @@ function DesktopPublishSession(props: Props) {
       reportErrorToast(cleanError(failure));
     }
   }
+  // The dialog's "Trust certificate and publish": GitHub already has the files by then, so only the upload runs again.
+  async function trustSavedCertificate(fingerprint: string): Promise<void> {
+    try {
+      const result = await publishingCustomHost(projectPath, { action: 'trustCertificate', fingerprint });
+      if (result.kind === 'failed') {
+        reportErrorToast(translateDescribed(result));
+      } else {
+        gate.guard(() => void action.publish('hosting'));
+      }
+    } catch (failure: unknown) {
+      reportErrorToast(cleanError(failure));
+    }
+  }
   return (
     <div className="stacki-publish-control stacki-publish-cluster">
       {props.beforeBranch}
@@ -99,7 +113,12 @@ function DesktopPublishSession(props: Props) {
       />
       {gate.dialog}
       {(action.visible || state.kind === 'running') && (
-        <PublishStatus state={action.starting ? PREPARING_STATE : state} close={() => action.setVisible(false)} setUpWorker={setUpSavedWorker} />
+        <PublishStatus
+          state={action.starting ? PREPARING_STATE : state}
+          close={() => action.setVisible(false)}
+          setUpWorker={setUpSavedWorker}
+          trustCertificate={trustSavedCertificate}
+        />
       )}
       {action.setup?.kind === 'commit' && (
         <PublishCommitMessage

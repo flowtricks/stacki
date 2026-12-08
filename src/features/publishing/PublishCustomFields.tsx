@@ -5,6 +5,7 @@ import Dropdown from '../../ui/Dropdown';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { FieldLabel, MoreOptions, ScriptDropdown, TextField } from './publishFields';
 import { PublishDeployLinkField } from './PublishDeployLinkField';
+import { PublishFtpFields } from './PublishFtpFields';
 import { PublishedSiteField } from './PublishedSiteField';
 import { useIsInvalidPublishField } from './publishInvalidField';
 import { withDetail } from './customHosting';
@@ -25,12 +26,14 @@ const MODE_LABELS = {
   github: 'publish.custom.mode.github',
   script: 'publish.custom.mode.script',
   link: 'publish.custom.mode.link',
+  ftp: 'publish.custom.mode.ftp',
 } as const satisfies Record<CustomDeploy, MessageKey>;
 
 const MODE_HINTS = {
   github: 'publish.custom.mode.githubHint',
   script: 'publish.custom.mode.scriptHint',
   link: 'publish.custom.mode.linkHint',
+  ftp: 'publish.custom.mode.ftpHint',
 } as const satisfies Record<CustomDeploy, MessageKey>;
 
 export function PublishCustomFields(props: Props) {
@@ -50,7 +53,9 @@ export function PublishCustomFields(props: Props) {
           options={CUSTOM_DEPLOYS.map((deploy) => ({
             value: deploy,
             label: translate(MODE_LABELS[deploy]),
-            ...(deploy === 'link' && linksUnsupported ? { disabled: true, description: translate('publish.custom.link.desktopOnly') } : {}),
+            ...(deploy !== 'github' && deploy !== 'script' && linksUnsupported
+              ? { disabled: true, description: translate('publish.custom.link.desktopOnly') }
+              : {}),
           }))}
           menuClassName="publish-dropdown"
           livePreview={false}
@@ -69,6 +74,16 @@ export function PublishCustomFields(props: Props) {
       )}
       {custom.deploy === 'link' && (
         <PublishDeployLinkField state={info?.links.production} draft={props.draft} change={props.changeDraft} remove={props.removeLink} />
+      )}
+      {custom.deploy === 'ftp' && (
+        <PublishFtpFields
+          custom={custom}
+          change={setCustom}
+          state={info?.links.production}
+          draft={props.draft}
+          changeDraft={props.changeDraft}
+          remove={props.removeLink}
+        />
       )}
       <MoreOptions title={translate('publish.custom.more')}>
         <TextField
@@ -89,6 +104,10 @@ function withDeploy(custom: CustomHosting, deploy: CustomDeploy): CustomHosting 
     ...(custom.hostName === undefined ? {} : { hostName: custom.hostName }),
     ...(custom.siteUrl === undefined ? {} : { siteUrl: custom.siteUrl }),
   };
+  if (deploy === 'ftp') {
+    // FTPS first: plain FTP sends the password readable, so it is the person's own choice.
+    return custom.deploy === 'ftp' ? custom : { deploy, protocol: 'ftps', host: '', port: 21, remoteDirectory: '/', ...details };
+  }
   if (deploy !== 'script') {
     return { deploy, ...details };
   }

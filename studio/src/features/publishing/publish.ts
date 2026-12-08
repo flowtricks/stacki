@@ -123,6 +123,10 @@ export class Publisher {
         // Refused before anything is built or committed: Studio keeps no deploy links.
         throw new PublishFailure(described('publish.custom.link.studio'));
       }
+      if (target !== 'github' && config.customHosting?.deploy === 'ftp' && config.githubWorkflow?.kind !== 'pull-request') {
+        // Studio keeps no FTP logins either.
+        throw new PublishFailure(described('publish.custom.ftp.studio'));
+      }
       if (config.githubWorkflow?.kind === 'pull-request') {
         if (target === 'hosting') {
           throw new PublishFailure(described('error.publish.reviewHint'));

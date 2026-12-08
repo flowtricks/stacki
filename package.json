@@ -89,6 +89,7 @@
     "@img/sharp-wasm32": "0.35.5",
     "@lezer/highlight": "^1.2.3",
     "@lezer/javascript": "^1.5.4",
+    "basic-ftp": "^6.2.6",
     "electron-updater": "^6.8.9",
     "node-pty": "^1.1.0",
     "postcss": "^8.5.25",

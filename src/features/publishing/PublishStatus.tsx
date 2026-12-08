@@ -28,9 +28,11 @@ interface Props {
    * A host that cannot set a site up leaves it out, and the dialog then only says what is missing.
    */
   readonly setUpWorker?: (() => Promise<void>) | undefined;
+  /** Trusts the FTP certificate whose fingerprint stopped the publish, then deploys again. Desktop only. */
+  readonly trustCertificate?: ((fingerprint: string) => Promise<void>) | undefined;
 }
 
-export function PublishStatus({ state, close, note, runningNote, setUpWorker }: Props) {
+export function PublishStatus({ state, close, note, runningNote, setUpWorker, trustCertificate }: Props) {
   const translate = useTranslate();
   const translateDescribed = useTranslateDescribed();
   const [settingUp, setSettingUp] = useState(false);
@@ -42,6 +44,8 @@ export function PublishStatus({ state, close, note, runningNote, setUpWorker }: 
   // The one failure with a fix: the body says what is missing in a line, and the fix is the primary button.
   const needsSetup = publishNeedsWorkerSetup(state);
   const fix = needsSetup ? setUpWorker : undefined;
+  const fingerprint = state.kind === 'failed' ? state.messageRef?.params?.['fingerprint'] : undefined;
+  const trust = typeof fingerprint === 'string' && trustCertificate !== undefined ? () => trustCertificate(fingerprint) : undefined;
   return (
     <Popup className="modal publish-status" label={title} onClose={close} dismissible={!busy && !settingUp}>
       {({ close: dismiss }) => (
@@ -92,6 +96,23 @@ export function PublishStatus({ state, close, note, runningNote, setUpWorker }: 
                     void fix().finally(() => setSettingUp(false));
                   }}
                 />
+              </>
+            ) : trust !== undefined ? (
+              <>
+                <button type="button" onClick={dismiss} disabled={settingUp}>
+                  {translate('ui.close')}
+                </button>
+                <button
+                  type="button"
+                  className="primary"
+                  disabled={settingUp}
+                  onClick={() => {
+                    setSettingUp(true);
+                    void trust().finally(() => setSettingUp(false));
+                  }}
+                >
+                  {translate('publish.custom.ftp.trust')}
+                </button>
               </>
             ) : (
               <button className="primary" onClick={dismiss}>
@@ -145,6 +166,8 @@ function doneTitle(state: Extract<DesktopPublishState, { kind: 'done' }>): Messa
       return 'publish.status.title.scriptDone';
     case 'link':
       return 'publish.status.title.requestSent';
+    // Unlike a script or a request, a finished FTP upload is the site itself.
+    case 'ftp':
     case undefined:
       return added ? 'publish.status.title.destinationDone' : 'publish.status.title.done';
   }
@@ -168,6 +191,7 @@ function hostingResult(state: Extract<DesktopPublishState, { kind: 'done' | 'fai
     case 'link':
       return 'publish.status.requestAccepted';
     case 'github':
+    case 'ftp':
     case undefined:
       return state.destination === undefined ? 'publish.status.hostingDone' : 'publish.status.destinationDone';
   }

@@ -1,7 +1,7 @@
 // The parts of saving the publish settings that concern secrets and destination safety: what is refused before
 // anything is written, and keeping each destination's deploy link on this computer.
 import { publishingCustomHost } from '../../ipc/publishCustomBridge';
-import { parseDeployLink, PRODUCTION_LINK, type DeployLinkDestination } from '../../../shared/properties/publishDeployLink';
+import { ftpLoginLink, parseDeployLink, parseDeploySecret, PRODUCTION_LINK, type DeployLinkDestination } from '../../../shared/properties/publishDeployLink';
 import { parsePublishDestinations, otherDestinations, type Destination, type DestinationId } from '../../../shared/properties/publishDestinations';
 import { destinationConflict } from '../../../shared/properties/publishDestinationConflicts';
 import type { PublishConfig } from '../../../shared/properties/publishConfig';
@@ -24,10 +24,21 @@ function typedLinks(config: PublishConfig, settings: DestinationSettings, drafts
     ...(config.customHosting?.deploy === 'link' ? [PRODUCTION_LINK] : []),
     ...(settings.access === 'supported' ? settings.destinations.filter(usesLink).map((destination) => destination.id) : []),
   ];
-  return using.flatMap((destination) => {
+  const typed = using.flatMap((destination) => {
     const text = linkDraft(drafts, destination).text.trim();
     return text === '' ? [] : [[destination, text] as const];
   });
+  return [...typed, ...typedFtpLogin(config, drafts)];
+}
+
+/** Production's FTP login, kept in the same slot as a deploy link, for the server the settings name. */
+function typedFtpLogin(config: PublishConfig, drafts: LinkDrafts): readonly (readonly [DeployLinkDestination, string])[] {
+  const custom = config.customHosting;
+  const draft = linkDraft(drafts, PRODUCTION_LINK);
+  if (custom?.deploy !== 'ftp' || draft.username.trim() === '') {
+    return [];
+  }
+  return [[PRODUCTION_LINK, ftpLoginLink(custom, draft.username.trim(), draft.text)]];
 }
 
 function usesLink(destination: Destination): boolean {
@@ -51,7 +62,11 @@ export function settingsRefusal(config: PublishConfig, settings: DestinationSett
       }
     }
   }
-  const links = typedLinks(config, settings, drafts).map(([, link]) => parseDeployLink(link));
+  // A deploy link field takes only an https link; the FTP login is composed here, never typed as one.
+  const ftp = config.customHosting?.deploy === 'ftp';
+  const links = typedLinks(config, settings, drafts).map(([destination, link]) =>
+    ftp && destination === PRODUCTION_LINK ? parseDeploySecret(link) : parseDeployLink(link),
+  );
   const invalid = links.find((link) => !link.ok);
   if (invalid !== undefined && !invalid.ok) {
     return { problem: invalid.error };

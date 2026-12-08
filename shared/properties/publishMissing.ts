@@ -8,7 +8,7 @@ import type { PublishConfig } from './publishConfig';
 import type { Destination } from './publishDestinations';
 
 /** The empty fields a person can fill, in the order the form shows them. */
-export type MissingPublishField = 'cloudflareAccount' | 'hostingProject' | 'vercelOrganization' | 'deployScript' | 'buildScript';
+export type MissingPublishField = 'cloudflareAccount' | 'hostingProject' | 'vercelOrganization' | 'deployScript' | 'ftpHost' | 'ftpPort' | 'buildScript';
 export interface MissingPublishError {
   readonly field: MissingPublishField;
 }
@@ -21,6 +21,14 @@ export function findMissingPublishField(config: Pick<PublishConfig, 'hosting' | 
     case 'none':
       if (config.customHosting?.deploy === 'script' && config.customHosting.script.trim() === '') {
         return err({ field: 'deployScript' });
+      }
+      if (config.customHosting?.deploy === 'ftp') {
+        if (config.customHosting.host.trim() === '') {
+          return err({ field: 'ftpHost' });
+        }
+        if (!Number.isSafeInteger(config.customHosting.port) || config.customHosting.port < 1 || config.customHosting.port > 65_535) {
+          return err({ field: 'ftpPort' });
+        }
       }
       break;
     case 'cloudflare':
@@ -85,6 +93,8 @@ export function findMissingDestinationField(destination: Pick<Destination, 'targ
       }
       const { field } = hosting.error;
       assert(field !== 'deployScript', 'A provider hosting has no deploy script');
+      assert(field !== 'ftpHost', 'A provider hosting has no FTP server');
+      assert(field !== 'ftpPort', 'A provider hosting has no FTP port');
       assert(field !== 'buildScript', 'The build script given is not empty');
       return err({ field });
     }
