@@ -4,7 +4,9 @@
 // folders with the project's winning, and nothing that is not a valid candidate. The
 // `/` menu's skill list keeps each agent's copy of a name, stops at `skillListMax`,
 // never follows a link out of the project or home folder, and reads only a SKILL.md's
-// header however large the file is.
+// header however large the file is. Every agent has skill places (a missing one does not
+// compile), a folder several agents share is read once for all of them, and a display path
+// names exactly the place it sits in.
 // Methodology: a temporary project and home folder with fixture files and
 // SKILL.md files, a fake file lister for ranking and bounds, the real walk for
 // the outside-git case, and every result run back through the candidate parser.
@@ -15,7 +17,17 @@ import * as path from 'node:path';
 import { test } from 'node:test';
 import { MentionIndex, isMentionableFile, matchScore, parseFrontmatter, rankFiles, readSkills, walkProject } from '#dist/electron/handlers/ai/mentionIndex.js';
 import { AI_LIMITS } from '#dist/shared/properties/ai/aiLimits.js';
+import { AGENT_IDS } from '#dist/shared/properties/ai/agentIds.js';
+import { SKILL_FOLDERS } from '#dist/shared/properties/instructions.js';
 import { parseMentionCandidates } from '#dist/shared/properties/ai/mentions.js';
+import {
+  AGENT_SKILL_FOLDERS,
+  SKILL_INVOCATION,
+  SKILL_PLACES,
+  projectSkillFolderOf,
+  skillAgentsOf,
+  skillPlacesOf,
+} from '#dist/shared/properties/ai/skillPlaces.js';
 
 function write(root: string, relative: string, text = 'x'): void {
   const file = path.join(root, ...relative.split('/'));
@@ -195,8 +207,14 @@ test('skills for the / menu: each agent keeps its own of a name, the @ picker fo
   write(root, '.codex/skills/codex-project/SKILL.md', '---\nname: codex-project\n---\n');
   const skills = readSkills(root, home);
   assert.deepEqual(
-    skills.map((skill) => `${skill.agent}:${skill.source}:${skill.name}`),
-    ['claude:project:lumos-audit', 'codex:project:codex-project', 'claude:user:shared', 'codex:user:shared', 'codex:user:agents-skill'],
+    skills.map((skill) => `${skill.agents.join('+')}:${skill.source}:${skill.name}`),
+    [
+      'claude+opencode:project:lumos-audit',
+      'codex:project:codex-project',
+      'claude+opencode:user:shared',
+      'codex:user:shared',
+      'codex+gemini+opencode:user:agents-skill',
+    ],
   );
   const index = new MentionIndex({ home: () => home, now: () => 1, listFiles: async () => [] });
   const list = await index.search(root, '', ['skill']);
@@ -213,6 +231,67 @@ test('skills for the / menu: each agent keeps its own of a name, the @ picker fo
   assert.equal(bounded.length, AI_LIMITS.skillListMax, 'the / list stops at its bound');
   assert.deepEqual(parseMentionCandidates(bounded), bounded, 'and the reply parser accepts a full list');
   assert.throws(() => parseMentionCandidates([...bounded, ...bounded]), /candidates/, 'a longer reply is refused at the boundary');
+});
+
+test('skill places: every agent has a project folder, a shared folder is one place for all its agents, and a path names its place exactly', () => {
+  for (const agent of AGENT_IDS) {
+    const folder = projectSkillFolderOf(agent);
+    assert.ok(folder.length > 0, `${agent} has a project skill folder`);
+    assert.ok(skillAgentsOf(`${folder}/x/SKILL.md`).includes(agent), `${agent}'s suggested folder is one it reads`);
+    assert.ok(
+      SKILL_PLACES.some((place) => place.agents.includes(agent)),
+      `${agent} reads some place`,
+    );
+    assert.ok(SKILL_INVOCATION[agent] === 'slash' || SKILL_INVOCATION[agent] === 'words', `${agent} says how a skill is invoked`);
+  }
+  for (const place of SKILL_PLACES.filter((candidate) => candidate.base === 'project')) {
+    assert.ok(SKILL_FOLDERS.includes(place.folder), `the Instructions panel knows ${place.folder}`);
+  }
+  const keys = SKILL_PLACES.map((place) => `${place.base}:${place.folder}`);
+  assert.equal(new Set(keys).size, keys.length, 'each folder is one place');
+  assert.deepEqual(SKILL_PLACES.find((place) => place.base === 'project' && place.folder === '.agents/skills')?.agents, [
+    'codex',
+    'gemini',
+    'antigravity',
+    'opencode',
+  ]);
+  assert.deepEqual(skillAgentsOf('~/.gemini/skills/x/SKILL.md'), ['gemini', 'antigravity']);
+  assert.deepEqual(skillAgentsOf('~/.gemini/config/skills/x/SKILL.md'), ['antigravity'], 'a deeper place is not claimed by its parent');
+  assert.deepEqual(skillAgentsOf('.claude/skills/x/y/SKILL.md'), [], 'a skill sits directly inside its place');
+  assert.deepEqual(skillAgentsOf('docs/x/SKILL.md'), []);
+  // @ts-expect-error: every agent must name its skill folders, so an agent without them does not compile.
+  const missingAgent: Parameters<typeof skillPlacesOf>[0] = { claude: AGENT_SKILL_FOLDERS.claude };
+  // @ts-expect-error: an agent names at least one project folder, the one the `/` menu suggests.
+  const noProjectFolder: Parameters<typeof skillPlacesOf>[0] = { ...AGENT_SKILL_FOLDERS, opencode: { project: [], home: [] } };
+  assert.ok(missingAgent !== undefined);
+  assert.ok(noProjectFolder !== undefined);
+  assert.throws(
+    () => skillPlacesOf({ ...AGENT_SKILL_FOLDERS, gemini: { project: ['.gemini/skills/'], home: [] } }),
+    /Assertion failed: skillPlacesOf: no trailing slash/,
+  );
+});
+
+test('skills in a shared folder are read once for every agent that reads it; an agent already holding the name skips it', () => {
+  const { root, home } = fixture();
+  write(root, '.claude/skills/dup/SKILL.md', '---\nname: dup\n---\n');
+  write(root, '.agents/skills/dup/SKILL.md', '---\nname: dup\n---\n');
+  write(root, '.agents/skills/team/SKILL.md', '---\nname: team\n---\n');
+  write(root, '.opencode/skills/dup/SKILL.md', '---\nname: dup\n---\n');
+  write(root, '.opencode/skills/own/SKILL.md', '---\nname: own\n---\n');
+  write(root, '.gemini/skills/team/SKILL.md', '---\nname: team\n---\n');
+  write(home, '.gemini/antigravity/skills/legacy/SKILL.md', '---\nname: legacy\n---\n');
+  const skills = readSkills(root, home);
+  assert.deepEqual(
+    skills.map((skill) => `${skill.path}=${skill.agents.join('+')}`),
+    [
+      '.claude/skills/dup/SKILL.md=claude+opencode',
+      '.agents/skills/dup/SKILL.md=codex+gemini+antigravity+opencode',
+      '.agents/skills/team/SKILL.md=codex+gemini+antigravity+opencode',
+      '.opencode/skills/own/SKILL.md=opencode',
+      '~/.gemini/antigravity/skills/legacy/SKILL.md=antigravity',
+    ],
+    'a shared folder lists each skill once; OpenCode’s and Gemini’s own copies of names they already hold are skipped',
+  );
 });
 
 test('skills: a linked folder is read inside its base and skipped when it leads out; an oversize file is read only for its header', () => {

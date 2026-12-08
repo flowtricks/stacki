@@ -83,8 +83,9 @@ import { useMentionRows, type MentionSearch } from '../mentions/useMentionRows';
 import '../mentions/mentions.css';
 import { SlashMenu } from './SlashMenu';
 import { joinAtCaret, splitAtCaret } from './caretSegments';
-import { skillsForAgent, slashQueryOf, slashRowName, slashRows, type SlashRow } from './slashRows';
+import { skillsForAgent, slashQueryOf, slashRowName, slashRows, type SlashRow, type SlashSkill } from './slashRows';
 import { useSlashSkills } from './useSlashSkills';
+import { SKILL_INVOCATION } from '../../../../shared/properties/ai/skillPlaces';
 
 /** Which send key was pressed: plain Enter, or Enter with Cmd or Ctrl (queue). */
 export type SendKey = 'send' | 'queue';
@@ -407,16 +408,33 @@ export function ComposerInput(props: ComposerInputProps) {
     }
     setHighlight(undefined);
   };
-  // A skill completes as its name, like a command; the agent reads `/name` as the skill.
+  // A skill completes as `/name` where the agent runs a skill by its slash name or advertised it as a command. Gemini
+  // and OpenCode load skills through their own tools instead (`SKILL_INVOCATION`), so there the skill becomes a skill
+  // chip: the agent is asked in words to use it and given its SKILL.md (promptBlocks.ts), as an `@` pick is.
+  const chooseSkill = (skill: SlashSkill): void => {
+    const view = viewRef.current;
+    const chip: MentionChip = { kind: 'skill', name: skill.name, source: skill.source, path: skill.path };
+    const spec = view === undefined ? undefined : editor.insertChip(view.state, chip, { from: 0, to: view.state.doc.length });
+    if (view !== undefined && spec !== undefined) {
+      view.dispatch(spec);
+    }
+    setHighlight(undefined);
+  };
   const chooseSlashRow = (row: SlashRow): void => {
     switch (row.kind) {
       case 'builtin':
       case 'command':
         chooseCommand(row.command);
         return;
-      case 'skill':
-        chooseCommand({ name: slashRowName(row), description: row.skill.description, hint: undefined });
+      case 'skill': {
+        const bySlash = SKILL_INVOCATION[props.agent] === 'slash' || props.commands.some((command) => command.name === row.skill.name);
+        if (bySlash) {
+          chooseCommand({ name: slashRowName(row), description: row.skill.description, hint: undefined });
+        } else {
+          chooseSkill(row.skill);
+        }
         return;
+      }
       default: {
         const exhaustive: never = row;
         return exhaustive;

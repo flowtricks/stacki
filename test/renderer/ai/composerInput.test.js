@@ -491,6 +491,63 @@ test('the / menu draws placeholder rows until the skills first arrive, then keep
   assert.match(document.querySelector('.ai-commands .ui-empty-state').textContent, /couldn’t be read/);
 });
 
+// Issue #142: OpenCode, Gemini and Antigravity had no skill places, so an unmatched `/query` crashed the panel.
+test('the / menu for OpenCode, Gemini and Antigravity: each lists the skills of its own places, and nothing matching shows its own folder', async () => {
+  const expected = {
+    opencode: { names: ['/agents-only', '/lumos-audit-props', '/lumos-import-figma', '/shipstudio-team'], folder: '.opencode/skills' },
+    gemini: { names: ['/agents-only'], folder: '.agents/skills' },
+    antigravity: { names: ['/agents-only'], folder: '.agents/skills' },
+  };
+  for (const [agent, { names, folder }] of Object.entries(expected)) {
+    const listed = await mount({ agent, search: skillSearch });
+    await typeText(listed, '/');
+    assert.deepEqual(slashNames(), names, `${agent} sees the skills of the places it reads`);
+    const empty = await mount({ agent, search: skillSearch });
+    await typeText(empty, '/impe');
+    const card = document.querySelector('.ai-commands .ui-empty-state');
+    assert.ok(card, `${agent}: the empty-state card, not a crash`);
+    assert.ok(card.textContent.includes(folder), `${agent}: the card names ${folder}`);
+  }
+});
+
+test('a skill picked from the / menu is `/name` where the agent runs skills by slash name, and a skill chip where it does not', async () => {
+  const antigravity = await mount({ agent: 'antigravity', search: skillSearch });
+  await typeText(antigravity, '/agents');
+  await act(async () => void press(antigravity.view, 'Enter'));
+  assert.deepEqual(antigravity.segments, [text('/agents-only ')], 'Antigravity makes each skill a slash command');
+
+  const gemini = await mount({ agent: 'gemini', search: skillSearch });
+  await typeText(gemini, '/agents');
+  await act(async () => void press(gemini.view, 'Enter'));
+  assert.deepEqual(gemini.segments[0], chip({ kind: 'skill', name: 'agents-only', source: 'project', path: '.agents/skills/agents-only/SKILL.md' }));
+  assert.deepEqual(gemini.sent, [], 'choosing a skill did not send');
+
+  const advertised = await mount({ agent: 'opencode', commands: [{ name: 'agents-only', description: 'Advertised' }], search: skillSearch });
+  await typeText(advertised, '/agents');
+  await act(async () => void press(advertised.view, 'Enter'));
+  assert.deepEqual(advertised.segments, [text('/agents-only ')], 'a skill the agent advertised as a command runs by its name');
+});
+
+test('the / menu lists a skill once when two of the agent’s places hold one of its name', () => {
+  const skills = input.skillsForAgent(
+    [
+      { name: 'dup', description: 'Claude folder', source: 'project', path: '.claude/skills/dup/SKILL.md' },
+      { name: 'dup', description: 'Shared folder', source: 'project', path: '.agents/skills/dup/SKILL.md' },
+    ],
+    'opencode',
+  );
+  assert.deepEqual(
+    skills.map((skill) => skill.description),
+    ['Claude folder'],
+    'the first in the list wins',
+  );
+  assert.deepEqual(
+    input.skillsForAgent(skills, 'gemini').map((skill) => skill.name),
+    [],
+    'Gemini does not read .claude/skills',
+  );
+});
+
 test('slash rows: exact before prefix before contains, a skill hides an agent command of its name, a Stacki command hides both, and the list is bounded', () => {
   const skills = input.skillsForAgent(
     [

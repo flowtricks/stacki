@@ -151,8 +151,17 @@ export const RULE_FOLDERS: readonly string[] = [
 /** Where the panel creates a new rule file or folder when the project has no rule folder yet. */
 export const DEFAULT_RULE_FOLDER = '.claude/rules';
 
-/** Folders that hold skills, one folder per skill; the panel creates new ones in the first. */
-export const SKILL_FOLDERS: readonly string[] = ['.claude/skills', '.agents/skills', '.codex/skills', '.cursor/skills', '.gemini/skills', '.github/skills'];
+/** Folders that hold skills, one folder per skill; the panel creates new ones in the first. Holds every agent's project folder (`AGENT_SKILL_FOLDERS`, shared/properties/ai/skillPlaces.ts). */
+export const SKILL_FOLDERS: readonly string[] = [
+  '.claude/skills',
+  '.agents/skills',
+  '.codex/skills',
+  '.cursor/skills',
+  '.gemini/skills',
+  '.github/skills',
+  '.opencode/skills',
+  '.agent/skills',
+];
 
 /** Whether a file name is one the panel lists: Markdown, or Cursor's `.mdc` rules. */
 export function isInstructionFileName(name: string, folder: string): boolean {

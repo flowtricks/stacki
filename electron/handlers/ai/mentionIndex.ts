@@ -70,7 +70,8 @@ interface SkillRecord {
   readonly description: string;
   readonly source: SkillSource;
   readonly path: string;
-  readonly agent: AgentId;
+  /** Every agent that reads the skill's folder: a shared folder such as `.agents/skills` has several. */
+  readonly agents: readonly AgentId[];
 }
 
 interface Scan {
@@ -266,9 +267,11 @@ export function walkProject(root: string): readonly string[] {
 // ---------------------------------------------------------------------------
 
 /**
- * Every skill the person's agents can use here, one per agent and name, the project's first: an agent's
- * project skill hides its personal skill of the same name, as the agent itself does. Two agents may
- * each have a skill of one name; `oneSkillPerName` folds them for the `@` picker.
+ * Every skill the person's agents can use here, the project's first: an agent's project skill hides its
+ * personal skill of the same name, as the agent itself does. A folder several agents share is read once,
+ * and each of its skills is kept when at least one of those agents has no skill of that name yet, so one
+ * folder never lists a skill twice. Two agents may each have a skill of one name; `oneSkillPerName` folds
+ * them for the `@` picker, and the `/` menu keeps the first per name for the active agent.
  */
 export function readSkills(root: string, home: string): readonly SkillRecord[] {
   assert(path.isAbsolute(root), 'readSkills: the project root is absolute');
@@ -281,12 +284,16 @@ export function readSkills(root: string, home: string): readonly SkillRecord[] {
     for (const folder of skillFolders(directory)) {
       const file = path.join(directory, folder, 'SKILL.md');
       const skill = isInside(file, base)
-        ? readSkill(file, { folder, source: place.source, agent: place.agent, display: `${skillPlacePrefix(place)}/${folder}/SKILL.md` })
+        ? readSkill(file, { folder, source: place.source, agents: place.agents, display: `${skillPlacePrefix(place)}/${folder}/SKILL.md` })
         : undefined;
-      const key = `${place.agent}:${skill?.name ?? ''}`;
-      if (skill !== undefined && !taken.has(key) && skills.length < AI_LIMITS.mentionSkillsMax) {
-        taken.add(key);
-        skills.push(skill);
+      if (skill !== undefined && skills.length < AI_LIMITS.mentionSkillsMax) {
+        const keys = place.agents.map((agent) => `${agent}:${skill.name}`);
+        if (keys.some((key) => !taken.has(key))) {
+          for (const key of keys) {
+            taken.add(key);
+          }
+          skills.push(skill);
+        }
       }
     }
   }
@@ -344,7 +351,7 @@ function skillFolders(directory: string): readonly string[] {
 
 function readSkill(
   file: string,
-  place: { readonly folder: string; readonly source: SkillSource; readonly agent: AgentId; readonly display: string },
+  place: { readonly folder: string; readonly source: SkillSource; readonly agents: readonly AgentId[]; readonly display: string },
 ): SkillRecord | undefined {
   let header: string;
   try {
@@ -365,7 +372,7 @@ function readSkill(
     return undefined;
   }
   const description = (front.get('description') ?? '').slice(0, AI_LIMITS.mentionSkillDescriptionCharsMax);
-  return { name, description, source: place.source, path: place.display, agent: place.agent };
+  return { name, description, source: place.source, path: place.display, agents: place.agents };
 }
 
 /**

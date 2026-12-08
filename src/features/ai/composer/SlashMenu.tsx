@@ -7,7 +7,7 @@
 import { useEffect, useRef } from 'react';
 import { assert } from '../../../../shared/core/assert';
 import type { AgentId } from '../../../../shared/properties/ai/agentIds';
-import { SKILL_PLACES, skillPlacePrefix } from '../../../../shared/properties/ai/skillPlaces';
+import { projectSkillFolderOf } from '../../../../shared/properties/ai/skillPlaces';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
 import { EmptyState } from '../../../ui/EmptyState';
 import { SkillIcon, SparkleIcon, TerminalIcon } from '../../../ui/Icons';
@@ -49,7 +49,7 @@ export function SlashMenu(props: SlashMenuProps) {
           description={
             props.skills.kind === 'failed'
               ? translate('ai.composer.slash.failed')
-              : translate('ai.composer.slash.noneHint', { folder: skillFolderOf(props.agent) })
+              : translate('ai.composer.slash.noneHint', { folder: projectSkillFolderOf(props.agent) })
           }
         />
       </div>
@@ -129,11 +129,4 @@ function rowDescription(row: SlashRow): string {
       return exhaustive;
     }
   }
-}
-
-/** Where the agent's project skills live, for the empty state's hint. */
-function skillFolderOf(agent: AgentId): string {
-  const place = SKILL_PLACES.find((candidate) => candidate.agent === agent && candidate.base === 'project');
-  assert(place !== undefined, 'skillFolderOf: every agent has a project skill folder');
-  return skillPlacePrefix(place);
 }
