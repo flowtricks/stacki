@@ -197,3 +197,25 @@ test('removing a key that is not there changes nothing; strings are escaped in t
     'no-restricted-globals': ['error', { name: "it's", message: 'say "no"' }],
   });
 });
+
+test('removing a property followed by a long run of block comments and more code is fast and keeps the code', () => {
+  // The hostile line from CodeQL alert 202 (js/redos): a property, then `/**/` thousands of times, then another property.
+  // The regular expression this replaced backtracked exponentially on it (seconds at 26 comments); the scan is linear, so
+  // the test finishing at all is the check, and the second property must survive the edit.
+  const comments = '/**/'.repeat(20_000);
+  const hostile = `{\n  "rules": {\n    "eqeqeq": "warn", ${comments} "no-alert": "error"\n  }\n}\n`;
+  const removed = edited(hostile, 'jsonc', '.oxlintrc.json', [], [{ path: ['rules', 'eqeqeq'], remove: true }]);
+  assert.equal(removed, `{\n  "rules": {\n ${comments} "no-alert": "error"\n  }\n}\n`);
+  assert.deepEqual(readOxlintLiteral(removed, 'jsonc', '.oxlintrc.json'), { kind: 'data', value: { rules: { 'no-alert': 'error' } } });
+  // Comments complete on the line, a line comment last, still go with the property; one left open does not.
+  const tail = `{\n  "rules": {\n    "eqeqeq": "warn", ${comments} /* why */ // strict\n    "no-alert": "error"\n  }\n}\n`;
+  assert.equal(
+    edited(tail, 'jsonc', '.oxlintrc.json', [], [{ path: ['rules', 'eqeqeq'], remove: true }]),
+    '{\n  "rules": {\n    "no-alert": "error"\n  }\n}\n',
+  );
+  const open = '{\n  "rules": {\n    "eqeqeq": "warn", /**/ /* runs on\n    */ "no-alert": "error"\n  }\n}\n';
+  assert.equal(
+    edited(open, 'jsonc', '.oxlintrc.json', [], [{ path: ['rules', 'eqeqeq'], remove: true }]),
+    '{\n  "rules": {\n /**/ /* runs on\n    */ "no-alert": "error"\n  }\n}\n',
+  );
+});

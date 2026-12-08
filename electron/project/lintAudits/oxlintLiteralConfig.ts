@@ -407,6 +407,31 @@ function nextSignificant(text: string, from: number): number {
   return at;
 }
 
+// Whether a line's rest holds only whitespace and comments complete on it: block comments, then at most one line
+// comment. A scan, not a regular expression: the pattern it replaced could split a run like `/**//**/` into comments in
+// exponentially many ways, so a line of them followed by code froze the main process (CodeQL js/redos).
+// Each pass moves past at least one character, so the walk ends within the line.
+function isOnlyComments(line: string): boolean {
+  let at = 0;
+  while (at < line.length) {
+    const char = line.charAt(at);
+    if (/\s/.test(char)) {
+      at += 1;
+    } else if (line.startsWith('//', at)) {
+      return true;
+    } else if (line.startsWith('/*', at)) {
+      const end = line.indexOf('*/', at + 2);
+      if (end < 0) {
+        return false; // The comment runs on past this line, so it is not this property's alone.
+      }
+      at = end + 2;
+    } else {
+      return false;
+    }
+  }
+  return true;
+}
+
 const IDENTIFIER = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 
 function keyText(key: string, style: Style): string {
@@ -523,7 +548,7 @@ function removeProperty(source: ts.SourceFile, object: ts.ObjectLiteralExpressio
     const lineEnd = text.indexOf('\n', afterComma);
     const restOfLine = lineEnd < 0 ? text.slice(afterComma) : text.slice(afterComma, lineEnd);
     // Only comments (complete on this line) after it: they were about this property and go with it.
-    const onlyComments = /^(\s*\/\*.*?\*\/)*\s*(\/\/.*)?$/.test(restOfLine);
+    const onlyComments = isOnlyComments(restOfLine);
     const end = onlyComments ? (lineEnd < 0 ? text.length : lineEnd + 1) : afterComma;
     let result = `${text.slice(0, lineStart)}${text.slice(end)}`;
     const previous = properties[index - 1];
