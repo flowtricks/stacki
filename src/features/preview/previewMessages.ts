@@ -15,6 +15,7 @@ import { ENGLISH_TRANSLATE } from '../../../shared/properties/i18n/englishTransl
 import type { Translator } from '../../lib/i18n/localeContext';
 import { GUIDE_LIMITS, parseGuideVariableName, type GuideMetrics } from './guideModel';
 import { parseCanvasDragMessage, type CanvasDragMessage } from './canvasDragMessages';
+import { isWrapShortcut, type WrapShortcut } from '../../editor/wrapShortcuts';
 
 export type PreviewMessage =
   | {
@@ -153,6 +154,8 @@ export type ShortcutMessage =
   | { readonly name: 'panel'; readonly code: string }
   | { readonly name: 'arrow'; readonly key: string }
   | { readonly name: 'key'; readonly key: string; readonly meta: boolean }
+  /** A wrap chord, ⌘⌥G or ⌘⌥A (src/editor/wrapShortcuts.ts), which the app replays as the platform's own press. */
+  | { readonly name: 'wrap'; readonly shortcut: WrapShortcut }
   /** A key in the app command range (shared/properties/appShortcuts.ts), which runs an app's command. */
   | { readonly name: 'appCommand'; readonly shortcut: AppReservedShortcut };
 
@@ -192,6 +195,10 @@ export function parseShortcutMessage(input: unknown): ShortcutMessage | undefine
         return { name: 'arrow', key: shortcutKey(value['key']) };
       case 'key':
         return { name: 'key', key: shortcutKey(value['key']), meta: value['meta'] === true };
+      case 'wrap': {
+        const shortcut = shortcutKey(value['shortcut']);
+        return isWrapShortcut(shortcut) ? { name: 'wrap', shortcut } : undefined;
+      }
       case 'appCommand': {
         const shortcut = shortcutKey(value['shortcut']);
         return isReservedShortcut(shortcut) ? { name: 'appCommand', shortcut } : undefined;

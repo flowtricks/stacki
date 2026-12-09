@@ -249,6 +249,21 @@ function forwardShortcut(event: KeyboardEvent): void {
     return;
   }
 
+  // ⌘⌥G and ⌘⌥A wrap the selection in a div and an <a> (src/editor/wrapShortcuts.ts WRAP_SHORTCUTS, held to this
+  // list by test/electron/preload/frameDesign.test.js; the preload imports nothing). Matched on the physical key:
+  // Option turns G into "©" and A into "å". A field, handled above, keeps them to type.
+  const wrapCodes = 'KeyG KeyA';
+  if (mod && event.altKey && !event.shiftKey && wrapCodes.split(' ').includes(event.code)) {
+    event.preventDefault();
+    try {
+      // i18n-ignore: a keyboard chord's canonical text; key names are not translated.
+      window.parent.postMessage({ type: 'avb:shortcut', name: 'wrap', shortcut: `Mod+Alt+${event.code.slice('Key'.length)}` }, '*');
+    } catch {
+      /* ignore */
+    }
+    return;
+  }
+
   // Editing the selected node from the canvas. Undo, copy and paste
   // already survive an iframe-focused canvas because they're native
   // menu accelerators, which fire whatever holds focus; delete and

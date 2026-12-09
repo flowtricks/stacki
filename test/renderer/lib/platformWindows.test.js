@@ -126,6 +126,8 @@ test('shortcut labels match the host operating system', () => {
   assert.equal(shortcutLabel('A', 'primary-shift', 'win32'), 'Ctrl+Shift+A');
   assert.equal(shortcutLabel('J', 'primary', 'darwin'), '⌘J');
   assert.equal(shortcutLabel('A', 'primary-shift', 'darwin'), '⌘⇧A');
+  assert.equal(shortcutLabel('G', 'primary-alt', 'win32'), 'Ctrl+Alt+G');
+  assert.equal(shortcutLabel('G', 'primary-alt', 'darwin'), '⌘⌥G');
 });
 
 test('a missing native terminal binding does not prevent app startup', async () => {

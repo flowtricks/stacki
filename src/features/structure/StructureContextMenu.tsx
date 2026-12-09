@@ -6,6 +6,7 @@ import Popup from '../../ui/Popup';
 import { ChevronRightIcon } from '../../ui/Icons';
 import { currentDesktopPlatform, shortcutLabel } from '../../lib/shortcutLabel';
 import { useShortcutTip } from '../../ui/shortcutTip';
+import { wrapShortcutLabel } from '../../editor/wrapShortcuts';
 
 export type ContextAction =
   'defaults' | 'open' | 'canvas' | 'add-to-chat' | 'unlink' | 'cut' | 'copy' | 'paste' | 'duplicate' | 'delete' | 'div' | 'a' | 'convert-div' | 'convert-span';
@@ -157,10 +158,12 @@ function MenuItem({
 
 function WrapMenu(props: MenuProps) {
   const translate = useTranslate();
+  // ⌘⌥G and ⌘⌥A, the keys that do the same from the canvas or the Navigator (src/editor/wrapShortcuts.ts).
+  const platform = currentDesktopPlatform();
   return (
     <Submenu label={translate('structure.menu.wrapIn')} disabled={!props.canWrapBox && !props.canWrapLink}>
-      <MenuItem label="div" disabled={!props.canWrapBox} onSelect={() => props.onAction('div')} />
-      <MenuItem label="<a>" disabled={!props.canWrapLink} onSelect={() => props.onAction('a')} />
+      <MenuItem label="div" shortcut={wrapShortcutLabel('div', platform)} disabled={!props.canWrapBox} onSelect={() => props.onAction('div')} />
+      <MenuItem label="<a>" shortcut={wrapShortcutLabel('a', platform)} disabled={!props.canWrapLink} onSelect={() => props.onAction('a')} />
     </Submenu>
   );
 }

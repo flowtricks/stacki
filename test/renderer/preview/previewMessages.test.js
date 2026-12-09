@@ -204,6 +204,16 @@ test('forwarded shortcuts parse each variant and ignore every other or malformed
   }
 });
 
+test('a forwarded wrap chord parses only as one of the two wrap chords', () => {
+  const wrap = (fields) => parseShortcutMessage({ type: 'avb:shortcut', name: 'wrap', ...fields });
+  assert.deepEqual(wrap({ shortcut: 'Mod+Alt+G' }), { name: 'wrap', shortcut: 'Mod+Alt+G' });
+  assert.deepEqual(wrap({ shortcut: 'Mod+Alt+A', extra: true }), { name: 'wrap', shortcut: 'Mod+Alt+A' });
+  // A page posts to the same window, so any other chord, type or size is ignored rather than replayed.
+  for (const shortcut of [undefined, 7, '', 'Mod+Alt+Z', 'Mod+G', 'Alt+G', 'Mod+Alt+Shift+G', 'toString', 'G'.repeat(33)]) {
+    assert.equal(wrap(shortcut === undefined ? {} : { shortcut }), undefined, String(shortcut));
+  }
+});
+
 test('guide measurements parse, absent values stay absent, and bounds hold', () => {
   const guide = {
     type: 'avb:guide',

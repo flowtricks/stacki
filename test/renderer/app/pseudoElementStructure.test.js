@@ -1,19 +1,19 @@
 // Goal: a ::before or ::after is drawn by CSS, so while one is the selection the
 // structural actions change nothing: Delete, Backspace, Cut, ⌘C, Copy, ⌘D,
-// Duplicate, Wrap and ⌘⇧A (make a component) leave the element it belongs to and
-// its rule alone, and a later ⌘V has no clone of the element to paste.
+// Duplicate, Wrap, ⌘⌥G / ⌘⌥A (wrap) and ⌘⇧A (make a component) leave the element
+// it belongs to and its rule alone, and a later ⌘V has no clone of the element to paste.
 // Its row selects the element, with a pick naming the layer, so the selected id
 // alone would act on the element. A blocked key is left to the browser. Keys in a
 // text field stay the field's, selected text still copies natively, and an element
-// with no pseudo-element picked still deletes, copies, duplicates and wraps.
+// with no pseudo-element picked still deletes, copies, duplicates and wraps, by menu and by key.
 // Method: the rule (structuralSelection) is checked on its own; handleAppKeyDown
 // is driven with event-shaped objects for the Navigator (an element holds focus)
 // and for the canvas (the replayed key, targeted at the document); menuCopy is
 // called as the Edit menu calls it, with the focus and text selection set; and the
-// desktop actions are read for what the element menu is told, which covers Wrap:
-// it has no key. navigatorContextMenu.test.js clicks the menu those answers drive.
-// A write can only start at removeNode or duplicateNode, a component only at
-// setCreateRequest and a clipboard entry only at copyNode, so a call to one is
+// desktop actions are read for what the element menu is told, which covers the
+// menu's Wrap. navigatorContextMenu.test.js clicks the menu those answers drive.
+// A write can only start at removeNode, duplicateNode or wrapNode, a component only
+// at setCreateRequest and a clipboard entry only at copyNode, so a call to one is
 // what "changed something" means here.
 const assert = require('node:assert/strict');
 const load = require('../../helpers/rendererModule');
@@ -55,18 +55,20 @@ const PATHS = [
   ['canvas', () => ({})],
 ];
 
-function press({ key, target, pick, selection = 'pricing_wrap', meta = false, shift = false }) {
+function press({ key, code = '', target, pick, selection = 'pricing_wrap', meta = false, shift = false, alt = false }) {
   const removed = [];
   const duplicated = [];
   const copied = [];
+  const wrapped = [];
   let created = 0;
   let prevented = false;
   const event = {
     key,
+    code,
     metaKey: meta,
     ctrlKey: false,
     shiftKey: shift,
-    altKey: false,
+    altKey: alt,
     defaultPrevented: false,
     target,
     preventDefault: () => {
@@ -83,6 +85,7 @@ function press({ key, target, pick, selection = 'pricing_wrap', meta = false, sh
     removeNode: (id) => removed.push(id),
     duplicateNode: (id) => duplicated.push(id),
     copyNode: (id) => copied.push(id),
+    wrapNode: (id, tag) => wrapped.push([id, tag]),
     setLeftTab: () => {},
     setCreateRequest: () => {
       created++;
@@ -90,10 +93,15 @@ function press({ key, target, pick, selection = 'pricing_wrap', meta = false, sh
   });
   assert.equal(selectedIdRef.current, selection, 'the key leaves the selection alone');
   assert.equal(pseudoPickRef.current, pick, 'the key leaves the pick alone');
-  return { removed, duplicated, copied, created, prevented };
+  return { removed, duplicated, copied, wrapped, created, prevented };
 }
 
-const NOTHING = { removed: [], duplicated: [], copied: [], created: 0, prevented: false };
+const NOTHING = { removed: [], duplicated: [], copied: [], wrapped: [], created: 0, prevented: false };
+// ⌘⌥G and ⌘⌥A as macOS sends them: Option types "©" and "å", so the wrap is named by the physical key.
+const WRAP_CHORDS = [
+  ['⌘⌥G', { key: '©', code: 'KeyG', meta: true, alt: true }, 'div'],
+  ['⌘⌥A', { key: 'å', code: 'KeyA', meta: true, alt: true }, 'a'],
+];
 
 function copyFromMenu({ pick, selection = 'pricing_wrap' }) {
   const copied = [];
@@ -143,6 +151,21 @@ for (const [path, target] of PATHS) {
     assert.deepEqual(press({ key: 'd', meta: true, target: target(), pick }), NOTHING, `⌘D on ::${pick.pseudo} from the ${path}`);
     assert.deepEqual(press({ key: 'a', meta: true, shift: true, target: target(), pick }), NOTHING, `⌘⇧A on ::${pick.pseudo} from the ${path}`);
     assert.deepEqual(press({ key: 'c', meta: true, target: target(), pick }), NOTHING, `⌘C on ::${pick.pseudo} from the ${path}`);
+    for (const [name, chord] of WRAP_CHORDS) {
+      assert.deepEqual(press({ ...chord, target: target(), pick }), NOTHING, `${name} on ::${pick.pseudo} from the ${path}`);
+    }
+  }
+  for (const [name, chord, tag] of WRAP_CHORDS) {
+    assert.deepEqual(
+      press({ ...chord, target: target(), pick: undefined }),
+      { ...NOTHING, wrapped: [['pricing_wrap', tag]], prevented: true },
+      `${name} on an element from the ${path}`,
+    );
+    assert.deepEqual(
+      press({ ...chord, target: target(), pick: PICKS[0], selection: 'other' }),
+      { ...NOTHING, wrapped: [['other', tag]], prevented: true },
+      `${name} from the ${path} ignores a pick left on another node`,
+    );
   }
   assert.deepEqual(
     press({ key: 'c', meta: true, target: target(), pick: undefined }),

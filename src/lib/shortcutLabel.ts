@@ -1,4 +1,11 @@
-type ShortcutModifier = 'primary' | 'primary-shift';
+type ShortcutModifier = 'primary' | 'primary-shift' | 'primary-alt';
+
+// Each modifier as a Mac label writes it (glyphs, ⌘ first, as the rest of the app does) and as Windows and Linux do.
+const MODIFIER_PREFIXES = {
+  primary: { mac: '⌘', other: 'Ctrl+' },
+  'primary-shift': { mac: '⌘⇧', other: 'Ctrl+Shift+' },
+  'primary-alt': { mac: '⌘⌥', other: 'Ctrl+Alt+' },
+} as const satisfies Record<ShortcutModifier, { readonly mac: string; readonly other: string }>;
 
 export function currentDesktopPlatform(): NodeJS.Platform {
   if (typeof window === 'undefined') {
@@ -8,10 +15,8 @@ export function currentDesktopPlatform(): NodeJS.Platform {
 }
 
 export function shortcutLabel(key: string, modifier: ShortcutModifier, platform: NodeJS.Platform): string {
-  if (platform === 'darwin') {
-    return modifier === 'primary-shift' ? `⌘⇧${key}` : `⌘${key}`;
-  }
-  return modifier === 'primary-shift' ? `Ctrl+Shift+${key}` : `Ctrl+${key}`;
+  const prefixes = MODIFIER_PREFIXES[modifier];
+  return `${platform === 'darwin' ? prefixes.mac : prefixes.other}${key}`;
 }
 
 // The modifier glyphs a Mac label is written with, as the names `aria-keyshortcuts` expects.

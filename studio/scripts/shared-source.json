@@ -1860,6 +1860,7 @@
     "src/editor/treeView.ts",
     "src/editor/variablePlace.ts",
     "src/editor/wrapRules.ts",
+    "src/editor/wrapShortcuts.ts",
     "src/features/ai/composer/StatusChip.tsx",
     "src/features/ai/composer/composer.css",
     "src/features/ai/mentions/mentions.css",
