@@ -3,7 +3,7 @@
 // items and its Add item share one left edge under the variable's name; an object's fields are stacked Props fields
 // (label above a full-width input); a switch sits on its name's row at the right edge; variable cards are one gap
 // apart; lists and objects open like a disclosure from one summary row; section header icons and chevrons sit in the
-// rows' columns; a sub-group's label is a small muted heading; Edit code is a compact header action, not a full-width blue
+// rows' columns; Edit code is a compact header action, not a full-width blue
 // button; no filled box sits inside another; nothing runs past the panel; and an asset row being replaced shows the
 // selected fill.
 //
@@ -123,7 +123,6 @@ const MEASURE = `new Promise((resolve) => {
       const nested = [...panel.querySelectorAll('.fm-manager *')].filter((element) => fill(element) > 0 && element.matches('div, section') && !element.matches('.fm-row, .fm-variable, .fm-thumb, .asset-thumb, .bool-seg, .fm-row *, .fm-picker *, .dd-trigger, .dd-trigger *') && element.parentElement.closest('.fm-variable, .fm-row') !== null).map((element) => element.className);
       const editCode = [...panel.querySelectorAll('button')].find((button) => button.textContent.includes('Edit code'));
       const editStyle = editCode === undefined ? undefined : getComputedStyle(editCode);
-      const groupLabels = [...panel.querySelectorAll('.fm-group-label')].map((label) => ({ size: parseFloat(getComputedStyle(label).fontSize), left: box(label).left }));
       resolve({
         scrollWidth: panel.scrollWidth, clientWidth: panel.clientWidth, wide, rows,
         nameLeft: nameLeft('hours'),
@@ -139,7 +138,6 @@ const MEASURE = `new Promise((resolve) => {
         openValue: open.querySelector('.fm-variable-value') === null ? 0 : box(open.querySelector('.fm-variable-value')).height,
         cardGaps, nested,
         editCode: editCode === undefined ? undefined : { width: box(editCode).width, height: box(editCode).height, background: editStyle.backgroundColor, panelWidth: box(panel).width },
-        groupLabels,
       });
       return;
     }
@@ -311,11 +309,6 @@ function check(result) {
     failures.push(`${at}: Edit code is gone (it must stay discoverable)`);
   } else if (result.editCode.width > result.editCode.panelWidth / 2 || result.editCode.height > 26.5 || result.editCode.background === 'rgb(0, 153, 255)') {
     failures.push(`${at}: Edit code is still a big primary button (${JSON.stringify(result.editCode)})`);
-  }
-  for (const label of result.groupLabels) {
-    if (label.size > 11) {
-      failures.push(`${at}: a sub-group label is ${label.size}px, not a small heading`);
-    }
   }
   return failures;
 }

@@ -26,12 +26,6 @@ export const messages = {
   'frontmatter.fold.removeImport.keep': '保留导入',
   'frontmatter.fold.removeImport.title': '同时移除 {spec} 的导入？',
   'frontmatter.goToFile': '转到文件',
-  'frontmatter.group.astro': 'Astro', // same
-  'frontmatter.group.code': '代码',
-  'frontmatter.group.content': '内容',
-  'frontmatter.group.data': '数据',
-  'frontmatter.group.package': '软件包',
-  'frontmatter.group.style': '样式',
   'frontmatter.kind.list': '列表',
   'frontmatter.kind.number': '数字',
   'frontmatter.kind.object': '对象',

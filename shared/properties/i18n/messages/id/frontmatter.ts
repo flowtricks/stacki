@@ -26,12 +26,6 @@ export const messages = {
   'frontmatter.fold.removeImport.keep': 'Pertahankan impor',
   'frontmatter.fold.removeImport.title': 'Hapus juga impor {spec}?',
   'frontmatter.goToFile': 'Buka file sumber',
-  'frontmatter.group.astro': 'Astro', // same
-  'frontmatter.group.code': 'Kode',
-  'frontmatter.group.content': 'Konten',
-  'frontmatter.group.data': 'Data', // same
-  'frontmatter.group.package': 'Paket',
-  'frontmatter.group.style': 'Gaya',
   'frontmatter.kind.list': 'Daftar',
   'frontmatter.kind.number': 'Angka',
   'frontmatter.kind.object': 'Objek',

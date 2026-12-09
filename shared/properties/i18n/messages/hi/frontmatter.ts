@@ -26,12 +26,6 @@ export const messages = {
   'frontmatter.fold.removeImport.keep': 'इम्पोर्ट रखें',
   'frontmatter.fold.removeImport.title': '{spec} का इम्पोर्ट भी हटाएँ?',
   'frontmatter.goToFile': 'फ़ाइल पर जाएँ',
-  'frontmatter.group.astro': 'Astro', // same
-  'frontmatter.group.code': 'कोड',
-  'frontmatter.group.content': 'सामग्री',
-  'frontmatter.group.data': 'डेटा',
-  'frontmatter.group.package': 'पैकेज',
-  'frontmatter.group.style': 'स्टाइल',
   'frontmatter.kind.list': 'सूची',
   'frontmatter.kind.number': 'संख्या',
   'frontmatter.kind.object': 'ऑब्जेक्ट',

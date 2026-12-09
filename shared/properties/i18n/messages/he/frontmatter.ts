@@ -30,12 +30,6 @@ export const messages = {
   'frontmatter.fold.removeImport.keep': 'השארת הייבוא',
   'frontmatter.fold.removeImport.title': 'להסיר גם את הייבוא של {spec}?',
   'frontmatter.goToFile': 'מעבר לקובץ',
-  'frontmatter.group.astro': 'Astro', // same
-  'frontmatter.group.code': 'קוד',
-  'frontmatter.group.content': 'תוכן',
-  'frontmatter.group.data': 'נתונים',
-  'frontmatter.group.package': 'חבילות',
-  'frontmatter.group.style': 'סגנונות',
   'frontmatter.kind.list': 'רשימה',
   'frontmatter.kind.number': 'מספר',
   'frontmatter.kind.object': 'אובייקט',

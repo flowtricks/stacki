@@ -26,12 +26,6 @@ export const messages = {
   'frontmatter.fold.removeImport.keep': 'インポートを残す',
   'frontmatter.fold.removeImport.title': '{spec} のインポートも削除しますか？',
   'frontmatter.goToFile': 'ファイルへ移動',
-  'frontmatter.group.astro': 'Astro', // same
-  'frontmatter.group.code': 'コード',
-  'frontmatter.group.content': 'コンテンツ',
-  'frontmatter.group.data': 'データ',
-  'frontmatter.group.package': 'パッケージ',
-  'frontmatter.group.style': 'スタイル',
   'frontmatter.kind.list': 'リスト',
   'frontmatter.kind.number': '数値',
   'frontmatter.kind.object': 'オブジェクト',

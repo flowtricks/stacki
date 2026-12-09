@@ -119,7 +119,7 @@ async function rendered(host) {
   return { container, root };
 }
 
-test('four sections with their counts, the other files grouped by kind', async () => {
+test('four sections with their counts, the other files one flat list ordered by kind', async () => {
   const { container, root } = await rendered(hostOf(fileOf(PAGE), []));
   const titles = [...container.querySelectorAll('.panel-block-title')].map((node) => node.textContent);
   assert.deepEqual(titles, ['Assets', 'Components', 'Other files', 'Variables']);
@@ -128,8 +128,13 @@ test('four sections with their counts, the other files grouped by kind', async (
   assert.equal(container.querySelector('.fm-row-usage') ?? undefined, undefined, 'No usage count badge is drawn on a row');
   const counts = [...container.querySelectorAll('.panel-block-count')].map((node) => node.textContent);
   assert.deepEqual(counts, ['1', '1', '5', '2'], 'getServices, read only by services, is shown with that variable (importFold.ts)');
-  const groups = [...container.querySelectorAll('.fm-group-label')].map((node) => node.firstChild.textContent);
-  assert.deepEqual(groups, ['Data', 'Content', 'Styles', 'Packages', 'Astro']);
+  const files = [...container.querySelectorAll('.panel-block')][2];
+  const rows = files.querySelector('.fm-section-rows');
+  // Class names, not nodes: a failed deepEqual of DOM nodes exhausts memory (docs/memory-safety.md).
+  const others = [...rows.children].map((node) => node.className).filter((name) => !/\bfm-(row|add)/.test(name));
+  assert.deepEqual(others, [], 'Only rows and Add: no sub-label is drawn over a kind of file');
+  const details = [...rows.querySelectorAll('.fm-row-detail')].map((node) => node.textContent);
+  assert.deepEqual(details, ['./sitemap.settings.json', './notes.md', '../styles/global.css', 'gsap', 'astro:content']);
   const names = [...container.querySelectorAll('.fm-row-name')].map((node) => node.textContent);
   assert.ok(!names.includes('{ getServices }'), 'The import only services reads has no row of its own');
   assert.ok(names.includes('side effect'), 'A style sheet that binds nothing is listed by what it is');

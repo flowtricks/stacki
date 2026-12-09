@@ -26,12 +26,6 @@ export const messages = {
   'frontmatter.fold.removeImport.keep': 'İçe aktarmayı koru',
   'frontmatter.fold.removeImport.title': '{spec} içe aktarması da kaldırılsın mı?',
   'frontmatter.goToFile': 'Dosyaya git',
-  'frontmatter.group.astro': 'Astro', // same
-  'frontmatter.group.code': 'Kod',
-  'frontmatter.group.content': 'İçerik',
-  'frontmatter.group.data': 'Veri',
-  'frontmatter.group.package': 'Paketler',
-  'frontmatter.group.style': 'Stiller',
   'frontmatter.kind.list': 'Liste',
   'frontmatter.kind.number': 'Sayı',
   'frontmatter.kind.object': 'Nesne',

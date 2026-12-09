@@ -1,7 +1,7 @@
 // The Other files section: every import that is neither an asset nor a component. Code, data, content and style
 // files of the project wear the Files panel's icon for their type; packages wear the Packages box and open the
 // Packages screen; Astro's own modules (`astro:content`) wear Astro's mark and, having no file to open or switch,
-// offer the page's own code and the content collections it queries through them (astroModuleActions.tsx). Rows are grouped by kind with small labels. A switch is offered only among files of the same family,
+// offer the page's own code and the content collections it queries through them (astroModuleActions.tsx). Rows are one flat list, ordered by kind. A switch is offered only among files of the same family,
 // after checking that the new module exports every name the page imports from it.
 import { useEffect, useState } from 'react';
 import type { FrontmatterInventory, ImportGroup, ManagedImport } from '../../../../shared/engine/frontmatterManager/managerTypes';
@@ -38,17 +38,6 @@ const FILE_ROWS_SHOWN_MAX = 100;
 const SCRIPT_MODULE = /\.(m|c)?[jt]sx?$/i;
 
 const GROUP_ORDER: readonly ImportGroup[] = ['code', 'data', 'content', 'style', 'package', 'astro'];
-const GROUP_LABELS: Readonly<Record<ImportGroup, MessageKey>> = {
-  asset: 'frontmatter.section.assets',
-  component: 'frontmatter.section.components',
-  code: 'frontmatter.group.code',
-  data: 'frontmatter.group.data',
-  content: 'frontmatter.group.content',
-  style: 'frontmatter.group.style',
-  package: 'frontmatter.group.package',
-  astro: 'frontmatter.group.astro',
-};
-
 type Picking =
   { readonly kind: 'switch'; readonly entry: ManagedImport; readonly anchor: HTMLElement } | { readonly kind: 'add'; readonly anchor: HTMLElement };
 
@@ -70,7 +59,7 @@ export default function OtherFilesSection(props: {
       fileSwitchOpener = undefined;
     };
   }, []);
-  // Grouped in a fixed order; within a group, as written. Reordering moves an import among the section's rows.
+  // Ordered by kind in a fixed order; within a kind, as written. Reordering moves an import among the section's rows.
   const rows = GROUP_ORDER.flatMap((group) => props.rows.filter((entry) => entry.group === group));
   return (
     <ManagedSection
@@ -88,10 +77,6 @@ export default function OtherFilesSection(props: {
           : undefined
       }
       renderRow={(entry, index, reorder) => {
-        // A kind's small heading, only where there are several kinds: a lone label over one group names nothing apart.
-        const several = new Set(rows.map((candidate) => candidate.group)).size > 1;
-        const first = index === 0 || rows[index - 1]?.group !== entry.group;
-        const label = several && first ? translate(GROUP_LABELS[entry.group]) : undefined;
         const names = entry.bindings.map((binding) => binding.local);
         const only = entry.bindings.length === 1 ? entry.bindings[0] : undefined;
         const key = `${entry.order}:${entry.spec}`;
@@ -102,54 +87,47 @@ export default function OtherFilesSection(props: {
         const renamable = editable && only !== undefined;
         const moduleItems: readonly MenuItem[] = astro ? astroModuleItems(host, { inventory, entry, translate }) : [];
         return (
-          <div key={key} className="fm-group-row">
-            {label !== undefined && (
-              <div className="fm-group-label">
-                {label}
-                <span className="fm-group-count">{rows.filter((candidate) => candidate.group === entry.group).length}</span>
-              </div>
-            )}
-            <ManagedRow
-              leading={<FileLeading entry={entry} />}
-              name={bindingText(entry, translate('frontmatter.sideEffect'))}
-              detail={entry.spec}
-              badge={entry.typeOnly ? <span className="fm-chip">{translate('frontmatter.typeOnly')}</span> : undefined}
-              usage={names.length === 0 ? undefined : rowUsage(inventory, names, { translate, instances: false })}
-              tip={rowTip(entry, translate)}
-              reorder={reorder}
-              onMove={(step) => moveImportRow(acting, rows, { source: index, target: step < 0 ? index - 1 : index + 2 })}
-              onOpen={astro ? editImportCode(host, inventory, entry) : open?.run}
-              onDelete={editable ? () => void deleteImport(acting, entry) : undefined}
-              onRename={renamable ? (to) => applyOperation(acting, { kind: 'rename', from: only.local, to }) : undefined}
-              renameValue={only?.local}
-              renaming={renaming === key}
-              onRenameDone={() => setRenaming(undefined)}
-              actions={[
-                open !== undefined && { label: translate(open.label), icon: <ExternalIcon size={13} />, onSelect: open.run },
-                ...moduleItems,
-                renamable && { label: translate('frontmatter.rename'), icon: <PencilIcon size={13} />, onSelect: () => setRenaming(key) },
-                editable &&
-                  local &&
-                  host.findFiles !== undefined && {
-                    label: translate('frontmatter.switch.file'),
-                    icon: <ReplaceIcon size={13} />,
-                    onSelect: () => {
-                      const anchor = rowElement(key);
-                      if (anchor !== undefined) {
-                        setPicking({ kind: 'switch', entry, anchor });
-                      }
-                    },
+          <ManagedRow
+            key={key}
+            leading={<FileLeading entry={entry} />}
+            name={bindingText(entry, translate('frontmatter.sideEffect'))}
+            detail={entry.spec}
+            badge={entry.typeOnly ? <span className="fm-chip">{translate('frontmatter.typeOnly')}</span> : undefined}
+            usage={names.length === 0 ? undefined : rowUsage(inventory, names, { translate, instances: false })}
+            tip={rowTip(entry, translate)}
+            reorder={reorder}
+            onMove={(step) => moveImportRow(acting, rows, { source: index, target: step < 0 ? index - 1 : index + 2 })}
+            onOpen={astro ? editImportCode(host, inventory, entry) : open?.run}
+            onDelete={editable ? () => void deleteImport(acting, entry) : undefined}
+            onRename={renamable ? (to) => applyOperation(acting, { kind: 'rename', from: only.local, to }) : undefined}
+            renameValue={only?.local}
+            renaming={renaming === key}
+            onRenameDone={() => setRenaming(undefined)}
+            actions={[
+              open !== undefined && { label: translate(open.label), icon: <ExternalIcon size={13} />, onSelect: open.run },
+              ...moduleItems,
+              renamable && { label: translate('frontmatter.rename'), icon: <PencilIcon size={13} />, onSelect: () => setRenaming(key) },
+              editable &&
+                local &&
+                host.findFiles !== undefined && {
+                  label: translate('frontmatter.switch.file'),
+                  icon: <ReplaceIcon size={13} />,
+                  onSelect: () => {
+                    const anchor = rowElement(key);
+                    if (anchor !== undefined) {
+                      setPicking({ kind: 'switch', entry, anchor });
+                    }
                   },
-                editable && {
-                  label: translate('frontmatter.remove'),
-                  icon: <TrashIcon size={13} />,
-                  danger: true,
-                  onSelect: () => void deleteImport(acting, entry),
                 },
-              ]}
-              rowKey={key}
-            />
-          </div>
+              editable && {
+                label: translate('frontmatter.remove'),
+                icon: <TrashIcon size={13} />,
+                danger: true,
+                onSelect: () => void deleteImport(acting, entry),
+              },
+            ]}
+            rowKey={key}
+          />
         );
       }}
     >

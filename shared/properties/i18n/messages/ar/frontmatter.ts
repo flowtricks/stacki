@@ -47,12 +47,6 @@ export const messages = {
   'frontmatter.fold.removeImport.keep': 'الإبقاء على الاستيراد',
   'frontmatter.fold.removeImport.title': 'هل تريد حذف استيراد {spec} أيضًا؟',
   'frontmatter.goToFile': 'الانتقال إلى الملف',
-  'frontmatter.group.astro': 'Astro', // same
-  'frontmatter.group.code': 'الشيفرة',
-  'frontmatter.group.content': 'المحتوى',
-  'frontmatter.group.data': 'البيانات',
-  'frontmatter.group.package': 'الحزم',
-  'frontmatter.group.style': 'الأنماط',
   'frontmatter.kind.list': 'قائمة',
   'frontmatter.kind.number': 'رقم',
   'frontmatter.kind.object': 'كائن',

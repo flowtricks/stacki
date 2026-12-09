@@ -41,12 +41,6 @@ export const messages = {
   'frontmatter.fold.removeImport.keep': 'Оставить импорт',
   'frontmatter.fold.removeImport.title': 'Удалить также импорт {spec}?',
   'frontmatter.goToFile': 'Перейти к файлу',
-  'frontmatter.group.astro': 'Astro', // same
-  'frontmatter.group.code': 'Код',
-  'frontmatter.group.content': 'Содержимое',
-  'frontmatter.group.data': 'Данные',
-  'frontmatter.group.package': 'Пакеты',
-  'frontmatter.group.style': 'Стили',
   'frontmatter.kind.list': 'Список',
   'frontmatter.kind.number': 'Число',
   'frontmatter.kind.object': 'Объект',

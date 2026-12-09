@@ -26,12 +26,6 @@ export const messages = {
   'frontmatter.fold.removeImport.keep': 'Manter importação',
   'frontmatter.fold.removeImport.title': 'Remover também a importação de {spec}?',
   'frontmatter.goToFile': 'Ir para o arquivo',
-  'frontmatter.group.astro': 'Astro', // same
-  'frontmatter.group.code': 'Código',
-  'frontmatter.group.content': 'Conteúdo',
-  'frontmatter.group.data': 'Dados',
-  'frontmatter.group.package': 'Pacotes',
-  'frontmatter.group.style': 'Estilos',
   'frontmatter.kind.list': 'Lista',
   'frontmatter.kind.number': 'Número',
   'frontmatter.kind.object': 'Objeto',

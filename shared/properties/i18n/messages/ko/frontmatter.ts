@@ -26,12 +26,6 @@ export const messages = {
   'frontmatter.fold.removeImport.keep': '가져오기 유지',
   'frontmatter.fold.removeImport.title': '{spec} 가져오기도 제거할까요?',
   'frontmatter.goToFile': '파일로 이동',
-  'frontmatter.group.astro': 'Astro', // same
-  'frontmatter.group.code': '코드',
-  'frontmatter.group.content': '콘텐츠',
-  'frontmatter.group.data': '데이터',
-  'frontmatter.group.package': '패키지',
-  'frontmatter.group.style': '스타일',
   'frontmatter.kind.list': '목록',
   'frontmatter.kind.number': '숫자',
   'frontmatter.kind.object': '객체',

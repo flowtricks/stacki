@@ -26,12 +26,6 @@ export const messages = {
   'frontmatter.fold.removeImport.keep': '保留匯入',
   'frontmatter.fold.removeImport.title': '要一併移除 {spec} 的匯入嗎？',
   'frontmatter.goToFile': '前往檔案',
-  'frontmatter.group.astro': 'Astro', // same
-  'frontmatter.group.code': '程式碼',
-  'frontmatter.group.content': '內容',
-  'frontmatter.group.data': '資料',
-  'frontmatter.group.package': '套件',
-  'frontmatter.group.style': '樣式',
   'frontmatter.kind.list': '清單',
   'frontmatter.kind.number': '數字',
   'frontmatter.kind.object': '物件',

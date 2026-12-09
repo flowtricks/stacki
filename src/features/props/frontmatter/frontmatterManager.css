@@ -167,26 +167,6 @@
   white-space: nowrap;
 }
 
-/* Other files: a small muted heading over each kind of file, its words in the rows' name column, the same space above
-   every one; a single kind has none (OtherFilesSection.tsx). */
-.fm-group-row {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.fm-group-label {
-  display: flex;
-  gap: 6px;
-  padding-block: 6px 2px;
-  padding-inline: 52px 4px;
-  color: var(--text-faint);
-  font-size: 10.5px;
-  font-weight: 600;
-}
-.fm-group-count {
-  font-weight: 500;
-}
-
 /* A variable: its row, then its control under it, on the same fill as the row. */
 .fm-variable {
   display: flex;
