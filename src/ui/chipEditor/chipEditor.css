@@ -46,6 +46,11 @@
 .chip-editor-chip > svg {
   flex: none;
 }
+/* A file's type icon takes the chip's own text colour, not its type's: a blue mark on a purple pill reads as a
+   mistake. Two classes, so it beats the hue rules (`[data-file-hue]`, styles.css) in composer and sent chips alike. */
+.chip-editor-chip .file-type-icon {
+  color: inherit;
+}
 .chip-picker {
   z-index: 300;
   box-sizing: border-box;
