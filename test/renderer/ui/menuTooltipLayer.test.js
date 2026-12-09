@@ -1,8 +1,9 @@
 // Goal: no tooltip ever covers an open menu. The bug: the Frontmatter manager's row tip ("Provided by Astro itself…")
 // was drawn over the row's own dots menu and hid the item the pointer was on. App-wide now, while a menu, dropdown or
 // popover is open: tips from what lies under it (the row, the trigger) are not drawn; a tip already on screen goes when
-// the menu opens; a menu item's own tip (a shortcut) is drawn beside the menu, never over its other items; and the
-// document says a layer is open, so a tip drawn some other way is hidden by the stylesheet too.
+// the menu opens; a menu item's own tip (a shortcut) is drawn beside the menu, never over its other items, and a
+// submenu item's beside the submenu, not over it; and the document says a layer is open, so a tip drawn some other way
+// is hidden by the stylesheet too.
 //
 // Method: the real GlobalTooltip, TipAnchor and MoreMenu, bundled with esbuild and mounted in jsdom. jsdom lays nothing
 // out, so getBoundingClientRect is replaced by a fixed layout: a row across the window and the menu opened over the
@@ -28,7 +29,7 @@ buildSync({
       "export { default as GlobalTooltip } from './src/ui/GlobalTooltip';",
       "export { default as TipAnchor } from './src/ui/TipAnchor';",
       "export { default as MoreMenu } from './src/ui/MoreMenu';",
-      "export { placeTip, overlapsMenu } from './src/ui/menuLayer';",
+      "export { placeTip, overlapsMenu, openLayerBoxes, registerOpenLayer } from './src/ui/menuLayer';",
       "export { TOOLTIP_DELAY_MS } from './src/ui/delayedTooltip';",
     ].join('\n'),
     resolveDir: repoPath('.'),
@@ -58,7 +59,7 @@ installPopupDOM(dom.window);
 const React = require('react');
 const { act } = React;
 const { createRoot } = require('react-dom/client');
-const { GlobalTooltip, TipAnchor, MoreMenu, placeTip, overlapsMenu, TOOLTIP_DELAY_MS } = require(bundle);
+const { GlobalTooltip, TipAnchor, MoreMenu, placeTip, overlapsMenu, openLayerBoxes, registerOpenLayer, TOOLTIP_DELAY_MS } = require(bundle);
 
 // The fixed layout: the row spans the window; the menu opens over its middle.
 const ROW = { left: 10, top: 110, right: 600, bottom: 140 };
@@ -177,6 +178,60 @@ test('the placement rule: free, beside a menu, inside a popover, suppressed', ()
   assert.equal(overlapsMenu({ left: 401, top: 100, right: 500, bottom: 130 }, [menu]), false, 'Touching the edge is beside');
   assert.equal(overlapsMenu({ left: 390, top: 100, right: 500, bottom: 130 }, [menu]), true);
   assert.equal(overlapsMenu({ left: 390, top: 100, right: 500, bottom: 130 }, [popover]), false, 'Only menus are guarded this way');
+});
+
+// A submenu (Wrap in → div) is drawn inside its menu, so both hold the row the pointer is on. The tip goes beside the
+// innermost: beside the outer menu it would land on the submenu itself and cover the row it names.
+test('in a submenu, the tip goes beside the submenu, not the menu around it', () => {
+  const anchor = { left: 450, width: 300, top: 118, bottom: 146 };
+  const outer = { kind: 'menu', rect: { left: 30, top: 20, right: 460, bottom: 400 }, holdsControl: true, depth: 0 };
+  const inner = { kind: 'menu', rect: { left: 440, top: 110, right: 790, bottom: 230 }, holdsControl: true, depth: 1 };
+  const besideInner = { left: 440, width: 350, top: 118, bottom: 146 };
+  for (const boxes of [
+    [outer, inner],
+    [inner, outer],
+  ]) {
+    const placement = placeTip(anchor, boxes);
+    assert.equal(placement.kind, 'beside');
+    assert.deepEqual(placement.anchor, besideInner, 'the submenu’s width at the row’s height, whatever the order');
+  }
+  assert.deepEqual(placeTip(anchor, [outer]).anchor.left, 30, 'a row of the outer menu alone stays beside it');
+  assert.deepEqual(
+    placeTip(anchor, [
+      { ...outer, depth: undefined },
+      { ...inner, holdsControl: false },
+    ]).anchor.left,
+    30,
+    'a submenu without the row is not used',
+  );
+});
+
+test('each open layer knows how many open layers it is drawn inside', () => {
+  const menu = document.createElement('div');
+  const submenu = document.createElement('div');
+  const row = document.createElement('button');
+  const other = document.createElement('div');
+  submenu.append(row);
+  menu.append(submenu);
+  document.body.append(menu, other);
+  const closers = [registerOpenLayer(menu, 'menu'), registerOpenLayer(submenu, 'menu'), registerOpenLayer(other, 'popover')];
+  try {
+    const boxes = openLayerBoxes(row);
+    assert.deepEqual(
+      boxes.map((box) => [box.kind, box.depth, box.holdsControl]),
+      [
+        ['menu', 0, true],
+        ['menu', 1, true],
+        ['popover', 0, false],
+      ],
+    );
+  } finally {
+    for (const close of closers) {
+      close();
+    }
+    menu.remove();
+    other.remove();
+  }
 });
 
 test('the stylesheet hides an unmarked tip while a layer is open', () => {
