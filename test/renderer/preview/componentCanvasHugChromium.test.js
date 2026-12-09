@@ -12,7 +12,7 @@
 // (stack and auto-width alone in their groups, columns, split and contain with a frame for each reverse), each frame
 // holding a stand-in for Lumos's Content Wrapper (its own layout rules: a full-width flex or grid of a text column and a
 // ratio-locked visual column). First the same instances are laid out with no canvas at all, in a box as wide as a
-// hugging frame may grow, to read each one's natural width and height. Then the editor's messages are posted as the
+// component may be drawn, to read each one's natural width and height. Then the editor's messages are posted as the
 // editor posts them: the card's cover, each arrangement for every level, then Fit. After each, the probe waits (once per
 // animation frame, bounded) until the canvas holds still, then reads every frame's box and its component's box.
 //
@@ -31,9 +31,9 @@ const ID = '6b1f2a9e-4c1d-4e0b-9a51-2f3d7c8e9a10';
 const COVER_PX = 324;
 const WINDOW = { width: 1200, height: 800 };
 const ARRANGEMENTS = ['row', 'column', 'wrap'];
-// CHROME_LIMITS.framePaddingPx and hugWidthPxMax: the room inside a frame's outline, and the widest a hugging frame grows.
+// CHROME_LIMITS.framePaddingPx, and the widest a component is drawn: the canvas's own width.
 const FRAME_PADDING_PX = 32;
-const HUG_WIDTH_PX_MAX = 1440;
+const HUG_WIDTH_PX_MAX = WINDOW.width;
 // The canvas's own level key (componentCanvas.ts CANVAS_LEVEL), and the sizes set at All frames for frames, then groups.
 const CANVAS_LEVEL_KEY = '*canvas';
 const ALL_FRAMES_PX = 700;
@@ -46,6 +46,7 @@ const FIXED_GROUP_PX = 3200;
 const GROUP_PADDING_TOP_PX = 16 + 18 + 12;
 const CAPTION_ROOM_PX = 16 + 8;
 const FRAME_GAP_PX = 16;
+const GROUP_PADDING_X_PX = 16;
 const SUBGROUP_GAP_PX = 24;
 const GROUP_PADDING_INLINE_PX = 2 * 16;
 
@@ -132,7 +133,7 @@ function naturalMarkup() {
   const boxes = VARIANTS.flatMap((variant) =>
     (variant.reverses.length === 0 ? ['false'] : variant.reverses).map(
       (reverse) =>
-        `<div class="natural" data-variant="${variant.name}" data-reverse="${reverse}" style="width:max-content;max-width:${HUG_WIDTH_PX_MAX - 2 * FRAME_PADDING_PX}px;margin-bottom:20px">${wrapper(variant.name, reverse)}</div>`,
+        `<div class="natural" data-variant="${variant.name}" data-reverse="${reverse}" style="width:max-content;max-width:${HUG_WIDTH_PX_MAX}px;margin-bottom:20px">${wrapper(variant.name, reverse)}</div>`,
     ),
   );
   return `<!doctype html><html><head><meta charset="utf-8"><style>${WRAPPER_CSS}</style></head><body style="margin:0;width:4000px">${boxes.join('')}</body></html>`;
@@ -176,17 +177,11 @@ const MEASURE = \`(() => [...document.querySelectorAll('stacki-frame')].map((fra
 }))()\`;
 // The world's zoom, read from its transform.
 const ZOOM = \`Number((/scale\\\\(([0-9.e-]+)\\\\)/.exec(document.body.style.transform) || [0, 1])[1])\`;
-// Every box's place in the canvas's own pixels: its screen box from the world's corner, divided by the zoom.
-const PLACES = \`(() => {
-  const zoom = \${ZOOM}, world = document.body.getBoundingClientRect();
-  return [...document.querySelectorAll('stacki-frame, stacki-group')].map((box) => {
-    const rect = box.getBoundingClientRect();
-    return [(rect.left - world.left) / zoom, (rect.top - world.top) / zoom, rect.width / zoom, rect.height / zoom].map((value) => Math.round(value * 10) / 10);
-  });
-})()\`;
-// The canvas point under a screen point, and where a canvas point is on screen now.
-const CANVAS_POINT = (point) => \`(() => { const zoom = \${ZOOM}, world = document.body.getBoundingClientRect(); return { x: (\${point.x} - world.left) / zoom, y: (\${point.y} - world.top) / zoom }; })()\`;
-const SCREEN_POINT = (point) => \`(() => { const zoom = \${ZOOM}, world = document.body.getBoundingClientRect(); return { x: world.left + \${point.x} * zoom, y: world.top + \${point.y} * zoom, zoom }; })()\`;
+// Every frame's size in the canvas's own pixels.
+const PLACES = \`[...document.querySelectorAll('stacki-frame')].map((frame) => [frame.offsetWidth, frame.offsetHeight])\`;
+// The place on the first frame under a screen point, and where that place is on screen now.
+const CANVAS_POINT = (point) => \`(() => { const zoom = \${ZOOM}, box = document.querySelector('stacki-frame').getBoundingClientRect(); return { x: (\${point.x} - box.left) / zoom, y: (\${point.y} - box.top) / zoom }; })()\`;
+const SCREEN_POINT = (point) => \`(() => { const zoom = \${ZOOM}, box = document.querySelector('stacki-frame').getBoundingClientRect(); return { x: box.left + \${point.x} * zoom, y: box.top + \${point.y} * zoom, zoom }; })()\`;
 // Each top-level group's heading as drawn: its size on screen, and whether it is hidden.
 const HEADINGS = \`[...document.querySelectorAll('stacki-group[data-depth="0"]')].map((group) => {
   const before = getComputedStyle(group, '::before');
@@ -208,8 +203,6 @@ const GAPS = \`[...document.querySelectorAll('stacki-group')].map((group) => ({
   paddingInline: parseFloat(getComputedStyle(group).paddingLeft) + parseFloat(getComputedStyle(group).paddingRight),
   gap: parseFloat(getComputedStyle(group).columnGap),
   fixedWidth: group.hasAttribute('data-fixed-width'),
-  // The least width its heading takes at Fit's zoom (canvasChrome.ts captionRoom), when that is more than what it holds.
-  headingWidth: parseFloat(getComputedStyle(group).minWidth) || 0,
   width: group.offsetWidth,
   height: group.offsetHeight,
   children: [...group.children].map((child) => ({
@@ -256,8 +249,8 @@ app.whenReady().then(async () => {
       // A box around one frame lays nothing out: whatever is chosen, it is never drawn as a row, column or wrap.
       const laidLone = await win.webContents.executeJavaScript('[...document.querySelectorAll("stacki-group")].filter((group) => group.children.length < 2 && group.hasAttribute("data-arrange")).map((group) => group.getAttribute("data-group"))');
       fs.writeFileSync(path.join(DIRECTORY, arrangement + '.png'), (await capturePageRetrying(win.webContents)).toPNG());
-      // Zoom is a pure scale of a fixed layout: every box keeps its place in the canvas's own pixels, and the canvas
-      // point under the pointer stays under it, through wheel zooms in and out at a point on the first frame.
+      // Zoom lays no component out again: every frame keeps its size in the canvas's own pixels (only the labels' rooms
+      // follow the zoom), and the point of the first frame under the pointer stays under it, through wheel zooms.
       const positions = [await win.webContents.executeJavaScript(PLACES)];
       const anchors = [];
       const point = await win.webContents.executeJavaScript('(() => { const box = document.querySelector("stacki-frame").getBoundingClientRect(); return { x: Math.round(box.left + box.width / 3), y: Math.round(box.top + box.height / 3) }; })()');
@@ -277,9 +270,9 @@ app.whenReady().then(async () => {
       fs.writeFileSync(path.join(DIRECTORY, arrangement + '-100.png'), (await capturePageRetrying(win.webContents)).toPNG());
       results.push({ arrangement, settled, frames, laidLone, zoomed, gaps, fitGaps, fitZoom, headings, positions, point, anchors });
     }
-    // The owner's canvas: groups stacked in a column, each group's frames side by side. Every top-level group is one
-    // width (they fill the column), a group's lone frame fills it, and one size set at All frames (written on each box
-    // as canvasPage.ts writes it) makes every box at that depth exactly that size, whatever group it sits in.
+    // The owner's canvas: groups stacked in a column, each group's frames side by side. A group hugs what it holds, and
+    // one size set at All frames (written on each box as canvasPage.ts writes it) makes every box at that depth exactly
+    // that size, whatever group it sits in.
     const rows = await win.webContents.executeJavaScript('Object.fromEntries([...document.querySelectorAll("stacki-group")].map((group) => [group.getAttribute("data-group"), "row"]))');
     await post({ command: 'arrange', levels: { ...rows, [${JSON.stringify(CANVAS_LEVEL_KEY)}]: 'column' } });
     await win.webContents.executeJavaScript(SETTLE);
@@ -316,23 +309,23 @@ function check(natural, result) {
   if (!result.zoomed.settled) {
     failures.push(`${where} at 100%: the canvas never held still`);
   }
-  failures.push(...checkGaps(`${where} at 100%`, result.gaps));
-  failures.push(...checkGaps(`${where} at Fit`, result.fitGaps));
-  // Readable at Fit: every heading drawn is 9px or more on screen, and the first group's is drawn. Others give way where
-  // they would cover a heading kept before them: at Fit's zoom a short group is a few pixels tall (canvasChrome.ts).
+  failures.push(...checkGaps(`${where} at 100%`, result.gaps, 1));
+  failures.push(...checkGaps(`${where} at Fit`, result.fitGaps, result.fitZoom >= 0.06 ? 1 / result.fitZoom : 0));
+  // Readable at Fit: every heading drawn is 12px or more on screen. This canvas is wide enough that Fit goes under 6%,
+  // where nothing is named (canvasChrome.ts labelZoomMin); above it the first group's heading is drawn.
   for (const heading of result.headings.filter((candidate) => !candidate.hidden)) {
-    if (heading.fontPx < 9) {
+    if (heading.fontPx < 12) {
       failures.push(`${where} at Fit: "${heading.label}" is drawn at ${heading.fontPx}px`);
     }
   }
-  if (result.headings[0]?.hidden !== false) {
-    failures.push(`${where} at Fit: the first group's heading is not drawn`);
+  if (result.headings[0]?.hidden !== result.fitZoom < 0.06) {
+    failures.push(`${where} at Fit (${result.fitZoom}): the first group's heading is ${result.headings[0]?.hidden ? 'hidden' : 'drawn'}`);
   }
-  // Zoom is a scale of one layout: every box's place is the same at every zoom, and the wheel zooms about the pointer.
+  // Every frame's size is the same at every zoom, and the wheel zooms about the pointer.
   for (const [index, places] of result.positions.entries()) {
     const moved = places.findIndex((place, box) => place.some((value, side) => Math.abs(value - result.positions[0][box][side]) > 0.5));
     if (moved >= 0) {
-      failures.push(`${where}: zoom ${index} moved box ${moved}: ${JSON.stringify(result.positions[0][moved])} → ${JSON.stringify(places[moved])}`);
+      failures.push(`${where}: zoom ${index} resized frame ${moved}: ${JSON.stringify(result.positions[0][moved])} → ${JSON.stringify(places[moved])}`);
     }
   }
   for (const anchor of result.anchors) {
@@ -357,12 +350,12 @@ function check(natural, result) {
       failures.push(`${where}: ${frame.key} has no natural size to compare`);
       continue;
     }
-    // Fill may make a frame wider than its component's own width (a wider sibling, a fixed group), never narrower.
+    // A fixed group may make a frame wider than its component's own width, never narrower.
     if (frame.layout.width < own.width - 1) {
       failures.push(`${where}: ${frame.key} is drawn ${frame.layout.width}px wide, under its natural ${own.width}px (squeezed)`);
     }
-    // The frame's padding above its component, and at least that below (more where it fills a taller sibling's height).
-    if (Math.abs(frame.above - FRAME_PADDING_PX) > 1 || frame.below < FRAME_PADDING_PX - 1) {
+    // The frame's padding above and below its component and nothing more: no neighbour's height stretches it.
+    if (Math.abs(frame.above - FRAME_PADDING_PX) > 1 || Math.abs(frame.below - FRAME_PADDING_PX) > 1) {
       failures.push(`${where}: ${frame.key} has ${frame.above}px above and ${frame.below}px below its component, not ${FRAME_PADDING_PX}px`);
     }
     if (frame.captionless && frame.frame.marginTop !== 0) {
@@ -372,17 +365,12 @@ function check(natural, result) {
   return failures;
 }
 
-// One width for what stacks in a column, and exactly the size set at All frames for every box at its depth.
+// A group hugs, and a size set at All frames is exactly that size for every box at its depth.
 function checkConsistent(output) {
   const failures = [];
-  const widest = Math.max(...output.stacked.map((group) => group.width));
-  // A group with its own width keeps it (the fixed one here); every other fills the column.
   for (const group of output.stacked) {
-    if (!group.fixed && group.width !== widest) {
-      failures.push(`stacked: ${group.key} is ${group.width}px wide in a column whose widest group is ${widest}px (groups fill it)`);
-    }
-    if (group.lone !== undefined && group.lone !== group.width - GROUP_PADDING_INLINE_PX) {
-      failures.push(`stacked: ${group.key}'s lone frame is ${group.lone}px wide in a group ${group.width}px wide (it fills it)`);
+    if (!group.fixed && group.lone !== undefined && group.lone !== group.width - GROUP_PADDING_INLINE_PX) {
+      failures.push(`stacked: ${group.key} is ${group.width}px wide around its lone ${group.lone}px frame (it hugs)`);
     }
   }
   const leaves = [...new Set(output.leavesFixed)];
@@ -402,24 +390,24 @@ function checkConsistent(output) {
 
 // At 100% every group keeps only the canvas's own spacing: its heading's room at the top, a caption's room above each
 // captioned frame, the gap between its children, its padding below. Nothing more, at any depth.
-function checkGaps(where, groups) {
+function checkGaps(where, groups, unit) {
   const failures = [];
-  // Labels float: every box keeps the room its label takes at 100%, and nothing more, at every zoom.
-  const captionRoom = CAPTION_ROOM_PX;
-  const headingRoom = GROUP_PADDING_TOP_PX;
+  // Every box keeps the room its label takes on screen, and nothing more, at every zoom; none where nothing is named.
+  const captionRoom = CAPTION_ROOM_PX * unit;
+  const headingRoom = GROUP_PADDING_X_PX + (GROUP_PADDING_TOP_PX - GROUP_PADDING_X_PX) * unit;
   for (const group of groups) {
     const at = `${where}: ${group.key}`;
-    if (group.paddingTop !== headingRoom) {
+    if (Math.abs(group.paddingTop - headingRoom) > 1) {
       failures.push(`${at} keeps ${group.paddingTop}px above its children, not the ${headingRoom}px every group keeps`);
     }
     const first = group.children[0];
     const lead = first.captioned ? captionRoom : 0;
-    if (first.marginTop !== lead || Math.abs(first.top - headingRoom - lead) > 1) {
+    if (Math.abs(first.marginTop - lead) > 1 || Math.abs(first.top - headingRoom - lead) > 2) {
       failures.push(`${at}: ${first.key} starts ${first.top}px down, not ${headingRoom + lead}px`);
     }
     for (const child of group.children) {
       const room = child.captioned ? captionRoom : 0;
-      if (child.marginTop !== room) {
+      if (Math.abs(child.marginTop - room) > 1) {
         failures.push(`${at}: ${child.key} keeps ${child.marginTop}px above it, not ${room}px`);
       }
     }
@@ -428,30 +416,22 @@ function checkGaps(where, groups) {
         const before = group.children[index - 1];
         const child = group.children[index];
         const space = child.top - before.bottom - child.marginTop;
-        if (space !== FRAME_GAP_PX && space !== SUBGROUP_GAP_PX) {
+        if (Math.abs(space - FRAME_GAP_PX) > 2 && Math.abs(space - SUBGROUP_GAP_PX) > 2) {
           failures.push(`${at}: ${space}px between ${before.key} and ${child.key}'s room, not the canvas's gap`);
         }
       }
     }
-    // Fill: frames side by side take the tallest one's height, frames stacked the group's inside width; a fixed group
-    // side by side is filled along its width too. A group that hugs is as wide as its widest stacked frame.
+    // Only a group with a fixed width is filled: along its row here, across it when stacked. Heights are each frame's own
+    // (check).
     const frames = group.children.filter((child) => child.frame);
     const inside = group.width - group.paddingInline;
     if (group.arrange === 'column') {
-      // Widened past its frames for its heading at Fit's zoom, a group's frames still share one width.
-      const widened = group.headingWidth > 0 && Math.abs(group.width - group.headingWidth) <= 1;
-      for (const child of frames) {
-        if (widened ? Math.abs(child.width - frames[0].width) > 1 : Math.abs(child.width - inside) > 1) {
-          failures.push(`${at}: ${child.key} is ${child.width}px wide in a column ${inside}px wide inside (it fills)`);
+      for (const child of group.fixedWidth ? frames : []) {
+        if (Math.abs(child.width - inside) > 1) {
+          failures.push(`${at}: ${child.key} is ${child.width}px wide in a fixed column ${inside}px wide inside (it fills)`);
         }
       }
     } else if (group.arrange === 'row') {
-      const tallest = Math.max(...frames.map((child) => child.height));
-      for (const child of frames) {
-        if (Math.abs(child.height - tallest) > 1) {
-          failures.push(`${at}: ${child.key} is ${child.height}px tall beside one ${tallest}px tall (it fills)`);
-        }
-      }
       if (group.fixedWidth && frames.length === group.children.length) {
         const used = frames.reduce((sum, child) => sum + child.width, 0) + group.gap * (frames.length - 1);
         if (Math.abs(used - inside) > 1) {

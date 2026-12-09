@@ -77,7 +77,7 @@ export function ComponentCanvasPanel({ canvas, state }: { readonly canvas: Compo
 function FrameSection({ canvas, state }: { readonly canvas: ComponentCanvasControl; readonly state: CanvasOpen }) {
   const translate = useTranslate();
   const targets = frameLayoutTargets(state);
-  // A group's box sizes the group (Hug or Fixed); a frame's box sizes the frame (Fill or Fixed).
+  // A group's box sizes the group; a frame's box sizes the frame (each Hug or Fixed).
   const group = groupSizes(state);
   return (
     <>
@@ -326,7 +326,7 @@ function LengthField({ side, canvas, state }: { readonly side: 'width' | 'height
           <InheritedLabel label={label} tip={wider} />
         )}
       </FieldTitle>
-      <LengthControl label={label} value={value} role="frame" fixedStart={() => fixedStart(canvas, state, side)} onSet={set} />
+      <LengthControl label={label} value={value} fixedStart={() => fixedStart(canvas, state, side)} onSet={set} />
     </div>
   );
 }
@@ -380,24 +380,21 @@ function GroupLengthField({
           <InheritedLabel label={label} tip={wider} />
         )}
       </FieldTitle>
-      <LengthControl label={label} value={value} role="group" fixedStart={() => fixedStart(canvas, state, side)} onSet={set} />
+      <LengthControl label={label} value={value} fixedStart={() => fixedStart(canvas, state, side)} onSet={set} />
     </div>
   );
 }
 
-// A side's choice and its pixels. What a side does when it is not fixed depends on the box: a group hugs what it holds,
-// a frame fills the box it sits in (canvasChrome.ts fillRules); both are stored as `hug`, the not-fixed value, so the
-// file keeps one form whatever the box (owner: a parent offers Hug or Fixed, a child Fill or Fixed).
+// A side's choice and its pixels: Hug or Fixed, for a frame as for a group (canvasChrome.ts fillRules; a frame in a
+// group of a fixed size fills it). A frame's choice read "Fill" while neighbours stretched it, which they no longer do.
 function LengthControl({
   label,
   value,
-  role,
   fixedStart: start,
   onSet,
 }: {
   readonly label: string;
   readonly value: FrameLength | 'mixed' | 'unknown';
-  readonly role: 'frame' | 'group';
   readonly fixedStart: () => number;
   readonly onSet: (next: FrameLength) => void;
 }) {
@@ -408,7 +405,7 @@ function LengthControl({
         ariaLabel={label}
         value={value === 'hug' ? 'hug' : value === 'unknown' ? 'unknown' : 'fixed'}
         options={[
-          { value: 'hug', label: translate(role === 'group' ? 'componentCanvas.panel.hug' : 'componentCanvas.panel.fill') },
+          { value: 'hug', label: translate('componentCanvas.panel.hug') },
           { value: 'fixed', label: translate('componentCanvas.panel.fixed') },
         ]}
         onChange={(mode) => onSet(mode === 'hug' ? 'hug' : start())}

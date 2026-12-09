@@ -287,8 +287,8 @@ test('Fixed at All frames writes from the drawn size, and frames that differ are
   await draw(base);
   const width = () => host.querySelector('section[aria-label="Frame"]').querySelectorAll('.props-field')[0];
   const pressed = () => width().querySelector('[role="radio"][aria-checked="true"]')?.textContent;
-  // A frame holds the component: not fixed, it fills its box (owner: a child offers Fill or Fixed, a parent Hug or Fixed).
-  assert.equal(pressed(), 'Fill', 'nothing set at All frames: Fill');
+  // A frame holds the component: not fixed, it hugs it, as a group hugs what it holds.
+  assert.equal(pressed(), 'Hug', 'nothing set at All frames: Hug');
   const fixed = [...width().querySelectorAll('[role="radio"]')].find((button) => button.textContent === 'Fixed');
   await act(async () => fixed.dispatchEvent(new window.MouseEvent('click', { bubbles: true })));
   assert.deepEqual(edits, [{ kind: 'field', field: 'width', value: 183 }], 'Fixed starts at the frame’s drawn width, written to All frames');

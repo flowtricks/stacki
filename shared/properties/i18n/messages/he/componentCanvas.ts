@@ -33,7 +33,6 @@ export const messages = {
   'componentCanvas.pageName': 'קנבס {name}',
   'componentCanvas.panel.background': 'רקע',
   'componentCanvas.panel.backgroundVariable': 'חיבור למשתנה',
-  'componentCanvas.panel.fill': 'מילוי',
   'componentCanvas.panel.fixed': 'קבוע',
   'componentCanvas.panel.frame': 'מסגרת',
   'componentCanvas.panel.frames': {

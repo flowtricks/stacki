@@ -31,7 +31,6 @@ export const messages = {
   'componentCanvas.pageName': '{name} canvas',
   'componentCanvas.panel.background': 'Background',
   'componentCanvas.panel.backgroundVariable': 'Connect a variable',
-  'componentCanvas.panel.fill': 'Fill',
   'componentCanvas.panel.fixed': 'Fixed',
   'componentCanvas.panel.frame': 'Frame',
   'componentCanvas.panel.frames': {

@@ -595,7 +595,6 @@ test('a box around one frame lines up with its sibling boxes, at any level, and 
   assert.equal(parsePage(sized).editable, true);
   const css = chrome.chromeStyles('dark');
   assert.match(css, /stacki-frame\[data-frame\]\[data-captionless\]::before \{ visibility: hidden !important; \}/);
-  assert.match(chrome.chromeScript(ID), /hasAttribute\('data-captionless'\)\) \{ crowded\.push\(false\); continue; \}/, 'it crowds nothing');
 });
 
 test('the page draws its boxes as real elements the editor selects, names each by its caption, and finds every frame’s instance', () => {
@@ -675,7 +674,7 @@ test('each level is laid out on its own element, so none reaches another’s', (
   assert.match(css, /html\[data-stacki-ready\] > body stacki-group\[data-arrange="column"\] \{ flex-direction: column !important; \}/);
   assert.match(css, /html\[data-stacki-ready\]\[data-stacki-arrange="column"\] > body \{ flex-direction: column !important; \}/);
   assert.doesNotMatch(css, /\[data-stacki-arrange="[a-z]+"\] > body stacki-group/, 'no rule of the canvas’s reaches into a group');
-  // Captions keep their size on screen: the script writes their type for the zoom, and hides those that crowd.
+  // Captions keep their size on screen: the script writes their type and room for the zoom, and hides any too small.
   const script = chrome.chromeScript(ID);
   assert.match(script, /function crowd\(scale\)/);
   assert.match(script, /data-crowded/);

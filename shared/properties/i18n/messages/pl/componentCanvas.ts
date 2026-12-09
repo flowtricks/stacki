@@ -35,7 +35,6 @@ export const messages = {
   'componentCanvas.pageName': 'Kanwa {name}',
   'componentCanvas.panel.background': 'Tło',
   'componentCanvas.panel.backgroundVariable': 'Połącz ze zmienną',
-  'componentCanvas.panel.fill': 'Wypełnij',
   'componentCanvas.panel.fixed': 'Stały',
   'componentCanvas.panel.frame': 'Ramka',
   'componentCanvas.panel.frames': {

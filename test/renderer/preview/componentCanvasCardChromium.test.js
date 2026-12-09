@@ -253,8 +253,8 @@ function check(result) {
   if (result.dots > 0) {
     failures.push(`${where}: a heading carries a dot; its label says what is set`);
   }
-  // A group's box offers Hug or Fixed, a frame's Fill or Fixed (the root has no size).
-  const choices = { frame: 'Hug,Fixed', chosen: 'Hug,Fixed', leaf: 'Fill,Fixed', root: '' }[where];
+  // A group's box and a frame's offer Hug or Fixed (the root has no size).
+  const choices = { frame: 'Hug,Fixed', chosen: 'Hug,Fixed', leaf: 'Hug,Fixed', root: '' }[where];
   if (result.sizeChoices.join(',') !== choices) {
     failures.push(`${where}: the size choices are ${result.sizeChoices.join(', ')}, not ${choices}`);
   }

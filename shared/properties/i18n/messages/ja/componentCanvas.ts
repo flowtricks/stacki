@@ -32,7 +32,6 @@ export const messages = {
   'componentCanvas.pageName': '{name} キャンバス',
   'componentCanvas.panel.background': '背景',
   'componentCanvas.panel.backgroundVariable': '変数に接続',
-  'componentCanvas.panel.fill': '拡大',
   'componentCanvas.panel.fixed': '固定',
   'componentCanvas.panel.frame': 'フレーム',
   'componentCanvas.panel.frames': {
