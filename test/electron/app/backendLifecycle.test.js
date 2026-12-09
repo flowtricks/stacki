@@ -292,7 +292,8 @@ test('project watchers route batched edits once ' + 'and cancel all pending even
   emit('late.png', 'public');
   await sleep(250);
   assert.equal(events.length, 8, 'the next project receives no old notifications');
-  assert.equal(closed.length, 2, 'both watched directories close together');
+  // src/, public/ and the project's root (its lint tools' config files): .stacki/ does not exist here, so it is not watched.
+  assert.equal(closed.length, 3, 'every watched directory closes together');
 });
 
 test('dev starts share a result only for the same ' + 'project and serialize different projects', async () => {

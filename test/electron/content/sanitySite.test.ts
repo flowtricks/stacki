@@ -9,14 +9,14 @@
 // through the real readSanitySite, and every result crosses the shared boundary parser, which is also given bad shapes.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { readSanitySite } from '#dist/electron/content/sanitySite.js';
+import { longTemporaryFolder } from '../../helpers/longTemporaryFolder.ts';
 import { parseSanitySite, type SanitySite, type SanitySiteType } from '#dist/shared/properties/sanitySite.js';
 
 function site(files: Readonly<Record<string, string>>): string {
-  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-sanity-site-')));
+  const root = longTemporaryFolder('stacki-sanity-site-');
   for (const [relative, text] of Object.entries(files)) {
     const file = path.join(root, relative);
     fs.mkdirSync(path.dirname(file), { recursive: true });
