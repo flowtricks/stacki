@@ -1621,7 +1621,12 @@ test('a finding is silenced from its row, and the Silenced view lists and restor
   assert.equal(choice('file').getAttribute('data-tooltip'), 'There’s no safe place for a comment here.');
   assert.match(dialog.textContent, /eslint-disable-next-line astro\/jsx-a11y\/alt-text/, 'the diff of what Silence writes');
   await typeInto(dialog.querySelector('input'), 'Decorative');
-  await act(async () => new Promise((resolve) => setTimeout(resolve, 350)));
+  // The reason is planned once it stops changing (the dialog's settle delay): wait on that plan, not on a pause.
+  await waitFor({
+    what: 'the plan with the reason',
+    read: () => callsOf('plan').some((call) => call[1].kind === 'silence' && call[1].reason === 'Decorative'),
+    until: (asked) => asked,
+  });
   await settleMany();
   main.calls.length = 0;
   await click(byText('.silence-dialog button', 'Silence'), 'Silence');
