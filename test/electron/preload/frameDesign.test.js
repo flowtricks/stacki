@@ -88,3 +88,64 @@ test('design canvas forwards the pull chord from the page, never from a field or
     dom.window.close();
   }
 });
+
+// The wrap chords (src/editor/wrapShortcuts.ts): ⌘⌥G and ⌘⌥A from a selection made on the canvas reach the
+// editor as `wrap`, named by the physical key because macOS Option types "©" and "å". A field in the page keeps
+// them, and ⌥ alone stays the rail's panel chord.
+function designFrame() {
+  const dom = new JSDOM('<!doctype html><input />', { url: 'http://localhost/#avb-design' });
+  const messages = [];
+  dom.window.postMessage = (message) => messages.push(message);
+  const context = { window: dom.window, document: dom.window.document, location: dom.window.location, Element: dom.window.Element };
+  const bundle = buildSync({
+    entryPoints: [repoPath('electron/preload/frameDesign.ts')],
+    bundle: true,
+    platform: 'browser',
+    format: 'iife',
+    globalName: 'DesignFrame',
+    write: false,
+    logLevel: 'silent',
+  });
+  vm.runInNewContext(bundle.outputFiles[0].text, context);
+  context.DesignFrame.listenForDesign();
+  const press = (target, chord) => {
+    const event = new dom.window.KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...chord });
+    target.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  const shortcuts = () => messages.filter((message) => message.type === 'avb:shortcut');
+  return { dom, press, shortcuts };
+}
+
+test('design canvas forwards the wrap chords from the page, never from a field', () => {
+  const { dom, press, shortcuts } = designFrame();
+  const body = dom.window.document.body;
+  try {
+    assert.equal(press(body, { key: '©', code: 'KeyG', metaKey: true, altKey: true }), true);
+    assert.equal(press(body, { key: 'a', code: 'KeyA', ctrlKey: true, altKey: true }), true);
+    assert.deepEqual(
+      shortcuts().map(({ name, shortcut }) => ({ name, shortcut })),
+      [
+        { name: 'wrap', shortcut: 'Mod+Alt+G' },
+        { name: 'wrap', shortcut: 'Mod+Alt+A' },
+      ],
+    );
+    assert.equal(press(dom.window.document.querySelector('input'), { key: '©', code: 'KeyG', metaKey: true, altKey: true }), false);
+    press(body, { key: 'G', code: 'KeyG', metaKey: true, altKey: true, shiftKey: true });
+    assert.equal(shortcuts().filter((message) => message.name === 'wrap').length, 2, 'a field and ⌘⌥⇧G forward no wrap');
+    press(body, { key: '©', code: 'KeyG', altKey: true });
+    // Spread into this realm: the message was made in the frame's context, with its own Object prototype.
+    assert.deepEqual({ ...shortcuts().at(-1) }, { type: 'avb:shortcut', name: 'panel', code: 'KeyG' }, '⌥G alone is still the rail chord');
+  } finally {
+    dom.window.close();
+  }
+});
+
+test('the wrap keys the frame writes out are the wrap table', () => {
+  const fs = require('node:fs');
+  const { WRAP_SHORTCUTS } = require('../../helpers/rendererModule')('src/editor/wrapShortcuts.ts');
+  const source = fs.readFileSync(repoPath('electron/preload/frameDesign.ts'), 'utf8');
+  const written = /const wrapCodes = '([^']+)';/.exec(source)?.[1]?.split(' ') ?? [];
+  const table = Object.keys(WRAP_SHORTCUTS).map((shortcut) => `Key${shortcut.slice('Mod+Alt+'.length)}`);
+  assert.deepEqual([...written].sort(), [...table].sort());
+});

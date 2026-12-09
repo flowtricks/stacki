@@ -1,14 +1,17 @@
-// Goal: navigator wrapping persists through the real edit engine and undoes exactly.
+// Goal: navigator wrapping persists through the real edit engine and undoes exactly,
+// whether it comes from the menu or from its keys, ⌘⌥G (div) and ⌘⌥A (<a>).
 // Method: mount the app over temporary Astro files, invoke the navigator callback,
 // and compare disk bytes for ordinary wrapping and named-slot preservation.
 // Open the real canvas menu too, proving that it selects and edits the right source node.
+// The keys are real KeyboardEvents on the document, the same press the canvas's forwarded
+// chord is replayed as (appNodeEdits.ts), shaped as macOS sends them: Option types "©" and "å".
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { assertSameElement } = require('../../helpers/domIdentity.js');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { gesture, mountApp, nodeAt, undo } = require('../../helpers/appGestures.js');
+const { gesture, mountApp, nodeAt, select, undo } = require('../../helpers/appGestures.js');
 
 const source = [
   '---',
@@ -19,7 +22,8 @@ const source = [
   '',
 ].join('\n');
 
-test('navigator wrappers save and undo through the document engine', async (context) => {
+// A project with the page above and its Card component, mounted in the app; `disk` reads the page back.
+async function mountWrapProject(context, build) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-navigator-wrap-'));
   context.after(() => fs.rmSync(root, { recursive: true, force: true }));
   fs.mkdirSync(path.join(root, 'src/pages'), { recursive: true });
@@ -34,9 +38,13 @@ test('navigator wrappers save and undo through the document engine', async (cont
     layouts: [],
     pageFolders: [],
   };
-  const app = await mountApp(root, { scan }, 'navigator-wrap-save');
+  const app = await mountApp(root, { scan }, build);
   context.after(app.unmount);
-  const disk = () => fs.readFileSync(file, 'utf8');
+  return { app, disk: () => fs.readFileSync(file, 'utf8') };
+}
+
+test('navigator wrappers save and undo through the document engine', async (context) => {
+  const { app, disk } = await mountWrapProject(context, 'navigator-wrap-save');
   await gesture(app, () => __panels.StructurePanel.onWrapNode(nodeAt([0, 0]).id, 'div'));
   assert.equal(disk(), source.replace('<section', '<div>\n<section').replace('</section>', '</section>\n</div>'));
   assert.equal(nodeAt([0, 0]).name, 'div');
@@ -100,4 +108,34 @@ test('navigator wrappers save and undo through the document engine', async (cont
   await app.act(() => new Promise((resolve) => setTimeout(resolve, 200)));
   assert.ok(document.querySelector('[aria-label="Element actions"]'));
   assert.equal(document.querySelector('[data-popup-phase="closing"]') ?? undefined, undefined);
+});
+
+test('⌘⌥G and ⌘⌥A wrap the selection, save and undo like the menu', async (context) => {
+  const { app, disk } = await mountWrapProject(context, 'navigator-wrap-keys');
+  const chord = (target, key, code) =>
+    target.dispatchEvent(new app.window.KeyboardEvent('keydown', { key, code, metaKey: true, altKey: true, bubbles: true, cancelable: true }));
+
+  await select(app, [0, 0]);
+  await gesture(app, () => chord(document, '©', 'KeyG'));
+  assert.equal(disk(), source.replace('<section', '<div>\n<section').replace('</section>', '</section>\n</div>'));
+  assert.equal(nodeAt([0, 0]).name, 'div');
+  assert.equal(__panels.StructurePanel.selectedId, nodeAt([0, 0]).id, 'the new div is the selection, as after the menu');
+  await undo(app);
+  assert.equal(disk(), source, 'one undo takes the wrap back');
+
+  await select(app, [0, 0]);
+  await gesture(app, () => chord(document, 'å', 'KeyA'));
+  assert.equal(disk(), source.replace('<section', '<a>\n<section').replace('</section>', '</section>\n</a>'));
+  assert.equal(nodeAt([0, 0]).name, 'a');
+  await undo(app);
+  assert.equal(disk(), source);
+
+  // Typed in a field, the chord is the field's: the page is left as it is.
+  await select(app, [0, 0]);
+  const field = document.createElement('input');
+  document.body.append(field);
+  context.after(() => field.remove());
+  await gesture(app, () => chord(field, '©', 'KeyG'));
+  assert.equal(disk(), source, 'a chord in a field wraps nothing');
+  assert.equal(nodeAt([0, 0]).name, 'section');
 });

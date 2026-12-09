@@ -1028,6 +1028,16 @@ and the Git panel share one session and lock (`src/features/git/useGitSession.ts
 merge review opens with the panel closed. A pull is refused over the component defaults page, the component canvas, a
 property save, Design mode and the busy cover, and a role without `panel:history` has neither. Nothing pulls by itself.
 
+The element menu's Wrap in has keys in Desktop: ⌘⌥G wraps the selection in a `div` and ⌘⌥A in an `<a>` (Ctrl+Alt+G and
+Ctrl+Alt+A on Windows and Linux), the chords Webflow gives Wrap in → Box and Link block. One table,
+`src/editor/wrapShortcuts.ts`, names them for the key handler (`handleSelectionKey` in `src/app/model/appKeys.ts`) and for
+the rows' rest tooltips. A key wraps only what the menu would: never a ::before or ::after, the frontmatter or a loop's
+code (`structuralSelection`), never the instance on the component defaults page (`useDefaultsKeyboard.ts`), and never
+where `wrapNode` refuses the role or the placement. Like the other selection keys they are ignored while typing in a
+field, a code editor (whose own ⌘⌥G is Go to line) or canvas text. They are matched on the physical key, because macOS
+Option types © and å. With keyboard focus in the canvas the frame forwards them (`avb:shortcut` `wrap`), and the app
+replays them as its own key press. Studio has no Wrap in, so no keys for it either.
+
 Settings (⌥Z) is the project's settings,
 apart from the app's own Settings screen (`src/app/settings`). Its Secrets view edits one of the project's dev env files
 at a time (`SECRETS_FILE_NAMES`: `.env`, `.env.local`, `.env.development`, `.env.development.local`, the

@@ -48,6 +48,8 @@ import {
   readAppSettings,
 } from '../../ipc/appBridge';
 import { parseShortcutMessage } from '../../features/preview/previewMessages';
+import { wrapShortcutPress } from '../../editor/wrapShortcuts';
+import { currentDesktopPlatform } from '../../lib/shortcutLabel';
 import { canvasClicksIntercepted } from '../../ui/canvasClickSlot';
 import { namesInSubtree, offerStyleCleanup } from '../../features/selectors/deleteCleanup';
 import { newId, withNewIds, usesPageScope, slotHostOf, definitionOf, frontmatterOf } from '../model/nodeFactory';
@@ -988,6 +990,13 @@ export function useCanvasMessages(coreState: ReturnType<typeof useCoreState>, in
         // An app command's key from the canvas runs it, as it does from the editor (appCommands.ts).
         case 'appCommand':
           runShortcutCommand(message.shortcut);
+          return;
+        // ⌘⌥G / ⌘⌥A from the canvas, replayed as the platform's own press so the one handler
+        // (handleSelectionKey) and the defaults canvas's guard decide what it does.
+        case 'wrap':
+          document.dispatchEvent(
+            new KeyboardEvent('keydown', { ...wrapShortcutPress(message.shortcut, currentDesktopPlatform()), bubbles: true, cancelable: true }),
+          );
           return;
         case 'key':
           document.dispatchEvent(
