@@ -60,9 +60,13 @@ export function stylelintPrintConfigArguments(file: string): readonly string[] {
   return ['--print-config', file];
 }
 
-/** Lighthouse CI's whole run (collect, assert, and upload only when the config asks for it), as the project set it up. */
-export function lighthouseRunArguments(): readonly string[] {
-  return ['autorun'];
+/**
+ * Lighthouse CI's whole run (collect, assert, and upload only when the config asks for it), as the project set it up.
+ * Where the config does not say how many times to measure each page, once: Lighthouse CI's own three, one after
+ * another, triples the wait in the panel.
+ */
+export function lighthouseRunArguments(runs: 'configured' | 'unset'): readonly string[] {
+  return runs === 'configured' ? ['autorun'] : ['autorun', '--collect.numberOfRuns=1'];
 }
 
 /**

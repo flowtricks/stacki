@@ -11,7 +11,7 @@
 //
 // A file the tool could not read at all (a parse error) is no rule anyone set: its row says so in plain words, "File
 // couldn't be read", with why in the (i), no rule id and no Turn off; its files still open at the line.
-import { useState, type KeyboardEvent } from 'react';
+import { Fragment, useState, type KeyboardEvent } from 'react';
 import type { LintFinding } from '../../../../shared/properties/lintAudits/lintAuditsTypes';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
 import { ChevronRightIcon, ElementComponentIcon, ExternalIcon, FileIcon, PagePanelIcon } from '../../../ui/Icons';
@@ -29,8 +29,10 @@ export interface LintRowActions {
   readonly go: (finding: LintFinding) => void;
   /** Opens the tool's docs for a rule. */
   readonly openDocs: (url: string) => void;
+  /** Opens the Silence dialog for one finding: this spot, its file, or the rule everywhere (LintSilenceDialog.tsx). */
+  readonly silence: (finding: LintFinding, title: string) => void;
   /** Turns the rule off in the project's config, after its dry run. */
-  readonly turnOff: (rule: LintRuleGroup) => void;
+  readonly turnOff: (rule: Pick<LintRuleGroup, 'tool' | 'ruleId' | 'title'>) => void;
   /** Opens Settings → Audits on the rule's tool. */
   readonly configure: () => void;
 }
@@ -82,22 +84,40 @@ export function LintRuleRow(props: { readonly rule: LintRuleGroup; readonly open
       {props.open && (
         <div className="audits-rule-body">
           <div className="lint-rule-about">
-            {unreadable ? <span>{title}</span> : <span className="lint-rule-id">{rule.ruleId}</span>}
-            {description !== undefined && description !== title && <InfoHint text={description} />}
-            {docs !== undefined && (
-              <button type="button" className="audits-link lint-docs-link" onClick={() => props.actions.openDocs(docs)}>
-                {translate('auditsUi.lint.docs')}
-                <ExternalIcon size={11} />
-              </button>
-            )}
+            {unreadable ? <span>{title}</span> : <RuleId id={rule.ruleId} />}
+            {/* Together, so a narrow panel moves both under the id rather than leaving Docs on a line alone. */}
+            <span className="lint-rule-links">
+              {description !== undefined && description !== title && <InfoHint text={description} />}
+              {docs !== undefined && (
+                <button type="button" className="audits-link lint-docs-link" onClick={() => props.actions.openDocs(docs)}>
+                  {translate('auditsUi.lint.docs')}
+                  <ExternalIcon size={11} />
+                </button>
+              )}
+            </span>
           </div>
           {places.slice(0, shown).map(([place, findings]) => (
-            <PlaceGroup key={place} place={place} findings={findings} actions={props.actions} />
+            <PlaceGroup key={place} place={place} findings={findings} title={unreadable ? undefined : title} actions={props.actions} />
           ))}
           {places.length > shown && <MoreButton rest={places.length - shown} onMore={() => setShown((count) => count + LINT_ROWS_BATCH)} />}
         </div>
       )}
     </div>
+  );
+}
+
+/** A rule id that does not fit breaks after a slash first (`astro/jsx-a11y/` + `media-has-caption`). */
+function RuleId(props: { readonly id: string }) {
+  const parts = props.id.split('/');
+  return (
+    <span className="lint-rule-id">
+      {parts.map((part, index) => (
+        <Fragment key={index}>
+          {index < parts.length - 1 ? `${part}/` : part}
+          <wbr />
+        </Fragment>
+      ))}
+    </span>
   );
 }
 
@@ -113,7 +133,13 @@ function MoreButton(props: { readonly rest: number; readonly onMore: () => void 
 /** Groups with at most this many findings start open, as the built-in ones do. */
 const PLACE_OPEN_MAX = 5;
 
-function PlaceGroup(props: { readonly place: string; readonly findings: readonly LintFinding[]; readonly actions: LintRowActions }) {
+function PlaceGroup(props: {
+  readonly place: string;
+  readonly findings: readonly LintFinding[];
+  /** The rule's title, for its Silence dialog; undefined for a file the tool could not read, which nothing silences. */
+  readonly title: string | undefined;
+  readonly actions: LintRowActions;
+}) {
   const [open, setOpen] = useState(props.findings.length <= PLACE_OPEN_MAX);
   const [shown, setShown] = useState(LINT_ROWS_BATCH);
   const [first] = props.findings;
@@ -144,7 +170,7 @@ function PlaceGroup(props: { readonly place: string; readonly findings: readonly
       {open && (
         <div className="audits-file-body">
           {props.findings.slice(0, shown).map((finding, index) => (
-            <Occurrence key={`${finding.line ?? 0}:${finding.column ?? 0}:${index}`} finding={finding} actions={props.actions} />
+            <Occurrence key={`${finding.line ?? 0}:${finding.column ?? 0}:${index}`} finding={finding} title={props.title} actions={props.actions} />
           ))}
           {props.findings.length > shown && <MoreButton rest={props.findings.length - shown} onMore={() => setShown((count) => count + LINT_ROWS_BATCH)} />}
         </div>
@@ -153,9 +179,9 @@ function PlaceGroup(props: { readonly place: string; readonly findings: readonly
   );
 }
 
-function Occurrence(props: { readonly finding: LintFinding; readonly actions: LintRowActions }) {
+function Occurrence(props: { readonly finding: LintFinding; readonly title: string | undefined; readonly actions: LintRowActions }) {
   const translate = useTranslate();
-  const { finding } = props;
+  const { finding, title } = props;
   const place = findingPlace(finding);
   // The second line: where (`index.astro:12`), or for Lighthouse what was measured and on which element.
   const note = finding.file !== undefined ? shortPlace(finding) : (finding.measured ?? finding.selector);
@@ -172,6 +198,12 @@ function Occurrence(props: { readonly finding: LintFinding; readonly actions: Li
       >
         <span className={`lint-severity-dot ${finding.severity}`} aria-hidden="true" />
         <span className="audits-occurrence-text">
+          {/* First, so it floats at the first line's end and the lines under it keep the row's whole width. */}
+          {finding.fixable && (
+            <span className="audits-tag lint-fixable" data-tooltip={translate('auditsUi.lint.fixableTitle', { tool: toolName(finding.tool) })}>
+              {translate('auditsUi.lint.fixable')}
+            </span>
+          )}
           <span className="label audits-title" data-tooltip={finding.message}>
             {finding.message}
           </span>
@@ -181,9 +213,15 @@ function Occurrence(props: { readonly finding: LintFinding; readonly actions: Li
             </span>
           )}
         </span>
-        {finding.fixable && (
-          <span className="audits-tag lint-fixable" data-tooltip={translate('auditsUi.lint.fixableTitle', { tool: toolName(finding.tool) })}>
-            {translate('auditsUi.lint.fixable')}
+        {title !== undefined && (
+          // Shown on hover and keyboard focus, as a built-in occurrence's actions are.
+          <span className="audits-hover-actions" onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
+            <MoreMenu
+              className="audits-icon-button"
+              title={translate('auditsUi.more')}
+              width={180}
+              items={[{ label: translate('auditsUi.silence.menu'), onSelect: () => props.actions.silence(finding, title) }]}
+            />
           </span>
         )}
       </div>

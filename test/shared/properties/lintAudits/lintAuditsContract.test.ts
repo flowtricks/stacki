@@ -235,7 +235,7 @@ test('status, findings, runs, plans and applied writes read back; each corrupt f
   assert.throws(() => parseLintAuditsStatus({ ...STATUS, tools: [{ ...STATUS.tools[1], setup: { state: 'broken' } }] }));
   assert.throws(() => parseLintAuditsStatus({ ...STATUS, revision: 'x' }));
   const many = Array.from({ length: 50_000 }, (_, index) => ({ ...FINDING, line: index + 1 }));
-  const runReply = parseLintRun({ tool: 'eslint', scope: { kind: 'project' }, runId: 3, findings: many, fileCount: 1, tookMs: 12 });
+  const runReply = parseLintRun({ tool: 'eslint', scope: { kind: 'project' }, runId: 3, findings: many, silences: [], fileCount: 1, tookMs: 12 });
   assert.equal(runReply.findings.length, 50_000);
   const planReply = {
     operation: { kind: 'add-recommended', tool: 'eslint', ids: ['image-alt-text'], severities: { 'image-alt-text': 'warning' } },
@@ -257,25 +257,17 @@ test('status, findings, runs, plans and applied writes read back; each corrupt f
   assert.throws(() => parseLintApplied({ status: STATUS, undo: 'nope nope' }));
 });
 
-test('an older setup reads back as needs-update with what it would install; a bad package or id throws', () => {
+// `needs-update` (an older include offered an update) was retired: a project's own setup is used as it is.
+test('the retired needs-update setup state is refused, as any unknown state', () => {
   const setup = {
     state: 'needs-update',
     version: '10.16.0',
     configFile: 'eslint.config.mjs',
     managedFile: 'eslint.stacki.json',
-    recommendedIds: ['image-alt-text'],
-    missingPackages: [{ name: '@typescript-eslint/parser', version: '8.74.0' }],
+    recommendedIds: [],
+    missingPackages: [],
   };
-  const status = { ...STATUS, tools: [{ ...STATUS.tools[0], setup }] };
-  assert.deepEqual(parseLintAuditsStatus(status), status);
-  for (const broken of [
-    { ...setup, managedFile: '/abs/eslint.stacki.json' },
-    { ...setup, missingPackages: [{ name: '@typescript-eslint/parser' }] },
-    { ...setup, recommendedIds: [7] },
-    { ...setup, recommendedIds: undefined },
-  ]) {
-    assert.throws(() => parseLintAuditsStatus({ ...STATUS, tools: [{ ...STATUS.tools[0], setup: broken }] }), JSON.stringify(broken));
-  }
+  assert.throws(() => parseLintAuditsStatus({ ...STATUS, tools: [{ ...STATUS.tools[0], setup }] }), /unknown setup state/);
 });
 
 test('the build step: every state reads back; unknown states, reasons, managers and multi-line commands throw', () => {

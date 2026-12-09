@@ -2,10 +2,13 @@
 // the project, the scope (Site / This page), the open file, its saved checksum or files on disk change, and on Re-audit.
 // ESLint, Oxlint and Stylelint run debounced, each tool never twice at once (main stops a tool's older run when a newer one
 // starts, and this side drops any answer that is not the newest), over the whole project or only the open file.
-// Lighthouse CI measures built pages, so it runs only when the person asks (runLighthouse). The tools' setup is read
+// Lighthouse CI measures built pages and takes a while, so it runs by itself only the first time the panel is opened on a
+// project (useFirstLighthouseRun); after that only when the person asks: Run or Rescan on its row (runLighthouse), or the
+// panel's "Audit again" (rerunLighthouse). The tools' setup is read
 // once per project, again on Re-audit and when a config file changes on disk; a change made from Stacki brings its own.
 import { useEffect, useRef } from 'react';
 import { LINT_TOOLS, type LintRunScope, type LintTool } from '../../../../shared/properties/lintAudits/lintAuditsTypes';
+import { isLintConfigFile } from '../../../../shared/properties/lintAudits/lintConfigFiles';
 import { onFilesChanged } from '../../../ipc/appBridge';
 import { reportActionToast } from '../../../ui/errorNotices';
 import type { Translator } from '../../../../shared/properties/i18n/messageRef';
@@ -13,7 +16,17 @@ import { useTranslate } from '../../../lib/i18n/useTranslate';
 import { relativeTo } from '../auditScope';
 import { auditState, useAuditState } from '../auditStore';
 import { LINT_AUDITS_TRANSPORT } from './lintAuditsBridge';
-import { lintAuditsState, lintToolStatus, resetLintAuditsState, updateLintAuditsState, updateLintRun, useLintAuditsState } from './lintAuditsStore';
+import {
+  claimFirstLighthouseRun,
+  lintAuditsState,
+  lintToolStatus,
+  resetLintAuditsState,
+  takeLintStatus,
+  type LintAuditsState,
+  updateLintAuditsState,
+  updateLintRun,
+  useLintAuditsState,
+} from './lintAuditsStore';
 import { lintErrorText, toolName } from './lintText';
 
 /** How long the static tools wait after the last trigger, as the built-in audit does. */
@@ -79,7 +92,8 @@ export function useLintAuditRunner(input: LintAuditRunnerInput): void {
     };
     schedule();
     const off = onFilesChanged((event) => {
-      if (event.files.some(isToolConfigFile)) {
+      // A config, Stacki's include or package.json changed on disk (the watcher announces them): the setup may have changed.
+      if (event.files.some(isLintConfigFile)) {
         void refreshLintStatus(latest.current.projectPath, latest.current.translate);
         return; // The new status starts the runs again (its revision is a trigger).
       }
@@ -108,14 +122,6 @@ export function rerunStaticTools(projectPath: string): void {
   }
 }
 
-/** A config, Stacki's include or package.json changed on disk: the tools' setup may have changed. */
-export function isToolConfigFile(file: string): boolean {
-  const name = file.split(/[\\/]/).pop() ?? file;
-  return /^(eslint\.config\.[cm]?[jt]s|\.eslintrc(\.[a-z]+)?|eslint\.stacki\.(json|mjs)|\.oxlintrc\.jsonc?|oxlint\.config\.m?ts|vite\.config\.[cm]?[jt]s|stylelint\.config\.[cm]?[jt]s|\.stylelintrc(\.[a-z]+)?|stylelint\.stacki\.json|\.?lighthouserc(\.[a-z]+)?|lighthouserc\.stacki\.json|package\.json)$/.test(
-    name,
-  );
-}
-
 /** Reads the tools' setup again; a failure is a toast and keeps what was shown. */
 export async function refreshLintStatus(projectPath: string, translate: Translator): Promise<void> {
   newestStatus += 1;
@@ -130,7 +136,7 @@ export async function refreshLintStatus(projectPath: string, translate: Translat
     return;
   }
   if (read.ok) {
-    updateLintAuditsState((current) => ({ ...current, status: { kind: 'ready', status: read.value } }));
+    takeLintStatus(read.value);
     return;
   }
   const failure = read.error;
@@ -142,15 +148,21 @@ export async function refreshLintStatus(projectPath: string, translate: Translat
 
 /** Whether a tool runs now: installed, with a config the tool reads. A Lighthouse CI run also needs Chrome. */
 export function toolRuns(tool: LintTool): boolean {
-  const status = lintToolStatus(lintAuditsState(), tool);
+  return toolRunsIn(lintAuditsState(), tool);
+}
+
+function toolRunsIn(current: Pick<LintAuditsState, 'status'>, tool: LintTool): boolean {
+  const status = lintToolStatus(current, tool);
   const setup = status?.setup.state;
-  return setup === 'configured' || setup === 'needs-wiring' || setup === 'needs-update';
+  return setup === 'configured' || setup === 'needs-wiring';
 }
 
 /** Runs one tool; an answer that is not the newest run's is dropped, and a failure is said once as a toast. */
 export async function runLintTool(projectPath: string, tool: LintTool, scope: LintRunScope, translate: Translator): Promise<void> {
   if (!toolRuns(tool)) {
-    updateLintRun(tool, (current) => (current.findings.length === 0 && !current.running ? current : { ...current, running: false, findings: [] }));
+    updateLintRun(tool, (current) =>
+      current.findings.length === 0 && current.silences.length === 0 && !current.running ? current : { ...current, running: false, findings: [], silences: [] },
+    );
     return;
   }
   newestRun[tool] += 1;
@@ -171,7 +183,7 @@ export async function runLintTool(projectPath: string, tool: LintTool, scope: Li
   }
   if (answer.ok) {
     const run = answer.value;
-    updateLintRun(tool, () => ({ running: false, findings: run.findings, finishedAt: Date.now(), problem: undefined }));
+    updateLintRun(tool, () => ({ running: false, findings: run.findings, silences: run.silences, finishedAt: Date.now(), problem: undefined }));
     return;
   }
   const failure = answer.error;
@@ -186,6 +198,34 @@ export async function runLintTool(projectPath: string, tool: LintTool, scope: Li
 /** Lighthouse CI over the project's pages, on demand. */
 export function runLighthouse(projectPath: string, translate: Translator): Promise<void> {
   return runLintTool(projectPath, 'lighthouse', { kind: 'project' }, translate);
+}
+
+/**
+ * "Audit again" measures too, where Lighthouse CI can run and is not measuring already (a second run would stop the
+ * first and start over). The last results stay listed until the new ones arrive.
+ */
+export function rerunLighthouse(projectPath: string, translate: Translator): void {
+  if (toolRuns('lighthouse')) {
+    if (!lintAuditsState().runs.lighthouse.running) {
+      void runLighthouse(projectPath, translate);
+    }
+  }
+}
+
+/** Lighthouse CI by itself the first time the panel shows a project whose setup it can run. */
+export function useFirstLighthouseRun(projectPath: string): void {
+  const translate = useTranslate();
+  const lint = useLintAuditsState();
+  // The store holds this project's setup (a project switch resets it first) and Lighthouse CI can run on it.
+  const ready = lint.projectPath === projectPath ? toolRunsIn(lint, 'lighthouse') : false;
+  useEffect(() => {
+    if (ready) {
+      // Claimed before it starts, so Stop, closing the panel or a failed run never brings a second run by itself.
+      if (claimFirstLighthouseRun(projectPath)) {
+        void runLighthouse(projectPath, translate);
+      }
+    }
+  }, [projectPath, ready, translate]);
 }
 
 /** Stops a tool's run; its answer comes back `cancelled` and is dropped. */
@@ -203,7 +243,9 @@ export async function cancelLintTool(projectPath: string, tool: LintTool): Promi
 export function clearStaleRuns(): void {
   for (const tool of LINT_TOOLS) {
     if (!toolRuns(tool)) {
-      updateLintRun(tool, (current) => (current.findings.length === 0 ? current : { ...current, findings: [], problem: undefined }));
+      updateLintRun(tool, (current) =>
+        current.findings.length === 0 && current.silences.length === 0 ? current : { ...current, findings: [], silences: [], problem: undefined },
+      );
     }
   }
 }

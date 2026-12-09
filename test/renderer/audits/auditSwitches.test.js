@@ -1,7 +1,7 @@
 // Goal: the Audits panel lists only active checks and keeps the ones turned off in a collapsed "Turned off (N)" group; its
 // "Add audit" button shows only while the project's own tools have a recommended audit to add, and opens their picker; and a
 // project that still holds the retired custom audits (`customAudits` in `.stacki/audits.json`) is told once that they no longer
-// run, never sees them as rows, and keeps the field byte for byte through every save.
+// run and go with the next save, never sees them as rows, and loses only that dead field on the next save.
 // The pure side: which checks are off (in Stacki's order), switching one on or off in the file (a check keeps its priority), and
 // the findings of active checks only. The panel side: the header count and the rows show only active checks; the group is hidden
 // when nothing is off, closed by default, a disclosure button with aria-expanded, aria-controls and its count in its name; its
@@ -30,7 +30,7 @@ esbuild.buildSync({
       "export { default as AuditsPanel } from './src/features/audits/AuditsPanel';",
       "export { ConfirmHost } from './src/ui/ConfirmDialog';",
       "export { subscribeErrorToasts } from './src/ui/errorNotices';",
-      "export { EMPTY_AUDIT_IGNORES, parseAuditIgnoresSource } from './shared/properties/auditIgnores';",
+      "export { EMPTY_AUDIT_IGNORES, parseAuditIgnoresSource, serializeAuditIgnores } from './shared/properties/auditIgnores';",
       "export { resetLintAuditsState, updateLintAuditsState } from './src/features/audits/lint/lintAuditsStore';",
     ].join('\n'),
     resolveDir: repoPath('package.json').replace(/package\.json$/, ''),
@@ -100,7 +100,7 @@ const SETTINGS = {
   ...audits.EMPTY_AUDIT_IGNORES,
   checks: { 'duplicate-id': { enabled: false, priority: 'low' } },
 };
-// What an older Stacki wrote under `customAudits`: kept exactly, never run.
+// What an older Stacki wrote under `customAudits`: never run, dropped on the next save.
 const RETIRED = [
   {
     id: 'hard-coded-text-align',
@@ -170,8 +170,9 @@ test('withAuditSwitched switches one check and keeps its priority', () => {
   assert.deepEqual(plain.checks, { 'h1-count': { enabled: false, priority: undefined } });
   const back = audits.withAuditSwitched(plain, 'h1-count', 'on');
   assert.deepEqual(back.checks, {}, 'back to its defaults, nothing is written for it');
-  const kept = audits.withAuditSwitched({ ...SETTINGS, retiredCustomAudits: RETIRED }, 'h1-count', 'off');
-  assert.equal(kept.retiredCustomAudits, RETIRED, 'the retired custom audits ride along untouched');
+  const read = audits.parseAuditIgnoresSource(JSON.stringify({ version: 2, ignored: [], customAudits: RETIRED }));
+  const switched = audits.withAuditSwitched(read, 'h1-count', 'off');
+  assert.equal(JSON.parse(audits.serializeAuditIgnores(switched)).customAudits, undefined, 'the retired custom audits are not written back');
 });
 
 test('activeFindings drops a turned-off check’s findings', () => {
@@ -334,14 +335,14 @@ test('the panel: a row’s switch turns its check back on; a rule’s ⋯ turns 
   await act(async () => root.unmount());
 });
 
-test('the panel: retired custom audits are said once, never listed, and kept byte for byte through a save', async () => {
+test('the panel: retired custom audits are said once, never listed, and dropped by the next save', async () => {
   localStorage.clear();
   const toasts = installToastLog(audits.subscribeErrorToasts);
-  const retired = { ...audits.EMPTY_AUDIT_IGNORES, retiredCustomAudits: RETIRED };
+  const retired = audits.parseAuditIgnoresSource(JSON.stringify({ version: 2, ignored: [], customAudits: RETIRED }));
   const { container, root, writes } = await mount(retired);
   await settle();
   const notice =
-    'Custom audits are no longer supported, so the ones in .stacki/audits.json don’t run. The file is left as it is. Use ESLint or Stylelint audits instead, in Settings → Audits.';
+    'Custom audits are no longer supported, so the ones in .stacki/audits.json don’t run, and they are removed the next time Stacki saves that file. Use ESLint or Stylelint audits instead, in Settings → Audits.';
   assert.deepEqual(
     toasts.messages().filter((message) => message === notice),
     [notice],
@@ -358,13 +359,13 @@ test('the panel: retired custom audits are said once, never listed, and kept byt
     'the ⋯ offers no custom audit editor',
   );
   await act(async () => header.click());
-  // A save (a check turned off) writes the retired field back exactly as it was read.
+  // A save (a check turned off) writes the live fields and leaves the retired one out.
   const altRule = [...container.querySelectorAll('.audits-rule')].find((rule) => rule.querySelector('.audits-title').textContent === 'Missing or extra h1');
   await act(async () => altRule.querySelector('.audits-row .more-menu-button').click());
   await act(async () => [...document.querySelectorAll('[role="menuitem"]')].find((row) => row.textContent === 'Turn off').click());
   await leave(writes, 1);
   const written = JSON.parse(writes[0]);
-  assert.deepEqual(written.customAudits, RETIRED, 'the file keeps what an older Stacki wrote');
+  assert.equal(written.customAudits, undefined, 'the dead field goes with the save');
   assert.deepEqual(written.checks, { 'h1-count': { enabled: false } });
   // Opened again in the same session: not said again.
   await act(async () => root.unmount());

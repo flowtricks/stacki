@@ -6,6 +6,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { err, ok, type Result } from '../../../shared/core/result';
+import { toRecord } from '../../../shared/core/record';
 import { chooseLintAuditIcon } from '../../../shared/properties/lintAudits/lintAuditIcon';
 import { LINT_AUDITS_LIMITS } from '../../../shared/properties/lintAudits/lintAuditsLimits';
 import type { LintAudit, LintError, LintSettingSource, LintTool } from '../../../shared/properties/lintAudits/lintAuditsTypes';
@@ -180,6 +181,34 @@ export function lighthouseMetaOf(root: string): ReadonlyMap<string, LighthouseAu
   return parsed.ok ? parsed.value : new Map();
 }
 
+/** Whether the project's Lighthouse CI config says how many times each page is measured; unreadable counts as saying so. */
+export async function lighthouseRunCount(
+  root: string,
+  config: NonNullable<ToolDetection['config']>,
+  run: NodeRunner,
+  signal: AbortSignal,
+): Promise<'configured' | 'unset'> {
+  const data = await lighthouseConfigData(root, config, run, signal);
+  if (!data.ok) {
+    return 'configured';
+  }
+  const collect = toRecord(toRecord(toRecord(data.value)?.['ci'])?.['collect']);
+  return collect?.['numberOfRuns'] === undefined ? 'unset' : 'configured';
+}
+
+async function lighthouseConfigData(
+  root: string,
+  config: NonNullable<ToolDetection['config']>,
+  run: NodeRunner,
+  signal: AbortSignal,
+): Promise<ReadResult<unknown>> {
+  if (config.form === 'data') {
+    return ok(config.data);
+  }
+  const output = outputOf(await run(['--input-type=module', '-e', LIGHTHOUSE_CONFIG_SCRIPT, config.file], root, LINT_AUDITS_LIMITS.readMsMax, signal), root);
+  return output.ok ? ok(jsonOf(output.value)) : output;
+}
+
 async function lighthouseRules(
   root: string,
   detection: ToolDetection,
@@ -190,17 +219,11 @@ async function lighthouseRules(
   if (config === undefined) {
     return ok(new Map());
   }
-  let data: unknown;
-  if (config.form === 'data') {
-    data = config.data;
-  } else {
-    const output = outputOf(await run(['--input-type=module', '-e', LIGHTHOUSE_CONFIG_SCRIPT, config.file], root, LINT_AUDITS_LIMITS.readMsMax, signal), root);
-    if (!output.ok) {
-      return output;
-    }
-    data = jsonOf(output.value);
+  const data = await lighthouseConfigData(root, config, run, signal);
+  if (!data.ok) {
+    return data;
   }
-  const parsed = parseLighthouseAssertionsConfig(data);
+  const parsed = parseLighthouseAssertionsConfig(data.value);
   return parsed.ok ? ok(parsed.value.rules) : err({ code: 'output-invalid', detail: parsed.error.detail });
 }
 

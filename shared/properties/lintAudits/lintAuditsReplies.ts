@@ -12,6 +12,7 @@ import {
   LINT_PRIORITIES,
   LINT_READ_ONLY_REASONS,
   LINT_SEVERITIES,
+  LINT_SILENCE_KINDS,
   type LintApplied,
   type LintAudit,
   type LintAuditsStatus,
@@ -29,12 +30,21 @@ import {
   type LintResult,
   type LintRun,
   type LintSettingSource,
+  type LintSilence,
   type LintSkipped,
   type LintToolSetup,
   type LintToolStatus,
   type LintWiring,
 } from './lintAuditsTypes';
-import { parseLintOperation, parseLintProjectFile, parseLintRuleId, parseLintSeverity, parseLintTool } from './lintAuditsRequests';
+import {
+  parseLintLine,
+  parseLintOperation,
+  parseLintProjectFile,
+  parseLintRuleId,
+  parseLintSeverity,
+  parseLintSilenceTool,
+  parseLintTool,
+} from './lintAuditsRequests';
 
 function oneOf<T extends string>(values: readonly T[], what: string): (input: unknown) => T {
   return (input) => {
@@ -210,15 +220,6 @@ function setup(input: unknown): LintToolSetup {
       };
     case 'needs-wiring':
       return { state: 'needs-wiring', version: text(value['version']), configFile: parseLintProjectFile(value['configFile']), wiring: wiring(value['wiring']) };
-    case 'needs-update':
-      return {
-        state: 'needs-update',
-        version: text(value['version']),
-        configFile: parseLintProjectFile(value['configFile']),
-        managedFile: parseLintProjectFile(value['managedFile']),
-        recommendedIds: list(text)(value['recommendedIds']),
-        missingPackages: list(lintPackage)(value['missingPackages']),
-      };
     case 'needs-chrome':
       return { state: 'needs-chrome', version: text(value['version']), ...definedFields({ configFile }) };
     case 'config-error':
@@ -334,6 +335,28 @@ function keptScript(input: unknown): LintKeptScript {
   return { script: scriptName(value['script']), reason: oneOf(['changed', 'used'] as const, 'kept reason')(value['reason']) };
 }
 
+/** One rule a disable comment silences. Its reason is the person's text as written: any line, never capped (rule 11). */
+export function parseLintSilence(input: unknown): LintSilence {
+  const value = record(input);
+  const lines = list(parseLintLine)(value['lines']);
+  if (lines.length === 0) {
+    throw new Error('Lint audits: a silence is on at least one line');
+  }
+  const fromLine = parseLintLine(value['fromLine']);
+  const toLine = optionalOf(parseLintLine)(value['toLine']);
+  if (toLine !== undefined && toLine < fromLine) {
+    throw new Error('Lint audits: a silence ends after it starts');
+  }
+  return {
+    tool: parseLintSilenceTool(value['tool']),
+    file: parseLintProjectFile(value['file']),
+    kind: oneOf(LINT_SILENCE_KINDS, 'silence kind')(value['kind']),
+    lines,
+    fromLine,
+    ...definedFields({ ruleId: optionalOf(parseLintRuleId)(value['ruleId']), reason: optionalOf(text)(value['reason']), toLine }),
+  };
+}
+
 export function parseLintRun(input: unknown): LintRun {
   const value = record(input);
   const scopeValue = record(value['scope']);
@@ -346,6 +369,7 @@ export function parseLintRun(input: unknown): LintRun {
     scope,
     runId: count(value['runId']),
     findings: list(parseLintFinding)(value['findings']),
+    silences: list(parseLintSilence)(value['silences']),
     fileCount: count(value['fileCount']),
     tookMs: count(value['tookMs']),
   };

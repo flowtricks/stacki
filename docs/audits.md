@@ -54,12 +54,27 @@ manage the project's own tools (docs/lint-audits.md, "In Settings").
 
 The tab opens with one line saying where the checks a code tool runs are now (the ESLint, Stylelint and Lighthouse tabs).
 
-**Retired settings.** The design-token rules (`tokens`: raw colours, px, rem, properties that need variables, raw values
-that are fine, widths and heights, allowed units) and the placeholder phrases (`placeholders`) belonged to checks that
-moved to Stylelint and ESLint. A file that holds them reads as before, nothing reads them, and every save writes them back
-exactly as written; nothing is said about them, since the recommended audits replace them whole. A switch or an ignore
-saved for a check that moved (`checks.token-value`, an ignored `img-alt` finding) is kept the same way; an ignore whose
-finding is gone stays removable in the Ignored list.
+The file holds only `version`, `checks` (switches and priorities), `ignored` and `ignoredPages`. Older files with the
+retired `tokens`, `placeholders` or `customAudits` fields still load (in any shape); nothing reads them and the next save
+drops them. A switch or an ignore saved for a check that moved (`checks.token-value`, an ignored `img-alt` finding) stays;
+an ignore whose finding is gone stays removable in the Silenced list.
+
+## Silencing (the panel)
+
+Owner's decision (2026-12-09): **Silence replaces Ignore.** One word and one list for everything the panel keeps quiet,
+Stacki's own checks and the project's tools alike (lint audits: docs/lint-audits.md, "Silencing").
+
+- **From a finding.** An occurrence's ⋯ → Silence… opens the Silence dialog (`SilenceDialog.tsx`): Just this spot, this
+  whole file, or this rule everywhere, an optional reason (Why), and what it will write. For Stacki's checks: just this
+  spot is an `ignored` entry, "Everything in this file" an `ignoredPages` entry (every check in the file, as Ignore page
+  was), both with the reason when one is given; everywhere turns the check off (`checks.<id>.enabled: false`, no reason).
+  A file row's ⋯ → Silence this file is the same file entry in one click. A toast offers Undo.
+- **Storage did not change.** `.stacki/audits.json` keeps `ignored` and `ignoredPages` as before, so everything ignored
+  before stays hidden, is listed under Silenced, and can be restored. Only the words changed.
+- **The Silenced view** (the chip beside Site · This page, with a count; `SilencedList.tsx`): Stacki's checks (findings
+  and whole files by file, Restore, Restore all after a confirm), the disable comments in the code (whoever wrote them),
+  and what is off everywhere (rules a config turns off, Stacki's checks turned off). Each has Restore. "Show silenced"
+  in the ⋯ still shows Stacki's silenced findings dimmed in the list, each with Restore in its ⋯.
 
 ## Adding and turning off audits (the panel)
 
@@ -80,9 +95,10 @@ finding is gone stays removable in the Ignored list.
 
 An older Stacki let a project write its own regular-expression audits under `customAudits` in `.stacki/audits.json`, with an
 editor in the panel and `stacki audits` commands. They are gone: the project's own ESLint, Stylelint and Lighthouse CI audits
-replace them (docs/lint-audits.md). A file that still holds the field is not changed or deleted: it reads as before, every
-save writes the field back exactly as it was, and nothing runs it. The Audits panel and Settings → Audits say so once per
-project per session, as an info toast (`src/features/audits/retiredCustomAudits.ts`).
+replace them (docs/lint-audits.md). A file that still holds some reads as before, nothing runs them, and the next save of
+the file drops them. Until then the Audits panel and Settings → Audits say once per project per session, as an info toast,
+that they no longer run and go with the next save (`src/features/audits/retiredCustomAudits.ts`); that toast is the only
+place in the app a person learns it, so it stays while the field does.
 
 ## When results refresh
 

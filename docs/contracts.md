@@ -2597,6 +2597,20 @@ names none of the person's projects, from a `projectId: '…'` string literal in
 Only a project the person belongs to is suggested. Sessions
 time out after five minutes. A role that cannot create keys is told to paste an Editor key instead.
 
+A site that already uses Sanity is shown before it is connected. `cmsConnections:sanitySite`
+(`shared/properties/sanitySite.ts`, `electron/content/sanitySite.ts`) reads the site's own files, never
+the network and never running its code: that it uses Sanity (`sanity`, `@sanity/astro` or `@sanity/client`
+in package.json, or a `sanity.config.*` at the root or one folder down), the Studio's folder, the project id
+and dataset (.env first, then a string literal in the config), and every `defineType({ type: 'document' })`
+under the Studio's folder (the site when it has none) with its top-level fields. Only a field's kind crosses
+(an object's or image's own fields are empty, a list's members one level deep). Nothing caps the schema:
+any number of types and fields crosses, and the parser takes any length. What a static read cannot settle
+is reported, never a failure: a field whose type only code gives has no `type`, fields built by code are
+`fieldsInCode` (`some` with a count, or `all`), and a file whose `defineType` has no plain name, or that
+declares a document without `defineType` (v2), is listed in `unread`. The CMS panel's host supplies the
+row and its list (`detectedSource`, Desktop only); a saved Sanity connection always wins and the row hides.
+Content still needs a connection: the list's first row opens the host's Sanity sign-in.
+
 While Stacki previews a project with a Sanity connection, its dev server gets
 `STACKI_SANITY_PREVIEW=1`, `STACKI_SANITY_PROJECT_ID`, `STACKI_SANITY_DATASET` and
 `STACKI_SANITY_TOKEN` (the connection's key). Nothing else receives them, and a site opts in by
@@ -3790,7 +3804,7 @@ Tests inject the recognizer, the audio meter and the clock through `VoiceEnviron
 ## Audits
 
 `.stacki/audits.json` (`shared/properties/auditIgnores.ts`) is the tracked audit configuration:
-`{ "version": 2, "ignored": [{ "id", "reason"? }], "ignoredPages"?, "checks"?, "tokens"?, "placeholders"? }`. One file
+`{ "version": 2, "ignored": [{ "id", "reason"? }], "ignoredPages"?, "checks"? }`. One file
 holds both ignores and settings, rather than a second `.stacki/lint.json`: both are "how this
 project audits itself", edited from the same panel and Settings tab, and one file is one write
 witnessed against one set of bytes. Version 1 (ignores only) still reads and is written back as
@@ -3804,17 +3818,14 @@ version 2; settings at their defaults are left out of the file.
   stay when a page is unignored. Written only when non-empty, so older files read unchanged; a file
   that has the key is refused by older builds (unknown field), as every addition to this file is.
 - `checks`: by check id (`^[a-z0-9-]{1,40}$`, at most 100), `{ "enabled"?: boolean, "priority"?: "high" | "medium" | "low" }`.
-- `tokens`: `properties` (names, `padding*` matching a prefix), `colors`, `px`, `remOutsideVariables`
-  (booleans), `allowed` (raw values, compared lower-cased).
-- `placeholders`: phrases; one word must be the whole text, several may be part of it.
-- `customAudits`: retired. An older build kept the project's own regular-expression audits here; the project's ESLint,
-  Stylelint and Lighthouse CI audits replace them (docs/lint-audits.md). Any JSON value reads (`AuditFile.retiredCustomAudits`,
-  never parsed for meaning), nothing runs it, and every write puts it back exactly as read, so no build drops what an
-  older one wrote. When it holds anything but an empty list the Audits panel and Settings → Audits say once per project per
-  session, as an info toast, that custom audits no longer run (`src/features/audits/retiredCustomAudits.ts`).
-- Lists hold at most 200 items of at most 120 characters; ignores at most 2,000 entries, ids at
-  most 1,024 and reasons at most 500 characters. Unknown fields, a reason that is present but blank
-  or not a string, a repeated id and settings under version 1 are refused.
+- Retired fields: `tokens`, `placeholders`, `customAudits`. Older files that hold them still read, in any shape and under
+  either version; nothing reads them, they are never settable, and every write leaves them out. The parser keeps only
+  `AuditFile.retiredCustomAudits: true` when `customAudits` holds anything but an empty list, so the Audits panel and
+  Settings → Audits can say once per project per session, as an info toast, that custom audits no longer run and go with
+  the next save (`src/features/audits/retiredCustomAudits.ts`).
+- Ignores hold at most 2,000 entries, ids at most 1,024 and reasons at most 500 characters. Unknown
+  fields, a reason that is present but blank or not a string, a repeated id and `checks` under version 1
+  are refused.
 
 It travels as the `audits` metadata kind through `project:metadata` / `project:writeMetadata`
 (writes need `panel:audits` or `settings:audits`). An id is `findingId`
@@ -3857,7 +3868,7 @@ import them.
 | Channel | Preload method | Request | Value |
 |---|---|---|---|
 | `lintAudits:status` | `lintAuditsStatus` | — | `LintAuditsStatus { revision, tools: [{ tool, setup, audits, recommended }], build: { manager, gates } }` |
-| `lintAudits:run` | `runLintAudits` | `{ tool, scope: { kind: 'project' } \| { kind: 'file', file }, deadlineMs }` | `LintRun { tool, scope, runId, findings, fileCount, tookMs }` |
+| `lintAudits:run` | `runLintAudits` | `{ tool, scope: { kind: 'project' } \| { kind: 'file', file }, deadlineMs }` | `LintRun { tool, scope, runId, findings, silences, fileCount, tookMs }` |
 | `lintAudits:cancel` | `cancelLintAudits` | `{ tool }` | `{ cancelled }` |
 | `lintAudits:plan` | `planLintAudits` | `{ revision, operation }` | `LintPlan { operation, revision, digest, changes, skipped, wiring?, install?, kept? }` |
 | `lintAudits:apply` | `applyLintAudits` | `{ revision, operation, plan, wiring?: 'approved' }` | `LintApplied { status, undo? }` |
@@ -3878,7 +3889,13 @@ import them.
   ids in `ids`; an id it leaves out is added at its recommended severity; `off`, a tool's own spelling or an id the add
   does not name is refused), `set-severity { ruleId, severity }`, `set-options { ruleId, options }`,
   `add-rule { ruleId, severity, options }`, `remove-rule { ruleId }`, `install { recommendedIds }` or
-  `set-build-gate { gate: 'on' | 'off' }` (ESLint, Stylelint and Lighthouse CI only: `LINT_GATE_TOOLS`; Oxlint is refused).
+  `set-build-gate { gate: 'on' | 'off' }` (ESLint, Stylelint and Lighthouse CI only: `LINT_GATE_TOOLS`; Oxlint is refused),
+  `silence { tool, ruleId, file, line, scope: 'line' | 'file', reason? }` or `unsilence { tool, ruleId?, file, lines }`
+  (ESLint, Oxlint and Stylelint only: `LINT_SILENCE_TOOLS`; a rule id with a comma, a line below 1, a reason that is
+  empty, spans lines or holds `*/` or `-->` are refused). A run's `silences` are `LintSilence { tool, file, ruleId?,
+  kind: 'spot' | 'range' | 'file' | 'rest', reason?, lines, fromLine, toLine? }`, one per rule a disable comment names
+  (no `ruleId`: the comment names none); their reasons are the person's text, not capped. A silence with no safe place
+  is `unsupported` (`detail: 'silence-place'`); an unsilence whose comment is no longer on its lines is `changed`.
   `build.manager` is `npm`, `pnpm`, `yarn` or `bun`; `build.gates` names every gate tool (not Oxlint):
   `on { script?, removable }`, `off`, `partly { reason: 'script-missing' | 'pre-script-skipped', script }`,
   `manual { reason: 'no-build' | 'complex-build', script: { name, command, exists }, run }` or

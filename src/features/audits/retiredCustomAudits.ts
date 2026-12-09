@@ -1,8 +1,8 @@
 // The one word Stacki says about the retired custom audits. An older Stacki let a project write its own regular-expression
 // audits under `customAudits` in `.stacki/audits.json`; the project's own ESLint, Stylelint and Lighthouse CI audits replace
-// them (docs/lint-audits.md). A file that still holds some keeps them byte for byte (shared/properties/auditIgnores.ts), and
-// nothing runs them, so the person is told once per project per session, as a calm info toast: never a line appended to a
-// panel, and never again on every audit run. Both screens that read the file (the Audits panel and Settings → Audits) call it;
+// them (docs/lint-audits.md). Nothing runs them, and the next save of the file drops them (shared/properties/auditIgnores.ts),
+// so this toast is the only place in the app a person learns both: it is said once per project per session while the file
+// still holds some, as a calm info toast: never a line appended to a panel, and never again on every audit run. Both screens that read the file (the Audits panel and Settings → Audits) call it;
 // whichever reads it first says it.
 import { useEffect } from 'react';
 import { hasRetiredCustomAudits, type AuditFile } from '../../../shared/properties/auditIgnores';
@@ -32,7 +32,7 @@ export function useRetiredCustomAuditsNotice(projectPath: string, file: Pick<Aud
     if (projectPath.length === 0) {
       return;
     }
-    if (claimRetiredCustomAuditsNotice(projectPath, { retiredCustomAudits: retired })) {
+    if (claimRetiredCustomAuditsNotice(projectPath, retired === true ? { retiredCustomAudits: true } : {})) {
       reportActionToast(translate('auditsUi.retiredCustom.toast'), 'info', []);
     }
   }, [projectPath, retired, translate]);

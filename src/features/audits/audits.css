@@ -302,9 +302,9 @@
   align-items: center;
   gap: 2px;
 }
-/* The row's actions take its tag's place while they show, so the words keep their room. */
-.audits-occurrence-row:hover .audits-tag,
-.audits-occurrence-row:focus-within .audits-tag {
+/* On a one-line row the actions take the tag's place while they show, so the words keep their room. */
+.audits-occurrence-row:not(:has(.audits-occurrence-text)):hover .audits-tag,
+.audits-occurrence-row:not(:has(.audits-occurrence-text)):focus-within .audits-tag {
   display: none;
 }
 .audits-group-row:has(.audits-place-line) {
@@ -929,11 +929,37 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.audits-occurrence-row:has(.audits-note-line) {
+/* A finding's words are shown whole: they wrap, the row grows, and the icon and tag stay on the first line. */
+.list-item.audits-occurrence-row:has(.audits-occurrence-text) {
+  align-items: flex-start;
   height: auto;
-  min-height: 28px;
-  padding-top: 3px;
-  padding-bottom: 3px;
+  min-height: 26px;
+  padding-block: 5px;
+}
+.audits-occurrence-row .audits-occurrence-text > .label.audits-title,
+.audits-occurrence-row .audits-occurrence-text > .audits-note-line {
+  overflow: visible;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.audits-occurrence-row .audits-occurrence-text > .label.audits-title,
+.audits-occurrence-row:has(.audits-occurrence-text) > .audits-tag {
+  line-height: 16px;
+}
+.audits-occurrence-row > .audits-occurrence-icon {
+  height: 16px;
+}
+/* The actions lie over the end of the first line (an element's short name), on the row's own fill made solid, so
+   showing them never rewraps the words under the pointer. */
+.audits-occurrence-row:has(.audits-occurrence-text) > .audits-hover-actions {
+  position: absolute;
+  inset-inline-end: 4px;
+  top: 2px;
+  border-radius: 5px;
+  background: linear-gradient(var(--bg-hover), var(--bg-hover)), var(--bg-panel);
+}
+.audits-occurrence-row.selected:has(.audits-occurrence-text) > .audits-hover-actions {
+  background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--bg-panel);
 }
 
 /* The Ignored view: entries grouped by file, each row a name, its reason and Unignore. */
@@ -1060,5 +1086,149 @@ button.audits-off-toggle:focus-visible {
   }
   .audits-off-toggle .audits-chevron {
     transition: none;
+  }
+}
+
+/* ----- Silence (SilenceDialog.tsx) and the Silenced view (SilencedList.tsx). Fills, never borders. ----- */
+.modal.silence-dialog {
+  width: 480px;
+}
+.silence-dialog {
+  display: flex;
+  flex-direction: column;
+  max-height: min(720px, calc(100vh - 64px));
+}
+.silence-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+.silence-subject {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.silence-subject-name {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.silence-subject-place {
+  flex: none;
+  color: var(--text-dim);
+  font-size: 11.5px;
+}
+.silence-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+button.silence-choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: auto;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--bg-hover);
+  color: var(--text);
+  text-align: start;
+}
+button.silence-choice:hover {
+  background: var(--bg-pressed);
+}
+/* The chosen row stays in the accent family in every state: hover deepens the blue, never greys it. */
+button.silence-choice[data-selected='true'],
+button.silence-choice[data-selected='true']:hover {
+  background: var(--accent-soft);
+}
+button.silence-choice[aria-disabled='true'],
+button.silence-choice[aria-disabled='true']:hover {
+  background: var(--bg-hover);
+  cursor: default;
+  opacity: 0.55;
+}
+button.silence-choice:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.silence-choice-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.silence-choice-label {
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.silence-choice-detail {
+  overflow-wrap: anywhere;
+  color: var(--text-dim);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+.silence-choice-check {
+  display: flex;
+  flex: none;
+  width: 12px;
+  color: var(--accent);
+}
+.silence-reason input {
+  width: 100%;
+}
+.silence-preview {
+  display: flex;
+}
+
+.audits-ignored {
+  container-type: inline-size;
+}
+/* The file headings of the Silenced view have no chevron to make room for: they line up with the rows under them. */
+.audits-ignored .audits-group-row {
+  margin-inline-start: 0;
+  cursor: default;
+}
+.audits-silenced-section {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 6px;
+}
+.audits-silenced-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px 4px;
+  color: var(--text-dim);
+  font-size: 11px;
+  font-weight: 600;
+}
+.list-item.audits-silenced-row {
+  height: auto;
+  min-height: 34px;
+  padding-block: 3px;
+}
+.audits-silenced-row .audits-occurrence-text {
+  flex: 1;
+}
+.audits-silenced-row .lint-source-tag,
+.audits-silenced-row .audits-link {
+  flex: none;
+  align-self: center;
+}
+/* A narrow panel keeps the rule and Restore: the tool tag goes, the tooltip on the title still names the rule. */
+@container (max-width: 300px) {
+  .audits-silenced-row .lint-source-tag {
+    display: none;
   }
 }

@@ -191,7 +191,7 @@ window.avb = new Proxy(
     },
     runLintAudits: async ({ request }) => {
       main.calls.push(['run', request.tool, request.scope.kind]);
-      return { ok: true, value: { tool: request.tool, scope: request.scope, runId: 1, findings: [OXLINT_FINDING], fileCount: 1, tookMs: 5 } };
+      return { ok: true, value: { tool: request.tool, scope: request.scope, runId: 1, findings: [OXLINT_FINDING], silences: [], fileCount: 1, tookMs: 5 } };
     },
     cancelLintAudits: async () => ({ ok: true, value: { cancelled: true } }),
     planLintAudits: async ({ request }) => {
@@ -270,7 +270,7 @@ async function loadProject(status, oxlintFindings = []) {
   lint.resetAuditState(PROJECT);
   lint.resetLintAuditsState(PROJECT);
   await act(async () => lint.refreshLintStatus(PROJECT, lint.ENGLISH_TRANSLATE));
-  const idle = { running: false, findings: [], finishedAt: 1, problem: undefined };
+  const idle = { running: false, findings: [], silences: [], finishedAt: 1, problem: undefined };
   await act(async () =>
     lint.updateLintAuditsState((current) => ({
       ...current,

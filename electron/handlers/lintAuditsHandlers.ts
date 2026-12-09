@@ -10,6 +10,7 @@ import { explorerRoot } from '../project/explorerPaths';
 import { DEFAULT_LINT_HOST_PARTS, LintAuditsService } from '../project/lintAudits/lintAuditsService';
 import { runCreateCommand } from '../project/starter';
 import { editLintConfigText } from '../properties/lintAudits/lintConfigText';
+import { silencedText } from '../properties/lintAudits/lintSilenceWrite';
 import { desktopTextPort } from './desktopTextPort';
 import type { MainHost } from './mainHost';
 
@@ -20,6 +21,7 @@ export function registerLintAuditsHandlers(host: Host): void {
     nodeBin: resolveNodeBin,
     port: (root) => desktopTextPort(root, host),
     editData: editLintConfigText,
+    silenceText: silencedText,
     installRun: (program, args, cwd, onLog, options) => {
       // The package manager is a Node shim; a GUI launch has no PATH for it until this runs.
       ensureToolPath();

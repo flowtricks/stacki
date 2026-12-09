@@ -68,7 +68,6 @@ export const SETUP_KEYS: Readonly<Record<LintSetupState, MessageKey>> = {
   'no-config': 'auditsUi.lint.setup.noConfig',
   configured: 'auditsUi.lint.setup.configured',
   'needs-wiring': 'auditsUi.lint.setup.needsWiring',
-  'needs-update': 'auditsUi.lint.setup.needsUpdate',
   'needs-chrome': 'auditsUi.lint.setup.needsChrome',
   'config-error': 'auditsUi.lint.setup.configError',
 };

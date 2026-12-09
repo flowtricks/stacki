@@ -18,6 +18,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { LintAuditsService } from '#dist/electron/project/lintAudits/lintAuditsService.js';
 import { editLintConfigText } from '#dist/electron/properties/lintAudits/lintConfigText.js';
+import { silencedText } from '#dist/electron/properties/lintAudits/lintSilenceWrite.js';
 import { err, ok } from '#dist/shared/core/result.js';
 
 const OUTPUTS = path.join(process.cwd(), 'test/fixtures/lintAudits/outputs');
@@ -132,6 +133,7 @@ function service() {
     nodeBin: () => process.execPath,
     port: filePort,
     editData: editLintConfigText,
+    silenceText: silencedText,
     installRun: () => Promise.reject(new Error('Nothing is installed here')),
     chromeInstalled: () => false,
     homePath: path.join(os.tmpdir(), 'stacki-no-home'),

@@ -31,9 +31,10 @@ esbuild.buildSync({
     contents: [
       "export { default as AuditsPanel } from './src/features/audits/AuditsPanel';",
       "export { AuditsSettings } from './src/app/settings/AuditsSettings';",
+      "export { requestAuditsTool } from './src/app/settings/auditsToolRequest';",
       "export { ConfirmHost } from './src/ui/ConfirmDialog';",
       "export { resetAuditState, updateAuditState, auditState } from './src/features/audits/auditStore';",
-      "export { lintAuditsState, resetLintAuditsState, updateLintAuditsState } from './src/features/audits/lint/lintAuditsStore';",
+      "export { claimFirstLighthouseRun, lintAuditsState, resetLintAuditsState, updateLintAuditsState } from './src/features/audits/lint/lintAuditsStore';",
       "export { refreshLintStatus, runLintTool } from './src/features/audits/lint/useLintAuditRunner';",
       "export { lintView, groupByRule } from './src/features/audits/lint/lintView';",
       "export { offsetOfLine, trailAtOffset, pageOfAddress } from './src/features/audits/lint/lintPlaces';",
@@ -317,7 +318,10 @@ window.avb = new Proxy(
       if (main.runAnswer !== undefined) {
         return main.runAnswer(request);
       }
-      return { ok: true, value: { tool: request.tool, scope: request.scope, runId: 1, findings: FINDINGS[request.tool], fileCount: 1, tookMs: 5 } };
+      return {
+        ok: true,
+        value: { tool: request.tool, scope: request.scope, runId: 1, findings: FINDINGS[request.tool], silences: [], fileCount: 1, tookMs: 5 },
+      };
     },
     cancelLintAudits: async () => ({ ok: true, value: { cancelled: true } }),
     planLintAudits: async ({ request }) => {
@@ -431,23 +435,36 @@ async function mount(element) {
   await settleMany();
 }
 
-/** A project's state as the runner leaves it: the status read, each static tool run. */
-async function loadProject(status, runs = {}) {
+/**
+ * A project's state as the runner leaves it: the status read, each static tool run, and Lighthouse CI's first run already
+ * started (the panel was opened before), so these tests see only what they ask for. `firstOpen` leaves that first run to
+ * the panel, with no Lighthouse results yet.
+ */
+async function loadProject(status, runs = {}, { firstOpen = false } = {}) {
+  if (firstOpen && root !== undefined) {
+    // The panel opens later, by the test: one left from the test before would start the run during the status read.
+    await act(async () => root.unmount());
+    root = undefined;
+  }
   main.status = status;
   main.calls.length = 0;
   toasts.length = 0;
   reveals.length = 0;
   lint.resetAuditState(PROJECT);
   lint.resetLintAuditsState(PROJECT);
+  if (!firstOpen) {
+    // Claimed before the status read, which would let a panel still mounted from the test before start it.
+    assert.equal(lint.claimFirstLighthouseRun(PROJECT), true);
+  }
   await act(async () => lint.refreshLintStatus(PROJECT, lint.ENGLISH_TRANSLATE));
   await act(async () =>
     lint.updateLintAuditsState((current) => ({
       ...current,
       runs: {
-        eslint: { running: false, findings: runs.eslint ?? [], finishedAt: 1, problem: undefined },
-        oxlint: { running: false, findings: runs.oxlint ?? [], finishedAt: 1, problem: undefined },
-        stylelint: { running: false, findings: runs.stylelint ?? [], finishedAt: 1, problem: undefined },
-        lighthouse: { running: false, findings: runs.lighthouse ?? [], finishedAt: 1, problem: undefined },
+        eslint: { running: false, findings: runs.eslint ?? [], silences: runs.eslintSilences ?? [], finishedAt: 1, problem: undefined },
+        oxlint: { running: false, findings: runs.oxlint ?? [], silences: [], finishedAt: 1, problem: undefined },
+        stylelint: { running: false, findings: runs.stylelint ?? [], silences: [], finishedAt: 1, problem: undefined },
+        lighthouse: { running: false, findings: runs.lighthouse ?? [], silences: [], finishedAt: firstOpen ? undefined : 1, problem: undefined },
       },
     })),
   );
@@ -912,13 +929,116 @@ test('findings of all three tools list with their tool, message and place, and g
   assert.ok(rules[0].querySelector('.lint-occurrence-row'), 'the findings follow directly');
   await click(rules[0].querySelector('.lint-docs-link'), 'Docs');
   assert.deepEqual(callsOf('external')[0], ['external', 'https://example.test/alt-text']);
-  // Lighthouse is on demand: its row offers Run; the static tools show no button.
+  // After its first run Lighthouse is on demand: its row offers Rescan; the static tools show no button.
   const lighthouse = document.querySelector('[data-lint-tool="lighthouse"]');
-  assert.ok(byText('button', 'Run', lighthouse), 'Lighthouse has its own Run');
+  assert.equal(byText('button', 'Run', lighthouse), undefined, 'results exist: Rescan, not Run');
   main.calls.length = 0;
-  await click(byText('button', 'Run', lighthouse), 'Run');
+  await click(byText('button', 'Rescan', lighthouse), 'Rescan');
   assert.deepEqual(callsOf('run'), [['run', 'lighthouse', 'project']]);
-  assert.equal(document.querySelector('[data-lint-tool="eslint"] button') ?? undefined, undefined);
+  assert.equal(document.querySelector('[data-lint-tool="eslint"] button.lint-tool-button') ?? undefined, undefined);
+});
+
+test('Lighthouse runs by itself the first time the panel opens on a project; never again until Rescan', async () => {
+  // First open: the panel starts one run over the project; the row shows Stop while it measures.
+  await loadProject(configuredStatus(), FINDINGS, { firstOpen: true });
+  let release;
+  main.runAnswer = (request) =>
+    new Promise((resolve) => {
+      release = () =>
+        resolve({
+          ok: true,
+          value: { tool: request.tool, scope: request.scope, runId: 7, findings: FINDINGS.lighthouse, silences: [], fileCount: 1, tookMs: 5 },
+        });
+    });
+  await mount(React.createElement(lint.AuditsPanel, panelProps()));
+  await waitFor({ what: 'the first Lighthouse run', read: () => callsOf('run').length, until: (count) => count === 1 });
+  assert.deepEqual(callsOf('run'), [['run', 'lighthouse', 'project']]);
+  const row = () => document.querySelector('[data-lint-tool="lighthouse"]');
+  assert.ok(byText('button', 'Stop', row()), 'Stop while it measures: ');
+  // Stop, close and reopen the panel: nothing starts by itself, and with no results yet the row offers Run.
+  await click(byText('button', 'Stop', row()), 'Stop');
+  release();
+  await mount(React.createElement(lint.AuditsPanel, panelProps()));
+  assert.equal(callsOf('run').length, 1, 'reopening after Stop does not measure again');
+  assert.ok(byText('button', 'Run', row()), 'no results yet: Run');
+  // Run finishes; the row then offers Rescan, and reopening keeps the results without a new run.
+  main.runAnswer = undefined;
+  await click(byText('button', 'Run', row()), 'Run');
+  await waitFor({ what: 'Rescan once measured', read: () => byText('button', 'Rescan', row()), until: (button) => button !== undefined });
+  await mount(React.createElement(lint.AuditsPanel, panelProps()));
+  assert.equal(callsOf('run').length, 2, 'only the first open and the person’s Run measured');
+  await click(byText('button', 'Rescan', row()), 'Rescan');
+  assert.equal(callsOf('run').length, 3);
+  // Re-audit reads the setup again: still no run by itself.
+  await act(async () => lint.refreshLintStatus(PROJECT, lint.ENGLISH_TRANSLATE));
+  await settleMany();
+  assert.equal(callsOf('run').length, 3);
+});
+
+test('Lighthouse does not run by itself where it cannot run; once set up, the first open still runs it', async () => {
+  const unset = unsetStatus();
+  await loadProject(unset, {}, { firstOpen: true });
+  await mount(React.createElement(lint.AuditsPanel, panelProps()));
+  assert.deepEqual(callsOf('run'), [], 'not installed: nothing to measure');
+  const noChrome = {
+    ...configuredStatus(),
+    tools: configuredStatus().tools.map((entry) =>
+      entry.tool === 'lighthouse' ? { ...entry, setup: { state: 'needs-chrome', version: '0.16.1', configFile: 'lighthouserc.json' } } : entry,
+    ),
+  };
+  await loadProject(noChrome, {}, { firstOpen: true });
+  await mount(React.createElement(lint.AuditsPanel, panelProps()));
+  assert.deepEqual(callsOf('run'), [], 'no Chrome: nothing to measure');
+  // Chrome found (the setup read again): the panel, still open, measures once.
+  main.status = configuredStatus();
+  await act(async () => lint.refreshLintStatus(PROJECT, lint.ENGLISH_TRANSLATE));
+  await waitFor({ what: 'the first Lighthouse run', read: () => callsOf('run').length, until: (count) => count === 1 });
+  assert.deepEqual(callsOf('run'), [['run', 'lighthouse', 'project']]);
+});
+
+test('"Audit again" measures with Lighthouse too, once at a time, keeping the last results until the new ones arrive', async () => {
+  await loadProject(configuredStatus(), FINDINGS);
+  let release;
+  main.runAnswer = (request) =>
+    new Promise((resolve) => {
+      release = () => resolve({ ok: true, value: { tool: request.tool, scope: request.scope, runId: 8, findings: [], silences: [], fileCount: 1, tookMs: 5 } });
+    });
+  await mount(React.createElement(lint.AuditsPanel, panelProps()));
+  assert.deepEqual(callsOf('run'), [], 'opening the panel again measures nothing');
+  const row = () => document.querySelector('[data-lint-tool="lighthouse"]');
+  const again = () => document.querySelector('button[aria-label="Audit again"]');
+  const listed = () => document.querySelector('[data-lint-rule="lighthouse:categories:performance"]');
+  const request = lint.auditState().request;
+  await click(again(), 'Audit again');
+  assert.deepEqual(callsOf('run'), [['run', 'lighthouse', 'project']]);
+  assert.equal(lint.auditState().request, request + 1, 'the other audits are asked for too');
+  assert.ok(byText('button', 'Stop', row()), 'the row shows it measuring');
+  assert.ok(listed(), 'the last results stay while it measures');
+  await click(again(), 'Audit again, while it measures');
+  assert.equal(callsOf('run').length, 1, 'no second run beside the first');
+  await act(async () => release());
+  await waitFor({ what: 'the new results', read: listed, until: (rule) => rule === null });
+  assert.ok(byText('button', 'Rescan', row()), 'measured: Rescan');
+});
+
+test('"Audit again" starts no Lighthouse run where it cannot run', async () => {
+  await loadProject(unsetStatus());
+  await mount(React.createElement(lint.AuditsPanel, panelProps()));
+  await click(document.querySelector('button[aria-label="Audit again"]'), 'Audit again');
+  assert.deepEqual(callsOf('run'), []);
+});
+
+test('a new project gets its own first Lighthouse run', async () => {
+  await loadProject(configuredStatus(), {}, { firstOpen: true });
+  await mount(React.createElement(lint.AuditsPanel, panelProps()));
+  await waitFor({ what: 'the first project’s run', read: () => callsOf('run').length, until: (count) => count === 1 });
+  // Another project opens with the panel open: the store resets, the setup is read, and that project measures once.
+  const other = '/projects/other';
+  await act(async () => lint.resetLintAuditsState(other));
+  await act(async () => lint.refreshLintStatus(other, lint.ENGLISH_TRANSLATE));
+  await mount(React.createElement(lint.AuditsPanel, { ...panelProps(), project: { path: other, name: 'other' } }));
+  await waitFor({ what: 'the second project’s run', read: () => callsOf('run').length, until: (count) => count === 2 });
+  assert.equal(callsOf('run').length, 2);
 });
 
 test('a finding goes to the exact code it names: a block, a script, the frontmatter, an element; a page by any address', async () => {
@@ -1131,6 +1251,46 @@ test('every setup state draws its row and its one next step; failures are toasts
   assert.equal(document.querySelector('.audits-panel').textContent, before);
 });
 
+test('a tool’s row opens that tool; its other buttons do only their own action; Settings’ rows open nothing', async () => {
+  const status = configuredStatus();
+  status.tools.push(tool('oxlint', { state: 'not-installed', install: install(['oxlint']) }));
+  await loadProject(status);
+  const opened = [];
+  await mount(React.createElement(lint.AuditsPanel, { ...panelProps(), onConfigure: (name) => opened.push(name) }));
+  const row = (name) => document.querySelector(`[data-lint-tool="${name}"]`);
+  for (const name of ['eslint', 'stylelint', 'lighthouse', 'oxlint']) {
+    opened.length = 0;
+    await click(row(name).querySelector('.lint-tool-line'), `${name}’s line`);
+    assert.deepEqual(opened, [name], 'a click anywhere in the row');
+    // A native button is what the keyboard reaches and presses; one call, though the row listens too.
+    opened.length = 0;
+    await click(row(name).querySelector('button.lint-tool-open'), `${name}’s name`);
+    assert.deepEqual(opened, [name]);
+    assert.equal(row(name).querySelector('button button') ?? undefined, undefined, 'no button inside a button');
+  }
+  opened.length = 0;
+  main.calls.length = 0;
+  await click(byText('button', 'Rescan', row('lighthouse')), 'Rescan');
+  assert.equal(callsOf('run').length, 1);
+  await click(byText('button', 'Install…', row('oxlint')), 'Install');
+  await click(row('oxlint').querySelector('.settings-info'), 'the (i)');
+  assert.deepEqual(opened, [], 'the row’s own buttons never open Settings');
+});
+
+test('Settings → Audits shows the tool asked for, before or after it is mounted, and its rows are not buttons', async () => {
+  await loadProject(configuredStatus());
+  lint.requestAuditsTool('stylelint');
+  await mount(React.createElement(lint.AuditsSettings, { projectPath: PROJECT }));
+  assert.ok(document.querySelector('[data-lint-settings="stylelint"]'), 'asked before the tab mounted');
+  assert.equal(document.querySelector('.lint-tool-open') ?? undefined, undefined);
+  assert.equal(document.querySelector('.lint-tool-row.opens') ?? undefined, undefined);
+  await act(async () => lint.requestAuditsTool('lighthouse'));
+  assert.ok(document.querySelector('[data-lint-settings="lighthouse"]'), 'asked while mounted');
+  // The request was taken: the next Settings opens on Stacki's own checks again.
+  await mount(React.createElement(lint.AuditsSettings, { key: 'again', projectPath: PROJECT }));
+  assert.equal(document.querySelector('[data-lint-settings]') ?? undefined, undefined);
+});
+
 test('Install shows the packages and the command in the app’s dialog before it installs', async () => {
   const status = unsetStatus();
   status.tools[1] = tool('stylelint', { state: 'configured', version: '18.2.0', configFile: '.stylelintrc.json' }, [
@@ -1154,32 +1314,65 @@ test('Install shows the packages and the command in the app’s dialog before it
   assert.ok(toasts.some((toast) => toast.message === 'ESLint installed'));
 });
 
-test('an older setup offers Update setup: install what is missing, then rewrite Stacki’s files, each after its dry run', async () => {
+test('a project with its own setup shows its count and no update control, in the panel and in Settings', async () => {
   const status = configuredStatus();
-  status.tools[0] = tool(
-    'eslint',
-    {
-      state: 'needs-update',
-      version: '10.16.0',
-      configFile: 'eslint.config.mjs',
-      managedFile: 'eslint.stacki.json',
-      recommendedIds: ['image-alt-text'],
-      missingPackages: [{ name: '@typescript-eslint/parser', version: '8.74.0' }],
-    },
-    [audit('eslint', 'astro/jsx-a11y/alt-text', { category: 'accessibility', source: { kind: 'stacki', file: 'eslint.stacki.json' } })],
-  );
+  status.tools[0] = tool('eslint', { state: 'configured', version: '10.16.0', configFile: 'eslint.config.mjs', managedFile: 'eslint.stacki.json' }, [
+    audit('eslint', 'astro/jsx-a11y/alt-text', { category: 'accessibility', source: { kind: 'stacki', file: 'eslint.stacki.json' } }),
+  ]);
   await loadProject(status);
   await mount(React.createElement(lint.AuditsPanel, panelProps()));
   const row = document.querySelector('[data-lint-tool="eslint"]');
-  assert.equal(row.getAttribute('data-lint-state'), 'needs-update');
-  assert.match(row.textContent, /Its setup needs a small update/);
-  await click(byText('button', 'Update setup…', row), 'Update setup');
-  assert.match(document.querySelector('.lint-plan-dialog').textContent, /Update ESLint setup/);
-  assert.deepEqual(callsOf('plan')[0][1], { kind: 'install', tool: 'eslint', recommendedIds: ['image-alt-text'] });
-  await click(byText('.modal-footer button', 'Install'), 'Install');
-  // The install applied, the files are planned next: the same rule set again as it is, which rewrites Stacki's files.
-  await waitFor({ what: 'the rewrite planned', read: () => callsOf('plan').length, until: (count) => count === 2 });
-  assert.deepEqual(callsOf('plan')[1][1], { kind: 'set-severity', tool: 'eslint', ruleId: 'astro/jsx-a11y/alt-text', severity: 'error' });
+  assert.match(row.textContent, /1 audit on/);
+  assert.doesNotMatch(row.textContent, /update/i, 'no update nag or button');
+  assert.equal(byText('button', 'Update setup…', row), undefined);
+  lint.requestAuditsTool('eslint');
+  await mount(React.createElement(lint.AuditsSettings, { projectPath: PROJECT }));
+  const settingsRow = document.querySelector('[data-lint-settings="eslint"] [data-lint-tool="eslint"]');
+  assert.ok(settingsRow, 'the ESLint tab shows its row');
+  assert.doesNotMatch(settingsRow.textContent, /update/i);
+});
+
+// The owner had to restart to see a change to which audits are on. A change from Settings brings its own status: a rule
+// turned off leaves the panel and its count at once, before the tools answer again (here they never do). A config edited
+// outside Stacki (the watcher announces it, and the status is read again) drops a removed Lighthouse audit at once
+// without measuring again: Lighthouse is slow, so a new audit waits for Run or Rescan.
+test('a change to which audits are on shows at once: counts, removed findings, Lighthouse too, with no restart', async () => {
+  await loadProject(configuredStatus(), FINDINGS);
+  const panel = React.createElement(lint.AuditsPanel, panelProps());
+  const settings = React.createElement(lint.AuditsSettings, { projectPath: PROJECT });
+  await mount(React.createElement(React.Fragment, undefined, panel, settings));
+  const listed = (key) => document.querySelector(`[data-lint-rule="${key}"]`) ?? undefined;
+  // The panel is mounted first, so the first row of a tool is the panel's.
+  const panelRow = (name) => document.querySelector(`[data-lint-tool="${name}"]`);
+  assert.ok(listed('eslint:astro/jsx-a11y/alt-text'), 'the ESLint finding is listed');
+  assert.ok(listed('lighthouse:categories:performance'), 'the Lighthouse finding is listed');
+  assert.match(panelRow('eslint').textContent, /2 audits on/);
+  // From here no run ever answers: whatever changes, changes without one.
+  main.runAnswer = () => new Promise(() => {});
+
+  // Settings → ESLint: the rule turned off, applied; main answers with the new status.
+  await click(byTextStart('[role="tab"]', 'ESLint'), 'the ESLint tab');
+  const off = configuredStatus();
+  off.tools[0].audits[0] = { ...off.tools[0].audits[0], severity: 'off', enabled: false };
+  main.status = off;
+  const settingsRow = document.querySelector('[data-lint-settings="eslint"] [data-lint-rule="astro/jsx-a11y/alt-text"]');
+  await click(settingsRow.querySelector('.dd-trigger'), 'the severity dropdown');
+  await click([...document.querySelectorAll('[role="option"]')][2], 'Off');
+  await click(byText('.modal-footer button', 'Apply'), 'Apply');
+  assert.equal(listed('eslint:astro/jsx-a11y/alt-text'), undefined, 'its findings left at once');
+  assert.match(panelRow('eslint').textContent, /1 audit on/, 'the count follows at once');
+  assert.ok(listed('stylelint:color-no-hex'), 'other rules keep their findings');
+
+  // The Lighthouse assertion removed from lighthouserc.json outside Stacki: the status is read again.
+  const removed = structuredClone(off);
+  removed.tools[2].audits = [];
+  main.status = removed;
+  const lighthouseRuns = callsOf('run').filter((call) => call[1] === 'lighthouse').length;
+  await act(async () => lint.refreshLintStatus(PROJECT, lint.ENGLISH_TRANSLATE));
+  await settleMany();
+  assert.equal(listed('lighthouse:categories:performance'), undefined, 'the removed Lighthouse audit left at once');
+  assert.equal(callsOf('run').filter((call) => call[1] === 'lighthouse').length, lighthouseRuns, 'Lighthouse is not measured again by itself');
+  main.runAnswer = undefined;
 });
 
 test('a file the tool could not read is one plain row, not a wall of parse-error ids; it still goes to the line', async () => {
@@ -1234,6 +1427,7 @@ test('a late run answer is dropped; a cancelled one is silent; a failure is one 
             scope: request.scope,
             runId: answers.length,
             findings: answers.length === 1 ? FINDINGS.eslint : [],
+            silences: [],
             fileCount: 1,
             tookMs: 1,
           },
@@ -1376,4 +1570,100 @@ test.after(async () => {
   if (root !== undefined) {
     await act(async () => root.unmount());
   }
+});
+
+// Silencing a tool's finding (docs/lint-audits.md, "Silencing"): the finding's ⋯ offers Silence…, whose dialog plans each
+// choice as it opens (a choice main finds no place for is shown, dimmed, with why), shows the chosen plan's diff, and
+// applies only that plan, with Undo in the toast. The Silenced view lists the project's disable comments, whoever wrote
+// them, with how far each reaches and its reason, and Restore takes exactly that rule back out.
+test('a finding is silenced from its row, and the Silenced view lists and restores what comments silence', async () => {
+  const handWritten = {
+    tool: 'eslint',
+    file: 'src/components/Video.astro',
+    ruleId: 'astro/jsx-a11y/media-has-caption',
+    kind: 'spot',
+    reason: 'Captions come from the CMS',
+    lines: [6],
+    fromLine: 7,
+    toLine: 7,
+  };
+  await loadProject(configuredStatus(), { ...FINDINGS, eslintSilences: [handWritten] });
+  main.planAnswer = (operation) => {
+    const base = { operation, revision: DIGEST, digest: PLAN_DIGEST, skipped: [] };
+    if (operation.kind === 'silence' && operation.scope === 'file') {
+      return { ok: false, error: { code: 'unsupported', detail: 'silence-place' } };
+    }
+    const added =
+      operation.kind === 'silence'
+        ? [`{/* eslint-disable-next-line ${operation.ruleId}${operation.reason === undefined ? '' : ` -- ${operation.reason}`} */}`]
+        : [];
+    return { ok: true, value: { ...base, changes: [{ file: operation.file ?? 'eslint.stacki.json', line: 4, removed: [], added, more: 0, created: false }] } };
+  };
+  await mount(React.createElement(lint.AuditsPanel, panelProps()));
+  const rule = document.querySelector('[data-lint-rule="eslint:astro/jsx-a11y/alt-text"]');
+  await click(rule.querySelector('.audits-row'), 'the ESLint rule');
+  await click(rule.querySelector('.lint-occurrence-row .more-menu-button'), 'the finding’s ⋯');
+  await click(byText('[role="menuitem"]', 'Silence…'), 'Silence…');
+  const dialog = document.querySelector('.silence-dialog');
+  assert.ok(dialog, 'the Silence dialog opens');
+  assert.deepEqual(
+    callsOf('plan').map((call) => [call[1].kind, call[1].scope ?? call[1].severity]),
+    [
+      ['silence', 'line'],
+      ['silence', 'file'],
+      ['set-severity', 'off'],
+    ],
+    'every choice is planned as the dialog opens',
+  );
+  const choice = (scope) => dialog.querySelector(`[data-scope="${scope}"]`);
+  assert.equal(choice('spot').getAttribute('aria-checked'), 'true');
+  assert.equal(choice('file').getAttribute('aria-disabled'), 'true', 'no place for the whole file: dimmed');
+  assert.equal(choice('file').getAttribute('data-tooltip'), 'There’s no safe place for a comment here.');
+  assert.match(dialog.textContent, /eslint-disable-next-line astro\/jsx-a11y\/alt-text/, 'the diff of what Silence writes');
+  await typeInto(dialog.querySelector('input'), 'Decorative');
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 350)));
+  await settleMany();
+  main.calls.length = 0;
+  await click(byText('.silence-dialog button', 'Silence'), 'Silence');
+  const [applied] = callsOf('apply');
+  assert.deepEqual(
+    applied?.[1],
+    {
+      kind: 'silence',
+      tool: 'eslint',
+      ruleId: 'astro/jsx-a11y/alt-text',
+      file: 'src/pages/index.astro',
+      line: 4,
+      scope: 'line',
+      reason: 'Decorative',
+    },
+    'the plan with the reason is the one applied',
+  );
+  assert.equal(document.querySelector('.silence-dialog') ?? undefined, undefined, 'the dialog closes');
+  assert.ok(
+    toasts.some((toast) => toast.message === 'Silenced “Title of astro/jsx-a11y/alt-text”'),
+    JSON.stringify(toasts),
+  );
+  // The Silenced view: the chip counts it, the row says how far and why, Restore takes it out.
+  const chip = [...document.querySelectorAll('.audits-pill-toggle')].find((button) => /Silenced/.test(button.textContent));
+  await click(chip, 'the Silenced chip');
+  const rows = [...document.querySelectorAll('.audits-silenced-row')];
+  assert.equal(chip.textContent, `Silenced${rows.length}`, 'the chip counts every row: the comment, and a rule the config turns off');
+  assert.ok(
+    rows.some((entry) => /Off in /.test(entry.textContent)),
+    'a rule turned off in a config is listed under Everywhere',
+  );
+  const row = rows[0];
+  assert.match(row.textContent, /astro\/jsx-a11y\/media-has-caption|media-has-caption/);
+  assert.match(row.textContent, /Line 7 · Captions come from the CMS/);
+  await click(row, 'the silenced row');
+  assert.deepEqual(reveals.at(-1).slice(0, 2), ['src/components/Video.astro', undefined], 'it goes to the place');
+  main.calls.length = 0;
+  await click(byText('.audits-silenced-row button', 'Restore', row), 'Restore');
+  assert.deepEqual(
+    callsOf('apply').map((call) => call[1]),
+    [{ kind: 'unsilence', tool: 'eslint', file: 'src/components/Video.astro', lines: [6], ruleId: 'astro/jsx-a11y/media-has-caption' }],
+    'Restore takes out exactly that rule',
+  );
+  main.planAnswer = undefined;
 });

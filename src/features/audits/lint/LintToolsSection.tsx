@@ -12,6 +12,10 @@
 // it reads the scripts of .astro files, not their markup, so markup and accessibility rules need ESLint with
 // eslint-plugin-astro; and when its Vite+ lint block is built with code, a second (i) says Stacki only reads it.
 //
+// In the panel a row opens its tool in Settings → Audits, in every setup state: that tab shows the same next step and
+// the tool's audits. The name is the row's button for the keyboard; the row takes the click anywhere else, and its other
+// buttons keep to their own action. In Settings, where the row already is that tab, it is not clickable.
+//
 // A project with none of the tools set up sees one card instead: Add recommended audits, for all three at once. The
 // card is an invitation, not a warning; a project that never wants these tools loses nothing.
 // In Settings, "Run when the site builds" (BuildGateSection.tsx) sits above each tool's row.
@@ -41,6 +45,8 @@ export function LintToolsSection(props: {
   readonly emptyCard: 'card' | 'rows';
   /** Opens a project file as code at its start; absent where a file cannot be opened (Settings). */
   readonly onOpenFile?: (file: string) => void;
+  /** Opens a tool in Settings, from its row; absent in Settings. */
+  readonly onConfigureTool?: (tool: LintTool) => void;
 }) {
   const translate = useTranslate();
   const lint = useLintAuditsState();
@@ -94,38 +100,6 @@ export function LintToolsSection(props: {
       done: translate('auditsUi.lint.toast.wired', { tool: toolName(status.tool) }),
     });
   };
-  // An older setup brought up to date: what its recommended rules need installed first (with its own review), then Stacki's
-  // files rewritten for the rules they hold, through the same dry run (the TypeScript parser, the generated folders ignored).
-  const update = async (status: LintToolStatus): Promise<void> => {
-    const setup = status.setup;
-    if (setup.state !== 'needs-update') {
-      return;
-    }
-    const tool = toolName(status.tool);
-    if (setup.missingPackages.length > 0) {
-      const installed = await change({
-        operation: { kind: 'install', tool: status.tool, recommendedIds: setup.recommendedIds },
-        title: translate('auditsUi.lint.update.title', { tool }),
-        summary: translate('auditsUi.lint.update.installSummary', { tool }),
-        applyLabel: translate('auditsUi.lint.install.apply'),
-        done: translate('auditsUi.lint.toast.installed', { tool }),
-      });
-      if (!installed) {
-        return;
-      }
-    }
-    const managed = status.audits.find((audit) => audit.source.kind === 'stacki');
-    if (managed === undefined) {
-      return; // Nothing of Stacki's to rewrite: the install was all it needed.
-    }
-    await change({
-      operation: { kind: 'set-severity', tool: status.tool, ruleId: managed.ruleId, severity: managed.severity },
-      title: translate('auditsUi.lint.update.title', { tool }),
-      summary: translate('auditsUi.lint.update.summary', { tool }),
-      applyLabel: translate('ui.apply'),
-      done: translate('auditsUi.lint.toast.updated', { tool }),
-    });
-  };
   const install = (status: LintToolStatus): void =>
     void change({
       operation: { kind: 'install', tool: status.tool, recommendedIds: [] },
@@ -134,6 +108,7 @@ export function LintToolsSection(props: {
       applyLabel: translate('auditsUi.lint.install.apply'),
       done: translate('auditsUi.lint.toast.installed', { tool: toolName(status.tool) }),
     });
+  const configureTool = props.onConfigureTool;
   return (
     <div className="lint-tools">
       {props.emptyCard === 'rows' &&
@@ -149,8 +124,8 @@ export function LintToolsSection(props: {
           onInstall={() => install(status)}
           onRecommended={() => setPicking([status.tool])}
           onFinishSetup={() => finishSetup(status)}
-          onUpdate={() => void update(status)}
           {...(props.onOpenFile === undefined ? {} : { onOpenFile: props.onOpenFile })}
+          {...(configureTool === undefined ? {} : { onConfigure: () => configureTool(status.tool) })}
         />
       ))}
       {picker}
@@ -165,25 +140,41 @@ function ToolRow(props: {
   readonly onInstall: () => void;
   readonly onRecommended: () => void;
   readonly onFinishSetup: () => void;
-  readonly onUpdate: () => void;
   readonly onOpenFile?: (file: string) => void;
+  readonly onConfigure?: () => void;
 }) {
   const translate = useTranslate();
   const lint = useLintAuditsState();
-  const { status } = props;
+  const { status, onConfigure } = props;
   const setup = status.setup;
   const name = toolName(status.tool);
   const run = lint.runs[status.tool];
   const enabled = status.audits.filter((audit) => audit.enabled).length;
   const line = setup.state === 'configured' ? translate('auditsUi.lint.setup.audits', { count: enabled }) : translate(SETUP_KEYS[setup.state]);
   return (
-    <div className="lint-tool-row" data-lint-tool={status.tool} data-lint-state={setup.state}>
+    <div
+      className={onConfigure === undefined ? 'lint-tool-row' : 'lint-tool-row opens'}
+      data-lint-tool={status.tool}
+      data-lint-state={setup.state}
+      onClick={(event) => {
+        // A button in the row (the name's own included) does only what it says.
+        if (event.target instanceof Element && event.target.closest('button') === null) {
+          onConfigure?.();
+        }
+      }}
+    >
       <span className="lint-tool-icon" aria-hidden="true">
         <LintToolLogo tool={status.tool} size={14} />
       </span>
       <span className="lint-tool-text">
         <span className="lint-tool-name">
-          {name}
+          {onConfigure === undefined ? (
+            name
+          ) : (
+            <button type="button" className="lint-tool-open" onClick={onConfigure}>
+              {name}
+            </button>
+          )}
           {setup.state === 'needs-chrome' && <InfoHint text={translate('auditsUi.lint.chrome.info')} />}
           {status.tool === 'oxlint' && <InfoHint text={oxlintInfo(status, translate)} />}
         </span>
@@ -208,7 +199,6 @@ function ToolAction(props: {
   readonly onInstall: () => void;
   readonly onRecommended: () => void;
   readonly onFinishSetup: () => void;
-  readonly onUpdate: () => void;
   readonly onOpenFile?: (file: string) => void;
 }) {
   const translate = useTranslate();
@@ -230,12 +220,6 @@ function ToolAction(props: {
       return (
         <button type="button" className="lint-tool-button" onClick={props.onFinishSetup}>
           {translate('auditsUi.lint.wiring.button')}
-        </button>
-      );
-    case 'needs-update':
-      return (
-        <button type="button" className="lint-tool-button" onClick={props.onUpdate}>
-          {translate('auditsUi.lint.update.button')}
         </button>
       );
     case 'config-error': {
@@ -287,9 +271,10 @@ function StaticState(props: { readonly running: boolean }) {
   ) : undefined;
 }
 
-// Lighthouse CI only when asked: Run, and Stop while it measures.
+// Run, Rescan once there are results, and Stop while it measures.
 function LighthouseRun(props: { readonly projectPath: string; readonly running: boolean }) {
   const translate = useTranslate();
+  const measured = useLintAuditsState().runs.lighthouse.finishedAt !== undefined;
   if (props.running) {
     return (
       <button type="button" className="lint-tool-button" onClick={() => void cancelLintTool(props.projectPath, 'lighthouse')}>
@@ -300,8 +285,8 @@ function LighthouseRun(props: { readonly projectPath: string; readonly running: 
   }
   return (
     <button type="button" className="lint-tool-button" onClick={() => void runLighthouse(props.projectPath, translate)}>
-      <PlayIcon size={12} />
-      {translate('auditsUi.lint.lighthouse.run')}
+      {measured ? <RefreshIcon size={12} /> : <PlayIcon size={12} />}
+      {translate(measured ? 'apps.scan.rescan' : 'auditsUi.lint.lighthouse.run')}
     </button>
   );
 }

@@ -55,6 +55,8 @@ export interface TemplateTag {
   readonly children: readonly TemplateNode[];
   /** The UTF-16 offset of the tag's `<`. */
   readonly start: number;
+  /** The UTF-16 offset just past the opening tag's `>`: where its attributes end and its children begin. */
+  readonly openEnd: number;
 }
 
 export type TemplateNode =
@@ -379,7 +381,7 @@ function openTag(
 ): OpenTag {
   assert(end > start, 'openTag: a tag ends after its <');
   const children: TemplateNode[] = [];
-  return { tag: { type: tagType(name), name, attributes, children, start }, children, selfClosing, end };
+  return { tag: { type: tagType(name), name, attributes, children, start, openEnd: end }, children, selfClosing, end };
 }
 
 function tagType(name: string): TemplateTagType {

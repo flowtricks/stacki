@@ -294,7 +294,6 @@ function unavailable(state: LintSetupState): LintBuildGate | undefined {
       return { state: 'unavailable', reason: 'config-error' };
     case 'configured':
     case 'needs-wiring':
-    case 'needs-update':
     case 'needs-chrome':
       return undefined;
     default: {

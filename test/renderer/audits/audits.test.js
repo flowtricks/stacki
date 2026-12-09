@@ -569,8 +569,8 @@ test('occurrence names, notes, and what a page-level finding goes to', () => {
   assert.equal(audits.occurrenceNote({ detail: '"Button Text" (written by the component here)' }, undefined), 'Button Text');
   assert.equal(audits.occurrenceNote({ detail: '<a href="/missing"> goes nowhere' }, undefined), '/missing');
   assert.equal(audits.occurrenceNote({ detail: '<img> with no alt' }, undefined), undefined);
-  assert.equal(audits.occurrenceNote({ detail: '"x"' }, { reason: 'Third party' }), 'Ignored: Third party');
-  assert.equal(audits.occurrenceNote({ detail: '"x"' }, { reason: undefined }), 'Ignored', 'a plain ignore says so, with no reason');
+  assert.equal(audits.occurrenceNote({ detail: '"x"' }, { reason: 'Third party' }), 'Silenced: Third party');
+  assert.equal(audits.occurrenceNote({ detail: '"x"' }, { reason: undefined }), 'Silenced', 'a plain silence says so, with no reason');
   assert.equal(audits.GROUP_OPEN_MAX, 5);
   const promote = {
     file: 'src/pages/a.astro',
@@ -886,9 +886,10 @@ test('the category is a dropdown remembered per project', () => {
   assert.equal(audits.storedFilter('/site'), 'all', 'the retired Placeholders category reads as all');
 });
 
-// Ignore is one click: no popover, no reason. The write has no `reason` key; a toast says so and
-// offers Undo, which writes the file back as it was. Ignore page works the same way.
-test('the panel: Ignore is one click with no reason, and Undo in the toast puts the file back', async () => {
+// Silence… opens the Silence dialog on "Just this spot"; Silence with no reason writes no `reason` key, a reason is
+// written as typed; a toast says so and offers Undo, which writes the file back as it was. The file's own menu silences
+// every finding in it in one click, the same way.
+test('the panel: Silence writes this spot with or without a reason, and Undo in the toast puts the file back', async () => {
   const writes = [];
   window.avb.projectMetadata = async () => ({ ok: true, value: {} });
   window.avb.writeProjectMetadata = async (input) => {
@@ -920,11 +921,17 @@ test('the panel: Ignore is one click with no reason, and Undo in the toast puts 
     await settle();
     await settle();
   };
-  await menuItem('.audits-occurrence', 'Ignore');
-  assert.equal(container.querySelector('input') ?? undefined, undefined, 'no reason field opens');
-  assert.equal(writes.length, 1, 'one click, one write');
+  const silenceButton = () => [...document.querySelectorAll('.silence-dialog button')].find((button) => button.textContent === 'Silence');
+  await menuItem('.audits-occurrence', 'Silence…');
+  const spot = document.querySelector('.silence-dialog [data-scope="spot"]');
+  assert.equal(spot?.getAttribute('aria-checked'), 'true', 'the dialog opens on just this spot');
+  assert.equal(writes.length, 0, 'nothing is written until Silence');
+  await act(async () => silenceButton().click());
+  await settle();
+  await settle();
+  assert.equal(writes.length, 1, 'Silence writes once');
   assert.deepEqual(JSON.parse(writes[0]).ignored, [{ id: 'a' }], 'written without a reason');
-  assert.deepEqual(toasts.messages(), ['Finding ignored']);
+  assert.deepEqual(toasts.messages(), ['Finding silenced']);
   assert.deepEqual(
     audits.auditState().ignores.value.ignored.map((entry) => entry.id),
     ['a'],
@@ -936,20 +943,35 @@ test('the panel: Ignore is one click with no reason, and Undo in the toast puts 
   assert.equal(writes.length, 2);
   assert.deepEqual(JSON.parse(writes[1]).ignored, [], 'Undo takes the entry out again');
   assert.equal(audits.auditState().ignores.value.ignored.length, 0);
-  // The page's own menu ignores every finding in it, also with one click and no reason.
-  await menuItem('.audits-group-row', 'Ignore page');
-  assert.deepEqual(JSON.parse(writes[2]).ignoredPages, [{ file: 'src/pages/index.astro' }]);
-  assert.ok(toasts.messages().includes('Page ignored'));
+  // A reason typed in the dialog is kept with the entry.
+  await menuItem('.audits-occurrence', 'Silence…');
+  const reason = document.querySelector('.silence-dialog input');
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, 'value').set.call(reason, 'Third party widget');
+    reason.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+  });
+  await act(async () => silenceButton().click());
+  await settle();
+  await settle();
+  assert.deepEqual(JSON.parse(writes[2]).ignored, [{ id: 'a', reason: 'Third party widget' }], 'the reason is written');
+  const undoReason = [...document.querySelectorAll('.toast-log-item button')].filter((button) => button.textContent === 'Undo').at(-1);
+  await act(async () => undoReason.click());
+  await settle();
+  assert.deepEqual(JSON.parse(writes[3]).ignored, [], 'Undo takes it out again');
+  // The file's own menu silences every finding in it, with one click.
+  await menuItem('.audits-group-row', 'Silence this file');
+  assert.deepEqual(JSON.parse(writes[4]).ignoredPages, [{ file: 'src/pages/index.astro' }]);
+  assert.ok(toasts.messages().includes('File silenced'));
   const undoPage = [...document.querySelectorAll('.toast-log-item button')].filter((button) => button.textContent === 'Undo').at(-1);
   await act(async () => undoPage.click());
   await settle();
-  assert.equal(JSON.parse(writes[3]).ignoredPages, undefined, 'Undo removes the page entry');
+  assert.equal(JSON.parse(writes[5]).ignoredPages, undefined, 'Undo removes the page entry');
   toasts.uninstall();
   await act(async () => root.unmount());
   audits.resetAuditState('/site');
 });
 
-test('the panel: ignoring a page hides its findings and drops the counts; the Ignored view lists it and Unignore restores', async () => {
+test('the panel: silencing a file hides its findings and drops the counts; the Silenced view lists it and Restore brings them back', async () => {
   const writes = [];
   window.avb.projectMetadata = async () => ({ ok: true, value: {} });
   window.avb.writeProjectMetadata = async (input) => {
@@ -985,16 +1007,16 @@ test('the panel: ignoring a page hides its findings and drops the counts; the Ig
     }));
   });
   assert.equal(container.querySelector('.audits-pill').textContent, '1', 'both findings on the ignored page drop out of the count');
-  const chip = [...container.querySelectorAll('.audits-pill-toggle')].find((button) => /Ignored/.test(button.textContent));
-  assert.match(chip.textContent, /Ignored\s*1/, 'the chip counts entries');
+  const chip = [...container.querySelectorAll('.audits-pill-toggle')].find((button) => /Silenced/.test(button.textContent));
+  assert.match(chip.textContent, /Silenced\s*1/, 'the chip counts entries');
   await act(async () => chip.click());
   assert.match(container.querySelector('.audits-ignored').textContent, /src\/pages\/index\.astro/);
-  assert.match(container.querySelector('.audits-ignored').textContent, /Whole page ignored: Legal/);
-  const unignore = [...container.querySelectorAll('.audits-ignored button')].find((button) => button.textContent === 'Unignore');
-  await act(async () => unignore.click());
+  assert.match(container.querySelector('.audits-ignored').textContent, /Whole file silenced.*Legal/);
+  const restore = [...container.querySelectorAll('.audits-ignored button')].find((button) => button.textContent === 'Restore');
+  await act(async () => restore.click());
   await settle();
   assert.ok(writes.length === 1 && !writes[0].includes('ignoredPages'), 'only the entry went out of the file');
-  assert.match(container.textContent, /Nothing is ignored/);
+  assert.match(container.textContent, /Nothing is silenced/);
   await act(async () => chip.click());
   assert.equal(container.querySelector('.audits-pill').textContent, '3', 'the findings are back');
   await act(async () => root.unmount());

@@ -27,6 +27,7 @@ import { useTranslate } from '../../../lib/i18n/useTranslate';
 import { CheckBox } from '../../../ui/CheckBox';
 import { CloseIcon } from '../../../ui/Icons';
 import InfoHint from '../../../ui/InfoHint';
+import { LoaderDots } from '../../../ui/LoaderDots';
 import Popup from '../../../ui/Popup';
 import { SkeletonRows, Skeleton } from '../../../ui/Skeleton';
 import { LINT_AUDIT_ICON_COMPONENTS } from '../AuditIcons';
@@ -47,7 +48,7 @@ type Step =
   | { readonly kind: 'choose' }
   | { readonly kind: 'planning' }
   | { readonly kind: 'review'; readonly plans: readonly ToolPlan[]; readonly wiring: ReadonlySet<LintTool> }
-  | { readonly kind: 'applying' };
+  | { readonly kind: 'applying'; readonly installing: boolean };
 
 /** One tool's dry run: its install first, or the rules it adds. */
 export interface ToolPlan {
@@ -118,8 +119,8 @@ export function RecommendedPicker(props: {
     setStep({ kind: 'review', plans, wiring: new Set(plans.flatMap((entry) => (entry.plan.wiring?.mode === 'apply' ? [entry.tool] : []))) });
   };
   const apply = async (plans: readonly ToolPlan[], wiring: ReadonlySet<LintTool>, close: () => void): Promise<void> => {
-    setStep({ kind: 'applying' });
     const installs = plans.filter((entry) => entry.kind === 'install');
+    setStep({ kind: 'applying', installing: installs.length > 0 });
     if (installs.length > 0) {
       for (const [position, entry] of installs.entries()) {
         const current = await planAfterEarlierWrites(props.projectPath, entry.plan, position);
@@ -191,7 +192,14 @@ export function RecommendedPicker(props: {
               </div>
             </>
           )}
-          {(step.kind === 'planning' || step.kind === 'applying') && (
+          {step.kind === 'applying' && step.installing && (
+            // An install runs the package manager and can take minutes, so it says what is happening instead of showing placeholders.
+            <div className="modal-body lint-picker-body lint-picker-installing" role="status" aria-busy="true">
+              <LoaderDots dotPx={5} />
+              <span>{translate('auditsUi.lint.picker.installing')}</span>
+            </div>
+          )}
+          {(step.kind === 'planning' || (step.kind === 'applying' && !step.installing)) && (
             <div className="modal-body lint-picker-body" aria-busy="true">
               <SkeletonRows count={PLANNING_SKELETON_ROWS} row={() => <Skeleton height="28px" radius="8px" />} />
             </div>

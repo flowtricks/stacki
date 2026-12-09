@@ -18,13 +18,14 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { LintAuditsService } from '#dist/electron/project/lintAudits/lintAuditsService.js';
 import { editLintConfigText } from '#dist/electron/properties/lintAudits/lintConfigText.js';
+import { silencedText } from '#dist/electron/properties/lintAudits/lintSilenceWrite.js';
 import { err, ok } from '#dist/shared/core/result.js';
 
 const OUTPUTS = path.join(process.cwd(), 'test/fixtures/lintAudits/outputs');
 const FLAT_FIXTURE = path.join(process.cwd(), 'test/fixtures/lintAudits/eslint-flat');
 
-function project(files: Readonly<Record<string, string>>): string {
-  const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-lint-audits-')));
+function project(files: Readonly<Record<string, string>>, prefix = 'stacki-lint-audits-'): string {
+  const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), prefix)));
   for (const [name, text] of Object.entries(files)) {
     fs.mkdirSync(path.dirname(path.join(root, name)), { recursive: true });
     fs.writeFileSync(path.join(root, name), text);
@@ -70,7 +71,8 @@ if (args.includes('--print-config')) {
   process.exit(0);
 }
 const answer = () => {
-  process.stdout.write(fs.readFileSync(path.join(here, 'report.json'), 'utf8').split('<root>').join(process.cwd()));
+  // The folder as JSON writes it: a Windows path's backslashes (and a quote anywhere) are escaped, as ESLint escapes them.
+  process.stdout.write(fs.readFileSync(path.join(here, 'report.json'), 'utf8').split('<root>').join(JSON.stringify(process.cwd()).slice(1, -1)));
   process.exit(1);
 };
 if (fs.existsSync('slow')) { setTimeout(answer, 20000); } else { answer(); }
@@ -105,7 +107,7 @@ if (args.includes('--print-config')) {
   process.exit(0);
 }
 const output = args[args.indexOf('--output-file') + 1];
-fs.writeFileSync(output, fs.readFileSync(path.join(here, 'report.json'), 'utf8').split('<root>').join(process.cwd()));
+fs.writeFileSync(output, fs.readFileSync(path.join(here, 'report.json'), 'utf8').split('<root>').join(JSON.stringify(process.cwd()).slice(1, -1)));
 process.exit(2);
 `;
 
@@ -115,6 +117,7 @@ const path = require('node:path');
 const here = path.dirname(__dirname);
 if (process.argv[2] !== 'autorun') { process.exit(64); }
 fs.mkdirSync('.lighthouseci', { recursive: true });
+fs.writeFileSync('.lighthouseci/arguments.json', JSON.stringify(process.argv.slice(2)));
 fs.writeFileSync('.lighthouseci/lhr-1700000000000.json', fs.readFileSync(path.join(here, 'lhr.json'), 'utf8'));
 fs.writeFileSync('.lighthouseci/assertion-results.json', fs.readFileSync(path.join(here, 'assertions.json'), 'utf8'));
 process.exit(1);
@@ -184,6 +187,7 @@ function service(options: { readonly chrome?: boolean; readonly installs?: Insta
     nodeBin: () => process.execPath,
     port: filePort,
     editData: editLintConfigText,
+    silenceText: silencedText,
     // The stand-in package manager: records the command and "installs" each named package.
     installRun: (program, args, cwd) => {
       installs.push({ program, args });
@@ -579,6 +583,48 @@ test('runs: ESLint and Stylelint reports become findings; Lighthouse needs Chrom
   });
 });
 
+// The fakes once spliced the project folder into their JSON as it is, so on Windows, where every path holds a
+// backslash, ESLint's report was not JSON and both run tests failed on the Windows runner every night (runs
+// 47834293320 and 48083910039: "ESLint report: The report is not an object"). A quote is the character a macOS or
+// Linux folder name can hold that JSON must escape, so this case fails on every system when a fake writes the folder
+// unescaped, and proves the real reading keeps such a folder's files inside the project.
+test('runs: a project folder whose path JSON escapes (a backslash on Windows, a quote elsewhere) still gets its findings', async () => {
+  const prefix = process.platform === 'win32' ? 'stacki-lint-audits-' : 'stacki-lint "audits"-';
+  const root = project({ 'package.json': '{}', 'eslint.config.mjs': 'export default [];\n', '.stylelintrc.json': '{}' }, prefix);
+  assert.ok(JSON.stringify(root).length > root.length + 2, 'the folder holds a character JSON escapes');
+  installEslint(root);
+  installStylelint(root);
+  const lint = service();
+  const eslint = await lint.run(root, { tool: 'eslint', scope: { kind: 'project' }, deadlineMs: 30_000 });
+  assert.ok(eslint.ok, JSON.stringify(eslint));
+  assert.deepEqual([...new Set(eslint.value.findings.map((finding) => finding.file))], ['src/app.js']);
+  const styles = await lint.run(root, { tool: 'stylelint', scope: { kind: 'project' }, deadlineMs: 30_000 });
+  assert.ok(styles.ok, JSON.stringify(styles));
+  assert.equal(styles.value.findings[0]?.file, 'src/styles/global.css');
+});
+
+test('Lighthouse measures each page once, unless the project’s config says how many times', async () => {
+  const cases = [
+    { config: { 'lighthouserc.json': '{}' }, expected: ['autorun', '--collect.numberOfRuns=1'], what: 'no collect settings' },
+    {
+      config: { 'lighthouserc.json': '{ "ci": { "collect": { "staticDistDir": "dist" } } }' },
+      expected: ['autorun', '--collect.numberOfRuns=1'],
+      what: 'collect without a run count',
+    },
+    { config: { 'lighthouserc.json': '{ "ci": { "collect": { "numberOfRuns": 5 } } }' }, expected: ['autorun'], what: 'a run count in JSON' },
+    { config: { 'lighthouserc.cjs': 'module.exports = { ci: { collect: { numberOfRuns: 2 } } };\n' }, expected: ['autorun'], what: 'a run count in code' },
+    { config: { 'lighthouserc.cjs': 'module.exports = { ci: {} };\n' }, expected: ['autorun', '--collect.numberOfRuns=1'], what: 'code without one' },
+  ] as const;
+  for (const { config, expected, what } of cases) {
+    const root = project({ 'package.json': '{}', ...config });
+    installLhci(root);
+    const measured = await service({ chrome: true }).run(root, { tool: 'lighthouse', scope: { kind: 'project' }, deadlineMs: 30_000 });
+    assert.ok(measured.ok, `${what}: ${JSON.stringify(measured)}`);
+    const passed: unknown = JSON.parse(read(root, '.lighthouseci/arguments.json') ?? 'null');
+    assert.deepEqual(passed, expected, what);
+  }
+});
+
 test('never two runs of a tool at once: a newer run stops the older, whose late answer is dropped; cancel stops one', async () => {
   const root = project({ 'package.json': '{}', 'eslint.config.mjs': 'export default [];\n', slow: '' });
   installEslint(root);
@@ -603,9 +649,10 @@ test('never two runs of a tool at once: a newer run stops the older, whose late 
 });
 
 // A setup an older Stacki wrote: its loader has no ignores and no TypeScript parser, and the parser was never installed.
-// The status offers one update (`needs-update`); the person installs what is missing, then Stacki's files are rewritten,
-// each through its own dry run; afterwards the tool is set up as this version writes it.
-test('needs update: an older setup gets the TypeScript parser installed and its files rewritten, then reads as set up', async () => {
+// The project has its own setup, so Stacki uses it as it is (owner's decision): the status reads `configured` with its
+// audits, nothing is installed and no update is offered. Stacki's next change to its own include rewrites its files as
+// this version writes them; the person's config does not change.
+test('an older setup is used as it is: set up, never offered an update; Stacki\u2019s next change rewrites its own files', async () => {
   const oldLoader = [
     "import { readFileSync } from 'node:fs';",
     "import pluginAstro from 'eslint-plugin-astro';",
@@ -634,40 +681,92 @@ test('needs update: an older setup gets the TypeScript parser installed and its 
   const lint = service({ installs });
   const status = await statusOf(lint, root);
   const before = toolOf(status, 'eslint');
-  assert.equal(before.setup.state, 'needs-update');
-  assert.ok(before.setup.state === 'needs-update');
-  assert.deepEqual(before.setup.recommendedIds, ['image-alt-text']);
-  assert.deepEqual(
-    before.setup.missingPackages.map((item) => `${item.name}@${item.version}`),
-    ['@typescript-eslint/parser@8.74.0', 'typescript@6.0.3'],
-  );
+  assert.equal(before.setup.state, 'configured');
+  assert.ok(before.setup.state === 'configured');
   assert.equal(before.setup.managedFile, 'eslint.stacki.json');
-
-  // Step one: the install, planned and applied like any other.
-  const install = { kind: 'install', tool: 'eslint', recommendedIds: before.setup.recommendedIds } as const;
-  const installPlan = await lint.plan(root, { revision: status.revision, operation: install });
-  assert.ok(installPlan.ok, JSON.stringify(installPlan));
-  assert.deepEqual(
-    installPlan.value.install?.packages.map((item) => item.name),
-    ['@typescript-eslint/parser', 'typescript'],
+  assert.ok(
+    before.audits.some((entry) => entry.ruleId === 'astro/jsx-a11y/alt-text' && entry.enabled),
+    'its audits are listed and counted',
   );
-  const installed = await lint.apply(root, { revision: status.revision, operation: install, plan: installPlan.value.digest });
-  assert.ok(installed.ok, JSON.stringify(installed));
-  assert.equal(installs.length, 1);
-  const halfway = toolOf(installed.value.status, 'eslint');
-  assert.equal(halfway.setup.state, 'needs-update', 'the loader is still the old one');
-  assert.ok(halfway.setup.state === 'needs-update');
-  assert.deepEqual(halfway.setup.missingPackages, []);
+  assert.equal(installs.length, 0, 'nothing is installed by reading the status');
 
-  // Step two: Stacki's files rewritten for the rules they hold; the person's config does not change.
+  // Stacki's next change to its include rewrites its files for the rules they hold.
   const rewrite = { kind: 'set-severity', tool: 'eslint', ruleId: 'astro/jsx-a11y/alt-text', severity: 'error' } as const;
-  const rewritePlan = await lint.plan(root, { revision: installed.value.status.revision, operation: rewrite });
+  const rewritePlan = await lint.plan(root, { revision: status.revision, operation: rewrite });
   assert.ok(rewritePlan.ok, JSON.stringify(rewritePlan));
-  const rewritten = await lint.apply(root, { revision: installed.value.status.revision, operation: rewrite, plan: rewritePlan.value.digest });
+  const rewritten = await lint.apply(root, { revision: status.revision, operation: rewrite, plan: rewritePlan.value.digest });
   assert.ok(rewritten.ok, JSON.stringify(rewritten));
   const loader = read(root, 'eslint.stacki.mjs') ?? '';
   assert.match(loader, /\{ ignores: \[".astro\/\*\*"/);
   assert.match(loader, /@typescript-eslint\/parser/);
   assert.equal(read(root, 'eslint.config.mjs'), config);
   assert.equal(toolOf(rewritten.value.status, 'eslint').setup.state, 'configured');
+});
+
+// Silencing (docs/lint-audits.md, "Silencing"): the comment is planned as a dry run, written only on apply, undone byte
+// for byte; a run lists every disable comment in its files (one written by hand too, outside generated folders); a
+// Restore takes the rule back out; a comment that moved since the list was read is refused, never guessed.
+test('silence: plan, apply, the run lists it with hand-written ones, Restore and Undo put the file back', async () => {
+  const video = '<section>\n  <video src="a.mp4"></video>\n</section>\n';
+  const root = project({
+    'package.json': '{}',
+    'eslint.config.mjs': 'export default [];\n',
+    'src/components/Video.astro': video,
+    'src/app.js': '// eslint-disable-next-line no-alert -- Written by hand\nalert(1);\n',
+    'dist/app.js': '// eslint-disable-next-line no-alert\nalert(1);\n',
+  });
+  installEslint(root);
+  const lint = service();
+  const { revision } = await statusOf(lint, root);
+  const operation = {
+    kind: 'silence',
+    tool: 'eslint',
+    ruleId: 'astro/jsx-a11y/media-has-caption',
+    file: 'src/components/Video.astro',
+    line: 2,
+    scope: 'line',
+    reason: 'Captions come from the CMS',
+  } as const;
+  const plan = await lint.plan(root, { revision, operation });
+  assert.ok(plan.ok, JSON.stringify(plan));
+  assert.deepEqual(plan.value.changes[0]?.added, ['  {/* eslint-disable-next-line astro/jsx-a11y/media-has-caption -- Captions come from the CMS */}']);
+  assert.equal(fs.readFileSync(path.join(root, 'src/components/Video.astro'), 'utf8'), video, 'a plan writes nothing');
+  const applied = await lint.apply(root, { revision, operation, plan: plan.value.digest });
+  assert.ok(applied.ok, JSON.stringify(applied));
+  const silenced = fs.readFileSync(path.join(root, 'src/components/Video.astro'), 'utf8');
+  assert.match(silenced, /\{\/\* eslint-disable-next-line astro\/jsx-a11y\/media-has-caption -- Captions come from the CMS \*\/\}\n {2}<video/);
+  const run = await lint.run(root, { tool: 'eslint', scope: { kind: 'project' }, deadlineMs: 30_000 });
+  assert.ok(run.ok, JSON.stringify(run));
+  assert.deepEqual(
+    run.value.silences.map((silence) => [silence.file, silence.ruleId, silence.kind, silence.reason]),
+    [
+      ['src/app.js', 'no-alert', 'spot', 'Written by hand'],
+      ['src/components/Video.astro', 'astro/jsx-a11y/media-has-caption', 'spot', 'Captions come from the CMS'],
+    ],
+    'a hand-written comment is listed; a generated folder is not',
+  );
+  const one = await lint.run(root, { tool: 'eslint', scope: { kind: 'file', file: 'src/app.js' }, deadlineMs: 30_000 });
+  assert.ok(one.ok);
+  assert.deepEqual(
+    one.value.silences.map((silence) => silence.file),
+    ['src/app.js'],
+    'a file run lists that file',
+  );
+  const handWritten = run.value.silences[0];
+  assert.ok(handWritten !== undefined);
+  const status = await statusOf(lint, root);
+  const restore = { kind: 'unsilence', tool: 'eslint', ruleId: 'no-alert', file: 'src/app.js', lines: handWritten.lines } as const;
+  const restorePlan = await lint.plan(root, { revision: status.revision, operation: restore });
+  assert.ok(restorePlan.ok, JSON.stringify(restorePlan));
+  const restored = await lint.apply(root, { revision: status.revision, operation: restore, plan: restorePlan.value.digest });
+  assert.ok(restored.ok);
+  assert.equal(fs.readFileSync(path.join(root, 'src/app.js'), 'utf8'), 'alert(1);\n', 'Restore takes the comment out');
+  const moved = await lint.plan(root, { revision: status.revision, operation: restore });
+  assert.deepEqual(moved, { ok: false, error: { code: 'changed', detail: 'src/app.js' } }, 'a comment no longer there is refused');
+  assert.ok(applied.value.undo !== undefined);
+  const undone = await lint.revert(root, { token: applied.value.undo, direction: 'undo' });
+  assert.ok(undone.ok);
+  assert.equal(fs.readFileSync(path.join(root, 'src/components/Video.astro'), 'utf8'), video, 'Undo puts the file back byte for byte');
+  const nowhere = await lint.plan(root, { revision: status.revision, operation: { ...operation, tool: 'oxlint' } });
+  assert.deepEqual(nowhere, { ok: false, error: { code: 'unsupported', detail: 'silence-place' } }, 'Oxlint never reads markup: no place');
 });

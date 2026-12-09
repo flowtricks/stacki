@@ -13,8 +13,8 @@ in its own tooling, so a project built outside Stacki keeps its audits and desig
 The Audits panel and Settings → Audits show and manage them (below, "In the panel" and "In Settings"). Every built-in
 check one of these tools covers moved here as a recommended audit (below, "Built-in checks that moved"); the few Stacki
 keeps (docs/audits.md) are shown beside these. These audits replace the regular-expression custom audits an older
-Stacki kept in `.stacki/audits.json`: a file that still holds them keeps them as written, nothing runs them, and the panel
-says so once (docs/audits.md). Studio (hosted) has no Audits panel: Desktop only.
+Stacki kept in `.stacki/audits.json`: a file that still holds them still loads, nothing runs them, the next save drops
+them, and the panel says so once (docs/audits.md). Studio (hosted) has no Audits panel: Desktop only.
 
 Code: contract `shared/properties/lintAudits/`, channels `shared/ipc/lintAuditsChannels.ts`, main
 `electron/project/lintAudits/`, config text edits `electron/properties/lintAudits/lintConfigText.ts`, handlers
@@ -38,17 +38,20 @@ Code: `src/features/audits/lint/` (bridge, store, runner, view, rows, dialogs), 
   page whose route it measured.
 - **Runs.** ESLint and Stylelint run on the built-in static audit's triggers (project, Site / This page, the open file,
   its save, files on disk, Re-audit), debounced; never two runs of one tool at once, and an answer that is not the newest
-  run's is dropped. Site lints the project; This page lints the open file. Lighthouse CI runs only from its row's Run
-  (Stop while it measures). The tools' setup is read once per project, on Re-audit, when a config file changes on disk,
+  run's is dropped. Site lints the project; This page lints the open file. Lighthouse CI runs by itself the first time the
+  panel opens on a project, then only from its row's Rescan or the header's Audit again (Stop while it measures). Each page is measured once unless
+  the config sets `ci.collect.numberOfRuns`. The tools' setup is read once per project, on Re-audit, when a config file changes on disk,
   and from every write's answer.
 - **Long lists** draw 100 places (or findings) at a time with "Show N more": nothing is left out (AGENTS.md rule 11).
 - **Setup, one calm row per tool, one next step:** Not installed → Install… (the plan dialog: packages, exact versions,
   the command; installs on Install). Installed, no config → Add recommended audits (the picker). Needs wiring → Finish
   setup… (the exact lines as a diff; Approve writes them, Not now writes nothing and a toast says what is missing).
   Config error → the tool's own words (two lines, the rest in the tooltip) and Open config. Needs Chrome → said plainly,
-  with an (i) on how to give Lighthouse a Chrome; no action. Needs update → Update setup… (below, "TypeScript and
-  generated folders"). A project with no tool set up sees one card instead: "Check your code too", whose second line says
-  that alt text, placeholder copy, raw sizes and speed are checked here now, with Add recommended audits for all three.
+  with an (i) on how to give Lighthouse a Chrome; no action. A project that already has its own setup is never asked to
+  update it, even when Stacki's include was written by an older Stacki (below, "TypeScript and generated folders"). A project with no tool set up sees one card instead: "Check your code too", whose second line says
+  that alt text, placeholder copy, raw sizes and speed are checked here now, with Add recommended audits for all three. In the panel, a click
+  on a row (any state; its name is the keyboard's button) opens Settings → Audits on that tool's tab; the row's own
+  buttons do only their action.
 - **Recommended audits** (the picker, from the card, a tool row, the panel's ⋯ or Add audit's first row): grouped by tool,
   and under each tool by category (a small muted heading per category: the list is long and has no cap), each row its icon, plain title and one sentence on why, as the app's own checkbox, and beside it the severity it is
   added at: a choice of Error or Warning (the severity switcher, below), starting at the recommended one. Off is not
@@ -70,6 +73,51 @@ Code: `src/features/audits/lint/` (bridge, store, runner, view, rows, dialogs), 
   eye (all three from the Central icon set), and a chevron; the open menu lists each choice as the same tag over its
   one-line explanation, with the check at the end of the chosen row. A read-only severity is the same tag.
 - **Turn off** (a rule's ⋯) sets it Off after its dry run. Every failure is a toast; nothing is appended to the panel.
+
+## Silencing
+
+Owner's decision (2026-12-09): a warning can be silenced from its finding row, and everything silenced is listed with
+Restore; Silence replaces the panel's old Ignore (docs/audits.md, "Silencing"). Each tool's own mechanism is used, so the
+command line agrees with Stacki and nothing of Stacki's is written into the project's files.
+
+Code: comments read and taken out `shared/properties/lintAudits/lintSilences.ts` (pure); where a new comment goes
+`electron/properties/lintAudits/lintSilenceWrite.ts`; the files a run reads `electron/project/lintAudits/lintSilenceScan.ts`;
+the operations `silence` and `unsilence` in the service; the dialog `src/features/audits/lint/LintSilenceDialog.tsx`
+(on `SilenceDialog.tsx`); Restore `lintSilenceActions.ts`; the list `src/features/audits/SilencedList.tsx`.
+
+| Choice | ESLint | Oxlint | Stylelint | Lighthouse CI |
+|---|---|---|---|---|
+| Just this spot | `eslint-disable-next-line rule -- why` above the line | `oxlint-disable-next-line rule -- why` | `/* stylelint-disable-next-line rule -- why */` | not offered |
+| This whole file | `/* eslint-disable rule -- why */` at the start of the finding's part | the same, `oxlint-` | at the start of the first `<style>` or the stylesheet | not offered |
+| This rule everywhere | the rule set to Off (`set-severity`, the same dry run as Turn off) | same | same | the assertion set to `off` |
+
+- **The form follows the place** (checked with ESLint 10.16 + eslint-plugin-astro 3.2, Oxlint 1.97, Stylelint 18.2 and
+  Astro's compiler on probe files: the finding goes away, other findings stay, the rendered HTML is unchanged, and
+  Restore gives back the exact bytes). Code (a script, the frontmatter, a `<script>`): `// …`. CSS: `/* … */`. Astro
+  markup: `{/* … */}`, which renders nothing. Code inside a markup expression: `/* … */`. A line inside an opening tag
+  (an attribute on its own line): nothing is valid there for both Astro and ESLint (`{/* */}` breaks ESLint's parser, a
+  bare `/* */` renders as attributes), so the element is wrapped in `{/* eslint-disable rule */}` … `{/* eslint-enable
+  rule */}`. No safe place (inside a string or template, `<pre>`, `<textarea>`, `is:raw`, a JSX line that starts markup,
+  markup Oxlint or Stylelint does not read): the choice is dimmed with why in its tooltip.
+- **This whole file, in an .astro file.** ESLint and Oxlint read the frontmatter (with the markup, for ESLint) and each
+  `<script>` apart, and a disable comment in a part where the rule finds nothing is itself reported (ESLint 9+ reports
+  unused directives by default), so the comment goes at the start of the finding's own part: the frontmatter (one is
+  added for ESLint when the file has none) or that `<script>`. Stylelint's ranges run by line, so its comment at the top
+  of the first `<style>` reaches every later block; a `style=""` attribute above the first `<style>` stays reported.
+- **Dry run first.** Every choice is planned as the dialog opens (main places the comment, or says where it cannot), the
+  chosen plan's diff is shown, and Silence applies only that plan; a toast offers Undo (one text step, like every lint
+  change). A rule set in a config written as code cannot be turned off from here (`set-in-code`, dimmed with the file).
+- **What is silenced.** Each ESLint, Oxlint and Stylelint run also reads every disable comment of that tool in the files
+  it covered (the whole project, skipping generated and hidden folders, or the open file), whoever wrote them: one entry
+  per rule a comment names, with how far it reaches (one line, lines A–B up to the `-enable` that names the rule, the
+  whole file, or from a line to the end), the reason after ` -- `, and the comment's lines. A comment naming no rule is
+  "Every rule". `// eslint-disable` (a line comment) is not listed: the tools pass over it. "Everywhere" lists the rules
+  turned off in a config the project or Stacki wrote (a data config or Stacki's include), never the many a preset in code
+  leaves off.
+- **Restore.** One action: the rule is taken out of exactly the comments on the silence's lines (a comment naming other
+  rules keeps them; a comment alone on its line takes its line with it; a range's `-enable` that names the rule goes too,
+  a bare `-enable` stays). A comment that moved since the list was read is refused (`changed`), never guessed. A rule
+  off everywhere comes back at its recommended severity, else Warning. Both are a toast with Undo.
 
 ## Oxlint
 
@@ -236,11 +284,6 @@ when they report Errors, one toast says "The build stopped: N audits set to Erro
   - `no-config`: installed, no config file.
   - `configured`: installed, with a config the tool reads.
   - `needs-wiring`: Stacki's include file exists but the config written as code does not read it yet (below).
-  - `needs-update`: Stacki's own files (include, ESLint loader) were written by an older Stacki, or a package their
-    recommended rules need is missing (the TypeScript parser came after the rules did). Carries `recommendedIds` and
-    `missingPackages`. The row's **Update setup…** installs what is missing (its own dry run, `install { recommendedIds }`),
-    then rewrites Stacki's files for the rules they hold (a `set-severity` of one of them, as it is). The person's own
-    config is not touched; nothing runs without the dry run.
   - `needs-chrome`: Lighthouse CI is set up but no Chrome was found (`CHROME_PATH`, then the usual install places; nothing
     is launched to look). Not a failure.
   - `config-error`: the tool could not read its own config; its words, without the project path.
@@ -469,8 +512,12 @@ Astro's `.astro/content.d.ts`, a `.stacki/canvas/<uuid>.astro` and `dist/`.
   be read", with why in the (i) ("ESLint could not read this file. It is usually a syntax mistake, or a language
   feature ESLint is not set up for."), no rule id and no Turn off; each file still opens at its line.
 - **Before this** (the owner's report): `.astro/content.d.ts:1:9` and `.astro` frontmatters at `2:13` were parse errors,
-  and `.stacki/canvas/*.astro` listed accessibility findings. An older setup reads as `needs-update` and one Update
-  setup… fixes it.
+  and `.stacki/canvas/*.astro` listed accessibility findings. An older setup is used as it is (owner's decision: a
+  project with its own setup is never nagged to update it). Generated folders stay out through `--ignore-pattern` and
+  the report filter above; Stacki's next change to its include rewrites its files as this version writes them. What an
+  older setup may still miss: an ESLint loader without the TypeScript parser can report `.ts` files as unreadable, and a
+  Stylelint include without the `postcss-html` override (or with it but the package not installed) cannot read the
+  `<style>` blocks of `.astro`/`.html` files; those show as "File couldn't be read" rows or as the run's error toast.
 
 ### Needs wiring
 

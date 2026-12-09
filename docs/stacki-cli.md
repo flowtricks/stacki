@@ -145,8 +145,8 @@ a file its role cannot change in the app.
 
 The `stacki audits` commands (`list`, `presets`, `add`, `update`, `remove`, `test`) and their `stacki_audits_*` tools are gone, with
 the regular-expression custom audits they edited. A project writes its own checks as ESLint, Stylelint and Lighthouse CI
-audits instead (docs/lint-audits.md). A `.stacki/audits.json` that still holds `customAudits` reads as before and keeps the
-field byte for byte on every write; nothing runs it (`stacki schema audits` lists it as legacy).
+audits instead (docs/lint-audits.md). A `.stacki/audits.json` that still holds `customAudits` reads as before; nothing runs it,
+and the next write drops it (`stacki schema audits` no longer lists it).
 
 ### Breakpoints: moving a boundary and its media queries
 
@@ -249,7 +249,7 @@ same bytes for the same source; `test/electron/project/cli/cliAgents.test.ts` co
 | `.stacki/publish-destinations.json` | version, destinations (id, label, target and its hosting, buildScript, beforePublish, afterPublish, siteUrl; at most ten) | config | `publish` |
 | `.stacki/styles.json` | version, keep, lockedStylesheets, newStyleTag (`version` 2, `attributes`, `content`; version 1 `isGlobal` is read), newStyleLocations (`page` and `component`, each `use` tag or file, `file`, `tag`) | config | `panel:selectors` |
 | `.stacki/variables.json` | version, hiddenFromSuggestions | config | `panel:style` |
-| `.stacki/audits.json` | version, ignored, ignoredPages, checks, tokens, placeholders (customAudits: legacy, kept as written) | config | `panel:audits` |
+| `.stacki/audits.json` | version, ignored, ignoredPages, checks (retired tokens, placeholders, customAudits still read; dropped on write) | config | `panel:audits` |
 | `.stacki/instructions.json` | version, hidden | config | `instructions:edit` |
 | `.stacki/apps/apps.json` | version, apps (the install lock) | apps add/remove | `settings:roles` |
 | `.stacki/apps/settings.json` | version, apps (non-secret values) | apps settings set | `panel:apps` |

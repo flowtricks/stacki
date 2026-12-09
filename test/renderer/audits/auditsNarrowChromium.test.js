@@ -18,7 +18,10 @@
 // reads each element's box against the panel's, the list's and the panel's scroll widths, the
 // toolbar controls' boxes and heights, and the cut text's titles. Every wait is for a condition
 // (the document language the provider sets once a catalog arrives), polled once per animation
-// frame and bounded. Screenshots of every case are written to node_modules/.stacki-test/audits-narrow-chromium/.
+// frame and bounded. The project's own lint rows (ESLint, Oxlint, Stylelint, Lighthouse CI and an unreadable file) are
+// then drawn open at each width from the real LintRuleRow: the rule id, (i) and Docs start at the title's left edge,
+// every message and place is shown whole, and long unbroken ids and selectors wrap inside the panel. Stacki's own
+// occurrence rows are whole too, and focusing one (which shows its actions) does not move its words. Screenshots of every case are written to node_modules/.stacki-test/audits-narrow-chromium/.
 // The five locales run in five Electron processes side by side (a probe mostly waits for drawn frames), and each
 // step is logged with the seconds since its probe started, so a probe that runs out of time says where it was.
 const fs = require('node:fs');
@@ -46,6 +49,7 @@ import { LocaleProvider } from ${JSON.stringify(repoPath('src/lib/i18n/LocalePro
 import AuditsPanel from ${JSON.stringify(repoPath('src/features/audits/AuditsPanel.tsx'))};
 import { updateAuditState } from ${JSON.stringify(repoPath('src/features/audits/auditStore.ts'))};
 import { EMPTY_AUDIT_IGNORES } from ${JSON.stringify(repoPath('shared/properties/auditIgnores.ts'))};
+import { LintRuleRow } from ${JSON.stringify(repoPath('src/features/audits/lint/LintRuleRow.tsx'))};
 
 const fix = { label: 'Set alt=""', before: '<img alt="Swirl">', after: '<img alt="">', file: 'src/pages/index.astro', edits: [] };
 let counter = 0;
@@ -118,6 +122,52 @@ window.mount = (locale, widthPx) => {
         sources: () => ({ current: undefined, all: [] }),
         onConfigure: () => {},
       }),
+    ),
+  );
+};
+// The project's own lint rows, drawn open as the panel draws them.
+const lintFinding = (tool, ruleId, extra) => ({ tool, ruleId, severity: 'error', category: 'accessibility', icon: 'tag', fixable: false, ...extra });
+const lintRule = (tool, ruleId, title, findings) => ({
+  key: 'lint:' + tool + ':' + ruleId, tool, ruleId, priority: 'high', icon: findings[0].icon, title,
+  description: 'What the rule checks, in the words of its tool.', docsUrl: 'https://example.com/docs', severity: 'error', findings,
+});
+const video = 'src/components/Video.astro';
+const lintRules = [
+  lintRule('eslint', 'astro/jsx-a11y/media-has-caption', 'Videos have captions', [
+    lintFinding('eslint', 'astro/jsx-a11y/media-has-caption', { message: 'Media elements such as <audio> and <video> must have a <track> for captions.', file: video, line: 92, column: 3, fixable: true }),
+  ]),
+  lintRule('stylelint', 'declaration-block-no-redundant-longhand-properties', 'Use shorthand properties', [
+    lintFinding('stylelint', 'declaration-block-no-redundant-longhand-properties', { severity: 'warning', message: 'Expected shorthand property "margin" (declaration-block-no-redundant-longhand-properties)', file: 'src/components/AVeryLongComponentNameThatNeverBreaksAnywhere.astro', line: 1204, column: 15 }),
+  ]),
+  lintRule('oxlint', '@typescript-eslint/no-unnecessary-boolean-literal-compare', 'No needless comparisons', [
+    lintFinding('oxlint', '@typescript-eslint/no-unnecessary-boolean-literal-compare', { message: 'This expression unnecessarily compares a boolean value to a boolean instead of using it directly.', file: 'src/lib/format.ts', line: 4 }),
+  ]),
+  lintRule('lighthouse', 'unusedjavascriptauditwithaverylongunbrokenidentifier', 'Reduce unused JavaScript', [
+    lintFinding('lighthouse', 'unusedjavascriptauditwithaverylongunbrokenidentifier', { message: 'Reduce unused JavaScript', page: 'http://localhost:4321/a-route-with-a-long-name', selector: 'body>main.page-main>section.hero-with-a-very-long-class-name>video' }),
+  ]),
+  lintRule('eslint', 'fatal', 'File', [lintFinding('eslint', 'fatal', { message: 'Parsing error: Unexpected token', file: video, line: 1, column: 1 })]),
+];
+const lintActions = { go: () => {}, openDocs: () => {}, turnOff: () => {}, configure: () => {} };
+window.mountLint = (locale, widthPx) => {
+  window.root?.unmount();
+  document.documentElement.lang = '';
+  const host = document.getElementById('host');
+  host.style.width = widthPx + 'px';
+  host.innerHTML = '<div id="root" class="panel left" style="width:' + widthPx + 'px;height:${PANE_HEIGHT_PX}px"></div>';
+  window.root = createRoot(document.getElementById('root'));
+  window.root.render(
+    React.createElement(
+      LocaleProvider,
+      { languageTags: [locale] },
+      React.createElement(
+        'div',
+        { className: 'panel-section grow audits-panel' },
+        React.createElement(
+          'div',
+          { className: 'audits-list' },
+          lintRules.map((rule) => React.createElement(LintRuleRow, { key: rule.key, rule, open: true, onToggle: () => {}, actions: lintActions })),
+        ),
+      ),
     ),
   );
 };
@@ -289,6 +339,51 @@ window.steps = (() => {
       input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
       return window.until(() => document.querySelector('.audits-find') === null, 120);
     },
+    async lintReady(locale) {
+      return Boolean(await window.until(() => document.documentElement.lang === locale && document.querySelector('.lint-rule .audits-occurrence-row') !== null));
+    },
+    measureLint() {
+      const panel = document.querySelector('.audits-panel');
+      const list = document.querySelector('.audits-list');
+      const past = [...panel.querySelectorAll('*')]
+        .filter((element) => box(element).width > 1 && (box(element).right > box(panel).right + ${EDGE_TOLERANCE_PX} || box(element).left < box(panel).left - ${EDGE_TOLERANCE_PX}))
+        .map((element) => element.className)
+        .slice(0, 8);
+      const rules = [...panel.querySelectorAll('.lint-rule')].map((rule) => {
+        const title = box(rule.querySelector(':scope > .audits-row > .audits-title')).left;
+        const about = rule.querySelector('.lint-rule-about');
+        const first = about.firstElementChild;
+        const docs = about.querySelector('.lint-docs-link');
+        const before = docs === null ? undefined : docs.previousElementSibling;
+        const previous = before && before.classList.contains('info-hint-text') ? before.previousElementSibling : before;
+        // Docs either follows what is before it on the same line, or starts a line at the title's edge.
+        const sameLine = previous && Math.abs(box(docs).top + box(docs).height / 2 - (box(previous).top + box(previous).height / 2)) < 8;
+        const docsPlaced = docs === null || (sameLine ? box(docs).left - box(previous).right <= 16 : Math.abs(box(docs).left - title) <= 2);
+        return { id: rule.dataset.lintRule, aboutOff: Math.round(box(first).left - title), docsPlaced };
+      });
+      const words = [...panel.querySelectorAll('.audits-occurrence-text > *, .lint-rule-id')];
+      return {
+        past,
+        listScroll: [list.scrollWidth, list.clientWidth],
+        rules,
+        cut: words.filter((element) => cut(element) || element.scrollHeight > element.clientHeight + 1).map((element) => element.textContent),
+        textLefts: [...new Set([...panel.querySelectorAll('.audits-occurrence-text')].map((element) => Math.round(box(element).left)))],
+      };
+    },
+    // Stacki's own occurrence rows show their words whole, and showing a row's actions does not move them.
+    measureOccurrences() {
+      const rows = [...document.querySelectorAll('.audits-occurrence-row')];
+      const words = rows.flatMap((row) => [...row.querySelectorAll('.audits-occurrence-text > *')]);
+      const moved = rows.filter((row) => {
+        const text = row.querySelector('.audits-occurrence-text');
+        const before = [box(text).width, box(row).height];
+        row.focus();
+        const after = [box(text).width, box(row).height];
+        row.blur();
+        return before[0] !== after[0] || before[1] !== after[1];
+      }).length;
+      return { count: rows.length, cut: words.filter((element) => cut(element)).map((element) => element.textContent), moved };
+    },
     measure() {
       const panel = document.querySelector('.audits-panel');
       const edge = box(panel).right;
@@ -371,6 +466,7 @@ app.whenReady().then(async () => {
         const measured = ready.drawn ? await host('window.steps.measure()') : undefined;
         const image = await capturePageRetrying(win.webContents, { x: 0, y: 0, width, height: ${PANE_HEIGHT_PX} });
         fs.writeFileSync(path.join(DIRECTORY, 'audits-' + locale + '-' + width + '.png'), image.toPNG());
+        const occurrences = ready.drawn ? await host('window.steps.measureOccurrences()') : undefined;
         const fixes = ready.drawn ? await host('window.steps.fixesOpen()') : undefined;
         if (fixes && fixes.present) {
           const image = await capturePageRetrying(win.webContents, { x: 0, y: 0, width: width + 320, height: ${PANE_HEIGHT_PX} });
@@ -385,7 +481,12 @@ app.whenReady().then(async () => {
           fs.writeFileSync(path.join(DIRECTORY, 'audits-find-' + locale + '-' + width + '.png'), image.toPNG());
         }
         const escaped = found && found.opened ? await host('window.steps.escape()') : undefined;
-        output.cases.push({ locale, width, ready, measured, fixes, fixesClosed, found, measuredFind, findCard, escaped });
+        await host('window.mountLint(' + JSON.stringify(locale) + ', ' + width + ')');
+        const lintDrawn = await host('window.steps.lintReady(' + JSON.stringify(locale) + ')');
+        const lint = lintDrawn ? await host('window.steps.measureLint()') : undefined;
+        const lintImage = await capturePageRetrying(win.webContents, { x: 0, y: 0, width, height: ${PANE_HEIGHT_PX} });
+        fs.writeFileSync(path.join(DIRECTORY, 'audits-lint-' + locale + '-' + width + '.png'), lintImage.toPNG());
+        output.cases.push({ locale, width, occurrences, lint, ready, measured, fixes, fixesClosed, found, measuredFind, findCard, escaped });
       }
     }
   } catch (error) { output.error = String((error && error.stack) || error); }
@@ -417,6 +518,31 @@ function checkMeasured(expect, where, width, measured) {
   }
 }
 
+// Open rules, Stacki's and the tools': every word shown, one indent, and nothing past the panel.
+function checkRows(expect, where, occurrences, lint) {
+  expect(`${where}: Stacki's occurrence rows were measured`, occurrences !== undefined && occurrences.count > 0, occurrences);
+  expect(`${where}: every occurrence's words are shown whole`, occurrences?.cut.length === 0, occurrences?.cut);
+  expect(`${where}: showing a row's actions does not move its words`, occurrences?.moved === 0, occurrences?.moved);
+  expect(`${where}: the lint rows were drawn`, lint !== undefined);
+  if (lint === undefined) {
+    return;
+  }
+  expect(`${where}: no lint row is drawn past the panel`, lint.past.length === 0, lint.past);
+  expect(`${where}: the lint list does not scroll sideways`, lint.listScroll[0] <= lint.listScroll[1], lint.listScroll);
+  expect(
+    `${where}: each rule id starts at its title's edge`,
+    lint.rules.every((rule) => Math.abs(rule.aboutOff) <= 1),
+    lint.rules,
+  );
+  expect(
+    `${where}: Docs follows the rule id, or starts under it`,
+    lint.rules.every((rule) => rule.docsPlaced),
+    lint.rules,
+  );
+  expect(`${where}: every lint message, place and id is shown whole`, lint.cut.length === 0, lint.cut);
+  expect(`${where}: lint messages share one indent`, lint.textLefts.length === 1, lint.textLefts);
+}
+
 function check(output) {
   const failures = [];
   const expect = (name, condition, detail) => {
@@ -425,8 +551,9 @@ function check(output) {
     }
   };
   expect('every locale and width was drawn', output.cases.length === LOCALES.length * WIDTHS_PX.length, output.cases.length);
-  for (const { locale, width, ready, measured, fixes, fixesClosed, found, measuredFind, findCard, escaped } of output.cases) {
+  for (const { locale, width, ready, measured, occurrences, lint, fixes, fixesClosed, found, measuredFind, findCard, escaped } of output.cases) {
     const where = `${locale} at ${width}px`;
+    checkRows(expect, where, occurrences, lint);
     expect(`${where}: the panel drew its rules`, ready.drawn === true);
     if (measured !== undefined) {
       checkMeasured(expect, where, width, measured);

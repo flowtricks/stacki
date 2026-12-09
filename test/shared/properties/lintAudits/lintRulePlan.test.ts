@@ -13,7 +13,6 @@ import {
   eslintPluginPackage,
   planRuleOperation,
   ruleEntry,
-  stackiFilesNow,
   type LintConfigModel,
 } from '#dist/shared/properties/lintAudits/lintRulePlan.js';
 import { RECOMMENDED_AUDITS, packagesFor, recommendedAudit, recommendedFor } from '#dist/shared/properties/lintAudits/lintRecommended.js';
@@ -388,19 +387,6 @@ test('Stylelint\u2019s include ignores generated folders and keeps globs the per
   const include: unknown = JSON.parse(textOf(plan, 'stylelint.stacki.json'));
   assert.ok(typeof include === 'object' && include !== null);
   assert.deepEqual(Reflect.get(include, 'ignoreFiles'), [...LINT_GENERATED_GLOBS, 'legacy/**'], 'merged, never replaced, each once');
-});
-
-test('Stacki\u2019s files now: what this version writes for the rules they hold, nothing without a file of Stacki\u2019s', () => {
-  const managed = { file: 'eslint.stacki.json', data: { rules: { 'no-eval': 'error' } }, referenced: true };
-  const config = { file: 'eslint.config.mjs', form: 'code' } as const;
-  const files = stackiFilesNow(model({ tool: 'eslint', config, managed }));
-  assert.deepEqual(
-    files.map((file) => file.file),
-    ['eslint.stacki.json', 'eslint.stacki.mjs'],
-  );
-  assert.equal(files[1]?.text, eslintLoaderText({ 'no-eval': 'error' }));
-  assert.deepEqual(stackiFilesNow(model({ tool: 'eslint', config })), [], 'no file of Stacki\u2019s, nothing to update');
-  assert.deepEqual(stackiFilesNow(model({ tool: 'eslint', managed })), [], 'no config: Stacki creates one when it adds');
 });
 
 test('every recommended entry is addable alone: one entry per rule id, with pinned packages', () => {

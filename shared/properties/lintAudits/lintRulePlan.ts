@@ -290,10 +290,10 @@ export function chosenSeverity(choices: LintSeverityChoices | undefined, id: str
   return choices !== undefined && Object.hasOwn(choices, id) ? (choices[id] ?? recommended) : recommended;
 }
 
-/** Plans one operation (not `install`, which writes no config). */
+/** Plans one operation (not `install`, which writes no config, nor a silence, which writes the source file: lintSilences.ts). */
 export function planRuleOperation(
   model: LintConfigModel,
-  operation: Exclude<LintOperation, { kind: 'install' | 'set-build-gate' }>,
+  operation: Exclude<LintOperation, { kind: 'install' | 'set-build-gate' | 'silence' | 'unsilence' }>,
 ): Result<LintRulePlan, LintError> {
   if (operation.tool !== model.tool) {
     return err({ code: 'unsupported', detail: operation.tool });
@@ -466,18 +466,6 @@ function stylelintPluginsFor(ruleId: string): readonly string[] {
 
 function addRules(model: LintConfigModel, rules: Readonly<Record<string, Data>>, added: readonly NewRule[]): Readonly<Record<string, Data>> {
   return { ...rules, ...Object.fromEntries(added.map((rule) => [rule.ruleId, entryOf(model, rule)])) };
-}
-
-/**
- * Stacki's own files (the include and, for ESLint, its loader) as this version writes them for the rules they hold now;
- * none when Stacki keeps no file for the tool or the project has no config of its own. A file on disk that differs was
- * written by an older Stacki (or edited by hand) and is offered an update (the `needs-update` setup state).
- */
-export function stackiFilesNow(model: LintConfigModel): readonly { readonly file: string; readonly text: string }[] {
-  if (model.managed === undefined || model.config === undefined || model.tool === 'lighthouse') {
-    return [];
-  }
-  return stackiPlans(model, (rules) => rules).flatMap((plan) => (plan.kind === 'text' ? [{ file: plan.file, text: plan.text }] : []));
 }
 
 /** The include file, its ESLint loader, and the config Stacki creates when the project has none. */

@@ -102,7 +102,10 @@ window.avb = new Proxy(
     lintAuditsStatus: async () => ({ ok: true, value: main.status }),
     runLintAudits: async ({ request }) => {
       main.calls.push(['run', request.tool, request.scope.kind]);
-      return { ok: true, value: { tool: request.tool, scope: request.scope, runId: 1, findings: main.findings[request.tool] ?? [], fileCount: 1, tookMs: 5 } };
+      return {
+        ok: true,
+        value: { tool: request.tool, scope: request.scope, runId: 1, findings: main.findings[request.tool] ?? [], silences: [], fileCount: 1, tookMs: 5 },
+      };
     },
     planLintAudits: async ({ request }) => {
       main.calls.push(['plan', request.operation]);

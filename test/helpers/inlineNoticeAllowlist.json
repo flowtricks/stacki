@@ -281,8 +281,23 @@
       "reason": "Empty or clean state of the audits list, or a finding secondary line that also carries a title tooltip."
     },
     {
-      "file": "src/features/audits/IgnoredList.tsx",
-      "pattern": "return <p className=\"audits-note\">{translate('audits.ignored.empty')}</p>;",
+      "file": "src/features/audits/SilencedList.tsx",
+      "pattern": "<span className=\"audits-note-line\" data-tooltip={props.note}>",
+      "reason": "A silenced entry's secondary line (its reason, and whether it is still reported), with the same text as its tooltip."
+    },
+    {
+      "file": "src/features/audits/SilencedList.tsx",
+      "pattern": "<span className=\"audits-note-line\" data-tooltip={note}>",
+      "reason": "A silenced row's secondary line (how far it reaches and why, or where a rule is off), with the same text as its tooltip."
+    },
+    {
+      "file": "src/features/audits/SilencedList.tsx",
+      "pattern": "<span className=\"audits-note-line\">{translate('auditsUi.silenced.checkOff')}</span>",
+      "reason": "A silenced check's secondary line: where it is off. Part of the row, not an appended notice."
+    },
+    {
+      "file": "src/features/audits/SilencedList.tsx",
+      "pattern": "return <p className=\"audits-note\">{translate('auditsUi.silenced.empty')}</p>;",
       "reason": "Empty or clean state of the audits list, or a finding secondary line that also carries a title tooltip."
     },
     {

@@ -79,7 +79,7 @@ function page(instances: number): string {
 function tree(instances: number): TemplateNode {
   const children: TemplateNode[] = [];
   for (let index = 0; index < instances; index += 1) {
-    children.push({ type: 'component', name: 'Card', attributes: [], children: [], start: 0 }, { type: 'text', value: '\n', start: 0 });
+    children.push({ type: 'component', name: 'Card', attributes: [], children: [], start: 0, openEnd: 0 }, { type: 'text', value: '\n', start: 0 });
   }
   return { type: 'root', children, start: 0 };
 }

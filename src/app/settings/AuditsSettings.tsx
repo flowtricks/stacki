@@ -7,7 +7,7 @@
 // on a two-column grid — the check's icon, its name over a short description,
 // then its switch; a check's priority is in the row's ⋯. Every change saves at
 // once, against the bytes it was read from, and the panel audits again.
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
 import { AUDIT_CATEGORIES, AUDIT_CHECKS, AUDIT_CHECK_IDS, type AuditCategory, type AuditCheckId } from '../../../shared/page/auditFindings';
 import { withCheckSetting, type AuditCheckSetting, type AuditFile, type AuditSettingPriority } from '../../../shared/properties/auditIgnores';
 import { can } from '../../../shared/properties/projectRoles';
@@ -31,6 +31,7 @@ import { lintToolStatus, offeredLintTool, useLintAuditsState } from '../../featu
 import { LintToolSettings } from '../../features/audits/lint/LintToolSettings';
 import { toolName } from '../../features/audits/lint/lintText';
 import { SegmentedTabs } from '../../ui/SegmentedTabs';
+import { watchAuditsTool } from './auditsToolRequest';
 import '../../features/audits/audits.css';
 import './roles.css';
 
@@ -62,6 +63,8 @@ export function AuditsSettings({ projectPath }: { readonly projectPath: string }
   const role = useCurrentRole();
   const editable = can(role, 'settings:audits') || can(role, 'panel:audits');
   const [tab, setTab] = useState<AuditsTab>('stacki');
+  // Before paint, so a tool asked for never shows Stacki's tab first.
+  useLayoutEffect(() => watchAuditsTool(setTab), []);
   const lint = useLintAuditsState();
   const badge = (tool: LintTool): string | undefined => {
     const count = lintToolStatus(lint, tool)?.audits.filter((audit) => audit.enabled).length ?? 0;

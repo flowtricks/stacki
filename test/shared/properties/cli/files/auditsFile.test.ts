@@ -1,7 +1,7 @@
 // Goal: the audits registry accepts a document written the way the app writes `.stacki/audits.json`, and refuses what the app would ignore or reject.
 // Method: build a realistic document (finding and page ignores, check overrides), run it through the registry check and the app parser
 // (refusalOfSource), then check known-bad shapes: unknown key, wrong type, out-of-bounds, missing required, legacy-free closed world. The retired
-// token rules and placeholder phrases (their checks moved to the project's own Stylelint and ESLint) are legacy keys: any shape, kept as written.
+// fields (`tokens`, `placeholders`, `customAudits`) are not settings the CLI knows: a file holding them still reads, and the canonical writer drops them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { AUDITS_FILE } from '#dist/shared/properties/cli/files/auditsFile.js';
@@ -22,15 +22,16 @@ test('a document the app writes passes the registry and the parser', () => {
   assert.equal(checkValue(schema, AUDITS_FILE.empty, 'audits'), undefined);
 });
 
-test('the retired token rules and placeholder phrases read in any shape and are written back as they were', () => {
+test('a file with the retired fields still reads, in any shape, and the canonical writer drops them', () => {
   const tokens = { properties: ['padding*'], colors: true, px: true, sizes: 'yes', allowedUnits: ['furlong'] };
-  const document = { ...good, checks: { 'token-value': { enabled: false } }, tokens, placeholders: ['lorem ipsum', 42] };
+  const live = { ...good, checks: { 'token-value': { enabled: false } } };
+  const document = { ...live, tokens, placeholders: ['lorem ipsum', 42], customAudits: [{ id: 'x', match: { pattern: '(' } }] };
   assert.notEqual(checkValue(schema, document, 'audits'), undefined, 'a retired key is not a setting the CLI sets');
+  assert.equal(refusalOfSource(AUDITS_FILE, JSON.stringify(document)), undefined, 'the app parser still reads the file');
   const written: unknown = JSON.parse(serializeDocument(AUDITS_FILE, document));
-  assert.ok(typeof written === 'object' && written !== null, 'the writer writes an object');
-  assert.deepEqual(Reflect.get(written, 'tokens'), tokens, 'the canonical writer keeps them exactly');
-  assert.deepEqual(Reflect.get(written, 'placeholders'), ['lorem ipsum', 42]);
-  assert.equal(refusalOfSource(AUDITS_FILE, serializeDocument(AUDITS_FILE, document)), undefined);
+  assert.deepEqual(written, live, 'only the live fields are written');
+  assert.equal(AUDITS_FILE.fields['tokens'], undefined, 'the schema no longer lists them');
+  assert.equal(AUDITS_FILE.fields['customAudits'], undefined);
 });
 
 test('the canonical writer leaves out settings at their defaults', () => {

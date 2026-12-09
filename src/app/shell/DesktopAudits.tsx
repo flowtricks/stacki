@@ -21,6 +21,7 @@ import { AuditsPanel } from '../appPanels';
 import { relativeTo } from '../../features/audits/auditScope';
 import { hostRoute } from '../../features/audits/auditPlaces';
 import { openAppSettings } from '../settings/LazySettings';
+import { requestAuditsTool } from '../settings/auditsToolRequest';
 import { nextReveal, revealNode, type PendingCode, type PendingReveal, type StyleBlockCode } from './auditReveal';
 import { placeAtOffset, type AuditCodeTarget } from '../../features/audits/codeTarget';
 import { selectFromPanel } from './panelSelection';
@@ -42,7 +43,7 @@ export function AuditsHost({ app }: { readonly app: ShellView }) {
       ? undefined
       : { path: app.currentPage.path, kind: app.currentPage.kind === 'component' ? ('component' as const) : ('page' as const) };
   useAuditRunner({ projectPath: app.project.path, scan: app.scan, open, pageState: app.pageState, devUrl: app.devStatus === 'on' ? app.devUrl : undefined });
-  // The project's own ESLint and Stylelint, on the same triggers (docs/lint-audits.md); Lighthouse CI only when asked.
+  // The project's own ESLint and Stylelint, on the same triggers (docs/lint-audits.md); Lighthouse CI the first time the panel opens, then when asked.
   useLintAuditRunner({
     projectPath: app.project.path,
     openPath: open?.path,
@@ -106,7 +107,10 @@ export function AuditsTab({ app }: { readonly app: ShellView }) {
       measure={() => measureTargets(app)}
       pages={() => projectPages(app)}
       sources={() => searchSources(app)}
-      onConfigure={() => openAppSettings('audits')}
+      onConfigure={(tool) => {
+        requestAuditsTool(tool);
+        openAppSettings('audits');
+      }}
     />
   );
 }

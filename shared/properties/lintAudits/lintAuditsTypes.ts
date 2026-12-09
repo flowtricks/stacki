@@ -99,6 +99,45 @@ export interface LintAudit {
   readonly recommendedId?: string;
 }
 
+/**
+ * The tools whose findings can be silenced in place with a comment (docs/lint-audits.md, "Silencing"): each reads its
+ * own disable comments (`eslint-disable-next-line`, `oxlint-disable-next-line`, `stylelint-disable-next-line`).
+ * Lighthouse CI has none: its audits are silenced only for the whole project, by turning the assertion off.
+ */
+export const LINT_SILENCE_TOOLS = ['eslint', 'oxlint', 'stylelint'] as const satisfies readonly LintTool[];
+export type LintSilenceTool = (typeof LINT_SILENCE_TOOLS)[number];
+
+/**
+ * How far a disable comment reaches. `spot`: one line (`-disable-next-line`, `-disable-line`). `range`: from a
+ * `-disable` to the `-enable` that names the rule again. `file`: a `-disable` at the start of the file (and, in an
+ * .astro file, at the start of each block the tool reads apart), with no `-enable`. `rest`: a `-disable` further down
+ * with no `-enable`, so the rest of the file.
+ */
+export const LINT_SILENCE_KINDS = ['spot', 'range', 'file', 'rest'] as const;
+export type LintSilenceKind = (typeof LINT_SILENCE_KINDS)[number];
+
+/** One rule a disable comment in the project silences, whoever wrote it (Stacki, a person or an AI). */
+export interface LintSilence {
+  readonly tool: LintSilenceTool;
+  /** Project-relative, `/`-separated. */
+  readonly file: string;
+  /** The rule as the comment names it; absent when the comment names none, so it silences every rule. */
+  readonly ruleId?: string;
+  readonly kind: LintSilenceKind;
+  /** The reason after ` -- `, when the comment gives one. */
+  readonly reason?: string;
+  /** 1-based lines of the comments that make this silence: one, or the `-disable` and its `-enable`, or one per block. */
+  readonly lines: readonly number[];
+  /** 1-based: the first line it silences. */
+  readonly fromLine: number;
+  /** 1-based: the last line it silences; absent when it runs to the end of the file. */
+  readonly toLine?: number;
+}
+
+/** Where a silence written from the panel reaches: the finding's line, or the whole file. */
+export const LINT_SILENCE_SCOPES = ['line', 'file'] as const;
+export type LintSilenceScope = (typeof LINT_SILENCE_SCOPES)[number];
+
 /** One problem a run found. */
 export interface LintFinding {
   readonly tool: LintTool;
@@ -178,19 +217,6 @@ export type LintToolSetup =
       readonly version: string;
       readonly configFile: string;
       readonly wiring: LintWiring;
-    }
-  /**
-   * Stacki's own files (include, loader) were written by an older Stacki, or a package their recommended rules need is
-   * missing: the TypeScript parser, the ignores for generated folders. One step brings them up to date: an install of
-   * `missingPackages` (for `recommendedIds`) when there are any, then the files rewritten for the rules they hold.
-   */
-  | {
-      readonly state: 'needs-update';
-      readonly version: string;
-      readonly configFile: string;
-      readonly managedFile: string;
-      readonly recommendedIds: readonly string[];
-      readonly missingPackages: readonly LintPackage[];
     }
   | { readonly state: 'needs-chrome'; readonly version: string; readonly configFile?: string }
   /** The tool could not read its own config: its words, so the person can fix the file. */
@@ -309,6 +335,23 @@ export type LintOperation =
     }
   | { readonly kind: 'remove-rule'; readonly tool: LintTool; readonly ruleId: string }
   | { readonly kind: 'install'; readonly tool: LintTool; readonly recommendedIds: readonly string[] }
+  /** Writes the tool's own disable comment for one rule above the finding's line, or at the start of its file. */
+  | {
+      readonly kind: 'silence';
+      readonly tool: LintSilenceTool;
+      readonly ruleId: string;
+      readonly file: string;
+      /** 1-based: the finding's line. */
+      readonly line: number;
+      readonly scope: LintSilenceScope;
+      /** Why, written after ` -- ` in the comment; one line. */
+      readonly reason?: string;
+    }
+  /**
+   * Takes one rule out of the disable comments on `lines` (a silence's `lines`): the comment goes when it names no
+   * other rule, else only the rule leaves its list. Without `ruleId`, the comments that silence every rule go.
+   */
+  | { readonly kind: 'unsilence'; readonly tool: LintSilenceTool; readonly ruleId?: string; readonly file: string; readonly lines: readonly number[] }
   /** Runs the tool when the site builds (ESLint, Stylelint) or adds its CI script (Lighthouse CI), or takes that out again. */
   | { readonly kind: 'set-build-gate'; readonly tool: LintGateTool; readonly gate: 'on' | 'off' };
 export type LintOperationKind = LintOperation['kind'];
@@ -394,6 +437,8 @@ export interface LintRun {
   /** Increases with every run the main process starts; a reply for an older one never replaces a newer one's. */
   readonly runId: number;
   readonly findings: readonly LintFinding[];
+  /** The disable comments for this tool in the files the run read; empty for Lighthouse CI, which has none. */
+  readonly silences: readonly LintSilence[];
   /** Files the tool read. */
   readonly fileCount: number;
   readonly tookMs: number;

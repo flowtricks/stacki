@@ -1,13 +1,14 @@
 // How a change to a project's lint audits is made (docs/lint-audits.md, "Changing audits"): always a dry run first
 // (`plan`: the files, their changed lines, what is skipped, the wiring and install plans; nothing written), shown to the
 // person, then applied only as that very plan (`apply` with its digest), then a toast with Undo (`revert`). The status
-// that comes back replaces the panel's, and the static tools run again so their findings follow at once.
+// that comes back replaces the panel's (a rule turned off or removed takes its findings with it at once, Lighthouse CI's
+// too), and the static tools run again so their findings follow; a Lighthouse CI audit added waits for Run or Rescan.
 // Every failure is a toast in plain words; nothing is appended to a screen.
 import type { Translator } from '../../../../shared/properties/i18n/messageRef';
 import type { LintApplied, LintError, LintOperation, LintPlan, LintResult } from '../../../../shared/properties/lintAudits/lintAuditsTypes';
 import { dismissErrorToast, reportActionToast } from '../../../ui/errorNotices';
 import { LINT_AUDITS_TRANSPORT } from './lintAuditsBridge';
-import { lintAuditsState, updateLintAuditsState } from './lintAuditsStore';
+import { lintAuditsState, takeLintStatus } from './lintAuditsStore';
 import { lintErrorText } from './lintText';
 import { clearStaleRuns, rerunStaticTools } from './useLintAuditRunner';
 
@@ -53,7 +54,7 @@ export function takeStatus(projectPath: string, applied: LintApplied): void {
   if (lintAuditsState().projectPath !== projectPath) {
     return;
   }
-  updateLintAuditsState((current) => ({ ...current, status: { kind: 'ready', status: applied.status } }));
+  takeLintStatus(applied.status);
   clearStaleRuns();
   rerunStaticTools(projectPath);
 }

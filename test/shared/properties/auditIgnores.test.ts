@@ -3,8 +3,8 @@
 // was required read unchanged); every other shape is refused with a message
 // naming the field; what is written reads back, a plain ignore without a
 // `reason` key; adding and removing keep the list unique. The agent task value is bounded where it is built. The
-// retired settings (`tokens`, `placeholders`) and entries for checks that moved to the lint audits read in any shape
-// and are written back exactly as they were.
+// retired fields (`tokens`, `placeholders`, `customAudits`) read in any shape and either version, never cost a live
+// field, and are dropped on the next save; entries for checks that moved to the lint audits are live and stay.
 // Method: parse the known-good file, then each known-bad shape and each bound
 // just past its limit, pinning the error; round-trip through the serializer;
 // exercise withIgnore / withoutIgnore; build agent tasks across their bounds.
@@ -41,7 +41,7 @@ test('each bad shape is refused, naming the field', () => {
     [undefined, /expected an object/],
     [[], /expected an object/],
     [{ version: 3, ignored: [] }, /version/],
-    [{ version: 1, ignored: [], tokens: {} }, /settings need version 2/],
+    [{ version: 1, ignored: [], checks: {} }, /settings need version 2/],
     [{ version: 2, ignored: [], checks: { 'Bad Id': {} } }, /not a check id/],
     [{ version: 2, ignored: [], checks: { 'link-broken': { enabled: 'no' } } }, /enabled: expected a boolean/],
     [{ version: 2, ignored: [], checks: { 'link-broken': { priority: 'urgent' } } }, /priority/],
@@ -117,37 +117,88 @@ test('version 2 settings: only choices are written, and a check back at its defa
   assert.equal(serializeAuditIgnores(EMPTY_AUDIT_IGNORES), '{\n  "version": 2,\n  "ignored": []\n}\n', 'defaults are not written');
 });
 
-// The settings of the checks that moved to the project's own Stylelint and ESLint (docs/lint-audits.md): a file an older
-// Stacki wrote keeps them, in any shape, through every save, and nothing reads them. A switch or an ignore for a check
-// that moved (img-alt, token-value) is an ordinary entry and is kept too.
-test('retired token rules and placeholder phrases are kept exactly as written, in any shape, and never judged', () => {
-  const tokens = { properties: ['gap', 'padding*'], colors: true, px: 1, allowedUnits: ['em', 'nonsense'], sizes: true, colours: 'typo' };
-  const placeholders = ['lorem ipsum', '', 42];
-  const source = `${JSON.stringify(
-    {
-      version: 2,
-      ignored: [{ id: 'token-value|src/styles/a.css|-|.a { padding: 12px }' }],
-      checks: { 'token-value': { enabled: false }, 'img-alt': { priority: 'high' } },
-      tokens,
-      placeholders,
-    },
-    undefined,
-    2,
-  )}\n`;
-  const file = parseAuditIgnoresSource(source);
-  assert.deepEqual(file.retiredTokens, tokens, 'a shape the old parser refused still reads: nothing judges it now');
-  assert.deepEqual(file.retiredPlaceholders, placeholders);
-  assert.equal(serializeAuditIgnores(file), source, 'read and written back, the same bytes');
-  const saved: unknown = JSON.parse(serializeAuditIgnores(withCheckSetting(file, 'style-layer', { enabled: false, priority: undefined })));
-  assert.ok(typeof saved === 'object' && saved !== null);
-  assert.deepEqual(Reflect.get(saved, 'tokens'), tokens, 'another change keeps them');
-  assert.deepEqual(Reflect.get(saved, 'placeholders'), placeholders);
-  assert.deepEqual(Reflect.get(saved, 'checks'), { 'token-value': { enabled: false }, 'img-alt': { priority: 'high' }, 'style-layer': { enabled: false } });
-  assert.equal(EMPTY_AUDIT_IGNORES.retiredTokens, undefined);
-  const empty: unknown = JSON.parse(serializeAuditIgnores(EMPTY_AUDIT_IGNORES));
-  assert.ok(typeof empty === 'object' && empty !== null);
-  assert.equal(Reflect.has(empty, 'tokens'), false, 'a file without them writes none');
-  assert.throws(() => parseAuditIgnoresSource('{"version":1,"ignored":[],"placeholders":[]}'), /settings need version 2/);
+// The retired fields (docs/audits.md): `tokens`, `placeholders` and `customAudits` belonged to checks that moved to the
+// project's own lint tools or no longer run. A file an older Stacki wrote still reads, in any shape and either version,
+// with every live field intact; the next save drops them. A switch or an ignore for a check that moved (img-alt,
+// token-value) is an ordinary live entry and stays.
+const RETIRED_CUSTOM = [
+  { id: 'todo-comment', name: 'TODO left in markup', scope: 'markup', match: { pattern: 'TODO|FIXME' }, enabled: true },
+  { id: 'broken', scope: 'nonsense', match: { pattern: '(a+)+' } },
+];
+
+function keysWritten(file: Parameters<typeof serializeAuditIgnores>[0]): readonly string[] {
+  const written: unknown = JSON.parse(serializeAuditIgnores(file));
+  assert.ok(typeof written === 'object' && written !== null, 'the writer writes an object');
+  return Object.keys(written);
+}
+
+test('mixed: live fields read intact beside retired ones, and the next save drops only the retired ones', () => {
+  const live = {
+    version: 2,
+    ignored: [{ id: 'token-value|src/styles/a.css|-|.a { padding: 12px }', reason: 'On purpose' }],
+    ignoredPages: [{ file: 'src/pages/legal.astro' }],
+    checks: { 'token-value': { enabled: false }, 'img-alt': { priority: 'high' } },
+  };
+  const file = parseAuditIgnores({
+    ...live,
+    tokens: { properties: ['gap', 'padding*'], colors: true, px: 1, allowedUnits: ['em', 'nonsense'] },
+    placeholders: ['lorem ipsum', '', 42],
+    customAudits: RETIRED_CUSTOM,
+  });
+  assert.deepEqual(file.ignored, live.ignored);
+  assert.deepEqual(file.ignoredPages, [{ file: 'src/pages/legal.astro', reason: undefined }]);
+  assert.deepEqual(file.checks, { 'token-value': { enabled: false, priority: undefined }, 'img-alt': { enabled: true, priority: 'high' } });
+  assert.equal(file.retiredCustomAudits, true, 'the parser notes only that there is something to say');
+  assert.equal(hasRetiredCustomAudits(file), true);
+  const saved = serializeAuditIgnores(withCheckSetting(file, 'style-layer', { enabled: false, priority: undefined }));
+  assert.deepEqual(JSON.parse(saved), {
+    ...live,
+    checks: { ...live.checks, 'style-layer': { enabled: false } },
+  });
+  assert.deepEqual(keysWritten(file), ['version', 'ignored', 'ignoredPages', 'checks'], 'a save with no other change drops them too');
+  const reread = parseAuditIgnoresSource(saved);
+  assert.equal(reread.retiredCustomAudits, undefined, 'once saved, nothing is left to say');
+  assert.equal(hasRetiredCustomAudits(reread), false);
+});
+
+test('a file with only retired fields reads as the defaults and saves without them', () => {
+  const file = parseAuditIgnoresSource('{"version":2,"ignored":[],"tokens":{"px":true},"placeholders":["lorem"]}');
+  assert.deepEqual(file, EMPTY_AUDIT_IGNORES, 'tokens and placeholders leave no trace: nothing is said about them');
+  assert.equal(serializeAuditIgnores(file), '{\n  "version": 2,\n  "ignored": []\n}\n');
+  assert.doesNotThrow(() => validateMetadata('audits', '{"version":2,"ignored":[],"customAudits":[{"id":"x"}]}'));
+});
+
+test('malformed retired fields never break the file: any JSON value reads and is never judged', () => {
+  // Written as JSON text, as a hand-edited file would hold it (JSON's null included).
+  const shapes: unknown = JSON.parse('[null, "x", 42, false, [], {}, [null, "oops", { "pattern": "(" }], { "nested": { "deep": [1, 2] } }]');
+  assert.ok(Array.isArray(shapes), 'the shapes are a list');
+  const list: readonly unknown[] = shapes;
+  for (const shape of list) {
+    for (const key of ['tokens', 'placeholders', 'customAudits']) {
+      const file = parseAuditIgnores({ version: 2, ignored: [{ id: 'a' }], [key]: shape });
+      assert.deepEqual(file.ignored, [{ id: 'a', reason: undefined }], `${key}: ${JSON.stringify(shape)} costs no live field`);
+      assert.deepEqual(keysWritten(file), ['version', 'ignored'], `${key}: ${JSON.stringify(shape)} is dropped on save`);
+    }
+  }
+  // Only custom audits that hold something are news: absent or an empty list says nothing.
+  assert.equal(parseAuditIgnores({ version: 2, ignored: [], customAudits: [] }).retiredCustomAudits, undefined, 'an empty list says nothing');
+  assert.equal(parseAuditIgnores({ version: 2, ignored: [], customAudits: 'x' }).retiredCustomAudits, true, 'any other value is worth a word');
+  assert.equal(parseAuditIgnores({ version: 2, ignored: [], customAudits: {} }).retiredCustomAudits, true);
+  assert.equal(EMPTY_AUDIT_IGNORES.retiredCustomAudits, undefined);
+  assert.equal(hasRetiredCustomAudits(EMPTY_AUDIT_IGNORES), false);
+  // A retired name is tolerated; a field that never existed is still refused.
+  assert.throws(() => parseAuditIgnores({ version: 2, ignored: [], customAudit: [] }), /unknown field "customAudit"/);
+});
+
+test('version 1 files read as today; retired fields in one are tolerated, checks are not', () => {
+  const versionOne = parseAuditIgnoresSource('{"version":1,"ignored":[{"id":"a","reason":"Kept"}]}');
+  assert.deepEqual(versionOne, { ...EMPTY_AUDIT_IGNORES, ignored: [{ id: 'a', reason: 'Kept' }] }, 'ignores migrate as before');
+  assert.ok(serializeAuditIgnores(versionOne).startsWith('{\n  "version": 2,'), 'written back as version 2');
+  const withRetired = parseAuditIgnoresSource('{"version":1,"ignored":[{"id":"a"}],"placeholders":[],"customAudits":[{"id":"x"}]}');
+  assert.deepEqual(withRetired.ignored, [{ id: 'a', reason: undefined }]);
+  assert.equal(withRetired.retiredCustomAudits, true);
+  assert.deepEqual(keysWritten(withRetired), ['version', 'ignored']);
+  assert.throws(() => parseAuditIgnoresSource('{"version":1,"ignored":[],"checks":{}}'), /settings need version 2/);
 });
 
 // Whole-page ignores: an optional list beside the per-finding one. Old files read
@@ -303,45 +354,4 @@ test('files with reasons still parse and keep them; a present reason must say so
   const noted = withIgnore(read, { id: 'b', reason: 'Kept on purpose' });
   assert.equal(noted.ignored.find((entry) => entry.id === 'b')?.reason, 'Kept on purpose');
   assert.equal(withIgnore(noted, { id: 'b', reason: undefined }).ignored.find((entry) => entry.id === 'b')?.reason, undefined);
-});
-
-// The retired `customAudits` field: an older Stacki let a project write regular-expression audits there. Nothing reads it for
-// meaning now; it must still parse in any JSON shape, survive every save byte for byte, and say whether it is worth a notice.
-test('retired custom audits are kept exactly as written through a save, and never parsed for meaning', () => {
-  const retired = [
-    {
-      id: 'todo-comment',
-      name: 'TODO left in markup',
-      icon: 'placeholder',
-      category: 'Launch',
-      scope: 'markup',
-      match: { pattern: 'TODO|FIXME' },
-      enabled: true,
-    },
-    { id: 'broken', scope: 'nonsense', match: { pattern: '(a+)+' } },
-  ];
-  const source = `${JSON.stringify({ version: 2, ignored: [], placeholders: ['lorem'], customAudits: retired }, undefined, 2)}\n`;
-  const file = parseAuditIgnoresSource(source);
-  assert.deepEqual(file.retiredCustomAudits, retired, 'an entry an older parser would refuse still reads');
-  assert.equal(hasRetiredCustomAudits(file), true);
-  const saved = serializeAuditIgnores(withCheckSetting(file, 'style-layer', { enabled: false, priority: undefined }));
-  const written: unknown = JSON.parse(saved);
-  assert.ok(typeof written === 'object' && written !== null, 'the writer writes an object');
-  assert.deepEqual(Reflect.get(written, 'customAudits'), retired, 'a save keeps the field exactly');
-  assert.equal(serializeAuditIgnores(file), source, 'a file read and written back is the same bytes');
-  // Any JSON shape reads: the field is not Stacki's to judge any more.
-  assert.equal(parseAuditIgnoresSource('{"version":2,"ignored":[],"customAudits":"x"}').retiredCustomAudits, 'x');
-});
-
-test('a file without retired custom audits writes none, and an empty list is no news', () => {
-  assert.equal(EMPTY_AUDIT_IGNORES.retiredCustomAudits, undefined);
-  assert.equal(hasRetiredCustomAudits(EMPTY_AUDIT_IGNORES), false);
-  const written: unknown = JSON.parse(serializeAuditIgnores(EMPTY_AUDIT_IGNORES));
-  assert.ok(typeof written === 'object' && written !== null, 'the writer writes an object');
-  assert.equal(Reflect.has(written, 'customAudits'), false);
-  const empty = parseAuditIgnoresSource('{"version":2,"ignored":[],"customAudits":[]}');
-  assert.equal(hasRetiredCustomAudits(empty), false, 'an empty list says nothing');
-  assert.deepEqual(empty.retiredCustomAudits, [], 'but is kept as written');
-  assert.equal(hasRetiredCustomAudits({ retiredCustomAudits: { stray: true } }), true, 'any other value is worth a word');
-  assert.throws(() => parseAuditIgnoresSource('{"version":1,"ignored":[],"customAudits":[]}'), /settings need version 2/);
 });

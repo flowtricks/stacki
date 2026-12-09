@@ -1,12 +1,13 @@
 // i18n-ignore-file: the CLI and its MCP tools speak to agents and scripts in English; none of this is interface text.
 // `.stacki/audits.json`: how the project audits itself: ignored findings and pages, and which checks run and how loud.
 import { AUDIT_IGNORE_LIMITS, AUDIT_SETTING_PRIORITIES, parseAuditIgnores, serializeAuditIgnores } from '../../auditIgnores';
-import { arrayOf, bool, field, jsonValue, literal, mapOf, objectOf, oneOf, text, type FileSchema } from '../stackiSchema';
+import { arrayOf, bool, field, literal, mapOf, objectOf, oneOf, text, type FileSchema } from '../stackiSchema';
 
 export const AUDITS_FILE: FileSchema = {
   id: 'audits',
   file: '.stacki/audits.json',
-  description: 'Audit configuration shared by the team: ignored findings and pages (each with a reason) and per-check overrides.',
+  description:
+    'Audit configuration shared by the team: ignored findings and pages (each with a reason) and per-check overrides. Older files with the retired tokens, placeholders or customAudits fields still read; the next write drops them.',
   requires: 'panel:audits',
   metadataKind: 'audits',
   fields: {
@@ -52,21 +53,6 @@ export const AUDITS_FILE: FileSchema = {
       'Per-check overrides by check id. A check not named keeps its defaults.',
       { default: 'no overrides' },
     ),
-    tokens: field(
-      jsonValue('Kept exactly as written on every save; nothing reads it.'),
-      'Retired: the design-token rules of the built-in raw colour, raw value and unit checks. Those checks moved to the project’s own Stylelint (docs/lint-audits.md, "Built-in checks that moved"); left untouched so nothing is lost.',
-      { legacy: true },
-    ),
-    placeholders: field(
-      jsonValue('Kept exactly as written on every save; nothing reads it.'),
-      'Retired: the phrases of the built-in placeholder text check. It moved to the project’s own ESLint (docs/lint-audits.md, "Built-in checks that moved"); left untouched so nothing is lost.',
-      { legacy: true },
-    ),
-    customAudits: field(
-      jsonValue('Kept exactly as written on every save; nothing reads or runs it.'),
-      'Retired: the regular-expression audits an older Stacki let a project write. They no longer run; the project’s own ESLint, Stylelint and Lighthouse CI audits replace them (docs/lint-audits.md). Left untouched so nothing is lost.',
-      { legacy: true },
-    ),
   },
   empty: { version: 2, ignored: [] },
   // The app's writer leaves out settings at their defaults and an empty ignoredPages; the CLI writes the same bytes.
@@ -75,5 +61,7 @@ export const AUDITS_FILE: FileSchema = {
   parserSources: ['shared/properties/auditIgnores.ts', 'shared/properties/auditIgnoreList.ts'],
   parserKeyExceptions: {
     page: 'A type lookup (IgnoredGroup["page"]) in the ignore list, not a key read from the file.',
+    customAudits:
+      'Retired: read only to say once that the custom audits in an older file no longer run; never settable, and dropped on the next save (docs/audits.md).',
   },
 };

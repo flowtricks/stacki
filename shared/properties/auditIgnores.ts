@@ -9,16 +9,14 @@
 //     "checks": { "style-layer": { "enabled": false }, "link-broken": { "priority": "high" } },
 //   }
 //
-// `tokens` (the design-token rules) and `placeholders` (the placeholder phrases) are retired: the checks that read them
-// moved to the project's own Stylelint and ESLint (docs/lint-audits.md, "Built-in checks that moved"). A file that still
-// holds them reads as before, nothing reads them, and every save writes them back exactly as written, so nothing a team
-// wrote is lost; unlike custom audits they are left without a word, since the recommended audits replace them whole.
-// Their entries under `checks` and `ignored` (a `token-value` switch, an ignored `img-alt` finding) are kept the same way.
-//
-// `customAudits` is retired: an older Stacki let a project write its own regular-expression audits there, and the
-// project's own ESLint, Stylelint and Lighthouse CI audits replace them (docs/lint-audits.md). A file that still holds the
-// field reads as before and the field is kept exactly as written on every save, so nothing a team wrote is lost silently;
-// nothing runs it, and the Audits panel says so once (src/features/audits/retiredCustomAudits.ts).
+// Retired fields (owner's decision, 2026-12-09): `tokens` (design-token rules), `placeholders` (placeholder phrases) and
+// `customAudits` (an older Stacki's regular-expression audits). The checks that read them moved to the project's own
+// ESLint, Stylelint and Lighthouse CI (docs/lint-audits.md), and nothing reads or runs them. A file that still holds any of
+// them reads as before, in any shape and under either version, because a field that does nothing must never break the
+// live ones; the next save drops them, since keeping dead data forever only misleads. Custom audits are the one retired
+// field a person wrote by hand, so the parser notes that the file still holds some, and the Audits panel says once that
+// they no longer run and go with the next save (src/features/audits/retiredCustomAudits.ts). Entries under `checks` and
+// `ignored` for checks that moved (a `token-value` switch, an ignored `img-alt` finding) are live fields and stay.
 //
 // One file, not a second `.stacki/lint.json`: ignores and settings are both "how
 // this project's audit behaves", are edited from the same panel and Settings tab,
@@ -79,15 +77,11 @@ export interface AuditFile {
   readonly ignoredPages: readonly AuditIgnoredPage[];
   /** Overrides by check id; a check not named keeps its defaults. */
   readonly checks: Readonly<Record<string, AuditCheckSetting>>;
-  /** The retired `tokens` field exactly as the file holds it (any JSON value); absent when the file has none. Never read for meaning. */
-  readonly retiredTokens?: unknown;
-  /** The retired `placeholders` field exactly as the file holds it (any JSON value); absent when the file has none. Never read for meaning. */
-  readonly retiredPlaceholders?: unknown;
   /**
-   * The retired `customAudits` field exactly as the file holds it (any JSON value); absent when the file has none.
-   * Never read for meaning: it is only written back, so a save never drops what an older Stacki wrote.
+   * Present only when the file as read still holds retired custom audits worth a word (the field, and not an empty list).
+   * Never written: the next save drops the field, so a value built after a save may still carry it until the file is read again.
    */
-  readonly retiredCustomAudits?: unknown;
+  readonly retiredCustomAudits?: true;
 }
 
 /** Kept for callers that only read and write ignores. */
@@ -102,16 +96,23 @@ export const EMPTY_AUDIT_IGNORES: AuditFile = {
 
 /** Whether the file still holds retired custom audits worth a word to the person: the field, and not an empty list. */
 export function hasRetiredCustomAudits(file: Pick<AuditFile, 'retiredCustomAudits'>): boolean {
-  if (file.retiredCustomAudits === undefined) {
+  return file.retiredCustomAudits === true;
+}
+
+const LIVE_FIELDS = ['version', 'ignored', 'ignoredPages', 'checks'] as const;
+/** Fields an older Stacki wrote that nothing reads now: tolerated in any shape, never judged, dropped on the next save. */
+const RETIRED_FIELDS = ['tokens', 'placeholders', 'customAudits'] as const;
+
+/** Whether the raw `customAudits` value says anything: absent and an empty list say nothing; any other value does. */
+function customAuditsHoldAny(raw: unknown): boolean {
+  if (raw === undefined) {
     return false;
   }
-  if (Array.isArray(file.retiredCustomAudits)) {
-    return file.retiredCustomAudits.length > 0;
+  if (Array.isArray(raw)) {
+    return raw.length > 0;
   }
   return true;
 }
-
-const TOP_FIELDS = ['version', 'ignored', 'ignoredPages', 'checks', 'tokens', 'placeholders', 'customAudits'] as const;
 
 /** The file's value, or a throw naming the first field that is wrong. */
 export function parseAuditIgnores(input: unknown): AuditFile {
@@ -120,18 +121,19 @@ export function parseAuditIgnores(input: unknown): AuditFile {
     throw new Error('Audit ignores: expected an object');
   }
   for (const key of Object.keys(value)) {
-    if (!TOP_FIELDS.some((field) => field === key)) {
-      throw new Error(`Audit ignores: unknown field "${key}"`);
+    if (LIVE_FIELDS.some((field) => field === key)) {
+      continue;
     }
+    if (RETIRED_FIELDS.some((field) => field === key)) {
+      continue; // Tolerated in any shape and either version: a field that does nothing must not break the live ones.
+    }
+    throw new Error(`Audit ignores: unknown field "${key}"`);
   }
   const version = value['version'];
   if (version !== 1 && version !== 2) {
     throw new Error('Audit ignores: unsupported version');
   }
-  if (
-    version === 1 &&
-    (value['checks'] !== undefined || value['tokens'] !== undefined || value['placeholders'] !== undefined || value['customAudits'] !== undefined)
-  ) {
+  if (version === 1 && value['checks'] !== undefined) {
     throw new Error('Audit ignores: settings need version 2');
   }
   const list = toArray(value['ignored']);
@@ -151,10 +153,8 @@ export function parseAuditIgnores(input: unknown): AuditFile {
     ignored,
     ignoredPages: parseIgnoredPages(value['ignoredPages']),
     checks: value['checks'] === undefined ? {} : parseChecks(value['checks']),
-    // Retired, kept as written and never judged: a hand-edited slip in a field nothing reads must not break the file.
-    ...(value['tokens'] === undefined ? {} : { retiredTokens: value['tokens'] }),
-    ...(value['placeholders'] === undefined ? {} : { retiredPlaceholders: value['placeholders'] }),
-    ...(value['customAudits'] === undefined ? {} : { retiredCustomAudits: value['customAudits'] }),
+    // Only whether there is anything to say: the retired audits themselves are never judged, kept or written.
+    ...(customAuditsHoldAny(value['customAudits']) ? { retiredCustomAudits: true } : {}),
   };
 }
 
@@ -286,10 +286,8 @@ export function serializeAuditIgnores(value: AuditFile): string {
     ignored: value.ignored.map((entry) => ({ id: entry.id, ...reasonField(entry.reason) })),
     ...(value.ignoredPages.length === 0 ? {} : { ignoredPages: value.ignoredPages.map((page) => ({ file: page.file, ...reasonField(page.reason) })) }),
     ...(Object.keys(value.checks).length === 0 ? {} : { checks: serializedChecks(value.checks) }),
-    ...(value.retiredTokens === undefined ? {} : { tokens: value.retiredTokens }),
-    ...(value.retiredPlaceholders === undefined ? {} : { placeholders: value.retiredPlaceholders }),
-    ...(value.retiredCustomAudits === undefined ? {} : { customAudits: value.retiredCustomAudits }),
   };
+  // Never `tokens`, `placeholders` or `customAudits`: the retired fields are dropped on the first save after they are read.
   const text = `${JSON.stringify(body, undefined, 2)}\n`;
   assert(parseAuditIgnoresSource(text).ignored.length === value.ignored.length, 'serializeAuditIgnores: what is written reads back');
   return text;

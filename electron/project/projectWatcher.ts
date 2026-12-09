@@ -1,6 +1,8 @@
 import { createAstroFileMonitor } from './astroFileMonitor';
 import fs from 'fs';
 import path from 'path';
+import { AUDIT_IGNORES_FILE } from '../../shared/properties/auditIgnores';
+import { isLintConfigFile } from '../../shared/properties/lintAudits/lintConfigFiles';
 import { PROJECT_FOLDERS_FILE } from '../../shared/properties/projectFolders';
 import { watchAppFolders } from './appsWatcher';
 import { pagesDirectoryOf } from '../lib/astroConfig';
@@ -103,9 +105,10 @@ function watchProject({
     });
 
     watchPublicFiles({ projectPath, isSelfWrite, watchFolder }, notifier);
-    watchFolderSettings({ projectPath, watchFolder }, notifier);
+    watchFolderSettings({ projectPath, isSelfWrite, watchFolder }, notifier);
     // `.stacki/apps/`: the Installed list follows the folder (appsWatcher.ts).
     appFolders = watchAppFolders({ projectPath, send, watch });
+    watchLintConfigs({ projectPath, isSelfWrite, watchFolder }, notifier);
   } catch (error: unknown) {
     close();
     throw error;
@@ -239,8 +242,11 @@ function watchPublicFiles(
 // saving is exactly the change the panels must show. A project without `.stacki`
 // yet is watched from its first save, which announces itself
 // (projectMetadataHandlers.ts) and the next watch:start arms this.
+// `.stacki/audits.json` (which of Stacki's checks run) edited outside Stacki, by
+// hand or by an agent, is announced by name, so the Audits panel reads it and
+// audits again at once; Stacki's own saves already updated the panel.
 function watchFolderSettings(
-  { projectPath, watchFolder }: Pick<WatchProjectDeps, 'projectPath'> & { readonly watchFolder: FolderWatcher },
+  { projectPath, isSelfWrite, watchFolder }: Pick<WatchProjectDeps, 'projectPath' | 'isSelfWrite'> & { readonly watchFolder: FolderWatcher },
   notifier: Notifier,
 ): void {
   const directory = path.join(projectPath, '.stacki');
@@ -248,8 +254,17 @@ function watchFolderSettings(
     return;
   }
   const name = path.basename(PROJECT_FOLDERS_FILE);
+  const audits = path.basename(AUDIT_IGNORES_FILE);
   watchFolder(directory, { recursive: false }, (_event, filename) => {
     if (notifier.isClosed()) {
+      return;
+    }
+    if (filename && String(filename) === audits) {
+      const changed = path.join(directory, audits);
+      if (!isSelfWrite(changed)) {
+        notifier.addFile(changed);
+        notifier.debounce('fs:changed', 150);
+      }
       return;
     }
     if (filename && String(filename) !== name) {
@@ -258,5 +273,30 @@ function watchFolderSettings(
     notifier.debounce('fs:changed', 150);
     notifier.debounce('assets:changed');
     notifier.debounce('css:changed');
+  });
+}
+
+// The project's own lint tools read their setup from files at the project's root (each tool's config, Stacki's include,
+// package.json: lintConfigFiles.ts). One edited outside Stacki, by hand or by an agent, is announced by name, so the
+// Audits panel reads the tools' setup again without a restart. Only the root itself is watched, not its folders, and
+// only those names pass; Stacki's own writes already brought the panel their status.
+function watchLintConfigs(
+  { projectPath, isSelfWrite, watchFolder }: Pick<WatchProjectDeps, 'projectPath' | 'isSelfWrite'> & { readonly watchFolder: FolderWatcher },
+  notifier: Notifier,
+): void {
+  watchFolder(projectPath, { recursive: false }, (_event, filename) => {
+    if (notifier.isClosed() || !filename) {
+      return;
+    }
+    const name = filename.toString();
+    if (!isLintConfigFile(name)) {
+      return;
+    }
+    const changed = path.join(projectPath, name);
+    if (isSelfWrite(changed)) {
+      return;
+    }
+    notifier.addFile(changed);
+    notifier.debounce('fs:changed', 150);
   });
 }

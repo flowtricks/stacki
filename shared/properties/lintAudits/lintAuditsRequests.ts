@@ -5,6 +5,8 @@ import { data, list, record, text, type Data } from '../../core/boundary';
 import { LINT_AUDITS_LIMITS } from './lintAuditsLimits';
 import {
   LINT_GATE_TOOLS,
+  LINT_SILENCE_SCOPES,
+  LINT_SILENCE_TOOLS,
   LINT_SEVERITIES,
   LINT_TOOLS,
   type LintFindingSeverity,
@@ -12,6 +14,8 @@ import {
   type LintRunScope,
   type LintSeverity,
   type LintSeverityChoices,
+  type LintSilenceScope,
+  type LintSilenceTool,
   type LintTool,
 } from './lintAuditsTypes';
 
@@ -112,6 +116,63 @@ function severityChoices(input: unknown, ids: readonly string[]): LintSeverityCh
   return choices;
 }
 
+/** A tool that reads disable comments: Lighthouse CI has none. */
+export function parseLintSilenceTool(input: unknown): LintSilenceTool {
+  const tool = LINT_SILENCE_TOOLS.find((candidate) => candidate === input);
+  if (tool === undefined) {
+    throw new Error('Lint audits: this tool has no disable comments');
+  }
+  return tool;
+}
+
+/** A rule a disable comment can name: one word, and no comma, which would split the comment's list. */
+export function parseLintSilenceRuleId(input: unknown): string {
+  const ruleId = parseLintRuleId(input);
+  if (ruleId.includes(',')) {
+    throw new Error('Lint audits: a silenced rule has no comma');
+  }
+  return ruleId;
+}
+
+/** A 1-based line. */
+export function parseLintLine(input: unknown): number {
+  if (typeof input !== 'number' || !Number.isSafeInteger(input) || input < 1) {
+    throw new Error('Lint audits: a line is a whole number from 1');
+  }
+  return input;
+}
+
+/** A silence's reason: one line of text with nothing that ends a comment early (lintSilences.ts silenceReason). */
+export function parseLintSilenceReason(input: unknown): string {
+  const value = text(input);
+  if (value.trim().length === 0) {
+    throw new Error('Lint audits: a reason is left out rather than empty');
+  }
+  if (/[\r\n\u2028\u2029]/.test(value)) {
+    throw new Error('Lint audits: a reason is one line');
+  }
+  if (value.includes('*/') || value.includes('-->')) {
+    throw new Error('Lint audits: a reason never ends its comment');
+  }
+  return value;
+}
+
+function silenceScope(input: unknown): LintSilenceScope {
+  const scope = LINT_SILENCE_SCOPES.find((candidate) => candidate === input);
+  if (scope === undefined) {
+    throw new Error('Lint audits: a silence reaches its line or its file');
+  }
+  return scope;
+}
+
+function silenceLines(input: unknown): readonly number[] {
+  const lines = list(parseLintLine)(input);
+  if (lines.length === 0) {
+    throw new Error('Lint audits: a silence is on at least one line');
+  }
+  return lines;
+}
+
 function options(input: unknown): readonly Data[] {
   return list(data)(input);
 }
@@ -177,6 +238,23 @@ export function parseLintOperation(input: unknown): LintOperation {
   const tool = parseLintTool(value['tool']);
   const kind = value['kind'];
   switch (kind) {
+    case 'silence': {
+      const reason = value['reason'];
+      const base = {
+        kind,
+        tool: parseLintSilenceTool(tool),
+        ruleId: parseLintSilenceRuleId(value['ruleId']),
+        file: parseLintProjectFile(value['file']),
+        line: parseLintLine(value['line']),
+        scope: silenceScope(value['scope']),
+      } as const;
+      return reason === undefined ? base : { ...base, reason: parseLintSilenceReason(reason) };
+    }
+    case 'unsilence': {
+      const ruleId = value['ruleId'];
+      const base = { kind, tool: parseLintSilenceTool(tool), file: parseLintProjectFile(value['file']), lines: silenceLines(value['lines']) } as const;
+      return ruleId === undefined ? base : { ...base, ruleId: parseLintSilenceRuleId(ruleId) };
+    }
     case 'add-recommended': {
       const ids = recommendedIds(value['ids']);
       if (ids.length === 0) {

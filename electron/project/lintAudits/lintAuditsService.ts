@@ -23,9 +23,9 @@ import {
   LINT_TOOLS,
   type LintApplied,
   type LintAuditsStatus,
-  type LintPackage,
   type LintFileChange,
   type LintInstallPlan,
+  type LintOperation,
   type LintPlan,
   type LintRecommendedState,
   type LintResult,
@@ -43,18 +43,14 @@ import {
   packagesFor,
   RECOMMENDED_AUDITS,
   recommendedAudit,
-  recommendedFor,
   type RecommendedAudit,
   VITE_PLUS_PACKAGE,
 } from '../../../shared/properties/lintAudits/lintRecommended';
 import {
-  includeRuleIds,
-  includeRuleSetting,
   LINT_MANAGED_FILES,
   lintIncludeFile,
   planRuleOperation,
   projectSetsRule,
-  stackiFilesNow,
   type LintDataEdit,
   type LintRulePlan,
 } from '../../../shared/properties/lintAudits/lintRulePlan';
@@ -67,6 +63,7 @@ import {
   type ToolReport,
 } from '../../../shared/properties/lintAudits/lintToolOutput';
 import type { LintDataFormat } from '../../../shared/properties/lintAudits/lintAuditsTypes';
+import { withoutSilence } from '../../../shared/properties/lintAudits/lintSilences';
 import { previewOf } from '../../../shared/properties/siteSettings/changePreview';
 import { applyTextStep, revertTextStep, TextUndoStore, type TextChange, type TextFilePort } from '../changeSteps/textSteps';
 import type { CommandRunner } from '../packages/packageInstaller';
@@ -75,8 +72,9 @@ import { buildGateChanges, buildGateInput } from './lintBuildGateFiles';
 import { chromeInstalled, detectTool, installedVersion, type ToolDetection } from './lintDetect';
 import { lintInstallPlan, runLintInstall } from './lintInstall';
 import { complaintOf, runToolProcess, type ToolProcessOutcome } from './lintProcess';
-import { auditsOf, lighthouseMetaOf, oxlintRunner, readTool, type NodeRunner, type ToolReading } from './lintRead';
+import { auditsOf, lighthouseMetaOf, lighthouseRunCount, oxlintRunner, readTool, type NodeRunner, type ToolReading } from './lintRead';
 import { LintRunCoordinator } from './lintRunCoordinator';
+import { scanSilences } from './lintSilenceScan';
 import { eslintRunArguments, lighthouseRunArguments, oxlintRunArguments, stylelintRunArguments } from './lintToolCommands';
 import { editOxlintLiteral } from './oxlintLiteralConfig';
 import { codeWiring, stylelintDataWiring } from './lintWiring';
@@ -87,6 +85,8 @@ export interface LintAuditsHost {
   readonly port: (root: string) => TextFilePort;
   /** Key edits of a JSON/YAML/package.json config, in place (electron/properties/lintAudits/lintConfigText.ts). */
   readonly editData: (text: string, format: LintDataFormat, prefix: readonly string[], edits: readonly LintDataEdit[]) => string;
+  /** A source file's text with a disable comment written in (electron/properties/lintAudits/lintSilenceWrite.ts). */
+  readonly silenceText: (text: string, silence: Extract<LintOperation, { kind: 'silence' }>) => LintResult<string>;
   readonly installRun: CommandRunner;
   readonly chromeInstalled: () => boolean;
   readonly homePath: string;
@@ -199,10 +199,8 @@ export class LintAuditsService {
     if (wiring !== undefined) {
       return { state: 'needs-wiring', version, configFile, wiring: wiring.wiring };
     }
-    const update = detection.managed === undefined ? undefined : this.updateFor(root, reading.value);
-    if (update !== undefined && detection.managed !== undefined) {
-      return { state: 'needs-update', version, configFile, managedFile: detection.managed.file, ...update };
-    }
+    // An include written by an older Stacki, or one whose recommended rules miss a package, is used as it is: the project
+    // has its own setup, so Stacki never asks to update it (owner's decision). Its next change rewrites the include.
     if (detection.tool === 'lighthouse' && !this.host.chromeInstalled()) {
       return { state: 'needs-chrome', version, configFile };
     }
@@ -238,28 +236,6 @@ export class LintAuditsService {
         missingPackages,
       };
     });
-  }
-
-  /**
-   * What an older setup lacks: Stacki's files as this version writes them (the TypeScript parser in the loader, the
-   * generated folders ignored), and the packages its recommended rules need (the parser came after the rules did).
-   * Undefined when it is up to date. A file that cannot be read counts as out of date; nothing is written here.
-   */
-  private updateFor(
-    root: string,
-    reading: ToolReading,
-  ): { readonly recommendedIds: readonly string[]; readonly missingPackages: readonly LintPackage[] } | undefined {
-    const { model } = reading;
-    const stale = stackiFilesNow(model).some((expected) => readTextOrUndefined(path.join(root, expected.file)) !== expected.text);
-    const entries = includeRuleIds(model).flatMap((ruleId) => {
-      const entry = recommendedFor(model.tool, ruleId, includeRuleSetting(model, ruleId)?.options ?? []);
-      return entry === undefined ? [] : [entry];
-    });
-    const missingPackages = packagesFor(model.tool, entries).filter((needed) => installedVersion(root, needed.name, this.host.homePath) === undefined);
-    if (!stale && missingPackages.length === 0) {
-      return undefined;
-    }
-    return { recommendedIds: entries.map((entry) => entry.id), missingPackages };
   }
 
   /** The wiring step for a config that does not read Stacki's include yet, with the config's text afterwards. */
@@ -319,7 +295,7 @@ export class LintAuditsService {
     const { runId, signal } = this.runs.start(key);
     const startedAt = this.host.now();
     try {
-      const report = await this.runTool(root, request, installed.entry, signal, startedAt);
+      const report = await this.runTool(root, request, { entry: installed.entry, config: detection.config }, signal, startedAt);
       // A run a newer one replaced answers `cancelled`, whatever it found: its answer is late.
       if (!this.runs.isCurrent(key, runId)) {
         return err({ code: 'cancelled' });
@@ -327,11 +303,13 @@ export class LintAuditsService {
       if (!report.ok) {
         return report;
       }
+      const silences = request.tool === 'lighthouse' ? [] : await scanSilences(root, request.tool, request.scope);
       return ok({
         tool: request.tool,
         scope: request.scope,
         runId,
         findings: report.value.findings,
+        silences,
         fileCount: report.value.fileCount,
         tookMs: Math.max(0, this.host.now() - startedAt),
       });
@@ -353,7 +331,14 @@ export class LintAuditsService {
     }
   }
 
-  private async runTool(root: string, request: LintRunRequest, entry: string, signal: AbortSignal, startedAt: number): Promise<LintResult<ToolReport>> {
+  private async runTool(
+    root: string,
+    request: LintRunRequest,
+    found: { readonly entry: string; readonly config: NonNullable<ToolDetection['config']> },
+    signal: AbortSignal,
+    startedAt: number,
+  ): Promise<LintResult<ToolReport>> {
+    const { entry } = found;
     switch (request.tool) {
       case 'eslint': {
         const outcome = await this.runNode([entry, ...eslintRunArguments(request.scope)], root, request.deadlineMs, signal);
@@ -394,7 +379,8 @@ export class LintAuditsService {
         return this.parsed(parseOxlintReport(report, this.roots(root)));
       }
       case 'lighthouse': {
-        const outcome = await this.runNode([entry, ...lighthouseRunArguments()], root, request.deadlineMs, signal);
+        const runs = await lighthouseRunCount(root, found.config, (args, cwd, ms, stop) => this.runNode(args, cwd, ms, stop), signal);
+        const outcome = await this.runNode([entry, ...lighthouseRunArguments(runs)], root, request.deadlineMs, signal);
         // Lighthouse CI exits 1 when an error-level assertion failed; its results are written either way.
         const finished = this.stdoutOf(outcome, root, [0, 1]);
         if (!finished.ok) {
@@ -484,6 +470,9 @@ export class LintAuditsService {
       const digest = sha256(JSON.stringify({ operation, revision, install }));
       return ok({ plan: { operation, revision, digest, changes: [], skipped: [], install }, changes: [], wiringChange: undefined, install });
     }
+    if (operation.kind === 'silence' || operation.kind === 'unsilence') {
+      return this.prepareSilence(root, revision, operation);
+    }
     const reading = await readTool(root, detection, this.runNode, new AbortController().signal);
     if (operation.kind === 'set-build-gate') {
       return this.prepareBuildGate(root, revision, operation, detections, this.setupOf(root, detection, reading).state);
@@ -513,6 +502,37 @@ export class LintAuditsService {
       },
       changes: changes.value,
       wiringChange: wiring?.change,
+      install: undefined,
+    });
+  }
+
+  /**
+   * Silencing one finding, or taking a silence back: one source file's text, with the tool's own disable comment
+   * written in or taken out. Nothing else is read: the comment is the whole change.
+   */
+  private prepareSilence(root: string, revision: string, operation: Extract<LintOperation, { kind: 'silence' | 'unsilence' }>): LintResult<Prepared> {
+    let before: string | undefined;
+    try {
+      before = this.host.port(root).readText(operation.file);
+    } catch {
+      return err({ code: 'unreadable', detail: operation.file });
+    }
+    if (before === undefined) {
+      return err({ code: 'changed', detail: operation.file });
+    }
+    const after = operation.kind === 'silence' ? this.host.silenceText(before, operation) : unsilenced(before, operation);
+    if (!after.ok) {
+      return after;
+    }
+    if (after.value === before) {
+      return err({ code: 'nothing-to-do' });
+    }
+    const changes: readonly TextChange[] = [{ file: operation.file, before, after: after.value }];
+    const digest = sha256(JSON.stringify({ operation, revision, changes }));
+    return ok({
+      plan: { operation, revision, digest, changes: [previewOf(operation.file, before, after.value)], skipped: [] },
+      changes,
+      wiringChange: undefined,
       install: undefined,
     });
   }
@@ -686,6 +706,12 @@ function jsonOf(text: string): unknown {
   }
 }
 
+/** The file's text with one silence taken out; `changed` when its comment is no longer where the list said. */
+function unsilenced(text: string, operation: Extract<LintOperation, { kind: 'unsilence' }>): LintResult<string> {
+  const removed = withoutSilence(text, operation);
+  return removed.ok ? removed : err({ code: 'changed', detail: operation.file });
+}
+
 /** Each tool's setup state by tool; every tool is named once. */
 function setupStates(entries: readonly { readonly tool: LintTool; readonly state: LintSetupState }[]): Readonly<Record<LintTool, LintSetupState>> {
   const stateOf = (tool: LintTool): LintSetupState => {
@@ -699,13 +725,4 @@ function setupStates(entries: readonly { readonly tool: LintTool; readonly state
 /** The package that is the tool in this project: vite-plus for Oxlint in a Vite+ project, else the tool's own. */
 function toolPackageOf(detection: ToolDetection): string {
   return detection.oxlint?.vitePlus === true ? VITE_PLUS_PACKAGE : LINT_TOOL_PACKAGE[detection.tool];
-}
-
-/** A file's text, or undefined when it cannot be read. */
-function readTextOrUndefined(file: string): string | undefined {
-  try {
-    return fs.readFileSync(file, 'utf8');
-  } catch {
-    return undefined;
-  }
 }
