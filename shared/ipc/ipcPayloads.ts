@@ -576,6 +576,7 @@ export const IPC_PAYLOADS = {
   'cmsConnections:remove': object({ ...project, id: parseConnectionId }),
   'cmsConnections:check': object({ ...project, request: parseCmsCheckRequest }),
   'cmsConnections:sanityLogin': object({ ...project, request: parseSanityLoginRequest }),
+  'cmsConnections:sanitySite': object({ ...project }),
   'cmsRemote:collections': object({ ...project, connectionId: parseRemoteConnection }),
   'cmsRemote:documents': object({
     ...project,

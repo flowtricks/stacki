@@ -545,6 +545,7 @@ const metadataSamples: Readonly<Record<string, unknown>> = {
     projectPath: '/site',
     request: { action: 'start', id: '00000000-0000-4000-8000-000000000000' },
   },
+  'cmsConnections:sanitySite': { projectPath: '/site' },
   'publish:account': {
     projectPath: '/site',
     request: { action: 'start', id: '00000000-0000-4000-8000-000000000000' },

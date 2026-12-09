@@ -46,6 +46,7 @@ function cmsBridge() {
     removeCmsConnection: invoke('cmsConnections:remove'),
     checkCmsConnection: invoke('cmsConnections:check'),
     sanityLogin: invoke('cmsConnections:sanityLogin'),
+    sanitySite: invoke('cmsConnections:sanitySite'),
     remoteCollections: invoke('cmsRemote:collections'),
     remoteDocuments: invoke('cmsRemote:documents'),
     remoteDocument: invoke('cmsRemote:document'),

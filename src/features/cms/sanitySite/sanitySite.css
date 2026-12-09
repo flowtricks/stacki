@@ -1,0 +1,84 @@
+/* A site's Sanity before it is connected (SanitySiteSource.tsx): its collections from the schema files, each
+   opening onto its fields. Fills, never borders; rows keep the panel's 34px collection rhythm. */
+
+/* "Not connected" and "Not read" are states, not news: the quiet badge, not the accent one. */
+.cms-collection.sanity-site-row .badge,
+.cms-collection.sanity-site-unread .badge {
+  background: var(--bg-hover);
+  color: var(--text-dim);
+  font-weight: 500;
+}
+
+/* The one way to the content: drawn as an action, the accent's text on its soft fill. */
+.cms-collection.sanity-site-connect {
+  margin-bottom: 4px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.cms-collection.sanity-site-connect:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+  filter: brightness(1.15);
+}
+
+/* An open collection's arrow points down at its fields. */
+.sanity-site-type .cms-collection-chevron {
+  transition: transform 120ms ease;
+}
+.sanity-site-type.is-open .cms-collection-chevron {
+  transform: rotate(90deg);
+}
+
+/* A collection's fields, set in under it on a faint fill so they read as its own. */
+.sanity-site-fields {
+  display: grid;
+  margin: 2px 0 6px;
+  padding: 4px 0;
+  border-radius: 6px;
+  background: var(--bg-hover);
+}
+.sanity-site-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  padding-inline: 14px 8px;
+  color: var(--text-dim);
+  font-size: 12px;
+}
+.sanity-site-field-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sanity-site-field-kind {
+  flex: none;
+  color: var(--text-faint);
+  font-size: 11px;
+}
+.sanity-site-field.is-muted {
+  color: var(--text-faint);
+}
+
+/* A schema file the read could not finish: its path, cut at the end when the panel is narrow. */
+.sanity-site-unread .cms-collection-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cms-collection.sanity-site-unread.is-static {
+  cursor: default;
+}
+
+/* Nothing found: one quiet line in the list's place. */
+.sanity-site-empty {
+  margin: 0;
+  padding: 8px;
+  color: var(--text-faint);
+  font-size: 11px;
+  line-height: 1.5;
+}

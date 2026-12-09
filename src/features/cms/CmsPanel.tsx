@@ -49,6 +49,19 @@ interface CmsPanelProps {
   readonly onRecordUndo?: RecordSourceUndo | undefined;
   /** Opens a project file in the code view (a content config written as code); absent where the host has none. */
   readonly onOpenFile?: ((path: string) => void) | undefined;
+  /** A CMS the host found in the site's own files with no connection yet (Desktop: Sanity); absent where the host finds none. */
+  readonly detectedSource?: DetectedCmsSource | undefined;
+}
+
+/**
+ * A CMS the site already uses, shown before it is connected: its row among the connections, and what opens in
+ * the panel's place when the row is clicked. The host supplies both (Desktop's is sanitySite/SanitySiteSource.tsx),
+ * so a host without detection carries none of it. A saved connection of the same CMS wins: the row hides itself.
+ */
+export interface DetectedCmsSource {
+  readonly row: (input: { readonly projectPath: string; readonly connections: readonly CmsConnection[]; readonly onOpen: () => void }) => React.ReactNode;
+  /** `onConnected`: a connection was saved, so the panel reads its connections again and shows it. */
+  readonly browser: (input: { readonly projectPath: string; readonly onClose: () => void; readonly onConnected: () => void }) => React.ReactNode;
 }
 
 /** The data file whose settings open: `consts.ts`, `pages/about.astro`, under src/. */
@@ -85,7 +98,10 @@ export default function CmsPanel(props: CmsPanelProps) {
 }
 
 function ProjectCmsPanel(props: CmsPanelProps) {
-  const connections = useCmsConnections(props.project.path, props.refreshKey);
+  // A connection saved from the detected CMS's browser reads the list again, as a refresh from the app does.
+  const [connected, setConnected] = useState(0);
+  const connections = useCmsConnections(props.project.path, `${props.refreshKey}:${connected}`);
+  const [detectedOpen, setDetectedOpen] = useState(false);
   const [remote, setRemote] = useState<CmsSource | undefined>(props.selectedRemote?.connection);
   // A selection made from outside the panel (a data picker's "Edit services in Content Collections") can name another
   // source than the one shown: the list follows it in the same render, so the open collection is highlighted at once.
@@ -98,6 +114,17 @@ function ProjectCmsPanel(props: CmsPanelProps) {
         setRemote(asked);
       }
     }
+  }
+  const detected = props.detectedSource;
+  if (detected !== undefined && detectedOpen && remote === undefined) {
+    return detected.browser({
+      projectPath: props.project.path,
+      onClose: () => setDetectedOpen(false),
+      onConnected: () => {
+        setDetectedOpen(false);
+        setConnected((count) => count + 1);
+      },
+    });
   }
   if (remote) {
     return (
@@ -120,13 +147,20 @@ function ProjectCmsPanel(props: CmsPanelProps) {
     props.onSelectContent(undefined);
     setRemote(source);
   };
-  return <LocalCmsPanel {...props} connections={connections} onOpenRemote={openRemote} />;
+  const openDetected = () => {
+    props.onNavigate?.();
+    props.onSelect(undefined);
+    props.onSelectContent(undefined);
+    setDetectedOpen(true);
+  };
+  return <LocalCmsPanel {...props} connections={connections} onOpenRemote={openRemote} onOpenDetected={openDetected} />;
 }
 
 function LocalCmsPanel(
   props: CmsPanelProps & {
     readonly connections: readonly CmsConnection[];
     readonly onOpenRemote: (source: CmsSource) => void;
+    readonly onOpenDetected: () => void;
   },
 ) {
   const translate = useTranslate();
@@ -158,6 +192,7 @@ function LocalCmsPanel(
         {!open && (
           <>
             <ConnectionRows connections={props.connections} content={content} onOpen={props.onOpenRemote} />
+            {props.detectedSource?.row({ projectPath: props.project.path, connections: props.connections, onOpen: props.onOpenDetected })}
             <GroupList
               groups={groups}
               selectedRel={props.selectedRel}

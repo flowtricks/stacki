@@ -74,8 +74,6 @@ export interface SanityDocumentSchema {
   readonly fieldGroups: readonly RemoteFieldGroup[] | undefined;
 }
 
-// `defineType` calls one file may hold.
-const TYPES_PER_FILE_MAX = 64;
 const SCALARS: readonly RemoteScalarKind[] = ['string', 'text', 'url', 'email', 'number', 'boolean', 'date', 'datetime', 'slug'];
 
 /** Every type the project's source defines, by name: the body of its `defineType({…})`. */
@@ -205,7 +203,8 @@ function groupsOf(own: string): string[] {
 export function definedTypes(text: string): Array<readonly [string, string]> {
   const out: Array<readonly [string, string]> = [];
   let from = 0;
-  for (let count = 0; count < TYPES_PER_FILE_MAX; count++) {
+  // Each call found moves past the last, so the text's own length bounds the walk (AGENTS.md rule 11).
+  while (from < text.length) {
     const call = text.indexOf('defineType(', from);
     if (call === -1) {
       break;
@@ -353,19 +352,34 @@ function fieldsOf(body: string, context: Resolving): SanitySchemaField[] {
   }
   const out: SanitySchemaField[] = [];
   for (const entry of entries(list).slice(0, REMOTE_SCHEMA_LIMITS.fieldsMax)) {
-    const own = entryObject(entry);
-    // The orderable plugin's `orderRank`, spread into an entry or the entry itself;
-    // the plugin always hides it, so the Studio never shows it.
-    const spreadRank = /\.\.\.\s*orderRankField\(/.test(own) || /^\s*orderRankField\(/.test(entry);
-    const name = ownString(own, 'name') ?? (spreadRank ? 'orderRank' : undefined);
-    if (name === undefined || !/^[A-Za-z_][\w]{0,63}$/.test(name)) {
-      continue;
+    const read = fieldEntry(entry, context);
+    if (read.kind === 'field') {
+      out.push(read.field);
     }
-    if (literalTrue(own, 'hidden') || spreadRank) {
-      context.hidden?.add(name);
-      continue;
-    }
-    out.push({
+  }
+  return out;
+}
+
+type FieldEntry = { readonly kind: 'field'; readonly field: SanitySchemaField } | { readonly kind: 'hidden' } | { readonly kind: 'unnamed' };
+
+// One entry of a `fields` list: a field, a field the Studio hides, or one whose
+// name only running the code would give (`...seoFields`, `makeField(x)`).
+function fieldEntry(entry: string, context: Resolving): FieldEntry {
+  const own = entryObject(entry);
+  // The orderable plugin's `orderRank`, spread into an entry or the entry itself;
+  // the plugin always hides it, so the Studio never shows it.
+  const spreadRank = /\.\.\.\s*orderRankField\(/.test(own) || /^\s*orderRankField\(/.test(entry);
+  const name = ownString(own, 'name') ?? (spreadRank ? 'orderRank' : undefined);
+  if (name === undefined || !/^[A-Za-z_][\w]{0,63}$/.test(name)) {
+    return { kind: 'unnamed' };
+  }
+  if (literalTrue(own, 'hidden') || spreadRank) {
+    context.hidden?.add(name);
+    return { kind: 'hidden' };
+  }
+  return {
+    kind: 'field',
+    field: {
       name,
       title: ownString(own, 'title') ?? '',
       description: ownString(own, 'description') ?? '',
@@ -375,9 +389,52 @@ function fieldsOf(body: string, context: Resolving): SanitySchemaField[] {
       // Only a document's own fields are tabbed; an object's inner groups are not.
       groups: context.depth === 0 ? groupsOf(own) : [],
       ...readOnlyOf(own),
-    });
+    },
+  };
+}
+
+/** A type's top-level fields as its schema lists them, every one, and what code alone could not read. */
+export interface SanityTypeOutline {
+  readonly fields: readonly SanitySchemaField[];
+  /** Entries whose name only running the code would give. */
+  readonly unnamed: number;
+  /** `fields:` is there but is not a literal list (`fields: sharedFields`). */
+  readonly fieldsInCode: boolean;
+}
+
+/**
+ * The outline of type `type`, for showing a site's collections before it is
+ * connected (sanitySite.ts): unlike `sanityDocumentSchema` it keeps every
+ * field, however many the schema lists (AGENTS.md rule 11), and counts the ones
+ * it could not read instead of dropping them in silence.
+ */
+export function sanityTypeOutline(
+  named: ReadonlyMap<string, string>,
+  type: string,
+  lists: ReadonlyMap<string, readonly string[]> = new Map(),
+): SanityTypeOutline | undefined {
+  const body = named.get(type);
+  if (body === undefined) {
+    return undefined;
   }
-  return out;
+  const list = ownBracketed(body, 'fields', '[');
+  if (list === undefined) {
+    return { fields: [], unnamed: 0, fieldsInCode: ownKey(body, 'fields') !== undefined };
+  }
+  const context: Resolving = { named, lists, depth: 0, hidden: new Set() };
+  const fields: SanitySchemaField[] = [];
+  let unnamed = 0;
+  const listed = entries(list);
+  for (const entry of listed) {
+    const read = fieldEntry(entry, context);
+    if (read.kind === 'field') {
+      fields.push(read.field);
+    } else if (read.kind === 'unnamed') {
+      unnamed += 1;
+    }
+  }
+  assert(fields.length + unnamed <= listed.length, 'An outline reads each listed entry once');
+  return { fields, unnamed, fieldsInCode: false };
 }
 
 // The type an entry's own object declares, resolved through named types.

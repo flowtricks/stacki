@@ -57,6 +57,32 @@ export const messages = {
   'cmsConnections.signIn.project': 'Project', // same
   'cmsConnections.signIn.starting': 'Starten…',
   'cmsConnections.signIn.tryAgain': 'Opnieuw proberen',
+  'cmsConnections.site.connect': 'Koppel om inhoud te zien',
+  'cmsConnections.site.connectHint':
+    'Collecties en velden komen uit de schemabestanden van deze site. De inhoud zelf staat in Sanity: log één keer in om die te lezen en te bewerken.',
+  'cmsConnections.site.empty': 'Geen documenttypes gevonden in de schemabestanden van deze site. Koppel Sanity om de collecties te zien.',
+  'cmsConnections.site.fieldCount': {
+    one: '{count} veld',
+    other: '{count} velden',
+  },
+  'cmsConnections.site.fieldsInCodeAll': 'Velden gebouwd in code',
+  'cmsConnections.site.fieldsInCodeHint': 'Het schema bouwt deze velden met code, die Stacki niet uitvoert. Ze verschijnen zodra Sanity is gekoppeld.',
+  'cmsConnections.site.fieldsInCodeSome': {
+    one: '{count} extra veld gebouwd in code',
+    other: '{count} extra velden gebouwd in code',
+  },
+  'cmsConnections.site.kindInCode': 'In code ingesteld',
+  'cmsConnections.site.noFields': 'Geen velden',
+  'cmsConnections.site.notConnected': 'Niet gekoppeld',
+  'cmsConnections.site.project': 'Project {projectId}', // same
+  'cmsConnections.site.projectDataset': 'Project {projectId}, dataset {dataset}', // same
+  'cmsConnections.site.rowHint': 'Gelezen uit het Sanity-schema van deze site, zonder inloggen. Open het om de collecties te zien.',
+  'cmsConnections.site.unread': 'Niet gelezen',
+  'cmsConnections.site.unreadNoDefineType': 'Dit bestand declareert een documenttype zonder defineType (Sanity v2-stijl), dat Stacki nog niet leest.',
+  'cmsConnections.site.unreadTypeWithoutName': {
+    one: 'Een type in dit bestand krijgt zijn naam van code, dus Stacki kan het niet lezen zonder de code uit te voeren.',
+    other: '{count} types in dit bestand krijgen hun naam van code, dus Stacki kan ze niet lezen zonder de code uit te voeren.',
+  },
   'cmsConnections.studio.pasteKey': 'Plak een Sanity-sleutel om te koppelen vanuit Studio.',
   'cmsConnections.studio.payloadUnavailable': 'Een Payload-verbinding testen is nog niet beschikbaar in Stacki Studio. Gebruik Stacki Desktop.',
   'cmsConnections.studio.requestFailed': 'De CMS-aanvraag is mislukt.',

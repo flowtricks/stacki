@@ -79,9 +79,17 @@ export function prefetchPanels({ projectPath, preloadChunks, hostReads }: PanelP
 /** Reads the Git panel's first page of history for the branch and head the project is on. Returns a cancel. */
 export function prefetchTimeline(projectPath: string, branch: string | undefined, head: string | undefined): () => void {
   assert(projectPath.length > 0, 'prefetchTimeline: a project is open');
+  return prefetchLater(() => prewarmTimeline(projectPath, branch, head));
+}
+
+/**
+ * One read on its own, after the same delay and at an idle moment, for data a panel draws that is not one of the
+ * pass's panel reads (the Git panel's history for its branch, Desktop's Sanity detection in the CMS panel). Returns a cancel.
+ */
+export function prefetchLater(read: () => Promise<void>): () => void {
   let active = true;
   const timer = setTimeout(() => {
-    void runSteps([() => prewarmTimeline(projectPath, branch, head)], () => active);
+    void runSteps([read], () => active);
   }, PREFETCH_DELAY_MS);
   return () => {
     active = false;

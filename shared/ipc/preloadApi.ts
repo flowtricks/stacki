@@ -287,6 +287,7 @@ interface InvokeChannels {
   readonly removeCmsConnection: 'cmsConnections:remove';
   readonly checkCmsConnection: 'cmsConnections:check';
   readonly sanityLogin: 'cmsConnections:sanityLogin';
+  readonly sanitySite: 'cmsConnections:sanitySite';
   readonly remoteCollections: 'cmsRemote:collections';
   readonly remoteDocuments: 'cmsRemote:documents';
   readonly remoteDocument: 'cmsRemote:document';

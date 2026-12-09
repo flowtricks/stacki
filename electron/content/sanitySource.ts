@@ -4,8 +4,7 @@
 
 import { assert } from '../../shared/core/assert';
 
-// Entries one array may hold, and characters one string value may run to.
-const ENTRIES_MAX = 256;
+// Characters one string value may run to.
 const STRING_CHARS_MAX = 1000;
 
 /** The string literal value of this object's own `key`, if it is one. */
@@ -43,7 +42,16 @@ export function ownSource(body: string, key: string): string | undefined {
     return undefined;
   }
   const rest = body.slice(at);
-  return entries(rest)[0] ?? '';
+  // Only the first entry: the walk stops at its comma rather than splitting the rest of the body.
+  let end = rest.length;
+  walk(rest, (index, depth) => {
+    if (depth === 0 && rest.charAt(index) === ',') {
+      end = index;
+      return false;
+    }
+    return true;
+  });
+  return rest.slice(0, end);
 }
 
 // A string literal's text from just after its opening quote; a template with
@@ -76,7 +84,9 @@ export function entryObject(entry: string): string {
   return close === undefined ? '' : entry.slice(open + 1, close);
 }
 
-// The array's top-level entries, split at commas outside brackets and strings.
+// The array's top-level entries, split at commas outside brackets and strings:
+// every one, however many the person's schema lists (AGENTS.md rule 11); the walk
+// is bounded by the list's own text, and callers that show a bounded part slice.
 export function entries(list: string): string[] {
   const out: string[] = [];
   let start = 0;
@@ -85,7 +95,7 @@ export function entries(list: string): string[] {
       out.push(list.slice(start, index));
       start = index + 1;
     }
-    return out.length < ENTRIES_MAX;
+    return true;
   });
   out.push(list.slice(start));
   return out.filter((entry) => entry.trim() !== '');

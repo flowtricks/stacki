@@ -656,6 +656,7 @@
     "shared/properties/cmsConstants.ts",
     "shared/properties/cmsRemote.ts",
     "shared/properties/cmsRemoteSchema.ts",
+    "shared/properties/sanitySite.ts",
     "shared/properties/cmsSources/astroEntryIds.ts",
     "shared/properties/cmsSources/astroSupport.ts",
     "shared/properties/cmsSources/collectionSource.ts",

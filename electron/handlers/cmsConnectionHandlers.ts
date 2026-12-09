@@ -16,6 +16,7 @@ import { checkPayload, payloadTargetOf } from '../content/payloadAccess';
 import { clearPayloadSchemas } from '../content/payloadSchema';
 import { payloadRemoteService } from '../content/payloadService';
 import { IMAGE_EXTENSIONS, SANITY_UPLOAD_BYTES_MAX } from '../content/sanityUpload';
+import { readSanitySite } from '../content/sanitySite';
 import { translateMain } from '../lib/mainLocale';
 import { described } from '../../shared/properties/i18n/messageRef';
 
@@ -65,6 +66,8 @@ export function registerCmsConnectionHandlers(
   });
   host.ipcMain.handle('cmsConnections:check', (_event, input) => checkConnection(store, root(input.projectPath), input.request));
   host.ipcMain.handle('cmsConnections:sanityLogin', (_event, input) => login.request(root(input.projectPath), input.request));
+  // What the site's own files say about Sanity, for the CMS panel before any connection: no network, no key.
+  host.ipcMain.handle('cmsConnections:sanitySite', (_event, input) => readSanitySite(root(input.projectPath)));
   registerCmsRemoteHandlers(host, store, root);
   // A video link's card in a CMS field; the payload parser admits video host links only.
   host.ipcMain.handle('cmsRemote:linkPreview', (_event, input) => remote(() => fetchLinkPreview(input.url)));
