@@ -64,6 +64,22 @@ Use an isolated checkout when other tasks are editing the working directory. Mat
 Studio, Studio release manifest, and npm starter versions. Never move an existing release tag to
 include later changes.
 
+## 1.4.30
+
+- Desktop, the Studio source bundle and `create-stacki` are aligned at 1.4.30.
+- **Features**
+  - ai: show turns added to a session outside Stacki
+  - preview: component canvas frames hug their components
+  - cms: show a site's Sanity before it is connected
+  - audits: silence and restore findings; faster, clearer tool runs
+- **Fixes**
+  - audits: scan a property's trailing comments without a regex
+  - ai: skill places for every agent; no crash on an unmatched /query
+  - windows: async asset listing and three nightly suites (#143)
+  - studio: let an idle Cloudflare container sleep (#145)
+  - ui: chip icons and the branch dot take their chip's colour
+  - props: Other files is one flat list, without kind labels
+
 ## 1.4.29
 
 - Desktop, the Studio source bundle and `create-stacki` are aligned at 1.4.29.
