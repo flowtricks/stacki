@@ -10,7 +10,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { listAssetEntries } from '#dist/electron/project/assetFiles.js';
 
-test('listed files carry their whole-millisecond modified time; folders carry none', () => {
+test('listed files carry their whole-millisecond modified time; folders carry none', async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-asset-times-'));
   try {
     const stamps = [
@@ -25,7 +25,7 @@ test('listed files carry their whole-millisecond modified time; folders carry no
       fs.writeFileSync(absolute, 'x');
       fs.utimesSync(absolute, stamp.seconds, stamp.seconds);
     }
-    const { entries } = listAssetEntries(root);
+    const { entries } = await listAssetEntries(root);
     for (const stamp of stamps) {
       const rel = stamp.rel.split(path.sep).join('/');
       const entry = entries.find((candidate) => candidate.rel === rel);

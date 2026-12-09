@@ -658,6 +658,9 @@ async function refuseDeletion(folder: string): Promise<() => Promise<void>> {
   return async () => fs.chmodSync(folder, 0o755);
 }
 
+// 1,200 polls of the waitFor helper's 50 ms: one minute.
+const HOLDER_START_POLLS_MAX = 1_200;
+
 /** Windows only: a PowerShell process opens each file in `folder` with share mode Read until its input ends. */
 async function holdFilesOpen(folder: string): Promise<() => Promise<void>> {
   assert.equal(folder.includes("'"), false, 'the folder is quoted for PowerShell with single quotes');
@@ -675,14 +678,26 @@ async function holdFilesOpen(folder: string): Promise<() => Promise<void>> {
     output += chunk.toString('utf8');
   });
   const count = fs.readdirSync(folder).length;
-  await waitFor({
-    what: 'PowerShell holding the font files open',
-    read: () => {
-      assert.equal(holder.exitCode ?? undefined, undefined, `the holder ended early: ${output}`);
-      return output;
-    },
-    until: (text: string) => text.includes(`held ${count}`),
-  });
+  try {
+    await waitFor({
+      what: 'PowerShell holding the font files open',
+      read: () => {
+        assert.equal(holder.exitCode ?? undefined, undefined, `the holder ended early: ${output}`);
+        return output;
+      },
+      until: (text: string) => text.includes(`held ${count}`),
+      // A cold PowerShell start on a busy runner: under two seconds on most nights, but one night it had printed
+      // nothing after ten (run 48083910039). A runaway guard, six times that, not a budget: the wait ends the moment
+      // the files are held.
+      pollCountMax: HOLDER_START_POLLS_MAX,
+    });
+  } catch (failure: unknown) {
+    // The holder waits on its input for ever: left running, it kept the suite alive until the runner killed it at
+    // 600 s, which hid this failure's message among the suite's late output.
+    holder.kill();
+    await exited;
+    throw failure;
+  }
   return async () => {
     holder.stdin.end('\n');
     await exited;

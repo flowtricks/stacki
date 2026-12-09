@@ -9,8 +9,8 @@ import { described, type Described } from '../../shared/properties/i18n/messageR
 import type { AssetEntry } from '../lib/mainTypes';
 import * as path from 'path';
 import * as fs from 'fs';
-import { runSliced, runSync, type SlicedWork } from '../lib/slicedWork';
-import { directoryEntriesSliced } from '../lib/directoryEntries';
+import { createSliceClock } from '../lib/slicedWork';
+import { directoryEntries } from '../lib/directoryEntries';
 import { capture, toPosix } from '../lib/mainHelpers';
 import { projectFoldersFor } from '../lib/projectFolders';
 import { folderHolding, isAboveFolder } from '../../shared/properties/projectFolders';
@@ -96,7 +96,7 @@ export interface AssetListing {
   readonly hasPublic: boolean;
 }
 
-export function* assetEntriesSliced(projectPath: string): SlicedWork<AssetListing> {
+export async function listAssetEntries(projectPath: string): Promise<AssetListing> {
   const folders = projectFoldersFor(projectPath, 'assets');
   const entries: AssetEntry[] = [];
   let hasPublic = false;
@@ -128,7 +128,7 @@ export function* assetEntriesSliced(projectPath: string): SlicedWork<AssetListin
           entries.push({ rel, name: segments[depth - 1] ?? rel, parent: segments.slice(0, depth - 1).join('/'), isDir: true, root });
         }
       }
-      for (const entry of yield* assetTreeSliced(directory, folder, { mediaOnly: root === 'src' })) {
+      for (const entry of await listAssetTree(directory, folder, { mediaOnly: root === 'src' })) {
         if (!listed.has(entry.rel)) {
           listed.add(entry.rel);
           entries.push(entry);
@@ -138,14 +138,6 @@ export function* assetEntriesSliced(projectPath: string): SlicedWork<AssetListin
   }
   assert(entries.length === new Set(entries.map((entry) => entry.rel)).size, 'listAssetEntries: each path is listed once');
   return { entries, hasPublic };
-}
-
-export function listAssetEntries(projectPath: string): AssetListing {
-  return runSync(assetEntriesSliced(projectPath));
-}
-
-export function listAssetEntriesSliced(projectPath: string): Promise<AssetListing> {
-  return runSliced(assetEntriesSliced(projectPath));
 }
 
 // A destination name that doesn't collide: name.ext, name-1.ext, name-2.ext and on.
@@ -245,33 +237,46 @@ export function imageSizeOf(abs: string) {
   return undefined;
 }
 
-export function listAssetTree(root: string, rel: string, options: { readonly mediaOnly: boolean }): AssetEntry[] {
-  return runSync(assetTreeSliced(root, rel, options));
-}
+export const ASSET_LIST_LIMITS = {
+  // Stats in flight at once on libuv's thread pool: a batching choice, not a cap. Every file is still stat'ed.
+  statBatchCount: 64,
+} as const satisfies Record<string, number>;
 
-export function* assetTreeSliced(root: string, rel: string, options: { readonly mediaOnly: boolean }): SlicedWork<AssetEntry[]> {
+/**
+ * The asset entries of the folder `root` (whose rooted rel is `rel`) and everything below it, in name order, folders
+ * before what they hold. Every filesystem call is asynchronous and the JavaScript work between them is sliced
+ * (slicedWork.ts), so a folder of any size never blocks the main process: a synchronous directory read or stat waits
+ * on the main thread for as long as the system takes, and on Windows that was seconds for a 50,000-file folder
+ * (directoryEntries.ts).
+ */
+export async function listAssetTree(root: string, rel: string, options: { readonly mediaOnly: boolean }): Promise<AssetEntry[]> {
   const entries: AssetEntry[] = [];
   // Folders are only worth showing when something is in them, which for src/
   // means "holds media somewhere below" — otherwise every component folder in
   // the project would show up as an empty asset folder.
   const checkDirectory = directoryBudget(root);
   const mediaOnly = options.mediaOnly;
-  function* walk(directory: string, rel: string, depth: number): SlicedWork<boolean> {
+  // Under src/ only media is an asset; under public/ every file is.
+  const listsFile = (name: string): boolean => (mediaOnly ? MEDIA_EXT.test(name) : true);
+  const clock = createSliceClock();
+  // Recursion depth is the folder depth, which directoryBudget bounds (asserted below).
+  async function walk(directory: string, rel: string, depth: number): Promise<boolean> {
     let held = false;
     let names: fs.Dirent[] = [];
     try {
-      // Read a few entries at a time, yielding between them: one readdirSync of a folder of 50,000 files blocked
-      // the main process for over a second on Windows (directoryEntries.ts).
-      names = yield* directoryEntriesSliced(directory);
+      names = await directoryEntries(directory);
     } catch {
       return false;
     }
     checkDirectory(directory, names.length);
     assert(depth <= MAIN_LIMITS.directoryDepthMax, 'listAssetTree: the budget bounds depth');
-    for (const entry of names) {
-      if (entry.name.startsWith('.') || entry.name === 'node_modules') {
-        continue;
-      }
+    const listedNames = names.filter((entry) => !entry.name.startsWith('.') && entry.name !== 'node_modules');
+    // The one stat a file costs gives its size and its modified time (the panel's Newest and Oldest sorts).
+    const files = listedNames.filter((entry) => (entry.isDirectory() ? false : listsFile(entry.name)));
+    const infos = await statsOf(files.map((entry) => path.join(directory, entry.name)));
+    assert(infos.length === files.length, 'listAssetTree: one stat answer per file');
+    let fileIndex = 0;
+    for (const entry of listedNames) {
       const full = path.join(directory, entry.name);
       const entryRel = `${rel}/${entry.name}`;
       if (entry.isDirectory()) {
@@ -284,39 +289,44 @@ export function* assetTreeSliced(root: string, rel: string, options: { readonly 
           root: rootOfRel(rel),
         };
         entries.push(placeholder);
-        const any = yield* walk(full, entryRel, depth + 1);
+        const any = await walk(full, entryRel, depth + 1);
         if (any) {
           held = true;
         } else if (mediaOnly) {
           entries.splice(at, 1);
         } // nothing below it — not an asset folder
       } else {
-        if (mediaOnly && !MEDIA_EXT.test(entry.name)) {
+        if (!listsFile(entry.name)) {
           continue;
         }
-        // The one stat a file costs gives its size and its modified time (the panel's Newest and
-        // Oldest sorts); a file gone between the read and the stat lists as empty, with no time.
-        let size = 0;
-        let modifiedMs: number | undefined;
-        try {
-          const info = fs.statSync(full);
-          size = info.size;
-          modifiedMs = Math.max(0, Math.floor(info.mtimeMs));
-        } catch {
-          /* race */
-        }
+        // A file gone between the read and the stat lists as empty, with no time.
+        const info = infos[fileIndex];
+        fileIndex += 1;
         held = true;
-        const file = { rel: entryRel, name: entry.name, parent: rel, isDir: false as const, size, abs: full, root: rootOfRel(rel) };
-        entries.push(modifiedMs === undefined ? file : { ...file, modifiedMs });
-        // A folder of tens of thousands of files is that many units, each a stat and a push.
-        yield;
+        const file = { rel: entryRel, name: entry.name, parent: rel, isDir: false as const, size: info?.size ?? 0, abs: full, root: rootOfRel(rel) };
+        entries.push(info === undefined ? file : { ...file, modifiedMs: Math.max(0, Math.floor(info.mtimeMs)) });
+        // A folder of tens of thousands of files is that many pushes: the main thread returns to its events between slices.
+        await clock.yieldIfDue();
       }
     }
+    assert(fileIndex === files.length, 'listAssetTree: every stat answer is used');
     return held;
   }
 
-  yield* walk(root, rel, 0);
+  await walk(root, rel, 0);
   return entries;
+}
+
+/** Each path's stat, or undefined for one gone meanwhile, in order: a batch at a time on the thread pool. */
+async function statsOf(paths: readonly string[]): Promise<(fs.Stats | undefined)[]> {
+  const infos: (fs.Stats | undefined)[] = [];
+  // Bounded by the paths given: each batch takes the next statBatchCount of them.
+  for (let start = 0; start < paths.length; start += ASSET_LIST_LIMITS.statBatchCount) {
+    const batch = paths.slice(start, start + ASSET_LIST_LIMITS.statBatchCount);
+    const answers = await Promise.all(batch.map((file) => fs.promises.stat(file).catch(() => undefined)));
+    infos.push(...answers);
+  }
+  return infos;
 }
 
 export function webpImageSize(buf: Buffer) {

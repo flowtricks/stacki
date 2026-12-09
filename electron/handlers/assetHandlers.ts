@@ -11,7 +11,7 @@ import type { MainHost } from './mainHost';
 import { translateMain, translateMainDescribed } from '../lib/mainLocale';
 import { describeReplacementRefusal } from '../../shared/properties/mediaHosting';
 import { relinkMovedDefaultAssets } from '../project/componentDefaultRelink';
-import { rootOfRel, assetAbs, assetWriteRefusal, uniqueTarget, imageSizeOf, listAssetEntriesSliced } from '../project/assetFiles';
+import { rootOfRel, assetAbs, assetWriteRefusal, uniqueTarget, imageSizeOf, listAssetEntries } from '../project/assetFiles';
 import { importPasteImages } from '../lib/pasteImages/importImages';
 import { safeFetch } from '../lib/safeFetch/safeFetch';
 import { projectPasteImageStore } from '../project/pasteImageStore';
@@ -31,7 +31,7 @@ function registerAssetsListHandlers({
   ipcMain.handle('assets:list', async (_event, projectPath) => {
     // Which folders under public/ and src/ hold assets is the project's choice
     // (.stacki/folders.json); by default, all of both.
-    const { entries, hasPublic } = await listAssetEntriesSliced(projectPath);
+    const { entries, hasPublic } = await listAssetEntries(projectPath);
     return { entries, missing: !hasPublic };
   });
 

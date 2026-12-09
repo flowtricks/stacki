@@ -144,7 +144,7 @@ test('assets list both roots by default, only the chosen folders when set, and w
 
   writeFolders(root, { assets: ['public', 'src/assets'] });
   assert.deepEqual((await listed()).sort(), ['public', 'public/favicon.ico', 'public/robots.txt', 'src', 'src/assets', 'src/assets/hero.png']);
-  assert.equal(listAssetEntries(root).hasPublic, true);
+  assert.equal((await listAssetEntries(root)).hasPublic, true);
   assert.throws(() => assetAbs(root, 'src/media/logo.svg'), /not in one of the project's asset folders/);
   assert.throws(() => assetAbs(root, 'src/assets/../media/logo.svg'), /src\/media\/logo.svg is not in one/, 'the resolved path decides, not the text');
   await assert.rejects(harness.invoke('assets:mkdir', { projectPath: root, parentRel: 'src', name: 'new' }), /not in one of the project's asset folders/);
@@ -153,7 +153,7 @@ test('assets list both roots by default, only the chosen folders when set, and w
 
   // Even a project that lists src/ itself cannot reach code through the panel.
   writeFolders(root, { assets: ['src'] });
-  assert.equal(listAssetEntries(root).hasPublic, false);
+  assert.equal((await listAssetEntries(root)).hasPublic, false);
   assert.match(assetWriteRefusal('src/pages/index.astro')?.message ?? '', /index.astro is source code, not an asset/);
   assert.deepEqual(assetWriteRefusal('src/pages/index.astro')?.messageRef, { key: 'assets.error.sourceCode', params: { name: 'index.astro' } });
   assert.match(assetWriteRefusal('src/styles/global.css')?.message ?? '', /source code/);

@@ -6,7 +6,10 @@
 // Method: the real DevServers over a temporary CLI (as in startupExit.test.js) whose behaviour a `mode` file in the
 // project picks. Two modes make the output arrive after `exit` for certain: the CLI starts a helper process that
 // inherits its stdout and stderr and exits at once, and the helper writes only once the CLI is gone (and, for the crash,
-// only once the test has seen that CLI gone and released it). The daemon case fails without the wait for the output: the
+// only once the test has seen that CLI gone and released it). The helper is detached, as a real daemon is: on Windows
+// Node puts every child it starts in a job that ends the child when its parent exits, so an attached helper died with
+// the CLI, wrote nothing, and both late-output cases failed on the Windows runner every night (runs 47834293320 and
+// 48083910039: "It printed nothing before it ended"). The daemon case fails without the wait for the output: the
 // verdict at `exit` found no "running at" line and every attempt was called a failure. The others end by SIGKILL with no
 // output and exit with a code after printing. The install on open is the real DependencyInstalls with a package
 // manager run that fails.
@@ -58,7 +61,7 @@ const CLI = [
   '  if (mode === "sigkill") process.kill(process.pid, "SIGKILL");',
   '  if (mode === "exit-code") { process.stderr.write("Temporary startup failure\\n", () => process.exit(3)); }',
   '  if (mode === "late-running" || mode === "late-crash") {',
-  '    const helper = spawn(process.execPath, [process.argv[1], "helper", mode.slice(5), String(process.pid), "--port", String(port)], { stdio: ["ignore", "inherit", "inherit"] });',
+  '    const helper = spawn(process.execPath, [process.argv[1], "helper", mode.slice(5), String(process.pid), "--port", String(port)], { stdio: ["ignore", "inherit", "inherit"], detached: true, windowsHide: true });',
   '    helper.on("spawn", () => process.exit(mode === "late-running" ? 0 : 1));',
   '  }',
   '}',
