@@ -30,6 +30,13 @@ logging charges. Existing installations preserve their configuration during Stud
 `"observability": { "enabled": false }` in their `studio/cloudflare/wrangler.jsonc` and redeploy
 to apply the same default. This does not change the account's Observability subscription.
 
+An idle container sleeps only when the Worker learns that a browser left before its answer came
+back (a closed tab or a reload while the editor loads). The template turns that on with the
+`enable_request_signal` compatibility flag. An installation made before Studio 1.4.30 keeps its own
+`studio/cloudflare/wrangler.jsonc`: add `"enable_request_signal"` to its `compatibility_flags`
+(or use a `compatibility_date` of 2026-11-17 or later) and redeploy, or the container can stay
+awake, and billed, around the clock.
+
 ### Interactive editing capacity
 
 Keep at least the template's one-vCPU capacity for a substantial Astro project with concurrent

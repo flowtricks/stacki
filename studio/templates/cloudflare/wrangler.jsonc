@@ -3,7 +3,9 @@
   "name": "stacki-studio",
   "main": "../src/cloudflare/worker.ts",
   "compatibility_date": "2026-10-16",
-  "compatibility_flags": ["nodejs_compat"],
+  // enable_request_signal: a request whose browser left aborts its signal, so the container can release it and
+  // sleep (src/cloudflare/abandonedResponse.ts). On by default only from compatibility date 2026-11-17.
+  "compatibility_flags": ["nodejs_compat", "enable_request_signal"],
   "workers_dev": true,
   "preview_urls": false,
   // Keep diagnostic logging opt-in to avoid unexpected Observability charges.

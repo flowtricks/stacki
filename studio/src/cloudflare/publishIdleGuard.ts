@@ -8,8 +8,9 @@ interface IdleActions {
 }
 
 // The browser may close or freeze while publishing. Check the job inside the container
-// before sleeping; ten failed checks give an unreachable process about thirty minutes
-// to recover, without leaving broken compute running and charging indefinitely.
+// before sleeping; ten failed checks, one per idle timeout (`sleepAfter`, ten minutes),
+// give an unreachable process about a hundred minutes to recover, without leaving broken
+// compute running and charging indefinitely.
 export class PublishIdleGuard {
   private failures = 0;
 
@@ -35,7 +36,10 @@ export class PublishIdleGuard {
 async function readActivity(read: IdleActions['read']): Promise<'publishing' | 'idle' | 'unknown'> {
   try {
     const response = await read();
-    if (!response.headers.get('content-type')?.includes('application/json')) {
+    if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) {
+      // The body is released even when it is not read: the container library counts this read as in flight
+      // until its body has been consumed or cancelled, and a count stuck above zero keeps the container awake.
+      await response.body?.cancel().catch(() => undefined);
       return 'unknown';
     }
     const input: unknown = JSON.parse(await boundedText(response, 32_768));

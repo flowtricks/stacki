@@ -12,7 +12,10 @@ RUN npm run build
 RUN find dist -name '*.map' -delete
 
 FROM node:22-bookworm-slim
-RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates && rm -rf /var/lib/apt/lists/*
+# tini runs as PID 1. Linux delivers no signal to PID 1 that it has no handler for, so with Node as PID 1 the
+# SIGTERM Cloudflare sends an idle container was ignored and the container never slept (flowtricks/stacki#145).
+# tini passes the signal on to Node, which exits, and reaps the git, npm and Astro processes Studio starts.
+RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates tini && rm -rf /var/lib/apt/lists/*
 WORKDIR /opt/studio
 COPY package*.json ./
 # Only what dist/container.mjs and dist/integration.mjs import at run time (dependencies, not the
@@ -34,4 +37,5 @@ ENV NETLIFY_TELEMETRY_DISABLED=1
 ENV WRANGLER_SEND_METRICS=false
 ENV NPM_CONFIG_UPDATE_NOTIFIER=false
 ENV PATH="/opt/studio/node_modules/.bin:${PATH}"
+ENTRYPOINT ["/usr/bin/tini", "--"]
 CMD ["node", "dist/container.mjs"]

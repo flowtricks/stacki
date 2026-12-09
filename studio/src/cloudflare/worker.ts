@@ -1,5 +1,6 @@
 import { parseStudioChunkPath, studioChunkContentType, STUDIO_CHUNK_CACHE_CONTROL } from '../shared/studioChunks';
 import { PublishIdleGuard } from './publishIdleGuard';
+import { releaseAbandonedResponse } from './abandonedResponse';
 import { updateRoutes } from './updateRoutes';
 import { isStudioAPI, studioError } from './apiResponse';
 import { Container } from '@cloudflare/containers';
@@ -91,7 +92,7 @@ export class PreviewContainer extends Container<Environment> {
     if ((await this.getState()).status !== 'healthy') {
       await this.startAndWaitForPorts(4350, { portReadyTimeoutMS: 600_000 });
     }
-    return super.fetch(request);
+    return releaseAbandonedResponse(request.signal, await super.fetch(request));
   }
   private async startupRoute(request: Request): Promise<Response | undefined> {
     const { pathname } = new URL(request.url);

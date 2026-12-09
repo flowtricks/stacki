@@ -64,3 +64,33 @@ test('invalid or unreachable status gets bounded recovery time, reset by a healt
   assert.equal(stops, 1);
   assert.equal(renewals, 14);
 });
+
+// Every read counts as in flight in the container library until its body is consumed or cancelled, and a count
+// above zero renews the idle timer forever. A status the guard does not parse must still release its body.
+test('a status read the guard cannot use still releases its body', async () => {
+  for (const make of [
+    (body: ReadableStream<Uint8Array>) => new Response(body, { status: 200, headers: { 'content-type': 'text/html' } }),
+    (body: ReadableStream<Uint8Array>) => new Response(body, { status: 403, headers: { 'content-type': 'application/json' } }),
+    (body: ReadableStream<Uint8Array>) => new Response(body, { status: 503 }),
+  ]) {
+    let released = false;
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('{"error":"refused"}'));
+      },
+      cancel() {
+        released = true;
+      },
+    });
+    let renewals = 0;
+    await new PublishIdleGuard().expire({
+      read: async () => make(body),
+      renew: () => {
+        renewals++;
+      },
+      stop: async () => {},
+    });
+    assert.equal(renewals, 1);
+    assert.equal(released, true);
+  }
+});
