@@ -31,6 +31,7 @@ import {
   type RemoteDocument,
   type RemoteDocumentField,
   type RemoteDocumentList,
+  type RemoteMove,
   type RemoteDocumentSummary,
   type RemoteWrite,
 } from '../../shared/properties/cmsRemote';
@@ -72,6 +73,8 @@ import { planRestSource } from './sources/rest/restSourcePlan';
 import { feedSourceService, type FeedNetwork, type FeedSourceService } from './sources/feed/feedSourceService';
 import type { FeedEditRequest, FeedPreview, FeedReadRequest, FeedRefreshAnswer } from '../../shared/properties/cmsSources/feedSourceContract';
 import { csvSourceOptions } from './sources/csvTable';
+import type { CollectionSource } from '../../shared/properties/cmsSources/collectionSource';
+import { ORDER_FIELD, nextOrderValue, orderFieldOf, orderValueOf, planOrderMove, sortByOrder } from './contentOrder';
 
 export interface AstroRemoteService {
   readonly collections: () => Promise<RemoteCollection[]>;
@@ -85,6 +88,8 @@ export interface AstroRemoteService {
   readonly rename: (id: string, slug: string) => Promise<RemoteDocument>;
   readonly create: (collection: string) => Promise<RemoteDocumentSummary>;
   readonly remove: (ids: readonly string[]) => Promise<number>;
+  /** Drags an entry of a collection ordered by a number field (contentOrder.ts) and answers the list in its new order. */
+  readonly move: (move: RemoteMove) => Promise<RemoteDocumentList>;
   readonly createCollection: (name: string) => Promise<RemoteCollection>;
   /** A collection's settings (astroCollectionSettings.ts), and a change to them. */
   readonly settings: (name: string) => Promise<CollectionSettings>;
@@ -244,7 +249,7 @@ export function astroRemoteService(projectPath: string, host: AstroRemoteHost): 
     create: async (name) => {
       const collection = writable(await collectionNamed(name));
       if (!csvSource(collection)) {
-        return createEntry(projectPath, collection);
+        return lastInOrder(projectPath, collection, await createEntry(projectPath, collection));
       }
       const step = sources.edit(collection, { kind: 'add-row', values: [] });
       const made = listEntries(projectPath, collection).entries.find((entry) => entry.id === step.row);
@@ -265,6 +270,15 @@ export function astroRemoteService(projectPath: string, host: AstroRemoteHost): 
       }
       const rest = found.filter((each) => !csvSource(each.collection));
       return csv.length + (rest.length === 0 ? 0 : await removeEntries(projectPath, host, rest));
+    },
+    move: async (move) => {
+      const collection = writable(await collectionNamed(move.collection));
+      const field = orderFieldIn(collection);
+      if (field === undefined) {
+        throw new Error(`${collection.name} has no number field named “${ORDER_FIELD}” to keep its order in.`);
+      }
+      moveEntry(projectPath, { collection, field, move });
+      return listWithColumns(projectPath, { collection, columns: [] }, editable);
     },
     settings: async (name) => readCollectionSettings(projectPath, name),
     changeSettings: (name, change) => changeCollectionSettings(projectPath, host, { name, change }),
@@ -390,8 +404,9 @@ function documentList(projectPath: string, collection: Collection, cellsOf: (ent
   if (listed.entries.length === 0 && listed.reason !== undefined && source?.access.kind !== 'read') {
     throw new Error(listed.reason);
   }
+  const field = orderFieldIn(collection);
   // A collection past the bound shows its first entries; the panel lists no more than that.
-  const ordered = collection.loader?.kind === 'glob' ? newestFirst(projectPath, listed.entries) : listed.entries;
+  const ordered = listedOrder(projectPath, { collection, field, entries: listed.entries });
   const entries = ordered.slice(0, CMS_REMOTE_LIMITS.documentsMax);
   // The list's picture is the entry's first image field, as Sanity's list shows its first image.
   const image = firstImageField(collection);
@@ -401,14 +416,78 @@ function documentList(projectPath: string, collection: Collection, cellsOf: (ent
     return cells === undefined ? summary : { ...summary, cells };
   });
   assert(documents.length <= CMS_REMOTE_LIMITS.documentsMax, 'A list stays within its bound');
-  // Astro 6 and 7 sort getCollection() by id, so a dragged order would not show on the page (rowOrderIsPageOrder in
-  // cmsSources/astroSupport.ts): only an editable CSV source on Astro 5 keeps its rows in page order.
-  const orderable =
-    source?.kind === 'csv-file' &&
-    source.access.kind === 'edit' &&
-    csvSourceOptions(collection.loader) !== undefined &&
-    rowOrderIsPageOrder(installedAstroVersion(projectPath));
-  return source === undefined ? { documents, orderable: false } : { documents, orderable, source };
+  return source === undefined ? { documents, orderable: false } : { documents, orderable: orderableSource(projectPath, { collection, field, source }), source };
+}
+
+// Whether the list may be dragged. Astro 6 and 7 sort getCollection() by id, so a row order alone would not show on
+// the page (rowOrderIsPageOrder in cmsSources/astroSupport.ts): an editable CSV source on Astro 5 keeps its rows in page
+// order, and any other editable collection is ordered by its number field (contentOrder.ts), which the site sorts by.
+function orderableSource(
+  projectPath: string,
+  context: { readonly collection: Collection; readonly field: string | undefined; readonly source: CollectionSource },
+): boolean {
+  const { collection, field, source } = context;
+  if (source.access.kind !== 'edit') {
+    return false;
+  }
+  if (csvSourceOptions(collection.loader) !== undefined) {
+    return source.kind === 'csv-file' && rowOrderIsPageOrder(installedAstroVersion(projectPath));
+  }
+  return field !== undefined;
+}
+
+// The field an editable collection is ordered by (contentOrder.ts). A CSV source has none: its rows keep their own
+// order, which its gestures move (csvSourceService.ts).
+function orderFieldIn(collection: Collection): string | undefined {
+  if (csvSourceOptions(collection.loader) !== undefined) {
+    return undefined;
+  }
+  return orderFieldOf(astroSchemaFields(collection.schema, new Map()));
+}
+
+// The entries as the list shows them: by their order field where the collection has one, else newest first for a
+// folder of files and in their file's order for a data file.
+function listedOrder(
+  projectPath: string,
+  context: { readonly collection: Collection; readonly field: string | undefined; readonly entries: readonly Entry[] },
+): readonly Entry[] {
+  const { collection, field, entries } = context;
+  if (field !== undefined) {
+    return sortByOrder(entries, (entry) => orderValueOf(entry.data, field));
+  }
+  return collection.loader?.kind === 'glob' ? newestFirst(projectPath, entries) : entries;
+}
+
+// A new entry in a collection ordered by a number field lists last: it takes one past the highest value, so it never
+// ties with another entry and the next drag can move it without numbering the whole collection again.
+function lastInOrder(projectPath: string, collection: Collection, made: RemoteDocumentSummary): RemoteDocumentSummary {
+  const field = orderFieldIn(collection);
+  if (field === undefined) {
+    return made;
+  }
+  const entries = listEntries(projectPath, collection).entries;
+  const entry = entries.find((candidate) => documentId(collection.name, candidate.id) === made.id);
+  assert(entry !== undefined, 'A created entry is listed');
+  const others = entries.filter((candidate) => candidate !== entry).map((candidate) => orderValueOf(candidate.data, field));
+  writeEntry(projectPath, entry, [{ path: [field], value: nextOrderValue(others) }]);
+  const written = listEntries(projectPath, collection).entries.find((candidate) => candidate.id === entry.id);
+  assert(written !== undefined, 'A written entry is still listed');
+  assert(orderValueOf(written.data, field) !== undefined, 'A new entry holds its order value');
+  return summaryOf(projectPath, collection.name, written);
+}
+
+// Writes the order values a drag plans, entry by entry. The plan is made from the files as they are now, so a list
+// the panel read before another change still lands where it was dropped among the entries that remain.
+function moveEntry(projectPath: string, context: { readonly collection: Collection; readonly field: string; readonly move: RemoteMove }): void {
+  const { collection, field, move } = context;
+  const entries = sortByOrder(listEntries(projectPath, collection).entries, (entry) => orderValueOf(entry.data, field));
+  const byId = new Map(entries.map((entry) => [documentId(collection.name, entry.id), entry]));
+  const items = entries.map((entry) => ({ id: documentId(collection.name, entry.id), value: orderValueOf(entry.data, field) }));
+  for (const change of planOrderMove(items, move)) {
+    const entry = byId.get(change.id);
+    assert(entry !== undefined, 'A planned change names a listed entry');
+    writeEntry(projectPath, entry, [{ path: [field], value: change.value }]);
+  }
 }
 
 async function listWithColumns(

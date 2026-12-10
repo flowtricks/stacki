@@ -15,6 +15,7 @@ import {
   type RemoteDocument,
   type RemoteDocumentList,
   type RemoteDocumentSummary,
+  type RemoteMove,
   type RemoteResult,
   type RemoteWrite,
 } from '../../shared/properties/cmsRemote';
@@ -89,6 +90,13 @@ export function deleteRemoteDocuments(projectPath: string, connectionId: string,
   return connectionId === ASTRO_CONTENT_ID
     ? edit(projectPath, { operation: 'delete', ids }, parseRemoved)
     : connections.deleteRemoteDocuments(projectPath, connectionId, ids);
+}
+
+/** A drag in a list: a content collection writes its entries' order field, a connected CMS keeps its own order. */
+export function moveRemoteDocument(projectPath: string, connectionId: string, move: RemoteMove): Promise<RemoteResult<RemoteDocumentList>> {
+  return connectionId === ASTRO_CONTENT_ID
+    ? edit(projectPath, { operation: 'move', move }, parseRemoteDocumentList)
+    : connections.moveRemoteDocument(projectPath, connectionId, move);
 }
 
 /** A content collection's settings: its name and fields as its config states them. */

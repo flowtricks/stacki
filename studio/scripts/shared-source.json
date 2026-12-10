@@ -17,6 +17,7 @@
     "electron/content/cmsRemoteService.ts",
     "electron/content/contentConfig.ts",
     "electron/content/contentEntries.ts",
+    "electron/content/contentOrder.ts",
     "electron/content/contentRefs.ts",
     "electron/content/contentWitness.ts",
     "electron/content/formats/csv.ts",

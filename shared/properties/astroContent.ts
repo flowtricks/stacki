@@ -23,7 +23,9 @@ import {
   parseRemoteDocumentId,
   parseRemoteColumns,
   parseRemoteIds,
+  parseRemoteMove,
   parseRemoteWrite,
+  type RemoteMove,
   type RemoteWrite,
 } from './cmsRemote';
 import {
@@ -121,9 +123,17 @@ export type AstroRemoteReadAnswer =
   | SheetStatus
   | FeedPreview;
 
-/** What an edit answers: the entry written, the entry made, how many went, the new collection. */
+/** What an edit answers: the entry written, the entry made, how many went, the new collection, the reordered list. */
 export type AstroRemoteEditAnswer =
-  RemoteDocument | RemoteDocumentSummary | number | RemoteCollection | CollectionSettings | SourceStep | SheetRefreshed | FeedRefreshAnswer;
+  | RemoteDocument
+  | RemoteDocumentSummary
+  | RemoteDocumentList
+  | number
+  | RemoteCollection
+  | CollectionSettings
+  | SourceStep
+  | SheetRefreshed
+  | FeedRefreshAnswer;
 
 /** What the panel changes in them: a field, a new or removed entry, a new collection. */
 export type AstroRemoteEdit =
@@ -132,6 +142,8 @@ export type AstroRemoteEdit =
   | { readonly operation: 'rename'; readonly id: string; readonly slug: string }
   | { readonly operation: 'create'; readonly collection: string }
   | { readonly operation: 'delete'; readonly ids: readonly string[] }
+  /** A drag in a collection ordered by a number field (contentOrder.ts): new values for the entries it passes. */
+  | { readonly operation: 'move'; readonly move: RemoteMove }
   | { readonly operation: 'createCollection'; readonly name: string }
   | {
       readonly operation: 'settings';
@@ -206,6 +218,8 @@ export function parseAstroRemoteEdit(input: unknown): AstroRemoteEdit {
       assert(ids.length > 0, 'A delete names at least one entry');
       return { operation: 'delete', ids };
     }
+    case 'move':
+      return { operation: 'move', move: parseRemoteMove(value['move']) };
     case 'settings':
       return {
         operation: 'settings',
