@@ -48,6 +48,7 @@ export const messages = {
   'assets.connect.bunny.noZones': 'इस खाते में अभी कोई स्टोरेज ज़ोन नहीं है।',
   'assets.connect.bunny.open': 'मेरी Bunny API कुंजी खोलें',
   'assets.connect.bunny.publicLabel': 'पुल ज़ोन URL',
+  'assets.connect.cdnHost': 'CDN होस्टनाम',
   'assets.connect.checking': 'कनेक्शन जाँचा जा रहा है…',
   'assets.connect.connecting': 'कनेक्ट हो रहा है…',
   'assets.connect.edit': '{label} संपादित करें',
@@ -56,11 +57,15 @@ export const messages = {
   'assets.connect.falkenstein': 'Falkenstein (de, प्राथमिक)',
   'assets.connect.hint.bunny':
     'स्टोरेज ज़ोन का पासवर्ड Storage → आपका ज़ोन → FTP & API Access में है। पुल ज़ोन URL ज़ोन से जुड़ा CDN पता है (Pull zones → आपका ज़ोन → Hostnames)।',
+  'assets.connect.hint.bunnyStream':
+    'Bunny में Stream → अपनी लाइब्रेरी → API खोलें। लाइब्रेरी ID, CDN होस्टनाम और API कुंजी कॉपी करें। Encoding में MP4 fallback चालू करें, ताकि वीडियो का लिंक हर ब्राउज़र में चले।',
   'assets.connect.hint.r2':
     'इस बकेट के लिए Object Read & Write वाला R2 API टोकन बनाएँ (R2 → Manage API tokens)। सार्वजनिक URL बकेट का सार्वजनिक डेवलपमेंट URL या उसका कस्टम डोमेन है (R2 → बकेट → Settings)।',
   'assets.connect.hint.s3':
     'कोई भी होस्ट जो S3 API समझता हो: AWS S3, Backblaze B2, DigitalOcean Spaces, Wasabi, MinIO। सार्वजनिक URL वह जगह है जहाँ से बकेट की फ़ाइलें परोसी जाती हैं।',
   'assets.connect.host': 'होस्ट',
+  'assets.connect.libraryId': 'लाइब्रेरी ID',
+  'assets.connect.libraryKey': 'लाइब्रेरी API कुंजी',
   'assets.connect.looking': 'खोज रहे हैं…',
   'assets.connect.name': 'नाम',
   'assets.connect.publicUrl': 'सार्वजनिक URL',
@@ -159,6 +164,7 @@ export const messages = {
   'assets.input.key.paste': '{what} चिपकाएँ।',
   'assets.input.key.printable': '{what} एक पंक्ति में छपने योग्य वर्णों का होना चाहिए।',
   'assets.input.label': 'कनेक्शन का नाम 1–{max} वर्णों का होता है।',
+  'assets.input.libraryId': 'लाइब्रेरी ID वह संख्या है जो Bunny, Stream → API में दिखाता है।',
   'assets.input.region': 'क्षेत्र में छोटे अक्षर, अंक और हाइफ़न होते हैं, जैसे us-east-1।',
   'assets.input.secret.bunny': 'Bunny Storage में स्टोरेज ज़ोन का पासवर्ड लगता है।',
   'assets.input.secret.keyPair': 'इस होस्ट को एक्सेस की ID और सीक्रेट एक्सेस की चाहिए।',

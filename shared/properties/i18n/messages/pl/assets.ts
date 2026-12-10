@@ -56,6 +56,7 @@ export const messages = {
   'assets.connect.bunny.noZones': 'To konto nie ma jeszcze stref przechowywania.',
   'assets.connect.bunny.open': 'Otwórz mój klucz API Bunny',
   'assets.connect.bunny.publicLabel': 'Adres URL pull zone',
+  'assets.connect.cdnHost': 'Nazwa hosta CDN',
   'assets.connect.checking': 'Sprawdzanie połączenia…',
   'assets.connect.connecting': 'Łączenie…',
   'assets.connect.edit': 'Edytuj: {label}',
@@ -64,11 +65,15 @@ export const messages = {
   'assets.connect.falkenstein': 'Falkenstein (de, główna)',
   'assets.connect.hint.bunny':
     'Hasło strefy przechowywania znajdziesz w Storage → Twoja strefa → FTP & API Access. Adres URL pull zone to adres CDN połączony ze strefą (Pull zones → Twoja strefa → Hostnames).',
+  'assets.connect.hint.bunnyStream':
+    'W Bunny otwórz Stream → swoją bibliotekę → API. Skopiuj ID biblioteki, nazwę hosta CDN i klucz API. Włącz MP4 fallback w Encoding, aby link do filmu działał w każdej przeglądarce.',
   'assets.connect.hint.r2':
     'Utwórz token API R2 z uprawnieniami Object Read & Write dla tego bucketa (R2 → Manage API tokens). Publiczny adres URL to publiczny adres deweloperski bucketa lub jego własna domena (R2 → bucket → Settings).',
   'assets.connect.hint.s3':
     'Dowolny host obsługujący API S3: AWS S3, Backblaze B2, DigitalOcean Spaces, Wasabi, MinIO. Publiczny adres URL to miejsce, z którego udostępniane są pliki bucketa.',
   'assets.connect.host': 'Host', // same
+  'assets.connect.libraryId': 'ID biblioteki',
+  'assets.connect.libraryKey': 'Klucz API biblioteki',
   'assets.connect.looking': 'Wyszukiwanie…',
   'assets.connect.name': 'Nazwa',
   'assets.connect.publicUrl': 'Publiczny adres URL',
@@ -167,6 +172,7 @@ export const messages = {
   'assets.input.key.paste': '{what}: pole wymagane.',
   'assets.input.key.printable': '{what}: tylko znaki drukowalne w jednym wierszu.',
   'assets.input.label': 'Nazwa połączenia ma od 1 do {max} znaków.',
+  'assets.input.libraryId': 'ID biblioteki to liczba, którą Bunny pokazuje w Stream → API.',
   'assets.input.region': 'Region składa się z małych liter, cyfr i myślników, np. us-east-1.',
   'assets.input.secret.bunny': 'Bunny Storage używa hasła swojej strefy przechowywania.',
   'assets.input.secret.keyPair': 'Ten host używa identyfikatora klucza dostępu i tajnego klucza dostępu.',

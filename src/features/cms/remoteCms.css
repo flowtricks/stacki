@@ -1501,3 +1501,50 @@
   display: inline-flex;
   color: var(--orange);
 }
+
+/* A video field (RemoteVideoField.tsx): the image tile's look, a player in it, the link below. */
+.remote-cms-asset.is-video {
+  display: grid;
+  gap: 6px;
+}
+.remote-cms-tile.is-video {
+  aspect-ratio: 16 / 9;
+  max-width: 320px;
+  background: #000;
+}
+.remote-cms-tile.is-video video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.remote-cms-tile.is-empty.is-dropping {
+  background: var(--bg-hover);
+  color: var(--text);
+  outline: 1px dashed var(--accent);
+}
+.remote-cms-video-progress {
+  display: grid;
+  gap: 6px;
+  max-width: 320px;
+  padding: 10px;
+  border-radius: 6px;
+  background: var(--bg-input);
+  font-size: 11.5px;
+}
+.remote-cms-video-progress-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.remote-cms-video-progress-row .remote-cms-asset-name {
+  flex: 1;
+}
+.remote-cms-video-progress progress {
+  width: 100%;
+  height: 4px;
+  accent-color: var(--accent);
+}
+.remote-cms-video-link {
+  max-width: 320px;
+  font-size: 11.5px;
+}

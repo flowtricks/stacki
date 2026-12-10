@@ -24,6 +24,7 @@ import {
   type MediaAccountConnect,
   type MediaAccountKey,
 } from '../../../vendor/stacki/shared/properties/mediaAccounts';
+import { parseVideoUploadTicket, type VideoUploadTicket } from '../../../vendor/stacki/shared/properties/videoUpload';
 import { MEDIA_CONNECTION_HEADER } from './mediaConnectionBook';
 import { request } from '../project/projectClient';
 
@@ -52,6 +53,20 @@ export async function removeMediaConnection(_projectPath: string, id: string): P
 
 export function listHostedMedia(target: HostedFolder): Promise<MediaResult<MediaListing>> {
   return call(target, 'list', {});
+}
+
+/** Makes a video in a Bunny Stream library and signs its upload; the caller sends the file to Bunny (src/lib/tusUpload.ts). */
+export function startVideoUpload(_projectPath: string, connectionId: string, title: string): Promise<MediaResult<VideoUploadTicket>> {
+  return attempt(async () =>
+    parseMediaResult(
+      await request('/studio/api/media-hosting/videoUpload', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', [MEDIA_CONNECTION_HEADER]: connectionId },
+        body: JSON.stringify({ title }),
+      }),
+      parseVideoUploadTicket,
+    ),
+  );
 }
 
 /** Asks for files in the browser and uploads them; undefined when cancelled. */

@@ -35,6 +35,7 @@ export const messages = {
   'assets.connect.bunny.noZones': 'בחשבון הזה עדיין אין storage zones.',
   'assets.connect.bunny.open': 'פתיחת מפתח ה-API שלי ב-Bunny',
   'assets.connect.bunny.publicLabel': 'כתובת ה-URL של ה-pull zone',
+  'assets.connect.cdnHost': 'שם המארח של ה-CDN',
   'assets.connect.checking': 'בודק את החיבור…',
   'assets.connect.connecting': 'מתחבר…',
   'assets.connect.edit': 'עריכת {label}',
@@ -43,11 +44,15 @@ export const messages = {
   'assets.connect.falkenstein': 'Falkenstein (de, ראשי)',
   'assets.connect.hint.bunny':
     'סיסמת ה-storage zone נמצאת תחת Storage ← ה-zone שלכם ← FTP & API Access. כתובת ה-pull zone היא כתובת ה-CDN המחוברת ל-zone (Pull zones ← ה-zone שלכם ← Hostnames).',
+  'assets.connect.hint.bunnyStream':
+    'ב-Bunny, פתחו את Stream ← הספרייה שלכם ← API. העתיקו את מזהה הספרייה, את שם המארח של ה-CDN ואת מפתח ה-API. הפעילו MP4 fallback תחת Encoding כדי שקישור לסרטון יתנגן בכל דפדפן.',
   'assets.connect.hint.r2':
     'יש ליצור אסימון API של R2 עם Object Read & Write עבור ה-bucket הזה (R2 ← Manage API tokens). הכתובת הציבורית היא כתובת הפיתוח הציבורית של ה-bucket או הדומיין המותאם שלו (R2 ← ה-bucket ← Settings).',
   'assets.connect.hint.s3':
     'כל מארח שתומך ב-API של S3: AWS S3, Backblaze B2, DigitalOcean Spaces, Wasabi, MinIO. הכתובת הציבורית היא המקום שממנו מוגשים קובצי ה-bucket.',
   'assets.connect.host': 'מארח',
+  'assets.connect.libraryId': 'מזהה ספרייה',
+  'assets.connect.libraryKey': 'מפתח API של הספרייה',
   'assets.connect.looking': 'מחפש…',
   'assets.connect.name': 'שם',
   'assets.connect.publicUrl': 'כתובת ציבורית',
@@ -145,6 +150,7 @@ export const messages = {
   'assets.input.key.paste': 'יש להדביק את {what}.',
   'assets.input.key.printable': '{what} הוא תווים להדפסה בשורה אחת.',
   'assets.input.label': 'שם חיבור הוא באורך של 1–{max} תווים.',
+  'assets.input.libraryId': 'מזהה ספרייה הוא המספר ש-Bunny מציג תחת Stream ← API.',
   'assets.input.region': 'אזור הוא אותיות קטנות באנגלית, ספרות ומקפים, למשל us-east-1.',
   'assets.input.secret.bunny': 'Bunny Storage משתמש בסיסמת ה-storage zone שלו.',
   'assets.input.secret.keyPair': 'המארח הזה משתמש ב-access key ID וב-secret access key.',

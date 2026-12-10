@@ -43,6 +43,7 @@ export const messages = {
   'assets.connect.bunny.noZones': 'このアカウントにはまだストレージゾーンがありません。',
   'assets.connect.bunny.open': 'BunnyのAPIキーを開く',
   'assets.connect.bunny.publicLabel': 'プルゾーンのURL',
+  'assets.connect.cdnHost': 'CDN ホスト名',
   'assets.connect.checking': '接続を確認しています…',
   'assets.connect.connecting': '接続しています…',
   'assets.connect.edit': '{label}を編集',
@@ -51,11 +52,15 @@ export const messages = {
   'assets.connect.falkenstein': 'Falkenstein（de、プライマリ）',
   'assets.connect.hint.bunny':
     'ストレージゾーンのパスワードは、Storage → 対象のゾーン → FTP & API Accessにあります。プルゾーンのURLは、ゾーンに接続されたCDNのアドレスです（Pull zones → 対象のゾーン → Hostnames）。',
+  'assets.connect.hint.bunnyStream':
+    'Bunny で Stream → ライブラリ → API を開き、ライブラリ ID、CDN ホスト名、API キーをコピーします。動画のリンクがどのブラウザでも再生されるよう、Encoding で MP4 fallback をオンにしてください。',
   'assets.connect.hint.r2':
     'このバケットに対するObject Read & Writeを持つR2 APIトークンを作成してください（R2 → Manage API tokens）。公開URLは、バケットの公開開発用URLまたはカスタムドメインです（R2 → バケット → Settings）。',
   'assets.connect.hint.s3':
     'S3 APIに対応した任意のホスト：AWS S3、Backblaze B2、DigitalOcean Spaces、Wasabi、MinIO。公開URLは、バケットのファイルが配信される場所です。',
   'assets.connect.host': 'ホスト',
+  'assets.connect.libraryId': 'ライブラリ ID',
+  'assets.connect.libraryKey': 'ライブラリの API キー',
   'assets.connect.looking': '検索しています…',
   'assets.connect.name': '名前',
   'assets.connect.publicUrl': '公開URL',
@@ -154,6 +159,7 @@ export const messages = {
   'assets.input.key.paste': '{what}を貼り付けてください。',
   'assets.input.key.printable': '{what}は1行の印刷可能な文字で指定してください。',
   'assets.input.label': '接続名は1～{max}文字です。',
+  'assets.input.libraryId': 'ライブラリ ID は、Bunny の Stream → API に表示される番号です。',
   'assets.input.region': 'リージョンは小文字・数字・ハイフンで指定します（例：us-east-1）。',
   'assets.input.secret.bunny': 'Bunny Storageにはストレージゾーンのパスワードが必要です。',
   'assets.input.secret.keyPair': 'このホストにはアクセスキーIDとシークレットアクセスキーが必要です。',

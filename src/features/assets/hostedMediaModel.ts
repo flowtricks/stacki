@@ -11,6 +11,7 @@ import type { MediaConnection, MediaFileKind, MediaProviderKind } from '../../..
 export const PROVIDER_NAMES: Readonly<Record<MediaProviderKind, string>> = {
   r2: 'Cloudflare R2',
   bunny: 'Bunny Storage',
+  bunnyStream: 'Bunny Stream',
   s3: 'S3-compatible',
 };
 
@@ -91,6 +92,8 @@ export function connectionDetail(connection: MediaConnection): string {
       return `Cloudflare R2 · ${connection.bucket}`;
     case 'bunny':
       return `Bunny · ${connection.storageZone}`;
+    case 'bunnyStream':
+      return `Bunny Stream · ${connection.libraryId}`;
     case 's3':
       return `${new URL(connection.endpoint).host} · ${connection.bucket}`;
     default: {
@@ -106,6 +109,7 @@ export interface ConnectFields {
   readonly accountId: string;
   readonly bucket: string;
   readonly storageZone: string;
+  readonly libraryId: string;
   readonly region: string;
   readonly endpoint: string;
   readonly addressing: string;
@@ -120,6 +124,7 @@ export const EMPTY_CONNECT_FIELDS: ConnectFields = {
   accountId: '',
   bucket: '',
   storageZone: '',
+  libraryId: '',
   region: '',
   endpoint: '',
   addressing: 'path',
@@ -143,6 +148,15 @@ export function draftFields(kind: MediaProviderKind, fields: ConnectFields): Rec
         storageZone: fields.storageZone,
         region: fields.region || 'de',
         publicBaseUrl: fields.publicBaseUrl,
+        secret: { kind: 'accessKey', accessKey: fields.accessKey },
+      };
+    case 'bunnyStream':
+      return {
+        kind,
+        label,
+        libraryId: fields.libraryId,
+        // Bunny's dashboard shows the CDN hostname bare, as vz-….b-cdn.net.
+        publicBaseUrl: withScheme(fields.publicBaseUrl),
         secret: { kind: 'accessKey', accessKey: fields.accessKey },
       };
     case 's3':
@@ -182,6 +196,8 @@ export function fieldsOf(connection: MediaConnection): ConnectFields {
         region: connection.region,
         publicBaseUrl: connection.publicBaseUrl,
       };
+    case 'bunnyStream':
+      return { ...EMPTY_CONNECT_FIELDS, label: connection.label, libraryId: connection.libraryId, publicBaseUrl: connection.publicBaseUrl };
     case 's3':
       return {
         ...EMPTY_CONNECT_FIELDS,
@@ -197,4 +213,10 @@ export function fieldsOf(connection: MediaConnection): ConnectFields {
       return exhaustive;
     }
   }
+}
+
+/** An address typed without its scheme is the https one; anything else is left for the parser to judge. */
+export function withScheme(typed: string): string {
+  const trimmed = typed.trim();
+  return trimmed === '' || /^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
 }

@@ -27,6 +27,19 @@ export const REMOTE_SCHEMA_LIMITS = {
   valueCharsMax: 100_000,
 } as const;
 
+/** A video field: which of Bunny's files for the video its link names, e.g. `play_720p.mp4` or `playlist.m3u8`. */
+export interface RemoteVideo {
+  readonly file: string;
+}
+
+/** A file name Bunny serves for a video: one plain path segment. */
+export function parseVideoFile(input: unknown): string {
+  if (typeof input !== 'string' || !/^[a-z0-9_]+\.[a-z0-9]+$/.test(input)) {
+    throw new Error('Invalid video file.');
+  }
+  return input;
+}
+
 export type RemoteScalarKind = 'string' | 'text' | 'url' | 'email' | 'number' | 'boolean' | 'date' | 'datetime' | 'slug';
 
 export type RemoteType =
@@ -35,6 +48,8 @@ export type RemoteType =
       readonly options: readonly RemoteOption[];
       /** A string that names a project file of this kind: an Astro `image()` path. */
       readonly asset?: 'image';
+      /** A link to a video its field uploads to a Bunny Stream library: `z.string().meta({ stackiVideo: true })`. */
+      readonly video?: RemoteVideo;
       /** Text written in this language: a Markdown entry's body is edited as formatted text. */
       readonly format?: 'markdown';
     }
@@ -171,7 +186,7 @@ export function parseRemoteType(input: unknown, depth = 0): RemoteType {
   const kind = value['kind'];
   const scalar = SCALARS.find((candidate) => candidate === kind);
   if (scalar !== undefined) {
-    return { kind: scalar, options: parseOptions(value['options']), ...parseAsset(value, scalar), ...parseFormat(value, scalar) };
+    return { kind: scalar, options: parseOptions(value['options']), ...parseAsset(value, scalar), ...parseVideo(value, scalar), ...parseFormat(value, scalar) };
   }
   switch (kind) {
     case 'geopoint':
@@ -310,6 +325,18 @@ function parseAsset(value: Readonly<Record<string, unknown>>, kind: RemoteScalar
   }
   assert(kind === 'string', 'Only a string field names an asset');
   return { asset };
+}
+
+// Only a string holds a video's link; a video mark on anything else is refused.
+function parseVideo(value: Readonly<Record<string, unknown>>, kind: RemoteScalarKind): { readonly video?: RemoteVideo } {
+  const video = value['video'];
+  if (video === undefined) {
+    return {};
+  }
+  if (kind !== 'string' || typeof video !== 'object' || video === null) {
+    throw new Error('Invalid video field.');
+  }
+  return { video: { file: parseVideoFile(Reflect.get(video, 'file')) } };
 }
 
 function parseFormat(value: Readonly<Record<string, unknown>>, kind: RemoteScalarKind): { readonly format?: 'markdown' } {

@@ -43,6 +43,7 @@ export const messages = {
   'assets.connect.bunny.noZones': '이 계정에는 아직 스토리지 존이 없습니다.',
   'assets.connect.bunny.open': '내 Bunny API 키 열기',
   'assets.connect.bunny.publicLabel': '풀 존 URL',
+  'assets.connect.cdnHost': 'CDN 호스트 이름',
   'assets.connect.checking': '연결 확인 중…',
   'assets.connect.connecting': '연결 중…',
   'assets.connect.edit': '{label} 편집',
@@ -51,11 +52,15 @@ export const messages = {
   'assets.connect.falkenstein': 'Falkenstein(de, 기본)',
   'assets.connect.hint.bunny':
     '스토리지 존 비밀번호는 Storage → 내 존 → FTP & API Access에 있습니다. 풀 존 URL은 존에 연결된 CDN 주소입니다(Pull zones → 내 존 → Hostnames).',
+  'assets.connect.hint.bunnyStream':
+    'Bunny에서 Stream → 라이브러리 → API를 엽니다. 라이브러리 ID, CDN 호스트 이름, API 키를 복사하세요. 동영상 링크가 모든 브라우저에서 재생되도록 Encoding에서 MP4 fallback을 켜세요.',
   'assets.connect.hint.r2':
     '이 버킷에 대해 Object Read & Write 권한이 있는 R2 API 토큰을 만드세요(R2 → Manage API tokens). 공개 URL은 버킷의 공개 개발 URL 또는 사용자 지정 도메인입니다(R2 → bucket → Settings).',
   'assets.connect.hint.s3':
     'S3 API를 지원하는 모든 호스트: AWS S3, Backblaze B2, DigitalOcean Spaces, Wasabi, MinIO. 공개 URL은 버킷의 파일이 제공되는 주소입니다.',
   'assets.connect.host': '호스트',
+  'assets.connect.libraryId': '라이브러리 ID',
+  'assets.connect.libraryKey': '라이브러리 API 키',
   'assets.connect.looking': '찾는 중…',
   'assets.connect.name': '이름',
   'assets.connect.publicUrl': '공개 URL',
@@ -154,6 +159,7 @@ export const messages = {
   'assets.input.key.paste': '{what}을(를) 붙여 넣으세요.',
   'assets.input.key.printable': '{what}은(는) 한 줄의 인쇄 가능한 문자여야 합니다.',
   'assets.input.label': '연결 이름은 1–{max}자입니다.',
+  'assets.input.libraryId': '라이브러리 ID는 Bunny의 Stream → API에 표시되는 숫자입니다.',
   'assets.input.region': '리전은 소문자, 숫자, 하이픈으로 이루어집니다(예: us-east-1).',
   'assets.input.secret.bunny': 'Bunny Storage에는 스토리지 존 비밀번호가 필요합니다.',
   'assets.input.secret.keyPair': '이 호스트에는 액세스 키 ID와 시크릿 액세스 키가 필요합니다.',

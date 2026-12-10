@@ -1,5 +1,5 @@
 // Media hosting connections: object stores and CDNs a project keeps its media
-// on (Cloudflare R2, Bunny Storage, or any S3-compatible host), browsed and
+// on (Cloudflare R2, Bunny Storage, Bunny Stream, or any S3-compatible host), browsed and
 // edited from the Assets panel. As with CMS connections (cmsConnections.ts),
 // a connection's keys cross to the main process once, when it is saved, and
 // never come back: everything here the renderer sees is the public half of a
@@ -40,7 +40,7 @@ export const MEDIA_HOSTING_LIMITS = {
  */
 export const MEDIA_ORDER_FILE = '.stacki-order.json';
 
-export const MEDIA_PROVIDER_KINDS = ['r2', 'bunny', 's3'] as const;
+export const MEDIA_PROVIDER_KINDS = ['r2', 'bunny', 'bunnyStream', 's3'] as const;
 export type MediaProviderKind = (typeof MEDIA_PROVIDER_KINDS)[number];
 
 // Bunny Storage regions, by the code Bunny's dashboard shows. Falkenstein (de)
@@ -70,6 +70,17 @@ export type MediaConnection =
       readonly storageZone: string;
       readonly region: BunnyRegion;
       /** The pull zone that serves the storage zone, e.g. https://site.b-cdn.net. */
+      readonly publicBaseUrl: string;
+    }
+  | {
+      // A Bunny Stream video library: Bunny encodes each video it is sent and serves it from the
+      // library's CDN host. Its files are videos, named by their id (bunnyStreamStore.ts).
+      readonly kind: 'bunnyStream';
+      readonly id: string;
+      readonly label: string;
+      /** The library's number, as Bunny's dashboard shows it under API. */
+      readonly libraryId: string;
+      /** The library's CDN host, e.g. https://vz-12345678-abc.b-cdn.net. */
       readonly publicBaseUrl: string;
     }
   | {
@@ -226,6 +237,15 @@ function parseStorageZone(input: unknown): string {
   return zone;
 }
 
+// Bunny numbers its video libraries; the number is the library's address in every API call.
+function parseLibraryId(input: unknown): string {
+  const id = text(input).trim();
+  if (!/^[1-9][0-9]{0,11}$/.test(id)) {
+    throw new MediaInputError('assets.input.libraryId');
+  }
+  return id;
+}
+
 function parseRegion(input: unknown): string {
   const region = text(input).trim();
   if (!/^[a-z0-9][a-z0-9-]{0,31}$/.test(region)) {
@@ -292,7 +312,7 @@ export function parseMediaConnectionDraft(input: unknown): MediaConnectionDraft 
   const fields = parseConnectionFields(value);
   const secret = parseMediaSecret(value['secret']);
   // Each provider signs with its own kind of key; a mismatch is a broken form.
-  if (fields.kind === 'bunny') {
+  if (fields.kind === 'bunny' || fields.kind === 'bunnyStream') {
     if (secret.kind !== 'accessKey') {
       throw new MediaInputError('assets.input.secret.bunny');
     }
@@ -320,6 +340,13 @@ function parseConnectionFields(value: Record<string, unknown>): DistributiveOmit
         storageZone: parseStorageZone(value['storageZone']),
         region: parseBunnyRegion(value['region']),
         publicBaseUrl: parseMediaURL(value['publicBaseUrl'], 'pull zone URL'),
+      };
+    case 'bunnyStream':
+      return {
+        kind: 'bunnyStream',
+        label,
+        libraryId: parseLibraryId(value['libraryId']),
+        publicBaseUrl: parseMediaURL(value['publicBaseUrl'], 'CDN host'),
       };
     case 's3':
       return {

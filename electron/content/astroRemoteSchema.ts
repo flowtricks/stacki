@@ -20,7 +20,15 @@
 import { csvFieldTypeOfPattern } from '../../shared/properties/cmsSources/csvFields';
 import { assert } from '../../shared/core/assert';
 import { toArray, toRecord } from '../../shared/core/record';
-import { REMOTE_SCHEMA_LIMITS, type RemoteOption, type RemoteRule, type RemoteSchemaField, type RemoteType } from '../../shared/properties/cmsRemoteSchema';
+import {
+  REMOTE_SCHEMA_LIMITS,
+  parseVideoFile,
+  type RemoteOption,
+  type RemoteRule,
+  type RemoteSchemaField,
+  type RemoteType,
+} from '../../shared/properties/cmsRemoteSchema';
+import { VIDEO_DEFAULT_FILE } from '../../shared/properties/videoUpload';
 
 /** Each collection's entries as a reference to it offers them: id and title. */
 export type ReferenceTargets = ReadonlyMap<string, readonly RemoteOption[]>;
@@ -119,6 +127,12 @@ function typeOf(name: string, input: SchemaNode, context: MapContext): RemoteTyp
   const reference = node['astroReference'];
   if (typeof reference === 'string') {
     return { kind: 'string', options: context.targets.get(reference) ?? [] };
+  }
+  // A video field, marked in the site's own schema: `z.string().meta({ stackiVideo: true })`, or the file its link
+  // names, `stackiVideo: 'play_1080p.mp4'`. A mark that names no plain file falls back to the default.
+  const video = node['stackiVideo'];
+  if (node['type'] === 'string' && (video === true || typeof video === 'string')) {
+    return { kind: 'string', options: [], video: { file: videoFileOf(video) } };
   }
   if (node['astroImage'] === true) {
     return { kind: 'string', options: [], asset: 'image' };
@@ -279,4 +293,16 @@ export function labelize(key: string): string {
     .trim()
     .toLowerCase();
   return (words.charAt(0).toUpperCase() + words.slice(1)).slice(0, REMOTE_SCHEMA_LIMITS.titleCharsMax);
+}
+
+// The file a video mark names: `true` takes the default, a plain file name is kept, anything else falls back.
+function videoFileOf(mark: unknown): string {
+  if (typeof mark !== 'string') {
+    return VIDEO_DEFAULT_FILE;
+  }
+  try {
+    return parseVideoFile(mark);
+  } catch {
+    return VIDEO_DEFAULT_FILE;
+  }
 }

@@ -108,6 +108,7 @@ function cmsBridge() {
     discoverMediaAccounts: invoke('mediaHosting:discover'),
     connectMediaAccount: invoke('mediaHosting:connectAccount'),
     listHostedMedia: invoke('mediaHosting:list'),
+    startVideoUpload: invoke('mediaHosting:videoUpload'),
     pickUploadHostedMedia: invoke('mediaHosting:pickUpload'),
     uploadHostedMedia: invoke('mediaHosting:upload'),
     createHostedFolder: invoke('mediaHosting:createFolder'),

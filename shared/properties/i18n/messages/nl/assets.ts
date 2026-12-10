@@ -48,6 +48,7 @@ export const messages = {
   'assets.connect.bunny.noZones': 'Dit account heeft nog geen opslagzones.',
   'assets.connect.bunny.open': 'Mijn Bunny-API-sleutel openen',
   'assets.connect.bunny.publicLabel': 'URL van de pull zone',
+  'assets.connect.cdnHost': 'CDN-hostnaam',
   'assets.connect.checking': 'Verbinding controleren…',
   'assets.connect.connecting': 'Verbinden…',
   'assets.connect.edit': '{label} bewerken',
@@ -56,11 +57,15 @@ export const messages = {
   'assets.connect.falkenstein': 'Falkenstein (de, primair)',
   'assets.connect.hint.bunny':
     'Het wachtwoord van de opslagzone staat onder Storage → je zone → FTP & API Access. De URL van de pull zone is het CDN-adres dat aan de zone is gekoppeld (Pull zones → je zone → Hostnames).',
+  'assets.connect.hint.bunnyStream':
+    'Open in Bunny Stream → je bibliotheek → API. Kopieer de bibliotheek-ID, de CDN-hostnaam en de API-sleutel. Zet MP4 fallback aan onder Encoding, zodat de link van een video in elke browser afspeelt.',
   'assets.connect.hint.r2':
     'Maak een R2-API-token met Object Read & Write voor deze bucket (R2 → Manage API tokens). De openbare URL is de openbare ontwikkel-URL van de bucket of je eigen domein (R2 → bucket → Settings).',
   'assets.connect.hint.s3':
     'Elke host die de S3-API spreekt: AWS S3, Backblaze B2, DigitalOcean Spaces, Wasabi, MinIO. De openbare URL is waar de bestanden van de bucket worden geserveerd.',
   'assets.connect.host': 'Host', // same
+  'assets.connect.libraryId': 'Bibliotheek-ID',
+  'assets.connect.libraryKey': 'API-sleutel van de bibliotheek',
   'assets.connect.looking': 'Zoeken…',
   'assets.connect.name': 'Naam',
   'assets.connect.publicUrl': 'Openbare URL',
@@ -160,6 +165,7 @@ export const messages = {
   'assets.input.key.paste': '{what}: verplicht veld.',
   'assets.input.key.printable': '{what}: alleen afdrukbare tekens op één regel.',
   'assets.input.label': 'Een verbindingsnaam bestaat uit 1–{max} tekens.',
+  'assets.input.libraryId': 'Een bibliotheek-ID is het nummer dat Bunny toont onder Stream → API.',
   'assets.input.region': 'Een regio bestaat uit kleine letters, cijfers en koppeltekens, bijvoorbeeld us-east-1.',
   'assets.input.secret.bunny': 'Bunny Storage vereist het wachtwoord van de opslagzone.',
   'assets.input.secret.keyPair': 'Deze host vereist een toegangssleutel-ID en een geheime toegangssleutel.',
