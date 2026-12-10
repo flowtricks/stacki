@@ -349,6 +349,7 @@ interface InvokeChannels {
   readonly discoverMediaAccounts: 'mediaHosting:discover';
   readonly connectMediaAccount: 'mediaHosting:connectAccount';
   readonly listHostedMedia: 'mediaHosting:list';
+  readonly startVideoUpload: 'mediaHosting:videoUpload';
   readonly pickUploadHostedMedia: 'mediaHosting:pickUpload';
   readonly uploadHostedMedia: 'mediaHosting:upload';
   readonly createHostedFolder: 'mediaHosting:createFolder';

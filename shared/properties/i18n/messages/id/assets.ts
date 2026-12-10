@@ -36,6 +36,7 @@ export const messages = {
   'assets.connect.bunny.noZones': 'Akun ini belum memiliki storage zone.',
   'assets.connect.bunny.open': 'Buka API key Bunny saya',
   'assets.connect.bunny.publicLabel': 'URL pull zone',
+  'assets.connect.cdnHost': 'Nama host CDN',
   'assets.connect.checking': 'Memeriksa koneksi…',
   'assets.connect.connecting': 'Menghubungkan…',
   'assets.connect.edit': 'Edit {label}', // same
@@ -44,11 +45,15 @@ export const messages = {
   'assets.connect.falkenstein': 'Falkenstein (de, utama)',
   'assets.connect.hint.bunny':
     'Password storage zone ada di Storage → zone Anda → FTP & API Access. URL pull zone adalah alamat CDN yang terhubung ke zone (Pull zones → zone Anda → Hostnames).',
+  'assets.connect.hint.bunnyStream':
+    'Di Bunny, buka Stream → pustaka Anda → API. Salin ID pustaka, nama host CDN, dan kunci API. Aktifkan MP4 fallback di Encoding agar tautan video dapat diputar di semua browser.',
   'assets.connect.hint.r2':
     'Buat token API R2 dengan Object Read & Write untuk bucket ini (R2 → Manage API tokens). URL publik adalah URL pengembangan publik bucket atau domain kustomnya (R2 → bucket → Settings).',
   'assets.connect.hint.s3':
     'Host apa pun yang mendukung API S3: AWS S3, Backblaze B2, DigitalOcean Spaces, Wasabi, MinIO. URL publik adalah tempat file bucket disajikan.',
   'assets.connect.host': 'Host', // same
+  'assets.connect.libraryId': 'ID pustaka',
+  'assets.connect.libraryKey': 'Kunci API pustaka',
   'assets.connect.looking': 'Mencari…',
   'assets.connect.name': 'Nama',
   'assets.connect.publicUrl': 'URL publik',
@@ -147,6 +152,7 @@ export const messages = {
   'assets.input.key.paste': 'Tempel {what}.',
   'assets.input.key.printable': '{what} berupa karakter yang dapat dicetak dalam satu baris.',
   'assets.input.label': 'Nama koneksi terdiri dari 1–{max} karakter.',
+  'assets.input.libraryId': 'ID pustaka adalah angka yang ditampilkan Bunny di Stream → API.',
   'assets.input.region': 'Region terdiri dari huruf kecil, angka, dan tanda hubung, mis. us-east-1.',
   'assets.input.secret.bunny': 'Bunny Storage menggunakan password storage zone-nya.',
   'assets.input.secret.keyPair': 'Host ini menggunakan access key ID dan secret access key.',

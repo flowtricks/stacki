@@ -44,11 +44,15 @@ export const messages = {
   'cmsBackend.media.missingInFolder': '{name} n’est plus dans ce dossier. Actualisez et réessayez.',
   'cmsBackend.media.nameExists': 'Un élément porte déjà ce nom.',
   'cmsBackend.media.nestedTooDeep': 'Ce dossier est trop imbriqué pour être modifié ici.',
+  'cmsBackend.media.notVideoLibrary': '{label} n’est pas une bibliothèque Bunny Stream et ne peut donc pas recevoir de vidéo.',
   'cmsBackend.media.status.limited': 'L’hôte limite les requêtes. Réessayez dans un instant.{detail}',
   'cmsBackend.media.status.notFound': 'L’hôte n’a ni ce bucket, ni cette zone, ni ce fichier.{detail}',
   'cmsBackend.media.status.refused': 'L’hôte a refusé la requête ({status}).{detail}',
   'cmsBackend.media.status.refusedKeys': 'L’hôte a refusé les clés. Vérifiez-les, ainsi que leur droit de lire et d’écrire dans ce bucket.{detail}', // review
   'cmsBackend.media.status.server': 'L’hôte a rencontré un problème ({status}). Réessayez dans un instant.{detail}',
+  'cmsBackend.media.streamUnreadable': 'Bunny Stream a envoyé une réponse illisible.',
+  'cmsBackend.media.streamUnsupported':
+    'Une bibliothèque Bunny Stream range ses vidéos par ID : les dossiers, le renommage et l’ordre se gèrent dans le tableau de bord de Bunny.',
   'cmsBackend.media.tooManyFiles': 'Ce dossier contient plus de {count} fichiers ; modifiez-le dans le tableau de bord de l’hôte.',
   'cmsBackend.media.tooManyFilesBunny': 'Ce dossier contient plus de {count} fichiers ; modifiez-le dans le tableau de bord de Bunny.',
   'cmsBackend.media.unreachable': 'Impossible de joindre {host} : {reason}',

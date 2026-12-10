@@ -42,6 +42,7 @@ export const messages = {
   'assets.connect.bunny.noZones': '此帳戶尚無任何 Storage Zone。',
   'assets.connect.bunny.open': '開啟我的 Bunny API 金鑰',
   'assets.connect.bunny.publicLabel': 'Pull Zone URL',
+  'assets.connect.cdnHost': 'CDN 主機名稱',
   'assets.connect.checking': '正在檢查連線…',
   'assets.connect.connecting': '正在連線…',
   'assets.connect.edit': '編輯 {label}',
@@ -50,10 +51,14 @@ export const messages = {
   'assets.connect.falkenstein': 'Falkenstein（de，主要）',
   'assets.connect.hint.bunny':
     'Storage Zone 的密碼位於 Storage → 你的 Zone → FTP & API Access。Pull Zone URL 是連接到該 Zone 的 CDN 位址（Pull zones → 你的 Zone → Hostnames）。',
+  'assets.connect.hint.bunnyStream':
+    '在 Bunny 中開啟 Stream → 你的影片庫 → API，複製影片庫 ID、CDN 主機名稱和 API 金鑰。請在 Encoding 中開啟 MP4 fallback，讓影片連結能在所有瀏覽器中播放。',
   'assets.connect.hint.r2':
     '為此儲存貯體建立具有 Object Read & Write 權限的 R2 API 權杖（R2 → Manage API tokens）。公開 URL 是儲存貯體的公開開發 URL 或其自訂網域（R2 → 儲存貯體 → Settings）。',
   'assets.connect.hint.s3': '任何支援 S3 API 的主機：AWS S3、Backblaze B2、DigitalOcean Spaces、Wasabi、MinIO。公開 URL 是儲存貯體檔案的提供位址。',
   'assets.connect.host': '主機',
+  'assets.connect.libraryId': '影片庫 ID',
+  'assets.connect.libraryKey': '影片庫 API 金鑰',
   'assets.connect.looking': '正在尋找…',
   'assets.connect.name': '名稱',
   'assets.connect.publicUrl': '公開 URL',
@@ -150,6 +155,7 @@ export const messages = {
   'assets.input.key.paste': '請貼上{what}。',
   'assets.input.key.printable': '{what}必須是單行的可列印字元。',
   'assets.input.label': '連線名稱為 1–{max} 個字元。',
+  'assets.input.libraryId': '影片庫 ID 是 Bunny 在 Stream → API 中顯示的數字。',
   'assets.input.region': '區域由小寫字母、數字與連字號組成，例如 us-east-1。',
   'assets.input.secret.bunny': 'Bunny Storage 需要 Storage Zone 密碼。',
   'assets.input.secret.keyPair': '此主機需要存取金鑰 ID 與私密存取金鑰。',

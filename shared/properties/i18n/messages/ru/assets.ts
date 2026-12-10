@@ -56,6 +56,7 @@ export const messages = {
   'assets.connect.bunny.noZones': 'В этом аккаунте пока нет зон хранилища.',
   'assets.connect.bunny.open': 'Открыть мой API-ключ Bunny',
   'assets.connect.bunny.publicLabel': 'URL pull-зоны',
+  'assets.connect.cdnHost': 'Имя хоста CDN',
   'assets.connect.checking': 'Проверка подключения…',
   'assets.connect.connecting': 'Подключение…',
   'assets.connect.edit': 'Изменить {label}',
@@ -64,11 +65,15 @@ export const messages = {
   'assets.connect.falkenstein': 'Фалькенштайн (de, основной)',
   'assets.connect.hint.bunny':
     'Пароль зоны хранилища находится в разделе Storage → ваша зона → FTP & API Access. URL pull-зоны — это адрес CDN, подключённый к зоне (Pull zones → ваша зона → Hostnames).',
+  'assets.connect.hint.bunnyStream':
+    'В Bunny откройте Stream → ваша библиотека → API. Скопируйте ID библиотеки, имя хоста CDN и ключ API. Включите MP4 fallback в разделе Encoding, чтобы ссылка на видео воспроизводилась в любом браузере.',
   'assets.connect.hint.r2':
     'Создайте API-токен R2 с правами Object Read & Write для этого бакета (R2 → Manage API tokens). Публичный URL — это публичный URL бакета для разработки или ваш собственный домен (R2 → бакет → Settings).',
   'assets.connect.hint.s3':
     'Подойдёт любой хостинг с API S3: AWS S3, Backblaze B2, DigitalOcean Spaces, Wasabi, MinIO. Публичный URL — это адрес, по которому отдаются файлы бакета.',
   'assets.connect.host': 'Хост',
+  'assets.connect.libraryId': 'ID библиотеки',
+  'assets.connect.libraryKey': 'Ключ API библиотеки',
   'assets.connect.looking': 'Поиск…',
   'assets.connect.name': 'Название',
   'assets.connect.publicUrl': 'Публичный URL',
@@ -167,6 +172,7 @@ export const messages = {
   'assets.input.key.paste': 'Вставьте: {what}.',
   'assets.input.key.printable': '{what}: печатные символы в одной строке.',
   'assets.input.label': 'Название подключения содержит от 1 до {max} символов.',
+  'assets.input.libraryId': 'ID библиотеки — это число, которое Bunny показывает в Stream → API.',
   'assets.input.region': 'Регион состоит из строчных букв, цифр и дефисов, например us-east-1.',
   'assets.input.secret.bunny': 'Для Bunny Storage нужен пароль зоны хранилища.',
   'assets.input.secret.keyPair': 'Для этого хоста нужны ID ключа доступа и секретный ключ доступа.',

@@ -1,5 +1,6 @@
 // The shape every media host is driven through. A host adapter (bucketStore.ts for
-// R2 and S3-compatible hosts, bunnyStore.ts for Bunny Storage) does only what
+// R2 and S3-compatible hosts, bunnyStore.ts for Bunny Storage, bunnyStreamStore.ts
+// for a Bunny Stream video library) does only what
 // the host's own API does — list a folder, read, write, copy and delete an
 // object — and mediaService.ts builds the panel's operations (rename, order,
 // unique upload names) on top, once for every host. A new host is one more
@@ -9,6 +10,7 @@ import { assert } from '../../../shared/core/assert';
 import type { MediaConnection, MediaSecret } from '../../../shared/properties/mediaHosting';
 import type { MediaFetch } from './mediaHttp';
 import { bunnyStore } from './bunnyStore';
+import { bunnyStreamStore } from './bunnyStreamStore';
 import { bucketStore } from './bucketStore';
 
 /** Objects a folder rename or delete moves one by one; a bigger tree is the host dashboard's job. */
@@ -78,6 +80,9 @@ export function storeFor(connection: MediaConnection, secret: MediaSecret, optio
     case 'bunny':
       assert(secret.kind === 'accessKey', 'Bunny Storage takes its zone password');
       return bunnyStore(connection, secret.accessKey, options.fetch);
+    case 'bunnyStream':
+      assert(secret.kind === 'accessKey', 'Bunny Stream takes its library API key');
+      return bunnyStreamStore(connection, secret.accessKey, options.fetch);
     default: {
       const exhaustive: never = connection;
       return exhaustive;

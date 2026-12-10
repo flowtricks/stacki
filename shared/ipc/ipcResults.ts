@@ -54,6 +54,7 @@ import type { AppFolderBroken } from '../properties/appFolders';
 import type { MarketplaceIndex } from '../properties/appMarketplace';
 import type { AppRepositoryPlaceReply } from '../properties/appPlace';
 import type { MediaConnectionList, MediaListing, MediaResult, MediaSaveResult } from '../properties/mediaHosting';
+import type { VideoUploadTicket } from '../properties/videoUpload';
 import type { DataSample, PageTemplatePlan } from '../properties/pageTemplate';
 import type { EmDashProject } from '../properties/emdash';
 import type { EmDashInstallPlan, EmDashInstallResult } from '../properties/emdashInstall';
@@ -708,6 +709,7 @@ export interface IpcResults extends AiResults, AgentResults, FileExplorerResults
   readonly 'mediaHosting:discover': MediaResult<MediaAccountChoices>;
   readonly 'mediaHosting:connectAccount': MediaSaveResult;
   readonly 'mediaHosting:list': MediaResult<MediaListing>;
+  readonly 'mediaHosting:videoUpload': MediaResult<VideoUploadTicket>;
   readonly 'mediaHosting:pickUpload': MediaResult<MediaListing | undefined>;
   readonly 'mediaHosting:upload': MediaResult<MediaListing>;
   readonly 'mediaHosting:createFolder': MediaResult<MediaListing>;

@@ -48,6 +48,7 @@ export const messages = {
   'assets.connect.bunny.noZones': 'Esta cuenta aún no tiene zonas de almacenamiento.',
   'assets.connect.bunny.open': 'Abrir mi clave de API de Bunny',
   'assets.connect.bunny.publicLabel': 'URL de la pull zone',
+  'assets.connect.cdnHost': 'Nombre de host de la CDN',
   'assets.connect.checking': 'Comprobando la conexión…',
   'assets.connect.connecting': 'Conectando…',
   'assets.connect.edit': 'Editar {label}',
@@ -56,11 +57,15 @@ export const messages = {
   'assets.connect.falkenstein': 'Falkenstein (de, principal)',
   'assets.connect.hint.bunny':
     'La contraseña de la zona de almacenamiento está en Storage → tu zona → FTP & API Access. La URL de la pull zone es la dirección de CDN conectada a la zona (Pull zones → tu zona → Hostnames).', // review
+  'assets.connect.hint.bunnyStream':
+    'En Bunny, abre Stream → tu biblioteca → API. Copia el ID de la biblioteca, el nombre de host de la CDN y la clave de API. Activa MP4 fallback en Encoding para que el enlace de un vídeo se reproduzca en cualquier navegador.',
   'assets.connect.hint.r2':
     'Crea un token de API de R2 con Object Read & Write para este bucket (R2 → Manage API tokens). La URL pública es la URL pública de desarrollo del bucket o su dominio personalizado (R2 → bucket → Settings).', // review
   'assets.connect.hint.s3':
     'Cualquier host que hable la API de S3: AWS S3, Backblaze B2, DigitalOcean Spaces, Wasabi, MinIO. La URL pública es desde donde se sirven los archivos del bucket.', // review
   'assets.connect.host': 'Host', // same
+  'assets.connect.libraryId': 'ID de la biblioteca',
+  'assets.connect.libraryKey': 'Clave de API de la biblioteca',
   'assets.connect.looking': 'Buscando…',
   'assets.connect.name': 'Nombre',
   'assets.connect.publicUrl': 'URL pública',
@@ -159,6 +164,7 @@ export const messages = {
   'assets.input.key.paste': '{what}: campo obligatorio.',
   'assets.input.key.printable': '{what}: solo caracteres imprimibles en una línea.', // review
   'assets.input.label': 'El nombre de una conexión tiene de 1 a {max} caracteres.',
+  'assets.input.libraryId': 'El ID de una biblioteca es el número que Bunny muestra en Stream → API.',
   'assets.input.region': 'Una región son minúsculas, dígitos y guiones, p. ej. us-east-1.',
   'assets.input.secret.bunny': 'Bunny Storage usa la contraseña de su zona de almacenamiento.',
   'assets.input.secret.keyPair': 'Este host usa un ID de clave de acceso y una clave de acceso secreta.',

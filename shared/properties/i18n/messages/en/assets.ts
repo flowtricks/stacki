@@ -47,6 +47,7 @@ export const messages = {
   'assets.connect.bunny.noZones': 'This account has no storage zones yet.',
   'assets.connect.bunny.open': 'Open my Bunny API key',
   'assets.connect.bunny.publicLabel': 'Pull zone URL',
+  'assets.connect.cdnHost': 'CDN hostname',
   'assets.connect.checking': 'Checking the connection…',
   'assets.connect.connecting': 'Connecting…',
   'assets.connect.edit': 'Edit {label}',
@@ -55,11 +56,15 @@ export const messages = {
   'assets.connect.falkenstein': 'Falkenstein (de, primary)',
   'assets.connect.hint.bunny':
     'The storage zone’s password is under Storage → your zone → FTP & API Access. The pull zone URL is the CDN address connected to the zone (Pull zones → your zone → Hostnames).',
+  'assets.connect.hint.bunnyStream':
+    'In Bunny, open Stream → your library → API. Copy the library ID, the CDN hostname and the API key. Turn on MP4 fallback under Encoding, so a video’s link plays in every browser.',
   'assets.connect.hint.r2':
     'Create an R2 API token with Object Read & Write for this bucket (R2 → Manage API tokens). The public URL is the bucket’s public development URL or its custom domain (R2 → bucket → Settings).',
   'assets.connect.hint.s3':
     'Any host that speaks the S3 API: AWS S3, Backblaze B2, DigitalOcean Spaces, Wasabi, MinIO. The public URL is where the bucket’s files are served from.',
   'assets.connect.host': 'Host',
+  'assets.connect.libraryId': 'Library ID',
+  'assets.connect.libraryKey': 'Library API key',
   'assets.connect.looking': 'Looking…',
   'assets.connect.name': 'Name',
   'assets.connect.publicUrl': 'Public URL',
@@ -158,6 +163,7 @@ export const messages = {
   'assets.input.key.paste': 'Paste the {what}.',
   'assets.input.key.printable': 'The {what} is printable characters on one line.',
   'assets.input.label': 'A connection name is 1–{max} characters.',
+  'assets.input.libraryId': 'A library ID is the number Bunny shows under Stream → API.',
   'assets.input.region': 'A region is lower-case letters, digits and hyphens, e.g. us-east-1.',
   'assets.input.secret.bunny': 'Bunny Storage takes its storage zone password.',
   'assets.input.secret.keyPair': 'This host takes an access key ID and a secret access key.',

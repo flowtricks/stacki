@@ -48,6 +48,7 @@ export const messages = {
   'assets.connect.bunny.noZones': 'Bu hesapta henüz depolama bölgesi yok.',
   'assets.connect.bunny.open': 'Bunny API anahtarımı aç',
   'assets.connect.bunny.publicLabel': 'Pull zone URL’si',
+  'assets.connect.cdnHost': 'CDN ana bilgisayar adı',
   'assets.connect.checking': 'Bağlantı denetleniyor…',
   'assets.connect.connecting': 'Bağlanılıyor…',
   'assets.connect.edit': '{label} düzenle',
@@ -56,11 +57,15 @@ export const messages = {
   'assets.connect.falkenstein': 'Falkenstein (de, birincil)',
   'assets.connect.hint.bunny':
     'Depolama bölgesinin parolası Storage → bölgeniz → FTP & API Access altındadır. Pull zone URL’si, bölgeye bağlı CDN adresidir (Pull zones → bölgeniz → Hostnames).',
+  'assets.connect.hint.bunnyStream':
+    'Bunny’de Stream → kitaplığınız → API’yi açın. Kitaplık kimliğini, CDN ana bilgisayar adını ve API anahtarını kopyalayın. Bir videonun bağlantısının her tarayıcıda oynaması için Encoding altında MP4 fallback’i açın.',
   'assets.connect.hint.r2':
     'Bu bucket için Object Read & Write yetkisiyle bir R2 API belirteci oluşturun (R2 → Manage API tokens). Herkese açık URL, bucket’ın herkese açık geliştirme URL’si veya özel alan adıdır (R2 → bucket → Settings).',
   'assets.connect.hint.s3':
     'S3 API’sini destekleyen herhangi bir sağlayıcı: AWS S3, Backblaze B2, DigitalOcean Spaces, Wasabi, MinIO. Herkese açık URL, bucket dosyalarının sunulduğu adrestir.',
   'assets.connect.host': 'Sağlayıcı',
+  'assets.connect.libraryId': 'Kitaplık kimliği',
+  'assets.connect.libraryKey': 'Kitaplık API anahtarı',
   'assets.connect.looking': 'Aranıyor…',
   'assets.connect.name': 'Ad',
   'assets.connect.publicUrl': 'Herkese açık URL',
@@ -159,6 +164,7 @@ export const messages = {
   'assets.input.key.paste': '{what} yapıştırın.',
   'assets.input.key.printable': '{what} tek satırda yazdırılabilir karakterlerden oluşmalıdır.',
   'assets.input.label': 'Bağlantı adı 1–{max} karakterden oluşur.',
+  'assets.input.libraryId': 'Kitaplık kimliği, Bunny’nin Stream → API altında gösterdiği sayıdır.',
   'assets.input.region': 'Bölge, küçük harf, rakam ve tirelerden oluşur, örn. us-east-1.',
   'assets.input.secret.bunny': 'Bunny Storage, depolama bölgesi parolasını kullanır.',
   'assets.input.secret.keyPair': 'Bu sağlayıcı bir erişim anahtarı kimliği ve bir gizli erişim anahtarı ister.',

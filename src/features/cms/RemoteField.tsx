@@ -51,6 +51,7 @@ import { typeIcons } from './SanityTypeIcon';
 import { FieldChecksContext } from './remoteCmsShared';
 import { NoticeToast } from '../../ui/NoticeToast';
 import { FieldMarksContext, RequiredRevealContext, type FieldMarks, type RequiredReveal } from '../../ui/fieldIssue';
+import { RemoteVideoField } from './RemoteVideoField';
 
 export function RemoteField(props: {
   readonly field: RemoteSchemaField;
@@ -95,6 +96,10 @@ export function RemoteField(props: {
         {isLocked(field, value) ? (
           <CmsFieldFrame name={name} help={lockedHelp(field, translate)} icon={<Icon size={12} />} set={!isEmptyValue(value)}>
             <LockedValue type={field.type} value={value} context={props.context} />
+          </CmsFieldFrame>
+        ) : field.type.kind === 'string' && field.type.video !== undefined ? (
+          <CmsFieldFrame name={name} help={help} icon={<Icon size={12} />} set={!isEmptyValue(value)}>
+            <RemoteVideoField video={field.type.video} value={value} context={props.context} onChange={props.onChange} />
           </CmsFieldFrame>
         ) : isImagePath(field.type) ? (
           <CmsFieldFrame name={name} help={help} icon={<Icon size={12} />} set={!isEmptyValue(value)}>

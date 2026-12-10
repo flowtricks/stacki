@@ -42,6 +42,7 @@ export const messages = {
   'assets.connect.bunny.noZones': '此账户还没有存储区域。',
   'assets.connect.bunny.open': '打开我的 Bunny API 密钥',
   'assets.connect.bunny.publicLabel': 'Pull Zone URL',
+  'assets.connect.cdnHost': 'CDN 主机名',
   'assets.connect.checking': '正在检查连接…',
   'assets.connect.connecting': '正在连接…',
   'assets.connect.edit': '编辑 {label}',
@@ -50,10 +51,14 @@ export const messages = {
   'assets.connect.falkenstein': 'Falkenstein（de，主区域）',
   'assets.connect.hint.bunny':
     '存储区域密码位于 Storage → 你的区域 → FTP & API Access。Pull Zone URL 是连接到该区域的 CDN 地址（Pull zones → 你的区域 → Hostnames）。',
+  'assets.connect.hint.bunnyStream':
+    '在 Bunny 中打开 Stream → 你的视频库 → API，复制视频库 ID、CDN 主机名和 API 密钥。请在 Encoding 中开启 MP4 fallback，使视频链接能在所有浏览器中播放。',
   'assets.connect.hint.r2':
     '为此存储桶创建具有 Object Read & Write 权限的 R2 API 令牌（R2 → Manage API tokens）。公开 URL 是存储桶的公开开发 URL 或其自定义域名（R2 → bucket → Settings）。',
   'assets.connect.hint.s3': '任何支持 S3 API 的托管服务：AWS S3、Backblaze B2、DigitalOcean Spaces、Wasabi、MinIO。公开 URL 是存储桶文件的访问地址。',
   'assets.connect.host': '托管服务',
+  'assets.connect.libraryId': '视频库 ID',
+  'assets.connect.libraryKey': '视频库 API 密钥',
   'assets.connect.looking': '正在查找…',
   'assets.connect.name': '名称',
   'assets.connect.publicUrl': '公开 URL',
@@ -150,6 +155,7 @@ export const messages = {
   'assets.input.key.paste': '请粘贴{what}。',
   'assets.input.key.printable': '{what}必须是单行可打印字符。',
   'assets.input.label': '连接名称为 1–{max} 个字符。',
+  'assets.input.libraryId': '视频库 ID 是 Bunny 在 Stream → API 中显示的数字。',
   'assets.input.region': '区域由小写字母、数字和连字符组成，例如 us-east-1。',
   'assets.input.secret.bunny': 'Bunny Storage 需要其存储区域密码。',
   'assets.input.secret.keyPair': '此托管服务需要 Access Key ID 和 Secret Access Key。',

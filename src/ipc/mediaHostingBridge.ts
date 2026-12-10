@@ -18,6 +18,7 @@ import {
   type MediaSaveResult,
 } from '../../shared/properties/mediaHosting';
 import { described } from '../../shared/properties/i18n/messageRef';
+import { parseVideoUploadTicket, type VideoUploadTicket } from '../../shared/properties/videoUpload';
 
 /** What this host offers: Desktop connects media hosts; a host without them hides the panel's sources. */
 export interface MediaHostingHost {
@@ -50,6 +51,12 @@ export async function removeMediaConnection(projectPath: string, id: string): Pr
 export async function listHostedMedia(target: HostedFolder): Promise<MediaResult<MediaListing>> {
   const input = parseIpcPayload('mediaHosting:list', target);
   return parseMediaResult(await window.avb.listHostedMedia(input), parseMediaListing);
+}
+
+/** Makes a video in a Bunny Stream library and signs its upload; the caller sends the file to Bunny (src/lib/tusUpload.ts). */
+export async function startVideoUpload(projectPath: string, connectionId: string, title: string): Promise<MediaResult<VideoUploadTicket>> {
+  const input = parseIpcPayload('mediaHosting:videoUpload', { projectPath, connectionId, title });
+  return parseMediaResult(await window.avb.startVideoUpload(input), parseVideoUploadTicket);
 }
 
 /** Asks for files in the system dialog and uploads them; undefined when cancelled. */
