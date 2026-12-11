@@ -660,6 +660,25 @@ export interface VideoUploadTicket {
   readonly publicBaseUrl: string;
 }
 
+/** Whether this is a video's id, which is a path segment of every address made from it. */
+export function isVideoId(input: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(input);
+}
+
+/** The address of one of a video's files on the library's CDN host. */
+export function bunnyStreamFileURL(publicBaseUrl: string, videoId: string, file: string): string {
+  assert(isVideoId(videoId), 'A video file address is made from a video id');
+  assert(/^[a-z0-9_.]+$/.test(file), 'A video file is one plain path segment');
+  return `${publicBaseUrl}/${videoId}/${file}`;
+}
+
+/** The title a video is created with: the file's name without its extension. */
+export function videoTitleOf(name: string): string {
+  const dot = name.lastIndexOf('.');
+  const title = (dot > 0 ? name.slice(0, dot) : name).trim();
+  return title === '' ? 'Video' : title;
+}
+
 /** The headers Bunny's TUS endpoint authorizes an upload with. */
 export function ticketHeaders(ticket: VideoUploadTicket): Readonly<Record<string, string>> {
   return {
@@ -675,14 +694,10 @@ export function parseVideoUploadTicket(input: unknown): VideoUploadTicket {
   if (value['endpoint'] !== BUNNY_TUS_ENDPOINT) {
     throw new Error('Invalid video upload endpoint.');
   }
-  const libraryId = text(value['libraryId']);
   const videoId = text(value['videoId']);
   const signature = text(value['signature']);
   const expires = value['expires'];
-  if (!/^[1-9][0-9]{0,11}$/.test(libraryId)) {
-    throw new Error('Invalid video library.');
-  }
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(videoId)) {
+  if (!isVideoId(videoId)) {
     throw new Error('Invalid video id.');
   }
   if (!/^[0-9a-f]{64}$/.test(signature)) {
@@ -692,7 +707,14 @@ export function parseVideoUploadTicket(input: unknown): VideoUploadTicket {
     throw new Error('Invalid upload expiry.');
   }
   assert(signature.length === VIDEO_UPLOAD_LIMITS.signatureChars, 'A signature is one SHA-256');
-  return { endpoint: BUNNY_TUS_ENDPOINT, libraryId, videoId, expires, signature, publicBaseUrl: parseMediaURL(value['publicBaseUrl'], 'CDN host') };
+  return {
+    endpoint: BUNNY_TUS_ENDPOINT,
+    libraryId: parseLibraryId(value['libraryId']),
+    videoId,
+    expires,
+    signature,
+    publicBaseUrl: parseMediaURL(value['publicBaseUrl'], 'CDN host'),
+  };
 }
 
 /** The title a new video is made with, as the field sends it. */

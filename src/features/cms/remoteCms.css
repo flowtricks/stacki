@@ -1544,9 +1544,8 @@
   object-fit: contain;
 }
 .remote-cms-tile.is-empty.is-dropping {
-  background: var(--bg-hover);
+  background: color-mix(in srgb, var(--accent) 22%, var(--bg-input));
   color: var(--text);
-  outline: 1px dashed var(--accent);
 }
 .remote-cms-video-progress {
   display: grid;

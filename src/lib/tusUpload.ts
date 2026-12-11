@@ -3,7 +3,8 @@
 // upload, then PATCH requests send the file in pieces, each starting where the
 // server says the last one ended. A piece that fails is retried after asking
 // the server (HEAD) how much it already has, so a dropped connection costs one
-// piece, not the whole film. Nothing here holds the file in memory: each piece
+// piece, not the whole film. A cancel stops it at once, even between retries.
+// Nothing here holds the file in memory: each piece
 // is a slice of the File, read by the browser as it is sent.
 //
 // The transport is injected: the browser's is XMLHttpRequest, which reports
@@ -44,7 +45,7 @@ export interface TusUpload {
   readonly signal: AbortSignal;
   readonly onProgress: (sentBytes: number, totalBytes: number) => void;
   readonly transport?: TusTransport;
-  readonly wait?: (ms: number) => Promise<void>;
+  readonly wait?: (ms: number, signal: AbortSignal) => Promise<void>;
   readonly chunkBytes?: number;
 }
 
@@ -60,87 +61,93 @@ export class TusError extends Error {
 /** Sends the whole file; resolves when the server holds every byte, rejects when it refuses or the signal aborts. */
 export async function tusUpload(upload: TusUpload): Promise<void> {
   const transport = upload.transport ?? xhrTransport;
-  const wait = upload.wait ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+  const wait = upload.wait ?? pause;
   const chunkBytes = upload.chunkBytes ?? TUS_LIMITS.chunkBytes;
   const total = upload.file.size;
   assert(chunkBytes > 0, 'A piece has bytes');
   const base = { ...upload.headers, 'Tus-Resumable': '1.0.0' };
-  const send = (request: TusRequest, onSent: (bytes: number) => void = () => undefined) => transport(request, { signal: upload.signal, onSent });
-  const created = await withRetries(upload, wait, () =>
-    send({ method: 'POST', url: upload.endpoint, headers: { ...base, 'Upload-Length': String(total), 'Upload-Metadata': encodeMetadata(upload.metadata) } }),
-  );
-  expectStatus(created, [201], 'create');
-  const location = created.header('Location');
-  if (location === undefined || location === '') {
-    throw new TusError('The upload server did not say where to send the file.', created.status);
-  }
-  const address = new URL(location, upload.endpoint).toString();
+  // A signal that has already aborted fires no event, so each request asks it first.
+  const send = async (request: TusRequest, onSent: (bytes: number) => void = () => undefined) => {
+    upload.signal.throwIfAborted();
+    return transport(request, { signal: upload.signal, onSent });
+  };
+  // Pauses before another attempt, or rethrows: a cancel, a refusal (4xx) and too many failures in a row are final.
+  const backOff = async (error: unknown, failures: number) => {
+    if (upload.signal.aborted || failures >= TUS_LIMITS.retriesMax || !retryable(error)) {
+      throw error;
+    }
+    await wait(TUS_LIMITS.retryDelaysMs[failures] ?? TUS_LIMITS.retryDelaysMs[0], upload.signal);
+    upload.signal.throwIfAborted();
+  };
+  const create = async (): Promise<string> => {
+    const headers = { ...base, 'Upload-Length': String(total), 'Upload-Metadata': encodeMetadata(upload.metadata) };
+    for (let failures = 0; failures <= TUS_LIMITS.retriesMax; failures++) {
+      try {
+        const created = await send({ method: 'POST', url: upload.endpoint, headers });
+        expectStatus(created, [201], 'create');
+        const location = created.header('Location');
+        if (location === undefined || location === '') {
+          throw new TusError('The upload server did not say where to send the file.', created.status);
+        }
+        return new URL(location, upload.endpoint).toString();
+      } catch (error: unknown) {
+        // Throws on the last attempt.
+        await backOff(error, failures);
+      }
+    }
+    throw new TusError('The upload failed after every retry.', 0);
+  };
+  const address = await create();
+  // How much the server holds, asked after a failure; undefined when that question fails too.
+  const held = async (): Promise<number | undefined> => {
+    try {
+      const head = await send({ method: 'HEAD', url: address, headers: base });
+      expectStatus(head, [200, 204], 'resume');
+      return serverOffset(head, total);
+    } catch (error: unknown) {
+      if (upload.signal.aborted || !retryable(error)) {
+        throw error;
+      }
+      return undefined;
+    }
+  };
   let offset = 0;
+  let failures = 0;
   upload.onProgress(0, total);
-  // Each pass sends one piece from the server's offset; the offset only grows, so the loop ends.
-  for (let pieces = 0; offset < total; pieces++) {
-    assert(pieces <= Math.ceil(total / chunkBytes) * (TUS_LIMITS.retriesMax + 1), 'An upload sends a bounded number of pieces');
+  // Every pass moves the offset forward or counts a failure, and failures in a row are bounded, so the loop ends.
+  while (offset < total) {
     const start = offset;
-    const piece = upload.file.slice(start, Math.min(total, start + chunkBytes));
-    offset = await withRetries(
-      upload,
-      wait,
-      async () => {
-        const sent = await send(
-          {
-            method: 'PATCH',
-            url: address,
-            headers: { ...base, 'Upload-Offset': String(start), 'Content-Type': 'application/offset+octet-stream' },
-            body: piece,
-          },
-          (bytes) => upload.onProgress(Math.min(total, start + bytes), total),
-        );
-        expectStatus(sent, [204], 'send');
-        return serverOffset(sent);
-      },
-      // After a failure, the server's own count says where the next piece starts.
-      async () => {
-        const head = await send({ method: 'HEAD', url: address, headers: base });
-        expectStatus(head, [200, 204], 'resume');
-        return serverOffset(head);
-      },
-    );
-    if (offset <= start && offset < total) {
-      throw new TusError('The upload server took none of the file.', 0);
+    try {
+      const headers = { ...base, 'Upload-Offset': String(start), 'Content-Type': 'application/offset+octet-stream' };
+      const body = upload.file.slice(start, Math.min(total, start + chunkBytes));
+      const sent = await send({ method: 'PATCH', url: address, headers, body }, (bytes) => upload.onProgress(Math.min(total, start + bytes), total));
+      expectStatus(sent, [204], 'send');
+      offset = serverOffset(sent, total);
+      if (offset <= start) {
+        throw new TusError('The upload server took none of the file.', 0);
+      }
+      failures = 0;
+    } catch (error: unknown) {
+      await backOff(error, failures);
+      // The server's own count says where the next piece starts; it may have taken part of this one, or none.
+      offset = (await held()) ?? start;
+      failures = offset > start ? 0 : failures + 1;
     }
     upload.onProgress(offset, total);
   }
   assert(offset === total, 'An upload ends with every byte sent');
 }
 
-// Runs a step, retrying it after a pause when the network or the server failed; a refusal (4xx) is final.
-async function withRetries<T>(
-  upload: Pick<TusUpload, 'signal'>,
-  wait: (ms: number) => Promise<void>,
-  step: () => Promise<T>,
-  recover?: () => Promise<T>,
-): Promise<T> {
-  for (let attempt = 0; attempt <= TUS_LIMITS.retriesMax; attempt++) {
-    try {
-      return await step();
-    } catch (error: unknown) {
-      if (upload.signal.aborted || attempt === TUS_LIMITS.retriesMax || !retryable(error)) {
-        throw error;
-      }
-    }
-    await wait(TUS_LIMITS.retryDelaysMs[attempt] ?? TUS_LIMITS.retryDelaysMs[TUS_LIMITS.retryDelaysMs.length - 1] ?? 1000);
-    if (recover !== undefined) {
-      try {
-        return await recover();
-      } catch (error: unknown) {
-        if (upload.signal.aborted || !retryable(error)) {
-          throw error;
-        }
-      }
-    }
-  }
-  // The last attempt either answers or throws, so the loop never runs out.
-  throw new TusError('The upload failed after every retry.', 0);
+function pause(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise<void>((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', done);
+      resolve();
+    };
+    const timer = setTimeout(done, ms);
+    signal.addEventListener('abort', done, { once: true });
+  });
 }
 
 function retryable(error: unknown): boolean {
@@ -156,9 +163,9 @@ function expectStatus(response: TusResponse, wanted: readonly number[], step: 'c
   }
 }
 
-function serverOffset(response: TusResponse): number {
-  const value = Number(response.header('Upload-Offset'));
-  if (!Number.isSafeInteger(value) || value < 0) {
+function serverOffset(response: TusResponse, total: number): number {
+  const value = Number(response.header('Upload-Offset') ?? Number.NaN);
+  if (!Number.isSafeInteger(value) || value < 0 || value > total) {
     throw new TusError('The upload server did not say how much of the file it has.', response.status);
   }
   return value;

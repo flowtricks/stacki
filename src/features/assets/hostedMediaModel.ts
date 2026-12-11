@@ -216,7 +216,7 @@ export function fieldsOf(connection: MediaConnection): ConnectFields {
 }
 
 /** An address typed without its scheme is the https one; anything else is left for the parser to judge. */
-export function withScheme(typed: string): string {
+function withScheme(typed: string): string {
   const trimmed = typed.trim();
   return trimmed === '' || /^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
 }

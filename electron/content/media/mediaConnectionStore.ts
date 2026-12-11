@@ -123,13 +123,16 @@ export class MediaConnectionStore {
   }
 }
 
-// One connection per bucket (R2, S3) or storage zone (Bunny).
+// One connection per bucket (R2, S3), storage zone (Bunny) or video library (Bunny Stream).
 function sameTarget(left: MediaConnection, right: MediaConnection): boolean {
   if (left.kind === 'r2' && right.kind === 'r2') {
     return left.accountId === right.accountId && left.bucket === right.bucket;
   }
   if (left.kind === 'bunny' && right.kind === 'bunny') {
     return left.storageZone === right.storageZone;
+  }
+  if (left.kind === 'bunnyStream' && right.kind === 'bunnyStream') {
+    return left.libraryId === right.libraryId;
   }
   if (left.kind === 's3' && right.kind === 's3') {
     return left.endpoint === right.endpoint && left.bucket === right.bucket;

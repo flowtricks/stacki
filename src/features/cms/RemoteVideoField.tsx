@@ -9,14 +9,14 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { assert } from '../../../shared/core/assert';
-import type { MediaConnection } from '../../../shared/properties/mediaHosting';
-import { ticketHeaders } from '../../../shared/properties/mediaHosting';
+import { bunnyStreamFileURL, ticketHeaders, videoTitleOf, type MediaConnection } from '../../../shared/properties/mediaHosting';
 import { listMediaConnections, startVideoUpload } from '../../ipc/mediaHostingBridge';
 import { useTranslate, useTranslateDescribed } from '../../lib/i18n/useTranslate';
 import { tusUpload } from '../../lib/tusUpload';
 import Dropdown from '../../ui/Dropdown';
 import { ErrorToast } from '../../ui/ErrorToast';
 import { CloseIcon, TrashIcon, UploadIcon } from '../../ui/Icons';
+import { NoticeToast } from '../../ui/NoticeToast';
 import type { RemoteValue, RemoteVideo } from '../../../shared/properties/cmsRemoteSchema';
 import type { RemoteEditContext } from './RemoteValueEditor';
 
@@ -39,6 +39,7 @@ export function RemoteVideoField(props: {
   const translateDescribed = useTranslateDescribed();
   const link = typeof props.value === 'string' ? props.value : '';
   const libraries = useVideoLibraries(props.context.projectPath);
+  const connectHint = libraries?.length === 0 ? translate('cmsRemote.video.connectFirst') : undefined;
   const [chosen, setChosen] = useState<string | undefined>(undefined);
   const library = libraries?.find((candidate) => candidate.id === chosen) ?? libraries?.[0];
   const [upload, setUpload] = useState<Upload>(IDLE);
@@ -49,6 +50,12 @@ export function RemoteVideoField(props: {
   const input = useRef<HTMLInputElement>(null);
   // A fresh chooser after each pick, so choosing the same file again is a new upload.
   const [chooser, setChooser] = useState(0);
+  // An upload outlives the render it started in, and a group's `onChange` holds the group as it was then: writing
+  // through the newest one keeps what was typed beside the video while it uploaded.
+  const onChange = useRef(props.onChange);
+  useEffect(() => {
+    onChange.current = props.onChange;
+  });
   // An upload stops with its field: the entry it would write into is no longer open.
   useEffect(() => () => abort.current?.abort(), []);
   const busy = upload.kind !== 'idle';
@@ -62,26 +69,27 @@ export function RemoteVideoField(props: {
     setError(undefined);
     setEncoding(false);
     setUpload({ kind: 'starting', name: file.name });
-    const ticket = await startVideoUpload(props.context.projectPath, library.id, titleOf(file.name));
-    if (!ticket.ok) {
-      setUpload(IDLE);
-      setError(translateDescribed(ticket));
-      return;
-    }
     try {
+      const title = videoTitleOf(file.name);
+      const ticket = await startVideoUpload(props.context.projectPath, library.id, title);
+      if (!ticket.ok) {
+        setError(translateDescribed(ticket));
+        return;
+      }
       await tusUpload({
         endpoint: ticket.value.endpoint,
         file,
         headers: ticketHeaders(ticket.value),
-        metadata: { filetype: file.type || 'video/mp4', title: titleOf(file.name) },
+        metadata: { filetype: file.type || 'video/mp4', title },
         signal: controller.signal,
         onProgress: (sent, total) => setUpload({ kind: 'sending', name: file.name, sent, total }),
       });
-      props.onChange(`${ticket.value.publicBaseUrl}/${ticket.value.videoId}/${props.video.file}`);
+      onChange.current(bunnyStreamFileURL(ticket.value.publicBaseUrl, ticket.value.videoId, props.video.file));
       setEncoding(true);
-    } catch (reason: unknown) {
+    } catch {
+      // The transport's own words are for a developer; the editor is told in their language. A cancel says nothing.
       if (!controller.signal.aborted) {
-        setError(reason instanceof Error && reason.message !== '' ? reason.message : translate('cmsRemote.video.failed'));
+        setError(translate('cmsRemote.video.failed'));
       }
     } finally {
       abort.current = undefined;
@@ -99,6 +107,7 @@ export function RemoteVideoField(props: {
   return (
     <div className="remote-cms-asset is-video">
       {error && <ErrorToast message={error} />}
+      <NoticeToast message={encoding ? translate('cmsRemote.video.encoding') : undefined} kind="success" />
       <input
         key={chooser}
         ref={input}
@@ -117,7 +126,7 @@ export function RemoteVideoField(props: {
           type="button"
           className={`remote-cms-tile is-empty${dragging ? ' is-dropping' : ''}`}
           disabled={library === undefined}
-          data-tooltip={library === undefined ? translate('cmsRemote.video.connectFirst') : undefined}
+          data-tooltip={connectHint}
           onClick={choose}
           onDragOver={(event) => {
             event.preventDefault();
@@ -139,7 +148,7 @@ export function RemoteVideoField(props: {
           <div className="remote-cms-tile-actions">
             <button
               type="button"
-              data-tooltip={translate('cmsRemote.asset.replace')}
+              data-tooltip={connectHint ?? translate('cmsRemote.asset.replace')}
               aria-label={translate('cmsRemote.asset.replace')}
               disabled={library === undefined}
               onClick={choose}
@@ -161,8 +170,6 @@ export function RemoteVideoField(props: {
           </div>
         </div>
       )}
-      {encoding && <p className="hint-text">{translate('cmsRemote.video.encoding')}</p>}
-      {libraries !== undefined && libraries.length === 0 && <p className="hint-text">{translate('cmsRemote.video.connectFirst')}</p>}
       {libraries !== undefined && libraries.length > 1 && library !== undefined && (
         <Dropdown
           value={library.id}
@@ -228,11 +235,4 @@ function useVideoLibraries(projectPath: string): readonly Library[] | undefined 
     };
   }, [projectPath]);
   return libraries;
-}
-
-/** The video's title in Bunny: the file's name without its extension. */
-function titleOf(name: string): string {
-  const dot = name.lastIndexOf('.');
-  const title = (dot > 0 ? name.slice(0, dot) : name).trim();
-  return title === '' ? 'Video' : title;
 }

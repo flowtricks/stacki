@@ -20,6 +20,9 @@ import {
   MEDIA_ORDER_FILE,
   VIDEO_DEFAULT_FILE,
   VIDEO_UPLOAD_LIMITS,
+  bunnyStreamFileURL,
+  isVideoId,
+  videoTitleOf,
   type MediaConnection,
   type MediaSecret,
   type VideoUploadTicket,
@@ -38,43 +41,21 @@ export const BUNNY_STREAM_LIMITS = {
   itemsPerPage: 1000,
 } as const satisfies Record<string, number>;
 
-const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const VIDEO_FILE = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.mp4$/;
 
 /** A video's id, checked: it is a path segment of every address made from it. */
 export function parseVideoGuid(input: unknown): string {
-  if (typeof input !== 'string' || !GUID.test(input)) {
+  if (typeof input !== 'string' || !isVideoId(input)) {
     throw new MediaHostError(described('cmsBackend.media.streamUnreadable'), 0);
   }
   return input;
-}
-
-/** The address of one of a video's files on the library's CDN host. */
-export function bunnyStreamFileURL(publicBaseUrl: string, guid: string, file: string): string {
-  assert(GUID.test(guid), 'A video file address is made from a video id');
-  assert(/^[a-z0-9_.]+$/.test(file), 'A video file is one plain path segment');
-  return `${publicBaseUrl}/${guid}/${file}`;
-}
-
-/** The title a video is created with: the file's name without its extension, bounded. */
-export function videoTitleOf(name: string): string {
-  const dot = name.lastIndexOf('.');
-  const title = (dot > 0 ? name.slice(0, dot) : name).trim();
-  return title === '' ? 'Video' : title;
 }
 
 export function bunnyStreamStore(connection: Pick<BunnyStreamConnection, 'libraryId' | 'publicBaseUrl'>, accessKey: string, fetcher: MediaFetch): MediaStore {
   assert(accessKey.length > 0, 'Bunny Stream needs its library API key');
   assert(/^[0-9]+$/.test(connection.libraryId), 'A library id is a number');
   const library = `${BUNNY_STREAM_API}/library/${connection.libraryId}/videos`;
-  const request = (method: MediaRequest['method'], url: string, extra: Readonly<Record<string, string>>, body?: Uint8Array): Promise<Response> =>
-    send(fetcher, {
-      method,
-      url,
-      headers: { AccessKey: accessKey, accept: 'application/json', ...extra },
-      body,
-      timeoutMs: body === undefined ? MEDIA_HTTP_LIMITS.requestTimeoutMs : MEDIA_HTTP_LIMITS.transferTimeoutMs,
-    });
+  const request = libraryRequest(accessKey, fetcher);
   // Every store call answers a promise, so a refusal is a rejected one, never a throw the caller does not await.
   const unsupported = (): Promise<never> => Promise.reject(new MediaHostError(described('cmsBackend.media.streamUnsupported'), 0));
   const videos = async (): Promise<readonly StoredFile[]> => {
@@ -110,7 +91,9 @@ export function bunnyStreamStore(connection: Pick<BunnyStreamConnection, 'librar
     read: () => Promise.resolve(undefined),
     async write(key, bytes) {
       assert(bytes.length <= MEDIA_HTTP_LIMITS.fileBytesMax, 'An upload is bounded');
-      if (key === MEDIA_ORDER_FILE || key.includes('/')) {
+      // A write to a video's own name is the panel's Replace. Bunny would make a second video and leave the old one
+      // and its links as they were, so it is refused.
+      if (key === MEDIA_ORDER_FILE || key.includes('/') || VIDEO_FILE.test(key)) {
         return unsupported();
       }
       const guid = await createVideo(request, library, videoTitleOf(key));
@@ -135,6 +118,18 @@ export function bunnyStreamStore(connection: Pick<BunnyStreamConnection, 'librar
 
 type StreamRequest = (method: MediaRequest['method'], url: string, extra: Readonly<Record<string, string>>, body?: Uint8Array) => Promise<Response>;
 
+// One call to the library's API, signed with its key. A call that carries bytes gets the longer timeout.
+function libraryRequest(accessKey: string, fetcher: MediaFetch): StreamRequest {
+  return (method, url, extra, body) =>
+    send(fetcher, {
+      method,
+      url,
+      headers: { AccessKey: accessKey, accept: 'application/json', ...extra },
+      body,
+      timeoutMs: body === undefined ? MEDIA_HTTP_LIMITS.requestTimeoutMs : MEDIA_HTTP_LIMITS.transferTimeoutMs,
+    });
+}
+
 /** Makes an empty video with this title and answers its id; its bytes come after, in one PUT or by TUS. */
 async function createVideo(request: StreamRequest, library: string, title: string): Promise<string> {
   assert(title.length > 0, 'A video has a title');
@@ -153,18 +148,7 @@ export async function videoUploadTicket(
 ): Promise<VideoUploadTicket> {
   assert(accessKey.length > 0, 'An upload is signed with the library API key');
   const library = `${BUNNY_STREAM_API}/library/${connection.libraryId}/videos`;
-  const videoId = await createVideo(
-    (method, url, extra, body) =>
-      send(options.fetch, {
-        method,
-        url,
-        headers: { AccessKey: accessKey, accept: 'application/json', ...extra },
-        body,
-        timeoutMs: MEDIA_HTTP_LIMITS.requestTimeoutMs,
-      }),
-    library,
-    options.title,
-  );
+  const videoId = await createVideo(libraryRequest(accessKey, options.fetch), library, options.title);
   const expires = Math.floor(options.now().getTime() / 1000) + VIDEO_UPLOAD_LIMITS.ticketSeconds;
   return {
     endpoint: BUNNY_TUS_ENDPOINT,

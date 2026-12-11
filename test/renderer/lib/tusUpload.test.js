@@ -97,6 +97,31 @@ test('a piece dropped on the network resumes from what the server holds', async 
   assert.deepEqual(methods, ['POST', 'PATCH@0', 'PATCH@4', 'HEAD', 'PATCH@6']);
 });
 
+test('a piece of which nothing arrived is sent again from the same place', async () => {
+  const server = tusServer();
+  let dropped = false;
+  await upload(server, {
+    transport: async (request, options) => {
+      if (request.method === 'PATCH' && !dropped) {
+        dropped = true;
+        throw new TusError('The connection to the upload server failed.', 0);
+      }
+      return server.transport(request, options);
+    },
+  }).promise;
+  assert.equal(server.stored(), 10);
+});
+
+test('a server error while making the upload is tried again', async () => {
+  const server = tusServer();
+  let creates = 0;
+  await upload(server, {
+    transport: async (request, options) =>
+      request.method === 'POST' && ++creates === 1 ? { status: 503, header: () => undefined } : server.transport(request, options),
+  }).promise;
+  assert.equal(server.stored(), 10);
+});
+
 test('a refusal is final and is not retried', async () => {
   const server = tusServer({ createStatus: 401 });
   await assert.rejects(upload(server).promise, (error) => error instanceof TusError && error.status === 401);
@@ -119,6 +144,25 @@ test('a cancel stops the upload without retrying', async () => {
   });
   await assert.rejects(upload(server, { signal: controller.signal }).promise);
   assert.equal(server.requests.filter((request) => request.method === 'PATCH').length, 1);
+});
+
+test('a cancel before the first request sends nothing', async () => {
+  const controller = new AbortController();
+  controller.abort();
+  const server = tusServer();
+  await assert.rejects(upload(server, { signal: controller.signal }).promise);
+  assert.equal(server.requests.length, 0);
+});
+
+test('a cancel during the pause before a retry sends nothing more', async () => {
+  const controller = new AbortController();
+  const server = tusServer({ failPatch: () => true });
+  const wait = async () => controller.abort();
+  await assert.rejects(upload(server, { signal: controller.signal, wait }).promise);
+  assert.deepEqual(
+    server.requests.map((request) => request.method),
+    ['POST', 'PATCH'],
+  );
 });
 
 test('metadata is base64 of each value’s UTF-8', () => {

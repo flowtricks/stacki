@@ -1,7 +1,7 @@
 // Goal: a Bunny Stream video library works as a media connection and as the
 // target of a video field's upload: the adapter (bunnyStreamStore.ts) lists,
 // uploads, links and deletes videos through Bunny's API, refuses what a library
-// cannot do with a sentence, and the upload ticket (bunnyStreamStore.ts) makes
+// cannot do with a sentence, and the upload ticket (videoUploadTicket) makes
 // the video and signs its TUS upload the way Bunny checks it, without ever
 // handing out the key. A site marks a video field in its schema with
 // `stackiVideo`, and the field's type carries which file its link names.
@@ -11,15 +11,19 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
-import { bunnyStreamFileURL, bunnyStreamStore, parseVideoPage } from '#dist/electron/content/media/bunnyStreamStore.js';
-import { tusSignature, videoUploadTicket, videoUploadTicketFor } from '#dist/electron/content/media/bunnyStreamStore.js';
+import { bunnyStreamStore, parseVideoPage, tusSignature, videoUploadTicket, videoUploadTicketFor } from '#dist/electron/content/media/bunnyStreamStore.js';
 import { storeFor } from '#dist/electron/content/media/mediaStore.js';
 import { mediaService } from '#dist/electron/content/media/mediaService.js';
 import { MediaHostError } from '#dist/electron/content/media/mediaHttp.js';
 import { astroSchemaFields } from '#dist/electron/content/astroRemoteSchema.js';
-import { parseMediaConnectionDraft } from '#dist/shared/properties/mediaHosting.js';
+import {
+  BUNNY_TUS_ENDPOINT,
+  bunnyStreamFileURL,
+  parseMediaConnectionDraft,
+  parseVideoUploadTicket,
+  ticketHeaders,
+} from '#dist/shared/properties/mediaHosting.js';
 import { parseRemoteType } from '#dist/shared/properties/cmsRemoteSchema.js';
-import { BUNNY_TUS_ENDPOINT, parseVideoUploadTicket, ticketHeaders } from '#dist/shared/properties/mediaHosting.js';
 
 interface Sent {
   readonly url: string;
@@ -116,6 +120,18 @@ test('folders, copies, renames and an order are refused with a sentence, and sen
   await assert.rejects(() => store.write('.stacki-order.json', new Uint8Array(1), 'application/json'), refused);
   assert.equal(bunny.sent.length, 0);
   assert.equal(await store.read('.stacki-order.json', 1024), undefined, 'a library keeps no order file');
+});
+
+test('the panel’s Replace is refused: Bunny would make a second video and leave the old one’s links as they were', async () => {
+  const bunny = fakeBunny(() => ({ body: { totalItems: 1, items: [{ guid: FIRST_VIDEO }] } }));
+  const service = mediaService(bunnyStreamStore(LIBRARY, KEY, bunny.fetcher));
+  const name = `${FIRST_VIDEO}.mp4`;
+  await assert.rejects(() => service.replace('', name, { name: 'cut.mp4', bytes: new Uint8Array(1) }), MediaHostError);
+  assert.deepEqual(
+    bunny.sent.map((request) => request.method),
+    ['GET'],
+    'nothing is created',
+  );
 });
 
 test('a listing that is not Bunny’s shape is refused', () => {

@@ -100,6 +100,9 @@ function sameTarget(left: MediaConnection, right: MediaConnection): boolean {
   if (left.kind === 'bunny' && right.kind === 'bunny') {
     return left.storageZone === right.storageZone;
   }
+  if (left.kind === 'bunnyStream' && right.kind === 'bunnyStream') {
+    return left.libraryId === right.libraryId;
+  }
   if (left.kind === 's3' && right.kind === 's3') {
     return left.endpoint === right.endpoint && left.bucket === right.bucket;
   }

@@ -3,7 +3,9 @@
 // from their public URLs (any other file is a tile with its extension), and
 // the same gestures — upload by button or by dropping files, new folder,
 // rename on double-click, delete, and dragging a file to reorder its folder.
-// While a field asks for an asset, a click picks the file's public URL.
+// While a field asks for an asset, a click picks the file's public URL. A
+// video library keeps its videos by id, so it offers no folders, renaming,
+// replacing or reordering.
 // Every call goes through the main process, which holds the keys
 // (src/ipc/mediaHostingBridge.ts).
 import { useGrowingSlice } from '../../ui/growingSlice';
@@ -163,6 +165,8 @@ function useHostedBrowser(props: BrowserProps) {
   };
   const names = state.kind === 'ready' ? state.listing.files.map((file) => file.name) : [];
   return {
+    // A Bunny Stream library names each video by its id and has no folders or order (bunnyStreamStore.ts).
+    fixedNames: connection.kind === 'bunnyStream',
     folder,
     setFolder: (next: string) => {
       setRenaming(undefined);
@@ -222,15 +226,17 @@ function HostedHeader(props: BrowserProps & { readonly browser: Browser }) {
       titleClassName="asset-source-heading"
       actions={
         <>
-          <button
-            className="ghost"
-            data-tooltip={translate('assets.header.newFolder')}
-            aria-label={translate('assets.header.newFolder')}
-            disabled={browser.busy}
-            onClick={() => browser.setNewFolder(true)}
-          >
-            <FolderPlusIcon size={14} />
-          </button>
+          {!browser.fixedNames && (
+            <button
+              className="ghost"
+              data-tooltip={translate('assets.header.newFolder')}
+              aria-label={translate('assets.header.newFolder')}
+              disabled={browser.busy}
+              onClick={() => browser.setNewFolder(true)}
+            >
+              <FolderPlusIcon size={14} />
+            </button>
+          )}
           <button
             className="ghost"
             data-tooltip={translate('assets.hosted.upload')}
@@ -389,7 +395,7 @@ function HostedTile({ file, props, browser }: { readonly file: MediaFile; readon
   return (
     <div
       className={`asset-tile hosted-tile ${pick ? 'pickable' : ''} ${pick?.current === file.url ? 'selected' : ''} ${over ? 'drop-before' : ''}`}
-      draggable={!renaming && pick === undefined}
+      draggable={!renaming && pick === undefined && !browser.fixedNames}
       data-tooltip={
         pick ? translate('assets.tile.use', { path: file.name }) : `${file.name}${file.sizeBytes === undefined ? '' : ` · ${formatBytes(file.sizeBytes)}`}`
       }
@@ -416,7 +422,7 @@ function HostedTile({ file, props, browser }: { readonly file: MediaFile; readon
       {renaming ? (
         <NameInput name={file.name} onCommit={(value) => browser.rename(entry, value)} />
       ) : (
-        <div className="asset-name" onDoubleClick={() => browser.setRenaming(entry)}>
+        <div className="asset-name" onDoubleClick={browser.fixedNames ? undefined : () => browser.setRenaming(entry)}>
           {file.name}
         </div>
       )}
@@ -427,8 +433,12 @@ function HostedTile({ file, props, browser }: { readonly file: MediaFile; readon
           items={[
             { label: translate('assets.tile.copyLink'), icon: <CopyIcon size={13} />, onSelect: () => void copyLink(file.url, translate, props.showToast) },
             { label: translate('assets.hosted.openLink'), icon: <ExternalIcon size={13} />, onSelect: () => void openLink(file.url) },
-            { label: translate('assets.tile.replace'), icon: <UploadIcon size={13} />, onSelect: () => browser.replace(file) },
-            { label: translate('assets.hosted.rename'), icon: <PencilIcon size={13} />, onSelect: () => browser.setRenaming(entry) },
+            ...(browser.fixedNames
+              ? []
+              : [
+                  { label: translate('assets.tile.replace'), icon: <UploadIcon size={13} />, onSelect: () => browser.replace(file) },
+                  { label: translate('assets.hosted.rename'), icon: <PencilIcon size={13} />, onSelect: () => browser.setRenaming(entry) },
+                ]),
             { label: translate('assets.delete.action'), icon: <TrashIcon size={13} />, danger: true, onSelect: () => browser.remove(entry) },
           ]}
         />
