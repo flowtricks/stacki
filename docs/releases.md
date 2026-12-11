@@ -64,6 +64,21 @@ Use an isolated checkout when other tasks are editing the working directory. Mat
 Studio, Studio release manifest, and npm starter versions. Never move an existing release tag to
 include later changes.
 
+## 1.4.32
+
+- Desktop, the Studio source bundle and `create-stacki` are aligned at 1.4.32.
+- **Features**
+  - cms: upload a video field to Bunny Stream, as an image is uploaded
+  - cms: drag entries of a collection ordered by an order field (#149)
+- **Fixes**
+  - cms: allow Bunny's TUS host in Studio, remount the video chooser
+  - remove fixed caps on user content for any-size sites (152)
+  - security: close copy-guard bypass, update vulnerable deps
+  - cms: clean up Bunny Stream video upload (#151)
+  - finish removing user-content caps (152 follow-ups)
+- **Performance**
+  - props: make the variant dropdown preview fast
+
 ## 1.4.31
 
 - Desktop, the Studio source bundle and `create-stacki` are aligned at 1.4.31.
