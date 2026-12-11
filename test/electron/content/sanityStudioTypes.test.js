@@ -15,7 +15,8 @@ const { inferType } = require('#dist/electron/content/sanityFields.js');
 const { parseRemoteType } = require('#dist/shared/properties/cmsRemoteSchema.js');
 
 function project(context, files) {
-  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-studio-types-')));
+  // The native form: Vite names modules by it, and Windows' temporary folder is often a short 8.3 name.
+  const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-studio-types-')));
   context.after(() => fs.rmSync(root, { recursive: true, force: true }));
   fs.symlinkSync(repoPath('node_modules'), path.join(root, 'node_modules'), 'junction');
   for (const [file, text] of Object.entries({ 'package.json': '{"type":"module"}', ...files })) {
