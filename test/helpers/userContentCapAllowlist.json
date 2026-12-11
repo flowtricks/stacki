@@ -116,12 +116,6 @@
     },
     {
       "kind": "pending",
-      "bound": "100_000_000",
-      "files": ["studio/src/features/components/componentUsageServer.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
-    },
-    {
-      "kind": "pending",
       "bound": "1024",
       "files": ["src/features/assets/hostedMediaModel.ts"],
       "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
@@ -142,24 +136,6 @@
       "kind": "pending",
       "bound": "16_000",
       "files": ["studio/src/features/preview/renderEncoding.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
-    },
-    {
-      "kind": "pending",
-      "bound": "16_000_000",
-      "files": ["studio/src/features/preview/variantServer.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
-    },
-    {
-      "kind": "pending",
-      "bound": "1_000_000",
-      "files": ["studio/src/features/project/projectIdentity.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
-    },
-    {
-      "kind": "pending",
-      "bound": "20",
-      "files": ["studio/src/features/preview/numericStyleProtocol.ts"],
       "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
     },
     {
@@ -270,22 +246,10 @@
       "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
     },
     {
-      "kind": "pending",
+      "kind": "outside-world",
       "bound": "45",
       "files": ["shared/properties/safeFetch/ipAddress.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
-    },
-    {
-      "kind": "pending",
-      "bound": "4_000_000",
-      "files": ["studio/src/features/preview/renderPushServer.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
-    },
-    {
-      "kind": "pending",
-      "bound": "50",
-      "files": ["studio/src/features/cms/cmsCommit.ts", "studio/src/features/settings/settingsEdits.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
+      "reason": "Input from outside the project: a fetched web address, its headers and the first bytes of its answer come from a remote server or a pasted link, not from the person's content, so the fetch is bounded (safeFetch)."
     },
     {
       "kind": "pending",
@@ -1541,12 +1505,6 @@
     },
     {
       "kind": "pending",
-      "bound": "COMBINATIONS_MAX",
-      "files": ["src/features/props/visibility.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
-    },
-    {
-      "kind": "pending",
       "bound": "COMMENT_LABEL_LIMITS.descriptionCharsMax",
       "files": ["shared/page/commentLabel.ts"],
       "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
@@ -1555,12 +1513,6 @@
       "kind": "pending",
       "bound": "COMMENT_LABEL_LIMITS.linesMax",
       "files": ["shared/page/commentLabel.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
-    },
-    {
-      "kind": "pending",
-      "bound": "COMMENT_WALK_NODES_MAX",
-      "files": ["studio/src/features/settings/commentEdit.ts"],
       "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
     },
     {
@@ -1907,12 +1859,6 @@
     },
     {
       "kind": "pending",
-      "bound": "ENTRY_PROPS_CHARS_MAX",
-      "files": ["studio/src/features/pages/entryPropsSample.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
-    },
-    {
-      "kind": "pending",
       "bound": "ENTRY_SLUG_LIMITS.charsMax",
       "files": ["shared/properties/entrySlug.ts"],
       "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
@@ -1960,64 +1906,64 @@
       "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
     },
     {
-      "kind": "pending",
+      "kind": "outside-world",
       "bound": "FEED_DISCOVERY_LIMITS.feedsMax",
       "files": ["shared/properties/dataSources/feed/feedDiscovery.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
+      "reason": "A third-party feed (RSS or Atom) is untrusted text from a remote server; the reader bounds what it takes in from that server, never what the person's own project holds."
     },
     {
-      "kind": "pending",
+      "kind": "outside-world",
       "bound": "FEED_DISCOVERY_LIMITS.urlCharsMax",
       "files": ["shared/properties/dataSources/feed/feedDiscovery.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
+      "reason": "A third-party feed (RSS or Atom) is untrusted text from a remote server; the reader bounds what it takes in from that server, never what the person's own project holds."
     },
     {
-      "kind": "pending",
+      "kind": "outside-world",
       "bound": "FEED_LIMITS.bytesMax",
       "files": ["shared/properties/dataSources/feed/feedXml.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
+      "reason": "A third-party feed (RSS or Atom) is untrusted text from a remote server; the reader bounds what it takes in from that server, never what the person's own project holds."
     },
     {
-      "kind": "pending",
+      "kind": "outside-world",
       "bound": "FEED_LIMITS.categoriesMax",
       "files": ["shared/properties/dataSources/feed/feedRead.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
+      "reason": "A third-party feed (RSS or Atom) is untrusted text from a remote server; the reader bounds what it takes in from that server, never what the person's own project holds."
     },
     {
-      "kind": "pending",
+      "kind": "outside-world",
       "bound": "FEED_LIMITS.depthMax",
       "files": ["shared/properties/dataSources/feed/feedXml.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
+      "reason": "A third-party feed (RSS or Atom) is untrusted text from a remote server; the reader bounds what it takes in from that server, never what the person's own project holds."
     },
     {
-      "kind": "pending",
+      "kind": "outside-world",
       "bound": "FEED_LIMITS.itemsMax",
       "files": ["shared/properties/dataSources/feed/feedRead.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
+      "reason": "A third-party feed (RSS or Atom) is untrusted text from a remote server; the reader bounds what it takes in from that server, never what the person's own project holds."
     },
     {
-      "kind": "pending",
+      "kind": "outside-world",
       "bound": "FEED_LIMITS.nameCharsMax",
       "files": ["shared/properties/dataSources/feed/feedXml.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
+      "reason": "A third-party feed (RSS or Atom) is untrusted text from a remote server; the reader bounds what it takes in from that server, never what the person's own project holds."
     },
     {
-      "kind": "pending",
+      "kind": "outside-world",
       "bound": "FEED_LIMITS.textCharsMax",
       "files": ["shared/properties/dataSources/feed/feedXml.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
+      "reason": "A third-party feed (RSS or Atom) is untrusted text from a remote server; the reader bounds what it takes in from that server, never what the person's own project holds."
     },
     {
-      "kind": "pending",
+      "kind": "outside-world",
       "bound": "FEED_LIMITS.urlCharsMax",
       "files": ["shared/properties/dataSources/feed/feedText.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
+      "reason": "A third-party feed (RSS or Atom) is untrusted text from a remote server; the reader bounds what it takes in from that server, never what the person's own project holds."
     },
     {
-      "kind": "pending",
+      "kind": "outside-world",
       "bound": "FEED_LOADER_LIMITS.sourceBytesMax",
       "files": ["shared/properties/dataSources/feed/feedLoaderFile.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
+      "reason": "A third-party feed (RSS or Atom) is untrusted text from a remote server; the reader bounds what it takes in from that server, never what the person's own project holds."
     },
     {
       "kind": "pending",
@@ -2026,40 +1972,40 @@
       "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
     },
     {
-      "kind": "pending",
+      "kind": "outside-world",
       "bound": "FEED_SOURCE_LIMITS.urlCharsMax",
       "files": ["shared/properties/cmsSources/feedSourceContract.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
+      "reason": "A third-party feed address and its items come from a remote server, not the person's content; the contract bounds what is read from that server."
     },
     {
-      "kind": "pending",
+      "kind": "outside-world",
       "bound": "FETCH_HEADER_LIMITS.headersMax",
       "files": ["shared/properties/safeFetch/fetchHeaders.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
+      "reason": "Input from outside the project: a fetched web address, its headers and the first bytes of its answer come from a remote server or a pasted link, not from the person's content, so the fetch is bounded (safeFetch)."
     },
     {
-      "kind": "pending",
+      "kind": "outside-world",
       "bound": "FETCH_HEADER_LIMITS.nameCharsMax",
       "files": ["shared/properties/safeFetch/fetchHeaders.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
+      "reason": "Input from outside the project: a fetched web address, its headers and the first bytes of its answer come from a remote server or a pasted link, not from the person's content, so the fetch is bounded (safeFetch)."
     },
     {
-      "kind": "pending",
+      "kind": "outside-world",
       "bound": "FETCH_HEADER_LIMITS.valueCharsMax",
       "files": ["shared/properties/safeFetch/fetchHeaders.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
+      "reason": "Input from outside the project: a fetched web address, its headers and the first bytes of its answer come from a remote server or a pasted link, not from the person's content, so the fetch is bounded (safeFetch)."
     },
     {
-      "kind": "pending",
+      "kind": "outside-world",
       "bound": "FETCH_TARGET_LIMITS.hostCharsMax",
       "files": ["shared/properties/safeFetch/fetchTarget.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
+      "reason": "Input from outside the project: a fetched web address, its headers and the first bytes of its answer come from a remote server or a pasted link, not from the person's content, so the fetch is bounded (safeFetch)."
     },
     {
-      "kind": "pending",
+      "kind": "outside-world",
       "bound": "FETCH_TARGET_LIMITS.urlCharsMax",
       "files": ["shared/properties/safeFetch/fetchTarget.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
+      "reason": "Input from outside the project: a fetched web address, its headers and the first bytes of its answer come from a remote server or a pasted link, not from the person's content, so the fetch is bounded (safeFetch)."
     },
     {
       "kind": "pending",
@@ -2381,12 +2327,6 @@
     },
     {
       "kind": "pending",
-      "bound": "LOOP_DEPTH_MAX * 4",
-      "files": ["studio/src/features/settings/bindContext.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
-    },
-    {
-      "kind": "pending",
       "bound": "LOOP_MEMORY_LOOPS_MAX",
       "files": ["src/app/state/appLoopEdits.ts"],
       "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
@@ -2650,22 +2590,22 @@
       "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
     },
     {
-      "kind": "pending",
+      "kind": "outside-world",
       "bound": "PACKAGES_LIMITS.nameCharsMax",
       "files": ["shared/properties/packages/packageNames.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
+      "reason": "Package names, searches and version ranges are npm registry formats (names at most 214 characters, semver ranges), data from a third-party service."
     },
     {
-      "kind": "pending",
+      "kind": "outside-world",
       "bound": "PACKAGES_LIMITS.searchCharsMax",
       "files": ["shared/properties/packages/packagesContract.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
+      "reason": "Package names, searches and version ranges are npm registry formats (names at most 214 characters, semver ranges), data from a third-party service."
     },
     {
-      "kind": "pending",
+      "kind": "outside-world",
       "bound": "PACKAGES_LIMITS.searchResultsMax",
       "files": ["shared/properties/packages/packagesContract.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
+      "reason": "Package names, searches and version ranges are npm registry formats (names at most 214 characters, semver ranges), data from a third-party service."
     },
     {
       "kind": "pending",
@@ -3233,12 +3173,6 @@
     },
     {
       "kind": "pending",
-      "bound": "SCAN_BYTES_MAX",
-      "files": ["studio/src/features/cms/cmsSnapshot.ts", "studio/src/features/variables/variableServer.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
-    },
-    {
-      "kind": "pending",
       "bound": "SCAN_SNAPSHOT_ENTRIES_MAX",
       "files": ["src/features/style/embed/scanSnapshotCache.ts"],
       "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
@@ -3322,22 +3256,22 @@
       "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
     },
     {
-      "kind": "pending",
+      "kind": "outside-world",
       "bound": "SEMVER_LIMITS.comparatorsMax",
       "files": ["shared/properties/packages/semver.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
+      "reason": "Package names, searches and version ranges are npm registry formats (names at most 214 characters, semver ranges), data from a third-party service."
     },
     {
-      "kind": "pending",
+      "kind": "outside-world",
       "bound": "SEMVER_LIMITS.partDigitsMax",
       "files": ["shared/properties/packages/semver.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
+      "reason": "Package names, searches and version ranges are npm registry formats (names at most 214 characters, semver ranges), data from a third-party service."
     },
     {
-      "kind": "pending",
+      "kind": "outside-world",
       "bound": "SEMVER_LIMITS.setsMax",
       "files": ["shared/properties/packages/semver.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
+      "reason": "Package names, searches and version ranges are npm registry formats (names at most 214 characters, semver ranges), data from a third-party service."
     },
     {
       "kind": "pending",
@@ -3382,22 +3316,22 @@
       "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
     },
     {
-      "kind": "pending",
+      "kind": "outside-world",
       "bound": "SHEET_LINK_LIMITS.idCharsMax",
       "files": ["shared/properties/cmsSources/sheet/sheetLink.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
+      "reason": "A Google Sheets link and its id are third-party identifiers with their own formats; the parser bounds that text, not the person's rows."
     },
     {
-      "kind": "pending",
+      "kind": "outside-world",
       "bound": "SHEET_LINK_LIMITS.linkCharsMax",
       "files": ["shared/properties/cmsSources/sheet/sheetLink.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
+      "reason": "A Google Sheets link and its id are third-party identifiers with their own formats; the parser bounds that text, not the person's rows."
     },
     {
-      "kind": "pending",
+      "kind": "outside-world",
       "bound": "SHEET_SOURCE_LIMITS.linkCharsMax",
       "files": ["shared/properties/cmsSources/sheet/sheetSourceContract.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
+      "reason": "A Google Sheets link and its id are third-party identifiers with their own formats; the parser bounds that text, not the person's rows."
     },
     {
       "kind": "pending",
@@ -3466,10 +3400,10 @@
       "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
     },
     {
-      "kind": "pending",
+      "kind": "outside-world",
       "bound": "SNIFF_BYTES_MAX",
       "files": ["shared/properties/safeFetch/contentKinds.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
+      "reason": "Input from outside the project: a fetched web address, its headers and the first bytes of its answer come from a remote server or a pasted link, not from the person's content, so the fetch is bounded (safeFetch)."
     },
     {
       "kind": "pending",
@@ -3635,12 +3569,6 @@
     },
     {
       "kind": "pending",
-      "bound": "TEMPLATE_ENTRIES_MAX",
-      "files": ["studio/src/features/pages/templateEntriesServer.ts", "studio/src/features/pages/templateRoutes.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
-    },
-    {
-      "kind": "pending",
       "bound": "TEMPLATE_LIMITS.holesMax",
       "files": ["studio/src/features/bake/componentTemplates.ts"],
       "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
@@ -3689,12 +3617,6 @@
     },
     {
       "kind": "pending",
-      "bound": "TEMPLATE_TEXT_MAX",
-      "files": ["studio/src/features/pages/templateRoutes.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
-    },
-    {
-      "kind": "pending",
       "bound": "TEXT_PIECES_MAX",
       "files": ["src/app/model/textPieces.ts"],
       "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
@@ -3739,12 +3661,6 @@
       "kind": "pending",
       "bound": "TYPE_TEXT_CHARS_MAX",
       "files": ["shared/properties/propModelSchema.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
-    },
-    {
-      "kind": "pending",
-      "bound": "USAGE_BYTES_MAX",
-      "files": ["studio/src/features/components/componentUsageServer.ts"],
       "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
     },
     {

@@ -721,7 +721,6 @@
     "shared/properties/fonts/fontCatalog.ts",
     "shared/properties/fonts/fontChanges.ts",
     "shared/properties/fonts/fontFormat.ts",
-    "shared/properties/fonts/fontLimits.ts",
     "shared/properties/fonts/fontNames.ts",
     "shared/properties/fonts/fontProviderRegistry.ts",
     "shared/properties/fonts/fontProviderRequests.ts",

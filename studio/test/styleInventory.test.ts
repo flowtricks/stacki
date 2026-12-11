@@ -29,7 +29,8 @@ test('style inventory retains Stacki formats, ordering and component provenance'
     );
     assert.deepEqual(
       (await styleFiles(root, true)).files.map((file) => file.rel),
-      ['src/components/Global.astro'],
+      // A large global style is still listed: no size refuses a component's styles (AGENTS.md rule 11).
+      ['src/components/Global.astro', 'src/components/Oversized.astro'],
     );
     assert.equal(await readSource(root, 'src/theme.SCSS'), files['src/theme.SCSS']);
   } finally {

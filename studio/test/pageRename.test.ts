@@ -106,14 +106,16 @@ test('rename checkpoint preserves deletions and isolates stale cloud document id
   }
 });
 
-test('Studio publishes empty folders for live conflict validation with bounded parsing', async () => {
+test('Studio publishes empty folders for live conflict validation and parses any number of them', async () => {
   const setup = await fixture();
   try {
     await mkdir(path.join(setup.root, 'src/pages/empty'));
     const project = await scanProject(setup.root);
     assert.deepEqual([...(parseProject(project).pageFolders ?? [])].sort(), ['about', 'empty']);
     assert.throws(() => parseProject({ ...project, pageFolders: [42] }));
-    assert.throws(() => parseProject({ ...project, pageFolders: Array(10_001).fill('folder') }));
+    // A site with more folders than any fixed count is still a site (AGENTS.md rule 11): its folders all parse.
+    const many = Array.from({ length: 10_001 }, (_, index) => `folder-${index}`);
+    assert.equal(parseProject({ ...project, pageFolders: many }).pageFolders?.length, many.length);
   } finally {
     await setup.close();
   }

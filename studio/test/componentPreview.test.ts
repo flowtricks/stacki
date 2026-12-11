@@ -25,7 +25,10 @@ test('Stacki preview selects exact component paths and never falls back from inv
   for (const file of ['../../Card.astro', 'src/components/missing/Card.astro', 'src/pages/Card.astro']) {
     assert.equal(componentPreviewPath(paths, file, 'Card'), undefined);
   }
-  assert.throws(() => componentPreviewPath(paths, 'x'.repeat(4097), 'Card'));
+  // A path of any length is only a path that matches nothing: no length cap refuses it (AGENTS.md rule 11).
+  assert.equal(componentPreviewPath(paths, 'src/components/' + 'x'.repeat(4097) + '.astro', 'Card'), undefined);
+  // Only a value that is not text is refused.
+  assert.throws(() => componentPreviewPath(paths, 4, 'Card'));
 });
 
 test('preview metadata reads current component source and rejects files outside components', async () => {

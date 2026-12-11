@@ -14,7 +14,7 @@ const { repoPath } = require('../helpers/sources.js');
 const { waitFor: pollWait } = require('../helpers/waitFor.js');
 const { _electron: electron } = require(repoPath('studio/node_modules/playwright'));
 
-const SHOTS = path.resolve(process.argv[2] ?? path.join(os.tmpdir(), 'stacki-components-large'));
+const SHOTS = path.resolve(process.argv[2] ?? path.join(fs.realpathSync.native(os.tmpdir()), 'stacki-components-large'));
 const SITE = repoPath('studio/test/fixtures/site');
 const SITE_PACKAGES = fs.existsSync(path.join(SITE, 'node_modules')) ? path.join(SITE, 'node_modules') : process.env.STACKI_FIXTURE_MODULES;
 const COMPONENTS = Number(process.env.COMPONENTS ?? 1500);
@@ -51,7 +51,7 @@ const waitFor = (read, what) => pollWait({ what, read, until: Boolean, pollInter
 
 (async () => {
   fs.mkdirSync(SHOTS, { recursive: true });
-  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-components-large-')));
+  const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-components-large-')));
   const project = path.join(root, 'site');
   writeFixture(project);
   const environment = { ...process.env, PATH: `${standInCommands(root)}${path.delimiter}${process.env.PATH ?? ''}` };
