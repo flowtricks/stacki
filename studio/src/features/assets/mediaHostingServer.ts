@@ -31,8 +31,8 @@ import { MEDIA_HTTP_LIMITS, type MediaFetch } from '../../../vendor/stacki/elect
 import { mediaService, type MediaService } from '../../../vendor/stacki/electron/content/media/mediaService';
 import { storeFor } from '../../../vendor/stacki/electron/content/media/mediaStore';
 import { accountConnectionDraft, discoverMediaAccounts } from '../../../vendor/stacki/electron/content/media/mediaAccounts';
-import { videoUploadTicketFor } from '../../../vendor/stacki/electron/content/media/bunnyStreamUpload';
-import { parseVideoTitle } from '../../../vendor/stacki/shared/properties/videoUpload';
+import { videoUploadTicketFor } from '../../../vendor/stacki/electron/content/media/bunnyStreamStore';
+import { parseVideoTitle } from '../../../vendor/stacki/shared/properties/mediaHosting';
 import { parseMediaAccountConnect, parseMediaAccountKey } from '../../../vendor/stacki/shared/properties/mediaAccounts';
 import {
   MEDIA_CONNECTION_HEADER,

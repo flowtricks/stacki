@@ -10,7 +10,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { assert } from '../../../shared/core/assert';
 import type { MediaConnection } from '../../../shared/properties/mediaHosting';
-import { ticketHeaders } from '../../../shared/properties/videoUpload';
+import { ticketHeaders } from '../../../shared/properties/mediaHosting';
 import { listMediaConnections, startVideoUpload } from '../../ipc/mediaHostingBridge';
 import { useTranslate, useTranslateDescribed } from '../../lib/i18n/useTranslate';
 import { tusUpload } from '../../lib/tusUpload';

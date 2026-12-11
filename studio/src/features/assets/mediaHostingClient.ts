@@ -24,7 +24,7 @@ import {
   type MediaAccountConnect,
   type MediaAccountKey,
 } from '../../../vendor/stacki/shared/properties/mediaAccounts';
-import { parseVideoUploadTicket, type VideoUploadTicket } from '../../../vendor/stacki/shared/properties/videoUpload';
+import { parseVideoUploadTicket, type VideoUploadTicket } from '../../../vendor/stacki/shared/properties/mediaHosting';
 import { MEDIA_CONNECTION_HEADER } from './mediaConnectionBook';
 import { request } from '../project/projectClient';
 

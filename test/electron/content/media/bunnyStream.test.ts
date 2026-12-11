@@ -1,7 +1,7 @@
 // Goal: a Bunny Stream video library works as a media connection and as the
 // target of a video field's upload: the adapter (bunnyStreamStore.ts) lists,
 // uploads, links and deletes videos through Bunny's API, refuses what a library
-// cannot do with a sentence, and the upload ticket (bunnyStreamUpload.ts) makes
+// cannot do with a sentence, and the upload ticket (bunnyStreamStore.ts) makes
 // the video and signs its TUS upload the way Bunny checks it, without ever
 // handing out the key. A site marks a video field in its schema with
 // `stackiVideo`, and the field's type carries which file its link names.
@@ -12,14 +12,14 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import { bunnyStreamFileURL, bunnyStreamStore, parseVideoPage } from '#dist/electron/content/media/bunnyStreamStore.js';
-import { tusSignature, videoUploadTicket, videoUploadTicketFor } from '#dist/electron/content/media/bunnyStreamUpload.js';
+import { tusSignature, videoUploadTicket, videoUploadTicketFor } from '#dist/electron/content/media/bunnyStreamStore.js';
 import { storeFor } from '#dist/electron/content/media/mediaStore.js';
 import { mediaService } from '#dist/electron/content/media/mediaService.js';
 import { MediaHostError } from '#dist/electron/content/media/mediaHttp.js';
 import { astroSchemaFields } from '#dist/electron/content/astroRemoteSchema.js';
 import { parseMediaConnectionDraft } from '#dist/shared/properties/mediaHosting.js';
 import { parseRemoteType } from '#dist/shared/properties/cmsRemoteSchema.js';
-import { BUNNY_TUS_ENDPOINT, parseVideoUploadTicket, ticketHeaders } from '#dist/shared/properties/videoUpload.js';
+import { BUNNY_TUS_ENDPOINT, parseVideoUploadTicket, ticketHeaders } from '#dist/shared/properties/mediaHosting.js';
 
 interface Sent {
   readonly url: string;

@@ -14,7 +14,13 @@ export const RELEASE_DIRECTORIES = ['src', 'scripts', 'vendor', 'docs', 'templat
 //   - The vendored lint rules and their allowlist are read only by eslint.config.ts, which the
 //     release does not carry, and an install's scripts have no lint step (projectScripts.ts).
 //   - The vendored studioAuthConfigFile.ts is imported only by createStacki/.
+//   - architecture.md, style-panel-parity.md and releases.md describe how this repository is built,
+//     audited and released.
+//   - githubUserSearchClient.ts has no importer yet: Studio does not offer GitHub user search.
 export const RELEASE_EXCLUDED_FILES = [
+  'docs/architecture.md',
+  'docs/releases.md',
+  'docs/style-panel-parity.md',
   'scripts/auditStyleParity.ts',
   'scripts/buildDemoAssets.ts',
   'scripts/createStacki/cli.ts',
@@ -29,6 +35,7 @@ export const RELEASE_EXCLUDED_FILES = [
   'scripts/releaseBundle.ts',
   'scripts/releaseComments.ts',
   'scripts/releaseFiles.ts',
+  'src/features/roles/githubUserSearchClient.ts',
   'vendor/stacki/scripts/eslintPlugin/noFixedUserContentCap.mts',
   'vendor/stacki/scripts/eslintPlugin/noNativeSelect.mts',
   'vendor/stacki/scripts/eslintPlugin/noNativeTitle.mts',

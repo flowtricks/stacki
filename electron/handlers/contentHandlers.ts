@@ -117,6 +117,8 @@ function editRemote(service: AstroRemoteService, request: AstroRemoteEdit): Prom
       return service.create(request.collection);
     case 'delete':
       return service.remove(request.ids);
+    case 'move':
+      return service.move(request.move);
     case 'createCollection':
       return service.createCollection(request.name);
     case 'settings':

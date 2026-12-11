@@ -13,7 +13,7 @@ import { MEDIA_HTTP_LIMITS, type MediaFetch } from '../content/media/mediaHttp';
 import { mediaService, type MediaService, type UploadFile } from '../content/media/mediaService';
 import { storeFor } from '../content/media/mediaStore';
 import { accountConnectionDraft, discoverMediaAccounts } from '../content/media/mediaAccounts';
-import { videoUploadTicketFor } from '../content/media/bunnyStreamUpload';
+import { videoUploadTicketFor } from '../content/media/bunnyStreamStore';
 import { translateMain } from '../lib/mainLocale';
 import type { MessageRef } from '../../shared/core/i18n/messageReference';
 import { DescribedError } from '../../shared/properties/describedError';
