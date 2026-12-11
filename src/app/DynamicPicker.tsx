@@ -1,7 +1,8 @@
+import { templateEntryName } from '../features/props/linkEntries';
 import { useTranslate } from '../lib/i18n/useTranslate';
 import { ErrorToast } from '../ui/ErrorToast';
 interface DynamicPickerProps {
-  readonly entries: readonly { readonly label: string }[];
+  readonly entries: readonly { readonly route: string; readonly label: string; readonly props?: unknown }[];
   readonly index: number;
   readonly onPick: (index: number) => void;
   readonly error?: string | undefined;
@@ -46,7 +47,7 @@ export default function DynamicPicker({ entries, index, onPick, error, pattern }
         value={String(index)}
         options={entries.map((entry, i) => ({
           value: String(i),
-          label: entry.label,
+          label: templateEntryName(pattern, entry, translate),
           icon: <FileIcon size={12} />,
         }))}
         onChange={(value: string) => onPick(Number(value))}

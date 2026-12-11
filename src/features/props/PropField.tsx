@@ -35,6 +35,7 @@ import { objectGroupShape } from './objectGroupValue';
 import { entryOfExpression } from '../../editor/entryQuery';
 import { dateOfExpression } from './typedValues';
 import { shapeViewOf } from './shapeView';
+import { SpreadChip } from './spread/SpreadMark';
 import './propFieldExtras.css';
 
 export { type AssetContext, type PropFieldProps, assetImportOf } from './propFieldModel';
@@ -108,6 +109,8 @@ function PropFieldControls({ state }: { readonly state: PropState }) {
     <>
       <PropFieldLabelRow state={state} />
       <PropFieldPicker state={state} />
+      {/* Last, so it stands directly before the control and reads as the start of the field (spreadMark.css). */}
+      <SpreadChip view={state.spreadView} field={state.field} />
     </>
   );
   const view = { ...state, pill, menu, label };
@@ -185,7 +188,7 @@ function propFieldControl(view: PropControlState) {
   if (type === 'number') {
     return <NumberControl state={view} />;
   }
-  // A colour typed as one (`@format color`) or named for one with a colour
+  // A color typed as one (`@format color`) or named for one with a color
   // default: a swatch beside the text, never a bare text box.
   if (view.isColor && !isExpr) {
     return <ColorControl state={view} />;

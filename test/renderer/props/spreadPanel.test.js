@@ -1,7 +1,8 @@
 // Goal: the Settings panel tells the truth about a tag that has spreads, and its
-// edits never touch a spread. A prop a spread fills is drawn filled and marked
-// with the spread's own words; one it may fill says so; a required prop it
-// supplies raises no warning. Opening, focusing and leaving fields writes
+// edits never touch a spread. A prop a spread fills is drawn filled, with a chip
+// of the spread's own words inside its field; one it may fill holds only that
+// chip; a tag's own value has no chip, and its label's tooltip says it wins;
+// nothing stands beside a label. A required prop it supplies raises no warning. Opening, focusing and leaving fields writes
 // nothing. An edit writes one attribute on the side of the spread where Astro
 // lets it win, in one edit; Reset removes only that attribute.
 // Method: the real PropsPanel is mounted in jsdom over a page parsed by the
@@ -166,7 +167,7 @@ async function type(input, text) {
 const click = async (element) => act(async () => element.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })));
 const altClick = async (element) => act(async () => element.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, altKey: true })));
 
-test('fields a spread fills are drawn filled, marked with the spread, and not reported missing', async () => {
+test('fields a spread fills are drawn filled, with the spread in the field, and not reported missing', async () => {
   const panel = await openPage(PAGE);
   assert.equal(panel.input('title').value, 'From the object');
   assert.equal(panel.input('count').value, '3');
@@ -175,6 +176,8 @@ test('fields a spread fills are drawn filled, marked with the spread, and not re
   for (const name of ['title', 'featured', 'count', 'tone']) {
     assert.equal(panel.mark(name).textContent, '...cardProps', name);
     assert.equal(panel.mark(name).getAttribute('aria-label'), 'From ...cardProps', name);
+    assert.equal(panel.mark(name).getAttribute('data-tooltip'), 'From ...cardProps', name);
+    assert.equal(panel.mark(name).closest('label') ?? undefined, undefined, `${name}: nothing stands beside the label`);
     assert.equal(panel.label(name).classList.contains('set'), false, `${name} is not written on the tag`);
   }
   assert.equal(panel.mark('note') ?? undefined, undefined, 'a key the object does not have is untouched');
@@ -207,12 +210,14 @@ test('editing writes one attribute after the spread; Reset removes only it and s
   assert.equal(panel.page.writes.length, 1);
   await panel.draw();
   assert.equal(panel.input('title').value, 'Mine');
-  assert.equal(panel.mark('title').getAttribute('aria-label'), 'Overrides ...cardProps. Reset to use it again.');
+  assert.equal(panel.mark('title') ?? undefined, undefined, 'its own value is all the field shows');
+  assert.equal(panel.label('title').getAttribute('data-tooltip'), 'Overrides ...cardProps. Reset to use it again.');
   assert.equal(panel.label('title').classList.contains('set'), true);
   await altClick(panel.label('title'));
   assert.equal(panel.page.source, PAGE, 'the file is byte for byte as before');
   await panel.draw();
   assert.equal(panel.input('title').value, 'From the object');
+  assert.ok(panel.mark('title'), 'the chip is back');
 });
 
 test('a value written before the spread shows the spread, and editing it moves it after', async () => {
@@ -293,7 +298,8 @@ test('a spread whose keys cannot be known marks fields as maybe filled and choos
     false,
     'an unknown spread adds no field the component does not declare',
   );
-  assert.equal(panel.input('note').getAttribute('placeholder'), 'May come from ...cardProps');
+  assert.equal(panel.input('note').getAttribute('placeholder'), '', 'the chip says it, so the empty box adds no words');
+  assert.doesNotMatch(panel.container.textContent, /May come from/);
   assert.equal(panel.container.querySelector('.prop-required.missing') ?? undefined, undefined);
   assert.equal(panel.fieldOf('featured').querySelector('[aria-pressed="true"]') ?? undefined, undefined, 'no choice is marked');
   await click(panel.button('featured', 'False'));
@@ -314,4 +320,67 @@ test('a variant the spread picks narrows the fields as a written one would, with
   const panel = await openPage(PAGE, { schema });
   assert.ok(panel.fieldOf('count'), 'tone="loud" from the spread: its variant has a count');
   assert.equal(panel.page.writes.length, 0);
+});
+
+// A spread nobody can read, over one field of every kind of control.
+const KINDS = [
+  field('text', 'string', { default: 'the default text' }),
+  field('count', 'number'),
+  field('tone', 'enum', { options: ['calm', 'loud', 'quiet'], default: 'calm' }),
+  field('side', 'enum', { options: ['left', 'right'], default: 'left' }),
+  field('featured', 'boolean', { default: false }),
+  field('tags', 'code'),
+  field('meta', 'code', { codeKind: 'object', valueType: { kind: 'shape', shape: { kind: 'record' } } }),
+  field('accent', 'string', { default: '#ff0000' }),
+];
+const UNREADABLE = `---
+import Card from '../components/Card.astro';
+---
+<Card {...layoutProps(page, slug)} />
+`;
+const CHIP = '...layoutProps(page, slug)';
+
+test('every kind of control holds the spread chip inside its field, directly before the control', async () => {
+  const panel = await openPage(UNREADABLE, { schema: KINDS });
+  for (const { name } of KINDS) {
+    const mark = panel.mark(name);
+    assert.ok(mark, `${name} has the chip`);
+    assert.equal(mark.textContent, CHIP, name);
+    assert.equal(mark.getAttribute('data-tooltip'), `May come from ${CHIP}`, name);
+    const slot = mark.parentElement;
+    assert.equal(slot.classList.contains('prop-spread-slot'), true, name);
+    assert.equal(slot.parentElement, panel.fieldOf(name), `${name}: the chip is part of the field, not of its label`);
+    assert.ok(slot.nextElementSibling, `${name}: the control follows it`);
+    assert.equal(panel.fieldOf(name).querySelectorAll('.prop-spread').length, 1, name);
+  }
+  assert.doesNotMatch(panel.container.textContent, /May come from/);
+  assert.equal(panel.page.writes.length, 0);
+});
+
+test('a press on the chip goes into the box beside it, and typing over it keeps the focus', async () => {
+  const panel = await openPage(UNREADABLE, { schema: KINDS });
+  const input = panel.input('text');
+  await click(panel.mark('text').parentElement);
+  assert.equal(document.activeElement, input);
+  await type(input, 'Mine');
+  await panel.draw();
+  assert.equal(panel.mark('text') ?? undefined, undefined, 'a written value takes the chip out');
+  assert.equal(panel.input('text'), input, 'the box is the same one, so typing goes on');
+  assert.equal(document.activeElement, input);
+  await type(input, '');
+  await panel.draw();
+  assert.equal(panel.page.source, UNREADABLE, 'clearing leaves the file as it was');
+  assert.ok(panel.mark('text'), 'and the chip is back');
+});
+
+test('choosing a value overrides the spread, and Reset brings the chip back', async () => {
+  const panel = await openPage(UNREADABLE, { schema: KINDS });
+  await click(panel.button('side', 'left'));
+  assert.equal(panel.page.source, UNREADABLE.replace('} />', '} side="left" />'));
+  await panel.draw();
+  assert.equal(panel.mark('side') ?? undefined, undefined);
+  await altClick(panel.label('side'));
+  await panel.draw();
+  assert.equal(panel.page.source, UNREADABLE);
+  assert.ok(panel.mark('side'));
 });
