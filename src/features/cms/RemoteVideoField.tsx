@@ -47,6 +47,8 @@ export function RemoteVideoField(props: {
   const [dragging, setDragging] = useState(false);
   const abort = useRef<AbortController | undefined>(undefined);
   const input = useRef<HTMLInputElement>(null);
+  // A fresh chooser after each pick, so choosing the same file again is a new upload.
+  const [chooser, setChooser] = useState(0);
   // An upload stops with its field: the entry it would write into is no longer open.
   useEffect(() => () => abort.current?.abort(), []);
   const busy = upload.kind !== 'idle';
@@ -98,16 +100,14 @@ export function RemoteVideoField(props: {
     <div className="remote-cms-asset is-video">
       {error && <ErrorToast message={error} />}
       <input
+        key={chooser}
         ref={input}
         type="file"
         accept="video/*"
         hidden
         onChange={(event) => {
           dropped(event.target.files ?? undefined);
-          // The same file chosen again is a new upload, so the chooser forgets it.
-          if (input.current !== null) {
-            input.current.value = '';
-          }
+          setChooser((count) => count + 1);
         }}
       />
       {busy ? (
