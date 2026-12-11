@@ -3,14 +3,23 @@
 // frame stretched to the whole page does not stretch what is measured in it.
 
 import { PRELOAD_LIMITS } from './frameBasics';
-import { freezeViewportValue, parseViewportHeight } from './frameViewportUnits';
+import { freezeViewportValue, parseViewportHeight, splitDeclarations } from './frameViewportUnits';
 import { freezeInlineViewport } from './frameViewportInline';
+import { HEIGHT_LOOP_START, heightToReport, nextHeightLoop, type HeightLoop } from './frameHeightLoop';
 
 // documentElement.scrollHeight is clamped to the viewport (= the iframe),
 // so once the frame is stretched it can never report a smaller page — a
 // one-way ratchet. Measure the body's own content height instead; the
 // frozen-mode override un-stretches html/body so this reflects content.
-export const report = () => {
+export const report = () => measure({ settled: false });
+
+// Only a frame the canvas stretches (frozen) can feed its own height back.
+let heightLoop: HeightLoop = HEIGHT_LOOP_START;
+// Long enough for a page's debounced resize handler to have run.
+const RESIZE_SETTLE_MS = 300;
+let settleTimer: ReturnType<typeof setTimeout> | undefined;
+
+const measure = ({ settled }: { readonly settled: boolean }) => {
   try {
     const body = document.body;
     let height;
@@ -20,7 +29,12 @@ export const report = () => {
     } else {
       height = document.documentElement.scrollHeight;
     }
-    window.parent.postMessage({ type: 'avb:page-height', height: Math.ceil(height) }, '*');
+    let pagePx = Math.ceil(height);
+    if (frozen) {
+      heightLoop = nextHeightLoop(heightLoop, { viewportPx: window.innerHeight, pagePx, settled });
+      pagePx = heightToReport(heightLoop, pagePx);
+    }
+    window.parent.postMessage({ type: 'avb:page-height', height: pagePx }, '*');
   } catch {
     /* ignore */
   }
@@ -49,6 +63,12 @@ const filterRule = (rule: CSSRule, depth: number): string => {
   }
   if (asStyleLike(rule)) {
     return filterStyleRule(rule, depth);
+  }
+  // Declarations written inside a nested at-rule, or after a nested rule
+  // (`.hero { @media (…) { min-height: 100svh } }`), arrive as a rule with no
+  // selector. They are copied bare, inside the parent that selects them.
+  if (isNestedDeclarations(rule)) {
+    return frozenDeclarations(rule.style);
   }
   // Grouping rule (@media, @supports, @layer, @keyframes …) — recurse.
   if (rule instanceof CSSGroupingRule && rule.cssRules.length) {
@@ -113,15 +133,32 @@ const filterImportRule = (rule: CSSImportRule, depth: number): string => {
 // exactly where `body { min-height: 100svh; > main { … } }` hides, and why
 // a frame with that in its stylesheet grew without end.
 const filterStyleRule = (rule: CSSStyleRule | CSSKeyframeRule, depth: number): string => {
+  // Asked of the rule itself: Chromium's style rule has `cssRules` without
+  // being a CSSGroupingRule, so an `instanceof` test never saw its children.
   let nested = '';
-  if (rule instanceof CSSGroupingRule && rule.cssRules.length) {
+  if ('cssRules' in rule && rule.cssRules.length) {
     nested = filterRules(rule.cssRules, depth + 1);
   }
+  const decls = frozenDeclarations(rule.style);
+  // Nested matches are re-emitted inside their parent, keeping the nesting
+  // (and so the `&` context) they were written with.
+  if (!decls && !nested) {
+    return '';
+  }
+  const selector = selectorOf(rule);
+  return `${selector} { ${decls}${nested ? '\n' + nested : ''}}\n`;
+};
+
+// The declarations of one block that need freezing, and only those.
+const frozenDeclarations = (style: CSSStyleDeclaration): string => {
   let decls = '';
-  for (let di = 0; di < rule.style.length; di++) {
-    const prop = rule.style.item(di);
-    const value = rule.style.getPropertyValue(prop);
-    const prio = rule.style.getPropertyPriority(prop);
+  let pending = false;
+  for (let di = 0; di < style.length; di++) {
+    const prop = style.item(di);
+    const value = style.getPropertyValue(prop);
+    const prio = style.getPropertyPriority(prop);
+    // A longhand of a shorthand that holds `var()` has no value of its own.
+    pending ||= value === '';
     const frozenValue = freezeViewportValue(value);
     const hasVh = frozenValue !== value;
     const isFixed = prop === 'position' && /fixed/.test(value);
@@ -134,14 +171,24 @@ const filterStyleRule = (rule: CSSStyleRule | CSSKeyframeRule, depth: number): s
     const newValue = isFixed ? 'absolute' : frozenValue;
     decls += `${prop}: ${newValue}${prio ? ' !important' : ''}; `;
   }
-  // Nested matches are re-emitted inside their parent, keeping the nesting
-  // (and so the `&` context) they were written with.
-  if (!decls && !nested) {
-    return '';
-  }
-  const selector = selectorOf(rule);
-  return `${selector} { ${decls}${nested ? '\n' + nested : ''}}\n`;
+  // Such shorthands come first: any longhand with a value of its own overrides them.
+  return pending ? frozenShorthands(style.cssText) + decls : decls;
 };
+
+const frozenShorthands = (cssText: string): string => {
+  let decls = '';
+  for (const declaration of splitDeclarations(cssText)) {
+    const frozenDeclaration = freezeViewportValue(declaration);
+    if (frozenDeclaration !== declaration && declaration.includes('var(')) {
+      decls += `${frozenDeclaration}; `;
+    }
+  }
+  return decls;
+};
+
+// The `typeof` guard is for jsdom and older engines, which have no such interface.
+const isNestedDeclarations = (rule: CSSRule): rule is CSSNestedDeclarations =>
+  typeof CSSNestedDeclarations !== 'undefined' && rule instanceof CSSNestedDeclarations;
 
 // The original checks these the same way (type constants and property
 // truthiness); the predicates just make the branches type-narrow.
@@ -194,8 +241,10 @@ const rewriteSheets = () => {
   if (overrideElement.textContent !== css) {
     overrideElement.textContent = css;
   }
-  if (document.head.lastElementChild !== overrideElement) {
-    document.head.appendChild(overrideElement);
+  // After the body, not at the end of <head>: a <style> in the body would
+  // otherwise come later in the cascade and keep its live viewport units.
+  if (document.documentElement.lastElementChild !== overrideElement) {
+    document.documentElement.appendChild(overrideElement);
   }
   // An @import that hadn't finished loading has rules we still need, and it
   // won't touch <head> when it arrives — so nothing else would bring us
@@ -229,6 +278,17 @@ export const freezeViewportHeight = (value: unknown) => {
     // Subresources — @import among them — are done by `load`, so take one
     // more pass then even if the retries above have run out.
     window.addEventListener('load', scheduleRewrite);
+    // A page that did not change size sends no ResizeObserver report, and the
+    // height loop needs one answer per resize.
+    window.addEventListener('resize', () => {
+      clearTimeout(settleTimer);
+      settleTimer = setTimeout(() => measure({ settled: true }), RESIZE_SETTLE_MS);
+    });
+    // An edit patched into the page may have added styles, or removed the loop.
+    document.addEventListener('avb:morphed', () => {
+      heightLoop = HEIGHT_LOOP_START;
+      scheduleRewrite();
+    });
     // Vite HMR injects/replaces <style> tags — keep the override current
     // (and last in the cascade).
     new MutationObserver(scheduleRewrite).observe(document.head || document.documentElement, {

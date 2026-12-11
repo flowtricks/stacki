@@ -52,8 +52,24 @@ function announceLeaving(): void {
   });
 }
 
+// A site can ship its own in-page editor for a CMS's preview (Sanity's visual editing, and outlines a site draws
+// beside it to look like Stacki's). On the canvas they print a second, dead tag over the editor's own: one with a
+// component's name and no way to open it. Hidden here only; the site is unchanged anywhere else.
+const SITE_EDITOR_OVERLAY_CSS = 'sanity-visual-editing, [data-stacki-pick], [data-stacki-marks], [data-stacki-bubble] { display: none !important; }';
+
+function hideSiteEditorOverlays(): void {
+  if (document.getElementById('avb-site-overlays')) {
+    return;
+  }
+  const style = document.createElement('style');
+  style.id = 'avb-site-overlays';
+  style.textContent = SITE_EDITOR_OVERLAY_CSS;
+  (document.head || document.documentElement)?.appendChild(style);
+}
+
 function showDesignCursor(): void {
   const injectDesignStyle = () => {
+    hideSiteEditorOverlays();
     if (document.getElementById('avb-design-style')) {
       return;
     }

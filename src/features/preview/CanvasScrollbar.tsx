@@ -5,7 +5,7 @@
 // where the person is in the page instead, and moves it. It sits in the gutter just outside the frame's inline end,
 // solid, never over the page: a framed device has its gutter, and a frame that fills the canvas (Desktop) keeps one
 // for it (previewViewport.ts). An all-breakpoints frame grows to its page's height, so its bar shows only for a page
-// taller than that frame may grow.
+// whose height follows the frame's (electron/preload/frameHeightLoop.ts).
 //
 // The frame is told to hide its own bar on every page load; it reports its scroll at most once per animation frame;
 // a drag or a click on the track tells it where to scroll.

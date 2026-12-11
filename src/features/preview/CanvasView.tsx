@@ -48,7 +48,6 @@ function viewportHeightFor(breakpoint: ResolvedBreakpoint): number {
   return breakpoint.widthPx >= 400 ? 812 : 400;
 }
 const GAP_PX = 120;
-const PAGE_HEIGHT_PX_MAX = 30_000;
 const PAGE_HEIGHT_PX_MIN = 200;
 const ZOOM_MIN = 0.05;
 const ZOOM_MAX = 4;
@@ -188,7 +187,8 @@ function layoutFrames(heights: FrameHeights, breakpoints: readonly CanvasBreakpo
   return breakpoints.map((breakpoint) => {
     // The frame freezes viewport units to viewportHeight before growing. Its
     // visible height can therefore follow the full page without enlarging heroes.
-    const height = clamp(heights[breakpoint.key] ?? breakpoint.viewportHeight, PAGE_HEIGHT_PX_MIN, PAGE_HEIGHT_PX_MAX);
+    // No maximum: a frame shows its whole page, however tall.
+    const height = Math.max(PAGE_HEIGHT_PX_MIN, heights[breakpoint.key] ?? breakpoint.viewportHeight);
     const frame = { ...breakpoint, x, height };
     x += breakpoint.width + GAP_PX;
     return frame;
@@ -246,7 +246,7 @@ export function parsePageHeight(input: unknown): number | undefined {
   if (!('height' in input) || typeof input.height !== 'number' || !Number.isFinite(input.height)) {
     return undefined;
   }
-  return clamp(Math.round(input.height), PAGE_HEIGHT_PX_MIN, PAGE_HEIGHT_PX_MAX);
+  return Math.max(PAGE_HEIGHT_PX_MIN, Math.round(input.height));
 }
 
 function useFitCanvas(
@@ -423,7 +423,7 @@ function CanvasFrames({
 
 // One breakpoint's frame on the canvas, with the canvas's own scrollbar beside it (CanvasScrollbar.tsx), as every sized
 // frame has: the frame is told to hide its own bar, so the page gets the breakpoint's whole width here too. The frame
-// grows to its page's height, so the bar shows only for a page taller than PAGE_HEIGHT_PX_MAX.
+// grows to its page's height, so the bar shows only for a page whose height follows the frame's (frameHeightLoop.ts).
 function CanvasFrame({ frame, scale, children }: { readonly frame: Frames[number]; readonly scale: number; readonly children: React.ReactNode }) {
   const frameRef = React.useRef<HTMLDivElement>(null);
   assert(frame.width > 0, 'CanvasFrame: a frame has a width');

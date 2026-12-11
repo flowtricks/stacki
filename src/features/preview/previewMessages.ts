@@ -63,6 +63,8 @@ export type PreviewMessage =
       readonly boxes: readonly Box[] | undefined;
       /** The pass of each loop around the node the clicked copy is in; undefined from a page that marks none. */
       readonly iterations: readonly PreviewIteration[] | undefined;
+      /** The components drawn around the point inside the node, outermost first; absent when there are none. */
+      readonly components?: readonly PreviewComponentRoot[];
     } & LocatedEvent)
   | ({ readonly kind: 'open-node' } & LocatedEvent)
   /** A double click on an image: the marker paths it carries (its own node and each instance that drew it) and its bottom-left corner. */
@@ -274,6 +276,7 @@ function parseKnownMessage(value: Readonly<Record<string, unknown>>): PreviewMes
         replay: optional(parseReplayId)(value['replay']),
         boxes: parseSentBoxes(value['boxes']),
         iterations: parseIterations(value['iterations']),
+        ...parseComponentRoots(value['components']),
       };
     case 'avb:context-node':
       return {
@@ -464,6 +467,37 @@ function parseSentBoxes(input: unknown): readonly Box[] | undefined {
   } catch {
     return undefined;
   }
+}
+
+/** A component's root under a click: its marker path (`src/components/Heading.astro|0`) and copy on the page. */
+export interface PreviewComponentRoot {
+  readonly path: string;
+  readonly occurrence: number;
+}
+
+// They only name a component to offer opening, so a list that does not parse is dropped, never the click.
+function parseComponentRoots(input: unknown): { readonly components?: readonly PreviewComponentRoot[] } {
+  if (input === undefined) {
+    return {};
+  }
+  try {
+    return { components: list(parseComponentRoot)(input) };
+  } catch {
+    return {};
+  }
+}
+
+function parseComponentRoot(input: unknown): PreviewComponentRoot {
+  const value = record(input);
+  const path = value['path'];
+  const occurrence = value['occurrence'];
+  if (typeof path !== 'string' || path.length === 0 || path.length > LIMITS.attrCharsMax) {
+    throw new Error('Preview component: expected a path');
+  }
+  if (typeof occurrence !== 'number' || !Number.isSafeInteger(occurrence) || occurrence < 0) {
+    throw new Error('Preview component: expected a copy');
+  }
+  return { path, occurrence };
 }
 
 // The passes a click names: they only point the data picker at an item, so a list that does not

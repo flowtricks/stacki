@@ -28,6 +28,7 @@ import { type PseudoLayer } from '../../shared/page/pseudoPath';
 import type { FramePointHit } from './framePointQuery';
 import { LOOK_EVERY, mutationKind, occurrenceOf, queueRects, remeasure, remeasureStyles, watchMotion } from './frameReports';
 import { deepHoverAt } from './frameOutlineMode';
+import { componentRootsAt } from './frameLayers';
 import { iterationsForRun } from './frameIterations';
 
 // The app tracks a node, so the frame is the canvas: clicks select.
@@ -370,8 +371,9 @@ export const startOutlines = () => {
   // later, an error page, a page the marker could not mark — the editor still
   // answers every click there (it selects what it can), and a frame that went
   // deaf left the canvas looking broken.
-  listenForPointer();
-  listenForContextMenu();
+  installCanvasPointer();
+  outlinesStarted = true;
+  document.documentElement.addEventListener('mouseleave', startOutlinesClearHover);
   if (regions.size) {
     startWatching();
   }
@@ -467,27 +469,43 @@ const lookForMotion = () => {
   }
 };
 
-// Hover, double-click and click, each resolved to the node under the pointer.
-// Each listener is on the window in the capture phase, the earliest point an
-// event reaches in the page: the preload runs before any page script, so a
-// page handler that stops propagation or rebuilds the node under the pointer
-// can no longer hide a hover from the canvas.
+// The pointer is answered only once the markers have been read (startOutlines).
+let outlinesStarted = false;
+let pointerInstalled = false;
+
+/**
+ * Hover, double-click, click and right-click, each resolved to the node under the pointer. Each listener is on the
+ * window in the capture phase, and Desktop's preload installs them before the document is parsed: listeners run in the
+ * order they were added, so a page script that takes the click for itself (a CMS's visual editing overlay calls
+ * `stopImmediatePropagation`) cannot hide it from the canvas. Installed once.
+ */
+export function installCanvasPointer(): void {
+  if (pointerInstalled) {
+    return;
+  }
+  pointerInstalled = true;
+  listenForPointer();
+  listenForContextMenu();
+}
+
 const listenForPointer = () => {
   window.addEventListener(
     'mousemove',
     (event) => {
+      if (!outlinesStarted) {
+        return;
+      }
       lastPointer = event.clientX || event.clientY ? { x: event.clientX, y: event.clientY } : undefined;
       reportHover(nodeAtEvent(event), targetElementOf(event));
     },
     true,
   );
-  document.documentElement.addEventListener('mouseleave', startOutlinesClearHover);
   // Double-clicking a component opens it for editing, the way Webflow
   // drills into one.
   window.addEventListener(
     'dblclick',
     (event) => {
-      if (!canvasSelects()) {
+      if (!outlinesStarted || !canvasSelects()) {
         return;
       }
       event.preventDefault();
@@ -514,7 +532,7 @@ const listenForPointer = () => {
   window.addEventListener(
     'click',
     (event) => {
-      if (!canvasSelects()) {
+      if (!outlinesStarted || !canvasSelects()) {
         return;
       }
       if (replayingLinkClick()) {
@@ -546,6 +564,7 @@ const listenForPointer = () => {
         ...iterationsField(nodePath, occurrence),
         ...pseudoField(pseudo),
         ...boxesField(nodePath, { measurable: pseudo === undefined }),
+        ...componentsField(nodePath, targetElementOf(event)),
       });
       if (canvasInert()) {
         return; // Select mode has already kept the click from the page.
@@ -556,12 +575,22 @@ const listenForPointer = () => {
   );
 };
 
+// The components drawn under the pointer inside the clicked node, so the editor can name one that is picked at run
+// time (a CMS block renderer's `<Component>`), which no node of the open file says.
+function componentsField(nodePath: string | undefined, target: Element | undefined) {
+  if (nodePath === undefined || target === undefined) {
+    return {};
+  }
+  const components = componentRootsAt(target, nodePath);
+  return components.length === 0 ? {} : { components };
+}
+
 // Right-click resolves the same source node and occurrence as an ordinary selection.
 function listenForContextMenu(): void {
-  document.addEventListener(
+  window.addEventListener(
     'contextmenu',
     (event) => {
-      if (!canvasSelects()) {
+      if (!outlinesStarted || !canvasSelects()) {
         return;
       }
       // In the text being edited a right click is the editor's: it selects nothing else and ends nothing.

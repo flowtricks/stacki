@@ -7,10 +7,13 @@
 // (src/app/shell/AppPanes.tsx) applies; each is checked on literal page lists for the
 // cases a site has (an exact page, a template, a rest template, nothing), on the
 // trailing-slash and query forms a frame reports, and on the inputs they refuse.
+// The same file covers the page a project OPENS on (projectOpeningOf): whatever serves
+// `/`, a static index or a root rest template at its home entry, never the 404 while
+// anything else exists, and a remembered 404 only when the session says it was chosen.
 const assert = require('node:assert/strict');
 const load = require('../../helpers/rendererModule');
 
-const { canvasLandingFor, dynamicEntryIndexOf } = load('src/app/model/previewPage.ts');
+const { canvasLandingFor, dynamicEntryIndexOf, homeOpeningOf, projectOpeningOf } = load('src/app/model/previewPage.ts');
 
 const HOME = { route: '/', path: 'src/pages/index.astro' };
 const ABOUT = { route: '/about', path: 'src/pages/about.astro' };
@@ -48,3 +51,33 @@ assert.equal(dynamicEntryIndexOf([], '/projects/p1'), undefined, 'no entries, no
 assert.equal(dynamicEntryIndexOf([{ route: 'projects/p1' }], '/projects/p1'), undefined, 'an entry without a leading slash is no site path');
 assert.throws(() => dynamicEntryIndexOf(ENTRIES, 'projects/p1'), /An entry is found by its site path/);
 assert.throws(() => canvasLandingFor(PAGES, 'projects/p1'), /A preview frame reports a site path/);
+
+// A CMS site with no index page: `404.astro` sorts first, and home is an entry of the root template.
+const page = (name, route) => ({ name, route, path: `src/pages/${name}` });
+const MISSING = page('404.astro', '/404');
+const ROOT = page('[...slug].astro', '/[...slug]');
+const PREVIEW = page('block-preview/[type].astro', '/block-preview/[type]');
+const EXAMPLES = page('example-components.astro', '/example-components');
+const CMS = [MISSING, ROOT, PREVIEW, EXAMPLES];
+assert.deepEqual(homeOpeningOf(CMS), { page: ROOT, entry: '/' }, 'the root template opens at home');
+
+const INDEX = page('index.astro', '/');
+assert.deepEqual(homeOpeningOf([MISSING, ROOT, INDEX]), { page: INDEX, entry: undefined }, 'an index page wins over a root template');
+const MARKDOWN = page('index.md', '/');
+assert.equal(homeOpeningOf([MISSING, MARKDOWN]).page, MARKDOWN, 'a Markdown index is a home page');
+
+const FAILED = page('500.astro', '/500');
+const NESTED = page('docs/[...rest].astro', '/docs/[...rest]');
+assert.equal(homeOpeningOf([MISSING, FAILED, PREVIEW, EXAMPLES]).page, EXAMPLES, 'without a home, an ordinary page before a template');
+assert.deepEqual(homeOpeningOf([MISSING, NESTED]), { page: NESTED, entry: undefined }, 'a nested rest template does not serve /');
+assert.equal(homeOpeningOf([MISSING, FAILED]).page, MISSING, 'a site of error pages alone still opens one');
+assert.equal(homeOpeningOf([]), undefined, 'no pages, nothing to open');
+
+const open = (last, linked) => projectOpeningOf(CMS, { linked, last });
+assert.deepEqual(open(undefined), { page: ROOT, entry: '/' }, 'a first open lands home');
+assert.deepEqual(open({ pageName: '404.astro' }), { page: ROOT, entry: '/' }, 'a 404 nobody chose is not restored');
+assert.deepEqual(open({ pageName: '404.astro', pageChosen: true }), { page: MISSING, entry: undefined }, 'a chosen 404 is restored');
+assert.equal(open({ pageName: 'example-components.astro' }).page, EXAMPLES, 'the last page is restored');
+assert.deepEqual(open({ pageName: '[...slug].astro' }), { page: ROOT, entry: '/' }, 'the home template comes back at home');
+assert.deepEqual(open({ pageName: 'gone.astro' }), { page: ROOT, entry: '/' }, 'a page that is gone falls back to home');
+assert.deepEqual(open({ pageName: 'example-components.astro' }, MISSING), { page: MISSING, entry: undefined }, 'a link wins');

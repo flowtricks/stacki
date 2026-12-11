@@ -329,7 +329,7 @@ test('wide preview keeps outline labels outside the scaled frame', async () => {
   }
 });
 
-test('hovering or selecting a map outlines its first child box in the map colour', async () => {
+test('hovering or selecting a map outlines its first child box in the map color', async () => {
   const dom = installHoverDOM();
   const React = require('react');
   const { createRoot } = require('react-dom/client');
@@ -559,15 +559,16 @@ test('preview owns only mounted frames and cleans canceled/unmounted drags', asy
   assert.equal(document.querySelector('.canvas-frame').style.height, '900px');
   await send(canvasFrame, { type: 'avb:page-height', height: 4200 });
   assert.equal(document.querySelector('.canvas-frame').style.height, '4200px');
-  await send(canvasFrame, { type: 'avb:page-height', height: 80000 });
-  assert.equal(document.querySelector('.canvas-frame').style.height, '30000px');
+  // A page of any height shows whole.
+  await send(canvasFrame, { type: 'avb:page-height', height: 480000 });
+  assert.equal(document.querySelector('.canvas-frame').style.height, '480000px');
   await send(oldFrame, { type: 'avb:page-height', height: 1000 });
-  assert.equal(document.querySelector('.canvas-frame').style.height, '30000px');
+  assert.equal(document.querySelector('.canvas-frame').style.height, '480000px');
   await send(canvasFrame, { type: 'avb:page-height', height: 600 });
   assert.equal(document.querySelector('.canvas-frame').style.height, '600px');
   const phoneFrame = document.querySelectorAll('iframe')[3].contentWindow;
   await send(phoneFrame, { type: 'avb:page-height', height: 80000 });
-  assert.equal(document.querySelectorAll('.canvas-frame')[3].style.height, '30000px');
+  assert.equal(document.querySelectorAll('.canvas-frame')[3].style.height, '80000px');
   await render({ refreshKey: 1 });
   assert.equal(document.querySelector('.canvas-frame').style.height, '900px');
   await act(async () => {

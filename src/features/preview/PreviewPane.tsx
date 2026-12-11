@@ -14,7 +14,7 @@ import { useCanvasWidthRequest, usePreviewDimensions, usePreviewSizing, type Can
 import { SizedFrame } from './SizedFrame';
 import CanvasView from './CanvasView';
 import type { DevDiagnosis } from './DevOffline';
-import type { OverlayInfo, RectMap, SpacingHover } from './PreviewOverlays';
+import type { OverlayInfo, RectMap, RenderedMark, SpacingHover } from './PreviewOverlays';
 import type { PreviewCrumb, PreviewDevice } from './PreviewToolbar';
 import { DevOffline } from './DevOffline';
 import { PreviewOverlays } from './PreviewOverlays';
@@ -73,6 +73,8 @@ interface PreviewPaneProps {
   readonly canvasWholePath?: string | undefined;
   readonly onContextPath?: NonNullable<PreviewRuntimeProps['onContextPath']>;
   readonly onOpenPath?: (path: string | undefined, occurrence: number) => void;
+  /** A component the selection renders at the clicked place, outlined and named with its own open button. */
+  readonly rendered?: RenderedMark | undefined;
   readonly onEditImage?: PreviewRuntimeProps['onEditImage'];
   readonly onCloseImage?: PreviewRuntimeProps['onCloseImage'];
   readonly judgeEvent: JudgeCanvasEvent;
@@ -307,6 +309,7 @@ function DesignPreview({
           focusWhole={props.focusWhole ?? false}
           {...(props.overlayInfo === undefined ? {} : { overlayInfo: props.overlayInfo })}
           onOpenComponent={props.onOpenPath}
+          rendered={props.rendered}
           pathScope={props.pathScope ?? ''}
         />
         <CanvasDropOverlay scale={scale} overlayInfo={props.overlayInfo} />
