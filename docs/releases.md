@@ -64,6 +64,27 @@ Use an isolated checkout when other tasks are editing the working directory. Mat
 Studio, Studio release manifest, and npm starter versions. Never move an existing release tag to
 include later changes.
 
+## 1.4.31
+
+- Desktop, the Studio source bundle and `create-stacki` are aligned at 1.4.31.
+- **Features**
+  - structure: wrap in a div or link with ⌘⌥G and ⌘⌥A
+  - audits: rename lint audits, with clearer audit rows
+  - cms: show Sanity type names and icons, at any field depth
+  - navigator: show comments beside a condition's markup as items
+- **Fixes**
+  - ui: a submenu row's tip sits beside the submenu
+  - deps: move node-gyp to 13.2 so every copy of tar is patched
+  - canvas: full-height pages, true viewport units, component tags
+  - props: spread tags sit inside fields; the entry picker says Home
+  - editor: select added elements, open on Home, keep files open
+- **Changes under the hood**
+  - spell color the American way everywhere
+- **CI and build**
+  - studio: ship the new shared files within the file budget
+- **Maintenance**
+  - agents: refuse recursive copies of the whole checkout
+
 ## 1.4.30
 
 - Desktop, the Studio source bundle and `create-stacki` are aligned at 1.4.30.
