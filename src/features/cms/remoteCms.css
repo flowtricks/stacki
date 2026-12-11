@@ -122,6 +122,17 @@
   padding-inline: 12px 0;
   border-inline-start: 1px solid var(--border);
 }
+/* Nesting has no end, but the column does: past a few levels a group sits flush with its parent. */
+.remote-cms-group.is-deep {
+  padding-inline-start: 0;
+  border-inline-start: 0;
+}
+/* Each item's fill is translucent, so a deep stack of them would wash out to grey: a deep body starts again from
+   the pane's own colour. */
+.remote-cms-list-body.is-deep {
+  padding-inline: 0;
+  background: var(--bg-panel);
+}
 .remote-cms-geopoint {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -296,7 +307,7 @@
   display: flex;
   flex-direction: column;
   /* The same darker panel the column of names keeps once an item is open, so
-     opening one does not change the list's colour. */
+     opening one does not change the list's color. */
   background: var(--bg-panel);
 }
 .remote-cms-toolbar {
@@ -386,7 +397,7 @@
   white-space: nowrap;
 }
 /* Where a document stands, as a tinted pill: published green, a draft or
-   unpublished edits amber, as Sanity Studio colours them. */
+   unpublished edits amber, as Sanity Studio colors them. */
 .remote-cms-status {
   justify-self: start;
   padding: 2px 7px;
@@ -534,6 +545,21 @@
 }
 .remote-cms-list-inline input {
   width: 100%;
+}
+/* A one-value row of a named type says the name over its value. */
+.schema-type-icon {
+  display: inline-block;
+  flex: none;
+  background: currentColor;
+  mask-size: contain;
+  mask-position: center;
+  mask-repeat: no-repeat;
+}
+.remote-cms-list-type {
+  display: block;
+  padding-inline-start: 2px;
+  font-size: 13px;
+  font-weight: 500;
 }
 
 /* A single image field shows the picture at its own aspect ratio, which its
@@ -781,7 +807,7 @@
   font-weight: 400;
 }
 
-/* A colour: Stacki's swatch, which opens its picker, beside the value as text. */
+/* A color: Stacki's swatch, which opens its picker, beside the value as text. */
 .cms-color-input {
   display: flex;
   align-items: center;

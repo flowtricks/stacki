@@ -2,25 +2,20 @@
 // options (CmsListField.tsx), like a project's own lists. Any other list is
 // rows: drag to reorder, open one to edit it in place, remove it with the
 // trash, and add by its member types — a group or text added blank, an image
-// or file uploaded, a reference picked. Each added item gets the `_key` the CMS
-// tells array items apart by; an item keeps its key through every edit.
+// or file uploaded, a reference picked. A list of several types has one "Add
+// item" button whose menu names them, as Sanity Studio's does, and a row of a
+// named type says that name above its content. Each added item gets the `_key`
+// the CMS tells array items apart by; an item keeps its key through every edit.
 import { useState } from 'react';
 import { assert } from '../../../shared/core/assert';
-import {
-  isLocked,
-  REMOTE_SCHEMA_LIMITS,
-  remoteList,
-  remoteObject,
-  type RemoteOption,
-  type RemoteType,
-  type RemoteValue,
-} from '../../../shared/properties/cmsRemoteSchema';
+import { isLocked, remoteList, remoteObject, type RemoteOption, type RemoteType, type RemoteValue } from '../../../shared/properties/cmsRemoteSchema';
 import type { RemoteReferenceOption } from '../../../shared/properties/cmsRemote';
 import { uploadRemoteAsset } from '../../ipc/cmsConnectionsBridge';
 import { useFormat, useLocale, useTranslate } from '../../lib/i18n/useTranslate';
 import type { Translator } from '../../lib/i18n/localeContext';
 import type { Formatters } from '../../../shared/core/i18n/format';
 import Dropdown from '../../ui/Dropdown';
+import Menu, { useMenuTrigger, type MenuEntry } from '../../ui/Menu';
 import { ErrorToast } from '../../ui/ErrorToast';
 import { ChevronRightIcon, DragIcon, PlusIcon, TrashIcon } from '../../ui/Icons';
 import useListReorder from '../../ui/useListReorder';
@@ -30,11 +25,11 @@ import { hasOptionImage, OPTION_IMAGE_MENU, OptionImage } from './projectImages'
 import { labelize } from './cmsSchema';
 import { fieldTypeOf, nameInSentence } from './remoteFieldTypes';
 import type { RemoteText } from './remoteTime';
-import { SanityTypeIcon, typeIcons } from './SanityTypeIcon';
+import { SanityTypeIcon, SchemaTypeIcon, typeIcons } from './SanityTypeIcon';
 import { pointingAt } from './RemoteAssetInput';
 import { hasReferenceImage, ReferenceIcon, ReferenceImage, referenceTitle, useReferenceOptions } from './RemoteReferenceInput';
 import { RemoteValueEditor, type RemoteValueProps } from './RemoteValueEditor';
-import { RemoteRichField } from './RemoteField';
+import { isDeep, RemoteRichField } from './RemoteField';
 import { fieldTitle, remoteKey } from './remoteValues';
 
 type ListProps = RemoteValueProps & { readonly of: readonly RemoteType[] };
@@ -51,7 +46,6 @@ const LIST_FOLD = {
 
 export function RemoteListEditor(props: ListProps) {
   const items = remoteList(props.value) ?? [];
-  assert(items.length <= REMOTE_SCHEMA_LIMITS.valueNodesMax, 'A list stays within its bound');
   const plain = props.of.every((member) => PLAIN.has(member.kind) && !hasOptions(member));
   if (plain) {
     return <CmsListField layout="open" value={items} onChange={(next) => props.onChange(next.filter(isPlainValue))} />;
@@ -97,13 +91,7 @@ function ItemRows(props: ListProps & { readonly items: readonly RemoteValue[] })
           open={open === index}
           rowClass={reorder.rowClass(index)}
           rowProps={reorder.rowProps(index)}
-          subtitle={itemSubtitle(item, memberFor(item, props.of), options, text)}
-          title={itemTitle(item, memberFor(item, props.of), {
-            options,
-            assets: props.context.assets,
-            index,
-            text,
-          })}
+          {...rowWords(item, memberFor(item, props.of), { options, assets: props.context.assets, index, text })}
           onToggle={() => setOpen(open === index ? undefined : index)}
           onRemove={() => {
             write(items.filter((_, position) => position !== index));
@@ -121,6 +109,7 @@ function ItemRows(props: ListProps & { readonly items: readonly RemoteValue[] })
       {error && <ErrorToast message={error} />}
       <AddControls
         {...props}
+        options={options}
         onAdd={(item) => {
           write([...items, item]);
           // The new item opens at the end, so the whole list shows.
@@ -144,6 +133,8 @@ function ItemRow(
     readonly open: boolean;
     readonly title: string;
     readonly subtitle: string | undefined;
+    /** The name of the item's type, where the CMS tells items apart by one. */
+    readonly typeName: string | undefined;
     readonly rowClass: string;
     readonly rowProps: ReturnType<ReturnType<typeof useListReorder>['rowProps']>;
     readonly onToggle: () => void;
@@ -169,6 +160,7 @@ function ItemRow(
         <span className="remote-cms-list-mark">
           <RowIcon
             icon={Icon}
+            drawing={member.kind === 'object' ? member.typeIcon : undefined}
             sanity={referenced && typeIcons(props.context.connectionId).get(referenced.type)}
             picture={choicePicture(member, props.item)}
             imageURL={referenced?.imageURL}
@@ -177,6 +169,7 @@ function ItemRow(
         {shape === 'inline' ? (
           // A press inside the editor selects text; it never starts a row drag.
           <div className="remote-cms-list-inline" onPointerDown={(event) => event.stopPropagation()}>
+            {props.typeName !== undefined && <span className="remote-cms-list-type">{props.typeName}</span>}
             <InlineItemEditor {...props} member={member} context={context} />
           </div>
         ) : (
@@ -194,7 +187,7 @@ function ItemRow(
         )}
       </div>
       {shape === 'opens' && props.open && (
-        <div className="remote-cms-list-body">
+        <div className={`remote-cms-list-body${isDeep(context) ? ' is-deep' : ''}`}>
           {member.kind === 'richText' ? (
             // A rich text item has no field of its own to put its `{}` on, so it gets one.
             <RemoteRichField
@@ -258,6 +251,8 @@ function RemoveButton(props: { readonly onRemove: () => void }) {
 // document's picture or its type's Sanity icon, else the member's.
 function RowIcon(props: {
   readonly icon: ReturnType<typeof fieldTypeOf>['icon'];
+  /** The icon the item's own type is given in its schema. */
+  readonly drawing: string | undefined;
   readonly sanity: string | undefined;
   readonly picture: string | undefined;
   readonly imageURL: string | undefined;
@@ -268,6 +263,9 @@ function RowIcon(props: {
   }
   if (props.imageURL !== undefined) {
     return <ReferenceImage url={props.imageURL} />;
+  }
+  if (props.drawing !== undefined) {
+    return <SchemaTypeIcon svg={props.drawing} size={12} />;
   }
   return props.sanity === undefined ? <Icon size={12} /> : <SanityTypeIcon symbol={props.sanity} size={12} />;
 }
@@ -331,13 +329,16 @@ function listWrites(items: readonly RemoteValue[], onChange: (value: RemoteValue
   return { write, change };
 }
 
-// One add control per member type: blank, uploaded, or picked.
-function AddControls(
-  props: ListProps & {
-    readonly onAdd: (item: RemoteValue) => void;
-    readonly onError: (message: string | undefined) => void;
-  },
-) {
+type AddProps = ListProps & {
+  /** The documents the list's reference members may point at. */
+  readonly options: readonly RemoteReferenceOption[];
+  readonly onAdd: (item: RemoteValue) => void;
+  readonly onError: (message: string | undefined) => void;
+};
+
+// Adding to the list. One member type is added by its own control: blank,
+// uploaded, or picked. Several share one button, whose menu names them.
+function AddControls({ options, ...props }: AddProps) {
   const { context } = props;
   const translate = useTranslate();
   const { locale } = useLocale();
@@ -352,27 +353,84 @@ function AddControls(
       props.onAdd({ ...value, _key: remoteKey() });
     }
   };
+  // An image or file is added by uploading one; anything else starts blank.
+  const add = (member: RemoteType) => {
+    const kind = assetKind(member);
+    if (kind) {
+      void upload(kind);
+    } else {
+      props.onAdd(blank(member));
+    }
+  };
+  const [only, ...more] = props.of;
+  assert(only !== undefined, 'A list has at least one member type');
+  if (more.length > 0) {
+    return (
+      <div className="remote-cms-list-add">
+        <AddMenu {...props} options={options} onMember={add} />
+      </div>
+    );
+  }
+  const name = memberName(only, translate);
   return (
     <div className="remote-cms-list-add">
-      {props.of.map((member, index) => {
-        const name = memberName(member, translate);
-        if (member.kind === 'reference') {
-          return <AddReference key={index} {...props} to={member.to} name={name} />;
-        }
-        if (member.kind === 'string' && member.options.length > 0) {
-          return <AddOption key={index} {...props} options={member.options} />;
-        }
-        // An image or file is added by uploading one; anything else starts blank.
-        const kind = assetKind(member);
-        const add = kind ? () => void upload(kind) : () => props.onAdd(blank(member));
-        return (
-          <button key={index} type="button" className="cms-add" onClick={add}>
-            <PlusIcon size={11} /> {translate('cmsRemote.list.add', { name: nameInSentence(name, locale) })}
-          </button>
-        );
-      })}
+      {only.kind === 'reference' ? (
+        <AddReference {...props} to={only.to} name={name} />
+      ) : only.kind === 'string' && only.options.length > 0 ? (
+        <AddOption {...props} options={only.options} />
+      ) : (
+        <button type="button" className="cms-add" onClick={() => add(only)}>
+          <PlusIcon size={11} /> {translate('cmsRemote.list.add', { name: nameInSentence(name, locale) })}
+        </button>
+      )}
     </div>
   );
+}
+
+// "Add item", then which: each member type by its name and icon. A reference or
+// a fixed choice opens to the side, listing what can be picked.
+function AddMenu(props: AddProps & { readonly onMember: (member: RemoteType) => void }) {
+  const translate = useTranslate();
+  const { locale } = useLocale();
+  const { formatList } = useFormat();
+  const menu = useMenuTrigger();
+  const chosen = new Set((remoteList(props.value) ?? []).map((item) => remoteObject(item)?.['_ref'] ?? item));
+  const entries = props.of.map((member, index): MenuEntry => {
+    const id = String(index);
+    const { icon: Icon } = fieldTypeOf(member);
+    const drawing = member.kind === 'object' ? member.typeIcon : undefined;
+    const icon = drawing === undefined ? <Icon size={12} /> : <SchemaTypeIcon svg={drawing} size={12} />;
+    if (member.kind === 'reference') {
+      const documents = props.options.filter((option) => member.to.includes(option.type) && !chosen.has(option.id));
+      const picks = documents.map((option): MenuEntry => ({
+        kind: 'item',
+        id: option.id,
+        label: option.title,
+        onSelect: () => props.onAdd({ _type: 'reference', _ref: option.id, _key: remoteKey() }),
+      }));
+      const label = referenceName(member.to, translate, formatList, locale);
+      return { kind: 'submenu', id, label: capitalized(label, locale), icon, entries: picks, disabled: picks.length === 0 };
+    }
+    if (member.kind === 'string' && member.options.length > 0) {
+      const picks = member.options
+        .filter((option) => !chosen.has(option.value))
+        .map((option): MenuEntry => ({ kind: 'item', id: option.value, label: option.title, onSelect: () => props.onAdd(option.value) }));
+      return { kind: 'submenu', id, label: memberName(member, translate), icon, entries: picks, disabled: picks.length === 0 };
+    }
+    return { kind: 'item', id, label: memberName(member, translate), icon, onSelect: () => props.onMember(member) };
+  });
+  return (
+    <>
+      <button ref={menu.ref} type="button" className="cms-add" aria-haspopup="menu" aria-expanded={menu.open} onClick={menu.toggle}>
+        <PlusIcon size={11} /> {translate('props.list.addItem')}
+      </button>
+      <Menu open={menu.open} anchor={menu.anchor} entries={entries} label={translate('props.list.addKind')} onClose={menu.close} />
+    </>
+  );
+}
+
+function capitalized(word: string, locale: string): string {
+  return word.charAt(0).toLocaleUpperCase(locale) + word.slice(1);
 }
 
 // A choice from a fixed list, offering only the ones the list does not hold yet.
@@ -468,10 +526,10 @@ function memberFor(item: RemoteValue, of: readonly RemoteType[]): RemoteType {
   return found ?? fallback;
 }
 
-// What an added item is called: a group by its schema name, plain text just an item, any other member by its type.
+// What a member type is called: a group by its schema's title, else its name; plain text just an item; any other member by its kind.
 function memberName(member: RemoteType, translate: Translator): string {
   if (member.kind === 'object') {
-    return labelize(member.name);
+    return member.typeTitle || labelize(member.name);
   }
   const { labelKey } = fieldTypeOf(member);
   return translate(labelKey === 'cmsRemote.fieldType.plainText' ? 'cmsRemote.common.item' : labelKey);
@@ -524,18 +582,52 @@ function assetKind(member: RemoteType): 'image' | 'file' | undefined {
   return member.kind === 'file' ? 'file' : undefined;
 }
 
-// A row's title: a reference's document, an image's file, or a group's first
-// text in its schema's order with its first date after it ("Sunday · 9:00 AM").
-function itemTitle(
-  item: RemoteValue,
-  member: RemoteType,
-  known: {
-    readonly options: Parameters<typeof referenceTitle>[1];
-    readonly assets: ReadonlyMap<string, { readonly filename: string }>;
-    readonly index: number;
-    readonly text: RemoteText;
-  },
-): string {
+interface RowKnown {
+  readonly options: Parameters<typeof referenceTitle>[1];
+  readonly assets: ReadonlyMap<string, { readonly filename: string }>;
+  readonly index: number;
+  readonly text: RemoteText;
+}
+
+// The words on a row. An item of a named type is titled by that name, with what
+// it holds beneath; any other is titled by what it holds, or numbered.
+function rowWords(item: RemoteValue, member: RemoteType, known: RowKnown) {
+  const preview = itemSubtitle(item, member, known.options, known.text);
+  if (member.kind !== 'object' || member.typeTitle === undefined) {
+    const name = memberName(member, known.text.translate);
+    const numbered = () => known.text.translate('cmsRemote.list.namedNumber', { name, number: known.index + 1 });
+    return { title: itemContent(item, member, known) ?? numbered(), subtitle: preview, typeName: undefined };
+  }
+  const typeName = memberName(member, known.text.translate);
+  const content = writtenText(item, member) ?? itemContent(item, member, known);
+  // A preview often repeats the type or the title ("Heading · h1").
+  const lines = [...new Set([content, ...(preview?.split(' · ') ?? [])])].filter(
+    (line): line is string => line !== undefined && line !== '' && line.toLowerCase() !== typeName.toLowerCase(),
+  );
+  return { title: typeName, subtitle: lines.join(' · ') || undefined, typeName };
+}
+
+// The first line of a block's rich text: what a heading or paragraph says.
+function writtenText(item: RemoteValue, member: Extract<RemoteType, { readonly kind: 'object' }>): string | undefined {
+  const object = remoteObject(item) ?? {};
+  for (const field of member.fields) {
+    if (field.type.kind !== 'richText') {
+      continue;
+    }
+    const spans = remoteList(remoteObject(remoteList(object[field.name])?.[0])?.['children']) ?? [];
+    const line = spans.map((span) => remoteObject(span)?.['text']).filter((part): part is string => typeof part === 'string');
+    const written = line.join('').trim();
+    if (written !== '') {
+      return written;
+    }
+  }
+  return undefined;
+}
+
+// What an item holds, in a line: a reference's document, an image's file, or a
+// group's first text in its schema's order with its first date after it
+// ("Sunday · 9:00 AM").
+function itemContent(item: RemoteValue, member: RemoteType, known: RowKnown): string | undefined {
   const { translate, format } = known.text;
   if (member.kind === 'reference') {
     return referenceTitle(item, known.options, translate);
@@ -561,7 +653,7 @@ function itemTitle(
     text === undefined ? undefined : titleText(text.type, object[text.name], known.options, translate),
     date === undefined ? undefined : shortDate(String(object[date.name]), date.type.kind, format),
   ].filter((part): part is string => part !== undefined && part !== '');
-  return parts.length > 0 ? parts.join(' · ') : translate('cmsRemote.list.namedNumber', { name: memberName(member, translate), number: known.index + 1 });
+  return parts.length > 0 ? parts.join(' · ') : undefined;
 }
 
 const TITLE_KINDS: ReadonlySet<RemoteType['kind']> = new Set(['string', 'text', 'email', 'slug']);

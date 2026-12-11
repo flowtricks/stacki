@@ -18,6 +18,16 @@ export function SanityTypeIcon(props: { readonly symbol: string | undefined; rea
   return <SanityIcon symbol={symbol} className="sanity-type-icon" style={{ fontSize: Math.round(props.size * 1.35) }} />;
 }
 
+/**
+ * A type's own icon, from the schema's drawing of it. It is used as a mask, so it takes the text's color as the
+ * Studio's icons do, and nothing in the drawing can run or load.
+ */
+export function SchemaTypeIcon(props: { readonly svg: string; readonly size: number }) {
+  const image = `url("data:image/svg+xml,${encodeURIComponent(props.svg)}")`;
+  const size = Math.round(props.size * 1.35);
+  return <span className="schema-type-icon" aria-hidden="true" style={{ width: size, height: size, maskImage: image, WebkitMaskImage: image }} />;
+}
+
 /** The icon symbol of each document type of a connection, from its collection list. */
 export function typeIcons(connectionId: string): ReadonlyMap<string, string> {
   const collections = COLLECTIONS.get(connectionId);

@@ -7,7 +7,10 @@
 // lists its fields in order, as `defineField({ name: "address", … })` or plain
 // `{ name: "address", … }`; each entry's own keys (not a nested object's) give
 // its name, title, description, type and validation. A type that names another
-// (`type: "richText"`) resolves through the named types, to a bounded depth.
+// (`type: "richText"`) resolves through the named types. Types nest as deeply
+// as the schema writes them, and one may hold itself (a menu item holds menu
+// items): each named type is read once, and what is inside an object is read
+// from a queue, never by a deeper call.
 //
 // What code alone cannot settle is left to the value (sanityFields.ts): a type
 // built by a function, or a field whose type cannot be resolved. A field whose
@@ -154,7 +157,9 @@ export function sanityDocumentSchema(
     return undefined;
   }
   const hidden = new Set<string>();
-  const fields = fieldsOf(body, { named, lists, depth: 0, hidden });
+  const context = resolving(named, lists);
+  const fields = fieldsOf(body, { ...context, top: true, hidden });
+  readQueued(context);
   assert(fields.length <= REMOTE_SCHEMA_LIMITS.fieldsMax, 'A schema stays within its field bound');
   return { preview: previewOf(body), fields, hidden, fieldGroups: fieldGroupsOf(body, fields) };
 }
@@ -339,9 +344,27 @@ interface Resolving {
   readonly named: ReadonlyMap<string, string>;
   /** The project's lists of text by constant name, for `options: { list: [...NAME] }`. */
   readonly lists: ReadonlyMap<string, readonly string[]>;
-  readonly depth: number;
+  /** Named types already read, by name; a name still being resolved holds undefined. */
+  readonly resolved: Map<string, RemoteType | undefined>;
+  /** The objects whose fields are still to be read. */
+  readonly queued: Array<() => void>;
+  /** True for a document's own fields, the only ones its tabs split. */
+  readonly top: boolean;
   /** Where hidden top-level names are collected; nested hidden fields are just dropped. */
   readonly hidden: Set<string> | undefined;
+}
+
+function resolving(named: ReadonlyMap<string, string>, lists: ReadonlyMap<string, readonly string[]>): Resolving {
+  return { named, lists, resolved: new Map(), queued: [], top: false, hidden: undefined };
+}
+
+// Reads every queued object's fields; reading one may queue more. Each literal
+// object and each named type is queued once, so the schema's size bounds it.
+function readQueued(context: Resolving): void {
+  for (let at = 0; at < context.queued.length; at++) {
+    context.queued[at]?.();
+  }
+  context.queued.length = 0;
 }
 
 // The fields of an object-like body (`fields: [ … ]`), in order, hidden ones out.
@@ -387,7 +410,7 @@ function fieldEntry(entry: string, context: Resolving): FieldEntry {
       rules: rulesOf(ownSource(own, 'validation')),
       type: typeOf(own, { ...context, hidden: undefined }),
       // Only a document's own fields are tabbed; an object's inner groups are not.
-      groups: context.depth === 0 ? groupsOf(own) : [],
+      groups: context.top ? groupsOf(own) : [],
       ...readOnlyOf(own),
     },
   };
@@ -421,7 +444,7 @@ export function sanityTypeOutline(
   if (list === undefined) {
     return { fields: [], unnamed: 0, fieldsInCode: ownKey(body, 'fields') !== undefined };
   }
-  const context: Resolving = { named, lists, depth: 0, hidden: new Set() };
+  const context: Resolving = { ...resolving(named, lists), top: true, hidden: new Set() };
   const fields: SanitySchemaField[] = [];
   let unnamed = 0;
   const listed = entries(list);
@@ -433,17 +456,16 @@ export function sanityTypeOutline(
       unnamed += 1;
     }
   }
+  readQueued(context);
   assert(fields.length + unnamed <= listed.length, 'An outline reads each listed entry once');
   return { fields, unnamed, fieldsInCode: false };
 }
 
-// The type an entry's own object declares, resolved through named types.
+// The type an entry's own object declares, resolved through named types. An
+// object's fields are filled in later (readQueued), so it is returned at once.
 function typeOf(own: string, context: Resolving): RemoteType | undefined {
-  if (context.depth > REMOTE_SCHEMA_LIMITS.typeDepthMax) {
-    return undefined;
-  }
   const name = ownString(own, 'type');
-  const inner: Resolving = { ...context, depth: context.depth + 1 };
+  const inner: Resolving = { ...context, top: false, hidden: undefined };
   const scalar = SCALARS.find((candidate) => candidate === name);
   if (scalar !== undefined) {
     return { kind: scalar, options: optionsOf(own, context.lists) };
@@ -455,13 +477,14 @@ function typeOf(own: string, context: Resolving): RemoteType | undefined {
     case 'block':
       return { kind: 'richText' };
     case 'image':
-      return { kind: 'image', fields: settled(fieldsOf(own, inner)) };
+      return { kind: 'image', fields: queuedFields(own, inner) };
     case 'object':
     case 'document':
       return {
         kind: 'object',
         name: ownString(own, 'name') ?? 'object',
-        fields: settled(fieldsOf(own, inner)),
+        fields: queuedFields(own, inner),
+        ...typeTitleOf(ownString(own, 'name'), ownString(own, 'title')),
         ...rowPreview(own),
         ...columnsOf(own),
       };
@@ -471,11 +494,58 @@ function typeOf(own: string, context: Resolving): RemoteType | undefined {
       return arrayOf(own, inner);
     case undefined:
       return undefined;
-    default: {
-      const definition = context.named.get(name);
-      return definition === undefined ? undefined : typeOf(definition, inner);
-    }
+    default:
+      return namedType(name, inner);
   }
+}
+
+// An object with a name or a title is a type of its own, which a list row names.
+function typeTitleOf(name: string | undefined, title: string | undefined): { readonly typeTitle?: string } {
+  if (title !== undefined) {
+    return { typeTitle: title.slice(0, REMOTE_SCHEMA_LIMITS.titleCharsMax) };
+  }
+  return name === undefined || name === 'object' ? {} : { typeTitle: '' };
+}
+
+// A list member as its entry declares it: `{ type: "cta", name: "promo", title: "Promo" }`
+// is a `cta` the list stores as `promo` and calls "Promo".
+function memberOf(own: string, context: Resolving): RemoteType | undefined {
+  const type = typeOf(own, context);
+  if (type?.kind !== 'object' || ownString(own, 'type') === 'object') {
+    return type;
+  }
+  const name = ownString(own, 'name');
+  const title = ownString(own, 'title');
+  if (name === undefined && title === undefined) {
+    return type;
+  }
+  return { ...type, ...(name === undefined ? {} : { name }), ...(title === undefined ? {} : typeTitleOf(name, title)) };
+}
+
+function queuedFields(own: string, context: Resolving): RemoteSchemaField[] {
+  const fields: RemoteSchemaField[] = [];
+  context.queued.push(() => {
+    for (const field of settled(fieldsOf(own, context))) {
+      fields.push(field);
+    }
+  });
+  return fields;
+}
+
+// A type by its name, read once. A name met again while it is still being
+// resolved is a type that is only itself (`a` is a list of `a`), which says nothing.
+function namedType(name: string, context: Resolving): RemoteType | undefined {
+  if (context.resolved.has(name)) {
+    return context.resolved.get(name);
+  }
+  const definition = context.named.get(name);
+  if (definition === undefined) {
+    return undefined;
+  }
+  context.resolved.set(name, undefined);
+  const type = typeOf(definition, context);
+  context.resolved.set(name, type);
+  return type;
 }
 
 // An array of block members is rich text; otherwise a list of its member types.
@@ -483,7 +553,7 @@ function arrayOf(own: string, context: Resolving): RemoteType | undefined {
   const list = ownBracketed(own, 'of', '[') ?? '';
   const members = entries(list)
     .slice(0, REMOTE_SCHEMA_LIMITS.membersMax)
-    .map((entry) => typeOf(entryObject(entry), context));
+    .map((entry) => memberOf(entryObject(entry), context));
   if (members.some((member) => member?.kind === 'richText')) {
     return { kind: 'richText' };
   }

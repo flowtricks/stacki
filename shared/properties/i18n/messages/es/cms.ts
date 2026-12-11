@@ -43,7 +43,7 @@ export const messages = {
   'cms.choice.uppercase': 'Mayúsculas',
   'cms.collection.unreadable': 'ilegible',
   'cms.color.choose': 'Elige el color de {label}',
-  'cms.color.name': 'color',
+  'cms.color.name': 'color', // same
   'cms.delete': 'Eliminar',
   'cms.draft.chooseTarget': 'Elige la colección a la que se refiere el campo.',
   'cms.draft.fieldExists': 'Ya existe un campo llamado {name}.',
@@ -142,7 +142,7 @@ export const messages = {
   'cms.panel.newCollection': 'Nueva colección',
   'cms.panel.title': 'Colecciones del CMS',
   'cms.prop.typeAny': 'Escribe cualquier valor',
-  'cms.prop.useColourPicker': 'Usar el selector de color',
+  'cms.prop.useColorPicker': 'Usar el selector de color',
   'cms.saved': 'Guardado',
   'cms.settings.back': 'Volver a los elementos',
   'cms.settings.backToTypes': 'Volver a los tipos de campo',

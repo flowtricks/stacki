@@ -1,3 +1,4 @@
+import type { RemoteWireDocument } from '../properties/cmsRemoteTypeWire';
 import type { FontInspection, FontPlan, FontsChanged, FontsResult, FontsState } from '../properties/fonts/fontsContract';
 import type { FontCatalog } from '../properties/fonts/fontCatalog';
 import type { PackageFonts } from '../properties/fonts/fontProviderRequests';
@@ -40,7 +41,6 @@ import type { ConstantEditReply, ConstantListingReply } from '../properties/cmsC
 import type {
   RemoteCollection,
   RemoteAsset,
-  RemoteDocument,
   RemoteReferenceOption,
   RemoteRevision,
   RemoteDocumentList,
@@ -650,12 +650,12 @@ export interface IpcResults extends AiResults, AgentResults, FileExplorerResults
   readonly 'cmsRemote:create': RemoteResult<RemoteDocumentSummary>;
   readonly 'cmsRemote:delete': RemoteResult<number>;
   readonly 'cmsRemote:move': RemoteResult<RemoteDocumentList>;
-  readonly 'cmsRemote:document': RemoteResult<RemoteDocument>;
-  readonly 'cmsRemote:template': RemoteResult<RemoteDocument>;
-  readonly 'cmsRemote:write': RemoteResult<RemoteDocument>;
-  readonly 'cmsRemote:act': RemoteResult<RemoteDocument | undefined>;
+  readonly 'cmsRemote:document': RemoteResult<RemoteWireDocument>;
+  readonly 'cmsRemote:template': RemoteResult<RemoteWireDocument>;
+  readonly 'cmsRemote:write': RemoteResult<RemoteWireDocument>;
+  readonly 'cmsRemote:act': RemoteResult<RemoteWireDocument | undefined>;
   readonly 'cmsRemote:history': RemoteResult<readonly RemoteRevision[]>;
-  readonly 'cmsRemote:restore': RemoteResult<RemoteDocument>;
+  readonly 'cmsRemote:restore': RemoteResult<RemoteWireDocument>;
   readonly 'cmsRemote:references': RemoteResult<readonly RemoteReferenceOption[]>;
   readonly 'cmsRemote:upload': RemoteResult<RemoteAsset | undefined>;
   readonly 'cmsRemote:linkPreview': RemoteResult<LinkPreview | undefined>;

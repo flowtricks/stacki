@@ -599,14 +599,14 @@ function fieldsFromSamples(docs: readonly Record<string, unknown>[], mode: { rea
   const out: PayloadField[] = [];
   for (const name of names.slice(0, PAYLOAD_SCHEMA_LIMITS.fieldsMax)) {
     const values = docs.map((document) => document[name]).filter((value) => value !== null && value !== undefined);
-    out.push(fieldFromValues(name, values, 0));
+    out.push(fieldFromValues(name, values));
   }
   return out;
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
 
-function fieldFromValues(name: string, values: readonly unknown[], depth: number): PayloadField {
+function fieldFromValues(name: string, values: readonly unknown[]): PayloadField {
   const base = { name, required: false, localized: false };
   const first = values[0];
   if (first === undefined) {
@@ -625,23 +625,18 @@ function fieldFromValues(name: string, values: readonly unknown[], depth: number
     return { ...base, kind: 'scalar', scalar: 'boolean' };
   }
   if (Array.isArray(first)) {
-    return fieldFromLists(base, values.filter(Array.isArray), depth);
+    return fieldFromLists(base, values.filter(Array.isArray));
   }
   if (typeof first === 'object') {
     return fieldFromObjects(
       base,
       values.filter((value): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)),
-      depth,
     );
   }
   return { ...base, kind: 'json' };
 }
 
-function fieldFromLists(
-  base: { readonly name: string; readonly required: boolean; readonly localized: boolean },
-  lists: readonly unknown[][],
-  depth: number,
-): PayloadField {
+function fieldFromLists(base: { readonly name: string; readonly required: boolean; readonly localized: boolean }, lists: readonly unknown[][]): PayloadField {
   const items = lists.flat();
   const first = items[0];
   if (first === undefined) {
@@ -661,10 +656,7 @@ function fieldFromLists(
       kind: 'blocks',
       blocks: slugs.map((slug) => ({
         slug,
-        fields: subFields(
-          rows.filter((row) => row['blockType'] === slug),
-          depth,
-        ),
+        fields: subFields(rows.filter((row) => row['blockType'] === slug)),
       })),
     };
   }
@@ -672,13 +664,12 @@ function fieldFromLists(
     const to = [...new Set(rows.map((row) => row['relationTo']).filter((slug): slug is string => typeof slug === 'string'))];
     return { ...base, kind: 'relation', to, many: true, upload: false };
   }
-  return { ...base, kind: 'array', fields: subFields(rows, depth) };
+  return { ...base, kind: 'array', fields: subFields(rows) };
 }
 
 function fieldFromObjects(
   base: { readonly name: string; readonly required: boolean; readonly localized: boolean },
   objects: readonly Record<string, unknown>[],
-  depth: number,
 ): PayloadField {
   const first = objects[0];
   if (first === undefined) {
@@ -694,13 +685,13 @@ function fieldFromObjects(
   }
   // Keys a Stacki field name cannot hold (a JSON field's free-form keys) make it opaque JSON.
   const keys = objects.flatMap((object) => Object.keys(object));
-  if (depth >= PAYLOAD_SCHEMA_LIMITS.depthMax || keys.some((key) => !/^[A-Za-z0-9_][\w-]{0,63}$/.test(key))) {
+  if (keys.some((key) => !/^[A-Za-z0-9_][\w-]{0,63}$/.test(key))) {
     return { ...base, kind: 'json' };
   }
-  return { ...base, kind: 'group', fields: subFields(objects, depth) };
+  return { ...base, kind: 'group', fields: subFields(objects) };
 }
 
-function subFields(rows: readonly Record<string, unknown>[], depth: number): readonly PayloadField[] {
+function subFields(rows: readonly Record<string, unknown>[]): readonly PayloadField[] {
   const names: string[] = [];
   for (const row of rows) {
     for (const name of Object.keys(row)) {
@@ -713,7 +704,6 @@ function subFields(rows: readonly Record<string, unknown>[], depth: number): rea
     fieldFromValues(
       name,
       rows.map((row) => row[name]).filter((value) => value !== null && value !== undefined),
-      depth + 1,
     ),
   );
 }

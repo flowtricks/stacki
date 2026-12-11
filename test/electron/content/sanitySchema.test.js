@@ -91,6 +91,8 @@ test('types resolve: lists, groups, options, images, references and named rich t
             type: { kind: 'string', options: [] },
           },
         ],
+        // A named object is a type a list row names; its schema gives it no title.
+        typeTitle: '',
       },
     ],
   });
@@ -193,8 +195,8 @@ test('field helpers expand, previews order as prepare joins them, groups keep co
     ],
   });
 export const logo = defineType({ name: "logo", fields: [
-  { ...asset("icon1", "Icon — main colour"), group: "icon" },
-  asset("logo1", "Logo — main colour"),
+  { ...asset("icon1", "Icon — main color"), group: "icon" },
+  asset("logo1", "Logo — main color"),
   defineField({ name: "times", type: "array", of: [defineArrayMember({
     type: "object", name: "time",
     fields: [
@@ -212,7 +214,7 @@ export const logo = defineType({ name: "logo", fields: [
 ] });`;
   const fields = sanityDocumentSchema(new Map(definedTypes(text)), 'logo').fields;
   const [icon, logo, times] = fields;
-  assert.deepEqual([icon.name, icon.title, logo.name, logo.title], ['icon1', 'Icon — main colour', 'logo1', 'Logo — main colour']);
+  assert.deepEqual([icon.name, icon.title, logo.name, logo.title], ['icon1', 'Icon — main color', 'logo1', 'Logo — main color']);
   assert.equal(icon.type.columns, 2);
   assert.deepEqual(
     icon.type.fields.map((field) => field.name),

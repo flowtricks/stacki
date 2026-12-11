@@ -18,6 +18,7 @@ import os from 'node:os';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { cmsFailureProblem, cmsRemoteService, type CmsRemoteService } from '../../../vendor/stacki/electron/content/cmsRemoteService';
 import { fetchLinkPreview } from '../../../vendor/stacki/electron/content/linkPreview';
+import { wireRemoteDocument } from '../../../vendor/stacki/shared/properties/cmsRemoteTypeWire';
 import { parseVideoLinkURL } from '../../../vendor/stacki/shared/properties/linkPreview';
 import { SANITY_UPLOAD_BYTES_MAX } from '../../../vendor/stacki/electron/content/sanityUpload';
 import { CmsInputError, parseCmsConnectionDraft, parseConnectionId } from '../../../vendor/stacki/shared/properties/cmsConnections';
@@ -58,12 +59,13 @@ const OPERATIONS: Readonly<Record<string, Operation>> = {
   create: (service, input) => service.create(parseRemoteCollectionName(input['collection'])),
   delete: (service, input) => service.remove(parseRemoteIds(input['ids'])),
   move: (service, input) => service.move(parseRemoteMove(input['move'])),
-  document: (service, input) => service.document(parseRemoteDocumentId(input['id'])),
-  template: (service, input) => service.template(parseRemoteCollectionName(input['collection'])),
-  write: (service, input) => service.write(parseRemoteWrite(input['write'])),
-  act: (service, input) => service.act(parseRemoteDocumentId(input['id']), parseRemoteDocumentAction(input['action'])),
+  document: (service, input) => service.document(parseRemoteDocumentId(input['id'])).then(wireRemoteDocument),
+  template: (service, input) => service.template(parseRemoteCollectionName(input['collection'])).then(wireRemoteDocument),
+  write: (service, input) => service.write(parseRemoteWrite(input['write'])).then(wireRemoteDocument),
+  act: (service, input) =>
+    service.act(parseRemoteDocumentId(input['id']), parseRemoteDocumentAction(input['action'])).then((document) => document && wireRemoteDocument(document)),
   history: (service, input) => service.history(parseRemoteDocumentId(input['id'])),
-  restore: (service, input) => service.restore(parseRemoteDocumentId(input['id']), parseRemoteRevisionId(input['revision'])),
+  restore: (service, input) => service.restore(parseRemoteDocumentId(input['id']), parseRemoteRevisionId(input['revision'])).then(wireRemoteDocument),
   references: (service, input) => service.references(parseRemoteTypes(input['types'])),
 };
 

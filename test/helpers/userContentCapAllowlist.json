@@ -6092,38 +6092,8 @@
     },
     {
       "kind": "pending",
-      "bound": "REMOTE_SCHEMA_LIMITS.typeDepthMax",
-      "files": ["shared/properties/cmsRemoteSchema.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
-    },
-    {
-      "kind": "pending",
-      "bound": "REMOTE_SCHEMA_LIMITS.typeDepthMax + 1",
-      "files": ["shared/properties/cmsRemoteSchema.ts"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
-    },
-    {
-      "kind": "pending",
       "bound": "REMOTE_SCHEMA_LIMITS.valueCharsMax",
       "files": ["shared/properties/cmsRemoteSchema.ts", "src/features/cms/CmsPropField.tsx"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
-    },
-    {
-      "kind": "pending",
-      "bound": "REMOTE_SCHEMA_LIMITS.valueDepthMax",
-      "files": [
-        "shared/properties/cmsRemoteSchema.ts",
-        "src/features/cms/RemoteValueEditor.tsx",
-        "src/features/cms/remoteValues.ts",
-        "src/features/cms/structuredCode.ts",
-        "src/features/cms/table/remote/remoteCells.ts"
-      ],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
-    },
-    {
-      "kind": "pending",
-      "bound": "REMOTE_SCHEMA_LIMITS.valueNodesMax",
-      "files": ["shared/properties/cmsRemoteSchema.ts", "src/features/cms/RemoteListEditor.tsx"],
       "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
     },
     {

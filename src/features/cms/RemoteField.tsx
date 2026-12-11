@@ -25,7 +25,9 @@ import {
 } from '../../../shared/properties/cmsRemoteSchema';
 import { CmsFieldFrame, CmsPropField, type CmsScalar, type CmsScalarKind } from './CmsPropField';
 import type { Translator } from '../../lib/i18n/localeContext';
-import { fieldTypeOf } from './remoteFieldTypes';
+import { fieldTypeOf, nameInSentence } from './remoteFieldTypes';
+import { holdsItself } from './remoteRecursion';
+import { PlusIcon } from '../../ui/Icons';
 import { problemsOf, type RemoteProblem } from './remoteValidation';
 import { fieldTitle, isEmptyValue } from './remoteValues';
 import { RemoteValueEditor, type RemoteEditContext } from './RemoteValueEditor';
@@ -390,12 +392,42 @@ export function RemoteObjectEditor(props: {
     props.onChange({ ...typed, ...rest, ...(next === undefined ? {} : { [name]: next }) });
   };
   return (
-    <div className="remote-cms-group" style={props.columns ? { gridTemplateColumns: `repeat(${props.columns}, minmax(0, 1fr))` } : undefined}>
+    <div
+      className={`remote-cms-group${isDeep(context) ? ' is-deep' : ''}`}
+      style={props.columns ? { gridTemplateColumns: `repeat(${props.columns}, minmax(0, 1fr))` } : undefined}
+    >
       <RequiredRevealContext.Provider value={inner}>
-        {props.fields.map((field) => (
-          <RemoteField key={field.name} field={field} value={object[field.name]} context={context} onChange={(next) => change(field.name, next)} />
-        ))}
+        {props.fields.map((field) => {
+          const value = object[field.name];
+          const shown = <RemoteField key={field.name} field={field} value={value} context={context} onChange={(next) => change(field.name, next)} />;
+          // A group that holds itself would draw its own empty copy without end, so an empty one waits to be added.
+          return value === undefined && holdsItself(field.type) ? <AddGroup key={field.name} field={field} children={shown} /> : shown;
+        })}
       </RequiredRevealContext.Provider>
+    </div>
+  );
+}
+
+// An indent for each of this many levels; below them fields keep their width.
+const INDENT_LEVELS = 6;
+
+/** Whether a group or list item sits too deep to indent again. */
+export function isDeep(context: Pick<RemoteEditContext, 'depth'>): boolean {
+  return context.depth > INDENT_LEVELS;
+}
+
+function AddGroup(props: { readonly field: RemoteSchemaField; readonly children: ReactNode }) {
+  const translate = useTranslate();
+  const { locale } = useLocale();
+  const [added, setAdded] = useState(false);
+  if (added) {
+    return props.children;
+  }
+  return (
+    <div className="remote-cms-list-add">
+      <button type="button" className="cms-add" onClick={() => setAdded(true)}>
+        <PlusIcon size={11} /> {translate('cmsRemote.list.add', { name: nameInSentence(fieldTitle(props.field), locale) })}
+      </button>
     </div>
   );
 }

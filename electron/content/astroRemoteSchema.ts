@@ -31,7 +31,7 @@ export function astroSchemaFields(schema: unknown, targets: ReferenceTargets): r
   if (root === undefined) {
     return [];
   }
-  const fields = objectFields(root, { root, targets, depth: 0 });
+  const fields = objectFields(root, { root, targets, open: new Map() });
   assert(fields.length <= REMOTE_SCHEMA_LIMITS.fieldsMax, 'A collection maps to bounded fields');
   assert(new Set(fields.map((field) => field.name)).size === fields.length, 'Names are unique');
   return fields;
@@ -41,10 +41,9 @@ export function astroSchemaFields(schema: unknown, targets: ReferenceTargets): r
 export function referencedCollections(schema: unknown): readonly string[] {
   const found = new Set<string>();
   const pending: unknown[] = [schema];
-  // Every node is visited once; the schema is bounded data from the config reader.
-  for (let visited = 0; pending.length > 0 && visited < REMOTE_SCHEMA_LIMITS.valueNodesMax;) {
+  // The schema is JSON from the config reader, a finite tree, so every node is visited once.
+  while (pending.length > 0) {
     const node = pending.pop();
-    visited += 1;
     const value = toRecord(node);
     const items = toArray(node);
     if (items !== undefined) {
@@ -57,14 +56,14 @@ export function referencedCollections(schema: unknown): readonly string[] {
       pending.push(...Object.values(value));
     }
   }
-  assert(found.size <= REMOTE_SCHEMA_LIMITS.valueNodesMax, 'Targets are bounded by the nodes read');
   return [...found];
 }
 
 interface MapContext {
   readonly root: Readonly<Record<string, unknown>>;
   readonly targets: ReferenceTargets;
-  readonly depth: number;
+  /** The groups and lists being mapped, by their schema node: a type that holds itself maps to itself. */
+  readonly open: Map<SchemaNode, RemoteType>;
 }
 
 type SchemaNode = Readonly<Record<string, unknown>>;
@@ -109,12 +108,13 @@ function fieldOf(name: string, property: SchemaNode | undefined, placement: { re
 
 // The control for one schema node, or undefined when none writes it faithfully.
 function typeOf(name: string, input: SchemaNode, context: MapContext): RemoteType | undefined {
-  if (context.depth >= REMOTE_SCHEMA_LIMITS.typeDepthMax) {
-    return undefined;
-  }
   const node = dereferenced(input, context.root);
   if (node === undefined) {
     return undefined;
+  }
+  const open = context.open.get(node);
+  if (open !== undefined) {
+    return open;
   }
   const reference = node['astroReference'];
   if (typeof reference === 'string') {
@@ -188,8 +188,16 @@ function arrayType(name: string, node: SchemaNode, context: MapContext): RemoteT
   if (items === undefined) {
     return undefined;
   }
-  const member = typeOf(name, unwrapNullable(items).node, { ...context, depth: context.depth + 1 });
-  return member === undefined ? undefined : { kind: 'array', of: [member] };
+  const of: RemoteType[] = [];
+  const type: RemoteType = { kind: 'array', of };
+  context.open.set(node, type);
+  const member = typeOf(name, unwrapNullable(items).node, context);
+  context.open.delete(node);
+  if (member === undefined) {
+    return undefined;
+  }
+  of.push(member);
+  return type;
 }
 
 function objectType(name: string, node: SchemaNode, context: MapContext): RemoteType | undefined {
@@ -197,8 +205,14 @@ function objectType(name: string, node: SchemaNode, context: MapContext): Remote
   if (toRecord(node['properties']) === undefined) {
     return undefined;
   }
-  const fields = objectFields(node, { ...context, depth: context.depth + 1 });
-  return fields.length === 0 ? undefined : { kind: 'object', name, fields };
+  const fields: RemoteSchemaField[] = [];
+  const type: RemoteType = { kind: 'object', name, fields };
+  context.open.set(node, type);
+  for (const field of objectFields(node, context)) {
+    fields.push(field);
+  }
+  context.open.delete(node);
+  return fields.length === 0 ? undefined : type;
 }
 
 function rulesOf(node: SchemaNode, type: RemoteType, presence: { readonly required: boolean }): RemoteRule[] {
@@ -256,7 +270,7 @@ function unwrapNullable(node: SchemaNode): {
   return { node: { ...only, default: node['default'] ?? only['default'] }, nullable: true };
 }
 
-// A `$ref` into the root's `$defs`, followed once; a recursive type stops at the depth bound.
+// A `$ref` into the root's `$defs`, followed once; a recursive type is met again as an open one (`typeOf`).
 function dereferenced(node: SchemaNode, root: SchemaNode): SchemaNode | undefined {
   const reference = node['$ref'];
   if (typeof reference !== 'string') {
