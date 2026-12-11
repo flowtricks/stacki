@@ -1,5 +1,7 @@
 node_modules/
 dist/
+# Agent worktrees: whole checkouts, millions of files. Never track, walk or copy them.
+.claude/worktrees/
 /release/
 .DS_Store
 

@@ -4,13 +4,18 @@
 // these calls and back, so the three agents are held to one rule set.
 //
 // Two decisions are made before a tool runs:
-// - commandVerdict: a shell command that would switch a gate off.
+// - commandVerdict: a shell command that would switch a gate off, or copy the
+//   whole checkout (copyGuard.mts).
 // - pathVerdict: an edit to the files that define the gates themselves.
 // Checks after an edit, and before the agent stops, live in policy/checks.mts.
 
 import path from 'node:path';
 import { assert } from '../policy/assert.mts';
 import { normalizePath } from '../policy/scan.mts';
+import { COPY_REFUSAL, copiesCheckout } from './copyGuard.mts';
+import { commandSegments, tokenize } from './shellWords.mts';
+
+export { commandSegments, tokenize };
 
 export type Verdict =
   | { readonly kind: 'allow' }
@@ -22,7 +27,6 @@ export type Verdict =
 const ALLOW: Verdict = { kind: 'allow' };
 const COMMAND_CHARS_MAX = 200_000;
 const SEGMENTS_MAX = 1_000;
-const TOKENS_MAX = 20_000;
 
 // The files that define the gates. Weakening one weakens every gate at once,
 // so an agent changes them only with a human's say-so (docs/enforcement.md).
@@ -67,7 +71,8 @@ const BYPASS_REASON =
   'This would skip the repository hooks, which hold the same checks as CI. Fix the ' +
   'finding instead; if a hook itself is wrong, ask your human to change it.';
 
-export function commandVerdict(command: string, root: string): Verdict {
+// `cwd` is where the agent's shell is, which relative paths are read from.
+export function commandVerdict(command: string, root: string, cwd: string = root): Verdict {
   assert(command.length <= COMMAND_CHARS_MAX, 'commandVerdict: command exceeds the size limit');
   assert(path.isAbsolute(root), 'commandVerdict: the root is absolute');
   if (/\.git\/hooks\b/.test(command)) {
@@ -78,6 +83,9 @@ export function commandVerdict(command: string, root: string): Verdict {
     if (verdict.kind !== 'allow') {
       return verdict;
     }
+  }
+  if (copiesCheckout(command, root, cwd)) {
+    return { kind: 'deny', reason: COPY_REFUSAL };
   }
   return shellWriteVerdict(withRootAsDot(command, root), root);
 }
@@ -414,81 +422,6 @@ function isNoVerifyCluster(token: string): boolean {
     }
   }
   return false;
-}
-
-// Splits a shell command line at the operators that start a new command:
-// `;`, `&&`, `||`, `|`, `&`, newlines, and subshell parentheses. Quotes are
-// honored so `git commit -m "a; b"` stays one command.
-export function commandSegments(command: string): readonly string[] {
-  const segments: string[] = [];
-  let current = '';
-  let quote: '"' | "'" | undefined;
-  for (let index = 0; index < command.length; index += 1) {
-    const character = command.charAt(index);
-    if (quote !== undefined) {
-      current += character;
-      if (character === quote) {
-        quote = undefined;
-      } else if (character === '\\' && quote === '"') {
-        index += 1;
-        current += command.charAt(index);
-      }
-      continue;
-    }
-    if (character === '"' || character === "'") {
-      quote = character;
-      current += character;
-      continue;
-    }
-    if (';&|\n()`'.includes(character)) {
-      segments.push(current);
-      current = '';
-      assert(segments.length <= SEGMENTS_MAX, 'commandSegments: segment limit exceeded');
-      continue;
-    }
-    current += character;
-  }
-  segments.push(current);
-  return segments.map((segment) => segment.trim()).filter((segment) => segment.length > 0);
-}
-
-// Words of one simple command, with quotes removed: `-m "a b"` → `-m`, `a b`.
-export function tokenize(segment: string): readonly string[] {
-  const tokens: string[] = [];
-  let current = '';
-  let started = false;
-  let quote: '"' | "'" | undefined;
-  for (let index = 0; index < segment.length; index += 1) {
-    const character = segment.charAt(index);
-    if (quote !== undefined) {
-      if (character === quote) {
-        quote = undefined;
-      } else {
-        current += character;
-      }
-      continue;
-    }
-    if (character === '"' || character === "'") {
-      quote = character;
-      started = true;
-      continue;
-    }
-    if (/\s/.test(character)) {
-      if (started) {
-        tokens.push(current);
-        assert(tokens.length <= TOKENS_MAX, 'tokenize: token limit exceeded');
-      }
-      current = '';
-      started = false;
-      continue;
-    }
-    current += character;
-    started = true;
-  }
-  if (started) {
-    tokens.push(current);
-  }
-  return tokens;
 }
 
 // The files a Codex `apply_patch` touches, read from its patch headers.
