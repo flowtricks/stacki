@@ -330,11 +330,16 @@ function parseByKind(record: Record<string, unknown>, where: string, depth: numb
       if (jsx !== undefined && typeof jsx !== 'boolean') {
         fail(where, 'jsx: expected boolean');
       }
+      const script = record['script'];
+      if (script !== undefined && script !== 'block' && script !== 'line') {
+        fail(where, `script must be 'block' or 'line'`);
+      }
       return {
         kind,
         id: asNodeId(record['id'], `${where}.id`),
         value: asString(record['value'], `${where}.value`, LIMITS.nodeValueCharsMax),
         ...(jsx === undefined ? {} : { jsx }),
+        ...(script === undefined ? {} : { script }),
       };
     }
     case 'map':

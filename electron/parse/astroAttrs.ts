@@ -10,7 +10,7 @@ import type { ParserNode } from './astroParserTypes';
 import { findMatchingBrace, skipStringOrComment } from './astroLexical';
 
 export { HTML_VOID_TAGS as VOID_ELEMENTS } from '../../shared/page/htmlTags';
-export const RAW_ELEMENTS = new Set(['style', 'script']);
+export { RAW_ELEMENTS } from '../../shared/page/htmlTags';
 
 // Node ids are structural paths — `n0`, `n0.2`, `n0.2.1` — assigned in one
 // pass once a tree is complete (assignPathIds), so a parse is a pure function

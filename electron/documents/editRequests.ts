@@ -23,7 +23,7 @@ import { isAttributeHost, TAG_NAME_RE } from '../../shared/engine/intent';
 import type { Operation, RejectionReason, SourceEdit } from '../../shared/engine/intent';
 import { renameSites } from '../../shared/engine/loopScope';
 import { closeTagStart, indentedFragment, lineIndent, nodeAtPath, openTagEnd, tagNameEnd, textOf } from '../../shared/engine/planSupport';
-import { insertedIndent, labelledSpan, wrapperTakesLines } from '../../shared/engine/planTree';
+import { insertedIndent, labelOf, labelledSpan, scriptComment, wrapperTakesLines } from '../../shared/engine/planTree';
 import { wrappedTextHunk } from '../../shared/engine/planText';
 import { diffCodePatch } from '../../shared/engine/codePatch';
 import { encodeText } from '../../shared/page/htmlText';
@@ -34,6 +34,7 @@ import type { Snapshot } from '../../shared/page/snapshot';
 import { byteStringsEqual, decodeUtf8, encodeUtf8, spansAscending, toByteSpan, toByteString } from '../../shared/core/span';
 import { parsePage, serializeNodes, serializePage } from '../parse/astroParser';
 import { indentUnitBelow, indentUnitOf } from '../../shared/core/indent';
+import { scriptCommentText } from '../parse/astroCommentSerialize';
 import { frontmatterSlot, pageFormat, placedHunks, resolveRef, shiftedHunks, type Authored } from './editAnchors';
 import { markdownEditDraft, markdownPageNodes } from './markdownEdits';
 import { entityTextHunks } from './textEntities';
@@ -196,7 +197,7 @@ function insertDraft(authored: Authored, anchor: AnchorRef, edit: Extract<Edit, 
       assert(copied !== undefined, 'A checked copy source names a projected node');
       const span = labelledSpan(authored.snapshot.bytes, authored.projection, copied);
       const bytes = authored.snapshot.bytes.subarray(span.start, span.end);
-      const text = Buffer.from(bytes).toString('utf8');
+      const text = copiedAsMarkup(authored, copied, Buffer.from(bytes).toString('utf8'));
       return ok({
         anchor,
         operation: { tag: 'insert-node', placement: edit.placement, source: text },
@@ -212,6 +213,19 @@ function insertDraft(authored: Authored, anchor: AnchorRef, edit: Extract<Edit, 
   const text = indentedFragment(printed, indent, eol);
   const operation: Operation = { tag: 'insert-node', placement: edit.placement, source: text };
   return ok({ anchor, operation });
+}
+
+// A copy lands among markup, where a branch's bare comment would be text on the page: the label is copied as
+// `{/* */}`. A copy made inside the branch itself is refused by the planner.
+function copiedAsMarkup(authored: Authored, copied: NonNullable<ReturnType<typeof nodeAtPath>>, text: string): string {
+  const label = labelOf(authored.snapshot.bytes, authored.projection, copied);
+  if (label === undefined || !scriptComment(authored.snapshot.bytes, label)) {
+    return text;
+  }
+  const written = textOf(authored.snapshot.bytes, label.span);
+  assert(text.startsWith(written), 'A copy starts with its label');
+  const block = written.startsWith('//') ? `/*${written.slice(2)} */` : written;
+  return `{${block}}${text.slice(written.length)}`;
 }
 
 function renameDraft(authored: Authored, anchor: AnchorRef, edit: Extract<Edit, { tag: 'rename-binding' }>): Result<IntentDraft, RejectionReason> {
@@ -276,8 +290,9 @@ function replaceDraft(authored: Authored, anchor: AnchorRef, next: PageNode): Re
   const bytes = authored.snapshot.bytes;
   const eol = authored.text.includes('\r\n') ? '\r\n' : '\n';
   const indent = lineIndent(bytes, projected.span.start);
+  // A branch's JavaScript comment is restated as it stands there; serializeNodes writes it as markup.
   const print = (node: PageNode): string =>
-    serializeNodes([node])
+    (node.kind === 'comment' && node.script !== undefined ? scriptCommentText(node) : serializeNodes([node]))
       .replace(/\r?\n$/, '')
       .split(/\r?\n/)
       .join(`${eol}${indent}`);
