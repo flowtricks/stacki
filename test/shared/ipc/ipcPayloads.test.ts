@@ -514,6 +514,7 @@ const metadataSamples: Readonly<Record<string, unknown>> = {
     connect: { provider: 'bunny', apiKey: 'account-key', label: 'CDN', storageZone: 'site-zone', publicBaseUrl: 'https://site.b-cdn.net' },
   },
   'mediaHosting:list': { projectPath: '/site', connectionId: '00000000-0000-4000-8000-000000000000', folder: '' },
+  'mediaHosting:videoUpload': { projectPath: '/site', connectionId: '00000000-0000-4000-8000-000000000000', title: 'Showreel' },
   'mediaHosting:pickUpload': { projectPath: '/site', connectionId: '00000000-0000-4000-8000-000000000000', folder: 'images' },
   'mediaHosting:upload': { projectPath: '/site', connectionId: '00000000-0000-4000-8000-000000000000', folder: 'images', filePaths: ['/tmp/a.png'] },
   'mediaHosting:createFolder': { projectPath: '/site', connectionId: '00000000-0000-4000-8000-000000000000', folder: '', name: 'images' },

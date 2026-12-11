@@ -102,7 +102,7 @@ export const messages = {
   'cmsRemote.fieldType.richText': 'Formatierter Text',
   'cmsRemote.fieldType.slug': 'Slug', // same
   'cmsRemote.fieldType.switch': 'Schalter',
-  'cmsRemote.fieldType.video': 'Video',
+  'cmsRemote.fieldType.video': 'Video', // same
   'cmsRemote.fieldType.videoLink': 'Videolink',
   'cmsRemote.group.fields': 'Felder',
   'cmsRemote.item.backToList': 'Zurück zur Liste',

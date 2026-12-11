@@ -101,7 +101,7 @@ export const messages = {
   'cmsRemote.fieldType.richText': 'Zengin metin',
   'cmsRemote.fieldType.slug': 'Slug', // same
   'cmsRemote.fieldType.switch': 'Anahtar',
-  'cmsRemote.fieldType.video': 'Video',
+  'cmsRemote.fieldType.video': 'Video', // same
   'cmsRemote.fieldType.videoLink': 'Video bağlantısı',
   'cmsRemote.group.fields': 'Alanlar',
   'cmsRemote.item.backToList': 'Listeye dön',
