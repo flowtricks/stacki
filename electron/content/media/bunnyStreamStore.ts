@@ -8,14 +8,25 @@
 // listing, previewing, picking and deleting work as for any host. A library has
 // no folders and no rename or copy, so those are refused with a sentence that
 // says so. A big video is not uploaded here, through this process: a video
-// field sends it straight from the browser to Bunny (bunnyStreamUpload.ts).
+// field sends it straight from the browser to Bunny. This process only makes
+// the empty video and signs its TUS upload with the library's key
+// (videoUploadTicket); the key stays here.
 
 import { assert } from '../../../shared/core/assert';
 import { described, type Described } from '../../../shared/properties/i18n/messageRef';
-import { MEDIA_HOSTING_LIMITS, MEDIA_ORDER_FILE, type MediaConnection } from '../../../shared/properties/mediaHosting';
+import {
+  BUNNY_TUS_ENDPOINT,
+  MEDIA_HOSTING_LIMITS,
+  MEDIA_ORDER_FILE,
+  VIDEO_DEFAULT_FILE,
+  VIDEO_UPLOAD_LIMITS,
+  type MediaConnection,
+  type MediaSecret,
+  type VideoUploadTicket,
+} from '../../../shared/properties/mediaHosting';
 import { MEDIA_HTTP_LIMITS, MediaHostError, expectOk, readText, send, statusProblem, type MediaFetch, type MediaRequest } from './mediaHttp';
 import type { MediaStore, StoredFile } from './mediaStore';
-import { VIDEO_DEFAULT_FILE } from '../../../shared/properties/videoUpload';
+import { sha256Hex } from './sigV4';
 
 export type BunnyStreamConnection = Extract<MediaConnection, { readonly kind: 'bunnyStream' }>;
 
@@ -122,13 +133,63 @@ export function bunnyStreamStore(connection: Pick<BunnyStreamConnection, 'librar
 type StreamRequest = (method: MediaRequest['method'], url: string, extra: Readonly<Record<string, string>>, body?: Uint8Array) => Promise<Response>;
 
 /** Makes an empty video with this title and answers its id; its bytes come after, in one PUT or by TUS. */
-export async function createVideo(request: StreamRequest, library: string, title: string): Promise<string> {
+async function createVideo(request: StreamRequest, library: string, title: string): Promise<string> {
   assert(title.length > 0, 'A video has a title');
   const body = new TextEncoder().encode(JSON.stringify({ title }));
   const response = await request('POST', library, { 'content-type': 'application/json' }, body);
   await expectOk(response, describeFailure);
   const made: unknown = JSON.parse(await readText(response));
   return parseVideoGuid(typeof made === 'object' && made !== null ? Reflect.get(made, 'guid') : undefined);
+}
+
+/** The server half of a video field's upload: an empty video, and the signature the browser sends its file with. */
+export async function videoUploadTicket(
+  connection: Pick<BunnyStreamConnection, 'libraryId' | 'publicBaseUrl'>,
+  accessKey: string,
+  options: { readonly fetch: MediaFetch; readonly now: () => Date; readonly title: string },
+): Promise<VideoUploadTicket> {
+  assert(accessKey.length > 0, 'An upload is signed with the library API key');
+  const library = `${BUNNY_STREAM_API}/library/${connection.libraryId}/videos`;
+  const videoId = await createVideo(
+    (method, url, extra, body) =>
+      send(options.fetch, {
+        method,
+        url,
+        headers: { AccessKey: accessKey, accept: 'application/json', ...extra },
+        body,
+        timeoutMs: MEDIA_HTTP_LIMITS.requestTimeoutMs,
+      }),
+    library,
+    options.title,
+  );
+  const expires = Math.floor(options.now().getTime() / 1000) + VIDEO_UPLOAD_LIMITS.ticketSeconds;
+  return {
+    endpoint: BUNNY_TUS_ENDPOINT,
+    libraryId: connection.libraryId,
+    videoId,
+    expires,
+    signature: tusSignature({ libraryId: connection.libraryId, accessKey, expires, videoId }),
+    publicBaseUrl: connection.publicBaseUrl,
+  };
+}
+
+/** Bunny's TUS signature: SHA-256 of library id, API key, expiry and video id, joined as they are. */
+export function tusSignature(parts: { readonly libraryId: string; readonly accessKey: string; readonly expires: number; readonly videoId: string }): string {
+  const signature = sha256Hex(`${parts.libraryId}${parts.accessKey}${parts.expires}${parts.videoId}`);
+  assert(signature.length === VIDEO_UPLOAD_LIMITS.signatureChars, 'A signature is one SHA-256');
+  return signature;
+}
+
+/** A ticket for a saved connection, which must be a video library: a bucket or storage zone takes no TUS upload. */
+export function videoUploadTicketFor(
+  connection: MediaConnection,
+  secret: MediaSecret,
+  options: { readonly fetch: MediaFetch; readonly now: () => Date; readonly title: string },
+): Promise<VideoUploadTicket> {
+  if (connection.kind !== 'bunnyStream' || secret.kind !== 'accessKey') {
+    throw new MediaHostError(described('cmsBackend.media.notVideoLibrary', { label: connection.label }), 0);
+  }
+  return videoUploadTicket(connection, secret.accessKey, options);
 }
 
 function guidOfKey(key: string): string {

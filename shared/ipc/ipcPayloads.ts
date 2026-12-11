@@ -73,8 +73,8 @@ import {
   parseMediaFolder,
   parseMediaName,
   parseMediaOrder,
+  parseVideoTitle,
 } from '../properties/mediaHosting';
-import { parseVideoTitle } from '../properties/videoUpload';
 import { parseSecretReadIndex, parseSecretsChange, parseSecretsFileName, parseSecretsIgnorableFile, parseSecretsRevision } from '../properties/secrets';
 import { parseMcpChange, parseMcpCodexChange, parseMcpRevision, parseMcpServerName, parseMcpTextInput } from '../properties/mcp';
 import {

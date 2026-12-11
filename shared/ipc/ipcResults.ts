@@ -54,7 +54,7 @@ import type { AppFolderBroken } from '../properties/appFolders';
 import type { MarketplaceIndex } from '../properties/appMarketplace';
 import type { AppRepositoryPlaceReply } from '../properties/appPlace';
 import type { MediaConnectionList, MediaListing, MediaResult, MediaSaveResult } from '../properties/mediaHosting';
-import type { VideoUploadTicket } from '../properties/videoUpload';
+import type { VideoUploadTicket } from '../properties/mediaHosting';
 import type { DataSample, PageTemplatePlan } from '../properties/pageTemplate';
 import type { EmDashProject } from '../properties/emdash';
 import type { EmDashInstallPlan, EmDashInstallResult } from '../properties/emdashInstall';

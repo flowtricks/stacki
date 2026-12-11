@@ -28,7 +28,7 @@ import {
   type RemoteSchemaField,
   type RemoteType,
 } from '../../shared/properties/cmsRemoteSchema';
-import { VIDEO_DEFAULT_FILE } from '../../shared/properties/videoUpload';
+import { VIDEO_DEFAULT_FILE } from '../../shared/properties/mediaHosting';
 
 /** Each collection's entries as a reference to it offers them: id and title. */
 export type ReferenceTargets = ReadonlyMap<string, readonly RemoteOption[]>;

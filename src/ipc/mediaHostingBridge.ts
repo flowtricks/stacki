@@ -18,7 +18,7 @@ import {
   type MediaSaveResult,
 } from '../../shared/properties/mediaHosting';
 import { described } from '../../shared/properties/i18n/messageRef';
-import { parseVideoUploadTicket, type VideoUploadTicket } from '../../shared/properties/videoUpload';
+import { parseVideoUploadTicket, type VideoUploadTicket } from '../../shared/properties/mediaHosting';
 
 /** What this host offers: Desktop connects media hosts; a host without them hides the panel's sources. */
 export interface MediaHostingHost {
