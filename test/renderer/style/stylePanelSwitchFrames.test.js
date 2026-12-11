@@ -2,7 +2,7 @@
 // previous element's finished panel and the next element's finished panel the chips, their
 // highlight, the filter counts and the Typography labels never show a stage: no well without
 // its picked chip, no previous element's chips offered as the new one's, no label that changes
-// colour a frame later. A first-seen element whose classes the source cannot read draws a
+// color a frame later. A first-seen element whose classes the source cannot read draws a
 // placeholder first; an element seen before under the same CSS paints at once from its last
 // settled answer, and an edit in between is never painted stale.
 // Method: the real StylePanel in jsdom over the shared harness (test/helpers/stylePanelHarness.js).
@@ -64,7 +64,7 @@ const FIXTURE = {
   selectedId: 'n1',
 };
 
-// What a person sees of the switch: the well, its counts, and the Typography captions' colours.
+// What a person sees of the switch: the well, its counts, and the Typography captions' colors.
 function project(container) {
   const placeholder = container.querySelector('.embed-editor_selector-chips.is-placeholder') !== null;
   const chips = [...container.querySelectorAll('.embed-editor_selector-chip')].map(

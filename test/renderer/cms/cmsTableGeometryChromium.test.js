@@ -286,7 +286,7 @@ app.whenReady().then(async () => {
   } else {
     const out = JSON.parse(line);
     const shown = JSON.stringify;
-    // A fill with no alpha: rgb(...) or a mixed colour, color(srgb r g b), with no "/ alpha" part.
+    // A fill with no alpha: rgb(...) or a mixed color, color(srgb r g b), with no "/ alpha" part.
     const opaque = (fill) => /^rgb\(/.test(fill) || /^color\(srgb [\d.]+ [\d.]+ [\d.]+\)$/.test(fill);
     const near = (first, second) => Math.abs(first - second) <= 0.5;
     const sameBox = (first, second) =>

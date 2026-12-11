@@ -13,7 +13,7 @@ import { record, text } from '../core/boundary';
 import { assert } from '../core/assert';
 import { parseConnectionId } from './cmsConnections';
 import { parseEntrySlug, type EntrySlug } from './entrySlug';
-import { parseProjectFile, parseRemoteSchemaField, parseRemoteValue, type RemoteSchemaField, type RemoteValue } from './cmsRemoteSchema';
+import { parseProjectFile, parseRemoteValue, remoteTypeReader, type RemoteSchemaField, type RemoteTypeReader, type RemoteValue } from './cmsRemoteSchema';
 import { parseMessageRef, parseOptionalMessageRef, type MessageRef } from '../core/i18n/messageReference';
 
 export const CMS_REMOTE_LIMITS = {
@@ -341,11 +341,13 @@ export function remoteCell(value: unknown, depth = 0): RemoteCell | undefined {
 export function parseRemoteDocument(input: unknown): RemoteDocument {
   const value = record(input);
   const editURL = value['editURL'];
+  // One reader for the whole document, so fields that share a type (or a type that holds itself) read as one.
+  const types = remoteTypeReader(value['typeTable']);
   return {
     id: parseRemoteDocumentId(value['id']),
     type: parseRemoteCollectionName(value['type']),
     status: parseStatus(value['status']),
-    fields: boundedList(value['fields'], CMS_REMOTE_LIMITS.fieldsMax).map(parseField),
+    fields: boundedList(value['fields'], CMS_REMOTE_LIMITS.fieldsMax).map((field) => parseField(field, types)),
     assets: parseRemoteAssets(value['assets']),
     editedAt: optionalTime(value['editedAt']),
     publishedAt: optionalTime(value['publishedAt']),
@@ -357,9 +359,9 @@ export function parseRemoteDocument(input: unknown): RemoteDocument {
   };
 }
 
-function parseField(input: unknown): RemoteDocumentField {
+function parseField(input: unknown, types: RemoteTypeReader): RemoteDocumentField {
   const value = record(input);
-  const field = parseRemoteSchemaField(value);
+  const field = types.field(value);
   assert(!field.name.startsWith('_'), 'System keys are not fields');
   const groups = value['groups'];
   return {

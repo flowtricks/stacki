@@ -145,6 +145,7 @@ export const messages = {
   'shell.refusal.noElement': '要素が選択されていません',
   'shell.refusal.notQueued': '編集をキューに追加できませんでした',
   'shell.refusal.plainText': 'プレーンテキストにはクラスを付けるタグがありません。右クリックして、先に「変換」を使用してください。', // review
+  'shell.codeWindow.closingTag': '保存するには {tag} を削除してください。ブロックが途中で閉じてしまうため、削除するまで変更は保存されません。',
   'shell.rejection.anchorAmbiguous': 'ファイルが変更され、編集した要素に一致する要素が複数あります。',
   'shell.rejection.anchorMoved': '編集した要素が元の位置にありません。',
   'shell.rejection.couldntApply': 'Stackiはこの編集を適用できませんでした。{reason}',

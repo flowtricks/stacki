@@ -231,7 +231,7 @@
   margin-inline-end: 6px;
   color: var(--text-faint);
 }
-/* A round flag in the dropdown's 16px icon column; the artwork carries its own colour, so no tile or border behind it. */
+/* A round flag in the dropdown's 16px icon column; the artwork carries its own color, so no tile or border behind it. */
 .app-locale-flag {
   display: flex;
   flex: none;

@@ -2,7 +2,7 @@
 //
 // The tile is light and the modules dark in both themes, with the standard's four-module quiet zone on
 // every side. A camera reads dark-on-light; the inverted code a dark theme would suggest is one many
-// phone scanners reject, so the tile keeps its own colours (phonePreview.css --phone-qr-*).
+// phone scanners reject, so the tile keeps its own colors (phonePreview.css --phone-qr-*).
 import { useMemo } from 'react';
 import { assert } from '../../../../shared/core/assert';
 import { QR_LIMITS, encodeQr, qrModuleDark, type QrCode } from '../../../lib/qr/qrEncode';

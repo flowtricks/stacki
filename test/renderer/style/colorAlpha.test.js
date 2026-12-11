@@ -1,15 +1,15 @@
-// The first drag on a colour nobody has set yet.
+// The first drag on a color nobody has set yet.
 //
 //   node test/renderer/style/colorAlpha.test.js
 //
-// An unset colour opens the picker at alpha 0 — there is no colour, and
+// An unset color opens the picker at alpha 0 — there is no color, and
 // `transparent` is the honest way to show that. But it made the first drag
 // useless: dragging around the saturation square picked a hue that rendered as
 // nothing, so the field filled in with `rgba(206, 61, 61, 0)` and the page
-// didn't change. Every new colour started with a trip to the alpha slider.
+// didn't change. Every new color started with a trip to the alpha slider.
 //
-// So on an unset colour the first drag means "this colour, visible" — until the
-// alpha is somebody's choice. Once it is, it is theirs, including 0: a colour
+// So on an unset color the first drag means "this color, visible" — until the
+// alpha is somebody's choice. Once it is, it is theirs, including 0: a color
 // deliberately faded to nothing must not spring back to full the next time its
 // hue is touched.
 
@@ -128,11 +128,11 @@ const SIZE = 240;
   // --- nothing set yet ---------------------------------------------------------
   let root = await open('');
   await dragOn('.u-color-sb', 0.8, 0.3);
-  check('a drag on an unset colour comes out visible', alphaOf(last()) === 1, last());
-  check('and picks the colour that was dragged to', /^rgb/.test(last()) && !/, 0\)$/.test(last()), last());
-  // A first colour has no notation to preserve, so it is written the way this
+  check('a drag on an unset color comes out visible', alphaOf(last()) === 1, last());
+  check('and picks the color that was dragged to', /^rgb/.test(last()) && !/, 0\)$/.test(last()), last());
+  // A first color has no notation to preserve, so it is written the way this
   // panel has always written one.
-  check('a colour with nothing to follow is written as rgb()', /^rgba?\(/.test(last()), last());
+  check('a color with nothing to follow is written as rgb()', /^rgba?\(/.test(last()), last());
   await act(async () => {
     root.unmount();
   });
@@ -155,7 +155,7 @@ const SIZE = 240;
     root.unmount();
   });
 
-  // 0 is a choice like any other: a colour faded to nothing on purpose must not
+  // 0 is a choice like any other: a color faded to nothing on purpose must not
   // spring back to full the next time its hue is touched.
   root = await open('');
   await dragOn('.u-color-alpha', 0);
@@ -166,7 +166,7 @@ const SIZE = 240;
     root.unmount();
   });
 
-  // --- a colour that was already set --------------------------------------------
+  // --- a color that was already set --------------------------------------------
   root = await open('rgba(255, 0, 0, 0.5)');
   await dragOn('.u-color-sb', 0.5, 0.5);
   check('an existing alpha is never touched', Math.abs(alphaOf(last()) - 0.5) < 0.02, last());
@@ -176,13 +176,13 @@ const SIZE = 240;
 
   root = await open('#3366ff');
   await dragOn('.u-color-sb', 0.5, 0.5);
-  check('an opaque colour stays opaque', alphaOf(last()) === 1, last());
+  check('an opaque color stays opaque', alphaOf(last()) === 1, last());
   await act(async () => {
     root.unmount();
   });
 
   // `transparent` written out and a property never set at all read the same in
-  // the field, and a drag on either is somebody asking for a colour they can
+  // the field, and a drag on either is somebody asking for a color they can
   // see — so they behave the same.
   root = await open('transparent');
   await dragOn('.u-color-sb', 0.5, 0.5);
@@ -191,7 +191,7 @@ const SIZE = 240;
     root.unmount();
   });
 
-  // …and it is understood as a colour in the first place, canvas or no canvas:
+  // …and it is understood as a color in the first place, canvas or no canvas:
   // without that the picker opens on opaque black for a value that is nothing.
   root = await open('transparent');
   // The property, not the attribute: React writes the value onto the DOM node,
@@ -228,7 +228,7 @@ const SIZE = 240;
   // RGB → HEX → HSL, which are the three notations CSS can spell. (HSB was the
   // third and could only ever write rgb(), so the toggle changed the numbers and
   // left the declaration alone.)
-  check('a colour written as rgb() opens on RGB', letters() === 'RGB' && !hexOn(), letters());
+  check('a color written as rgb() opens on RGB', letters() === 'RGB' && !hexOn(), letters());
 
   // Two buttons, two jobs. HEX is its own, since hex is not a third kind of
   // channel — it is R/G/B spelled differently, with a label of its own already
@@ -247,7 +247,7 @@ const SIZE = 240;
   // rejects hsl and which this app does not have at all. So HSL could change the
   // numbers on screen and never the declaration.
   check('switching to HSL writes hsl()', /^hsl\(/.test(last()), last());
-  check('and keeps the colour it was', /^hsla?\(\s*0[,\s]/.test(last()), last());
+  check('and keeps the color it was', /^hsla?\(\s*0[,\s]/.test(last()), last());
   check('with the columns following', letters() === 'HSL' && !hexOn(), letters());
   await cycle();
   check('and back to rgb() — two states, not three', /^rgba?\(/.test(last()) && letters() === 'RGB', last());
@@ -278,19 +278,19 @@ const SIZE = 240;
     root.unmount();
   });
 
-  // Cycling the notation on a colour nobody has set must not set one.
+  // Cycling the notation on a color nobody has set must not set one.
   root = await open('');
   await cycle();
-  check('an unset colour is left unset', emitted.length === 0, JSON.stringify(emitted));
+  check('an unset color is left unset', emitted.length === 0, JSON.stringify(emitted));
   await act(async () => {
     root.unmount();
   });
 
-  // An opaque colour is `hsl()`; one with alpha is `hsla()`, which is the same
+  // An opaque color is `hsl()`; one with alpha is `hsla()`, which is the same
   // notation with the channel CSS needs for it.
   root = await open('rgba(224, 4, 4, 0.5)');
   await cycle();
-  check('a colour with alpha writes hsla()', /^hsla\(/.test(last()), last());
+  check('a color with alpha writes hsla()', /^hsla\(/.test(last()), last());
   check('carrying the alpha it had', /0\.5\s*\)$/.test(last()), last());
   await act(async () => {
     root.unmount();
@@ -335,6 +335,6 @@ const SIZE = 240;
     console.error(failures.join('\n') + '\n');
     process.exit(1);
   }
-  console.log(`color-alpha: ${checked} passed  [first drag on an unset colour]`);
+  console.log(`color-alpha: ${checked} passed  [first drag on an unset color]`);
   process.exit(0);
 })();

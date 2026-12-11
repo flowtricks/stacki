@@ -110,7 +110,7 @@ export type CanvasZoom = 'in' | 'out' | 'reset' | 'fit';
 
 /**
  * How an edit is saved: `settled` a moment after the last change, as every edit is; `live`, one of a stream a drag
- * makes (a colour picker), drawn on the canvas at once and saved only once the stream ends (the settled edit that
+ * makes (a color picker), drawn on the canvas at once and saved only once the stream ends (the settled edit that
  * closes it), or long after its last change if none does.
  */
 export type CanvasEditPace = 'settled' | 'live';
@@ -132,7 +132,7 @@ export interface ComponentCanvasControl {
   /** A frame's or a group's size as the canvas draws it now, in its own pixels; undefined before the page has said. */
   readonly drawnSize: (box: { readonly kind: 'frame' | 'group'; readonly key: string }) => { readonly width: number; readonly height: number } | undefined;
   /**
-   * A background colour being dragged in a picker, painted at once on what the background's scope reaches, nothing
+   * A background color being dragged in a picker, painted at once on what the background's scope reaches, nothing
    * saved; undefined ends it: `restore` takes the paint back (a cancel), `keep` leaves it for the saved value to replace.
    */
   readonly paintBackground: (color: string | undefined, end?: 'restore' | 'keep') => void;

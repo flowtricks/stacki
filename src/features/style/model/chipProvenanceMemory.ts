@@ -5,9 +5,9 @@
 // needs the component file's text (componentMarkup.ts), read asynchronously. The file
 // is dropped from its cache whenever the project reports a style change, so the same
 // instance is briefly "unknown" again after every save. Drawing it neutral meanwhile
-// made the chips flash grey and then colour. Instead the last settled answer is held
+// made the chips flash grey and then color. Instead the last settled answer is held
 // here, per component file, and used while a fresh one is read; the read only
-// refines it. A selector never seen before has no memory and is drawn in the colour
+// refines it. A selector never seen before has no memory and is drawn in the color
 // its text alone decides (selectorKind), which is a true first paint, not a placeholder.
 
 import { assert } from '../../../../shared/core/assert';

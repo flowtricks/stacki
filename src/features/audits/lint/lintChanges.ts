@@ -3,7 +3,7 @@
 // person, then applied only as that very plan (`apply` with its digest), then a toast with Undo (`revert`). The status
 // that comes back replaces the panel's (a rule turned off or removed takes its findings with it at once, Lighthouse CI's
 // too), and the static tools run again so their findings follow; a Lighthouse CI audit added waits for Run or Rescan.
-// Every failure is a toast in plain words; nothing is appended to a screen.
+// Every failure is a toast in plain words; nothing is appended to a screen. A rename shows no dry run (lintRename.ts).
 import type { Translator } from '../../../../shared/properties/i18n/messageRef';
 import type { LintApplied, LintError, LintOperation, LintPlan, LintResult } from '../../../../shared/properties/lintAudits/lintAuditsTypes';
 import { dismissErrorToast, reportActionToast } from '../../../ui/errorNotices';
@@ -44,7 +44,12 @@ export async function applyLintPlan(projectPath: string, plan: LintPlan, wiring:
     }),
   );
   if (applied.ok) {
-    takeStatus(projectPath, applied.value);
+    if (plan.operation.kind !== 'set-name') {
+      takeStatus(projectPath, applied.value);
+    } else if (lintAuditsState().projectPath === projectPath) {
+      // A name changes nothing a tool checks, so nothing runs again.
+      takeLintStatus(applied.value.status);
+    }
   }
   return applied;
 }

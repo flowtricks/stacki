@@ -29,7 +29,7 @@ export interface MentionVariable {
   readonly name: string;
   /** The project-relative file that defines it (a stylesheet, or the page whose style block does). */
   readonly path: string;
-  /** The resolved colour, for a swatch, when the variable is one. */
+  /** The resolved color, for a swatch, when the variable is one. */
   readonly color: string | undefined;
   /** The Variables panel group it is listed under (its heading), when it has one. */
   readonly group?: string | undefined;
@@ -298,7 +298,7 @@ export interface RelatedItem {
   readonly chip: Extract<MentionChip, { readonly kind: 'css' }>;
   readonly label: string;
   readonly description: string | undefined;
-  /** A colour variable's swatch. */
+  /** A color variable's swatch. */
   readonly color: string | undefined;
   /** The chip's own class or variable: the row with the check. */
   readonly current: boolean;

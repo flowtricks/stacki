@@ -80,7 +80,7 @@ test('the mapper finds every referenced collection and survives a schema with no
   assert.equal(labelize('hero_image'), 'Hero image');
 });
 
-test('a recursive schema stops at the depth bound instead of looping', () => {
+test('a recursive schema maps to a type that holds itself', () => {
   const recursive = {
     type: 'object',
     properties: { node: { $ref: '#/$defs/Node' } },
@@ -92,11 +92,9 @@ test('a recursive schema stops at the depth bound instead of looping', () => {
     },
   };
   const [node] = astroSchemaFields(recursive, new Map());
-  let depth = 0;
-  for (let at = node?.type; at?.kind === 'object'; at = at.fields.find((field) => field.name === 'child')?.type) {
-    depth += 1;
-  }
-  assert.ok(depth > 0 && depth <= 8, `nested ${depth} levels`);
+  assert.equal(node.type.kind, 'object');
+  const child = node.type.fields.find((field) => field.name === 'child');
+  assert.equal(child.type, node.type, 'the type holds itself, so any depth of it can be edited');
 });
 
 test('a new project gets a content config with one glob collection', () => {

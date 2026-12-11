@@ -55,7 +55,7 @@ export function marginContribution(own: number, adjoining: number | undefined): 
 // to change; it does not say what that property is holding up. So the canvas
 // draws it: the strip of the element that padding-top actually occupies, and
 // the value written across it. Margin is the same idea outside the box instead
-// of inside — which is why the two are different colours rather than one
+// of inside — which is why the two are different colors rather than one
 // highlight that means "spacing".
 //
 // The side strips run the full height of the box, corner to corner, because
@@ -64,7 +64,7 @@ export function marginContribution(own: number, adjoining: number | undefined): 
 // bottom then take what is left between them — but only when the sides are
 // drawn too. Hovering the top alone draws the top edge corner to corner, since
 // there is nothing there to leave room for. Bands never overlap: the fill is
-// translucent, and two of them over the same pixels reads as a third colour.
+// translucent, and two of them over the same pixels reads as a third color.
 
 const SIDES = ['top', 'right', 'bottom', 'left'] as const;
 

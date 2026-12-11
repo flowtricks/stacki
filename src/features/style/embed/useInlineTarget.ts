@@ -569,7 +569,7 @@ function useForgetHeldWrite(heldRef: { current: HeldInlineWrite | undefined }, n
 
 // The selected node, read while rendering and followed through host changes. Kept in
 // state, it was one commit behind the host: on a switch the next element's first frame
-// showed the previous element's inline style (its colour, its letter spacing) in the
+// showed the previous element's inline style (its color, its letter spacing) in the
 // fields. StylePanel publishes the host before this renders, so the read is current; the
 // subscription re-renders for host changes that arrive without a render of the panel, and only
 // when the selected node itself changed: this hook sits in the panel's root, and re-rendering it

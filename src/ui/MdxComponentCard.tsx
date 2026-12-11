@@ -1,7 +1,7 @@
 // An MDX component block shown as what it is: the component's name and a field per prop, in the props panel's look
 // (a blue label for a prop the block sets, which resets it; a typed editor for its value). It is drawn over the block's
 // source while the caret is elsewhere (RichBodyTools.tsx), and every change rewrites only that prop's bytes in the
-// source (mdxComponentSource.ts). A prop whose value only code can give shows its code, coloured, and is edited in the
+// source (mdxComponentSource.ts). A prop whose value only code can give shows its code, colored, and is edited in the
 // block's own source, which the code button puts the caret in.
 import { useLayoutEffect, useRef, type CSSProperties } from 'react';
 import type { PropField } from '../../shared/properties/propSchema';

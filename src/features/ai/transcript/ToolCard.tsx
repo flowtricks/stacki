@@ -105,7 +105,7 @@ export const ToolCard = memo(function ToolCard({ item, chatId, projectPath, live
   );
 });
 
-/** The tool's output: a preview of it, with the rest on request, in a block that scrolls and is coloured as what it is. */
+/** The tool's output: a preview of it, with the rest on request, in a block that scrolls and is colored as what it is. */
 function ToolOutput({ item }: { readonly item: ToolItem }) {
   const translate = useTranslate();
   const { formatNumber } = useFormat();
@@ -184,9 +184,9 @@ function ToolStatus({ item }: { readonly item: ToolItem }) {
   }
 }
 
-// A read of one file returns that file's text, so it is coloured as the file's
+// A read of one file returns that file's text, so it is colored as the file's
 // language; any other output (a command's log, a search's matches) is not code
-// in one language and shows uncoloured, in the same block.
+// in one language and shows uncolored, in the same block.
 function outputFilename(item: ToolItem): string | undefined {
   if (item.toolKind === 'read') {
     return item.paths.length === 1 ? item.paths[0] : undefined;

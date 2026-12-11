@@ -44,7 +44,7 @@ const check = (what, condition, detail) => {
   {
     check('a plain length is replaced', replacesWholeValue('2rem') === true);
     check('a keyword is', replacesWholeValue('auto') === true);
-    check('a hex colour is', replacesWholeValue('#ff0000') === true);
+    check('a hex color is', replacesWholeValue('#ff0000') === true);
     check('an empty field is', replacesWholeValue('') === true);
     // Swapping one variable for another is a replacement too.
     check('a value that is already a variable is', replacesWholeValue('var(--old)') === true);

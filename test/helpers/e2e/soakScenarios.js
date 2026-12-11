@@ -199,7 +199,7 @@ function fileChanges(before, after) {
 }
 
 // A segment's recording small enough to keep: per frame, the header, scroll, popovers and each
-// control's value (without colours and positions), plus the logs.
+// control's value (without colors and positions), plus the logs.
 function compactRecording(step, recorded) {
   return {
     step,
@@ -825,7 +825,7 @@ function createRunner({ driver, window, outDirectory, seed }) {
     }
     const declared = (source) => (declaredIn === undefined ? ruleDeclares(source, selector, family.property) : declaredIn(source));
     const expectations = [];
-    // One reading of the four places the value shows: the field, its label's colour, the
+    // One reading of the four places the value shows: the field, its label's color, the
     // canvas's computed style and the rule in the saved file.
     const read = async () => {
       const snapshot = await driver.evaluate('window.__soak.snapshot()');

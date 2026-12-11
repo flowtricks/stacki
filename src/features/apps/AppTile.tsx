@@ -1,7 +1,7 @@
 // An app's icon, wherever an app appears: its own image from the bundle
 // (checked square and size-capped at install, shared/properties/appBundle.ts),
-// or a tile with the name's initial on a colour that follows the app's id, so
-// one app keeps one colour in every list.
+// or a tile with the name's initial on a color that follows the app's id, so
+// one app keeps one color in every list.
 import { useState } from 'react';
 import { assert } from '../../../shared/core/assert';
 import type { AppManifest } from '../../../shared/properties/apps';
@@ -9,7 +9,7 @@ import { appFrameURL } from '../../ipc/appsBridge';
 
 const TILE_COLORS = ['#6366f1', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#ec4899', '#8b5cf6', '#14b8a6'] as const;
 
-/** The tile colour for an app id: FNV-1a over the id, into a fixed palette. */
+/** The tile color for an app id: FNV-1a over the id, into a fixed palette. */
 export function appTileColor(appId: string): string {
   let hash = 0x811c9dc5;
   for (let index = 0; index < appId.length; index += 1) {

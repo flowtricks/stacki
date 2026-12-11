@@ -35,7 +35,8 @@ type NodeFields =
       chunkAggregate?: boolean;
     }
   | { kind: 'text' | 'expr' | 'raw-line'; value: string }
-  | { kind: 'comment'; value: string; jsx?: boolean }
+  /** `script`: a JavaScript comment beside a branch's markup, written bare (shared CommentNode.script). */
+  | { kind: 'comment'; value: string; jsx?: boolean; script?: 'block' | 'line' }
   | { kind: 'raw'; name: string; inner: string }
   | {
       kind: 'map';

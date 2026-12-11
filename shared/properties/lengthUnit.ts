@@ -235,7 +235,7 @@ export function pxPerLengthUnit(unit: string, lengthUnit: LengthUnit): number | 
 }
 
 // A px length in a value: the number (sign included) and `px`, not glued to an
-// identifier (`--space-2px`), a hex colour or another number on its left, and
+// identifier (`--space-2px`), a hex color or another number on its left, and
 // not running on into a longer word. Strings and url()s are matched first so
 // their contents are passed over whole.
 const PX_TOKEN = /("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|url\([^)]*\))|(?<![\w.#-])(-?(?:\d+\.?\d*|\.\d+))px(?![\w-])/gi;

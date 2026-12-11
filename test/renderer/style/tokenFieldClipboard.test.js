@@ -9,7 +9,7 @@
 // `color-mix(in srgb, red 10%, transparent var(--max-width-full))` and copy; the chip did not
 // come along, because the browser copies what a chip draws (its short name), not what it is.
 //
-// Method: the real LiveInput (the field behind Width, Gap, colours and the rest; the big Custom
+// Method: the real LiveInput (the field behind Width, Gap, colors and the rest; the big Custom
 // value box is the same TokenField) is mounted in a hidden Electron window over a project whose
 // `<style>` declares five variables. Clipboard events are dispatched as a person's shortcut
 // produces them, a ClipboardEvent carrying a DataTransfer, and what the field put on it is read

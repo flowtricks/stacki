@@ -1,5 +1,5 @@
 // Goal: find every `{}` code button drawn anywhere but the shared CodeBraceButton (src/ui/CodeBraceButton.tsx), so the
-// app's one way to show or open code keeps one size, glyph, hit area, colour set and tooltip. The copies had drifted
+// app's one way to show or open code keeps one size, glyph, hit area, color set and tooltip. The copies had drifted
 // into four sizes and three looks before the component existed (a 26px filled square in the Settings headers beside a
 // 16px quiet glyph in Props).
 // Method: parse each .tsx file with the TypeScript compiler, walk the JSX trees and report three shapes:

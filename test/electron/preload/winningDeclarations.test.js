@@ -123,7 +123,7 @@ async function main() {
   assert.equal(sibling['--background'].file, '/project/src/styles/tokens.css');
   assert.equal(sibling['--background'].ancestor, 'html');
   assert.equal(sibling['--background'].depth, 2);
-  // Font stacks, var chains, colour mixes and literals are text, not the resolved value.
+  // Font stacks, var chains, color mixes and literals are text, not the resolved value.
   assert.equal(inside['--primary-family'].expression, 'Inter-a7104050ada94962, "Inter Fallback", sans-serif');
   assert.equal(inside['--display-font-family'].expression, 'var(--primary-family)');
   assert.equal(inside['--mix'].expression, 'color-mix(in srgb, var(--brand) 20%, transparent)');

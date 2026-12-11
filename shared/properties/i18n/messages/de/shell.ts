@@ -150,6 +150,7 @@ export const messages = {
   'shell.refusal.noElement': 'Es ist kein Element ausgewählt',
   'shell.refusal.notQueued': 'Die Änderung konnte nicht eingereiht werden',
   'shell.refusal.plainText': 'Reiner Text hat kein Tag, das eine Klasse aufnehmen kann. Klicke mit der rechten Maustaste und nutze zuerst „Umwandeln in“.',
+  'shell.codeWindow.closingTag': 'Entferne {tag}, um zu speichern. Es beendet den Block zu früh, daher werden deine Änderungen erst danach gespeichert.',
   'shell.rejection.anchorAmbiguous': 'Die Datei hat sich geändert und mehrere Elemente passen jetzt zu dem bearbeiteten.',
   'shell.rejection.anchorMoved': 'Das bearbeitete Element befindet sich nicht mehr an seiner Stelle.',
   'shell.rejection.couldntApply': 'Stacki konnte diese Änderung nicht anwenden. {reason}',

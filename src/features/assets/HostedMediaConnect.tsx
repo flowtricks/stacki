@@ -43,6 +43,7 @@ export function ProviderIcon({ kind, size = 14 }: { readonly kind: MediaProvider
     case 'r2':
       return <CloudflareIcon size={size} className="hosted-logo is-r2" />;
     case 'bunny':
+    case 'bunnyStream':
       return <BunnyIcon size={size} className="hosted-logo is-bunny" />;
     case 's3':
       return <BucketIcon size={size} className="hosted-logo" />;
@@ -56,6 +57,7 @@ export function ProviderIcon({ kind, size = 14 }: { readonly kind: MediaProvider
 const HINTS: Readonly<Record<MediaProviderKind, MessageKey>> = {
   r2: 'assets.connect.hint.r2',
   bunny: 'assets.connect.hint.bunny',
+  bunnyStream: 'assets.connect.hint.bunnyStream',
   s3: 'assets.connect.hint.s3',
 };
 
@@ -106,7 +108,8 @@ export function HostedMediaConnect(props: {
     finish(result);
   };
   const title = editing === undefined ? translate('assets.connect.title') : translate('assets.connect.edit', { label: editing.label });
-  const accountRoute = kind !== 's3';
+  // A video library is connected with its own key; Bunny's account route finds storage zones only.
+  const accountRoute = kind === 'r2' || kind === 'bunny';
   return (
     <Popup className="modal publish-settings" label={title} onClose={props.close} dismissible>
       {() => (
@@ -119,7 +122,7 @@ export function HostedMediaConnect(props: {
                 {translate('assets.connect.host')}
                 <Dropdown
                   value={kind}
-                  options={(['r2', 'bunny', 's3'] as const).map((value) => ({
+                  options={(['r2', 'bunny', 'bunnyStream', 's3'] as const).map((value) => ({
                     value,
                     label: providerName(value, translate),
                     icon: <ProviderIcon kind={value} />,
@@ -366,6 +369,23 @@ function ProviderFields(props: {
           </label>
           <label>
             {translate('assets.connect.zonePassword')}
+            <input {...field('accessKey', { secret: true })} />
+          </label>
+        </>
+      );
+    case 'bunnyStream':
+      return (
+        <>
+          <label>
+            {translate('assets.connect.libraryId')}
+            <input {...field('libraryId')} inputMode="numeric" />
+          </label>
+          <label>
+            {translate('assets.connect.cdnHost')}
+            <input {...field('publicBaseUrl')} placeholder="vz-12345678-abc.b-cdn.net" />
+          </label>
+          <label>
+            {translate('assets.connect.libraryKey')}
             <input {...field('accessKey', { secret: true })} />
           </label>
         </>

@@ -137,8 +137,8 @@ test('a multi-line union keeps its leading bars when another field changes', () 
   const source = zoo('MultiLineUnion');
   const color = propertyOf(source, 'color');
   assert.equal(
-    value(editPropertyDefinition(source, save(color, { description: 'The colour.' }))),
-    source.replace('/** How the badge is coloured. */', '/** The colour. */'),
+    value(editPropertyDefinition(source, save(color, { description: 'The color.' }))),
+    source.replace('/** How the badge is colored. */', '/** The color. */'),
   );
   const shape = propertyOf(source, 'shape');
   assert.equal(

@@ -103,7 +103,7 @@ function toolVerdict(root: string, event: unknown, cwd: string): Verdict {
   const input: unknown = Reflect.get(asObject(event), 'input');
   if (COMMAND_TOOLS.has(toolName)) {
     const command = field(input, 'command');
-    return command === undefined ? { kind: 'allow' } : commandVerdict(command, root);
+    return command === undefined ? { kind: 'allow' } : commandVerdict(command, root, path.resolve(cwd));
   }
   const file = editedFile(root, event, cwd);
   return file === undefined ? { kind: 'allow' } : pathVerdict(file);

@@ -140,7 +140,7 @@
 }
 .breakpoint-sync-before {
   color: var(--text-faint);
-  /* Highlighted tokens carry their own colours, so the old query is dimmed as a whole rather than recoloured. */
+  /* Highlighted tokens carry their own colors, so the old query is dimmed as a whole rather than recolored. */
   opacity: 0.6;
 }
 .breakpoint-sync-after {

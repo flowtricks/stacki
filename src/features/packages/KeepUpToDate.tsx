@@ -5,7 +5,7 @@
 //   only thing to do; a major one says so and its Review opens Review changes first).
 // - Updates: "3 updates" with its "?", "1 major" under it, and Review; "Not checked yet" with Check now; offline or failed with Try
 //   again; a skeleton while it checks. Nothing to say (checked, none found): no card.
-// - Security: Central's shield, "No known security issues" (or "2 security issues" in the warning colour, with
+// - Security: Central's shield, "No known security issues" (or "2 security issues" in the warning color, with
 //   Review), "Checked yesterday", and a refresh at the row's end. While the check is off it is the Turn on card, which
 //   turns both checks on and runs them.
 // - When all three would only say "fine", they collapse into one calm line: "Everything is up to date · checked

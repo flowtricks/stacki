@@ -58,7 +58,7 @@
   --collection-purple: #c4afff;
   /* Flow purple: loops and conditionals (if, else) are one family, as everywhere else in the app (the insert
      palette, the linked bars, the conditional chip), told apart by icon, not hue. The soft fill is a selected
-     row; a subtree block mixes the solid colour at --subtree-tint. */
+     row; a subtree block mixes the solid color at --subtree-tint. */
   --flow-purple: #c4afff;
   --flow-purple-soft: rgba(146, 116, 255, 0.32);
   --red: #ff453a;
@@ -67,7 +67,7 @@
   --danger-text: var(--red);
   --danger-soft: rgba(255, 69, 58, 0.16);
   --amber: #ffd60a;
-  /* What git says happened to a file: VS Code's dark colours, shared by the Files panel's marks (files.css) and the Git
+  /* What git says happened to a file: VS Code's dark colors, shared by the Files panel's marks (files.css) and the Git
      panel's file badges. Its deleted red is lightened a step to stay readable on a selected row. */
   --git-modified: #e2c08d;
   --git-added: #81b88b;
@@ -76,7 +76,7 @@
   --git-deleted: #e8735c;
   --git-conflicted: #ff8589;
   --git-ignored: #8c8c8c;
-  /* File-type icons, one colour per type, after VS Code's: each reads on a panel and on a selected row. */
+  /* File-type icons, one color per type, after VS Code's: each reads on a panel and on a selected row. */
   --file-astro: #ff5d01;
   --file-blue: #4a9fe0;
   --file-cyan: #53c1de;
@@ -299,7 +299,7 @@ html[data-platform='win32'] .titlebar {
 /* Editing a component: the switcher becomes a way back out, in the same
    green the navigator and canvas use for components. */
 /* Same green as a selected component row in the Navigator, so "inside a
-   component" reads as one colour across the app. */
+   component" reads as one color across the app. */
 .page-switch-btn.comp-back {
   background: var(--component-green-soft);
   color: var(--component-green);
@@ -1246,7 +1246,7 @@ html[data-platform='win32'] .titlebar {
 }
 /* Written through the row so it outweighs the base `button:hover` — which is a
    type selector plus two pseudo-classes, and beats a lone class. Without that,
-   hovering a row filled the label with the pressed-button colour: a pill inside
+   hovering a row filled the label with the pressed-button color: a pill inside
    the row, offset from it, reading as a control inside a control. */
 .list-field-row .list-field-text:hover {
   background: none;
@@ -2014,8 +2014,8 @@ html[data-platform='win32'] .titlebar {
   box-shadow: inset 0 0 0 2px var(--text);
   pointer-events: none;
 }
-/* The card's background: the component's page (or band) colour once known, else the surface's own. It never flashes
-   another colour first; a first colour change eases with the component's fade. */
+/* The card's background: the component's page (or band) color once known, else the surface's own. It never flashes
+   another color first; a first color change eases with the component's fade. */
 .insert-snapshot {
   position: absolute;
   inset: 0;
@@ -2260,7 +2260,7 @@ html[data-platform='win32'] .titlebar {
   white-space: nowrap;
 }
 
-/* A node that renders nothing keeps its label colour (it's a real node in the
+/* A node that renders nothing keeps its label color (it's a real node in the
    file, not disabled); its dashed-frame mark rides the right edge. The slashed
    eye is only for an element the page reports as display:none. */
 /* The markers at the end of a navigator row: renders nothing, display:none,
@@ -2786,7 +2786,7 @@ html[data-platform='win32'] .titlebar {
   pointer-events: none;
 }
 /* The Git tab's dot while changes only wait (commitReminderDot.ts, Desktop and Studio): grey and a size smaller, so the
-   accent dot it turns into when the reminder to commit is due reads as a change without colour too. */
+   accent dot it turns into when the reminder to commit is due reads as a change without color too. */
 .rail-badge.is-pending {
   top: 6px;
   inset-inline-end: 6px;
@@ -3295,7 +3295,7 @@ html[data-platform='win32'] .titlebar {
   color: var(--red);
   background: var(--bg-hover);
 }
-/* Red is the delete's colour alone: rename and the settings gear stay neutral, a fill only, hovered, focused or pressed. */
+/* Red is the delete's color alone: rename and the settings gear stay neutral, a fill only, hovered, focused or pressed. */
 .list-item .row-action.rename-action:hover,
 .list-item .row-action.settings-action:hover,
 .list-item .row-action.settings-action:focus-visible {
@@ -3310,7 +3310,7 @@ html[data-platform='win32'] .titlebar {
 }
 
 /* A generated route, not an authored page — see isCollectionRoute. Stated for
-   hover and active too, which otherwise recolour the row. */
+   hover and active too, which otherwise recolor the row. */
 .list-item.collection .icon,
 .list-item.collection:hover .icon,
 .list-item.collection.active .icon,
@@ -3465,7 +3465,7 @@ body > .embed-editor_provenance {
   flex-direction: column;
   isolation: isolate;
 }
-/* While a popup is open the panel under it doesn't scroll: a menu or a colour
+/* While a popup is open the panel under it doesn't scroll: a menu or a color
    picker is positioned against its anchor at the moment it opens, so scrolling
    the field out from under it leaves the two in different places. The gutter
    below is `stable`, so losing the scrollbar costs no layout — the panel simply
@@ -3571,7 +3571,7 @@ body > .embed-editor_provenance {
 }
 
 /* A prop's value as a field you type in, with the data in it shown as chips.
-   Sized and coloured as an input because that is what it is — the chips are
+   Sized and colored as an input because that is what it is — the chips are
    the same purple the content editor gives an {expression}, so "this comes
    from data" reads the same wherever it appears. */
 .bind-row {
@@ -3813,7 +3813,7 @@ body > .embed-editor_provenance {
 .dp-row.selected:hover {
   background: rgba(146, 116, 255, 0.2);
 }
-/* Under the pointer the row only brightens: every column keeps its colour,
+/* Under the pointer the row only brightens: every column keeps its color,
    so a dim count or value stays as readable as the name beside it. */
 .dp-row:hover .dp-key,
 .dp-row:hover .dp-twist {
@@ -3966,7 +3966,7 @@ body > .embed-editor_provenance {
 .dp-row.path-only .dp-key {
   color: var(--text-dim);
 }
-/* A step down in colour, not an opacity: dim text at 60% fell to 3.8:1 on the
+/* A step down in color, not an opacity: dim text at 60% fell to 3.8:1 on the
    popover, and the value is still worth reading. */
 .dp-row.path-only .dp-val {
   color: var(--text-faint);
@@ -4319,7 +4319,7 @@ body > .embed-editor_provenance {
   color: var(--text-faint);
   flex-shrink: 0;
 }
-/* A page is somewhere else in the project — coloured the way pages are
+/* A page is somewhere else in the project — colored the way pages are
    elsewhere in the app, so the two kinds of row don't have to be read. */
 .instances-row.is-page .icon {
   color: var(--text-dim);
@@ -4902,7 +4902,7 @@ body > .embed-editor_provenance {
 }
 /* Required: an asterisk after the name of a prop the component needs (no `?`
    and no default). A glyph in the label's own font, sitting on its baseline,
-   so it is crisp at every size; it takes the label's colour in every state
+   so it is crisp at every size; it takes the label's color in every state
    (set, inherited, deprecated, hover) and turns red only while the instance is
    missing the value, with the label and the warning mark at the end of the row
    (fieldIssue.css) saying so. */
@@ -4920,8 +4920,8 @@ body > .embed-editor_provenance {
 .prop-required.missing {
   color: var(--danger-text);
 }
-/* A colour prop: the swatch opens the system picker (the native input fills
-   it, invisible), and the text beside it holds any CSS colour or token. */
+/* A color prop: the swatch opens the system picker (the native input fills
+   it, invisible), and the text beside it holds any CSS color or token. */
 .prop-color {
   display: flex;
   align-items: center;
@@ -4960,7 +4960,7 @@ body > .embed-editor_provenance {
 /* The `{}` button (src/ui/CodeBraceButton.tsx), every one in the app: the
    Props panel's switch beside a prop's name, and each header's, section's and
    row's way to its code. It sits quiet — the weight of the `?` next to it —
-   until its field is hovered, and turns purple, the colour a binding is
+   until its field is hovered, and turns purple, the color a binding is
    written in, while the code is the thing on screen. The box is stated in full
    (18px: a 12px glyph and 3px of padding, the plain button's 2px padding and
    1px transparent edge drawn without the edge) so no row, header or footer
@@ -5199,7 +5199,7 @@ body > .embed-editor_provenance {
    a compact dark pill of evenly sized buttons, set apart by space rather than
    dividers. The pressed format shows as a lighter fill behind its button, hover
    as a fainter one, so the row reads as one quiet control. The surface is the
-   context menu's, so every floating control over the canvas is the same colour. */
+   context menu's, so every floating control over the canvas is the same color. */
 .rich-bubble {
   position: fixed;
   z-index: 550;
@@ -5580,7 +5580,7 @@ body > .embed-editor_provenance {
   inset: 0;
   overflow: hidden;
   border-radius: inherit;
-  /* The canvas colour, not white: the clip shows only where the page has not painted yet (a load, a fast resize), and a white
+  /* The canvas color, not white: the clip shows only where the page has not painted yet (a load, a fast resize), and a white
      flash there reads as a gap at the frame's edges. */
   background: var(--bg);
 }
@@ -6187,7 +6187,7 @@ body > .embed-editor_provenance {
 /* The reel shader's backdrop. Its gradient approximates the shader's still
    frame (dark purple top, violet, lavender, pink-white lower right) and shows
    until the first frame, and for good when WebGL is refused or lost, so the
-   screen is never blank. The stops are the shader ramp's colours at the
+   screen is never blank. The stops are the shader ramp's colors at the
    positions its light edge puts them along the 150deg diagonal. */
 .welcome-bg {
   position: absolute;
@@ -6433,17 +6433,17 @@ body > .embed-editor_provenance {
      every layout change (a retaken thumbnail, a resize) — the row slid over on
      its own. The user's position is kept exactly where they leave it.
      Pinned by test/renderer/welcome/recentRail.test.js. */
-  /* The shared ::-webkit-scrollbar styling below, recoloured for the light
+  /* The shared ::-webkit-scrollbar styling below, recolored for the light
      backdrop. `scrollbar-width` must stay unset: setting it switches Chromium
      back to its native grey bar and ignores every ::-webkit-scrollbar rule. */
   --scrollbar-thumb: rgb(0 0 0 / calc(0.14 * var(--recent-rail-thumb-alpha)));
   --scrollbar-thumb-hover: rgb(0 0 0 / calc(0.28 * var(--recent-rail-thumb-alpha)));
   --recent-rail-scrollbar-height: 10px;
 }
-/* The thumb's visibility, 0 to 1, scaling both thumb colours above. Scrollbar
+/* The thumb's visibility, 0 to 1, scaling both thumb colors above. Scrollbar
    parts accept no opacity and no transitions of their own, so the fade
    animates this registered number on the rail and the thumb picks up the
-   colour it produces. Registered, or it could not be transitioned. */
+   color it produces. Registered, or it could not be transitioned. */
 @property --recent-rail-thumb-alpha {
   syntax: '<number>';
   inherits: true;
@@ -6452,7 +6452,7 @@ body > .embed-editor_provenance {
 /* macOS: an overlay bar, as the system draws them. Hidden at rest, shown while
    the rail scrolls, the pointer is over the bar, or the thumb is dragged
    (recentRail.ts sets data-scrolling), and gone a second after. Hiding only
-   clears the colour, so the bar keeps its space and the cards never move. */
+   clears the color, so the bar keeps its space and the cards never move. */
 .recent-rail[data-scrollbar='overlay'] {
   --recent-rail-thumb-alpha: 0;
   transition: --recent-rail-thumb-alpha 0.3s ease;
@@ -6711,7 +6711,7 @@ body > .embed-editor_provenance {
 ::-webkit-scrollbar-corner {
   background: transparent;
 }
-/* Firefox (Studio and the demo) has none of the pseudo-elements above: the same colours on its thin bar. Chromium and
+/* Firefox (Studio and the demo) has none of the pseudo-elements above: the same colors on its thin bar. Chromium and
    Safari know the selector, so they never read this. `:where` keeps a `scrollbar-width: none` rule ahead of it. */
 @supports not selector(::-webkit-scrollbar) {
   :where(*) {
@@ -6818,7 +6818,7 @@ body > .embed-editor_provenance {
 
 /* Spacing bands — what the style panel's spacing box is pointing at, drawn on
    the page. Padding is pink and margin blue, the way every builder that draws
-   the box model colours them, so which one is being changed is answered before
+   the box model colors them, so which one is being changed is answered before
    the number is read. Hatched rather than filled: the content underneath has to
    stay legible, since the point is to see what the space is doing to it. */
 .spacing-band {
@@ -6842,8 +6842,8 @@ body > .embed-editor_provenance {
 .spacing-band.is-margin {
   --band: #3b82f6;
 }
-/* Gap is a third thing, so it gets a third colour: padding is inside one box,
-   margin is around one box, and gap is between two of them. Sharing a colour
+/* Gap is a third thing, so it gets a third color: padding is inside one box,
+   margin is around one box, and gap is between two of them. Sharing a color
    with either would say they were the same kind of space. */
 .spacing-band.is-gap {
   --band: #a855f7;
@@ -6902,7 +6902,7 @@ body > .embed-editor_provenance {
    - field (pointer on the words): the component's own hover outline and faded fill, and no name tag (below);
    - resting (words picked): the same faint thick outline with a light name tag;
    - body-hover (words picked, pointer on the component's body): the plain solid green hover (`.sel.parent.tinted`, below).
-   The faintness is in the outline's colour, never in the element's opacity, so the tag stays solid. No fill in any of them. */
+   The faintness is in the outline's color, never in the element's opacity, so the tag stays solid. No fill in any of them. */
 .node-outline.text-owner {
   outline-width: 4px;
   outline-offset: -2px;
@@ -7101,7 +7101,7 @@ body:has(#stacki-canvas-text-editor[data-shared='variable']) .node-outline.sel .
 .node-outline.sel.parent {
   outline-color: #b6e6c1;
 }
-/* Opaque, so the tag reads the same over any page colour beneath it. */
+/* Opaque, so the tag reads the same over any page color beneath it. */
 .node-outline.sel.parent .node-outline-tag {
   background: #7ddc94;
   color: #0e2014;
@@ -8671,7 +8671,7 @@ body:has(#stacki-canvas-text-editor[data-shared='variable']) .node-outline.sel .
   top: calc(var(--vars-head-h, 30px) - var(--cms-body-inset));
   z-index: 3;
   /* The sheet's own background — .cms-view paints it, and the body over it is
-     transparent, so anything else here reads as a band of a different colour. */
+     transparent, so anything else here reads as a band of a different color. */
   background: var(--bg);
 }
 /* The rows carry the inset themselves; anything else in the sheet (the
@@ -8906,8 +8906,8 @@ body:has(#stacki-canvas-text-editor[data-shared='variable']) .node-outline.sel .
 /* The sheet is a table: the rows and the fields in it are square. The rows'
    radius curled the ends of every rule, and a rounded field box on each value
    read as a chip sitting in a column of chips.
-   The colour box keeps its corners — it is a swatch rather than a field, it
-   reads as one everywhere else in the app, and a hard-edged square of colour
+   The color box keeps its corners — it is a swatch rather than a field, it
+   reads as one everywhere else in the app, and a hard-edged square of color
    against the round-cornered chip beside it looked like a mistake. */
 .vars-body .vars-row,
 .vars-body .u-input,
@@ -9059,7 +9059,7 @@ body:has(#stacki-canvas-text-editor[data-shared='variable']) .node-outline.sel .
   outline-offset: -2px;
 }
 
-/* Value, colour box and field: the box is beside the field, not in it, and the
+/* Value, color box and field: the box is beside the field, not in it, and the
    text starts at the left edge of the field like every other input in the app. */
 .var-cell {
   display: flex;
@@ -9086,13 +9086,13 @@ body:has(#stacki-canvas-text-editor[data-shared='variable']) .node-outline.sel .
   border-radius: 5px;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.18);
-  /* Under a colour that does not fill it — a translucent one, or one nothing
+  /* Under a color that does not fill it — a translucent one, or one nothing
      can compute — the checkerboard shows through. */
   background:
     repeating-conic-gradient(rgba(255, 255, 255, 0.22) 0% 25%, transparent 0% 50%) 0 0 / 8px 8px,
     #3a3a3a;
 }
-/* The curve button: the same size and quiet weight as a colour's swatch, so a
+/* The curve button: the same size and quiet weight as a color's swatch, so a
    row with one does not read as busier than a row with the other. */
 .var-ease {
   flex-shrink: 0;
@@ -9716,7 +9716,7 @@ body:has(#stacki-canvas-text-editor[data-shared='variable']) .node-outline.sel .
 }
 /* A word, not a letter: "M" needed explaining, which is a sign it was the
    wrong thing to show. Quiet enough not to lead the row — the file's name is
-   what anyone is reading for — and colour-coded so the kind of change reads
+   what anyone is reading for — and color-coded so the kind of change reads
    before the word does. */
 .file-status {
   font-size: 9.5px;
@@ -9729,7 +9729,7 @@ body:has(#stacki-canvas-text-editor[data-shared='variable']) .node-outline.sel .
   color: var(--text-faint);
   background: var(--surface-2, rgba(255, 255, 255, 0.06));
 }
-/* Git's marks (ui/GitStatus.tsx): `data-git` names what happened, and sets the colour its row and badge take. */
+/* Git's marks (ui/GitStatus.tsx): `data-git` names what happened, and sets the color its row and badge take. */
 [data-git='conflicted'] {
   --files-git: var(--git-conflicted);
 }
@@ -9769,8 +9769,8 @@ body:has(#stacki-canvas-text-editor[data-shared='variable']) .node-outline.sel .
   border-radius: 50%;
   background: currentColor;
 }
-/* A file's type icon (ui/ElementIcons.tsx, file-type icons): a square box, in its type's colour. The colour is set on
-   the icon itself, so it holds on a hovered or selected row; git's colours stay on the name and the badge. */
+/* A file's type icon (ui/ElementIcons.tsx, file-type icons): a square box, in its type's color. The color is set on
+   the icon itself, so it holds on a hovered or selected row; git's colors stay on the name and the badge. */
 .file-type-icon {
   display: inline-flex;
   flex: none;
@@ -9909,7 +9909,7 @@ body:has(#stacki-canvas-text-editor[data-shared='variable']) .node-outline.sel .
   font-size: 11px;
 }
 
-/* The colours of the Files panel's marks: one meaning, one colour, wherever a file is listed. */
+/* The colors of the Files panel's marks: one meaning, one color, wherever a file is listed. */
 .file-status.s-A {
   --file-status-color: var(--git-added);
 }
@@ -10181,7 +10181,7 @@ body:has(#stacki-canvas-text-editor[data-shared='variable']) .node-outline.sel .
 .history-diff-code {
   padding-inline-end: 16px;
 }
-/* The words that changed inside an edited line (ui/DiffCode.tsx): a stronger fill of the line's own colour. */
+/* The words that changed inside an edited line (ui/DiffCode.tsx): a stronger fill of the line's own color. */
 .history-diff-line.added .history-diff-word {
   background: rgba(48, 193, 88, 0.3);
   border-radius: 2px;
@@ -11400,7 +11400,7 @@ viewBox='0 0 16 16' fill='none' stroke='%23999999' stroke-width='1.5'%3E\
   padding: 4px 8px;
   border-radius: 6px;
   /* Solid: the chip sits over the page, and a translucent purple let the button and words beneath show through it.
-     The tint is composed onto the dark panel colour (purple 28% over #1c1c1e) so it keeps the data chips' purple. */
+     The tint is composed onto the dark panel color (purple 28% over #1c1c1e) so it keeps the data chips' purple. */
   background: #3f3763;
   color: #c4afff;
   font-size: 11px;
@@ -11415,6 +11415,6 @@ viewBox='0 0 16 16' fill='none' stroke='%23999999' stroke-width='1.5'%3E\
   font-size: 11px;
 }
 .canvas-source-cue-uses {
-  /* A solid colour for the quieter count, never opacity: the chip stays opaque throughout. */
+  /* A solid color for the quieter count, never opacity: the chip stays opaque throughout. */
   color: #b3a0ee;
 }

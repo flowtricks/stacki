@@ -10,6 +10,7 @@ const root = repositoryRoot();
 const files = [
   'electron/content/workers/bundleConfig.mjs',
   'electron/content/workers/introspect.mjs',
+  'electron/content/workers/sanityStudioTypes.mjs',
   'electron/content/workers/schemaTools.mjs',
   'electron/content/workers/stubAstroContent.mjs',
   'electron/content/workers/stubAstroLoaders.mjs',

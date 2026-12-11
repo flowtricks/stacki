@@ -1,4 +1,4 @@
-/* The shared empty-state card. A background fill, no border; the icon is the dim text colour in a neutral
+/* The shared empty-state card. A background fill, no border; the icon is the dim text color in a neutral
    fill disc. Logical properties only, so it mirrors in right-to-left languages. */
 .ui-empty-state {
   display: flex;

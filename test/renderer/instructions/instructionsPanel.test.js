@@ -56,7 +56,7 @@ for (const name of ['document', 'navigator', 'HTMLElement', 'Element', 'Node', '
   Object.defineProperty(global, name, { value: dom.window[name], configurable: true, writable: true });
 }
 global.IS_REACT_ACT_ENVIRONMENT = true;
-// The reading view repaints code colours on every change and lays code out a frame later.
+// The reading view repaints code colors on every change and lays code out a frame later.
 global.MutationObserver = dom.window.MutationObserver;
 global.requestAnimationFrame = (callback) => setTimeout(() => callback(Date.now()), 0);
 global.cancelAnimationFrame = (handle) => clearTimeout(handle);

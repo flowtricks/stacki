@@ -27,7 +27,7 @@ import { useTranslate } from '../../lib/i18n/useTranslate';
 // it, orange via another selector, a clear menu on the label). The list-style
 // effects (shadows/transforms/…) edit their raw CSS value for now.
 
-// The outline's colour: the swatch and the field beside it, both showing a drag
+// The outline's color: the swatch and the field beside it, both showing a drag
 // as it happens. The drag writes to the canvas, not to the model the field
 // reads, so without this the page moves under the pointer while the number
 // sits still (see liveColor.ts).
@@ -43,7 +43,7 @@ function OutlineColor({ props, value, important }: { props: Props; value: string
         ariaLabel={translate('style.effectsSection.outlineColor')}
         onChange={(color, live) => {
           noteLive(live ? color : undefined);
-          // The swatch picks a colour, not the flag: a flagged colour stays so.
+          // The swatch picks a color, not the flag: a flagged color stays so.
           if (live) {
             liveSetProp('outline-color', color, important);
           } else {
@@ -117,7 +117,7 @@ export default function EffectsSection(props: Props) {
   );
 }
 
-// Outline: its style, width and offset, and colour.
+// Outline: its style, width and offset, and color.
 function OutlineRows({ props }: { props: Props }) {
   const { read, busy, setProp } = props;
   const translate = useTranslate();

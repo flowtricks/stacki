@@ -363,7 +363,7 @@ app.whenReady().then(async () => { try {
   await js('document.querySelector(' + q(main + ' [data-font="--font-fraunces"] [data-code-toggle]') + ').click()');
   await until('document.querySelector(' + q(main + ' [data-font="--font-fraunces"] [data-code-view]') + ')');
   await until('document.querySelector(' + q(main + ' [data-font="--font-fraunces"] .cm-content') + ')');
-  const codeView = await steady('(() => { const card = document.querySelector(' + q(main + ' [data-font="--font-fraunces"]') + '); const content = card.querySelector(".cm-content"); return { kind: card.querySelector("[data-code-view]").dataset.codeView, text: content?.textContent ?? "", coloured: [...card.querySelectorAll(".cm-content span")].filter((span) => getComputedStyle(span).color !== getComputedStyle(content).color).length, detailsHidden: card.querySelector("[data-details]")?.closest(".fonts-item-body")?.hidden }; })()');
+  const codeView = await steady('(() => { const card = document.querySelector(' + q(main + ' [data-font="--font-fraunces"]') + '); const content = card.querySelector(".cm-content"); return { kind: card.querySelector("[data-code-view]").dataset.codeView, text: content?.textContent ?? "", colored: [...card.querySelectorAll(".cm-content span")].filter((span) => getComputedStyle(span).color !== getComputedStyle(content).color).length, detailsHidden: card.querySelector("[data-details]")?.closest(".fonts-item-body")?.hidden }; })()');
   await shot('after-code-view', main + ' [data-font="--font-fraunces"]');
   await js('document.querySelector(' + q(main + ' [data-font="--font-fraunces"] [data-code-toggle]') + ').click()');
   await until('!document.querySelector(' + q(main + ' [data-font="--font-fraunces"] [data-code-view]') + ')');
@@ -542,14 +542,14 @@ app.whenReady().then(async () => { try {
       check('and is told why', screen.lookText.includes('Look only'), screen.lookText.slice(0, 300));
       check('the not-set-up heading has no info icon', screen.otherInfoIcons === 0, String(screen.otherInfoIcons));
       // One surface per row (the owner's hover report).
-      const channels = (colour) => (colour.match(/[\d.]+/g) ?? []).map(Number);
-      // A colour over another, as the screen composites them: each channel mixed by the top colour's alpha.
+      const channels = (color) => (color.match(/[\d.]+/g) ?? []).map(Number);
+      // A color over another, as the screen composites them: each channel mixed by the top color's alpha.
       const over = (top, bottom) => {
         const [red, green, blue, alpha = 1] = channels(top);
         return [red, green, blue].map((channel, index) => channel * alpha + (bottom[index] ?? 0) * (1 - alpha));
       };
-      const luminance = (colour) =>
-        colour
+      const luminance = (color) =>
+        color
           .map((value) => {
             const linear = value / 255;
             return linear <= 0.03928 ? linear / 12.92 : ((linear + 0.055) / 1.055) ** 2.4;
@@ -683,7 +683,7 @@ app.whenReady().then(async () => { try {
       check('an axis edit opens Review changes for that setting', String(seen.advancedReview).includes('Variable axes'), String(seen.advancedReview));
       check(
         'the code view shows the entry, highlighted and editable',
-        seen.codeView.kind === 'edit' && seen.codeView.text.includes('variableAxis') && seen.codeView.coloured > 0 && seen.codeView.detailsHidden === true,
+        seen.codeView.kind === 'edit' && seen.codeView.text.includes('variableAxis') && seen.codeView.colored > 0 && seen.codeView.detailsHidden === true,
         JSON.stringify(seen.codeView),
       );
       check('switching back keeps what was open and drafted', seen.kept.advanced && seen.kept.usage && seen.kept.axis === '6', JSON.stringify(seen.kept));

@@ -3,7 +3,7 @@
 //   node test/renderer/apps/appUiKitRender.test.js
 //
 // Goal: an app's button, switch, tabs and dropdown are the editor's: the same
-// colour, radius and height, at rest and with the dropdown open, with its check
+// color, radius and height, at rest and with the dropdown open, with its check
 // at the end of the chosen row. The kit is the editor's components compiled
 // (scripts/build/appUiKit.mts); this holds what an app sees, under the kit's
 // scoped stylesheet, against what the editor draws under its own stylesheets.

@@ -1,7 +1,7 @@
 // Goal: splitting one selector out of a grouped rule keeps each of the rule's
 // declarations paired with its own copy, also when a nested rule comes first.
-// The pairing counted nested declarations, so an edit of `.a`'s colour changed
-// the colour inside `&:hover` instead.
+// The pairing counted nested declarations, so an edit of `.a`'s color changed
+// the color inside `&:hover` instead.
 // Method: the panel's own split hook runs under a server render (it holds only
 // callbacks) on a parsed region; the copy it returns is edited by declaration and
 // the whole stylesheet compared, so the nested rules are checked unchanged.

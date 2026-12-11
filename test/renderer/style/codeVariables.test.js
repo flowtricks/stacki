@@ -27,7 +27,7 @@ const { build } = require('esbuild');
 const { JSDOM } = require('jsdom');
 const { ROOT, repoPath, stubSources } = require('../../helpers/sources.js');
 
-// The project's variables: two sizes and a colour, so a filter by property shows.
+// The project's variables: two sizes and a color, so a filter by property shows.
 const VARIABLES_STUB = {
   'src/features/style/model/webflow.ts': () => ({
     contents: `
@@ -214,7 +214,7 @@ test('typing -- in a value editor opens the chooser, filtered to the property, a
   const picker = document.querySelector('.embed-editor_varpicker');
   assert.ok(picker, 'typing var(-- opens the chooser');
   assert.ok(!picker.querySelector('.embed-editor_varpicker-search'), 'it follows the typing, with no search box of its own');
-  assert.deepEqual(pickerNames(), ['accent', 'brand'], 'sizes fit clip-path; the colour does not');
+  assert.deepEqual(pickerNames(), ['accent', 'brand'], 'sizes fit clip-path; the color does not');
   await typeInto(view, 'br');
   assert.deepEqual(pickerNames(), ['brand'], 'the list follows the typed name');
   const enter = await key(view, 'Enter');
@@ -303,7 +303,7 @@ test('a rule editor offers variables in declaration values and has no bind dot',
   await settle();
   assert.equal(changes.at(-1), '.a {\n  width: var(--accent)', 'Tab takes the marked variable');
   await typeInto(view, ';\n  color: --');
-  assert.deepEqual(pickerNames(), ['ink'], 'color takes colours');
+  assert.deepEqual(pickerNames(), ['ink'], 'color takes colors');
   await key(view, 'Escape');
   await typeInto(view, ';\n  --');
   await settle();

@@ -1,5 +1,5 @@
 /* The multi-value dropdown (DropdownMulti.tsx) wears Dropdown's trigger, menu and rows (dropdown.css); only what is
-   its own is here. A row that cannot change now (the last weight a font keeps) keeps its check and its colour, and
+   its own is here. A row that cannot change now (the last weight a font keeps) keeps its check and its color, and
    says why in its tip; it only stops looking pressable. The action row after the choices ("Add files") is quieter. */
 .dd-option.locked {
   cursor: default;

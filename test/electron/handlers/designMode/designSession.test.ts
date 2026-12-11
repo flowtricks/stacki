@@ -29,6 +29,8 @@ import {
 } from '#dist/electron/lib/designMode/designFence.js';
 import { guardDesignWrites } from '#dist/electron/lib/designMode/designWriteGuard.js';
 import { designModeAvailable, parseDesignSessionReply, parseDesignSessionRequest } from '#dist/shared/ipc/designSession.js';
+import { parseDependencyInstallState } from '#dist/shared/ipc/dependencyInstall.js';
+import { parseLintAuditsStatus, parseLintResult } from '#dist/shared/properties/lintAudits/lintAuditsReplies.js';
 import {
   DESIGN_SNAPSHOT_LIMITS,
   deepestDesignNode,
@@ -228,6 +230,17 @@ test('the fence refuses unlisted channels, the project and climbing paths, and l
     assert.throws(() => checkDesignFence('watch:start', project), { message: REFUSAL });
     assert.throws(() => checkDesignFence('shell:openExternal', `file://${project}`), { message: REFUSAL });
     assert.deepEqual(checkDesignFence('git:info', live), { kind: 'answer', value: { isRepo: false } }, 'the copy is no repository');
+    // The shell reads the lint tools' setup as it opens a project: a refusal would reach the person as a toast.
+    // `no-project` is the failure the audits take quietly, and with no tools read none is run.
+    const lintStatus = checkDesignFence('lintAudits:status', { projectPath: live });
+    assert.equal(lintStatus.kind, 'answer');
+    assert.deepEqual(parseLintResult(lintStatus.value, parseLintAuditsStatus), { ok: false, error: { code: 'no-project' } });
+    assert.throws(() => checkDesignFence('lintAudits:run', { projectPath: live }), { message: REFUSAL });
+    // The package check runs on every open too, and would install into the copy.
+    const dependencies = checkDesignFence('deps:ensure', { projectPath: live });
+    assert.equal(dependencies.kind, 'answer');
+    assert.deepEqual(parseDependencyInstallState(dependencies.value), { kind: 'ready' });
+    assert.throws(() => checkDesignFence('deps:retry', { projectPath: live }), { message: REFUSAL });
     assert.deepEqual(checkDesignFence('page:edit', { projectPath: live, edits: [{ text: '/about' }] }), { kind: 'run' });
     checkDesignFence('watch:start', live);
     checkDesignFence('assets:upload', { projectPath: live, destRel: 'public', filePaths: [path.join(project, 'photo.png')] });

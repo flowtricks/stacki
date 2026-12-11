@@ -35,6 +35,7 @@ import { isInlineRun } from './astroSerialize';
 import { scanTag } from './astroTag';
 import { callbackParts, readMapSyntax, type CallbackCondition, type MapSyntax } from './astroMapSyntax';
 import { splitMapTail } from './astroMapTail';
+import { splitBranchComments, hasTrailingComment } from './astroBranchComments';
 import { readFunctionSyntax, type FunctionHoleKind } from './astroFunctionSyntax';
 
 function tryParseMap(exprText: string, base: number | undefined = undefined): MapNode | undefined {
@@ -314,7 +315,8 @@ function tryParseConciseMap(inner: string, base: number | undefined = undefined)
     return undefined;
   }
   const body = inner.slice(openIndex + 1, closeIndex);
-  if (!body.trimStart().startsWith('<')) {
+  // A comment around the markup is JavaScript: the callback reader keeps it as code.
+  if (!body.trimStart().startsWith('<') || hasTrailingComment(body)) {
     return undefined;
   }
   // `inner` starts one char into exprText, and body one char past the arrow '('.
@@ -379,6 +381,9 @@ function tryParseBareMap(inner: string, base: number | undefined = undefined): M
     return undefined;
   }
   const bareBody = inner.slice(headRaw.length, mapClose);
+  if (hasTrailingComment(bareBody)) {
+    return undefined;
+  }
   const parsed = parseTemplate(bareBody, base === undefined ? undefined : base + headRaw.length);
   if (!parsed.clean) {
     return undefined;
@@ -397,7 +402,7 @@ function tryParseBareMap(inner: string, base: number | undefined = undefined): M
 // it unchanged — with the declarations parked in `body` for serializing back.
 function tryParseBlockMap(inner: string, base: number | undefined = undefined): MapNode | undefined {
   const loop = readBlockLoop(inner);
-  if (!loop) {
+  if (!loop || hasTrailingComment(loop.markup)) {
     return undefined;
   }
   const parsed = parseTemplate(loop.markup, base === undefined ? undefined : base + loop.markupAt);
@@ -420,20 +425,23 @@ function tryParseBlockMap(inner: string, base: number | undefined = undefined): 
 // without it every node inside a conditional came back unplaced, and a
 // component written as `{render && ( … )}` (which is most of them) could not
 // turn a selection into a line range at all.
+// Comments around the markup become comment nodes beside it (astroBranchComments.ts).
+// A comment beside anything else leaves the side a value, kept whole as code.
 function branchNodes(raw: string, base: number | undefined = undefined): ParserNode[] | undefined {
-  const text = String(raw);
-  let expression = text.trimStart();
-  let at = base === undefined ? undefined : base + (text.length - expression.length);
-  expression = expression.trimEnd();
-  // Peel the wrapping parens the JSX convention adds: `? ( <img/> ) :`.
-  while (expression.startsWith('(') && findMatchingParen(expression, 0) === expression.length - 1) {
-    const inner = expression.slice(1, -1);
-    const trimmed = inner.trimStart();
-    if (at !== undefined) {
-      at += 1 + (inner.length - trimmed.length);
-    }
-    expression = trimmed.trimEnd();
+  // The wrapping parens the JSX convention adds, `? ( <img/> ) :`, come off with the comments.
+  const { lead, core, coreAt, trail } = splitBranchComments(String(raw), base);
+  const nodes = branchMarkup(core, base === undefined ? undefined : base + coreAt);
+  if (lead.length + trail.length === 0) {
+    return nodes;
   }
+  if (nodes === undefined || !branchIsMarkup(nodes)) {
+    return undefined;
+  }
+  parseState.nodes += lead.length + trail.length;
+  return [...lead, ...nodes, ...trail];
+}
+
+function branchMarkup(expression: string, at: number | undefined): ParserNode[] | undefined {
   // The ways of writing "render nothing here".
   if (expression === '' || /^(null|undefined|false|''|"")$/.test(expression)) {
     return [];
@@ -891,7 +899,8 @@ function parseTemplateTag(template: string, lt: number, base: number | undefined
 
 function parseTemplateExpression(exprText: string, base: number | undefined): ParserNode {
   const jsxComment = exprText.match(/^\{\s*\/\*([\s\S]*?)\*\/\s*\}$/);
-  if (jsxComment) {
+  // `{/* a */ show && <p /> /* b */}` opens and closes with a comment and is not one.
+  if (jsxComment && !/\*\/\s*(?!\/\*)\S/.test(required(jsxComment[1], 'JSX comment capture'))) {
     return {
       id: makeId(),
       kind: 'comment',

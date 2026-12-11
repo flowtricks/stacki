@@ -41,7 +41,7 @@
      with white text, as the blue class chip beside them is a saturated blue with white text. White on
      the fill is 5.5:1 at rest. The fill cannot also reach 3:1 against the grey tooltip, since that needs a
      fill so bright that white text falls to about 3.7:1; it stands off the tooltip as far as the blue
-     chip does. Other purple chips (spacing, variables) keep their own colours. */
+     chip does. Other purple chips (spacing, variables) keep their own colors. */
   --color-attribute-chip-bg: #6c4fe0;
   --color-attribute-chip-text: #ffffff;
   --color-bg-hover: rgba(255, 255, 255, 0.05);

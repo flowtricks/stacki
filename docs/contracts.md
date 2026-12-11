@@ -1028,6 +1028,16 @@ and the Git panel share one session and lock (`src/features/git/useGitSession.ts
 merge review opens with the panel closed. A pull is refused over the component defaults page, the component canvas, a
 property save, Design mode and the busy cover, and a role without `panel:history` has neither. Nothing pulls by itself.
 
+The element menu's Wrap in has keys in Desktop: ⌘⌥G wraps the selection in a `div` and ⌘⌥A in an `<a>` (Ctrl+Alt+G and
+Ctrl+Alt+A on Windows and Linux), the chords Webflow gives Wrap in → Box and Link block. One table,
+`src/editor/wrapShortcuts.ts`, names them for the key handler (`handleSelectionKey` in `src/app/model/appKeys.ts`) and for
+the rows' rest tooltips. A key wraps only what the menu would: never a ::before or ::after, the frontmatter or a loop's
+code (`structuralSelection`), never the instance on the component defaults page (`useDefaultsKeyboard.ts`), and never
+where `wrapNode` refuses the role or the placement. Like the other selection keys they are ignored while typing in a
+field, a code editor (whose own ⌘⌥G is Go to line) or canvas text. They are matched on the physical key, because macOS
+Option types © and å. With keyboard focus in the canvas the frame forwards them (`avb:shortcut` `wrap`), and the app
+replays them as its own key press. Studio has no Wrap in, so no keys for it either.
+
 Settings (⌥Z) is the project's settings,
 apart from the app's own Settings screen (`src/app/settings`). Its Secrets view edits one of the project's dev env files
 at a time (`SECRETS_FILE_NAMES`: `.env`, `.env.local`, `.env.development`, `.env.development.local`, the
@@ -1915,7 +1925,7 @@ Docs sections are remembered per project in `src/lib/settingsSections.ts`)
   a missing or wrong-typed field, past a bound). A byte-order mark and CRLF read; YAML aliases are refused.
 - **Editing.** A definition opens in the Instructions editor over the canvas (`selectInstruction`), with its
   save, conflict and outside-change handling and line-by-line frontmatter; `parseInstructionFilePath` accepts a
-  Codex definition, which opens as TOML source only (`src/ui/tomlSyntax.ts` colours it). The watcher hears
+  Codex definition, which opens as TOML source only (`src/ui/tomlSyntax.ts` colors it). The watcher hears
   `.codex/agents/*.toml` and `.stacki/agents/*.json`.
 - **Paired agents.** "New agent" writes `.stacki/agents/<name>.json` (`version`, `name`, `description`,
   `instructions`, `tools`, `models.claude`, `models.codex`) and generates both definitions from it; each begins
@@ -3485,7 +3495,7 @@ the task, so the prompt goes to the clipboard.
 
 **Diffs, changes, permissions, messages.** `DiffView` draws one file's before/after as a unified diff
 (unified only: split would leave each side about 150px in the docked panel): line numbers, folded
-unchanged stretches behind "Show N lines", marked words inside an edited line, every line coloured as
+unchanged stretches behind "Show N lines", marked words inside an edited line, every line colored as
 its file's language, and bounded (a compact row cap before "Show full diff", a larger one after, and an
 highlighting that runs in slices; the old `highlightCharsMax` fallback was removed on 2026-11-16). The rules are pure, in `diffModel.ts`, `src/lib/lineDiff.ts`
 (shared head and tail are set aside before alignment, so one edit in a long file stays exact) and
@@ -3522,7 +3532,7 @@ proposal card of the changed files, each opening to `DiffView`, with Apply to dr
 kept in the browser (IndexedDB `studio-ai-chats`): version 2 stores the list in display order with `pinned`,
 `updatedAt`, `segments` (the draft with its chips, `parseDraftSegments`) and each reply's `durationMs`; a
 version 1 history (no `version`, oldest first) is read and turned around, and a draft that does not parse
-falls back to its words. The panel is `--bg-panel`, the rail's colour. Proofs: `studio/test/chatState.test.ts`
+falls back to its words. The panel is `--bg-panel`, the rail's color. Proofs: `studio/test/chatState.test.ts`
 (migration, pin and reorder, chips, mention search, durations) and `studio/test/ai.browser.ts` (the panel in
 a real browser, including a legacy history).
 
@@ -3888,7 +3898,9 @@ import them.
   An operation is `add-recommended { ids, severities? }` (`severities`: recommended id → `error` or `warning`, naming only
   ids in `ids`; an id it leaves out is added at its recommended severity; `off`, a tool's own spelling or an id the add
   does not name is refused), `set-severity { ruleId, severity }`, `set-options { ruleId, options }`,
-  `add-rule { ruleId, severity, options }`, `remove-rule { ruleId }`, `install { recommendedIds }` or
+  `add-rule { ruleId, severity, options }`, `remove-rule { ruleId }`, `set-name { ruleId, name? }` (the person's own
+  name for an audit, one trimmed line, not capped; left out, the original is back; written to
+  `.stacki/audit-names.json`, `parseLintAuditNames`, and read back as `LintAudit.name`), `install { recommendedIds }` or
   `set-build-gate { gate: 'on' | 'off' }` (ESLint, Stylelint and Lighthouse CI only: `LINT_GATE_TOOLS`; Oxlint is refused),
   `silence { tool, ruleId, file, line, scope: 'line' | 'file', reason? }` or `unsilence { tool, ruleId?, file, lines }`
   (ESLint, Oxlint and Stylelint only: `LINT_SILENCE_TOOLS`; a rule id with a comma, a line below 1, a reason that is
@@ -4129,6 +4141,8 @@ The cross-process cache that lets a window's first frame show the last session's
 `stackiBoot.save(text)`. The raw channels `boot:read` (sendSync), `boot:save` and `boot:first-frame` (send) are outside
 the typed invoke contract and answer only the main window's top frame (`electron/boot/bootChannels.ts`). Versioned
 (`version: 1`), bounded (`BOOT_LIMITS`), parsed to a `Result`, ignored whole when invalid, never written to a project.
+`pageChosen: true` marks a `pageName` that may be restored even when it is the 404 or 500 page; without it a project
+opens on its home page instead (`src/app/model/previewPage.ts`).
 See docs/startup.md.
 
 ## Component duplicate and delete
@@ -4223,8 +4237,8 @@ collision, and for `filesystem` the system's error code; never a path or file co
   then marks nothing and says so once, never a partial list), or the changed and ignored entries relative to the project,
   which may sit below the repository's root. An untracked or ignored folder is one entry. Past 20,000 ignored entries
   nothing is dimmed. The rows, find results and the open file's header wear a letter (`!` `M` `D` `R` `A` `U`, each told
-  in words by a tooltip) in the `--git-*` colours the Git panel's badges use; the working tree's column wins over the
-  index's. A folder holding changes wears a dot in the strongest one's colour (that order). Ignored entries are dimmed.
+  in words by a tooltip) in the `--git-*` colors the Git panel's badges use; the working tree's column wins over the
+  index's. A folder holding changes wears a dot in the strongest one's color (that order). Ignored entries are dimmed.
   A deleted file has no row; unlike VS Code, the folders above it still get the dot. There is no timer of its own: the
   keeper reads when the app's git read answers (`useGitInfo`), on every `files:changed`, and on window return. Main
   follows the git directory (index and HEAD) and sends `files:changed` with no folders, so a commit or switch made
@@ -4245,7 +4259,7 @@ collision, and for `filesystem` the system's error code; never a path or file co
   Undo takes it back and nothing is saved), next and previous (wrapping), and Close or Escape. Staged changes are
   compared with HEAD like the rest: there is no staging here.
 - **Git panel's list of changes.** Under the commit box (`ChangesList`, `features/git/CommitFilePicker.tsx`, Desktop
-  and Studio), closed each time the panel opens: `git:status`, one row per file with the same icons, colours and letters
+  and Studio), closed each time the panel opens: `git:status`, one row per file with the same icons, colors and letters
   (`ui/GitStatus.tsx`), deleted files included, at most 200 rows and then a count of the rest. It does not choose what
   a commit takes; the picker still does. Desktop opens a clicked file in the Files panel; Studio's rows only show.
   Each modified or deleted row has a Discard changes button where the host gives `onDiscardFile` (both do): one

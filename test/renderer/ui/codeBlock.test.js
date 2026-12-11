@@ -1,8 +1,8 @@
-// Goal: code shown rather than edited is coloured, in every language the app
+// Goal: code shown rather than edited is colored, in every language the app
 // shows and at every site that shows it, without losing a character of the text.
-// Method: the tokenisers run on one sample per language, and the colours are
+// Method: the tokenisers run on one sample per language, and the colors are
 // compared with the rule table CodeEditor builds its highlight style from, so a
-// token is known to match the editor rather than merely to have a colour. Invalid
+// token is known to match the editor rather than merely to have a color. Invalid
 // input follows: unknown languages, text over one slice and unterminated quotes
 // must still give the text back. Then the real components are bundled and mounted
 // in jsdom, each site with the smallest props it needs and its IPC modules stubbed,
@@ -160,7 +160,7 @@ const waitFor = async (ready, label) => {
   assert.fail(`Timed out waiting for ${label}`);
 };
 
-test('each language colours its tokens with the editor rule for that kind', () => {
+test('each language colors its tokens with the editor rule for that kind', () => {
   const { codeTokenLines } = code;
   assert.equal(colorOf(codeTokenLines('const name = "x";', 'typescript'), 'const'), KEYWORD);
   assert.equal(colorOf(codeTokenLines('const name = "x";', 'typescript'), '"x"'), STRING);
@@ -172,11 +172,11 @@ test('each language colours its tokens with the editor rule for that kind', () =
   assert.equal(colorOf(codeTokenLines('{ "name": "x", "size": 2, "on": true }', 'json'), '"name"'), STRING);
   assert.equal(colorOf(codeTokenLines('{ "name": "x", "size": 2, "on": true }', 'json'), '2'), NUMBER);
   assert.equal(colorOf(codeTokenLines('{ "name": "x", "size": 2, "on": true }', 'json'), 'true'), NUMBER);
-  assert.equal(codeTokenLines('# Title', 'markdown')[0].at(-1).style.color, '#f5f5f5', 'A heading is coloured');
+  assert.equal(codeTokenLines('# Title', 'markdown')[0].at(-1).style.color, '#f5f5f5', 'A heading is colored');
   assert.equal(colorOf(codeTokenLines('<!doctype html>', 'html'), '<!doctype html>'), '#8a8a8a');
 });
 
-test('shell colours the command, its flags and its strings, and a second command after a separator', () => {
+test('shell colors the command, its flags and its strings, and a second command after a separator', () => {
   const { codeTokenLines } = code;
   const lines = codeTokenLines('FOO=1 npm run dev --config "a b" | grep x # note\ngit status', 'shell');
   assert.equal(colorOf(lines, 'npm'), FUNCTION);
@@ -201,10 +201,10 @@ test('astro uses the editor grammar, frontmatter and markup alike', async () => 
   const source = '---\nconst title = "x";\n---\n<h1 class="a">{title}</h1>\n';
   const lines = await code.astroCodeLines(source);
   assert.equal(sourceOf(lines), source);
-  assert.ok(new Set(lines.flat().map((token) => token.style.color)).size >= 3, 'Frontmatter and markup take several colours');
+  assert.ok(new Set(lines.flat().map((token) => token.style.color)).size >= 3, 'Frontmatter and markup take several colors');
 });
 
-test('the text survives colouring, whatever it is', () => {
+test('the text survives coloring, whatever it is', () => {
   const samples = {
     css: ['', '\n', 'a{', '/* open', '.a {\n  color: red;\n}\n'],
     html: ['', '<', '<div', '<a href="', '\n\n<p>\n'],
@@ -223,7 +223,7 @@ test('the text survives colouring, whatever it is', () => {
 test('text in no known language, or longer than one slice, shows plain at once', () => {
   const { codeTokenLines, languageFor, languageNamed } = code;
   assert.deepEqual(codeTokenLines('a: 1\nb: 2', undefined), [[{ text: 'a: 1' }], [{ text: 'b: 2' }]]);
-  // Text past one slice is coloured in batches (codeHighlightScale.test.js), never refused.
+  // Text past one slice is colored in batches (codeHighlightScale.test.js), never refused.
   const long = 'x'.repeat(1_000_001);
   assert.deepEqual(codeTokenLines(long, 'typescript'), [[{ text: long }]]);
   assert.equal(languageFor('src/data/site.yaml'), undefined);
@@ -257,7 +257,7 @@ test('a path or a fence name picks the language', () => {
   assert.equal(languageNamed('TS'), 'typescript');
 });
 
-test('CodeBlock draws a pre with coloured spans, and a label makes it a tab stop', async () => {
+test('CodeBlock draws a pre with colored spans, and a label makes it a tab stop', async () => {
   const host = await mount(create(code.CodeBlock, { text: 'const a = 1;\nconst b = 2;', filename: 'a.ts', className: 'site', label: 'Sample' }));
   const block = host.querySelector('pre.code-block.site');
   assert.equal(block.textContent, 'const a = 1;\nconst b = 2;');
@@ -269,14 +269,14 @@ test('CodeBlock draws a pre with coloured spans, and a label makes it a tab stop
   assert.equal(plain.querySelector('pre').hasAttribute('tabindex'), false);
 });
 
-test('CodeBlock shows astro plain, then coloured once the grammar arrives, and follows new text', async () => {
+test('CodeBlock shows astro plain, then colored once the grammar arrives, and follows new text', async () => {
   const shown = (text) => create(code.CodeBlock, { text, language: 'astro' });
   const host = await mount(shown('<h1 class="a">one</h1>'));
   assert.equal(host.textContent, '<h1 class="a">one</h1>');
   await waitFor(() => tokenCount(host) > 0, 'astro tokens');
   assert.equal(host.textContent, '<h1 class="a">one</h1>');
   await act(async () => roots.at(-1).root.render(shown('<h2>two</h2>')));
-  assert.equal(host.textContent, '<h2>two</h2>', 'New text shows at once, before its colours');
+  assert.equal(host.textContent, '<h2>two</h2>', 'New text shows at once, before its colors');
   await waitFor(() => tokenCount(host) > 0, 'the new tokens');
   assert.equal(host.textContent, '<h2>two</h2>');
 });
@@ -320,14 +320,14 @@ test('a source line edits as highlighted markup, and only an edit writes', async
   assert.ok(!host.querySelector('textarea'));
   // CodeMirror may finish parsing after the mount on a slow runner: wait, bounded, for the marks.
   await waitFor(() => content.querySelector('.cm-line span') !== null, 'the markup marks');
-  assert.ok(content.querySelector('.cm-line span'), 'The markup is coloured');
+  assert.ok(content.querySelector('.cm-line span'), 'The markup is colored');
   assert.deepEqual(written, []);
   const view = code.EditorView.findFromDOM(host.querySelector('.cm-editor'));
   await act(async () => view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: '<?xml?>' } }));
   assert.deepEqual(written, ['<?xml?>']);
 });
 
-test('a history diff colours its code rows and leaves its headings plain', async () => {
+test('a history diff colors its code rows and leaves its headings plain', async () => {
   const props = {
     projectPath: '/project',
     commit: { hash: 'a'.repeat(40), shortHash: 'aaaaaaa', parents: [], isMerge: false },

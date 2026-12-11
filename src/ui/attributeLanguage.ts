@@ -2,13 +2,13 @@
 //
 // The properties panel types values into fields, and a value like `sizes` is
 // code in all but name: media conditions and lengths. Grey text in a field
-// reads as prose, so a field takes its colours from this one table, decided by
+// reads as prose, so a field takes its colors from this one table, decided by
 // the attribute rather than by the field that happens to draw it. The table is
 // pure data: the grammar each name stands for lives in attributeSyntax.ts, and
 // the editor that wears it in the props feature (CodeBindInput.tsx).
 //
 // Prose stays out on purpose: `alt`, `title`, `label`, `aria-label` and a
-// description are sentences, and colouring the words of a sentence only adds
+// description are sentences, and coloring the words of a sentence only adds
 // noise. `href` and `src` are paths, not code, until they are written as an
 // expression, and an expression is JavaScript wherever it appears.
 
@@ -76,7 +76,7 @@ export function attributeLanguage(name: string, element?: string | undefined): A
 /**
  * `data-*` holds anything: `data-label="Click me"` is prose and
  * `data-config='{"a":1}'` is JSON. The text decides, so a value that opens
- * like JSON is JSON and nothing else is coloured.
+ * like JSON is JSON and nothing else is colored.
  */
 export function dataLanguage(name: string, text: string): AttributeLanguage | undefined {
   if (!/^data-./i.test(name)) {

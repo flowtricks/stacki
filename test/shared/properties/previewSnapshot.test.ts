@@ -72,7 +72,7 @@ test('a snapshot message is parsed, and each bad shape is refused', () => {
     attempt: 'sample',
     paint: SNAPSHOT_PAINT_NONE,
   });
-  // The card's paint: a colour and a scheme it can trust, else none (an older page sent none).
+  // The card's paint: a color and a scheme it can trust, else none (an older page sent none).
   assert.deepEqual(parsePreviewSnapshotMessage({ ...message, paint: { fill: 'rgb(18, 52, 86)', scheme: 'dark' } })?.paint, {
     fill: 'rgb(18, 52, 86)',
     scheme: 'dark',

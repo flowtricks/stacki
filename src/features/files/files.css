@@ -108,7 +108,7 @@
   background: var(--text-dim);
 }
 
-/* Git's marks on a row (ui/GitStatus.tsx, styles.css): the name takes the colour of what happened, VS Code's way. */
+/* Git's marks on a row (ui/GitStatus.tsx, styles.css): the name takes the color of what happened, VS Code's way. */
 .files-row[data-git] .files-name,
 .files-result[data-git] .files-name,
 .files-editor-title[data-git] .files-editor-name {
@@ -171,7 +171,7 @@
   scrollbar-gutter: stable;
 }
 .files-result {
-  /* A result reads as a tree row: the same height, radius, type and colours. */
+  /* A result reads as a tree row: the same height, radius, type and colors. */
   width: 100%;
   height: 32px;
   display: flex;
@@ -330,7 +330,7 @@
   height: 100%;
 }
 
-/* Change markers (fileChangeMarkers.ts): a bar beside each line changed since the last commit, in the colours the
+/* Change markers (fileChangeMarkers.ts): a bar beside each line changed since the last commit, in the colors the
    Files tree's letters use, and a wedge on the edge of the line where lines were deleted. */
 .cm-file-changes .cm-gutterElement {
   padding: 0 2px;

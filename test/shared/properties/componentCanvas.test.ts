@@ -1,7 +1,7 @@
 // Goal: `.stacki/component-canvas.json` holds exactly what the component canvas needs and nothing it cannot use: the
 // split props, and per-frame preview values, sizes and backgrounds keyed by what each frame shows. Desktop, Studio and
 // the CLI read it through one parser, so a file one accepts the others accept.
-// Method: parse known-good files and each known-bad shape (bounds, key order, unknown keys, injected colours), write
+// Method: parse known-good files and each known-bad shape (bounds, key order, unknown keys, injected colors), write
 // edits at the all-frames, per-variant and per-frame scopes and resolve frames through them, build the frames of a
 // Lumos-style button (a variant union with an arrow direction only the arrow variant takes) and check the pruning, the
 // layout and the frame bound, and keep settings across a rename, a deletion and a change of split. The canvas root's
@@ -110,9 +110,9 @@ test('each known-bad shape is refused with its reason', () => {
     ['twice', { version: 1, components: { [button]: { split: ['a', 'a'] } } }],
     ['sorted by name', { version: 1, components: { [button]: { frames: { 'variant=arrow&direction=back': {} } } } }],
     ['URI-encoded', { version: 1, components: { [button]: { frames: { 'variant=%E0%A4%A': {} } } } }],
-    ['unknown key', { version: 1, components: { [button]: { frames: { '': { colour: 'red' } } } } }],
-    ['one CSS colour', { version: 1, components: { [button]: { frames: { '': { background: 'red; color: blue' } } } } }],
-    ['one CSS colour', { version: 1, components: { [button]: { frames: { '': { background: 'red" onload="x' } } } } }],
+    ['unknown key', { version: 1, components: { [button]: { frames: { '': { color: 'red' } } } } }],
+    ['one CSS color', { version: 1, components: { [button]: { frames: { '': { background: 'red; color: blue' } } } } }],
+    ['one CSS color', { version: 1, components: { [button]: { frames: { '': { background: 'red" onload="x' } } } } }],
     ['whole number', { version: 1, components: { [button]: { frames: { '': { width: 12.5 } } } } }],
     ['1 to 10000', { version: 1, components: { [button]: { frames: { '': { height: 0 } } } } }],
     ['not both', { version: 1, components: { [button]: { frames: { '': { props: { label: 'x' }, unset: ['label'] } } } } }],
@@ -256,7 +256,7 @@ test('settings survive a new split prop, and a stale entry is kept, not deleted'
 });
 
 test('edits refuse values the parser would refuse, and the entry bound holds', () => {
-  assert.throws(() => withFrameEdit(EMPTY_CANVAS_FILE, button, '', { kind: 'background', value: 'red;x' }), /one CSS colour/);
+  assert.throws(() => withFrameEdit(EMPTY_CANVAS_FILE, button, '', { kind: 'background', value: 'red;x' }), /one CSS color/);
   assert.throws(() => withFrameEdit(EMPTY_CANVAS_FILE, button, 'b&a', { kind: 'field', field: 'width', value: 10 }), /sorted/);
   assert.throws(() => withFrameEdit(EMPTY_CANVAS_FILE, '../x.astro', '', { kind: 'field', field: 'width', value: 10 }), /project .astro/);
   assert.throws(() => withSplit(EMPTY_CANVAS_FILE, button, ['a', 'b', 'c', 'd', 'e']), /at most 4/);
@@ -316,9 +316,9 @@ test('the project background is kept through every edit, and a file without it i
   assert.equal(withProjectBackground(file, undefined).background, undefined);
   assert.equal(serializeComponentCanvas(withProjectBackground(file, undefined)).includes('"background": "var'), false);
   // The background is one CSS value, as a frame's is.
-  assert.throws(() => withProjectBackground(file, 'red; color: blue'), /one CSS colour/);
-  assert.throws(() => parseComponentCanvasFile({ version: 1, background: '', components: {} }), /CSS colour/);
-  assert.throws(() => parseComponentCanvasFile({ version: 1, background: 'x'.repeat(CANVAS_LIMITS.backgroundCharsMax + 1), components: {} }), /CSS colour/);
+  assert.throws(() => withProjectBackground(file, 'red; color: blue'), /one CSS color/);
+  assert.throws(() => parseComponentCanvasFile({ version: 1, background: '', components: {} }), /CSS color/);
+  assert.throws(() => parseComponentCanvasFile({ version: 1, background: 'x'.repeat(CANVAS_LIMITS.backgroundCharsMax + 1), components: {} }), /CSS color/);
 });
 
 test('a frame shows its own background, then its scopes and component, then the project, then nothing', () => {
@@ -422,7 +422,7 @@ test('the canvas root: classes and surface from the component, else the project;
     () => withRootEdit(EMPTY_CANVAS_FILE, PROJECT_ROOT, { kind: 'classes', value: ['x'.repeat(CANVAS_LIMITS.classNameCharsMax + 1)] }),
     /not a class name/,
   );
-  assert.throws(() => parseComponentCanvasFile({ version: 1, components: { [button]: { root: { colour: 'red' } } } }), /unknown key colour/);
+  assert.throws(() => parseComponentCanvasFile({ version: 1, components: { [button]: { root: { color: 'red' } } } }), /unknown key color/);
   assert.throws(() => parseComponentCanvasFile({ version: 1, classes: 'theme-dark', components: {} }), /list/);
   // A file from before the root has none, and reads as before.
   assert.deepEqual(parseComponentCanvasFile({ version: 1, components: { [button]: { split: ['variant'] } } }), {

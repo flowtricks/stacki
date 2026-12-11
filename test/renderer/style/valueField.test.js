@@ -1,5 +1,5 @@
 // Goal: a raw declaration row (Other properties) is the same code field as every
-// other CSS value: coloured, stepped by arrows, and committing what was typed.
+// other CSS value: colored, stepped by arrows, and committing what was typed.
 // Method: the real ValueField, bundled as the panel loads it and rendered in jsdom,
 // driven through its rich editor. The only stand-in is the preload's change listener.
 // The negative space: a value that did not change writes nothing, and a property

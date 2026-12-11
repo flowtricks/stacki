@@ -1,12 +1,12 @@
 // Goal: which attribute is code is decided by one table, and the grammars that
-// table names colour what a person types: `sizes` media conditions and lengths,
+// table names color what a person types: `sizes` media conditions and lengths,
 // `srcset` candidates with descriptors, SVG path data, a pattern's regular
 // expression, JSON in `data-*`, and token lists. Prose and unknown names stay
-// plain, so a sentence is never coloured by accident.
+// plain, so a sentence is never colored by accident.
 // Method: the pure table is asked known-good names (spelled in more than one
 // way), element-scoped names, `data-*` with JSON and with a sentence, and
 // unknown or prose names; each grammar is run over fixed text through
-// attributeTokens, whose joined text must be the input and whose colours are
+// attributeTokens, whose joined text must be the input and whose colors are
 // read by token.
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
@@ -70,42 +70,42 @@ test('content is a list only on meta, and data-* is JSON only when it opens like
   assert.equal(attributeLanguageOf('label', '{"a":1}'), undefined);
 });
 
-const colours = (text, language) =>
+const colors = (text, language) =>
   attributeTokens(text, language)
     .filter((token) => token.style !== undefined)
     .map((token) => [token.text, token.style.color]);
 
-test('sizes colours features, lengths and separators and keeps its text', () => {
+test('sizes colors features, lengths and separators and keeps its text', () => {
   const text = '(min-width: 992px) 33vw, (min-width: 768px) 50vw, 100vw';
   const tokens = attributeTokens(text, 'mediaQuery');
   assert.equal(tokens.map((token) => token.text).join(''), text);
-  const found = colours(text, 'mediaQuery');
+  const found = colors(text, 'mediaQuery');
   assert.ok(
     found.some(([part]) => part === 'min-width'),
-    'a feature is coloured',
+    'a feature is colored',
   );
   assert.ok(
     found.some(([part]) => part === '992px'),
-    'a length is coloured',
+    'a length is colored',
   );
   assert.ok(
     found.some(([part]) => part === '100vw'),
-    'the last length is coloured',
+    'the last length is colored',
   );
-  const colourOf = (part) => found.find(([candidate]) => candidate === part)?.[1];
-  assert.notEqual(colourOf('min-width'), colourOf('992px'), 'features and lengths differ');
+  const colorOf = (part) => found.find(([candidate]) => candidate === part)?.[1];
+  assert.notEqual(colorOf('min-width'), colorOf('992px'), 'features and lengths differ');
 });
 
-test('the other grammars colour what they name and leave a sentence alone', () => {
+test('the other grammars color what they name and leave a sentence alone', () => {
   assert.deepEqual(
-    colours('a.jpg 480w', 'sourceSet').map(([part]) => part),
+    colors('a.jpg 480w', 'sourceSet').map(([part]) => part),
     ['a.jpg', '480w'],
   );
-  assert.ok(colours('M10 10 L20 20 Z', 'pathData').some(([part]) => part === 'M'));
-  assert.ok(colours('translate(10px, 5)', 'svgNumbers').some(([part]) => part === 'translate'));
-  assert.ok(colours('[A-Z]{3}\\d', 'regex').some(([part]) => part === '\\d'));
-  assert.ok(colours('{"a": 1}', 'json').some(([part]) => part === '"a"'));
-  assert.ok(colours('image/png, .jpg', 'tokens').some(([part]) => part === 'image/png'));
-  assert.ok(colours('width=device-width, initial-scale=1', 'keyValues').some(([part]) => part === 'width'));
-  assert.deepEqual(colours('A sentence, with commas.', 'keyValues'), [], 'a description is not coloured');
+  assert.ok(colors('M10 10 L20 20 Z', 'pathData').some(([part]) => part === 'M'));
+  assert.ok(colors('translate(10px, 5)', 'svgNumbers').some(([part]) => part === 'translate'));
+  assert.ok(colors('[A-Z]{3}\\d', 'regex').some(([part]) => part === '\\d'));
+  assert.ok(colors('{"a": 1}', 'json').some(([part]) => part === '"a"'));
+  assert.ok(colors('image/png, .jpg', 'tokens').some(([part]) => part === 'image/png'));
+  assert.ok(colors('width=device-width, initial-scale=1', 'keyValues').some(([part]) => part === 'width'));
+  assert.deepEqual(colors('A sentence, with commas.', 'keyValues'), [], 'a description is not colored');
 });

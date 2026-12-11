@@ -1,5 +1,5 @@
 // i18n-ignore-file: the CLI and its MCP tools speak to agents and scripts in English; none of this is interface text.
-// `.stacki/guide.json`: the column guide drawn over the canvas (visibility, colour, columns, margin, gutter, maximum width).
+// `.stacki/guide.json`: the column guide drawn over the canvas (visibility, color, columns, margin, gutter, maximum width).
 import { GUIDE_LIMITS } from '../../guideLimits';
 import {
   bool,
@@ -49,7 +49,7 @@ export const GUIDE_FILE: FileSchema = {
       objectOf({
         visible: field(bool(), 'Whether the guide is drawn.', { required: true, default: false, commands: ['guides set'] }),
         numbers: field(bool(), 'Whether columns are numbered.', { required: true, default: true, commands: ['guides set'] }),
-        color: field(text(GUIDE_LIMITS.colorCharsMax, { charsMin: 1 }), 'A literal CSS colour (never var()).', {
+        color: field(text(GUIDE_LIMITS.colorCharsMax, { charsMin: 1 }), 'A literal CSS color (never var()).', {
           required: true,
           default: 'rgb(146, 146, 146)',
           commands: ['guides set'],

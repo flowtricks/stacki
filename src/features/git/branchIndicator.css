@@ -42,7 +42,7 @@
   border-radius: 50%;
   background: var(--accent);
 }
-/* On the amber warning chip the dot takes the chip's own colour, so it is not a blue dot inside a yellow tag. */
+/* On the amber warning chip the dot takes the chip's own color, so it is not a blue dot inside a yellow tag. */
 .stacki-branch-chip[data-state='warning'] .stacki-branch-reminder {
   background: currentColor;
 }

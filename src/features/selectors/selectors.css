@@ -1,5 +1,5 @@
 /* The style selectors panel. A quiet list: one line per selector in the
-   panel's own text colour, with only the class names that make a rule
+   panel's own text color, with only the class names that make a rule
    removable tinted (orange). Fills, never borders; red is kept for the
    confirmation's Remove button. */
 
@@ -43,7 +43,7 @@
 .selectors-tab:hover:not(.on) {
   color: var(--text);
 }
-/* Hover changes only the text colour: the app's own button fills (which
+/* Hover changes only the text color: the app's own button fills (which
    outrank a single class) would cover the sliding background. */
 .selectors-tabs .selectors-tab,
 .selectors-tabs .selectors-tab:focus,
@@ -255,7 +255,7 @@
 }
 /* The tooltip renders outside the panel, so it names its tints directly, and
    takes the row's state: orange when unused, yellow when it can't tell, blue
-   when locked — the same colours as the row it describes. */
+   when locked — the same colors as the row it describes. */
 .selectors-tip .selectors-flag {
   padding: 0;
   background: transparent;
@@ -275,7 +275,7 @@
   padding: 0;
   background: transparent;
   color: var(--selectors-unused);
-  /* Locking or unlocking eases the names into their new state's colour. */
+  /* Locking or unlocking eases the names into their new state's color. */
   transition: color 200ms ease;
 }
 .selectors-row.is-unknown .selectors-flag {
@@ -362,7 +362,7 @@
     rotate 120ms ease-in-out 80ms;
 }
 
-/* A row leaving the open tab closes after its lock and colour have changed:
+/* A row leaving the open tab closes after its lock and color have changed:
    the slot's one grid track shrinks from the row's height to nothing, so the
    rows below slide up into its place. A row arriving opens the same way in
    reverse, from `@starting-style`, as it is first drawn. A stylesheet, folder

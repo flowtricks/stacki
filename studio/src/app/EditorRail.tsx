@@ -131,7 +131,7 @@ export function EditorRail({ panel, toggle, componentOpen, projectPath }: Props)
         >
           <Icon size={20} />
           {id === 'apps' && <AppsRailBadge admin={role.isAdmin} />}
-          {/* Grey from the first uncommitted change, coloured once the reminder is due, as on Desktop; the open Git panel
+          {/* Grey from the first uncommitted change, colored once the reminder is due, as on Desktop; the open Git panel
               shows its Changes list and the reminder's line instead. */}
           {id === 'history' && activeId !== id && <CommitReminderRailDot reminder={git?.reminder} />}
         </button>
@@ -192,7 +192,7 @@ export function EditorRail({ panel, toggle, componentOpen, projectPath }: Props)
       )}
       {tip && (
         <div role="tooltip" className="rail-tooltip" style={{ left: tip.left, top: tip.top }}>
-          {/* The Git tab's tip adds what its dot's grey or colour means, as Desktop's rail does. */}
+          {/* The Git tab's tip adds what its dot's grey or color means, as Desktop's rail does. */}
           <CommitReminderRailTip label={tip.label} reminder={tip.id === 'history' ? git?.reminder : undefined} />
         </div>
       )}

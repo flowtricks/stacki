@@ -1069,7 +1069,7 @@ if (selected) {
         }
 
         // How the card around the component is painted: the component's own background when its root has one (a
-        // section's colour then fills the card, not a box on it), else the page's, else nothing; and the page's
+        // section's color then fills the card, not a box on it), else the page's, else nothing; and the page's
         // color-scheme, which the card's frame must share or the browser paints the frame opaque.
         function opaque(color) {
           return color && color !== 'transparent' && !/^rgba\\([^)]*,\\s*0\\)$/.test(color);
@@ -1082,8 +1082,8 @@ if (selected) {
             root = child;
             break;
           }
-          // Only a root as wide as the page is a band whose colour the card extends: a button's own fill stays the
-          // button's, and the page's colour is around it, as on the page.
+          // Only a root as wide as the page is a band whose color the card extends: a button's own fill stays the
+          // button's, and the page's color is around it, as on the page.
           var band = root && root.getBoundingClientRect().width >= stage.getBoundingClientRect().width * 0.9 ? root : null;
           var candidates = [band, document.body, document.documentElement];
           var fill = 'transparent';

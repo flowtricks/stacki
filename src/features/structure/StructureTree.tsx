@@ -299,7 +299,7 @@ function TreeNode(props: TreeNodeProps) {
       <TreeRow {...props} {...view} selected={rowSelected} rowRef={rowRef} />
       {showChildren && !view.collapsed && (
         // The selected row's subtree sits in a tinted block under the row, so the
-        // selection reads as one container. The tint follows the row's own colour.
+        // selection reads as one container. The tint follows the row's own color.
         <div className={subtreeClassName({ rowSelected, family: navigatorFamily(node, { componentRow: view.component }) })}>
           {/* The guide drops from the parent's chevron; CSS shows it while the pointer is over the tree. */}
           <span className="structure-guide" aria-hidden="true" style={{ insetInlineStart: navigatorGuideLeft(depth) }} />

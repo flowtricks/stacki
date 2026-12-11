@@ -91,6 +91,8 @@ export interface LintAudit {
   readonly priority: LintPriority;
   /** The tool's own words: ESLint `meta.docs.description`, a Lighthouse audit's title; the rule id when it has none. */
   readonly title: string;
+  /** The person's own name for it, shown in place of any title (`.stacki/audit-names.json`, lintAuditNames.ts). */
+  readonly name?: string;
   readonly description?: string;
   readonly docsUrl?: string;
   /** The tool can fix what this rule finds (ESLint `meta.fixable`, Stylelint `fixable`). */
@@ -334,6 +336,11 @@ export type LintOperation =
       readonly options: readonly Data[];
     }
   | { readonly kind: 'remove-rule'; readonly tool: LintTool; readonly ruleId: string }
+  /**
+   * Gives an audit the person's own name in `.stacki/audit-names.json`, or without `name` takes it back. The tool's
+   * config is not touched, so a rule set in code can be renamed too.
+   */
+  | { readonly kind: 'set-name'; readonly tool: LintTool; readonly ruleId: string; readonly name?: string }
   | { readonly kind: 'install'; readonly tool: LintTool; readonly recommendedIds: readonly string[] }
   /** Writes the tool's own disable comment for one rule above the finding's line, or at the start of its file. */
   | {

@@ -4,6 +4,7 @@
 
 import type { Translator } from '../../lib/i18n/localeContext';
 import { labelsNode } from '../../../shared/page/leadingNote';
+import { RAW_ELEMENTS } from '../../../shared/page/htmlTags';
 import type { ImportDecl, PageNode } from '../../../shared/page/pageNode';
 import type { Attr } from '../../../shared/page/pageNodeTypes';
 import type { StyleTagAttribute } from '../../../shared/properties/newStyleTag';
@@ -432,6 +433,10 @@ export function astroAssetGesture(
   }
 }
 
+function scriptNode(id: NodeId): EditorNode {
+  return { id, kind: 'raw', name: 'script', props: {}, inner: '' };
+}
+
 // A new `<style is:global>` holding `inner`: the one place a block Stacki adds is shaped, for the
 // insert palette (empty) and for the Style panel's first styles (a first rule).
 export function globalStyleNode(id: NodeId, inner: string): EditorNode {
@@ -457,11 +462,16 @@ export function styleTagNode(id: NodeId, inner: string, attributes: readonly Sty
 // (styleBlockScope.ts).
 export function insertedNode(item: InsertChoice, id: NodeId): EditorNode | undefined {
   let node: EditorNode | undefined = undefined;
-  if (item.type === 'element') {
+  if (item.type === 'element' && RAW_ELEMENTS.has(item.tag)) {
+    // `<style>` and `<script>` picked as elements are the same blocks as the Style and Script Block rows. Built as
+    // plain elements they read back from the saved file as another kind, and the selection could not follow them.
+    node = item.tag === 'style' ? globalStyleNode(id, '') : scriptNode(id);
+  } else if (item.type === 'element') {
     const placeholder = defaultText(item.tag);
     node = {
       id,
-      kind: 'element',
+      // A capitalised tag (Fragment, Content) is a component to the parser, so it is built as one.
+      kind: /^[A-Z]/.test(item.tag) ? 'component' : 'element',
       name: item.tag,
       props: {},
       children: VOID_TAGS.has(item.tag) ? undefined : placeholder ? [{ id: newId(), kind: 'text', value: placeholder }] : [],
@@ -480,12 +490,16 @@ export function insertedNode(item: InsertChoice, id: NodeId): EditorNode | undef
     // brings the markup home rather than dropping it. Until then there is
     // nothing to choose between, so the tree shows what is inside the
     // condition directly (see branches.js) instead of a row saying "then".
+    //
+    // The branch starts with an empty `<></>`: with nothing in it the file says `true && null`, which reads back
+    // as plain code, and the new condition lost both its row and the selection.
+    const fragment: EditorNode = { id: newId(), kind: 'component', name: 'Fragment', shorthand: true, props: {}, children: [] };
     node = {
       id,
       kind: 'cond',
       op: '&&',
       test: 'true',
-      children: [{ id: newId(), kind: 'branch', name: 'then', children: [] }],
+      children: [{ id: newId(), kind: 'branch', name: 'then', children: [fragment] }],
     };
   } else if (item.type === 'comment') {
     node = { id, kind: 'comment', value: ' Comment ' };
@@ -493,13 +507,14 @@ export function insertedNode(item: InsertChoice, id: NodeId): EditorNode | undef
     // i18n-ignore: starter content written into the person's page, not interface text.
     node = { id, kind: 'text', value: 'Text' };
   } else if (item.type === 'expr') {
-    node = { id, kind: 'expr', value: '{/* code */}' };
+    // An empty string, not a `{/* … */}` placeholder: that reads back as a comment, and the selection is lost.
+    node = { id, kind: 'expr', value: "{''}" };
   } else if (item.type === 'doctype') {
     node = { id, kind: 'raw-line', value: '<!doctype html>' };
   } else if (item.type === 'style') {
     node = globalStyleNode(id, '');
   } else if (item.type === 'script') {
-    node = { id, kind: 'raw', name: 'script', props: {}, inner: '' };
+    node = scriptNode(id);
   }
   return node;
 }

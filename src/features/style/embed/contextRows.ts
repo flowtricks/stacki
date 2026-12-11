@@ -6,7 +6,7 @@
 // (`≥ 40rem`). The match is the breakpoint sync's own (classifyBound in
 // shared/properties/mediaBreakpointSync.ts), so what the sync would rewrite when a breakpoint
 // changes is exactly what is named here, and the rules are written once. Anything that says
-// nothing measurable about width (motion, colour scheme, hover, print, a container) is `other`:
+// nothing measurable about width (motion, color scheme, hover, print, a container) is `other`:
 // the dropdown folds those into one collapsed row.
 //
 // Order follows the preview bar: the queries bounded from below (`>=`, the bar's wider-than-Desktop

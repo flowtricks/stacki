@@ -1,8 +1,8 @@
-// YAML colour for the code editor: a CMS entry's list or group field opened as code (cms/structuredCode.ts) is YAML
-// for a Markdown, MDX or YAML entry. No CodeMirror YAML package is installed and adding one for colour alone is not
+// YAML color for the code editor: a CMS entry's list or group field opened as code (cms/structuredCode.ts) is YAML
+// for a Markdown, MDX or YAML entry. No CodeMirror YAML package is installed and adding one for color alone is not
 // worth a dependency (AGENTS.md §17), so this is a small stream lexer, as tomlSyntax.ts is: comments, keys, list
-// dashes, quoted strings, numbers, booleans and null, in the tags the app's highlight style already colours. The job
-// is colour, not a parse (the `yaml` package parses): text it cannot read stays plain rather than going red.
+// dashes, quoted strings, numbers, booleans and null, in the tags the app's highlight style already colors. The job
+// is color, not a parse (the `yaml` package parses): text it cannot read stays plain rather than going red.
 import { StreamLanguage, type Language, type StringStream } from '@codemirror/language';
 import { tags as t } from '@lezer/highlight';
 import { assert } from '../../shared/core/assert';
@@ -56,7 +56,7 @@ function step(stream: StringStream): TokenName | undefined {
   return 'string';
 }
 
-/** YAML for CodeMirror: colour only. */
+/** YAML for CodeMirror: color only. */
 export const yamlLanguage: Language = StreamLanguage.define<Record<string, never>>({
   name: 'yaml',
   startState: () => ({}),

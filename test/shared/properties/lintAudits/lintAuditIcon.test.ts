@@ -115,7 +115,7 @@ test('words match whole, never inside another word', () => {
 test('the rule id decides before the plugin and the title', () => {
   const choice = chooseLintAuditIcon({ tool: 'eslint', ruleId: 'no-console', plugin: 'a11y', category: 'code', title: 'Images have alt text' });
   assert.deepEqual(choice, { icon: 'braces', source: 'rule' });
-  assert.deepEqual(chooseLintAuditIcon({ tool: 'eslint', ruleId: 'eqeqeq', category: 'code', title: 'Colours come from variables' }), {
+  assert.deepEqual(chooseLintAuditIcon({ tool: 'eslint', ruleId: 'eqeqeq', category: 'code', title: 'Colors come from variables' }), {
     icon: 'droplet',
     source: 'title',
   });

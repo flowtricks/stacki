@@ -10,7 +10,7 @@ import { ExclamationCircleIcon, HideIcon, WarningTriangleIcon } from '../../../u
 import { SEVERITY_HINT_KEYS, SEVERITY_KEYS } from './lintText';
 import './lint.css';
 
-/** The severity's icon, in the tag's colour. */
+/** The severity's icon, in the tag's color. */
 export function SeverityIcon(props: { readonly severity: LintSeverity; readonly size?: number }) {
   const size = props.size ?? 12;
   switch (props.severity) {

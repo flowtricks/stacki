@@ -4,13 +4,13 @@
 //
 // Goal: pin, in a real cascade, the bug where Settings > Breakpoints' Add button went grey on hover (the app-wide grey wash from
 // controls.css beat a bare class). test/renderer/app/accentButtonStates.test.js holds the same rule at source level; this checks the
-// computed colours in Chromium, for the Add button as the component names it, the shared primary variant, the other accent buttons,
+// computed colors in Chromium, for the Add button as the component names it, the shared primary variant, the other accent buttons,
 // and an "on" switch.
 //
 // Methodology: jsdom has no cascade, so a hidden Electron window loads the app's real stylesheets over probe buttons that carry the
 // classes the components use (the Add button's class list is read from its component source, so renaming it breaks this test, not the
 // button). Hover and pressed are forced through the DevTools protocol (CSS.forcePseudoState), so there is no pointer and nothing
-// depends on timing or the platform; transitions are off so the computed colour is the settled one. Sheets load in both orders,
+// depends on timing or the platform; transitions are off so the computed color is the settled one. Sheets load in both orders,
 // because a tie on specificity is decided by order. The wait for the page is a bounded number of frames.
 const fs = require('fs');
 const path = require('path');
@@ -172,7 +172,7 @@ async function measure(page) {
   console.log(`accent-button-hover: ${checked} passed  [real layout]`);
 })();
 
-/** The three channels of a computed colour on a 0 to 255 scale; `color-mix()` computes to `color(srgb …)` in 0 to 1. */
+/** The three channels of a computed color on a 0 to 255 scale; `color-mix()` computes to `color(srgb …)` in 0 to 1. */
 function channels(color) {
   const scale = color.startsWith('color(srgb') ? 255 : 1;
   const values = (color.match(/[\d.]+/g) || []).slice(0, 3).map((value) => Number(value) * scale);

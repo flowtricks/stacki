@@ -41,7 +41,7 @@ interface StylePanelProps {
   readonly onRemoveClass?: ((className: string, nodeId: string) => Promise<ClassOutcome>) | undefined;
   readonly onRemoveAttribute?: ((attributeName: string, nodeId: string) => Promise<ClassOutcome>) | undefined;
   readonly onSetInlineStyle?: HostState['setInlineStyle'] | undefined;
-  /** The open page's component files, read ahead for the chips' colours (HostState). */
+  /** The open page's component files, read ahead for the chips' colors (HostState). */
   readonly pageComponentPaths?: readonly string[] | undefined;
   /** False while the canvas has not yet reported the selection's classes (HostState). Absent → known. */
   readonly renderedClassesKnown?: boolean | undefined;
@@ -93,7 +93,7 @@ export default function StylePanel(rawProps: StylePanelProps) {
   // parent's effects. Publishing here ensures their first read is current.
   setHost(host);
   useEffect(() => setHost(host), [host]);
-  // Read with the page, not on the first instance picked: that pick then draws its settled colours.
+  // Read with the page, not on the first instance picked: that pick then draws its settled colors.
   useEffect(() => prefetchComponentSources(pageComponentPaths), [pageComponentPaths]);
   const hostRef = useRef<HTMLDivElement>(null);
   useSwitchScrollAnchor(hostRef, selection.props.node?.id);

@@ -303,8 +303,8 @@ export function CommitReminderNote({ reminder }: { readonly reminder: CommitRemi
 
 /**
  * The rail's Git tab dot, in Desktop and in Studio (commitReminderDot.ts): grey and small from the first uncommitted
- * change, the accent colour at the usual size once the reminder to commit is due. The size and the name a screen reader
- * hears change with it, so the state never rests on colour alone. Nothing without changes, or where there is no reminder
+ * change, the accent color at the usual size once the reminder to commit is due. The size and the name a screen reader
+ * hears change with it, so the state never rests on color alone. Nothing without changes, or where there is no reminder
  * (a role without the Git panel).
  */
 export function CommitReminderRailDot({ reminder }: { readonly reminder: CommitReminder | undefined }) {
@@ -320,7 +320,7 @@ export function CommitReminderRailDot({ reminder }: { readonly reminder: CommitR
 
 /**
  * A rail tooltip's words, in Desktop and in Studio: the button's name and key, and for the Git tab, while its dot shows,
- * one more sentence on what the dot's grey or colour means (commitReminderHint).
+ * one more sentence on what the dot's grey or color means (commitReminderHint).
  */
 export function CommitReminderRailTip({ label, reminder }: { readonly label: string; readonly reminder: CommitReminder | undefined }) {
   const translate = useTranslate();

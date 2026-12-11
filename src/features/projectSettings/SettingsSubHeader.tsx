@@ -1,6 +1,6 @@
 // The header of an open Settings view: the back chevron, the view's own icon, then its title ("< [lock] Secrets").
 // One component for every view on both hosts, so the back button's tooltip, accessible name and behaviour, and the
-// icon's size and colour, are the same everywhere. The icon is the one the view's row in the list draws
+// icon's size and color, are the same everywhere. The icon is the one the view's row in the list draws
 // (src/ui/settingsViewIcons.tsx); a view without one draws the header as before, with no gap where it would be.
 import type { ReactNode } from 'react';
 import { useTranslate } from '../../lib/i18n/useTranslate';

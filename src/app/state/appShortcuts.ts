@@ -240,14 +240,15 @@ export function useKeyboard(
   const { historyRef, reportFailure } = lifecycle;
   const { openCodeWindowRef, pageStateRef, pseudoPickRef, selectedIdRef, setClassFocus } = coreState;
   const { setCreateRequest, setLeftTab, setRightTab } = coreState;
-  const { copyNode, duplicateNode, nodeClipboardRef, pasteNode, removeNode } = nodeEdits;
+  const { copyNode, duplicateNode, nodeClipboardRef, pasteNode, removeNode, wrapNode } = nodeEdits;
   const { setInsertOpen } = nodeEdits;
   const { cmsOpenRef } = insertItemScope;
   const { redo, undo } = history;
 
   // Keyboard: ⌘Z undoes, ⇧⌘Z / ⌘Y redoes (app-wide, even inside fields —
   // field edits live in the same history); Delete/Backspace removes, ⌘C
-  // copies, ⌘D duplicates, ⌘V pastes — unless the user is typing in a field.
+  // copies, ⌘D duplicates, ⌘V pastes, ⌘⌥G / ⌘⌥A wrap in a div / an <a> —
+  // unless the user is typing in a field.
   useEffect(() => {
     const keys: AppKeys = {
       historyRef,
@@ -267,6 +268,7 @@ export function useKeyboard(
       removeNode,
       copyNode,
       duplicateNode,
+      wrapNode,
       pasteNode,
       reportFailure,
     };
@@ -281,6 +283,7 @@ export function useKeyboard(
     removeNode,
     copyNode,
     duplicateNode,
+    wrapNode,
     pasteNode,
     undo,
     redo,
@@ -721,7 +724,9 @@ export function useRoutes(coreState: ReturnType<typeof useCoreState>) {
         const linked = linkedRef.current;
         const landed = linked?.pagePath === entry.path ? dynamicEntryIndexOf(entries, linked.route) : undefined;
         setDynamicIndex((i) => landed ?? (i < entries.length ? i : 0));
-        if (landed !== undefined) {
+        // A home entry the list turns out not to have is let go, so the canvas shows an entry that exists.
+        const missing = linked?.pagePath === entry.path && linked.onlyIfListed === true && entries.length > 0;
+        if (landed !== undefined || missing) {
           setLinkedEntry(undefined);
         }
         if (result?.error) {

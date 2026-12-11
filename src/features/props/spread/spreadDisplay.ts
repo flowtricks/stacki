@@ -1,5 +1,5 @@
 // A spread reading (src/editor/spread) as a prop field shows it: the value to
-// draw, what the mark beside the name says, and which of the control's writes
+// draw, what the field's spread chip says, and which of the control's writes
 // reach the file. The spread is never written: a field writes only its own
 // attribute.
 
@@ -12,7 +12,7 @@ import type { FieldDefinition } from '../propRules';
 import { arrayItems, objectFields } from '../arrayValue';
 
 export interface SpreadMarkText {
-  /** `filled`: the value comes from the spread. `maybe`: it may. `overrides`: the tag's own value beats it. */
+  /** `filled`: the value comes from the spread. `maybe`: it may. `overrides`: the tag's own value beats it (a tooltip only). */
   readonly tone: 'filled' | 'maybe' | 'overrides';
   readonly source: string;
   readonly tip: MessageKey;
@@ -30,6 +30,17 @@ export interface SpreadView {
   /** A written attribute that the spread replaces has no effect. */
   readonly replaced: boolean;
   readonly mark: SpreadMarkText | undefined;
+}
+
+/**
+ * The mark a field carries inside it: where the spread passes, or may pass, the value the field stands for. A field
+ * showing the tag's own value carries none; its label's tooltip says how the spread relates to it.
+ */
+export function spreadInField(view: SpreadView | undefined): SpreadMarkText | undefined {
+  if (view === undefined) {
+    return undefined;
+  }
+  return view.unknown || (view.fromSpread && view.supplies) ? view.mark : undefined;
 }
 
 type Shown = { readonly kind: 'attr'; readonly attr: Attr | undefined } | { readonly kind: 'unknown' };

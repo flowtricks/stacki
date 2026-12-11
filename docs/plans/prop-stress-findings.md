@@ -145,7 +145,7 @@ Props of an imported `type Props = CardProps` show type `unknown` for `title`/`h
 
 | Pattern | Today | Severity | Fix area |
 |---|---|---|---|
-| `color?: string = '#ff3366'` (ColorProp) | Text box; no colour control | cosmetic | `src/features/props/PropControls.tsx` |
+| `color?: string = '#ff3366'` (ColorProp) | Text box; no color control | cosmetic | `src/features/props/PropControls.tsx` |
 | `url?: string` (HrefProp) | Text box; only `href`-like names get the link field | cosmetic | `src/features/props/propFieldModel.ts` `isHrefName` |
 | `as` of `Polymorphic<{ as: Tag }>` (PolymorphicAstro) | Text box for the tag | cosmetic | `normalizeType` (`HTMLTag` → tag list) |
 
@@ -184,8 +184,8 @@ panels now derive from the same model, and `@deprecated` reaches the schema as `
 `astroPropTypes.ts`) was retired then; its behaviour lives on in the model, held by
 `test/electron/properties/propModelParity.test.js`.
 
-Closed by Phase 2's instance-side UX (the Settings panel, `src/features/props/`): a colour prop
-(`@format color`, or named for a colour with a colour default) gets a swatch and text
+Closed by Phase 2's instance-side UX (the Settings panel, `src/features/props/`): a color prop
+(`@format color`, or named for a color with a color default) gets a swatch and text
 (`ColorControl`, `ColorProp.color.control`), and the instance field shows the deprecation as a
 "Deprecated" tag with its notice in the tooltip. Required markers, the missing-required note,
 the overridden label and Reset to default are held by `test/renderer/props/propInstanceUX.test.js`

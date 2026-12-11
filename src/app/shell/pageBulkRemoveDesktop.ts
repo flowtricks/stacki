@@ -11,6 +11,7 @@ import { planRemovePages, removePages } from '../../ipc/pageBulkRemoveBridge';
 import { revertPageSettings } from '../../ipc/pageSettingsBridge';
 import { useTranslate, useTranslateDescribed } from '../../lib/i18n/useTranslate';
 import type { ShellView } from '../App';
+import { homeOpeningOf } from '../model/previewPage';
 
 export function usePageBulkRemoveHost(app: ShellView): PageBulkRemoveHost {
   const translate = useTranslate();
@@ -73,7 +74,10 @@ async function afterStep(app: ShellView, openName: string | undefined, direction
   const next = wanted === undefined ? undefined : result.pages.find((candidate) => candidate.name === wanted);
   if (next !== undefined) {
     app.onSelectPage(next);
-  } else if (gone && result.pages[0] !== undefined) {
-    app.onSelectPage(result.pages[0]);
+  } else if (gone) {
+    const home = homeOpeningOf(result.pages)?.page;
+    if (home !== undefined) {
+      app.onSelectPage(home);
+    }
   }
 }

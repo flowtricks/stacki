@@ -1,6 +1,6 @@
 // Goal: the shared pieces Settings is drawn with hold on their own: a scroll
 // area fades only the edges with more content past them, so a row is never cut
-// against the chrome; and the shared switch keeps its track colour on hover.
+// against the chrome; and the shared switch keeps its track color on hover.
 // Method: bundle the pure edge model with esbuild and call it with every
 // position, including invalid input that must fail its assertion, then read the
 // switch's stylesheet for the hover rule that outweighs the base button hover.
@@ -38,12 +38,12 @@ test('a scroll area fades only the edges with more content past them', () => {
   assert.throws(() => edges(0, 900, -1), /clientHeight is not negative/);
 });
 
-test('the shared switch keeps its track colour on hover', () => {
+test('the shared switch keeps its track color on hover', () => {
   const css = fs.readFileSync(repoPath('src/ui/switch.css'), 'utf8');
   // The base `button:hover:not(:disabled):where(...)` (styles.css) is (0,2,1); this must outweigh it.
   const hover = /button\.ui-switch:hover:not\(:disabled\)\s*\{([^}]*)\}/.exec(css);
   assert.ok(hover, 'the switch has a hover rule written to outweigh the base button hover');
-  assert.match(hover[1], /background:\s*var\(--ui-switch-track\)/, 'hover keeps the state colour');
+  assert.match(hover[1], /background:\s*var\(--ui-switch-track\)/, 'hover keeps the state color');
   assert.match(hover[1], /filter:\s*brightness\(1\.\d+\)/, 'and brightens slightly');
   // The base controls live in their shared sheet, which styles.css imports (and the app UI kit builds from).
   const base = fs.readFileSync(repoPath('src/ui/controls.css'), 'utf8');

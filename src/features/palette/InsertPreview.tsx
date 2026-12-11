@@ -181,7 +181,7 @@ function TileStage({
       data-loaded={loaded}
       data-live={live}
       data-fade={fades}
-      // The component's own band colour, else its page's, fills the whole card; one not known yet takes the colour most
+      // The component's own band color, else its page's, fills the whole card; one not known yet takes the color most
       // of the project's cards have, so the background is the same before the component arrives as after.
       style={!painted || fill === undefined || fill === 'transparent' ? undefined : { background: fill }}
     >

@@ -755,7 +755,7 @@ function keptHTML(source: string): string {
   return `<pre class="${KEPT_CLASS}">${escapeHTML(source)}</pre>`;
 }
 
-/** The element a raw HTML block is shown as: its own text, which the editor colours as HTML. */
+/** The element a raw HTML block is shown as: its own text, which the editor colors as HTML. */
 export function htmlBlockHTML(source: string): string {
   return `<pre class="${HTML_BLOCK_CLASS}">${escapeHTML(source)}</pre>`;
 }

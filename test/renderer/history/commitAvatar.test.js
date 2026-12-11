@@ -1,6 +1,6 @@
-// Goal: every commit row shows its author: initials on a colour fixed per person at once,
+// Goal: every commit row shows its author: initials on a color fixed per person at once,
 // a GitHub picture once one is known, and the initials again if that picture fails.
-// Methodology: check the pure initials and colour helpers, then mount the real timeline in
+// Methodology: check the pure initials and color helpers, then mount the real timeline in
 // JSDOM with a stubbed IPC boundary, answer the avatar request, and fire image load and
 // error events on the rendered rows.
 const test = require('node:test');
@@ -41,7 +41,7 @@ const commit = (hash, author, email) => ({
   files: [],
 });
 
-test('initials and colours are deterministic per person', async () => {
+test('initials and colors are deterministic per person', async () => {
   const { authorInitials, authorColorIndex, authorColor } = await bundle('src/features/history/commitAvatars.ts', 'model');
   assert.equal(authorInitials('Ada Lovelace', 'ada@example.com'), 'AL');
   assert.equal(authorInitials('  ada   byron lovelace ', ''), 'AL');
@@ -55,7 +55,7 @@ test('initials and colours are deterministic per person', async () => {
   assert.ok(index >= 0 && index < 6);
   assert.equal(authorColor('ada@example.com', ''), authorColor('ada@example.com', 'Ada'));
   const spread = new Set(Array.from({ length: 50 }, (_, person) => authorColorIndex(`person${person}@example.com`, '')));
-  assert.ok(spread.size > 1, 'different people get different colours');
+  assert.ok(spread.size > 1, 'different people get different colors');
 });
 
 test('rows show initials, then the picture, then initials again on error', async () => {

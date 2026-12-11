@@ -1,10 +1,10 @@
 // Goal: the attribute-selector chips in the element tooltip ([data-x], [style="…"]) are a
 // saturated purple with white text, as the blue class chip beside them is a saturated blue
 // with white text, and hold WCAG AA. Every OTHER purple chip (the box-model's connected
-// spacing value, variable tokens, the inline ${prop} token) keeps its original colours:
+// spacing value, variable tokens, the inline ${prop} token) keeps its original colors:
 // an earlier change restyled them too, which the owner did not ask for, so they are pinned
 // to their original values here and cannot drift again.
-// Method: no pixels. The declared colours are read from the stylesheets themselves
+// Method: no pixels. The declared colors are read from the stylesheets themselves
 // (tokens.css, embedEditor.css), `var(--token)` is resolved, and the WCAG ratio is computed.
 // White on the attribute fill must reach 4.5:1 (it is about 5.5). The fill must stand off the
 // tooltip's grey at least as far as the blue chip does (about 2.1:1). It cannot reach 3:1 as
@@ -37,7 +37,7 @@ function declaration(css, selector, property) {
 
 const ALIAS_DEPTH_MAX = 4;
 
-function parseColour(text) {
+function parseColor(text) {
   // A token may alias another token; the chain is walked with a stated bound.
   let current = text;
   for (let depth = 0; depth < ALIAS_DEPTH_MAX; depth += 1) {
@@ -52,12 +52,12 @@ function parseColour(text) {
     return { rgb: [0, 2, 4].map((i) => parseInt(hex[1].slice(i, i + 2), 16)), alpha: 1 };
   }
   const rgba = /^rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)$/.exec(current);
-  assert.ok(rgba, `colour ${current} is hex or rgba`);
+  assert.ok(rgba, `color ${current} is hex or rgba`);
   return { rgb: [Number(rgba[1]), Number(rgba[2]), Number(rgba[3])], alpha: Number(rgba[4]) };
 }
 
-function over(colour, surface) {
-  return colour.rgb.map((channel, index) => channel * colour.alpha + surface[index] * (1 - colour.alpha));
+function over(color, surface) {
+  return color.rgb.map((channel, index) => channel * color.alpha + surface[index] * (1 - color.alpha));
 }
 
 function luminance(rgb) {
@@ -74,22 +74,22 @@ function ratio(first, second) {
 }
 
 const SURFACES = {
-  page: parseColour('var(--color-bg-page)').rgb,
-  surface: parseColour('var(--color-bg-surface)').rgb,
-  raised: parseColour('var(--color-bg-surface-raised)').rgb,
+  page: parseColor('var(--color-bg-page)').rgb,
+  surface: parseColor('var(--color-bg-surface)').rgb,
+  raised: parseColor('var(--color-bg-surface-raised)').rgb,
 };
 
 const WHITE = [255, 255, 255];
 
 test('attribute chip: white text on a bright purple fill, AA, as far off the tooltip as the blue chip', () => {
   const selector = '.embed-editor_element-tip-chip.is-attribute';
-  const text = parseColour(declaration(editor, selector, 'color'));
-  const fill = parseColour(declaration(editor, selector, 'background'));
+  const text = parseColor(declaration(editor, selector, 'color'));
+  const fill = parseColor(declaration(editor, selector, 'background'));
   assert.equal(fill.alpha, 1, 'the fill is solid');
   assert.deepEqual(text.rgb, WHITE, 'the text is white');
   assert.ok(ratio(text.rgb, fill.rgb) >= 4.5, `white on the fill is ${ratio(text.rgb, fill.rgb).toFixed(2)}:1`);
   assert.ok(ratio(text.rgb, fill.rgb) >= 5.4, 'and at least 5.4:1');
-  const blue = parseColour('var(--color-class-tag-bg)').rgb;
+  const blue = parseColor('var(--color-class-tag-bg)').rgb;
   assert.ok(ratio(fill.rgb, SURFACES.raised) >= ratio(blue, SURFACES.raised) - 0.2, 'as far off the tooltip as the blue class chip');
   assert.ok(luminance(fill.rgb) > luminance([0x45, 0x3b, 0x63]) * 2, 'much brighter than the old dark purple');
   assert.ok(fill.rgb[2] > fill.rgb[0] && fill.rgb[2] > fill.rgb[1], 'a purple: blue is its strongest channel');

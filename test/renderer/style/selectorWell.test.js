@@ -262,7 +262,7 @@ const contrastRatio = (first, second) => {
 
   // The same selector may be authored globally and inside a component. The chip is
   // deduplicated, but it keeps its component source if any matching source is one
-  // (where an edit is saved; the colour follows the markup, componentMarkup.ts).
+  // (where an edit is saved; the color follows the markup, componentMarkup.ts).
   const matchedRule = (text, fromComponent, order) => ({
     rule: {
       declarations: [{ prop: 'color' }],

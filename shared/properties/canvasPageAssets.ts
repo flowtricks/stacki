@@ -38,7 +38,7 @@ export interface CanvasSheet {
 
 /**
  * The inherited text properties the canvas carries from around the first instance, beside every custom property: the
- * ones a wrapper commonly sets and a component sized in `em` or coloured with `currentColor` reads.
+ * ones a wrapper commonly sets and a component sized in `em` or colored with `currentColor` reads.
  */
 export const CANVAS_INHERITED_PROPERTIES = [
   'color',

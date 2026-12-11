@@ -69,8 +69,8 @@ export function componentSourceSettled(path: string, waitMsMax: number): Promise
 
 /**
  * Whether the file's text is on its way: asked and not landed. A file never asked
- * for is asked now, so it is on its way too. A chip whose colour waits on it keeps its
- * remembered colour meanwhile (chipProvenanceMemory.ts).
+ * for is asked now, so it is on its way too. A chip whose color waits on it keeps its
+ * remembered color meanwhile (chipProvenanceMemory.ts).
  */
 export function componentSourcePending(path: string): boolean {
   const known = componentSource(path) !== undefined;
@@ -82,7 +82,7 @@ export function componentSourcePending(path: string): boolean {
 
 /**
  * Reads the files of the components a page uses as the page loads, so the first
- * instance selected is drawn in its settled colours. At most the cache's bound is
+ * instance selected is drawn in its settled colors. At most the cache's bound is
  * asked for; a file already held or on its way is not read again.
  */
 export function prefetchComponentSources(paths: readonly string[]): void {

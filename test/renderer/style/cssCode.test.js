@@ -1,13 +1,13 @@
-// The CSS value field's two halves: the colouring, and the arrow keys.
+// The CSS value field's two halves: the coloring, and the arrow keys.
 //
 //   node test/renderer/style/cssCode.test.js
 //
-// A value in the variables sheet is edited as code — coloured as it is typed,
+// A value in the variables sheet is edited as code — colored as it is typed,
 // and the number under the caret answers to the arrow keys (a tenth with alt,
 // ten with shift). Both are easy to break in ways nothing else would notice:
 // a tokeniser that drops a character silently rewrites the value it is only
 // supposed to paint, and a caret restored to the wrong offset moves the user's
-// cursor mid-edit. The field itself is a contentEditable holding coloured
+// cursor mid-edit. The field itself is a contentEditable holding colored
 // spans and, sometimes, a variable chip, so the caret helpers are checked
 // against a real DOM rather than trusted.
 
@@ -48,7 +48,7 @@ const same = (what, got, want) => check(what, JSON.stringify(got) === JSON.strin
   });
   const { buildCssRuleView, cssTokens, highlightCss, stepNumberAt, stepSize, caretOffset, setCaretOffset } = require(bundlePath);
 
-  // --- colouring ------------------------------------------------------------
+  // --- coloring ------------------------------------------------------------
   //
   // Every value in a real sheet, and the shapes that have caught tokenisers
   // before: a bare fraction, a nested function, a quoted family, a comment.
@@ -215,7 +215,7 @@ const same = (what, got, want) => check(what, JSON.stringify(got) === JSON.strin
     field.innerHTML = text.split(CHIP).map(highlightCss).join(chip);
   };
 
-  // An offset put back and read again is the same offset — across the coloured
+  // An offset put back and read again is the same offset — across the colored
   // spans the painting introduces, and across the chip, which counts as one.
   paint('clamp(1rem, 2.5vw, 3rem)');
   for (const at of [0, 1, 6, 12, 15, 24]) {

@@ -263,7 +263,7 @@ test('word ranges pair the k-th deletion with the k-th addition and stop at the 
   assert.ok(model.wordRangesByRow(many.rows).size <= model.DIFF_WORD_LIMITS.wordPairsMax * 2);
 });
 
-test('marking tokens cuts a coloured line at range edges and keeps each token its colour', () => {
+test('marking tokens cuts a colored line at range edges and keeps each token its color', () => {
   const line = [{ text: 'let ', style: { color: 'red' } }, { text: 'valueA' }];
   const marked = model.markTokens(line, [[4, 9]]);
   assert.deepEqual(

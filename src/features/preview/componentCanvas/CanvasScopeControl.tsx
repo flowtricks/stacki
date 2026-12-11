@@ -3,7 +3,7 @@
 // exactly those frames on the canvas. Frame settings offers two (boxScopes): "This frame", the selected box alone (a
 // group's box reaches the frames inside it), and "All frames", every box at the selected box's depth across the canvas.
 // A value set at This frame wins over the All-frames value on that frame, and the fields say so in the Style panel's
-// colours (ComponentCanvasPanel.tsx). The Settings panel's preview values also offer each split value the frame shows
+// colors (ComponentCanvasPanel.tsx). The Settings panel's preview values also offer each split value the frame shows
 // ("All play frames") and a selected group's values (frameScopes). A row that would reach exactly the frames another
 // reaches is left out. A new selection starts Frame settings at All frames, This frame being the override, and the
 // preview values at the frame (useDesktopComponentCanvas.ts scopesAfterSelect); on the canvas root the background and

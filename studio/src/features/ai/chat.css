@@ -13,7 +13,7 @@
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  /* The panel is the rail's colour (--bg-panel), as Desktop's AI panel is, so the two read as one dark side. */
+  /* The panel is the rail's color (--bg-panel), as Desktop's AI panel is, so the two read as one dark side. */
   background: var(--bg-panel);
   color: var(--text);
   font-size: 0.8125rem;

@@ -19,8 +19,6 @@ import type { SanityDocumentSchema } from './sanitySchema';
 
 const ORDER_RANK = 'orderRank';
 const FIELD_NAME = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
-// Kinds a list's members are told apart by when inferred from its items.
-const MEMBERS_INFERRED_MAX = 4;
 
 export function documentFields(document: object, schema: SanityDocumentSchema | undefined): RemoteDocumentField[] {
   // `orderRank` is the orderable plugin's sort key, written by dragging rows;
@@ -55,9 +53,35 @@ export function documentFields(document: object, schema: SanityDocumentSchema | 
   return fields;
 }
 
-/** A type for a value no schema describes, read from the value's own shape. */
-export function inferType(value: RemoteValue | undefined, depth = 0): RemoteType {
-  assert(depth <= REMOTE_SCHEMA_LIMITS.valueDepthMax, 'Inference follows the value depth bound');
+/** A type still to be read, from every value found in its place, and where it goes. */
+interface Inferring {
+  readonly values: readonly (RemoteValue | undefined)[];
+  readonly place: (type: RemoteType) => void;
+}
+
+// What a type's place holds until it is read.
+const UNREAD: RemoteType = { kind: 'string', options: [] };
+
+/**
+ * A type for a value no schema describes, read from the value's own shape,
+ * however deeply it nests. A list's items of one kind are read together, so a
+ * page's blocks offer every field and every child block any one of them holds.
+ */
+export function inferType(value: RemoteValue | undefined): RemoteType {
+  let result = UNREAD;
+  const pending: Inferring[] = [{ values: [value], place: (type) => (result = type) }];
+  // Each node of the value is queued once, so the value's own size bounds the queue.
+  for (let at = 0; at < pending.length; at++) {
+    const next = pending[at];
+    assert(next !== undefined, 'A queued value is in bounds');
+    next.place(shapeOfValues(next.values, pending));
+  }
+  return result;
+}
+
+// The type of one place, by the first value found there; the types inside it are queued.
+function shapeOfValues(values: readonly (RemoteValue | undefined)[], pending: Inferring[]): RemoteType {
+  const value = values.find((each) => each !== undefined);
   if (typeof value === 'boolean') {
     return { kind: 'boolean', options: [] };
   }
@@ -67,29 +91,48 @@ export function inferType(value: RemoteValue | undefined, depth = 0): RemoteType
   if (typeof value === 'string' || value === undefined) {
     return { kind: textKind(value ?? ''), options: [] };
   }
-  const list = remoteList(value);
-  if (list !== undefined) {
-    return listType(list, depth);
+  if (remoteList(value) !== undefined) {
+    const items: RemoteValue[] = [];
+    for (const each of values) {
+      for (const item of remoteList(each) ?? []) {
+        items.push(item);
+      }
+    }
+    return listType(items, pending);
   }
-  return objectType(remoteObject(value) ?? {}, depth);
+  const objects = values.flatMap((each) => {
+    const object = remoteObject(each);
+    return object === undefined ? [] : [object];
+  });
+  return objectType(objects, pending);
 }
 
-function listType(items: readonly RemoteValue[], depth: number): RemoteType {
+function listType(items: readonly RemoteValue[], pending: Inferring[]): RemoteType {
   if (items.length > 0 && items.every((item) => typeOfItem(item) === 'block')) {
     return { kind: 'richText' };
   }
-  const of: RemoteType[] = [];
+  const kinds = new Map<string, RemoteValue[]>();
   for (const item of items) {
-    const type = inferType(item, depth + 1);
-    if (!of.some((known) => sameShape(known, type)) && of.length < MEMBERS_INFERRED_MAX) {
-      of.push(type);
+    const key = shapeKey(item);
+    const group = kinds.get(key);
+    if (group === undefined) {
+      kinds.set(key, [item]);
+    } else {
+      group.push(item);
     }
   }
-  return { kind: 'array', of: of.length > 0 ? of : [{ kind: 'string', options: [] }] };
+  const of: RemoteType[] = [];
+  for (const [index, group] of [...kinds.values()].entries()) {
+    of.push(UNREAD);
+    pending.push({ values: group, place: (type) => (of[index] = type) });
+  }
+  return { kind: 'array', of: of.length > 0 ? of : [UNREAD] };
 }
 
-function objectType(value: { readonly [key: string]: RemoteValue }, depth: number): RemoteType {
-  const typeName = value['_type'];
+type RemoteRecord = { readonly [key: string]: RemoteValue };
+
+function objectType(objects: readonly RemoteRecord[], pending: Inferring[]): RemoteType {
+  const typeName = objects[0]?.['_type'];
   switch (typeof typeName === 'string' ? typeName : '') {
     case 'slug':
       return { kind: 'slug', options: [] };
@@ -100,26 +143,37 @@ function objectType(value: { readonly [key: string]: RemoteValue }, depth: numbe
     case 'file':
       return { kind: 'file' };
     case 'image':
-      return { kind: 'image', fields: fieldsInferred(value, depth, ['asset', 'crop', 'hotspot']) };
+      return { kind: 'image', fields: fieldsInferred(objects, ['asset', 'crop', 'hotspot'], pending) };
     default: {
       const name = typeof typeName === 'string' ? typeName : 'object';
-      return { kind: 'object', name, fields: fieldsInferred(value, depth, []) };
+      // A `_type` names the item's type, which its row shows; the schema's title is not in the content.
+      const named = name === 'object' ? {} : { typeTitle: '' };
+      return { kind: 'object', name, fields: fieldsInferred(objects, [], pending), ...named };
     }
   }
 }
 
-function fieldsInferred(value: { readonly [key: string]: RemoteValue }, depth: number, skipped: readonly string[]): RemoteSchemaField[] {
-  return Object.entries(value)
-    .filter(([key]) => FIELD_NAME.test(key) && !skipped.includes(key))
-    .slice(0, REMOTE_SCHEMA_LIMITS.fieldsMax)
-    .map(([name, entry]) => ({
-      name,
-      title: '',
-      description: '',
-      required: false,
-      rules: [],
-      type: inferType(entry, depth + 1),
-    }));
+// Every key any of the objects holds, in the order first met.
+function fieldsInferred(objects: readonly RemoteRecord[], skipped: readonly string[], pending: Inferring[]): RemoteSchemaField[] {
+  const found = new Map<string, RemoteValue[]>();
+  for (const object of objects) {
+    for (const [key, entry] of Object.entries(object)) {
+      if (!FIELD_NAME.test(key) || skipped.includes(key)) {
+        continue;
+      }
+      const values = found.get(key);
+      if (values === undefined) {
+        found.set(key, [entry]);
+      } else {
+        values.push(entry);
+      }
+    }
+  }
+  return [...found].slice(0, REMOTE_SCHEMA_LIMITS.fieldsMax).map(([name, values]) => {
+    const field = { name, title: '', description: '', required: false, rules: [], type: UNREAD };
+    pending.push({ values, place: (type) => (field.type = type) });
+    return field;
+  });
 }
 
 function textKind(value: string): RemoteScalarKind {
@@ -143,22 +197,33 @@ function typeOfItem(item: RemoteValue): string | undefined {
   return typeof type === 'string' ? type : undefined;
 }
 
-function sameShape(left: RemoteType, right: RemoteType): boolean {
-  if (left.kind === 'object' && right.kind === 'object') {
-    return left.name === right.name;
+// What tells a list's items apart: objects by their `_type`, anything else by the kind it reads as.
+function shapeKey(item: RemoteValue): string {
+  if (typeof item === 'boolean' || typeof item === 'number') {
+    return typeof item;
   }
-  return left.kind === right.kind;
+  if (typeof item === 'string') {
+    return textKind(item);
+  }
+  if (remoteList(item) !== undefined) {
+    return 'list';
+  }
+  const type = typeOfItem(item) ?? 'object';
+  return ['slug', 'reference', 'geopoint', 'file', 'image'].includes(type) ? type : `object ${type}`;
 }
 
 /** Every asset a value points at (`image-…`, `file-…` refs), for their addresses. */
 export function assetRefs(value: RemoteValue | undefined): string[] {
   const out = new Set<string>();
   const queue: RemoteValue[] = value === undefined ? [] : [value];
-  for (let at = 0; at < queue.length && at < REMOTE_SCHEMA_LIMITS.valueNodesMax; at++) {
+  // Each node of the value is queued once.
+  for (let at = 0; at < queue.length; at++) {
     const next = queue[at];
     const object = remoteObject(next);
     if (object !== undefined || remoteList(next) !== undefined) {
-      queue.push(...(remoteList(next) ?? Object.values(object ?? {})));
+      for (const child of remoteList(next) ?? Object.values(object ?? {})) {
+        queue.push(child);
+      }
       const reference = object?.['_ref'];
       if (typeof reference === 'string' && /^(image|file)-[\w-]{1,200}$/.test(reference)) {
         out.add(reference);

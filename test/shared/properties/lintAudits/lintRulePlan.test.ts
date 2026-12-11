@@ -106,7 +106,7 @@ test('Stylelint: the include loads the plugins its rules need and reads .astro <
   const plan = planRuleOperation(model({ tool: 'stylelint', config: { form: 'data', file: '.stylelintrc.json', format: 'json', data: {} } }), {
     kind: 'add-recommended',
     tool: 'stylelint',
-    ids: ['sizes-use-variables', 'no-hex-colours'],
+    ids: ['sizes-use-variables', 'no-hex-colors'],
   });
   assert.ok(plan.ok);
   assert.equal(plan.value.needsWiring, true);
@@ -240,11 +240,11 @@ test('chosen severities: each tool writes the choice in its own spelling; an id 
   assert.ok(eslint.ok);
   assert.equal(eslint.value.needsWiring, true, 'the wiring step is unchanged by a choice');
   // Stylelint: warning → error, the project's default severity, so the entry carries no severity key (the options stay);
-  // the untouched no-hex-colours keeps "warning".
+  // the untouched no-hex-colors keeps "warning".
   const stylelint = planRuleOperation(model({ tool: 'stylelint', config: { form: 'data', file: '.stylelintrc.json', format: 'json', data: {} } }), {
     kind: 'add-recommended',
     tool: 'stylelint',
-    ids: ['sizes-use-variables', 'no-hex-colours'],
+    ids: ['sizes-use-variables', 'no-hex-colors'],
     severities: { 'sizes-use-variables': 'error' },
   });
   const rules: unknown = JSON.parse(textOf(stylelint, 'stylelint.stacki.json'));

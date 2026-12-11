@@ -99,7 +99,7 @@
 .ai-capture-bar:is(:hover, :focus-within, .is-recording-mode) .ai-capture-track {
   height: 82px;
   /* Opaque, so whatever it grows over never shows through, and a clear step above the composer's own fill
-     (--bg-input lifted 5% towards --text): the raised surface lifted 14% towards the text colour, so it stands out
+     (--bg-input lifted 5% towards --text): the raised surface lifted 14% towards the text color, so it stands out
      in either theme. The pill is one step more. */
   background: color-mix(in srgb, var(--bg-panel-2), var(--text) 14%);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
@@ -128,7 +128,7 @@
   justify-content: center;
   border-radius: 6px;
 }
-/* Open, the pill is the only fill a segment gets (the microphone keeps its own colours, red while it listens). */
+/* Open, the pill is the only fill a segment gets (the microphone keeps its own colors, red while it listens). */
 .ai-capture-bar:is(:hover, :focus-within, .is-recording-mode)
   .ai-capture-track
   button.ai-capture-segment:not(.is-on):is(:hover, :focus-visible, :active):not(:disabled) {

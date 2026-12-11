@@ -21,7 +21,7 @@ export type GuideColumnSetting =
 /** The initial count and the fallback when a connected variable cannot supply one. */
 export const GUIDE_COLUMN_COUNT_DEFAULT = 12;
 export const GUIDE_COLUMN_VARIABLE_DEFAULT = '--site-columns';
-/** The numbers are the column colour, this much more opaque than the column. */
+/** The numbers are the column color, this much more opaque than the column. */
 export const GUIDE_NUMBER_OPACITY = 0.5;
 
 export type GuideLengthUnit = 'px' | 'rem';

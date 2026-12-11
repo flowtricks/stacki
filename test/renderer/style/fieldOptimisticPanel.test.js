@@ -1,11 +1,11 @@
 // Goal: in the real Style panel, committing a value with Enter and clearing it from the label's
 // menu change the Color field in the same event, on a big stylesheet, with the save still out: the
-// label turns blue (or back) and the swatch shows the new colour before the file is written, no frame
+// label turns blue (or back) and the swatch shows the new color before the file is written, no frame
 // paints the value from before the press, and once the save lands the field equals the file.
 //
 // Method: the real StylePanel in jsdom over the shared harness (test/helpers/stylePanelHarness.js),
 // on the latency fixture's stylesheet (3,000 rules and the heading's own `h2.heading.text-style-h3`
-// rule, test/helpers/e2e/fieldLatencyFixture.js), with the colour set by `h2 { color: var(--text) }`
+// rule, test/helpers/e2e/fieldLatencyFixture.js), with the color set by `h2 { color: var(--text) }`
 // so the panel's pick (the heading's own rule) does not set it: a commit adds the declaration. Every
 // stylesheet write is held in a queue the test releases, so a field that waited on the save could
 // not pass. React applies an event's updates in a microtask after it, before any frame, so "in the
@@ -96,18 +96,18 @@ async function mountOnHeading() {
   return panel;
 }
 
-test('Enter shows the committed colour in the same event, before the save, and settles on the file', async (context) => {
+test('Enter shows the committed color in the same event, before the save, and settles on the file', async (context) => {
   const panel = await mountOnHeading();
   context.after(() => panel.unmount());
   const writes = holdWrites(panel);
   const before = colorRow(panel.container);
-  assert.equal(before.picked, false, 'the colour comes from .heading, not the picked selector');
+  assert.equal(before.picked, false, 'the color comes from .heading, not the picked selector');
   const recording = recordFrames(panel, colorRow);
   commit(panel, COMMITTED);
   await afterEvent();
   const atPress = colorRow(panel.container);
   assert.equal(atPress.picked, true, 'the label is the picked selector’s in the event of the press');
-  assert.equal(atPress.swatch, COMMITTED, 'the swatch shows the committed colour in the event of the press');
+  assert.equal(atPress.swatch, COMMITTED, 'the swatch shows the committed color in the event of the press');
   await panel.settle();
   assert.ok(writes.held > 0, 'the save is still out');
   assert.equal(colorRow(panel.container).picked, true, 'and the field still shows the commit');
@@ -120,10 +120,10 @@ test('Enter shows the committed colour in the same event, before the save, and s
     afterPress.every((frame) => frame.picked === true && frame.swatch === COMMITTED),
     `no frame after the press went back: ${JSON.stringify(afterPress)}`,
   );
-  assert.match(writes.file(), /\{[^}]*color:\s*rgb\(10, 20, 30\);[^}]*\}/, 'the file holds the committed colour');
+  assert.match(writes.file(), /\{[^}]*color:\s*rgb\(10, 20, 30\);[^}]*\}/, 'the file holds the committed color');
 });
 
-test('Clear shows the next colour in the cascade in the same event, before the save, and settles on the file', async (context) => {
+test('Clear shows the next color in the cascade in the same event, before the save, and settles on the file', async (context) => {
   const panel = await mountOnHeading();
   context.after(() => panel.unmount());
   let writes = holdWrites(panel);
@@ -133,7 +133,7 @@ test('Clear shows the next colour in the cascade in the same event, before the s
   await panel.settle();
   panel.container.querySelector('input[data-prop="color"]').blur();
   await panel.settle();
-  assert.equal(colorRow(panel.container).picked, true, 'the picked selector sets the colour');
+  assert.equal(colorRow(panel.container).picked, true, 'the picked selector sets the color');
   writes = holdWrites(panel);
   const recording = recordFrames(panel, colorRow);
   const label = fieldRow(panel, 'Color')?.querySelector('.u-field-label.is-active');
@@ -145,7 +145,7 @@ test('Clear shows the next colour in the cascade in the same event, before the s
   await afterEvent();
   const atPress = colorRow(panel.container);
   assert.equal(atPress.picked, false, 'the label lets go in the event of the press');
-  assert.notEqual(atPress.swatch, COMMITTED, 'the swatch no longer shows the cleared colour');
+  assert.notEqual(atPress.swatch, COMMITTED, 'the swatch no longer shows the cleared color');
   assert.equal(atPress.field, 'var(--text)', 'the field shows the declaration under it, never an empty field');
   await panel.settle();
   assert.ok(writes.held > 0, 'the save is still out');
@@ -157,5 +157,5 @@ test('Clear shows the next colour in the cascade in the same event, before the s
     afterPress.every((frame) => frame.picked === false && frame.field === 'var(--text)'),
     `no frame after the press showed the cleared value: ${JSON.stringify(afterPress)}`,
   );
-  assert.doesNotMatch(writes.file(), /rgb\(10, 20, 30\)/, 'the file no longer holds the cleared colour');
+  assert.doesNotMatch(writes.file(), /rgb\(10, 20, 30\)/, 'the file no longer holds the cleared color');
 });

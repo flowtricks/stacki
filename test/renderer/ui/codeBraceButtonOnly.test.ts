@@ -1,5 +1,5 @@
 // Goal: every `{}` code button in Desktop and Studio is the shared CodeBraceButton (src/ui/CodeBraceButton.tsx), so each
-// one has the Props panel's size, glyph, hit area, colours, states and tooltip. The MCP header's `{}` had grown into a
+// one has the Props panel's size, glyph, hit area, colors, states and tooltip. The MCP header's `{}` had grown into a
 // 26px filled square beside the Props panel's quiet 18px glyph; the Fonts, Pages, data picker and Settings rows each had
 // a copy of their own.
 // Method: test/helpers/codeBraceScan.ts parses every .tsx file under src and studio/src and reports an icon-only

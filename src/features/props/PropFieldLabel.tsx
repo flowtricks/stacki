@@ -16,7 +16,6 @@ import PropTip from '../../ui/PropTip';
 import { CODE_BRACE_BOX_CLASS, CodeBraceButton } from '../../ui/CodeBraceButton';
 import { useCodeAccess } from '../../ui/CodeAccess';
 import { FieldTypeIcon, fieldIconType } from './FieldTypeIcon';
-import { SpreadMark } from './spread/SpreadMark';
 import { controlLabel, type PropState } from './propFieldModel';
 import { defaultForConnectedValue, fitOfFieldType, type NewPropSeed } from './newPropModel';
 import { fieldTooltip } from '../../editor/propDocumentation';
@@ -131,7 +130,6 @@ export function PropFieldLabelRow({ state }: { readonly state: PropState }) {
   return (
     <label htmlFor={CAPTION_LABEL_FOR} onClick={noLabelActivation} data-prop-name={field.name}>
       {pill}
-      {state.spreadView?.mark !== undefined && <SpreadMark mark={state.spreadView.mark} />}
       {/* The prop's own documentation — the comment above it in the
           component's `interface Props`. */}
       <PropTip text={withTypeTip(withForwardedNote(fieldTooltip(field.doc, state.deprecated, translate), field.forwardedFrom, translate), field, translate)} />

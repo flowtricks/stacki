@@ -1,4 +1,4 @@
-// The spaces in a value drawn as coloured code.
+// The spaces in a value drawn as colored code.
 //
 //   node test/renderer/style/tokenFieldSpacing.test.js
 //
@@ -6,7 +6,7 @@
 // `rgb(255 255 255 / 0.09)` was drawn `rgb(255255255/0.09)` and
 // `color-mix(in lab, currentcolor 8%, transparent)` as `color-mix(inlab,…`.
 // The DOM still held the spaces; the layout dropped them. The single-line field
-// is a flex row, so every bare text run between two coloured spans is an
+// is a flex row, so every bare text run between two colored spans is an
 // anonymous flex item, and a flex item trims the whitespace at its edges and
 // drops a run that is only whitespace.
 //
@@ -108,7 +108,7 @@ const check = (what, condition, detail) => {
     check(`${what}: repainted, reads back unchanged`, serializeTokens(host, value, value) === value, serializeTokens(host, value, value));
   }
 
-  // Colouring alone, without a field: stripping the markup gives the value back.
+  // Coloring alone, without a field: stripping the markup gives the value back.
   for (const { value } of CASES) {
     const text = markupText(highlightCss(value));
     check(`paint keeps "${value}"`, text === value, JSON.stringify(text));
@@ -130,6 +130,6 @@ const check = (what, condition, detail) => {
     console.error(failures.join('\n') + '\n');
     process.exit(1);
   }
-  console.log(`token-field-spacing: ${checked} passed  [spaces in coloured values]`);
+  console.log(`token-field-spacing: ${checked} passed  [spaces in colored values]`);
   process.exit(0);
 })();

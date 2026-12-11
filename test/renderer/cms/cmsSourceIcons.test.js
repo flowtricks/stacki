@@ -1,4 +1,4 @@
-// Goal: Pin the icon each CMS source row wears: the content collections row the coloured Astro logo, a page's data row the
+// Goal: Pin the icon each CMS source row wears: the content collections row the colored Astro logo, a page's data row the
 // Pages icon (the rail's), a component or data file its own file-type icon.
 // Methodology: Mount the panel with in-memory inventories for each row type and read the icon element each row renders.
 const test = require('node:test');
@@ -64,7 +64,7 @@ test('each source row wears the icon of its type', async () => {
   try {
     const collections = rowFor('Content Collections').querySelector('.file-type-icon');
     assert.equal(collections.getAttribute('data-file-type'), 'astro', 'content collections: the Astro logo');
-    assert.equal(collections.getAttribute('data-file-hue'), 'astro', 'content collections: in its colour, not monochrome');
+    assert.equal(collections.getAttribute('data-file-hue'), 'astro', 'content collections: in its color, not monochrome');
 
     const page = rowFor('Index.astro');
     assert.equal(page.querySelector('.file-type-icon') === null, true, 'a page is not drawn as an .astro file');

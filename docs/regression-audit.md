@@ -29,7 +29,7 @@ Owned elsewhere, not repeated here: the Easings row's curve icon no longer openi
 | CLI component commands, apps add and remove | `44575273` | `c565a819` | `78c3c9e3` |
 | Spacing hover bands, margin collapse, purple data chips, expression binding | `b3e77156`, `bde367ca` | `c565a819`, `d928a1b4` | `0f343be8` |
 | Placement gate, Selector home, compile recovery notice | `c5b33fb3`, `00e9f6a4` | `04f7a8ed` | `eb3b06ff` |
-| Purple chip colours | `1a5cbbed` | `04f7a8ed` | `fec7ba3c` |
+| Purple chip colors | `1a5cbbed` | `04f7a8ed` | `fec7ba3c` |
 | Palette "…" menu strings | `9f4fbeab` | `8377f57b` | `6624b36b` |
 | Plain list rows, typed item field | `a0858f02` | `6624b36b` | `e21ef6cc` |
 | Style tags settings, new sites `is:global` | `08331c3e` | `e661a718` | `4acfe4b0` (reworked `88e2f89d`) |

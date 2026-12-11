@@ -58,7 +58,7 @@ test('Reset to default removes the attribute, and one undo restores it', async (
   await undo(app);
   assert.equal(fs.readFileSync(page, 'utf8'), PAGE, 'one undo restores it byte for byte');
   assert.deepEqual(__panels.PropsPanel.node.props.heading, { type: 'string', value: 'Hi' });
-  // A colour reset is the same write.
+  // A color reset is the same write.
   await gesture(app, async () => {
     __panels.PropsPanel.onSetProp('tone', undefined, true);
   });

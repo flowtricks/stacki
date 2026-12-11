@@ -362,7 +362,7 @@ assistant can hold in context. ESLint's `max-lines` now holds every source file 
 
 - **Canvas.** The canvas script used to re-walk the whole page on every DOM change, including
   its own. It now ignores its own writes and throttles style-only changes. On a 2,000-node page
-  a style-panel colour probe went from about 1.7 s of CPU (three full walks) to a single computed
+  a style-panel color probe went from about 1.7 s of CPU (three full walks) to a single computed
   style.
 - **Re-renders.** Hovering a row in the navigator, each chunk of dev-server output, and every
   canvas report used to re-render the whole app. Now a hover re-renders only the canvas, and a

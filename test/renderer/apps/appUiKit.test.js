@@ -71,7 +71,7 @@ test('every exported token exists in the editor CSS, with the editor value', () 
     [...generated.APP_UI_TOKEN_NAMES],
     builder.TOKEN_SOURCES.map((token) => token.name),
   );
-  assert.ok(generated.APP_UI_TOKEN_NAMES.length >= 30, 'colours, radii, spacing, type, shadow and focus');
+  assert.ok(generated.APP_UI_TOKEN_NAMES.length >= 30, 'colors, radii, spacing, type, shadow and focus');
   for (const { name, source } of builder.TOKEN_SOURCES) {
     let editorValue;
     if (source.kind === 'variable') {

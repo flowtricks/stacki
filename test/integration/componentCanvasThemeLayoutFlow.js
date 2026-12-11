@@ -100,7 +100,7 @@ function electronEnvironment(bin) {
     const window = await app.firstWindow();
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setSize(1600, 1000));
     const frame = window.frameLocator('.preview-frame-wrap iframe').first();
-    // The canvas as drawn: the root's classes, the surface and a theme token, each frame's text colour, and where each
+    // The canvas as drawn: the root's classes, the surface and a theme token, each frame's text color, and where each
     // level's boxes sit, read from the canvas's own document.
     const drawn = () =>
       frame.locator('html').evaluate(() => {

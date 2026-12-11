@@ -916,7 +916,7 @@ function frameShows(frame: HTMLIFrameElement, origin: string): boolean {
 // The canvas page follows the frames: rewritten whole, a moment after they change, only when its text changes. The
 // components file is read again each time, so an insertion default changed meanwhile shows in the frames.
 //
-// Paced, not put off: while changes keep coming (a colour dragged through a picker) the page is rewritten every
+// Paced, not put off: while changes keep coming (a color dragged through a picker) the page is rewritten every
 // pageDelayMs with the latest settings, so the canvas follows the drag, rather than once the changes stop. At most one
 // rewrite runs and one waits; the waiting one reads the settings when it starts, so a fast stream never queues up.
 function useCanvasPageWrites(

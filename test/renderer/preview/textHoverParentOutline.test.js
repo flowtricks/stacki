@@ -100,7 +100,7 @@ test('the owning instance reads as the field around its words: thick faint outli
   assert.match(
     rule('.node-outline.text-owner'),
     /outline-width:\s*4px;[\s\S]*outline-color:\s*color-mix/,
-    'the thick faint outline of text being edited, faint in its colour',
+    'the thick faint outline of text being edited, faint in its color',
   );
   assert.match(rule('.node-outline.text-owner .node-outline-tag'), /display:\s*none;/, 'its name tag goes');
 });

@@ -1,4 +1,4 @@
-// Goal: the colour of an outline follows who owns what it is drawn around, and nothing a component renders itself can be blue
+// Goal: the color of an outline follows who owns what it is drawn around, and nothing a component renders itself can be blue
 // (docs/canvas-closed-component-text.md). The rule: content is page-owned (blue, `element`) only when the page wrote it, as a
 // node of the open file or as children passed into a slot of the enclosing instance; everything else inside a component instance
 // (its root, its own markup, a wrapper it draws around the slot, text from a prop) is the component's (green, `component`).
@@ -296,7 +296,7 @@ test("a page's own span inside a Button's slot is a plain (blue) node, the Butto
   );
 });
 
-test("while editing, the component's own words stay green and a slot run stays blue (the editor adds no colour of its own)", () => {
+test("while editing, the component's own words stay green and a slot run stays blue (the editor adds no color of its own)", () => {
   assert.match(textMarkClasses({ hover: undefined, picked: mark('component') })[0], /\bcomponent\b/);
   assert.match(textMarkClasses({ hover: mark('slot'), picked: mark('slot') })[0], /\belement\b/);
 });

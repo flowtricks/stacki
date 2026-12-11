@@ -33,7 +33,7 @@ export type FileDiff =
       readonly removed: number;
       /** False for a change too large to align: the changed region reads as removed then added. */
       readonly exact: boolean;
-      /** Both sides as the rows were made from them (line endings normalised): the text to colour. */
+      /** Both sides as the rows were made from them (line endings normalised): the text to color. */
       readonly oldText: string;
       readonly newText: string;
     };
@@ -56,7 +56,7 @@ export interface VisibleDiff {
   readonly total: number;
 }
 
-/** Lines made of the text with one line ending and no final break: the shape both the rows and the colouring split on. */
+/** Lines made of the text with one line ending and no final break: the shape both the rows and the coloring split on. */
 export function normalizeDiffText(text: string): string {
   const unified = text.replace(/\r\n?/g, '\n');
   return unified.endsWith('\n') ? unified.slice(0, -1) : unified;

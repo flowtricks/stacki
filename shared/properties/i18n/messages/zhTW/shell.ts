@@ -140,6 +140,7 @@ export const messages = {
   'shell.refusal.noElement': '未選取任何元素',
   'shell.refusal.notQueued': '無法將編輯加入佇列',
   'shell.refusal.plainText': '純文字沒有可容納 class 的標籤。請按右鍵並先使用「轉換為」。',
+  'shell.codeWindow.closingTag': '刪除 {tag} 後才能儲存。它會提前結束程式碼區塊，因此在刪除之前，你的變更不會儲存。',
   'shell.rejection.anchorAmbiguous': '檔案已變更，現在有多個元素符合你編輯的元素。',
   'shell.rejection.anchorMoved': '你編輯的元素已不在原來的位置。',
   'shell.rejection.couldntApply': 'Stacki 無法套用此編輯。{reason}',

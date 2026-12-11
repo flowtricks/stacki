@@ -5,7 +5,6 @@
 // reports the field's whole new value — `undefined` when emptied — and the field
 // above it decides when to save (RemoteFieldInput.tsx).
 import { useRef } from 'react';
-import { assert } from '../../../shared/core/assert';
 import { REMOTE_SCHEMA_LIMITS, remoteObject, type RemoteOption, type RemoteType, type RemoteValue } from '../../../shared/properties/cmsRemoteSchema';
 import type { RemoteAsset } from '../../../shared/properties/cmsRemote';
 import { useTranslate } from '../../lib/i18n/useTranslate';
@@ -33,6 +32,7 @@ export interface RemoteEditContext {
   readonly folder: string | undefined;
   /** That project file itself, when it is one: its extension says the format a list or group opens as code in. */
   readonly file: string | undefined;
+  /** How many groups and list items this control sits inside; deep ones stop indenting (remoteCms.css). */
   readonly depth: number;
 }
 
@@ -46,7 +46,6 @@ export interface RemoteValueProps {
 
 export function RemoteValueEditor(props: RemoteValueProps) {
   const { type, value, onChange } = props;
-  assert(props.context.depth <= REMOTE_SCHEMA_LIMITS.valueDepthMax, 'Editors nest boundedly');
   switch (type.kind) {
     case 'string':
     case 'url':

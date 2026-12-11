@@ -62,7 +62,7 @@
   flex-direction: column;
   gap: 10px;
 }
-/* A section heading: the text colour at the label size, set apart from the dim field labels by weight and colour. */
+/* A section heading: the text color at the label size, set apart from the dim field labels by weight and color. */
 .page-settings-section h3 {
   margin: 0;
   font-size: 12px;

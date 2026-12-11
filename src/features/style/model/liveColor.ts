@@ -1,10 +1,10 @@
-// What a colour control shows while it is being dragged.
+// What a color control shows while it is being dragged.
 //
-// Dragging in the colour picker writes straight to the canvas (liveSetProp) so
+// Dragging in the color picker writes straight to the canvas (liveSetProp) so
 // the page repaints under the pointer. It deliberately does NOT go through the
 // panel's own model — that is rebuilt from the stylesheets, and rebuilding it
 // per pointer move would be absurd. The field beside the swatch reads that
-// model, though, so it went on showing the colour the drag started from until
+// model, though, so it went on showing the color the drag started from until
 // the mouse came up: the swatch and the page moved together and the number sat
 // still.
 //
@@ -16,9 +16,9 @@ import { useEffect, useState } from 'react';
 /**
  * `[shown, note]` — the value to display, and where to report a live one.
  *
- * Call `note(colour)` on a live drag and `note(undefined)` when it commits (or is
+ * Call `note(color)` on a live drag and `note(undefined)` when it commits (or is
  * abandoned): the display drops back to `external`, which by then is the same
- * colour, arriving from the model.
+ * color, arriving from the model.
  */
 export function useLiveColor(external: string): [string, (value: string | undefined) => void] {
   const [live, setLive] = useState<string | undefined>(undefined);

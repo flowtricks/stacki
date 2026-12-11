@@ -2,7 +2,7 @@
 // shows whole with no scroller; a long one (40) stops at five and a half rows, so the last visible row is cut through
 // its middle and not on a row boundary, scrolls inside its own rounded box (the title and help text stay outside it)
 // with a stable scrollbar gutter, keeps the focused checkbox in view when tabbing, draws a class in the ordinary text
-// colour (never the yellow of highlighted CSS) and its source in the dim text colour, in the dialog's window.
+// color (never the yellow of highlighted CSS) and its source in the dim text color, in the dialog's window.
 // Method: jsdom has no layout, so the real dialog is rendered in Electron with the stylesheets the app loads
 // (the manner of test/renderer/cms/emdashDialogLayout.test.js), measured, and a screenshot of each case is written to
 // node_modules/.stacki-test/move-styles-list/screens. Skipped where no Chromium is available.
@@ -108,13 +108,13 @@ const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/
          clientHeight: list.clientHeight, scrollHeight: list.scrollHeight, rowHeight,
          visibleRows: (list.clientHeight - parseFloat(style.paddingTop)) / (rowHeight + parseFloat(style.rowGap)),
          overflowY: style.overflowY, gutter: style.scrollbarGutter, radius: style.borderTopLeftRadius,
-         nameColour: getComputedStyle(name).color, nameFont: getComputedStyle(name).fontFamily,
-         homeColour: getComputedStyle(home).color,
-         textColour: getComputedStyle(row).color,
+         nameColor: getComputedStyle(name).color, nameFont: getComputedStyle(name).fontFamily,
+         homeColor: getComputedStyle(home).color,
+         textColor: getComputedStyle(row).color,
          titleInsideList: list.contains(document.querySelector('.move-styles .extract-values-head')),
          footInsideList: list.contains(document.querySelector('.move-styles .extract-values-foot')),
          modalBottom: modal.bottom, viewportHeight: innerHeight,
-         coloured: [...name.querySelectorAll('[style]')].map((span) => span.getAttribute('style')),
+         colored: [...name.querySelectorAll('[style]')].map((span) => span.getAttribute('style')),
        };
      })()\`;
      app.whenReady().then(async () => {
@@ -176,10 +176,10 @@ const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/
     check('the box keeps its rounded corners', parseFloat(long.radius) > 0, long.radius);
     check('title and help text stay outside the scroller', !long.titleInsideList && !long.footInsideList, JSON.stringify(long));
     check('the dialog stays inside the window', long.modalBottom <= long.viewportHeight, JSON.stringify(long));
-    check('a class is in the row text colour, not a syntax colour', long.nameColour === long.textColour, JSON.stringify(long));
-    check('no highlighted token inside a class name', long.coloured.length === 0, JSON.stringify(long.coloured));
+    check('a class is in the row text color, not a syntax color', long.nameColor === long.textColor, JSON.stringify(long));
+    check('no highlighted token inside a class name', long.colored.length === 0, JSON.stringify(long.colored));
     check('a class stays monospace', /mono|Mono|Consolas|monospace/.test(long.nameFont), long.nameFont);
-    check('its source is the dimmer colour', long.homeColour !== long.nameColour, JSON.stringify([long.homeColour, long.nameColour]));
+    check('its source is the dimmer color', long.homeColor !== long.nameColor, JSON.stringify([long.homeColor, long.nameColor]));
     // The bound is a second and a half on the reference machine, scaled by how slow this one runs a fixed workload.
     const longMsBound = 1500 * measureSpeedFactor();
     check('400 rows mount quickly', results.longMs < longMsBound, `${results.longMs} ms against ${Math.round(longMsBound)} ms`);

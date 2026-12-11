@@ -1,19 +1,19 @@
-// A component instance's selector chips are drawn in their settled colours from the
-// first render, never grey first and coloured a moment later.
+// A component instance's selector chips are drawn in their settled colors from the
+// first render, never grey first and colored a moment later.
 //
-//   node test/renderer/style/chipFirstColour.test.js
+//   node test/renderer/style/chipFirstColor.test.js
 //
 // Goal: an instance's green (inComponentMarkup) needs its component's file text, read
 // asynchronously into the component source cache. The page's component files are read
 // as the page loads (pageComponentFiles, prefetchComponentSources), so the first render
 // after load already has them and equals the settled one. If a read is genuinely still
-// in flight, the chips keep the colour they last settled in, or the one their text decides
+// in flight, the chips keep the color they last settled in, or the one their text decides
 // (chipFirstPaint.test.js), never a neutral grey.
 //
 // Method: the host holds a page with a `<Heading>` instance and its resolved file; the
 // panel's own functions are asked, in the order the panel asks them, for the markup, the
 // pending flag and each chip's classes; a small cascade over the real embedEditor.css
-// (as selectorChipColour.test.js does) names the colour family each chip wins, at rest,
+// (as selectorChipColor.test.js does) names the color family each chip wins, at rest,
 // on hover and active.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -26,7 +26,7 @@ const { ROOT, repoPath } = require('../../helpers/sources.js');
 
 const directory = repoPath('node_modules/.stacki-test');
 fs.mkdirSync(directory, { recursive: true });
-const bundle = path.join(directory, 'chip-first-colour.bundle.js');
+const bundle = path.join(directory, 'chip-first-color.bundle.js');
 esbuild.buildSync({
   stdin: {
     contents: [

@@ -402,13 +402,13 @@ const WORDS = elementNode('words', 'p', [{ id: 'w-text', kind: 'expr', value: '{
   // grey can't lift with the background under it: #666 read 3.1:1 against the
   // panel and 2.1:1 against a selected component row, which is where it looked
   // muddy. White thinned by alpha composites over each of them instead, so what
-  // is checked here is the contrast it ends up with — not the colour it is
+  // is checked here is the contrast it ends up with — not the color it is
   // written as.
   {
     const css = fs.readFileSync(repoPath('src/app/styles.css'), 'utf8');
     const rule = css.slice(css.indexOf('.node-note {'));
     const note = /color:\s*rgba\(([^)]+)\)/.exec(rule.slice(0, rule.indexOf('}')));
-    check('the note is written as a colour with alpha', !!note, rule.slice(0, rule.indexOf('}')));
+    check('the note is written as a color with alpha', !!note, rule.slice(0, rule.indexOf('}')));
     const [red, green, blue, alpha] = (note?.[1] ?? '0,0,0,1').split(',').map((part) => parseFloat(part));
 
     const over = (fg, alpha, bg) => fg.map((channel, i) => channel * alpha + bg[i] * (1 - alpha));

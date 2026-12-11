@@ -131,7 +131,7 @@ export const messages = {
   'styleModel.components.colorPicker.channelTitle': 'Toggle rgb() / hsl()',
   'styleModel.components.colorPicker.eyedropper': 'Eyedropper',
   'styleModel.components.colorPicker.eyedropperTitle': 'Pick a color from the screen',
-  'styleModel.components.colorPicker.hexTitle': 'Write this colour as hex',
+  'styleModel.components.colorPicker.hexTitle': 'Write this color as hex',
   'styleModel.components.colorPicker.title': 'Color picker',
   'styleModel.components.colorSwatch.label': 'Choose color',
   'styleModel.components.inherited.label': 'Inherited {property}',

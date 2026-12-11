@@ -13,8 +13,9 @@ const { repoPath } = require('../../helpers/sources');
 const { installPopupDOM } = require('../../helpers/popupDom');
 const load = require('../../helpers/rendererModule');
 
-const { linkEntriesFromAnswer, linkChoices, entryTitle, LINK_ENTRIES_PER_TEMPLATE_MAX } = load('src/features/props/linkEntries.ts');
-const { routeMatchesTemplate, detectLinkType } = load('src/features/props/linkType.ts');
+const { linkEntriesFromAnswer, linkChoices, entryTitle, templateEntryName, LINK_ENTRIES_PER_TEMPLATE_MAX } = load('src/features/props/linkEntries.ts');
+const { routeMatchesTemplate, isTemplateAddress, detectLinkType } = load('src/features/props/linkType.ts');
+const { ENGLISH_TRANSLATE } = load('shared/properties/i18n/englishTranslator.ts');
 
 const page = (name, route, title) => ({ path: `/site/src/pages/${name}`, name, route, title });
 const HOME = page('index.astro', '/');
@@ -205,4 +206,30 @@ test('the menu searches entries, shows the check, caps rows and writes only on a
     root.unmount();
   });
   dom.window.close();
+});
+
+// Goal: a rest route's index entry (`{ slug: undefined }`, which a host labels with the pattern) reads as a
+// page's name wherever entries are listed. Method: the host's answer exactly as page:dynamicPaths sends it.
+test("a rest route's index entry is named, never shown as the pattern", () => {
+  const pattern = '/[...slug]';
+  const home = { route: '/', label: pattern, props: undefined };
+  const about = { route: '/about', label: 'about', props: undefined };
+  assert.equal(templateEntryName(pattern, home, ENGLISH_TRANSLATE), 'Home');
+  assert.equal(templateEntryName(pattern, about, ENGLISH_TRANSLATE), 'about');
+  assert.equal(templateEntryName(pattern, { ...home, props: { page: { title: 'Welcome' } } }, ENGLISH_TRANSLATE), 'Welcome');
+  assert.equal(templateEntryName('/docs/[...slug]', { route: '/docs', label: '/docs/[...slug]' }, ENGLISH_TRANSLATE), 'Docs');
+  assert.equal(
+    templateEntryName('/[lang]/help-center/[...slug]', { route: '/en/help-center', label: '/[lang]/help-center/[...slug]' }, ENGLISH_TRANSLATE),
+    'Help Center',
+  );
+
+  // The link field lists the index too, and reads its address as a page.
+  assert.deepEqual(linkEntriesFromAnswer(pattern, { entries: [home, about] }).entries, [
+    { route: '/', title: 'Home' },
+    { route: '/about', title: 'about' },
+  ]);
+  assert.ok(isTemplateAddress('/', pattern));
+  assert.ok(isTemplateAddress('/docs', '/docs/[...slug]'));
+  assert.ok(!isTemplateAddress('/', '/docs/[...slug]'));
+  assert.ok(!isTemplateAddress('/posts', '/posts/[slug]'));
 });

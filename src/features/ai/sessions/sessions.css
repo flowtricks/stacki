@@ -178,7 +178,7 @@
   margin-block-start: 7px;
   color: var(--text-dim);
 }
-/* Unread: a dot on the mark's corner, cut out of the row's fill by a ring of the panel colour (a fill, not a border). */
+/* Unread: a dot on the mark's corner, cut out of the row's fill by a ring of the panel color (a fill, not a border). */
 .ai-unread-dot {
   position: absolute;
   inset-block-start: -2px;

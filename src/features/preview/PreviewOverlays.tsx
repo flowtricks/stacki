@@ -57,6 +57,16 @@ type RectsMessage = Extract<PreviewMessage, { readonly kind: 'rects' }>;
 export type RectMap = RectsMessage['rects'];
 export type SpacingMap = RectsMessage['spacing'];
 
+/** A component the selected node draws at the clicked place, picked at run time so no node of the open file names it. */
+export interface RenderedMark {
+  /** The selection it belongs to, as the canvas path: drawn only while that is selected. */
+  readonly hostPath: string;
+  readonly path: string;
+  readonly occurrence: number;
+  readonly label: string;
+  readonly onOpen: () => void;
+}
+
 interface PreviewOverlaysProps {
   readonly rects: RectMap;
   readonly spacing: SpacingMap;
@@ -79,6 +89,7 @@ interface PreviewOverlaysProps {
   /** What a node's outline says about it; `occurrence` names one of its copies, for a node that differs per copy. */
   readonly overlayInfo?: (path: string, occurrence?: number) => OverlayInfo | undefined;
   readonly onOpenComponent?: ((path: string, occurrence: number) => void) | undefined;
+  readonly rendered?: RenderedMark | undefined;
   /** The open file's path prefix ('' for a page): a hover outside it is a deep hover (shared/properties/deepOutline.ts). */
   readonly pathScope?: string | undefined;
 }
@@ -114,6 +125,7 @@ export function PreviewOverlays(props: PreviewOverlaysProps) {
       {!props.focusWhole && <FocusOverlays path={props.focusPath} rects={props.rects} scale={props.scale} />}
       <SpacingOverlays {...props} />
       <NodeOutlines {...props} />
+      <RenderedOutline {...props} />
       <TextMarkOutlines marks={props.textMarks ?? NO_TEXT_MARKS} instances={outlineBoxes(props, highlight)} scale={props.scale} />
     </>
   );
@@ -228,10 +240,14 @@ function NodeOutlines(props: PreviewOverlaysProps) {
         insideSlot: false,
         nodeKind: boxInfo.kind === 'element' && ownsMarkedWords(props.textMarks, outline.path) ? 'component' : boxInfo.kind,
       });
+      // The selection holding a component named below it reads as its parent, and gives up its tag where the two
+      // would print over each other: the named component's says more.
+      const inner = outline.slot === 'sel' ? renderedBox(props) : undefined;
+      const covered = inner !== undefined && tagsCollide(box, inner, props.scale);
       return (
         <div
           key={`${outline.slot}-${index}`}
-          className={`node-outline ${outline.type} ${kind}${info.bound ? ' bound' : ''}${muted ? ` host-content${props.selPath === outline.path ? ' is-selected' : ''}` : ''}${collapse === 'none' ? '' : ` collapsed is-${collapse}`}${ownerClasses(
+          className={`node-outline ${outline.type} ${kind}${inner === undefined || kind !== 'component' ? '' : ' parent'}${info.bound ? ' bound' : ''}${muted ? ` host-content${props.selPath === outline.path ? ' is-selected' : ''}` : ''}${collapse === 'none' ? '' : ` collapsed is-${collapse}`}${ownerClasses(
             props.textMarks,
             {
               ownable: kind === 'component' && !boxInfo.isLayout,
@@ -242,17 +258,21 @@ function NodeOutlines(props: PreviewOverlaysProps) {
           )}`}
           style={boxStyle(box, props.scale)}
         >
-          <span className={`node-outline-tag ${box.y * props.scale < 20 ? 'inside' : ''}`}>
-            {outlineIcon(boxInfo)}
-            {boxInfo.label}
-            {outline.slot === 'sel' && <ComponentEditButton info={boxInfo} path={outline.path} occurrence={all.indexOf(box)} onOpen={props.onOpenComponent} />}
-            {/* A highlight shows the selected chip's component icon, but opens nothing: it is display only. */}
-            {outline.slot === 'highlight' && outline.type === 'sel' && boxInfo.kind === 'component' && (
-              <span className="node-outline-edit" aria-hidden="true">
-                <ComponentEditIcon size={12} />
-              </span>
-            )}
-          </span>
+          {!covered && (
+            <span className={`node-outline-tag ${box.y * props.scale < 20 ? 'inside' : ''}`}>
+              {outlineIcon(boxInfo)}
+              {boxInfo.label}
+              {outline.slot === 'sel' && (
+                <ComponentEditButton info={boxInfo} path={outline.path} occurrence={all.indexOf(box)} onOpen={props.onOpenComponent} />
+              )}
+              {/* A highlight shows the selected chip's component icon, but opens nothing: it is display only. */}
+              {outline.slot === 'highlight' && outline.type === 'sel' && boxInfo.kind === 'component' && (
+                <span className="node-outline-edit" aria-hidden="true">
+                  <ComponentEditIcon size={12} />
+                </span>
+              )}
+            </span>
+          )}
         </div>
       );
     });
@@ -281,7 +301,6 @@ function ComponentEditButton({
   readonly occurrence: number;
   readonly onOpen: PreviewOverlaysProps['onOpenComponent'];
 }) {
-  const translate = useTranslate();
   if (info.kind !== 'component') {
     return undefined;
   }
@@ -294,21 +313,54 @@ function ComponentEditButton({
   if (!onOpen) {
     return undefined;
   }
+  return <EditButton name={info.label} onOpen={() => onOpen(path, occurrence)} />;
+}
+
+function EditButton({ name, onOpen }: { readonly name: string; readonly onOpen: () => void }) {
+  const translate = useTranslate();
   return (
     <button
       type="button"
       className="node-outline-edit"
-      aria-label={translate('preview.overlay.editComponent', { name: info.label })}
+      aria-label={translate('preview.overlay.editComponent', { name })}
       data-tooltip={translate('preview.overlay.editTip')}
       onPointerDown={(event) => event.stopPropagation()}
       onDoubleClick={(event) => event.stopPropagation()}
       onClick={(event) => {
         event.stopPropagation();
-        onOpen(path, occurrence);
+        onOpen();
       }}
     >
       <ComponentEditIcon size={12} />
     </button>
+  );
+}
+
+// The box of the component named inside the selection, while its selection is the one drawn.
+function renderedBox(props: PreviewOverlaysProps): Box | undefined {
+  const rendered = props.rendered;
+  if (rendered === undefined || rendered.hostPath !== props.selPath || props.selPseudo !== undefined) {
+    return undefined;
+  }
+  const all = props.rects[rendered.path];
+  return all?.[rendered.occurrence];
+}
+
+// A component picked at run time, drawn as a selected instance with its own open button. It stays while its holder is
+// selected, so the pointer can travel to the button.
+function RenderedOutline(props: PreviewOverlaysProps) {
+  const box = renderedBox(props);
+  if (box === undefined || props.rendered === undefined) {
+    return undefined;
+  }
+  return (
+    <div className="node-outline sel component rendered" style={boxStyle(box, props.scale)}>
+      <span className={`node-outline-tag ${box.y * props.scale < 20 ? 'inside' : ''}`}>
+        <ElementComponentIcon size={11} />
+        {props.rendered.label}
+        <EditButton name={props.rendered.label} onOpen={props.rendered.onOpen} />
+      </span>
+    </div>
   );
 }
 
@@ -433,7 +485,8 @@ function TextMarkOutlines({ marks, instances, scale }: { readonly marks: TextMar
 // over one of theirs: two tags at one corner print over each other ("text" and "heading" garbled into one chip). The node
 // outline's tag wins, so a hovered text reads exactly as the same text clicked.
 function outlineBoxes(props: PreviewOverlaysProps, highlight: CanvasHighlight | undefined): readonly Box[] {
-  const boxes: Box[] = [];
+  const inner = renderedBox(props);
+  const boxes: Box[] = inner === undefined ? [] : [inner];
   for (const outline of outlineTargets(props, highlight)) {
     if (outline.pseudo !== undefined) {
       continue;

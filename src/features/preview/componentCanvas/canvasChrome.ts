@@ -203,7 +203,7 @@ function arrangementRules(): string {
   ].join('\n');
 }
 
-// The type's colours over a light or a dark canvas, whatever the app's theme: the script says which it drew on.
+// The type's colors over a light or a dark canvas, whatever the app's theme: the script says which it drew on.
 function typeColorRules(on: 'light' | 'dark'): string {
   const colors = TYPE_COLORS[on];
   const within = `html[data-stacki-${on}] > body`;
@@ -564,7 +564,7 @@ export function chromeScript(id: string, theme: 'light' | 'dark' = 'dark'): stri
     var rule = root.hasAttribute('data-stacki-surface') ? '' : '@layer ${CHROME_LAYER} { html[data-stacki-ready] { background: ' + sitePage() + ' !important; } }';
     if (paint.textContent !== rule) paint.textContent = rule;
   }
-  // Captions stay legible on any canvas colour: dark on a light canvas, light on a dark one.
+  // Captions stay legible on any canvas color: dark on a light canvas, light on a dark one.
   function labelColor() {
     var match = /rgba?\\(([^)]+)\\)/.exec(getComputedStyle(root).backgroundColor || '');
     var parts = match ? match[1].split(',').map(parseFloat) : [30, 30, 30, 1];
@@ -771,7 +771,7 @@ export function chromeScript(id: string, theme: 'light' | 'dark' = 'dark'): stri
       tag = null;
       mark();
     }
-    // A colour being dragged in a picker, painted at once on the frames it will change (or the canvas root), before it
+    // A color being dragged in a picker, painted at once on the frames it will change (or the canvas root), before it
     // is saved: the page's own rewrite brings the saved value. Without a value, what was painted is taken back.
     if (data.command === 'paint' && Array.isArray(data.frames)) {
       var color = typeof data.value === 'string' && data.value.length <= 512 && !/[;{}<>]/.test(data.value) ? data.value : undefined;

@@ -484,10 +484,10 @@ export const remeasureStyles = () => {
 
 // What a batch of mutations means for the canvas: nothing, a restyle, or a
 // change to the page's structure. The canvas writes to the page itself —
-// path tags, marker comments it lifts out, the probe a colour is computed
+// path tags, marker comments it lifts out, the probe a color is computed
 // on, the viewport-height variable and its override sheet, its own classes —
 // and each of those writes used to start a whole-page walk, including every
-// colour the style panel asked about. Its own writes are now told apart by
+// color the style panel asked about. Its own writes are now told apart by
 // what they touched, never by timing.
 type MutationKind = 'none' | 'css' | 'page';
 const ownElement = (node: Node): boolean => {

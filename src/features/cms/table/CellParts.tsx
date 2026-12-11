@@ -1,6 +1,6 @@
 // The small pieces a cell's preview is made of, shared by every source so a
 // local list and a CMS's tags read alike: a line of text, chips with a count
-// of the rest, a switch's state, a colour's swatch, a count of entries.
+// of the rest, a switch's state, a color's swatch, a count of entries.
 import type { ReactNode } from 'react';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
 import { TABLE_LIMITS } from './tableLimits';

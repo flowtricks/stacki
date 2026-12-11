@@ -4,7 +4,7 @@
   flex-direction: column;
   max-height: calc(100dvh - 16px);
   border-radius: 10px;
-  /* The surface menus and context menus use: one solid colour for header and body, lighter than the canvas behind. */
+  /* The surface menus and context menus use: one solid color for header and body, lighter than the canvas behind. */
   background: var(--menu-surface, var(--color-bg-surface-raised, #3b3b3b));
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
   overflow: hidden;

@@ -439,6 +439,7 @@ export type WireParserNode =
       readonly kind: 'comment';
       readonly value: string;
       readonly jsx?: boolean;
+      readonly script?: 'block' | 'line';
     } & {
       readonly name?: never;
       readonly children?: never;

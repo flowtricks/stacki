@@ -1,7 +1,7 @@
 // Goal: the floating code window on a whole `.astro` file (opened by a symbol's source, Settings →
 // Folders or an audit) shows the same CSS chips as the page's code panel: the purple variable chip
 // for `var(--space-3)` in the `<style>` block and in a quoted `style` attribute, a swatch in front of a
-// colour, and nothing in the frontmatter or a `<script>`. Reported: the window titled
+// color, and nothing in the frontmatter or a `<script>`. Reported: the window titled
 // `src/components/content/ReviewCloud.astro` said "javascript" and drew its `<style>` block as plain
 // text. The cause was the window's language: every file but a `.css` one opened as JavaScript, and the
 // chips draw only in CSS or markup (codeChipTextOf). The window now opens a file in its own grammar
@@ -239,7 +239,7 @@ function check(output) {
     after.tokens.some((text) => text.includes('text-2')),
     after.tokens.slice(-6),
   );
-  expect('the colour has its swatch', after.swatches >= 1, after.swatches);
+  expect('the color has its swatch', after.swatches >= 1, after.swatches);
   expect(
     'the frontmatter and the script have no chips',
     !after.drawn.includes('var(--front)') && !after.drawn.includes('var(--script)'),

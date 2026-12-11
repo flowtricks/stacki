@@ -3,7 +3,7 @@
 // GitHub release ⌄". The menu drops from under the pair as one control, and
 // holds only the alternatives: the main action is the button itself, so the
 // menu never repeats it. The class names are the welcome screen's
-// (src/app/styles.css), which hold the shared geometry; each place colours it
+// (src/app/styles.css), which hold the shared geometry; each place colors it
 // in its own stylesheet.
 import { useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';

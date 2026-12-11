@@ -48,7 +48,7 @@ export function RichHtmlPreview(props: {
   );
 }
 
-/** The frame's document: the block's HTML on the editor's own text colour and face, with nothing else. */
+/** The frame's document: the block's HTML on the editor's own text color and face, with nothing else. */
 export function previewDocument(html: string): string {
   const style =
     'html{color-scheme:dark}body{margin:0;padding:10px 14px;font:14px/1.5 system-ui,sans-serif;color:#e6e6e6;overflow-wrap:anywhere}body>:first-child{margin-top:0}body>:last-child{margin-bottom:0}img{max-width:100%}';

@@ -13,6 +13,7 @@ import { MEDIA_HTTP_LIMITS, type MediaFetch } from '../content/media/mediaHttp';
 import { mediaService, type MediaService, type UploadFile } from '../content/media/mediaService';
 import { storeFor } from '../content/media/mediaStore';
 import { accountConnectionDraft, discoverMediaAccounts } from '../content/media/mediaAccounts';
+import { videoUploadTicketFor } from '../content/media/bunnyStreamUpload';
 import { translateMain } from '../lib/mainLocale';
 import type { MessageRef } from '../../shared/core/i18n/messageReference';
 import { DescribedError } from '../../shared/properties/describedError';
@@ -31,15 +32,20 @@ export function registerMediaHostingHandlers(
     return canonical;
   };
   const options = { fetch: fetcher, now: () => new Date() };
-  // The service for one saved connection, its keys decrypted for this request only.
-  const service = (projectPath: string, connectionId: string): MediaService => {
+  // One saved connection with its keys, decrypted for this request only.
+  const savedConnection = (projectPath: string, connectionId: string) => {
     const saved = store.connection(root(projectPath), connectionId);
     if (saved === undefined) {
       throw new Error('This media connection was removed. Connect it again in the Assets panel.');
     }
-    if (saved.secret === undefined) {
+    const secret = saved.secret;
+    if (secret === undefined) {
       throw new Error('Stacki could not read this connection’s keys. Connect it again in the Assets panel.');
     }
+    return { connection: saved.connection, secret };
+  };
+  const service = (projectPath: string, connectionId: string): MediaService => {
+    const saved = savedConnection(projectPath, connectionId);
     return mediaService(storeFor(saved.connection, saved.secret, options));
   };
   const { ipcMain } = host;
@@ -79,6 +85,13 @@ export function registerMediaHostingHandlers(
   );
   ipcMain.handle('mediaHosting:delete', (_event, input) =>
     attempt(() => service(input.projectPath, input.connectionId).remove(input.folder, { entry: input.entry, name: input.name })),
+  );
+  // A video field's upload: the video is made and its upload signed here; the renderer sends the file to Bunny itself.
+  ipcMain.handle('mediaHosting:videoUpload', (_event, input) =>
+    attempt(() => {
+      const saved = savedConnection(input.projectPath, input.connectionId);
+      return videoUploadTicketFor(saved.connection, saved.secret, { ...options, title: input.title });
+    }),
   );
   ipcMain.handle('mediaHosting:reorder', (_event, input) => attempt(() => service(input.projectPath, input.connectionId).reorder(input.folder, input.order)));
   // Files dropped from the system: their paths, read here.

@@ -26,7 +26,7 @@ export interface WordChange {
   readonly newRanges: readonly CharRange[];
 }
 
-/** One stretch of a coloured line: its colour, and whether the word comparison marked it. */
+/** One stretch of a colored line: its color, and whether the word comparison marked it. */
 export interface MarkedToken {
   readonly text: string;
   readonly style: CodeTokenStyle | undefined;
@@ -121,7 +121,7 @@ export function wordRangesByRow(rows: readonly DiffRow[]): ReadonlyMap<number, r
   return byRow;
 }
 
-/** A coloured line cut at the edges of `ranges`, so a marked word keeps the colour of its token. */
+/** A colored line cut at the edges of `ranges`, so a marked word keeps the color of its token. */
 export function markTokens(line: CodeLine, ranges: readonly CharRange[]): readonly MarkedToken[] {
   const out: MarkedToken[] = [];
   let offset = 0;

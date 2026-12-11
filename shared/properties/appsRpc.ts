@@ -737,7 +737,7 @@ export interface AppAttributeMatch {
   readonly value: string;
 }
 
-/** A pin's fill, one of the editor's own colours: the accent, green, grey or red. */
+/** A pin's fill, one of the editor's own colors: the accent, green, grey or red. */
 export const APP_PIN_TONES = ['accent', 'success', 'muted', 'danger'] as const;
 export type AppPinTone = (typeof APP_PIN_TONES)[number];
 
@@ -1858,14 +1858,14 @@ export function parseOverlayPost(input: unknown): AppOverlayPost {
   return post;
 }
 
-/** A colour an overlay may use: hex only, so no CSS can ride along with it. */
+/** A color an overlay may use: hex only, so no CSS can ride along with it. */
 export function parseOverlayColor(input: unknown): string | undefined {
   if (input === undefined) {
     return undefined;
   }
   const color = text(input);
   if (!/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(color)) {
-    throw new Error('Overlay colours are hex: #rgb, #rgba, #rrggbb or #rrggbbaa');
+    throw new Error('Overlay colors are hex: #rgb, #rgba, #rrggbb or #rrggbbaa');
   }
   return color;
 }

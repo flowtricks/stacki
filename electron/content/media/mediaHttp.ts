@@ -33,7 +33,7 @@ export class MediaHostError extends DescribedError {
 }
 
 export interface MediaRequest {
-  readonly method: 'GET' | 'PUT' | 'DELETE' | 'HEAD';
+  readonly method: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'HEAD';
   readonly url: string;
   readonly headers: Readonly<Record<string, string>>;
   readonly body?: Uint8Array | undefined;

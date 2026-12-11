@@ -4,7 +4,7 @@
 // it is doing now. It shows only while the run has subagents; once all have finished it folds to one
 // quiet line ("3 agents finished") that opens again on a click. Its head counts each state apart ("2 agents
 // working · 1 done") and says finished only when every agent is done. A state is told by its mark's shape and
-// words, not colour alone: a turning arc and a ticking time at work, a hollow ring while starting, a warning mark
+// words, not color alone: a turning arc and a ticking time at work, a hollow ring while starting, a warning mark
 // when it needs the person, a check when done, a cross when it did not finish, a square when stopped, a dash when
 // the agent's end is not reported. A row takes the person to that
 // subagent's unit in the transcript (SubagentCard.tsx) and opens it. It has no other controls: it
@@ -282,7 +282,7 @@ export function statusLine(agent: Subagent, translate: Translator): string {
   }
 }
 
-/** The status mark: its shape tells the state, so it never rests on colour, and it is announced in words. */
+/** The status mark: its shape tells the state, so it never rests on color, and it is announced in words. */
 export function SubagentDot({ status }: { readonly status: SubagentStatus }) {
   const translate = useTranslate();
   return (

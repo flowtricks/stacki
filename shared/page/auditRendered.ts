@@ -4,7 +4,7 @@
 // files; the head a layout writes holds the page's real title. The renderer
 // reads the rendered HTML into the plain tree below (no DOM crosses into
 // shared/), with each element's source location taken from the dev server's
-// `<!--avb-s:…-->` markers. Colour contrast is Lighthouse CI's color-contrast audit now (docs/lint-audits.md).
+// `<!--avb-s:…-->` markers. Color contrast is Lighthouse CI's color-contrast audit now (docs/lint-audits.md).
 import { assert } from '../core/assert';
 import {
   AUDIT_LIMITS,

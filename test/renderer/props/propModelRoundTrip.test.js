@@ -22,7 +22,7 @@ const { readPropModel } = require('#dist/electron/parse/propModel/readPropModel.
 const { schemaFieldsOf } = require('#dist/shared/properties/propModelSchema.js');
 
 const COMPONENTS = 200;
-const WORDS = ['Card', 'count', 'shown', 'in', 'the', 'badge', 'Hero', 'title', 'Wide', 'layout', 'colour', 'of', 'text'];
+const WORDS = ['Card', 'count', 'shown', 'in', 'the', 'badge', 'Hero', 'title', 'Wide', 'layout', 'color', 'of', 'text'];
 const OPTIONS = ['primary', 'secondary', 'ghost', 'small', 'large', 'left', 'right', 'centre'];
 
 // mulberry32: a 32-bit seeded PRNG, so a failure is reproducible from its seed.

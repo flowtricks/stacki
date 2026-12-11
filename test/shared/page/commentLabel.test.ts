@@ -27,12 +27,12 @@ test('a single-line comment is its own title, with no description', () => {
 });
 
 test('a single-line comment of several sentences takes the first', () => {
-  const result = label('Brand colours. Mixed from one base.');
-  assert.equal(result.title, 'Brand colours');
-  assert.equal(result.description, 'Brand colours. Mixed from one base.');
+  const result = label('Brand colors. Mixed from one base.');
+  assert.equal(result.title, 'Brand colors');
+  assert.equal(result.description, 'Brand colors. Mixed from one base.');
   // A closing full stop alone says nothing more.
-  assert.equal(label('Brand colours.').title, 'Brand colours');
-  assert.equal(label('Brand colours.').description, undefined);
+  assert.equal(label('Brand colors.').title, 'Brand colors');
+  assert.equal(label('Brand colors.').description, undefined);
 });
 
 test('a docblock loses its gutter on every line', () => {
@@ -61,9 +61,9 @@ test('backticks stay in the title as written, and a sentence mark in code does n
 });
 
 test('a line with no sentence end is the title whole', () => {
-  const result = label('Brand colours\n * picked by hand');
-  assert.equal(result.title, 'Brand colours');
-  assert.equal(result.description, 'Brand colours\npicked by hand');
+  const result = label('Brand colors\n * picked by hand');
+  assert.equal(result.title, 'Brand colors');
+  assert.equal(result.description, 'Brand colors\npicked by hand');
 });
 
 test('questions, exclamations and ellipses keep their mark', () => {

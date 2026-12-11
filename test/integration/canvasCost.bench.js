@@ -120,7 +120,7 @@ function operations(window) {
     ['attribute on an unmarked element', (sample) => document.getElementById('other').setAttribute('data-n', sample)],
     ['class on a marked element', (sample) => deep()[sample % 50].classList.toggle('is-open')],
     ['inline style on a marked element', (sample) => (deep()[sample % 50].style.transform = `translateX(${sample}px)`)],
-    ['style-panel probe (compute a colour)', (sample) => post({ type: 'avb:query', id: sample, compute: [`rgb(${sample}, 0, 0)`] })],
+    ['style-panel probe (compute a color)', (sample) => post({ type: 'avb:query', id: sample, compute: [`rgb(${sample}, 0, 0)`] })],
     ['set-vh', (sample) => post({ type: 'avb:set-vh', px: 700 + sample })],
     [
       'hover (pointer moves to a node)',

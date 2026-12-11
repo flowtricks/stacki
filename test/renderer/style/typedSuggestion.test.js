@@ -304,7 +304,7 @@ const check = (what, condition, detail) => {
   ]) {
     const { editor, done } = await mount(value);
     await act(async () => editor.focus());
-    // The text is coloured in runs ('2' and 'rem' are separate nodes), so walk the runs.
+    // The text is colored in runs ('2' and 'rem' are separate nodes), so walk the runs.
     let remaining =
       textNodes(editor)
         .map((node) => node.data)
@@ -322,14 +322,14 @@ const check = (what, condition, detail) => {
     await done();
   }
 
-  // --- The slot decides: after a colour in color-mix() only a percentage variable is offered.
+  // --- The slot decides: after a color in color-mix() only a percentage variable is offered.
   {
     const { editor, done } = await mount('color-mix(in srgb, red 10%, transparent --)');
     await act(async () => editor.focus());
     caretAfterDashes(editor);
     await typed(editor);
     const names = await waitFor({ what: 'the percentage rows', read: pickerNames, until: (list) => list.length > 0 });
-    check('only the percentage variable is offered after a colour', names.join() === 'full', names.join(','));
+    check('only the percentage variable is offered after a color', names.join() === 'full', names.join(','));
     await done();
   }
   {
@@ -337,7 +337,7 @@ const check = (what, condition, detail) => {
     await act(async () => editor.focus());
     caretAfterDashes(editor);
     await typed(editor);
-    check('the colour space slot shows no list and no empty card', await gone());
+    check('the color space slot shows no list and no empty card', await gone());
     await done();
   }
 

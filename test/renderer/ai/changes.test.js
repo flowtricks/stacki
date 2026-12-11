@@ -4,7 +4,7 @@
 // opens a row to the file's diff (fetched once), reaches the existing review flow unchanged (Keep all
 // and Undo all settle one file at a time), and offers "Open file" only when the shell gave it.
 // The diff view draws line numbers, signs, folded context with "Show N lines", marked words, and
-// coloured code.
+// colored code.
 // Method: bundle the real components and the store with esbuild, mount them in jsdom against a fake
 // preload (window.avb.aiDiff answers from a table and records every call), click as a person would.
 const test = require('node:test');
@@ -290,7 +290,7 @@ test('the diff view names the file, counts the change, numbers the lines and sig
     ['added', '2', '+', 'const b = 3;'],
     ['added', '3', '+', 'const c = 4;'],
   ]);
-  assert.ok(container.querySelector('.history-diff-code .code-token'), 'the code is syntax coloured');
+  assert.ok(container.querySelector('.history-diff-code .code-token'), 'the code is syntax colored');
 });
 
 test('the words that changed inside an edited line are marked', async (context) => {

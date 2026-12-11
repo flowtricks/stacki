@@ -79,7 +79,7 @@ export function popupBox(rectangle: Pick<DOMRect, 'top' | 'bottom'>, wanted: num
     maxHeight: wanted > room ? room : undefined,
   };
 }
-/** A row's colour family; absent is the default text colour. */
+/** A row's color family; absent is the default text color. */
 export type DropdownOptionTone = 'collection';
 export interface DropdownOption<T = string> {
   readonly value: T;
@@ -98,7 +98,7 @@ export interface DropdownOption<T = string> {
   readonly title?: string;
   readonly icon?: ReactNode;
   /**
-   * What the menu row draws in place of its `icon` and `label`: a coloured tag (an audit's Error, Warning or Off). The
+   * What the menu row draws in place of its `icon` and `label`: a colored tag (an audit's Error, Warning or Off). The
    * `label` stays the words a search matches and the closed trigger shows beside the `icon`.
    */
   readonly rowView?: ReactNode;

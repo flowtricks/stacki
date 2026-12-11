@@ -8,9 +8,9 @@
 //
 // Method: run under the Electron binary, since only Chromium paints the mask. A harness bundles the real
 // useScreenshotCapture, ScreenshotButton and styles over a fake preload (window.avb.aiRecord) and a page of
-// known flat colours. The window is hidden and offscreen. The probe drives real input (sendInputEvent) for the
+// known flat colors. The window is hidden and offscreen. The probe drives real input (sendInputEvent) for the
 // region drag, the Stop click and Escape, and polls the DOM for every state (bounded, no fixed pauses). Pixels
-// come from capturePage: the region's crop must contain only the page's two colours, the window outside it
+// come from capturePage: the region's crop must contain only the page's two colors, the window outside it
 // must be darker than the page, and the capture bar's own pixels must equal those taken with no scrim up.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -58,7 +58,7 @@ function App() {
 window.mount = () => createRoot(document.getElementById('host')).render(React.createElement(App));
 `;
 
-// The page: flat colours, so any dim is a measurable change. The region is dragged over #block and the page.
+// The page: flat colors, so any dim is a measurable change. The region is dragged over #block and the page.
 const PAGE_CSS =
   'html,body{margin:0;background:#3366cc}#page{position:fixed;inset:0;background:#3366cc}#block{position:absolute;left:260px;top:140px;width:120px;height:80px;background:#e0a030}#composer{position:absolute;left:700px;top:400px}';
 const PAGE_RGB = [0x33, 0x66, 0xcc];
@@ -133,7 +133,7 @@ app.whenReady().then(async () => {
     output.phases.recording = await state();
     output.phases.facts = await host("(() => { const scrim = document.querySelector('.ai-record-scrim'); const bar = document.querySelector('.ai-record-bar'); const stop = document.querySelector('.ai-record-stop'); const stopBox = stop.getBoundingClientRect(); const top = document.elementFromPoint(stopBox.left + stopBox.width / 2, stopBox.top + stopBox.height / 2); const inside = document.elementFromPoint(300, 200); return { scrimPointerEvents: getComputedStyle(scrim).pointerEvents, scrimCursor: getComputedStyle(document.body).cursor, scrimZ: Number(getComputedStyle(scrim).zIndex), barZ: Number(getComputedStyle(bar).zIndex), stopIsTopmost: top === stop, insideIsPage: inside !== null && !scrim.contains(inside) && inside.closest('.ai-region-layer') === null, barOutsideRegion: bar.getBoundingClientRect().top >= ${REGION.toY} || bar.getBoundingClientRect().bottom <= ${REGION.fromY} }; })()");
 
-    // 3. Pixels: the crop of exactly the region (as main takes it) holds only the page's own colours; outside is dimmed; the bar is not.
+    // 3. Pixels: the crop of exactly the region (as main takes it) holds only the page's own colors; outside is dimmed; the bar is not.
     const region = { x: REGION.fromX, y: REGION.fromY, width: REGION.toX - REGION.fromX, height: REGION.toY - REGION.fromY };
     const photo = await crop(region);
     let foreign = 0, foreignSample;

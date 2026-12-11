@@ -158,7 +158,7 @@ const PANEL_ORDER = ['--light-100', '--light-200', '--brand-1', '--brand-1-text'
       JSON.stringify(all.variables.map((variable) => `--${variable.name}`)) === JSON.stringify(PANEL_ORDER),
       all.variables.map((variable) => variable.name).join(' '),
     );
-    check('colours and sizes alike', all.variables.some((variable) => variable.type === 'Color') && all.variables.some((variable) => variable.type === 'Size'));
+    check('colors and sizes alike', all.variables.some((variable) => variable.type === 'Color') && all.variables.some((variable) => variable.type === 'Size'));
     const blocks = all.blocks.get(bundle.panelBlockKey('global.css', ':root'));
     check(
       'the panel’s headed blocks, in order',

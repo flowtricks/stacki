@@ -10,7 +10,7 @@
 //   resting     some of its words are picked, whatever the pointer is on  faint thick outline and a light name tag
 //   body-hover  its words are picked, the pointer is on its own body   the plain solid green hover and its tag
 //
-// An instance that is the selection keeps its selected outline in every state; only the thickness, colour strength and the tag change.
+// An instance that is the selection keeps its selected outline in every state; only the thickness, color strength and the tag change.
 import { assert } from '../../../shared/core/assert';
 import type { TextMarks } from './previewMessages';
 

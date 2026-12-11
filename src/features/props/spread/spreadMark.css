@@ -1,26 +1,104 @@
-/* The spread that fills a prop (SpreadMark.tsx): the fill of a connected value (.expr-chip), cut short at its end. */
+/* A field a spread passes a value to (SpreadMark.tsx): the chip and the control after it are one field, the chip at
+   its start. The control itself is untouched, so it keeps its focus when the chip comes and goes. */
+.props-field:has(> .prop-spread-slot) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+}
+.props-field:has(> .prop-spread-slot) > label {
+  flex: 0 0 100%;
+}
+.prop-spread-slot {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  min-width: 0;
+  max-width: 55%;
+  min-height: 30px;
+  padding-inline: 8px 2px;
+  border-start-start-radius: 6px;
+  border-end-start-radius: 6px;
+  background: var(--bg-input);
+  cursor: text;
+}
+.props-field > .prop-spread-slot ~ * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+/* The control's own corners and edge give way where it meets the chip. */
+.props-field > .prop-spread-slot ~ :not(.shape-more, .typed-value-actions),
+.props-field > .prop-spread-slot ~ .num-field > input {
+  margin-top: 0;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+.props-field > .prop-spread-slot ~ :is(.list-field, .shape-one, .object-field, .object-group) {
+  border: 0;
+  border-start-end-radius: 6px;
+  border-end-end-radius: 6px;
+  background: var(--bg-input);
+}
+/* A control made of parts takes the one fill, so the parts do not stack a second one on it. */
+.props-field > .prop-spread-slot ~ .num-field {
+  align-items: stretch;
+}
+.props-field > .prop-spread-slot ~ .shape-one .shape-add-field:not(:hover) {
+  background: transparent;
+}
+.props-field > .prop-spread-slot ~ .prop-color {
+  background: var(--bg-input);
+  border-start-end-radius: 6px;
+  border-end-end-radius: 6px;
+}
+.props-field > .prop-spread-slot ~ .prop-color > input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+}
+.props-field > .prop-spread-slot ~ .typed-value-actions {
+  flex-basis: 100%;
+}
+/* Rows to show: the chip heads the field, and the rows take its width. */
+.prop-spread-slot.is-stacked {
+  flex-basis: 100%;
+  max-width: none;
+  border-start-end-radius: 6px;
+  border-end-start-radius: 0;
+}
+.props-field > .prop-spread-slot.is-stacked ~ :not(.shape-more, .typed-value-actions) {
+  flex-basis: 100%;
+  border-start-end-radius: 0;
+  border-end-start-radius: 6px;
+}
+/* The value cannot be known, so nothing stands beside the chip as if it were the value: no default, no example. */
+.prop-spread-slot.is-unknown ~ ::placeholder,
+.prop-spread-slot.is-unknown ~ * ::placeholder {
+  color: transparent;
+}
+.prop-spread-slot.is-unknown ~ .dd-trigger .dd-label.dim {
+  visibility: hidden;
+}
+/* The spread as the file writes it, in the fill of a connected value (.expr-chip), cut short at its end. */
 .prop-spread {
   display: inline-block;
-  max-width: 120px;
-  margin-inline-start: 6px;
-  padding: 0 5px;
+  max-width: 130px;
+  min-width: 0;
+  padding: 1px 5px;
   overflow: hidden;
   border-radius: 4px;
   background: rgba(146, 116, 255, 0.28);
   color: #c4afff;
   font-family: var(--mono);
-  font-size: 10.5px;
+  font-size: 11px;
   line-height: 1.5;
   text-overflow: ellipsis;
   white-space: nowrap;
-  vertical-align: middle;
   cursor: help;
 }
-/* It only may pass the value, or the tag's own value beats it: the same mark, quieter. */
-.prop-spread.maybe,
-.prop-spread.overrides {
-  background: rgba(146, 116, 255, 0.13);
-  color: rgba(196, 175, 255, 0.75);
+/* It only may pass the value: the same chip, quieter. */
+.prop-spread.maybe {
+  background: rgba(146, 116, 255, 0.18);
+  color: rgba(196, 175, 255, 0.85);
 }
 /* The wrapper that notices the field being left; it takes no part in layout. */
 .prop-spread-field {

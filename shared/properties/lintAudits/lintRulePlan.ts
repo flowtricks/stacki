@@ -293,7 +293,7 @@ export function chosenSeverity(choices: LintSeverityChoices | undefined, id: str
 /** Plans one operation (not `install`, which writes no config, nor a silence, which writes the source file: lintSilences.ts). */
 export function planRuleOperation(
   model: LintConfigModel,
-  operation: Exclude<LintOperation, { kind: 'install' | 'set-build-gate' | 'silence' | 'unsilence' }>,
+  operation: Exclude<LintOperation, { kind: 'install' | 'set-build-gate' | 'set-name' | 'silence' | 'unsilence' }>,
 ): Result<LintRulePlan, LintError> {
   if (operation.tool !== model.tool) {
     return err({ code: 'unsupported', detail: operation.tool });

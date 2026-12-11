@@ -61,7 +61,7 @@ export default function InstallProgress({ activity }: { readonly activity: Studi
   );
 }
 
-// Only a command is coloured; every other line is plain text. Memoised so the lines already
+// Only a command is colored; every other line is plain text. Memoised so the lines already
 // on screen do not redraw when a new one arrives, which keeps thousands of lines instant.
 // Each row ends in a newline inside the <pre>, so copying the log gives back its lines.
 const OutputLine = memo(function OutputLine({ line }: { readonly line: InstallOutputLine }) {

@@ -600,7 +600,7 @@ test('an unknown kind of call degrades to a generic card; a call with nothing to
     heads.map((head) => head.textContent.includes('Mystery tool') || head.textContent.includes('Another')),
     [true, true],
   );
-  assert.ok(container.querySelector('.ai-status-failed[aria-label="Failed"]'), 'status is announced, not only coloured');
+  assert.ok(container.querySelector('.ai-status-failed[aria-label="Failed"]'), 'status is announced, not only colored');
 });
 
 test('a subagent is one unit holding its own calls as steps; a nested subagent is a step of its work', async () => {

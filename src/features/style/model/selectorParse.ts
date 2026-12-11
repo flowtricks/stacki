@@ -264,7 +264,7 @@ export function selectorDependsOnAncestor(selectorText: string): boolean {
 }
 
 /**
- * What a selector is built from, for the well's colour. `class`: a class, id or
+ * What a selector is built from, for the well's color. `class`: a class, id or
  * attribute in any compound, including inside `:is()`, `:where()`, `:not()` and
  * `:has()`; the chip is blue, because it names this element's identity. `plain`:
  * only tags, `*` and pseudos; the chip is grey, because it describes a project-wide
@@ -273,7 +273,7 @@ export function selectorDependsOnAncestor(selectorText: string): boolean {
 export type SelectorKind = 'class' | 'plain';
 
 /**
- * Past this many characters a selector is not parsed, only scanned: the chip's colour is
+ * Past this many characters a selector is not parsed, only scanned: the chip's color is
  * decided on the first paint, so its cost is bounded and never waits on a long rule.
  */
 export const SELECTOR_KIND_PARSE_MAX = 2048;
@@ -304,7 +304,7 @@ export function selectorKind(text: string): SelectorKind {
 
 // A selector made only from tags, universal selectors, and pseudos describes a
 // project-wide group rather than this element's identity (selectorKind). The well
-// colours these chips grey and reads them before the element's classes (wellOrder).
+// colors these chips grey and reads them before the element's classes (wellOrder).
 export function isGlobalSelector(text: string): boolean {
   return selectorKind(text) === 'plain';
 }

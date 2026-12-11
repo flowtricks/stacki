@@ -143,7 +143,7 @@ export const messages = {
   'cms.panel.newCollection': 'Новая коллекция',
   'cms.panel.title': 'Коллекции CMS',
   'cms.prop.typeAny': 'Введите любое значение',
-  'cms.prop.useColourPicker': 'Используйте палитру цветов',
+  'cms.prop.useColorPicker': 'Используйте палитру цветов',
   'cms.saved': 'Сохранено',
   'cms.settings.back': 'Назад к элементам',
   'cms.settings.backToTypes': 'Назад к типам полей',

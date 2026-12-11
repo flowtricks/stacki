@@ -14,7 +14,7 @@ const NODE_VARIANT_FIELDS: Readonly<Record<string, readonly string[]>> = {
   text: ['value'],
   expr: ['value'],
   'raw-line': ['value'],
-  comment: ['value', 'jsx'],
+  comment: ['value', 'jsx', 'script'],
   raw: ['name', 'inner'],
   map: ['head', 'children', 'headSource', 'body', 'bodyParts', 'bare', 'tail'],
   function: ['parts', 'children'],
@@ -211,6 +211,7 @@ function parseSerializeVariant(record: Record<string, unknown>): void {
     'chunkAggregate',
     'value',
     'jsx',
+    'script',
     'inner',
     'head',
     'headSource',
@@ -269,6 +270,11 @@ function parseSerializeMetadata(record: Record<string, unknown>): void {
   for (const field of ['jsx', 'shorthand', 'tightClose', 'openVoid', 'dynamicTag', 'astroAsset', 'chunkAggregate', 'bare'] as const) {
     if (record[field] !== undefined) {
       parseBoolean(record[field]);
+    }
+  }
+  if (record['script'] !== undefined) {
+    if (record['script'] !== 'block' && record['script'] !== 'line') {
+      throw new Error('SerializeNode: invalid comment script form');
     }
   }
   if (record['attrOrder'] !== undefined) {

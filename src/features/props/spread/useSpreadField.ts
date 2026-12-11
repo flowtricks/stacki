@@ -25,7 +25,8 @@ export interface SpreadFieldState {
   /** The value the control draws. */
   readonly shown: Attr | undefined;
   readonly onChange: ValueChange;
-  /** What an empty control says in place of a default, where a spread supplies the prop. */
+  /** What an empty control says in place of a default, where a spread supplies the prop: the value being typed over,
+   * or nothing, since the chip in the field already names the spread (SpreadMark.tsx). */
   readonly placeholder: string | undefined;
   /** No choice is marked: the spread passes a value that cannot be known. */
   readonly unknown: boolean;
@@ -46,7 +47,10 @@ export function useSpreadField(input: SpreadFieldInput): SpreadFieldState {
   if (spread === undefined || view === undefined || (view.mark === undefined && !spread.underneath)) {
     return { view, shown: written, onChange, placeholder: undefined, unknown: false, keepsDefault: false, leave: () => undefined };
   }
-  const write: ValueChange = (next, immediate) => {
+  const write: ValueChange = (given, immediate) => {
+    // Over a spread, a box emptied of its words takes the tag's value away rather than writing "" over the spread's.
+    const cleared = spread.underneath && given?.type === 'string' && given.value === '';
+    const next = cleared ? undefined : given;
     const decision = spreadWrite(view, { written, next, immediate: immediate === true });
     setEmptied(next === undefined && immediate !== true && spread.underneath);
     switch (decision) {
@@ -64,14 +68,13 @@ export function useSpreadField(input: SpreadFieldInput): SpreadFieldState {
       }
     }
   };
-  const source = view.mark?.source ?? '';
   const supplied = emptied ? spreadText(view) : undefined;
-  const words = view.unknown || emptied ? translate(view.mark?.tone === 'maybe' ? 'props.spread.may' : 'props.spread.from', { source }) : undefined;
+  const blank = view.unknown || emptied ? '' : undefined;
   return {
     view,
     shown: emptied ? undefined : view.shown,
     onChange: write,
-    placeholder: supplied ?? words,
+    placeholder: supplied ?? blank,
     unknown: view.unknown && !emptied,
     keepsDefault: spread.underneath,
     leave: () => setEmptied(false),

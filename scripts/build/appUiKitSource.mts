@@ -92,7 +92,7 @@ export const TOKEN_SOURCES: ReadonlyArray<{ readonly name: string; readonly sour
   { name: 'selection', source: { kind: 'variable', variable: '--selection' } },
   { name: 'selection-text', source: { kind: 'variable', variable: '--selection-text' } },
   // Lines: the 1px divider between a header and its body, or between sections. Stacki draws no
-  // borders on controls; `border` is the same colour under the name CSS authors reach for first.
+  // borders on controls; `border` is the same color under the name CSS authors reach for first.
   { name: 'line', source: { kind: 'variable', variable: '--border' } },
   { name: 'border', source: { kind: 'variable', variable: '--border' } },
   // Radii.
@@ -400,7 +400,7 @@ function scopedSheet(sources: KitSources, css: string): string {
   };
   const variables = [...rootVariables(sources.editor)].map(([name, value]) => `    ${name}: ${value};`);
   const bodyType = rule('body').filter((declaration) => ['font-family', 'color', 'font-size', '-webkit-font-smoothing'].includes(declaration.property));
-  invariant(bodyType.length === 4, 'The editor body sets its type and colour');
+  invariant(bodyType.length === 4, 'The editor body sets its type and color');
   const reset = rule('*').map(({ property, value }) => `    ${property}: ${value};`);
   invariant(reset.length > 0, 'The editor resets every box');
   const indented = css

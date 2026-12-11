@@ -81,6 +81,45 @@ export function layersAtPoint(x: number, y: number): readonly FrameLayer[] {
   return target === null ? [] : layersAt(target);
 }
 
+/** One component drawn under a point: the root of its file's markup that holds it, and which copy on the page. */
+export interface FrameComponentRoot {
+  readonly path: string;
+  readonly occurrence: number;
+}
+
+/**
+ * Every component drawn around `target` inside the node `within`, outermost first: each marked root (a one-segment path
+ * of a component file) that holds it. Unlike the layers, a file may come more than once, as a component that renders
+ * itself does, so each copy holding the target is listed, not only a path's first.
+ */
+export function componentRootsAt(target: Element, within: string): readonly FrameComponentRoot[] {
+  const outer = hitsAt(target).find((hit) => hit.path === within);
+  if (outer === undefined) {
+    return [];
+  }
+  const roots: Hit[] = [];
+  for (const hit of hitsAt(target)) {
+    if (namespaceOf(hit.path) === '' || segmentsOf(hit.path) !== 1) {
+      continue;
+    }
+    const copies = (runsOf(hit.path) ?? []).flatMap((run, occurrence) => {
+      const anchor = run.find((node): node is Element => isElement(node) && node.isConnected && (node === target || node.contains(target)));
+      return anchor === undefined ? [] : [{ path: hit.path, anchor, nodes: run, order: runOrder(run), occurrence }];
+    });
+    roots.push(...(copies.length === 0 ? [hit] : copies).filter((copy) => copy.path !== within && inside(copy, outer)));
+  }
+  roots.sort(outerFirst);
+  return roots.map((root) => ({ path: root.path, occurrence: root.occurrence }));
+}
+
+// By the element each holds the target with, then by which start marker came first.
+function outerFirst(left: Hit, right: Hit): number {
+  if (left.anchor !== right.anchor) {
+    return left.anchor.contains(right.anchor) ? -1 : 1;
+  }
+  return (left.order ?? 0) - (right.order ?? 0);
+}
+
 /** The layers holding `target`, innermost first: see the module comment. */
 export function layersAt(target: Element): readonly FrameLayer[] {
   const hits = hitsAt(target);

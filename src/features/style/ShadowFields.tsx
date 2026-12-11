@@ -273,9 +273,9 @@ export function ShadowLength({
 //
 // A drag in the picker writes to the canvas, not to the model this row reads —
 // the model is rebuilt from the stylesheets, and rebuilding it per pointer move
-// would be absurd. So the row shows the colour it last emitted until the model
+// would be absurd. So the row shows the color it last emitted until the model
 // catches up: otherwise the page moves under the pointer while the swatch and
-// the number sit on the colour the drag started from (see liveColor.ts).
+// the number sit on the color the drag started from (see liveColor.ts).
 export function ShadowColorRow({ color, busy, onChange }: { color: string; busy: boolean; onChange: (color: string, live: boolean) => void }) {
   const translate = useTranslate();
   const [shown, noteLive] = useLiveColor(color);

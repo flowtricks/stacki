@@ -208,7 +208,7 @@ const isPlainObject = (value) => !!value && typeof value === 'object' && !Array.
     const settings = config.collections.find((collection) => collection.name === 'siteSettings');
     const brand = collectionFields(settings.schema).union.members[0];
     const theme = brand.fields.find((field) => field.key === 'themeColor');
-    check('a regex becomes a sentence', /hex colour/.test(hintFor(theme, ENGLISH_TRANSLATE) || ''), hintFor(theme, ENGLISH_TRANSLATE));
+    check('a regex becomes a sentence', /hex color/.test(hintFor(theme, ENGLISH_TRANSLATE) || ''), hintFor(theme, ENGLISH_TRANSLATE));
     const field = describeField({ type: 'string', pattern: '^[a-z0-9-]+$' }, 'slug', {});
     check('and an unknown one still says something', /lowercase/.test(hintFor(field, ENGLISH_TRANSLATE) || ''), hintFor(field, ENGLISH_TRANSLATE));
     const products = config.collections.find((collection) => collection.name === 'products');

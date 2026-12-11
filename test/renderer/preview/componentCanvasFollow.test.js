@@ -869,7 +869,7 @@ test('a group selected sizes the groups at its depth, never the frames inside th
   assert.deepEqual(reset.components[BUTTON].boxes, { 1: { '': { width: 900 } } }, 'Reset gives variant=main All frames’ width');
 });
 
-// The Style panel's colours: at This frame, a value All frames gives is orange (inherited, its tip saying where it is
+// The Style panel's colors: at This frame, a value All frames gives is orange (inherited, its tip saying where it is
 // set); one set at This frame is blue. At All frames, a frame keeping its own makes the label orange with a Reset.
 test('Frame settings labels say set here in blue and set at All frames in orange', async (context) => {
   const { state: opened } = openCanvas();

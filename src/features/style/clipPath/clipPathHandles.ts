@@ -1,5 +1,5 @@
 // Inset radii and sides, the handles a shape is edited by — which one a
-// drag target is, its colour, its label — and comparing shapes, points and
+// drag target is, its color, its label — and comparing shapes, points and
 // radii (ClipPath.tsx).
 
 import type { Translator } from '../../../../shared/properties/i18n/messageRef';

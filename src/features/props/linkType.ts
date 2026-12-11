@@ -65,7 +65,7 @@ export function detectLinkType(text: string, context: LinkTypeContext): LinkType
     return 'asset';
   }
   // After the asset test, so a file path never reads as a page: `/posts/hello` is an entry of `/posts/[slug]`.
-  if (context.routes.some((route) => route.includes('[') && routeMatchesTemplate(text, route))) {
+  if (context.routes.some((route) => route.includes('[') && isTemplateAddress(text, route))) {
     return 'page';
   }
   return 'url';
@@ -111,6 +111,21 @@ export function routeMatchesTemplate(path: string, pattern: string): boolean {
     }
   }
   return have.length === want.length;
+}
+
+/**
+ * Whether `path` is a page the template `pattern` can render. A final `[...name]` may also be empty, which
+ * is the folder's own address: `/` of `/[...slug]`, `/docs` of `/docs/[...slug]`.
+ */
+export function isTemplateAddress(path: string, pattern: string): boolean {
+  if (routeMatchesTemplate(path, pattern)) {
+    return true;
+  }
+  const folder = pattern.replace(/\/\[\.\.\.[^\]/]+\]$/, '');
+  if (folder === pattern) {
+    return false;
+  }
+  return folder === '' ? path === '/' : routeMatchesTemplate(path, folder) || path === folder;
 }
 
 // True when `text` is `#id` and `id` is one of the page's ids.

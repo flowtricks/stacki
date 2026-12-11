@@ -74,6 +74,7 @@ import {
   parseMediaName,
   parseMediaOrder,
 } from '../properties/mediaHosting';
+import { parseVideoTitle } from '../properties/videoUpload';
 import { parseSecretReadIndex, parseSecretsChange, parseSecretsFileName, parseSecretsIgnorableFile, parseSecretsRevision } from '../properties/secrets';
 import { parseMcpChange, parseMcpCodexChange, parseMcpRevision, parseMcpServerName, parseMcpTextInput } from '../properties/mcp';
 import {
@@ -717,6 +718,7 @@ export const IPC_PAYLOADS = {
   'mediaHosting:delete': object({ ...mediaFolder, entry: mediaEntry, name: parseMediaName }),
   'mediaHosting:reorder': object({ ...mediaFolder, order: parseMediaOrder }),
   'mediaHosting:replace': object({ ...mediaFolder, name: parseMediaName }),
+  'mediaHosting:videoUpload': object({ ...project, connectionId: parseMediaConnectionId, title: parseVideoTitle }),
   'git:publish': object({ ...project, repoName: text, isPrivate: boolean }),
   'git:push': object({ ...branch }),
   'git:pull': object({ ...branch }),

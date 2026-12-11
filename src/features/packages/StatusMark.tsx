@@ -1,7 +1,7 @@
 // Small things that explain themselves on a resting pointer, with no (i) mark beside them (owner, 2026-12-02).
 // HoverTip draws the app's own `.rail-tooltip` (as InfoHint does: on the body, or in the open dialog) and adds
 // nothing to the accessibility tree, because what it wraps already carries the words: a StatusMark's words are its
-// accessible name (so a screen reader reads them as part of the row's button, and colour is never the only signal);
+// accessible name (so a screen reader reads them as part of the row's button, and color is never the only signal);
 // a row's purpose is its button's description.
 import { useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';

@@ -148,6 +148,7 @@ export const messages = {
   'shell.refusal.noElement': 'कोई एलिमेंट चुना नहीं गया',
   'shell.refusal.notQueued': 'संपादन कतार में नहीं लगाया जा सका',
   'shell.refusal.plainText': 'सादे टेक्स्ट में क्लास रखने के लिए कोई टैग नहीं है। उस पर राइट-क्लिक करें और पहले इसमें बदलें का उपयोग करें।',
+  'shell.codeWindow.closingTag': 'सहेजने के लिए {tag} हटाएँ। यह ब्लॉक को समय से पहले बंद कर देता है, इसलिए इसे हटाने तक आपके बदलाव सहेजे नहीं जाएँगे।',
   'shell.rejection.anchorAmbiguous': 'फ़ाइल बदल गई और अब कई एलिमेंट उससे मेल खाते हैं जिसे आपने संपादित किया था।',
   'shell.rejection.anchorMoved': 'जिस एलिमेंट को आपने संपादित किया वह अब अपनी जगह पर नहीं है।',
   'shell.rejection.couldntApply': 'Stacki यह संपादन लागू नहीं कर सका। {reason}',

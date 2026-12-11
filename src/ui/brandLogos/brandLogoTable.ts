@@ -4,7 +4,7 @@
 // screen keeps only its own mapping from what it lists to a mark. Brand marks are an owner-approved exception to
 // "Central icons only": a company is named by its own mark, which Central does not have. The marks are simple-icons
 // 16.37.0 (CC0) and three owner-supplied files (Lenis, Microsoft Bing, OpenAI), recorded in resources/brandLogos/NOTICE.md. Every mark sits on the
-// one dark tile and is drawn in the colour src/ui/logoTile.ts picks from its brand colour (brandLogos.test.js checks
+// one dark tile and is drawn in the color src/ui/logoTile.ts picks from its brand color (brandLogos.test.js checks
 // each). Pure: the path data is in brandLogoPaths.ts, so tests and tools read this without a bundler.
 // i18n-ignore-file: brand names, spelled the same in every language.
 
@@ -90,11 +90,11 @@ export interface BrandLogoGradient {
   readonly y1: number;
   readonly x2: number;
   readonly y2: number;
-  /** Six-digit hex colours, start and end; each is drawn in the colour the tile rule picks for it (logoTile.ts). */
+  /** Six-digit hex colors, start and end; each is drawn in the color the tile rule picks for it (logoTile.ts). */
   readonly stops: readonly [string, string];
 }
 
-/** The marks drawn with their gradient rather than one colour: the owner's Bing mark keeps its blue fade. */
+/** The marks drawn with their gradient rather than one color: the owner's Bing mark keeps its blue fade. */
 export const BRAND_LOGO_GRADIENTS: Readonly<Partial<Record<BrandSlug, BrandLogoGradient>>> = {
   bing: { x1: 9438.21, y1: 2509.42, x2: 9012.51, y2: 23085.06, stops: ['26B8F4', '1B48EF'] },
 };

@@ -360,8 +360,57 @@ test('needs wiring: a flat config written as code is untouched until the person 
   assert.equal(read(root, 'eslint.config.mjs'), after);
 });
 
+test('renaming writes only .stacki/audit-names.json, even for a rule set in code; clearing removes it; undo restores', async () => {
+  const configText = read(FLAT_FIXTURE, 'eslint.config.mjs.txt') ?? '';
+  const root = project({ 'package.json': '{}', 'eslint.config.mjs': configText });
+  installEslint(root);
+  const lint = service();
+  const status = await statusOf(lint, root);
+  const file = '.stacki/audit-names.json';
+  const nameOf = (value: typeof status): string | undefined => toolOf(value, 'eslint').audits.find((audit) => audit.ruleId === 'no-console')?.name;
+  assert.equal(nameOf(status), undefined);
+
+  const operation = { kind: 'set-name', tool: 'eslint', ruleId: 'no-console', name: 'No stray logging' } as const;
+  const planned = await lint.plan(root, { revision: status.revision, operation });
+  assert.ok(planned.ok, JSON.stringify(planned));
+  assert.deepEqual(
+    planned.value.changes.map((change) => [change.file, change.created]),
+    [[file, true]],
+  );
+  assert.equal(read(root, file), undefined, 'a plan writes nothing');
+  const applied = await lint.apply(root, { revision: status.revision, operation, plan: planned.value.digest });
+  assert.ok(applied.ok, JSON.stringify(applied));
+  assert.deepEqual(JSON.parse(read(root, file) ?? ''), { version: 1, names: { eslint: { 'no-console': 'No stray logging' } } });
+  assert.equal(read(root, 'eslint.config.mjs'), configText, 'the config is never touched');
+  assert.equal(nameOf(applied.value.status), 'No stray logging');
+  const again = await lint.plan(root, { revision: applied.value.status.revision, operation });
+  assert.ok(!again.ok);
+  assert.equal(again.error.code, 'nothing-to-do');
+
+  const cleared = { kind: 'set-name', tool: 'eslint', ruleId: 'no-console' } as const;
+  const clearing = await lint.plan(root, { revision: applied.value.status.revision, operation: cleared });
+  assert.ok(clearing.ok);
+  const removed = await lint.apply(root, { revision: applied.value.status.revision, operation: cleared, plan: clearing.value.digest });
+  assert.ok(removed.ok, JSON.stringify(removed));
+  assert.equal(read(root, file), undefined, 'no name left, no file');
+  assert.equal(nameOf(removed.value.status), undefined);
+  assert.ok(removed.value.undo !== undefined);
+  const undone = await lint.revert(root, { token: removed.value.undo, direction: 'undo' });
+  assert.ok(undone.ok);
+  assert.equal(nameOf(undone.value.status), 'No stray logging');
+
+  // A file Stacki cannot read renames nothing, and is never written over.
+  fs.writeFileSync(path.join(root, file), '{ "version": 1,\n');
+  const broken = await statusOf(lint, root);
+  assert.equal(nameOf(broken), undefined);
+  const refused = await lint.plan(root, { revision: broken.revision, operation });
+  assert.ok(!refused.ok);
+  assert.deepEqual(refused.error, { code: 'unreadable', detail: file });
+  assert.equal(read(root, file), '{ "version": 1,\n');
+});
+
 test('JSON, YAML and package.json configs are edited in place: only the rule entry changes; undo restores the bytes', async () => {
-  const yaml = '# House style.\ndefaultSeverity: warning\nrules:\n  color-named: never # brand colours only\n  selector-max-id: 0\n';
+  const yaml = '# House style.\ndefaultSeverity: warning\nrules:\n  color-named: never # brand colors only\n  selector-max-id: 0\n';
   const cases: readonly (readonly [string, string, string])[] = [
     ['.stylelintrc.json', '{\n  "defaultSeverity": "warning",\n  "rules": {\n    "color-named": "never",\n    "selector-max-id": 0\n  }\n}\n', 'json'],
     ['.stylelintrc.yaml', yaml, 'yaml'],
@@ -389,7 +438,7 @@ test('JSON, YAML and package.json configs are edited in place: only the rule ent
     assert.equal(written?.source.kind, 'data', kind);
     if (kind === 'yaml') {
       assert.match(after, /^# House style\.\n/);
-      assert.match(after, /color-named: never # brand colours only/);
+      assert.match(after, /color-named: never # brand colors only/);
     }
     assert.ok(applied.value.undo !== undefined);
     const undone = await lint.revert(root, { token: applied.value.undo, direction: 'undo' });

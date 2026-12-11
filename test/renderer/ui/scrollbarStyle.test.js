@@ -90,7 +90,7 @@ for (const file of scanned) {
 }
 
 const read = (file) => fs.readFileSync(repoPath(file), 'utf8');
-check('the app’s stylesheet gives Firefox the same colours', new RegExp(FALLBACK.source).test(read('src/app/styles.css')));
+check('the app’s stylesheet gives Firefox the same colors', new RegExp(FALLBACK.source).test(read('src/app/styles.css')));
 check('the recovery page, which loads no stylesheet, styles its own bar', read('electron/app/recoveryPage.ts').includes('::-webkit-scrollbar-thumb'));
 check('the apps’ UI kit styles the bars of its popups', read('src/features/apps/uiKit/kitHost.css').includes('.stacki-ui ::-webkit-scrollbar-thumb'));
 

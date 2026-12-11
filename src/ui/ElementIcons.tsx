@@ -412,7 +412,7 @@ export function elementIcon(tag: unknown, size = 12, className?: string) {
 // docs/central-icons.md), language and tool marks included, with one exception the owner asked for: an .astro file
 // wears Astro's own mark, the app's `AstroIcon` (the supplied brand paths in src/ui/iconPaths.ts). Nothing new is
 // drawn. A type Central has no mark for (CSS, Sass, Less, HTML, YAML, TOML, XML) keeps the plain code icon with no
-// colour of its own, so it never passes for a mark it is not.
+// color of its own, so it never passes for a mark it is not.
 
 const FILE_GLYPHS = {
   bun: /* @__PURE__ */ centralIcon(centralBun),
@@ -448,12 +448,12 @@ const FILE_GLYPHS = {
 } as const;
 
 export type FileGlyph = keyof typeof FILE_GLYPHS | 'astro';
-/** The colour a type wears, a theme token each (styles.css, `data-file-hue`). */
+/** The color a type wears, a theme token each (styles.css, `data-file-hue`). */
 export type FileHue = 'astro' | 'blue' | 'cyan' | 'green' | 'grey' | 'orange' | 'purple' | 'red' | 'yellow';
 
 export interface FileLook {
   readonly glyph: FileGlyph;
-  /** Absent: the icon takes the colour of the row it is in. */
+  /** Absent: the icon takes the color of the row it is in. */
   readonly hue: FileHue | undefined;
 }
 
@@ -536,7 +536,7 @@ function matchingRule(rules: readonly FileRule[], name: string): FileLook | unde
 /** Astro's mark runs to the edges of its drawing, so it is drawn at this share of the box to look the others' size. */
 const ASTRO_BOX_SHARE = 0.75;
 
-/** A file's icon in a square box of the Central size at or above `size`, in its type's colour. */
+/** A file's icon in a square box of the Central size at or above `size`, in its type's color. */
 export function FileTypeIcon(props: { readonly name: string; readonly size?: number; readonly className?: string | undefined }) {
   const box = centralIconSize(props.size ?? 14);
   const look = fileLookOf(props.name);
@@ -554,7 +554,7 @@ export function FileTypeIcon(props: { readonly name: string; readonly size?: num
 }
 
 /**
- * A content collection's mark: Astro's logo in the colour an `.astro` file wears, so a collection reads the same in the CMS
+ * A content collection's mark: Astro's logo in the color an `.astro` file wears, so a collection reads the same in the CMS
  * list, its header, the connect dialog and the data pickers. It reuses the file-type drawing; nothing new is drawn.
  */
 export function ContentCollectionIcon(props: { readonly size?: number; readonly className?: string | undefined }) {

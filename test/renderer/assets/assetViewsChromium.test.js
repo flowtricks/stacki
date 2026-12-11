@@ -37,12 +37,12 @@ const HERO_SIZE_BYTES = 7680;
 // The fixture: files in src/assets/images (where the panel opens), one subfolder holding three files,
 // modified times all distinct so Newest first has one answer, and names chosen so A to Z differs from it.
 function fixture(directory, count) {
-  const pictures = ['#e5484d', '#30a46c', '#0090ff', '#f76b15', '#8e4ec6', '#ffc53d'].map((colour, index) => {
+  const pictures = ['#e5484d', '#30a46c', '#0090ff', '#f76b15', '#8e4ec6', '#ffc53d'].map((color, index) => {
     const file = path.join(directory, `picture-${index}.svg`);
     const wide = index % 2 === 0;
     fs.writeFileSync(
       file,
-      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${wide ? 160 : 90} ${wide ? 90 : 160}"><rect width="100%" height="100%" fill="${colour}"/><circle cx="50%" cy="50%" r="20" fill="#fff" fill-opacity="0.6"/></svg>`,
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${wide ? 160 : 90} ${wide ? 90 : 160}"><rect width="100%" height="100%" fill="${color}"/><circle cx="50%" cy="50%" r="20" fill="#fff" fill-opacity="0.6"/></svg>`,
     );
     return file;
   });

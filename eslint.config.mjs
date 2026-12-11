@@ -301,7 +301,7 @@ const SOURCE_LAYERS = {
       'features/props/PropField',
       'features/props/PropTip',
       'features/props/propValuePolicy',
-      // A colour value is chosen with the style panel's swatch and picker.
+      // A color value is chosen with the style panel's swatch and picker.
       'features/style/components/ColorSwatch',
     ],
     // The history panel draws commits with git's file and branch widgets.

@@ -9,14 +9,7 @@
 import { assert } from '../../../../../shared/core/assert';
 import { BOUNDARY_LIMITS } from '../../../../../shared/core/boundary';
 import { err, ok } from '../../../../../shared/core/result';
-import {
-  isLocked,
-  REMOTE_SCHEMA_LIMITS,
-  remoteObject,
-  type RemoteSchemaField,
-  type RemoteType,
-  type RemoteValue,
-} from '../../../../../shared/properties/cmsRemoteSchema';
+import { isLocked, remoteObject, type RemoteSchemaField, type RemoteType, type RemoteValue } from '../../../../../shared/properties/cmsRemoteSchema';
 import type { Translator } from '../../../../../shared/properties/i18n/messageRef';
 import { containsHTML } from '../../../../ui/htmlFieldModel';
 import { problemsOf, requiredMessage, saveRefused } from '../../remoteValidation';
@@ -217,22 +210,26 @@ export function remoteValueOf(value: unknown): RemoteValue | undefined {
   if (value === undefined) {
     return undefined;
   }
-  assert(isRemoteValue(value, 0), 'remoteValueOf: editors and parsers make CMS values');
+  assert(isRemoteValue(value), 'remoteValueOf: editors and parsers make CMS values');
   return value;
 }
 
-function isRemoteValue(value: unknown, depth: number): value is RemoteValue {
-  assert(depth <= REMOTE_SCHEMA_LIMITS.valueDepthMax, 'isRemoteValue: values are bounded in depth');
-  if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
-    return true;
+function isRemoteValue(value: unknown): value is RemoteValue {
+  const pending: unknown[] = [value];
+  // A value is a finite tree, so each of its nodes is checked once.
+  while (pending.length > 0) {
+    const next = pending.pop();
+    if (typeof next === 'string' || typeof next === 'number' || typeof next === 'boolean') {
+      continue;
+    }
+    if (typeof next !== 'object' || next === null) {
+      return false;
+    }
+    for (const child of Object.values(next)) {
+      pending.push(child);
+    }
   }
-  if (Array.isArray(value)) {
-    return value.every((entry: unknown) => isRemoteValue(entry, depth + 1));
-  }
-  if (typeof value === 'object' && value !== null) {
-    return Object.values(value).every((entry: unknown) => isRemoteValue(entry, depth + 1));
-  }
-  return false;
+  return true;
 }
 
 /** Two items may not share it: a slug, or a field whose schema says unique. */

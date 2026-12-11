@@ -143,7 +143,7 @@ export const messages = {
   'cms.panel.newCollection': 'Neue Collection',
   'cms.panel.title': 'CMS-Collections',
   'cms.prop.typeAny': 'Beliebigen Wert eingeben',
-  'cms.prop.useColourPicker': 'Farbwähler verwenden',
+  'cms.prop.useColorPicker': 'Farbwähler verwenden',
   'cms.saved': 'Gespeichert',
   'cms.settings.back': 'Zurück zu den Einträgen',
   'cms.settings.backToTypes': 'Zurück zu den Feldtypen',

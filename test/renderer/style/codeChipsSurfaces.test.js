@@ -8,7 +8,7 @@
 // Style panel opens, filtered for the declaration's property, and a pick replaces that reference and
 // nothing else. A custom property's value, a reference with a fallback and one inside calc() are
 // pressed as well, and a copy across chips is the text as written.
-// Method: the real components are bundled with a three-variable project (two sizes and a colour, so the
+// Method: the real components are bundled with a three-variable project (two sizes and a color, so the
 // property filter shows) and mounted in jsdom through React. A press is the browser's own sequence on
 // the chip's element (mousedown, mouseup, click); the chooser's rows are read from the document and a
 // row is clicked as a person clicks it.
@@ -226,7 +226,7 @@ for (const [name, surfaceOf, wrap] of SURFACES) {
     // It opened above the window once, out of sight: its anchor sat straight on <body>, the page was the row.
     assert.equal(picker.style.top, `${CHIP_BOX.bottom + 4}px`, 'the chooser drops just under the pressed chip');
     assert.equal(picker.style.visibility, 'visible');
-    assert.deepEqual(pickerNames(), ['accent', 'brand'], 'sizes fit padding; the colour does not');
+    assert.deepEqual(pickerNames(), ['accent', 'brand'], 'sizes fit padding; the color does not');
     const brand = [...document.querySelectorAll('.embed-editor_varpicker-item')].find((row) => row.textContent.includes('brand'));
     await press(brand);
     await pickerClosed();
@@ -235,7 +235,7 @@ for (const [name, surfaceOf, wrap] of SURFACES) {
     assert.ok(changes.length > 0, 'the pick reaches the owner like an edit');
     await press(chipFor('var(--ink)'));
     await pickerOpen();
-    assert.deepEqual(pickerNames(), ['ink'], 'a colour property is offered colours');
+    assert.deepEqual(pickerNames(), ['ink'], 'a color property is offered colors');
     await escape();
     await done();
   });

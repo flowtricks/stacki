@@ -1,7 +1,7 @@
 // The path data of the vendored brand marks, copied byte for byte from resources/brandLogos/<slug>.svg (simple-icons
 // 16.37.0, CC0, and three owner-supplied files; NOTICE.md there says how), because the renderer imports only from src/ and
 // shared/ and the source tree holds code only. brandLogos.test.js checks every path against its file. BrandLogo draws a
-// mark as an <img> whose address is a data URL built from this path and the colour logoTile.ts picks for the dark tile:
+// mark as an <img> whose address is a data URL built from this path and the color logoTile.ts picks for the dark tile:
 // never injected as markup, never fetched.
 // i18n-ignore-file: path data, not words.
 import type { BrandSlug } from './brandLogoTable';

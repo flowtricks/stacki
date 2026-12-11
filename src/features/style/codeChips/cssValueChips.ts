@@ -10,7 +10,7 @@ export { markupCssRegions, styleBlocks, STYLE_ATTRIBUTES_MAX, STYLE_BLOCKS_MAX }
 
 // Where CSS code holds a value the Style panel has a control for, so a code editor can draw a chip
 // there (codeChipsExtension.ts): each `var(--…)` reference, each easing, each clip-path, each box- or
-// text-shadow layer, each gradient the gradient editor can show, each colour, each keyword the panel
+// text-shadow layer, each gradient the gradient editor can show, each color, each keyword the panel
 // offers as buttons or a list (display, position, text-align… keywordOptions.tsx), and, in front of a
 // layered property (transition, transform, filters, shadows, background images), one chip for its
 // whole list.
@@ -62,7 +62,7 @@ export type CssValueChip =
   | (CssChipRange & {
       readonly kind: 'color';
       readonly value: string;
-      /** The custom property whose whole value this colour is, for its swatch (`:root`'s colour); else undefined. */
+      /** The custom property whose whole value this color is, for its swatch (`:root`'s color); else undefined. */
       readonly variable: string | undefined;
     })
   | (CssChipRange & { readonly kind: 'keyword'; readonly value: string; readonly property: KeywordPropertyName })
@@ -102,7 +102,7 @@ const CLIP_PATH_PROPERTIES = new Set(['clip-path']);
 // `background-image` is layered (its create chip opens the layer list); the shorthand is offered a gradient.
 const GRADIENT_CREATE_PROPERTIES = new Set(['background']);
 const LAYERED: ReadonlySet<string> = new Set(LAYERED_PROPERTIES);
-// Properties whose whole value is one colour: an empty one gets a colour create chip.
+// Properties whose whole value is one color: an empty one gets a color create chip.
 const COLOR_PROPERTIES = new Set([
   'color',
   'background-color',
@@ -130,8 +130,8 @@ const COLOR_PROPERTIES = new Set([
   'flood-color',
   'lighting-color',
 ]);
-// Shorthands that hold a colour among other words: their colours get chips, but an empty one is not
-// offered a colour, because a colour alone is rarely what the shorthand is for.
+// Shorthands that hold a color among other words: their colors get chips, but an empty one is not
+// offered a color, because a color alone is rarely what the shorthand is for.
 const COLOR_SHORTHANDS = new Set([
   'background',
   'border',
@@ -158,7 +158,7 @@ const HEX_COLOR = /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 const COLOR_FUNCTION = /^(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/i;
 // A word being typed that is not a value yet: letters, digits, `#` and dashes, nothing else.
 const UNFINISHED_WORD = /^#?[a-z0-9-]+$/i;
-// Words that are finished values in a colour property even though no picker can start from them.
+// Words that are finished values in a color property even though no picker can start from them.
 const COLOR_KEYWORDS = new Set(['currentcolor', 'none', 'auto', ...WIDE_KEYWORDS]);
 
 /** Every chip in `text` read as `kind`, in document order, none overlapping another's start. */
@@ -434,7 +434,7 @@ function declarationChips(text: string, declaration: CssDeclaration, chips: CssV
   }
 }
 
-// A custom property's value has the chips its whole value is: a variable, an easing, a colour, and
+// A custom property's value has the chips its whole value is: a variable, an easing, a color, and
 // the gradients in it.
 function customPropertyChips(text: string, declaration: CssDeclaration, chips: CssValueChip[]): void {
   const { value } = declaration;
@@ -498,14 +498,14 @@ function unfinishedWord(value: string): boolean {
   return UNFINISHED_WORD.test(value);
 }
 
-/** Whether `token` is a colour written out: a hex, a colour function or a named colour. */
+/** Whether `token` is a color written out: a hex, a color function or a named color. */
 export function isColorLiteral(token: string): boolean {
   const trimmed = token.trim();
   if (HEX_COLOR.test(trimmed)) {
     return true;
   }
   if (COLOR_FUNCTION.test(trimmed)) {
-    // A channel held in a variable is a colour only once the variable is read; the variable's own
+    // A channel held in a variable is a color only once the variable is read; the variable's own
     // chip is what edits it.
     return trimmed.endsWith(')') && !/var\(/i.test(trimmed);
   }
@@ -619,7 +619,7 @@ export function valueWords(text: string, range: CssChipRange): Array<CssChipRang
       continue;
     }
     if (character === '"' || character === "'") {
-      // A string is a word of its own that is never a colour; it is skipped whole.
+      // A string is a word of its own that is never a color; it is skipped whole.
       end(index);
       index = quoteEnd(text, index, range.to);
       continue;

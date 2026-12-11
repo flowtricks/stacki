@@ -47,11 +47,15 @@ export const messages = {
   'cmsBackend.media.missingInFolder': '{name} ya no está en esta carpeta. Actualiza e inténtalo de nuevo.',
   'cmsBackend.media.nameExists': 'Ya existe algo con ese nombre.',
   'cmsBackend.media.nestedTooDeep': 'Esta carpeta está demasiado anidada para cambiarla aquí.',
+  'cmsBackend.media.notVideoLibrary': '{label} no es una biblioteca de Bunny Stream, así que no admite subir vídeos.',
   'cmsBackend.media.status.limited': 'El host está limitando las solicitudes. Inténtalo de nuevo en un momento.{detail}',
   'cmsBackend.media.status.notFound': 'El host no tiene ese bucket, zona o archivo.{detail}',
   'cmsBackend.media.status.refused': 'El host rechazó la solicitud ({status}).{detail}',
   'cmsBackend.media.status.refusedKeys': 'El host rechazó las claves. Revísalas y que puedan leer y escribir en este bucket.{detail}', // review
   'cmsBackend.media.status.server': 'El host tuvo un problema ({status}). Inténtalo de nuevo en un momento.{detail}',
+  'cmsBackend.media.streamUnreadable': 'Bunny Stream envió una respuesta ilegible.',
+  'cmsBackend.media.streamUnsupported':
+    'Una biblioteca de Bunny Stream guarda sus vídeos por ID: las carpetas, los cambios de nombre y el orden se gestionan en el panel de Bunny.',
   'cmsBackend.media.tooManyFiles': 'Esta carpeta tiene más de {count} archivos; cámbiala en el panel del propio host.',
   'cmsBackend.media.tooManyFilesBunny': 'Esta carpeta tiene más de {count} archivos; cámbiala en el panel de Bunny.',
   'cmsBackend.media.unreachable': 'No se pudo conectar con {host}: {reason}',

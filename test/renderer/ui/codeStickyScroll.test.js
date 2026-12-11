@@ -1,5 +1,5 @@
 // Goal: a CodeEditor that asks for sticky headers draws pinned lines with their numbers
-// and colours, a click scrolls to the line without touching the caret or focus, and
+// and colors, a click scrolls to the line without touching the caret or focus, and
 // the caret keeps clear of the stack. Sticky headers are opt-in: the Code panel, the
 // Style panel's CSS Code box and any editor that does not ask have no stack, and a code window asks only for CSS and scripts.
 // Method: the real CodeEditor is bundled and mounted in jsdom, which has no layout,
@@ -99,7 +99,7 @@ const STYLE = lines(
     await scrollTo(view, 30);
     assert.deepEqual(rowNumbers(), ['1', '2', '3'], 'pinned lines carry the gutter numbers of the dedented view');
     assert.deepEqual(rowTexts(), ['.hero_wrap {', '\t.container {', '\t\t& > :first-child {'], 'and the indentation of the lines they copy');
-    assert.ok(rows()[0].querySelector('.cm-sticky-code span[class]'), 'a pinned line keeps its syntax colours');
+    assert.ok(rows()[0].querySelector('.cm-sticky-code span[class]'), 'a pinned line keeps its syntax colors');
     const [firstRow, secondRow] = rows();
     assert.ok(Number(firstRow.style.zIndex) > Number(secondRow.style.zIndex), 'an outer line covers an inner one as it leaves');
     assert.equal(document.querySelector('.cm-scroller').firstElementChild.className, 'cm-sticky-scroll', 'the stack rides inside the scroller');
@@ -142,7 +142,7 @@ const STYLE = lines(
     assert.deepEqual(rowNumbers(), ['2']);
     assert.deepEqual(rowTexts(), ['function long(first, second,) {'], 'the whole opening shows on one row');
     assert.equal(document.querySelector('.cm-sticky-tail').textContent, '{', 'what opens the block sits apart, so truncation keeps it');
-    assert.ok(document.querySelector('.cm-sticky-head span[class]'), 'a joined header keeps its syntax colours');
+    assert.ok(document.querySelector('.cm-sticky-head span[class]'), 'a joined header keeps its syntax colors');
     rows()[0].dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
     assert.equal(list.scrollDOM.scrollTop, list.lineBlockAt(list.state.doc.line(2).from).top + list.documentPadding.top, 'a click goes to its first line');
 
@@ -216,7 +216,7 @@ const STYLE = lines(
     dom.window.close();
   }
   assert.ok(!document.querySelector('.cm-sticky-scroll'), 'unmounting takes the stack with it');
-  console.log('code-sticky-scroll: passed [rows, colours, margin, click-to-jump, edits, opt-in, Code panel]');
+  console.log('code-sticky-scroll: passed [rows, colors, margin, click-to-jump, edits, opt-in, Code panel]');
 })().catch((error) => {
   console.error(error);
   process.exitCode = 1;

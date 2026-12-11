@@ -345,7 +345,7 @@ function SelectorTip({ tip, onClose }: { readonly tip: HoverTip | undefined; rea
       open
       dismissible={false}
       onClose={onClose}
-      // The row's state too, so the names it tints match the row's colour (a locked one is blue).
+      // The row's state too, so the names it tints match the row's color (a locked one is blue).
       className={`popup-tooltip selectors-tip is-${entry.verdict.kind}`}
       style={{ position: 'fixed', left: tip.left, top: tip.top }}
     >

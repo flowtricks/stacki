@@ -76,8 +76,8 @@ Vendored, not a dependency: 54 files in the one set, under 128 KB, against a pac
 screen keeps only its mapping, an explicit table in `src/features/packages/packageLogoTable.ts` (exact names, then a
 few scopes such as `@astrojs/*` and `@tailwindcss/*`); `@fontsource/*` gets Central's font icon and everything else
 Central's box, in the same tile, so rows align. Every mark sits on the one dark tile, never a white one: one rule,
-`src/ui/logoTile.ts` (`logoFillOf`), draws it in its brand colour when that reads at 3:1 or better, lightens a
-darker brand colour just enough (ESLint stays purple), and draws a black or grey mark (Vercel, Bun) in a light
+`src/ui/logoTile.ts` (`logoFillOf`), draws it in its brand color when that reads at 3:1 or better, lightens a
+darker brand color just enough (ESLint stays purple), and draws a black or grey mark (Vercel, Bun) in a light
 neutral. Lenis's mark was supplied by the owner (its own 38 x 38 box, noted in NOTICE.md) and follows the same rule.
 Brand marks belong to their owners and only identify the package.
 

@@ -101,6 +101,7 @@ export const messages = {
   'cmsRemote.fieldType.richText': 'Teks kaya',
   'cmsRemote.fieldType.slug': 'Slug', // same
   'cmsRemote.fieldType.switch': 'Sakelar',
+  'cmsRemote.fieldType.video': 'Video', // same
   'cmsRemote.fieldType.videoLink': 'Tautan video',
   'cmsRemote.group.fields': 'Kolom',
   'cmsRemote.item.backToList': 'Kembali ke daftar',
@@ -187,6 +188,14 @@ export const messages = {
   'cmsRemote.validation.unique': 'Item harus unik',
   'cmsRemote.value.latitude': 'Lintang',
   'cmsRemote.value.longitude': 'Bujur',
+  'cmsRemote.video.connectFirst': 'Hubungkan pustaka Bunny Stream di panel Assets untuk mengunggah video di sini.',
+  'cmsRemote.video.encoding': 'Terunggah. Bunny sedang mengodekan video; video dapat diputar setelah selesai.',
+  'cmsRemote.video.failed': 'Video tidak dapat diunggah.',
+  'cmsRemote.video.library': 'Pustaka video',
+  'cmsRemote.video.link': 'Tautan video',
+  'cmsRemote.video.linkPlaceholder': 'Atau tempel tautan video',
+  'cmsRemote.video.starting': 'Memulai…',
+  'cmsRemote.video.upload': 'Unggah video',
   'cmsRemote.view.chooseEvery': 'Pilih setiap item',
   'cmsRemote.view.clearSearch': 'Hapus pencarian',
   'cmsRemote.view.columnName': 'Nama',

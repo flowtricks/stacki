@@ -140,8 +140,8 @@ test('pointer-events auto, or any other value that reaches the pointer, keeps th
   }
 });
 
-// The colour of words' outlines by owner is pinned in outlineOwnership.test.js; here only that a nested component's root and a
-// slot child keep their colours through the same producer.
+// The color of words' outlines by owner is pinned in outlineOwnership.test.js; here only that a nested component's root and a
+// slot child keep their colors through the same producer.
 function textMarkClasses(picked) {
   const markup = renderToStaticMarkup(
     React.createElement(PreviewOverlays, {

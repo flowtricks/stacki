@@ -639,18 +639,18 @@ export function CodeControl({ state }: { readonly state: PropControlState }) {
     </div>
   );
 }
-// A colour held as text: a swatch that opens the system colour picker, and the
+// A color held as text: a swatch that opens the system color picker, and the
 // text beside it, typed freely. The style panel's own picker sits in another
 // feature this one may not import (eslint.config.mjs featureEdges), so the
 // swatch is the platform's. Unset, both show the component's default, dimmed,
-// and nothing is written until a colour is picked or typed.
+// and nothing is written until a color is picked or typed.
 export function ColorControl({ state }: { readonly state: PropControlState }) {
   const translate = useTranslate();
   const { field, value, onChange, name, placeholderFor, label } = state;
   const text = attrText(value) ?? '';
   const fallback = placeholderFor(field);
   const shown = text === '' ? fallback : text;
-  // A variable names a colour of the page, not of this panel: painting it here
+  // A variable names a color of the page, not of this panel: painting it here
   // would paint Stacki's own token, so the swatch shows it as unknown.
   const paint = isColorText(shown) && !shown.trim().startsWith('var(') ? shown.trim() : undefined;
   const committed = useColorCommit((color) => onChange({ type: 'string', value: color }, true));
@@ -681,9 +681,9 @@ export function ColorControl({ state }: { readonly state: PropControlState }) {
   );
 }
 
-// The colour the platform's picker settles on: its input's `change`, which React does not tell apart from each colour
+// The color the platform's picker settles on: its input's `change`, which React does not tell apart from each color
 // the picker passes through (`input`). Sent as an immediate write, so a host that holds a drag's stream (the component
-// canvas) saves it then; a page has already written the same colour with the stream.
+// canvas) saves it then; a page has already written the same color with the stream.
 function useColorCommit(commit: (color: string) => void): React.RefObject<HTMLInputElement> {
   const input = useRef<HTMLInputElement>(null);
   const latest = useRef(commit);
@@ -749,7 +749,7 @@ export function TextControl({ state }: { readonly state: PropControlState }) {
     );
   }
   // A value that is code in its own right (`sizes`, `srcset`, a handler) is a
-  // line of code, coloured as such, whatever its length.
+  // line of code, colored as such, whatever its length.
   const language = attributeLanguage(name);
   if (language !== undefined) {
     return (

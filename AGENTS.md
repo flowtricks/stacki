@@ -668,6 +668,14 @@ ESLint, production builds, contract tests, and the complete regression suite.
 - [ ] New dependencies carry a written justification
 - [ ] `npm run check:changed` passes (`tsc`, ESLint, Prettier, policy scan)
 
+## Never copy the whole checkout
+
+For an isolated copy run `node scripts/agent/scratchCopy.mts <new-folder-outside-the-repo>`: it takes
+only what git sees. Never `cp -R`, `rsync`, `ditto` or `tar` the repository root, `.claude` or
+`.claude/worktrees`, and never tell a subagent to "copy the checkout". Why: the worktrees hold
+millions of files, and one such copy into temp hung the Mac for hours at boot. The agent hooks refuse
+it (`scripts/agent/copyGuard.mts`).
+
 ## Code display
 
 Anywhere the UI shows code, it is syntax highlighted: read-only through `CodeBlock` or

@@ -28,7 +28,8 @@ export function snapshotOf(input: SnapshotInput): BootSnapshot | undefined {
     version: BOOT_SNAPSHOT_VERSION,
     projectPath: input.project.path,
     scan: input.scan,
-    ...(input.pageName === undefined ? {} : { pageName: input.pageName }),
+    // This version never opens an error page by itself, so one that is open was chosen and may be restored.
+    ...(input.pageName === undefined ? {} : { pageName: input.pageName, pageChosen: true }),
     ...(input.leftTab === undefined ? {} : { leftTab: input.leftTab }),
     ...(input.branch === undefined ? {} : { branch: input.branch }),
   };

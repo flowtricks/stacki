@@ -15,7 +15,7 @@ const { resolveForwardedSchemas, PROP_FORWARD_LIMITS } = require('#dist/shared/p
 const { parseField } = require('#dist/shared/properties/propSchema.js');
 const { LIMITS } = require('#dist/shared/core/limits.js');
 
-const THEME = { name: 'theme', type: 'enum', optional: true, options: ['light', 'dark', 'brand'], default: 'light', doc: 'The colour scheme.' };
+const THEME = { name: 'theme', type: 'enum', optional: true, options: ['light', 'dark', 'brand'], default: 'light', doc: 'The color scheme.' };
 const PADDING = { name: 'paddingTop', type: 'enum', optional: true, options: ['none', 'small', 'medium', 'large'], default: 'large' };
 const GAP = { name: 'gap', type: 'enum', optional: true, options: ['small', 'large'], default: 'small' };
 const FULL = { name: 'fullHeight', type: 'boolean', optional: true, default: false };
@@ -38,7 +38,7 @@ test('a vague prop passed to a precise one takes its options, default and doc, a
     default: 'light',
     type: 'enum',
     options: ['light', 'dark', 'brand'],
-    doc: 'The colour scheme.',
+    doc: 'The color scheme.',
     forwardedFrom: 'Section',
   });
   assert.deepEqual(field(resolved, faq.file, 'faqs'), faq.schema[0], 'a prop that goes nowhere is untouched');

@@ -25,7 +25,7 @@ import { chipSource, type PastedLineBreaks, pastedSegments, pastedText, selected
 // onFocus guard and onBlur commit still fire.
 
 // Per-type glyphs as HTML strings (contentEditable can't take React children). Size
-// covers most length fields; Color covers colour props. Others fall back to Size.
+// covers most length fields; Color covers color props. Others fall back to Size.
 const TOKEN_GLYPH_ICONS = {
   Color: centralIcon(centralDroplet),
   FontFamily: centralIcon(centralFont),
@@ -118,7 +118,7 @@ export function buildTokenHtml(value: string, chips: Chip[], code = false): stri
 }
 
 // The text between two chips. A run that is only whitespace is a gap, drawn
-// plain whether or not the field colours code, so it is always the one
+// plain whether or not the field colors code, so it is always the one
 // `spaceRun` element below; anything else is written as the field writes text.
 function runHtml(text: string, write: (text: string) => string): string {
   if (text !== '' && text.trim() === '') {
@@ -146,7 +146,7 @@ export function spaceRun(html: string): string {
 }
 
 // The field's text with the chip standing in as a single character — what the
-// colouring is recomputed from, and what the caret offsets below count. The
+// coloring is recomputed from, and what the caret offsets below count. The
 // zero-width spaces buildTokenHtml adds are text like any other, so they stay:
 // dropping them here would shift every offset after the chip.
 export const CHIP_MARK = '\u0000';
@@ -362,7 +362,7 @@ export function removeChip(root: HTMLElement, chip: HTMLElement): void {
   assert(root.querySelectorAll('[data-chip]').length === before - 1, 'removeChip: exactly one chip went');
 }
 
-// The text node a caret on `side` of `chip` sits in. A neighbour may be a coloured run, or
+// The text node a caret on `side` of `chip` sits in. A neighbour may be a colored run, or
 // the `.cx-space` element a gap is drawn in, whose text node holds the caret: the element
 // itself never does. Where no text is there (a chip welded to another chip, or to the end
 // of the field) a zero-width slot is added, which the serializer strips; browsers will not
@@ -475,7 +475,7 @@ export function TokenField({
     } else {
       insertSource(element, edit.text, chipOf);
     }
-    // The field's own input path re-colours and reports it, and the wrapper reads the caret.
+    // The field's own input path re-colors and reports it, and the wrapper reads the caret.
     element.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: CLIPBOARD_INPUT_TYPES[edit.kind] }));
   };
   return (
@@ -507,7 +507,7 @@ export function TokenField({
         // has to move with the keystroke or it is telling you about the value
         // you had a moment ago.
         report(element);
-        // Re-colour what was just typed. The browser has already put the
+        // Re-color what was just typed. The browser has already put the
         // characters in; this replaces the markup around them and puts the
         // caret back where it was, counted in characters rather than nodes.
         if (!code) {
@@ -776,7 +776,7 @@ export type TokenFieldProps = {
   chipOf: (reference: string) => Chip;
   /** What a paste or drop does with line breaks: kept in a multi-line editor, joined in a one-line field. */
   lineBreaks: PastedLineBreaks;
-  /** Treat the value as code: colour it as it is typed, and let the arrow keys
+  /** Treat the value as code: color it as it is typed, and let the arrow keys
    *  step the number the caret is in. */
   code?: boolean;
   /** Floor for arrow-stepping, when the property has one (padding at 0). */

@@ -1,5 +1,5 @@
 /* The app's checkbox (CheckBox.tsx): a row-wide button whose box is a fill, never a border. Hover lifts the row a
-   little; the box keeps its colour, so a ticked box never turns grey under the pointer. */
+   little; the box keeps its color, so a ticked box never turns grey under the pointer. */
 button.ui-check {
   display: flex;
   align-items: center;

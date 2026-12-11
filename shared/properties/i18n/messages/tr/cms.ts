@@ -142,7 +142,7 @@ export const messages = {
   'cms.panel.newCollection': 'Yeni koleksiyon',
   'cms.panel.title': 'CMS Koleksiyonları',
   'cms.prop.typeAny': 'Herhangi bir değer yazın',
-  'cms.prop.useColourPicker': 'Renk seçiciyi kullan',
+  'cms.prop.useColorPicker': 'Renk seçiciyi kullan',
   'cms.saved': 'Kaydedildi',
   'cms.settings.back': 'Öğelere dön',
   'cms.settings.backToTypes': 'Alan türlerine dön',

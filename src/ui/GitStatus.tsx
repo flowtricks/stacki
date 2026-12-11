@@ -1,12 +1,12 @@
 // How the app shows what happened to a file, in one place so every list agrees:
 //
 //   - `GitStatusBadge`: VS Code's mark at the end of a row (the Files panel, the Git panel's list of changes), a letter in
-//     the colour of what happened to a file, or a dot for a folder with changes inside. Colour never carries it alone: the
+//     the color of what happened to a file, or a dot for a folder with changes inside. Color never carries it alone: the
 //     letter or the dot is a shape, and each says in plain words what it means, in a tooltip and to a screen reader.
 //   - `FileStatus` (the default export): the same fact as a word, where there is room to read one (the commit picker, a
 //     saved version's files).
 //
-// Both are coloured by the git tokens (styles.css, `--git-*`). `data-git` on a row also colours its name there.
+// Both are colored by the git tokens (styles.css, `--git-*`). `data-git` on a row also colors its name there.
 import type { ExplorerPath, FileGitState } from '../../shared/ipc/fileExplorer';
 import { assert } from '../../shared/core/assert';
 import type { MessageKey, Translator } from '../lib/i18n/localeContext';
@@ -46,7 +46,7 @@ const FOLDER_WORDS = {
   untracked: 'workspace.files.git.folder.untracked',
 } as const satisfies Record<FileGitState, MessageKey>;
 
-/** What a row's `data-git` says, which is what colours it. */
+/** What a row's `data-git` says, which is what colors it. */
 export function gitTone(mark: GitMark | undefined): FileGitState | 'ignored' | undefined {
   if (mark === undefined) {
     return undefined;

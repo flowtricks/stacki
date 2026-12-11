@@ -1,5 +1,5 @@
 // Goal: in the browser Desktop ships, the preview mode draws the canvas's width and height handles
-// exactly as the design canvas does (same size, shape, colour, cursor and place), they sit in the
+// exactly as the design canvas does (same size, shape, color, cursor and place), they sit in the
 // gutter outside the page so they never cover it, and a drag on the preview's right handle widens
 // the page there as on the canvas.
 //

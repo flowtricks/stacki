@@ -6,8 +6,8 @@
   opacity: 0.45;
   pointer-events: none;
 }
-/* The host's toggle is a {} button (styles.css .prop-expr-toggle) in all but its pressed colour: the accent, since
-   the {}'s purple is the colour of a binding. Colour only, so its box, centre and hover stay the {}'s own. */
+/* The host's toggle is a {} button (styles.css .prop-expr-toggle) in all but its pressed color: the accent, since
+   the {}'s purple is the color of a binding. Color only, so its box, centre and hover stay the {}'s own. */
 .prop-expr-toggle.prop-field-extra.on,
 .props-field:hover > label > .prop-field-actions > .prop-expr-toggle.prop-field-extra.on {
   color: var(--accent);

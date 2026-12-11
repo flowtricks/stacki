@@ -7,7 +7,7 @@ import type React from 'react';
 import type { OverlayInfo, RectMap, SpacingMap } from './PreviewOverlays';
 import type { CanvasDragMessage } from './canvasDragMessages';
 import type { PreviewDevice } from './PreviewToolbar';
-import type { PreviewMessage, PreviewReloadReason, TextMarks } from './previewMessages';
+import type { PreviewComponentRoot, PreviewMessage, PreviewReloadReason, TextMarks } from './previewMessages';
 import { NO_TEXT_MARKS } from './previewMessages';
 import type { GuideMetrics } from './guideModel';
 import { parsePreviewMessage } from './previewMessages';
@@ -118,6 +118,8 @@ export interface CanvasSelectInfo {
   readonly iterations: readonly PreviewIteration[] | undefined;
   /** Where and when the press was made; undefined for a selection the editor made itself. */
   readonly press?: CanvasPress | undefined;
+  /** The components drawn around the point inside the node, outermost first; absent when there are none. */
+  readonly components?: readonly PreviewComponentRoot[];
 }
 
 // Why bounded: a pending selection is a picture drawn while main judges a click, and a judgement
@@ -817,12 +819,14 @@ export function canvasSelectInfoOf(message: ClickedNodeMessage): CanvasSelectInf
     copies: message.boxes?.length,
     iterations: message.iterations,
     press: { x: message.x, y: message.y, atMs: message.pressedAtMs },
+    ...(message.components === undefined ? {} : { components: message.components }),
   };
 }
 
 type ClickedNodeMessage = Pick<Extract<PreviewMessage, { readonly kind: 'click-node' }>, 'path' | 'occurrence' | 'outside' | 'pseudo'> & {
   readonly boxes?: readonly unknown[] | undefined;
   readonly iterations?: readonly PreviewIteration[] | undefined;
+  readonly components?: readonly PreviewComponentRoot[];
   readonly x?: number | undefined;
   readonly y?: number | undefined;
   readonly pressedAtMs?: number | undefined;

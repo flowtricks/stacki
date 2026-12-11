@@ -149,7 +149,7 @@ export const messages = {
   'cms.panel.newCollection': 'مجموعة جديدة',
   'cms.panel.title': 'مجموعات CMS',
   'cms.prop.typeAny': 'اكتب أي قيمة',
-  'cms.prop.useColourPicker': 'استخدم منتقي الألوان',
+  'cms.prop.useColorPicker': 'استخدم منتقي الألوان',
   'cms.saved': 'تم الحفظ',
   'cms.settings.back': 'العودة إلى العناصر',
   'cms.settings.backToTypes': 'العودة إلى أنواع الحقول',

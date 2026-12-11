@@ -46,7 +46,7 @@ Totals: 53 files, 77 controls: 30 took variables before, 26 converted, 21 exempt
 | `BackgroundKit.tsx` | background-color and background fields | Yes (before) |  |
 | `BackgroundLayerEditor.tsx` | layer type, tile, fixed | No | one entry of a comma-separated layer list, and the type is a mode of the editor |
 | `BackgroundLayerFields.tsx` | background-size / background-position parts | Yes (converted) |  |
-| `BackgroundLayerFields.tsx` | overlay colour | Yes (converted) |  |
+| `BackgroundLayerFields.tsx` | overlay color | Yes (converted) |  |
 | `BackgroundLayerFields.tsx` | image url | Yes (before) |  |
 | `BackgroundLayerFields.tsx` | size mode (Custom / Cover / Contain) | No | a mode of the editor; the Width / Height parts take variables |
 | `BordersSection.tsx` | border-style bar | Yes (converted) |  |
@@ -67,7 +67,7 @@ Totals: 53 files, 77 controls: 30 took variables before, 26 converted, 21 exempt
 | `FlexChildSection.tsx` | flex-grow, flex-shrink, flex-basis, grid lines | Yes (before) |  |
 | `GapControl.tsx` | gap, row-gap, column-gap | Yes (before) |  |
 | `GradientCode.tsx` | gradient code | Yes (before) |  |
-| `GradientEditor.tsx` | gradient stop colour | Yes (converted) |  |
+| `GradientEditor.tsx` | gradient stop color | Yes (converted) |  |
 | `GradientEditor.tsx` | repeating checkbox | No | a switch between two functions, not a value |
 | `GridAreas.tsx` | grid area names and cell numbers | No | identifiers and cell indexes; var() is not valid there |
 | `GridAxisMode.tsx` | track mode (count / expression) | No | a mode of the editor; the expression takes variables |
@@ -86,7 +86,7 @@ Totals: 53 files, 77 controls: 30 took variables before, 26 converted, 21 exempt
 | `PositionSection.tsx` | inset presets | No | shortcuts that write four lengths at once |
 | `PositionSegments.tsx` | float, clear bars | Yes (converted) |  |
 | `SegmentedField.tsx` | pointer-events, outline-style bars | Yes (converted) |  |
-| `ShadowFields.tsx` | shadow lengths and colour | Yes (before) |  |
+| `ShadowFields.tsx` | shadow lengths and color | Yes (before) |  |
 | `SizeKit.tsx` | width, height, min / max | Yes (before) |  |
 | `SizeSegmentBar.tsx` | overflow, box-sizing bars | Yes (converted) |  |
 | `SpacingEditor.tsx` | margin, padding | Yes (before) |  |
@@ -103,13 +103,13 @@ Totals: 53 files, 77 controls: 30 took variables before, 26 converted, 21 exempt
 | `TransitionsRow.tsx` | transition duration, timing | Yes (before) |  |
 | `TypographyColumns.tsx` | column-span bar | Yes (converted) |  |
 | `TypographyColumns.tsx` | column-rule-style bar | Yes (converted) |  |
-| `TypographyColumns.tsx` | columns, column-gap, rule width / colour | Yes (before) |  |
+| `TypographyColumns.tsx` | columns, column-gap, rule width / color | Yes (before) |  |
 | `TypographyKit.tsx` | text-align, text-decoration, text-transform, font-style, direction, align-self, justify-self, order bars | Yes (converted) |  |
 | `VariableConnect.tsx` | the connect wrapper itself | Yes (before) |  |
 | `VariablePicker.tsx` | picker search | No | searches the list; not a value |
 | `clipPath/ClipPathView.tsx` | clip-path variable field | Yes (before) |  |
 | `clipPath/ClipPathView.tsx` | shape fit mode | No | a mode of the shape editor |
-| `components/ColorPicker.tsx` | hex text inside the colour picker | No | the picker of a field that takes variables |
+| `components/ColorPicker.tsx` | hex text inside the color picker | No | the picker of a field that takes variables |
 | `components/LiveInput.tsx` | the shared value field | Yes (before) |  |
 | `components/SelectViews.tsx` | dropdown search | No | searches the list; not a value |
 | `embed/AddProperty.tsx` | Other properties rows | Yes (before) |  |

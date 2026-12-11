@@ -104,12 +104,12 @@ function electronEnvironment() {
     await waitFor(async () => (await window.locator('[data-node-id]').count()) > 0, 'the Navigator shows');
     results.navigator = await window.locator('[data-node-id]').allInnerTexts();
     // The link variant's text on the canvas, before any theme: read from the frame's own document.
-    const linkColour = () =>
+    const linkColor = () =>
       canvas
         .locator('stacki-frame[data-frame="variant=link"] > *')
         .first()
         .evaluate((element) => getComputedStyle(element).color);
-    results.linkColourBefore = await linkColour();
+    results.linkColorBefore = await linkColor();
 
     results.markers = await canvas.locator('html').evaluate((html) => ({
       html: html.getAttribute('data-avb-p'),
@@ -183,8 +183,8 @@ function electronEnvironment() {
           .then((count) => count === 1),
       'the canvas html has the class',
     );
-    await waitFor(async () => (await linkColour().catch(() => results.linkColourBefore)) !== results.linkColourBefore, 'the link frame re-themes');
-    results.linkColourAfter = await linkColour();
+    await waitFor(async () => (await linkColor().catch(() => results.linkColorBefore)) !== results.linkColorBefore, 'the link frame re-themes');
+    results.linkColorAfter = await linkColor();
     results.settingsAfterClass = JSON.parse(read('.stacki/component-canvas.json'));
     await shot('03-theme-dark.png');
 

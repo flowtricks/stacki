@@ -477,7 +477,7 @@ button.html-table-menu {
   padding: 0;
   border: 0;
   border-radius: var(--radius);
-  /* Opaque, with its own shadow: on the canvas it sits over the page, which may be any colour, so a see-through fill
+  /* Opaque, with its own shadow: on the canvas it sits over the page, which may be any color, so a see-through fill
      leaves a bare cross. */
   background: #2a2a2a;
   box-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
@@ -696,7 +696,7 @@ button.html-block-plus[aria-expanded='true']:not(:disabled) {
 .rich-mdx-card-unset {
   color: var(--text-faint);
 }
-/* An MDX expression in text: its code, coloured, on a quiet chip. */
+/* An MDX expression in text: its code, colored, on a quiet chip. */
 .html-content .stacki-mdx-expression,
 .html-content .stacki-mdx-inline {
   padding: 1px 4px;

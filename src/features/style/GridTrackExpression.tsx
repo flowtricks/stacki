@@ -8,7 +8,7 @@ import VariableConnect from './VariableConnect';
 // (classifyTrackCount): the value itself, as text, in the cell the count stepper
 // would fill, so the layout does not move and the number is never a guess at what
 // `repeat(auto-fit, minmax(min(100%, 20rem), 1fr))` is. A variable in it is the
-// same purple chip every other field shows (VariableConnect), the text is coloured
+// same purple chip every other field shows (VariableConnect), the text is colored
 // as CSS, and it is written the way the stepper writes: on Enter or blur, through
 // the style write pipeline, so it is undoable and a hover or selection never writes.
 //

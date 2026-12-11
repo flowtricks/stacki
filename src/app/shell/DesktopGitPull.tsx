@@ -180,7 +180,7 @@ export function useDesktopGitControls(): { readonly session: GitSession; readonl
   return { session: git.session, shortcut: git.access === 'allowed' ? git.shortcut : undefined };
 }
 
-/** The rail's Git tab dot, grey while changes wait and coloured once the reminder is due, for a role with the Git panel. */
+/** The rail's Git tab dot, grey while changes wait and colored once the reminder is due, for a role with the Git panel. */
 export function CommitReminderRailBadge() {
   return <CommitReminderRailDot reminder={useRailCommitReminder()} />;
 }

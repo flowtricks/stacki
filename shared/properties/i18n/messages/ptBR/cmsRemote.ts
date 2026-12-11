@@ -101,6 +101,7 @@ export const messages = {
   'cmsRemote.fieldType.richText': 'Texto formatado',
   'cmsRemote.fieldType.slug': 'Slug', // same
   'cmsRemote.fieldType.switch': 'Interruptor',
+  'cmsRemote.fieldType.video': 'Vídeo',
   'cmsRemote.fieldType.videoLink': 'Link de vídeo',
   'cmsRemote.group.fields': 'Campos',
   'cmsRemote.item.backToList': 'Voltar à lista',
@@ -188,6 +189,14 @@ export const messages = {
   'cmsRemote.validation.unique': 'Os itens devem ser únicos',
   'cmsRemote.value.latitude': 'Latitude', // same
   'cmsRemote.value.longitude': 'Longitude', // same
+  'cmsRemote.video.connectFirst': 'Conecte uma biblioteca do Bunny Stream no painel Assets para enviar vídeos aqui.',
+  'cmsRemote.video.encoding': 'Enviado. O Bunny está codificando o vídeo; ele toca assim que terminar.',
+  'cmsRemote.video.failed': 'Não foi possível enviar o vídeo.',
+  'cmsRemote.video.library': 'Biblioteca de vídeos',
+  'cmsRemote.video.link': 'Link do vídeo',
+  'cmsRemote.video.linkPlaceholder': 'Ou cole um link de vídeo',
+  'cmsRemote.video.starting': 'Iniciando…',
+  'cmsRemote.video.upload': 'Enviar vídeo',
   'cmsRemote.view.chooseEvery': 'Escolher todos os itens',
   'cmsRemote.view.clearSearch': 'Limpar busca',
   'cmsRemote.view.columnName': 'Nome',

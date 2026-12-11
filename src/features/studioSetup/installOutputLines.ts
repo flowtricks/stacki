@@ -1,18 +1,18 @@
 import { assert } from '../../../shared/core/assert';
 import { STUDIO_LOG_CHARS_MAX } from '../../../shared/ipc/studioProgress';
 
-// Sorting the installer's output into lines worth colouring and lines that are not.
+// Sorting the installer's output into lines worth coloring and lines that are not.
 //
 // The stream is npm's and the installer's own text, so only shell commands are code
 // (AGENTS.md, "Code display"); progress, warnings, errors and notices are a log and
 // stay plain. Two shapes count as a command:
 //   - npm's script echo. npm prints `> name@version script` (the header, which names
 //     the package and script, so it is muted log text) and then `> <command>` (the
-//     command that runs, which is the line worth colouring). A `> ` line with no header
+//     command that runs, which is the line worth coloring). A `> ` line with no header
 //     before it is not trusted to be a command: it stays a log line.
 //   - A line the installer itself prefixes with `$ `, which is how it echoes the
 //     commands it runs.
-// A line too long to colour cheaply stays plain: highlighting work is bounded per line
+// A line too long to color cheaply stays plain: highlighting work is bounded per line
 // as well as per output.
 
 export type InstallOutputLine =
@@ -22,7 +22,7 @@ export type InstallOutputLine =
 
 /** The most lines one classification returns: the last ones, which are the ones in view while following. */
 export const INSTALL_OUTPUT_LINES_MAX = 4_000;
-/** The longest line that is coloured. A longer one is shown as plain log text. */
+/** The longest line that is colored. A longer one is shown as plain log text. */
 export const INSTALL_OUTPUT_COMMAND_CHARS_MAX = 2_000;
 
 // `> @scope/name@1.2.3 script` or `> name@1.2.3 script`, optionally followed by the working directory.

@@ -182,7 +182,7 @@ function useBindFieldModel(props: BindFieldProps) {
   };
 }
 
-// The language a field's text is coloured in, decided when the field takes an
+// The language a field's text is colored in, decided when the field takes an
 // attribute's value and kept while it holds that attribute: the text decides
 // for `data-*` (JSON or a sentence), and a field that swapped its editor as the
 // first `{` was typed would take the caret with it. Code and text that already
@@ -434,7 +434,7 @@ function BindFieldView({ state }: { readonly state: BindingViewState }) {
           />
         ) : (
           // The same field for a value that is code in its own right, in the
-          // code editor so the text is coloured (CodeBindInput.tsx).
+          // code editor so the text is colored (CodeBindInput.tsx).
           <CodeBindInput
             ref={inputRef}
             parts={parts}

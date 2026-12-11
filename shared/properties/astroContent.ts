@@ -9,6 +9,7 @@
 // What a file cannot do, the panel does not offer: there is no draft to
 // publish or discard and no history but git's.
 
+import type { RemoteWireDocument } from './cmsRemoteTypeWire';
 import { record, text } from '../core/boundary';
 import { assert } from '../core/assert';
 import type { CmsConnection } from './cmsConnections';
@@ -17,7 +18,6 @@ import { parseEntrySlugText } from './entrySlug';
 import {
   parseRemoteCollectionName,
   type RemoteCollection,
-  type RemoteDocument,
   type RemoteDocumentList,
   type RemoteDocumentSummary,
   parseRemoteDocumentId,
@@ -114,7 +114,7 @@ export type AstroRemoteRead =
 export type AstroRemoteReadAnswer =
   | readonly RemoteCollection[]
   | RemoteDocumentList
-  | RemoteDocument
+  | RemoteWireDocument
   | CollectionSettings
   | SourceStart
   | TablePreview
@@ -125,7 +125,7 @@ export type AstroRemoteReadAnswer =
 
 /** What an edit answers: the entry written, the entry made, how many went, the new collection, the reordered list. */
 export type AstroRemoteEditAnswer =
-  | RemoteDocument
+  | RemoteWireDocument
   | RemoteDocumentSummary
   | RemoteDocumentList
   | number

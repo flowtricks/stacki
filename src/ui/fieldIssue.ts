@@ -4,7 +4,7 @@
 // The props panel's own required props pass the same state without a context (PropFieldLabel.tsx).
 //
 // The state is calm by design: the field keeps its normal fill. The label (and its asterisk) take the danger
-// colour, a warning mark sits at the end of the label row with the words as its tooltip, and assistive technology
+// color, a warning mark sits at the end of the label row with the words as its tooltip, and assistive technology
 // reads the same words through `aria-describedby`. Nothing is appended under the field (errors are toasts).
 import { createContext } from 'react';
 import { assert } from '../../shared/core/assert';

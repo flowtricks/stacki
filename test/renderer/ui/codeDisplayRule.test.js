@@ -2,7 +2,7 @@
 // display"). A new dialog that drops generated source into a plain <pre> is the
 // bug this exists to stop: it looks fine, nothing fails, and the code is grey.
 // Method: a source scan over both apps, in the manner of codeVariables.test.js.
-// Colouring needs one of the shared components, so a plain <pre>, a plain <code>
+// Coloring needs one of the shared components, so a plain <pre>, a plain <code>
 // or a monospace style set in a component is a finding, and so is a stylesheet
 // rule that makes an element a code block: monospace on a pre or a textarea, or
 // monospace with preserved white space on anything. The line is drawn by the
@@ -28,9 +28,9 @@ const PRE_ALLOWED = {
   'src/features/ai/transcript/ErrorRow.tsx': 'Log: the agent’s own error message for a reply that did not finish, behind Details, which is not code.',
   'src/features/studioSetup/InstallProgress.tsx':
     'Log: the output of the Studio installer; only its shell command lines are code, and those go through CodeInline.',
-  'src/features/style/embed/QueryForms.tsx': 'Highlighted already: CssCodePreview colours its lines with cssTokens and marks overridden ones.',
+  'src/features/style/embed/QueryForms.tsx': 'Highlighted already: CssCodePreview colors its lines with cssTokens and marks overridden ones.',
   'src/features/cms/sources/addSource/ReviewChanges.tsx':
-    'Highlighted already: each planned file is coloured through useCodeLines and CodeTokens, line by line, so the lines a change writes can be marked.',
+    'Highlighted already: each planned file is colored through useCodeLines and CodeTokens, line by line, so the lines a change writes can be marked.',
   'src/features/welcome/WelcomeWizards.tsx': 'Log: the output of a project being created, which is not code.',
 };
 
@@ -40,12 +40,12 @@ const PRE_ALLOWED = {
 const CODE_LABELS_ALLOWED = {
   'src/app/settings/InstructionsSettings.tsx': 'A path pattern in a sentence or a list row.',
   'src/features/assets/AssetsPanel.tsx': 'A folder name in a sentence.',
-  'src/features/cms/sources/addSource/ReviewChanges.tsx': 'Highlighted already: the <code> inside the review’s <pre>, coloured through CodeTokens.',
+  'src/features/cms/sources/addSource/ReviewChanges.tsx': 'Highlighted already: the <code> inside the review’s <pre>, colored through CodeTokens.',
   'src/features/cmsConnections/EmDashDetails.tsx': 'A field slug in a list row.',
   'src/features/cmsConnections/EmDashInstall.tsx': 'A file path in a list row.',
   'src/features/palette/PalettePanel.tsx': 'A folder name in a sentence.',
   'src/features/palette/RenameComponentDialog.tsx': 'The new file path, and each file a rename edits, in a list row.',
-  'src/features/props/ConditionalValue.tsx': 'Highlighted already: a style value is coloured with declarationTokens through CodeTokens, between value chips.',
+  'src/features/props/ConditionalValue.tsx': 'Highlighted already: a style value is colored with declarationTokens through CodeTokens, between value chips.',
   'src/features/props/LinkField.tsx': 'The attribute name `id` in a sentence.',
   'src/features/selectors/SelectorsPanel.tsx': 'A selector chip, with the names its verdict is about marked.',
   'src/features/structure/StructurePanel.tsx': 'The integration a route comes from, in a sentence.',
@@ -66,7 +66,7 @@ const STYLE_ALLOWED = {
   '.embed-editor_css-code-preview': 'Highlighted already: the element CssCodePreview draws.',
   '.fonts-code-input-mirror': 'Highlighted already: the CodeInline a font name field shows over its input while not focused.',
   '.html-content pre': 'Rich text: a block in the content being written, drawn as that content.',
-  '.studio-install-output': 'Log: the <pre> of the Studio installer, whose command lines are coloured by CodeInline.',
+  '.studio-install-output': 'Log: the <pre> of the Studio installer, whose command lines are colored by CodeInline.',
   '.studio-setup-details textarea': 'Prose: instructions for an agent, to read and copy, not code.',
 };
 

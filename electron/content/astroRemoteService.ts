@@ -35,7 +35,8 @@ import {
   type RemoteDocumentSummary,
   type RemoteWrite,
 } from '../../shared/properties/cmsRemote';
-import { REMOTE_SCHEMA_LIMITS, parseRemoteValue, type RemoteOption, type RemoteSchemaField, type RemoteValue } from '../../shared/properties/cmsRemoteSchema';
+import { REMOTE_SCHEMA_LIMITS, remoteNode, type RemoteOption, type RemoteSchemaField, type RemoteValue } from '../../shared/properties/cmsRemoteSchema';
+import { rebuildRemoteValue, type RemoteNode } from '../../shared/properties/cmsRemoteTree';
 import { astroSchemaFields, labelize, referencedCollections } from './astroRemoteSchema';
 import { createAstroCollection } from './astroCollectionConfig';
 import { changeCollectionSettings, readCollectionSettings, renameEntryInSources } from './astroCollectionSettings';
@@ -526,7 +527,8 @@ async function columnCells(
         : typeof raw === 'string'
           ? (named.get(raw) ?? raw)
           : raw;
-      const cell = remoteCell(plain(shown, 0));
+      const read = representable(shown);
+      const cell = read.ok ? remoteCell(read.value) : undefined;
       if (cell !== undefined) {
         cells[name] = cell;
       }
@@ -747,32 +749,21 @@ function markdownGlob(collection: Collection): boolean {
 }
 
 // A stored value as JSON the panel can hold: dates as ISO text, the rest checked
-// against the remote value bounds. A value past them is left out, not cut.
+// as every remote value is. A value that fails is left out, not cut.
 function representable(input: unknown): { readonly ok: true; readonly value: RemoteValue | undefined } | { readonly ok: false } {
   try {
-    return { ok: true, value: parseRemoteValue(plain(input, 0)) };
+    return { ok: true, value: rebuildRemoteValue(input, plainNode) };
   } catch {
     return { ok: false };
   }
 }
 
-function plain(input: unknown, depth: number): unknown {
-  if (depth > REMOTE_SCHEMA_LIMITS.valueDepthMax) {
-    throw new Error('The value is nested too deeply.');
-  }
+function plainNode(input: unknown): RemoteNode {
   if (input instanceof Date) {
     const iso = input.toISOString();
-    return iso.endsWith('T00:00:00.000Z') ? iso.slice(0, 10) : iso;
+    return { kind: 'leaf', value: iso.endsWith('T00:00:00.000Z') ? iso.slice(0, 10) : iso };
   }
-  const items = toArray(input);
-  if (items !== undefined) {
-    return items.map((item) => plain(item, depth + 1));
-  }
-  const value = toRecord(input);
-  if (value === undefined) {
-    return input;
-  }
-  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, plain(item, depth + 1)]));
+  return remoteNode(input);
 }
 
 async function referenceTargets(
@@ -800,7 +791,6 @@ async function referenceTargets(
       );
     }
   }
-  assert(targets.size <= REMOTE_SCHEMA_LIMITS.valueNodesMax, 'Targets are bounded');
   return targets;
 }
 
@@ -814,29 +804,17 @@ function writeField(projectPath: string, context: { readonly collection: Collect
     writeEntry(projectPath, entry, [], { body: write.value ?? '' });
     return;
   }
-  writeEntry(projectPath, entry, [{ path: [write.field], value: withoutEditorKeys(write.value, 0) }]);
+  writeEntry(projectPath, entry, [{ path: [write.field], value: withoutEditorKeys(write.value) }]);
 }
 
 // The list editor tells items apart with `_key` and `_type`, as Sanity does. A content
 // collection has neither (a field's key never starts with an underscore), and a strict
 // schema would refuse them, so they are dropped from what reaches the file.
-function withoutEditorKeys(input: RemoteValue | undefined, depth: number): RemoteValue | undefined {
-  assert(depth <= REMOTE_SCHEMA_LIMITS.valueDepthMax, 'A written value is bounded in depth');
-  if (input === undefined || typeof input !== 'object') {
-    return input;
-  }
-  if (Array.isArray(input)) {
-    const items: readonly RemoteValue[] = input;
-    return items.map((item) => withoutEditorKeys(item, depth + 1)).filter((item): item is RemoteValue => item !== undefined);
-  }
-  const kept: Record<string, RemoteValue> = {};
-  for (const [key, item] of Object.entries(input)) {
-    const value = key === '_key' || key === '_type' ? undefined : withoutEditorKeys(item, depth + 1);
-    if (value !== undefined) {
-      kept[key] = value;
-    }
-  }
-  return kept;
+function withoutEditorKeys(input: RemoteValue | undefined): RemoteValue | undefined {
+  return rebuildRemoteValue(input, (node) => {
+    const read = remoteNode(node);
+    return read.kind === 'record' ? { kind: 'record', entries: read.entries.filter(([key]) => key !== '_key' && key !== '_type') } : read;
+  });
 }
 
 async function createEntry(projectPath: string, collection: Collection): Promise<RemoteDocumentSummary> {

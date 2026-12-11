@@ -197,7 +197,7 @@ const SCRUB_UNITS = new Set([
 ]);
 
 // A run is only a value if nothing glues it to the token on its left. `#` starts a hex
-// colour; a word character or hyphen means we're inside an identifier (`--space-4`,
+// color; a word character or hyphen means we're inside an identifier (`--space-4`,
 // `col-2`) where the digits are part of a name, not a length. A real minus sign is
 // captured into the number itself, so a hyphen here is never a sign.
 function isScrubbable(text: string, run: NumberRun): boolean {

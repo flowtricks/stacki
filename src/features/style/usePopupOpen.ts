@@ -4,7 +4,7 @@ import { POPUP_STANDING_ATTRIBUTE } from '../../ui/popupDismiss';
 
 // Whether a popup is on screen anywhere.
 //
-// Asked by roles rather than by class names: every menu, colour picker and
+// Asked by roles rather than by class names: every menu, color picker and
 // modal in the style panel already says what it is — `role="menu"`,
 // `role="dialog"`, `role="listbox"` — and a rule written against that is one a
 // new popup obeys without being added to a list. Tooltips are `role="tooltip"`

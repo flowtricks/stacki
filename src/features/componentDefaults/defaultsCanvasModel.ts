@@ -134,6 +134,7 @@ export interface CanvasNode {
   readonly shorthand?: boolean;
   /** A comment written in braces. */
   readonly jsx?: boolean;
+  readonly script?: 'block' | 'line';
   readonly value?: string;
   readonly props?: Readonly<Record<string, Attr>> | undefined;
   readonly children?: readonly CanvasNode[] | undefined;
@@ -194,7 +195,7 @@ export function recipeFromCanvas(model: CanvasModel, session: DefaultsCanvasSess
 function keptMarkup(node: CanvasNode): string | undefined {
   const value = node.value ?? '';
   // Each comment keeps its own form: an HTML comment ships in the built page and a braces one does not.
-  const comment = node.jsx === true ? `{/*${value}*/}` : `<!--${value}-->`;
+  const comment = node.jsx === true || node.script !== undefined ? `{/*${value}*/}` : `<!--${value}-->`;
   const written = node.kind === 'comment' ? comment : node.kind === 'expr' ? value : undefined;
   return written !== undefined && isStaticMarkup(written) ? written : undefined;
 }

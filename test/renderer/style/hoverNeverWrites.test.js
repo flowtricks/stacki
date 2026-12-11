@@ -9,7 +9,7 @@
 // not onCommit / setProp, not onDraft. Every way out without a pick puts back exactly what
 // was there: the canvas preview is taken back and the control shows its own value again.
 // The families, one per way a control reaches the picker or a dropdown:
-//   - the Typography fields (LiveTextInput), opened from a chip, and a colour field opened from
+//   - the Typography fields (LiveTextInput), opened from a chip, and a color field opened from
 //     its computed hint (which never previewed before);
 //   - the shared field (components/LiveInput: borders, transitions);
 //   - every other wrapped field (SizeKit, PositionSection, ShadowFields, BackgroundKit, ...): a
@@ -58,10 +58,10 @@ export { getHost, setHost } from './src/features/style/model/host';`,
         'src/features/style/model/webflow.ts': () => ({
           contents: `
             const weight = (name, value) => ({ name, collection: 'Weights', group: '', value, binding: 'var(--' + name + ')', type: 'Number' });
-            const colour = (name, value) => ({ name, collection: 'Colours', group: '', value, binding: 'var(--' + name + ')', type: 'Color' });
+            const color = (name, value) => ({ name, collection: 'Colors', group: '', value, binding: 'var(--' + name + ')', type: 'Color' });
             export async function streamProjectVariables(onAdd) {
               for (const [name, value] of [['w-light', '300'], ['w-regular', '400'], ['w-bold', '700']]) onAdd(weight(name, value));
-              for (const [name, value] of [['c-ink', '#111111'], ['c-paper', '#ffffff']]) onAdd(colour(name, value));
+              for (const [name, value] of [['c-ink', '#111111'], ['c-paper', '#ffffff']]) onAdd(color(name, value));
               return [];
             }
             export async function getProjectFontFamilies() {
@@ -250,8 +250,8 @@ export { getHost, setHost } from './src/features/style/model/host';`,
     hovered: WEIGHT_ROWS,
   });
 
-  // --- A colour field with no declaration of its own, opened from its computed hint.
-  await pickerFamily('a colour field opened from its hint', {
+  // --- A color field with no declaration of its own, opened from its computed hint.
+  await pickerFamily('a color field opened from its hint', {
     render: (spy) =>
       React.createElement(LiveInput, {
         value: '',

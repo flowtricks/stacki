@@ -1,4 +1,4 @@
-/* The window-wide recovery screen (RecoveryScreen.tsx): the app's panel colour, backgrounds instead of borders. */
+/* The window-wide recovery screen (RecoveryScreen.tsx): the app's panel color, backgrounds instead of borders. */
 .recovery-screen {
   position: fixed;
   inset: 0;

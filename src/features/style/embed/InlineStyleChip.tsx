@@ -98,7 +98,7 @@ export function InlineStyleChip({ chip, busy }: { readonly chip: InlineChip; rea
   );
 }
 
-/** The chip's classes: its own colour family, then its state. */
+/** The chip's classes: its own color family, then its state. */
 export function inlineChipClassName(chip: Pick<InlineChip, 'state' | 'active'>): string {
   return ['embed-editor_selector-chip', 'is-inline', chip.state === 'code' && 'is-code', chip.active && 'is-active'].filter(Boolean).join(' ');
 }

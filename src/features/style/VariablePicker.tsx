@@ -563,8 +563,8 @@ export function pickerVariables(
         pool
       : engineKnows(prop, supports)
         ? // The browser's own grammar decides, at the slot the pick lands in (valueSlot.ts). The
-          // variable's type guess (Color, Size...) is not consulted: `10%` is no colour on its own
-          // and a colour-mix() percentage inside one.
+          // variable's type guess (Color, Size...) is not consulted: `10%` is no color on its own
+          // and a color-mix() percentage inside one.
           [
             ...filterBySlot(
               pool.map((variable) => ({ item: variable, computed: computedOf(variable), keep: sameVariable(variable.binding, context.selectedBinding) })),
@@ -1160,7 +1160,7 @@ function useDefinedVariables(vars: readonly ProjectVariable[]): DefinedAnswer | 
   return fresh?.key === cacheKey ? fresh.answer : cachedAnswer(cacheKey);
 }
 
-// A colour variable's swatch: what it resolves to on the selected element,
+// A color variable's swatch: what it resolves to on the selected element,
 // asked of the page (computedColor.ts), since a variable means nothing in the
 // panel's own document and can differ by element (a theme class, a scheme).
 // The checkerboard behind shows through a transparent or translucent value.

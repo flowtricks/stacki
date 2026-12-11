@@ -41,7 +41,7 @@ The table needs macOS and Studio's packages (`npm --prefix studio ci`); elsewher
 | A read-only sibling holds through a save | `read-only-sibling-after-typing` |
 | Selecting in the Navigator leaves the words; the canvas picks again afterwards | `navigator-then-canvas` |
 
-Related rules keep their own suites: closed-component colours and states (`docs/canvas-closed-component-text.md`),
+Related rules keep their own suites: closed-component colors and states (`docs/canvas-closed-component-text.md`),
 bare words beside tags and covered elements (`test/electron/preload/canvasClickCorpus.test.js`), drag and drop
 (`test/electron/preload/canvasDragChromium.test.js`), loop outlines (`test/renderer/preview/outlines.test.js`),
 caret placement (`test/renderer/preview/canvasTextCaretCornerChromium.test.js`).

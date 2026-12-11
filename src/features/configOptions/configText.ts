@@ -76,7 +76,7 @@ export function choiceText(translate: Translator, option: ConfigOption, { choice
 }
 
 /**
- * What an empty field shows, in the placeholder colour: Astro's default when it has one, else an example of the
+ * What an empty field shows, in the placeholder color: Astro's default when it has one, else an example of the
  * option's form (`en`), else "Not set". Never "Astro decides", which reads like a value in an empty field.
  */
 export function placeholderText(translate: Translator, option: ConfigOption): string {

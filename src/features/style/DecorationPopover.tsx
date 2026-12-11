@@ -1,4 +1,4 @@
-// Text decoration's advanced options: which lines, their style and colour,
+// Text decoration's advanced options: which lines, their style and color,
 // and skipping ink, read from and written back to the shorthand
 // (TypographySection.tsx).
 
@@ -244,7 +244,7 @@ export function DecorationSelectRow({
   );
 }
 
-// The Color row: a swatch and a field for the shorthand's colour facet.
+// The Color row: a swatch and a field for the shorthand's color facet.
 export function DecorationColorRow({ props, parts, shorthandSet, write }: DecorationRowProps) {
   const translate = useTranslate();
   return (

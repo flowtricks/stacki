@@ -2,7 +2,8 @@
 // the pointer was on (the Frontmatter manager's row tip, "Provided by Astro itself…", drawn over its own dots menu).
 // So, app-wide, while a layer is open:
 // - a tip that names something outside every open layer (the row, the menu's trigger) is not drawn at all;
-// - a tip that names a menu's own item is drawn beside the menu, to its right or left, never over its other items;
+// - a tip that names a menu's own item is drawn beside the menu, to its right or left, never over its other items; for
+//   a submenu's item that is the submenu, the innermost menu holding it, not the menu the submenu is drawn in;
 // - a tip inside a popover that is not a menu (a picker with info marks) is drawn as usual: it belongs to that popover;
 // - opening a layer hides any tip on screen (GlobalTooltip listens; the others are placed through FittedTooltip, and
 //   `:root[data-layer-open]` hides any tip drawn on its own, popup.css).
@@ -18,6 +19,8 @@ export interface LayerBox {
   readonly rect: Pick<DOMRect, 'left' | 'top' | 'right' | 'bottom'>;
   /** Whether the tip's control is inside this layer: known from the document when the caller names its control. */
   readonly holdsControl?: boolean | undefined;
+  /** How many other open layers this one is drawn inside: a submenu drawn in its menu is 1. Absent reads as 0. */
+  readonly depth?: number | undefined;
 }
 
 /** Where a tip goes while layers are open: as asked, beside a menu, or nowhere. */
@@ -65,16 +68,17 @@ export function layersVersion(): number {
  */
 export function openLayerBoxes(control?: Element): readonly LayerBox[] {
   const boxes: LayerBox[] = [];
-  for (const [element, kind] of layers) {
-    if (element.isConnected) {
-      const rect = element.getBoundingClientRect();
-      boxes.push({
-        kind,
-        rect: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom },
-        holdsControl: control === undefined ? undefined : element.contains(control),
-      });
-    }
+  const connected = [...layers].filter(([element]) => element.isConnected);
+  for (const [element, kind] of connected) {
+    const rect = element.getBoundingClientRect();
+    boxes.push({
+      kind,
+      rect: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom },
+      holdsControl: control === undefined ? undefined : element.contains(control),
+      depth: connected.filter(([other]) => other !== element && other.contains(element)).length,
+    });
   }
+  assert(boxes.length <= LAYERS_MAX, 'openLayerBoxes: the open layers are bounded');
   return boxes;
 }
 
@@ -95,7 +99,7 @@ export function placeTip(anchor: TooltipAnchor, boxes: readonly LayerBox[], pref
   if (holding.length === 0) {
     return { kind: 'suppressed' };
   }
-  const menu = holding.find((box) => box.kind === 'menu');
+  const menu = innermostMenu(holding);
   if (menu === undefined) {
     return { kind: 'free', anchor };
   }
@@ -104,6 +108,21 @@ export function placeTip(anchor: TooltipAnchor, boxes: readonly LayerBox[], pref
   assert(beside.width >= 0, 'A menu has a width');
   // A caller that already asked for a side (a menu's own info mark) keeps it; any other tip goes to the right.
   return { kind: 'beside', anchor: beside, preferred: preferred === 'left' ? 'left' : 'right' };
+}
+
+// The deepest menu among the layers holding the control. A submenu is drawn inside its menu, so both hold its rows;
+// beside the outer menu the tip would land on the submenu and cover the row it names. Ties keep the first.
+function innermostMenu(holding: readonly LayerBox[]): LayerBox | undefined {
+  let innermost: LayerBox | undefined;
+  for (const box of holding) {
+    if (box.kind === 'menu') {
+      if (innermost === undefined || (box.depth ?? 0) > (innermost.depth ?? 0)) {
+        innermost = box;
+      }
+    }
+  }
+  assert(innermost === undefined || innermost.kind === 'menu', 'innermostMenu: only a menu is chosen');
+  return innermost;
 }
 
 /** Whether a tip's box overlaps a menu it does not belong beside: the last check before it is drawn. */

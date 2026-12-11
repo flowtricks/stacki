@@ -170,6 +170,7 @@ export const messages = {
   'shell.refusal.noElement': 'لم يتم تحديد أي عنصر',
   'shell.refusal.notQueued': 'تعذّر وضع التعديل في الطابور',
   'shell.refusal.plainText': 'النص العادي ليس له وسم يحمل class. انقر عليه بزر الفأرة الأيمن واستخدم «تحويل إلى» أولًا.',
+  'shell.codeWindow.closingTag': 'احذف {tag} للحفظ. إنه يُنهي الكتلة مبكرًا، لذا لن تُحفظ تغييراتك حتى تحذفه.',
   'shell.rejection.anchorAmbiguous': 'تغيّر الملف، وصارت عناصر عدة تطابق العنصر الذي عدّلته.',
   'shell.rejection.anchorMoved': 'لم يعد العنصر الذي عدّلته في مكانه.',
   'shell.rejection.couldntApply': 'تعذّر على Stacki تطبيق هذا التعديل. {reason}',

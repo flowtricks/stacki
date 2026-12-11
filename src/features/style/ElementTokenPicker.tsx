@@ -67,7 +67,7 @@ export function elementParts(snapshot: ElementSnapshot | undefined): readonly st
   return parts;
 }
 
-/** One chip in the tip, and what it names: its colour says which. */
+/** One chip in the tip, and what it names: its color says which. */
 export interface TipPart {
   readonly kind: 'tag' | 'class' | 'id' | 'attribute';
   readonly text: string;

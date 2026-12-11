@@ -233,6 +233,14 @@ async function checkMenu(StructurePanel) {
   assert.equal(item('Open component'), undefined);
   await click('Wrap in');
   assert.ok(item('div'));
+  // The rows name their keys (src/editor/wrapShortcuts.ts) for the rest tooltip and screen readers, in the
+  // platform's form: the tooltip shows "⌘⌥G" on a Mac and "Ctrl+Alt+G" elsewhere, as Copy's shows its key.
+  const copyKey = item('Copy').getAttribute('aria-keyshortcuts');
+  const mod = copyKey === 'Meta+C' ? 'Meta' : 'Control';
+  assert.ok(['Meta+C', 'Control+C'].includes(copyKey), 'Copy names its key in one platform form');
+  assert.equal(item('div').getAttribute('aria-keyshortcuts'), `${mod}+Alt+G`, 'div names ⌘⌥G');
+  assert.equal(item('<a>').getAttribute('aria-keyshortcuts'), `${mod}+Alt+A`, '<a> names ⌘⌥A');
+  assert.equal(item('div').textContent, 'div', 'the key is not printed in the row');
   await click('div');
   assert.deepEqual(calls.at(-1), ['wrap', 'n0', 'div']);
   await open('n1');

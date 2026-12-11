@@ -264,7 +264,7 @@ async function viewControls(window, project) {
 async function headerDrag(window) {
   const before = await headerNames(window);
   const source = await window.locator('.cms-table-head [data-column="price"]').boundingBox();
-  const target = await window.locator('.cms-table-head [data-column="colour"]').boundingBox();
+  const target = await window.locator('.cms-table-head [data-column="color"]').boundingBox();
   await window.mouse.move(source.x + 30, source.y + source.height / 2);
   await window.mouse.down();
   for (let step = 1; step <= 12; step++) {
@@ -275,7 +275,7 @@ async function headerDrag(window) {
   await window.mouse.up();
   const after = await headerNames(window);
   assert.notDeepEqual(after, before);
-  assert.ok(after.indexOf('Price') > after.indexOf('Colour'), `Price moved after Colour: ${after.join(', ')}`);
+  assert.ok(after.indexOf('Price') > after.indexOf('Color'), `Price moved after Color: ${after.join(', ')}`);
   await window.locator('.cms-table-head [data-column="price"] .cms-table-heading-button').focus();
   await window.keyboard.press('Alt+ArrowLeft');
   const keyed = await headerNames(window);
@@ -304,10 +304,10 @@ async function savedViews(window, project) {
 
 // A field pinned from its header menu stays put as the table scrolls sideways.
 async function pinning(window) {
-  await window.locator('.cms-table-head [data-column="colour"] .cms-table-heading-button').click();
+  await window.locator('.cms-table-head [data-column="color"] .cms-table-heading-button').click();
   await window.getByRole('menuitem', { name: 'Pin to the left' }).click();
-  const pinned = window.locator('.cms-table-head [data-column="colour"]');
-  assert.ok((await pinned.getAttribute('class')).includes('cms-table-pinned'), 'Colour is pinned');
+  const pinned = window.locator('.cms-table-head [data-column="color"]');
+  assert.ok((await pinned.getAttribute('class')).includes('cms-table-pinned'), 'Color is pinned');
   const before = await pinned.boundingBox();
   await window.$eval('.cms-table-scroller', (scroller) => {
     scroller.scrollLeft = 600;
@@ -355,7 +355,7 @@ async function restored(window) {
   await openCollection(window, 'products');
   const names = await headerNames(window);
   assert.ok(!names.includes('Photo'), 'still hidden');
-  assert.equal(names[1], 'Colour', 'still pinned first');
+  assert.equal(names[1], 'Color', 'still pinned first');
   assert.ok(await window.locator('.cms-table-view.is-rows-tall').count(), 'still tall');
   assert.equal(await window.locator('.cms-table-group').count(), 1, 'still grouped');
   await window.getByText('This view used 1 field that no longer exists', { exact: false }).first().waitFor({ timeout: flow.WAIT_MS });

@@ -1,11 +1,11 @@
 // One file's change as an inline unified diff: line numbers, additions and removals, the unchanged
 // stretches folded behind "Show N lines", the words that changed inside an edited line marked, and
-// every line coloured as its file's language. It is drawn inside a tool card, the changes card and
+// every line colored as its file's language. It is drawn inside a tool card, the changes card and
 // a permission request, so it takes a plain before/after pair rather than anything about a chat.
 //
 // Unified, not split: the panel docks at about 330px, where two columns of code would each be
 // 150px (a dozen characters of a line). A line that is wider than the panel scrolls sideways.
-// The rows are coloured by the history diff's own classes (`history-diff-*`), as Stacki's other
+// The rows are colored by the history diff's own classes (`history-diff-*`), as Stacki's other
 // diffs are; the diff.css beside this file only lays them out for the narrow panel.
 import { useMemo, useState } from 'react';
 import type { Translator } from '../../../lib/i18n/localeContext';
@@ -82,7 +82,7 @@ function TextRows({ model, path, name }: { readonly model: TextDiff; readonly pa
   const translate = useTranslate();
   const [revealed, setRevealed] = useState<ReadonlyMap<number, number>>(new Map());
   const [rowsShown, setRowsShown] = useState<number>(DIFF_VIEW_LIMITS.rowsCompactMax);
-  // Colouring is lazy (useCodeLines): a file of any length shows plain at once and is coloured top first.
+  // Coloring is lazy (useCodeLines): a file of any length shows plain at once and is colored top first.
   const language = languageFor(path);
   const oldLines = useCodeLines(model.oldText, language);
   const newLines = useCodeLines(model.newText, language);

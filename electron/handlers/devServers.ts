@@ -953,7 +953,7 @@ export class DevServers {
     this.host.send('dev:log', chunk);
   }
 
-  /** The end of the dev server's log with colour removed, for a notice that shows why a page failed. */
+  /** The end of the dev server's log with color removed, for a notice that shows why a page failed. */
   logTail(): string {
     return this.recentLog(PREVIEW_HEALTH_LIMITS.logTailCharsMax);
   }

@@ -3,7 +3,7 @@
 //
 //   node test/renderer/style/gradient.test.js
 //
-// Switching a layer's kind used to carry its colours into the new kind; it now
+// Switching a layer's kind used to carry its colors into the new kind; it now
 // starts that kind from its default, and that rule is held by
 // test/renderer/style/layerKindSwitch.test.js. What stays here is the model.
 
@@ -40,7 +40,7 @@ const check = (what, condition, detail) => {
     const blank = blankGradientOf('radial');
     check('a blank gradient has the kind asked for', blank.type === 'radial');
     check('and no geometry at all', !blank.angle && !blank.shape && !blank.size && !blank.from && !blank.posX && !blank.posY, JSON.stringify(blank));
-    check('and no colours', blank.stops.length === 0);
+    check('and no colors', blank.stops.length === 0);
     check('and is not repeating', blank.repeating === false);
   }
 

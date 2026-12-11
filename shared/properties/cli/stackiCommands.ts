@@ -129,14 +129,14 @@ export const COMMANDS: readonly CommandSpec[] = [
   }),
   command(
     ['guides', 'set'],
-    'Set column guide preferences (.stacki/guide.json): visibility, numbers, colour, opacity, columns, margin, gutter, maximum width.',
+    'Set column guide preferences (.stacki/guide.json): visibility, numbers, color, opacity, columns, margin, gutter, maximum width.',
     'cli:guides',
     {
       write: true,
       args: [
         arg('visible', 'boolean', 'Draw the guide.'),
         arg('numbers', 'boolean', 'Number the columns.'),
-        arg('color', 'string', 'A literal CSS colour.'),
+        arg('color', 'string', 'A literal CSS color.'),
         arg('opacity', 'number', 'Column opacity.'),
         arg('columns', 'string', '"automatic", a count 2..32, or a project variable such as --site-columns.'),
         arg('margin', 'string', SIZE),

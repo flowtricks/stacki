@@ -210,7 +210,7 @@ const check = (what, condition, detail) => {
            break;
          }
          hovered.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
-         // The highlight fades in: read its colours once the motion is over.
+         // The highlight fades in: read its colors once the motion is over.
          await tick();
          await motionOver();
          if (!hovered.isConnected) {

@@ -18,8 +18,8 @@ const URLS = new Map<BrandSlug, string>();
 const VIEW_BOX = /^-?[0-9.]+ -?[0-9.]+ ([0-9.]+) ([0-9.]+)$/;
 
 /**
- * A mark's image address, made once per mark: one title-less path in the colour the tile rule picks (logoTile.ts), or,
- * for a gradient mark, in its gradient with each stop in the colour the same rule picks for it.
+ * A mark's image address, made once per mark: one title-less path in the color the tile rule picks (logoTile.ts), or,
+ * for a gradient mark, in its gradient with each stop in the color the same rule picks for it.
  */
 export function brandLogoUrl(slug: BrandSlug): string {
   const known = URLS.get(slug);

@@ -1,4 +1,4 @@
-// The text a code intelligence tooltip shows, as elements: signatures and values coloured as code (the app's one
+// The text a code intelligence tooltip shows, as elements: signatures and values colored as code (the app's one
 // palette), documentation as the plain prose it is.
 import { codeTokenLines } from '../../ui/codeHighlight';
 

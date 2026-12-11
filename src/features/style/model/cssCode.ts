@@ -1,4 +1,4 @@
-// A CSS value field that behaves like a code editor: the value is coloured as
+// A CSS value field that behaves like a code editor: the value is colored as
 // you type, and the number under the caret answers to the arrow keys.
 //
 // Deliberately not CodeMirror. The variables sheet renders every value in the
@@ -10,7 +10,7 @@
 import { assert } from '../../../../shared/core/assert';
 import { LIMITS } from '../../../../shared/core/limits';
 
-/** One coloured run of the value. `text` is raw (unescaped) source. */
+/** One colored run of the value. `text` is raw (unescaped) source. */
 export type CssToken = { kind: string; text: string };
 
 const COMMENT = /^\/\*[\s\S]*?(?:\*\/|$)/;
@@ -27,7 +27,7 @@ const IDENT = /^[A-Za-z_][\w-]*/;
 const IMPORTANT = /^!\s*important\b/i;
 
 /**
- * Split a CSS value into coloured runs. Unknown characters (punctuation,
+ * Split a CSS value into colored runs. Unknown characters (punctuation,
  * whitespace, operators) come back as `plain` so joining the texts back
  * together always reproduces the input exactly.
  */
@@ -89,7 +89,7 @@ function escapeHtml(text: string): string {
   return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-/** The value as coloured HTML. `plain` runs stay bare text so the markup — and
+/** The value as colored HTML. `plain` runs stay bare text so the markup — and
  *  the DOM the caret walks — is no deeper than it needs to be, except for their
  *  whitespace (see plainHtml). */
 export function highlightCss(value: string): string {
@@ -98,10 +98,10 @@ export function highlightCss(value: string): string {
     .join('');
 }
 
-// Whitespace in a coloured value is wrapped in an element of its own.
+// Whitespace in a colored value is wrapped in an element of its own.
 //
 // The single-line field is a flex container, so every bare text run between two
-// coloured spans becomes an anonymous flex item, and a flex item trims the
+// colored spans becomes an anonymous flex item, and a flex item trims the
 // whitespace at its edges and drops a run that is only whitespace. Painted bare,
 // `rgb(255 255 255 / 0.09)` read `rgb(255255255/0.09)` and `in lab, x` read
 // `inlab,x`: still the right text in the DOM, but the wrong value on screen. A
@@ -206,7 +206,7 @@ export function stepNumberAt(
 }
 
 // One past the unit glued to the number at `start`..`end`; `end` when it has none.
-// Digits glued to a name or a hex colour on their left (`#3366ff`, `translate3d`)
+// Digits glued to a name or a hex color on their left (`#3366ff`, `translate3d`)
 // have no unit: the letters after them are not one.
 function unitEndAt(text: string, start: number, end: number): number {
   assert(start < end, 'unitEndAt: a number has characters');
@@ -221,8 +221,8 @@ function unitEndAt(text: string, start: number, end: number): number {
 
 // ───────────────────────────── Caret in a rich field ─────────────────────────
 //
-// The field is a contentEditable holding coloured spans and, sometimes, a
-// variable chip. Re-colouring rebuilds its markup, so the caret has to be
+// The field is a contentEditable holding colored spans and, sometimes, a
+// variable chip. Re-coloring rebuilds its markup, so the caret has to be
 // recorded and restored as an offset into the text — the nodes it pointed at
 // are gone by then. A chip counts as one character, matching the placeholder
 // the value serialiser uses.

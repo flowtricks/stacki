@@ -1,4 +1,4 @@
-// Goal: the built-in checks that stayed after the raw-value, colour, unit and placeholder checks moved to the project's
+// Goal: the built-in checks that stayed after the raw-value, color, unit and placeholder checks moved to the project's
 // own Stylelint and ESLint (docs/lint-audits.md, "Built-in checks that moved"): a scoped or unlayered <style> is flagged
 // and never fixed, a style block's raw values are no longer the built-in's to judge, the launch checklist reports a
 // missing favicon, 404 page and analytics, and a speed measurement parses at the boundary, scores, and leaves only the
@@ -29,7 +29,7 @@ test('style blocks: scoped and unlayered blocks are flagged, never fixed; their 
   assert.deepEqual(
     global.map((finding) => finding.check),
     ['style-layer'],
-    'a raw size or colour is no built-in finding any more',
+    'a raw size or color is no built-in finding any more',
   );
   assert.deepEqual(audit('<div style="padding: 13px; color: #fff">x</div>'), [], 'an inline style is Stylelint’s too');
   assert.ok(!audit('<style is:global>@layer base { .a { color: var(--color-ink); } }</style>').some((finding) => finding.check.startsWith('style-')));

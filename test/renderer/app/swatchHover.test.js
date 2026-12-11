@@ -1,5 +1,5 @@
-// A colour swatch looks the same at rest, under the pointer, pressed and focused: the checkerboard under a transparent
-// or translucent colour, the colour over it, and only a focus ring added outside it.
+// A color swatch looks the same at rest, under the pointer, pressed and focused: the checkerboard under a transparent
+// or translucent color, the color over it, and only a focus ring added outside it.
 //
 //   node test/renderer/app/swatchHover.test.js
 //

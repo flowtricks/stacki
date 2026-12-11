@@ -58,6 +58,8 @@ export interface CommentNode {
   readonly value: string;
   /** Written inside JSX braces ({/* ... *\/}) rather than as HTML. */
   readonly jsx?: boolean;
+  /** A JavaScript comment beside the markup in a condition's branch, written with no braces. */
+  readonly script?: 'block' | 'line';
 }
 
 /** A `.map(...)` loop: head is the normalized loop header, children the body. */

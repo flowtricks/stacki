@@ -60,7 +60,7 @@ export function useTokenDefault(
   // Adjusted during render, not in an effect: an effect runs after the commit, so the
   // render that first drew the new element's chips and fields drew them with no pick,
   // and every label went from "nobody picked" to "picked" one frame later (the chips
-  // lost their highlight and the fields their colour for a frame on every switch).
+  // lost their highlight and the fields their color for a frame on every switch).
   // Setting state while rendering the same component makes React render again before
   // anything is painted. The identity check makes it run once per element.
   const identity = tokens.map((token) => token.name).join('|');

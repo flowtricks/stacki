@@ -1,5 +1,5 @@
 // The icon of a project row in the `@` picker (projectMentions.ts): one per group from the central icon
-// set, a colour swatch for a colour variable, and for an image the Assets panel's own small copy
+// set, a color swatch for a color variable, and for an image the Assets panel's own small copy
 // (assetThumbnails.ts) in a tiny rounded box. The small copy is asked for only once the row is on screen
 // (an IntersectionObserver says so), and until it is ready, or where it cannot be made, the image icon
 // stands in: the picker never loads a full-size original.
@@ -78,7 +78,7 @@ function ImageThumb({ abs, thumbnailKey }: { readonly abs: string; readonly thum
   );
 }
 
-// A variable with no colour draws the variable chip's own icon (the swatches), from the one table.
+// A variable with no color draws the variable chip's own icon (the swatches), from the one table.
 function VariableSwatchesIcon() {
   const Icon = CHIP_STYLE_ICONS.variable;
   return <Icon size={ICON_PX} />;

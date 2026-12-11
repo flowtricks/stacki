@@ -3,9 +3,9 @@
 // valueSlot.ts asks the engine whether a candidate keeps the whole declaration valid. That cannot
 // help when the surroundings are themselves unfinished (`color-mix(in srgb, red 10%, transparent
 // [here])`: no candidate makes `transparent <candidate>` valid until a percentage is put in), and
-// then the list fell back to everything the PROPERTY accepts: lengths, keywords, colours. This
+// then the list fell back to everything the PROPERTY accepts: lengths, keywords, colors. This
 // module reads the slot from the text before the caret, the way an editor does, and says which
-// KINDS of value (colour, percentage, number, length, ...) belong there. It is a filter in front
+// KINDS of value (color, percentage, number, length, ...) belong there. It is a filter in front
 // of the engine, never instead of it.
 //
 // Modelled (strict: only the listed kinds are offered, and a variable of unknown kind is hidden):
@@ -13,7 +13,7 @@
 //   rgb() rgba() hsl() hsla() hwb() lab() lch() oklab() oklch()          component slots, alpha after `/`
 //   calc() min() max() clamp() and plain ( ): the right side of `*` and `/`
 // Not modelled (the property-level filter decides): var() fallbacks, gradients, shadows,
-// transitions, the left side of an operator, and relative colours (`rgb(from ...)`).
+// transitions, the left side of an operator, and relative colors (`rgb(from ...)`).
 //
 // Read-only and bounded: the text is scanned once, at most SCAN_CHARS_MAX characters and
 // DEPTH_MAX nested brackets.
@@ -61,8 +61,8 @@ const COMPONENT: ReadonlySet<ValueClass> = new Set<ValueClass>(['number', 'perce
 const HUE: ReadonlySet<ValueClass> = new Set<ValueClass>(['number', 'angle', 'none']);
 
 /**
- * What a computed value is. `typeHint` is the variable's declared type: a colour written as a name
- * (`rebeccapurple`) is a keyword to the text and a colour to its type.
+ * What a computed value is. `typeHint` is the variable's declared type: a color written as a name
+ * (`rebeccapurple`) is a keyword to the text and a color to its type.
  */
 export function valueClassOf(value: string | undefined, typeHint?: string): ValueClass {
   if (value === undefined) {
@@ -108,7 +108,7 @@ function dimensionClass(unit: string): ValueClass {
   return TIME_UNITS.has(unit) ? 'time' : 'unknown';
 }
 
-// A function value: a colour function is a colour; a math function is judged by the units inside
+// A function value: a color function is a color; a math function is judged by the units inside
 // (any length makes it a length, else any percentage a percentage, else a number); the rest is unknown.
 function callClass(name: string, text: string, typeHint: string | undefined): ValueClass {
   if (COLOR_FUNCTIONS.has(name)) {
@@ -273,7 +273,7 @@ function termClass(term: string, resolve: VariableResolver): ValueClass {
 }
 
 // color-mix(in <space>[ <hue>], <color> <percentage>?, <color> <percentage>?): the first argument
-// is keywords only, the others a colour and a percentage in either order, each at most once.
+// is keywords only, the others a color and a percentage in either order, each at most once.
 function colorMixRule(frame: Frame, resolve: VariableResolver): FunctionSlotRule | undefined {
   const argument = frame.args.length;
   if (argument === 0) {
@@ -289,7 +289,7 @@ function colorMixRule(frame: Frame, resolve: VariableResolver): FunctionSlotRule
   if (terms.length > 1) {
     return { classes: NO_SLOT };
   }
-  // A keyword here (`transparent`, `red`) is a colour: nothing else a keyword can be is valid in the slot.
+  // A keyword here (`transparent`, `red`) is a color: nothing else a keyword can be is valid in the slot.
   const first = termClass(terms[0] ?? '', resolve);
   if (first === 'percentage') {
     return { classes: COLOR_SLOT };
@@ -300,7 +300,7 @@ function colorMixRule(frame: Frame, resolve: VariableResolver): FunctionSlotRule
   return { classes: PERCENTAGE_SLOT };
 }
 
-// The component slots of a colour function: one rule per position, alpha after `/`.
+// The component slots of a color function: one rule per position, alpha after `/`.
 const COLOR_COMPONENTS: ReadonlyMap<string, ReadonlyArray<ReadonlySet<ValueClass>>> = new Map([
   ['rgb', [COMPONENT, COMPONENT, COMPONENT]],
   ['rgba', [COMPONENT, COMPONENT, COMPONENT]],
@@ -315,7 +315,7 @@ const COLOR_COMPONENTS: ReadonlyMap<string, ReadonlyArray<ReadonlySet<ValueClass
 
 function componentRule(frame: Frame): FunctionSlotRule | undefined {
   const positions = COLOR_COMPONENTS.get(frame.name);
-  assert(positions !== undefined, 'componentRule: only called for a colour function');
+  assert(positions !== undefined, 'componentRule: only called for a color function');
   const terms = [...frame.args.flatMap(termsOf), ...termsOf(frame.current)];
   if (terms[0]?.toLowerCase() === 'from') {
     return undefined;

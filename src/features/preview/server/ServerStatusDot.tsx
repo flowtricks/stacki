@@ -1,6 +1,6 @@
 // The preview server's status dot, beside the address (serverStatus.ts says when it shows). A small icon button:
-// its shape and its tooltip say the state as much as its colour does (a tick running, a clock starting, a square
-// stopped, a warning when it stopped by itself), so colour is never the only sign. Pressing it opens the shared
+// its shape and its tooltip say the state as much as its color does (a tick running, a clock starting, a square
+// stopped, a warning when it stopped by itself), so color is never the only sign. Pressing it opens the shared
 // Menu: the state as its first row, then Start or Stop, Restart, and the server's output.
 import { useEffect, useState } from 'react';
 import { centralIcon } from '../../../ui/central/CentralIcon';

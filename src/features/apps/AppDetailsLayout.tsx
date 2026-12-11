@@ -87,7 +87,7 @@ export function AppDetailsItem(props: {
   );
 }
 
-/** A label, its description beneath it in a muted colour, and its control (if any) in the right-hand column. */
+/** A label, its description beneath it in a muted color, and its control (if any) in the right-hand column. */
 export function AppDetailsRow(props: {
   readonly label: ReactNode;
   readonly description?: ReactNode;

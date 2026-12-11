@@ -1,6 +1,6 @@
 // A cell whose value is markup (long text, rich text, a string with tags) drawn
 // as it reads, the way the prop panel's list rows draw it: italic as italic, a
-// link in the link colour, a line break as a small mark, a component as a chip.
+// link in the link color, a line break as a small mark, a component as a chip.
 // The shared RichPreview does the drawing from its allowlist, so nothing in a
 // value reaches the DOM as markup. The table's own tips (TableTips.tsx) show its
 // plain words when the cell is cut short, so the preview shows no tip of its own.

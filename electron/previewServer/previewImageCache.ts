@@ -12,7 +12,7 @@
 // revalidates that shared copy in place. Should that request be cancelled before it is answered,
 // the copy fails for everyone showing it: the canvas, the palette's component frames and the
 // snapshot frames share a process, and those frames are removed while still loading, so the image
-// on the canvas went blank (only its background colour left) and stayed blank until the page was
+// on the canvas went blank (only its background color left) and stayed blank until the page was
 // loaded again. A `no-store` image is never revalidated: each new document gets its own copy, and
 // cancelling that one touches nobody else. It costs nothing more, because Astro's dev endpoint
 // does not answer 304: a revalidation already transformed and sent the whole image.

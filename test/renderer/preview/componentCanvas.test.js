@@ -299,7 +299,7 @@ test('the surface is the canvas setting, else the site page’s own; frames are 
     /img\[loading="lazy"\][^;]*;\s*for \(var i = 0; i < lazy\.length; i\+\+\) lazy\[i\]\.setAttribute\('loading', 'eager'\)/,
   );
   assert.match(chrome.chromeScript(ID), /attributeFilter: \[[^\]]*'loading'/, 'an image patched back to lazy is made eager again');
-  // A colour dragged in a picker is painted at once and taken back on a cancel; a value that could end a declaration is never painted.
+  // A color dragged in a picker is painted at once and taken back on a cancel; a value that could end a declaration is never painted.
   assert.match(chrome.chromeScript(ID), /data\.command === 'paint'/);
   assert.match(chrome.chromeScript(ID), /!\/\[;\{\}<>\]\/\.test\(data\.value\)/);
   assert.match(chrome.chromeScript(ID), /data\.restore === true/);
@@ -411,7 +411,7 @@ test('the panel shows every value a frame is given as set, the code’s own fall
   assert.deepEqual(shown.props.label, { type: 'expr', value: 'frameAsset0.src' });
   assert.deepEqual(shown.props.variant, { type: 'string', value: 'main' }, 'a split value is the frame’s own');
   // A value the frame is given from a wider scope or the component defaults shows as real text, marked; the label's
-  // colour says where it comes from (canvasFrameSettings.tsx), and showing it writes nothing.
+  // color says where it comes from (canvasFrameSettings.tsx), and showing it writes nothing.
   assert.deepEqual(shown.props.heading, { type: 'string', value: 'Everywhere' }, 'a wider value shows as the field’s text');
   assert.deepEqual(shown.props.id, { type: 'string', value: 'from-defaults' }, 'a component default shows as the field’s text');
   assert.equal(shown.schema.find((field) => field.name === 'heading').default, undefined, 'the field keeps only the code’s own fallback');

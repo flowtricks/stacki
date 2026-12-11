@@ -474,6 +474,13 @@ const callsOf = (kind) => main.calls.filter((call) => call[0] === kind);
 
 // ----- pure parts -----
 
+test('the panel names a rule by the person’s own name for it, before any other title', () => {
+  const status = configuredStatus();
+  status.tools[0].audits[0].name = 'Every image says what it shows';
+  const [rule] = lint.groupByRule(FINDINGS.eslint, status.tools);
+  assert.equal(rule.title, 'Every image says what it shows');
+});
+
 test('findings group by tool and rule under the panel priorities, counted by category, with lint-only categories', () => {
   const findings = [
     ...FINDINGS.eslint,
@@ -789,7 +796,7 @@ test('the picker: each addable row chooses Error or Warning before it is added; 
   const picker = await openPicker();
   const row = (id) => picker.querySelector(`[data-recommended="${id}"]`);
   const trigger = (id) => row(id).querySelector('.dd-trigger');
-  // The trigger is the recommended severity's tag: its word, its icon and its colour class.
+  // The trigger is the recommended severity's tag: its word, its icon and its color class.
   assert.equal(trigger('eslint-no-alert').textContent, 'Warning');
   assert.ok(trigger('eslint-no-alert').classList.contains('warning'));
   assert.equal(trigger('eslint-no-alert').querySelector('svg').getAttribute('data-central-icon'), 'warning');
@@ -1472,7 +1479,7 @@ test('Settings: Stacki’s checks keep their tab; each tool lists its audits wit
   assert.match(rows[0].textContent, /Title of astro\/jsx-a11y\/alt-text/);
   assert.ok(rows[0].querySelector('[aria-label="Docs for Title of astro/jsx-a11y/alt-text"]'));
   // A rule set in code is read-only and says where to change it.
-  // The closed switcher is the severity's tag: its word, its colour class and its icon.
+  // The closed switcher is the severity's tag: its word, its color class and its icon.
   const severity = rows[0].querySelector('.dd-trigger');
   assert.equal(severity.textContent, 'Error');
   assert.ok(severity.classList.contains('lint-severity'));
@@ -1483,7 +1490,14 @@ test('Settings: Stacki’s checks keep their tab; each tool lists its audits wit
   assert.deepEqual(tagsIn(locked), [['warning', 'Warning', 'warning']], 'a rule set in code shows its severity as the read-only tag');
   assert.equal(rows[1].querySelector('.dd-trigger') ?? undefined, undefined);
   assert.match(locked.getAttribute('data-tooltip'), /Set in eslint\.config\.mjs, which is code/);
-  assert.equal(rows[1].querySelector('.more-menu-button') ?? undefined, undefined, 'and no ⋯ that would edit it');
+  await click(rows[1].querySelector('.more-menu-button'), 'the ⋯ of the rule set in code');
+  assert.deepEqual(
+    [...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent),
+    ['Rename…'],
+    'it can be renamed, and nothing there would edit its config',
+  );
+  await act(async () => document.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+  await settleMany();
   await click(byTextStart('button', 'Show off'), 'Show off');
   assert.equal(settings.querySelectorAll('.lint-audit-row').length, 3);
 });
@@ -1525,6 +1539,57 @@ test('Settings: a severity change plans, shows the dry run, applies and offers U
   assert.equal(callsOf('revert')[0][2], 'undo');
 });
 
+test('Settings: Rename gives an audit a name with no dry run, shows it at once over the rule id, and offers Undo', async () => {
+  await loadProject(configuredStatus());
+  await mount(React.createElement(lint.AuditsSettings, { projectPath: PROJECT }));
+  await click(byTextStart('[role="tab"]', 'Stylelint'), 'the Stylelint tab');
+  const row = () => document.querySelector('[data-lint-rule="color-no-hex"]');
+  await click(row().querySelector('.more-menu-button'), 'the rule ⋯');
+  assert.deepEqual(
+    [...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent),
+    ['Rename…', 'Edit options…', 'Remove…'],
+  );
+  await click(byText('[role="menuitem"]', 'Rename…'), 'Rename…');
+  const input = () => document.querySelector('.lint-rename-dialog input');
+  assert.equal(input().value, 'color-no-hex', 'the field holds the name shown now');
+  await typeInto(input(), '  Brand colors only  ');
+  // Main answers with the name, as the real one does.
+  const named = configuredStatus();
+  named.tools[1].audits[0].name = 'Brand colors only';
+  main.status = named;
+  await click(byText('.modal-footer button', 'Rename'), 'Rename');
+  const operation = { kind: 'set-name', tool: 'stylelint', ruleId: 'color-no-hex', name: 'Brand colors only' };
+  assert.deepEqual(callsOf('plan')[0][1], operation);
+  assert.deepEqual(callsOf('apply')[0][1], operation);
+  assert.equal(document.querySelector('.lint-plan-dialog') ?? undefined, undefined, 'no dry run is shown for a name');
+  assert.equal(callsOf('run').length, 0, 'a name changes nothing a tool checks, so nothing runs again');
+  assert.equal(row().querySelector('.lint-audit-title').textContent, 'Brand colors only');
+  assert.equal(row().querySelector('.lint-audit-id').textContent, 'color-no-hex', 'the rule id stays under it');
+  const done = toasts.find((toast) => toast.message === 'Renamed to “Brand colors only”');
+  assert.equal(done?.recovery[0]?.label, 'Undo');
+
+  // Emptied: the original is back, and the request leaves the name out.
+  main.calls.length = 0;
+  await click(row().querySelector('.more-menu-button'), 'the rule ⋯');
+  await click(byText('[role="menuitem"]', 'Rename…'), 'Rename…');
+  assert.equal(input().getAttribute('placeholder'), 'color-no-hex');
+  await typeInto(input(), '');
+  main.status = configuredStatus();
+  await click(byText('.modal-footer button', 'Rename'), 'Rename');
+  assert.deepEqual(callsOf('apply')[0][1], { kind: 'set-name', tool: 'stylelint', ruleId: 'color-no-hex' });
+  assert.equal(row().querySelector('.lint-audit-title').textContent, 'color-no-hex');
+
+  // A refused write puts the old title back and says why in a toast.
+  main.planAnswer = () => ({ ok: false, error: { code: 'unreadable', detail: '.stacki/audit-names.json' } });
+  await click(row().querySelector('.more-menu-button'), 'the rule ⋯');
+  await click(byText('[role="menuitem"]', 'Rename…'), 'Rename…');
+  await typeInto(input(), 'Never written');
+  await click(byText('.modal-footer button', 'Rename'), 'Rename');
+  main.planAnswer = undefined;
+  assert.equal(row().querySelector('.lint-audit-title').textContent, 'color-no-hex');
+  assert.ok(toasts.some((toast) => toast.message.includes('.stacki/audit-names.json')));
+});
+
 test('Settings: remove asks first and says which file changes; your own audit is added after its dry run', async () => {
   await loadProject(configuredStatus());
   await mount(React.createElement(lint.AuditsSettings, { projectPath: PROJECT }));
@@ -1552,14 +1617,14 @@ test('Settings: remove asks first and says which file changes; your own audit is
   assert.equal(callsOf('plan').length, 0);
   await typeInto(inputs[0], 'color');
   await typeInto(inputs[1], 'red');
-  await typeInto(inputs[2], 'Use a colour variable');
+  await typeInto(inputs[2], 'Use a color variable');
   await click(byText('.modal-footer button', 'Continue'), 'Continue');
   assert.deepEqual(callsOf('plan')[0][1], {
     kind: 'add-rule',
     tool: 'stylelint',
     ruleId: 'declaration-property-value-disallowed-list',
     severity: 'warning',
-    options: [{ color: ['red'] }, { message: 'Use a colour variable' }],
+    options: [{ color: ['red'] }, { message: 'Use a color variable' }],
   });
   assert.ok(document.querySelector('.lint-plan-dialog'), 'the dry run shows before anything is written');
   await click(byText('.modal-footer button', 'Add audit'), 'Add audit');

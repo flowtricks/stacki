@@ -26,7 +26,9 @@
 // capture on, a click on an interactive label (inside its 24px hit area but
 // off the drawn pill) and on a pin sends `overlay.click` and no click reaches
 // the frame, while a click on bare canvas still reaches the frame, so the
-// capture would take it. Scrolling is read after it settles, within a bound,
+// capture would take it: the preload reports it (`avb:click-node`), and the
+// page's own click listener, added as it loaded, never hears it, as select mode
+// promises (a CMS overlay script must not take the canvas's clicks). Scrolling is read after it settles, within a bound,
 // so a slow machine waits longer rather than failing.
 
 const fs = require('fs');
@@ -105,7 +107,7 @@ const ENTRY = `
   // The presses and clicks that reached the canvas frame: there the capture would take them (canvas.click).
   window.frameClicks = []
   addEventListener('message', (event) => {
-    if (event.data && (event.data.type === 'test:pointerdown' || event.data.type === 'test:click')) {
+    if (event.data && ['test:pointerdown', 'test:click', 'avb:click-node'].includes(event.data.type)) {
       window.frameClicks.push(event.data.type)
     }
   })
@@ -269,7 +271,7 @@ function hostPage() {
          await sleep(250);
          out.itemClicks = { clicked: await run('window.clicked'), frame: await run('window.frameClicks') };
          await click(700, 150);
-         await pollUntil({ what: "the bare canvas's click", read: clicks, until: (seen) => seen.frame.includes('test:click') });
+         await pollUntil({ what: "the bare canvas's click", read: clicks, until: (seen) => seen.frame.includes('avb:click-node') });
          out.bareClick = { clicked: await run('window.clicked'), frame: await run('window.frameClicks') };
 
          // The drag surface: there while the store holds an item, taking wheels for the frame; gone when it lets go.
@@ -329,8 +331,8 @@ function hostPage() {
     // The pin is draggable: its click goes through the drag store, which only a running app has; it must not reach the frame either.
     check('and no click reaches the canvas frame (no canvas.click)', out.itemClicks?.frame.length === 0, JSON.stringify(out.itemClicks));
     check(
-      'a click on bare canvas still reaches the frame for the capture',
-      JSON.stringify(out.bareClick?.frame) === JSON.stringify(['test:pointerdown', 'test:click']),
+      'a click on bare canvas still reaches the frame for the capture, and not the page',
+      JSON.stringify(out.bareClick?.frame) === JSON.stringify(['test:pointerdown', 'avb:click-node']),
       JSON.stringify(out.bareClick),
     );
     check('the drag surface is mounted while an item is held', out.surfaceHeld === true);

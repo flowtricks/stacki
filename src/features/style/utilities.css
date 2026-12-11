@@ -309,9 +309,9 @@
   height: var(--size-input);
   padding: 0 var(--space-4);
   border-radius: var(--radius-input);
-  /* Whatever colour a field ends up, it is THIS variable — anything overriding it
+  /* Whatever color a field ends up, it is THIS variable — anything overriding it
      sets the variable, not the background. The focus rule below then restates the
-     same colour rather than a different one, which is what made a field lighten
+     same color rather than a different one, which is what made a field lighten
      the moment you clicked into it. */
   --u-input-bg: var(--surface-inset);
   background: var(--u-input-bg);
@@ -334,7 +334,7 @@
   outline: none;
   /* The ring is the whole of the focus state. The app's blanket `input:focus`
      (src/app/styles.css) also repaints the background, which on a panel field reads as
-     the control changing colour when you click into it — so the field's own colour
+     the control changing color when you click into it — so the field's own color
      is restated here, where a class beats that type selector. */
   background: var(--u-input-bg);
   box-shadow: 0 0 0 var(--border-width-default) var(--color-border-focus);
@@ -784,10 +784,10 @@ body.is-scrubbing * {
     box-shadow var(--transition-fast);
 }
 /* Hover lays the house's 5%-white lift OVER whatever the control is painted,
-   rather than swapping the colour for the next one on the ramp. Three reasons:
+   rather than swapping the color for the next one on the ramp. Three reasons:
    a ramp step is a different shade, so the control reads as swapped rather than
    pointed at; at the top of the ramp there is no next step, so the deepest
-   panels had no hover at all; and a colour computed from a token is only
+   panels had no hover at all; and a color computed from a token is only
    brighter if that token is what actually painted the button — an overlay is
    brighter than whatever is under it, whichever rule put it there. */
 .u-select-button:hover {
@@ -965,7 +965,7 @@ body.is-scrubbing * {
 }
 /* The toggle has no fill at rest. Its glyph is at full strength while the target follows the canvas (on)
    and dimmed while it is held (off): the dimming is on the glyph, so the hover fill below is never dimmed.
-   Hover lays a 10% fill of the text colour behind it and press 16%, on the plain trigger and on the tinted
+   Hover lays a 10% fill of the text color behind it and press 16%, on the plain trigger and on the tinted
    (off-Base) one alike. Background only, never a border; the glyph's opacity logic does not change. */
 .u-select-pin {
   padding: 0.125rem;
@@ -1266,7 +1266,7 @@ body.is-scrubbing * {
 }
 /* One header for every group (a component or file chip with its selector, a file path, Other): 28px
    tall, its left edge on the rows' icon column, 12px above it (16px after Base) and 4px below it,
-   in secondary 12px text. Hierarchy is weight, size and colour only: the chip and Other are
+   in secondary 12px text. Hierarchy is weight, size and color only: the chip and Other are
    semibold, the selector beside a chip is regular mono and quieter. No lines, no fills. */
 .embed-editor_context-select .u-select-heading {
   box-sizing: border-box;

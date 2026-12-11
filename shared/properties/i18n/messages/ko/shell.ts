@@ -143,6 +143,7 @@ export const messages = {
   'shell.refusal.noElement': '선택된 요소가 없습니다',
   'shell.refusal.notQueued': '편집을 대기열에 추가할 수 없습니다',
   'shell.refusal.plainText': '일반 텍스트에는 클래스를 담을 태그가 없습니다. 마우스 오른쪽 버튼을 클릭하고 먼저 변환을 사용하세요.',
+  'shell.codeWindow.closingTag': '저장하려면 {tag}을(를) 삭제하세요. 블록이 일찍 닫히므로 삭제할 때까지 변경 사항이 저장되지 않습니다.',
   'shell.rejection.anchorAmbiguous': '파일이 변경되어 편집한 요소와 일치하는 요소가 여러 개입니다.',
   'shell.rejection.anchorMoved': '편집한 요소가 더 이상 원래 위치에 없습니다.',
   'shell.rejection.couldntApply': 'Stacki가 이 편집을 적용하지 못했습니다. {reason}',

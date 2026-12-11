@@ -210,7 +210,7 @@ type AlphaChoice = ReturnType<typeof useAlphaChoice>;
 // notation shown in the middle three fields (RGB → HSL → HSB). Output notation
 // follows the active channel — hsb has no CSS form, so it emits rgb.
 // What the picker WRITES. It opens on whatever notation the value is already
-// in, so opening a picker on a colour never rewrites it.
+// in, so opening a picker on a color never rewrites it.
 //
 // HSB used to be the third: it is what Figma and Photoshop show, but CSS has
 // no `hsb()`, so choosing it wrote rgb() and the toggle looked broken — the
@@ -218,7 +218,7 @@ type AlphaChoice = ReturnType<typeof useAlphaChoice>;
 // CSS can actually spell.
 // Two separate questions, because they have two separate buttons. `channel` is
 // what the three number fields show — the pill under them toggles it. `asHex`
-// is whether the colour is WRITTEN as hex — the HEX button turns that on, and
+// is whether the color is WRITTEN as hex — the HEX button turns that on, and
 // pressing the pill turns it off, since the pill's letters then describe the
 // notation as well as the numbers.
 //
@@ -227,7 +227,7 @@ type AlphaChoice = ReturnType<typeof useAlphaChoice>;
 // beside them.
 function useNotation(value: string, hsva: HSVA, onChange: Props['onChange']) {
   const [channel, setChannel] = useState<'rgb' | 'hsl'>(() => (colorMode(value) === 'hsl' ? 'hsl' : 'rgb'));
-  // Nothing set yet is no notation to preserve, and a colour written for the
+  // Nothing set yet is no notation to preserve, and a color written for the
   // first time should come out the way this panel has always written one.
   const [asHex, setAsHex] = useState(() => !!value.trim() && colorMode(value) === 'hex');
   // What a write is formatted as.
@@ -237,7 +237,7 @@ function useNotation(value: string, hsva: HSVA, onChange: Props['onChange']) {
   // written in: picking HSL showed H/S/L and left `rgb(224, 4, 4)` in the file,
   // which is the toggle appearing to do nothing to the thing it is about.
   //
-  // Nothing to rewrite when nothing is set: a colour nobody has chosen should
+  // Nothing to rewrite when nothing is set: a color nobody has chosen should
   // not become one because a notation was picked.
   const writeAs = (next: ColorMode) => {
     if (value.trim()) {
@@ -278,17 +278,17 @@ function usePickerPosition(rootRef: RefObject<HTMLDivElement>, anchor: DOMRect) 
   return position;
 }
 
-// A colour nobody has set yet opens at alpha 0 — there is no colour, and
+// A color nobody has set yet opens at alpha 0 — there is no color, and
 // `transparent` is the honest way to show that. But it makes the first drag
 // useless: the square picks a hue that renders as nothing, so the field fills
 // in and the page doesn't change. So while the alpha is 0 and nobody has said
-// it should be, the first drag means "this colour, visible", and the alpha
+// it should be, the first drag means "this color, visible", and the alpha
 // comes up with it.
 //
 // Keyed on the alpha rather than on whether the property was set, because the
-// two are the same thing to look at: an unset colour and one set to
+// two are the same thing to look at: an unset color and one set to
 // `transparent` both read as "transparent" in the field, and a drag on either
-// is somebody asking for a colour they can see.
+// is somebody asking for a color they can see.
 //
 // Only until the alpha is somebody's choice. Move the slider, type in A, paste
 // a hex with alpha in it, and that is the opacity — including 0, which is then
@@ -453,7 +453,7 @@ function PickerInputs({
 }
 
 // Column labels and the notation, in one row. The letters say what the numbers above
-// them ARE; the highlight says how the colour is written into the CSS. Those are the
+// them ARE; the highlight says how the color is written into the CSS. Those are the
 // same thing for RGB and HSL and not for HEX, where the numbers are still R/G/B — so
 // in hex the HEX label lights and the letters stay honest. Two buttons, two jobs: HEX
 // picks hex, the pill toggles rgb and hsl.

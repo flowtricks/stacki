@@ -725,9 +725,9 @@ test('a style that is set only when a prop is reads as a conditional, highlighte
   assert.ok(css, 'the value is highlighted as the style attribute’s declarations');
   assert.equal(css.querySelector('.loop-bind-chip').textContent, 'maxWidth', 'with the prop as a purple chip');
   const property = [...css.querySelectorAll('.code-token')].find((token) => token.textContent === '--_mw');
-  assert.equal(property?.style.color, 'rgb(128, 203, 196)', 'the custom property in the property colour');
+  assert.equal(property?.style.color, 'rgb(128, 203, 196)', 'the custom property in the property color');
   const unit = [...css.querySelectorAll('.code-token')].find((token) => token.textContent === 'ch');
-  assert.equal(unit?.style.color, 'rgb(247, 140, 108)', 'the unit after the value in the number colour');
+  assert.equal(unit?.style.color, 'rgb(247, 140, 108)', 'the unit after the value in the number color');
   assert.equal(document.querySelector('.attr-editor .style-editor') ?? undefined, undefined, 'the conditional takes the place of the CSS editor');
 
   await click(document.querySelector('.conditional-summary'));

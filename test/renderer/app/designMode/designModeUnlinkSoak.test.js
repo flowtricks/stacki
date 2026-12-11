@@ -235,7 +235,7 @@ const ELEMENT_CHANNEL_DELTA_MAX = 1;
  * Past that level, a few pixels may still differ, each by no more than a frame's picture may: a rounded corner's edge
  * is anti-aliased by the GPU, and some machines blend it a level or two apart from one draw to the next. On an M1 Pro
  * the probe's only differences were 16 pixels on the scoped card's two left corners, one of them 2 levels apart. A
- * changed look (a lost class, another colour) moves thousands of pixels, so it still fails.
+ * changed look (a lost class, another color) moves thousands of pixels, so it still fails.
  */
 const ELEMENT_EDGE_PIXELS_MAX = 16;
 

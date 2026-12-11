@@ -188,7 +188,7 @@ export type SpacingLabelProps = {
   onLiveEnd: () => void;
 };
 
-// What a side's label shows and how it is coloured, from the resolved model and
+// What a side's label shows and how it is colored, from the resolved model and
 // any live drag value (`override`).
 export function labelLook({
   resolved,

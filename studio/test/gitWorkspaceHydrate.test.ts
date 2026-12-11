@@ -97,7 +97,7 @@ test('listing missing contents downloads nothing, and downloading them takes one
     await hydrateGitTrees(fixture.git, [fixture.head]);
     assert.equal(await fixture.connections(), 1, 'Nothing missing, nothing requested');
   } finally {
-    await rm(fixture.setup.parent, { recursive: true, force: true });
+    await rm(fixture.setup.parent, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 });
 
@@ -130,7 +130,7 @@ test('counting changed lines takes one request for missing contents, none after,
     assert.equal(clean.changedLines, 0, 'nothing changed: no lines');
     assert.equal(await fixture.connections(), 0, 'and nothing to download');
   } finally {
-    await rm(fixture.setup.parent, { recursive: true, force: true });
+    await rm(fixture.setup.parent, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 });
 
@@ -145,7 +145,7 @@ test('offline, a change whose commit side is not local gives no line count, and 
     assert.deepEqual(offline.dirtyFiles, ['src/pages/about.astro']);
     assert.equal(offline.changedLines, undefined, 'no count rather than a wrong one: the reminder counts time alone');
   } finally {
-    await rm(fixture.setup.parent, { recursive: true, force: true });
+    await rm(fixture.setup.parent, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 });
 
@@ -171,7 +171,7 @@ test('a large repository downloads in bounded batches', async () => {
     assert.equal(await fixture.connections(), 2);
     assert.equal(await fixture.missing(fixture.head), 0);
   } finally {
-    await rm(fixture.setup.parent, { recursive: true, force: true });
+    await rm(fixture.setup.parent, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 });
 
@@ -184,7 +184,7 @@ test('a cold start restores a draft with one request, not one per file', async (
     assert.equal(await readFile(path.join(fixture.setup.root, `docs/${DOCUMENTS - 1}.md`), 'utf8'), `document ${DOCUMENTS - 1}\n`);
     assert.equal(await fixture.connections(), 1);
   } finally {
-    await rm(fixture.setup.parent, { recursive: true, force: true });
+    await rm(fixture.setup.parent, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 });
 
@@ -211,7 +211,7 @@ test('a pull and its checkout take a fixed number of requests', async () => {
     assert.equal(await readFile(path.join(fixture.setup.root, 'src/pages/contact.astro'), 'utf8'), '<h1>Contact</h1>');
     assert.ok((await fixture.connections()) <= PULL_CONNECTIONS_MAX, `${await fixture.connections()} requests`);
   } finally {
-    await rm(fixture.setup.parent, { recursive: true, force: true });
+    await rm(fixture.setup.parent, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 });
 
@@ -234,7 +234,7 @@ test('a conflicted pull and its resolution stay batched and leave the draft alon
     assert.ok(resolved.result.ok);
     assert.equal(await fixture.connections(), 0);
   } finally {
-    await rm(fixture.setup.parent, { recursive: true, force: true });
+    await rm(fixture.setup.parent, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 });
 
@@ -257,7 +257,7 @@ test('startup restores unpublished commits from a checkpoint without per-file re
     assert.equal(await readFile(path.join(fixture.setup.root, 'src/pages/index.astro'), 'utf8'), '<h1>Committed</h1>');
     assert.equal(await fixture.connections(), 1);
   } finally {
-    await rm(fixture.setup.parent, { recursive: true, force: true });
+    await rm(fixture.setup.parent, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 });
 
@@ -277,7 +277,7 @@ test('a failed download names the command, hides the token and changes no file',
     assert.equal(await readFile(page, 'utf8'), '<h1>About</h1>');
     await assert.rejects(readFile(path.join(fixture.setup.root, 'docs/0.md')));
   } finally {
-    await rm(fixture.setup.parent, { recursive: true, force: true });
+    await rm(fixture.setup.parent, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 });
 
@@ -300,7 +300,7 @@ test('a checkout leaves identical files alone and still replaces every different
     assert.equal(after.mtimeMs, before.mtimeMs, 'An identical file is not touched');
     assert.equal(await readFile(page, 'utf8'), '<h1>Edited</h1>');
   } finally {
-    await rm(fixture.setup.parent, { recursive: true, force: true });
+    await rm(fixture.setup.parent, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 });
 
@@ -318,7 +318,7 @@ test('submitting a review imports the workspace head without a download inside t
     await importWorkspaceHead(run, fixture.git, manifest, fixture.remote);
     assert.equal(await run(['cat-file', '-t', manifest.branches[0]?.head ?? '']), 'commit');
   } finally {
-    await rm(fixture.setup.parent, { recursive: true, force: true });
+    await rm(fixture.setup.parent, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 });
 

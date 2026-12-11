@@ -1,5 +1,5 @@
 // The panel a change marker opens in the Files editor (fileChangeMarkers.ts): the change's old lines on red and its new
-// lines on green, between a few unchanged ones, each row with its line number before and after, coloured as its file's
+// lines on green, between a few unchanged ones, each row with its line number before and after, colored as its file's
 // language and with the changed words marked, as every diff in Stacki draws them (`history-diff-*`, ui/DiffCode.tsx).
 // The editor gives the element; this component fills it through a portal, so it keeps the app's language and tooltips.
 import { useMemo, useSyncExternalStore } from 'react';
@@ -24,7 +24,7 @@ function FileChangePanel({ panel, path }: { readonly panel: FileChangePanelState
   const translate = useTranslate();
   const { rows } = panel;
   const words = useMemo(() => wordRangesByRow(rows), [rows]);
-  // Both sides are coloured as one text, as the history diff does: a parser recovers past the seam between them.
+  // Both sides are colored as one text, as the history diff does: a parser recovers past the seam between them.
   const lines = useCodeLines(rows.map((row) => row.text).join('\n'), languageFor(path));
   return (
     <div className="files-change-frame" data-kind={panel.kind}>

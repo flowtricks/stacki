@@ -1,5 +1,5 @@
 /* The diff view (DiffView.tsx) and the changes card (ChangesCard.tsx). Surfaces are separated by background fills, never borders.
-   The rows' colours come from the history diff's classes (`history-diff-*`); the rules here only fit them to the narrow panel. */
+   The rows' colors come from the history diff's classes (`history-diff-*`); the rules here only fit them to the narrow panel. */
 
 .ai-diffview {
   background: var(--bg);

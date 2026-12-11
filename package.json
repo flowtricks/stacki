@@ -1,7 +1,7 @@
 {
   "name": "stacki",
   "productName": "Stacki",
-  "version": "1.4.30",
+  "version": "1.4.31",
   "description": "Stacki — a visual Astro builder with live preview and publishing.",
   "homepage": "https://github.com/flowtricks/stacki",
   "main": "dist/electron/main.js",
@@ -285,9 +285,7 @@
     },
     "app-builder-lib": {
       "tar": "^8.1.1",
-      "node-gyp": {
-        "tar": "^7.5.24"
-      }
+      "node-gyp": "^13.2.0"
     },
     "minimatch@>=7.0.0 <11.0.1": "^11.0.1"
   }

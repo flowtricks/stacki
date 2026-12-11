@@ -1,4 +1,4 @@
-/* The app's switch (Switch.tsx). The track's colour says the state and nothing
+/* The app's switch (Switch.tsx). The track's color says the state and nothing
    else: off is a soft fill, on is the accent. Hover lifts the whole switch a
    little with a filter and never repaints the track, because the base
    `button:hover` fill (styles.css) used to paint an "on" switch grey. */

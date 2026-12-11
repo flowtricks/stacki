@@ -155,6 +155,7 @@ export const messages = {
   'shell.refusal.noElement': 'Nie zaznaczono żadnego elementu',
   'shell.refusal.notQueued': 'Nie można umieścić edycji w kolejce',
   'shell.refusal.plainText': 'Zwykły tekst nie ma znacznika, który mógłby przechowywać klasę. Kliknij go prawym przyciskiem i najpierw użyj Konwertuj na.',
+  'shell.codeWindow.closingTag': 'Usuń {tag}, aby zapisać. Zamyka blok zbyt wcześnie, więc zmiany nie zostaną zapisane, dopóki go nie usuniesz.',
   'shell.rejection.anchorAmbiguous': 'Plik się zmienił i teraz pasuje kilka elementów do edytowanego.',
   'shell.rejection.anchorMoved': 'Edytowany element nie znajduje się już tam, gdzie był.',
   'shell.rejection.couldntApply': 'Stacki nie mógł zastosować tej edycji. {reason}',

@@ -430,7 +430,7 @@ class MarkupWriter {
       case 'text':
         return child.value;
       case 'comment':
-        return child.jsx === true ? '' : `<!--${child.value}-->`;
+        return child.jsx === true || child.script !== undefined ? '' : `<!--${child.value}-->`;
       case 'expr': {
         // An expression node is read with its braces.
         const written = child.value.trim();

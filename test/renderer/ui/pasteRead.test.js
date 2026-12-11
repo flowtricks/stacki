@@ -173,14 +173,14 @@ test('words that are not Markdown stay words, a line each', () => {
 });
 
 test('a code editor’s copy is its text: Markdown as Markdown, other code as a code block', () => {
-  const coloured = '<div style="font-family: Menlo, monospace; white-space: pre;"><div><span style="color:#569cd6">## Title</span></div></div>';
+  const colored = '<div style="font-family: Menlo, monospace; white-space: pre;"><div><span style="color:#569cd6">## Title</span></div></div>';
   const markdown = written(
-    { html: coloured.replace('<div style', '<div data-x=\'{"mode":"markdown"}\' style'), text: '## Title', types: ['vscode-editor-data'] },
+    { html: colored.replace('<div style', '<div data-x=\'{"mode":"markdown"}\' style'), text: '## Title', types: ['vscode-editor-data'] },
     HTML,
   );
   assert.equal(markdown.html, '<h2>Title</h2>');
   assert.equal(written({ text: 'let a = 1;\nlet b = 2;', types: ['vscode-editor-data'] }, HTML).html, '<pre><code>let a = 1;\nlet b = 2;</code></pre>');
-  assert.equal(written({ html: coloured, text: '## Title' }, HTML).html, '<h2>Title</h2>', 'another editor’s coloured copy too');
+  assert.equal(written({ html: colored, text: '## Title' }, HTML).html, '<h2>Title</h2>', 'another editor’s colored copy too');
 });
 
 test('a screenshot or a copied picture comes as the clipboard’s file; a document’s picture of itself does not', () => {

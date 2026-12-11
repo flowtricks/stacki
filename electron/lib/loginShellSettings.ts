@@ -195,7 +195,7 @@ export function readLoginShell(request: LoginShellRequest): Promise<LoginShellRe
         // Its own session: an interactive shell with no terminal must not reach for the app's.
         detached: true,
         stdio: ['ignore', 'pipe', 'ignore'],
-        // Quieter startup files: no colours, pagers or update prompts.
+        // Quieter startup files: no colors, pagers or update prompts.
         env: { ...request.environment, TERM: 'dumb', DISABLE_AUTO_UPDATE: 'true' },
       });
     } catch {

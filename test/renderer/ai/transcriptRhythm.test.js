@@ -7,7 +7,7 @@
 // has a slot of its own (1.25rem), invisible until hover or focus, so revealing it overlaps no block and moves nothing.
 // The command rows of an opened group sit flush left: their chevron under the head's chevron, their duration right-aligned.
 // Method: bundle the real activity group, messages and stylesheets into one page, load it in Electron's Chromium at 340
-// and 600 px, and read the layout and computed colours back.
+// and 600 px, and read the layout and computed colors back.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -39,7 +39,7 @@ const REPLY = [
   'Closing paragraph.',
 ].join('\n');
 
-test('tool rows align with the prose, the gaps are the spacing tokens, colours are the tokens, the pill is opaque', async (context) => {
+test('tool rows align with the prose, the gaps are the spacing tokens, colors are the tokens, the pill is opaque', async (context) => {
   let electronPath;
   try {
     electronPath = require('electron');
@@ -147,7 +147,7 @@ app.whenReady().then(async () => {
         observer.observe(document.documentElement, { childList: true, subtree: true });
       });
       const box = (element) => element.getBoundingClientRect();
-      const colour = (value) => { const probe = document.createElement('span'); probe.style.color = value; document.body.appendChild(probe); const resolved = getComputedStyle(probe).color; probe.remove(); return resolved; };
+      const color = (value) => { const probe = document.createElement('span'); probe.style.color = value; document.body.appendChild(probe); const resolved = getComputedStyle(probe).color; probe.remove(); return resolved; };
       const flow = [...document.querySelector('.ai-transcript-flow').children];
       const markdown = document.querySelector('.ai-markdown');
       const prose = box(markdown.querySelector('p'));
@@ -218,14 +218,14 @@ app.whenReady().then(async () => {
         listGaps: gaps(lis),
         headingAbove: Math.round(box(heading).top - box(blocks[headingIndex - 1]).bottom),
         headingBelow: Math.round(box(blocks[headingIndex + 1]).top - box(heading).bottom),
-        colours: {
+        colors: {
           title: getComputedStyle(head.querySelector('.ai-group-title')).color,
           time: time ? getComputedStyle(time).color : undefined,
           prose: getComputedStyle(markdown.querySelector('p')).color,
           th: getComputedStyle(markdown.querySelector('th')).color,
-          secondary: colour('var(--text-dim)'),
-          tertiary: colour('var(--text-faint)'),
-          primary: colour('var(--text)'),
+          secondary: color('var(--text-dim)'),
+          tertiary: color('var(--text-faint)'),
+          primary: color('var(--text)'),
         },
         pillBackground: pill.backgroundColor,
         pillOpacity: pill.opacity,
@@ -278,10 +278,10 @@ app.whenReady().then(async () => {
     near(result.headingBelow, 0.375 * REM, 'below a heading');
     result.listGaps.forEach((gap) => near(gap, 0.25 * REM, 'between list items'));
     assert.ok(Math.max(...result.flowGaps, ...result.blockGaps) <= 1.25 * REM + 1, `no gap past a turn's at ${result.width}px: ${detail}`);
-    assert.equal(result.colours.title, result.colours.secondary, 'a tool row’s label is the secondary text colour');
-    assert.equal(result.colours.th, result.colours.secondary, 'a table header is secondary');
-    assert.equal(result.colours.time, result.colours.tertiary, 'a duration is tertiary');
-    assert.equal(result.colours.prose, result.colours.primary, 'prose is primary');
+    assert.equal(result.colors.title, result.colors.secondary, 'a tool row’s label is the secondary text color');
+    assert.equal(result.colors.th, result.colors.secondary, 'a table header is secondary');
+    assert.equal(result.colors.time, result.colors.tertiary, 'a duration is tertiary');
+    assert.equal(result.colors.prose, result.colors.primary, 'prose is primary');
     assert.match(result.pillBackground, /^rgb\(/, `the pill background is opaque at ${result.width}px: ${result.pillBackground}`);
     assert.equal(result.pillOpacity, '1', 'the pill has no opacity');
     near(result.slotHeight, 1.25 * REM, 'the actions slot is reserved at 1.25rem');

@@ -208,7 +208,7 @@ function ConflictBar(props: { readonly conflict: NonNullable<DocumentSession['co
 
 function RichDocument(props: InstructionFormProps & { readonly Form: ComponentType<InstructionFormProps> }) {
   const host = useRef<HTMLDivElement>(null);
-  useCodeColours(host);
+  useCodeColors(host);
   const { Form } = props;
   return (
     <div
@@ -258,7 +258,7 @@ export function clickTask(event: Pick<MouseEvent<HTMLElement>, 'target' | 'clien
 const TASK_BOX_PX = 22;
 
 // Code blocks are repainted after every change to the editor's text, a frame later.
-function useCodeColours(host: RefObject<HTMLDivElement>): void {
+function useCodeColors(host: RefObject<HTMLDivElement>): void {
   useEffect(() => {
     const element = host.current;
     if (element === null) {
@@ -287,7 +287,7 @@ function useCodeColours(host: RefObject<HTMLDivElement>): void {
   }, [host]);
 }
 
-/** The `::highlight()` rules the code colours use, once per document. */
+/** The `::highlight()` rules the code colors use, once per document. */
 export function CodeHighlightStyles() {
   return <style>{codeHighlightRules()}</style>;
 }

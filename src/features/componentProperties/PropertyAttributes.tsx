@@ -197,7 +197,7 @@ function AttributeDefaultRows({
               onChange={(event) => edit(index, { ...row, value: event.target.value })}
             />
           ) : (
-            // A value that is code in its own right is coloured as that.
+            // A value that is code in its own right is colored as that.
             <CodeTextField
               value={row.value}
               language={attributeLanguage(row.name) ?? 'tokens'}

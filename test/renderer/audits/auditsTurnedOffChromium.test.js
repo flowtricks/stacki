@@ -54,7 +54,7 @@ const recommendable = {
   revision: 'r1',
   tools: [{
     tool: 'stylelint', setup: { state: 'no-config', version: '18.2.0' }, audits: [],
-    recommended: [{ id: 'stylelint-no-hex', tool: 'stylelint', ruleId: 'color-no-hex', title: 'Colours come from variables', why: 'Why it matters.',
+    recommended: [{ id: 'stylelint-no-hex', tool: 'stylelint', ruleId: 'color-no-hex', title: 'Colors come from variables', why: 'Why it matters.',
       category: 'css', icon: 'droplet', state: 'available', severity: 'error', missingPackages: [] }],
   }],
 };

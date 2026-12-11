@@ -292,7 +292,7 @@ function framePanel(writing: FrameWriting): CanvasFramePanel {
       if (edit.kind === 'inherit' && typingInPanel()) {
         drafts.empty({ id, name });
       }
-      // A colour dragged through the picker is drawn on the frames as it moves and saved once, when the picker lets
+      // A color dragged through the picker is drawn on the frames as it moves and saved once, when the picker lets
       // go of it (the field's commit, `immediate`).
       write([edit], immediate !== true && draggingColor(values.schema.find((field) => field.name === name)) ? 'live' : 'settled');
     } else if (value !== undefined) {
@@ -416,8 +416,8 @@ function withDrafts(props: Readonly<Record<string, Attr>>, drafts: UnfinishedCod
   return emptied === undefined ? held : Object.fromEntries(Object.entries(held).filter(([name]) => name !== emptied));
 }
 
-// Whether a colour field's picker is what is writing: its swatch (the platform's colour input) has the focus while its
-// picker is open, and it sends each colour it passes through before the one it settles on.
+// Whether a color field's picker is what is writing: its swatch (the platform's color input) has the focus while its
+// picker is open, and it sends each color it passes through before the one it settles on.
 function draggingColor(field: FieldDefinition | undefined): boolean {
   const active = document.activeElement;
   return field !== undefined && isColorField(field) && active instanceof HTMLInputElement && active.type === 'color' && active.closest('.props-field') !== null;

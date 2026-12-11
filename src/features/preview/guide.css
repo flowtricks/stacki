@@ -1,6 +1,6 @@
 /* The column guide over the preview (GuideOverlay.tsx). It fills the overlay
    layer, which is the visible part of the page, so the columns stay put while
-   the page scrolls under them. Colour and opacity come from the guide's
+   the page scrolls under them. Color and opacity come from the guide's
    settings, inline. */
 .guide-overlay {
   position: absolute;
@@ -94,7 +94,7 @@
   text-wrap: pretty;
 }
 
-/* The guide's popover takes the side panels' colour, as part of the canvas
+/* The guide's popover takes the side panels' color, as part of the canvas
    chrome, and its controls the panel's own surface steps (.u-surface-page):
    the panel's grey at rest, one step lighter on hover. */
 .embed-editor_layer-popover-box:has(> .guide-menu) {

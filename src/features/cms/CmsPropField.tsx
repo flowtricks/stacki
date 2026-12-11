@@ -7,7 +7,7 @@
 //
 // CMS values are plain data, never code (Astro does not evaluate expressions in
 // collection data), so code access is off: there is no data-binding handle and
-// no `{}` beside a plain field's name. A colour keeps its `{}`, which opens a
+// no `{}` beside a plain field's name. A color keeps its `{}`, which opens a
 // plain box for a value the picker cannot show.
 //
 // A prop field holds what fits in a source attribute (LIMITS.attrCharsMax). A
@@ -106,7 +106,7 @@ export function CmsPropField(props: {
   );
 }
 
-// A colour field: the picker, or with `{}` a plain box for any other value,
+// A color field: the picker, or with `{}` a plain box for any other value,
 // as a prop dropdown has (a CMS may hold `transparent` or a variable there).
 function CmsColorField(props: {
   readonly name: string;
@@ -123,7 +123,7 @@ function CmsColorField(props: {
       help={props.help}
       icon={<DropletIcon size={12} />}
       set={props.value !== ''}
-      plain={{ on: plain, onToggle: () => setPlain(!plain), useTitle: translate('cms.prop.useColourPicker') }}
+      plain={{ on: plain, onToggle: () => setPlain(!plain), useTitle: translate('cms.prop.useColorPicker') }}
     >
       {plain ? (
         <input value={props.value} onChange={(event) => change(event.target.value)} />
@@ -156,7 +156,7 @@ function CmsLongText(props: {
   );
 }
 
-// A CSS colour (hex, rgb, hsl and the like), or an empty field named for a colour ("Main colour").
+// A CSS color (hex, rgb, hsl and the like), or an empty field named for a color ("Main color").
 function looksLikeColor(name: string, text: string | undefined): boolean {
   if (text !== undefined && text !== '') {
     return CSS_COLOR.test(text.trim());

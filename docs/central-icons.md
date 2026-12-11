@@ -10,8 +10,8 @@ The 20px, 24px, and 32px sizes use the 1px variants. Source variant IDs accompan
 
 File lists draw each file's type from one table (`src/ui/ElementIcons.tsx`, `fileLookOf`). Language and
 tool marks come from the file's "Social Media & Brands" section: each is one filled component, exported
-unchanged and coloured by a `--file-*` theme token. A type with no Central mark keeps the plain code icon
-with no colour; never fill the gap from another icon set.
+unchanged and colored by a `--file-*` theme token. A type with no Central mark keeps the plain code icon
+with no color; never fill the gap from another icon set.
 
 Brand marks are the one exception, approved by the owner on 2026-12-02: where a row names a company (the
 robots.txt editor's crawlers, the Packages screen's packages), it may show that company's mark from simple-icons

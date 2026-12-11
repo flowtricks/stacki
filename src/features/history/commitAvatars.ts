@@ -12,7 +12,7 @@ import { historyTransport } from '../../ipc/editorEnvironment';
 import { gitBranchColor } from '../../lib/gitBranchColors';
 import { HISTORY_COMMITS_MAX } from './historyGraph';
 
-/** The palette the graph uses, so an author's colour sits with the branch colours. */
+/** The palette the graph uses, so an author's color sits with the branch colors. */
 const AUTHOR_COLORS_COUNT = 6;
 
 /** Up to two letters: the first and last words of the name, else the email's start. */
@@ -42,8 +42,8 @@ export function authorColorIndex(email: string, name: string): number {
     hash = Math.imul(hash, 0x01000193) >>> 0;
   }
   const color = hash % AUTHOR_COLORS_COUNT;
-  assert(Number.isSafeInteger(color), 'Author colour: integer index');
-  assert(color < AUTHOR_COLORS_COUNT, 'Author colour: index inside the palette');
+  assert(Number.isSafeInteger(color), 'Author color: integer index');
+  assert(color < AUTHOR_COLORS_COUNT, 'Author color: index inside the palette');
   return color;
 }
 

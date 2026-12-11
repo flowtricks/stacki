@@ -63,6 +63,7 @@ export const messages = {
   'assets.connect.bunny.noZones': 'لا توجد مناطق تخزين في هذا الحساب بعد.',
   'assets.connect.bunny.open': 'فتح مفتاح Bunny API الخاص بي',
   'assets.connect.bunny.publicLabel': 'عنوان URL لمنطقة السحب',
+  'assets.connect.cdnHost': 'اسم مضيف CDN',
   'assets.connect.checking': 'جارٍ فحص الاتصال…',
   'assets.connect.connecting': 'جارٍ الاتصال…',
   'assets.connect.edit': 'تعديل {label}',
@@ -71,11 +72,15 @@ export const messages = {
   'assets.connect.falkenstein': 'Falkenstein (de، الرئيسية)',
   'assets.connect.hint.bunny':
     'كلمة مرور منطقة التخزين موجودة في Storage ← منطقتك ← FTP & API Access. عنوان URL لمنطقة السحب هو عنوان CDN المرتبط بالمنطقة (Pull zones ← منطقتك ← Hostnames).',
+  'assets.connect.hint.bunnyStream':
+    'في Bunny، افتح Stream ← مكتبتك ← API. انسخ معرّف المكتبة واسم مضيف CDN ومفتاح API. فعّل MP4 fallback ضمن Encoding ليعمل رابط الفيديو في كل المتصفحات.',
   'assets.connect.hint.r2':
     'أنشئ رمز R2 API بصلاحية Object Read & Write لهذه الحاوية (R2 ← Manage API tokens). عنوان URL العام هو عنوان التطوير العام للحاوية أو نطاقها المخصّص (R2 ← الحاوية ← Settings).',
   'assets.connect.hint.s3':
     'أي مضيف يدعم واجهة S3 API: AWS S3 وBackblaze B2 وDigitalOcean Spaces وWasabi وMinIO. عنوان URL العام هو المكان الذي تُقدَّم منه ملفات الحاوية.',
   'assets.connect.host': 'المضيف',
+  'assets.connect.libraryId': 'معرّف المكتبة',
+  'assets.connect.libraryKey': 'مفتاح API للمكتبة',
   'assets.connect.looking': 'جارٍ البحث…',
   'assets.connect.name': 'الاسم',
   'assets.connect.publicUrl': 'عنوان URL العام',
@@ -173,6 +178,7 @@ export const messages = {
   'assets.input.key.paste': 'الصق {what}.',
   'assets.input.key.printable': '{what} يجب أن يتكوّن من أحرف قابلة للطباعة في سطر واحد.',
   'assets.input.label': 'اسم الاتصال مكوّن من 1–{max} حرفًا.',
+  'assets.input.libraryId': 'معرّف المكتبة هو الرقم الذي يعرضه Bunny ضمن Stream ← API.',
   'assets.input.region': 'المنطقة أحرف صغيرة وأرقام وشرطات، مثل us-east-1.',
   'assets.input.secret.bunny': 'يتطلب Bunny Storage كلمة مرور منطقة التخزين.',
   'assets.input.secret.keyPair': 'يتطلب هذا المضيف معرّف مفتاح وصول ومفتاح وصول سريًا.',

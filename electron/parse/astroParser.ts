@@ -25,6 +25,7 @@ import { assignPathIds, parseAttrs, serializeAttrs, required } from './astroAttr
 import { readFence } from './astroFence';
 import { parseState, resetParseBail } from './astroParseState';
 import { serializeNode, serializeNodes } from './astroSerialize';
+import { asMarkupComment } from './astroCommentSerialize';
 import { parseTemplate } from './astroTemplate';
 import { serializeNodesMarked, type MarkedSource } from './astroSerializeMarked';
 import { resolveChunks, chunkImportMarks, markChunkHtml } from './astroChunks';
@@ -206,7 +207,7 @@ function serializePage(input: unknown, unit?: string): string {
   }
 
   for (const node of model.nodes) {
-    serializeNode(node, '', lines, 0, unit);
+    serializeNode(asMarkupComment(node), '', lines, 0, unit);
   }
   // Blank lines the file ended on.
   for (let i = 0; i < (model.trailingBlank || 0); i++) {

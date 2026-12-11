@@ -124,7 +124,7 @@ Beside the address bar. Hidden by default ("Show server status" in Settings › 
 itself while the server needs a look: starting or restarting for more than 3 seconds, or stopped (by the person, by
 itself, or failing to start). Green with a tick when running, amber with a clock while starting, red with a square
 when stopped, red with a warning when it stopped by itself; the tooltip and the accessible name say the state in
-words, so colour is never alone.
+words, so color is never alone.
 
 Pressing it opens the shared menu: the state as its first row, Start (when stopped) or Stop, Restart, and "Show
 server output" (the same output view the stopped screen's "Show diagnostics" opens). Stop's tooltip says the preview

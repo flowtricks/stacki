@@ -207,7 +207,7 @@ function swatch(completion: Completion): Element | ReturnType<typeof nothingDraw
   }
   const element = document.createElement('span');
   element.className = 'code-intel-swatch';
-  // The value comes from the project's own stylesheet; the browser drops what is not a colour.
+  // The value comes from the project's own stylesheet; the browser drops what is not a color.
   element.style.backgroundColor = color;
   return element;
 }
@@ -226,7 +226,7 @@ function requiredMark(completion: Completion, words: CompletionWords): Element |
 
 const DETAIL_LANGUAGE: Partial<Record<CompletionKind, TooltipCodeLanguage>> = { property: 'typescript', cssVariable: 'css', variable: 'css' };
 
-// Beside a label: a type or a value, coloured as code, then where it comes from as a name.
+// Beside a label: a type or a value, colored as code, then where it comes from as a name.
 function detail(completion: Completion): Element | ReturnType<typeof nothingDrawn> {
   const item = offeredItems.get(completion);
   if (item?.detail === undefined) {

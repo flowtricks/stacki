@@ -1,7 +1,7 @@
 // Goal: the grammar slot at the caret decides which kinds of variable belong there, so a reference
 // typed after `transparent` in a color-mix() offers percentages and nothing else.
 // Method: the pure reader (shared/properties/functionSlot.ts) is driven with a table of expressions
-// cut at the caret: the reported color-mix() case, the colour space slot, colour and component
+// cut at the caret: the reported color-mix() case, the color space slot, color and component
 // functions, the right side of `*` and `/`, nesting, a caret in the middle of an expression, chips
 // (var() read through a resolver) and slots that are not modelled (undefined: the property decides).
 // The negative space: a variable of unknown kind is refused in a strict slot, an empty slot is an
@@ -22,21 +22,21 @@ const equal = (before, expected, message) => {
   checked++;
 };
 
-// The reported case: a percentage after a colour, in the second colour-mix argument.
-equal('color-mix(in srgb, var(--dark-900) 10%, transparent ', ['percentage'], 'after a keyword colour');
-equal('color-mix(in srgb, red ', ['percentage'], 'after a colour');
-equal('color-mix(in srgb, var(--dark-900) ', ['percentage'], 'after a chip that is a colour');
-equal('color-mix(in srgb, 10% ', ['color'], 'after a percentage the colour');
-equal('color-mix(in srgb, ', ['color', 'percentage'], 'a fresh argument: a colour or a percentage');
+// The reported case: a percentage after a color, in the second color-mix argument.
+equal('color-mix(in srgb, var(--dark-900) 10%, transparent ', ['percentage'], 'after a keyword color');
+equal('color-mix(in srgb, red ', ['percentage'], 'after a color');
+equal('color-mix(in srgb, var(--dark-900) ', ['percentage'], 'after a chip that is a color');
+equal('color-mix(in srgb, 10% ', ['color'], 'after a percentage the color');
+equal('color-mix(in srgb, ', ['color', 'percentage'], 'a fresh argument: a color or a percentage');
 equal('color-mix(in srgb, red 10%, ', ['color', 'percentage'], 'the second argument starts fresh');
-equal('color-mix(in srgb, red 10% ', [], 'a colour and a percentage fill the slot');
-equal('color-mix(', [], 'the colour space slot takes no variable');
-equal('color-mix(in ', [], 'still the colour space');
+equal('color-mix(in srgb, red 10% ', [], 'a color and a percentage fill the slot');
+equal('color-mix(', [], 'the color space slot takes no variable');
+equal('color-mix(in ', [], 'still the color space');
 equal('color-mix(in srgb, red, blue, ', [], 'no third argument');
 equal('calc(1px + color-mix(in srgb, red ', ['percentage'], 'nested in a calc');
 equal('color-mix(in srgb, var(--unknown) ', ['color', 'percentage'], 'an unreadable chip allows either');
 
-// Colour component slots.
+// Color component slots.
 equal('rgb(', ['none', 'number', 'percentage'], 'rgb red');
 equal('rgb(1 2 ', ['none', 'number', 'percentage'], 'rgb blue');
 equal('rgb(1 2 3 / ', ['none', 'number', 'percentage'], 'rgb alpha');
@@ -44,7 +44,7 @@ equal('rgb(1 2 3 / 50% ', [], 'nothing after the alpha');
 equal('hsl(', ['angle', 'none', 'number'], 'hsl hue');
 equal('hsl(120deg, ', ['none', 'number', 'percentage'], 'hsl saturation with commas');
 equal('oklch(50% 0.2 ', ['angle', 'none', 'number'], 'oklch hue');
-equal('rgb(from red ', undefined, 'relative colours are the property’s');
+equal('rgb(from red ', undefined, 'relative colors are the property’s');
 
 // Operators in math.
 equal('calc(2rem * ', ['number'], 'a length times: the right side is a number');
@@ -91,7 +91,7 @@ for (const [value, expected] of [
   assert.equal(kind(value), expected, value);
   checked++;
 }
-assert.equal(kind('rebeccapurple', 'Color'), 'color', 'a colour name by its declared type');
+assert.equal(kind('rebeccapurple', 'Color'), 'color', 'a color name by its declared type');
 assert.equal(kind(undefined), 'unknown', 'no value is unknown');
 checked += 2;
 

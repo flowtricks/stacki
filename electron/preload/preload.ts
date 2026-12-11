@@ -19,6 +19,7 @@ import { canvasSelects } from './frameInteraction';
 import { exposeBridge } from './preloadBridge';
 import { listenForDesign, markFrameMode } from './frameDesign';
 import { listenForQueries, startWhenReady } from './frameQueries';
+import { installCanvasPointer } from './frameTargets';
 import { listenForAppChannel } from './frameChannel';
 import { rememberScrollAcrossRecovery } from './frameScrollMemory';
 import { reportErrorOverlay } from './frameErrorOverlay';
@@ -62,6 +63,8 @@ if (location.protocol === 'stacki-app:') {
   listenForQueries();
   // Before any message can arrive on it: the app's shown-ahead edits come this way (frameChannel.ts).
   listenForAppChannel();
+  // Before any page script can listen, so none can keep a click from the canvas (frameTargets.ts).
+  installCanvasPointer();
   startWhenReady();
   // The canvas draws the page's scrollbar beside the frame from these reports (frameScrollbar.ts). Last, so the
   // canvas's own listeners are in place whatever happens here.

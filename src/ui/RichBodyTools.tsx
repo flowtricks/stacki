@@ -2,7 +2,7 @@
 // HTML block's preview and each MDX component block's props card while the caret is elsewhere, the menu that inserts
 // a component, and a heading's id with a copy-link button while it is hovered. The body is a contentEditable whose
 // HTML is the document (markdownWrite.ts), so all of this lives in a layer beside it, laid over the text box and
-// clipped to it, and placed again whenever the text moves (typing, scrolling, resizing). Syntax colours are painted on
+// clipped to it, and placed again whenever the text moves (typing, scrolling, resizing). Syntax colors are painted on
 // the text itself without changing it (richCodePaint.ts), and a covered block is sized to its cover by a stylesheet
 // of the body's own (richBlockSizes.ts).
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject } from 'react';

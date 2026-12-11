@@ -28,7 +28,7 @@ interface StyleStep extends StyleState {
   readonly style: string | undefined;
 }
 
-// What each token of the mode is, in the tags the app's highlight style colours.
+// What each token of the mode is, in the tags the app's highlight style colors.
 const DECLARATION_TAGS: Readonly<Record<string, Tag>> = {
   prop: t.propertyName,
   val: t.variableName,
@@ -61,8 +61,8 @@ const styleMode = StreamLanguage.define<{ inValue: boolean; depth: number }>({
 export const styleDeclarations = styleMode;
 
 /**
- * A line of declarations as highlighted tokens, coloured exactly as this
- * editor colours them, for text shown rather than edited (a summary line).
+ * A line of declarations as highlighted tokens, colored exactly as this
+ * editor colors them, for text shown rather than edited (a summary line).
  */
 export function declarationTokens(text: string): CodeLine {
   assert(text.length <= LIMITS.attrCharsMax, 'declarationTokens: style value limit exceeded');

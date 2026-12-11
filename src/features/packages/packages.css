@@ -1,4 +1,4 @@
-/* Colour rule (owner, 2026-12-02): headings, chips, cautions and fills are neutral; only small marks carry colour,
+/* Color rule (owner, 2026-12-02): headings, chips, cautions and fills are neutral; only small marks carry color,
    the warning token (--amber) for a real problem (a package warning, Node.js too old), red for security, the accent
    for updates. The one blue button is "Add package" (and Review when updates wait); blue buttons never turn grey.
    The Packages panel (docs/packages-panel.md): it leads with Add package and "Keep things up to date", then the
@@ -553,7 +553,7 @@
   font-size: 10px;
   line-height: 1;
 }
-/* A major update is the calm warning colour: visible, never alarming. */
+/* A major update is the calm warning color: visible, never alarming. */
 .packages-badge[data-update='major'] {
   background: color-mix(in srgb, var(--amber) 16%, transparent);
   color: var(--amber);

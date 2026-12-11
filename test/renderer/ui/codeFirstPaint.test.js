@@ -1,17 +1,17 @@
 // Goal: code paints highlighted in its first frame, never as grey text that
-// recolours a moment later. Astro source is coloured by Shiki's grammar, which
+// recolors a moment later. Astro source is colored by Shiki's grammar, which
 // loads on demand; the first Code panel of a session used to paint grey until
 // it arrived. Now the app fetches the grammar when a project opens
-// (panelPrefetch.ts), a loaded grammar colours a new editor or block as it is
+// (panelPrefetch.ts), a loaded grammar colors a new editor or block as it is
 // created, and an editor that opens while the grammar is still loading stays
 // hidden for at most 150 ms rather than painting grey.
 //
 // Method: the real CodeEditor and CodeBlock are bundled and mounted in jsdom.
 // Renders commit synchronously (a non-async act), so the DOM afterwards is the
 // first frame. In order, because the grammar is module state: a cold Astro
-// editor is held back and then revealed coloured; after the prefetch, a new
-// editor and a new block carry token colours in their first frame; a Markdown
-// fence is coloured in its first frame too.
+// editor is held back and then revealed colored; after the prefetch, a new
+// editor and a new block carry token colors in their first frame; a Markdown
+// fence is colored in its first frame too.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -80,27 +80,27 @@ const waitFor = async (ready, label) => {
   assert.fail(`Timed out waiting for ${label}`);
 };
 
-test('a cold Astro editor is held back, not painted grey, then revealed coloured', async () => {
+test('a cold Astro editor is held back, not painted grey, then revealed colored', async () => {
   const editor = mount(create(code.CodeEditor, { value: ASTRO, language: 'astro' }));
   const shell = editor.host.querySelector('.cm-editor');
-  assert.ok(shell.classList.contains('cm-astro-pending'), 'The first frame hides the uncoloured text');
+  assert.ok(shell.classList.contains('cm-astro-pending'), 'The first frame hides the uncolored text');
   assert.equal(editor.host.querySelectorAll('.cm-astro-token').length, 0);
   await waitFor(() => !shell.classList.contains('cm-astro-pending'), 'the reveal');
-  await waitFor(() => editor.host.querySelector('.cm-astro-token'), 'the colours');
+  await waitFor(() => editor.host.querySelector('.cm-astro-token'), 'the colors');
   editor.unmount();
 });
 
-test('after the prefetch, a new Astro editor is coloured in its first frame', async () => {
+test('after the prefetch, a new Astro editor is colored in its first frame', async () => {
   await code.prefetchAstroHighlighter();
   const editor = mount(create(code.CodeEditor, { value: ASTRO, language: 'astro' }));
   assert.ok(!editor.host.querySelector('.cm-editor').classList.contains('cm-astro-pending'), 'Nothing is held back');
   const tokens = [...editor.host.querySelectorAll('.cm-astro-token')];
-  assert.ok(tokens.length > 0, 'The first frame carries the grammar colours');
-  assert.ok(new Set(tokens.map((token) => token.style.color)).size >= 3, 'Frontmatter and markup take several colours');
+  assert.ok(tokens.length > 0, 'The first frame carries the grammar colors');
+  assert.ok(new Set(tokens.map((token) => token.style.color)).size >= 3, 'Frontmatter and markup take several colors');
   editor.unmount();
 });
 
-test('after the prefetch, an Astro block is coloured in its first frame', async () => {
+test('after the prefetch, an Astro block is colored in its first frame', async () => {
   await code.prefetchAstroHighlighter();
   const block = mount(create(code.CodeBlock, { text: ASTRO, language: 'astro' }));
   assert.ok(block.host.querySelectorAll('.code-token').length > 0, 'No plain first frame');
@@ -108,7 +108,7 @@ test('after the prefetch, an Astro block is coloured in its first frame', async 
   block.unmount();
 });
 
-test('a Markdown fence is coloured in its first frame', () => {
+test('a Markdown fence is colored in its first frame', () => {
   const editor = mount(create(code.CodeEditor, { value: '# Title\n\n```ts\nconst a = 1;\n```\n', language: 'markdown' }));
   const fence = [...editor.host.querySelectorAll('.cm-line')].find((line) => line.textContent === 'const a = 1;');
   assert.ok(fence, 'The fence line is drawn');

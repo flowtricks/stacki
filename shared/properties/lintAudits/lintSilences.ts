@@ -34,9 +34,10 @@ export interface LintDirective {
   readonly lineLast: number;
 }
 
-// The three comment forms, each with the directive at its start. A block comment's body stops at the first `*/`.
+// The three comment forms, each with the directive at its start. A block comment's body stops at the first `*/`, an
+// HTML comment's at the first `-->` or `--!>` (the HTML standard ends a comment at either).
 const DIRECTIVE_COMMENTS =
-  /\/\*\s*(eslint|oxlint|stylelint)-(disable-next-line|disable-line|disable|enable)\b((?:[^*]|\*(?!\/))*)\*\/|\/\/[ \t]*(eslint|oxlint|stylelint)-(disable-next-line|disable-line|disable|enable)\b([^\r\n]*)|<!--\s*(eslint|oxlint|stylelint)-(disable-next-line|disable-line|disable|enable)\b((?:[^-]|-(?!->))*)-->/g;
+  /\/\*\s*(eslint|oxlint|stylelint)-(disable-next-line|disable-line|disable|enable)\b((?:[^*]|\*(?!\/))*)\*\/|\/\/[ \t]*(eslint|oxlint|stylelint)-(disable-next-line|disable-line|disable|enable)\b([^\r\n]*)|<!--\s*(eslint|oxlint|stylelint)-(disable-next-line|disable-line|disable|enable)\b((?:[^-]|-(?!-!?>))*)--!?>/g;
 
 /** Every disable and enable comment of the three tools in `text`, in the order they are written. */
 export function lintDirectives(text: string): readonly LintDirective[] {
@@ -127,7 +128,7 @@ export function silenceReason(input: string): string | undefined {
   const line = input
     .replace(/[\r\n\u2028\u2029]+/g, ' ')
     .replace(/\*\//g, '* /')
-    .replace(/-->/g, '- ->')
+    .replace(/--(!?)>/g, '- -$1>')
     .trim();
   return line.length === 0 ? undefined : line;
 }
@@ -233,7 +234,7 @@ function lineAt(starts: readonly number[], offset: number): number {
 // What may come before a whole-file disable: space, comments, the frontmatter fence, a block's opening tag, a
 // shebang and `@charset`. Anything else is the file's own content, so the comment reaches only the rest.
 const LEADING_TRIVIA =
-  /^(?:\s+|\/\*(?:[^*]|\*(?!\/))*\*\/|\{\s*\/\*(?:[^*]|\*(?!\/))*\*\/\s*\}|\/\/[^\n]*|<!--(?:[^-]|-(?!->))*-->|---|<(?:style|script)\b[^>]*>|#![^\n]*|@charset[^;]*;)/;
+  /^(?:\s+|\/\*(?:[^*]|\*(?!\/))*\*\/|\{\s*\/\*(?:[^*]|\*(?!\/))*\*\/\s*\}|\/\/[^\n]*|<!--(?:[^-]|-(?!-!?>))*--!?>|---|<(?:style|script)\b[^>]*>|#![^\n]*|@charset[^;]*;)/i;
 
 /** Whether only trivia comes before `offset`: the comment is at the start of the file. */
 function atFileStart(text: string, offset: number): boolean {
@@ -243,11 +244,12 @@ function atFileStart(text: string, offset: number): boolean {
 /** Whether only trivia comes between the nearest `<script>` or `<style>` opening tag and `offset`. */
 function atBlockStart(text: string, offset: number): boolean {
   const before = text.slice(0, offset);
-  const opening = Math.max(before.lastIndexOf('<script'), before.lastIndexOf('<style'));
-  if (opening < 0) {
+  // HTML tag names ignore case. Searched in the text itself: a lowercased copy can differ in length.
+  const opening = [...before.matchAll(/<(?:script|style)/gi)].at(-1);
+  if (opening === undefined) {
     return false;
   }
-  return onlyTrivia(before.slice(opening));
+  return onlyTrivia(before.slice(opening.index));
 }
 
 /** Whether `prefix` is nothing but trivia. Each step removes at least one character, so it ends within the prefix's length. */

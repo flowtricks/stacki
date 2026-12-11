@@ -2,11 +2,11 @@
 //
 //   node test/renderer/style/popupLayers.test.js
 //
-// The variable picker and the colour picker are drawn through portals: whatever
+// The variable picker and the color picker are drawn through portals: whatever
 // they were opened from, they land at the end of <body>. Every popover closes on
 // "a press outside me", and outside is a `contains()` — which for a portalled
 // child is always true. So pressing the purple dot closed the spacing editor the
-// dot lives in, and pressing HEX closed the shadow layer whose colour was being
+// dot lives in, and pressing HEX closed the shadow layer whose color was being
 // picked, each taking its own child popup down with it.
 //
 // A popup registers where it was opened FROM, and that anchor is the link the DOM
@@ -48,14 +48,14 @@ const check = (what, condition, detail) => {
   const dom = new JSDOM(`<!doctype html><body>
     <div id="popover"><span id="dot"></span><div id="swatch"></div></div>
     <div id="picker"><button id="option">brand</button></div>
-    <div id="colour"><button id="hex">HEX</button></div>
+    <div id="color"><button id="hex">HEX</button></div>
     <div id="elsewhere"><button id="other">x</button></div>
   </body>`);
   require('../../helpers/popupDom').installPopupDOM(dom.window);
   const $ = (id) => dom.window.document.getElementById(id);
 
   const offPicker = registerPopupLayer($('picker'), $('dot'));
-  const offColour = registerPopupLayer($('colour'), $('swatch'));
+  const offColor = registerPopupLayer($('color'), $('swatch'));
 
   check('a press in the variable picker is a press in the popover it opened from', inOwnedPopup($('option'), $('popover')));
   check('so is a press on HEX, in the layer holding the swatch', inOwnedPopup($('hex'), $('popover')));
@@ -70,7 +70,7 @@ const check = (what, condition, detail) => {
   offNested();
 
   offPicker();
-  offColour();
+  offColor();
   check('a closed popup stops counting', !inOwnedPopup($('option'), $('popover')));
   check('and stops being owned', !hasOwnedPopup($('popover')));
 
@@ -84,7 +84,7 @@ const check = (what, condition, detail) => {
     check(`${what} asks before closing on a press`, /<Popup/.test(source), file);
   }
   const pickers = {
-    'src/features/style/components/ColorPicker.tsx': 'the colour picker',
+    'src/features/style/components/ColorPicker.tsx': 'the color picker',
     'src/features/style/VariablePicker.tsx': 'the variable picker',
   };
   for (const [file, what] of Object.entries(pickers)) {

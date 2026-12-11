@@ -353,7 +353,7 @@
 
 /* What is inside a section, said at its right edge. Orange = something styles
    this element from another selector; blue = the selector you have picked is
-   one of them. The same two colours as the property labels inside, so the dot
+   one of them. The same two colors as the property labels inside, so the dot
    summarises them instead of being a third thing to learn. */
 .embed-editor_section-dot {
   flex: none;
@@ -915,14 +915,14 @@
 
 /* Every input in the style panel sits on the darkest inset (matching the
    Overflow / Display bars), regardless of the surface-context default. Set as the
-   field's colour variable, so focus keeps it rather than falling back to the
+   field's color variable, so focus keeps it rather than falling back to the
    context's own inset (a step lighter, and visibly so on the way in). */
 .embed-editor_rule .u-input {
   --u-input-bg: var(--color-bg-inset);
 }
 
 /* ── Backgrounds section ── */
-/* Reuses the Size section's label column + row grid; only the colour swatch and
+/* Reuses the Size section's label column + row grid; only the color swatch and
    the swatch+input inline row are bespoke. */
 .embed-editor_bg-inline {
   display: flex;
@@ -934,7 +934,7 @@
   flex: 1 1 auto;
   min-width: 0;
 }
-/* Checkerboard-backed swatch: the colour overlay lets transparency show through. */
+/* Checkerboard-backed swatch: the color overlay lets transparency show through. */
 .embed-editor_bg-swatch {
   flex: none;
   width: var(--size-input);
@@ -1814,7 +1814,7 @@
 /* A track list that is not N equal tracks: the value as text in the stepper's own cell.
    Nothing sits over the text (no steppers here, so no reserved padding either), and a
    value too long for the cell ends in an ellipsis so its start stays readable. Refused
-   text turns the field danger-coloured by background, not border. */
+   text turns the field danger-colored by background, not border. */
 .embed-editor_grid-count.is-expression .u-input {
   text-overflow: ellipsis;
 }
@@ -3262,7 +3262,7 @@
   border-radius: var(--radius-sm);
   background: transparent;
   /* The glyph is full-strength at rest (not a dimmed/faded icon); only the background
-     changes on hover, so the icon itself never shifts opacity/colour. */
+     changes on hover, so the icon itself never shifts opacity/color. */
   color: var(--color-text-secondary);
   cursor: pointer;
   font-size: var(--font-size-md);
@@ -3621,7 +3621,7 @@
   color: var(--color-text-tertiary);
 }
 /* Resting on the element line shows its parts as chips (ElementTokenPicker),
-   wrapped to the panel's width, each in the colour the panel gives its kind:
+   wrapped to the panel's width, each in the color the panel gives its kind:
    the tag and id grey, classes the class blue, attributes the purple of a
    connected value. The tip is a raised grey, well clear of the black field and
    the panel it opens over, with room around the chips. */
@@ -4034,8 +4034,8 @@
    describes a project-wide group rather than this element, so it is grey, with
    distinct hover and active steps. A class chip (a class, id or attribute anywhere,
    nested ones included) keeps the blue above, whether or not it is global or
-   inherited: those filter the well, they do not colour it. Text colour is set in
-   every state, so hovering never changes the colour family. */
+   inherited: those filter the well, they do not color it. Text color is set in
+   every state, so hovering never changes the color family. */
 .embed-editor_selector-chip.is-plain:not(.is-pending) {
   background: var(--color-selector-context-bg);
   color: var(--color-text-primary);
@@ -4056,9 +4056,9 @@
    (inComponentMarkup, model/componentMarkup.ts) has a green fill in every state, wherever
    its CSS lives: at rest and on hover with the white text a blue class chip has,
    and selected in the stronger green with white text. Each
-   state names its text colour, because a hover rule that set colour where the rest
+   state names its text color, because a hover rule that set color where the rest
    rule did not painted a grey chip's text green on hover only. A pending chip has no
-   rule yet, so no provenance colour applies to it in any state. */
+   rule yet, so no provenance color applies to it in any state. */
 .embed-editor_selector-chip.is-component:not(.is-pending) {
   background: var(--color-component-tag-bg);
   color: #fff;
@@ -4107,7 +4107,7 @@
 /* The "Inline styles" chip (InlineStyleChip.tsx) is amber in every state, with amber
    text at rest and on hover and white text once picked. Each rule outranks the blue
    rest, hover and active rules above (same specificity or more, later in the file),
-   and names its text colour, so hovering never changes the family. A chip for an
+   and names its text color, so hovering never changes the family. A chip for an
    attribute written as code (`is-code`) keeps the family: only its icon differs. */
 .embed-editor_selector-chip.is-inline:not(.is-active) {
   display: inline-flex;
@@ -4151,7 +4151,7 @@
 }
 
 /* A pending chip holds its empty fill on hover too, against the app-wide button
-   hover (styles.css): a fill only on hover would claim a colour it does not have. */
+   hover (styles.css): a fill only on hover would claim a color it does not have. */
 .embed-editor_selector-chip.is-pending:hover:not(:disabled) {
   background: transparent;
 }
@@ -4177,7 +4177,7 @@
 /* The three selector-chip families (blue class, grey plain, green component) show "styled
    only in another query" in the fill, never in the text: whole-chip opacity washed the text out
    (white at 50% is #808080, about 4:1 on blue and 2:1 on grey), while the green chip beside them,
-   not dimmed, kept full-strength text. Text keeps each family's own colour from the rules above;
+   not dimmed, kept full-strength text. Text keeps each family's own color from the rules above;
    amber (inline) and dashed (pending) chips keep the opacity. */
 .embed-editor_selector-chip.is-dimmed:not(.is-inline):not(.is-pending) {
   opacity: 1;
@@ -5093,7 +5093,7 @@
    control size on the grounds that a full-height input reads chunky beside a thin
    slider — but this editor opens over the panel, a row above the same control at
    its normal size, and the two being different sizes is the thing you notice.
-   Only the swatch keeps a width of its own, so it stays a square of colour. */
+   Only the swatch keeps a width of its own, so it stays a square of color. */
 .embed-editor_type-shadow-editor .u-color-swatch {
   width: var(--size-input);
   height: var(--size-input);
@@ -5555,7 +5555,7 @@
    white with a purple ring. --ee-connect is Webflow's variable-connect purple. */
 /* The rich field stands in for an input, so it wears the same focus ring. Left
    to itself a contentEditable draws the browser's own — which on macOS is the
-   accent colour from System Settings, so the box came up orange, green or
+   accent color from System Settings, so the box came up orange, green or
    whatever the user happens to have chosen. */
 /* The rich field stands in for an <input>, so it shows that input's placeholder
    while it holds nothing. `:has(br:only-child)` covers the filler a browser leaves
@@ -5576,7 +5576,7 @@
   box-shadow: 0 0 0 var(--border-width-default) var(--color-border-focus);
 }
 
-/* Syntax colours for a value edited as code (see lib/css-code.ts). Kept close to
+/* Syntax colors for a value edited as code (see lib/css-code.ts). Kept close to
    the token chips' own palette so a value reads as one thing: the purple is the
    variable's, numbers are the value's own, and everything structural stays quiet.
    Inherited `color` is the fallback for anything untokenised. */
@@ -5612,7 +5612,7 @@
 .cx-important {
   color: var(--color-text-tertiary, #a6a6a6);
 }
-/* The whitespace in a coloured value (see plainHtml in model/cssCode.ts). The
+/* The whitespace in a colored value (see plainHtml in model/cssCode.ts). The
    single-line field is a flex row, which trims the edges of bare text and drops
    whitespace-only text; as an element with `pre` the space keeps its width, so
    `rgb(255 255 255 / 0.09)` never reads `rgb(255255255/0.09)`. */
@@ -5868,7 +5868,7 @@
 .embed-editor_varpicker .embed-editor_varpicker-search:focus {
   outline: none;
 }
-/* The ring is for the keyboard; a click leaves only the colour shift of the icon and text. */
+/* The ring is for the keyboard; a click leaves only the color shift of the icon and text. */
 .embed-editor_varpicker .embed-editor_varpicker-search:focus-visible {
   box-shadow: 0 0 0 0.0625rem var(--color-border-focus);
 }
@@ -6066,7 +6066,7 @@
   height: 0.875rem;
   color: var(--color-text-secondary);
 }
-/* A colour variable's swatch, in the icon's place: its resolved fill over a
+/* A color variable's swatch, in the icon's place: its resolved fill over a
    checkerboard, so a translucent value reads as one. */
 .embed-editor_varpicker-item-swatch {
   flex: none;

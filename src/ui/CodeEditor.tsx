@@ -62,7 +62,7 @@ export const appTheme = EditorView.theme(
     },
     '.cm-activeLine': { backgroundColor: 'rgba(255, 255, 255, 0.03)' },
     // Find results. Every hit gets a quiet blue wash; the one you're ON gets
-    // amber with an edge, so running through matches is a colour changing
+    // amber with an edge, so running through matches is a color changing
     // places rather than a list of identical highlights to count through.
     // In the theme (not the app stylesheet) because CodeMirror's own default
     // for these ships in a base theme, which only a theme reliably outranks.
@@ -73,7 +73,7 @@ export const appTheme = EditorView.theme(
     '.cm-searchMatch.cm-searchMatch-selected': {
       backgroundColor: 'rgba(255, 214, 10, 0.16)',
       // A ring rather than a heavier fill: CodeMirror also SELECTS the current
-      // match, and two washes over each other came out a muddy third colour.
+      // match, and two washes over each other came out a muddy third color.
       outline: '1px solid rgba(255, 214, 10, 0.9)',
       outlineOffset: '-1px',
     },
@@ -590,7 +590,7 @@ function codeEditorRangeWithin(range: CodeEditorRange | undefined, length: numbe
   return range;
 }
 
-// A file with no grammar in the app (YAML, .env, a log): one token per line and no colour, rather than the JavaScript
+// A file with no grammar in the app (YAML, .env, a log): one token per line and no color, rather than the JavaScript
 // grammar misreading it. Built from CodeMirror's own stream parser, so no dependency is added.
 const plainTextLanguage = StreamLanguage.define<undefined>({
   name: 'plaintext',
@@ -632,7 +632,7 @@ export function codeEditorLanguage(language: string | undefined): LanguageSuppor
           name: 'css',
           extensions: ['css'],
           // Given, not loaded: a loaded fence language arrives a tick after the
-          // first paint, so its block would paint grey and then recolour.
+          // first paint, so its block would paint grey and then recolor.
           support: css(),
         }),
         LanguageDescription.of({

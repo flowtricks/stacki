@@ -2,6 +2,7 @@
 // handler reads it. Rule ids and options are the project's own and are not capped (AGENTS.md rule 11); they must
 // only be well formed. A deadline is the caller's, inside the bounds the outside world sets (lintAuditsLimits.ts).
 import { data, list, record, text, type Data } from '../../core/boundary';
+import { parseLintAuditName } from './lintAuditNames';
 import { LINT_AUDITS_LIMITS } from './lintAuditsLimits';
 import {
   LINT_GATE_TOOLS,
@@ -151,7 +152,7 @@ export function parseLintSilenceReason(input: unknown): string {
   if (/[\r\n\u2028\u2029]/.test(value)) {
     throw new Error('Lint audits: a reason is one line');
   }
-  if (value.includes('*/') || value.includes('-->')) {
+  if (/\*\/|--!?>/.test(value)) {
     throw new Error('Lint audits: a reason never ends its comment');
   }
   return value;
@@ -271,6 +272,11 @@ export function parseLintOperation(input: unknown): LintOperation {
       return { kind, tool, ruleId: parseLintRuleId(value['ruleId']), severity: findingSeverity(value['severity']), options: options(value['options']) };
     case 'remove-rule':
       return { kind, tool, ruleId: parseLintRuleId(value['ruleId']) };
+    case 'set-name': {
+      const name = value['name'];
+      const base = { kind, tool, ruleId: parseLintRuleId(value['ruleId']) } as const;
+      return name === undefined ? base : { ...base, name: parseLintAuditName(name) };
+    }
     case 'install':
       return { kind, tool, recommendedIds: recommendedIds(value['recommendedIds']) };
     case 'set-build-gate': {

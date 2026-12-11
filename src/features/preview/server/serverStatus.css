@@ -1,5 +1,5 @@
 /* The server status dot beside the address bar (ServerStatusDot.tsx): an icon button the size of the bar's own,
-   tinted by the server's state from the colour tokens. The icon's shape says the same as its colour. Fills only. */
+   tinted by the server's state from the color tokens. The icon's shape says the same as its color. Fills only. */
 .titlebar .url-group .server-status {
   flex-shrink: 0;
   width: 24px;

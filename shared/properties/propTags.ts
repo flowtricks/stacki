@@ -10,7 +10,7 @@
 //   @step 0.5          the step a number field moves by
 //   @decimals 0        how many decimals it keeps (0 is a whole number)
 //   @int / @integer    a whole number
-//   @format color      what a text prop holds (a colour, a link)
+//   @format color      what a text prop holds (a color, a link)
 //   @group Layout      the section a prop is listed under
 //   @deprecated text   the author's notice that the prop is on its way out
 //

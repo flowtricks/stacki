@@ -159,5 +159,5 @@ test('ignored and generated files are neither a change nor a line, so they never
   assert.equal(await readChangedLines(git, directory, { born: true }), 0, 'and no lines');
   write(directory, 'src/a.astro', linesOf(3));
   assert.notEqual(await sh(directory, 'status', '--porcelain=v1', '-z', '--', '.'), '', 'one real change: a change');
-  assert.equal(await readChangedLines(git, directory, { born: true }), 1, 'one line: the grey dot, not the coloured one');
+  assert.equal(await readChangedLines(git, directory, { born: true }), 1, 'one line: the grey dot, not the colored one');
 });

@@ -193,8 +193,8 @@ test('a value past the panel’s bounds is cut and flagged; one inside them is u
   assert.equal(long.cut, true);
   assert.ok(long.value.length < cms.REMOTE_SCHEMA_LIMITS.valueCharsMax);
   const wide = values.boundValue(Array.from({ length: 30_000 }, (_, index) => ({ n: index })));
-  assert.equal(wide.cut, true);
-  assert.doesNotThrow(() => cms.parseRemoteValue(wide.value), 'what is kept passes the panel’s own parser');
+  assert.equal(wide.cut, false, 'a value is never cut for its size or depth');
+  assert.equal(cms.parseRemoteValue(wide.value).length, 30_000);
   assert.doesNotThrow(() => cms.parseRemoteValue(long.value));
   assert.equal(values.boundValue(undefined).cut, false);
 });

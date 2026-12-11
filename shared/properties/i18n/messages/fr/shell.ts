@@ -149,6 +149,8 @@ export const messages = {
   'shell.refusal.noElement': 'Aucun élément n’est sélectionné',
   'shell.refusal.notQueued': 'La modification n’a pas pu être mise en file d’attente',
   'shell.refusal.plainText': 'Le texte brut n’a pas de balise pour porter une classe. Faites un clic droit et utilisez d’abord Convertir en.',
+  'shell.codeWindow.closingTag':
+    'Supprimez {tag} pour enregistrer. Il ferme le bloc trop tôt, vos modifications ne seront donc pas enregistrées tant qu’il est là.',
   'shell.rejection.anchorAmbiguous': 'Le fichier a changé et plusieurs éléments correspondent désormais à celui que vous avez modifié.',
   'shell.rejection.anchorMoved': 'L’élément que vous avez modifié n’est plus à sa place.',
   'shell.rejection.couldntApply': 'Stacki n’a pas pu appliquer cette modification. {reason}',

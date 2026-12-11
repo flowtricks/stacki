@@ -256,7 +256,7 @@ const PAGE = {
     eq('outside: background is var(--light-300)', view.text('background'), 'var(--light-300)');
     check('outside: not overridden', view.row('background')?.classList.contains('is-overridden') === false);
     check(
-      'outside: the tooltip computes to the light colour',
+      'outside: the tooltip computes to the light color',
       (view.row('background')?.getAttribute('data-tooltip') ?? '').includes('Computes to #f3f3f3 on this element'),
     );
     eq(

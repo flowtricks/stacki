@@ -1,10 +1,10 @@
 // Goal: editing one layer of a shadow list, or a drop-shadow filter, keeps every
 // length the author wrote. Only a few units were read as lengths, so `1pt` or
-// `calc()` landed in the colour and the list was written back as
+// `calc()` landed in the color and the list was written back as
 // `0 0px 0px 0px 1pt 2pt black`, which the browser drops whole.
 // Method: the panel's three parsers read values written with other units and math
 // functions, and the fields and the written text are compared. The negative space:
-// colour functions, hex and named colours are still the colour.
+// color functions, hex and named colors are still the color.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const loadModule = require('../../helpers/rendererModule');
@@ -26,7 +26,7 @@ test('a text shadow and a drop shadow keep them too', () => {
   assert.equal(filter.serializeFilters(filter.parseFilters(value)), value);
 });
 
-test('colours are still read as the colour', () => {
+test('colors are still read as the color', () => {
   for (const color of ['rgb(0 0 0 / 50%)', '#000', '#1e1e1e', 'transparent', 'oklch(0.5 0.1 200)', 'color-mix(in srgb, red, blue)', 'var(--shade)']) {
     const [shadow] = box.parseBoxShadows(`0 2px 4px 0 ${color}`);
     assert.equal(shadow.color, color);

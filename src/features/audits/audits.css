@@ -244,7 +244,7 @@
   color: var(--audits-medium);
 }
 /* The list's hover rule (".list-item:hover:not(.active) .icon", styles.css) greys every row icon and is more
-   specific than the two tints above, so a hovered row lost its severity colour. These keep it on hover. */
+   specific than the two tints above, so a hovered row lost its severity color. These keep it on hover. */
 .audits-panel .audits-row:hover .audits-icon.audits-high {
   color: var(--audits-high);
 }
@@ -456,7 +456,7 @@
   background: var(--bg-hover);
   color: var(--text);
 }
-/* Pressed reads as a filled chip in the accent's soft tint, not a colour change alone. */
+/* Pressed reads as a filled chip in the accent's soft tint, not a color change alone. */
 .audits-toggle.on {
   background: var(--accent-soft, var(--bg-hover));
   color: var(--accent);
@@ -537,22 +537,23 @@
   font-size: 11.5px;
   line-height: 1.45;
 }
-.audits-settings-section {
-  padding: 4px 10px;
-  border-radius: 8px;
-  background: var(--bg-input);
-}
-.audits-settings .audits-settings-heading {
+/* A group's heading rests on the page, like the rows under it, and takes a row's fill only under the pointer or the
+   keyboard. It has a row's side padding, so its chevron sits in the rows' icon column and the All switch in theirs. */
+.audits-settings-section .audits-settings-heading {
   margin-bottom: 0;
-  /* Rows below have no side padding; the heading matches so the All switch sits in the same column as theirs. */
-  padding: 0;
+  padding: 0 8px;
+  border-radius: 6px;
+}
+.audits-settings-section .audits-settings-heading:hover,
+.audits-settings-section .audits-settings-heading:has(.audits-settings-disclosure:focus-visible) {
+  background: var(--bg-hover);
 }
 .audits-settings-heading .app-role-group-all {
   display: inline-flex;
   align-items: center;
   gap: 8px;
 }
-.audits-settings .audits-settings-disclosure {
+.audits-settings-section .audits-settings-disclosure {
   display: inline-flex;
   flex: 1;
   align-items: center;
@@ -561,16 +562,18 @@
   min-width: 0;
   height: 32px;
   padding: 0;
+  border: 0;
   background: transparent;
   color: var(--text-dim);
   text-align: start;
 }
-.audits-settings-disclosure:hover:not(:disabled) {
+.audits-settings-section .audits-settings-disclosure:hover:not(:disabled) {
   background: transparent;
   color: var(--text);
 }
 .audits-settings-disclosure svg {
   flex: none;
+  width: 16px;
   transition: transform 0.15s;
 }
 .audits-settings-section[data-open='true'] .audits-settings-disclosure svg {
@@ -581,11 +584,11 @@
   font-size: 11px;
 }
 .audits-settings-body {
-  padding: 4px 0 10px;
+  padding: 2px 0 4px;
 }
 .audits-settings .audits-settings-row {
   grid-template-columns: 16px minmax(0, 1fr) auto;
-  padding: 5px 0;
+  padding: 5px 8px;
 }
 .audits-settings-priority {
   margin-inline-start: 6px;

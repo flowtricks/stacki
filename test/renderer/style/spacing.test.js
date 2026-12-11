@@ -471,7 +471,7 @@ const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
     await leave(number('left'));
     check('and leaving it clears', hovers.length > 0 && last() === undefined, JSON.stringify(last()));
 
-    // The margin box says margin, so the canvas can colour it differently.
+    // The margin box says margin, so the canvas can color it differently.
     await showBox('margin');
     hovers.length = 0;
     await enter(band('bottom'));

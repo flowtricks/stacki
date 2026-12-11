@@ -30,11 +30,9 @@ test('a write names a published document, one top-level field and a JSON value',
   assert.throws(bad({ value: { 'a b': 1 } }), /Invalid key/);
   const long = 'x'.repeat(REMOTE_SCHEMA_LIMITS.valueCharsMax + 1);
   assert.throws(bad({ value: long }), /too long/);
-  let deep: unknown = 'x';
-  for (let level = 0; level <= REMOTE_SCHEMA_LIMITS.valueDepthMax + 1; level++) {
-    deep = [deep];
-  }
-  assert.throws(bad({ value: deep }), /too deeply/);
+  const itself: unknown[] = [];
+  itself.push([itself]);
+  assert.throws(bad({ value: itself }), /contains itself/);
 });
 
 test('documents parse with typed fields and assets; unknown types and statuses are refused', () => {
@@ -111,16 +109,14 @@ test('document actions and revision ids are named, never free text', () => {
   assert.throws(() => parseRemoteRevisionId('../x'), /revision id/);
 });
 
-test('types nest only to their bound', () => {
-  let type: unknown = { kind: 'string', options: [] };
-  for (let level = 0; level <= REMOTE_SCHEMA_LIMITS.typeDepthMax + 1; level++) {
-    type = { kind: 'array', of: [type] };
-  }
-  assert.throws(() => parseRemoteType(type), /too deeply/);
+test('a type names another only through the table that holds it', () => {
   assert.deepEqual(parseRemoteType({ kind: 'reference', to: ['campus'] }), {
     kind: 'reference',
     to: ['campus'],
   });
+  assert.throws(() => parseRemoteType({ kind: 'ref', ref: 0 }), /field type/);
+  assert.throws(() => parseRemoteType({ kind: 'ref', ref: 0 }, [{ kind: 'ref', ref: 0 }]), /field type/);
+  assert.throws(() => parseRemoteType({ kind: 'ref', ref: 1 }, [{ kind: 'file' }]), /field type/);
 });
 
 test('only long text is marked as Markdown, and only as Markdown', () => {

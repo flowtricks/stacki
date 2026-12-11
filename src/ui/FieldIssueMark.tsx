@@ -1,6 +1,6 @@
 // The end of a field's label row (fieldIssue.ts): a small warning mark while the field's value has an issue, its words
 // as the tooltip, and the same words, hidden, for the field's controls to be described by. The mark is the danger
-// colour on the panel; a soft danger fill shows only on the mark itself while it is pointed at, never on the field.
+// color on the panel; a soft danger fill shows only on the mark itself while it is pointed at, never on the field.
 import { useId, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { assert } from '../../shared/core/assert';

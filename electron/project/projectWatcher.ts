@@ -2,6 +2,7 @@ import { createAstroFileMonitor } from './astroFileMonitor';
 import fs from 'fs';
 import path from 'path';
 import { AUDIT_IGNORES_FILE } from '../../shared/properties/auditIgnores';
+import { LINT_AUDIT_NAMES_FILE } from '../../shared/properties/lintAudits/lintAuditNames';
 import { isLintConfigFile } from '../../shared/properties/lintAudits/lintConfigFiles';
 import { PROJECT_FOLDERS_FILE } from '../../shared/properties/projectFolders';
 import { watchAppFolders } from './appsWatcher';
@@ -244,7 +245,8 @@ function watchPublicFiles(
 // (projectMetadataHandlers.ts) and the next watch:start arms this.
 // `.stacki/audits.json` (which of Stacki's checks run) edited outside Stacki, by
 // hand or by an agent, is announced by name, so the Audits panel reads it and
-// audits again at once; Stacki's own saves already updated the panel.
+// audits again at once; Stacki's own saves already updated the panel. So is
+// `.stacki/audit-names.json`, the person's names for the lint tools' audits.
 function watchFolderSettings(
   { projectPath, isSelfWrite, watchFolder }: Pick<WatchProjectDeps, 'projectPath' | 'isSelfWrite'> & { readonly watchFolder: FolderWatcher },
   notifier: Notifier,
@@ -255,12 +257,13 @@ function watchFolderSettings(
   }
   const name = path.basename(PROJECT_FOLDERS_FILE);
   const audits = path.basename(AUDIT_IGNORES_FILE);
+  const auditNames = path.basename(LINT_AUDIT_NAMES_FILE);
   watchFolder(directory, { recursive: false }, (_event, filename) => {
     if (notifier.isClosed()) {
       return;
     }
-    if (filename && String(filename) === audits) {
-      const changed = path.join(directory, audits);
+    if (filename && (String(filename) === audits || String(filename) === auditNames)) {
+      const changed = path.join(directory, String(filename));
       if (!isSelfWrite(changed)) {
         notifier.addFile(changed);
         notifier.debounce('fs:changed', 150);

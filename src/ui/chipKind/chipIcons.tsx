@@ -8,7 +8,7 @@
 // CodeMirror widget), and their text is the expression they hold, so the icon
 // cannot be an element inside them. It is a `::before` mask instead: the icon's
 // own markup, rendered once from these components into a stylesheet, painted in
-// the chip's colour. Nothing is added to the chip's text or children.
+// the chip's color. Nothing is added to the chip's text or children.
 
 import type { ComponentType } from 'react';
 import { createElement } from 'react';
@@ -67,7 +67,7 @@ export function chipIconMarkup(kind: ChipKind): string {
   return markup;
 }
 
-// The markup as a CSS image. A mask reads only the drawing's alpha, so its colour does not matter.
+// The markup as a CSS image. A mask reads only the drawing's alpha, so its color does not matter.
 function maskURL(markup: string): string {
   const withNamespace = markup.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
   return `url("data:image/svg+xml,${encodeURIComponent(withNamespace)}")`;

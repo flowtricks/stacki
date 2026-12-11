@@ -1,4 +1,4 @@
-// Who owns what an outline is drawn around, and so which colour it takes (docs/canvas-closed-component-text.md).
+// Who owns what an outline is drawn around, and so which color it takes (docs/canvas-closed-component-text.md).
 //
 // The rule, in one place: content is page-owned (blue, an `element`) only when the page author wrote it: a node of the open
 // file's own tree, or an element rendered from children the page passed into a slot of a component instance. Everything else
@@ -7,8 +7,8 @@
 // no way to produce a blue outline for anything it renders itself.
 //
 // Every outline producer (node hover and selection, picked and hovered words, pseudo-elements) asks `outlineKind` and passes
-// what it knows of the subject; none of them chooses a colour class. `ownershipOf` reads the owner off an element's canvas
-// paths, so a producer never has to guess it. The type is the guard: `OutlineSubject` has no field that names a colour, and
+// what it knows of the subject; none of them chooses a color class. `ownershipOf` reads the owner off an element's canvas
+// paths, so a producer never has to guess it. The type is the guard: `OutlineSubject` has no field that names a color, and
 // `outlineKind` asserts that nothing inside a component without a slot ancestor leaves blue.
 import { assert } from '../core/assert';
 

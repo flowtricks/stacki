@@ -39,6 +39,7 @@ esbuild.buildSync({
       "export { insertGesture } from './src/editor/editGestures';",
       "export { nodeRefIn } from './src/editor/pageEdits';",
       "export { OTHER_ITEMS } from './src/features/palette/InsertSearch';",
+      "export { HTML_TAGS } from './src/editor/elementSchemas';",
     ].join('\n'),
     resolveDir: ROOT,
     loader: 'ts',
@@ -158,4 +159,33 @@ test('insert: a Script Block takes no attribute', () => {
   const node = modules.insertedNode(SCRIPT_ITEM, modules.newId());
   assert.ok(node, 'the script is inserted as a node');
   assert.deepEqual({ ...node, id: undefined }, { id: undefined, kind: 'raw', name: 'script', props: {}, inner: '' });
+});
+
+// The selection finds a new node again only if the saved file reads back as the kind that was inserted
+// (src/editor/editorTree.ts, followedNode). So every row the palette offers is written and parsed back.
+const PALETTE = [...[...modules.HTML_TAGS, 'Fragment', 'Content', 'slot'].map((tag) => ({ type: 'element', tag })), ...modules.OTHER_ITEMS];
+
+test('insert: every palette item reads back as the kind it was inserted as, so it stays selected', () => {
+  const refused = [];
+  const mismatched = [];
+  for (const item of PALETTE) {
+    const label = item.tag ?? item.type;
+    let result;
+    try {
+      result = written('/site/src/components/Box.astro', '<div></div>\n', item, atEnd);
+    } catch {
+      refused.push(label);
+      continue;
+    }
+    const parsed = parsePage(result, { locs: false });
+    assert.ok(parsed.editable, `${label}: the written file parses`);
+    const added = parsed.model.nodes.filter((node, index) => index > 0 && !(node.kind === 'text' && node.value.trim() === ''))[0];
+    const inserted = modules.insertedNode(item, modules.newId());
+    if (added?.kind !== inserted.kind) {
+      mismatched.push(`${label}: inserted ${inserted.kind}, read back ${added?.kind}`);
+    }
+  }
+  assert.deepEqual(mismatched, []);
+  // Only a whole document's own tags cannot follow other markup.
+  assert.deepEqual(refused, ['html', 'doctype']);
 });

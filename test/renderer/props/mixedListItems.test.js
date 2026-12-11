@@ -345,8 +345,8 @@ test('a required prop is marked with an asterisk glyph that keeps its label and 
   assert.equal(marker.children.length, 0, 'a glyph drawn by the stylesheet, not an icon');
   const css = fs.readFileSync(repoPath('src/app/styles.css'), 'utf8');
   assert.match(css, /\.prop-required::before \{\s*content: '\*';/, 'the glyph is an asterisk');
-  assert.match(css, /\.prop-required \{[^}]*color: inherit;/, 'in the label’s own colour');
-  assert.match(css, /\.prop-required\.missing \{\s*color: var\(--danger-text\);/, 'red (the danger text colour) only while missing');
+  assert.match(css, /\.prop-required \{[^}]*color: inherit;/, 'in the label’s own color');
+  assert.match(css, /\.prop-required\.missing \{\s*color: var\(--danger-text\);/, 'red (the danger text color) only while missing');
 });
 
 test('an object prop of plain fields is its one item: a row that opens its fields, nothing to add or drag', async () => {

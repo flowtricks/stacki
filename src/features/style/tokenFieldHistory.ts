@@ -10,7 +10,7 @@ interface SnapshotChip {
 // Undo and redo for the token field.
 //
 // The field is a contentEditable the app redraws: every keystroke in a code
-// field is re-coloured by replacing the markup, bracket pairing and arrow
+// field is re-colored by replacing the markup, bracket pairing and arrow
 // stepping write the text themselves, and a picked variable rebuilds the field
 // from the new value. The browser's own undo stack records DOM changes, and a
 // redraw leaves it pointing at nodes that no longer exist, so ⌘Z did nothing,

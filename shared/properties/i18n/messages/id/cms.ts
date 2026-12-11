@@ -143,7 +143,7 @@ export const messages = {
   'cms.panel.newCollection': 'Koleksi baru',
   'cms.panel.title': 'Koleksi CMS',
   'cms.prop.typeAny': 'Ketik nilai apa saja',
-  'cms.prop.useColourPicker': 'Gunakan pemilih warna',
+  'cms.prop.useColorPicker': 'Gunakan pemilih warna',
   'cms.saved': 'Tersimpan',
   'cms.settings.back': 'Kembali ke item',
   'cms.settings.backToTypes': 'Kembali ke jenis bidang',

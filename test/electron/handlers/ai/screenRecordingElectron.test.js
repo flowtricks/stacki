@@ -22,13 +22,13 @@ const REGIONS = {
   medium: { x: 0, y: 0, width: 800, height: 500 },
   large: { x: 0, y: 0, width: 1400, height: 900 },
 };
-/** Wide, square and tall (a phone column) regions, each recorded with a coloured marker in each of its corners. */
+/** Wide, square and tall (a phone column) regions, each recorded with a colored marker in each of its corners. */
 const SHAPES = {
   wide: { x: 40, y: 40, width: 1200, height: 300 },
   square: { x: 40, y: 40, width: 500, height: 500 },
   tall: { x: 40, y: 40, width: 360, height: 1200 },
 };
-/** Marker colours, clockwise from the top-left corner. */
+/** Marker colors, clockwise from the top-left corner. */
 const CORNERS = { topLeft: [255, 0, 0], topRight: [0, 200, 0], bottomRight: [0, 0, 255], bottomLeft: [255, 220, 0] };
 
 // A page about as busy as a real site: a gradient, a moving block and a screenful of text, so the measured
@@ -115,13 +115,13 @@ app.whenReady().then(async () => {
       await win.webContents.executeJavaScript(\`(() => {
         document.querySelectorAll('.corner').forEach((node) => node.remove());
         const rect = \${JSON.stringify(rect)};
-        const colours = \${JSON.stringify(CORNERS)};
+        const colors = \${JSON.stringify(CORNERS)};
         const size = 24;
         const place = { topLeft: [rect.x, rect.y], topRight: [rect.x + rect.width - size, rect.y], bottomRight: [rect.x + rect.width - size, rect.y + rect.height - size], bottomLeft: [rect.x, rect.y + rect.height - size] };
         for (const [corner, [left, top]] of Object.entries(place)) {
           const node = document.createElement('div');
           node.className = 'corner';
-          node.style.cssText = 'position:fixed;z-index:9;width:' + size + 'px;height:' + size + 'px;left:' + left + 'px;top:' + top + 'px;background:rgb(' + colours[corner].join(',') + ')';
+          node.style.cssText = 'position:fixed;z-index:9;width:' + size + 'px;height:' + size + 'px;left:' + left + 'px;top:' + top + 'px;background:rgb(' + colors[corner].join(',') + ')';
           document.body.append(node);
         }
       })()\`);
@@ -202,15 +202,15 @@ function check(output) {
     expect(`${name}: the clock matches real time, never ahead of it`, region.elapsedMs >= RECORD_MS && region.elapsedMs <= region.wallMs, region);
     expect(`${name}: discard frees the recording`, region.goneAfterDiscard === true, region);
   }
-  // A JPEG pixel is close to its colour, not equal to it.
+  // A JPEG pixel is close to its color, not equal to it.
   const near = (actual, wanted) => actual.every((channel, index) => Math.abs(channel - wanted[index]) <= 60);
   for (const [name, shape] of Object.entries(output.shapes ?? {})) {
     const regionRatio = shape.region.width / shape.region.height;
     const frameRatio = shape.decoded.width / shape.decoded.height;
     expect(`${name}: the decoded frame has the region's aspect`, Math.abs(frameRatio - regionRatio) / regionRatio < 0.02, shape);
     expect(`${name}: the reported size is the decoded size`, shape.frame.width === shape.decoded.width && shape.frame.height === shape.decoded.height, shape);
-    for (const [corner, colour] of Object.entries(CORNERS)) {
-      expect(`${name}: the ${corner} marker is in the frame (nothing is cropped)`, near(shape.corners[corner], colour), shape);
+    for (const [corner, color] of Object.entries(CORNERS)) {
+      expect(`${name}: the ${corner} marker is in the frame (nothing is cropped)`, near(shape.corners[corner], color), shape);
     }
   }
   expectRate('a small region records at 10 fps or more', output.regions?.small?.fps >= 10, output.regions?.small);

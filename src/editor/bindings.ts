@@ -53,7 +53,7 @@ export interface TemplateHole {
  * whole reason chips exist.
  *
  * Only holes holding a plain path. `${a + 1}` is an expression whose value no
- * picker could choose, so it stays code, coloured like the rest of it.
+ * picker could choose, so it stays code, colored like the rest of it.
  */
 export function templateHoles(text: unknown): TemplateHole[] {
   const source = String(text ?? '');

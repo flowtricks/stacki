@@ -92,6 +92,68 @@ export function dynamicEntryIndexOf(entries: readonly { readonly route: string }
   return index;
 }
 
+/** The page a project opens on, and for a template the entry to show it at. */
+export interface OpeningPage<Page> {
+  readonly page: Page;
+  /** `/` when the page is a template that serves the home page as one of its entries. */
+  readonly entry: '/' | undefined;
+}
+
+/** Astro's error pages: real files, but never where somebody means to start. */
+export function isErrorPage(page: { readonly route: string }): boolean {
+  const route = trimmedRoute(page.route);
+  return route === '/404' || route === '/500';
+}
+
+/** A route made of rest parameters alone (`/[...slug]`): the only kind of template that can serve `/`. */
+const ROOT_TEMPLATE = /^(?:\/\[\.\.\.[^\]/]+\])+$/;
+
+/**
+ * The page to show when none was asked for: whatever serves `/`. A page whose route is `/` (index.astro,
+ * index.md), else the root rest template at its `/` entry (a CMS site's `[...slug].astro`). A site with neither
+ * starts on its first ordinary page, then its first template. An error page only when there is nothing else:
+ * `404.astro` sorts first, so taking the first file opened most of those sites on their 404.
+ */
+export function homeOpeningOf<Page extends { readonly route: string }>(pages: readonly Page[]): OpeningPage<Page> | undefined {
+  const index = pages.find((page) => page.route === '/');
+  if (index !== undefined) {
+    return { page: index, entry: undefined };
+  }
+  const template = pages.find((page) => ROOT_TEMPLATE.test(trimmedRoute(page.route)));
+  if (template !== undefined) {
+    return { page: template, entry: '/' };
+  }
+  const ordinary = pages.filter((page) => !isErrorPage(page));
+  const page = ordinary.find((candidate) => !candidate.route.includes('[')) ?? ordinary[0] ?? pages[0];
+  return page === undefined ? undefined : { page, entry: undefined };
+}
+
+/**
+ * The page a project opens on: the one a link asked for, else the one the last session was on, else home.
+ * An error page is restored only from a session that recorded it as chosen: older versions opened on the 404 by
+ * themselves and then kept restoring it.
+ */
+export function projectOpeningOf<Page extends { readonly route: string; readonly name: string }>(
+  pages: readonly Page[],
+  asked: { readonly linked: Page | undefined; readonly last: { readonly pageName?: string; readonly pageChosen?: true } | undefined },
+): OpeningPage<Page> | undefined {
+  if (asked.linked !== undefined) {
+    return { page: asked.linked, entry: undefined };
+  }
+  const remembered = pages.find((page) => page.name === asked.last?.pageName);
+  const home = homeOpeningOf(pages);
+  if (remembered === undefined) {
+    return home;
+  }
+  if (isErrorPage(remembered)) {
+    if (asked.last?.pageChosen !== true) {
+      return home;
+    }
+  }
+  // The home template comes back at home, not at its pattern, which the site answers with the 404.
+  return remembered === home?.page ? home : { page: remembered, entry: undefined };
+}
+
 function trimmedRoute(route: string): string {
   return route.replace(/\/+$/, '') || '/';
 }

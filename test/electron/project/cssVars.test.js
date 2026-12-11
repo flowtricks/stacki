@@ -351,10 +351,10 @@ if (!fs.existsSync(path.join(source, 'src', 'styles'))) {
     JSON.stringify(theme && rowLabels(theme.blocks[0])),
   );
 
-  // Colours resolve through the chain; the ones that cannot say so.
+  // Colors resolve through the chain; the ones that cannot say so.
   const themeRows = theme.blocks[0].rows;
   const background = themeRows.find((row) => row.label === 'background');
-  // Against the stylesheet itself rather than against a colour written down
+  // Against the stylesheet itself rather than against a color written down
   // here: this fixture is a real project someone is working in, and its palette
   // is theirs to change. What is being checked is that the swatch followed the
   // reference — `--background: var(--light-300)` shows what --light-300 IS —
@@ -380,7 +380,7 @@ if (!fs.existsSync(path.join(source, 'src', 'styles'))) {
   check('a swatch resolves through its reference', through(background.cells[0]) === true, JSON.stringify(background.cells[0]));
   check('per mode', through(background.cells[1]) === true && through(background.cells[2]) === true, JSON.stringify([background.cells[1], background.cells[2]]));
   const border = themeRows.find((row) => row.label === 'border');
-  check('a colour nothing can compute says so', border.cells[0].unknownColor === true && !border.cells[0].color);
+  check('a color nothing can compute says so', border.cells[0].unknownColor === true && !border.cells[0].color);
 
   // The panel resolves values against this map as they are typed (see
   // src/features/variables/fluid.ts), so it has to carry everything a value can reference.

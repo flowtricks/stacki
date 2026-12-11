@@ -145,6 +145,7 @@ export const messages = {
   'shell.refusal.noElement': 'No element is selected',
   'shell.refusal.notQueued': 'The edit could not be queued',
   'shell.refusal.plainText': 'Plain text has no tag to hold a class. Right-click it and use Convert to first.',
+  'shell.codeWindow.closingTag': 'Remove {tag} to save. It ends the block early, so your changes aren’t saved until it’s gone.',
   'shell.rejection.anchorAmbiguous': 'The file changed and several elements now match the one you edited.',
   'shell.rejection.anchorMoved': 'The element you edited is no longer where it was.',
   'shell.rejection.couldntApply': 'Stacki couldn’t apply this edit. {reason}',

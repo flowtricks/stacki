@@ -1,15 +1,15 @@
-// Syntax colours for the code blocks inside the rich text editor, painted with
+// Syntax colors for the code blocks inside the rich text editor, painted with
 // the CSS Custom Highlight API: ranges over the text that is already there,
-// coloured by `::highlight(...)` rules. Nothing is added to the editor's DOM, so
+// colored by `::highlight(...)` rules. Nothing is added to the editor's DOM, so
 // the HTML the writer compares (markdownWrite.ts) is the HTML the reader made,
-// and an unedited code block keeps its bytes. The colours are the app's one code
+// and an unedited code block keeps its bytes. The colors are the app's one code
 // palette (codeHighlight.ts). A runtime without the API (jsdom) shows plain code.
 import { assert } from '../../../shared/core/assert';
 import { CODE_TOKEN_RULES, codeTokenLines, languageNamed, type CodeTokenStyle } from '../../ui/codeHighlight';
 
-/** Code blocks coloured per pass; a document past it shows the rest plain. */
+/** Code blocks colored per pass; a document past it shows the rest plain. */
 const BLOCKS_MAX = 200;
-/** Characters coloured per block, the same order as a preview's limit. */
+/** Characters colored per block, the same order as a preview's limit. */
 const BLOCK_CHARS_MAX = 50_000;
 const NAME_PREFIX = 'stacki-md-code-';
 
@@ -56,7 +56,7 @@ export function codeHighlightRules(): string {
 }
 
 function cssOf(style: CodeTokenStyle): string {
-  // Highlights may set colour and decoration only; weight and slant stay the text's own.
+  // Highlights may set color and decoration only; weight and slant stay the text's own.
   const parts = [
     style.color === undefined ? '' : `color: ${style.color};`,
     style.textDecoration === undefined ? '' : `text-decoration: ${style.textDecoration};`,
@@ -64,7 +64,7 @@ function cssOf(style: CodeTokenStyle): string {
   return parts.join(' ');
 }
 
-/** Colours every `pre > code` under `host`; returns the clean-up that removes the colours. */
+/** Colors every `pre > code` under `host`; returns the clean-up that removes the colors. */
 export function paintCodeBlocks(host: HTMLElement, document: Document): () => void {
   const api = highlightApi();
   if (api === undefined) {

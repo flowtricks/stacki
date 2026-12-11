@@ -3,7 +3,7 @@
 //   node test/renderer/style/variablePickerLook.test.js
 //
 // Goal: pin the picker's look so it stays scannable: rows 1.75 to 2rem tall with 0.125rem between
-// them in a card, the variable name 0.75rem at weight 500 in the primary text colour, its value
+// them in a card, the variable name 0.75rem at weight 500 in the primary text color, its value
 // 0.6875rem monospace at weight 400 in secondary text that clears 4.5:1 on the row and on the selected
 // row, group headings 0.75rem at weight 600 with room beneath, and no name cut off while it fits within 60% of the row. The list still fits the height cap and scrolls.
 // Method: layout is the question, so the real VariablePicker is mounted in a hidden Chromium window

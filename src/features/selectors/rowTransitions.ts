@@ -1,17 +1,17 @@
 // What a selector row does after its lock is clicked, as a pure state machine.
 // Locking or unlocking moves the row to another tab, so in a filtered view it
 // would vanish at once. Instead the row is held: first the lock swings and the
-// tinted names change colour (`changing`), then, if it no longer belongs in the
+// tinted names change color (`changing`), then, if it no longer belongs in the
 // tab, its height closes to nothing (`collapsing`) and the rows below slide up.
 // A row with no record here is `steady`: drawn exactly as the report says.
 //
 // `changing` has two steps. `saving` lasts until the keep list is written and
-// the report re-read, so the new colour comes from the real verdict rather than
-// a guess; `showing` then gives the colour its time before the collapse.
+// the report re-read, so the new color comes from the real verdict rather than
+// a guess; `showing` then gives the color its time before the collapse.
 //
 // A row can also leave without its own lock being clicked: a stylesheet's or
 // folder's lock, or a name lock shared with other rows, changes many verdicts
-// at once. Such a row is kept listed while its new colour shows (the caller
+// at once. Such a row is kept listed while its new color shows (the caller
 // times that), then `left` starts it straight at `collapsing`.
 import { assert } from '../../../shared/core/assert';
 import type { SelectorVerdictKind } from '../../../shared/properties/selectorUsage';
@@ -32,11 +32,11 @@ export type RowPhase = 'steady' | RowTransition['phase'];
 
 export type RowEvent =
   | { readonly kind: 'toggle'; readonly from: SelectorVerdictKind; readonly reason: string | undefined }
-  /** Another lock moved the row out of the open tab and its colour has shown; `reason` is the "Can't tell" group it was listed under. */
+  /** Another lock moved the row out of the open tab and its color has shown; `reason` is the "Can't tell" group it was listed under. */
   | { readonly kind: 'left'; readonly reason: string | undefined }
   /** The keep list was written (or failed to be) and the report re-read. */
   | { readonly kind: 'settled' }
-  /** The colour has had its time; `belongs` says whether the row's new verdict is in the open tab. */
+  /** The color has had its time; `belongs` says whether the row's new verdict is in the open tab. */
   | { readonly kind: 'shown'; readonly belongs: boolean }
   /** The collapse finished: its transition ended, or the fallback timer fired. */
   | { readonly kind: 'collapsed' };
@@ -44,7 +44,7 @@ export type RowEvent =
 export type RowTransitions = ReadonlyMap<string, RowTransition>;
 
 export const ROW_TRANSITION_TIMINGS = {
-  /** The lock's swing and the names' colour change. */
+  /** The lock's swing and the names' color change. */
   changeMs: 200,
   /** The row's height and opacity closing. */
   collapseMs: 200,

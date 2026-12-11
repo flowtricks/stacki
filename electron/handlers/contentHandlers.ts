@@ -16,6 +16,7 @@ import { astroRemoteService, firstImageField, type AstroRemoteService } from '..
 import { entryImage } from '../content/astroRecordReferences';
 import type { AstroRemoteEdit, AstroRemoteEditAnswer, AstroRemoteRead, AstroRemoteReadAnswer } from '../../shared/properties/astroContent';
 import type { RemoteResult } from '../../shared/properties/cmsRemote';
+import { wireRemoteDocument } from '../../shared/properties/cmsRemoteTypeWire';
 import { DescribedError } from '../../shared/properties/describedError';
 import { described } from '../../shared/properties/i18n/messageRef';
 import { errorMessage, toPosix } from '../lib/mainHelpers';
@@ -84,9 +85,9 @@ function readRemote(service: AstroRemoteService, request: AstroRemoteRead): Prom
     case 'documents':
       return service.documents(request.collection, request.columns);
     case 'document':
-      return service.document(request.id);
+      return service.document(request.id).then(wireRemoteDocument);
     case 'template':
-      return service.template(request.collection);
+      return service.template(request.collection).then(wireRemoteDocument);
     case 'settings':
       return service.settings(request.collection);
     case 'sourceStart':
@@ -109,9 +110,9 @@ function readRemote(service: AstroRemoteService, request: AstroRemoteRead): Prom
 function editRemote(service: AstroRemoteService, request: AstroRemoteEdit): Promise<AstroRemoteEditAnswer> {
   switch (request.operation) {
     case 'write':
-      return service.write(request.write);
+      return service.write(request.write).then(wireRemoteDocument);
     case 'rename':
-      return service.rename(request.id, request.slug);
+      return service.rename(request.id, request.slug).then(wireRemoteDocument);
     case 'create':
       return service.create(request.collection);
     case 'delete':

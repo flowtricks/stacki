@@ -3,10 +3,10 @@
 //
 // - Enter, F2 or a double click edits the cell where it is: a line of text or a number in the cell, long text in a
 //   box that grows over the cells beside it, a choice from a list dropped from the cell, anything else (a picture, a
-//   reference, tags, a date, a colour, rich text) in the field's own editor in a panel anchored to the cell.
+//   reference, tags, a date, a color, rich text) in the field's own editor in a panel anchored to the cell.
 // - Typing a character replaces the value with what is typed, as in a spreadsheet: into the cell for text and
 //   numbers, into the long-text box, into the choice list's search, and into a one-line box for a value that reads
-//   from text (a date, a colour). Rich text and pictures keep their value: typing opens their editor instead.
+//   from text (a date, a color). Rich text and pictures keep their value: typing opens their editor instead.
 // - A switch flips; the name column (a source without a title field) opens the item.
 // - With a finger every edit but a switch opens as a sheet from the bottom, above the keyboard.
 import { assert } from '../../../../shared/core/assert';
@@ -69,7 +69,7 @@ export function editStart(state: CellState, request: EditRequest): EditStart {
       }
       return { kind: 'choice', at: request.at, query: request.typed ?? '' };
     case 'sheet':
-      // A value that reads from text (a date, a colour) takes typing in the cell, as a spreadsheet does.
+      // A value that reads from text (a date, a color) takes typing in the cell, as a spreadsheet does.
       if (request.typed !== undefined && state.pasteable && !request.coarse) {
         return { kind: 'inline', at: request.at, initial: request.typed, edit: 'text' };
       }

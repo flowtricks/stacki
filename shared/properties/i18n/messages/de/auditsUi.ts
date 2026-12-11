@@ -315,6 +315,13 @@ export const messages = {
   'auditsUi.lint.remove.menu': 'Entfernen …',
   'auditsUi.lint.remove.summary': 'Nimmt sie aus {file}. {tool} prüft sie nicht mehr.',
   'auditsUi.lint.remove.title': '„{title}“ entfernen?',
+  'auditsUi.lint.rename.apply': 'Umbenennen',
+  'auditsUi.lint.rename.done': 'In „{title}“ umbenannt',
+  'auditsUi.lint.rename.hint': 'Leer lassen, um den ursprünglichen Namen zu verwenden.',
+  'auditsUi.lint.rename.label': 'Name', // same
+  'auditsUi.lint.rename.menu': 'Umbenennen …',
+  'auditsUi.lint.rename.restored': 'Ursprünglicher Name wiederhergestellt: „{title}“',
+  'auditsUi.lint.rename.title': 'Prüfung umbenennen',
   'auditsUi.lint.running': 'Prüfung läuft …',
   'auditsUi.lint.settings.none': 'Noch keine Prüfungen. Füge eine hinzu oder nimm die empfohlenen.',
   'auditsUi.lint.settings.on': '{on} von {total} an',

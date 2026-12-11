@@ -380,7 +380,7 @@ test('picking another variable is one step, and undo restores the previous value
   const panel = await mountPanel();
   context.after(panel.unmount);
   const chip = panel.rowOf('Color').querySelector('[data-chip]');
-  assert.ok(chip, 'the colour is a variable chip');
+  assert.ok(chip, 'the color is a variable chip');
   panel.press(chip, 'mousedown');
   await wait(80);
   const item = document.querySelector('.embed-editor_varpicker-item[data-binding="var(--accent)"]');

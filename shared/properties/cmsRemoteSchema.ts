@@ -12,9 +12,11 @@
 import { record, text } from '../core/boundary';
 import { assert } from '../core/assert';
 import { parseOptionalMessageRef, type MessageRef } from '../core/i18n/messageReference';
+import { rebuildRemoteValue, type RemoteNode } from './cmsRemoteTree';
 
+// No limit on how deeply types or values nest, nor on how large a value is:
+// both are the person's own content (AGENTS.md rule 11).
 export const REMOTE_SCHEMA_LIMITS = {
-  typeDepthMax: 8,
   fieldsMax: 120,
   membersMax: 24,
   rulesMax: 16,
@@ -22,10 +24,21 @@ export const REMOTE_SCHEMA_LIMITS = {
   nameCharsMax: 128,
   titleCharsMax: 200,
   descriptionCharsMax: 1000,
-  valueDepthMax: 12,
-  valueNodesMax: 20_000,
   valueCharsMax: 100_000,
 } as const;
+
+/** A video field: which of Bunny's files for the video its link names, e.g. `play_720p.mp4` or `playlist.m3u8`. */
+export interface RemoteVideo {
+  readonly file: string;
+}
+
+/** A file name Bunny serves for a video: one plain path segment. */
+export function parseVideoFile(input: unknown): string {
+  if (typeof input !== 'string' || !/^[a-z0-9_]+\.[a-z0-9]+$/.test(input)) {
+    throw new Error('Invalid video file.');
+  }
+  return input;
+}
 
 export type RemoteScalarKind = 'string' | 'text' | 'url' | 'email' | 'number' | 'boolean' | 'date' | 'datetime' | 'slug';
 
@@ -35,6 +48,8 @@ export type RemoteType =
       readonly options: readonly RemoteOption[];
       /** A string that names a project file of this kind: an Astro `image()` path. */
       readonly asset?: 'image';
+      /** A link to a video its field uploads to a Bunny Stream library: `z.string().meta({ stackiVideo: true })`. */
+      readonly video?: RemoteVideo;
       /** Text written in this language: a Markdown entry's body is edited as formatted text. */
       readonly format?: 'markdown';
     }
@@ -43,6 +58,13 @@ export type RemoteType =
       readonly kind: 'object';
       readonly name: string;
       readonly fields: readonly RemoteSchemaField[];
+      /**
+       * Set where the CMS tells list items apart by this type (a Sanity `_type`, a Payload
+       * block), so a row says which it is: the schema's title, or '' when it gives none.
+       */
+      readonly typeTitle?: string;
+      /** The icon the schema gives the type, as SVG markup; drawn as a picture, never as part of the page. */
+      readonly typeIcon?: string;
       /** How one shows as a list row, from its schema's `preview` (paths into it). */
       readonly preview?: RemoteRowPreview;
       /** Fields side by side, from `options: { columns }` (2 to 4). */
@@ -162,16 +184,92 @@ const SCALARS: readonly RemoteScalarKind[] = ['string', 'text', 'url', 'email', 
 // A leading digit is allowed: exported content names fields `1-logo-svg`.
 const NAME = /^[A-Za-z0-9_][\w.-]{0,127}$/;
 
-export function parseRemoteType(input: unknown, depth = 0): RemoteType {
-  assert(depth <= REMOTE_SCHEMA_LIMITS.typeDepthMax + 1, 'A type parse stays bounded');
-  if (depth > REMOTE_SCHEMA_LIMITS.typeDepthMax) {
-    throw new Error('Field type is nested too deeply.');
-  }
+/** A field type, however deeply it nests; `table` holds the types it names by `{ kind: "ref" }` (cmsRemoteTypeWire.ts). */
+export function parseRemoteType(input: unknown, table?: unknown): RemoteType {
+  return remoteTypeReader(table).type(input);
+}
+
+export function parseRemoteSchemaField(input: unknown): RemoteSchemaField {
+  return remoteTypeReader(undefined).field(input);
+}
+
+export interface RemoteTypeReader {
+  readonly type: (input: unknown) => RemoteType;
+  readonly field: (input: unknown) => RemoteSchemaField;
+}
+
+/** A field while the types inside it are still being read. */
+type OpenField = Omit<RemoteSchemaField, 'type'> & { type: RemoteType };
+
+interface Reading {
+  readonly input: unknown;
+  readonly place: (type: RemoteType) => void;
+}
+
+// What a type's place holds until it is read.
+const UNREAD: RemoteType = { kind: 'string', options: [] };
+
+/**
+ * Reads the field types of one document. A type is made first and its inner
+ * types read from a queue, so nesting never grows the call stack; each input
+ * object is read once, so a type that contains itself becomes one that does.
+ */
+export function remoteTypeReader(table: unknown): RemoteTypeReader {
+  const entries: readonly unknown[] = table === undefined ? [] : list(table);
+  const read = new Map<unknown, RemoteType>();
+  const pending: Reading[] = [];
+  const open = (input: unknown): RemoteType => {
+    const target = referenced(input, entries);
+    const known = read.get(target);
+    if (known !== undefined) {
+      return known;
+    }
+    const type = openType(record(target), pending);
+    read.set(target, type);
+    return type;
+  };
+  const drain = () => {
+    // Each distinct input object queues its own inner types once, so the input's size bounds the queue.
+    for (let at = 0; at < pending.length; at++) {
+      const next = pending[at];
+      assert(next !== undefined, 'A queued type is in bounds');
+      next.place(open(next.input));
+    }
+    pending.length = 0;
+  };
+  return {
+    type: (input) => {
+      const type = open(input);
+      drain();
+      return type;
+    },
+    field: (input) => {
+      const field = openField(input, pending);
+      drain();
+      return field;
+    },
+  };
+}
+
+function referenced(input: unknown, table: readonly unknown[]): unknown {
   const value = record(input);
+  if (value['kind'] !== 'ref') {
+    return input;
+  }
+  const index = value['ref'];
+  const entry = typeof index === 'number' && Number.isSafeInteger(index) ? table[index] : undefined;
+  if (entry === undefined || record(entry)['kind'] === 'ref') {
+    throw new Error('Unknown field type.');
+  }
+  return entry;
+}
+
+// One type, with its inner types queued.
+function openType(value: Readonly<Record<string, unknown>>, pending: Reading[]): RemoteType {
   const kind = value['kind'];
   const scalar = SCALARS.find((candidate) => candidate === kind);
   if (scalar !== undefined) {
-    return { kind: scalar, options: parseOptions(value['options']), ...parseAsset(value, scalar), ...parseFormat(value, scalar) };
+    return { kind: scalar, options: parseOptions(value['options']), ...parseAsset(value, scalar), ...parseVideo(value, scalar), ...parseFormat(value, scalar) };
   }
   switch (kind) {
     case 'geopoint':
@@ -183,25 +281,31 @@ export function parseRemoteType(input: unknown, depth = 0): RemoteType {
       return {
         kind,
         name: name(value['name']),
-        fields: parseFields(value['fields'], depth),
+        fields: openFields(value['fields'], pending),
+        ...parseTypeTitle(value['typeTitle']),
+        ...parseTypeIcon(value['typeIcon']),
         ...(preview === undefined ? {} : { preview: parseRowPreview(preview) }),
         ...parseColumns(value['columns']),
       };
     }
     case 'image':
-      return { kind, fields: parseFields(value['fields'], depth) };
+      return { kind, fields: openFields(value['fields'], pending) };
     case 'reference':
       return { kind, to: bounded(value['to'], REMOTE_SCHEMA_LIMITS.membersMax).map(name) };
     case 'array': {
-      const of = bounded(value['of'], REMOTE_SCHEMA_LIMITS.membersMax);
-      return { kind, of: of.map((member) => parseRemoteType(member, depth + 1)) };
+      const of: RemoteType[] = [];
+      for (const [index, member] of list(value['of']).entries()) {
+        of.push(UNREAD);
+        pending.push({ input: member, place: (type) => (of[index] = type) });
+      }
+      return { kind, of };
     }
     default:
       throw new Error('Unknown field type.');
   }
 }
 
-export function parseRemoteSchemaField(input: unknown, depth = 0): RemoteSchemaField {
+function openField(input: unknown, pending: Reading[]): RemoteSchemaField {
   const value = record(input);
   const required = value['required'];
   if (typeof required !== 'boolean') {
@@ -209,82 +313,55 @@ export function parseRemoteSchemaField(input: unknown, depth = 0): RemoteSchemaF
   }
   const titleRef = parseOptionalMessageRef(value['titleRef']);
   const descriptionRef = parseOptionalMessageRef(value['descriptionRef']);
-  const field = {
+  const field: OpenField = {
     name: name(value['name']),
     required,
     rules: bounded(value['rules'], REMOTE_SCHEMA_LIMITS.rulesMax).map(parseRemoteRule),
     title: short(value['title'], REMOTE_SCHEMA_LIMITS.titleCharsMax),
     description: short(value['description'], REMOTE_SCHEMA_LIMITS.descriptionCharsMax),
-    type: parseRemoteType(value['type'], depth + 1),
+    type: UNREAD,
     ...parseReadOnly(value['readOnly']),
     ...(titleRef === undefined ? {} : { titleRef }),
     ...(descriptionRef === undefined ? {} : { descriptionRef }),
   };
+  pending.push({ input: value['type'], place: (type) => (field.type = type) });
   assert(field.name.length > 0, 'A field has a name');
   return field;
 }
 
-/** A stored value: JSON, bounded in depth, size and string length; nulls dropped. */
+/** A stored value: JSON with string lengths checked; nulls dropped. Any depth, any size. */
 export function parseRemoteValue(input: unknown): RemoteValue | undefined {
-  // Every node read counts against one limit, so a wide value is bounded too.
-  let nodes = 0;
-  const tick = () => {
-    nodes += 1;
-    if (nodes > REMOTE_SCHEMA_LIMITS.valueNodesMax) {
-      throw new Error('The value is too large.');
-    }
-  };
-  const value = valueAt(input, 0, tick);
-  assert(nodes <= REMOTE_SCHEMA_LIMITS.valueNodesMax, 'A value parse stays bounded');
-  return value;
+  return rebuildRemoteValue(input, remoteNode);
 }
 
-function valueAt(input: unknown, depth: number, tick: () => void): RemoteValue | undefined {
-  tick();
-  if (depth > REMOTE_SCHEMA_LIMITS.valueDepthMax) {
-    throw new Error('The value is nested too deeply.');
-  }
+/** One node of a stored value, checked. */
+export function remoteNode(input: unknown): RemoteNode {
   if (input === null || input === undefined) {
-    return undefined;
+    return { kind: 'leaf', value: undefined };
   }
   if (typeof input === 'string') {
     if (input.length > REMOTE_SCHEMA_LIMITS.valueCharsMax) {
       throw new Error('The value is too long.');
     }
-    return input;
+    return { kind: 'leaf', value: input };
   }
   if (typeof input === 'number') {
     if (!Number.isFinite(input)) {
       throw new Error('Expected a finite number.');
     }
-    return input;
+    return { kind: 'leaf', value: input };
   }
   if (typeof input === 'boolean') {
-    return input;
+    return { kind: 'leaf', value: input };
   }
   if (Array.isArray(input)) {
-    const items: unknown[] = input;
-    return items.flatMap((item) => {
-      const parsed = valueAt(item, depth + 1, tick);
-      return parsed === undefined ? [] : [parsed];
-    });
+    return { kind: 'list', items: input };
   }
-  return objectValue(record(input), depth, tick);
-}
-
-function objectValue(input: Readonly<Record<string, unknown>>, depth: number, tick: () => void): RemoteValue {
-  const out: Record<string, RemoteValue> = {};
-  for (const [key, entry] of Object.entries(input)) {
-    if (!/^[A-Za-z0-9_$][\w$-]{0,127}$/.test(key)) {
-      throw new Error('Invalid key in a value.');
-    }
-    const parsed = valueAt(entry, depth + 1, tick);
-    if (parsed !== undefined) {
-      out[key] = parsed;
-    }
+  const entries = Object.entries(record(input));
+  if (entries.some(([key]) => !/^[A-Za-z0-9_$][\w$-]{0,127}$/.test(key))) {
+    throw new Error('Invalid key in a value.');
   }
-  assert(Object.keys(out).length <= Object.keys(input).length, 'Parsing never adds keys');
-  return out;
+  return { kind: 'record', entries };
 }
 
 function parseReadOnly(input: unknown): { readonly readOnly?: RemoteReadOnly } {
@@ -312,6 +389,18 @@ function parseAsset(value: Readonly<Record<string, unknown>>, kind: RemoteScalar
   return { asset };
 }
 
+// Only a string holds a video's link; a video mark on anything else is refused.
+function parseVideo(value: Readonly<Record<string, unknown>>, kind: RemoteScalarKind): { readonly video?: RemoteVideo } {
+  const video = value['video'];
+  if (video === undefined) {
+    return {};
+  }
+  if (kind !== 'string' || typeof video !== 'object' || video === null) {
+    throw new Error('Invalid video field.');
+  }
+  return { video: { file: parseVideoFile(Reflect.get(video, 'file')) } };
+}
+
 function parseFormat(value: Readonly<Record<string, unknown>>, kind: RemoteScalarKind): { readonly format?: 'markdown' } {
   const format = value['format'];
   if (format === undefined) {
@@ -326,6 +415,22 @@ function parseFormat(value: Readonly<Record<string, unknown>>, kind: RemoteScala
 }
 
 const PREVIEW_PATH = /^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*){0,2}$/;
+
+function parseTypeTitle(input: unknown): { readonly typeTitle?: string } {
+  return input === undefined ? {} : { typeTitle: short(input, REMOTE_SCHEMA_LIMITS.titleCharsMax) };
+}
+
+// The person's own drawing, so of any size.
+function parseTypeIcon(input: unknown): { readonly typeIcon?: string } {
+  if (input === undefined) {
+    return {};
+  }
+  const typeIcon = text(input);
+  if (!typeIcon.startsWith('<svg') || !typeIcon.endsWith('</svg>')) {
+    throw new Error('Invalid type icon.');
+  }
+  return { typeIcon };
+}
 
 function parseColumns(input: unknown): { readonly columns?: number } {
   if (input === undefined) {
@@ -353,8 +458,8 @@ function parseRowPreview(input: unknown): RemoteRowPreview {
   return { title: value['title'] === undefined ? undefined : path(value['title']), parts };
 }
 
-function parseFields(input: unknown, depth: number): RemoteSchemaField[] {
-  const fields = bounded(input, REMOTE_SCHEMA_LIMITS.fieldsMax).map((field) => parseRemoteSchemaField(field, depth));
+function openFields(input: unknown, pending: Reading[]): RemoteSchemaField[] {
+  const fields = bounded(input, REMOTE_SCHEMA_LIMITS.fieldsMax).map((field) => openField(field, pending));
   if (new Set(fields.map((field) => field.name)).size !== fields.length) {
     throw new Error('A field is named twice.');
   }
@@ -402,6 +507,13 @@ function short(input: unknown, max: number): string {
   }
   assert(value.length <= max, 'A label stays within its bound');
   return value;
+}
+
+function list(input: unknown): unknown[] {
+  if (!Array.isArray(input)) {
+    throw new Error('Expected a list.');
+  }
+  return input;
 }
 
 function bounded(input: unknown, max: number): unknown[] {

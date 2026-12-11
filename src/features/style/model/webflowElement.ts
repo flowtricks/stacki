@@ -296,7 +296,7 @@ export function selectedInstanceMarkup(
 }
 
 /**
- * The key the selected instance's chip colours are remembered under: its component's
+ * The key the selected instance's chip colors are remembered under: its component's
  * file, else its name. Undefined when the selection is not an instance on a page.
  */
 export function selectedInstanceScope(): string | undefined {
@@ -313,9 +313,9 @@ export function selectedInstanceScope(): string | undefined {
 }
 
 /**
- * Whether the selected instance's colours are still unknown: the canvas has not yet
+ * Whether the selected instance's colors are still unknown: the canvas has not yet
  * reported the classes it renders, or its component's file is imported, not among the
- * loaded stylesheets, and still being read. The chips keep their remembered colour meanwhile
+ * loaded stylesheets, and still being read. The chips keep their remembered color meanwhile
  * (chipProvenanceMemory.ts).
  */
 export function selectedInstanceMarkupPending(documents: Iterable<ComponentSourceText>, pending: (path: string) => boolean): boolean {

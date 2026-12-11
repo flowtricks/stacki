@@ -425,7 +425,7 @@ export default function LeftRail({
 
 /**
  * A rail tooltip's words: the button's name and key, and for the Git tab, while its dot shows, one more sentence on what
- * the dot's grey or colour means. Exported so a test can pin it.
+ * the dot's grey or color means. Exported so a test can pin it.
  */
 export function RailTipText({ id, label }: { readonly id: string; readonly label: string }) {
   // Called for every tip, so the hooks run in the same order whichever button is hovered.
@@ -434,7 +434,7 @@ export function RailTipText({ id, label }: { readonly id: string; readonly label
 }
 
 /**
- * What a panel button carries in its corner: the Apps tab its count and waiting updates, the Git tab its grey or coloured
+ * What a panel button carries in its corner: the Apps tab its count and waiting updates, the Git tab its grey or colored
  * dot for uncommitted work, except while the Git panel is open, whose Changes list and note already show it. Exported so a
  * test can pin that.
  */

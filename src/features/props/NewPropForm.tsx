@@ -477,7 +477,7 @@ export function NumberSettingsEditor(props: { readonly settings: NumberSettings;
   );
 }
 
-// A default's value is code when its attribute's is (`sizes`, `onclick`): coloured as that, in the field it was.
+// A default's value is code when its attribute's is (`sizes`, `onclick`): colored as that, in the field it was.
 function AttributeDefaultValue(props: {
   readonly name: string;
   readonly value: string;

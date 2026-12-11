@@ -77,7 +77,7 @@ export const messages = {
   'variables.settings.hideFromSuggestions': 'Ocultar de las sugerencias de variables',
   'variables.settings.showInSuggestions': 'Mostrar en las sugerencias de variables',
   'variables.title': 'Variables', // same
-  'variables.type.color': 'Color',
+  'variables.type.color': 'Color', // same
   'variables.type.number': 'Número',
   'variables.type.size': 'Tamaño',
   'variables.type.text': 'Texto',

@@ -1,5 +1,5 @@
 // What each field of a list's items is, for the list editor (ListField.tsx):
-// a text box, a number, an on/off switch, an image, a link, a colour, a date, a
+// a text box, a number, an on/off switch, an image, a link, a color, a date, a
 // choice, and a list or group that holds fields of its own (itemFields.ts).
 //
 // A component that declares its list (`items?: readonly { title: string;

@@ -2,7 +2,7 @@
 // block (title above, route below), the check at the end, and all rows one height. The bug this holds shut: the stacked menu's
 // grid had no column for an icon, so the page icon fell onto a third line under the route. It also pins that a row a CMS
 // template renders draws the CMS icon and a page file draws the page icon, that the template's group heading stays a
-// heading (not clickable, spaced above), that CMS rows and their heading take the Pages panel's CMS purple while page rows keep the default colour, and that a stacked menu with no icons (the commit type picker) still starts its labels at the left.
+// heading (not clickable, spaced above), that CMS rows and their heading take the Pages panel's CMS purple while page rows keep the default color, and that a stacked menu with no icons (the commit type picker) still starts its labels at the left.
 // Method: jsdom has no layout, so this bundles the real LinkPageChooser and Dropdown for the browser, mounts them under the
 // app's real stylesheets in a hidden Electron window (as titleBarButtonHeights.test.js does), opens each menu, and compares
 // getBoundingClientRect boxes. Each read waits, bounded, for the menu to be drawn and settled, never a fixed pause.

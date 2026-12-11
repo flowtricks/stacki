@@ -4,7 +4,7 @@
 //   node test/renderer/props/bindDotPerControl.test.js
 //
 // One table of control kinds, each drawn by the real PropField: a text, a
-// number, a switch, a choice, a list, an object, a colour, a link, and a list
+// number, a switch, a choice, a list, an object, a color, a link, and a list
 // item row. Each must carry the dot in its label row (the shared field
 // wrapper, PropFieldLabelRow). The kinds that are set only in code (an action
 // function, the slot attribute, an attributes bag with its own dot) are pinned

@@ -277,7 +277,7 @@ export interface DescribedCell extends Cell {
 }
 
 // A cell's value said three ways: what the file holds, what it comes out as,
-// and what colour to draw beside it (if any).
+// and what color to draw beside it (if any).
 export function describeCell(cell: Cell | undefined, map: ValueLookup): DescribedCell | undefined {
   if (!cell) {
     return undefined;
@@ -420,7 +420,7 @@ function* readAstroFiles(projectPath: string): SlicedWork<FileModel[]> {
 // The map a cell resolves against: the base values, overlaid with what the
 // cell's own rule (its selector, under its at-rules) declares. One flat map let
 // the last theme in the project answer for every column, so a light row's
-// `var(--surface)` was drawn in the dark theme's colour (issue #69). The base is
+// `var(--surface)` was drawn in the dark theme's color (issue #69). The base is
 // what rules outside any at-rule declare first; a theme overrides it after.
 //
 // A `<style>` block is its own scope, overlaid with the rest of its file: a page's

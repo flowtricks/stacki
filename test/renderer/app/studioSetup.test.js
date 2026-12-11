@@ -185,7 +185,7 @@ test('only command lines in the installation output are syntax highlighted', asy
       ['tsc --noEmit && tsc -p tsconfig.worker.json', 'npm ci'],
     );
     for (const command of commands) {
-      assert.ok(command.querySelector('.code-token') !== null, 'A command line carries coloured tokens');
+      assert.ok(command.querySelector('.code-token') !== null, 'A command line carries colored tokens');
     }
     assert.equal(log.querySelector('.studio-install-output-header').textContent, '> @stacki/studio@1.4.10 check\n');
     assert.ok(log.textContent.includes('npm warn deprecated thing'));

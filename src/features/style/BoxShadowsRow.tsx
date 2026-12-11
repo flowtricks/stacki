@@ -108,7 +108,7 @@ export function BoxShadowsRow({ props }: { props: Props }) {
   );
 }
 
-// A row of the box-shadow list: its colour over a transparency checkerboard, and its
+// A row of the box-shadow list: its color over a transparency checkerboard, and its
 // label.
 export function boxShadowRow(shadows: BoxShadow[], i: number, translate: Translator) {
   const shadow = shadows[i];

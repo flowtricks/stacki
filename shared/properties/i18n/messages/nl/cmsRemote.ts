@@ -102,6 +102,7 @@ export const messages = {
   'cmsRemote.fieldType.richText': 'Opgemaakte tekst',
   'cmsRemote.fieldType.slug': 'Slug', // same
   'cmsRemote.fieldType.switch': 'Schakelaar',
+  'cmsRemote.fieldType.video': 'Video', // same
   'cmsRemote.fieldType.videoLink': 'Videolink',
   'cmsRemote.group.fields': 'Velden',
   'cmsRemote.item.backToList': 'Terug naar de lijst',
@@ -188,6 +189,14 @@ export const messages = {
   'cmsRemote.validation.unique': 'Items moeten uniek zijn',
   'cmsRemote.value.latitude': 'Breedtegraad',
   'cmsRemote.value.longitude': 'Lengtegraad',
+  'cmsRemote.video.connectFirst': 'Verbind een Bunny Stream-bibliotheek in het Assets-paneel om hier video’s te uploaden.',
+  'cmsRemote.video.encoding': 'Geüpload. Bunny codeert de video; hij speelt af zodra dat klaar is.',
+  'cmsRemote.video.failed': 'De video kon niet worden geüpload.',
+  'cmsRemote.video.library': 'Videobibliotheek',
+  'cmsRemote.video.link': 'Videolink',
+  'cmsRemote.video.linkPlaceholder': 'Of plak een videolink',
+  'cmsRemote.video.starting': 'Starten…',
+  'cmsRemote.video.upload': 'Video uploaden',
   'cmsRemote.view.chooseEvery': 'Elk item kiezen',
   'cmsRemote.view.clearSearch': 'Zoekopdracht wissen',
   'cmsRemote.view.columnName': 'Naam',

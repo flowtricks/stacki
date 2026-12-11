@@ -297,7 +297,7 @@ const median = (values) => {
     check('a formatted cell has no tip of its own beside the table tip', look.ownTips === 0, lookDetail);
     check('italic reads italic, bold reads bold', look.italic === 'italic' && look.bold >= 600, lookDetail);
     check('code is mono on a fill, never a border', /mono|Menlo|Mono|monospace/i.test(look.codeFont) && look.codeBorder === '0px', lookDetail);
-    check('a link takes the link colour', look.linkColor !== look.textColor, lookDetail);
+    check('a link takes the link color', look.linkColor !== look.textColor, lookDetail);
     check('a component is a chip with its name, a fill, never a border', look.chip === 'Badge' && look.chipBorder === '0px', lookDetail);
     check('a line break is the small mark', look.breakMark === true, lookDetail);
     check(

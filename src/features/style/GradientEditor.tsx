@@ -492,7 +492,7 @@ function StopFields({
             setStop(selectedIndex, { color }, { live });
           }}
         />
-        {/* One stop of the gradient: a colour variable here is a chip like anywhere else. */}
+        {/* One stop of the gradient: a color variable here is a chip like anywhere else. */}
         <VariableConnect
           className="is-fill"
           prop="color"

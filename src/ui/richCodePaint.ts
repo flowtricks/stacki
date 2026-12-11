@@ -1,9 +1,9 @@
-// Syntax colours on the code blocks and HTML blocks of a rich text body, painted without touching its DOM.
+// Syntax colors on the code blocks and HTML blocks of a rich text body, painted without touching its DOM.
 //
-// Why the CSS Custom Highlight API and not coloured spans: the body is a contentEditable whose HTML is the document
+// Why the CSS Custom Highlight API and not colored spans: the body is a contentEditable whose HTML is the document
 // (markdownWrite.ts matches its blocks by their HTML), and typing inside a block of spans splits and merges them under
 // the caret. A highlight is a set of ranges the browser paints over the text as it is, so editing inside a code block
-// stays plain text editing and the HTML the field writes is exactly the text typed. The colours are the app's one code
+// stays plain text editing and the HTML the field writes is exactly the text typed. The colors are the app's one code
 // palette (codeHighlight.ts `CODE_TOKEN_RULES`), the same as every CodeBlock and editor.
 //
 // Where the API is missing (a test's DOM), nothing is painted and the text shows plain, as code did before.
@@ -31,11 +31,11 @@ export const CODE_PAINT_LIMITS = {
 /** The text that is code: code, HTML and component blocks, imports and MDX chips; never a block kept as its source. */
 export const PAINTED_BLOCKS = `pre:not(.${KEPT_CLASS}), .${MDX_EXPRESSION_CLASS}, .${MDX_INLINE_COMPONENT_CLASS}`;
 
-// MDX text coloured as JSX: component blocks and chips, expressions, and import lines.
+// MDX text colored as JSX: component blocks and chips, expressions, and import lines.
 const MDX_CODE_CLASSES = [MDX_COMPONENT_CLASS, MDX_EXPRESSION_CLASS, MDX_IMPORTS_CLASS, MDX_INLINE_COMPONENT_CLASS] as const;
 
 /**
- * The language a block is coloured as: HTML for an HTML block, JSX (the TSX grammar) for MDX's components, imports
+ * The language a block is colored as: HTML for an HTML block, JSX (the TSX grammar) for MDX's components, imports
  * and expressions, else the one a code block's fence names, if the app knows it.
  */
 export function paintLanguage(block: Element): CodeLanguage | undefined {
@@ -49,7 +49,7 @@ export function paintLanguage(block: Element): CodeLanguage | undefined {
   return name === '' ? undefined : (languageNamed(name) ?? languageNamed(languageIdOf(name)));
 }
 
-/** The lines of a block's text, coloured now or not at all: painting never waits on a grammar. */
+/** The lines of a block's text, colored now or not at all: painting never waits on a grammar. */
 export function paintLines(text: string, language: CodeLanguage | undefined): readonly CodeLine[] | undefined {
   if (language === undefined || text.length > LIMITS.syntaxHighlightSliceCharsMax) {
     return undefined;
@@ -99,7 +99,7 @@ function highlightFor(current: Painter, style: CodeTokenStyle): Highlight | unde
   const name = `stacki-code-${String(current.looks.size)}`;
   const highlight = new Highlight();
   CSS.highlights.set(name, highlight);
-  // Only colour and decoration: a highlight cannot change a glyph's font, so weight and slant are left to the text.
+  // Only color and decoration: a highlight cannot change a glyph's font, so weight and slant are left to the text.
   const declarations = [
     style.color === undefined ? '' : `color: ${style.color};`,
     style.textDecoration === undefined ? '' : `text-decoration: ${style.textDecoration};`,

@@ -156,7 +156,7 @@ export function copiesToDraw<T extends Box>(all: readonly T[], occurrence: numbe
 
 /** A map has no box of its own: it is on the page only as the copies of what
  * it renders. Its outline sits on its first child's boxes, so hovering a loop
- * outlines the same item its child would, drawn in the loop's colour. Borrowing
+ * outlines the same item its child would, drawn in the loop's color. Borrowing
  * the containing node's box instead drew nothing for a loop at the top of a
  * page, where there is no containing node. */
 export function outlineBoxPath(path: string, nodeKind: string | undefined): string {

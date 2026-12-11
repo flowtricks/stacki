@@ -1,5 +1,5 @@
 // A rich-text value drawn on one line as it reads: italic as italic, a link
-// in the link colour, a line break as a small mark, an image as the image
+// in the link color, a line break as a small mark, an image as the image
 // icon, a component as a neutral chip with its name. Used where a compact
 // place previews a value the page renders as HTML: list rows in the prop
 // panel, the read-only value of a conditional, the data picker, and (later)

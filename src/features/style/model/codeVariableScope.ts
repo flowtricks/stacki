@@ -121,7 +121,7 @@ export function declarationTextBefore(before: string): string {
 
 /**
  * Where a pick would land in the property's value, so the picker judges each variable at that place
- * (shared/properties/valueSlot.ts): `10%` is no colour on its own and a valid one inside `color-mix()`.
+ * (shared/properties/valueSlot.ts): `10%` is no color on its own and a valid one inside `color-mix()`.
  * The value is the whole text of a `value` editor, or the text after the colon up to the declaration's
  * `;` or `}` in a `declarations` editor. A custom property's value has no grammar to judge by, and
  * answers undefined.

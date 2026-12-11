@@ -174,7 +174,7 @@ read-only fallback". Code: detection `electron/project/lintAudits/lintDetect.ts`
   a subcommand the build chain's one-binary-per-tool reading (`eslint`, `stylelint`, `lhci`) cannot tell apart from
   `vp build` or `vp dev`, and Vite+ chains its own checks (`vp check`). Oxlint's Settings tab has no build card; a
   `set-build-gate` for it is refused at the boundary.
-- **Its mark.** No Oxlint logo is approved, so its rows show the Central set's braces icon in the text colour
+- **Its mark.** No Oxlint logo is approved, so its rows show the Central set's braces icon in the text color
   (`LintToolLogo.tsx`). Nothing of Oxlint's artwork is drawn or vendored.
 
 ## In Settings
@@ -183,8 +183,16 @@ Settings → Audits has tabs: **Stacki** (the built-in checks, as before) and on
 A tool's tab: its setup row, a search, "Show off (N)" (rules that are off are tucked away), Add audit, then its audits by
 category in collapsible groups. A row: icon, title over the rule id, the description behind (i), a Docs link, and how loud
 it is in the severity switcher: Error ("Fails a build or check"), Warning ("Shown, but a build still passes"), Off; its ⋯:
-Edit options… and Remove…. A rule set in a config written as code is read-only: a lock and its severity's tag, with a
-tooltip naming the file to change it in.
+Rename…, Edit options… and Remove…. A rule set in a config written as code is read-only: its severity's tag, drawn the
+size of the switcher with a lock where the chevron would be, and a tooltip naming the file to change it in; its ⋯ has
+Rename… only. A group's heading has no fill at rest; hover and keyboard focus give it a row's fill.
+
+- **Rename** (`set-name`): the person's name for an audit, shown in Settings and the panel in place of any title, with the
+  rule id still under it. It is kept in the tracked `.stacki/audit-names.json`
+  (`{ "version": 1, "names": { "<tool>": { "<rule id>": "<name>" } } }`, `lintAuditNames.ts`), so the tool's config is
+  never touched. Emptying the field (or typing the original) takes the name back; the last one removes the file. It is the
+  one change with no dry run dialog: the name shows at once, and the toast offers Undo (`lintRename.ts`). A file that does
+  not parse renames nothing and is never written over (`unreadable`).
 
 - **Edit options**: a friendly field when the shape is plain (a Lighthouse `minScore` as 0 to 100, `maxNumericValue`, a
   number such as `max-nesting-depth`, a list of words such as `unit-allowed-list`), else the options as JSON in the code
@@ -193,7 +201,7 @@ tooltip naming the file to change it in.
   import, a browser global or a code pattern to avoid; Lighthouse: a category's lowest score; any tool: any rule by name
   with JSON options), the message people see and how loud. It writes the tool's own rule (`lintCustomRule.ts`); when the
   project already sets that rule where Stacki may edit it, the entry is added to it (`set-options`), never replacing it.
-- Every change shows its dry run (the plan dialog), then a toast with Undo (then Redo).
+- Every change but a rename shows its dry run (the plan dialog), then a toast with Undo (then Redo).
 
 ## When the site builds
 
@@ -323,7 +331,7 @@ practices → star, CSS → variable, code → braces.
 | placeholder | placeholder, lorem, ipsum, todo, fixme, dummy |
 | hash | id, hash, "duplicate id" |
 | image | alt, img, image, picture, figure, svg, media, video, caption, icon, favicon |
-| droplet | color, colour, hex, hsl, hsla, rgb, rgba, swatch, palette, oklch, oklab |
+| droplet | color, color, hex, hsl, hsla, rgb, rgba, swatch, palette, oklch, oklab |
 | heading | heading, h1 to h6 |
 | layers | zindex, layer, stack, stacking, important, specificity, "z index" |
 | variable | variable, token, "custom property", "strict value", "design token" |
@@ -373,7 +381,7 @@ rules accept either), Stylelint 18.2.0, postcss-html 2.0.1, stylelint-declaratio
 - **Oxlint** (each id checked in 1.97.0's `--rules --format json`, kept as `oxlint-rules.json`): `no-debugger`,
   `no-eval`, `no-alert` (Error), `no-console`, `no-unused-vars`, `eqeqeq` (Warning). No markup or accessibility rule: Oxlint
   does not read an .astro template.
-- **Stylelint**: no hex colours (`color-no-hex`), no raw colour functions (`function-disallowed-list`), no named colours,
+- **Stylelint**: no hex colors (`color-no-hex`), no raw color functions (`function-disallowed-list`), no named colors,
   spacing and type sizes from variables (`scale-unlimited/declaration-strict-value`), px kept in variables
   (`unit-disallowed-list`), no `!important`, no duplicate properties or selectors, no id selectors,
   fonts with a generic fallback, nesting at most 5 deep.
@@ -400,7 +408,7 @@ Evidence: real ESLint 10.16.0 (eslint-plugin-astro 3.2.3, eslint-plugin-jsx-a11y
 and Stylelint 18.2.0 (postcss-html 2.0.1, stylelint-declaration-strict-value 1.13.0) runs on probe projects with exactly
 the files Stacki's planner writes; the reports are the fixtures `eslint-moved-checks-report.json`,
 `eslint-placeholder-report.json`, `eslint-typescript-report.json`, `stylelint-raw-values-report.json` and
-`stylelint-colours-units-report.json`, pinned by `test/shared/properties/lintAudits/lintToolOutput.test.ts`. Lighthouse
+`stylelint-colors-units-report.json`, pinned by `test/shared/properties/lintAudits/lintToolOutput.test.ts`. Lighthouse
 needs Chrome, which no test launches: its audit ids were checked in Lighthouse 13.6.0's default config, not run.
 
 | Built-in check | Now | Evidence | Match |
@@ -421,7 +429,7 @@ needs Chrome, which no test launches: its audit ids were checked in Lighthouse 1
 | Speed (`perf-lcp`, `perf-cls`, `perf-tbt`, `perf-weight`, `perf-blocking`, `perf-image-size`, `perf-image-format`, `perf-fetchpriority`, `perf-font-display`, `perf-third-party`) | Lighthouse `largest-contentful-paint`, `cumulative-layout-shift`, `total-blocking-time`, `total-byte-weight`, `render-blocking-insight`, `image-delivery-insight`, `lcp-discovery-insight`, `font-display-insight`, `third-parties-insight` | not run | full in substance; thresholds are Lighthouse's (LCP 2.5 s, CLS 0.1, TBT 200 ms, 1.6 MB) |
 | Placeholder text (`placeholder-text`) | ESLint No placeholder text or images (`no-restricted-syntax`) | fires in template text, copy attributes, frontmatter and script strings | partial (below) |
 | Placeholder image (`placeholder-image`) | the same rule, `src` addresses | fires on placeholder hosts and "placeholder" file names, `<img>` and `<Image>` | partial (below) |
-| Raw colour (`token-color`) | Stylelint `color-no-hex`, `function-disallowed-list`, `color-named` | fires | partial (below) |
+| Raw color (`token-color`) | Stylelint `color-no-hex`, `function-disallowed-list`, `color-named` | fires | partial (below) |
 | Raw value (`token-value`) | Stylelint `scale-unlimited/declaration-strict-value` | fires in stylesheets, `<style>` blocks and `style=""` | partial (below) |
 | Unit outside a variable (`token-unit`) | Stylelint `unit-disallowed-list` `px` | fires; custom properties and border/outline widths are exempt | partial (below) |
 
@@ -439,8 +447,8 @@ needs Chrome, which no test launches: its audit ids were checked in Lighthouse 1
   variables, widths and heights, em/%/vw switches, raw values that are fine) are now the rule's options (Edit options),
   starting from the old defaults (em, 1, 1px, 0 in any unit and 100% are fine). The "Use variable" fix and the review
   window are gone: Stylelint has no fix that picks a variable.
-- **Raw colours and px**: `function-disallowed-list` flags `rgb(var(--r) 0 0)` too, and a var() fallback with a raw
-  colour; `unit-disallowed-list` flags px inside a var() fallback and `1px` outside borders and outlines (the old check
+- **Raw colors and px**: `function-disallowed-list` flags `rgb(var(--r) 0 0)` too, and a var() fallback with a raw
+  color; `unit-disallowed-list` flags px inside a var() fallback and `1px` outside borders and outlines (the old check
   let 1px through everywhere). rem outside variables (off by default) has no recommended entry.
 - **Fix buttons**: the built-in fixes for these checks (add lang, add width and height, set tabindex, iframe title, use
   variable) are gone; ESLint and Stylelint show where, and the person fixes it.
@@ -468,7 +476,7 @@ needs Chrome, which no test launches: its audit ids were checked in Lighthouse 1
 ## Changing audits
 
 Operations (`LintOperation`): `add-recommended` (with `severities`, the chosen severity of some of its ids), `set-severity`,
-`set-options`, `add-rule` (a custom rule), `remove-rule`, `install`, `set-build-gate` (above, "When the site builds"). Each is a dry run first (`lintAudits:plan`: the files and their changed lines, what was skipped,
+`set-options`, `add-rule` (a custom rule), `remove-rule`, `set-name` (above, "In Settings"), `install`, `set-build-gate` (above, "When the site builds"). Each is a dry run first (`lintAudits:plan`: the files and their changed lines, what was skipped,
 the wiring and install plans; nothing written), then applied only as the very plan the person saw (`lintAudits:apply` with
 the plan's digest and the revision it was made against; `plan-changed` / `changed` otherwise), written as one step
 through the app's text-step machinery (`electron/project/changeSteps/textSteps.ts`, the one Settings > Config, Site and
