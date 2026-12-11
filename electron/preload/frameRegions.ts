@@ -563,6 +563,27 @@ export const elementsWithPath = (nodePath: string): Element[] => {
   return outermostElements(all);
 };
 
+/**
+ * The first element each path is on, from one walk of the document: `elementsWithPath(path)[0]` for
+ * every path at once. A pass over the whole page asks this, never elementsWithPath per path: each
+ * of those searches the whole document, and on a page of 3,700 elements the node states took 280 ms
+ * after every patch, which held back the frame that shows a hovered variant.
+ */
+export const firstElementsByPath = (): ReadonlyMap<string, Element> => {
+  const first = new Map<string, Element>();
+  for (const element of Array.from(document.querySelectorAll(`[${PATH_ATTR}]`))) {
+    if (!inFocus(element)) {
+      continue;
+    }
+    for (const nodePath of pathsOf(element)) {
+      if (!first.has(nodePath)) {
+        first.set(nodePath, element);
+      }
+    }
+  }
+  return first;
+};
+
 // The elements none of the others contain. `all` is in document order, which is
 // what makes one pass enough: a container comes before everything inside it, and
 // whatever sits between a kept container and its last descendant is inside it too,

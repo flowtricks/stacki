@@ -10,7 +10,7 @@ import type { Rect, Spacing } from './frameBasics';
 import { PROBE_ATTR, isComment, isElement, isText } from './frameBasics';
 import {
   PATH_ATTR,
-  elementsWithPath,
+  firstElementsByPath,
   focusRoots,
   inFocus,
   inScope,
@@ -141,6 +141,7 @@ let lastRendered: string[] = [];
 export const sendRendered = () => {
   const rendered = [];
   const seen = new Set<string>(); // `rendered`, for lookups: a page holds thousands
+  const tagged = taggedOnce();
   for (const nodePath of regions.keys()) {
     if (!inScope(nodePath)) {
       continue;
@@ -166,7 +167,7 @@ export const sendRendered = () => {
     }
     // The tag survives on clones when a script rebuilds the DOM, so a node
     // whose recorded run went stale is still rendering something.
-    if (!live && elementsWithPath(nodePath).length) {
+    if (!live && tagged().has(nodePath)) {
       live = true;
     }
     if (live) {
@@ -189,7 +190,7 @@ export const sendRendered = () => {
     }
   }
   lastRendered = rendered;
-  sendStates(rendered);
+  sendStates(rendered, tagged);
   const key = rendered.join('\n');
   if (key === lastRenderedKey) {
     return;
@@ -213,14 +214,24 @@ export const sendRendered = () => {
 // hundred, so this rides the walk that already happens rather than adding
 // one of its own.
 let lastStatesKey = '';
-const firstElementFor = (nodePath: string): Element | undefined => {
+type TaggedElements = () => ReadonlyMap<string, Element>;
+// One pass's index of the tagged elements, walked only when a path needs it.
+const taggedOnce = (): TaggedElements => {
+  let found: ReadonlyMap<string, Element> | undefined;
+  return () => (found ??= firstElementsByPath());
+};
+const firstElementFor = (nodePath: string, tagged: TaggedElements): Element | undefined =>
+  firstRunElement(nodePath, (element) => element.isConnected) ?? tagged().get(nodePath);
+const elementOfRun = (run: readonly Node[]): Element | undefined => run.find((node): node is Element => isElement(node) && node.tagName !== 'TEMPLATE');
+// The first element of the node's marker runs that `accepts`, one element looked at per run.
+const firstRunElement = (nodePath: string, accepts: (element: Element) => boolean = () => true): Element | undefined => {
   for (const run of runsOf(nodePath) || []) {
-    const element = run.find((node): node is Element => isElement(node) && node.tagName !== 'TEMPLATE');
-    if (element && element.isConnected) {
+    const element = elementOfRun(run);
+    if (element && accepts(element)) {
       return element;
     }
   }
-  return elementsWithPath(nodePath)[0] || undefined;
+  return undefined;
 };
 // Whether a pseudo-element is drawn: `content` other than none/normal, and displayed.
 const drawsPseudo = (element: Element, pseudo: '::before' | '::after'): boolean => {
@@ -235,13 +246,13 @@ let drawnBefore: ReadonlySet<string> = new Set<string>();
 let drawnAfter: ReadonlySet<string> = new Set<string>();
 /** Whether the last pass found the node at `nodePath` drawing `pseudo`. */
 export const drawsPseudoAt = (nodePath: string, pseudo: PseudoLayer): boolean => (pseudo === 'before' ? drawnBefore : drawnAfter).has(nodePath);
-const sendStates = (rendered: string[]): void => {
+const sendStates = (rendered: string[], tagged: TaggedElements): void => {
   const hidden = [];
   const inert = [];
   const before: string[] = [];
   const after: string[] = [];
   for (const nodePath of rendered) {
-    const element = firstElementFor(nodePath);
+    const element = firstElementFor(nodePath, tagged);
     if (!element) {
       continue;
     }
@@ -293,11 +304,13 @@ export function forgetReportedKeys(): void {
 }
 export const sendClasses = () => {
   const out: Record<string, string[]> = {};
+  const tagged = taggedOnce();
   for (const nodePath of regions.keys()) {
     if (!inScope(nodePath)) {
       continue;
     }
-    const list = classesForPath(nodePath)[0];
+    const element = firstRunElement(nodePath) ?? tagged().get(nodePath);
+    const list = element && ownClasses(element);
     if (list && list.length) {
       out[nodePath] = list;
     }
@@ -468,7 +481,7 @@ let statesTimer: ReturnType<typeof setTimeout> | undefined;
 let statesReadMs = Number.NEGATIVE_INFINITY;
 const readStates = () => {
   statesReadMs = performance.now();
-  sendStates(lastRendered);
+  sendStates(lastRendered, taggedOnce());
 };
 export const remeasureStyles = () => {
   if (holdForResize()) {

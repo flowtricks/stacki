@@ -6,8 +6,9 @@
 // the preview. Studio provides the same interface from its own server
 // (studio/src/features/settings/VariantPreview.tsx).
 //
-// Hovers are debounced: the pointer crossing a list of options asks for the
-// option it rests on, not for every row it passes over.
+// Opening the dropdown (not approaching it) asks the canvas to render every option ahead, so a hover or
+// a click paints at once. A hover is sent the moment it happens, with no debounce:
+// the canvas already keeps one render on its way and only the latest option behind it.
 
 import { useEffect, useMemo } from 'react';
 import { assert } from '../../../shared/core/assert';
@@ -15,7 +16,6 @@ import { VARIANT_LIMITS, VARIANT_MESSAGE_TYPES, parseVariantOverride, type Varia
 import type { PropPreview } from '../../features/props/propPreviewContext';
 import { tellCanvas } from '../../editor/canvasQuery';
 
-export const DESKTOP_PROP_PREVIEW_DEBOUNCE_MS = 40;
 /** How long after the last live value (a nudge) its preview gives way to the written rendering. */
 export const DESKTOP_PROP_LIVE_SETTLE_MS = 1_200;
 
@@ -58,30 +58,34 @@ export function createDesktopPropPreview(
   },
 ): PropPreview & { readonly dispose: () => void } {
   let prop: string | undefined;
-  let pending: (() => void) | undefined;
-  // What the debounce is waiting to send, so a pick can send it at once (commit).
-  let pendingShow: (() => void) | undefined;
+  // The open dropdown's options, as the canvas was asked to render them ahead.
+  let options: readonly VariantOverride[] = [];
+  // Whether the canvas holds renders made ahead: a cancel has them to drop.
+  let ahead = false;
+  // Whether the list is open: only then does a hover ask for the renders ahead again.
+  let opened = false;
   // The override the canvas was last told to show, so a pick of the option already on
   // show does not ask for it a second time.
   let lastShown: string | undefined;
   let settling: (() => void) | undefined;
   // Whether the canvas may be showing a preview, so a cancel is sent only when one can be undone.
   let shown = false;
-  const stopPending = () => {
-    pending?.();
-    pending = undefined;
-    pendingShow = undefined;
+  const renderAhead = () => {
+    if (!ahead && options.length > 0) {
+      ahead = true;
+      io.send({ type: VARIANT_MESSAGE_TYPES.prefetch, overrides: options });
+    }
   };
   const stopSettling = () => {
     settling?.();
     settling = undefined;
   };
   const cancel = () => {
-    stopPending();
     stopSettling();
     lastShown = undefined;
-    if (shown) {
+    if (shown || ahead) {
       shown = false;
+      ahead = false;
       io.send({ type: VARIANT_MESSAGE_TYPES.cancel });
     }
   };
@@ -95,11 +99,16 @@ export function createDesktopPropPreview(
     io.send({ type: VARIANT_MESSAGE_TYPES.show, override });
   };
   return {
-    prepare: (name) => {
+    prepare: (name, values) => {
       prop = name;
+      options = values.map((value) => parseVariantOverride({ ...instance, prop: name, value })).filter((entry) => entry !== undefined);
+    },
+    // Not at prepare: that is the pointer reaching the trigger, and a pass over a dropdown must not cost the dev server a render per option.
+    open: () => {
+      opened = true;
+      renderAhead();
     },
     hover: (value) => {
-      stopPending();
       if (prop === undefined) {
         return;
       }
@@ -108,13 +117,11 @@ export function createDesktopPropPreview(
         return; // A prop or value the preview cannot carry: the dropdown still picks it.
       }
       assert(override.target === instance.target, 'desktop prop preview: renders the selected instance');
-      pendingShow = () => showOverride(override);
-      pending = io.schedule(DESKTOP_PROP_PREVIEW_DEBOUNCE_MS, () => {
-        const run = pendingShow;
-        pending = undefined;
-        pendingShow = undefined;
-        run?.();
-      });
+      showOverride(override);
+      // The pointer left the list and came back: the canvas dropped the renders it had.
+      if (opened) {
+        renderAhead();
+      }
     },
     cancel,
     // A write takes a save and an Astro render before the canvas shows it, and a run of
@@ -125,7 +132,6 @@ export function createDesktopPropPreview(
     // the preview is cancelled: the canvas pulls the written page, which by then says
     // the same thing, and an undo in between is never hidden behind a stale override.
     live: (name, value) => {
-      stopPending();
       stopSettling();
       const override: VariantOverride | undefined = parseVariantOverride({ ...instance, prop: name, value });
       if (override === undefined) {
@@ -138,22 +144,23 @@ export function createDesktopPropPreview(
         cancel();
       });
     },
-    // A pick: the option it chose goes to the canvas now, not after the debounce (a quick
-    // click would otherwise leave the canvas on the old value until the write rendered,
-    // and the picked option's show was dropped), and the canvas is told to hold it for
-    // the write that follows (morphVariant.ts).
+    // A pick: the canvas is told to hold the option it chose for the write that
+    // follows (morphVariant.ts).
     commit: () => {
-      const flush = pendingShow;
-      stopPending();
       stopSettling();
-      flush?.();
       lastShown = undefined;
+      ahead = false;
+      opened = false;
+      options = [];
       if (shown) {
         shown = false;
         io.send({ type: VARIANT_MESSAGE_TYPES.commit });
       }
     },
-    dispose: cancel,
+    dispose: () => {
+      opened = false;
+      cancel();
+    },
   };
 }
 

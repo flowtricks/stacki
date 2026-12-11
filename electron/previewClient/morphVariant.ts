@@ -9,7 +9,12 @@
 // Renders are cached per override while one dropdown is open, so moving the
 // pointer back over an option shows it at once; the cache is bounded and is
 // dropped whenever the preview ends or the page changes underneath it. One
-// render is on its way at a time, with only the latest option waiting behind it.
+// hovered render is on its way at a time, with only the latest option waiting behind it.
+//
+// An opened dropdown also names all its options, and they are rendered ahead, one
+// at a time: a hover or a click then paints from the cache instead of waiting for
+// the dev server to render the whole page (on a large page, most of the delay
+// between pointing at an option and seeing it).
 
 import { assert } from '../../shared/core/assert';
 import { parseVariantMessage, VARIANT_HEADER, variantHeaderValue, type VariantOverride } from '../../shared/page/variantOverride';
@@ -17,8 +22,6 @@ import { parseVariantMessage, VARIANT_HEADER, variantHeaderValue, type VariantOv
 export const VARIANT_PREVIEW_LIMITS = {
   // A dropdown's options: more than any union prop a person picks from.
   rendersMax: 32,
-  // The same bound the patcher puts on a pushed rendering.
-  htmlCharsMax: 4_000_000,
   // How long a committed option keeps being asked for. A save and an Astro render
   // take well under a second; the hold outlasts a slow one, and its end pulls the
   // written page, so a write that never landed (refused, failed) is not left hidden.
@@ -72,42 +75,83 @@ export function createVariantPreview(host: VariantPreviewHost) {
   // way makes it the one on show again.
   let flight: { readonly header: string; readonly abort: AbortController; asked: number } | undefined;
   let waiting: string | undefined;
+  // The options still to render ahead, and the one on its way. Apart from `flight`,
+  // so an option the pointer rests on never waits behind one nobody is looking at.
+  let queued: string[] = [];
+  let ahead: { readonly header: string; readonly abort: AbortController } | undefined;
+  // Counts the page's changes: a render asked for before one is not cached after it.
+  let edition = 0;
+  // The rendering for `header`, cached when the page has not changed since it was asked for.
+  const render = (header: string, abort: AbortController): Promise<string | undefined> => {
+    const asked = edition;
+    return fetch(location.href, { cache: 'no-store', headers: { [VARIANT_HEADER]: header }, signal: abort.signal })
+      .then((response) => (response.ok ? response.text() : undefined))
+      .then((html) => {
+        if (html === undefined) {
+          return undefined;
+        }
+        if (abort.signal.aborted) {
+          return undefined; // The preview ended while this was on its way: its cache is gone, and so is it.
+        }
+        if (asked === edition && renders.size < VARIANT_PREVIEW_LIMITS.rendersMax) {
+          renders.set(header, html);
+        }
+        return html;
+      })
+      .catch(() => undefined); // A failed or aborted preview shows nothing new; the page stays as it is.
+  };
+  const paint = (html: string): void => {
+    shown = true;
+    host.paint(html);
+  };
+  // eslint-disable-next-line stacki/bounded-recursion -- Event re-entry after a render lands, one at a time; the queue only shrinks.
+  const renderAhead = (): void => {
+    if (ahead !== undefined || flight !== undefined) {
+      return; // One at a time, and never started beside a hovered render.
+    }
+    while (queued.length > 0 && renders.size < VARIANT_PREVIEW_LIMITS.rendersMax) {
+      const header = queued.shift();
+      if (header === undefined || renders.has(header)) {
+        continue;
+      }
+      const trip = { header, abort: new AbortController() };
+      ahead = trip;
+      void render(header, trip.abort).then((html) => {
+        if (ahead !== trip) {
+          return;
+        }
+        ahead = undefined;
+        // Hovered while it was on its way: it is the option on show now.
+        if (html !== undefined && current === header) {
+          paint(html);
+        }
+        renderAhead();
+      });
+      return;
+    }
+  };
   // `landed` runs once the render is done with, so the option waiting behind it can fly.
   const fly = (header: string, landed: () => void): void => {
     assert(flight === undefined, 'variant preview: one render on its way at most');
     const abort = new AbortController();
     const trip = { header, abort, asked: generation };
     flight = trip;
-    void fetch(location.href, { cache: 'no-store', headers: { [VARIANT_HEADER]: header }, signal: abort.signal })
-      .then((response) => (response.ok ? response.text() : undefined))
-      .then((html) => {
-        if (html === undefined || html.length > VARIANT_PREVIEW_LIMITS.htmlCharsMax) {
-          return;
-        }
-        if (flight !== trip) {
-          return; // The preview ended while this was on its way: its cache is gone, and so is it.
-        }
-        if (renders.size < VARIANT_PREVIEW_LIMITS.rendersMax) {
-          renders.set(header, html);
-        }
-        if (trip.asked === generation) {
-          shown = true;
-          host.paint(html);
-        }
-      })
-      .catch(() => undefined) // A failed or aborted preview shows nothing new; the page stays as it is.
-      .finally(() => {
-        if (flight !== trip) {
-          return; // Ended while on its way (`land` dropped it); the next show flies on its own.
-        }
-        flight = undefined;
-        landed();
-      });
+    void render(header, abort).then((html) => {
+      if (flight !== trip) {
+        return; // Ended while on its way (`land` dropped it); the next show flies on its own.
+      }
+      if (html !== undefined && trip.asked === generation) {
+        paint(html);
+      }
+      flight = undefined;
+      landed();
+    });
   };
   const flyWaiting = (): void => {
     const next = waiting;
     waiting = undefined;
     if (next === undefined) {
+      renderAhead();
       return;
     }
     assert(next === current, 'variant preview: only the option on show waits');
@@ -118,6 +162,9 @@ export function createVariantPreview(host: VariantPreviewHost) {
     waiting = undefined;
     flight?.abort.abort();
     flight = undefined;
+    queued = [];
+    ahead?.abort.abort();
+    ahead = undefined;
   };
 
   const end = (): void => {
@@ -140,8 +187,11 @@ export function createVariantPreview(host: VariantPreviewHost) {
     const cached = renders.get(header);
     if (cached !== undefined) {
       waiting = undefined;
-      shown = true;
-      host.paint(cached);
+      paint(cached);
+      return;
+    }
+    if (ahead?.header === header) {
+      waiting = undefined; // Already on its way: it paints when it lands.
       return;
     }
     if (flight === undefined) {
@@ -167,6 +217,10 @@ export function createVariantPreview(host: VariantPreviewHost) {
         return false;
       }
       switch (message.kind) {
+        case 'prefetch':
+          queued = message.overrides.map(variantHeaderValue);
+          renderAhead();
+          return true;
         case 'show':
           show(message.override);
           return true;
@@ -177,6 +231,7 @@ export function createVariantPreview(host: VariantPreviewHost) {
           // The write is on its way. A show still being fetched is the committed option
           // and may land (the generation is kept); pulls ask for it until the hold ends.
           assert(current !== undefined || !shown, 'a preview on show has its override');
+          queued = []; // The pick is made: the other options are not wanted.
           if (current !== undefined) {
             dropHold();
             host.supersede?.();
@@ -198,6 +253,7 @@ export function createVariantPreview(host: VariantPreviewHost) {
     },
     /** The page changed under the preview: every cached render is stale. */
     forget(): void {
+      edition++;
       renders.clear();
     },
   };

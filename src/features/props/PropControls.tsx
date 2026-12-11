@@ -290,6 +290,7 @@ function enumPreview(
         field.name,
         choices.map((option) => (option === omittedDefault ? undefined : optionValue(field, option))),
       ),
+    onOpen: () => preview.open?.(),
     onPreview: (next: string) => preview.hover(next === '' ? undefined : optionValue(field, next)),
     onCancelPreview: preview.cancel,
     onCommitPreview: preview.commit,

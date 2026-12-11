@@ -37,10 +37,18 @@ export interface VariantOverride {
   readonly value: string | number | undefined;
 }
 
-/** What the renderer tells the canvas: show a rendering, drop it, or keep it for the write that follows. */
-export type VariantMessage = { readonly kind: 'show'; readonly override: VariantOverride } | { readonly kind: 'cancel' } | { readonly kind: 'commit' };
+/**
+ * What the renderer tells the canvas: render these ahead of a hover (a dropdown opened on them), show a
+ * rendering, drop it, or keep it for the write that follows.
+ */
+export type VariantMessage =
+  | { readonly kind: 'prefetch'; readonly overrides: readonly VariantOverride[] }
+  | { readonly kind: 'show'; readonly override: VariantOverride }
+  | { readonly kind: 'cancel' }
+  | { readonly kind: 'commit' };
 
 export const VARIANT_MESSAGE_TYPES = {
+  prefetch: 'avb:variant-prefetch',
   show: 'avb:variant',
   cancel: 'avb:variant-cancel',
   commit: 'avb:variant-commit',
@@ -112,6 +120,15 @@ export function parseVariantMessage(input: unknown): VariantMessage | undefined 
   if (type === VARIANT_MESSAGE_TYPES.show) {
     const override = parseVariantOverride(Reflect.get(input, 'override'));
     return override === undefined ? undefined : { kind: 'show', override };
+  }
+  if (type === VARIANT_MESSAGE_TYPES.prefetch) {
+    const list: unknown = Reflect.get(input, 'overrides');
+    if (!Array.isArray(list)) {
+      return undefined;
+    }
+    // One option the preview cannot carry is left out; the others are still rendered ahead.
+    const overrides = list.map((entry: unknown) => parseVariantOverride(entry)).filter((entry) => entry !== undefined);
+    return { kind: 'prefetch', overrides };
   }
   return undefined;
 }

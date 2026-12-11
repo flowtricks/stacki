@@ -237,3 +237,69 @@ test('cancel stops the render on its way and the one waiting behind it', async (
   showValue(preview, 'h2');
   assert.equal(requests.length, 2, 'a new show after a cancel flies at once');
 });
+
+// Rendering the options of an opened dropdown ahead: a hover or a click then paints from the cache
+// instead of waiting for the dev server to render the whole page (the measured cause of the delay).
+const overrideFor = (value) => ({ ...OVERRIDE, value });
+
+test('options sent ahead render one at a time, and a hover on a rendered one paints without a request', async () => {
+  const { preview, painted } = setup();
+  const { requests, open } = deferFetch();
+  preview.receive({ type: 'avb:variant-prefetch', overrides: ['h1', 'h2', 'h3'].map(overrideFor) });
+  assert.equal(requests.length, 1, 'one render ahead at a time');
+  requests[0].answer();
+  await settle();
+  assert.equal(requests.length, 2);
+  requests[1].answer();
+  await settle();
+  requests[2].answer();
+  await settle();
+  assert.equal(open().length, 0);
+  assert.deepEqual(painted, [], 'rendering ahead paints nothing');
+  showValue(preview, 'h2');
+  assert.equal(requests.length, 3, 'a rendered option is not asked for again');
+  assert.equal(painted.length, 1, 'it paints at once');
+  assert.match(painted[0], /%22h2%22/);
+});
+
+test('a hover is not queued behind a render ahead, and one on its way paints when it lands', async () => {
+  const { preview, painted } = setup();
+  const { requests } = deferFetch();
+  preview.receive({ type: 'avb:variant-prefetch', overrides: ['h1', 'h2'].map(overrideFor) });
+  showValue(preview, 'h3');
+  assert.equal(requests.length, 2, 'the hovered option flies beside the render ahead');
+  assert.equal(requests[1].header, variantHeaderValue(overrideFor('h3')));
+  showValue(preview, 'h1');
+  assert.equal(requests.length, 2, 'h1 is already on its way ahead: it is not asked for twice');
+  requests[0].answer();
+  await settle();
+  assert.equal(painted.length, 1, 'h1 is the option on show, so its render paints when it lands');
+});
+
+test('cancel and commit stop the renders ahead; a changed page keeps an old render out of the cache', async () => {
+  const cancelled = setup();
+  const first = deferFetch();
+  cancelled.preview.receive({ type: 'avb:variant-prefetch', overrides: ['h1', 'h2'].map(overrideFor) });
+  cancelled.preview.receive({ type: 'avb:variant-cancel' });
+  assert.equal(first.requests[0].aborted, true, 'cancel aborts the render ahead');
+  await settle();
+  assert.equal(first.requests.length, 1, 'and asks for no more');
+
+  const committed = setup();
+  const second = deferFetch();
+  committed.preview.receive({ type: 'avb:variant-prefetch', overrides: ['h1', 'h2', 'h3'].map(overrideFor) });
+  showValue(committed.preview, 'h1');
+  committed.preview.receive({ type: 'avb:variant-commit' });
+  second.requests[0].answer();
+  await settle();
+  assert.equal(second.requests.length, 1, 'a pick ends the queue: the other options are not wanted');
+
+  const changed = setup();
+  const third = deferFetch();
+  changed.preview.receive({ type: 'avb:variant-prefetch', overrides: ['h1'].map(overrideFor) });
+  changed.preview.forget();
+  third.requests[0].answer();
+  await settle();
+  showValue(changed.preview, 'h1');
+  assert.equal(third.requests.length, 2, 'a render asked for before the page changed is asked for again');
+});

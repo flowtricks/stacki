@@ -86,3 +86,35 @@ test('a resend request sends the node states again, though nothing changed', () 
     dom.window.close();
   }
 });
+
+// The cause of a slow hover preview on a large page: every patch re-read the node states, and each
+// node carried only by a tag (slotted content has no marker pair) searched the whole document for
+// its element, 280 ms on a page of 3,700 elements. The search count must not grow with the page.
+test('a pass over tagged nodes searches the document the same number of times however many there are', () => {
+  const searches = (count) => {
+    const markup = Array.from({ length: count }, (_, index) => `<p data-avb-p="${index}" style="display: ${index === 3 ? 'none' : 'block'}">n</p>`).join('');
+    const dom = new JSDOM(`<!doctype html><body>${markup}</body>`, { pretendToBeVisual: true });
+    for (const name of ['window', 'document', 'Element', 'Node', 'Comment', 'Text', 'getComputedStyle']) {
+      global[name] = name === 'window' ? dom.window : name === 'getComputedStyle' ? dom.window.getComputedStyle.bind(dom.window) : dom.window[name];
+    }
+    const sent = [];
+    dom.window.parent.postMessage = (message) => sent.push(message);
+    let calls = 0;
+    const original = dom.window.document.querySelectorAll.bind(dom.window.document);
+    dom.window.document.querySelectorAll = (selector) => {
+      calls += 1;
+      return original(selector);
+    };
+    try {
+      const reports = loadRenderer('electron/preload/frameReports.ts');
+      loadRenderer('electron/preload/frameRegions.ts').collectRegions();
+      calls = 0;
+      reports.sendRendered();
+      assert.deepEqual(sent.find((message) => message.type === 'avb:node-states').hidden, ['3'], 'the states are still read');
+      return calls;
+    } finally {
+      dom.window.close();
+    }
+  };
+  assert.equal(searches(300), searches(5), 'one walk of the document, not one per node');
+});

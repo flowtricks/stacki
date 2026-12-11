@@ -106,6 +106,7 @@ export const CANVAS_FAST_TYPES: ReadonlySet<string> = new Set([
   'avb:move-revert',
   // A prop pick's preview and its hold (desktopPropPreview.ts, morphVariant.ts): sent in the pick's own
   // task, they too waited for the render, and the canvas started the picked option's render late.
+  VARIANT_MESSAGE_TYPES.prefetch,
   VARIANT_MESSAGE_TYPES.show,
   VARIANT_MESSAGE_TYPES.cancel,
   VARIANT_MESSAGE_TYPES.commit,

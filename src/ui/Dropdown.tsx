@@ -147,6 +147,8 @@ export interface DropdownProps<T = string> {
    */
   readonly livePreview?: boolean;
   readonly onPrepare?: () => void;
+  /** The list was opened (not merely approached): a live preview renders its options ahead from here. */
+  readonly onOpen?: () => void;
   readonly onPreview?: (value: T) => void;
   readonly onCancelPreview?: () => void;
   readonly onCommitPreview?: () => void;
@@ -331,7 +333,7 @@ function useDropdownSelection<T>(props: DropdownProps<T>): Selection<T> {
 // Waiting longer makes the canvas feel stale as the pointer crosses options.
 function useDropdownActions<T>(props: DropdownProps<T>, state: Selection<T>): Actions<T> {
   const { setOpen, setHighlight, committed, previewed, visible } = state;
-  const { value, options, onChange, onPreview, onPrepare, onCancelPreview } = props;
+  const { value, options, onChange, onPreview, onPrepare, onOpen, onCancelPreview } = props;
   const announceHighlight = useHighlightAnnouncer(props.onHighlight, { open: state.open });
   // No handler, no preview: a stray hover must never change a form's value.
   const livePreview = props.livePreview ?? onPreview !== undefined;
@@ -384,6 +386,7 @@ function useDropdownActions<T>(props: DropdownProps<T>, state: Selection<T>): Ac
     openPopup: () => {
       cancelHover();
       onPrepare?.();
+      onOpen?.();
       initializeDropdown(state, value);
       setHighlight(options.findIndex((option) => option.value === value));
       setOpen(true);

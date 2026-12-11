@@ -8,7 +8,7 @@
 // Method: the real PropsPanel, bundled with esbuild and mounted in jsdom, its
 // onSetProp recording every write and re-rendering with it, as the app does. The
 // preview is Desktop's own (desktopPropPreview.ts), its canvas messages recorded
-// and its debounce run by a fake clock, so each case reads what the canvas was
+// and its settle timer run by a fake clock, so each case reads what the canvas was
 // told and what the source was given. The pure helpers the number field uses are
 // pinned directly, negative space included: a partial number, a value off the
 // step, and a draft that is no number at all.
@@ -29,7 +29,7 @@ fs.writeFileSync(
     `export { default as PropsPanel } from ${JSON.stringify(repoPath('src/features/props/PropsPanel.tsx'))};`,
     `export { PropPreviewContext } from ${JSON.stringify(repoPath('src/features/props/propPreviewContext.ts'))};`,
     `export { numberTyped, numberCommitted, numberStepped } from ${JSON.stringify(repoPath('src/features/props/propFieldModel.ts'))};`,
-    `export { createDesktopPropPreview, propPreviewInstance, DESKTOP_PROP_PREVIEW_DEBOUNCE_MS, DESKTOP_PROP_LIVE_SETTLE_MS } from ${JSON.stringify(repoPath('src/app/shell/desktopPropPreview.ts'))};`,
+    `export { createDesktopPropPreview, propPreviewInstance, DESKTOP_PROP_LIVE_SETTLE_MS } from ${JSON.stringify(repoPath('src/app/shell/desktopPropPreview.ts'))};`,
   ].join('\n'),
 );
 const output = path.join(directory, 'bundle.cjs');
@@ -211,7 +211,7 @@ test('the steppers and arrow keys stop at the bounds', () => {
   unmount();
 });
 
-// A fake clock for the preview's debounce: scheduled runs wait until `tick`.
+// A fake clock for the preview's settle timer: scheduled runs wait until `tick`. Hovers are sent at once.
 function previewHarness() {
   const sent = [];
   const queue = [];
@@ -220,7 +220,7 @@ function previewHarness() {
     {
       send: (message) => sent.push(message),
       schedule: (delayMs, run) => {
-        assert.equal(delayMs, ux.DESKTOP_PROP_PREVIEW_DEBOUNCE_MS);
+        assert.equal(delayMs, ux.DESKTOP_PROP_LIVE_SETTLE_MS);
         const job = { run, live: true };
         queue.push(job);
         return () => {
@@ -254,18 +254,23 @@ test('hovering an option previews it on the canvas, and leaving reverts, with no
   const trigger = field('variant').querySelector('.dd-trigger');
   await act(async () => trigger.dispatchEvent(pointerInto()));
   await act(async () => trigger.click());
+  assert.equal(sent[0].type, 'avb:variant-prefetch', 'opening the list asks the canvas to render every option ahead');
+  assert.deepEqual(
+    sent[0].overrides.map((override) => override.value),
+    VARIANTS,
+  );
   await hover('display');
   await hover('h1');
-  assert.deepEqual(sent, [], 'debounced: nothing is asked for while the pointer is moving');
-  tick();
-  assert.deepEqual(sent, [
-    { type: 'avb:variant', override: { component: 'src/components/typography/Heading.astro', target: '3', prop: 'variant', value: 'h1' } },
-  ]);
+  assert.deepEqual(
+    sent.slice(1).map((message) => message.override.value),
+    ['display', 'h1'],
+    'each hover is sent at once, without a debounce: the canvas keeps one render on its way',
+  );
   await act(async () => document.querySelector('.dd-list').dispatchEvent(pointerOutOf()));
   assert.deepEqual(sent.at(-1), { type: 'avb:variant-cancel' }, 'moving off the options reverts the canvas');
   await hover('large');
-  tick();
-  assert.equal(sent.at(-1).override.value, 'large');
+  assert.equal(sent.at(-2).override.value, 'large', 'the hovered option is asked for first');
+  assert.equal(sent.filter((message) => message.type === 'avb:variant-prefetch').length, 2, 'coming back to the list renders the options ahead again');
   key(trigger, 'Escape');
   assert.deepEqual(sent.at(-1), { type: 'avb:variant-cancel' }, 'Escape reverts the canvas');
   assert.deepEqual(panel.writes, [], 'a preview never writes to the source');
@@ -281,10 +286,8 @@ test('clicking a previewed option commits it with exactly one source write', asy
   await act(async () => trigger.dispatchEvent(pointerInto()));
   await act(async () => trigger.click());
   await hover('display');
-  tick();
   assert.equal(sent.at(-1).override.value, 'display');
   await act(async () => option('display').click());
-  tick();
   assert.deepEqual(panel.writes, [{ name: 'variant', value: { type: 'string', value: 'display' }, immediate: true }], 'one write: the pick');
   assert.deepEqual(sent.at(-1), { type: 'avb:variant-commit' }, 'the canvas keeps the preview for the write to replace');
   assert.equal(sent.filter((message) => message.type === 'avb:variant-cancel').length, 0, 'a commit is not undone');
@@ -293,7 +296,7 @@ test('clicking a previewed option commits it with exactly one source write', asy
   assert.deepEqual(sent.at(-1), { type: 'avb:variant-commit' }, 'nothing is left to clean up after a commit');
 });
 
-test('a click before the debounce still shows the picked option, then commits it, with one write', async () => {
+test('a click with no hover first still shows the picked option, then commits it, with one write', async () => {
   const { preview, sent, tick } = previewHarness();
   const panel = mount([VARIANT], { variant: { type: 'string', value: 'h2' } }, preview);
   const trigger = field('variant').querySelector('.dd-trigger');
@@ -301,13 +304,11 @@ test('a click before the debounce still shows the picked option, then commits it
   await act(async () => trigger.click());
   await act(async () => option('display').click());
   assert.deepEqual(
-    sent.map((message) => message.type),
+    sent.map((message) => message.type).filter((type) => type !== 'avb:variant-prefetch'),
     ['avb:variant', 'avb:variant-commit'],
     'show then commit, in that order: the canvas goes from the old value straight to the picked one',
   );
-  assert.equal(sent[0].override.value, 'display');
-  tick();
-  assert.equal(sent.length, 2, 'the debounced show is not sent a second time');
+  assert.equal(sent.find((message) => message.type === 'avb:variant').override.value, 'display');
   assert.equal(panel.writes.length, 1, 'one write');
   unmount();
   preview.dispose();
@@ -316,7 +317,7 @@ test('a click before the debounce still shows the picked option, then commits it
 test('a picked option already on show is asked for once, and picking A then B then C holds each in turn', async () => {
   const { preview, sent } = previewHarness();
   const show = (value) => {
-    preview.prepare('variant');
+    preview.prepare('variant', VARIANTS);
     preview.hover(value);
   };
   show('h1');
@@ -335,14 +336,12 @@ test('a picked option already on show is asked for once, and picking A then B th
 });
 
 test('a preview always cleans up, and an instance outside the project has none', () => {
-  const { preview, sent, tick } = previewHarness();
+  const { preview, sent } = previewHarness();
   preview.prepare('variant', VARIANTS);
-  preview.hover('h3');
+  preview.open();
   preview.dispose();
-  tick();
-  assert.deepEqual(sent, [], 'a pending hover is dropped with its panel');
+  assert.deepEqual(sent.at(-1), { type: 'avb:variant-cancel' }, 'renders made ahead are dropped with the panel');
   preview.hover('h3');
-  tick();
   preview.dispose();
   assert.deepEqual(sent.at(-1), { type: 'avb:variant-cancel' }, 'a shown preview is reverted when its panel goes');
   preview.hover('constructor');
@@ -392,7 +391,6 @@ test('a list that goes away while previewing puts the canvas back', async () => 
   mount([VARIANT], { variant: { type: 'string', value: 'h2' } }, preview);
   await act(async () => field('variant').querySelector('.dd-trigger').click());
   await hover('h1');
-  tick();
   assert.equal(sent.at(-1).override.value, 'h1');
   unmount();
   assert.deepEqual(sent.at(-1), { type: 'avb:variant-cancel' });
@@ -408,21 +406,23 @@ test('a numeric union previews the number it names; the current value and a run 
   const trigger = field('size').querySelector('.dd-trigger');
   await act(async () => trigger.dispatchEvent(pointerInto()));
   await act(async () => trigger.click());
+  const shown = () => sent.filter((message) => message.type === 'avb:variant');
   await hover('2');
-  tick();
-  assert.deepEqual(sent, [], 'hovering the value already written asks for nothing');
+  assert.deepEqual(shown(), [], 'hovering the value already written asks for nothing');
   for (const label of ['0', '1', '3', '4', '5', '6']) {
     await hover(label);
   }
-  tick();
-  assert.equal(sent.length, 1, 'the run across the options asks for one rendering');
-  assert.deepEqual(sent[0].override, { component: 'src/components/typography/Heading.astro', target: '3', prop: 'size', value: 6 }, 'the last, as a number');
+  assert.deepEqual(
+    shown().map((message) => message.override.value),
+    [0, 1, 3, 4, 5, 6],
+    'each option crossed is told to the canvas, as a number; it renders only the latest',
+  );
+  assert.deepEqual(shown().at(-1).override, { component: 'src/components/typography/Heading.astro', target: '3', prop: 'size', value: 6 });
   key(trigger, 'Escape');
   assert.deepEqual(sent.at(-1), { type: 'avb:variant-cancel' }, 'Escape reverts the canvas');
   assert.deepEqual(panel.writes, [], 'no write, so no undo entry');
   await act(async () => trigger.click());
   await hover('0');
-  tick();
   await act(async () => option('0').click());
   assert.deepEqual(panel.writes, [{ name: 'size', value: { type: 'expr', value: '0' }, immediate: true }], 'the pick is the one write');
   assert.deepEqual(sent.at(-1), { type: 'avb:variant-commit' });

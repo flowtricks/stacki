@@ -36,9 +36,6 @@ export interface VisibilityController {
 /** Why a Visibility cannot be written: a group TypeScript cannot say, or a state combination it cannot. */
 export type VisibilityProblem = { readonly kind: 'shape' } | { readonly kind: 'subject'; readonly name: string } | { readonly kind: 'combination' };
 
-// Combinations checked when writing: past this, the options multiply into more than a designer means.
-const COMBINATIONS_MAX = 4096;
-
 const SEVERITY: Readonly<Record<VariantRuleState, number>> = { optional: 0, required: 1, forbidden: 2 };
 
 /**
@@ -145,9 +142,8 @@ export function visibilityRules(model: ConditionalValue, controllers: readonly V
   const ruleOf = (controller: VisibilityController, option: string): VariantRuleState =>
     parts.find((part) => part.controller === controller && part.holds(option))?.state ?? otherwise;
   const count = named.reduce((product, controller) => product * Math.max(1, controller.options.length), 1);
-  if (count > COMBINATIONS_MAX) {
-    return err({ kind: 'combination' });
-  }
+  // The walk below visits exactly `count` combinations: its bound is the controllers' own options, never a fixed number (AGENTS.md rule 11).
+  assert(Number.isSafeInteger(count), 'visibilityRules: the combinations are countable');
   // Every combination of options: the conditions, tried in order, must give what TypeScript will hold.
   for (let index = 0; index < count; index += 1) {
     let rest = index;

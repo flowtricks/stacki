@@ -213,7 +213,7 @@ function paintRendering(html: string): void {
   void update();
 }
 document.addEventListener('studio:render-html', (event) => {
-  if (!(event instanceof CustomEvent) || typeof event.detail !== 'string' || event.detail.length > 4_000_000) {
+  if (!(event instanceof CustomEvent) || typeof event.detail !== 'string') {
     return;
   }
   paintRendering(event.detail);

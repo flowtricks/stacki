@@ -69,6 +69,11 @@ test('an override parses only from the shape it has', () => {
   }
   assert.deepEqual(parseVariantMessage({ type: 'avb:variant', override: good }), { kind: 'show', override: good });
   assert.deepEqual(parseVariantMessage({ type: 'avb:variant-cancel' }), { kind: 'cancel' });
+  assert.deepEqual(parseVariantMessage({ type: 'avb:variant-prefetch', overrides: [good, { ...good, prop: '' }, { ...good, value: 'h2' }] }), {
+    kind: 'prefetch',
+    overrides: [good, { ...good, value: 'h2' }],
+  });
+  assert.equal(parseVariantMessage({ type: 'avb:variant-prefetch', overrides: 'h1' }), undefined, 'a prefetch names a list');
   assert.deepEqual(parseVariantMessage({ type: 'avb:variant-commit' }), { kind: 'commit' });
   assert.equal(parseVariantMessage({ type: 'avb:variant', override: { ...good, prop: '__proto__' } }), undefined);
   assert.equal(parseVariantMessage({ type: 'avb:patch-now' }), undefined, 'not every canvas message is a preview');
