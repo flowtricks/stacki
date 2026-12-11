@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -15,8 +16,9 @@ const rendererContentSecurityPolicy = {
 // of files) the development server must never watch. Anchored here so a server started inside a worktree still
 // watches its own files.
 const agentFolder = fileURLToPath(new URL('./.claude', import.meta.url))
-  .replaceAll('\\', '/')
-  .replace(/[()[\]{}*?!]/g, '\\$&');
+  .split(path.sep)
+  .join('/')
+  .replace(/[\\()[\]{}*?!]/g, '\\$&');
 
 export default defineConfig({
   plugins: [react(), rendererContentSecurityPolicy],

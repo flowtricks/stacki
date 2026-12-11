@@ -101,7 +101,7 @@ function scriptCopies(script: string, shell: Shell, depth: number): boolean {
   const root = shell.roots[0] ?? '';
   const readable = commands
     .replace(/\$\(\s*pwd\s*\)|`\s*pwd\s*`|\$\{PWD\}|\$PWD\b/g, '.')
-    .replace(/\$\(\s*git rev-parse --show-toplevel\s*\)|`\s*git rev-parse --show-toplevel\s*`/g, () => root.replace(/ /g, '\\ '))
+    .replace(/\$\(\s*git rev-parse --show-toplevel\s*\)|`\s*git rev-parse --show-toplevel\s*`/g, () => root.replaceAll(' ', ESCAPED_SPACE))
     // Redirections are not arguments, and `2>&1` would otherwise split the line.
     .replace(/\d*>&\d*-?|&>>?/g, ' ')
     .replace(/\d*(?:>>?|<)\s*(?:"[^"\n]*"|'[^'\n]*'|[^\s;&|()<>"']+)/g, (found) => (found.includes('{}') ? found : ' '))

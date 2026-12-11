@@ -93,6 +93,14 @@ test('a checkout that is itself a worktree still protects the main checkout', ()
   assert.equal(commandVerdict(`cp -R ${worktree}/src ${SCRATCH}`, worktree).kind, 'allow');
 });
 
+test('a checkout path with spaces is still one path when git names it', () => {
+  const spaced = path.join(os.homedir(), 'My Projects', 'the app');
+  for (const command of [`cp -R "$(git rev-parse --show-toplevel)" ${SCRATCH}`, `cp -R $(git rev-parse --show-toplevel) ${SCRATCH}`]) {
+    assert.equal(commandVerdict(command, spaced).kind, 'deny', command);
+  }
+  assert.equal(commandVerdict(`cp -R "$(git rev-parse --show-toplevel)/src" ${SCRATCH}`, spaced).kind, 'allow');
+});
+
 test('ordinary copies stay allowed', () => {
   assertAll('allow', [
     `cp -R src ${SCRATCH}/src`,
