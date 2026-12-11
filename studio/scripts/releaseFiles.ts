@@ -13,6 +13,7 @@ export const RELEASE_DIRECTORIES = ['src', 'scripts', 'vendor', 'docs', 'templat
 //     install updates from a release and never builds one (projectScripts.ts has no such step).
 //   - The vendored lint rules and their allowlist are read only by eslint.config.ts, which the
 //     release does not carry, and an install's scripts have no lint step (projectScripts.ts).
+//   - The vendored studioAuthConfigFile.ts is imported only by createStacki/.
 export const RELEASE_EXCLUDED_FILES = [
   'scripts/auditStyleParity.ts',
   'scripts/buildDemoAssets.ts',
@@ -31,6 +32,7 @@ export const RELEASE_EXCLUDED_FILES = [
   'vendor/stacki/scripts/eslintPlugin/noFixedUserContentCap.mts',
   'vendor/stacki/scripts/eslintPlugin/noNativeSelect.mts',
   'vendor/stacki/scripts/eslintPlugin/noNativeTitle.mts',
+  'vendor/stacki/shared/ipc/studioAuthConfigFile.ts',
   'vendor/stacki/test/helpers/userContentCapAllowlist.json',
 ] as const satisfies readonly string[];
 
