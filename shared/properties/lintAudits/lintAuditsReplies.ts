@@ -45,6 +45,7 @@ import {
   parseLintSilenceTool,
   parseLintTool,
 } from './lintAuditsRequests';
+import { parseLintAuditName } from './lintAuditNames';
 
 function oneOf<T extends string>(values: readonly T[], what: string): (input: unknown) => T {
   return (input) => {
@@ -129,6 +130,7 @@ export function parseLintAudit(input: unknown): LintAudit {
     priority: priority(value['priority']),
     title: text(value['title']),
     ...definedFields({
+      name: optionalOf(parseLintAuditName)(value['name']),
       description: optionalOf(text)(value['description']),
       docsUrl: optionalOf(webLink)(value['docsUrl']),
       recommendedId: optionalOf(text)(value['recommendedId']),

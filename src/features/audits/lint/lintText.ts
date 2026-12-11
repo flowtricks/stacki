@@ -112,8 +112,13 @@ export function plainDescription(text: string): string {
     .trim();
 }
 
-/** A rule's title: Stacki's plain words for a recommended rule, the tool's own title for any other. */
-export function auditTitle(audit: Pick<LintAudit, 'title' | 'recommendedId'>, recommended: readonly LintRecommendedState[]): string {
+/** A rule's title: the person's own name for it, else the one it has without. */
+export function auditTitle(audit: Pick<LintAudit, 'name' | 'title' | 'recommendedId'>, recommended: readonly LintRecommendedState[]): string {
+  return audit.name ?? originalAuditTitle(audit, recommended);
+}
+
+/** A rule's title before any renaming: Stacki's plain words for a recommended rule, the tool's own title for any other. */
+export function originalAuditTitle(audit: Pick<LintAudit, 'title' | 'recommendedId'>, recommended: readonly LintRecommendedState[]): string {
   const entry = audit.recommendedId === undefined ? undefined : recommended.find((candidate) => candidate.id === audit.recommendedId);
   return entry?.title ?? plainDescription(audit.title);
 }

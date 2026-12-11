@@ -3,10 +3,11 @@
 // title (the tool's words, or Stacki's for a recommended rule) over its rule id, the tool's description behind (i), a
 // link to the tool's docs, and how loud it is: Error (fails a build), Warning (does not) or Off, as the red, orange or
 // neutral tag with its icon, switched in the app's dropdown (SeverityTag.tsx); read-only rules show the same tag.
-// Its ⋯ edits the options (friendly fields where the shape is plain, else JSON) or removes it.
+// Its ⋯ renames it, edits the options (friendly fields where the shape is plain, else JSON) or removes it.
 //
 // Every change is a dry run first (the plan dialog: the file and the lines that change), then a toast with Undo. A rule
-// written in a config as code is shown read-only, with where to change it: Stacki never rewrites that file. Rules that
+// written in a config as code is shown read-only, with where to change it: Stacki never rewrites that file. It can still
+// be renamed: a name is kept in Stacki's own file (lintRename.ts), written without a dry run. Rules that
 // are off are tucked behind "Show off", so a tool with hundreds of registered rules is not a wall of controls. Long
 // groups draw in batches; nothing is left out.
 import { useState } from 'react';
@@ -29,10 +30,12 @@ import { LINT_AUDIT_ICON_COMPONENTS } from '../AuditIcons';
 import { lintToolStatus, useLintAuditsState } from './lintAuditsStore';
 import { LintCustomRuleDialog } from './LintCustomRuleDialog';
 import { LintOptionsDialog } from './LintOptionsDialog';
+import { renameLintAudit } from './lintRename';
+import { LintRenameDialog } from './LintRenameDialog';
 import { LINT_ROWS_BATCH } from './LintRuleRow';
 import { LintToolsSection } from './LintToolsSection';
 import { RecommendedPicker } from './RecommendedPicker';
-import { auditDescription, auditTitle, LINT_CATEGORY_KEYS, SEVERITY_HINT_KEYS, SEVERITY_KEYS, toolName } from './lintText';
+import { auditDescription, auditTitle, LINT_CATEGORY_KEYS, originalAuditTitle, SEVERITY_HINT_KEYS, SEVERITY_KEYS, toolName } from './lintText';
 import { SeverityDropdown, SeverityTag } from './SeverityTag';
 import { useLintChange } from './useLintChange';
 import './lint.css';
@@ -46,6 +49,7 @@ export function LintToolSettings(props: { readonly projectPath: string; readonly
   const [showOff, setShowOff] = useState(false);
   const [closed, setClosed] = useState<ReadonlySet<LintCategory>>(new Set());
   const [editing, setEditing] = useState<LintAudit | undefined>(undefined);
+  const [renaming, setRenaming] = useState<LintAudit | undefined>(undefined);
   const [custom, setCustom] = useState(false);
   const [picking, setPicking] = useState(false);
   const audits = status?.audits ?? [];
@@ -68,6 +72,7 @@ export function LintToolSettings(props: { readonly projectPath: string; readonly
         applyLabel: translate('ui.apply'),
         done: translate('auditsUi.lint.severityChange.done', { title: auditTitle(audit, recommended), severity: translate(SEVERITY_KEYS[severity]) }),
       }),
+    rename: setRenaming,
     editOptions: setEditing,
     remove: (audit) =>
       void change({
@@ -150,6 +155,25 @@ export function LintToolSettings(props: { readonly projectPath: string; readonly
           })}
         </>
       )}
+      {renaming !== undefined && (
+        <LintRenameDialog
+          ruleId={renaming.ruleId}
+          title={auditTitle(renaming, recommended)}
+          original={originalAuditTitle(renaming, recommended)}
+          onClose={() => setRenaming(undefined)}
+          onSubmit={(newName) =>
+            void renameLintAudit(
+              props.projectPath,
+              renaming,
+              newName,
+              newName === undefined
+                ? translate('auditsUi.lint.rename.restored', { title: originalAuditTitle(renaming, recommended) })
+                : translate('auditsUi.lint.rename.done', { title: newName }),
+              translate,
+            )
+          }
+        />
+      )}
       {editing !== undefined && (
         <LintOptionsDialog
           audit={editing}
@@ -194,6 +218,7 @@ function matches(audit: LintAudit, title: string, words: readonly string[]): boo
 interface AuditRowActions {
   readonly editable: boolean;
   readonly setSeverity: (audit: LintAudit, severity: LintSeverity) => void;
+  readonly rename: (audit: LintAudit) => void;
   readonly editOptions: (audit: LintAudit) => void;
   readonly remove: (audit: LintAudit) => void;
   readonly openDocs: (url: string) => void;
@@ -275,8 +300,8 @@ function AuditRow(props: { readonly audit: LintAudit; readonly recommended: Para
           aria-label={inCode ? translate('auditsUi.lint.inCode', { file: audit.source.file }) : translate(SEVERITY_KEYS[audit.severity])}
           data-tooltip={inCode ? translate('auditsUi.lint.inCode', { file: audit.source.file }) : undefined}
         >
-          {inCode && <LockIcon size={11} />}
           <SeverityTag severity={audit.severity} />
+          {inCode && <LockIcon size={11} />}
         </span>
       ) : (
         <SeverityDropdown<LintSeverity>
@@ -286,14 +311,16 @@ function AuditRow(props: { readonly audit: LintAudit; readonly recommended: Para
           onChange={(severity) => actions.setSeverity(audit, severity)}
         />
       )}
-      {!inCode && actions.editable ? (
+      {actions.editable ? (
         <MoreMenu
           className="audits-icon-button"
           title={translate('auditsUi.more')}
           width={190}
           items={[
-            { label: translate('auditsUi.lint.options.menu'), onSelect: () => actions.editOptions(audit) },
-            { label: translate('auditsUi.lint.remove.menu'), danger: true, onSelect: () => actions.remove(audit) },
+            { label: translate('auditsUi.lint.rename.menu'), onSelect: () => actions.rename(audit) },
+            // A rule set in code keeps its config as it is: only its name, which is Stacki's own, changes from here.
+            !inCode && { label: translate('auditsUi.lint.options.menu'), onSelect: () => actions.editOptions(audit) },
+            !inCode && { label: translate('auditsUi.lint.remove.menu'), danger: true, onSelect: () => actions.remove(audit) },
           ]}
         />
       ) : (

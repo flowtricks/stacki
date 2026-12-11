@@ -37,6 +37,13 @@ import {
   type LintWiring,
 } from '../../../shared/properties/lintAudits/lintAuditsTypes';
 import { chooseLintAuditIcon } from '../../../shared/properties/lintAudits/lintAuditIcon';
+import {
+  LINT_AUDIT_NAMES_FILE,
+  lintAuditNamesText,
+  parseLintAuditNames,
+  withLintAuditName,
+  type LintAuditNames,
+} from '../../../shared/properties/lintAudits/lintAuditNames';
 import { buildGates, LINT_BUILD_RECORD_FILE } from '../../../shared/properties/lintAudits/lintBuildGate';
 import {
   LINT_TOOL_PACKAGE,
@@ -157,9 +164,11 @@ export class LintAuditsService {
 
   async status(root: string): Promise<LintResult<LintAuditsStatus>> {
     const detections = this.detectAll(root);
+    // A names file Stacki cannot read renames nothing: every audit shows its own title (a rename then says so).
+    const names = namesOf(readOptional(root, LINT_AUDIT_NAMES_FILE)) ?? new Map();
     const all: LintToolStatus[] = [];
     for (const detection of detections) {
-      all.push(await this.toolStatus(root, detection));
+      all.push(await this.toolStatus(root, detection, names));
     }
     const setup = setupStates(all.map((entry) => ({ tool: entry.tool, state: entry.setup.state })));
     const manager = packageManagerOf(root, this.host.homePath).manager;
@@ -171,9 +180,13 @@ export class LintAuditsService {
     return ok({ revision: this.revisionOf(root, detections), tools, build });
   }
 
-  private async toolStatus(root: string, detection: ToolDetection): Promise<LintToolStatus> {
+  private async toolStatus(root: string, detection: ToolDetection, names: LintAuditNames): Promise<LintToolStatus> {
     const reading = await readTool(root, detection, this.runNode, new AbortController().signal);
-    const audits = reading.ok ? auditsOf(reading.value) : [];
+    const own = names.get(detection.tool);
+    const audits = (reading.ok ? auditsOf(reading.value) : []).map((audit) => {
+      const name = own?.get(audit.ruleId);
+      return name === undefined ? audit : { ...audit, name };
+    });
     const recommended = reading.ok ? this.recommendedStates(root, reading.value, detection) : [];
     return { tool: detection.tool, setup: this.setupOf(root, detection, reading), audits, recommended };
   }
@@ -473,6 +486,10 @@ export class LintAuditsService {
     if (operation.kind === 'silence' || operation.kind === 'unsilence') {
       return this.prepareSilence(root, revision, operation);
     }
+    if (operation.kind === 'set-name') {
+      // No tool is run for it: a name is Stacki's own, so the rename is planned at once, whatever state the config is in.
+      return this.prepareName(root, revision, operation);
+    }
     const reading = await readTool(root, detection, this.runNode, new AbortController().signal);
     if (operation.kind === 'set-build-gate') {
       return this.prepareBuildGate(root, revision, operation, detections, this.setupOf(root, detection, reading).state);
@@ -531,6 +548,33 @@ export class LintAuditsService {
     const digest = sha256(JSON.stringify({ operation, revision, changes }));
     return ok({
       plan: { operation, revision, digest, changes: [previewOf(operation.file, before, after.value)], skipped: [] },
+      changes,
+      wiringChange: undefined,
+      install: undefined,
+    });
+  }
+
+  /** Naming an audit, or taking the name back: `.stacki/audit-names.json` alone, created or removed as needed. */
+  private prepareName(root: string, revision: string, operation: Extract<LintOperation, { kind: 'set-name' }>): LintResult<Prepared> {
+    let before: string | undefined;
+    try {
+      before = this.host.port(root).readText(LINT_AUDIT_NAMES_FILE);
+    } catch {
+      return err({ code: 'unreadable', detail: LINT_AUDIT_NAMES_FILE });
+    }
+    const names = namesOf(before);
+    if (names === undefined) {
+      // Never written over: the person's file may only need a comma fixed.
+      return err({ code: 'unreadable', detail: LINT_AUDIT_NAMES_FILE });
+    }
+    if (names.get(operation.tool)?.get(operation.ruleId) === operation.name) {
+      return err({ code: 'nothing-to-do' });
+    }
+    const after = lintAuditNamesText(withLintAuditName(names, operation.tool, operation.ruleId, operation.name));
+    const changes: readonly TextChange[] = [{ file: LINT_AUDIT_NAMES_FILE, before, after }];
+    const digest = sha256(JSON.stringify({ operation, revision, changes }));
+    return ok({
+      plan: { operation, revision, digest, changes: [previewOf(LINT_AUDIT_NAMES_FILE, before, after ?? '')], skipped: [] },
       changes,
       wiringChange: undefined,
       install: undefined,
@@ -701,6 +745,18 @@ function jsonOf(text: string): unknown {
   try {
     const parsed: unknown = JSON.parse(text);
     return parsed;
+  } catch {
+    return undefined;
+  }
+}
+
+/** The names the file holds (none when there is no file); undefined when it is not one Stacki can read. */
+function namesOf(text: string | undefined): LintAuditNames | undefined {
+  if (text === undefined) {
+    return new Map();
+  }
+  try {
+    return parseLintAuditNames(jsonOf(text));
   } catch {
     return undefined;
   }

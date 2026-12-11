@@ -37,7 +37,7 @@ const items = ['a.png'];
   console.log(1); // oxlint-disable-line no-console
 </script>
 <style>
-  /* stylelint-disable-next-line color-no-hex -- Brand colour */
+  /* stylelint-disable-next-line color-no-hex -- Brand color */
   .a { color: #fff; }
 </style>
 `;
@@ -92,7 +92,7 @@ test('every disable comment in an .astro file is read, in each form, with its ru
   const stylelint = silencesIn(ASTRO, 'src/components/Video.astro', 'stylelint');
   assert.deepEqual(
     stylelint.map((silence) => [silence.ruleId, silence.reason, silence.fromLine]),
-    [['color-no-hex', 'Brand colour', 25]],
+    [['color-no-hex', 'Brand color', 25]],
   );
 });
 
@@ -142,6 +142,37 @@ test('a removal whose comment is not there any more is refused, and changes noth
   assert.deepEqual(withoutSilence(ASTRO, { tool: 'eslint', lines: [6] }), { ok: false, error: 'missing' }, 'without a rule, only a comment naming none');
 });
 
+test('an HTML comment ends at `--!>` too, as it does at `-->`', () => {
+  const text = '<!-- eslint-disable-next-line a --!>\n<a></a>\n<!-- eslint-disable-next-line b -->\n';
+  assert.deepEqual(
+    lintDirectives(text).map((directive) => [directive.rules, directive.line]),
+    [
+      [['a'], 1],
+      [['b'], 3],
+    ],
+  );
+  const [top] = silencesIn('<!-- note --!>\n<!-- eslint-disable a -->\n', 'src/a.astro', 'eslint');
+  assert.equal(top?.kind, 'file', 'only a comment before it');
+  assert.equal(silenceReason('a --!> b'), 'a - -!> b');
+});
+
+test('`<SCRIPT>` and `<Style>` open a block as their lowercase forms do', () => {
+  for (const [script, style] of [
+    ['script', 'style'],
+    ['SCRIPT', 'Style'],
+  ]) {
+    const text = `/* eslint-disable a */\nx();\n<${script}>\n  /* eslint-disable a */\n</${script}>\n<${style}>\n  /* eslint-disable a */\n</${style}>\n`;
+    const silences = silencesIn(text, 'src/a.astro', 'eslint');
+    assert.deepEqual(
+      silences.map((silence) => [silence.kind, silence.lines]),
+      [['file', [1, 4, 7]]],
+      script,
+    );
+    const [leading] = silencesIn(`<${script}>\n  /* eslint-disable a */\n</${script}>\n`, 'src/a.astro', 'eslint');
+    assert.equal(leading?.kind, 'file', script);
+  }
+});
+
 test('the comment text, and a reason made safe for a comment', () => {
   assert.equal(directiveText('eslint', 'disable-next-line', ['a', 'b'], 'why'), 'eslint-disable-next-line a, b -- why');
   assert.equal(directiveText('stylelint', 'disable', [], undefined), 'stylelint-disable');
@@ -165,6 +196,7 @@ test('the silence operations and replies are parsed at the boundary, the bad sha
     ['the scope is line or file', { ...silence, scope: 'project' }],
     ['a reason never ends its comment', { ...silence, reason: 'a */ b' }],
     ['a reason never ends an HTML comment', { ...silence, reason: 'a --> b' }],
+    ['`--!>` ends an HTML comment too', { ...silence, reason: 'a --!> b' }],
     ['a reason is one line', { ...silence, reason: 'a\nb' }],
     ['an empty reason is left out', { ...silence, reason: '  ' }],
     ['the file stays in the project', { ...silence, file: '../a.astro' }],

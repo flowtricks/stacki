@@ -113,9 +113,16 @@ export const DESIGN_CHANNELS: ReadonlySet<string> = new Set([
 /**
  * What the fence answers itself, for a channel the shell asks as it opens a project and whose real answer would
  * reach past the copy. git's: the copy is not a repository (git would otherwise look for one in the folders above
- * it), so the branch chip shows none instead of a refusal.
+ * it), so the branch chip shows none instead of a refusal. The lint tools': their setup is read to run them, and
+ * running them starts the project's own programs, so the audits are told there is no project to lint, which they
+ * take without a toast and show no tools (src/features/audits/lint/useLintAuditRunner.ts). The package check's:
+ * it installs what is missing, so it is told there is nothing to install.
  */
-const DESIGN_ANSWERS: ReadonlyMap<string, unknown> = new Map([['git:info', { isRepo: false }]]);
+const DESIGN_ANSWERS: ReadonlyMap<string, unknown> = new Map<string, unknown>([
+  ['git:info', { isRepo: false }],
+  ['deps:ensure', { kind: 'ready' }],
+  ['lintAudits:status', { ok: false, error: { code: 'no-project' } }],
+]);
 
 export type DesignFenceVerdict = { readonly kind: 'run' } | { readonly kind: 'answer'; readonly value: unknown };
 
