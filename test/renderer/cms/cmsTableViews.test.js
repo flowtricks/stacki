@@ -249,17 +249,17 @@ test('moving a field: before another, last, and across the pin boundary', () => 
   assert.throws(() => views.dropTarget(fields, pinned, { key: 'zz', index: 0 }), /Assertion failed: dropTarget/);
 });
 
-test('view edits keep their bounds', () => {
+test('view edits keep widths in range and take any number of conditions', () => {
   const view = views.plainView('grid', 'Grid');
   assert.equal(views.withWidth(view, 'a', 5).widths.a, 72);
   assert.equal(views.withWidth(view, 'a', 9_000).widths.a, 800);
   assert.deepEqual(views.withHidden(views.withHidden(view, 'a', { hidden: true }), 'a', { hidden: false }).hidden, []);
   assert.deepEqual(views.withPinned(view, 'a', { pinned: true }).pinned, ['a']);
   let filtering = view;
-  for (let index = 0; index < 20; index++) {
+  for (let index = 0; index < 500; index++) {
     filtering = views.withCondition(filtering, { id: `c${index}`, field: 'a', operator: 'isEmpty', value: [] });
   }
-  assert.equal(filtering.filter.conditions.length, views.CMS_VIEWS_LIMITS.conditionsMax);
+  assert.equal(filtering.filter.conditions.length, 500);
   const ids = Array.from({ length: 30 }, () => views.freshId('v', []));
   assert.ok(ids.every((id) => /^v[a-z0-9]+$/.test(id)));
   assert.throws(() => views.plainView('', 'x'), /Assertion failed: plainView/);
@@ -371,25 +371,46 @@ test('the views file parses good shapes and refuses each bad one with a reason',
     ['no collections', JSON.stringify({ version: 1 })],
     ['views not a list', JSON.stringify({ version: 1, collections: { k: { views: {} } } })],
     ['an empty name', JSON.stringify(withView({ name: '' }))],
-    ['a long name', JSON.stringify(withView({ name: 'n'.repeat(81) }))],
     ['a repeated field', JSON.stringify(withView({ order: ['a', 'a'] }))],
     ['a narrow width', JSON.stringify(withView({ widths: { a: 10 } }))],
     ['a fractional width', JSON.stringify(withView({ widths: { a: 100.5 } }))],
     ['an unknown direction', JSON.stringify(withView({ sorts: [{ field: 'a', direction: 'up' }] }))],
-    ['too many sorts', JSON.stringify(withView({ sorts: Array.from({ length: 9 }, () => ({ field: 'a', direction: 'ascending' })) }))],
     ['an unknown operator', JSON.stringify(withView({ filter: { conjunction: 'and', conditions: [{ id: 'c', field: 'a', operator: 'like', value: [] }] } }))],
     ['a value not a list', JSON.stringify(withView({ filter: { conjunction: 'and', conditions: [{ id: 'c', field: 'a', operator: 'is', value: 'x' }] } }))],
     ['a bad conjunction', JSON.stringify(withView({ filter: { conjunction: 'xor', conditions: [] } }))],
     ['a bad group', JSON.stringify(withView({ group: { field: 'a' } }))],
     ['a bad row height', JSON.stringify(withView({ rowHeight: 'huge' }))],
     ['a repeated view id', JSON.stringify({ version: 1, collections: { k: { views: [view, view] } } })],
-    ['too many views', JSON.stringify({ version: 1, collections: { k: { views: Array.from({ length: 33 }, (_, index) => ({ ...view, id: `v${index}` })) } } })],
   ];
   for (const [name, source] of bad) {
     const result = views.parseCmsViewsSource(source);
     assert.equal(result.ok, false, name);
     assert.match(result.error.message, /^\.stacki\/cms-views\.json: /, `${name} says where`);
   }
+});
+
+test('a views file of any size is written and read back whole', () => {
+  const fields = Array.from({ length: 3000 }, (_, index) => `field${index}`);
+  const view = {
+    ...views.plainView('v0', 'n'.repeat(5000)),
+    order: fields,
+    hidden: fields.slice(1500),
+    sorts: fields.slice(0, 100).map((field) => ({ field, direction: 'ascending' })),
+    filter: {
+      conjunction: 'and',
+      conditions: fields.slice(0, 300).map((field, index) => ({ id: `c${index}`, field, operator: 'contains', value: ['x'.repeat(2000)] })),
+    },
+  };
+  const list = Array.from({ length: 200 }, (_, index) =>
+    index === 0 ? view : { ...view, id: `v${index}`, order: [], hidden: [], sorts: [], filter: { conjunction: 'and', conditions: [] } },
+  );
+  const collections = Object.fromEntries(Array.from({ length: 600 }, (_, index) => [`local:content/${index}.json`, { views: [list[1]] }]));
+  const file = { version: 1, collections: { ...collections, big: { views: list } } };
+  const parsed = views.parseCmsViews(file);
+  assert.equal(parsed.ok, true, parsed.ok ? '' : parsed.error.message);
+  assert.deepEqual(views.parseCmsViewsSource(views.serializeCmsViews(parsed.value)), parsed);
+  assert.equal(parsed.value.collections.big.views.length, 200);
+  assert.equal(parsed.value.collections.big.views[0].order.length, 3000);
 });
 
 test('lines of two heights find their window by offsets, bounded however tall the screen', () => {

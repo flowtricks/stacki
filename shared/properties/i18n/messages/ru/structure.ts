@@ -73,7 +73,6 @@ export const messages = {
   'structure.placement.voidParent': 'Внутри «{parent}» не может быть дочерних элементов.',
   'structure.row.imported': 'Импортировано из {file}',
   'structure.binding.label': 'Привязка данных {path}',
-  'structure.search.capped': 'Показаны первые {count} совпадений. Уточните запрос, чтобы сузить их.',
   'structure.search.hint': 'Слова, .class, #id, [attr=value], <tag>, /* комментарий',
   'structure.search.noMatch': 'Нет подходящих элементов',
   'structure.search.placeholder': 'Поиск слоёв',

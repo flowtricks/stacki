@@ -6,15 +6,14 @@
 // change", which puts back each file that still holds what the change wrote, or "Keep as it is".
 //
 // The journal lives in the app's own data folder, one small folder per project, never in the project: it is the
-// app's bookkeeping, not part of the site. It is bounded by the change it describes (FONT_LIMITS.changesMax files,
-// FONT_LIMITS.deletedBytesMax of copied font files) and holds at most one change per project.
+// app's bookkeeping, not part of the site. It is as large as the change it describes, whatever that is, and holds
+// at most one change per project.
 import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { assert } from '../../../shared/core/assert';
 import { toDigest, type Digest } from '../../../shared/core/brand';
 import { err, ok, type Result } from '../../../shared/core/result';
-import { FONT_LIMITS } from '../../../shared/properties/fonts/fontLimits';
 
 /** What a file held before the change, as the journal keeps it. */
 export type JournalBefore =
@@ -85,7 +84,7 @@ export function fileJournal(base: string): FontJournal {
     backup: (root, entry) => {
       try {
         const bytes = fs.readFileSync(path.join(folderOf(root), entry.backup));
-        return bytes.length <= FONT_LIMITS.fileBytesMax && digestOfBytes(bytes) === entry.digest ? bytes : undefined;
+        return digestOfBytes(bytes) === entry.digest ? bytes : undefined;
       } catch {
         return undefined;
       }
@@ -96,9 +95,6 @@ export function fileJournal(base: string): FontJournal {
 
 function begin(folder: string, entries: readonly JournalInput[]): Result<void, 'filesystem'> {
   assert(entries.length > 0, 'A journal notes a change');
-  assert(entries.length <= FONT_LIMITS.changesMax, 'A journal notes one bounded change');
-  const copied = entries.reduce((sum, entry) => sum + (entry.before.kind === 'bytes' ? entry.before.bytes.length : 0), 0);
-  assert(copied <= FONT_LIMITS.deletedBytesMax, 'A journal copies a bounded amount of font files');
   try {
     fs.rmSync(folder, { recursive: true, force: true });
     fs.mkdirSync(folder, { recursive: true });
@@ -133,12 +129,7 @@ function syncWrite(file: string, bytes: Uint8Array): void {
 function readNote(folder: string): JournalRead {
   let raw: string;
   try {
-    const file = path.join(folder, NOTE);
-    // A note holds at most every text a change edits.
-    if (fs.statSync(file).size > FONT_LIMITS.changesMax * FONT_LIMITS.fileCharsMax * 4) {
-      return { kind: 'none' };
-    }
-    raw = fs.readFileSync(file, 'utf8');
+    raw = fs.readFileSync(path.join(folder, NOTE), 'utf8');
   } catch {
     return { kind: 'none' };
   }
@@ -158,7 +149,7 @@ export function parseNote(raw: string): readonly JournalEntry[] | undefined {
     return undefined;
   }
   const list: unknown = Reflect.get(parsed, 'entries');
-  if (!Array.isArray(list) || list.length === 0 || list.length > FONT_LIMITS.changesMax) {
+  if (!Array.isArray(list) || list.length === 0) {
     return undefined;
   }
   const values: readonly unknown[] = list;
@@ -182,7 +173,7 @@ function parseEntry(value: unknown): JournalEntry | undefined {
   const file: unknown = Reflect.get(value, 'file');
   const after: unknown = Reflect.get(value, 'after');
   const before: unknown = Reflect.get(value, 'before');
-  if (typeof file !== 'string' || file.length === 0 || file.length > 500 || file.startsWith('/') || file.split('/').includes('..')) {
+  if (typeof file !== 'string' || file.length === 0 || file.startsWith('/') || file.split('/').includes('..')) {
     return undefined;
   }
   if (typeof after !== 'string' || (after !== 'absent' && !DIGEST.test(after))) {
@@ -198,11 +189,11 @@ function parseEntry(value: unknown): JournalEntry | undefined {
   }
   if (kind === 'text') {
     const text: unknown = Reflect.get(before, 'text');
-    return typeof text === 'string' && text.length <= FONT_LIMITS.fileCharsMax ? { file, before: { kind, text }, after: afterValue } : undefined;
+    return typeof text === 'string' ? { file, before: { kind, text }, after: afterValue } : undefined;
   }
   const backup: unknown = Reflect.get(before, 'backup');
   const digest: unknown = Reflect.get(before, 'digest');
-  if (kind === 'bytes' && typeof backup === 'string' && /^backup-\d{1,3}\.bin$/.test(backup) && typeof digest === 'string' && DIGEST.test(digest)) {
+  if (kind === 'bytes' && typeof backup === 'string' && /^backup-\d+\.bin$/.test(backup) && typeof digest === 'string' && DIGEST.test(digest)) {
     return { file, before: { kind, backup, digest: toDigest(digest) }, after: afterValue };
   }
   return undefined;

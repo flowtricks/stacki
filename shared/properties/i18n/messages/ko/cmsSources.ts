@@ -19,7 +19,7 @@ export const messages = {
   'cmsSources.column.save': '저장',
   'cmsSources.column.type': '유형',
   'cmsSources.csv.blankLinesOverLimit': '이 파일에는 빈 줄이 1,000개가 넘습니다.',
-  'cmsSources.csv.bytesOverLimit': '이 파일이 8MB보다 큽니다.',
+  'cmsSources.csv.bytesOverLimit': '이 파일이 511MB보다 큽니다.',
   'cmsSources.csv.cellOverLimit': '{line}번째 줄, {column}번째 열의 셀이 10,000자보다 깁니다.',
   'cmsSources.csv.cellsCount': '새 행에는 열마다 값이 하나씩 필요합니다.',
   'cmsSources.csv.columnNameEmpty': '열 이름을 입력해 주세요.',

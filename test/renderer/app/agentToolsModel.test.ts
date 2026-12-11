@@ -16,7 +16,6 @@ import type * as CatalogModule from '../../../src/app/settings/agentTools/agentT
 import type * as ToolsModule from '../../../src/app/settings/agentTools/agentToolsModel.ts';
 import type * as SettingsModule from '../../../src/app/settings/agentsSettingsModel.ts';
 import {
-  PROJECT_AGENT_LIMITS,
   agentFieldProblems,
   claudeAgentMeta,
   claudeFrontmatter,
@@ -93,15 +92,15 @@ test('quick choices: each adds what is missing, shows its state, and takes all i
   assert.equal(presetState(preset('commands'), commands), 'on');
   assert.deepEqual(togglePreset('commands', commands), ['mcp__github__*'], 'pressed while on, it takes its set off and nothing else');
   assert.deepEqual(togglePreset('read-only', edit), ['Edit', 'Write']);
-  const full = Array.from({ length: PROJECT_AGENT_LIMITS.toolsMax - 1 }, (_, index) => `mcp__s${index}__*`);
-  assert.equal(togglePreset('commands', full).length, PROJECT_AGENT_LIMITS.toolsMax, 'a quick choice stops at the tool limit');
+  const many = Array.from({ length: 1_000 }, (_, index) => `mcp__s${index}__*`);
+  assert.equal(togglePreset('commands', many).length, 1_000 + commands.length - 1, 'a quick choice adds all its tools to a long list');
 });
 
-test('one tool toggles on and off; past the limit the selection stays as it was', () => {
+test('one tool toggles on and off, however many are already chosen', () => {
   assert.deepEqual(toggleTool('Bash', ['Read']), ['Read', 'Bash']);
   assert.deepEqual(toggleTool('Read', ['Read', 'Bash']), ['Bash']);
-  const full = Array.from({ length: PROJECT_AGENT_LIMITS.toolsMax }, (_, index) => `mcp__s${index}__*`);
-  assert.equal(toggleTool('Read', full), full, 'the same list comes back, so the picker can tell and say why');
+  const many = Array.from({ length: 1_000 }, (_, index) => `mcp__s${index}__*`);
+  assert.equal(toggleTool('Read', many).length, 1_001);
   assert.throws(() => toggleTool('Read, Write', []), /Assertion failed: toggleTool: only a writable name is toggled/);
 });
 
@@ -121,7 +120,7 @@ test('a typed tool: the shapes a tool name or rule has are accepted, canonically
   assert.equal(canonicalToolName('WEBFETCH'), 'WebFetch');
 });
 
-test('a typed tool: empty, malformed, injection-like, too long, duplicate and past the limit are refused with their reason', () => {
+test('a typed tool: empty, malformed, injection-like and duplicate are refused with their reason', () => {
   const refused = (typed: string, selected: readonly string[] = []): string => {
     const result = customTool(typed, selected);
     assert.ok(!result.ok, `${JSON.stringify(typed)} is refused`);
@@ -149,12 +148,11 @@ test('a typed tool: empty, malformed, injection-like, too long, duplicate and pa
   ]) {
     assert.equal(refused(malformed), 'format', `${JSON.stringify(malformed)} is not a tool name`);
   }
-  assert.equal(refused(`mcp__${'a'.repeat(PROJECT_AGENT_LIMITS.toolCharsMax)}`), 'too-long');
-  assert.equal(customTool(`T${'a'.repeat(PROJECT_AGENT_LIMITS.toolCharsMax - 1)}`, []).ok, true, 'exactly at the limit is accepted');
+  assert.equal(customTool(`T${'a'.repeat(5_000)}`, []).ok, true, 'a long rule is accepted');
   assert.equal(refused('Read', ['Read']), 'duplicate');
   assert.equal(refused('read', ['Read']), 'duplicate', 'a duplicate in another case is the same tool');
-  const full = Array.from({ length: PROJECT_AGENT_LIMITS.toolsMax }, (_, index) => `mcp__s${index}__*`);
-  assert.equal(refused('Read', full), 'too-many');
+  const many = Array.from({ length: 1_000 }, (_, index) => `mcp__s${index}__*`);
+  assert.equal(customTool('Read', many).ok, true);
 });
 
 test('every name the typed check accepts is one the save accepts', () => {

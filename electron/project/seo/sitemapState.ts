@@ -41,7 +41,7 @@ const KEEPS_LIST: ReadonlySet<string> = new Set(['lastmod', 'entryLimit', 'custo
 const PREFERRED = ['sitemap-index.xml', 'sitemap_index.xml', 'sitemap.xml'];
 
 function staticSitemaps(model: SiteModel): readonly string[] {
-  const candidates = model.publicFiles.filter((file) => file.toLowerCase().endsWith('.xml')).slice(0, 200);
+  const candidates = model.publicFiles.filter((file) => file.toLowerCase().endsWith('.xml'));
   const found = candidates.filter((file) => {
     const head = projectText(model.root, file);
     return head === undefined ? /sitemap/i.test(file) : /<(?:\w+:)?(urlset|sitemapindex)[\s/>]/.test(head);
@@ -50,13 +50,11 @@ function staticSitemaps(model: SiteModel): readonly string[] {
     const at = PREFERRED.indexOf(file.slice(model.publicDirectory.length + 1));
     return at < 0 ? PREFERRED.length : at;
   };
-  return found.sort((first, second) => rank(first) - rank(second) || first.localeCompare(second)).slice(0, SEO_LIMITS.sourcesMax - 10);
+  return found.sort((first, second) => rank(first) - rank(second) || first.localeCompare(second));
 }
 
 function endpoints(model: SiteModel): readonly string[] {
-  return model.pageFiles
-    .filter((file) => ENDPOINT.test(file) || (DYNAMIC_XML.test(file) && /urlset|sitemapindex/.test(projectText(model.root, file) ?? '')))
-    .slice(0, 8);
+  return model.pageFiles.filter((file) => ENDPOINT.test(file) || (DYNAMIC_XML.test(file) && /urlset|sitemapindex/.test(projectText(model.root, file) ?? '')));
 }
 
 // The addresses of the last build's sitemap, following its index. What it lists is exact, for that build.

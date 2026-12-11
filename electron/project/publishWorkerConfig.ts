@@ -1,3 +1,4 @@
+import { PLATFORM_LIMITS } from '../../shared/core/limits';
 import { randomUUID } from 'node:crypto';
 import { readFile, realpath, stat, writeFile, rm } from 'node:fs/promises';
 import path from 'node:path';
@@ -11,7 +12,8 @@ import { DescribedError } from '../../shared/properties/describedError';
 import { WORKER_SETUP_NEEDED_KEY } from '../../shared/properties/publishWorkerSetup';
 import { publishToolInstalled } from './publishExecutable';
 
-const CONFIG_BYTES_MAX = 65_536;
+// The site's own file, read whole: only the platform's string ceiling bounds it.
+const CONFIG_BYTES_MAX = PLATFORM_LIMITS.stringUnitsMax;
 
 /** The Wrangler config files a site may author, in the order Wrangler itself looks for them. */
 export const WORKER_CONFIG_NAMES = ['wrangler.json', 'wrangler.jsonc', 'wrangler.toml'] as const;

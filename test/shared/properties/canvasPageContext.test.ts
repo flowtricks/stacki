@@ -7,7 +7,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  CANVAS_CONTEXT_LIMITS,
   CANVAS_CONTEXT_MESSAGE,
   canvasContextAttribute,
   canvasContextClasses,
@@ -43,7 +42,7 @@ test('a good context keeps the page’s own attributes and styles, without Stack
 
 test('the question’s component and selection: plain paths, or nothing', () => {
   assert.equal(canvasContextComponent('src/components/Button.astro'), 'src/components/Button.astro');
-  for (const bad of [undefined, 1, '', 'src/a.ts', 'src/"a".astro', 'src/../x.astro', 'src/a]b.astro', 'x'.repeat(2000) + '.astro']) {
+  for (const bad of [undefined, 1, '', 'src/a.ts', 'src/"a".astro', 'src/../x.astro', 'src/a]b.astro']) {
     assert.equal(canvasContextComponent(bad), undefined, String(bad));
   }
   for (const path of ['0', '0.1.2', 'src/components/Card.astro|0.1']) {
@@ -84,18 +83,14 @@ test('each bad shape is refused whole', () => {
   }
 });
 
-test('bounds: one past each limit is refused, the limit itself accepted', () => {
-  const attributes = (count: number) => Object.fromEntries(Array.from({ length: count }, (_, index) => [`data-a${index}`, 'v']));
-  assert.ok(parseCanvasPageContext({ html: attributes(CANVAS_CONTEXT_LIMITS.attributesMax), body: {}, inlineStyles: [], ...empty }));
-  assert.equal(parseCanvasPageContext({ html: attributes(CANVAS_CONTEXT_LIMITS.attributesMax + 1), body: {}, inlineStyles: [], ...empty }), undefined);
-  const long = 'v'.repeat(CANVAS_CONTEXT_LIMITS.attributeValueCharsMax + 1);
-  assert.equal(parseCanvasPageContext({ html: { class: long }, body: {}, inlineStyles: [], ...empty }), undefined);
-  const styles = (count: number) => Array.from({ length: count }, () => 'a{}');
-  assert.ok(parseCanvasPageContext({ html: {}, body: {}, inlineStyles: styles(CANVAS_CONTEXT_LIMITS.stylesMax), ...empty }));
-  assert.equal(parseCanvasPageContext({ html: {}, body: {}, inlineStyles: styles(CANVAS_CONTEXT_LIMITS.stylesMax + 1), ...empty }), undefined);
-  const css = 'a'.repeat(CANVAS_CONTEXT_LIMITS.styleCharsMax);
-  assert.ok(parseCanvasPageContext({ html: {}, body: {}, inlineStyles: [css], ...empty }));
-  assert.equal(parseCanvasPageContext({ html: {}, body: {}, inlineStyles: [css, 'b'], ...empty }), undefined);
+// Rule 11: the page's own context is carried whole, however much it holds.
+test('a page past every old cap is carried whole', () => {
+  const attributes = Object.fromEntries(Array.from({ length: 500 }, (_, index) => [`data-a${index}`, 'v'.repeat(3_000)]));
+  const inlineStyles = Array.from({ length: 300 }, (_, index) => `.a${index}{color:red}`.padEnd(2_000, ' '));
+  const parsed = parseCanvasPageContext({ html: attributes, body: {}, inlineStyles, ...empty });
+  assert.ok(parsed !== undefined);
+  assert.equal(Object.keys(parsed.html).length, 500);
+  assert.equal(parsed.inlineStyles.length, 300);
 });
 
 test('a reply is heard only for its own question', () => {

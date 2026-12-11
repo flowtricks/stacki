@@ -1,6 +1,7 @@
 // i18n-ignore-file: the CLI and its MCP tools speak to agents and scripts in English; none of this is interface text.
 // `.stacki/audits.json`: how the project audits itself: ignored findings and pages, and which checks run and how loud.
-import { AUDIT_IGNORE_LIMITS, AUDIT_SETTING_PRIORITIES, parseAuditIgnores, serializeAuditIgnores } from '../../auditIgnores';
+import { PLATFORM_LIMITS } from '../../../core/limits';
+import { AUDIT_SETTING_PRIORITIES, parseAuditIgnores, serializeAuditIgnores } from '../../auditIgnores';
 import { arrayOf, bool, field, literal, mapOf, objectOf, oneOf, text, type FileSchema } from '../stackiSchema';
 
 export const AUDITS_FILE: FileSchema = {
@@ -16,13 +17,13 @@ export const AUDITS_FILE: FileSchema = {
       arrayOf(
         objectOf({
           id: field(
-            text(AUDIT_IGNORE_LIMITS.idCharsMax, { charsMin: 1 }),
+            text(PLATFORM_LIMITS.stringUnitsMax, { charsMin: 1 }),
             'The finding id, as the audit reports it: check|file|path|detail. Unique in the list.',
             { required: true },
           ),
-          reason: field(text(AUDIT_IGNORE_LIMITS.reasonCharsMax, { charsMin: 1 }), 'Why the finding is ignored; not blank.', { required: true }),
+          reason: field(text(PLATFORM_LIMITS.stringUnitsMax, { charsMin: 1 }), 'Why the finding is ignored; not blank.', { required: true }),
         }),
-        AUDIT_IGNORE_LIMITS.entriesMax,
+        PLATFORM_LIMITS.arrayLengthMax,
       ),
       'Findings the project silenced, in the order they were added. An entry lapses when the markup it named moves.',
       { required: true },
@@ -30,12 +31,12 @@ export const AUDITS_FILE: FileSchema = {
     ignoredPages: field(
       arrayOf(
         objectOf({
-          file: field(text(AUDIT_IGNORE_LIMITS.idCharsMax, { charsMin: 1 }), 'A project-relative path (no leading slash). Unique in the list.', {
+          file: field(text(PLATFORM_LIMITS.stringUnitsMax, { charsMin: 1 }), 'A project-relative path (no leading slash). Unique in the list.', {
             required: true,
           }),
-          reason: field(text(AUDIT_IGNORE_LIMITS.reasonCharsMax, { charsMin: 1 }), 'Why the page is ignored; not blank.', { required: true }),
+          reason: field(text(PLATFORM_LIMITS.stringUnitsMax, { charsMin: 1 }), 'Why the page is ignored; not blank.', { required: true }),
         }),
-        AUDIT_IGNORE_LIMITS.pagesMax,
+        PLATFORM_LIMITS.arrayLengthMax,
       ),
       'Pages ignored whole: every finding of every check in the file. Written only when there is one.',
       { default: 'none' },
@@ -46,7 +47,7 @@ export const AUDITS_FILE: FileSchema = {
           enabled: field(bool(), 'Whether the check runs.', { default: true }),
           priority: field(oneOf(...AUDIT_SETTING_PRIORITIES), 'Louder or quieter than the check default; absent keeps the default.'),
         }),
-        AUDIT_IGNORE_LIMITS.checksMax,
+        PLATFORM_LIMITS.arrayLengthMax,
         'a check id (lowercase letters, digits and hyphens, up to 40 characters)',
         '^[a-z0-9-]{1,40}$',
       ),

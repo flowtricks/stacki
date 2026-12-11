@@ -12,8 +12,6 @@ export interface InstructionSelection {
 
 let current: InstructionSelection | undefined;
 const listeners = new Set<() => void>();
-/** The panel, the view and the settings tab: a handful, never more. */
-const LISTENERS_MAX = 16;
 
 export function selectedInstruction(): InstructionSelection | undefined {
   return current;
@@ -31,7 +29,6 @@ export function selectInstruction(next: InstructionSelection | undefined): void 
 }
 
 function subscribe(listener: () => void): () => void {
-  assert(listeners.size < LISTENERS_MAX, 'Instruction selection listeners are bounded');
   listeners.add(listener);
   return () => {
     listeners.delete(listener);

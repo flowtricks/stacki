@@ -1,6 +1,8 @@
+import type { RefCallback } from 'react';
+import { useGrowingSlice } from '../../ui/growingSlice';
 import { useCodeAccess } from '../../ui/CodeAccess';
 import { CodeInline } from '../../ui/CodeBlock';
-import React, { createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useCallback } from 'react';
 import type { ReactNode } from 'react';
 import { assert } from '../../../shared/core/assert';
 import { LIMITS } from '../../../shared/core/limits';
@@ -43,7 +45,6 @@ import { chipKindWords } from '../../ui/chipKind/chipKindWords';
 import { chipValueOfNode } from '../../ui/chipKind/chipScope';
 import { useAssetEntries } from '../../ui/AssetField';
 import { ImportedImageContext, ImportedThumb, type ImportedImageSite } from '../../ui/importedImage';
-import { IMPORT_PICTURE_ROWS_MAX, rowMayDrawPicture } from '../../ui/importedImagePicture';
 import { revealPathOf } from './dataPickerReveal';
 import { imageAddressSpec } from './dataPickerImages';
 import type { FrontmatterPart } from '../../editor/dataParts';
@@ -325,6 +326,9 @@ export default function DataPicker(props: DataPickerProps) {
   );
 }
 
+// Search results drawn at first, and added each time the list nears its end.
+const MATCHES_BATCH = 200;
+
 function DataPickerResults({
   state,
   origin,
@@ -347,13 +351,25 @@ function DataPickerResults({
   const tree = state.hideBlocked ? shownRoots(allRoots, state.fits) : allRoots;
   const matches = allMatches === undefined || !state.hideBlocked ? allMatches : allMatches.filter((match) => state.fitOf(match.node) !== 'blocked');
   const nothingFits = state.hideBlocked && state.acceptsKind !== undefined && allRoots.length > 0 && tree.length === 0;
+  // A search can match thousands of paths: a batch is drawn, and more as the list is scrolled.
+  const slice = useGrowingSlice(state.query, matches?.length ?? 0, MATCHES_BATCH);
+  const { rootRef, sentinelRef } = slice;
+  const attachSentinel = useCallback<RefCallback<HTMLDivElement>>(
+    (element) => {
+      if (element?.parentElement) {
+        rootRef(element.parentElement);
+      }
+      sentinelRef(element);
+    },
+    [rootRef, sentinelRef],
+  );
   return (
     <ImportedImageContext.Provider value={pictures.site}>
       <ImportPicturePaths.Provider value={pictures.paths}>
         <div className="dp-list" ref={listRef}>
           {/* Search uses full paths because the flattened rows lose their parents. */}
           {matches ? (
-            matches.map((match, index) => {
+            matches.slice(0, slice.shown).map((match, index) => {
               // A result keeps the part it lives in: "Frontmatter › Imports" is said where that part's results start.
               const context = partContext(match.root, origin, translate);
               const previous = matches[index - 1];
@@ -368,6 +384,7 @@ function DataPickerResults({
           ) : (
             <DataRoots nodes={tree} origin={origin} folding={folding} state={state} onPick={onPick} onStepItem={onStepItem} />
           )}
+          {matches !== undefined && slice.more && <div ref={attachSentinel} aria-hidden="true" />}
           {nothingFits && state.acceptsKind !== undefined ? (
             <div className="dp-empty dp-empty-fit">
               {translate(nothingTakesKey(state.acceptsKind))}
@@ -386,8 +403,8 @@ function DataPickerResults({
   );
 }
 
-// The import rows allowed to draw their picture: the first IMPORT_PICTURE_ROWS_MAX of them, so a file with
-// hundreds of imports reads a bounded few. Rows past the limit keep the image icon.
+// The rows that draw a picture: every image import, and every sampled image in the tree. Their files are read a
+// couple at a time (assetThumbnails.ts).
 const ImportPicturePaths = createContext<ReadonlySet<string>>(new Set());
 
 // The project's files are read only when the tree has an image import to draw, and only here, once for every row.
@@ -396,17 +413,16 @@ function useImportPictures(tree: readonly PickerNode[]): { readonly site: Import
   const paths = useMemo(() => {
     const found = new Set<string>();
     for (const node of tree) {
-      if (node.importSpec !== undefined && rowMayDrawPicture(found.size)) {
+      if (node.importSpec !== undefined) {
         found.add(node.path);
       }
     }
-    // A sampled image (Astro's `{ src, … }`) anywhere in the tree draws its picture too, within the same bound.
+    // A sampled image (Astro's `{ src, … }`) anywhere in the tree draws its picture too.
     for (const node of flatten(tree)) {
-      if (node.imageAddress !== undefined && rowMayDrawPicture(found.size)) {
+      if (node.imageAddress !== undefined) {
         found.add(node.path);
       }
     }
-    assert(found.size <= IMPORT_PICTURE_ROWS_MAX, 'useImportPictures: the picture rows are bounded');
     return found;
   }, [tree]);
   const entries = useAssetEntries(paths.size > 0 ? outer.projectPath : undefined);

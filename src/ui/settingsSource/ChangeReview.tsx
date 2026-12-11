@@ -36,7 +36,6 @@ export function ChangeReview({ changes, children }: { readonly changes: readonly
               label={translate('settingsSource.review.added')}
             />
           )}
-          {change.more > 0 && <span className="source-change-more">{translate('settingsSource.review.more', { count: change.more })}</span>}
         </div>
       ))}
       {children}

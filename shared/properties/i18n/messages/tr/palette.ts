@@ -76,7 +76,6 @@ export const messages = {
     one: '{count} örnek, içindeki her şeyle birlikte kaldırılır:',
     other: '{count} örnek, içlerindeki her şeyle birlikte kaldırılır:',
   },
-  'palette.remove.more': { one: 've {count} dosya daha', other: 've {count} dosya daha' },
   'palette.remove.place': '{path}: {count}', // same
   'palette.remove.reason.content': 'Markdown içinde bir örnek',
   'palette.remove.reason.dynamicImport': 'dinamik bir içe aktarma',

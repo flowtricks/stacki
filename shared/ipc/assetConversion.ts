@@ -2,7 +2,6 @@ import { assert } from '../core/assert';
 import { count, object, pathText } from '../core/boundary';
 
 export type ImageFormat = 'webp' | 'avif';
-export const IMAGE_BATCH_MAX = 100;
 export function parseImageFormat(input: unknown): ImageFormat {
   if (input !== 'webp' && input !== 'avif') {
     throw new Error('Image format must be webp or avif.');

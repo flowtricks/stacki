@@ -8,7 +8,6 @@ import type { Digest } from '../../core/brand';
 import type { Result } from '../../core/result';
 import type { FontAdvancedView } from './fontAdvanced';
 import { FONT_FORMATS, type FontFormat } from './fontFormat';
-import { FONT_LIMITS } from './fontLimits';
 import { FONT_PROVIDER_SPECS, isAdobeProjectId, isPackageName, type FontProvider } from './fontProviderRegistry';
 import { FALLBACKS, isCssVariable, isFamilyName, type Fallback } from './fontNames';
 
@@ -54,9 +53,6 @@ export type ProviderDetail =
   | { readonly kind: 'adobe'; readonly projects: readonly string[] }
   | { readonly kind: 'npm'; readonly package: string | undefined }
   | { readonly kind: 'code' };
-
-/** The most web projects one Adobe provider call names that Stacki reads. */
-export const ADOBE_PROJECTS_MAX = 8;
 
 export type FontFamilyView =
   | {
@@ -192,7 +188,7 @@ export interface FontsState {
   readonly unfinished: readonly string[] | undefined;
 }
 
-export const FONT_REFUSALS = ['not-font', 'collection', 'too-large', 'mismatch', 'damaged', 'unreadable', 'batch-full'] as const;
+export const FONT_REFUSALS = ['not-font', 'collection', 'mismatch', 'damaged', 'unreadable'] as const;
 export type FontRefusal = (typeof FONT_REFUSALS)[number];
 
 export interface FontAxis {
@@ -381,13 +377,7 @@ export function cssVariable(input: unknown): string {
 /** A project-relative file the host listed. */
 export function projectFile(input: unknown): string {
   const value = pathText(input);
-  if (
-    value.length === 0 ||
-    value.length > 500 ||
-    value.startsWith('/') ||
-    value.includes('\\') ||
-    value.split('/').some((part) => part === '..' || part === '')
-  ) {
+  if (value.length === 0 || value.startsWith('/') || value.includes('\\') || value.split('/').some((part) => part === '..' || part === '')) {
     throw new Error('A file is a path inside the project');
   }
   return value;
@@ -429,7 +419,7 @@ export function parseFontSource(input: unknown): FontSource {
   const value = record(input);
   const kind = oneOf(['upload', 'online'])(value['kind']);
   if (kind === 'upload') {
-    const faces = bounded(FONT_LIMITS.batchFilesMax, parseUploadFace)(value['faces']);
+    const faces = list(parseUploadFace)(value['faces']);
     if (faces.length === 0) {
       throw new Error('An upload has at least one file');
     }
@@ -439,7 +429,7 @@ export function parseFontSource(input: unknown): FontSource {
   const provider = oneOf(ONLINE_PROVIDERS)(value['provider']);
   const spec = FONT_PROVIDER_SPECS[provider];
   // A provider without subsets takes none: an old caller's `['latin']` for one is dropped, never written.
-  const subsets = spec.subsets ? bounded(FONT_LIMITS.valuesMax, subset)(value['subsets']) : [];
+  const subsets = spec.subsets ? list(subset)(value['subsets']) : [];
   if (weights.length === 0) {
     throw new Error('An online font has a weight');
   }
@@ -505,12 +495,9 @@ function absolutePath(input: unknown): string {
 
 export function parseFontInspectRequest(input: unknown): FontInspectRequest {
   const value = record(input);
-  const paths = bounded(FONT_LIMITS.batchFilesMax * 4, absolutePath)(value['paths']);
+  const paths = list(absolutePath)(value['paths']);
   // Older callers send only paths: no project files.
-  const projectFiles = value['projectFiles'] === undefined ? [] : bounded(FONT_LIMITS.batchFilesMax, projectFile)(value['projectFiles']);
-  if (paths.length + projectFiles.length > FONT_LIMITS.batchFilesMax * 4) {
-    throw new Error('Too many files at once');
-  }
+  const projectFiles = value['projectFiles'] === undefined ? [] : list(projectFile)(value['projectFiles']);
   return { paths, projectFiles };
 }
 
@@ -537,7 +524,7 @@ export function parseProviderDetail(input: unknown): ProviderDetail {
     case 'code':
       return { kind };
     case 'adobe': {
-      const projects = bounded(ADOBE_PROJECTS_MAX, text)(value['projects']);
+      const projects = list(text)(value['projects']);
       if (projects.length === 0 || !projects.every(isAdobeProjectId)) {
         throw new Error('An Adobe provider names its web projects');
       }

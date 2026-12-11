@@ -32,7 +32,7 @@ export const messages = {
   'cmsFeed.step.find': 'Feed finden',
   'cmsFeed.step.idFrom': 'Seitenadressen aus',
   'cmsFeed.step.itemsMax': 'Beiträge behalten',
-  'cmsFeed.step.itemsMaxTip': 'Die neuesten Beiträge, bis zu 200.',
+  'cmsFeed.step.itemsMaxTip': 'Die neuesten Beiträge, bis zu 1000.',
   'cmsFeed.step.plainTextTip': 'Beiträge werden als reiner Text gespeichert, ihre Formatierung entfällt.',
   'cmsFeed.step.postCount': {
     one: '{count} Beitrag',

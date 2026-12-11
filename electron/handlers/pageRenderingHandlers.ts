@@ -97,5 +97,5 @@ export function desktopInstall(root: string, packageName: string): Promise<Resul
 }
 
 function appliedReply(undo: string, page: string, files: number): PageSettingsApplied {
-  return { summary: { files, links: 0, moves: [], reviews: [], reviewsMore: 0 }, undo, page };
+  return { summary: { files, links: 0, moves: [], reviews: [] }, undo, page };
 }

@@ -11,7 +11,7 @@
 // depth by the page tree's (a shape deeper than any page could hold is a broken producer).
 
 import { assert } from '../core/assert';
-import { LIMITS } from '../core/limits';
+import { LIMITS, PLATFORM_LIMITS } from '../core/limits';
 import { toArray, toRecord } from '../core/record';
 
 /** How a union says "nothing": written `false`, written `null`, or the prop left out. */
@@ -56,7 +56,7 @@ export interface ShapeField {
 /** A union holds at least two shapes, or one shape and its "off". */
 export const VALUE_SHAPE_LIMITS = {
   depthMax: LIMITS.treeDepthMax,
-  branchesMax: 32,
+  branchesMax: PLATFORM_LIMITS.arrayLengthMax,
   fieldsMax: LIMITS.propSchemaFieldsMax,
   optionsMax: LIMITS.propOptionsMax,
   nameCharsMax: LIMITS.attrCharsMax,

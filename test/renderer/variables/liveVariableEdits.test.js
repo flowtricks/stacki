@@ -40,16 +40,19 @@ test('live variable messages accept declarations and refuse anything that could 
     { type: 'avb:live-variable', op: 'set', variable: { ...ROOT, value: '40 } body { display: none' } },
     { type: 'avb:live-variable', op: 'set', variable: { ...ROOT, value: '40 !important' } },
     { type: 'avb:live-variable', op: 'set', variable: { ...ROOT, value: '' } },
-    { type: 'avb:live-variable', op: 'set', variable: { ...ROOT, value: 'x'.repeat(2_001) } },
     { type: 'avb:live-variable', op: 'set', variable: { ...ROOT, name: 'color' } },
     { type: 'avb:live-variable', op: 'set', variable: { ...ROOT, selector: ':root{' } },
-    { type: 'avb:live-variable', op: 'set', variable: { ...ROOT, context: Array(9).fill('@media (min-width: 1px)') } },
     { type: 'avb:live-variable', op: 'set', variable: { ...ROOT, context: 'not a list' } },
     { type: 'avb:live-variable', op: 'drop', variable: ROOT, until: '1}' },
   ];
   for (const input of bad) {
     assert.equal(contract.parseLiveVariableMessage(input), undefined, JSON.stringify(input));
   }
+});
+
+test('a live variable message carries a declaration of any size', () => {
+  const variable = { ...ROOT, name: `--${'n'.repeat(500)}`, value: 'x '.repeat(5_000).trim(), context: Array(40).fill('@media (min-width: 1px)') };
+  assert.deepEqual(contract.parseLiveVariableMessage({ type: 'avb:live-variable', op: 'set', variable })?.variable, variable);
 });
 
 test('the override sheet wraps each declaration in its own context', () => {

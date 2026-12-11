@@ -153,7 +153,7 @@ export const messages = {
   'settings.breakpoints.error.desktopFlips': '{name} ({limit}) läge dann auf der anderen Seite von Desktop.',
   'settings.breakpoints.error.file':
     'Die Breakpoint-Datei ist nicht nutzbar, daher werden die Standardwerte angezeigt und die Datei bleibt unverändert. {message}',
-  'settings.breakpoints.error.name': 'Ein Name hat 1 bis {maximum} Zeichen, und jeder ist anders.',
+  'settings.breakpoints.error.name': 'Ein Name darf nicht leer sein, und jeder ist anders.',
   'settings.breakpoints.error.order': '{row} muss kleiner sein als {above} ({limit}).',
   'settings.breakpoints.error.orderBelow': '{row} muss größer sein als {below} ({limit}).',
   'settings.breakpoints.error.pxWhole': 'px-Breiten sind ganze Zahlen. Verwende rem für Dezimalstellen, etwa 62.5rem.',
@@ -165,7 +165,6 @@ export const messages = {
   'settings.breakpoints.explain':
     'Eine Zahl, die breiter als Desktop ist, ist eine Abfrage width >= Wert; eine schmalere ist width < Wert. Die Vorschau springt zur Breite, ab der es beginnt: 64rem sind 1023px, 100rem sind 1600px (1rem sind 16px). Gib rem oder px ein, eine bloße Zahl gilt als px, und die Zahlen müssen in der Liste abnehmen. Desktop ist nur die Rahmenbreite in der Nebeneinander-Ansicht.',
   'settings.breakpoints.frame': '{width}px Rahmen',
-  'settings.breakpoints.full': 'Du kannst bis zu {count} Breakpoints haben.',
   'settings.breakpoints.intro': 'Gespeichert in .stacki/breakpoints.json, daher teilen Stacki Desktop und Studio ihn.',
   'settings.breakpoints.laptop': 'Laptop', // same
   'settings.breakpoints.nameLabel': 'Name von {device}',

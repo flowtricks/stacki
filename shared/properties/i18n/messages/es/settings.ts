@@ -151,7 +151,7 @@ export const messages = {
   'settings.breakpoints.error.desktopFlips': '{name} ({limit}) quedaría al otro lado de Escritorio.',
   'settings.breakpoints.error.file':
     'No se pudo usar el archivo de puntos de corte, así que se muestran los valores predeterminados y el archivo queda intacto. {message}',
-  'settings.breakpoints.error.name': 'Un nombre tiene de 1 a {maximum} caracteres, y cada uno es distinto.',
+  'settings.breakpoints.error.name': 'Un nombre no puede estar vacío, y cada uno es distinto.',
   'settings.breakpoints.error.order': '{row} debe ser menor que {above} ({limit}).',
   'settings.breakpoints.error.orderBelow': '{row} debe ser mayor que {below} ({limit}).',
   'settings.breakpoints.error.pxWhole': 'Los anchos en px son números enteros. Usa rem para decimales, como 62.5rem.',
@@ -163,7 +163,6 @@ export const messages = {
   'settings.breakpoints.explain':
     'Un número más ancho que Escritorio es una consulta width >= valor; uno más estrecho es width < valor. La vista previa salta al ancho donde empieza: 64rem son 1023px, 100rem son 1600px (1rem son 16px). Escribe rem o px, un número solo es px, y los números deben bajar por la lista. Escritorio es solo el ancho del marco en la vista en paralelo.',
   'settings.breakpoints.frame': 'marco de {width}px',
-  'settings.breakpoints.full': 'Puedes tener hasta {count} puntos de corte.',
   'settings.breakpoints.intro': 'Se guarda en .stacki/breakpoints.json, así que Stacki Desktop y Studio lo comparten.',
   'settings.breakpoints.laptop': 'Portátil',
   'settings.breakpoints.nameLabel': 'Nombre de {device}',

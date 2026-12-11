@@ -41,11 +41,6 @@ export const messages = {
   'selectors.folder.root': 'Projectroot',
   'selectors.keepList.readError': '.stacki/styles.json kon niet worden gelezen: {error}',
   'selectors.lock.changeSheet': 'Vergrendeling van stylesheet wijzigen',
-  'selectors.lock.tooMany': {
-    one: 'Als je {selector} ontgrendelt, wordt 1 andere stijl in {where} één voor één vergrendeld, boven de limiet van {limit} namen van .stacki/styles.json. Ontgrendel in plaats daarvan {where}.',
-    other:
-      'Als je {selector} ontgrendelt, worden {count} andere stijlen in {where} één voor één vergrendeld, boven de limiet van {limit} namen van .stacki/styles.json. Ontgrendel in plaats daarvan {where}.',
-  },
   'selectors.lock.unlockStyle': 'Stijl ontgrendelen',
   'selectors.more': 'Meer tonen',
   'selectors.notes': { one: '1 bestand niet gecontroleerd', other: '{count} bestanden niet gecontroleerd' },
@@ -63,8 +58,6 @@ export const messages = {
   'selectors.problem.styleNoClosing': 'Een {tag}-blok heeft geen sluittag waar de parser het plaatste',
   'selectors.problem.styleNoPosition': 'Een {tag}-blok heeft geen bronpositie',
   'selectors.problem.tagOpen': 'Een tag wordt nooit gesloten met >',
-  'selectors.problem.tooManySelectors': 'Het project heeft te veel selectors',
-  'selectors.problem.tooManyToCheck': 'Te veel selectors om te controleren',
   'selectors.reason.computedClasses': '{to} berekent klassen uit gegevens die {from} van buiten het project laadt',
   'selectors.reason.injectedHtml': '{to} voegt HTML in die {from} van buiten het project kan aanleveren',
   'selectors.reason.packageFile': 'Een geïnstalleerd pakketbestand kon niet worden gelezen: {detail}',

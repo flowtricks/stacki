@@ -28,9 +28,6 @@ import { editCollectionSchema, readCollectionSchema } from './astroSchemaEdit';
 import { configPathOf } from './contentConfig';
 import { listEntries, writeEntry, type ContentCollection, type Entry } from './contentEntries';
 
-const SOURCE_FILES_MAX = 5000;
-const SOURCE_FILE_BYTES_MAX = 2 * 1024 * 1024;
-const SOURCE_DEPTH_MAX = 24;
 const CODE_FILE = /\.(astro|[cm]?[jt]sx?)$/i;
 
 /** A collection's settings as the config states them. */
@@ -165,7 +162,6 @@ function migrateEntries(projectPath: string, collection: ContentCollection, key:
     );
     writeEntry(projectPath, { file, locator: [] }, edits);
   }
-  assert(byFile.size <= SOURCE_FILES_MAX * 10, 'A migration writes bounded files');
 }
 
 // A glob collection's files, moved to its renamed folder; the old ones go to the Trash.
@@ -184,16 +180,13 @@ async function moveFolder(projectPath: string, host: AstroRemoteHost, move: { re
   fs.mkdirSync(to, { recursive: true });
 }
 
-// Every code file under src, bounded; the config itself is edited on its own.
+// Every code file under src; the config itself is edited on its own.
 function rewriteSources(projectPath: string, configRel: string, rewrite: (source: string) => string): number {
   let changed = 0;
   const root = cmsSourcePath(projectPath, 'src');
   for (const rel of filesUnder(root).filter((file) => CODE_FILE.test(file))) {
     const abs = path.join(root, rel);
     if (path.relative(projectPath, abs).split(path.sep).join('/') === configRel) {
-      continue;
-    }
-    if (fs.statSync(abs).size > SOURCE_FILE_BYTES_MAX) {
       continue;
     }
     const before = fs.readFileSync(abs, 'utf8');
@@ -270,27 +263,26 @@ function escape(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-// Files below `root`, as relative paths, without dot folders or node_modules; bounded.
+// Every file below `root`, as relative paths, without dot folders or node_modules. A link is not
+// a directory here, so each real folder is read once.
 function filesUnder(root: string): string[] {
   const out: string[] = [];
-  const pending: { readonly directory: string; readonly depth: number }[] = [{ directory: root, depth: 0 }];
-  while (pending.length > 0 && out.length < SOURCE_FILES_MAX) {
-    const next = pending.pop();
-    if (next === undefined || next.depth > SOURCE_DEPTH_MAX || !fs.existsSync(next.directory)) {
+  const pending: string[] = [root];
+  for (let directory = pending.pop(); directory !== undefined; directory = pending.pop()) {
+    if (!fs.existsSync(directory)) {
       continue;
     }
-    for (const entry of fs.readdirSync(next.directory, { withFileTypes: true })) {
+    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
       if (entry.name.startsWith('.') || entry.name === 'node_modules') {
         continue;
       }
-      const full = path.join(next.directory, entry.name);
+      const full = path.join(directory, entry.name);
       if (entry.isDirectory()) {
-        pending.push({ directory: full, depth: next.depth + 1 });
-      } else if (out.length < SOURCE_FILES_MAX) {
+        pending.push(full);
+      } else {
         out.push(path.relative(root, full));
       }
     }
   }
-  assert(out.length <= SOURCE_FILES_MAX, 'A scan reads bounded files');
   return out;
 }

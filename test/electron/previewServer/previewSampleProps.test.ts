@@ -120,6 +120,27 @@ test('an imported interface is resolved through tsconfig paths and sampled', () 
   assert.deepEqual(Reflect.get(quote, 'link'), { label: 'Q', href: '#' });
 });
 
+// Rule 11: types spread over any number of files, aliases and import steps are all followed.
+test('a type past 100 aliases, 200 files and 200 import steps is still read', () => {
+  const root = path.resolve('/project');
+  const paths = Object.fromEntries(Array.from({ length: 100 }, (_, at) => [`@a${at}/*`, ['./src/types/*']]));
+  const files = new Map<string, string>([[path.join(root, 'tsconfig.json'), JSON.stringify({ compilerOptions: { paths } })]]);
+  for (let at = 0; at < 200; at += 1) {
+    const next = at < 199 ? `export * from './t${at + 1}';\n` : 'export interface Deepest { author: string }\n';
+    files.set(path.join(root, `src/types/t${at}.ts`), next);
+  }
+  const io = { read: (file: string) => files.get(file) };
+  const source = `---\nimport type { Deepest } from '@a99/t0';\ninterface Props { quote: Deepest }\n---\n<p />`;
+  assert.match(previewTypePrelude(path.join(root, 'src/components/Q.astro'), source, readPathAliases(root, io), io), /interface Deepest/);
+});
+
+test('a group of many fields samples every one', () => {
+  const fields = Array.from({ length: 80 }, (_, at) => `f${at}: string`).join('; ');
+  const group = sampleInputs(readPropModel(component(`  card: { ${fields} };`)), 'Demo', 'required').props['card'];
+  assert.ok(typeof group === 'object' && group !== null);
+  assert.equal(Object.keys(group).length, 80);
+});
+
 test('a missing file, a package and bad tsconfig are skipped, not thrown', () => {
   const io = { read: () => undefined };
   assert.equal(readPathAliases('/p', io), undefined);

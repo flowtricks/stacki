@@ -36,7 +36,7 @@ const toastTold = (act, pattern) =>
     until: (text) => pattern.test(text),
   });
 
-const { COMMIT_TYPES, COMMIT_SCOPE_LENGTH_MAX, buildCommitSubject, parseCommitScope, stripCommitTypePrefix } = loadRenderer('src/features/git/commitType.ts');
+const { COMMIT_TYPES, buildCommitSubject, parseCommitScope, stripCommitTypePrefix } = loadRenderer('src/features/git/commitType.ts');
 const { COMMIT_TYPE_PROJECTS_MAX, parseStoredCommitTypes, withCommitType, commitTypeProjectKey } = loadRenderer('src/features/git/commitTypePreference.ts');
 const { codeTokenLines } = loadRenderer('src/ui/codeHighlight.ts');
 
@@ -80,8 +80,7 @@ test('the scope is validated where it is typed', () => {
   assert.deepEqual(parseCommitScope(''), { ok: true, value: undefined });
   assert.deepEqual(parseCommitScope('  '), { ok: true, value: undefined });
   assert.deepEqual(parseCommitScope(' nav '), { ok: true, value: 'nav' });
-  assert.deepEqual(parseCommitScope('a'.repeat(COMMIT_SCOPE_LENGTH_MAX)), { ok: true, value: 'a'.repeat(COMMIT_SCOPE_LENGTH_MAX) });
-  assert.match(parseCommitScope('a'.repeat(COMMIT_SCOPE_LENGTH_MAX + 1)).error, /at most 32/);
+  assert.deepEqual(parseCommitScope('a'.repeat(500)), { ok: true, value: 'a'.repeat(500) });
   for (const bad of ['two words', 'a(b', 'a)b', 'a:b', 'tab\there']) {
     const parsed = parseCommitScope(bad);
     assert.equal(parsed.ok, false, bad);

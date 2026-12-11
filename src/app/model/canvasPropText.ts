@@ -6,6 +6,7 @@
 // HTML content is edited as the Content field edits inline content: one text
 // run at a time, with the canvas format bar, and saved back as HTML.
 
+import { PLATFORM_LIMITS } from '../../../shared/core/limits';
 import type { CanvasBoundText, CanvasTextEdit } from '../../features/preview/canvasTextSource';
 import type { CanvasTextDocument } from '../../features/preview/useCanvasText';
 import { CANVAS_TEXT_LIMIT } from '../../../shared/properties/canvasText';
@@ -62,12 +63,9 @@ export interface PropTextContext extends PropSiteContext {
   readonly boundCollection?: ((loops: readonly LoopHead[], expression: string) => Promise<BoundCollectionProps | undefined>) | undefined;
 }
 
-// Instances considered per page, and edits kept from them. A real page nests its components deeply
-// (the Lumos example page has hundreds before its first Card), and instances are read in tree order,
-// so a small instance bound hid every component below the first few levels: the cap is on the edits
-// the catalog can hold (CANVAS_TARGET_LIMIT), not on how many instances come first.
-const INSTANCES_MAX = 4_000;
-const EDITS_MAX = 1_000;
+// Every instance of the page is read and every text it shows is offered, however many (AGENTS.md rule 11).
+const INSTANCES_MAX = PLATFORM_LIMITS.arrayLengthMax;
+const EDITS_MAX = PLATFORM_LIMITS.arrayLengthMax;
 
 export async function canvasPropEdits(document: CanvasTextDocument, context: PropTextContext): Promise<CanvasTextEdit[]> {
   const sites = propSiteReader(context);

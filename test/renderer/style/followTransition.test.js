@@ -142,5 +142,5 @@ test('rowPlacement asserts its bounds', () => {
   const rule = () => '';
   assert.throws(() => rowPlacement(BASE, [BASE], BREAKPOINT_DEFAULTS, 0, rule), /rowPlacement: a root font size is positive/);
   const many = Array.from({ length: 513 }, (_, index) => row(`@media (width >= ${index + 1}px)`));
-  assert.throws(() => rowPlacement(BASE, many, BREAKPOINT_DEFAULTS, ROOT_FONT_SIZE_PX, rule), /rowPlacement: the row list is within its bound/);
+  assert.doesNotThrow(() => rowPlacement(BASE, many, BREAKPOINT_DEFAULTS, ROOT_FONT_SIZE_PX, rule), 'a row list has no most');
 });

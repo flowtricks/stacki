@@ -7,15 +7,15 @@
 // Nothing here runs project code. A spelling it does not recognise is answered as blocked, never guessed.
 
 import { assert } from '../../../shared/core/assert';
-import { LIMITS } from '../../../shared/core/limits';
+import { LIMITS, PLATFORM_LIMITS } from '../../../shared/core/limits';
 import { readPropsDestructure } from '../../editor/loopProps';
 
 /** Aliases followed from one name to another (`const alt = altProp ?? ""`), so a cycle cannot loop. */
 export const ALIAS_DEPTH_MAX = 6;
 /** Statements and object members read from one component's frontmatter or one literal. */
-export const STATEMENTS_MAX = 400;
-export const MEMBERS_MAX = 200;
-const SCAN_CHARS_MAX = 200_000;
+export const STATEMENTS_MAX = PLATFORM_LIMITS.arrayLengthMax;
+export const MEMBERS_MAX = PLATFORM_LIMITS.arrayLengthMax;
+const SCAN_CHARS_MAX = PLATFORM_LIMITS.stringUnitsMax;
 
 /** What a value comes from. `member` is a field of an object prop (`image.alt` is prop `image`, member `alt`). */
 export type ValueSource =

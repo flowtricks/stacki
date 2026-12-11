@@ -128,10 +128,9 @@ test('what is not followed keeps the full editor', () => {
   assert.deepEqual(inlineHtmlPropsOf('<h1>static</h1>'), [], 'no props at all');
 });
 
-test('bounds: at most as many as the props set as HTML', () => {
+test('no bound: every prop set as HTML is found, however many', () => {
   const names = Array.from({ length: 12 }, (_, index) => `p${String(index)}`);
   const source = component(names.join(', '), names.map((name) => `<h2 set:html={${name}} />`).join('\n'));
   const inline = inlineHtmlPropsOf(source);
-  assert.equal(inline.length, 8);
-  assert.deepEqual(inline, names.slice(0, 8));
+  assert.deepEqual(inline, names);
 });

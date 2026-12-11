@@ -80,7 +80,6 @@ export const messages = {
   'git.busy.switching': 'Geçiliyor…',
   'git.busy.working': 'Çalışıyor…',
   'git.changes.discard': '{name} dosyasındaki değişiklikleri at',
-  'git.changes.more': { one: '{count} dosya daha gösterilmiyor', other: '{count} dosya daha gösterilmiyor' },
   'git.changes.title': 'Değişiklikler',
   'git.chip.committed': 'Değişiklikler commit edildi',
   'git.chip.committedSwitched': '{from} dalına commit edildi, şimdi {branch} dalındasınız',
@@ -183,8 +182,6 @@ export const messages = {
   'git.error.restoreMissing': 'O sürümde bu dosya yok — sonradan eklendi.',
   'git.error.restoreUnsaved': 'Burada kaydedilmemiş değişiklikler var. Önce kaydedin — geri dönmek onların üzerine yazar.',
   'git.error.signingFailed': 'Git işlemi imzalayamadı. İmzalama anahtarınızı denetleyin veya “git config commit.gpgsign false” ile imzalamayı kapatın.',
-  'git.error.statusTooLarge':
-    '{count} dosyadan fazlası değişti. Oluşturulan klasörleri (node_modules gibi) .gitignore’a ekleyin, ardından listeyi yeniden açın.',
   'git.error.switchFailed': '"{branch}" dalına geçilemedi.',
   'git.error.timedOut': 'Git çok uzun sürdü ve durduruldu. Yeniden deneyin; sürekli olursa yavaş bir ağı veya yavaş bir commit hook’unu denetleyin.',
   'git.error.unparkDirty': 'Bu dalda yerel değişiklikler olduğu için "{branch}" üzerindeki çalışmanız hâlâ kenarda.',
@@ -296,7 +293,6 @@ export const messages = {
   'git.switch.commitFirstTitle': '{from} dalına commit et, sonra geç',
   'git.switch.leave': '{from} dalında bırak',
   'git.switch.leaveTitle': '{from} dalında kenara al ve döndüğünüzde geri al',
-  'git.switch.more': '+{count} tane daha',
   'git.switch.title': 'Bu değişiklikler sizinle gelemez',
   'git.sync.conflict': 'GitHub ve taslak aynı içeriği değiştirdi. Bu dosyalar için hangi sürümün korunacağını seçin.',
   'git.sync.keepDraft': 'Taslak sürümlerini koru',
@@ -321,6 +317,5 @@ export const messages = {
   'git.type.scopeInvalid': 'Kapsamda boşluk, parantez veya iki nokta üst üste olmaz.',
   'git.type.scopeLabel': 'Commit kapsamı',
   'git.type.scopePlaceholder': 'Kapsam, ör. nav',
-  'git.type.scopeTooLong': 'Kapsam en fazla {max} karakter olabilir.',
   'git.type.search': 'Türlerde ara',
 } as const satisfies CatalogOf<MessageKey>;

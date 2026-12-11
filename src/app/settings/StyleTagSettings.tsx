@@ -53,9 +53,6 @@ const SAVE_DELAY_MS = 600;
 /** The menu gets a search box once it lists more options than this; a short list stays clean. */
 export const SEARCH_OPTIONS_MIN = 6;
 
-/** Rows the menu draws at once; the search narrows a longer list before it is counted. */
-const LIST_ROWS_MAX = 500;
-
 export const CREATE_TAG_CHOICE = '__create-style-tag__';
 
 /**
@@ -231,7 +228,6 @@ function ScopeSection(props: {
             options={options}
             disabled={!editable}
             searchable={options.length > SEARCH_OPTIONS_MIN}
-            rowsMax={LIST_ROWS_MAX}
             loading={stylesheets === undefined}
             menuWidthMin={320}
             onChange={(choice) => onChange((previous) => (choice === CREATE_TAG_CHOICE ? withTag(previous) : withFile(previous, choice)))}

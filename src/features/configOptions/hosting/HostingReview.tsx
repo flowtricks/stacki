@@ -15,6 +15,7 @@ import { Skeleton, SkeletonRows } from '../../../ui/Skeleton';
 import { Switch } from '../../../ui/Switch';
 import TipAnchor from '../../../ui/TipAnchor';
 import type { HostingReview } from './useHostingChange';
+import { useGrowingSlice } from '../../../ui/growingSlice';
 
 export function HostingReviewDialog({
   review,
@@ -125,18 +126,18 @@ function Impact({ plan }: { readonly plan: HostingPlan }) {
 }
 
 function PagesLine({ kind, pages, title }: { readonly kind: string; readonly pages: PageList; readonly title: string }): ReactNode {
-  const translate = useTranslate();
+  const slice = useGrowingSlice(kind, pages.names.length, 100);
   if (pages.names.length === 0) {
     return undefined;
   }
   return (
     <div className="source-impact" data-impact={kind}>
       <span className="source-impact-title">{title}</span>
-      <div className="source-impact-row">
-        {pages.names.map((name) => (
+      <div className="source-impact-row source-impact-list" ref={slice.rootRef}>
+        {pages.names.slice(0, slice.shown).map((name) => (
           <CodeInline key={name} text={name} />
         ))}
-        {pages.more > 0 && <span className="seo-muted">{translate('site.impact.more', { count: pages.more })}</span>}
+        {slice.more && <span ref={slice.sentinelRef} aria-hidden="true" />}
       </div>
     </div>
   );

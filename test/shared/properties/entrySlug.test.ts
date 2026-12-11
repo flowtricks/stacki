@@ -1,7 +1,7 @@
 // Goal: an Astro entry's slug follows one rule on both sides of the wire — typed text is
 // normalised to lower case letters, digits and single hyphens; an empty, over-long or taken
 // slug is refused, each with its own message; a rename's slug is checked again at the IPC
-// boundary; and a document's Slug field is parsed within its bounds.
+// boundary; and a document's Slug field is parsed.
 // Method: checkEntrySlug is fed valid slugs, text with invalid characters, duplicates, empty
 // and over-long text; the boundary parsers get one known-good value, then each known-bad one.
 import assert from 'node:assert/strict';
@@ -60,7 +60,7 @@ test('a slug past the bound is refused; a name is cut to it at a word', () => {
   assert.equal(long.kind, 'tooLong');
   assert.equal(slugProblem(long), `At most ${max} characters`);
   const cut = slugify(`${'word '.repeat(30)}`);
-  assert.ok(cut.length <= max);
+  assert.ok(cut.length <= ENTRY_SLUG_LIMITS.generatedCharsMax);
   assert.ok(cut.endsWith('word'), 'cut at a whole word');
 });
 
@@ -77,16 +77,17 @@ test('a rename’s slug is checked again at the boundary', () => {
   }
 });
 
-test('a document’s Slug field parses within its bounds', () => {
+test('a document’s Slug field parses, with any number of taken slugs', () => {
   const good = { folder: 'blog/', value: 'first', taken: ['second'], rename: { kind: 'editable' } };
   assert.deepEqual(parseEntrySlug(good), good);
+  const crowded = { ...good, taken: Array.from({ length: 20_000 }, (_, index) => `s${index}`) };
+  assert.equal(parseEntrySlug(crowded).taken.length, 20_000);
   const locked = { ...good, rename: { kind: 'locked', reason: 'Built by code.' } };
   assert.deepEqual(parseEntrySlug(locked), locked);
   const bad = [
     { ...good, folder: 'blog' },
     { ...good, value: 'a/b' },
     { ...good, taken: 'second' },
-    { ...good, taken: Array.from({ length: ENTRY_SLUG_LIMITS.takenMax + 1 }, (_, index) => `s${index}`) },
     { ...good, rename: { kind: 'locked', reason: '' } },
     { ...good, rename: { kind: 'maybe' } },
   ];

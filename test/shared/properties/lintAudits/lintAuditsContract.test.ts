@@ -242,14 +242,14 @@ test('status, findings, runs, plans and applied writes read back; each corrupt f
     operation: { kind: 'add-recommended', tool: 'eslint', ids: ['image-alt-text'], severities: { 'image-alt-text': 'warning' } },
     revision: DIGEST,
     digest: DIGEST,
-    changes: [{ file: 'eslint.stacki.json', line: 1, removed: [], added: ['{'], more: 0, created: true }],
+    changes: [{ file: 'eslint.stacki.json', line: 1, removed: [], added: ['{'], created: true }],
     skipped: [{ ruleId: 'no-console', reason: 'already-set', severity: 'warning' }],
     wiring: {
       file: 'eslint.config.mjs',
       managedFile: 'eslint.stacki.mjs',
       snippet: "import stackiAudits from './eslint.stacki.mjs';",
       mode: 'apply',
-      change: { file: 'eslint.config.mjs', line: 1, removed: [], added: ['x'], more: 0, created: false },
+      change: { file: 'eslint.config.mjs', line: 1, removed: [], added: ['x'], created: false },
     },
   };
   assert.deepEqual(parseLintPlan(planReply), planReply);
@@ -310,7 +310,6 @@ test('the build step: every state reads back; unknown states, reasons, managers 
         line: 6,
         removed: ['    "build": "npm run lint && astro build"'],
         added: ['    "build": "astro build"'],
-        more: 0,
         created: false,
       },
     ],

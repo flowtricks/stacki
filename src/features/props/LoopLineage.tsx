@@ -7,11 +7,10 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { readSymbol } from '../../ipc/bridge';
-import { TRACE_HOPS_MAX, traceFunction, type TraceStep } from '../../editor/loopTrace';
+import { traceFunction, type TraceStep } from '../../editor/loopTrace';
 import type { LoopValueOrigin } from '../../editor/loopQueryRead';
 import { ContentCollectionIcon } from '../../ui/ElementIcons';
 import { BracesIcon, CodeIcon, LayersIcon, SanityIcon } from '../../ui/Icons';
-import { assert } from '../../../shared/core/assert';
 import type { CatalogField, LoopCatalog } from './loopCatalog';
 import { titled } from './loopCatalog';
 import { conditionSummary, sortSummary, sourceKey } from './loopSettingsModel';
@@ -61,24 +60,29 @@ export function useLoopTrace(
 }
 
 // One file per hop: read the function, see where its data comes from, and
-// follow the import it hands on to, up to the hop limit.
+// follow the import it hands on to, as far as it goes; a function met twice ends it.
 async function traceAcross(projectPath: string, start: { readonly fromFile: string; readonly name: string; readonly spec: string }): Promise<LoopTrace> {
   const steps: TraceStep[] = [];
   const reshaped: string[] = [];
   let hop: { readonly fromFile: string; readonly name: string; readonly spec: string } | undefined = start;
-  for (let count = 0; hop !== undefined && count < TRACE_HOPS_MAX; count++) {
+  const seen = new Set<string>();
+  while (hop !== undefined) {
     const current: { readonly fromFile: string; readonly name: string; readonly spec: string } = hop;
     const result = await readSymbol(projectPath, current.fromFile, current.spec, current.name).catch(() => undefined);
     if (!result?.ok) {
       steps.push({ kind: 'function', name: current.name, file: current.spec });
       break;
     }
+    const visit = `${result.rel}#${current.name}`;
+    if (seen.has(visit)) {
+      break;
+    }
+    seen.add(visit);
     const read = traceFunction(result.text, result.rel, current.name);
     steps.push(...read.steps);
     reshaped.push(...read.reshaped);
     hop = read.next === undefined ? undefined : { fromFile: `${projectPath}/${result.rel}`, name: read.next.name, spec: read.next.spec };
   }
-  assert(steps.length <= TRACE_HOPS_MAX * 8, 'A trace is bounded by its hops');
   return { steps, reshaped: [...new Set(reshaped)] };
 }
 

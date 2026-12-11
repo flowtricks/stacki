@@ -1,53 +1,59 @@
-// The bounds of the robots.txt and sitemap editors, beside the parsers that enforce them (AGENTS.md §10).
+// The bounds of the robots.txt and sitemap editors, beside the parsers that enforce them (AGENTS.md §10). A person's
+// files, pages and rules are never cut to a count or a size (AGENTS.md rule 11): those bounds are the platform's, and
+// every loop over them is bounded by the input itself. What stays smaller is not their content: time limits, undo
+// steps, a drawing batch, and the longest address a browser can follow.
+import { PLATFORM_LIMITS } from '../../core/limits';
+
 export const SEO_LIMITS = {
   /** A robots.txt, sitemap, settings file, endpoint or astro.config the editors read, in characters. */
-  fileCharsMax: 1_000_000,
-  /** Lines of one robots.txt. Google reads the first 500 KiB, far fewer lines than this. */
-  robotsLinesMax: 5_000,
-  /** One path rule, one URL, one crawler name. */
-  pathCharsMax: 2_000,
-  urlCharsMax: 2_000,
-  agentCharsMax: 120,
-  /** Path rules one change adds: the pages picked at once in the editor, with room to spare. */
-  rulesPerEditMax: 500,
-  /** Crawlers one change names: every listed crawler at once, with room to grow. */
-  agentsPerEditMax: 64,
-  /** URL entries of one static sitemap file that are read and edited (the sitemap protocol allows 50,000). */
-  sitemapEntriesMax: 50_000,
-  /** Entries a reply lists; the count beyond them is still stated. */
-  entriesShownMax: 5_000,
+  fileCharsMax: PLATFORM_LIMITS.stringUnitsMax,
+  /** Lines of one robots.txt. */
+  robotsLinesMax: PLATFORM_LIMITS.arrayLengthMax,
+  /** One path rule or one URL: 2 MiB, the longest URL Chromium opens. */
+  pathCharsMax: 2 * 1024 * 1024,
+  urlCharsMax: 2 * 1024 * 1024,
+  /** One crawler name. */
+  agentCharsMax: PLATFORM_LIMITS.stringUnitsMax,
+  /** Path rules one change adds. */
+  rulesPerEditMax: PLATFORM_LIMITS.arrayLengthMax,
+  /** Crawlers one change names. */
+  agentsPerEditMax: PLATFORM_LIMITS.arrayLengthMax,
+  /** URL entries of one static sitemap file that are read and edited. */
+  sitemapEntriesMax: PLATFORM_LIMITS.arrayLengthMax,
+  /** Entries a reply lists. */
+  entriesShownMax: PLATFORM_LIMITS.arrayLengthMax,
   /** Pages of the project listed for picking and preview. */
-  pagesMax: 5_000,
+  pagesMax: PLATFORM_LIMITS.arrayLengthMax,
   /** Files walked under src/pages and public. */
-  filesWalkedMax: 50_000,
-  folderDepthMax: 16,
+  filesWalkedMax: PLATFORM_LIMITS.arrayLengthMax,
+  folderDepthMax: PLATFORM_LIMITS.arrayLengthMax,
   /** Sources found for one of the two files. */
-  sourcesMax: 40,
+  sourcesMax: PLATFORM_LIMITS.arrayLengthMax,
   /** Rules and extra addresses in the sitemap settings file. */
-  rulesMax: 2_000,
+  rulesMax: PLATFORM_LIMITS.arrayLengthMax,
   /** How deeply a value in astro.config is followed. */
   configDepthMax: 8,
   /** Undo steps the host keeps, oldest forgotten first. */
   undoEntriesMax: 64,
   /** Files of one generated result: a sitemap index and the sitemaps it names that are read. */
-  generatedFilesMax: 24,
+  generatedFilesMax: PLATFORM_LIMITS.arrayLengthMax,
   /** Characters of one generated result, every file together. */
-  generatedCharsMax: 4_000_000,
+  generatedCharsMax: PLATFORM_LIMITS.stringUnitsMax,
   /** How long the project's preview has to answer one request for a generated file. */
   previewAnswerMsMax: 8_000,
   /** Redirects followed on the project's own preview, which never leave it. */
   previewRedirectsMax: 3,
   /** Page files that make many pages, listed with what they make. */
-  routesMax: 64,
+  routesMax: PLATFORM_LIMITS.arrayLengthMax,
   /** Paths one such file is listed with. */
-  routePathsMax: 5_000,
+  routePathsMax: PLATFORM_LIMITS.arrayLengthMax,
   /** How long a build into a temporary folder may run before it is stopped. */
   buildMsMax: 300_000,
   /** Files and bytes of the project copied for that build (node_modules is linked, not copied). */
-  buildCopyFilesMax: 40_000,
-  buildCopyBytesMax: 1_000_000_000,
+  buildCopyFilesMax: PLATFORM_LIMITS.arrayLengthMax,
+  buildCopyBytesMax: PLATFORM_LIMITS.safeIntegerMax,
   /** Entries of a content collection counted to say how many pages a route makes. */
-  collectionEntriesMax: 5_000,
-  /** Lines of one generated file the "View file" view draws; the rest is one "Open file" away. */
+  collectionEntriesMax: PLATFORM_LIMITS.arrayLengthMax,
+  /** Lines of one generated file the "View file" view draws at a time; more come as it is scrolled. */
   fileViewLinesMax: 2_000,
 } as const satisfies Record<string, number>;

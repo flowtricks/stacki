@@ -35,9 +35,10 @@ test('two frames keep the line up until both are ready', () => {
   store.pageLoadEnd('never-started');
 });
 
-test('the tracked frames are bounded and an empty id is a programmer error', () => {
+test('any number of frames is tracked and an empty id is a programmer error', () => {
   const store = freshStore();
-  for (let index = 0; index < store.PAGE_LOAD_FRAMES_MAX + 5; index += 1) {
+  // One frame per breakpoint a project has, however many that is.
+  for (let index = 0; index < 100; index += 1) {
     store.pageLoadStart(`frame-${index}`);
   }
   assert.throws(() => store.pageLoadStart(''), /a frame id is never empty/);

@@ -11,6 +11,7 @@ import { caretOffset, highlightCss, setCaretOffset, stepNumberAt, stepSize } fro
 import { isHTMLElementInDocument } from './model/dom';
 import { commitTokenFieldInPlace } from './model/commitStyleInPlace';
 import { assert } from '../../../shared/core/assert';
+import { LIMITS } from '../../../shared/core/limits';
 import { caretPlacementAt, placeCaret } from './tokenFieldCaret';
 import { EMPTY_FIELD_HISTORY, type FieldHistory, type FieldSnapshot, recordEdit, redoStep, undoStep } from './tokenFieldHistory';
 import { chipSource, type PastedLineBreaks, pastedSegments, pastedText, selectedSource, selectionRangeIn } from './tokenFieldClipboard';
@@ -151,15 +152,10 @@ export function spaceRun(html: string): string {
 // dropping them here would shift every offset after the chip.
 export const CHIP_MARK = '\u0000';
 
-// How deep the field's markup is read. contentEditable nests typed text a level or
-// two inside the spans it inserts; pasted markup can nest further, and anything
-// nested past this bound is left unread rather than recursed into without end.
-export const TOKEN_FIELD_LIMITS = { nestingDepthMax: 64, chipsMax: 256 } as const;
-
 export function fieldText(root: HTMLElement): string {
   let out = '';
   const walk = (node: Node, depth: number) => {
-    if (depth > TOKEN_FIELD_LIMITS.nestingDepthMax) {
+    if (depth > LIMITS.treeDepthMax) {
       return;
     }
     node.childNodes.forEach((child) => {
@@ -224,7 +220,7 @@ export function serializeTokens(root: HTMLElement, bare: string, varForm: string
   // inserts, so a flat childNodes pass could miss the chip (and capture its visible
   // label instead of the binding). A chip is atomic — record it, never descend into it.
   const walk = (node: Node, depth: number) => {
-    if (depth > TOKEN_FIELD_LIMITS.nestingDepthMax) {
+    if (depth > LIMITS.treeDepthMax) {
       return;
     }
     node.childNodes.forEach((child) => {
@@ -283,7 +279,6 @@ export function jumpCaretPastChip(root: HTMLElement, direction: 'left' | 'right'
     return false;
   }
   const chips = [...root.querySelectorAll<HTMLElement>('[data-chip]')];
-  assert(chips.length <= TOKEN_FIELD_LIMITS.chipsMax, 'jumpCaretPastChip: the field holds a bounded number of chips');
   const { startContainer: node, startOffset: off } = selection.getRangeAt(0);
   const place = (target: Node, offset: number) => {
     const range = document.createRange();
@@ -325,7 +320,6 @@ export function settleCaretAfterChips(root: HTMLElement): boolean {
     return false;
   }
   const chips = [...root.querySelectorAll<HTMLElement>('[data-chip]')];
-  assert(chips.length <= TOKEN_FIELD_LIMITS.chipsMax, 'settleCaretAfterChips: the field holds a bounded number of chips');
   const last = chips[chips.length - 1];
   assert(last !== undefined, 'settleCaretAfterChips: a chip-only field has a chip');
   const slot = slotBeside(last, 'after');
@@ -347,7 +341,6 @@ export function chipBesideCaret(root: HTMLElement, key: 'Backspace' | 'Delete'):
     return undefined;
   }
   const chips = [...root.querySelectorAll<HTMLElement>('[data-chip]')];
-  assert(chips.length <= TOKEN_FIELD_LIMITS.chipsMax, 'chipBesideCaret: the field holds a bounded number of chips');
   const side = key === 'Backspace' ? 'after' : 'before';
   return chips.find((chip) => caretBesideChip(chip, node, offset, side));
 }
@@ -408,10 +401,10 @@ function caretBesideChip(chip: HTMLElement, node: Node, offset: number, side: 'b
 }
 
 // The innermost node at one end of `node`: itself when it holds nothing further in.
-// Bounded by the depth the field's markup is read to (TOKEN_FIELD_LIMITS).
+// Bounded by the deepest tree the browser's parser builds.
 function edgeTextNode(node: ChildNode | undefined, end: 'start' | 'end'): ChildNode | undefined {
   let current = node;
-  for (let depth = 0; current !== undefined && depth < TOKEN_FIELD_LIMITS.nestingDepthMax; depth += 1) {
+  for (let depth = 0; current !== undefined && depth < LIMITS.treeDepthMax; depth += 1) {
     const inner = end === 'start' ? current.firstChild : current.lastChild;
     if (inner === null) {
       return current;
@@ -917,9 +910,6 @@ export function codeKeyEdit(
 const NUMBER_WITH_UNIT = /^[-+]?(?:\d+\.?\d*|\.\d+)[a-zA-Z%]*/;
 const IDENTIFIER = /^-{0,2}[A-Za-z_][\w-]*/;
 
-// How far a scan for a matching bracket looks. A value longer than this is not one typed by hand.
-const BRACKET_SCAN_MAX = 4_096;
-
 // The token right after the caret that a typed `(` wraps: a chip (one mark), a function call
 // (`var(--a)`, `min(1px, 2px)`: through its matching bracket), a number with its unit, or a bare
 // identifier. Empty when what follows is a space, an operator, a comma, a `)` or the end.
@@ -943,8 +933,7 @@ function wrappedToken(rest: string): string {
 function matchingBracket(text: string, open: number): number | undefined {
   assert(text[open] === '(', 'matchingBracket: starts at an open bracket');
   let depth = 0;
-  const limit = Math.min(text.length, open + BRACKET_SCAN_MAX);
-  for (let index = open; index < limit; index++) {
+  for (let index = open; index < text.length; index++) {
     if (text[index] === '(') {
       depth += 1;
     } else if (text[index] === ')') {
@@ -961,7 +950,7 @@ function matchingBracket(text: string, open: number): number | undefined {
 function insideLiteral(text: string, at: number): boolean {
   let quote: string | undefined;
   let url = false;
-  for (let index = Math.max(0, at - BRACKET_SCAN_MAX); index < at; index++) {
+  for (let index = 0; index < at; index++) {
     const ch = text[index];
     if (quote !== undefined) {
       if (ch === '\\') {
@@ -985,8 +974,7 @@ function insideLiteral(text: string, at: number): boolean {
 // More `)` than `(` in the text: a closer is already waiting, so a new `(` must not bring its own.
 function hasSurplusCloser(text: string): boolean {
   let balance = 0;
-  const limit = Math.min(text.length, BRACKET_SCAN_MAX);
-  for (let index = 0; index < limit; index++) {
+  for (let index = 0; index < text.length; index++) {
     if (text[index] === '(') {
       balance += 1;
     } else if (text[index] === ')') {

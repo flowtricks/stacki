@@ -3,10 +3,10 @@
 // of the same rules, and restLoaderParity.test.ts runs both on one corpus and on seeded random replies and requires
 // the same rows, ids and counts. Rules:
 //   - a reply nested deeper than `jsonDepthMax` is refused before JSON.parse (a scan of the text, not a walk);
-//   - the list is the array at `itemsPath` (dotted own keys; empty = the reply itself), at most `itemsMax` items kept;
+//   - the list is the array at `itemsPath` (dotted own keys; empty = the reply itself), every item of it;
 //   - each field is read by its path (one key, or a key inside an object: one level), own properties only, never
 //     `__proto__`, `constructor` or `prototype`; a plain value is kept, a list of plain values stays a list, and
-//     anything deeper is written as JSON text; null, missing or over-long values are left out (optional fields);
+//     anything deeper is written as JSON text; null or missing values are left out (optional fields);
 //   - an item's id is its address field as a slug; an item without one, or repeating an earlier id, is left out and
 //     counted.
 import { assert } from '../../../core/assert';
@@ -36,8 +36,6 @@ export interface RestRows {
   readonly rows: readonly RestRow[];
   /** Items left out: no page address, or one an earlier item already has. */
   readonly skipped: number;
-  /** Items past `itemsMax`, left out. */
-  readonly capped: number;
 }
 
 /** Why a reply gives no rows; each has one plain sentence (`cmsRest.problem.*`). */
@@ -86,16 +84,13 @@ export function pathSegments(itemsPath: string): readonly string[] | undefined {
   if (itemsPath === '') {
     return [];
   }
-  if (itemsPath.length > REST_SOURCE_LIMITS.pathCharsMax) {
-    return undefined;
-  }
   const segments = itemsPath.split('.');
   return segments.every(isReadableKey) ? segments : undefined;
 }
 
-/** A key Stacki reads from a reply: plain characters, bounded, never one that could reach a prototype. */
+/** A key Stacki reads from a reply: plain characters, never one that could reach a prototype. */
 export function isReadableKey(key: string): boolean {
-  return key.length > 0 && key.length <= REST_SOURCE_LIMITS.keyCharsMax && /^[A-Za-z_$][\w$-]*$/.test(key) && !isUnsafeKey(key);
+  return /^[A-Za-z_$][\w$-]*$/.test(key) && !isUnsafeKey(key);
 }
 
 /** The array at the list path, or undefined when the path leads elsewhere. */
@@ -119,7 +114,7 @@ export function ownValue(node: unknown, key: string): unknown {
   return Object.prototype.hasOwnProperty.call(node, key) ? Reflect.get(node, key) : undefined;
 }
 
-/** One item's fields as the schema reads them; values that are absent, null or too long are left out. */
+/** One item's fields as the schema reads them; values that are absent or null are left out. */
 export function pickFields(item: unknown, fields: readonly RestFieldPath[]): Readonly<Record<string, RestValue>> {
   const data: Record<string, RestValue> = {};
   for (const field of fields) {
@@ -147,10 +142,8 @@ function keptValue(value: unknown, kind: RestFieldKind): RestValue | undefined {
       return plainValue(value);
     case 'list':
       return plainList(value);
-    case 'json': {
-      const text = JSON.stringify(value);
-      return text.length <= REST_SOURCE_LIMITS.textCharsMax ? text : undefined;
-    }
+    case 'json':
+      return JSON.stringify(value);
     default: {
       const exhaustive: never = kind;
       return exhaustive;
@@ -160,7 +153,7 @@ function keptValue(value: unknown, kind: RestFieldKind): RestValue | undefined {
 
 function plainValue(value: unknown): PlainValue | undefined {
   if (typeof value === 'string') {
-    return value.length <= REST_SOURCE_LIMITS.textCharsMax ? value : undefined;
+    return value;
   }
   if (typeof value === 'number') {
     return Number.isFinite(value) ? value : undefined;
@@ -169,7 +162,7 @@ function plainValue(value: unknown): PlainValue | undefined {
 }
 
 function plainList(value: unknown): readonly PlainValue[] | undefined {
-  if (!Array.isArray(value) || value.length > REST_SOURCE_LIMITS.listItemsMax) {
+  if (!Array.isArray(value)) {
     return undefined;
   }
   const items: PlainValue[] = [];
@@ -200,16 +193,15 @@ export function idOf(data: Readonly<Record<string, RestValue>>, idField: string)
     return undefined;
   }
   const slug = restSlugOf(String(value));
-  return slug.length > 0 && slug.length <= REST_SOURCE_LIMITS.idCharsMax ? slug : undefined;
+  return slug.length > 0 ? slug : undefined;
 }
 
-/** The rows a list of items makes: the first `itemsMax`, each picked and given its address; the rest counted. */
+/** The rows a list of items makes: every item, each picked and given its address. */
 export function restRows(items: readonly unknown[], fields: readonly RestFieldPath[], idField: string): RestRows {
-  const kept = items.slice(0, REST_SOURCE_LIMITS.itemsMax);
   const rows: RestRow[] = [];
   const seen = new Set<string>();
   let skipped = 0;
-  for (const item of kept) {
+  for (const item of items) {
     const data = pickFields(item, fields);
     const id = idOf(data, idField);
     if (id === undefined || seen.has(id)) {
@@ -219,7 +211,6 @@ export function restRows(items: readonly unknown[], fields: readonly RestFieldPa
       rows.push({ id, data });
     }
   }
-  assert(rows.length + skipped === kept.length, 'restRows: every kept item is a row or counted as left out');
-  assert(rows.length <= REST_SOURCE_LIMITS.itemsMax, 'restRows: rows stay within the item bound');
-  return { rows, skipped, capped: items.length - kept.length };
+  assert(rows.length + skipped === items.length, 'restRows: every item is a row or counted as left out');
+  return { rows, skipped };
 }

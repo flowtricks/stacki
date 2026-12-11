@@ -13,6 +13,7 @@
 // Pure: the hosts write the model this returns through their own frontmatter
 // edit paths, held for the field's edit so the two are one undo step.
 
+import { PLATFORM_LIMITS } from '../../shared/core/limits';
 import { assert } from '../../shared/core/assert';
 import { COLLECTION_NAME_RE } from '../../shared/properties/propModel';
 import { namesInScope, QUERY_MARK } from './dataScope';
@@ -28,9 +29,7 @@ export interface EntryRead {
 // `await getEntry('clinics', 'east-austin')`, either quote, nothing else in the value.
 const ENTRY_CALL = /^(?:await\s+)?getEntry\s*\(\s*(['"])([A-Za-z0-9_$-]+)\1\s*,\s*(['"])((?:(?!\3)[^\\\n])+)\3\s*\)\s*;?$/;
 // An entry's id as a written string holds no quote and no line break; past this it is not an id anyone types.
-const ENTRY_ID_CHARS_MAX = 512;
-// Numbered names tried for an entry whose name the file already uses (`clinicsEastAustin2`, and on).
-const NAME_SUFFIX_MAX = 100;
+const ENTRY_ID_CHARS_MAX = PLATFORM_LIMITS.stringUnitsMax;
 
 /** The entry a frontmatter value reads, when it is exactly one `getEntry('collection', 'id')` call. */
 export function entryReadOf(value: string): EntryRead | undefined {
@@ -113,11 +112,12 @@ export function entryQueryName(entry: EntryRead, taken: ReadonlySet<string>): st
   if (!taken.has(base)) {
     return base;
   }
-  for (let suffix = 2; suffix <= NAME_SUFFIX_MAX; suffix++) {
+  // One more number than there are taken names: one of them is free.
+  for (let suffix = 2; suffix <= taken.size + 2; suffix++) {
     const candidate = `${base}${suffix}`;
     if (!taken.has(candidate)) {
       return candidate;
     }
   }
-  throw new Error(`No free name for ${base}: ${base}2 to ${base}${NAME_SUFFIX_MAX} are all taken`);
+  throw new Error(`No free name for ${base}`);
 }

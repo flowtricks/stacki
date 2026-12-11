@@ -215,9 +215,8 @@ function named(frontmatter: string, options: Extract<Js, { readonly kind: 'objec
 }
 
 // A tooltip as a one-line doc comment: `*/` would end the comment early.
-const TOOLTIP_CHARS_MAX = 500;
 function tooltipText(description: string | undefined): string | undefined {
-  const text = description?.replace(/\*\//g, '* /').replace(/\s+/g, ' ').trim().slice(0, TOOLTIP_CHARS_MAX);
+  const text = description?.replace(/\*\//g, '* /').replace(/\s+/g, ' ').trim();
   return text === undefined || text === '' ? undefined : text;
 }
 

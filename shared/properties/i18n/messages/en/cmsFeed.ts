@@ -34,7 +34,7 @@ export const messages = {
   'cmsFeed.step.find': 'Find feed',
   'cmsFeed.step.idFrom': 'Page addresses from',
   'cmsFeed.step.itemsMax': 'Posts to keep',
-  'cmsFeed.step.itemsMaxTip': 'The newest posts, up to 200.',
+  'cmsFeed.step.itemsMaxTip': 'The newest posts, up to 1000.',
   'cmsFeed.step.plainTextTip': 'Posts are kept as plain text: their formatting is left out.',
   'cmsFeed.step.postCount': {
     one: '{count} post',

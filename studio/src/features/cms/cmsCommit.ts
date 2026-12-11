@@ -18,9 +18,6 @@ export async function commitCms(
   role: RoleView,
 ) {
   const changed = [...new Set([...before.keys(), ...after.keys()])].filter((file) => before.get(file) !== after.get(file));
-  if (changed.length > 50) {
-    throw new Error('Change at most 50 CMS files at once');
-  }
   for (const file of changed) {
     sourcePath(file);
     // A data file saves up to the data-file limit, every other file up to MAX_SOURCE (dataFileLimit.ts).

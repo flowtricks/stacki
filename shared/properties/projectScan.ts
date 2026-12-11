@@ -298,16 +298,15 @@ function parseComponent(input: unknown, where: string): ScanComponent {
   }
   if (record['htmlProps'] !== undefined) {
     const props = record['htmlProps'];
-    if (!Array.isArray(props) || props.length > 8 || !props.every((name) => typeof name === 'string' && /^[A-Za-z_$][\w$]{0,99}$/.test(name))) {
-      fail(where, 'htmlProps: expected at most eight prop names');
+    if (!Array.isArray(props) || !props.every((name) => typeof name === 'string' && /^[A-Za-z_$][\w$]*$/.test(name))) {
+      fail(where, 'htmlProps: expected prop names');
     }
     out['htmlProps'] = props;
   }
   if (record['inlineHtmlProps'] !== undefined) {
     const props = record['inlineHtmlProps'];
-    if (!Array.isArray(props) || props.length > 8 || !props.every((name) => typeof name === 'string' && /^[A-Za-z_$][\w$]{0,99}$/.test(name))) {
-      // A subset of htmlProps, so the same eight (shared/page/htmlContentModel.ts INLINE_HTML_PROPS_MAX).
-      fail(where, 'inlineHtmlProps: expected at most eight prop names');
+    if (!Array.isArray(props) || !props.every((name) => typeof name === 'string' && /^[A-Za-z_$][\w$]*$/.test(name))) {
+      fail(where, 'inlineHtmlProps: expected prop names');
     }
     out['inlineHtmlProps'] = props;
   }

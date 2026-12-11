@@ -6,7 +6,7 @@ import { assert } from '../../shared/core/assert';
 import { PRELOAD_LIMITS } from './frameBasics';
 import { ownClasses } from './frameMeasure';
 import { inheritedProperty } from './styleInheritance';
-import { CASCADE_CANDIDATES_MAX, type CascadeOrigin, type CascadeProperty } from '../../shared/properties/cascadeOrigin';
+import type { CascadeOrigin, CascadeProperty } from '../../shared/properties/cascadeOrigin';
 
 const STYLE_LIMITS = { rulesMax: 20_000, propertiesMax: 512, workMax: 200_000 } as const;
 type Probe = { readonly inherited: string; readonly local: string };
@@ -142,9 +142,7 @@ function cascadeProperty(input: {
   const candidates = records
     .filter((record) => record.property === property && (record === winner || reaches(record.style, element)))
     .map((record) => originOf(record, ranks))
-    .sort((left, right) => left.order - right.order)
-    .slice(-CASCADE_CANDIDATES_MAX);
-  assert(candidates.length <= CASCADE_CANDIDATES_MAX, 'The reported candidates are bounded');
+    .sort((left, right) => left.order - right.order);
   return { used, winner: originOf(winner, ranks), candidates };
 }
 
@@ -620,9 +618,6 @@ function sheetFile(sheet: CSSStyleSheet | undefined): string | undefined {
 
 // ---- The custom properties declared in scope of an element ----
 
-/** The most scoped names one question reports. */
-export const SCOPED_NAMES_MAX = 512;
-
 /**
  * Every custom property declared by a rule that reaches `element` or one of its parents (or by an inline
  * style on them), with the NEAREST such declaration of each (the later of two at one distance; the traced winner, not this, is what a row shows): the variables a component keeps for itself
@@ -641,7 +636,6 @@ export function inspectScopedProperties(element: Element): Readonly<Record<strin
     chain.push(node);
   }
   const found: Record<string, WinningDeclaration> = {};
-  let count = 0;
   for (const style of styles.declarations) {
     const names = Array.from(style).filter((name) => name.startsWith('--'));
     if (names.length === 0) {
@@ -658,12 +652,7 @@ export function inspectScopedProperties(element: Element): Readonly<Record<strin
     const where = describeDeclaration(style);
     for (const name of names) {
       const known = found[name];
-      if (known === undefined) {
-        if (count >= SCOPED_NAMES_MAX) {
-          continue;
-        }
-        count += 1;
-      } else if (known.depth < depth) {
+      if (known !== undefined && known.depth < depth) {
         continue;
       }
       found[name] = {

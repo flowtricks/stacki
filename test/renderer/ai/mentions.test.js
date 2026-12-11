@@ -51,7 +51,7 @@ const full = bundle(
     "export { ENGLISH_TRANSLATE } from './shared/properties/i18n/englishTranslator';",
     "export { readStoredDrafts, writeStoredDrafts } from './src/features/ai/draftStorage';",
     "export { subscribeErrorToasts } from './src/ui/errorNotices';",
-    "export { findTrigger, TRIGGER_QUERY_CHARS_MAX } from './src/ui/chipEditor/chipModel';",
+    "export { findTrigger } from './src/ui/chipEditor/chipModel';",
   ].join('\n'),
 );
 const bare = bundle('mentionsBare', "export * from './src/features/ai/aiStore';");
@@ -152,30 +152,25 @@ async function start(store, options) {
 // The picker's rows
 // ---------------------------------------------------------------------------
 
-test('the picker lists built-in instructions, then skills, then files, within its twelve rows', () => {
+test('the picker lists built-in instructions, then skills, then every file', () => {
   const builtins = model.matchingBuiltinChips('');
   assert.equal(builtins.length, 1);
-  const candidates = [skill('a'), skill('b'), ...Array.from({ length: 20 }, (_, index) => file(`f${index}.md`))];
+  const candidates = [skill('a'), skill('b'), ...Array.from({ length: 500 }, (_, index) => file(`f${index}.md`))];
   const rows = model.pickerRows(builtins, candidates);
-  assert.equal(rows.length, model.PICKER_ROWS_MAX);
+  assert.equal(rows.length, 503);
   assert.deepEqual([...new Set(rows.map((row) => row.group))], ['Built-in', 'Skills', 'Files'], 'the groups come in the plan’s order');
   assert.equal(rows[0].label, 'App builder instructions');
   assert.equal(rows[0].chip.kind, 'builtin');
   assert.equal(new Set(rows.map((row) => row.id)).size, rows.length, 'row ids are unique');
 });
 
-test('skills never crowd files out: with many of both, files keep at least four rows', () => {
+test('with many skills and many files, every one is listed', () => {
   const rows = model.pickerRows(model.matchingBuiltinChips(''), [
-    ...Array.from({ length: 30 }, (_, index) => skill(`s${index}`)),
-    ...Array.from({ length: 30 }, (_, index) => file(`f${index}.md`)),
+    ...Array.from({ length: 300 }, (_, index) => skill(`s${index}`)),
+    ...Array.from({ length: 300 }, (_, index) => file(`f${index}.md`)),
   ]);
-  assert.equal(rows.length, 12);
-  assert.ok(rows.filter((row) => row.group === 'Files').length >= 4);
-  const onlySkills = model.pickerRows(
-    [],
-    Array.from({ length: 30 }, (_, index) => skill(`s${index}`)),
-  );
-  assert.equal(onlySkills.length, 12, 'with no files, skills may take every row');
+  assert.equal(rows.length, 601);
+  assert.equal(rows.filter((row) => row.group === 'Files').length, 300);
 });
 
 test('the picker with no results has no rows, and the built-in instructions match by title or keyword only', () => {
@@ -186,8 +181,8 @@ test('the picker with no results has no rows, and the built-in instructions matc
   assert.equal(model.matchingBuiltinChips('abi').length, 1, 'a loose in-order match of the title (a-pp-b-uilder-i)');
 });
 
-test('an over-long query is not a trigger at all, so nothing is searched for it', () => {
-  assert.equal(model.findTrigger(`@${'x'.repeat(model.TRIGGER_QUERY_CHARS_MAX + 1)}`, '@'), undefined);
+test('a query of any length is a trigger', () => {
+  assert.equal(model.findTrigger(`@${'x'.repeat(5_000)}`, '@').query.length, 5_000);
   assert.equal(model.findTrigger('@abc', '@').query, 'abc');
 });
 

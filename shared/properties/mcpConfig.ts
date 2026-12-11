@@ -10,27 +10,28 @@
 // A value may reference a secret as `${NAME}` or `${NAME:-default}` (Claude Code's own expansion in
 // `.mcp.json`). The secret itself lives in `.env`; the file holds the reference. Nothing here reads or
 // writes a file, and no problem value carries a user's text.
+import { PLATFORM_LIMITS } from '../core/limits';
 import { assert } from '../core/assert';
 import { toRecord } from '../core/record';
 import { err, ok, type Result } from '../core/result';
 
 export const MCP_LIMITS = {
-  /** Servers in one file. */
-  serversMax: 64,
+  /** Servers in one project's files: its own, however many (AGENTS.md rule 11). */
+  serversMax: PLATFORM_LIMITS.arrayLengthMax,
   /** A server's name, in characters. */
   nameCharsMax: 64,
   /** Arguments of one command. */
-  argsMax: 64,
-  /** One argument, a command, or an environment or header value, in characters (2 KiB). */
-  argCharsMax: 2048,
-  /** Environment variables, or headers, of one server. */
-  pairsMax: 64,
-  /** A URL, in characters. */
-  urlCharsMax: 2048,
+  argsMax: PLATFORM_LIMITS.arrayLengthMax,
+  /** One argument, command or value. */
+  argCharsMax: PLATFORM_LIMITS.stringUnitsMax,
+  /** Environment variables or headers of one server. */
+  pairsMax: PLATFORM_LIMITS.arrayLengthMax,
+  /** A server URL. */
+  urlCharsMax: PLATFORM_LIMITS.stringUnitsMax,
   /** A pasted terminal line, in characters. */
   pastedCharsMax: 8192,
-  /** The whole `.mcp.json` or Codex file, in UTF-8 bytes (256 KiB). */
-  fileBytesMax: 256 * 1024,
+  /** The project's configuration file. */
+  fileBytesMax: PLATFORM_LIMITS.stringUnitsMax,
   /** Nesting inside a JSON file. */
   depthMax: 32,
   /** Secrets one provider form can ask for. */

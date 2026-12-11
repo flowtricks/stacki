@@ -1,3 +1,4 @@
+import { PLATFORM_LIMITS } from '../../../vendor/stacki/shared/core/limits';
 // What a limited role may change in a page's source (shared/properties/projectRoles.ts):
 // the check behind "Edit text" and "Change images", for edits that arrive as source
 // text rather than as a named action. The room runs it before it applies an edit
@@ -41,7 +42,7 @@ export interface ContentRules {
 
 export type ContentCheck = { readonly ok: true } | { readonly ok: false; readonly refusal: ContentRefusal };
 
-const CHECK_NODES_MAX = 20_000;
+const CHECK_NODES_MAX = PLATFORM_LIMITS.arrayLengthMax;
 const ALLOWED: ContentCheck = { ok: true };
 const refused = (refusal: ContentRefusal): ContentCheck => ({ ok: false, refusal });
 

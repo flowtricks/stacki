@@ -87,6 +87,19 @@ test('publish dialog passes its project to preflight and ignores old replies', a
   global.document = dom.window.document;
   global.navigator = dom.window.navigator;
   global.IS_REACT_ACT_ENVIRONMENT = true;
+  // The test DOM (jsdom) has no layout: this observer reports the sentinel as reached when the test says a list was scrolled.
+  const observers = new Set();
+  global.IntersectionObserver = class {
+    constructor(callback) {
+      this.callback = callback;
+    }
+    observe() {
+      observers.add(this);
+    }
+    disconnect() {
+      observers.delete(this);
+    }
+  };
   const reads = [];
   window.avb = {
     ghStatus: (project) => new Promise((resolve, reject) => reads.push({ project, resolve, reject })),
@@ -138,7 +151,7 @@ test('publish dialog passes its project to preflight and ignores old replies', a
     await act(async () => reads[3].resolve({ installed: true, authed: true, user: 'late-user' }));
     assert.equal(document.getElementById('root').textContent, '');
     // A branch switch lists any number of changed files: the count is bounded only by the
-    // platform's array ceiling (no product size limit), and the modal names the first five.
+    // platform's array ceiling (no product size limit), and the rows are drawn as they are scrolled to.
     assert.equal(BOUNDARY_LIMITS.itemsMax, PLATFORM_LIMITS.arrayLengthMax);
     const switchRoot = createRoot(document.getElementById('root'));
     await act(async () =>
@@ -154,7 +167,11 @@ test('publish dialog passes its project to preflight and ignores old replies', a
         }),
       ),
     );
-    assert.equal(document.querySelectorAll('.dirty-files li').length >= 5, true);
+    // The last li is the sentinel the next batch waits on.
+    const drawn = () => document.querySelectorAll('.dirty-files li:not([aria-hidden])').length;
+    assert.equal(drawn(), 100);
+    await act(async () => [...observers].forEach((observer) => observer.callback([{ isIntersecting: true }])));
+    assert.equal(drawn(), 200);
     await act(async () => switchRoot.unmount());
   } finally {
     await act(async () => root.unmount());

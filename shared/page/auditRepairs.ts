@@ -41,7 +41,6 @@ const ID_REFERENCE_ATTRIBUTES: readonly string[] = [
   'xlink:href',
   'style',
 ];
-const NODES_MAX = 20_000;
 
 interface Located {
   readonly node: PageNode;
@@ -51,16 +50,16 @@ interface Located {
 function located(nodes: readonly PageNode[]): readonly Located[] {
   const found: Located[] = [];
   const pending: Located[] = nodes.map((node, index) => ({ node, path: [index] })).reverse();
-  for (let visited = 0; pending.length > 0; visited++) {
-    assert(visited < NODES_MAX, 'located: a file stays inside the tree bound');
+  while (pending.length > 0) {
     const entry = pending.pop();
     assert(entry !== undefined, 'located: the stack holds an entry');
     found.push(entry);
-    pending.push(
-      ...nodeChildren(entry.node)
-        .map((child, index) => ({ node: child, path: [...entry.path, index] }))
-        .reverse(),
-    );
+    const children = nodeChildren(entry.node);
+    for (let index = children.length - 1; index >= 0; index--) {
+      const node = children[index];
+      assert(node !== undefined, 'located: the child exists');
+      pending.push({ node, path: [...entry.path, index] });
+    }
   }
   return found;
 }

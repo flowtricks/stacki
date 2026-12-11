@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, rm, symlink, writeFile, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
-import { preparePath, safePath } from '../src/features/project/projectServer';
+import { preparePath, safePath, scanProject, walk } from '../src/features/project/projectServer';
+import { projectPageFolders } from '../src/features/pages/pageFolders';
 import { collectionContent } from '../src/features/collections/content';
 import { componentSchema } from '../src/features/components/componentSchema';
 import { resolveImport, relativeImport } from '../src/features/source/imports';
@@ -22,6 +23,31 @@ test('nested creation works while symlink and traversal writes are rejected', as
     await assert.rejects(() => preparePath(root, 'src/../outside.json'), /Invalid/);
   } finally {
     await Promise.all([rm(root, { recursive: true, force: true }), rm(outside, { recursive: true, force: true })]);
+  }
+});
+test('a deep folder tree and a component past 1 MB are scanned whole', async () => {
+  const root = await mkdtemp(path.join(tmpdir(), 'studio-large-'));
+  try {
+    const deep = Array.from({ length: 48 }, (_, index) => `d${index}`).join('/');
+    await mkdir(path.join(root, 'src/pages', deep), { recursive: true });
+    await writeFile(path.join(root, 'src/pages', deep, 'leaf.astro'), '<p>Leaf</p>\n');
+    await mkdir(path.join(root, 'src/components'), { recursive: true });
+    await writeFile(
+      path.join(root, 'src/components/Large.astro'),
+      `<p class="large-one">${'x'.repeat(1_100_000)}</p>\n<style>.large-style { color: red }</style>\n`,
+    );
+    await writeFile(path.join(root, 'package.json'), JSON.stringify({ name: 'large', description: 'x'.repeat(1_100_000) }));
+    assert.equal((await projectPageFolders(root)).at(-1), deep);
+    assert.deepEqual(await walk(root, 'src/pages'), [`src/pages/${deep}/leaf.astro`]);
+    const project = await scanProject(root);
+    assert.deepEqual(
+      project.components.map((component) => component.name),
+      ['Large'],
+    );
+    assert.ok(project.classes.includes('large-style'));
+    assert.equal(project.pages.length, 1);
+  } finally {
+    await rm(root, { recursive: true, force: true });
   }
 });
 test('collection JSON edits preserve neighboring formatting; Markdown edits preserve body', () => {

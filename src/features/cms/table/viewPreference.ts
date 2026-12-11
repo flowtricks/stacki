@@ -10,7 +10,6 @@ export type CmsItemsView = 'list' | 'table';
 
 const STORAGE_KEY = 'stacki:cms-items-view';
 // The panel's views and any open table subscribe; more is a leak.
-const LISTENERS_MAX = 64;
 const listeners = new Set<() => void>();
 let current: CmsItemsView | undefined;
 
@@ -48,7 +47,6 @@ export function setItemsView(view: CmsItemsView): void {
 }
 
 function subscribe(listener: () => void): () => void {
-  assert(listeners.size < LISTENERS_MAX, 'useItemsView: listeners are bounded');
   listeners.add(listener);
   return () => {
     listeners.delete(listener);

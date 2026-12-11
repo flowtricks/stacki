@@ -17,6 +17,7 @@ import type { LintAudit, LintSilence, LintToolStatus } from '../../../shared/pro
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { AUDIT_ICONS, LINT_AUDIT_ICON_COMPONENTS } from './AuditIcons';
 import { FileKindIcon, type Actions } from './AuditsPanel';
+import { GrowingRows } from './GrowingRows';
 import { silencedRules } from './lint/lintSilenceActions';
 import { auditTitle, toolName } from './lint/lintText';
 import { useAuditText } from './useAuditText';
@@ -33,6 +34,10 @@ export interface SilencedListProps {
   readonly onRestoreRule: (audit: LintAudit, title: string) => void;
   readonly onTurnOn: (check: AuditCheckId) => void;
 }
+
+/** Files, and entries under a file, drawn at a time. */
+const SILENCED_FILES_BATCH = 50;
+const SILENCED_ROWS_BATCH = 100;
 
 /** How many things are silenced: Stacki's entries, the rules comments silence, the rules and checks off everywhere. */
 export function silencedCount(input: Pick<SilencedListProps, 'ignores' | 'silences' | 'tools' | 'checksOff'>): number {
@@ -54,19 +59,23 @@ export function SilencedList(props: SilencedListProps) {
       {files.length > 0 && (
         <section className="audits-silenced-section" aria-label={translate('auditsUi.silenced.inCode')}>
           <div className="audits-silenced-heading">{translate('auditsUi.silenced.inCode')}</div>
-          {files.map(([file, silences]) => (
-            <div key={file} className="audits-ignored-group">
-              <div className="list-item audits-row audits-group-row">
-                <FileKindIcon file={file} kind={undefined} />
-                <span className="label audits-title" data-tooltip={file}>
-                  {file.split('/').pop() ?? file}
-                </span>
+          <GrowingRows listKey="in-code" items={files} batch={SILENCED_FILES_BATCH}>
+            {([file, silences]) => (
+              <div key={file} className="audits-ignored-group">
+                <div className="list-item audits-row audits-group-row">
+                  <FileKindIcon file={file} kind={undefined} />
+                  <span className="label audits-title" data-tooltip={file}>
+                    {file.split('/').pop() ?? file}
+                  </span>
+                </div>
+                <GrowingRows listKey={file} items={silences} batch={SILENCED_ROWS_BATCH}>
+                  {(silence, index) => (
+                    <SilenceRow key={`${silence.tool}:${silence.ruleId ?? ''}:${silence.lines.join(',')}:${index}`} silence={silence} {...props} />
+                  )}
+                </GrowingRows>
               </div>
-              {silences.map((silence, index) => (
-                <SilenceRow key={`${silence.tool}:${silence.ruleId ?? ''}:${silence.lines.join(',')}:${index}`} silence={silence} {...props} />
-              ))}
-            </div>
-          ))}
+            )}
+          </GrowingRows>
         </section>
       )}
       {(offRules.length > 0 || props.checksOff.length > 0) && (
@@ -119,36 +128,40 @@ function BuiltinSection(props: { readonly groups: ReturnType<typeof ignoredGroup
           </button>
         </div>
       )}
-      {props.groups.map((group) => (
-        <div key={group.file} className="audits-ignored-group" aria-label={group.file}>
-          <div className="list-item audits-row audits-group-row">
-            <FileKindIcon file={group.file} kind={undefined} />
-            <span className="label audits-title" data-tooltip={group.file}>
-              {group.file}
-            </span>
+      <GrowingRows listKey="stacki" items={props.groups} batch={SILENCED_FILES_BATCH}>
+        {(group) => (
+          <div key={group.file} className="audits-ignored-group" aria-label={group.file}>
+            <div className="list-item audits-row audits-group-row">
+              <FileKindIcon file={group.file} kind={undefined} />
+              <span className="label audits-title" data-tooltip={group.file}>
+                {group.file}
+              </span>
+            </div>
+            {group.page !== undefined && (
+              <BuiltinRow
+                title={translate('auditsUi.silenced.pageWhole')}
+                note={[
+                  ...(group.page.reason === undefined ? [] : [group.page.reason]),
+                  group.page.count === 0 ? translate('auditsUi.silenced.stale') : translate('auditsUi.silenced.pageCount', { count: group.page.count }),
+                ].join(' · ')}
+                busy={props.actions.busy}
+                onRestore={() => void props.actions.unignorePage(group.file)}
+              />
+            )}
+            <GrowingRows listKey={group.file} items={group.findings} batch={SILENCED_ROWS_BATCH}>
+              {(row) => (
+                <BuiltinRow
+                  key={row.id}
+                  title={row.label}
+                  note={rowNote(row, translate('auditsUi.silenced.stale'))}
+                  busy={props.actions.busy}
+                  onRestore={() => void props.actions.unignoreIds([row.id])}
+                />
+              )}
+            </GrowingRows>
           </div>
-          {group.page !== undefined && (
-            <BuiltinRow
-              title={translate('auditsUi.silenced.pageWhole')}
-              note={[
-                ...(group.page.reason === undefined ? [] : [group.page.reason]),
-                group.page.count === 0 ? translate('auditsUi.silenced.stale') : translate('auditsUi.silenced.pageCount', { count: group.page.count }),
-              ].join(' · ')}
-              busy={props.actions.busy}
-              onRestore={() => void props.actions.unignorePage(group.file)}
-            />
-          )}
-          {group.findings.map((row) => (
-            <BuiltinRow
-              key={row.id}
-              title={row.label}
-              note={rowNote(row, translate('auditsUi.silenced.stale'))}
-              busy={props.actions.busy}
-              onRestore={() => void props.actions.unignoreIds([row.id])}
-            />
-          ))}
-        </div>
-      ))}
+        )}
+      </GrowingRows>
     </section>
   );
 }

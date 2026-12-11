@@ -30,9 +30,9 @@ test('comments, run-time ids, malformed ids and other keys are not ids', () => {
   assert.deepEqual(configProjectIds(''), []);
 });
 
-test('one file gives at most eight ids', () => {
+test('every id a file names is found', () => {
   const many = Array.from({ length: 20 }, (_, index) => `{ projectId: 'p${index}' }`).join('\n');
-  assert.equal(configProjectIds(many).length, 8);
+  assert.equal(configProjectIds(many).length, 20);
 });
 
 test('a site folder: root config first, then an embedded Studio; missing files are skipped', () => {
@@ -46,8 +46,28 @@ test('a site folder: root config first, then an embedded Studio; missing files a
     fs.writeFileSync(path.join(root, 'studio', 'sanity.config.ts'), `export default defineConfig({ projectId: 'root2222' })`);
     assert.deepEqual(siteConfigProjectIds(root), ['root2222', 'studio11']);
     fs.writeFileSync(path.join(root, 'astro.config.ts'), `// ${'x'.repeat(256 * 1024)}\nconst a = { projectId: 'toolong1' }`);
-    assert.deepEqual(siteConfigProjectIds(root), ['root2222', 'studio11'], 'a file over the size limit is not read');
+    assert.deepEqual(siteConfigProjectIds(root), ['root2222', 'toolong1', 'studio11'], 'a long file is read whole');
     assert.throws(() => siteConfigProjectIds('relative/site'), /absolute path/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('schema files are found however deep they sit, and however many there are', () => {
+  const { projectSourceFiles } = require('#dist/electron/content/sanityStructure.js');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-sanity-deep-'));
+  try {
+    const deep = path.join(root, ...Array.from({ length: 15 }, (_, index) => `level${index}`));
+    fs.mkdirSync(deep, { recursive: true });
+    fs.writeFileSync(path.join(deep, 'schema.ts'), 'defineType({})');
+    const many = path.join(root, 'schemas');
+    fs.mkdirSync(many);
+    for (let index = 0; index < 500; index++) {
+      fs.writeFileSync(path.join(many, `type${index}.ts`), 'defineType({})');
+    }
+    const found = projectSourceFiles(root, (text) => text.includes('defineType'));
+    assert.equal(found.length, 501);
+    assert.ok(found.includes(path.join(deep, 'schema.ts')));
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

@@ -179,7 +179,7 @@ test('a search keeps the tree and cuts each name where it matched', () => {
     { text: '-end', match: false },
   ]);
   assert.deepEqual(markedParts('abc', ''), [{ text: 'abc', match: false }]);
-  assert.equal(markedParts('a'.repeat(100), 'a').filter((part) => part.match).length, 16, 'marks are bounded');
+  assert.equal(markedParts('a'.repeat(100), 'a').filter((part) => part.match).length, 100, 'every match is marked');
   assert.deepEqual(splitPath('/'), { parent: '', last: '/' });
   assert.deepEqual(splitPath('/about'), { parent: '/', last: 'about' });
   assert.deepEqual(splitPath('/locations/north-end/'), { parent: '/locations/', last: 'north-end/' });

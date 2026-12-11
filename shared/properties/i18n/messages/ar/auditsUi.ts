@@ -97,14 +97,6 @@ export const messages = {
   },
   'auditsUi.fixes.info': 'ما الذي سيغيّره التطبيق',
   'auditsUi.fixes.line': 'السطر {line}',
-  'auditsUi.fixes.more': {
-    zero: '+ {count} أخرى',
-    one: '+ واحد آخر',
-    two: '+ اثنان آخران',
-    few: '+ {count} أخرى',
-    many: '+ {count} أخرى',
-    other: '+ {count} أخرى',
-  },
   'auditsUi.fixes.title': {
     zero: 'لن يُجري التطبيق أي تغيير',
     one: 'سيُجري التطبيق تغييرًا واحدًا',

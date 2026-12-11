@@ -22,9 +22,17 @@ test('workspace tree reads metadata and excludes links and submodules', async ()
   );
 });
 
-test('workspace tree rejects malformed, unsafe, duplicate and oversized metadata', async () => {
+test('workspace tree rejects malformed, unsafe and duplicate metadata', async () => {
   const entry = `100644 blob ${revision}\tfile\0`;
-  for (const output of ['invalid\0', `100644 blob ${revision}\t../outside\0`, `100600 blob ${revision}\tfile\0`, entry + entry, entry.repeat(20_001)]) {
+  for (const output of ['invalid\0', `100644 blob ${revision}\t../outside\0`, `100600 blob ${revision}\tfile\0`, entry + entry]) {
     await assert.rejects(gitWorkspaceTree(async () => output, revision));
   }
+});
+
+test('workspace tree lists every file of a very large and very deep project', async () => {
+  const deep = `src/${'folder/'.repeat(80)}${'name'.repeat(150)}.astro`;
+  const paths = [...Array.from({ length: 120_000 }, (_, index) => `src/pages/page-${index}.astro`), deep];
+  const files = await gitWorkspaceTree(async () => paths.map((file) => `100644 blob ${revision}\t${file}\0`).join(''), revision);
+  assert.equal(files.length, paths.length);
+  assert.equal(files.at(-1)?.path, deep);
 });

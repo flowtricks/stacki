@@ -8,16 +8,10 @@
 // (bakeIntegration.ts inlines its source), so it must stay self-contained: no imports, no
 // names from outside its body. Its depth is bounded by its own `depth` check.
 
-/** How many entries' props a server answer samples; the picker shows one entry at a time. */
-export const ENTRY_PROPS_SAMPLED_MAX = 30;
-/** A sample's JSON past this is refused at the boundary: the rules keep real ones far below it. */
-export const ENTRY_PROPS_CHARS_MAX = 200_000;
-
 export function sampleEntryProps(value: unknown, depth: number): unknown {
   const stringCharsMax = 160;
   const itemsMax = 8;
   const depthMax = 6;
-  const keysMax = 64;
   if (value === null || value === undefined) {
     return null;
   }
@@ -47,7 +41,8 @@ export function sampleEntryProps(value: unknown, depth: number): unknown {
     return items;
   }
   const out: Record<string, unknown> = {};
-  for (const key of Object.keys(value).slice(0, keysMax)) {
+  // Every field is listed, so any of them can be bound; only values are sampled.
+  for (const key of Object.keys(value)) {
     try {
       const sampled = sampleEntryProps(Reflect.get(value, key), depth + 1);
       if (sampled !== undefined) {
@@ -60,14 +55,10 @@ export function sampleEntryProps(value: unknown, depth: number): unknown {
   return out;
 }
 
-/** A sample that crossed a boundary (the wire, the snapshot), kept only while it is bounded JSON. */
+/** A sample that crossed a boundary (the wire, the snapshot), kept as plain JSON. Its size follows the entry's fields. */
 export function parseEntryProps(input: unknown): unknown {
   if (input === undefined || input === null) {
     return undefined;
   }
-  const text = JSON.stringify(input);
-  if (text.length > ENTRY_PROPS_CHARS_MAX) {
-    throw new Error('Entry props: the sample exceeds its limit');
-  }
-  return JSON.parse(text) as unknown;
+  return JSON.parse(JSON.stringify(input)) as unknown;
 }

@@ -17,18 +17,18 @@
 import { parser } from '@lezer/javascript';
 import type { SyntaxNode } from '@lezer/common';
 import { assert } from '../../../shared/core/assert';
-import { LIMITS } from '../../../shared/core/limits';
+import { LIMITS, PLATFORM_LIMITS } from '../../../shared/core/limits';
 import { CANVAS_TEXT_LIMIT } from '../../../shared/properties/canvasText';
 import { parseBoundPath } from '../../editor/boundText';
 import type { LoopHead } from './canvasBoundSites';
 
 export const COLLECTION_TEXT_LIMITS = {
-  /** Entries of one collection offered as texts. */
-  entriesMax: 200,
+  /** Entries of one collection offered as texts: all of them. */
+  entriesMax: PLATFORM_LIMITS.arrayLengthMax,
   /** Steps of the field path under `data`. */
-  fieldDepthMax: 8,
+  fieldDepthMax: PLATFORM_LIMITS.arrayLengthMax,
   /** Characters of the frontmatter that are read. */
-  frontmatterCharsMax: 100_000,
+  frontmatterCharsMax: PLATFORM_LIMITS.stringUnitsMax,
   /** Calls chained after `getCollection(...)` that are read through. */
   chainMax: 8,
 } as const;

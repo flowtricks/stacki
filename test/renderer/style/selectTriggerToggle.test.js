@@ -105,6 +105,35 @@ const EXIT_WAIT_MS = 250;
   });
   assert.equal(isOpen(), false, 'Escape closes the menu');
 
+  // A long list draws a batch at a time; the keys and the search reach every option of it.
+  global.IntersectionObserver = class {
+    observe() {}
+    disconnect() {}
+  };
+  const many = Array.from({ length: 3000 }, (_, index) => ({ value: `q${index}`, label: `Query ${String(index).padStart(4, '0')}` }));
+  let picked = '';
+  await act(async () => {
+    root.render(
+      React.createElement(Select, { key: 'long', value: 'q0', options: many, searchable: true, onChange: (next) => (picked = next), ariaLabel: 'Long' }),
+    );
+    await settle();
+  });
+  const longButton = document.querySelector('.u-select-button');
+  await press(longButton, longButton);
+  const rows = () => document.querySelectorAll('.u-select-list [role="option"]').length;
+  assert.equal(rows(), 200, 'the first batch is drawn');
+  const search = document.querySelector('.u-select-search-input');
+  const key = async (name) => {
+    await act(async () => {
+      search.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }));
+      await settle();
+    });
+  };
+  await key('ArrowUp');
+  assert.equal(rows(), 3000, 'wrapping to the last option draws it');
+  await key('Enter');
+  assert.equal(picked, 'q2999', 'and it can be chosen');
+
   await act(async () => root.unmount());
   console.log('select trigger toggle: ok');
   process.exit(0);

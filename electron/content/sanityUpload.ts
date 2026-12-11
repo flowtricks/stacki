@@ -10,7 +10,8 @@ import type { RemoteAsset, RemoteAssetKind } from '../../shared/properties/cmsRe
 import { SANITY_API_VERSION, type SanityDataset } from './sanityContent';
 
 // The largest file uploaded from the panel, and how long one may take.
-const UPLOAD_BYTES_MAX = 100 * 1024 * 1024;
+// Node reads no file past this into one buffer; Sanity says when a plan takes less.
+const UPLOAD_BYTES_MAX = 2 * 1024 * 1024 * 1024 - 1;
 const UPLOAD_TIMEOUT_MS = 120_000;
 
 export const IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'svg', 'tif', 'tiff'];

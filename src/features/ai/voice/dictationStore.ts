@@ -6,7 +6,6 @@
 //
 // `createDictationStore` takes the main process's channels as a value, so the composer test provides a
 // fake and never touches IPC.
-import { assert } from '../../../../shared/core/assert';
 import { ENGINE_NOT_INSTALLED, reduceEngine, type DictationEngineEvent, type DictationEngineState } from '../../../../shared/properties/voice/dictationEngine';
 import { NO_DICTATION_WORDS, parseDictationWords, type DictationWords } from '../../../../shared/properties/voice/dictationVocabulary';
 import { installOf, type DictationStatus, type DownloadOutcome, type DownloadProgress } from '../../../../shared/properties/voice/dictationModel';
@@ -58,8 +57,6 @@ export interface DictationStore {
 const MODEL_KEY = 'stacki.dictation.model';
 const LANGUAGE_KEY = 'stacki.dictation.language';
 const WORDS_KEY = 'stacki.dictation.words';
-/** Listeners at once: the composer of each open chat, the dialog and Settings. */
-const LISTENERS_MAX = 32;
 
 export function createDictationStore(channels: DictationChannels): DictationStore {
   const listeners = new Set<() => void>();
@@ -91,7 +88,6 @@ export function createDictationStore(channels: DictationChannels): DictationStor
   return {
     snapshot: () => current,
     subscribe: (listener) => {
-      assert(listeners.size < LISTENERS_MAX, 'createDictationStore: listeners are removed on unmount');
       listeners.add(listener);
       return () => void listeners.delete(listener);
     },

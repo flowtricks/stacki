@@ -13,7 +13,6 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { assert } from '../../../shared/core/assert';
 import {
-  MEDIA_HOSTING_LIMITS,
   parseMediaConnection,
   parseMediaSecret,
   type MediaConnection,
@@ -25,9 +24,6 @@ import type { CmsCrypt } from '../cmsConnectionStore';
 
 const STORE_FILE = 'media-connections.json';
 const STORE_VERSION = 1;
-// Projects one store remembers; the oldest beyond this are not kept.
-const STORE_PROJECTS_MAX = 512;
-const STORE_BYTES_MAX = 4 * 1024 * 1024;
 // An encrypted key pair, base64: the JSON of two bounded keys and its envelope.
 const ENCRYPTED_CHARS_MAX = 16_384;
 
@@ -62,9 +58,6 @@ export class MediaConnectionStore {
     const connection = parseMediaConnection({ ...fields, id: randomUUID() });
     const data = this.read();
     const others = (data[projectRoot] ?? []).filter((entry) => !sameTarget(entry.connection, connection));
-    if (others.length >= MEDIA_HOSTING_LIMITS.connectionsPerProjectMax) {
-      throw new Error('This project already has the most media connections Stacki keeps.');
-    }
     const encrypted = this.crypt.encrypt(JSON.stringify(secret)).toString('base64');
     assert(encrypted.length <= ENCRYPTED_CHARS_MAX, 'An encrypted key stays within its size');
     this.write({ ...data, [projectRoot]: [...others, { connection, secret: encrypted }] });
@@ -107,11 +100,7 @@ export class MediaConnectionStore {
   private read(): StoreData {
     let raw: string;
     try {
-      const file = this.file();
-      if (fs.statSync(file).size > STORE_BYTES_MAX) {
-        return {};
-      }
-      raw = fs.readFileSync(file, 'utf8');
+      raw = fs.readFileSync(this.file(), 'utf8');
     } catch {
       return {};
     }
@@ -125,9 +114,7 @@ export class MediaConnectionStore {
 
   private write(data: StoreData): void {
     const projects = Object.entries(data).filter(([, entries]) => entries.length > 0);
-    const kept = Object.fromEntries(projects.slice(-STORE_PROJECTS_MAX));
-    const body = JSON.stringify({ version: STORE_VERSION, projects: kept });
-    assert(body.length <= STORE_BYTES_MAX, 'Media connection store stays within its size');
+    const body = JSON.stringify({ version: STORE_VERSION, projects: Object.fromEntries(projects) });
     const file = this.file();
     const temporary = `${file}.${process.pid}.tmp`;
     // Owner-only: the keys are encrypted, but the file says where a site's media is.
@@ -162,11 +149,11 @@ function parseStore(input: unknown): StoreData {
     throw new Error('Media store: expected projects');
   }
   const out: Record<string, StoredConnection[]> = {};
-  for (const [root, entries] of Object.entries(projects).slice(0, STORE_PROJECTS_MAX)) {
+  for (const [root, entries] of Object.entries(projects)) {
     if (!Array.isArray(entries)) {
       throw new Error('Media store: expected a list');
     }
-    out[root] = entries.slice(0, MEDIA_HOSTING_LIMITS.connectionsPerProjectMax).map(parseStoredConnection);
+    out[root] = entries.map(parseStoredConnection);
   }
   return out;
 }

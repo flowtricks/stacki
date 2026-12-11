@@ -105,7 +105,6 @@ export function processFontReader(limits: { readonly timeoutMs: number }, spawn:
       running.post({ id, bytes });
     });
   return (bytes) => {
-    assert(bytes.length <= FONT_LIMITS.fileBytesMax, 'A font is read only within the upload limit');
     const result = queue.then(() => readOne(bytes));
     queue = result.catch(() => undefined);
     return result;

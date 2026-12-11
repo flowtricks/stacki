@@ -14,8 +14,6 @@ export const CANVAS_DRAG_LIMITS = {
   coordinatePxMax: 1_000_000,
   /** Levels in one probe: the tree's depth, plus the file's root list. */
   levelsMax: LIMITS.treeDepthMax + 1,
-  /** Children of one level, and boxes of the dragged node, in one probe (frameDrag.ts FRAME_DRAG_LIMITS.childrenMax). */
-  childrenMax: 256,
   /** Characters in a node path: a file's namespace and the indexes under it. */
   pathCharsMax: LIMITS.ipcPathCharsMax,
 } as const satisfies Record<string, number>;
@@ -90,7 +88,7 @@ function parseOver(value: Readonly<Record<string, unknown>>): CanvasDragMessage 
   const y = coordinate(value['y']);
   const outside = value['outside'];
   const levels = boundedArray(value['levels'], CANVAS_DRAG_LIMITS.levelsMax);
-  const dragged = boundedArray(value['dragged'], CANVAS_DRAG_LIMITS.childrenMax);
+  const dragged = listOf(value['dragged']);
   if (source === undefined || x === undefined || y === undefined || typeof outside !== 'boolean' || levels === undefined || dragged === undefined) {
     return undefined;
   }
@@ -129,7 +127,8 @@ function parseLevel(input: unknown): CanvasDragLevel | undefined {
   if (rawChildren === undefined) {
     return { path, box, content, flow, children: undefined };
   }
-  const items = boundedArray(rawChildren, CANVAS_DRAG_LIMITS.childrenMax);
+  // Every child of the container, and every box of the dragged node: a page has as many as it has.
+  const items = listOf(rawChildren);
   if (items === undefined) {
     return undefined;
   }
@@ -146,6 +145,10 @@ function parseLevel(input: unknown): CanvasDragLevel | undefined {
     children.push({ path: childPath, box: childBox });
   }
   return { path, box, content, flow, children };
+}
+
+function listOf(input: unknown): readonly unknown[] | undefined {
+  return Array.isArray(input) ? input : undefined;
 }
 
 function boundedArray(input: unknown, max: number): readonly unknown[] | undefined {

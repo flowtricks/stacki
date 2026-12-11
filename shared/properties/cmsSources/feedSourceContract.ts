@@ -121,7 +121,7 @@ export function parseFeedSourceSpec(input: unknown): FeedSourceSpec {
   const value = record(input);
   const itemsMax = value['itemsMax'];
   if (typeof itemsMax !== 'number' || !Number.isSafeInteger(itemsMax) || itemsMax < 1 || itemsMax > FEED_SOURCE_LIMITS.itemsMax) {
-    throw new Error('Keep 1 to 200 posts.');
+    throw new Error(`Keep 1 to ${FEED_SOURCE_LIMITS.itemsMax} posts.`);
   }
   const snapshot = value['snapshot'];
   if (snapshot !== 'committed' && snapshot !== 'none') {

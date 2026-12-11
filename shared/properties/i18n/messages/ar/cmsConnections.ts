@@ -37,7 +37,7 @@ export const messages = {
   'cmsConnections.input.invalid.header': 'اسم الترويسة غير صالح.',
   'cmsConnections.input.invalid.locale': 'لغة Payload غير صالحة.',
   'cmsConnections.input.invalid.projectId': 'معرّف مشروع Sanity غير صالح.',
-  'cmsConnections.input.label': 'يتكون اسم الاتصال من 1 إلى {max} من الأحرف.',
+  'cmsConnections.input.label': 'أدخل اسم الاتصال.',
   'cmsConnections.input.password.enter': 'أدخل كلمة المرور.',
   'cmsConnections.input.password.oneLine': 'كلمة المرور سطر واحد.',
   'cmsConnections.input.secret.paste': 'الصق مفتاح API.',

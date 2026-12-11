@@ -443,14 +443,12 @@ type FileWriteLane = {
 // Lanes are per file path, so two documents over one file still write in turn.
 // Bounded by the files the panel edits; a lane is dropped once its tail is idle.
 const fileWriteLanes = new Map<string, FileWriteLane>();
-const FILE_WRITE_LANES_MAX = 1_000;
 
 function fileWriteLane(path: string): FileWriteLane {
   const existing = fileWriteLanes.get(path);
   if (existing !== undefined) {
     return existing;
   }
-  assert(fileWriteLanes.size < FILE_WRITE_LANES_MAX, 'fileWriteLane: one lane per edited file');
   const lane: FileWriteLane = { tail: Promise.resolve(), waiting: undefined };
   fileWriteLanes.set(path, lane);
   return lane;

@@ -1,3 +1,4 @@
+import { PLATFORM_LIMITS } from '../../../vendor/stacki/shared/core/limits';
 // Where an Astro page holds code, read with Astro's own compiler so this sees what the preview server will run:
 // the frontmatter, every `{…}` expression with the callback names in scope around it, every attribute expression,
 // and the browser code an attribute or a `<script>` carries. An MDX file is read for the same things (codeGuard.ts).
@@ -35,7 +36,7 @@ export interface PageCode {
   readonly errors: number;
 }
 
-const NODES_MAX = 50_000;
+const NODES_MAX = PLATFORM_LIMITS.arrayLengthMax;
 const SCOPE_DEPTH_MAX = 200;
 const TAG_LIKE = /<[A-Za-z/!?]/;
 const URL_ATTRIBUTES: ReadonlySet<string> = new Set(['href', 'src', 'action', 'formaction', 'xlink:href', 'data', 'poster']);

@@ -12,30 +12,14 @@
 //
 // Boundary: `parseCmsViewsSource` (cmsViewsParse.ts) takes the file's bytes, or `undefined` when there is no file, and
 // answers a `Result`; a hand-edited or merged file that does not parse is an error value, never a crash, and the app
-// never writes over it. The bounds sit next to the code that enforces them (AGENTS.md section 10).
+// never writes over it.
 import { assert } from '../core/assert';
 
 export const CMS_VIEWS_FILE = '.stacki/cms-views.json';
 
+// No bound on how many collections, views, fields, sorts or conditions a file holds, nor on how long a name or a
+// value is: they are the team's own (AGENTS.md rule 11). Only a column's drawn width is held to what a screen can use.
 export const CMS_VIEWS_LIMITS = {
-  /** Collections with saved views in one project. */
-  collectionsMax: 500,
-  /** Characters of a collection's key (`local:<file>` or `remote:<connection>:<collection>`). */
-  collectionKeyCharsMax: 400,
-  /** Views one collection keeps: more than a team scans in a menu would be noise. */
-  viewsMax: 32,
-  /** Characters of a view's id and of its name. */
-  idCharsMax: 40,
-  nameCharsMax: 80,
-  /** Field keys one list (order, hidden, pinned, widths) names: the table shows 64 columns, with room for renamed ones. */
-  fieldsMax: 128,
-  fieldKeyCharsMax: 200,
-  /** Sorts applied in turn, and conditions in one filter. */
-  sortsMax: 8,
-  conditionsMax: 16,
-  /** Values one condition compares against (has any of …), and characters in each. */
-  valuesMax: 50,
-  valueCharsMax: 500,
   /** The narrowest and widest a column is saved at; the table clamps to the same bounds. */
   widthPxMin: 72,
   widthPxMax: 800,
@@ -135,12 +119,10 @@ export function plainView(id: string, name: string): CmsView {
 export function serializeCmsViews(file: CmsViewsFile): string {
   assert(file.version === 1, 'serializeCmsViews: version 1');
   const keys = Object.keys(file.collections);
-  assert(keys.length <= CMS_VIEWS_LIMITS.collectionsMax, 'serializeCmsViews: collections are bounded');
   // Sorted keys: two people saving views of different collections touch different lines of the diff.
   const collections: Record<string, unknown> = {};
   for (const key of [...keys].sort()) {
     const views = file.collections[key]?.views ?? [];
-    assert(views.length <= CMS_VIEWS_LIMITS.viewsMax, 'serializeCmsViews: views are bounded');
     if (views.length > 0) {
       collections[key] = { views: views.map(viewRecord) };
     }

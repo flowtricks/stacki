@@ -80,7 +80,6 @@ export const messages = {
   'git.busy.switching': 'Switching…',
   'git.busy.working': 'Working…',
   'git.changes.discard': 'Discard changes to {name}',
-  'git.changes.more': { one: '{count} more file not shown', other: '{count} more files not shown' },
   'git.changes.title': 'Changes',
   'git.chip.committed': 'Changes committed',
   'git.chip.committedSwitched': 'Committed to {from}, now on {branch}',
@@ -181,7 +180,6 @@ export const messages = {
   'git.error.restoreMissing': 'That version doesn’t have this file — it was added later.',
   'git.error.restoreUnsaved': 'There are unsaved changes here. Save them first — going back would write over them.',
   'git.error.signingFailed': 'Git couldn’t sign the commit. Check your signing key, or turn signing off with “git config commit.gpgsign false”.',
-  'git.error.statusTooLarge': 'More than {count} files changed. Add generated folders (such as node_modules) to .gitignore, then reopen the list.',
   'git.error.switchFailed': 'Could not switch to "{branch}".',
   'git.error.timedOut': 'Git took too long and was stopped. Try again; if it keeps happening, check for a slow network or a slow commit hook.',
   'git.error.unparkDirty': 'Your work on "{branch}" is still parked because this branch has local changes.',
@@ -292,7 +290,6 @@ export const messages = {
   'git.switch.commitFirstTitle': 'Commit to {from}, then switch',
   'git.switch.leave': 'Leave them on {from}',
   'git.switch.leaveTitle': 'Set them aside on {from} and pick them up when you return',
-  'git.switch.more': '+{count} more',
   'git.switch.title': 'These changes can’t come with you',
   'git.sync.conflict': 'GitHub and the draft changed the same content. Choose which version to keep for these files.',
   'git.sync.keepDraft': 'Keep draft versions',
@@ -317,7 +314,6 @@ export const messages = {
   'git.type.scopeInvalid': 'A scope has no spaces, parentheses or colons.',
   'git.type.scopeLabel': 'Commit scope',
   'git.type.scopePlaceholder': 'Scope, e.g. nav',
-  'git.type.scopeTooLong': 'A scope is at most {max} characters.',
   'git.type.search': 'Search types',
 } as const satisfies CatalogOf<`git.${string}`>;
 

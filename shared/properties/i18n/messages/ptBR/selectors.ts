@@ -40,11 +40,6 @@ export const messages = {
   'selectors.folder.root': 'Raiz do projeto',
   'selectors.keepList.readError': 'Não foi possível ler .stacki/styles.json: {error}',
   'selectors.lock.changeSheet': 'Alterar bloqueio da folha de estilo',
-  'selectors.lock.tooMany': {
-    one: 'Desbloquear {selector} bloquearia mais 1 estilo em {where}, um a um, passando do limite de {limit} nomes de .stacki/styles.json. Desbloqueie {where} em vez disso.',
-    other:
-      'Desbloquear {selector} bloquearia mais {count} estilos em {where}, um a um, passando do limite de {limit} nomes de .stacki/styles.json. Desbloqueie {where} em vez disso.',
-  },
   'selectors.lock.unlockStyle': 'Desbloquear estilo',
   'selectors.more': 'Mostrar mais',
   'selectors.notes': { one: '1 arquivo não verificado', other: '{count} arquivos não verificados' },
@@ -62,8 +57,6 @@ export const messages = {
   'selectors.problem.styleNoClosing': 'Um bloco {tag} não tem tag de fechamento onde o analisador a esperava',
   'selectors.problem.styleNoPosition': 'Um bloco {tag} não tem posição no código',
   'selectors.problem.tagOpen': 'Uma tag nunca é fechada com >',
-  'selectors.problem.tooManySelectors': 'O projeto tem seletores demais',
-  'selectors.problem.tooManyToCheck': 'Seletores demais para verificar',
   'selectors.reason.computedClasses': '{to} calcula classes a partir de dados que {from} carrega de fora do projeto',
   'selectors.reason.injectedHtml': '{to} insere HTML que {from} pode receber de fora do projeto',
   'selectors.reason.packageFile': 'Não foi possível ler um arquivo de um pacote instalado: {detail}',

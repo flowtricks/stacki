@@ -9,7 +9,6 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { classMentionFiles, findClassMentions } from '#dist/electron/properties/classMentions.js';
-import { CLASS_USAGE_LIMITS } from '#dist/shared/properties/classUsage.js';
 
 type Files = Readonly<Record<string, string>>;
 
@@ -74,14 +73,14 @@ test('a class nothing else names maps to [], and every class asked about gets an
   }
 });
 
-test('files are named in path order and at most filesPerClassMax per class', () => {
-  const others = Array.from({ length: CLASS_USAGE_LIMITS.filesPerClassMax + 5 }, (_, index) => ({
+test('every file that mentions a class is named, in path order', () => {
+  const others = Array.from({ length: 80 }, (_, index) => ({
     rel: `src/data/${String(index).padStart(2, '0')}.json`,
     text: '{ "class": "shared" }',
   }));
   const found = classMentionFiles({ astro: [], others: [...others].reverse() }, ['shared'], 'src/pages/index.astro');
   const files = found.get('shared') ?? [];
-  assert.equal(files.length, CLASS_USAGE_LIMITS.filesPerClassMax);
+  assert.equal(files.length, 80);
   assert.deepEqual(files, [...files].sort());
   assert.equal(files[0], 'src/data/00.json');
 });
@@ -91,8 +90,14 @@ test('a whole word only: a longer class that contains the name is not a mention 
   assert.deepEqual(found.get('card'), []);
 });
 
-test('asking about too many classes, or an empty name, is a programmer error', () => {
-  const many = Array.from({ length: CLASS_USAGE_LIMITS.classesMax + 1 }, (_, index) => `c${index}`);
-  assert.throws(() => classMentionFiles({ astro: [], others: [] }, many, 'x'), /classes within limit/);
+test('any number of classes is answered; an empty name is a programmer error', () => {
+  const many = Array.from({ length: 5_000 }, (_, index) => `c${index}`);
+  assert.equal(classMentionFiles({ astro: [], others: [] }, many, 'x').size, 5_000);
   assert.throws(() => classMentionFiles({ astro: [], others: [] }, [''], 'x'), /class names are non-empty/);
+});
+
+test('a class name of any length is found where it is used', () => {
+  const name = `c-${'x'.repeat(900)}`;
+  const found = classMentionFiles({ astro: [{ rel: 'src/pages/a.astro', ownText: `<div class="${name}"></div>` }], others: [] }, [name], 'x');
+  assert.deepEqual(found.get(name), ['src/pages/a.astro']);
 });

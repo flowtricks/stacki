@@ -7,7 +7,7 @@
 //
 // The preview frame's preload reads them from the live page (electron/preload/frameCanvasContext.ts) and answers the
 // editor's question; the editor writes them into the canvas page (canvasPage.ts). The answer crosses a window
-// boundary, so it is parsed here, bounded, before anything trusts it.
+// boundary, so its shape is parsed here before anything trusts it. Nothing is cut by size: it is the user's own page.
 import { assert } from '../core/assert';
 import { parseCanvasDefinitions, parseCanvasScripts, parseCanvasSheets, parseCanvasVariables, type CanvasSheet } from './canvasPageAssets';
 
@@ -19,16 +19,6 @@ export const CANVAS_CONTEXT_MESSAGE = {
 } as const;
 
 export const CANVAS_CONTEXT_LIMITS = {
-  /** Attributes kept per element: a layout sets a handful. */
-  attributesMax: 32,
-  attributeNameCharsMax: 64,
-  attributeValueCharsMax: 2048,
-  /** Inline <style> blocks kept from the page. */
-  stylesMax: 32,
-  /** Their CSS together: the canvas page holds it as text. */
-  styleCharsMax: 96 * 1024,
-  /** The component a question names: a project-relative path. */
-  componentCharsMax: 1024,
   /** How long the editor waits for the frame's answer before opening the canvas without it. */
   answerMsMax: 400,
 } as const satisfies Record<string, number>;
@@ -53,7 +43,7 @@ export const EMPTY_CANVAS_CONTEXT: CanvasPageContext = { html: {}, body: {}, inl
 
 /** Attribute names the canvas may carry over: plain ones, never an event handler and never Stacki's own markers. */
 export function canvasContextAttribute(name: string): boolean {
-  if (name.length === 0 || name.length > CANVAS_CONTEXT_LIMITS.attributeNameCharsMax) {
+  if (name.length === 0) {
     return false;
   }
   if (!/^[a-z][a-z0-9-]*$/.test(name)) {
@@ -99,7 +89,7 @@ export function parseCanvasPageContext(input: unknown): CanvasPageContext | unde
 
 /** The selected node a context question names (`0.1.2`, `src/components/Card.astro|0.1`), or undefined. */
 export function canvasContextSelection(input: unknown): string | undefined {
-  if (typeof input !== 'string' || input.length === 0 || input.length > CANVAS_CONTEXT_LIMITS.componentCharsMax) {
+  if (typeof input !== 'string' || input.length === 0) {
     return undefined;
   }
   // The frame builds an attribute selector from it: a node path, its file's namespace plain path characters only.
@@ -108,7 +98,7 @@ export function canvasContextSelection(input: unknown): string | undefined {
 
 /** The component a context question names (`src/components/Button.astro`), or undefined when it names none or a bad one. */
 export function canvasContextComponent(input: unknown): string | undefined {
-  if (typeof input !== 'string' || input.length === 0 || input.length > CANVAS_CONTEXT_LIMITS.componentCharsMax) {
+  if (typeof input !== 'string' || input.length === 0) {
     return undefined;
   }
   // The frame builds an attribute selector from it: plain path characters only, no quote or bracket.
@@ -132,12 +122,9 @@ function attributesOf(input: unknown): Readonly<Record<string, string>> | undefi
     return undefined;
   }
   const entries = Object.entries(input);
-  if (entries.length > CANVAS_CONTEXT_LIMITS.attributesMax) {
-    return undefined;
-  }
   const attributes: Record<string, string> = {};
   for (const [name, value] of entries) {
-    if (typeof value !== 'string' || value.length > CANVAS_CONTEXT_LIMITS.attributeValueCharsMax) {
+    if (typeof value !== 'string') {
       return undefined;
     }
     if (canvasContextAttribute(name)) {
@@ -148,17 +135,12 @@ function attributesOf(input: unknown): Readonly<Record<string, string>> | undefi
 }
 
 function stylesOf(input: unknown): readonly string[] | undefined {
-  if (!Array.isArray(input) || input.length > CANVAS_CONTEXT_LIMITS.stylesMax) {
+  if (!Array.isArray(input)) {
     return undefined;
   }
   const styles: string[] = [];
-  let chars = 0;
   for (const item of input) {
     if (typeof item !== 'string') {
-      return undefined;
-    }
-    chars += item.length;
-    if (chars > CANVAS_CONTEXT_LIMITS.styleCharsMax) {
       return undefined;
     }
     if (item.trim().length > 0) {

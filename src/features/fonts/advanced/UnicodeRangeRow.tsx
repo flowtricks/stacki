@@ -14,7 +14,6 @@ import { UnsupportedValues } from './SupportNotes';
 import { offeredChoices, unsupportedOf } from './supportModel';
 
 const RANGE_EXAMPLE = 'U+0000-00FF, U+0131'; // i18n-ignore: CSS syntax, the same in every language.
-const TEXT_CHARS_MAX = 2000;
 
 export function UnicodeRangeRow({ setting, editable, version, send, end, support }: RowProps<readonly string[]>) {
   const translate = useTranslate();
@@ -66,7 +65,6 @@ export function UnicodeRangeRow({ setting, editable, version, send, end, support
           className="fonts-mono"
           value={text}
           disabled={!editable}
-          maxLength={TEXT_CHARS_MAX}
           spellCheck={false}
           aria-invalid={changed && problem !== undefined}
           aria-label={translate(ROW_KEYS.unicodeRange.label)}

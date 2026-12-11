@@ -114,13 +114,11 @@ test('qualified members match their provider only, exactly, and aliases match in
   assert.deepEqual(roles.roles[0]?.members, ['owner', 'email:boss@example.test'], 'a bare login is kept as written');
 });
 
-test('roles.json members reject malformed identities and keep the member bound', () => {
+test('roles.json members reject malformed identities and take any number of people', () => {
   for (const bad of ['email:', ':a', 'Bad:a', 'github:-bad', 'github:a b', 'email:a,b']) {
     assert.throws(() => rolesFile([bad, 'owner']), /./, bad);
   }
-  const many = Array.from({ length: ROLE_LIMITS.membersMax + 1 }, (_, index) => `email:u${index}@example.test`);
-  assert.throws(() => rolesFile(many));
-  assert.ok(rolesFile(many.slice(0, ROLE_LIMITS.membersMax)));
+  assert.ok(rolesFile(Array.from({ length: 2_000 }, (_, index) => `email:u${index}@example.test`)));
   assert.throws(
     () =>
       memberRole(

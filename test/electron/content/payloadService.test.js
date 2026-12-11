@@ -44,20 +44,21 @@ test('collections: what the server lists, without Payload’s own bookkeeping, a
   });
 });
 
-test('a list is read in pages of 100, never limit=0, and stops at 500', async () => {
+test('a list is read in pages of 100, never limit=0, until the last one', async () => {
   await withFake({ postCount: 650 }, async (fake, service) => {
     const list = await service.documents('posts', ['views']);
-    assert.equal(list.documents.length, 500);
-    assert.equal(new Set(list.documents.map((item) => item.id)).size, 500, 'no document twice across pages');
+    assert.equal(list.documents.length, 650);
+    assert.equal(new Set(list.documents.map((item) => item.id)).size, 650, 'no document twice across pages');
     const listCalls = fake.calls.filter((call) => call.path === '/api/posts' && call.method === 'GET' && call.query.sort === '-updatedAt');
     assert.deepEqual(
       listCalls.map((call) => call.query.page),
-      ['1', '2', '3', '4', '5'],
+      ['1', '2', '3', '4', '5', '6', '7'],
     );
     assert.ok(listCalls.every((call) => call.query.limit === '100' && call.query.depth === '0'));
     assert.ok(fake.calls.every((call) => call.query.limit !== '0'));
     cms.parseRemoteDocumentList(through(list));
     assert.equal(list.documents[0].cells.views, 650, 'newest first, with the requested column');
+    assert.equal(fake.calls.filter((call) => call.method === 'PATCH').length, 0);
   });
 });
 
@@ -221,14 +222,13 @@ test('rich text with formatting is shown, read-only, and a write to it is refuse
   });
 });
 
-test('a value too large for the panel is shown cut and read-only, never written back cut', async () => {
+test('a long value is read whole', async () => {
   await withFake({}, async (fake, service) => {
     fake.posts.get(1).snippet = 'x'.repeat(400_000);
     fake.versions.find((version) => version.parent === 1).version.snippet = 'x'.repeat(400_000);
     const document = await service.document('posts.1');
     const snippet = field(document, 'snippet');
-    assert.equal(snippet.readOnly, 'always');
-    assert.ok(snippet.value.length < 100_000);
+    assert.equal(snippet.value.length, 400_000);
     cms.parseRemoteDocument(through(document));
   });
 });
@@ -301,7 +301,7 @@ test('relationship choices are searched by title with depth=0', async () => {
   });
 });
 
-test('an upload is multipart to the media collection, capped, and answers with the new asset', async () => {
+test('an upload is multipart to the media collection and answers with the new asset', async () => {
   await withFake({}, async (fake, service) => {
     const asset = await service.upload('image', { name: 'photo one.png', bytes: new Uint8Array([1, 2, 3]) });
     cms.parseRemoteAsset(through(asset));
@@ -309,9 +309,7 @@ test('an upload is multipart to the media collection, capped, and answers with t
     assert.match(asset.url, /^http:\/\/127\.0\.0\.1:\d+\/api\/media\/file\//);
     const call = fake.calls.filter((entry) => entry.path === '/api/media' && entry.method === 'POST').at(-1);
     assert.ok(call.authorization.startsWith('users API-Key'));
-    const big = await failure(() => service.upload('image', { name: 'big.png', bytes: new Uint8Array(51 * 1024 * 1024) }));
-    assert.equal(big.failure, 'tooLarge');
-    assert.equal(service.uploadBytesMax, 50 * 1024 * 1024);
+    assert.equal(service.uploadBytesMax, 2 * 1024 * 1024 * 1024 - 1, 'only what one buffer holds');
   });
 });
 

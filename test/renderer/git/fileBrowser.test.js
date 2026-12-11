@@ -41,18 +41,17 @@ const check = (what, condition, detail) => {
     external: ['react', 'react-dom', 'react/jsx-runtime'],
     logLevel: 'silent',
   });
-  const { fuzzyScore, search, buildTree } = require(bundlePath);
+  const { fuzzyScore, search, buildTree, treeRows } = require(bundlePath);
 
-  // Invalid paths and depths fail before allocating trees or scanning oversized paths.
+  // A project's files have any path, any depth and any number: nothing here is refused or cut off.
   const assert = require('node:assert/strict');
-  assert.throws(() => fuzzyScore('x'.repeat(8193), 'a'), /query limit exceeded/);
-  assert.throws(() => fuzzyScore('a', 'x'.repeat(8193)), /path limit exceeded/);
-  assert.throws(() => buildTree([{ path: 'a/'.repeat(64) + 'file' }]), /depth limit exceeded/);
-  // Stacki has no product size limit: a project's file list is bounded only by what an array holds.
+  assert.doesNotThrow(() => fuzzyScore('a', `${'x'.repeat(20_000)}a`));
+  assert.doesNotThrow(() => fuzzyScore('x'.repeat(20_000), 'a'));
   assert.equal(LIMITS.scanEntriesMax, PLATFORM_LIMITS.arrayLengthMax);
   assert.doesNotThrow(() => buildTree(Array(100001).fill({ path: 'a' })));
-  assert.throws(() => search([], 'a', -1), /valid result limit/);
-  assert.throws(() => search([], 'a', 1.5), /valid result limit/);
+  const deep = `${'a/'.repeat(500)}file`;
+  const rows = treeRows(buildTree([{ path: deep }]), new Set());
+  assert.equal(rows.length, 501, 'every folder of a deep path and its file has a row');
 
   const fileEntry = (filePath, status) => ({ path: filePath, status });
   const project = [
@@ -107,9 +106,9 @@ const check = (what, condition, detail) => {
 
     check('a non-match scores below zero', fuzzyScore('zzz', 'src/pages/index.astro') < 0);
     check('a match scores above it', fuzzyScore('index', 'src/pages/index.astro') > 0);
-    // Long lists are cut, or a three-letter query redraws the whole project.
+    // Every match is returned; the list draws them a batch at a time.
     const many = Array.from({ length: 500 }, (_, i) => fileEntry(`src/pages/page${i}.astro`));
-    check('results are capped', search(many, 'page').length <= 60, String(search(many, 'page').length));
+    check('every match is returned', search(many, 'page').length === 500, String(search(many, 'page').length));
   }
 
   // --- The tree -------------------------------------------------------------
@@ -122,9 +121,9 @@ const check = (what, condition, detail) => {
 
     // Every file has to land somewhere: one lost in the tree is one that
     // cannot be found or ticked, with nothing on screen to say it is missing.
-    // The tree is as deep as its deepest path, which buildTree bounds (see above).
+    // The project above is only a few folders deep.
     const countFiles = (node, depth = 0) => {
-      assert.ok(depth <= LIMITS.treeDepthMax, 'countFiles: tree depth limit');
+      assert.ok(depth <= LIMITS.treeDepthMax, 'countFiles: the fixture is shallow');
       const nested = [...node.dirs.values()].map((directory) => countFiles(directory, depth + 1));
       return node.files.length + nested.reduce((total, count) => total + count, 0);
     };

@@ -16,9 +16,6 @@ export type AttrState = { readonly tag: 'absent' } | { readonly tag: 'dynamic' }
 const ABSENT: AttrState = { tag: 'absent' };
 const DYNAMIC: AttrState = { tag: 'dynamic' };
 
-/** Nodes one accessible-name read visits before it answers `unknown`. */
-const NAME_NODES_MAX = 2_000;
-
 /** A node's attributes, whatever its kind; undefined for kinds that hold none. */
 export function nodeProps(node: PageNode): Readonly<Record<string, Attr>> | undefined {
   if (node.kind === 'element' || node.kind === 'component' || node.kind === 'raw') {
@@ -115,10 +112,7 @@ function contentName(children: readonly PageNode[]): NameRead {
   const words: string[] = [];
   let icon = false;
   const pending = [...children].reverse();
-  for (let visited = 0; pending.length > 0; visited++) {
-    if (visited >= NAME_NODES_MAX) {
-      return { tag: 'unknown' };
-    }
+  while (pending.length > 0) {
     const node = pending.pop();
     assert(node !== undefined, 'contentName: the stack holds a node');
     const read = ownName(node);
@@ -130,7 +124,12 @@ function contentName(children: readonly PageNode[]): NameRead {
     } else if (read.tag === 'icon') {
       icon = true;
     } else if (read.tag === 'descend') {
-      pending.push(...[...nodeChildren(node)].reverse());
+      const below = nodeChildren(node);
+      for (let index = below.length - 1; index >= 0; index--) {
+        const child = below[index];
+        assert(child !== undefined, 'contentName: the child exists');
+        pending.push(child);
+      }
     }
   }
   const text = words.join(' ').replace(/\s+/g, ' ').trim();

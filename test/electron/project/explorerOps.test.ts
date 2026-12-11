@@ -339,19 +339,41 @@ test('trash takes the outermost of nested picks and never unlinks', async () => 
   }
 });
 
-test('find reaches dotfiles and dot-folders by name and skips the inside of .git', () => {
+test('find reaches dotfiles and dot-folders by name and skips the inside of .git', async () => {
   const site = project();
   try {
     fs.writeFileSync(path.join(site.root, '.git/ci-hook'), '');
-    const found = findEntries(opened(site.root), 'ci');
+    const found = await findEntries(opened(site.root), 'ci');
     assert.ok(found.ok);
     assert.deepEqual(
       found.value.matches.map((match) => match.path),
       ['.github/workflows/ci.yml'],
     );
-    const env = findEntries(opened(site.root), '.ENV');
+    const env = await findEntries(opened(site.root), '.ENV');
     assert.ok(env.ok);
     assert.equal(env.value.matches[0]?.path, '.env');
+  } finally {
+    site.cleanup();
+  }
+});
+
+test('find returns every match, and a batch of any size copies', async () => {
+  const site = project();
+  try {
+    fs.mkdirSync(path.join(site.root, 'many'));
+    fs.mkdirSync(path.join(site.root, 'copied'));
+    const names = Array.from({ length: 1_500 }, (_, index) => `entry-${index}.md`);
+    for (const name of names) {
+      fs.writeFileSync(path.join(site.root, 'many', name), 'x');
+    }
+    const root = opened(site.root);
+    const found = await findEntries(root, 'entry-');
+    assert.ok(found.ok);
+    assert.equal(found.value.matches.length, 1_500);
+    const sources = names.map((name) => at(`many/${name}`));
+    const copied = await transferEntries(root, { sources, target: at('copied'), mode: 'copy', collision: 'refuse' }, disk(site.trash));
+    assert.ok(copied.ok);
+    assert.equal(fs.readdirSync(path.join(site.root, 'copied')).length, 1_500);
   } finally {
     site.cleanup();
   }

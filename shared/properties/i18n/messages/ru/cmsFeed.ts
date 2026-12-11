@@ -32,7 +32,7 @@ export const messages = {
   'cmsFeed.step.find': 'Найти ленту',
   'cmsFeed.step.idFrom': 'Адреса страниц берутся из',
   'cmsFeed.step.itemsMax': 'Сколько записей хранить',
-  'cmsFeed.step.itemsMaxTip': 'Самые новые записи, не больше 200.',
+  'cmsFeed.step.itemsMaxTip': 'Самые новые записи, не больше 1000.',
   'cmsFeed.step.plainTextTip': 'Записи хранятся как обычный текст: без форматирования.',
   'cmsFeed.step.postCount': {
     one: '{count} запись',

@@ -30,6 +30,14 @@ export interface FilesActionContext {
   readonly refresh: (folders: readonly ExplorerPath[]) => void;
 }
 
+// A sentence names a handful; the count in the title and the operation itself cover every one.
+const NAMES_NAMED = 10;
+
+function namesSummary(names: readonly string[]): string {
+  const named = names.slice(0, NAMES_NAMED).join(', ');
+  return names.length > NAMES_NAMED ? `${named}, …` : named;
+}
+
 /** A failure as the sentence a toast shows: what went wrong, in the person's words, never a path or a file's text. */
 export function explorerErrorText(error: ExplorerError, translate: Translator, name: string): string {
   switch (error.code) {
@@ -40,7 +48,7 @@ export function explorerErrorText(error: ExplorerError, translate: Translator, n
     case 'exists':
       return translate('workspace.files.error.exists', { name });
     case 'collision':
-      return translate('workspace.files.error.collision', { names: error.names.join(', ') });
+      return translate('workspace.files.error.collision', { names: namesSummary(error.names) });
     case 'protected':
       return translate('workspace.files.error.protected', { name });
     case 'outside':
@@ -144,7 +152,7 @@ async function askCollision(context: FilesActionContext, names: readonly string[
   const { translate } = context;
   const answer = await choiceDialog({
     title: translate('workspace.files.collision.title', { count: names.length }),
-    body: translate('workspace.files.collision.body', { names: names.join(', ') }),
+    body: translate('workspace.files.collision.body', { names: namesSummary(names) }),
     choices: [
       { id: 'keep-both', label: translate('workspace.files.collision.keepBoth'), hint: translate('workspace.files.collision.keepBothHint'), recommended: true },
       { id: 'replace', label: translate('workspace.files.collision.replace'), hint: translate('workspace.files.collision.replaceHint') },

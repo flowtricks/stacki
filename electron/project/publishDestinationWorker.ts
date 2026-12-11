@@ -21,7 +21,7 @@ import { toArray, toRecord } from '../../shared/core/record';
 import { described, type Described } from '../../shared/properties/i18n/messageRef';
 import { DescribedError } from '../../shared/properties/describedError';
 import type { PublishConfig } from '../../shared/properties/publishConfig';
-import { DESTINATION_LIMITS, parseDestinationTarget, type Destination } from '../../shared/properties/publishDestinations';
+import { parseDestinationTarget, type Destination } from '../../shared/properties/publishDestinations';
 import type { WorkerEnvironment } from '../../shared/properties/publishDestinationDefaults';
 import { destinationSiteHosts, productionSiteHosts } from '../../shared/properties/publishDestinationConflicts';
 import { parsePublishedSiteURL } from '../../shared/properties/publishSite';
@@ -70,7 +70,6 @@ export interface CheckedWorker {
   readonly protectedHosts: readonly string[];
 }
 
-const ROUTES_MAX = 100;
 const ROOTS_MAX = 2;
 
 /** The Wrangler environments the settings can offer. Names that could not be passed to `--env` are left out. */
@@ -80,17 +79,15 @@ export async function readWorkerEnvironments(root: string): Promise<readonly Wor
     return [];
   }
   const environments = toRecord(authored.value['env']) ?? {};
-  return Object.entries(environments)
-    .flatMap(([name, input]) => {
-      const section = toRecord(input);
-      if (section === undefined || !isEnvironmentName(name)) {
-        return [];
-      }
-      const worker = environmentWorker(authored.value, section, name);
-      const siteUrl = ownSiteURL(section);
-      return worker === undefined ? [] : [{ name, worker, ...(siteUrl === undefined ? {} : { siteUrl }) }];
-    })
-    .slice(0, DESTINATION_LIMITS.environmentsMax);
+  return Object.entries(environments).flatMap(([name, input]) => {
+    const section = toRecord(input);
+    if (section === undefined || !isEnvironmentName(name)) {
+      return [];
+    }
+    const worker = environmentWorker(authored.value, section, name);
+    const siteUrl = ownSiteURL(section);
+    return worker === undefined ? [] : [{ name, worker, ...(siteUrl === undefined ? {} : { siteUrl }) }];
+  });
 }
 
 function isEnvironmentName(name: string): boolean {
@@ -138,9 +135,6 @@ function routeEntries(table: Table): readonly unknown[] | undefined {
 /** The hostname each route claims; undefined when any route cannot be read, because then nothing can be ruled out. */
 function routeHosts(table: Table): readonly string[] | undefined {
   const entries = routeEntries(table) ?? [];
-  if (entries.length > ROUTES_MAX) {
-    return undefined;
-  }
   const hosts = entries.map((route) => {
     const pattern = typeof route === 'string' ? route : toRecord(route)?.['pattern'];
     return typeof pattern === 'string' && pattern !== ''

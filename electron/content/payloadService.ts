@@ -18,6 +18,7 @@
 //     it was never published (or was unpublished).
 
 import { assert } from '../../shared/core/assert';
+import { PLATFORM_LIMITS } from '../../shared/core/limits';
 import { described } from '../../shared/properties/i18n/messageRef';
 import type { PayloadSummary } from '../../shared/properties/cmsConnections';
 import {
@@ -42,22 +43,10 @@ import {
 import type { CmsRemoteService } from './cmsRemoteService';
 import { absoluteUrl, PAYLOAD_LIMITS, payloadRequest, PayloadError, type PayloadTarget } from './payloadClient';
 import { documentsOf, loadPayloadSchema, type PayloadCollection, type PayloadSchema } from './payloadSchema';
-import {
-  assetKind,
-  boundValue,
-  decodeId,
-  encodeId,
-  lexicalEditable,
-  remoteSchemaField,
-  toPayloadValue,
-  toRemoteValue,
-  titleOf,
-  type ValueContext,
-} from './payloadValues';
+import { assetKind, decodeId, encodeId, lexicalEditable, remoteSchemaField, toPayloadValue, toRemoteValue, titleOf, type ValueContext } from './payloadValues';
 import { remoteObject, type RemoteValue } from '../../shared/properties/cmsRemoteSchema';
 
 export const PAYLOAD_PAGE_SIZE = 100;
-export const PAYLOAD_PAGES_MAX = Math.ceil(CMS_REMOTE_LIMITS.documentsMax / PAYLOAD_PAGE_SIZE);
 // The fields a document is titled by, first match wins; Payload has no way to ask for `useAsTitle`.
 const TITLE_FIELDS = ['title', 'name', 'label', 'heading', 'headline', 'slug', 'filename', 'email', 'alt'] as const;
 
@@ -107,34 +96,41 @@ class Content {
     const schema = await this.schemaOf();
     const out: RemoteCollection[] = [];
     for (const collection of schema.collections.values()) {
-      if (/^[A-Za-z_][\w.-]{0,127}$/.test(collection.slug)) {
+      if (/^[A-Za-z_][\w.-]*$/.test(collection.slug)) {
         out.push({ name: collection.slug, count: collection.count, icon: undefined });
       }
     }
-    return out.slice(0, CMS_REMOTE_LIMITS.collectionsMax);
+    return out;
   }
 
   async documents(slug: string, columns: readonly string[]): Promise<RemoteDocumentList> {
     const { collection } = await this.collectionOf(slug);
+    const docs = await this.everyDocument(slug, { ...(collection.drafts ? { draft: true } : {}) });
+    const published = collection.drafts ? await this.publishedIds(slug, docs) : new Set<string>();
+    const summaries = docs.map((document) => this.summaryOf(collection, document, columns, published));
+    assert(summaries.length === docs.length, 'Every document is listed');
+    return { documents: summaries, orderable: false };
+  }
+
+  // Every matching document, newest first, a page of the server's at a time: the collection's own size ends the loop.
+  private async everyDocument(slug: string, query: Readonly<Record<string, string | boolean>>): Promise<Record<string, unknown>[]> {
     const docs: Record<string, unknown>[] = [];
-    // At most five pages of a hundred: the panel lists 500, and the loop ends there.
-    for (let page = 1; page <= PAYLOAD_PAGES_MAX; page += 1) {
+    for (let page = 1; page <= PLATFORM_LIMITS.arrayLengthMax; page += 1) {
       const reply = await payloadRequest(this.target, {
         method: 'GET',
         path: `/api/${slug}`,
-        query: { limit: PAYLOAD_PAGE_SIZE, page, depth: 0, sort: '-updatedAt', ...(collection.drafts ? { draft: true } : {}) },
+        query: { limit: PAYLOAD_PAGE_SIZE, page, depth: 0, sort: '-updatedAt', ...query },
       });
-      docs.push(...documentsOf(reply));
+      const found = documentsOf(reply);
+      for (const document of found) {
+        docs.push(document);
+      }
       const more: unknown = typeof reply === 'object' && reply !== null ? Reflect.get(reply, 'hasNextPage') : undefined;
-      if (more !== true || docs.length >= CMS_REMOTE_LIMITS.documentsMax) {
+      if (more !== true || found.length === 0) {
         break;
       }
     }
-    const shown = docs.slice(0, CMS_REMOTE_LIMITS.documentsMax);
-    const published = collection.drafts ? await this.publishedIds(slug, shown) : new Set<string>();
-    const summaries = shown.map((document) => this.summaryOf(collection, document, columns, published));
-    assert(summaries.length <= CMS_REMOTE_LIMITS.documentsMax, 'A list stays within its bound');
-    return { documents: summaries, orderable: false };
+    return docs;
   }
 
   // The ids, among a page, whose live (published) copy is published: a draft over one is `changed`.
@@ -246,10 +242,10 @@ class Content {
     for (const field of collection.fields) {
       const raw = latest[field.name];
       const schemaField = remoteSchemaField(field, context.locales);
-      const converted = boundValue(toRemoteValue(field, raw, context));
-      // Rich text with formatting Stacki cannot rebuild, and a value cut to fit, are shown and not written.
-      const locked = (field.kind === 'richText' && !lexicalEditable(raw)) || converted.cut;
-      fields.push({ ...schemaField, ...(locked ? { readOnly: 'always' as const } : {}), value: converted.value });
+      const value = toRemoteValue(field, raw, context);
+      // Rich text with formatting Stacki cannot rebuild is shown and not written.
+      const locked = field.kind === 'richText' && !lexicalEditable(raw);
+      fields.push({ ...schemaField, ...(locked ? { readOnly: 'always' as const } : {}), value });
     }
     const updated = typeof latest['updatedAt'] === 'string' ? latest['updatedAt'] : undefined;
     const liveUpdated = typeof live?.['updatedAt'] === 'string' ? live['updatedAt'] : undefined;
@@ -258,7 +254,7 @@ class Content {
       type: collection.slug,
       status,
       fields,
-      assets: [...context.assets.values()].slice(0, CMS_REMOTE_LIMITS.assetsMax),
+      assets: [...context.assets.values()],
       editedAt: status === 'published' || !collection.drafts ? undefined : updated,
       publishedAt: status === 'draft' || !collection.drafts ? (collection.drafts ? undefined : updated) : (liveUpdated ?? updated),
       editURL: `${this.target.baseUrl}/admin/collections/${collection.slug}/${idString(latest['id'])}`,
@@ -426,7 +422,6 @@ class Content {
 
   async references(types: readonly string[], query: string): Promise<RemoteReferenceOption[]> {
     const schema = await this.schemaOf();
-    const perType = Math.max(10, Math.floor(CMS_REMOTE_LIMITS.documentsMax / Math.max(types.length, 1)));
     const out: RemoteReferenceOption[] = [];
     for (const slug of types) {
       const collection = schema.collections.get(slug);
@@ -435,22 +430,17 @@ class Content {
       }
       const titleField = titleFieldOf(collection);
       const search = query.length > 0 && titleField !== undefined ? { [`where[${titleField}][like]`]: query } : {};
-      const reply = await payloadRequest(this.target, {
-        method: 'GET',
-        path: `/api/${slug}`,
-        query: { limit: Math.min(perType, PAYLOAD_PAGE_SIZE), depth: 0, sort: '-updatedAt', ...search },
-      });
-      for (const document of documentsOf(reply)) {
+      for (const document of await this.everyDocument(slug, search)) {
         const summary = this.summaryOf(collection, document, [], new Set());
         out.push({ id: summary.id, type: slug, title: summary.title, imageURL: summary.imageURL });
       }
     }
-    return out.slice(0, CMS_REMOTE_LIMITS.documentsMax);
+    return out;
   }
 
   async upload(kind: RemoteAssetKind, file: { readonly name: string; readonly bytes: Uint8Array }): Promise<RemoteAsset> {
     if (file.bytes.byteLength > PAYLOAD_LIMITS.uploadBytesMax) {
-      throw new PayloadError('tooLarge', undefined, described('settings.cms.payload.error.tooLarge', { limit: '50 MB' }));
+      throw new PayloadError('tooLarge', undefined, described('settings.cms.payload.error.tooLarge', { limit: '2 GB' }));
     }
     const schema = await this.schemaOf();
     const uploads = [...schema.collections.values()].filter((collection) => collection.upload);
@@ -567,7 +557,7 @@ function idString(value: unknown): string {
 function rowIdsOf(value: unknown): ReadonlySet<string> {
   const out = new Set<string>();
   const rows: unknown[] = Array.isArray(value) ? value : [];
-  for (const row of rows.slice(0, 2_000)) {
+  for (const row of rows) {
     const id: unknown = typeof row === 'object' && row !== null ? Reflect.get(row, 'id') : undefined;
     if (typeof id === 'string') {
       out.add(id);

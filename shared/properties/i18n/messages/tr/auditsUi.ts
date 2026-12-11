@@ -55,7 +55,6 @@ export const messages = {
   'auditsUi.fixesReady': { one: '{count} düzeltme hazır', other: '{count} düzeltme hazır' },
   'auditsUi.fixes.info': 'Uygula neyi değiştirecek',
   'auditsUi.fixes.line': 'satır {line}',
-  'auditsUi.fixes.more': { one: '+ {count} tane daha', other: '+ {count} tane daha' },
   'auditsUi.fixes.title': { one: 'Uygula {count} değişiklik yapacak', other: 'Uygula {count} değişiklik yapacak' },
   'auditsUi.handOff.partial': '{message} İlk {count} gönderildi; kalanını sonra gönderin.',
   'auditsUi.link.noPage': '{url} adresine gidiyor · sayfa yok',

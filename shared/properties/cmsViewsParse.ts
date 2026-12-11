@@ -1,6 +1,7 @@
-// The boundary parser of `.stacki/cms-views.json` (cmsViews.ts says what the file holds). Every list and string is
-// bounded before it is walked; anything the app would not write is an error value naming where it is, so a person who
-// hand-edited the file can find the mistake. Callers read an error as "no saved views" and never write over the file.
+// The boundary parser of `.stacki/cms-views.json` (cmsViews.ts says what the file holds). Anything the app would not
+// write is an error value naming where it is, so a person who hand-edited the file can find the mistake. Callers read
+// an error as "no saved views" and never write over the file. A file of any size parses: each walk visits only what
+// the file holds.
 import { err, ok, type AppError, type Result } from '../core/result';
 import {
   CMS_VIEW_CONJUNCTIONS,
@@ -46,13 +47,10 @@ export function parseCmsViews(input: unknown): Result<CmsViewsFile> {
   if (collections === undefined) {
     return failure('shape', 'collections must be an object');
   }
-  if (collections.size > CMS_VIEWS_LIMITS.collectionsMax) {
-    return failure('limit', `more than ${CMS_VIEWS_LIMITS.collectionsMax} collections`);
-  }
   const parsed: Record<string, CmsCollectionViews> = {};
   for (const [key, value] of collections) {
-    if (key.length === 0 || key.length > CMS_VIEWS_LIMITS.collectionKeyCharsMax) {
-      return failure('key', `a collection key is empty or longer than ${CMS_VIEWS_LIMITS.collectionKeyCharsMax} characters`);
+    if (key === '') {
+      return failure('key', 'a collection key is empty');
     }
     const views = parseCollection(value, key);
     if (!views.ok) {
@@ -68,9 +66,6 @@ function parseCollection(input: unknown, key: string): Result<CmsCollectionViews
   const views = fields?.get('views');
   if (!Array.isArray(views)) {
     return failure('shape', `${key}: views must be an array`);
-  }
-  if (views.length > CMS_VIEWS_LIMITS.viewsMax) {
-    return failure('limit', `${key}: more than ${CMS_VIEWS_LIMITS.viewsMax} views`);
   }
   const parsed: CmsView[] = [];
   const ids = new Set<string>();
@@ -93,17 +88,17 @@ function parseView(input: unknown, key: string): Result<CmsView> {
   if (fields === undefined) {
     return failure('shape', `${key}: a view must be an object`);
   }
-  const id = boundedText(fields.get('id'), CMS_VIEWS_LIMITS.idCharsMax);
-  const name = boundedText(fields.get('name'), CMS_VIEWS_LIMITS.nameCharsMax);
+  const id = filledText(fields.get('id'));
+  const name = filledText(fields.get('name'));
   if (id === undefined || name === undefined) {
-    return failure('shape', `${key}: a view needs an id and a name of at most ${CMS_VIEWS_LIMITS.nameCharsMax} characters`);
+    return failure('shape', `${key}: a view needs an id and a name`);
   }
   const where = `${key}, view "${name}"`;
   const order = fieldKeys(fields.get('order'));
   const hidden = fieldKeys(fields.get('hidden'));
   const pinned = fieldKeys(fields.get('pinned'));
   if (order === undefined || hidden === undefined || pinned === undefined) {
-    return failure('fields', `${where}: order, hidden and pinned are lists of at most ${CMS_VIEWS_LIMITS.fieldsMax} field keys`);
+    return failure('fields', `${where}: order, hidden and pinned are lists of field keys, each named once`);
   }
   const widths = parseWidths(fields.get('widths'));
   if (widths === undefined) {
@@ -111,11 +106,11 @@ function parseView(input: unknown, key: string): Result<CmsView> {
   }
   const sorts = parseSorts(fields.get('sorts'));
   if (sorts === undefined) {
-    return failure('sorts', `${where}: sorts are at most ${CMS_VIEWS_LIMITS.sortsMax} { field, direction } entries`);
+    return failure('sorts', `${where}: sorts are { field, direction } entries`);
   }
   const filter = parseFilter(fields.get('filter'));
   if (filter === undefined) {
-    return failure('filter', `${where}: the filter is { conjunction, conditions } with at most ${CMS_VIEWS_LIMITS.conditionsMax} conditions`);
+    return failure('filter', `${where}: the filter is { conjunction, conditions }`);
   }
   const rawGroup = fields.get('group');
   const group = rawGroup === undefined ? undefined : parseSort(rawGroup);
@@ -130,7 +125,7 @@ function parseView(input: unknown, key: string): Result<CmsView> {
 }
 
 function parseSorts(input: unknown): readonly CmsViewSort[] | undefined {
-  if (!Array.isArray(input) || input.length > CMS_VIEWS_LIMITS.sortsMax) {
+  if (!Array.isArray(input)) {
     return undefined;
   }
   const sorts: CmsViewSort[] = [];
@@ -146,7 +141,7 @@ function parseSorts(input: unknown): readonly CmsViewSort[] | undefined {
 
 function parseSort(input: unknown): CmsViewSort | undefined {
   const fields = objectFields(input);
-  const field = boundedText(fields?.get('field'), CMS_VIEWS_LIMITS.fieldKeyCharsMax);
+  const field = filledText(fields?.get('field'));
   const direction = CMS_VIEW_DIRECTIONS.find((candidate) => candidate === fields?.get('direction'));
   if (field === undefined || direction === undefined) {
     return undefined;
@@ -158,7 +153,7 @@ function parseFilter(input: unknown): CmsViewFilter | undefined {
   const fields = objectFields(input);
   const conjunction = CMS_VIEW_CONJUNCTIONS.find((candidate) => candidate === fields?.get('conjunction'));
   const conditions = fields?.get('conditions');
-  if (conjunction === undefined || !Array.isArray(conditions) || conditions.length > CMS_VIEWS_LIMITS.conditionsMax) {
+  if (conjunction === undefined || !Array.isArray(conditions)) {
     return undefined;
   }
   const parsed: CmsViewCondition[] = [];
@@ -174,16 +169,16 @@ function parseFilter(input: unknown): CmsViewFilter | undefined {
 
 function parseCondition(input: unknown): CmsViewCondition | undefined {
   const fields = objectFields(input);
-  const id = boundedText(fields?.get('id'), CMS_VIEWS_LIMITS.idCharsMax);
-  const field = boundedText(fields?.get('field'), CMS_VIEWS_LIMITS.fieldKeyCharsMax);
+  const id = filledText(fields?.get('id'));
+  const field = filledText(fields?.get('field'));
   const operator = CMS_VIEW_OPERATORS.find((candidate) => candidate === fields?.get('operator'));
   const value = fields?.get('value');
-  if (id === undefined || field === undefined || operator === undefined || !Array.isArray(value) || value.length > CMS_VIEWS_LIMITS.valuesMax) {
+  if (id === undefined || field === undefined || operator === undefined || !Array.isArray(value)) {
     return undefined;
   }
   const values: string[] = [];
   for (const entry of value) {
-    if (typeof entry !== 'string' || entry.length > CMS_VIEWS_LIMITS.valueCharsMax) {
+    if (typeof entry !== 'string') {
       return undefined;
     }
     values.push(entry);
@@ -193,12 +188,12 @@ function parseCondition(input: unknown): CmsViewCondition | undefined {
 
 function parseWidths(input: unknown): Readonly<Record<string, number>> | undefined {
   const fields = objectFields(input);
-  if (fields === undefined || fields.size > CMS_VIEWS_LIMITS.fieldsMax) {
+  if (fields === undefined) {
     return undefined;
   }
   const widths: Record<string, number> = {};
   for (const [key, width] of fields) {
-    if (key.length === 0 || key.length > CMS_VIEWS_LIMITS.fieldKeyCharsMax) {
+    if (key === '') {
       return undefined;
     }
     if (typeof width !== 'number' || !Number.isSafeInteger(width)) {
@@ -213,22 +208,23 @@ function parseWidths(input: unknown): Readonly<Record<string, number>> | undefin
 }
 
 function fieldKeys(input: unknown): readonly string[] | undefined {
-  if (!Array.isArray(input) || input.length > CMS_VIEWS_LIMITS.fieldsMax) {
+  if (!Array.isArray(input)) {
     return undefined;
   }
-  const keys: string[] = [];
+  // A set, so a collection with thousands of fields is checked for repeats in one pass.
+  const keys = new Set<string>();
   for (const entry of input) {
-    const key = boundedText(entry, CMS_VIEWS_LIMITS.fieldKeyCharsMax);
-    if (key === undefined || keys.includes(key)) {
+    const key = filledText(entry);
+    if (key === undefined || keys.has(key)) {
       return undefined;
     }
-    keys.push(key);
+    keys.add(key);
   }
-  return keys;
+  return [...keys];
 }
 
-function boundedText(input: unknown, charsMax: number): string | undefined {
-  if (typeof input !== 'string' || input.length === 0 || input.length > charsMax) {
+function filledText(input: unknown): string | undefined {
+  if (typeof input !== 'string' || input === '') {
     return undefined;
   }
   return input;

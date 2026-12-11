@@ -1,6 +1,6 @@
 // Goal: the pages panel tree and drag boundary stay bounded and structurally typed.
 // Methodology: build nested pages/folders, count them iteratively, then reject
-// malformed JSON, invalid paths, excessive depth, and oversized live trees.
+// malformed JSON, invalid paths and cyclic trees; any depth is accepted.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const model = require('../../helpers/rendererModule')('src/features/pages/pageTree.ts');
@@ -21,21 +21,16 @@ test('page drag parser accepts its wire shape and rejects malformed boundaries',
     path: '/project/src/pages/index.astro',
     name: 'index.astro',
   });
-  for (const value of [
-    '',
-    '{',
-    'null',
-    '{}',
-    JSON.stringify({ path: '/project/index.astro', name: '../index.astro' }),
-    JSON.stringify({ path: '/project/index.astro', name: 'a/'.repeat(128) + 'index.astro' }),
-  ]) {
+  for (const value of ['', '{', 'null', '{}', JSON.stringify({ path: '/project/index.astro', name: '../index.astro' })]) {
     assert.equal(model.parsePageDragText(value), undefined);
   }
 });
 
-test('page tree rejects invalid and excessively deep source paths', () => {
+test('page tree rejects invalid source paths and takes folders of any depth', () => {
   assert.throws(() => model.buildPageTree([page('../index.astro')], []));
-  assert.throws(() => model.buildPageTree([], ['a/'.repeat(128) + 'deep']));
+  const deep = model.buildPageTree([page('a/'.repeat(400) + 'index.astro')], []);
+  assert.equal(model.countTreePages(deep), 1);
+  assert.equal(model.collectPageTreeDirectories(deep).size, 400);
   const cyclic = { directories: new Map(), pages: [] };
   cyclic.directories.set('again', cyclic);
   assert.throws(() => model.countTreePages(cyclic), /a directory appears twice \(cycle\)/);

@@ -4,7 +4,7 @@ import { resolvePageTitles, scanPageTitleSource } from '../../../vendor/stacki/e
 import { hasStaticPaths, pageRenderingOf } from '../../../vendor/stacki/electron/project/rendering/pagePrerender';
 import type { PageRendering, ProjectRendering } from '../../../vendor/stacki/shared/properties/pageRendering';
 import { batchedRead } from '../../shared/batchedRead';
-import { readSource } from './projectServer';
+import { readScanSource } from './projectServer';
 
 interface PageSummary {
   readonly title: ReturnType<typeof scanPageTitleSource>;
@@ -18,7 +18,7 @@ export async function projectPageTitles(root: string, files: readonly string[], 
   const summaries = await batchedRead(
     files.filter((file) => file.endsWith('.astro')),
     async (file) => {
-      const text = await readSource(root, file);
+      const text = await readScanSource(root, file);
       const summary: PageSummary = { title: scanPageTitleSource(text), rendering: pageRenderingOf(text, rendering), staticPaths: hasStaticPaths(text) };
       return [path.resolve(root, file), summary] as const;
     },

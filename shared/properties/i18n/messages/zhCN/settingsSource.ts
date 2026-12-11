@@ -10,7 +10,6 @@ export const messages = {
   'settingsSource.review.added': '新增的行',
   'settingsSource.review.creates': '创建 {file}',
   'settingsSource.review.edits': '{file}，从第 {line} 行起',
-  'settingsSource.review.more': { other: '另有 {count} 行' },
   'settingsSource.review.removed': '删除的行',
   'settingsSource.review.same': '无需更改：文件已经是这样。',
   'settingsSource.save': '保存',

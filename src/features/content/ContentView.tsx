@@ -11,6 +11,7 @@ import { planContentRename, readContentEntries, renameContentEntry, validateCont
 import type { ContentEntries, ContentEntry } from './contentViewBridge';
 import CodeEditor from '../../ui/CodeEditor';
 import InfoHint from '../../ui/InfoHint';
+import { useGrowingSlice } from '../../ui/growingSlice';
 import { CheckIcon, ChevronRightIcon, CloseIcon, HelpCircleIcon, HideIcon } from '../../ui/Icons';
 import { FieldRow, UnionField, isPlainObject, issueMessageAt, omitField } from './ContentFields';
 import { OpenAsCodeButton } from '../../ui/OpenAsCodeButton';
@@ -21,6 +22,7 @@ const SAVE_DELAY_MS = 400;
 const CHECK_DELAY_MS = 250;
 const SAVED_DELAY_MS = 1_200;
 const RENAME_POINTERS_SHOWN_MAX = 12;
+const ENTRY_ROWS_BATCH = 200;
 
 type ToastKind = 'error' | 'success' | 'info';
 interface ContentProject {
@@ -370,6 +372,15 @@ function EntryList(props: EntryListProps) {
     const query = props.query.trim().toLowerCase();
     return props.entries.map((entry, index) => ({ entry, index })).filter(({ entry }) => !query || `${entry.title} ${entry.id}`.toLowerCase().includes(query));
   }, [props.entries, props.query]);
+  const slice = useGrowingSlice(`${props.name}/${props.query}`, filtered.length, ENTRY_ROWS_BATCH);
+  // The chosen entry is always drawn, however far down the list it is.
+  const selectedAt = filtered.findIndex(({ index }) => index === props.selected);
+  const { shown, reveal } = slice;
+  useEffect(() => {
+    if (selectedAt >= shown) {
+      reveal(selectedAt + 1);
+    }
+  }, [selectedAt, shown, reveal]);
   return (
     <div className="cms-items">
       <div className="cms-items-head">
@@ -381,13 +392,14 @@ function EntryList(props: EntryListProps) {
           <input value={props.query} placeholder={translate('contentUi.entry.search')} onChange={(event) => props.onQuery(event.target.value)} />
         </div>
       )}
-      <div className="cms-item-list">
-        {filtered.map(({ entry, index }) => (
+      <div ref={slice.rootRef} className="cms-item-list">
+        {filtered.slice(0, slice.shown).map(({ entry, index }) => (
           <div key={entry.id} className={`cms-item ${index === props.selected ? 'on' : ''}`} onClick={() => props.onSelect(index)}>
             <span className="cms-item-title">{entry.title}</span>
             <ChevronRightIcon size={10} />
           </div>
         ))}
+        {slice.more && <div ref={slice.sentinelRef} aria-hidden="true" />}
         {props.entries.length === 0 && (
           <div className="props-empty">{props.readOnly ? translate('contentUi.entry.builtOnly') : translate('contentUi.entry.noneYet')}</div>
         )}

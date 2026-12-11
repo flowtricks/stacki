@@ -72,7 +72,6 @@ export const messages = {
   'palette.remove.instances': {
     other: '{count} 個のインスタンスが、その中身ごと削除されます：',
   },
-  'palette.remove.more': { other: 'ほか {count} 個のファイル' },
   'palette.remove.place': '{path}：{count}',
   'palette.remove.reason.content': 'Markdown 内のインスタンス',
   'palette.remove.reason.dynamicImport': '動的インポート',

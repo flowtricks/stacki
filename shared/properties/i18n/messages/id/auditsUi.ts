@@ -55,7 +55,6 @@ export const messages = {
   'auditsUi.fixesReady': { other: '{count} perbaikan siap' },
   'auditsUi.fixes.info': 'Yang akan diubah oleh Terapkan',
   'auditsUi.fixes.line': 'baris {line}',
-  'auditsUi.fixes.more': { other: '+ {count} lagi' },
   'auditsUi.fixes.title': { other: 'Terapkan akan membuat {count} perubahan' },
   'auditsUi.handOff.partial': '{message} {count} pertama terkirim; kirim sisanya setelahnya.',
   'auditsUi.link.noPage': 'Menaut ke {url} · halaman tidak ada',

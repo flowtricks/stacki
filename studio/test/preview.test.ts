@@ -14,7 +14,11 @@ test('preview embeds the exact server baseline without allowing script breakout'
   assert.equal(response.headers.get('content-length'), null);
 });
 
-test('preview bounds initial rendering memory', async () => {
-  const response = await withRenderBaseline(new Response('x'.repeat(4_000_001)));
-  assert.equal(response.status, 413);
+test('a page that renders past 4 MB is previewed whole', async () => {
+  const html = `<body>${'<p>row</p>'.repeat(600_000)}</body>`;
+  const response = await withRenderBaseline(new Response(html));
+  assert.equal(response.status, 200);
+  const output = await response.text();
+  assert.ok(output.startsWith(html));
+  assert.ok(output.length > html.length * 2);
 });

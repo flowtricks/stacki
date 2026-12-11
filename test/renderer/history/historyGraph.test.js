@@ -1,9 +1,9 @@
 // Goal: draw Git ancestry faithfully without moving lanes as older pages arrive.
 // Methodology: exercise forks, merges, disconnected roots, page boundaries and
-// invalid topology through the pure layout, including its explicit capacity bounds.
+// invalid topology through the pure layout, and histories of any size.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { buildHistoryGraph, HISTORY_COMMITS_MAX } = require('../../helpers/rendererModule')('src/features/history/historyGraph.ts');
+const { buildHistoryGraph } = require('../../helpers/rendererModule')('src/features/history/historyGraph.ts');
 
 const { gitBranchColors, gitRefColor, gitBranchColor } = require('../../helpers/rendererModule')('src/lib/gitBranchColors.ts');
 
@@ -115,19 +115,15 @@ test('invalid graphs fail loudly instead of drawing misleading ancestry', () => 
   assert.throws(() => buildHistoryGraph([commit('a', ['a'])]), /History graph: self parent/);
   assert.throws(() => buildHistoryGraph([commit('parent'), commit('child', ['parent'])]), /History graph: parents must follow their children/);
   assert.throws(() => buildHistoryGraph([commit('a', ['b', 'b'])]), /History graph: duplicate parent/);
-  assert.throws(() => buildHistoryGraph(Array(HISTORY_COMMITS_MAX + 1).fill(commit('a'))), /History graph: commit limit exceeded/);
-  assert.throws(
-    () =>
-      buildHistoryGraph([
-        commit(
-          'a',
-          Array.from({ length: 257 }, (_, index) => `${index}`),
-        ),
-      ]),
-    /History graph: parent limit exceeded/,
-  );
-  const divergent = Array.from({ length: 257 }, (_, index) => commit(`child-${index}`, [`parent-${index}`]));
-  assert.throws(() => buildHistoryGraph(divergent), /History graph: lane limit exceeded/);
+});
+
+test('a history of any length, an octopus merge and hundreds of open branches all draw', () => {
+  const long = Array.from({ length: 30_000 }, (_, index) => commit(`c${index}`, index < 29_999 ? [`c${index + 1}`] : []));
+  assert.equal(buildHistoryGraph(long).rows.length, 30_000);
+  const parents = Array.from({ length: 600 }, (_, index) => `${index}`);
+  assert.equal(buildHistoryGraph([commit('octopus', parents)]).rows.length, 1);
+  const divergent = Array.from({ length: 600 }, (_, index) => commit(`child-${index}`, [`parent-${index}`]));
+  assert.equal(buildHistoryGraph(divergent).rows.length, 600);
 });
 
 test('each local branch has a distinct color shared by its remote labels', () => {
@@ -150,9 +146,6 @@ test('each local branch has a distinct color shared by its remote labels', () =>
   }
   assert.throws(() => gitBranchColor(-1), /nonnegative/);
   assert.throws(() => gitBranchColor(0.5), /integer/);
-  assert.throws(() => gitBranchColor(10_000), /index limit/);
-  assert.throws(() => gitBranchColors(Array(10_001).fill('x'), 'main'), /branch limit/);
-  assert.throws(() => gitBranchColors([], 'main', Array(100_001).fill('x')), /reference limit/);
 });
 
 test('multiple features keep distinct paths through shared ancestry and older pages', () => {

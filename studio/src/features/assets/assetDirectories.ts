@@ -10,8 +10,8 @@ export async function assetDirectoryContents(root: string, directory: string) {
   const files: string[] = [];
   for (let index = 0; index < directories.length; index++) {
     const current = directories[index];
-    if (!current || directories.length > 200 || files.length > 200) {
-      throw new ReferencedError('assets.error.moveMaxEntries', { count: 200 });
+    if (current === undefined) {
+      break;
     }
     for (const entry of await readdir(await safePath(root, current), { withFileTypes: true })) {
       if (entry.name.startsWith('.') || entry.isSymbolicLink()) {

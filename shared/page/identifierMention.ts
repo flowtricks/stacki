@@ -3,12 +3,9 @@
 // cleanup delete a declaration or an import the page still uses.
 import { assert } from '../core/assert';
 
-const NAME_CHARS_MAX = 1_024;
-
 /** A pattern's source matching `name` where no identifier character touches it; `name` is read literally. */
 export function identifierMentionSource(name: string): string {
   assert(name.length > 0, 'identifierMention: a name is not empty');
-  assert(name.length <= NAME_CHARS_MAX, 'identifierMention: a name is bounded');
   return `(?<![\\w$])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w$])`;
 }
 

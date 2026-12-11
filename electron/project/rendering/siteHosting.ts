@@ -10,7 +10,7 @@ import { assert } from '../../../shared/core/assert';
 import { err, ok, type Result } from '../../../shared/core/result';
 import { described, type MessageKey } from '../../../shared/properties/i18n/messageRef';
 import { ADAPTER_PACKAGES, type RenderingAdapter, type RenderingMode } from '../../../shared/properties/pageRendering';
-import { SITE_HOSTING_LIMITS, type HostingChange, type HostingImpact, type HostingPlan, type PageList } from '../../../shared/properties/siteHosting';
+import { type HostingChange, type HostingImpact, type HostingPlan, type PageList } from '../../../shared/properties/siteHosting';
 import { readConfigTree } from '../astroConfig/configAst';
 import { readSiteModel } from '../seo/siteModel';
 import { projectText, textDigest } from '../seo/seoFiles';
@@ -18,11 +18,6 @@ import { removeAdapter, setOutput, switchAdapter, writtenAdapter } from './hosti
 import { hasStaticPaths, readPrerender } from './pagePrerender';
 import { addAdapter, readProjectRendering } from './renderingConfig';
 import { readRenderingConfig } from './renderingSteps';
-
-export const SITE_HOSTING_SCAN_LIMITS = {
-  /** Page files read for a review's impact; a larger site is described by its first ones. */
-  pagesReadMax: 2_000,
-} as const satisfies Record<string, number>;
 
 function refused(key: MessageKey, code: string, params?: Readonly<Record<string, string>>): Result<never> {
   return err({ code, ...described(key, params) });
@@ -128,18 +123,17 @@ interface PageFacts {
 }
 
 function pageList(names: readonly string[]): PageList {
-  const named = names.slice(0, SITE_HOSTING_LIMITS.pagesNamedMax).map((name) => name.slice(0, SITE_HOSTING_LIMITS.pageNameCharsMax));
-  return { names: named, more: names.length - named.length };
+  return { names };
 }
 
-const NO_PAGES: PageList = { names: [], more: 0 };
+const NO_PAGES: PageList = { names: [] };
 
 // The site's .astro pages and what each says about how it is built, read as text (never run).
 function pageFacts(root: string): readonly PageFacts[] {
   const model = readSiteModel(root);
   const folder = `${model.sourceDirectory}/pages/`;
   const facts: PageFacts[] = [];
-  for (const file of model.pageFiles.slice(0, SITE_HOSTING_SCAN_LIMITS.pagesReadMax)) {
+  for (const file of model.pageFiles) {
     if (!file.startsWith(folder) || !file.toLowerCase().endsWith('.astro')) {
       continue;
     }
@@ -152,7 +146,7 @@ function pageFacts(root: string): readonly PageFacts[] {
     const prerender = exported.kind === 'literal' ? (exported.value ? 'static' : 'server') : exported.kind === 'none' ? 'follows' : 'code';
     facts.push({ name, prerender, needsPaths: name.includes('[') && !hasStaticPaths(text) });
   }
-  assert(facts.length <= SITE_HOSTING_SCAN_LIMITS.pagesReadMax, 'A review reads a bounded number of pages');
+  assert(facts.length <= model.pageFiles.length, 'A review reads each page once');
   return facts;
 }
 

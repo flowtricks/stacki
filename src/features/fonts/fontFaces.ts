@@ -11,22 +11,46 @@ export interface FaceBytes {
   readonly bytes: Uint8Array;
 }
 
-/** Families registered at once; the oldest is removed from the document first. */
+/** Catalog previews registered at once; the oldest is removed from the document first. */
 const FAMILIES_MAX = 48;
 const families = new Map<string, Promise<string | undefined>>();
 const faces = new Map<string, readonly FontFace[]>();
+/** For the project's own fonts, the key each slot (a font or a file) is registered under now. */
+const slots = new Map<string, string>();
+/** The catalog previews' keys, oldest first: the only ones that are evicted by number. */
+const passing = new Set<string>();
 let counter = 0;
 
-function forgetOldest(): void {
-  for (const [key] of families) {
-    if (families.size <= FAMILIES_MAX) {
+function forget(key: string): void {
+  families.delete(key);
+  passing.delete(key);
+  for (const face of faces.get(key) ?? []) {
+    document.fonts.delete(face);
+  }
+  faces.delete(key);
+}
+
+/**
+ * Makes room. A project's own font stays registered as long as it is the newest of its slot, so any number of
+ * fonts on screen keep their faces; what is replaced is the same font's older revision. Catalog previews, which
+ * browsing makes without end, are kept to the most recent few.
+ */
+function makeRoom(key: string, slot: string | undefined): void {
+  if (slot !== undefined) {
+    const before = slots.get(slot);
+    slots.set(slot, key);
+    if (before !== undefined && before !== key) {
+      // Once it has registered, so a face still loading is removed too.
+      void families.get(before)?.then(() => forget(before));
+    }
+    return;
+  }
+  passing.add(key);
+  for (const oldest of passing) {
+    if (passing.size <= FAMILIES_MAX) {
       break;
     }
-    families.delete(key);
-    for (const face of faces.get(key) ?? []) {
-      document.fonts.delete(face);
-    }
-    faces.delete(key);
+    forget(oldest);
   }
 }
 
@@ -54,15 +78,18 @@ async function register(key: string, given: readonly FaceBytes[]): Promise<strin
   return made.length === 0 ? undefined : name;
 }
 
-/** The private family name the faces are drawn under, made once per key; undefined when none could be drawn. */
-export function previewFamily(key: string, given: readonly FaceBytes[]): Promise<string | undefined> {
+/**
+ * The private family name the faces are drawn under, made once per key; undefined when none could be drawn.
+ * `slot` names the project font or file being drawn; without one the preview is a passing one (a catalog's).
+ */
+export function previewFamily(key: string, given: readonly FaceBytes[], slot?: string): Promise<string | undefined> {
   const known = families.get(key);
   if (known !== undefined) {
     return known;
   }
   const made = register(key, given);
   families.set(key, made);
-  forgetOldest();
+  makeRoom(key, slot);
   return made;
 }
 

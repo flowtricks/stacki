@@ -145,7 +145,7 @@ export const messages = {
   'settings.breakpoints.desktopNote': '좁은 창에서 데스크톱을 선택하면 이 너비를 맞게 축소해 보여 줍니다. 미디어 쿼리로는 사용되지 않습니다.',
   'settings.breakpoints.error.desktopFlips': '{name}({limit})이(가) 데스크톱의 반대쪽으로 넘어가게 됩니다.',
   'settings.breakpoints.error.file': '브레이크포인트 파일을 사용할 수 없어 기본값을 표시하고 파일은 그대로 둡니다. {message}',
-  'settings.breakpoints.error.name': '이름은 1–{maximum}자이며 서로 달라야 합니다.',
+  'settings.breakpoints.error.name': '이름은 비워 둘 수 없으며 서로 달라야 합니다.',
   'settings.breakpoints.error.order': '{row}은(는) {above}({limit})보다 작아야 합니다.',
   'settings.breakpoints.error.orderBelow': '{row}은(는) {below}({limit})보다 커야 합니다.',
   'settings.breakpoints.error.pxWhole': 'px 너비는 정수입니다. 소수는 62.5rem처럼 rem을 사용하세요.',
@@ -157,7 +157,6 @@ export const messages = {
   'settings.breakpoints.explain':
     '데스크톱보다 넓은 값은 width >= 값 쿼리, 좁은 값은 width < 값 쿼리가 됩니다. 미리보기는 해당 범위가 시작되는 너비로 이동합니다. 64rem은 1023px, 100rem은 1600px입니다(1rem은 16px). rem 또는 px로 입력하고, 숫자만 입력하면 px이며, 목록 아래로 갈수록 값이 작아져야 합니다. 데스크톱은 나란히 보기의 프레임 너비일 뿐입니다.',
   'settings.breakpoints.frame': '{width}px 프레임',
-  'settings.breakpoints.full': '브레이크포인트는 최대 {count}개까지 만들 수 있습니다.',
   'settings.breakpoints.intro': '.stacki/breakpoints.json에 저장되므로 Stacki Desktop과 Studio가 함께 사용합니다.',
   'settings.breakpoints.laptop': '노트북',
   'settings.breakpoints.nameLabel': '{device} 이름',

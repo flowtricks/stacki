@@ -55,7 +55,6 @@ export const messages = {
   'auditsUi.fixesReady': { other: '수정 {count}개 준비됨' },
   'auditsUi.fixes.info': '적용 시 변경되는 내용',
   'auditsUi.fixes.line': '{line}번째 줄',
-  'auditsUi.fixes.more': { other: '+ {count}개 더' },
   'auditsUi.fixes.title': { other: '적용하면 {count}개가 변경됩니다' },
   'auditsUi.handOff.partial': '{message} 처음 {count}개를 보냈습니다. 나머지는 나중에 보내세요.',
   'auditsUi.link.noPage': '{url} 링크 · 해당 페이지 없음',

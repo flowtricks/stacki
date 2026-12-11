@@ -8,7 +8,6 @@ import { useState } from 'react';
 import { reportErrorToast } from '../../ui/errorNotices';
 import Dropdown from '../../ui/Dropdown';
 import CodeTextField from './CodeTextField';
-import { LOOP_QUERY_LIMITS } from '../../editor/loopQuery';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import type { CatalogField } from './loopCatalog';
 import { TYPED_KINDS, typedField, typedPathOf, type TypedKind } from './loopTypedField';
@@ -61,7 +60,7 @@ export function TypedFieldForm(props: { readonly item: string | undefined; reado
           invalid={invalid}
           onChange={(next) => {
             setInvalid(false);
-            setText(next.slice(0, LOOP_QUERY_LIMITS.fieldPathCharsMax));
+            setText(next);
           }}
         />
       </div>

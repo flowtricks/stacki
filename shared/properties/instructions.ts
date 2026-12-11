@@ -22,6 +22,7 @@
 // it, `**/CHANGELOG.md` hides every changelog, `*` stays inside one folder
 // name and `?` is one character. Anchoring keeps "Hide file" on a root
 // AGENTS.md from also hiding the AGENTS.md files nested deeper.
+import { PLATFORM_LIMITS } from '../core/limits';
 import { assert } from '../core/assert';
 import { count, list, pathText, record, text } from '../core/boundary';
 import { err, ok, type Result } from '../core/result';
@@ -32,30 +33,30 @@ export const INSTRUCTIONS_FILE = '.stacki/instructions.json';
 
 // The bounds live beside the parser and the walker that enforce them (AGENTS.md §10).
 export const INSTRUCTION_LIMITS = {
-  /** Markdown files one listing carries; past it the listing says it is cut short. */
-  filesMax: 2_000,
-  /** Directories the walker opens: a large monorepo's documentation, never node_modules. */
-  directoriesMax: 20_000,
-  /** How deep the walker goes below the project root. */
-  depthMax: 24,
+  /** Markdown files one listing carries: every one the project has (AGENTS.md rule 11). */
+  filesMax: PLATFORM_LIMITS.arrayLengthMax,
+  /** Directories the walker opens: every one outside the skipped folders. */
+  directoriesMax: PLATFORM_LIMITS.arrayLengthMax,
+  /** How deep the walker goes below the project root: as deep as the project is. */
+  depthMax: PLATFORM_LIMITS.arrayLengthMax,
   /** Empty rule folders a listing carries, so a new folder shows before its first file. */
-  foldersMax: 500,
-  /** The largest file the panel opens: a long handbook fits many times over. */
-  fileBytesMax: 2 * 1024 * 1024,
+  foldersMax: PLATFORM_LIMITS.arrayLengthMax,
+  /** A file the panel opens: the project's own, read whole. */
+  fileBytesMax: PLATFORM_LIMITS.stringUnitsMax,
   /** Characters in one project-relative path. */
-  pathCharsMax: 512,
+  pathCharsMax: PLATFORM_LIMITS.stringUnitsMax,
   /** Hidden paths one project keeps. */
-  hiddenMax: 200,
+  hiddenMax: PLATFORM_LIMITS.arrayLengthMax,
   /** Characters in one hidden path or pattern. */
-  patternCharsMax: 256,
+  patternCharsMax: PLATFORM_LIMITS.stringUnitsMax,
   /** Characters in the whole settings file. */
-  settingsCharsMax: 65_536,
+  settingsCharsMax: PLATFORM_LIMITS.stringUnitsMax,
   /** A skill name, as Claude Code limits it. */
   skillNameCharsMax: 64,
   /** A skill description, as Claude Code limits it. */
   skillDescriptionCharsMax: 1_024,
-  /** The frontmatter a file may open with before it is read as body. */
-  frontmatterCharsMax: 65_536,
+  /** The frontmatter a file opens with. */
+  frontmatterCharsMax: PLATFORM_LIMITS.stringUnitsMax,
   /** A rule or doc file name typed in the panel. */
   fileNameCharsMax: 80,
 } as const satisfies Record<string, number>;
@@ -527,7 +528,7 @@ function parseSkill(input: unknown): SkillMeta | undefined {
 export function parseInstructionPath(input: unknown): string {
   const path = pathText(input);
   if (path.length === 0 || path.length > INSTRUCTION_LIMITS.pathCharsMax) {
-    throw new Error('An instructions path is between 1 and 512 characters.');
+    throw new Error('An instructions path is not empty.');
   }
   if (path.startsWith('/') || path.includes('\\') || /^[A-Za-z]:/.test(path)) {
     throw new Error('An instructions path is project-relative.');

@@ -30,7 +30,6 @@ import { siteConfigProjectIds } from './sanityProjectSource';
 
 const SUCCESS_PAGE = 'https://www.sanity.io/login/success';
 // The .env lines read for a suggestion, and the longest file read for them.
-const ENV_BYTES_MAX = 64 * 1024;
 
 // One sign-in: its state, and what it holds while it runs. Ending it releases
 // all of it and logs the login out — the key, when there is one, is what stays.
@@ -288,15 +287,12 @@ function siteSuggestion(projectRoot: string, projects: readonly SanityProjectCho
 function envEntries(file: string): [string, string][] {
   let text: string;
   try {
-    if (fs.statSync(file).size > ENV_BYTES_MAX) {
-      return [];
-    }
     text = fs.readFileSync(file, 'utf8');
   } catch {
     return [];
   }
   const out: [string, string][] = [];
-  for (const line of text.split(/\r?\n/).slice(0, 2000)) {
+  for (const line of text.split(/\r?\n/)) {
     const match = /^\s*(?:export\s+)?([A-Z_][A-Z0-9_]*)\s*=\s*["']?([^"'#\s]*)["']?/.exec(line);
     if (match?.[1] && match[2]) {
       out.push([match[1], match[2]]);

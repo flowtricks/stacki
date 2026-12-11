@@ -40,7 +40,7 @@ const PAGES = [
   page('blog/first.md', '/blog/first'),
   page('blog/second.md', '/blog/second'),
 ];
-const IMPACT = { files: 0, links: 3, moves: [], reviews: [{ file: 'src/layouts/Base.astro', line: 4, text: '<a href="/about">' }], reviewsMore: 0 };
+const IMPACT = { files: 0, links: 3, moves: [], reviews: [{ file: 'src/layouts/Base.astro', line: 4, text: '<a href="/about">' }] };
 
 function fixture(context) {
   const dom = new JSDOM('<!doctype html><div id="root"></div>', { pretendToBeVisual: true });

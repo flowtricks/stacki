@@ -135,9 +135,6 @@ export function resolvedMembers(
   if (draft.members.length === 0) {
     return { ok: false, ...described('cms.draft.membersEmpty') };
   }
-  if (draft.members.length > COLLECTION_SETTINGS_LIMITS.membersMax) {
-    return { ok: false, ...described('cms.draft.membersMax', { count: COLLECTION_SETTINGS_LIMITS.membersMax }) };
-  }
   const resolved: SettingsMember[] = [];
   for (const member of draft.members) {
     const typed = typedFieldName(member.name);
@@ -289,9 +286,6 @@ export function applyDraft(settings: CollectionSettings, change: SettingsChange)
 }
 
 function withFields(settings: CollectionSettings, fields: readonly SettingsField[]): DraftResult {
-  if (fields.length > COLLECTION_SETTINGS_LIMITS.fieldsMax) {
-    return { ok: false, ...described('cms.draft.fieldsMax', { count: COLLECTION_SETTINGS_LIMITS.fieldsMax }) };
-  }
   assert(new Set(fields.map((field) => field.name)).size === fields.length, 'Field names stay unique');
   return { ok: true, value: { ...settings, fields } };
 }

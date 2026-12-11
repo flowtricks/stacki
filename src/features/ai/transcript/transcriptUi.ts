@@ -11,6 +11,9 @@ import { assert } from '../../../../shared/core/assert';
 import { AI_LIMITS } from '../../../../shared/properties/ai/aiLimits';
 
 /** Separates the chat from the item key; a character no chat id or key contains. */
+/** Chats whose expand-all choice is remembered in memory; the oldest is forgotten. */
+const BULK_CHATS_REMEMBERED = 500;
+
 const SEPARATOR = '\u0000';
 
 const entries = new Map<string, boolean>();
@@ -62,7 +65,7 @@ function setBulk(chat: string, choice: { readonly open: boolean }): void {
   }
   bulk.delete(chat);
   bulk.set(chat, choice.open);
-  while (bulk.size > AI_LIMITS.chatsMax) {
+  while (bulk.size > BULK_CHATS_REMEMBERED) {
     const oldest = bulk.keys().next();
     if (oldest.done === true) {
       break;

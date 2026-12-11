@@ -128,7 +128,7 @@ export function readRestFields(source: string, collection: string): readonly Res
   const options = loaderOptions(located.value.call);
   const property = options?.properties.find((each) => propertyName(each) === 'fields');
   const list = property !== undefined && ts.isPropertyAssignment(property) ? unwrap(property.initializer) : undefined;
-  if (list === undefined || !ts.isArrayLiteralExpression(list) || list.elements.length > REST_SOURCE_LIMITS.fieldsMax) {
+  if (list === undefined || !ts.isArrayLiteralExpression(list)) {
     return undefined;
   }
   const fields: RestFieldSpec[] = [];

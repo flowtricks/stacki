@@ -5,11 +5,6 @@
 import { assert } from '../../shared/core/assert';
 import { ASTRO_IMAGE_ATTRIBUTE, astroImageData, parseAstroImageData, type AstroImageProp } from '../../shared/page/markdownAstro';
 
-export const IMAGE_EDIT_LIMITS = {
-  /** The longest title, caption or link address the popover takes. */
-  textCharsMax: 2_000,
-} as const;
-
 /** What the popover shows of an image, read from the content each time it draws. */
 export interface ImageFacts {
   readonly alt: string;
@@ -34,7 +29,7 @@ export function imageFacts(image: HTMLImageElement): ImageFacts {
 }
 
 export function setImageTitle(image: HTMLImageElement, title: string): void {
-  const text = title.slice(0, IMAGE_EDIT_LIMITS.textCharsMax);
+  const text = title;
   if (text === '') {
     image.removeAttribute('title');
   } else {
@@ -67,7 +62,7 @@ export function setImageLink(image: HTMLImageElement, href: string): void {
  */
 export function setImageCaption(image: HTMLImageElement, caption: string): void {
   const document = image.ownerDocument;
-  const text = caption.replace(/\s+/g, ' ').slice(0, IMAGE_EDIT_LIMITS.textCharsMax);
+  const text = caption.replace(/\s+/g, ' ');
   const figure = figureAround(image);
   const unit = linkAround(image) ?? image;
   if (figure !== undefined) {

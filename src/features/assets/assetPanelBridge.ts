@@ -2,7 +2,7 @@ import { parseConversionResult, type ImageFormat } from '../../../shared/ipc/ass
 import type { Parser } from '../../../shared/core/boundary';
 import type { Result } from '../../../shared/core/result';
 import type { WireAssetEntry } from '../../../shared/ipc/ipcResults';
-import { BOUNDARY_LIMITS, boolean, count, list, pathText, record, text } from '../../../shared/core/boundary';
+import { boolean, count, list, pathText, record, text } from '../../../shared/core/boundary';
 import { parseIpcPayload } from '../../../shared/ipc/ipcPayloads';
 import { toProjectPath } from '../../../shared/core/brand';
 import { cleanError } from '../../lib/cleanError';
@@ -149,9 +149,6 @@ function parseRoot(input: string): AssetRoot {
 function assetSegments(rel: string): readonly string[] {
   pathText(rel);
   const segments = rel.split('/');
-  if (segments.length > BOUNDARY_LIMITS.depthMax) {
-    throw new Error('Asset listing: path depth exceeds limit');
-  }
   if (segments.length === 0 || segments.some((segment) => segment === '' || segment === '.' || segment === '..')) {
     throw new Error('Asset listing: invalid relative path');
   }

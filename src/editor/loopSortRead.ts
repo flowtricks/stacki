@@ -4,7 +4,7 @@
 // Anything else is not a comparator the list settings can show.
 
 import { chainOf, isName, relativeField, type ItemSelf } from './loopConditionRead';
-import { LOOP_QUERY_LIMITS, type LoopSort, type LoopSortOrder } from './loopQuery';
+import { type LoopSort, type LoopSortOrder } from './loopQuery';
 import { namePath, type Js } from './loopSyntax';
 
 /** Where an item keeps its fields: `data`, `fields`, or on itself. */
@@ -43,7 +43,7 @@ export function readComparator(located: Located, itemPath: ItemPath, self: ItemS
   const sorts: LoopSort[] = [];
   for (const key of keys) {
     const sort = comparatorKey(key, { left: base(first.name), right: base(second.name), self });
-    if (sort === undefined || sorts.length >= LOOP_QUERY_LIMITS.sortsMax) {
+    if (sort === undefined) {
       return undefined;
     }
     sorts.push(sort);

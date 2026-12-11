@@ -76,7 +76,7 @@ test('a text edit may not introduce a hidden import, but one already on the page
   assert.equal(checkComponentImports(client, 'src/pages/index.astro', before, before + '<p />', []).ok, true, 'editing around an existing instance is allowed');
 });
 
-test('importSpecifiers is bounded and reads from and dynamic imports', () => {
+test('importSpecifiers reads every import, not a first few thousand, and reads from and dynamic imports', () => {
   assert.deepEqual(importSpecifiers(`import A from "./a.astro"; const b = import('./b.astro'); import c from './c.ts';`), ['./a.astro', './b.astro']);
-  assert.equal(importSpecifiers("import A from './a.astro';\n".repeat(5000)).length, 2000);
+  assert.equal(importSpecifiers("import A from './a.astro';\n".repeat(5000)).length, 5000);
 });

@@ -59,8 +59,9 @@ test('project scans carry the manifest workspace identity across the server and 
       await writeFile(manifest, input);
       await assert.rejects(readWorkspaceId(root));
     }
-    await writeFile(manifest, ' '.repeat(1_000_001));
-    await assert.rejects(readWorkspaceId(root), /Project manifest exceeds 1 MB limit/);
+    // A manifest of any size is read.
+    await writeFile(manifest, JSON.stringify({ description: 'x'.repeat(1_100_000), studio: { workspaceId: 'church-copy-2026-10-23' } }));
+    assert.equal(await readWorkspaceId(root), 'church-copy-2026-10-23');
   } finally {
     await rm(root, { recursive: true, force: true });
   }

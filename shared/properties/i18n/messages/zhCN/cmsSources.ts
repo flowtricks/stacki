@@ -19,7 +19,7 @@ export const messages = {
   'cmsSources.column.save': '保存',
   'cmsSources.column.type': '类型',
   'cmsSources.csv.blankLinesOverLimit': '此文件有超过 1,000 个空行。',
-  'cmsSources.csv.bytesOverLimit': '此文件超过 8 MB。',
+  'cmsSources.csv.bytesOverLimit': '此文件超过 511 MB。',
   'cmsSources.csv.cellOverLimit': '第 {line} 行第 {column} 列的单元格超过 10,000 个字符。',
   'cmsSources.csv.cellsCount': '新增的行需要为每一列提供一个值。',
   'cmsSources.csv.columnNameEmpty': '请给这一列起个名字。',

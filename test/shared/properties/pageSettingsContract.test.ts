@@ -148,7 +148,6 @@ test('a settings summary is bounded, 1-based and complete', () => {
     links: 5,
     moves: [{ from: 'src/pages/index.astro', to: 'src/pages/about.astro' }],
     reviews: [{ file: 'astro.config.mjs', line: 3, text: "'/old': '/'" }],
-    reviewsMore: 0,
   };
   assert.deepEqual(parsePageSettingsSummary(good), good);
   const bad: readonly unknown[] = [
@@ -157,12 +156,12 @@ test('a settings summary is bounded, 1-based and complete', () => {
     { ...good, moves: [good.moves[0], good.moves[0], good.moves[0]] },
     { ...good, reviews: [{ file: 'a', line: 0, text: '' }] },
     { ...good, reviews: [{ file: 'a', line: 1, text: 'x'.repeat(PAGE_SETTINGS_LIMITS.reviewLineCharsMax + 1) }] },
-    { ...good, reviews: Array.from({ length: PAGE_SETTINGS_LIMITS.reviewsMax + 1 }, () => ({ file: 'a', line: 1, text: '' })) },
-    { ...good, reviewsMore: undefined },
   ];
   for (const input of bad) {
     assert.throws(() => parsePageSettingsSummary(input));
   }
+  const many = Array.from({ length: 3_000 }, (_, index) => ({ file: 'a', line: index + 1, text: '' }));
+  assert.equal(parsePageSettingsSummary({ ...good, reviews: many }).reviews.length, 3_000, 'every place to review is listed');
   assert.deepEqual(parsePageSettingsApplied({ summary: good, undo: 'page-settings-1', page: 'index.md' }).page, 'index.md');
   assert.throws(() => parsePageSettingsApplied({ summary: good, undo: '', page: 'index.md' }));
   assert.throws(() => parsePageSettingsApplied({ summary: good, undo: 'page-settings-1', page: '../index.md' }));
@@ -226,7 +225,8 @@ test('a new folder name is checked as a page path, unique in any case and not an
     ['../outside', 'Page paths must stay inside the pages folder.'],
     ['a?b', 'Enter a valid page or folder path.'],
     ['a*b', 'Use letters, numbers, spaces or dashes in page paths.'],
-    ['x'.repeat(501), 'Enter a valid page or folder path.'],
+    ['x'.repeat(600), 'x'.repeat(600)],
+    ['a/'.repeat(80) + 'end', 'a/'.repeat(80) + 'end'],
   ];
   for (const [typed, expected] of table) {
     const check = checkNewFolder(typed, inventory);

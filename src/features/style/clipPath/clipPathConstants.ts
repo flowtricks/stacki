@@ -87,11 +87,6 @@ export const SNAP_GUIDE_ALIGNMENT_EPSILON = 0.1;
 export const SELECTION_DRAG_THRESHOLD_PX = 4;
 export const DUPLICATE_POINT_OFFSET = 4;
 export const SVG_PARSE_CELL_LIMIT = 10000;
-// Bounds on pasted SVG (svgContours.ts): a megabyte of text is far beyond any icon
-// or logo a clip path is built from, and five thousand elements far beyond any
-// shape the canvas can usefully show handles for.
-export const SVG_PASTE_TEXT_LENGTH_MAX = 1_000_000;
-export const SVG_PASTE_ELEMENTS_MAX = 5_000;
 export const SVG_POINT_EPSILON = 0.0001;
 export const SVG_ARC_KAPPA = 0.5522847498307936;
 export const ARROW_KEYS: ArrowKey[] = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];

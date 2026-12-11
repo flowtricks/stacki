@@ -18,10 +18,11 @@ import { RefreshIcon, WarningTriangleIcon } from '../../ui/Icons';
 import { measureRoute } from './auditsBridge';
 import { auditState, updateAuditState, useAuditState, type MeasuredPage } from './auditStore';
 import type { AuditsPanelProps, MeasureTarget } from './AuditsPanel';
+import { GrowingRows } from './GrowingRows';
 
-/** Pages one "All pages" covers: each takes several seconds in its own window. */
-export const MEASURED_PAGES_MAX = 10;
 const AUTO_DELAY_MS = 1_200;
+/** Measured pages drawn at a time. */
+const MEASURED_ROWS_BATCH = 100;
 /** After this long the step text moves from loading the page to reading its metrics. */
 const LOADING_STEP_MS = 3_000;
 
@@ -112,16 +113,18 @@ async function measure(projectPath: string, devUrl: string, pages: readonly Meas
   const results: MeasuredPage[] = [];
   const findings: AuditFinding[] = [];
   let problem: Described | undefined;
-  for (const page of pages.slice(0, MEASURED_PAGES_MAX)) {
+  for (const page of pages) {
     const measured = await measureRoute(projectPath, devUrl, page.route).catch((error: unknown) => ({ ok: false as const, error: String(error) }));
     if (!measured.ok) {
       problem = failureReason(measured.error);
       continue;
     }
     results.push({ ...page, score: performanceScore(measured.value), metrics: metricsOf(measured.value) });
-    findings.push(...performanceFindings(measured.value, page));
+    for (const finding of performanceFindings(measured.value, page)) {
+      findings.push(finding);
+    }
   }
-  assert(results.length <= MEASURED_PAGES_MAX, 'measure: the pages are bounded');
+  assert(results.length <= pages.length, 'measure: at most one result per page');
   updateAuditState((current) => ({
     ...current,
     performance: { running: false, results, findings, problem: results.length === 0 ? problem : undefined, measuredAt: Date.now(), stamp },
@@ -225,12 +228,14 @@ export function PerformanceBar(props: { readonly measure: AuditsPanelProps['meas
       </div>
       {performance.results.length > 1 && (
         <div className="audits-card-pages">
-          {performance.results.map((result) => (
-            <div key={result.route} className="audits-card-page">
-              <span className={`audits-score-value ${scoreRating(result.score)}`}>{result.score}</span>
-              <span className="audits-card-page-route">{result.route}</span>
-            </div>
-          ))}
+          <GrowingRows listKey="measured" items={performance.results} batch={MEASURED_ROWS_BATCH}>
+            {(result) => (
+              <div key={result.route} className="audits-card-page">
+                <span className={`audits-score-value ${scoreRating(result.score)}`}>{result.score}</span>
+                <span className="audits-card-page-route">{result.route}</span>
+              </div>
+            )}
+          </GrowingRows>
         </div>
       )}
       <div className="audits-card-foot">

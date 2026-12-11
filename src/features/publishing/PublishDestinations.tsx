@@ -2,7 +2,6 @@
 // Each destination is a filled card with its label in plain view; with several, a card folds down to its header, which
 // names it and its host.
 import type { Destination, DestinationId } from '../../../shared/properties/publishDestinations';
-import { DESTINATION_LIMITS } from '../../../shared/properties/publishDestinations';
 import type { PublishConfig } from '../../../shared/properties/publishConfig';
 import type { MissingDestinationField } from '../../../shared/properties/publishMissing';
 import { PlusIcon } from '../../ui/Icons';
@@ -24,7 +23,6 @@ interface Props {
   readonly access: DestinationAccess;
   readonly production: PublishConfig;
   readonly destinations: readonly Destination[];
-  readonly full: boolean;
   readonly expanded: ReadonlySet<DestinationId>;
   readonly toggle: (id: DestinationId) => void;
   readonly add: () => void;
@@ -78,11 +76,8 @@ export function PublishDestinations(props: Props) {
           invalid={props.invalid?.id === destination.id ? props.invalid.field : undefined}
         />
       ))}
-      <span
-        className="publish-add-wrap"
-        data-tooltip={props.full ? translate('publish.destination.addLimit', { max: DESTINATION_LIMITS.destinationsMax }) : undefined}
-      >
-        <button type="button" className="publish-add-destination" disabled={props.full} onClick={props.add}>
+      <span className="publish-add-wrap">
+        <button type="button" className="publish-add-destination" onClick={props.add}>
           <PlusIcon size={12} />
           {translate('publish.destination.add')}
         </button>

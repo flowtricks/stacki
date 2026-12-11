@@ -1,6 +1,5 @@
 // The messages between the Fonts service and its reading process (fontReader.ts, fontReadProcess.ts), parsed on
 // both sides: a process that misbehaves can send anything, and what it sends is never trusted unchecked.
-import { FONT_LIMITS } from '../../../shared/properties/fonts/fontLimits';
 import { FONT_STYLES } from '../../../shared/properties/fonts/fontsContract';
 import { FONT_FORMATS } from '../../../shared/properties/fonts/fontFormat';
 import type { FontAxis } from '../../../shared/properties/fonts/fontsContract';
@@ -27,21 +26,21 @@ export function parseReadRequest(input: unknown): ReadRequest | undefined {
   }
   const id = field(input, 'id');
   const bytes = field(input, 'bytes');
-  if (typeof id !== 'number' || !Number.isSafeInteger(id) || !(bytes instanceof Uint8Array) || bytes.length > FONT_LIMITS.fileBytesMax) {
+  if (typeof id !== 'number' || !Number.isSafeInteger(id) || !(bytes instanceof Uint8Array)) {
     return undefined;
   }
   return { id, bytes };
 }
 
-function maybeText(input: unknown, max: number): string | undefined | false {
+function maybeText(input: unknown): string | undefined | false {
   if (input === undefined) {
     return undefined;
   }
-  return typeof input === 'string' && input.length <= max ? input : false;
+  return typeof input === 'string' ? input : false;
 }
 
 function axes(input: unknown): readonly FontAxis[] | undefined {
-  if (!Array.isArray(input) || input.length > FONT_LIMITS.axesMax) {
+  if (!Array.isArray(input)) {
     return undefined;
   }
   const values: readonly unknown[] = input;
@@ -71,7 +70,7 @@ function parseExtra(metadata: object): Pick<FontMetadata, 'axisDefaults' | 'feat
       characters: { kind: 'known', value: field(metadata, 'characters') },
     });
     const defaults = field(metadata, 'axisDefaults');
-    if (!Array.isArray(defaults) || defaults.length > FONT_LIMITS.axesMax) {
+    if (!Array.isArray(defaults)) {
       return undefined;
     }
     const listed: readonly unknown[] = defaults;
@@ -106,8 +105,8 @@ function parseRead(input: unknown): MetadataRead | undefined {
   }
   const format = FONT_FORMATS.find((each) => each === field(metadata, 'format'));
   const style = FONT_STYLES.find((each) => each === field(metadata, 'style'));
-  const family = maybeText(field(metadata, 'family'), FONT_LIMITS.nameCharsMax);
-  const license = maybeText(field(metadata, 'license'), FONT_LIMITS.licenseCharsMax);
+  const family = maybeText(field(metadata, 'family'));
+  const license = maybeText(field(metadata, 'license'));
   const weight = field(metadata, 'weight');
   const read = axes(field(metadata, 'axes'));
   const weightOk = weight === undefined || (typeof weight === 'number' && Number.isSafeInteger(weight) && weight >= 1 && weight <= 1000);

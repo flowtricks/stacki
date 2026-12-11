@@ -15,7 +15,6 @@ import {
   emptyQuery,
   isDateValue,
   isDocumentId,
-  LOOP_QUERY_LIMITS,
   operatorsFor,
   type LoopQuery,
   type LoopCondition,
@@ -276,9 +275,6 @@ export function draftOf(condition: Extract<LoopCondition, { readonly kind: 'test
 export function conditionOf(draft: ConditionDraft, kind: LoopFieldKind): LoopCondition | undefined {
   const field = draft.field;
   const text = draft.value;
-  if (text.length > LOOP_QUERY_LIMITS.valueCharsMax) {
-    return undefined;
-  }
   switch (draft.operator) {
     case 'isSet':
     case 'isEmpty':
@@ -407,9 +403,6 @@ export function customFilterProblem(code: string, source: LoopSourceKind, transl
   if (text === '') {
     return translate('props.loop.problem.filterEmpty');
   }
-  if (text.length > LOOP_QUERY_LIMITS.customCodeCharsMax) {
-    return translate('props.loop.problem.filterTooLong');
-  }
   if (source === 'sanity') {
     // Read as a clause of the query it joins, the way the writer places it.
     const reading = readGroq(`*[_type == "item" && (${text})]`);
@@ -423,9 +416,6 @@ export function customSortProblem(code: string, translate: Translator = ENGLISH_
   const text = code.trim();
   if (text === '') {
     return translate('props.loop.problem.sortEmpty');
-  }
-  if (text.length > LOOP_QUERY_LIMITS.customCodeCharsMax) {
-    return translate('props.loop.problem.sortTooLong');
   }
   const parsed = parseExpression(text);
   if (parsed === undefined) {

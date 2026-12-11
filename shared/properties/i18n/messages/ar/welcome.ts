@@ -17,8 +17,6 @@ export const messages = {
   'welcome.copy.failure.fileTooLarge': 'حجم {file} أكبر من {size}، وهو أكثر مما ينسخه Stacki في ملف واحد.',
   'welcome.copy.failure.notWebsite': 'لا يحتوي هذا المجلد على صفحات HTML لنسخها.',
   'welcome.copy.failure.packageManager': '{manager} غير مثبّت. ثبّته وحاول مرة أخرى.',
-  'welcome.copy.failure.tooManyBytes': 'يزيد حجم المجلد على {size}، وهو أكثر مما ينسخه Stacki.',
-  'welcome.copy.failure.tooManyFiles': 'يحتوي المجلد على أكثر من {limit} ملف، وهو أكثر مما ينسخه Stacki.',
   'welcome.copy.installFailed': 'النسخة جاهزة، لكن تعذّر تثبيت حزمها: {detail}',
   'welcome.copy.keptAsFiles': {
     zero: 'لا توجد صفحات تبقى ملف HTML عاديًا',

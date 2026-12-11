@@ -55,7 +55,6 @@ export const messages = {
   'auditsUi.fixesReady': { other: '{count} 项修复已就绪' },
   'auditsUi.fixes.info': '“应用”将更改的内容',
   'auditsUi.fixes.line': '第 {line} 行',
-  'auditsUi.fixes.more': { other: '+ 另外 {count} 项' },
   'auditsUi.fixes.title': { other: '“应用”将进行 {count} 项更改' },
   'auditsUi.handOff.partial': '{message} 前 {count} 项已发送；请稍后发送其余项。',
   'auditsUi.link.noPage': '链接到 {url} · 页面不存在',

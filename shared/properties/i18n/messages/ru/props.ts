@@ -663,12 +663,6 @@ export const messages = {
   },
   'props.remove.keptUndefined': 'У него не было значения по умолчанию, поэтому константа равна undefined, как и когда ничего не передано.',
   'props.remove.keptZero': 'У него не было значения по умолчанию, поэтому константа хранит своё первое значение.',
-  'props.remove.moreFiles': {
-    one: 'и ещё {count} файл',
-    few: 'и ещё {count} файла',
-    many: 'и ещё {count} файлов',
-    other: 'и ещё {count} файла',
-  },
   'props.remove.noUsages': 'Ни один экземпляр его не передаёт.',
   'props.remove.reads': 'Собственный код всё ещё читает его. Сначала уберите эти обращения:',
   'props.remove.reviewLine': '{path}, строка {line}',

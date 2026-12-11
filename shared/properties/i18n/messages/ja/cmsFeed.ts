@@ -32,7 +32,7 @@ export const messages = {
   'cmsFeed.step.find': 'フィードを探す',
   'cmsFeed.step.idFrom': 'ページのアドレスの取得元',
   'cmsFeed.step.itemsMax': '保持する投稿数',
-  'cmsFeed.step.itemsMaxTip': '新しい投稿から最大200件です。',
+  'cmsFeed.step.itemsMaxTip': '新しい投稿から最大1000件です。',
   'cmsFeed.step.plainTextTip': '投稿はプレーンテキストで保持され、書式は除かれます。',
   'cmsFeed.step.postCount': {
     other: '{count}件の投稿',

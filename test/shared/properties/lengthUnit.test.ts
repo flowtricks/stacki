@@ -53,9 +53,9 @@ test('a malformed manifest is not Lumos, and never throws', () => {
   assert.equal(isLumosManifest(JSON.stringify({ lumos: [] })), false);
   assert.equal(isLumosManifest('{"lumos":null}'), false);
   assert.equal(isLumosManifest(JSON.stringify({ lumos: {} })), true);
-  // Over the bound, the manifest is not read at all.
-  const huge = JSON.stringify({ lumos: {}, pad: 'x'.repeat(LENGTH_UNIT_LIMITS.manifestCharsMax) });
-  assert.equal(isLumosManifest(huge), false);
+  // A manifest of any size is read.
+  const huge = JSON.stringify({ lumos: {}, pad: 'x'.repeat(600_000) });
+  assert.equal(isLumosManifest(huge), true);
 });
 
 test('the root font size comes from a static html or :root font-size', () => {
@@ -77,11 +77,10 @@ test('detection converts at the root size the stylesheets set, the later sheet w
   assert.deepEqual(later, { kind: 'rem', rootFontPx: 20 });
 });
 
-test('detection asserts its stylesheet bound', () => {
-  const sheets = Array.from({ length: LENGTH_UNIT_LIMITS.stylesheetsMax + 1 }, () => '');
-  assert.throws(() => detectLengthUnit({ manifest: undefined, lumosGuide: true, stylesheets: sheets }), {
-    message: 'Assertion failed: detectLengthUnit: stylesheet count is bounded',
-  });
+test('detection reads any number of stylesheets of any size', () => {
+  const large = `${'.a { color: red }\n'.repeat(100_000)}:root { font-size: 10px }`;
+  const sheets = [...Array.from({ length: 400 }, () => ''), large];
+  assert.deepEqual(detectLengthUnit({ manifest: undefined, lumosGuide: true, stylesheets: sheets }), { kind: 'rem', rootFontPx: 10 });
 });
 
 test('the wire parser passes both shapes and fails each bad one', () => {
@@ -156,8 +155,8 @@ test('every px length in a value becomes rem; everything else is left alone', ()
     assert.equal(convertPxLengths(value, REM), value, value);
   }
   assert.equal(convertPxLengths('blur(12px)', PX_LENGTHS), 'blur(12px)', 'a px project keeps px');
-  const long = '1px '.repeat(Math.ceil(LENGTH_UNIT_LIMITS.valueCharsMax / 4) + 1);
-  assert.equal(convertPxLengths(long, REM), long, 'over the bound, the value is written as typed');
+  const long = '16px '.repeat(40_000);
+  assert.equal(convertPxLengths(long, REM), '1rem '.repeat(40_000), 'a value of any length is converted');
   assert.equal(convertPxLengths('99999999px', REM), '99999999px', 'a magnitude no one means is left alone');
 });
 

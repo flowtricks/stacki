@@ -11,15 +11,15 @@
 // and files fall back to name order; the files themselves are never at risk.
 
 import { assert } from '../../../shared/core/assert';
-import { MEDIA_HOSTING_LIMITS, MEDIA_ORDER_FILE, mediaKeyOf } from '../../../shared/properties/mediaHosting';
+import { PLATFORM_LIMITS } from '../../../shared/core/limits';
+import { MEDIA_ORDER_FILE, mediaKeyOf } from '../../../shared/properties/mediaHosting';
 import type { MediaStore } from './mediaStore';
 
 const ORDER_VERSION = 1;
-// Names at their longest, quoted, for a folder's bound: about 1.3 MB.
-const ORDER_BYTES_MAX = MEDIA_HOSTING_LIMITS.entriesPerFolderMax * (MEDIA_HOSTING_LIMITS.nameCharsMax + 8);
 
 export async function readOrder(store: MediaStore, folder: string): Promise<readonly string[]> {
-  const bytes = await store.read(mediaKeyOf(folder, MEDIA_ORDER_FILE), ORDER_BYTES_MAX);
+  // The manifest names a folder's files, so it is as long as the folder is.
+  const bytes = await store.read(mediaKeyOf(folder, MEDIA_ORDER_FILE), PLATFORM_LIMITS.stringUnitsMax);
   if (bytes === undefined) {
     return [];
   }
@@ -33,7 +33,6 @@ export async function readOrder(store: MediaStore, folder: string): Promise<read
 
 /** Saves the order; an empty order removes the manifest. */
 export async function writeOrder(store: MediaStore, folder: string, names: readonly string[]): Promise<void> {
-  assert(names.length <= MEDIA_HOSTING_LIMITS.entriesPerFolderMax, 'An order is bounded by a folder');
   assert(new Set(names).size === names.length, 'An order names each file once');
   const key = mediaKeyOf(folder, MEDIA_ORDER_FILE);
   if (names.length === 0) {
@@ -41,7 +40,6 @@ export async function writeOrder(store: MediaStore, folder: string, names: reado
     return;
   }
   const body = new TextEncoder().encode(JSON.stringify({ version: ORDER_VERSION, order: names }));
-  assert(body.length <= ORDER_BYTES_MAX, 'An order manifest stays within its size');
   await store.write(key, body, 'application/json');
 }
 
@@ -53,10 +51,10 @@ export function parseOrderManifest(input: unknown): readonly string[] {
     throw new Error('Order manifest: unknown version');
   }
   const order: unknown = Reflect.get(input, 'order');
-  if (!Array.isArray(order) || order.length > MEDIA_HOSTING_LIMITS.entriesPerFolderMax) {
-    throw new Error('Order manifest: expected a bounded list');
+  if (!Array.isArray(order)) {
+    throw new Error('Order manifest: expected a list');
   }
-  const names = order.filter((name): name is string => typeof name === 'string' && name.length <= MEDIA_HOSTING_LIMITS.nameCharsMax);
+  const names = order.filter((name): name is string => typeof name === 'string');
   return [...new Set(names)];
 }
 

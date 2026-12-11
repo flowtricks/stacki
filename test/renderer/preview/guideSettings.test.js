@@ -114,7 +114,6 @@ test('malformed stored column settings reset to automatic without changing other
     { kind: 'count', count: '12' },
     { kind: 'variable' },
     { kind: 'variable', name: '--bad name' },
-    { kind: 'variable', name: `--${'a'.repeat(GUIDE_LIMITS.variableCharsMax)}` },
     { kind: 'other', count: 8 },
     [],
     0,
@@ -140,5 +139,4 @@ test('colors: literal, bounded, never a variable', () => {
   assert.equal(parseGuideColor('not a color'), undefined);
   assert.equal(parseGuideColor('var(--brand)'), undefined);
   assert.equal(parseGuideColor(42), undefined);
-  assert.equal(parseGuideColor(`rgb(${' '.repeat(GUIDE_LIMITS.colorCharsMax)}1, 2, 3)`), undefined);
 });

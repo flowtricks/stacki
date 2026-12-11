@@ -13,7 +13,7 @@ const { repoPath } = require('../../helpers/sources');
 const { installPopupDOM } = require('../../helpers/popupDom');
 const load = require('../../helpers/rendererModule');
 
-const { linkEntriesFromAnswer, linkChoices, entryTitle, templateEntryName, LINK_ENTRIES_PER_TEMPLATE_MAX } = load('src/features/props/linkEntries.ts');
+const { linkEntriesFromAnswer, linkChoices, entryTitle, templateEntryName } = load('src/features/props/linkEntries.ts');
 const { routeMatchesTemplate, isTemplateAddress, detectLinkType } = load('src/features/props/linkType.ts');
 const { ENGLISH_TRANSLATE } = load('shared/properties/i18n/englishTranslator.ts');
 
@@ -42,7 +42,6 @@ test('negative space: entries that are not links of this template are dropped', 
     { route: '/other/a', label: 'x' },
     { route: '/posts/a b', label: 'x' },
     { route: '/posts/a?x=1', label: 'x' },
-    { route: `/posts/${'a'.repeat(3000)}`, label: 'x' },
     entry('ok'),
     entry('ok'),
   ];
@@ -59,11 +58,12 @@ test('no usable entry, or an error, leaves the template unresolved', () => {
   assert.throws(() => linkEntriesFromAnswer('/posts', { entries: [] }), /template route/);
 });
 
-test('the per-template cap counts what it left off', () => {
-  const entries = Array.from({ length: LINK_ENTRIES_PER_TEMPLATE_MAX + 5 }, (_, index) => entry(`p${index}`));
+test('a template with thousands of entries lists every one, long routes and titles included', () => {
+  const entries = Array.from({ length: 12_000 }, (_, index) => entry(`p${index}`));
+  entries.push(entry('a'.repeat(3_000)));
   const state = linkEntriesFromAnswer('/posts/[slug]', { entries });
-  assert.equal(state.entries.length, LINK_ENTRIES_PER_TEMPLATE_MAX);
-  assert.equal(state.omitted, 5);
+  assert.equal(state.entries.length, 12_001);
+  assert.ok(!state.omitted);
 });
 
 test('titles come from title, name or data.title, one level down, and only as non-empty text', () => {
@@ -104,7 +104,7 @@ test('rows: pages first, then each template as a group; unresolved templates sta
   assert.equal(linkChoices([POSTS], new Map([[POSTS.route, { kind: 'loading' }]]), '/posts/zz')[0].value, '/posts/zz');
 });
 
-test('the menu searches entries, shows the check, caps rows and writes only on a pick', async () => {
+test('the menu searches entries, shows the check, lists every row and writes only on a pick', async () => {
   const directory = repoPath('node_modules/.stacki-test/link-entries');
   fs.mkdirSync(directory, { recursive: true });
   const outfile = path.join(directory, 'test.cjs');
@@ -170,8 +170,7 @@ test('the menu searches entries, shows the check, caps rows and writes only on a
   assert.equal(trigger().querySelector('.dd-label').textContent, 'My First Post', 'the matching entry is shown as selected');
   assert.ok(document.querySelector('.dd-option.selected .dd-check svg'));
   assert.ok(document.querySelector('.dd-group-label').textContent.includes('Posts Template'));
-  assert.equal(document.querySelectorAll('.dd-option').length, 100, 'rows are capped');
-  assert.match(document.querySelector('.dd-more').textContent, /52 more, keep typing/);
+  assert.equal(document.querySelectorAll('.dd-option').length, 152, 'every page and entry is listed');
 
   const search = document.querySelector('.dd-search');
   const type = async (text) => {
@@ -185,7 +184,7 @@ test('the menu searches entries, shows the check, caps rows and writes only on a
   assert.deepEqual(
     [...document.querySelectorAll('.dd-option-label')].map((row) => row.textContent),
     ['Post 149'],
-    'a path finds an entry beyond the cap',
+    'a path finds one entry among many',
   );
   await type('zzz');
   assert.equal(document.querySelectorAll('.dd-option').length, 0);

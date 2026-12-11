@@ -10,7 +10,7 @@ import { assert } from '../../../core/assert';
 import { record, text } from '../../../core/boundary';
 import { isCsvFieldType } from '../csvFields';
 import {
-  boundedList,
+  listOf,
   count,
   parseCollectionText,
   parseColumnName,
@@ -30,7 +30,6 @@ export const SHEET_SOURCE_LIMITS = {
   /** Previewed sheets kept at once, oldest dropped first. */
   fetchedKeptMax: 8,
   linkCharsMax: SHEET_LINK_LIMITS.linkCharsMax,
-  columnsMax: 64,
   /** Lines of the saved copy the review shows; the whole file is written, and its revision covers every byte. */
   reviewSnapshotLinesMax: 21,
 } as const satisfies Record<string, number>;
@@ -163,7 +162,7 @@ export function parseSheetPlanRequest(input: unknown): SheetPlanRequest | undefi
 
 export function parseSheetSourceSpec(input: unknown): SheetSourceSpec {
   const value = record(input);
-  const fields = boundedList(value['fields'], SHEET_SOURCE_LIMITS.columnsMax).map((each) => {
+  const fields = listOf(value['fields']).map((each) => {
     const field = record(each);
     const type = field['type'];
     if (!isCsvFieldType(type)) {
@@ -194,7 +193,7 @@ export function parseSheetSourceSpec(input: unknown): SheetSourceSpec {
     fields,
     snapshot,
   };
-  assert(spec.fields.length <= SHEET_SOURCE_LIMITS.columnsMax, 'A sheet spec has bounded columns');
+  assert(spec.fields.length === fields.length, 'A sheet spec keeps every column');
   return spec;
 }
 

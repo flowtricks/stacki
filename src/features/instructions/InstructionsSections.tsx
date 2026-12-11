@@ -7,7 +7,6 @@
 // and the app's own saves list it again (instructionsBridge.ts), and so do the window regaining focus and the
 // panel's Refresh. The search, the folded sections and the fold-all requests are the frame's, not this file's.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { assert } from '../../../shared/core/assert';
 import { can } from '../../../shared/properties/projectRoles';
 import {
   fileNameProblemDescribed,
@@ -354,7 +353,6 @@ function Tree(props: {
   readonly onOpen: (file: string) => void;
   readonly menuFor: (path: string, options: { readonly folder: boolean }) => readonly MenuItem[];
 }) {
-  assert(props.depth <= 32, 'The tree is no deeper than the walk');
   return (
     <>
       {props.nodes.map((node) => {

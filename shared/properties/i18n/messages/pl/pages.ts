@@ -124,7 +124,6 @@ export const messages = {
   'pages.select.delete': 'Usuń',
   'pages.select.done': 'Usunięto {what}.',
   'pages.select.error.otherFiles': 'Folder „{folder}” zawiera {file}, który nie jest stroną. Najpierw go przenieś lub usuń.',
-  'pages.select.error.tooMany': 'Zaznacz naraz maksymalnie {pages} stron i {folders} folderów.',
   'pages.select.folderRow': 'Zaznacz folder {name}',
   'pages.select.folderToggle': 'Pokaż lub ukryj strony tego folderu',
   'pages.select.foldersCount': {
@@ -178,12 +177,6 @@ export const messages = {
   'pages.settings.confirm.renameMoves': '{from} zmieni się w {to}.',
   'pages.settings.confirm.renameTitle': 'Zmienić adres na {url}?',
   'pages.settings.confirm.review': 'Sprawdź te wiersze ręcznie:',
-  'pages.settings.confirm.reviewMore': {
-    one: '…i {count} więcej',
-    few: '…i {count} więcej',
-    many: '…i {count} więcej',
-    other: '…i {count} więcej',
-  },
   'pages.settings.delete': 'Usuń tę stronę',
   'pages.settings.delete.homeRefused': 'Nie można usunąć strony głównej. Najpierw ustaw jako stronę główną inną stronę.',
   'pages.settings.done.delete': 'Usunięto {name}.',

@@ -80,5 +80,8 @@ test('path highlights preserve original text and treat search punctuation litera
     assert.equal(element.querySelector('script') === null, true);
     dom.window.close();
   }
-  assert.throws(() => PageSearchPath({ path: '/about', query: 'x'.repeat(513) }), /query length is bounded/);
+  const long = 'x'.repeat(5_000);
+  const dom = new JSDOM(renderToStaticMarkup(PageSearchPath({ path: `/${long}`, query: long })));
+  assert.equal(dom.window.document.querySelector('mark').textContent, long, 'a search of any length is marked');
+  dom.window.close();
 });

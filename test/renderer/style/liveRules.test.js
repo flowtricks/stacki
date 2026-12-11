@@ -50,8 +50,6 @@ test('live rule messages accept the declarations the panel sends', () => {
 });
 
 test('live rule messages refuse every malformed shape', () => {
-  const long = (charsMax) => 'a'.repeat(charsMax + 1);
-  const limits = contract.LIVE_RULE_LIMITS;
   const bad = [
     undefined,
     JSON.parse('null'),
@@ -70,19 +68,15 @@ test('live rule messages refuse every malformed shape', () => {
     set({ ...TITLE, source: 'src/Card.astro?astro&type=style' }, SIZE_21),
     set({ ...TITLE, source: 'src\\Card.astro' }, SIZE_21),
     set({ ...TITLE, source: '' }, SIZE_21),
-    set({ ...TITLE, source: long(limits.sourceCharsMax) }, SIZE_21),
     set({ ...TITLE, source: 7 }, SIZE_21),
-    // The context: at-rules only, bounded.
+    // The context: at-rules only.
     set({ ...TITLE, context: '@media print' }, SIZE_21),
     set({ ...TITLE, context: ['.parent'] }, SIZE_21),
     set({ ...TITLE, context: ['@media print { }'] }, SIZE_21),
     set({ ...TITLE, context: [3] }, SIZE_21),
-    set({ ...TITLE, context: Array.from({ length: limits.contextMax + 1 }, () => '@media print') }, SIZE_21),
-    set({ ...TITLE, context: [`@media ${long(limits.contextCharsMax)}`] }, SIZE_21),
     // The selector and the property.
     set({ ...TITLE, selector: '' }, SIZE_21),
     set({ ...TITLE, selector: '.a { color: red } .b' }, SIZE_21),
-    set({ ...TITLE, selector: long(limits.selectorCharsMax) }, SIZE_21),
     set({ ...TITLE, property: 'Font-Size' }, SIZE_21),
     set({ ...TITLE, property: 'font-size: 3px' }, SIZE_21),
     set({ ...TITLE, property: '' }, SIZE_21),
@@ -90,7 +84,6 @@ test('live rule messages refuse every malformed shape', () => {
     set(TITLE, { kind: 'value', value: '21px !important', important: false }),
     set(TITLE, { kind: 'value', value: '21px; color: red', important: false }),
     set(TITLE, { kind: 'value', value: '', important: false }),
-    set(TITLE, { kind: 'value', value: long(limits.valueCharsMax), important: false }),
     set(TITLE, { kind: 'value', important: false }),
     set(TITLE, { kind: 'value', value: '21px' }),
     set(TITLE, { kind: 'value', value: '21px', important: 'true' }),
@@ -104,6 +97,21 @@ test('live rule messages refuse every malformed shape', () => {
   for (const input of bad) {
     assert.equal(contract.parseLiveRuleMessage(input), undefined, JSON.stringify(input));
   }
+});
+
+test('live rule messages carry a declaration of any size', () => {
+  const rule = {
+    source: `src/${'folder/'.repeat(400)}Card.astro`,
+    context: Array.from({ length: 40 }, (_, index) => `@media (min-width: ${index}px) and ${'(min-height: 1px) and '.repeat(40)}screen`),
+    selector: Array.from({ length: 900 }, (_, index) => `[data-n${index}=x]`).join(' '),
+    property: `--${'long-name-'.repeat(60)}`,
+  };
+  const edit = { kind: 'value', value: `url("data:text/plain,${'a'.repeat(100_000)}")`, important: false };
+  assert.deepEqual(contract.parseLiveRuleMessage(set(rule, edit))?.rule, rule);
+  assert.equal(contract.parseLiveRuleMessage(set(rule, edit))?.edit.value, edit.value);
+  // A long selector keys without tripping its own check, even though normalizing quotes each value.
+  assert.ok(contract.sourceSelectorKey(rule.selector).selector.length >= rule.selector.length);
+  assert.ok(contract.selectorKeyOf(rule.selector, 'abc').selector.length >= rule.selector.length);
 });
 
 test('matching keeps scoping: only the source sheet, and only its own scope set aside', () => {
@@ -292,30 +300,16 @@ test('a released preview the page never agrees with is restored when the settle 
   assert.equal(sizeOf(CARD), '10px', 'nothing outlives its window');
 });
 
-test('a stylesheet over the rule cap is refused loudly, not half searched', () => {
-  const rulesMax = contract.LIVE_RULE_LIMITS.sheetRulesMax;
-  const css = Array.from({ length: rulesMax + 1 }, (_, index) => `.r${index} { color: red }`).join('\n') + '\n.title { font-size: 10px }';
+test('a stylesheet of any size is searched to its last rule', () => {
+  const count = 25_000;
+  const css = Array.from({ length: count }, (_, index) => `.r${index} { color: red }`).join('\n') + '\n.title { font-size: 10px }';
   installDom(devStyle(CARD, css));
   const frame = loadFrame();
   const found = frame.matchingRules(document, TITLE);
-  assert.equal(found.ok, false);
-  assert.equal(found.error.code, 'rules-over-cap');
-  const warned = [];
-  const warn = console.warn;
-  console.warn = (message) => warned.push(message);
-  try {
-    frame.receiveLiveRules(set(TITLE, SIZE_21));
-    frame.receiveLiveRules(set(TITLE, SIZE_21));
-  } finally {
-    console.warn = warn;
-  }
-  assert.deepEqual(
-    frame.liveRuleProblems().map((problem) => problem.code),
-    ['rules-over-cap'],
-  );
-  assert.equal(warned.length, 1, 'once per sheet');
-  assert.match(warned[0], /more than 20000 rules/);
-  assert.equal(ruleOf(CARD, rulesMax + 1).style.getPropertyValue('font-size'), '10px');
+  assert.equal(found.ok, true);
+  frame.receiveLiveRules(set(TITLE, SIZE_21));
+  assert.deepEqual(frame.liveRuleProblems(), []);
+  assert.equal(ruleOf(CARD, count).style.getPropertyValue('font-size'), '21px');
 });
 
 // ───────────────────────────── The panel's half ─────────────────────────────
@@ -444,9 +438,10 @@ test('hover style messages accept a show, a clear and a settle, and refuse every
   assert.deepEqual(contract.parseHoverStyleMessage(withDeclaration({ important: true })), withDeclaration({ important: true }));
   const two = { ...SHOW, declarations: [SIZE_DISPLAY, { property: 'line-height', value: '1.2', important: false }] };
   assert.deepEqual(contract.parseHoverStyleMessage(two), two);
+  const many = { ...SHOW, declarations: Array.from({ length: 300 }, (_, index) => ({ ...SIZE_DISPLAY, property: `--p${index}` })) };
+  assert.deepEqual(contract.parseHoverStyleMessage(many), many);
   assert.deepEqual(contract.parseHoverStyleMessage(CLEAR), CLEAR);
   assert.deepEqual(contract.parseHoverStyleMessage(SETTLE), SETTLE);
-  const limits = contract.HOVER_STYLE_LIMITS;
   const bad = [
     undefined,
     JSON.parse('null'),
@@ -457,11 +452,9 @@ test('hover style messages accept a show, a clear and a settle, and refuse every
     { ...SHOW, path: '' },
     { ...SHOW, path: 7 },
     { ...SHOW, path: 'a\nb' },
-    { ...SHOW, path: 'a'.repeat(limits.pathCharsMax + 1) },
     { ...SHOW, declarations: [] },
     { ...SHOW, declarations: SIZE_DISPLAY },
     { ...SHOW, declarations: [SIZE_DISPLAY, SIZE_DISPLAY] },
-    { ...SHOW, declarations: Array.from({ length: limits.declarationsMax + 1 }, (_, index) => ({ ...SIZE_DISPLAY, property: `--p${index}` })) },
     { ...SHOW, declarations: ['font-size'] },
     withDeclaration({ property: 'Font-Size' }),
     withDeclaration({ property: 'font-size: 3px' }),
@@ -544,14 +537,14 @@ test('a settling preview stays until the page computes it without the preview, a
   assert.equal(frame.hoverStyleCount(), 0);
 });
 
-test('a hover preview past the element bound previews the first copies and leaves the rest', () => {
+test('a hover preview is set on every copy of the node, however many', () => {
   installDom('');
-  const count = contract.HOVER_STYLE_LIMITS.elementsMax + 3;
+  const count = 500;
   document.body.innerHTML = Array.from({ length: count }, (_, index) => `<p id="p${index}" data-avb-p="${SHOW.path}">${index}</p>`).join('');
   const frame = loadFrame();
   frame.receiveLiveRules(SHOW);
-  assert.equal(frame.hoverStyleCount(), contract.HOVER_STYLE_LIMITS.elementsMax);
-  assert.equal(document.getElementById(`p${count - 1}`).hasAttribute('style'), false);
+  assert.equal(frame.hoverStyleCount(), count);
+  assert.equal(document.getElementById(`p${count - 1}`).hasAttribute('style'), true);
   frame.receiveLiveRules(CLEAR);
   assert.equal(document.querySelectorAll('[style]').length, 0);
 });

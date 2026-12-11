@@ -129,7 +129,7 @@ test('hundreds of picked files go through a pathspec file and leave the rest alo
   assert.match(await plain(directory, ['status', '--porcelain']), /\?\? left-alone\.txt/);
 });
 
-test('commit messages: unicode survives, blank falls back, oversized and empty picks are refused', async (context) => {
+test('commit messages: unicode survives, blank falls back, a long one is kept whole, an empty pick is refused', async (context) => {
   const directory = await repository(context);
   await write(directory, 'one.txt', '1\n');
   await commit(git, { projectPath: directory, message: '  日本語 ✓ café – émoji 🚀  ' });
@@ -138,7 +138,10 @@ test('commit messages: unicode survives, blank falls back, oversized and empty p
   await commit(git, { projectPath: directory, message: '   ' });
   assert.equal(await plain(directory, ['log', '-1', '--format=%s']), 'Update from Stacki');
   await write(directory, 'three.txt', '3\n');
-  await refused(() => commit(git, { projectPath: directory, message: 'x'.repeat(60_000) }), 'git.error.messageTooLong');
+  const long = `Subject\n\n${'x'.repeat(200_000)}`;
+  await commit(git, { projectPath: directory, message: long });
+  assert.equal(await plain(directory, ['log', '-1', '--format=%B']), long);
+  await write(directory, 'three.txt', '4\n');
   await refused(() => commit(git, { projectPath: directory, message: 'm', paths: [] }), 'git.error.commitNothingPicked');
   assert.match(await plain(directory, ['status', '--porcelain']), /three\.txt/);
 });

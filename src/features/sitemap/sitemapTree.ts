@@ -63,8 +63,6 @@ export interface PageRow {
 
 export type TreeRow = FolderRow | PageRow;
 
-const DEPTH_MAX = 12;
-
 export function pathOf(url: string): string {
   // A rule or a base is already a path; an address is read for its path.
   let pathname = url;
@@ -88,6 +86,29 @@ function isIndexOf(item: PageItem, folder: string): boolean {
   return item.path === folder && item.kind === 'page' && item.origin === undefined && item.fromRoute !== true;
 }
 
+// Each folder's pages, in list order, from one pass over the pages: a site of any size is not rescanned per folder.
+function pagesByFolder(sorted: readonly PageItem[], folders: ReadonlySet<string>): ReadonlyMap<string, readonly PageItem[]> {
+  const contents = new Map<string, PageItem[]>();
+  const add = (folder: string, item: PageItem): void => {
+    if (!folders.has(folder)) {
+      return;
+    }
+    const held = contents.get(folder);
+    if (held === undefined) {
+      contents.set(folder, [item]);
+    } else {
+      held.push(item);
+    }
+  };
+  for (const item of sorted) {
+    for (let slash = item.path.indexOf('/', 1); slash >= 0; slash = item.path.indexOf('/', slash + 1)) {
+      add(item.path.slice(0, slash), item);
+    }
+    add(item.path, item);
+  }
+  return contents;
+}
+
 /**
  * The rows in order: a folder row ahead of the pages under it. A path is a folder when something lives under it.
  * A folder's own page is the folder row's `index`, never a row of its own. `base` is not drawn as a folder: every
@@ -98,12 +119,12 @@ export function treeRows(items: readonly PageItem[], base: string): readonly Tre
   const folders = new Set<string>();
   for (const item of items) {
     const parts = item.path.split('/').filter((part) => part !== '');
-    for (let length = skip + 1; length < parts.length && length <= DEPTH_MAX; length += 1) {
+    for (let length = skip + 1; length < parts.length; length += 1) {
       folders.add(`/${parts.slice(0, length).join('/')}`);
     }
   }
   const sorted = [...items].sort((first, second) => first.path.localeCompare(second.path, 'en', { numeric: true }));
-  const under = (folder: string): readonly PageItem[] => sorted.filter((item) => item.path === folder || item.path.startsWith(`${folder}/`));
+  const contents = pagesByFolder(sorted, folders);
   const rows: TreeRow[] = [];
   const opened = new Set<string>();
   const indexes = new Map<string, PageItem>();
@@ -115,14 +136,14 @@ export function treeRows(items: readonly PageItem[], base: string): readonly Tre
   for (const item of sorted) {
     let depth = 0;
     const parts = item.path.split('/').filter((part) => part !== '').length;
-    for (let level = skip; level < parts && level < DEPTH_MAX; level += 1) {
+    for (let level = skip; level < parts; level += 1) {
       const folder = folderOf(item.path, level);
       if (!folders.has(folder)) {
         break;
       }
       if (!opened.has(folder)) {
         opened.add(folder);
-        rows.push({ kind: 'folder', path: folder, depth, pages: under(folder), index: indexes.get(folder) });
+        rows.push({ kind: 'folder', path: folder, depth, pages: contents.get(folder) ?? [], index: indexes.get(folder) });
       }
       depth += 1;
     }

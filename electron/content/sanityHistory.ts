@@ -75,7 +75,7 @@ export async function sanityRestore(target: SanityDataset, id: string, revision:
 
 // Display names for user ids, from the project's members; any it cannot read are left out.
 async function authorNames(target: SanityDataset, ids: readonly string[]): Promise<ReadonlyMap<string, string>> {
-  const named = ids.filter((id) => /^[A-Za-z0-9_-]{1,64}$/.test(id)).slice(0, 50);
+  const named = ids.filter((id) => /^[A-Za-z0-9_-]{1,64}$/.test(id));
   if (named.length === 0) {
     return new Map();
   }

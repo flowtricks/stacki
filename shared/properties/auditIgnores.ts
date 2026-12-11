@@ -33,19 +33,11 @@
 // An id is the finding's own (shared/page/auditFindings.ts findingId), so an
 // ignore follows the finding while the file holds still and lapses when the
 // markup it named moves. The parser is the boundary: a hand-edited file is
-// checked in full, bounds included, before the panel reads a single entry.
+// checked in full before the panel reads a single entry.
 import { assert } from '../core/assert';
 import { toArray, toRecord } from '../core/record';
 
 export const AUDIT_IGNORES_FILE = '.stacki/audits.json';
-
-export const AUDIT_IGNORE_LIMITS = {
-  entriesMax: 2_000,
-  pagesMax: 500,
-  idCharsMax: 1_024,
-  reasonCharsMax: 500,
-  checksMax: 100,
-} as const satisfies Record<string, number>;
 
 export interface AuditIgnore {
   readonly id: string;
@@ -140,14 +132,10 @@ export function parseAuditIgnores(input: unknown): AuditFile {
   if (list === undefined) {
     throw new Error('Audit ignores.ignored: expected an array');
   }
-  if (list.length > AUDIT_IGNORE_LIMITS.entriesMax) {
-    throw new Error(`Audit ignores.ignored: more than ${AUDIT_IGNORE_LIMITS.entriesMax} entries`);
-  }
   const ignored = list.map((entry, index) => parseAuditIgnore(entry, index));
   if (new Set(ignored.map((entry) => entry.id)).size !== ignored.length) {
     throw new Error('Audit ignores.ignored: an id is listed twice');
   }
-  assert(ignored.length <= AUDIT_IGNORE_LIMITS.entriesMax, 'parseAuditIgnores: the list is bounded');
   return {
     version: 2,
     ignored,
@@ -166,9 +154,6 @@ function parseIgnoredPages(input: unknown): readonly AuditIgnoredPage[] {
   if (list === undefined) {
     throw new Error('Audit ignores.ignoredPages: expected an array');
   }
-  if (list.length > AUDIT_IGNORE_LIMITS.pagesMax) {
-    throw new Error(`Audit ignores.ignoredPages: more than ${AUDIT_IGNORE_LIMITS.pagesMax} entries`);
-  }
   const pages = list.map((entry, index): AuditIgnoredPage => {
     const where = `Audit ignores.ignoredPages[${index}]`;
     const value = toRecord(entry);
@@ -183,9 +168,6 @@ function parseIgnoredPages(input: unknown): readonly AuditIgnoredPage[] {
     const file = value['file'];
     if (typeof file !== 'string' || file.length === 0 || file.startsWith('/')) {
       throw new Error(`${where}.file: expected a project-relative path`);
-    }
-    if (file.length > AUDIT_IGNORE_LIMITS.idCharsMax) {
-      throw new Error(`${where}.file: longer than ${AUDIT_IGNORE_LIMITS.idCharsMax} characters`);
     }
     return { file, reason: parseReason(value['reason'], where) };
   });
@@ -211,9 +193,6 @@ function parseAuditIgnore(input: unknown, index: number): AuditIgnore {
   if (typeof id !== 'string' || id.length === 0) {
     throw new Error(`${where}.id: expected a non-empty string`);
   }
-  if (id.length > AUDIT_IGNORE_LIMITS.idCharsMax) {
-    throw new Error(`${where}.id: longer than ${AUDIT_IGNORE_LIMITS.idCharsMax} characters`);
-  }
   return { id, reason: parseReason(value['reason'], where) };
 }
 
@@ -225,9 +204,6 @@ function parseReason(input: unknown, where: string): string | undefined {
   if (typeof input !== 'string' || input.trim().length === 0) {
     throw new Error(`${where}.reason: expected a non-empty string when present`);
   }
-  if (input.length > AUDIT_IGNORE_LIMITS.reasonCharsMax) {
-    throw new Error(`${where}.reason: longer than ${AUDIT_IGNORE_LIMITS.reasonCharsMax} characters`);
-  }
   return input;
 }
 
@@ -237,9 +213,6 @@ function parseChecks(input: unknown): Readonly<Record<string, AuditCheckSetting>
     throw new Error('Audit settings.checks: expected an object');
   }
   const entries = Object.entries(value);
-  if (entries.length > AUDIT_IGNORE_LIMITS.checksMax) {
-    throw new Error(`Audit settings.checks: more than ${AUDIT_IGNORE_LIMITS.checksMax} checks`);
-  }
   const checks: Record<string, AuditCheckSetting> = {};
   for (const [id, raw] of entries) {
     const where = `Audit settings.checks.${id}`;
@@ -280,7 +253,6 @@ export function parseAuditIgnoresSource(source: string | undefined): AuditFile {
 
 /** The file's text: two-space JSON with a trailing newline. Settings at their defaults are left out, so the file says only what the project chose. */
 export function serializeAuditIgnores(value: AuditFile): string {
-  assert(value.ignored.length <= AUDIT_IGNORE_LIMITS.entriesMax, 'serializeAuditIgnores: the list is bounded');
   const body = {
     version: 2,
     ignored: value.ignored.map((entry) => ({ id: entry.id, ...reasonField(entry.reason) })),
@@ -310,9 +282,6 @@ function serializedChecks(checks: Readonly<Record<string, AuditCheckSetting>>): 
 export function withIgnore(value: AuditFile, entry: AuditIgnore): AuditFile {
   assert(entry.id.length > 0, 'withIgnore: an entry has an id');
   const kept = value.ignored.filter((existing) => existing.id !== entry.id);
-  if (kept.length >= AUDIT_IGNORE_LIMITS.entriesMax) {
-    throw new Error(`At most ${AUDIT_IGNORE_LIMITS.entriesMax} findings can be ignored`);
-  }
   const next = { ...value, ignored: [...kept, { id: entry.id, reason: cleanReason(entry.reason) }] };
   assert(next.ignored.length <= value.ignored.length + 1, 'withIgnore: adds at most one entry');
   return next;
@@ -322,18 +291,15 @@ export function withIgnore(value: AuditFile, entry: AuditIgnore): AuditFile {
 export function withIgnoredPage(value: AuditFile, entry: AuditIgnoredPage): AuditFile {
   assert(entry.file.length > 0, 'withIgnoredPage: an entry has a file');
   const kept = value.ignoredPages.filter((existing) => existing.file !== entry.file);
-  if (kept.length >= AUDIT_IGNORE_LIMITS.pagesMax) {
-    throw new Error(`At most ${AUDIT_IGNORE_LIMITS.pagesMax} pages can be ignored`);
-  }
   const next = { ...value, ignoredPages: [...kept, { file: entry.file, reason: cleanReason(entry.reason) }] };
   assert(next.ignoredPages.length <= value.ignoredPages.length + 1, 'withIgnoredPage: adds at most one entry');
   return next;
 }
 
-/** A reason as the file keeps it: trimmed and bounded, or undefined when there is nothing to keep. */
+/** A reason as the file keeps it: trimmed, or undefined when there is nothing to keep. */
 function cleanReason(reason: string | undefined): string | undefined {
   const trimmed = reason?.trim() ?? '';
-  return trimmed.length === 0 ? undefined : trimmed.slice(0, AUDIT_IGNORE_LIMITS.reasonCharsMax);
+  return trimmed.length === 0 ? undefined : trimmed;
 }
 
 /** The file without the whole-page ignore for `file`; finding-level ignores in it stay. */
@@ -364,6 +330,5 @@ export function withCheckSetting(value: AuditFile, id: string, setting: AuditChe
   } else {
     checks[id] = setting;
   }
-  assert(Object.keys(checks).length <= AUDIT_IGNORE_LIMITS.checksMax, 'withCheckSetting: bounded');
   return { ...value, checks };
 }

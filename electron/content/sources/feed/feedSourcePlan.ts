@@ -18,7 +18,7 @@ import { FEED_LOADER_PATH, FEED_LOADER_TEXT } from '../../../../shared/propertie
 import { CONTENT_CONFIG_PATH } from '../../astroCollectionConfig';
 import type { ContentCollection } from '../../contentEntries';
 import type { PlanContext } from '../csvSourcePlan';
-import { readProjectFile, realChanges, type FileChange } from '../sourceSteps';
+import { isEarlierLoader, readProjectFile, realChanges, type FileChange } from '../sourceSteps';
 import { addFeedCollection, newFeedConfigText, removeFeedCollection, replaceFeedUrl, type FeedDeclaration } from './feedConfigPatch';
 import { snapshotPathFor, snapshotText, type FeedRows } from './feedSnapshot';
 
@@ -113,7 +113,7 @@ export function planRemoveFeed(context: PlanContext, collection: string): FeedPl
   const changes: FileChange[] = [{ file: context.configPath, before, after: removed.value.text }];
   const loader = readProjectFile(context.projectPath, FEED_LOADER_PATH);
   // Only a loader nothing uses, still exactly as Stacki wrote it, goes; an edited one is the person's.
-  if (removed.value.loaderUnused && loader === FEED_LOADER_TEXT) {
+  if (removed.value.loaderUnused && loader !== undefined && (loader === FEED_LOADER_TEXT || isEarlierLoader(loader))) {
     changes.push({ file: FEED_LOADER_PATH, before: loader, after: undefined });
   }
   const snapshot = config.snapshot === undefined ? undefined : readProjectFile(context.projectPath, config.snapshot);
@@ -128,7 +128,7 @@ export function planRemoveFeed(context: PlanContext, collection: string): FeedPl
 export function keptFeedFiles(projectPath: string, changes: readonly FileChange[]): readonly string[] {
   const loader = readProjectFile(projectPath, FEED_LOADER_PATH);
   const touched = changes.some((change) => change.file === FEED_LOADER_PATH);
-  return loader !== undefined && loader !== FEED_LOADER_TEXT && !touched ? [FEED_LOADER_PATH] : [];
+  return loader !== undefined && loader !== FEED_LOADER_TEXT && !isEarlierLoader(loader) && !touched ? [FEED_LOADER_PATH] : [];
 }
 
 function refused(reason: PlanRefusal, subject: string | undefined): FeedPlanned {
@@ -159,5 +159,5 @@ function loaderChange(projectPath: string): Result<FileChange, Refused> {
   if (!hasSourceMarker(current, 'rss-feed')) {
     return err({ reason: 'loader-foreign', subject: FEED_LOADER_PATH });
   }
-  return ok({ file: FEED_LOADER_PATH, before: current, after: current });
+  return ok({ file: FEED_LOADER_PATH, before: current, after: isEarlierLoader(current) ? FEED_LOADER_TEXT : current });
 }

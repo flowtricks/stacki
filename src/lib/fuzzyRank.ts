@@ -50,14 +50,12 @@ export interface FuzzySegment {
 
 // The candidates are bounded by what an array holds, like every other list; ranking is one linear pass.
 export const FUZZY_CANDIDATES_MAX = LIMITS.scanEntriesMax;
-// Nobody types a class name longer than this; past it there is nothing to rank.
-const FUZZY_QUERY_LENGTH_MAX = 256;
 
 /** How `query` lands on `text`, or undefined for not at all. An empty query matches nothing. */
 export function fuzzyMatch(query: string, text: string): FuzzyHit | undefined {
   const needle = query.toLowerCase();
   const haystack = text.toLowerCase();
-  if (needle.length === 0 || needle.length > FUZZY_QUERY_LENGTH_MAX) {
+  if (needle.length === 0) {
     return undefined;
   }
   if (needle.length > haystack.length) {

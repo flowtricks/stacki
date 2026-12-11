@@ -55,8 +55,9 @@ test('the registry refuses an unknown key, a wrong type and an out-of-bounds val
     ['github asset not a zip', withEntry({ source: { kind: 'github', owner: 'acme', repository: 'r', asset: 'a.tar', tag: 'v1' } })],
     ['github missing tag', withEntry({ source: { kind: 'github', owner: 'acme', repository: 'r', asset: 'a.zip' } })],
     ['update sha256 bad', withEntry({ update: { version: '1.3.0', tag: 'v1.3.0', sha256: 'zz' } })],
-    ['more than 50 apps', { version: 1, apps: Array.from({ length: 51 }, (_, index) => entry(`app${index}`, { kind: 'local' })) }],
   ];
+  const many = { version: 1, apps: Array.from({ length: 500 }, (_, index) => entry(`app${index}`, { kind: 'local' })) };
+  assert.equal(checkValue(schema, many, 'apps'), undefined, 'any number of apps');
   for (const [name, document] of refused) {
     assert.notEqual(checkValue(schema, document, 'apps'), undefined, name);
   }

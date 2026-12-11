@@ -5,7 +5,6 @@
 //
 // Chromium resamples the microphone to the context's rate, so a 16 kHz context hands Whisper its own
 // rate directly. A platform that refuses that rate gets the device's own, resampled here.
-import { assert } from '../../../../shared/core/assert';
 import { err, ok, type Result } from '../../../../shared/core/result';
 import { DICTATION_LIMITS } from '../../../../shared/properties/voice/dictationLimits';
 import { resampleLinear } from '../../../../shared/properties/voice/speechChunker';
@@ -15,9 +14,6 @@ import { PCM_CAPTURE_PROCESSOR } from './pcmCaptureWorklet';
 
 /** Hears every chunk: 16 kHz mono samples and their loudness. */
 export type CaptureListener = (samples: Float32Array, rms: number) => void;
-
-/** Listeners at once: the session's words and its waveform. */
-const LISTENERS_MAX = 4;
 
 interface OpenCapture {
   readonly stream: MediaStream;
@@ -31,7 +27,6 @@ let opening: Promise<Result<OpenCapture, AudioLevelProblem>> | undefined;
 
 /** Adds a listener, opening the microphone if it is the first; the result closes it for this listener. */
 export async function listenToMicrophone(listener: CaptureListener): Promise<Result<() => void, AudioLevelProblem>> {
-  assert(listeners.size < LISTENERS_MAX, 'listenToMicrophone: listeners are removed when sessions end');
   listeners.add(listener);
   opening ??= openCapture();
   const opened = await opening;

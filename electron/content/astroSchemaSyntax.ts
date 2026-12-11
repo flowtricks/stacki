@@ -4,6 +4,7 @@
 // writing span edits back in the layout the file already has. Nothing here
 // runs the config: it is parsed as TypeScript text.
 
+import { PLATFORM_LIMITS } from '../../shared/core/limits';
 import ts from 'typescript';
 
 import { assert } from '../../shared/core/assert';
@@ -25,9 +26,10 @@ export interface Located {
   readonly object: ts.ObjectLiteralExpression | undefined;
 }
 
-export const CONFIG_CHARS_MAX = 2_000_000;
+export const CONFIG_CHARS_MAX = PLATFORM_LIMITS.stringUnitsMax;
 
-export const CHAIN_STEPS_MAX = 32;
+// A walk of the config's syntax tree ends where the tree does; the config's own size bounds it.
+export const CHAIN_STEPS_MAX = PLATFORM_LIMITS.arrayLengthMax;
 
 // The object's properties written as `texts`, in the layout it already has: one
 // per line when it spans lines, side by side when it is written on one.
@@ -55,7 +57,7 @@ export function referenceTarget(property: ts.ObjectLiteralElementLike): string |
     return undefined;
   }
   const pending: ts.Node[] = [property.initializer];
-  for (let visited = 0; pending.length > 0 && visited < CHAIN_STEPS_MAX * 4; visited += 1) {
+  for (let visited = 0; pending.length > 0 && visited < CHAIN_STEPS_MAX; visited += 1) {
     const node = pending.pop();
     if (node === undefined) {
       continue;

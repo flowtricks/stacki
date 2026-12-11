@@ -11,10 +11,6 @@ import type { Usage } from '../../../../shared/engine/frontmatterManager/manager
 const QUERY_FUNCTIONS: ReadonlySet<string> = new Set(['getCollection', 'getEntry', 'getLiveCollection', 'getLiveEntry', 'getEntryBySlug', 'getDataEntryById']);
 /** Functions whose second argument (or `id`/`slug` field) names one entry. */
 const ENTRY_FUNCTIONS: ReadonlySet<string> = new Set(['getEntry', 'getLiveEntry', 'getEntryBySlug', 'getDataEntryById']);
-/** Collections a row offers; a page that queries more is better served by the CMS panel's own list. */
-export const COLLECTIONS_OFFERED_MAX = 4;
-/** Characters of a call read after the name: enough for `('collection', 'entry-id')` on one or a few lines. */
-const CALL_CHARS_MAX = 240;
 
 export interface CollectionQuery {
   readonly collection: string;
@@ -38,7 +34,7 @@ export function collectionQueries(source: string, imported: string, usages: read
   const found = new Map<string, { entries: Set<string>; unnamed: boolean }>();
   for (const usage of usages) {
     assert(usage.span.to <= source.length, 'A usage lies inside the file');
-    const call = readCall(source.slice(usage.span.to, usage.span.to + CALL_CHARS_MAX));
+    const call = readCall(source.slice(usage.span.to));
     if (call === undefined) {
       continue;
     }
@@ -50,11 +46,10 @@ export function collectionQueries(source: string, imported: string, usages: read
     }
     found.set(call.collection, seen);
   }
-  const queries = [...found.entries()].slice(0, COLLECTIONS_OFFERED_MAX).map(([collection, seen]) => {
+  const queries = [...found.entries()].map(([collection, seen]) => {
     const only = seen.entries.size === 1 && !seen.unnamed ? [...seen.entries][0] : undefined;
     return { collection, entry: only };
   });
-  assert(queries.length <= COLLECTIONS_OFFERED_MAX, 'A row offers a bounded number of collections');
   return queries;
 }
 

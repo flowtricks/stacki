@@ -21,7 +21,6 @@
 //
 // A column with any empty value is optional.
 
-import { assert } from '../../../core/assert';
 import { CSV_LIMITS } from './csvLimits';
 
 export const CSV_COLUMN_TYPES = ['number', 'boolean', 'date', 'image', 'link', 'long-text', 'text', 'empty'] as const;
@@ -48,19 +47,10 @@ const PLAIN_DECIMAL = /^-?(?:0|[1-9]\d*)(?:\.\d+)?$/;
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
 const IMAGE_PATH = /\.(?:avif|gif|jpe?g|png|svg|webp)$/i;
 
-/** The type a column's values suggest. Reads at most typeSampleValuesMax non-empty values. */
+/** The type a column's values suggest: every non-empty value is read, so a late odd one is never missed. */
 export function guessCsvColumnType(values: readonly string[]): CsvColumnGuess {
   const optional = values.some((value) => value.trim() === '');
-  const sample: string[] = [];
-  for (const value of values) {
-    if (sample.length >= CSV_LIMITS.typeSampleValuesMax) {
-      break;
-    }
-    if (value.trim() !== '') {
-      sample.push(value);
-    }
-  }
-  assert(sample.length <= CSV_LIMITS.typeSampleValuesMax, 'guessCsvColumnType: the sample is bounded');
+  const sample = values.filter((value) => value.trim() !== '');
   return { type: typeOfSample(sample), optional };
 }
 

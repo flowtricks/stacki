@@ -139,7 +139,6 @@ export const messages = {
   'pages.select.delete': 'حذف',
   'pages.select.done': 'تم حذف {what}.',
   'pages.select.error.otherFiles': 'يحتوي المجلد «{folder}» على {file} وهو ليس صفحة. انقله أو احذفه أولًا.',
-  'pages.select.error.tooMany': 'حدّد {pages} صفحات و{folders} مجلدات كحد أقصى في المرة الواحدة.',
   'pages.select.folderRow': 'تحديد المجلد {name}',
   'pages.select.folderToggle': 'إظهار صفحات هذا المجلد أو إخفاؤها',
   'pages.select.foldersCount': {
@@ -203,14 +202,6 @@ export const messages = {
   'pages.settings.confirm.renameMoves': 'يصبح {from} هو {to}.',
   'pages.settings.confirm.renameTitle': 'تغيير العنوان إلى {url}؟',
   'pages.settings.confirm.review': 'افحص هذه الأسطر يدويًا:',
-  'pages.settings.confirm.reviewMore': {
-    zero: '…و{count} أخرى',
-    one: '…وواحد آخر',
-    two: '…واثنان آخران',
-    few: '…و{count} أخرى',
-    many: '…و{count} أخرى',
-    other: '…و{count} أخرى',
-  },
   'pages.settings.delete': 'حذف هذه الصفحة',
   'pages.settings.delete.homeRefused': 'لا يمكن حذف الصفحة الرئيسية. اجعل صفحة أخرى هي الرئيسية أولًا.',
   'pages.settings.done.delete': 'تم حذف {name}.',

@@ -73,7 +73,6 @@ export const messages = {
   'structure.placement.voidParent': '“{parent}” içinde hiçbir şey olamaz.',
   'structure.row.imported': '{file} dosyasından içe aktarıldı',
   'structure.binding.label': 'Veri bağlama {path}',
-  'structure.search.capped': 'İlk {count} eşleşme gösteriliyor. Daraltmak için daha fazla yazın.',
   'structure.search.hint': 'Sözcükler, .class, #id, [attr=value], <tag>, /* yorum',
   'structure.search.noMatch': 'Eşleşen öğe yok',
   'structure.search.placeholder': 'Katmanlarda ara',

@@ -2,19 +2,7 @@
 // answers a `BreakpointSyncScan`; the dialog turns the checked places into a `BreakpointSyncApply`; main checks every file is
 // still what the scan read before it writes one byte (electron/project/breakpointSync.ts).
 import { boolean, count, list, object, optional, pathText, text, type Parsed } from '../core/boundary';
-import { BREAKPOINT_LIMITS } from './projectBreakpoints';
 import { SYNC_RECORD_LIMITS, isProjectPath } from './breakpointSyncRecord';
-
-export const SYNC_PLAN_LIMITS = {
-  /** Files in one apply: as many as a scan lists. */
-  filesMax: 2_000,
-  /** Edits in one file. */
-  editsPerFileMax: 2_000,
-  /** Places the dialog may leave unchecked and have remembered. */
-  uncheckedMax: SYNC_RECORD_LIMITS.refsMax,
-  /** Characters in one token being replaced or written (`63.9375rem`). */
-  tokenCharsMax: 24,
-} as const satisfies Record<string, number>;
 
 /** What kind of file a place is in, for the pill. */
 export type SyncFileKind = 'css' | 'style' | 'page' | 'component';
@@ -64,7 +52,7 @@ export interface BreakpointSyncScan {
 
 const key = (input: unknown): string => {
   const value = text(input);
-  if (value.length === 0 || value.length > BREAKPOINT_LIMITS.idCharsMax || !/^[a-z][a-z0-9-]*$/.test(value)) {
+  if (!/^[a-z][a-z0-9-]*$/.test(value)) {
     throw new Error('Unknown breakpoint');
   }
   return value;
@@ -88,7 +76,7 @@ const relative = (input: unknown): string => {
 
 const token = (input: unknown): string => {
   const value = text(input);
-  if (value.length === 0 || value.length > SYNC_PLAN_LIMITS.tokenCharsMax || !/^[0-9.]+(?:px|rem)$/i.test(value)) {
+  if (!/^[0-9.]+(?:px|rem)$/i.test(value)) {
     throw new Error('Expected a number with px or rem');
   }
   return value;

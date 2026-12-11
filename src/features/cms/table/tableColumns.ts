@@ -4,7 +4,6 @@
 // on it opens the item.
 import type { ReactNode } from 'react';
 import { assert } from '../../../../shared/core/assert';
-import { TABLE_LIMITS } from './tableLimits';
 import type { CellState, TableAdapter, TableColumn } from './tableTypes';
 
 /** The key of the name column a source without a title field is given; no field key starts with a NUL. */
@@ -15,7 +14,7 @@ export function nameColumn(label: string, icon: ReactNode): TableColumn {
 }
 
 export function shownColumns(adapter: Pick<TableAdapter, 'columns' | 'titleColumn'>, name: TableColumn): readonly TableColumn[] {
-  const fields = adapter.columns.slice(0, TABLE_LIMITS.columnsMax);
+  const fields = adapter.columns;
   const title = fields.find((column) => column.key === adapter.titleColumn);
   const rest = fields.filter((column) => column !== title);
   const columns = [title ?? name, ...rest];

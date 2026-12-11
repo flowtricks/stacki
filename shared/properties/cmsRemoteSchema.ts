@@ -11,21 +11,13 @@
 
 import { record, text } from '../core/boundary';
 import { assert } from '../core/assert';
+import { LIMITS } from '../core/limits';
 import { parseOptionalMessageRef, type MessageRef } from '../core/i18n/messageReference';
 import { rebuildRemoteValue, type RemoteNode } from './cmsRemoteTree';
 
-// No limit on how deeply types or values nest, nor on how large a value is:
-// both are the person's own content (AGENTS.md rule 11).
-export const REMOTE_SCHEMA_LIMITS = {
-  fieldsMax: 120,
-  membersMax: 24,
-  rulesMax: 16,
-  optionsMax: 200,
-  nameCharsMax: 128,
-  titleCharsMax: 200,
-  descriptionCharsMax: 1000,
-  valueCharsMax: 100_000,
-} as const;
+// No limit on how deeply types or values nest, how many fields, options or rules
+// a schema states, or how long its names and values are: all of it is the
+// person's own content (AGENTS.md rule 11).
 
 /** A video field: which of Bunny's files for the video its link names, e.g. `play_720p.mp4` or `playlist.m3u8`. */
 export interface RemoteVideo {
@@ -167,12 +159,11 @@ export function parseRemoteRule(input: unknown): RemoteRule {
   if (kind !== 'uri') {
     throw new Error('Unknown rule.');
   }
-  const schemes = bounded(value['schemes'], REMOTE_SCHEMA_LIMITS.optionsMax).map((scheme) => short(scheme, 32));
+  const schemes = list(value['schemes']).map((scheme) => text(scheme));
   const relative = value['relative'];
   if (typeof relative !== 'boolean') {
     throw new Error('Invalid rule option.');
   }
-  assert(schemes.length <= REMOTE_SCHEMA_LIMITS.optionsMax, 'A rule names few schemes');
   return { level, kind, schemes, relative };
 }
 
@@ -182,7 +173,7 @@ export type RemoteValue = string | number | boolean | readonly RemoteValue[] | {
 const SCALARS: readonly RemoteScalarKind[] = ['string', 'text', 'url', 'email', 'number', 'boolean', 'date', 'datetime', 'slug'];
 
 // A leading digit is allowed: exported content names fields `1-logo-svg`.
-const NAME = /^[A-Za-z0-9_][\w.-]{0,127}$/;
+const NAME = /^[A-Za-z0-9_][\w.-]*$/;
 
 /** A field type, however deeply it nests; `table` holds the types it names by `{ kind: "ref" }` (cmsRemoteTypeWire.ts). */
 export function parseRemoteType(input: unknown, table?: unknown): RemoteType {
@@ -291,7 +282,7 @@ function openType(value: Readonly<Record<string, unknown>>, pending: Reading[]):
     case 'image':
       return { kind, fields: openFields(value['fields'], pending) };
     case 'reference':
-      return { kind, to: bounded(value['to'], REMOTE_SCHEMA_LIMITS.membersMax).map(name) };
+      return { kind, to: list(value['to']).map(name) };
     case 'array': {
       const of: RemoteType[] = [];
       for (const [index, member] of list(value['of']).entries()) {
@@ -316,9 +307,9 @@ function openField(input: unknown, pending: Reading[]): RemoteSchemaField {
   const field: OpenField = {
     name: name(value['name']),
     required,
-    rules: bounded(value['rules'], REMOTE_SCHEMA_LIMITS.rulesMax).map(parseRemoteRule),
-    title: short(value['title'], REMOTE_SCHEMA_LIMITS.titleCharsMax),
-    description: short(value['description'], REMOTE_SCHEMA_LIMITS.descriptionCharsMax),
+    rules: list(value['rules']).map(parseRemoteRule),
+    title: text(value['title']),
+    description: text(value['description']),
     type: UNREAD,
     ...parseReadOnly(value['readOnly']),
     ...(titleRef === undefined ? {} : { titleRef }),
@@ -329,7 +320,7 @@ function openField(input: unknown, pending: Reading[]): RemoteSchemaField {
   return field;
 }
 
-/** A stored value: JSON with string lengths checked; nulls dropped. Any depth, any size. */
+/** A stored value: JSON, nulls dropped. Any depth, any size. */
 export function parseRemoteValue(input: unknown): RemoteValue | undefined {
   return rebuildRemoteValue(input, remoteNode);
 }
@@ -340,9 +331,6 @@ export function remoteNode(input: unknown): RemoteNode {
     return { kind: 'leaf', value: undefined };
   }
   if (typeof input === 'string') {
-    if (input.length > REMOTE_SCHEMA_LIMITS.valueCharsMax) {
-      throw new Error('The value is too long.');
-    }
     return { kind: 'leaf', value: input };
   }
   if (typeof input === 'number') {
@@ -358,7 +346,7 @@ export function remoteNode(input: unknown): RemoteNode {
     return { kind: 'list', items: input };
   }
   const entries = Object.entries(record(input));
-  if (entries.some(([key]) => !/^[A-Za-z0-9_$][\w$-]{0,127}$/.test(key))) {
+  if (entries.some(([key]) => !/^[A-Za-z0-9_$][\w$-]*$/.test(key))) {
     throw new Error('Invalid key in a value.');
   }
   return { kind: 'record', entries };
@@ -414,10 +402,10 @@ function parseFormat(value: Readonly<Record<string, unknown>>, kind: RemoteScala
   return { format };
 }
 
-const PREVIEW_PATH = /^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*){0,2}$/;
+const PREVIEW_PATH = /^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*$/;
 
 function parseTypeTitle(input: unknown): { readonly typeTitle?: string } {
-  return input === undefined ? {} : { typeTitle: short(input, REMOTE_SCHEMA_LIMITS.titleCharsMax) };
+  return input === undefined ? {} : { typeTitle: text(input) };
 }
 
 // The person's own drawing, so of any size.
@@ -446,33 +434,31 @@ function parseColumns(input: unknown): { readonly columns?: number } {
 function parseRowPreview(input: unknown): RemoteRowPreview {
   const value = record(input);
   const path = (entry: unknown): string => {
-    const text = short(entry, REMOTE_SCHEMA_LIMITS.nameCharsMax);
-    if (!PREVIEW_PATH.test(text)) {
+    const written = text(entry);
+    if (!PREVIEW_PATH.test(written)) {
       throw new Error('Invalid preview path.');
     }
-    assert(!text.includes('..'), 'A preview path has no empty steps');
-    return text;
+    assert(!written.includes('..'), 'A preview path has no empty steps');
+    return written;
   };
-  const parts = bounded(value['parts'], REMOTE_SCHEMA_LIMITS.membersMax).map(path);
-  assert(parts.length <= REMOTE_SCHEMA_LIMITS.membersMax, 'A preview joins few values');
+  const parts = list(value['parts']).map(path);
   return { title: value['title'] === undefined ? undefined : path(value['title']), parts };
 }
 
 function openFields(input: unknown, pending: Reading[]): RemoteSchemaField[] {
-  const fields = bounded(input, REMOTE_SCHEMA_LIMITS.fieldsMax).map((field) => openField(field, pending));
+  const fields = list(input).map((field) => openField(field, pending));
   if (new Set(fields.map((field) => field.name)).size !== fields.length) {
     throw new Error('A field is named twice.');
   }
-  assert(fields.length <= REMOTE_SCHEMA_LIMITS.fieldsMax, 'A type holds a bounded field list');
   return fields;
 }
 
 function parseOptions(input: unknown): RemoteOption[] {
-  return bounded(input, REMOTE_SCHEMA_LIMITS.optionsMax).map((option) => {
+  return list(input).map((option) => {
     const value = record(option);
     return {
-      title: short(value['title'], REMOTE_SCHEMA_LIMITS.titleCharsMax),
-      value: short(value['value'], REMOTE_SCHEMA_LIMITS.titleCharsMax),
+      title: text(value['title']),
+      value: text(value['value']),
       ...(value['imageFile'] === undefined ? {} : { imageFile: parseProjectFile(value['imageFile']) }),
     };
   });
@@ -481,7 +467,7 @@ function parseOptions(input: unknown): RemoteOption[] {
 /** A path inside the project: relative, forward slashes, never climbing out of it. */
 export function parseProjectFile(input: unknown): string {
   const file = text(input);
-  if (file.length === 0 || file.length > 1024 || file.startsWith('/') || file.includes('\\')) {
+  if (file.length === 0 || file.length > LIMITS.ipcPathCharsMax || file.startsWith('/') || file.includes('\\')) {
     throw new Error('Invalid document file.');
   }
   if (file.split('/').some((part) => part === '..' || part === '' || part.includes('\0'))) {
@@ -496,33 +482,13 @@ function name(input: unknown): string {
   if (!NAME.test(value)) {
     throw new Error('Invalid field or type name.');
   }
-  assert(value.length <= REMOTE_SCHEMA_LIMITS.nameCharsMax, 'A name stays within its bound');
-  return value;
-}
-
-function short(input: unknown, max: number): string {
-  const value = text(input);
-  if (value.length > max) {
-    throw new Error('A schema label is too long.');
-  }
-  assert(value.length <= max, 'A label stays within its bound');
+  assert(value.length > 0, 'A name is never empty');
   return value;
 }
 
 function list(input: unknown): unknown[] {
   if (!Array.isArray(input)) {
     throw new Error('Expected a list.');
-  }
-  return input;
-}
-
-function bounded(input: unknown, max: number): unknown[] {
-  assert(Number.isSafeInteger(max), 'A list bound is a whole number');
-  if (!Array.isArray(input)) {
-    throw new Error('Expected a list.');
-  }
-  if (input.length > max) {
-    throw new Error('Too many items.');
   }
   return input;
 }

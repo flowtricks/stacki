@@ -32,7 +32,7 @@ export const messages = {
   'cmsFeed.step.find': '피드 찾기',
   'cmsFeed.step.idFrom': '페이지 주소 출처',
   'cmsFeed.step.itemsMax': '보관할 게시물',
-  'cmsFeed.step.itemsMaxTip': '최신 게시물부터 최대 200개입니다.',
+  'cmsFeed.step.itemsMaxTip': '최신 게시물부터 최대 1000개입니다.',
   'cmsFeed.step.plainTextTip': '게시물은 일반 텍스트로 보관되며 서식은 제외됩니다.',
   'cmsFeed.step.postCount': {
     other: '게시물 {count}개',

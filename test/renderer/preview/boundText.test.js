@@ -362,7 +362,8 @@ test('contracts: a blocked list, a refusal with its key and the editing box are 
   const catalog = { type: 'avb:text-catalog', session: 's', file: PAGE, checksum: 'a'.repeat(64), targets: [] };
   assert.deepEqual(parseCanvasTextCatalog({ ...catalog, blocked: [{ key: '0.1', path: '0.1' }] }).blocked, [{ key: '0.1', path: '0.1' }]);
   assert.equal(parseCanvasTextCatalog(catalog).blocked, undefined);
-  assert.throws(() => parseCanvasTextCatalog({ ...catalog, blocked: Array.from({ length: 201 }, (_, index) => ({ key: `${index}`, path: `${index}` })) }));
+  const everyBlocked = Array.from({ length: 5_000 }, (_, index) => ({ key: `${index}`, path: `${index}` }));
+  assert.equal(parseCanvasTextCatalog({ ...catalog, blocked: everyBlocked }).blocked.length, 5_000);
   assert.throws(() => parseCanvasTextCatalog({ ...catalog, blocked: [{ key: 1, path: '0' }] }));
   assert.deepEqual(parseCanvasTextEvent({ type: 'avb:text-refused', message: 'm', reason: 'source-blocked', key: '0.1' }).key, '0.1');
   assert.equal(parseCanvasTextEvent({ type: 'avb:text-refused', message: 'm', reason: 'invented' }).reason, undefined);

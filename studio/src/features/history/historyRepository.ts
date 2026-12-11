@@ -1,8 +1,11 @@
 import { gitWorkspaceHistory } from './gitWorkspaceHistory';
 import { readGitWorkspace } from './gitWorkspaceStorage';
+import type { GitWorkspaceManifest } from './gitWorkspaceContract';
+import { GIT_REFSPECS_PER_FETCH } from './gitWorkspaceObjects';
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import path from 'node:path';
+import { PLATFORM_LIMITS } from '../../../vendor/stacki/shared/core/limits';
 import { log, describeFiles } from '../../../vendor/stacki/electron/git/gitHistory';
 import { readCommitDiff } from '../../../vendor/stacki/electron/git/gitCommitDiff';
 import type { CommitDiffRequest } from '../../../vendor/stacki/shared/ipc/gitCommitDiff';
@@ -17,20 +20,23 @@ import { string } from '../../shared/validation';
 import { parseHistoryInfo, type HistoryInfo } from './historyContract';
 import { ReferencedError } from '../../shared/referencedError';
 
+/** Pages of commits held in memory; past it the oldest read page is dropped. */
+const LOG_PAGES_KEPT = 20;
+
+interface HistorySnapshot {
+  readonly directory: string;
+  readonly info: HistoryInfo;
+  readonly at: number;
+  readonly depth: number;
+  readonly remoteHeads: string;
+}
+
 // History has its own queue and private object store. Fetching Git must never block
 // collaborative saves, change the checkout, or retain installation credentials on disk.
 export class HistoryRepository {
   private readonly queue = new SerialQueue();
   private readonly logs = new Map<string, HistoryLog & { readonly info: HistoryInfo }>();
-  private snapshot:
-    | {
-        readonly directory: string;
-        readonly info: HistoryInfo;
-        readonly at: number;
-        readonly depth: number;
-        readonly remoteHeads: string;
-      }
-    | undefined;
+  private snapshot: HistorySnapshot | undefined;
   constructor(
     private readonly root: string,
     private readonly loadConnection: () => Promise<Result<PublishConnection>>,
@@ -41,7 +47,6 @@ export class HistoryRepository {
   read(skip: number, scope: 'all' | 'current') {
     assert(Number.isSafeInteger(skip), 'History pagination uses safe integers');
     assert(skip >= 0, 'History pagination is bounded');
-    assert(skip <= 270, 'History pagination is bounded');
     assert(skip % 30 === 0, 'History pagination uses complete pages');
     return this.queue.run(async () => {
       const snapshot = await this.refresh(skip + 31);
@@ -63,21 +68,30 @@ export class HistoryRepository {
         ...commit,
         hash: historyHash(commit.hash),
         shortHash: string(commit.shortHash, 64),
-        author: string(commit.author, 1000),
-        email: string(commit.email, 1000),
-        subject: string(commit.subject, 10_000),
+        author: string(commit.author, PLATFORM_LIMITS.stringUnitsMax),
+        email: string(commit.email, PLATFORM_LIMITS.stringUnitsMax),
+        subject: string(commit.subject, PLATFORM_LIMITS.stringUnitsMax),
         when: string(commit.when, 100),
         files: undefined,
       }));
       const value = {
         info: snapshot.info,
         commits,
-        atEnd: result.atEnd || skip + commits.length >= 300,
+        atEnd: result.atEnd,
       };
-      assert(this.logs.size < 20, 'History retains at most ten pages for each of two scopes');
-      this.logs.set(key, value);
+      this.remember(key, value);
       return value;
     });
+  }
+
+  /** Keeps the newest pages: an older one is read from Git again when it is asked for. */
+  private remember(key: string, value: HistoryLog & { readonly info: HistoryInfo }): void {
+    const oldest = this.logs.keys().next();
+    if (this.logs.size >= LOG_PAGES_KEPT && !oldest.done) {
+      this.logs.delete(oldest.value);
+    }
+    this.logs.set(key, value);
+    assert(this.logs.size <= LOG_PAGES_KEPT, 'The page cache stays at its size');
   }
 
   diff(request: CommitDiffRequest) {
@@ -133,6 +147,27 @@ export class HistoryRepository {
     };
   }
 
+  /** The workspace is a shallow clone; a page older than what it holds fetches that much more of GitHub's history. */
+  private async deepen(view: HistorySnapshot, workspace: GitWorkspaceManifest, depth: number): Promise<HistorySnapshot> {
+    if (view.depth >= depth) {
+      return view;
+    }
+    const connection = await this.connection();
+    const git = { root: this.root, directory: view.directory, authorization: connection.token };
+    const references = workspace.remote.map((entry) => `+refs/heads/${entry.name}:refs/remotes/origin/${entry.name}`);
+    for (let start = 0; start < references.length; start += GIT_REFSPECS_PER_FETCH) {
+      const batch = references.slice(start, start + GIT_REFSPECS_PER_FETCH);
+      const fetched = await this.execute(git, ['fetch', '--quiet', `--depth=${depth}`, '--filter=blob:none', '--no-tags', 'origin', ...batch]);
+      if (!fetched.ok) {
+        throw new Error(fetched.error.message);
+      }
+    }
+    const deeper = { ...view, depth };
+    this.logs.clear();
+    this.snapshot = deeper;
+    return deeper;
+  }
+
   private async connection() {
     // `published` keeps the reference to our own sentence ("Connect a GitHub repository…") for the browser to translate.
     return published(await this.loadConnection());
@@ -142,7 +177,7 @@ export class HistoryRepository {
     const workspace = await readGitWorkspace(this.root);
     if (workspace) {
       if (this.snapshot?.remoteHeads === workspace.revision) {
-        return this.snapshot;
+        return this.deepen(this.snapshot, workspace, requestedDepth);
       }
       const connection = await this.connection();
       const view = await gitWorkspaceHistory(this.root, connection.token);
@@ -152,7 +187,7 @@ export class HistoryRepository {
       }
       this.logs.clear();
       this.snapshot = view;
-      return view;
+      return this.deepen(view, workspace, requestedDepth);
     }
     const depth = Math.max(requestedDepth, this.snapshot?.depth ?? 31);
     if (this.snapshot && this.snapshot.depth >= depth && this.now() - this.snapshot.at < 60_000) {
@@ -202,7 +237,6 @@ async function fetchHistory(
   execute: typeof publishGit,
 ): Promise<{ readonly info: HistoryInfo; readonly remoteHeads: string }> {
   assert(depth >= 31, 'Git fetch depth includes a page and its parent');
-  assert(depth <= 301, 'Git fetch depth stays inside the history bound');
   const run = async (args: readonly string[]) => {
     const result = await execute(git, args);
     if (!result.ok) {
@@ -214,9 +248,6 @@ async function fetchHistory(
   const remote = `https://github.com/${connection.repository}.git`;
   const remoteHeads = await run(['ls-remote', '--heads', remote]);
   const heads = remoteHeads.split('\n').filter(Boolean);
-  if (heads.length > 64) {
-    throw new ReferencedError('git.studio.historyBranchLimit', { max: 64 });
-  }
   const branches = heads.map((entry) => {
     const [hash, reference] = entry.split('\t');
     historyHash(hash);
@@ -230,15 +261,17 @@ async function fetchHistory(
   await run(['config', 'remote.origin.url', remote]);
   await run(['config', 'remote.origin.promisor', 'true']);
   await run(['config', 'remote.origin.partialclonefilter', 'blob:none']);
-  await run([
-    'fetch',
-    '--quiet',
-    `--depth=${depth}`,
-    '--filter=blob:none',
-    '--no-tags',
-    'origin',
-    ...branches.map((branch) => `+refs/heads/${branch}:refs/heads/${branch}`),
-  ]);
+  for (let start = 0; start < branches.length; start += GIT_REFSPECS_PER_FETCH) {
+    await run([
+      'fetch',
+      '--quiet',
+      `--depth=${depth}`,
+      '--filter=blob:none',
+      '--no-tags',
+      'origin',
+      ...branches.slice(start, start + GIT_REFSPECS_PER_FETCH).map((branch) => `+refs/heads/${branch}:refs/heads/${branch}`),
+    ]);
+  }
   const info = parseHistoryInfo({
     repository: connection.repository,
     branch: connection.branch,

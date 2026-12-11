@@ -79,7 +79,6 @@ export const messages = {
   'git.busy.switching': '切り替え中…',
   'git.busy.working': '処理中…',
   'git.changes.discard': '{name} の変更を破棄',
-  'git.changes.more': { other: 'ほか {count} 件のファイルは表示されていません' },
   'git.changes.title': '変更',
   'git.chip.committed': '変更をコミットしました',
   'git.chip.committedSwitched': '{from} にコミットし、{branch} に切り替えました',
@@ -185,8 +184,6 @@ export const messages = {
   'git.error.restoreMissing': 'そのバージョンにはこのファイルがありません。後から追加されたファイルです。',
   'git.error.restoreUnsaved': '未保存の変更があります。先に保存してください。戻すと上書きされます。',
   'git.error.signingFailed': 'Git がコミットに署名できませんでした。署名キーを確認するか、「git config commit.gpgsign false」で署名をオフにしてください。',
-  'git.error.statusTooLarge':
-    '{count} 件を超えるファイルが変更されました。生成されたフォルダー（node_modules など）を .gitignore に追加してから、一覧を開き直してください。',
   'git.error.switchFailed': '「{branch}」に切り替えられませんでした。',
   'git.error.timedOut':
     'Git の処理に時間がかかりすぎたため停止しました。もう一度お試しください。繰り返し起こる場合は、ネットワークの遅延やコミットフックの遅さを確認してください。',
@@ -297,7 +294,6 @@ export const messages = {
   'git.switch.commitFirstTitle': '{from} にコミットしてから切り替え',
   'git.switch.leave': '{from} に残す',
   'git.switch.leaveTitle': '{from} に退避して、戻ったときに再開',
-  'git.switch.more': '+{count} 件',
   'git.switch.title': 'これらの変更は持ち越せません',
   'git.sync.conflict': 'GitHub と下書きで同じコンテンツが変更されています。これらのファイルで残すバージョンを選択してください。',
   'git.sync.keepDraft': '下書きのバージョンを残す',
@@ -322,6 +318,5 @@ export const messages = {
   'git.type.scopeInvalid': 'スコープにはスペース、括弧、コロンを含められません。',
   'git.type.scopeLabel': 'コミットのスコープ',
   'git.type.scopePlaceholder': 'スコープ（例：nav）',
-  'git.type.scopeTooLong': 'スコープは {max} 文字以内です。',
   'git.type.search': '種類を検索',
 } as const satisfies CatalogOf<MessageKey>;

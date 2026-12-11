@@ -617,7 +617,6 @@ export const messages = {
   'props.remove.kept': { other: 'Dipertahankan sebagai konstanta: {constant} (dibaca di baris {lines}).' },
   'props.remove.keptUndefined': 'Properti ini tidak memiliki nilai bawaan, jadi konstantanya undefined, seperti saat tidak ada yang meneruskannya.',
   'props.remove.keptZero': 'Properti ini tidak memiliki nilai bawaan, jadi konstanta berisi nilai pertamanya.',
-  'props.remove.moreFiles': { other: 'dan {count} file lainnya' },
   'props.remove.noUsages': 'Tidak ada instans yang meneruskannya.',
   'props.remove.reads': 'Kodenya sendiri masih membacanya. Hapus pembacaan ini terlebih dahulu:',
   'props.remove.reviewLine': '{path}, baris {line}',

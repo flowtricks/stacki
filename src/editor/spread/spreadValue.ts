@@ -8,15 +8,13 @@
 
 import { assert } from '../../../shared/core/assert';
 import { toArray, toRecord } from '../../../shared/core/record';
-import { LIMITS } from '../../../shared/core/limits';
+import { LIMITS, PLATFORM_LIMITS } from '../../../shared/core/limits';
 
 export const SPREAD_LIMITS = {
-  // Nesting followed through literals, references and sampled data.
-  depthMax: 12,
-  // Keys read of one object, and items of one array.
-  entriesMax: 256,
-  // Values one reading evaluates, so references that fan out stay bounded.
-  stepsMax: 4000,
+  // Nesting followed through literals, references and sampled data. Each level is a call: 512 stay inside the stack.
+  depthMax: 512,
+  // Keys read of one object, and items of one array: every one (AGENTS.md rule 11).
+  entriesMax: PLATFORM_LIMITS.arrayLengthMax,
 } as const;
 
 /** Whether a key is passed every time, or only when something unknown says so. */

@@ -17,8 +17,6 @@ export const messages = {
   'welcome.copy.failure.fileTooLarge': '‏{file} גדול מ־{size}, יותר ממה ש־Stacki מעתיק בקובץ אחד.',
   'welcome.copy.failure.notWebsite': 'בתיקייה הזו אין דפי HTML להעתקה.',
   'welcome.copy.failure.packageManager': '‏{manager} לא מותקן. יש להתקין אותו ולנסות שוב.',
-  'welcome.copy.failure.tooManyBytes': 'התיקייה גדולה מ־{size}, יותר ממה ש־Stacki מעתיק.',
-  'welcome.copy.failure.tooManyFiles': 'בתיקייה יש יותר מ־{limit} קבצים, יותר ממה ש־Stacki מעתיק.',
   'welcome.copy.installFailed': 'העותק מוכן, אבל החבילות שלו לא הותקנו: {detail}',
   'welcome.copy.keptAsFiles': {
     one: 'דף אחד נשאר קובץ HTML רגיל כדי שהכתובת שלו תמשיך לעבוד: {files}',

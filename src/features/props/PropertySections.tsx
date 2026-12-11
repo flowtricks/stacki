@@ -331,20 +331,14 @@ function OptionChoices(props: { readonly field: Extract<ItemFieldDeclaration, { 
   return (
     <div className="property-nested-fields property-option-choices" role="group" aria-label={translate('props.sections.optionsOf', { name: props.field.name })}>
       <div className="property-nested-title">{translate('props.newProp.form.options')}</div>
-      <ListField
-        value={arrayText(items)}
-        itemsMin={2}
-        itemsMax={ITEM_FIELD_LIMITS.optionsMax}
-        valueCharsMax={ITEM_FIELD_LIMITS.optionsMax * ITEM_FIELD_LIMITS.optionCharsMax}
-        onChange={(text) => props.onChange(optionWords(text))}
-      />
+      <ListField value={arrayText(items)} itemsMin={2} onChange={(text) => props.onChange(optionWords(text))} />
     </div>
   );
 }
 
 // The words of a list of words, as typed.
 function optionWords(text: string): readonly string[] {
-  return (arrayItems(text) ?? []).map((item) => item.text ?? '').slice(0, ITEM_FIELD_LIMITS.optionsMax);
+  return (arrayItems(text) ?? []).map((item) => item.text ?? '');
 }
 
 /**

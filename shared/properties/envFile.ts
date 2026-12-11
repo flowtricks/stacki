@@ -13,20 +13,21 @@
 // bytes untouched.
 //
 // Nothing here reads or writes a file, and no error value carries a name or a value.
+import { PLATFORM_LIMITS } from '../core/limits';
 import { assert } from '../core/assert';
 import { err, ok, type Result } from '../core/result';
 
 export const ENV_LIMITS = {
-  /** A variable name, in characters. */
-  nameCharsMax: 128,
-  /** A value, in UTF-8 bytes. */
-  valueBytesMax: 16 * 1024,
+  /** A variable name, in characters: the project's own (AGENTS.md rule 11). */
+  nameCharsMax: PLATFORM_LIMITS.stringUnitsMax,
+  /** A value. */
+  valueBytesMax: PLATFORM_LIMITS.stringUnitsMax,
   /** Variables in one file. */
-  entriesMax: 512,
+  entriesMax: PLATFORM_LIMITS.arrayLengthMax,
   /** Lines in one file, comments and blanks included. */
-  linesMax: 4000,
-  /** The whole file, in UTF-8 bytes. */
-  fileBytesMax: 256 * 1024,
+  linesMax: PLATFORM_LIMITS.arrayLengthMax,
+  /** The whole file. */
+  fileBytesMax: PLATFORM_LIMITS.stringUnitsMax,
 } as const satisfies Record<string, number>;
 
 export type EnvQuote = 'none' | 'single' | 'double' | 'backtick';

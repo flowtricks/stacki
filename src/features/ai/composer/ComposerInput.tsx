@@ -39,6 +39,7 @@ import {
 } from '../../../../shared/properties/ai/mentions';
 import { ChipPicker, chipPickerOptionId } from '../../../ui/chipEditor/ChipPicker';
 import { createChipEditor } from '../../../ui/chipEditor/chipEditor';
+import { COMPOSER_CHIPS_MAX } from '../addToChat';
 import { dictationDraftExtension, NO_DRAFT, showDictationDraft, type DictationDraft } from './dictationDraft';
 import { CHIP_CHARACTER } from '../../../ui/chipEditor/chipModel';
 import { chipTrigger, pickerKeymap, type ActiveTrigger, type PickerKey } from '../../../ui/chipEditor/chipTrigger';
@@ -279,6 +280,7 @@ export function ComposerInput(props: ComposerInputProps) {
   const editor = useMemo(
     () =>
       createChipEditor<MentionChip>({
+        chipsMax: COMPOSER_CHIPS_MAX,
         describe: (chip) => ({
           ...chipLook(chip, translateLatest.current, chipProblemText(chip, componentsLatest.current, translateLatest.current)),
           hover: 'card',

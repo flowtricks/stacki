@@ -59,7 +59,6 @@ export function publishGit(
   options: { readonly output?: 'trimmed' | 'verbatim' } = {},
 ): Promise<Result<string>> {
   assert(args.length > 0, 'Git command is required');
-  assert(input.length <= 64 * 1024 ** 2, 'Git input is bounded');
   assert(args.length <= 100, 'Git arguments are bounded');
   const environment = publishGitEnvironment(context);
   if (args[0] === 'init') {
@@ -98,13 +97,16 @@ function collectPublishCommand(child: ChildProcessWithoutNullStreams, { root, co
     let stdout = '';
     let bytes = 0;
     const collect = (chunk: Buffer, destination: 'stdout' | 'stderr') => {
+      // Only stdout is held whole, up to the longest string there is; stderr keeps its tail.
+      if (destination === 'stderr') {
+        stderr.append(chunk);
+        return;
+      }
       bytes += chunk.length;
       if (bytes > limits.commandOutputBytesMax) {
         monitor.stop(described('publish.studio.error.gitOutputLimit'));
-      } else if (destination === 'stdout') {
-        stdout += chunk.toString('utf8');
       } else {
-        stderr.append(chunk);
+        stdout += chunk.toString('utf8');
       }
     };
     child.stdout.on('data', (chunk: Buffer) => collect(chunk, 'stdout'));

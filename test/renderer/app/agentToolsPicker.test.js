@@ -189,7 +189,6 @@ test('the picker: empty means default tools, keyboard choice, presets, typed too
     ['Read; rm -rf /', /isn’t a tool name/],
     ['Read, Write', /isn’t a tool name/],
     ['Bash(git status:*)', /already chosen/],
-    [`mcp__${'a'.repeat(130)}`, /at most 128 characters/],
   ]) {
     globalThis.stackiCapturedToasts = [];
     await type(typed);

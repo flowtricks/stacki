@@ -16,7 +16,6 @@ import { plainTextPort } from '#dist/electron/project/changeSteps/textFiles.js';
 import { ConfigOptionsService } from '#dist/electron/project/configOptions/configOptionsService.js';
 import { parseConfigChangeRequest, type ConfigOptionsState, type OptionView } from '#dist/shared/properties/configOptions/configOptionsContract.js';
 import { parseConfigChanged, parseConfigOptionsState, parseConfigPlan, parseConfigResult } from '#dist/shared/properties/configOptions/configOptionsReplies.js';
-import { CONFIG_OPTIONS_LIMITS } from '#dist/shared/properties/configOptions/configOptionsLimits.js';
 import { measureSpeedFactor } from '../../../helpers/scaleFixtures.ts';
 
 const ALL = { config: true, code: true };
@@ -228,7 +227,6 @@ test('code is never rewritten; invalid and unknown values never reach the file',
     { id: 'compressHTML', value: 'jsx\nmore' },
     { id: 'build.concurrency', value: 0 },
     { id: 'image.objectPosition', value: 'center; color: red' },
-    { id: 'vite.optimizeDeps.include', value: Array.from({ length: CONFIG_OPTIONS_LIMITS.listItemsMax + 1 }, (_, index) => `p${index}`) },
     { id: 'vite.optimizeDeps.include', value: ['react', 'react'] },
     { id: 'env.schema', value: { API_KEY: 'secret' } },
     { id: 'vite.plugins', value: [] },
@@ -239,12 +237,9 @@ test('code is never rewritten; invalid and unknown values never reach the file',
     assert.throws(() => parseConfigChangeRequest({ revision: 'a'.repeat(64), changes: [each] }), Error, `${each.id} = ${JSON.stringify(each.value)}`);
   }
   assert.throws(() => parseConfigChangeRequest({ revision: 'a'.repeat(64), changes: [] }));
-  assert.throws(() =>
-    parseConfigChangeRequest({
-      revision: 'a'.repeat(64),
-      changes: Array.from({ length: CONFIG_OPTIONS_LIMITS.changesMax + 1 }, (_, index) => ({ id: index % 2 === 0 ? 'outDir' : 'srcDir' })),
-    }),
-  );
+  // A list of any length is a value.
+  const include = Array.from({ length: 2_000 }, (_, index) => `p${index}`);
+  assert.ok(parseConfigChangeRequest({ revision: 'a'.repeat(64), changes: [{ id: 'vite.optimizeDeps.include', value: include }] }));
   assert.deepEqual(snapshot(root), before);
 });
 
@@ -295,7 +290,7 @@ test('a change is previewed as the lines it swaps, written as one step, undone a
   assert.deepEqual(snapshot(root), now);
 });
 
-test('a config at the size bound is read; one past it only looks, and replies stay inside their bounds', (context) => {
+test('a config of any size is read, past the old 1 MB bound too, and replies stay inside their bounds', (context) => {
   const filler = `// ${'x'.repeat(200)}\n`;
   const base = "export default {\n  outDir: './dist',\n};\n";
   const large = filler.repeat(Math.floor((1_000_000 - base.length) / filler.length)) + base;
@@ -308,14 +303,15 @@ test('a config at the size bound is read; one past it only looks, and replies st
   const readMs = performance.now() - started;
   assert.ok(readMs <= readMsBound, `a large config is read in bounded time (${Math.round(readMs)} ms, bound ${readMsBound} ms)`);
   assert.deepEqual(view(state, 'outDir'), { id: 'outDir', state: 'value', value: './dist', code: "outDir: './dist'" });
+  // Past the old 1 MB bound it is read as well: no size makes a config unreadable.
   const over = scratch(context, `${filler.repeat(5000)}${base}`);
-  assert.equal(described(service, over).block, 'config-unreadable');
-  // A huge expression is shown cut, never in full.
+  assert.equal(described(service, over).block, undefined);
+  assert.deepEqual(view(described(service, over), 'outDir'), { id: 'outDir', state: 'value', value: './dist', code: "outDir: './dist'" });
+  // A huge expression crosses whole.
   const wide = scratch(context, `export default {\n  base: process.env.BASE ?? '${'a'.repeat(20_000)}',\n};\n`);
   const code = view(described(service, wide), 'base');
   assert.ok(code.state === 'code');
-  assert.ok(code.code.length <= CONFIG_OPTIONS_LIMITS.snippetCharsMax);
-  assert.ok(code.code.endsWith('…'));
+  assert.ok(code.code.includes('a'.repeat(20_000)));
 });
 
 test('reply parsers refuse what a host never sends', () => {
@@ -337,7 +333,6 @@ test('reply parsers refuse what a host never sends', () => {
     { ...good, options: [{ id: 'nope', state: 'unset' }] },
     { ...good, options: [{ id: 'outDir', state: 'value', value: '../up', code: '' }] },
     { ...good, options: [{ id: 'outDir', state: 'weird' }] },
-    { ...good, options: [{ id: 'outDir', state: 'code', code: 'x'.repeat(CONFIG_OPTIONS_LIMITS.snippetCharsMax + 1) }] },
     {
       ...good,
       options: [
@@ -345,7 +340,6 @@ test('reply parsers refuse what a host never sends', () => {
         { id: 'outDir', state: 'unset' },
       ],
     },
-    { ...good, plugins: { kind: 'list', names: Array.from({ length: CONFIG_OPTIONS_LIMITS.pluginsMax + 1 }, () => 'p') } },
     { ...good, block: 'nope' },
     { ...good, output: { kind: 'weird' } },
     { ...good, adapter: { kind: 'value' } },
@@ -407,7 +401,7 @@ test('the old Site screen’s facts and address review now come with Config: hos
   const quiet = parseConfigChangeRequest({ revision: state.revision, changes: [{ id: 'devToolbar.enabled', value: false }] });
   const quietPlan = parseConfigResult(JSON.parse(JSON.stringify(service.preview(root, quiet, ALL))), parseConfigPlan);
   assert.ok(quietPlan.ok);
-  assert.deepEqual(quietPlan.value.impact, { examples: [], files: [], filesMore: 0, searchFiles: false });
+  assert.deepEqual(quietPlan.value.impact, { examples: [], files: [], searchFiles: false });
   // The hosting rows write through their own reviewed step: a draft can never carry them.
   assert.throws(() => parseConfigChangeRequest({ revision: state.revision, changes: [{ id: 'adapter', value: '@astrojs/vercel' }] }));
 });

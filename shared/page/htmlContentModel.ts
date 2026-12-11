@@ -12,6 +12,7 @@
 //     full editor it had before, which is the safe answer when the host cannot be told.
 // Shared by the Desktop scan (electron/properties/propDefaults.ts) and Studio's (studio componentAnalysis.ts).
 import { assert } from '../core/assert';
+import { LIMITS, PLATFORM_LIMITS } from '../core/limits';
 
 export type HtmlContentModel = 'inline' | 'block';
 
@@ -67,11 +68,11 @@ export const PHRASING_HOSTS: ReadonlySet<string> = new Set([
   'var',
 ]);
 
-/** How far up the ancestry is read: deeper markup than this is not a component template the scan reads. */
-export const HOST_ANCESTRY_MAX = 256;
+/** How far up the ancestry is read: as deep as a page can nest. */
+export const HOST_ANCESTRY_MAX = LIMITS.treeDepthMax;
 
 /** Props one component reports as inline at most: as many as it may set as HTML (ScanComponent.htmlProps). */
-export const INLINE_HTML_PROPS_MAX = 8;
+export const INLINE_HTML_PROPS_MAX = PLATFORM_LIMITS.arrayLengthMax;
 
 /**
  * The content model of HTML written into `ancestry[0]`, read with the elements around it: `ancestry` runs from the host
@@ -90,6 +91,5 @@ export function hostContentModel(ancestry: readonly string[]): HtmlContentModel 
 
 /** The model of a prop written in several places: inline if any one place is, as HTML valid in every place must be. */
 export function combinedContentModel(models: readonly HtmlContentModel[]): HtmlContentModel {
-  assert(models.length <= HOST_ANCESTRY_MAX, 'combinedContentModel: the uses are bounded');
   return models.includes('inline') ? 'inline' : 'block';
 }

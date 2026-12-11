@@ -1,6 +1,6 @@
 // Goal: pin when a purple chip swaps its image icon for the picture of its image import, and when it must
 // not. The chip keeps its icon until the picture has loaded, keeps it for good when the file is missing, too
-// large, not an image, unresolvable or broken, and never asks for more than IMPORT_PICTURE_ROWS_MAX pictures.
+// large, not an image, unresolvable or broken, and draws one for every chip that has one.
 //
 // Method: the real controller (src/ui/chipKind/chipPictures.ts) bundled with esbuild, run in jsdom against a
 // fake preload bridge (`window.avb.resolveSourcePath`) and a fake image that loads or fails on demand. Chips
@@ -20,8 +20,7 @@ fs.mkdirSync(directory, { recursive: true });
 const output = path.join(directory, 'chip-pictures.cjs');
 buildSync({
   stdin: {
-    contents:
-      "export { createChipPictures } from './src/ui/chipKind/chipPictures'; export { IMPORT_PICTURE_ROWS_MAX, IMPORT_PICTURE_BYTES_MAX } from './src/ui/importedImagePicture';",
+    contents: "export { createChipPictures } from './src/ui/chipKind/chipPictures'; export { IMPORT_PICTURE_BYTES_MAX } from './src/ui/importedImagePicture';",
     resolveDir: ROOT,
     loader: 'ts',
   },
@@ -54,7 +53,7 @@ global.window = {
     },
   },
 };
-const { createChipPictures, IMPORT_PICTURE_ROWS_MAX, IMPORT_PICTURE_BYTES_MAX } = require(output);
+const { createChipPictures, IMPORT_PICTURE_BYTES_MAX } = require(output);
 
 const flush = async () => {
   for (let turn = 0; turn < 20; turn++) {
@@ -175,9 +174,9 @@ test('a chip repointed at something else loses its picture', async () => {
   assert.equal(element.style.getPropertyValue('--chip-picture'), '');
 });
 
-test('no more than the row limit of chips draw a picture', async () => {
+test('every chip draws its picture, however many there are', async () => {
   imageBehaviour = 'load';
-  const entries = Array.from({ length: IMPORT_PICTURE_ROWS_MAX + 6 }, (_, index) => file(`p${index}.png`));
+  const entries = Array.from({ length: 300 }, (_, index) => file(`p${index}.png`));
   const { pictures, chip } = setup(entries);
   const chips = entries.map((entry) => {
     const element = chip(entry.name);
@@ -186,5 +185,5 @@ test('no more than the row limit of chips draw a picture', async () => {
   });
   await flush();
   const drawn = chips.filter((element) => element.hasAttribute('data-chip-picture')).length;
-  assert.equal(drawn, IMPORT_PICTURE_ROWS_MAX);
+  assert.equal(drawn, entries.length);
 });

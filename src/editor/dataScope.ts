@@ -9,7 +9,6 @@ import type { LoopCopy } from './loopSelection';
 
 // Numbered names tried for a collection's entries before settling on `…X`: a
 // page reads a handful of collections, never dozens under one name.
-export const COLLECTION_NAME_ATTEMPTS_MAX = 50;
 
 // Stamped on the queries Stacki writes itself, so it can take them away again
 // when the last thing using them goes — and never take away one that was
@@ -290,7 +289,8 @@ export function autoQueryName(collection: string, taken: ReadonlySet<string> = n
   if (!taken.has(base)) {
     return base;
   }
-  for (let i = 2; i < COLLECTION_NAME_ATTEMPTS_MAX; i++) {
+  // One more try than there are names taken, so one of them is free.
+  for (let i = 2; i <= taken.size + 2; i++) {
     if (!taken.has(`${base}${i}`)) {
       return `${base}${i}`;
     }

@@ -26,9 +26,6 @@ export const REFUSAL_KEYS: Readonly<Record<AddressRefusal, MessageKey>> = {
   duplicate: 'seo.sitemap.address.duplicate',
 };
 
-/** The most pages the picker lists; a site with more finds them by searching the list above. */
-export const ADD_CHOICES_MAX = 200;
-
 export interface AddChoice {
   readonly value: string;
   readonly kind: 'hidden' | 'content';
@@ -39,9 +36,6 @@ export interface AddChoice {
 export function addChoices(items: readonly PageItem[]): readonly AddChoice[] {
   const choices: AddChoice[] = [];
   for (const item of items) {
-    if (choices.length >= ADD_CHOICES_MAX) {
-      break;
-    }
     if (item.kind === 'page' && item.origin === undefined && item.listed === 'out') {
       choices.push({ value: `hidden:${item.path}`, kind: 'hidden', item });
     }
@@ -50,7 +44,6 @@ export function addChoices(items: readonly PageItem[]): readonly AddChoice[] {
       choices.push({ value: `content:${item.path}`, kind: 'content', item });
     }
   }
-  assert(choices.length <= ADD_CHOICES_MAX, 'The picker is bounded');
   return choices;
 }
 

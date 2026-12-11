@@ -15,9 +15,8 @@
 // so, and never write over it. Writes are canonical (sorted, deduplicated, two-space indent, trailing newline), so equal records
 // are equal bytes, and an unchanged record is not written.
 import { assert } from '../core/assert';
-import { PLATFORM_LIMITS } from '../core/limits';
+import { LIMITS, PLATFORM_LIMITS } from '../core/limits';
 import { err, ok, type AppError, type Result } from '../core/result';
-import { BREAKPOINT_LIMITS } from './projectBreakpoints';
 
 export const BREAKPOINT_SYNC_FILE = '.stacki/breakpoint-sync.json';
 
@@ -28,15 +27,6 @@ export const SYNC_RECORD_LIMITS = {
    * into the renderer's startup contract graph (test/renderer/app/viteModules.test.ts).
    */
   textCharsMax: PLATFORM_LIMITS.stringUnitsMax,
-  fileBytesMax: 512 * 1024,
-  /** Excluded or linked places kept for one breakpoint. */
-  refsMax: 2_000,
-  /** Breakpoints with a remembered entry: the most a list can hold, with room for ones removed since. */
-  breakpointsMax: 32,
-  /** Characters in a project-relative path. */
-  fileCharsMax: 512,
-  /** Characters in a locator (`2d535645:0`). */
-  locatorCharsMax: 32,
 } as const satisfies Record<string, number>;
 
 /** One place a bound lives: a project-relative file and the bound's locator. */
@@ -64,15 +54,12 @@ export function entryOf(record: BreakpointSyncRecord, id: string): BreakpointSyn
 }
 
 const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/;
-const LOCATOR = /^[0-9a-f]{8}:\d{1,6}$/;
+const LOCATOR = /^[0-9a-f]{8}:\d+$/;
 
 /** The file's bytes to a record. `undefined` (no file yet) is the empty record. */
 export function parseBreakpointSyncSource(source: string | undefined): Result<BreakpointSyncRecord> {
   if (source === undefined) {
     return ok(EMPTY_SYNC_RECORD);
-  }
-  if (source.length > SYNC_RECORD_LIMITS.fileBytesMax) {
-    return failure('limit', `larger than ${SYNC_RECORD_LIMITS.fileBytesMax} bytes`);
   }
   let input: unknown;
   try {
@@ -92,16 +79,11 @@ export function parseBreakpointSyncRecord(input: unknown): Result<BreakpointSync
     return failure('version', 'unsupported version, expected 1');
   }
   const entries: Record<string, BreakpointSyncEntry> = {};
-  let count = 0;
   for (const [name, value] of fields) {
     if (name === 'version') {
       continue;
     }
-    count += 1;
-    if (count > SYNC_RECORD_LIMITS.breakpointsMax) {
-      return failure('limit', `more than ${SYNC_RECORD_LIMITS.breakpointsMax} breakpoints`);
-    }
-    if (name.length > BREAKPOINT_LIMITS.idCharsMax || !/^[a-z][a-z0-9-]*$/.test(name)) {
+    if (!/^[a-z][a-z0-9-]*$/.test(name)) {
       return failure('shape', `unknown field "${name}"`);
     }
     const entry = parseEntry(name, value);
@@ -148,11 +130,7 @@ function parseRefs(key: string, field: string, input: unknown): Result<readonly 
   if (!Array.isArray(input)) {
     return failure('shape', `${key}.${field} must be an array`);
   }
-  if (input.length > SYNC_RECORD_LIMITS.refsMax) {
-    return failure('limit', `${key}.${field} holds more than ${SYNC_RECORD_LIMITS.refsMax} places`);
-  }
   const refs: SyncRef[] = [];
-  // The array is bounded above, so this loop is too.
   for (const item of input) {
     const ref = parseRef(item);
     if (!ref.ok) {
@@ -178,7 +156,7 @@ function parseRef(input: unknown): Result<SyncRef> {
   if (typeof file !== 'string' || !isProjectPath(file)) {
     return failure('file', 'a place needs a project-relative file path');
   }
-  if (typeof locator !== 'string' || locator.length > SYNC_RECORD_LIMITS.locatorCharsMax || !LOCATOR.test(locator)) {
+  if (typeof locator !== 'string' || !LOCATOR.test(locator)) {
     return failure('locator', 'a place needs a locator such as 2d535645:0');
   }
   return ok({ file, locator });
@@ -186,7 +164,7 @@ function parseRef(input: unknown): Result<SyncRef> {
 
 /** A relative path with `/` separators that stays inside the project. */
 export function isProjectPath(file: string): boolean {
-  if (file.length === 0 || file.length > SYNC_RECORD_LIMITS.fileCharsMax) {
+  if (file.length === 0 || file.length > LIMITS.ipcPathCharsMax) {
     return false;
   }
   if (file.startsWith('/') || file.includes('\\') || file.includes('\0')) {
@@ -204,9 +182,9 @@ export function canonicalRefs(refs: readonly SyncRef[]): readonly SyncRef[] {
   return [...unique.values()].sort((first, second) => compareText(first.file, second.file) || compareText(first.locator, second.locator));
 }
 
-/** A new entry for one breakpoint. Past the bound the oldest places are dropped, never the newest. */
+/** A new entry for one breakpoint, its places sorted and deduplicated; every place is kept. */
 export function withEntry(record: BreakpointSyncRecord, id: string, entry: BreakpointSyncEntry): BreakpointSyncRecord {
-  return { ...record, [id]: { excluded: bounded(entry.excluded), linked: bounded(entry.linked), appliedAt: entry.appliedAt } };
+  return { ...record, [id]: { excluded: canonicalRefs(entry.excluded), linked: canonicalRefs(entry.linked), appliedAt: entry.appliedAt } };
 }
 
 /** The record without a breakpoint's entry (it was removed from the list). */
@@ -222,11 +200,8 @@ export function recordsEqual(first: BreakpointSyncRecord, second: BreakpointSync
 export function serializeBreakpointSyncRecord(record: BreakpointSyncRecord): string {
   const body: Record<string, unknown> = { version: 1 };
   const ids = Object.keys(record).sort(compareText);
-  assert(ids.length <= SYNC_RECORD_LIMITS.breakpointsMax, 'serializeBreakpointSyncRecord: breakpoints within the bound');
   for (const id of ids) {
     const entry = entryOf(record, id);
-    assert(entry.excluded.length <= SYNC_RECORD_LIMITS.refsMax, 'serializeBreakpointSyncRecord: excluded within the bound');
-    assert(entry.linked.length <= SYNC_RECORD_LIMITS.refsMax, 'serializeBreakpointSyncRecord: linked within the bound');
     if (entry.excluded.length === 0 && entry.linked.length === 0 && entry.appliedAt === undefined) {
       continue;
     }
@@ -244,13 +219,7 @@ export function serializeBreakpointSyncRecord(record: BreakpointSyncRecord): str
     body[id] = written;
   }
   const text = JSON.stringify(body, undefined, 2) + '\n';
-  assert(text.length <= SYNC_RECORD_LIMITS.fileBytesMax, 'serializeBreakpointSyncRecord: within the file bound');
   return text;
-}
-
-function bounded(refs: readonly SyncRef[]): readonly SyncRef[] {
-  const canonical = canonicalRefs(refs);
-  return canonical.length > SYNC_RECORD_LIMITS.refsMax ? canonical.slice(canonical.length - SYNC_RECORD_LIMITS.refsMax) : canonical;
 }
 
 function compareText(first: string, second: string): number {

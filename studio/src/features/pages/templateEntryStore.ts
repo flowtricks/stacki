@@ -11,9 +11,6 @@ import { assert } from '../../../vendor/stacki/shared/core/assert';
 import { request, routeFor } from '../project/projectClient';
 import { isTemplateRoute, parseTemplateEntries, type TemplateEntries } from './templateRoutes';
 
-/** More templates than a project has pages: the store holds one record per template file. */
-const TEMPLATES_MAX = 2_000;
-
 export type TemplateEntriesState = { readonly kind: 'loading' } | { readonly kind: 'ready'; readonly value: TemplateEntries };
 
 const entriesByFile = new Map<string, TemplateEntriesState>();
@@ -50,7 +47,6 @@ export function chooseTemplateEntry(file: string, route: string): void {
   if (chosenByFile.get(file) === route) {
     return;
   }
-  assert(chosenByFile.size < TEMPLATES_MAX || chosenByFile.has(file), 'The store holds one choice per template');
   chosenByFile.set(file, route);
   changed();
 }
@@ -90,7 +86,6 @@ export function useTemplateEntries(file: string): { readonly state: TemplateEntr
 export function loadTemplateEntries(file: string): void {
   assert(isTemplateFile(file), 'Only a template has entries to read');
   if (!entriesByFile.has(file)) {
-    assert(entriesByFile.size < TEMPLATES_MAX, 'The store holds one entry list per template');
     entriesByFile.set(file, { kind: 'loading' });
     changed();
   }

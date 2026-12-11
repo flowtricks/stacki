@@ -9,7 +9,6 @@
 import { assert } from '../../../shared/core/assert';
 import { catalogFamilyNamed, type CatalogFamily } from '../../../shared/properties/fonts/fontCatalog';
 import {
-  CAPABILITY_LIMITS,
   mergedSpans,
   UNKNOWN_CAPABILITIES,
   type AxisCapability,
@@ -71,7 +70,7 @@ export function axesOfFiles(files: readonly FontMetadata[]): readonly AxisCapabi
       axes.set(axis.tag, { tag: axis.tag, min, max, default: Math.min(max, Math.max(min, before?.default ?? fallback)) });
     }
   }
-  return [...axes.values()].slice(0, CAPABILITY_LIMITS.axesMax);
+  return [...axes.values()];
 }
 
 async function axesOf(
@@ -113,7 +112,7 @@ export async function capabilitiesOf(context: SampleContext, family: Family, req
   }
   const entry = await catalogEntry(context, family, request.online);
   const files = await filesOf(context, family, request.online);
-  const features = [...new Set(files.flatMap((file) => file.features))].sort().slice(0, CAPABILITY_LIMITS.featuresMax);
+  const features = [...new Set(files.flatMap((file) => file.features))].sort();
   const capabilities: FontCapabilities = {
     subsets: entry === undefined ? UNKNOWN : known(entry.subsets),
     axes: await axesOf(context, family, { files, entry, online: request.online }),
@@ -121,6 +120,5 @@ export async function capabilitiesOf(context: SampleContext, family: Family, req
     // Only an uploaded font's own files map all its characters; an online font's files are one character set each.
     characters: family.provider === 'local' && files.length > 0 ? known(mergedSpans(files.flatMap((file) => file.characters))) : UNKNOWN,
   };
-  assert(capabilities.subsets.kind === 'unknown' || capabilities.subsets.value.length <= CAPABILITY_LIMITS.subsetsMax, 'Subsets are bounded');
   return capabilities;
 }

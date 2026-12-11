@@ -47,11 +47,11 @@ test('never lossy: values that would not write back the same stay text', () => {
   assert.equal(csvBooleanValue(''), undefined);
 });
 
-test('optional when any value is empty; the sample is bounded', () => {
+test('optional when any value is empty; every value is read', () => {
   assert.deepEqual(guessCsvColumnType(['1', '', '3']), { type: 'number', optional: true });
   assert.deepEqual(guessCsvColumnType(['1', '3']), { type: 'number', optional: false });
-  const values = [...Array.from({ length: 200 }, () => '1'), 'not a number'];
-  assert.equal(typeOf(values), 'number', 'values past the 200-value sample are not read');
+  const values = [...Array.from({ length: 6_000 }, () => '1'), 'not a number'];
+  assert.equal(typeOf(values), 'text', 'an odd value on the last row still decides the type');
 });
 
 test('every type maps to a field and a schema expression', () => {

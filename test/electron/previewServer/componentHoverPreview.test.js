@@ -74,9 +74,9 @@ type Props = {
   });
 });
 
-test('preview metadata rejects malformed inputs and an oversized name, never a large source', () => {
+test('preview metadata rejects malformed inputs, never a long name or a large source', () => {
   assert.throws(() => componentPreviewInputs({}, 'Card'), /expected string/);
-  assert.throws(() => componentPreviewInputs('', 'x'.repeat(201)), /exceeds length limit/);
+  assert.doesNotThrow(() => componentPreviewInputs('', 'x'.repeat(2_000)));
   assert.doesNotThrow(
     () => componentPreviewInputs(`---\n---\n<p>${'x'.repeat(10 * 1024 * 1024 + 1)}</p>`, 'Card'),
     'a source past the old 10 MB bound previews',
@@ -155,7 +155,10 @@ test('exact project paths distinguish duplicate component names and support layo
   }
   assert.equal(componentPreviewPath(paths, '', '<script>'), undefined);
   assert.throws(() => componentPreviewPath(paths, jsonNull, 'Card'), /expected string/);
-  assert.throws(() => componentPreviewPath(paths, 'a'.repeat(4097), 'Card'), /length limit/);
+  const many = Array.from({ length: 60_000 }, (_, at) => `/src/components/C${at}.astro`);
+  const long = `src/components/${'deep/'.repeat(1_000)}Card.astro`;
+  assert.equal(componentPreviewPath(many, 'src/components/C59999.astro', 'C59999'), many[59_999]);
+  assert.equal(componentPreviewPath([`/${long}`], long, 'Card'), `/${long}`);
 });
 
 test('preview canvas keeps authored html and body backgrounds with their text colors', () => {

@@ -6,7 +6,6 @@ import { assetCache } from './assetListingCache';
 import { PanelReadStatus } from '../../ui/PanelReadStatus';
 import { SelectableAssetTile } from './AssetSelection';
 import { AssetBatchTools, useAssetBatch, convertible, type AssetBatch } from './AssetBatchTools';
-import { assetDropLimit } from '../../ipc/editorEnvironment';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { getPendingAsset, type AssetRequest } from '../../ui/assetPick';
 import type { AssetPanelEntry } from './assetPanelBridge';
@@ -44,10 +43,9 @@ import { PanelHeader } from '../../ui/PanelHeader';
 import type { PanelExpansion } from '../../lib/panelExpansion';
 import { useAssetScopeChoice, type AssetScope, type AssetScopeChoice } from './assetScopePreferences';
 import { AssetKindFilterButton, AssetExpandButton, AssetScopeToggle } from './AssetScopeControls';
-import { useTruncationNotice, useVisibleAssets } from './useVisibleAssets';
+import { useVisibleAssets } from './useVisibleAssets';
 import { FolderOpenIcon } from '../../ui/Icons';
 
-const FILE_DROP_COUNT_MAX = assetDropLimit;
 type Toast = (message: string, kind: 'error' | 'success') => void;
 
 export interface AssetUndo {
@@ -265,7 +263,7 @@ function useAssetActions(props: AssetsPanelProps, state: AssetPanelState): Asset
     },
     [rename, setRenaming],
   );
-  const dropInto = useDropInto(project.path, translate, showToast, setDragTarget, move);
+  const dropInto = useDropInto(project.path, showToast, setDragTarget, move);
   const dragOverInto = useDragOverInto(setDragTarget, acceptsDrop);
   const dragOverFiles = useDragOverInto(setDragTarget, acceptsFiles);
   const replace = useCallback(
@@ -397,7 +395,6 @@ async function removeAsset(file: AssetFile, projectPath: string, showToast: Toas
 
 function useDropInto(
   projectPath: string,
-  translate: Translator,
   showToast: Toast,
   setDragTarget: AssetPanelState['setDragTarget'],
   move: (fromRel: string, destinationRel: string) => Promise<void>,
@@ -414,7 +411,7 @@ function useDropInto(
         if (destinationRel === '' && !options.moves) {
           return; // No folder to upload into.
         }
-        const payload = dropPayload(event.dataTransfer, translate);
+        const payload = dropPayload(event.dataTransfer);
         if (!payload.ok) {
           showToast(payload.error, 'error');
           return;
@@ -434,7 +431,7 @@ function useDropInto(
         }
         void uploadDropped(projectPath, showToast, destinationRel, payload.value.paths);
       },
-    [move, projectPath, setDragTarget, showToast, translate],
+    [move, projectPath, setDragTarget, showToast],
   );
 }
 
@@ -459,7 +456,7 @@ async function uploadDropped(projectPath: string, showToast: Toast, destinationR
 type DropPayload = { readonly kind: 'asset'; readonly rel: string } | { readonly kind: 'os'; readonly paths: readonly File[] };
 
 // A drop carrying nothing usable is ok with no payload, not an error.
-function dropPayload(transfer: DataTransfer, translate: Translator): Result<DropPayload | undefined, string> {
+function dropPayload(transfer: DataTransfer): Result<DropPayload | undefined, string> {
   const rel = transfer.getData('avb/asset');
   if (rel) {
     try {
@@ -467,9 +464,6 @@ function dropPayload(transfer: DataTransfer, translate: Translator): Result<Drop
     } catch (error: unknown) {
       return { ok: false, error: String(error) };
     }
-  }
-  if (transfer.files.length > FILE_DROP_COUNT_MAX) {
-    return { ok: false, error: translate('assets.drop.limit', { count: FILE_DROP_COUNT_MAX }) };
   }
   const paths = [...transfer.files];
   return paths.length === 0 ? { ok: true, value: undefined } : { ok: true, value: { kind: 'os', paths } };
@@ -533,7 +527,6 @@ function AssetPanelBody({
     sort: choice.sort,
     scope,
   });
-  useTruncationNotice(props.project.path, visible.flat, props.showToast);
   const expanded = props.expansion?.expanded === true;
   const look: AssetLook = {
     scope,

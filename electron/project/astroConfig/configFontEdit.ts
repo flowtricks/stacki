@@ -5,8 +5,7 @@
 // exactly the intended entry changed and every other entry reads as before.
 import ts from 'typescript';
 import { assert } from '../../../shared/core/assert';
-import { ADVANCED_LIMITS, type AdvancedEdit } from '../../../shared/properties/fonts/fontAdvanced';
-import { FONT_LIMITS } from '../../../shared/properties/fonts/fontLimits';
+import type { AdvancedEdit } from '../../../shared/properties/fonts/fontAdvanced';
 import { propertyName, readConfigTree, syntaxErrorsIn, type ConfigTree } from './configAst';
 import { applied, lineIndent, quoted, styleOf, type TextEdit, type TextStyle } from './configEdit';
 import { advancedEdit, expectedSetting } from './configFontAdvanced';
@@ -90,7 +89,6 @@ function weightCode(weight: string, style: TextStyle): string {
 
 function variantsCode(variants: readonly FontEntryVariant[], style: TextStyle, base: string): string {
   assert(variants.length > 0, 'An uploaded font keeps at least one file');
-  assert(variants.length <= FONT_LIMITS.facesMax, 'A font has a bounded number of files');
   const inner = base + style.step;
   const lines = variants.map(
     (variant) =>
@@ -220,7 +218,7 @@ function confirmed(before: Located, written: string, edit: EntryEdit, cssVariabl
 
 /** Code that is one object literal by itself, so a splice of it cannot reach past the entry it replaces. */
 function isOneObject(code: string): boolean {
-  if (code.length > ADVANCED_LIMITS.entryCodeCharsMax || syntaxErrorsIn(`(${code}\n);`, 'entry.ts')) {
+  if (syntaxErrorsIn(`(${code}\n);`, 'entry.ts')) {
     return false;
   }
   const source = ts.createSourceFile('entry.ts', `(${code}\n);`, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);

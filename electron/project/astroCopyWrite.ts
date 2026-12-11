@@ -70,7 +70,6 @@ export async function createAstroCopy(request: AstroCopyRequest, onLog: OnLog): 
   }
   const listing = listSiteFiles(request.sourcePath, {
     depthMax: MAIN_LIMITS.directoryDepthMax,
-    entriesMax: ASTRO_COPY_FILE_LIMITS.entriesMax,
     purpose: 'copy',
   });
   const planned = planAstroCopy(listing, request.name);

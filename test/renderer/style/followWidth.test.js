@@ -11,7 +11,7 @@ const assert = require('node:assert/strict');
 const loadRenderer = require('../../helpers/rendererModule.js');
 
 const { queryWidthMatch } = loadRenderer('src/features/style/model/queryWidth.ts');
-const { followedContextKey, FOLLOW_CONTEXTS_MAX } = loadRenderer('src/features/style/model/followWidth.ts');
+const { followedContextKey } = loadRenderer('src/features/style/model/followWidth.ts');
 
 const ROOT = 16;
 const holds = (query, width) => queryWidthMatch(query, width, ROOT).kind === 'match';
@@ -127,7 +127,7 @@ test('a root font size other than 16 moves the rem boundaries', () => {
   assert.equal(followedContextKey(list, 479, 15), 'a');
 });
 
-test('the list is bounded', () => {
-  const big = Array.from({ length: FOLLOW_CONTEXTS_MAX + 1 }, (_, index) => ({ key: `k${index}`, embedAtContext: '@media (width >= 1px)' }));
-  assert.throws(() => followedContextKey(big, 800, ROOT), /bound/);
+test('a list of any length is followed', () => {
+  const big = Array.from({ length: 3000 }, (_, index) => ({ key: `k${index}`, embedAtContext: `@media (width >= ${index + 1}px)` }));
+  assert.equal(followedContextKey(big, 2000, ROOT), 'k1999');
 });

@@ -8,9 +8,6 @@ import { ChevronDownIcon, ChevronRightIcon } from './Icons';
 import MoreMenu, { type MenuItem } from './MoreMenu';
 import './panelSection.css';
 
-/** The rows one panel draws at most; a bounded walk for the arrow keys. */
-const ROWS_WALK_MAX = 4096;
-
 export interface PanelRowProps {
   readonly depth: number;
   readonly label: string;
@@ -80,7 +77,7 @@ export function PanelRow(props: PanelRowProps) {
 // Focus moves to the neighbouring row of the same panel, and stops at either end.
 function moveFocus(from: HTMLElement, step: 1 | -1): void {
   const scope = from.closest('.panel-body') ?? from.ownerDocument.body;
-  const rows = [...scope.querySelectorAll<HTMLElement>('.panel-row[role="treeitem"]')].slice(0, ROWS_WALK_MAX);
+  const rows = [...scope.querySelectorAll<HTMLElement>('.panel-row[role="treeitem"]')];
   const next = rows[rows.indexOf(from) + step];
   next?.focus();
 }

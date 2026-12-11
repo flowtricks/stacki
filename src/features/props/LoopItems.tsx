@@ -4,6 +4,7 @@
 // collection's items with a search and a checkbox each, and Select all.
 // Every change writes the selection at once (LoopSettings.tsx applies it).
 
+import { useGrowingSlice } from '../../ui/growingSlice';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ReactNode, RefCallback } from 'react';
 import useListReorder from '../../ui/useListReorder';
@@ -12,7 +13,7 @@ import AssetThumb from '../../ui/AssetThumb';
 import { useAssetEntries } from '../../ui/AssetField';
 import type { WireAssetEntry } from '../../../shared/ipc/ipcResults';
 import { assert } from '../../../shared/core/assert';
-import { LOOP_QUERY_LIMITS, type LoopQuery } from '../../editor/loopQuery';
+import type { LoopQuery } from '../../editor/loopQuery';
 import type { LoopCatalog } from './loopCatalog';
 import { RowPopup, SectionHeader } from './LoopRows';
 import { SettingDot, type BindingContext, type DraftEditor } from './LoopBinding';
@@ -21,6 +22,8 @@ import { LinkedSetting } from './LoopLinked';
 import { loadItems, type ItemPicture, type PickableItem } from './loopSettingsData';
 
 const PICKER_HEIGHT_PX_MAX = 380;
+// Rows of the item picker drawn at first, and added each time the list nears its end.
+const PICKER_BATCH = 100;
 
 type ItemsSectionProps = {
   readonly query: LoopQuery;
@@ -60,7 +63,6 @@ function ItemsEditor(props: ItemsSectionProps & { readonly dot?: ReactNode }) {
   const [header, setHeader] = useState<HTMLDivElement | undefined>(undefined);
   const attachHeader = useCallback<RefCallback<HTMLDivElement>>((element) => setHeader(element ?? undefined), []);
   const write = (next: readonly string[]): void => {
-    assert(next.length <= LOOP_QUERY_LIMITS.selectionMax, 'A selection is bounded');
     props.onChange({ ...props.query, selection: next });
   };
   const reorder = useListReorder({
@@ -68,20 +70,15 @@ function ItemsEditor(props: ItemsSectionProps & { readonly dot?: ReactNode }) {
     // A drop back in its own place changes nothing, so writes nothing.
     onMove: (source, target) => (staysPut(source, target) ? undefined : write(moved(selection, source, target))),
   });
-  const itemOf = (id: string): PickableItem | undefined => items?.find((item) => item.id === id);
+  const byId = useMemo(() => new Map((items ?? []).map((item) => [item.id, item])), [items]);
+  const itemOf = (id: string): PickableItem | undefined => byId.get(id);
   const pictures = (items ?? []).some((item) => item.picture !== undefined);
   const files = useProjectFiles(props.projectPath ?? '');
   const thumb = (picture: ItemPicture | undefined): ReactNode => <ItemThumb picture={picture} file={fileOf(files, picture)} pictures={pictures} />;
   return (
     <div className="loop-settings-section">
       <div ref={attachHeader}>
-        <SectionHeader
-          title={translate('props.loop.items.select')}
-          label={props.label}
-          dot={props.dot}
-          addable={selection.length < LOOP_QUERY_LIMITS.selectionMax}
-          onAdd={() => setPicking(!picking)}
-        />
+        <SectionHeader title={translate('props.loop.items.select')} label={props.label} dot={props.dot} addable={true} onAdd={() => setPicking(!picking)} />
       </div>
       {selection.length > 0 && (
         <div className="loop-settings-list">
@@ -214,14 +211,10 @@ function ItemPicker(props: {
   const allShown = shown.length > 0 && shown.every((item) => chosen.has(item.id));
   const toggleAll = (): void => {
     const shownIds = new Set(shown.map((item) => item.id));
-    props.onChange(
-      allShown
-        ? selection.filter((id) => !shownIds.has(id))
-        : [...selection, ...shown.map((item) => item.id).filter((id) => !chosen.has(id))].slice(0, LOOP_QUERY_LIMITS.selectionMax),
-    );
+    props.onChange(allShown ? selection.filter((id) => !shownIds.has(id)) : [...selection, ...shown.map((item) => item.id).filter((id) => !chosen.has(id))]);
   };
   const toggle = (id: string): void => {
-    props.onChange(chosen.has(id) ? selection.filter((picked) => picked !== id) : [...selection, id].slice(0, LOOP_QUERY_LIMITS.selectionMax));
+    props.onChange(chosen.has(id) ? selection.filter((picked) => picked !== id) : [...selection, id]);
   };
   return (
     <div className="loop-settings-picker">
@@ -244,7 +237,7 @@ function ItemPicker(props: {
             <span className="loop-settings-picker-title">{translate('props.loop.items.selectAll')}</span>
             <PickerCheck checked={allShown} />
           </label>
-          <PickerList shown={shown} chosen={chosen} searching={search !== ''} pictures={props.pictures} thumb={props.thumb} onToggle={toggle} />
+          <PickerList shown={shown} chosen={chosen} search={search} pictures={props.pictures} thumb={props.thumb} onToggle={toggle} />
         </>
       )}
     </div>
@@ -254,15 +247,17 @@ function ItemPicker(props: {
 function PickerList(props: {
   readonly shown: readonly PickableItem[];
   readonly chosen: ReadonlySet<string>;
-  readonly searching: boolean;
+  readonly search: string;
   readonly pictures: boolean;
   readonly thumb: (picture: ItemPicture | undefined) => ReactNode;
   readonly onToggle: (id: string) => void;
 }) {
   const translate = useTranslate();
+  // Keyed by whether a search is on, so a search starts at the top and ticking an item keeps the scroll.
+  const slice = useGrowingSlice(props.search, props.shown.length, PICKER_BATCH);
   return (
-    <div className="loop-settings-picker-list">
-      {props.shown.map((item) => {
+    <div className="loop-settings-picker-list" ref={slice.rootRef}>
+      {props.shown.slice(0, slice.shown).map((item) => {
         const checked = props.chosen.has(item.id);
         return (
           <label key={item.id} className={`loop-settings-picker-row${checked ? ' chosen' : ''}${props.pictures ? ' pictured' : ''}`}>
@@ -273,8 +268,9 @@ function PickerList(props: {
           </label>
         );
       })}
+      {slice.more && <div ref={slice.sentinelRef} aria-hidden="true" />}
       {props.shown.length === 0 && (
-        <div className="loop-settings-empty">{props.searching ? translate('props.loop.items.noMatch') : translate('props.loop.items.empty')}</div>
+        <div className="loop-settings-empty">{props.search !== '' ? translate('props.loop.items.noMatch') : translate('props.loop.items.empty')}</div>
       )}
     </div>
   );

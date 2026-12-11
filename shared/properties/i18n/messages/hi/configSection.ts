@@ -32,5 +32,4 @@ export const messages = {
   'configSection.summary.off': '{label} बंद',
   'configSection.summary.on': '{label} चालू',
   'configSection.summary.value': '{label}: {value}', // same
-  'configSection.tooMany': 'ये एक बार में सहेजे जा सकने वाले बदलावों से ज़्यादा हैं। पहले कुछ के लिए हो गया दबाएँ, फिर बाकी के लिए।',
 } as const satisfies CatalogOf<MessageKey>;

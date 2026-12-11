@@ -10,7 +10,6 @@ export const messages = {
   'settingsSource.review.added': 'Baris ditambahkan',
   'settingsSource.review.creates': 'Membuat {file}',
   'settingsSource.review.edits': '{file}, mulai baris {line}',
-  'settingsSource.review.more': { other: '{count} baris lagi' },
   'settingsSource.review.removed': 'Baris dihapus',
   'settingsSource.review.same': 'Tidak ada yang perlu diubah: file sudah berisi ini.',
   'settingsSource.save': 'Simpan',

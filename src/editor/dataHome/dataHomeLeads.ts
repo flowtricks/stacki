@@ -39,8 +39,6 @@ export interface LeadScope {
 const COLLECTION_READERS = new Set(['getCollection', 'getEntry', 'getEntries', 'getLiveCollection', 'getLiveEntry', 'getEntryBySlug', 'getDataEntryById']);
 // CMS client packages a function can read through without a Stacki connection to open.
 const UNCONNECTABLE_CMS = /^(?:contentful|@contentful\/|storyblok|@storyblok\/|@prismicio\/|@directus\/|@strapi\/|@builder\.io\/|@datocms\/|datocms)/;
-const LITERAL_DEPTH_MAX = 16;
-const LITERAL_NODES_MAX = 4096;
 
 /** What `name` is in this file. */
 export function leadOfName(scope: LeadScope, name: string): Lead {
@@ -231,26 +229,19 @@ function rootName(value: Js): string | undefined {
 }
 
 // Written out in full: strings, numbers, switches, and arrays and objects of them. Walked with an explicit stack rather
-// than recursion, so a deep or huge literal costs at most LITERAL_NODES_MAX steps and then reads as code.
+// than recursion, so a literal of any depth and size is walked once, node by node.
 function isLiteral(value: Js): boolean {
-  const pending: { readonly node: Js; readonly depth: number }[] = [{ node: value, depth: 0 }];
-  for (let visited = 0; visited < LITERAL_NODES_MAX; visited++) {
-    const next = pending.pop();
-    if (next === undefined) {
-      return true;
-    }
-    if (next.depth > LITERAL_DEPTH_MAX) {
-      return false;
-    }
-    const children = literalChildren(next.node);
+  const pending: Js[] = [value];
+  for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
+    const children = literalChildren(next);
     if (children === undefined) {
       return false;
     }
     for (const child of children) {
-      pending.push({ node: child, depth: next.depth + 1 });
+      pending.push(child);
     }
   }
-  return false;
+  return true;
 }
 
 // A literal's parts to check next: none for a scalar, the items or values of an array or object; undefined for anything

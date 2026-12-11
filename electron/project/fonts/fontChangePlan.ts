@@ -10,7 +10,6 @@ import { assert } from '../../../shared/core/assert';
 import { err, ok, type Result } from '../../../shared/core/result';
 import type { FontChangeRequest } from '../../../shared/properties/fonts/fontChanges';
 import { ADVANCED_KEYS, advancedKeysFor } from '../../../shared/properties/fonts/fontAdvanced';
-import { FONT_LIMITS } from '../../../shared/properties/fonts/fontLimits';
 import type { FontChangeView, FontError, FontFamilyView, FontNote } from '../../../shared/properties/fonts/fontsContract';
 import { editFontEntry, type EntryEdit } from '../astroConfig/configFontEdit';
 import type { FontEntryVariant } from '../astroConfig/configFonts';
@@ -25,7 +24,7 @@ import type { FontFileChange } from './fontStore';
 
 export interface ChangeContext extends SetupContext {
   readonly scan: FontScan;
-  /** A project file's bytes, within the upload limit; undefined when it cannot be read. */
+  /** A project file's bytes; undefined when it cannot be read. */
   readonly readBytes: (file: string) => Uint8Array | undefined;
 }
 
@@ -51,14 +50,12 @@ class Builder {
   }
 
   note(note: Omit<FontNote, 'count'> & { readonly count?: number }): void {
-    if (this.notes.length < FONT_LIMITS.notesMax) {
-      this.notes.push({ ...note, count: note.count ?? 1 });
-    }
+    this.notes.push({ ...note, count: note.count ?? 1 });
   }
 
   done(): Result<ChangePlan, FontError> {
     assert(this.views.length === this.changes.length, 'Every change is shown');
-    if (this.changes.length === 0 || this.changes.length > FONT_LIMITS.changesMax) {
+    if (this.changes.length === 0) {
       return refuse('invalid');
     }
     return ok({ changes: this.changes, views: this.views, notes: this.notes });
@@ -100,15 +97,13 @@ function namedElsewhere(context: ChangeContext, cssVariable: string): ReadonlySe
 function deleteFiles(context: ChangeContext, plan: Builder, cssVariable: string, files: readonly string[]): Result<void, FontError> {
   const elsewhere = namedElsewhere(context, cssVariable);
   const onDisk = new Set(context.fontFiles.map((each) => each.file));
-  let bytesTotal = 0;
-  for (const file of files.slice(0, FONT_LIMITS.deletedFilesMax)) {
+  for (const file of files) {
     const shared = elsewhere.has(file) || elsewhere.has(`basename:${path.posix.basename(file)}`);
     const bytes = !shared && onDisk.has(file) ? context.readBytes(file) : undefined;
-    if (bytes === undefined || bytesTotal + bytes.length > FONT_LIMITS.deletedBytesMax) {
+    if (bytes === undefined) {
       plan.note({ kind: 'file-kept', subject: file, file, line: undefined });
       continue;
     }
-    bytesTotal += bytes.length;
     plan.changes.push({ kind: 'delete', file, bytes, digest: bytesDigest(bytes) });
     plan.views.push({ kind: 'remove-file', file, added: undefined, removed: undefined });
   }

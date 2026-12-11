@@ -32,5 +32,4 @@ export const messages = {
   'configSection.summary.off': '{label} desativado',
   'configSection.summary.on': '{label} ativado',
   'configSection.summary.value': '{label}: {value}', // same
-  'configSection.tooMany': 'São mais alterações do que um salvamento comporta. Toque em Concluir para algumas primeiro e depois para o restante.',
 } as const satisfies CatalogOf<MessageKey>;

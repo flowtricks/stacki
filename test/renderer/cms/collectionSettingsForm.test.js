@@ -274,7 +274,7 @@ test('an unfinished form leaves the changes beside it to save', async () => {
 });
 
 test('a name that cannot become a key says so at the field and keeps the row and the text', async () => {
-  for (const typed of ['9 lives', '!!!', '日本語', 'x'.repeat(65)]) {
+  for (const typed of ['9 lives', '!!!', '日本語']) {
     const form = await mount();
     await form.openForm('Plain text');
     await form.typeName(typed);

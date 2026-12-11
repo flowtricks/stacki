@@ -22,11 +22,7 @@ export interface MovedSecrets {
   readonly leftLiteral: readonly string[];
 }
 
-/** Most secrets one server can move: every variable and every header. */
-export const MCP_SECRETS_MAX = MCP_LIMITS.pairsMax * 2;
-
 const SCHEME_PATTERN = /^(Bearer|Basic|Token|Digest)\s+(\S.*)$/i;
-const SUFFIX_TRIES_MAX = MCP_SECRETS_MAX + 2;
 
 /** `acme-tools` and `X-Api-Key` give `ACME_TOOLS_X_API_KEY`: a valid variable name. */
 export function secretNameFor(serverName: string, headerName: string): string {
@@ -39,17 +35,18 @@ export function secretNameFor(serverName: string, headerName: string): string {
   return named.length === 0 ? 'MCP_SECRET' : named;
 }
 
-function uniqueName(base: string, used: ReadonlySet<string>): string | undefined {
+function uniqueName(base: string, used: ReadonlySet<string>): string {
   if (!used.has(base)) {
     return base;
   }
-  for (let suffix = 2; suffix < SUFFIX_TRIES_MAX; suffix += 1) {
+  // `used` can take at most its own size of suffixes, so one of the first size + 1 is free.
+  for (let suffix = 2; suffix < used.size + 2; suffix += 1) {
     const candidate = `${base}_${suffix}`;
     if (!used.has(candidate)) {
       return candidate;
     }
   }
-  return undefined;
+  return `${base}_${used.size + 2}`;
 }
 
 interface Plan {
@@ -71,15 +68,11 @@ function movedPair(pair: McpPair, secretName: string, scheme: string, plan: Plan
   if (mcpPlaceholders(pair.value).length > 0) {
     return pair;
   }
-  if (secret.length === 0 || envValueProblem(secret) !== undefined || plan.secrets.length >= MCP_SECRETS_MAX) {
+  if (secret.length === 0 || envValueProblem(secret) !== undefined) {
     plan.leftLiteral.push(pair.name);
     return pair;
   }
   const name = uniqueName(secretName, plan.used);
-  if (name === undefined) {
-    plan.leftLiteral.push(pair.name);
-    return pair;
-  }
   plan.used.add(name);
   plan.secrets.push({ name, value: secret });
   return { name: pair.name, value: `${scheme}\${${name}}` };
@@ -88,7 +81,6 @@ function movedPair(pair: McpPair, secretName: string, scheme: string, plan: Plan
 /** Plans the move of every literal variable and header value to a `${NAME}` reference plus a stored secret. */
 export function moveLiteralsToSecrets(serverName: string, config: McpServerConfig, taken: ReadonlySet<string>): MovedSecrets {
   assert(serverName.length > 0, 'A server has a name before its secrets are named');
-  assert(taken.size <= MCP_LIMITS.pairsMax * 64, 'The names already in .env are bounded');
   const plan: Plan = { used: new Set(taken), secrets: [], leftLiteral: [] };
   if (config.transport === 'stdio') {
     const env = config.env.map((pair) => movedPair(pair, pair.name, '', plan));
@@ -99,6 +91,5 @@ export function moveLiteralsToSecrets(serverName: string, config: McpServerConfi
     const prefix = scheme?.[1] === undefined ? '' : pair.value.slice(0, pair.value.length - (scheme[2]?.length ?? 0));
     return movedPair(pair, secretNameFor(serverName, pair.name), prefix, plan);
   });
-  assert(plan.secrets.length <= MCP_SECRETS_MAX, 'Secrets stay within their bound');
   return { config: { ...config, headers }, secrets: plan.secrets, leftLiteral: plan.leftLiteral };
 }

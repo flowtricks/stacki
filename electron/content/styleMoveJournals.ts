@@ -15,7 +15,6 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { assert } from '../../shared/core/assert';
 import {
-  STYLE_MOVE_LIMITS,
   parseStyleMoveJournal,
   styleMoveCanFinish,
   styleMoveOrder,
@@ -49,7 +48,6 @@ export class StyleMoveJournals {
       'StyleMoveJournals.record: every file is inside the project',
     );
     const body = JSON.stringify(journal);
-    assert(body.length <= STYLE_MOVE_LIMITS.journalCharsMax * 2, 'StyleMoveJournals.record: the journal is within its bound');
     const file = this.file(projectRoot);
     fs.mkdirSync(path.dirname(file), { recursive: true });
     durableWrite(file, body);

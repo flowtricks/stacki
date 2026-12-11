@@ -1,7 +1,9 @@
+import type { RefCallback } from 'react';
+import { useGrowingSlice } from '../../ui/growingSlice';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { ErrorToast } from '../../ui/ErrorToast';
 import Popup from '../../ui/Popup';
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, useCallback } from 'react';
 import type { ImportDecl, MapNode } from '../../../shared/page/pageNode';
 import type { LoopReadInput } from '../../editor/loopQueryRead';
 import type { TreeNode } from '../../editor/dataSuggest';
@@ -13,7 +15,7 @@ import type { FieldPosition, SourceContext } from './propBindings';
 import { assert } from '../../../shared/core/assert';
 import type { MessageKey } from '../../../shared/properties/i18n/messageRef';
 import { splitDestructuredHead } from '../../editor/loopBindings';
-import { LIMITS } from '../../../shared/core/limits';
+import { LIMITS, PLATFORM_LIMITS } from '../../../shared/core/limits';
 import { HTML_TAGS } from '../../editor/elementSchemas';
 import { dataTree, listsOnly } from '../../editor/dataSuggest';
 import ExprInput from '../../ui/ExprInput';
@@ -230,7 +232,6 @@ function useTagModel({ tag, options }: TagFieldProps) {
             const bp = right.name.toLowerCase().startsWith(ql) ? 0 : 1;
             return ap - bp || left.name.length - right.name.length;
           })
-          .slice(0, 12)
       : [];
 
   useLayoutEffect(() => {
@@ -344,9 +345,25 @@ export function TagField(props: TagFieldProps) {
   return <TagFieldView state={state} />;
 }
 
+// Tag and component matches drawn at first, and added each time the list nears its end.
+const TAG_MATCHES_BATCH = 100;
+
 function TagFieldView({ state }: { readonly state: ReturnType<typeof useTagField> }) {
   const translate = useTranslate();
   const { draft, setFocused, highlight, setHighlight, popupPos: popupPosition, wrapRef, inputRef, draftRef, updateDraft, matches, commit, onKeyDown } = state;
+  const slice = useGrowingSlice(draft, matches.length, TAG_MATCHES_BATCH);
+  const { rootRef, sentinelRef, reveal } = slice;
+  // The sentinel is a child of the popup, which is what scrolls.
+  const attachSentinel = useCallback<RefCallback<HTMLDivElement>>(
+    (element) => {
+      if (element?.parentElement) {
+        rootRef(element.parentElement);
+      }
+      sentinelRef(element);
+    },
+    [rootRef, sentinelRef],
+  );
+  useEffect(() => reveal(highlight + 1), [reveal, highlight]);
   return (
     <div className="props-field" ref={wrapRef}>
       <label onClick={noLabelActivation}>
@@ -381,7 +398,7 @@ function TagFieldView({ state }: { readonly state: ReturnType<typeof useTagField
           className="dd-popup class-suggest"
           style={{ left: popupPosition.left, top: popupPosition.top, width: popupPosition.width }}
         >
-          {matches.map((option, i) => (
+          {matches.slice(0, slice.shown).map((option, i) => (
             <div
               key={option.name}
               className={`dd-option ${i === highlight ? 'highlight' : ''}`}
@@ -396,6 +413,7 @@ function TagFieldView({ state }: { readonly state: ReturnType<typeof useTagField
               <span className="dd-option-label">{option.name}</span>
             </div>
           ))}
+          {slice.more && <div ref={attachSentinel} aria-hidden="true" />}
         </Popup>
       )}
     </div>
@@ -446,7 +464,7 @@ function MapListSettings({ props, children }: { readonly props: MapEditorProps; 
 
 // Lists the page already holds — props, constants, an outer loop item's lists
 // — for the Source menu. Collections are offered by the catalog instead.
-const PAGE_LISTS_MAX = 100;
+const PAGE_LISTS_MAX = PLATFORM_LIMITS.arrayLengthMax;
 
 export function pageLists(tree: readonly TreeNode[]): readonly LoopListOption[] {
   const out: LoopListOption[] = [];

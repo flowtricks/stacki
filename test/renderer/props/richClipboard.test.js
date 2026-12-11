@@ -64,10 +64,8 @@ const bad = {
   breakWithChildren: wrap([{ kind: 'element', name: 'br', props: {}, children: [] }]),
   elementNoChildren: wrap([{ kind: 'element', name: 'em', props: {} }]),
   oneBadAmongGood: wrap([{ kind: 'text', value: 'ok' }, { kind: 'expr', value: '{x}' }, { kind: 'mystery' }]),
-  valueTooLong: wrap([{ kind: 'text', value: 'x'.repeat(RICH_CLIPBOARD_LIMITS.valueCharsMax + 1) }]),
-  tooManyNodes: wrap(Array.from({ length: RICH_CLIPBOARD_LIMITS.nodesMax + 1 }, () => ({ kind: 'text', value: 'x' }))),
-  payloadTooLong: wrap([{ kind: 'text', value: 'x'.repeat(RICH_CLIPBOARD_LIMITS.payloadCharsMax) }]),
 };
+// Nesting deeper than a page can render is refused.
 let deep = [{ kind: 'text', value: 'x' }];
 for (let level = 0; level <= RICH_CLIPBOARD_LIMITS.depthMax + 1; level++) {
   deep = [{ kind: 'element', name: 'span', props: {}, children: deep }];
@@ -77,19 +75,16 @@ for (const [name, raw] of Object.entries(bad)) {
   assert.equal(parseRichClipboard(raw), undefined, `refused: ${name}`);
 }
 
-// Just inside the bounds still reads.
-assert.equal(
-  parseRichClipboard(wrap(Array.from({ length: RICH_CLIPBOARD_LIMITS.nodesMax }, () => ({ kind: 'text', value: 'x' }))))?.length,
-  RICH_CLIPBOARD_LIMITS.nodesMax,
-);
+// A copy of any size reads back whole: thousands of nodes, a value past a megabyte.
+const many = Array.from({ length: 20_000 }, () => ({ kind: 'text', value: 'x' }));
+assert.equal(parseRichClipboard(wrap(many))?.length, 20_000);
+const long = [{ kind: 'text', value: 'x'.repeat(2_000_000) }];
+assert.equal(parseRichClipboard(richClipboardPayload(long))?.[0]?.value.length, 2_000_000);
 let atDepth = [{ kind: 'text', value: 'x' }];
-for (let level = 0; level < RICH_CLIPBOARD_LIMITS.depthMax; level++) {
+for (let level = 0; level < 100; level++) {
   atDepth = [{ kind: 'element', name: 'span', props: {}, children: atDepth }];
 }
 assert.equal(parseRichClipboard(wrap(atDepth))?.length, 1);
-
-// A copy too big to carry writes no payload rather than a cut-off one.
-assert.equal(richClipboardPayload([{ kind: 'text', value: 'x'.repeat(RICH_CLIPBOARD_LIMITS.payloadCharsMax) }]), undefined);
 
 // Plain text for other apps.
 assert.equal(richPlainText(NODES), 'Hello {post.title} and {text}\nnextlink');

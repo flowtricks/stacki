@@ -93,7 +93,6 @@ test('a snapshot message is parsed, and each bad shape is refused', () => {
     { ...message, key: 'nope' },
     { ...message, html: '' },
     { ...message, html: 5 },
-    { ...message, html: 'x'.repeat(PREVIEW_SNAPSHOT_LIMITS.htmlCharsMax + 1) },
     { ...message, attempt: 'other' },
     { ...message, box: { ...message.box, width: 0 } },
     { ...message, box: { ...message.box, height: Number.NaN } },

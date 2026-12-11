@@ -6,7 +6,8 @@ import { PageOrderGap } from './PageOrderGap';
 import type { PageOrder } from '../../../shared/properties/pageOrder';
 import { orderedPageTree } from './pageTreeOrder';
 import { type PageOrderDrag } from './usePageOrderDrag';
-import React from 'react';
+import React, { useEffect } from 'react';
+import { useScrolledSlice } from '../../ui/growingSlice';
 import type { ScanPage } from '../../../shared/properties/projectScan';
 import type { PageTreeNode, PageTreePage } from './pageTree';
 import { isCollectionRoute } from './pageOrder';
@@ -55,12 +56,24 @@ interface PageTreeViewProps {
   readonly selection: PageSelectionView | undefined;
 }
 
+/** Rows of one folder drawn at a time; the rest come as the panel is scrolled. */
+export const PAGE_ROWS_BATCH = 200;
+
 export function PageTreeView(props: PageTreeViewProps) {
   const entries = orderedPageTree(props.node, props.rel, props.order);
+  // Every sibling, drawn or not: a drop reorders the whole folder.
   const siblings = entries.map((entry) => entry.key);
+  const { shown, more, sentinelRef, reveal } = useScrolledSlice(props.rel, entries.length, PAGE_ROWS_BATCH);
+  const current = props.currentPage?.path;
+  const currentIndex = entries.findIndex((entry) => entry.kind === 'page' && entry.page.path === current);
+  useEffect(() => {
+    if (currentIndex >= 0) {
+      reveal(currentIndex + 1);
+    }
+  }, [currentIndex, reveal]);
   return (
     <>
-      {entries.map((entry, index) => (
+      {entries.slice(0, shown).map((entry, index) => (
         <React.Fragment key={entry.key}>
           <PageOrderGap reorder={props.reorder} parent={props.rel} depth={props.depth} siblings={siblings} index={index} />
           {entry.kind === 'page' ? (
@@ -70,7 +83,11 @@ export function PageTreeView(props: PageTreeViewProps) {
           )}
         </React.Fragment>
       ))}
-      <PageOrderGap reorder={props.reorder} parent={props.rel} depth={props.depth} siblings={siblings} index={entries.length} />
+      {more ? (
+        <div ref={sentinelRef} aria-hidden="true" />
+      ) : (
+        <PageOrderGap reorder={props.reorder} parent={props.rel} depth={props.depth} siblings={siblings} index={entries.length} />
+      )}
     </>
   );
 }

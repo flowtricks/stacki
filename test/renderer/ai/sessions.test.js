@@ -1202,12 +1202,12 @@ test('the implicit section can neither fold, rename nor be deleted, and shows no
   await bare.unmount();
 });
 
-test('the section limit disables New section with the reason', async () => {
-  const sections = Array.from({ length: 50 }, (_, index) => ({ id: `s${String(index).padStart(16, '0')}`, name: `S${index}`, collapsed: false, rank: index }));
+test('New section stays available however many sections the project has', async () => {
+  const sections = Array.from({ length: 80 }, (_, index) => ({ id: `s${String(index).padStart(16, '0')}`, name: `S${index}`, collapsed: false, rank: index }));
   const view = await mountView('ListHarness', chatStore.normalizeIndex({ version: 2, trusted: true, sections, chats: [record('a')] }));
   const button = view.container.querySelector('.ai-new-section');
-  assert.equal(button.disabled, true);
-  assert.match(button.getAttribute('data-tooltip'), /at most 50 sections/);
+  assert.equal(button.disabled, false);
+  assert.equal(view.container.querySelectorAll('.ai-section-head').length >= 80, true);
   await view.unmount();
 });
 

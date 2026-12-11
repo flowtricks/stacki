@@ -34,7 +34,7 @@ export function historyRoutes(root: string, repository: NativeRepository | undef
       if (pathname === '/studio/api/history/log' && request.method === 'GET') {
         const search = new URL(request.url ?? '/', 'http://studio').searchParams;
         const skip = Number(search.get('skip') ?? 0);
-        if (!Number.isSafeInteger(skip) || skip < 0 || skip > 270 || skip % 30 !== 0) {
+        if (!Number.isSafeInteger(skip) || skip < 0 || skip % 30 !== 0) {
           throw new Error('Invalid history page.');
         }
         const scope = search.get('scope') ?? 'all';

@@ -44,8 +44,6 @@ export interface AgentChoiceState {
 let stored: StoredAgentChoices = readStored();
 let state: AgentChoiceState = { projectPath: undefined, choices: choicesFor(stored, ''), definitions: { kind: 'unknown' } };
 const listeners = new Set<() => void>();
-/** The panel, its dialog and a hand-off: a handful at most. */
-const LISTENERS_MAX = 16;
 let unsubscribe: (() => void) | undefined;
 
 function readStored(): StoredAgentChoices {
@@ -77,7 +75,6 @@ export function agentChoiceState(): AgentChoiceState {
 }
 
 function subscribe(listener: () => void): () => void {
-  assert(listeners.size < LISTENERS_MAX, 'Agent choice listeners are bounded');
   listeners.add(listener);
   return () => {
     listeners.delete(listener);

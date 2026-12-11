@@ -20,8 +20,6 @@ export const SAMPLE_LIMITS = {
   listItems: 3,
   /** How deep a group or list nests before the sample stops (matches the model's own bound). */
   depthMax: 6,
-  /** Members of a sample group; a larger one is cut, since nothing reads fifty fields in a card. */
-  membersMax: 24,
 } as const;
 
 /** The key of a sample that the preview route revives as a `Date`; no prop name starts with two underscores and stacki. */
@@ -212,7 +210,7 @@ function sampleControl(control: PropControl, member: PropMember, label: string, 
 
 function sampleGroup(fields: readonly PropMember[], label: string, depth: number, groupName: string): PreviewJSON {
   const value: Record<string, PreviewJSON> = {};
-  for (const field of fields.slice(0, SAMPLE_LIMITS.membersMax)) {
+  for (const field of fields) {
     const member = sampleMember(field, label, depth + 1, groupName);
     if (member !== undefined) {
       value[field.name] = member;

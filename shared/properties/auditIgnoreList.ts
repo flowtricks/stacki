@@ -69,8 +69,13 @@ export function ignoredGroups(findings: readonly IgnorableFinding[], file: Pick<
     groups.set(name, held);
     return held;
   };
+  // Counted once, not once per ignored page.
+  const perFile = new Map<string, number>();
+  for (const finding of findings) {
+    perFile.set(finding.file, (perFile.get(finding.file) ?? 0) + 1);
+  }
   for (const page of file.ignoredPages) {
-    group(page.file).page = { reason: page.reason, count: findings.filter((finding) => finding.file === page.file).length };
+    group(page.file).page = { reason: page.reason, count: perFile.get(page.file) ?? 0 };
   }
   for (const entry of file.ignored) {
     const finding = live.get(entry.id);

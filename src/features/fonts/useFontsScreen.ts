@@ -1,6 +1,7 @@
 // The Fonts screen's life: the project's description, read at once and again when files may have changed, and
 // the setups made from it. What was last read is kept, so the screen draws instantly on the next visit and
 // corrects itself. Each written setup hands the app one undo step. Failures are toasts.
+import type { GrowingSlice } from '../../ui/growingSlice';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FontsChanged, FontsResult, FontsState } from '../../../shared/properties/fonts/fontsContract';
 import { useTranslate } from '../../lib/i18n/useTranslate';
@@ -20,6 +21,27 @@ function remember(key: string, state: FontsState): void {
     }
     remembered.delete(oldest);
   }
+}
+
+/** The element that scrolls around `element`, else the page's own root. */
+function scrollBoxOf(element: HTMLElement): HTMLElement {
+  let current = element;
+  while (current.parentElement !== null) {
+    const overflow = getComputedStyle(current).overflowY;
+    if (overflow === 'auto' || overflow === 'scroll') {
+      return current;
+    }
+    current = current.parentElement;
+  }
+  return current;
+}
+
+/**
+ * A growing slice's `rootRef` for a list that does not scroll by itself (the screen and the dialogs scroll
+ * around it): put it on the list, and the element that scrolls it is the one watched.
+ */
+export function useScrollBoxRef(rootRef: GrowingSlice['rootRef']): GrowingSlice['rootRef'] {
+  return useCallback<GrowingSlice['rootRef']>((element) => rootRef(element === null ? element : scrollBoxOf(element)), [rootRef]);
 }
 
 export type FontsLoad = { readonly kind: 'loading' } | { readonly kind: 'failed' } | { readonly kind: 'ready'; readonly state: FontsState };

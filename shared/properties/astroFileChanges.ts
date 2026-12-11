@@ -1,14 +1,13 @@
 import { pathText, record } from '../core/boundary';
 import { assert } from '../core/assert';
 
-export const ASTRO_FILES_MAX = 20_000;
 export interface AstroFileChange {
   readonly kind: 'added' | 'removed';
   readonly file: string;
 }
 
 export function parseAstroFileChanges(input: unknown): readonly AstroFileChange[] {
-  if (!Array.isArray(input) || input.length > ASTRO_FILES_MAX * 2) {
+  if (!Array.isArray(input)) {
     throw new Error('Invalid Astro file changes');
   }
   return input.map((entry: unknown) => {
@@ -29,8 +28,6 @@ export function parseAstroFileChanges(input: unknown): readonly AstroFileChange[
 }
 
 export function diffAstroFiles(previous: ReadonlySet<string>, current: ReadonlySet<string>): readonly AstroFileChange[] {
-  assert(previous.size <= ASTRO_FILES_MAX, 'Previous Astro inventory exceeds limit');
-  assert(current.size <= ASTRO_FILES_MAX, 'Current Astro inventory exceeds limit');
   const changes: AstroFileChange[] = [];
   let removedCount = 0;
   for (const file of previous) {
@@ -50,7 +47,6 @@ export function diffAstroFiles(previous: ReadonlySet<string>, current: ReadonlyS
 
 // A large agent operation gets a summary instead of evicting every useful notice in the stack.
 export function astroChangeMessages(changes: readonly AstroFileChange[]): readonly string[] {
-  assert(changes.length <= ASTRO_FILES_MAX * 2, 'Astro changes exceed inventory bounds');
   const messages: string[] = [];
   if (changes.length <= 3) {
     for (const { kind, file } of changes) {

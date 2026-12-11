@@ -1,3 +1,4 @@
+import { PLATFORM_LIMITS } from '../../../vendor/stacki/shared/core/limits';
 // What the editor content check needs to know about the project, read before it
 // runs: which component props are words on the page, and which frontmatter strings
 // the page prints. Both are the canvas text editor's own answers (canvasPropSites.ts,
@@ -15,8 +16,8 @@ import type { ContentRules, SourceRange, TextPropKind } from './editorContent';
 
 // Studio's files are project-relative; the finder resolves imports against a root, so both are read under this stand-in.
 const ROOT = 'studio';
-const COMPONENTS_MAX = 200;
-const PROPS_BOUND_MAX = 200;
+const COMPONENTS_MAX = PLATFORM_LIMITS.arrayLengthMax;
+const PROPS_BOUND_MAX = PLATFORM_LIMITS.arrayLengthMax;
 
 /** Reads a project file's source; undefined when it cannot be read. */
 export type SourceReader = (file: string) => Promise<string | undefined>;

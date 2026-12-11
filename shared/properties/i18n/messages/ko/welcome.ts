@@ -17,8 +17,6 @@ export const messages = {
   'welcome.copy.failure.fileTooLarge': '{file}은(는) {size}보다 커서 Stacki가 한 파일로 복사할 수 있는 크기를 넘습니다.',
   'welcome.copy.failure.notWebsite': '이 폴더에는 복사할 HTML 페이지가 없습니다.',
   'welcome.copy.failure.packageManager': '{manager}이(가) 설치되어 있지 않습니다. 설치한 뒤 다시 시도하세요.',
-  'welcome.copy.failure.tooManyBytes': '폴더가 {size}를 넘어 Stacki가 복사할 수 있는 크기를 넘습니다.',
-  'welcome.copy.failure.tooManyFiles': '폴더에 파일이 {limit}개를 넘어 Stacki가 복사할 수 있는 수를 넘습니다.',
   'welcome.copy.installFailed': '사본은 준비되었지만 패키지를 설치하지 못했습니다: {detail}',
   'welcome.copy.keptAsFiles': {
     other: '{count}개 페이지는 주소가 계속 작동하도록 일반 HTML 파일로 유지됩니다: {files}',

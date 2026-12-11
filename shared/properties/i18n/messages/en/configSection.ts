@@ -34,7 +34,6 @@ export const messages = {
   'configSection.summary.off': '{label} off',
   'configSection.summary.on': '{label} on',
   'configSection.summary.value': '{label}: {value}',
-  'configSection.tooMany': 'That’s more changes than one save takes. Press Done for some first, then the rest.',
 } as const satisfies CatalogOf<`configSection.${string}`>;
 
 export type MessageKey = keyof typeof messages;

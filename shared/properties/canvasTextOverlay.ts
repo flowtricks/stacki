@@ -50,14 +50,9 @@ export interface CanvasTextFocus {
   readonly occurrence?: number;
 }
 
-// A selection is never deeper than this; a longer list is not a selection.
-export const CANVAS_FOCUS_PATHS_MAX = 256;
-
-// A copy's number is its place among a node's copies on the page, which the page's node count bounds.
-const CANVAS_FOCUS_COPY_MAX = 100_000;
-
+// A copy's number is its place among a node's copies on the page.
 function isCopyIndex(value: unknown): value is number {
-  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 && value <= CANVAS_FOCUS_COPY_MAX;
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 }
 
 // The copy the frame marks text in, given the copy the selection outline is drawn on. A selection that names no copy (a pick in
@@ -71,7 +66,6 @@ export function textFocusCopy(selectedOccurrence: number | undefined): number {
 }
 
 export function canvasTextFocus(paths: readonly string[], occurrence?: number): CanvasTextFocus {
-  assert(paths.length <= CANVAS_FOCUS_PATHS_MAX, 'Canvas text focus stays within its bound');
   assert(!paths.includes(''), 'Canvas text focus names real paths');
   if (occurrence === undefined) {
     return { type: 'avb:text-focus', paths };
@@ -86,9 +80,6 @@ export function parseCanvasTextFocus(input: unknown): CanvasTextFocus | undefine
     return undefined;
   }
   const paths = list(pathText)(data['paths']);
-  if (paths.length > CANVAS_FOCUS_PATHS_MAX) {
-    throw new Error('Canvas text focus exceeds limit');
-  }
   const focus = { type: 'avb:text-focus', paths: paths.filter((path) => path !== '') } as const;
   const occurrence = data['occurrence'];
   if (occurrence === undefined) {

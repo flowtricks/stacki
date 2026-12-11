@@ -39,7 +39,6 @@ export const FONT_ERROR_KEYS: Readonly<Record<FontErrorCode, MessageKey>> = {
 export const SAMPLE_MISSING_KEYS: Readonly<Record<SampleMissing, MessageKey>> = {
   'no-file': 'fonts.sample.noFile',
   'not-downloaded': 'fonts.sample.notDownloaded',
-  'too-large': 'fonts.sample.tooLarge',
   unreadable: 'fonts.sample.unreadable',
   'online-off': 'fonts.sample.onlineOff',
 };
@@ -76,11 +75,9 @@ export function problemText(translate: Translator, problem: FontProblem): { read
 export const REFUSAL_KEYS: Readonly<Record<FontRefusal, MessageKey>> = {
   'not-font': 'fonts.refused.notFont',
   collection: 'fonts.refused.collection',
-  'too-large': 'fonts.refused.tooLarge',
   mismatch: 'fonts.refused.mismatch',
   damaged: 'fonts.refused.damaged',
   unreadable: 'fonts.refused.unreadable',
-  'batch-full': 'fonts.refused.batchFull',
 };
 
 export const PROVIDER_KEYS: Readonly<Record<FontProvider, MessageKey>> = {

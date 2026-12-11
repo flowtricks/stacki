@@ -1,11 +1,10 @@
 // Goal: font files nothing sets up are shown as the families a designer recognises, one row each with one
 // "Set up", and a row that cannot be set up says why. Method: loose-file rows as the host describes them, grouped
 // by guessFromName/groupLooseFiles: a family across naming styles, a single file, two families side by side, an
-// unsupported format, a family larger than one setup batch, and the blocker for each reason a setup is refused.
+// unsupported format, hundreds of files and families, and the blocker for each reason a setup is refused.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { FONT_LIMITS } from '#dist/shared/properties/fonts/fontLimits.js';
-import { groupLooseFiles, guessFromName, LOOSE_LIMITS, setupBlocker } from '#dist/shared/properties/fonts/looseFiles.js';
+import { groupLooseFiles, guessFromName, setupBlocker } from '#dist/shared/properties/fonts/looseFiles.js';
 import type { OtherSetup } from '#dist/shared/properties/fonts/fontsContract.js';
 
 function loose(file: string, bytes: number | undefined = 40_000): OtherSetup {
@@ -60,20 +59,19 @@ test('a single file is its own row; two families stay apart; other kinds are lef
   );
 });
 
-test('a family larger than one setup batch is split into rows that each fit', () => {
-  const many = Array.from({ length: LOOSE_LIMITS.filesPerGroupMax + 3 }, (_, index) => loose(`public/fonts/inter-regular-copy${index}.woff2`));
+test('a family of many files is one row that can be set up', () => {
+  const many = Array.from({ length: 300 }, (_, index) => loose(`public/fonts/inter-regular-copy${index}.woff2`, 30 * 1024 * 1024));
   const groups = groupLooseFiles(many);
-  assert.equal(groups.length, 2);
-  assert.equal(groups[0]?.files.length, LOOSE_LIMITS.filesPerGroupMax);
-  assert.equal(groups[1]?.files.length, 3);
+  assert.equal(groups.length, 1);
+  assert.equal(groups[0]?.files.length, 300);
   assert.ok(groups.every((group) => setupBlocker(group, { block: undefined }) === undefined));
 });
 
-test('rows past the bound are not drawn', () => {
-  const many = Array.from({ length: LOOSE_LIMITS.groupsMax + 5 }, (_, index) =>
-    loose(`public/fonts/family${String.fromCharCode(97 + (index % 26))}${index}.woff2`),
-  );
-  assert.equal(groupLooseFiles(many).length, LOOSE_LIMITS.groupsMax);
+test('every family has a row, however many there are', () => {
+  const many = Array.from({ length: 1_000 }, (_, index) => loose(`public/fonts/family${String.fromCharCode(97 + (index % 26))}${index}.woff2`));
+  const groups = groupLooseFiles(many);
+  assert.equal(groups.length, 1_000);
+  assert.equal(groups.at(-1)?.files[0]?.file, many.at(-1)?.file);
 });
 
 test('a row that cannot be set up says why', () => {
@@ -87,13 +85,4 @@ test('a row that cannot be set up says why', () => {
   const [collection] = groupLooseFiles([loose('public/fonts/inter.ttc')]);
   assert.ok(collection !== undefined);
   assert.equal(setupBlocker(collection, { block: undefined }), 'format');
-  const [large] = groupLooseFiles([loose('public/fonts/inter-regular.woff2', FONT_LIMITS.fileBytesMax + 1)]);
-  assert.ok(large !== undefined);
-  assert.equal(setupBlocker(large, { block: undefined }), 'too-large');
-  // Several files each under the limit but over one batch together.
-  const heavy = groupLooseFiles(Array.from({ length: 6 }, (_, index) => loose(`public/fonts/inter-${(index + 1) * 100}.woff2`, FONT_LIMITS.fileBytesMax - 1)));
-  assert.equal(heavy.length, 1);
-  const [first] = heavy;
-  assert.ok(first !== undefined);
-  assert.equal(setupBlocker(first, { block: undefined }), 'too-many');
 });

@@ -6,7 +6,6 @@
 // The result is parsed again and must still hold each expected piece exactly once before anything is written.
 
 import ts from 'typescript';
-import { assert } from '../../shared/core/assert';
 
 export type EmDashConfigResult =
   | { readonly kind: 'merged'; readonly text: string; /** `output` was static or unset: the site now renders on request. */ readonly onDemand: boolean }
@@ -16,8 +15,6 @@ export type EmDashConfigResult =
 
 const EMDASH_DATABASE = 'sqlite({ url: "file:./data.db" })';
 const EMDASH_STORAGE = 'local({ directory: "./uploads", baseUrl: "/_emdash/api/media/file" })';
-/** A config is a few kilobytes; one larger than this is not an Astro config Stacki should rewrite. */
-const CONFIG_CHARS_MAX = 512 * 1024;
 
 /** The complete config for a project that has none: the guide's own example. */
 export function newEmDashConfig(): string {
@@ -58,7 +55,6 @@ interface Bindings {
 
 /** Merges EmDash into `source`. Total: every input is one of the four results; none throws for a config it cannot read. */
 export function mergeEmDashConfig(source: string): EmDashConfigResult {
-  assert(source.length <= CONFIG_CHARS_MAX, 'The Astro config is a size Stacki edits');
   const file = ts.createSourceFile('astro.config.ts', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
   if (syntaxErrors(source).length > 0) {
     return { kind: 'unusualShape' };

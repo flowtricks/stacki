@@ -5,7 +5,6 @@
 import { assert } from '../../../shared/core/assert';
 import { LIMITS } from '../../../shared/core/limits';
 import {
-  COMPONENT_ACCESS_LIMITS,
   componentAccessIndex,
   inheritedState,
   resolveComponent,
@@ -62,14 +61,12 @@ export interface ComponentTree {
 
 /** Groups `files` into folders and resolves each against `rules`. */
 export function buildComponentTree(files: readonly string[], rules: readonly ComponentRule[]): ComponentTree {
-  assert(files.length <= LIMITS.scanEntriesMax, 'The component tree is bounded by the scan');
   const index = componentAccessIndex(rules);
   const roots = new Map<string, FolderNode>();
   const folderPaths: string[] = [];
   let visible = 0;
   for (const file of [...files].sort()) {
     const segments = file.split('/');
-    assert(segments.length <= COMPONENT_ACCESS_LIMITS.pathDepthMax + 1, 'A component sits within the depth bound');
     const resolution = resolveComponent(index, file);
     visible += resolution.state === 'visible' ? 1 : 0;
     let level = roots;

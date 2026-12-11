@@ -6,6 +6,7 @@
 // component, layout, page or asset is not listed again under Files.
 //
 // Pure but for the small registry at the bottom; tested as plain functions (test/renderer/ai/projectMentions.test.js).
+import { PLATFORM_LIMITS } from '../../../../shared/core/limits';
 import { assert } from '../../../../shared/core/assert';
 import { assetKindOf, isProjectRelativePath, type AssetKind, type MentionChip } from '../../../../shared/properties/ai/mentions';
 import type { Translator } from '../../../lib/i18n/localeContext';
@@ -14,9 +15,6 @@ import { baseName, type PickerRow } from './mentionChips';
 
 /** Rows one group shows while searching, and rows the picker shows in all. */
 export const GROUP_ROWS_MAX = 5;
-export const MENTION_ROWS_MAX = 50;
-/** Items of each kind the index holds: far more than a real project, so a bigger one is cut, not walked per key. */
-export const MENTION_INDEX_ITEMS_MAX = 5_000;
 
 export interface MentionPage {
   /** Project-relative. */
@@ -61,13 +59,13 @@ export interface MentionIndex {
 
 export const EMPTY_MENTION_INDEX: MentionIndex = { pages: [], variables: [], classes: [], assets: [] };
 
-/** The index cut to its bounds and stripped of anything that is not a project-relative path: the shell's data checked once. */
+/** The index stripped of anything that is not a project-relative path: the shell's data checked once. */
 export function boundedIndex(index: MentionIndex): MentionIndex {
-  const pages = index.pages.filter((page) => isProjectRelativePath(page.path)).slice(0, MENTION_INDEX_ITEMS_MAX);
-  const variables = index.variables.filter((variable) => isProjectRelativePath(variable.path)).slice(0, MENTION_INDEX_ITEMS_MAX);
-  const classes = index.classes.filter((entry) => entry.path === undefined || isProjectRelativePath(entry.path)).slice(0, MENTION_INDEX_ITEMS_MAX);
+  const pages = index.pages.filter((page) => isProjectRelativePath(page.path));
+  const variables = index.variables.filter((variable) => isProjectRelativePath(variable.path));
+  const classes = index.classes.filter((entry) => entry.path === undefined || isProjectRelativePath(entry.path));
   // An asset whose extension is not its kind's is a file, not an asset.
-  const assets = index.assets.filter((asset) => isProjectRelativePath(asset.path) && assetKindOf(asset.path) === asset.kind).slice(0, MENTION_INDEX_ITEMS_MAX);
+  const assets = index.assets.filter((asset) => isProjectRelativePath(asset.path) && assetKindOf(asset.path) === asset.kind);
   return { pages, variables, classes, assets };
 }
 
@@ -180,7 +178,7 @@ export type MentionTab = (typeof MENTION_TABS)[number];
 export interface MentionRowsAnswer {
   /** In the order drawn: the best group last, and in each group the best row last, so the best match is the bottom row. */
   readonly rows: readonly PickerRow[];
-  /** Matches per tab (each kind's own cap applies; `all` is what the All tab draws). */
+  /** Matches per tab (`all` is what the All tab draws). */
   readonly counts: Readonly<Record<MentionTab, number>>;
 }
 
@@ -215,8 +213,8 @@ export function rowRank(row: PickerRow, query: string): number {
  * All the picker's rows for one tab, the best first. The groups are: with a component in scope its members
  * (always first), then Components, Layouts, Pages, CSS variables, Classes, Images, Videos, Fonts, Files (less
  * what a group above already offers), Skills and Built-in. The All tab shows each group's best `GROUP_ROWS_MAX`,
- * a kind's own tab up to `MENTION_ROWS_MAX` of it. Groups go in order of their best row (a tie keeps that kind
- * order), and rows within a group best first. Groups with no match are absent; at most `MENTION_ROWS_MAX` rows.
+ * a kind's own tab every match of it (the picker draws them a batch at a time). Groups go in order of their best
+ * row (a tie keeps that kind order), and rows within a group best first. Groups with no match are absent.
  */
 export function mentionRows(
   searched: readonly PickerRow[],
@@ -237,7 +235,7 @@ export function mentionRows(
     components,
     options.query,
     options.translate,
-    MENTION_ROWS_MAX,
+    PLATFORM_LIMITS.arrayLengthMax,
   );
   const taken = projectPaths(options.index, components);
   const groups: readonly { readonly tab: Exclude<MentionTab, 'all'>; readonly rows: readonly PickerRow[] }[] = [
@@ -260,39 +258,35 @@ export function mentionRows(
     rows: [...group.rows].map((row) => ({ row, rank: rowRank(row, options.query) })).sort((left, right) => left.rank - right.rank),
   }));
   const shownIn = (tab: MentionTab, order: number, rows: readonly { readonly row: PickerRow; readonly rank: number }[]) =>
-    rows.slice(0, tab === 'all' && order !== 0 ? GROUP_ROWS_MAX : MENTION_ROWS_MAX);
+    tab === 'all' && order !== 0 ? rows.slice(0, GROUP_ROWS_MAX) : rows;
   const counts: Record<MentionTab, number> = { all: 0, components: 0, layouts: 0, pages: 0, variables: 0, classes: 0, assets: 0, files: 0, other: 0 };
   sorted.forEach((group, order) => {
     counts[group.tab] += group.rows.length;
     counts.all += shownIn('all', order, group.rows).length;
   });
-  counts.all = Math.min(counts.all, MENTION_ROWS_MAX);
   const chosen = sorted
     .map((group, order) => ({ order, tab: group.tab, rows: shownIn(options.tab, order, group.rows) }))
     .filter((group) => group.rows.length > 0 && (options.tab === 'all' || group.tab === options.tab))
-    .map((group) => ({ ...group, score: group.order === 0 ? -1 : Math.min(...group.rows.map((entry) => entry.rank)) }));
+    // Rows are sorted by rank, so the first is the best; spreading a long group into Math.min would overflow the stack.
+    .map((group) => ({ ...group, score: group.order === 0 ? -1 : (group.rows[0]?.rank ?? 0) }));
   // The best group first; on a tie the kind order decides (component, layout, page, variable, class, asset, file, built-in).
   chosen.sort((left, right) => left.score - right.score || left.order - right.order);
   const seen = new Set<string>();
   const rows: PickerRow[] = [];
   for (const group of chosen) {
     for (const { row } of group.rows) {
-      if (rows.length < MENTION_ROWS_MAX && !seen.has(row.id)) {
+      if (!seen.has(row.id)) {
         seen.add(row.id);
         rows.push(row);
       }
     }
   }
-  assert(rows.length <= MENTION_ROWS_MAX, 'mentionRows: within the picker bound');
   return { rows, counts };
 }
 
 // ---------------------------------------------------------------------------
 // Related classes and variables: what a CSS chip can be swapped for
 // ---------------------------------------------------------------------------
-
-/** Items a swap list holds: the family first, so a long tail of the project never pushes it out. */
-export const RELATED_ITEMS_MAX = 200;
 
 export interface RelatedItem {
   readonly chip: Extract<MentionChip, { readonly kind: 'css' }>;
@@ -314,11 +308,12 @@ export function familyOf(name: string): string {
 /**
  * What a CSS chip can become, in order: its own family (names that start with the family, the chip's own
  * first), then the others its stylesheet defines (for a variable, its Variables panel group, then its file),
- * then the rest of the project; each once, at most `RELATED_ITEMS_MAX`. Hidden variables never reach the index.
+ * then the rest of the project; each once. Hidden variables never reach the index.
  */
 export function relatedItems(index: MentionIndex, chip: Extract<MentionChip, { readonly kind: 'css' }>): readonly RelatedItem[] {
   const family = familyOf(chip.name);
   const bareKey = (name: string): string => name.replace(/^--/u, '');
+  const own = index.variables.find((candidate) => candidate.name === chip.name && candidate.path === chip.path);
   const entries =
     chip.target === 'class'
       ? index.classes.map((entry) => ({
@@ -329,7 +324,6 @@ export function relatedItems(index: MentionIndex, chip: Extract<MentionChip, { r
           tier: bareKey(entry.name).startsWith(family) ? 0 : entry.path !== undefined && entry.path === chip.path ? 1 : 2,
         }))
       : index.variables.map((entry) => {
-          const own = index.variables.find((candidate) => candidate.name === chip.name && candidate.path === chip.path);
           const sameGroup = own?.group !== undefined && entry.group === own.group && entry.path === own.path;
           return {
             chip: { kind: 'css' as const, target: 'variable' as const, name: entry.name, path: entry.path },
@@ -347,7 +341,7 @@ export function relatedItems(index: MentionIndex, chip: Extract<MentionChip, { r
   const items: RelatedItem[] = [];
   for (const entry of ranked) {
     const key = `${entry.chip.name}\u0000${entry.chip.path ?? ''}`;
-    if (!seen.has(key) && items.length < RELATED_ITEMS_MAX) {
+    if (!seen.has(key)) {
       seen.add(key);
       items.push({ chip: entry.chip, label: entry.label, description: entry.description, color: entry.color, current: isCurrent(entry) });
     }
@@ -357,7 +351,7 @@ export function relatedItems(index: MentionIndex, chip: Extract<MentionChip, { r
     items.unshift({ chip, label: chip.target === 'class' ? `.${chip.name}` : chip.name, description: chip.path, color: undefined, current: true });
   }
   assert(items.filter((item) => item.current).length === 1, 'relatedItems: exactly one current item');
-  return items.slice(0, RELATED_ITEMS_MAX);
+  return items;
 }
 
 // ---------------------------------------------------------------------------

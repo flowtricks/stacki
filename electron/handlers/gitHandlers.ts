@@ -22,7 +22,6 @@ import type { createIpcRegistrar } from '../lib/ipcRegistrar';
 import { explainGitFailure, explainingGitFailures } from '../git/gitFailure';
 import { projectPrefix, readHead, requireValidBranchName } from '../git/gitState';
 import { parseStatusRecords } from '../git/gitHistory';
-import { MAIN_LIMITS } from '../lib/mainLimits';
 import { toRecord } from '../../shared/core/record';
 
 type Registrar = ReturnType<typeof createIpcRegistrar>;
@@ -115,9 +114,9 @@ function registerGitInfoHandler({ ipcMain }: Pick<MainHost, 'ipcMain'>): void {
     // unsaved, so the failure is thrown and the panel says so. `-z` and the prefix give project-relative, unquoted paths.
     const prefix = await projectPrefix(git, projectPath);
     const out = (await git(projectPath, ['status', '--porcelain=v1', '-z', '--', '.'])).stdout;
-    const changed = parseStatusRecords(out, prefix, MAIN_LIMITS.statusFilesMax);
+    const changed = parseStatusRecords(out, prefix);
     info.dirty = changed.length > 0;
-    info.dirtyFiles = changed.slice(0, 50).map((file) => file.path);
+    info.dirtyFiles = changed.map((file) => file.path);
     // Read only when there is something to count, and on this same refresh: the reminder to commit asks for it and no
     // other read of git exists for it (src/features/git/useGitSession.ts).
     info.changedLines = info.dirty ? await gitHistory.readChangedLines(git, projectPath, { born: info.head !== undefined }) : 0;

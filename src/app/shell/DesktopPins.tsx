@@ -52,7 +52,6 @@ import { useAiAvailable } from './DesktopAi';
 import { selectFromPanel } from './panelSelection';
 
 /** Elements of the open file a pin's lost element is looked for among. Why: a page holds far fewer; a bad tree must not hang the canvas. */
-const SEARCH_NODES_MAX = 20_000;
 
 /** The geometry the last frame of the canvas measured, read when a crop is taken. */
 interface CanvasFrame {
@@ -258,15 +257,14 @@ function fingerprint(node: PageNode): { readonly tag: string; readonly text: str
   return { tag: node.name, text: words === '' ? undefined : words };
 }
 
-// The paths of the open file's elements with this tag and words, depth first in document order, bounded.
+// The paths of the open file's elements with this tag and words, depth first in document order.
 function findElements(nodes: readonly PageNode[] | undefined, tag: string, text: string | undefined, prefix: string): readonly string[] {
   const found: string[] = [];
   const stack = (nodes ?? []).map((node, index) => ({ node, trail: String(index) })).reverse();
-  let visited = 0;
-  while (stack.length > 0 && visited < SEARCH_NODES_MAX) {
+  // Each node is pushed once, so the walk ends with the tree.
+  while (stack.length > 0) {
     const entry = stack.pop();
     assert(entry !== undefined, 'findElements: the stack holds an entry');
-    visited += 1;
     const print = fingerprint(entry.node);
     if (print !== undefined && print.tag === tag && (text === undefined || print.text === text)) {
       found.push(`${prefix}${entry.trail}`);
@@ -279,7 +277,6 @@ function findElements(nodes: readonly PageNode[] | undefined, tag: string, text:
       }
     }
   }
-  assert(visited <= SEARCH_NODES_MAX, 'findElements: the walk is bounded');
   return found;
 }
 

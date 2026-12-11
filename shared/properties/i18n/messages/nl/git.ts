@@ -80,7 +80,6 @@ export const messages = {
   'git.busy.switching': 'Overschakelen…',
   'git.busy.working': 'Bezig…',
   'git.changes.discard': 'Wijzigingen in {name} negeren',
-  'git.changes.more': { one: 'Nog {count} bestand niet weergegeven', other: 'Nog {count} bestanden niet weergegeven' },
   'git.changes.title': 'Wijzigingen',
   'git.chip.committed': 'Wijzigingen gecommit',
   'git.chip.committedSwitched': 'Gecommit naar {from}, nu op {branch}',
@@ -186,8 +185,6 @@ export const messages = {
   'git.error.restoreUnsaved': 'Er zijn hier niet-opgeslagen wijzigingen. Sla ze eerst op — teruggaan zou ze overschrijven.',
   'git.error.signingFailed':
     'Git kon de commit niet ondertekenen. Controleer je ondertekeningssleutel of zet ondertekenen uit met “git config commit.gpgsign false”.',
-  'git.error.statusTooLarge':
-    'Er zijn meer dan {count} bestanden gewijzigd. Voeg gegenereerde mappen (zoals node_modules) toe aan .gitignore en open de lijst dan opnieuw.',
   'git.error.switchFailed': 'Overschakelen naar “{branch}” is mislukt.',
   'git.error.timedOut':
     'Git deed er te lang over en is gestopt. Probeer het opnieuw; als het blijft gebeuren, controleer dan op een traag netwerk of een trage commit-hook.',
@@ -301,7 +298,6 @@ export const messages = {
   'git.switch.commitFirstTitle': 'Committen naar {from} en dan overschakelen',
   'git.switch.leave': 'Laten op {from}',
   'git.switch.leaveTitle': 'Opzij zetten op {from} en weer oppakken als je terugkomt',
-  'git.switch.more': '+{count} meer',
   'git.switch.title': 'Deze wijzigingen kunnen niet met je mee',
   'git.sync.conflict': 'GitHub en het concept hebben dezelfde inhoud gewijzigd. Kies welke versie je voor deze bestanden wilt behouden.',
   'git.sync.keepDraft': 'Conceptversies behouden',
@@ -326,6 +322,5 @@ export const messages = {
   'git.type.scopeInvalid': 'Een scope bevat geen spaties, haakjes of dubbele punten.',
   'git.type.scopeLabel': 'Commitscope',
   'git.type.scopePlaceholder': 'Scope, bijv. nav',
-  'git.type.scopeTooLong': 'Een scope is maximaal {max} tekens lang.',
   'git.type.search': 'Typen zoeken',
 } as const satisfies CatalogOf<MessageKey>;

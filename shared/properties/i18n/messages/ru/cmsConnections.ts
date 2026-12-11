@@ -38,7 +38,7 @@ export const messages = {
   'cmsConnections.input.invalid.header': 'Недопустимое имя заголовка.',
   'cmsConnections.input.invalid.locale': 'Недопустимая локаль Payload.',
   'cmsConnections.input.invalid.projectId': 'Недопустимый ID проекта Sanity.',
-  'cmsConnections.input.label': 'Название подключения — от 1 до {max} символов.',
+  'cmsConnections.input.label': 'Введите название подключения.',
   'cmsConnections.input.password.enter': 'Введите пароль.',
   'cmsConnections.input.password.oneLine': 'Пароль должен быть одной строкой.',
   'cmsConnections.input.secret.paste': 'Вставьте ключ API.',

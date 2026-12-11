@@ -151,13 +151,11 @@ test('a function the template calls is code before its markup, with what it decl
   assert.equal(readTemplateCode('{label}', 'expression'), undefined);
 });
 
-test('the bounds hold, garbage never throws, and the cache stays bounded', () => {
-  const long = `{items.map((item) => { const a = "${'x'.repeat(TEMPLATE_CODE_LIMITS.sourceCharsMax)}"; return <li/>; })}`;
-  assert.equal(readTemplateCode(long, 'loop'), undefined, 'past the source bound nothing is read');
-  const many = Array.from({ length: TEMPLATE_CODE_LIMITS.namesMax + 10 }, (_, index) => `const n${index} = ${index};`).join(' ');
-  assert.equal(readTemplateCode(`{items.map((item) => { ${many} return <li/>; })}`, 'loop')?.names.length, TEMPLATE_CODE_LIMITS.namesMax);
-  const statements = Array.from({ length: TEMPLATE_CODE_LIMITS.statementsMax + 1 }, () => 'f();').join(' ');
-  assert.equal(readTemplateCode(`{items.map((item) => { ${statements} return <li/>; })}`, 'loop'), undefined, 'past the statement bound nothing is read');
+test('code of any size is read, garbage never throws, and the cache stays bounded', () => {
+  const long = `{items.map((item) => { const a = "${'x'.repeat(100_000)}"; return <li/>; })}`;
+  assert.equal(readTemplateCode(long, 'loop')?.names[0]?.name, 'a');
+  const many = Array.from({ length: 2_000 }, (_, index) => `const n${index} = ${index};`).join(' ');
+  assert.equal(readTemplateCode(`{items.map((item) => { ${many} return <li/>; })}`, 'loop')?.names.length, 2_000);
   for (const garbage of ['{=> {', '{items.map((x) => { const = ; return <</li>; })}', '{function', '{(() => { return <p>; })()}', '']) {
     assert.doesNotThrow(() => readTemplateCode(garbage, 'loop'));
     assert.doesNotThrow(() => readTemplateCode(garbage, 'expression'));

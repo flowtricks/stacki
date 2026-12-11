@@ -39,10 +39,6 @@ export const messages = {
   'selectors.folder.root': 'プロジェクトのルート',
   'selectors.keepList.readError': '.stacki/styles.jsonを読み取れませんでした：{error}',
   'selectors.lock.changeSheet': 'スタイルシートのロックを変更',
-  'selectors.lock.tooMany': {
-    other:
-      '{selector}のロックを解除すると、{where}内の他の{count}個のスタイルを個別にロックすることになり、.stacki/styles.jsonの上限（{limit}個の名前）を超えます。代わりに{where}のロックを解除してください。',
-  },
   'selectors.lock.unlockStyle': 'スタイルのロックを解除',
   'selectors.more': 'さらに表示',
   'selectors.notes': { other: '未確認のファイル：{count}件' },
@@ -60,8 +56,6 @@ export const messages = {
   'selectors.problem.styleNoClosing': 'パーサーの配置した位置に{tag}ブロックの終了タグがありません',
   'selectors.problem.styleNoPosition': '{tag}ブロックにソース位置がありません',
   'selectors.problem.tagOpen': 'タグが>で閉じられていません',
-  'selectors.problem.tooManySelectors': 'プロジェクトのセレクタが多すぎます',
-  'selectors.problem.tooManyToCheck': '確認するセレクタが多すぎます',
   'selectors.reason.computedClasses': '{to}は、{from}がプロジェクト外から読み込むデータからクラスを算出しています',
   'selectors.reason.injectedHtml': '{to}は、{from}がプロジェクト外から渡しうるHTMLを挿入しています',
   'selectors.reason.packageFile': 'インストール済みのパッケージファイルを読み取れませんでした：{detail}',

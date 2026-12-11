@@ -116,7 +116,7 @@ test('inferred kinds: words, objects grouped by tag, else by their members', () 
   assert.deepEqual(looks(inferredVariantsOf(items('[{ title: "A" }, { href: "/x", label: "Go" }]'))), ['object:Title', 'link:Href']);
   assert.deepEqual(looks(inferredVariantsOf(items('[card.title, 3]'))), [], 'code and numbers are not words');
   const many = `[${Array.from({ length: 12 }, (_, index) => `{ k${index}: "" }`).join(', ')}]`;
-  assert.equal(inferredVariantsOf(items(many)).length, 8, 'at most eight kinds');
+  assert.equal(inferredVariantsOf(items(many)).length, 12, 'every kind the items show');
 });
 
 test('two kinds that read alike are told apart', () => {

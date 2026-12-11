@@ -16,22 +16,23 @@
 import { parser } from '@lezer/javascript';
 import type { SyntaxNode } from '@lezer/common';
 import { assert } from '../../shared/core/assert';
-import { LIMITS } from '../../shared/core/limits';
+import { LIMITS, PLATFORM_LIMITS } from '../../shared/core/limits';
 import { parseLoopHead, loopSourcePath } from '../../shared/page/loopSource';
 import { identifierMentionSource } from '../../shared/page/identifierMention';
 import { encodeYamlScalar, findYamlValue, isYamlQuote, lineAt, type YamlQuote } from './boundTextYaml';
 
 export const BOUND_TEXT_LIMITS = {
   /** Names followed on the way to a literal (a const that names a const, a re-export). */
-  hopsMax: 12,
+  // Also what stops names that lead back to themselves. Each hop is a call: 256 stay inside the stack.
+  hopsMax: 256,
   /** Steps in one path (`a.b[0].c`). */
-  stepsMax: 16,
+  stepsMax: PLATFORM_LIMITS.arrayLengthMax,
   /** Modules read for one expression. */
-  modulesMax: 8,
+  modulesMax: PLATFORM_LIMITS.arrayLengthMax,
   /** Items one loop is resolved for: one target each. */
-  itemsMax: 200,
+  itemsMax: PLATFORM_LIMITS.arrayLengthMax,
   /** Characters of an expression that is read at all. */
-  expressionCharsMax: 400,
+  expressionCharsMax: PLATFORM_LIMITS.stringUnitsMax,
 } as const;
 
 /**
@@ -986,7 +987,7 @@ async function returnedValue(
   const outer = context.frame;
   context.frame = frame;
   try {
-    for (const value of returns.slice(0, BOUND_TEXT_LIMITS.hopsMax)) {
+    for (const value of returns) {
       answers.push(await evaluate(context, called.unit, value, steps, want));
     }
   } finally {

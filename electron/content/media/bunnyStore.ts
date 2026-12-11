@@ -7,8 +7,8 @@
 
 import { assert } from '../../../shared/core/assert';
 import { described, type Described } from '../../../shared/properties/i18n/messageRef';
-import { MEDIA_HOSTING_LIMITS, parseMediaName, type BunnyRegion, type MediaConnection } from '../../../shared/properties/mediaHosting';
-import { MEDIA_HTTP_LIMITS, MediaHostError, expectOk, readBounded, readText, send, statusProblem, type MediaFetch, type MediaRequest } from './mediaHttp';
+import { parseMediaName, type BunnyRegion, type MediaConnection } from '../../../shared/properties/mediaHosting';
+import { MEDIA_HTTP_LIMITS, MediaHostError, expectOk, readBounded, readListing, send, statusProblem, type MediaFetch, type MediaRequest } from './mediaHttp';
 import { contentTypeOf, publicURLOf, type MediaStore, type StoredFile } from './mediaStore';
 import { sha256Hex } from './sigV4';
 
@@ -42,7 +42,7 @@ export function bunnyStore(connection: Pick<BunnyConnection, 'storageZone' | 're
   const entries = async (folder: string): Promise<readonly BunnyEntry[]> => {
     const response = await request('GET', folderAddress(folder), { accept: 'application/json' });
     await expectOk(response, describeFailure);
-    const parsed: unknown = JSON.parse(await readText(response));
+    const parsed: unknown = JSON.parse(await readListing(response));
     return parseBunnyListing(parsed);
   };
   return {
@@ -50,33 +50,26 @@ export function bunnyStore(connection: Pick<BunnyConnection, 'storageZone' | 're
     host: 'Bunny Storage',
     async list(folder) {
       const listed = await entries(folder);
-      const bound = MEDIA_HOSTING_LIMITS.entriesPerFolderMax;
       // An entry the panel cannot name (or the order manifest) is not shown.
       const shown = listed.filter((entry) => nameable(entry.name));
       const folders = shown.filter((entry) => entry.directory).map((entry) => entry.name);
       const files: StoredFile[] = shown
         .filter((entry) => !entry.directory)
         .map((entry) => ({ name: entry.name, sizeBytes: entry.sizeBytes, modified: entry.modified }));
-      return { folders: folders.slice(0, bound), files: files.slice(0, bound), truncated: folders.length > bound || files.length > bound };
+      return { folders, files, truncated: false };
     },
-    async keysUnder(folder, keysMax) {
+    async keysUnder(folder) {
       assert(folder !== '', 'A tree is below a folder, never the whole zone');
       const keys: string[] = [];
-      // Breadth first, one listing per folder; bounded by the key count and the folder depth.
+      // Breadth first, one listing per folder: each folder the zone holds is listed once.
       const queue: string[] = [''];
       for (let visited = 0; visited < queue.length; visited++) {
         const relative = queue[visited] ?? '';
-        if (relative.split('/').length > MEDIA_HOSTING_LIMITS.folderDepthMax) {
-          throw new MediaHostError(described('cmsBackend.media.nestedTooDeep'), 0);
-        }
         for (const entry of await entries(relative === '' ? folder : `${folder}/${relative}`)) {
           const key = relative === '' ? entry.name : `${relative}/${entry.name}`;
           keys.push(entry.directory ? `${key}/` : key);
           if (entry.directory) {
             queue.push(key);
-          }
-          if (keys.length > keysMax) {
-            throw new MediaHostError(described('cmsBackend.media.tooManyFilesBunny', { count: keysMax }), 0);
           }
         }
       }
@@ -150,9 +143,8 @@ export function parseBunnyListing(input: unknown): readonly BunnyEntry[] {
   if (!Array.isArray(input)) {
     throw new MediaHostError(described('cmsBackend.media.bunnyNotList'), 0);
   }
-  // One more than a folder's bound, so a fuller folder still reads as truncated.
-  const bounded: readonly unknown[] = input.slice(0, 2 * MEDIA_HOSTING_LIMITS.entriesPerFolderMax + 1);
-  return bounded.map(parseBunnyEntry);
+  const entries: readonly unknown[] = input;
+  return entries.map(parseBunnyEntry);
 }
 
 function nameable(name: string): boolean {

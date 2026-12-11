@@ -173,7 +173,6 @@ test('text formats keep paths inside the project and values on one line', () => 
     ['plain', 'two\nlines'],
     ['plain', ' padded '],
     ['plain', ''],
-    ['plain', 'x'.repeat(CONFIG_OPTIONS_LIMITS.valueCharsMax + 1)],
     ['plain', 42],
     ['cssValue', 'center; color: red'],
     ['hostPattern', '***.example.com'],
@@ -191,6 +190,7 @@ test('text formats keep paths inside the project and values on one line', () => 
   for (const [format, value] of bad) {
     assert.throws(() => parseTextValue(format, value), Error, `${format}: ${String(value)}`);
   }
+  assert.equal(parseTextValue('plain', 'x'.repeat(100_000)), 'x'.repeat(100_000));
 });
 
 // Image address patterns are a list of small objects: only Astro's four fields, each checked by its own format, written
@@ -219,11 +219,12 @@ test('image address patterns take Astro’s fields only, in order, each checked'
     ['a number for a port', [{ hostname: 'example.com', port: 8080 }]],
     ['a pattern twice', [{ hostname: 'example.com' }, { hostname: 'example.com' }]],
     ['not an object', ['example.com']],
-    ['too many', Array.from({ length: CONFIG_OPTIONS_LIMITS.listItemsMax + 1 }, (_, index) => ({ hostname: `h${index}.example.com` }))],
   ];
   for (const [what, value] of refused) {
     assert.throws(() => parseOptionValue(option, value), Error, what);
   }
+  const many = Array.from({ length: 2_000 }, (_, index) => ({ hostname: `h${index}.example.com` }));
+  assert.deepEqual(parseOptionValue(option, many), many);
 });
 
 // Image widths are whole pixel widths, each once, within the stated bound; a text or a fraction is refused.
@@ -232,16 +233,9 @@ test('image widths take positive whole numbers only', () => {
   assert.ok(option !== undefined);
   assert.equal(option.control, 'chips');
   assert.deepEqual(parseOptionValue(option, [640, 1280, 1920]), [640, 1280, 1920]);
-  for (const bad of [
-    [0],
-    [-640],
-    [640.5],
-    ['640'],
-    [640, 640],
-    [8193],
-    'x',
-    Array.from({ length: CONFIG_OPTIONS_LIMITS.listItemsMax + 1 }, (_, index) => index + 1),
-  ]) {
+  const many = Array.from({ length: 2_000 }, (_, index) => index + 1);
+  assert.deepEqual(parseOptionValue(option, many), many);
+  for (const bad of [[0], [-640], [640.5], ['640'], [640, 640], [8193], 'x']) {
     assert.throws(() => parseOptionValue(option, bad), Error, JSON.stringify(bad));
   }
 });

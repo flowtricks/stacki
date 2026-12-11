@@ -7,16 +7,15 @@
 
 import { assert } from '../core/assert';
 import { list, record, text } from '../core/boundary';
+import { LIMITS, PLATFORM_LIMITS } from '../core/limits';
 
 export const CLASS_USAGE_LIMITS = {
-  /** Classes one question asks about: the classes of one extracted subtree. */
-  classesMax: 500,
-  /** Files named per class; one is enough to keep its CSS in place, a few say where. */
-  filesPerClassMax: 10,
+  /** Classes one question asks about: every class of one extracted subtree, however many. */
+  classesMax: PLATFORM_LIMITS.arrayLengthMax,
   /** Characters of one class name. */
-  classCharsMax: 256,
-  /** Characters of one project-relative file path. */
-  fileCharsMax: 1024,
+  classCharsMax: PLATFORM_LIMITS.stringUnitsMax,
+  /** Characters of one project-relative file path: the platform's path limit. */
+  fileCharsMax: LIMITS.ipcPathCharsMax,
 } as const satisfies Record<string, number>;
 
 /** One class and the files, other than the page, that mention it; [] when none does. */
@@ -42,7 +41,7 @@ export function parseClassUsageNames(input: unknown): readonly string[] {
   return names;
 }
 
-/** Main's answer: one entry per class, each naming at most `filesPerClassMax` project-relative files. */
+/** Main's answer: one entry per class, each naming every project-relative file that mentions it. */
 export function parseClassUsageReply(input: unknown): ClassUsageReply {
   const value = record(input);
   const classes = list(classUsage)(value['classes']);
@@ -52,19 +51,12 @@ export function parseClassUsageReply(input: unknown): ClassUsageReply {
   if (new Set(classes.map((entry) => entry.name)).size !== classes.length) {
     throw new Error('Class usage: a class is answered twice');
   }
-  assert(
-    classes.every((entry) => entry.files.length <= CLASS_USAGE_LIMITS.filesPerClassMax),
-    'parseClassUsageReply: every class names files within its bound',
-  );
   return { classes };
 }
 
 function classUsage(input: unknown): ClassUsage {
   const value = record(input);
   const files = list(relativeFile)(value['files']);
-  if (files.length > CLASS_USAGE_LIMITS.filesPerClassMax) {
-    throw new Error('Class usage: too many files for one class');
-  }
   assert(new Set(files).size <= files.length, 'classUsage: a set of the files is no larger than the list');
   return { name: className(value['name']), files };
 }
@@ -72,7 +64,7 @@ function classUsage(input: unknown): ClassUsage {
 function className(input: unknown): string {
   const name = text(input);
   if (name.length === 0 || name.length > CLASS_USAGE_LIMITS.classCharsMax) {
-    throw new Error('Class usage: a class name is 1 to 256 characters');
+    throw new Error('Class usage: a class name is not empty');
   }
   if (/\s/.test(name)) {
     throw new Error('Class usage: a class name has no whitespace');
@@ -84,7 +76,7 @@ function className(input: unknown): string {
 function relativeFile(input: unknown): string {
   const file = text(input);
   if (file.length === 0 || file.length > CLASS_USAGE_LIMITS.fileCharsMax) {
-    throw new Error('Class usage: a file path is 1 to 1024 characters');
+    throw new Error('Class usage: a file path is not empty');
   }
   if (file.startsWith('/')) {
     throw new Error('Class usage: a file path is relative to the project');

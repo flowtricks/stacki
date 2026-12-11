@@ -17,6 +17,7 @@
 // and the two files generated from it. The generators are pure and deterministic, so whether a file
 // still matches its fields is a comparison with what the fields generate now: an edit made in either
 // file shows as "edited" and is never overwritten without the person choosing to re-sync.
+import { PLATFORM_LIMITS } from '../core/limits';
 import { assert } from '../core/assert';
 import { boolean, count, list, pathText, record, text } from '../core/boundary';
 import { err, ok, type Result } from '../core/result';
@@ -26,24 +27,24 @@ import { scanCodexToml, type TomlEntry } from './mcpToml';
 
 // The bounds live beside the parsers and the walk that enforce them (AGENTS.md §10).
 export const PROJECT_AGENT_LIMITS = {
-  /** Definitions one provider's folder lists; past it the listing says it is cut short. */
-  agentsMax: 200,
+  /** Definitions one provider's folder lists: all of them (AGENTS.md rule 11). */
+  agentsMax: PLATFORM_LIMITS.arrayLengthMax,
   /** Paired agents (`.stacki/agents/*.json`) one project keeps. */
-  pairedMax: 200,
-  /** The largest definition or source file read. */
-  fileBytesMax: 256 * 1024,
-  /** The frontmatter a Claude definition may open with. */
-  frontmatterCharsMax: 65_536,
+  pairedMax: PLATFORM_LIMITS.arrayLengthMax,
+  /** A definition or source file read. */
+  fileBytesMax: PLATFORM_LIMITS.stringUnitsMax,
+  /** The frontmatter a Claude definition opens with. */
+  frontmatterCharsMax: PLATFORM_LIMITS.stringUnitsMax,
   /** An agent's name. */
   nameCharsMax: 64,
   /** An agent's description, as Claude Code limits a skill's. */
   descriptionCharsMax: 1_024,
   /** An agent's instructions: the Claude body, the Codex `developer_instructions`. */
-  instructionsCharsMax: 100_000,
+  instructionsCharsMax: PLATFORM_LIMITS.stringUnitsMax,
   /** Tools one Claude agent lists. */
-  toolsMax: 64,
+  toolsMax: PLATFORM_LIMITS.arrayLengthMax,
   /** Characters in one tool name or rule (`Bash(git status:*)`). */
-  toolCharsMax: 128,
+  toolCharsMax: PLATFORM_LIMITS.stringUnitsMax,
   /** Characters in one model name. */
   modelCharsMax: 128,
   /** Characters of a parser's own words kept in a problem. */
@@ -51,7 +52,7 @@ export const PROJECT_AGENT_LIMITS = {
   /** Problems one definition reports. */
   problemsMax: 8,
   /** Characters in one project-relative path. */
-  pathCharsMax: 512,
+  pathCharsMax: PLATFORM_LIMITS.stringUnitsMax,
 } as const satisfies Record<string, number>;
 
 /** Where each CLI reads the project's agents, and the extension of a definition there. */

@@ -17,7 +17,7 @@ import {
   type FormatChild,
   type FormatJob,
 } from '#dist/electron/lib/codeFormat/projectPrettier.js';
-import { CODE_INTEL_LIMITS, parseCodeFormatReply, type CodeFormatReply } from '#dist/shared/ipc/codeIntel.js';
+import { parseCodeFormatReply, type CodeFormatReply } from '#dist/shared/ipc/codeIntel.js';
 
 const repositoryPath = (relative: string): string => fileURLToPath(new URL(`../../../${relative}`, import.meta.url));
 const PRETTIER = repositoryPath('node_modules/prettier');
@@ -104,7 +104,6 @@ test('a job crossing into the formatting process is checked', () => {
     { ...good, file: path.join(root + '-other', 'a.js') },
     { ...good, file: root },
     { ...good, text: 3 },
-    { ...good, text: 'a'.repeat(CODE_INTEL_LIMITS.documentCharsMax + 1) },
   ];
   for (const input of bad) {
     assert.throws(() => parseFormatJob(input), Error, JSON.stringify(input)?.slice(0, 120));

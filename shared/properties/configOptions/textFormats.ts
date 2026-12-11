@@ -4,7 +4,6 @@
 // Path-like formats are checked as text only: they never touch the disk, and they never leave the project.
 import { localeValue } from '../siteSettings/siteSettingsContract';
 import { webAddress } from '../seo/seoValues';
-import { CONFIG_OPTIONS_LIMITS } from './configOptionsLimits';
 
 export const TEXT_FORMATS = [
   'plain',
@@ -40,13 +39,13 @@ const PROTOCOL = /^https?$/;
 const PORT = /^(?:[1-9]\d{0,3}|[1-5]\d{4}|6[0-4]\d{3}|65[0-4]\d{2}|655[0-2]\d|6553[0-5])$/;
 const PATH_PATTERN = /^\/[A-Za-z0-9._~%/-]*(?:\/\*\*?)?$/;
 
-/** One line of text: not empty, no spaces around it, no control characters, within the bound. */
+/** One line of text: not empty, no spaces around it, no control characters. */
 function line(input: unknown): string {
   if (typeof input !== 'string') {
     throw new Error('Expected text');
   }
-  if (input.length === 0 || input.length > CONFIG_OPTIONS_LIMITS.valueCharsMax) {
-    throw new Error('A value is short text');
+  if (input.length === 0) {
+    throw new Error('A value is not empty');
   }
   if (input.trim() !== input) {
     throw new Error('A value has no spaces around it');

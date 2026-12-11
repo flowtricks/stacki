@@ -3,11 +3,12 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDownIcon, ChevronRightIcon, FolderIcon, FolderOpenIcon } from '../../ui/Icons';
 import FileStatus from '../../ui/GitStatus';
 import { assert } from '../../../shared/core/assert';
-import { LIMITS } from '../../../shared/core/limits';
+import { useGrowingSlice } from '../../ui/growingSlice';
 import { FileTypeIcon } from '../../ui/ElementIcons';
 
-// A project of any size lists whole: the entry bound is the platform's. Path width and depth are structural.
-const FILE_LIMITS = { entriesMax: LIMITS.scanEntriesMax, pathCharsMax: 8_192, depthMax: 64 } as const;
+// Rows drawn before the list is scrolled further. A project of any size lists whole: searching, selecting and the
+// keyboard run over every file.
+const ROWS_BATCH = 200;
 export interface BrowserFile {
   readonly path: string;
   readonly name?: string;
@@ -31,10 +32,10 @@ interface TreeBuilder<T extends BrowserFile> {
 // project, with what has happened to each file marked on it.
 //
 // It stays useful at both sizes. A project with eight files should not make
-// you expand anything; one with eight hundred should be searchable and should
-// not draw eight hundred rows. Hence: folders start open when the project is
-// small, search flattens the tree to matches only, and ticking a folder ticks
-// what is inside it.
+// you expand anything; one with eight thousand should be searchable and should
+// not draw eight thousand rows at once. Hence: search flattens the tree to
+// matches only, rows are drawn as the list is scrolled, and ticking a folder
+// ticks what is inside it.
 
 // --- Searching --------------------------------------------------------------
 //
@@ -42,8 +43,6 @@ interface TreeBuilder<T extends BrowserFile> {
 // Plain substring matching would not, and typing the separators is exactly the
 // work this is meant to save.
 export function fuzzyScore(query: string, path: string): number {
-  assert(query.length <= FILE_LIMITS.pathCharsMax, 'FileBrowser: query limit exceeded');
-  assert(path.length <= FILE_LIMITS.pathCharsMax, 'FileBrowser: path limit exceeded');
   const queryLower = query.toLowerCase();
   const pathLower = path.toLowerCase();
   if (!queryLower) {
@@ -79,11 +78,8 @@ export function fuzzyScore(query: string, path: string): number {
   return score - firstHit * 0.05 - pathLower.length * 0.02;
 }
 
-/** The best matches for a query, most likely first. */
-export function search<T extends BrowserFile>(files: readonly T[], query: string, limit = 60): T[] {
-  assert(files.length <= FILE_LIMITS.entriesMax, 'FileBrowser: file limit exceeded');
-  assert(Number.isSafeInteger(limit), 'FileBrowser: valid result limit');
-  assert(limit >= 0, 'FileBrowser: valid result limit');
+/** Every match for a query, most likely first. */
+export function search<T extends BrowserFile>(files: readonly T[], query: string): T[] {
   if (!query.trim()) {
     return [];
   }
@@ -91,7 +87,6 @@ export function search<T extends BrowserFile>(files: readonly T[], query: string
     .map((file) => ({ file: file, score: fuzzyScore(query.trim(), file.path) }))
     .filter((scored) => scored.score >= 0)
     .sort((left, right) => right.score - left.score)
-    .slice(0, limit)
     .map((scored) => scored.file);
 }
 
@@ -99,19 +94,15 @@ export function search<T extends BrowserFile>(files: readonly T[], query: string
 
 /** Files grouped into nested folders, folders before files, both by name. */
 export function buildTree<T extends BrowserFile>(files: readonly T[]): FileTree<T> {
-  assert(files.length <= FILE_LIMITS.entriesMax, 'FileBrowser: file limit exceeded');
   // This builder alone owns mutation. Renderers receive only its readonly projection.
   const root: TreeBuilder<T> = { dirs: new Map(), files: [] };
   const nodes = [root];
   for (const file of files) {
-    assert(file.path.length <= FILE_LIMITS.pathCharsMax, 'FileBrowser: path limit exceeded');
     const parts = file.path.split('/');
-    assert(parts.length <= FILE_LIMITS.depthMax, 'FileBrowser: path depth limit exceeded');
     let node = root;
     for (const part of parts.slice(0, -1)) {
       let child = node.dirs.get(part);
       if (!child) {
-        assert(nodes.length < FILE_LIMITS.entriesMax, 'FileBrowser: folder limit exceeded');
         child = { dirs: new Map(), files: [] };
         node.dirs.set(part, child);
         nodes.push(child);
@@ -133,14 +124,13 @@ export function buildTree<T extends BrowserFile>(files: readonly T[]): FileTree<
 function pathsUnder<T extends BrowserFile>(node: FileTree<T>): string[] {
   const pending = [node];
   const paths: string[] = [];
-  for (let visited = 0; pending.length > 0; visited++) {
-    assert(visited < FILE_LIMITS.entriesMax, 'FileBrowser: subtree folder limit exceeded');
+  // The walk visits each folder of the tree once, so it ends with the tree.
+  while (pending.length > 0) {
     const current = pending.pop();
     assert(current !== undefined, 'FileBrowser: queued folder exists');
     for (const file of current.files) {
       paths.push(file.path);
     }
-    assert(paths.length <= FILE_LIMITS.entriesMax, 'FileBrowser: subtree file limit exceeded');
     // Reversed children preserve the legacy depth-first order without shifting the worklist.
     // A loop rather than a spread: a folder of very many folders would overflow the argument list.
     for (const child of [...current.dirs.values()].reverse()) {
@@ -148,6 +138,39 @@ function pathsUnder<T extends BrowserFile>(node: FileTree<T>): string[] {
     }
   }
   return paths;
+}
+
+type TreeRow<T extends BrowserFile> =
+  | { readonly kind: 'folder'; readonly key: string; readonly name: string; readonly node: FileTree<T>; readonly depth: number }
+  | { readonly kind: 'file'; readonly file: T; readonly depth: number };
+
+/** The tree's visible rows in drawing order (folders before files), skipping what a shut folder holds. */
+export function treeRows<T extends BrowserFile>(tree: FileTree<T>, closed: ReadonlySet<string>): readonly TreeRow<T>[] {
+  const rows: TreeRow<T>[] = [];
+  // A stack instead of recursion, so a tree of any depth lists. Pushed in reverse to pop in order.
+  const pending: (TreeRow<T> & { readonly prefix?: string })[] = [];
+  const push = (node: FileTree<T>, prefix: string, depth: number): void => {
+    for (let index = node.files.length - 1; index >= 0; index--) {
+      const file = node.files[index];
+      assert(file !== undefined, 'FileBrowser: listed file exists');
+      pending.push({ kind: 'file', file, depth });
+    }
+    for (const [name, child] of [...node.dirs.entries()].reverse()) {
+      pending.push({ kind: 'folder', key: prefix + name, name, node: child, depth });
+    }
+  };
+  push(tree, '', 0);
+  while (pending.length > 0) {
+    const row = pending.pop();
+    assert(row !== undefined, 'FileBrowser: queued row exists');
+    rows.push(row);
+    if (row.kind === 'folder') {
+      if (!closed.has(row.key)) {
+        push(row.node, `${row.key}/`, row.depth + 1);
+      }
+    }
+  }
+  return rows;
 }
 
 interface FileBrowserProps<T extends BrowserFile> {
@@ -165,7 +188,7 @@ export default function FileBrowser<T extends BrowserFile>(props: FileBrowserPro
   const { files, selected, onSelect } = props;
   const emptyMessage = props.emptyMessage ?? translate('git.browser.noFiles');
   const state = useFileBrowser(props);
-  const { query, setQuery, inputRef, matches, searching, selectable, tree, onKeyDown } = state;
+  const { query, setQuery, inputRef, matches, searching, selectable, rows, slice, onKeyDown } = state;
   return (
     <div className="file-browser">
       <div className="fb-search">
@@ -183,19 +206,28 @@ export default function FileBrowser<T extends BrowserFile>(props: FileBrowserPro
         )}
       </div>
 
-      <div className="fb-list">
+      <div className="fb-list" ref={slice.rootRef}>
         {!files?.length && <div className="fb-empty">{emptyMessage}</div>}
 
         {searching ? (
           <>
             {!matches.length && <div className="fb-empty">{translate('git.browser.noMatches', { query })}</div>}
-            {matches.map((file, i) => (
+            {matches.slice(0, slice.shown).map((file, i) => (
               <FileRow state={state} key={file.path} file={file} depth={0} index={i} />
             ))}
           </>
         ) : (
-          files?.length > 0 && <FileNode state={state} node={tree} prefix="" depth={0} />
+          rows
+            .slice(0, slice.shown)
+            .map((row) =>
+              row.kind === 'folder' ? (
+                <FileFolder state={state} key={`${row.key}/`} folderKey={row.key} name={row.name} node={row.node} depth={row.depth} />
+              ) : (
+                <FileRow state={state} key={row.file.path} file={row.file} depth={row.depth} index={-1} />
+              ),
+            )
         )}
+        {slice.more && <div ref={slice.sentinelRef} aria-hidden="true" />}
       </div>
 
       {selectable && (
@@ -228,7 +260,15 @@ function useFileBrowser<T extends BrowserFile>({ files, selected, onSelect, onOp
 
   useEffect(() => setActive(0), [query]);
 
-  const isOn = (path: string) => !!selected?.includes(path);
+  const rows = useMemo(() => treeRows(tree, closed), [tree, closed]);
+  const slice = useGrowingSlice(searching ? `search:${query.trim()}` : 'tree', searching ? matches.length : rows.length, ROWS_BATCH);
+  const { reveal } = slice;
+  // The keyboard walks every match; the drawn slice follows it.
+  useEffect(() => reveal(active + 1), [active, reveal]);
+
+  // A set, so ticking stays quick however many files are selected.
+  const on = useMemo(() => new Set(selected ?? []), [selected]);
+  const isOn = (path: string) => on.has(path);
   const toggle = (paths: readonly string[], options: { readonly remove: boolean }): void => {
     if (onSelect) {
       onSelect(fileBrowserSelection(selected ?? [], paths, options));
@@ -268,7 +308,8 @@ function useFileBrowser<T extends BrowserFile>({ files, selected, onSelect, onOp
     setClosed,
     active,
     inputRef,
-    tree,
+    rows,
+    slice,
     matches,
     searching,
     isOn,
@@ -320,91 +361,61 @@ function FileRow<T extends BrowserFile>({
 function FileFolder<T extends BrowserFile>({
   name,
   node,
-  prefix,
+  folderKey: key,
   depth,
   state,
 }: {
   readonly name: string;
   readonly node: FileTree<T>;
-  readonly prefix: string;
+  readonly folderKey: string;
   readonly depth: number;
   readonly state: BrowserState<T>;
 }) {
   const { closed, isOn, selectable, toggle, setClosed } = state;
-  const key = prefix + name;
   const shut = closed.has(key);
   const paths = pathsUnder(node);
   const allOn = paths.length > 0 && paths.every(isOn);
   return (
-    <>
-      <div className="fb-folder" style={{ paddingInlineStart: 6 + depth * 13 }}>
-        {selectable && (
-          <input
-            type="checkbox"
-            checked={allOn}
-            // Some but not all: the box says "not everything here", which is
-            // a different fact from either ticked or empty.
-            ref={(element) => {
-              if (element) {
-                element.indeterminate = !allOn && paths.some(isOn);
-              }
-            }}
-            onChange={() => toggle(paths, { remove: allOn })}
-            onClick={(event) => event.stopPropagation()}
-          />
-        )}
-        <button
-          className="fb-folder-head"
-          onClick={() =>
-            setClosed((previous) => {
-              const next = new Set(previous);
-              if (next.has(key)) {
-                next.delete(key);
-              } else {
-                next.add(key);
-              }
-              return next;
-            })
-          }
-        >
-          <span className="fb-caret">{shut ? <ChevronRightIcon size={11} /> : <ChevronDownIcon size={11} />}</span>
-          <span className="fb-folder-icon">{shut ? <FolderIcon size={12} /> : <FolderOpenIcon size={12} />}</span>
-          <span className="fb-name">{name}</span>
-          <span className="fb-count">{paths.length}</span>
-        </button>
-      </div>
-      {!shut && <FileNode state={state} node={node} prefix={`${key}/`} depth={depth + 1} />}
-    </>
-  );
-}
-
-function FileNode<T extends BrowserFile>({
-  node,
-  prefix,
-  depth,
-  state,
-}: {
-  readonly node: FileTree<T>;
-  readonly prefix: string;
-  readonly depth: number;
-  readonly state: BrowserState<T>;
-}) {
-  assert(depth <= FILE_LIMITS.depthMax, 'FileBrowser: render depth limit exceeded');
-  return (
-    <>
-      {[...node.dirs.entries()].map(([name, child]) => (
-        <FileFolder state={state} key={prefix + name} name={name} node={child} prefix={prefix} depth={depth} />
-      ))}
-      {node.files.map((file) => (
-        <FileRow state={state} key={file.path} file={file} depth={depth} index={-1} />
-      ))}
-    </>
+    <div className="fb-folder" style={{ paddingInlineStart: 6 + depth * 13 }}>
+      {selectable && (
+        <input
+          type="checkbox"
+          checked={allOn}
+          // Some but not all: the box says "not everything here", which is
+          // a different fact from either ticked or empty.
+          ref={(element) => {
+            if (element) {
+              element.indeterminate = !allOn && paths.some(isOn);
+            }
+          }}
+          onChange={() => toggle(paths, { remove: allOn })}
+          onClick={(event) => event.stopPropagation()}
+        />
+      )}
+      <button
+        className="fb-folder-head"
+        onClick={() =>
+          setClosed((previous) => {
+            const next = new Set(previous);
+            if (next.has(key)) {
+              next.delete(key);
+            } else {
+              next.add(key);
+            }
+            return next;
+          })
+        }
+      >
+        <span className="fb-caret">{shut ? <ChevronRightIcon size={11} /> : <ChevronDownIcon size={11} />}</span>
+        <span className="fb-folder-icon">{shut ? <FolderIcon size={12} /> : <FolderOpenIcon size={12} />}</span>
+        <span className="fb-name">{name}</span>
+        <span className="fb-count">{paths.length}</span>
+      </button>
+    </div>
   );
 }
 
 function fileBrowserSelection(selected: readonly string[], paths: readonly string[], options: { readonly remove: boolean }): string[] {
-  assert(selected.length <= FILE_LIMITS.entriesMax, 'FileBrowser: selection limit exceeded');
-  assert(paths.length <= FILE_LIMITS.entriesMax, 'FileBrowser: toggle limit exceeded');
   const next = new Set(selected);
   for (const path of paths) {
     if (options.remove) {
@@ -413,6 +424,5 @@ function fileBrowserSelection(selected: readonly string[], paths: readonly strin
       next.add(path);
     }
   }
-  assert(next.size <= FILE_LIMITS.entriesMax, 'FileBrowser: resulting selection limit exceeded');
   return [...next];
 }

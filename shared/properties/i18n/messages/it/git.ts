@@ -80,7 +80,6 @@ export const messages = {
   'git.busy.switching': 'Cambio in corso…',
   'git.busy.working': 'Elaborazione…',
   'git.changes.discard': 'Annulla le modifiche a {name}',
-  'git.changes.more': { one: '{count} altro file non mostrato', other: '{count} altri file non mostrati' },
   'git.changes.title': 'Modifiche',
   'git.chip.committed': 'Modifiche committate',
   'git.chip.committedSwitched': 'Commit su {from}, ora su {branch}',
@@ -184,7 +183,6 @@ export const messages = {
   'git.error.restoreUnsaved': 'Ci sono modifiche non salvate. Salvale prima: tornare indietro le sovrascriverebbe.',
   'git.error.signingFailed':
     'Git non è riuscito a firmare il commit. Controlla la tua chiave di firma oppure disattiva la firma con “git config commit.gpgsign false”.',
-  'git.error.statusTooLarge': 'Sono cambiati più di {count} file. Aggiungi le cartelle generate (come node_modules) a .gitignore, poi riapri l’elenco.',
   'git.error.switchFailed': 'Impossibile passare a "{branch}".',
   'git.error.timedOut':
     'Git ha impiegato troppo tempo ed è stato interrotto. Riprova; se continua a succedere, controlla se la rete o un hook di commit sono lenti.',
@@ -296,7 +294,6 @@ export const messages = {
   'git.switch.commitFirstTitle': 'Fai il commit su {from}, poi cambia branch',
   'git.switch.leave': 'Lasciale su {from}',
   'git.switch.leaveTitle': 'Mettile da parte su {from} e riprendile quando torni',
-  'git.switch.more': '+{count} altri',
   'git.switch.title': 'Queste modifiche non possono seguirti',
   'git.sync.conflict': 'GitHub e la bozza hanno modificato lo stesso contenuto. Scegli quale versione mantenere per questi file.',
   'git.sync.keepDraft': 'Mantieni le versioni della bozza',
@@ -321,6 +318,5 @@ export const messages = {
   'git.type.scopeInvalid': 'Uno scope non ha spazi, parentesi né due punti.',
   'git.type.scopeLabel': 'Scope del commit',
   'git.type.scopePlaceholder': 'Scope, es. nav',
-  'git.type.scopeTooLong': 'Uno scope ha al massimo {max} caratteri.',
   'git.type.search': 'Cerca tipi',
 } as const satisfies CatalogOf<MessageKey>;

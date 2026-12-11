@@ -11,6 +11,7 @@
 // - Nothing is reverted. A failed or cancelled run reports which files changed, by comparing them before and after.
 // - Success is claimed only after detection re-reads the project (`detectEmDash`).
 
+import { PLATFORM_LIMITS } from '../../shared/core/limits';
 import { trackInstall } from '../preview/installActivity';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -57,7 +58,6 @@ const LOCKFILES: Readonly<Record<PackageManager, readonly string[]>> = {
 };
 /** The first major version of Astro the guide supports. */
 const ASTRO_MAJOR_MIN = 6;
-const FILE_BYTES_MAX = 4 * 1024 * 1024;
 
 export interface EmDashInstallDeps {
   /** The streaming runner: program, arguments, folder, output callback, and the bounds. Injected so a test runs no process. */
@@ -447,7 +447,7 @@ function hashOf(file: string): string {
 
 function readText(file: string): string | undefined {
   try {
-    if (fs.statSync(file).size > FILE_BYTES_MAX) {
+    if (fs.statSync(file).size > PLATFORM_LIMITS.stringUnitsMax) {
       return undefined;
     }
     return fs.readFileSync(file, 'utf8');

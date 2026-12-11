@@ -154,7 +154,7 @@ export const messages = {
   'settings.breakpoints.error.desktopFlips': '{name} ({limit}) passerait de l’autre côté de Bureau.',
   'settings.breakpoints.error.file':
     'Le fichier des points d’arrêt est inutilisable : les valeurs par défaut s’affichent et le fichier reste intact. {message}',
-  'settings.breakpoints.error.name': 'Un nom compte de 1 à {maximum} caractères, et chacun est différent.',
+  'settings.breakpoints.error.name': 'Un nom ne peut pas être vide, et chacun est différent.',
   'settings.breakpoints.error.order': '{row} doit être plus petit que {above} ({limit}).',
   'settings.breakpoints.error.orderBelow': '{row} doit être plus grand que {below} ({limit}).',
   'settings.breakpoints.error.pxWhole': 'Les largeurs en px sont des nombres entiers. Utilisez rem pour les décimales, comme 62.5rem.',
@@ -166,7 +166,6 @@ export const messages = {
   'settings.breakpoints.explain':
     'Un nombre plus large que Bureau est une requête width >= valeur ; un plus étroit est width < valeur. L’aperçu saute à la largeur où il commence : 64rem donne 1023px, 100rem donne 1600px (1rem vaut 16px). Saisissez rem ou px, un nombre seul est en px, et les nombres doivent descendre dans la liste. Bureau n’est que la largeur du cadre dans la vue côte à côte.',
   'settings.breakpoints.frame': 'cadre de {width}px',
-  'settings.breakpoints.full': 'Vous pouvez avoir jusqu’à {count} points d’arrêt.',
   'settings.breakpoints.intro': 'Enregistré dans .stacki/breakpoints.json, donc Stacki Desktop et Studio le partagent.',
   'settings.breakpoints.laptop': 'Ordinateur portable',
   'settings.breakpoints.nameLabel': 'Nom de {device}',

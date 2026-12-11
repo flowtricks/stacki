@@ -57,21 +57,11 @@ test('negative space: wrong container, wrong key, wrong field', () => {
   assert.throws(() => parsePropSchema(new Map([['n', { name: 'n', type: 'number', optional: true, min: '1' }]])), /min: expected number/);
 });
 
-test('bounds: schema size and option count fail at LIMITS', () => {
-  const big = new Map(Array.from({ length: LIMITS.propSchemaFieldsMax + 1 }, (_, i) => [`p${i}`, { name: `p${i}`, type: 'string', optional: true }]));
-  assert.throws(() => parsePropSchema(big), /exceeds \d+ fields/);
-  const manyOptions = new Map([
-    [
-      'tag',
-      {
-        name: 'tag',
-        type: 'T',
-        optional: true,
-        options: Array.from({ length: LIMITS.propOptionsMax + 1 }, (_, i) => `o${i}`),
-      },
-    ],
-  ]);
-  assert.throws(() => parsePropSchema(manyOptions), /options exceed \d+/);
+test('a schema of any size and a choice of any number of options are kept whole', () => {
+  const big = new Map(Array.from({ length: 3000 }, (_, i) => [`p${i}`, { name: `p${i}`, type: 'string', optional: true }]));
+  assert.equal(parsePropSchema(big).size, 3000);
+  const manyOptions = new Map([['tag', { name: 'tag', type: 'T', optional: true, options: Array.from({ length: 5000 }, (_, i) => `o${i}`) }]]);
+  assert.equal(parsePropSchema(manyOptions).get('tag')?.options?.length, 5000);
 });
 
 // Use the real producer so a synthetic fixture cannot hide dropped renderer metadata.
@@ -168,21 +158,21 @@ test('nested schema metadata rejects invalid shapes and values', () => {
   }
 });
 
-test('nested schema collections have explicit bounds; text is the platform ceiling', () => {
+test('nested schema collections of any size parse; text is the platform ceiling', () => {
   const base = { name: 'item', type: 'code', optional: true };
-  const tooManyFields = Array.from({ length: LIMITS.propSchemaFieldsMax + 1 }, () => 'x');
-  const tooManyOptions = Array.from({ length: LIMITS.propOptionsMax + 1 }, () => 'x');
+  const manyFields = Array.from({ length: 700 }, (_, index) => `f${index}`);
+  const manyOptions = Array.from({ length: 400 }, (_, index) => `o${index}`);
   const branch = { forbids: [], pins: {}, defaults: {}, rules: {}, docs: {} };
   const metadataCases = [
-    { shape: tooManyFields.map((name) => ({ name, type: 'string' })) },
-    { unions: tooManyOptions.map(() => ({ names: [], branches: [] })) },
-    { unions: [{ names: tooManyFields, branches: [] }] },
-    { unions: [{ names: [], branches: tooManyOptions.map(() => branch) }] },
-    { unions: [{ names: [], branches: [{ ...branch, forbids: tooManyFields }] }] },
-    { unions: [{ names: [], branches: [{ ...branch, pins: { x: tooManyOptions } }] }] },
+    { shape: manyFields.map((name) => ({ name, type: 'string' })) },
+    { unions: manyOptions.map(() => ({ names: [], branches: [] })) },
+    { unions: [{ names: manyFields, branches: [] }] },
+    { unions: [{ names: [], branches: manyOptions.map(() => branch) }] },
+    { unions: [{ names: [], branches: [{ ...branch, forbids: manyFields }] }] },
+    { unions: [{ names: [], branches: [{ ...branch, pins: { x: manyOptions } }] }] },
   ];
   for (const metadata of metadataCases) {
-    assert.throws(() => parseField({ ...base, ...metadata }, 'item'), /exceed/);
+    assert.doesNotThrow(() => parseField({ ...base, ...metadata }, 'item'));
   }
   // Text is bounded only by the string: a longer one cannot be built, and Stacki has no product size limit.
   assert.equal(LIMITS.attrCharsMax, PLATFORM_LIMITS.stringUnitsMax);

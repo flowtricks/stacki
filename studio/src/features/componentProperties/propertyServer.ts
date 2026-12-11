@@ -13,6 +13,7 @@ import { requestRole } from '../roles/serverAccess';
 import { assertRoleWrite } from '../roles/writeRules';
 import { record, sourcePath, string } from '../../shared/validation';
 import { PropertyBatches, commitProperties } from './propertyBatches';
+import { LIMITS } from '../../../vendor/stacki/shared/core/limits';
 import { described } from '../../../vendor/stacki/shared/properties/i18n/messageRef';
 import { ReferencedError } from '../../shared/referencedError';
 
@@ -46,7 +47,7 @@ export function propertyRoutes(root: string, rooms: Rooms) {
   };
 }
 function componentFile(input: unknown) {
-  const file = sourcePath(string(input, 500));
+  const file = sourcePath(string(input, LIMITS.ipcPathCharsMax));
   if (!file.startsWith('src/') || file.startsWith('src/pages/') || !file.endsWith('.astro')) {
     throw new ReferencedError('props.edit.badPath');
   }

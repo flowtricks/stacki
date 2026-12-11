@@ -13,7 +13,6 @@ import {
   withHosting,
 } from '#dist/shared/properties/publishConfig.js';
 import {
-  DESTINATION_LIMITS,
   destinationLabelProblem,
   nextDestinationLabel,
   parseDestinationsSource,
@@ -76,7 +75,6 @@ for (const [name, customHosting] of [
   ['a link as the host name', { deploy: 'link', hostName: LINK }],
   ['a link as the site address', { deploy: 'link', siteUrl: LINK }],
   ['a script on a deploy that runs none', { deploy: 'github', script: 'ship' }],
-  ['a long host name', { deploy: 'github', hostName: 'x'.repeat(61) }],
   ['a site address over http', { deploy: 'github', siteUrl: 'http://example.com' }],
 ] as const) {
   test(`custom hosting refuses ${name} without repeating it`, () => {
@@ -135,8 +133,10 @@ test('custom publishing requests and results are bounded and typed', () => {
   assert.deepEqual(parseCustomPublishResult(ready), ready);
   refusal(() => parseCustomPublishResult({ ...ready, scripts: ['rm -rf /'] }));
   refusal(() => parseCustomPublishResult({ ...ready, links: { production: { kind: 'none' } } }));
-  const many = Object.fromEntries(Array.from({ length: DESTINATION_LIMITS.destinationsMax + 1 }, (_, index) => [`d${index}`, { kind: 'none' }]));
-  refusal(() => parseCustomPublishResult({ ...ready, links: { ...links, destinations: many } }));
+  const many = Object.fromEntries(Array.from({ length: 200 }, (_, index) => [`d${index}`, { kind: 'none' }]));
+  const scripts = Array.from({ length: 500 }, (_, index) => `s${index}`);
+  const large = { ...ready, scripts, links: { ...links, destinations: many } };
+  assert.deepEqual(parseCustomPublishResult(large), large);
   refusal(() => parseCustomPublishResult({ ...ready, links: { ...links, destinations: { '../x': { kind: 'none' } } } }));
 });
 
@@ -149,10 +149,11 @@ test('only script names that settings can hold are offered, and never their comm
 const STAGING = { id: 'staging', label: 'Staging', target: { kind: 'vercel' }, buildScript: 'build', beforePublish: [], afterPublish: [] };
 const numbered = (count: number) => Array.from({ length: count }, (_, index) => ({ ...STAGING, id: `d${index}`, label: `Review ${index}` }));
 
-test('destinations parse in their order, up to the limit, and an absent file has none', () => {
+test('destinations parse in their order, however many and however many hooks, and an absent file has none', () => {
   assert.deepEqual(parsePublishDestinations({ version: 1, destinations: [STAGING] }).destinations, [STAGING]);
-  const ten = numbered(DESTINATION_LIMITS.destinationsMax);
-  assert.deepEqual(parsePublishDestinations({ version: 1, destinations: ten }).destinations, ten);
+  const many = numbered(200).map((entry) => ({ ...entry, label: `${entry.label} ${'x'.repeat(100)}`, afterPublish: Array.from({ length: 20 }, () => 'a') }));
+  assert.deepEqual(parsePublishDestinations({ version: 1, destinations: many }).destinations, many);
+  assert.deepEqual(parseDestinationsSource(JSON.stringify({ version: 1, destinations: many })).destinations, many);
   assert.deepEqual(parseDestinationsSource(undefined).destinations, []);
 });
 
@@ -210,7 +211,6 @@ for (const [name, document] of [
   ['a blank label', { version: 1, destinations: [{ ...STAGING, label: '   ' }] }],
   ['an invisible label', { version: 1, destinations: [{ ...STAGING, label: '\u200b\u200b' }] }],
   ['no label', { version: 1, destinations: [{ ...STAGING, id: 'other', label: undefined }] }],
-  ['a long label', { version: 1, destinations: [{ ...STAGING, label: 'x'.repeat(61) }] }],
   ['a link as a label', { version: 1, destinations: [{ ...STAGING, label: LINK }] }],
   ['a label that reverses text', { version: 1, destinations: [{ ...STAGING, label: 'ab\u202ecd' }] }],
   ['a label that reads as production', { version: 1, destinations: [{ ...STAGING, label: ' PRODUCTION ' }] }],
@@ -222,7 +222,6 @@ for (const [name, document] of [
   ['an id that is a path', { version: 1, destinations: [{ ...STAGING, id: '../../stacki-deployment' }] }],
   ['an id with capitals', { version: 1, destinations: [{ ...STAGING, id: 'Staging' }] }],
   ['a long id', { version: 1, destinations: [{ ...STAGING, id: 'a'.repeat(41) }] }],
-  ['one destination too many', { version: 1, destinations: numbered(DESTINATION_LIMITS.destinationsMax + 1) }],
   ['a link in a destination', { version: 1, destinations: [{ ...STAGING, link: LINK }] }],
   ['a link in a target', { version: 1, destinations: [{ ...STAGING, target: { kind: 'link', branch: 'staging', link: LINK } }] }],
   [
@@ -248,16 +247,11 @@ for (const [name, document] of [
   ['a Worker name that is an option', { version: 1, destinations: [{ ...STAGING, target: { kind: 'cloudflare-worker', project: '-x' } }] }],
   ['a long Netlify alias', { version: 1, destinations: [{ ...STAGING, target: { kind: 'netlify', alias: 'a'.repeat(38) } }] }],
   ['a command as a hook', { version: 1, destinations: [{ ...STAGING, beforePublish: ['a && b'] }] }],
-  ['nine hooks', { version: 1, destinations: [{ ...STAGING, afterPublish: Array.from({ length: 9 }, () => 'a') }] }],
 ] as const) {
   test(`publish destinations refuse ${name}`, () => {
     assert.ok(!refusal(() => parsePublishDestinations(document)).includes(SECRET));
   });
 }
-
-test('publish destinations are bounded in size', () => {
-  refusal(() => parseDestinationsSource(' '.repeat(DESTINATION_LIMITS.sourceCharsMax + 1)));
-});
 
 test('the first default label is Staging, later ones are distinct, and a form can say why a label is refused', () => {
   assert.equal(nextDestinationLabel('Staging', []), 'Staging');
@@ -298,11 +292,11 @@ const PROVIDERS = [
   { provider: 'none' },
 ] as const;
 
-test('ten suggested destinations in a row never publish to one another’s place, whatever production is', () => {
+test('forty suggested destinations in a row never publish to one another’s place, whatever production is', () => {
   for (const hosting of PROVIDERS) {
     const production = { ...DEFAULT_PUBLISH_CONFIG, hosting };
     const detected = { scripts: ['build', 'deploy:staging'], environments: [{ name: 'staging', worker: 'site-staging' }] };
-    const added = Array.from({ length: DESTINATION_LIMITS.destinationsMax }).reduce<ReturnType<typeof suggestDestination>[]>((done) => {
+    const added = Array.from({ length: 40 }).reduce<ReturnType<typeof suggestDestination>[]>((done) => {
       const label = nextDestinationLabel(
         'Staging',
         done.map((entry) => entry.label),
@@ -351,8 +345,8 @@ test('publish states and availability carry each destination and refuse what is 
   refusal(() => parsePublishAvailability({ ...base, destinations: [status, status] }));
   refusal(() => parsePublishAvailability({ ...base, destinations: [{ id: 'd-1', state: 'unconfigured' }] }));
   refusal(() => parsePublishAvailability({ ...base, destinations: [{ ...status, url: 'javascript:alert(1)' }] }));
-  const many = Array.from({ length: DESTINATION_LIMITS.destinationsMax + 1 }, (_, index) => ({ id: `d${index}`, state: 'pending' }));
-  refusal(() => parsePublishAvailability({ ...base, destinations: many }));
+  const many = Array.from({ length: 200 }, (_, index) => ({ id: `d${index}`, state: 'pending' }));
+  assert.equal(parsePublishAvailability({ ...base, destinations: many }).destinations?.length, 200);
 });
 
 test('the remembered availability keeps each destination apart, and a removed one leaves', () => {

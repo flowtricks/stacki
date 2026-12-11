@@ -8,8 +8,6 @@ import { assert } from '../../../shared/core/assert';
 /** What an import names, as far as following it goes. */
 export type SpecifierKind = 'project' | 'package' | 'outside';
 
-// Path segments one specifier is split into before it is refused as absurd.
-const SEGMENTS_MAX = 64;
 const DATA_FILE = /\.(?:json|jsonc|ya?ml|toml|csv|tsv)$/i;
 
 /** Whether `spec`, imported by the project file `fromFile`, stays in the project, names a package, or escapes. */
@@ -37,11 +35,7 @@ export function isProjectFile(file: string): boolean {
   if (file.length === 0 || file.startsWith('/') || file.includes('\\') || file.includes('\0') || /^[A-Za-z]:/.test(file)) {
     return false;
   }
-  const segments = file.split('/');
-  if (segments.length > SEGMENTS_MAX) {
-    return false;
-  }
-  return segments.every((segment) => segment !== '' && segment !== '.' && segment !== '..');
+  return file.split('/').every((segment) => segment !== '' && segment !== '.' && segment !== '..');
 }
 
 /** Whether a file is data rather than code: what a CMS table or the data editor opens. */
@@ -57,11 +51,7 @@ function directoryOf(file: string): string {
 // `base` joined with a relative specifier, or undefined when it climbs above the project root.
 function joinedPath(base: string, spec: string): string | undefined {
   const out = base === '' ? [] : base.split('/');
-  const parts = spec.split('/');
-  if (parts.length > SEGMENTS_MAX) {
-    return undefined;
-  }
-  for (const part of parts) {
+  for (const part of spec.split('/')) {
     if (part === '' || part === '.') {
       continue;
     }

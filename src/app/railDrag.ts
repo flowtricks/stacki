@@ -14,7 +14,6 @@
 // time a move finds it, then held, like the rail.
 import { flushSync } from 'react-dom';
 import { useCallback, useEffect, useRef, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
-import { assert } from '../../shared/core/assert';
 import { exceedsThreshold, slotAt, type RailMeasure, type RailPoint, type RailRow, type RailSettingsZone, type RailSlot } from './railDragModel';
 import { RAIL_GROUPS, type RailGroup } from './railOrder';
 
@@ -80,14 +79,12 @@ export interface RailDrag {
 // few more for tests.
 let sharedView: RailDragView | undefined;
 const viewListeners = new Set<() => void>();
-const VIEW_LISTENERS_MAX = 16;
 
 function readView(): RailDragView | undefined {
   return sharedView;
 }
 
 function subscribeView(listener: () => void): () => void {
-  assert(viewListeners.size < VIEW_LISTENERS_MAX, 'Rail drag listeners are bounded');
   viewListeners.add(listener);
   return () => {
     viewListeners.delete(listener);

@@ -19,7 +19,7 @@ export const messages = {
   'cmsSources.column.save': '保存',
   'cmsSources.column.type': '種類',
   'cmsSources.csv.blankLinesOverLimit': 'このファイルには1,000を超える空の行があります。',
-  'cmsSources.csv.bytesOverLimit': 'このファイルは8 MBを超えています。',
+  'cmsSources.csv.bytesOverLimit': 'このファイルは511 MBを超えています。',
   'cmsSources.csv.cellOverLimit': '{line}行目、{column}列目のセルが10,000文字を超えています。',
   'cmsSources.csv.cellsCount': '新しい行には、列ごとに1つずつ値が必要です。',
   'cmsSources.csv.columnNameEmpty': '列に名前を付けてください。',

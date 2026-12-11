@@ -4,10 +4,10 @@
 // `options.experimental.variableAxis`. Each is read from astro.config as plain data, as code (an expression or a
 // value Stacki cannot read, shown as "Set in code" and never rewritten), or not written (Astro's default
 // applies). A change sets or removes exactly one key of one entry. Every value is checked here, on both sides of
-// the IPC boundary, against the same rules and bounds, so what the screen sends is what Astro accepts.
+// the IPC boundary, against the same rules, so what the screen sends is what Astro accepts. How many values a key
+// lists is the person's choice: there is no most (AGENTS.md rule 11).
 import { assert } from '../../core/assert';
 import { record, text } from '../../core/boundary';
-import { FONT_LIMITS } from './fontLimits';
 import { GENERIC_FAMILIES, isFamilyName } from './fontNames';
 
 /** `font-display` values Astro's DisplaySchema accepts. */
@@ -48,20 +48,10 @@ export const STRETCH_KEYWORDS = [
 ] as const;
 
 export const ADVANCED_LIMITS = {
-  /** Unicode ranges one family lists. */
-  unicodeRangesMax: 64,
-  /** Feature or variation settings one family lists. */
-  settingsMax: 32,
-  /** Characters of one settings string as Astro reads it. */
-  settingsCharsMax: 600,
-  /** Ranges one family asks of the Google provider's variable axes. */
-  axisRangesMax: 32,
   /** The largest magnitude an axis value may have; real axes stay within ±1000. */
   axisValueMax: 100_000,
   /** The highest Unicode code point. */
   codePointMax: 0x10_ffff,
-  /** Characters of one entry's code shown or edited in the code view. */
-  entryCodeCharsMax: 20_000,
 } as const satisfies Record<string, number>;
 
 /** What astro.config says for one key: plain data, code Stacki will not rewrite, or nothing (Astro's default). */
@@ -144,10 +134,7 @@ export function isFallbackName(value: string): boolean {
 }
 
 /** Fallbacks: names Astro passes to CSS, each once. An empty list is Astro's "no fallbacks". */
-export function fallbacksProblem(values: readonly string[]): 'too-many' | 'invalid' | 'duplicate' | undefined {
-  if (values.length > FONT_LIMITS.valuesMax) {
-    return 'too-many';
-  }
+export function fallbacksProblem(values: readonly string[]): 'invalid' | 'duplicate' | undefined {
   if (!values.every(isFallbackName)) {
     return 'invalid';
   }
@@ -196,15 +183,11 @@ export function axisRangeProblem(range: AxisRange): 'tag' | 'value' | 'order' | 
 /** `"liga" 1, "ss01" 0`, as tag/value rows; undefined when the text is not that plain form. */
 export function parseTagSettings(value: string): readonly TagSetting[] | undefined {
   const trimmed = value.trim();
-  if (trimmed.length === 0 || trimmed === 'normal' || trimmed.length > ADVANCED_LIMITS.settingsCharsMax) {
-    return trimmed === 'normal' || trimmed.length === 0 ? [] : undefined;
-  }
-  const parts = trimmed.split(',');
-  if (parts.length > ADVANCED_LIMITS.settingsMax) {
-    return undefined;
+  if (trimmed.length === 0 || trimmed === 'normal') {
+    return [];
   }
   const settings: TagSetting[] = [];
-  for (const part of parts) {
+  for (const part of trimmed.split(',')) {
     const match = /^\s*(["'])([A-Za-z0-9 ]{4})\1(?:\s+(-?\d+(?:\.\d+)?|on|off))?\s*$/.exec(part);
     if (match === null) {
       return undefined;
@@ -221,10 +204,11 @@ export function parseTagSettings(value: string): readonly TagSetting[] | undefin
 
 /** Tag/value rows as the CSS text Astro writes into `@font-face`. */
 export function tagSettingsText(settings: readonly TagSetting[]): string {
-  assert(settings.length <= ADVANCED_LIMITS.settingsMax, 'Settings are bounded');
-  const written = settings.map((setting) => `"${setting.tag}" ${String(setting.value)}`).join(', ');
-  assert(written.length <= ADVANCED_LIMITS.settingsCharsMax, 'Settings text is bounded');
-  return written;
+  assert(
+    settings.every((setting) => isAxisValue(setting.value)),
+    'A written setting has a value the reader accepts',
+  );
+  return settings.map((setting) => `"${setting.tag}" ${String(setting.value)}`).join(', ');
 }
 
 export function isStretch(value: string): boolean {
@@ -244,9 +228,9 @@ export function isStretch(value: string): boolean {
 // Parsers: the reply's view and the request's edit
 // ---------------------------------------------------------------------------
 
-function uniqueList<T>(input: unknown, bounds: { readonly minimum: number; readonly max: number }, parse: (item: unknown) => T): readonly T[] {
-  if (!Array.isArray(input) || input.length > bounds.max || input.length < bounds.minimum) {
-    throw new Error('Expected a bounded list');
+function uniqueList<T>(input: unknown, minimum: number, parse: (item: unknown) => T): readonly T[] {
+  if (!Array.isArray(input) || input.length < minimum) {
+    throw new Error('Expected a list');
   }
   const values = input.map(parse);
   if (new Set(values.map((value) => JSON.stringify(value))).size !== values.length) {
@@ -333,16 +317,16 @@ function axisRange(input: unknown): AxisRange {
 }
 
 function axisRanges(input: unknown): readonly AxisRange[] {
-  return uniqueList(input, { minimum: 1, max: ADVANCED_LIMITS.axisRangesMax }, axisRange);
+  return uniqueList(input, 1, axisRange);
 }
 
 const VALUE_PARSERS = {
-  fallbacks: (input: unknown) => uniqueList(input, { minimum: 0, max: FONT_LIMITS.valuesMax }, fallbackName),
+  fallbacks: (input: unknown) => uniqueList(input, 0, fallbackName),
   optimizedFallbacks: boolValue,
   display: displayValue,
-  subsets: (input: unknown) => uniqueList(input, { minimum: 1, max: FONT_LIMITS.valuesMax }, subsetName),
-  formats: (input: unknown) => uniqueList(input, { minimum: 1, max: FONT_FILE_FORMATS.length }, formatValue),
-  unicodeRange: (input: unknown) => uniqueList(input, { minimum: 1, max: ADVANCED_LIMITS.unicodeRangesMax }, unicodeRangeValue),
+  subsets: (input: unknown) => uniqueList(input, 1, subsetName),
+  formats: (input: unknown) => uniqueList(input, 1, formatValue),
+  unicodeRange: (input: unknown) => uniqueList(input, 1, unicodeRangeValue),
   featureSettings: settingsValue,
   variationSettings: settingsValue,
   stretch: stretchValue,
@@ -413,11 +397,11 @@ export function parseAdvancedEdit(input: unknown): AdvancedEdit {
   }
 }
 
-/** An entry's code as the person edited it in the code view: bounded text, parsed by the host. */
+/** An entry's code as the person edited it in the code view: text of any length, parsed by the host. */
 export function entryCodeText(input: unknown): string {
   const value = text(input);
-  if (value.trim().length === 0 || value.length > ADVANCED_LIMITS.entryCodeCharsMax) {
-    throw new Error('Entry code is bounded, non-empty text');
+  if (value.trim().length === 0) {
+    throw new Error('Entry code is non-empty text');
   }
   return value;
 }

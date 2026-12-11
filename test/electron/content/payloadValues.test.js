@@ -187,16 +187,32 @@ test('scalars, selects, points and JSON round-trip, and a value of the wrong typ
   assert.deepEqual(values.toRemoteValue(select, ['x', 3, 'y'], context()), ['x', 'y']);
 });
 
-test('a value past the panel’s bounds is cut and flagged; one inside them is untouched', () => {
-  assert.deepEqual(values.boundValue('short'), { value: 'short', cut: false });
-  const long = values.boundValue('x'.repeat(200_000));
-  assert.equal(long.cut, true);
-  assert.ok(long.value.length < cms.REMOTE_SCHEMA_LIMITS.valueCharsMax);
-  const wide = values.boundValue(Array.from({ length: 30_000 }, (_, index) => ({ n: index })));
-  assert.equal(wide.cut, false, 'a value is never cut for its size or depth');
-  assert.equal(cms.parseRemoteValue(wide.value).length, 30_000);
-  assert.doesNotThrow(() => cms.parseRemoteValue(long.value));
-  assert.equal(values.boundValue(undefined).cut, false);
+test('a value of any length or width is read whole', () => {
+  const long = cms.parseRemoteValue('x'.repeat(500_000));
+  assert.equal(long.length, 500_000);
+  const wide = Array.from({ length: 30_000 }, (_, index) => ({ n: index }));
+  assert.equal(cms.parseRemoteValue(wide).length, 30_000);
+});
+
+test('a schema of any size is read: every collection field, option, block and level', () => {
+  const named = (name, kind) => ({ name, type: { kind: 'NAMED', name: kind } });
+  const scalar = (name) => ({ name, type: { kind: 'SCALAR', name: 'String' } });
+  const object = (name, target) => ({ name, type: { kind: 'OBJECT', name: target } });
+  const depth = 40;
+  const types = [
+    { name: 'Query', kind: 'OBJECT', fields: [named('Posts', 'Posts')] },
+    { name: 'Posts', kind: 'OBJECT', fields: [object('docs', 'Post')] },
+    { name: 'Post', kind: 'OBJECT', fields: [...Array.from({ length: 450 }, (_, index) => scalar(`f${index}`)), object('inner', 'Level0')] },
+    ...Array.from({ length: depth }, (_, level) => ({
+      name: `Level${level}`,
+      kind: 'OBJECT',
+      fields: level + 1 < depth ? [object('inner', `Level${level + 1}`)] : [scalar('bottom')],
+    })),
+  ];
+  const reply = { data: { __schema: { queryType: { fields: [{ name: 'Posts', type: { kind: 'OBJECT', name: 'Posts' } }] }, types } } };
+  const graph = schema.parseIntrospection(reply, ['posts']);
+  assert.ok(graph);
+  assert.equal(graph.types.get('Post').fields.length, 451);
 });
 
 test('the schema read from the recorded GraphQL answer has exact types, options, relations and uploads', () => {

@@ -23,18 +23,11 @@
 //
 // The scan is one forward pass with an explicit element stack: no recursion of
 // its own, no backtracking regular expression, every loop bounded by the
-// source's length (STYLE_SCAN_LIMITS).
+// source's length. A file of any size and nesting is scanned.
 import { assert } from '../../shared/core/assert';
 import { escapeRegExp } from '../../shared/core/regExpText';
 import { readFence } from '../parse/astroFence';
 import { findMatchingBrace, skipStringOrComment } from '../parse/astroLexical';
-
-export const STYLE_SCAN_LIMITS = {
-  /** Characters in one file; a longer file is not scanned (uncertain). */
-  sourceCharsMax: 32 * 1024 * 1024,
-  /** Elements open at once; a deeper template is not scanned (uncertain). */
-  elementDepthMax: 1024,
-} as const satisfies Record<string, number>;
 
 export interface StyleElementSpan {
   /** Offset of the element's `<`. */
@@ -62,9 +55,6 @@ export type StyleBlockScan =
 
 /** The `<style>` blocks Astro extracts from `source`, or uncertain when the text could be read more than one way. */
 export function scanStyleBlocks(source: string): StyleBlockScan {
-  if (source.length > STYLE_SCAN_LIMITS.sourceCharsMax) {
-    return uncertain('the file is longer than the scan reads');
-  }
   const fence = readFence(source);
   if (fence.kind === 'unreadable') {
     return uncertain(fence.what);
@@ -174,7 +164,8 @@ function scanMarkupAt(source: string, at: number, open: OpenElement[], elements:
     return closeElement(source, at, open);
   }
   if (source.startsWith('<>', at)) {
-    return pushElement(open, '') ?? at + 2;
+    pushElement(open, '');
+    return at + 2;
   }
   TAG_NAME.lastIndex = at + 1;
   if (!TAG_NAME.test(source)) {
@@ -237,18 +228,14 @@ function enterElement(
     }
     return close.end;
   }
-  return pushElement(open, tag.name) ?? tag.end;
+  pushElement(open, tag.name);
+  return tag.end;
 }
 
-// Opens an element; the reason when it cannot be opened.
-function pushElement(open: OpenElement[], name: string): string | undefined {
-  if (open.length >= STYLE_SCAN_LIMITS.elementDepthMax) {
-    return 'elements nested deeper than the scan reads';
-  }
+// Opens an element.
+function pushElement(open: OpenElement[], name: string): void {
   const parent = open.at(-1)?.markupStyles ?? false;
   open.push({ name, markupStyles: parent || MARKUP_STYLE_PARENTS.has(name) });
-  assert(open.length <= STYLE_SCAN_LIMITS.elementDepthMax, 'pushElement: the stack stays inside its bound');
-  return undefined;
 }
 
 // A closing tag: it must close the innermost open element, as the compiler requires.

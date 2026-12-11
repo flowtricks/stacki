@@ -61,20 +61,17 @@ const independent = rules.cascade({
 });
 assert.deepEqual(independent.patch, { title: text('Hello') });
 assert.deepEqual(independent.stash, { pressed: { type: 'bare' } });
-assert.throws(() => createPropRules(Array(513).fill(schema[0]), {}), /schema limit exceeded/);
+const wide = Array.from({ length: 3_000 }, (_, index) => ({ ...schema[0], name: `field${index}` }));
+assert.doesNotThrow(() => createPropRules(wide, {}), 'a component with thousands of props');
 // No size limit on a tag's props (owner requirement): a tag with thousands of attributes is accepted, not refused.
 const crowded = Object.fromEntries(Array.from({ length: 5_000 }, (_, index) => [`prop${index}`, text('x')]));
 assert.doesNotThrow(() => createPropRules([], crowded));
-assert.throws(() => createPropRules([{ ...schema[0], unions: Array(257).fill(union) }], {}), /union limit exceeded/);
-assert.throws(() => createPropRules([{ ...schema[0], unions: [{ ...union, branches: Array(257).fill(union.branches[0]) }] }], {}), /branch limit exceeded/);
-assert.doesNotThrow(() => rules.cascade({ fieldName: 'x'.repeat(100_000), value: undefined, stash: {} }), 'a long field name is handled, not refused');
-assert.throws(
-  () =>
-    rules.cascade({
-      fieldName: 'variant',
-      value: undefined,
-      stash: Object.fromEntries(Array.from({ length: 513 }, (_, index) => [index, text('x')])),
-    }),
-  /stash limit exceeded/,
+assert.doesNotThrow(() => createPropRules([{ ...schema[0], unions: Array(900).fill(union) }], {}), 'any number of unions');
+assert.doesNotThrow(
+  () => createPropRules([{ ...schema[0], unions: [{ ...union, branches: Array(900).fill(union.branches[0]) }] }], {}),
+  'any number of branches',
 );
+assert.doesNotThrow(() => rules.cascade({ fieldName: 'x'.repeat(100_000), value: undefined, stash: {} }), 'a long field name is handled, not refused');
+const stash = Object.fromEntries(Array.from({ length: 3_000 }, (_, index) => [index, text('x')]));
+assert.doesNotThrow(() => rules.cascade({ fieldName: 'variant', value: undefined, stash }), 'a stash of any size');
 console.log('prop-rules: variant transitions, immutable snapshots, invalid markup and limits passed');

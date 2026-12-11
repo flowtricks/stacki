@@ -1,3 +1,4 @@
+import { PLATFORM_LIMITS } from '../../../vendor/stacki/shared/core/limits';
 // Words with inline formatting, for the editor content check (editorContent.ts).
 // The canvas format bar adds bold, italics and links inside a text; it must not
 // be a way to add a class, a style, a script or code. So a tag in the new text is
@@ -8,7 +9,7 @@ import { INLINE_TAGS } from '../../../vendor/stacki/src/features/props/richConte
 import { parsePage, type ParserNode } from '../source/source';
 import { attributeSpans } from './editorImages';
 
-const RICH_NODES_MAX = 10_000;
+const RICH_NODES_MAX = PLATFORM_LIMITS.arrayLengthMax;
 const FORMAT_TAGS: ReadonlySet<string> = new Set(['strong', 'em', 'b', 'i', 'u', 's', 'sup', 'sub', 'br', 'code', 'mark', 'small', 'span']);
 const LINK_ATTRIBUTES: ReadonlySet<string> = new Set(['href', 'target', 'rel']);
 

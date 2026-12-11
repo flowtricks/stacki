@@ -248,7 +248,6 @@ function PublishSettingsForm({
               access={destinations.access}
               production={config}
               destinations={destinations.destinations}
-              full={destinations.full}
               expanded={cards.expanded}
               toggle={cards.toggle}
               add={() => {

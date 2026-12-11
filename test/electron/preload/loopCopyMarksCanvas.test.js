@@ -161,7 +161,7 @@ function overlays() {
     JSON.stringify(canvasTextFocus(['0.0.0'], 2)),
   );
   check('no copy named stays no copy', !('occurrence' in parseCanvasTextFocus(canvasTextFocus(['0.0.0']))));
-  for (const bad of [-1, 1.5, '1', true, 1e9]) {
+  for (const bad of [-1, 1.5, '1', true]) {
     let refused = false;
     try {
       parseCanvasTextFocus({ type: 'avb:text-focus', paths: ['0'], occurrence: bad });

@@ -36,7 +36,7 @@ esbuild.buildSync({
       "export { CHIP_STYLES, CHIP_STYLE_COLORS, CHIP_STYLE_ICONS, chipStyleOf } from './src/features/ai/mentions/mentionChips';",
       "export { PaintBrushIcon, VariableIcon } from './src/ui/Icons';",
       "export * from './src/features/ai/mentions/componentMentions';",
-      "export { chipLook, PICKER_ROWS_MAX } from './src/features/ai/mentions/mentionChips';",
+      "export { chipLook } from './src/features/ai/mentions/mentionChips';",
       "export { aiState, loadAiProject, openChat, queuePrompt, resetAiStore, sendPrompt, setDraft, steerPrompt } from './src/features/ai/aiStore';",
       "export { plainTextOf } from './shared/properties/ai/mentions';",
       "export { ENGLISH_TRANSLATE } from './shared/properties/i18n/englishTranslator';",
@@ -194,22 +194,19 @@ test('props carry their values (a choice’s options, a switch’s true and fals
   assert.deepEqual(hero.slots, ['default', 'header']);
 });
 
-test('a huge scan is cut at its bound, and huge prop lists at theirs', () => {
-  const many = Array.from({ length: model.MENTION_COMPONENTS_MAX + 50 }, (_, index) => scanned(`src/components/C${index}.astro`));
+test('a huge scan and huge prop lists are listed whole, and searched fast', () => {
+  const many = Array.from({ length: 6_000 }, (_, index) => scanned(`src/components/C${index}.astro`));
   const components = model.mentionComponentsOf(many, PROJECT);
-  assert.equal(components.length, model.MENTION_COMPONENTS_MAX);
+  assert.equal(components.length, 6_000);
   const wide = scanned('src/components/Wide.astro', {
-    schema: Array.from({ length: model.MENTION_MEMBERS_MAX + 10 }, (_, index) =>
-      field(`p${index}`, 'select', { options: Array.from({ length: model.MENTION_VALUES_MAX + 5 }, (__, value) => `v${value}`) }),
-    ),
+    schema: Array.from({ length: 700 }, (_, index) => field(`p${index}`, 'select', { options: Array.from({ length: 200 }, (__, value) => `v${value}`) })),
   });
-  const [bounded] = model.mentionComponentsOf([wide], PROJECT);
-  assert.equal(bounded.props.length, model.MENTION_MEMBERS_MAX);
-  assert.equal(bounded.props[0].values.length, model.MENTION_VALUES_MAX);
-  const rows = model.memberRows(bounded, '', translate);
-  assert.equal(rows.length, model.PICKER_ROWS_MAX, 'the picker still shows at most twelve rows');
+  const [whole] = model.mentionComponentsOf([wide], PROJECT);
+  assert.equal(whole.props.length, 700);
+  assert.equal(whole.props[0].values.length, 200);
+  assert.ok(model.memberRows(whole, '', translate).length > 700, 'every prop and its values can be picked');
   const started = performance.now();
-  assert.equal(model.componentRows(components, 'C49', translate, model.COMPONENT_ROWS_MAX).length, model.COMPONENT_ROWS_MAX);
+  assert.equal(model.componentRows(components, 'C49', translate, 4).length, 4);
   const elapsedMs = performance.now() - started;
   // Half a second on the reference machine, scaled by how much slower this runner measured in the same run.
   const elapsedMsMax = 500 * measureSpeedFactor();
@@ -225,7 +222,7 @@ test('components match by name first, then by path, within their four rows', () 
     [heroScan, scanned('src/ui/HeroCard.astro'), scanned('src/ui/Card.astro'), scanned('src/hero/Banner.astro')],
     PROJECT,
   );
-  const rows = model.componentRows(components, 'hero', translate, model.COMPONENT_ROWS_MAX);
+  const rows = model.componentRows(components, 'hero', translate, 4);
   assert.deepEqual(
     rows.map((row) => row.label),
     ['Hero', 'HeroCard', 'Banner'],
@@ -835,17 +832,16 @@ test('the project groups: one item in one group, files that are something else l
   assert.equal(answer.counts.layouts, 0);
 });
 
-test('a tab shows only its kind, its counts stay, and every group is capped while searching', () => {
-  const many = { ...projectIndex, classes: Array.from({ length: 30 }, (_, index) => ({ name: `card-${index}`, path: 'a.css', rules: 1 })) };
+test('a tab shows every match of its kind, its counts stay, and the All tab shows each group’s best', () => {
+  const many = { ...projectIndex, classes: Array.from({ length: 6_000 }, (_, index) => ({ name: `card-${index}`, path: 'a.css', rules: 1 })) };
   const all = model.mentionRows([], { components: [], index: many, scope: undefined, query: 'card', tab: 'all', translate });
   assert.equal(all.rows.filter((row) => row.group === 'Classes').length, model.GROUP_ROWS_MAX);
   const classes = model.mentionRows([], { components: [], index: many, scope: undefined, query: 'card', tab: 'classes', translate });
-  assert.equal(classes.rows.length, 30, 'its own tab lists the kind up to the picker bound');
+  assert.equal(classes.rows.length, 6_000, 'its own tab lists the whole kind');
   assert.ok(classes.rows.every((row) => row.group === 'Classes'));
-  assert.equal(classes.counts.classes, 30);
+  assert.equal(classes.counts.classes, 6_000);
   const none = model.mentionRows([], { components: [], index: many, scope: undefined, query: 'card', tab: 'pages', translate });
   assert.deepEqual(none.rows, [], 'a tab with no match is empty, not hidden');
-  assert.ok(all.rows.length <= model.MENTION_ROWS_MAX);
 });
 
 test('the index from the panels’ data: variables once per file, classes once by name, assets by kind, bounded', () => {

@@ -23,7 +23,7 @@ import { configPathOf } from '../../contentConfig';
 import { installedAstroVersion } from '../astroInstalled';
 import type { ContentCollection } from '../../contentEntries';
 import { planRevision } from '../csvSourcePlan';
-import { readProjectFile, realChanges, type FileChange } from '../sourceSteps';
+import { isEarlierLoader, readProjectFile, realChanges, type FileChange } from '../sourceSteps';
 import { addRestCollection, newRestConfigText, removeRestCollection, replaceRestCollection } from './restConfigPatch';
 import { envExampleChange, envNames } from './restEnvFiles';
 import { restConfigOf } from './restRecognition';
@@ -184,7 +184,7 @@ function planRemove(context: RestPlanContext, request: Extract<RestPlanRequest, 
   const changes: FileChange[] = [{ file: context.configPath, before, after: removed.value.text }];
   const loader = readProjectFile(context.projectPath, REST_LOADER);
   // Only a loader nothing uses, still exactly as Stacki wrote it, goes; an edited one is the person's.
-  if (removed.value.loaderUnused && loader === REST_LOADER_SOURCE) {
+  if (removed.value.loaderUnused && loader !== undefined && (loader === REST_LOADER_SOURCE || isEarlierLoader(loader))) {
     changes.push({ file: REST_LOADER, before: loader, after: undefined });
   }
   if (request.snapshot === 'delete' && config.snapshot !== undefined) {
@@ -228,7 +228,7 @@ function loaderChange(projectPath: string): Result<FileChange, RestRefused> {
   if (!hasSourceMarker(current, 'rest-api')) {
     return refused('loader-foreign', REST_LOADER);
   }
-  return ok({ file: REST_LOADER, before: current, after: current });
+  return ok({ file: REST_LOADER, before: current, after: isEarlierLoader(current) ? REST_LOADER_SOURCE : current });
 }
 
 function refused(reason: PlanRefusal, subject: string | undefined): Result<never, RestRefused> {

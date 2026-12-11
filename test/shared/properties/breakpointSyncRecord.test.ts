@@ -7,7 +7,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   EMPTY_SYNC_RECORD,
-  SYNC_RECORD_LIMITS,
   entryOf,
   canonicalRefs,
   isProjectPath,
@@ -81,7 +80,6 @@ test('shapes that are not this file are refused', () => {
     'breakpoint-sync-shape',
   );
   assert.equal(failureCode(parseBreakpointSyncSource('{ "version": 1, ')), 'breakpoint-sync-unreadable');
-  assert.equal(failureCode(parseBreakpointSyncSource('x'.repeat(SYNC_RECORD_LIMITS.fileBytesMax + 1))), 'breakpoint-sync-limit');
 });
 
 test('paths, locators and times are checked', () => {
@@ -89,23 +87,24 @@ test('paths, locators and times are checked', () => {
   for (const file of ['', '/abs.css', '../up.css', 'a/../b.css', 'a\\b.css', 'a//b.css', './a.css', 5, undefined]) {
     assert.equal(failureCode(withPlace(file, '00000001:0')), 'breakpoint-sync-file', String(file));
   }
-  for (const locator of ['', 'zz:0', '00000001', '00000001:x', '2d535645:0000000', 5, undefined]) {
+  for (const locator of ['', 'zz:0', '00000001', '00000001:x', 5, undefined]) {
     assert.equal(failureCode(withPlace('a.css', locator)), 'breakpoint-sync-locator', String(locator));
   }
   for (const appliedAt of ['yesterday', '2026-11-15', '2026-13-45T00:00:00Z', 5]) {
     assert.equal(failureCode(parseBreakpointSyncRecord({ version: 1, phone: { appliedAt } })), 'breakpoint-sync-timestamp', String(appliedAt));
   }
   assert.equal(isProjectPath('src/pages/index.astro'), true);
-  assert.equal(isProjectPath('a'.repeat(SYNC_RECORD_LIMITS.fileCharsMax + 1)), false);
+  assert.equal(isProjectPath('a/'.repeat(600) + 'b.css'), true, 'a deep path of the project is a path');
 });
 
-test('a list past the bound is refused, and serializing past it is a programmer error', () => {
-  const many = Array.from({ length: SYNC_RECORD_LIMITS.refsMax + 1 }, (_, index) => ({ file: `f${index}.css`, locator: '00000001:0' }));
-  assert.equal(failureCode(parseBreakpointSyncRecord({ version: 1, laptop: { excluded: many } })), 'breakpoint-sync-limit');
-  const over = { laptop: { excluded: many, linked: [], appliedAt: undefined } };
-  assert.throws(() => serializeBreakpointSyncRecord(over), /Assertion failed: serializeBreakpointSyncRecord/);
+test('a record of any size is read, kept and written back whole', () => {
+  const many = Array.from({ length: 12_000 }, (_, index) => ({ file: `src/styles/${'f'.repeat(40)}${index}.css`, locator: `00000001:${index + 2_000_000}` }));
   const kept = withEntry(EMPTY_SYNC_RECORD, 'laptop', { excluded: many, linked: [], appliedAt: undefined });
-  assert.equal(entryOf(kept, 'laptop').excluded.length, SYNC_RECORD_LIMITS.refsMax, 'withEntry keeps the newest places within the bound');
+  assert.equal(entryOf(kept, 'laptop').excluded.length, many.length, 'no place is dropped');
+  const reread = parseBreakpointSyncSource(serializeBreakpointSyncRecord(kept));
+  assert.equal(reread.ok && entryOf(reread.value, 'laptop').excluded.length, many.length);
+  const ids = Object.fromEntries(Array.from({ length: 200 }, (_, index) => [`bp-${index + 1}`, { linked: [] }]));
+  assert.equal(parseBreakpointSyncRecord({ version: 1, ...ids }).ok, true, 'any number of breakpoints is remembered');
 });
 
 test('records compare by bytes, and canonical lists drop duplicates', () => {

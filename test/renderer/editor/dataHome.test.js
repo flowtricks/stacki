@@ -15,7 +15,7 @@
 
 const assert = require('node:assert/strict');
 const load = require('../../helpers/rendererModule');
-const { resolveDataHome, DATA_HOME_LIMITS } = load('src/editor/dataHome/resolveDataHome.ts');
+const { resolveDataHome } = load('src/editor/dataHome/resolveDataHome.ts');
 const { specifierKind, isProjectFile, isDataFile } = load('src/editor/dataHome/dataHomePaths.ts');
 
 const PAGE = 'src/pages/index.astro';
@@ -237,7 +237,7 @@ const cases = [
     expect: { kind: 'code-only', file: 'src/one.ts', reason: 'cycle' },
   },
   {
-    title: 'a chain longer than the hop limit stops there',
+    title: 'a chain of imports is followed to its end, however long',
     frontmatter: `import { a } from '@/a';\nconst services = await a();`,
     name: 'services',
     files: {
@@ -246,14 +246,16 @@ const cases = [
       'src/c.ts': `import { d } from './d';\nexport function c() { return d(); }`,
       'src/d.ts': `import { getCollection } from 'astro:content';\nexport function d() { return getCollection('services'); }`,
     },
-    expect: { kind: 'code-only', file: 'src/c.ts', reason: 'hops-limit' },
+    expect: { kind: 'content-collection', collection: 'services', file: 'src/d.ts', reason: 'get-collection' },
   },
   {
-    title: 'a module larger than the file limit is not parsed',
+    title: 'a module of any size is read',
     frontmatter: `import { getServices } from '@/huge';\nconst services = await getServices();`,
     name: 'services',
-    files: { 'src/huge.ts': `${'// filler\n'.repeat(Math.ceil(DATA_HOME_LIMITS.fileBytesMax / 10) + 1)}export function getServices() { return []; }` },
-    expect: { kind: 'code-only', file: PAGE, reason: 'too-large' },
+    files: {
+      'src/huge.ts': `import { getCollection } from 'astro:content';\n${'// filler\n'.repeat(200_000)}export function getServices() { return getCollection('services'); }`,
+    },
+    expect: { kind: 'content-collection', collection: 'services', file: 'src/huge.ts', reason: 'get-collection' },
   },
   {
     title: 'an import climbing out of the project is refused before any read',
@@ -286,7 +288,7 @@ async function main() {
     if (testCase.reads !== undefined) {
       assert.deepEqual(reads, testCase.reads, `${testCase.title}: reads`);
     }
-    assert.ok(reads.length <= DATA_HOME_LIMITS.filesReadMax + 1, `${testCase.title}: reads are bounded`);
+    assert.ok(reads.length <= Object.keys(testCase.files ?? {}).length + 1, `${testCase.title}: each file is read at most once, cycles aside`);
   }
 
   // Shadowing: a loop item named like a frontmatter constant is the loop's item, and the innermost loop wins.

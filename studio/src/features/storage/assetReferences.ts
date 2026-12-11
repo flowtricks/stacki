@@ -30,9 +30,6 @@ export async function referencedAssets(root: string, files: readonly string[]) {
       } else if (entry.isFile() && text.test(entry.name)) {
         textFiles.push(relative);
       }
-      if (textFiles.length > 10_000) {
-        throw new Error('Reference scan incomplete: too many files');
-      }
     }
   }
   let bytes = 0;

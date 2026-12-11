@@ -86,7 +86,6 @@ export const messages = {
   'workspace.files.error.tooMany': 'Für eine Kopie von {name} ist kein Name mehr frei',
   'workspace.files.find': 'Datei nach Namen suchen',
   'workspace.files.findClear': 'Leeren',
-  'workspace.files.findMore': 'Weitere Treffer nicht angezeigt',
   'workspace.files.findNone': 'Keine passenden Dateinamen',
   'workspace.files.menu.copy': 'Kopieren',
   'workspace.files.menu.copyPath': 'Pfad kopieren',
@@ -114,8 +113,6 @@ export const messages = {
   'workspace.files.git.modified': 'Seit dem letzten Commit geändert',
   'workspace.files.git.renamed': 'Seit dem letzten Commit umbenannt oder verschoben',
   'workspace.files.git.renamedFrom': 'Umbenannt oder verschoben von {from}',
-  'workspace.files.git.tooMany':
-    'Mehr als {limit} Dateien wurden geändert, daher zeigt „Dateien“ keine Git-Markierungen. Füge generierte Ordner zu .gitignore hinzu.',
   'workspace.files.git.untracked': 'Nicht verfolgt: eine neue Datei, die Git noch nicht verfolgt',
   'workspace.files.name': 'Name', // same
   'workspace.files.nameProblem.control': 'Ein Name darf keine Steuerzeichen enthalten',

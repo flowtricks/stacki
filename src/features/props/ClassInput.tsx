@@ -1,3 +1,5 @@
+import type { RefCallback } from 'react';
+import { useGrowingSlice } from '../../ui/growingSlice';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import Popup from '../../ui/Popup';
 import {
@@ -11,7 +13,7 @@ import {
   rankFuzzy,
   type ClassRow,
 } from '../../lib/fuzzyRank';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { useClassPopup } from './useClassPopup';
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 import { assert } from '../../../shared/core/assert';
@@ -91,7 +93,6 @@ function classTagBoxes(wrap: HTMLDivElement): readonly ChipBox[] {
 
 function useClassInput({ value, suggestions = [], onChange }: ClassInputProps) {
   assert((value?.length ?? 0) <= LIMITS.attrCharsMax, 'ClassInput: value limit exceeded');
-  assert(suggestions.length <= 100_000, 'ClassInput: suggestion limit exceeded');
   const tokens = String(value || '')
     .trim()
     .split(/\s+/)
@@ -505,20 +506,36 @@ function ClassTokens({ state }: { readonly state: ClassState }) {
 
   return items;
 }
+// Classes drawn at first in either menu, and added each time the menu nears its end.
+const CLASS_ROWS_BATCH = 200;
+
 function ClassSuggestions({ state }: { readonly state: ClassState }) {
   const translate = useTranslate();
   const { list, highlight, setHighlight, addToken, focused, wrapRef, draft, refusal } = state;
   const popupPosition = useClassPopup(wrapRef, list.rows.length + (refusal ? 1 : 0), { open: focused });
   const popupRef = useRef<HTMLDivElement>(null);
+  const slice = useGrowingSlice(draft, list.rows.length, CLASS_ROWS_BATCH);
+  const { rootRef, sentinelRef, reveal } = slice;
+  // The sentinel is a child of the popup, which is what scrolls.
+  const attachSentinel = useCallback<RefCallback<HTMLDivElement>>(
+    (element) => {
+      if (element?.parentElement) {
+        rootRef(element.parentElement);
+      }
+      sentinelRef(element);
+    },
+    [rootRef, sentinelRef],
+  );
+  useEffect(() => reveal(highlight + 1), [reveal, highlight]);
   useEffect(() => {
     popupRef.current?.children[highlight]?.scrollIntoView({ block: 'nearest' });
-  }, [highlight, list.rows.length, draft]);
+  }, [highlight, list.rows.length, draft, slice.shown]);
   if (!popupPosition) {
     return undefined;
   }
   return (
     <Popup mode="popover" portal={true} onClose={() => state.setFocused(false)} ref={popupRef} className="dd-popup class-suggest" style={popupPosition}>
-      {list.rows.map((row, i) => (
+      {list.rows.slice(0, slice.shown).map((row, i) => (
         <div
           key={`${row.kind}:${classRowText(row)}`}
           className={`dd-option ${i === highlight ? 'highlight' : ''}`}
@@ -533,6 +550,7 @@ function ClassSuggestions({ state }: { readonly state: ClassState }) {
           )}
         </div>
       ))}
+      {slice.more && <div ref={attachSentinel} aria-hidden="true" />}
       {/* Last, so a row's place among the children stays its index in the list. */}
       {refusal ? (
         <div className="dd-empty" role="status">
@@ -548,12 +566,25 @@ function ClassFamilyMenu({ state }: { readonly state: ClassState }) {
     open: !!family,
     matchWidth: false,
   });
+  const slice = useGrowingSlice(family === undefined ? '' : `${family.index}`, family?.options.length ?? 0, CLASS_ROWS_BATCH);
+  const { rootRef, sentinelRef, reveal } = slice;
+  const attachSentinel = useCallback<RefCallback<HTMLDivElement>>(
+    (element) => {
+      if (element?.parentElement) {
+        rootRef(element.parentElement);
+      }
+      sentinelRef(element);
+    },
+    [rootRef, sentinelRef],
+  );
+  // The class that is on, and the one the arrows are at, are always drawn.
+  useEffect(() => reveal(famHighlight + 1), [reveal, famHighlight, family?.index]);
   if (!family || !position) {
     return undefined;
   }
   return (
     <Popup mode="popover" portal={true} onClose={() => state.closeFamily({ revert: true })} ref={famRef} className="dd-popup class-family" style={position}>
-      {family.options.map((option, i) => (
+      {family.options.slice(0, slice.shown).map((option, i) => (
         <div
           key={option}
           className={`dd-option ${i === famHighlight ? 'highlight' : ''} ${option === famOriginal.current ? 'selected' : ''}`}
@@ -565,6 +596,7 @@ function ClassFamilyMenu({ state }: { readonly state: ClassState }) {
           <span className="dd-check">{option === famOriginal.current && <CheckIcon size={12} />}</span>
         </div>
       ))}
+      {slice.more && <div ref={attachSentinel} aria-hidden="true" />}
     </Popup>
   );
 }

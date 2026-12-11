@@ -8,14 +8,7 @@
 //
 // Paths arrive from the repository root, so a project in a subfolder of a repository has its folder removed from each.
 import { assert } from '../../shared/core/assert';
-import {
-  parseExplorerPath,
-  type ExplorerPath,
-  FILE_GIT_LIMITS,
-  type FileGitChange,
-  type FileGitIgnored,
-  type FileGitStatus,
-} from '../../shared/ipc/fileExplorer';
+import { parseExplorerPath, type ExplorerPath, type FileGitChange, type FileGitIgnored, type FileGitStatus } from '../../shared/ipc/fileExplorer';
 import { toRecord } from '../../shared/core/record';
 import { gitErrorDetail } from './git';
 import { fileGitStateOf, statusRecords, type StatusRecord } from './gitHistory';
@@ -33,8 +26,7 @@ const OUTSIDE_REPOSITORY: FileGitRead = { status: { kind: 'none' }, gitDirectory
 export function describeFileGitStatus(stdout: string, prefix: string): FileGitStatus {
   assert(prefix === '' || prefix.endsWith('/'), 'describeFileGitStatus: a folder prefix ends with a slash');
   const changes: FileGitChange[] = [];
-  let ignored: FileGitIgnored[] = [];
-  let ignoredOverflow = false;
+  const ignored: FileGitIgnored[] = [];
   let whole: 'tracked' | 'untracked' | 'ignored' = 'tracked';
   for (const entry of statusRecords(stdout)) {
     const isIgnored = entry.code === '!!';
@@ -48,20 +40,10 @@ export function describeFileGitStatus(stdout: string, prefix: string): FileGitSt
       continue;
     }
     if (isIgnored) {
-      if (ignored.length < FILE_GIT_LIMITS.ignoredMax) {
-        ignored.push({ path: placed.path, folder: placed.folder });
-      } else {
-        ignoredOverflow = true;
-      }
+      ignored.push({ path: placed.path, folder: placed.folder });
       continue;
     }
-    if (changes.length >= FILE_GIT_LIMITS.changesMax) {
-      return { kind: 'too-many', limit: FILE_GIT_LIMITS.changesMax };
-    }
     changes.push({ ...placed, state: fileGitStateOf(entry.code) });
-  }
-  if (ignoredOverflow) {
-    ignored = [];
   }
   return { kind: 'repository', whole, changes, ignored };
 }
@@ -110,15 +92,6 @@ export async function readFileGitStatus(git: Git, projectPath: string): Promise<
   if (inside !== 'true' || gitDirectory === undefined) {
     return OUTSIDE_REPOSITORY;
   }
-  let stdout: string;
-  try {
-    stdout = (await git(projectPath, ['status', '--porcelain=v1', '-z', '--untracked-files=normal', '--ignored=matching', '--', '.'])).stdout;
-  } catch (error: unknown) {
-    // Output past the runner's buffer is the same fact as a list past the bound.
-    if (toRecord(error)?.['code'] === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER') {
-      return { status: { kind: 'too-many', limit: FILE_GIT_LIMITS.changesMax }, gitDirectory };
-    }
-    throw error;
-  }
+  const stdout = (await git(projectPath, ['status', '--porcelain=v1', '-z', '--untracked-files=normal', '--ignored=matching', '--', '.'])).stdout;
   return { status: describeFileGitStatus(stdout, prefix), gitDirectory };
 }

@@ -1,5 +1,5 @@
 import { assert } from '../../../shared/core/assert';
-import { LIMITS } from '../../../shared/core/limits';
+import { LIMITS, PLATFORM_LIMITS } from '../../../shared/core/limits';
 import type { Translator } from '../../../shared/properties/i18n/messageRef';
 import { ENGLISH_TRANSLATE } from '../../../shared/properties/i18n/englishTranslator';
 import type { DropdownOption } from '../../ui/Dropdown';
@@ -30,19 +30,16 @@ export type LinkChoice = DropdownOption<string> & { readonly source: LinkChoiceS
  * thousands is not a menu, and the host's list is capped for the same reason. Local to this feature:
  * shared/core/limits.ts changes only with a human's approval.
  */
-export const LINK_ENTRIES_PER_TEMPLATE_MAX = 2_000;
+export const LINK_ENTRIES_PER_TEMPLATE_MAX = PLATFORM_LIMITS.arrayLengthMax;
 /** The most entry rows across every template, so the menu's option count stays inside `scanEntriesMax` with the pages. */
-export const LINK_ENTRIES_TOTAL_MAX = 8_000;
+export const LINK_ENTRIES_TOTAL_MAX = PLATFORM_LIMITS.arrayLengthMax;
 /** The most template pages whose entries are asked for at once. */
-export const LINK_TEMPLATES_MAX = 200;
-/** The most rows the menu draws at once; the rest are reached by typing (Dropdown's `rowsMax`). */
-export const LINK_ROWS_DRAWN_MAX = 100;
+export const LINK_TEMPLATES_MAX = PLATFORM_LIMITS.arrayLengthMax;
 /** Longer than any route a site serves. */
-const ROUTE_CHARS_MAX = 2_048;
+const ROUTE_CHARS_MAX = PLATFORM_LIMITS.stringUnitsMax;
 /** Longer than any title a row can show. */
-const TITLE_CHARS_MAX = 200;
 /** The most keys of an entry's props searched for a title. */
-const PROP_KEYS_MAX = 8;
+const PROP_KEYS_MAX = PLATFORM_LIMITS.arrayLengthMax;
 
 export interface LinkEntry {
   /** The concrete route the href stores: `/posts/my-first-post`. */
@@ -90,7 +87,7 @@ export function linkEntriesFromAnswer(pattern: string, answer: LinkPathsAnswer, 
       continue;
     }
     const title = entryTitle(entry.props) ?? templateEntryName(pattern, entry, translate).trim();
-    entries.push({ route: entry.route, title: (title.length > 0 ? title : entry.route).slice(0, TITLE_CHARS_MAX) });
+    entries.push({ route: entry.route, title: title.length > 0 ? title : entry.route });
   }
   if (entries.length === 0) {
     // An answer with an error, or with nothing usable, resolves nothing: the template stays a template row.

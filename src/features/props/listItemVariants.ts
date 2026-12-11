@@ -14,6 +14,7 @@
 // list with fewer than two kinds has none here, and keeps its one-click Add
 // item. Pure, so the rules are pinned by tests without a renderer.
 
+import { PLATFORM_LIMITS } from '../../../shared/core/limits';
 import { assert } from '../../../shared/core/assert';
 import type { PropItemVariant } from '../../../shared/properties/propSchema';
 import { PROP_ITEM_VARIANTS_MAX } from '../../../shared/properties/propSchema';
@@ -194,7 +195,7 @@ export function imageSourceOf(item: Item, variant: ItemVariant | undefined): Ite
 }
 
 // A list editor reads at most this many items to tell its kinds; ListField bounds the list itself.
-const ITEMS_READ_MAX = 100_000;
+const ITEMS_READ_MAX = PLATFORM_LIMITS.arrayLengthMax;
 
 function objectVariant(shape: readonly ItemShapeField[], tag: { readonly key: string; readonly value: string } | undefined, index: number): ItemVariant {
   assert(shape.length > 0, 'objectVariant: an object kind has a member');

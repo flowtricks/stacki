@@ -8,7 +8,7 @@
 import ts from 'typescript';
 import { assert } from '../../../shared/core/assert';
 import { isAdobeProjectId, isPackageName, type SettableProvider } from '../../../shared/properties/fonts/fontProviderRegistry';
-import { ADOBE_PROJECTS_MAX, type FontProvider, type OnlineChoice, type ProviderDetail } from '../../../shared/properties/fonts/fontsContract';
+import type { FontProvider, OnlineChoice, ProviderDetail } from '../../../shared/properties/fonts/fontsContract';
 import { literalOf, type Literal } from './configAst';
 import { quoted, type TextStyle } from './configEdit';
 
@@ -48,9 +48,9 @@ function isList(value: Literal | undefined): value is readonly Literal[] {
 function readAdobe(call: ProviderCall): ProviderDetail {
   const value = call.argument === undefined || call.unusual ? undefined : literalOf(call.argument)?.value;
   const id = isRecord(value) ? value['id'] : undefined;
-  const ids = typeof id === 'string' ? [id] : isList(id) ? id.slice(0, ADOBE_PROJECTS_MAX + 1) : [];
+  const ids = typeof id === 'string' ? [id] : isList(id) ? id : [];
   const projects = ids.flatMap((each) => (typeof each === 'string' && isAdobeProjectId(each) ? [each] : []));
-  if (projects.length === 0 || projects.length !== ids.length || projects.length > ADOBE_PROJECTS_MAX) {
+  if (projects.length === 0 || projects.length !== ids.length) {
     return { kind: 'code' };
   }
   return { kind: 'adobe', projects };

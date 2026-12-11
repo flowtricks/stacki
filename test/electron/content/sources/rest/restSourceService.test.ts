@@ -224,7 +224,7 @@ test('add, list, refresh, edit and remove: the key stays in .env', realOnly, asy
     response.end(JSON.stringify({ data: { items: [{ slug: 'plate', title: 'Plate' }] } }));
   };
   const refreshed = await rest.refresh('products');
-  assert.deepEqual(refreshed, { fetchedAtMs: now, rowCount: 1, skipped: 0, capped: 0 });
+  assert.deepEqual(refreshed, { fetchedAtMs: now, rowCount: 1, skipped: 0 });
   assert.match(fs.readFileSync(path.join(projectPath, 'src/data/products.snapshot.json'), 'utf8'), /"plate"/);
   now += 31_000;
   api.products = (response) => {

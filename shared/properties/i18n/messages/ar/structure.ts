@@ -79,7 +79,6 @@ export const messages = {
   'structure.placement.voidParent': 'لا يمكن وضع أي شيء داخل “{parent}”.',
   'structure.row.imported': 'مستورد من {file}',
   'structure.binding.label': 'ربط البيانات {path}',
-  'structure.search.capped': 'عرض أول {count} نتيجة. اكتب المزيد لتضييقها.',
   'structure.search.hint': 'كلمات، .class، #id، [attr=value]، <tag>، /* comment',
   'structure.search.noMatch': 'لا توجد عناصر مطابقة',
   'structure.search.placeholder': 'بحث في الطبقات',

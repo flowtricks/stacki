@@ -22,8 +22,6 @@ import { codeTokenLines, languageNamed, type CodeLanguage, type CodeLine, type C
 import { blockLanguage, languageIdOf } from './richCodeLanguages';
 
 export const CODE_PAINT_LIMITS = {
-  /** The most blocks of one body that are painted; the rest show plain. */
-  blocksMax: 200,
   /** The most distinct token looks; the palette has about twenty. */
   looksMax: 64,
 } as const;
@@ -120,8 +118,7 @@ export function paintCodeBlocks(host: HTMLElement): void {
     highlight.delete(range);
   }
   const ranges: { readonly highlight: Highlight; readonly range: Range }[] = [];
-  const blocks = [...host.querySelectorAll(PAINTED_BLOCKS)].slice(0, CODE_PAINT_LIMITS.blocksMax);
-  for (const block of blocks) {
+  for (const block of host.querySelectorAll(PAINTED_BLOCKS)) {
     const texts = textPositions(block);
     const lines = paintLines(texts.text, paintLanguage(block));
     if (lines === undefined) {

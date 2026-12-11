@@ -8,6 +8,7 @@
 // `.env` variable only: the `add-rest`, `edit-rest` and `remove-rest` requests below.
 import { assert } from '../../../core/assert';
 import { record, text } from '../../../core/boundary';
+import { PLATFORM_LIMITS } from '../../../core/limits';
 import { SECRETS_IGNORE_STATES, type SecretsIgnore } from '../../secrets';
 // Type-only: csvSourceContract.ts imports this module's plan parser, so values are not imported back from it.
 import type { SourceStep } from '../csvSourceContract';
@@ -82,7 +83,6 @@ export interface RestRefreshed {
   readonly fetchedAtMs: number;
   readonly rowCount: number;
   readonly skipped: number;
-  readonly capped: number;
 }
 
 /** A written add or edit: its undo step, and where `.env` stands with Git when a key was saved (else `none`). */
@@ -194,7 +194,7 @@ export function parseRestPreviewRequest(input: unknown): RestPreviewRequest {
 
 export function parseRestSourceSpec(input: unknown): RestSourceSpec {
   const value = record(input);
-  const fields = boundedList(value['fields'], REST_SOURCE_LIMITS.fieldsMax).map(parseFieldSpec);
+  const fields = listOf(value['fields']).map(parseFieldSpec);
   if (fields.length === 0) {
     throw new Error('A source keeps at least one field.');
   }
@@ -223,7 +223,7 @@ export function parseRestSourceSpec(input: unknown): RestSourceSpec {
     fields,
     snapshot,
   };
-  assert(spec.fields.length <= REST_SOURCE_LIMITS.fieldsMax, 'A REST spec keeps a bounded number of fields');
+  assert(spec.fields.length === fields.length, 'A REST spec keeps every field');
   return spec;
 }
 
@@ -247,18 +247,18 @@ export function parseRestKey(input: unknown): RestKey {
 
 export function parseRestStart(input: unknown): RestStart {
   const value = record(input);
-  return { envNames: boundedList(value['envNames'], 1000).map((name) => boundedText(name, 256)) };
+  return { envNames: listOf(value['envNames']).map(text) };
 }
 
 export function parseRestPreview(input: unknown): RestPreview {
   const value = record(input);
-  const lists = boundedList(value['lists'], REST_SOURCE_LIMITS.listsMax).map((each) => {
+  const lists = listOf(value['lists']).map((each) => {
     const list = record(each);
     return { path: parseItemsPath(list['path']), count: count(list['count']) };
   });
-  const fields = boundedList(value['fields'], REST_SOURCE_LIMITS.fieldsMax).map(parseDetectedField);
+  const fields = listOf(value['fields']).map(parseDetectedField);
   const rows = boundedList(value['rows'], REST_SOURCE_LIMITS.previewRowsMax).map((row) =>
-    boundedList(row, REST_SOURCE_LIMITS.fieldsMax).map((cell) => boundedText(cell, REST_SOURCE_LIMITS.previewCellCharsMax)),
+    boundedList(row, fields.length).map((cell) => boundedText(cell, REST_SOURCE_LIMITS.previewCellCharsMax)),
   );
   const itemsPath = value['itemsPath'];
   const idSuggestion = value['idSuggestion'];
@@ -270,7 +270,7 @@ export function parseRestPreview(input: unknown): RestPreview {
     fields,
     rows,
     idSuggestion: idSuggestion === undefined ? undefined : parseFieldKey(idSuggestion),
-    addressKeys: boundedList(value['addressKeys'], REST_SOURCE_LIMITS.fieldsMax).map(parseFieldKey),
+    addressKeys: boundedList(value['addressKeys'], fields.length).map(parseFieldKey),
   };
 }
 
@@ -285,7 +285,7 @@ export function parseRestConnection(input: unknown): RestConnection {
 
 export function parseRestRefreshed(input: unknown): RestRefreshed {
   const value = record(input);
-  return { fetchedAtMs: count(value['fetchedAtMs']), rowCount: count(value['rowCount']), skipped: count(value['skipped']), capped: count(value['capped']) };
+  return { fetchedAtMs: count(value['fetchedAtMs']), rowCount: count(value['rowCount']), skipped: count(value['skipped']) };
 }
 
 export function parseRestWritten(input: unknown): RestWritten {
@@ -347,7 +347,7 @@ export function parseSourceURL(input: unknown): string {
 }
 
 export function parseItemsPath(input: unknown): string {
-  const path = boundedText(input, REST_SOURCE_LIMITS.pathCharsMax);
+  const path = text(input);
   if (pathSegments(path) === undefined) {
     throw new Error('Invalid list path.');
   }
@@ -393,7 +393,7 @@ function parseFieldSpec(input: unknown): RestFieldSpec {
     throw new Error('Unknown field type.');
   }
   const path = boundedList(value['path'], REST_SOURCE_LIMITS.fieldPathSegmentsMax).map((segment) => {
-    const key = boundedText(segment, REST_SOURCE_LIMITS.keyCharsMax);
+    const key = text(segment);
     if (!isReadableKey(key)) {
       throw new Error('Invalid field path.');
     }
@@ -420,7 +420,7 @@ function parseDetectedField(input: unknown): DetectedField {
     key: spec.key,
     path: spec.path,
     kind: spec.kind,
-    label: boundedText(value['label'], REST_SOURCE_LIMITS.pathCharsMax),
+    label: text(value['label']),
     guess: spec.type,
     present: count(value['present']),
   };
@@ -428,7 +428,7 @@ function parseDetectedField(input: unknown): DetectedField {
 
 /** A field key the schema uses: an identifier, never a prototype key. */
 export function parseFieldKey(input: unknown): string {
-  const key = boundedText(input, REST_SOURCE_LIMITS.keyCharsMax);
+  const key = text(input);
   if (!/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(key) || key === '__proto__' || key === 'constructor' || key === 'prototype') {
     throw new Error('Invalid field key.');
   }
@@ -480,6 +480,11 @@ function checked<T>(result: { readonly ok: true; readonly value: T } | { readonl
     throw new Error(`Refused: ${result.error}.`);
   }
   return result.value;
+}
+
+// A list from the person's own source, of any length.
+function listOf(input: unknown): readonly unknown[] {
+  return boundedList(input, PLATFORM_LIMITS.arrayLengthMax);
 }
 
 function boundedList(input: unknown, max: number): readonly unknown[] {

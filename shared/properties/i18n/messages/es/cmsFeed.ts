@@ -32,7 +32,7 @@ export const messages = {
   'cmsFeed.step.find': 'Buscar feed',
   'cmsFeed.step.idFrom': 'Direcciones de página desde',
   'cmsFeed.step.itemsMax': 'Entradas que conservar',
-  'cmsFeed.step.itemsMaxTip': 'Las entradas más recientes, hasta 200.',
+  'cmsFeed.step.itemsMaxTip': 'Las entradas más recientes, hasta 1000.',
   'cmsFeed.step.plainTextTip': 'Las entradas se guardan como texto sin formato: se omite su formato.',
   'cmsFeed.step.postCount': {
     one: '{count} entrada',

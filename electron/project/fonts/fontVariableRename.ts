@@ -9,7 +9,6 @@ import postcss from 'postcss';
 import { escapeRegExp } from '../../../shared/core/regExpText';
 import { assert } from '../../../shared/core/assert';
 import { err, ok, type Result } from '../../../shared/core/result';
-import { FONT_LIMITS } from '../../../shared/properties/fonts/fontLimits';
 import { isCssVariable } from '../../../shared/properties/fonts/fontNames';
 import { isNewFontVariable } from '../../../shared/properties/fonts/fontRename';
 import type { FontChangeView, FontError } from '../../../shared/properties/fonts/fontsContract';
@@ -25,9 +24,6 @@ export interface RenamedFile {
   readonly added: string;
   readonly removed: string;
 }
-
-/** Changed lines shown in the review for one file; the file itself is always written whole. */
-export const SHOWN_LINES_MAX = 40;
 
 /** Characters that may continue a custom property's name: a match must not be followed by one. */
 const NAME_TAIL = '(?![A-Za-z0-9_-])';
@@ -64,7 +60,7 @@ function swap(text: string, pattern: RegExp, to: string): Swapped {
     count += 1;
     return `${lead}${to}${typeof close === 'string' && close.length === 1 ? close : ''}`;
   });
-  assert(count <= FONT_LIMITS.fileCharsMax, 'Swaps are bounded by the text');
+  assert(count <= text.length, 'Swaps are bounded by the text');
   return { text: written, count };
 }
 
@@ -90,14 +86,14 @@ function swapDeclarations(file: string, text: string, from: string, to: string):
   return { text: written + text.slice(at), count };
 }
 
-/** The changed lines of a same-length rewrite, before and after, cut to what the review shows. */
+/** Every changed line of a same-length rewrite, before and after, as the review shows them. */
 function changedLines(before: string, after: string): { readonly added: string; readonly removed: string } {
   const old = before.split('\n');
   const fresh = after.split('\n');
   assert(old.length === fresh.length, 'A token swap keeps every line');
   const added: string[] = [];
   const removed: string[] = [];
-  for (let index = 0; index < old.length && added.length < SHOWN_LINES_MAX; index += 1) {
+  for (let index = 0; index < old.length; index += 1) {
     const was = old[index] ?? '';
     const now = fresh[index] ?? '';
     if (was !== now) {
@@ -150,7 +146,6 @@ export function renameVariableIn(file: string, text: string, from: string, to: s
 
 /** Every variable the project already has, which a font's new variable must not be. */
 export function takenVariables(scan: Pick<FontScan, 'css' | 'inlineVariables' | 'variableFiles'>, roles: readonly string[]): ReadonlySet<string> {
-  assert(roles.length <= FONT_LIMITS.rolesMax, 'Roles are bounded');
   const taken = new Set<string>([...scan.css.definitions.keys(), ...scan.inlineVariables, ...scan.variableFiles.keys(), ...roles]);
   for (const use of scan.css.fontVariables) {
     taken.add(use.variable);
@@ -158,10 +153,7 @@ export function takenVariables(scan: Pick<FontScan, 'css' | 'inlineVariables' | 
   return taken;
 }
 
-/**
- * The site's files with the variable renamed, from the files the scan saw naming it. A rename that would touch
- * more files than one change may write is refused whole, never cut short.
- */
+/** The site's files with the variable renamed, from the files the scan saw naming it, however many they are. */
 export function renameVariableFiles(
   files: readonly string[],
   rename: { readonly from: string; readonly to: string },
@@ -181,12 +173,9 @@ export function renameVariableFiles(
       return one;
     }
     if (one.value !== undefined) {
-      if (renamed.length + 1 >= FONT_LIMITS.changesMax) {
-        return err({ code: 'invalid' });
-      }
       renamed.push(one.value);
     }
   }
-  assert(renamed.length < FONT_LIMITS.changesMax, 'The config and the renamed files fit one change');
+  assert(renamed.length <= files.length, 'Only the files named are rewritten');
   return ok(renamed);
 }

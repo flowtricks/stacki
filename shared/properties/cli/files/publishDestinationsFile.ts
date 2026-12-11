@@ -5,19 +5,20 @@
 // app), and the parser refuses any key it does not know.
 import { DESTINATION_ID_PATTERN, DESTINATION_LIMITS, parsePublishDestinations, type PublishDestinations } from '../../publishDestinations';
 import { PUBLISH_LIMITS } from '../../publishConfig';
+import { LIMITS, PLATFORM_LIMITS } from '../../../core/limits';
 import { arrayOf, field, literal, objectOf, text, variantOf, type FileSchema } from '../stackiSchema';
 
 const SCRIPT = '^[a-zA-Z0-9][a-zA-Z0-9_:.-]*$';
 const ENVIRONMENT = '^[a-zA-Z0-9][a-zA-Z0-9_-]{0,62}$';
 const WORKER = '^[a-z0-9][a-z0-9-]{0,62}$';
-const BRANCH = '^[a-zA-Z0-9][a-zA-Z0-9/_.-]{0,99}$';
+const BRANCH = '^[a-zA-Z0-9][a-zA-Z0-9/_.-]*$';
 const ALIAS = '^[a-z0-9](?:[a-z0-9-]{0,35}[a-z0-9])?$';
 // No slashes or control characters, so a link never passes as a name.
 const NAME = '^[^/\\\\\\p{Cc}]+$';
 const DIRECTORY = '^[a-zA-Z0-9_.-]+(?:/[a-zA-Z0-9_.-]+)*$';
 const SITE_ORIGIN = '^https://(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$';
 const SITE_URL_CHARS_MAX = 2_048;
-const DIRECTORY_CHARS_MAX = 256;
+const DIRECTORY_CHARS_MAX = LIMITS.ipcPathCharsMax;
 
 const script = text(PUBLISH_LIMITS.identifierCharsMax, { charsMin: 1, pattern: SCRIPT });
 const identifier = (description: string) => field(script, description, { required: true });
@@ -62,7 +63,7 @@ const destination = objectOf({
   id: field(text(DESTINATION_LIMITS.idCharsMax, { charsMin: 1, pattern: DESTINATION_ID_PATTERN }), 'A fixed identity. Renaming never changes it.', {
     required: true,
   }),
-  label: field(text(DESTINATION_LIMITS.labelCharsMax, { charsMin: 1, pattern: NAME }), 'What it is called in the Publish menu. No two alike.', {
+  label: field(text(PLATFORM_LIMITS.stringUnitsMax, { charsMin: 1, pattern: NAME }), 'What it is called in the Publish menu. No two alike.', {
     required: true,
   }),
   name: field(text(PUBLISH_LIMITS.hostNameCharsMax, { charsMin: 1, pattern: NAME }), 'An earlier preview build’s label for `staging`.', {
@@ -70,8 +71,8 @@ const destination = objectOf({
   }),
   target: field(target, 'How this destination deploys, by kind. Kinds without `hosting` use production’s account and project.', { required: true }),
   buildScript: field(script, 'The package.json script that builds it, where Stacki builds.', { required: true }),
-  beforePublish: field(arrayOf(script, DESTINATION_LIMITS.hooksMax), 'Scripts run before this destination only.', { required: true }),
-  afterPublish: field(arrayOf(script, DESTINATION_LIMITS.hooksMax), 'Scripts run after this destination only.', { required: true }),
+  beforePublish: field(arrayOf(script, PLATFORM_LIMITS.arrayLengthMax), 'Scripts run before this destination only.', { required: true }),
+  afterPublish: field(arrayOf(script, PLATFORM_LIMITS.arrayLengthMax), 'Scripts run after this destination only.', { required: true }),
   siteUrl: field(text(SITE_URL_CHARS_MAX, { charsMin: 1, pattern: SITE_ORIGIN }), 'The destination’s public address: a canonical https origin.'),
 });
 
@@ -83,7 +84,7 @@ export const PUBLISH_DESTINATIONS_FILE: FileSchema = {
   metadataKind: 'publishDestinations',
   fields: {
     version: field(literal(1), 'The file format version.', { required: true }),
-    destinations: field(arrayOf(destination, DESTINATION_LIMITS.destinationsMax), 'The destinations besides production, in menu order.', {
+    destinations: field(arrayOf(destination, PLATFORM_LIMITS.arrayLengthMax), 'The destinations besides production, in menu order.', {
       required: true,
       default: 'none',
     }),

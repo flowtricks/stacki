@@ -148,7 +148,7 @@ export const messages = {
     'Dar bir pencerede Masaüstü’nü seçtiğinizde kullanılır: bu genişlik, sığacak şekilde küçültülür. Medya sorgusu olarak asla kullanılmaz.',
   'settings.breakpoints.error.desktopFlips': '{name} ({limit}) Masaüstü’nün öbür tarafına geçerdi.',
   'settings.breakpoints.error.file': 'Kesme noktaları dosyası kullanılamadı, bu yüzden varsayılanlar gösteriliyor ve dosyaya dokunulmuyor. {message}',
-  'settings.breakpoints.error.name': 'Ad 1 ile {maximum} karakter arasında olmalı ve her biri farklı olmalı.',
+  'settings.breakpoints.error.name': 'Ad boş olamaz ve her biri farklı olmalı.',
   'settings.breakpoints.error.order': '{row}, {above} değerinden ({limit}) küçük olmalı.',
   'settings.breakpoints.error.orderBelow': '{row}, {below} değerinden ({limit}) büyük olmalı.',
   'settings.breakpoints.error.pxWhole': 'px genişlikleri tam sayıdır. Ondalıklar için 62.5rem gibi rem kullanın.',
@@ -160,7 +160,6 @@ export const messages = {
   'settings.breakpoints.explain':
     'Masaüstünden geniş bir sayı width >= değer sorgusudur; daha dar olan width < değer sorgusudur. Önizleme, başladığı genişliğe atlar: 64rem 1023px, 100rem 1600px eder (1rem 16px’tir). rem veya px yazın, yalın sayı px sayılır ve sayılar listede aşağı doğru azalmalıdır. Masaüstü yalnızca yan yana görünümdeki çerçeve genişliğidir.',
   'settings.breakpoints.frame': '{width}px çerçeve',
-  'settings.breakpoints.full': 'En fazla {count} kesme noktanız olabilir.',
   'settings.breakpoints.intro': '.stacki/breakpoints.json dosyasına kaydedilir, böylece Stacki Desktop ve Studio bunları paylaşır.',
   'settings.breakpoints.laptop': 'Dizüstü',
   'settings.breakpoints.nameLabel': '{device} adı',

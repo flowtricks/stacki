@@ -92,30 +92,39 @@ test('controls the schema only hinted at: callback signature, attribute tag, gro
   );
 });
 
-test('nesting stops at the bound: deeper objects are code, not walked', () => {
-  const depth = PROP_MODEL_LIMITS.propNestingDepthMax;
+test('objects nested far deeper than anyone writes are read to the bottom', () => {
+  const depth = 40;
   // `{ a: { a: … { a: string } } }`, nested `levels` deep.
   const nested = (levels) => `${'{ a: '.repeat(levels)}string${' }'.repeat(levels)}`;
-  const within = prop(`interface Props { x: ${nested(depth)} }`, 'x');
-  let control = within.control;
+  let control = prop(`interface Props { x: ${nested(depth)} }`, 'x').control;
   for (let level = 0; level < depth; level++) {
     assert.equal(control.kind, 'group', `level ${level} is a group`);
     control = control.fields[0].control;
   }
   assert.equal(control.kind, 'text', 'the innermost member keeps its kind');
-  let beyond = prop(`interface Props { x: ${nested(depth + 1)} }`, 'x').control;
-  for (let level = 0; level < depth; level++) {
-    beyond = beyond.fields[0].control;
-  }
-  assert.deepEqual(beyond, { kind: 'code', reason: 'nestingDepth' });
 });
 
-test('a union of more shapes than the bound is not modelled as variants', () => {
-  const arms = (count) => Array.from({ length: count }, (_, index) => `{ kind: 'k${index}'; v${index}?: string }`).join(' | ');
-  assert.equal(read(`type Props = ${arms(PROP_MODEL_LIMITS.propVariantsMax)};`).unions[0].branches.length, PROP_MODEL_LIMITS.propVariantsMax);
-  const over = read(`type Props = ${arms(PROP_MODEL_LIMITS.propVariantsMax + 1)};`);
-  assert.deepEqual(over.unions, []);
-  assert.equal(over.props.find((entry) => entry.name === 'kind').control.kind, 'choice', 'the props are still read');
+test('a union of many shapes, many props and a long alias chain are all read', () => {
+  const arms = Array.from({ length: 100 }, (_, index) => `{ kind: 'k${index}'; v${index}?: string }`).join(' | ');
+  assert.equal(read(`type Props = ${arms};`).unions[0].branches.length, 100);
+  const members = Array.from({ length: 1200 }, (_, index) => `p${index}?: string;`).join(' ');
+  assert.equal(read(`interface Props { ${members} }`).props.length, 1200);
+  const words = Array.from({ length: 900 }, (_, index) => `'w${index}'`).join(' | ');
+  assert.equal(prop(`interface Props { x: ${words} }`, 'x').control.options.length, 900);
+  const chain = Array.from({ length: 60 }, (_, index) => `type A${index} = A${index + 1};`).join('\n');
+  assert.deepEqual(prop(`${chain}\ntype A60 = string;\ninterface Props { x: A0 }`, 'x').control, { kind: 'text' });
+});
+
+test('types that all name each other end within the work budget', () => {
+  const names = Array.from({ length: 14 }, (_, index) => `T${index}`);
+  const declarations = names.map(
+    (name) =>
+      `interface ${name} { ${names
+        .filter((other) => other !== name)
+        .map((other) => `${other.toLowerCase()}?: ${other};`)
+        .join(' ')} }`,
+  );
+  assert.equal(prop(`${declarations.join('\n')}\ninterface Props { x: T0 }`, 'x').control.kind, 'group');
 });
 
 test('types that name themselves end instead of looping', () => {
@@ -165,20 +174,14 @@ test('a member of an object type states what it holds with a @format tag, on the
   );
 });
 
-test('a list nested as deep as a List property’s fields go is modelled, and the level past it is code', () => {
+test('lists nested far deeper than three levels are modelled to the bottom', () => {
   const lists = (count) => `${'readonly { l: '.repeat(count)}string${' }[]'.repeat(count)}`;
-  let control = prop(`interface Props { x: ${lists(3)} }`, 'x').control;
-  for (let level = 0; level < 3; level++) {
+  let control = prop(`interface Props { x: ${lists(12)} }`, 'x').control;
+  for (let level = 0; level < 12; level++) {
     assert.equal(control.kind, 'list', `list ${level}`);
     control = control.item.fields[0].control;
   }
   assert.equal(control.kind, 'text');
-  let beyond = prop(`interface Props { x: ${lists(4)} }`, 'x').control;
-  for (let level = 0; level < 3; level++) {
-    beyond = beyond.item.fields[0].control;
-  }
-  assert.equal(beyond.kind, 'list');
-  assert.deepEqual(beyond.item, { kind: 'code', reason: 'nestingDepth' });
 });
 
 test('typed values: a collection entry, a Date and an imported picture each get their own control', () => {

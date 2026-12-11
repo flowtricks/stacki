@@ -145,11 +145,12 @@ test('entry names avoid the file’s own; a hand-written getEntry line is reused
 });
 
 test('the negative space of entries: ids that cannot be written, values that are not one entry', () => {
-  for (const id of ['', "o'brien", 'a"b', 'back\\slash', 'line\nbreak', 'x'.repeat(513)]) {
+  for (const id of ['', "o'brien", 'a"b', 'back\\slash', 'line\nbreak']) {
     assert.equal(modules.validEntryId(id), false, JSON.stringify(id));
     assert.throws(() => modules.withEntryQuery({ imports: [], extraFrontmatter: '' }, { collection: 'clinics', id }), /entry id/);
   }
   assert.equal(modules.validEntryId('2024/spring-open-day'), true);
+  assert.equal(modules.validEntryId('x'.repeat(2_000)), true, 'an id of any length');
   assert.throws(() => modules.withEntryQuery({ imports: [], extraFrontmatter: '' }, { collection: 'a b', id: 'x' }), /collection name/);
   for (const value of ['getEntry(post.data.clinic)', "getCollection('clinics')", "getEntry('clinics', id)", "getEntry('clinics', 'a', 'b')"]) {
     assert.equal(modules.entryReadOf(value), undefined, value);

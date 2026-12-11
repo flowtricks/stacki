@@ -19,7 +19,7 @@ export const messages = {
   'cmsSources.column.save': 'Сохранить',
   'cmsSources.column.type': 'Тип',
   'cmsSources.csv.blankLinesOverLimit': 'В этом файле больше 1000 пустых строк.',
-  'cmsSources.csv.bytesOverLimit': 'Этот файл больше 8 МБ.',
+  'cmsSources.csv.bytesOverLimit': 'Этот файл больше 511 МБ.',
   'cmsSources.csv.cellOverLimit': 'Ячейка в строке {line}, столбец {column}, длиннее 10 000 символов.',
   'cmsSources.csv.cellsCount': 'Для новой строки нужно по одному значению на каждый столбец.',
   'cmsSources.csv.columnNameEmpty': 'Дайте столбцу название.',

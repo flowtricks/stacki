@@ -736,8 +736,6 @@ export function checksum(source: string) {
   return createHash('sha256').update(source).digest('hex');
 }
 
-const RELEASE_LISTENERS_MAX = 16;
-
 export function createRooms(root: string) {
   const coordinator = new SerialQueue(() => verifyGitWorkspaceLease(root));
   const rooms = new Map<string, Promise<Room>>();
@@ -799,7 +797,6 @@ export function createRooms(root: string) {
     sockets,
     get,
     onRelease: (listener: () => void) => {
-      assert(releaseListeners.size < RELEASE_LISTENERS_MAX, 'Release listeners stay bounded');
       releaseListeners.add(listener);
     },
     release: () => releaseRooms(sockets, releaseListeners),

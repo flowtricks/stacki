@@ -13,15 +13,6 @@ import { LIMITS } from '../../shared/core/limits';
 
 const typescript = parser.configure({ dialect: 'ts' });
 
-// Structural bounds only: how many arguments, parameters and entries one loop
-// expression reads. Frontmatter of any length is parsed, and a loop over its
-// statements is bounded by the source's own length.
-export const LOOP_SYNTAX_LIMITS = {
-  argumentsMax: 16,
-  parametersMax: 8,
-  entriesMax: 500,
-} as const;
-
 interface Span {
   readonly from: number;
   readonly to: number;
@@ -292,18 +283,17 @@ function unaryJs(node: SyntaxNode, parts: readonly SyntaxNode[], source: string,
   return operator === '-' && value.kind === 'number' ? { ...span, kind: 'number', value: -value.value } : { ...span, kind: 'unary', operator, value };
 }
 
-// An object or array literal, bounded; `[...list]` copies a list, so it reads
-// as the list itself.
+// An object or array literal, every entry of it; `[...list]` copies a list, so it
+// reads as the list itself.
 function literalJs(node: SyntaxNode, parts: readonly SyntaxNode[], source: string, depth: number, span: Span): Js {
-  const kept = parts.slice(0, LOOP_SYNTAX_LIMITS.entriesMax);
   if (node.name === 'ObjectExpression') {
-    return { ...span, kind: 'object', entries: kept.map((part) => entryOf(part, source, depth)) };
+    return { ...span, kind: 'object', entries: parts.map((part) => entryOf(part, source, depth)) };
   }
   const copied = parts[1];
   if (parts.length === 2 && parts[0]?.name === 'Spread' && copied) {
     return toJs(copied, source, depth + 1);
   }
-  return parts.some((part) => part.name === 'Spread') ? other(node) : { ...span, kind: 'array', items: kept.map((part) => toJs(part, source, depth + 1)) };
+  return parts.some((part) => part.name === 'Spread') ? other(node) : { ...span, kind: 'array', items: parts.map((part) => toJs(part, source, depth + 1)) };
 }
 
 function memberJs(node: SyntaxNode, parts: readonly SyntaxNode[], source: string, depth: number, span: Span): Js {
@@ -333,7 +323,7 @@ function callJs(node: SyntaxNode, parts: readonly SyntaxNode[], source: string, 
     return other(node);
   }
   const args = argumentList ? significant(argumentList) : [];
-  if (args.length > LOOP_SYNTAX_LIMITS.argumentsMax || args.some((argument) => argument.name === 'Spread')) {
+  if (args.some((argument) => argument.name === 'Spread')) {
     return other(node);
   }
   const converted = args.map((argument) => toJs(argument, source, depth + 1));
@@ -366,9 +356,6 @@ function functionJs(node: SyntaxNode, source: string, depth: number, span: Span)
     if (bare) {
       parameters.push({ kind: 'name', name: source.slice(bare.from, bare.to) });
     }
-  }
-  if (parameters.length > LOOP_SYNTAX_LIMITS.parametersMax) {
-    return other(node);
   }
   const body = functionBody(node, source, depth);
   return { ...span, kind: 'function', parameters, body: body?.value, substituted: body?.substituted ?? false };
@@ -585,10 +572,6 @@ export interface ParsedModule {
   readonly functions: ReadonlyMap<string, ModuleFunction>;
 }
 
-// A module's functions call a handful of things each; past this the rest is
-// not where its data comes from.
-const MODULE_CALLS_MAX = 200;
-
 /** A module's imports, top-level constants and functions (declared, or arrows held by a const). */
 export function parseModule(text: string): ParsedModule {
   const source = text;
@@ -654,9 +637,6 @@ function importsOf(node: SyntaxNode, source: string): ModuleImport[] {
 function callsIn(node: SyntaxNode, source: string): readonly Js[] {
   const calls: Js[] = [];
   node.cursor().iterate((inner) => {
-    if (calls.length >= MODULE_CALLS_MAX) {
-      return false;
-    }
     if (inner.name === 'CallExpression') {
       calls.push(toJs(inner.node, source, 0));
     }

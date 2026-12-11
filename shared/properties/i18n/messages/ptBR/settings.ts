@@ -151,7 +151,7 @@ export const messages = {
     'Usada quando você escolhe Desktop em uma janela estreita demais: esta largura, reduzida para caber. Nunca usada como media query.',
   'settings.breakpoints.error.desktopFlips': '{name} ({limit}) ficaria do outro lado do Desktop.',
   'settings.breakpoints.error.file': 'Não foi possível usar o arquivo de breakpoints, então os padrões aparecem e o arquivo fica como está. {message}',
-  'settings.breakpoints.error.name': 'Um nome tem de 1 a {maximum} caracteres, e cada um é diferente.',
+  'settings.breakpoints.error.name': 'Um nome não pode ficar vazio, e cada um é diferente.',
   'settings.breakpoints.error.order': '{row} deve ser menor que {above} ({limit}).',
   'settings.breakpoints.error.orderBelow': '{row} deve ser maior que {below} ({limit}).',
   'settings.breakpoints.error.pxWhole': 'Larguras em px são números inteiros. Use rem para decimais, como 62.5rem.',
@@ -163,7 +163,6 @@ export const messages = {
   'settings.breakpoints.explain':
     'Um número mais largo que o Desktop é uma consulta width >= valor; um mais estreito é width < valor. A visualização salta para a largura em que começa: 64rem é 1023px, 100rem é 1600px (1rem é 16px). Digite rem ou px, um número sozinho é px, e os números devem diminuir na lista. O Desktop é só a largura do quadro na visualização lado a lado.',
   'settings.breakpoints.frame': 'quadro de {width}px',
-  'settings.breakpoints.full': 'Você pode ter até {count} breakpoints.',
   'settings.breakpoints.intro': 'Salvo em .stacki/breakpoints.json, então Stacki Desktop e Studio o compartilham.',
   'settings.breakpoints.laptop': 'Notebook',
   'settings.breakpoints.nameLabel': 'Nome de {device}',

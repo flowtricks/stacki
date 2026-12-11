@@ -18,6 +18,7 @@
 // reported (a type named by code, fields built by code, a v2 plain-object
 // schema), never dropped, and no fixed count caps the schema (AGENTS.md rule 11).
 
+import { PLATFORM_LIMITS } from '../../shared/core/limits';
 import fs from 'node:fs';
 import path from 'node:path';
 import { assert } from '../../shared/core/assert';
@@ -36,7 +37,6 @@ const STUDIO_CONFIGS = ['sanity.config.ts', 'sanity.config.js', 'sanity.config.m
 // Folders a Studio never lives in; a dot folder is skipped too.
 const NOT_STUDIO = new Set(['node_modules', 'dist', 'public', 'src']);
 // A package.json larger than this is not a site's own (the platform's: a manifest is kilobytes).
-const PACKAGE_BYTES_MAX = 1024 * 1024;
 // A plain-object document type, as Sanity v2 wrote them: `type: 'document'` with no `defineType`.
 const DOCUMENT_TYPE = /(?<![\w$])type\s*:\s*["']document["']/;
 const DEFINE_TYPE = 'defineType(';
@@ -84,7 +84,7 @@ function dependsOnSanity(projectRoot: string): boolean {
   let manifest: unknown;
   try {
     const file = path.join(projectRoot, 'package.json');
-    if (fs.statSync(file).size > PACKAGE_BYTES_MAX) {
+    if (fs.statSync(file).size > PLATFORM_LIMITS.stringUnitsMax) {
       return false;
     }
     manifest = JSON.parse(fs.readFileSync(file, 'utf8'));

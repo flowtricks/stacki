@@ -1,3 +1,4 @@
+import { PLATFORM_LIMITS } from '../../shared/core/limits';
 import { spawn } from 'node:child_process';
 import { PUBLISH_LIMITS } from '../../shared/properties/publishConfig';
 import type { PublishConfig } from '../../shared/properties/publishConfig';
@@ -19,9 +20,6 @@ export async function runPublishScripts(
   environment: Readonly<Record<string, string>> = {},
   withheld: readonly string[] = [],
 ): Promise<void> {
-  if (scripts.length > PUBLISH_LIMITS.hooksMax) {
-    throw new DescribedError(described('publish.command.hooksLimit'));
-  }
   for (const script of scripts) {
     await runPublishCommand(root, { ...scriptCommand(script), environment, withheld });
   }
@@ -114,7 +112,7 @@ async function runPublishProcess(root: string, command: ExecutableCommand, outpu
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     // Logs may contain credentials from third-party hooks. Keep them out of IPC and UI errors.
-    let outputBytes = 0;
+    let keptBytes = 0;
     const printed: Buffer[] = [];
     let failure: Described | undefined;
     const stop = (problem: Described) => {
@@ -122,20 +120,19 @@ async function runPublishProcess(root: string, command: ExecutableCommand, outpu
       stopPublishProcess(child.pid);
       child.kill('SIGKILL');
     };
-    const collect = (chunk: Buffer) => {
-      outputBytes += chunk.length;
-      if (outputBytes > PUBLISH_LIMITS.outputBytesMax) {
-        stop(described('publish.command.outputLimit'));
-      }
-    };
+    // A build may log a line per page, so output is read and dropped however long it is. Only what is kept as the
+    // command's answer is held, up to what one string can hold.
     child.stdout.on('data', (chunk: Buffer) => {
-      collect(chunk);
-      // Bounded by the same output limit, which stops the command before more is kept.
       if (output === 'keep' && failure === undefined) {
-        printed.push(chunk);
+        keptBytes += chunk.length;
+        if (keptBytes > PLATFORM_LIMITS.stringUnitsMax) {
+          stop(described('publish.command.outputLimit'));
+        } else {
+          printed.push(chunk);
+        }
       }
     });
-    child.stderr.on('data', collect);
+    child.stderr.resume();
     const timer = setTimeout(() => stop(described('publish.command.timeLimit')), PUBLISH_LIMITS.commandTimeoutMs);
     child.once('error', () => {
       clearTimeout(timer);

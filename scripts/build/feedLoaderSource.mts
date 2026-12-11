@@ -85,7 +85,7 @@ const LOADER_TAIL = String.raw`
 export interface FeedLoaderOptions {
   /** The feed's https address. */
   readonly url: string;
-  /** Posts kept, newest first as the feed lists them (1 to 200). */
+  /** Posts kept, newest first as the feed lists them (1 to 1,000). */
   readonly itemsMax?: number;
   /** Where each post's page address comes from: its link, its guid or its title. */
   readonly idFrom?: FeedIdSource;
@@ -93,7 +93,7 @@ export interface FeedLoaderOptions {
   readonly snapshot?: string;
 }
 
-const LOADER_LIMITS = { itemsMax: 200, itemsDefault: 50, redirectsMax: 3, timeoutMs: 15000 };
+const LOADER_LIMITS = { itemsMax: 1000, itemsDefault: 50, redirectsMax: 3, timeoutMs: 15000 };
 // The media types Stacki's own fetch accepts for a feed (shared/properties/safeFetch/contentKinds.ts), so a feed that
 // previews in Stacki also builds.
 const FEED_TYPES = /^(application\/xml|text\/xml|text\/plain|[a-z]+\/[a-z0-9.-]+\+xml)$/;

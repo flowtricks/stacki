@@ -7,7 +7,6 @@ import { test } from 'node:test';
 import { PUBLISH_FILE } from '#dist/shared/properties/cli/files/publishFile.js';
 import { refusalOfSource, serializeDocument } from '#dist/shared/properties/cli/stackiFiles.js';
 import { checkValue } from '#dist/shared/properties/cli/stackiSchema.js';
-import { PUBLISH_LIMITS } from '#dist/shared/properties/publishConfig.js';
 
 const schema = { kind: 'object', fields: PUBLISH_FILE.fields } as const;
 const base = { version: 1, defaultTarget: 'all', githubAccount: 'flowtricks', buildScript: 'build', beforePublish: ['lint'], afterPublish: [] };
@@ -52,7 +51,6 @@ const bad: ReadonlyArray<readonly [string, unknown]> = [
   ['a build script that is a command', { ...base, hosting, buildScript: 'npm run build && rm -rf /' }],
   ['a token as the GitHub account', { ...base, hosting, githubAccount: 'ghp_' + 'x'.repeat(36) }],
   ['an email as the GitHub account', { ...base, hosting, githubAccount: 'me@example.com' }],
-  ['too many hooks', { ...base, hosting, beforePublish: Array.from({ length: PUBLISH_LIMITS.hooksMax + 1 }, (_, index) => `s${index}`) }],
   ['a directory that leaves the project', { ...base, hosting: { ...pages, directory: '../dist' } }],
   ['a missing hosting key', { ...base, hosting: { provider: 'vercel', organizationId: 'team_1' } }],
   ['a site URL with a path', { ...base, hosting: pages, publishedSite: { hosting: pages, source: 'manual', url: 'https://example.com/a' } }],

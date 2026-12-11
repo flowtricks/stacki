@@ -49,14 +49,13 @@ test('Claude frontmatter is found through a byte-order mark and CRLF line ending
   }
 });
 
-test('Claude frontmatter problems: none, unclosed, repeated key, too large', () => {
+test('Claude frontmatter problems: none, unclosed, repeated key', () => {
   assert.deepEqual(claudeFrontmatter('# Just a heading\n'), { kind: 'problem', problem: { kind: 'no-frontmatter' } });
   assert.deepEqual(claudeFrontmatter('---\nname: a\n'), { kind: 'problem', problem: { kind: 'unclosed-frontmatter' } });
   assert.deepEqual(claudeFrontmatter('---\nname: a\ndescription: b\nname: c\n---\n'), { kind: 'problem', problem: { kind: 'duplicate-key', key: 'name' } });
-  assert.deepEqual(claudeFrontmatter('x'.repeat(PROJECT_AGENT_LIMITS.fileBytesMax + 1)), { kind: 'problem', problem: { kind: 'too-large' } });
-  // A fence that closes past the frontmatter bound is not frontmatter at all.
-  const late = `---\nname: a\n${'# filler\n'.repeat(Math.ceil(PROJECT_AGENT_LIMITS.frontmatterCharsMax / 9) + 1)}---\n`;
-  assert.deepEqual(claudeFrontmatter(late), { kind: 'problem', problem: { kind: 'unclosed-frontmatter' } });
+  // A very long agent file is still an agent file.
+  const long = `---\nname: a\ndescription: b\n${'# filler\n'.repeat(50_000)}---\n${'Body.\n'.repeat(200_000)}`;
+  assert.notEqual(claudeFrontmatter(long).kind, 'problem');
 });
 
 test('a repeated key counts top-level keys only, quoted or plain, never nested ones or comments', () => {
@@ -85,9 +84,8 @@ test('Claude meta: the required fields, the optional ones, and each wrong shape'
   ]);
   assert.deepEqual(claudeAgentMeta({ name: 'a', description: 'b', tools: { read: true } }).problems, [{ kind: 'wrong-type', field: 'tools' }]);
   assert.deepEqual(claudeAgentMeta({ name: 'a', description: 'b', tools: [1] }).problems, [{ kind: 'wrong-type', field: 'tools' }]);
-  assert.deepEqual(claudeAgentMeta({ name: 'a', description: 'b', tools: Array.from({ length: PROJECT_AGENT_LIMITS.toolsMax + 1 }, () => 'Read') }).problems, [
-    { kind: 'too-long', field: 'tools' },
-  ]);
+  const tools = Array.from({ length: 1_000 }, (_, index) => `mcp__server${index}__*`);
+  assert.deepEqual(claudeAgentMeta({ name: 'a', description: 'b', tools }), { name: 'a', description: 'b', model: undefined, tools, problems: [] });
 });
 
 test('Codex meta: the three required keys, an optional model, a syntax error with its line, a repeated key', () => {
@@ -100,7 +98,8 @@ test('Codex meta: the three required keys, an optional model, a syntax error wit
   assert.equal(broken.problems[0]?.kind, 'syntax');
   const repeated = codexAgentMeta('name = "a"\nname = "b"\ndescription = "c"\ndeveloper_instructions = "d"\n');
   assert.deepEqual(repeated.problems, [{ kind: 'syntax', line: 2, detail: 'syntax' }]);
-  assert.deepEqual(codexAgentMeta('x'.repeat(PROJECT_AGENT_LIMITS.fileBytesMax + 1)).problems, [{ kind: 'too-large' }]);
+  const long = `name = "a"\ndescription = "b"\ndeveloper_instructions = """\n${'Read.\n'.repeat(100_000)}"""\n`;
+  assert.deepEqual(codexAgentMeta(long).problems, []);
 });
 
 test('generated files read back as the fields they came from, each naming its source', () => {
@@ -196,7 +195,7 @@ test('wire parsers accept the listing main sends and refuse each bad shape', () 
   assert.deepEqual(parseAgentDeleteTarget({ kind: 'paired', name: 'a' }), { kind: 'paired', name: 'a' });
   assert.throws(() => parseAgentDeleteTarget({ kind: 'paired', name: '../a' }));
   assert.throws(() => parseAgentDeleteTarget({ kind: 'folder', path: '.claude' }));
-  assert.throws(() => parseAgentFields({ ...FIELDS, tools: Array.from({ length: PROJECT_AGENT_LIMITS.toolsMax + 1 }, () => 'Read') }));
+  assert.equal(parseAgentFields({ ...FIELDS, tools: Array.from({ length: 1_000 }, (_, index) => `mcp__s${index}__*`) }).tools.length, 1_000);
   assert.deepEqual(parseAgentWriteResult({ ok: false, error: { code: 'exists', message: 'x' } }), { ok: false, error: { code: 'exists', message: 'x' } });
   assert.throws(() => parseAgentWriteResult({ ok: false, error: { code: 'boom', message: 'x' } }));
 });

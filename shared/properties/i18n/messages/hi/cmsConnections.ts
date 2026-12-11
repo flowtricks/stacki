@@ -38,7 +38,7 @@ export const messages = {
   'cmsConnections.input.invalid.header': 'हेडर का नाम अमान्य है।',
   'cmsConnections.input.invalid.locale': 'Payload लोकेल अमान्य है।',
   'cmsConnections.input.invalid.projectId': 'Sanity प्रोजेक्ट आईडी अमान्य है।',
-  'cmsConnections.input.label': 'कनेक्शन का नाम 1–{max} वर्णों का होता है।',
+  'cmsConnections.input.label': 'कनेक्शन का नाम दर्ज करें।',
   'cmsConnections.input.password.enter': 'पासवर्ड दर्ज करें।',
   'cmsConnections.input.password.oneLine': 'पासवर्ड एक ही पंक्ति का होता है।',
   'cmsConnections.input.secret.paste': 'API कुंजी चिपकाएँ।',

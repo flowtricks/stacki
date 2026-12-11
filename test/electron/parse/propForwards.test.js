@@ -15,7 +15,6 @@ const path = require('node:path');
 const { test } = require('node:test');
 const { repoPath } = require('../../helpers/sources.js');
 const { parsePropSchemaAndForwards } = require('#dist/electron/parse/astroPropSchema.js');
-const { PROP_FORWARD_LIMITS } = require('#dist/shared/properties/propForwarding.js');
 
 const FIXTURE = repoPath('test/fixtures/forwardedProps/src/components');
 const forwardsOf = (component) => parsePropSchemaAndForwards(fs.readFileSync(path.join(FIXTURE, `${component}.astro`), 'utf8')).forwards;
@@ -116,10 +115,10 @@ test('which props are vague, kind by kind', () => {
   assert.deepEqual(vague, ['a', 'b', 'c', 'd', 'l', 'm', 'n']);
 });
 
-test('links are bounded', () => {
+test('every link is read, however many there are', () => {
   const names = Array.from({ length: 40 }, (_, index) => `p${index}`);
   const attributes = names.map((name) => `${name}={${name}}`).join(' ');
-  const elements = Array.from({ length: Math.ceil(PROP_FORWARD_LIMITS.linksMax / names.length) + 4 }, () => `<Section ${attributes} />`).join('\n');
+  const elements = Array.from({ length: 60 }, () => `<Section ${attributes} />`).join('\n');
   const forwards = inline(`import Section from './Section.astro';\nconst { ${names.join(', ')} } = Astro.props;`, elements);
-  assert.equal(forwards.links.length, PROP_FORWARD_LIMITS.linksMax);
+  assert.equal(forwards.links.length, 2400);
 });

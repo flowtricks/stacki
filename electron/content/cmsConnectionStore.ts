@@ -13,13 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { assert } from '../../shared/core/assert';
-import {
-  CMS_CONNECTION_LIMITS,
-  parseCmsConnection,
-  type CmsConnection,
-  type CmsConnectionDraft,
-  type CmsConnectionList,
-} from '../../shared/properties/cmsConnections';
+import { parseCmsConnection, type CmsConnection, type CmsConnectionDraft, type CmsConnectionList } from '../../shared/properties/cmsConnections';
 
 /** The operating system's encryption, as Electron's safeStorage offers it. */
 export interface CmsCrypt {
@@ -31,8 +25,6 @@ export interface CmsCrypt {
 const STORE_FILE = 'cms-connections.json';
 const STORE_VERSION = 1;
 // Projects one store remembers; the oldest beyond this are not kept.
-const STORE_PROJECTS_MAX = 512;
-const STORE_BYTES_MAX = 4 * 1024 * 1024;
 
 interface StoredConnection {
   readonly connection: CmsConnection;
@@ -67,9 +59,6 @@ export class CmsConnectionStore {
     const connection = parseCmsConnection({ ...fields, id: randomUUID() });
     const data = this.read();
     const others = (data[projectRoot] ?? []).filter((entry) => !sameTarget(entry.connection, connection));
-    if (others.length >= CMS_CONNECTION_LIMITS.connectionsPerProjectMax) {
-      throw new Error('This project already has the most CMS connections Stacki keeps.');
-    }
     const encrypted = this.crypt.encrypt(secret).toString('base64');
     this.write({ ...data, [projectRoot]: [...others, { connection, secret: encrypted }] });
     assert(this.secret(projectRoot, connection.id) === secret, 'A saved key reads back');
@@ -106,9 +95,6 @@ export class CmsConnectionStore {
     let raw: string;
     try {
       const file = this.file();
-      if (fs.statSync(file).size > STORE_BYTES_MAX) {
-        return {};
-      }
       raw = fs.readFileSync(file, 'utf8');
     } catch {
       return {};
@@ -123,9 +109,7 @@ export class CmsConnectionStore {
 
   private write(data: StoreData): void {
     const projects = Object.entries(data).filter(([, entries]) => entries.length > 0);
-    const kept = Object.fromEntries(projects.slice(-STORE_PROJECTS_MAX));
-    const body = JSON.stringify({ version: STORE_VERSION, projects: kept });
-    assert(body.length <= STORE_BYTES_MAX, 'CMS connection store stays within its size');
+    const body = JSON.stringify({ version: STORE_VERSION, projects: Object.fromEntries(projects) });
     const file = this.file();
     const temporary = `${file}.${process.pid}.tmp`;
     // Owner-only: the keys are encrypted, but the file says which CMS a site uses.
@@ -157,11 +141,11 @@ function parseStore(input: unknown): StoreData {
     throw new Error('CMS store: expected projects');
   }
   const out: Record<string, StoredConnection[]> = {};
-  for (const [root, entries] of Object.entries(projects).slice(0, STORE_PROJECTS_MAX)) {
+  for (const [root, entries] of Object.entries(projects)) {
     if (!Array.isArray(entries)) {
       throw new Error('CMS store: expected a list');
     }
-    out[root] = entries.slice(0, CMS_CONNECTION_LIMITS.connectionsPerProjectMax).map(parseStoredConnection);
+    out[root] = entries.map(parseStoredConnection);
   }
   return out;
 }

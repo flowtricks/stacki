@@ -14,13 +14,7 @@ export async function canvasContentEdits(document: CanvasTextDocument, label: st
       const binding = canvasContentBinding(document.source, node);
       return binding && parent && ['element', 'component'].includes(parent.kind) ? [{ node, parent, binding }] : [];
     });
-  if (candidates.length > 32) {
-    return [];
-  }
   const collections = [...new Set(candidates.map(({ binding }) => binding.collection))];
-  if (collections.length > 8) {
-    return [];
-  }
   for (const name of collections) {
     const loaded = await readContentEntries(document.projectPath, name);
     if (!loaded.ok || loaded.value.readOnly || loaded.value.idsAreGuesses) {

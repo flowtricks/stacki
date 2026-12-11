@@ -1,26 +1,25 @@
 // What templateCode.ts reads, without the parser that reads it: its bounds and the shapes of its answer. Modules
 // that only carry an answer (the data picker, a loop's scope) import these, so the renderer's startup modules never
 // pull Lezer in (test/renderer/app/viteModules.test.ts holds that graph to local modules).
+import { PLATFORM_LIMITS } from '../core/limits';
 
 /** The bounds of one read. Past any of them the code is not offered as a row: the expression stays as it is. */
 export const TEMPLATE_CODE_LIMITS = {
-  /** A loop or expression longer than this is not read. A whole page is far smaller than this in practice. */
-  sourceCharsMax: 64_000,
+  // The code is the user's own, so a loop or function of any size is read (AGENTS.md rule 11): the first five are the
+  // platform's ceilings for a string or an array.
+  sourceCharsMax: PLATFORM_LIMITS.stringUnitsMax,
   /** Syntax nodes looked at while finding the function and its markup. */
-  nodesVisitedMax: 20_000,
+  nodesVisitedMax: PLATFORM_LIMITS.arrayLengthMax,
   /** Statements in one function body. */
-  statementsMax: 256,
+  statementsMax: PLATFORM_LIMITS.arrayLengthMax,
   /** Names offered from one body. */
-  namesMax: 64,
-  /** An initializer kept beside its name, for the picker to show a literal's value. */
+  namesMax: PLATFORM_LIMITS.arrayLengthMax,
+  /** Pieces of markup one function in the template returns, each a row of its own (`return <a/>` twice is two). */
+  markupRootsMax: PLATFORM_LIMITS.arrayLengthMax,
+  /** An initializer kept beside its name, for the picker to show a literal's value; a longer one is not previewed. */
   valueCharsMax: 200,
   /** Reads remembered, by their text. */
   cacheEntriesMax: 256,
-  /**
-   * Pieces of markup one function in the template returns, each a row of its own (`return <a/>` twice is two).
-   * Past it the function stays one Code row: no page writes that many returns, and every root is a separate edit.
-   */
-  markupRootsMax: 64,
 } as const satisfies Record<string, number>;
 
 /** What a declared name holds, as far as the code says without running it. */

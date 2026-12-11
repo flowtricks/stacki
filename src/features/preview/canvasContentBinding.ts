@@ -1,6 +1,6 @@
-import { parser } from '@lezer/javascript';
 import type { SyntaxNode } from '@lezer/common';
 import type { CanvasSourceNode } from './canvasTextSource';
+import { frontmatterTree } from './canvasTextBinding';
 
 export interface CanvasContentBinding {
   readonly collection: string;
@@ -15,15 +15,15 @@ export function canvasContentBinding(source: string, node: CanvasSourceNode): Ca
     return undefined;
   }
   const expression = source.slice(node.start + 1, node.end - 1).trim();
-  if (!/^[A-Za-z_$][\w$]*\.data(?:\.[A-Za-z_$][\w$]*){1,8}$/.test(expression)) {
+  if (!/^[A-Za-z_$][\w$]*\.data(?:\.[A-Za-z_$][\w$]*)+$/.test(expression)) {
     return undefined;
   }
   const [name, , ...fields] = expression.split('.');
   const code = /^---\r?\n([\s\S]*?)\r?\n---/.exec(source)?.[1];
-  if (!code || code.length > 100_000) {
+  if (!code) {
     return undefined;
   }
-  const tree = parser.configure({ dialect: 'ts' }).parse(code);
+  const tree = frontmatterTree(code);
   let imported = false;
   let invalid = false;
   let definitions = 0;

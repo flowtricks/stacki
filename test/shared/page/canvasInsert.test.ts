@@ -7,7 +7,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  CANVAS_INSERT_LIMITS,
   insertedNodeToken,
   planCanvasClone,
   planCanvasWrap,
@@ -101,8 +100,6 @@ test('negative space: nothing is drawn for what a stand-in cannot be', () => {
   assert.equal(planCanvasInsert(tree, place, marked, pathOf), undefined, 'the frame writes its own marks');
   const nested = { kind: 'element', name: 'div', props: {}, children: [{ kind: 'element', value: undefined }] };
   assert.equal(planCanvasInsert(tree, place, nested, pathOf), undefined, 'children beyond the starting words are the render’s');
-  const long = { kind: 'element', name: 'p', props: {}, children: [{ kind: 'text', value: 'x'.repeat(CANVAS_INSERT_LIMITS.textCharsMax + 1) }] };
-  assert.equal(planCanvasInsert(tree, place, long, pathOf), undefined);
   assert.equal(planCanvasInsert(tree, { parentId: 'missing', index: 0 }, paragraph, pathOf), undefined);
   assert.equal(planCanvasInsert(tree, place, { kind: 'text', name: undefined }, pathOf), undefined);
   assert.equal(
@@ -223,4 +220,23 @@ test('anything written differently is no twin: other words, props or children, a
   const scripted = { ...picked, children: [{ kind: 'raw', name: 'script', props: {}, children: [] }] };
   assert.deepEqual(planIn(roots, scripted)?.node, alone, 'a kind whose source is not all it renders');
   assert.equal(parseCanvasInsert({ ...planIn(roots, picked), node: { kind: 'clone', from: [0], twinOf: 'a b' } }), undefined);
+});
+
+// Rule 11: a stand-in is made of whatever the element holds, however much that is.
+test('a stand-in keeps long words and many attributes, past every old cap', () => {
+  const place = { parentId: 'main', index: 0 };
+  const words = 'x'.repeat(5_000);
+  const props = Object.fromEntries(
+    Array.from({ length: 200 }, (_, at) => [`data-long-attribute-name-${'n'.repeat(80)}-${at}`, { type: 'string', value: 'v'.repeat(3_000) }]),
+  );
+  const source = { kind: 'element', name: 'p', props, children: [{ kind: 'text', value: words }] };
+  const planned = planCanvasInsert(tree, place, source, pathOf);
+  assert.ok(planned !== undefined);
+  const parsed = parseCanvasInsert(JSON.parse(JSON.stringify(planned)));
+  assert.ok(parsed !== undefined);
+  assert.equal(parsed.node.kind, 'element');
+  if (parsed.node.kind === 'element') {
+    assert.equal(parsed.node.text, words);
+    assert.equal(parsed.node.attributes.length, 200);
+  }
 });

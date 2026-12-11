@@ -15,11 +15,6 @@ import { ResetLabel } from './ResetLabel';
 import { HtmlBlockIcon } from './richTextIcons';
 import { Switch } from './Switch';
 
-export const MDX_CARD_LIMITS = {
-  /** The most props a card lists; a component with more is edited past them in its source. */
-  propsMax: 60,
-} as const;
-
 export function MdxComponentCard(props: {
   readonly source: string;
   readonly component: ScanComponent | undefined;
@@ -49,7 +44,7 @@ export function MdxComponentCard(props: {
   const name = tag?.name ?? props.component?.name ?? '';
   const attributes = tag?.attributes ?? [];
   const named = new Map(attributes.flatMap((attribute) => (attribute.kind === 'spread' ? [] : [[attribute.name, attribute] as const])));
-  const schema = (props.component?.schema ?? []).slice(0, MDX_CARD_LIMITS.propsMax);
+  const schema = props.component?.schema ?? [];
   const known = new Set(schema.map((field) => field.name));
   // Attributes the component does not declare (or a component the scan does not know) are shown as their code.
   const others = attributes.filter((attribute) => attribute.kind === 'spread' || !known.has(attribute.name));

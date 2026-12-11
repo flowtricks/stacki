@@ -6,11 +6,6 @@ import { parseContentSchema } from './contentSchemaBoundary';
 import type { ContentSchema, Control, Constraints, ConstraintBuilder, FieldBuilder, FieldDescriptor, FieldMember, FieldOptions } from './contentSchemaTypes';
 export type { FieldDescriptor, FieldMember, Control } from './contentSchemaTypes';
 
-// Deep structures are described one level at a time: a recursive schema has no
-// bottom, and a form only ever draws the level it is showing. Six levels cover
-// every hand-written content schema; deeper ones open level by level.
-const CONTENT_SCHEMA_LIMITS = { descriptorDepthMax: 6 } as const;
-
 interface SchemaOptions {
   readonly root?: unknown;
   readonly required?: boolean;
@@ -266,7 +261,7 @@ function constraintsOf(node: ContentSchema): Constraints {
 function describeFieldParsed(
   rawNode: ContentSchema | undefined,
   key: string | undefined,
-  { required = false, root, depth = 0, visit = descriptorBudget() }: FieldOptions = {},
+  { required = false, root, depth = 0, visit = descriptorBudget(), open = new Set<string>() }: FieldOptions = {},
 ): FieldDescriptor {
   visit();
   const resolved = deref(rawNode, root);
@@ -286,38 +281,60 @@ function describeFieldParsed(
     ...schemaExtras(node),
   };
 
-  if (depth > CONTENT_SCHEMA_LIMITS.descriptorDepthMax) {
+  // Each level is a call frame, so the stack sets how deep a schema is described (AGENTS.md rule 11).
+  if (depth > BOUNDARY_LIMITS.depthMax) {
     return field;
   }
 
-  if (control === 'object') {
-    field.fields = fieldsOfParsed(node, { root, depth: depth + 1, visit });
-  } else if (control === 'record') {
-    field.value = describeFieldParsed(typeof node.additionalProperties === 'object' ? node.additionalProperties : {}, undefined, {
-      root,
-      depth: depth + 1,
-      visit,
-    });
-  } else if (control === 'list') {
-    field.item = describeFieldParsed(node.items || {}, undefined, {
-      root,
-      depth: depth + 1,
-      visit,
-    });
-  } else if (control === 'union') {
-    const branches = branchesOf(node) || [];
-    const discriminator = discriminatorOf(branches);
-    field.discriminator = discriminator;
-    field.members = branches.map((branch, index) => {
-      const value = discriminator ? branch.properties?.[discriminator]?.const : index;
-      return {
-        value,
-        label: labelize(String(value ?? `Option ${index + 1}`)),
-        fields: fieldsOfParsed(branch, { root, depth: depth + 1, visit }).filter((member) => member.key !== discriminator),
-      };
-    });
+  const name = resolved?.recursive;
+  const within = { root, depth: depth + 1, visit, open: name === undefined ? open : new Set([...open, name]) };
+  const children = childDescriptors(node, control, within);
+  if (name !== undefined && open.has(name)) {
+    // A schema that holds itself has no last level: its next one is described when a value reaches it.
+    for (const [member, make] of children) {
+      let made: unknown;
+      Object.defineProperty(field, member, { enumerable: true, get: () => (made ??= make()) });
+    }
+  } else {
+    for (const [member, make] of children) {
+      Object.assign(field, { [member]: make() });
+    }
+  }
+  if (control === 'union') {
+    field.discriminator = discriminatorOf(branchesOf(node) || []);
   }
   return field;
+}
+
+type ChildDescriptors = readonly (readonly ['fields' | 'value' | 'item' | 'members', () => unknown])[];
+
+// What a field holds, by its control, each part made only when asked.
+function childDescriptors(node: ContentSchema, control: Control, within: FieldOptions): ChildDescriptors {
+  if (control === 'object') {
+    return [['fields', () => fieldsOfParsed(node, within)]];
+  }
+  if (control === 'record') {
+    const value = typeof node.additionalProperties === 'object' ? node.additionalProperties : {};
+    return [['value', () => describeFieldParsed(value, undefined, within)]];
+  }
+  if (control === 'list') {
+    return [['item', () => describeFieldParsed(node.items || {}, undefined, within)]];
+  }
+  if (control === 'union') {
+    const branches = branchesOf(node) || [];
+    const discriminator = discriminatorOf(branches);
+    const members = (): readonly FieldMember[] =>
+      branches.map((branch, index) => {
+        const value = discriminator ? branch.properties?.[discriminator]?.const : index;
+        return {
+          value,
+          label: labelize(String(value ?? `Option ${index + 1}`)),
+          fields: fieldsOfParsed(branch, within).filter((member) => member.key !== discriminator),
+        };
+      });
+    return [['members', members]];
+  }
+  return [];
 }
 
 type SchemaExtras = Pick<FieldBuilder, 'default' | 'options' | 'const' | 'target' | 'recursive'>;
@@ -349,12 +366,14 @@ function schemaExtras(node: ContentSchema): SchemaExtras {
 /** The fields of an object schema, in the order the schema declares them. */
 function fieldsOfParsed(
   schema: ContentSchema | undefined,
-  { root = schema, depth = 0, visit = descriptorBudget() }: FieldOptions = {},
+  { root = schema, depth = 0, visit = descriptorBudget(), open }: FieldOptions = {},
 ): readonly FieldDescriptor[] {
   const node = deref(schema, root) || {};
   const properties = node.properties || {};
   const required = new Set(node.required || []);
-  return Object.entries(properties).map(([key, child]) => describeFieldParsed(child, key, { required: required.has(key), root, depth, visit }));
+  return Object.entries(properties).map(([key, child]) =>
+    describeFieldParsed(child, key, { required: required.has(key), root, depth, visit, ...(open === undefined ? {} : { open }) }),
+  );
 }
 
 /**

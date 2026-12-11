@@ -1,7 +1,9 @@
+import { PLATFORM_LIMITS } from '../../shared/core/limits';
 import { assert } from '../../shared/core/assert';
 
-const BRANCHES_MAX = 10_000;
-const REFERENCES_MAX = 100_000;
+// A repository has the branches and references it has; the platform's array length is the only ceiling.
+const BRANCHES_MAX = PLATFORM_LIMITS.arrayLengthMax;
+const REFERENCES_MAX = PLATFORM_LIMITS.arrayLengthMax;
 const PALETTE = ['#6aa9f0', '#c49af5', '#68c8a0', '#e5b86a', '#e58ba7', '#69c9d5'];
 
 export function gitBranchColor(color: number): string {

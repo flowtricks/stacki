@@ -141,7 +141,6 @@ export interface SiteImpact {
   readonly examples: readonly { readonly before: string; readonly after: string }[];
   /** Files that write the old address, or link from `/` and may miss a new base. */
   readonly files: readonly { readonly file: string; readonly reason: ImpactReason }[];
-  readonly filesMore: number;
   /** The site has a sitemap or robots.txt that takes the address from this setting. */
   readonly searchFiles: boolean;
 }
@@ -172,8 +171,8 @@ const DOMAIN = /^(?:\*\.)?(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)*[A
 
 function plain(input: unknown): string {
   const value = text(input);
-  if (value.length === 0 || value.length > SITE_SETTINGS_LIMITS.valueCharsMax || value.trim() !== value) {
-    throw new Error('A setting is short text without spaces around it');
+  if (value.length === 0 || value.trim() !== value) {
+    throw new Error('A setting is text without spaces around it');
   }
   return value;
 }
@@ -199,9 +198,6 @@ export function localeValue(input: unknown): string {
 
 function stringList(input: unknown, empty: 'allow' | 'refuse', item: (value: unknown) => string): readonly string[] {
   const values = list(item)(input);
-  if (values.length > SITE_SETTINGS_LIMITS.listItemsMax) {
-    throw new Error('A list is too long');
-  }
   if (empty === 'refuse' && values.length === 0) {
     throw new Error('A list needs at least one item');
   }

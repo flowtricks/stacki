@@ -80,7 +80,7 @@ export function registerPageSettingsHandlers({ ipcMain, noteAppWrite }: Pick<Mai
     noteAppWrite();
     const applied = applyRelocationStep(planned.value, desktopRenameWriter());
     noteAppWrite();
-    const reply: PageSettingsApplied = { summary: { files: 1, links: 0, moves: [], reviews: [], reviewsMore: 0 }, undo: store.record(planned.value), page };
+    const reply: PageSettingsApplied = { summary: { files: 1, links: 0, moves: [], reviews: [] }, undo: store.record(planned.value), page };
     return applied.ok ? ok(reply) : err(applied.error);
   });
 }

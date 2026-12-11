@@ -21,6 +21,7 @@
 // Total: any query has a verdict, never a throw for user input. Pure: no I/O, no globals.
 
 import { assert } from '../core/assert';
+import { LIMITS, PLATFORM_LIMITS } from '../core/limits';
 import { HTML_PHRASING_TAGS, HTML_TEXT_ONLY_PARENTS, HTML_VOID_TAGS } from './htmlTags';
 
 /** What is being placed. A loop, a condition and an expression are `code`: markup the model cannot read. */
@@ -137,11 +138,11 @@ export type PlacementMessageKey = (typeof PLACEMENT_MESSAGE_KEYS)[PlacementReaso
 
 export const PLACEMENT_LIMITS = {
   /** Frames in one place: the page tree's depth bound. */
-  framesMax: 64,
-  /** Siblings read on either side of a place; a longer list is cut before the call. */
-  siblingsMax: 4096,
-  /** Distinct descendant tags a moved node reports. */
-  descendantsMax: 256,
+  framesMax: LIMITS.treeDepthMax,
+  /** Siblings read on either side of a place: every one there is. */
+  siblingsMax: PLATFORM_LIMITS.arrayLengthMax,
+  /** Distinct descendant tags a moved node reports: every one it holds. */
+  descendantsMax: PLATFORM_LIMITS.arrayLengthMax,
 } as const satisfies Record<string, number>;
 
 export const ACCEPTED: PlacementVerdict = { ok: true };

@@ -13,7 +13,6 @@ import path from 'node:path';
 import { planBulkRemoveSliced } from '#dist/electron/handlers/pageBulkRemovePlan.js';
 import { applyRelocationStep, inverseStep } from '#dist/electron/project/pageRelocationWrite.js';
 import { desktopRenameWriter } from '#dist/electron/project/pageRenameDesktop.js';
-import { PAGE_BULK_REMOVE_LIMITS } from '#dist/shared/properties/pageBulkRemove.js';
 
 type Files = Readonly<Record<string, string>>;
 
@@ -168,16 +167,18 @@ test('Finder litter does not keep a folder from being deleted', async () => {
   }
 });
 
-test('a project over the limit is refused before anything is read', async () => {
+test('a folder of hundreds of pages is deleted in one step', async () => {
   const files: Record<string, string> = { 'package.json': '{}' };
-  for (let index = 0; index <= PAGE_BULK_REMOVE_LIMITS.pagesMax; index++) {
+  for (let index = 0; index < 700; index++) {
     files[`src/pages/many/p${index}.md`] = 'x';
   }
   const site = project(files);
   try {
-    const plan = await planBulkRemoveSliced(site.root, { pages: [], folders: ['many'] });
-    assert.equal(plan.ok, false);
-    assert.match(plan.ok ? '' : plan.error.message, /at most 500 pages and 100 folders/);
+    const plan = await planned(site.root, { pages: [], folders: ['many'] });
+    assert.equal(plan.summary.pages, 700);
+    const written = applyRelocationStep(plan.step, desktopRenameWriter());
+    assert.ok(written.ok, written.ok ? '' : written.error.message);
+    assert.equal(fs.existsSync(path.join(site.root, 'src', 'pages', 'many')), false);
   } finally {
     site.close();
   }

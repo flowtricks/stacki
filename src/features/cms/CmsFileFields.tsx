@@ -12,7 +12,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { assert } from '../../../shared/core/assert';
 import { data, type Data } from '../../../shared/core/boundary';
 import {
-  CMS_CONSTANT_LIMITS,
   CONSTANT_TYPES,
   constantIdentifier,
   constantNameProblem,
@@ -463,7 +462,6 @@ function NewFieldEditor(props: {
         <input
           autoFocus
           value={draft.name}
-          maxLength={CMS_CONSTANT_LIMITS.nameCharsMax}
           spellCheck={false}
           placeholder={translate('cms.fileFields.namePlaceholder')}
           onChange={(event) => change({ name: event.target.value })}
@@ -496,7 +494,6 @@ function NewFieldEditor(props: {
           {translate('cms.fileFields.description')}
           <input
             value={draft.description}
-            maxLength={CMS_CONSTANT_LIMITS.descriptionCharsMax}
             placeholder={translate('cms.fileFields.descriptionPlaceholder')}
             onChange={(event) => change({ description: event.target.value })}
           />

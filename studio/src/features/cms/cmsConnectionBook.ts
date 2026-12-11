@@ -38,9 +38,6 @@ export function parseStoredConnections(input: unknown): StoredConnection[] {
     throw new Error('CMS connections: expected a list');
   }
   const entries: unknown[] = input;
-  if (entries.length > CMS_CONNECTION_LIMITS.connectionsPerProjectMax) {
-    throw new Error('CMS connections: too many');
-  }
   return entries.map((entry) => {
     if (typeof entry !== 'object' || entry === null) {
       throw new Error('CMS connections: expected an entry');
@@ -62,9 +59,6 @@ export function withConnection(
   const { secret: _plain, ...fields } = draft;
   const connection = parseCmsConnection({ ...fields, id: sealed.id });
   const others = stored.filter((entry) => !sameTarget(entry.connection, connection));
-  if (others.length >= CMS_CONNECTION_LIMITS.connectionsPerProjectMax) {
-    throw new Error('This project already has the most CMS connections Stacki keeps.');
-  }
   return [...others, { connection, secret: sealed.secret }];
 }
 

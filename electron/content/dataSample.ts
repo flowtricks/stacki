@@ -13,9 +13,9 @@ import type { FetchReach } from '../../shared/properties/safeFetch/fetchTarget';
 import type { SafeFetch } from '../lib/safeFetch/safeFetch';
 import { described, type Described } from '../../shared/properties/i18n/messageRef';
 import { assert } from '../../shared/core/assert';
+import { jsonDepthOf } from '../../shared/properties/cmsSources/rest/restPick';
 import { toArray, toRecord } from '../../shared/core/record';
 import {
-  ADDRESS_LIMITS,
   PAGE_TEMPLATE_LIMITS,
   SANITY_API_VERSION,
   addressFitOf,
@@ -30,12 +30,9 @@ import {
 
 export const DATA_SAMPLE_FETCH = {
   timeoutMs: 15_000,
+  /** What a server may send, and how deep it may nest before it is parsed at all. */
   bytesMax: 8 * 1024 * 1024,
-  /** Items read for a list's fields: enough to find one that leaves a field out. */
-  itemsReadMax: 20,
-  listDepthMax: 4,
-  fieldDepthMax: 3,
-  nodesVisitedMax: 20_000,
+  jsonDepthMax: 64,
 } as const satisfies Record<string, number>;
 
 export interface SanityTarget {
@@ -149,10 +146,7 @@ function required(name: string, env: ReadonlyMap<string, string>): string {
 
 function sanityTypes(input: unknown): readonly string[] {
   const types = (toArray(input) ?? []).filter((type): type is string => typeof type === 'string' && /^[A-Za-z][\w.-]{0,127}$/.test(type));
-  return types
-    .filter((type) => !SYSTEM_TYPE.test(type))
-    .sort((left, right) => left.localeCompare(right))
-    .slice(0, PAGE_TEMPLATE_LIMITS.typesMax);
+  return types.filter((type) => !SYSTEM_TYPE.test(type)).sort((left, right) => left.localeCompare(right));
 }
 
 async function sampleDataJSON(url: string, headers: readonly SecretHeaderInput[], fetcher: SafeFetch, reach: FetchReach): Promise<unknown> {
@@ -180,8 +174,12 @@ async function sampleDataJSON(url: string, headers: readonly SecretHeaderInput[]
   if (response.status < 200 || response.status >= 300) {
     throw new DescribedError(failureMessage(response.status, response.body));
   }
+  const text = new TextDecoder().decode(response.body);
+  if (jsonDepthOf(text) > DATA_SAMPLE_FETCH.jsonDepthMax) {
+    throw new Error(NOT_DATA);
+  }
   try {
-    const parsed: unknown = JSON.parse(new TextDecoder().decode(response.body));
+    const parsed: unknown = JSON.parse(text);
     return parsed;
   } catch {
     throw new Error(NOT_DATA);
@@ -250,44 +248,43 @@ function sanityErrorText(bytes: Uint8Array): string | undefined {
 /** Every list of records in a reply, breadth first, longest paths last. */
 export function listsIn(reply: unknown): readonly SampleList[] {
   const lists: SampleList[] = [];
-  const queue: { readonly value: unknown; readonly path: string; readonly depth: number }[] = [{ value: reply, path: '', depth: 0 }];
-  // The visit count bounds the walk however wide the reply is.
-  for (let visited = 0; visited < queue.length && visited < DATA_SAMPLE_FETCH.nodesVisitedMax; visited += 1) {
-    const node = queue[visited];
+  const queue: { readonly value: unknown; readonly path: string }[] = [{ value: reply, path: '' }];
+  // Parsed JSON is a tree, so each node is queued once: the reply's own size bounds the walk.
+  for (let at = 0; at < queue.length; at += 1) {
+    const node = queue[at];
     assert(node !== undefined, 'listsIn: the cursor stays inside the queue');
     const items = toArray(node.value);
     if (items !== undefined) {
       const fields = fieldsOf(items);
-      if (fields.length > 0 && lists.length < PAGE_TEMPLATE_LIMITS.listsMax) {
+      if (fields.length > 0) {
         lists.push({ path: node.path, count: items.length, fields });
       }
-    } else if (node.depth < DATA_SAMPLE_FETCH.listDepthMax) {
+    } else {
       for (const [name, value] of Object.entries(toRecord(node.value) ?? {})) {
-        if (isFieldName(name) && node.path.length + name.length < PAGE_TEMPLATE_LIMITS.dataPathCharsMax) {
-          queue.push({ value, path: node.path === '' ? name : `${node.path}.${name}`, depth: node.depth + 1 });
+        if (isFieldName(name)) {
+          queue.push({ value, path: node.path === '' ? name : `${node.path}.${name}` });
         }
       }
     }
   }
-  assert(lists.length <= PAGE_TEMPLATE_LIMITS.listsMax, 'listsIn: the lists are bounded');
   return lists;
 }
 
-/** The fields the first items of a list hold, nested ones by dotted path. */
+/** The fields the items of a list hold, nested ones by dotted path: every item is read, so a rare field is offered. */
 export function fieldsOf(items: readonly unknown[]): readonly SampleField[] {
   const fields = new Map<string, SampleField>();
-  for (const item of items.slice(0, DATA_SAMPLE_FETCH.itemsReadMax)) {
+  for (const item of items) {
     collectFields(item, fields);
   }
   const shown = items.slice(0, PAGE_TEMPLATE_LIMITS.itemsPreviewMax);
-  return [...fields.values()].slice(0, PAGE_TEMPLATE_LIMITS.fieldsMax).map((field) => {
+  return [...fields.values()].map((field) => {
     const examples = shown.map((item) => {
       const value = valueAt(item, field.path);
       const kind = kindOf(value);
       return kind === undefined ? '' : exampleOf(value, kind);
     });
     if (field.kind === 'string' || field.kind === 'number') {
-      return { ...field, examples, address: addressFitOf(items.slice(0, ADDRESS_LIMITS.valuesReadMax).map((item) => valueAt(item, field.path))) };
+      return { ...field, examples, address: addressFitOf(items.map((item) => valueAt(item, field.path))) };
     }
     return { ...field, examples };
   });
@@ -298,20 +295,22 @@ function valueAt(item: unknown, path: string): unknown {
 }
 
 function collectFields(item: unknown, fields: Map<string, SampleField>): void {
-  const pending: { readonly value: unknown; readonly base: string; readonly depth: number }[] = [{ value: item, base: '', depth: 0 }];
-  // Every pass takes one object and adds only deeper ones, stopping at the depth bound.
-  for (let at = 0; at < pending.length && at < DATA_SAMPLE_FETCH.nodesVisitedMax; at += 1) {
+  const pending: { readonly value: unknown; readonly base: string }[] = [{ value: item, base: '' }];
+  // A YAML file can point back into itself, so each object is walked once: the item's own size bounds the walk.
+  const walked = new Set<unknown>([item]);
+  for (let at = 0; at < pending.length; at += 1) {
     const node = pending[at];
     assert(node !== undefined, 'collectFields: the cursor stays inside the list');
     for (const [name, field] of Object.entries(toRecord(node.value) ?? {})) {
       const path = node.base === '' ? name : `${node.base}.${name}`;
       const kind = kindOf(field);
-      if (kind !== undefined && isFieldName(name) && path.length <= PAGE_TEMPLATE_LIMITS.dataPathCharsMax && fields.size < PAGE_TEMPLATE_LIMITS.fieldsMax) {
+      if (kind !== undefined && isFieldName(name)) {
         if (!fields.has(path)) {
           fields.set(path, { path, kind, example: exampleOf(field, kind) });
         }
-        if (kind === 'object' && node.depth + 1 < DATA_SAMPLE_FETCH.fieldDepthMax) {
-          pending.push({ value: field, base: path, depth: node.depth + 1 });
+        if (kind === 'object' && !walked.has(field)) {
+          walked.add(field);
+          pending.push({ value: field, base: path });
         }
       }
     }
@@ -319,7 +318,7 @@ function collectFields(item: unknown, fields: Map<string, SampleField>): void {
 }
 
 function isFieldName(name: string): boolean {
-  return /^[A-Za-z_$][\w$-]{0,127}$/.test(name);
+  return /^[A-Za-z_$][\w$-]*$/.test(name);
 }
 
 function kindOf(value: unknown): SampleFieldKind | undefined {

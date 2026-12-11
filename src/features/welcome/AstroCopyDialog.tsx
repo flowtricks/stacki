@@ -208,10 +208,6 @@ export function failureMessage(failure: AstroCopyFailure, translate: Translator,
   switch (failure.code) {
     case 'not-plain-website':
       return translate('welcome.copy.failure.notWebsite');
-    case 'too-many-files':
-      return translate('welcome.copy.failure.tooManyFiles', { limit: format.formatNumber(failure.limit) });
-    case 'too-many-bytes':
-      return translate('welcome.copy.failure.tooManyBytes', { size: format.formatBytes(failure.limit) });
     case 'file-too-large':
       return translate('welcome.copy.failure.fileTooLarge', { file: failure.file, size: format.formatBytes(failure.limit) });
     case 'package-manager-missing':

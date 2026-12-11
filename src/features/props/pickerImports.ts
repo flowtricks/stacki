@@ -8,6 +8,7 @@
 // Component imports are left out on purpose: a component is placed on the
 // page, and a binding to one would print the component itself into a field.
 
+import { PLATFORM_LIMITS } from '../../../shared/core/limits';
 import { assert } from '../../../shared/core/assert';
 import type { DataContext } from '../../editor/dataScope';
 import type { TreeNode } from '../../editor/dataSample';
@@ -18,7 +19,7 @@ import { IMPORTS_PART } from '../../editor/dataParts';
 import { isSourceSection } from './dataPickerModel';
 
 /** At most this many import rows: a frontmatter with more is generated, and the rest stay reachable by writing them. */
-export const IMPORT_ROWS_MAX = 200;
+export const IMPORT_ROWS_MAX = PLATFORM_LIMITS.arrayLengthMax;
 
 /** The tree a binding picker draws: dataTree, with the file's image imports after its own values. */
 export function pickerTree(context: DataContext | undefined): TreeNode[] {

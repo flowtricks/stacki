@@ -5,14 +5,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parseIpcPayload } from '#dist/shared/ipc/ipcPayloads.js';
-import {
-  PAGE_BULK_REMOVE_LIMITS,
-  parsePageBulkRemoveApplied,
-  parsePageBulkRemoveRequest,
-  parsePageBulkRemoveSummary,
-} from '#dist/shared/properties/pageBulkRemove.js';
+import { parsePageBulkRemoveApplied, parsePageBulkRemoveRequest, parsePageBulkRemoveSummary } from '#dist/shared/properties/pageBulkRemove.js';
 
-const IMPACT = { files: 0, links: 2, moves: [], reviews: [{ file: 'src/pages/a.astro', line: 3, text: '<a href="/about">' }], reviewsMore: 0 };
+const IMPACT = { files: 0, links: 2, moves: [], reviews: [{ file: 'src/pages/a.astro', line: 3, text: '<a href="/about">' }] };
 const SUMMARY = { pages: 3, folders: 1, errorPages: 1, impact: IMPACT };
 
 test('a request names pages and folders under src/pages and parses to itself', () => {
@@ -53,17 +48,15 @@ test('a request that could leave src/pages, repeat itself or ask for nothing is 
   assert.throws(() => parseIpcPayload('page:removeMany', { request: { pages: ['a.astro'], folders: [] } }));
 });
 
-test('the bounds hold on both sides', () => {
-  const pages = (count: number) => Array.from({ length: count }, (_, index) => `p${index}.astro`);
-  const folders = (count: number) => Array.from({ length: count }, (_, index) => `f${index}`);
-  assert.equal(parsePageBulkRemoveRequest({ pages: pages(PAGE_BULK_REMOVE_LIMITS.pagesMax), folders: [] }).pages.length, PAGE_BULK_REMOVE_LIMITS.pagesMax);
-  assert.throws(() => parsePageBulkRemoveRequest({ pages: pages(PAGE_BULK_REMOVE_LIMITS.pagesMax + 1), folders: [] }), /too many pages/);
-  assert.equal(
-    parsePageBulkRemoveRequest({ pages: [], folders: folders(PAGE_BULK_REMOVE_LIMITS.foldersMax) }).folders.length,
-    PAGE_BULK_REMOVE_LIMITS.foldersMax,
-  );
-  assert.throws(() => parsePageBulkRemoveRequest({ pages: [], folders: folders(PAGE_BULK_REMOVE_LIMITS.foldersMax + 1) }), /too many folders/);
-  assert.throws(() => parsePageBulkRemoveRequest({ pages: [`${'a/'.repeat(40)}x.astro`], folders: [] }), 'a path is at most 32 levels');
+test('a selection of any size and depth is one request', () => {
+  const pages = Array.from({ length: 5_000 }, (_, index) => `p${index}.astro`);
+  const folders = Array.from({ length: 1_000 }, (_, index) => `f${index}`);
+  const request = parsePageBulkRemoveRequest({ pages, folders });
+  assert.equal(request.pages.length, 5_000);
+  assert.equal(request.folders.length, 1_000);
+  const deep = `${'a/'.repeat(80)}x.astro`;
+  assert.deepEqual(parsePageBulkRemoveRequest({ pages: [deep], folders: [] }).pages, [deep]);
+  assert.equal(parsePageBulkRemoveSummary({ ...SUMMARY, pages: 5_000, folders: 1_000 }).pages, 5_000);
 });
 
 test('a summary and a reply are read back whole, and one that cannot be true is refused', () => {
@@ -73,8 +66,6 @@ test('a summary and a reply are read back whole, and one that cannot be true is 
     undefined,
     { ...SUMMARY, pages: -1 },
     { ...SUMMARY, pages: 1.5 },
-    { ...SUMMARY, pages: PAGE_BULK_REMOVE_LIMITS.pagesMax + 1 },
-    { ...SUMMARY, folders: PAGE_BULK_REMOVE_LIMITS.foldersMax + 1 },
     { ...SUMMARY, errorPages: SUMMARY.pages + 1 },
     { ...SUMMARY, impact: { ...IMPACT, moves: [{ from: 'src/pages/a.astro', to: 'src/pages/b.astro' }] } },
     { ...SUMMARY, impact: undefined },

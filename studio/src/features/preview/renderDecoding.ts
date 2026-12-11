@@ -1,4 +1,7 @@
-const MAX_HTML = 4_000_000;
+import { PLATFORM_LIMITS } from '../../../vendor/stacki/shared/core/limits';
+
+// A page renders at any size; the one ceiling is the longest string there is.
+const MAX_HTML = PLATFORM_LIMITS.stringUnitsMax;
 export async function decodeRenderedHTML(input: unknown): Promise<string | undefined> {
   if (!input || typeof input !== 'object') {
     return;

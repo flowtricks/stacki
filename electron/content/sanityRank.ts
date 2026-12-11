@@ -14,9 +14,6 @@ import { assert } from '../../shared/core/assert';
 const DIGITS = '0123456789abcdefghijklmnopqrstuvwxyz';
 const BASE = 36n;
 const INTEGER_DIGITS = 6;
-// Fraction digits a rank may grow to before two neighbours are too close to
-// split; reordering one list that many times without a rebalance is not usual.
-const RANK_DIGITS_MAX = 64;
 const RANK = /^([0-9]+)\|([0-9a-z]{6})(?::([0-9a-z]*))?$/;
 
 export function isRank(value: unknown): value is string {
@@ -54,7 +51,9 @@ function parseRank(rank: string): { readonly bucket: string; readonly digits: st
 // The base-36 number halfway between two digit strings read as fractions,
 // with as few digits as it needs (at least the integer width).
 function midpoint(low: string, high: string): string {
-  for (let width = Math.max(low.length, high.length); width <= RANK_DIGITS_MAX; width++) {
+  // Two different ranks are at least two apart once one digit longer than the longer of them.
+  const widest = Math.max(low.length, high.length) + 1;
+  for (let width = widest - 1; width <= widest; width++) {
     const lower = toNumber(low.padEnd(width, '0'));
     const upper = toNumber(high.padEnd(width, '0'));
     if (upper - lower >= 2n) {

@@ -5,13 +5,14 @@
 // Every request carries the editor's whole text, so what is analysed is the unsaved buffer and no second copy of the
 // document has to be kept in step. Offsets are UTF-16 units into that text. Answers hold positions, labels and plain
 // text only: nothing in them is markup or code the receiver runs.
+import { PLATFORM_LIMITS } from '../core/limits';
 import { assert } from '../core/assert';
 import { boolean, count, list, object, optional, pathText, record, text } from '../core/boundary';
 import { parseExplorerPath, type ExplorerPath } from './fileExplorer';
 
 export const CODE_INTEL_LIMITS = {
-  /** UTF-16 units of one document that is analysed; a longer one gets the editor's own completions only. */
-  documentCharsMax: 1024 * 1024,
+  /** UTF-16 units of one document that is analysed: a document of the project of any length (AGENTS.md rule 11). */
+  documentCharsMax: PLATFORM_LIMITS.stringUnitsMax,
   /** Suggestions one answer carries; a longer list is cut and marked incomplete, so typing on asks again. */
   completionsMax: 200,
   /** Squiggles one document shows. */
@@ -27,16 +28,17 @@ export const CODE_INTEL_LIMITS = {
   editCharsMax: 4_000,
   /** Signatures one signature help answer lists. */
   signaturesMax: 12,
-  /** Project files and folders indexed for component and path suggestions; the walk stops there. */
-  indexFilesMax: 30_000,
-  indexDirectoriesMax: 6_000,
-  indexDepthMax: 24,
+  /** Project files and folders indexed for component and path suggestions: all of them. The depth only ends a
+   * walk that a broken folder structure would never end. */
+  indexFilesMax: PLATFORM_LIMITS.arrayLengthMax,
+  indexDirectoriesMax: PLATFORM_LIMITS.arrayLengthMax,
+  indexDepthMax: PLATFORM_LIMITS.htmlTreeDepthMax,
   /** Stylesheets and style-bearing files read for class and variable suggestions, one's size, and their sum. */
-  styleFilesMax: 3_000,
-  styleFileBytesMax: 512 * 1024,
-  styleBytesMax: 24 * 1024 * 1024,
+  styleFilesMax: PLATFORM_LIMITS.arrayLengthMax,
+  styleFileBytesMax: PLATFORM_LIMITS.stringUnitsMax,
+  styleBytesMax: PLATFORM_LIMITS.safeIntegerMax,
   /** Stylesheets outside the project followed from `@import` and `import` lines (a workspace or package's tokens). */
-  styleImportsMax: 200,
+  styleImportsMax: PLATFORM_LIMITS.arrayLengthMax,
   /** TypeScript files given to the type checker as roots, so their exports can be suggested; a larger project offers
    * auto-imports from the files already imported only. */
   rootFilesMax: 3_000,

@@ -71,7 +71,6 @@ export const messages = {
   'palette.remove.instances': {
     other: '将移除 {count} 个实例及其中的所有内容：',
   },
-  'palette.remove.more': { other: '以及另外 {count} 个文件' },
   'palette.remove.place': '{path}：{count}',
   'palette.remove.reason.content': 'Markdown 中的实例',
   'palette.remove.reason.dynamicImport': '动态导入',

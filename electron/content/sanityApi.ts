@@ -7,7 +7,7 @@
 // Access HTTP references, and POST /auth/logout. The sign-in endpoints are the
 // ones the CLI uses; they are not a documented public API (docs/contracts.md).
 
-import { CMS_CONNECTION_LIMITS, type SanityProjectChoice } from '../../shared/properties/cmsConnections';
+import { type SanityProjectChoice } from '../../shared/properties/cmsConnections';
 import { assert } from '../../shared/core/assert';
 import { DescribedError } from '../../shared/properties/describedError';
 import { described, type Described } from '../../shared/properties/i18n/messageRef';
@@ -54,13 +54,13 @@ export async function sanityTokenForSession(sid: string): Promise<string> {
   return token;
 }
 
-/** The person's projects, each with its datasets, at most the list's limit. */
+/** The person's projects, each with its datasets. */
 export async function sanityProjects(token: string): Promise<SanityProjectChoice[]> {
   const body = await sanityJSON(`${API}/${MANAGE_VERSION}/projects`, token);
   if (!Array.isArray(body)) {
     throw new Error('Sanity returned an unexpected project list.');
   }
-  const projects = body.slice(0, CMS_CONNECTION_LIMITS.projectsMax).flatMap(projectSummary);
+  const projects = body.flatMap(projectSummary);
   const out: SanityProjectChoice[] = [];
   for (let at = 0; at < projects.length; at += DATASET_REQUESTS_PARALLEL) {
     const batch = projects.slice(at, at + DATASET_REQUESTS_PARALLEL);
@@ -76,7 +76,6 @@ async function sanityDatasets(token: string, projectId: string): Promise<string[
     return [];
   }
   return body
-    .slice(0, CMS_CONNECTION_LIMITS.datasetsPerProjectMax)
     .map((entry: unknown): unknown => (typeof entry === 'object' && entry !== null ? Reflect.get(entry, 'name') : undefined))
     .filter((name): name is string => typeof name === 'string' && /^[a-z0-9][\w-]{0,63}$/.test(name));
 }
@@ -91,7 +90,7 @@ function projectSummary(entry: unknown): { id: string; name: string }[] {
     return [];
   }
   const label = typeof name === 'string' && name.trim() ? name.trim() : id;
-  return [{ id, name: label.slice(0, CMS_CONNECTION_LIMITS.labelCharsMax) }];
+  return [{ id, name: label }];
 }
 
 /**

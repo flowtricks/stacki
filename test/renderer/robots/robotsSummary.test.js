@@ -53,10 +53,12 @@ test('Block AI training closes AI training only', () => {
   assert.deepEqual(after, { search: 'open', 'ai-training': 'closed', 'ai-search': 'open' });
 });
 
-test('a preset never names more crawlers than one change may', () => {
+test('a preset names every crawler the file lists, however many', () => {
   const many = Array.from({ length: 120 }, (_, index) => `User-agent: Bot${index}\nDisallow: /\n`).join('\n');
   const agents = summary.presetAction('private', outline(many)).agents;
-  assert.ok(agents.length <= 64, String(agents.length));
+  for (let index = 0; index < 120; index += 1) {
+    assert.ok(agents.includes(`Bot${index}`), `Bot${index}`);
+  }
   assert.equal(agents[0], '*');
 });
 

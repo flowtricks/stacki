@@ -4,7 +4,6 @@ import { publishGit, publishObject, type PublishGit } from '../publishing/publis
 import type { PublishSource } from '../publishing/publishSource';
 import { ok, err, type Result } from '../../../vendor/stacki/shared/core/result';
 import type { PublishConnection } from '../../shared/publishConnection';
-import { STUDIO_PUBLISH_LIMITS as limits } from '../publishing/publishLimits';
 
 import type { PublishReceipt } from '../../shared/publishSource';
 export type { PublishReceipt } from '../../shared/publishSource';
@@ -12,7 +11,6 @@ export type { PublishReceipt } from '../../shared/publishSource';
 /** Fetch trees, overlay immutable captured blobs, then send only objects missing from the parent. */
 export async function nativePublish(source: PublishSource, expectedHead: string, connection: PublishConnection): Promise<Result<PublishReceipt>> {
   assert(/^[a-f0-9]{40}$/.test(expectedHead), 'Publish parent is a validated commit');
-  assert(source.files.length <= limits.filesMax, 'Publish manifest is bounded');
   const git = { ...source.git, authorization: connection.token };
   const remote = `https://github.com/${connection.repository}.git`;
   const original = await fetchPublishParent(git, remote, connection.branch, expectedHead);

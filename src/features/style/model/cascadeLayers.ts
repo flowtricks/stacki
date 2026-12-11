@@ -11,9 +11,6 @@
 
 import { assert } from '../../../../shared/core/assert';
 
-/** The most layers one page may declare: a stylesheet is untrusted input, so the count is bounded. */
-export const LAYERS_MAX = 1024;
-
 /** A layer's position in the cascade-layer order tree, or undefined for unlayered styles. */
 export type LayerPosition = readonly number[];
 
@@ -21,8 +18,6 @@ type LayerNode = { readonly index: number; readonly children: Map<string, LayerN
 
 export class LayerRegistry {
   readonly #roots = new Map<string, LayerNode>();
-  #count = 0;
-
   /** The position of the layer named by `path` (outermost name first), registering it when new. */
   positionOf(path: readonly string[]): LayerPosition {
     assert(path.length > 0, 'LayerRegistry.positionOf: a layer has at least one name');
@@ -31,10 +26,8 @@ export class LayerRegistry {
     for (const name of path) {
       let node = level.get(name);
       if (node === undefined) {
-        assert(this.#count < LAYERS_MAX, 'LayerRegistry: the layer count is bounded');
         node = { index: level.size, children: new Map() };
         level.set(name, node);
-        this.#count += 1;
       }
       position.push(node.index);
       level = node.children;

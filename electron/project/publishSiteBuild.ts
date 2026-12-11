@@ -1,9 +1,11 @@
 // How a site builds, read as data only: publishing never runs site code to find out.
+import { PLATFORM_LIMITS } from '../../shared/core/limits';
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 
 /** A package.json or Astro config larger than this is not one publishing should read; both are a few KiB in practice. */
-const SITE_FILE_BYTES_MAX = 262_144;
+// The site's own file, read whole: only the platform's string ceiling bounds it.
+const SITE_FILE_BYTES_MAX = PLATFORM_LIMITS.stringUnitsMax;
 const ASTRO_CONFIG_NAMES = ['astro.config.mjs', 'astro.config.ts', 'astro.config.mts', 'astro.config.js', 'astro.config.cjs'] as const;
 
 export async function astroConfigSource(root: string): Promise<string | undefined> {

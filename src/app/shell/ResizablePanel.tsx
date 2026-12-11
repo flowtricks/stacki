@@ -13,7 +13,6 @@ export const PANEL_WIDTH_PX_MIN = { left: 260, code: 360, right: 322 } as const 
 export const PANEL_WIDTH_PX_MAX = 600;
 const WIDTH_PX_STEP = 10;
 // Panels and layout readers mounted at once: a few per edition, so more means a leak.
-const WIDTH_LISTENERS_MAX = 64;
 
 export type PanelWidths = Readonly<Record<PanelKind, number>>;
 
@@ -248,7 +247,6 @@ function widthsChanged(): void {
 }
 
 function subscribeWidths(changed: () => void): () => void {
-  assert(widthListeners.size < WIDTH_LISTENERS_MAX, 'Panel width listeners exceed their limit');
   widthListeners.add(changed);
   const stopRequests = subscribePanelWidthRequests(() => {
     shownWidths = undefined;

@@ -8,9 +8,6 @@ import type { CmsViewDirection, CmsViewFilter, CmsViewSort } from '../../../../.
 import { activeConditions, passes, type FilterColumn } from './viewFilter';
 import { isEmptyValue, timeOf, valueText, type CellValue } from './viewValues';
 
-/** Rows one query reads: the most items any source lists (BOUNDARY_LIMITS.itemsMax is larger, so it is checked too). */
-export const QUERY_ROWS_MAX = 100_000;
-
 export interface QueryRow {
   readonly index: number;
   readonly title: string;
@@ -50,7 +47,6 @@ export interface QueryResult {
 }
 
 export function queryRows(source: QuerySource, view: QueryView): QueryResult {
-  assert(source.rows.length <= QUERY_ROWS_MAX, 'queryRows: rows are bounded');
   const columns = new Map(source.columns.map((column) => [column.key, column]));
   const conditions = activeConditions(view.filter, columns);
   const sorts = view.sorts.filter((sort) => columns.has(sort.field));

@@ -24,7 +24,6 @@ export const CONTENT_CONFIG_PATH = 'src/content.config.ts';
 
 const COLLECTIONS_EXPORT = /export\s+const\s+collections\s*(?::[^=]+)?=\s*\{/;
 // A config is a page of code; past this it is not one Stacki should patch.
-const CONFIG_CHARS_MAX = 200_000;
 
 export interface CollectionPatch {
   readonly text: string;
@@ -41,9 +40,6 @@ export function addCollectionToConfig(source: string | undefined, name: string):
   const folder = `src/content/${kebab(name)}`;
   if (source === undefined) {
     return { ok: true, value: { text: newConfig(name, folder), folder } };
-  }
-  if (source.length > CONFIG_CHARS_MAX) {
-    return err(described('cmsBackend.config.tooLarge'));
   }
   const opening = COLLECTIONS_EXPORT.exec(source);
   if (opening === null) {

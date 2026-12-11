@@ -213,7 +213,8 @@ test('the selection message is parsed before the host acts on it', () => {
   const bad = (range) => () => parseCanvasTextSelection({ ...good, range: { ...good.range, ...range } });
   assert.throws(bad({ start: 6, end: 6 }), /non-empty text selection/);
   assert.throws(bad({ start: -1 }), /outside the editing limit/);
-  assert.throws(bad({ end: 10_001 }), /outside the editing limit/);
+  assert.equal(parseCanvasTextSelection({ ...good, range: { ...good.range, end: 2_000_000 } }).range.end, 2_000_000);
+  assert.throws(bad({ end: 2 ** 40 }), /outside the editing limit/);
   assert.throws(bad({ start: 1.5 }), /Expected a text offset/);
   assert.throws(bad({ rect: { x: Number.NaN, y: 0, w: 1, h: 1 } }), /selection coordinate/);
   assert.throws(bad({ rect: { x: 0, y: 0, w: -1, h: 1 } }), /non-negative selection size/);

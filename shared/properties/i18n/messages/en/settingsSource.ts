@@ -11,7 +11,6 @@ export const messages = {
   'settingsSource.review.added': 'Lines added',
   'settingsSource.review.creates': 'Creates {file}',
   'settingsSource.review.edits': '{file}, from line {line}',
-  'settingsSource.review.more': { one: '{count} more line', other: '{count} more lines' },
   'settingsSource.review.removed': 'Lines removed',
   'settingsSource.review.same': 'Nothing needs to change: the file already says this.',
   'settingsSource.save': 'Save',

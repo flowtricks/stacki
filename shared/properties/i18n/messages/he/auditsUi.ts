@@ -55,7 +55,6 @@ export const messages = {
   'auditsUi.fixesReady': { one: 'תיקון אחד מוכן', two: 'שני תיקונים מוכנים', other: '{count} תיקונים מוכנים' },
   'auditsUi.fixes.info': 'מה ישתנה בהחלה',
   'auditsUi.fixes.line': 'שורה {line}',
-  'auditsUi.fixes.more': { one: '+ עוד {count}', two: '+ עוד {count}', other: '+ עוד {count}' },
   'auditsUi.fixes.title': { one: 'החלה תבצע שינוי אחד', two: 'החלה תבצע שני שינויים', other: 'החלה תבצע {count} שינויים' },
   'auditsUi.handOff.partial': '{message} {count} הראשונים נשלחו. יש לשלוח את השאר אחר כך.',
   'auditsUi.link.noPage': 'מקשר אל {url} · אין עמוד כזה',

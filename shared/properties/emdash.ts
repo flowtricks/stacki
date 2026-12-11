@@ -13,18 +13,8 @@ import { assert } from '../core/assert';
 import { err, ok, type Result } from '../core/result';
 import { list, object, optional, record, text } from '../core/boundary';
 
-export const EMDASH_LIMITS = {
-  collectionsMax: 100,
-  fieldsMax: 200,
-  optionsMax: 64,
-  labelCharsMax: 200,
-  slugCharsMax: 128,
-  urlPatternCharsMax: 256,
-  pathCharsMax: 512,
-  /** Entries Stacki lists to preview a dynamic route; the dev server shows one at a time. */
-  entriesMax: 200,
-  problemsMax: 16,
-} as const satisfies Record<string, number>;
+// A schema has any number of collections, fields, choices and entries, with names
+// of any length: it is the project's own (AGENTS.md rule 11).
 
 /** Every field type EmDash defines (`FIELD_TYPES` in the package's `schema/types.ts`). */
 export const EMDASH_FIELD_TYPES = [
@@ -131,7 +121,7 @@ const FIELD_SLUG = /^[a-z][a-z0-9_]*$/;
 const COLLECTION_SLUG = /^[a-z][a-z0-9_]*$/;
 
 export function isEmDashCollectionSlug(value: string): boolean {
-  return COLLECTION_SLUG.test(value) && value.length <= EMDASH_LIMITS.slugCharsMax;
+  return COLLECTION_SLUG.test(value);
 }
 
 export function bindingOf(type: EmDashFieldType | 'unsupported'): EmDashBinding {
@@ -180,10 +170,10 @@ function fieldTypeOf(input: unknown): EmDashFieldType | 'unsupported' {
 function parseField(input: unknown): EmDashField | undefined {
   const value = record(input);
   const slug = text(value['slug']);
-  if (!FIELD_SLUG.test(slug) || slug.length > EMDASH_LIMITS.slugCharsMax) {
+  if (!FIELD_SLUG.test(slug)) {
     return undefined;
   }
-  const label = typeof value['label'] === 'string' && value['label'].trim().length > 0 ? value['label'].slice(0, EMDASH_LIMITS.labelCharsMax) : slug;
+  const label = typeof value['label'] === 'string' && value['label'].trim().length > 0 ? value['label'] : slug;
   const type = fieldTypeOf(value['type']);
   return { slug, label, type, required: value['required'] === true || value['required'] === 1, options: optionsOf(value), binding: bindingOf(type) };
 }
@@ -195,8 +185,8 @@ function optionsOf(field: Record<string, unknown>): readonly string[] {
   const holder = typeof validation === 'object' && validation !== null && !Array.isArray(validation) ? record(validation) : {};
   const raw = Array.isArray(holder['options']) ? holder['options'] : Array.isArray(field['options']) ? field['options'] : [];
   const choices: string[] = [];
-  for (const choice of raw.slice(0, EMDASH_LIMITS.optionsMax)) {
-    if (typeof choice === 'string' && choice.length > 0 && choice.length <= EMDASH_LIMITS.labelCharsMax) {
+  for (const choice of raw) {
+    if (typeof choice === 'string' && choice.length > 0) {
       choices.push(choice);
     }
   }
@@ -210,7 +200,7 @@ function parseCollection(input: unknown): EmDashCollection | undefined {
     return undefined;
   }
   const rawFields = value['fields'];
-  const fieldList = Array.isArray(rawFields) ? rawFields.slice(0, EMDASH_LIMITS.fieldsMax) : [];
+  const fieldList: readonly unknown[] = Array.isArray(rawFields) ? rawFields : [];
   const fields: EmDashField[] = [];
   const seen = new Set<string>();
   for (const raw of fieldList) {
@@ -220,14 +210,14 @@ function parseCollection(input: unknown): EmDashCollection | undefined {
       fields.push(field);
     }
   }
-  const label = typeof value['label'] === 'string' && value['label'].trim().length > 0 ? value['label'].slice(0, EMDASH_LIMITS.labelCharsMax) : slug;
+  const label = typeof value['label'] === 'string' && value['label'].trim().length > 0 ? value['label'] : slug;
   const singular = value['labelSingular'];
   const pattern = value['urlPattern'];
   return {
     slug,
     label,
-    labelSingular: typeof singular === 'string' && singular.length > 0 ? singular.slice(0, EMDASH_LIMITS.labelCharsMax) : undefined,
-    urlPattern: typeof pattern === 'string' && pattern.startsWith('/') && pattern.length <= EMDASH_LIMITS.urlPatternCharsMax ? pattern : undefined,
+    labelSingular: typeof singular === 'string' && singular.length > 0 ? singular : undefined,
+    urlPattern: typeof pattern === 'string' && pattern.startsWith('/') ? pattern : undefined,
     fields,
   };
 }
@@ -239,7 +229,7 @@ function parseCollection(input: unknown): EmDashCollection | undefined {
  * kept as `unsupported`. A document with no `collections` list is an error, so a wrong file is not read as
  * an empty site.
  */
-export function parseEmDashSchema(input: unknown): Result<readonly EmDashCollection[], 'not-schema' | 'too-many'> {
+export function parseEmDashSchema(input: unknown): Result<readonly EmDashCollection[], 'not-schema'> {
   if (typeof input !== 'object' || input === null || Array.isArray(input)) {
     return err('not-schema');
   }
@@ -247,18 +237,15 @@ export function parseEmDashSchema(input: unknown): Result<readonly EmDashCollect
   if (!Array.isArray(raw)) {
     return err('not-schema');
   }
-  if (raw.length > EMDASH_LIMITS.collectionsMax) {
-    return err('too-many');
-  }
-  const collections: EmDashCollection[] = [];
+  const collections = new Map<string, EmDashCollection>();
   for (const candidate of raw) {
     const collection = parseCollection(candidate);
-    if (collection !== undefined && !collections.some((known) => known.slug === collection.slug)) {
-      collections.push(collection);
+    if (collection !== undefined && !collections.has(collection.slug)) {
+      collections.set(collection.slug, collection);
     }
   }
-  assert(collections.length <= EMDASH_LIMITS.collectionsMax, 'parseEmDashSchema: the collections stay within the limit');
-  return ok(collections);
+  assert(collections.size <= raw.length, 'parseEmDashSchema: no collection is invented');
+  return ok([...collections.values()]);
 }
 
 const parseOptionalText = optional(text);
@@ -319,13 +306,7 @@ export function parseEmDashProject(input: unknown): EmDashProject {
     }
     return parsed;
   })(value['collections']);
-  if (collections.length > EMDASH_LIMITS.collectionsMax) {
-    throw new Error('EmDash: too many collections');
-  }
   const problems = parseProblemList(value['problems']);
-  if (problems.length > EMDASH_LIMITS.problemsMax) {
-    throw new Error('EmDash: too many problems');
-  }
   return {
     kind: 'present',
     configFile: parseOptionalText(value['configFile']),
@@ -339,11 +320,7 @@ export function parseEmDashProject(input: unknown): EmDashProject {
 
 /** The published entries of one collection, as the dynamic-route picker lists them. */
 export function parseEmDashEntries(input: unknown): readonly EmDashEntrySummary[] {
-  const entries = list(object({ slug: text, title: text }))(input);
-  if (entries.length > EMDASH_LIMITS.entriesMax) {
-    throw new Error('EmDash: too many entries');
-  }
-  return entries;
+  return list(object({ slug: text, title: text }))(input);
 }
 
 export interface EmDashTemplateRequest {

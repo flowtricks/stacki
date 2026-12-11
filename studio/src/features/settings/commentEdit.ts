@@ -9,8 +9,6 @@ import { noteText, noteValue } from '../../../vendor/stacki/src/editor/treeSelec
 import { bounds, parsePage, type Edit, type ParserNode } from '../source/source';
 
 /** Nodes a page may hold, the walk's bound (as the parser bounds its tree). */
-const COMMENT_WALK_NODES_MAX = 10_000;
-
 /** The node and the comment labelling it, when one does. */
 export function labelOf(source: string, id: string): { readonly node: ParserNode; readonly label: ParserNode | undefined } {
   const parsed = parsePage(source, { locs: true });
@@ -19,7 +17,6 @@ export function labelOf(source: string, id: string): { readonly node: ParserNode
   }
   const pending: (readonly ParserNode[])[] = [parsed.model.nodes];
   for (let visited = 0; visited < pending.length; visited++) {
-    assert(visited < COMMENT_WALK_NODES_MAX, 'A page stays inside its node bound');
     const list = pending[visited];
     assert(list !== undefined, 'The visit index lies inside the list');
     for (const [index, node] of list.entries()) {

@@ -32,5 +32,4 @@ export const messages = {
   'configSection.summary.off': '{label} kapalı',
   'configSection.summary.on': '{label} açık',
   'configSection.summary.value': '{label}: {value}', // same
-  'configSection.tooMany': 'Bu, tek bir kayda sığandan daha fazla değişiklik. Önce bir kısmı için Bitti’ye bas, sonra kalanı için.',
 } as const satisfies CatalogOf<MessageKey>;

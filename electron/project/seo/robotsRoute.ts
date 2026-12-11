@@ -41,7 +41,6 @@ export interface RobotsRoute {
 }
 
 const LINES = 'lines';
-const STATEMENTS_MAX = 64;
 
 type Value = { readonly kind: 'text'; readonly text: string } | { readonly kind: 'site'; readonly parts: readonly string[] };
 
@@ -194,7 +193,7 @@ function handlerOf(statement: ts.Statement): Handler | undefined | 'other' {
 
 function findHandler(source: ts.SourceFile): Handler | undefined {
   let handler: Handler | undefined;
-  for (const statement of source.statements.slice(0, STATEMENTS_MAX + 1)) {
+  for (const statement of source.statements) {
     if (ts.isImportDeclaration(statement)) {
       const from = ts.isStringLiteral(statement.moduleSpecifier) ? statement.moduleSpecifier.text : '';
       // A type import runs nothing; Astro's own module is the only other one allowed.
@@ -214,7 +213,7 @@ function findHandler(source: ts.SourceFile): Handler | undefined {
       handler = found;
     }
   }
-  return source.statements.length > STATEMENTS_MAX ? undefined : handler;
+  return handler;
 }
 
 function linesArray(statement: ts.Statement): ts.ArrayLiteralExpression | undefined {
@@ -260,7 +259,7 @@ export function readRobotsRoute(text: string): RobotsRoute | undefined {
   const array = first === undefined ? undefined : linesArray(first);
   const body = last === undefined ? undefined : responseBody(last);
   const trailing = body === undefined ? undefined : bodyTrailing(body);
-  if (array === undefined || trailing === undefined || rest.length > STATEMENTS_MAX || array.elements.length > SEO_LIMITS.robotsLinesMax) {
+  if (array === undefined || trailing === undefined || array.elements.length > SEO_LIMITS.robotsLinesMax) {
     return undefined;
   }
   const arrayLines: string[] = [];

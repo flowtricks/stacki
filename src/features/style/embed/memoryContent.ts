@@ -19,8 +19,8 @@ import { assert } from '../../../../shared/core/assert';
 import { documentFromCode, scanPageNow, type EmbedDocument, type EmbedScan, type EmbedSource } from '../model/webflow';
 import { nodeById } from '../model/webflowElement';
 
-/** The most sources remembered: every stylesheet and component of a large project, bounded so a long session cannot grow it. */
-export const MEMORY_DOCUMENTS_MAX = 1024;
+/** Sources remembered from earlier switches, so a long session cannot grow without end. A project with more keeps all of its own. */
+export const MEMORY_DOCUMENTS_KEPT = 1024;
 
 // Insertion order is recency: a document stored again moves to the end, the oldest goes first.
 const remembered = new Map<string, EmbedDocument>();
@@ -42,13 +42,11 @@ export function rememberDocuments(docs: readonly EmbedDocument[], openFilePath: 
   if (openFilePath !== undefined) {
     remembered.delete(`astro:${openFilePath}`);
   }
-  for (const oldest of remembered.keys()) {
-    if (remembered.size <= MEMORY_DOCUMENTS_MAX) {
-      break;
-    }
+  // The documents just stored are the newest, so what goes is older than all of them.
+  const excess = remembered.size - Math.max(MEMORY_DOCUMENTS_KEPT, docs.length);
+  for (const oldest of [...remembered.keys()].slice(0, Math.max(0, excess))) {
     remembered.delete(oldest);
   }
-  assert(remembered.size <= MEMORY_DOCUMENTS_MAX, 'rememberDocuments: the memory is bounded');
 }
 
 /** Forget every document: what they were read from is gone (another project, a test). */

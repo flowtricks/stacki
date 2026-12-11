@@ -9,6 +9,7 @@
 // default is the setting's current value, so the component looks the same
 // until a page passes another.
 
+import { PLATFORM_LIMITS } from '../../../shared/core/limits';
 import { ErrorToast } from '../../ui/ErrorToast';
 import { useCallback, useState } from 'react';
 import type { ReactNode, RefCallback } from 'react';
@@ -37,7 +38,8 @@ export interface BindingContext {
   readonly onEditProperty?: ((key: string, edit: { readonly name: string; readonly description: string }) => Promise<string | undefined>) | undefined;
 }
 
-const NAME_SUFFIX_MAX = 100;
+// A fixed, valid base fails only while its name is taken, so the search ends at the first free suffix.
+const NAME_SUFFIX_MAX = PLATFORM_LIMITS.arrayLengthMax;
 
 /** The icon a setting's purple bar and its menu show. */
 export function settingIcon(setting: LoopSetting): ReactNode {

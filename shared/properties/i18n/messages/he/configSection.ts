@@ -36,5 +36,4 @@ export const messages = {
   'configSection.summary.off': '{label} כבוי',
   'configSection.summary.on': '{label} פעיל',
   'configSection.summary.value': '{label}: {value}', // same
-  'configSection.tooMany': 'אלה יותר שינויים ממה ששמירה אחת מכילה. לחצו על סיום עבור חלק מהם קודם, ואז עבור השאר.',
 } as const satisfies CatalogOf<MessageKey>;

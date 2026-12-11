@@ -18,13 +18,11 @@ const TAG_CHARS = 4;
 export function AddAxisPicker({
   taken,
   axes,
-  disabled,
   onAdd,
 }: {
   readonly taken: readonly string[];
   /** The font's own axes, when known. */
   readonly axes: Offer<AxisCapability>;
-  readonly disabled: boolean;
   readonly onAdd: (tag: string) => void;
 }) {
   const translate = useTranslate();
@@ -38,7 +36,6 @@ export function AddAxisPicker({
         ariaLabel={translate('fonts.advanced.addAxis')}
         className="fonts-add-axis"
         value={PICK}
-        disabled={disabled}
         options={[
           { value: PICK, label: translate('fonts.advanced.addAxis'), dim: true, pinned: true },
           ...left.map((axis) => {
@@ -64,7 +61,6 @@ export function AddAxisPicker({
       ariaLabel={translate('fonts.advanced.addAxis')}
       className="fonts-add-axis"
       value={PICK}
-      disabled={disabled}
       options={[
         { value: PICK, label: translate('fonts.advanced.addAxis'), dim: true, pinned: true },
         ...suggestions.map((axis) => ({ value: axis.tag, label: translate(axis.name), hint: axis.tag })),

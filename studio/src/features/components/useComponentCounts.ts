@@ -13,7 +13,7 @@ function cachedCounts(key: string) {
 }
 
 function parseCounts(input: unknown): ReadonlyMap<string, number> {
-  if (!Array.isArray(input) || input.length > 1000) {
+  if (!Array.isArray(input)) {
     throw new Error('Invalid component counts');
   }
   const counts = new Map<string, number>();

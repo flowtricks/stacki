@@ -88,9 +88,19 @@ test('the parser refuses unsafe and malformed edits', () => {
     [{ kind: 'tag', path: '', tag: 'p' }],
     [{ kind: 'text', path: 'p', text: 1 }],
     [{ kind: 'other', path: 'p' }],
-    Array.from({ length: 65 }, () => ({ kind: 'updating', path: 'p' })),
   ];
   for (const input of bad) {
     assert.equal(parseCanvasEdits(input), undefined, JSON.stringify(input).slice(0, 80));
   }
+});
+
+// Rule 11: one gesture over a large selection shows every change, with long paths and words whole.
+test('thousands of edits, long words and many classes cross whole', () => {
+  const edits = Array.from({ length: 3_000 }, (_, at) => ({ kind: 'text', path: `src/${'d/'.repeat(600)}Page.astro|${at}`, text: 'w'.repeat(2_000) }));
+  assert.equal(parseCanvasEdits(edits)?.length, 3_000);
+  const classes = { kind: 'classes', path: 'p', add: Array.from({ length: 500 }, (_, at) => `c${at}${'x'.repeat(300)}`), remove: [] };
+  assert.deepEqual(parseCanvasEdits([classes]), [classes]);
+  const before = Array.from({ length: 500 }, (_, at) => ({ id: `n${at}`, kind: 'element', name: 'p', children: [{ id: `t${at}`, kind: 'text', value: 'a' }] }));
+  const after = before.map((node, at) => ({ ...node, children: [{ id: `t${at}`, kind: 'text', value: 'b' }] }));
+  assert.equal(planModelEdits(before, after, (id) => id).edits.length, 500);
 });

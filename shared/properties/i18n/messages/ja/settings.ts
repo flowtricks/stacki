@@ -150,7 +150,7 @@ export const messages = {
   'settings.breakpoints.desktopNote': '狭いウインドウでデスクトップを選んだときに、この幅を縮小して表示します。メディアクエリには使用されません。',
   'settings.breakpoints.error.desktopFlips': '{name}（{limit}）がデスクトップの反対側になってしまいます。',
   'settings.breakpoints.error.file': 'ブレークポイントのファイルを使用できないため、デフォルトを表示し、ファイルはそのままにしています。{message}',
-  'settings.breakpoints.error.name': '名前は1〜{maximum}文字で、それぞれ異なる必要があります。',
+  'settings.breakpoints.error.name': '名前は空にできず、それぞれ異なる必要があります。',
   'settings.breakpoints.error.order': '{row}は{above}（{limit}）より小さくする必要があります。',
   'settings.breakpoints.error.orderBelow': '{row}は{below}（{limit}）より大きくする必要があります。',
   'settings.breakpoints.error.pxWhole': 'pxの幅は整数です。小数には62.5remのようにremを使用してください。',
@@ -162,7 +162,6 @@ export const messages = {
   'settings.breakpoints.explain':
     'デスクトップより広い値はwidth >= 値のクエリ、狭い値はwidth < 値のクエリになります。プレビューは開始する幅に切り替わります：64remは1023px、100remは1600px（1remは16px）。remまたはpxで入力し、数値のみの場合はpxになります。数値はリストの下に行くほど小さくする必要があります。デスクトップは並列表示でのフレームの幅にのみ使われます。',
   'settings.breakpoints.frame': '{width}pxのフレーム',
-  'settings.breakpoints.full': 'ブレークポイントは最大{count}個まで設定できます。',
   'settings.breakpoints.intro': '.stacki/breakpoints.jsonに保存され、Stacki DesktopとStudioで共有されます。',
   'settings.breakpoints.laptop': 'ノートPC',
   'settings.breakpoints.nameLabel': '{device}の名前',

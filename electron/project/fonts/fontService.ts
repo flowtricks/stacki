@@ -13,7 +13,6 @@ import type { FontCatalog, OnlinePreviewRequest } from '../../../shared/properti
 import type { CatalogRequest, PackageFonts } from '../../../shared/properties/fonts/fontProviderRequests';
 import type { FontCapabilities, FontCapabilitiesRequest } from '../../../shared/properties/fonts/fontCapabilities';
 import type { FontChangeRequest, FontFileSampleRequest, FontRecoverRequest, FontSample, FontSampleRequest } from '../../../shared/properties/fonts/fontChanges';
-import { FONT_LIMITS } from '../../../shared/properties/fonts/fontLimits';
 import type {
   FontInspection,
   FontInspectRequest,
@@ -59,11 +58,11 @@ export interface FontHost {
 /** What the service needs beyond the open project: the reading process, the recovery journal, the online catalog. */
 export type FontServices = Pick<FontHost, 'reader' | 'journal' | 'online'>;
 
-/** A project file's bytes within the upload limit; undefined when it is missing, too large or not a plain file. */
+/** A project file's bytes; undefined when it is missing or not a plain file. */
 function readBytes(root: string, file: string): Uint8Array | undefined {
   const absolute = projectPath(root, file);
   try {
-    if (absolute === undefined || !fs.lstatSync(absolute).isFile() || fs.statSync(absolute).size > FONT_LIMITS.fileBytesMax) {
+    if (absolute === undefined || !fs.lstatSync(absolute).isFile()) {
       return undefined;
     }
     return fs.readFileSync(absolute);
@@ -91,7 +90,7 @@ export class FontService {
   private readonly staging: FontStaging;
   private readonly undo = new FontUndoStore();
   private readonly memo = new Map<string, CachedFace | undefined>();
-  /** Loose files' previews: a few read at once, the rest wait their turn, and the queue itself is bounded. */
+  /** Loose files' previews: a few read at once, the rest wait their turn. */
   private readonly fileSamples = new SampleQueue();
 
   constructor(private readonly host: FontHost) {
@@ -100,7 +99,7 @@ export class FontService {
 
   private describe(root: string, scan: FontScan = scanFonts(root)): FontsState {
     const journal = this.host.journal.read(root);
-    return describeFonts(scan, journal.kind === 'none' ? undefined : journal.entries.map((entry) => entry.file).slice(0, FONT_LIMITS.batchFilesMax + 8));
+    return describeFonts(scan, journal.kind === 'none' ? undefined : journal.entries.map((entry) => entry.file));
   }
 
   read(root: string, caller: FontCaller): FontsResult<FontsState> {
@@ -126,7 +125,7 @@ export class FontService {
     return ok(await this.staging.inspectChosen(chosen, existingFonts(root, scanFonts(root))));
   }
 
-  /** A font file in the project not set up yet, drawn in itself: read in the separate process, bounded, never sent elsewhere. */
+  /** A font file in the project not set up yet, drawn in itself: read in the separate process, never sent elsewhere. */
   async fileSample(root: string, request: FontFileSampleRequest, caller: FontCaller): Promise<FontsResult<FontSample>> {
     if (!caller.fonts) {
       return err({ code: 'needs-permission' });

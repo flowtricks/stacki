@@ -22,13 +22,11 @@ import type { Entry as ListedEntry } from './contentEntries';
 // that could point at this entry is found first, by walking the schema rather
 // than by searching for the string, and the plan says exactly what will change.
 
-// The schemas come from the project's content config, so their nesting is not ours to trust.
-// A `$ref` chain longer than a few links, or a field nested past a dozen levels, is not a real
-// reference field; the walk stops there and finds nothing. `mentions` is only the cheap
-// pre-check for the walk, so it may look as deep as any value crossing a boundary can be.
+// The schemas come from the project's content config. A reference field may sit at any depth
+// of them (AGENTS.md rule 11); each level is a call frame, so the call stack sets the bound.
 const REFERENCE_LIMITS = {
-  derefDepthMax: 8,
-  schemaDepthMax: 12,
+  derefDepthMax: LIMITS.ipcDepthMax,
+  schemaDepthMax: LIMITS.ipcDepthMax,
   mentionsDepthMax: LIMITS.ipcDepthMax,
 } as const;
 

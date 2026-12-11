@@ -13,7 +13,11 @@
 }
 .property-removal-rows {
   display: grid;
+  align-content: start;
   gap: 2px;
+  max-height: 140px;
+  overflow: auto;
+  scrollbar-gutter: stable;
   margin-block: 6px 0;
   margin-inline: -16px 0;
   padding: 6px 10px;
@@ -22,7 +26,4 @@
   background: var(--bg-input);
   color: var(--text);
   overflow-wrap: anywhere;
-}
-.property-removal-more {
-  color: var(--text-dim);
 }

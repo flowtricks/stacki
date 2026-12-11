@@ -28,7 +28,6 @@ import type { MessageKey, Translator } from '../../shared/properties/i18n/messag
 import { readGroq } from './groqSyntax';
 import { issue, spoken, type Issue } from './issue';
 import {
-  LOOP_QUERY_LIMITS,
   assertLoopQuery,
   emptyQuery,
   filterFunctionCode,
@@ -46,10 +45,6 @@ export const LOOP_SECTIONS = ['filter', 'sort', 'limit'] as const;
 export type LoopSection = (typeof LOOP_SECTIONS)[number];
 
 const SECTION_RANK: Readonly<Record<LoopSection, number>> = { filter: 0, sort: 1, limit: 2 };
-
-// A chain longer than this is not a list's settings; it also bounds the walk.
-const CHAIN_STEPS_MAX = 16;
-const WHITESPACE_CHARS_MAX = 256;
 
 export interface SectionReading {
   /** What the code box holds; empty when the section has no steps. */
@@ -136,9 +131,6 @@ export function sectionCodeIssue(section: LoopSection, code: string): Issue | un
   if (text === '') {
     return undefined;
   }
-  if (text.length > LOOP_QUERY_LIMITS.customCodeCharsMax) {
-    return issue('editor.loopSections.codeTooLong');
-  }
   return text.startsWith('.') ? chainProblem(section, text) : shortFormProblem(section, text);
 }
 
@@ -153,9 +145,6 @@ export function groqSectionIssue(section: LoopSection, code: string, query: Loop
   const text = code.trim();
   if (text === '') {
     return undefined;
-  }
-  if (text.length > LOOP_QUERY_LIMITS.customCodeCharsMax) {
-    return issue('editor.loopSections.codeTooLong');
   }
   return groqSectionQuery(section, text, query) === undefined ? groqProblem(section) : undefined;
 }
@@ -181,13 +170,13 @@ export function groqSectionQuery(section: LoopSection, code: string, query: Loop
   return next !== undefined && withinQueryBounds(next) ? next : undefined;
 }
 
-// Typed text meets the bounds here, where it is input: past this point a query
-// outside them is a programmer error (assertLoopQuery).
+// Typed numbers are checked here, where they are input: past this point a limit
+// that shows nothing is a programmer error (assertLoopQuery).
 function withinQueryBounds(query: LoopQuery): boolean {
-  if (query.conditions.length > LOOP_QUERY_LIMITS.conditionsMax || query.offset > LOOP_QUERY_LIMITS.offsetMax) {
+  if (!Number.isSafeInteger(query.offset)) {
     return false;
   }
-  return query.limit === undefined || (query.limit >= 1 && query.limit <= LOOP_QUERY_LIMITS.limitMax);
+  return query.limit === undefined || (Number.isSafeInteger(query.limit) && query.limit >= 1);
 }
 
 function groqSectionRead(section: LoopSection, text: string, query: LoopQuery): LoopQuery | undefined {
@@ -217,7 +206,7 @@ function groqSortQuery(text: string, type: string, query: LoopQuery): LoopQuery 
   }
   if (text.startsWith('order(')) {
     const read = readGroq(`*[${type}] | ${text}`);
-    return read === undefined || read.sorts.length === 0 || read.sorts.length > LOOP_QUERY_LIMITS.sortsMax ? undefined : { ...unsorted, sorts: read.sorts };
+    return read === undefined || read.sorts.length === 0 ? undefined : { ...unsorted, sorts: read.sorts };
   }
   return shortFormProblem('sort', text) === undefined ? { ...unsorted, customSort: text } : undefined;
 }
@@ -407,7 +396,7 @@ function sectionOfMethod(method: string): LoopSection | undefined {
 // The dot before a method's name, past any line break a chain is written with.
 function dotBefore(source: string, propertyFrom: number): number | undefined {
   let at = propertyFrom - 1;
-  for (let count = 0; count < WHITESPACE_CHARS_MAX && at >= 0; count++) {
+  for (let count = 0; count < propertyFrom && at >= 0; count++) {
     const character = source[at];
     if (character === '.') {
       return source[at - 1] === '?' ? at - 1 : at;
@@ -602,7 +591,7 @@ function insertionPoint(
 // A step removed takes the line break it was written on with it.
 function withLeadingSpace(step: SplitStep): SplitStep {
   let from = step.from;
-  for (let count = 0; count < WHITESPACE_CHARS_MAX && from > 0; count++) {
+  for (let count = 0; count < step.from && from > 0; count++) {
     const character = step.step.source[from - 1];
     if (character === undefined || character.trim() !== '') {
       break;
@@ -699,7 +688,8 @@ function chainProblem(section: LoopSection, text: string): Issue | undefined {
     return issue('editor.loopSections.notExpression');
   }
   let node = parsed.expression;
-  for (let count = 0; count <= CHAIN_STEPS_MAX; count++) {
+  // Each step of the chain takes characters of the text, so its length bounds the walk.
+  for (let count = 0; count <= text.length; count++) {
     if (node.kind === 'name' && node.name === LIST_NAME) {
       return undefined;
     }
@@ -708,7 +698,7 @@ function chainProblem(section: LoopSection, text: string): Issue | undefined {
     }
     node = node.callee.object;
   }
-  return issue('editor.loopSections.chainTooLong');
+  return issue(CHAIN_ONLY_KEYS[section], { example: chainExample(section) });
 }
 
 const CHAIN_ONLY_KEYS: Readonly<Record<LoopSection, MessageKey>> = {

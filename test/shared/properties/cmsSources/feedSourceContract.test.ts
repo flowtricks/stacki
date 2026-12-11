@@ -13,7 +13,7 @@ import {
   parseFeedSourceSpec,
 } from '#dist/shared/properties/cmsSources/feedSourceContract.js';
 import { parseSourcePlanRequest } from '#dist/shared/properties/cmsSources/csvSourceContract.js';
-import { isSnapshotPath, parseSourceConfig } from '#dist/shared/properties/cmsSources/sourceConfig.js';
+import { isSnapshotPath, parseSourceConfig, SOURCE_CONFIG_LIMITS } from '#dist/shared/properties/cmsSources/sourceConfig.js';
 
 const SPEC = { collection: 'news', url: 'https://news.example/feed.xml', itemsMax: 50, idFrom: 'link', snapshot: 'committed' };
 
@@ -83,7 +83,7 @@ test('answers: previews, choices and refreshes are bounded and their links check
   assert.throws(() => parseFeedPreview({ kind: 'choices', feeds: [{ url: 'http://n.example/f', format: 'rss' }] }));
   assert.deepEqual(parseFeedRefreshAnswer({ fetchedAtMs: 1, itemCount: 0 }), { fetchedAtMs: 1, itemCount: 0 });
   assert.throws(() => parseFeedRefreshAnswer({ fetchedAtMs: -1, itemCount: 0 }));
-  assert.throws(() => parseFeedRefreshAnswer({ fetchedAtMs: 1, itemCount: 201 }));
+  assert.throws(() => parseFeedRefreshAnswer({ fetchedAtMs: 1, itemCount: FEED_SOURCE_LIMITS.itemsMax + 1 }));
 });
 
 test('the loader descriptor: defaults for older loaders, bounds and snapshot paths checked', () => {
@@ -92,7 +92,7 @@ test('the loader descriptor: defaults for older loaders, bounds and snapshot pat
     value: { kind: 'rss-feed', url: 'https://n.example/f', itemsMax: 50, idFrom: 'link', snapshot: undefined },
   });
   for (const bad of [
-    { stacki: 1, kind: 'rss-feed', url: 'https://n.example/f', itemsMax: 201 },
+    { stacki: 1, kind: 'rss-feed', url: 'https://n.example/f', itemsMax: SOURCE_CONFIG_LIMITS.feedItemsMax + 1 },
     { stacki: 1, kind: 'rss-feed', url: 'https://n.example/f', idFrom: 'x' },
     { stacki: 1, kind: 'rss-feed', url: 'https://n.example/f', snapshot: '../escape.json' },
     { stacki: 1, kind: 'rss-feed', url: 'https://n.example/f', snapshot: '/etc/passwd' },

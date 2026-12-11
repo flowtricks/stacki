@@ -4,21 +4,9 @@
 // `check-project` command, so every tool answers "may this go?" the same way.
 import { assert } from '../core/assert';
 import { list, record, text } from '../core/boundary';
+import { LIMITS } from '../core/limits';
 import { DEFAULT_NEW_STYLE_TAG, newStyleTagDocument, parseNewStyleTag, sameNewStyleTag, type NewStyleTagSettings } from './newStyleTag';
 import { locationsOfLegacy, newStyleLocationsDocument, parseNewStyleLocations, sameNewStyleLocations, type NewStyleLocations } from './newStyleLocations';
-
-export const STYLE_KEEP_LIMITS = {
-  /** Patterns in one keep list. A design system's state classes fit in dozens. */
-  patternsMax: 1_000,
-  /** Characters in one pattern: a class name with room for a wildcard. */
-  patternCharsMax: 128,
-  /** Locked stylesheets and folders. A project locks a handful of libraries. */
-  lockedStylesheetsMax: 500,
-  /** Characters in one locked path, project-relative. */
-  lockedPathCharsMax: 512,
-  /** Folder levels in one locked path; deeper paths are not project stylesheets. */
-  lockedPathSegmentsMax: 32,
-} as const satisfies Record<string, number>;
 
 export interface StyleKeepList {
   readonly version: 1;
@@ -60,14 +48,8 @@ export function parseStyleKeepList(input: unknown): StyleKeepList {
     throw new Error('Unsupported styles settings version');
   }
   const keep = value['keep'] === undefined ? [] : list(keepPattern)(value['keep']);
-  if (keep.length > STYLE_KEEP_LIMITS.patternsMax) {
-    throw new Error(`Keep list exceeds ${STYLE_KEEP_LIMITS.patternsMax} patterns`);
-  }
   // Absent in files written before stylesheets could be locked: nothing is locked.
   const lockedStylesheets = value['lockedStylesheets'] === undefined ? [] : list(lockedPath)(value['lockedStylesheets']);
-  if (lockedStylesheets.length > STYLE_KEEP_LIMITS.lockedStylesheetsMax) {
-    throw new Error(`Locked stylesheets exceed ${STYLE_KEEP_LIMITS.lockedStylesheetsMax} paths`);
-  }
   // An earlier version also stored `trustedScripts`; scripts no longer affect
   // the check, so a file that still has the key reads the same and loses it on
   // its next save.
@@ -155,7 +137,6 @@ export function stylesheetLockMatcher(keepList: StyleKeepList): (rel: string) =>
   }
   const files = new Set(keepList.lockedStylesheets.filter((entry) => !isLockedFolder(entry)));
   const folders = keepList.lockedStylesheets.filter(isLockedFolder);
-  assert(files.size + folders.length <= STYLE_KEEP_LIMITS.lockedStylesheetsMax, 'stylesheetLockMatcher: the parser bounds locked paths');
   return (rel) => {
     if (files.has(rel)) {
       return true;
@@ -194,7 +175,6 @@ export function keepMatcher(keepList: StyleKeepList): (name: string) => boolean 
       exact.add(pattern);
     }
   }
-  assert(exact.size + wildcards.length <= STYLE_KEEP_LIMITS.patternsMax, 'keepMatcher: the parser bounds patterns');
   return (name) => {
     if (exact.has(name)) {
       return true;
@@ -205,8 +185,8 @@ export function keepMatcher(keepList: StyleKeepList): (name: string) => boolean 
 
 function keepPattern(input: unknown): string {
   const value = text(input);
-  if (value.length === 0 || value.length > STYLE_KEEP_LIMITS.patternCharsMax) {
-    throw new Error(`Keep patterns must be 1 to ${STYLE_KEEP_LIMITS.patternCharsMax} characters`);
+  if (value.length === 0) {
+    throw new Error('A keep pattern is not empty');
   }
   if (!PATTERN.test(value)) {
     throw new Error(`Keep pattern "${value}" contains whitespace, quotes or commas`);
@@ -222,16 +202,13 @@ function keepPattern(input: unknown): string {
 // outside the project or make two spellings of one path.
 function lockedPath(input: unknown): string {
   const value = text(input);
-  if (value.length === 0 || value.length > STYLE_KEEP_LIMITS.lockedPathCharsMax) {
-    throw new Error(`Locked stylesheet paths must be 1 to ${STYLE_KEEP_LIMITS.lockedPathCharsMax} characters`);
+  if (value.length === 0 || value.length > LIMITS.ipcPathCharsMax) {
+    throw new Error('A locked stylesheet path is a project path');
   }
   if (value.startsWith('/') || value.includes('\\') || /^[A-Za-z]:/.test(value)) {
     throw new Error(`Locked stylesheet path "${value}" must be relative to the project, with / between folders`);
   }
   const segments = (isLockedFolder(value) ? value.slice(0, -1) : value).split('/');
-  if (segments.length > STYLE_KEEP_LIMITS.lockedPathSegmentsMax) {
-    throw new Error(`Locked stylesheet path "${value}" is nested more than ${STYLE_KEEP_LIMITS.lockedPathSegmentsMax} folders deep`);
-  }
   for (const segment of segments) {
     if (segment === '' || segment === '.' || segment === '..') {
       throw new Error(`Locked stylesheet path "${value}" has an empty, . or .. step`);

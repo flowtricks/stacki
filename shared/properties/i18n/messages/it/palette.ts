@@ -77,7 +77,6 @@ export const messages = {
     one: '{count} istanza viene rimossa, con tutto ciò che contiene:',
     other: '{count} istanze vengono rimosse, con tutto ciò che contengono:',
   },
-  'palette.remove.more': { one: 'e altro {count} file', other: 'e altri {count} file' },
   'palette.remove.place': '{path}: {count}', // same
   'palette.remove.reason.content': 'un’istanza in Markdown',
   'palette.remove.reason.dynamicImport': 'un import dinamico',

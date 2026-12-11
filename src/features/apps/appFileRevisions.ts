@@ -8,6 +8,7 @@ import { useSyncExternalStore } from 'react';
 import { assert } from '../../../shared/core/assert';
 import { APP_FOLDER_LIMITS } from '../../../shared/properties/appFolders';
 
+const REVISIONS_REMEMBERED = 1_600;
 const revisions = new Map<string, number>();
 const listeners = new Set<() => void>();
 
@@ -17,8 +18,8 @@ export function bumpAppFileRevisions(appIds: readonly string[]): void {
   for (const id of appIds) {
     revisions.set(id, (revisions.get(id) ?? 0) + 1);
   }
-  // One counter per app ever reloaded this session: bounded by the folders a project can hold, kept small regardless.
-  if (revisions.size > APP_FOLDER_LIMITS.entriesMax * 4) {
+  // One counter per app ever reloaded this session, kept small: the oldest is forgotten.
+  if (revisions.size > REVISIONS_REMEMBERED) {
     const oldest = revisions.keys().next().value;
     if (oldest !== undefined) {
       revisions.delete(oldest);

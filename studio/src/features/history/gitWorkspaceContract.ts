@@ -1,9 +1,10 @@
 import { record, string } from '../../shared/validation';
 
 export const gitWorkspaceLimits = {
-  branches: 64,
+  // Cloudflare takes a request body of at most 100 MB, and the Worker holds a manifest in its
+  // 128 MB of memory. Neither counts branches: a repository has as many as it has.
   bundleBytes: 96 * 1024 ** 2,
-  manifestBytes: 128 * 1024,
+  manifestBytes: 32 * 1024 ** 2,
 } as const;
 export interface GitWorkspaceBranch {
   readonly name: string;
@@ -61,7 +62,8 @@ export function parseGitWorkspaceManifest(input: unknown): GitWorkspaceManifest 
 }
 
 export function gitBranchName(input: unknown): string {
-  const value = string(input, 200);
+  // GitHub's own ceiling on a branch name.
+  const value = string(input, 255);
   if (value === 'HEAD' || !/^[A-Za-z0-9][A-Za-z0-9._/-]*$/.test(value) || value.includes('..')) {
     throw new Error('Invalid Git branch name.');
   }
@@ -99,8 +101,8 @@ export function gitWorkspaceBranch(manifest: GitWorkspaceManifest): GitWorkspace
   return branch;
 }
 function parseGitWorkspaceList<T extends { readonly name: string }>(input: unknown, parse: (entry: Record<string, unknown>) => T): readonly T[] {
-  if (!Array.isArray(input) || input.length > gitWorkspaceLimits.branches) {
-    throw new Error('Git workspaces support at most 64 branches.');
+  if (!Array.isArray(input)) {
+    throw new Error('Invalid Git workspace branches.');
   }
   const entries = input.map((entry: unknown) => parse(record(entry)));
   if (new Set(entries.map((entry) => entry.name)).size !== entries.length) {

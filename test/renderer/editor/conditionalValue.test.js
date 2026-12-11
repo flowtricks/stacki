@@ -81,30 +81,26 @@ test('the model parser rejects each known-bad shape with the part that is wrong'
   }
 });
 
-test('the model parser holds every bound: at the limit it passes, past it it fails', () => {
-  const { groupsMax, conditionsPerGroupMax, valuesPerConditionMax } = conditional.CONDITIONAL_LIMITS;
-  assert.equal(groupsMax, 16);
-  assert.equal(conditionsPerGroupMax, 16);
-  const groups = (count) => ({ groups: Array.from({ length: count }, () => group([truthy('a')], text(''))), otherwise: text('') });
-  assert.equal(conditional.parseConditionalValue(groups(groupsMax)).ok, true);
-  assert.match(conditional.parseConditionalValue(groups(groupsMax + 1)).error, /more than 16/);
-  const conditions = (count) => ({
+test('the model parser takes a conditional of any size, and it round-trips through code', () => {
+  const groups = Array.from({ length: 300 }, (_, i) => group([truthy(`a${i}`)], text(`v${i}`)));
+  const large = { groups, otherwise: text('') };
+  assert.equal(conditional.parseConditionalValue(large).ok, true);
+  assert.deepEqual(conditional.readConditionalExpression(conditional.emitConditionalExpression(large)), large);
+  const conditions = {
     groups: [
       group(
-        Array.from({ length: count }, () => truthy('a')),
-        text(''),
+        Array.from({ length: 300 }, (_, i) => truthy(`a${i}`)),
+        text('y'),
       ),
     ],
     otherwise: text(''),
-  });
-  assert.equal(conditional.parseConditionalValue(conditions(conditionsPerGroupMax)).ok, true);
-  assert.match(conditional.parseConditionalValue(conditions(conditionsPerGroupMax + 1)).error, /more than 16/);
-  const values = (count) => ({ groups: [group([isAny('a', ...Array.from({ length: count }, (_, i) => `v${i}`))], text(''))], otherwise: text('') });
-  assert.equal(conditional.parseConditionalValue(values(valuesPerConditionMax)).ok, true);
-  assert.match(conditional.parseConditionalValue(values(valuesPerConditionMax + 1)).error, /more than 32/);
-  // There is no text size limit any more (a805ae62): a long branch is a valid one.
-  assert.equal(conditional.parseConditionalValue({ groups: [], otherwise: text('x'.repeat(8_193)) }).ok, true);
-  assert.equal(conditional.parseConditionalValue({ groups: [], otherwise: reference('a'.repeat(201)) }).ok, false);
+  };
+  assert.deepEqual(conditional.readConditionalExpression(conditional.emitConditionalExpression(conditions)), conditions);
+  const values = { groups: [group([isAny('a', ...Array.from({ length: 2_000 }, (_, i) => `v${i}`))], text('y'))], otherwise: text('') };
+  assert.deepEqual(conditional.readConditionalExpression(conditional.emitConditionalExpression(values)), values);
+  const long = { groups: [group([truthy('b'.repeat(2_000))], text('y'))], otherwise: reference('a'.repeat(2_000)) };
+  assert.deepEqual(conditional.readConditionalExpression(conditional.emitConditionalExpression(long)), long);
+  assert.equal(conditional.parseConditionalValue({ groups: [], otherwise: text('x'.repeat(100_000)) }).ok, true);
 });
 
 const ROUND_TRIPS = [
@@ -188,9 +184,7 @@ test('code the model cannot draw stays code', () => {
   for (const code of unsupported) {
     assert.equal(conditional.readConditionalExpression(code), undefined, code);
   }
-  const deep = `${"a ? 'x' : ".repeat(17)}'z'`;
-  assert.equal(conditional.readConditionalExpression(deep), undefined, 'more groups than the bound');
-  assert.equal(conditional.readConditionalExpression(`${"a ? 'x' : ".repeat(16)}'z'`)?.groups.length, 16, 'exactly the bound reads');
+  assert.equal(conditional.readConditionalExpression(`${"a ? 'x' : ".repeat(300)}'z'`)?.groups.length, 300, 'a chain of any length reads');
 });
 
 test('the catalog lists the props a condition can test, by the name the markup reads', () => {
@@ -358,7 +352,7 @@ test('code is written in the quote the file uses', async () => {
 
 const CLASS_LIST = '["heading", variant !== "inherit" && `text-style-${variant}`, className]';
 
-test('a class list: read, written back as Prettier leaves it, and bounded', async () => {
+test('a class list: read, written back as Prettier leaves it, at any length', async () => {
   const read = conditional.readClassListExpression(CLASS_LIST);
   assert.deepEqual(read, {
     entries: [
@@ -394,8 +388,8 @@ test('a class list: read, written back as Prettier leaves it, and bounded', asyn
     operator: '||',
     operands: [reference('a'), text('b')],
   });
-  const many = `[${Array.from({ length: 33 }, (_, i) => `"c${i}"`).join(', ')}]`;
-  assert.equal(conditional.readClassListExpression(many), undefined, 'more entries than the bound');
+  const many = `[${Array.from({ length: 500 }, (_, i) => `"c${i}"`).join(', ')}]`;
+  assert.equal(conditional.readClassListExpression(many)?.entries.length, 500, 'every entry reads');
   const bad = [
     [{}, /entries: expected an array/],
     [{ entries: [{ value: text('a'), match: 'some', when: [] }] }, /match/],
@@ -559,16 +553,17 @@ test('the rich parts of a model are parsed at the boundary: known-good passes, e
     assert.equal(parsed.ok, false, JSON.stringify(input));
     assert.match(parsed.error, message);
   }
-  const { fallbackOperandsMax, nestingDepthMax } = conditional.CONDITIONAL_LIMITS;
-  const operands = (count) => ({
+  const operands = {
     groups: [],
-    otherwise: { kind: 'fallback', operator: '??', operands: Array.from({ length: count }, (_, i) => reference(`v${i}`)) },
-  });
-  assert.equal(conditional.parseConditionalValue(operands(fallbackOperandsMax)).ok, true);
-  assert.match(conditional.parseConditionalValue(operands(fallbackOperandsMax + 1)).error, /more than 8/);
+    otherwise: { kind: 'fallback', operator: '??', operands: Array.from({ length: 100 }, (_, i) => reference(`v${i}`)) },
+  };
+  assert.equal(conditional.parseConditionalValue(operands).ok, true);
+  const { nestingDepthMax } = conditional.CONDITIONAL_LIMITS;
   const nested = (depth) => Array.from({ length: depth }).reduce((inner) => `a ? (${inner}) : 'y'`, "'x'");
-  assert.notEqual(conditional.readConditionalExpression(`c ? ${nested(nestingDepthMax - 1)} : 'z'`, { shapes: 'rich' }), undefined, 'within the nesting bound');
-  assert.equal(conditional.readConditionalExpression(`c ? ${nested(nestingDepthMax + 1)} : 'z'`, { shapes: 'rich' }), undefined, 'past it');
+  assert.notEqual(conditional.readConditionalExpression(`c ? ${nested(30)} : 'z'`, { shapes: 'rich' }), undefined, 'thirty deep reads');
+  assert.equal(conditional.readConditionalExpression(`c ? ${nested(nestingDepthMax + 1)} : 'z'`, { shapes: 'rich' }), undefined, 'past the stack stays code');
+  const classes = `[${Array.from({ length: 500 }, (_, i) => `x${i} && "c${i}"`).join(', ')}]`;
+  assert.equal(conditional.readClassListExpression(classes).entries.length, 500);
 });
 
 test('a class list keeps what it cannot draw as locked code, parenthesised where it needs it', async () => {

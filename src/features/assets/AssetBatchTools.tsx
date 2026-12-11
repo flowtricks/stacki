@@ -2,7 +2,7 @@ import { canConvertAssets } from '../../ipc/editorEnvironment';
 import { useEffect, useRef, useState } from 'react';
 import { reportActionToast } from '../../ui/errorNotices';
 import { useTranslate } from '../../lib/i18n/useTranslate';
-import { IMAGE_BATCH_MAX, type ImageFormat } from '../../../shared/ipc/assetConversion';
+import type { ImageFormat } from '../../../shared/ipc/assetConversion';
 import { confirmDialog } from '../../ui/ConfirmDialog';
 import { convertAsset, deleteAsset } from './assetPanelBridge';
 import type { AssetFile } from './assetPaths';
@@ -20,9 +20,6 @@ export function useAssetBatch(projectPath: string, showToast: (message: string, 
     setSelected((previous) => {
       if (previous.has(rel)) {
         return new Set([...previous].filter((item) => item !== rel));
-      }
-      if (previous.size >= IMAGE_BATCH_MAX) {
-        return previous;
       }
       return new Set([...previous, rel]);
     });
@@ -62,10 +59,6 @@ function useBatchExecution(
   }, []);
   const run = async (files: readonly AssetFile[], operation: ImageFormat | 'delete') => {
     if (running.current || files.length === 0) {
-      return;
-    }
-    if (files.length > IMAGE_BATCH_MAX) {
-      showToast(translate('assets.batch.limit', { count: IMAGE_BATCH_MAX }), 'error');
       return;
     }
     running.current = true;

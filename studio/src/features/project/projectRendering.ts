@@ -5,7 +5,6 @@ import path from 'node:path';
 import { readProjectRendering } from '../../../vendor/stacki/electron/project/rendering/renderingConfig';
 import type { ProjectRendering } from '../../../vendor/stacki/shared/properties/pageRendering';
 import { ASTRO_CONFIG_FILES } from '../../../vendor/stacki/shared/properties/astroSourceDirectory';
-import { MAX_SOURCE } from '../../shared/validation';
 
 export async function readProjectRenderingFrom(root: string): Promise<ProjectRendering> {
   for (const file of ASTRO_CONFIG_FILES) {
@@ -19,7 +18,7 @@ export async function readProjectRenderingFrom(root: string): Promise<ProjectRen
       // The first config that exists is the one Astro loads; unreadable, it says nothing plainly.
       return { output: 'code', adapter: 'code' };
     }
-    return text.length > MAX_SOURCE ? { output: 'code', adapter: 'code' } : readProjectRendering(text);
+    return readProjectRendering(text);
   }
   return readProjectRendering(undefined);
 }

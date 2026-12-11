@@ -32,5 +32,4 @@ export const messages = {
   'configSection.summary.off': '{label} uit',
   'configSection.summary.on': '{label} aan',
   'configSection.summary.value': '{label}: {value}', // same
-  'configSection.tooMany': 'Dat zijn meer wijzigingen dan er in één keer opgeslagen kunnen worden. Druk eerst op Klaar voor een deel, dan voor de rest.',
 } as const satisfies CatalogOf<MessageKey>;

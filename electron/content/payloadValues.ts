@@ -24,24 +24,12 @@
 import { assert } from '../../shared/core/assert';
 import { described } from '../../shared/properties/i18n/messageRef';
 import type { RemoteAsset } from '../../shared/properties/cmsRemote';
-import {
-  REMOTE_SCHEMA_LIMITS,
-  remoteNode,
-  remoteList,
-  remoteObject,
-  type RemoteSchemaField,
-  type RemoteType,
-  type RemoteValue,
-} from '../../shared/properties/cmsRemoteSchema';
-import { rebuildRemoteValue } from '../../shared/properties/cmsRemoteTree';
+import { remoteList, remoteObject, type RemoteSchemaField, type RemoteType, type RemoteValue } from '../../shared/properties/cmsRemoteSchema';
 import { absoluteUrl, PayloadError } from './payloadClient';
 import type { PayloadField } from './payloadSchema';
 
-/** Strings and node counts the panel's value parser accepts; a larger value is shown read-only, cut. */
 // eslint-disable-next-line stacki/no-null -- Payload clears a field with JSON null: data it stores, not absence.
 const CLEARED: null = null;
-
-const VALUE_CHARS_SAFE = REMOTE_SCHEMA_LIMITS.valueCharsMax - 1_000;
 
 export interface ValueContext {
   readonly baseUrl: string;
@@ -108,10 +96,15 @@ export function remoteSchemaField(field: PayloadField, locales: readonly string[
 
 function hasNestedLocalized(field: PayloadField): boolean {
   const pending: PayloadField[] = [...innerFields(field)];
-  // A schema is a finite tree, so each of its fields is looked at once.
+  // Types that many fields hold are shared, so each field is looked at once.
+  const looked = new Set<PayloadField>();
   while (pending.length > 0) {
     const inner = pending.pop();
     assert(inner !== undefined, 'A pending field is there to take');
+    if (looked.has(inner)) {
+      continue;
+    }
+    looked.add(inner);
     if (inner.localized) {
       return true;
     }
@@ -120,6 +113,20 @@ function hasNestedLocalized(field: PayloadField): boolean {
     }
   }
   return false;
+}
+
+// A held type's fields as the panel lists them, made once however many fields hold it. Only a
+// document's own fields are edited by locale, so what is inside reads the same everywhere.
+const innerSchemas = new WeakMap<readonly PayloadField[], readonly RemoteSchemaField[]>();
+
+function innerSchema(fields: readonly PayloadField[], locales: readonly string[], depth: number): readonly RemoteSchemaField[] {
+  const known = innerSchemas.get(fields);
+  if (known !== undefined) {
+    return known;
+  }
+  const made = fields.map((inner) => remoteSchemaField(inner, locales, depth + 1));
+  innerSchemas.set(fields, made);
+  return made;
 }
 
 function innerFields(field: PayloadField): readonly PayloadField[] {
@@ -164,16 +171,16 @@ function remoteType(field: PayloadField, locales: readonly string[], depth: numb
       return field.many ? { kind: 'array', of: [one] } : one;
     }
     case 'group':
-      return { kind: 'object', name: field.name, fields: field.fields.map((inner) => remoteSchemaField(inner, locales, depth + 1)) };
+      return { kind: 'object', name: field.name, fields: innerSchema(field.fields, locales, depth) };
     case 'array':
-      return { kind: 'array', of: [{ kind: 'object', name: field.name, fields: field.fields.map((inner) => remoteSchemaField(inner, locales, depth + 1)) }] };
+      return { kind: 'array', of: [{ kind: 'object', name: field.name, fields: innerSchema(field.fields, locales, depth) }] };
     case 'blocks':
       return {
         kind: 'array',
         of: field.blocks.map((block) => ({
           kind: 'object',
           name: block.slug,
-          fields: block.fields.map((inner) => remoteSchemaField(inner, locales, depth + 1)),
+          fields: innerSchema(block.fields, locales, depth),
           typeTitle: '',
         })),
       };
@@ -325,16 +332,16 @@ function relationOne(field: Extract<PayloadField, { readonly kind: 'relation' }>
   if (field.upload) {
     const kind = assetKind(slug);
     const assetId = `${kind}-${slug}-${id}`;
-    if (typeof target === 'object' && target !== null && assetId.length <= 200) {
+    if (typeof target === 'object' && target !== null) {
       const url: unknown = Reflect.get(target, 'url');
       const filename: unknown = Reflect.get(target, 'filename');
       if (typeof url === 'string') {
         context.assets.set(assetId, { id: assetId, url: absoluteUrl(context.baseUrl, url), filename: typeof filename === 'string' ? filename : String(id) });
       }
     }
-    return { _key: `r${index}-${id}`.slice(0, 120), _type: kind, asset: { _type: 'reference', _ref: assetId } };
+    return { _key: `r${index}-${id}`, _type: kind, asset: { _type: 'reference', _ref: assetId } };
   }
-  return { _key: `r${index}-${id}`.slice(0, 120), _type: 'reference', _ref: composite };
+  return { _key: `r${index}-${id}`, _type: 'reference', _ref: composite };
 }
 
 function idOf(target: unknown): string | number | undefined {
@@ -383,7 +390,7 @@ function rowsValue(raw: unknown, context: ValueContext, depth: number, shape: (r
     if (found === undefined) {
       continue;
     }
-    const id = typeof row['id'] === 'string' && /^[\w$-]{1,120}$/.test(row['id']) ? row['id'] : `row${index}`;
+    const id = typeof row['id'] === 'string' && /^[\w$-]+$/.test(row['id']) ? row['id'] : `row${index}`;
     const fields = groupValue(found.fields, row, context, depth + 1);
     out.push({ ...(typeof fields === 'object' && !Array.isArray(fields) ? fields : {}), _key: id, _type: found.type });
   }
@@ -694,19 +701,4 @@ function lexicalFrom(name: string, value: RemoteValue, previous: unknown): unkno
       })),
     },
   };
-}
-
-// Bounds.
-
-/** A value cut to what the panel accepts, and whether it was cut (then it is shown but not written). */
-export function boundValue(value: RemoteValue | undefined): { readonly value: RemoteValue | undefined; readonly cut: boolean } {
-  let cut = false;
-  const bounded = rebuildRemoteValue(value, (node) => {
-    if (typeof node === 'string' && node.length > VALUE_CHARS_SAFE) {
-      cut = true;
-      return { kind: 'leaf', value: node.slice(0, VALUE_CHARS_SAFE) };
-    }
-    return remoteNode(node);
-  });
-  return { value: bounded, cut };
 }

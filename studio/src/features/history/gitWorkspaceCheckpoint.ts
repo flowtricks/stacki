@@ -1,4 +1,5 @@
 import { setGitWorkspaceBusy } from './gitWorkspaceLease';
+import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
 import { open, rm } from 'node:fs/promises';
 import path from 'node:path';
@@ -17,9 +18,8 @@ export async function checkpointGitWorkspace(
   const run = gitWorkspaceRun(git);
   await replaceGitWorkspaceReferences(git, next);
   const count = Number(await run(['rev-list', '--count', '--branches', '--glob=refs/studio/*', '--not', '--remotes=origin']));
-  if (!Number.isSafeInteger(count) || count < 0 || count > 20_000) {
-    throw new ReferencedError('git.studio.tooManyCommits');
-  }
+  assert(Number.isSafeInteger(count), 'Git counts commits as a whole number');
+  assert(count >= 0, 'A commit count is not negative');
   const bundle = path.join(git.directory, 'checkpoint.bundle');
   let digest: string | undefined;
   if (count > 0) {
@@ -45,9 +45,6 @@ export async function checkpointGitWorkspace(
 export async function replaceGitWorkspaceReferences(git: PublishGit, next: GitWorkspaceManifest) {
   const run = gitWorkspaceRun(git);
   const existing = (await run(['for-each-ref', '--format=%(refname)', 'refs/heads', 'refs/studio', 'refs/remotes'])).split('\n').filter(Boolean);
-  if (existing.length > 194) {
-    throw new Error('Git reference inventory exceeds its limit.');
-  }
   for (const reference of existing) {
     await run(['update-ref', '-d', reference]);
   }

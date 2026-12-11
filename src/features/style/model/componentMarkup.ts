@@ -15,19 +15,6 @@ import { assert } from '../../../../shared/core/assert';
 import { compileSelectorList, type AttrCond, type CompiledSelector, type Compound } from './selectorParse';
 
 /**
- * At most this many attributes are read from one element's markup. A real element
- * carries a handful; the cap keeps a generated element from costing a scan.
- */
-export const COMPONENT_MARKUP_ATTRIBUTES_MAX = 256;
-
-/**
- * At most this many related elements (ancestors, earlier siblings) are followed for
- * one compound of a selector. The component's own tree bounds them; the cap keeps a
- * generated tree from costing a scan.
- */
-export const COMPONENT_MARKUP_RELATED_MAX = 1024;
-
-/**
  * What the selected element's own node in the open component file writes: its
  * literal classes (`class`, `class:list`, without what an instance passes) and its
  * other attributes, each with its literal value, or undefined for an expression.
@@ -57,7 +44,6 @@ export function writtenInMarkup(selector: string, markup: ComponentMarkup | unde
   if (markup === undefined) {
     return false;
   }
-  assert(markup.attributes.size <= COMPONENT_MARKUP_ATTRIBUTES_MAX, 'writtenInMarkup: the markup attributes are capped');
   const members = compileSelectorList(selector);
   if (members.length === 0) {
     return false;
@@ -67,7 +53,7 @@ export function writtenInMarkup(selector: string, markup: ComponentMarkup | unde
   return written;
 }
 
-/** The selected element's markup, read from its node's props, capped. */
+/** The selected element's markup, read from its node's props. */
 export function componentMarkupOf(input: {
   readonly classes: readonly string[];
   readonly props: Readonly<Record<string, { readonly type: string; readonly value?: string }>> | undefined;
@@ -76,23 +62,15 @@ export function componentMarkupOf(input: {
 }): ComponentMarkup {
   const attributes = new Map<string, string | undefined>();
   for (const [name, attribute] of Object.entries(input.props ?? {})) {
-    if (attributes.size < COMPONENT_MARKUP_ATTRIBUTES_MAX) {
-      // Classes are read from `classes`, which already holds the literal ones only;
-      // a directive (`class:list`, `set:html`) is not an attribute of the element.
-      if (name !== 'class' && !name.includes(':')) {
-        attributes.set(name.toLowerCase(), attribute.type === 'string' ? String(attribute.value ?? '') : undefined);
-      }
-    } else {
-      break;
+    // Classes are read from `classes`, which already holds the literal ones only;
+    // a directive (`class:list`, `set:html`) is not an attribute of the element.
+    if (name !== 'class' && !name.includes(':')) {
+      attributes.set(name.toLowerCase(), attribute.type === 'string' ? String(attribute.value ?? '') : undefined);
     }
   }
-  assert(attributes.size <= COMPONENT_MARKUP_ATTRIBUTES_MAX, 'componentMarkupOf: bounded by COMPONENT_MARKUP_ATTRIBUTES_MAX');
   assert(!attributes.has('class'), 'componentMarkupOf: classes are kept apart from attributes');
   return { classes: [...input.classes], attributes, parent: input.parent, previous: input.previous };
 }
-
-/** At most this many rendered classes are read for an instance. A real element carries a handful. */
-export const INSTANCE_RENDERED_CLASSES_MAX = 256;
 
 /** An Astro prop as the page model holds it: a string, an expression, or bare. */
 type MarkupProp = { readonly type: string; readonly value?: string };
@@ -121,8 +99,9 @@ export function instanceMarkupOf(input: {
   readonly rendered: readonly string[];
   readonly root: { readonly classes: readonly string[]; readonly props: Readonly<Record<string, MarkupProp>> | undefined } | undefined;
 }): ComponentMarkup | undefined {
-  const rendered = input.rendered.slice(0, INSTANCE_RENDERED_CLASSES_MAX);
-  const props = Object.entries(input.props ?? {}).slice(0, COMPONENT_MARKUP_ATTRIBUTES_MAX);
+  const rendered = input.rendered;
+  const renderedNames = new Set(rendered);
+  const props = Object.entries(input.props ?? {});
   const passed = new Set(input.passed);
   for (const [name, prop] of props) {
     // A string prop whose value is itself a rendered class (`variant="primary"` into
@@ -130,7 +109,7 @@ export function instanceMarkupOf(input: {
     // from `variant="display"`) is the component's: its markup built the name.
     if (prop.type === 'string' && !name.includes(':')) {
       for (const token of String(prop.value ?? '').split(/\s+/)) {
-        if (token.length > 0 && rendered.includes(token)) {
+        if (token.length > 0 && renderedNames.has(token)) {
           passed.add(token);
         }
       }
@@ -206,23 +185,22 @@ function memberWritten(member: CompiledSelector, markup: ComponentMarkup): boole
       candidates = reached;
     }
   }
-  assert(candidates.length <= COMPONENT_MARKUP_RELATED_MAX, 'memberWritten: the candidates are capped');
   return inside;
 }
 
-/** The elements a combinator reaches from any of `from`, within the component, capped. */
+/** The elements a combinator reaches from any of `from`, within the component. */
 function relatedMarkup(from: readonly ComponentMarkup[], combinator: string): ComponentMarkup[] {
   const reached = new Set<ComponentMarkup>();
   const step = combinator === '+' || combinator === '~' ? 'previous' : 'parent';
   const repeat = combinator === ' ' || combinator === '~';
   for (const start of from) {
     let next = start[step];
-    while (next !== undefined && reached.size < COMPONENT_MARKUP_RELATED_MAX) {
+    // An element already reached had the rest of its chain walked with it, so each is visited once.
+    while (next !== undefined && !reached.has(next)) {
       reached.add(next);
       next = repeat ? next[step] : undefined;
     }
   }
-  assert(reached.size <= COMPONENT_MARKUP_RELATED_MAX, 'relatedMarkup: bounded by COMPONENT_MARKUP_RELATED_MAX');
   assert(!reached.has(NO_MARKUP), 'relatedMarkup: the empty markup is never related');
   return [...reached];
 }

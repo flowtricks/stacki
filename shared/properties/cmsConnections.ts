@@ -10,15 +10,17 @@ import { parseMessageRef, type MessageRef } from '../core/i18n/messageReference'
 import type { MessageParams } from '../core/i18n/catalog';
 import { englishText, messageRef, type MessageKey, type TypedMessageRef } from './i18n/messageRef';
 
+// A project saves any number of connections, and a CMS account any number of
+// projects, datasets and collections (AGENTS.md rule 11). These bound only what
+// the outside world sets: addresses, credentials and a service's error text.
 export const CMS_CONNECTION_LIMITS = {
-  connectionsPerProjectMax: 16,
-  datasetsPerProjectMax: 100,
-  labelCharsMax: 80,
+  /** A service's error text, as shown in a dialog. */
   messageCharsMax: 1000,
-  projectsMax: 200,
+  /** A pasted key or password: no CMS issues one near this long. */
   secretCharsMax: 4096,
-  payloadCollectionsMax: 50,
+  /** The longest address a mail server accepts (RFC 5321). */
   emailCharsMax: 254,
+  /** The longest address servers and proxies are sure to accept. */
   urlCharsMax: 2048,
 } as const;
 
@@ -237,33 +239,33 @@ function parseEmail(input: unknown): string {
   return email;
 }
 
-/** Collection slugs typed in the form: kebab or snake case, no repeats, a few. */
+/** Collection slugs typed in the form: kebab or snake case, no repeats. */
 export function parsePayloadCollections(input: unknown): readonly string[] {
   if (input === undefined) {
     return [];
   }
-  if (!Array.isArray(input) || input.length > CMS_CONNECTION_LIMITS.payloadCollectionsMax) {
+  if (!Array.isArray(input)) {
     throw new CmsInputError('cmsConnections.input.collections.few');
   }
   const slugs = input.map((entry: unknown) => parseSlug(entry, 'cmsConnections.input.invalid.collection'));
   if (new Set(slugs).size !== slugs.length) {
     throw new CmsInputError('cmsConnections.input.collections.twice');
   }
-  assert(slugs.length <= CMS_CONNECTION_LIMITS.payloadCollectionsMax, 'A connection names a bounded set of collections');
+  assert(slugs.length === input.length, 'Every named collection is kept');
   return slugs;
 }
 
 function parseLabel(input: unknown): string {
   const label = text(input).trim();
-  if (label.length === 0 || label.length > CMS_CONNECTION_LIMITS.labelCharsMax) {
-    throw new CmsInputError('cmsConnections.input.label', { max: CMS_CONNECTION_LIMITS.labelCharsMax });
+  if (label.length === 0) {
+    throw new CmsInputError('cmsConnections.input.label');
   }
   return label;
 }
 
 function parseSlug(input: unknown, invalidKey: MessageKey): string {
   const slug = text(input);
-  if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(slug)) {
+  if (!/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(slug)) {
     throw new CmsInputError(invalidKey);
   }
   return slug;
@@ -350,9 +352,6 @@ export function parseCmsConnectionList(input: unknown): CmsConnectionList {
   if (!Array.isArray(connections)) {
     throw new Error('Expected a list of CMS connections.');
   }
-  if (connections.length > CMS_CONNECTION_LIMITS.connectionsPerProjectMax) {
-    throw new Error('Too many CMS connections.');
-  }
   const parsed = connections.map(parseCmsConnection);
   assert(parsed.length === connections.length, 'Every listed connection parses');
   return { encryption, connections: parsed };
@@ -399,10 +398,10 @@ function parsePayloadSummary(input: unknown): PayloadSummary {
   }
   const collections = value['collections'];
   const locales = value['locales'];
-  if (!Array.isArray(collections) || collections.length > CMS_CONNECTION_LIMITS.payloadCollectionsMax * 4) {
+  if (!Array.isArray(collections)) {
     throw new Error('Invalid Payload collection list.');
   }
-  if (!Array.isArray(locales) || locales.length > 64) {
+  if (!Array.isArray(locales)) {
     throw new Error('Invalid Payload locale list.');
   }
   const checkedAt = text(value['checkedAt']);
@@ -496,13 +495,13 @@ export function parseSanityLoginURL(input: unknown): string {
 }
 
 function parseProjectChoices(input: unknown): SanityProjectChoice[] {
-  if (!Array.isArray(input) || input.length > CMS_CONNECTION_LIMITS.projectsMax) {
+  if (!Array.isArray(input)) {
     throw new Error('Invalid Sanity project list.');
   }
   return input.map((entry: unknown) => {
     const value = record(entry);
     const datasets = value['datasets'];
-    if (!Array.isArray(datasets) || datasets.length > CMS_CONNECTION_LIMITS.datasetsPerProjectMax) {
+    if (!Array.isArray(datasets)) {
       throw new Error('Invalid Sanity dataset list.');
     }
     return {
@@ -514,8 +513,7 @@ function parseProjectChoices(input: unknown): SanityProjectChoice[] {
 }
 
 function parseLabelText(input: unknown): string {
-  const name = text(input);
-  return name.length > CMS_CONNECTION_LIMITS.labelCharsMax ? name.slice(0, CMS_CONNECTION_LIMITS.labelCharsMax) : name;
+  return text(input);
 }
 
 function parseSuggestion(input: unknown) {

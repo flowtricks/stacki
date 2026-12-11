@@ -3,12 +3,13 @@
 // Astro's dev server already downloaded (`.astro/fonts`, or the build cache in `node_modules/.astro/fonts`),
 // matched by the family name inside each file; and only when the person agreed to contact Fontsource, from a
 // Fontsource preview (fontOnline.ts). Every file is read in the separate reading process and must be the font it
-// claims; each is bounded, and so is the whole set. Without a file the screen shows a neutral "Aa" and why.
+// claims; the person's own files are drawn whatever their number or size. Without a file the screen shows a
+// neutral "Aa" and why.
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { assert } from '../../../shared/core/assert';
 import { catalogFamilyNamed } from '../../../shared/properties/fonts/fontCatalog';
-import { SAMPLE_LIMITS, type FontSample, type FontSampleRequest, type SampleFace, type SampleMissing } from '../../../shared/properties/fonts/fontChanges';
+import type { FontSample, FontSampleRequest, SampleFace, SampleMissing } from '../../../shared/properties/fonts/fontChanges';
 import { formatOfName, formatsAgree } from '../../../shared/properties/fonts/fontFormat';
 import type { FontFamilyView, FontStyle } from '../../../shared/properties/fonts/fontsContract';
 import { projectPath } from '../seo/seoFiles';
@@ -35,10 +36,10 @@ export interface CachedFace {
 const MEMO_MAX = 2_000;
 const CACHE_FOLDERS = ['.astro/fonts', 'node_modules/.astro/fonts'] as const;
 
-function readBounded(absolute: string): Uint8Array | undefined {
+/** A plain file's bytes; a link or a folder is not read. */
+function readPlain(absolute: string): Uint8Array | undefined {
   try {
-    const status = fs.lstatSync(absolute);
-    if (!status.isFile() || status.size > SAMPLE_LIMITS.faceBytesMax) {
+    if (!fs.lstatSync(absolute).isFile()) {
       return undefined;
     }
     return fs.readFileSync(absolute);
@@ -47,24 +48,13 @@ function readBounded(absolute: string): Uint8Array | undefined {
   }
 }
 
-/** Adds a face while the set stays within its bounds; false once it is full. */
-function added(faces: SampleFace[], face: SampleFace): boolean {
-  const total = faces.reduce((sum, each) => sum + each.bytes.length, 0);
-  if (faces.length >= SAMPLE_LIMITS.facesMax || total + face.bytes.length > SAMPLE_LIMITS.totalBytesMax) {
-    return false;
-  }
-  faces.push(face);
-  return true;
-}
-
 async function localFaces(context: SampleContext, family: Family): Promise<FontSample> {
   const faces: SampleFace[] = [];
   let reason: SampleMissing = 'no-file';
-  for (const face of family.faces.slice(0, SAMPLE_LIMITS.facesMax)) {
+  for (const face of family.faces) {
     const absolute = projectPath(context.root, face.file);
-    const bytes = absolute === undefined ? undefined : readBounded(absolute);
+    const bytes = absolute === undefined ? undefined : readPlain(absolute);
     if (bytes === undefined) {
-      reason = face.bytes !== undefined && face.bytes > SAMPLE_LIMITS.faceBytesMax ? 'too-large' : reason;
       continue;
     }
     const read = await context.reader(bytes);
@@ -73,9 +63,7 @@ async function localFaces(context: SampleContext, family: Family): Promise<FontS
       continue;
     }
     const style: FontStyle = face.style === 'italic' ? 'italic' : 'normal';
-    if (!added(faces, { weight: face.weight ?? String(read.metadata.weight ?? 400), style, bytes })) {
-      break;
-    }
+    faces.push({ weight: face.weight ?? String(read.metadata.weight ?? 400), style, bytes });
   }
   return faces.length > 0 ? { kind: 'faces', faces } : { kind: 'missing', reason };
 }
@@ -99,7 +87,7 @@ async function cachedFace(context: SampleContext, absolute: string): Promise<Cac
   if (context.memo.has(key)) {
     return context.memo.get(key);
   }
-  const bytes = readBounded(absolute);
+  const bytes = readPlain(absolute);
   const read = bytes === undefined ? undefined : await context.reader(bytes);
   const face =
     read?.kind === 'font' && read.metadata.family !== undefined
@@ -118,7 +106,6 @@ async function cachedFace(context: SampleContext, absolute: string): Promise<Cac
 /** Faces of the family among Astro's downloaded copies. */
 async function astroCacheFaces(context: SampleContext, family: Family): Promise<readonly SampleFace[]> {
   const faces: SampleFace[] = [];
-  let looked = 0;
   for (const folder of CACHE_FOLDERS) {
     const absolute = projectPath(context.root, folder);
     let names: readonly string[] = [];
@@ -128,14 +115,13 @@ async function astroCacheFaces(context: SampleContext, family: Family): Promise<
       continue;
     }
     for (const name of names) {
-      if (looked >= SAMPLE_LIMITS.cacheFilesMax || absolute === undefined) {
+      if (absolute === undefined) {
         break;
       }
       const format = formatOfName(name);
       if (format === undefined || format === 'collection') {
         continue;
       }
-      looked += 1;
       const file = path.join(absolute, name);
       const face = await cachedFace(context, file);
       if (face === undefined || face.family.toLowerCase() !== family.name.toLowerCase()) {
@@ -144,9 +130,9 @@ async function astroCacheFaces(context: SampleContext, family: Family): Promise<
       if (faces.some((each) => each.weight === face.weight && each.style === face.style)) {
         continue;
       }
-      const bytes = readBounded(file);
-      if (bytes !== undefined && !added(faces, { weight: face.weight, style: face.style, bytes })) {
-        return faces;
+      const bytes = readPlain(file);
+      if (bytes !== undefined) {
+        faces.push({ weight: face.weight, style: face.style, bytes });
       }
     }
   }
@@ -170,7 +156,7 @@ async function previewFaces(context: SampleContext, family: Family): Promise<rea
       }
       const preview = await context.online.preview({ kind: 'fontsource', id: found.id, subset: found.defaultSubset, weight, style });
       if (preview.ok) {
-        added(faces, { weight: String(weight), style, bytes: preview.value.bytes });
+        faces.push({ weight: String(weight), style, bytes: preview.value.bytes });
       }
     }
   }
@@ -200,21 +186,15 @@ export async function sampleOf(context: SampleContext, family: Family, request: 
 export const FILE_SAMPLE_LIMITS = {
   /** Files read at once: each is a trip to the separate reading process. */
   concurrentMax: 2,
-  /** Reads waiting their turn; past this a preview is refused rather than queued without end. */
-  waitingMax: 64,
 } as const satisfies Record<string, number>;
 
-/** A small bounded queue: at most `concurrentMax` reads at once, at most `waitingMax` waiting. */
+/** A small queue: at most `concurrentMax` reads at once; every other one waits its turn. */
 export class SampleQueue {
   private running = 0;
   private readonly waiting: (() => void)[] = [];
 
   async run(read: () => Promise<FontSample>): Promise<FontSample> {
     if (this.running >= FILE_SAMPLE_LIMITS.concurrentMax) {
-      if (this.waiting.length >= FILE_SAMPLE_LIMITS.waitingMax) {
-        // Too much asked at once: the row keeps its plain "Aa" and may ask again when scrolled back into view.
-        return { kind: 'missing', reason: 'unreadable' };
-      }
       await new Promise<void>((resolve) => {
         this.waiting.push(resolve);
       });
@@ -240,20 +220,14 @@ export async function fileSampleOf(context: Pick<SampleContext, 'root' | 'reader
   if (absolute === undefined) {
     return { kind: 'missing', reason: 'no-file' };
   }
-  let size: number;
   try {
-    const status = fs.lstatSync(absolute);
-    if (!status.isFile()) {
+    if (!fs.lstatSync(absolute).isFile()) {
       return { kind: 'missing', reason: 'no-file' };
     }
-    size = status.size;
   } catch {
     return { kind: 'missing', reason: 'no-file' };
   }
-  if (size > SAMPLE_LIMITS.faceBytesMax) {
-    return { kind: 'missing', reason: 'too-large' };
-  }
-  const bytes = readBounded(absolute);
+  const bytes = readPlain(absolute);
   if (bytes === undefined) {
     return { kind: 'missing', reason: 'unreadable' };
   }
@@ -262,6 +236,5 @@ export async function fileSampleOf(context: Pick<SampleContext, 'root' | 'reader
     return { kind: 'missing', reason: 'unreadable' };
   }
   const face: SampleFace = { weight: rangeOf(read), style: read.metadata.style === 'italic' ? 'italic' : 'normal', bytes };
-  assert(face.bytes.length <= SAMPLE_LIMITS.faceBytesMax, 'A preview face is within its bound');
   return { kind: 'faces', faces: [face] };
 }

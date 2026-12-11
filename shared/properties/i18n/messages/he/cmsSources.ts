@@ -19,7 +19,7 @@ export const messages = {
   'cmsSources.column.save': 'שמירה',
   'cmsSources.column.type': 'סוג',
   'cmsSources.csv.blankLinesOverLimit': 'בקובץ הזה יש יותר מ-1,000 שורות ריקות.',
-  'cmsSources.csv.bytesOverLimit': 'הקובץ הזה גדול מ-8 מ״ב.',
+  'cmsSources.csv.bytesOverLimit': 'הקובץ הזה גדול מ-511 מ״ב.',
   'cmsSources.csv.cellOverLimit': 'התא בשורה {line}, עמודה {column}, ארוך מ-10,000 תווים.',
   'cmsSources.csv.cellsCount': 'שורה חדשה צריכה ערך אחד לכל עמודה.',
   'cmsSources.csv.columnNameEmpty': 'צריך לתת שם לעמודה.',

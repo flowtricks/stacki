@@ -72,7 +72,6 @@ export const messages = {
   'structure.placement.voidParent': '「{parent}」內不能包含任何內容。',
   'structure.row.imported': '從 {file} 匯入',
   'structure.binding.label': '資料綁定 {path}',
-  'structure.search.capped': '只顯示前 {count} 個相符項目。輸入更多文字以縮小範圍。',
   'structure.search.hint': '文字、.class、#id、[attr=value]、<tag>、/* 註解',
   'structure.search.noMatch': '沒有相符的元素',
   'structure.search.placeholder': '搜尋圖層',

@@ -74,7 +74,6 @@ export const messages = {
   'structure.placement.voidParent': '«{parent}» non può contenere nulla.',
   'structure.row.imported': 'Importato da {file}',
   'structure.binding.label': 'Collegamento dati {path}',
-  'structure.search.capped': 'Mostrate le prime {count} corrispondenze. Digita di più per restringerle.',
   'structure.search.hint': 'Parole, .class, #id, [attr=value], <tag>, /* commento',
   'structure.search.noMatch': 'Nessun elemento corrisponde',
   'structure.search.placeholder': 'Cerca livelli',

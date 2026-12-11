@@ -22,7 +22,6 @@ import { clipboardContent } from '../../shared/page/paste/pasteSource';
 import { pastedMarkdownHTML } from '../../shared/page/paste/pasteMarkdown';
 import { pasteRichText } from '../../shared/page/richPaste';
 import { richHistoryOf } from '../../shared/page/richBlockDom';
-import { assert } from '../../shared/core/assert';
 import { useTranslate } from '../lib/i18n/useTranslate';
 import TipAnchor from './TipAnchor';
 import './richText.css';
@@ -38,7 +37,6 @@ interface Props {
 export default function InlineHtmlField(props: Props) {
   const translate = useTranslate();
   const projection = inlineProjection(props.value, document);
-  assert(projection.kind === 'inline', 'InlineHtmlField: the caller opens only values the field can hold (inlineProjection)');
   const host = useRef<HTMLDivElement>();
   const editor = useInlineEditor({ host, html: projection.html, value: props.value, onChange: props.onChange });
   return (

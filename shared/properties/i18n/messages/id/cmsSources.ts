@@ -19,7 +19,7 @@ export const messages = {
   'cmsSources.column.save': 'Simpan',
   'cmsSources.column.type': 'Jenis',
   'cmsSources.csv.blankLinesOverLimit': 'File ini punya lebih dari 1.000 baris kosong.',
-  'cmsSources.csv.bytesOverLimit': 'File ini lebih besar dari 8 MB.',
+  'cmsSources.csv.bytesOverLimit': 'File ini lebih besar dari 511 MB.',
   'cmsSources.csv.cellOverLimit': 'Sel di baris {line}, kolom {column} lebih panjang dari 10.000 karakter.',
   'cmsSources.csv.cellsCount': 'Baris baru membutuhkan satu nilai untuk setiap kolom.',
   'cmsSources.csv.columnNameEmpty': 'Beri nama pada kolom.',

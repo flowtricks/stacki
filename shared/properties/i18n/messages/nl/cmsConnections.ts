@@ -38,7 +38,7 @@ export const messages = {
   'cmsConnections.input.invalid.header': 'Ongeldige headernaam.',
   'cmsConnections.input.invalid.locale': 'Ongeldige Payload-taalinstelling.',
   'cmsConnections.input.invalid.projectId': 'Ongeldige Sanity-project-id.',
-  'cmsConnections.input.label': 'Een verbindingsnaam bestaat uit 1–{max} tekens.',
+  'cmsConnections.input.label': 'Voer een verbindingsnaam in.',
   'cmsConnections.input.password.enter': 'Voer het wachtwoord in.',
   'cmsConnections.input.password.oneLine': 'Een wachtwoord is één regel.',
   'cmsConnections.input.secret.paste': 'Plak de API-sleutel.',

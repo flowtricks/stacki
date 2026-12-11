@@ -21,7 +21,7 @@
 //
 // The list is strictly decreasing in pixels, Desktop included: the wider ones, Desktop, the narrower ones. So a card's neighbours are
 // its limits, and Desktop may only move between the largest narrower breakpoint and the smallest wider one (it never flips one to
-// the other side). A breakpoint may be removed (the list may be empty), and up to `BREAKPOINT_LIMITS.countMax` may exist. `id` is
+// the other side). A breakpoint may be removed (the list may be empty), and a project has as many as it needs. `id` is
 // stable (the sync record and the preview device are named by it); `name` is optional, and absent for a built-in one it reads as the
 // translated Laptop, Tablet or Phone.
 //
@@ -42,24 +42,14 @@ import { err, ok, type AppError, type Result } from '../core/result';
 export const BREAKPOINTS_FILE = '.stacki/breakpoints.json';
 
 export const BREAKPOINT_LIMITS = {
-  /** The file is a handful of short entries; anything larger is not this file. */
-  fileBytesMax: 8 * 1024,
   /** The narrowest boundary: the canvas cannot draw below 280px, so a boundary must leave a 280px width under it. */
   boundaryPxMin: 281,
   /** The widest boundary: the canvas draws up to 7680px (8K), one pixel under the boundary. */
   boundaryPxMax: 7_681,
   /** The root font size a `rem` boundary is read at, as everywhere the canvas converts rem to pixels. */
   remPx: 16,
-  /** Characters in one typed entry: `7681px` or `479.9999rem` fit with room. */
-  entryCharsMax: 16,
   /** Decimal places a rem entry keeps: enough for `62.5rem`, short enough to be a number a person meant. */
   remDecimalsMax: 4,
-  /** Breakpoints in one project: the three built-in ones and eight more. */
-  countMax: 11,
-  /** Characters in a breakpoint's name. */
-  nameCharsMax: 24,
-  /** Characters in a breakpoint's id (`bp-12`). */
-  idCharsMax: 24,
 } as const satisfies Record<string, number>;
 
 export type BreakpointUnit = 'rem' | 'px';
@@ -155,7 +145,7 @@ export function breakpointCondition(breakpoint: Pick<Breakpoint, 'direction' | '
 export function parseBreakpointEntry(entry: string): Result<BreakpointSetting> {
   const text = entry.trim();
   assert(text.length <= entry.length, 'parseBreakpointEntry: trimming never grows the entry');
-  if (text.length === 0 || text.length > BREAKPOINT_LIMITS.entryCharsMax) {
+  if (text.length === 0) {
     return failure('syntax', 'type a width such as 64rem or 1024px');
   }
   const match = /^(\d+(?:\.\d+)?)\s*(rem|px)?$/i.exec(text);
@@ -305,24 +295,21 @@ export function desktopBlocker(config: BreakpointConfig, next: BreakpointSetting
 
 const ID_PATTERN = /^[a-z][a-z0-9-]*$/;
 
-/** Whether a name is storable: 1 to 24 characters, no control characters, not only spaces. */
+/** Whether a name is storable: no control characters, not only spaces. A name may be any length. */
 export function isBreakpointName(name: string): boolean {
-  return name.trim().length > 0 && name.length <= BREAKPOINT_LIMITS.nameCharsMax && !/[\u0000-\u001f\u007f]/.test(name);
+  return name.trim().length > 0 && !/[\u0000-\u001f\u007f]/.test(name);
 }
 
-/** Desktop and the breakpoints as a set: each valid, ids and names unique, the count bounded, none equal to Desktop, strictly decreasing, directions derived. */
+/** Desktop and the breakpoints as a set: each valid, ids and names unique, none equal to Desktop, strictly decreasing, directions derived. */
 export function checkedConfig(config: BreakpointConfig): Result<BreakpointConfig> {
   const desktop = checkedSetting(config.desktop);
   if (!desktop.ok) {
     return failure(desktop.error.code.replace('breakpoints-', ''), `desktop: ${desktop.error.message.replace('.stacki/breakpoints.json: ', '')}`);
   }
-  if (config.list.length > BREAKPOINT_LIMITS.countMax) {
-    return failure('count', `at most ${BREAKPOINT_LIMITS.countMax} breakpoints`);
-  }
   const ids = new Set<string>();
   const names = new Set<string>();
   for (const breakpoint of config.list) {
-    if (breakpoint.id.length === 0 || breakpoint.id.length > BREAKPOINT_LIMITS.idCharsMax || !ID_PATTERN.test(breakpoint.id) || breakpoint.id === DESKTOP_ID) {
+    if (!ID_PATTERN.test(breakpoint.id) || breakpoint.id === DESKTOP_ID) {
       return failure('id', 'a breakpoint id is lower-case letters, digits and hyphens');
     }
     if (ids.has(breakpoint.id)) {
@@ -331,7 +318,7 @@ export function checkedConfig(config: BreakpointConfig): Result<BreakpointConfig
     ids.add(breakpoint.id);
     if (breakpoint.name !== undefined) {
       if (!isBreakpointName(breakpoint.name)) {
-        return failure('name', 'a name is 1 to 24 characters with no control characters');
+        return failure('name', 'a name is not empty and has no control characters');
       }
       const lowered = breakpoint.name.trim().toLowerCase();
       if (names.has(lowered)) {
@@ -363,9 +350,6 @@ export function checkedConfig(config: BreakpointConfig): Result<BreakpointConfig
 export function parseBreakpointsSource(source: string | undefined): Result<BreakpointConfig> {
   if (source === undefined) {
     return ok(BREAKPOINT_DEFAULT_CONFIG);
-  }
-  if (source.length > BREAKPOINT_LIMITS.fileBytesMax) {
-    return failure('limit', `larger than ${BREAKPOINT_LIMITS.fileBytesMax} bytes`);
   }
   let input: unknown;
   try {
@@ -422,11 +406,7 @@ function parseListed(fields: ReadonlyMap<string, unknown>, version: 3 | 4): Resu
   if (!Array.isArray(entries)) {
     return failure('shape', 'breakpoints must be an array');
   }
-  if (entries.length > BREAKPOINT_LIMITS.countMax) {
-    return failure('count', `at most ${BREAKPOINT_LIMITS.countMax} breakpoints`);
-  }
   const list: Breakpoint[] = [];
-  // The array is bounded above, so this loop is too.
   for (const entry of entries) {
     const breakpoint = parseEntry(entry, version);
     if (!breakpoint.ok) {
@@ -435,7 +415,6 @@ function parseListed(fields: ReadonlyMap<string, unknown>, version: 3 | 4): Resu
     list.push(breakpoint.value);
   }
   assert(list.length === entries.length, 'parseListed: one breakpoint per entry');
-  assert(list.length <= BREAKPOINT_LIMITS.countMax, 'parseListed: within the count bound');
   return checkedConfig({ desktop, list: withDerivedDirections(desktop, list) });
 }
 
@@ -541,7 +520,6 @@ export function serializeBreakpoints(config: BreakpointConfig): string {
     unit: breakpoint.setting.unit,
   }));
   const text = JSON.stringify({ version: 4, desktop: { value: config.desktop.value, unit: config.desktop.unit }, breakpoints: entries }, undefined, 2) + '\n';
-  assert(text.length <= BREAKPOINT_LIMITS.fileBytesMax, 'serializeBreakpoints: within the file bound');
   return text;
 }
 
@@ -608,26 +586,26 @@ export function withDesktop(config: BreakpointConfig, desktop: BreakpointSetting
 /** An id no breakpoint in the list has: `bp-1`, `bp-2`, … */
 export function nextBreakpointId(list: BreakpointList): string {
   const taken = new Set(list.map((breakpoint) => breakpoint.id));
-  for (let number = 1; number <= BREAKPOINT_LIMITS.countMax + 1; number += 1) {
+  // At most `list.length` numbers are taken, so one of the first `list.length + 1` is free.
+  for (let number = 1; number <= list.length + 1; number += 1) {
     const id = `bp-${number}`;
     if (!taken.has(id)) {
       assert(!taken.has(id), 'nextBreakpointId: the id is free');
       return id;
     }
   }
-  throw new Error('nextBreakpointId: the list is full');
+  throw new Error('nextBreakpointId: a free id exists within the list size');
 }
 
 /** `name`, or `name 2`, `name 3` … when the list already has a breakpoint by that name (compared without case). */
 export function uniqueBreakpointName(list: BreakpointList, name: string, label: (breakpoint: Breakpoint) => string): string {
   const taken = new Set(list.map((breakpoint) => label(breakpoint).trim().toLowerCase()));
-  const base = name.slice(0, BREAKPOINT_LIMITS.nameCharsMax - 3).trim();
+  const base = name.trim();
   let candidate = base;
-  for (let number = 2; taken.has(candidate.toLowerCase()) && number <= BREAKPOINT_LIMITS.countMax + 2; number += 1) {
+  for (let number = 2; taken.has(candidate.toLowerCase()) && number <= list.length + 2; number += 1) {
     candidate = `${base} ${number}`;
   }
   assert(candidate.startsWith(base), 'uniqueBreakpointName: the name keeps its base');
-  assert(candidate.length <= BREAKPOINT_LIMITS.nameCharsMax, 'uniqueBreakpointName: within the name bound');
   return candidate;
 }
 

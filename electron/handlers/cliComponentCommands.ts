@@ -8,6 +8,7 @@
 // Deleting from the command line cannot reach the operating system's Trash (that is Electron's `shell.trashItem`), so a deletion is kept in the CLI
 // undo journal, text for text; `stacki undo <id>` writes every file back through the actors, and the cleaned `.stacki` settings are put back only
 // while they still read as the deletion left them (the file-change check of every journalled text).
+import { PLATFORM_LIMITS } from '../../shared/core/limits';
 import fs from 'node:fs';
 import path from 'node:path';
 import { err, ok, type Result } from '../../shared/core/result';
@@ -29,8 +30,8 @@ import { planComponentRenameWork, projectNamingStyle, type ComponentRenamePlan }
 import { isComponentFileName, normalizeComponentName } from '../../shared/properties/componentNaming';
 
 export const COMPONENT_EFFECT_LIMITS = {
-  /** Files one component effect lists (a folder copy or delete is bounded by COMPONENT_OP_LIMITS; a rename by the project). */
-  filesMax: 200_000,
+  /** Files one component effect lists: every file the folder or the project has. */
+  filesMax: PLATFORM_LIMITS.arrayLengthMax,
 } as const satisfies Record<string, number>;
 
 interface TextFile {

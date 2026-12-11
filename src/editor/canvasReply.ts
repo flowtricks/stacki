@@ -37,7 +37,8 @@ const reply = object({
   inheritedSources: optional(dictionary(parseStyleSource)),
   authoredOrigins: optional(dictionary(optional(parseCascadeProperty))),
   winning: optional(boundedWinning),
-  scoped: optional(boundedWinning),
+  // Every custom property in scope of the element, however many the project declares.
+  scoped: optional(dictionary(parseWinningDeclaration)),
 });
 export type CanvasReply = ReturnType<typeof reply>;
 // An answer's maps are the reply's own: a value the page could not resolve

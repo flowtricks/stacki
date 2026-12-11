@@ -46,7 +46,7 @@ const LISTING = [
 ];
 
 test('every file of every nested folder is listed once, folders are not', () => {
-  const result = flat.buildFlatAssets(LISTING, { accepts: everything, countMax: flat.FLAT_ASSET_COUNT_MAX });
+  const result = flat.buildFlatAssets(LISTING, { accepts: everything });
   assert.deepEqual(rels(result.files), [
     'public/images/logo.svg',
     'public/images/team/ana.jpg',
@@ -55,13 +55,11 @@ test('every file of every nested folder is listed once, folders are not', () => 
     'src/assets/hero.mp4',
     'src/assets/fonts/inter.woff2',
   ]);
-  assert.equal(result.totalCount, 6);
-  assert.equal(result.truncated, false);
   assert.equal(result.haystacks.length, result.files.length, 'every file has its search text');
 });
 
 test('equal names in different folders are both kept, told apart by their paths', () => {
-  const result = flat.buildFlatAssets(LISTING, { accepts: everything, countMax: 100 });
+  const result = flat.buildFlatAssets(LISTING, { accepts: everything });
   const logos = result.files.filter((entry) => entry.name === 'logo.svg');
   assert.deepEqual(rels(logos), ['public/images/logo.svg', 'src/assets/images/logo.svg']);
   assert.notEqual(logos[0].parent, logos[1].parent);
@@ -79,10 +77,9 @@ test('a path listed twice, a dot-folder, node_modules and bad paths are dropped'
     file('public/../escape.png'),
     file('public\\windows.png'),
     file(''),
-    file(`public/${'deep/'.repeat(130)}d.png`),
     file('public/kept.png'),
   ];
-  const result = flat.buildFlatAssets(listing, { accepts: everything, countMax: 100 });
+  const result = flat.buildFlatAssets(listing, { accepts: everything });
   assert.deepEqual(rels(result.files), ['public/a.png', 'public/kept.png']);
   for (const bad of ['', '/a', 'a//b', 'a/./b', 'a/../b', 'a/.git/b', 'a/node_modules/b', 'a\\b']) {
     assert.equal(flat.listablePath(bad), false, bad);
@@ -90,29 +87,21 @@ test('a path listed twice, a dot-folder, node_modules and bad paths are dropped'
   assert.equal(flat.listablePath('public/images/team/ana.jpg'), true);
 });
 
-test('past the bound, the first files in listing order are kept and the cut is reported', () => {
-  const listing = Array.from({ length: 30 }, (_, index) => file(`public/f${String(index).padStart(2, '0')}.png`));
-  const result = flat.buildFlatAssets(listing, { accepts: everything, countMax: 25 });
-  assert.equal(result.files.length, 25);
-  assert.equal(result.totalCount, 30);
-  assert.equal(result.truncated, true);
-  assert.equal(result.files[0].rel, 'public/f00.png');
-  assert.equal(result.files[24].rel, 'public/f24.png');
-  assert.equal(flat.FLAT_ASSET_COUNT_MAX, 5000);
-  const exact = flat.buildFlatAssets(listing, { accepts: everything, countMax: 30 });
-  assert.equal(exact.truncated, false, 'exactly the bound is not a cut');
+test('a project of any size lists every file, and a search finds the last one', () => {
+  const listing = Array.from({ length: 20_000 }, (_, index) => file(`public/f${String(index).padStart(5, '0')}.png`));
+  const result = flat.buildFlatAssets(listing, { accepts: everything });
+  assert.equal(result.files.length, 20_000);
+  assert.deepEqual(rels(flat.filterFlatAssets(result, { kind: 'all', query: 'f19999' })), ['public/f19999.png']);
+  assert.equal(flat.listablePath(`public/${'deep/'.repeat(400)}d.png`), true, 'folder depth is not capped');
 });
 
-test('the bound and the acceptance are checked', () => {
-  assert.throws(() => flat.buildFlatAssets(LISTING, { accepts: everything, countMax: 0 }), /at least one file/);
-  assert.throws(() => flat.buildFlatAssets(LISTING, { accepts: everything, countMax: 1.5 }), /whole number/);
-  const images = flat.buildFlatAssets(LISTING, { accepts: (entry) => entry.name.endsWith('.jpg'), countMax: 10 });
+test('a refused file is not listed', () => {
+  const images = flat.buildFlatAssets(LISTING, { accepts: (entry) => entry.name.endsWith('.jpg') });
   assert.deepEqual(rels(images.files), ['public/images/team/ana.jpg']);
-  assert.equal(images.totalCount, 1, 'a refused file is not counted');
 });
 
 test('the type filter and the search narrow the flat list by kind, name and folder', () => {
-  const result = flat.buildFlatAssets(LISTING, { accepts: everything, countMax: 100 });
+  const result = flat.buildFlatAssets(LISTING, { accepts: everything });
   assert.equal(flat.filterFlatAssets(result, { kind: 'all', query: '' }), result.files, 'no filter is the list itself');
   assert.deepEqual(rels(flat.filterFlatAssets(result, { kind: 'vector', query: '' })), ['public/images/logo.svg', 'src/assets/images/logo.svg']);
   assert.deepEqual(rels(flat.filterFlatAssets(result, { kind: 'all', query: 'team' })), ['public/images/team/ana.jpg'], 'a folder name finds its files');

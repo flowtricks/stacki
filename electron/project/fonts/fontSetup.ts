@@ -4,6 +4,7 @@
 // the description offered. The same plan is shown to the person first and then written.
 import * as path from 'node:path';
 import { assert } from '../../../shared/core/assert';
+import { PLATFORM_LIMITS } from '../../../shared/core/limits';
 import { err, ok, type Result } from '../../../shared/core/result';
 import { slugOf } from '../../../shared/properties/fonts/fontNames';
 import { FONT_PROVIDER_SPECS } from '../../../shared/properties/fonts/fontProviderRegistry';
@@ -72,7 +73,8 @@ export function uploadFiles(
     }
     const stem = `${slug}-${weightLabel(face.weight)}${face.style === 'italic' ? '-italic' : ''}`;
     let file: string | undefined;
-    for (let attempt = 1; attempt <= 20 && file === undefined; attempt += 1) {
+    // The first free name: the folder holds finitely many files, so one is found.
+    for (let attempt = 1; attempt < PLATFORM_LIMITS.arrayLengthMax && file === undefined; attempt += 1) {
       const candidate = path.posix.join(context.state.folder, `${stem}${attempt === 1 ? '' : `-${attempt}`}.${font.format}`);
       if (!taken.has(candidate) && !context.exists(candidate)) {
         file = candidate;

@@ -8,12 +8,17 @@ import { useFormat, useTranslate } from '../../lib/i18n/useTranslate';
 import type { FontsHost } from '../../lib/fontsHost';
 import Dropdown from '../../ui/Dropdown';
 import { reportErrorToast } from '../../ui/errorNotices';
+import { useGrowingSlice } from '../../ui/growingSlice';
 import InfoHint from '../../ui/InfoHint';
 import { TrashIcon, UploadIcon } from '../../ui/Icons';
 import { Skeleton } from '../../ui/Skeleton';
 import { SeoChip } from '../../ui/seo/SeoFrame';
 import { weightChoices, withFiles, withoutFace, type AddDraft, type DraftFace } from './addFontModel';
 import { FONT_ERROR_KEYS, REFUSAL_KEYS } from './fontsText';
+import { useScrollBoxRef } from './useFontsScreen';
+
+/** Files drawn first, and added per scroll step: every file added is listed. */
+const FACES_BATCH = 40;
 
 type Update = (change: (current: AddDraft) => AddDraft) => void;
 
@@ -97,6 +102,8 @@ export function UploadFaces({
   const [checking, setChecking] = useState(0);
   const [over, setOver] = useState(false);
   const asked = useRef(false);
+  const slice = useGrowingSlice('upload', draft.faces.length, FACES_BATCH);
+  const listRef = useScrollBoxRef(slice.rootRef);
 
   const take = async (ask: () => Promise<FontsResult<FontInspection>>): Promise<void> => {
     setChecking((value) => value + 1);
@@ -140,7 +147,7 @@ export function UploadFaces({
   };
 
   return (
-    <div className="fonts-upload">
+    <div className="fonts-upload" ref={listRef}>
       <div
         className={over ? 'fonts-drop fonts-drop-over' : 'fonts-drop'}
         onDragOver={(event) => {
@@ -160,9 +167,10 @@ export function UploadFaces({
           <InfoHint text={translate('fonts.addDialog.licenseHelp')} />
         </span>
       </div>
-      {draft.faces.map((face) => (
+      {draft.faces.slice(0, slice.shown).map((face) => (
         <FaceRow key={face.token} face={face} update={update} />
       ))}
+      {slice.more && <div ref={slice.sentinelRef} aria-hidden="true" />}
       {checking > 0 && (
         <div className="fonts-face">
           <Skeleton width="60%" height="14px" />

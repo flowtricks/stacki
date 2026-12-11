@@ -32,8 +32,6 @@ test('known-bad documents are refused by the registry', () => {
     ['a missing version', { keep: [] }, /version: required/],
     ['a pattern with a space', { version: 1, keep: ['is open'] }, /does not match/],
     ['a pattern with a comma', { version: 1, keep: ['a,b'] }, /does not match/],
-    ['an overlong pattern', { version: 1, keep: ['a'.repeat(129)] }, /1 to 128/],
-    ['too many patterns', { version: 1, keep: Array.from({ length: 1001 }, (_, index) => `c${index}`) }, /at most 1000/],
     ['an absolute locked path', { version: 1, lockedStylesheets: ['/src/a.css'] }, /does not match/],
     ['a backslash locked path', { version: 1, lockedStylesheets: ['src\\a.css'] }, /does not match/],
     ['a duplicate locked path', { version: 1, lockedStylesheets: ['a.css', 'a.css'] }, /unique/],

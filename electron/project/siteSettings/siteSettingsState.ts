@@ -18,7 +18,6 @@ import {
   type SiteFieldView,
   type SiteIntegration,
 } from '../../../shared/properties/siteSettings/siteSettingsContract';
-import { SITE_SETTINGS_LIMITS } from '../../../shared/properties/siteSettings/siteSettingsLimits';
 import { effectiveProperty, hasSpread, integrationCalls, propertyName, readConfigTree, type ConfigTree, type Literal } from '../astroConfig/configAst';
 import { innermost, settingAt } from '../astroConfig/configPaths';
 import { installedAstro } from '../fonts/fontScan';
@@ -44,8 +43,7 @@ export function readSiteConfig(root: string): SiteConfig {
 
 /** The setting as written, for a value this screen shows but does not edit. */
 function writtenText(value: Literal): string {
-  const json = JSON.stringify(value);
-  return json.length > SITE_SETTINGS_LIMITS.valueCharsMax ? `${json.slice(0, SITE_SETTINGS_LIMITS.valueCharsMax - 1)}…` : json;
+  return JSON.stringify(value);
 }
 
 export function fieldViews(tree: ConfigTree | undefined): readonly SiteFieldView[] {
@@ -67,7 +65,7 @@ export function readOnlyText(tree: ConfigTree | undefined, key: string): ReadOnl
   if (setting.kind !== 'value') {
     return { kind: setting.kind };
   }
-  return typeof setting.value === 'string' ? { kind: 'value', value: setting.value.slice(0, SITE_SETTINGS_LIMITS.valueCharsMax) } : { kind: 'code' };
+  return typeof setting.value === 'string' ? { kind: 'value', value: setting.value } : { kind: 'code' };
 }
 
 // `adapter: cloudflare()`: the package its function is imported from.
@@ -100,7 +98,7 @@ export function integrationsOf(tree: ConfigTree | undefined): { readonly integra
   const written = array !== undefined && ts.isArrayLiteralExpression(array) ? array.elements.length : undefined;
   const direct = calls.filter((call) => call.direct).length;
   const byCode = found.kind === 'code' || (found.kind === 'property' && written === undefined) || (written !== undefined && written !== direct);
-  const integrations = calls.slice(0, SITE_SETTINGS_LIMITS.integrationsMax).map((call) => ({ name: call.module, direct: call.direct }));
+  const integrations = calls.map((call) => ({ name: call.module, direct: call.direct }));
   return { integrations, byCode };
 }
 
@@ -130,7 +128,7 @@ export function envNamesOf(tree: ConfigTree | undefined): EnvNames {
     const name = propertyName(property);
     return name === undefined ? [] : [name];
   });
-  return { kind: 'names', names: names.slice(0, SITE_SETTINGS_LIMITS.envNamesMax) };
+  return { kind: 'names', names };
 }
 
 /** Why this screen may not write, whatever the person's role; undefined when it may. */

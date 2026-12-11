@@ -28,5 +28,4 @@ export const messages = {
   'configSection.summary.off': '{label} mati',
   'configSection.summary.on': '{label} aktif',
   'configSection.summary.value': '{label}: {value}', // same
-  'configSection.tooMany': 'Perubahan ini lebih banyak daripada yang muat dalam satu kali simpan. Tekan Selesai untuk sebagian dulu, lalu sisanya.',
 } as const satisfies CatalogOf<MessageKey>;

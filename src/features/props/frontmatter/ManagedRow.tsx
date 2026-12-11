@@ -10,6 +10,7 @@
 //
 // Keyboard: Up and Down move between rows, Enter opens the row's own action, F2 renames, Delete asks to delete,
 // Alt+Up and Alt+Down move the row. A rename is typed in place and refused with a toast, never a paragraph.
+import { PLATFORM_LIMITS } from '../../../../shared/core/limits';
 import { useEffect, useRef, useState, type HTMLAttributes, type KeyboardEvent, type ReactNode, type RefCallback } from 'react';
 import { assert } from '../../../../shared/core/assert';
 import MoreMenu, { type MenuHeader, type MenuItem } from '../../../ui/MoreMenu';
@@ -19,7 +20,7 @@ import { useTranslate } from '../../../lib/i18n/useTranslate';
 import type { RowUsage } from './rowUsage';
 
 /** Characters a typed name may run to; a longer one is no name anyone means. */
-const NAME_CHARS_MAX = 128;
+const NAME_CHARS_MAX = PLATFORM_LIMITS.stringUnitsMax;
 
 /** Wide enough for the usage line and the longest action ("Select the first instance") in most languages. */
 const ROW_MENU_WIDTH_PX = 200;

@@ -1,6 +1,7 @@
 import { stat } from 'node:fs/promises';
 import type { IncomingMessage } from 'node:http';
-import { walk, safePath, readSource, supportedPath } from '../project/projectServer';
+import { walk, safePath, readListedSource, supportedPath } from '../project/projectServer';
+import { PLATFORM_LIMITS } from '../../../vendor/stacki/shared/core/limits';
 import type { createRooms } from '../collaboration/rooms';
 import { projectFoldersFor } from '../../../vendor/stacki/electron/lib/projectFolders';
 import { folderHolding } from '../../../vendor/stacki/shared/properties/projectFolders';
@@ -21,7 +22,8 @@ export async function styleFiles(root: string, astro: boolean) {
       continue;
     }
     const size = (await stat(await safePath(root, file))).size;
-    if (astro && (size > 512 * 1024 || !/<style\b[^>]*\bis:global\b[^>]*>/i.test(await readSource(root, file)))) {
+    // Read whatever its size: a large component's global styles belong in the list like any other's.
+    if (astro && !/<style\b[^>]*\bis:global\b[^>]*>/i.test(await readListedSource(root, file, PLATFORM_LIMITS.stringUnitsMax))) {
       continue;
     }
     files.push({

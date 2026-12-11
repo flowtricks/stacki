@@ -19,7 +19,7 @@ export const messages = {
   'cmsSources.column.save': 'Kaydet',
   'cmsSources.column.type': 'Tür',
   'cmsSources.csv.blankLinesOverLimit': 'Bu dosyada 1.000’den fazla boş satır var.',
-  'cmsSources.csv.bytesOverLimit': 'Bu dosya 8 MB’tan büyük.',
+  'cmsSources.csv.bytesOverLimit': 'Bu dosya 511 MB’tan büyük.',
   'cmsSources.csv.cellOverLimit': '{line}. satır, {column}. sütundaki hücre 10.000 karakterden uzun.',
   'cmsSources.csv.cellsCount': 'Yeni bir satır için her sütuna bir değer gerekir.',
   'cmsSources.csv.columnNameEmpty': 'Sütuna bir ad verin.',

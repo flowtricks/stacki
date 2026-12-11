@@ -41,11 +41,6 @@ export const messages = {
   'selectors.folder.root': 'Projektstamm',
   'selectors.keepList.readError': '.stacki/styles.json konnte nicht gelesen werden: {error}',
   'selectors.lock.changeSheet': 'Stylesheet-Sperre ändern',
-  'selectors.lock.tooMany': {
-    one: 'Beim Entsperren von {selector} würde 1 weiterer Stil in {where} einzeln gesperrt und das Limit von {limit} Namen in .stacki/styles.json überschritten. Entsperre stattdessen {where}.',
-    other:
-      'Beim Entsperren von {selector} würden {count} weitere Stile in {where} einzeln gesperrt und das Limit von {limit} Namen in .stacki/styles.json überschritten. Entsperre stattdessen {where}.',
-  },
   'selectors.lock.unlockStyle': 'Stil entsperren',
   'selectors.more': 'Mehr anzeigen',
   'selectors.notes': { one: '1 Datei nicht geprüft', other: '{count} Dateien nicht geprüft' },
@@ -63,8 +58,6 @@ export const messages = {
   'selectors.problem.styleNoClosing': 'Ein {tag}-Block hat kein schließendes Tag an der Stelle, die der Parser erwartet',
   'selectors.problem.styleNoPosition': 'Ein {tag}-Block hat keine Position im Quelltext',
   'selectors.problem.tagOpen': 'Ein Tag wird nie mit > geschlossen',
-  'selectors.problem.tooManySelectors': 'Das Projekt hat zu viele Selektoren',
-  'selectors.problem.tooManyToCheck': 'Zu viele Selektoren zum Prüfen',
   'selectors.reason.computedClasses': '{to} berechnet Klassen aus Daten, die {from} von außerhalb des Projekts lädt',
   'selectors.reason.injectedHtml': '{to} fügt HTML ein, das {from} von außerhalb des Projekts liefern kann',
   'selectors.reason.packageFile': 'Eine Datei eines installierten Pakets konnte nicht gelesen werden: {detail}',

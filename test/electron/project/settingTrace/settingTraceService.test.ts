@@ -165,7 +165,7 @@ test('environment variables: named, set or not, secret-looking values never sent
   assert.deepEqual(envLineOf('export A=1\nA = "two"\n', 'A'), { line: 2, value: 'two' }, 'the last line wins, quotes come off');
 });
 
-test('the negative space: cycles, calls, let, packages, missing files and names, oversized files, the hop bound', () => {
+test('the negative space: cycles, calls, let, packages, missing files and names, large files, the hop bound', () => {
   const chain = Array.from({ length: SETTING_TRACE_LIMITS.hopsMax + 2 }, (_, index) => `const N${index} = N${index + 1};`);
   chain.push(`const N${SETTING_TRACE_LIMITS.hopsMax + 2} = 'end';`);
   const root = project({
@@ -192,7 +192,7 @@ test('the negative space: cycles, calls, let, packages, missing files and names,
     ].join('\n'),
     'a.mjs': "import { B } from './b.mjs';\nexport const A = B;\n",
     'b.mjs': "import { A } from './a.mjs';\nexport const B = A;\n",
-    'big.mjs': `export const BIG = '${'x'.repeat(SETTING_TRACE_LIMITS.sourceCharsMax)}';\n`,
+    'big.mjs': `export const BIG = '${'x'.repeat(2_000_000)}';\n`,
   });
   const reason = (key: string): string | undefined => {
     const value = traced(root, [key]).value;
@@ -204,7 +204,7 @@ test('the negative space: cycles, calls, let, packages, missing files and names,
   assert.equal(reason('output'), 'package');
   assert.equal(reason('adapter'), 'call');
   assert.equal(reason('outDir'), 'computed');
-  assert.equal(reason('root'), 'too-large');
+  assert.equal(reason('root'), 'literal', 'a source file of any size is read');
   assert.equal(reason('srcDir'), 'depth');
   assert.ok(traced(root, ['srcDir']).hops.length <= SETTING_TRACE_LIMITS.hopsMax);
   assert.equal(reason('publicDir'), 'computed');
@@ -215,7 +215,7 @@ test('the negative space: cycles, calls, let, packages, missing files and names,
   const refused = service().trace(root, { path: ['site'] }, { code: false });
   assert.deepEqual(refused, { ok: false, error: { code: 'needs-permission' } });
   assert.throws(() => parseTracePath([]), /one to a few/);
-  assert.throws(() => parseTracePath(['a', 'b', 'c', 'd', 'e']), /one to a few/);
+  assert.equal(parseTracePath(['a', 'b', 'c', 'd', 'e', 'f', 'g']).length, 7);
   assert.throws(() => parseTracePath(['../x']), /property name/);
 });
 

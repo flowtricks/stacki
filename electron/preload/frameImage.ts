@@ -6,15 +6,10 @@
 //
 // It listens ahead of the double click that opens a component (frameTargets.ts) and takes the event only
 // for an image: every other double click, text included, goes on as it did.
+import { LIMITS } from '../../shared/core/limits';
 import { canvasDragged } from './frameInteraction';
 import { pathsOf, renderToken } from './frameRegions';
 
-// How many ancestors are read for paths, and how many paths are sent: a page nests deeply, and the editor
-// only needs the nodes that enclose the image.
-export const IMAGE_ANCESTORS_MAX = 32;
-export const IMAGE_PATHS_MAX = 128;
-// How many of the page's images are measured against a double click.
-export const IMAGES_MAX = 500;
 const OWN_NODES_MAX = 200;
 // How many elements under the pointer are searched for words.
 const STACK_MAX = 24;
@@ -59,7 +54,7 @@ export function imageAtPoint(event: Pick<MouseEvent, 'target' | 'clientX' | 'cli
     return undefined;
   }
   let best: { readonly image: HTMLImageElement; readonly area: number } | undefined;
-  for (const image of Array.from(document.images).slice(0, IMAGES_MAX)) {
+  for (const image of Array.from(document.images)) {
     const box = image.getBoundingClientRect();
     if (pathsOf(image).length === 0 || !holds(box, event)) {
       continue;
@@ -99,11 +94,10 @@ function holds(box: DOMRect, point: Pick<MouseEvent, 'clientX' | 'clientY'>): bo
 export function imagePaths(image: Element): readonly string[] {
   const seen = new Set<string>();
   let element: Element | undefined = image;
-  for (let depth = 0; element !== undefined && depth < IMAGE_ANCESTORS_MAX; depth++) {
+  // Every enclosing node is read, as deep as the browser nests a page: a component's image is traced through all of them.
+  for (let depth = 0; element !== undefined && depth <= LIMITS.treeDepthMax; depth++) {
     for (const path of pathsOf(element)) {
-      if (seen.size < IMAGE_PATHS_MAX) {
-        seen.add(path);
-      }
+      seen.add(path);
     }
     element = element.parentElement ?? undefined;
   }

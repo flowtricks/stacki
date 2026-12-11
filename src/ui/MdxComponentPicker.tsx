@@ -5,7 +5,9 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { ScanComponent } from '../../shared/properties/projectScan';
 import { useTranslate } from '../lib/i18n/useTranslate';
+import { useMenuEnd } from './Dropdown';
 import { foldForSearch } from './dropdownSearch';
+import { useGrowingSlice } from './growingSlice';
 import { ComponentIcon } from './Icons';
 import { componentPickerRows } from './mdxComponents';
 import Popup from './Popup';
@@ -13,6 +15,7 @@ import Popup from './Popup';
 const PICKER_WIDTH_PX = 280;
 const PICKER_HEIGHT_PX_MAX = 360;
 const PICKER_EDGE_PX = 8;
+const PICKER_BATCH_ROWS = 200;
 
 export function MdxComponentPicker(props: {
   readonly anchor: HTMLElement | undefined;
@@ -26,6 +29,12 @@ export function MdxComponentPicker(props: {
   const search = useRef<HTMLInputElement | undefined>(undefined);
   const rows = useMemo(() => componentPickerRows(props.components, foldForSearch(query.trim())), [props.components, query]);
   const open = props.anchor !== undefined;
+  // A site can have hundreds of components: they are drawn a batch at a time, and search runs over all of them.
+  const slice = useGrowingSlice(query, rows.length, PICKER_BATCH_ROWS);
+  const drawn = Math.max(slice.shown, Math.min(highlight + 1, rows.length));
+  const { reveal } = slice;
+  useEffect(() => reveal(highlight + 1), [reveal, highlight]);
+  const endRef = useMenuEnd(slice, { searchable: true });
   useEffect(() => {
     if (open) {
       setQuery('');
@@ -82,7 +91,7 @@ export function MdxComponentPicker(props: {
         }}
       />
       <div className="dd-list" role="listbox" aria-label={translate('ui.richMdx.insert')}>
-        {rows.map((row, index) => (
+        {rows.slice(0, drawn).map((row, index) => (
           <Fragment key={row.component.path}>
             {row.folder !== rows[index - 1]?.folder && row.folder !== '' && <div className="dd-group-label">{row.folder}</div>}
             <div
@@ -100,6 +109,7 @@ export function MdxComponentPicker(props: {
             </div>
           </Fragment>
         ))}
+        {drawn < rows.length && <div ref={endRef} aria-hidden="true" />}
         {rows.length === 0 && <div className="dd-empty">{translate('ui.dropdown.noMatch')}</div>}
       </div>
     </Popup>

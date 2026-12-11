@@ -32,7 +32,7 @@ test('Create waits while the slug is taken or too long, and an empty one is left
   assert.equal(draftSlugToSave(slug, ''), undefined);
   assert.equal(draftSlugBlock(slug, 'untitled')?.kind, 'taken');
   assert.equal(draftSlugBlock(slug, 'Untitled')?.kind, 'taken', 'compared as it would be saved');
-  assert.equal(draftSlugBlock(slug, 'x'.repeat(200))?.kind, 'tooLong');
+  assert.equal(draftSlugBlock(slug, 'x'.repeat(251))?.kind, 'tooLong');
   assert.equal(draftSlugBlock(slug, '61.4%'), undefined, 'allowed once free');
   assert.equal(draftSlugToSave(slug, '61.4%'), '61-4');
   const locked = { ...slug, rename: { kind: 'locked', reason: 'Built by code.' } };

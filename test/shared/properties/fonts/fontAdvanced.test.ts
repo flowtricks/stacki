@@ -8,7 +8,6 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   ADVANCED_KEYS,
-  ADVANCED_LIMITS,
   advancedKeysFor,
   axisRangeProblem,
   entryCodeText,
@@ -74,11 +73,6 @@ const BAD: readonly (readonly [string, unknown])[] = [
   ['settings with a quote inside the tag', { key: 'featureSettings', value: `'ab"c' 1` }],
   ['stretch as a word', { key: 'stretch', value: 'wide' }],
   ['optimizedFallbacks as text', { key: 'optimizedFallbacks', value: 'true' }],
-  ['too many fallbacks', { key: 'fallbacks', value: Array.from({ length: 33 }, (_, index) => `Font ${index}`) }],
-  [
-    'too many unicode ranges',
-    { key: 'unicodeRange', value: Array.from({ length: ADVANCED_LIMITS.unicodeRangesMax + 1 }, (_, index) => `U+${index.toString(16)}`) },
-  ],
 ];
 
 test('each advanced edit Astro accepts parses as it was sent', () => {
@@ -136,10 +130,23 @@ test('which keys each provider offers', () => {
   assert.deepEqual(advancedKeysFor('other'), []);
 });
 
-test('edited entry code is bounded non-empty text', () => {
+test('a list of any length parses whole', () => {
+  const lists = [
+    { key: 'fallbacks', value: Array.from({ length: 500 }, (_, index) => `Font ${index}`) },
+    { key: 'subsets', value: Array.from({ length: 500 }, (_, index) => `set-${index}`) },
+    { key: 'unicodeRange', value: Array.from({ length: 500 }, (_, index) => `U+${index.toString(16)}`) },
+  ];
+  for (const edit of lists) {
+    assert.deepEqual(parseAdvancedEdit(edit), edit);
+  }
+  const settings = Array.from({ length: 500 }, (_, index) => ({ tag: `a${String(index).padStart(3, '0')}`, value: 1 }));
+  assert.deepEqual(parseTagSettings(tagSettingsText(settings)), settings);
+});
+
+test('edited entry code is non-empty text of any length', () => {
   assert.equal(entryCodeText('{ name: "A" }'), '{ name: "A" }');
   assert.throws(() => entryCodeText('   '));
-  assert.throws(() => entryCodeText('x'.repeat(ADVANCED_LIMITS.entryCodeCharsMax + 1)));
+  assert.equal(entryCodeText('x'.repeat(200_000)).length, 200_000);
   assert.throws(() => entryCodeText(42));
 });
 

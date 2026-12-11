@@ -124,7 +124,6 @@ export const messages = {
   'pages.select.delete': 'Удалить',
   'pages.select.done': 'Удалено: {what}.',
   'pages.select.error.otherFiles': 'В папке «{folder}» лежит {file}, который не является страницей. Сначала переместите или удалите его.',
-  'pages.select.error.tooMany': 'Выбирайте не более {pages} страниц и {folders} папок за раз.',
   'pages.select.folderRow': 'Выбрать папку {name}',
   'pages.select.folderToggle': 'Показать или скрыть страницы этой папки',
   'pages.select.foldersCount': {
@@ -178,12 +177,6 @@ export const messages = {
   'pages.settings.confirm.renameMoves': '{from} станет {to}.',
   'pages.settings.confirm.renameTitle': 'Изменить адрес на {url}?',
   'pages.settings.confirm.review': 'Проверьте эти строки вручную:',
-  'pages.settings.confirm.reviewMore': {
-    one: '…и ещё {count}',
-    few: '…и ещё {count}',
-    many: '…и ещё {count}',
-    other: '…и ещё {count}',
-  },
   'pages.settings.delete': 'Удалить эту страницу',
   'pages.settings.delete.homeRefused': 'Главную страницу удалить нельзя. Сначала сделайте главной другую страницу.',
   'pages.settings.done.delete': '{name} удалена.',

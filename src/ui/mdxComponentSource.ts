@@ -7,11 +7,6 @@
 import { assert } from '../../shared/core/assert';
 import { expressionEnd } from '../../shared/page/markdownRead';
 
-export const MDX_COMPONENT_LIMITS = {
-  /** The most attributes one opening tag is read with; past it, the tag is read as having none it can edit. */
-  attributesMax: 200,
-} as const;
-
 /** One attribute of the opening tag, with where its bytes are. */
 export type MdxAttribute =
   | { readonly kind: 'string'; readonly name: string; readonly value: string; readonly start: number; readonly end: number }
@@ -41,7 +36,8 @@ export function readMdxTag(source: string): MdxTag | undefined {
   }
   const attributes: MdxAttribute[] = [];
   let at = open[0].length;
-  for (let count = 0; count <= MDX_COMPONENT_LIMITS.attributesMax; count++) {
+  // Every pass reads one attribute or returns, so the passes are bounded by the source's own length.
+  for (let count = 0; count <= source.length; count++) {
     at = skipSpace(source, at);
     const character = source[at];
     if (character === undefined) {

@@ -11,14 +11,8 @@ import { cssVariable } from './fontsContract';
 import { NETWORK_CATALOGS, type NetworkCatalog } from './fontProviderRegistry';
 
 export const CAPABILITY_LIMITS = {
-  /** OpenType feature tags one font lists; real fonts list a few dozen. */
-  featuresMax: 512,
-  /** Variable axes; real fonts have a handful. */
+  /** Variable axes in Fontsource's reply, which comes from outside the project; real fonts have a handful. */
   axesMax: 32,
-  /** Merged runs of mapped characters kept from a font's character map. */
-  spansMax: 8_192,
-  /** Character sets one family lists. */
-  subsetsMax: 64,
   /** The highest Unicode code point. */
   codePointMax: 0x10ffff,
   /** Fontsource's description of one family's variable axes, as downloaded. */
@@ -105,9 +99,10 @@ function knownOf<T>(input: unknown, parse: (value: unknown) => T): Known<T> {
   return { kind, value: parse(field(input, 'value')) };
 }
 
-function boundedList<T>(input: unknown, max: number, parse: (value: unknown) => T): readonly T[] {
-  if (!Array.isArray(input) || input.length > max) {
-    throw new Error('A capability list is bounded');
+/** A list from the person's own font files: as long as the font makes it. */
+function listOf<T>(input: unknown, parse: (value: unknown) => T): readonly T[] {
+  if (!Array.isArray(input)) {
+    throw new Error('A capability list is a list');
   }
   const listed: readonly unknown[] = input;
   return listed.map(parse);
@@ -171,14 +166,14 @@ export function parseFontCapabilities(input: unknown): FontCapabilities {
     throw new Error('Capabilities are an object');
   }
   return {
-    subsets: knownOf(field(input, 'subsets'), (value) => boundedList(value, CAPABILITY_LIMITS.subsetsMax, subsetName)),
-    axes: knownOf(field(input, 'axes'), (value) => boundedList(value, CAPABILITY_LIMITS.axesMax, parseAxisCapability)),
-    features: knownOf(field(input, 'features'), (value) => boundedList(value, CAPABILITY_LIMITS.featuresMax, featureTag)),
-    characters: knownOf(field(input, 'characters'), (value) => boundedList(value, CAPABILITY_LIMITS.spansMax, span)),
+    subsets: knownOf(field(input, 'subsets'), (value) => listOf(value, subsetName)),
+    axes: knownOf(field(input, 'axes'), (value) => listOf(value, parseAxisCapability)),
+    features: knownOf(field(input, 'features'), (value) => listOf(value, featureTag)),
+    characters: knownOf(field(input, 'characters'), (value) => listOf(value, span)),
   };
 }
 
-/** Runs of characters merged into the fewest sorted runs; adjacent runs join. Bounded by `spansMax`. */
+/** Runs of characters merged into the fewest sorted runs; adjacent runs join. */
 export function mergedSpans(spans: readonly CharacterSpan[]): readonly CharacterSpan[] {
   const sorted = [...spans].sort((first, second) => first.first - second.first);
   const merged: CharacterSpan[] = [];
@@ -186,11 +181,11 @@ export function mergedSpans(spans: readonly CharacterSpan[]): readonly Character
     const last = merged.at(-1);
     if (last !== undefined && each.first <= last.last + 1) {
       merged[merged.length - 1] = { first: last.first, last: Math.max(last.last, each.last) };
-    } else if (merged.length < CAPABILITY_LIMITS.spansMax) {
+    } else {
       merged.push(each);
     }
   }
-  assert(merged.length <= CAPABILITY_LIMITS.spansMax, 'Merged runs are bounded');
+  assert(merged.length <= spans.length, 'Merging never makes more runs');
   return merged;
 }
 

@@ -72,7 +72,7 @@ const goodModel = () => ({
     ),
     prop('rest', { kind: 'attributes', tag: 'a' }, { declared: false, recognition: { source: 'usage', evidence: 'its default value' } }),
     prop('items', { kind: 'list', item: group(2) }, { fallback: { kind: 'expression', code: '[]' } }),
-    prop('cta', group(PROP_MODEL_LIMITS.propNestingDepthMax)),
+    prop('cta', group(40)),
     prop('onPick', { kind: 'callback', signature: '(item: string) => void' }, { usage: 'unread' }),
     prop('data', { kind: 'code', reason: 'opaque' }, { recognition: { source: 'fallback' }, usage: 'unknown' }),
     prop('icon', { kind: 'code', reason: 'unrecognized' }, { recognition: { source: 'name', evidence: 'named icon' }, group: 'Media', format: 'icon' }),
@@ -201,20 +201,17 @@ test('the bounds hold: nesting depth, variants, options and counts; text is the 
     new RegExp(`nesting exceeds ${PROP_MODEL_LIMITS.propNestingDepthMax}`),
   );
   const branch = { forbids: [], pins: {}, defaults: {}, rules: {}, docs: {} };
-  const variants = (count: number) => ({ ...goodModel(), unions: [{ names: [], branches: Array.from({ length: count }, () => branch) }] });
-  assert.doesNotThrow(() => parsePropModel(variants(PROP_MODEL_LIMITS.propVariantsMax)));
-  assert.throws(() => parsePropModel(variants(PROP_MODEL_LIMITS.propVariantsMax + 1)), /branches: exceeds 32 entries/);
-  const options = (count: number) => ({
+  const variants = { ...goodModel(), unions: [{ names: [], branches: Array.from({ length: 400 }, () => branch) }] };
+  assert.equal(parsePropModel(variants).unions[0]?.branches.length, 400);
+  const options = {
     ...goodModel(),
     props: [
-      prop('a', { kind: 'choice', options: Array.from({ length: count }, (_, index) => ({ value: String(index), written: 'expression' })), numeric: true }),
+      prop('a', { kind: 'choice', options: Array.from({ length: 5000 }, (_, index) => ({ value: String(index), written: 'expression' })), numeric: true }),
     ],
-  });
-  assert.doesNotThrow(() => parsePropModel(options(PROP_MODEL_LIMITS.optionsMax)));
-  assert.throws(() => parsePropModel(options(PROP_MODEL_LIMITS.optionsMax + 1)), /options: exceeds 256 entries/);
-  const many = (count: number) => ({ ...goodModel(), props: Array.from({ length: count }, (_, index) => prop(`p${index}`, { kind: 'text' })) });
-  assert.doesNotThrow(() => parsePropModel(many(PROP_MODEL_LIMITS.propsMax)));
-  assert.throws(() => parsePropModel(many(PROP_MODEL_LIMITS.propsMax + 1)), /props: exceeds 512 entries/);
+  };
+  assert.doesNotThrow(() => parsePropModel(options));
+  const many = { ...goodModel(), props: Array.from({ length: 5000 }, (_, index) => prop(`p${index}`, { kind: 'text' })) };
+  assert.equal(parsePropModel(many).props.length, 5000);
   // Text is bounded only by the string: a longer one cannot be built, and Stacki has no product size limit.
   assert.equal(PROP_MODEL_LIMITS.typeTextCharsMax, PLATFORM_LIMITS.stringUnitsMax);
   assert.ok(PROP_MODEL_LIMITS.docCharsMax >= PLATFORM_LIMITS.stringUnitsMax);

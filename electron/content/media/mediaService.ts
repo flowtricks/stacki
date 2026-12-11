@@ -6,10 +6,10 @@
 
 import { assert } from '../../../shared/core/assert';
 import { described } from '../../../shared/properties/i18n/messageRef';
-import { MEDIA_HOSTING_LIMITS, mediaKeyOf, mediaKindOf, replacementRefusal, type MediaListing } from '../../../shared/properties/mediaHosting';
+import { mediaKeyOf, mediaKindOf, replacementRefusal, type MediaListing } from '../../../shared/properties/mediaHosting';
 import { MEDIA_HTTP_LIMITS, MediaHostError } from './mediaHttp';
 import { applyOrder, orderAfter, readOrder, writeOrder } from './mediaOrder';
-import { MEDIA_FOLDER_KEYS_MAX, contentTypeOf, type MediaStore, type StoredListing } from './mediaStore';
+import { contentTypeOf, type MediaStore, type StoredListing } from './mediaStore';
 
 export interface UploadFile {
   readonly name: string;
@@ -34,12 +34,14 @@ export function mediaService(store: MediaStore): MediaService {
   return {
     list,
     async upload(folder, files) {
-      assert(files.length <= MEDIA_HOSTING_LIMITS.uploadFilesMax, 'An upload carries a bounded number of files');
       const listed = await store.list(folder);
       const taken = new Set([...listed.files.map((file) => file.name), ...listed.folders]);
       for (const file of files) {
         if (file.bytes.length > MEDIA_HTTP_LIMITS.fileBytesMax) {
-          throw new MediaHostError(described('cmsBackend.media.fileTooLarge', { name: file.name, size: MEDIA_HTTP_LIMITS.fileBytesMax / 1024 / 1024 }), 0);
+          throw new MediaHostError(
+            described('cmsBackend.media.fileTooLarge', { name: file.name, size: Math.floor(MEDIA_HTTP_LIMITS.fileBytesMax / 1024 / 1024) }),
+            0,
+          );
         }
         const name = uniqueName(file.name, taken);
         taken.add(name);
@@ -100,7 +102,10 @@ export function mediaService(store: MediaStore): MediaService {
         throw new MediaHostError(refusal, 0);
       }
       if (file.bytes.length > MEDIA_HTTP_LIMITS.fileBytesMax) {
-        throw new MediaHostError(described('cmsBackend.media.fileTooLarge', { name: file.name, size: MEDIA_HTTP_LIMITS.fileBytesMax / 1024 / 1024 }), 0);
+        throw new MediaHostError(
+          described('cmsBackend.media.fileTooLarge', { name: file.name, size: Math.floor(MEDIA_HTTP_LIMITS.fileBytesMax / 1024 / 1024) }),
+          0,
+        );
       }
       const listed = await store.list(folder);
       if (!listed.files.some((entry) => entry.name === name)) {
@@ -116,8 +121,7 @@ export function mediaService(store: MediaStore): MediaService {
 // Each object below the folder, copied to the new folder, then the old folder
 // removed. Copies first: a failure part-way leaves the originals whole.
 async function moveFolder(store: MediaStore, from: string, to: string): Promise<void> {
-  const keys = await store.keysUnder(from, MEDIA_FOLDER_KEYS_MAX);
-  assert(keys.length <= MEDIA_FOLDER_KEYS_MAX, 'A folder move is bounded');
+  const keys = await store.keysUnder(from);
   await store.createFolder(to);
   for (const key of keys) {
     if (key.endsWith('/')) {
@@ -156,7 +160,7 @@ export function uniqueName(name: string, taken: ReadonlySet<string>): string {
   const dot = name.lastIndexOf('.');
   const stem = dot > 0 ? name.slice(0, dot) : name;
   const extension = dot > 0 ? name.slice(dot) : '';
-  // Taken names are bounded by a folder, so a free number is found within that many tries.
+  // A free number is found within one try more than there are taken names.
   for (let number = 2; number <= taken.size + 2; number++) {
     const candidate = `${stem} ${number}${extension}`;
     if (!taken.has(candidate)) {

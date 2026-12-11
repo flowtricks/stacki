@@ -1,5 +1,4 @@
 import { list, pathText } from '../core/boundary';
-import { assert } from '../core/assert';
 import { err, ok, type Result } from '../core/result';
 import { described } from './i18n/messageRef';
 import { pageURLPath, renamedPagePath, type PageRename } from './pageRename';
@@ -11,8 +10,6 @@ export interface RenameInventory {
 
 export function pageRenameConflicts(change: PageRename, inventory: RenameInventory): Result<void> {
   const { pages, folders } = inventory;
-  assert(pages.length <= 10_000, 'Rename page inventory is bounded');
-  assert(folders.length <= 10_000, 'Rename folder inventory is bounded');
   const source = change.kind === 'page' ? pages : folders;
   if (!source.includes(change.from)) {
     return err({
@@ -59,7 +56,7 @@ function collisionKey(route: string): string {
 
 /** Folder inventories include empty directories, which also reserve rename destinations. */
 export function parseRenameFolders(input: unknown): readonly string[] {
-  if (!Array.isArray(input) || input.length > 10_000) {
+  if (!Array.isArray(input)) {
     throw new Error('Invalid page folder inventory.');
   }
   return list(pathText)(input);

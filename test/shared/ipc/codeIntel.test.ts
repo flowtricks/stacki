@@ -44,7 +44,6 @@ test('a malformed or oversized question is refused', () => {
     { ...asked, path: '/etc/passwd' },
     { ...asked, path: '' },
     { ...asked, text: 12 },
-    { ...asked, text: 'a'.repeat(CODE_INTEL_LIMITS.documentCharsMax + 1) },
     { ...asked, query: { kind: 'hover', position: 8 } },
     { ...asked, query: { kind: 'hover', position: -1 } },
     { ...asked, query: { kind: 'hover', position: 1.5 } },
@@ -106,7 +105,6 @@ test('a malformed or oversized format request is refused', () => {
     { ...formatAsked, path: '/etc/passwd' },
     { ...formatAsked, projectPath: 3 },
     { ...formatAsked, text: undefined },
-    { ...formatAsked, text: 'a'.repeat(CODE_INTEL_LIMITS.documentCharsMax + 1) },
   ];
   for (const input of bad) {
     assert.throws(() => parseCodeFormatRequest(input), Error, JSON.stringify(input)?.slice(0, 120));
@@ -134,7 +132,6 @@ test('a format reply out of shape or past its bounds is refused', () => {
     undefined,
     { kind: 'pretty' },
     { kind: 'formatted' },
-    { kind: 'formatted', text: 'a'.repeat(CODE_INTEL_LIMITS.documentCharsMax + 1) },
     { kind: 'syntax', message: 'x', line: 0 },
     { kind: 'syntax', message: 'x', line: -2 },
     { kind: 'syntax', message: 'x', line: 1.5 },
@@ -144,4 +141,10 @@ test('a format reply out of shape or past its bounds is refused', () => {
   for (const input of bad) {
     assert.throws(() => parseCodeFormatReply(input), Error, JSON.stringify(input)?.slice(0, 120));
   }
+});
+
+test('a file of any size is asked about and formatted', () => {
+  const text = 'a'.repeat(5 * 1024 * 1024);
+  assert.equal(parseCodeFormatRequest({ ...formatAsked, text }).text, text);
+  assert.deepEqual(parseCodeFormatReply({ kind: 'formatted', text }), { kind: 'formatted', text });
 });

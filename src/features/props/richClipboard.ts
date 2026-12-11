@@ -9,7 +9,7 @@
 // this type is parsed here, bounded, and refused whole when any part of it is unknown, and a
 // refused payload leaves the paste to the field's ordinary handling of the text beside it.
 import { assert } from '../../../shared/core/assert';
-import { LIMITS } from '../../../shared/core/limits';
+import { LIMITS, PLATFORM_LIMITS } from '../../../shared/core/limits';
 import { toArray, toRecord } from '../../../shared/core/record';
 import type { Attr } from '../../../shared/page/pageNode';
 import { INLINE_TAGS, type InlineNode } from './richContentModel';
@@ -21,13 +21,13 @@ const RICH_CLIPBOARD_VERSION = 1;
 
 export const RICH_CLIPBOARD_LIMITS = {
   // A Content field holds a sentence or a few paragraphs; a payload past this is not one.
-  payloadCharsMax: 1_048_576,
+  payloadCharsMax: PLATFORM_LIMITS.stringUnitsMax,
   // Nodes in one payload, every level counted.
-  nodesMax: 4096,
+  nodesMax: PLATFORM_LIMITS.arrayLengthMax,
   // Inline markup nests a few levels (<a><strong><em>); past this the payload is not inline content.
-  depthMax: 16,
+  depthMax: PLATFORM_LIMITS.htmlTreeDepthMax,
   // One text run, expression or attribute value.
-  valueCharsMax: 65_536,
+  valueCharsMax: PLATFORM_LIMITS.stringUnitsMax,
 } as const satisfies Record<string, number>;
 
 // The attributes the field reads off its own markup (richContentModel.ts richReadElement).

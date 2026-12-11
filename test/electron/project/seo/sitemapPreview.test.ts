@@ -11,7 +11,6 @@ import { SeoService } from '#dist/electron/project/seo/seoService.js';
 import { readGenerated } from '#dist/electron/project/seo/generatedResult.js';
 import { readSiteModel } from '#dist/electron/project/seo/siteModel.js';
 import type { IntegrationView } from '#dist/shared/properties/seo/seoContract.js';
-import { SEO_LIMITS } from '#dist/shared/properties/seo/seoLimits.js';
 import { seoProject } from '../../../helpers/seoProject.ts';
 
 const PACKAGE = '{ "dependencies": { "astro": "^7", "@astrojs/sitemap": "^3" } }\n';
@@ -125,12 +124,13 @@ test('pages that ask not to be indexed are still listed, and reported', async ()
   assert.deepEqual(reply.noindex, ['/hidden/', '/note/'], 'prose that only mentions the word is not a request');
 });
 
-test('a very large site is listed up to the bound', () => {
+test('a very large site lists every page', () => {
   const files: Record<string, string> = { 'astro.config.mjs': config("site: 'https://example.com',") };
-  for (let index = 0; index < SEO_LIMITS.pagesMax + 300; index += 1) {
+  for (let index = 0; index < 6_000; index += 1) {
     files[`src/pages/p/${index}.astro`] = '';
   }
   const view = preview(files);
-  assert.equal(view.preview.length, SEO_LIMITS.entriesShownMax);
+  // p/404 and p/500 are the error pages, which no sitemap lists.
+  assert.equal(view.preview.length, 5_998);
   assert.ok(view.preview.every((row) => row.url.startsWith('https://example.com/p/')));
 });

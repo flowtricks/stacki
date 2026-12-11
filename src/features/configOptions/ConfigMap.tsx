@@ -3,7 +3,6 @@
 // option's checks (an alias must point inside the project or at a package); every edit proposes the whole map,
 // and an emptied map takes the option out.
 import { useState } from 'react';
-import { CONFIG_OPTIONS_LIMITS } from '../../../shared/properties/configOptions/configOptionsLimits';
 import type { ConfigLiteral } from '../../../shared/properties/configOptions/optionTypes';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { reportErrorToast } from '../../ui/errorNotices';
@@ -132,7 +131,7 @@ export function MapControl({ option, view, disabled, propose, chosen }: ControlP
           )}
         </div>
       ))}
-      {!disabled && rows.length < CONFIG_OPTIONS_LIMITS.mapEntriesMax && (
+      {!disabled && (
         <button type="button" className="settings-row-action config-map-add" onClick={() => setRows([...rows, { key: '', value: '' }])}>
           <PlusIcon size={11} />
           {translate('config.map.add')}

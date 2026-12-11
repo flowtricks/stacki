@@ -2,6 +2,7 @@
 // preview, the references it needs loaded, and the tree of its fields
 // (dataSuggest.ts).
 
+import { LIMITS } from '../../shared/core/limits';
 import { toRecord, toArray } from '../../shared/core/record';
 import { ENGLISH_TRANSLATE } from '../../shared/properties/i18n/englishTranslator';
 import { englishText, messageRef, type MessageKey, type Translator, type TypedMessageRef } from '../../shared/properties/i18n/messageRef';
@@ -279,7 +280,8 @@ export function treeKindLabel(kind: string, translate: Translator = ENGLISH_TRAN
   return key === undefined ? kind : translate(key);
 }
 
-export const TREE_DEPTH_MAX = 6;
+// The data tree is as deep as the data: the bound is the nesting its walkers (and the stack) take, the same as a page's.
+export const TREE_DEPTH_MAX = LIMITS.treeDepthMax;
 
 /**
  * An import a pick writes before its path means anything: `exported` from the
@@ -433,13 +435,11 @@ function entryCountOf(children: readonly TreeNode[] | undefined): number | undef
   return children.every((child) => child.children !== undefined) ? children.length : undefined;
 }
 
-export const LITERAL_DEPTH_MAX = 4;
-
 // No live data, but the source says the shape outright: `const site = { … }`.
 // A list contributes its FIRST item, which is the only one whose shape is
 // knowable — and the one a loop over it will be handed.
 export function fromLiteral(text: unknown, base: string, depth: number): TreeNode[] | undefined {
-  if (depth >= LITERAL_DEPTH_MAX) {
+  if (depth >= TREE_DEPTH_MAX) {
     return undefined;
   }
   const trimmed = String(text || '').trim();

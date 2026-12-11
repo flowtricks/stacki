@@ -1,5 +1,6 @@
 // i18n-ignore-file: the CLI and its MCP tools speak to agents and scripts in English; none of this is interface text.
 // `.stacki/breakpoints.json`: Desktop's frame width and the breakpoints the preview bar jumps to (version 4).
+import { PLATFORM_LIMITS } from '../../../core/limits';
 import { BREAKPOINT_DEFAULT_LIST, BREAKPOINT_LIMITS, DESKTOP_DEFAULT, parseBreakpoints, serializeBreakpoints } from '../../projectBreakpoints';
 import { arrayOf, field, literal, numberIn, objectOf, oneOf, text, type FieldSchema, type FileSchema } from '../stackiSchema';
 
@@ -52,12 +53,12 @@ export const BREAKPOINTS_FILE: FileSchema = {
       arrayOf(
         objectOf({
           id: field(
-            text(BREAKPOINT_LIMITS.idCharsMax, { charsMin: 1, pattern: ID_PATTERN }),
+            text(PLATFORM_LIMITS.stringUnitsMax, { charsMin: 1, pattern: ID_PATTERN }),
             'The stable id the sync record and the preview device are named by: lower-case letters, digits and hyphens, never "desktop".',
             { required: true },
           ),
           name: field(
-            text(BREAKPOINT_LIMITS.nameCharsMax, { charsMin: 1 }),
+            text(PLATFORM_LIMITS.stringUnitsMax, { charsMin: 1 }),
             'The name shown for the breakpoint, unique without regard to case; absent, a built-in one reads as Laptop, Tablet or Phone.',
             { commands: ['breakpoints set'] },
           ),
@@ -67,7 +68,7 @@ export const BREAKPOINTS_FILE: FileSchema = {
             legacy: true,
           }),
         }),
-        BREAKPOINT_LIMITS.countMax,
+        PLATFORM_LIMITS.arrayLengthMax,
       ),
       'The breakpoints, widest first. An empty list means no breakpoints: the three built-in ones exist only while listed.',
       { required: true, commands: ['breakpoints add', 'breakpoints remove', 'breakpoints set'] },

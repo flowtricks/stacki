@@ -106,12 +106,14 @@ test('sitemap changes and requests are parsed with bounds', () => {
   assert.throws(() => parseSitemapEdit({ op: 'entry', url: 'a', field: 'loc', value: 'x' }));
   assert.throws(() => parseSitemapEdit({ op: 'option', name: 'priority', value: 2 }));
   assert.throws(() => parseSitemapEdit({ op: 'option', name: 'filter', value: '() => true' }));
-  assert.throws(() => parseSitemapEdit({ op: 'rules', add: Array.from({ length: 2001 }, () => '/a'), remove: [] }));
+  const rules = Array.from({ length: 6_000 }, (_, index) => `/a${index}`);
+  assert.deepEqual(parseSitemapEdit({ op: 'rules', add: rules, remove: [] }), { op: 'rules', add: rules, remove: [] });
   const revision = 'a'.repeat(64);
   for (const file of ['../x', '/etc/passwd', 'a\\b', 'a//b', '']) {
     assert.throws(() => parseSeoSaveRequest({ target: 'robots', file, revision, text: '' }), Error, file);
   }
-  assert.throws(() => parseSeoSaveRequest({ target: 'robots', file: 'public/robots.txt', revision, text: 'x'.repeat(1_000_001) }));
+  const large = 'x'.repeat(3_000_000);
+  assert.equal(parseSeoSaveRequest({ target: 'robots', file: 'public/robots.txt', revision, text: large }).text.length, large.length);
   assert.throws(() => parseSeoChangeRequest({ target: 'other', revision, edit: {} }));
   assert.throws(() => parseSeoSetupRequest({ target: 'robots', setup: 'sitemap-install', revision }));
   assert.throws(() => parseSeoSetupRequest({ target: 'sitemap', setup: 'sitemap-file', revision, site: 'x.test' }));

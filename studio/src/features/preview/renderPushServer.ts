@@ -99,29 +99,10 @@ async function renderPage(port: number, path: string, headers?: Record<string, s
   if ((!response.ok && response.status !== 404) || !response.headers.get('content-type')?.includes('text/html')) {
     throw new Error('Preview render failed');
   }
-  const reader = response.body?.getReader();
-  if (!reader) {
+  if (response.body === null) {
     throw new Error('Empty preview render');
   }
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) {
-      break;
-    }
-    size += value.byteLength;
-    if (size > 4_000_000) {
-      await reader.cancel();
-      throw new Error('Preview render limit exceeded');
-    }
-    chunks.push(value);
-  }
-  const html = Buffer.concat(chunks).toString('utf8');
+  const html = await response.text();
   const baseline = html.lastIndexOf('<script id="studio-render-baseline" type="application/json">');
-  const result = baseline < 0 ? html : html.slice(0, baseline);
-  if (result.length > 4_000_000) {
-    throw new Error('Preview render limit exceeded');
-  }
-  return result;
+  return baseline < 0 ? html : html.slice(0, baseline);
 }

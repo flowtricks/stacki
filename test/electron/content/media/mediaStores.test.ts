@@ -88,17 +88,18 @@ test('R2: a folder lists its files and subfolders; markers, the manifest and unn
   assert.equal(store.publicURL('images/hero & co.png'), 'https://pub.example.dev/images/hero%20%26%20co.png');
 });
 
-test('R2: listings follow continuation tokens, and stop at the bound', async () => {
+test('R2: listings follow continuation tokens, and stop when the host repeats one', async () => {
   let page = 0;
   const host = fakeFetch(() => {
     page++;
+    const token = `t${Math.min(page, 3)}`;
     return {
-      body: `<ListBucketResult><IsTruncated>true</IsTruncated><NextContinuationToken>t${page}</NextContinuationToken><Contents><Key>f${page}.png</Key><Size>1</Size></Contents></ListBucketResult>`,
+      body: `<ListBucketResult><IsTruncated>true</IsTruncated><NextContinuationToken>${token}</NextContinuationToken><Contents><Key>f${page}.png</Key><Size>1</Size></Contents></ListBucketResult>`,
     };
   });
   const listed = await bucketStore(TARGET, KEYS, { fetch: host.fetcher, now: NOW }).list('');
-  assert.equal(listed.truncated, true);
-  assert.ok(host.sent.length > 1 && host.sent.length <= 8, `pages read: ${host.sent.length}`);
+  assert.equal(listed.truncated, true, 'a listing the host never finishes says it is partial');
+  assert.equal(host.sent.length, 4);
   assert.equal(new URL(host.sent[1]?.url ?? '').searchParams.get('continuation-token'), 't1');
 });
 
@@ -232,7 +233,7 @@ test('Bunny: uploads carry their SHA-256; a copy is a download and an upload; a 
   assert.equal(host.sent.at(-1)?.url, 'https://ny.storage.bunnycdn.com/site-zone/old/');
 });
 
-test('Bunny: a tree walk keeps every entry, nameable or not, and stops at its bound', async () => {
+test('Bunny: a tree walk keeps every entry, nameable or not', async () => {
   const host = fakeFetch((request) => ({
     type: 'application/json',
     body: request.url.endsWith('/top/')
@@ -243,8 +244,36 @@ test('Bunny: a tree walk keeps every entry, nameable or not, and stops at its bo
       : JSON.stringify([{ ObjectName: 'deep.png', IsDirectory: false, Length: 2 }]),
   }));
   const store = bunnyStore(BUNNY, 'zone-password', host.fetcher);
-  assert.deepEqual(await store.keysUnder('top', 10), ['sub/', '.stacki-order.json', 'sub/deep.png']);
-  await assert.rejects(store.keysUnder('top', 1), /more than 1 files/);
+  assert.deepEqual(await store.keysUnder('top'), ['sub/', '.stacki-order.json', 'sub/deep.png']);
+});
+
+test('Bunny: a folder of any size lists whole, and any depth of folders is walked', async () => {
+  const entries = Array.from({ length: 12_000 }, (_, index) => ({ ObjectName: `${index}.png`, IsDirectory: false, Length: 2 }));
+  const big = fakeFetch(() => ({ type: 'application/json', body: JSON.stringify(entries) }));
+  const listed = await bunnyStore(BUNNY, 'zone-password', big.fetcher).list('images');
+  assert.equal(listed.files.length, 12_000);
+  assert.equal(listed.truncated, false);
+  const deep = fakeFetch((request) => ({
+    type: 'application/json',
+    body: JSON.stringify(new URL(request.url).pathname.split('/').length < 80 ? [{ ObjectName: 'a', IsDirectory: true }] : []),
+  }));
+  const keys = await bunnyStore(BUNNY, 'zone-password', deep.fetcher).keysUnder('top');
+  assert.ok(keys.length > 60, `${keys.length} folders`);
+});
+
+test('R2: a listing follows every page the host has, past any count of them', async () => {
+  const page = (request: Sent): number => Number(new URL(request.url).searchParams.get('continuation-token') ?? '0');
+  const host = fakeFetch((request) => {
+    const at = page(request);
+    const keys = Array.from({ length: 1000 }, (_, index) => `<Contents><Key>images/${at}-${index}.png</Key><Size>1</Size></Contents>`).join('');
+    const more = at < 11 ? `<IsTruncated>true</IsTruncated><NextContinuationToken>${at + 1}</NextContinuationToken>` : '<IsTruncated>false</IsTruncated>';
+    return { body: `<ListBucketResult>${keys}${more}</ListBucketResult>` };
+  });
+  const store = bucketStore(TARGET, KEYS, { fetch: host.fetcher, now: NOW });
+  const listed = await store.list('images');
+  assert.equal(listed.files.length, 12_000);
+  assert.equal(listed.truncated, false);
+  assert.equal((await store.keysUnder('images')).length, 12_000);
 });
 
 test('bodies are refused past their bound while they stream', async () => {

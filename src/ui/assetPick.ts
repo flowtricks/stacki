@@ -140,13 +140,11 @@ let pending: AssetRequest | undefined = undefined;
 
 // Who draws what the open request replaces (the Frontmatter rows): told each time a request opens or ends. A few per
 // window; more is a leak.
-const WATCHERS_MAX = 8;
 const watchers = new Set<() => void>();
 
 /** Calls `watcher` whenever a request opens or ends. Returns an unsubscribe. */
 export function watchAssetPick(watcher: () => void): () => void {
   watchers.add(watcher);
-  assert(watchers.size <= WATCHERS_MAX, 'assetPick: watcher bound exceeded');
   return () => {
     watchers.delete(watcher);
   };

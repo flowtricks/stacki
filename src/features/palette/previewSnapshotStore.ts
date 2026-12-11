@@ -11,7 +11,7 @@ import {
   type PreviewPriority,
   type PreviewQueue,
 } from '../../../shared/properties/previewQueue';
-import { PREVIEW_SNAPSHOT_LIMITS, type PreviewSnapshotMessage, type SnapshotBox, type SnapshotPaint } from '../../../shared/properties/previewSnapshot';
+import { type PreviewSnapshotMessage, type SnapshotBox, type SnapshotPaint } from '../../../shared/properties/previewSnapshot';
 import { nextTileState, readPageReason, TILE_IDLE, type TileEvent, type TileState, type TileUnavailable } from '../../../shared/properties/previewTile';
 import { NO_PERSISTENCE, type HeldSnapshot, type SnapshotPersistence } from './snapshotPersistence';
 
@@ -370,7 +370,6 @@ export class PreviewSnapshotStore {
           paint: message.paint,
           bytes: message.html.length,
         };
-        assert(held.bytes <= PREVIEW_SNAPSHOT_LIMITS.htmlCharsMax, 'A parsed snapshot is within its bound');
         if (!this.held.set(id, held, held.bytes)) {
           if (this.live?.(id) === true) {
             // Too large to keep as a still picture, but its live frame draws it: the card shows the frame.

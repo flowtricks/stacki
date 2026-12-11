@@ -85,7 +85,6 @@ export const messages = {
   'workspace.files.error.tooMany': '{name}のコピーに使える名前が残っていません',
   'workspace.files.find': '名前でファイルを検索',
   'workspace.files.findClear': 'クリア',
-  'workspace.files.findMore': 'ほかの一致は表示されていません',
   'workspace.files.findNone': '一致するファイル名はありません',
   'workspace.files.menu.copy': 'コピー',
   'workspace.files.menu.copyPath': 'パスをコピー',
@@ -113,8 +112,6 @@ export const messages = {
   'workspace.files.git.modified': '前回のコミット以降に変更',
   'workspace.files.git.renamed': '前回のコミット以降に名前変更または移動',
   'workspace.files.git.renamedFrom': '{from}から名前変更または移動',
-  'workspace.files.git.tooMany':
-    '{limit}件を超えるファイルが変更されたため、「ファイル」にGitのマークは表示されません。生成されるフォルダーは.gitignoreに追加してください。',
   'workspace.files.git.untracked': '未追跡：Gitがまだ追跡していない新しいファイル',
   'workspace.files.name': '名前',
   'workspace.files.nameProblem.control': '名前に制御文字は使えません',

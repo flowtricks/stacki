@@ -8,7 +8,6 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parseIpcPayload } from '#dist/shared/ipc/ipcPayloads.js';
 import {
-  STYLE_MOVE_LIMITS,
   parsePendingStyleMove,
   parseStyleMoveJournal,
   parseStyleMoveResolution,
@@ -89,13 +88,13 @@ test('journal parser: one component and one page, distinct files, each rule of a
     { ...journal, files: [component, { ...page, before: undefined }] },
     { ...journal, files: [component, page, { ...base, after: undefined }] },
     { ...journal, files: [component, page, { ...base, role: 'script' }] },
-    { ...journal, files: [component, page, { ...base, before: 'x'.repeat(STYLE_MOVE_LIMITS.textCharsMax + 1) }] },
   ];
   for (const input of bad) {
     assert.throws(() => parseStyleMoveJournal(input));
   }
-  const sheets = Array.from({ length: STYLE_MOVE_LIMITS.sheetsMax + 1 }, (_, index) => ({ ...base, path: `/site/s${index}.css` }));
-  assert.throws(() => parseStyleMoveJournal({ ...journal, files: [component, page, ...sheets] }), /too many stylesheets/);
+  const sheets = Array.from({ length: 500 }, (_, index) => ({ ...base, path: `/site/s${index}.css` }));
+  const large = { ...base, path: '/site/large.css', before: 'x'.repeat(5_000_000) };
+  assert.equal(parseStyleMoveJournal({ ...journal, files: [component, page, large, ...sheets] }).files.length, 503);
 });
 
 test('pending and resolution parsers, and the channels', () => {

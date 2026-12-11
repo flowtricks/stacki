@@ -13,8 +13,6 @@ import { collectionDefinition, collectionQueries, contentConfigOf, entryFileIn, 
 import type { FrontmatterManagerHost } from './managerHost';
 
 /** Files of one search a collection's source is looked for among. */
-const SOURCE_FILES_MAX = 500;
-
 /** Opens the frontmatter in the code editor on `entry`'s import line, banded; undefined where the host has no editor. */
 export function editImportCode(host: FrontmatterManagerHost, inventory: FrontmatterInventory, entry: ManagedImport): (() => void) | undefined {
   const { openCode, file } = host;
@@ -93,13 +91,13 @@ export async function openCollectionSource(
   query: CollectionQuery,
 ): Promise<void> {
   // Searched by name, not listed whole: a large project's file list is capped long before its content config.
-  const configs = [...(await host.findFiles('content.config')), ...(await host.findFiles('content/config'))].slice(0, SOURCE_FILES_MAX);
+  const configs = [...(await host.findFiles('content.config')), ...(await host.findFiles('content/config'))];
   const config = contentConfigOf(configs);
   const text = config === undefined ? undefined : await host.readText(config);
   const definition = text === undefined ? undefined : collectionDefinition(text, query.collection);
   if (query.entry !== undefined) {
     const folder = definition?.base ?? `src/content/${query.collection}`;
-    const file = entryFileIn((await host.findFiles(query.entry)).slice(0, SOURCE_FILES_MAX), folder, query.entry);
+    const file = entryFileIn(await host.findFiles(query.entry), folder, query.entry);
     if (file !== undefined) {
       host.openFile(file);
       return;

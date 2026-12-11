@@ -150,7 +150,7 @@ export const messages = {
     'Используется, когда вы выбираете вид для компьютера в слишком узком окне: эта ширина, уменьшенная по размеру. Никогда не используется как медиазапрос.',
   'settings.breakpoints.error.desktopFlips': '{name} ({limit}) окажется по другую сторону от десктопа.',
   'settings.breakpoints.error.file': 'Не удалось использовать файл брейкпоинтов, поэтому показаны значения по умолчанию, а файл оставлен как есть. {message}',
-  'settings.breakpoints.error.name': 'Имя — от 1 до {maximum} символов, и все имена должны различаться.',
+  'settings.breakpoints.error.name': 'Имя не может быть пустым, и все имена должны различаться.',
   'settings.breakpoints.error.order': '{row} должен быть меньше {above} ({limit}).',
   'settings.breakpoints.error.orderBelow': '{row} должен быть больше {below} ({limit}).',
   'settings.breakpoints.error.pxWhole': 'Ширина в px — целое число. Для дробных значений используйте rem, например 62.5rem.',
@@ -162,7 +162,6 @@ export const messages = {
   'settings.breakpoints.explain':
     'Значение шире десктопа — это запрос width >= value, уже — width < value. Предпросмотр переходит к ширине, с которой запрос начинается: 64rem — это 1023px, 100rem — 1600px (1rem равен 16px). Вводите rem или px, число без единиц — это px, а значения должны убывать вниз по списку. Десктоп — это только ширина рамки в режиме «рядом».',
   'settings.breakpoints.frame': 'Рамка {width}px',
-  'settings.breakpoints.full': 'Можно задать не больше {count} брейкпоинтов.',
   'settings.breakpoints.intro': 'Хранятся в .stacki/breakpoints.json, поэтому общие для Stacki Desktop и Studio.',
   'settings.breakpoints.laptop': 'Ноутбук',
   'settings.breakpoints.nameLabel': 'Название для {device}',

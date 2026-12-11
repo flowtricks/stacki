@@ -79,7 +79,6 @@ export const messages = {
   'git.busy.switching': 'Beralih…',
   'git.busy.working': 'Memproses…',
   'git.changes.discard': 'Buang perubahan pada {name}',
-  'git.changes.more': { other: '{count} file lainnya tidak ditampilkan' },
   'git.changes.title': 'Perubahan',
   'git.chip.committed': 'Perubahan di-commit',
   'git.chip.committedSwitched': 'Di-commit ke {from}, kini di {branch}',
@@ -183,8 +182,6 @@ export const messages = {
   'git.error.restoreUnsaved': 'Ada perubahan yang belum disimpan di sini. Simpan dulu — kembali ke versi lama akan menimpanya.',
   'git.error.signingFailed':
     'Git tidak dapat menandatangani commit. Periksa kunci penandatanganan Anda, atau matikan penandatanganan dengan “git config commit.gpgsign false”.',
-  'git.error.statusTooLarge':
-    'Lebih dari {count} file berubah. Tambahkan folder hasil generate (seperti node_modules) ke .gitignore, lalu buka kembali daftarnya.',
   'git.error.switchFailed': 'Tidak dapat beralih ke "{branch}".',
   'git.error.timedOut':
     'Git memakan waktu terlalu lama dan dihentikan. Coba lagi; jika terus terjadi, periksa jaringan yang lambat atau hook commit yang lambat.',
@@ -296,7 +293,6 @@ export const messages = {
   'git.switch.commitFirstTitle': 'Commit ke {from}, lalu beralih',
   'git.switch.leave': 'Tinggalkan di {from}',
   'git.switch.leaveTitle': 'Sisihkan di {from} dan ambil kembali saat Anda kembali',
-  'git.switch.more': '+{count} lagi',
   'git.switch.title': 'Perubahan ini tidak dapat ikut berpindah',
   'git.sync.conflict': 'GitHub dan draf mengubah konten yang sama. Pilih versi yang dipertahankan untuk file-file ini.',
   'git.sync.keepDraft': 'Pertahankan versi draf',
@@ -321,6 +317,5 @@ export const messages = {
   'git.type.scopeInvalid': 'Scope tidak boleh berisi spasi, tanda kurung, atau titik dua.',
   'git.type.scopeLabel': 'Scope commit',
   'git.type.scopePlaceholder': 'Scope, mis. nav',
-  'git.type.scopeTooLong': 'Scope paling banyak {max} karakter.',
   'git.type.search': 'Cari tipe',
 } as const satisfies CatalogOf<MessageKey>;

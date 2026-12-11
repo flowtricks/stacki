@@ -9,13 +9,6 @@ import { assert } from '../../../shared/core/assert';
 /** The character that stands for one chip in the editor's document (the object replacement character). */
 export const CHIP_CHARACTER = '￼';
 
-// A draft is text, chip, text, chip... so n chips give at most 2n + 1 segments; 127 chips keep
-// a draft within the 256 segments the AI panel stores (AI_LIMITS.composerSegmentsMax).
-export const CHIP_COUNT_MAX = 127;
-export const SEGMENTS_MAX = 2 * CHIP_COUNT_MAX + 1;
-/** The longest query typed after the trigger that still counts as a search. */
-export const TRIGGER_QUERY_CHARS_MAX = 64;
-
 export type Segment<Chip> = { readonly kind: 'text'; readonly text: string } | { readonly kind: 'chip'; readonly chip: Chip };
 
 export interface ChipDocument<Chip> {
@@ -26,7 +19,6 @@ export interface ChipDocument<Chip> {
 
 /** The document a segment list becomes. Empty text segments are dropped. */
 export function segmentsToDocument<Chip>(segments: readonly Segment<Chip>[]): ChipDocument<Chip> {
-  assert(segments.length <= SEGMENTS_MAX, 'chip editor: too many segments');
   let text = '';
   const chips: Chip[] = [];
   for (const segment of segments) {
@@ -38,7 +30,6 @@ export function segmentsToDocument<Chip>(segments: readonly Segment<Chip>[]): Ch
       text += segment.text;
     }
   }
-  assert(chips.length <= CHIP_COUNT_MAX, 'chip editor: too many chips');
   return { text, chips };
 }
 
@@ -57,7 +48,6 @@ export function documentToSegments<Chip>(document: ChipDocument<Chip>): readonly
       segments.push({ kind: 'chip', chip });
     }
   }
-  assert(segments.length <= SEGMENTS_MAX, 'chip editor: segments within bounds');
   return segments;
 }
 
@@ -87,9 +77,5 @@ export function findTrigger(textBeforeCursor: string, trigger: string): TriggerM
   if (!word.startsWith(trigger)) {
     return undefined;
   }
-  const query = word.slice(1);
-  if (query.length > TRIGGER_QUERY_CHARS_MAX) {
-    return undefined;
-  }
-  return { offset: start, query };
+  return { offset: start, query: word.slice(1) };
 }

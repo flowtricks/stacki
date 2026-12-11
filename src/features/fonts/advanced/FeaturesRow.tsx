@@ -31,7 +31,6 @@ export function FeaturesRow({ setting, editable, version, send, end, support }: 
   const written = setting.kind === 'value' ? (parseTagSettings(setting.value) ?? []) : [];
   const [rows, change] = useTagDraft(written);
   const problem = tagSettingsProblem(rows);
-  const full = rows.length >= ADVANCED_LIMITS.settingsMax;
   const nameOf = (tag: string): string => {
     const info = FEATURES.find((each) => each.tag === tag);
     return info === undefined ? tag : translate(info.name);
@@ -117,7 +116,6 @@ export function FeaturesRow({ setting, editable, version, send, end, support }: 
           <CustomTagAdder
             label={translate('fonts.advanced.addSetting')}
             taken={rows.map((row) => row.tag)}
-            disabled={full}
             valid={(tag) => OPEN_TYPE_TAG.test(tag)}
             onAdd={(tag) => change([...rows, { tag, value: 1 }])}
           />

@@ -31,7 +31,7 @@ esbuild.buildSync({
     contents: [
       "export { ComposerInput } from './src/features/ai/composer/ComposerInput';",
       "export { forgetSlashSkills } from './src/features/ai/composer/useSlashSkills';",
-      "export { skillsForAgent, slashQueryOf, slashRows, SLASH_ROWS_MAX } from './src/features/ai/composer/slashRows';",
+      "export { skillsForAgent, slashQueryOf, slashRows } from './src/features/ai/composer/slashRows';",
       "export { MentionChipView } from './src/features/ai/mentions/MentionChipView';",
       "export { appBuildPrompt } from './src/features/apps/appPrompt';",
       "export { subscribeErrorToasts } from './src/ui/errorNotices';",
@@ -264,12 +264,15 @@ test('the picker with no results says so; a failed search says so and still offe
   assert.match(document.querySelector('.chip-picker-empty').textContent, /Couldn.t search/);
 });
 
-test('an over-long query opens nothing and asks for nothing', async () => {
+test('a long query is searched like any other', async () => {
   searches.length = 0;
   const record = await mount();
-  await typeText(record, `@${'x'.repeat(80)}`);
-  assert.equal(document.querySelectorAll('.chip-picker').length, 0);
-  assert.ok(!searches.some((query) => query.length > 64), 'the host was never asked for the long query');
+  await typeText(record, `@${'x'.repeat(300)}`);
+  assert.equal(document.querySelectorAll('.chip-picker').length, 1);
+  assert.ok(
+    searches.some((query) => query.length === 300),
+    'the host is asked for all of it',
+  );
 });
 
 test('at sixteen chips the picker says so and adds none', async () => {
@@ -580,13 +583,14 @@ test('slash rows: exact before prefix before contains, a skill hides an agent co
     input.slashRows({ commands: [{ name: 'clear', description: 'New chat', hint: undefined }], skills, query: 'clear' }).map((row) => row.kind),
     ['builtin'],
   );
-  const many = Array.from({ length: input.SLASH_ROWS_MAX + 20 }, (_, index) => ({
+  const many = Array.from({ length: 600 }, (_, index) => ({
     name: `skill-${String(index).padStart(3, '0')}`,
     description: '',
     source: 'user',
     path: `~/.claude/skills/skill-${index}/SKILL.md`,
   }));
-  assert.equal(input.slashRows({ commands: [], skills: many, query: '' }).length, input.SLASH_ROWS_MAX);
+  assert.equal(input.slashRows({ commands: [], skills: many, query: '' }).length, 600);
+  assert.equal(input.slashRows({ commands: [], skills: many, query: 'skill-599' })[0]?.skill.name, 'skill-599', 'the last skill is findable');
 });
 
 test('a draft that changes from outside replaces the text without being reported back, and is not undoable', async () => {

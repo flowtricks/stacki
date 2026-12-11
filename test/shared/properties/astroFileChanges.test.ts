@@ -1,12 +1,12 @@
-// Goal: only bounded, project-relative Astro changes cross the notification boundary.
+// Goal: only well-formed, project-relative Astro changes, of any number, cross the notification boundary.
 // Method: parse valid events and malformed inputs, then compare inventories and burst summaries.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ASTRO_FILES_MAX, astroChangeMessages, diffAstroFiles, parseAstroFileChanges } from '#dist/shared/properties/astroFileChanges.js';
+import { astroChangeMessages, diffAstroFiles, parseAstroFileChanges } from '#dist/shared/properties/astroFileChanges.js';
 
 const added = { kind: 'added', file: 'src/components/Hero.astro' } as const;
 
-test('Astro changes validate kinds, paths, and collection bounds', () => {
+test('Astro changes validate kinds and paths', () => {
   assert.deepEqual(parseAstroFileChanges([added]), [added]);
   for (const input of [
     undefined,
@@ -18,7 +18,6 @@ test('Astro changes validate kinds, paths, and collection bounds', () => {
     [{ ...added, file: 'src/Hero.ts' }],
     [{ ...added, file: 'src/a\\Hero.astro' }],
     [{ ...added, file: 'src/\0.astro' }],
-    Array(ASTRO_FILES_MAX * 2 + 1).fill(added),
   ]) {
     assert.throws(() => parseAstroFileChanges(input));
   }
@@ -32,10 +31,14 @@ test('Inventories ignore edits and report both sides of a rename', () => {
     { kind: 'removed', file: added.file },
     { kind: 'added', file: 'src/components/Header.astro' },
   ]);
-  assert.throws(
-    () => diffAstroFiles(new Set(Array.from({ length: ASTRO_FILES_MAX + 1 }, (_, index) => String(index))), after),
-    /Previous Astro inventory exceeds limit/,
-  );
+});
+
+test('An inventory of any size diffs and crosses whole', () => {
+  const many = new Set(Array.from({ length: 50_000 }, (_, index) => `src/File${index}.astro`));
+  const changes = diffAstroFiles(new Set(), many);
+  assert.equal(changes.length, many.size);
+  assert.equal(parseAstroFileChanges(changes).length, many.size);
+  assert.match(astroChangeMessages(changes)[0] ?? '', /Added 50000 Astro files/);
 });
 
 test('Small changes name files and bursts summarize every operation', () => {

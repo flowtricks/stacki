@@ -74,7 +74,6 @@ export const messages = {
   'structure.placement.voidParent': '“{parent}” kan niets bevatten.',
   'structure.row.imported': 'Geïmporteerd uit {file}',
   'structure.binding.label': 'Databinding {path}',
-  'structure.search.capped': 'De eerste {count} resultaten worden getoond. Typ meer om ze te beperken.',
   'structure.search.hint': 'Woorden, .class, #id, [attr=value], <tag>, /* comment',
   'structure.search.noMatch': 'Geen elementen gevonden',
   'structure.search.placeholder': 'Lagen zoeken',

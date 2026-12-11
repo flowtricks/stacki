@@ -33,10 +33,13 @@ test('known-bad documents are refused by the registry', () => {
     ['an uppercase package name', { version: 1, sources: [{ ...source, package: 'Acme' }] }, /does not match/],
     ['an import prefix with no trailing slash', { version: 1, sources: [{ ...source, importPrefix: '@acme/ui' }] }, /does not match/],
     ['a directory that climbs out', { version: 1, sources: [{ ...source, directory: '../x' }] }, /does not match/],
-    ['more than sixteen sources', { version: 1, sources: Array.from({ length: 17 }, () => source) }, /at most 16/],
   ];
   for (const [what, document, reason] of bad) {
     const refusal = registryRefusal(document);
     assert.ok(refusal !== undefined && reason.test(refusal), `${what}: ${String(refusal)}`);
   }
+});
+
+test('any number of sources is read', () => {
+  assert.equal(registryRefusal({ version: 1, sources: Array.from({ length: 200 }, () => source) }), undefined);
 });

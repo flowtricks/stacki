@@ -1,11 +1,10 @@
-// Goal: the "N fixes ready" planner describes exactly the fixes Apply makes: one description per fixable finding up to
-// the cap, in the same order, each with its audit, file, element and a one-line change (only the markup tokens that
-// differ); past the cap the count of the
-// rest is reported, and the view's plan holds the very findings its `fixable` list holds, so the count, the list and
-// Apply cannot diverge.
+// Goal: the "N fixes ready" planner describes exactly the fixes Apply makes: one description per fixable finding, in
+// the same order, each with its audit, file, element and a one-line change (only the markup tokens that differ), with
+// no most; the view's plan holds the very findings its `fixable` list holds, so the count, the list and Apply cannot
+// diverge.
 // Method: bundle the real planner and view with esbuild and call them on findings written here, valid ones and the
-// edge cases: no fixes, exactly the cap, one past it, a fix that adds an attribute, one that renames, a long value,
-// an ignored finding, and a finding without a fix (which the planner refuses, as a programmer error).
+// edge cases: no fixes, twenty thousand, a fix that adds an attribute, one that renames, a long value, an ignored
+// finding, and a finding without a fix (which the planner refuses, as a programmer error).
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -18,7 +17,7 @@ fs.mkdirSync(path.dirname(output), { recursive: true });
 esbuild.buildSync({
   stdin: {
     contents: [
-      "export { planFixes, changeLine, differing, FIX_DESCRIPTIONS_MAX, CHANGE_CHARS_MAX } from './src/features/audits/fixPlan';",
+      "export { planFixes, describeFix, changeLine, differing, CHANGE_CHARS_MAX } from './src/features/audits/fixPlan';",
       "export { auditView } from './src/features/audits/auditView';",
     ].join('\n'),
     resolveDir: repoPath('.'),
@@ -30,7 +29,7 @@ esbuild.buildSync({
   format: 'cjs',
   logLevel: 'silent',
 });
-const { planFixes, changeLine, differing, FIX_DESCRIPTIONS_MAX, CHANGE_CHARS_MAX, auditView } = require(output);
+const { planFixes, describeFix, changeLine, differing, CHANGE_CHARS_MAX, auditView } = require(output);
 
 let counter = 0;
 function finding(check, extra) {
@@ -56,32 +55,18 @@ const fixable = (count) =>
   );
 
 test('no fixes make an empty plan', () => {
-  const plan = planFixes([]);
-  assert.deepEqual([plan.findings.length, plan.descriptions.length, plan.hiddenCount], [0, 0, 0]);
+  assert.equal(planFixes([]).findings.length, 0);
 });
 
-test('every fix up to the cap is described, in order, and none is hidden', () => {
-  const findings = fixable(FIX_DESCRIPTIONS_MAX);
+test('every fix is planned and described, however many there are', () => {
+  const findings = fixable(20_000);
   const plan = planFixes(findings);
-  assert.equal(plan.descriptions.length, FIX_DESCRIPTIONS_MAX);
-  assert.equal(plan.hiddenCount, 0);
-  assert.deepEqual(
-    plan.descriptions.map((description) => description.id),
-    findings.map((item) => item.id),
-  );
-});
-
-test('one past the cap says how many more, and Apply still holds them all', () => {
-  const findings = fixable(FIX_DESCRIPTIONS_MAX + 3);
-  const plan = planFixes(findings);
-  assert.equal(plan.descriptions.length, FIX_DESCRIPTIONS_MAX);
-  assert.equal(plan.hiddenCount, 3);
-  assert.equal(plan.findings.length, FIX_DESCRIPTIONS_MAX + 3);
   assert.equal(plan.findings, findings);
+  assert.equal(describeFix(plan.findings.at(-1)).id, findings.at(-1).id);
 });
 
 test('a description names the audit, the file, the element and the label', () => {
-  const [only] = planFixes(fixable(1)).descriptions;
+  const only = describeFix(planFixes(fixable(1)).findings[0]);
   assert.equal(only.check, 'img-decorative');
   assert.equal(only.file, 'src/pages/index.astro');
   assert.equal(only.element.tag, 'img');
@@ -115,7 +100,7 @@ test('the view plans exactly its fixable findings and skips ignored ones', () =>
   assert.equal(view.fixable.length, 2);
   assert.equal(view.fixPlan.findings, view.fixable);
   assert.deepEqual(
-    view.fixPlan.descriptions.map((description) => description.id),
+    view.fixPlan.findings.map((item) => item.id),
     [findings[0].id, findings[2].id],
   );
 });

@@ -37,7 +37,7 @@ export const messages = {
   'cmsConnections.input.invalid.header': 'שם הכותרת לא תקין.',
   'cmsConnections.input.invalid.locale': 'שפת Payload לא תקינה.',
   'cmsConnections.input.invalid.projectId': 'מזהה הפרויקט של Sanity לא תקין.',
-  'cmsConnections.input.label': 'שם חיבור באורך 1–{max} תווים.',
+  'cmsConnections.input.label': 'יש להזין שם לחיבור.',
   'cmsConnections.input.password.enter': 'יש להזין את הסיסמה.',
   'cmsConnections.input.password.oneLine': 'סיסמה היא שורה אחת.',
   'cmsConnections.input.secret.paste': 'יש להדביק את מפתח ה־API.',

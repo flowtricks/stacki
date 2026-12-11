@@ -6,7 +6,7 @@
 // selected when the card opens.
 import { useEffect, useRef, useState } from 'react';
 import { foundTotals } from '../../../shared/properties/breakpointSyncSelection';
-import { BREAKPOINT_LIMITS, type Breakpoint, type BreakpointDirection } from '../../../shared/properties/projectBreakpoints';
+import { type Breakpoint, type BreakpointDirection } from '../../../shared/properties/projectBreakpoints';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { breakpointUsageAvailable, scanBreakpointUsageRequest } from '../../ipc/breakpointSyncBridge';
 import { deviceIconComponent } from '../../features/preview/deviceIcons';
@@ -64,7 +64,6 @@ export function BreakpointAddCard(props: Props) {
           type="text"
           value={props.draft.name}
           placeholder={props.suggestedName}
-          maxLength={BREAKPOINT_LIMITS.nameCharsMax}
           spellCheck={false}
           aria-label={translate('settings.breakpoints.nameLabel', { device: name })}
           onChange={(event) => props.onChange({ ...props.draft, name: event.currentTarget.value })}
@@ -94,7 +93,6 @@ export function BreakpointAddCard(props: Props) {
           spellCheck={false}
           value={props.draft.value}
           placeholder={props.placeholderValue}
-          maxLength={BREAKPOINT_LIMITS.entryCharsMax}
           aria-label={translate('settings.breakpoints.widthLabel', { device: name })}
           aria-invalid={props.problem === undefined ? undefined : true}
           onChange={(event) => props.onChange({ ...props.draft, value: event.currentTarget.value })}

@@ -214,3 +214,11 @@ test('the markup of every check that moved to the lint audits is no built-in fin
     );
   }
 });
+
+test('a page of any size is audited whole: every finding past the old per-file and element bounds is listed', () => {
+  const images = '<video autoplay src="/a.mp4"></video>'.repeat(1_500);
+  const filler = '<p>text</p>'.repeat(25_000);
+  const found = audit(`<main>${filler}${images}</main>`).findings.filter((finding) => finding.check === 'video-autoplay');
+  assert.equal(found.length, 1_500);
+  assert.equal(new Set(found.map((finding) => finding.id)).size, 1_500);
+});

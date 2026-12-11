@@ -2,13 +2,14 @@
 // Why: the Members view offers the add form that fits the method (a GitHub username, an email, or none for passkeys, whose
 // invites are created in Studio). A project without Studio, an unreadable file or an unknown value reads as GitHub, the
 // method every project starts with, so Desktop never hides the form it has always shown.
+import { PLATFORM_LIMITS } from '../../../shared/core/limits';
 import { useEffect, useState } from 'react';
 import { parseProviderId } from '../../../shared/properties/memberIdentity';
 import { readText } from '../../ipc/bridge';
 
 export const WRANGLER_FILE = 'studio/cloudflare/wrangler.jsonc';
 /** The wrangler file is read only up to this many characters: it is a small config. */
-const WRANGLER_CHARS_MAX = 200_000;
+const WRANGLER_CHARS_MAX = PLATFORM_LIMITS.stringUnitsMax;
 
 /** The `AUTH_PROVIDER` in wrangler.jsonc text, or `github` when absent or not a provider id. */
 export function authProviderOf(source: string): string {

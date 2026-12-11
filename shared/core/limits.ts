@@ -46,6 +46,13 @@ export const PLATFORM_LIMITS = {
    * source says. Every published browser does the same to the built site.
    */
   htmlTreeDepthMax: 512,
+  /**
+   * Nesting depth of one structured value a recursive reader walks: each level
+   * is one or two call frames, and this many stay well inside a thread's stack.
+   * It covers the deepest page tree, whose every level is a node and its list
+   * of children.
+   */
+  valueDepthMax: 1024,
 } as const satisfies Record<string, number>;
 
 export const LIMITS = {
@@ -70,24 +77,23 @@ export const LIMITS = {
   scanEntriesMax: PLATFORM_LIMITS.arrayLengthMax,
   /** Folders listed by a project scan. */
   scanFoldersMax: PLATFORM_LIMITS.arrayLengthMax,
-  /** Props on one component schema. */
-  propSchemaFieldsMax: 512,
+  /** Props on one component schema: bounded only by what an array holds. */
+  propSchemaFieldsMax: PLATFORM_LIMITS.arrayLengthMax,
   /** Literal options on one union-typed prop. */
-  propOptionsMax: 256,
+  propOptionsMax: PLATFORM_LIMITS.arrayLengthMax,
   /**
-   * Levels of item fields one List prop declares: its items' fields, the fields
-   * of a list or group among them, and the fields of one more inside that. A
-   * field on the last level is a plain value. The Properties panel draws one
-   * nested editor per level, and the prop model reads them back
+   * Levels of item fields one List prop declares. Not a product limit: the
+   * readers and the Properties panel recurse once or twice per level, so this
+   * keeps a self-referencing value inside the call stack
    * (PROP_MODEL_LIMITS.propNestingDepthMax counts each list and group twice).
    */
-  listFieldDepthMax: 3,
+  listFieldDepthMax: 256,
   /** Item fields on one level of a List prop's item. */
-  listFieldsPerLevelMax: 24,
+  listFieldsPerLevelMax: PLATFORM_LIMITS.arrayLengthMax,
   /** Item fields on every level of one List prop together. */
-  listFieldsTotalMax: 96,
+  listFieldsTotalMax: PLATFORM_LIMITS.arrayLengthMax,
   /** Choices of one Option item field. */
-  listOptionsMax: 32,
+  listOptionsMax: PLATFORM_LIMITS.arrayLengthMax,
   /** Import declarations in one frontmatter block. */
   importsMax: PLATFORM_LIMITS.arrayLengthMax,
   /** Length of one IPC payload string field: the longest string there is. */
@@ -97,7 +103,7 @@ export const LIMITS = {
   /** Items in one array or keys in one object crossing a boundary. */
   ipcItemsMax: PLATFORM_LIMITS.arrayLengthMax,
   /** Nesting depth of one structured value crossing a boundary. */
-  ipcDepthMax: 128,
+  ipcDepthMax: PLATFORM_LIMITS.valueDepthMax,
   /** Characters one syntax-coloring slice tokenises before it yields to the event
    * loop. TextMate and Lezer work is synchronous CPU, so this bounds the work of
    * one slice (about 30 ms of TextMate work), never the size of the text: a page of any length is

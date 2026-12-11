@@ -625,7 +625,6 @@ export const messages = {
   },
   'props.remove.keptUndefined': 'Er was geen standaardwaarde, dus de constante is undefined, zoals wanneer niets haar doorgaf.',
   'props.remove.keptZero': 'Er was geen standaardwaarde, dus de constante bevat haar eerste waarde.',
-  'props.remove.moreFiles': { one: 'en nog {count} bestand', other: 'en nog {count} bestanden' },
   'props.remove.noUsages': 'Geen instantie geeft haar door.',
   'props.remove.reads': 'Haar eigen code leest haar nog. Verwijder eerst deze leesacties:',
   'props.remove.reviewLine': '{path}, regel {line}',

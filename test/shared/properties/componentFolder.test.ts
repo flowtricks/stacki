@@ -85,12 +85,10 @@ test('a level that differs from an existing folder only in case takes the existi
   }
 });
 
-test('a folder that is too deep or too long is refused', () => {
-  const deep = Array.from({ length: 40 }, (_, index) => `Level${index}`).join('/');
-  const tooDeep = componentFolderProblem(deep);
-  assert.equal(tooDeep?.kind, 'too-deep');
-  const tooLong = componentFolderProblem('A'.repeat(600));
-  assert.equal(tooLong?.kind, 'too-long');
+test('a folder of any depth is accepted; only a path past the platform limit is refused', () => {
+  const deep = Array.from({ length: 80 }, (_, index) => `Level${index}`).join('/');
+  assert.equal(componentFolderProblem(deep), undefined);
+  assert.equal(componentFolderProblem('A'.repeat(40_000))?.kind, 'too-long');
 });
 
 test('main accepts the root and any folder spelled as it is on disk, and refuses the structural problems', () => {

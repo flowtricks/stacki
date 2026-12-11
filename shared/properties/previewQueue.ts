@@ -4,11 +4,10 @@
 
 import { assert } from '../core/assert';
 
-/** Bounds of the queue; a full queue refuses work (the tile stays idle) instead of growing. */
+/** Bounds of the queue. What waits is never refused: it holds at most one entry per tile there is. */
 export const PREVIEW_QUEUE_LIMITS = {
   /** Renders at once. The dev server does them one at a time per request; more only lengthens each. */
   concurrencyMax: 3,
-  queuedMax: 1024,
 } as const;
 
 /** `visible` tiles are on screen now, `near` are a screen away either side, `background` is everything else. */
@@ -37,16 +36,27 @@ function byTurn(left: QueueEntry, right: QueueEntry): number {
   return rank(left.priority) - rank(right.priority) || left.order - right.order || (left.id < right.id ? -1 : left.id > right.id ? 1 : 0);
 }
 
-/** Adds an entry, or changes the priority of one that is waiting. A running or full queue changes nothing. */
+/** Adds an entry, or changes the priority of one that is waiting. An entry that is running changes nothing. */
 export function enqueue(queue: PreviewQueue, entry: QueueEntry): PreviewQueue {
   if (queue.running.includes(entry.id)) {
     return queue;
   }
   const others = queue.waiting.filter((waiting) => waiting.id !== entry.id);
-  if (others.length >= PREVIEW_QUEUE_LIMITS.queuedMax) {
-    return queue;
+  // What waits is already in turn order, so the new entry is placed by halving: a library of thousands of tiles
+  // is queued without sorting it again for each one.
+  let low = 0;
+  let high = others.length;
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+    const there = others[middle];
+    assert(there !== undefined, 'enqueue: the search stays inside the queue');
+    if (byTurn(there, entry) < 0) {
+      low = middle + 1;
+    } else {
+      high = middle;
+    }
   }
-  return { ...queue, waiting: [...others, entry].sort(byTurn) };
+  return { ...queue, waiting: [...others.slice(0, low), entry, ...others.slice(low)] };
 }
 
 /** Takes an entry back: it is no longer wanted (the tile left, the project closed). A running one is left to finish. */

@@ -1797,8 +1797,14 @@ html[data-platform='win32'] .titlebar {
   align-content: start;
   align-items: start;
 }
-.insert-results-grid > .props-empty {
+.insert-results-grid > .props-empty,
+.insert-results-grid > .insert-sentinel {
   grid-column: 1 / -1;
+}
+/* The mark after the last drawn result that brings the next batch (src/ui/growingSlice.ts): it takes no room. */
+.insert-sentinel {
+  height: 1px;
+  margin-top: -1px;
 }
 .insert-pills {
   display: flex;
@@ -5925,10 +5931,6 @@ body > .embed-editor_provenance {
   line-height: 1.7;
   color: var(--text-dim);
 }
-.dirty-files .more {
-  color: var(--text-faint);
-  font-family: inherit;
-}
 
 .publish-progress,
 .publish-done {
@@ -9903,12 +9905,6 @@ body:has(#stacki-canvas-text-editor[data-shared='variable']) .node-outline.sel .
   color: var(--text-faint);
   font-size: 11px;
 }
-.git-changes-more {
-  padding: 4px;
-  color: var(--text-faint);
-  font-size: 11px;
-}
-
 /* The colors of the Files panel's marks: one meaning, one color, wherever a file is listed. */
 .file-status.s-A {
   --file-status-color: var(--git-added);

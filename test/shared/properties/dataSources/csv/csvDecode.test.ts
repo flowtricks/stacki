@@ -66,14 +66,11 @@ test('UTF-16 files are refused by their mark, both byte orders', () => {
   }
 });
 
-test('a file over 8 MB is refused before it is decoded', () => {
-  const decoded = decodeCsvBytes(new Uint8Array(8 * 1024 * 1024 + 1).fill(0x61));
-  assert.equal(decoded.ok, false);
-  if (!decoded.ok) {
-    assert.equal(decoded.error.code, 'bytes-over-limit');
-    assert.equal(decoded.error.message, 'This file is larger than 8 MB.');
-  }
-  assert.equal(decodeCsvBytes(new Uint8Array(8 * 1024 * 1024).fill(0x61)).ok, true, 'exactly at the limit is allowed');
+test('a file far past the old 8 MB limit is decoded whole', () => {
+  const size = 9 * 1024 * 1024;
+  const decoded = decodeCsvBytes(new Uint8Array(size).fill(0x61));
+  assert.ok(decoded.ok);
+  assert.equal(decoded.value.length, size);
 });
 
 test('the validator agrees with TextDecoder fatal mode on random bytes (seeded)', () => {

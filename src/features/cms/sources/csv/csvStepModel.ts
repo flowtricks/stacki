@@ -4,7 +4,7 @@
 import { assert } from '../../../../../shared/core/assert';
 import { parseAstroCollectionName } from '../../../../../shared/properties/astroContent';
 import type { CsvFieldType } from '../../../../../shared/properties/cmsSources/csvFields';
-import { CSV_SOURCE_LIMITS, type CsvSourceSpec, type PreviewColumn, type TablePreview } from '../../../../../shared/properties/cmsSources/csvSourceContract';
+import { type CsvSourceSpec, type PreviewColumn, type TablePreview } from '../../../../../shared/properties/cmsSources/csvSourceContract';
 import type { TableDelimiter } from '../../../../../shared/properties/cmsSources/sourceConfig';
 import { csvFieldKeys, csvSlugOf } from '../../../../../shared/properties/dataSources/csv/csvFieldKeys';
 import type { CsvDelimiterChoice, CsvHeaderMode } from '../../../../../shared/properties/dataSources/csv/csvTypes';
@@ -138,7 +138,7 @@ function newSpec(state: Extract<CsvStepState, { origin: 'new' }>): CsvSourceSpec
   if (collection === undefined || file === undefined || newColumnsProblem(columns) !== undefined) {
     return undefined;
   }
-  if (columns.length === 0 || columns.length > CSV_SOURCE_LIMITS.columnsMax || !columns.includes(state.idColumn)) {
+  if (columns.length === 0 || !columns.includes(state.idColumn)) {
     return undefined;
   }
   // Two names that make the same field key would collide in the schema.

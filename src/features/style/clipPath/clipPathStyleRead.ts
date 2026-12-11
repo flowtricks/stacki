@@ -282,21 +282,27 @@ export function getStandaloneStyleLookupCandidates(classNames: string[]) {
   return [...new Set(classNames)];
 }
 
-// How far up a style's parent chain the editor reads. A Webflow combo class nests
-// one level per class in the combo, so 20 is far past any real selector; a chain
-// longer than that is treated as unreadable rather than followed.
-export const CLIP_PATH_LIMITS = { styleDepthMax: 20 } as const;
-
-export async function getStyleNamePath(style: StyleHandle, depth = 0): Promise<string[]> {
-  if (depth > CLIP_PATH_LIMITS.styleDepthMax) {
-    return [];
+// The style's class chain, outermost parent first. A combo class nests one level per class in the
+// combo, however many that is; a class appears in its chain once, so a name seen twice is a loop.
+export async function getStyleNamePath(style: StyleHandle): Promise<string[]> {
+  const path: string[] = [];
+  const seen = new Set<string>();
+  let current: StyleHandle | undefined = style;
+  while (current !== undefined) {
+    const handle: StyleHandle = current;
+    const parent = await readOptionalWithTimeout(() => handle.getParent?.(), STYLE_PATH_LOOKUP_TIMEOUT_MS);
+    const name: unknown = await readOptionalWithTimeout(() => handle.getName?.(), STYLE_PATH_LOOKUP_TIMEOUT_MS);
+    const named = typeof name === 'string' && name.trim() ? name : '';
+    if (seen.has(named)) {
+      break;
+    }
+    seen.add(named);
+    if (named !== '') {
+      path.push(named);
+    }
+    current = isStyleHandle(parent) ? parent : undefined;
   }
-
-  const parent = await readOptionalWithTimeout(() => style.getParent?.(), STYLE_PATH_LOOKUP_TIMEOUT_MS);
-  const parentPath = isStyleHandle(parent) ? await getStyleNamePath(parent, depth + 1) : [];
-  const name = await readOptionalWithTimeout(() => style.getName?.(), STYLE_PATH_LOOKUP_TIMEOUT_MS);
-
-  return typeof name === 'string' && name.trim() ? [...parentPath, name] : parentPath;
+  return path.reverse();
 }
 
 export async function lookupStyleByNameCandidate(webflowApi: WebflowStyleLookup, candidate: string | string[]) {

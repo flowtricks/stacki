@@ -10,6 +10,7 @@
 //
 // The picker works from the project's pages (the routes the host read); that list is only ever a set of choices
 // here, never shown as the sitemap, which comes from a real build alone.
+import { useScrolledSlice } from '../../ui/growingSlice';
 import { useMemo, type ReactNode } from 'react';
 import type { IntegrationView } from '../../../shared/properties/seo/seoContract';
 import type { GeneratedReply } from '../../../shared/properties/seo/seoGenerated';
@@ -86,8 +87,9 @@ function Rules({ context, view }: { readonly context: SitemapContext; readonly v
   }
   return (
     <SeoSection title={translate('sitemapPanel.settings.pages')} help={translate('sitemapPanel.help.rules')}>
-      <div className="sitemap-settings-rows">
-        {view.rules.map((rule) => (
+      <GrowingSettingsRows
+        values={view.rules}
+        row={(rule) => (
           <div className="seo-row sitemap-settings-row" key={rule} data-sitemap-rule={rule}>
             <span className="seo-row-name">
               <span className="seo-row-text" dir="ltr">
@@ -105,9 +107,26 @@ function Rules({ context, view }: { readonly context: SitemapContext; readonly v
               </button>
             )}
           </div>
-        ))}
-      </div>
+        )}
+      />
     </SeoSection>
+  );
+}
+
+const SETTINGS_ROWS_BATCH = 200;
+
+/** A settings list of any length, drawn a batch at a time as the dialog is scrolled to it. */
+function GrowingSettingsRows(props: {
+  readonly values: readonly string[];
+  readonly marker?: { readonly 'data-sitemap-extra-list': true };
+  readonly row: (value: string) => ReactNode;
+}) {
+  const { shown, more, sentinelRef } = useScrolledSlice('settings', props.values.length, SETTINGS_ROWS_BATCH);
+  return (
+    <div className="sitemap-settings-rows" {...props.marker}>
+      {props.values.slice(0, shown).map(props.row)}
+      {more && <div ref={sentinelRef} aria-hidden="true" />}
+    </div>
   );
 }
 
@@ -180,8 +199,10 @@ function SettingsBody({ context, view, reply }: { readonly context: SitemapConte
         />
       )}
       {view.extraUrls.length > 0 && parts.extra && (
-        <div className="sitemap-settings-rows" data-sitemap-extra-list>
-          {view.extraUrls.map((url) => (
+        <GrowingSettingsRows
+          values={view.extraUrls}
+          marker={{ 'data-sitemap-extra-list': true }}
+          row={(url) => (
             <div className="seo-row sitemap-settings-row" key={url}>
               <span className="seo-row-name">
                 <span className="seo-row-text" dir="ltr">
@@ -197,8 +218,8 @@ function SettingsBody({ context, view, reply }: { readonly context: SitemapConte
                 <CloseIcon size={12} />
               </button>
             </div>
-          ))}
-        </div>
+          )}
+        />
       )}
       {parts.hints && <Hints context={context} view={view} />}
       {hiding.dialog}

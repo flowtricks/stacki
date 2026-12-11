@@ -12,9 +12,7 @@ import { assert } from '../../../shared/core/assert';
 import { astroArrayIds } from '../../../shared/properties/cmsSources/astroEntryIds';
 
 export const BUILD_CHECK_LIMITS = {
-  rowsMax: 5_000,
   detailCharsMax: 300,
-  fileBytesMax: 8 * 1024 * 1024,
   cacheEntriesMax: 64,
 } as const satisfies Record<string, number>;
 
@@ -29,13 +27,13 @@ export type BuildCheck =
   | { readonly kind: 'rows'; readonly rows: readonly BuildRow[]; readonly skipped: number }
   /** The parser threw: the build has no rows for this collection. */
   | { readonly kind: 'threw'; readonly detail: string }
-  /** The check could not run (the reader is down, the file is too large): Stacki falls back to its own reading. */
+  /** The check could not run (the reader is down, the answer too large for one string): Stacki reads the file itself. */
   | { readonly kind: 'unchecked' };
 
 /** Runs a collection's parser over a text in the config reader's child; the raw answer is parsed here. */
 export type ParserRunner = (collection: string, text: string) => Promise<unknown>;
 
-/** The child's answer as a BuildCheck: bounded, every row an object, every id Astro's (astroEntryIds.ts). */
+/** The child's answer as a BuildCheck: every row an object, every id Astro's (astroEntryIds.ts). */
 export function parseBuildAnswer(input: unknown): BuildCheck {
   const value = plain(input);
   if (value === undefined) {
@@ -44,9 +42,6 @@ export function parseBuildAnswer(input: unknown): BuildCheck {
   const threw = value['threw'];
   if (typeof threw === 'string') {
     return { kind: 'threw', detail: threw.slice(0, BUILD_CHECK_LIMITS.detailCharsMax) };
-  }
-  if (value['tooMany'] === true) {
-    return { kind: 'threw', detail: `More than ${BUILD_CHECK_LIMITS.rowsMax} rows.` };
   }
   const shape = value['shape'];
   const data = value['data'];
@@ -61,21 +56,15 @@ export function parseBuildAnswer(input: unknown): BuildCheck {
 }
 
 function arrayRows(data: readonly unknown[]): BuildCheck {
-  if (data.length > BUILD_CHECK_LIMITS.rowsMax) {
-    return { kind: 'threw', detail: `More than ${BUILD_CHECK_LIMITS.rowsMax} rows.` };
-  }
   const ids = astroArrayIds(data);
   const rows = ids.kept.map(({ index, id }) => ({ id, data: plain(data[index]) ?? {} }));
-  assert(rows.length <= BUILD_CHECK_LIMITS.rowsMax, 'Build rows stay bounded');
+  assert(rows.length <= data.length, 'Build rows come from the parser rows');
   return { kind: 'rows', rows, skipped: ids.skipped.length + ids.replaced.length };
 }
 
 // An object keyed by id: each key is an entry, `$schema` aside (file.js skips a string `$schema`).
 function keyedRows(data: Readonly<Record<string, unknown>>): BuildCheck {
   const entries = Object.entries(data).filter(([key, item]) => !(key === '$schema' && typeof item === 'string'));
-  if (entries.length > BUILD_CHECK_LIMITS.rowsMax) {
-    return { kind: 'threw', detail: `More than ${BUILD_CHECK_LIMITS.rowsMax} rows.` };
-  }
   const rows = entries.map(([id, item]) => ({ id, data: plain(item) ?? {} }));
   return { kind: 'rows', rows, skipped: 0 };
 }
@@ -100,9 +89,6 @@ export async function checkBuild(
   try {
     stat = fs.statSync(target.absolute);
   } catch {
-    return { kind: 'unchecked' };
-  }
-  if (stat.size > BUILD_CHECK_LIMITS.fileBytesMax) {
     return { kind: 'unchecked' };
   }
   const key = `${target.projectPath}\u0000${target.collection}\u0000${target.absolute}\u0000${stat.size}\u0000${stat.mtimeMs}`;

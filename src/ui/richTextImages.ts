@@ -15,15 +15,6 @@ import { err, ok, type Result } from '../../shared/core/result';
 import type { WireAssetEntry } from '../../shared/ipc/ipcResults';
 import { assetRelCandidates, assetValueFor, isExternalAsset } from './assetPath';
 
-export const RICH_IMAGE_LIMITS = {
-  /** The longest alt text the editor writes. */
-  altCharsMax: 1_000,
-  /** The longest address written into a body, a hosted URL's query included. */
-  addressCharsMax: 2_048,
-  /** The deepest project path an address may name. */
-  segmentsMax: 32,
-} as const;
-
 /** What Astro's image pipeline and a browser both read. */
 const IMAGE_FILE = /\.(png|jpe?g|gif|webp|avif|svg|ico|bmp|tiff?)$/i;
 
@@ -40,13 +31,13 @@ function hasControlCharacter(text: string): boolean {
 /** The address a picked project file (`src/assets/a.png`) is written as in the entry stored in `folder`. */
 export function markdownImageAddress(rel: string, folder: string): Result<string, ImageRefusal> {
   assert(folder !== '', 'An image address is written for an entry that has a folder');
-  if (rel.length > RICH_IMAGE_LIMITS.addressCharsMax || hasControlCharacter(rel) || rel.includes('\\')) {
+  if (hasControlCharacter(rel) || rel.includes('\\')) {
     return err('address');
   }
   const segments = rel.split('/');
   const rooted = segments[0] === 'public' || segments[0] === 'src';
   const climbs = segments.some((segment) => segment === '' || segment === '.' || segment === '..');
-  if (!rooted || climbs || segments.length < 2 || segments.length > RICH_IMAGE_LIMITS.segmentsMax) {
+  if (!rooted || climbs || segments.length < 2) {
     return err('outside');
   }
   if (!IMAGE_FILE.test(rel)) {
@@ -58,21 +49,21 @@ export function markdownImageAddress(rel: string, folder: string): Result<string
   }
   const address = assetValueFor(rel, folder);
   assert(!address.startsWith('src/'), 'A source file is written relative to the entry');
-  return address.length > RICH_IMAGE_LIMITS.addressCharsMax ? err('address') : ok(address);
+  return ok(address);
 }
 
 /** A hosted image's public URL, as it is written. */
 export function markdownImageURL(url: string): Result<string, ImageRefusal> {
   const text = url.trim();
-  if (text.length > RICH_IMAGE_LIMITS.addressCharsMax || hasControlCharacter(text)) {
+  if (hasControlCharacter(text)) {
     return err('address');
   }
   return /^https?:\/\/[^\s<>"]+$/i.test(text) ? ok(text) : err('address');
 }
 
-/** Alt text as one bounded line: a line break would end the paragraph the image is in. */
+/** Alt text as one line: a line break would end the paragraph the image is in. */
 export function imageAltText(input: string): string {
-  const text = input.replace(/[\u0000-\u001f\u007f]+/g, ' ').slice(0, RICH_IMAGE_LIMITS.altCharsMax);
+  const text = input.replace(/[\u0000-\u001f\u007f]+/g, ' ');
   assert(!text.includes('\n'), 'Alt text is one line');
   return text;
 }

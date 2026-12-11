@@ -10,7 +10,6 @@ export const messages = {
   'settingsSource.review.added': '追加された行',
   'settingsSource.review.creates': '{file} を作成します',
   'settingsSource.review.edits': '{file}、{line} 行目から',
-  'settingsSource.review.more': { other: '他 {count} 行' },
   'settingsSource.review.removed': '削除された行',
   'settingsSource.review.same': '変更の必要はありません。ファイルはすでにこの内容です。',
   'settingsSource.save': '保存',

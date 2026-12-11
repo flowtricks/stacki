@@ -11,13 +11,6 @@
 import { assert } from '../../../vendor/stacki/shared/core/assert';
 import { parseEntryProps } from './entryPropsSample';
 
-/** More entries than any picker is useful for; a template past it lists the first ones. */
-export const TEMPLATE_ENTRIES_MAX = 500;
-/** Longer than any route or label a site has. */
-const TEMPLATE_TEXT_MAX = 1_000;
-/** Deeper than any route a site serves. */
-const ROUTE_SEGMENTS_MAX = 64;
-
 export interface TemplateEntry {
   /** The concrete route this entry renders at: `/docs/introduction`. */
   readonly route: string;
@@ -47,9 +40,6 @@ export function matchTemplateRoute(pattern: string, path: string): Readonly<Reco
   assert(path.startsWith('/'), 'A matched route is a site path');
   const names: string[] = [];
   const segments = trimSlash(pattern).split('/');
-  if (segments.length > ROUTE_SEGMENTS_MAX) {
-    return undefined;
-  }
   const source = segments.map((segment) => {
     const rest = /^\[\.\.\.([^\]]+)\]$/.exec(segment);
     if (rest !== null) {
@@ -87,7 +77,7 @@ export function templateEntryLabel(pattern: string, params: Readonly<Record<stri
     .filter((value) => value !== undefined && value !== null)
     .map(String)
     .join(' / ');
-  return (label || pattern).slice(0, TEMPLATE_TEXT_MAX);
+  return label || pattern;
 }
 
 /**
@@ -131,7 +121,7 @@ export function pageForRoute(
   return file === undefined ? undefined : { file, entry: target };
 }
 
-/** The wire answer for a template's entries, checked and bounded. */
+/** The wire answer for a template's entries, checked. It lists every entry the template renders, however many. */
 export function parseTemplateEntries(input: unknown): TemplateEntries {
   if (typeof input !== 'object' || input === null) {
     throw new Error('Template entries: expected an object');
@@ -141,12 +131,9 @@ export function parseTemplateEntries(input: unknown): TemplateEntries {
   if (!Array.isArray(entries)) {
     throw new Error('Template entries: expected a list');
   }
-  if (entries.length > TEMPLATE_ENTRIES_MAX) {
-    throw new Error('Template entries: the list exceeds its limit');
-  }
   return {
     entries: entries.map((entry: unknown) => parseTemplateEntry(entry)),
-    error: typeof error === 'string' && error.length > 0 ? error.slice(0, TEMPLATE_TEXT_MAX) : undefined,
+    error: typeof error === 'string' && error.length > 0 ? error : undefined,
   };
 }
 
@@ -156,13 +143,13 @@ function parseTemplateEntry(input: unknown): TemplateEntry {
   }
   const route: unknown = Reflect.get(input, 'route');
   const label: unknown = Reflect.get(input, 'label');
-  if (typeof route !== 'string' || !route.startsWith('/') || route.startsWith('//') || route.length > TEMPLATE_TEXT_MAX) {
+  if (typeof route !== 'string' || !route.startsWith('/') || route.startsWith('//')) {
     throw new Error('Template entry: expected a site route');
   }
   if (isTemplateRoute(route)) {
     throw new Error('Template entry: expected a concrete route, not a pattern');
   }
-  if (typeof label !== 'string' || label.length > TEMPLATE_TEXT_MAX) {
+  if (typeof label !== 'string') {
     throw new Error('Template entry: expected a label');
   }
   const props = parseEntryProps(Reflect.get(input, 'props'));

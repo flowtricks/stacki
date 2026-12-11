@@ -23,7 +23,6 @@ import { SeoGenerated } from '#dist/electron/project/seo/seoGeneratedService.js'
 import { readSiteModel } from '#dist/electron/project/seo/siteModel.js';
 import { parseRobots, outlineRobots } from '#dist/shared/properties/seo/robots/robotsDocument.js';
 import { parseGeneratedReply, type GeneratedReply } from '#dist/shared/properties/seo/seoGenerated.js';
-import { SEO_LIMITS } from '#dist/shared/properties/seo/seoLimits.js';
 import { parseSitemapFile } from '#dist/shared/properties/seo/sitemap/sitemapXml.js';
 import { measureSpeedFactor } from '../../../helpers/scaleFixtures.ts';
 import { projectContents, seoProject } from '../../../helpers/seoProject.ts';
@@ -132,19 +131,11 @@ test('with the preview stopped the reply says so and offers the last build, labe
 
 test('the preview’s failures are named, never shown as a file', async (context) => {
   const root = seoProject({ 'src/pages/robots.txt.ts': ENDPOINT });
-  const server = await standIn({
-    '/robots.txt': (_request, response) => {
-      // An answer larger than any robots.txt this app reads, streamed without a length.
-      response.writeHead(200, { 'content-type': 'text/plain' });
-      const chunk = 'Disallow: /x\n'.repeat(10_000);
-      for (let index = 0; index * chunk.length <= SEO_LIMITS.fileCharsMax + chunk.length; index += 1) {
-        response.write(chunk);
-      }
-      response.end();
-    },
-  });
+  // A robots.txt of several megabytes, far past the old one-million-character bound, is the site's own and is shown whole.
+  const large = 'Disallow: /x\n'.repeat(300_000);
+  const server = await standIn({ '/robots.txt': text(large) });
   context.after(server.close);
-  assert.equal((await generated(root, 'robots', access(server.origin))).problem, 'too-large');
+  assert.equal((await generated(root, 'robots', access(server.origin))).result?.files[0]?.text.length, large.length);
 
   const html = await standIn({ '/robots.txt': text('<!DOCTYPE html><html><body>Error</body></html>', 'text/html') });
   context.after(html.close);
@@ -240,9 +231,9 @@ test('an endpoint-made sitemap index is followed into its sitemaps, bounded, eac
   );
 });
 
-test('a sitemap index that names more sitemaps than the bound reads the bound and counts the rest', async (context) => {
+test('a sitemap index reads every sitemap it names, however many', async (context) => {
   const root = seoProject({ 'astro.config.mjs': SITE, 'src/pages/sitemap-index.xml.ts': '' });
-  const count = SEO_LIMITS.generatedFilesMax + 5;
+  const count = 120;
   const names = Array.from({ length: count }, (_unused, index) => `/part-${index}.xml`);
   const routes: Record<string, Route> = {
     '/sitemap-index.xml': text(
@@ -255,8 +246,8 @@ test('a sitemap index that names more sitemaps than the bound reads the bound an
   const server = await standIn(routes);
   context.after(server.close);
   const reply = await generated(root, 'sitemap', access(server.origin));
-  assert.equal(reply.result?.files.length, SEO_LIMITS.generatedFilesMax);
-  assert.equal(reply.result?.filesSkipped, count - (SEO_LIMITS.generatedFilesMax - 1));
+  assert.equal(reply.result?.files.length, count + 1, 'the index and every part');
+  assert.equal(reply.result?.filesSkipped, 0);
 });
 
 test('pages made from content are listed from the preview’s own paths route, or counted from their collection', async (context) => {
@@ -444,23 +435,18 @@ test('the reply parser refuses every shape it does not know', () => {
     noindex: ['/private/'],
   };
   assert.equal(parseGeneratedReply(good).result?.origin, 'served');
+  const files = Array.from({ length: 500 }, () => ({ path: '/a', text: 'x'.repeat(10_000) }));
+  const routes = Array.from({ length: 2_000 }, () => good.routes[0]);
+  const huge = parseGeneratedReply({ ...good, result: { ...good.result, files }, routes });
+  assert.equal(huge.result?.files.length, 500);
+  assert.equal(huge.routes.length, 2_000);
   const bad: readonly (readonly [string, unknown])[] = [
     ['unknown origin', { ...good, result: { ...good.result, origin: 'internet' } }],
     ['unknown problem', { ...good, problem: 'oops' }],
     ['a relative served path', { ...good, result: { ...good.result, files: [{ path: 'robots.txt', text: '' }] } }],
     ['no files', { ...good, result: { ...good.result, files: [] } }],
-    [
-      'too many files',
-      { ...good, result: { ...good.result, files: Array.from({ length: SEO_LIMITS.generatedFilesMax + 1 }, () => ({ path: '/a', text: '' })) } },
-    ],
-    ['an oversized file', { ...good, result: { ...good.result, files: [{ path: '/a', text: 'x'.repeat(SEO_LIMITS.fileCharsMax + 1) }] } }],
-    [
-      'a result past the total bound',
-      { ...good, result: { ...good.result, files: Array.from({ length: 5 }, () => ({ path: '/a', text: 'x'.repeat(SEO_LIMITS.fileCharsMax) })) } },
-    ],
     ['a negative count', { ...good, result: { ...good.result, filesSkipped: -1 } }],
     ['a missing flag', { ...good, served: undefined }],
-    ['too many routes', { ...good, routes: Array.from({ length: SEO_LIMITS.routesMax + 1 }, () => good.routes[0]) }],
   ];
   for (const [name, input] of bad) {
     assert.throws(() => parseGeneratedReply(input), Error, name);

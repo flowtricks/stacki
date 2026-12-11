@@ -37,7 +37,7 @@ export const messages = {
   'cmsConnections.input.invalid.header': '標頭名稱無效。',
   'cmsConnections.input.invalid.locale': 'Payload 語系無效。',
   'cmsConnections.input.invalid.projectId': 'Sanity 專案 ID 無效。',
-  'cmsConnections.input.label': '連結名稱長度為 1–{max} 個字元。',
+  'cmsConnections.input.label': '請輸入連結名稱。',
   'cmsConnections.input.password.enter': '請輸入密碼。',
   'cmsConnections.input.password.oneLine': '密碼只能有一行。',
   'cmsConnections.input.secret.paste': '請貼上 API 金鑰。',

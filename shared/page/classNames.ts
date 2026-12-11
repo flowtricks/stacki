@@ -7,17 +7,12 @@
 // Reading is by pattern, not by parsing: a file that does not parse still
 // names its classes, and a suggestion that is not quite right costs nothing.
 // Every name is checked to be a class name, and the work is bounded by the
-// text's length and a cap on names.
+// text's length: a file of any size is read whole, with every class it names.
 
 import { assert } from '../core/assert';
 
 /** What a file is, as far as where its classes are written. */
 export type ClassSourceKind = 'stylesheet' | 'markup' | 'script';
-
-/** A file's text past this many characters is not read for suggestions. */
-export const CLASS_SOURCE_CHARS_MAX = 2_000_000;
-/** One file names at most this many classes for suggestions. */
-export const CLASS_NAMES_PER_SOURCE_MAX = 10_000;
 
 // A CSS identifier: non-ASCII letters are as valid as `a-z`, and `.café` as a class
 // was accepted until this check arrived. A leading `--` stays out: it reads as a variable.
@@ -37,24 +32,22 @@ export function classSourceKind(file: string): ClassSourceKind | undefined {
 
 /** Every class name `text` uses, once each, in the order first seen. */
 export function classNamesIn(text: string, kind: ClassSourceKind): readonly string[] {
-  const source = text.length > CLASS_SOURCE_CHARS_MAX ? text.slice(0, CLASS_SOURCE_CHARS_MAX) : text;
   const out = new Set<string>();
   const add = (name: string): void => {
-    if (out.size < CLASS_NAMES_PER_SOURCE_MAX && CLASS_NAME.test(name)) {
+    if (CLASS_NAME.test(name)) {
       out.add(name);
     }
   };
   if (kind === 'stylesheet') {
-    selectorClasses(source, add);
+    selectorClasses(text, add);
   } else {
-    markupClasses(source, add);
-    scriptClasses(source, add);
+    markupClasses(text, add);
+    scriptClasses(text, add);
     // A <style> block, and a selector string inside a script (`.faq_item`).
-    for (const match of source.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)) {
+    for (const match of text.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)) {
       selectorClasses(match[1] ?? '', add);
     }
   }
-  assert(out.size <= CLASS_NAMES_PER_SOURCE_MAX, 'A file names a bounded number of classes');
   return [...out];
 }
 
@@ -120,7 +113,6 @@ function scriptClasses(text: string, add: (name: string) => void): void {
 
 // Whitespace-separated words; template holes (`${…}`) are not classes.
 function words(text: string, add: (name: string) => void): void {
-  assert(text.length <= CLASS_SOURCE_CHARS_MAX, 'A class list is read from bounded text');
   for (const word of text.replace(/\$\{[^}]*\}/g, ' ').split(/\s+/)) {
     add(word);
   }
@@ -132,8 +124,7 @@ function braceEnd(text: string, start: number): number {
   assert(start >= 0, 'An expression starts inside its text');
   assert(start <= text.length, 'An expression starts inside its text');
   let depth = 1;
-  const end = Math.min(text.length, start + CLASS_SOURCE_CHARS_MAX);
-  for (let index = start; index < end; index++) {
+  for (let index = start; index < text.length; index++) {
     const char = text[index];
     if (char === '{') {
       depth++;
@@ -144,5 +135,5 @@ function braceEnd(text: string, start: number): number {
       }
     }
   }
-  return end;
+  return text.length;
 }

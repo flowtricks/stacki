@@ -37,7 +37,7 @@ export const messages = {
   'cmsConnections.input.invalid.header': '잘못된 헤더 이름입니다.',
   'cmsConnections.input.invalid.locale': '잘못된 Payload 로캘입니다.',
   'cmsConnections.input.invalid.projectId': '잘못된 Sanity 프로젝트 ID입니다.',
-  'cmsConnections.input.label': '연결 이름은 1–{max}자여야 합니다.',
+  'cmsConnections.input.label': '연결 이름을 입력하세요.',
   'cmsConnections.input.password.enter': '비밀번호를 입력하세요.',
   'cmsConnections.input.password.oneLine': '비밀번호는 한 줄이어야 합니다.',
   'cmsConnections.input.secret.paste': 'API 키를 붙여넣으세요.',

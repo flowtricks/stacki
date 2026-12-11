@@ -8,17 +8,13 @@
 
 import { assert } from '../core/assert';
 import { BOUNDARY_LIMITS, boolean, data, list, optional, record, text, type Data, type DataRecord } from '../core/boundary';
+import { PLATFORM_LIMITS } from '../core/limits';
 import { err, ok, type Result } from '../core/result';
 
+// No bound on a file's variables, their names or their descriptions: they are the project's own (AGENTS.md rule 11).
 export const CMS_CONSTANT_LIMITS = {
-  /** Characters in a new variable's name. Hand-written names stay far below it. */
-  nameCharsMax: 64,
-  /** Variables one listing returns; a constants file past it is a program, not settings. */
-  fieldsMax: 1_000,
-  /** Characters of a value's source shown beside its name. */
+  /** Characters of a value's source shown beside its name; the file keeps the whole value. */
   previewCharsMax: 120,
-  /** Characters of a new variable's description comment. */
-  descriptionCharsMax: 300,
   /** Columns a value may use before its array or object breaks onto lines (Prettier's default). */
   lineWidthMax: 80,
 } as const satisfies Record<string, number>;
@@ -205,9 +201,6 @@ export function constantNameProblem(name: string, taken: readonly string[]): Con
   if (name.length === 0) {
     return 'invalidName';
   }
-  if (name.length > CMS_CONSTANT_LIMITS.nameCharsMax) {
-    return 'invalidName';
-  }
   if (!IDENTIFIER.test(name)) {
     return 'invalidName';
   }
@@ -290,17 +283,11 @@ export function parseConstantStyle(input: unknown): ConstantStyle {
 export function parseConstantField(input: unknown): ConstantField {
   const value = record(input);
   const name = text(value['name']);
-  if (name.length > CMS_CONSTANT_LIMITS.nameCharsMax) {
-    throw new Error('Constant field: name exceeds limit');
-  }
   const fieldValue = data(value['value']);
   if (constantTypeOf(fieldValue) === undefined) {
     throw new Error('Constant field: value must be a string, number, boolean, array or object');
   }
   const description = optional(text)(value['description']);
-  if (description !== undefined && description.length > CMS_CONSTANT_LIMITS.descriptionCharsMax) {
-    throw new Error('Constant field: description exceeds limit');
-  }
   return description === undefined ? { name, value: fieldValue } : { name, value: fieldValue, description };
 }
 
@@ -314,9 +301,6 @@ export function parseConstantEdit(input: unknown): ConstantEdit {
       return { kind, name: constantName(value['name']) };
     case 'reorder': {
       const order = list(constantName)(value['order']);
-      if (order.length > CMS_CONSTANT_LIMITS.fieldsMax) {
-        throw new Error('Constant edit: order exceeds the field limit');
-      }
       if (new Set(order).size !== order.length) {
         throw new Error('Constant edit: order names a field twice');
       }
@@ -334,12 +318,10 @@ export function parseConstantEdit(input: unknown): ConstantEdit {
 export function parseConstantListing(input: unknown): ConstantListing {
   const value = record(input);
   const fields = list(parseConstantSummary)(value['fields']);
-  if (fields.length > CMS_CONSTANT_LIMITS.fieldsMax) {
-    throw new Error('Constant listing: field limit exceeded');
-  }
   const taken = list(constantName)(value['taken']);
+  const known = new Set(taken);
   for (const field of fields) {
-    if (!taken.includes(field.name)) {
+    if (!known.has(field.name)) {
       throw new Error('Constant listing: a listed field is a taken name');
     }
   }
@@ -368,9 +350,6 @@ export function parseConstantEditReply(input: unknown): Result<{ readonly before
 function parseConstantSummary(input: unknown): ConstantSummary {
   const value = record(input);
   const preview = text(value['preview']);
-  if (preview.length > CMS_CONSTANT_LIMITS.previewCharsMax + 1) {
-    throw new Error('Constant summary: preview exceeds limit');
-  }
   return {
     name: constantName(value['name']),
     type: oneOf([...CONSTANT_TYPES, 'code'] as const, value['type'], 'type'),
@@ -381,8 +360,8 @@ function parseConstantSummary(input: unknown): ConstantSummary {
 // A name read back from the file: any identifier, however long the file wrote it.
 function constantName(input: unknown): string {
   const name = text(input);
-  if (name.length === 0 || name.length > BOUNDARY_LIMITS.pathLengthMax) {
-    throw new Error('Constant name: expected a bounded non-empty name');
+  if (name.length === 0) {
+    throw new Error('Constant name: expected a non-empty name');
   }
   return name;
 }
@@ -413,7 +392,7 @@ interface Layout {
 // A value written the way the file writes them: short arrays and objects on one
 // line, longer ones one entry per line, each entry laid out by the same rule.
 function valueText(value: Data, layout: Layout): string {
-  assert(layout.depth <= BOUNDARY_LIMITS.depthMax, 'constantStatement: the value nests within the boundary depth');
+  assert(layout.depth <= PLATFORM_LIMITS.arrayLengthMax, 'constantStatement: the depth is one a value can have');
   const inline = inlineText(value, layout.style, layout.depth);
   if (typeof value !== 'object' || value === null) {
     return inline;
@@ -437,7 +416,7 @@ function valueText(value: Data, layout: Layout): string {
 }
 
 function inlineText(value: Data, style: ConstantStyle, depth: number): string {
-  assert(depth <= BOUNDARY_LIMITS.depthMax, 'constantStatement: the value nests within the boundary depth');
+  assert(depth <= PLATFORM_LIMITS.arrayLengthMax, 'constantStatement: the depth is one a value can have');
   if (value === undefined) {
     return 'undefined';
   }

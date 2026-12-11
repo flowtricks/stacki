@@ -488,7 +488,7 @@ test('the add card shows the icon the new breakpoint will get, live', async () =
   root.unmount();
 });
 
-test('adds that do not fit write nothing and say why: syntax, the same as Desktop, the same value, the name, the count', async () => {
+test('adds that do not fit write nothing and say why: syntax, the same as Desktop, the same value, the name', async () => {
   const { root, storage } = await mount('fixture-add-bad', undefined);
   await click(addButton());
   // Typing only turns the value red; Enter (or Add) says why, once, as a toast.
@@ -510,18 +510,17 @@ test('adds that do not fit write nothing and say why: syntax, the same as Deskto
   await act(async () => setValue(addValue(), '100rem'));
   clearToasts();
   await key(addValue(), 'Enter');
-  assert.match(toastMessages(), /A name is 1 to 24 characters, and each one is different/);
+  assert.match(toastMessages(), /A name can’t be empty, and each one is different/);
   noParagraph();
   await settle();
   assert.equal(storage.state.writes.length, 0, 'none of it was written');
   await key(addValue(), 'Escape');
   assert.ok(addCard() === null, 'Escape closes the card');
   root.unmount();
-  const crowded = Array.from({ length: 11 }, (_, index) => down(`bp-${index + 1}`, 85 - index * 5, 'rem', { name: `N${index}` }));
-  const full = await mount('fixture-add-full', versionFour(crowded));
-  assert.equal(addButton().disabled, true, 'eleven is the most');
-  assert.match(document.body.textContent, /up to 11 breakpoints/);
-  full.root.unmount();
+  const crowded = Array.from({ length: 40 }, (_, index) => down(`bp-${index + 1}`, 89 - index * 1.5, 'rem', { name: `N${index}` }));
+  const many = await mount('fixture-add-many', versionFour(crowded));
+  assert.equal(addButton().disabled, false, 'there is no most');
+  many.root.unmount();
 });
 
 test('the add card is one deliberate layout: Cancel then Add, Add blue and disabled while the value is wrong', async () => {
@@ -684,7 +683,7 @@ test('renaming a breakpoint saves the name; a taken or empty name is refused', a
   clearToasts();
   await type(nameFor('Tablet'), 'laptop', 'Enter');
   assert.equal(storage.state.writes.length, writes, 'a name another breakpoint has is refused');
-  assert.match(toastMessages(), /A name is 1 to 24 characters/, 'the refusal is a toast');
+  assert.match(toastMessages(), /A name can’t be empty/, 'the refusal is a toast');
   noParagraph();
   assert.equal(nameFor('Tablet').getAttribute('aria-invalid'), 'true', 'the name takes the error look');
   await type(nameFor('Tablet'), '   ', 'Enter');

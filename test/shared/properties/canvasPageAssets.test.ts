@@ -6,7 +6,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  CANVAS_ASSET_LIMITS,
   canvasAddress,
   canvasDefinitionSafe,
   canvasModuleId,
@@ -23,7 +22,7 @@ test('addresses: a dev server path or an http(s) URL, nothing that leaves the at
   for (const good of ['/src/a.css', '/@fs/Users/me/My%20Site/a.css', 'https://fonts.example/css?family=Inter', 'http://127.0.0.1:4321/a.css']) {
     assert.equal(canvasAddress(good), true, good);
   }
-  for (const bad of ['', '//evil.example/a.css', 'javascript:alert(1)', 'data:text/css,a', '/a b.css', '/a".css', '/a<b', 'a.css', '/'.padEnd(2049, 'a')]) {
+  for (const bad of ['', '//evil.example/a.css', 'javascript:alert(1)', 'data:text/css,a', '/a b.css', '/a".css', '/a<b', 'a.css']) {
     assert.equal(canvasAddress(bad), false, bad);
   }
 });
@@ -73,11 +72,11 @@ test('definitions: markup that cannot run', () => {
 test('variables: custom properties and the inherited text properties, one declaration each', () => {
   assert.equal(canvasVariableName('--button-background'), true);
   assert.equal(canvasVariableName('font-size'), true);
-  for (const bad of ['display', 'background', '--a b', '--a;', '-x', '--'.padEnd(CANVAS_ASSET_LIMITS.variableNameCharsMax + 1, 'a')]) {
+  for (const bad of ['display', 'background', '--a b', '--a;', '-x']) {
     assert.equal(canvasVariableName(bad), false, bad);
   }
   assert.equal(canvasVariableValue('"Inter", sans-serif'), true);
-  for (const bad of ['', 'red; color: blue', 'red } a { b', 'a</style>', 'red !important', '\\7d', 'x'.repeat(CANVAS_ASSET_LIMITS.variableValueCharsMax + 1)]) {
+  for (const bad of ['', 'red; color: blue', 'red } a { b', 'a</style>', 'red !important', '\\7d']) {
     assert.equal(canvasVariableValue(bad), false, bad);
   }
 });
@@ -99,18 +98,12 @@ test('the parsers: known-good kept exactly, any bad item refuses the whole list'
   }
 });
 
-test('bounds: one past each limit is refused, the limit itself accepted', () => {
+// Rule 11: as many sheets, scripts, shapes and properties as the page has.
+test('lists past every old cap are kept whole', () => {
   const list = <T>(count: number, item: T): T[] => Array.from({ length: count }, () => item);
-  assert.ok(parseCanvasSheets(list(CANVAS_ASSET_LIMITS.sheetsMax, { href: '/a.css' })));
-  assert.equal(parseCanvasSheets(list(CANVAS_ASSET_LIMITS.sheetsMax + 1, { href: '/a.css' })), undefined);
-  assert.ok(parseCanvasScripts(list(CANVAS_ASSET_LIMITS.scriptsMax, '/src/a.ts')));
-  assert.equal(parseCanvasScripts(list(CANVAS_ASSET_LIMITS.scriptsMax + 1, '/src/a.ts')), undefined);
-  assert.ok(parseCanvasDefinitions(list(CANVAS_ASSET_LIMITS.definitionsMax, '<mask></mask>')));
-  assert.equal(parseCanvasDefinitions(list(CANVAS_ASSET_LIMITS.definitionsMax + 1, '<mask></mask>')), undefined);
-  const big = '<mask>'.padEnd(CANVAS_ASSET_LIMITS.definitionCharsMax, ' ');
-  assert.ok(parseCanvasDefinitions([big]));
-  assert.equal(parseCanvasDefinitions([big, '<mask></mask>']), undefined);
-  const variables = (count: number) => Object.fromEntries(Array.from({ length: count }, (_, index) => [`--v${index}`, '1px']));
-  assert.ok(parseCanvasVariables(variables(CANVAS_ASSET_LIMITS.variablesMax)));
-  assert.equal(parseCanvasVariables(variables(CANVAS_ASSET_LIMITS.variablesMax + 1)), undefined);
+  assert.equal(parseCanvasSheets(list(2_000, { href: `/${'a'.repeat(4_000)}.css` }))?.length, 2_000);
+  assert.equal(parseCanvasScripts(list(500, '/src/a.ts'))?.length, 500);
+  assert.equal(parseCanvasDefinitions(list(500, '<mask></mask>'.padEnd(2_000, ' ')))?.length, 500);
+  const variables = Object.fromEntries(Array.from({ length: 2_000 }, (_, index) => [`--v${index}${'n'.repeat(200)}`, 'x'.repeat(2_000)]));
+  assert.equal(Object.keys(parseCanvasVariables(variables) ?? {}).length, 2_000);
 });

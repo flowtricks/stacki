@@ -27,7 +27,7 @@ export interface NormalizedName {
 export const RESERVED_COMPONENT_NAMES: ReadonlySet<string> = new Set(['Fragment', 'Astro', 'Component', 'Props', 'Slot']);
 
 export const NAMING_LIMITS = {
-  /** Characters of typed input read; the rest is ignored, so a pasted wall of text costs nothing. */
+  /** Characters of one typed name read: a file name stops at 255 on every common filesystem. A folder path is read whole. */
   inputCharsMax: 256,
 } as const satisfies Record<string, number>;
 
@@ -138,7 +138,7 @@ const FOLDER_ILLEGAL = /[<>:"|?*\u0000-\u001f]/;
 
 /** A typed folder below the components root: `ok` with its normalized path (`/`-separated, no leading or trailing slash), or why not. */
 export function parseTypedFolderPath(input: string, style: NamingStyle, existing: readonly string[] = []): Result<string, FolderPathProblem> {
-  const typed = input.slice(0, NAMING_LIMITS.inputCharsMax).trim().replaceAll('\\', '/');
+  const typed = input.trim().replaceAll('\\', '/');
   if (typed === '') {
     return err({ kind: 'empty' });
   }

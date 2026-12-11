@@ -140,5 +140,7 @@ test('a measurement parses at the boundary and scores; only an eager offscreen i
   assert.throws(() => parseMeasurement({ ...REPORT, cls: -1 }), /cls/);
   assert.throws(() => parseMeasurement({ ...REPORT, images: 'x' }), /images: expected an array/);
   assert.throws(() => parseMeasurement(undefined), /expected an object/);
-  assert.equal(parseMeasurement({ ...REPORT, images: Array.from({ length: 500 }, () => REPORT.images[0]) }).images.length, 200, 'bounded');
+  assert.equal(parseMeasurement({ ...REPORT, images: Array.from({ length: 5_000 }, () => REPORT.images[0]) }).images.length, 5_000, 'every image of the page');
+  const long = 'x'.repeat(10_000);
+  assert.deepEqual(parseMeasurement({ ...REPORT, blocking: Array.from({ length: 2_000 }, () => long) }).blocking.at(-1), long, 'whole, however long');
 });

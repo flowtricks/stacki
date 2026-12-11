@@ -17,8 +17,6 @@ export const messages = {
   'welcome.copy.failure.fileTooLarge': '{file}, {size} boyutundan büyük; bu, Stacki’nin tek dosyada kopyaladığından fazla.',
   'welcome.copy.failure.notWebsite': 'Bu klasörde kopyalanacak HTML sayfası yok.',
   'welcome.copy.failure.packageManager': '{manager} yüklü değil. Yükleyip tekrar deneyin.',
-  'welcome.copy.failure.tooManyBytes': 'Klasör {size} boyutundan büyük; bu, Stacki’nin kopyaladığından fazla.',
-  'welcome.copy.failure.tooManyFiles': 'Klasörde {limit} dosyadan fazlası var; bu, Stacki’nin kopyaladığından fazla.',
   'welcome.copy.installFailed': 'Kopya hazır, ancak paketleri yüklenemedi: {detail}',
   'welcome.copy.keptAsFiles': {
     one: '{count} sayfa, adresi çalışmaya devam etsin diye düz bir HTML dosyası olarak kalır: {files}',

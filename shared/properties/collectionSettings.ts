@@ -10,17 +10,17 @@
 
 import { record, text } from '../core/boundary';
 import { assert } from '../core/assert';
+import { PLATFORM_LIMITS } from '../core/limits';
 import { described, type Described } from './i18n/messageRef';
 import { parseFieldChecks, parseFieldDefault, parseFieldOptions, type FieldChecks, type FieldDefault } from './fieldChecks';
 
+// A collection has any number of fields, a group any number of its own, and
+// help text any length (AGENTS.md rule 11).
 export const COLLECTION_SETTINGS_LIMITS = {
-  fieldsMax: 200,
-  /** The fields one group or repeater holds. */
-  membersMax: 50,
-  /** How deep groups nest: a group in a group in a group; the form offers no group deeper than this. */
-  memberDepthMax: 3,
-  descriptionCharsMax: 500,
-  fieldNameCharsMax: 64,
+  /** How deep groups nest: each level is a call frame of the readers and writers, so the call stack sets it. */
+  memberDepthMax: PLATFORM_LIMITS.valueDepthMax,
+  /** A renamed collection names its folder: every common filesystem stops a name at 255 units. */
+  collectionNameCharsMax: 255,
 } as const;
 
 /**
@@ -285,7 +285,8 @@ export type SettingsChange =
   | { readonly kind: 'removeField'; readonly name: string }
   | { readonly kind: 'deleteCollection' };
 
-const FIELD_NAME = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
+const COLLECTION_NAME = /^[A-Za-z_][\w.-]*$/;
+const FIELD_NAME = /^[A-Za-z][A-Za-z0-9_-]*$/;
 const NEW_KINDS: readonly NewFieldKind[] = SETTINGS_FIELD_KINDS.filter((kind): kind is NewFieldKind => kind !== 'other');
 
 /** A new field's settings until the form says otherwise: optional, with nothing else set. */
@@ -307,7 +308,7 @@ export function parseSettingsFieldName(input: unknown): string {
   if (refusal !== undefined) {
     throw new Error(refusal);
   }
-  assert(name.length <= COLLECTION_SETTINGS_LIMITS.fieldNameCharsMax, 'A field name is short');
+  assert(name.length > 0, 'A field has a name');
   return name;
 }
 
@@ -315,9 +316,6 @@ export function parseSettingsFieldName(input: unknown): string {
 export function fieldNameProblem(name: string): Described | undefined {
   if (name.length === 0) {
     return described('cmsBackend.fieldName.empty');
-  }
-  if (name.length > COLLECTION_SETTINGS_LIMITS.fieldNameCharsMax) {
-    return described('cmsBackend.fieldName.tooLong', { count: COLLECTION_SETTINGS_LIMITS.fieldNameCharsMax });
   }
   return FIELD_NAME.test(name) ? undefined : described('cmsBackend.fieldName.invalid');
 }
@@ -370,7 +368,7 @@ export function parseSettingsChange(input: unknown): SettingsChange {
       if (pointsAtCollection(fieldKind) && target === undefined) {
         throw new Error('Choose the collection the field refers to.');
       }
-      if (target !== undefined && !/^[A-Za-z_][\w.-]{0,127}$/.test(target)) {
+      if (target !== undefined && !COLLECTION_NAME.test(target)) {
         throw new Error('Invalid collection name.');
       }
       return {
@@ -417,15 +415,15 @@ function parseItemKind(input: unknown): ItemKind | undefined {
   return kind;
 }
 
-/** A group's or repeater's fields from the wire: bounded, each a key, a known kind, unique names. */
+/** A group's or repeater's fields from the wire: each a key, a known kind, unique names. */
 export function parseMembers(input: unknown, depth = 0): readonly SettingsMember[] | undefined {
   if (input === undefined) {
     return undefined;
   }
   if (depth >= COLLECTION_SETTINGS_LIMITS.memberDepthMax) {
-    throw new Error('Groups nest at most three deep.');
+    throw new Error('Groups nest too deep to read.');
   }
-  if (!Array.isArray(input) || input.length > COLLECTION_SETTINGS_LIMITS.membersMax) {
+  if (!Array.isArray(input)) {
     throw new Error('Expected the group’s fields.');
   }
   const items: readonly unknown[] = input;
@@ -433,7 +431,6 @@ export function parseMembers(input: unknown, depth = 0): readonly SettingsMember
   if (new Set(members.map((member) => member.name)).size !== members.length) {
     throw new Error('A group’s fields have different names.');
   }
-  assert(members.length <= COLLECTION_SETTINGS_LIMITS.membersMax, 'A group holds bounded fields');
   return members;
 }
 
@@ -451,9 +448,6 @@ function parseMember(input: unknown, depth: number): SettingsMember {
     throw new Error('A new group field is a kind a group can hold.');
   }
   const description = value['description'] === undefined ? undefined : text(value['description']);
-  if (description !== undefined && description.length > COLLECTION_SETTINGS_LIMITS.descriptionCharsMax) {
-    throw new Error('Help text is at most 500 characters.');
-  }
   return {
     name: parseSettingsFieldName(value['name']),
     kind,
@@ -476,9 +470,6 @@ export function parseFieldSettings(input: unknown): FieldSettings {
     throw new Error('Say whether the field is required.');
   }
   const description = value['description'] === undefined ? undefined : text(value['description']);
-  if (description !== undefined && description.length > COLLECTION_SETTINGS_LIMITS.descriptionCharsMax) {
-    throw new Error('Help text is at most 500 characters.');
-  }
   return {
     description: description === undefined || description.trim() === '' ? undefined : description,
     required,
@@ -491,15 +482,14 @@ export function parseFieldSettings(input: unknown): FieldSettings {
 export function parseCollectionSettings(input: unknown): CollectionSettings {
   const value = record(input);
   const fields = value['fields'];
-  if (!Array.isArray(fields) || fields.length > COLLECTION_SETTINGS_LIMITS.fieldsMax) {
+  if (!Array.isArray(fields)) {
     throw new Error('Expected the collection’s fields.');
   }
   const items: readonly unknown[] = fields;
   const parsed = items.map(parseSettingsField);
-  assert(parsed.length <= COLLECTION_SETTINGS_LIMITS.fieldsMax, 'A collection has bounded fields');
   return {
     name: parseAstroCollectionNameOrStored(value['name']),
-    source: value['source'] === undefined ? undefined : text(value['source']).slice(0, 1024),
+    source: value['source'] === undefined ? undefined : text(value['source']),
     fields: parsed,
   };
 }
@@ -519,7 +509,7 @@ function parseSettingsField(input: unknown): SettingsField {
   return {
     name: parseSettingsFieldName(value['name']),
     kind,
-    description: description?.slice(0, COLLECTION_SETTINGS_LIMITS.descriptionCharsMax),
+    description,
     required,
     checks: parseFieldChecks(value['checks']),
     options: parseFieldOptions(value['options']),
@@ -535,7 +525,7 @@ function parseSettingsField(input: unknown): SettingsField {
 // typed name is turned into an identifier for, but a stored one is taken as it is.
 function parseAstroCollectionNameOrStored(input: unknown): string {
   const name = text(input);
-  if (!/^[A-Za-z_][\w.-]{0,127}$/.test(name)) {
+  if (!COLLECTION_NAME.test(name)) {
     throw new Error('Invalid collection name.');
   }
   return name;
@@ -548,11 +538,11 @@ function parseAstroCollectionNameOrStored(input: unknown): string {
  */
 export function parseCollectionRename(input: unknown): string {
   const typed = text(input).trim();
-  const name = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(typed) ? typed : dashedWords(typed);
-  if (!/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(name)) {
+  const name = FIELD_NAME.test(typed) ? typed : dashedWords(typed);
+  if (!FIELD_NAME.test(name) || name.length > COLLECTION_SETTINGS_LIMITS.collectionNameCharsMax) {
     throw new Error('A collection name starts with a letter and holds letters, digits, - and _.');
   }
-  assert(name.length <= 64, 'A collection name is short');
+  assert(name.length > 0, 'A collection has a name');
   return name;
 }
 
@@ -569,7 +559,7 @@ function dashedWords(label: string): string {
 }
 
 function parseOrder(input: unknown): readonly string[] {
-  if (!Array.isArray(input) || input.length > COLLECTION_SETTINGS_LIMITS.fieldsMax) {
+  if (!Array.isArray(input)) {
     throw new Error('Expected the fields in their new order.');
   }
   const items: readonly unknown[] = input;
@@ -577,7 +567,6 @@ function parseOrder(input: unknown): readonly string[] {
   if (new Set(order).size !== order.length) {
     throw new Error('A field is named twice.');
   }
-  assert(order.length <= COLLECTION_SETTINGS_LIMITS.fieldsMax, 'An order is bounded');
   return order;
 }
 
@@ -594,7 +583,7 @@ function optionalCollection(input: unknown): string | undefined {
     return undefined;
   }
   const name = text(input);
-  if (!/^[A-Za-z_][\w.-]{0,127}$/.test(name)) {
+  if (!COLLECTION_NAME.test(name)) {
     throw new Error('Invalid collection name.');
   }
   return name;

@@ -15,13 +15,14 @@ export function parseHistoryInfo(input: unknown): HistoryInfo {
   if (!/^[\w.-]+\/[\w.-]+$/.test(repository) || repository.split('/').includes('..') || !/^[a-f0-9]{40}$/.test(head)) {
     throw new Error('Invalid repository history.');
   }
-  if (!Array.isArray(branches) || branches.length > 100) {
+  // A repository has as many branches as it has; a name is within GitHub's 255 bytes.
+  if (!Array.isArray(branches)) {
     throw new Error('Invalid history branches.');
   }
   return {
     repository,
     head,
-    branch: string(value['branch'], 250),
-    branches: branches.map((branch: unknown) => string(branch, 250)),
+    branch: string(value['branch'], 255),
+    branches: branches.map((branch: unknown) => string(branch, 255)),
   };
 }

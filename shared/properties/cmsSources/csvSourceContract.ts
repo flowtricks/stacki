@@ -7,6 +7,7 @@
 // reads the project, the answer by the panel before anything is drawn (docs/contracts.md).
 import { assert } from '../../core/assert';
 import { pathText, record, text } from '../../core/boundary';
+import { LIMITS, PLATFORM_LIMITS } from '../../core/limits';
 import { CSV_PROBLEM_CODES, type CsvDelimiterChoice, type CsvHeaderMode, type CsvProblemCode } from '../dataSources/csv/csvTypes';
 import type { SourceSupport } from './astroSupport';
 import type { SheetPlanRequest } from './sheet/sheetSourceContract';
@@ -15,31 +16,21 @@ import { isCsvFieldType, type CsvFieldType } from './csvFields';
 import type { TableDelimiter } from './sourceConfig';
 import { isRestPlanKind, parseRestPlanRequest, type RestPlanRequest } from './rest/restSourceContract';
 
+// Nothing here bounds a person's table: any number of columns, rows and cells, of any length (AGENTS.md rule 11).
+// What is bounded is what a screen shows of it (the preview, the line numbers listed) and our own fixed shapes.
 export const CSV_SOURCE_LIMITS = {
-  /** Rows the Add source preview shows; the file's own limit (5,000) holds for the rest. */
+  /** Rows the Add source preview shows; the whole file is read, and `rowCount` says how many it has. */
   previewRowsMax: 20,
-  /** Characters of one preview cell; the rest is cut, never the file. */
+  /** Characters of one preview cell; the rest is cut from the preview, never from the file. */
   previewCellCharsMax: 200,
   /** Line numbers listed per address problem; the count says how many more. */
   addressLinesMax: 50,
-  /** Spreadsheet files the picker lists. */
-  tableFilesMax: 200,
-  /** Folders deep the picker walks under each place it looks. */
-  tableFolderDepthMax: 6,
-  columnsMax: 64,
-  columnNameCharsMax: 128,
-  filePathCharsMax: 512,
   /**
    * Files one planned change shows: the config, the loader, a new data file; a REST source also shows its snapshot,
    * `.env.example` and its masked `.env` line (rest/restSourceContract.ts).
    */
   plannedFilesMax: 6,
-  plannedTextCharsMax: 2_000_000,
   changedRangesMax: 64,
-  /** Cells one table gesture writes (one paste, one bulk set). Matches the codec's edit batch. */
-  gestureCellsMax: 10_000,
-  gestureRowsMax: 5_000,
-  cellCharsMax: 10_000,
   tokenCharsMax: 64,
   revisionCharsMax: 128,
   notesMax: 50,
@@ -251,7 +242,7 @@ export function parseCsvSourceSpec(input: unknown): CsvSourceSpec {
   if (origin !== 'existing' && origin !== 'new') {
     throw new Error('Unknown table origin.');
   }
-  const fields = boundedList(value['fields'], CSV_SOURCE_LIMITS.columnsMax).map((each) => {
+  const fields = listOf(value['fields']).map((each) => {
     const field = record(each);
     const type = field['type'];
     if (!isCsvFieldType(type)) {
@@ -278,7 +269,7 @@ export function parseCsvSourceSpec(input: unknown): CsvSourceSpec {
     idColumn,
     fields,
   };
-  assert(spec.fields.length <= CSV_SOURCE_LIMITS.columnsMax, 'A spec has bounded columns');
+  assert(spec.fields.length === fields.length, 'A spec keeps every column');
   return spec;
 }
 
@@ -288,7 +279,7 @@ export function parseCsvGesture(input: unknown): CsvGesture {
     case 'cells':
       return {
         kind: 'cells',
-        cells: boundedList(value['cells'], CSV_SOURCE_LIMITS.gestureCellsMax).map((each) => {
+        cells: listOf(value['cells']).map((each) => {
           const cell = record(each);
           return { row: parseRowId(cell['row']), field: parseFieldKey(cell['field']), value: parseCellInput(cell['value']) };
         }),
@@ -296,13 +287,13 @@ export function parseCsvGesture(input: unknown): CsvGesture {
     case 'add-row':
       return {
         kind: 'add-row',
-        values: boundedList(value['values'], CSV_SOURCE_LIMITS.columnsMax).map((each) => {
+        values: listOf(value['values']).map((each) => {
           const cell = record(each);
           return { field: parseFieldKey(cell['field']), value: parseCellInput(cell['value']) };
         }),
       };
     case 'remove-rows': {
-      const rows = boundedList(value['rows'], CSV_SOURCE_LIMITS.gestureRowsMax).map(parseRowId);
+      const rows = listOf(value['rows']).map(parseRowId);
       if (rows.length === 0) {
         throw new Error('Name the rows to remove.');
       }
@@ -355,7 +346,7 @@ export function parseRevision(input: unknown): string {
 
 export function parseSourceStart(input: unknown): SourceStart {
   const value = record(input);
-  const files = boundedList(value['files'], CSV_SOURCE_LIMITS.tableFilesMax).map((each) => {
+  const files = listOf(value['files']).map((each) => {
     const file = record(each);
     const collection = file['collection'];
     return { path: parseTablePath(file['path']), collection: collection === undefined ? undefined : parseCollectionText(collection) };
@@ -382,11 +373,11 @@ export function parseTablePreview(input: unknown): TablePreview {
   if (value['kind'] !== 'table') {
     throw new Error('Expected a table preview.');
   }
-  const columns = boundedList(value['columns'], CSV_SOURCE_LIMITS.columnsMax).map(parsePreviewColumn);
+  const columns = listOf(value['columns']).map(parsePreviewColumn);
   const rows = boundedList(value['rows'], CSV_SOURCE_LIMITS.previewRowsMax).map((row) =>
-    boundedList(row, CSV_SOURCE_LIMITS.columnsMax).map((cell) => boundedText(cell, CSV_SOURCE_LIMITS.previewCellCharsMax)),
+    boundedList(row, columns.length).map((cell) => boundedText(cell, CSV_SOURCE_LIMITS.previewCellCharsMax)),
   );
-  const formulaCells = boundedList(value['formulaCells'], CSV_SOURCE_LIMITS.previewRowsMax * CSV_SOURCE_LIMITS.columnsMax).map((each) => {
+  const formulaCells = boundedList(value['formulaCells'], CSV_SOURCE_LIMITS.previewRowsMax * columns.length).map((each) => {
     const cell = record(each);
     return { row: count(cell['row']), column: count(cell['column']) };
   });
@@ -436,7 +427,7 @@ export function parseSourcePlan(input: unknown): SourcePlan {
       }
       return { from, to };
     });
-    return { path: parseTablePathLoose(file['path']), action, text: boundedText(file['text'], CSV_SOURCE_LIMITS.plannedTextCharsMax), changed };
+    return { path: parseTablePathLoose(file['path']), action, text: text(file['text']), changed };
   });
   return { kind: 'plan', revision: parseRevision(value['revision']), files };
 }
@@ -465,7 +456,7 @@ export function parseTablePath(input: unknown): string {
 
 function parseTablePathLoose(input: unknown): string {
   const path = pathText(input);
-  if (path.length === 0 || path.length > CSV_SOURCE_LIMITS.filePathCharsMax) {
+  if (path.length === 0 || path.length > LIMITS.ipcPathCharsMax) {
     throw new Error('Invalid file path.');
   }
   if (path.startsWith('/') || path.includes('\\') || path.split('/').some((part) => part === '..' || part === '' || part === '.')) {
@@ -484,15 +475,15 @@ export function parseCollectionText(input: unknown): string {
 
 export function parseColumnName(input: unknown): string {
   const name = text(input).trim();
-  if (name.length === 0 || name.length > CSV_SOURCE_LIMITS.columnNameCharsMax) {
-    throw new Error('A column name has 1 to 128 characters.');
+  if (name.length === 0) {
+    throw new Error('A column has a name.');
   }
   return name;
 }
 
 function parseFieldKey(input: unknown): string {
   const key = text(input);
-  if (!/^[\p{L}\p{N}_$]{1,256}$/u.test(key)) {
+  if (!/^[\p{L}\p{N}_$]+$/u.test(key)) {
     throw new Error('Invalid field.');
   }
   return key;
@@ -500,7 +491,7 @@ function parseFieldKey(input: unknown): string {
 
 function parseRowId(input: unknown): string {
   const id = text(input);
-  if (!/^[\w][\w.-]{0,127}$/.test(id)) {
+  if (!/^[\w][\w.-]*$/.test(id)) {
     throw new Error('Invalid row.');
   }
   return id;
@@ -511,7 +502,7 @@ function parseCellInput(input: unknown): CellInput {
     return undefined;
   }
   if (typeof input === 'string') {
-    return boundedText(input, CSV_SOURCE_LIMITS.cellCharsMax);
+    return input;
   }
   if (typeof input === 'number') {
     if (!Number.isFinite(input)) {
@@ -597,6 +588,11 @@ function parsePreviewColumn(input: unknown): PreviewColumn {
       duplicateCount: count(address['duplicateCount']),
     },
   };
+}
+
+/** A list from the person's own table, of any length. */
+export function listOf(input: unknown): readonly unknown[] {
+  return boundedList(input, PLATFORM_LIMITS.arrayLengthMax);
 }
 
 export function boundedList(input: unknown, max: number): readonly unknown[] {

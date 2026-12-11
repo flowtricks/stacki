@@ -126,7 +126,6 @@ export interface CanvasSelectInfo {
 // that never answers must not leave it on the canvas. Past the bound it is taken away.
 const PENDING_SELECTION_MS_MAX = 4000;
 // A node renders once per loop item, and the page is capped at 20 000 stamps (docs/canvas-click.md).
-const BOXES_PER_NODE_MAX = 20_000;
 
 /**
  * The node a canvas click named, shown as the selection from the moment the frame says so
@@ -711,7 +710,6 @@ function drawSentBoxes(path: string | undefined, boxes: readonly Box[] | undefin
   if (path === undefined || boxes === undefined) {
     return;
   }
-  assert(boxes.length <= BOXES_PER_NODE_MAX, 'drawSentBoxes: a node reports a bounded number of boxes');
   setters.setRects((previous) => ({ ...previous, [path]: boxes }));
 }
 

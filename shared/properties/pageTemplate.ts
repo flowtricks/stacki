@@ -19,15 +19,10 @@ import { parseMessageRef, type MessageRef } from '../core/i18n/messageReference'
 export const PAGE_TEMPLATE_LIMITS = {
   routeCharsMax: 256,
   routeSegmentsMax: 12,
-  dataPathCharsMax: 128,
-  dataPathSegmentsMax: 8,
   urlCharsMax: 2048,
   headersMax: 8,
-  fieldsMax: 64,
-  listsMax: 32,
   /** Items a designer can step through in a sample. */
   itemsPreviewMax: 10,
-  typesMax: 256,
   exampleCharsMax: 80,
   changesMax: 6,
   changeCharsMax: 256 * 1024,
@@ -105,8 +100,6 @@ export const ADDRESS_LIMITS = {
   // Past this a value is prose, not an address: a Description slugified would
   // make a URL nobody could read, and it would change with every edit.
   valueCharsMax: 80,
-  /** Values checked per field: every entry of any ordinary list. */
-  valuesReadMax: 2000,
   reasonCharsMax: 120,
 } as const satisfies Record<string, number>;
 
@@ -143,7 +136,7 @@ export function slugifyAddress(value: string): string {
  */
 export function addressFitOf(values: readonly unknown[]): AddressFit {
   const texts: string[] = [];
-  for (const value of values.slice(0, ADDRESS_LIMITS.valuesReadMax)) {
+  for (const value of values) {
     const text = typeof value === 'string' || typeof value === 'number' ? String(value).trim() : '';
     if (text.length === 0) {
       return unusable('pages.template.address.noValue');
@@ -156,7 +149,7 @@ export function addressFitOf(values: readonly unknown[]): AddressFit {
   if (texts.length === 0) {
     return unusable('pages.template.address.noValue');
   }
-  assert(texts.length <= ADDRESS_LIMITS.valuesReadMax, 'addressFitOf: the values read stay within the limit');
+  assert(texts.length === values.length, 'addressFitOf: every value was read');
   const urlSafe = texts.every((text) => /^[A-Za-z0-9][A-Za-z0-9._~-]*$/.test(text));
   if (urlSafe && repeatedValue(texts.map((text) => text.toLowerCase())) === undefined) {
     return { kind: 'exact' };
@@ -255,14 +248,8 @@ export function dataPathSegments(path: string): Result<readonly string[], string
   if (path.length === 0) {
     return ok([]);
   }
-  if (path.length > PAGE_TEMPLATE_LIMITS.dataPathCharsMax) {
-    return err('That field path is too long.');
-  }
   const segments = path.split('.');
   assert(segments.length > 0, 'dataPathSegments: a non-empty path has a step');
-  if (segments.length > PAGE_TEMPLATE_LIMITS.dataPathSegmentsMax) {
-    return err('That field path is too deep.');
-  }
   const wrong = segments.find((segment) => !/^[A-Za-z_$][\w$-]*$/.test(segment));
   return wrong === undefined ? ok(segments) : err(`“${wrong}” is not a field name Stacki can read.`);
 }
@@ -377,14 +364,13 @@ function bounded<T>(itemsMax: number, label: string, parse: (input: unknown) => 
 const parseField = object({ path: parseSlugPath, kind: parseKind });
 
 function parseFields(input: unknown): readonly TemplateField[] {
-  const fields = bounded(PAGE_TEMPLATE_LIMITS.fieldsMax, 'fields', parseField)(input);
+  const fields = list(parseField)(input);
   if (fields.length === 0) {
     throw new Error('Page template: expected at least one field');
   }
   if (new Set(fields.map((field) => field.path)).size !== fields.length) {
     throw new Error('Page template: a field is listed twice');
   }
-  assert(fields.length <= PAGE_TEMPLATE_LIMITS.fieldsMax, 'parseFields: the fields stay within the limit');
   return fields;
 }
 
@@ -576,7 +562,7 @@ const parseSampleField = object({
 const parseSampleList = object({
   path: parseDataPath,
   count,
-  fields: bounded(PAGE_TEMPLATE_LIMITS.fieldsMax, 'sample fields', parseSampleField),
+  fields: list(parseSampleField),
 });
 
 function parseAccess(input: unknown): DatasetAccess {
@@ -592,10 +578,10 @@ function parseAccess(input: unknown): DatasetAccess {
 export function parseDataSample(input: unknown): DataSample {
   const value = record(input);
   if (value['kind'] === 'types') {
-    return { kind: 'types', types: bounded(PAGE_TEMPLATE_LIMITS.typesMax, 'types', parseDocumentType)(value['types']), access: parseAccess(value['access']) };
+    return { kind: 'types', types: list(parseDocumentType)(value['types']), access: parseAccess(value['access']) };
   }
   if (value['kind'] === 'lists') {
-    return { kind: 'lists', lists: bounded(PAGE_TEMPLATE_LIMITS.listsMax, 'lists', parseSampleList)(value['lists']) };
+    return { kind: 'lists', lists: list(parseSampleList)(value['lists']) };
   }
   throw new Error('Page template: unknown sample');
 }

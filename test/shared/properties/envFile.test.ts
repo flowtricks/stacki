@@ -7,7 +7,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  ENV_LIMITS,
   changeEnvFile,
   envEntries,
   envInvalidLines,
@@ -165,29 +164,20 @@ test('invalid edits are values, and say why', () => {
   assert.equal(editFailure(text, { kind: 'update', index: 9, name: 'A', value: undefined }), 'not-found');
   assert.equal(editFailure(text, { kind: 'update', index: -1, name: 'A', value: undefined }), 'not-found');
   assert.equal(editFailure(text, { kind: 'remove', index: 3 }), 'not-found');
-  for (const name of ['', '1A', 'A-B', 'A B', 'A=', 'é', 'x'.repeat(ENV_LIMITS.nameCharsMax + 1)]) {
+  for (const name of ['', '1A', 'A-B', 'A B', 'A=', 'é']) {
     assert.equal(editFailure(text, { kind: 'add', name, value: 'v' }), 'invalid-name', JSON.stringify(name));
   }
-  assert.equal(isEnvName('x'.repeat(ENV_LIMITS.nameCharsMax)), true);
-  for (const value of ['a\nb', 'a\rb', 'a\0b', 'é'.repeat(Math.floor(ENV_LIMITS.valueBytesMax / 2) + 1)]) {
+  assert.equal(isEnvName('x'.repeat(5_000)), true);
+  for (const value of ['a\nb', 'a\rb', 'a\0b']) {
     assert.equal(editFailure(text, { kind: 'add', name: 'Z', value }), 'invalid-value');
   }
-  assert.equal(envValueProblem('é'.repeat(Math.floor(ENV_LIMITS.valueBytesMax / 2))), undefined);
-  assert.equal(envValueProblem('é'.repeat(Math.floor(ENV_LIMITS.valueBytesMax / 2) + 1)), 'too-long');
+  assert.equal(envValueProblem('é'.repeat(100_000)), undefined);
 });
 
-test('bounds: files past a limit are refused whole, not truncated', () => {
-  const lines = Array.from({ length: ENV_LIMITS.entriesMax }, (_unused, at) => `K${at}=1`);
-  const full = lines.join('\n');
-  assert.ok(parseEnvFile(full).ok);
-  assert.equal(editFailure(full, { kind: 'add', name: 'EXTRA', value: '1' }), 'limit');
-  const over = parseEnvFile(`${full}\nEXTRA=1`);
-  assert.ok(!over.ok);
-  assert.equal(over.error, 'too-many-entries');
-  const tooManyLines = parseEnvFile('#\n'.repeat(ENV_LIMITS.linesMax + 1));
-  assert.ok(!tooManyLines.ok);
-  assert.equal(tooManyLines.error, 'too-many-lines');
-  const large = parseEnvFile(`#${'x'.repeat(ENV_LIMITS.fileBytesMax)}`);
-  assert.ok(!large.ok);
-  assert.equal(large.error, 'too-large');
+test('a large .env file is read whole and edited without losing a line', () => {
+  const full = Array.from({ length: 20_000 }, (_unused, at) => `K${at}=${'v'.repeat(40)}`).join('\n');
+  const parsed = parseEnvFile(full);
+  assert.ok(parsed.ok);
+  assert.equal(envEntries(parsed.value).length, 20_000);
+  assert.equal(edited(full, { kind: 'add', name: 'EXTRA', value: '1' }), `${full}\nEXTRA=1`);
 });

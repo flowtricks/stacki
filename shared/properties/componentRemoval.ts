@@ -8,12 +8,13 @@
 // file under it would leave the site broken, which is the error this feature exists to prevent.
 import { assert } from '../core/assert';
 import { count, list, object, pathText, text } from '../core/boundary';
+import { PLATFORM_LIMITS } from '../core/limits';
 
 export const COMPONENT_REMOVAL_LIMITS = {
-  /** Files a preview lists per section; a project with more is summarised by the counts. */
-  previewFilesMax: 512,
-  /** Places to review a preview lists; past this the deletion is refused anyway. */
-  reviewsMax: 256,
+  /** Files a preview lists per section: every file of the project the deletion edits (AGENTS.md rule 11). */
+  previewFilesMax: PLATFORM_LIMITS.arrayLengthMax,
+  /** Places to review a preview lists: all of them, so each can be found. */
+  reviewsMax: PLATFORM_LIMITS.arrayLengthMax,
 } as const satisfies Record<string, number>;
 
 /** One file the deletion edits, and how many instances or imports it takes out of it. Paths are project-relative with `/`. */

@@ -628,7 +628,6 @@ export const messages = {
   },
   'props.remove.keptUndefined': 'Elle n’avait pas de valeur par défaut : la constante vaut undefined, comme quand rien ne la transmettait.',
   'props.remove.keptZero': 'Elle n’avait pas de valeur par défaut : la constante prend sa première valeur.',
-  'props.remove.moreFiles': { one: 'et {count} autre fichier', other: 'et {count} autres fichiers' },
   'props.remove.noUsages': 'Aucune instance ne la transmet.',
   'props.remove.reads': 'Son propre code la lit encore. Retirez d’abord ces lectures :',
   'props.remove.reviewLine': '{path}, ligne {line}',

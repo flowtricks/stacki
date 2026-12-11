@@ -15,9 +15,6 @@ import { assert } from '../../../../shared/core/assert';
 /** At most this many components are remembered; the oldest is dropped past it. */
 export const PROVENANCE_SCOPES_MAX = 64;
 
-/** At most this many green selectors are held per component. A component has a handful of classes. */
-export const PROVENANCE_CHIPS_MAX = 256;
-
 const green = new Map<string, Set<string>>();
 
 /** The selector keys last settled green for a component, or undefined when it was never settled. */
@@ -38,9 +35,7 @@ export function rememberChipProvenance(scope: string, answer: { readonly greenKe
     held.delete(key);
   }
   for (const key of answer.greenKeys) {
-    if (held.size < PROVENANCE_CHIPS_MAX) {
-      held.add(key);
-    }
+    held.add(key);
   }
   // Re-inserted so the Map's first key is always the least recently settled scope.
   green.delete(scope);
@@ -51,8 +46,6 @@ export function rememberChipProvenance(scope: string, answer: { readonly greenKe
       green.delete(oldest);
     }
   }
-  assert(green.size <= PROVENANCE_SCOPES_MAX, 'rememberChipProvenance: bounded by PROVENANCE_SCOPES_MAX');
-  assert(held.size <= PROVENANCE_CHIPS_MAX, 'rememberChipProvenance: bounded by PROVENANCE_CHIPS_MAX');
 }
 
 /** Forgets everything; tests. */

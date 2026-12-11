@@ -9,7 +9,6 @@ import type { MessageKey } from '../../lib/i18n/localeContext';
 import Popup from '../../ui/Popup';
 import HtmlField from '../../ui/HtmlField';
 import InlineHtmlField from '../../ui/InlineHtmlField';
-import { inlineProjection } from '../../ui/inlineHtmlModel';
 import CodeEditor from '../../ui/CodeEditor';
 import type { InlineNode } from './richContentModel';
 import { richTextNodes, richTextView, sameRichContent, withoutLayoutSpace, type RichTextCodeReason } from './richTextContent';
@@ -60,11 +59,8 @@ export function RichTextContentField(props: {
   const [chosen, setChosen] = useState<'rich' | 'code'>('rich');
   const [open, setOpen] = useState(false);
   const view = decision.view === 'code' ? 'code' : chosen;
-  // Inline content opens in place: what the field holds, when it can hold it and the content has a writer.
-  const inline =
-    props.htmlHost === 'inline' && decision.view === 'rich' && props.onSetHTML !== undefined && inlineProjection(decision.html, document).kind === 'inline'
-      ? decision.html
-      : undefined;
+  // Inline content opens in place: what the field holds, when the content has a writer.
+  const inline = props.htmlHost === 'inline' && decision.view === 'rich' && props.onSetHTML !== undefined ? decision.html : undefined;
   const tip =
     decision.view === 'code'
       ? translate(CODE_REASON_TIPS[decision.reason])

@@ -36,26 +36,26 @@
 // stays code: the field shows it under Computed (isConditionalShaped).
 
 import { assert } from '../../shared/core/assert';
-import { LIMITS } from '../../shared/core/limits';
+import { LIMITS, PLATFORM_LIMITS } from '../../shared/core/limits';
 import { toArray, toRecord } from '../../shared/core/record';
 import { err, ok, type Result } from '../../shared/core/result';
 import type { Attr } from '../../shared/page/pageNode';
 
-/** The bounds of a conditional value, checked where a model is made and where code is read. */
+/**
+ * The bounds of a conditional value. A person's code of any size reads (AGENTS.md rule 11), so every count and length
+ * is the platform's own ceiling; only the nesting, which the reader recurses over, is held to what the call stack takes.
+ */
 export const CONDITIONAL_LIMITS = {
-  groupsMax: 16,
-  conditionsPerGroupMax: 16,
-  valuesPerConditionMax: 32,
-  referenceCharsMax: 200,
-  // Every token of the longest expression the bounds above allow fits well inside this.
-  tokensMax: 4_096,
-  // Parentheses around one test or clause: more than this is code no person wrote for the UI.
-  parenthesesDepthMax: 8,
-  templatePartsMax: 64,
-  // `a ?? b ?? c`: more than this is code no person wrote for one field.
-  fallbackOperandsMax: 8,
-  // A ternary in a branch of a ternary, flattened into groups: deeper is code.
-  nestingDepthMax: 8,
+  groupsMax: PLATFORM_LIMITS.arrayLengthMax,
+  conditionsPerGroupMax: PLATFORM_LIMITS.arrayLengthMax,
+  valuesPerConditionMax: PLATFORM_LIMITS.arrayLengthMax,
+  referenceCharsMax: PLATFORM_LIMITS.stringUnitsMax,
+  tokensMax: PLATFORM_LIMITS.arrayLengthMax,
+  parenthesesDepthMax: PLATFORM_LIMITS.arrayLengthMax,
+  templatePartsMax: PLATFORM_LIMITS.arrayLengthMax,
+  fallbackOperandsMax: PLATFORM_LIMITS.arrayLengthMax,
+  // The reader recurses once per ternary nested in a branch; 512 levels stay inside a thread's call stack.
+  nestingDepthMax: 512,
 } as const satisfies Record<string, number>;
 
 export const GROUP_MATCHES = ['all', 'any'] as const;
@@ -870,13 +870,14 @@ function tokenize(code: string): readonly Token[] | undefined {
 }
 
 function readToken(code: string, start: number): { readonly token: TokenBody; readonly end: number } | undefined {
-  const rest = code.slice(start, start + 512);
-  const name = /^[A-Za-z_$][\w$]*/.exec(rest);
-  if (name !== null) {
+  // Names and numbers match in place, at any length; punctuators need only the next few characters.
+  const rest = code.slice(start, start + PUNCTUATOR_LOOKAHEAD_CHARS);
+  const name = matchAt(/[A-Za-z_$][\w$]*/y, code, start);
+  if (name !== undefined) {
     return { token: { kind: 'name', text: name[0] }, end: start + name[0].length };
   }
-  const number = /^-?(?:\d+(?:\.\d+)?|\.\d+)(?![\w$.])/.exec(rest);
-  if (number !== null) {
+  const number = matchAt(/-?(?:\d+(?:\.\d+)?|\.\d+)(?![\w$.])/y, code, start);
+  if (number !== undefined) {
     const value = Number(number[0]);
     return Number.isFinite(value) ? { token: { kind: 'number', value }, end: start + number[0].length } : undefined;
   }
@@ -896,6 +897,15 @@ function readToken(code: string, start: number): { readonly token: TokenBody; re
     return { token: { kind: 'punctuator', text: punctuator }, end: start + punctuator.length };
   }
   return undefined;
+}
+
+const PUNCTUATOR_LOOKAHEAD_CHARS = 8;
+
+function matchAt(pattern: RegExp, code: string, start: number): RegExpExecArray | undefined {
+  assert(pattern.sticky, 'matchAt: the pattern matches only where it starts');
+  const sticky = pattern;
+  sticky.lastIndex = start;
+  return sticky.exec(code) ?? undefined;
 }
 
 function opaque(code: string, start: number, end: number | undefined): { readonly token: TokenBody; readonly end: number } | undefined {
@@ -1308,11 +1318,13 @@ function readChain(context: ReadContext, from: number, to: number, depth: number
       groups.push({ ...test, value: branch.otherwise });
     } else {
       context.flattened = true;
-      const flat = flattened(test, branch);
+      const flat = flattened(test, branch, source.tokens.length);
       if (flat === undefined) {
         return undefined;
       }
-      groups.push(...flat);
+      for (const group of flat) {
+        groups.push(group);
+      }
     }
     if (groups.length > CONDITIONAL_LIMITS.groupsMax) {
       return undefined;
@@ -1340,13 +1352,14 @@ function matchingColon(source: CodeSource, question: number, end: number): numbe
 // `test ? (inner) : …` as groups: each inner group under the test, then the
 // test giving the inner Else. Exactly what the nested ternary means, as the
 // first group that holds gives the value.
-function flattened(test: Pick<ConditionGroup, 'match' | 'conditions'>, inner: ConditionalValue): readonly ConditionGroup[] | undefined {
+// Nested `||` tests multiply: more groups than the code has tokens stays code, so the rows never outgrow the source.
+function flattened(test: Pick<ConditionGroup, 'match' | 'conditions'>, inner: ConditionalValue, tokenCount: number): readonly ConditionGroup[] | undefined {
   const outer = termsOf(test);
   const groups: ConditionGroup[] = [];
   for (const group of inner.groups) {
     for (const term of termsOf(group)) {
       for (const prefix of outer) {
-        if (groups.length === CONDITIONAL_LIMITS.groupsMax || prefix.length + term.length > CONDITIONAL_LIMITS.conditionsPerGroupMax) {
+        if (groups.length >= tokenCount) {
           return undefined;
         }
         groups.push({ match: 'all', conditions: [...prefix, ...term], value: group.value });
@@ -1439,6 +1452,7 @@ function readPropCondition(reader: TokenReader): PropCondition | undefined {
 function readIncludes(reader: TokenReader): { readonly subject: string; readonly values: readonly ConditionLiteral[] } | undefined {
   assert(reader.take('['), 'readIncludes: a list starts with a bracket');
   const values: ConditionLiteral[] = [];
+  const seen = new Set<string>();
   for (let round = 0; round <= CONDITIONAL_LIMITS.valuesPerConditionMax; round += 1) {
     if (reader.take(']')) {
       break;
@@ -1447,9 +1461,11 @@ function readIncludes(reader: TokenReader): { readonly subject: string; readonly
       return undefined;
     }
     const literal = readLiteral(reader);
-    if (literal === undefined || values.some((value) => sameLiteral(value, literal))) {
+    const key = literal === undefined ? undefined : `${literal.kind}:${String(literal.value)}`;
+    if (literal === undefined || key === undefined || seen.has(key)) {
       return undefined;
     }
+    seen.add(key);
     values.push(literal);
     if (!reader.take(',') && !reader.isPunctuator(']')) {
       return undefined;
@@ -1777,8 +1793,8 @@ function literalOfCode(code: string): Evaluated {
 // ---------------------------------------------------------------------------
 
 export const CLASS_LIST_LIMITS = {
-  entriesMax: 32,
-  conditionsPerEntryMax: 16,
+  entriesMax: PLATFORM_LIMITS.arrayLengthMax,
+  conditionsPerEntryMax: PLATFORM_LIMITS.arrayLengthMax,
 } as const satisfies Record<string, number>;
 
 /** What a class-list entry gives: never "no value", which is what leaving the entry out says. */

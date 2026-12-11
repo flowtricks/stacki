@@ -322,12 +322,11 @@ test('the store round-trips chats, skips unreadable lines and holds its bounds',
   fs.writeFileSync(path.join(store.projectDirectory(root), 'index.json'), '{broken');
   assert.deepEqual(store.list(root), { chats: [], sections: [] }, 'a broken index reads as empty');
   store.writeIndex(root, { version: 2, trusted: true, sections: [], chats: [] });
-  for (let index = 0; index < AI_LIMITS.chatsMax; index++) {
+  for (let index = 0; index < 600; index++) {
     assert.ok(store.create(root, 'codex', `Chat ${index}`, 1) !== undefined);
   }
-  assert.equal(store.create(root, 'codex', 'One too many', 1), undefined);
   store.delete(root, created(store.list(root).chats[0]).id);
-  assert.equal(store.list(root).chats.length, AI_LIMITS.chatsMax - 1);
+  assert.equal(store.list(root).chats.length, 599, 'a project keeps as many chats as it has');
 });
 
 test('the ledger keeps, undoes, creates and deletes, and hands drift to the merge editor', async () => {

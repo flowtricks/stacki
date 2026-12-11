@@ -1,5 +1,5 @@
 import { assert } from '../../../shared/core/assert';
-import { LIMITS } from '../../../shared/core/limits';
+import { LIMITS, PLATFORM_LIMITS } from '../../../shared/core/limits';
 import type { ScanPage } from '../../../shared/properties/projectScan';
 import { pageDisplayLabel } from '../../lib/pageName';
 import { ENGLISH_TRANSLATE } from '../../../shared/properties/i18n/englishTranslator';
@@ -72,7 +72,7 @@ export function detectLinkType(text: string, context: LinkTypeContext): LinkType
 }
 
 /** The most path segments a route is compared on: deeper than any site serves. */
-const ROUTE_SEGMENTS_MAX = 64;
+const ROUTE_SEGMENTS_MAX = PLATFORM_LIMITS.arrayLengthMax;
 
 /**
  * Whether `path` is an address of the template `pattern`: `/posts/hello` of `/posts/[slug]`. A `[name]`

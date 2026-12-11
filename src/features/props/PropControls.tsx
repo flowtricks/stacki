@@ -26,7 +26,6 @@ import CodeTextField from './CodeTextField';
 import { attributeLanguage } from '../../ui/attributeLanguage';
 import HtmlField from '../../ui/HtmlField';
 import InlineHtmlField from '../../ui/InlineHtmlField';
-import { inlineProjection } from '../../ui/inlineHtmlModel';
 import DateField from '../../ui/DateField';
 import { DateValueField, EntryField, ExpectedTypeField } from './TypedValueControls';
 import { ShapeValueField } from './ShapeValueField';
@@ -722,8 +721,7 @@ export function TextControl({ state }: { readonly state: PropControlState }) {
   const content = text ?? '';
   const format = readPropDocumentation(field.doc).format;
   // HTML the component writes into an <h1> or another inline-only element: one run of marked words, never blocks.
-  // A value too long to open inline keeps the full editor, whose code view holds it.
-  if (state.htmlHost === 'inline' && inlineProjection(content, document).kind === 'inline') {
+  if (state.htmlHost === 'inline') {
     return (
       <div className="props-field">
         {label}

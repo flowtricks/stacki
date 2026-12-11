@@ -201,8 +201,6 @@ interface FocusRequest {
 let focusRequest: FocusRequest | undefined;
 let focusSerial = 0;
 const focusListeners = new Set<() => void>();
-/** The panel is the one listener; a few more for tests and hosts. */
-const FOCUS_LISTENERS_MAX = 8;
 
 /** Asks Settings to open at `target` the next time it shows (or now, when it is open). The panel otherwise opens on its root. */
 export function requestSettingsSection(target: SettingsFocusTarget): void {
@@ -226,7 +224,6 @@ export function settingsRequestSerial(): number {
 }
 
 export function subscribeSettingsRequests(listener: () => void): () => void {
-  assert(focusListeners.size < FOCUS_LISTENERS_MAX, 'Settings request listeners are bounded');
   focusListeners.add(listener);
   return () => {
     focusListeners.delete(listener);
@@ -239,8 +236,6 @@ export function subscribeSettingsRequests(listener: () => void): () => void {
 
 let shownView: SettingsViewId | undefined;
 const shownViewListeners = new Set<() => void>();
-/** The rail is the one listener; a few more for tests and hosts. */
-const SHOWN_VIEW_LISTENERS_MAX = 8;
 
 /**
  * The panel publishes the view it shows (undefined: the root, or closed), so a shortcut can tell "open" from
@@ -261,7 +256,6 @@ export function shownSettingsView(): SettingsViewId | undefined {
 }
 
 export function subscribeShownSettingsView(listener: () => void): () => void {
-  assert(shownViewListeners.size < SHOWN_VIEW_LISTENERS_MAX, 'Shown Settings view listeners are bounded');
   shownViewListeners.add(listener);
   return () => {
     shownViewListeners.delete(listener);

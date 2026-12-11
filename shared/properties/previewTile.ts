@@ -229,7 +229,7 @@ export function readPageReason(text: string): TileUnavailable {
       .map((name) => name.trim())
       .filter((name) => name.length > 0);
     if (names.length > 0) {
-      return { kind: 'needs-props', names: names.slice(0, 16) };
+      return { kind: 'needs-props', names };
     }
   }
   if (/^Threw: /.test(text)) {

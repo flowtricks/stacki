@@ -6,7 +6,7 @@
 
 import { assert } from '../../shared/core/assert';
 import { LIMITS } from '../../shared/core/limits';
-import { isDateValue, isDocumentId, isFieldPath, ITEM_FIELD, LOOP_QUERY_LIMITS } from './loopQuery';
+import { isDateValue, isDocumentId, isFieldPath, ITEM_FIELD } from './loopQuery';
 import type { LoopCondition, LoopFieldKind, LoopLiteral, LoopSource } from './loopQuery';
 import { namePath, textOf, type Js } from './loopSyntax';
 
@@ -201,7 +201,7 @@ function literalOf(node: Js, field: FieldValue, context: ConditionContext): Loop
   if (node.kind === 'number') {
     return field.referenceId ? undefined : { kind: 'number', number: node.value };
   }
-  if (node.kind !== 'string' || node.value.length > LOOP_QUERY_LIMITS.valueCharsMax) {
+  if (node.kind !== 'string') {
     return undefined;
   }
   if (field.referenceId) {
@@ -239,7 +239,7 @@ function callCondition(node: Extract<Js, { readonly kind: 'call' }>, context: Co
     }
     return argument.kind === 'number' ? { kind: 'test', field, operator: 'has', value: { kind: 'number', number: argument.value } } : undefined;
   }
-  if (argument.kind !== 'string' || argument.value === '' || argument.value.length > LOOP_QUERY_LIMITS.valueCharsMax) {
+  if (argument.kind !== 'string' || argument.value === '') {
     return undefined;
   }
   return { kind: 'test', field, operator: 'contains', value: argument.value };

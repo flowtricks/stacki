@@ -590,9 +590,9 @@ test('a typed field name becomes a key the way a collection name does, and the b
   assert.deepEqual(key('   '), { kind: 'blank' });
   assert.equal(key('9 lives').kind, 'invalid');
   assert.match(key('!!!').message, /starts with a letter/, 'no words is a bad name, not a missing one');
-  assert.match(key('a'.repeat(65)).message, /at most 64/);
-  assert.match(key(`${'long word '.repeat(7)}`).message, /at most 64/, 'the derived key is held to the limit too');
+  assert.equal(key('a'.repeat(300)).kind, 'key', 'a key of any length');
+  assert.equal(key(`${'long word '.repeat(40)}`).kind, 'key');
   assert.throws(() => parseSettingsFieldName('My Field'), /starts with a letter/);
   assert.throws(() => parseSettingsFieldName(' '), /Name the field/);
-  assert.throws(() => parseSettingsFieldName('a'.repeat(65)), /at most 64/);
+  assert.equal(parseSettingsFieldName('a'.repeat(300)).length, 300);
 });

@@ -38,7 +38,7 @@ const {
 const { createFormatters } = loadRenderer('shared/core/i18n/format.ts');
 const { parseStoredPreferences } = loadRenderer('src/lib/projectPreference.ts');
 const { COMMIT_TYPE_PROJECTS_MAX } = loadRenderer('src/features/git/commitTypePreference.ts');
-const { parseGitInfo, CHANGED_LINES_MAX } = loadRenderer('src/features/git/gitChipBridge.ts');
+const { parseGitInfo } = loadRenderer('src/features/git/gitChipBridge.ts');
 const { MAIN_LIMITS } = loadRenderer('electron/lib/mainLimits.ts');
 
 const MINUTE_MS = 60_000;
@@ -136,7 +136,7 @@ test('the lines trigger is due at the threshold and not one line before, at any 
   assert.deepEqual(commitReminderState(clock, COMMIT_REMINDER_LINES - 1, 1), { kind: 'quiet', dueAtMs: HOUR_MS }, 'one line short: quiet');
   assert.deepEqual(commitReminderState(clock, COMMIT_REMINDER_LINES, 1), { kind: 'lines', lines: COMMIT_REMINDER_LINES }, 'at the threshold: due');
   assert.deepEqual(commitReminderState(clock, 230, 1), { kind: 'lines', lines: 230 });
-  assert.deepEqual(commitReminderState(clock, CHANGED_LINES_MAX, 1), { kind: 'lines', lines: CHANGED_LINES_MAX }, 'the most main reports');
+  assert.deepEqual(commitReminderState(clock, MAIN_LIMITS.changedLinesMax, 1), { kind: 'lines', lines: MAIN_LIMITS.changedLinesMax }, 'the most main reports');
   // Whatever the work spans: one file or fifty, the count is the total, so the state has no notion of files.
   // Nothing to commit means no lines to count, whatever number a stale read still holds.
   assert.deepEqual(commitReminderState(CLEAN_CLOCK, 5_000, 1), { kind: 'quiet', dueAtMs: undefined });
@@ -175,14 +175,13 @@ test('the reminder refuses what cannot happen, loudly', () => {
   assert.throws(() => commitReminderDuration(-1, format), /Commit reminder: a duration is not negative/);
 });
 
-test('the line count in the git info is parsed at its bounds and agrees with main', () => {
-  assert.equal(CHANGED_LINES_MAX, MAIN_LIMITS.changedLinesMax, 'the renderer refuses nothing main may send, and nothing past it');
+test('the line count in the git info is parsed, whatever its size', () => {
   const info = (changedLines) => ({ isRepo: true, branch: 'main', branches: ['main'], remote: undefined, dirty: true, ahead: 0, parked: [], changedLines });
   assert.equal(parseGitInfo(info(0)).changedLines, 0);
   assert.equal(parseGitInfo(info(230)).changedLines, 230);
-  assert.equal(parseGitInfo(info(CHANGED_LINES_MAX)).changedLines, CHANGED_LINES_MAX);
+  assert.equal(parseGitInfo(info(50_000_000)).changedLines, 50_000_000);
   assert.equal(parseGitInfo(info(undefined)).changedLines, undefined, 'not counted is a state, not an error');
-  for (const bad of [-1, 1.5, CHANGED_LINES_MAX + 1, Number.MAX_SAFE_INTEGER + 1, Number.NaN, '200', {}, JSON.parse('null')]) {
+  for (const bad of [-1, 1.5, Number.MAX_SAFE_INTEGER + 1, Number.NaN, '200', {}, JSON.parse('null')]) {
     assert.throws(() => parseGitInfo(info(bad)), `refuses ${JSON.stringify(bad)}`);
   }
 });

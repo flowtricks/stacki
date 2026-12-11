@@ -58,6 +58,8 @@ export interface FileSchema {
   readonly requires: string;
   /** The top-level keys. */
   readonly fields: Readonly<Record<string, FieldSchema>>;
+  /** Top-level keys that cannot be listed because there is no last one (a breakpoint's id): each that fits `pattern` is a key. */
+  readonly otherKeys?: { readonly pattern: string; readonly field: (key: string) => FieldSchema };
   /** The document written when the file does not exist yet. */
   readonly empty: Readonly<Record<string, unknown>>;
   /**
@@ -77,6 +79,17 @@ export interface FileSchema {
   readonly parserKeyExceptions?: Readonly<Record<string, string>>;
   /** The installed app that declared this file; absent for the core files. Config edits of an app's file need `cli:apps`. */
   readonly appId?: string;
+}
+
+/** The schema with a field for every name in `keys` that `otherKeys` accepts, so a check or an edit finds it. */
+export function withOtherKeys(file: FileSchema, keys: readonly string[]): FileSchema {
+  const other = file.otherKeys;
+  if (other === undefined) {
+    return file;
+  }
+  const pattern = new RegExp(other.pattern, 'u');
+  const added = keys.filter((key) => !Object.hasOwn(file.fields, key) && pattern.test(key));
+  return added.length === 0 ? file : { ...file, fields: { ...file.fields, ...Object.fromEntries(added.map((key) => [key, other.field(key)])) } };
 }
 
 /** A file the CLI will never read or write, and why. */

@@ -11,6 +11,16 @@ interface StringBinding {
 }
 const typescript = parser.configure({ dialect: 'ts' });
 
+// Every expression of a page asks about the same frontmatter, which has no size limit: it is parsed once.
+let lastParse: { readonly code: string; readonly tree: ReturnType<typeof typescript.parse> } | undefined;
+
+export function frontmatterTree(code: string): ReturnType<typeof typescript.parse> {
+  if (lastParse?.code !== code) {
+    lastParse = { code, tree: typescript.parse(code) };
+  }
+  return lastParse.tree;
+}
+
 export function canvasTextBinding(source: string, node: CanvasSourceNode): StringBinding | undefined {
   if (node.start === undefined || node.end === undefined) {
     return undefined;
@@ -25,11 +35,11 @@ export function canvasTextBinding(source: string, node: CanvasSourceNode): Strin
   }
   const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---/.exec(source);
   const code = frontmatter?.[1];
-  if (!code || code.length > 100_000) {
+  if (!code) {
     return undefined;
   }
   const offset = source.indexOf(code);
-  const tree = typescript.parse(code);
+  const tree = frontmatterTree(code);
   let definitions = 0;
   let invalid = false;
   let result: StringBinding | undefined;

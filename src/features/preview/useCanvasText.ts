@@ -12,7 +12,6 @@ import type { CanvasEditFormat, CanvasTextEdit } from './canvasTextSource';
 import type { BoundTextBlockReason } from '../../editor/boundText';
 import { useEffect, useRef, type RefObject } from 'react';
 import {
-  CANVAS_BLOCKED_LIMIT,
   canvasTextUnfolded,
   parseCanvasTextEvent,
   type CanvasRichEditName,
@@ -26,7 +25,6 @@ import { createCanvasRichSaver, richOwnerOf, type CanvasRichEdit, type CanvasRic
 import { reportErrorToast } from '../../ui/errorNotices';
 import { canvasSourceCue, clearCanvasSourceCue } from '../../ui/canvasTextSourceCue';
 import {
-  CANVAS_FOCUS_PATHS_MAX,
   canvasTextFocus,
   parseCanvasTextOverlay,
   parseCanvasTextSelection,
@@ -120,7 +118,7 @@ export function useCanvasText(options: Options): void {
 // frequent, and rebuilding the catalog would reread every component.
 function startCanvasFocus(current: RefObject<Options>, focus: string, occurrence: number | undefined) {
   const paths = focus === '' ? [] : focus.split('\n');
-  const message = canvasTextFocus(paths.slice(0, CANVAS_FOCUS_PATHS_MAX), textFocusCopy(occurrence));
+  const message = canvasTextFocus(paths, textFocusCopy(occurrence));
   const send = () => current.current?.post(message);
   send();
   return current.current?.subscribeLoad(send);
@@ -496,13 +494,13 @@ async function publishCanvasTextSession(
       },
     })),
   ];
-  const boxes = document.richBoxes?.().slice(0, CANVAS_BLOCKED_LIMIT) ?? [];
+  const boxes = document.richBoxes?.() ?? [];
   const catalog: CanvasTextCatalog = {
     type: 'avb:text-catalog',
     session,
     file: document.file,
     checksum,
-    targets: plans.map((plan) => plan.target).slice(0, 2_000),
+    targets: plans.map((plan) => plan.target),
     ...(boxes.length === 0 ? {} : { boxes }),
   };
   publish({ plans, catalog });
@@ -518,9 +516,9 @@ async function publishCanvasTextSession(
     }));
     const claimed = new Set(refreshed.filter((plan) => plan.bound !== undefined).map((plan) => plan.target.path));
     const kept = plans.filter((plan) => !claimed.has(plan.target.path));
-    const combined = [...kept, ...refreshed].slice(0, 2_000);
+    const combined = [...kept, ...refreshed];
     const editable = combined.filter((plan) => plan.bound?.kind !== 'blocked');
-    const blocked = combined.filter((plan) => plan.bound?.kind === 'blocked').slice(0, CANVAS_BLOCKED_LIMIT);
+    const blocked = combined.filter((plan) => plan.bound?.kind === 'blocked');
     publish({
       plans: combined,
       catalog: {

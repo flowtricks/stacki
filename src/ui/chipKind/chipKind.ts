@@ -11,13 +11,13 @@
 //   3. expected: the kind the field the chip sits in expects;
 //   4. none: the neutral kind. A chip never wears a kind nobody established.
 //
-// Nothing here runs user code, and every input is bounded (CHIP_KIND_LIMITS).
+// Nothing here runs user code, and every walk is bounded by its input.
 
 import { assert } from '../../../shared/core/assert';
 import { kindOfExpression } from './chipExpression';
-import { CHIP_KINDS, CHIP_KIND_LIMITS, type ChipKind, type ChipValue } from './chipKindTypes';
+import { CHIP_KINDS, type ChipKind, type ChipValue } from './chipKindTypes';
 
-export { CHIP_KINDS, CHIP_KIND_LIMITS, type ChipKind, type ChipValue } from './chipKindTypes';
+export { CHIP_KINDS, type ChipKind, type ChipValue } from './chipKindTypes';
 
 /** `host`: the field around the chip says what it holds (chipHostFacts.ts); the rest are the resolver's own. */
 export type ChipSource = 'host' | 'scan' | 'sample' | 'expected' | 'none';
@@ -54,9 +54,6 @@ export function resolveChipKind(text: string, scope: ChipScope, expected: ChipKi
   const source = text.trim();
   if (source.length === 0) {
     return { value: UNKNOWN, source: 'none' };
-  }
-  if (source.length > CHIP_KIND_LIMITS.expressionCharsMax) {
-    return { value: { kind: 'expression' }, source: 'scan' };
   }
   const path = parseChipPath(source);
   if (path === undefined) {
@@ -193,29 +190,25 @@ export function parseChipPath(text: string): ChipPath | undefined {
   const steps: string[] = [];
   let rest = text.slice(root.length);
   let key = root;
-  for (let index = 0; rest.length > 0; index++) {
-    if (index < CHIP_KIND_LIMITS.pathStepsMax) {
-      const step = STEP.exec(rest);
-      if (step === null) {
-        return undefined;
-      }
-      const [whole, property, position, quoted] = step;
-      if (property !== undefined) {
-        steps.push(property);
-        key += `.${property}`;
-      } else if (position !== undefined) {
-        steps.push(position);
-        key += `[${position}]`;
-      } else {
-        assert(quoted !== undefined, 'parseChipPath: a bracket step is a number or a string');
-        steps.push(quoted.slice(1, -1));
-        key += `[${quoted.startsWith("'") ? JSON.stringify(quoted.slice(1, -1)) : quoted}]`;
-      }
-      rest = rest.slice(whole.length);
-    } else {
+  // Every pass takes at least one character off `rest`, so the passes are bounded by the text's length.
+  while (rest.length > 0) {
+    const step = STEP.exec(rest);
+    if (step === null) {
       return undefined;
     }
+    const [whole, property, position, quoted] = step;
+    if (property !== undefined) {
+      steps.push(property);
+      key += `.${property}`;
+    } else if (position !== undefined) {
+      steps.push(position);
+      key += `[${position}]`;
+    } else {
+      assert(quoted !== undefined, 'parseChipPath: a bracket step is a number or a string');
+      steps.push(quoted.slice(1, -1));
+      key += `[${quoted.startsWith("'") ? JSON.stringify(quoted.slice(1, -1)) : quoted}]`;
+    }
+    rest = rest.slice(whole.length);
   }
-  assert(steps.length <= CHIP_KIND_LIMITS.pathStepsMax, 'parseChipPath: step limit');
   return { root, steps, key };
 }

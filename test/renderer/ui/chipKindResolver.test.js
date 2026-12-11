@@ -22,7 +22,7 @@ const output = path.join(directory, 'chip-kind-resolver.cjs');
 buildSync({
   stdin: {
     contents: [
-      "export { resolveChipKind, parseChipPath, EMPTY_CHIP_SCOPE, CHIP_KINDS, CHIP_KIND_LIMITS } from './src/ui/chipKind/chipKind';",
+      "export { resolveChipKind, parseChipPath, EMPTY_CHIP_SCOPE, CHIP_KINDS } from './src/ui/chipKind/chipKind';",
       "export { kindOfExpression } from './src/ui/chipKind/chipExpression';",
       "export { chipScopeOf, kindOfImport, kindOfValue, scanRoots, indexTree, expectedKindOfField, chipValueOfNode } from './src/ui/chipKind/chipScope';",
       "export { chipKindWords, chipKindName } from './src/ui/chipKind/chipKindWords';",
@@ -175,10 +175,10 @@ test('expressions: malformed, empty and oversized text falls back, never throws'
   }
   assert.equal(chip.kindOfExpression('').kind, 'expression');
   assert.equal(chip.kindOfExpression('   ').kind, 'expression');
-  const long = `"${'a'.repeat(chip.CHIP_KIND_LIMITS.expressionCharsMax + 1)}"`;
-  assert.equal(chip.kindOfExpression(long).kind, 'expression', 'past the limit is not read');
-  assert.equal(kindOf(long), 'expression');
-  const deep = `${'('.repeat(40)}1${')'.repeat(40)}`;
+  const long = `"${'a'.repeat(20_000)}"`;
+  assert.equal(chip.kindOfExpression(long).kind, 'text', 'text of any length is read');
+  assert.equal(kindOf(long), 'text');
+  const deep = `${'('.repeat(200)}1${')'.repeat(200)}`;
   assert.equal(chip.kindOfExpression(deep).kind, 'expression', 'nesting past the depth limit is not followed');
   assert.equal(kindOf(''), 'unknown');
   assert.equal(sourceOf(''), 'none');
@@ -195,8 +195,8 @@ test('paths: member chains, optional chaining and bracket steps', () => {
   for (const text of ['a + b', 'fn()', '1abc', 'a.', 'a..b', 'a[b]', '"text"', '.title', 'a b']) {
     assert.equal(chip.parseChipPath(text), undefined, text);
   }
-  const longPath = ['a', ...Array.from({ length: chip.CHIP_KIND_LIMITS.pathStepsMax + 1 }, () => 'b')].join('.');
-  assert.equal(chip.parseChipPath(longPath), undefined, 'past the step limit is not a path');
+  const longPath = ['a', ...Array.from({ length: 2_000 }, () => 'b')].join('.');
+  assert.equal(chip.parseChipPath(longPath)?.steps.length, 2_000, 'a path of any length is a path');
 });
 
 test('priority: scan outranks sample, sample outranks the field, the field outranks nothing', () => {
@@ -353,15 +353,15 @@ test('a loop item shows the kind of the item, and an entry is known by its shape
   assert.equal(kindOf('raw', given), 'unknown', 'an import the app could not read stays neutral');
 });
 
-test('the tree index is bounded', () => {
-  const many = Array.from({ length: chip.CHIP_KIND_LIMITS.scopeNodesMax + 50 }, (_, index) => ({
+test('the tree index holds every node', () => {
+  const many = Array.from({ length: 20_000 }, (_, index) => ({
     path: `n${index}`,
     key: `n${index}`,
     kind: 'text',
     preview: '',
     children: undefined,
   }));
-  assert.equal(chip.indexTree(many).size, chip.CHIP_KIND_LIMITS.scopeNodesMax);
+  assert.equal(chip.indexTree(many).size, 20_000);
 });
 
 test('a field stands in only with a kind it can be certain of', () => {

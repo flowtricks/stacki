@@ -1,11 +1,11 @@
 // Goal: src/lib/packageManifest.ts says a package.json depends on a package only when it lists
 // it, as a dependency or a dev dependency, and says no for anything it cannot read.
 // Method: package.json texts with the package in each list, in neither, under another name, and
-// texts that are not a manifest: malformed, empty, a version that is not a string, oversized.
+// texts that are not a manifest: malformed, empty, a version that is not a string, large.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const load = require('../../helpers/rendererModule');
-const { hasDependency, PACKAGE_MANIFEST_CHARS_MAX } = load('src/lib/packageManifest.ts');
+const { hasDependency } = load('src/lib/packageManifest.ts');
 
 test('a package listed as a dependency or a dev dependency is found', () => {
   assert.equal(hasDependency('{"dependencies":{"@sanity/astro":"^3"}}', '@sanity/astro'), true);
@@ -21,6 +21,9 @@ test('a package not listed, or a manifest that cannot be read, depends on nothin
   assert.equal(hasDependency('not json', '@sanity/astro'), false);
   assert.equal(hasDependency('', '@sanity/astro'), false);
   assert.equal(hasDependency('[]', '@sanity/astro'), false);
-  const oversized = `{"dependencies":{"sanity":"^6"},"x":"${'a'.repeat(PACKAGE_MANIFEST_CHARS_MAX)}"}`;
-  assert.equal(hasDependency(oversized, 'sanity'), false);
+});
+
+test('a manifest of any size is read', () => {
+  const large = `{"dependencies":{"sanity":"^6"},"x":"${'a'.repeat(5_000_000)}"}`;
+  assert.equal(hasDependency(large, 'sanity'), true);
 });

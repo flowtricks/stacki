@@ -219,7 +219,7 @@ async function runJob(publish: DestinationPublish, job: Job, reached: Reached): 
   const hooks = destination.beforePublish.length + destination.afterPublish.length > 0;
   // A destination its host builds, with no hooks, runs nothing here: no checkout, no installed dependencies needed.
   const checkout = destinationBuildsLocally(destination.target) || hooks;
-  const captured = checkout ? await createPublishSnapshot(publish.root) : await createPublishSource(publish.root, 'github');
+  const captured = checkout ? await createPublishSnapshot(publish.root) : await createPublishSource(publish.root);
   if (!captured.ok) {
     return captured;
   }

@@ -311,7 +311,8 @@ window.addEventListener('message', (event) => {
   cursorPresence.receive(data);
   columnGuide.receive(data);
   if (data.type === 'studio:collaborators' && 'paths' in data && Array.isArray(data.paths)) {
-    collaborators = data.paths.filter((path: unknown): path is string => typeof path === 'string' && path.length <= 1000).slice(0, 30);
+    // A room holds thirty clients, so thirty collaborators are all there can be.
+    collaborators = data.paths.filter((path: unknown): path is string => typeof path === 'string').slice(0, 30);
   }
   if (data.type === 'studio:reveal') {
     revealSelection(data);
@@ -440,20 +441,18 @@ function revealSelection(data: object): void {
   if (!('id' in data) || typeof data.id !== 'string') {
     return;
   }
-  const occurrence =
-    'occurrence' in data && typeof data.occurrence === 'number' && Number.isSafeInteger(data.occurrence) ? Math.max(0, Math.min(9999, data.occurrence)) : 0;
+  const occurrence = 'occurrence' in data && typeof data.occurrence === 'number' && Number.isSafeInteger(data.occurrence) ? Math.max(0, data.occurrence) : 0;
   // The Desktop canvas reveals through the same code (frameReports.ts): only when
   // the box is out of sight, only vertically, in the element's own scroller, with
   // instant scrolls that a smooth-scroll library on the site does not undo.
-  revealPath(data.id.slice(0, 1000), occurrence);
+  revealPath(data.id, occurrence);
 }
 function focusScope(data: object) {
   setTracking({
     paths: [],
     scope,
-    focus: 'focus' in data && typeof data.focus === 'string' ? data.focus.slice(0, 1000) : '',
-    occurrence:
-      'occurrence' in data && typeof data.occurrence === 'number' && Number.isSafeInteger(data.occurrence) ? Math.max(0, Math.min(9999, data.occurrence)) : 0,
+    focus: 'focus' in data && typeof data.focus === 'string' ? data.focus : '',
+    occurrence: 'occurrence' in data && typeof data.occurrence === 'number' && Number.isSafeInteger(data.occurrence) ? Math.max(0, data.occurrence) : 0,
   });
   resetFocusCache();
 }
@@ -540,7 +539,7 @@ function occurrenceAt(id: string, x: number, y: number): number {
 function setLabels(values: readonly unknown[]) {
   labels = {};
   const holders: string[] = [];
-  for (const input of values.slice(0, 10_000)) {
+  for (const input of values) {
     const value: unknown = input;
     if (value && typeof value === 'object' && 'id' in value && typeof value.id === 'string' && 'label' in value && typeof value.label === 'string') {
       const node = {

@@ -38,7 +38,7 @@ export const messages = {
   'cmsConnections.input.invalid.header': 'Nieprawidłowa nazwa nagłówka.',
   'cmsConnections.input.invalid.locale': 'Nieprawidłowy język Payload.',
   'cmsConnections.input.invalid.projectId': 'Nieprawidłowe ID projektu Sanity.',
-  'cmsConnections.input.label': 'Nazwa połączenia ma 1–{max} znaków.',
+  'cmsConnections.input.label': 'Wpisz nazwę połączenia.',
   'cmsConnections.input.password.enter': 'Wpisz hasło.',
   'cmsConnections.input.password.oneLine': 'Hasło to jedna linia.',
   'cmsConnections.input.secret.paste': 'Wklej klucz API.',

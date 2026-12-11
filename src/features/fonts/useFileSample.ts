@@ -1,9 +1,9 @@
 // A font file that is not set up yet, drawn in itself on its "not set up" row: the host reads the project file
-// in the separate reading process (with its watchdog, format check and size cap) and hands back checked bytes;
+// in the separate reading process (with its watchdog and format check) and hands back checked bytes;
 // the row makes a `FontFace` from memory under a private name (fontFaces.ts), never from a project URL or a
-// remote stylesheet. Lazy: a row asks only once it scrolls into view. Bounded: a few reads at once, and a cap on
-// how many files one screen draws; past it, and on any failure, the row keeps the plain "Aa" with the reason
-// in its tip (no toast). Results are kept per file and description, so redrawing never asks again.
+// remote stylesheet. Lazy: a row asks only once it scrolls into view, and a few reads run at once while the rest
+// wait their turn, so every file is drawn however many there are. On a failure the row keeps the plain "Aa" with
+// the reason in its tip (no toast). Recent results are kept per file and description, so redrawing rarely asks again.
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { assert } from '../../../shared/core/assert';
 import type { FontsHost } from '../../lib/fontsHost';
@@ -13,21 +13,15 @@ import type { SampleState } from './useFontSample';
 export const FILE_SAMPLE_LIMITS = {
   /** Reads waiting on the host at once. */
   concurrentMax: 2,
-  /** Files one screen draws in themselves; the rest stay plain. */
-  filesMax: 60,
-  /** Results kept between draws. */
+  /** Results kept between draws, oldest forgotten first. */
   settledMax: 120,
 } as const satisfies Record<string, number>;
 
-/** A file's preview state; `skipped` past the screen's cap, so the row says why it is plain. */
-export type FileSampleState = SampleState | { readonly kind: 'skipped' };
-
-const settled = new Map<string, FileSampleState>();
+const settled = new Map<string, SampleState>();
 const waiting: (() => void)[] = [];
 let running = 0;
-let started = 0;
 
-function remember(key: string, state: FileSampleState): void {
+function remember(key: string, state: SampleState): void {
   settled.set(key, state);
   for (const oldest of settled.keys()) {
     if (settled.size <= FILE_SAMPLE_LIMITS.settledMax) {
@@ -59,22 +53,19 @@ async function read(host: FontsHost, file: string, key: string): Promise<SampleS
     return result.value;
   }
   const faces = result.value.faces;
-  const family = await previewFamily(key, faces);
+  // The slot is the file, not its revision: a newer read replaces the face the older one registered.
+  const family = await previewFamily(key, faces, `${host.project}\0file\0${file}`);
   return family === undefined ? { kind: 'missing', reason: 'unreadable' } : { kind: 'ready', family, weights: faces.map((face) => face.weight) };
 }
 
-/** Queues one file's read; resolves with its state. Past the screen's cap it resolves at once as unreadable. */
-function queue(host: FontsHost, file: string, key: string): Promise<FileSampleState> {
-  if (started >= FILE_SAMPLE_LIMITS.filesMax) {
-    return Promise.resolve({ kind: 'skipped' });
-  }
-  started += 1;
+/** Queues one file's read; resolves with its state. */
+function queue(host: FontsHost, file: string, key: string): Promise<SampleState> {
   return new Promise((resolve) => {
     waiting.push(() => {
       read(host, file, key)
         .catch((failure: unknown) => {
           console.warn('A font file could not be previewed.', failure);
-          const missing: FileSampleState = { kind: 'missing', reason: 'unreadable' };
+          const missing: SampleState = { kind: 'missing', reason: 'unreadable' };
           return missing;
         })
         .then((state) => {
@@ -113,10 +104,10 @@ function useSeen(target: RefObject<Element>): boolean {
 }
 
 /** Each file's state, in the order given; every file loads under its own private name, so weights show apart. */
-export function useFileSamples(host: FontsHost, files: readonly string[], revision: string, target: RefObject<Element>): readonly FileSampleState[] {
+export function useFileSamples(host: FontsHost, files: readonly string[], revision: string, target: RefObject<Element>): readonly SampleState[] {
   const seen = useSeen(target);
   const keys = files.map((file) => `${host.project}\0file\0${file}\0${revision}`);
-  const [states, setStates] = useState<readonly FileSampleState[]>(() => keys.map((key) => settled.get(key) ?? { kind: 'loading' }));
+  const [states, setStates] = useState<readonly SampleState[]>(() => keys.map((key) => settled.get(key) ?? { kind: 'loading' }));
   const joined = keys.join('\n');
   const latest = useRef(joined);
   latest.current = joined;

@@ -9,10 +9,10 @@
 // the open page's own edit queue (auditFixes.ts).
 import { assert } from '../../../shared/core/assert';
 import type { Result } from '../../../shared/core/result';
-import { AUDIT_LIMITS, uniqueFindings, type AuditFinding } from '../../../shared/page/auditFindings';
+import { uniqueFindings, type AuditFinding } from '../../../shared/page/auditFindings';
 import { auditRenderedPage, sameRoute, type RenderedElement, type RenderedLink } from '../../../shared/page/auditRendered';
 import { configuredFindings } from './configuredFindings';
-import { instanceLinkFindings, LINK_HOPS_MAX, type LinkFacts } from '../../../shared/page/auditLinks';
+import { instanceLinkFindings, type LinkFacts } from '../../../shared/page/auditLinks';
 import { SITE_FILE_ENDPOINTS, SITE_FILE_URLS, auditSite, configHasAnalytics, configMakes, type SitePage } from '../../../shared/page/auditSite';
 import { nodeChildren } from '../../../shared/page/auditMarkup';
 import type { AuditFile } from '../../../shared/properties/auditIgnores';
@@ -24,7 +24,7 @@ import { auditFinding, detailText, measureText } from '../../../shared/page/audi
 import type { ImportDecl, PageNode } from '../../../shared/page/pageNode';
 import type { ScanResult } from '../../../shared/properties/projectScan';
 import type { WireAssetEntry } from '../../../shared/ipc/ipcResults';
-import { auditPlan, importedTargets, IMPORT_DEPTH_MAX, relativeTo, type AuditScope, type AuditTarget } from './auditScope';
+import { auditPlan, importedTargets, relativeTo, type AuditScope, type AuditTarget } from './auditScope';
 import type { RenderedHtml } from './auditsBridge';
 
 /** A file as the runner reads it: its tree, imports and text, or why it has none. */
@@ -70,30 +70,28 @@ export interface AuditProgress {
  * changed. The runner hook owns it: it marks the files a change event names, and drops it all
  * on Re-audit or a new project. Rendered pages are fetched on every run (a change to one
  * component can change every page); a page whose HTML is unchanged reuses its earlier checks.
+ * It holds one entry per file and per route of the project, and a fingerprint of each page's HTML
+ * rather than the HTML, so it stays small beside what it saves.
  */
 export interface AuditCache {
   readonly reads: Map<string, AuditRead>;
   readonly rendered: Map<string, { readonly html: string; readonly read: string; readonly audit: ReturnType<typeof auditRenderedPage> }>;
 }
 
-/** Entries an audit cache holds at most of each kind; past it, the oldest are dropped. */
-export const AUDIT_CACHE_ENTRIES_MAX = AUDIT_LIMITS.filesMax;
-
 export function auditCache(): AuditCache {
   return { reads: new Map(), rendered: new Map() };
 }
 
-// Keeps a cache map inside its bound, oldest first (a Map iterates in insertion order).
-function remember<V>(map: Map<string, V>, key: string, value: V): void {
-  map.delete(key);
-  map.set(key, value);
-  for (const oldest of map.keys()) {
-    if (map.size <= AUDIT_CACHE_ENTRIES_MAX) {
-      break;
-    }
-    map.delete(oldest);
+// A string's length and two independent 32-bit hashes of it: enough to tell that a page's HTML changed.
+function fingerprint(text: string): string {
+  let first = 0x811c9dc5;
+  let second = 5381;
+  for (let index = 0; index < text.length; index++) {
+    const code = text.charCodeAt(index);
+    first = Math.imul(first ^ code, 0x01000193);
+    second = (Math.imul(second, 33) + code) | 0;
   }
-  assert(map.size <= AUDIT_CACHE_ENTRIES_MAX, 'remember: the cache is bounded');
+  return `${text.length}:${first >>> 0}:${second >>> 0}`;
 }
 
 /** What the rendered pass managed. */
@@ -104,9 +102,8 @@ export interface AuditReport {
   readonly scope: AuditScope;
   readonly findings: readonly AuditFinding[];
   readonly files: number;
-  /** Files the run could not read as markup, and files past the bound. */
+  /** Files the run could not read as markup. */
   readonly unreadable: number;
-  readonly skipped: number;
   readonly rendered: RenderedStatus;
   /** When the run finished, in epoch milliseconds. */
   readonly checkedAt: number;
@@ -140,18 +137,24 @@ export async function runAudit(input: AuditRunInput, io: AuditIO): Promise<Audit
     };
     inputs.set(target.file, fileInput);
     const audit = auditFile(fileInput, facts);
-    findings.push(...audit.findings);
+    append(findings, audit.findings);
     summaries.push(audit.summary);
   }
   // The components the read files render, read too, so a link set on an instance is followed into them.
   const known = await withRenderedComponents(input, inputs, io);
   const resolve = componentResolver(input);
-  findings.push(...instanceLinkFindings({ files: known, resolve, facts: linkFacts(facts) }));
+  append(findings, instanceLinkFindings({ files: known, resolve, facts: linkFacts(facts) }));
   const rendered = await renderedPass(input, plan.routes, facts, io, (finding, pageFile) => relocated(finding, { pageFile, inputs, input, io }));
   const headings = headingComponents(input.scan);
-  findings.push(...rendered.findings.map((finding) => repaired(finding, inputs, headings)));
+  append(
+    findings,
+    rendered.findings.map((finding) => repaired(finding, inputs, headings)),
+  );
   const links = await renderedLinkFindings(rendered.links, { files: known, resolve, ids: rendered.ids, io });
-  findings.push(...links.map((link) => link.finding));
+  append(
+    findings,
+    links.map((link) => link.finding),
+  );
   const served = await servedLinkIds(findings, links, input, io);
   if (plan.site || input.scope === 'pages') {
     const config = plan.site ? await configFacts(input, io) : undefined;
@@ -163,27 +166,31 @@ export async function runAudit(input: AuditRunInput, io: AuditIO): Promise<Audit
       summaries: plan.site ? summaries : [],
       launch: plan.site ? await launchFacts(input, rendered.pages, config?.text, facts) : undefined,
     });
-    findings.push(...siteFindings);
+    append(findings, siteFindings);
   }
   if (plan.site || input.scope === 'pages') {
-    findings.push(...(await socialImageFindings(rendered.pages, io)));
+    append(findings, await socialImageFindings(rendered.pages, io));
   }
   const kept = findings.filter((finding) => !served.has(finding.id));
-  const unique = withUses(configuredFindings(uniqueFindings(kept), input.settings), links, input).slice(0, AUDIT_LIMITS.findingsMax);
-  assert(unique.length <= AUDIT_LIMITS.findingsMax, 'runAudit: the findings are bounded');
+  const unique = withUses(configuredFindings(uniqueFindings(kept), input.settings), links, input);
   const trees = new Map([...inputs].map(([file, fileInput]) => [file, fileInput.nodes] as const));
-  assert(trees.size <= AUDIT_LIMITS.filesMax, 'runAudit: the trees are bounded');
   return {
     scope: input.scope,
     findings: unique,
     files: reads.length,
     unreadable,
-    skipped: plan.skipped,
     rendered: rendered.status,
     checkedAt: Date.now(),
     trees,
     usage: componentUsage(inputs, known, resolve),
   };
+}
+
+// A loop, not `push(...found)`: a spread of a very long list overflows the stack.
+function append<T>(list: T[], found: readonly T[]): void {
+  for (const item of found) {
+    list.push(item);
+  }
 }
 
 // Which pages render each component, through however many components between: a walk of the
@@ -202,8 +209,7 @@ function componentUsage(
     usage.set(page.file, new Set([page.route]));
     const pending = [page];
     const seen = new Set<string>();
-    for (let visited = 0; pending.length > 0; visited++) {
-      assert(visited <= AUDIT_LIMITS.filesMax, 'componentUsage: each file is walked once per page');
+    while (pending.length > 0) {
       const file = pending.pop();
       assert(file !== undefined, 'componentUsage: the stack holds a file');
       const rendered = children.get(file.file) ?? renderedComponents(file, resolve);
@@ -225,14 +231,16 @@ function componentUsage(
 function renderedComponents(file: AuditFileInput, resolve: (from: AuditFileInput, tag: string) => string | undefined): readonly string[] {
   const found = new Set<string>();
   const pending: PageNode[] = [...file.nodes];
-  for (let visited = 0; pending.length > 0 && visited < AUDIT_LIMITS.elementsPerFileMax; visited++) {
+  while (pending.length > 0) {
     const node = pending.pop();
     assert(node !== undefined, 'renderedComponents: the stack holds a node');
     const target = node.kind === 'component' ? resolve(file, node.name) : undefined;
     if (target !== undefined) {
       found.add(target);
     }
-    pending.push(...nodeChildren(node));
+    for (const child of nodeChildren(node)) {
+      pending.push(child);
+    }
   }
   return [...found];
 }
@@ -244,7 +252,7 @@ export function frontmatterOf(source: string): string {
 }
 
 // The plan's files, the open one from the editor; for the current page, the
-// components it imports join, breadth first, to IMPORT_DEPTH_MAX.
+// components it imports join, breadth first, each file once.
 async function readTargets(
   input: AuditRunInput,
   targets: readonly AuditTarget[],
@@ -260,30 +268,29 @@ async function readTargets(
     }
     const fresh = await io.readFile(target.path).catch((): AuditRead => ({ editable: false }));
     if (input.cache !== undefined) {
-      remember(input.cache.reads, target.path, fresh);
+      input.cache.reads.set(target.path, fresh);
     }
     return fresh;
   };
   const done: { target: AuditTarget; read: AuditRead }[] = [];
   const seen = new Set<string>();
   let level = [...targets];
-  for (let depth = 0; level.length > 0 && done.length < AUDIT_LIMITS.filesMax; depth++) {
+  while (level.length > 0) {
     const next: AuditTarget[] = [];
     for (const target of level) {
-      if (seen.has(target.path) || done.length >= AUDIT_LIMITS.filesMax) {
+      if (seen.has(target.path)) {
         continue;
       }
       seen.add(target.path);
       const result = await read(target);
       done.push({ target, read: result });
       input.onProgress?.({ stage: 'files', done: done.length, total: Math.max(targets.length, done.length) });
-      if (input.scope === 'page' && depth < IMPORT_DEPTH_MAX && result.editable) {
-        next.push(...importedTargets(result.imports, input.projectPath, input.scan));
+      if (input.scope === 'page' && result.editable) {
+        append(next, importedTargets(result.imports, input.projectPath, input.scan));
       }
     }
     level = next;
   }
-  assert(done.length <= AUDIT_LIMITS.filesMax, 'readTargets: the files are bounded');
   return done;
 }
 
@@ -354,6 +361,8 @@ async function renderedPass(
   const links: PageLink[] = [];
   const ids = new Map<string, ReadonlySet<string>>();
   let failure: string | undefined;
+  // Everything the checks read besides a page's HTML, written once for the run: every cached page holds the same string.
+  const read = [facts.routes.join('\n'), [...facts.publicFiles.keys()].join('\n'), facts.trailingSlash ?? '', facts.base ?? ''].join('\n|');
   for (const { route, file } of routes) {
     const html = await render(route).catch((error: unknown): RenderedHtml => ({ ok: false, message: String(error) }));
     // The 404 page answers 404 by design: it is a page like any other, and its links are checked.
@@ -364,14 +373,16 @@ async function renderedPass(
     // The dev server's HTML, parsed as served, is the truth for what the page holds: its head
     // (description, canonical), outline and ids.
     input.onProgress?.({ stage: 'pages', done: pages.length + 1, total: routes.length });
-    const audit = await renderedAudit(input, { file, route, html: html.html }, facts, io);
+    const audit = await renderedAudit(input, { file, route, html: html.html }, { facts, read }, io);
     if (audit === undefined) {
       continue;
     }
     for (const finding of audit.findings) {
       findings.push(await relocate(finding, file));
     }
-    links.push(...audit.links.map((link) => ({ ...link, pageFile: file })));
+    for (const link of audit.links) {
+      links.push({ ...link, pageFile: file });
+    }
     ids.set(route, new Set(audit.ids));
     pages.push({
       file,
@@ -427,14 +438,15 @@ function repaired(finding: AuditFinding, inputs: ReadonlyMap<string, AuditFileIn
 async function renderedAudit(
   input: AuditRunInput,
   page: { readonly file: string; readonly route: string; readonly html: string },
-  facts: AuditFacts,
+  context: { readonly facts: AuditFacts; readonly read: string },
   io: AuditIO,
 ): Promise<ReturnType<typeof auditRenderedPage> | undefined> {
-  // Everything the checks read besides the HTML: a cached audit is reused only while all of it is the same.
-  const read = [facts.routes.join('\n'), [...facts.publicFiles.keys()].join('\n'), facts.trailingSlash ?? '', facts.base ?? ''].join('\n|');
+  // A cached audit is reused only while the HTML and everything else the checks read are the same.
+  const { facts, read } = context;
+  const html = fingerprint(page.html);
   const key = `${page.file}\n${page.route}`;
   const cached = input.cache?.rendered.get(key);
-  if (cached !== undefined && cached.html === page.html && cached.read === read) {
+  if (cached !== undefined && cached.html === html && cached.read === read) {
     return cached.audit;
   }
   const root = await io.tree(page.html, page.file, page.route);
@@ -443,7 +455,7 @@ async function renderedAudit(
   }
   const audit = auditRenderedPage({ file: page.file, route: page.route, root }, { links: linkFacts(facts) });
   if (input.cache !== undefined) {
-    remember(input.cache.rendered, key, { html: page.html, read, audit });
+    input.cache.rendered.set(key, { html, read, audit });
   }
   return audit;
 }
@@ -585,8 +597,6 @@ async function constantFile(module: string, from: string, io: AuditIO): Promise<
 
 // --- Links --------------------------------------------------------------------------------------
 
-/** Paths one run asks the dev server about before it calls a link broken. */
-const LINK_CONFIRMS_MAX = 200;
 const SITE_ORIGIN = 'http://site.invalid';
 
 /** The project-relative file a component tag renders, through the importing file's own import. */
@@ -597,7 +607,7 @@ function componentResolver(input: AuditRunInput): (from: AuditFileInput, tag: st
   };
 }
 
-// The read files and every component they import, to LINK_HOPS_MAX levels: what a link set on an
+// The read files and every component they import, however deep, each once: what a link set on an
 // instance, or rendered by a nested one, is followed through. Reads go through the run's cache.
 async function withRenderedComponents(
   input: AuditRunInput,
@@ -606,16 +616,17 @@ async function withRenderedComponents(
 ): Promise<ReadonlyMap<string, AuditFileInput>> {
   const known = new Map(inputs);
   let level = [...inputs.values()];
-  for (let depth = 0; depth < LINK_HOPS_MAX && level.length > 0 && known.size < AUDIT_LIMITS.filesMax; depth++) {
+  // Each level holds only files not seen before, so the walk ends within the project's own files.
+  while (level.length > 0) {
     const next: AuditFileInput[] = [];
     for (const target of level.flatMap((file) => importedTargets(file.imports, input.projectPath, input.scan))) {
-      if (known.has(target.file) || known.size >= AUDIT_LIMITS.filesMax) {
+      if (known.has(target.file)) {
         continue;
       }
       const cached = input.cache?.reads.get(target.path);
       const read = cached ?? (await io.readFile(target.path).catch((): AuditRead => ({ editable: false })));
       if (cached === undefined && input.cache !== undefined) {
-        remember(input.cache.reads, target.path, read);
+        input.cache.reads.set(target.path, read);
       }
       if (!read.editable) {
         continue;
@@ -634,7 +645,6 @@ async function withRenderedComponents(
     }
     level = next;
   }
-  assert(known.size <= AUDIT_LIMITS.filesMax, 'withRenderedComponents: the files are bounded');
   return known;
 }
 
@@ -662,7 +672,7 @@ async function renderedLinkFindings(
   },
 ): Promise<readonly TracedLink[]> {
   const traced: TracedLink[] = [];
-  for (const link of links.slice(0, AUDIT_LIMITS.findingsMax)) {
+  for (const link of links) {
     const target = link.target;
     if (target.tag === 'fragment' && !fragmentMissing(target, context.ids)) {
       continue;
@@ -678,7 +688,8 @@ async function renderedLinkFindings(
             leaf: { file: link.finding.file, path: element.path, attr: 'href', ...renderedHref(link.finding.detail) },
           });
     const moved = await movedTo(link.finding, authored, { pageFile: link.pageFile, io: context.io });
-    const finding = moved.id === link.finding.id ? moved : { ...moved, formerIds: [link.finding.id] };
+    const finding =
+      moved.id === link.finding.id ? moved : { ...moved, formerIds: [...(moved.formerIds ?? []), link.finding.id, ...(link.finding.formerIds ?? [])] };
     traced.push({ finding, url: target.tag === 'missing' ? target.url : undefined });
   }
   assert(traced.length <= links.length, 'renderedLinkFindings: at most one finding per link');
@@ -720,17 +731,19 @@ async function servedLinkIds(
       urls.set(link.finding.id, link.url);
     }
   }
+  const routes = new Map(input.scan.pages.map((page) => [relativeTo(input.projectPath, page.path), page.route] as const));
   for (const finding of findings) {
     const asked = urls.has(finding.id) || fragments.has(finding.id);
-    const url = finding.check === 'link-broken' && !asked ? staticLinkURL(finding, input) : undefined;
+    const url = finding.check === 'link-broken' && !asked ? staticLinkURL(finding, routes) : undefined;
     if (url !== undefined) {
       urls.set(finding.id, url);
     }
   }
   const answers = new Map<string, boolean>();
   const served = new Set<string>();
+  // Each path is asked about once.
   for (const [id, url] of urls) {
-    if (!answers.has(url) && answers.size < LINK_CONFIRMS_MAX) {
+    if (!answers.has(url)) {
       const answer = await render(url).catch((): RenderedHtml => ({ ok: false, message: '' }));
       answers.set(url, answer.ok && answer.status < 400);
     }
@@ -738,17 +751,17 @@ async function servedLinkIds(
       served.add(id);
     }
   }
-  assert(answers.size <= LINK_CONFIRMS_MAX, 'servedLinkIds: the questions are bounded');
+  assert(answers.size <= urls.size, 'servedLinkIds: at most one question per link');
   return served;
 }
 
 // The path a static broken link asks for: as written when it starts at the root, against its page's route when relative.
-function staticLinkURL(finding: AuditFinding, input: AuditRunInput): string | undefined {
+function staticLinkURL(finding: AuditFinding, routes: ReadonlyMap<string, string>): string | undefined {
   const href = /href="([^"]*)"/.exec(finding.detail)?.[1]?.trim();
   if (href === undefined || href.length === 0) {
     return undefined;
   }
-  const route = finding.fileKind === 'page' ? input.scan.pages.find((page) => relativeTo(input.projectPath, page.path) === finding.file)?.route : undefined;
+  const route = finding.fileKind === 'page' ? routes.get(finding.file) : undefined;
   if (!href.startsWith('/') && (route === undefined || route.includes('['))) {
     return undefined;
   }
@@ -767,18 +780,14 @@ function withUses(findings: readonly AuditFinding[], traced: readonly TracedLink
   for (const link of traced) {
     counts.set(link.finding.id, (counts.get(link.finding.id) ?? 0) + 1);
   }
+  const instances = new Map([...input.scan.layouts, ...input.scan.components].map((entry) => [relativeTo(input.projectPath, entry.path), entry.instances]));
   return findings.map((finding) => {
     if (finding.check !== 'link-broken' || finding.fileKind === 'page' || finding.prop !== undefined) {
       return finding;
     }
-    const uses = counts.get(finding.id) ?? scannedInstances(finding.file, input);
+    const uses = counts.get(finding.id) ?? instances.get(finding.file) ?? 0;
     return uses > 1 ? { ...finding, ...measureText('audits.measure.instances', { count: uses }) } : finding;
   });
-}
-
-function scannedInstances(file: string, input: AuditRunInput): number {
-  const entry = [...input.scan.layouts, ...input.scan.components].find((candidate) => relativeTo(input.projectPath, candidate.path) === file);
-  return entry?.instances ?? 0;
 }
 
 function normalized(path: string): string {

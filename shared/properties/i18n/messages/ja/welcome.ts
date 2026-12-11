@@ -17,8 +17,6 @@ export const messages = {
   'welcome.copy.failure.fileTooLarge': '{file} は {size} を超えており、Stacki が 1 ファイルでコピーできる上限を超えています。',
   'welcome.copy.failure.notWebsite': 'このフォルダにはコピーする HTML ページがありません。',
   'welcome.copy.failure.packageManager': '{manager} がインストールされていません。インストールしてからもう一度お試しください。',
-  'welcome.copy.failure.tooManyBytes': 'フォルダが {size} を超えており、Stacki がコピーできる上限を超えています。',
-  'welcome.copy.failure.tooManyFiles': 'フォルダに {limit} 個を超えるファイルがあり、Stacki がコピーできる上限を超えています。',
   'welcome.copy.installFailed': 'コピーは用意できましたが、パッケージをインストールできませんでした: {detail}',
   'welcome.copy.keptAsFiles': {
     other: '{count} ページは、アドレスが引き続き使えるよう通常の HTML ファイルのままです: {files}',

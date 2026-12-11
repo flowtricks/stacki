@@ -19,7 +19,7 @@ import type { Extension, TransactionSpec } from '@codemirror/state';
 import { Decoration, EditorView, WidgetType } from '@codemirror/view';
 import type { DecorationSet } from '@codemirror/view';
 import { assert } from '../../../shared/core/assert';
-import { CHIP_CHARACTER, CHIP_COUNT_MAX, documentToSegments, segmentsToDocument } from './chipModel';
+import { CHIP_CHARACTER, documentToSegments, segmentsToDocument } from './chipModel';
 import type { Segment } from './chipModel';
 
 /** How a chip is drawn. */
@@ -46,6 +46,8 @@ export interface ChipEditorOptions<Chip> {
    * without the removed ones. They go in the same transaction, so one undo brings all of them back.
    */
   readonly orphans?: (remaining: readonly Chip[]) => readonly number[];
+  /** The most chips the draft's receiver takes (a message to a model); absent: any number. */
+  readonly chipsMax?: number;
 }
 
 export interface ChipEditor<Chip> {
@@ -171,7 +173,6 @@ export function createChipEditor<Chip>(options: ChipEditorOptions<Chip>): ChipEd
               ranges.push(decorationFor(chip).range(from, to));
             }
           });
-          assert(ranges.length <= CHIP_COUNT_MAX, 'chip editor: a redraw keeps the chip bound');
           next = Decoration.set(ranges);
         }
       }
@@ -304,7 +305,7 @@ export function createChipEditor<Chip>(options: ChipEditorOptions<Chip>): ChipEd
     chipRanges: (state) => chipsOf(state),
     redraw: () => ({ effects: redrawChips.of(undefined) }),
     insertChip: (state, chip, insertOptions = {}) => {
-      if (chipsOf(state).length >= CHIP_COUNT_MAX) {
+      if (options.chipsMax !== undefined && chipsOf(state).length >= options.chipsMax) {
         return undefined;
       }
       const main = state.selection.main;

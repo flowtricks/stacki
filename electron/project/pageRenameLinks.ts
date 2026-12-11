@@ -1,3 +1,4 @@
+import { REDIRECT_LIMITS } from '../../shared/properties/redirects/redirectLimits';
 import path from 'node:path';
 import { assert } from '../../shared/core/assert';
 import { isStringQuote, plainStringBody, stringBody } from '../../shared/core/codeLiteral';
@@ -16,12 +17,9 @@ export const NON_PAGE_FILE = /\.(astro|mdx?|[cm]?[jt]sx?|css|json|svg|png|jpe?g|
 // apostrophe of `isn't` or `users' ` open a string, which would swallow a link later on the same line.
 const STRING_LITERAL = /(["'])(?!(?<=[A-Za-zÀ-ɏ]')[A-Za-zÀ-ɏ\s])((?:\\[\s\S]|(?!\1)[^\\\r\n])*)\1|`((?:\\[\s\S]|[^\\`])*)`/g;
 const OPEN_TAG_BEFORE = /<[A-Za-z][^<>]*\s$/;
-const TAG_CHARS_MAX = 2_000;
 
 /** Rewrite literal links without interpreting project JavaScript or changing external sites. */
 export function renamePageLinks(source: string, context: LinkRenameContext): string {
-  assert(source.length <= 5_000_000, 'Link rename: source size is bounded');
-  assert(context.origins.length <= 32, 'Link rename: origin count is bounded');
   const quoted = source.replace(
     STRING_LITERAL,
     (match: string, quote: string | undefined, quotedBody: string | undefined, templateBody: string | undefined) => {
@@ -68,11 +66,13 @@ export function readsRelative(prefix: string, at: { readonly source: string; rea
   if (prefix === '<loc>') {
     return true;
   }
-  return OPEN_TAG_BEFORE.test(at.source.slice(Math.max(0, at.offset - TAG_CHARS_MAX), at.offset));
+  // An open tag holds no other `<`, so the nearest one before the value is the only place it can start, however far.
+  const open = at.source.lastIndexOf('<', at.offset);
+  return open >= 0 && OPEN_TAG_BEFORE.test(at.source.slice(open, at.offset));
 }
 
 export function renamePageLink(value: string, context: LinkRenameContext): string {
-  if (/[\r\n\s]/.test(value) || value.length > 32_768) {
+  if (/[\r\n\s]/.test(value) || value.length > REDIRECT_LIMITS.addressCharsMax) {
     return value;
   }
   const absolute = /^(https?:\/\/[^/?#]+)(\/[^]*)$/.exec(value);

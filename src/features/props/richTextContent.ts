@@ -7,7 +7,7 @@
 // (onSetInline for the editor's HTML, onSetContentSource for the code), so canvas edits, undo and redo reach both views
 // as the model the page holds.
 import { assert } from '../../../shared/core/assert';
-import { LIMITS } from '../../../shared/core/limits';
+import { LIMITS, PLATFORM_LIMITS } from '../../../shared/core/limits';
 import type { Attr } from '../../../shared/page/pageNode';
 import { renderedAssetPath } from '../../editor/richAssetImports';
 import { editableHTML } from '../../ui/htmlFieldModel';
@@ -20,7 +20,7 @@ export type RichTextCodeReason = (typeof RICH_TEXT_CODE_REASONS)[number];
 export type RichTextView = { readonly view: 'rich'; readonly html: string } | { readonly view: 'code'; readonly reason: RichTextCodeReason };
 
 /** Content longer than this opens as code: the editor reads it into the DOM whole on every open. */
-export const RICH_TEXT_SOURCE_CHARS_MAX = 200_000;
+export const RICH_TEXT_SOURCE_CHARS_MAX = PLATFORM_LIMITS.stringUnitsMax;
 
 /**
  * Which view the content opens in. `source` is the slot content exactly as written (the node's inner source), or

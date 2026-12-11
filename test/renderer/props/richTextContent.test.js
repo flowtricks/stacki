@@ -56,7 +56,7 @@ test('content the editor cannot give back opens as code, with the reason', () =>
     for (const [source, reason] of cases) {
       assert.deepEqual(content.richTextView(source, document), { view: 'code', reason }, source);
     }
-    assert.deepEqual(content.richTextView('x'.repeat(content.RICH_TEXT_SOURCE_CHARS_MAX + 1), document), { view: 'code', reason: 'size' });
+    assert.notEqual(content.richTextView(`<p>${'x'.repeat(300_000)}</p>`, document).view, 'code', 'content of any size opens');
   });
 });
 

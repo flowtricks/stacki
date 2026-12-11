@@ -14,7 +14,6 @@
 // so a resize settles in one pass and never flickers between two layouts.
 import { useLayoutEffect, useState, type RefObject } from 'react';
 import { assert } from '../../shared/core/assert';
-import { ROLE_LIMITS } from '../../shared/properties/projectRoles';
 
 /** A rail button: a built-in panel, or an app a role pinned. */
 export interface RailOverflowItem {
@@ -39,9 +38,6 @@ export interface RailLayout {
   readonly hidden: readonly string[];
 }
 
-/** Built-in panels, the More button and every pin a role may hold: the most rows a rail ever lays out. */
-const RAIL_ITEMS_MAX = 32 + ROLE_LIMITS.pinnedAppsMax;
-
 // What the hook assumes when the stylesheet gives it nothing to read (a test DOM):
 // the values styles.css sets on `.rail`, `.rail-btn` and `.rail-separator`.
 const RAIL_BUTTON_PX = 32;
@@ -55,7 +51,6 @@ const RAIL_SEPARATOR_PX = 5;
  * items leave in the fixed order until the rest fit, `active` last of all.
  */
 export function railOverflow(items: readonly RailOverflowItem[], room: RailRoom, active: string | undefined): RailLayout {
-  assert(items.length <= RAIL_ITEMS_MAX, 'The rail lays out a bounded number of rows');
   assert(room.itemPx > 0, 'A rail row has height');
   assert(new Set(items.map((item) => item.id)).size === items.length, 'Rail ids are unique');
   if (fits(items, room, 'without-more')) {

@@ -23,7 +23,7 @@ import { CONTENT_CONFIG_PATH } from '../astroCollectionConfig';
 import type { ContentCollection } from '../contentEntries';
 import { addCsvCollection, newConfigText, removeCollection, type CsvDeclaration } from './csvConfigPatch';
 import { csvSourceOptions, loaderFile, readCsvSource } from './csvTable';
-import { readProjectFile, realChanges, type FileChange } from './sourceSteps';
+import { isEarlierLoader, readProjectFile, realChanges, type FileChange } from './sourceSteps';
 
 const LOADER = SOURCE_LOADER_FILES['csv-file'];
 // Another generated loader that imports the CSV codec from the table-file loader (sourceKinds.ts recipes).
@@ -94,7 +94,7 @@ export function planRemove(context: PlanContext, collection: string): Planned {
   const loader = readProjectFile(context.projectPath, LOADER);
   const dependents = LOADER_DEPENDENTS.some((file) => readProjectFile(context.projectPath, file) !== undefined);
   // Only a loader nothing uses, still exactly as Stacki wrote it, goes; an edited one is the person's.
-  if (removed.value.loaderUnused && !dependents && loader === CSV_LOADER_SOURCE) {
+  if (removed.value.loaderUnused && !dependents && loader !== undefined && (loader === CSV_LOADER_SOURCE || isEarlierLoader(loader))) {
     changes.push({ file: LOADER, before: loader, after: undefined });
   }
   return ok(changes);
@@ -132,7 +132,7 @@ export function planRevision(spec: unknown, changes: readonly FileChange[]): str
 export function keptFiles(projectPath: string, changes: readonly FileChange[]): readonly string[] {
   const loader = readProjectFile(projectPath, LOADER);
   const touched = changes.some((change) => change.file === LOADER);
-  return loader !== undefined && loader !== CSV_LOADER_SOURCE && !touched ? [LOADER] : [];
+  return loader !== undefined && loader !== CSV_LOADER_SOURCE && !isEarlierLoader(loader) && !touched ? [LOADER] : [];
 }
 
 function refused(reason: PlanRefusal, subject: string | undefined): Planned {
@@ -210,5 +210,5 @@ function loaderChange(projectPath: string): Result<FileChange, { readonly reason
   if (!hasSourceMarker(current, 'csv-file')) {
     return err({ reason: 'loader-foreign', subject: LOADER });
   }
-  return ok({ file: LOADER, before: current, after: current });
+  return ok({ file: LOADER, before: current, after: isEarlierLoader(current) ? CSV_LOADER_SOURCE : current });
 }

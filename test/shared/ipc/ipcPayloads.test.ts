@@ -3,14 +3,7 @@
 // each payload family, then corrupt types, nested fields, and resource bounds.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import {
-  IPC_PAYLOADS,
-  parseIpcPayload,
-  CLIPBOARD_BYTES_MAX,
-  TERMINAL_DIMENSION_MAX,
-  parseTerminalAck,
-  parseTerminalInput,
-} from '#dist/shared/ipc/ipcPayloads.js';
+import { IPC_PAYLOADS, parseIpcPayload, TERMINAL_DIMENSION_MAX, parseTerminalAck, parseTerminalInput } from '#dist/shared/ipc/ipcPayloads.js';
 import { BOUNDARY_LIMITS, data, object, text, optional } from '#dist/shared/core/boundary.js';
 import { PLATFORM_LIMITS } from '#dist/shared/core/limits.js';
 import type { IpcContract } from '#dist/shared/ipc/ipcContract.js';
@@ -859,16 +852,8 @@ test('clipboard payloads accept bytes without truncation and reject invalid byte
   for (const bytes of [[256], [-1], [1.5], ['0']]) {
     assert.throws(() => parseIpcPayload('terminal:clipboardImage', { bytes, mime: 'image/png' }));
   }
-  assert.throws(
-    () =>
-      parseIpcPayload('terminal:clipboardImage', {
-        bytes: new Uint8Array(CLIPBOARD_BYTES_MAX + 1),
-        mime: 'image/png',
-        setting: 'sound',
-        enabled: true,
-      }),
-    /byte limit/,
-  );
+  // An image of any size is pasted: past the old 32 MiB.
+  assert.ok(parseIpcPayload('terminal:clipboardImage', { bytes: new Uint8Array(33 * 1024 * 1024), mime: 'image/png' }));
 });
 
 test('terminal send channels accept keystrokes and acks and refuse every malformed shape', () => {
@@ -942,8 +927,8 @@ test('media hosting payloads refuse traversal, unknown entries, unbounded upload
   assert.throws(() => parseIpcPayload('mediaHosting:list', { ...target, connectionId: 'abc' }), /connection id/);
   assert.throws(() => parseIpcPayload('mediaHosting:rename', { ...target, entry: 'bucket', from: 'a', to: 'b' }), /entry kind/);
   assert.throws(() => parseIpcPayload('mediaHosting:rename', { ...target, entry: 'file', from: 'a', to: 'x/y' }), /slash/);
-  assert.throws(() => parseIpcPayload('mediaHosting:upload', { ...target, filePaths: [] }), /files to upload/);
-  assert.throws(() => parseIpcPayload('mediaHosting:upload', { ...target, filePaths: Array.from({ length: 101 }, () => '/a') }), /files to upload/);
+  assert.throws(() => parseIpcPayload('mediaHosting:upload', { ...target, filePaths: [] }), /file to upload/);
+  assert.doesNotThrow(() => parseIpcPayload('mediaHosting:upload', { ...target, filePaths: Array.from({ length: 5000 }, () => '/a') }));
   assert.throws(() => parseIpcPayload('mediaHosting:reorder', { ...target, order: ['a', 'a'] }), /once/);
   assert.throws(
     () =>

@@ -17,8 +17,6 @@ export const messages = {
   'welcome.copy.failure.fileTooLarge': '{file} is larger than {size}, more than Stacki copies in one file.',
   'welcome.copy.failure.notWebsite': 'That folder has no HTML pages to copy.',
   'welcome.copy.failure.packageManager': '{manager} isn’t installed. Install it and try again.',
-  'welcome.copy.failure.tooManyBytes': 'The folder holds more than {size}, more than Stacki copies.',
-  'welcome.copy.failure.tooManyFiles': 'The folder holds more than {limit} files, more than Stacki copies.',
   'welcome.copy.installFailed': 'The copy is ready, but its packages didn’t install: {detail}',
   'welcome.copy.keptAsFiles': {
     one: '{count} page stays a plain HTML file so its address keeps working: {files}',

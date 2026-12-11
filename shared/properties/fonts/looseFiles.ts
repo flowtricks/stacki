@@ -2,20 +2,10 @@
 // `inter-regular.woff2`, `Inter-Bold.woff2` and `inter_700italic.woff` are one row, "Inter", with one "Set up".
 // The family, weight and style come from the file names only, as a first guess for the row; the setup reads each
 // file's own name table in the separate reading process and the person reviews it before anything is written.
-// Pure, so the screen and the tests agree; every list is bounded (AGENTS.md §10).
+// Pure, so the screen and the tests agree; every file is in a row, however many there are (AGENTS.md rule 11).
 import { assert } from '../../core/assert';
 import { formatOfName } from './fontFormat';
-import { FONT_LIMITS } from './fontLimits';
 import type { FontsState, FontStyle, OtherSetup } from './fontsContract';
-
-export const LOOSE_LIMITS = {
-  /** Rows shown for loose files; the scan already bounds the files themselves. */
-  groupsMax: 200,
-  /** Files one row sets up at once: one setup's batch. A larger family is split into more rows. */
-  filesPerGroupMax: FONT_LIMITS.batchFilesMax,
-  /** Name parts read from one file name. */
-  tokensMax: 16,
-} as const satisfies Record<string, number>;
 
 export interface LooseFile {
   readonly file: string;
@@ -31,7 +21,7 @@ export interface LooseGroup {
   readonly files: readonly LooseFile[];
 }
 
-export type SetupBlocker = 'blocked' | 'too-large' | 'format' | 'too-many';
+export type SetupBlocker = 'blocked' | 'format';
 
 const WEIGHT_WORDS: Readonly<Record<string, number>> = {
   thin: 100,
@@ -66,7 +56,7 @@ function tokensOf(stem: string): readonly string[] {
     .split(/[\s._-]+/)
     .filter((token) => token.length > 0)
     .map((token) => token.toLowerCase());
-  return tokens.slice(0, LOOSE_LIMITS.tokensMax);
+  return tokens;
 }
 
 function isNamedWeight(token: string): boolean {
@@ -117,29 +107,21 @@ export function guessFromName(file: string): { readonly key: string; readonly fa
 
 /** Loose-file rows grouped by family, in the order the scan found them; other kinds are left out. */
 export function groupLooseFiles(setups: readonly OtherSetup[]): readonly LooseGroup[] {
-  const groups: { key: string; family: string; files: LooseFile[] }[] = [];
+  const groups = new Map<string, { family: string; files: LooseFile[] }>();
   for (const setup of setups) {
     if (setup.kind !== 'loose-file') {
       continue;
     }
     const guess = guessFromName(setup.file);
     const file: LooseFile = { file: setup.file, weight: guess.weight, style: guess.style, bytes: setup.bytes };
-    // The last open group of this family takes it while it has room; a full one starts another row.
-    const open = [...groups].reverse().find((group) => group.key === guess.key);
-    if (open !== undefined && open.files.length < LOOSE_LIMITS.filesPerGroupMax) {
+    const open = groups.get(guess.key);
+    if (open === undefined) {
+      groups.set(guess.key, { family: guess.family, files: [file] });
+    } else {
       open.files.push(file);
-      continue;
     }
-    if (groups.length >= LOOSE_LIMITS.groupsMax) {
-      break;
-    }
-    groups.push({ key: guess.key, family: guess.family, files: [file] });
   }
-  assert(
-    groups.every((group) => group.files.length > 0 && group.files.length <= LOOSE_LIMITS.filesPerGroupMax),
-    'Every row has files, within one setup batch',
-  );
-  return groups.map((group) => ({ family: group.family, files: group.files }));
+  return [...groups.values()];
 }
 
 /** Why a row's "Set up" is disabled; undefined when it can be set up. The reason is the button's tip. */
@@ -149,15 +131,5 @@ export function setupBlocker(group: LooseGroup, state: Pick<FontsState, 'block'>
     return 'blocked';
   }
   const formats = group.files.map((each) => formatOfName(each.file));
-  if (formats.some((format) => format === undefined || format === 'collection')) {
-    return 'format';
-  }
-  if (group.files.some((each) => each.bytes !== undefined && each.bytes > FONT_LIMITS.fileBytesMax)) {
-    return 'too-large';
-  }
-  const total = group.files.reduce((sum, each) => sum + (each.bytes ?? 0), 0);
-  if (group.files.length > FONT_LIMITS.batchFilesMax || total > FONT_LIMITS.batchBytesMax) {
-    return 'too-many';
-  }
-  return undefined;
+  return formats.some((format) => format === undefined || format === 'collection') ? 'format' : undefined;
 }

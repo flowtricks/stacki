@@ -17,7 +17,7 @@ import type { ImportedValue } from '../../editor/importedValues';
 import type { SchemaField } from '../../editor/dataScope';
 import { isWebAddress, kindOfExpression } from './chipExpression';
 import { isDecisive, type ChipScope } from './chipKind';
-import { CHIP_KIND_LIMITS, type ChipKind, type ChipValue } from './chipKindTypes';
+import { type ChipKind, type ChipValue } from './chipKindTypes';
 
 const IMAGE_EXTENSION = /\.(?:png|jpe?g|gif|webp|avif|svg|ico|bmp|tiff?)$/i;
 const COMPONENT_EXTENSION = /\.(?:astro|tsx|jsx|svelte|vue)$/i;
@@ -209,27 +209,21 @@ function textValueOfNode(node: ChipNodeShape): ChipValue {
   return { kind: 'text' };
 }
 
-/** Every node of `tree` by path, breadth first, at most scopeNodesMax of them. */
+/** Every node of `tree` by path, breadth first. */
 export function indexTree(tree: readonly TreeNode[]): Map<string, ChipValue> {
   const out = new Map<string, ChipValue>();
   const pending: TreeNode[] = [...tree];
+  // The queue grows by each node's own children, so the walk ends with the tree.
   for (let index = 0; index < pending.length; index++) {
-    if (out.size < CHIP_KIND_LIMITS.scopeNodesMax) {
-      const node = pending[index];
-      assert(node !== undefined, 'indexTree: a queued node');
-      if (!out.has(node.path)) {
-        out.set(node.path, chipValueOfNode(node));
-      }
-      for (const child of node.children ?? []) {
-        if (pending.length < CHIP_KIND_LIMITS.scopeNodesMax) {
-          pending.push(child);
-        }
-      }
-    } else {
-      break;
+    const node = pending[index];
+    assert(node !== undefined, 'indexTree: a queued node');
+    if (!out.has(node.path)) {
+      out.set(node.path, chipValueOfNode(node));
+    }
+    for (const child of node.children ?? []) {
+      pending.push(child);
     }
   }
-  assert(out.size <= CHIP_KIND_LIMITS.scopeNodesMax, 'indexTree: node limit');
   return out;
 }
 
@@ -255,7 +249,7 @@ export function scanRoots(context: DataContext): Map<string, ChipValue> {
     put(field.name, schemaValue(field));
   }
   for (const [name, initializer] of parseDeclarations(context.frontmatter ?? '')) {
-    put(name, initializer.length <= CHIP_KIND_LIMITS.expressionCharsMax ? kindOfExpression(initializer) : undefined);
+    put(name, kindOfExpression(initializer));
   }
   for (const [name, value] of Object.entries(context.importedValues ?? {})) {
     put(name, kindOfImportedValue(value));
@@ -274,7 +268,6 @@ export function scanRoots(context: DataContext): Map<string, ChipValue> {
 export function chipScopeOf(context: DataContext): ChipScope {
   const roots = scanRoots(context);
   const nodes = indexTree(treeOf(context));
-  assert(nodes.size <= CHIP_KIND_LIMITS.scopeNodesMax, 'chipScopeOf: node limit');
   return { roots, nodes };
 }
 

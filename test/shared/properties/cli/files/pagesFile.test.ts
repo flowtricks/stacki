@@ -30,8 +30,7 @@ test('known-bad documents are refused by the registry', () => {
     ['a missing entries list', { version: 1 }, /entries: required/],
     ['a duplicate entry', { version: 1, entries: ['a.astro', 'a.astro'] }, /unique/],
     ['a backslash path', { version: 1, entries: ['blog\\post.md'] }, /does not match/],
-    ['an empty entry', { version: 1, entries: [''] }, /1 to 1024/],
-    ['an overlong entry', { version: 1, entries: [`${'a'.repeat(1030)}.astro`] }, /1 to 1024/],
+    ['an empty entry', { version: 1, entries: [''] }, /1 to 32768/],
   ];
   for (const [what, document, reason] of bad) {
     const refusal = registryRefusal(document);

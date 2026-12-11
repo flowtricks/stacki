@@ -11,7 +11,6 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   DEFAULT_NEW_STYLE_LOCATIONS,
-  NEW_STYLE_LOCATION_LIMITS,
   effectiveLocation,
   fileRuleWrappers,
   isStylesheetPath,
@@ -94,8 +93,8 @@ test('which paths are stylesheets of the project', () => {
   for (const path of bad) {
     assert.equal(isStylesheetPath(path), false, path);
   }
-  assert.equal(isStylesheetPath(`${'a/'.repeat(NEW_STYLE_LOCATION_LIMITS.pathSegmentsMax)}b.css`), false, 'too deep');
-  assert.equal(isStylesheetPath(`${'a'.repeat(NEW_STYLE_LOCATION_LIMITS.pathCharsMax)}.css`), false, 'too long');
+  assert.equal(isStylesheetPath(`${'a/'.repeat(80)}b.css`), true, 'any depth');
+  assert.equal(isStylesheetPath(`${'a'.repeat(900)}.css`), true, 'any length a path has');
   assert.deepEqual(stylesheetChoices(['src/a.css', 'src/b.astro', 'c.scss']), ['src/a.css', 'c.scss']);
 });
 

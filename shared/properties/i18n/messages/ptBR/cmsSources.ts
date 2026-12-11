@@ -19,7 +19,7 @@ export const messages = {
   'cmsSources.column.save': 'Salvar',
   'cmsSources.column.type': 'Tipo',
   'cmsSources.csv.blankLinesOverLimit': 'Este arquivo tem mais de 1.000 linhas vazias.',
-  'cmsSources.csv.bytesOverLimit': 'Este arquivo é maior que 8 MB.',
+  'cmsSources.csv.bytesOverLimit': 'Este arquivo é maior que 511 MB.',
   'cmsSources.csv.cellOverLimit': 'A célula da linha {line}, coluna {column}, tem mais de 10.000 caracteres.',
   'cmsSources.csv.cellsCount': 'Uma nova linha precisa de um valor para cada coluna.',
   'cmsSources.csv.columnNameEmpty': 'Dê um nome à coluna.',

@@ -13,7 +13,7 @@
 import { assert } from '../core/assert';
 import { LIMITS } from '../core/limits';
 import { HTML_VOID_TAGS } from './htmlTags';
-import { CANVAS_INSERT_LIMITS, isSafeAttribute } from './canvasInsert';
+import { isSafeAttribute } from './canvasInsert';
 
 /** One change to nodes the canvas already shows. `path` is the node's canvas path, scope included. */
 export type CanvasEdit =
@@ -34,17 +34,6 @@ export interface EditTreeNode {
   readonly props?: Readonly<Record<string, { readonly type: string; readonly value?: string | undefined }>> | undefined;
   readonly children?: readonly EditTreeNode[] | undefined;
 }
-
-export const CANVAS_EDIT_LIMITS = {
-  /** Edits one gesture shows. */
-  editsMax: 64,
-  /** Nodes one diff visits. */
-  nodesMax: LIMITS.treeNodesMax,
-  textCharsMax: CANVAS_INSERT_LIMITS.textCharsMax,
-  /** Class names one edit adds and removes together. */
-  classNamesMax: 64,
-  classNameCharsMax: 256,
-} as const satisfies Record<string, number>;
 
 const TAG_NAME = /^[a-z][a-z0-9-]*$/;
 const UNSAFE_TAGS: ReadonlySet<string> = new Set([
@@ -91,19 +80,21 @@ export function planModelEdits(
     const byId = new Map(left.map((node) => [node.id, node]));
     for (const next of right) {
       visited += 1;
-      assert(visited <= CANVAS_EDIT_LIMITS.nodesMax, 'planModelEdits: a diff stays inside the node bound');
+      assert(visited <= LIMITS.treeNodesMax, 'planModelEdits: a diff stays inside the node bound');
       const previous = byId.get(next.id);
       if (previous === undefined) {
         continue;
       }
       const found = editsFor(previous, next, pathOf);
-      edits.push(...found);
+      for (const edit of found) {
+        edits.push(edit);
+      }
       if (previous.children !== undefined && next.children !== undefined) {
         pending.push([previous.children, next.children]);
       }
     }
   }
-  return { edits: edits.slice(0, CANVAS_EDIT_LIMITS.editsMax), structural };
+  return { edits, structural };
 }
 
 /** The one node an edit added or removed, when exactly that happened: undo of an insert or of a delete. */
@@ -119,7 +110,7 @@ export function singleStructuralChange(
   ];
   let found: ReturnType<typeof singleStructuralChange> = undefined;
   for (let at = 0; at < lists.length; at += 1) {
-    assert(at < CANVAS_EDIT_LIMITS.nodesMax, 'singleStructuralChange: a diff stays inside the node bound');
+    assert(at < LIMITS.treeNodesMax, 'singleStructuralChange: a diff stays inside the node bound');
     const list = lists[at];
     assert(list !== undefined, 'singleStructuralChange: the visit index lies inside the queue');
     const leftIds = list.left.map((node) => node.id);
@@ -159,7 +150,7 @@ export function singleStructuralChange(
 
 /** The boundary parser for the edits crossing into the frame; one bad edit drops the whole message. */
 export function parseCanvasEdits(input: unknown): readonly CanvasEdit[] | undefined {
-  if (!Array.isArray(input) || input.length > CANVAS_EDIT_LIMITS.editsMax) {
+  if (!Array.isArray(input)) {
     return undefined;
   }
   const edits: CanvasEdit[] = [];
@@ -241,14 +232,14 @@ function attributeEdit(previous: EditTreeNode, next: EditTreeNode, path: string)
       return 'updating'; // An expression or a spread: its value is the server's.
     }
     if (now === undefined) {
-      if (!isSafeAttribute(name, '')) {
+      if (!isSafeAttribute(name)) {
         return 'updating';
       }
       remove.push(name);
       continue;
     }
     const value = now.type === 'bare' ? '' : (now.value ?? '');
-    if (!isSafeAttribute(name, value)) {
+    if (!isSafeAttribute(name)) {
       return 'updating';
     }
     set.push([name, value]);
@@ -263,7 +254,7 @@ function attributeEdit(previous: EditTreeNode, next: EditTreeNode, path: string)
 function textEdit(previous: EditTreeNode, next: EditTreeNode, path: string): CanvasEdit | undefined {
   const was = wordsOf(previous.children);
   const now = wordsOf(next.children);
-  if (was === undefined || now === undefined || was === now || now.length > CANVAS_EDIT_LIMITS.textCharsMax) {
+  if (was === undefined || now === undefined || was === now) {
     return undefined;
   }
   if (next.name !== undefined && HTML_VOID_TAGS.has(next.name)) {
@@ -296,7 +287,7 @@ function recordOf(input: unknown): Readonly<Record<string, unknown>> | undefined
 function parseOne(input: unknown): CanvasEdit | undefined {
   const record = recordOf(input);
   const path = record?.['path'];
-  if (record === undefined || typeof path !== 'string' || path.length === 0 || path.length > CANVAS_INSERT_LIMITS.scopeCharsMax) {
+  if (record === undefined || typeof path !== 'string' || path.length === 0) {
     return undefined;
   }
   switch (record['kind']) {
@@ -304,13 +295,11 @@ function parseOne(input: unknown): CanvasEdit | undefined {
       return { kind: 'updating', path };
     case 'text': {
       const text = record['text'];
-      return typeof text === 'string' && text.length <= CANVAS_EDIT_LIMITS.textCharsMax ? { kind: 'text', path, text } : undefined;
+      return typeof text === 'string' ? { kind: 'text', path, text } : undefined;
     }
     case 'tag': {
       const tag = record['tag'];
-      return typeof tag === 'string' && TAG_NAME.test(tag) && !UNSAFE_TAGS.has(tag) && tag.length <= CANVAS_INSERT_LIMITS.tagCharsMax
-        ? { kind: 'tag', path, tag }
-        : undefined;
+      return typeof tag === 'string' && TAG_NAME.test(tag) && !UNSAFE_TAGS.has(tag) ? { kind: 'tag', path, tag } : undefined;
     }
     case 'attributes':
       return parseAttributes(record, path);
@@ -324,19 +313,19 @@ function parseOne(input: unknown): CanvasEdit | undefined {
 function parseClasses(record: Readonly<Record<string, unknown>>, path: string): CanvasEdit | undefined {
   const add = parseClassNames(record['add']);
   const remove = parseClassNames(record['remove']);
-  if (add === undefined || remove === undefined || add.length + remove.length > CANVAS_EDIT_LIMITS.classNamesMax) {
+  if (add === undefined || remove === undefined) {
     return undefined;
   }
   return { kind: 'classes', path, add, remove };
 }
 
 function parseClassNames(input: unknown): readonly string[] | undefined {
-  if (!Array.isArray(input) || input.length > CANVAS_EDIT_LIMITS.classNamesMax) {
+  if (!Array.isArray(input)) {
     return undefined;
   }
   const names: string[] = [];
   for (const name of input) {
-    if (typeof name !== 'string' || name.length === 0 || name.length > CANVAS_EDIT_LIMITS.classNameCharsMax || /\s/.test(name)) {
+    if (typeof name !== 'string' || name.length === 0 || /\s/.test(name)) {
       return undefined;
     }
     names.push(name);
@@ -347,7 +336,7 @@ function parseClassNames(input: unknown): readonly string[] | undefined {
 function parseAttributes(record: Readonly<Record<string, unknown>>, path: string): CanvasEdit | undefined {
   const setInput = record['set'];
   const removeInput = record['remove'];
-  if (!Array.isArray(setInput) || !Array.isArray(removeInput) || setInput.length + removeInput.length > CANVAS_INSERT_LIMITS.attributesMax) {
+  if (!Array.isArray(setInput) || !Array.isArray(removeInput)) {
     return undefined;
   }
   const set: (readonly [string, string])[] = [];
@@ -357,14 +346,14 @@ function parseAttributes(record: Readonly<Record<string, unknown>>, path: string
     }
     const name: unknown = entry[0];
     const value: unknown = entry[1];
-    if (typeof name !== 'string' || typeof value !== 'string' || !isSafeAttribute(name, value)) {
+    if (typeof name !== 'string' || typeof value !== 'string' || !isSafeAttribute(name)) {
       return undefined;
     }
     set.push([name, value]);
   }
   const remove: string[] = [];
   for (const name of removeInput) {
-    if (typeof name !== 'string' || !isSafeAttribute(name, '')) {
+    if (typeof name !== 'string' || !isSafeAttribute(name)) {
       return undefined;
     }
     remove.push(name);

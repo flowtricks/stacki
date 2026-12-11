@@ -16,7 +16,6 @@
 // component, an expression or a <slot>, are left to the rendered pass.
 import { assert } from '../core/assert';
 import {
-  AUDIT_LIMITS,
   DESCRIPTION_CHARS_MAX,
   DESCRIPTION_CHARS_MIN,
   auditFinding,
@@ -119,21 +118,16 @@ export function auditFile(input: AuditFileInput, facts: AuditFacts): StaticAudit
     notes: new Set(),
   };
   for (const visit of visits) {
-    if (run.findings.length >= AUDIT_LIMITS.findingsPerFileMax) {
-      break;
-    }
     checkElement(run, visit);
   }
-  assert(run.findings.length <= AUDIT_LIMITS.findingsPerFileMax + 8, 'auditFile: one file’s findings are bounded');
   return { findings: run.findings, summary: { structuredData: run.notes.has('structured-data'), head: run.notes.has('head') } };
 }
 
-// Preorder over the tree, each element with its place. Bounded by the tree's own bound.
+// Preorder over the tree, each element with its place. It visits each node once.
 function walk(nodes: readonly PageNode[]): readonly Visit[] {
   const visits: Visit[] = [];
   const pending: Visit[] = nodes.map((node, index) => ({ node, path: [index], insideLoop: false, insideInert: false })).reverse();
-  for (let visited = 0; pending.length > 0; visited++) {
-    assert(visited < AUDIT_LIMITS.elementsPerFileMax, 'walk: a file stays inside the tree bound');
+  while (pending.length > 0) {
     const visit = pending.pop();
     assert(visit !== undefined, 'walk: the stack holds a visit');
     const node = visit.node;
@@ -147,7 +141,11 @@ function walk(nodes: readonly PageNode[]): readonly Visit[] {
       insideLoop: visit.insideLoop || node.kind === 'map',
       insideInert: visit.insideInert || INERT_STYLE_PARENTS.has(name),
     }));
-    pending.push(...children.reverse());
+    for (let index = children.length - 1; index >= 0; index--) {
+      const child = children[index];
+      assert(child !== undefined, 'walk: the child exists');
+      pending.push(child);
+    }
   }
   return visits;
 }
@@ -312,14 +310,15 @@ function checkId(run: FileRun, visit: Visit, id: AttrState): void {
 // The first `<id>-<n>` no element of the file holds, from the occurrence's own number.
 function freeId(run: FileRun, id: string, occurrence: number): string {
   assert(occurrence >= 2, 'freeId: only a repeat is renamed');
-  for (let suffix = occurrence; suffix < occurrence + AUDIT_LIMITS.elementsPerFileMax; suffix++) {
+  // Of any `taken + 1` suffixes, one is free.
+  for (let suffix = occurrence; suffix <= occurrence + run.idsTaken.size; suffix++) {
     const candidate = `${id}-${suffix}`;
     if (!run.idsTaken.has(candidate)) {
       run.idsTaken.add(candidate);
       return candidate;
     }
   }
-  assert(false, 'freeId: a file holds fewer ids than its element bound');
+  assert(false, 'freeId: a file cannot take more suffixes than it has ids');
   return id;
 }
 
@@ -339,14 +338,15 @@ function headContents(head: PageNode): HeadContents {
   let canonical = false;
   const social = new Set<string>();
   const pending = [...nodeChildren(head)];
-  for (let visited = 0; pending.length > 0; visited++) {
-    assert(visited < AUDIT_LIMITS.elementsPerFileMax, 'headContents: a head stays inside the tree bound');
+  while (pending.length > 0) {
     const node = pending.pop();
     assert(node !== undefined, 'headContents: the stack holds a node');
     if (node.kind === 'component' || node.kind === 'expr' || node.kind === 'function' || (node.kind === 'element' && node.name.toLowerCase() === 'slot')) {
       opaque = true; // A component, expression, function or slot may write any of these.
     }
-    pending.push(...nodeChildren(node));
+    for (const child of nodeChildren(node)) {
+      pending.push(child);
+    }
     const name = elementName(node);
     const props = nodeProps(node);
     if (name === 'meta') {

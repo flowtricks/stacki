@@ -11,7 +11,6 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const loadRenderer = require('../../helpers/rendererModule');
 const root = loadRenderer('src/features/preview/componentCanvas/canvasRootTheme.ts');
-const { CANVAS_LIMITS } = loadRenderer('shared/properties/componentCanvas.ts');
 
 // The frontmatter's two bindings for the given sources, evaluated as the dev server would.
 function rendered(chosen, sources) {
@@ -67,10 +66,9 @@ test('the page writes the root and its body with one spread each and no class be
   assert.doesNotMatch(source, /---|<\//, 'never ends the frontmatter or an element');
 });
 
-test('only plain class names, and a bounded number of them, are written', () => {
+test('only plain class names are written, and any number of them', () => {
   assert.throws(() => root.canvasRootFrontmatter(['a"b']), /plain class name/);
   assert.throws(() => root.canvasRootFrontmatter(['x</script>']), /plain class name/);
-  const many = Array.from({ length: CANVAS_LIMITS.rootClassesMax + 1 }, (_, index) => `c${index}`);
-  assert.throws(() => root.canvasRootFrontmatter(many), /bounded number of classes/);
-  assert.doesNotThrow(() => root.canvasRootFrontmatter(many.slice(1)));
+  const many = Array.from({ length: 5_000 }, (_, index) => `c${index}`);
+  assert.match(root.canvasRootFrontmatter(many), /c4999/);
 });

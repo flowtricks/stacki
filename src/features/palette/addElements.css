@@ -182,3 +182,9 @@
   flex-direction: column;
   background: var(--bg-panel);
 }
+
+/* The mark after the last drawn component that brings the next batch (src/ui/growingSlice.ts): it takes no room. */
+.palette-sentinel {
+  height: 1px;
+  margin-top: -1px;
+}

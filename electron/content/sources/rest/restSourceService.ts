@@ -160,9 +160,9 @@ async function preview(projectPath: string, host: RestSourceHost, request: RestP
     }
     throw new DescribedError(described('cmsRest.problem.noList'));
   }
-  const sample = items.slice(0, REST_SOURCE_LIMITS.sampleItemsMax);
-  const fields = detectFields(sample);
-  const rows = sample.slice(0, REST_SOURCE_LIMITS.previewRowsMax).map((item) => {
+  // Fields and addresses are read from every item, so one only a late item has is still offered.
+  const fields = detectFields(items);
+  const rows = items.slice(0, REST_SOURCE_LIMITS.previewRowsMax).map((item) => {
     const data = pickFields(item, fields);
     return fields.map((field) => cellText(data[field.key]));
   });
@@ -173,8 +173,8 @@ async function preview(projectPath: string, host: RestSourceHost, request: RestP
     itemCount: items.length,
     fields,
     rows,
-    idSuggestion: suggestAddress(sample, fields),
-    addressKeys: fields.filter((field) => field.kind === 'value' && uniqueAddresses(sample, field)).map((field) => field.key),
+    idSuggestion: suggestAddress(items, fields),
+    addressKeys: fields.filter((field) => field.kind === 'value' && uniqueAddresses(items, field)).map((field) => field.key),
   };
 }
 
@@ -293,7 +293,7 @@ async function refresh(projectPath: string, host: RestSourceHost, collection: st
     writeProjectCopy(projectPath, config.snapshot, guardedText(snapshotText(snapshot), value));
   }
   await host.devRefresh?.().catch(() => undefined);
-  return { fetchedAtMs: now, rowCount: rows.rows.length, skipped: rows.skipped, capped: rows.capped };
+  return { fetchedAtMs: now, rowCount: rows.rows.length, skipped: rows.skipped };
 }
 
 // A failed refresh keeps the rows and marks them stale, so the table's Refresh says so until one succeeds.
@@ -348,7 +348,7 @@ function sendOf(key: RestKey): KeySend | undefined {
 }
 
 function snapshotOf(rows: RestRows, fetchedAtMs: number): RestSnapshot {
-  return { fetchedAtMs, rows: rows.rows, skipped: rows.skipped, capped: rows.capped };
+  return { fetchedAtMs, rows: rows.rows, skipped: rows.skipped };
 }
 
 /** A copy's text, refused when any part of it holds the key's text: a reply that echoes a key is never saved. */

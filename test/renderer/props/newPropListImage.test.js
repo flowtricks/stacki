@@ -138,8 +138,9 @@ test('a list that cannot be written says why', () => {
   assert.match(problem({ fields: [{ name: '2x', kind: 'text' }], items: [] }), /is not a field name/);
   assert.equal(problem({ fields: [{ name: 'n', kind: 'number' }], items: [{ n: 'three' }] }), 'The n of item 1 has to be a number.');
   assert.equal(problem({ fields: [{ name: 'on', kind: 'switch' }], items: [{}, { on: 'yes' }] }), 'The on of item 2 is on or off.');
-  const many = Array.from({ length: listType.LIST_LIMITS.fieldsMax + 1 }, (_, index) => ({ name: `f${index}`, kind: 'text' }));
-  assert.equal(problem({ fields: many, items: [] }), 'That is too many fields.');
+  const many = Array.from({ length: 600 }, (_, index) => ({ name: `f${index}`, kind: 'text' }));
+  const items = Array.from({ length: 500 }, () => ({ f0: 'x'.repeat(5000) }));
+  assert.equal(listType.listSettingsProblem({ fields: many, items }), undefined, 'any number of fields and items');
 });
 
 // ── Image ────────────────────────────────────────────────────────────────────

@@ -7,7 +7,7 @@
 // carrier property, electron/preload/frameAuthoredStyles.ts), the used value from
 // getComputedStyle, and the other declarations that reach the element in document order. The
 // panel checks its listed winner against this and never crowns a rule that does not produce the
-// used value. The reply crosses from the page, so it is parsed and bounded here.
+// used value. The reply crosses from the page, so it is parsed here.
 
 import { boolean, count, list, object, optional, text } from '../core/boundary';
 
@@ -37,8 +37,3 @@ export const parseCascadeProperty = object({
   candidates: list(parseCascadeOrigin),
 });
 export type CascadeProperty = ReturnType<typeof parseCascadeProperty>;
-
-/** At most this many candidates are reported for one property. */
-export const CASCADE_CANDIDATES_MAX = 64;
-/** At most this many properties are reported for one question. */
-export const CASCADE_PROPERTIES_MAX = 512;

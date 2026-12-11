@@ -33,9 +33,6 @@ export type DataHomeReason =
   | 'outside-project'
   | 'too-large'
   | 'not-found'
-  | 'hops-limit'
-  | 'files-limit'
-  | 'bytes-limit'
   | 'cycle';
 
 /**

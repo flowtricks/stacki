@@ -28,5 +28,4 @@ export const messages = {
   'configSection.summary.off': '{label}はオフ',
   'configSection.summary.on': '{label}はオン',
   'configSection.summary.value': '{label}: {value}', // same
-  'configSection.tooMany': '一度に保存できる数を超える変更です。先に一部で「完了」を押し、残りはそのあとで。',
 } as const satisfies CatalogOf<MessageKey>;

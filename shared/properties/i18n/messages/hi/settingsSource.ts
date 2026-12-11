@@ -10,7 +10,6 @@ export const messages = {
   'settingsSource.review.added': 'जोड़ी गई पंक्तियाँ',
   'settingsSource.review.creates': '{file} बनाता है',
   'settingsSource.review.edits': '{file}, पंक्ति {line} से',
-  'settingsSource.review.more': { one: '{count} और पंक्ति', other: '{count} और पंक्तियाँ' },
   'settingsSource.review.removed': 'हटाई गई पंक्तियाँ',
   'settingsSource.review.same': 'कुछ बदलने की ज़रूरत नहीं: फ़ाइल में पहले से यही लिखा है।',
   'settingsSource.save': 'सेव करें',

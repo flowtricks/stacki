@@ -46,12 +46,6 @@
 .rest-preview td.is-dropped {
   opacity: 0.45;
 }
-.rest-capped {
-  display: inline-flex;
-  margin-inline-start: 6px;
-  color: var(--orange);
-  vertical-align: middle;
-}
 
 @media (max-width: 560px) {
   .rest-step .csv-options {

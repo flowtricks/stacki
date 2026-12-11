@@ -16,7 +16,6 @@ import { assert } from '../../../vendor/stacki/shared/core/assert';
 const STRING_CHARS_MAX = 160;
 const ITEMS_MAX = 8;
 const DEPTH_MAX = 6;
-const KEYS_MAX = 64;
 // A call that has not answered by now is not one a picker can wait for.
 const CALL_MS_MAX = 10_000;
 const EXPORT_NAME = /^[A-Za-z_$][\w$]*$/;
@@ -98,7 +97,8 @@ function sample(value: unknown, depth = 0): unknown {
     return value.length > ITEMS_MAX ? [...items, { __stacki: 'more', count: value.length - ITEMS_MAX }] : items;
   }
   const fields: [string, unknown][] = [];
-  for (const [key, field] of Object.entries(value).slice(0, KEYS_MAX)) {
+  // Every field is listed, so any of them can be bound.
+  for (const [key, field] of Object.entries(value)) {
     const shown = sample(field, depth + 1);
     if (shown !== undefined) {
       fields.push([key, shown]);

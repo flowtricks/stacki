@@ -119,7 +119,7 @@ function branchDefault(context: RuleContext, fitting: readonly FittingUnion[], n
 }
 
 // Props whose computed defaults read one another's: deeper than this is a cycle, and has no answer.
-const COMPUTED_DEPTH_MAX = 8;
+const COMPUTED_DEPTH_MAX = 256;
 
 function evaluateComputed(context: RuleContext, computed: ComputedDefault, depth: number): Evaluated {
   assert(depth >= 0, 'evaluateComputed: the depth counts defaults followed');

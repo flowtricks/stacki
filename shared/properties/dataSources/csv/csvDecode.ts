@@ -10,8 +10,8 @@
 // line. The decoder still does the decoding.
 
 import { assert } from '../../../core/assert';
+import { PLATFORM_LIMITS } from '../../../core/limits';
 import { err, ok, type Result } from '../../../core/result';
-import { CSV_LIMITS } from './csvLimits';
 import { csvProblem } from './csvProblems';
 import type { CsvProblem } from './csvTypes';
 
@@ -19,7 +19,8 @@ const UTF8_BOM = [0xef, 0xbb, 0xbf] as const;
 
 /** UTF-8 bytes as text. The BOM is kept as U+FEFF at the start; the parser strips and records it. */
 export function decodeCsvBytes(bytes: Uint8Array): Result<string, CsvProblem> {
-  if (bytes.length > CSV_LIMITS.bytesMax) {
+  // The platform's ceiling: more bytes than this cannot be one string.
+  if (bytes.length > PLATFORM_LIMITS.stringUnitsMax) {
     return err(csvProblem('bytes-over-limit', undefined));
   }
   if (startsWithUtf16Mark(bytes)) {

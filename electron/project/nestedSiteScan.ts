@@ -8,14 +8,16 @@
 //
 // The walk never runs for a folder that opens as a project on its own (folderOpen.ts). It reads names, and a
 // package.json where there is one. It never follows a link to a folder, so it cannot loop or leave the picked
-// folder. It goes level by level, so the sites near the top are found before any bound is reached, and it is
-// bounded by depth, folders, entries, results and time (NESTED_SCAN_LIMITS). It yields after each folder, so the
-// window keeps responding (lib/slicedWork.ts). A walk that stops early says so (`searched: 'part'`).
+// folder. It goes level by level, so the sites near the top are found first. The picked folder is not a project yet
+// and may be a whole disk, so the search for sites has a budget of depth, folders, entries and time
+// (NESTED_SCAN_LIMITS); every site it finds is offered. It yields after each folder, so the window keeps responding
+// (lib/slicedWork.ts). A walk that stops early says so (`searched: 'part'`).
 
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { assert } from '../../shared/core/assert';
+import { PLATFORM_LIMITS } from '../../shared/core/limits';
 import { toRecord } from '../../shared/core/record';
 import { ASTRO_CONFIG_FILES } from '../../shared/properties/astroSourceDirectory';
 import { NESTED_SITE_LIMITS, type NestedSite, type SiteSearchReach } from '../../shared/ipc/astroCopy';
@@ -30,10 +32,6 @@ export const NESTED_SCAN_LIMITS = {
   entriesMax: 200_000,
   /** How long the person waits at most, on a folder too large or too slow to read in full. */
   timeMsMax: 2_500,
-  /** A package.json larger than this is not read. */
-  manifestBytesMax: 1024 * 1024,
-  /** Scripts of one package.json looked at for the command that runs the site. */
-  scriptsMax: 200,
 } as const satisfies Record<string, number>;
 
 export type NestedScanLimits = Readonly<Record<keyof typeof NESTED_SCAN_LIMITS, number>>;
@@ -93,12 +91,12 @@ export interface SiteManifest {
 }
 
 /** The folder's package.json, or undefined when it has none that can be read. */
-export function readSiteManifest(directory: string, bytesMax: number = NESTED_SCAN_LIMITS.manifestBytesMax): SiteManifest | undefined {
+export function readSiteManifest(directory: string): SiteManifest | undefined {
   const file = path.join(directory, 'package.json');
   let record: Record<string, unknown> | undefined;
   try {
     const stats = fs.statSync(file);
-    if (!stats.isFile() || stats.size > bytesMax) {
+    if (!stats.isFile() || stats.size > PLATFORM_LIMITS.stringUnitsMax) {
       return undefined;
     }
     const input: unknown = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -111,7 +109,7 @@ export function readSiteManifest(directory: string, bytesMax: number = NESTED_SC
   }
   const lists = (field: string): boolean => typeof toRecord(record[field])?.['astro'] === 'string';
   const installsAstro = lists('dependencies') || lists('devDependencies');
-  const scripts = Object.values(toRecord(record['scripts']) ?? {}).slice(0, NESTED_SCAN_LIMITS.scriptsMax);
+  const scripts = Object.values(toRecord(record['scripts']) ?? {});
   const name = record['name'];
   return {
     name: typeof name === 'string' && name.length > 0 && name.length <= NESTED_SITE_LIMITS.nameCharsMax ? name : undefined,
@@ -176,10 +174,6 @@ export function* nestedSitesSliced(root: string, options: NestedScanOptions = {}
     }
     const site = folder.segments.length === 0 ? undefined : siteAt(folder.absolute, entries, limits, tally.entries);
     if (site !== undefined) {
-      if (found.length === NESTED_SITE_LIMITS.sitesMax) {
-        searched = 'part';
-        break;
-      }
       found.push(folder);
       names.set(folder.absolute, site.name);
     } else if (!folder.lookOnly) {
@@ -202,7 +196,6 @@ export function* nestedSitesSliced(root: string, options: NestedScanOptions = {}
     relative: folder.segments.join('/'),
     name: names.get(folder.absolute),
   }));
-  assert(sites.length <= NESTED_SITE_LIMITS.sitesMax, 'nestedSitesSliced: a bounded answer');
   return { sites, searched };
 }
 
@@ -231,7 +224,7 @@ function siteAt(
 ): { readonly name: string | undefined } | undefined {
   const files = new Set(entries.filter((entry) => !entry.isDirectory()).map((entry) => entry.name));
   const configured = ASTRO_CONFIG_FILES.some((file) => files.has(file));
-  const manifest = files.has('package.json') ? readSiteManifest(directory, limits.manifestBytesMax) : undefined;
+  const manifest = files.has('package.json') ? readSiteManifest(directory) : undefined;
   if (configured) {
     return { name: manifest?.name };
   }

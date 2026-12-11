@@ -62,7 +62,7 @@ window.mount = (widthPx) => {
   try { localStorage.clear(); } catch {}
   updateAuditState(() => ({
     scope: 'site',
-    report: { scope: 'site', findings, files: 1, unreadable: 0, skipped: 0, rendered: { state: 'off' }, checkedAt: 0, trees: new Map() },
+    report: { scope: 'site', findings, files: 1, unreadable: 0, rendered: { state: 'off' }, checkedAt: 0, trees: new Map() },
     running: false,
     ignores: { source: undefined, value: ignores },
     problem: undefined,

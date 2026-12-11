@@ -71,7 +71,6 @@ export const messages = {
   'palette.remove.instances': {
     other: '{count} instance dihapus, beserta semua isinya:',
   },
-  'palette.remove.more': { other: 'dan {count} file lagi' },
   'palette.remove.place': '{path}: {count}', // same
   'palette.remove.reason.content': 'instance di Markdown',
   'palette.remove.reason.dynamicImport': 'impor dinamis',

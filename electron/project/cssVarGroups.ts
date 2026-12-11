@@ -128,9 +128,6 @@ export interface Family {
  * the prefix (`--h1`) is the family's own value, and is the first row; either
  * every prefix has one or none does.
  */
-// Families one stylesheet is read into: a stylesheet, not a database.
-export const FAMILIES_MAX = 25;
-
 export function findFamilies(names: readonly string[]): { families: Family[]; used: Set<string> } {
   const bySuffix = new Map<string, Set<string>>(); // suffix -> Set(prefix)
   const byPrefix = new Map<string, string[]>(); // prefix -> suffixes, in source order
@@ -155,7 +152,8 @@ export function findFamilies(names: readonly string[]): { families: Family[]; us
   const families: Family[] = [];
   const used = new Set<string>();
 
-  while (families.length < FAMILIES_MAX) {
+  // Every family claims names nobody had, so there are at most as many families as names.
+  while (families.length < names.length) {
     const best = bestFamilySeed(bySuffix, byPrefix, nameSet, used);
     if (best === undefined) {
       break;
@@ -174,7 +172,6 @@ export function findFamilies(names: readonly string[]): { families: Family[]; us
         used.add(`--${prefix}-${suffix}`);
       }
     }
-    // Every family claims names nobody had, so the search ends before the bound in practice.
     assert(used.size > sizeBefore, 'findFamilies: a family claims new names');
     families.push(family);
   }

@@ -126,7 +126,7 @@ export class DesktopPublisher {
     }
     // A deploy link with no hooks runs nothing here, so it needs no checkout and no installed dependencies.
     const checkout = job.plan.kind === 'hosting' && needsCheckout(job.config);
-    const captured = checkout ? await createPublishSnapshot(job.root) : await createPublishSource(job.root, 'github');
+    const captured = checkout ? await createPublishSnapshot(job.root) : await createPublishSource(job.root);
     if (!captured.ok) {
       this.fail(captured.error, { github: false, hosting: false });
       return;

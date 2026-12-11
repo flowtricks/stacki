@@ -1,9 +1,10 @@
 import { centralIcon } from '../../ui/central/CentralIcon';
 import { code as centralCode } from '../../ui/central/centralGeometry';
-import { createContext, useContext } from 'react';
+import { createContext, useCallback, useContext } from 'react';
 import { createPortal } from 'react-dom';
 import { tooltipHost, useDelayedTooltip } from '../../ui/delayedTooltip';
 import FittedTooltip from '../../ui/FittedTooltip';
+import { useGrowingSlice } from '../../ui/growingSlice';
 import type { Contributor } from './model/resolved';
 import { withImportant } from './model/styleDisplay';
 import { useTranslate } from '../../lib/i18n/useTranslate';
@@ -30,6 +31,19 @@ const EmbedGlyph = centralIcon(centralCode, 12);
 // pick to that selector (and focuses `prop`'s field). A value coming from an embed
 // shows that embed as a chip (clicking it selects the embed on the canvas); a
 // native (Webflow class) value shows a plain "Webflow" tag.
+const ROWS_BATCH = 100;
+
+// The box the list scrolls in: the nearest ancestor that scrolls, else the one holding it.
+function scrollerOf(list: HTMLElement): HTMLElement | undefined {
+  for (let element = list.parentElement; element; element = element.parentElement) {
+    const overflow = list.ownerDocument.defaultView?.getComputedStyle(element).overflowY;
+    if (overflow === 'auto' || overflow === 'scroll') {
+      return element;
+    }
+  }
+  return list.parentElement ?? undefined;
+}
+
 export default function ProvenanceList({
   contributors,
   prop,
@@ -40,6 +54,10 @@ export default function ProvenanceList({
   onSelect?: (selectorText: string, prop?: string) => void;
 }) {
   const nav = useContext(ProvenanceEmbedNav);
+  // Any number of rules can set one property, so the rows draw a batch at a time.
+  const slice = useGrowingSlice(prop ?? '', contributors.length, ROWS_BATCH);
+  const { rootRef } = slice;
+  const watchScroller = useCallback((element: Parameters<typeof rootRef>[0]) => rootRef(element ? (scrollerOf(element) ?? element) : element), [rootRef]);
   if (!contributors.length) {
     return undefined;
   }
@@ -47,19 +65,15 @@ export default function ProvenanceList({
   // being edited (e.g. an orange property's popover) fall back to the winner.
   const editingIndex = contributors.findIndex((contributor) => contributor.editing);
   const activeIndex = editingIndex >= 0 ? editingIndex : contributors.findIndex((contributor) => contributor.winning);
+  const winner = contributors.find((candidate) => candidate.winning);
+  // The emphasized row is always drawn.
+  const shown = Math.max(slice.shown, activeIndex + 1);
   return (
-    <ul className="embed-editor_provenance-list">
-      {contributors.map((contributor, index) => (
-        <ProvenanceItem
-          key={index}
-          contributor={contributor}
-          active={index === activeIndex}
-          winner={contributors.find((candidate) => candidate.winning)}
-          nav={nav}
-          prop={prop}
-          onSelect={onSelect}
-        />
+    <ul className="embed-editor_provenance-list" ref={watchScroller}>
+      {contributors.slice(0, shown).map((contributor, index) => (
+        <ProvenanceItem key={index} contributor={contributor} active={index === activeIndex} winner={winner} nav={nav} prop={prop} onSelect={onSelect} />
       ))}
+      {shown < contributors.length ? <li ref={slice.sentinelRef} aria-hidden="true" /> : undefined}
     </ul>
   );
 }

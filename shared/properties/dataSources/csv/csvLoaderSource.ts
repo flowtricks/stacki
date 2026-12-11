@@ -8,7 +8,7 @@
 //   - every row carries `id` (the address column's slug), since file() skips a row with neither
 //     `id` nor `slug`; the generated schema imports `z` from 'astro/zod'.
 //
-// It is a second implementation of the reading half of this codec (tokenizer, limits, column
+// It is a second implementation of the reading half of this codec (tokenizer, column
 // names, field keys, slugs, entries), written as plain strict TypeScript. It is not generated
 // from the codec's modules because those import shared helpers a project does not have, and
 // because the file must stay small and readable for the person who owns it. The two are held
@@ -22,7 +22,7 @@
 // The template avoids backticks and `${` so it can sit in String.raw unchanged.
 
 /** Bumped whenever the text below changes in a way an existing project file should receive. */
-export const CSV_LOADER_VERSION = 1;
+export const CSV_LOADER_VERSION = 2;
 
 export const CSV_LOADER_PATH = 'src/loaders/table-file.ts';
 
@@ -51,16 +51,8 @@ export interface Table {
   readonly rows: readonly { readonly cells: readonly string[]; readonly line: number }[];
 }
 
-// The same limits Stacki enforces, so a file that opens in Stacki builds, and the other way round.
-const LIMITS = { bytesMax: 8388608, rowsMax: 5000, columnsMax: 64, cellCharsMax: 10000, headerCharsMax: 128, blankLinesMax: 1000 };
-
+// A file of any size is read, as Stacki reads it.
 const MESSAGES = {
-  'bytes-over-limit': () => 'This file is larger than 8 MB.',
-  'rows-over-limit': () => 'This file has more than 5,000 rows.',
-  'columns-over-limit': (line: number) => 'Line ' + line + ' has more than 64 columns.',
-  'cell-over-limit': (line: number) => 'A cell on line ' + line + ' is longer than 10,000 characters.',
-  'header-over-limit': (line: number) => 'A column name on line ' + line + ' is longer than 128 characters.',
-  'blank-lines-over-limit': () => 'This file has more than 1,000 empty lines.',
   'quote-unclosed': (line: number) => 'A quote opened on line ' + line + ' is never closed.',
   'id-column-missing': () => 'The column used for page addresses is not in this file.',
   'id-empty': (line: number) => 'The row on line ' + line + ' has no page address.',
@@ -94,12 +86,9 @@ interface Line {
 
 /** The columns and rows of a CSV or TSV text. Throws TableFileError on a file it cannot read. */
 export function readTable(text: string, options: TableReadOptions): Table {
-  if (utf8Length(text) > LIMITS.bytesMax) {
-    throw new TableFileError('bytes-over-limit', 0);
-  }
   const body = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
   const header = options.header !== 'none';
-  const lines = tokenize(body, DELIMITERS[options.delimiter], LIMITS.rowsMax + (header ? 1 : 0));
+  const lines = tokenize(body, DELIMITERS[options.delimiter]);
   const first = header ? lines.findIndex((line) => !line.blank) : -1;
   const headerLine = lines[first];
   let columns: string[];
@@ -110,43 +99,18 @@ export function readTable(text: string, options: TableReadOptions): Table {
     }
     columns = Array.from({ length: widest }, (_, index) => 'Column ' + (index + 1));
   } else {
-    for (const cell of headerLine.cells) {
-      if (cell.trim().length > LIMITS.headerCharsMax) {
-        throw new TableFileError('header-over-limit', headerLine.line);
-      }
-    }
     columns = columnNames(headerLine.cells);
   }
   const rows = lines.filter((line, index) => index !== first && !line.blank).map((line) => ({ cells: line.cells, line: line.line }));
   return { columns, rows };
 }
 
-function utf8Length(text: string): number {
-  let bytes = 0;
-  for (let index = 0; index < text.length; index += 1) {
-    const code = text.charCodeAt(index);
-    if (code < 0x80) {
-      bytes += 1;
-    } else if (code < 0x800) {
-      bytes += 2;
-    } else if (code >= 0xd800 && code <= 0xdbff && (text.charCodeAt(index + 1) & 0xfc00) === 0xdc00) {
-      bytes += 4;
-      index += 1;
-    } else {
-      bytes += 3;
-    }
-  }
-  return bytes;
-}
-
 // RFC 4180 with Excel's leniency: a quote opens a field only at its start, text after a closing
 // quote is kept, LF, CRLF and CR all end a line, and a quote left open is an error.
-function tokenize(text: string, delimiter: number, recordsMax: number): Line[] {
+function tokenize(text: string, delimiter: number): Line[] {
   const lines: Line[] = [];
   let position = 0;
   let line = 1;
-  let filled = 0;
-  let blanks = 0;
   while (position < text.length) {
     const start = line;
     const cells: string[] = [];
@@ -194,16 +158,10 @@ function tokenize(text: string, delimiter: number, recordsMax: number): Line[] {
         value = text.slice(position, index);
         position = index;
       }
-      if (value.length > LIMITS.cellCharsMax) {
-        throw new TableFileError('cell-over-limit', fieldLine);
-      }
       if (cells.length === 0) {
         firstRaw = text.slice(fieldStart, position);
       }
       cells.push(value);
-      if (cells.length > LIMITS.columnsMax) {
-        throw new TableFileError('columns-over-limit', start);
-      }
       if (text.charCodeAt(position) !== delimiter) {
         break;
       }
@@ -215,17 +173,6 @@ function tokenize(text: string, delimiter: number, recordsMax: number): Line[] {
       line += 1;
     }
     const blank = cells.length === 1 && firstRaw === '';
-    if (blank) {
-      blanks += 1;
-    } else {
-      filled += 1;
-    }
-    if (filled > recordsMax) {
-      throw new TableFileError('rows-over-limit', 0);
-    }
-    if (blanks > LIMITS.blankLinesMax) {
-      throw new TableFileError('blank-lines-over-limit', 0);
-    }
     lines.push({ cells, line: start, blank });
   }
   return lines;
@@ -240,15 +187,17 @@ function isEnd(code: number, delimiter: number): boolean {
 function columnNames(headers: readonly string[]): string[] {
   const written = new Set(headers.map((header) => header.trim()).filter((name) => name !== ''));
   const taken = new Set<string>();
+  const reached = new Map<string, number>();
   return headers.map((header, index) => {
     const trimmed = header.trim();
     const wanted = trimmed === '' ? 'Column ' + (index + 1) : trimmed;
     const own = trimmed === wanted;
     let name = wanted;
     if (taken.has(name) || (!own && written.has(name))) {
-      for (let suffix = 2; suffix <= LIMITS.columnsMax * 2 + 2; suffix += 1) {
+      for (let suffix = reached.get(wanted) ?? 2; suffix <= headers.length * 2 + 2; suffix += 1) {
         name = wanted + ' ' + suffix;
         if (!taken.has(name) && !written.has(name)) {
+          reached.set(wanted, suffix);
           break;
         }
       }
@@ -274,11 +223,13 @@ export function fieldKeyOf(name: string): string {
 
 export function fieldKeys(names: readonly string[]): string[] {
   const taken = new Set<string>();
+  const reached = new Map<string, number>();
   return names.map((name) => {
     const base = fieldKeyOf(name);
     let key = base;
-    for (let suffix = 2; taken.has(key) && suffix <= LIMITS.columnsMax + 1; suffix += 1) {
+    for (let suffix = reached.get(base) ?? 2; taken.has(key) && suffix <= names.length + 1; suffix += 1) {
       key = base + suffix;
+      reached.set(base, suffix);
     }
     taken.add(key);
     return key;

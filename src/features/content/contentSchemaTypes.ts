@@ -95,6 +95,8 @@ export interface FieldOptions {
   readonly root?: ContentSchema | undefined;
   readonly depth?: number;
   readonly visit?: () => void;
+  /** The named schemas being described above this one. */
+  readonly open?: ReadonlySet<string>;
 }
 // Construction owns mutation; all exported descriptors remain read-only.
 export type FieldBuilder = { -readonly [Key in keyof FieldDescriptor]: FieldDescriptor[Key] };

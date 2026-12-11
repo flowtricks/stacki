@@ -2,7 +2,6 @@
 // operating system's prompt. Enter saves; an empty name keeps Save off; the host's refusal (a name another column
 // already has) comes back as a toast and the dialog stays open with the name typed.
 import { useState } from 'react';
-import { CSV_SOURCE_LIMITS } from '../../../../../shared/properties/cmsSources/csvSourceContract';
 import type { CsvFieldType } from '../../../../../shared/properties/cmsSources/csvFields';
 import { useTranslate } from '../../../../lib/i18n/useTranslate';
 import Dropdown from '../../../../ui/Dropdown';
@@ -21,7 +20,7 @@ export function ColumnNameDialog(props: {
   const [type, setType] = useState<CsvFieldType>('text');
   const [busy, setBusy] = useState(false);
   const title = translate(props.naming.kind === 'new' ? 'cmsSources.column.newTitle' : 'cmsSources.column.rename');
-  const ready = name.trim() !== '' && name.trim().length <= CSV_SOURCE_LIMITS.columnNameCharsMax && !busy;
+  const ready = name.trim() !== '' && !busy;
   const save = async (close: () => void) => {
     if (!ready) {
       return;
@@ -46,7 +45,7 @@ export function ColumnNameDialog(props: {
           <div className="modal-body">
             <label>
               {translate('cmsSources.column.name')}
-              <input autoFocus value={name} maxLength={CSV_SOURCE_LIMITS.columnNameCharsMax} onChange={(event) => setName(event.target.value)} />
+              <input autoFocus value={name} onChange={(event) => setName(event.target.value)} />
             </label>
             {props.naming.kind === 'new' && (
               <div className="csv-field">

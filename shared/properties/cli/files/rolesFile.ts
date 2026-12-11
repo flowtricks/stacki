@@ -1,8 +1,8 @@
 // i18n-ignore-file: the CLI and its MCP tools speak to agents and scripts in English; none of this is interface text.
 // `.stacki/roles.json`: who may use which parts of Stacki in this project. The parser is shared/properties/projectRoles.ts;
 // the hidden-component rules inside each role are parsed by shared/properties/componentAccess.ts.
+import { PLATFORM_LIMITS } from '../../../core/limits';
 import { APP_PERMISSION_LIMITS } from '../../appPermissions';
-import { COMPONENT_ACCESS_LIMITS } from '../../componentAccess';
 import { ACCESS_FEATURES, ADMIN_ROLE_ID, EDITOR_PARTS, ROLE_LIMITS, parseProjectRoles, serializeProjectRoles } from '../../projectRoles';
 import { arrayOf, bool, field, literal, mapOf, objectOf, oneOf, text, type FileSchema, type ValueSchema } from '../stackiSchema';
 
@@ -23,8 +23,8 @@ const componentRule: ValueSchema = objectOf({
     commands: ['roles components hide', 'roles components show'],
   }),
   path: field(
-    text(COMPONENT_ACCESS_LIMITS.pathCharsMax, { charsMin: 1 }),
-    `A project-relative path with / separators, at most ${COMPONENT_ACCESS_LIMITS.pathDepthMax} folders deep (src/components/interactive/Tabs.astro). A rule whose path no longer exists is kept and ignored.`,
+    text(PLATFORM_LIMITS.stringUnitsMax, { charsMin: 1 }),
+    'A project-relative path with / separators (src/components/interactive/Tabs.astro). A rule whose path no longer exists is kept and ignored.',
     { required: true, commands: ['roles components hide', 'roles components show'] },
   ),
   effect: field(oneOf('hide', 'show'), 'Hide stops the role adding the component; show re-shows one inside a hidden folder. The most specific rule wins.', {
@@ -50,19 +50,19 @@ const role: ValueSchema = objectOf({
     },
   ),
   members: field(
-    arrayOf(text(ROLE_LIMITS.loginCharsMax, { charsMin: 1, pattern: LOGIN }), ROLE_LIMITS.membersMax),
+    arrayOf(text(ROLE_LIMITS.loginCharsMax, { charsMin: 1, pattern: LOGIN }), PLATFORM_LIMITS.arrayLengthMax),
     'GitHub usernames in this role; a login is in at most one role (case-insensitive). The admin role needs one as soon as any role lists a member; a file with no members anywhere is unclaimed and grants as no file does.',
     { default: 'no members', commands: ['roles members add', 'roles members remove'] },
   ),
   access: field(
-    arrayOf(accessGrant, ROLE_LIMITS.accessMax),
+    arrayOf(accessGrant, PLATFORM_LIMITS.arrayLengthMax),
     'The features this role may use (panel:pages, publish, settings:editor, ...), or app:<id> / app:* for apps; "settings:roles" is never grantable. Admin has everything, so its list is dropped on save.',
     { default: 'client: the built-in client set; any other role: none', commands: ['roles access grant', 'roles access revoke'] },
   ),
   appPermissions: field(
     mapOf(
       mapOf(bool(), APP_PERMISSION_LIMITS.permissionsMax, 'a permission id the app declares', PERMISSION_ID),
-      ROLE_LIMITS.appPermissionAppsMax,
+      PLATFORM_LIMITS.arrayLengthMax,
       'an installed app id',
       APP_ID,
     ),
@@ -70,7 +70,7 @@ const role: ValueSchema = objectOf({
     { default: 'each permission takes its manifest default' },
   ),
   pinnedApps: field(
-    arrayOf(text(ROLE_LIMITS.appIdCharsMax, { charsMin: 1, pattern: APP_ID }), ROLE_LIMITS.pinnedAppsMax, { unique: true }),
+    arrayOf(text(ROLE_LIMITS.appIdCharsMax, { charsMin: 1, pattern: APP_ID }), PLATFORM_LIMITS.arrayLengthMax, { unique: true }),
     'Apps pinned to the left rail, in pin order; ids of uninstalled apps are kept.',
     {
       default: 'none pinned',
@@ -82,7 +82,7 @@ const role: ValueSchema = objectOf({
     { default: 'every option the permissions allow is on' },
   ),
   componentRules: field(
-    arrayOf(componentRule, COMPONENT_ACCESS_LIMITS.rulesMax),
+    arrayOf(componentRule, PLATFORM_LIMITS.arrayLengthMax),
     "Components or folders hidden from, or re-shown to, this role's insert surfaces. They never limit what the role may open. Admin may have rules too.",
     { default: 'every component is enabled', commands: ['roles components hide', 'roles components show'] },
   ),
@@ -103,7 +103,7 @@ export const ROLES_FILE: FileSchema = {
       { default: ADMIN_ROLE_ID },
     ),
     roles: field(
-      arrayOf(role, ROLE_LIMITS.rolesMax),
+      arrayOf(role, PLATFORM_LIMITS.arrayLengthMax),
       'The roles. Admin and client are always present after reading, listed or not; the admin role must name a member before any other role does.',
       { required: true, commands: ['roles add', 'roles remove'] },
     ),

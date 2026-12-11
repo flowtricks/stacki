@@ -252,7 +252,6 @@ test('each bad new payload is refused before main acts', () => {
     ['rename a chat id', () => parseIpcPayload('ai:sections', { projectPath, action: { kind: 'rename', section: chat, name: 'x' } })],
     ['diff without turn', () => parseIpcPayload('ai:diff', { projectPath, chat, path: 'a' })],
     ['diff with NUL path', () => parseIpcPayload('ai:diff', { projectPath, chat, turn, path: 'a\0b' })],
-    ['mentions query too long', () => parseIpcPayload('ai:mentions', { projectPath, query: 'x'.repeat(AI_LIMITS.mentionQueryCharsMax + 1), kinds: [] })],
     ['mentions unknown kind', () => parseIpcPayload('ai:mentions', { projectPath, query: '', kinds: ['folder'] })],
     ['mentions repeated kind', () => parseIpcPayload('ai:mentions', { projectPath, query: '', kinds: ['file', 'file'] })],
     ['archived as text', () => parseIpcPayload('ai:chatUpdate', { projectPath, chat, archived: 'yes' })],

@@ -1,7 +1,7 @@
 // Parsers for the parts of a Config reply that site settings share (the hosting mode and adapter, the environment
 // variable names, what an address change affects, the `{}` view's source): every reply is checked before the screen
 // uses it, with the same bounds the host keeps, so a broken or hostile reply fails loudly at the door.
-import { boolean, count, digest, list, record, text } from '../../core/boundary';
+import { boolean, digest, list, record, text } from '../../core/boundary';
 import { projectFile } from '../fonts/fontsContract';
 import { IMPACT_REASONS, type EnvNames, type ReadOnlySetting, type SiteImpact, type SiteSource } from './siteSettingsContract';
 import { SITE_SETTINGS_LIMITS } from './siteSettingsLimits';
@@ -23,11 +23,7 @@ function bounded<T>(input: unknown, max: number, parse: (input: unknown) => T): 
 }
 
 function shortText(input: unknown): string {
-  const value = text(input);
-  if (value.length > SITE_SETTINGS_LIMITS.valueCharsMax) {
-    throw new Error('A value is too long');
-  }
-  return value;
+  return text(input);
 }
 
 export function parseReadOnly(input: unknown): ReadOnlySetting {
@@ -39,7 +35,7 @@ export function parseReadOnly(input: unknown): ReadOnlySetting {
 export function parseEnvNames(input: unknown): EnvNames {
   const value = record(input);
   const kind = oneOf(['none', 'code', 'names'] as const, value['kind']);
-  return kind === 'names' ? { kind, names: bounded(value['names'], SITE_SETTINGS_LIMITS.envNamesMax, shortText) } : { kind };
+  return kind === 'names' ? { kind, names: list(shortText)(value['names']) } : { kind };
 }
 
 export function parseImpact(input: unknown): SiteImpact {
@@ -49,11 +45,10 @@ export function parseImpact(input: unknown): SiteImpact {
       const entry = record(item);
       return { before: shortText(entry['before']), after: shortText(entry['after']) };
     }),
-    files: bounded(value['files'], SITE_SETTINGS_LIMITS.affectedFilesMax, (item) => {
+    files: list((item) => {
       const entry = record(item);
       return { file: projectFile(entry['file']), reason: oneOf(IMPACT_REASONS, entry['reason']) };
-    }),
-    filesMore: count(value['filesMore']),
+    })(value['files']),
     searchFiles: boolean(value['searchFiles']),
   };
 }

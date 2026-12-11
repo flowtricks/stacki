@@ -6,7 +6,7 @@ import { assert } from '../../../vendor/stacki/shared/core/assert';
 import { setAttributes } from './settingsEdits';
 
 export function addStyleClass(source: string, id: string, name: string): string {
-  if (!name || name.length > 256 || /[\s"'`<>\\{}]/.test(name)) {
+  if (!name || /[\s"'`<>\\{}]/.test(name)) {
     throw new Error('Enter a single class name.');
   }
   const node = parsePageNode(nodeAt(source, id));
@@ -37,7 +37,7 @@ export type StyleClassRemoval = { readonly tag: 'applied'; readonly source: stri
 // attribute edits. The result is read back before it is offered: an edit that
 // leaves the class on the element is refused rather than written.
 export function removeStyleClass(source: string, id: string, name: string): StyleClassRemoval {
-  if (!name || name.length > 256 || /[\s"'`<>\\{}]/.test(name)) {
+  if (!name || /[\s"'`<>\\{}]/.test(name)) {
     return { tag: 'refused', message: 'Enter a single class name.' };
   }
   const node = parsePageNode(nodeAt(source, id));

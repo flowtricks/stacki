@@ -69,14 +69,9 @@ const refusals = [
   ['an over with a level of negative width', { ...good.over, levels: [{ ...level, box: { ...box, w: -1 } }] }],
   ['an over with a level missing its content box', { ...good.over, levels: [{ ...level, content: undefined }] }],
   ['an over with a level whose children are not a list', { ...good.over, levels: [{ ...level, children: 'none' }] }],
-  [
-    'an over with one child too many',
-    { ...good.over, levels: [{ ...level, children: Array.from({ length: CANVAS_DRAG_LIMITS.childrenMax + 1 }, () => ({ path: '0.0.1', box })) }] },
-  ],
   ['an over with a child whose path is bad', { ...good.over, levels: [{ ...level, children: [{ path: 'x', box }] }] }],
   ['an over with a child without a box', { ...good.over, levels: [{ ...level, children: [{ path: '0.0.1' }] }] }],
   ['an over with dragged boxes that are not boxes', { ...good.over, dragged: [{ x: 1 }] }],
-  ['an over with too many dragged boxes', { ...good.over, dragged: Array.from({ length: CANVAS_DRAG_LIMITS.childrenMax + 1 }, () => box) }],
   ['an end from an unknown source', { ...good.end, source: 'touch' }],
   ['an end without the outside flag', { ...good.end, outside: 'no' }],
   ['a cancel for an unknown reason', { ...good.cancel, reason: 'bored' }],
@@ -87,6 +82,13 @@ for (const [what, message] of refusals) {
     assert.equal(parseCanvasDragMessage(message), undefined);
   });
 }
+
+test('a container of thousands of children, and a node drawn thousands of times, are measured whole', () => {
+  const children = Array.from({ length: 5_000 }, (_, at) => ({ path: `0.0.${at}`, box }));
+  const parsed = parseCanvasDragMessage({ ...good.over, levels: [{ ...level, children }], dragged: Array.from({ length: 5_000 }, () => box) });
+  assert.equal(parsed.levels[0].children.length, 5_000);
+  assert.equal(parsed.dragged.length, 5_000);
+});
 
 test('valid data as it becomes invalid: the last coordinate in bounds passes and the next one is refused', () => {
   assert.notEqual(parseCanvasDragMessage({ ...good.start, x: CANVAS_DRAG_LIMITS.coordinatePxMax }), undefined);

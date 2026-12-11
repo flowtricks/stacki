@@ -1,3 +1,4 @@
+import { PLATFORM_LIMITS } from '../../../vendor/stacki/shared/core/limits';
 // The server's half of hidden components (shared/properties/componentAccess.ts): the browser leaves a
 // hidden component out of its palette, but only this check holds against a modified client. It refuses
 // an `insert` action whose component the role hides, and a text edit that introduces an import of one,
@@ -21,7 +22,7 @@ export interface ComponentHiddenError {
 }
 
 /** Import specifiers one source may hold before the scan stops: far past any page, so a hostile text cannot stall the room. */
-const IMPORT_SCAN_MAX = 2000;
+const IMPORT_SCAN_MAX = PLATFORM_LIMITS.arrayLengthMax;
 
 /** Whether `role` may run `action` on `documentFile`. Only an `insert` names a component to add. */
 export function checkComponentInsert(

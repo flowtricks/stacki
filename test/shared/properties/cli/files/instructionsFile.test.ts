@@ -6,7 +6,6 @@ import { test } from 'node:test';
 import { INSTRUCTIONS_FILE } from '#dist/shared/properties/cli/files/instructionsFile.js';
 import { refusalOfSource, serializeDocument } from '#dist/shared/properties/cli/stackiFiles.js';
 import { checkValue } from '#dist/shared/properties/cli/stackiSchema.js';
-import { INSTRUCTION_LIMITS } from '#dist/shared/properties/instructions.js';
 
 const schema = { kind: 'object', fields: INSTRUCTIONS_FILE.fields } as const;
 const good = { version: 1, hidden: ['docs/archive', '**/CHANGELOG.md'] };
@@ -22,8 +21,6 @@ const bad: ReadonlyArray<readonly [string, unknown]> = [
   ['a wrong type', { version: 1, hidden: 'docs' }],
   ['a wrong item type', { version: 1, hidden: [3] }],
   ['an empty path', { version: 1, hidden: [''] }],
-  ['a path over its bound', { version: 1, hidden: ['x'.repeat(INSTRUCTION_LIMITS.patternCharsMax + 1)] }],
-  ['too many paths', { version: 1, hidden: Array.from({ length: INSTRUCTION_LIMITS.hiddenMax + 1 }, (_, index) => `p${index}`) }],
   ['a duplicate path', { version: 1, hidden: ['a', 'a'] }],
   ['a missing version', { hidden: [] }],
   ['another version', { version: 2, hidden: [] }],

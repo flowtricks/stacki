@@ -6,7 +6,6 @@
 // step, so a refused value never leaves half a row written.
 import { assert } from '../../../../shared/core/assert';
 import type { PasteTarget } from './gridSelection';
-import { TABLE_LIMITS } from './tableLimits';
 import type { CellChange, CellState, ParsedCell, TableColumn, TableRow } from './tableTypes';
 
 export interface PastePlan {
@@ -27,7 +26,6 @@ export interface PasteSource {
 }
 
 export function planPaste(targets: readonly PasteTarget[], source: PasteSource): PastePlan {
-  assert(targets.length <= TABLE_LIMITS.pasteCellsMax, 'planPaste: a paste is bounded before it is planned');
   const changes: CellChange[] = [];
   let refused = 0;
   let reason: string | undefined;

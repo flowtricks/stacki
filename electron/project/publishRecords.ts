@@ -4,23 +4,20 @@ import { assert } from '../../shared/core/assert';
 import { err, ok, type Result } from '../../shared/core/result';
 import { described, type Described } from '../../shared/properties/i18n/messageRef';
 
-// Git listings are structured data, not logs. Bound records and queued chunks separately.
+// Git listings are structured data, not logs. A record (one path) and a chunk are bounded; the number of them is the
+// site's own file count, and has no limit.
 export const PUBLISH_RECORD_LIMITS = {
   recordBytesMax: 16_384,
   chunkBytesMax: 1_048_576,
-  chunksMax: 1_000_000,
-  recordsMax: 100_000,
   timeoutMs: 600_000,
   diagnosticsBytesMax: 1_048_576,
 } as const;
 
 export class PublishRecords {
   private pending = Buffer.alloc(0);
-  private count = 0;
 
   accept(input: unknown): Result<readonly string[]> {
     assert(this.pending.length <= PUBLISH_RECORD_LIMITS.recordBytesMax, 'Pending record is bounded');
-    assert(this.count <= PUBLISH_RECORD_LIMITS.recordsMax, 'Accepted record count is bounded');
     if (!Buffer.isBuffer(input) || input.length > PUBLISH_RECORD_LIMITS.chunkBytesMax) {
       return err({ code: 'git-output', ...described('publish.git.error.invalidChunk') });
     }
@@ -32,18 +29,11 @@ export class PublishRecords {
         return err({ code: 'git-output', ...described('publish.git.error.recordTooLarge') });
       }
       if (bytes[index] === 0) {
-        if (this.count === PUBLISH_RECORD_LIMITS.recordsMax) {
-          return err({
-            code: 'git-limit',
-            ...described('error.publish.sourceFileLimit'),
-          });
-        }
         const decoded = decodeRecord(bytes.subarray(start, index));
         if (!decoded.ok) {
           return decoded;
         }
         records.push(decoded.value);
-        this.count += 1;
         start = index + 1;
       }
     }
@@ -138,22 +128,22 @@ function monitorPublishRecords(child: Pick<ChildProcess, 'once' | 'kill'> & { re
   };
 }
 
+// The loop ends when the stream does.
 async function* readPublishChunks(stream: Readable): AsyncGenerator<Result<unknown>> {
   const iterator = stream[Symbol.asyncIterator]();
-  for (let count = 0; count < PUBLISH_RECORD_LIMITS.chunksMax; count++) {
+  for (let done = false; !done;) {
     // Catch only pipe I/O. Assertions and visitor errors never pass through this adapter.
     const next = await iterator.next().then(ok, () => err({ code: 'git-output', ...described('publish.git.error.listingUnreadable') }));
     if (!next.ok) {
       yield next;
       return;
     }
-    if (next.value.done) {
-      return;
+    done = next.value.done === true;
+    if (!done) {
+      const value: unknown = next.value.value;
+      yield ok(value);
     }
-    const value: unknown = next.value.value;
-    yield ok(value);
   }
-  yield err({ code: 'git-output', ...described('publish.git.error.chunkLimit') });
 }
 
 function decodeRecord(bytes: Buffer): Result<string> {

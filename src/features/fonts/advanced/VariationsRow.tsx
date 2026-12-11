@@ -2,7 +2,7 @@
 // font, in the Props-panel field style. Each is one row with the axis's friendly name and tag, its value as a number
 // field in the app's input over the axis's usual span (axisModel.ts), and a remove ×; "Add an axis" (AddAxisPicker.tsx)
 // adds a registered axis or any other by its tag. Rows are a draft until "Review changes".
-import { ADVANCED_LIMITS, parseTagSettings, tagSettingsText } from '../../../../shared/properties/fonts/fontAdvanced';
+import { parseTagSettings, tagSettingsText } from '../../../../shared/properties/fonts/fontAdvanced';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
 import { CodeInline } from '../../../ui/CodeBlock';
 import { CloseIcon } from '../../../ui/Icons';
@@ -24,7 +24,6 @@ export function VariationsRow({ setting, editable, version, send, end, support }
   const written = setting.kind === 'value' ? (parseTagSettings(setting.value) ?? []) : [];
   const [rows, change] = useTagDraft(written);
   const problem = tagSettingsProblem(rows);
-  const full = rows.length >= ADVANCED_LIMITS.settingsMax;
   const add = (tag: string): void => {
     // The font's own default when it is known; else the middle of the axis's usual span.
     const real = axisOf(support, tag);
@@ -84,7 +83,7 @@ export function VariationsRow({ setting, editable, version, send, end, support }
           send({ key: 'variationSettings', value: kept.length === 0 ? undefined : tagSettingsText(kept) });
         }}
       />
-      {editable && <AddAxisPicker taken={rows.map((row) => row.tag)} axes={support.axes} disabled={full} onAdd={add} />}
+      {editable && <AddAxisPicker taken={rows.map((row) => row.tag)} axes={support.axes} onAdd={add} />}
       {editable && (
         <DraftReview
           problem={problem === undefined ? undefined : translate(DRAFT_PROBLEM_KEYS[problem])}

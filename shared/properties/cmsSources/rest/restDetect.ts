@@ -1,9 +1,9 @@
 // What Stacki guesses from a sample reply, for the person to confirm in the Add source step: where the lists of
-// items are (a picker over the arrays found, a bounded walk), which fields the first items hold (nested objects one
+// items are (a picker over every array found), which fields the items hold (nested objects one
 // level deep, as their own fields; anything deeper kept as JSON text), each field's type, and the field most likely
 // to give page addresses. Guesses only: the person can change every one before anything is written.
 import { assert } from '../../../core/assert';
-import { isUnsafeKey, REST_SOURCE_LIMITS } from './restLimits';
+import { isUnsafeKey } from './restLimits';
 import { idOf, isReadableKey, ownValue, pickFields, type RestFieldKind, type RestFieldPath } from './restPick';
 
 /** A field's type in the schema. `json`: nested data kept as text. */
@@ -62,7 +62,7 @@ export interface DetectedField extends RestFieldPath {
   /** The field as people read it: its path in the reply, dotted (`author.name`). */
   readonly label: string;
   readonly guess: RestFieldType;
-  /** Sampled items that have a value for it. */
+  /** Items that have a value for it. */
   readonly present: number;
 }
 
@@ -72,49 +72,45 @@ const IMAGE_LINK = /\.(?:avif|gif|jpe?g|png|svg|webp)(?:[?#][^\s]*)?$/i;
 const LONG_TEXT_CHARS_MIN = 200;
 const ADDRESS_NAMES = ['slug', 'id', 'handle', 'key', 'uuid', 'code', 'sku'] as const;
 
-/** Every array of objects in the reply, breadth first, up to `listDepthMax` below the top; the reply itself first. */
+/** Every array of objects in the reply, breadth first, however deep; the reply itself first. */
 export function detectLists(reply: unknown): readonly DetectedList[] {
   const lists: DetectedList[] = [];
-  const queue: { readonly value: unknown; readonly path: string; readonly depth: number }[] = [{ value: reply, path: '', depth: 0 }];
-  // The visit count bounds the walk however wide the reply is.
-  for (let at = 0; at < queue.length && at < REST_SOURCE_LIMITS.listNodesMax && lists.length < REST_SOURCE_LIMITS.listsMax; at += 1) {
+  const queue: { readonly value: unknown; readonly path: string }[] = [{ value: reply, path: '' }];
+  // Parsed JSON is a tree, so each node is queued once: the reply's own size bounds the walk.
+  for (let at = 0; at < queue.length; at += 1) {
     const node = queue[at];
     assert(node !== undefined, 'detectLists: the cursor stays inside the queue');
     if (Array.isArray(node.value)) {
       if (holdsObjects(node.value)) {
         lists.push({ path: node.path, count: node.value.length });
       }
-    } else if (typeof node.value === 'object' && node.value !== null && node.depth < REST_SOURCE_LIMITS.listDepthMax) {
+    } else if (typeof node.value === 'object' && node.value !== null) {
       for (const key of Object.keys(node.value)) {
-        const path = node.path === '' ? key : `${node.path}.${key}`;
-        if (isReadableKey(key) && path.length <= REST_SOURCE_LIMITS.pathCharsMax) {
-          queue.push({ value: ownValue(node.value, key), path, depth: node.depth + 1 });
+        if (isReadableKey(key)) {
+          queue.push({ value: ownValue(node.value, key), path: node.path === '' ? key : `${node.path}.${key}` });
         }
       }
     }
   }
-  assert(lists.length <= REST_SOURCE_LIMITS.listsMax, 'detectLists: the lists are bounded');
   return lists;
 }
 
-// A list of items: its first sampled entries are mostly plain objects.
+// A list of items: its entries are mostly plain objects.
 function holdsObjects(items: readonly unknown[]): boolean {
-  const sample = items.slice(0, REST_SOURCE_LIMITS.sampleItemsMax);
-  const objects = sample.filter((item) => typeof item === 'object' && item !== null && !Array.isArray(item)).length;
-  return objects > 0 && objects * 2 >= sample.length;
+  const objects = items.filter((item) => typeof item === 'object' && item !== null && !Array.isArray(item)).length;
+  return objects > 0 && objects * 2 >= items.length;
 }
 
-/** The fields the first items hold, each with its key, path, kind and guessed type, in the order first seen. */
+/** The fields the items hold, each with its key, path, kind and guessed type, in the order first seen. */
 export function detectFields(items: readonly unknown[]): readonly DetectedField[] {
-  const sample = items.slice(0, REST_SOURCE_LIMITS.sampleItemsMax);
   const observed = new Map<string, Observation>();
-  for (const item of sample) {
+  for (const item of items) {
     observe(item, [], observed);
   }
   const objectKeys = new Set(
     [...observed.values()].filter((each) => each.path.length === 1 && each.shapes.size === 1 && each.shapes.has('object')).map((each) => each.path[0]),
   );
-  for (const item of sample) {
+  for (const item of items) {
     for (const key of objectKeys) {
       if (key !== undefined) {
         observe(ownValue(item, key), [key], observed);
@@ -122,18 +118,17 @@ export function detectFields(items: readonly unknown[]): readonly DetectedField[
     }
   }
   const keys = new Set<string>();
+  // Where each repeated key's numbering got to, so thousands of look-alike names are numbered in one pass.
+  const reached = new Map<string, number>();
   const fields: DetectedField[] = [];
   for (const observation of observed.values()) {
-    if (fields.length >= REST_SOURCE_LIMITS.fieldsMax) {
-      break;
-    }
     const first = observation.path[0];
     // An object at the top is read through its own fields, one level down, never as a field of its own.
     if (observation.path.length === 1 && first !== undefined && objectKeys.has(first)) {
       continue;
     }
     const kind = kindOfShapes(observation.shapes);
-    const key = uniqueKey(fieldKeyOf(observation.path), keys);
+    const key = uniqueKey(fieldKeyOf(observation.path), keys, reached);
     keys.add(key);
     fields.push({
       key,
@@ -144,7 +139,6 @@ export function detectFields(items: readonly unknown[]): readonly DetectedField[
       present: observation.present,
     });
   }
-  assert(fields.length <= REST_SOURCE_LIMITS.fieldsMax, 'detectFields: the fields are bounded');
   return fields;
 }
 
@@ -171,9 +165,6 @@ function observe(node: unknown, base: readonly string[], observed: Map<string, O
     const id = JSON.stringify(path);
     let observation = observed.get(id);
     if (observation === undefined) {
-      if (observed.size >= REST_SOURCE_LIMITS.fieldsMax * 4) {
-        continue;
-      }
       observation = { path, shapes: new Set(), values: [], present: 0 };
       observed.set(id, observation);
     }
@@ -240,7 +231,7 @@ export function fieldKeyOf(path: readonly string[]): string {
   });
   const joined = parts.join('');
   const key = joined === '' ? 'field' : /^[0-9]/.test(joined) ? `_${joined}` : joined;
-  return isUnsafeKey(key) ? `${key}Field` : key.slice(0, REST_SOURCE_LIMITS.keyCharsMax);
+  return isUnsafeKey(key) ? `${key}Field` : key;
 }
 
 function camelWords(segment: string): string {
@@ -252,14 +243,15 @@ function capitalized(word: string): string {
   return word.charAt(0).toUpperCase() + word.slice(1);
 }
 
-function uniqueKey(key: string, taken: ReadonlySet<string>): string {
+function uniqueKey(key: string, taken: ReadonlySet<string>, reached: Map<string, number>): string {
   if (!taken.has(key)) {
     return key;
   }
   // Bounded: at most one try more than the keys already taken.
-  for (let suffix = 2; suffix <= taken.size + 2; suffix += 1) {
+  for (let suffix = reached.get(key) ?? 2; suffix <= taken.size + 2; suffix += 1) {
     const candidate = `${key}${suffix}`;
     if (!taken.has(candidate)) {
+      reached.set(key, suffix);
       return candidate;
     }
   }
@@ -268,19 +260,18 @@ function uniqueKey(key: string, taken: ReadonlySet<string>): string {
 
 /**
  * The field most likely meant for page addresses: a plain field named like an address (`slug`, `id`…) that every
- * sampled item has and no two share, else the first such field of any name; undefined when none qualifies.
+ * item has and no two share, else the first such field of any name; undefined when none qualifies.
  */
 export function suggestAddress(items: readonly unknown[], fields: readonly DetectedField[]): string | undefined {
-  const sample = items.slice(0, REST_SOURCE_LIMITS.sampleItemsMax);
   const candidates = fields.filter((field) => field.kind === 'value' && (field.guess === 'text' || field.guess === 'number'));
-  const qualifies = (field: DetectedField): boolean => uniqueAddresses(sample, field);
+  const qualifies = (field: DetectedField): boolean => uniqueAddresses(items, field);
   const named = ADDRESS_NAMES.map((name) => candidates.find((field) => field.path.length === 1 && field.path[0]?.toLowerCase() === name)).find(
     (field) => field !== undefined && qualifies(field),
   );
   return (named ?? candidates.find(qualifies))?.key;
 }
 
-/** Whether every sampled item gets a page address from this field, and no two the same. */
+/** Whether every item gets a page address from this field, and no two the same. */
 export function uniqueAddresses(items: readonly unknown[], field: RestFieldPath): boolean {
   const seen = new Set<string>();
   for (const item of items) {

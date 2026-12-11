@@ -44,7 +44,7 @@ const PAGES = [
   page('404.astro', '/404'),
   page('contact.md', '/contact'),
 ];
-const SUMMARY = { files: 3, links: 7, moves: [], reviews: [{ file: 'astro.config.mjs', line: 4, text: "'/old': '/'," }], reviewsMore: 0 };
+const SUMMARY = { files: 3, links: 7, moves: [], reviews: [{ file: 'astro.config.mjs', line: 4, text: "'/old': '/'," }] };
 
 function fixture(context) {
   globalThis.stackiCapturedToasts = [];

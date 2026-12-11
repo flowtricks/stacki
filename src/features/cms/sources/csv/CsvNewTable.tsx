@@ -1,7 +1,6 @@
 // A new empty table: its name (the file goes in src/data/), and its columns as a short list to name, type, add to,
 // remove from and pick the page address column in. The table starts with no rows; rows are added in the CMS table.
 import type { CsvFieldType } from '../../../../../shared/properties/cmsSources/csvFields';
-import { CSV_SOURCE_LIMITS } from '../../../../../shared/properties/cmsSources/csvSourceContract';
 import { useTranslate } from '../../../../lib/i18n/useTranslate';
 import Dropdown from '../../../../ui/Dropdown';
 import { PlusIcon, TrashIcon } from '../../../../ui/Icons';
@@ -71,12 +70,7 @@ export function CsvNewTable(props: { readonly state: NewState; readonly onChange
             </li>
           ))}
         </ol>
-        <button
-          type="button"
-          className="csv-add-column"
-          disabled={state.columns.length >= CSV_SOURCE_LIMITS.columnsMax}
-          onClick={() => props.onChange({ ...state, columns: [...state.columns, ''] })}
-        >
+        <button type="button" className="csv-add-column" onClick={() => props.onChange({ ...state, columns: [...state.columns, ''] })}>
           <PlusIcon size={12} /> {translate('cmsSources.csvStep.addColumn')}
         </button>
       </div>

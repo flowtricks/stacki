@@ -16,18 +16,18 @@
 // values with, in both directions.
 
 import { assert } from '../../shared/core/assert';
+import { PLATFORM_LIMITS } from '../../shared/core/limits';
 import { payloadRequest, type PayloadTarget } from './payloadClient';
 
+// Every collection, field, option, block, locale and level of the person's schema
+// is read (AGENTS.md rule 11). These bound only the requests and the call stack.
 export const PAYLOAD_SCHEMA_LIMITS = {
-  collectionsMax: 60,
-  fieldsMax: 120,
-  depthMax: 6,
+  /** Groups, arrays and blocks inside one another: each level is a few call frames, so the call stack sets it. */
+  depthMax: PLATFORM_LIMITS.valueDepthMax,
+  /** Documents read to see a collection's shape. */
   sampleDocumentsMax: 8,
-  introspectionBytesMax: 8 * 1024 * 1024,
-  localesMax: 20,
-  optionsMax: 200,
+  /** Wrappers around a type's name (non-null, list): as many as the introspection query below asks for. */
   refDepthMax: 8,
-  repliesDocumentsMax: 1000,
 } as const;
 
 /** Fields Payload adds itself or keeps private: never shown, never written. */
@@ -143,8 +143,8 @@ export async function loadPayloadSchema(
   const collections = new Map<string, PayloadCollection>();
   // Locales found by sampling `?locale=all`, for a server whose GraphQL is off.
   const sampled = new Set<string>();
-  // One collection after another: the account's server is not a batch job, and the cap is small.
-  for (const slug of slugs.slice(0, PAYLOAD_SCHEMA_LIMITS.collectionsMax)) {
+  // One collection after another: the account's server is not a batch job.
+  for (const slug of slugs) {
     const collection = await describeCollection(target, slug, graph, sampled);
     if (collection !== undefined) {
       collections.set(slug, collection);
@@ -152,10 +152,9 @@ export async function loadPayloadSchema(
   }
   const schema: PayloadSchema = {
     collections,
-    locales: locales.length > 0 ? locales : [...sampled].slice(0, PAYLOAD_SCHEMA_LIMITS.localesMax),
+    locales: locales.length > 0 ? locales : [...sampled],
     graphql: graph !== undefined,
   };
-  assert(schema.collections.size <= PAYLOAD_SCHEMA_LIMITS.collectionsMax, 'A schema holds a bounded set of collections');
   schemas.set(key, { at: Date.now(), schema });
   if (schemas.size > 32) {
     schemas.clear();
@@ -173,7 +172,7 @@ async function collectionSlugs(target: PayloadTarget, named: readonly string[]):
     if (typeof collections === 'object' && collections !== null) {
       for (const slug of Object.keys(collections)) {
         // Payload's own bookkeeping collections are not content.
-        if (!slug.startsWith('payload-') && !slug.startsWith('payload_') && /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(slug)) {
+        if (!slug.startsWith('payload-') && !slug.startsWith('payload_') && /^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(slug)) {
           found.push(slug);
         }
       }
@@ -218,9 +217,8 @@ async function describeCollection(
   const drafts = graphType === undefined ? docs.some((document) => '_status' in document) : graphType.fields.some((field) => field.name === '_status');
   const fields =
     graph !== undefined && graphType !== undefined
-      ? fieldsFromGraph(graph, graphType, { upload }, 0, new Set([graphType.name]))
+      ? fieldsFromGraph(graph, graphType, { upload }, { depth: 0, seen: new Set([graphType.name]), walked: new Map() })
       : fieldsFromSamples(docs, { upload });
-  assert(fields.length <= PAYLOAD_SCHEMA_LIMITS.fieldsMax, 'A collection has a bounded set of fields');
   // GraphQL puts a `locale` argument on relationships, not on localized scalars, so it cannot say which fields are localized.
   const localized = await sampleLocalized(target, slug, sampled);
   const marked = fields.map((field) => (localized.has(field.name) ? { ...field, localized: true } : field));
@@ -238,7 +236,7 @@ function isRefusal(error: unknown): boolean {
 export function documentsOf(reply: unknown): readonly Record<string, unknown>[] {
   const docs = rowsOf(typeof reply === 'object' && reply !== null ? Reflect.get(reply, 'docs') : undefined);
   const out: Record<string, unknown>[] = [];
-  for (const document of docs.slice(0, PAYLOAD_SCHEMA_LIMITS.repliesDocumentsMax)) {
+  for (const document of docs) {
     if (typeof document === 'object' && document !== null && !Array.isArray(document)) {
       out.push(Object.fromEntries(Object.keys(document).map((key): [string, unknown] => [key, Reflect.get(document, key)])));
     }
@@ -304,7 +302,7 @@ export function parseIntrospection(reply: unknown, slugs: readonly string[]): In
   const schema = child(child(reply, 'data'), '__schema');
   const typeList: unknown = schema === undefined ? undefined : Reflect.get(schema, 'types');
   const queryFields: unknown = child(child(schema, 'queryType'), 'fields') === undefined ? undefined : Reflect.get(child(schema, 'queryType') ?? {}, 'fields');
-  if (!Array.isArray(typeList) || !Array.isArray(queryFields) || typeList.length > 20_000) {
+  if (!Array.isArray(typeList) || !Array.isArray(queryFields)) {
     return undefined;
   }
   const types = new Map<string, GraphType>();
@@ -335,7 +333,7 @@ export function parseIntrospection(reply: unknown, slugs: readonly string[]): In
     slugsByType.set(type, name);
   }
   const localeEnum = types.get('LocaleInputType');
-  const locales = localeEnum?.enumValues.filter((value) => value !== 'all').slice(0, PAYLOAD_SCHEMA_LIMITS.localesMax) ?? [];
+  const locales = localeEnum?.enumValues.filter((value) => value !== 'all') ?? [];
   return { types, typeNames, slugsByType, locales };
 }
 
@@ -401,7 +399,7 @@ function parseGraphType(raw: unknown): GraphType | undefined {
   const fields: GraphField[] = [];
   const rawFields: unknown = Reflect.get(raw, 'fields');
   if (Array.isArray(rawFields)) {
-    for (const entry of rawFields.slice(0, 400)) {
+    for (const entry of rawFields) {
       const nameValue: unknown = typeof entry === 'object' && entry !== null ? Reflect.get(entry, 'name') : undefined;
       const ref = parseRef(typeOf(entry));
       if (typeof nameValue === 'string' && ref !== undefined) {
@@ -418,12 +416,7 @@ function nameOf(value: unknown): string | undefined {
 }
 
 function namesOf(value: unknown): readonly string[] {
-  return Array.isArray(value)
-    ? value
-        .map(nameOf)
-        .filter((item): item is string => item !== undefined)
-        .slice(0, PAYLOAD_SCHEMA_LIMITS.optionsMax)
-    : [];
+  return Array.isArray(value) ? value.map(nameOf).filter((item): item is string => item !== undefined) : [];
 }
 
 function namedType(ref: GraphRef | undefined): string | undefined {
@@ -463,20 +456,23 @@ function unwrap(ref: GraphRef): Unwrapped | undefined {
   return undefined;
 }
 
-function fieldsFromGraph(
-  graph: Introspection,
-  type: GraphType,
-  upload: { readonly upload: boolean },
-  depth: number,
-  seen: ReadonlySet<string>,
-): readonly PayloadField[] {
-  assert(depth <= PAYLOAD_SCHEMA_LIMITS.depthMax, 'A schema walk stays shallow');
+// Where a walk of the schema is: how deep, the types above it (a type inside itself
+// is shown as JSON), and the types already walked, so one that many others hold is
+// walked once however many paths lead to it.
+interface Walk {
+  readonly depth: number;
+  readonly seen: ReadonlySet<string>;
+  readonly walked: Map<string, readonly PayloadField[]>;
+}
+
+function fieldsFromGraph(graph: Introspection, type: GraphType, upload: { readonly upload: boolean }, walk: Walk): readonly PayloadField[] {
+  assert(walk.depth <= PAYLOAD_SCHEMA_LIMITS.depthMax, 'A schema walk stays inside the call stack');
   const out: PayloadField[] = [];
-  for (const field of type.fields.slice(0, PAYLOAD_SCHEMA_LIMITS.fieldsMax)) {
-    if (PAYLOAD_SYSTEM_FIELDS.has(field.name) || (upload.upload && depth === 0 && PAYLOAD_UPLOAD_FIELDS.has(field.name))) {
+  for (const field of type.fields) {
+    if (PAYLOAD_SYSTEM_FIELDS.has(field.name) || (upload.upload && walk.depth === 0 && PAYLOAD_UPLOAD_FIELDS.has(field.name))) {
       continue;
     }
-    const mapped = fieldFromGraph(graph, field, depth, seen);
+    const mapped = fieldFromGraph(graph, field, walk);
     if (mapped !== undefined) {
       out.push(mapped);
     }
@@ -484,7 +480,19 @@ function fieldsFromGraph(
   return out;
 }
 
-function fieldFromGraph(graph: Introspection, field: GraphField, depth: number, seen: ReadonlySet<string>): PayloadField | undefined {
+// The fields of a type held by another, walked the first time it is met.
+function innerFromGraph(graph: Introspection, type: GraphType, walk: Walk): readonly PayloadField[] {
+  const known = walk.walked.get(type.name);
+  if (known !== undefined) {
+    return known;
+  }
+  const inner = { ...walk, depth: walk.depth + 1, seen: new Set([...walk.seen, type.name]) };
+  const fields = fieldsFromGraph(graph, type, { upload: false }, inner).filter((field) => field.name !== 'id');
+  walk.walked.set(type.name, fields);
+  return fields;
+}
+
+function fieldFromGraph(graph: Introspection, field: GraphField, walk: Walk): PayloadField | undefined {
   const unwrapped = unwrap(field.type);
   if (unwrapped === undefined) {
     return undefined;
@@ -501,7 +509,7 @@ function fieldFromGraph(graph: Introspection, field: GraphField, depth: number, 
       if (slug !== undefined) {
         return { ...base, kind: 'relation', to: [slug], many: unwrapped.list, upload: isUploadType(target) };
       }
-      return objectFromGraph(graph, base, unwrapped, target, depth, seen);
+      return objectFromGraph(graph, base, unwrapped, target, walk);
     }
     case 'UNION': {
       // A union of collection types is a polymorphic relationship's value; any other is blocks.
@@ -510,7 +518,7 @@ function fieldFromGraph(graph: Introspection, field: GraphField, depth: number, 
       if (members.length > 0 && slugs.every((slug) => slug !== undefined)) {
         return { ...base, kind: 'relation', to: slugs.filter((slug): slug is string => slug !== undefined), many: unwrapped.list, upload: false };
       }
-      return blocksFromGraph(graph, base, members, depth, seen);
+      return blocksFromGraph(graph, base, members, walk);
     }
     default:
       return undefined;
@@ -544,11 +552,10 @@ function objectFromGraph(
   base: { readonly name: string; readonly required: boolean; readonly localized: boolean },
   unwrapped: Unwrapped,
   type: GraphType | undefined,
-  depth: number,
-  seen: ReadonlySet<string>,
+  walk: Walk,
 ): PayloadField | undefined {
   // A relationship to a collection the schema does not expose, or a cycle, is not walked.
-  if (type === undefined || seen.has(type.name) || depth + 1 > PAYLOAD_SCHEMA_LIMITS.depthMax) {
+  if (type === undefined || walk.seen.has(type.name) || walk.depth + 1 > PAYLOAD_SCHEMA_LIMITS.depthMax) {
     return { ...base, kind: 'json' };
   }
   // A polymorphic relationship: `{ relationTo, value }`.
@@ -558,7 +565,7 @@ function objectFromGraph(
     const to = members.map((member) => graph.slugsByType.get(member)).filter((slug): slug is string => slug !== undefined);
     return { ...base, kind: 'relation', to, many: unwrapped.list, upload: false };
   }
-  const fields = fieldsFromGraph(graph, type, { upload: false }, depth + 1, new Set([...seen, type.name])).filter((field) => field.name !== 'id');
+  const fields = innerFromGraph(graph, type, walk);
   return unwrapped.list ? { ...base, kind: 'array', fields } : { ...base, kind: 'group', fields };
 }
 
@@ -566,18 +573,16 @@ function blocksFromGraph(
   graph: Introspection,
   base: { readonly name: string; readonly required: boolean; readonly localized: boolean },
   members: readonly string[],
-  depth: number,
-  seen: ReadonlySet<string>,
+  walk: Walk,
 ): PayloadField {
   const blocks: PayloadBlock[] = [];
-  for (const member of members.slice(0, 24)) {
+  for (const member of members) {
     const type = graph.types.get(member);
-    if (type === undefined || depth + 1 > PAYLOAD_SCHEMA_LIMITS.depthMax) {
+    // A block inside itself is left out where it recurs: its rows still read and write as they are.
+    if (type === undefined || walk.seen.has(member) || walk.depth + 1 > PAYLOAD_SCHEMA_LIMITS.depthMax) {
       continue;
     }
-    const fields = fieldsFromGraph(graph, type, { upload: false }, depth + 1, new Set([...seen, type.name])).filter(
-      (field) => field.name !== 'id' && field.name !== 'blockName' && field.name !== 'blockType',
-    );
+    const fields = innerFromGraph(graph, type, walk).filter((field) => field.name !== 'blockName' && field.name !== 'blockType');
     // GraphQL names a block type `Hero`; its slug (`hero`) is what rows store, lower-camel as a first guess,
     // corrected against sampled rows by `refine`.
     blocks.push({ slug: member.charAt(0).toLowerCase() + member.slice(1), fields });
@@ -597,7 +602,7 @@ function fieldsFromSamples(docs: readonly Record<string, unknown>[], mode: { rea
     }
   }
   const out: PayloadField[] = [];
-  for (const name of names.slice(0, PAYLOAD_SCHEMA_LIMITS.fieldsMax)) {
+  for (const name of names) {
     const values = docs.map((document) => document[name]).filter((value) => value !== null && value !== undefined);
     out.push(fieldFromValues(name, values));
   }
@@ -685,7 +690,7 @@ function fieldFromObjects(
   }
   // Keys a Stacki field name cannot hold (a JSON field's free-form keys) make it opaque JSON.
   const keys = objects.flatMap((object) => Object.keys(object));
-  if (keys.some((key) => !/^[A-Za-z0-9_][\w-]{0,63}$/.test(key))) {
+  if (keys.some((key) => !/^[A-Za-z0-9_][\w-]*$/.test(key))) {
     return { ...base, kind: 'json' };
   }
   return { ...base, kind: 'group', fields: subFields(objects) };
@@ -700,7 +705,7 @@ function subFields(rows: readonly Record<string, unknown>[]): readonly PayloadFi
       }
     }
   }
-  return names.slice(0, PAYLOAD_SCHEMA_LIMITS.fieldsMax).map((name) =>
+  return names.map((name) =>
     fieldFromValues(
       name,
       rows.map((row) => row[name]).filter((value) => value !== null && value !== undefined),

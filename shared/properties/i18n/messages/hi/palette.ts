@@ -72,7 +72,6 @@ export const messages = {
     one: '{count} इंस्टेंस उसके अंदर की हर चीज़ के साथ हटाया जाता है:',
     other: '{count} इंस्टेंस उनके अंदर की हर चीज़ के साथ हटाए जाते हैं:',
   },
-  'palette.remove.more': { one: 'और {count} फ़ाइल', other: 'और {count} फ़ाइलें' },
   'palette.remove.place': '{path}: {count}', // same
   'palette.remove.reason.content': 'Markdown में एक इंस्टेंस',
   'palette.remove.reason.dynamicImport': 'डायनामिक इम्पोर्ट',

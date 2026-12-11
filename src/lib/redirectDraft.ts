@@ -11,8 +11,6 @@ export interface RedirectDraft {
 
 let pending: RedirectDraft | undefined;
 const listeners = new Set<() => void>();
-/** The Redirects screen is the one listener in the app; a test page draws one screen per width and state, up to 16. */
-const LISTENERS_MAX = 16;
 
 export function offerRedirectDraft(draft: RedirectDraft): void {
   assert(draft.from.startsWith('/'), 'A redirect draft starts at a page address');
@@ -30,7 +28,6 @@ export function takeRedirectDraft(): RedirectDraft | undefined {
 }
 
 export function subscribeRedirectDrafts(listener: () => void): () => void {
-  assert(listeners.size < LISTENERS_MAX, 'Redirect draft listeners are bounded');
   listeners.add(listener);
   return () => {
     listeners.delete(listener);

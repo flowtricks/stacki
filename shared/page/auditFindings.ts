@@ -24,26 +24,6 @@ function checkRef(key: string, params?: MessageParams): MessageRef {
   return params === undefined ? { key } : { key, params };
 }
 
-/** Bounds of one audit run, enforced where findings accumulate. */
-export const AUDIT_LIMITS = {
-  /** Files one run reads: a site past this is audited in part, and says so. */
-  filesMax: 2_000,
-  /** Findings one run keeps; the rest are counted, not listed. */
-  findingsMax: 5_000,
-  /** Findings one file contributes, so one generated page cannot crowd out the rest. */
-  findingsPerFileMax: 400,
-  /** Elements one file's walk visits: the page-tree bound. */
-  elementsPerFileMax: 20_000,
-  /** Characters of one finding's detail line. */
-  detailCharsMax: 240,
-  /** Edits one fix plans. */
-  fixEditsMax: 64,
-  /** Pages one rendered pass fetches. */
-  renderedPagesMax: 200,
-  /** Characters of one rendered page's HTML. */
-  renderedHtmlCharsMax: 4_000_000,
-} as const satisfies Record<string, number>;
-
 export const AUDIT_CATEGORIES = ['accessibility', 'seo', 'tokens', 'performance'] as const;
 export type AuditCategory = (typeof AUDIT_CATEGORIES)[number];
 
@@ -420,20 +400,23 @@ export function findingId(input: Pick<AuditFinding, 'check' | 'file' | 'element'
   return `${input.check}|${input.file}|${where}|${input.detail}`;
 }
 
-/** A finding built from its parts, its id derived and its detail bounded. */
+/** A finding built from its parts, its id derived. The whole detail is kept: the panel draws it on one line with CSS. */
 export function auditFinding(input: Omit<AuditFinding, 'id'>): AuditFinding {
   assert(input.file.length > 0, 'auditFinding: a finding names a file');
-  const detail = input.detail.length > AUDIT_LIMITS.detailCharsMax ? `${input.detail.slice(0, AUDIT_LIMITS.detailCharsMax - 1)}…` : input.detail;
-  assert(detail.length <= AUDIT_LIMITS.detailCharsMax, 'auditFinding: the detail is bounded');
   if (input.fix !== undefined) {
     assert(input.fix.edits.length > 0, 'auditFinding: a fix makes at least one edit');
-    assert(input.fix.edits.length <= AUDIT_LIMITS.fixEditsMax, 'auditFinding: a fix is bounded');
   }
-  // A truncated detail no longer matches its sentence, so the reference is dropped and the English shows.
-  const { detailRef, ...rest } = input;
-  const bounded = detail === input.detail && detailRef !== undefined ? { ...rest, detailRef, detail } : { ...rest, detail };
-  return { ...bounded, id: findingId(bounded) };
+  const id = findingId(input);
+  if (input.detail.length <= SHORT_DETAIL_CHARS) {
+    return { ...input, id };
+  }
+  // Earlier versions cut a long detail short before deriving the id, so an ignore saved then names that shorter id.
+  const short = findingId({ ...input, detail: `${input.detail.slice(0, SHORT_DETAIL_CHARS - 1)}…` });
+  return { ...input, id, formerIds: [...(input.formerIds ?? []), short] };
 }
+
+/** Where earlier versions cut a detail; only used to recognise the ignores they saved. */
+const SHORT_DETAIL_CHARS = 240;
 
 /** Which description check a length fails, or undefined when it is inside the range search snippets show. */
 export function descriptionLengthCheck(length: number): 'description-short' | 'description-long' | undefined {
@@ -456,7 +439,6 @@ export function findingPriority(finding: Pick<AuditFinding, 'check' | 'priority'
 
 /** Findings by priority, high first, each group in file then path order, so a list holds still across runs. */
 export function groupedFindings(findings: readonly AuditFinding[]): ReadonlyMap<AuditPriority, readonly AuditFinding[]> {
-  assert(findings.length <= AUDIT_LIMITS.findingsMax, 'groupedFindings: the findings are bounded');
   const groups = new Map<AuditPriority, AuditFinding[]>(AUDIT_PRIORITIES.map((priority) => [priority, []]));
   for (const finding of findings) {
     groups.get(findingPriority(finding))?.push(finding);
@@ -495,18 +477,36 @@ export function compareFindings(left: AuditFinding, right: AuditFinding): number
  * rendered one, and the routes a component's finding was seen on merged into the one kept. */
 export function uniqueFindings(findings: readonly AuditFinding[]): readonly AuditFinding[] {
   const byId = new Map<string, AuditFinding>();
+  // Routes and former ids gather in sets, so a component seen on thousands of pages is merged once, not once per page.
+  const merged = new Map<string, { readonly routes: Set<string>; readonly former: Set<string> }>();
   for (const finding of findings) {
     const seen = byId.get(finding.id);
     if (seen === undefined) {
       byId.set(finding.id, finding);
       continue;
     }
-    const kept = seen.source === 'rendered' && finding.source === 'static' ? finding : seen;
-    const routes = [...new Set([...(seen.routes ?? []), ...(finding.routes ?? [])])].sort();
-    const former = [...new Set([...(seen.formerIds ?? []), ...(finding.formerIds ?? [])])].sort();
-    byId.set(finding.id, { ...kept, ...(routes.length === 0 ? {} : { routes }), ...(former.length === 0 ? {} : { formerIds: former }) });
+    byId.set(finding.id, seen.source === 'rendered' && finding.source === 'static' ? finding : seen);
+    let gathered = merged.get(finding.id);
+    if (gathered === undefined) {
+      gathered = { routes: new Set(seen.routes), former: new Set(seen.formerIds) };
+      merged.set(finding.id, gathered);
+    }
+    for (const route of finding.routes ?? []) {
+      gathered.routes.add(route);
+    }
+    for (const former of finding.formerIds ?? []) {
+      gathered.former.add(former);
+    }
   }
-  const unique = [...byId.values()];
+  const unique = [...byId.values()].map((kept) => {
+    const gathered = merged.get(kept.id);
+    if (gathered === undefined) {
+      return kept;
+    }
+    const routes = [...gathered.routes].sort();
+    const former = [...gathered.former].sort();
+    return { ...kept, ...(routes.length === 0 ? {} : { routes }), ...(former.length === 0 ? {} : { formerIds: former }) };
+  });
   assert(unique.length <= findings.length, 'uniqueFindings: only removes');
   return unique;
 }

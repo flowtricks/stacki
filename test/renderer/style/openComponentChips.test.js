@@ -143,16 +143,18 @@ test('memory: a source whose role changed is parsed again; a changed model block
   assert.equal(asPage.docs[index]?.code, docs[1].code, 'it is parsed from the remembered text');
 });
 
-test('memory: bounded', () => {
+test('memory: keeps every source of a large project, and drops older ones past what it keeps', () => {
   memory.forgetDocuments();
   openPage([]);
   const source = memory.memoryContent().scan.embeds[0];
   const many = [];
-  for (let index = 0; index < memory.MEMORY_DOCUMENTS_MAX + 10; index += 1) {
+  for (let index = 0; index < memory.MEMORY_DOCUMENTS_KEPT + 500; index += 1) {
     many.push(memory.documentFromCode({ ...source, key: `file:/p/${index}.css`, origin: { kind: 'file', path: `/p/${index}.css` } }, ''));
   }
   memory.rememberDocuments(many, undefined);
-  assert.equal(memory.rememberedDocumentCount(), memory.MEMORY_DOCUMENTS_MAX);
+  assert.equal(memory.rememberedDocumentCount(), memory.MEMORY_DOCUMENTS_KEPT + 500, 'every one is kept');
+  memory.rememberDocuments(many.slice(0, 3), undefined);
+  assert.equal(memory.rememberedDocumentCount(), memory.MEMORY_DOCUMENTS_KEPT, 'a later, smaller project trims the old ones');
   memory.forgetDocuments();
   assert.equal(memory.rememberedDocumentCount(), 0);
 });

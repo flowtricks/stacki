@@ -1,3 +1,4 @@
+import { PLATFORM_LIMITS } from '../../../vendor/stacki/shared/core/limits';
 import { record, string, sourcePath, MAX_SOURCE } from '../../shared/validation';
 
 export interface VariantRequest {
@@ -14,7 +15,7 @@ export interface VariantRequest {
 export function parseVariantRequest(input: unknown): VariantRequest {
   const data = record(input);
   const values = data['values'];
-  if (!Array.isArray(values) || !values.length || values.length > 32) {
+  if (!Array.isArray(values) || !values.length) {
     throw new Error('Invalid variant options');
   }
   const prop = string(data['prop'], 100);
@@ -26,7 +27,7 @@ export function parseVariantRequest(input: unknown): VariantRequest {
     request: string(data['request'], 100),
     path: string(data['path'], 2000),
     file: sourcePath(data['file']),
-    node: string(data['node'], 500),
+    node: string(data['node'], PLATFORM_LIMITS.stringUnitsMax),
     component: sourcePath(data['component']),
     source: string(data['source'], MAX_SOURCE),
     prop,
@@ -34,7 +35,7 @@ export function parseVariantRequest(input: unknown): VariantRequest {
       if (value === null || (typeof value === 'number' && Number.isFinite(value))) {
         return value;
       }
-      return string(value, 500);
+      return string(value, PLATFORM_LIMITS.stringUnitsMax);
     }),
   };
 }

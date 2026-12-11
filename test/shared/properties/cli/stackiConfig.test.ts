@@ -80,3 +80,13 @@ test('get reports the value, its type and its description', () => {
   const absent = readConfigValue(guide, guide.empty, path('settings.margin'));
   assert.ok(absent.ok && !absent.value.present);
 });
+
+test('a breakpoint past the listed ids is a key of the sync record like any other', () => {
+  const sync = fileSchemaById('breakpointSync');
+  assert.ok(sync !== undefined);
+  const document = { version: 1, 'bp-400': { linked: [] } };
+  const next = applyConfigOperation(sync, document, { kind: 'set', path: path('bp-900.linked'), value: [{ file: 'a.css', locator: '00000001:0' }] });
+  assert.ok(next.ok, next.ok ? '' : next.error.message);
+  assert.equal(readConfigValue(sync, document, path('bp-400')).ok, true);
+  assert.equal(applyConfigOperation(sync, document, { kind: 'set', path: path('nope.linked'), value: [] }).ok, false);
+});

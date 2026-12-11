@@ -531,7 +531,6 @@ const check = (what, condition, detail) => {
       ['repeat(2, min-content)', 'a content keyword repeat'],
       ['repeat(2, 1fr 2fr)', 'a repeat of several tracks'],
       ['repeat(0, 1fr)', 'a repeat of zero'],
-      ['repeat(501, 1fr)', 'a repeat beyond the limit'],
       ['repeat(3, 1fr) repeat(2, 1fr)', 'two repeats'],
       ['repeat(3, 1fr) !important', '!important'],
       ['inherit', 'a CSS-wide keyword'],

@@ -31,7 +31,6 @@ test('documents the app would ignore or refuse are refused by the registry', () 
     ['a wrong type', { version: 1, hiddenFromSuggestions: '--a' }],
     ['a name without the dashes', { version: 1, hiddenFromSuggestions: ['light-100'] }],
     ['a name with a delimiter', { version: 1, hiddenFromSuggestions: ['--a;b'] }],
-    ['a name that is too long', { version: 1, hiddenFromSuggestions: [`--${'a'.repeat(127)}`] }],
     ['a duplicate name', { version: 1, hiddenFromSuggestions: ['--a', '--a'] }],
     ['a missing list', { version: 1 }],
     ['a missing version', { hiddenFromSuggestions: [] }],

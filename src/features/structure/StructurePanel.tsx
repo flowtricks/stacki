@@ -4,7 +4,8 @@ import { ErrorToast } from '../../ui/ErrorToast';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { PanelSearch } from '../../ui/PanelSearch';
 import { isSearching } from '../../lib/searchText';
-import { buildNavigatorIndex, navigatorHighlightWords, searchNavigator } from './navigatorSearch';
+import { buildNavigatorIndex, navigatorHighlightWords, NAVIGATOR_MATCHES_BATCH, searchNavigator } from './navigatorSearch';
+import { useGrowingSlice, type GrowingSlice } from '../../ui/growingSlice';
 import type { NavigatorNode, StructurePageState, StructureProjection, DropLocation, DropTarget } from './structureModel';
 import type { PseudoKind, PseudoNodeIds, StructureTreeContext } from './StructureTree';
 import type { ContextPosition } from './StructureContextMenu';
@@ -762,6 +763,9 @@ function NavigatorBody({
   // a click on a row's edge would land on a gap and select nothing.
   const [bodyDrag, setBodyDrag] = useState<BodyDrag>('idle');
   const search = useNavigatorSearch(nodes, state.query, { idle: canvasDrag === undefined && bodyDrag === 'idle', rowLabels: props.rowLabels });
+  // The panel body is what scrolls, so it is what the next batch of matches is watched against.
+  const { rootRef } = search;
+  useEffect(() => rootRef(state.bodyRef.current), [rootRef, state.bodyRef]);
   // Searched, the tree is a copy holding the matches, drawn open so no match hides in a folded row; the user's own folds are untouched.
   useClearWhenSelectionHidden(props.selectedId, search, state);
   // Rows are memoised on their data (StructureTree.tsx sameRow): their handlers are trampolines to this render's.
@@ -794,7 +798,7 @@ function NavigatorBody({
       </div>
       {!props.clientMode && nodes.length === 0 && <EmptyDropTarget props={props} state={state} />}
       {search.filtering && search.nodes.length === 0 && <div className="props-empty">{translate('structure.search.noMatch')}</div>}
-      {search.filtering && search.capped && <div className="props-empty">{translate('structure.search.capped', { count: search.matchCount })}</div>}
+      {search.filtering && search.more && <div ref={search.sentinelRef} aria-hidden="true" />}
       {canvasDrag === undefined ? <DropNoteChip note={state.dropNote} /> : <CanvasDropNote view={canvasDrag} />}
     </div>
   );
@@ -811,6 +815,12 @@ function useClearWhenSelectionHidden(selectedId: string | undefined, search: Nav
     }
     lastSelected.current = selectedId;
     if (search.filtering && selectedId !== undefined && selectedId !== 'frontmatter' && findNavigatorNode(search.nodes, selectedId) === undefined) {
+      // A match further down than the rows drawn is not hidden by the filter: the list draws up to it.
+      const at = search.matchIds.indexOf(selectedId);
+      if (at >= 0) {
+        search.reveal(at + 1);
+        return;
+      }
       state.setQuery('');
       state.setSearchRevealTick((tick) => tick + 1);
     }
@@ -823,7 +833,12 @@ interface NavigatorSearch {
   readonly nodes: readonly NavigatorNode[];
   readonly words: readonly string[];
   readonly matchCount: number;
-  readonly capped: boolean;
+  readonly matchIds: readonly string[];
+  /** Whether matches are left to draw, so the sentinel goes after the last row. */
+  readonly more: boolean;
+  readonly rootRef: GrowingSlice['rootRef'];
+  readonly sentinelRef: GrowingSlice['sentinelRef'];
+  readonly reveal: GrowingSlice['reveal'];
   readonly snippets: ReadonlyMap<string, string>;
 }
 
@@ -838,14 +853,24 @@ function useNavigatorSearch(
   const searching = isSearching(query);
   const index = useMemo(() => (searching ? buildNavigatorIndex(nodes, rowLabels) : undefined), [nodes, rowLabels, searching]);
   const filtering = searching && idle;
-  const result = useMemo(() => (filtering && index !== undefined ? searchNavigator(nodes, index, query) : undefined), [filtering, index, nodes, query]);
+  // Every match is found first, drawing none of them; the rows drawn are then the first batches of those.
+  const found = useMemo(() => (filtering && index !== undefined ? searchNavigator(nodes, index, query, 0) : undefined), [filtering, index, nodes, query]);
+  const slice = useGrowingSlice(query, found?.matchCount ?? 0, NAVIGATOR_MATCHES_BATCH);
+  const result = useMemo(
+    () => (filtering && index !== undefined ? searchNavigator(nodes, index, query, slice.shown) : undefined),
+    [filtering, index, nodes, query, slice.shown],
+  );
   const words = useMemo(() => navigatorHighlightWords(query), [query]);
   return {
     filtering: filtering && result !== undefined,
     nodes: result?.nodes ?? [],
     words,
     matchCount: result?.matchCount ?? 0,
-    capped: result?.capped ?? false,
+    matchIds: found?.matchIds ?? [],
+    more: slice.more,
+    rootRef: slice.rootRef,
+    sentinelRef: slice.sentinelRef,
+    reveal: slice.reveal,
     snippets: result?.snippets ?? NO_SNIPPETS,
   };
 }

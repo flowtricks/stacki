@@ -8,7 +8,6 @@ const assert = require('node:assert/strict');
 const { definedTypes, sanityDocumentSchema } = require('#dist/electron/content/sanitySchema.js');
 const { documentFields, inferType, assetRefs } = require('#dist/electron/content/sanityFields.js');
 const { astroSchemaFields } = require('#dist/electron/content/astroRemoteSchema.js');
-const { boundValue } = require('#dist/electron/content/payloadValues.js');
 const { parseRemoteDocument, parseRemoteWrite } = require('#dist/shared/properties/cmsRemote.js');
 const { parseRemoteValue } = require('#dist/shared/properties/cmsRemoteSchema.js');
 const { wireRemoteDocument } = require('#dist/shared/properties/cmsRemoteTypeWire.js');
@@ -117,7 +116,6 @@ test('a value of any depth is read, written, and searched for its assets', () =>
   const read = parseRemoteValue(value);
   assert.deepEqual(assetRefs(read), ['image-abc-1x1-png']);
   assert.ok(inferType(read));
-  assert.equal(boundValue(read).cut, false);
   let at = parseRemoteWrite({ id: 'about', field: 'sections', value }).value;
   for (let level = 0; level < DEEP; level++) {
     at = at[0].children;

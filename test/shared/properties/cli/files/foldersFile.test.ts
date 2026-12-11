@@ -46,8 +46,6 @@ test('documents the app would ignore or refuse are refused by the registry', () 
     ['an absolute folder', { version: 1, folders: { assets: ['/public'] } }],
     ['a folder that steps out', { version: 1, folders: { assets: ['public/../x'] } }],
     ['a hidden folder', { version: 1, folders: { assets: ['public/.cache'] } }],
-    ['a folder nested too deep', { version: 1, folders: { assets: ['public/a/b/c/d/e/f/g/h'] } }],
-    ['too many folders', { version: 1, folders: { assets: Array.from({ length: 17 }, (_, index) => `public/f${index}`) } }],
     ['a duplicate folder', { version: 1, folders: { assets: ['public', 'public'] } }],
     ['a cms file outside src', { version: 1, cms: { files: ['public/x.json'] } }],
     ['a cms file with a bad extension', { version: 1, cms: { files: ['src/x.css'] } }],

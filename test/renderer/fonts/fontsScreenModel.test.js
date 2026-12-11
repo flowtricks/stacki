@@ -212,7 +212,7 @@ test('a folder hint appears only when names collide, and is the shortest that te
   );
 });
 
-test('usage grouping stays inside its bound and refuses more uses than the parser allows', () => {
+test('usage grouping takes any number of uses and tells apart files however deep', () => {
   const many = Array.from({ length: 300 }, (_, index) => ({
     kind: Math.floor(index / 40) % 2 === 0 ? 'css' : 'tag',
     file: `src/styles/f${index % 40}.css`,
@@ -221,14 +221,16 @@ test('usage grouping stays inside its bound and refuses more uses than the parse
   const groups = model.usageGroups(many);
   assert.equal(groups.length, 40);
   assert.ok(groups.every((group) => group.kinds.length === 2 && group.kinds[0] === 'tag'));
-  const tooMany = Array.from({ length: 3_000 }, (_, index) => ({ kind: 'css', file: 'a.css', line: index + 1 }));
-  assert.throws(() => model.usageGroups(tooMany), /Uses are bounded by the reply parser/);
+  const thousands = Array.from({ length: 5_000 }, (_, index) => ({ kind: 'css', file: `src/styles/s${index}.css`, line: 1 }));
+  assert.equal(model.usageGroups(thousands).length, 5_000);
+  const deep = (top) => `${top}/${'d/'.repeat(60)}site.css`;
+  const hinted = model.usageGroups([deep('one'), deep('two')].map((file) => ({ kind: 'css', file, line: 1 })));
+  assert.equal(new Set(hinted.map((group) => group.hint)).size, 2, 'the hints differ past sixty folders');
 });
 
 test('a "not set up" button says why it is off, and nothing when it may act', () => {
   const change = { kind: 'change' };
   assert.equal(model.setupBlockedText(translate, STATE, change, undefined), undefined);
-  assert.equal(model.setupBlockedText(translate, STATE, change, 'too-large'), 'fonts.other.blockedTooLarge');
   assert.equal(model.setupBlockedText(translate, STATE, change, 'format'), 'fonts.other.blockedFormat');
   assert.match(model.setupBlockedText(translate, STATE, { kind: 'look', missing: 'code' }, undefined), /fonts\.lookOnly\.code/);
   const blocked = { ...STATE, block: 'untested-astro', support: { kind: 'untested', version: '6.1.0' } };

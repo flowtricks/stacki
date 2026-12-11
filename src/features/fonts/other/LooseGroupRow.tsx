@@ -14,18 +14,15 @@ import { SpecimenTile } from '../card/FontRowHead';
 import { previewStack } from '../fontFaces';
 import { SAMPLE_MISSING_KEYS } from '../fontsText';
 import { weightWord } from '../fontWords';
-import { useFileSamples, type FileSampleState } from '../useFileSample';
+import { useFileSamples } from '../useFileSample';
 import type { SampleState } from '../useFontSample';
 import { setupBlockedText } from './otherText';
 
 /** File names shown on the row before "+N". */
 const NAMES_SHOWN = 2;
 
-function asSample(state: FileSampleState | undefined): SampleState {
-  if (state === undefined || state.kind === 'skipped') {
-    return { kind: 'missing', reason: 'unreadable' };
-  }
-  return state;
+function asSample(state: SampleState | undefined): SampleState {
+  return state ?? { kind: 'missing', reason: 'unreadable' };
 }
 
 export function LooseGroupRow({ context, group }: { readonly context: CardContext; readonly group: LooseGroup }) {
@@ -37,12 +34,7 @@ export function LooseGroupRow({ context, group }: { readonly context: CardContex
   const head = samples[firstReady === -1 ? 0 : firstReady];
   const headSample = asSample(head);
   const stack = previewStack(headSample.kind === 'ready' ? headSample.family : undefined, 'sans-serif');
-  const missingTip =
-    head?.kind === 'skipped'
-      ? translate('fonts.other.previewSkipped')
-      : headSample.kind === 'missing'
-        ? translate(SAMPLE_MISSING_KEYS[headSample.reason])
-        : undefined;
+  const missingTip = headSample.kind === 'missing' ? translate(SAMPLE_MISSING_KEYS[headSample.reason]) : undefined;
   const blocked = setupBlockedText(translate, context.state, context.host.access, setupBlocker(group, context.state));
   const names = files.map((file) => file.split('/').at(-1) ?? file);
   const hiddenNames = names.length - NAMES_SHOWN;

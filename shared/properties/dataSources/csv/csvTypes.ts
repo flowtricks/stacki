@@ -92,11 +92,6 @@ export interface CsvPosition {
 
 export const CSV_PROBLEM_CODES = [
   'bytes-over-limit',
-  'rows-over-limit',
-  'columns-over-limit',
-  'cell-over-limit',
-  'header-over-limit',
-  'blank-lines-over-limit',
   'quote-unclosed',
   'encoding-invalid',
   'encoding-utf16',
@@ -107,7 +102,6 @@ export const CSV_PROBLEM_CODES = [
   'edit-column-name-taken',
   'edit-last-column',
   'edit-no-header',
-  'edits-over-limit',
   'id-column-missing',
   'id-empty',
   'id-duplicate',

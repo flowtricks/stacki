@@ -22,7 +22,7 @@ import { guessCsvColumnType } from '../../../shared/properties/dataSources/csv/c
 import { decodeCsvBytes } from '../../../shared/properties/dataSources/csv/csvDecode';
 import { csvFieldKeys, csvSlugOf } from '../../../shared/properties/dataSources/csv/csvFieldKeys';
 import { looksLikeCsvFormula } from '../../../shared/properties/dataSources/csv/csvFormulaCells';
-import { CSV_LIMITS } from '../../../shared/properties/dataSources/csv/csvLimits';
+import { PLATFORM_LIMITS } from '../../../shared/core/limits';
 import { parseCsv } from '../../../shared/properties/dataSources/csv/csvParse';
 import { csvProblem } from '../../../shared/properties/dataSources/csv/csvProblems';
 import type { CsvProblem, ParsedTable } from '../../../shared/properties/dataSources/csv/csvTypes';
@@ -63,29 +63,30 @@ export function configExtendable(text: string): boolean {
   return collectionsObject(ts.createSourceFile('content.config.ts', text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)) !== undefined;
 }
 
-/** Every .csv and .tsv file in the places looked at, in name order, within the picker's bounds. */
+/** Every .csv and .tsv file in the places looked at, however deep, in name order. */
 export function tableFiles(projectPath: string): readonly string[] {
   assert(path.isAbsolute(projectPath), 'Table files are listed in a project by its full path');
   const found: string[] = [];
-  const pending: { readonly folder: string; readonly depth: number }[] = TABLE_FILE_PLACES.map((folder) => ({ folder, depth: 0 }));
-  // Each folder is read once; the walk stops at the picker's file bound or its depth bound, whichever is first.
-  for (let visited = 0; pending.length > 0 && visited < 10_000 && found.length < CSV_SOURCE_LIMITS.tableFilesMax; visited += 1) {
-    const next = pending.shift();
-    assert(next !== undefined, 'A pending folder is there');
+  const pending: string[] = [...TABLE_FILE_PLACES];
+  // Each folder is queued once, by its parent, and a linked folder is not a directory entry: the walk ends with the
+  // folders the project has.
+  for (let at = 0; at < pending.length; at += 1) {
+    const folder = pending[at];
+    assert(folder !== undefined, 'A pending folder is there');
     let entries: fs.Dirent[];
     try {
-      entries = fs.readdirSync(path.join(projectPath, next.folder), { withFileTypes: true });
+      entries = fs.readdirSync(path.join(projectPath, folder), { withFileTypes: true });
     } catch {
       continue;
     }
     for (const entry of entries) {
-      const relative = `${next.folder}/${entry.name}`;
+      const relative = `${folder}/${entry.name}`;
       if (entry.name.startsWith('.') || entry.name === 'node_modules') {
         continue;
       }
-      if (entry.isDirectory() && next.depth < CSV_SOURCE_LIMITS.tableFolderDepthMax) {
-        pending.push({ folder: relative, depth: next.depth + 1 });
-      } else if (entry.isFile() && /\.(csv|tsv)$/i.test(entry.name) && found.length < CSV_SOURCE_LIMITS.tableFilesMax) {
+      if (entry.isDirectory()) {
+        pending.push(relative);
+      } else if (entry.isFile() && /\.(csv|tsv)$/i.test(entry.name)) {
         found.push(relative);
       }
     }
@@ -145,7 +146,7 @@ function readTable(
   assert(absolute.startsWith(`${path.resolve(projectPath)}${path.sep}`), 'A previewed file is inside the project');
   let bytes: Buffer;
   try {
-    if (fs.statSync(absolute).size > CSV_LIMITS.bytesMax) {
+    if (fs.statSync(absolute).size > PLATFORM_LIMITS.stringUnitsMax) {
       return { ok: false, problem: csvProblem('bytes-over-limit', undefined) };
     }
     bytes = fs.readFileSync(absolute);

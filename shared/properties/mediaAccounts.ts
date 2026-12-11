@@ -16,13 +16,13 @@
 import { record, text } from '../core/boundary';
 import { assert } from '../core/assert';
 import { MediaInputError } from './mediaInputError';
-import { BUNNY_REGIONS, MEDIA_HOSTING_LIMITS, parseBunnyRegion, parseMediaURL, type BunnyRegion } from './mediaHosting';
+import { BUNNY_REGIONS, parseBunnyRegion, parseMediaURL, type BunnyRegion } from './mediaHosting';
 
+// No bound on how many accounts, buckets or zones a key reaches: they are the person's own (AGENTS.md rule 11).
 export const MEDIA_ACCOUNT_LIMITS = {
-  accountsMax: 50,
-  bucketsPerAccountMax: 1000,
-  zonesMax: 1000,
-  nameCharsMax: 128,
+  // Cloudflare's largest page of accounts and of R2 buckets; the rest are read page by page.
+  accountsPageSize: 50,
+  bucketsPageSize: 1000,
   // Cloudflare API tokens are 40 characters and Bunny API keys are UUID-like;
   // this leaves room for either to grow.
   accountKeyCharsMax: 512,
@@ -113,15 +113,15 @@ export function parseMediaAccountKey(input: unknown): MediaAccountKey {
 
 function parseLabel(input: unknown): string {
   const label = text(input).trim();
-  if (label.length === 0 || label.length > MEDIA_HOSTING_LIMITS.labelCharsMax) {
-    throw new MediaInputError('assets.input.label', { max: MEDIA_HOSTING_LIMITS.labelCharsMax });
+  if (label.length === 0) {
+    throw new MediaInputError('assets.input.choose', { what: 'connection name' });
   }
   return label;
 }
 
 function parseName(input: unknown, what: string): string {
   const name = text(input).trim();
-  if (name.length === 0 || name.length > MEDIA_ACCOUNT_LIMITS.nameCharsMax || /[\x00-\x1f\x7f/\\]/.test(name)) {
+  if (name.length === 0 || /[\x00-\x1f\x7f/\\]/.test(name)) {
     throw new MediaInputError('assets.input.choose', { what });
   }
   return name;
@@ -161,17 +161,17 @@ export function parseMediaAccountChoices(input: unknown): MediaAccountChoices {
   const value = record(input);
   switch (value['provider']) {
     case 'r2':
-      return { provider: 'r2', accounts: bounded(value['accounts'], MEDIA_ACCOUNT_LIMITS.accountsMax).map(parseAccountChoice) };
+      return { provider: 'r2', accounts: choices(value['accounts']).map(parseAccountChoice) };
     case 'bunny':
-      return { provider: 'bunny', zones: bounded(value['zones'], MEDIA_ACCOUNT_LIMITS.zonesMax).map(parseZoneChoice) };
+      return { provider: 'bunny', zones: choices(value['zones']).map(parseZoneChoice) };
     default:
       throw new Error('Unknown media account provider.');
   }
 }
 
-function bounded(input: unknown, max: number): readonly unknown[] {
-  if (!Array.isArray(input) || input.length > max) {
-    throw new Error('Expected a bounded list of choices.');
+function choices(input: unknown): readonly unknown[] {
+  if (!Array.isArray(input)) {
+    throw new Error('Expected a list of choices.');
   }
   return input;
 }
@@ -185,7 +185,7 @@ function parseAccountChoice(input: unknown): CloudflareAccountChoice {
   return {
     id,
     name: parseName(value['name'], 'account'),
-    buckets: bounded(value['buckets'], MEDIA_ACCOUNT_LIMITS.bucketsPerAccountMax).map((entry) => {
+    buckets: choices(value['buckets']).map((entry) => {
       const bucket = record(entry);
       return { name: parseName(bucket['name'], 'bucket'), publicBaseUrl: optionalURL(bucket['publicBaseUrl']) };
     }),

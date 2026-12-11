@@ -71,7 +71,6 @@ export const messages = {
   'palette.remove.instances': {
     other: '인스턴스 {count}개가 내부 내용과 함께 제거됩니다:',
   },
-  'palette.remove.more': { other: '외 파일 {count}개' },
   'palette.remove.place': '{path}: {count}', // same
   'palette.remove.reason.content': 'Markdown 안의 인스턴스',
   'palette.remove.reason.dynamicImport': '동적 가져오기',

@@ -9,7 +9,7 @@
 // control alone shows it.
 
 import { assert } from '../../../../shared/core/assert';
-import { HOVER_STYLE_LIMITS, HOVER_STYLE_MESSAGE, parseHoverStyleMessage, type HoverDeclaration } from '../../../../shared/properties/liveRules';
+import { HOVER_STYLE_MESSAGE, parseHoverStyleMessage, type HoverDeclaration } from '../../../../shared/properties/liveRules';
 import type { PreviewProp } from '../connectFieldHelpers';
 import { writtenValue } from '../model/lengthUnit';
 import { getHost } from '../model/host';
@@ -68,7 +68,7 @@ function hoverDeclarationsOf(
   // A field's text may carry its own flag (`12px !important`); a dropdown passes it apart.
   const parsed = parseImportant(typed.trim());
   const declarations: HoverDeclaration[] = [];
-  for (const prop of props.slice(0, HOVER_STYLE_LIMITS.declarationsMax)) {
+  for (const prop of props) {
     const value = writtenValue(prop, parsed.value);
     if (value.length === 0) {
       return undefined;

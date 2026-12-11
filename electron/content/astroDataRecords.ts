@@ -24,7 +24,6 @@ import { cmsSourcePath } from '../lib/contentPaths';
 import { formatFor, formatName, writeEntry, type Entry } from './contentEntries';
 
 const WRITABLE_FORMATS = new Set(['json', 'yaml', 'yml', 'csv', 'tsv']);
-const RECORD_IDS_MAX = 1000;
 
 /** Where a new record went: its Astro id. */
 export interface AddedRecord {
@@ -106,7 +105,8 @@ function placeOrder(entry: Entry): number {
 // `untitled`, then `untitled-2` and on, whichever no record already has.
 function freeId(entries: readonly Entry[]): string {
   const taken = new Set(entries.map((entry) => entry.id));
-  for (let index = 1; index <= RECORD_IDS_MAX; index += 1) {
+  // One of the first `taken.size + 1` names is free.
+  for (let index = 1; index <= taken.size + 1; index += 1) {
     // i18n-ignore: Entry ids written to disk, not interface text.
     const id = index === 1 ? 'untitled' : `untitled-${index}`;
     if (!taken.has(id)) {

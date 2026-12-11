@@ -34,7 +34,7 @@ test('review push leaves HEAD, index and base unchanged and retries the same PR'
     const head = await git(root, ['rev-parse', 'HEAD']);
     const index = await git(root, ['write-tree']);
     await writeFile(path.join(root, 'index.html'), '<h1>Review me</h1>');
-    const captured = await createPublishSource(root, 'github');
+    const captured = await createPublishSource(root);
     assert.ok(captured.ok);
     let creations = 0;
     const pull = { state: 'open', html_url: 'https://github.com/example/site/pull/1' };

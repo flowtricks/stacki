@@ -22,36 +22,34 @@ export function useLiveNumericStyles(file: string, parsed: Parsed, project: Proj
       return;
     }
     let reset = false;
-    const changes = after
-      .flatMap((node, index) => {
-        if (!node.id) {
+    const changes = after.flatMap((node, index) => {
+      if (!node.id) {
+        return [];
+      }
+      const component = componentAt(project, file, parsed, node.id);
+      return (component?.numericStyles ?? []).flatMap((binding) => {
+        const value = node.props?.[binding.prop];
+        if (JSON.stringify(value) === JSON.stringify(before[index]?.props?.[binding.prop])) {
           return [];
         }
-        const component = componentAt(project, file, parsed, node.id);
-        return (component?.numericStyles ?? []).flatMap((binding) => {
-          const value = node.props?.[binding.prop];
-          if (JSON.stringify(value) === JSON.stringify(before[index]?.props?.[binding.prop])) {
-            return [];
-          }
-          if (node.props?.['style'] || (value && (value.type !== 'expr' || !/^-?(?:\d+\.?\d*|\.\d+)$/.test(value.value)))) {
-            reset = true;
-            return [];
-          }
-          const number = value?.type === 'expr' ? Number(value.value) : 0;
-          if (!Number.isFinite(number)) {
-            return [];
-          }
-          return [
-            {
-              path: (isCanvasPage(file) ? '' : file + '|') + pathFor(node.id ?? ''),
-              marker: `${component?.file}|${binding.marker}`,
-              variable: binding.variable,
-              value: number ? `${number}${binding.unit}` : '',
-            },
-          ];
-        });
-      })
-      .slice(0, 500);
+        if (node.props?.['style'] || (value && (value.type !== 'expr' || !/^-?(?:\d+\.?\d*|\.\d+)$/.test(value.value)))) {
+          reset = true;
+          return [];
+        }
+        const number = value?.type === 'expr' ? Number(value.value) : 0;
+        if (!Number.isFinite(number)) {
+          return [];
+        }
+        return [
+          {
+            path: (isCanvasPage(file) ? '' : file + '|') + pathFor(node.id ?? ''),
+            marker: `${component?.file}|${binding.marker}`,
+            variable: binding.variable,
+            value: number ? `${number}${binding.unit}` : '',
+          },
+        ];
+      });
+    });
     if (reset || changes.length) {
       send.current({ type: 'studio:live-styles', reset, changes });
     }

@@ -39,9 +39,6 @@ export const messages = {
   'selectors.folder.root': '專案根目錄',
   'selectors.keepList.readError': '無法讀取 .stacki/styles.json：{error}',
   'selectors.lock.changeSheet': '變更樣式表鎖定',
-  'selectors.lock.tooMany': {
-    other: '解除鎖定 {selector} 會將 {where} 中其他 {count} 個樣式逐一鎖定，超過 .stacki/styles.json 的 {limit} 個名稱上限。請改為解除鎖定 {where}。',
-  },
   'selectors.lock.unlockStyle': '解除鎖定樣式',
   'selectors.more': '顯示更多',
   'selectors.notes': { other: '{count} 個檔案未檢查' },
@@ -59,8 +56,6 @@ export const messages = {
   'selectors.problem.styleNoClosing': '{tag} 區塊在剖析器所判定的位置沒有結束標籤',
   'selectors.problem.styleNoPosition': '{tag} 區塊沒有原始碼位置',
   'selectors.problem.tagOpen': '有標籤未以 > 關閉',
-  'selectors.problem.tooManySelectors': '專案中的選擇器過多',
-  'selectors.problem.tooManyToCheck': '要檢查的選擇器過多',
   'selectors.reason.computedClasses': '{to} 會根據 {from} 從專案外部載入的資料計算 class',
   'selectors.reason.injectedHtml': '{to} 會插入可由 {from} 從專案外部提供的 HTML',
   'selectors.reason.packageFile': '無法讀取已安裝套件的檔案：{detail}',

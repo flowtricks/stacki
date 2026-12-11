@@ -68,7 +68,7 @@ const fileSamples = new Map<string, FontSample>(
     ([file, value]: [string, unknown]): [string, FontSample] => {
       const entry = new Map<string, unknown>(Object.entries(typeof value === 'object' && value !== null ? value : {}));
       const reason = entry.get('reason');
-      if (reason === 'no-file' || reason === 'too-large' || reason === 'unreadable') {
+      if (reason === 'no-file' || reason === 'unreadable') {
         return [file, { kind: 'missing', reason }];
       }
       const weight = entry.get('weight');

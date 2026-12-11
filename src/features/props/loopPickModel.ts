@@ -9,9 +9,10 @@
 // every item has a distinct one, so a pick survives items being added or
 // reordered, and as positions otherwise (listPickedCode in loopQuery.ts).
 
+import { PLATFORM_LIMITS } from '../../../shared/core/limits';
 import { assert } from '../../../shared/core/assert';
 import type { TreeNode } from '../../editor/dataSample';
-import { emptyQuery, isItemId, LOOP_QUERY_LIMITS, type LoopQuery } from '../../editor/loopQuery';
+import { emptyQuery, isItemId, type LoopQuery } from '../../editor/loopQuery';
 import { parseExpression, parseFrontmatter, type Js } from '../../editor/loopSyntax';
 import { nodeAt } from './loopProjectData';
 import type { ItemPicture, PickableItem } from './loopSettingsData';
@@ -21,7 +22,7 @@ export const PICK_KEY_FIELDS = ['id', 'slug', 'key', 'uid', 'handle'] as const;
 
 const TITLE_FIELDS = ['title', 'name', 'label', 'heading', 'headline', 'text', 'caption'] as const;
 const PICTURE_FIELDS = ['image', 'img', 'photo', 'picture', 'thumbnail', 'avatar', 'logo', 'src'] as const;
-const PICK_ITEMS_MAX = 500;
+const PICK_ITEMS_MAX = PLATFORM_LIMITS.arrayLengthMax;
 
 /** The items a list can be picked from, and how each is named in the code. */
 export interface ListPicks {
@@ -139,7 +140,6 @@ function keyFieldOf(texts: readonly ItemText[]): string | undefined {
 function pickable(text: ItemText, index: number, field: string | undefined): PickableItem {
   const key = field === undefined ? undefined : text.fields.get(field);
   const id = key ?? String(index);
-  assert(id.length <= LOOP_QUERY_LIMITS.itemIdCharsMax, 'An item id is bounded');
   const title = titleOf(text) ?? `#${index + 1}`;
   const picture = pictureOf(text);
   return picture === undefined ? { id, title } : { id, title, picture };

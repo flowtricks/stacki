@@ -19,7 +19,7 @@ export const messages = {
   'cmsSources.column.save': 'सहेजें',
   'cmsSources.column.type': 'प्रकार',
   'cmsSources.csv.blankLinesOverLimit': 'इस फ़ाइल में 1,000 से ज़्यादा खाली लाइनें हैं।',
-  'cmsSources.csv.bytesOverLimit': 'यह फ़ाइल 8 MB से बड़ी है।',
+  'cmsSources.csv.bytesOverLimit': 'यह फ़ाइल 511 MB से बड़ी है।',
   'cmsSources.csv.cellOverLimit': 'लाइन {line}, कॉलम {column} का सेल 10,000 अक्षरों से लंबा है।',
   'cmsSources.csv.cellsCount': 'नई पंक्ति में हर कॉलम के लिए एक वैल्यू चाहिए।',
   'cmsSources.csv.columnNameEmpty': 'कॉलम को एक नाम दें।',

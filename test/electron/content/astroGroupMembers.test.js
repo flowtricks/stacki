@@ -133,7 +133,7 @@ test('a repeater’s fields are configured the same way, and a list member bring
   assert.equal(repeater.members.find((each) => each.name === 'role').options.length, 2);
 });
 
-test('a group may nest to the depth bound and no deeper, at the boundary', () => {
+test('a group nests many levels deep, and only past what the stack holds is it refused', () => {
   // Built by iteration: the schema editor's own nesting bound is what is under test.
   const nest = (depth) => {
     let members = [member('leaf', 'text')];
@@ -142,23 +142,25 @@ test('a group may nest to the depth bound and no deeper, at the boundary', () =>
     }
     return members;
   };
-  const deepest = COLLECTION_SETTINGS_LIMITS.memberDepthMax - 1;
+  // Far past any fixed count, and well within the stack.
+  const deepest = 60;
   assert.doesNotThrow(() =>
     parseSettingsChange({ kind: 'addField', name: 'a', fieldKind: 'group', settings: newFieldSettings('group'), members: nest(deepest) }),
   );
+  const past = COLLECTION_SETTINGS_LIMITS.memberDepthMax;
   assert.throws(
-    () => parseSettingsChange({ kind: 'addField', name: 'a', fieldKind: 'group', settings: newFieldSettings('group'), members: nest(deepest + 1) }),
-    /nest at most/,
+    () => parseSettingsChange({ kind: 'addField', name: 'a', fieldKind: 'group', settings: newFieldSettings('group'), members: nest(past) }),
+    /nest/,
   );
   const text = edit(CONFIG, { kind: 'addField', name: 'a', fieldKind: 'group', settings: newFieldSettings('group'), members: nest(deepest) });
   assert.equal(read(text, 'a').kind, 'group');
 });
 
-test('hostile members are refused: unknown settings, a reference made inside a group, long help text', () => {
+test('hostile members are refused: unknown settings and a reference made inside a group; help text has no most', () => {
   const add = (members) => () => parseSettingsChange({ kind: 'addField', name: 'a', fieldKind: 'group', settings: newFieldSettings('group'), members });
   assert.throws(add([member('x', 'text', { checks: { bogus: 1 } })]), /Unknown field check/);
   assert.throws(add([member('x', 'reference')]), /kind a group can hold/);
-  assert.throws(add([member('x', 'text', { description: 'x'.repeat(501) })]), /at most 500/);
+  assert.doesNotThrow(add([member('x', 'text', { description: 'x'.repeat(5_000) })]));
   assert.throws(add([member('x', 'text'), member('x', 'number')]), /different names/);
 });
 

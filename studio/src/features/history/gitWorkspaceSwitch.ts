@@ -15,9 +15,6 @@ export async function switchGitWorkspace(
   if (input.create ? target !== undefined : target === undefined) {
     throw new ReferencedError(input.create ? 'git.studio.branchExists' : 'git.studio.branchGone');
   }
-  if (input.create && manifest.branches.length >= 64) {
-    throw new ReferencedError('git.studio.branchLimit', { max: 64 });
-  }
   const run = gitWorkspaceRun(git);
   const tree = await snapshotGitWorkspace(git, current.head);
   const changed = tree !== (await run(['rev-parse', current.head + '^{tree}']));

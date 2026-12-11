@@ -8,19 +8,9 @@
 // The move is copy first, delete last (StepFiles, src/app/appTypes.ts): the component, then the page, then the
 // stylesheets. So any stop leaves a rule twice, never nowhere, and the journal says exactly which files are left.
 
+import { LIMITS } from '../core/limits';
 import { assert } from '../core/assert';
 import { list, record, text } from '../core/boundary';
-
-export const STYLE_MOVE_LIMITS = {
-  /** Stylesheets one move edits: the sheets of one project's style folders that held the moved rules. */
-  sheetsMax: 64,
-  /** Characters of one file's text, before or after. */
-  textCharsMax: 4_000_000,
-  /** Characters of the whole journal: every text it holds together. */
-  journalCharsMax: 32_000_000,
-  /** Characters of an id or a path. */
-  nameCharsMax: 4_096,
-} as const satisfies Record<string, number>;
 
 /** Which part of the move a file is: the order in which the move writes them, and the reverse for going back. */
 export const STYLE_MOVE_ROLES = ['component', 'page', 'sheet'] as const;
@@ -206,7 +196,7 @@ export function styleMoveOrder(files: readonly StyleMoveFile[], target: StyleMov
   return ordered;
 }
 
-/** A journal from IPC or disk, checked whole: one component, one page, the sheets, and every bound. */
+/** A journal from IPC or disk, checked whole: one component, one page and the sheets, however many and however large. */
 export function parseStyleMoveJournal(input: unknown): StyleMoveJournal {
   const value = record(input);
   if (value['version'] !== 1) {
@@ -221,15 +211,8 @@ export function parseStyleMoveJournal(input: unknown): StyleMoveJournal {
   if (roles.filter((role) => role === 'component').length !== 1 || roles.filter((role) => role === 'page').length !== 1) {
     throw new Error('Style move journal: expected one component and one page');
   }
-  if (roles.length - 2 > STYLE_MOVE_LIMITS.sheetsMax) {
-    throw new Error('Style move journal: too many stylesheets');
-  }
   if (new Set(files.map((file) => file.path)).size !== files.length) {
     throw new Error('Style move journal: a file is listed twice');
-  }
-  const chars = files.reduce((sum, file) => sum + (file.before?.length ?? 0) + (file.after?.length ?? 0), 0);
-  if (chars > STYLE_MOVE_LIMITS.journalCharsMax) {
-    throw new Error('Style move journal: too large');
   }
   return { version: 1, id: name(value['id']), startedAt, component: name(value['component']), files };
 }
@@ -266,8 +249,8 @@ function styleMoveRole(input: unknown): StyleMoveRole {
 
 function name(input: unknown): string {
   const value = text(input);
-  if (value.length === 0 || value.length > STYLE_MOVE_LIMITS.nameCharsMax) {
-    throw new Error('Style move journal: a name or path is 1 to 4096 characters');
+  if (value.length === 0 || value.length > LIMITS.ipcPathCharsMax) {
+    throw new Error('Style move journal: a name or path is not empty');
   }
   return value;
 }
@@ -276,9 +259,5 @@ function maybeText(input: unknown): string | undefined {
   if (input === undefined) {
     return undefined;
   }
-  const value = text(input);
-  if (value.length > STYLE_MOVE_LIMITS.textCharsMax) {
-    throw new Error('Style move journal: a file text is over the limit');
-  }
-  return value;
+  return text(input);
 }

@@ -18,7 +18,8 @@ test('a settings file passes the registry, the parser and the writer', () => {
 });
 
 test('the registry refuses an unknown key, a wrong type and an out-of-bounds value', () => {
-  const tooMany = Object.fromEntries(Array.from({ length: 51 }, (_, index) => [`app${index}`, {}]));
+  const many = Object.fromEntries(Array.from({ length: 500 }, (_, index) => [`app${index}`, {}]));
+  assert.equal(checkValue(schema, { version: 1, apps: many }, 'settings'), undefined, 'any number of apps');
   const refused: Array<readonly [string, Record<string, unknown>]> = [
     ['unknown top-level key', { ...clean, secrets: {} }],
     ['wrong version', { version: 2, apps: {} }],
@@ -29,7 +30,6 @@ test('the registry refuses an unknown key, a wrong type and an out-of-bounds val
     ['setting id uppercase', { version: 1, apps: { seo: { Note: 'x' } } }],
     ['value over 4096 characters', { version: 1, apps: { seo: { note: 'x'.repeat(4097) } } }],
     ['more than 16 settings', { version: 1, apps: { seo: Object.fromEntries(Array.from({ length: 17 }, (_, index) => [`s${index}`, 'x'])) } }],
-    ['more than 50 apps', { version: 1, apps: tooMany }],
   ];
   for (const [name, document] of refused) {
     assert.notEqual(checkValue(schema, document, 'settings'), undefined, name);

@@ -35,7 +35,7 @@ function load() {
 }
 
 const offer = load();
-const summary = (links) => ({ summary: { files: 0, links, moves: [], reviews: [], reviewsMore: 0 } });
+const summary = (links) => ({ summary: { files: 0, links, moves: [], reviews: [] } });
 
 test('a rename offers a redirect from the old route to the new; a deletion only when links point at the page', () => {
   assert.deepEqual(offer.redirectFor({ kind: 'rename', from: 'about.astro', to: 'company/about.astro' }, summary(0)), { from: '/about', to: '/company/about' });

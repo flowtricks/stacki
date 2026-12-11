@@ -44,46 +44,42 @@ const page = dom.window.document;
 const shown = (value) => model.inlineProjection(value, page);
 
 test('a stored <p> around the value opens unwrapped, without a mark', () => {
-  assert.deepEqual(shown('<p>Three clinics, <em>one family</em>.</p>'), { kind: 'inline', html: 'Three clinics, <em>one family</em>.', reshaped: false });
+  assert.deepEqual(shown('<p>Three clinics, <em>one family</em>.</p>'), { html: 'Three clinics, <em>one family</em>.', reshaped: false });
   assert.deepEqual(shown('Three clinics, <strong>one</strong> family.'), {
-    kind: 'inline',
     html: 'Three clinics, <strong>one</strong> family.',
     reshaped: false,
   });
-  assert.deepEqual(shown(''), { kind: 'inline', html: '', reshaped: false });
+  assert.deepEqual(shown(''), { html: '', reshaped: false });
 });
 
 test('marks, links and line breaks stay as written, with their safe attributes', () => {
   const value = 'Go <a href="/contact" target="_blank" rel="noopener">here</a><br><b>now</b> <i>x</i> <span class="accent">y</span> <sup>2</sup>';
-  assert.deepEqual(shown(value), { kind: 'inline', html: value, reshaped: false });
+  assert.deepEqual(shown(value), { html: value, reshaped: false });
 });
 
 test('blocks open as lines, never losing words, and are marked reshaped', () => {
-  assert.deepEqual(shown('<p>Good care,</p><p>close to home.</p>'), { kind: 'inline', html: 'Good care,<br>close to home.', reshaped: true });
+  assert.deepEqual(shown('<p>Good care,</p><p>close to home.</p>'), { html: 'Good care,<br>close to home.', reshaped: true });
   assert.deepEqual(shown('<h2>Title</h2><ul><li>one</li><li><strong>two</strong></li></ul>'), {
-    kind: 'inline',
     html: 'Title<br>one<br><strong>two</strong>',
     reshaped: true,
   });
-  assert.deepEqual(shown('<table><tr><td>a</td><td>b</td></tr></table>'), { kind: 'inline', html: 'a<br>b', reshaped: true });
-  assert.deepEqual(
-    shown('<p class="lead">Words</p>'),
-    { kind: 'inline', html: 'Words', reshaped: true },
-    'a paragraph with attributes is more than the wrapper',
-  );
+  assert.deepEqual(shown('<table><tr><td>a</td><td>b</td></tr></table>'), { html: 'a<br>b', reshaped: true });
+  assert.deepEqual(shown('<p class="lead">Words</p>'), { html: 'Words', reshaped: true }, 'a paragraph with attributes is more than the wrapper');
 });
 
 test('media, scripts and unsafe attributes are left out, and that is a reshape', () => {
-  assert.deepEqual(shown('Hi <img src="/a.png" alt="A"> there'), { kind: 'inline', html: 'Hi  there', reshaped: true });
-  assert.deepEqual(shown('Hi<script>alert(1)</script>'), { kind: 'inline', html: 'Hi', reshaped: true });
-  assert.deepEqual(shown('<a href="javascript:alert(1)" onclick="x()">x</a>'), { kind: 'inline', html: '<a>x</a>', reshaped: true });
-  assert.deepEqual(shown('<em style="color:red">x</em>'), { kind: 'inline', html: '<em>x</em>', reshaped: true });
-  assert.deepEqual(shown('a<!-- note -->b'), { kind: 'inline', html: 'ab', reshaped: true }, 'a comment is content too: dropping it is said');
+  assert.deepEqual(shown('Hi <img src="/a.png" alt="A"> there'), { html: 'Hi  there', reshaped: true });
+  assert.deepEqual(shown('Hi<script>alert(1)</script>'), { html: 'Hi', reshaped: true });
+  assert.deepEqual(shown('<a href="javascript:alert(1)" onclick="x()">x</a>'), { html: '<a>x</a>', reshaped: true });
+  assert.deepEqual(shown('<em style="color:red">x</em>'), { html: '<em>x</em>', reshaped: true });
+  assert.deepEqual(shown('a<!-- note -->b'), { html: 'ab', reshaped: true }, 'a comment is content too: dropping it is said');
 });
 
-test('the size bound: a value too long opens in the full editor instead', () => {
-  assert.deepEqual(shown('x'.repeat(model.INLINE_HTML_CHARS_MAX + 1)), { kind: 'refused' });
-  assert.equal(shown('x'.repeat(model.INLINE_HTML_CHARS_MAX)).kind, 'inline');
+test('a value of any length opens inline, with every element kept', () => {
+  const long = `${'x'.repeat(200_000)}<b>end</b>`;
+  assert.deepEqual(shown(long), { html: long, reshaped: false });
+  const wide = `<span class="a">${'<br>'.repeat(150_000)}</span>`;
+  assert.equal(shown(wide).html.length, wide.length);
 });
 
 test('what is written is inline only: blocks from the editor become lines, a trailing caret break goes', () => {
@@ -97,7 +93,6 @@ test('what is written is inline only: blocks from the editor become lines, a tra
 test('round trip: what is written opens as itself, unmarked', () => {
   for (const value of ['Three clinics, <em>one family</em>.', 'Line one<br>line <a href="https://example.com">two</a>', '']) {
     const opened = shown(value);
-    assert.equal(opened.kind, 'inline');
     assert.equal(opened.reshaped, false);
     assert.equal(model.inlineWritten(opened.html, page), value);
   }

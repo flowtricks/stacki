@@ -13,14 +13,7 @@ import { err, ok, type Result } from '../../../shared/core/result';
 import { described, type Described } from '../../../shared/properties/i18n/messageRef';
 import { IDENTITY_LIMITS, identityKey, parseProviderId, parseQualifiedIdentity } from '../../../shared/properties/memberIdentity';
 import { assert } from '../../../shared/core/assert';
-import {
-  ADMIN_ROLE_ID,
-  ROLE_LIMITS,
-  adminMembershipRefusal,
-  parseGitHubLogin,
-  type ProjectRole,
-  type ProjectRoles,
-} from '../../../shared/properties/projectRoles';
+import { ADMIN_ROLE_ID, adminMembershipRefusal, parseGitHubLogin, type ProjectRole, type ProjectRoles } from '../../../shared/properties/projectRoles';
 
 export type InviteForm =
   | { readonly kind: 'github-login' }
@@ -99,9 +92,6 @@ export function addInvitedMember(roles: ProjectRoles, roleId: string, member: st
   const key = identityKey(member);
   if (target.members.some((existing) => identityKey(existing) === key)) {
     return err(described('roles.error.memberListed', { login: member, role: target.name }));
-  }
-  if (target.members.length >= ROLE_LIMITS.membersMax) {
-    return err(described('roles.error.membersMax', { count: ROLE_LIMITS.membersMax }));
   }
   const without = roles.roles.map((role) => ({ ...role, members: role.members.filter((existing) => identityKey(existing) !== key) }));
   const previous = roles.roles.find((role) => role.members.some((existing) => identityKey(existing) === key));

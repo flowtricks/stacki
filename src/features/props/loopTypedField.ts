@@ -6,6 +6,7 @@
 // typed list. The typed field is only a name and a kind; the code written
 // from it is checked like any other field's.
 
+import { PLATFORM_LIMITS } from '../../../shared/core/limits';
 import { assert } from '../../../shared/core/assert';
 import { isFieldPath, ITEM_FIELD, type LoopFieldKind, type LoopQuery, type LoopSort, type LoopTestCondition } from '../../editor/loopQuery';
 import { titled, type CatalogField } from './loopCatalog';
@@ -14,7 +15,7 @@ import { titled, type CatalogField } from './loopCatalog';
 export const TYPED_KINDS = ['text', 'number', 'date', 'boolean'] as const satisfies readonly LoopFieldKind[];
 export type TypedKind = (typeof TYPED_KINDS)[number];
 
-const TYPED_FIELDS_MAX = 16;
+const TYPED_FIELDS_MAX = PLATFORM_LIMITS.arrayLengthMax;
 
 export type TypedPath = { readonly ok: true; readonly path: string } | { readonly ok: false };
 

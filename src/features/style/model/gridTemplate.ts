@@ -81,9 +81,6 @@ export type TrackCount = { readonly kind: 'count'; readonly count: number } | { 
 // The sizes that make equal tracks countable: what the count stepper writes.
 const EQUAL_TRACK = /^(1fr|auto|minmax\(\s*0(px)?\s*,\s*1fr\s*\))$/i;
 
-/** The largest count the stepper writes (GridFlowControls clampCount). */
-const TRACK_COUNT_MAX = 500;
-
 /** Classify a `grid-template-columns` / `-rows` value (with its `!important`, if any) for the count control. */
 export function classifyTrackCount(value: string): TrackCount {
   const trimmed = value.trim();
@@ -102,10 +99,10 @@ export function classifyTrackCount(value: string): TrackCount {
     const count = parseInt(repeated[1] ?? '0', 10);
     const sizes = splitTracks(repeated[2] ?? '');
     const size = sizes[0] ?? '';
-    const countable = sizes.length === 1 && EQUAL_TRACK.test(size) && count >= 1 && count <= TRACK_COUNT_MAX;
+    const countable = sizes.length === 1 && EQUAL_TRACK.test(size) && count >= 1 && Number.isSafeInteger(count);
     return countable ? { kind: 'count', count } : expression;
   }
-  const equal = tokens.length <= TRACK_COUNT_MAX && tokens.every((token) => EQUAL_TRACK.test(token) && token.replace(/\s+/g, '') === first.replace(/\s+/g, ''));
+  const equal = tokens.every((token) => EQUAL_TRACK.test(token) && token.replace(/\s+/g, '') === first.replace(/\s+/g, ''));
   return equal ? { kind: 'count', count: tokens.length } : expression;
 }
 

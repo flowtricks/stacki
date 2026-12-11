@@ -1,3 +1,4 @@
+import { LIMITS, PLATFORM_LIMITS } from '../core/limits';
 import { assert } from '../core/assert';
 import { list, record, text } from '../core/boundary';
 import { parsePublishedSiteURL } from './publishSite';
@@ -72,14 +73,11 @@ export const DEFAULT_PUBLISH_CONFIG: PublishConfig = {
 };
 const PUBLISH_IDENTIFIER = /^[a-zA-Z0-9][a-zA-Z0-9_:.-]*$/;
 export const PUBLISH_LIMITS = {
-  sourceCharsMax: 16_384,
-  hooksMax: 8,
+  /** The settings file is one string: the platform's ceiling, never a size of ours. */
+  sourceCharsMax: PLATFORM_LIMITS.stringUnitsMax,
   identifierCharsMax: 100,
   commandTimeoutMs: 600_000,
-  outputBytesMax: 1_048_576,
-  filesMax: 10_000,
-  snapshotBytesMax: 268_435_456,
-  hostNameCharsMax: 60,
+  hostNameCharsMax: PLATFORM_LIMITS.stringUnitsMax,
 } as const;
 
 export function parsePublishTarget(input: unknown): PublishTarget {
@@ -91,8 +89,8 @@ export function parsePublishTarget(input: unknown): PublishTarget {
 
 export function parsePublishCommitMessage(input: unknown): string {
   const message = text(input).trim();
-  if (message.length === 0 || message.length > 4000) {
-    throw new Error('Enter a commit message between 1 and 4000 characters.');
+  if (message.length === 0) {
+    throw new Error('Enter a commit message.');
   }
   return message;
 }
@@ -223,7 +221,7 @@ export function parsePublishSource(source: string | undefined): PublishConfig {
     return DEFAULT_PUBLISH_CONFIG;
   }
   if (source.length > PUBLISH_LIMITS.sourceCharsMax) {
-    throw new Error('Publish settings exceed 16 KiB.');
+    throw new Error('Publish settings exceed the platform string limit.');
   }
   const value: unknown = JSON.parse(source);
   return parsePublishConfig(value);
@@ -273,16 +271,12 @@ function identifier(input: unknown): string {
 }
 
 function scripts(input: unknown): readonly string[] {
-  const values = list(identifier)(input);
-  if (values.length > PUBLISH_LIMITS.hooksMax) {
-    throw new Error('Use at most eight scripts per publish hook.');
-  }
-  return values;
+  return list(identifier)(input);
 }
 
 function branchName(input: unknown): string {
   const value = text(input);
-  if (!/^[a-zA-Z0-9][a-zA-Z0-9/_.-]{0,99}$/.test(value)) {
+  if (!/^[a-zA-Z0-9][a-zA-Z0-9/_.-]*$/.test(value)) {
     throw new Error('Invalid hosting production branch.');
   }
   return value;
@@ -293,7 +287,7 @@ function outputDirectory(input: unknown): string {
   if (!/^[a-zA-Z0-9_.-]+(?:\/[a-zA-Z0-9_.-]+)*$/.test(value)) {
     throw new Error('Build output must be a relative project directory.');
   }
-  if (value.length > 256 || value.split('/').some((part) => part === '..' || part === '.')) {
+  if (value.length > LIMITS.ipcPathCharsMax || value.split('/').some((part) => part === '..' || part === '.')) {
     throw new Error('Build output must stay inside the project.');
   }
   return value;

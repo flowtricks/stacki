@@ -13,7 +13,6 @@
 // there is no majority. A condition that already exists is listed as such, so no duplicate is made.
 // Pure, so it is tested without React.
 
-import { assert } from '../../../../shared/core/assert';
 import type { Result } from '../../../../shared/core/result';
 import { findWidthBounds, formatNumber } from '../../../../shared/properties/mediaBreakpointSync';
 import {
@@ -28,9 +27,6 @@ import { queryWidthSides } from '../model/queryWidth';
 
 /** `up` writes `width >= X` (mobile first); `down` writes `width < X` (desktop first). */
 export type QueryDirection = 'up' | 'down';
-
-/** The most queries and suggestions weighed: a project lists a handful; the bound keeps the loops honest. */
-export const ADD_QUERY_ENTRIES_MAX = 512;
 
 const ROOT_FONT_SIZE_PX = 16;
 
@@ -50,7 +46,6 @@ export function conditionFor(setting: BreakpointSetting, direction: QueryDirecti
  * with no width query or an even split. Ranges and queries that are not about width do not vote.
  */
 export function detectConvention(atContexts: readonly string[]): QueryDirection | undefined {
-  assert(atContexts.length <= ADD_QUERY_ENTRIES_MAX, 'detectConvention: the context list is bounded');
   let up = 0;
   let down = 0;
   for (const atContext of atContexts) {
@@ -85,7 +80,6 @@ export function existingQueryKey(
   setting: BreakpointSetting,
   direction: QueryDirection,
 ): string | undefined {
-  assert(contexts.length <= ADD_QUERY_ENTRIES_MAX, 'existingQueryKey: the context list is bounded');
   const wanted = boundaryPx(setting);
   for (const context of contexts) {
     const atContext = context.embedAtContext ?? '';
@@ -128,7 +122,6 @@ export function suggestionsFor(
   direction: QueryDirection,
   contexts: readonly { readonly key: string; readonly embedAtContext?: string | undefined }[],
 ): BreakpointSuggestion[] {
-  assert(resolved.length <= ADD_QUERY_ENTRIES_MAX, 'suggestionsFor: the breakpoint list is bounded');
   return resolved.map((breakpoint) => ({
     breakpoint,
     query: queryFor(breakpoint.setting, direction),

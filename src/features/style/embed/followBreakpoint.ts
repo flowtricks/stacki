@@ -19,7 +19,7 @@
 
 import { assert } from '../../../../shared/core/assert';
 import type { ResolvedBreakpoint } from '../../../../shared/properties/projectBreakpoints';
-import { detectConvention, existingQueryKey, queryFor, ADD_QUERY_ENTRIES_MAX } from './addQueryModel';
+import { detectConvention, existingQueryKey, queryFor } from './addQueryModel';
 
 /** A context as this rule reads it. */
 export interface FollowBreakpointContext {
@@ -39,7 +39,6 @@ export interface FollowBreakpoint {
 
 /** Whether the component's queries (with the project's settings as the fallback) are desktop-first. */
 export function desktopFirst(contexts: readonly FollowBreakpointContext[], breakpoints: readonly Pick<ResolvedBreakpoint, 'direction'>[]): boolean {
-  assert(contexts.length <= ADD_QUERY_ENTRIES_MAX, 'desktopFirst: the context list is bounded');
   const convention = detectConvention(contexts.map((context) => context.embedAtContext ?? ''));
   if (convention === 'up') {
     return false;
@@ -62,7 +61,6 @@ export function followBreakpoint(
   breakpoints: readonly ResolvedBreakpoint[],
 ): FollowBreakpoint | undefined {
   assert(Number.isFinite(widthPx), 'followBreakpoint: a canvas width is a number');
-  assert(breakpoints.length <= ADD_QUERY_ENTRIES_MAX, 'followBreakpoint: the breakpoint list is bounded');
   if (!desktopFirst(contexts, breakpoints)) {
     return undefined;
   }

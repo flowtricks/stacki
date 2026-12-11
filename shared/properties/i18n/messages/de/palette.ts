@@ -77,7 +77,6 @@ export const messages = {
   },
   'palette.remove.imports': { one: '{count} Import wird entfernt:', other: '{count} Importe werden entfernt:' },
   'palette.remove.instances': { one: '{count} Instanz wird mit allem darin entfernt:', other: '{count} Instanzen werden mit allem darin entfernt:' },
-  'palette.remove.more': { one: 'und {count} weitere Datei', other: 'und {count} weitere Dateien' },
   'palette.remove.place': '{path}: {count}', // same
   'palette.remove.reason.content': 'eine Instanz in Markdown',
   'palette.remove.reason.dynamicImport': 'ein dynamischer Import',

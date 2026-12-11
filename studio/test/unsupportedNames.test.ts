@@ -56,7 +56,8 @@ test('a project with unsupported names and an oversized stylesheet still opens',
       ['src/components/Card.astro'],
     );
     assert.ok(scan.classes.includes('small'));
-    assert.ok(!scan.classes.includes('huge'));
+    // A stylesheet past the editing limit still offers its class names.
+    assert.ok(scan.classes.includes('huge'));
     assert.ok(!scan.classes.includes('odd'));
   });
 });

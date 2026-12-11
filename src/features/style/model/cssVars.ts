@@ -7,9 +7,6 @@
 import { assert } from '../../../../shared/core/assert';
 import { LIMITS } from '../../../../shared/core/limits';
 
-/** At most this many substitution passes: one per level of nested fallback. */
-const SUBSTITUTION_PASSES_MAX = 32;
-
 /** The custom properties `text` reads, each once, in order. */
 export function customPropertiesIn(text: string): readonly string[] {
   const names = new Set<string>();
@@ -31,7 +28,10 @@ export function customPropertiesIn(text: string): readonly string[] {
 export function substituteCustomProperties(text: string, values: ReadonlyMap<string, string>): string {
   assert(values.size <= LIMITS.scanEntriesMax, 'substituteCustomProperties: the values are a bounded answer');
   let out = text;
-  for (let pass = 0; pass < SUBSTITUTION_PASSES_MAX; pass++) {
+  // One pass per var() there is to fill in: those written, and those the values bring with them.
+  // A value that names itself runs out of passes instead of looping.
+  const passes = [text, ...values.values()].reduce((count, part) => count + part.split('var(').length - 1, 0);
+  for (let pass = 0; pass < passes; pass++) {
     const found = innermostVar(out);
     if (found === undefined) {
       return out;
@@ -40,8 +40,8 @@ export function substituteCustomProperties(text: string, values: ReadonlyMap<str
     const replacement = known !== '' ? known : found.fallback;
     out = out.slice(0, found.start) + replacement + out.slice(found.end);
   }
-  // Deeper nesting than the pass limit is left as written: the preview may
-  // then paint nothing, which is what an unresolvable value paints anyway.
+  // What is left refers to itself: the preview may then paint nothing, which is
+  // what an unresolvable value paints anyway.
   return out;
 }
 

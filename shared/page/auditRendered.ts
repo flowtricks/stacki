@@ -6,16 +6,7 @@
 // shared/), with each element's source location taken from the dev server's
 // `<!--avb-s:…-->` markers. Color contrast is Lighthouse CI's color-contrast audit now (docs/lint-audits.md).
 import { assert } from '../core/assert';
-import {
-  AUDIT_LIMITS,
-  AUDIT_TAGS,
-  auditFinding,
-  descriptionLengthCheck,
-  detailText,
-  measureText,
-  type AuditFileKind,
-  type AuditFinding,
-} from './auditFindings';
+import { AUDIT_TAGS, auditFinding, descriptionLengthCheck, detailText, measureText, type AuditFileKind, type AuditFinding } from './auditFindings';
 import type { MessageRef } from '../core/i18n/messageReference';
 import { linkTarget, type LinkFacts } from './auditLinks';
 import { DESCRIPTION_CHARS_MAX, DESCRIPTION_CHARS_MIN } from './auditStatic';
@@ -136,9 +127,7 @@ export function auditRenderedPage(page: RenderedPage, options: RenderedOptions):
   const elements = renderedElements(page.root);
   const findings: AuditFinding[] = [];
   const add: Add = (element, check, detail, extra) => {
-    if (findings.length < AUDIT_LIMITS.findingsPerFileMax) {
-      findings.push(renderedFinding(page, element, check, detail, extra ?? {}));
-    }
+    findings.push(renderedFinding(page, element, check, detail, extra ?? {}));
   };
   checkDocument(page, elements, add);
   checkOutline(elements, add);
@@ -147,8 +136,6 @@ export function auditRenderedPage(page: RenderedPage, options: RenderedOptions):
   const links = options.links === undefined ? [] : checkLinks(page, elements, ids, options.links);
   const title = elements.find((visit) => visit.element.tag === 'title');
   const description = elements.find((visit) => visit.element.tag === 'meta' && (visit.element.attrs['name'] ?? '').toLowerCase() === 'description');
-  assert(findings.length <= AUDIT_LIMITS.findingsPerFileMax, 'auditRenderedPage: findings are bounded');
-  assert(links.length <= AUDIT_LIMITS.findingsPerFileMax, 'auditRenderedPage: link findings are bounded');
   return {
     findings,
     title: title === undefined ? undefined : renderedText(title.element).trim() || undefined,
@@ -189,7 +176,7 @@ function checkLinks(page: RenderedPage, elements: readonly Visit[], ids: Readonl
   const links: RenderedLink[] = [];
   for (const { element } of elements) {
     const href = element.tag === 'a' ? element.attrs['href'] : undefined;
-    if (href === undefined || links.length >= AUDIT_LIMITS.findingsPerFileMax) {
+    if (href === undefined) {
       continue;
     }
     const target = linkTarget(href, facts, page.route);
@@ -257,14 +244,17 @@ function renderedFinding(
 function renderedElements(root: RenderedElement): readonly Visit[] {
   const visits: Visit[] = [];
   const pending: Visit[] = [{ element: root, insideLink: false }];
-  for (let visited = 0; pending.length > 0; visited++) {
-    assert(visited < AUDIT_LIMITS.elementsPerFileMax * 4, 'renderedElements: a rendered page stays bounded');
+  while (pending.length > 0) {
     const visit = pending.pop();
     assert(visit !== undefined, 'renderedElements: the stack holds a visit');
     visits.push(visit);
     const children = visit.element.children.filter((child): child is RenderedElement => child.kind === 'element');
     const insideLink = visit.insideLink || visit.element.tag === 'a';
-    pending.push(...children.map((element) => ({ element, insideLink })).reverse());
+    for (let index = children.length - 1; index >= 0; index--) {
+      const element = children[index];
+      assert(element !== undefined, 'renderedElements: the child exists');
+      pending.push({ element, insideLink });
+    }
   }
   return visits;
 }
@@ -273,14 +263,17 @@ function renderedElements(root: RenderedElement): readonly Visit[] {
 export function renderedText(element: RenderedElement): string {
   const parts: string[] = [];
   const pending: RenderedNode[] = [...element.children].reverse();
-  for (let visited = 0; pending.length > 0; visited++) {
-    assert(visited < AUDIT_LIMITS.elementsPerFileMax, 'renderedText: an element’s text is bounded');
+  while (pending.length > 0) {
     const node = pending.pop();
     assert(node !== undefined, 'renderedText: the stack holds a node');
     if (node.kind === 'text') {
       parts.push(node.value);
     } else if (node.tag !== 'script' && node.tag !== 'style') {
-      pending.push(...[...node.children].reverse());
+      for (let index = node.children.length - 1; index >= 0; index--) {
+        const child = node.children[index];
+        assert(child !== undefined, 'renderedText: the child exists');
+        pending.push(child);
+      }
     }
   }
   return parts.join('').replace(/\s+/g, ' ');

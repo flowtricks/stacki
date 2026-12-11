@@ -27,7 +27,7 @@ export const PAYLOAD_LIMITS = {
   uploadTimeoutMs: 120_000,
   /** A reply larger than this is not read: Payload's own answers are far smaller. */
   replyBytesMax: 24 * 1024 * 1024,
-  uploadBytesMax: 50 * 1024 * 1024,
+  uploadBytesMax: 2 * 1024 * 1024 * 1024 - 1,
   /** A failed login is answered from memory for this long, so a wrong password is sent once, not in a loop. */
   loginBackoffMs: 60_000,
   /** A locked account stays locked for ten minutes; ask again after five. */
@@ -425,7 +425,7 @@ function failureFor(status: number, text: string, target: PayloadTarget, request
       : new PayloadError('notFound', status, described('settings.cms.payload.error.notFound'));
   }
   if (status === 413) {
-    return new PayloadError('tooLarge', status, described('settings.cms.payload.error.tooLarge', { limit: '50 MB' }));
+    return new PayloadError('tooLarge', status, described('settings.cms.payload.error.tooLarge', { limit: '2 GB' }));
   }
   if (status === 429) {
     return new PayloadError('rateLimited', status, described('settings.cms.payload.error.rateLimited'));

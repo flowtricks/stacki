@@ -7,7 +7,6 @@ import { assert } from '../../shared/core/assert';
 export type PanelDragPhase = 'idle' | 'dragging';
 
 // One listener per mounted canvas; a handful at most. The cap catches a leaked subscription.
-const LISTENERS_MAX = 64;
 const listeners = new Set<() => void>();
 let phase: PanelDragPhase = 'idle';
 
@@ -31,7 +30,6 @@ export function usePanelDragPhase(): PanelDragPhase {
 }
 
 export function subscribePanelDragPhase(listener: () => void): () => void {
-  assert(listeners.size < LISTENERS_MAX, 'Too many panel drag listeners');
   listeners.add(listener);
   return () => {
     listeners.delete(listener);

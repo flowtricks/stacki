@@ -148,8 +148,8 @@ test('frontmatter splits without touching a byte, CRLF and unterminated blocks i
   assert.equal(splitFrontmatter('---\r\nname: a\r\n---\r\nbody').yaml, 'name: a\r\n');
   assert.equal(splitFrontmatter('---\nname: a\n').raw, '', 'an unclosed block is body');
   assert.equal(splitFrontmatter('\n---\nname: a\n---\n').raw, '', 'frontmatter starts the file');
-  const huge = `---\n${'a: b\n'.repeat(INSTRUCTION_LIMITS.frontmatterCharsMax)}---\nbody`;
-  assert.equal(splitFrontmatter(huge).raw, '', 'frontmatter past its bound is read as body');
+  const huge = `---\n${'a: b\n'.repeat(100_000)}---\nbody`;
+  assert.equal(splitFrontmatter(huge).body, 'body', 'long frontmatter is still frontmatter');
 });
 
 test('hidden paths are normalized, and bad ones fail with their reason', () => {
@@ -164,13 +164,12 @@ test('hidden paths are normalized, and bad ones fail with their reason', () => {
     ['docs/../x', /stays inside/],
     ['docs//x', /stays inside/],
     ['a\u0001b', /control characters/],
-    ['x'.repeat(INSTRUCTION_LIMITS.patternCharsMax + 1), /at most 256/],
     [42, /Expected string/],
   ];
   for (const [input, message] of bad) {
     assert.throws(() => parseHiddenPattern(input), message, String(input));
   }
-  assert.equal(parseHiddenPattern('x'.repeat(INSTRUCTION_LIMITS.patternCharsMax)).length, 256);
+  assert.equal(parseHiddenPattern('x'.repeat(5_000)).length, 5_000);
 });
 
 test('a hidden path hides itself and what is below it, anchored at the root', () => {
@@ -204,21 +203,19 @@ test('a hidden path hides itself and what is below it, anchored at the root', ()
   assert.equal(hiddenMatcher(['a+b.(c)'])('aab.(c)'), false);
 });
 
-test('the settings file is versioned, bounded and free of duplicates', () => {
+test('the settings file is versioned, free of duplicates and holds any number of paths', () => {
   assert.deepEqual(parseInstructionSettings({ version: 1, hidden: ['docs/archive'] }), { version: 1, hidden: ['docs/archive'] });
   assert.deepEqual(parseInstructionSettings({ version: 1 }), EMPTY_INSTRUCTION_SETTINGS);
   assert.throws(() => parseInstructionSettings({ version: 2, hidden: [] }), /Unsupported instructions settings version/);
   assert.throws(() => parseInstructionSettings({ version: 1, hidden: ['a', 'a'] }), /listed twice/);
   assert.throws(() => parseInstructionSettings({ version: 1, hidden: 'a' }), /Expected/);
-  const many = Array.from({ length: INSTRUCTION_LIMITS.hiddenMax }, (_, index) => `p${index}`);
-  assert.equal(parseInstructionSettings({ version: 1, hidden: many }).hidden.length, 200);
-  assert.throws(() => parseInstructionSettings({ version: 1, hidden: [...many, 'one-more'] }), /At most 200/);
+  const many = Array.from({ length: 20_000 }, (_, index) => `p${index}`);
+  assert.equal(parseInstructionSettings({ version: 1, hidden: many }).hidden.length, 20_000);
   assert.deepEqual(readInstructionSettingsSource(undefined), { ok: true, value: EMPTY_INSTRUCTION_SETTINGS });
   assert.equal(readInstructionSettingsSource('{').ok, false);
-  assert.deepEqual(readInstructionSettingsSource('x'.repeat(INSTRUCTION_LIMITS.settingsCharsMax + 1)), {
-    ok: false,
-    error: '.stacki/instructions.json is larger than 65536 characters.',
-  });
+  const large = instructionSettingsSource({ version: 1, hidden: many });
+  const read = readInstructionSettingsSource(large);
+  assert.equal(read.ok && read.value.hidden.length, 20_000);
 });
 
 test('adding and removing hidden paths round-trips through the file', () => {
@@ -233,8 +230,9 @@ test('adding and removing hidden paths round-trips through the file', () => {
   assert.equal(source, '{\n  "version": 1,\n  "hidden": [\n    "docs/archive"\n  ]\n}\n');
   assert.deepEqual(readInstructionSettingsSource(source), { ok: true, value: added.value });
   assert.deepEqual(withoutHidden(added.value, 'docs/archive'), EMPTY_INSTRUCTION_SETTINGS);
-  const full = { version: 1 as const, hidden: Array.from({ length: INSTRUCTION_LIMITS.hiddenMax }, (_, index) => `p${index}`) };
-  assert.deepEqual(withHidden(full, 'more'), { ok: false, error: 'A project hides at most 200 paths.' });
+  const full = { version: 1 as const, hidden: Array.from({ length: 5_000 }, (_, index) => `p${index}`) };
+  const more = withHidden(full, 'more');
+  assert.equal(more.ok && more.value.hidden.length, 5_001);
 });
 
 test('the settings are a project metadata kind validated at the same boundary', () => {

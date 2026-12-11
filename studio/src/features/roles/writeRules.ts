@@ -1,3 +1,4 @@
+import { PLATFORM_LIMITS } from '../../../vendor/stacki/shared/core/limits';
 // The HTTP routes that write project files, each held to what its own part of the editor writes. The route gate
 // (serverAccess.ts) answers whether a role may use a route at all; these answer which files and content that use
 // may reach. The collaboration socket asks the same questions in the room (rooms.ts).
@@ -11,7 +12,7 @@ import { markupBesideStyles } from './codeMarkup';
 const PAGE_DOCUMENT = /\.(?:astro|md|mdx|mdoc|markdown)$/;
 const ENTRY_DOCUMENT = /\.(?:json|md|mdx|mdoc|markdown|yaml|yml|toml|csv|tsv|ndjson)$/;
 const STYLESHEET = /\.(?:css|scss|sass|less)$/;
-const MERGE_CHOICES_MAX = 500;
+const MERGE_CHOICES_MAX = PLATFORM_LIMITS.arrayLengthMax;
 
 /**
  * Any change a route makes to a file: a project settings file needs that setting's own permission (only admin ever

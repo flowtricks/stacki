@@ -8,7 +8,7 @@ export function parseNumericBindings(input: unknown): readonly NumericStyleBindi
   if (input === undefined) {
     return [];
   }
-  if (!Array.isArray(input) || input.length > 20) {
+  if (!Array.isArray(input)) {
     throw new Error('Invalid style bindings');
   }
   return input.map((value: unknown) => {
@@ -20,13 +20,13 @@ export function parseNumericBindings(input: unknown): readonly NumericStyleBindi
       !('unit' in value) ||
       !('marker' in value) ||
       typeof value.prop !== 'string' ||
-      !/^[\w$]{1,100}$/.test(value.prop) ||
+      !/^[\w$]+$/.test(value.prop) ||
       typeof value.variable !== 'string' ||
-      !/^--[\w-]{1,100}$/.test(value.variable) ||
+      !/^--[\w-]+$/.test(value.variable) ||
       typeof value.unit !== 'string' ||
       !/^(ch|px|rem|em|%|vw|vh)$/.test(value.unit) ||
       typeof value.marker !== 'string' ||
-      !/^[\w.:-]{1,500}$/.test(value.marker)
+      !/^[\w.:-]+$/.test(value.marker)
     ) {
       throw new Error('Invalid style binding');
     }

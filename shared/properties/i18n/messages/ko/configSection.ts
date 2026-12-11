@@ -28,5 +28,4 @@ export const messages = {
   'configSection.summary.off': '{label} 꺼짐',
   'configSection.summary.on': '{label} 켜짐',
   'configSection.summary.value': '{label}: {value}', // same
-  'configSection.tooMany': '한 번에 저장할 수 있는 것보다 변경 사항이 많습니다. 먼저 일부에서 완료를 누른 다음 나머지에서 누르세요.',
 } as const satisfies CatalogOf<MessageKey>;

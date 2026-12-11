@@ -24,21 +24,11 @@ import type { ParsedRule } from './styleTypes';
 /** What is known about one wrapper and the selected element. */
 export type WrapperReach = { readonly kind: 'reaches' } | { readonly kind: 'misses' } | { readonly kind: 'unknown' };
 
-export const QUERY_REACH_LIMITS = {
-  /** Members one wrapper list may have before it is left undecided. */
-  wrapperMembersMax: 64,
-  /** Distinct wrappers probed per stylesheet set; past it the rest stay undecided. */
-  wrappersMax: 256,
-} as const satisfies Record<string, number>;
-
 /** The selectors that say the element is the wrapper, or inside it. */
 export function wrapperProbes(wrapper: string): string[] {
   const members = selectorListMembers(wrapper)
     .map((member) => member.text.trim())
     .filter((member) => member.length > 0);
-  if (members.length > QUERY_REACH_LIMITS.wrapperMembersMax) {
-    return [];
-  }
   const probes = members.flatMap((member) => [member, `${member} *`]);
   assert(probes.length === members.length * 2, 'wrapperProbes: the element itself and its ancestors, per member');
   return probes;
@@ -58,13 +48,10 @@ export function wrapperOnLayer(wrapper: string, layer: PanelLayer): boolean {
   return layers.length === 0 || layers.includes('') || layers.includes(layer);
 }
 
-/** Every distinct wrapper a nested rule in `rules` sits in, bounded. */
+/** Every distinct wrapper a nested rule in `rules` sits in. */
 export function nestedWrappersOf(rules: readonly ParsedRule[]): string[] {
   const wrappers = new Set<string>();
   for (const rule of rules) {
-    if (wrappers.size >= QUERY_REACH_LIMITS.wrappersMax) {
-      break;
-    }
     if (rule.atContext.length === 0) {
       continue;
     }
@@ -73,7 +60,6 @@ export function nestedWrappersOf(rules: readonly ParsedRule[]): string[] {
       wrappers.add(placement.wrapper);
     }
   }
-  assert(wrappers.size <= QUERY_REACH_LIMITS.wrappersMax, 'nestedWrappersOf: bounded');
   return [...wrappers];
 }
 

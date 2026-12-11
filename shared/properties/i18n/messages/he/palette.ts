@@ -77,7 +77,6 @@ export const messages = {
     two: 'שני instances יוסרו, עם כל מה שבתוכם:',
     other: '{count} instances יוסרו, עם כל מה שבתוכם:',
   },
-  'palette.remove.more': { one: 'ועוד קובץ אחד', two: 'ועוד שני קבצים', other: 'ועוד {count} קבצים' },
   'palette.remove.place': '{path}: {count}', // same
   'palette.remove.reason.content': 'instance ב־Markdown',
   'palette.remove.reason.dynamicImport': 'ייבוא דינמי',

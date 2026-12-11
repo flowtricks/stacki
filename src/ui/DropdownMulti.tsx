@@ -8,20 +8,23 @@
 // a native select (AGENTS.md "Dropdowns"). Why a sibling rather than a mode of Dropdown: Dropdown's one-value
 // preview and commit rules are woven through its controller, and a second value shape there would make every
 // single-value caller pay for it.
-import { Fragment, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { assert } from '../../shared/core/assert';
 import { LIMITS } from '../../shared/core/limits';
 import { useTranslate } from '../lib/i18n/useTranslate';
 import { CodeInline } from './CodeBlock';
-import { foldForSearch, popupBox, type DropdownOption } from './Dropdown';
+import { foldForSearch, popupBox, useMenuEnd, type DropdownOption } from './Dropdown';
 import { CheckIcon, ChevronDownIcon } from './Icons';
 import Popup from './Popup';
+import { useGrowingSlice } from './growingSlice';
 import './dropdownMulti.css';
 
 const OPTION_HEIGHT_PX = 26;
 const SEARCH_HEIGHT_PX = 36;
 const MENU_HEIGHT_PX_MAX = 320;
+/** The rows the menu draws first and adds each time its end comes into reach. */
+const MENU_BATCH_ROWS = 200;
 const MENU_PADDING_PX = 8;
 const POPUP_EDGE_PX = 8;
 
@@ -115,6 +118,13 @@ export default function DropdownMulti<T>(props: DropdownMultiProps<T>) {
   const searchRef = useRef<HTMLInputElement>(null);
   const searchable = props.searchable === true;
   const visible = matchingOptions(options, query, props.codeOf);
+  const slice = useGrowingSlice(query, visible.length, MENU_BATCH_ROWS);
+  // The highlighted row is always drawn; the action row after the options does not count as one of them.
+  const reached = Math.min(highlight + 1, visible.length);
+  const drawn = Math.max(slice.shown, reached);
+  const { reveal } = slice;
+  useEffect(() => reveal(reached), [reveal, reached]);
+  const endRef = useMenuEnd(slice, { searchable });
   const rows = visible.length + (props.action === undefined ? 0 : 1);
   const groups = visible.filter((option, index) => option.group !== undefined && option.group !== visible[index - 1]?.group).length;
   const box = useMenuBox(triggerRef, {
@@ -239,7 +249,7 @@ export default function DropdownMulti<T>(props: DropdownMultiProps<T>) {
             />
           )}
           <div className="dd-list" role="listbox" aria-multiselectable="true" aria-label={props.ariaLabel} onMouseLeave={() => setHighlight(-1)}>
-            {visible.map((option, index) => {
+            {visible.slice(0, drawn).map((option, index) => {
               const chosen = draft.some((each) => Object.is(each, option.value));
               const locked = lockedOf(option);
               const code = props.codeOf?.(option.value);
@@ -266,6 +276,7 @@ export default function DropdownMulti<T>(props: DropdownMultiProps<T>) {
                 </Fragment>
               );
             })}
+            {drawn < visible.length && <div ref={endRef} aria-hidden="true" />}
             {visible.length === 0 && <div className="dd-empty">{translate('ui.dropdown.noMatch')}</div>}
             {props.action !== undefined && (
               <div

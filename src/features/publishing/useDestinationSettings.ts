@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import { writeMetadata, readMetadata } from '../../ipc/projectMetadataBridge';
 import {
-  DESTINATION_LIMITS,
   NO_DESTINATIONS,
   nextDestinationLabel,
   parseDestinationsSource,
@@ -106,7 +105,6 @@ export function useDestinationSettings(stored: StoredDestinations) {
     destinations,
     /** The destinations as the file had them when the dialog opened. */
     stored: original.destinations,
-    full: destinations.length >= DESTINATION_LIMITS.destinationsMax,
     change: (destination: Destination) =>
       setEntries((previous) => previous.map((entry) => (entry.destination.id === destination.id ? { destination, origin: 'chosen' } : entry))),
     remove: (id: DestinationId) => setEntries((previous) => previous.filter((entry) => entry.destination.id !== id)),
@@ -133,7 +131,7 @@ function newDestinationId(): DestinationId {
  * replaces a target that borrows a provider production no longer uses.
  */
 export function useDestinationDefaults(production: PublishConfig, settings: DestinationSettings, info: CustomHostInfo | undefined, defaultLabel: string) {
-  const { entries, setEntries, destinations, change, full } = settings;
+  const { entries, setEntries, destinations, change } = settings;
   const stale = destinations.some((destination) => borrowsAnotherProvider(production, destination.target));
   const suggested = entries.some((entry) => entry.origin === 'suggested');
   const provider = production.hosting.provider;
@@ -142,11 +140,8 @@ export function useDestinationDefaults(production: PublishConfig, settings: Dest
     // eslint-disable-next-line react-hooks/exhaustive-deps -- revisited when what it is suggested from changes, not on every keystroke
   }, [provider, info, suggested, stale]);
   return {
-    /** Adds one and answers its id, so the form can open it; nothing past the limit. */
-    add: (): DestinationId | undefined => {
-      if (full) {
-        return undefined;
-      }
+    /** Adds one and answers its id, so the form can open it. */
+    add: (): DestinationId => {
       const labels = destinations.map((destination) => destination.label);
       const identity = { id: newDestinationId(), label: nextDestinationLabel(defaultLabel, labels) };
       const destination = suggestDestination(production, info ?? NOTHING_DETECTED, identity, destinations);

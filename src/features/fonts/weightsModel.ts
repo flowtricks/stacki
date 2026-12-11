@@ -1,15 +1,11 @@
 // What a font card's Weights and Styles fields list, as plain data (WeightsControl.tsx). An online font: the weights
 // the font comes in (never the ones it lacks), which of them the site loads, whether italic can be turned on, and the
 // list a toggle writes back. An uploaded font is its files: the weights and styles they hold, and the files a new
-// choice leaves out. Pure and bounded, so the fields and their tests share one rule; a variable range is shown,
+// choice leaves out. Pure, so the fields and their tests share one rule; a variable range is shown,
 // never rewritten here.
 import { assert } from '../../../shared/core/assert';
 import type { CatalogFamily } from '../../../shared/properties/fonts/fontCatalog';
-import { FONT_LIMITS } from '../../../shared/properties/fonts/fontLimits';
 import { NAMED_WEIGHTS } from './fontWords';
-
-/** Weights one strip can show: a provider lists at most this many (fontCatalog.ts bounds its list the same way). */
-export const STRIP_WEIGHTS_MAX = 18;
 
 export interface WeightRange {
   readonly low: number;
@@ -69,7 +65,6 @@ function readWritten(
 }
 
 export function weightsStrip(input: StripInput): WeightsStrip {
-  assert(input.written.length <= STRIP_WEIGHTS_MAX, 'weightsStrip: an entry lists a bounded number of weights');
   const singles: number[] = [];
   const ranges: WeightRange[] = [];
   for (const written of input.written) {
@@ -85,7 +80,7 @@ export function weightsStrip(input: StripInput): WeightsStrip {
   const catalogWeights = input.catalog?.weights.filter(isWeight) ?? [];
   // A known list is the truth; without one, the loaded weights show and the named rest wait behind "+N".
   const base = input.catalog === undefined ? NAMED_WEIGHTS.filter((weight) => loaded.includes(weight) || inRange(weight)) : catalogWeights;
-  const offered = ascending([...base, ...loaded]).slice(0, STRIP_WEIGHTS_MAX);
+  const offered = ascending([...base, ...loaded]);
   const unknown = input.catalog === undefined ? NAMED_WEIGHTS.filter((weight) => !offered.includes(weight)) : [];
   const italicOffered = input.catalog === undefined || input.catalog.styles.includes('italic') || input.italic;
   const italic: ItalicState = input.italic ? 'on' : italicOffered ? 'off' : 'unavailable';
@@ -94,7 +89,6 @@ export function weightsStrip(input: StripInput): WeightsStrip {
     loaded.every((weight) => offered.includes(weight)),
     'weightsStrip: every loaded weight is shown',
   );
-  assert(offered.length + unknown.length <= STRIP_WEIGHTS_MAX + NAMED_WEIGHTS.length, 'weightsStrip: the strip is bounded');
   return { offered, unknown, loaded, ranges, italic, editable };
 }
 
@@ -141,7 +135,6 @@ export type FaceStyle = 'normal' | 'italic';
 
 /** The faces' weights, once each, lightest first (a range sorts by its lightest end). */
 export function faceWeights(faces: readonly FaceChoice[]): readonly string[] {
-  assert(faces.length <= FONT_LIMITS.facesMax, 'faceWeights: an upload holds a bounded number of faces');
   const weights = [...new Set(faces.map((face) => face.weight))].sort((first, second) => Number(first.split(' ')[0]) - Number(second.split(' ')[0]));
   assert(weights.length <= faces.length, 'faceWeights: never more weights than faces');
   return weights;
@@ -149,7 +142,6 @@ export function faceWeights(faces: readonly FaceChoice[]): readonly string[] {
 
 /** The faces' styles, normal before italic. */
 export function faceStyles(faces: readonly FaceChoice[]): readonly FaceStyle[] {
-  assert(faces.length <= FONT_LIMITS.facesMax, 'faceStyles: an upload holds a bounded number of faces');
   const styles = (['normal', 'italic'] as const).filter((style) => faces.some((face) => face.style === style));
   assert(styles.length <= faces.length, 'faceStyles: never more styles than faces');
   return styles;

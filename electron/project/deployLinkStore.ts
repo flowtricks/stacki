@@ -7,6 +7,7 @@
 // cloning another repository into the same folder can send a link on behalf of anything it was not saved for. A binding
 // that does not match is answered, never sent, and a destination is never allowed to hold or send the link of
 // production or of another destination.
+import { PLATFORM_LIMITS } from '../../shared/core/limits';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
@@ -15,7 +16,7 @@ import { record, text } from '../../shared/core/boundary';
 import { err, ok, type Result } from '../../shared/core/result';
 import { described, type Described } from '../../shared/properties/i18n/messageRef';
 import { maskDeployLink, parseDeployLink, PRODUCTION_LINK, type DeployLinkDestination, type DeployLinkState } from '../../shared/properties/publishDeployLink';
-import { DESTINATION_LIMITS, type DestinationId } from '../../shared/properties/publishDestinations';
+import { type DestinationId } from '../../shared/properties/publishDestinations';
 import { git } from '../lib/nodeTools';
 
 /** The operating system's encryption, as Electron's safeStorage offers it. */
@@ -26,9 +27,8 @@ export interface DeployLinkCrypt {
 }
 
 export const DEPLOY_LINK_STORE_LIMITS = {
-  /** One entry for each project and destination that has a link. */
-  linksMax: 1_024,
-  fileBytesMax: 8 * 1024 * 1024,
+  /** One entry for each project and destination that has a link, however many; the file is one string. */
+  fileBytesMax: PLATFORM_LIMITS.stringUnitsMax,
   sealedCharsMax: 8_192,
 } as const satisfies Record<string, number>;
 
@@ -148,7 +148,6 @@ export class DeployLinkStore {
     others: readonly DestinationId[],
     link: string,
   ): Promise<Described | undefined> {
-    assert(others.length <= DESTINATION_LIMITS.destinationsMax, 'The other destinations stay bounded');
     for (const other of [PRODUCTION_LINK, ...others]) {
       if (other === destination) {
         continue;
@@ -206,7 +205,7 @@ export class DeployLinkStore {
       if (value['version'] !== 1) {
         return {};
       }
-      const entries = Object.entries(record(value['links'])).slice(-DEPLOY_LINK_STORE_LIMITS.linksMax);
+      const entries = Object.entries(record(value['links']));
       return Object.fromEntries(
         entries.flatMap(([key, sealed]) => (typeof sealed === 'string' && sealed.length <= DEPLOY_LINK_STORE_LIMITS.sealedCharsMax ? [[key, sealed]] : [])),
       );
@@ -216,7 +215,7 @@ export class DeployLinkStore {
   }
 
   private write(links: Sealed): void {
-    const kept = Object.fromEntries(Object.entries(links).slice(-DEPLOY_LINK_STORE_LIMITS.linksMax));
+    const kept = links;
     const body = JSON.stringify({ version: 1, links: kept });
     assert(body.length <= DEPLOY_LINK_STORE_LIMITS.fileBytesMax, 'The deploy link store stays within its size');
     const file = this.file();

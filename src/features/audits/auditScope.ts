@@ -2,10 +2,9 @@
 // current page; the runner knows two more (all pages, components). Each scope each
 // names the files the static pass reads, the routes the rendered pass fetches,
 // and whether the site checks run. "Current page" also reads every component
-// and layout the open file imports, one level at a time to a fixed depth, so a
+// and layout the open file imports, one level at a time, however deep, so a
 // problem inside a card on the page is found in the card's own file.
 import { assert } from '../../../shared/core/assert';
-import { AUDIT_LIMITS } from '../../../shared/page/auditFindings';
 import type { ImportDecl } from '../../../shared/page/pageNode';
 import type { ScanComponent, ScanResult } from '../../../shared/properties/projectScan';
 
@@ -33,12 +32,7 @@ export interface AuditPlan {
   /** Routes the rendered pass fetches, each with its page file. */
   readonly routes: readonly { readonly route: string; readonly file: string }[];
   readonly site: boolean;
-  /** Files past AUDIT_LIMITS.filesMax that the run left out. */
-  readonly skipped: number;
 }
-
-/** Imports one component file's audit follows, to this depth from the open file. */
-export const IMPORT_DEPTH_MAX = 3;
 
 /** Project-relative form of an absolute path inside the project. */
 export function relativeTo(projectPath: string, path: string): string {
@@ -84,13 +78,10 @@ export function auditPlan(input: {
     }
   }
   const unique = [...new Map(targets.map((target) => [target.path, target])).values()];
-  const kept = unique.slice(0, AUDIT_LIMITS.filesMax);
-  const routes = kept
+  const routes = unique
     .filter((target) => target.kind === 'page' && target.route !== undefined && !target.route.includes('['))
-    .slice(0, AUDIT_LIMITS.renderedPagesMax)
     .map((target) => ({ route: target.route ?? '/', file: target.file }));
-  assert(kept.length <= AUDIT_LIMITS.filesMax, 'auditPlan: the files are bounded');
-  return { targets: kept, routes: input.scope === 'components' ? [] : routes, site: input.scope === 'site', skipped: unique.length - kept.length };
+  return { targets: unique, routes: input.scope === 'components' ? [] : routes, site: input.scope === 'site' };
 }
 
 // The open file alone at first; its imports join as the runner reads them (importedTargets).
@@ -109,18 +100,37 @@ function openTargets(
 
 /** The component and layout files `imports` name, matched by file name against the scan. */
 export function importedTargets(imports: readonly ImportDecl[], projectPath: string, scan: ScanResult): readonly AuditTarget[] {
-  const entries = [...scan.layouts, ...scan.components];
+  const entries = entriesByName(scan);
   const found: AuditTarget[] = [];
   for (const decl of imports) {
     if (!decl.path.endsWith('.astro')) {
       continue;
     }
-    const base = decl.path.split('/').pop() ?? '';
-    const entry = entries.find((candidate) => candidate.path.endsWith(`/${base}`) || candidate.path.endsWith(`\\${base}`));
+    const entry = entries.get(decl.path.split('/').pop() ?? '');
     if (entry !== undefined) {
       found.push(componentTarget(projectPath, entry));
     }
   }
   assert(found.length <= imports.length, 'importedTargets: at most one file per import');
   return found;
+}
+
+const namesByScan = new WeakMap<ScanResult, ReadonlyMap<string, ScanComponent>>();
+
+// File name to the first layout or component that has it, indexed once per scan: a run asks for every import
+// of every file, and searching thousands of components each time would grow with their product.
+function entriesByName(scan: ScanResult): ReadonlyMap<string, ScanComponent> {
+  const known = namesByScan.get(scan);
+  if (known !== undefined) {
+    return known;
+  }
+  const names = new Map<string, ScanComponent>();
+  for (const entry of [...scan.layouts, ...scan.components]) {
+    const base = entry.path.split(/[\\/]/).pop() ?? '';
+    if (!names.has(base)) {
+      names.set(base, entry);
+    }
+  }
+  namesByScan.set(scan, names);
+  return names;
 }

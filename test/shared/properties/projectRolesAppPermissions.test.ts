@@ -12,7 +12,6 @@ import { test } from 'node:test';
 import { APP_PERMISSION_LIMITS, parseAppPermissionDeclarations } from '#dist/shared/properties/appPermissions.js';
 import {
   ADMIN_VIEW,
-  ROLE_LIMITS,
   appPermissionsFor,
   parseProjectRoles,
   parseProjectRolesSource,
@@ -63,8 +62,7 @@ test('bad shapes and bounds are refused', () => {
   assert.doesNotThrow(writer({ app: values(APP_PERMISSION_LIMITS.permissionsMax) }));
   assert.throws(writer({ app: values(APP_PERMISSION_LIMITS.permissionsMax + 1) }), /at most 24 permissions/);
   const apps = (count: number) => Object.fromEntries(Array.from({ length: count }, (_, index) => [`app${index}`, { p: true }]));
-  assert.doesNotThrow(writer(apps(ROLE_LIMITS.appPermissionAppsMax)));
-  assert.throws(writer(apps(ROLE_LIMITS.appPermissionAppsMax + 1)), /at most 64 apps/);
+  assert.doesNotThrow(writer(apps(500)));
 });
 
 test('resolution: admin, no app access, default, explicit, and unknown ids', () => {

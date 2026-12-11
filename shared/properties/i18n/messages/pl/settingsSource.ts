@@ -10,12 +10,6 @@ export const messages = {
   'settingsSource.review.added': 'Dodane wiersze',
   'settingsSource.review.creates': 'Tworzy {file}',
   'settingsSource.review.edits': '{file}, od wiersza {line}',
-  'settingsSource.review.more': {
-    one: '{count} wiersz więcej',
-    few: '{count} wiersze więcej',
-    many: '{count} wierszy więcej',
-    other: '{count} wiersza więcej',
-  },
   'settingsSource.review.removed': 'Usunięte wiersze',
   'settingsSource.review.same': 'Nic nie trzeba zmieniać: plik już tak wygląda.',
   'settingsSource.save': 'Zapisz',

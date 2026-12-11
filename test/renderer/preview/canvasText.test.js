@@ -67,7 +67,7 @@ test('CMS identity comes from explicit getEntry ownership, never rendered text m
   });
   assert.equal(canvasContentBinding(source.replace('astro:content', 'other:content'), node), undefined);
 });
-test('frame contracts reject excessive text, missing protection and bad stamps', () => {
+test('frame contracts reject missing protection and bad stamps, never text for its size', () => {
   const target = plans('<p>Hello</p>')[0].target;
   const catalog = {
     type: 'avb:text-catalog',
@@ -80,14 +80,32 @@ test('frame contracts reject excessive text, missing protection and bad stamps',
   assert.throws(() => parseCanvasTextCatalog({ ...catalog, checksum: 'not-a-checksum' }));
   assert.throws(() => parseCanvasTextCatalog({ ...catalog, targets: [{ ...target, kind: 'unknown' }] }));
   assert.throws(() => parseCanvasTextCatalog({ ...catalog, targets: [{ ...target, siblings: undefined }] }));
-  assert.throws(() =>
+  // Rule 11: a page's text crosses whole, and so do thousands of targets, protected siblings and loop copies.
+  const long = 'x'.repeat(300_000);
+  assert.equal(parseCanvasTextEvent({ type: 'avb:text-save', session: 'one', key: target.key, value: long }).value, long);
+  const many = Array.from({ length: 5_000 }, (_, at) => ({ ...target, key: `k${at}`, copy: { path: '0', index: at, of: 5_000 } }));
+  const siblings = Array.from({ length: 500 }, (_, at) => `0.${at}`);
+  const boxes = Array.from({ length: 900 }, (_, at) => `1.${at}`);
+  const parsed = parseCanvasTextCatalog({ ...catalog, targets: [...many, { ...target, siblings }], boxes });
+  assert.equal(parsed.targets.length, 5_001);
+  assert.equal(parsed.targets.at(-1).siblings.length, 500);
+  assert.equal(parsed.boxes.length, 900);
+  assert.equal(
     parseCanvasTextEvent({
-      type: 'avb:text-save',
+      type: 'avb:rich-save',
       session: 'one',
-      key: target.key,
-      value: 'x'.repeat(10001),
-    }),
+      key: 'k',
+      html: long,
+      edit: { id: 'e', file: 'a.astro', root: '0', breaks: 'rich' },
+      base: long,
+    }).html,
+    long,
   );
+});
+
+test('a page with thousands of texts, long text and many siblings offers every one for editing', () => {
+  const source = `<main>${Array.from({ length: 6_000 }, (_, at) => `<p>Words ${at}</p>`).join('')}<p>${'long '.repeat(5_000)}</p></main>`;
+  assert.equal(plans(source).length, 6_001);
 });
 test('native editing state and close commands validate their boundary', () => {
   assert.deepEqual(
@@ -120,8 +138,8 @@ test('native editing state and close commands validate their boundary', () => {
 test('live drafts validate strings and bounds just like final text saves', () => {
   const message = { type: 'avb:text-draft', session: 'one', key: '0.1', value: '' };
   assert.deepEqual(parseCanvasTextEvent(message), message);
-  assert.equal(parseCanvasTextEvent({ ...message, value: 'x'.repeat(10000) }).value.length, 10000);
-  for (const invalid of [{ session: 42 }, { key: undefined }, { value: 42 }, { value: 'x'.repeat(10001) }]) {
+  assert.equal(parseCanvasTextEvent({ ...message, value: 'x'.repeat(300_000) }).value.length, 300_000);
+  for (const invalid of [{ session: 42 }, { key: undefined }, { value: 42 }]) {
     assert.throws(() => parseCanvasTextEvent({ ...message, ...invalid }));
   }
 });
@@ -292,8 +310,6 @@ test('native text operations preserve spans and refuse external mutations', () =
     buffer.history('undo');
     assert.equal(root.textContent, 'Hello world again');
     buffer.history('redo');
-    assert.equal(root.textContent, 'HeXllo world again');
-    buffer.replace({ start: 0, end: 0 }, 'x'.repeat(10001));
     assert.equal(root.textContent, 'HeXllo world again');
     // Closing puts the original words back for the save's check, then keeps
     // the typed ones on screen until the preview renders the saved source.

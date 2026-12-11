@@ -224,13 +224,12 @@ test('skills for the / menu: each agent keeps its own of a name, the @ picker fo
   assert.equal(picker.filter((candidate) => candidate.name === 'shared').length, 1, 'the @ picker shows a name once');
 
   const crowded = fixture();
-  for (let position = 0; position < AI_LIMITS.skillListMax + 10; position++) {
+  for (let position = 0; position < 800; position++) {
     write(crowded.home, `.claude/skills/s${String(position).padStart(4, '0')}/SKILL.md`, '---\ndescription: x\n---\n');
   }
-  const bounded = await new MentionIndex({ home: () => crowded.home, now: () => 1, listFiles: async () => [] }).search(crowded.root, '', ['skill']);
-  assert.equal(bounded.length, AI_LIMITS.skillListMax, 'the / list stops at its bound');
-  assert.deepEqual(parseMentionCandidates(bounded), bounded, 'and the reply parser accepts a full list');
-  assert.throws(() => parseMentionCandidates([...bounded, ...bounded]), /candidates/, 'a longer reply is refused at the boundary');
+  const all = await new MentionIndex({ home: () => crowded.home, now: () => 1, listFiles: async () => [] }).search(crowded.root, '', ['skill']);
+  assert.equal(all.length, 800, 'the / list carries every installed skill');
+  assert.deepEqual(parseMentionCandidates(all), all, 'and the reply parser accepts it');
 });
 
 test('skill places: every agent has a project folder, a shared folder is one place for all its agents, and a path names its place exactly', () => {

@@ -45,8 +45,8 @@ function better(score: Score, best: Score): boolean {
 function scoreOf(sample: string, delimiter: CsvDelimiter): Score {
   const tokenized = tokenizeCsv(sample, {
     delimiter: CSV_DELIMITER_CHARACTERS[delimiter],
-    // A sample is already bounded by its length; only the record count needs its own cap.
-    limits: { columnsMax: sample.length + 1, cellCharsMax: sample.length + 1, recordsMax: CSV_LIMITS.sniffRecordsMax, blankLinesMax: sample.length + 1 },
+    // A sample is already bounded by its length; only the record count needs its own.
+    recordsMax: CSV_LIMITS.sniffRecordsMax,
     ending: 'sample',
   });
   assert(tokenized.ok, 'scoreOf: a sample never fails, it stops');

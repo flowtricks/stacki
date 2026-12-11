@@ -1,11 +1,9 @@
-// Parsers for what the host answers the Fonts screen (fontsContract.ts): every reply is checked, with its
-// lists bounded, before the screen draws it.
+// Parsers for what the host answers the Fonts screen (fontsContract.ts): every reply is checked before the screen
+// draws it. The lists are the person's own project, so none has a most (AGENTS.md rule 11).
 import { assert } from '../../core/assert';
-import { boolean, count, digest, optional, record, text } from '../../core/boundary';
-import { ADVANCED_LIMITS, parseFontAdvancedView } from './fontAdvanced';
-import { FONT_LIMITS } from './fontLimits';
+import { boolean, count, digest, list, optional, record, text } from '../../core/boundary';
+import { parseFontAdvancedView } from './fontAdvanced';
 import {
-  bounded,
   FONT_CHANGE_KINDS,
   FONT_ERROR_CODES,
   FONT_NOTE_KINDS,
@@ -44,7 +42,7 @@ import {
 
 const maybeText = optional(text);
 const maybeCount = optional(count);
-const values = (input: unknown): readonly string[] | undefined => (input === undefined ? undefined : bounded(FONT_LIMITS.valuesMax, text)(input));
+const values = optional(list(text));
 
 function parseFace(input: unknown): FontFaceView {
   const value = record(input);
@@ -72,20 +70,12 @@ function parseFamily(input: unknown): FontFamilyView {
     styles: values(value['styles']),
     subsets: values(value['subsets']),
     fallbacks: values(value['fallbacks']),
-    faces: bounded(FONT_LIMITS.facesMax, parseFace)(value['faces']),
-    uses: bounded(FONT_LIMITS.usesMax, parseUse)(value['uses']),
-    roles: bounded(FONT_LIMITS.usesMax, text)(value['roles']),
+    faces: list(parseFace)(value['faces']),
+    uses: list(parseUse)(value['uses']),
+    roles: list(text)(value['roles']),
     advanced: parseFontAdvancedView(value['advanced']),
-    code: optional(codeText)(value['code']),
+    code: maybeText(value['code']),
   };
-}
-
-function codeText(input: unknown): string {
-  const value = text(input);
-  if (value.length > ADVANCED_LIMITS.entryCodeCharsMax) {
-    throw new Error('Code shown is bounded');
-  }
-  return value;
 }
 
 function parseOther(input: unknown): OtherSetup {
@@ -95,7 +85,7 @@ function parseOther(input: unknown): OtherSetup {
     family: maybeText(value['family']),
     file: projectFile(value['file']),
     movable: boolean(value['movable']),
-    code: optional(codeText)(value['code']),
+    code: maybeText(value['code']),
     bytes: maybeCount(value['bytes']),
   };
 }
@@ -145,16 +135,16 @@ export function parseFontsState(input: unknown): FontsState {
     revision: digest(value['revision']),
     support: { kind: oneOf(FONTS_SUPPORT)(support['kind']), version: maybeText(support['version']) },
     config: { kind: oneOf(FONTS_CONFIG)(config['kind']), file: optional(projectFile)(config['file']) },
-    families: bounded(FONT_LIMITS.familiesMax, parseFamily)(value['families']),
-    other: bounded(FONT_LIMITS.usesMax, parseOther)(value['other']),
-    heads: bounded(FONT_LIMITS.usesMax, parseHead)(value['heads']),
-    problems: bounded(FONT_LIMITS.problemsMax, parseProblem)(value['problems']),
+    families: list(parseFamily)(value['families']),
+    other: list(parseOther)(value['other']),
+    heads: list(parseHead)(value['heads']),
+    problems: list(parseProblem)(value['problems']),
     folder: projectFile(value['folder']),
     block: optional(oneOf(FONTS_BLOCKS))(value['block']),
-    roles: bounded(FONT_LIMITS.rolesMax, parseRole)(value['roles']),
-    weightUses: bounded(FONT_LIMITS.valuesMax, parseWeightUse)(value['weightUses']),
+    roles: list(parseRole)(value['roles']),
+    weightUses: list(parseWeightUse)(value['weightUses']),
     italicUses: count(value['italicUses']),
-    unfinished: optional(bounded(FONT_LIMITS.batchFilesMax + 8, projectFile))(value['unfinished']),
+    unfinished: optional(list(projectFile))(value['unfinished']),
   };
   assert(state.support.kind === 'supported' || state.block !== undefined, 'An Astro Stacki has not tested is look-only');
   return state;
@@ -177,9 +167,6 @@ function parseInspected(input: unknown): FontFileInspection {
     return { kind, name: text(value['name']), reason: oneOf(FONT_REFUSALS)(value['reason']) };
   }
   const bytes = count(value['bytes']);
-  if (bytes > FONT_LIMITS.fileBytesMax) {
-    throw new Error('A staged file is within the upload limit');
-  }
   return {
     kind,
     token: digest(value['token']),
@@ -189,14 +176,14 @@ function parseInspected(input: unknown): FontFileInspection {
     family: maybeText(value['family']),
     weight: maybeCount(value['weight']),
     style: oneOf(FONT_STYLES)(value['style']),
-    axes: bounded(FONT_LIMITS.axesMax, parseAxis)(value['axes']),
+    axes: list(parseAxis)(value['axes']),
     license: maybeText(value['license']),
     existing: optional(projectFile)(value['existing']),
   };
 }
 
 export function parseFontInspection(input: unknown): FontInspection {
-  return { files: bounded(FONT_LIMITS.batchFilesMax * 4, parseInspected)(record(input)['files']) };
+  return { files: list(parseInspected)(record(input)['files']) };
 }
 
 function parseChange(input: unknown): FontChangeView {
@@ -223,8 +210,8 @@ function parseNote(input: unknown): FontNote {
 export function parseFontPlan(input: unknown): FontPlan {
   const value = record(input);
   return {
-    changes: bounded(FONT_LIMITS.changesMax, parseChange)(value['changes']),
-    notes: bounded(FONT_LIMITS.notesMax, parseNote)(value['notes']),
+    changes: list(parseChange)(value['changes']),
+    notes: list(parseNote)(value['notes']),
   };
 }
 

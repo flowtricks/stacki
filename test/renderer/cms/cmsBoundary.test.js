@@ -53,7 +53,8 @@ test('CMS parsers reject malformed shapes, field types, and boundary overflow', 
   assert.equal(BOUNDARY_LIMITS.itemsMax, PLATFORM_LIMITS.arrayLengthMax);
   assert.equal(bridge.parseCmsRead({ data: Array(100001).fill(0) }).data.length, 100001);
   assert.throws(() => types.parseDeclaredTypes({ ['x'.repeat(32769)]: 'text' }), /limit/);
-  assert.throws(() => types.withDeclaredTypes([], {}, Array(129).fill('x')), /path limit/);
+  assert.throws(() => types.withDeclaredTypes([], {}, Array(BOUNDARY_LIMITS.depthMax + 1).fill('x')), /path limit/);
+  assert.doesNotThrow(() => types.withDeclaredTypes([], {}, Array(200).fill('x')));
   assert.doesNotThrow(() => types.withDeclaredTypes(Array(100001).fill({}), {}, []));
 });
 

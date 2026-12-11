@@ -6,24 +6,17 @@ import ts from 'typescript';
 import { assert } from '../../../shared/core/assert';
 import { CONFIG_OPTIONS, parseOptionValue, type ConfigOption } from '../../../shared/properties/configOptions/configCatalog';
 import type { ConfigOptionsState, OptionView, PluginList } from '../../../shared/properties/configOptions/configOptionsContract';
-import { CONFIG_OPTIONS_LIMITS } from '../../../shared/properties/configOptions/configOptionsLimits';
 import { effectiveProperty, type ConfigTree } from '../astroConfig/configAst';
 import { innermost, settingAt, sourceAt } from '../astroConfig/configPaths';
 import { envSchemaOf, validateSecretsOf } from '../siteSettings/envSchemaState';
 import { adapterOf, blockOf, envNamesOf, integrationsOf, readOnlyText, siteRevision, type SiteConfig } from '../siteSettings/siteSettingsState';
-
-/** Code as shown: cut at the bound with an ellipsis, so a huge expression never floods a reply. */
-export function clippedCode(code: string): string {
-  const limit = CONFIG_OPTIONS_LIMITS.snippetCharsMax;
-  return code.length > limit ? `${code.slice(0, limit - 1)}…` : code;
-}
 
 function viewOf(tree: ConfigTree, option: ConfigOption): OptionView | undefined {
   const setting = settingAt(tree, option.path);
   if (setting.kind === 'unset') {
     return undefined;
   }
-  const code = clippedCode(sourceAt(tree, option.path) ?? '');
+  const code = sourceAt(tree, option.path) ?? '';
   if (setting.kind === 'code') {
     return { id: option.id, state: 'code', code };
   }
@@ -55,12 +48,12 @@ export function pluginsOf(tree: ConfigTree | undefined): PluginList {
     return { kind: 'none' };
   }
   if (vite.kind !== 'property') {
-    return vite.kind === 'unset' ? { kind: 'none' } : { kind: 'code', code: clippedCode(sourceAt(tree, ['vite']) ?? '') };
+    return vite.kind === 'unset' ? { kind: 'none' } : { kind: 'code', code: sourceAt(tree, ['vite']) ?? '' };
   }
   const setting = sourceAt(tree, ['vite', 'plugins']);
   const object = ts.isPropertyAssignment(vite.property) ? innermost(vite.property.initializer) : undefined;
   if (object === undefined || !ts.isObjectLiteralExpression(object)) {
-    return { kind: 'code', code: clippedCode(vite.property.getText(tree.source)) };
+    return { kind: 'code', code: vite.property.getText(tree.source) };
   }
   const found = effectiveProperty(tree, object, 'plugins');
   if (found.kind === 'unset') {
@@ -68,14 +61,14 @@ export function pluginsOf(tree: ConfigTree | undefined): PluginList {
   }
   const array = found.kind === 'property' && ts.isPropertyAssignment(found.property) ? innermost(found.property.initializer) : undefined;
   if (array === undefined || !ts.isArrayLiteralExpression(array)) {
-    return { kind: 'code', code: clippedCode(setting ?? '') };
+    return { kind: 'code', code: setting ?? '' };
   }
   const names: string[] = [];
-  for (const element of array.elements.slice(0, CONFIG_OPTIONS_LIMITS.pluginsMax)) {
+  for (const element of array.elements) {
     if (!ts.isCallExpression(element)) {
-      return { kind: 'code', code: clippedCode(setting ?? '') };
+      return { kind: 'code', code: setting ?? '' };
     }
-    names.push(element.expression.getText(tree.source).slice(0, CONFIG_OPTIONS_LIMITS.valueCharsMax));
+    names.push(element.expression.getText(tree.source));
   }
   return { kind: 'list', names };
 }

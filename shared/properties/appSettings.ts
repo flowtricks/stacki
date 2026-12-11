@@ -12,6 +12,7 @@
 //
 // The bounds match the marketplace Worker's own settings parser, so a manifest
 // Stacki accepts is one review accepts too.
+import { PLATFORM_LIMITS } from '../core/limits';
 import { assert } from '../core/assert';
 import { record, text } from '../core/boundary';
 import { toArray } from '../core/record';
@@ -30,10 +31,10 @@ export const APP_SETTINGS_LIMITS = {
   placeholderCharsMax: 120,
   /** One value, as typed: long enough for a PEM-free token or a URL. */
   valueCharsMax: 4096,
-  /** The settings file: 50 apps of 16 short values, with room. */
-  fileBytesMax: 256 * 1024,
-  /** Apps the settings file names (APP_LIMITS.appsMax). */
-  appsMax: 50,
+  /** The settings file: it grows with the installed apps. */
+  fileBytesMax: PLATFORM_LIMITS.stringUnitsMax,
+  /** Apps the settings file names: every installed one. */
+  appsMax: PLATFORM_LIMITS.arrayLengthMax,
 } as const satisfies Record<string, number>;
 
 export const APP_SETTING_KINDS = ['text', 'secret', 'url'] as const;

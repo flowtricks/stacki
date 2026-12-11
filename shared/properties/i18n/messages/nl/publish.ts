@@ -56,9 +56,8 @@ export const messages = {
   'publish.branchWarning.titleDetached': 'Vanaf hier publiceren?',
   'publish.busy': 'Publiceren…',
   'publish.command.exitFailed': '{executable} is mislukt (exitcode {code}). Controleer de configuratie.',
-  'publish.command.hooksLimit': 'Een publicatiehook bevat meer dan acht scripts.',
   'publish.command.installTool': 'Installeer {executable} in de ontwikkelafhankelijkheden van dit project.',
-  'publish.command.outputLimit': 'Het commando overschreed de uitvoerlimiet van 1 MiB.',
+  'publish.command.outputLimit': 'Het commando overschreed de uitvoerlimiet van 512 MiB.',
   'publish.command.startFailed': '{executable} kon niet worden gestart. Installeer het eerst en log in.',
   'publish.command.timeLimit': 'Het commando overschreed de tijdslimiet van tien minuten.',
   'publish.common.addAccount': 'Account toevoegen',
@@ -129,7 +128,6 @@ export const messages = {
   'publish.custom.updatesFromGitHubTip': 'Je host deployt zelf na een push. Stacki kan niet zien wanneer dat klaar is.',
   'publish.custom.yourHost': 'Je host',
   'publish.destination.add': 'Bestemming toevoegen',
-  'publish.destination.addLimit': 'Een project kan maximaal {max} bestemmingen hebben.',
   'publish.destination.afterPublish': 'Na publiceren hierheen',
   'publish.destination.alias': 'Alias', // same
   'publish.destination.beforePublish': 'Vóór publiceren hierheen',
@@ -200,7 +198,7 @@ export const messages = {
   'publish.destination.host.same': 'Zelfde als productie',
   'publish.destination.label': 'Label', // same
   'publish.destination.labelProblem.blank': 'Geef elke bestemming een label.',
-  'publish.destination.labelProblem.invalid': 'Een label heeft maximaal 60 tekens en geen schuine strepen.',
+  'publish.destination.labelProblem.invalid': 'Een label bevat geen schuine strepen.',
   'publish.destination.labelProblem.reserved': 'Productie en GitHub zijn al in gebruik. Kies een ander label.',
   'publish.destination.labelProblem.taken': 'Twee bestemmingen hebben het label {label}. Geef elk een eigen label.',
   'publish.destination.menu.current': 'Up-to-date',
@@ -472,7 +470,7 @@ export const messages = {
   'publish.worker.account': 'Account: {account}', // same
   'publish.worker.add': 'Worker toevoegen',
   'publish.worker.error.configOutside': 'De Wrangler-configuratie moet binnen de publicatiesnapshot blijven.',
-  'publish.worker.error.configTooLarge': 'De Wrangler-configuratie is groter dan 64 KiB.',
+  'publish.worker.error.configTooLarge': 'De Wrangler-configuratie is groter dan 512 MiB.',
   'publish.worker.error.configUnreadable': 'De Wrangler-configuratie kan niet worden gelezen.',
   'publish.worker.exists': 'Deze Worker bestaat al. Kies hem bij Hostingproject.',
   'publish.worker.name': 'Workernaam',

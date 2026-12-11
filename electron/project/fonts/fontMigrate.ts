@@ -11,7 +11,7 @@ import { assert } from '../../../shared/core/assert';
 import { err, ok, type Result } from '../../../shared/core/result';
 import type { FontChangeRequest } from '../../../shared/properties/fonts/fontChanges';
 import { formatOfName } from '../../../shared/properties/fonts/fontFormat';
-import { FONT_LIMITS } from '../../../shared/properties/fonts/fontLimits';
+import { PLATFORM_LIMITS } from '../../../shared/core/limits';
 import { cssVariableFor, isCssVariable } from '../../../shared/properties/fonts/fontNames';
 import type { FontChangeView, FontError } from '../../../shared/properties/fonts/fontsContract';
 import { appendFont, type FontEntry, type FontEntryVariant } from '../astroConfig/configFonts';
@@ -32,7 +32,8 @@ function variableFor(context: ChangeContext, family: string): string | undefined
     ...context.scan.css.definitions.keys(),
   ]);
   const base = cssVariableFor(family);
-  for (let attempt = 1; attempt <= 20; attempt += 1) {
+  // One more attempt than there are taken names is always enough.
+  for (let attempt = 1; attempt <= taken.size + 1; attempt += 1) {
     const candidate = attempt === 1 ? base : `${base}-${attempt}`;
     if (!taken.has(candidate) && isCssVariable(candidate)) {
       return candidate;
@@ -53,10 +54,7 @@ export function googleAxes(url: string, family: string): { readonly weights: rea
     const names = (axes ?? '').split(',');
     const weightAt = names.indexOf('wght');
     const italicAt = names.indexOf('ital');
-    const tuples = (values ?? '')
-      .split(';')
-      .slice(0, 32)
-      .map((tuple) => tuple.split(','));
+    const tuples = (values ?? '').split(';').map((tuple) => tuple.split(','));
     const weights = tuples.flatMap((tuple) => {
       const weight = Number(tuple[weightAt] ?? '');
       return weightAt >= 0 && Number.isSafeInteger(weight) && weight % 100 === 0 && weight >= 100 && weight <= 900 ? [weight] : [];
@@ -111,7 +109,7 @@ function faceWeight(value: string | undefined): string | undefined {
 
 /** The variants of the family's `@font-face` rules, with files to copy out of `public/`. */
 function localVariants(context: ChangeContext, plan: ChangeBuilder, family: string): Result<readonly FontEntryVariant[], FontError> {
-  const faces = context.scan.css.fontFaces.filter((face) => face.family.toLowerCase() === family.toLowerCase()).slice(0, FONT_LIMITS.facesMax);
+  const faces = context.scan.css.fontFaces.filter((face) => face.family.toLowerCase() === family.toLowerCase());
   const onDisk = new Set(context.fontFiles.map((each) => each.file));
   const variants: FontEntryVariant[] = [];
   const taken = new Set(context.fontFiles.map((each) => each.file));
@@ -131,7 +129,7 @@ function localVariants(context: ChangeContext, plan: ChangeBuilder, family: stri
     }
     const bytes = context.readBytes(file);
     let copy = path.posix.join(context.state.folder, path.posix.basename(file));
-    for (let attempt = 2; (taken.has(copy) || context.exists(copy)) && attempt <= 20; attempt += 1) {
+    for (let attempt = 2; (taken.has(copy) || context.exists(copy)) && attempt < PLATFORM_LIMITS.arrayLengthMax; attempt += 1) {
       const extension = path.posix.extname(file);
       copy = path.posix.join(context.state.folder, `${path.posix.basename(file, extension)}-${attempt}${extension}`);
     }

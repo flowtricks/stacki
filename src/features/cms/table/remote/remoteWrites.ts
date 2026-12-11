@@ -9,7 +9,6 @@
 import { assert } from '../../../../../shared/core/assert';
 import type { RemoteDocument, RemoteResult } from '../../../../../shared/properties/cmsRemote';
 import type { RemoteValue } from '../../../../../shared/properties/cmsRemoteSchema';
-import { TABLE_LIMITS } from '../tableLimits';
 
 export interface RemoteChange {
   readonly id: string;
@@ -32,7 +31,6 @@ export async function runWrites(
   write: (change: RemoteChange) => Promise<RemoteResult<RemoteDocument>>,
   onWritten: (change: RemoteChange, result: RemoteResult<RemoteDocument>) => void,
 ): Promise<RunOutcome> {
-  assert(changes.length <= TABLE_LIMITS.writesQueuedMax, 'runWrites: a run is bounded');
   let saved = 0;
   let failed = 0;
   let failuresConsecutive = 0;

@@ -18,6 +18,7 @@
 // Which keys: mcpCodex.ts says how a server's fields are spelled. Keys outside that set (`enabled`,
 // `startup_timeout_sec`, `cwd`, comments) are left where they are. A problem carries a code and a line
 // number, never file text, so no value can reach a log or a message through it.
+import { PLATFORM_LIMITS } from '../core/limits';
 import { assert } from '../core/assert';
 import { err, ok, type Result } from '../core/result';
 import {
@@ -37,18 +38,18 @@ import { MCP_LIMITS, isMcpServerName, type McpPair, type McpServerConfig } from 
 export const CODEX_TOML_LIMITS = {
   /** The file, in UTF-8 bytes. */
   fileBytesMax: MCP_LIMITS.fileBytesMax,
-  /** Lines in the file. */
-  linesMax: 4000,
-  /** Tables, including arrays of tables. */
-  tablesMax: 2048,
-  /** Key-value entries in the whole file. */
-  entriesMax: 8192,
+  /** Lines of the person's config.toml: all of them. */
+  linesMax: PLATFORM_LIMITS.arrayLengthMax,
+  /** Tables in the file. */
+  tablesMax: PLATFORM_LIMITS.arrayLengthMax,
+  /** Key and value lines in the file. */
+  entriesMax: PLATFORM_LIMITS.arrayLengthMax,
   /** Segments in a dotted key. */
   keySegmentsMax: 16,
   /** Arrays and inline tables inside one another. */
   depthMax: 8,
-  /** Items in one array or inline table. */
-  itemsMax: 1024,
+  /** Items of one array or inline table. */
+  itemsMax: PLATFORM_LIMITS.arrayLengthMax,
 } as const satisfies Record<string, number>;
 
 export type CodexProblemCode = 'too-large' | 'too-many' | 'syntax' | 'unsupported' | 'duplicate-table' | 'not-found' | 'unmappable' | 'bad-name';

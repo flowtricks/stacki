@@ -19,7 +19,7 @@ export const messages = {
   'cmsSources.column.save': 'Zapisz',
   'cmsSources.column.type': 'Typ',
   'cmsSources.csv.blankLinesOverLimit': 'W tym pliku jest ponad 1000 pustych wierszy.',
-  'cmsSources.csv.bytesOverLimit': 'Ten plik jest większy niż 8 MB.',
+  'cmsSources.csv.bytesOverLimit': 'Ten plik jest większy niż 511 MB.',
   'cmsSources.csv.cellOverLimit': 'Komórka w wierszu {line}, kolumna {column}, ma ponad 10 000 znaków.',
   'cmsSources.csv.cellsCount': 'Nowy wiersz wymaga jednej wartości dla każdej kolumny.',
   'cmsSources.csv.columnNameEmpty': 'Nadaj kolumnie nazwę.',

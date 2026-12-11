@@ -37,12 +37,8 @@ export const COMMIT_TYPE_DESCRIPTIONS = {
   revert: 'undo an earlier commit',
 } as const satisfies Record<CommitTypeName, string>;
 
-// A scope names one area (`nav`, `footer`); anything longer is a sentence and
-// belongs in the message.
-export const COMMIT_SCOPE_LENGTH_MAX = 32;
-
 declare const commitScopeBrand: unique symbol;
-/** A scope that has passed `parseCommitScope`: non-empty, bounded, and free of the characters the subject syntax uses. */
+/** A scope that has passed `parseCommitScope`: non-empty and free of the characters the subject syntax uses. */
 export type CommitScope = string & { readonly [commitScopeBrand]: 'CommitScope' };
 
 /** What the person chose: nothing, or a type with an optional scope and a breaking mark. */
@@ -63,9 +59,6 @@ export function parseCommitScope(raw: string, translate: Translator = ENGLISH_TR
   const scope = raw.trim();
   if (scope.length === 0) {
     return ok(undefined);
-  }
-  if (scope.length > COMMIT_SCOPE_LENGTH_MAX) {
-    return err(translate('git.type.scopeTooLong', { max: COMMIT_SCOPE_LENGTH_MAX }));
   }
   if (SCOPE_FORBIDDEN.test(scope)) {
     return err(translate('git.type.scopeInvalid'));
@@ -134,8 +127,5 @@ function isCommitScope(scope: string): scope is CommitScope {
   if (scope.length === 0) {
     return false;
   }
-  if (scope.length <= COMMIT_SCOPE_LENGTH_MAX) {
-    return !SCOPE_FORBIDDEN.test(scope);
-  }
-  return false;
+  return !SCOPE_FORBIDDEN.test(scope);
 }

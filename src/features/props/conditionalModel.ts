@@ -66,8 +66,6 @@ export interface ComputedDefinition {
 /** Which names a condition can test: the props, or (in the template, which sees the frontmatter) its computed values too. */
 export type ConditionReach = 'props' | 'template';
 
-// A frontmatter is read for at most this many computed values: more is a script, not a component's settings.
-const COMPUTED_LOCALS_MAX = 64;
 const CONST_LINE = /^\s*const\s+([A-Za-z_$][\w$]*)\s*=\s*([^;\n]+?)\s*;?\s*$/;
 
 /** The schema as the catalog reads it: a field's type and, for a choice, its options. */
@@ -114,9 +112,6 @@ export function conditionProps(frontmatter: string, schema: readonly ConditionSc
 export function computedLocals(frontmatter: string, props: readonly ConditionProp[]): readonly ConditionProp[] {
   const out: ConditionProp[] = [];
   for (const line of frontmatter.split('\n')) {
-    if (out.length === COMPUTED_LOCALS_MAX) {
-      break;
-    }
     const match = CONST_LINE.exec(line);
     const name = match?.[1];
     const code = match?.[2];
@@ -129,7 +124,6 @@ export function computedLocals(frontmatter: string, props: readonly ConditionPro
     }
     out.push({ name, label: titled(name), kind: 'switch', options: [], computed: { code, equivalent: equivalentOf(test, props) } });
   }
-  assert(out.length <= COMPUTED_LOCALS_MAX, 'computedLocals: the values are bounded');
   return out;
 }
 

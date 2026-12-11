@@ -1,7 +1,7 @@
 import type { Terminal } from '@xterm/xterm';
 import type { PathStyle } from './terminalPaste';
 import { decideTerminalPaste, escapePosixPath, quoteWindowsPath } from './terminalPaste';
-import { requestNativePaste, saveTerminalClipboardImage, sendTerminalInput, terminalFilePath, TERMINAL_IMAGE_BYTES_MAX } from './terminalBridge';
+import { requestNativePaste, saveTerminalClipboardImage, sendTerminalInput, terminalFilePath } from './terminalBridge';
 
 interface InteractionOptions {
   readonly host: HTMLDivElement;
@@ -56,7 +56,7 @@ async function persistImage(options: InteractionOptions, file: File | undefined)
       sendTerminalInput(options.terminalId, '\x16');
     }
   };
-  if (!file || file.size > TERMINAL_IMAGE_BYTES_MAX) {
+  if (!file) {
     forwardPasteKeystroke();
     return;
   }

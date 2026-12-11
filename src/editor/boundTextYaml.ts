@@ -18,6 +18,7 @@
 // a value is quoted defensively rather than written so that it no longer parses
 // as the same string.
 
+import { PLATFORM_LIMITS } from '../../shared/core/limits';
 import * as YAML from 'yaml';
 import { assert } from '../../shared/core/assert';
 
@@ -37,7 +38,7 @@ export type YamlFound =
   | { readonly kind: 'block'; readonly reason: YamlBlockReason; readonly detail: string; readonly line: number };
 
 /** Characters of YAML read for one binding; a bigger data file is not walked. */
-export const YAML_TEXT_CHARS_MAX = 2_000_000;
+export const YAML_TEXT_CHARS_MAX = PLATFORM_LIMITS.stringUnitsMax;
 
 // Options passed explicitly (AGENTS.md §6): the YAML 1.2 core schema the `yaml` package parses with, and duplicate keys as errors.
 const PARSE_OPTIONS = { keepSourceTokens: false, uniqueKeys: true, version: '1.2', prettyErrors: false } as const;

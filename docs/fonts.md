@@ -53,7 +53,7 @@ template's inline style.
   undo only while they hold the bytes written.
 - Writes are offered only for Astro 7.3 and later sevens (tested with 7.3.8 and 7.4.13), decided by the
   installed version. Anything else, a config that builds its list with code, or no config, is look-only.
-- Uploads: WOFF2, WOFF, TTF and OTF, told by their bytes. 20 MB a file, 20 files and 100 MB at a time.
+- Uploads: WOFF2, WOFF, TTF and OTF, told by their bytes. Any number of files, of any size; the project's own fonts, uses and files are never capped.
   Collections are refused. No WOFF2 conversion.
 - Preload, when chosen, is the regular upright face only: `preload={[{ weight: 400, style: 'normal' }]}`.
 

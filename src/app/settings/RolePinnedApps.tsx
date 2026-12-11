@@ -13,7 +13,7 @@
 import type { KeyboardEvent } from 'react';
 import { assert } from '../../../shared/core/assert';
 import { APP_LIMITS, type AppSummary } from '../../../shared/properties/apps';
-import { ROLE_LIMITS, can, roleView, type ProjectRole } from '../../../shared/properties/projectRoles';
+import { can, roleView, type ProjectRole } from '../../../shared/properties/projectRoles';
 import Dropdown, { type DropdownOption } from '../../ui/Dropdown';
 import useListReorder from '../../ui/useListReorder';
 import { DropLine } from '../../ui/DropLine';
@@ -38,7 +38,6 @@ export interface PinnedAppRow {
 /** The role's pins in rail order, each with the reason the rail ignores it, if any. */
 export function pinnedAppRows(role: ProjectRole, installed: readonly AppSummary[]): readonly PinnedAppRow[] {
   assert(installed.length <= APP_LIMITS.appsMax, 'Pinned rows: the installed list is bounded');
-  assert(role.pinnedApps.length <= ROLE_LIMITS.pinnedAppsMax, 'Pinned rows: pins are bounded');
   const view = roleView(role);
   return role.pinnedApps.map((appId): PinnedAppRow => {
     const app = installed.find((candidate) => candidate.manifest.id === appId);
@@ -221,7 +220,6 @@ function AddPin(props: { readonly role: ProjectRole; readonly installed: readonl
   }
   const addable = addablePinnedApps(role, props.installed);
   assert(addable.length <= unpinned.length, 'Addable apps are a subset of the unpinned ones');
-  const full = role.pinnedApps.length >= ROLE_LIMITS.pinnedAppsMax;
   const options: readonly DropdownOption[] = unpinned.map((app) =>
     addable.includes(app)
       ? { value: app.manifest.id, label: app.manifest.name, icon: <RoleAppIcon app={app} /> }
@@ -238,8 +236,7 @@ function AddPin(props: { readonly role: ProjectRole; readonly installed: readonl
         ariaLabel={translate('settings.roles.pins.addLabel', { name: role.name })}
         className="app-role-pins-dropdown"
         value=""
-        placeholder={full ? translate('settings.roles.pins.full', { max: ROLE_LIMITS.pinnedAppsMax }) : translate('settings.roles.pins.add')}
-        disabled={full}
+        placeholder={translate('settings.roles.pins.add')}
         options={options}
         onChange={(appId) => props.change(appId, 'pin')}
       />

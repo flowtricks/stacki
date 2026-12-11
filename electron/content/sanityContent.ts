@@ -15,12 +15,12 @@
 //                connections"). Uploads store an asset; a write then points at it.
 
 import { assert } from '../../shared/core/assert';
+import { PLATFORM_LIMITS } from '../../shared/core/limits';
 import { isRank } from './sanityRank';
 import { assetRefs, documentFields } from './sanityFields';
 import type { SanityDocumentSchema, SanityPreview } from './sanitySchema';
 import { mediaProjection, previewOf, previewProjection } from './sanityPreview';
 import {
-  CMS_REMOTE_LIMITS,
   REMOTE_TEMPLATE_ID,
   remoteCell,
   type RemoteCell,
@@ -43,10 +43,14 @@ export interface SanityDataset {
   readonly token: string;
 }
 
+// Rows and ids asked of Sanity in one request, and types counted in one: the size of a request, never of the dataset.
+const SANITY_PAGE_ROWS = 1000;
+const SANITY_COUNT_BATCH = 100;
+
 // A type a person made: a valid name, not one of Sanity's own (also excluded by
 // the query; checked here too, so a change there cannot list them).
 function userType(name: string): boolean {
-  if (!/^[A-Za-z_][\w.-]{0,127}$/.test(name)) {
+  if (!/^[A-Za-z_][\w.-]*$/.test(name)) {
     return false;
   }
   return !name.startsWith('sanity.') && !name.startsWith('system.');
@@ -60,22 +64,46 @@ export async function sanityCollections(target: SanityDataset): Promise<RemoteCo
   if (!Array.isArray(types)) {
     throw new Error('Sanity returned an unexpected type list.');
   }
-  const names = types
-    .filter((name): name is string => typeof name === 'string' && userType(name))
-    .slice(0, CMS_REMOTE_LIMITS.collectionsMax)
-    .sort((left, right) => left.localeCompare(right));
+  const names = types.filter((name): name is string => typeof name === 'string' && userType(name)).sort((left, right) => left.localeCompare(right));
   if (names.length === 0) {
     return [];
   }
-  // One request for every count: {"c0": count(*[_type == $t0 …]), …}.
-  const params = Object.fromEntries(names.map((name, index) => [`t${index}`, name]));
-  const counts = names.map((_name, index) => `"c${index}": count(*[_type == $t${index} && ${USER_DOCUMENTS}])`).join(', ');
-  const result = await sanityQuery(target, `{${counts}}`, params, 'published');
-  return names.map((name, index) => ({
-    name,
-    count: countOf(result, `c${index}`),
-    icon: undefined,
-  }));
+  // One request counts a batch of types: {"c0": count(*[_type == $t0 …]), …}.
+  const counted: RemoteCollection[] = [];
+  for (let start = 0; start < names.length; start += SANITY_COUNT_BATCH) {
+    const batch = names.slice(start, start + SANITY_COUNT_BATCH);
+    const params = Object.fromEntries(batch.map((name, index) => [`t${index}`, name]));
+    const counts = batch.map((_name, index) => `"c${index}": count(*[_type == $t${index} && ${USER_DOCUMENTS}])`).join(', ');
+    const result = await sanityQuery(target, `{${counts}}`, params, 'published');
+    for (const [index, name] of batch.entries()) {
+      counted.push({ name, count: countOf(result, `c${index}`), icon: undefined });
+    }
+  }
+  assert(counted.length === names.length, 'Every type is counted');
+  return counted;
+}
+
+// Every row a query matches, a page at a time: a short page is the last one, so the dataset's own size ends the loop.
+async function sanityEveryRow(
+  target: SanityDataset,
+  asked: { readonly params: Readonly<Record<string, string | readonly string[]>>; readonly perspective: 'raw' | 'published' },
+  select: (slice: string) => string,
+): Promise<unknown[]> {
+  const { params, perspective } = asked;
+  const out: unknown[] = [];
+  for (let start = 0; start < PLATFORM_LIMITS.arrayLengthMax; start += SANITY_PAGE_ROWS) {
+    const rows = await sanityQuery(target, select('[$from...$to]'), { ...params, from: start, to: start + SANITY_PAGE_ROWS }, perspective);
+    if (!Array.isArray(rows)) {
+      throw new Error('Sanity returned an unexpected document list.');
+    }
+    for (const row of rows) {
+      out.push(row);
+    }
+    if (rows.length < SANITY_PAGE_ROWS) {
+      break;
+    }
+  }
+  return out;
 }
 
 export async function sanityDocuments(
@@ -84,16 +112,12 @@ export async function sanityDocuments(
   preview?: SanityPreview,
   columns: readonly string[] = [],
 ): Promise<RemoteDocumentList> {
-  const rows = await sanityQuery(
+  const rows = await sanityEveryRow(
     target,
-    `*[_type == $type && ${USER_DOCUMENTS}] | order(_updatedAt desc) [0...$limit]` +
-      `{_id, _updatedAt, orderRank, ${previewProjection(preview)}${cellsProjection(columns)}}`,
-    { type, limit: CMS_REMOTE_LIMITS.documentsMax * 2 },
-    'raw',
+    { params: { type }, perspective: 'raw' },
+    (slice) =>
+      `*[_type == $type && ${USER_DOCUMENTS}] | order(_updatedAt desc, _id) ${slice}{_id, _updatedAt, orderRank, ${previewProjection(preview)}${cellsProjection(columns)}}`,
   );
-  if (!Array.isArray(rows)) {
-    throw new Error('Sanity returned an unexpected document list.');
-  }
   const summaries = summarise(rows, columns);
   // Ordered where every document carries a rank (the orderable plugin's list);
   // otherwise newest first, as the query returned them.
@@ -160,19 +184,21 @@ function fieldGroupsOf(schema: SanityDocumentSchema | undefined): Pick<RemoteDoc
   return schema?.fieldGroups === undefined ? {} : { fieldGroups: schema.fieldGroups };
 }
 
-// The stored files behind asset references: their addresses and file names.
+// The stored files behind asset references: their addresses and file names, asked for a batch at a time.
 async function sanityAssets(target: SanityDataset, ids: readonly string[]): Promise<RemoteAsset[]> {
-  const bounded = ids.slice(0, CMS_REMOTE_LIMITS.assetsMax);
-  const rows = await sanityQuery(target, '*[_id in $ids]{_id, url, originalFilename}', { ids: bounded }, 'raw');
+  const wanted = [...new Set(ids)];
   const out: RemoteAsset[] = [];
-  for (const row of Array.isArray(rows) ? rows : []) {
-    const id = idOf(row);
-    const url = stringAt(row, 'url');
-    if (id !== undefined && url !== undefined && url.startsWith('https://')) {
-      out.push({ id, url, filename: stringAt(row, 'originalFilename') ?? id });
+  for (let start = 0; start < wanted.length; start += SANITY_PAGE_ROWS) {
+    const rows = await sanityQuery(target, '*[_id in $ids]{_id, url, originalFilename}', { ids: wanted.slice(start, start + SANITY_PAGE_ROWS) }, 'raw');
+    for (const row of Array.isArray(rows) ? rows : []) {
+      const id = idOf(row);
+      const url = stringAt(row, 'url');
+      if (id !== undefined && url !== undefined && url.startsWith('https://')) {
+        out.push({ id, url, filename: stringAt(row, 'originalFilename') ?? id });
+      }
     }
   }
-  assert(out.length <= bounded.length, 'Each asset is found at most once');
+  assert(out.length <= wanted.length, 'Each asset is found at most once');
   return out;
 }
 
@@ -199,17 +225,17 @@ export async function sanityReferenceOptions(
   if (types.length === 0) {
     return [];
   }
-  const rows = await sanityQuery(
+  const rows = await sanityEveryRow(
     target,
-    `*[_type in $types && ${USER_DOCUMENTS}] | order(_updatedAt desc) [0...$limit]` +
+    { params: { types }, perspective: 'published' },
+    (slice) =>
+      `*[_type in $types && ${USER_DOCUMENTS}] | order(_updatedAt desc, _id) ${slice}` +
       `{_id, _type, "title": coalesce(title, name, heading, label, slug.current, _id)${mediaProjection(types, mediaOf)}}`,
-    { types, limit: CMS_REMOTE_LIMITS.documentsMax },
-    'published',
   );
-  const options = (Array.isArray(rows) ? rows : []).flatMap((row): RemoteReferenceOption[] => {
+  const options = rows.flatMap((row): RemoteReferenceOption[] => {
     const id = idOf(row);
     const type = stringAt(row, '_type');
-    if (id === undefined || type === undefined || !/^[\w][\w.-]{0,127}$/.test(id)) {
+    if (id === undefined || type === undefined || !/^[\w][\w.-]*$/.test(id)) {
       return [];
     }
     const media = stringAt(row, 'media');
@@ -225,7 +251,6 @@ type RankedSummary = RemoteDocumentSummary & { readonly rank: string | undefined
 // The fields a list shows as columns, under `cells`: a reference by its document's name.
 // Names are passed through JSON quoting into `@[...]`, so no name is read as GROQ.
 function cellsProjection(columns: readonly string[]): string {
-  assert(columns.length <= CMS_REMOTE_LIMITS.columnsMax, 'A list asks for few columns');
   if (columns.length === 0) {
     return '';
   }
@@ -263,7 +288,7 @@ function summarise(rows: readonly unknown[], columns: readonly string[]): Ranked
   const out: RankedSummary[] = [];
   for (const [id, entry] of byId) {
     const shown: unknown = entry.draft ?? entry.published;
-    if (out.length >= CMS_REMOTE_LIMITS.documentsMax || !/^[\w][\w.-]{0,127}$/.test(id)) {
+    if (!/^[\w][\w.-]*$/.test(id)) {
       continue;
     }
     const shownPreview = previewOf(shown);

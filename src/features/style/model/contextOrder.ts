@@ -22,17 +22,15 @@ import { LIMITS } from '../../../../shared/core/limits';
 import { compileSelectorList } from './selectorParse';
 import { propText, walkNodes, type HostNode } from './host';
 
+// How far from the selected element a query still hints that it matters here. These decide only the
+// order of the rows: every query is listed and every rule indexed, however many there are.
 export const CONTEXT_ORDER_LIMITS = {
-  /** Rows the dropdown can order. A project has a few dozen queries at most. */
-  contextsMax: 1_024,
   /** Ancestors asked, closest first. Beyond a few levels a query is no hint. */
   relativeAncestorsMax: 8,
   /** Levels of children asked below the element. */
   relativeDescendantDepthMax: 3,
   /** Descendants asked, nearest level first, so a long list stays cheap. */
   relativeDescendantsMax: 48,
-  /** Subject entries the class index keeps across every stylesheet. */
-  indexEntriesMax: 20_000,
 } as const satisfies Record<string, number>;
 
 /** A rule as the index reads it: where it sits, what it selects, whether it styles. */
@@ -63,8 +61,6 @@ export type Relative = {
  * order `contexts` had, and no row appears twice.
  */
 export function orderContexts<T extends { readonly key: string }>(contexts: readonly T[], own: ReadonlySet<string>, relatives: readonly string[]): T[] {
-  assert(contexts.length <= CONTEXT_ORDER_LIMITS.contextsMax, 'orderContexts: more contexts than the limit');
-  assert(relatives.length <= CONTEXT_ORDER_LIMITS.contextsMax, 'orderContexts: more relative contexts than the limit');
   const relativeRank = new Map<string, number>();
   relatives.forEach((key, rank) => {
     if (!relativeRank.has(key)) {
@@ -107,7 +103,6 @@ export function orderContexts<T extends { readonly key: string }>(contexts: read
  */
 export function indexQueriesByClass<R extends IndexedRule>(rules: readonly R[], keyOf: (atContext: string, rule: R) => string): QueryIndex {
   const index = new Map<string, QueryIndexEntry[]>();
-  let entryCount = 0;
   for (const rule of rules) {
     if (rule.atContext.length === 0) {
       continue;
@@ -122,18 +117,10 @@ export function indexQueriesByClass<R extends IndexedRule>(rules: readonly R[], 
         if (subject === undefined || subject.classes.length === 0) {
           continue;
         }
-        if (entryCount < CONTEXT_ORDER_LIMITS.indexEntriesMax) {
-          entryCount += 1;
-          fileEntry(index, { classes: [...subject.classes], contextKey });
-        } else {
-          // A hint, not a contract: past the limit the rest of the sheet just
-          // doesn't move rows.
-          return index;
-        }
+        fileEntry(index, { classes: [...subject.classes], contextKey });
       }
     }
   }
-  assert(entryCount <= CONTEXT_ORDER_LIMITS.indexEntriesMax, 'indexQueriesByClass: entries within the limit');
   return index;
 }
 
@@ -164,8 +151,6 @@ export function relativesOf(nodes: readonly HostNode[], selectedId: string | und
   const relatives = [...ancestors, ...descendants].filter((relative) => relative.classes.length > 0);
   // Stable: ancestors were listed first, so they win a tie in distance.
   relatives.sort((left, right) => left.distance - right.distance);
-  assert(ancestors.length <= CONTEXT_ORDER_LIMITS.relativeAncestorsMax, 'relativesOf: ancestors within the limit');
-  assert(descendants.length <= CONTEXT_ORDER_LIMITS.relativeDescendantsMax, 'relativesOf: descendants within the limit');
   return relatives;
 }
 

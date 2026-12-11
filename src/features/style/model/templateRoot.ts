@@ -13,34 +13,21 @@ import { assert } from '../../../../shared/core/assert';
 import type { HostNode } from './host';
 
 /**
- * At most this many characters of a component file are scanned for its root tag.
- * The root sits after the frontmatter and any leading `<style>` or `<script>`;
- * past this the file is not a component worth reading for one tag.
- */
-export const TEMPLATE_ROOT_SCAN_CHARS_MAX = 1_000_000;
-
-/** At most this many comments, style and script blocks are skipped before the root. */
-const LEADING_BLOCKS_MAX = 64;
-
-/** At most this many attributes are read from the root tag. */
-const ROOT_ATTRIBUTES_MAX = 256;
-
-/**
  * The template's root element as a node the panel reads (`kind: 'element'`, its
  * attributes as string or `expr` props), or undefined when the template has no
  * plain element root this can read.
  */
 export function templateRootNode(code: string): HostNode | undefined {
-  const text = code.length <= TEMPLATE_ROOT_SCAN_CHARS_MAX ? code : code.slice(0, TEMPLATE_ROOT_SCAN_CHARS_MAX);
-  let index = afterFrontmatter(text);
-  for (let skipped = 0; skipped < LEADING_BLOCKS_MAX; skipped += 1) {
-    index = afterWhitespace(text, index);
-    const next = afterLeadingBlock(text, index);
+  let index = afterFrontmatter(code);
+  // Each pass either returns or moves past a block, so the file's length ends the loop.
+  while (index <= code.length) {
+    index = afterWhitespace(code, index);
+    const next = afterLeadingBlock(code, index);
     if (next === undefined) {
       return undefined;
     }
     if (next === index) {
-      return rootTag(text, index);
+      return rootTag(code, index);
     }
     assert(next > index, 'templateRootNode: a skipped block moves forward');
     index = next;
@@ -77,8 +64,10 @@ function afterLeadingBlock(text: string, index: number): number | undefined {
   for (const name of ['style', 'script']) {
     const opening = text.slice(index, index + name.length + 2).toLowerCase();
     if (opening === `<${name}>` || opening === `<${name} ` || opening === `<${name}\n`) {
-      const end = text.toLowerCase().indexOf(`</${name}>`, index);
-      return end === -1 ? undefined : end + name.length + 3;
+      const closing = new RegExp(`</${name}>`, 'gi');
+      closing.lastIndex = index;
+      const end = closing.exec(text)?.index;
+      return end === undefined ? undefined : end + name.length + 3;
     }
   }
   return index;
@@ -86,19 +75,19 @@ function afterLeadingBlock(text: string, index: number): number | undefined {
 
 /** The plain element starting at `index`, or undefined for anything else. */
 function rootTag(text: string, index: number): HostNode | undefined {
-  const name = /^<([a-z][a-z0-9-]*)(?=[\s/>])/.exec(text.slice(index, index + 64))?.[1];
+  const name = matchAt(/<([a-z][a-z0-9-]*)(?=[\s/>])/y, text, index)?.[1];
   if (name === undefined || name === 'slot') {
     return undefined;
   }
   const props: Record<string, { readonly type: string; readonly value?: string }> = {};
   let at = index + 1 + name.length;
-  for (let read = 0; read < ROOT_ATTRIBUTES_MAX; read += 1) {
+  // Each pass moves past an attribute, so the file's length ends the loop.
+  while (at < text.length) {
     at = afterWhitespace(text, at);
     if (at >= text.length) {
       return undefined;
     }
     if (text.startsWith('>', at) || text.startsWith('/>', at)) {
-      assert(Object.keys(props).length <= ROOT_ATTRIBUTES_MAX, 'rootTag: the attributes are capped');
       return { id: 'template-root', kind: 'element', name, props };
     }
     if (text.charAt(at) === '{') {
@@ -109,7 +98,7 @@ function rootTag(text: string, index: number): HostNode | undefined {
       }
       at = end;
     } else {
-      const attribute = /^[^\s=>/{"']+/.exec(text.slice(at, at + 256))?.[0];
+      const attribute = matchAt(/[^\s=>/{"']+/y, text, at)?.[0];
       if (attribute === undefined) {
         return undefined;
       }
@@ -126,6 +115,15 @@ function rootTag(text: string, index: number): HostNode | undefined {
     }
   }
   return undefined;
+}
+
+// The pattern's match starting exactly at `index`, without copying the rest of the file.
+function matchAt(pattern: RegExp, text: string, index: number): RegExpExecArray | undefined {
+  const sticky = new RegExp(pattern.source, 'y');
+  sticky.lastIndex = index;
+  const match = sticky.exec(text) ?? undefined;
+  assert(match === undefined || match.index === index, 'matchAt: the match is where it was asked for');
+  return match;
 }
 
 type AttributeValue =
@@ -148,7 +146,7 @@ function attributeValue(text: string, index: number): AttributeValue | undefined
     const end = afterBraces(text, start);
     return end === undefined ? { kind: 'broken' } : { kind: 'expression', text: text.slice(start + 1, end - 1), end };
   }
-  const bare = /^[^\s>]+/.exec(text.slice(start, start + 256))?.[0];
+  const bare = matchAt(/[^\s>]+/y, text, start)?.[0];
   return bare === undefined ? { kind: 'broken' } : { kind: 'string', text: bare, end: start + bare.length };
 }
 

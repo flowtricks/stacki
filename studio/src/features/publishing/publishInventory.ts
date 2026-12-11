@@ -15,12 +15,10 @@ export interface PublishInventory {
 /** Directory handles and file metadata are consumed sequentially; no project bytes enter JS. */
 export async function publishInventory(root: string, starts: readonly string[], bytesMax: number): Promise<Result<PublishInventory>> {
   assert(bytesMax > 0, 'Publish byte budget is positive');
-  assert(starts.length <= limits.directoriesMax, 'Inventory roots are bounded');
   const deadline = Date.now() + limits.commandTimeoutMs;
   const pending = [...starts];
   const files: string[] = [];
   let bytes = 0;
-  let directories = 0;
   for (let index = 0; index < pending.length; index++) {
     if (Date.now() > deadline) {
       return err({ code: 'timeout', ...described('publish.studio.error.inspectTimeout') });
@@ -35,9 +33,6 @@ export async function publishInventory(root: string, starts: readonly string[], 
       return err({ code: 'link', ...described('publish.studio.error.symbolicLink', { path: relative }) });
     }
     if (info.value.isDirectory()) {
-      if (++directories > limits.directoriesMax) {
-        return err({ code: 'directories', ...described('publish.studio.error.directoryLimit') });
-      }
       const entries = await inventoryDirectory(root, relative, deadline).then(ok, publishFailure);
       if (!entries.ok) {
         return entries;
@@ -45,13 +40,10 @@ export async function publishInventory(root: string, starts: readonly string[], 
       for (const entry of entries.value) {
         pending.push(entry);
       }
-      if (pending.length > limits.filesMax + limits.directoriesMax) {
-        return err({ code: 'files', ...described('publish.studio.error.fileBudget') });
-      }
     } else if (info.value.isFile()) {
       bytes += info.value.size;
       files.push(relative);
-      if (files.length > limits.filesMax || info.value.size > limits.fileBytesMax || bytes > bytesMax) {
+      if (info.value.size > limits.fileBytesMax || bytes > bytesMax) {
         return err({
           code: 'size',
           ...described('publish.studio.error.sourceLimit'),
@@ -67,25 +59,18 @@ export async function publishInventory(root: string, starts: readonly string[], 
 async function inventoryDirectory(root: string, relative: string, deadline: number): Promise<readonly string[]> {
   const directory = await opendir(path.join(root, relative));
   const files: string[] = [];
-  let visited = 0;
   for await (const entry of directory) {
     if (Date.now() > deadline) {
       throw new Error('Publish inspection exceeded ten minutes.');
     }
-    if (++visited > limits.filesMax + limits.directoriesMax) {
-      throw new Error('Publish directory exceeds its entry limit.');
-    }
     const name = relative === '.' ? entry.name : relative + '/' + entry.name;
-    if (name.split('/').length > limits.depthMax) {
-      throw new Error('Publish path is too deep.');
-    }
     if (excluded(name)) {
       continue;
     }
     if (/^(src|public)\//.test(name) && entry.name.startsWith('.')) {
       continue;
     }
-    if (name.length > 500 || /[\x00-\x1f\\]/.test(name)) {
+    if (/[\x00-\x1f\\]/.test(name)) {
       throw new Error('Unsupported publish filename.');
     }
     files.push(name);

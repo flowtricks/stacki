@@ -42,6 +42,9 @@ import { stripTerminalCodes } from './terminalText';
 import { realFileSystem, resolveWindowsCommand, type CommandFileSystem } from './windowsCommand';
 import { claudeSettingsArguments, claudeSubscriptionEnvironment } from '../../lib/claudeSubscriptionOnly';
 
+/** Sign-in states kept in memory: several projects' worth. */
+const REMEMBERED_SERVERS = 512;
+
 export const MCP_SIGN_IN_LIMITS = {
   /** How long a sign-in may wait for the browser: the CLIs' own limit. */
   signInMsMax: 5 * 60 * 1000,
@@ -437,7 +440,7 @@ export class McpSignIn {
     this.known.set(key, { state, at: this.now() });
     const oldest = this.known.keys().next();
     // Several projects' worth of servers; the one remembered longest ago is simply asked again.
-    if (this.known.size > MCP_LIMITS.serversMax * 8 && oldest.done !== true) {
+    if (this.known.size > REMEMBERED_SERVERS && oldest.done !== true) {
       this.known.delete(oldest.value);
     }
     return { agent, name, state };

@@ -1,10 +1,10 @@
 // Goal: what the CMS panel sends and receives about a connected CMS is parsed at the boundary —
-// writes name a published document and one field, and replies stay within their bounds.
-// Method: one known-good value per shape, then each known-bad id, field, value, type and size.
+// writes name a published document and one field, and a reply of any size is read whole.
+// Method: one known-good value per shape, then each known-bad id, field, value and type; then lists
+// and values far past any fixed count.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  CMS_REMOTE_LIMITS,
   parseRemoteDocument,
   parseRemoteDocumentAction,
   parseRemoteReferenceOptions,
@@ -13,7 +13,7 @@ import {
   parseRemoteRevisionId,
   parseRemoteWrite,
 } from '#dist/shared/properties/cmsRemote.js';
-import { REMOTE_SCHEMA_LIMITS, isLocked, parseRemoteRule, parseRemoteSchemaField, parseRemoteType } from '#dist/shared/properties/cmsRemoteSchema.js';
+import { isLocked, parseRemoteRule, parseRemoteSchemaField, parseRemoteType } from '#dist/shared/properties/cmsRemoteSchema.js';
 
 test('a write names a published document, one top-level field and a JSON value', () => {
   const write = { id: 'abc-1', field: 'location', value: { _type: 'geopoint', lat: 30.1 } };
@@ -28,8 +28,8 @@ test('a write names a published document, one top-level field and a JSON value',
   assert.throws(bad({ field: 'a.b' }), /Invalid field name/, 'never a dotted path');
   assert.throws(bad({ value: Number.NaN }), /finite/);
   assert.throws(bad({ value: { 'a b': 1 } }), /Invalid key/);
-  const long = 'x'.repeat(REMOTE_SCHEMA_LIMITS.valueCharsMax + 1);
-  assert.throws(bad({ value: long }), /too long/);
+  const long = 'x'.repeat(3_000_000);
+  assert.equal(parseRemoteWrite({ ...write, value: long }).value, long, 'text of any length is written');
   const itself: unknown[] = [];
   itself.push([itself]);
   assert.throws(bad({ value: itself }), /contains itself/);
@@ -80,13 +80,10 @@ test('documents parse with typed fields and assets; unknown types and statuses a
   const asset = { id: 'image-1', url: 'http://cdn.example.com/x.png', filename: 'x' };
   assert.throws(() => parseRemoteDocument({ ...document, assets: [asset] }), /editor address/);
   assert.throws(() => parseRemoteDocument({ ...document, editURL: 'http://studio.example.com' }), /editor address/);
-  const many = Array.from({ length: CMS_REMOTE_LIMITS.documentsMax + 1 }, () => ({
-    id: 'a',
-    title: 't',
-    status: 'published',
-    updatedAt: '',
-  }));
-  assert.throws(() => parseRemoteDocuments(many), /Too many/);
+  const many = Array.from({ length: 5_000 }, (_, index) => ({ id: `a${index}`, title: 't', status: 'published', updatedAt: '' }));
+  assert.equal(JSON.stringify(parseRemoteDocuments(many)).includes('a4999'), true, 'every document is listed');
+  const wide = Array.from({ length: 600 }, (_, index) => ({ ...field, name: `f${index}`, type: { kind: 'string', options: [] }, value: '' }));
+  assert.equal(parseRemoteDocument({ ...document, fields: wide }).fields.length, 600, 'every field is read');
 });
 
 test('rules parse by kind; unknown kinds, levels and limits are refused', () => {
@@ -141,7 +138,7 @@ test('results carry a value or a short message', () => {
   assert.throws(() => parseRemoteResult({ ok: false, message: '' }, () => 1), /says what went wrong/);
 });
 
-test('field groups parse as tabs in order; a doubled, unknown or overlong group is refused', () => {
+test('field groups parse as tabs in order; a doubled or unknown group is refused', () => {
   const field = { name: 'name', title: '', description: '', required: false, rules: [], type: { kind: 'string', options: [] }, value: 'St. Amant' };
   const fieldGroups = [
     { name: 'details', title: 'Details' },
@@ -158,8 +155,8 @@ test('field groups parse as tabs in order; a doubled, unknown or overlong group 
   assert.throws(bad([...fieldGroups, { name: 'media', title: 'Again' }]), /named twice/);
   assert.throws(bad([{ name: 'a b', title: 'A' }]), /group name/);
   assert.throws(bad([{ name: 'a', title: '' }]), /group title/);
-  const many = Array.from({ length: CMS_REMOTE_LIMITS.fieldGroupsMax + 1 }, (_, index) => ({ name: `g${index}`, title: 'G' }));
-  assert.throws(bad(many), /Too many/);
+  const many = Array.from({ length: 300 }, (_, index) => ({ name: `g${index}`, title: 'G' }));
+  assert.equal(parseRemoteDocument({ ...document, fieldGroups: many }).fieldGroups?.length, 300);
   assert.throws(() => parseRemoteDocument({ ...document, fields: [{ ...field, groups: ['a.b'] }] }), /group name/);
 });
 

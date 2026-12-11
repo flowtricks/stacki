@@ -390,6 +390,11 @@ const same = (left, right) => JSON.stringify(left) === JSON.stringify(right);
   check('a typed dot is optional', dotted[0]?.selector === '.hero_title');
   const empty = bundle.rankedSuggestions({ query: '', own: [{ selector: '.a', kind: 'class' }], projectClasses: ['zzz'], chipKeys: new Set() });
   check('an empty box shows only the element’s own tokens', empty.length === 1 && empty[0].selector === '.a');
+  const thousands = Array.from({ length: 5000 }, (_, index) => `card_${String(index).padStart(4, '0')}`);
+  const all = bundle.rankedSuggestions({ query: 'card_', own: [], projectClasses: thousands, chipKeys: new Set() });
+  check('every matching project class is offered, however many', all.length === 5000, String(all.length));
+  const lastByName = bundle.rankedSuggestions({ query: 'card_4999', own: [], projectClasses: thousands, chipKeys: new Set() });
+  check('and the last one is found by name', lastByName[0]?.selector === '.card_4999', JSON.stringify(lastByName[0]));
 
   // 3. The mounted field.
   const React = require('react');

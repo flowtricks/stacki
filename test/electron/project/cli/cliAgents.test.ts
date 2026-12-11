@@ -143,7 +143,7 @@ test('the line reader refuses a missing name, an unknown flag and a value past t
   assert.equal(both.envelope.errorCode, 'usage', 'sync does not take a name and --all');
 });
 
-test('a bad name, empty or huge fields and a file outside the project are refused, and nothing is written', async () => {
+test('a bad name, empty fields and a file outside the project are refused, and nothing is written; long instructions are saved', async () => {
   const root = makeProject({ 'notes.md': 'From a file.\n' });
   const cases: ReadonlyArray<{ readonly argv: readonly string[]; readonly code: string }> = [
     { argv: ['agents', 'create', 'Code_Reviewer', '--description', 'x', '--instructions', 'y'], code: 'invalid-value' },
@@ -152,7 +152,6 @@ test('a bad name, empty or huge fields and a file outside the project are refuse
     { argv: ['agents', 'show', '../etc'], code: 'invalid-value' },
     { argv: ['agents', 'create', 'a', '--description', '   ', '--instructions', 'y'], code: 'invalid-value' },
     { argv: ['agents', 'create', 'a', '--description', 'x'], code: 'invalid-value' },
-    { argv: ['agents', 'create', 'a', '--description', 'x', '--instructions', 'y'.repeat(100_001)], code: 'invalid-value' },
     { argv: ['agents', 'create', 'a', '--description', 'x', '--instructions', 'y', '--claude-model', 'bad model'], code: 'invalid-value' },
     { argv: ['agents', 'create', 'a', '--description', 'x', '--instructions', 'y', '--instructions-file', 'notes.md'], code: 'usage' },
     { argv: ['agents', 'create', 'a', '--description', 'x', '--instructions-file', '../outside.md'], code: 'bad-path' },
@@ -163,13 +162,14 @@ test('a bad name, empty or huge fields and a file outside the project are refuse
     assert.equal(ran.envelope.errorCode, each.code, `${each.argv.slice(0, 4).join(' ')}: ${ran.envelope.message}`);
     assert.equal(ran.code, each.code === 'usage' || each.code === 'bad-path' ? 2 : 1);
   }
-  const long = await run(root, ['agents', 'create', 'a', '--description', 'x', '--instructions', 'y'.repeat(100_001)]);
-  assert.match(long.envelope.message, /100000 characters/, 'the refusal names the bound');
   assert.equal(fs.existsSync(path.join(root, '.stacki/agents')), false);
   assert.equal(fs.existsSync(path.join(root, '.claude')), false);
   const fromFile = await run(root, ['agents', 'create', 'a', '--description', 'x', '--instructions-file', 'notes.md', '--apply']);
   assert.ok(fromFile.envelope.ok, fromFile.envelope.message);
   assert.match(readText(root, '.claude/agents/a.md') ?? '', /From a file\./);
+  const long = await run(root, ['agents', 'create', 'long', '--description', 'x', '--instructions', 'y'.repeat(150_000), '--apply']);
+  assert.ok(long.envelope.ok, long.envelope.message);
+  assert.ok((readText(root, '.claude/agents/long.md') ?? '').includes('y'.repeat(150_000)));
 });
 
 // ----- Create, list, show -----

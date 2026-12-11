@@ -19,7 +19,7 @@ export const messages = {
   'cmsSources.column.save': 'Speichern',
   'cmsSources.column.type': 'Typ',
   'cmsSources.csv.blankLinesOverLimit': 'Diese Datei hat mehr als 1.000 leere Zeilen.',
-  'cmsSources.csv.bytesOverLimit': 'Diese Datei ist größer als 8 MB.',
+  'cmsSources.csv.bytesOverLimit': 'Diese Datei ist größer als 511 MB.',
   'cmsSources.csv.cellOverLimit': 'Die Zelle in Zeile {line}, Spalte {column} ist länger als 10.000 Zeichen.',
   'cmsSources.csv.cellsCount': 'Eine neue Zeile braucht für jede Spalte einen Wert.',
   'cmsSources.csv.columnNameEmpty': 'Der Spalte einen Namen geben.',

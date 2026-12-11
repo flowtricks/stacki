@@ -327,10 +327,11 @@ test('a synchronous write waits for the model to move, and a refused one is neve
   assert.equal(hook.shown(), 'selected:green', 'nothing was written, so nothing is shown');
 });
 
-test('a group clear over the bound fails loudly', async (context) => {
+test('a group clear of any size goes through', async (context) => {
   const hook = await mountHook();
   context.after(() => hook.unmount());
   await hook.render(own('blue'));
-  const names = Array.from({ length: 65 }, (_, index) => `--p${index}`);
-  assert.throws(() => hook.api().clearProp(names), /useOptimisticEdits: one clear holds a bounded group/);
+  const names = Array.from({ length: 1500 }, (_, index) => `--p${index}`);
+  await hook.act(async () => hook.api().clearProp(names));
+  await hook.act(async () => hook.saves[0].resolve(true));
 });

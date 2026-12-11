@@ -11,13 +11,13 @@
 import type { ImportDecl, PageNode } from '../../../shared/page/pageNode';
 import { escapeRegExp } from '../../../shared/core/regExpText';
 import { assert } from '../../../shared/core/assert';
-import { LIMITS } from '../../../shared/core/limits';
+import { LIMITS, PLATFORM_LIMITS } from '../../../shared/core/limits';
 import type { PropBinding, SlotChild } from './designUnlinkMarkup';
 
 /** A frontmatter's characters scanned for its `Astro.props` destructuring. */
-const FRONTMATTER_CHARS_MAX = 400_000;
+const FRONTMATTER_CHARS_MAX = PLATFORM_LIMITS.stringUnitsMax;
 /** Names one destructuring binds. */
-const BINDINGS_MAX = 500;
+const BINDINGS_MAX = PLATFORM_LIMITS.arrayLengthMax;
 /** Aliases tried for a component whose name the page already uses. */
 const ALIASES_MAX = 50;
 

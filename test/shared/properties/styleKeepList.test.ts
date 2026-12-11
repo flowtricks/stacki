@@ -9,7 +9,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   EMPTY_KEEP_LIST,
-  STYLE_KEEP_LIMITS,
   folderLock,
   parseStyleKeepList,
   serializeStyleKeepList,
@@ -28,7 +27,7 @@ test('every malformed locked path is refused with its reason', () => {
   const bad = (lockedStylesheets: unknown) => () => parseStyleKeepList({ version: 1, keep: [], lockedStylesheets });
   assert.throws(bad('src/styles/'), /Expected array/);
   assert.throws(bad([7]), /Expected string/);
-  assert.throws(bad(['']), /1 to 512 characters/);
+  assert.throws(bad(['']), /is a project path/);
   assert.throws(bad(['/src/styles/a.css']), /relative to the project/);
   assert.throws(bad(['src\\styles\\a.css']), /relative to the project/);
   assert.throws(bad(['C:/site/a.css']), /relative to the project/);
@@ -38,16 +37,17 @@ test('every malformed locked path is refused with its reason', () => {
   assert.throws(bad(['/']), /relative to the project/);
 });
 
-test('locked paths are bounded in count, length and depth', () => {
-  const many = Array.from({ length: STYLE_KEEP_LIMITS.lockedStylesheetsMax }, (_, index) => `src/styles/s${index}.css`);
-  assert.equal(parseStyleKeepList({ version: 1, keep: [], lockedStylesheets: many }).lockedStylesheets.length, many.length);
-  assert.throws(() => parseStyleKeepList({ version: 1, keep: [], lockedStylesheets: [...many, 'x.css'] }), /exceed 500 paths/);
-  const long = `${'a'.repeat(STYLE_KEEP_LIMITS.lockedPathCharsMax - 4)}.css`;
-  assert.equal(parseStyleKeepList({ version: 1, keep: [], lockedStylesheets: [long] }).lockedStylesheets[0], long);
-  assert.throws(() => parseStyleKeepList({ version: 1, keep: [], lockedStylesheets: [`a${long}`] }), /1 to 512 characters/);
-  const deep = Array.from({ length: STYLE_KEEP_LIMITS.lockedPathSegmentsMax }, () => 'd').join('/');
-  assert.equal(parseStyleKeepList({ version: 1, keep: [], lockedStylesheets: [`${deep}/`] }).lockedStylesheets.length, 1);
-  assert.throws(() => parseStyleKeepList({ version: 1, keep: [], lockedStylesheets: [`${deep}/x.css`] }), /more than 32 folders/);
+test('locked paths and patterns of any number, length and depth are read and written back', () => {
+  const many = Array.from({ length: 3_000 }, (_, index) => `src/styles/s${index}.css`);
+  const long = `${'a'.repeat(900)}.css`;
+  const deep = `${Array.from({ length: 60 }, () => 'd').join('/')}/`;
+  const keep = Array.from({ length: 5_000 }, (_, index) => `is-${'x'.repeat(200)}-${index}`);
+  const parsed = parseStyleKeepList({ version: 1, keep, lockedStylesheets: [...many, long, deep] });
+  assert.equal(parsed.lockedStylesheets.length, 3_002);
+  assert.equal(parsed.keep.length, 5_000);
+  const reread: unknown = JSON.parse(serializeStyleKeepList(parsed));
+  assert.equal(parseStyleKeepList(reread).lockedStylesheets.length, 3_002);
+  assert.equal(stylesheetLockMatcher(parsed)('src/styles/s2999.css'), true);
 });
 
 test('the file is written sorted and without the key when nothing is locked', () => {

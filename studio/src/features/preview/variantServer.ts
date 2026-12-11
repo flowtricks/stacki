@@ -105,7 +105,6 @@ async function prepareVariants(
   ) {
     throw new Error('Not an enum option');
   }
-  let bytes = 0;
   // Baseline is also a real render, so cancel works without guessing classes or
   // reversing a DOM change. Rendering never touches the source or shared Y.Doc.
   const pending: (string | number | null | undefined)[] = [undefined, ...request.values];
@@ -116,10 +115,6 @@ async function prepareVariants(
       return;
     }
     const html = value === undefined ? await render(request.path) : await renderVariant(request, value);
-    bytes += Buffer.byteLength(html);
-    if (bytes > 16_000_000) {
-      throw new Error('Variant cache limit exceeded');
-    }
     if (current()) {
       await send(value, html);
     }
@@ -167,7 +162,7 @@ function installVariantControls(server: ViteDevServer, jobs: Map<WebSocketClient
       return;
     }
     const value = input.value;
-    if (value === null || (typeof value === 'string' && value.length <= 500) || (typeof value === 'number' && Number.isFinite(value))) {
+    if (value === null || typeof value === 'string' || (typeof value === 'number' && Number.isFinite(value))) {
       job.priority = value;
     }
   });

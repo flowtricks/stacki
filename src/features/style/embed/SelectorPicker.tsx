@@ -18,6 +18,7 @@ import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent
 import { useHoverTip } from '../components/CssPropertyTip';
 import { type SegmentedOption } from '../../../ui/SegmentedControl';
 import { CodeInline } from '../../../ui/CodeBlock';
+import { useGrowingSlice } from '../../../ui/growingSlice';
 import { selectorKey, selectorsMatch } from '../model/resolved';
 import { SpinnerIcon } from './EditorBasics';
 import { InlineStyleChip } from './InlineStyleChip';
@@ -30,7 +31,6 @@ import { PLACEMENT_END } from '../../../editor/classAttr';
 import {
   type SelectorSuggestion,
   useProjectClasses,
-  PROJECT_CLASS_LIMIT,
   SUGGESTION_KIND_LABEL_KEY,
   type ClassifiedSelector,
   classifySelector,
@@ -167,7 +167,6 @@ export function useHighlightInView({ listRef, highlight, showList }: { listRef: 
 
 // Who answers a ⌘Enter: the mounted selector field. One at most, the Style panel's.
 const selectorFocusListeners = new Set<() => void>();
-const SELECTOR_FOCUS_LISTENERS_MAX = 8;
 
 /** Opens the Style panel's selector field and focuses it. False when no field is mounted yet. */
 export function requestSelectorFocus(): boolean {
@@ -179,7 +178,6 @@ export function requestSelectorFocus(): boolean {
 
 function onSelectorFocusRequest(listener: () => void): () => void {
   selectorFocusListeners.add(listener);
-  assert(selectorFocusListeners.size <= SELECTOR_FOCUS_LISTENERS_MAX, 'onSelectorFocusRequest: listeners are released on unmount');
   return () => {
     selectorFocusListeners.delete(listener);
   };
@@ -224,11 +222,6 @@ export interface ChipRemovalOutcome {
   readonly onRefused?: () => void;
 }
 
-// Chips taken off but not yet gone from the list the panel is given: the list
-// follows the source and the canvas, which answer after the write. Bounded: one
-// entry per Delete still in flight, and a person does not queue more than this.
-const HIDDEN_CHIPS_MAX = 64;
-
 // What Delete on a chip does around the removal: the chip goes at once (and comes
 // back if the host refuses), the neighbouring chip takes the focus and, when the
 // removed chip was the edit target, the selection, so the next Delete keeps going;
@@ -267,10 +260,8 @@ export function useChipRemoval({
       { activeSelector, onDeselect },
       {
         onRequested: () => {
-          setHidden((current) => {
-            assert(current.size < HIDDEN_CHIPS_MAX, 'useChipRemoval: hidden chips are released as the list catches up');
-            return new Set([...current, key]);
-          });
+          // Held until the list the panel is given, which follows the source and the canvas, drops it.
+          setHidden((current) => new Set([...current, key]));
         },
         onRefused: () => {
           setHidden((current) => new Set([...current].filter((hiddenKey) => hiddenKey !== key)));
@@ -631,11 +622,10 @@ export function rankedSuggestions(inputs: {
     return !taken.has(selector) && !chipKeys.has(selectorKey(selector));
   });
   const extra = needle
-    ? rankFuzzy(needle, candidates, { limit: PROJECT_CLASS_LIMIT }, (name) => name).map(({ item, hit }) =>
+    ? rankFuzzy(needle, candidates, { limit: candidates.length }, (name) => name).map(({ item, hit }) =>
         withHits({ selector: `.${item}`, kind: 'class' }, hit.indexes),
       )
-    : candidates.slice(0, PROJECT_CLASS_LIMIT).map((name) => withHits({ selector: `.${name}`, kind: 'class' }, []));
-  assert(extra.length <= PROJECT_CLASS_LIMIT, 'rankedSuggestions: project classes are capped');
+    : candidates.map((name) => withHits({ selector: `.${name}`, kind: 'class' }, []));
   return [...own, ...extra];
 }
 
@@ -1107,6 +1097,13 @@ function SelectorSuggestions({
 }) {
   const translate = useTranslate();
   const { list, highlight, setHighlight } = add;
+  // A project holds any number of classes, so the rows are drawn a batch at a time as the list is scrolled.
+  // The arrows walk the whole list; the highlighted row is drawn in the same render that highlights it.
+  const slice = useGrowingSlice(add.draft, list.rows.length, SUGGESTIONS_BATCH);
+  const { rootRef, reveal } = slice;
+  const shown = Math.min(list.rows.length, Math.max(slice.shown, highlight + 1));
+  useEffect(() => rootRef(listRef.current), [rootRef, listRef]);
+  useEffect(() => reveal(shown), [reveal, shown]);
   return (
     <Popup
       mode="popover"
@@ -1117,7 +1114,7 @@ function SelectorSuggestions({
       role="listbox"
       label={translate('styleModel.embed.picker.suggestions')}
     >
-      {list.rows.map((row, i) => (
+      {list.rows.slice(0, shown).map((row, i) => (
         <button
           key={row.kind === 'create' ? `create:${row.name}` : `${row.item.kind}:${row.item.selector}`}
           type="button"
@@ -1132,9 +1129,13 @@ function SelectorSuggestions({
           <SelectorRowLabel row={row} />
         </button>
       ))}
+      {shown < list.rows.length ? <div ref={slice.sentinelRef} aria-hidden="true" /> : undefined}
     </Popup>
   );
 }
+
+// Suggestion rows drawn at a time.
+const SUGGESTIONS_BATCH = 100;
 
 // A suggestion row is the exact selector it shows; a create row is the class it names.
 function selectorRowText(row: ClassRow<RankedSuggestion>): string {

@@ -73,7 +73,6 @@ export const messages = {
   'structure.placement.voidParent': '“{parent}” के अंदर कुछ नहीं रखा जा सकता।',
   'structure.row.imported': '{file} से इम्पोर्ट किया गया',
   'structure.binding.label': 'डेटा बाइंडिंग {path}',
-  'structure.search.capped': 'पहले {count} मिलान दिखाए जा रहे हैं। उन्हें सीमित करने के लिए और टाइप करें।',
   'structure.search.hint': 'शब्द, .class, #id, [attr=value], <tag>, /* comment',
   'structure.search.noMatch': 'कोई एलिमेंट मेल नहीं खाता',
   'structure.search.placeholder': 'लेयर खोजें',

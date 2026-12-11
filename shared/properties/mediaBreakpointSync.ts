@@ -30,8 +30,6 @@ export const MEDIA_SYNC_LIMITS = {
   textCharsMax: SYNC_RECORD_LIMITS.textCharsMax,
   /** `@media` rules read per section. */
   mediaRulesMax: PLATFORM_LIMITS.arrayLengthMax,
-  /** Tokens read in one prelude. */
-  preludeTokensMax: 256,
   /** Characters of the prelude shown beside a replacement. */
   previewCharsMax: 96,
   /** Decimal places a rem number is written with (a 1px step is 0.0625rem). */
@@ -263,7 +261,7 @@ function preludeEndFrom(css: string, from: number, syntax: CssSyntax): number {
 function tokenize(css: string, from: number, to: number, syntax: CssSyntax): readonly Token[] {
   const tokens: Token[] = [];
   let index = from;
-  while (index < to && tokens.length < MEDIA_SYNC_LIMITS.preludeTokensMax) {
+  while (index < to) {
     const char = css[index] ?? '';
     const skipped = skipNonCode(css, index, syntax);
     if (skipped > index) {

@@ -72,7 +72,6 @@ export const messages = {
   'structure.placement.voidParent': '“{parent}”内不能包含任何内容。',
   'structure.row.imported': '从 {file} 导入',
   'structure.binding.label': '数据绑定 {path}',
-  'structure.search.capped': '显示前 {count} 个匹配项。输入更多内容以缩小范围。',
   'structure.search.hint': '文字、.class、#id、[attr=value]、<tag>、/* 注释',
   'structure.search.noMatch': '没有匹配的元素',
   'structure.search.placeholder': '搜索图层',

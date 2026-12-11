@@ -2,7 +2,7 @@ import { boolean, count, list, object, optional, record, text } from '../core/bo
 import { assert } from '../core/assert';
 import { parseReviewReceipt, type ReviewReceipt } from './publishReview';
 import { CUSTOM_DEPLOYS, type CustomDeploy, type PublishTarget } from './publishConfig';
-import { DESTINATION_LIMITS, parseDestinationId, parseDestinationLabel, type DestinationId } from './publishDestinations';
+import { parseDestinationId, parseDestinationLabel, type DestinationId } from './publishDestinations';
 import { parseMessageRef, type MessageRef } from '../core/i18n/messageReference';
 
 export type PublishDestinationState = 'current' | 'pending' | 'unknown' | 'unconfigured';
@@ -130,7 +130,6 @@ export function parsePublishAvailability(input: unknown): PublishAvailability {
 
 function parseDestinationStatuses(input: unknown): readonly DestinationStatus[] {
   const statuses = list(parseDestinationStatus)(input);
-  assert(statuses.length <= DESTINATION_LIMITS.destinationsMax, 'Destination statuses stay bounded');
   assert(new Set(statuses.map((status) => status.id)).size === statuses.length, 'Each destination has one status');
   return statuses;
 }

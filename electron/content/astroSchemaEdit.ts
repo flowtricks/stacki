@@ -290,7 +290,7 @@ function usesImage(members: readonly SettingsMember[], depth = 0): boolean {
   );
 }
 
-const MEMBER_NAME = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
+const MEMBER_NAME = /^[A-Za-z][A-Za-z0-9_-]*$/;
 
 /**
  * A chain's base with its fields rewritten as `members` say: each kept one
@@ -740,8 +740,8 @@ function declarationOf(entry: ts.ObjectLiteralElementLike, file: ts.SourceFile):
 function identifierUses(file: ts.SourceFile, name: string): number {
   let uses = 0;
   const pending: ts.Node[] = [file];
-  // Every node is visited once; a config file is bounded by the read limit.
-  for (let visited = 0; visited < IDENTIFIER_NODES_MAX; visited++) {
+  // Every node is visited once, and a file has fewer nodes than characters.
+  for (let visited = 0; visited <= file.end * 2 + 1; visited++) {
     const node = pending.pop();
     if (node === undefined) {
       return uses;
@@ -753,8 +753,6 @@ function identifierUses(file: ts.SourceFile, name: string): number {
   }
   throw new Error('The content config is too large to edit.');
 }
-
-const IDENTIFIER_NODES_MAX = 1_000_000;
 
 function namesValue(identifier: ts.Identifier): boolean {
   const parent = identifier.parent;
@@ -804,7 +802,7 @@ function loaderCall(call: ts.CallExpression | undefined): ts.CallExpression | un
 // One field: its name, its kind, and the settings its chain states.
 function fieldOf(property: ts.ObjectLiteralElementLike, file: ts.SourceFile): SettingsField[] {
   const name = propertyName(property);
-  if (name === undefined || !/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(name)) {
+  if (name === undefined || !/^[A-Za-z][A-Za-z0-9_-]*$/.test(name)) {
     return [];
   }
   const schema = schemaOf(property);

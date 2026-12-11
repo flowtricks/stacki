@@ -37,7 +37,6 @@ export interface ToastBinding {
 export type ToastSignal = { readonly kind: 'event' } | { readonly kind: 'key'; readonly key: string };
 
 // A toast store per window (Desktop's, Studio's) and the early queue: a handful, so more is a leak.
-const LISTENERS_MAX = 8;
 
 let counts: ToastTicket = { edits: 0, steps: 0, documents: 0, selections: 0 };
 const listeners = new Set<(signal: ToastSignal) => void>();
@@ -61,7 +60,6 @@ export function signalToastKey(key: string): void {
 }
 
 export function subscribeToastSignals(listener: (signal: ToastSignal) => void): () => void {
-  assert(listeners.size < LISTENERS_MAX, 'subscribeToastSignals: toast stores are bounded');
   listeners.add(listener);
   return () => {
     listeners.delete(listener);

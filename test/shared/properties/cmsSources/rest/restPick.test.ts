@@ -29,18 +29,19 @@ test('the list path reads own keys only, and an unsafe or unreadable path reads 
   assert.equal(itemsAt(reply, 'toString'), undefined, 'an inherited name is not a key of the reply');
   assert.equal(itemsAt(reply, 'data'), undefined, 'an object is not a list');
   assert.equal(itemsAt(reply, 'data..items'), undefined);
-  assert.equal(itemsAt(reply, 'a'.repeat(REST_SOURCE_LIMITS.pathCharsMax + 1)), undefined);
+  const long = 'a'.repeat(1_000);
+  assert.deepEqual(itemsAt({ [long]: [1] }, long), [1], 'a key of any length is read');
   prototypeIsClean();
 });
 
-test('fields keep plain values, lists of plain values, and deeper data as JSON text, within bounds', () => {
+test('fields keep plain values, lists of plain values, and deeper data as JSON text, however long', () => {
   const item = {
     title: 'Mug',
     price: 12.5,
     stock: true,
     tags: ['a', 'b', 3],
     author: { name: 'Ann', links: { site: 'x' } },
-    long: 'x'.repeat(REST_SOURCE_LIMITS.textCharsMax + 1),
+    long: 'x'.repeat(50_000),
     nothing: JSON_NULL,
     infinite: 1e400,
   };
@@ -57,7 +58,8 @@ test('fields keep plain values, lists of plain values, and deeper data as JSON t
     { key: 'missing', path: ['missing'], kind: 'value' },
     { key: 'titleAsList', path: ['title'], kind: 'list' },
   ]);
-  assert.deepEqual(data, { title: 'Mug', price: 12.5, stock: true, tags: ['a', 'b', 3], authorName: 'Ann', authorLinks: '{"site":"x"}' });
+  const kept = { title: 'Mug', price: 12.5, stock: true, tags: ['a', 'b', 3], authorName: 'Ann', authorLinks: '{"site":"x"}' };
+  assert.deepEqual(data, { ...kept, long: item.long });
 });
 
 test('prototype keys in a reply never become fields, and never reach Object.prototype', () => {
@@ -81,7 +83,7 @@ test('ids are slugs of the address field; rows without one or repeating one are 
   assert.equal(idOf({ id: 42 }, 'id'), '42');
   assert.equal(idOf({ id: '  ' }, 'id'), undefined);
   assert.equal(idOf({ id: true }, 'id'), undefined);
-  assert.equal(idOf({ id: 'x'.repeat(REST_SOURCE_LIMITS.idCharsMax + 1) }, 'id'), undefined);
+  assert.equal(idOf({ id: 'x'.repeat(500) }, 'id'), 'x'.repeat(500));
   const items = [{ slug: 'A' }, { slug: 'a' }, {}, { slug: 'b' }, { slug: JSON_NULL }];
   const rows = restRows(items, [{ key: 'slug', path: ['slug'], kind: 'value' }], 'slug');
   assert.deepEqual(
@@ -89,15 +91,20 @@ test('ids are slugs of the address field; rows without one or repeating one are 
     ['a', 'b'],
   );
   assert.equal(rows.skipped, 3);
-  assert.equal(rows.capped, 0);
 });
 
-test('a huge list keeps its first items, the rest counted', () => {
-  const items = Array.from({ length: REST_SOURCE_LIMITS.itemsMax + 250 }, (_, index) => ({ id: index }));
+test('a huge list is kept whole, and a field only its last item has is found', () => {
+  const items = Array.from({ length: 12_000 }, (_, index) => (index === 11_999 ? { id: index, late: 'yes' } : { id: index }));
   const rows = restRows(items, [{ key: 'id', path: ['id'], kind: 'value' }], 'id');
-  assert.equal(rows.rows.length, REST_SOURCE_LIMITS.itemsMax);
-  assert.equal(rows.capped, 250);
-  assert.equal(rows.rows.at(-1)?.id, String(REST_SOURCE_LIMITS.itemsMax - 1));
+  assert.equal(rows.rows.length, 12_000);
+  assert.equal(rows.skipped, 0);
+  assert.equal(rows.rows.at(-1)?.id, '11999');
+  assert.deepEqual(
+    detectFields(items).map((field) => field.key),
+    ['id', 'late'],
+  );
+  const wide = Object.fromEntries(Array.from({ length: 500 }, (_, index) => [`f${index}`, index]));
+  assert.equal(detectFields([wide]).length, 500);
 });
 
 test('nesting is bounded on the text, before parsing; strings with brackets do not count', () => {
@@ -112,12 +119,15 @@ test('nesting is bounded on the text, before parsing; strings with brackets do n
   assert.deepEqual(parseReply('<html>'), { ok: false, error: 'not-json' });
 });
 
-test('lists are found breadth first, bounded in depth and count', () => {
+test('lists are found breadth first, however deep and however many', () => {
   const reply = { meta: { total: 2 }, data: { items: [{ id: 1 }, { id: 2 }], tags: ['a', 'b'] }, a: { b: { c: { d: { e: [{ x: 1 }] } } } } };
-  assert.deepEqual(detectLists(reply), [{ path: 'data.items', count: 2 }]);
+  assert.deepEqual(detectLists(reply), [
+    { path: 'data.items', count: 2 },
+    { path: 'a.b.c.d.e', count: 1 },
+  ]);
   assert.deepEqual(detectLists([{ id: 1 }]), [{ path: '', count: 1 }]);
   const wide = Object.fromEntries(Array.from({ length: 100 }, (_, index) => [`list${index}`, [{ id: index }]]));
-  assert.equal(detectLists(wide).length, REST_SOURCE_LIMITS.listsMax);
+  assert.equal(detectLists(wide).length, 100);
 });
 
 test('fields: nested objects one level deep, deeper data as text, types guessed, keys plain', () => {

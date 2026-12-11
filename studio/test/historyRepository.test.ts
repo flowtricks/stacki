@@ -79,17 +79,12 @@ test('history boundaries reject malformed metadata and commits', () => {
     head: 'a'.repeat(40),
   };
   assert.deepEqual(parseHistoryInfo(valid), valid);
-  for (const bad of [
-    null,
-    {},
-    { ...valid, repository: '../secret' },
-    { ...valid, head: 'HEAD' },
-    { ...valid, branches: Array(101).fill('main') },
-    { ...valid, branches: [17] },
-  ]) {
+  for (const bad of [null, {}, { ...valid, repository: '../secret' }, { ...valid, head: 'HEAD' }, { ...valid, branches: [17] }]) {
     assert.throws(() => parseHistoryInfo(bad));
   }
   assert.throws(() => historyHash('--all'), /Invalid history commit/);
+  const branches = Array.from({ length: 900 }, (_, index) => `feature/${index}`);
+  assert.deepEqual(parseHistoryInfo({ ...valid, branches }).branches, branches);
 });
 
 async function initializeRepository(git: (...args: readonly string[]) => Promise<string>) {
@@ -136,7 +131,9 @@ test('older history deepens the bounded fetch without losing or repeating commit
     assert.equal(older.atEnd, true);
     assert.equal(new Set([...first.commits, ...older.commits].map((commit) => commit.hash)).size, 35);
     assert.throws(() => history.read(-1, 'all'), /pagination is bounded/);
-    assert.throws(() => history.read(300, 'all'), /pagination is bounded/);
+    // A page past the old 300-commit end is a page like any other: empty here, and the last one.
+    const past = await history.read(600, 'current');
+    assert.deepEqual([past.commits.length, past.atEnd], [0, true]);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

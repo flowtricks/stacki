@@ -1,3 +1,4 @@
+import { PLATFORM_LIMITS } from '../../../vendor/stacki/shared/core/limits';
 // Where a page holds code, as the compiler that runs the site reads it (codeRuntimeCompiler.ts). The check judges this
 // reading as well as the editor’s own (codeGuard.ts): a change is allowed only if neither finds new code in it. Each
 // unit found here is keyed apart from the other reading’s, so that neither vouches for the other.
@@ -13,7 +14,7 @@ export interface RuntimeCode {
   readonly errors: number;
 }
 
-const NODES_MAX = 200_000;
+const NODES_MAX = PLATFORM_LIMITS.arrayLengthMax;
 const PLACEHOLDER = '__avbMarkup';
 // Text the browser would read as markup: only raw text can hold it.
 const TAG_LIKE = /<[A-Za-z/!?]/;

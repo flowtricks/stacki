@@ -1,4 +1,3 @@
-import { studioTranslate } from '../../shared/studioTranslate';
 import { request } from '../project/projectClient';
 
 export async function assetOperation(body: Readonly<Record<string, string>>) {
@@ -11,9 +10,6 @@ export async function assetOperation(body: Readonly<Record<string, string>>) {
   return result;
 }
 export async function uploadFiles(destination: string, files: readonly File[]) {
-  if (files.length > 20) {
-    throw new Error(studioTranslate('assets.error.uploadMax', { count: 20 }));
-  }
   let added = 0;
   try {
     for (const file of files) {

@@ -19,12 +19,6 @@ import { record, text } from '../core/boundary';
 import { assert } from '../core/assert';
 import type { SettingsFieldKind } from './collectionSettings';
 
-export const FIELD_CHECK_LIMITS = {
-  textCharsMax: 500,
-  optionsMax: 100,
-  optionCharsMax: 200,
-} as const;
-
 /** Every check, with the kind of value it takes. */
 export const FIELD_CHECKS = {
   min: 'number',
@@ -135,23 +129,23 @@ export function parseFieldChecks(input: unknown): FieldChecks {
   return parsed;
 }
 
-/** An option field's values: a few, each a short line, none twice. */
+/** An option field's values: at least one, none empty, none twice. Any number, any length. */
 export function parseFieldOptions(input: unknown): readonly string[] | undefined {
   if (input === undefined) {
     return undefined;
   }
-  if (!Array.isArray(input) || input.length === 0 || input.length > FIELD_CHECK_LIMITS.optionsMax) {
-    throw new Error('An option field has 1 to 100 options.');
+  if (!Array.isArray(input) || input.length === 0) {
+    throw new Error('An option field has at least one option.');
   }
   const items: readonly unknown[] = input;
   const options = items.map((item) => text(item).trim());
-  if (options.some((option) => option.length === 0 || option.length > FIELD_CHECK_LIMITS.optionCharsMax)) {
-    throw new Error('An option is 1 to 200 characters.');
+  if (options.some((option) => option.length === 0)) {
+    throw new Error('An option cannot be empty.');
   }
   if (new Set(options).size !== options.length) {
     throw new Error('An option is listed twice.');
   }
-  assert(options.length <= FIELD_CHECK_LIMITS.optionsMax, 'Options are bounded');
+  assert(options.length === items.length, 'Every option is kept');
   return options;
 }
 
@@ -162,11 +156,7 @@ export function parseFieldDefault(input: unknown): FieldDefault | undefined {
   if (typeof input === 'number' && Number.isFinite(input)) {
     return input;
   }
-  const value = text(input);
-  if (value.length > FIELD_CHECK_LIMITS.textCharsMax) {
-    throw new Error('A default is at most 500 characters.');
-  }
-  return value;
+  return text(input);
 }
 
 function checkValue(key: FieldCheckKey, input: unknown): unknown {
@@ -194,8 +184,8 @@ function checkValue(key: FieldCheckKey, input: unknown): unknown {
     }
     case 'text': {
       const value = text(input);
-      if (value.length === 0 || value.length > FIELD_CHECK_LIMITS.textCharsMax) {
-        throw new Error(`${key} is 1 to 500 characters.`);
+      if (value.length === 0) {
+        throw new Error(`${key} cannot be empty.`);
       }
       if (key === 'pattern') {
         assertPattern(value);

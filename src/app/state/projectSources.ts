@@ -10,6 +10,7 @@
 // files changed or the Folders tab saved; the `@/` alias is probed once per
 // project and file, by asking the host's resolver where `@/consts` lands.
 
+import { PLATFORM_LIMITS } from '../../../shared/core/limits';
 import { useEffect, useMemo, useState } from 'react';
 import { assert } from '../../../shared/core/assert';
 import { isPickerShown, type ProjectFolders } from '../../../shared/properties/projectFolders';
@@ -155,7 +156,7 @@ export interface FileCollections {
 }
 
 // Entries asked for in one session: a picker steps through a handful.
-const FILE_SAMPLES_MAX = 512;
+const FILE_SAMPLES_MAX = PLATFORM_LIMITS.arrayLengthMax;
 
 /**
  * The content collections and their entries as the CMS reads them from the

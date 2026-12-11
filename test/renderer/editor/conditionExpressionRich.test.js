@@ -148,7 +148,7 @@ test('code that cannot be delimited is refused, and nothing else is', () => {
     assert.equal(rich.readRichConditionExpression(source), undefined, `must stay code: ${source}`);
   }
   assert.deepEqual(rich.readRichConditionExpression(''), { groups: [] }, 'blank is the empty model');
-  assert.equal(rich.readRichConditionExpression('a'.repeat(1_000_000)), undefined, 'past the bound is code');
+  assert.notEqual(rich.readRichConditionExpression('a'.repeat(100_000)), undefined, 'a long name reads');
 });
 
 test('the scanner finds only the top level, and refuses what it cannot delimit', () => {

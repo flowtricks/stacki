@@ -20,13 +20,6 @@ import { err, ok, type AppError, type Result } from '../core/result';
 
 export const VARIABLE_VISIBILITY_FILE = '.stacki/variables.json';
 
-export const VARIABLE_VISIBILITY_LIMITS = {
-  /** Hidden names in one project: far past any design system's token count, small enough to read and diff. */
-  hiddenMax: 5_000,
-  /** Characters in one custom property name, `--` included. */
-  nameCharsMax: 128,
-} as const satisfies Record<string, number>;
-
 export interface VariableVisibility {
   readonly version: 1;
   /** Custom property names (`--light-100`), sorted, without duplicates. */
@@ -39,11 +32,8 @@ export const EMPTY_VARIABLE_VISIBILITY: VariableVisibility = { version: 1, hidde
 // Anything else could never be a declared name, so a hand-typed typo is refused rather than stored.
 const CUSTOM_PROPERTY_NAME = /^--[^\s"'`;:{}()<>\\/,]+$/;
 
-/** True when `name` is a storable custom property name within the bound. */
+/** True when `name` is a storable custom property name. */
 export function isVariableName(name: string): boolean {
-  if (name.length > VARIABLE_VISIBILITY_LIMITS.nameCharsMax) {
-    return false;
-  }
   return CUSTOM_PROPERTY_NAME.test(name);
 }
 
@@ -74,17 +64,10 @@ export function parseVariableVisibility(input: unknown): Result<VariableVisibili
   if (!Array.isArray(hidden)) {
     return failure('shape', 'hiddenFromSuggestions must be an array');
   }
-  if (hidden.length > VARIABLE_VISIBILITY_LIMITS.hiddenMax) {
-    return failure('limit', `more than ${VARIABLE_VISIBILITY_LIMITS.hiddenMax} hidden variables`);
-  }
   const names = new Set<string>();
-  // The array is bounded above, so this loop is too.
   for (const entry of hidden) {
     if (typeof entry !== 'string') {
       return failure('shape', 'every hidden name must be a string');
-    }
-    if (entry.length > VARIABLE_VISIBILITY_LIMITS.nameCharsMax) {
-      return failure('limit', `a name is longer than ${VARIABLE_VISIBILITY_LIMITS.nameCharsMax} characters`);
     }
     if (!isVariableName(entry)) {
       return failure('name', `"${entry}" is not a custom property name starting with --`);
@@ -100,7 +83,6 @@ export function parseVariableVisibility(input: unknown): Result<VariableVisibili
 /** The pretty-printed file text: sorted, without duplicates, two-space indent, a trailing newline. */
 export function serializeVariableVisibility(value: VariableVisibility): string {
   assert(value.version === 1, 'serializeVariableVisibility: version 1');
-  assert(value.hiddenFromSuggestions.length <= VARIABLE_VISIBILITY_LIMITS.hiddenMax, 'serializeVariableVisibility: within the count bound');
   const names = sortedNames(new Set(value.hiddenFromSuggestions));
   for (const name of names) {
     assert(isVariableName(name), 'serializeVariableVisibility: every name is a custom property name');
@@ -110,7 +92,7 @@ export function serializeVariableVisibility(value: VariableVisibility): string {
 
 /**
  * The value with `name` hidden. Idempotent: hiding a hidden name returns an equal value. A name that is not a custom
- * property name, or a list past the bound, is an error value.
+ * property name is an error value.
  */
 export function withHidden(value: VariableVisibility, name: string): Result<VariableVisibility> {
   return changed(value, name, { hide: true });
@@ -130,9 +112,6 @@ function changed(value: VariableVisibility, name: string, change: { readonly hid
     names.add(name);
   } else {
     names.delete(name);
-  }
-  if (names.size > VARIABLE_VISIBILITY_LIMITS.hiddenMax) {
-    return failure('limit', `more than ${VARIABLE_VISIBILITY_LIMITS.hiddenMax} hidden variables`);
   }
   const next: VariableVisibility = { version: 1, hiddenFromSuggestions: sortedNames(names) };
   assert(next.hiddenFromSuggestions.includes(name) === change.hide, 'changed: the name is hidden exactly when asked');

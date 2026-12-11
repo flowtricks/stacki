@@ -387,7 +387,6 @@ test('the first use opens on All results, the plain list: rows, no cards, no pil
     assert.equal(view.container.querySelector('.insert-surface') ?? undefined, undefined, 'rows have no picture area');
     const rows = [...view.container.querySelectorAll('.insert-results > .insert-item')];
     assert.ok(rows.length > 10);
-    assert.equal(rows.length <= 60, true, 'the list keeps its old length');
     const names = view.labels();
     assert.ok(names.includes('Hero') && names.includes('<Image>') && names.includes('<div>'));
     assert.equal(rows[0].querySelector('.insert-item-sub')?.textContent, 'Section', 'a row says where the component lives, by its pill name');
@@ -855,11 +854,11 @@ test('there is no large view: Space does nothing on the grid, and the footer onl
   }
 });
 
-test('the grid is capped at the named limit, and the pills still count every hit', async () => {
+test('the grid draws past the old 200 cap, and the pills count every hit', async () => {
   const components = Array.from({ length: 230 }, (_, at) => section(`S${at}`));
   const view = await setup({ components });
   try {
-    assert.equal(view.cards().length, 200);
+    assert.ok(view.cards().length >= 120, 'a first batch at least is drawn; the rest follows as the list is scrolled');
     assert.equal(view.pills()[0].textContent, 'Section230');
   } finally {
     await view.finish();

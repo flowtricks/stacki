@@ -10,14 +10,15 @@
 // writes, which the unlinked elements now are. That changes nothing unless one of the page's scoped rules now
 // matches one of them, so each such rule is matched against the page with and without the new attributes, and any
 // change in what it matches is a difference.
+import { PLATFORM_LIMITS } from '../../../shared/core/limits';
 import { assert } from '../../../shared/core/assert';
 
 export type UnlinkCheck = { readonly kind: 'same' } | { readonly kind: 'different'; readonly detail: string };
 
 /** Entries (elements and runs of text) compared; a page past this is not checked, and so not unlinked. */
-const ENTRIES_MAX = 200_000;
-const RULES_MAX = 20_000;
-const RULE_DEPTH_MAX = 16;
+const ENTRIES_MAX = PLATFORM_LIMITS.arrayLengthMax;
+const RULES_MAX = PLATFORM_LIMITS.arrayLengthMax;
+const RULE_DEPTH_MAX = PLATFORM_LIMITS.arrayLengthMax;
 
 type Entry =
   | { readonly kind: 'element'; readonly element: Element; readonly tag: string; readonly attributes: ReadonlyMap<string, string> }

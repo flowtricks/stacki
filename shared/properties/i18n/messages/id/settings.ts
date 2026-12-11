@@ -147,7 +147,7 @@ export const messages = {
     'Dipakai saat Anda memilih Desktop di jendela yang terlalu sempit: lebar ini, diperkecil agar muat. Tidak pernah dipakai sebagai media query.',
   'settings.breakpoints.error.desktopFlips': '{name} ({limit}) akan berada di sisi lain Desktop.',
   'settings.breakpoints.error.file': 'File breakpoint tidak dapat dipakai, jadi nilai bawaan ditampilkan dan file dibiarkan apa adanya. {message}',
-  'settings.breakpoints.error.name': 'Nama terdiri dari 1 hingga {maximum} karakter, dan setiap nama berbeda.',
+  'settings.breakpoints.error.name': 'Nama tidak boleh kosong, dan setiap nama berbeda.',
   'settings.breakpoints.error.order': '{row} harus lebih kecil dari {above} ({limit}).',
   'settings.breakpoints.error.orderBelow': '{row} harus lebih besar dari {below} ({limit}).',
   'settings.breakpoints.error.pxWhole': 'Lebar px berupa bilangan bulat. Gunakan rem untuk desimal, seperti 62.5rem.',
@@ -159,7 +159,6 @@ export const messages = {
   'settings.breakpoints.explain':
     'Angka yang lebih lebar dari Desktop adalah kueri width >= nilai; yang lebih sempit adalah width < nilai. Pratinjau melompat ke lebar awalnya: 64rem adalah 1023px, 100rem adalah 1600px (1rem adalah 16px). Ketik rem atau px, angka tanpa satuan berarti px, dan angka harus menurun sepanjang daftar. Desktop hanya lebar bingkai di tampilan berdampingan.',
   'settings.breakpoints.frame': 'Bingkai {width}px',
-  'settings.breakpoints.full': 'Anda dapat memiliki hingga {count} breakpoint.',
   'settings.breakpoints.intro': 'Disimpan di .stacki/breakpoints.json, sehingga Stacki Desktop dan Studio memakainya bersama.',
   'settings.breakpoints.laptop': 'Laptop', // same
   'settings.breakpoints.nameLabel': 'Nama {device}',

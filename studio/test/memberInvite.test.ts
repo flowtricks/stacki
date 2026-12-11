@@ -13,7 +13,7 @@ import {
   signInLink,
   type InviteForm,
 } from '../src/features/roles/memberInvite';
-import { parseProjectRolesSource, ROLE_LIMITS, serializeProjectRoles } from '../vendor/stacki/shared/properties/projectRoles';
+import { parseProjectRolesSource, serializeProjectRoles } from '../vendor/stacki/shared/properties/projectRoles';
 import { validateAuthProvider, type AuthProvider } from '../src/features/auth/authProvider';
 
 const file = (extra: { admin?: readonly string[]; client?: readonly string[] } = {}) =>
@@ -115,9 +115,9 @@ test('inviting adds the member to the chosen role, moves people between roles, a
   assert.equal(addInvitedMember(file(), 'nope', 'google:a@b.test').ok, false);
   const bare = addInvitedMember(file({ client: ['OctoDog'] }), 'client', 'octodog');
   assert.equal(bare.ok, false, 'GitHub logins compare case-insensitively');
-  const full = file({ client: Array.from({ length: ROLE_LIMITS.membersMax }, (_, index) => `google:p${index}@corp.test`) });
-  const over = addInvitedMember(full, 'client', 'google:one-more@corp.test');
-  assert.equal(over.ok ? 'ok' : over.error.messageRef?.key, 'roles.error.membersMax');
+  const many = file({ client: Array.from({ length: 2_000 }, (_, index) => `google:p${index}@corp.test`) });
+  const more = addInvitedMember(many, 'client', 'google:one-more@corp.test');
+  assert.equal(more.ok && more.value.roles.find((role) => role.id === 'client')?.members.length, 2_001, 'a role takes any number of people');
 });
 
 test('the last admin cannot be moved away, nor removed while anyone else is in a role', () => {

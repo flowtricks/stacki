@@ -52,22 +52,20 @@ const commitAll = async (directory) => {
   await sh(directory, 'commit', '-qm', 'base');
 };
 
-test('numstat output is summed, binary counts zero, and the bounds hold', () => {
-  assert.equal(parseNumstat('', 10), 0);
-  assert.equal(parseNumstat('3\t1\tsrc/a.astro\0', 10), 4, 'added plus deleted');
+test('numstat output is summed over every file, binary counts zero, and the total is capped', () => {
+  assert.equal(parseNumstat(''), 0);
+  assert.equal(parseNumstat('3\t1\tsrc/a.astro\0'), 4, 'added plus deleted');
   // NUL is written \x00 where a digit follows, since "\0" and a digit read as an octal escape.
-  assert.equal(parseNumstat('3\t1\ta.astro\x00120\t0\tb.css\x00', 10), 124, 'across files');
-  assert.equal(parseNumstat('-\t-\tpublic/logo.png\0', 10), 0, 'binary: no lines');
-  assert.equal(parseNumstat('-\t-\tlogo.png\x005\t5\ta.astro\x00', 10), 10, 'binary beside text');
-  assert.equal(parseNumstat('1\t1\ta\0'.repeat(5), 3), 6, 'only the first files are read: a lower bound');
-  assert.equal(parseNumstat(`${MAIN_LIMITS.changedLinesMax}\t9\ta\0`, 10), MAIN_LIMITS.changedLinesMax, 'a number at the cap is the cap');
-  assert.equal(parseNumstat(`99999999999999999999\t0\ta\0`, 10), MAIN_LIMITS.changedLinesMax, 'a number past the cap is the cap, never unsafe');
-  assert.equal(parseNumstat(`${MAIN_LIMITS.changedLinesMax - 1}\t0\ta\0`, 10), MAIN_LIMITS.changedLinesMax - 1, 'one short of the cap stays exact');
+  assert.equal(parseNumstat('3\t1\ta.astro\x00120\t0\tb.css\x00'), 124, 'across files');
+  assert.equal(parseNumstat('-\t-\tpublic/logo.png\0'), 0, 'binary: no lines');
+  assert.equal(parseNumstat('-\t-\tlogo.png\x005\t5\ta.astro\x00'), 10, 'binary beside text');
+  assert.equal(parseNumstat('1\t1\ta\0'.repeat(30_000)), 60_000, 'every file is read');
+  assert.equal(parseNumstat(`${MAIN_LIMITS.changedLinesMax}\t9\ta\0`), MAIN_LIMITS.changedLinesMax, 'a number at the cap is the cap');
+  assert.equal(parseNumstat(`99999999999999999999\t0\ta\0`), MAIN_LIMITS.changedLinesMax, 'a number past the cap is the cap, never unsafe');
+  assert.equal(parseNumstat(`${MAIN_LIMITS.changedLinesMax - 1}\t0\ta\0`), MAIN_LIMITS.changedLinesMax - 1, 'one short of the cap stays exact');
   for (const bad of ['garbage\0', '1\t1\0', 'x\t1\ta\0', '-1\t1\ta\0', '1.5\t1\ta\0', '1 1 a\0']) {
-    assert.throws(() => parseNumstat(bad, 10), /Git returned an unreadable line count/, `refuses ${JSON.stringify(bad)}`);
+    assert.throws(() => parseNumstat(bad), /Git returned an unreadable line count/, `refuses ${JSON.stringify(bad)}`);
   }
-  assert.throws(() => parseNumstat('', 0), /parseNumstat: the file bound is positive/);
-  assert.throws(() => parseNumstat('', 1.5), /parseNumstat: the file bound is an integer/);
 });
 
 test('a new file counts its text lines, and binary counts none', () => {

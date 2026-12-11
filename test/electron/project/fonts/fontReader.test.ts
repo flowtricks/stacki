@@ -76,7 +76,9 @@ test('a process that dies or answers nonsense reads as a damaged file', async ()
   assert.deepEqual(await confused(woff2({ family: 'A' })), { kind: 'timeout' });
 });
 
-test('reads are bounded to the upload limit', async () => {
-  const read = processFontReader({ timeoutMs: 50 }, () => standIn('hang'));
-  assert.throws(() => read(new Uint8Array(20 * 1024 * 1024 + 1)), /upload limit/);
+test('a font file past the old 20 MB limit is read whole', async () => {
+  const large = Buffer.concat([woff2({ family: 'Large' }), Buffer.alloc(21 * 1024 * 1024)]);
+  const read = await inProcessFontReader(large);
+  assert.ok(read.kind === 'font', read.kind);
+  assert.equal(read.metadata.family, 'Large');
 });

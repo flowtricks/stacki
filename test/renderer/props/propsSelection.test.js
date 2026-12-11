@@ -123,11 +123,13 @@ const fragment = {
     await act(async () => crowdedRoot.render(React.createElement(PropsPanel, { ...props, node: nodes[1], ...patch })));
     await act(async () => crowdedRoot.unmount());
   }
-  // The schema's width is structural (LIMITS.propSchemaFieldsMax), so it still fails loudly.
-  assert.throws(
-    () => renderToStaticMarkup(React.createElement(PropsPanel, { ...props, node: nodes[1], schema: Array(513).fill({ name: 'title', type: 'string' }) })),
-    /schema limit exceeded/,
-  );
+  // A component with far more props than the old 512 still draws its panel.
+  const wideSchema = Array.from({ length: 700 }, (_, index) => ({ name: `p${index}`, type: 'string', optional: true }));
+  const wideHost = document.createElement('div');
+  const wideRoot = createRoot(wideHost);
+  await act(async () => wideRoot.render(React.createElement(PropsPanel, { ...props, node: nodes[1], schema: wideSchema })));
+  assert.match(wideHost.textContent, /p699/i, 'the last prop is drawn');
+  await act(async () => wideRoot.unmount());
   dom.window.close();
   console.log('props-selection: 24 node-kind transitions, settings retention, large inputs and structural bounds passed');
   process.exit(0);

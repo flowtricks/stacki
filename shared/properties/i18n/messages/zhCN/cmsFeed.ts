@@ -32,7 +32,7 @@ export const messages = {
   'cmsFeed.step.find': '查找订阅源',
   'cmsFeed.step.idFrom': '页面地址来自',
   'cmsFeed.step.itemsMax': '保留的文章数',
-  'cmsFeed.step.itemsMaxTip': '最新的文章，最多 200 篇。',
+  'cmsFeed.step.itemsMaxTip': '最新的文章，最多 1000 篇。',
   'cmsFeed.step.plainTextTip': '文章以纯文本保存：不含格式。',
   'cmsFeed.step.postCount': {
     other: '{count} 篇文章',

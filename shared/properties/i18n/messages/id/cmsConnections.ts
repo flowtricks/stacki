@@ -38,7 +38,7 @@ export const messages = {
   'cmsConnections.input.invalid.header': 'Nama header tidak valid.',
   'cmsConnections.input.invalid.locale': 'Lokal Payload tidak valid.',
   'cmsConnections.input.invalid.projectId': 'ID proyek Sanity tidak valid.',
-  'cmsConnections.input.label': 'Nama koneksi terdiri dari 1–{max} karakter.',
+  'cmsConnections.input.label': 'Masukkan nama koneksi.',
   'cmsConnections.input.password.enter': 'Masukkan kata sandi.',
   'cmsConnections.input.password.oneLine': 'Kata sandi hanya satu baris.',
   'cmsConnections.input.secret.paste': 'Tempel kunci API.',

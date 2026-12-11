@@ -1,7 +1,9 @@
 // Shared ordering uses page-relative paths, with a trailing slash identifying folders.
 import { record } from '../core/boundary';
+import { LIMITS, PLATFORM_LIMITS } from '../core/limits';
 
-export const PAGE_ORDER_LIMITS = { entriesMax: 20_000, pathCharsMax: 1024 } as const;
+// Every page of any site can be ordered: both bounds are the platform's, not Stacki's (AGENTS.md rule 11).
+export const PAGE_ORDER_LIMITS = { entriesMax: PLATFORM_LIMITS.arrayLengthMax, pathCharsMax: LIMITS.ipcPathCharsMax } as const;
 export interface PageOrder {
   readonly version: 1;
   readonly entries: readonly string[];

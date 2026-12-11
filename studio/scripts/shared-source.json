@@ -3343,7 +3343,8 @@
     "src/features/props/shapeTemplates.ts",
     "src/features/props/shapeView.ts",
     "src/features/props/shapeValueField.css",
-    "test/helpers/userContentCapAllowlist.json"
+    "test/helpers/userContentCapAllowlist.json",
+    "src/ui/growingSlice.ts"
   ],
   "adapters": [
     "electron/content/contentConfig.ts",

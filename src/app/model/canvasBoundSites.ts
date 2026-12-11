@@ -5,7 +5,7 @@
 
 import type { CanvasSourceNode } from '../../features/preview/canvasTextSource';
 import { assert } from '../../../shared/core/assert';
-import { LIMITS } from '../../../shared/core/limits';
+import { LIMITS, PLATFORM_LIMITS } from '../../../shared/core/limits';
 import {
   BOUND_TEXT_LIMITS,
   boundLoopOf,
@@ -21,8 +21,8 @@ import {
 } from '../../editor/boundText';
 
 /** Candidate expressions read per page, and the targets all of them yield. */
-export const CANDIDATES_MAX = 200;
-export const TARGETS_MAX = 400;
+export const CANDIDATES_MAX = PLATFORM_LIMITS.arrayLengthMax;
+export const TARGETS_MAX = PLATFORM_LIMITS.arrayLengthMax;
 
 /** A loop around a text: its item name and the list it reads, as a path. */
 export type LoopHead = { readonly item: string; readonly list: string; readonly exact: boolean };

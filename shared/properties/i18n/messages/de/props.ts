@@ -633,7 +633,6 @@ export const messages = {
   },
   'props.remove.keptUndefined': 'Sie hatte keinen Standardwert, daher ist die Konstante undefined, wie wenn nichts sie übergab.',
   'props.remove.keptZero': 'Sie hatte keinen Standardwert, daher hält die Konstante ihren ersten Wert.',
-  'props.remove.moreFiles': { one: 'und {count} weitere Datei', other: 'und {count} weitere Dateien' },
   'props.remove.noUsages': 'Keine Instanz übergibt sie.',
   'props.remove.reads': 'Der eigene Code liest sie noch. Entferne zuerst diese Stellen:',
   'props.remove.reviewLine': '{path}, Zeile {line}',

@@ -28,7 +28,6 @@ import { RemoteField } from '../../RemoteField';
 import { useEditContext } from '../../RemoteItemFields';
 import { tableAccessOf } from '../../sources/tableAccess';
 import { CmsTable } from '../CmsTable';
-import { TABLE_LIMITS } from '../tableLimits';
 import type { CellChange, TableAdapter, TableColumn, TableRow } from '../tableTypes';
 import { checkRemote, parseRemote, remoteCell, remoteText, remoteUnique, remoteValueOf, remoteWidth } from './remoteCells';
 import { remoteCellValue, remoteFilterOptions, remoteKind, summaryCellValue } from './remoteCellValues';
@@ -104,7 +103,7 @@ function useRemoteAdapter(input: AdapterInput): TableAdapter {
   const bulkContext = useEditContext(projectPath, connectionId, template);
   const pending = usePending();
   const chain = useRef(createWriteChain()).current;
-  const fields = useMemo(() => (template?.fields ?? []).slice(0, TABLE_LIMITS.columnsMax), [template]);
+  const fields = useMemo(() => template?.fields ?? [], [template]);
   const references = input.referenceOptions;
   const columns = useMemo(
     () =>
@@ -307,10 +306,6 @@ async function confirmAndWrite(
   how: { readonly many: boolean; readonly enforced: boolean; readonly template: RemoteDocument | undefined; readonly translate: Translator },
   write: (changes: readonly RemoteChange[]) => void,
 ): Promise<void> {
-  if (changes.length > TABLE_LIMITS.writesQueuedMax) {
-    reportErrorToast(how.translate('cms.table.tooLarge'));
-    return;
-  }
   if (how.many) {
     const items = new Set(changes.map((change) => change.id)).size;
     const body = how.enforced ? 'cms.table.confirmFilesBody' : how.template?.appliesLive === true ? 'cms.table.confirmLiveBody' : 'cms.table.confirmDraftBody';

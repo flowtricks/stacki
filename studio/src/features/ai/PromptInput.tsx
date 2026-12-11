@@ -15,7 +15,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { assert } from '../../../vendor/stacki/shared/core/assert';
 import { AI_LIMITS } from '../../../vendor/stacki/shared/properties/ai/aiLimits';
 import { plainTextOf, type ComposerSegments, type MentionChip } from '../../../vendor/stacki/shared/properties/ai/mentions';
-import { CHIP_PICKER_ROWS_MAX, ChipPicker, chipPickerOptionId } from '../../../vendor/stacki/src/ui/chipEditor/ChipPicker';
+import { ChipPicker, chipPickerOptionId } from '../../../vendor/stacki/src/ui/chipEditor/ChipPicker';
 import { createChipEditor } from '../../../vendor/stacki/src/ui/chipEditor/chipEditor';
 import { CHIP_CHARACTER } from '../../../vendor/stacki/src/ui/chipEditor/chipModel';
 import { chipTrigger, pickerKeymap, type ActiveTrigger, type PickerKey } from '../../../vendor/stacki/src/ui/chipEditor/chipTrigger';
@@ -92,7 +92,7 @@ export function PromptInput(props: PromptInputProps) {
 
   const atLimit = chipCountOf(props.segments) >= AI_LIMITS.mentionsMax;
   const mentionOpen = trigger !== undefined && trigger.from !== dismissedFrom;
-  const rows = mentionOpen && !atLimit ? matchFiles(props.files, trigger.query, CHIP_PICKER_ROWS_MAX) : [];
+  const rows = mentionOpen && !atLimit ? matchFiles(props.files, trigger.query, Math.max(props.files.length, 1)) : [];
   const active = rows.length === 0 ? 0 : Math.min(highlight, rows.length - 1);
 
   const chooseFile = (path: string | undefined): boolean => {

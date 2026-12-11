@@ -8,7 +8,9 @@ import fs, { realpathSync } from 'node:fs';
 import type { MainHost } from './mainHost';
 import type { MediaConnectionStore } from '../content/media/mediaConnectionStore';
 import type { MediaConnection, MediaConnectionDraft, MediaResult, MediaSaveResult } from '../../shared/properties/mediaHosting';
-import { MEDIA_HOSTING_LIMITS, parseMediaConnection } from '../../shared/properties/mediaHosting';
+import type { MediaListing } from '../../shared/properties/mediaHosting';
+import { assert } from '../../shared/core/assert';
+import { parseMediaConnection } from '../../shared/properties/mediaHosting';
 import { MEDIA_HTTP_LIMITS, type MediaFetch } from '../content/media/mediaHttp';
 import { mediaService, type MediaService, type UploadFile } from '../content/media/mediaService';
 import { storeFor } from '../content/media/mediaStore';
@@ -96,7 +98,7 @@ export function registerMediaHostingHandlers(
   ipcMain.handle('mediaHosting:reorder', (_event, input) => attempt(() => service(input.projectPath, input.connectionId).reorder(input.folder, input.order)));
   // Files dropped from the system: their paths, read here.
   ipcMain.handle('mediaHosting:upload', (_event, input) =>
-    attempt(() => service(input.projectPath, input.connectionId).upload(input.folder, readUploads(input.filePaths))),
+    attempt(() => uploadPaths(service(input.projectPath, input.connectionId), input.folder, input.filePaths)),
   );
   // A replacement keeps the file's key, so its public URL and every link to it stay.
   ipcMain.handle('mediaHosting:replace', (_event, input) =>
@@ -122,7 +124,7 @@ export function registerMediaHostingHandlers(
       if (picked.canceled || picked.filePaths.length === 0) {
         return undefined;
       }
-      return target.upload(input.folder, readUploads(picked.filePaths));
+      return uploadPaths(target, input.folder, picked.filePaths);
     }),
   );
 }
@@ -132,18 +134,33 @@ function publicFields(draft: MediaConnectionDraft): MediaConnection {
   return parseMediaConnection({ ...draft, id: '00000000-0000-4000-8000-000000000000' });
 }
 
-function readUploads(filePaths: readonly string[]): readonly UploadFile[] {
-  if (filePaths.length > MEDIA_HOSTING_LIMITS.uploadFilesMax) {
-    throw new Error(`Upload at most ${MEDIA_HOSTING_LIMITS.uploadFilesMax} files at once.`);
+// Files read and sent a few at a time, so any number of them can be uploaded without holding them all in memory.
+const UPLOAD_BATCH_FILES = 4;
+
+async function uploadPaths(target: MediaService, folder: string, filePaths: readonly string[]): Promise<MediaListing> {
+  assert(filePaths.length > 0, 'An upload names a file');
+  // Every path is checked before the first byte is sent, so a folder in the pick refuses the whole of it.
+  filePaths.forEach(checkUpload);
+  let listing = await target.upload(folder, readUploads(filePaths.slice(0, UPLOAD_BATCH_FILES)));
+  for (let at = UPLOAD_BATCH_FILES; at < filePaths.length; at += UPLOAD_BATCH_FILES) {
+    listing = await target.upload(folder, readUploads(filePaths.slice(at, at + UPLOAD_BATCH_FILES)));
   }
+  return listing;
+}
+
+function checkUpload(file: string): void {
+  const stat = fs.statSync(file);
+  if (!stat.isFile()) {
+    throw new Error(`${path.basename(file)} is a folder; upload the files in it.`);
+  }
+  if (stat.size > MEDIA_HTTP_LIMITS.fileBytesMax) {
+    throw new Error(`${path.basename(file)} is larger than ${Math.floor(MEDIA_HTTP_LIMITS.fileBytesMax / 1024 / 1024)} MB.`);
+  }
+}
+
+function readUploads(filePaths: readonly string[]): readonly UploadFile[] {
   return filePaths.map((file) => {
-    const stat = fs.statSync(file);
-    if (!stat.isFile()) {
-      throw new Error(`${path.basename(file)} is a folder; upload the files in it.`);
-    }
-    if (stat.size > MEDIA_HTTP_LIMITS.fileBytesMax) {
-      throw new Error(`${path.basename(file)} is larger than ${MEDIA_HTTP_LIMITS.fileBytesMax / 1024 / 1024} MB.`);
-    }
+    checkUpload(file);
     return { name: path.basename(file), bytes: fs.readFileSync(file) };
   });
 }

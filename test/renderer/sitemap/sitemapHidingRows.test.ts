@@ -216,6 +216,8 @@ test('an address typed into Other addresses: parsed once, each refusal named', (
   assert.deepEqual(sitemapAddress('/a#b', context), { ok: false, error: 'invalid' });
   assert.deepEqual(sitemapAddress('ftp://e.com/x', context), { ok: false, error: 'invalid' });
   assert.deepEqual(sitemapAddress('/a\nb', context), { ok: false, error: 'invalid' });
-  assert.deepEqual(sitemapAddress(`/${'a'.repeat(2_000)}`, context), { ok: false, error: 'too-long' });
-  assert.deepEqual(sitemapAddress(`/${'a'.repeat(1_995)}`, context), { ok: false, error: 'too-long' }, 'too long once it is a full address');
+  const browserMax = 2 * 1024 * 1024;
+  assert.equal(sitemapAddress(`/${'a'.repeat(5_000)}`, context).ok, true, 'a long address is the site’s own');
+  assert.deepEqual(sitemapAddress(`/${'a'.repeat(browserMax)}`, context), { ok: false, error: 'too-long' });
+  assert.deepEqual(sitemapAddress(`/${'a'.repeat(browserMax - 5)}`, context), { ok: false, error: 'too-long' }, 'too long once it is a full address');
 });

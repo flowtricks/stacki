@@ -38,7 +38,7 @@ export const messages = {
   'cmsConnections.input.invalid.header': 'Geçersiz başlık adı.',
   'cmsConnections.input.invalid.locale': 'Geçersiz Payload yerel ayarı.',
   'cmsConnections.input.invalid.projectId': 'Geçersiz Sanity proje kimliği.',
-  'cmsConnections.input.label': 'Bağlantı adı 1–{max} karakter olmalıdır.',
+  'cmsConnections.input.label': 'Bir bağlantı adı girin.',
   'cmsConnections.input.password.enter': 'Parolayı girin.',
   'cmsConnections.input.password.oneLine': 'Parola tek satır olmalıdır.',
   'cmsConnections.input.secret.paste': 'API anahtarını yapıştırın.',

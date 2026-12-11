@@ -11,7 +11,7 @@
 // and, for a filesystem failure, the system's error code (`EACCES`), never a path or a file's bytes, so nothing that
 // reaches a log or a toast can carry a secret's contents.
 import { assert } from '../core/assert';
-import { boolean, count, digest, list, object, optional, pathText, record, text, type Parser } from '../core/boundary';
+import { boolean, count, digest, list, object, optional, pathText, record, text } from '../core/boundary';
 import type { Brand, Digest } from '../core/brand';
 import { PLATFORM_LIMITS } from '../core/limits';
 import { err, ok, type Result } from '../core/result';
@@ -39,24 +39,6 @@ export const FILE_EXPLORER_LIMITS = {
   textBytesMax: PLATFORM_LIMITS.stringUnitsMax,
   /** Bytes read from the start of a file to tell text from binary (a NUL byte there means binary). */
   sniffBytesMax: 8 * 1024,
-  /** Items one move, copy, trash or import may name. */
-  batchItemsMax: 1_000,
-  /** Files and folders one copy may create, counted before it starts. */
-  copyEntriesMax: 20_000,
-  /** Bytes one copy may write, counted before it starts. */
-  copyBytesMax: 2 * 1024 * 1024 * 1024,
-  /** Folders the panel follows for live changes at once: the expanded ones and the open file's. */
-  watchDirectoriesMax: 512,
-  /** UTF-16 units of a find query. */
-  queryCharsMax: 200,
-  /** Paths one find returns. */
-  findResultsMax: 200,
-  /** Entries one find visits before it stops and says it is partial. */
-  findVisitedMax: 100_000,
-  /** Names one collision answer lists. */
-  collisionNamesMax: 50,
-  /** Numbered names tried for a free "copy" name before the copy is refused. */
-  copyNameAttemptsMax: 1_000,
 } as const satisfies Record<string, number>;
 
 /** A project-relative path whose spelling cannot leave the project; `''` is the project root. */
@@ -420,15 +402,14 @@ export type ExplorerErrorCode = (typeof EXPLORER_ERROR_CODES)[number];
 
 export interface ExplorerError {
   readonly code: ExplorerErrorCode;
-  /** The taken names of a collision, at most `collisionNamesMax`; empty otherwise. */
+  /** Every taken name of a collision; empty otherwise. */
   readonly names: readonly string[];
   /** A system error code (`EACCES`, `EXDEV`) for `filesystem`; never a path. */
   readonly detail: string | undefined;
 }
 
 export function explorerError(code: ExplorerErrorCode, extra: { readonly names?: readonly string[]; readonly detail?: string } = {}): ExplorerError {
-  const names = (extra.names ?? []).slice(0, FILE_EXPLORER_LIMITS.collisionNamesMax);
-  return { code, names, detail: extra.detail };
+  return { code, names: extra.names ?? [], detail: extra.detail };
 }
 
 const SYSTEM_CODE = /^E[A-Z0-9]{1,15}$/;
@@ -440,9 +421,6 @@ export function parseExplorerError(input: unknown): ExplorerError {
     throw new Error('Explorer error: unknown code');
   }
   const names = list(text)(value['names']);
-  if (names.length > FILE_EXPLORER_LIMITS.collisionNamesMax) {
-    throw new Error('Explorer error: too many names');
-  }
   const detail = optional(text)(value['detail']);
   if (detail !== undefined && !SYSTEM_CODE.test(detail)) {
     throw new Error('Explorer error: the detail is a system error code');
@@ -467,15 +445,8 @@ export type ExplorerResult<T> = Result<T, ExplorerError>;
 //
 // The answer of `files:gitStatus`, which marks files and folders the way VS Code's Explorer does. Paths are relative to
 // the open project even when the repository starts above it, and a folder git reports as a whole (untracked or ignored)
-// is one entry that speaks for everything inside it. The answer is whole or it says so: past a bound it is `too-many`,
-// never a shorter list in which a changed file would look clean.
-
-export const FILE_GIT_LIMITS = {
-  /** Changed entries one answer holds (the Git panel's own bound, electron/lib/mainLimits.ts `statusFilesMax`). */
-  changesMax: 20_000,
-  /** Ignored entries one answer holds; past it nothing is dimmed, since dimming only some would mislead. */
-  ignoredMax: 20_000,
-} as const satisfies Record<string, number>;
+// is one entry that speaks for everything inside it. The answer is always whole: a project with any number of changes
+// marks every one of them (AGENTS.md rule 11).
 
 /** What happened to an entry, strongest first: a folder holding several shows the first of these that it holds. */
 export const FILE_GIT_STATES = ['conflicted', 'modified', 'deleted', 'renamed', 'added', 'untracked'] as const;
@@ -498,8 +469,6 @@ export interface FileGitIgnored {
 export type FileGitStatus =
   /** Not a repository: the panel shows nothing about git. */
   | { readonly kind: 'none' }
-  /** More changes than the bound: the panel marks nothing and says why. */
-  | { readonly kind: 'too-many'; readonly limit: number }
   | {
       readonly kind: 'repository';
       /** The project folder itself, when git reports all of it as one untracked or ignored folder. */
@@ -541,16 +510,6 @@ function gitIgnoredEntry(input: unknown): FileGitIgnored {
   return { path: gitEntryPath(value['path']), folder: boolean(value['folder']) };
 }
 
-function boundedGitList<Item>(item: Parser<Item>, limit: number): Parser<readonly Item[]> {
-  assert(limit > 0, 'A git list has a bound');
-  return (input) => {
-    if (Array.isArray(input) && input.length > limit) {
-      throw new Error('File git status: the list exceeds its bound');
-    }
-    return list(item)(input);
-  };
-}
-
 function wholeState(input: unknown): 'tracked' | 'untracked' | 'ignored' {
   const value = text(input);
   switch (value) {
@@ -569,14 +528,12 @@ export function parseFileGitStatus(input: unknown): FileGitStatus {
   switch (kind) {
     case 'none':
       return { kind };
-    case 'too-many':
-      return { kind, limit: count(value['limit']) };
     case 'repository':
       return {
         kind,
         whole: wholeState(value['whole']),
-        changes: boundedGitList(gitChange, FILE_GIT_LIMITS.changesMax)(value['changes']),
-        ignored: boundedGitList(gitIgnoredEntry, FILE_GIT_LIMITS.ignoredMax)(value['ignored']),
+        changes: list(gitChange)(value['changes']),
+        ignored: list(gitIgnoredEntry)(value['ignored']),
       };
     default:
       throw new Error('File git status: unknown kind');
@@ -645,9 +602,6 @@ function explorerPaths(input: unknown): readonly ExplorerPath[] {
   if (paths.length === 0) {
     throw new Error('Explorer request names no path');
   }
-  if (paths.length > FILE_EXPLORER_LIMITS.batchItemsMax) {
-    throw new Error('Explorer request exceeds its batch bound');
-  }
   if (new Set(paths).size !== paths.length) {
     throw new Error('Explorer request names a path twice');
   }
@@ -659,27 +613,17 @@ function absoluteSources(input: unknown): readonly string[] {
   if (sources.length === 0) {
     throw new Error('Explorer import names no file');
   }
-  if (sources.length > FILE_EXPLORER_LIMITS.batchItemsMax) {
-    throw new Error('Explorer import exceeds its batch bound');
-  }
   return sources;
 }
 
 function watchedDirectories(input: unknown): readonly ExplorerPath[] {
-  const directories = list(parseExplorerPath)(input);
-  if (directories.length > FILE_EXPLORER_LIMITS.watchDirectoriesMax) {
-    throw new Error('Explorer watch exceeds its folder bound');
-  }
-  return directories;
+  return list(parseExplorerPath)(input);
 }
 
 function findQuery(input: unknown): string {
   const query = text(input);
   if (query.trim().length === 0) {
     throw new Error('Explorer find: an empty query');
-  }
-  if (query.length > FILE_EXPLORER_LIMITS.queryCharsMax) {
-    throw new Error('Explorer find: the query exceeds its bound');
   }
   return query;
 }
@@ -739,9 +683,8 @@ export interface FindMatch {
 }
 
 export interface FindAnswer {
+  /** Every match in the project: the walk never stops early. */
   readonly matches: readonly FindMatch[];
-  /** False when the walk stopped at `findVisitedMax` or at `findResultsMax` matches: there may be more. */
-  readonly complete: boolean;
 }
 
 export interface FileExplorerResults {
@@ -775,9 +718,6 @@ export function parsePlacements(input: unknown): { readonly placed: readonly Tra
     const value = record(each);
     return { from: pathText(value['from']), to: parseExplorerPath(value['to']) };
   })(record(input)['placed']);
-  if (placed.length > FILE_EXPLORER_LIMITS.batchItemsMax) {
-    throw new Error('Explorer placements exceed the batch bound');
-  }
   return { placed };
 }
 
@@ -787,10 +727,7 @@ export function parseFindAnswer(input: unknown): FindAnswer {
     const match = record(each);
     return { path: parseExplorerPath(match['path']), folder: boolean(match['folder']) };
   })(value['matches']);
-  if (matches.length > FILE_EXPLORER_LIMITS.findResultsMax) {
-    throw new Error('Explorer find exceeds its result bound');
-  }
-  return { matches, complete: boolean(value['complete']) };
+  return { matches };
 }
 
 /** The `files:changed` event: the folders whose entries changed, project-relative. */

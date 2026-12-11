@@ -18,9 +18,6 @@
 import { assert } from '../../../../shared/core/assert';
 import { queryWidthMatch } from './queryWidth';
 
-/** The most contexts weighed: a dropdown lists a handful; the bound keeps the loop honest. */
-export const FOLLOW_CONTEXTS_MAX = 512;
-
 /** A dropdown row as the follow rule reads it. */
 export interface FollowContext {
   readonly key: string;
@@ -32,7 +29,6 @@ export interface FollowContext {
  * it only names the row.
  */
 export function followedContextKey(contexts: readonly FollowContext[], widthPx: number, rootFontSizePx: number): string {
-  assert(contexts.length <= FOLLOW_CONTEXTS_MAX, 'followedContextKey: the context list is within its bound');
   assert(Number.isFinite(widthPx), 'followedContextKey: a canvas width is a number');
   let best: { readonly key: string; readonly lowerPx: number; readonly upperPx: number } | undefined;
   for (const context of contexts) {

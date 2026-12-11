@@ -73,7 +73,6 @@ export const messages = {
   'structure.placement.voidParent': '“{parent}” tidak boleh berisi apa pun.',
   'structure.row.imported': 'Diimpor dari {file}',
   'structure.binding.label': 'Pengikatan data {path}',
-  'structure.search.capped': 'Menampilkan {count} hasil pertama. Ketik lebih banyak untuk mempersempit.',
   'structure.search.hint': 'Kata, .class, #id, [attr=value], <tag>, /* komentar',
   'structure.search.noMatch': 'Tidak ada elemen yang cocok',
   'structure.search.placeholder': 'Cari lapisan',

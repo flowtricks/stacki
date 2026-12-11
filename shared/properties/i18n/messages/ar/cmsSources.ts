@@ -19,7 +19,7 @@ export const messages = {
   'cmsSources.column.save': 'حفظ',
   'cmsSources.column.type': 'النوع',
   'cmsSources.csv.blankLinesOverLimit': 'يحتوي هذا الملف على أكثر من 1,000 سطر فارغ.',
-  'cmsSources.csv.bytesOverLimit': 'حجم هذا الملف أكبر من 8 ميغابايت.',
+  'cmsSources.csv.bytesOverLimit': 'حجم هذا الملف أكبر من 511 ميغابايت.',
   'cmsSources.csv.cellOverLimit': 'الخلية في السطر {line}، العمود {column}، أطول من 10,000 حرف.',
   'cmsSources.csv.cellsCount': 'يحتاج الصف الجديد إلى قيمة واحدة لكل عمود.',
   'cmsSources.csv.columnNameEmpty': 'أعطِ العمود اسمًا.',

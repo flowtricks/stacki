@@ -1,6 +1,6 @@
 // Goal: everything Stacki accepts about EmDash from disk, from its database or across the IPC boundary is parsed
 // first: a schema export or seed becomes content types and fields, a wrong file is an error and never an empty
-// site, EmDash's own slug rules and bounds are enforced, a field type this version does not know is listed as
+// site, EmDash's own slug rules are enforced, a field type this version does not know is listed as
 // unsupported and never bound, and the project result that crosses to the renderer round-trips or is refused.
 // Method: each known-good shape (the real schema export and seed layouts) and each known-bad one, directly on the
 // parsers; the binding table is checked against every field type EmDash defines so a new type cannot go unmapped.
@@ -33,8 +33,8 @@ test('a document that is not a schema is an error, so a wrong file is never read
     const parsed = emdash.parseEmDashSchema(bad);
     assert.equal(parsed.ok, false, JSON.stringify(bad));
   }
-  const many = { collections: Array.from({ length: emdash.EMDASH_LIMITS.collectionsMax + 1 }, (_, index) => ({ slug: `c${index}`, label: 'C', fields: [] })) };
-  assert.deepEqual(emdash.parseEmDashSchema(many), { ok: false, error: 'too-many' });
+  const many = { collections: Array.from({ length: 3_000 }, (_, index) => ({ slug: `c${index}`, label: 'C', fields: [] })) };
+  assert.equal(emdash.parseEmDashSchema(many).value.length, 3_000, 'every content type is read');
 });
 
 test('slugs EmDash itself would refuse are left out, and duplicates keep the first', () => {
@@ -65,15 +65,15 @@ test('slugs EmDash itself would refuse are left out, and duplicates keep the fir
   assert.equal(parsed.value[0].label, 'Posts');
 });
 
-test('fields are bounded, and a missing label falls back to the slug', () => {
-  const fields = Array.from({ length: emdash.EMDASH_LIMITS.fieldsMax + 20 }, (_, index) => ({ slug: `f${index}`, type: 'string' }));
+test('every field is read, and a missing label falls back to the slug', () => {
+  const fields = Array.from({ length: 800 }, (_, index) => ({ slug: `f${index}`, type: 'string' }));
   const parsed = emdash.parseEmDashSchema({ collections: [{ slug: 'big', fields }] });
-  assert.equal(parsed.value[0].fields.length, emdash.EMDASH_LIMITS.fieldsMax);
+  assert.equal(parsed.value[0].fields.length, 800);
   assert.equal(parsed.value[0].label, 'big');
   assert.equal(parsed.value[0].fields[0].label, 'f0');
 });
 
-test('select choices come from validation.options, bounded and text only', () => {
+test('select choices come from validation.options, text only', () => {
   const parsed = emdash.parseEmDashSchema({
     collections: [{ slug: 'a', fields: [{ slug: 'tone', type: 'select', validation: { options: ['x', 7, '', 'y'] } }] }],
   });
@@ -140,11 +140,11 @@ test('collection names are slugs, the only form that may become code or SQL', ()
     assert.throws(() => emdash.parseEmDashCollectionName(bad), undefined, String(bad));
   }
   assert.equal(emdash.isEmDashCollectionSlug('posts'), true);
-  assert.equal(emdash.isEmDashCollectionSlug('x'.repeat(emdash.EMDASH_LIMITS.slugCharsMax + 1)), false);
+  assert.equal(emdash.isEmDashCollectionSlug('x'.repeat(200)), true, 'a slug of any length');
 });
 
-test('entries are bounded', () => {
+test('entries are read however many there are, each with a slug and title', () => {
   assert.deepEqual(emdash.parseEmDashEntries([{ slug: 'a', title: 'A' }]), [{ slug: 'a', title: 'A' }]);
   assert.throws(() => emdash.parseEmDashEntries([{ slug: 'a' }]));
-  assert.throws(() => emdash.parseEmDashEntries(Array.from({ length: emdash.EMDASH_LIMITS.entriesMax + 1 }, () => ({ slug: 'a', title: 'A' }))));
+  assert.equal(emdash.parseEmDashEntries(Array.from({ length: 20_000 }, () => ({ slug: 'a', title: 'A' }))).length, 20_000);
 });

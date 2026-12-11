@@ -32,7 +32,7 @@ export const messages = {
   'cmsFeed.step.find': 'מציאת פיד',
   'cmsFeed.step.idFrom': 'כתובות עמודים מתוך',
   'cmsFeed.step.itemsMax': 'מספר פוסטים לשמירה',
-  'cmsFeed.step.itemsMaxTip': 'הפוסטים החדשים ביותר, עד 200.',
+  'cmsFeed.step.itemsMaxTip': 'הפוסטים החדשים ביותר, עד 1000.',
   'cmsFeed.step.plainTextTip': 'הפוסטים נשמרים כטקסט פשוט: העיצוב שלהם מושמט.',
   'cmsFeed.step.postCount': {
     one: 'פוסט אחד',

@@ -55,7 +55,6 @@ export const messages = {
   'auditsUi.fixesReady': { one: '{count} correction prête', other: '{count} corrections prêtes' },
   'auditsUi.fixes.info': 'Ce que Appliquer va modifier',
   'auditsUi.fixes.line': 'ligne {line}',
-  'auditsUi.fixes.more': { one: '+ {count} autre', other: '+ {count} autres' },
   'auditsUi.fixes.title': { one: 'Appliquer fera {count} modification', other: 'Appliquer fera {count} modifications' },
   'auditsUi.handOff.partial': '{message} Les {count} premiers sont partis ; envoyez le reste ensuite.',
   'auditsUi.link.noPage': 'Lien vers {url} · page introuvable',

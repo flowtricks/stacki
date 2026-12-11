@@ -20,7 +20,7 @@ import { toRecord } from '../../shared/core/record';
 // A template nested in a template's `${…}`, nested again: hand-written code
 // stops after two or three. Past this bound the scanner treats the rest of the
 // file as the quoted run, as it does an unterminated string.
-const SCAN_LIMITS = { templateDepthMax: 64 } as const;
+const SCAN_LIMITS = { templateDepthMax: LIMITS.ipcDepthMax } as const;
 
 const ID_KEY = /^[A-Za-z_$][\w$]*$/;
 

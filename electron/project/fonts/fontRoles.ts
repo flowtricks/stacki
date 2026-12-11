@@ -6,7 +6,6 @@
 // refused and shown as "Set in code": the editor never rewrites a selector, a scope or the person's other CSS.
 import postcss from 'postcss';
 import { assert } from '../../../shared/core/assert';
-import { FONT_LIMITS } from '../../../shared/properties/fonts/fontLimits';
 import { isCssVariable } from '../../../shared/properties/fonts/fontNames';
 import type { FontRoleView, RolePurpose } from '../../../shared/properties/fonts/fontsContract';
 import { styleBlocks, type CssFacts, type CssSource } from './fontCss';
@@ -45,22 +44,20 @@ export function connectedValue(value: string, target: string): string | undefine
   return [`var(${target})`, ...parts.slice(1)].join(',');
 }
 
-/** The configured variable a value reaches through its first `var()`, following other roles a few steps. */
+/** The configured variable a value reaches through its first `var()`, following other roles; each once, so a cycle ends. */
 function targetOf(value: string, definitions: ReadonlyMap<string, string>, configured: ReadonlySet<string>): string | undefined {
-  let current = value;
-  for (let depth = 0; depth < 6; depth += 1) {
-    const reference = /var\(\s*(--[A-Za-z0-9_-]+)/.exec(current)?.[1];
-    if (reference === undefined) {
+  let current: string | undefined = value;
+  const followed = new Set<string>();
+  while (current !== undefined) {
+    const reference: string | undefined = /var\(\s*(--[A-Za-z0-9_-]+)/.exec(current)?.[1];
+    if (reference === undefined || followed.has(reference)) {
       return undefined;
     }
     if (configured.has(reference)) {
       return reference;
     }
-    const next = definitions.get(reference);
-    if (next === undefined) {
-      return undefined;
-    }
-    current = next;
+    followed.add(reference);
+    current = definitions.get(reference);
   }
   return undefined;
 }
@@ -70,7 +67,12 @@ export function describeRoles(facts: CssFacts, configured: ReadonlySet<string>):
   const byVariable = new Map<string, (typeof facts.fontDeclarations)[number][]>();
   for (const declaration of facts.fontDeclarations) {
     if (!configured.has(declaration.variable)) {
-      byVariable.set(declaration.variable, [...(byVariable.get(declaration.variable) ?? []), declaration]);
+      const known = byVariable.get(declaration.variable);
+      if (known === undefined) {
+        byVariable.set(declaration.variable, [declaration]);
+      } else {
+        known.push(declaration);
+      }
     }
   }
   const roles: FontRoleView[] = [];
@@ -87,13 +89,10 @@ export function describeRoles(facts: CssFacts, configured: ReadonlySet<string>):
       editable: only !== undefined && only.plain && connectedValue(only.value, '--font-x') !== undefined,
     });
   }
+  const undeclared = new Set<string>();
   for (const use of facts.fontVariables) {
-    if (
-      !configured.has(use.variable) &&
-      !byVariable.has(use.variable) &&
-      !facts.definitions.has(use.variable) &&
-      !roles.some((role) => role.variable === use.variable)
-    ) {
+    if (!configured.has(use.variable) && !byVariable.has(use.variable) && !facts.definitions.has(use.variable) && !undeclared.has(use.variable)) {
+      undeclared.add(use.variable);
       // Never declared: connecting adds one `:root` rule to the stylesheet that reads it, a plain `.css` file only.
       roles.push({
         variable: use.variable,
@@ -105,7 +104,7 @@ export function describeRoles(facts: CssFacts, configured: ReadonlySet<string>):
       });
     }
   }
-  return roles.slice(0, FONT_LIMITS.rolesMax);
+  return roles;
 }
 
 export type RoleEdit = { readonly kind: 'written'; readonly text: string; readonly added: string; readonly removed: string } | { readonly kind: 'refused' };
@@ -127,7 +126,7 @@ export function connectRole(file: string, text: string, role: string, target: st
     }
     root.walkDecls(role, (declaration) => {
       const start = declaration.source?.start?.offset;
-      if (start !== undefined && found.length < 8) {
+      if (start !== undefined) {
         found.push({ start: source.offset + start, value: declaration.value, node: declaration });
       }
     });

@@ -1,29 +1,18 @@
 // Where the value a chip names is really kept: the driver over dataHomeLeads.ts.
 // It starts at the name in the page's frontmatter (or the loop around the
 // field), takes one lead at a time, and reads another file only when a lead
-// hands on to an import. Every walk is bounded: steps in one file, files
-// followed, files read and bytes read, and a name seen twice is a cycle. A file
-// is only ever reached through the host's reader, after the specifier is
+// hands on to an import. The walk follows as many files as the project's own
+// imports lead through, of any size: each lead takes a name it has not taken,
+// and a name seen twice is a cycle, so the project bounds it. A file is only
+// ever reached through the host's reader, after the specifier is
 // checked to stay inside the project, and nothing is run.
 
 import { assert } from '../../../shared/core/assert';
+import { PLATFORM_LIMITS } from '../../../shared/core/limits';
 import { parseFrontmatter, parseModule } from '../loopSyntax';
 import { leadOfFunction, leadOfImport, leadOfName, type Lead, type LeadScope } from './dataHomeLeads';
 import { isProjectFile, specifierKind } from './dataHomePaths';
 import type { DataHome, DataHomeInput, DataHomeReason, DataHomeRemoteKind, ModuleReader } from './dataHomeTypes';
-
-export const DATA_HOME_LIMITS = {
-  /** Files followed from the page: the page's call, a helper module, the helper's helper. */
-  hopsMax: 3,
-  /** Files read in one walk, counting a re-read of the same file. */
-  filesReadMax: 6,
-  /** Bytes read in one walk across every file. */
-  bytesReadMax: 1_048_576,
-  /** One file's text the resolver parses at most; a module past this is not where data is kept by hand. */
-  fileBytesMax: 262_144,
-  /** Leads taken in one walk across every file. */
-  stepsMax: 32,
-} as const satisfies Record<string, number>;
 
 const REMOTE_KINDS: ReadonlySet<string> = new Set<DataHomeRemoteKind>(['sheet-link', 'rest-api', 'rss-feed']);
 
@@ -32,12 +21,6 @@ interface Place {
   readonly scope: LeadScope;
   /** Whether this is the page itself, where a literal is a frontmatter variable rather than a data module's export. */
   readonly page: boolean;
-}
-
-interface Budget {
-  readonly hops: number;
-  readonly filesRead: number;
-  readonly bytesRead: number;
 }
 
 /** Where `input.name` is kept, read through `reader` without running anything. */
@@ -53,9 +36,9 @@ export async function resolveDataHome(input: DataHomeInput, reader: ModuleReader
   };
   let place: Place = { file: input.file, scope, page: true };
   let lead: Lead = leadOfName(scope, input.name);
-  let budget: Budget = { hops: 0, filesRead: 0, bytesRead: 0 };
   const seen = new Set<string>([`${input.file}#${input.name}`]);
-  for (let step = 0; step < DATA_HOME_LIMITS.stepsMax; step++) {
+  // `seen` ends every cycle, so this count is never reached.
+  for (let step = 0; step < PLATFORM_LIMITS.arrayLengthMax; step++) {
     switch (lead.kind) {
       case 'literal':
         return place.page
@@ -83,7 +66,7 @@ export async function resolveDataHome(input: DataHomeInput, reader: ModuleReader
       }
       case 'import-value':
       case 'import-call': {
-        const next = await followImport(reader, place.file, lead, budget);
+        const next = await followImport(reader, place.file, lead);
         if (next.kind === 'stop') {
           return { kind: 'code-only', file: place.file, reason: next.reason };
         }
@@ -93,7 +76,6 @@ export async function resolveDataHome(input: DataHomeInput, reader: ModuleReader
         }
         seen.add(key);
         place = next.place;
-        budget = next.budget;
         lead = exportedLead(place, lead.exported, lead.kind);
         break;
       }
@@ -103,7 +85,7 @@ export async function resolveDataHome(input: DataHomeInput, reader: ModuleReader
       }
     }
   }
-  return { kind: 'code-only', file: place.file, reason: 'hops-limit' };
+  return { kind: 'code-only', file: place.file, reason: 'cycle' };
 }
 
 // What an export of a module is: a function to trace, or a value to read like any other name.
@@ -130,21 +112,14 @@ function defaultExportName(scope: LeadScope): string | undefined {
   return match?.[1];
 }
 
-type Followed = { readonly kind: 'place'; readonly place: Place; readonly budget: Budget } | { readonly kind: 'stop'; readonly reason: DataHomeReason };
+type Followed = { readonly kind: 'place'; readonly place: Place } | { readonly kind: 'stop'; readonly reason: DataHomeReason };
 
-// One hop: checked, counted, read, parsed. It answers with the budget the hop spent, which the walk keeps.
-async function followImport(reader: ModuleReader, fromFile: string, lead: { readonly spec: string }, budget: Budget): Promise<Followed> {
+// One hop: checked, read, parsed.
+async function followImport(reader: ModuleReader, fromFile: string, lead: { readonly spec: string }): Promise<Followed> {
   const kind = specifierKind(fromFile, lead.spec);
   if (kind !== 'project') {
     return { kind: 'stop', reason: kind === 'package' ? 'package' : 'outside-project' };
   }
-  if (budget.hops >= DATA_HOME_LIMITS.hopsMax) {
-    return { kind: 'stop', reason: 'hops-limit' };
-  }
-  if (budget.filesRead >= DATA_HOME_LIMITS.filesReadMax) {
-    return { kind: 'stop', reason: 'files-limit' };
-  }
-  const spent = { hops: budget.hops + 1, filesRead: budget.filesRead + 1 };
   const read = await reader.read(fromFile, lead.spec).catch(() => ({ kind: 'refused' as const }));
   switch (read.kind) {
     case 'missing':
@@ -163,17 +138,9 @@ async function followImport(reader: ModuleReader, fromFile: string, lead: { read
   if (!isProjectFile(read.file)) {
     return { kind: 'stop', reason: 'outside-project' };
   }
-  if (read.text.length > DATA_HOME_LIMITS.fileBytesMax) {
-    return { kind: 'stop', reason: 'too-large' };
-  }
-  const bytesRead = budget.bytesRead + read.text.length;
-  if (bytesRead > DATA_HOME_LIMITS.bytesReadMax) {
-    return { kind: 'stop', reason: 'bytes-limit' };
-  }
   const module = parseModule(read.text);
   const scope: LeadScope = { module, bound: new Set(module.declarations.keys()), loops: [], readsProps: false };
-  assert(spent.hops <= DATA_HOME_LIMITS.hopsMax, 'followImport: hops stay within the limit');
-  return { kind: 'place', place: { file: read.file, scope, page: false }, budget: { ...spent, bytesRead } };
+  return { kind: 'place', place: { file: read.file, scope, page: false } };
 }
 
 function collectionHome(input: DataHomeInput, collection: string, file: string): DataHome {

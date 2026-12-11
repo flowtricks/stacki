@@ -9,8 +9,8 @@ import path from 'node:path';
 import type { ViteDevServer } from 'vite';
 import { assert } from '../../../vendor/stacki/shared/core/assert';
 import { routeFor } from '../project/projectClient';
-import { ENTRY_PROPS_SAMPLED_MAX, sampleEntryProps } from './entryPropsSample';
-import { fillTemplateRoute, isTemplateRoute, templateEntryLabel, TEMPLATE_ENTRIES_MAX, type TemplateEntries, type TemplateEntry } from './templateRoutes';
+import { sampleEntryProps } from './entryPropsSample';
+import { fillTemplateRoute, isTemplateRoute, templateEntryLabel, type TemplateEntries, type TemplateEntry } from './templateRoutes';
 
 /** A getStaticPaths that has not answered by now is not one a picker can wait for. */
 const PATHS_MS_MAX = 20_000;
@@ -45,20 +45,20 @@ export function templateEntries(pattern: string, result: unknown): readonly Temp
   const entries: TemplateEntry[] = [];
   const seen = new Set<string>();
   const items: readonly unknown[] = Array.isArray(result) ? result : [];
-  for (let index = 0; index < items.length && entries.length < TEMPLATE_ENTRIES_MAX; index++) {
+  for (let index = 0; index < items.length; index++) {
     const params = paramsOf(items[index]);
     if (params !== undefined) {
       const route = fillTemplateRoute(pattern, params);
       if (!seen.has(route)) {
         seen.add(route);
         const label = templateEntryLabel(pattern, params);
-        // The first entries carry their props for the binding picker, as Desktop's do.
-        const props = entries.length < ENTRY_PROPS_SAMPLED_MAX ? propsOf(items[index]) : undefined;
+        // Every entry carries a sample of its props, so the binding picker works on whichever is shown.
+        const props = propsOf(items[index]);
         entries.push(props === undefined ? { route, label } : { route, label, props });
       }
     }
   }
-  assert(entries.length <= TEMPLATE_ENTRIES_MAX, 'Entries stay within their limit');
+  assert(entries.length <= items.length, 'An entry comes from one item');
   return entries;
 }
 

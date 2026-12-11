@@ -40,11 +40,6 @@ export const messages = {
   'selectors.folder.root': 'Proje kökü',
   'selectors.keepList.readError': '.stacki/styles.json okunamadı: {error}',
   'selectors.lock.changeSheet': 'Stil sayfası kilidini değiştir',
-  'selectors.lock.tooMany': {
-    one: '{selector} kilidini açmak, {where} içindeki 1 diğer stili tek tek kilitler ve .stacki/styles.json dosyasının {limit} adlık sınırını aşar. Bunun yerine {where} kilidini açın.',
-    other:
-      '{selector} kilidini açmak, {where} içindeki {count} diğer stili tek tek kilitler ve .stacki/styles.json dosyasının {limit} adlık sınırını aşar. Bunun yerine {where} kilidini açın.',
-  },
   'selectors.lock.unlockStyle': 'Stilin kilidini aç',
   'selectors.more': 'Daha fazla göster',
   'selectors.notes': { one: '1 dosya denetlenmedi', other: '{count} dosya denetlenmedi' },
@@ -62,8 +57,6 @@ export const messages = {
   'selectors.problem.styleNoClosing': 'Bir {tag} bloğunun, ayrıştırıcının koyduğu yerde kapanış etiketi yok',
   'selectors.problem.styleNoPosition': 'Bir {tag} bloğunun kaynak konumu yok',
   'selectors.problem.tagOpen': 'Bir etiket > ile hiç kapatılmamış',
-  'selectors.problem.tooManySelectors': 'Projede çok fazla seçici var',
-  'selectors.problem.tooManyToCheck': 'Denetlenecek çok fazla seçici var',
   'selectors.reason.computedClasses': '{to}, {from} dosyasının proje dışından yüklediği verilerden sınıf hesaplıyor',
   'selectors.reason.injectedHtml': '{to}, {from} dosyasının proje dışından sağlayabileceği HTML ekliyor',
   'selectors.reason.packageFile': 'Yüklü bir paket dosyası okunamadı: {detail}',

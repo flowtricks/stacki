@@ -10,7 +10,6 @@ export const messages = {
   'settingsSource.review.added': 'Toegevoegde regels',
   'settingsSource.review.creates': 'Maakt {file} aan',
   'settingsSource.review.edits': '{file}, vanaf regel {line}',
-  'settingsSource.review.more': { one: '{count} regel meer', other: '{count} regels meer' },
   'settingsSource.review.removed': 'Verwijderde regels',
   'settingsSource.review.same': 'Er hoeft niets te veranderen: het bestand zegt dit al.',
   'settingsSource.save': 'Opslaan',

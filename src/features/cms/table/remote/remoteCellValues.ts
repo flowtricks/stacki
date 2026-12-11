@@ -2,18 +2,12 @@
 // choice by its value, a reference by its document's title, a list of words or references as its items, rich text as
 // its words, a date as calendar text. A row not read yet answers from the list's summary where the summary carries
 // the field (`cells`), and is "not read" otherwise.
-import { assert } from '../../../../../shared/core/assert';
 import type { RemoteCell, RemoteReferenceOption } from '../../../../../shared/properties/cmsRemote';
 import { remoteList, remoteObject, type RemoteType, type RemoteValue } from '../../../../../shared/properties/cmsRemoteSchema';
 import { plainText } from '../CellParts';
 import type { ChoiceOption } from '../tableTypes';
 import { EMPTY_VALUE, type CellValue, type ValueKind } from '../view/viewValues';
 import { remoteText } from './remoteCells';
-
-/** List items a cell's value reads, and rich text nodes walked for its words. */
-const ITEMS_MAX = 200;
-const RICH_NODES_MAX = 2_000;
-const RICH_CHARS_MAX = 2_000;
 
 export function remoteKind(type: RemoteType): ValueKind {
   switch (type.kind) {
@@ -83,7 +77,7 @@ export function remoteCellValue(
     }
     case 'array': {
       const to = referenceTypes(type);
-      const list = (remoteList(value) ?? []).slice(0, ITEMS_MAX);
+      const list = remoteList(value) ?? [];
       const items = list.map((entry) => (to.length > 0 ? referenceTitle(entry, to, references) : typeof entry === 'object' ? '' : String(entry)));
       return { kind: 'list', items: items.filter((item) => item !== '') };
     }
@@ -141,22 +135,26 @@ function referenceTitle(value: RemoteValue, to: readonly string[], references: (
   return references(to).find((option) => option.id === id)?.title ?? id;
 }
 
-// Every `text` in a rich text tree, in order, bounded in nodes and characters.
+// Every `text` in a rich text tree, in order: a filter or a search looks through all of it. Each node is visited
+// once, from a stack, so neither its depth nor its size matters.
 function richWords(value: RemoteValue): string {
   const words: string[] = [];
-  let length = 0;
   const stack: RemoteValue[] = [value];
-  for (let visited = 0; visited < RICH_NODES_MAX && stack.length > 0 && length < RICH_CHARS_MAX; visited++) {
+  while (stack.length > 0) {
     const node = stack.pop();
     const list = remoteList(node);
     const object = remoteObject(node);
     if (list !== undefined) {
-      stack.push(...[...list].reverse());
+      for (let index = list.length - 1; index >= 0; index--) {
+        const entry = list[index];
+        if (entry !== undefined) {
+          stack.push(entry);
+        }
+      }
     } else if (object !== undefined) {
       const text = object['text'];
       if (typeof text === 'string') {
         words.push(text);
-        length += text.length;
       }
       const children = object['children'] ?? object['root'];
       if (children !== undefined) {
@@ -164,6 +162,5 @@ function richWords(value: RemoteValue): string {
       }
     }
   }
-  assert(length >= 0, 'richWords: a length is never negative');
   return words.join(' ');
 }

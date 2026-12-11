@@ -10,21 +10,20 @@
 // what each destination is. What the settings alone prove wrong is in publishDestinationConflicts.ts, and what only
 // the site's own files or the host can say is checked by electron/project/publishDestinationCheck.ts before anything
 // is built, pushed or deployed.
+import { LIMITS, PLATFORM_LIMITS } from '../core/limits';
 import { list, record, text } from '../core/boundary';
 import { assert } from '../core/assert';
 import { parsePublishedSiteURL } from './publishSite';
 import { isPublishScriptName, parseHosting, type Hosting, type PublishTarget } from './publishConfig';
 
 export const DESTINATION_LIMITS = {
-  destinationsMax: 10,
-  sourceCharsMax: 65_536,
-  hooksMax: 8,
+  /** The settings file is one string: the platform's ceiling. A project has any number of destinations. */
+  sourceCharsMax: PLATFORM_LIMITS.stringUnitsMax,
   idCharsMax: 40,
-  labelCharsMax: 60,
-  branchCharsMax: 100,
+  /** A branch is a path of files under .git/refs: the platform's path ceiling. */
+  branchCharsMax: LIMITS.ipcPathCharsMax,
   workerNameCharsMax: 63,
   netlifyAliasCharsMax: 37,
-  environmentsMax: 20,
 } as const satisfies Record<string, number>;
 
 /** A destination's identity: its receipt, deploy link and status follow it, whatever it is renamed to. */
@@ -158,7 +157,7 @@ export function destinationLabelProblem(label: string, others: readonly string[]
   }
   // No slashes or control characters: a label is committed to Git, and a link pasted here would be too. Characters that
   // reorder text could make one label read as another.
-  if (label.trim().length > DESTINATION_LIMITS.labelCharsMax || /[/\\\p{Cc}‪-‮⁦-⁩]/u.test(label)) {
+  if (/[/\\\p{Cc}‪-‮⁦-⁩]/u.test(label)) {
     return 'invalid';
   }
   if (RESERVED_LABELS.includes(key)) {
@@ -170,9 +169,8 @@ export function destinationLabelProblem(label: string, others: readonly string[]
 /** A default label no other destination has: the base itself, then the base with the lowest free number. */
 export function nextDestinationLabel(base: string, labels: readonly string[]): string {
   assert(destinationLabelKey(base) !== '', 'A default label has words');
-  assert(labels.length <= DESTINATION_LIMITS.destinationsMax, 'Labels stay bounded');
   const taken = new Set(labels.map(destinationLabelKey));
-  const candidates = Array.from({ length: DESTINATION_LIMITS.destinationsMax + 1 }, (_, index) => (index === 0 ? base : `${base} ${index + 1}`));
+  const candidates = Array.from({ length: labels.length + 1 }, (_, index) => (index === 0 ? base : `${base} ${index + 1}`));
   const free = candidates.find((candidate) => !taken.has(destinationLabelKey(candidate)));
   assert(free !== undefined, 'There are more candidates than labels');
   return free;
@@ -183,7 +181,7 @@ export function parseDestinationsSource(source: string | undefined): PublishDest
     return NO_DESTINATIONS;
   }
   if (source.length > DESTINATION_LIMITS.sourceCharsMax) {
-    throw new Error('Publish destinations exceed 64 KiB.');
+    throw new Error('Publish destinations exceed the platform string limit.');
   }
   const input: unknown = JSON.parse(source);
   return parsePublishDestinations(input);
@@ -196,9 +194,6 @@ export function parsePublishDestinations(input: unknown): PublishDestinations {
   }
   requireKeys(value, ['version', 'destinations']);
   const entries = list((entry) => entry)(value['destinations']);
-  if (entries.length > DESTINATION_LIMITS.destinationsMax) {
-    throw new Error(`A project has at most ${DESTINATION_LIMITS.destinationsMax} publish destinations.`);
-  }
   const destinations = entries.map(parseDestination);
   if (new Set(destinations.map((destination) => destination.id)).size !== destinations.length) {
     throw new Error('Each publish destination has its own id.');
@@ -206,7 +201,6 @@ export function parsePublishDestinations(input: unknown): PublishDestinations {
   if (new Set(destinations.map((destination) => destinationLabelKey(destination.label))).size !== destinations.length) {
     throw new Error('Each publish destination has its own label.');
   }
-  assert(destinations.length <= DESTINATION_LIMITS.destinationsMax, 'Saved destinations stay bounded');
   return { version: 1, destinations };
 }
 
@@ -320,11 +314,7 @@ function scriptName(input: unknown): string {
 }
 
 function scriptNames(input: unknown): readonly string[] {
-  const values = list(scriptName)(input);
-  if (values.length > DESTINATION_LIMITS.hooksMax) {
-    throw new Error('Use at most eight scripts per publish hook.');
-  }
-  return values;
+  return list(scriptName)(input);
 }
 
 /** A name Wrangler accepts after `--env`: it can never read as a command-line option. */

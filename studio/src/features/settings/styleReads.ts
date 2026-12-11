@@ -9,9 +9,6 @@ export function readStyleResource(url: string): Promise<unknown> {
   if (existing) {
     return existing;
   }
-  if (pending.size >= 1000) {
-    return Promise.reject(new Error('Too many stylesheet reads. Retry shortly.'));
-  }
   const reading = request(url, { signal: AbortSignal.timeout(15_000) }).finally(() => {
     pending.delete(url);
   });

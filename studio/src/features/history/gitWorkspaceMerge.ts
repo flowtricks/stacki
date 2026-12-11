@@ -3,6 +3,7 @@ import { isStudioLocalPath } from '../../../vendor/stacki/shared/properties/stud
 import { promisify } from 'node:util';
 import { mkdtemp, rm } from 'node:fs/promises';
 import path from 'node:path';
+import { PLATFORM_LIMITS } from '../../../vendor/stacki/shared/core/limits';
 import { mergeBranch, resolveMerge } from '../../../vendor/stacki/electron/git/gitBranches';
 import type { Git } from '../../../vendor/stacki/electron/git/git';
 import { published } from '../publishing/publishFailure';
@@ -87,14 +88,11 @@ async function prepareMergeCheckout(git: PublishGit, head: string, tree: string)
 }
 function mergeWorkspaceRunner(git: PublishGit): Git {
   return async (_root, args) => {
-    if (args.length > 100) {
-      throw new Error('Git command exceeds its argument limit.');
-    }
     return execute('git', [...args], {
       cwd: git.root,
       env: publishGitEnvironment(git),
       timeout: 600_000,
-      maxBuffer: 1024 ** 2,
+      maxBuffer: PLATFORM_LIMITS.stringUnitsMax,
       encoding: 'utf8',
       shell: false,
     });

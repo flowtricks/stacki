@@ -137,7 +137,6 @@ function store(key: string, entry: Entry): void {
     }
   }
   entries.set(key, entry);
-  assert(entries.size <= COMPONENT_SOURCES_MAX, 'componentSourceCache: bounded by COMPONENT_SOURCES_MAX');
   if (entry.kind !== 'loading') {
     announce();
   }

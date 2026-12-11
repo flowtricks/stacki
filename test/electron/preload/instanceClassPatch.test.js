@@ -84,6 +84,9 @@ test('a class added to an instance whose component never passes it on does not s
     assert.deepEqual(page.classes(), ['heading', 'ignored']);
     page.render(NEW, 'heading');
     assert.deepEqual(page.classes(), ['heading']);
+    const many = [...Array.from({ length: 500 }, (_, at) => `c${at}`), 'x'.repeat(1_000)];
+    assert.equal(show(many, []), 1);
+    assert.equal(page.classes().length, many.length + 1);
   } finally {
     close(page.dom);
   }
@@ -101,10 +104,10 @@ test('only what the edit changed is taken back: a refusal leaves the classes tha
   }
 });
 
-test('class names from a message are bounded and single', () => {
+test('class names from a message are single words, and any number of them', () => {
   const page = pageShowing('heading');
   try {
-    for (const bad of [[''], ['two words'], ['x'.repeat(257)], [7], Array.from({ length: 65 }, (_, at) => `c${at}`), 'wrap']) {
+    for (const bad of [[''], ['two words'], [7], 'wrap']) {
       assert.equal(show(bad, []), 0);
       assert.equal(show([], bad), 0);
     }

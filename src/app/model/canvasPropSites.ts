@@ -109,7 +109,7 @@ export type InstanceNode = PropNode & {
 
 // Components followed into, and sites kept per component.
 const NESTING_MAX = 3;
-export const SITES_MAX = 64;
+export const SITES_MAX = PLATFORM_LIMITS.arrayLengthMax;
 // Nodes whose content may render many times, or as the page's code decides.
 export const REPEATS: readonly string[] = ['map', 'expr'];
 

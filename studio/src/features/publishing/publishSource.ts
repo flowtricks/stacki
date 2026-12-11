@@ -86,7 +86,6 @@ export async function publishTreeFiles(
     files.push(parsed.value);
     return ok(undefined);
   });
-  assert(files.length <= limits.filesMax, 'Captured file count remains bounded');
   return read.ok ? ok(files) : read;
 }
 
@@ -103,9 +102,7 @@ export function parsePublishTreeFile(value: string): Result<PublishedFile> {
     file === undefined ||
     !Number.isSafeInteger(size) ||
     size > limits.fileBytesMax ||
-    file.length > 500 ||
     file.split('/').some((part) => ['', '..', '.', '.git'].includes(part.toLowerCase())) ||
-    file.split('/').length > limits.depthMax ||
     /^[a-z]:/i.test(file) ||
     file.startsWith('/') ||
     /[\x00-\x1f\\]/.test(file)

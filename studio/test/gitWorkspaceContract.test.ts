@@ -30,14 +30,26 @@ test('Git workspace metadata validates branches, hashes, identities and bounds',
     { ...valid, revision: '../outside' },
     { ...valid, bundle: '../bundle' },
     { ...valid, draft: 'not-a-commit' },
-    { ...valid, remote: Array(65).fill(valid.remote[0]) },
+    { ...valid, remote: [valid.remote[0], valid.remote[0]] },
     { ...valid, branches: [...valid.branches, { name: 'other', head, workspace: 'legacy' }] },
     { ...valid, branches: [...valid.branches, ...valid.branches] },
   ]) {
     assert.throws(() => parseGitWorkspaceManifest(input));
   }
-  for (const name of ['HEAD', '-main', '../main', 'a..b', 'a.lock', 'a//b', 'a/.hidden', 'main\nbranch', 'a'.repeat(201)]) {
+  for (const name of ['HEAD', '-main', '../main', 'a..b', 'a.lock', 'a//b', 'a/.hidden', 'main\nbranch', 'a'.repeat(256)]) {
     assert.throws(() => gitBranchName(name));
   }
   assert.equal(gitBranchName('feature/component'), 'feature/component');
+});
+
+test('a repository with hundreds of branches keeps every one', () => {
+  const names = ['main', ...Array.from({ length: 900 }, (_, index) => `feature/branch-${index}`)];
+  const manifest = {
+    ...valid,
+    branches: names.map((name, index) => ({ name, head, workspace: index === 0 ? 'legacy' : randomUUID() })),
+    remote: names.map((name) => ({ name, head })),
+  };
+  const parsed = parseGitWorkspaceManifest(JSON.parse(JSON.stringify(manifest)));
+  assert.equal(parsed.branches.length, names.length);
+  assert.equal(parsed.remote.at(-1)?.name, 'feature/branch-899');
 });

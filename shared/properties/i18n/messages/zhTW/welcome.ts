@@ -17,8 +17,6 @@ export const messages = {
   'welcome.copy.failure.fileTooLarge': '{file} 超過 {size}，超出 Stacki 單一檔案可複製的大小。',
   'welcome.copy.failure.notWebsite': '該資料夾中沒有可複製的 HTML 頁面。',
   'welcome.copy.failure.packageManager': '尚未安裝 {manager}。請先安裝，然後再試一次。',
-  'welcome.copy.failure.tooManyBytes': '資料夾超過 {size}，超出 Stacki 可複製的大小。',
-  'welcome.copy.failure.tooManyFiles': '資料夾中的檔案超過 {limit} 個，超出 Stacki 可複製的數量。',
   'welcome.copy.installFailed': '副本已就緒，但其套件未能安裝：{detail}',
   'welcome.copy.keptAsFiles': {
     other: '{count} 個頁面保留為一般 HTML 檔案，以便其網址繼續有效：{files}',

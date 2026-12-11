@@ -184,7 +184,6 @@ function bundle(projectPath: string, directory: string, entry: string): Promise<
           reject(new Error(answer.message));
           return;
         case 'built':
-          assert(answer.inputs.length <= MAIN_LIMITS.runnerInputsMax, 'A content config bundle has bounded inputs');
           resolve({ outfile, inputs: answer.inputs });
           return;
         default: {

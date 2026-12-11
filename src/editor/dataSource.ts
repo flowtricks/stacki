@@ -4,11 +4,6 @@
 
 import { assert } from '../../shared/core/assert';
 import { escapeRegExp } from '../../shared/core/regExpText';
-export const DATA_SUGGEST_LIMITS = {
-  // One level in is the useful depth for completions: `post.data` earns its place, every
-  // field of every collection does not — the picker is for browsing.
-  completionDepthMax: 2,
-} as const;
 
 // The index of the closing quote of the string that opens at `start`, or the end of the code.
 export function skipString(code: string, start: number): number {

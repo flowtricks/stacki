@@ -30,18 +30,16 @@ export function numericStyleBindings(source: string): readonly NumericStyleBindi
   }
   const syntax = ts.createSourceFile('component.ts', frontmatter.value, ts.ScriptTarget.Latest);
   const template = withoutRawTextElements(source.slice(frontmatter.end), ['style', 'script'], { comments: 'keep' });
-  return flatten(parsed.model.nodes)
-    .flatMap((node) => {
-      const style = node.props?.['style'];
-      const value = style?.type === 'expr' ? style.value.trim() : undefined;
-      const match = value === undefined ? undefined : STYLES.map((pattern) => pattern.exec(value)).find((found) => found !== null);
-      const [, prop, variable, unit] = match ?? [];
-      if (!prop || !variable || !unit || !node.id || !directProp(syntax, prop) || template.match(new RegExp(`\\b${prop}\\b`, 'g'))?.length !== 2) {
-        return [];
-      }
-      return [{ prop, variable, unit, marker: pathFor(node.id) }];
-    })
-    .slice(0, 20);
+  return flatten(parsed.model.nodes).flatMap((node) => {
+    const style = node.props?.['style'];
+    const value = style?.type === 'expr' ? style.value.trim() : undefined;
+    const match = value === undefined ? undefined : STYLES.map((pattern) => pattern.exec(value)).find((found) => found !== null);
+    const [, prop, variable, unit] = match ?? [];
+    if (!prop || !variable || !unit || !node.id || !directProp(syntax, prop) || template.match(new RegExp(`\\b${prop}\\b`, 'g'))?.length !== 2) {
+      return [];
+    }
+    return [{ prop, variable, unit, marker: pathFor(node.id) }];
+  });
 }
 function directProp(syntax: ts.SourceFile, prop: string): boolean {
   let identifiers = 0;

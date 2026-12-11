@@ -11,13 +11,6 @@
 // its cost grows with the bytes read, not with how many names are asked about.
 import { assert } from '../../shared/core/assert';
 
-export const MENTION_LIMITS = {
-  /** Distinct names one scan asks about. Bounded by the report's entries. */
-  namesMax: 100_000,
-  /** Separator runs one name is split at for its pieces. */
-  piecesPerNameMax: 16,
-} as const satisfies Record<string, number>;
-
 /** What a scan looks for: the names, and the pieces code could build them from. */
 export interface MentionInterest {
   /** Names made only of word characters, found by token lookup. */
@@ -61,7 +54,6 @@ export function mentionInterest(names: Iterable<string>): MentionInterest {
       tails.add(piece.tail);
     }
   }
-  assert(words.size + odd.length <= MENTION_LIMITS.namesMax, 'mentionInterest: the report bounds names');
   return { words, odd, heads, bareHeads, tails };
 }
 
@@ -74,10 +66,9 @@ export function emptyHits(): MentionHits {
 // without being copied out of the text. Built once per interest.
 interface InterestIndex {
   readonly all: ReadonlySet<string>;
-  readonly lengths: Uint8Array;
+  readonly lengths: ReadonlySet<number>;
 }
 const indexes = new WeakMap<MentionInterest, InterestIndex>();
-const TOKEN_CHARS_MAX = 256;
 
 function indexOf(interest: MentionInterest): InterestIndex {
   const existing = indexes.get(interest);
@@ -85,11 +76,9 @@ function indexOf(interest: MentionInterest): InterestIndex {
     return existing;
   }
   const all = new Set([...interest.words, ...interest.heads, ...interest.bareHeads, ...interest.tails]);
-  const lengths = new Uint8Array(TOKEN_CHARS_MAX + 1);
+  const lengths = new Set<number>();
   for (const token of all) {
-    if (token.length <= TOKEN_CHARS_MAX) {
-      lengths[token.length] = 1;
-    }
+    lengths.add(token.length);
   }
   const index = { all, lengths };
   indexes.set(interest, index);
@@ -112,7 +101,7 @@ export function scanMentions(text: string, interest: MentionInterest, hits: Ment
       end += 1;
     }
     const size = end - start;
-    if (size <= TOKEN_CHARS_MAX && lengths[size] === 1) {
+    if (lengths.has(size)) {
       const token = text.slice(start, end);
       if (all.has(token)) {
         recordToken(text, token, start, end, interest, hits);
@@ -221,9 +210,6 @@ function namePieces(name: string): readonly NamePiece[] {
   const pieces: NamePiece[] = [];
   SEPARATORS.lastIndex = 0;
   for (let match = SEPARATORS.exec(name); match !== null; match = SEPARATORS.exec(name)) {
-    if (pieces.length >= MENTION_LIMITS.piecesPerNameMax) {
-      break;
-    }
     const start = match.index;
     const end = start + match[0].length;
     // A separator at either end leaves one side empty: no piece to build from.

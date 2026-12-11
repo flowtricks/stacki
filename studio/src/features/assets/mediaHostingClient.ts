@@ -5,7 +5,6 @@
 // call names its connection in a header and never carries a key. Files are
 // chosen with the browser's own chooser and sent one per request.
 import {
-  MEDIA_HOSTING_LIMITS,
   parseMediaConnectionList,
   parseMediaListing,
   parseMediaResult,
@@ -77,9 +76,6 @@ export async function pickUploadHostedMedia(target: HostedFolder): Promise<Media
 
 /** Uploads files one request each; the first refusal stops the rest and is answered. */
 export async function uploadHostedMedia(target: HostedFolder, files: readonly File[]): Promise<MediaResult<MediaListing>> {
-  if (files.length === 0 || files.length > MEDIA_HOSTING_LIMITS.uploadFilesMax) {
-    return { ok: false, ...described('assets.upload.limit', { max: MEDIA_HOSTING_LIMITS.uploadFilesMax }) };
-  }
   let last: MediaResult<MediaListing> = { ok: false, ...described('assets.upload.nothing') };
   for (const file of files) {
     last = await send(target, `upload?${new URLSearchParams({ folder: target.folder, filename: file.name })}`, file);

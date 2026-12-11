@@ -275,7 +275,7 @@ test('a 1 MB file is counted whole, in time linear in its size', async () => {
   assert.ok(wholeMs < wholeMsMax, `1 MB scanned in ${Math.round(wholeMs)} ms (bound ${Math.round(wholeMsMax)} ms here)`);
 });
 
-test('a file past the scan bound is uncertain, not partly read', () => {
-  const scan = scanStyleBlocks(' '.repeat(32 * 1024 * 1024 + 1));
-  assert.equal(scan.kind, 'uncertain');
+test('a file of any size is read whole', () => {
+  const scan = scanStyleBlocks(`${' '.repeat(33 * 1024 * 1024)}<style>.last { color: red; }</style>`);
+  assert.equal(scan.kind, 'certain');
 });

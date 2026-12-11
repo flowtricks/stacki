@@ -21,7 +21,7 @@ const output = path.join(directory, 'image-value.cjs');
 buildSync({
   stdin: {
     contents: [
-      "export { isImageMetadata, isImagePathText, IMAGE_PATH_CHARS_MAX } from './src/editor/imageValue';",
+      "export { isImageMetadata, isImagePathText } from './src/editor/imageValue';",
       "export { fromSample } from './src/editor/dataSample';",
       "export { chipValueOfNode } from './src/ui/chipKind/chipScope';",
       "export { resolveChipKind, EMPTY_CHIP_SCOPE } from './src/ui/chipKind/chipKind';",
@@ -36,7 +36,7 @@ buildSync({
   format: 'cjs',
   logLevel: 'silent',
 });
-const { isImageMetadata, isImagePathText, IMAGE_PATH_CHARS_MAX, fromSample, chipValueOfNode, resolveChipKind, scanRoots } = require(output);
+const { isImageMetadata, isImagePathText, fromSample, chipValueOfNode, resolveChipKind, scanRoots } = require(output);
 
 const METADATA = { src: '/@fs/Users/me/site/src/assets/x.webp', width: 640, height: 480, format: 'webp' };
 
@@ -121,6 +121,10 @@ test('image path text: a path or address ending in an image extension, as one wo
   }
 });
 
+test('a long image path is still an image path', () => {
+  assert.equal(isImagePathText(`/${'a'.repeat(10_000)}.png`), true);
+});
+
 test('text that only mentions an image is not an image path', () => {
   for (const text of [
     'See logo.png for the logo',
@@ -136,7 +140,6 @@ test('text that only mentions an image is not an image path', () => {
     '/images/hero.png/extra',
     'format',
     '',
-    `/${'a'.repeat(IMAGE_PATH_CHARS_MAX)}.png`,
   ]) {
     assert.equal(isImagePathText(text), false, text.slice(0, 40));
   }

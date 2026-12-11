@@ -7,9 +7,14 @@ import type { FontChangeView, FontNote, FontPlan } from '../../../shared/propert
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import type { MessageKey } from '../../lib/i18n/localeContext';
 import { CodeBlock } from '../../ui/CodeBlock';
+import { useGrowingSlice } from '../../ui/growingSlice';
 import InfoHint from '../../ui/InfoHint';
 import { WarningTriangleIcon } from '../../ui/Icons';
 import { weightWord } from './fontWords';
+import { useScrollBoxRef } from './useFontsScreen';
+
+/** Files and notes drawn first, and added per scroll step: a review of any size is read to its end. */
+const REVIEW_BATCH = 30;
 
 const TITLE_KEYS: Readonly<Record<FontChangeView['kind'], MessageKey>> = {
   'add-file': 'fonts.review.addFile',
@@ -69,21 +74,26 @@ function noteText(translate: ReturnType<typeof useTranslate>, note: FontNote): s
 
 export function PlanReview({ plan }: { readonly plan: FontPlan }) {
   const translate = useTranslate();
+  // One list as it grows: every file the change writes, then every note.
+  const total = plan.changes.length + plan.notes.length;
+  const slice = useGrowingSlice('review', total, REVIEW_BATCH);
+  const listRef = useScrollBoxRef(slice.rootRef);
   return (
-    <div className="fonts-review">
+    <div className="fonts-review" ref={listRef}>
       <span className="fonts-label">
         {translate('fonts.review.intro')}
         <InfoHint text={translate('fonts.review.buildHelp')} />
       </span>
-      {plan.changes.map((change) => (
+      {plan.changes.slice(0, slice.shown).map((change) => (
         <ChangeRow key={`${change.kind}:${change.file}`} change={change} />
       ))}
-      {plan.notes.map((note, index) => (
+      {plan.notes.slice(0, Math.max(0, slice.shown - plan.changes.length)).map((note, index) => (
         <div key={`${note.kind}:${note.subject}:${note.file ?? ''}:${note.line ?? index}`} className="fonts-note" data-note={note.kind}>
           <WarningTriangleIcon size={12} />
           <span>{noteText(translate, note)}</span>
         </div>
       ))}
+      {slice.more && <div ref={slice.sentinelRef} aria-hidden="true" />}
     </div>
   );
 }
