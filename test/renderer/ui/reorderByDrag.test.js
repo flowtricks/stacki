@@ -27,6 +27,10 @@ const SHARED_LINE_SHEET = 'src/app/styles.css';
  */
 const INTO_TARGETS = new Map([
   ["src/app/styles.css: .rail-btn[data-drop-target='true']", 'A rail item dropped on the Settings button moves into Settings, not between buttons.'],
+  [
+    'src/features/cms/remoteCms.css: .remote-cms-tile.is-empty.is-dropping',
+    'A video file dropped on an empty video field goes into that field; nothing is reordered.',
+  ],
 ]);
 
 // A scanned file as the repository spells it, with `/` on every system: the allowed sheet and the into-targets are

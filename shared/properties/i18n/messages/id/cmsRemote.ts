@@ -101,7 +101,7 @@ export const messages = {
   'cmsRemote.fieldType.richText': 'Teks kaya',
   'cmsRemote.fieldType.slug': 'Slug', // same
   'cmsRemote.fieldType.switch': 'Sakelar',
-  'cmsRemote.fieldType.video': 'Video',
+  'cmsRemote.fieldType.video': 'Video', // same
   'cmsRemote.fieldType.videoLink': 'Tautan video',
   'cmsRemote.group.fields': 'Kolom',
   'cmsRemote.item.backToList': 'Kembali ke daftar',
