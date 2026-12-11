@@ -1,5 +1,5 @@
 // Goal: in a real Chromium, every purple chip draws its kind icon before its text: a 12px box in the
-// chip's own colour, masked with that kind's Central icon, the same box for every chip so a kind that
+// chip's own color, masked with that kind's Central icon, the same box for every chip so a kind that
 // arrives later moves nothing. The text a chip holds stays exactly its expression. The data picker
 // opened beside an image field's chip shows the same icons on its rows.
 //
@@ -8,7 +8,7 @@
 // stylesheets, in ONE hidden Chromium window (show: false; nothing reaches the person's screen). The
 // scope is a fixture frontmatter: an imported image and component, a sampled list, a literal list, an
 // object, text, a number, a true/false, a function and a name nothing establishes. Each chip's
-// `::before` box, mask, colour and text are read back. Every wait is bounded (test/helpers/waitFor.js).
+// `::before` box, mask, color and text are read back. Every wait is bounded (test/helpers/waitFor.js).
 // Set STACKI_CHIP_SHOTS to a folder to also write the screenshots.
 const fs = require('fs');
 const path = require('path');
@@ -215,7 +215,7 @@ app.whenReady().then(async () => {
       check(`${name}: the text is exactly the name`, chip.text === name && chip.expr === name && chip.children === 1, JSON.stringify(chip));
       check(`${name}: a 12px icon box`, chip.width === '12px' && chip.height === '12px', JSON.stringify(chip));
       check(`${name}: masked with an icon`, chip.mask.startsWith('url("data:image/svg+xml'), JSON.stringify(chip));
-      check(`${name}: in the chip's own colour`, chip.background === chip.color, JSON.stringify(chip));
+      check(`${name}: in the chip's own color`, chip.background === chip.color, JSON.stringify(chip));
     }
     check('the spoken kind is the icon’s alternative text', /"Image"/.test(kinds[0]?.alt ?? ''), kinds[0]?.alt);
     check('an image field: the imported image is an image', source[0]?.kind === 'image', JSON.stringify(source));

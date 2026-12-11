@@ -1,6 +1,6 @@
 // Design mode (experimental, removable: docs/design-mode/REMOVE.md): the panels' live previews, mirrored to a frame.
 //
-// While a person hovers a value, scrubs a number or drags a colour, the editor shows it by restyling the live canvas
+// While a person hovers a value, scrubs a number or drags a color, the editor shows it by restyling the live canvas
 // without saving: an inline style, a stylesheet rule changed in place, or a variable override. None of that is a new
 // rendering, and the frame the person sees is a copy. So after each such message from the editor, what the page's
 // styles and classes now differ by is reported, and the shown frame is restyled in place. Taking a preview back is a

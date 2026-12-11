@@ -173,7 +173,7 @@
 .agents-field[data-invalid] textarea {
   background: rgba(255, 69, 58, 0.18);
 }
-/* The instructions grow by their handle at the bottom corner; the dark colour scheme draws that handle light, so it
+/* The instructions grow by their handle at the bottom corner; the dark color scheme draws that handle light, so it
    shows on the dark field. */
 .agents-field textarea {
   min-height: 120px;

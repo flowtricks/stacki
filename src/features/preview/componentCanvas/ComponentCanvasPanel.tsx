@@ -2,7 +2,7 @@
 // layout of the box selected on the canvas or in the Navigator (never of the component inside it, whose settings are its
 // props). One "Apply to" at the top says which frames an edit reaches (CanvasScopeControl.tsx): All frames, every box
 // at the selected one's depth, where it starts, or This frame, the override. Each field's label says where its value
-// stands, in the Style panel's colours: blue where it is set at the chosen scope (its menu resets it), orange where it
+// stands, in the Style panel's colors: blue where it is set at the chosen scope (its menu resets it), orange where it
 // comes from a wider one (All frames, seen from This frame) or where frames in scope keep values of their own
 // (This-frame values, seen from All frames; an All-frames edit leaves them, the tip counts them and Reset gives them the
 // scope's value). Layout arranges what a box holds: a selected group's box lays out the groups of several the scope
@@ -165,7 +165,7 @@ function framesInScope(state: CanvasOpen): readonly string[] {
 // How the direct children of each level the control arranges are laid out: the canvas's own and every group's (while
 // <html> is selected), or every group the scope holds. The heading's own label says what is set, as every field label in
 // Frame settings does: blue where a level is chosen here, the Style panel's orange where the levels differ, plain where
-// nothing is chosen; either coloured label offers Reset, which puts every level back to its default.
+// nothing is chosen; either colored label offers Reset, which puts every level back to its default.
 //
 // One choice is always marked: the first level's (the canvas's own on the root, else the outermost group's), chosen or
 // default. Levels that differ used to mark none, which read as no layout at all (owner report: at This component no
@@ -485,7 +485,7 @@ function BackgroundField({ canvas, state }: { readonly canvas: ComponentCanvasCo
   const own = rootScope ? rootOwn !== undefined : settings?.frames?.[scope]?.background !== undefined;
   const { tip, count, mixed } = differences(state, 'background', translate);
   const inherited = !own && shown.value !== undefined && tip === undefined;
-  // Frames in scope that differ show no one colour: the swatch is empty and the field says Mixed.
+  // Frames in scope that differ show no one color: the swatch is empty and the field says Mixed.
   const differ = !rootScope && mixed;
   const value = differ ? undefined : shown.value;
   const label = translate('componentCanvas.panel.background');
@@ -514,7 +514,7 @@ function BackgroundField({ canvas, state }: { readonly canvas: ComponentCanvasCo
       </FieldTitle>
       <div
         className="component-canvas-color"
-        // A colour borrowed from every component's canvas shows only as the empty field's placeholder: Backspace or Delete
+        // A color borrowed from every component's canvas shows only as the empty field's placeholder: Backspace or Delete
         // there removes it here (Transparent, the page's own background), as in the class field. Read on the row, since
         // what is typed into is the variable editor drawn over the input.
         onKeyDownCapture={(event) => {
@@ -617,7 +617,7 @@ function BackgroundInput({
   );
 }
 
-// A field's title in the props panel's own label (styles.css `.props-field label`): one size, colour and gap to its
+// A field's title in the props panel's own label (styles.css `.props-field label`): one size, color and gap to its
 // control for every field, whether the title is plain text or a label that resets its value. A press on it activates
 // nothing, as the props panel's labels do not (PropFieldLabel.tsx).
 function FieldTitle({ children }: { readonly children: ReactNode }) {

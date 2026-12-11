@@ -3,9 +3,9 @@
 // then records missing or garbling each field in turn, and check every other
 // field survives. Legacy column presets migrate to literals or explicit
 // variable connections. Old defaults migrate to automatic; newly saved literal
-// overrides round-trip without becoming automatic. Colours go
+// overrides round-trip without becoming automatic. Colors go
 // through CSS.supports, which Node lacks, so a stand-in accepts the literal
-// colours a browser would.
+// colors a browser would.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
@@ -133,11 +133,11 @@ test('a stored opacity is pulled back into range', () => {
   assert.equal(parseGuideSettings({ ...STORED, opacity: 0 }).opacity, GUIDE_LIMITS.opacityMin);
 });
 
-test('colours: literal, bounded, never a variable', () => {
+test('colors: literal, bounded, never a variable', () => {
   assert.equal(parseGuideColor(' #ff5c5c '), '#ff5c5c');
   assert.equal(parseGuideColor('rgb(1, 2, 3)'), 'rgb(1, 2, 3)');
   assert.equal(parseGuideColor(''), undefined);
-  assert.equal(parseGuideColor('not a colour'), undefined);
+  assert.equal(parseGuideColor('not a color'), undefined);
   assert.equal(parseGuideColor('var(--brand)'), undefined);
   assert.equal(parseGuideColor(42), undefined);
   assert.equal(parseGuideColor(`rgb(${' '.repeat(GUIDE_LIMITS.colorCharsMax)}1, 2, 3)`), undefined);

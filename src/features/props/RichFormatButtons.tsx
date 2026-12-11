@@ -83,7 +83,7 @@ export function RichFormatButtons({ states, onExec, onWrap, onLink }: RichFormat
           written on it here — an empty span IS the useful result. */}
       {richButton(<span className="rich-glyph-tag">span</span>, 'Wrap in a span', { active: states.span }, () => onWrap('span'))}
       {/* The app's own link icon, not the emoji: an emoji is drawn by
-          the system in its own colours and at its own weight, so it sat
+          the system in its own colors and at its own weight, so it sat
           in this row as the one thing that hadn't been designed. */}
       {richButton(<ElementLinkIcon size={RICH_ICON_SIZE} />, 'Link', { active: states.link }, onLink)}
     </div>

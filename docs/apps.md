@@ -184,7 +184,7 @@ Stacki's own stylesheets.
 | Fills | `bg` (canvas), `bg-panel` (side panels), `bg-raised`, `bg-popover`, `bg-input`, `bg-hover`, `bg-active` |
 | Text | `text`, `text-muted`, `text-faint` |
 | Accent and states | `accent`, `accent-hover`, `accent-soft`, `accent-text`, `danger`, `success`, `warning`, `selection`, `selection-text` |
-| Lines | `line` (the 1px divider between a header and its body, or between sections), `border` (the same colour) |
+| Lines | `line` (the 1px divider between a header and its body, or between sections), `border` (the same color) |
 | Radii | `radius` (8px), `radius-control` (fields, 6px), `radius-option` (menu rows, 5px), `radius-round` (pills) |
 | Spacing | `space-1` (4px), `space-2` (6px), `space-3` (8px), `space-4` (12px) |
 | Type | `font`, `font-mono`, `font-size` (12px), `font-size-small`, `font-size-tiny`, `font-weight-medium`, `font-weight-strong` |
@@ -1052,7 +1052,7 @@ A `pin` is a comment marker drawn the way design tools draw one: a round 24-pixe
 points at the anchor point (an element's top-left corner when the anchor has no `at`).
 
 - `label`: up to 3 characters, such as the comment's number, in white on the badge.
-- `tone`: the fill, one of the editor's own colours: `'accent'` (the default), `'success'`,
+- `tone`: the fill, one of the editor's own colors: `'accent'` (the default), `'success'`,
   `'muted'` or `'danger'`.
 - `avatarURL`: an `https://` image, at most 2048 characters, shown in the badge while the pointer is
   on it, such as the author's picture. Any https host works, as for images in an app's own pages;

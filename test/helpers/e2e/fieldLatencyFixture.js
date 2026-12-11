@@ -1,6 +1,6 @@
 // Goal: a project shaped like the one the field-latency report was made on: a page of real size and
 // a stylesheet of thousands of rules, with one heading styled by `h2.heading.text-style-h3` whose
-// colour comes from another rule (`.heading { color: var(--text) }`), so a committed custom colour
+// color comes from another rule (`.heading { color: var(--text) }`), so a committed custom color
 // replaces a variable chip and a clear brings that chip back.
 //
 // Method: pure text builders over a rule count, so the measurement (test/integration/

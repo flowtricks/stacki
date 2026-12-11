@@ -87,7 +87,7 @@
   background: var(--bg-hover);
   color: var(--text);
 }
-/* The "Select all shown" row heads the menu in the quieter text colour, so it reads as an action on the list. */
+/* The "Select all shown" row heads the menu in the quieter text color, so it reads as an action on the list. */
 .multi-select-menu .multi-select-all .dd-option-label {
   color: var(--text-dim);
 }

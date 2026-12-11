@@ -4,7 +4,7 @@
 //   @min 0          the least a number prop takes
 //   @max 10         the most
 //   @decimals 0     how many decimals it keeps (0 is a whole number)
-//   @format color   what a text prop holds (a colour, a link); the Kind picker writes it
+//   @format color   what a text prop holds (a color, a link); the Kind picker writes it
 //
 // `@deprecated` is the author's, not a setting: the instance field shows a
 // "Deprecated" tag with its text in the tooltip.

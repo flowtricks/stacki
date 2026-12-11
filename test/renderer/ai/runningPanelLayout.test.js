@@ -22,7 +22,7 @@ const { runElectronProbe } = require('../../helpers/electronProbe.js');
 
 const WIDTHS = [340, 600];
 const TURN = `t${'1'.padStart(16, '0')}`;
-const LONG_TITLE = 'Audit every component of the marketing site for spacing, colour contrast and responsive behaviour at all breakpoints';
+const LONG_TITLE = 'Audit every component of the marketing site for spacing, color contrast and responsive behaviour at all breakpoints';
 
 /** The chat the panel is drawn for, folded by the real pipeline, every stamp moved so the run started a minute ago. */
 function viewForPage() {
@@ -63,14 +63,14 @@ function viewForPage() {
   return moved;
 }
 
-/** The alpha of a computed colour: `rgb()` is opaque; `rgba()` and `color(… / a)` carry their own. */
+/** The alpha of a computed color: `rgb()` is opaque; `rgba()` and `color(… / a)` carry their own. */
 function alphaOf(color) {
   const slash = /\/\s*([\d.]+)\s*\)$/u.exec(color);
   if (slash !== null) {
     return Number(slash[1]);
   }
   const parts = /^rgba?\(([^)]*)\)$/u.exec(color);
-  assert.ok(parts !== null, `a colour the test can read: ${color}`);
+  assert.ok(parts !== null, `a color the test can read: ${color}`);
   const channels = parts[1].split(',').map((part) => part.trim());
   return channels.length === 4 ? Number(channels[3]) : 1;
 }

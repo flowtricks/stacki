@@ -5,7 +5,7 @@ import { propSyntax } from './propSyntax';
 
 // A line of text that is code in its own right (a `sizes` list, a handler, a
 // path's `d`), as the field a plain <input> was: the same value in, the same
-// text out on every edit, one line, and the code editor's colours. Where code
+// text out on every edit, one line, and the code editor's colors. Where code
 // editors are not offered (CodeAccess), it is the plain input it replaces.
 
 interface CodeTextFieldProps {

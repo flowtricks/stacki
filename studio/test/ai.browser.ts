@@ -36,7 +36,7 @@ try {
   await verifySingleTranscript(page);
   assert.deepEqual(errors, []);
   console.log(
-    'Chat drafts, switching, image preparation/removal, reload persistence, single transcript across renders, legacy history migration, pin/rename from the chat list, @ file chips, the proposal diff card, the rail-matching panel colour, and mobile composer passed. Live AI and microphone recognition require a configured provider and an interactive microphone.',
+    'Chat drafts, switching, image preparation/removal, reload persistence, single transcript across renders, legacy history migration, pin/rename from the chat list, @ file chips, the proposal diff card, the rail-matching panel color, and mobile composer passed. Live AI and microphone recognition require a configured provider and an interactive microphone.',
   );
 } finally {
   await browser.close();
@@ -144,7 +144,7 @@ async function verifyMention(page: Page) {
   await page.keyboard.press('Backspace');
   await page.keyboard.type('First draft');
 }
-// The panel is the rail's dark colour, as Desktop's is.
+// The panel is the rail's dark color, as Desktop's is.
 async function verifyPanelColor(page: Page) {
   const colors = await page.evaluate(() => ({
     panel: getComputedStyle(document.querySelector('.chat-panel') as Element).backgroundColor,

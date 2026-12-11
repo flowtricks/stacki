@@ -96,7 +96,7 @@ const texts = (parts) => parts.map((part) => part.text);
     JSON.stringify(elementTipParts(snapshot)),
   );
   check(
-    'each chip says what it names, for its colour',
+    'each chip says what it names, for its color',
     same(
       elementTipParts(snapshot).map((part) => part.kind),
       ['tag', 'class', 'class', 'id', 'attribute', 'attribute', 'attribute'],
@@ -169,7 +169,7 @@ const texts = (parts) => parts.map((part) => part.text);
   );
   const css = fs.readFileSync(repoPath('src/features/style/embedEditor.css'), 'utf8');
   check('the class chips are the class blue', /\.embed-editor_element-tip-chip\.is-class \{[^}]*var\(--color-class-tag-bg\)/.test(css));
-  // The purple is the attribute chip token, the bright purple with white text (837d04b6), not a colour of its own.
+  // The purple is the attribute chip token, the bright purple with white text (837d04b6), not a color of its own.
   check('the attribute chips are the connected purple', /\.embed-editor_element-tip-chip\.is-attribute \{[^}]*var\(--color-attribute-chip-bg\)/.test(css));
   check('the tip is not the black of the field it opens over', /\.embed-editor_element-tip \{[^}]*var\(--color-bg-surface-raised\)/.test(css));
   check(

@@ -187,7 +187,7 @@ export interface PreviewSnapshotMessage {
 
 /**
  * How a card around the component is painted. `fill` is the component's own background where its root has one, else
- * the page's: the card shows it edge to edge, so a section's colour is not a box on a grey card. `scheme` is the page's
+ * the page's: the card shows it edge to edge, so a section's color is not a box on a grey card. `scheme` is the page's
  * color-scheme: a frame whose document says another than the frame element is painted opaque by the browser.
  */
 export interface SnapshotPaint {
@@ -201,7 +201,7 @@ export const SNAPSHOT_PAINT_NONE: SnapshotPaint = { fill: 'transparent', scheme:
 const PAINT_FILL = /^(transparent|#[0-9a-f]{3,8}|(rgb|rgba|hsl|hsla|color|oklch|oklab|lab|lch)\([0-9a-z.,%/\s-]{1,120}\))$/i;
 const PAINT_SCHEME = /^(normal|light|dark|light dark|dark light|only light|only dark)$/;
 
-/** A page's paint, or none when it names a colour or scheme this side does not trust. */
+/** A page's paint, or none when it names a color or scheme this side does not trust. */
 export function parseSnapshotPaint(input: unknown): SnapshotPaint {
   if (typeof input !== 'object' || input === null) {
     return SNAPSHOT_PAINT_NONE;

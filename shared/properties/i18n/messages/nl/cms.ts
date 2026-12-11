@@ -143,7 +143,7 @@ export const messages = {
   'cms.panel.newCollection': 'Nieuwe collectie',
   'cms.panel.title': 'CMS-collecties',
   'cms.prop.typeAny': 'Typ een willekeurige waarde',
-  'cms.prop.useColourPicker': 'Gebruik de kleurkiezer',
+  'cms.prop.useColorPicker': 'Gebruik de kleurkiezer',
   'cms.saved': 'Opgeslagen',
   'cms.settings.back': 'Terug naar items',
   'cms.settings.backToTypes': 'Terug naar veldtypen',

@@ -64,7 +64,7 @@ const SPEC = {
   CollectionEntryProp: { props: { post: code({ required: true }), showDate: boolean({ default: true }) } },
   ColorProp: {
     props: {
-      // A hex default on a prop named for a colour: the swatch and its text.
+      // A hex default on a prop named for a color: the swatch and its text.
       color: expectProp('string', 'ColorControl', { default: '#ff3366' }),
       background: text({ default: 'transparent' }),
       opacity: number({ default: 1 }),

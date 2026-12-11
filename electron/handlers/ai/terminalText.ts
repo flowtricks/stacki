@@ -8,7 +8,7 @@
 /** The escape sequences of a whole, finished text. */
 const SEQUENCES = /\x1b\][^\x07]*(?:\x07|\x1b\\)|\x1b\[[0-?]*[ -/]*[@-~]|\x1b[@-Z\\-_]/g;
 
-/** One sequence whose terminator has not arrived: an OSC (links, titles) or a CSI (colours), at the very end. */
+/** One sequence whose terminator has not arrived: an OSC (links, titles) or a CSI (colors), at the very end. */
 const OPEN_SEQUENCE_AT_END = /\x1b(?:\][^\x07\x1b]*\x1b?|\[[0-?]*[ -/]*)?$/;
 
 export function stripTerminalCodes(text: string): string {

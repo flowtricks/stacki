@@ -76,7 +76,7 @@ const railRules = (css) => {
   const trackMargin = track && /margin:\s*0\s+(\d+px)/.exec(track.body);
   check('the scrollbar track is inset', Boolean(trackMargin), track ? track.body : 'no track rule');
   check('by the same side padding as the cards', padding && trackMargin && padding[1] === trackMargin[1], `${padding?.[1]} vs ${trackMargin?.[1]}`);
-  check('the rail recolours the shared thumb token for its light backdrop', /--scrollbar-thumb:/.test(rail ? rail.body : ''));
+  check('the rail recolors the shared thumb token for its light backdrop', /--scrollbar-thumb:/.test(rail ? rail.body : ''));
   const fade = rules.find((rule) => rule.selector.includes("[data-more='end']"));
   check('the trailing fade only applies while there is more to the right', Boolean(fade) && /mask-image/.test(fade.body));
   check('and the plain rail has no fade', !/mask-image/.test(rail ? rail.body : ''));
@@ -95,7 +95,7 @@ const railRules = (css) => {
     'hiding never changes the bar size, so the cards never move',
     !rules.some((rule) => rule.selector.includes('data-scrolling') && /height|display|overflow/.test(rule.body)),
   );
-  check('the shared thumb reads its colour from a theme token', Boolean(globalThumb) && /var\(--scrollbar-thumb\)/.test(globalThumb[2]));
+  check('the shared thumb reads its color from a theme token', Boolean(globalThumb) && /var\(--scrollbar-thumb\)/.test(globalThumb[2]));
 
   // 2. The component.
   const esbuild = require('esbuild');

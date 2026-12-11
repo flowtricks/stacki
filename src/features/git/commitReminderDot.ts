@@ -5,8 +5,8 @@
 //
 // Why grey first: every edit is saved to disk at once, so from the first change there is something not yet a version.
 // People new to Git could not tell until the reminder fired, so a muted grey dot states that fact from the first change.
-// It is grey so that a dot nearly always on does not shout. It turns the accent colour, a size larger so the change reads
-// without colour, once the work has piled up enough to matter (see useGitSession.ts for why these two thresholds).
+// It is grey so that a dot nearly always on does not shout. It turns the accent color, a size larger so the change reads
+// without color, once the work has piled up enough to matter (see useGitSession.ts for why these two thresholds).
 import { assert } from '../../../shared/core/assert';
 
 /**
@@ -34,18 +34,18 @@ export interface CommitReminderChanges {
 }
 
 /**
- * The dot: none with nothing to commit, grey from the first uncommitted change, and the accent colour once the reminder is
+ * The dot: none with nothing to commit, grey from the first uncommitted change, and the accent color once the reminder is
  * due, for its reason. `label` names the dot for a screen reader, `hint` is the tooltip's sentence on what it means.
  */
 export type CommitReminderDot =
   | { readonly kind: 'none' }
   | { readonly kind: 'grey'; readonly label: 'git.reminder.dot.pending'; readonly hint: 'git.reminder.hint.pending' }
-  | { readonly kind: 'colour'; readonly reason: 'lines' | 'time'; readonly label: 'git.reminder.dot.due'; readonly hint: 'git.reminder.hint.due' };
+  | { readonly kind: 'color'; readonly reason: 'lines' | 'time'; readonly label: 'git.reminder.dot.due'; readonly hint: 'git.reminder.hint.due' };
 
 export const NO_COMMIT_REMINDER_DOT: CommitReminderDot = { kind: 'none' };
 
 /**
- * The dot for the uncommitted work: colour at COMMIT_REMINDER_LINES changed lines or after COMMIT_REMINDER_INTERVAL_MS,
+ * The dot for the uncommitted work: color at COMMIT_REMINDER_LINES changed lines or after COMMIT_REMINDER_INTERVAL_MS,
  * whichever comes first (lines wins when both hold: its sentence is a plain fact that needs no clock), grey before that,
  * none without a change.
  */
@@ -64,10 +64,10 @@ export function commitReminderDot(changes: CommitReminderChanges): CommitReminde
   assert(oldestChangeAgeMs !== undefined, 'Commit reminder dot: uncommitted work has an age');
   assert(oldestChangeAgeMs >= 0, 'Commit reminder dot: the oldest change is not in the future');
   if (changedLines !== undefined && changedLines >= COMMIT_REMINDER_LINES) {
-    return { kind: 'colour', reason: 'lines', label: 'git.reminder.dot.due', hint: 'git.reminder.hint.due' };
+    return { kind: 'color', reason: 'lines', label: 'git.reminder.dot.due', hint: 'git.reminder.hint.due' };
   }
   if (oldestChangeAgeMs >= COMMIT_REMINDER_INTERVAL_MS) {
-    return { kind: 'colour', reason: 'time', label: 'git.reminder.dot.due', hint: 'git.reminder.hint.due' };
+    return { kind: 'color', reason: 'time', label: 'git.reminder.dot.due', hint: 'git.reminder.hint.due' };
   }
   return { kind: 'grey', label: 'git.reminder.dot.pending', hint: 'git.reminder.hint.pending' };
 }

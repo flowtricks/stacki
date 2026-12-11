@@ -1,7 +1,7 @@
 import { centralIcon } from '../../ui/central/CentralIcon';
 import { close as centralClose } from '../../ui/central/centralGeometry';
 // The fields one background layer is edited with: its longhands, type, size,
-// position, tiling, image and colour, and the icons they show
+// position, tiling, image and color, and the icons they show
 // (BackgroundSection.tsx).
 
 import { useEffect, useId, useState } from 'react';
@@ -653,7 +653,7 @@ export function LayerImageField({
   );
 }
 
-// A colour field that reads/writes a color-overlay layer (a solid-fill gradient).
+// A color field that reads/writes a color-overlay layer (a solid-fill gradient).
 export function LayerColorField({
   layers,
   index,
@@ -671,7 +671,7 @@ export function LayerColorField({
   const { draft, setDraft, focused } = useExternalDraft(colorOverlayOf(layers[index]?.image ?? '') ?? '');
 
   const listFor = (color: string): string => serializeLayers(replaceLayer(layers, index, { image: colorOverlayImage(color) })).image;
-  // An empty colour writes the overlay's default tint.
+  // An empty color writes the overlay's default tint.
   const write = (color: string, options: WriteOptions) => {
     const value = listFor(color.trim() || 'rgba(0, 0, 0, 0.5)');
     if (options.live) {
@@ -709,7 +709,7 @@ export function LayerColorField({
   );
 }
 
-// The overlay colour as text. A keystroke live-writes the draft as it stood before that
+// The overlay color as text. A keystroke live-writes the draft as it stood before that
 // keystroke; blur commits the draft.
 export function OverlayColorInput({
   draft,
@@ -725,7 +725,7 @@ export function OverlayColorInput({
   write: (color: string, options: WriteOptions) => void;
 }) {
   const translate = useTranslate();
-  // Wrapped like every other field: a colour variable reads as the purple chip.
+  // Wrapped like every other field: a color variable reads as the purple chip.
   return (
     <VariableConnect
       className="is-fill"

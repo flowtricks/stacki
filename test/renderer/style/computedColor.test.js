@@ -1,11 +1,11 @@
-// Resolving a colour against the element it applies to.
+// Resolving a color against the element it applies to.
 //
 //   node test/renderer/style/computedColor.test.js
 //
 // A swatch in the panel paints the value it is given, in the panel's own
 // document — where `var(--background)` is not defined, so it came out
 // transparent. The value is not constant either: the same variable is one
-// colour under `.theme-dark` and another under `.theme-light`, and a
+// color under `.theme-dark` and another under `.theme-light`, and a
 // `color-mix()` of it changes with both. So the page resolves it, against the
 // element that is selected, and that is what these check: the decision of what
 // needs asking (needsPage), and the resolving itself, in a real DOM.
@@ -73,8 +73,8 @@ const check = (what, condition, detail) => {
   }
 
   // The probe the preload uses: a throwaway span inside the element, which
-  // inherits its custom properties, given the value as a colour. jsdom does not
-  // compute colours, so this runs in the browser jsdom cannot be — it is the
+  // inherits its custom properties, given the value as a color. jsdom does not
+  // compute colors, so this runs in the browser jsdom cannot be — it is the
   // one part that has to be exercised somewhere real. Skipped when there is no
   // Chromium to hand, rather than failing the suite on a machine without one.
   const electronPath = (() => {
@@ -141,7 +141,7 @@ const check = (what, condition, detail) => {
          inherited: await win.webContents.executeJavaScript(compute('#a', 'currentcolor')),
          // Nothing selected: the page answers about itself, which is where
          // :root's custom properties are declared. This is the variables
-         // panel's question — a value is the same colour wherever it is
+         // panel's question — a value is the same color wherever it is
          // written — and without it every swatch there stayed a chequerboard.
          atRoot: await win.webContents.executeJavaScript(
            compute(':root', 'color-mix(in srgb, var(--brand), white 80%)'),
@@ -177,16 +177,16 @@ const check = (what, condition, detail) => {
     check('and to something else under a theme', out.dark === 'rgb(31, 29, 30)', out.dark);
     // A mix comes back in whatever space it was mixed in — `color(srgb …)`
     // rather than `rgb(…)`. Either paints; what matters is that it resolved.
-    check('a colour-mix of a variable resolves too', /^(?:rgb|rgba|color)\(/.test(out.mixed || ''), out.mixed);
-    check('currentcolor resolves to the inherited colour', out.inherited === 'rgb(10, 20, 30)', out.inherited);
+    check('a color-mix of a variable resolves too', /^(?:rgb|rgba|color)\(/.test(out.mixed || ''), out.mixed);
+    check('currentcolor resolves to the inherited color', out.inherited === 'rgb(10, 20, 30)', out.inherited);
     check('a mix resolves against the page root, with nothing selected', /^(?:rgb|rgba|color)\(/.test(out.atRoot || ''), out.atRoot);
-    check('a value that is not a colour reports nothing', out.nonsense === null, JSON.stringify(out.nonsense));
+    check('a value that is not a color reports nothing', out.nonsense === null, JSON.stringify(out.nonsense));
     check('the probe leaves no trace in the page', out.leftClean === 2, `${out.leftClean} spans`);
     check('a child of a textarea computes nothing', out.childOfArea === '', JSON.stringify(out.childOfArea));
     check('a textarea resolves a page variable', out.area['var(--brand)'] === 'rgb(198, 251, 80)', JSON.stringify(out.area));
     check('and a variable it declares itself', out.area['var(--own)'] === 'rgb(4, 5, 6)', JSON.stringify(out.area));
     check('and its own currentcolor', out.area.currentcolor === 'rgb(7, 8, 9)', JSON.stringify(out.area));
-    check('and reports nothing for a non-colour', out.area['not-a-color'] === undefined, JSON.stringify(out.area));
+    check('and reports nothing for a non-color', out.area['not-a-color'] === undefined, JSON.stringify(out.area));
     check('the stand-in leaves no trace', out.areaClean === 1, `${out.areaClean} nodes`);
     check('an ordinary element still probes inside itself', out.plain['var(--background)'] === 'rgb(31, 29, 30)', JSON.stringify(out.plain));
   }

@@ -1,5 +1,5 @@
 // Goal: in real Chromium, list rows whose words hold rich-text markup draw
-// it as formatting (italic, bold, a break mark, a link colour, code on a
+// it as formatting (italic, bold, a break mark, a link color, code on a
 // fill, a component chip) on one line, every row keeps the row's one 30px
 // height, the code and chip are fills with no border, and the label still
 // ellipsizes. Saves a screenshot of the rows for review.
@@ -177,7 +177,7 @@ function check(output) {
   expect('<strong> is bold', rows.bold >= 600, rows);
   expect('code sits on a fill, not a border', rows.codeBorder === '0px' && rows.codeFill !== 'rgba(0, 0, 0, 0)', rows);
   expect('a component chip is a fill, not a border', rows.chipBorder === '0px' && rows.chipFill !== 'rgba(0, 0, 0, 0)', rows);
-  expect('a link wears the link colour', rows.linkColor !== undefined && rows.linkColor !== rows.textColor, rows);
+  expect('a link wears the link color', rows.linkColor !== undefined && rows.linkColor !== rows.textColor, rows);
   expect('a <br> is a break mark', rows.breakMarks >= 1, rows);
   expect('a long label still ellipsizes', rows.clipped === true && rows.ellipsis === 'ellipsis', rows);
   return failures;

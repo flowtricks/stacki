@@ -238,7 +238,7 @@ window.steps = (() => {
       toggles.forEach((toggle) => toggle.click());
       await window.until(() => toggles.every((toggle) => toggle.getAttribute('aria-pressed') === 'true'));
       // A pressed toggle's fill fades in: read at once, the computed fill is still the old one (the macOS runner
-      // read it so). Wait, bounded, until every fill has left its old colour and its transition has ended.
+      // read it so). Wait, bounded, until every fill has left its old color and its transition has ended.
       await window.until(() => toggles.every((toggle, index) => getComputedStyle(toggle).backgroundColor !== before[index] && toggle.getAnimations().length === 0));
       const after = toggles.map((toggle) => getComputedStyle(toggle).backgroundColor);
       return { opened: true, focused: document.activeElement === input || card.contains(document.activeElement), pressedChangesFill: before.every((fill, index) => fill !== after[index]), toggleCount: toggles.length };

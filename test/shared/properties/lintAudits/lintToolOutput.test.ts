@@ -11,7 +11,7 @@
 // project with the files Stacki's planner writes for the two audits that replaced built-in checks (2026-12-06):
 // eslint-placeholder-report.json (ESLint 10.16.0 with eslint-plugin-astro 3.2.3, "No placeholder text") and
 // stylelint-raw-values-report.json (Stylelint 18.2.0, postcss-html 2.0.1, stylelint-declaration-strict-value 1.13.0,
-// "Spacing and type sizes use variables"); eslint-moved-checks-report.json and stylelint-colours-units-report.json (every
+// "Spacing and type sizes use variables"); eslint-moved-checks-report.json and stylelint-colors-units-report.json (every
 // recommended ESLint and Stylelint audit, on the src/pages/a11y.astro probe whose source the ESLint report carries).
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -231,8 +231,8 @@ test('real runs: the accessibility rules and placeholder images that replaced bu
   }
 });
 
-test('real runs: colours and px outside variables are flagged in an .astro <style>, hairlines and definitions are not', () => {
-  const report = parseStylelintReport(canned('stylelint-colours-units-report.json'), [ROOT]);
+test('real runs: colors and px outside variables are flagged in an .astro <style>, hairlines and definitions are not', () => {
+  const report = parseStylelintReport(canned('stylelint-colors-units-report.json'), [ROOT]);
   assert.ok(report.ok);
   const fired = report.value.findings.map((finding) => `${finding.line}:${finding.column} ${finding.ruleId}`).sort();
   assert.deepEqual(fired, [

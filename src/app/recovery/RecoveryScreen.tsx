@@ -9,7 +9,7 @@ import { ConfirmHost } from '../../ui/ConfirmDialog';
 import './recovery.css';
 
 // What the whole window shows when the interface itself cannot (src/app/recovery/AppBoundary.tsx): what happened, in a
-// sentence, and the three ways out. It sits on the app's own panel colour and has no loading state of its own: it is
+// sentence, and the three ways out. It sits on the app's own panel color and has no loading state of its own: it is
 // the first thing painted when it is needed, and nothing is drawn behind it.
 //
 // Reload starts the interface again. Open another project asks main to let go of this window's project and load the

@@ -7,7 +7,7 @@
 // lives. A class the page passes in (`class={className}`) is not written there, and
 // neither is anything on a page, so those chips are never green by this rule. The
 // stylesheet that holds the rule (`fromComponent`) decides where an edit is saved,
-// not the chip's colour. For an instance selected on a page the classes are decided
+// not the chip's color. For an instance selected on a page the classes are decided
 // from the instance side (instanceMarkupOf), since a component often computes them
 // (`text-style-${variant}`) where no literal can be read.
 

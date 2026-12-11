@@ -353,7 +353,7 @@ test('Send sits left of the microphone: a plain return-arrow icon button, drawn 
   const css = fs.readFileSync(repoPath('src/features/ai/composer/composer.css'), 'utf8');
   const send = css.slice(css.indexOf('\n.ai-send {'), css.indexOf('}', css.indexOf('\n.ai-send {')));
   assert.match(send, /background: transparent/, 'no blue background');
-  assert.ok(!/--accent/.test(send), 'no accent colour');
+  assert.ok(!/--accent/.test(send), 'no accent color');
   assert.match(send, /width: 26px/, "the microphone's size");
   assert.match(css, /animation: ai-send-in 140ms ease-out/, 'it fades and slides in');
   assert.match(css, /\.ai-stop-square \{[^}]*background: #fff/, 'Stop is a plain white square');

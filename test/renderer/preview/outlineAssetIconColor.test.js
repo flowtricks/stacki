@@ -1,8 +1,8 @@
-// Goal: the canvas tag's icon wears the tag's colour for an Astro asset (Image, Picture), not Astro's
+// Goal: the canvas tag's icon wears the tag's color for an Astro asset (Image, Picture), not Astro's
 // brand orange, which read as an error beside the green label and outline. Palette, props and navigator
 // keep the brand accent.
 // Method: bundle the real PreviewOverlays module with esbuild, render outlineIcon for an astroAsset
-// node on the server, and check the markup carries no inline colour (so the SVG's currentColor stroke
+// node on the server, and check the markup carries no inline color (so the SVG's currentColor stroke
 // follows the tag); then check astroAssetIcon's default still sets the accent.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -41,7 +41,7 @@ const assetInfo = {
   bound: false,
 };
 
-test('the canvas tag icon for an Astro asset inherits the tag colour', async () => {
+test('the canvas tag icon for an Astro asset inherits the tag color', async () => {
   const { exports, render } = await load('src/features/preview/PreviewOverlays.tsx', 'outline-asset-icon');
   const markup = render(exports.outlineIcon(assetInfo));
   assert.match(markup, /stroke="currentColor"/);

@@ -1,15 +1,15 @@
-// Colour normalization for writes. Webflow's native Style API accepts hex and
+// Color normalization for writes. Webflow's native Style API accepts hex and
 // rgb()/rgba() but not hsl()/hsla() — it silently drops an hsl* value. So on every
 // write we rewrite any hsl()/hsla() in the value to rgb()/rgba() (works natively AND
-// in embed CSS, and matches how Webflow stores colours). Only hsl* substrings are
+// in embed CSS, and matches how Webflow stores colors). Only hsl* substrings are
 // touched; everything else — including a gradient's angle, positions, and other
-// colours — passes through untouched.
+// colors — passes through untouched.
 
 // Matches one hsl()/hsla() function. `[^)]*` can't span a nested paren, so an
 // hsl(var(--x) …) with an inner function is left alone (returned unchanged below).
 const HSL_FUNCTION_RE = /hsla?\(\s*[^)]*\)/gi;
 
-/** Rewrite every hsl()/hsla() colour in a CSS value to rgb()/rgba(). */
+/** Rewrite every hsl()/hsla() color in a CSS value to rgb()/rgba(). */
 export function hslaToRgba(value: string): string {
   if (!value || !/hsl/i.test(value)) {
     return value;

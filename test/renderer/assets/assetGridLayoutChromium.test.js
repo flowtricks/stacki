@@ -27,12 +27,12 @@ const FILE_COUNT = 60;
 
 // Pictures with the intrinsic sizes a real folder has: what grows a box that is sized by its content.
 const PICTURES = [
-  { name: 'phone', width: 1170, height: 2532, colour: '#0090ff' },
-  { name: 'wide', width: 4000, height: 1200, colour: '#30a46c' },
-  { name: 'icon', width: 16, height: 16, colour: '#e5484d' },
-  { name: 'huge', width: 8000, height: 8000, colour: '#8e4ec6' },
-  { name: 'portrait', width: 900, height: 1600, colour: '#f76b15' },
-  { name: 'sizeless', width: undefined, height: undefined, colour: '#ffc53d' },
+  { name: 'phone', width: 1170, height: 2532, color: '#0090ff' },
+  { name: 'wide', width: 4000, height: 1200, color: '#30a46c' },
+  { name: 'icon', width: 16, height: 16, color: '#e5484d' },
+  { name: 'huge', width: 8000, height: 8000, color: '#8e4ec6' },
+  { name: 'portrait', width: 900, height: 1600, color: '#f76b15' },
+  { name: 'sizeless', width: undefined, height: undefined, color: '#ffc53d' },
 ];
 
 // A folder of real pictures (a scratch copy, never a live project) can stand in for the generated ones:
@@ -76,7 +76,7 @@ function fixture(directory) {
     // Half transparent, so the checkerboard behind a picture is visible and must stay in its box.
     fs.writeFileSync(
       file,
-      `<svg xmlns="http://www.w3.org/2000/svg"${size} viewBox="${box}"><rect x="10%" y="10%" width="80%" height="80%" rx="4%" fill="${picture.colour}"/></svg>`,
+      `<svg xmlns="http://www.w3.org/2000/svg"${size} viewBox="${box}"><rect x="10%" y="10%" width="80%" height="80%" rx="4%" fill="${picture.color}"/></svg>`,
     );
     return { file, extension: 'svg' };
   });

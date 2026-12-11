@@ -1,10 +1,10 @@
 // Goal: a prop whose value is code in its own right (`sizes`) shows its value
-// in colour, and the field still behaves as the plain one did: the text is the
+// in color, and the field still behaves as the plain one did: the text is the
 // value, typing writes it, a pasted line break folds to a space, the chip a
 // data pick adds is drawn as a chip, the placeholder shows when empty, and a
-// sentence-valued prop (`title`) keeps the plain field with no colour.
+// sentence-valued prop (`title`) keeps the plain field with no color.
 // Method: BindField and TextControl's field, bundled as the app bundles them
-// and rendered in jsdom with React. Colour is read from the spans the code
+// and rendered in jsdom with React. Color is read from the spans the code
 // editor wraps tokens in; typing and pasting go through the editor's own DOM
 // events; the value written is read from onChange.
 const assert = require('node:assert/strict');
@@ -80,14 +80,14 @@ async function render(name, value) {
   return { root, writes, container };
 }
 
-test('sizes shows its value in coloured tokens, as the text it is', async () => {
+test('sizes shows its value in colored tokens, as the text it is', async () => {
   const { root, container } = await render('sizes', SIZES);
   const content = container.querySelector('.cm-content');
   assert.ok(content, 'the code editor holds the value');
   assert.equal(container.querySelector('.bind-input') ?? undefined, undefined);
   assert.equal(content.textContent, SIZES, 'the editor holds exactly the value');
   const tokens = [...content.querySelectorAll('.cm-line span')].filter((span) => span.className !== '');
-  assert.ok(tokens.length >= 6, `coloured spans: ${tokens.length}`);
+  assert.ok(tokens.length >= 6, `colored spans: ${tokens.length}`);
   assert.ok(
     tokens.some((span) => span.textContent === '992px'),
     'a length is a token of its own',

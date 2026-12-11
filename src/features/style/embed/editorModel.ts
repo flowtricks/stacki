@@ -231,7 +231,7 @@ export interface ChipInputs {
    *  green (model/componentMarkup.ts). Undefined on a page: nothing is green there. */
   componentMarkup?: ComponentMarkup | undefined;
   /** The selector keys last settled green for this instance, used while its component
-   *  file is read again so the chips keep their colour (model/chipProvenanceMemory.ts). */
+   *  file is read again so the chips keep their color (model/chipProvenanceMemory.ts). */
   rememberedGreen?: ReadonlySet<string> | undefined;
   /** Nested selectors as they were typed, for chips with no rule yet (withTypedLabel). */
   typedLabels?: TypedLabels | undefined;
@@ -446,7 +446,7 @@ export function isBareTagSelector(text: string): boolean {
  * Chips from least specific to most, (a, b, c) compared in turn. The sort is
  * stable, so chips of equal specificity keep the order they came in (inChipOrder,
  * which falls back to source order). The well is one list, not groups: global and
- * inherited chips keep their colour and filter wherever they land.
+ * inherited chips keep their color and filter wherever they land.
  */
 export function bySpecificity<Chip extends Pick<MatchedSelector, 'specificity'>>(chips: readonly Chip[]): Chip[] {
   const sorted = [...chips].sort((left, right) => compareSpecificity(left.specificity, right.specificity));

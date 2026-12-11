@@ -242,7 +242,7 @@ const STATUS_WORDS = {
   stopped: 'ai.subagents.status.stopped',
 } as const satisfies Readonly<Record<StepStatus, MessageKey>>;
 
-/** A step's status as a small mark, announced in words so it is not colour alone. */
+/** A step's status as a small mark, announced in words so it is not color alone. */
 function StepMark({ status }: { readonly status: StepStatus }) {
   const translate = useTranslate();
   return <span className={`ai-step-mark ai-step-mark-${status}`} role="img" aria-label={translate(STATUS_WORDS[status])} />;

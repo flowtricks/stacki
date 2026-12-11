@@ -453,7 +453,7 @@ export function useOverlayInfo(
 
   const overlayInfo = (path: string, occurrence?: number): OverlayInfo | undefined => {
     const base = nodeOverlayInfo(path);
-    // A loop item's `<Block>` is the component its item resolves to: named and coloured as that component's instance.
+    // A loop item's `<Block>` is the component its item resolves to: named and colored as that component's instance.
     const tag = base === undefined ? undefined : dynamicTags.get(path.split('|').pop() ?? path);
     const copy = tag === undefined ? undefined : selectedCopy(tag, occurrence);
     if (base === undefined || copy?.copy.outcome.kind !== 'component') {

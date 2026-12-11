@@ -115,7 +115,7 @@ test('the Navigator Code row selects a loop’s code in the real app', { skip: m
   await panel.waitFor({ state: 'visible' });
   assert.equal(await panel.locator('.template-code-names code').textContent(), 'label: string, href');
   assert.equal(await panel.locator('pre.code-block').textContent(), DECLARED);
-  // Highlighted: the shared CodeBlock colours its tokens.
+  // Highlighted: the shared CodeBlock colors its tokens.
   assert.ok((await panel.locator('pre.code-block .code-token').count()) > 0, 'the code is syntax highlighted');
 
   const shot = process.env.STACKI_TEMPLATE_CODE_SHOT ?? path.join(os.tmpdir(), 'stacki-template-code-row.png');

@@ -8,7 +8,7 @@
   height: 100%;
 }
 /* The panel takes the background of the rail of icons beside it (--bg-panel), so the two read as one dark side; the
-   cards and the composer box on it are one step lighter fills. DockableWindow paints the canvas colour first, so
+   cards and the composer box on it are one step lighter fills. DockableWindow paints the canvas color first, so
    this needs the extra class to win. The header's line is dropped: surfaces are separated by fills, never borders. */
 .dockable-window.ai-frame {
   background: var(--bg-panel);

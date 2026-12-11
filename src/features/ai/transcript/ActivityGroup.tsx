@@ -45,7 +45,7 @@ export const ActivityGroup = memo(function ActivityGroup({
       <button className="ai-group-head" aria-expanded={open} aria-controls={open ? bodyId : undefined} onClick={() => change({ open: !open })}>
         {open ? <ChevronDownIcon size={12} /> : <ChevronRightIcon size={12} />}
         <span className="ai-group-title">{summary.text}</span>
-        {/* Success is the default and shows no mark; only a failure is marked, in the error colour. */}
+        {/* Success is the default and shows no mark; only a failure is marked, in the error color. */}
         {!live && summary.failed > 0 && (
           <span className="ai-group-mark">
             <WarningTriangleIcon size={12} />

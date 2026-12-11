@@ -624,7 +624,7 @@
   margin-inline-start: -5px;
   color: inherit;
 }
-/* A column's edge: a bar of the accent colour shows where it is held, a fill not a line around anything. */
+/* A column's edge: a bar of the accent color shows where it is held, a fill not a line around anything. */
 .cms-table-resize {
   flex: none;
   align-self: stretch;

@@ -54,9 +54,9 @@ const check = (what, condition, detail) => {
       stubSources('stub-variables', {
         'src/features/style/model/webflow.ts': () => ({
           contents: `
-            const colour = (name, value) => ({ name, collection: 'Colors', group: '', value, binding: 'var(--' + name + ')', type: 'Color' });
+            const color = (name, value) => ({ name, collection: 'Colors', group: '', value, binding: 'var(--' + name + ')', type: 'Color' });
             export async function streamProjectVariables(onAdd) {
-              for (const [name, value] of [['c-a', '#ff0000'], ['c-b', '#00ff00'], ['c-c', '#0000ff'], ['c-d', '#ffff00']]) onAdd(colour(name, value));
+              for (const [name, value] of [['c-a', '#ff0000'], ['c-b', '#00ff00'], ['c-c', '#0000ff'], ['c-d', '#ffff00']]) onAdd(color(name, value));
               for (const [name, value] of [['s-a', '1rem'], ['s-b', '2rem'], ['s-c', '3rem'], ['s-d', '4rem']]) onAdd({ name, collection: 'Sizes', group: '', value, binding: 'var(--' + name + ')', type: 'Size' });
               return [];
             }

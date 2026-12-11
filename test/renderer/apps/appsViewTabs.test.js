@@ -1,6 +1,6 @@
 // The Apps panel's Installed / Marketplace tabs, in a real browser: one pill sits
 // behind the active tab and slides to the other one (a transform, about 200 ms),
-// hovering a tab changes only its text colour (never a background of its own,
+// hovering a tab changes only its text color (never a background of its own,
 // which the app's blanket button:hover fill would otherwise paint), and with
 // reduced motion the pill jumps without a transition.
 //
@@ -131,7 +131,7 @@ const check = (what, condition, detail) => {
          await wait(100);
        }
        const js = (code) => win.webContents.executeJavaScript(code);
-       // A move is over once the pointer's :hover has arrived where it went and the colour
+       // A move is over once the pointer's :hover has arrived where it went and the color
        // change it starts has finished, both bounded, rather than after a fixed pause.
        const move = async (x, y) => {
          win.webContents.sendInputEvent({ type: 'mouseMove', x, y });
@@ -234,7 +234,7 @@ const check = (what, condition, detail) => {
 
     const hovered = motion.hoverInactive.tabs[1];
     check('hovering a tab keeps its background clear', hovered.background === marketplace.background, `${hovered.background} vs ${marketplace.background}`);
-    check('and changes its text colour', hovered.color !== marketplace.color, `${hovered.color} vs ${marketplace.color}`);
+    check('and changes its text color', hovered.color !== marketplace.color, `${hovered.color} vs ${marketplace.color}`);
     check('while the pill stays put', near(motion.hoverInactive.pill.x, installed.left), JSON.stringify(motion.hoverInactive.pill));
     const hoveredActive = motion.hoverActive.tabs[0];
     check('hovering the active tab paints no second pill', hoveredActive.background === installed.background, hoveredActive.background);

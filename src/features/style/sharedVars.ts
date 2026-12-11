@@ -72,7 +72,7 @@ export const STRING_PROPS = new Set([
   'transform-style',
   'will-change',
 ]);
-// Values that can hold a gradient, whose stops take colours and lengths side by
+// Values that can hold a gradient, whose stops take colors and lengths side by
 // side, so neither kind of variable can be left out of their picker.
 const GRADIENT_PROPS: ReadonlySet<string> = new Set(['background', 'background-image', 'border-image', 'border-image-source', 'mask', 'mask-image']);
 
@@ -85,7 +85,7 @@ export function varTypeAllowed(prop: string | undefined, type: string): boolean 
     return type === 'Color';
   }
   // Keyword/string props (incl. font-family) take a FontFamily or String variable —
-  // both are "not a length, not a colour". A font stack that isn't named …font-family
+  // both are "not a length, not a color". A font stack that isn't named …font-family
   // (`--font-display: "Inter", sans-serif`) types as String, and a keyword variable
   // (`--h6-text-transform: none`) can only ever be String, so requiring FontFamily here
   // left those fields with an empty picker.

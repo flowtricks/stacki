@@ -112,7 +112,7 @@ export function parseFilters(value: string): FilterLayer[] {
   });
 }
 
-// Two or three lengths and at most one colour; any other shape (a var() holding the
+// Two or three lengths and at most one color; any other shape (a var() holding the
 // whole shadow, or standing for a length) has no field to sit in.
 function dropShadowLayer(inner: string): Filter | undefined {
   const lengths: string[] = [];

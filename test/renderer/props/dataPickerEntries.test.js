@@ -173,7 +173,7 @@ test('the picker renders the pager, the chosen entry, and the source headings', 
   assert.doesNotMatch(closed, /dp-item-count/, 'no entry is opened');
   assert.doesNotMatch(closed, /data-tooltip="statsEntries/, 'the folded collection draws no rows');
   assert.match(closed, /class="dp-section collapsible"[^>]*aria-expanded="false"/, 'the heading says it is folded');
-  assert.match(closed, /dp-section-icon[^>]*data-file-type="astro"/, 'the Content Collections heading carries the coloured Astro mark');
+  assert.match(closed, /dp-section-icon[^>]*data-file-type="astro"/, 'the Content Collections heading carries the colored Astro mark');
 
   // Laid open, as the loop's Source picker draws it: the collection row closed, with the CMS mark.
   const laid = renderToStaticMarkup(React.createElement(DataPicker, { tree, current: undefined, origin, sources: 'open', onPick() {}, onExpand() {} }));

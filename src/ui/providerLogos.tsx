@@ -1,12 +1,12 @@
 // Brand marks for the MCP provider list. Source: simple-icons 16.37.0 (CC0-1.0), vendored on 2026-11-12:
-// only the path strings (24 x 24 viewBox) and brand colours of the providers the catalog lists, copied from
+// only the path strings (24 x 24 viewBox) and brand colors of the providers the catalog lists, copied from
 // the package's icons/*.svg after checking each is a plain svg with one path and no script, handler or
 // external reference. The package is not a dependency (AGENTS.md section 17). Trademarks belong to their
 // owners and are used only to identify the service. Providers with no icon in simple-icons (Context7,
 // Playwright) are absent here and draw the monogram tile instead. To add a mark, copy its path and hex.
 export interface ProviderMark {
   readonly title: string;
-  /** The brand colour, 6 hex digits without . */
+  /** The brand color, 6 hex digits without . */
   readonly hex: string;
   /** SVG path data for a 24 x 24 viewBox. */
   readonly path: string;
@@ -100,8 +100,8 @@ export function providerMark(id: string | undefined): ProviderMark | undefined {
 }
 
 /**
- * The colour to fill a mark with on the app's dark surfaces: the brand colour when it is bright enough to
- * read there, otherwise the text colour (a near-black brand mark would vanish on a dark tile).
+ * The color to fill a mark with on the app's dark surfaces: the brand color when it is bright enough to
+ * read there, otherwise the text color (a near-black brand mark would vanish on a dark tile).
  */
 export function markFill(hex: string): string {
   const red = parseInt(hex.slice(0, 2), 16);

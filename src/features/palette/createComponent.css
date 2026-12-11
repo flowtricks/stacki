@@ -48,7 +48,7 @@
   min-height: var(--move-style-row);
   scroll-snap-align: none;
 }
-/* The class is a label in the dialog's ordinary text colour; the file it is in is the dim one. */
+/* The class is a label in the dialog's ordinary text color; the file it is in is the dim one. */
 .modal.create-component .move-styles .move-style-name {
   color: var(--text);
 }

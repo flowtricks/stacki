@@ -82,12 +82,12 @@ export function classifyPreviewResponse(sample: PreviewResponseSample): PreviewH
 
 /**
  * The thrown error in the dev server's log: its last error line, with the frames that follow it. Undefined when the
- * log holds no error. Colour codes are removed first, since the dev server colours its log for a terminal.
+ * log holds no error. Color codes are removed first, since the dev server colors its log for a terminal.
  */
 export function extractThrownError(log: string): string | undefined {
   assert(typeof log === 'string', 'A log is text');
   assert(PREVIEW_HEALTH_LIMITS.thrownCharsMax > 0, 'The extracted error has room');
-  const lines = stripColour(log).split('\n');
+  const lines = stripColor(log).split('\n');
   let found = -1;
   for (let index = lines.length - 1; index >= 0; index--) {
     if (ERROR_LINE.test(lines[index] ?? '')) {
@@ -233,7 +233,7 @@ function visibleContent(body: string): string {
   return withoutRawTextElements(scope, ['script', 'style'], { comments: 'remove' }).trim();
 }
 
-function stripColour(value: string): string {
+function stripColor(value: string): string {
   // Built from a string so the escape character is not written into the source.
   return value.replace(new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g'), '');
 }

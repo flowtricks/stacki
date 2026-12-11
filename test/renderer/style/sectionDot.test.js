@@ -8,7 +8,7 @@
 // for the section that starts collapsed (Flex/Grid Child).
 //
 // So a section with anything in it carries a dot at its right edge, in the two
-// colours the property labels inside already use:
+// colors the property labels inside already use:
 //
 //   orange — something styles this element from another selector
 //   blue   — the selector you have picked is one of the things setting it
@@ -198,7 +198,7 @@ const check = (what, condition, detail) => {
   // section, so the dot is blue.
   check('a section your own selector styles is blue', dotOf('Flex/Grid Child') === 'blue', dotOf('Flex/Grid Child'));
 
-  // Open, the property labels inside say the same thing in the same colours, so
+  // Open, the property labels inside say the same thing in the same colors, so
   // the dot stands down.
   const toggle = sectionNamed('Flex/Grid Child').querySelector('.embed-editor_section-toggle');
   toggle.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));

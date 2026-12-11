@@ -1,5 +1,5 @@
 // Goal: every provider in the catalog resolves to a vendored brand mark or to the explicit monogram
-// fallback; the vendored marks are plain bounded path data with a six-digit brand colour; the component draws
+// fallback; the vendored marks are plain bounded path data with a six-digit brand color; the component draws
 // an aria-hidden svg for a mark and a monogram tile otherwise; and Webflow is not offered.
 // Method: bundle the real module and component with esbuild, render them to static markup, and check the
 // catalog ids against the marks table.
@@ -50,7 +50,7 @@ test('every catalog entry has a brand mark or is a listed monogram fallback, and
   }
 });
 
-test('marks are bounded path data with only path characters and a six-digit colour', () => {
+test('marks are bounded path data with only path characters and a six-digit color', () => {
   for (const [id, mark] of Object.entries(lib.PROVIDER_LOGOS)) {
     assert.equal(typeof mark.path, 'string', id);
     assert.ok(mark.path.length > 0 && mark.path.length <= 6000, id);
@@ -59,7 +59,7 @@ test('marks are bounded path data with only path characters and a six-digit colo
   }
 });
 
-test('near-black brand colours fall back to the text colour on dark surfaces', () => {
+test('near-black brand colors fall back to the text color on dark surfaces', () => {
   assert.equal(lib.markFill('000000'), 'currentColor');
   assert.equal(lib.markFill('181717'), 'currentColor');
   assert.equal(lib.markFill('F24E1E'), '#F24E1E');

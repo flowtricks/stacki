@@ -142,7 +142,7 @@ export const messages = {
   'cms.panel.newCollection': 'אוסף חדש',
   'cms.panel.title': 'אוספי CMS',
   'cms.prop.typeAny': 'הקלדת ערך כלשהו',
-  'cms.prop.useColourPicker': 'שימוש בבורר הצבעים',
+  'cms.prop.useColorPicker': 'שימוש בבורר הצבעים',
   'cms.saved': 'נשמר',
   'cms.settings.back': 'חזרה לפריטים',
   'cms.settings.backToTypes': 'חזרה לסוגי השדות',

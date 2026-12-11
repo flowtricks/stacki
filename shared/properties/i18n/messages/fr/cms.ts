@@ -142,7 +142,7 @@ export const messages = {
   'cms.panel.newCollection': 'Nouvelle collection',
   'cms.panel.title': 'Collections du CMS',
   'cms.prop.typeAny': 'Saisissez n’importe quelle valeur',
-  'cms.prop.useColourPicker': 'Utiliser le sélecteur de couleur',
+  'cms.prop.useColorPicker': 'Utiliser le sélecteur de couleur',
   'cms.saved': 'Enregistré',
   'cms.settings.back': 'Retour aux éléments',
   'cms.settings.backToTypes': 'Retour aux types de champ',

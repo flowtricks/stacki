@@ -103,7 +103,7 @@ const codeEditorTheme = EditorView.theme(
     '.cm-searchMatch.cm-searchMatch-selected': {
       backgroundColor: 'rgba(255, 214, 10, 0.16)',
       // A ring rather than a heavier fill: CodeMirror also SELECTS the current
-      // match, and two washes over each other came out a muddy third colour.
+      // match, and two washes over each other came out a muddy third color.
       outline: '1px solid rgba(255, 214, 10, 0.9)',
       outlineOffset: '-1px',
     },

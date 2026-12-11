@@ -205,10 +205,10 @@ const appTheme = read('src/ui/CodeEditor.tsx');
 check(
   'and the current match is a ring, not another wash over the selection',
   /cm-searchMatch-selected[\s\S]{0,220}outline:/.test(appTheme),
-  'two translucent fills over each other came out a muddy third colour',
+  'two translucent fills over each other came out a muddy third color',
 );
 check(
-  'the search-match colours are not left to a stylesheet, where they would tie',
+  'the search-match colors are not left to a stylesheet, where they would tie',
   !/\.cm-searchMatch/.test(read('src/app/styles.css')),
   'styles.css sets .cm-searchMatch — a base theme ties with it',
 );

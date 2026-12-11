@@ -10,7 +10,7 @@ A layout often computes what every component on the page inherits: `<html class:
 page prop, `<Font cssVariable="--font-inter" />` (Astro's fonts) and a cascade layer order such as
 `@layer base, patterns, components, utilities;` in a `<head>` component. The preview context module
 (`electron/previewServer/componentPreviewContext.ts`) reads literal attributes and style blocks only, so the canvas lost
-the theme class, the font and, where only the head states it, the layer order: buttons in another colour, another font
+the theme class, the font and, where only the head states it, the layer order: buttons in another color, another font
 and another width.
 
 So the editor asks the frame showing the page the canvas is opened from (`avb:canvas-context`, docs/contracts.md):
@@ -95,7 +95,7 @@ hover styles and scripts work as on the page, and the frame's own origin loads i
 load, three at a time; a card's frame stays while the palette is open, and when its card goes (a search hides it, the
 palette closes) it is moved, not reloaded, into a parking place (`previewTiles.ts`, bounded), so it shows again without
 loading. The card is painted with the page's `color-scheme` (a frame whose document says another scheme than the frame
-element is painted opaque, which drew a black box around a shaped button) and filled with the component's band colour,
+element is painted opaque, which drew a black box around a shaped button) and filled with the component's band color,
 else the page's. A card appears once: until its frame answers it is only its background (its stored fill, else the
 fill most cards have), then the component fades in; a frame still loading is never shown. The frame's place and scale
 come from its first answer and stay while it lives, and it shows only once fitted to its card; the frame's viewport
@@ -139,5 +139,5 @@ of `previewSupportFiles()`.
   source above computes the same styles on the canvas as on its page, and differs without the context.
 - `test/integration/canvasPageStylesFlow.js` (outside the gate): the same through the real app and dev server.
 - `test/electron/previewServer/canvasRoute.test.js`: the rewrite and the route's page.
-- `test/integration/singleBackFlow.js` (outside the gate): the canvas's Button computes the same font, colours, radius
+- `test/integration/singleBackFlow.js` (outside the gate): the canvas's Button computes the same font, colors, radius
   and padding as the page's, and the title bar shows one way back at a time.

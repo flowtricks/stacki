@@ -56,7 +56,7 @@ export type ProjectVariable = {
 
 // The panel filters the picker by variable type, and it speaks Webflow's
 // vocabulary — notably 'Color' and 'FontFamily', which it treats specially
-// (a colour field offers only Color variables, font-family only FontFamily).
+// (a color field offers only Color variables, font-family only FontFamily).
 // A custom property has no declared type, so infer one; CSS.supports is the
 // accurate test, with a regex fallback for non-DOM contexts.
 export const supports = (prop: string, value: string): boolean => {

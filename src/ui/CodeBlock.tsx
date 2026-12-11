@@ -12,13 +12,13 @@ import './codeBlock.css';
 // a <pre> is harder to read for exactly the reason highlighting exists, and next
 // to the editor's panes it reads as a different program's output.
 //
-// The elements are a plain <pre> and <code> holding coloured spans, so a call
+// The elements are a plain <pre> and <code> holding colored spans, so a call
 // site's own class sets size, scroll and wrap as it would for any other text.
 // `test/renderer/ui/codeDisplayRule.test.js` holds the rule.
 
 interface CodeProps {
   readonly text: string;
-  /** Given directly, or worked out from `filename`. Text in neither still shows, uncoloured. */
+  /** Given directly, or worked out from `filename`. Text in neither still shows, uncolored. */
   readonly language?: CodeLanguage | undefined;
   readonly filename?: string | undefined;
   readonly className?: string | undefined;
@@ -64,10 +64,10 @@ export function CodeTokens({ line }: { readonly line: CodeLine | undefined }) {
 }
 
 /**
- * The text as coloured lines. Astro's grammar loads on demand: once loaded (the
- * app fetches it when a project opens) the first paint is coloured; before
+ * The text as colored lines. Astro's grammar loads on demand: once loaded (the
+ * app fetches it when a project opens) the first paint is colored; before
  * that the text is plain until the lines arrive. Text longer than one slice is
- * coloured the same way, top first: it shows plain at once, then the coloured
+ * colored the same way, top first: it shows plain at once, then the colored
  * top grows over it in batches, each of bounded work, so text of any length
  * paints instantly and never blocks input.
  */
@@ -86,7 +86,7 @@ export function useCodeLines(text: string, language: CodeLanguage | undefined): 
       return;
     }
     const stopper = new AbortController();
-    colourInBatches(text, language, { plain, signal: stopper.signal }, (lines) => {
+    colorInBatches(text, language, { plain, signal: stopper.signal }, (lines) => {
       setGrown({ text, language, lines });
     }).catch((error: unknown) => {
       // Highlighting is presentation, so a grammar failure must not take the
@@ -94,7 +94,7 @@ export function useCodeLines(text: string, language: CodeLanguage | undefined): 
       console.error('Syntax highlighting failed', error);
     });
     return () => {
-      // The pass ends at its next batch: a block that changed or went away is not coloured on.
+      // The pass ends at its next batch: a block that changed or went away is not colored on.
       stopper.abort();
     };
   }, [text, language, now, plain]);
@@ -104,10 +104,10 @@ export function useCodeLines(text: string, language: CodeLanguage | undefined): 
   return grown?.text === text && grown.language === language ? grown.lines : plain;
 }
 
-// Hands `publish` the coloured lines grown so far, laid over the plain rest, each
-// time the coloured part has doubled and once at the end: React redraws the
+// Hands `publish` the colored lines grown so far, laid over the plain rest, each
+// time the colored part has doubled and once at the end: React redraws the
 // block a logarithmic number of times, and the joins cost the text's length in all.
-async function colourInBatches(
+async function colorInBatches(
   text: string,
   language: CodeLanguage,
   context: { readonly plain: readonly CodeLine[]; readonly signal: AbortSignal },
@@ -115,22 +115,22 @@ async function colourInBatches(
 ): Promise<void> {
   const { plain, signal } = context;
   const batches = language === 'astro' ? astroCodeLineBatches(text) : codeLineBatches(text, language);
-  const coloured: CodeLine[] = [];
+  const colored: CodeLine[] = [];
   let publishAt = 1;
   for await (const batch of batches) {
     if (signal.aborted) {
       return;
     }
     for (const line of batch) {
-      coloured.push(line);
+      colored.push(line);
     }
-    if (coloured.length >= publishAt) {
-      publish([...coloured, ...plain.slice(coloured.length)]);
-      publishAt = coloured.length * 2;
+    if (colored.length >= publishAt) {
+      publish([...colored, ...plain.slice(colored.length)]);
+      publishAt = colored.length * 2;
     }
   }
-  assert(coloured.length === plain.length, 'colourInBatches: the coloured lines are the lines of the text');
-  publish(coloured);
+  assert(colored.length === plain.length, 'colorInBatches: the colored lines are the lines of the text');
+  publish(colored);
 }
 
 function CodeLines({ lines }: { readonly lines: readonly CodeLine[] }) {

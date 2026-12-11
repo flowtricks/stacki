@@ -8,7 +8,7 @@ import { useStableStyleValue } from './useStableStyleValue';
 // user-agent stylesheet says for that tag. Guessing the CSS initial value gets all
 // three wrong.
 //
-// So the page is asked, the same way colours are (see computedColor.ts): the canvas
+// So the page is asked, the same way colors are (see computedColor.ts): the canvas
 // runs getComputedStyle on the selected element and hands back the values. Controls
 // use it to highlight options and show inherited source metadata. It never claims
 // that the selected selector owns the property; editing still uses the resolved model.

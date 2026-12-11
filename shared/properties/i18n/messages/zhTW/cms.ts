@@ -142,7 +142,7 @@ export const messages = {
   'cms.panel.newCollection': '新增集合',
   'cms.panel.title': 'CMS 集合',
   'cms.prop.typeAny': '輸入任意值',
-  'cms.prop.useColourPicker': '使用顏色選擇器',
+  'cms.prop.useColorPicker': '使用顏色選擇器',
   'cms.saved': '已儲存',
   'cms.settings.back': '返回項目',
   'cms.settings.backToTypes': '返回欄位類型',

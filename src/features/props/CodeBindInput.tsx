@@ -12,7 +12,7 @@ import { commitEditableInPlace } from '../../ui/commitInPlace';
 // A prop's value as a field you can type in, with the data in it shown as chips
 // (BindInput.tsx), for a value that is code in its own right: `sizes`, `srcset`,
 // `media`, an `onclick`. BindInput is a contenteditable, which holds text and
-// chips but cannot colour the text without rewriting the DOM under the caret,
+// chips but cannot color the text without rewriting the DOM under the caret,
 // so the same value is held here by the code editor every other code field
 // uses, and each `${path}` hole in it is drawn as the same chip.
 //

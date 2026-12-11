@@ -1,5 +1,5 @@
-// The code of one diff row: coloured as its file's language, with the words the comparison marked (ui/diffWords.ts)
-// on a stronger wash. The row around it (numbers, sign, the added or deleted colour) is the caller's, drawn with the
+// The code of one diff row: colored as its file's language, with the words the comparison marked (ui/diffWords.ts)
+// on a stronger wash. The row around it (numbers, sign, the added or deleted color) is the caller's, drawn with the
 // `history-diff-*` classes every diff in Stacki shares.
 import { CodeTokens } from './CodeBlock';
 import type { CodeLine } from './codeHighlight';
@@ -11,7 +11,7 @@ export function DiffCode({
   marks,
 }: {
   readonly text: string;
-  /** The row's coloured line; undefined while the colouring has not reached it, which draws it plain. */
+  /** The row's colored line; undefined while the coloring has not reached it, which draws it plain. */
   readonly line: CodeLine | undefined;
   readonly marks: readonly CharRange[] | undefined;
 }) {

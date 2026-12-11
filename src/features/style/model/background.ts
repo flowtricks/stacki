@@ -69,8 +69,8 @@ export function splitTopLevelCommas(value: string): string[] {
 }
 
 /** A "color overlay" is a solid-fill layer, expressed in CSS as a linear-gradient
- *  whose stops are all the SAME colour (Webflow's Color-overlay layer type). Returns
- *  that colour, or undefined when the value isn't a solid-colour gradient. */
+ *  whose stops are all the SAME color (Webflow's Color-overlay layer type). Returns
+ *  that color, or undefined when the value isn't a solid-color gradient. */
 export function colorOverlayOf(image: string): string | undefined {
   const match = image.trim().match(/^linear-gradient\((.*)\)$/is);
   if (!match) {
@@ -85,18 +85,18 @@ export function colorOverlayOf(image: string): string | undefined {
   if (stops.length < 2) {
     return undefined;
   }
-  // Strip a trailing stop position (e.g. `#000 0%`, `red 10px`) to compare colours.
-  const colours = stops.map((stop) =>
+  // Strip a trailing stop position (e.g. `#000 0%`, `red 10px`) to compare colors.
+  const colors = stops.map((stop) =>
     stop
       .trim()
       .replace(/\s+-?[\d.]+(%|px|em|rem|vw|vh|vmin|vmax)?$/i, '')
       .trim(),
   );
-  const first = colours[0];
-  return first && colours.every((colour) => colour === first) ? first : undefined;
+  const first = colors[0];
+  return first && colors.every((color) => color === first) ? first : undefined;
 }
 
-/** Build a color-overlay layer image from a single colour. Matches Webflow's
+/** Build a color-overlay layer image from a single color. Matches Webflow's
  *  canonical solid-overlay serialization (explicit 180deg + duplicated stop) so
  *  Webflow's own panel has the best chance of categorizing it as a Color layer. */
 export function colorOverlayImage(color: string): string {
@@ -150,7 +150,7 @@ export function splitTopLevelSpaces(value: string): string[] {
 
 /** Whether a token of a shadow is one of its lengths, whatever the unit: a number or
  *  dimension (`0`, `.5px`, `1pt`, `2cqmin`) or a math function. A list of known units
- *  read `1pt` or `calc()` as the colour, and writing the list back put the real lengths
+ *  read `1pt` or `calc()` as the color, and writing the list back put the real lengths
  *  after four defaults: a declaration the browser drops. */
 export function isShadowLength(token: string): boolean {
   const text = token.trim();
@@ -172,7 +172,7 @@ const isPositionToken = (token: string) => /^(left|right|top|bottom|center)$/i.t
  *  Order-tolerant per CSS; a `pos / size` group is split on the top-level slash.
  *  Longhands only some layer sets come back ''; color only from the last layer.
  *  `variables` holds what the page resolves each custom property to, which is the
- *  only way to tell a var() holding an image from one holding the colour. */
+ *  only way to tell a var() holding an image from one holding the color. */
 export function splitBackgroundShorthand(bg: string, variables: ReadonlyMap<string, string> = new Map()): BackgroundLonghands & { color: string } {
   const layerTexts = splitTopLevelCommas(bg);
   const parsed: BackgroundLayerTokens[] = [];
@@ -190,11 +190,11 @@ export function splitBackgroundShorthand(bg: string, variables: ReadonlyMap<stri
       parsed.push(layer);
       return;
     }
-    // A layer with no image is just the trailing colour — don't emit it as a layer.
+    // A layer with no image is just the trailing color — don't emit it as a layer.
     if (!color) {
       color = layer.positionTokens.join(' ').trim();
     }
-    // Its box still clips the colour, which a longhand list says through the
+    // Its box still clips the color, which a longhand list says through the
     // bottom layer's entry: kept as a layer that paints nothing, when it differs.
     const above = parsed[parsed.length - 1];
     if (clipOf(layer) !== (above === undefined ? 'border-box' : clipOf(above))) {
@@ -291,7 +291,7 @@ function boxShorthand(layer: Pick<BgLayer, 'origin' | 'clip'>): string {
 }
 
 /** The layer a shorthand text describes, or undefined when it names no image
- *  (an empty or colour-only text is not a layer). */
+ *  (an empty or color-only text is not a layer). */
 export function parseLayerShorthand(text: string): BgLayer | undefined {
   if (splitTopLevelCommas(text).length !== 1) {
     return undefined; // One layer per code block: a comma here would start a second.
@@ -319,15 +319,15 @@ type BackgroundLayerTokens = {
   clip: string;
   positionTokens: string[];
   sizeTokens: string[];
-  /** The leftover token that names the background colour ('' when none). */
+  /** The leftover token that names the background color ('' when none). */
   color: string;
 };
 
 type LayerContext = { readonly isLastLayer: boolean; readonly variables: ReadonlyMap<string, string> };
 
 // Which var() among a layer's tokens is its image, when no image is written out.
-// Before the last layer there is no colour, so the first one is. In the last layer
-// a var() is the colour unless it resolves (or falls back) to an image, or it
+// Before the last layer there is no color, so the first one is. In the last layer
+// a var() is the color unless it resolves (or falls back) to an image, or it
 // leads a placement only an image can have and resolves to nothing.
 function imageVariable(tokens: readonly string[], context: LayerContext): string | undefined {
   if (tokens.some(isImageToken)) {
@@ -346,7 +346,7 @@ function imageVariable(tokens: readonly string[], context: LayerContext): string
   return placed && resolved[0] === '' && tokens[0] === variables[0] ? variables[0] : undefined;
 }
 
-// Sort one layer's tokens into its longhands. Only the LAST layer may carry the colour.
+// Sort one layer's tokens into its longhands. Only the LAST layer may carry the color.
 function parseBackgroundLayer(layerText: string, context: LayerContext): BackgroundLayerTokens {
   // Normalize `a / b` (with or without spaces around the slash) into tokens.
   const tokens = splitTopLevelSpaces(spaceTopLevelSlashes(layerText));
@@ -384,7 +384,7 @@ function parseBackgroundLayer(layerText: string, context: LayerContext): Backgro
       layer.positionTokens.push(token);
     } else if (context.isLastLayer) {
       // A leftover (non-position) token in the LAST layer is the background-color
-      // (covers named colours like `white` too, without a colour lookup table).
+      // (covers named colors like `white` too, without a color lookup table).
       layer.color = token;
     } else {
       layer.positionTokens.push(token); // best effort for a stray token in a non-final layer
@@ -475,7 +475,7 @@ export function parseLayers(props: BackgroundLonghands): BgLayer[] {
   const origins = props.origin.trim() ? splitTopLevelCommas(props.origin) : [];
   const clips = props.clip.trim() ? splitTopLevelCommas(props.clip) : [];
   // `none` (the initial value, or an explicit reset) means there are no layers —
-  // unless a box of its own clips the colour. Beside other layers a `none` stays:
+  // unless a box of its own clips the color. Beside other layers a `none` stays:
   // leaving it out would move every later entry onto the wrong image.
   if (images.every((image) => image.toLowerCase() === 'none') && !origins.length && !clips.length) {
     return [];

@@ -156,7 +156,7 @@ const supports = (property, value) => {
   same('width in calc(2rem * slot): the unitless factor only', names('width', 'calc(2rem * [slot])'), ['factor']);
   same('width in calc(2rem + slot): lengths', names('width', 'calc(2rem + [slot])'), ['len']);
   same('font-size, whole value', names('font-size'), ['len', 'pct']);
-  same('color, whole value: the colour, no percentage', names('color'), ['brand']);
+  same('color, whole value: the color, no percentage', names('color'), ['brand']);
   same('color in a color-mix percentage slot: the percentage', names('color', 'color-mix(in srgb, red [slot], transparent 90%)'), ['pct']);
   same('margin shorthand slot: lengths', names('margin', '1rem [slot]'), ['len']);
   same('a custom property takes anything', names('--anything'), ['brand', 'factor', 'len', 'pct']);

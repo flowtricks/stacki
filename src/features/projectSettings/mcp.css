@@ -204,7 +204,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* "Only in Codex": a section label that folds, in the same quiet colour as "In this project"; its tip says where
+/* "Only in Codex": a section label that folds, in the same quiet color as "In this project"; its tip says where
    the servers come from. The chevron sits in the label's inline padding, so the words line up with the label above. */
 .mcp-disclosure-tip {
   display: flex;

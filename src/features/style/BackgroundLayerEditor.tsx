@@ -47,7 +47,7 @@ export function LayerEditor(props: LayerEditorProps) {
     </div>
   );
 
-  // A colour overlay is a solid fill — just Type + Colour (no size/position/tile).
+  // A color overlay is a solid fill — just Type + Color (no size/position/tile).
   if (displayKind === 'color') {
     return (
       <div className="embed-editor_bg-editor">
@@ -104,7 +104,7 @@ export function displayKindOf(kind: ReturnType<typeof layerKind>): LayerKind {
 export const isGradientType = (value: LayerKind): value is GradientType => value === 'linear' || value === 'radial' || value === 'conic';
 
 // Switch a layer's kind. The layer starts over as that kind's default: its
-// image, and its size, position and tiling cleared. Colours used to carry
+// image, and its size, position and tiling cleared. Colors used to carry
 // between gradient kinds, but a switch is a choice of a different thing, and a
 // gradient carried into a kind it does not fit (a `var()` stop position, a
 // tiled pattern's size) kept the old one's parts under the new type's buttons.

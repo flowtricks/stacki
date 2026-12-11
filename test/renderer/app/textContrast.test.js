@@ -1,4 +1,4 @@
-// Goal: every text colour token stays readable on the surfaces it is drawn on.
+// Goal: every text color token stays readable on the surfaces it is drawn on.
 // Grey text on a dark fill drifted below WCAG AA once (#666 on a popover's
 // section fill was 2.4:1), so the ratios are pinned rather than eyeballed.
 // Method: the `:root` blocks of src/app/styles.css (the app's tokens), the dropdown's shared sheet, and
@@ -56,10 +56,10 @@ function parseColor(text) {
   if (rgba !== null) {
     return { rgb: [rgba[1], rgba[2], rgba[3]].map(Number), alpha: Number(rgba[4]) };
   }
-  throw new Error(`unreadable colour: ${text}`);
+  throw new Error(`unreadable color: ${text}`);
 }
 
-/** A colour composited over an opaque base, as opaque RGB. */
+/** A color composited over an opaque base, as opaque RGB. */
 function over(text, base) {
   const { rgb, alpha } = parseColor(text);
   assert.equal(base.length, 3);
@@ -110,7 +110,7 @@ test('the contrast helpers match known WCAG ratios and refuse what they cannot r
   assert.equal(contrast([0, 0, 0], [255, 255, 255]), contrast([255, 255, 255], [0, 0, 0]));
   assert.deepEqual(over('rgba(255, 255, 255, 0.5)', [0, 0, 0]), [127.5, 127.5, 127.5]);
   assert.deepEqual(opaque('#fff'), [255, 255, 255]);
-  assert.throws(() => parseColor('hsl(0 0% 50%)'), /unreadable colour/);
+  assert.throws(() => parseColor('hsl(0 0% 50%)'), /unreadable color/);
   assert.throws(() => opaque('rgba(0, 0, 0, 0.5)'), /translucent/);
   assert.throws(() => resolve(new Map(), '--missing'), /not defined/);
   // The regression this file exists for: the old faint grey on a popover's section fill.

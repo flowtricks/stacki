@@ -1,17 +1,17 @@
 import { useStableStyleValue } from './useStableStyleValue';
-// What a colour value actually looks like, on the element it applies to.
+// What a color value actually looks like, on the element it applies to.
 //
 // A swatch used to paint the value straight into the panel's own DOM, which
 // works for `#c6fb50` and fails for everything that depends on where it lives:
 // `var(--background)` is not defined in the app's document, so it painted
 // nothing (a transparent chequerboard), and `color-mix(in srgb, var(--brand)
 // 20%, transparent)` the same. Worse, those values are not even constant —
-// the same variable resolves differently under a theme class, a colour scheme
+// the same variable resolves differently under a theme class, a color scheme
 // or a container query, so there is no static answer to look up.
 //
 // So the page is asked. The canvas resolves the value against the selected
 // element (see the `compute` half of avb:query) and hands back the computed
-// colour, which is what the swatch paints.
+// color, which is what the swatch paints.
 
 import { createContext, useCallback, useContext, useEffect, useSyncExternalStore } from 'react';
 import { hasCanvas, onCanvasReady, queryCanvas } from '../../../editor/canvasQuery';
@@ -27,7 +27,7 @@ import type { ProjectVariable } from './webflow';
  *
  * Anything referring to something outside itself: a custom property, a
  * function whose arguments may hold one, or a keyword that means "whatever
- * this element inherits". A literal colour is painted as-is — no round trip
+ * this element inherits". A literal color is painted as-is — no round trip
  * for `#fff`.
  */
 export function needsPage(value: string): boolean {
@@ -98,8 +98,8 @@ function rootScope(): readonly unknown[] {
 }
 
 /**
- * The colour `value` computes to on the page's root element, as the cache holds it now; undefined
- * while it is being asked, with no canvas, or for a value that is no colour. A miss asks the page,
+ * The color `value` computes to on the page's root element, as the cache holds it now; undefined
+ * while it is being asked, with no canvas, or for a value that is no color. A miss asks the page,
  * batched with the other swatches of the frame, and `subscribeRootColors` hears the answer.
  */
 export function rootColorNow(value: string): string | undefined {
@@ -122,7 +122,7 @@ export function subscribeRootColors(listener: () => void): () => void {
 }
 
 /**
- * The colour to paint for `value`: the value itself when it stands alone, and
+ * The color to paint for `value`: the value itself when it stands alone, and
  * what the page computes it to when it doesn't. Returns the raw value until
  * the answer arrives, so a swatch never flashes empty on a re-render. Under a
  * root SwatchScope the value is resolved on `:root`, and until then painted from
@@ -171,7 +171,7 @@ export function useResolvedColor(value: string): string {
   });
 
   const settled = cached?.kind === 'settled' ? cached.answer : undefined;
-  // A root answer is a colour the page computed, validated here; anything else (a length, nothing)
+  // A root answer is a color the page computed, validated here; anything else (a length, nothing)
   // keeps the declared text's paint.
   const resolved = scope.on === 'root' ? parseComputedColor(settled) : settled;
   const fallback = scope.on === 'root' ? (scope.literal(raw) ?? raw) : raw;

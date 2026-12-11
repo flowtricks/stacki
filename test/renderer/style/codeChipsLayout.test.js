@@ -424,7 +424,7 @@ test('every property the panel edits with a bar opens that bar, empty with nothi
   }
 });
 
-// Any popup a chip opens: a layer popover, the easing sheet, the colour picker.
+// Any popup a chip opens: a layer popover, the easing sheet, the color picker.
 const anyPopup = () => document.querySelector('.embed-editor_layer-popover, .embed-editor_ease-modal, .u-color-picker');
 const closeEveryPopup = async (name) => {
   for (let count = 0; count < 4 && anyPopup() !== null; count++) {

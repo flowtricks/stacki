@@ -4,7 +4,7 @@
 // draws none, and neither does a text cell.
 // Method: jsdom has no layout, so the fixed test adapter (helpers/readOnlyTableHost.tsx; its fourth column is the
 // choice column) is bundled for the browser and mounted in ONE hidden Electron window (mock keychain, throwaway user
-// data) for an editable, a read-only and a right-to-left case. Boxes and colours are read once the table is drawn and
+// data) for an editable, a read-only and a right-to-left case. Boxes and colors are read once the table is drawn and
 // settled, never after a fixed pause. Set STACKI_CHOICE_CHEVRON_SHOTS to a folder to also write a PNG of each case.
 const fs = require('fs');
 const os = require('os');

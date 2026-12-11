@@ -23,7 +23,7 @@ const SHOTS = path.resolve(process.argv[2] ?? path.join(os.tmpdir(), 'stacki-com
 const SITE = repoPath('studio/test/fixtures/site');
 const WAIT_MS = 60_000;
 const POLLS_MAX = 600;
-// Colour channels that differ by no more than this are the same paint (antialiasing, colour management).
+// Color channels that differ by no more than this are the same paint (antialiasing, color management).
 const CHANNEL_TOLERANCE = 6;
 
 // Rules a project might well have, aimed at whatever the canvas puts around a component.
@@ -157,7 +157,7 @@ function electronEnvironment() {
   process.exitCode = failures.length === 0 ? 0 : 1;
 })();
 
-// The surface's colour at an empty point of the canvas, and each frame: its top-left corner pixel (inside the frame
+// The surface's color at an empty point of the canvas, and each frame: its top-left corner pixel (inside the frame
 // box, outside a rounded component), its box, and whether its caption fits it and is the frame's own text.
 async function surfaceReport(window, canvas, pixel) {
   const outer = await window.evaluate(() => {

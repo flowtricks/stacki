@@ -127,7 +127,7 @@ export interface CodeCompletion {
   readonly boost: number;
   /** A required property that is not yet written. */
   readonly required: boolean;
-  /** A CSS colour to draw beside the suggestion. */
+  /** A CSS color to draw beside the suggestion. */
   readonly color: string | undefined;
   readonly signature: string | undefined;
   readonly documentation: string | undefined;

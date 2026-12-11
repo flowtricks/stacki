@@ -29,7 +29,7 @@ export interface ChipLook {
   readonly title?: string;
   /** `card`: the owner shows the chip's value in its own card, so the pill takes no native tooltip. */
   readonly hover?: 'card';
-  /** Becomes data-chip-kind on the pill, so a stylesheet can colour or mark each kind. */
+  /** Becomes data-chip-kind on the pill, so a stylesheet can color or mark each kind. */
   readonly kind?: string;
 }
 

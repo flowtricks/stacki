@@ -592,7 +592,7 @@
 .clip-path_preset-button:hover {
   background: var(--color-bg-surface-raised);
 }
-/* In the Style panel's layer popover, which is itself the surface colour, the
+/* In the Style panel's layer popover, which is itself the surface color, the
    button takes the raised fill so it still reads as a control. */
 .embed-editor_layer-popover .clip-path_preset-button {
   background: var(--color-bg-surface-raised);

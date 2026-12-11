@@ -691,7 +691,7 @@ export function useNativeAttempt(
   // normalized to rgb. Only there: this used to run on every write, which meant
   // CSS written to a file or an embed — everything, in this app, where native
   // styling is not available at all — could never come out as `hsl(…)`. Picking
-  // HSL in the colour picker changed the numbers on screen and left `rgb(224, 4,
+  // HSL in the color picker changed the numbers on screen and left `rgb(224, 4,
   // 4)` in the file, because the notation was converted back out on the way
   // past.
   // Run one native write attempt with the panel busy. The busy flag disables every

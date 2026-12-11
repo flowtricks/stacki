@@ -7,7 +7,7 @@
 // transport is the real main-process reader and writer, so the file on disk is what is asserted. Events are dispatched
 // (no real pointer) and waits poll observable state (test/helpers/waitFor.js). Steps: the eye's visibility is the
 // stylesheet's alone (:hover, :focus-visible, aria-pressed, no fill, absolute over the value cell, which reserves its
-// end); every layout (plain, colour, chip, curve, matrix) has one eye per value cell and none in a name cell; the icon
+// end); every layout (plain, color, chip, curve, matrix) has one eye per value cell and none in a name cell; the icon
 // is an eye while visible and an eye with a line through it while hidden, always shown for hidden variables; one click
 // writes the file once and flips the eye at once, a keyboard activation too; hover, focus and no-op presses write
 // nothing; no popup exists; two quick writes both land; a corrupt file is reported, never written over, and the eye
@@ -179,11 +179,11 @@ export { forgetHiddenVariables, hiddenVariablesStore, getHiddenVariables } from 
   check('a touch screen always shows it', /@media \(hover: none\)\s*{\s*\.vars-visibility\s*{[^}]*opacity:\s*1;/.test(css));
   check('no script drives it: no hover, pointer or focus handlers', !/onMouseEnter|onMouseLeave|onFocus|onBlur|onPointer/.test(source));
   check(
-    'no fill: the button, its hover and its wrapper set no background colour',
+    'no fill: the button, its hover and its wrapper set no background color',
     !/\.vars-visibility[^{]*{[^}]*background:\s*(rgba|var|#|linear)/.test(css) && !/\.vars-cell-tools[^{]*{[^}]*background/.test(css),
   );
   check(
-    'hover and press change the colour; focus-visible has a ring',
+    'hover and press change the color; focus-visible has a ring',
     /\.vars-visibility:hover\s*{[^}]*color:/.test(css) && /\.vars-visibility:focus-visible\s*{[^}]*outline:/.test(css),
   );
   check(
@@ -301,7 +301,7 @@ export { forgetHiddenVariables, hiddenVariablesStore, getHiddenVariables } from 
   );
   const kinds = {
     'a plain list row (light-100)': 'light-100',
-    'a colour swatch row (dark-900)': 'dark-900',
+    'a color swatch row (dark-900)': 'dark-900',
     'a duration row (open-duration)': 'open-duration',
     'a curve row (open-ease)': 'open-ease',
     'a chip value row (hover-duration)': 'hover-duration',

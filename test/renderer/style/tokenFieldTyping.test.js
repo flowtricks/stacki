@@ -165,7 +165,7 @@ const shown = (text) => JSON.stringify(text).replaceAll(NO_BREAK_SPACE, '<U+00A0
     const out = JSON.parse(line);
     TYPED.forEach((text, index) => {
       const saved = out.saved[index] ?? [];
-      check(`${shown(text)}: the press focused the coloured field`, out.editable[index] === true);
+      check(`${shown(text)}: the press focused the colored field`, out.editable[index] === true);
       check(`${shown(text)}: the field saved a value`, saved.length > 0, 'no value reached the callbacks');
       const withNoBreakSpace = saved.filter((value) => value.includes(NO_BREAK_SPACE));
       check(`${shown(text)}: no saved value holds a non-breaking space`, withNoBreakSpace.length === 0, withNoBreakSpace.map(shown).join(', '));

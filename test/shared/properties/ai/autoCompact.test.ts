@@ -1,7 +1,7 @@
 // Goal: "Auto-compact at" is saved only as an integer inside its bounds, reaches Claude as the one environment variable it
-// reads, reaches nothing for an agent that cannot take it, and the context bar changes colour at 70% and 90%.
+// reads, reaches nothing for an agent that cannot take it, and the context bar changes color at 70% and 90%.
 // Methodology: each parser gets valid values at both bounds and invalid ones one past them (and non-integers, strings, NaN);
-// the environment mapping is checked per agent with and without a choice; the colour thresholds are checked on both sides.
+// the environment mapping is checked per agent with and without a choice; the color thresholds are checked on both sides.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {

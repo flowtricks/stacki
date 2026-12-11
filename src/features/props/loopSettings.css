@@ -644,7 +644,7 @@
   background: var(--bg-hover);
 }
 .loop-bind-button.primary {
-  /* The app's action colour, as every Create and Save is; purple is for links to data. */
+  /* The app's action color, as every Create and Save is; purple is for links to data. */
   background: var(--accent);
   color: #fff;
 }

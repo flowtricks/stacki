@@ -139,7 +139,7 @@ function useVariableCell({ cell, onSave, fluidOf, onDraft }: PopulatedCellProps)
   // references (which is most long values) never saw the press at all when this
   // was bound to the input. It is bound to the cell instead.
   //
-  // Three things keep their own press wherever they are: the colour box, the
+  // Three things keep their own press wherever they are: the color box, the
   // curve button and the connect dot, which do not edit the value as text. The
   // curve button was missing here, so on a curve too long for its column (any
   // `cubic-bezier()` past LONG_VALUE characters, which is most real ones) the
@@ -234,7 +234,7 @@ function CellView({ state }: { readonly state: CellState }) {
     >
       {/* A timing function is a curve, and a curve is easier to judge by eye
           than by four numbers — so it gets the same editor the style panel's
-          transitions use. Beside the value, like a colour's swatch: the value
+          transitions use. Beside the value, like a color's swatch: the value
           itself stays editable as text. */}
       <CellCurveButton state={state} />
       <CellCurveEditor state={state} />
@@ -313,12 +313,12 @@ function CellColor({ state }: { readonly state: CellState }) {
     <>
       {isColor && (
         <ColorSwatch
-          // The colour, not the word "transparent". `cell.color` is a literal
+          // The color, not the word "transparent". `cell.color` is a literal
           // the app can paint on its own; everything else is a value that
           // refers to something — `color-mix(in srgb, var(--brand-500), white
           // 80%)` is the ordinary way to write a tint — and those were handed
-          // over as the string "transparent", which is a colour, so the swatch
-          // painted it: a chequerboard beside a row whose colour is perfectly
+          // over as the string "transparent", which is a color, so the swatch
+          // painted it: a chequerboard beside a row whose color is perfectly
           // knowable.
           //
           // Handed the value instead, the swatch resolves it the way every

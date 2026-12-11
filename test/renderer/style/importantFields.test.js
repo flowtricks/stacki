@@ -8,7 +8,7 @@
 // put it in — and editing keeps it until the person deletes it from the text.
 //
 // Methodology: the shared helpers (model/styleDisplay.ts) and the tokeniser
-// that colours the flag are checked as pure functions first, including the
+// that colors the flag are checked as pure functions first, including the
 // assertion that guards an impossible display. Then real sections are mounted
 // in jsdom against a hand-built resolved model, the same shape the panel's
 // resolver produces, and driven the way a person would: read the field at
@@ -29,7 +29,7 @@ const check = (what, condition, detail) => {
   }
 };
 
-// The DOM here lays nothing out, and the colour picker divides by its track width.
+// The DOM here lays nothing out, and the color picker divides by its track width.
 const SIZE = 240;
 
 (async () => {
@@ -166,17 +166,17 @@ const SIZE = 240;
   };
   const lastSet = (writes, prop) => writes.filter((write) => write.kind === 'set' && write.prop === prop).pop();
 
-  // --- a token field: the border colour from the report --------------------------
+  // --- a token field: the border color from the report --------------------------
   {
     const { host, writes, unmount } = await mount(bundle.BordersSection, { 'border-color': declared('border-color', '#ceff08', true) });
     const input = host.querySelector('input[aria-label="all border color"]');
-    check('the colour field shows the flag at rest', input?.value === '#ceff08 !important', input?.value);
+    check('the color field shows the flag at rest', input?.value === '#ceff08 !important', input?.value);
     const editor = input?.parentElement?.querySelector('[contenteditable]');
     check('the token field draws the flag as its own run', !!editor?.querySelector('.cx-important'), editor?.innerHTML);
     check('the token field reads the full text', (editor?.textContent ?? '').includes('#ceff08 !important'), editor?.textContent);
 
     const fillOf = () => host.querySelector('.u-color-swatch-fill')?.getAttribute('style') || '';
-    check('the swatch still paints the colour', /206,\s*255,\s*8|#ceff08/i.test(fillOf()), fillOf());
+    check('the swatch still paints the color', /206,\s*255,\s*8|#ceff08/i.test(fillOf()), fillOf());
 
     // Dragging in the swatch's picker keeps the flag on what it writes.
     const swatch = host.querySelector('.u-color-swatch');
@@ -194,7 +194,7 @@ const SIZE = 240;
       });
       const live = writes.filter((write) => write.kind === 'live' && write.prop === 'border-color').pop();
       check('a swatch drag keeps the flag', live?.important === true, JSON.stringify(live));
-      check('and writes the colour without it', !!live && !/important/i.test(live.value), JSON.stringify(live));
+      check('and writes the color without it', !!live && !/important/i.test(live.value), JSON.stringify(live));
       check('the field beside it keeps showing the flag through the drag', /!important$/.test(input?.value ?? ''), input?.value);
       await act(async () => {
         dom.window.dispatchEvent(new dom.window.MouseEvent('pointerup', { bubbles: true }));
@@ -296,7 +296,7 @@ const SIZE = 240;
       root.render(React.createElement(bundle.ColorSwatch, { value: '#ceff08 !important', ariaLabel: 'Color', onChange: () => {} }));
     });
     const style = host.querySelector('.u-color-swatch-fill')?.getAttribute('style') || '';
-    check('a swatch handed a flagged colour paints the colour', /206,\s*255,\s*8|#ceff08/i.test(style), style);
+    check('a swatch handed a flagged color paints the color', /206,\s*255,\s*8|#ceff08/i.test(style), style);
     await act(async () => root.unmount());
   }
 

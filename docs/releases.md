@@ -77,7 +77,7 @@ include later changes.
   - ai: skill places for every agent; no crash on an unmatched /query
   - windows: async asset listing and three nightly suites (#143)
   - studio: let an idle Cloudflare container sleep (#145)
-  - ui: chip icons and the branch dot take their chip's colour
+  - ui: chip icons and the branch dot take their chip's color
   - props: Other files is one flat list, without kind labels
 
 ## 1.4.29
@@ -520,7 +520,7 @@ include later changes.
   - merge: regenerate the app UI kit bundle
   - build: regenerate the app UI kit bundle
   - studio: review the hosts the web source steps name
-  - packages: neutral section headings; colour only on marks
+  - packages: neutral section headings; color only on marks
   - studio: wrap the long allowed-host line Prettier flags
 - **Reverts**
   - git: take the first grey Git tab dot out of the integration
@@ -631,7 +631,7 @@ include later changes.
   - ai: add selected code to chat and keep every chip once sent
   - git: mark changed files in Files and list them under commit
   - ai: run every comment pin at once, beside anything running
-  - files: give each file type its own Central icon and colour
+  - files: give each file type its own Central icon and color
 - **Fixes**
   - terminal: built xterm no longer freezes on a mode query
   - canvas: show direction arrows for the Layout choices
@@ -723,11 +723,11 @@ include later changes.
   - publish: show the Netlify mark for the Netlify provider
   - files: give .astro files the Astro mark
   - canvas: frame size applies to all frames, with overrides kept
-  - canvas: a background colour paints live while it is dragged
+  - canvas: a background color paints live while it is dragged
   - canvas: drag a frame's edge to resize it
   - design: offer Design mode on macOS only, labelled experimental
   - design: unlink a component into the elements it renders
-  - canvas: Mixed fields, frame layout, live colours, steady labels
+  - canvas: Mixed fields, frame layout, live colors, steady labels
 - **Fixes**
   - studio: scan files Studio cannot edit instead of failing
   - preview: a click on the all-breakpoints canvas keeps auto-fit
@@ -738,7 +738,7 @@ include later changes.
   - style: show wider sibling query values in a narrower query view
   - audits: refuse unused CLI flags and skip commented styles
   - audits: survive huge pages and back-to-back settings saves
-  - audits: never read a url() fragment as a raw colour
+  - audits: never read a url() fragment as a raw color
   - ai: bound emoji titles and keep events after a torn line
   - canvas: restore the rich text files f269d404 rolled back
   - canvas: rich text editing holds through the real app
@@ -829,7 +829,7 @@ include later changes.
   - merge: meet the assertion floor and scale Design mode's timings
   - canvas: menu undo takes back placed images, dividers and lists
   - canvas: labels mark what a frame is given; empty fields stay empty
-  - ui: a colour swatch keeps its look under the pointer
+  - ui: a color swatch keeps its look under the pointer
   - props: removing a rich text image removes the import Stacki added
   - design: satisfy the interface checks the whole tree holds
   - design: keep the person's page, and answer the owner's reports
@@ -1011,7 +1011,7 @@ include later changes.
 - Desktop, the Studio source bundle and `create-stacki` are aligned at 1.4.11.
 - **Features**
   - studio: one status row and a determinate bar on the boot screen
-  - studio-setup: colour shell commands in the install output
+  - studio-setup: color shell commands in the install output
   - rail: show the icon order reset only when the order is not default
   - update: in-app popup with live download progress
 - **Fixes**
@@ -1132,7 +1132,7 @@ include later changes.
   - canvas: words over a cover image keep their double click
   - canvas: caret at the click, owner tag kept while editing prop text
   - canvas: clicks inside edited words move the caret, under a link too
-  - preview: canvas tag icon for Astro assets follows the tag colour
+  - preview: canvas tag icon for Astro assets follows the tag color
   - style: list a new component's <style> in "Add custom styles in"
   - palette: name a style move's page with / on Windows too
   - palette: Create component writes each moved @layer once
@@ -1433,7 +1433,7 @@ include later changes.
   the dark rail. Studio's chat shares the look and every part it can.
 - **Style panel**: a project with no style tags and no CSS files gets a `<style is:global>` block
   on the page and a `.class` (then `.class-2`...) on the selected element at the first style.
-  Selector chips paint in their final colours from the first frame.
+  Selector chips paint in their final colors from the first frame.
 - **Loops and props**: List props take 16 item field kinds with icons, and lists nest inside lists
   and groups (3 levels). The loop Source menu lists "Project data": arrays exported from
   `src/consts.ts` and other data modules, and JSON. A loop reading data shows purple, and the
@@ -1445,7 +1445,7 @@ include later changes.
   marketplace, and listed apps follow their GitHub releases automatically.
 - **Polish**: Central trash-can-simple and arrow-rotate-clockwise icons. The Audits panel shows
   one row per style tag with its values and an Apply button, without per-issue paragraphs, and
-  severity colours stay on hover. Value conditions have better contrast. The Variables panel
+  severity colors stay on hover. Value conditions have better contrast. The Variables panel
   starts docked and remembers its mode. The preview toolbar's taller-than-neighbours ⋯ is fixed,
   tooltips show over popups, and the account menu is a popup.
 - **The gate**: the pre-push gate now works from folders with apostrophes and respects
@@ -1821,7 +1821,7 @@ Studio source bundle and `create-stacki` were to align at 1.0.5; they align at 1
   decimals, switch with On/Off labels, attributes, list, image). Every prop shape Astro can
   express is read correctly — code-only props show "Set in code" instead of a text box — by one
   prop model all panels share. Instances mark required props, show defaults dimmed, reset a
-  prop from its label, tag deprecated props and give colour props a swatch. Saving a property
+  prop from its label, tag deprecated props and give color props a swatch. Saving a property
   unchanged no longer rewrites the file.
 - Variable chooser: scrolls with the wheel from the custom-value box; a chip opens it on its
   own variable and a pick swaps that chip only; typing `var(` or `--` suggests as you type;
@@ -1969,7 +1969,7 @@ original tag (its `create-stacki` package was published); Desktop, the Studio so
   records (a Webflow export's campus ids), offered as that collection's entries by name with
   their images. Lists show each entry's first image as its thumbnail.
 - CMS fields: a custom date and time picker; a slug that follows its document's name until it
-  is written by hand; video links shown as cards; colour functions recognised as colours;
+  is written by hand; video links shown as cards; color functions recognised as colors;
   dropdowns that choose on click rather than on hover; a richer rich-text editor with
   Markdown shortcuts as you type, cleaned-up pastes, word counts and undo through every edit; rich text that stays editable with list
   and link attributes exported by other CMSs; Sanity choices shown by their titles.
@@ -2041,7 +2041,7 @@ original tag (its `create-stacki` package was published); Desktop, the Studio so
   decrypts one only for the request that needs it; only GitHub Write or Admin collaborators may
   add or remove a connection. A local Studio keeps its connections in the user's home folder.
   Desktop and Studio answer every connected-CMS call with the same service.
-- Text fields holding a hex colour use Stacki's colour picker, with `{}` for any other value;
+- Text fields holding a hex color use Stacki's color picker, with `{}` for any other value;
   SVG files preview as pictures.
 - New dependency `@sanity/icons` (docs/dependencies.md). Desktop, the Studio source bundle and
   `create-stacki` are aligned at 0.1.95.

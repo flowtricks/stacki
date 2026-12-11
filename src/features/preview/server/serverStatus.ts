@@ -115,7 +115,7 @@ export function serverStatusShownAtMs(status: ServerStatus): number | undefined 
   }
 }
 
-/** The dot's tone, from the colour tokens; the shape and the words say the same, so colour is never alone. */
+/** The dot's tone, from the color tokens; the shape and the words say the same, so color is never alone. */
 export type ServerTone = 'running' | 'busy' | 'stopped';
 
 export function serverTone(status: ServerStatus): ServerTone {

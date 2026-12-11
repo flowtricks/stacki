@@ -1,6 +1,6 @@
 // Goal: the text on Settings → Instructions' add bar, quick-add chips and empty-state icon stays readable:
 // every text/fill pair is at least 4.5:1 (WCAG AA for small text).
-// Method: read the solid colours from the stylesheets (tokens in styles.css, the bar's own custom
+// Method: read the solid colors from the stylesheets (tokens in styles.css, the bar's own custom
 // properties and the chip fill in instructionsSettings.css), composite translucent fills over the card the
 // way the browser does, and compute the WCAG contrast ratio of each pair. Pure arithmetic, no browser.
 const test = require('node:test');

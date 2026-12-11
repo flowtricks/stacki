@@ -200,7 +200,7 @@ test('the off-Base trigger tint is one hue family at rest, hover, press and open
   const rules = [...css.matchAll(/\.embed-editor_context-select\.is-query \.u-select-button[^{]*\{([^}]*)\}/g)].map((match) => match[1]);
   assert.ok(rules.length >= 3, 'rest, hover and press/open are each styled');
   for (const body of rules) {
-    assert.match(body, /var\(--color-attribute-chip-bg\)|color: var\(--color-text-primary\)/, 'drawn from the app purple, with the primary text colour');
+    assert.match(body, /var\(--color-attribute-chip-bg\)|color: var\(--color-text-primary\)/, 'drawn from the app purple, with the primary text color');
     assert.equal(/border|--color-bg-hover/.test(body), false, 'no border, and no grey hover overlay');
   }
 });

@@ -65,7 +65,7 @@ Rows inherit (`src/features/robots/robotsInheritance.ts`, owner request 2026-12-
 (Search engines, AI training, AI search) has a rule when all its crawlers have their own answer and one answer is
 held by more of them than any other; a crawler follows its group's rule, else Everyone's. An inheriting row shows
 only the answer it gets, in quiet text after a link mark; its menu's first row is "Same as <above>". A row with its
-own rule shows its answer in the text colour on a soft fill, with a reset (on hover or focus, always on touch) that
+own rule shows its answer in the text color on a soft fill, with a reset (on hover or focus, always on touch) that
 returns it to the rule above. robots.txt has no group rule of its own, so the rows are read from the file and every
 action is the same `access` edit as before: for the same settings the file is byte for byte the same
 (`test/renderer/robots/robotsInheritance.test.js`). A group's whole header opens and closes it (pointer, Enter,

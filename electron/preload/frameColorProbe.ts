@@ -1,8 +1,8 @@
-// What a colour value resolves to on one element of the page. `var(--background)`
+// What a color value resolves to on one element of the page. `var(--background)`
 // means nothing in the app's own document, and can mean different things on two
-// elements of the same page (a theme class, a container query, a colour scheme).
+// elements of the same page (a theme class, a container query, a color scheme).
 // Only the page can say, so it is asked: a throwaway span in the element inherits
-// its custom properties, takes the value as a colour, and the engine hands back
+// its custom properties, takes the value as a color, and the engine hands back
 // the computed one.
 
 import { assert } from '../../shared/core/assert';
@@ -10,7 +10,7 @@ import { PROBE_ATTR } from './frameBasics';
 
 const PROBE_STYLE = 'position:absolute;width:0;height:0;visibility:hidden';
 
-/** Each value as the computed colour it is on `host`; undefined for a value that is not a colour. */
+/** Each value as the computed color it is on `host`; undefined for a value that is not a color. */
 export const computeValues = (host: Element, wanted: readonly string[]): Record<string, string | undefined> => {
   const computed: Record<string, string | undefined> = {};
   const probe = createProbe();
@@ -19,7 +19,7 @@ export const computeValues = (host: Element, wanted: readonly string[]): Record<
     try {
       // A sentinel first: assigning a value the engine rejects leaves the
       // previous one in place, and reading that back would report a
-      // colour the value never had.
+      // color the value never had.
       probe.style.color = 'rgb(1, 2, 3)';
       probe.style.color = value;
       computed[value] = probe.style.color === 'rgb(1, 2, 3)' ? undefined : getComputedStyle(probe).color;

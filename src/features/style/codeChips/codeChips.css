@@ -1,6 +1,6 @@
 /* The CSS chips in code editors (codeChipsExtension.ts). A variable is the Style panel's own purple
    chip (embedEditor.css, .embed-editor_varconnect-token); these are the small previews that sit in
-   front of an easing, a clip-path, a shadow layer, a gradient, a colour or a layered property's list,
+   front of an easing, a clip-path, a shadow layer, a gradient, a color or a layered property's list,
    and the plus where a value is still to be written. A fill, never a border, marks them, as every
    other control in the app is marked. */
 .code-chip {
@@ -31,7 +31,7 @@
   background: color-mix(in srgb, var(--color-info, #4c9aff) 28%, transparent);
   color: var(--color-text-primary, var(--text));
 }
-/* A value still to be written: the plus is blue, the colour of every "add" in the panel, and stays
+/* A value still to be written: the plus is blue, the color of every "add" in the panel, and stays
    blue on hover so it never reads as disabled. */
 .code-chip.is-create {
   background: color-mix(in srgb, var(--color-info, #4c9aff) 18%, transparent);

@@ -44,7 +44,7 @@ const fieldOf = (name, prop) => fieldsOf(name).find((field) => field.name === pr
 test("FaqSection's theme, paddings, gap and align are Section's choices, with Section's default unless it has its own", () => {
   assert.deepEqual(fieldOf('FaqSection', 'theme').options, ['light', 'dark', 'brand']);
   assert.equal(fieldOf('FaqSection', 'theme').default, 'light');
-  assert.equal(fieldOf('FaqSection', 'theme').doc, 'The colour scheme of the section.');
+  assert.equal(fieldOf('FaqSection', 'theme').doc, 'The color scheme of the section.');
   assert.deepEqual(fieldOf('FaqSection', 'paddingTop').options, ['none', 'small', 'medium', 'large']);
   assert.equal(fieldOf('FaqSection', 'paddingTop').default, 'large');
   assert.equal(fieldOf('FaqSection', 'paddingBottom').default, 'small', 'its own destructure default wins');

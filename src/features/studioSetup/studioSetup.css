@@ -129,7 +129,7 @@
   overflow-wrap: anywhere;
   user-select: text;
 }
-/* A command takes the log's own size and line height, so a coloured line sits level with its neighbours. */
+/* A command takes the log's own size and line height, so a colored line sits level with its neighbours. */
 .studio-install-output .code-inline {
   font-size: inherit;
   line-height: inherit;
@@ -336,7 +336,7 @@
   gap: 12px;
   min-width: 0;
 }
-/* The mark sits straight on the card fill, no tile: it is drawn in currentColor, so the light text colour keeps it
+/* The mark sits straight on the card fill, no tile: it is drawn in currentColor, so the light text color keeps it
    visible on the dark card by itself. */
 .studio-status-mark {
   display: grid;

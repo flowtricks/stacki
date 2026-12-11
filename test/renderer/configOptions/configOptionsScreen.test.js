@@ -351,8 +351,8 @@ app.whenReady().then(async () => { try {
   const openTips = {};
   const firstFocus = {};
   const dimmed = {};
-  // The disabled text colour, read from the theme; then each enabled control (and a value inside a menu's trigger) whose
-  // own colour is that, and every quiet read-only box.
+  // The disabled text color, read from the theme; then each enabled control (and a value inside a menu's trigger) whose
+  // own color is that, and every quiet read-only box.
   const DIMMED =
     '(() => { const d = document.querySelector("' + D + '"); const probe = document.createElement("span"); probe.style.color = "var(--text-faint)"; d.appendChild(probe); const faint = getComputedStyle(probe).color; probe.remove(); const enabled = [...d.querySelectorAll("input:not(:disabled), .dd-trigger:not(:disabled), .dd-trigger:not(:disabled) > span:not(.dd-chevron), button.config-chip-remove, button.config-record-remove, button.config-records-add")]; return { faint: enabled.filter((e) => getComputedStyle(e).color === faint).map((e) => (e.closest("[data-option]") || {}).dataset ? e.closest("[data-option]").dataset.option + " " + e.className : e.className), boxes: d.querySelectorAll(".settings-read-only[data-tone=quiet]").length, notes: [...d.querySelectorAll(".settings-read-only[data-tone=note]")].map((n) => n.textContent) }; })()';
   for (const group of await js('[...document.querySelectorAll("' + P + ' .config-index-row")].map((r) => r.dataset.section)')) {
@@ -362,7 +362,7 @@ app.whenReady().then(async () => { try {
     openTips[group] = await js('document.querySelectorAll(".prop-tip, .rail-tooltip").length');
     drillIns[group] = await js('[...document.querySelectorAll("' + D + ' .config-section-body [aria-expanded], ' + D + ' .config-section-body .config-disclosure")].filter((e) => !e.matches(".config-more-head, .dd-trigger")).length');
     firstFocus[group] = await js('(() => { const a = document.activeElement; return !a || !a.closest(".prop-label, [data-no-first-focus]"); })()');
-    // Every row shown, "More options" too: an enabled control never wears the disabled text colour, and nothing
+    // Every row shown, "More options" too: an enabled control never wears the disabled text color, and nothing
     // stands in for a control as a dimmed empty box.
     await js('(() => { const more = document.querySelector("' + D + ' .config-more-head[aria-expanded=false]"); if (more) { more.click(); } return true; })()');
     dimmed[group] = await steady(DIMMED);
@@ -722,7 +722,7 @@ app.whenReady().then(async () => { try {
         JSON.stringify(seen.firstFocus),
       );
       check(
-        'an enabled control never wears the disabled colour; no dimmed empty box stands in for a control',
+        'an enabled control never wears the disabled color; no dimmed empty box stands in for a control',
         Object.values(seen.dimmed).every((each) => each.faint.length === 0 && each.boxes === 0),
         JSON.stringify(seen.dimmed),
       );

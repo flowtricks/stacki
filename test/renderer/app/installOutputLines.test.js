@@ -1,8 +1,8 @@
 // Goal: the installer's output is sorted into command, header, log and empty lines
-// so only shell commands are coloured, and the sorting stays bounded on any input.
+// so only shell commands are colored, and the sorting stays bounded on any input.
 // Method: bundle the pure classifier with esbuild and feed it npm's real script echo,
 // the installer's `$ ` echo, and hostile shapes: no header, empty and CRLF lines,
-// lines over the colouring limit, control characters, and more lines than the cap.
+// lines over the coloring limit, control characters, and more lines than the cap.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
@@ -60,7 +60,7 @@ test('empty input is one empty line; CRLF and whitespace-only lines are empty', 
   assert.equal(classifyInstallOutput('a\r\nb')[0].text, 'a');
 });
 
-test('a line over the colouring limit is plain log text, at the limit it is code', () => {
+test('a line over the coloring limit is plain log text, at the limit it is code', () => {
   const atLimit = '$ ' + 'x'.repeat(INSTALL_OUTPUT_COMMAND_CHARS_MAX - 2);
   assert.equal(classifyInstallOutput(atLimit)[0].kind, 'command');
   assert.equal(classifyInstallOutput(atLimit + 'x')[0].kind, 'log');

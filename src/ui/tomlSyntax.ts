@@ -1,9 +1,9 @@
-// TOML colour for the code editor and read-only code blocks: a Codex agent definition
+// TOML color for the code editor and read-only code blocks: a Codex agent definition
 // (`.codex/agents/<name>.toml`) is shown and edited as TOML source in Settings > Agents. No
-// CodeMirror TOML package is installed and adding one for colour alone is not worth a dependency
+// CodeMirror TOML package is installed and adding one for color alone is not worth a dependency
 // (AGENTS.md §17), so this is a small stream lexer: comments, table headers, keys, strings
 // (multi-line ones carried across lines in the state), numbers, booleans and dates, in the tags
-// the app's highlight style already colours. The job is colour, not a parse: text it cannot
+// the app's highlight style already colors. The job is color, not a parse: text it cannot
 // read stays plain rather than going red.
 import { StreamLanguage, type Language, type StringStream } from '@codemirror/language';
 import { tags as t } from '@lezer/highlight';

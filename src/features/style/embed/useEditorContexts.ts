@@ -674,7 +674,7 @@ export function useSelectorChips(
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the tick stands for the cache's contents
     [elementTokens.componentMarkup, snapshot, documentByKey, componentSourceTick],
   );
-  // While the instance's component file is still being read, its chips keep the colour
+  // While the instance's component file is still being read, its chips keep the color
   // they last settled in (chipProvenanceMemory.ts); the read only refines it.
   const provenancePending = useMemo(
     () =>

@@ -76,7 +76,7 @@ export type SelectOption<T extends string> = {
 export type SelectPin = { readonly pinned: boolean; readonly label: string; readonly tip: string; readonly onToggle: () => void };
 
 /** An option's source chip: its name, an icon, and a tone token the consumer's
- *  CSS colours it by (`data-tone`). */
+ *  CSS colors it by (`data-tone`). */
 export type SelectTag = { readonly label: string; readonly icon?: ReactNode; readonly tone?: string };
 
 export type Props<T extends string> = {

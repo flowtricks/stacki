@@ -6,7 +6,7 @@
 // amount of reading the component would have shown.
 //
 // A style-panel field is TWO elements stacked. VariableConnect draws the value
-// in a contenteditable so it can be syntax-coloured and hold variable chips;
+// in a contenteditable so it can be syntax-colored and hold variable chips;
 // the real <input> sits behind it at `opacity: 0; pointer-events: none`. The
 // contenteditable is the field — it is what is visible and what a press lands
 // on.

@@ -148,7 +148,7 @@ const check = (what, condition, detail) => {
   };
 
   // Every button in the row is the app's own drawing. An emoji is drawn by the
-  // system — its own colours, its own weight, its own idea of the baseline — so
+  // system — its own colors, its own weight, its own idea of the baseline — so
   // one in here is the only thing in the bubble nobody designed.
   {
     const buttons = [...host.querySelectorAll('.rich-bubble button')];

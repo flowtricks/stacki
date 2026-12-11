@@ -291,7 +291,7 @@ function ValueWords({ result, language }: { readonly result: ValueResult; readon
 
 // A template's words with its values as purple chips between them. In a
 // style attribute the words are highlighted as one line of declarations, a
-// value standing in as a number, so `${maxWidth}ch` colours `ch` as a unit.
+// value standing in as a number, so `${maxWidth}ch` colors `ch` as a unit.
 function TemplateWords({ parts, language }: { readonly parts: readonly TemplatePart[]; readonly language: ValueLanguage }) {
   const runs =
     language === 'css' ? highlightedRuns(parts) : parts.map((part) => (part.kind === 'text' ? { kind: 'text' as const, line: [{ text: part.text }] } : part));
@@ -313,7 +313,7 @@ function TemplateWords({ parts, language }: { readonly parts: readonly TemplateP
 type Run = { readonly kind: 'text'; readonly line: CodeLine } | { readonly kind: 'reference'; readonly path: string };
 
 // The template tokenized whole (each value a run of zeros as long as its
-// name), then cut back into its parts, so a word's colour knows what is
+// name), then cut back into its parts, so a word's color knows what is
 // beside it.
 function highlightedRuns(parts: readonly TemplatePart[]): readonly Run[] {
   const stand = parts.map((part) => (part.kind === 'text' ? part.text : '0'.repeat(Math.max(part.path.length, 1))));

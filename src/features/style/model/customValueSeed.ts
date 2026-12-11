@@ -1,7 +1,7 @@
 // What the large value editor opens with, and whether what it closes with is a write.
 //
 // A field shows a value even when its selector sets none: the cascade's winner (`.heading { color:
-// var(--text) }`, a colour inherited from `body`, an inline style) appears as the field's hint. The
+// var(--text) }`, a color inherited from `body`, an inline style) appears as the field's hint. The
 // editor `=` opens is the same value made bigger, so it opens on what the field shows: the field's
 // own text when the selector sets the property, else the winning declaration as written (a
 // variable stays `var(--text)`, which the editor draws as the same chip). Opening on a value is not

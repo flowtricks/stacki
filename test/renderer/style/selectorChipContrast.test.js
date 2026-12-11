@@ -3,11 +3,11 @@
 // styled only in another query (`is-dimmed`) used to be drawn at half opacity, which washed
 // its text out (white at 50% is #808080: about 4:1 on blue and 2:1 on grey) while the green
 // chip beside it, not dimmed, kept its text. "Not here" now shows in the fill.
-// Method: no pixels. The declared colours are read from tokens.css and embedEditor.css;
+// Method: no pixels. The declared colors are read from tokens.css and embedEditor.css;
 // `var()` and the one `color-mix(in srgb, X p%, #000)` the resting blue fill uses are
 // resolved; translucent fills are composited over the well's black. Text on fill must reach
 // 4.5:1 at rest, hover, active and dimmed for each family. The dimmed rules must not set a
-// colour or leave opacity below 1. The purple chips are pinned in purpleChipContrast.test.js.
+// color or leave opacity below 1. The purple chips are pinned in purpleChipContrast.test.js.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -56,7 +56,7 @@ function plain(text) {
     return { rgb: [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16)), alpha: 1 };
   }
   const rgba = /^rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)$/.exec(text);
-  assert.ok(rgba, `colour ${text} is hex or rgba`);
+  assert.ok(rgba, `color ${text} is hex or rgba`);
   return { rgb: [Number(rgba[1]), Number(rgba[2]), Number(rgba[3])], alpha: Number(rgba[4]) };
 }
 
@@ -70,7 +70,7 @@ function parse(text) {
   return { rgb: base.rgb.map((channel) => (channel * Number(mix[2])) / 100), alpha: 1 };
 }
 
-const over = (colour) => colour.rgb.map((channel) => channel * colour.alpha + WELL[0] * (1 - colour.alpha));
+const over = (color) => color.rgb.map((channel) => channel * color.alpha + WELL[0] * (1 - color.alpha));
 
 function luminance(rgb) {
   const [red, green, blue] = rgb.map((channel) => {
@@ -133,7 +133,7 @@ test('selector chip contrast: a dimmed chip keeps its text at full strength, in 
   ];
   assert.equal(declared(selectors[0], 'opacity'), '1');
   for (const selector of selectors) {
-    assert.doesNotMatch(rule(selector), /(?:^|[;\s])color:/, `${selector} leaves the text colour alone`);
+    assert.doesNotMatch(rule(selector), /(?:^|[;\s])color:/, `${selector} leaves the text color alone`);
     assert.doesNotMatch(rule(selector), /opacity:\s*0?\.\d/, `${selector} does not fade the chip`);
   }
 });

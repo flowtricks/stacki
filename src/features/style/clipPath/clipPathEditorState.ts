@@ -369,7 +369,7 @@ export function useShapeRefs(editor: EditorAfterSelectionRefs) {
 
 export type EditorAfterShapeRefs = EditorAfterSelectionRefs & ReturnType<typeof useShapeRefs>;
 
-// The CSS the shape writes, and the code editor's token colours.
+// The CSS the shape writes, and the code editor's token colors.
 export function useCodeHighlights(editor: EditorAfterShapeRefs) {
   const { shape, canvasSize, codeValue, polygonPointColors } = editor;
   const css = useMemo(() => formatClipPath(shape), [shape]);
@@ -470,7 +470,7 @@ export function useLatestMirrors(editor: EditorAfterSelectedCodeHighlights) {
 
 export type EditorAfterLatestMirrors = EditorAfterSelectedCodeHighlights & ReturnType<typeof useLatestMirrors>;
 
-// Keeping presets, pending writes, and point colours in step with the shape.
+// Keeping presets, pending writes, and point colors in step with the shape.
 export function shapeSyncActions(editor: EditorAfterLatestMirrors) {
   const { setActivePreset, setActivePresetIndex, writeTimerRef, selectionReadSeqRef } = editor;
   const { selectionReadTimerRef, localWritePendingRef, polygonPointColorsRef } = editor;
@@ -586,7 +586,7 @@ export function shapeScaleSyncActions(editor: EditorAfterShapeSyncActions) {
 
 export type EditorAfterShapeScaleSyncActions = EditorAfterShapeSyncActions & ReturnType<typeof shapeScaleSyncActions>;
 
-// The pasted-SVG cache, point colours, the keyboard move loop, and snap guides.
+// The pasted-SVG cache, point colors, the keyboard move loop, and snap guides.
 export function pastedCacheActions(editor: EditorAfterShapeScaleSyncActions) {
   const { pastedShapeSvgCacheRef, currentShapeScaleOptions, polygonPointColorsRef } = editor;
   const { syncPolygonPointColors, setActiveInsetModifierMode, keyboardMoveDelayTimerRef } = editor;

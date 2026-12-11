@@ -524,7 +524,7 @@ button.ai-message-attachment:focus-visible {
   opacity: 0.5;
 }
 
-/* A reply that failed for any reason but signing in: one quiet row, no alarm colours. */
+/* A reply that failed for any reason but signing in: one quiet row, no alarm colors. */
 .ai-error-row {
   display: flex;
   gap: 8px;
@@ -749,7 +749,7 @@ button.ai-agents-head:hover {
 .ai-agent:hover {
   background: var(--bg-hover);
 }
-/* A state's mark: each has a shape of its own, so none rests on colour. All are fills. The box is the dot
+/* A state's mark: each has a shape of its own, so none rests on color. All are fills. The box is the dot
    column's own width; an icon a little larger than it stays centred on it. */
 .ai-agent-dot {
   flex: none;

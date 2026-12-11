@@ -3,7 +3,7 @@
 //   node test/renderer/style/nestedQueryWrite.test.js
 //
 // Goal: with a nested query chosen in the context dropdown
-// (`.button / @media (width < 50rem)`), a colour picked for the selected
+// (`.button / @media (width < 50rem)`), a color picked for the selected
 // element lands INSIDE that nested block, both while it is being dragged (the
 // live write the canvas shows) and when it is committed, and nothing else in the
 // stylesheet changes. A block that held nothing for the element used to get no
@@ -15,7 +15,7 @@
 //
 // Method: the real EmbedEditor mounted in jsdom over a host holding a
 // component's model; the context row is picked by its wrapper line, the Borders
-// colour swatch is dragged and released, and every CSS text the panel hands the
+// color swatch is dragged and released, and every CSS text the panel hands the
 // host is kept and compared byte for byte with the source it started from.
 
 const fs = require('fs');
@@ -117,9 +117,9 @@ const SHEETS = [
     (target ?? dom.window).dispatchEvent(event);
   };
 
-  // Mount the panel on `.button`, pick the nested row, drag a colour and let go.
+  // Mount the panel on `.button`, pick the nested row, drag a color and let go.
   // Returns the CSS texts the panel handed over: live ones, then committed ones.
-  const pickColour = async ({ css, open }) => {
+  const pickColor = async ({ css, open }) => {
     const writes = [];
     const anchor = { id: 'n0', kind: 'element', name: 'a', props: { class: { type: 'string', value: 'button' } }, children: [] };
     const astroSource = (inner) => `---\n---\n<a class="button"><slot /></a>\n<style is:global>${inner}</style>\n`;
@@ -186,20 +186,20 @@ const SHEETS = [
     return { offered: nested !== undefined, writes, liveCount, rows: rows.map((row) => (row.textContent || '').trim()) };
   };
 
-  const colourOf = (css) => /@media \(width < 50rem\) \{[^}]*border-color: (#[0-9a-f]{6})/.exec(css ?? '')?.[1];
+  const colorOf = (css) => /@media \(width < 50rem\) \{[^}]*border-color: (#[0-9a-f]{6})/.exec(css ?? '')?.[1];
 
   for (const sheet of SHEETS) {
     for (const open of ['component', 'page']) {
       const what = `${sheet.name}, ${open === 'component' ? "in the open component's <style>" : 'in a component read from disk'}`;
-      const { offered, writes, liveCount, rows } = await pickColour({ css: sheet.css, open });
+      const { offered, writes, liveCount, rows } = await pickColor({ css: sheet.css, open });
       check(`${what}: the nested query is offered`, offered, rows.join(' | '));
       check(`${what}: the drag writes live`, liveCount > 0, `${liveCount} live writes`);
       for (const write of writes.slice(0, liveCount)) {
-        const colour = colourOf(write.css);
-        check(`${what}: each live write lands in the nested block`, colour !== undefined && write.css === sheet.expect(colour), JSON.stringify(write.css));
+        const color = colorOf(write.css);
+        check(`${what}: each live write lands in the nested block`, color !== undefined && write.css === sheet.expect(color), JSON.stringify(write.css));
       }
       const last = writes[writes.length - 1];
-      const committed = colourOf(last?.css);
+      const committed = colorOf(last?.css);
       check(
         `${what}: the commit lands in the nested block, and nothing else changes`,
         committed !== undefined && last.css === sheet.expect(committed),

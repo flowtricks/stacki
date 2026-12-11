@@ -1,5 +1,5 @@
 // A permission request: the agent asks before it acts. The card says what is asked (the command, or
-// the file edit as a diff, both coloured as code), offers the agent's options as buttons with the
+// the file edit as a diff, both colored as code), offers the agent's options as buttons with the
 // recommended one primary, and answers to the keys 1..n and Esc. Answered, it collapses to one line
 // ("Allowed · npm test"). While it waits and is scrolled out of view, PermissionPin repeats the
 // question above the composer.

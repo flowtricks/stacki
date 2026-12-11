@@ -1,5 +1,5 @@
 // The marks of Google Fonts, Fontsource and Fontshare, drawn as their own sites draw them (resources/fontProviderLogos/,
-// NOTICE.md there for sources and terms): several shapes and colours each, so they do not fit the one-path brand set of
+// NOTICE.md there for sources and terms): several shapes and colors each, so they do not fit the one-path brand set of
 // src/ui/brandLogos/. Each drawing repeats its file's shapes byte for byte (fontProviderLogos.test.js holds it); never
 // fetched, never injected as markup. Fontshare's "F" is `currentColor`, so it reads on any tile.
 // i18n-ignore-file: shapes, not words.

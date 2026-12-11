@@ -48,9 +48,9 @@ type VariableConnectProps = {
   /** The CSS property being edited — filters the list to variable types that fit it
    *  (color props → Color only; font-family → FontFamily; else no color/font). */
   prop?: string;
-  /** Edit the value as code: syntax colouring, and arrow keys that step the
+  /** Edit the value as code: syntax coloring, and arrow keys that step the
    *  number under the caret. Implies the rich field even for a value with no
-   *  variable in it — there is nothing to colour in a plain <input>. */
+   *  variable in it — there is nothing to color in a plain <input>. */
   code?: boolean;
   /** Floor for the rich field's arrow-stepping — passed through to the editor. */
   stepMin?: number;
@@ -95,7 +95,7 @@ export function connectCustomField(
   onDraft: (value: string) => void,
 ): ReactNode {
   // The property travels with the value: without it the chooser in the big box
-  // offered every variable, colours in a gap and sizes in a background.
+  // offered every variable, colors in a gap and sizes in a background.
   return (
     <VariableConnect
       className="is-multiline"

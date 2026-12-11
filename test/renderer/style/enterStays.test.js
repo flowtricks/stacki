@@ -145,7 +145,7 @@ const check = (what, condition, detail) => {
   check('blurring commits as it always did', committed[committed.length - 1] === 'max-width=20.0625rem', committed[committed.length - 1]);
   check('and leaves the field', document.activeElement !== field, String(document.activeElement?.tagName));
 
-  // The helper itself, on a field with no selection to restore (a colour input
+  // The helper itself, on a field with no selection to restore (a color input
   // throws on setSelectionRange) — it must not take the caller down with it.
   const odd = document.createElement('input');
   odd.type = 'color';

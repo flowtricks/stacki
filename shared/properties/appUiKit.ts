@@ -39,7 +39,7 @@ export const APP_UI_DEFAULT_THEME: AppUiTheme = 'dark';
  * (AppFrame.tsx) and, by default, the document's root (`withAppTokens`).
  *
  * Why both: Chromium paints an iframe opaque, with its color scheme's canvas
- * colour (#121212 dark, white light), whenever the frame element's used color
+ * color (#121212 dark, white light), whenever the frame element's used color
  * scheme differs from the embedded root's (css-color-adjust, "color-scheme
  * effect"). An app styled for the dark editor says `color-scheme: dark`; the
  * editor's frame element said `normal`, so an overlay `frame` item showed a grey

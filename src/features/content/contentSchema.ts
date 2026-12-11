@@ -67,8 +67,8 @@ const LONG_KEYS = /^(description|summary|bio|quote|abstract|intro|blurb|tagline)
 // A pattern, said in words. A regular expression in an error message tells an
 // editor nothing they can act on.
 const PATTERN_HINTS: readonly (readonly [RegExp, string])[] = [
-  [/^\^#\(\?:\)?\[0-9a-f\]\{6\}\$$/i, 'a six-digit hex colour, like #2f6df6'],
-  [/^\^#\[0-9a-f\]\{6\}\$$/i, 'a six-digit hex colour, like #2f6df6'],
+  [/^\^#\(\?:\)?\[0-9a-f\]\{6\}\$$/i, 'a six-digit hex color, like #2f6df6'],
+  [/^\^#\[0-9a-f\]\{6\}\$$/i, 'a six-digit hex color, like #2f6df6'],
   [/^\^\\d\+\\\.x\$$/, 'a major version, like 7.x'],
   [/^\^\\\/\.\*$/, 'a path starting with /'],
   [/^\^\[A-Z\]\{3\}-\[A-Z\]\+\$$/, 'three capitals, a dash, then capitals — like BCN-STD'],

@@ -5,7 +5,7 @@
 // renderer bundle is the problem (missing, corrupt, crashing at start). The page is one string with its styles inline
 // and no script, loaded as a data: URL, so it needs nothing the failed window needed. Its three buttons are links to
 // `stacki-recovery:` addresses that main intercepts (windowRecovery.ts), so the page has no preload bridge to abuse.
-// It follows the app's design language by hand (the panel colour, backgrounds instead of borders, a blue button that
+// It follows the app's design language by hand (the panel color, backgrounds instead of borders, a blue button that
 // stays blue on hover) because it cannot load the app's stylesheet.
 import { assert } from '../../shared/core/assert';
 import { localeDirection } from '../../shared/core/i18n/locales';

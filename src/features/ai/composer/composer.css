@@ -191,7 +191,7 @@
   color: var(--red);
 }
 /* Send and Stop as Claude's composer draws them: plain white icon buttons the size of the microphone, a subtle
-   hover fill, no coloured background; Send is not drawn at all while there is nothing to send. */
+   hover fill, no colored background; Send is not drawn at all while there is nothing to send. */
 .ai-send {
   width: 26px;
   height: 26px;
@@ -239,7 +239,7 @@
   color: var(--text-faint);
 }
 
-/* The single-colour marks (OpenAI, Gemini, Antigravity, OpenCode) are drawn in the full text colour, as OpenAI shows its white mark on dark. */
+/* The single-color marks (OpenAI, Gemini, Antigravity, OpenCode) are drawn in the full text color, as OpenAI shows its white mark on dark. */
 .ai-logo-mono {
   color: var(--text);
 }
@@ -341,7 +341,7 @@
 .ai-chip:disabled {
   opacity: 0.55;
 }
-/* A mode that asks for nothing reads as quietly as any other; the warning colour shows only under the pointer, and the tooltip says why. */
+/* A mode that asks for nothing reads as quietly as any other; the warning color shows only under the pointer, and the tooltip says why. */
 .ai-chip.is-danger:hover:not(:disabled),
 .ai-chip.is-danger.is-open {
   color: color-mix(in srgb, var(--red), #fff 30%);

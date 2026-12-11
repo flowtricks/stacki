@@ -1,5 +1,5 @@
 // The servers that are in the person's Codex settings but not in this project, under a collapsible section label
-// with a count, the same quiet label and neutral colour as "In this project". The label's tip says where they come
+// with a count, the same quiet label and neutral color as "In this project". The label's tip says where they come
 // from, so no (i) mark sits beside it. The list starts collapsed; each server can be brought into the project.
 import { useState, type ReactNode } from 'react';
 import { assert } from '../../../shared/core/assert';

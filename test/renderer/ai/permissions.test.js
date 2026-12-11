@@ -1,5 +1,5 @@
 // Goal: a permission request is a polished, answerable card. It says what is asked (the command or
-// the edit, coloured as code), draws the agent's options allow-first with the recommended one primary,
+// the edit, colored as code), draws the agent's options allow-first with the recommended one primary,
 // answers to the keys 1..n and Esc (never while the person types in a text field, never answering with
 // a stop), collapses to "Allowed · npm test" once answered, and repeats itself above the composer
 // only while it is waiting and scrolled out of view.
@@ -84,7 +84,7 @@ test('the card shows the command as code, the options allow-first, and the recom
   context.after(() => act(() => root.unmount()));
   assert.match(container.querySelector('.ai-ask-label').textContent, /Run a command/);
   assert.equal(container.querySelector('.ai-ask-code').textContent, 'npm test -- --watch=false');
-  assert.ok(container.querySelector('.ai-ask-code .code-token'), 'the command is syntax coloured');
+  assert.ok(container.querySelector('.ai-ask-code .code-token'), 'the command is syntax colored');
   assert.deepEqual(buttonTexts(container), ['Yes, proceed', 'Always allow', 'No'], 'button text is only the agent’s own words');
   const classes = [...container.querySelectorAll('.ai-permission-actions button')].map((element) => element.className);
   assert.equal(classes[0], 'ai-allow');

@@ -132,7 +132,7 @@ app.whenReady().then(async () => {
   app.quit();
 });`;
 
-// WCAG relative luminance contrast of a CSS rgb()/rgba() text colour over a fill that is itself over the bar.
+// WCAG relative luminance contrast of a CSS rgb()/rgba() text color over a fill that is itself over the bar.
 const parse = (value) => value.match(/[\d.]+/g).map(Number);
 const over = (top, bottom) => {
   const [red, green, blue, alpha = 1] = top;

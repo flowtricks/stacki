@@ -1,7 +1,7 @@
 // Goal: the members view of a role in Settings → Roles stays readable and keeps one level of filled surface:
 // every text/fill pair is at least 4.5:1 (WCAG AA for small text), and the add row is a clear step lighter than
 // the dialog it sits on, with focus lifting it one more step.
-// Method: read the solid colours from the stylesheets (tokens in styles.css, the card's own custom properties in
+// Method: read the solid colors from the stylesheets (tokens in styles.css, the card's own custom properties in
 // roles.css), composite the row hover's translucent fill the way the browser does, and
 // compute the WCAG contrast ratio of each pair. Pure arithmetic, no browser.
 const test = require('node:test');

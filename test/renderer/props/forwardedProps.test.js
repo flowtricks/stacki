@@ -164,7 +164,7 @@ test("FaqSection's theme is Section's dropdown, with Section's default as its pl
   assert.equal(trigger.querySelector('.dd-label').textContent.trim(), 'light', "Section's default shows while unset");
   assert.equal(panel.writes.length, 0, 'the default is shown, not written');
   const tip = theme.querySelector('.prop-tip-icon');
-  assert.equal(tip.getAttribute('aria-label'), 'The colour scheme of the section.\nUses the options from Section.');
+  assert.equal(tip.getAttribute('aria-label'), 'The color scheme of the section.\nUses the options from Section.');
   click(trigger);
   assert.deepEqual(optionLabels(), ['light', 'dark', 'brand']);
   assert.equal(panel.writes.length, 0, 'opening the menu writes nothing');

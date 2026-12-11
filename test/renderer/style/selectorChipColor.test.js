@@ -1,8 +1,8 @@
-// The selector well's chip colours: one colour family per chip, in every state.
+// The selector well's chip colors: one color family per chip, in every state.
 //
-//   node test/renderer/style/selectorChipColour.test.js
+//   node test/renderer/style/selectorChipColor.test.js
 //
-// Goal: a chip's colour says what its selector is and where its rule lives, and the
+// Goal: a chip's color says what its selector is and where its rule lives, and the
 // pointer never changes that. A class chip (a class, id or attribute in any compound,
 // nested ones included) is blue; a plain chip (tags, `*`, pseudos) is grey; a chip
 // whose classes are written in the open component's markup is green, over either,
@@ -21,7 +21,7 @@
 // hover, pending, dimmed), and a small cascade over the real embedEditor.css picks the
 // winning `background` and `color` for that chip: jsdom matches each chip rule
 // (`:hover` rewritten to a class, which weighs the same), the app's own
-// selectorSpecificity ranks them, and source order breaks ties. The colour family of
+// selectorSpecificity ranks them, and source order breaks ties. The color family of
 // the winners must be the same with and without hover, green exactly when the rule
 // comes from a component, and absent on a pending chip.
 const test = require('node:test');
@@ -35,7 +35,7 @@ const { ROOT, repoPath } = require('../../helpers/sources.js');
 
 const directory = repoPath('node_modules/.stacki-test');
 fs.mkdirSync(directory, { recursive: true });
-const bundle = path.join(directory, 'selector-chip-colour.bundle.js');
+const bundle = path.join(directory, 'selector-chip-color.bundle.js');
 esbuild.buildSync({
   stdin: {
     contents: [
@@ -106,7 +106,7 @@ function cascade(className, { hover }) {
   return winners;
 }
 
-/** The colour family a declared value belongs to. */
+/** The color family a declared value belongs to. */
 function family(value) {
   if (value === undefined) {
     return 'unset';
@@ -467,7 +467,7 @@ test('instanceMarkupOf: a prop value written as a class is the instance’s, and
   assert.equal(model.instanceMarkupOf({ props: {}, passed: [], rendered: many, root: undefined })?.classes.length, model.INSTANCE_RENDERED_CLASSES_MAX);
 });
 
-test('elements that are not instance roots keep their colours', () => {
+test('elements that are not instance roots keep their colors', () => {
   // A page element: nothing is green.
   selectHeading({}, ['heading']);
   model.setHost({
@@ -637,7 +637,7 @@ test('chipClassName: the kind and the component class hold in every state', () =
   }
 });
 
-test('the stylesheet gives each chip one colour family at rest, on hover, active and active on hover', () => {
+test('the stylesheet gives each chip one color family at rest, on hover, active and active on hover', () => {
   const shapes = [
     { text: '.image', fill: 'blue' },
     { text: '[data-image-component="true"]', fill: 'blue' },
@@ -660,7 +660,7 @@ test('the stylesheet gives each chip one colour family at rest, on hover, active
           const rest = cascade(className, { hover: false });
           const hover = cascade(className, { hover: true });
           assert.equal(family(hover.background), family(rest.background), `${name}: hover keeps the fill family`);
-          assert.equal(hover.color, rest.color, `${name}: hover keeps the text colour`);
+          assert.equal(hover.color, rest.color, `${name}: hover keeps the text color`);
           const expected = green ? 'green' : shape.fill;
           assert.equal(family(rest.background), expected, `${name}: the fill is ${expected}`);
           if (green && !active) {
@@ -675,7 +675,7 @@ test('the stylesheet gives each chip one colour family at rest, on hover, active
   }
 });
 
-test('a pending chip has no fill and no provenance colour, at rest or on hover', () => {
+test('a pending chip has no fill and no provenance color, at rest or on hover', () => {
   for (const text of ['.image', ':target', 'img', '.layout > * > .image']) {
     for (const green of [true, false]) {
       for (const active of [false, true]) {
@@ -684,7 +684,7 @@ test('a pending chip has no fill and no provenance colour, at rest or on hover',
           const winners = cascade(className, { hover });
           const name = `${text}${green ? ' (component)' : ''}${active ? ' active' : ''}${hover ? ' hover' : ''}`;
           assert.equal(winners.background, 'transparent', `${name}: no fill`);
-          assert.equal(['green', 'blue', 'grey'].includes(family(winners.color)), false, `${name}: no provenance text colour`);
+          assert.equal(['green', 'blue', 'grey'].includes(family(winners.color)), false, `${name}: no provenance text color`);
         }
       }
     }

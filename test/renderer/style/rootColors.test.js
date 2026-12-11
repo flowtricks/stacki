@@ -1,10 +1,10 @@
-// A code editor's colour swatches: a variable painted as the page computes it on `:root`.
+// A code editor's color swatches: a variable painted as the page computes it on `:root`.
 //
 //   node test/renderer/style/rootColors.test.js
 //
-// Goal: a stylesheet's swatches show the colour the page really has for a variable (a var() chain, a
+// Goal: a stylesheet's swatches show the color the page really has for a variable (a var() chain, a
 // color-mix(), a value from another stylesheet), asked of the canvas's root element in bounded
-// batches; the answer is parsed into a colour a swatch can paint and anything else is refused; and
+// batches; the answer is parsed into a color a swatch can paint and anything else is refused; and
 // until the page answers, or with no canvas at all, the swatch paints the declared text, following
 // var() chains through the project's declarations.
 // Method: the pure halves (rootColors.ts) are called directly: the batching query with a recording
@@ -61,7 +61,7 @@ test('the page is asked in bounded batches, the replies merged, an overlong valu
   assert.equal((await silent('', ['var(--a)']))['var(--a)'], undefined, 'an unanswered batch leaves its values unanswered');
 });
 
-test('a computed answer is a swatch colour in every notation the browser writes, and nothing else', () => {
+test('a computed answer is a swatch color in every notation the browser writes, and nothing else', () => {
   for (const answer of [
     'rgb(255, 255, 255)',
     'rgba(0, 0, 0, 0)',

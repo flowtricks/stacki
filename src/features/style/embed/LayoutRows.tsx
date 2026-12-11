@@ -343,7 +343,7 @@ export type ClassifiedSelector = {
   readonly selector: MatchedSelector;
   readonly global: boolean;
   readonly inherited: boolean;
-  /** The chip's colour family: blue for a class chip, grey for a plain one (selectorKind). */
+  /** The chip's color family: blue for a class chip, grey for a plain one (selectorKind). */
   readonly kind: SelectorKind;
 };
 

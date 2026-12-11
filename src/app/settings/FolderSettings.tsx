@@ -298,7 +298,7 @@ function FolderRow(props: {
 /**
  * A row's title. At its defaults it is plain; once changed it is the app's blue
  * set label (ResetLabel, as CMS filters and style properties use), and clicking
- * it offers "Reset to default". The colour alone says the row was changed.
+ * it offers "Reset to default". The color alone says the row was changed.
  */
 export function FolderTitle(props: { readonly label: string; readonly customized: boolean; readonly busy: boolean; readonly onReset: () => void }) {
   return (

@@ -2,7 +2,7 @@
 //
 //   node test/renderer/style/popupScroll.test.js
 //
-// A menu or a colour picker is positioned against its anchor at the moment it
+// A menu or a color picker is positioned against its anchor at the moment it
 // opens, and then stays where it was put. Scroll the panel underneath and the
 // field slides away while the popup doesn't, until the two are in different
 // places and the popup is pointing at nothing.
@@ -91,7 +91,7 @@ const check = (what, condition, detail) => {
 
   // --- portaled to <body>, which is where a picker or a modal lands ------------
   const picker = await put(dom.window.document.body, '<div role="dialog" aria-label="Color picker"></div>');
-  check('a colour picker locks the panel', locked());
+  check('a color picker locks the panel', locked());
   picker.remove();
   await settle();
   check('and closing it lets go', !locked());

@@ -1,7 +1,7 @@
 // Goal: the Packages screen maps package names to the app's one brand-logo set (src/ui/brandLogos/) and keeps no marks,
 // files or tile of its own: exact names, scopes and prefixes map as written to marks that exist in that set, and
 // anything else falls back to Central's font or box icon; the screen draws through BrandLogo, so the one dark tile and
-// colour rule (src/ui/logoTile.ts, checked in test/renderer/ui/brandLogos.test.js) hold here too.
+// color rule (src/ui/logoTile.ts, checked in test/renderer/ui/brandLogos.test.js) hold here too.
 // Method: the pure name table (src/features/packages/packageLogoTable.ts) bundled as the app bundles it, and the
 // screen's sources read as text.
 const test = require('node:test');

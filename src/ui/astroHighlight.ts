@@ -14,7 +14,7 @@ import { lineSlices, nextDocumentLineSlice, yieldToEventLoop } from './codeSlice
 
 const highlightDelayMs = 60;
 // How long a new Astro editor stays hidden waiting for the grammar, rather than
-// painting grey text that recolours a moment later. Past it, the text shows plain.
+// painting grey text that recolors a moment later. Past it, the text shows plain.
 const highlightWaitMsMax = 150;
 const fontItalic = 1;
 const fontBold = 2;
@@ -49,9 +49,9 @@ const mutedColorReplacements = {
   '#ffdb69': '#C3A477',
 } as const;
 
-// One slice of colours: the decorations of `[from, to]` replace whatever that
+// One slice of colors: the decorations of `[from, to]` replace whatever that
 // stretch of the document held, and the rest of the set is left alone, so a
-// page of any length is coloured slice by slice without rebuilding the set.
+// page of any length is colored slice by slice without rebuilding the set.
 interface AstroSlice {
   readonly from: number;
   readonly to: number;
@@ -60,7 +60,7 @@ interface AstroSlice {
 
 const replaceAstroSlice = StateEffect.define<AstroSlice>();
 const astroHighlightField = StateField.define<DecorationSet>({
-  // Once the grammar is loaded, a new editor's first slice is coloured in its first frame.
+  // Once the grammar is loaded, a new editor's first slice is colored in its first frame.
   create: (state) => initialAstroDecorations(state.doc),
   update: (decorations, transaction) => {
     let next = transaction.docChanged ? decorations.map(transaction.changes) : decorations;
@@ -88,7 +88,7 @@ const astroTokenOptions = { lang: 'astro', theme: 'tokyo-night', colorReplacemen
 type AstroToken = { readonly color?: string | undefined; readonly fontStyle?: number | undefined };
 type AstroHighlighter = Awaited<ReturnType<typeof createAstroHighlighter>>;
 let highlighterPromise: Promise<AstroHighlighter> | undefined;
-// The loaded grammar, read synchronously so a first paint can be coloured.
+// The loaded grammar, read synchronously so a first paint can be colored.
 let highlighterReady: AstroHighlighter | undefined;
 
 export const astroHighlight: Extension = [
@@ -110,23 +110,23 @@ export const astroHighlight: Extension = [
       private timer: ReturnType<typeof setTimeout> | undefined;
       private readonly revealTimer: ReturnType<typeof setTimeout> | undefined;
       private destroyed = false;
-      // The grammar's state at the start of some slices already coloured, so an
+      // The grammar's state at the start of some slices already colored, so an
       // edit resumes from the slice before it instead of the top of the page.
       private checkpoints: Checkpoint[] = [{ offset: 0, state: undefined }];
-      // Whether the page has not yet been coloured once from top to bottom: until then
-      // a window past the colours has none, so the viewport is coloured out of order.
+      // Whether the page has not yet been colored once from top to bottom: until then
+      // a window past the colors has none, so the viewport is colored out of order.
       private firstPass = true;
 
       constructor(private readonly view: EditorView) {
         const small = view.state.doc.length <= LIMITS.syntaxHighlightSliceCharsMax;
         if (!view.state.field(astroPendingField) && small) {
-          // The grammar coloured the whole document as the state was created.
+          // The grammar colored the whole document as the state was created.
           this.revealTimer = undefined;
           this.firstPass = false;
           return;
         }
         // While the grammar is loading the text is held back for a bounded
-        // wait instead of painting grey and recolouring a moment later.
+        // wait instead of painting grey and recoloring a moment later.
         if (view.state.field(astroPendingField)) {
           this.revealTimer = setTimeout(() => this.reveal(), highlightWaitMsMax);
         }
@@ -148,7 +148,7 @@ export const astroHighlight: Extension = [
         } else if (update.viewportChanged && this.firstPass && highlighterReady !== undefined) {
           // A view must not be updated from inside one of its updates.
           const generation = this.generation;
-          queueMicrotask(() => this.colourViewport(generation));
+          queueMicrotask(() => this.colorViewport(generation));
         }
       }
 
@@ -176,7 +176,7 @@ export const astroHighlight: Extension = [
         const generation = this.generation;
         clearTimeout(this.timer);
         this.timer = setTimeout(() => {
-          void this.colourPage(generation)
+          void this.colorPage(generation)
             .catch((error: unknown) => {
               // Highlighting is presentation, so a grammar failure must not
               // take editing down with it. Keep the plain structural parser.
@@ -186,11 +186,11 @@ export const astroHighlight: Extension = [
         }, delayMs);
       }
 
-      // The viewport's colours, ahead of the top-to-bottom pass that is still
+      // The viewport's colors, ahead of the top-to-bottom pass that is still
       // on its way there: the state at the window's first line is unknown, so
       // it starts from the grammar's initial state, and the pass overwrites it
-      // with the exact colours when it arrives.
-      private colourViewport(generation: number): void {
+      // with the exact colors when it arrives.
+      private colorViewport(generation: number): void {
         const instance = highlighterReady;
         const reached = this.checkpoints.at(-1)?.offset ?? 0;
         if (instance === undefined || this.view.viewport.from <= reached) {
@@ -199,34 +199,34 @@ export const astroHighlight: Extension = [
         const document = this.view.state.doc;
         const start = document.lineAt(this.view.viewport.from).from;
         const slice = nextDocumentLineSlice(document, start, LIMITS.syntaxHighlightSliceCharsMax);
-        const coloured = colourSlice(instance, document, slice, undefined);
+        const colored = colorSlice(instance, document, slice, undefined);
         if (generation === this.generation && this.view.state.doc === document && this.firstPass && !this.destroyed) {
-          this.view.dispatch({ effects: replaceAstroSlice.of(coloured.slice) });
+          this.view.dispatch({ effects: replaceAstroSlice.of(colored.slice) });
         }
       }
 
-      private async colourPage(generation: number): Promise<void> {
+      private async colorPage(generation: number): Promise<void> {
         const instance = await astroHighlighter();
         const document = this.view.state.doc;
         const resumeFrom = this.checkpoints.at(-1);
         assert(resumeFrom !== undefined, 'astroHighlight: a pass has a checkpoint to start from');
         let { offset, state } = resumeFrom;
-        this.colourViewport(generation);
+        this.colorViewport(generation);
         // Each slice starts after the previous one's line break, so a pass makes
         // at most one slice per character of the document.
         for (let steps = 0; steps <= document.length + 1; steps++) {
           const slice = nextDocumentLineSlice(document, offset, LIMITS.syntaxHighlightSliceCharsMax);
-          const coloured = colourSlice(instance, document, slice, state);
+          const colored = colorSlice(instance, document, slice, state);
           if (generation !== this.generation || this.view.state.doc !== document) {
             return;
           }
-          this.view.dispatch({ effects: replaceAstroSlice.of(coloured.slice) });
+          this.view.dispatch({ effects: replaceAstroSlice.of(colored.slice) });
           if (slice.last) {
             this.firstPass = false;
             return;
           }
           offset = slice.end + 1;
-          state = coloured.state;
+          state = colored.state;
           this.checkpoints.push({ offset, state });
           await yieldToEventLoop();
           if (generation !== this.generation) {
@@ -240,9 +240,9 @@ export const astroHighlight: Extension = [
 ];
 
 /**
- * Astro source as lines of coloured tokens, for code that is shown rather than
- * edited: the same grammar and colours as the editor, so a page reads the same
- * in a preview as it does in the Code panel. Resolves once every line is coloured.
+ * Astro source as lines of colored tokens, for code that is shown rather than
+ * edited: the same grammar and colors as the editor, so a page reads the same
+ * in a preview as it does in the Code panel. Resolves once every line is colored.
  */
 export async function astroCodeLines(source: string): Promise<readonly CodeLine[]> {
   const lines: CodeLine[] = [];
@@ -256,7 +256,7 @@ export async function astroCodeLines(source: string): Promise<readonly CodeLine[
  * The same lines as consecutive batches, one slice of work each with the event
  * loop free between them (AGENTS.md section 10: a batch is bounded by
  * `syntaxHighlightSliceCharsMax`, never by the size of the page). The first
- * batch is the top of the page, so a huge file shows colour at once.
+ * batch is the top of the page, so a huge file shows color at once.
  */
 export async function* astroCodeLineBatches(source: string): AsyncGenerator<readonly CodeLine[]> {
   const instance = await astroHighlighter();
@@ -274,7 +274,7 @@ export async function* astroCodeLineBatches(source: string): AsyncGenerator<read
 
 /**
  * The same lines at once when the grammar has already loaded and the text is
- * one slice or less, so a block's first paint is coloured; undefined while the
+ * one slice or less, so a block's first paint is colored; undefined while the
  * grammar is still loading, and for longer text, which arrives in batches.
  */
 export function astroCodeLinesNow(source: string): readonly CodeLine[] | undefined {
@@ -286,7 +286,7 @@ export function astroCodeLinesNow(source: string): readonly CodeLine[] | undefin
 
 /**
  * Loads the Astro grammar ahead of the first Astro editor or block, so that
- * one paints coloured. Called when a project opens; a failure is reported
+ * one paints colored. Called when a project opens; a failure is reported
  * again, and handled, by the first highlight that needs the grammar.
  */
 export async function prefetchAstroHighlighter(): Promise<void> {
@@ -310,8 +310,8 @@ interface Checkpoint {
   readonly state: GrammarState | undefined;
 }
 
-// The colours of one slice of the document, and the state the next slice starts in.
-function colourSlice(
+// The colors of one slice of the document, and the state the next slice starts in.
+function colorSlice(
   instance: AstroHighlighter,
   document: Text,
   slice: { readonly start: number; readonly end: number },
@@ -335,17 +335,17 @@ function colourSlice(
   return { slice: { from: slice.start, to: slice.end, ranges }, state: instance.getLastGrammarState(tokens) };
 }
 
-// A new editor's colours: none while the grammar loads (the view plugin waits
+// A new editor's colors: none while the grammar loads (the view plugin waits
 // for it), and a grammar failure leaves the text plain rather than refusing to
-// open the editor. The first slice is coloured at once; the pass in the view
-// plugin colours the rest.
+// open the editor. The first slice is colored at once; the pass in the view
+// plugin colors the rest.
 function initialAstroDecorations(document: Text): DecorationSet {
   if (highlighterReady === undefined) {
     return Decoration.none;
   }
   try {
     const first = nextDocumentLineSlice(document, 0, LIMITS.syntaxHighlightSliceCharsMax);
-    return Decoration.set([...colourSlice(highlighterReady, document, first, undefined).slice.ranges], true);
+    return Decoration.set([...colorSlice(highlighterReady, document, first, undefined).slice.ranges], true);
   } catch (error: unknown) {
     console.error('Astro syntax highlighting failed', error);
     return Decoration.none;

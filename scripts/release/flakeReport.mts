@@ -127,7 +127,7 @@ export function formatTally(rows: readonly SuiteTally[], runs: number): string {
 // GitHub's API answers 502 now and then, and logs expire: an unreadable page is an expected failure,
 // counted and reported, not a crash.
 function gh(path: string): string | undefined {
-  // Job logs carry colour codes, which gh refuses to print unless asked; the parser reads text only.
+  // Job logs carry color codes, which gh refuses to print unless asked; the parser reads text only.
   const result = runChild('gh', ['api', '--method', 'GET', '--allow-escape-sequences', path], { cwd: process.cwd() });
   return result.status === 0 ? result.stdout : undefined;
 }

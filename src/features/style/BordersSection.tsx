@@ -407,7 +407,7 @@ export function ColorVariableInput({
   // A live drag writes to the canvas, not to the model this field reads — so the
   // value it emitted is what both show until the model catches up.
   const [shown, noteLive] = useLiveColor(value);
-  // The swatch picks a colour, not the flag: a colour written `!important`
+  // The swatch picks a color, not the flag: a color written `!important`
   // stays so, and the field beside it keeps showing it through the drag.
   const { important } = parseImportant(value);
   return (

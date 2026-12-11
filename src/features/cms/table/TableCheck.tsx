@@ -1,7 +1,7 @@
 // A row's box, and the header's box for every shown row. The app has no shared
 // styled checkbox (controls.css only tints the native one, which draws a bright
 // white square on this dark table), so the box is drawn here as a filled square
-// in the app's colours with the app's own check icon, over a real checkbox that
+// in the app's colors with the app's own check icon, over a real checkbox that
 // stays transparent on top of it: the keyboard, screen readers and the click all
 // reach the native control. The label fills the box column, so a finger has the
 // whole 44px cell to hit.

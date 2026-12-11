@@ -49,7 +49,7 @@ interface StickyGeometry {
   readonly codeWidth: number;
 }
 
-/** Colours a line from the syntax tree, with the classes the code below it has. */
+/** Colors a line from the syntax tree, with the classes the code below it has. */
 function stickyTreeSpans(state: EditorState, from: number, to: number): readonly StickyLineSpan[] {
   assert(from <= to, 'stickyTreeSpans: the range keeps its order');
   const spans: StickyLineSpan[] = [];
@@ -113,7 +113,7 @@ class StickyScrollView implements PluginValue {
   }
 
   update(update: ViewUpdate): void {
-    // Any transaction can change a line's text or its colours, and highlighting
+    // Any transaction can change a line's text or its colors, and highlighting
     // arrives on its own. A selection change is the only frequent one, and redrawing
     // at most six short lines is cheaper than deciding it was not needed.
     if (update.transactions.length > 0) {

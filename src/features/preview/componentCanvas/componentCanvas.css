@@ -161,7 +161,7 @@
   align-items: center;
   gap: 6px;
 }
-/* The background is one filled field, as the Props panel's colour field is: the swatch at its start, the value after it. */
+/* The background is one filled field, as the Props panel's color field is: the swatch at its start, the value after it. */
 .component-canvas-color {
   height: 28px;
   padding-inline: 4px 0;

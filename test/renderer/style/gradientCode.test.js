@@ -1,7 +1,7 @@
 // Goal: a gradient the visual editor cannot show as it is opens as code, with
 // a preview painted from the selected element's variables. The scallop divider
 // `radial-gradient(circle at 50% 0, transparent var(--divider-size), …)` was
-// read as one stop whose colour was the whole `transparent var(--divider-size)`,
+// read as one stop whose color was the whole `transparent var(--divider-size)`,
 // so the editor showed it wrongly, and its thumbnail painted nothing because
 // this document defines none of the project's variables. Method: the fits-editor
 // check over ordinary and complex gradients, then variable substitution with
@@ -19,7 +19,7 @@ const fits = (image) => gradientFitsEditor(parseGradient(image));
 
 // What the visual editor can show and write as it is.
 assert.equal(fits('linear-gradient(180deg, red, blue)'), true);
-assert.equal(fits('radial-gradient(circle at 50% 0%, rgba(0, 0, 0, 0.4) 10%, var(--brand-1) 90%)'), true, 'a var() colour is one colour');
+assert.equal(fits('radial-gradient(circle at 50% 0%, rgba(0, 0, 0, 0.4) 10%, var(--brand-1) 90%)'), true, 'a var() color is one color');
 // What it cannot: a var() position, two positions, a var() in the geometry.
 assert.equal(fits(scallop), false);
 assert.equal(fits('linear-gradient(90deg, red 10% 20%, blue)'), false);
@@ -72,7 +72,7 @@ assert.equal(
   layerShorthand({ image: 'linear-gradient(red, blue)', size: '10px', position: '', repeat: '', attachment: 'fixed', origin: '', clip: '' }),
   'linear-gradient(red, blue) 0 0 / 10px fixed',
 );
-// Not a layer: nothing, a colour alone, or a second layer after a comma.
+// Not a layer: nothing, a color alone, or a second layer after a comma.
 assert.equal(parseLayerShorthand(''), undefined);
 assert.equal(parseLayerShorthand('red'), undefined);
 assert.equal(parseLayerShorthand('linear-gradient(red, blue), url(a.png)'), undefined);

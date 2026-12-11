@@ -81,9 +81,9 @@ function parseNormalized(normalized: string): RGBA | undefined {
 
 // A minimal fallback for non-DOM contexts (tests) — hex + rgb/rgba only.
 function parseColorFallback(value: string): RGBA | undefined {
-  // The one keyword worth knowing without a canvas: it is what an unset colour
+  // The one keyword worth knowing without a canvas: it is what an unset color
   // is written as all over this panel, and a browser normalizes it to exactly
-  // this. Left out, the fallback answers "not a colour" for the value the panel
+  // this. Left out, the fallback answers "not a color" for the value the panel
   // shows most often.
   if (value.toLowerCase() === 'transparent') {
     return { r: 0, g: 0, b: 0, a: 0 };

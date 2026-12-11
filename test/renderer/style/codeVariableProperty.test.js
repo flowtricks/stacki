@@ -3,7 +3,7 @@
 //   node test/renderer/style/codeVariableProperty.test.js
 //
 // Goal: `text-wrap: --` (a keyword-only property) opens nothing, while `width: --` lists lengths and
-// `color: --` colours. The owner's report: the chooser listed every size after `text-wrap: --`.
+// `color: --` colors. The owner's report: the chooser listed every size after `text-wrap: --`.
 // The cause was the property read for the caret: a line above left without its `;` made the
 // declaration start at THAT line (`width: 1rem` + newline + `text-wrap: --` read as `width`), so the
 // chooser judged the variables for the wrong property. The grammar filter itself (CSS.supports at
@@ -155,11 +155,11 @@ const check = (what, condition, detail) => {
       'caret-color',
       'accent-color',
     ]) {
-      check(`${prop}: colours only, alias chains resolved`, only(prop, ['ink', 'fade', 'tint']), JSON.stringify(shown[prop]));
+      check(`${prop}: colors only, alias chains resolved`, only(prop, ['ink', 'fade', 'tint']), JSON.stringify(shown[prop]));
     }
     for (const prop of ['width', 'min-height', 'padding', 'margin', 'gap', 'top', 'border-width', 'border-radius', 'font-size']) {
       check(
-        `${prop}: lengths, aliases and a clamp; no colour, number, time or word`,
+        `${prop}: lengths, aliases and a clamp; no color, number, time or word`,
         only(
           prop,
           ['gap', 'wide', 'alias', 'alias-two', 'half'].filter((name) => name !== 'half' || prop !== 'border-width'),
@@ -179,12 +179,12 @@ const check = (what, condition, detail) => {
     );
     for (const prop of ['z-index', 'order']) {
       check(
-        `${prop} takes a whole number, never a fraction, a length or a colour`,
+        `${prop} takes a whole number, never a fraction, a length or a color`,
         has(prop, 'step') && !has(prop, 'ratio') && !has(prop, 'gap') && !has(prop, 'ink'),
         JSON.stringify(shown[prop]),
       );
     }
-    check('line-height takes numbers, never a colour', has('line-height', 'ratio') && !has('line-height', 'ink'), JSON.stringify(shown['line-height']));
+    check('line-height takes numbers, never a color', has('line-height', 'ratio') && !has('line-height', 'ink'), JSON.stringify(shown['line-height']));
     for (const prop of ['transition-duration', 'animation-delay']) {
       check(`${prop}: times only`, only(prop, ['quick']), JSON.stringify(shown[prop]));
     }

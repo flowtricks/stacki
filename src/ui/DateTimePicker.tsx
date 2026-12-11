@@ -1,6 +1,6 @@
 // A date, or a date and time, picked from Stacki's own calendar rather than the
 // browser's: the native picker is drawn by the operating system, in its own
-// colours and layout, and cannot be styled to sit with the rest of the editor.
+// colors and layout, and cannot be styled to sit with the rest of the editor.
 //
 // The field shows the value as text (08/16/2026 08:30 AM), which can be typed
 // over; the button opens a calendar under it. For a date-time, a Date and a

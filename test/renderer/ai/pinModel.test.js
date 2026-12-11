@@ -115,7 +115,7 @@ test('one message, a subagent per pin: each pin reads its own subagent, the rest
     agentCall('a1', 'Pin 1: Bigger heading', 'in_progress'),
     child('r1', 'a1'),
     agentCall('a2', 'Pin 2: Fix spacing', 'completed'),
-    agentCall('a4', 'Pin 4: New colour', 'in_progress'),
+    agentCall('a4', 'Pin 4: New color', 'in_progress'),
     { kind: 'permission', turn: TURN, request: 'p1', call: 'e4', title: 'Edit Hero.astro', options: [{ id: 'y', name: 'Allow', kind: 'allow_once' }] },
     { ...child('e4', 'a4'), toolKind: 'edit', toolName: 'Edit' },
   ]);

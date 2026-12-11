@@ -1,5 +1,5 @@
 // Goal: a capture of the canvas stage (what the AI screenshot and recording photograph) contains the editor's own marks: the
-// selected node's outline in the right colour (blue for a plain element, green for a component), its name tag, and a pinned
+// selected node's outline in the right color (blue for a plain element, green for a component), its name tag, and a pinned
 // hover outline; and it contains nothing of the app around the stage (a toolbar beside it). The owner's report: captures were
 // clean pages with no outline, no tag and no text marks.
 //
@@ -8,7 +8,7 @@
 // Method: run under the Electron binary, because only Chromium's compositor output shows what a capture holds. A harness bundles
 // the real PreviewOverlays with the real styles.css over a white stage, next to a magenta "toolbar" that stands for app chrome.
 // For each scenario the probe photographs the stage rect with `webContents.capturePage` (as ai:screenshot does, in a window that
-// was never shown, so the hidden-window case is the default), reads the BGRA pixels, and counts those equal to the colour the page
+// was never shown, so the hidden-window case is the default), reads the BGRA pixels, and counts those equal to the color the page
 // itself computed for the outline and for the tag. Negative space: a stage with no outline (nothing selected) holds no outline
 // pixels, the stage capture holds no magenta while a capture of the whole window does (so the check can fail), and an empty
 // rect is pinned to Electron's answer (the whole window), which is why the renderer never sends one.
@@ -58,7 +58,7 @@ const STAGE = ${JSON.stringify(STAGE)};
 const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html' };
 app.on('window-all-closed', () => {});
 const { pollUntil } = require(${JSON.stringify(repoPath('test/helpers/waitFor.js'))});
-// Pixels of an image within one channel step of the colour, counted over the whole bitmap (BGRA).
+// Pixels of an image within one channel step of the color, counted over the whole bitmap (BGRA).
 function count(image, [red, green, blue]) {
   const bitmap = image.toBitmap();
   let matches = 0;
@@ -67,9 +67,9 @@ function count(image, [red, green, blue]) {
   }
   return matches;
 }
-// Pixels of the toolbar: clearly magenta, red and blue high and green low. A display's colour conversion moves a channel by a
+// Pixels of the toolbar: clearly magenta, red and blue high and green low. A display's color conversion moves a channel by a
 // few units (a Retina Mac captures #ff00ff as 255, 3, 255), past count()'s step, but never far enough to read as the white
-// stage or an outline colour.
+// stage or an outline color.
 function countMagenta(image) {
   const bitmap = image.toBitmap();
   let matches = 0;
@@ -96,7 +96,7 @@ app.whenReady().then(async () => {
       // so it waits for the load and one page task.
       await pollUntil({ what: 'the ' + scenario + ' scenario drawn', read: () => win.webContents.executeJavaScript('document.readyState === "complete" && (' + JSON.stringify(scenario === 'none') + ' || document.querySelector(".node-outline") !== null)'), until: Boolean, pollCountMax: 200 });
       await win.webContents.executeJavaScript('new Promise((resolve) => setTimeout(resolve, 0))');
-      const colours = await win.webContents.executeJavaScript(\`(() => {
+      const colors = await win.webContents.executeJavaScript(\`(() => {
         const rgb = (text) => (text.match(/\\\\d+/g) || []).slice(0, 3).map(Number);
         const outline = document.querySelector('.node-outline');
         const tag = document.querySelector('.node-outline-tag');
@@ -105,9 +105,9 @@ app.whenReady().then(async () => {
       const stage = await capturePageRetrying(win.webContents, STAGE);
       const whole = await capturePageRetrying(win.webContents);
       const size = stage.getSize();
-      const result = { size, colours, magentaInStage: countMagenta(stage), magentaInWindow: countMagenta(whole) };
-      if (colours.outline) { result.outlinePixels = count(stage, colours.outline); }
-      if (colours.tag) { result.tagPixels = count(stage, colours.tag); }
+      const result = { size, colors, magentaInStage: countMagenta(stage), magentaInWindow: countMagenta(whole) };
+      if (colors.outline) { result.outlinePixels = count(stage, colors.outline); }
+      if (colors.tag) { result.tagPixels = count(stage, colors.tag); }
       output.scenarios[scenario] = result;
     }
     try {
@@ -173,8 +173,8 @@ app.whenReady().then(async () => {
     }
     const { element, component, hover, none } = output.scenarios;
     if (element !== undefined) {
-      if (!blue(element.colours.outline)) {
-        failures.push(`element: the outline is ${JSON.stringify(element.colours.outline)}, not blue`);
+      if (!blue(element.colors.outline)) {
+        failures.push(`element: the outline is ${JSON.stringify(element.colors.outline)}, not blue`);
       }
       if (!(element.outlinePixels > 400)) {
         failures.push(`element: only ${element.outlinePixels} outline pixels in the capture`);
@@ -184,8 +184,8 @@ app.whenReady().then(async () => {
       }
     }
     if (component !== undefined) {
-      if (!green(component.colours.outline)) {
-        failures.push(`component: the outline is ${JSON.stringify(component.colours.outline)}, not green`);
+      if (!green(component.colors.outline)) {
+        failures.push(`component: the outline is ${JSON.stringify(component.colors.outline)}, not green`);
       }
       if (!(component.outlinePixels > 400)) {
         failures.push(`component: only ${component.outlinePixels} outline pixels in the capture`);
@@ -197,7 +197,7 @@ app.whenReady().then(async () => {
     if (hover !== undefined && !(hover.outlinePixels > 200)) {
       failures.push(`hover: only ${hover.outlinePixels} outline pixels in the capture`);
     }
-    if (none !== undefined && (none.colours.outline !== undefined || none.colours.tag !== undefined)) {
+    if (none !== undefined && (none.colors.outline !== undefined || none.colors.tag !== undefined)) {
       failures.push('none: an outline is drawn with nothing selected or hovered');
     }
     if (output.emptyRect !== 'image') {

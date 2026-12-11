@@ -10,10 +10,10 @@
 // reminder appears at the hour and not a minute before, or at once when the lines reach the threshold, with no button
 // and no clock control, and stays until a commit quiets it; reopened on the same commit after hours closed it shows at
 // once with the whole time, and on another commit it starts afresh; another project starts from its own state. Last,
-// Desktop's Git tab: its dot is grey from the first uncommitted change and turns the accent colour (and a size larger)
+// Desktop's Git tab: its dot is grey from the first uncommitted change and turns the accent color (and a size larger)
 // once the reminder is due, with a screen-reader name that changes with it; none with nothing to commit, while the Git
 // panel is open, or for a role without it. The dot is driven by the real hook through clean, one line, a refresh with
-// no answer yet (no flicker), 199 and 200 lines, a commit or discard, and the hour. Its tooltip says what grey and colour
+// no answer yet (no flicker), 199 and 200 lines, a commit or discard, and the hour. Its tooltip says what grey and color
 // mean. The dot's own table (shared with Studio) is commitReminderDot.test.js.
 const assert = require('node:assert/strict');
 const { test, mock } = require('node:test');
@@ -55,11 +55,11 @@ const GREY_REMINDER = {
   nowMs: HOUR_MS,
   dot: { kind: 'grey', label: 'git.reminder.dot.pending', hint: 'git.reminder.hint.pending' },
 };
-const COLOUR_DOT = (reason) => ({ kind: 'colour', reason, label: 'git.reminder.dot.due', hint: 'git.reminder.hint.due' });
-const TIME_REMINDER = { state: { kind: 'time', sinceMs: 0 }, nowMs: HOUR_MS, dot: COLOUR_DOT('time') };
-const LINES_REMINDER = { state: { kind: 'lines', lines: 230 }, nowMs: HOUR_MS, dot: COLOUR_DOT('lines') };
-const GREY_HINT = 'Grey dot: you have changes not yet saved to a version. It changes colour after an hour, or at 200 changed lines.';
-const COLOUR_HINT = 'Coloured dot: a lot of work has piled up. Consider committing it as a version.';
+const COLOR_DOT = (reason) => ({ kind: 'color', reason, label: 'git.reminder.dot.due', hint: 'git.reminder.hint.due' });
+const TIME_REMINDER = { state: { kind: 'time', sinceMs: 0 }, nowMs: HOUR_MS, dot: COLOR_DOT('time') };
+const LINES_REMINDER = { state: { kind: 'lines', lines: 230 }, nowMs: HOUR_MS, dot: COLOR_DOT('lines') };
+const GREY_HINT = 'Grey dot: you have changes not yet saved to a version. It changes color after an hour, or at 200 changed lines.';
+const COLOR_HINT = 'Colored dot: a lot of work has piled up. Consider committing it as a version.';
 
 test('the two triggers are fixed: one hour, and 200 changed lines', () => {
   assert.equal(COMMIT_REMINDER_INTERVAL_MS, HOUR_MS);
@@ -422,25 +422,25 @@ test('driven by git reads, the dot follows the work and never blinks while git i
     await render(repository(true, 199));
     assert.equal(dot(), 'grey', '199 lines: grey');
     await render(repository(true, 200));
-    assert.equal(dot(), 'colour', '200 lines: colour');
+    assert.equal(dot(), 'color', '200 lines: color');
     await render(undefined);
-    assert.equal(dot(), 'colour', 'a refresh keeps the colour too');
+    assert.equal(dot(), 'color', 'a refresh keeps the color too');
     await render(repository(false, 0));
     assert.equal(dot(), 'none', 'a commit or a discard clears it');
-    assert.deepEqual(seen, ['none', 'grey', 'colour', 'none'], 'no state in between: nothing blinked, and a commit skips grey');
-    // The hour alone turns it colour, with a single changed line.
+    assert.deepEqual(seen, ['none', 'grey', 'color', 'none'], 'no state in between: nothing blinked, and a commit skips grey');
+    // The hour alone turns it color, with a single changed line.
     await render(repository(true, 1));
     assert.equal(dot(), 'grey');
     await act(async () => mock.timers.tick(COMMIT_REMINDER_INTERVAL_MS - 1));
     assert.equal(dot(), 'grey', 'a moment short of the hour: grey');
     await act(async () => mock.timers.tick(1));
-    assert.equal(dot(), 'colour', 'the hour: colour');
+    assert.equal(dot(), 'color', 'the hour: color');
   } finally {
     await act(async () => root.unmount());
   }
 });
 
-test('on Desktop, the Git tab dot is grey while changes wait, colour once due, and none while its panel is open', async () => {
+test('on Desktop, the Git tab dot is grey while changes wait, color once due, and none while its panel is open', async () => {
   const directory = repoPath('node_modules/.stacki-test/commit-reminder');
   fs.mkdirSync(directory, { recursive: true });
   const outfile = path.join(directory, 'railBadge.cjs');
@@ -480,7 +480,7 @@ test('on Desktop, the Git tab dot is grey while changes wait, colour once due, a
     assert.ok(dot().classList.contains('is-pending'), 'grey and smaller by its class');
     assert.equal(dot().getAttribute('aria-label'), 'Changes not yet saved to a version');
     await render(TIME_REMINDER);
-    assert.equal(dot().getAttribute('data-state'), 'colour');
+    assert.equal(dot().getAttribute('data-state'), 'color');
     assert.equal(dot().classList.contains('is-pending'), false, 'due: the accent dot');
     assert.equal(dot().getAttribute('aria-label'), 'Time to commit: Uncommitted changes for 1 hour');
     await render(LINES_REMINDER);
@@ -498,7 +498,7 @@ test('on Desktop, the Git tab dot is grey while changes wait, colour once due, a
   }
 });
 
-test('the Git tab tooltip says what the grey and the coloured dot mean, and nothing with no dot', async () => {
+test('the Git tab tooltip says what the grey and the colored dot mean, and nothing with no dot', async () => {
   const directory = repoPath('node_modules/.stacki-test/commit-reminder');
   fs.mkdirSync(directory, { recursive: true });
   const outfile = path.join(directory, 'railTip.cjs');
@@ -534,14 +534,14 @@ test('the Git tab tooltip says what the grey and the coloured dot mean, and noth
   const note = () => document.querySelector('.rail-tooltip-note')?.textContent;
   try {
     await render(GREY_REMINDER);
-    assert.equal(note(), GREY_HINT, 'grey dot: the tooltip says what grey means and when it turns colour');
+    assert.equal(note(), GREY_HINT, 'grey dot: the tooltip says what grey means and when it turns color');
     assert.equal(text(), `${label}${GREY_HINT}`, 'the name and key first, then the sentence');
     await render(QUIET);
     assert.equal(text(), label, 'nothing to commit: the name and key alone');
     await render(TIME_REMINDER);
-    assert.equal(note(), COLOUR_HINT, 'coloured dot: the tooltip says what colour means');
+    assert.equal(note(), COLOR_HINT, 'colored dot: the tooltip says what color means');
     await render(LINES_REMINDER);
-    assert.equal(text(), `${label}${COLOUR_HINT}`);
+    assert.equal(text(), `${label}${COLOR_HINT}`);
     await render(GREY_REMINDER, { id: 'pages' });
     assert.equal(text(), label, 'only the Git tab carries the sentence');
     await render(GREY_REMINDER, { access: 'denied' });

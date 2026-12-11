@@ -1,7 +1,7 @@
 // Goal: a selector row's lock animation is a small, total state machine. A
 // click starts `changing` (a row another lock moved starts at `collapsing`); the
 // save moves it from `saving` to `showing`; the
-// colour's time then ends it steady (the row still belongs in the tab) or
+// color's time then ends it steady (the row still belongs in the tab) or
 // `collapsing` (it does not), and a collapse ends with the row gone. Every
 // event a phase does not expect leaves it as it is, so a second click, a late
 // timer or a stray transitionend can never duplicate or lose a row.
@@ -50,7 +50,7 @@ test('events a phase does not expect leave it unchanged', () => {
     assert.equal(stepRow(undefined, event), undefined, `steady ignores ${event.kind}`);
   }
   const saving = stepRow(undefined, toggle('unknown', 'pieces'));
-  // A second click, an early colour timer and a stray collapse do nothing while saving.
+  // A second click, an early color timer and a stray collapse do nothing while saving.
   assert.equal(stepRow(saving, toggle('unknown', 'pieces')), saving);
   assert.equal(stepRow(saving, shown(false)), saving);
   assert.equal(stepRow(saving, COLLAPSED), saving);
@@ -67,7 +67,7 @@ test('events a phase does not expect leave it unchanged', () => {
 
 test('a row another lock moved collapses like a clicked one', () => {
   const row = stepRow(undefined, left('pieces'));
-  assert.deepEqual(row, { phase: 'collapsing', reason: 'pieces' }, 'no click to answer: its colour has shown, so it closes');
+  assert.deepEqual(row, { phase: 'collapsing', reason: 'pieces' }, 'no click to answer: its color has shown, so it closes');
   for (const event of [SETTLED, shown(true), shown(false), left('pieces'), toggle('unknown', 'pieces')]) {
     assert.equal(stepRow(row, event), row, `collapsing ignores ${event.kind}`);
   }

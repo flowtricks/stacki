@@ -5,7 +5,7 @@
 //
 // Every lock click, a row's or a heading's, also takes a snapshot of the rows
 // in the open tab. Those rows stay listed while the write is in flight and for
-// the colour change after it, so the re-read report cannot drop one before it
+// the color change after it, so the re-read report cannot drop one before it
 // animates; then each row that left the tab is held (`left`) and closes like a
 // clicked row. Each row that was not in the snapshot is `entering`: it opens
 // to its height as it is drawn. A heading lock needs nothing of its own.
@@ -167,7 +167,7 @@ export function useRowTransitions(filter: SelectorFilter, inTab: ReadonlyMap<str
   const rows = held.current.rows;
   const taken = snapshot.current;
 
-  // A lock change has shown its colours: each snapshot row no longer in the tab closes.
+  // A lock change has shown its colors: each snapshot row no longer in the tab closes.
   const sortLeaving = (at: SelectorFilter): void => {
     const now = snapshot.current;
     if (now === undefined || now.filter !== at) {
@@ -212,7 +212,7 @@ export function useRowTransitions(filter: SelectorFilter, inTab: ReadonlyMap<str
     snapshot.current = { filter: at, before, pending: (previous?.pending ?? 0) + 1 };
     setVersion((version) => version + 1);
     // The re-read report is drawn after the write settles, and its rows then
-    // show their new colour for the same time a clicked row's does.
+    // show their new color for the same time a clicked row's does.
     const settle = (): void => later(ROW_TRANSITION_TIMINGS.changeMs, () => sortLeaving(at));
     return work().then(settle, settle);
   };

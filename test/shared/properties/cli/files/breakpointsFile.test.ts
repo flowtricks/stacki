@@ -40,7 +40,7 @@ test('documents the app would ignore or refuse are refused by the registry', () 
     ['an unknown key', { ...good, visibel: true }],
     ['a legacy key', { ...good, laptop: { value: 64, unit: 'rem' } }],
     ['a stored direction (version 3)', { ...good, breakpoints: [{ id: 'laptop', value: 64, unit: 'rem', direction: 'down' }] }],
-    ['an unknown key in a breakpoint', { ...good, breakpoints: [{ id: 'laptop', value: 64, unit: 'rem', colour: 'red' }] }],
+    ['an unknown key in a breakpoint', { ...good, breakpoints: [{ id: 'laptop', value: 64, unit: 'rem', color: 'red' }] }],
     ['a wrong type', { ...good, desktop: { value: '90', unit: 'rem' } }],
     ['a value out of bounds', { ...good, desktop: { value: 10, unit: 'rem' } }],
     ['a value past the widest boundary', { ...good, desktop: { value: 9000, unit: 'px' } }],

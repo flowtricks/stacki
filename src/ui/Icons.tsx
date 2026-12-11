@@ -176,7 +176,7 @@ export const PayloadIcon = (props: IconProps) => (
 );
 
 // The EmDash mark, drawn on its own 118-unit grid and scaled into the 24-unit frame the other CMS marks share, so it
-// takes the same size and colour as Payload's and Sanity's.
+// takes the same size and color as Payload's and Sanity's.
 export const EmDashIcon = (props: IconProps) => (
   <I24 {...props}>
     <g fill="currentColor" transform={`scale(${24 / paths.EMDASH_GRID_UNITS})`}>
@@ -209,7 +209,7 @@ export const BucketIcon = /* @__PURE__ */ centralIcon(centralBucket);
 
 export const AudioFileIcon = /* @__PURE__ */ centralIcon(centralAudio);
 
-// Brand marks inherit the label colour to stay legible on both white and dark buttons.
+// Brand marks inherit the label color to stay legible on both white and dark buttons.
 export const LumosIcon = ({ size = 16, className, style }: IconProps) => (
   <svg
     width={size}
@@ -435,7 +435,7 @@ export const CmsIcon = /* @__PURE__ */ centralIcon(centralDatabase, 20);
 export const AppsIcon = /* @__PURE__ */ centralIcon(centralMarketplace, 20);
 
 // The Stacki mark from the wordmark (welcome/StackiLogo.tsx), in `currentColor`
-// so it takes the colour of the row it sits in.
+// so it takes the color of the row it sits in.
 export const StackiMarkIcon = ({ size = 16, className, style }: IconProps) => (
   <svg
     width={size}
@@ -574,8 +574,8 @@ const AstroPictureIcon = /* @__PURE__ */ centralIcon(centralLayers);
 
 // Astro's accent distinguishes optimized images from plain HTML images in the
 // palette, props and navigator. `tint: 'inherit'` keeps currentColor for a
-// surface that colours its own icons (the canvas tag, whose text and outline
-// are one colour; an orange glyph there read as an error).
+// surface that colors its own icons (the canvas tag, whose text and outline
+// are one color; an orange glyph there read as an error).
 export function astroAssetIcon(name: unknown, size = 16, className?: string, tint: 'astro' | 'inherit' = 'astro') {
   const Icon = name === 'Picture' ? AstroPictureIcon : AstroImageIcon;
   return <Icon size={size} className={className} style={tint === 'astro' ? { color: ASTRO_ASSET_ACCENT } : undefined} />;

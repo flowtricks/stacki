@@ -2,7 +2,7 @@
 //
 //   node test/electron/previewServer/previewImageShared.test.js
 //
-// On a project's first open the canvas image went blank, only its background colour left, and stayed
+// On a project's first open the canvas image went blank, only its background color left, and stayed
 // blank until the page was loaded again. The palette's snapshot frames render components in the same
 // Chromium process, and one that showed the same image was replaced while still asking for it. The
 // server sent images with `no-cache` and an ETag, so Chromium revalidated the one copy it shared

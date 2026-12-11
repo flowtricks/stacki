@@ -1,7 +1,7 @@
 // Goal: the editors a code chip opens are compact in a real browser. The easing editor is never taller
 // than min(560px, the window less 24px) at a 900px and a 600px tall window, its curve stays in view at
 // the top and only its preset list scrolls; it sits above the layer popover it can be opened from; and
-// the gradient editor in a chip's popover is the panel's 340px wide with its bar, angle and colour rows
+// the gradient editor in a chip's popover is the panel's 340px wide with its bar, angle and color rows
 // inside that width. A layered property's list in a chip's popover (2D & 3D transforms, here) lays
 // its rows out as the panel does: icon at the row's start, label after it, rows marked by a fill with
 // no border round the list and no divider between rows. The clip-path editor in a chip's popover is

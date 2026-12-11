@@ -20,7 +20,7 @@
 // because a bundle may emit a feature's sheet before styles.css, and a tie on
 // specificity is then decided by order. Hover is forced through the DevTools
 // protocol rather than a pointer, so nothing depends on timing; transitions are
-// switched off so the computed colour is the settled one.
+// switched off so the computed color is the settled one.
 const fs = require('fs');
 const path = require('path');
 const { buildSync } = require('esbuild');
@@ -206,7 +206,7 @@ async function measure(page) {
   console.log(`apps-open-hover: ${checked} passed  [real layout]`);
 })();
 
-/** The channels of a computed colour, summed on a 0 to 255 scale: a brighter fill sums higher. `color-mix()` computes to `color(srgb …)`, in 0 to 1. */
+/** The channels of a computed color, summed on a 0 to 255 scale: a brighter fill sums higher. `color-mix()` computes to `color(srgb …)`, in 0 to 1. */
 function brightness(color) {
   const channels = (color.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
   const scale = color.startsWith('color(srgb') ? 255 : 1;

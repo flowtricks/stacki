@@ -1,6 +1,6 @@
 // Goal: setting a property on a rule writes the rule's own declaration and no
 // other. A rule that wraps nested CSS (`.card { .title { color: blue } }`) was
-// searched whole, so adding the selector with `color` rewrote `.title`'s colour
+// searched whole, so adding the selector with `color` rewrote `.title`'s color
 // and left `.card` without one.
 // Method: the two writers that merge into an existing rule (createRuleAtRoot and
 // createRuleInQuery) run on parsed regions, and the whole stylesheet is compared.

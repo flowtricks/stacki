@@ -7,7 +7,7 @@
 //   plain elements are blue and named as the Navigator names them (`p`, `.card-body`).
 // - Deep mode (an app's) still reaches inside, unchanged.
 // Method: jsdom markup written as the marker serializer writes it driving the frame modules; the real
-// PreviewOverlays rendered to static markup, counting outline elements and their colour classes.
+// PreviewOverlays rendered to static markup, counting outline elements and their color classes.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { JSDOM } = require('jsdom');

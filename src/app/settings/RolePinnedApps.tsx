@@ -198,7 +198,7 @@ function NoPinMatch(props: { readonly query: string }) {
 }
 
 // A zero-height strip centred in the gap between rows, holding the shared drop line,
-// so drawing the line moves nothing and recolours no row.
+// so drawing the line moves nothing and recolors no row.
 function PinGap(props: { readonly side: 'before' | 'after' }) {
   return (
     <span className={`app-role-pin-gap is-${props.side}`}>

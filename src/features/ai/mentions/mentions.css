@@ -293,7 +293,7 @@ button.mention-chip-view {
   outline: none;
 }
 
-/* A project row's colour swatch and image thumbnail in the `@` picker (MentionRowIcon.tsx): the size of an icon, rounded, no border. */
+/* A project row's color swatch and image thumbnail in the `@` picker (MentionRowIcon.tsx): the size of an icon, rounded, no border. */
 .mention-row-swatch,
 .mention-row-thumb {
   display: inline-flex;
@@ -315,7 +315,7 @@ button.mention-chip-view {
 }
 
 /* A CSS class chip: the solid blue of a class tag in the Properties panel (.class-tag, styles.css), white text and icon.
-   A variable keeps the purple pill (chipEditor.css), the colour variables take everywhere. */
+   A variable keeps the purple pill (chipEditor.css), the color variables take everywhere. */
 .chip-editor-chip[data-chip-kind='class'] {
   background: var(--accent, #0099ff);
   color: #fff;

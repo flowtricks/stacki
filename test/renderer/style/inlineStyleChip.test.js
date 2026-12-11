@@ -13,8 +13,8 @@
 // Method: the pure model (model/inlineTarget.ts) on attributes of every shape the page
 // model holds (string, expression, bare, empty, unreadable); resolveStyle on a hand-built
 // rule model with the inline input; the well rendered to markup with and without the
-// chip; a small cascade over the real embedEditor.css (as selectorChipColour.test.js
-// does) picking the chip's winning background and colour in each state; and the page
+// chip; a small cascade over the real embedEditor.css (as selectorChipColor.test.js
+// does) picking the chip's winning background and color in each state; and the page
 // edit a write becomes (inlineStyleGesture), counted.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -271,7 +271,7 @@ test('the well draws the chip after the last selector, and only when given one',
   assert.equal(code.includes('Inline styles options'), false);
 });
 
-// The chip rules of the real stylesheet, ranked as selectorChipColour.test.js ranks them.
+// The chip rules of the real stylesheet, ranked as selectorChipColor.test.js ranks them.
 const CHIP = '.embed-editor_selector-chip';
 const css = postcss.parse(fs.readFileSync(repoPath('src/features/style/embedEditor.css'), 'utf8'));
 const chipRules = [];

@@ -1,6 +1,6 @@
 // Goal: pin the one table of what a listed file looks like (ui/ElementIcons.tsx, file-type icons): each kind of file
-// an Astro project shows wears the mark and the colour agreed for it, a type with no Central mark keeps a plain
-// uncoloured icon, and every colour the table names is a theme token the stylesheet defines.
+// an Astro project shows wears the mark and the color agreed for it, a type with no Central mark keeps a plain
+// uncolored icon, and every color the table names is a theme token the stylesheet defines.
 // Method: bundle the real module with esbuild, ask `fileLookOf` for a table of names (whole names, extensions, paths,
 // case, near misses), render `FileTypeIcon` on the server to check the drawing and the box, and read styles.css.
 const test = require('node:test');
@@ -92,7 +92,7 @@ const LOOKS = [
   ['site.zip', 'archive', 'grey'],
   ['rows.csv', 'table', 'green'],
   ['robots.txt', 'text', undefined],
-  // No Central mark: a plain icon that borrows no type's colour.
+  // No Central mark: a plain icon that borrows no type's color.
   ['global.css', 'code', undefined],
   ['theme.scss', 'code', undefined],
   ['theme.less', 'code', undefined],
@@ -106,7 +106,7 @@ const LOOKS = [
   ['', 'file', undefined],
 ];
 
-test('every kind of file in an Astro project wears its mark and colour', async () => {
+test('every kind of file in an Astro project wears its mark and color', async () => {
   const { fileLookOf } = await loadIcons();
   for (const [name, glyph, hue] of LOOKS) {
     assert.deepEqual(fileLookOf(name), { glyph, hue }, name);
@@ -119,7 +119,7 @@ test('only the last segment of a path is read, whatever its folders are called',
   assert.deepEqual(fileLookOf('.env/readme.css'), fileLookOf('readme.css'));
 });
 
-test('the drawn icon is the Central mark, in a square box, naming its type and colour', async () => {
+test('the drawn icon is the Central mark, in a square box, naming its type and color', async () => {
   const { render } = await loadIcons();
   const typescript = render('consts.ts', 14);
   assert.match(typescript, /data-file-type="typescript"/);
@@ -134,7 +134,7 @@ test('the drawn icon is the Central mark, in a square box, naming its type and c
   assert.doesNotMatch(css, /data-file-hue/);
 });
 
-test('every colour the table names is a theme token the stylesheet defines and applies', async () => {
+test('every color the table names is a theme token the stylesheet defines and applies', async () => {
   const { fileLookOf } = await loadIcons();
   const styles = fs.readFileSync(repoPath('src/app/styles.css'), 'utf8');
   const hues = new Set(LOOKS.map(([name]) => fileLookOf(name).hue).filter((hue) => hue !== undefined));

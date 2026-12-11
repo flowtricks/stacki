@@ -378,7 +378,7 @@ test('rows are one line: logo, name, marks, version; the purpose is a descriptio
   assert.equal(all('.settings-info').length, 0, 'no (i) marks on the screen');
 });
 
-test('marks have accessible names, and colour is never the only signal', async (context) => {
+test('marks have accessible names, and color is never the only signal', async (context) => {
   await mount(context, busyState());
   const labels = (name) => all(`[data-package=${name}] .packages-mark`).map((mark) => mark.getAttribute('aria-label'));
   assert.deepEqual(labels('risky'), ['1 security issue (High)']);

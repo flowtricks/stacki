@@ -2,11 +2,11 @@
 // beyond the five modelled longhands. Converting it to longhands dropped
 // padding-box / border-box (the gradient-border technique), and a layer written
 // as var() or image-set() was not read as an image, so it was lost or became the
-// colour. Method: the model's split / serialize functions over such shorthands,
+// color. Method: the model's split / serialize functions over such shorthands,
 // then the Backgrounds section mounted in jsdom with its own Remove button, and
 // the recorded writes. The negative space: no box keywords writes no box
 // longhand, a longhand the rule already declares beside the shorthand is left
-// alone, and a variable that is a colour stays the colour.
+// alone, and a variable that is a color stays the color.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -58,7 +58,7 @@ test('a longhand box list shorter than the layers repeats, as CSS reads it', () 
   );
 });
 
-test('a colour with its own box keeps it, behind a layer that paints nothing', () => {
+test('a color with its own box keeps it, behind a layer that paints nothing', () => {
   const longhands = model.splitBackgroundShorthand('url(a.png) padding-box, red content-box');
   assert.deepEqual([longhands.image, longhands.clip, longhands.color], ['url(a.png), none', 'padding-box, content-box', 'red']);
   assert.equal(model.parseLayers(longhands).length, 2);
@@ -78,7 +78,7 @@ test('image-set() and var() layers are images', () => {
   assert.deepEqual([resolved.image, resolved.color], ['url(a.png), var(--grad)', '']);
 });
 
-test('a variable alone in the last layer is still the colour unless it holds an image', () => {
+test('a variable alone in the last layer is still the color unless it holds an image', () => {
   for (const value of ['var(--surface)', 'url(a.png), var(--surface)', 'url(a.png) var(--surface)']) {
     assert.equal(model.splitBackgroundShorthand(value).color, 'var(--surface)', value);
   }
@@ -209,7 +209,7 @@ test('a box list among the longhands is edited with its layers; a single box is 
   assert.deepEqual(single, [['background-image', 'url(b.png)']]);
 });
 
-test('a slash inside a url or a colour is not spaced out', () => {
+test('a slash inside a url or a color is not spaced out', () => {
   const longhands = model.splitBackgroundShorthand('url(/img/a.png) center/cover, url("b/c.png") rgb(0 0 0/50%)');
   assert.deepEqual([longhands.image, longhands.color, longhands.size], ['url(/img/a.png), url("b/c.png")', 'rgb(0 0 0/50%)', 'cover, auto']);
 });

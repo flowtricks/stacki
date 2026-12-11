@@ -67,7 +67,7 @@ test('the picker text parts use a token that clears AA on the menu and on the se
   ];
   for (const part of parts) {
     const token = tokenUsedBy(part);
-    assert.ok(token, `${part} has a text colour token`);
+    assert.ok(token, `${part} has a text color token`);
     const text = rgbOf(resolve(token));
     for (const [surfaceName, surface] of [
       ['menu', overlay],

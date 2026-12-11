@@ -98,10 +98,10 @@ export const LIMITS = {
   ipcItemsMax: PLATFORM_LIMITS.arrayLengthMax,
   /** Nesting depth of one structured value crossing a boundary. */
   ipcDepthMax: 128,
-  /** Characters one syntax-colouring slice tokenises before it yields to the event
+  /** Characters one syntax-coloring slice tokenises before it yields to the event
    * loop. TextMate and Lezer work is synchronous CPU, so this bounds the work of
    * one slice (about 30 ms of TextMate work), never the size of the text: a page of any length is
-   * coloured slice by slice. */
+   * colored slice by slice. */
   syntaxHighlightSliceCharsMax: 16_000,
 
   // Editor core (plan §8). The projection reuses treeNodesMax and treeDepthMax:

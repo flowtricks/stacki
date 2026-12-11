@@ -14,7 +14,7 @@
 // in the box; a computer too slow for the standard model is offered the small one; a runtime that cannot run says so.
 // Method: bundle the real panel and store with esbuild, mount them in jsdom against a fake preload
 // (window.avb) that records every call, and push events through its listener as main would. Layout and
-// colour are checked in the Electron render probe, not here: jsdom has no layout.
+// color are checked in the Electron render probe, not here: jsdom has no layout.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');

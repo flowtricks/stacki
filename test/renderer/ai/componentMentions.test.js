@@ -33,7 +33,7 @@ esbuild.buildSync({
       "export * from './src/features/ai/mentions/projectMentions';",
       "export { stillMatching } from './src/features/ai/mentions/useMentionRows';",
       "export { CHIP_PICKER_HEIGHT_PX } from './src/ui/chipEditor/ChipPicker';",
-      "export { CHIP_STYLES, CHIP_STYLE_COLOURS, CHIP_STYLE_ICONS, chipStyleOf } from './src/features/ai/mentions/mentionChips';",
+      "export { CHIP_STYLES, CHIP_STYLE_COLORS, CHIP_STYLE_ICONS, chipStyleOf } from './src/features/ai/mentions/mentionChips';",
       "export { PaintBrushIcon, VariableIcon } from './src/ui/Icons';",
       "export * from './src/features/ai/mentions/componentMentions';",
       "export { chipLook, PICKER_ROWS_MAX } from './src/features/ai/mentions/mentionChips';",
@@ -1041,17 +1041,17 @@ test('the ranking: exact, then prefix, then a word start, then anywhere, then th
 // CSS chips: their look, and swapping one for a related class or variable
 // ---------------------------------------------------------------------------
 
-test('one table says each chip’s colour and icon: classes blue with the brush, variables purple with the swatches', () => {
+test('one table says each chip’s color and icon: classes blue with the brush, variables purple with the swatches', () => {
   assert.equal(model.chipStyleOf({ kind: 'css', target: 'class', name: 'button', path: undefined }), 'class');
   assert.equal(model.chipStyleOf({ kind: 'css', target: 'variable', name: '--brand-1', path: undefined }), 'variable');
-  assert.equal(model.CHIP_STYLE_COLOURS.class, 'blue');
-  assert.equal(model.CHIP_STYLE_COLOURS.variable, 'purple');
-  assert.equal(model.CHIP_STYLE_COLOURS.component, 'green');
+  assert.equal(model.CHIP_STYLE_COLORS.class, 'blue');
+  assert.equal(model.CHIP_STYLE_COLORS.variable, 'purple');
+  assert.equal(model.CHIP_STYLE_COLORS.component, 'green');
   assert.equal(model.CHIP_STYLE_ICONS.class, model.PaintBrushIcon);
   assert.equal(model.CHIP_STYLE_ICONS.variable, model.VariableIcon);
   for (const style of model.CHIP_STYLES) {
     assert.ok(model.CHIP_STYLE_ICONS[style], `${style} has an icon`);
-    assert.ok(model.CHIP_STYLE_COLOURS[style], `${style} has a colour`);
+    assert.ok(model.CHIP_STYLE_COLORS[style], `${style} has a color`);
   }
   const css = fs.readFileSync(repoPath('src/features/ai/mentions/mentions.css'), 'utf8');
   assert.match(css, /\[data-chip-kind='class'\] \{\s*background: var\(--accent/u, 'a class chip is the class tag’s blue');
@@ -1109,7 +1109,7 @@ test('related variables: family, then the same Variables group, then the rest; a
     items.map((item) => item.label),
     ['--brand-1', '--brand-2', '--accent', '--space-1'],
   );
-  assert.equal(items[1].color, '#60f', 'a colour variable carries its swatch');
+  assert.equal(items[1].color, '#60f', 'a color variable carries its swatch');
   const lost = model.relatedItems(swapIndex, { kind: 'css', target: 'variable', name: '--gone', path: 'src/styles/global.css' });
   assert.equal(lost[0].label, '--gone');
   assert.equal(lost[0].current, true);

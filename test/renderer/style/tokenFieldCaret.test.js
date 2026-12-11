@@ -1,5 +1,5 @@
 // Goal: a press in the token field puts the caret at the nearest gap between its
-// text and chips, the way a text field does. The reported case: a colour field
+// text and chips, the way a text field does. The reported case: a color field
 // holding one variable chip, caret in front of it; a press in the empty space to
 // the right of the chip left the caret in front of it, so what was typed next
 // landed before the variable. The field is a flex row, and the empty space past
@@ -246,7 +246,7 @@ const check = (what, condition, detail) => {
   layout(field);
   check('an empty field is the browser’s to focus', !press(50).prevented);
 
-  // --- arrowing across a chip with a coloured gap beside it --------------------
+  // --- arrowing across a chip with a colored gap beside it --------------------
   //
   // In a code field a space is drawn in an element of its own (`.cx-space`), so the
   // caret beside the chip sits in that element's text, never in the element.

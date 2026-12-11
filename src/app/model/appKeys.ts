@@ -235,7 +235,7 @@ export function handleSelectionKey(event: KeyboardEvent, keys: AppKeys): void {
     return;
   }
   if (!mod && (event.key === 'Delete' || event.key === 'Backspace')) {
-    // A control that answered the key itself (a chip's remove, a colour stop) has used it: deleting
+    // A control that answered the key itself (a chip's remove, a color stop) has used it: deleting
     // the page's selection as well would be a second, unseen action. And a key pressed in a settings
     // view or a dialog is about that view, never the canvas selection behind it.
     if (event.defaultPrevented) {

@@ -1,5 +1,5 @@
 // Goal: the main window starts without an empty-looking frame and says how long its start took.
-// It is created hidden with the app's panel colour and shown when the renderer reports its first REAL frame
+// It is created hidden with the app's panel color and shown when the renderer reports its first REAL frame
 // (never on an empty first paint), or after a fallback when no frame ever comes (electron/app/windowReveal.ts),
 // and the start's milestones
 // are recorded as bounded, path-free durations (electron/app/startupTiming.ts).
@@ -75,7 +75,7 @@ test('a window destroyed before its frame is never shown', (context) => {
   assert.throws(() => revealOnFirstFrame(fakeWindow(true), createFirstFrameSignal(), () => undefined), /alive when its reveal is armed/);
 });
 
-test('main.ts creates the window hidden, in the panel colour, and reveals it on the renderer first real frame', () => {
+test('main.ts creates the window hidden, in the panel color, and reveals it on the renderer first real frame', () => {
   const source = readFileSync(repoPath('electron/main.ts'), 'utf8').replace(/^\s*\/\/.*$/gm, '');
   assert.match(source, /backgroundColor: '#111111'/, 'the panel surface, --bg-panel');
   assert.match(source, /show: false/);

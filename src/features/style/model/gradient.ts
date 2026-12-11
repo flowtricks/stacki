@@ -100,7 +100,7 @@ function isPrelude(type: GradientType, part: string): boolean {
   }
   // radial: shape / size keyword / explicit size / an `at <pos>`.
   //
-  // EVERY token has to look like geometry, not just one of them. A colour stop
+  // EVERY token has to look like geometry, not just one of them. A color stop
   // carries a position — `red 0%` — and `0%` on its own reads as a radial
   // size, so testing whether ANY token looked like geometry swallowed the
   // first stop as though it were a prelude. On a two-stop gradient that left
@@ -143,9 +143,9 @@ export function parseGradient(image: string): Gradient | undefined {
 
 /**
  * Whether the visual editor can show and write `gradient` as it is. Each stop
- * must be one colour and at most one plain length, and the geometry plain
+ * must be one color and at most one plain length, and the geometry plain
  * values: a stop like `transparent var(--divider-size)` (a position the parser
- * cannot read as one) or `red 10% 20%` (two positions) was read as a colour
+ * cannot read as one) or `red 10% 20%` (two positions) was read as a color
  * named by the whole text, so the editor showed it wrongly and rewrote it
  * wrongly. Those are edited as code instead.
  */
@@ -216,13 +216,13 @@ function conicPrelude(gradient: Gradient): string {
 }
 
 /**
- * A gradient of `type` with no colours and no geometry set.
+ * A gradient of `type` with no colors and no geometry set.
  *
  * Used when switching a layer between gradient kinds: the stops carry over,
  * the geometry does not. An angle is a direction for a linear gradient and
  * means nothing to a radial one; a centre point is the other way round. So each
  * kind starts on its own CSS defaults — every field `''` — and the caller puts
- * the colours back.
+ * the colors back.
  */
 export function blankGradientOf(type: GradientType): Gradient {
   return {
@@ -308,7 +308,7 @@ export function withStopAt(gradient: Gradient, index: number, percent: number): 
   assert(index < gradient.stops.length, 'withStopAt: the stop exists');
   const position = formatPercent(percent);
   const next = { ...gradient, stops: gradient.stops.map((stop, other) => (other === index ? { ...stop, pos: position } : stop)) };
-  // A stop whose colour is being typed (empty for a moment) does not read back as a
+  // A stop whose color is being typed (empty for a moment) does not read back as a
   // stop at all; a gradient whose every stop reads back holds this one where it was put.
   const reread = parseGradient(serializeGradient(next));
   if (reread?.stops.length === next.stops.length) {
@@ -398,11 +398,11 @@ export function degreesToAngle(deg: number): string {
   return `${normalized}deg`;
 }
 
-// ── Colour interpolation (inserting a stop between two others) ──────────────────
+// ── Color interpolation (inserting a stop between two others) ──────────────────
 
 type RGBA = [number, number, number, number];
 
-/** Parse a hex or rgb()/rgba() colour to RGBA; undefined for names/var()/hsl (no mix). */
+/** Parse a hex or rgb()/rgba() color to RGBA; undefined for names/var()/hsl (no mix). */
 function parseColor(input: string): RGBA | undefined {
   const normalized = input.trim().toLowerCase();
   const hex = normalized.match(/^#([0-9a-f]{3,8})$/i);
@@ -451,7 +451,7 @@ function formatColor([red, green, blue, alpha]: RGBA): string {
   return `rgba(${channels}, ${Math.round(alpha * 100) / 100})`;
 }
 
-/** Mix two colours (t in 0–1). Falls back to `a` when either can't be parsed. */
+/** Mix two colors (t in 0–1). Falls back to `a` when either can't be parsed. */
 export function mixColors(left: string, right: string, amount: number): string {
   const leftColor = parseColor(left);
   const rightColor = parseColor(right);
@@ -466,7 +466,7 @@ export function mixColors(left: string, right: string, amount: number): string {
   ]);
 }
 
-/** The interpolated colour of the ramp at percentage `p` (0–100) — for a new stop. */
+/** The interpolated color of the ramp at percentage `p` (0–100) — for a new stop. */
 export function colorAt(stops: GradientStop[], percent: number): string {
   if (!stops.length) {
     return 'transparent';

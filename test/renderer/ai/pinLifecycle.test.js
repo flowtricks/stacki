@@ -201,10 +201,10 @@ test('two pins ask at once while others work: each needs the person until its ow
 });
 
 test('a question in a subagent’s report asks; the agent repeating it after a steered answer does not ask twice', () => {
-  const report = agent(FIRST, 1, 'completed', { output: 'Question for pin 1: Which colour?\n- Blue\n- Black' });
+  const report = agent(FIRST, 1, 'completed', { output: 'Question for pin 1: Which color?\n- Blue\n- Black' });
   const view = fold(send([1]), agent(FIRST, 1, 'in_progress'), report);
   assert.deepEqual(progressOf(view, 1).question.choices, ['Blue', 'Black']);
-  const steered = reduceChat(view, [user(FIRST, `${model.pinReplyLead(sentPin(1))}Blue`), said(FIRST, 'Question for pin 1: Which colour?'), ended(FIRST)]);
+  const steered = reduceChat(view, [user(FIRST, `${model.pinReplyLead(sentPin(1))}Blue`), said(FIRST, 'Question for pin 1: Which color?'), ended(FIRST)]);
   assert.deepEqual(progressOf(steered, 1), { kind: 'done' });
 });
 

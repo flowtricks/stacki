@@ -15,7 +15,7 @@ import { callsHeadline } from './transcript/agentSteps';
 
 export type ContextTone = 'unknown' | 'neutral' | 'amber' | 'red';
 
-/** The ring's colour: neutral below 70% of the window, amber from 70%, red from 90%; unknown before the agent reports a window. */
+/** The ring's color: neutral below 70% of the window, amber from 70%, red from 90%; unknown before the agent reports a window. */
 export function contextTone(used: number, size: number): ContextTone {
   assert(Number.isFinite(used), 'contextTone: used is finite');
   assert(Number.isFinite(size), 'contextTone: size is finite');

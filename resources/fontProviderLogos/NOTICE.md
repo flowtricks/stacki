@@ -8,7 +8,7 @@ holds the drawing to these files). The marks belong to their owners. Bunny Fonts
 
 | File | Source | Terms | Changed |
 |---|---|---|---|
-| `googlefonts.svg` | The favicon fonts.google.com links: `https://www.gstatic.com/images/icons/material/apps/fonts/1x/catalog/v5/favicon.svg` | Google's trademark; Google's brand terms (about.google/brand-resource-center) ask for approval to use its logos. Used here only to name the provider, as the earlier simple-icons mark was; the owner approved it. | The invisible 16 x 16 background path is left out; colours and shapes unchanged. |
+| `googlefonts.svg` | The favicon fonts.google.com links: `https://www.gstatic.com/images/icons/material/apps/fonts/1x/catalog/v5/favicon.svg` | Google's trademark; Google's brand terms (about.google/brand-resource-center) ask for approval to use its logos. Used here only to name the provider, as the earlier simple-icons mark was; the owner approved it. | The invisible 16 x 16 background path is left out; colors and shapes unchanged. |
 | `fontsource.svg` | The logo in fontsource.org's header (`<title>Fontsource Logo</title>`), its square mark only | Fontsource's mark; the project is MIT-licensed open source and states no separate logo terms. | The wordmark beside the square is left out; the square's box is the view box. |
 | `fontshare.svg` | The "F" of the logo in fontshare.com's header (`fontshareLogo` in its script), which is the site's own favicon | Fontshare (Indian Type Foundry) states no logo terms on its site. | Only the "F" path, in `currentColor` so it reads on either theme, in a square view box around it. |
 

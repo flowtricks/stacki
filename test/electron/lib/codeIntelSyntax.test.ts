@@ -114,7 +114,7 @@ test('styles: variables, classes and scope are read from CSS and SCSS', () => {
   );
 });
 
-test('only colours get a swatch', () => {
+test('only colors get a swatch', () => {
   for (const value of ['#fff', '#11223344', 'rgb(0 0 0)', 'oklch(60% 0.2 250)', 'tomato-not', 'white']) {
     assert.equal(colorValue(value) !== undefined, value !== 'tomato-not', value);
   }

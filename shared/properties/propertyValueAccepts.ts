@@ -78,7 +78,7 @@ function acceptsFontWeight(computed: string, weightMin: number): boolean {
 }
 
 // Keywords that belong to other properties or are CSS-wide, so a variable holding one is a
-// text-transform, a text-wrap, a colour or the like, never a family list. Matched on an
+// text-transform, a text-wrap, a color or the like, never a family list. Matched on an
 // unquoted single-word item; a quoted "Normal" is a family name and passes.
 const NON_FONT_KEYWORDS: ReadonlySet<string> = new Set([
   'inherit',
@@ -165,7 +165,7 @@ const IDENTIFIER = /^-?[A-Za-z_\u0080-\uFFFF][A-Za-z0-9_\u0080-\uFFFF-]*$/;
  * Is `computed` a `font-family` value: a comma-separated list whose items are
  * each a quoted name, a generic family, or unquoted identifiers (`Helvetica
  * Neue`). A lone keyword of another property (`none`, `balance`, `uppercase`),
- * a CSS-wide keyword, a number, length, function, colour or leftover `var()` is not.
+ * a CSS-wide keyword, a number, length, function, color or leftover `var()` is not.
  */
 export function isValidFontFamily(computed: string): boolean {
   const items = splitTopLevel(computed.trim());

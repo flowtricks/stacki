@@ -125,7 +125,7 @@ const RECOMMENDABLE = {
           id: 'stylelint-no-hex',
           tool: 'stylelint',
           ruleId: 'color-no-hex',
-          title: 'Colours come from variables',
+          title: 'Colors come from variables',
           why: 'Why it matters.',
           category: 'css',
           icon: 'droplet',

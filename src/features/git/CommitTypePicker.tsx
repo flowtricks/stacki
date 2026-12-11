@@ -33,7 +33,7 @@ const COMMIT_TYPE_KEYWORDS = {
   feat: 'add new page section component',
   fix: 'bug broken repair',
   content: 'text copy words image photo data cms',
-  style: 'css design colour color layout spacing font',
+  style: 'css design color color layout spacing font',
   refactor: 'cleanup reorganise reorganize tidy',
   perf: 'performance speed slow fast size',
   docs: 'readme documentation',

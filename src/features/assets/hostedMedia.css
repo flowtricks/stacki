@@ -30,7 +30,7 @@
   background: var(--bg-hover);
   border-color: transparent;
 }
-/* The hosts' own colours, so a source is known at a glance. */
+/* The hosts' own colors, so a source is known at a glance. */
 .hosted-logo.is-r2 {
   color: #f38020;
 }

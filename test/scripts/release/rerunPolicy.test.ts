@@ -56,8 +56,8 @@ const REGRESSIONS: readonly { readonly id: string; readonly job: string; readonl
   {
     id: 'wall-clock-bound',
     job: 'test shard (macos-latest, 3/4)',
-    hit: '[301/310] FAIL integration/astroEditorScale (88.1s)\n  colouring after opening blocked the event loop 278 ms (bound 250 ms)\n',
-    miss: '[301/310] FAIL integration/astroEditorScale (88.1s)\n  colouring after opening left 3 tokens unstyled\n',
+    hit: '[301/310] FAIL integration/astroEditorScale (88.1s)\n  coloring after opening blocked the event loop 278 ms (bound 250 ms)\n',
+    miss: '[301/310] FAIL integration/astroEditorScale (88.1s)\n  coloring after opening left 3 tokens unstyled\n',
   },
 ];
 

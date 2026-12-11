@@ -1,4 +1,4 @@
-// Goal: the words and colours the panel puts on the agent's progress are fixed by pure functions,
+// Goal: the words and colors the panel puts on the agent's progress are fixed by pure functions,
 // so the composer and the transcript say the same thing and a change to one is a test failure.
 // Covered: the context ring's tone at and around its thresholds (70% amber, 90% red, unknown without
 // a window); durations (`1.4s`, `12s`, `1m 17s`, `1h 2m`, never negative); the line under a running

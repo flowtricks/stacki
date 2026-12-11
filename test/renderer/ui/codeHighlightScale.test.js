@@ -1,5 +1,5 @@
-// Goal: syntax colouring has no size limit. A code string of tens of megabytes is
-// coloured by window: the top is coloured after one slice of work whatever the
+// Goal: syntax coloring has no size limit. A code string of tens of megabytes is
+// colored by window: the top is colored after one slice of work whatever the
 // length, the rest follows slice by slice with the event loop free between
 // slices, and the batches together are exactly the lines of the text. Astro, whose
 // TextMate grammar is synchronous CPU, resumes each slice from the grammar state
@@ -11,7 +11,7 @@
 // measureOperation, which asserts the longest event-loop block stays under
 // lagMsBound(). A smaller string is drained to its end and compared line for line
 // with the text. The editor's incremental pass runs in jsdom against an Astro
-// document and must colour a late line, then recolour after an edit at the top,
+// document and must color a late line, then recolor after an edit at the top,
 // without a block over the bound.
 
 const { test, before } = require('node:test');
@@ -83,7 +83,7 @@ test('slices cover the text in whole lines, one per pass of bounded work', () =>
   assert.throws(() => slices.nextLineSlice(text, text.length + 1, 4), /past the text/);
 });
 
-test('text past one slice shows plain at once and is coloured through batches', async () => {
+test('text past one slice shows plain at once and is colored through batches', async () => {
   const text = typescriptSource(2 * MEGABYTE);
   const instant = highlight.codeTokenLines(text, 'typescript');
   assert.equal(instant.length, countLines(text), 'the instant lines are every line of the text');
@@ -92,15 +92,15 @@ test('text past one slice shows plain at once and is coloured through batches', 
     'the instant lines are plain',
   );
   let lineCount = 0;
-  let coloured = 0;
+  let colored = 0;
   const { lagMsMax } = await measureOperation('highlight-lezer-full', `${text.length} chars`, async () => {
     for await (const batch of highlight.codeLineBatches(text, 'typescript')) {
       lineCount += batch.length;
-      coloured += batch.reduce((sum, line) => sum + line.filter((token) => token.style !== undefined).length, 0);
+      colored += batch.reduce((sum, line) => sum + line.filter((token) => token.style !== undefined).length, 0);
     }
   });
   assert.equal(lineCount, countLines(text), 'the batches are every line of the text, once');
-  assert.ok(coloured > lineCount, 'the lines are coloured');
+  assert.ok(colored > lineCount, 'the lines are colored');
   assert.ok(lagMsMax < lagMsBound(), `the event loop was blocked ${lagMsMax} ms`);
 });
 
@@ -111,7 +111,7 @@ test('the batches of a long string rejoin to its text, a comment crossing a slic
     lines.push(...batch);
   }
   assert.equal(lines.map((line) => line.map((token) => token.text).join('')).join('\n'), text);
-  // A comment opened in one slice colours the lines of the next one as a comment.
+  // A comment opened in one slice colors the lines of the next one as a comment.
   const inside = lines.findIndex((line) =>
     line
       .map((token) => token.text)
@@ -119,11 +119,11 @@ test('the batches of a long string rejoin to its text, a comment crossing a slic
       .startsWith('still inside the comment'),
   );
   assert.ok(inside > 0, 'the generated text has a comment to cross');
-  const colours = new Set(lines[inside].map((token) => token.style?.color));
-  assert.equal(colours.size, 1, 'a line inside a comment is one colour');
+  const colors = new Set(lines[inside].map((token) => token.style?.color));
+  assert.equal(colors.size, 1, 'a line inside a comment is one color');
 });
 
-test('every grammar returns the lines of a long text and colours the lines past its first slice', async () => {
+test('every grammar returns the lines of a long text and colors the lines past its first slice', async () => {
   const json = `{${Array.from({ length: 12_000 }, (_, index) => `\n  "key${index}": { "name": "item ${index}", "on": true }`).join(',')}\n}`;
   const samples = { typescript: typescriptSource(250_000), json, css: Array.from({ length: 9000 }, (_, i) => `.a${i} { color: #${i % 10}00; }`).join('\n') };
   for (const [language, text] of Object.entries(samples)) {
@@ -135,12 +135,12 @@ test('every grammar returns the lines of a long text and colours the lines past 
     const last = lines.at(-2);
     assert.ok(
       last.some((token) => token.style !== undefined),
-      `${language}: a line past the first slice is coloured`,
+      `${language}: a line past the first slice is colored`,
     );
   }
 });
 
-test('the top of a huge string is coloured after one slice, whatever its length', async () => {
+test('the top of a huge string is colored after one slice, whatever its length', async () => {
   const text = typescriptSource(scaleMegabytes() * MEGABYTE);
   const iterator = highlight.codeLineBatches(text, 'typescript');
   const first = await measureOperation('highlight-lezer-first-window', `${text.length} chars`, () => iterator.next());
@@ -148,7 +148,7 @@ test('the top of a huge string is coloured after one slice, whatever its length'
   assert.ok(first.lagMsMax < lagMsBound(), `the first window blocked ${first.lagMsMax} ms`);
   assert.ok(
     first.value.value.some((line) => line.some((token) => token.style !== undefined)),
-    'the first window is coloured',
+    'the first window is colored',
   );
   const drained = await measureOperation('highlight-lezer-windows', `${text.length} chars, 25 windows`, async () => {
     for (let batches = 0; batches < 25; batches++) {
@@ -159,7 +159,7 @@ test('the top of a huge string is coloured after one slice, whatever its length'
   await iterator.return(undefined);
 });
 
-test('an Astro string of any length is coloured window by window', async () => {
+test('an Astro string of any length is colored window by window', async () => {
   const text = astroSource(scaleMegabytes() * MEGABYTE);
   const iterator = astro.astroCodeLineBatches(text);
   // The grammar loads once; that is startup, not the cost of a window.
@@ -169,7 +169,7 @@ test('an Astro string of any length is coloured window by window', async () => {
   assert.ok(first.lagMsMax < lagMsBound(), `the first window blocked ${first.lagMsMax} ms`);
   assert.ok(
     first.value.value.some((line) => line.some((token) => token.style !== undefined)),
-    'the first window is coloured',
+    'the first window is colored',
   );
   const drained = await measureOperation('highlight-astro-windows', `${text.length} chars, 15 windows`, async () => {
     for (let batches = 0; batches < 15; batches++) {

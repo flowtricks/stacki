@@ -300,7 +300,7 @@ const answerQuery = (data: Record<string, unknown>, id: number) => {
   const wanted = (Array.isArray(data['compute']) ? data['compute'] : []).filter((value): value is string => typeof value === 'string');
   // No element named, or none found: the question is about the page rather
   // than about a node. That is what the variables panel asks — a value is
-  // the same colour wherever it is written, and the custom properties it
+  // the same color wherever it is written, and the custom properties it
   // leans on are declared on :root, which is this element. Only `compute`
   // takes this: the reads below are ABOUT a node, and answering them from
   // the root would be answering a different question.

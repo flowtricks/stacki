@@ -150,7 +150,7 @@ test('terminal codes are stripped, including a sequence still open at the end', 
   assert.equal(stripTerminalCodes('\x1b[2K\x1b[1mBold\x1b[0m\x1b]0;title\x07'), 'Bold');
   assert.equal(stripTerminalCodes('visit: \x1b]8;;https://claude.ai/oauth/authorize?code=tr'), 'visit: ', 'an open OSC 8 link');
   assert.equal(stripTerminalCodes('visit: \x1b]8;;https://claude.ai/x\x1b'), 'visit: ', 'an OSC whose ST is half there');
-  assert.equal(stripTerminalCodes('blue \x1b[9'), 'blue ', 'an open colour');
+  assert.equal(stripTerminalCodes('blue \x1b[9'), 'blue ', 'an open color');
   assert.equal(stripTerminalCodes('end \x1b'), 'end ', 'a lone escape');
   assert.equal(stripTerminalCodes(`\x1b]8;;${CLAUDE_PAGE}\x07\x1b[94mtext\x1b[39m\x1b]8;;\x07`), 'text', 'a finished link');
 });

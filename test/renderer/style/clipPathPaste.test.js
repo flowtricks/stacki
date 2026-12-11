@@ -28,7 +28,7 @@ const { build } = require('esbuild');
 const { JSDOM } = require('jsdom');
 const { ROOT, repoPath, stubSources } = require('../../helpers/sources.js');
 
-// The project's variables: two sizes and a colour, so a filter by property shows.
+// The project's variables: two sizes and a color, so a filter by property shows.
 const VARIABLES_STUB = {
   'src/features/style/model/webflow.ts': () => ({
     contents: `
@@ -498,7 +498,7 @@ for (const field of FIELDS) {
     assert.equal(dot.getAttribute('aria-label'), `Connect ${field.label} to a variable`);
     await act(async () => press(dot));
     await settle();
-    assert.deepEqual(pickerNames(), ['accent', 'brand'], 'the chooser offers numbers and lengths, not the colour');
+    assert.deepEqual(pickerNames(), ['accent', 'brand'], 'the chooser offers numbers and lengths, not the color');
     const accent = [...document.querySelectorAll('.embed-editor_varpicker-item')].find((item) => item.textContent.includes('accent'));
     await act(async () => press(accent));
     await settleWrites();

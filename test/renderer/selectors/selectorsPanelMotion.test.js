@@ -1,9 +1,9 @@
 // Goal: a lock click animates its row instead of making it vanish. In a
-// filtered tab the row stays through the change (lock and colour) and the
+// filtered tab the row stays through the change (lock and color) and the
 // collapse, then is removed; in the All tab it stays and only its lock and
-// colour change; a double click writes once and neither duplicates nor loses
+// color change; a double click writes once and neither duplicates nor loses
 // a row; unmounting mid-animation leaves no timer behind. A stylesheet lock
-// moves its rows the same way: rows leaving the tab change colour, then close
+// moves its rows the same way: rows leaving the tab change color, then close
 // with their group; rows arriving open in.
 // Method: render the real panel in JSDOM over an in-memory bridge (the report
 // is recomputed from the keep list each read, as the main process does), with
@@ -127,7 +127,7 @@ test('a lock click keeps its row through the change and the collapse', async () 
     await flush();
     assert.deepEqual(rows(), ['.ghost:unused:shown', '.is-open:unused:shown', '.tail:unused:shown'], 'opens on Unused');
 
-    // Locking from Unused: the lock closes at once, the colour follows the saved verdict.
+    // Locking from Unused: the lock closes at once, the color follows the saved verdict.
     assert.equal(lockOpen('.is-open'), true);
     await act(async () => lockOf('.is-open').click());
     assert.equal(lockOpen('.is-open'), false, 'the lock shows where the click is going before the save answers');
@@ -157,7 +157,7 @@ test('a lock click keeps its row through the change and the collapse', async () 
     await tick(320);
     assert.deepEqual(rows(), ['.ghost:unused:shown'], 'the fallback that follows changes nothing');
 
-    // In All a row never leaves: only the lock and the colour change.
+    // In All a row never leaves: only the lock and the color change.
     await openTab('All');
     assert.deepEqual(rows(), ['.hero:used:shown', '.ghost:unused:shown', '.is-open:kept:shown', '.tail:kept:shown', '.maybe:unknown:shown']);
     await act(async () => lockOf('.ghost').click());

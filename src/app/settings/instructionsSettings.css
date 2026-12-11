@@ -74,7 +74,7 @@
 }
 
 /* The add control: a field darker than the card, so it reads as a place to type, with the button
-   attached at its right end. Colours are solid steps so each text/fill pair keeps 4.5:1 or better
+   attached at its right end. Colors are solid steps so each text/fill pair keeps 4.5:1 or better
    (test/renderer/app/instructionsContrast.test.js lists the pairs and checks them). */
 .instructions-hidden-card {
   --instructions-chip: #393939;

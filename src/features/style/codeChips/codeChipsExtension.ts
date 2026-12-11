@@ -33,7 +33,7 @@ import './codeChips.css';
 //   variable the project has and the caret is not inside it (chipTyping.ts). The range is atomic,
 //   so the caret steps over it and a delete takes it whole, and it is only drawn: the document, a copy
 //   (CodeMirror copies the document's text, never the drawing) and every save are the text as written;
-// - an easing, a clip-path, a shadow layer, a gradient, a colour and a layered property's whole list
+// - an easing, a clip-path, a shadow layer, a gradient, a color and a layered property's whole list
 //   get a small preview in front of the value, and the value itself stays plain, editable text;
 // - a value still to be written gets a create chip (a plus) where it goes, so a designer can make one
 //   without knowing how to write it. A write to it inserts the value, with a space after the colon
@@ -384,7 +384,7 @@ function chipFace(chip: CssValueChip, context: DrawContext): ChipFace {
     case 'gradient':
       return { key: `gradient|${chip.value}`, label: translate('style.backgroundLayerEditor.gradient'), build: () => swatchChip(chip.value) };
     case 'color': {
-      // A custom property's colour is painted as the page computes that variable on `:root`
+      // A custom property's color is painted as the page computes that variable on `:root`
       // (rootColors.ts), once it has answered; until then, and without a canvas, as written.
       const paint = chip.variable === undefined ? chip.value : (rootColorNow(`var(${chip.variable})`) ?? chip.value);
       return { key: `color|${paint}`, label: chipLabel(chip, translate), build: () => swatchChip(`linear-gradient(${paint}, ${paint})`) };
@@ -519,7 +519,7 @@ function iconChip(modifier: string, glyph: string): HTMLElement {
   return element;
 }
 
-// A swatch painted with the value itself, over the checkerboard a translucent colour needs, as the
+// A swatch painted with the value itself, over the checkerboard a translucent color needs, as the
 // panel's layer rows draw it. Set through the style object, so a value is never parsed as markup.
 function swatchChip(paint: string): HTMLElement {
   const element = document.createElement('span');

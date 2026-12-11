@@ -1,24 +1,24 @@
 import { assert } from '../../../../shared/core/assert';
 import type { ProjectVariable } from './webflow';
 
-// The colour a code editor's swatch paints for a variable: what the page computes it to on its root
+// The color a code editor's swatch paints for a variable: what the page computes it to on its root
 // element (`:root`, the <html> of the canvas), so `--brand-1-text: var(--light-100)`, a color-mix(), a
-// light-dark() and a value declared in another stylesheet all show the colour the page really has.
+// light-dark() and a value declared in another stylesheet all show the color the page really has.
 // The question goes over the canvas query the Style panel's swatches already use (computedColor.ts,
 // the `compute` half of avb:query, answered on the document element when no element is named).
 //
 // This module holds the pure halves: the bounded batch the page is asked, the parse of its answer into
-// a colour a swatch can paint, and the declared-text reading used until the page has answered (or
+// a color a swatch can paint, and the declared-text reading used until the page has answered (or
 // when there is no canvas at all), which follows `var()` chains through the project's declarations.
 
 /** The most values one root question carries; a longer batch is asked in several. */
 export const ROOT_COLOR_BATCH_MAX = 256;
-/** The longest value asked about, and the longest colour accepted back. */
+/** The longest value asked about, and the longest color accepted back. */
 export const ROOT_COLOR_CHARS_MAX = 512;
 /** How many `var()` steps the declared-text reading follows before it gives up (a cycle, or a deep chain). */
 export const LITERAL_DEPTH_MAX = 16;
 
-// A colour as getComputedStyle writes one: a colour function, a hex, or `transparent`. Nothing that
+// A color as getComputedStyle writes one: a color function, a hex, or `transparent`. Nothing that
 // could close the style it is painted into (`;`, braces, angle brackets) is accepted.
 const COMPUTED_COLOR = /^(?:(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\([^;{}<>()]*\)|#[0-9a-f]{3,8}|transparent)$/i;
 const REFERENCE = /^var\(\s*(--[A-Za-z0-9_-]+)\s*(?:,\s*([\s\S]*))?\)$/i;
@@ -57,9 +57,9 @@ export function rootColorQuery(ask: (values: string[]) => Promise<Reply>): (path
 }
 
 /**
- * The page's answer for one value as a colour a swatch can paint: an `rgb()`, `color(srgb …)`,
- * `oklch()` or other colour function, a hex, or `transparent`. Undefined for no answer, a value that
- * computed to no colour (a length, a font), or anything that is not a bounded colour.
+ * The page's answer for one value as a color a swatch can paint: an `rgb()`, `color(srgb …)`,
+ * `oklch()` or other color function, a hex, or `transparent`. Undefined for no answer, a value that
+ * computed to no color (a length, a font), or anything that is not a bounded color.
  */
 export function parseComputedColor(answer: unknown): string | undefined {
   if (typeof answer !== 'string') {

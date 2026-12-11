@@ -10,7 +10,7 @@
 //
 // The page served here scrolls itself away from the top on load, the way a
 // restored scroll position or an in-page anchor would. A capture that comes
-// back with the hero's colour at the top of the frame is a capture that put the
+// back with the hero's color at the top of the frame is a capture that put the
 // page back where a thumbnail should look.
 
 const fs = require('fs');
@@ -141,7 +141,7 @@ app.whenReady().then(async () => {
     check(
       'the top of the picture is the top of the page',
       near(top, HERO),
-      `expected the hero's colour, got rgb(${top.r},${top.g},${top.b}) ` + `— the page was photographed where it scrolled to`,
+      `expected the hero's color, got rgb(${top.r},${top.g},${top.b}) ` + `— the page was photographed where it scrolled to`,
     );
     // The viewport is 1440×900 and the hero is exactly 900 tall, so the bottom
     // of the frame is the last of the hero — proof the whole viewport was

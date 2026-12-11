@@ -58,7 +58,7 @@ export function SectionBlock({
         {/* Only while closed, and beside the chevron rather than the label, so the
             right edge of every header reads as one column: what is in here, then
             open/closed. Open, the property labels inside are already saying it in
-            these same two colours — orange for anything reaching the element at
+            these same two colors — orange for anything reaching the element at
             all, blue once the picked selector is one of the things setting it —
             and the dot would only be repeating them. */}
         {!open && mark ? (

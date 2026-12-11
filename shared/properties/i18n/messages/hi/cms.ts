@@ -143,7 +143,7 @@ export const messages = {
   'cms.panel.newCollection': 'नया कलेक्शन',
   'cms.panel.title': 'CMS कलेक्शन',
   'cms.prop.typeAny': 'कोई भी मान टाइप करें',
-  'cms.prop.useColourPicker': 'कलर पिकर इस्तेमाल करें',
+  'cms.prop.useColorPicker': 'कलर पिकर इस्तेमाल करें',
   'cms.saved': 'सहेजा गया',
   'cms.settings.back': 'आइटम पर वापस',
   'cms.settings.backToTypes': 'फ़ील्ड प्रकारों पर वापस',

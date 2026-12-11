@@ -16,12 +16,12 @@ export function commitInPlace(element: HTMLInputElement | HTMLTextAreaElement): 
   element.focus();
   // After focus, because a field that selects its text on focus would otherwise
   // undo this.
-  // The platform reports "no selection" as null (a number or colour field).
+  // The platform reports "no selection" as null (a number or color field).
   if (selectionStart !== null && selectionEnd !== null) {
     try {
       element.setSelectionRange(selectionStart, selectionEnd);
     } catch {
-      /* a field whose type has no selection (number, colour) — nothing to put back */
+      /* a field whose type has no selection (number, color) — nothing to put back */
     }
   }
 }

@@ -1,8 +1,8 @@
-// Goal: every text and icon colour the robots.txt panel's "Who can visit" list draws stays readable (WCAG AA, 4.5:1)
+// Goal: every text and icon color the robots.txt panel's "Who can visit" list draws stays readable (WCAG AA, 4.5:1)
 // on every surface it is drawn on: the panel, a hovered row, a menu's own fill, a Blocked menu's red tint and the
 // summary's warning tint. The owner found the inherited "Allowed" too faint to read (2026-12-03); this pins the fix,
 // which draws an inherited answer and its link mark in --text-dim instead of --text-faint.
-// Method: the app's tokens are read from the first `:root` block of src/app/styles.css and the colour each rule of
+// Method: the app's tokens are read from the first `:root` block of src/app/styles.css and the color each rule of
 // src/features/robots/robots.css gives a part is read from that sheet as text, so a later change to either file is
 // what is measured. Translucent fills (rgba tokens, `color-mix(in srgb, X N%, transparent)`) are composited over the
 // panel, then over a hovered row, and WCAG 2 relative luminance gives each pair's contrast. The app draws one theme
@@ -48,7 +48,7 @@ function parseColor(text) {
   if (rgba !== null) {
     return { rgb: [rgba[1], rgba[2], rgba[3]].map(Number), alpha: Number(rgba[4]) };
   }
-  throw new Error(`unreadable colour: ${text}`);
+  throw new Error(`unreadable color: ${text}`);
 }
 
 function over(color, base) {
@@ -107,7 +107,7 @@ test('the contrast helpers match known WCAG ratios and read the fills robots.css
   assert.throws(() => declared('.no-such-rule', 'color'), /no color/);
 });
 
-test('every colour in the Who can visit list clears AA on the panel and on a hovered row', () => {
+test('every color in the Who can visit list clears AA on the panel and on a hovered row', () => {
   const tokens = rootTokens();
   const panel = parseColor(resolve(tokens, '--bg-panel')).rgb;
   const hovered = over(parseColor(resolve(tokens, '--bg-hover')), panel);

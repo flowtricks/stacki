@@ -257,7 +257,7 @@ function EditorHead(props: {
   readonly onClose: () => void;
 }) {
   const translate = useTranslate();
-  // The open file wears the same colour and letter as its row in the tree.
+  // The open file wears the same color and letter as its row in the tree.
   const mark = fileGitMark(gitMarksOf(useFilesView(props.projectPath)), props.path, { folder: false });
   return (
     // The CMS and Instructions views' own header (cms-detail-head): the same height, title, muted mono path and actions.

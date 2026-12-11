@@ -4,7 +4,7 @@
 // edges as Name and Tooltip, in the Properties panel and the Settings pop-up,
 // in list view and code view, with the list's chrome exactly the instance's.
 // The Code type field keeps a one-line input's height and fill, and marks its
-// tokens in colour. A list item's popup spaces its fields as a form does. A
+// tokens in color. A list item's popup spaces its fields as a form does. A
 // tooltip is as tall as its text, and every header's close is the same square.
 //
 // Method: the real forms and a real instance field, in a real browser. This was
@@ -334,7 +334,7 @@ const check = (what, condition, detail) => {
       check(`${name}: the Code type holds the type`, field.text === 'readonly { title: string; text: string }[]' || field.text === '', field.text);
     }
     const shown = codeType.panel;
-    check('the Code type marks its tokens in more than one colour', shown.colors >= 2, JSON.stringify(shown));
+    check('the Code type marks its tokens in more than one color', shown.colors >= 2, JSON.stringify(shown));
     check('it wraps a long type rather than scrolling sideways', !shown.scrollsSideways, JSON.stringify(shown));
     check(
       'it keeps a filled field, never an outline',

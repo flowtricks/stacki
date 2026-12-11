@@ -1,7 +1,7 @@
-// The CSS named colours (CSS Color Module Level 4, §6.1), plus `transparent`. The chip scanner reads
+// The CSS named colors (CSS Color Module Level 4, §6.1), plus `transparent`. The chip scanner reads
 // them as text, with no browser at hand (a test, a worker), so it needs the list itself; asking the
 // canvas or `CSS.supports` per token would make the same text scan differently in a test than in the
-// app. `currentcolor` is left out on purpose: it names no colour a picker could start from.
+// app. `currentcolor` is left out on purpose: it names no color a picker could start from.
 
 export const CSS_COLOR_NAMES: ReadonlySet<string> = new Set(
   (

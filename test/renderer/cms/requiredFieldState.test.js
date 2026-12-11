@@ -5,7 +5,7 @@
 // was pressed, and Create then says how many in one toast and puts the caret in the first empty field. An optional
 // group left wholly empty keeps its own required fields quiet.
 // Method: the real components are bundled with esbuild and mounted in jsdom, one test per field kind, then the new
-// item form is driven by focus, blur and the Create button. The colours are checked from the design tokens themselves
+// item form is driven by focus, blur and the Create button. The colors are checked from the design tokens themselves
 // (contrast of the danger red on the panels), and the stylesheets are scanned so no rule paints the whole field red.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -155,7 +155,7 @@ function visibleWordsUnder(frame) {
 
 function assertRequiredEmptyState(fieldElement, kind) {
   const { frame, label, marks, describedBy, descriptions } = stateOf(fieldElement);
-  assert.ok(label.classList.contains('has-issue'), `${kind}: the label takes the danger colour class`);
+  assert.ok(label.classList.contains('has-issue'), `${kind}: the label takes the danger color class`);
   assert.equal(marks.length, 1, `${kind}: one warning mark ends the label row`);
   assert.equal(marks[0].getAttribute('data-tip'), REQUIRED_WORDS, `${kind}: the mark's tooltip says why`);
   assert.equal(marks[0].getAttribute('aria-hidden'), 'true', `${kind}: the mark itself is decoration; the description speaks`);
@@ -318,7 +318,7 @@ test('the props panel: a required prop the instance leaves empty shows the same 
   );
   const frame = view.container.querySelector('.props-field');
   const label = frame.querySelector('label .prop-label');
-  assert.ok(label.classList.contains('has-issue'), 'the label takes the danger colour class');
+  assert.ok(label.classList.contains('has-issue'), 'the label takes the danger color class');
   assert.ok(label.querySelector('.prop-required.missing'), 'the required dot is still there, red');
   const marks = frame.querySelectorAll('label .field-issue-mark');
   assert.equal(marks.length, 1);
@@ -331,7 +331,7 @@ test('the props panel: a required prop the instance leaves empty shows the same 
   await view.close();
 });
 
-// --- Colours: from the tokens, as the app's stylesheet defines them. ---
+// --- Colors: from the tokens, as the app's stylesheet defines them. ---
 
 const STYLES = fs.readFileSync(repoPath('src/app/styles.css'), 'utf8');
 // A token's value, following `var(--other)` aliases a bounded number of steps.
@@ -360,9 +360,9 @@ const contrast = (foreground, background) => {
   return (light + 0.05) / (dark + 0.05);
 };
 
-test('the danger label colour reads at 4.5:1 or better on the panels it sits on', () => {
+test('the danger label color reads at 4.5:1 or better on the panels it sits on', () => {
   const danger = token('danger-text');
-  assert.match(danger, /^#[0-9a-f]{6}$/i, 'the danger text is a solid colour');
+  assert.match(danger, /^#[0-9a-f]{6}$/i, 'the danger text is a solid color');
   for (const surface of ['bg-panel', 'bg', 'bg-panel-2']) {
     const ratio = contrast(danger, token(surface));
     assert.ok(ratio >= 4.5, `--danger-text on --${surface}: ${ratio.toFixed(2)}:1`);

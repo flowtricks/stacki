@@ -63,7 +63,7 @@ export { kindOf } from './electron/project/cssVarValues'`,
     disconnect() {}
   };
   dom.window.Element.prototype.scrollIntoView = () => {};
-  // The jsdom window has no CSS.supports; the detectors only need it to say "not a colour / not a width"
+  // The jsdom window has no CSS.supports; the detectors only need it to say "not a color / not a width"
   // for the values below, which the regex branches then decide.
   global.CSS = { supports: () => false };
 
@@ -81,7 +81,7 @@ export { kindOf } from './electron/project/cssVarValues'`,
   }
   assert.equal(varKind('x', 'calc(100% - 1rem)'), 'Size', 'calc() holding a % is a size');
   assert.equal(kindOf('calc(100% - 1rem)', 'calc(100% - 1rem)'), 'size');
-  assert.equal(varKind('x', 'color-mix(in srgb, red 20%, blue)'), 'Color', 'color-mix() holding a % is a colour');
+  assert.equal(varKind('x', 'color-mix(in srgb, red 20%, blue)'), 'Color', 'color-mix() holding a % is a color');
   assert.equal(kindOf('color-mix(in srgb, red 20%, blue)', 'color-mix(in srgb, red 20%, blue)') === 'percentage', false);
   assert.equal(varKind('x', '50'), 'Number', 'a bare number');
   assert.equal(kindOf('50', '50'), 'number');

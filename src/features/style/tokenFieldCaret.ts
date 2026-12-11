@@ -148,7 +148,7 @@ function edgeTarget(item: FieldItem, side: 'before' | 'after'): CaretTarget {
 
 // Every text run and chip in the field, in reading order, with its box. A chip
 // is atomic and is never read into; text nested in the spans the field draws
-// (colouring, the space between chips) is read wherever it sits, to the same
+// (coloring, the space between chips) is read wherever it sits, to the same
 // depth bound as the field's other readers.
 function fieldItems(field: HTMLElement): readonly FieldItem[] {
   const ownerDocument = field.ownerDocument;

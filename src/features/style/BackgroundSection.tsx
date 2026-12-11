@@ -89,7 +89,7 @@ export default function BackgroundSection(props: Props) {
         </LayerEditorModal>
       ) : undefined}
 
-      {/* Colour — painted behind every layer. */}
+      {/* Color — painted behind every layer. */}
       <div className="embed-editor_size-row">
         <BgField
           {...props}
@@ -231,13 +231,13 @@ function useLayerStack({ read, setProp, clearProp }: Props) {
   const valueOf = (prop: string) => displayOf(read(prop)).value;
 
   // Prefer the individual longhands; if the background is set via the `background`
-  // SHORTHAND (Webflow emits it that way after adding a colour-overlay layer), fall
+  // SHORTHAND (Webflow emits it that way after adding a color-overlay layer), fall
   // back to parsing that so the layers still load. Editing then migrates to
   // longhands (the shorthand is cleared) so writes are unambiguous.
   const rawImage = valueOf('background-image').trim();
   const shorthand = valueOf('background').trim();
   const fromShorthand = (!rawImage || rawImage.toLowerCase() === 'none') && !!shorthand;
-  // What a var() in the shorthand holds says whether it is a layer or the colour.
+  // What a var() in the shorthand holds says whether it is a layer or the color.
   const variables = useResolvedCustomProperties([fromShorthand ? shorthand : '']);
   const longhands = fromShorthand
     ? splitBackgroundShorthand(shorthand, variables)
@@ -258,7 +258,7 @@ function useLayerStack({ read, setProp, clearProp }: Props) {
   const layers = parseLayers({ ...longhands, origin: boxes.origin.list, clip: boxes.clip.list });
 
   // When sourced from the shorthand, replace it: clear `background` and preserve its
-  // colour into background-color.
+  // color into background-color.
   const applyLayers = (next: BgLayer[]) => {
     writeLonghands(next, boxes, { read, setProp, clearProp, keepOwn: fromShorthand });
     if (fromShorthand) {

@@ -2,7 +2,7 @@
 // "Git marks"). The rules are VS Code's Explorer's, with one difference stated here:
 //
 //   - a changed file wears its own letter; a folder git reports whole (untracked) hands its letter to everything inside;
-//   - a folder holding changes wears a dot in the colour of the strongest one (`FILE_GIT_STATES`' order);
+//   - a folder holding changes wears a dot in the color of the strongest one (`FILE_GIT_STATES`' order);
 //   - an ignored entry, and everything inside it, is dimmed and nothing else;
 //   - a deleted file has no row. VS Code does not mark the folders above it; here they do get the dot, because
 //     otherwise nothing in the tree would say the project changed. The folder a renamed file left is marked the same way.

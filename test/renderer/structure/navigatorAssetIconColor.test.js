@@ -1,10 +1,10 @@
 // Goal: an Astro asset row (Image, Picture) in the Navigator has a green icon matching its green label, in every
-// row state, while other kinds keep their colours. The icon used to carry Astro's brand orange as an inline style,
-// which beat the row's own icon colour.
+// row state, while other kinds keep their colors. The icon used to carry Astro's brand orange as an inline style,
+// which beat the row's own icon color.
 // Method: bundle the real describeNode with esbuild and render the icons on the server: an asset component icon
-// must carry no inline colour (so it follows the row's CSS); other icons are unchanged. Then read styles.css and
+// must carry no inline color (so it follows the row's CSS); other icons are unchanged. Then read styles.css and
 // check the component row sets label and icon to the same token in the plain, hover and selected states, and
-// that no rule recolours an asset icon.
+// that no rule recolors an asset icon.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -33,7 +33,7 @@ async function load() {
 
 const component = (name, astroAsset) => ({ id: name, kind: 'component', name, astroAsset, dynamicTag: false, props: [], children: [] });
 
-test('an Astro asset row icon carries no inline colour, so the row paints it green', async () => {
+test('an Astro asset row icon carries no inline color, so the row paints it green', async () => {
   const { describeNode, render } = await load();
   for (const name of ['Image', 'Picture']) {
     const markup = render(describeNode(component(name, true), undefined).icon);

@@ -143,7 +143,7 @@ export const messages = {
   'cms.panel.newCollection': '新規コレクション',
   'cms.panel.title': 'CMSコレクション',
   'cms.prop.typeAny': '任意の値を入力',
-  'cms.prop.useColourPicker': 'カラーピッカーを使用',
+  'cms.prop.useColorPicker': 'カラーピッカーを使用',
   'cms.saved': '保存済み',
   'cms.settings.back': 'アイテムに戻る',
   'cms.settings.backToTypes': 'フィールドタイプに戻る',

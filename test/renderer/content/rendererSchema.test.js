@@ -90,8 +90,8 @@ const collection = cms.collectionOf({ rel: 'data.json', name: 'data.json', dir: 
 assert.equal(collection.raw, raw);
 assert.equal(collection.items, raw.rows);
 assert.equal(cms.inferType(raw.rows[0].image), 'image');
-// Colours are found written as hex or as CSS colour functions; a word that only
-// names a colour, or a broken function, stays text.
+// Colors are found written as hex or as CSS color functions; a word that only
+// names a color, or a broken function, stays text.
 for (const color of [
   '#337ffe',
   'hsla(0, 0.00%, 100.00%, 1.00)',

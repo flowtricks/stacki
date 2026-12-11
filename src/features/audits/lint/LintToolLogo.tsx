@@ -8,10 +8,10 @@
 // path strings (24 x 24 viewBox) are vendored; the package is not a dependency (AGENTS.md section 17). Trademarks
 // belong to their owners and are used only to name the tool.
 //
-// Oxlint has no approved mark: it shows the Central set's braces icon (code), in the text colour, until the owner
+// Oxlint has no approved mark: it shows the Central set's braces icon (code), in the text color, until the owner
 // approves one. Nothing of Oxlint's own artwork is drawn or vendored.
 //
-// The colour is set per tool in lint.css (`.lint-tool-logo.<tool>`), not here, so contrast is tuned in one place: the
+// The color is set per tool in lint.css (`.lint-tool-logo.<tool>`), not here, so contrast is tuned in one place: the
 // marks are drawn in `currentColor`. The name beside a mark is the accessible text, so the mark is aria-hidden.
 import type { LintTool } from '../../../../shared/properties/lintAudits/lintAuditsTypes';
 import { BracesIcon } from '../../../ui/Icons';
@@ -25,7 +25,7 @@ const LOGO_PATHS: Readonly<Record<Exclude<LintTool, 'oxlint'>, string>> = {
   lighthouse: 'M12 0l5.5 3.5v5H20v3h-2.25l2 12.5H4.25l2-12.5H4v-3h2.5V3.53zm2.94 13.25l-6.22 2.26L8 20.04l7.5-2.75zM12 3.56L9.5 5.17V8.5h5V5.15Z',
 };
 
-/** A lint tool's own mark, in the tool's colour (lint.css), decorative beside the tool's name. */
+/** A lint tool's own mark, in the tool's color (lint.css), decorative beside the tool's name. */
 export function LintToolLogo(props: { readonly tool: LintTool; readonly size: number }) {
   if (props.tool === 'oxlint') {
     return (

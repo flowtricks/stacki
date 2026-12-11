@@ -3,7 +3,7 @@ export const THEMES = ['light', 'dark', 'brand'] as const;
 type Space = 'none' | 'small' | 'medium' | 'large';
 
 export interface Props {
-  /** The colour scheme of the section. */
+  /** The color scheme of the section. */
   theme?: (typeof THEMES)[number];
   /** Space above the content. */
   paddingTop?: Space;

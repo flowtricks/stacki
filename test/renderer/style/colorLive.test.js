@@ -2,14 +2,14 @@
 //
 //   node test/renderer/style/colorLive.test.js
 //
-// Dragging in the colour picker writes straight to the canvas, deliberately not
+// Dragging in the color picker writes straight to the canvas, deliberately not
 // through the panel's model — that is rebuilt from the stylesheets, and doing
 // that per pointer move would be absurd. But the field beside the swatch reads
-// the model, so it kept showing the colour the drag started from: the page and
+// the model, so it kept showing the color the drag started from: the page and
 // the swatch moved together under the pointer while the value sat still, and
 // only snapped to the truth when the mouse came up.
 //
-// So a colour control shows what it last emitted until the model answers with
+// So a color control shows what it last emitted until the model answers with
 // something of its own. These drive the real Backgrounds section, with a model
 // that never changes — which is exactly what a live drag sees.
 
@@ -117,7 +117,7 @@ const START = 'rgb(1, 2, 3)';
   });
 
   const field = () => document.querySelector('input[data-prop="background-color"]');
-  check('the colour field shows what the model resolved', field()?.value === START, field()?.value);
+  check('the color field shows what the model resolved', field()?.value === START, field()?.value);
 
   // Open the picker on that field's swatch.
   const swatch = [...document.querySelectorAll('.u-color-swatch')].find((button) => button.getAttribute('aria-label') === 'Background color');
@@ -140,7 +140,7 @@ const START = 'rgb(1, 2, 3)';
 
   const afterDown = field()?.value;
   check('the field moves with the drag', afterDown !== START && !!afterDown, `${afterDown}`);
-  check('and shows the colour the drag emitted', afterDown === live[live.length - 1]?.split('=')[1], `${afterDown} vs ${live[live.length - 1]}`);
+  check('and shows the color the drag emitted', afterDown === live[live.length - 1]?.split('=')[1], `${afterDown} vs ${live[live.length - 1]}`);
   check('which went to the canvas, not the model', live.length > 0 && committed.length === 0, `${live.length} live / ${committed.length} committed`);
 
   // Further along the same drag.
@@ -162,9 +162,9 @@ const START = 'rgb(1, 2, 3)';
     at('pointerup', 0.2, 0.6);
   });
   check('releasing commits to the model', committed.length === 1, committed.join(','));
-  check('and the field holds the colour that was picked', field()?.value === committed[0].split('=')[1], `${field()?.value} vs ${committed[0]}`);
+  check('and the field holds the color that was picked', field()?.value === committed[0].split('=')[1], `${field()?.value} vs ${committed[0]}`);
 
-  // The model answers with a colour of its own (an undo, another selector
+  // The model answers with a color of its own (an undo, another selector
   // winning, a rescan): that is more authoritative than what a drag emitted.
   props.read = (prop) => (prop === 'background-color' ? resolvedColor('rgb(9, 9, 9)') : undefined);
   await act(async () => {
@@ -225,7 +225,7 @@ const START = 'rgb(1, 2, 3)';
       .filter((entry) => entry.startsWith('live='))
       .pop()
       .split('=')[1];
-    check('the same colour, not an older one', fill().replace(/\s/g, '').includes(last.replace(/\s/g, '')), `${fill()} vs ${last}`);
+    check('the same color, not an older one', fill().replace(/\s/g, '').includes(last.replace(/\s/g, '')), `${fill()} vs ${last}`);
     await act(async () => {
       drag('pointerup', 0.3, 0.7);
     });

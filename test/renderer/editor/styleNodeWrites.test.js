@@ -1,5 +1,5 @@
 // Goal: a page `<style>` node written by the Style panel's live writes (a gradient stop
-// dragged, the angle turned, a stop colour scrubbed) never surfaces an editor error. The
+// dragged, the angle turned, a stop color scrubbed) never surfaces an editor error. The
 // failure this pins: a drag that overshoots a clamped end (a stop held at 100%) writes
 // A = `100%`, then B = `99%`, then C = `100%` again. B is still unsent when C arrives,
 // so the queue replaces B with C; A's reply then makes A the origin, and C, which

@@ -58,7 +58,7 @@ import '../embedEditor.css';
 // | box-shadow  | BoxShadowEditor, for that one layer            | that layer                      |
 // | text-shadow | ShadowEditor, for that one layer               | that layer                      |
 // | gradient    | GradientEditor                                 | that gradient                   |
-// | color       | ColorPicker, in the notation the author used   | that colour                     |
+// | color       | ColorPicker, in the notation the author used   | that color                     |
 // | layers      | the panel's row for the property: Transitions, | the whole declaration value     |
 // |             | 2D & 3D transforms, Filters, Backdrop filters, |                                 |
 // |             | Box shadows, Text shadows or Image & gradient  |                                 |
@@ -201,7 +201,7 @@ export function useCodeChips(text: CssChipText | undefined, options: { readonly 
   });
   const [chipExtension] = useState(() => codeChipsExtension(handlersRef));
   const extension = useMemo(() => [chipExtension, typing.extension], [chipExtension, typing.extension]);
-  // A custom property's swatch is the colour the page computes on `:root`: redraw as answers arrive.
+  // A custom property's swatch is the color the page computes on `:root`: redraw as answers arrive.
   useEffect(
     () =>
       subscribeRootColors(() => {
@@ -447,7 +447,7 @@ interface ChipEditorProps {
   readonly onClose: () => void;
 }
 
-// The compact popover every chip but the easing editor and the colour picker opens in: under the chip,
+// The compact popover every chip but the easing editor and the color picker opens in: under the chip,
 // `widthPx` wide at most, its height bounded by the window with its own scroll (LayerPopover).
 function ChipPopover({
   open,
@@ -634,7 +634,7 @@ function GradientChipEditor({ open, onClose }: ChipEditorProps) {
 /**
  * The Style panel's layer Type row, with the gradient kinds it offers. A switch keeps the stops and
  * their positions: a gradient's model holds every kind's geometry side by side, so only its kind
- * changes. An image or a colour overlay is a background layer, not a gradient, and is chosen from
+ * changes. An image or a color overlay is a background layer, not a gradient, and is chosen from
  * the `background-image` list chip, which edits layers.
  */
 function GradientTypeRow({ type, onChange }: { readonly type: GradientType; readonly onChange: (type: GradientType) => void }) {
@@ -736,9 +736,9 @@ function KeywordChipEditor({ open, property, onClose }: ChipEditorProps & { read
   );
 }
 
-// The panel's colour picker, placed against the chip by itself (usePickerPosition). It writes the
-// colour in the notation it was written in (hex, rgb or hsl); a named colour comes back as hex, the
-// notation a picked colour is always written in.
+// The panel's color picker, placed against the chip by itself (usePickerPosition). It writes the
+// color in the notation it was written in (hex, rgb or hsl); a named color comes back as hex, the
+// notation a picked color is always written in.
 function ColorChipEditor({ open, onClose }: ChipEditorProps) {
   const live = useLiveWrite(open.view);
   const [value, setValue] = useState(open.chip.value);

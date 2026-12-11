@@ -2,7 +2,7 @@ import { centralIcon } from '../../ui/central/CentralIcon';
 import { close as centralClose } from '../../ui/central/centralGeometry';
 import Popup from '../../ui/Popup';
 // Text columns and their advanced options: count and width, the rule's style,
-// width and colour, the gap and span, in the popover the row opens
+// width and color, the gap and span, in the popover the row opens
 // (TypographySection.tsx).
 
 import { useRef, useState } from 'react';
@@ -213,7 +213,7 @@ export function RuleColorRow({
   const display = displayOf(read('column-rule-color'));
   const external = displayText(display);
   // A live drag writes to the canvas, not to the model this row reads — so the
-  // colour it emitted is what the swatch and the field show until the model
+  // color it emitted is what the swatch and the field show until the model
   // catches up. Without this the page moved under the pointer while the number
   // beside it sat still (see liveColor.ts).
   const [shown, noteLive] = useLiveColor(external);
@@ -223,7 +223,7 @@ export function RuleColorRow({
       busy={busy}
       ariaLabel={translate('style.typographyColumns.dividerColor')}
       onChange={(color, live) => {
-        // The swatch picks a colour, not the flag: a flagged colour stays so.
+        // The swatch picks a color, not the flag: a flagged color stays so.
         noteLive(live ? withImportant({ value: color, important: display.important }) : undefined);
         if (live) {
           liveSetProp('column-rule-color', color, display.important);

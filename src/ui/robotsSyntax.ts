@@ -1,6 +1,6 @@
-// robots.txt colour for the code editor and read-only code blocks. No CodeMirror package knows the format and
-// one for colour alone is not worth a dependency (AGENTS.md §17), so this is a small line lexer: comments,
-// directive names and their values, in the tags the app's highlight style already colours.
+// robots.txt color for the code editor and read-only code blocks. No CodeMirror package knows the format and
+// one for color alone is not worth a dependency (AGENTS.md §17), so this is a small line lexer: comments,
+// directive names and their values, in the tags the app's highlight style already colors.
 import { StreamLanguage, type Language } from '@codemirror/language';
 import { tags as t } from '@lezer/highlight';
 

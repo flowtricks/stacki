@@ -1,5 +1,5 @@
 // What of a clipboard is read, and as what. Apps put the same thing on it several ways at once: rich HTML beside plain
-// text and a picture of the selection, a code editor's colouring beside the Markdown it shows, a screenshot as a file
+// text and a picture of the selection, a code editor's coloring beside the Markdown it shows, a screenshot as a file
 // alone. One of them is chosen here and read into the paste tree.
 /// <reference lib="dom" />
 import { assert } from '../../core/assert';
@@ -51,7 +51,7 @@ export function clipboardBlocks(clipboard: ClipboardContent, readers: PasteReade
   if (rich.length === 0) {
     return textBlocks(text, readers);
   }
-  // Markdown copied out of an editor that colours it arrives as code: it is the Markdown that was meant.
+  // Markdown copied out of an editor that colors it arrives as code: it is the Markdown that was meant.
   if (rich.every((block) => block.kind === 'code') && !/<(?:pre|code)\b/i.test(clipboard.html) && looksLikeMarkdown(text)) {
     return markdownBlocks(text, readers);
   }

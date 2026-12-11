@@ -8,19 +8,19 @@ import type { AttributeLanguage } from './attributeLanguage';
 // The grammars of attribute values that no stock language reads: a `sizes` list
 // is not CSS (it is a comma list of media conditions each followed by a length),
 // a `srcset` is not a URL, `d` is not a number list. Each is a few lines of
-// lexer, because the job is colour and not a parse: the same tags the app's
-// highlight style already colours, so a value looks like the rest of the code in
+// lexer, because the job is color and not a parse: the same tags the app's
+// highlight style already colors, so a value looks like the rest of the code in
 // the panel. A value the grammar cannot read stays plain rather than going red.
 //
 // Every language is a pure function of the text through the same `step` shape
-// (a token's colour and the state after it), so the editor, which asks
+// (a token's color and the state after it), so the editor, which asks
 // StreamLanguage for them, and the tests, which ask `attributeTokens`, read the
 // same lexer and cannot disagree about what a value looks like.
 
 /** The languages this module reads; JavaScript and a style attribute's declarations have their own. */
 export type SyntaxLanguage = Exclude<AttributeLanguage, 'declarations' | 'javascript'>;
 
-// What a step can call a token, in the tags the app's highlight style colours.
+// What a step can call a token, in the tags the app's highlight style colors.
 const TOKEN_TAGS = {
   atom: t.atom,
   bool: t.bool,
@@ -57,7 +57,7 @@ export function attributeSyntax(language: SyntaxLanguage): Language {
 }
 
 /**
- * Text as coloured tokens, in the app's own colours, for tests and for text
+ * Text as colored tokens, in the app's own colors, for tests and for text
  * shown rather than edited. Joining the tokens' texts gives the text back.
  */
 export function attributeTokens(text: string, language: SyntaxLanguage): readonly CodeToken[] {
@@ -330,7 +330,7 @@ const tokens = define<undefined>({
 });
 
 // `<meta content>`: `width=device-width, initial-scale=1`. It is also where a
-// description lives, which is a sentence, so nothing is coloured until the text
+// description lives, which is a sentence, so nothing is colored until the text
 // shows itself to be pairs: the first `key=` turns the rest of it on.
 interface PairsState {
   readonly pairs: boolean;

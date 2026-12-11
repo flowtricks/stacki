@@ -168,7 +168,7 @@
   min-width: 0;
   padding: 4px var(--robots-menu-pad);
 }
-/* Its own answer: the menu's own fill and the text colour. */
+/* Its own answer: the menu's own fill and the text color. */
 .robots-editor .dd-trigger.robots-access-own .dd-label {
   color: var(--text);
 }

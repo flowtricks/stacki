@@ -325,7 +325,7 @@ export const messages = {
   'props.entry.chooseA': 'Choose a {name}',
   'props.entry.chooseAn': 'Choose an {name}',
   'props.field.actionInCode': 'Action, set in code',
-  'props.field.chooseColor': 'Choose the colour for {name}',
+  'props.field.chooseColor': 'Choose the color for {name}',
   'props.field.clickForOptions': 'Click for options',
   'props.field.deprecated': 'Deprecated',
   'props.field.deprecatedNote': 'Deprecated: {note}',

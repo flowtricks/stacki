@@ -114,7 +114,7 @@ function describeComponent(node: PairedNode) {
     return { icon: <CustomElementIcon size={12} />, label: truncate([node.name, ...spreads].join(' '), 40), title: [node.name, ...spreads].join(' ') };
   }
   // Central icons snap to 12/16/20, so a requested 14 drew at 16 beside the 12px element icons. Rows use 12.
-  // 'inherit': the row colours its own icon (component green, like the label), so Astro's brand orange must not override it.
+  // 'inherit': the row colors its own icon (component green, like the label), so Astro's brand orange must not override it.
   if (node.astroAsset) {
     return { icon: astroAssetIcon(node.name, 12, undefined, 'inherit'), label: node.name };
   }

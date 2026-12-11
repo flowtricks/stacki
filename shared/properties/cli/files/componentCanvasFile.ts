@@ -59,7 +59,7 @@ const frameEntry: ValueSchema = objectOf({
   ),
   width: field(length('width'), 'The frame width; absent: a wider entry decides, else hug.'),
   height: field(length('height'), 'The frame height; absent: a wider entry decides, else hug.'),
-  background: field(text(CANVAS_LIMITS.backgroundCharsMax, { charsMin: 1 }), 'A CSS colour or var(--...) behind the component; absent: transparent.'),
+  background: field(text(CANVAS_LIMITS.backgroundCharsMax, { charsMin: 1 }), 'A CSS color or var(--...) behind the component; absent: transparent.'),
 });
 
 export const COMPONENT_CANVAS_FILE_SCHEMA: FileSchema = {
@@ -73,7 +73,7 @@ export const COMPONENT_CANVAS_FILE_SCHEMA: FileSchema = {
     version: field(literal(1), 'The file format version.', { required: true }),
     background: field(
       text(CANVAS_LIMITS.backgroundCharsMax, { charsMin: 1 }),
-      "The project canvas background: the surface every component canvas draws on, and what a frame shows where neither it nor its component sets one. A CSS colour, transparent, or var(--name); absent: the app's own canvas grey.",
+      "The project canvas background: the surface every component canvas draws on, and what a frame shows where neither it nor its component sets one. A CSS color, transparent, or var(--name); absent: the app's own canvas grey.",
     ),
     classes: field(
       rootClasses,

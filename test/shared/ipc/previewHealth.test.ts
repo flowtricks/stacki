@@ -109,7 +109,7 @@ test('the dropped page and empty page keep the thrown text the caller supplies f
   assert.match(extractThrownError(log) ?? '', /Cannot read properties of undefined/);
 });
 
-test('extractThrownError takes the last error with its frames, ignores colour codes, and is bounded', () => {
+test('extractThrownError takes the last error with its frames, ignores color codes, and is bounded', () => {
   const log = [
     '12:00:00 [watch] src/pages/index.astro',
     '12:00:01 \u001b[31m[ERROR]\u001b[39m First failure',

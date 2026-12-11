@@ -1,4 +1,4 @@
-// The field's own editor for one cell (a picture, a reference, tags, a date, a colour, rich text with its toolbar),
+// The field's own editor for one cell (a picture, a reference, tags, a date, a color, rich text with its toolbar),
 // holding a draft. With a mouse it opens in a panel over the cell, with no backdrop, as Airtable's expanded cell
 // editors do: a press elsewhere or Done saves the draft, Cmd/Ctrl+Enter saves, Escape drops it. With a finger it
 // rises as a sheet from the bottom, above the keyboard: Done saves, closing it drops the draft.

@@ -1,6 +1,6 @@
 // Goal: the large value editor (`=` in a style field) opens on the value the field shows, and opening
 // it never writes. A field whose selector sets nothing still shows the cascade's winner (`.heading {
-// color: var(--text) }`, a colour from `body`, an inline style) as its hint; the editor used to open
+// color: var(--text) }`, a color from `body`, an inline style) as its hint; the editor used to open
 // empty there. It must open on that winner as written, with its variables drawn as chips, and close
 // without a write unless the text was edited.
 //

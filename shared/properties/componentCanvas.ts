@@ -81,7 +81,7 @@ export interface FrameEntry {
   readonly content?: string;
   readonly width?: FrameLength;
   readonly height?: FrameLength;
-  /** A CSS colour or `var(--…)`; absent: transparent, or what a wider scope sets. */
+  /** A CSS color or `var(--…)`; absent: transparent, or what a wider scope sets. */
   readonly background?: string;
 }
 
@@ -91,7 +91,7 @@ export interface FrameEntry {
  * component's own replaces it, setting by setting (classes as a whole list, not merged).
  */
 export interface CanvasRoot {
-  /** A CSS colour, `transparent`, or `var(--name)`; absent: what the project sets, else the app's own grey. */
+  /** A CSS color, `transparent`, or `var(--name)`; absent: what the project sets, else the app's own grey. */
   readonly background?: string;
   /** Class names, in order, after the classes the site's layout puts on <html>. */
   readonly classes?: readonly string[];
@@ -154,7 +154,7 @@ export interface ComponentCanvasFile {
   readonly version: 1;
   /**
    * The project's canvas background: the surface every component canvas draws on, and what a frame shows where neither
-   * the frame nor its component sets a background. A CSS colour, `transparent`, or `var(--name)`, which follows the
+   * the frame nor its component sets a background. A CSS color, `transparent`, or `var(--name)`, which follows the
    * variable. Absent: the app's own canvas grey. Versions before this key ignore it, and drop it on their next save.
    */
   readonly background?: string;
@@ -551,14 +551,14 @@ export function frameLength(input: unknown): FrameLength {
   return input;
 }
 
-// A colour goes into a style attribute of the generated canvas page, so anything that could end the declaration or
+// A color goes into a style attribute of the generated canvas page, so anything that could end the declaration or
 // the attribute is refused here rather than escaped there: the canvas never writes a value this did not accept.
 export function canvasBackground(input: unknown): string {
   if (typeof input !== 'string' || input.trim().length === 0 || input.length > CANVAS_LIMITS.backgroundCharsMax) {
-    throw new Error(`Component canvas: a background is a CSS colour of at most ${CANVAS_LIMITS.backgroundCharsMax} characters`);
+    throw new Error(`Component canvas: a background is a CSS color of at most ${CANVAS_LIMITS.backgroundCharsMax} characters`);
   }
   if (/[;{}<>"'\\]|\/\*/.test(input)) {
-    throw new Error('Component canvas: a background is one CSS colour value');
+    throw new Error('Component canvas: a background is one CSS color value');
   }
   return input.trim();
 }

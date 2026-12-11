@@ -665,7 +665,7 @@ test('pins reorder by keyboard (Alt+↑/↓ on a row) and by dragging, saving th
   await pointer(window, 'pointermove', 200);
   assert.deepEqual(lines(), [{ row: 2, side: 'after', line: 1 }], 'after the last row');
   for (const row of pinRows('Admin')) {
-    assert.equal(row.style.borderColor, '', 'no row is recoloured');
+    assert.equal(row.style.borderColor, '', 'no row is recolored');
     assert.ok(!row.classList.contains('drop-before'));
     assert.ok(!row.classList.contains('drop-after'));
   }

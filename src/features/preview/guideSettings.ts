@@ -151,7 +151,7 @@ export function parseGuideSettings(input: unknown): GuideSettings {
   };
 }
 
-/** A colour the guide can paint: a literal CSS colour, within the length bound. */
+/** A color the guide can paint: a literal CSS color, within the length bound. */
 export function parseGuideColor(input: unknown): string | undefined {
   if (typeof input !== 'string') {
     return undefined;

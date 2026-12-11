@@ -1,6 +1,6 @@
 # Text inside closed components on the canvas
 
-## Who owns an outline decides its colour
+## Who owns an outline decides its color
 
 One rule (`shared/properties/outlineOwnership.ts`): content is **page-owned (blue, `element`)** only when the page wrote it: a
 node of the open file's own tree, or an element rendered from children the page passed into a slot of the enclosing instance.
@@ -9,7 +9,7 @@ it draws around the slot (a Button's `<span class="label">`), text it renders fr
 file's path (`File.astro|0.1`). A closed component has no way to produce a blue outline for what it renders itself.
 
 - Every producer (node hover and selection, hovered and picked words, pseudo-elements, editing) asks `outlineKind`; none picks a
-  colour class. `OutlineSubject` has no colour field, and `outlineKind` asserts that nothing inside a component with no slot
+  color class. `OutlineSubject` has no color field, and `outlineKind` asserts that nothing inside a component with no slot
   ancestor leaves green.
 - **Slot words are the page's only when the page's own text nodes are in the DOM.** The preview records the run of text nodes each
   page text renders (`runsOf`); words with such a run, held by a component's element, are drawn as a run of their own
@@ -23,7 +23,7 @@ file's path (`File.astro|0.1`). A closed component has no way to produce a blue 
 - A Heading that renders the page's text nodes is outlined twice, as any such slot text is: the Heading green, the words blue.
   A page's own `<span>` inside a Button's slot is a node of the page's tree, blue like any plain element, with the Button green.
 - Deep outline mode (`avb:outline-mode` `deep`) names a node as the editor would draw it with the component open, so it keeps the
-  open view's colours; that is a view of the component's file, not of the closed component's markup.
+  open view's colors; that is a view of the component's file, not of the closed component's markup.
 - A `::before` or `::after` inside a component is outlined green and only when it renders text and takes pointer events
   (`pseudoOffered`); on a plain element it is blue as always.
 
@@ -95,8 +95,8 @@ page path of their owner (`scope`); the overlay (`PreviewOverlays.tsx`) asks `ow
 | `body-hover` | words picked, pointer on the owner's own body | solid green outline + tag | solid green outline (1px, opaque); the **same light name tag as `resting`** | `parent tinted` (`--green`, 1px; the tag is the selected parent's, `#7ddc94`) |
 
 The owner that is the selection keeps its selected outline in every state, and a selected ancestor (a layout) is never tinted
-or marked for words that are not its own. The faintness is in the outline colour (`color-mix` of `--green`, 22%), never in the
-element's opacity, so the tag stays solid (`#7ddc94` with dark words, the colour of the existing parent tag).
+or marked for words that are not its own. The faintness is in the outline color (`color-mix` of `--green`, 22%), never in the
+element's opacity, so the tag stays solid (`#7ddc94` with dark words, the color of the existing parent tag).
 
 Every cell, by selection and pointer:
 
@@ -124,7 +124,7 @@ Clicks: one click on hovered words selects the owner and picks the words in the 
 app's selection arrives), read-only prop text included (docs/canvas-bound-text.md); a double click enters editing as before.
 Components that are only their words (a `Heading` or
 `Paragraph` written in the page) keep the component's own (green) hover, and their slot words are outlined as a blue run beside it
-(see "Who owns an outline decides its colour").
+(see "Who owns an outline decides its color").
 
 A component whose root **frames** the words is not only its words: a Button's `<a class="button"><slot /></a>` with padding
 or a border on any side around `<Button>Start your free flight</Button>`. Its slot words are hovered, marked and picked like

@@ -1,7 +1,7 @@
 // The `{}` button: the one way, everywhere in Desktop and Studio, to show or open the code behind a panel, a section or a
 // field. It is the Props panel's `{}` beside a prop's name (the reference the owner chose), drawn once here so every
 // other `{}` (the MCP, Site, Config, Redirects, Fonts and Page headers, the CMS form head, a setting's trace, a data
-// row) has its size, glyph, hit area, colours, states and tooltip. Why one component: the copies had drifted into four
+// row) has its size, glyph, hit area, colors, states and tooltip. Why one component: the copies had drifted into four
 // sizes and three looks (a 26px filled square in the Settings headers beside a 16px quiet glyph in Props).
 //
 // The look lives in src/app/styles.css under `.prop-expr-toggle`, the class this component owns; context rules there

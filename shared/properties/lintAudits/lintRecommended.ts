@@ -350,22 +350,22 @@ export const RECOMMENDED_AUDITS: readonly RecommendedAudit[] = [
 
   // Stylelint: design tokens and CSS that stays maintainable; .astro <style> blocks are read through postcss-html.
   stylelint(
-    'no-hex-colours',
+    'no-hex-colors',
     'color-no-hex',
     'warning',
     [true],
-    'Colours come from variables',
-    'A colour written as hex skips the palette, so a brand change misses it.',
+    'Colors come from variables',
+    'A color written as hex skips the palette, so a brand change misses it.',
   ),
   stylelint(
-    'no-raw-colour-functions',
+    'no-raw-color-functions',
     'function-disallowed-list',
     'warning',
     [['rgb', 'rgba', 'hsl', 'hsla', 'hwb', 'lab', 'lch', 'oklab', 'oklch']],
-    'Colour functions use variables',
-    'rgb(), hsl() and friends written by hand drift from the palette; a colour variable keeps them in step.',
+    'Color functions use variables',
+    'rgb(), hsl() and friends written by hand drift from the palette; a color variable keeps them in step.',
   ),
-  stylelint('no-named-colours', 'color-named', 'warning', ['never'], 'No named colours', 'Names like red or navy are rarely the brand’s exact colour.'),
+  stylelint('no-named-colors', 'color-named', 'warning', ['never'], 'No named colors', 'Names like red or navy are rarely the brand’s exact color.'),
   stylelint(
     'sizes-use-variables',
     'scale-unlimited/declaration-strict-value',
@@ -590,7 +590,7 @@ export const RECOMMENDED_AUDITS: readonly RecommendedAudit[] = [
     'Checks the page as it is served, including images that components add.',
   ),
   lighthouse(
-    'colour-contrast',
+    'color-contrast',
     'color-contrast',
     'error',
     { minScore: 1 },

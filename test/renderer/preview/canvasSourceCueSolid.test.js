@@ -1,7 +1,7 @@
 // Goal: the purple chip shown while editing text printed from data is opaque. It sits over the
 // page, and a translucent fill let the button and words under it show through.
-// Method: read the stylesheet's rules for the chip and its parts and check that every colour is
-// a solid hex value and that no opacity, alpha colour or mix with transparent is used.
+// Method: read the stylesheet's rules for the chip and its parts and check that every color is
+// a solid hex value and that no opacity, alpha color or mix with transparent is used.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -15,13 +15,13 @@ function rule(selector) {
   return css.slice(start, css.indexOf('\n}', start));
 }
 
-test('the source cue and its parts use solid colours only', () => {
+test('the source cue and its parts use solid colors only', () => {
   for (const selector of ['.canvas-source-cue', '.canvas-source-cue-path', '.canvas-source-cue-uses']) {
     const body = rule(selector).replace(/\/\*[\s\S]*?\*\//g, '');
     assert.doesNotMatch(body, /opacity\s*:/, `${selector}: no opacity`);
-    assert.doesNotMatch(body, /rgba?\(|hsla?\(|color-mix|transparent/, `${selector}: no alpha colour`);
+    assert.doesNotMatch(body, /rgba?\(|hsla?\(|color-mix|transparent/, `${selector}: no alpha color`);
   }
-  assert.match(rule('.canvas-source-cue'), /background:\s*#[0-9a-f]{6};/i, 'the chip fill is a solid hex colour');
+  assert.match(rule('.canvas-source-cue'), /background:\s*#[0-9a-f]{6};/i, 'the chip fill is a solid hex color');
 });
 
 test('the chip sits above the page content', () => {

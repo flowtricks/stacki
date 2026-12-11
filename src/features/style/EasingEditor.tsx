@@ -414,7 +414,7 @@ function EasingHeader({ onClose }: { onClose: () => void }) {
 }
 
 // The value as text, editable: the same code field the variables sheet uses, so it is
-// coloured as you read it and a curve can be typed or pasted rather than only dragged.
+// colored as you read it and a curve can be typed or pasted rather than only dragged.
 // A value that is not a curve the editor can show (a steps(), a half-typed one) reverts
 // on commit — the curve above it is the source of truth.
 function EasingValueField({

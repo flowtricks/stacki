@@ -59,7 +59,7 @@ export function StrokeRow(props: Props) {
               busy={busy}
               ariaLabel={translate('style.textStrokeShadow.strokeColor')}
               onChange={(color, live) => {
-                // The swatch picks a colour, not the flag: a flagged colour stays so.
+                // The swatch picks a color, not the flag: a flagged color stays so.
                 if (live) {
                   props.liveSetProp('-webkit-text-stroke-color', color, colorDisplay.important);
                 } else {
@@ -188,7 +188,7 @@ export function ShadowEditor({ shadow, busy, onChange }: { shadow: Shadow; busy:
   );
 }
 
-// The transparency checkerboard drawn beneath each shadow's colour swatch.
+// The transparency checkerboard drawn beneath each shadow's color swatch.
 export const SHADOW_PREVIEW_CHECKERBOARD = 'conic-gradient(#8883 25%, transparent 0 50%, #8883 0 75%, transparent 0) 0 0 / 10px 10px';
 
 export function TextShadowsRow(props: Props) {
@@ -253,7 +253,7 @@ export function TextShadowsRow(props: Props) {
   );
 }
 
-// A shadow's row in the layer list: its colour over a checkerboard, and its label.
+// A shadow's row in the layer list: its color over a checkerboard, and its label.
 export function shadowLayerRow(shadow: Shadow | undefined, index: number, translate: Translator) {
   if (shadow === undefined) {
     throw new Error(`Text shadow ${index} is missing`);

@@ -9,7 +9,7 @@
 // the frame. A harness bundles the real SizedFrame and usePreviewSizing with the real styles.css in an
 // 882 x 700 pane; the page is an iframe whose stylesheet paints Laptop red (`width < 64rem`) and Base blue.
 // The probe reads, inside the frame, matchMedia('(width < 64rem)'), innerWidth, the frame's transform and the
-// painted colour, in two modes: `before` is the all-breakpoints device (fluid by CSS, the pane's own width), `after`
+// painted color, in two modes: `before` is the all-breakpoints device (fluid by CSS, the pane's own width), `after`
 // picks Desktop. Then, with a requestAnimationFrame recorder running, it switches Laptop, Desktop,
 // Tablet, Desktop, Phone, Desktop and checks every recorded frame. Screenshots of both modes are written to
 // node_modules/.stacki-test/desktop-device-chromium/.

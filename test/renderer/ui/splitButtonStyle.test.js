@@ -26,7 +26,7 @@
 // `button:hover` rule tied the feature's rule and won. Hover, focus-visible
 // and the open state are forced through the DevTools protocol rather than a
 // pointer, so nothing depends on timing; transitions are switched off so the
-// computed colour is the settled one.
+// computed color is the settled one.
 const fs = require('fs');
 const path = require('path');
 const { buildSync } = require('esbuild');

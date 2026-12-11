@@ -1,10 +1,10 @@
 /* A field whose value has an issue (FieldIssueMark.tsx, fieldIssue.ts). The field keeps its own fill: a block of red
-   over the whole box read as heavy and alarming. The label and its asterisk take the danger colour, and a warning mark
-   sits at the end of the label row, so the state is never told by colour alone. */
+   over the whole box read as heavy and alarming. The label and its asterisk take the danger color, and a warning mark
+   sits at the end of the label row, so the state is never told by color alone. */
 .prop-label.has-issue {
   color: var(--danger-text);
 }
-/* A set value that breaks a rule (too short, not a link): the label's fill follows its colour. */
+/* A set value that breaks a rule (too short, not a link): the label's fill follows its color. */
 .prop-label.has-issue.set,
 .prop-label.has-issue.set:hover {
   background: var(--danger-soft);

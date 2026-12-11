@@ -8,7 +8,7 @@
 // the app draws in purple with a page glyph. This checks the parts of that
 // which are easy to break by accident — the filter box narrowing the list, the
 // keyboard still landing on the right option once it has, and the classes the
-// colour hangs off.
+// color hangs off.
 //
 // It then checks hover preview, which is opt-in: a dropdown previews only when
 // its caller asks (a component prop previewing live on the canvas). Without

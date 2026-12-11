@@ -196,7 +196,7 @@ function check(output) {
   expect('the required marker is an asterisk', group.glyph === '"*"', group);
   expect('the asterisk sits within the label line', group.markerInsideLabel === true, group);
   if (group.setColor !== undefined) {
-    expect('a set prop’s asterisk is the label’s colour', group.setColor === group.setLabelColor, group);
+    expect('a set prop’s asterisk is the label’s color', group.setColor === group.setLabelColor, group);
   }
   return failures;
 }

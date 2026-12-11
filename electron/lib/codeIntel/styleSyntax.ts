@@ -215,7 +215,7 @@ const NAMED_COLORS: ReadonlySet<string> = new Set([
   'rebeccapurple',
 ]);
 
-/** The value, when it is a colour the editor can draw a swatch of. */
+/** The value, when it is a color the editor can draw a swatch of. */
 export function colorValue(value: string): string | undefined {
   const trimmed = value.trim();
   if (/^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i.test(trimmed)) {

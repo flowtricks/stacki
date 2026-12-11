@@ -84,7 +84,7 @@ const check = (what, condition, detail) => {
   check('the value comes back as it went in', back(host) === PADDING, back(host));
 
   host = draw(PADDING, chips, true);
-  check('the same with syntax colouring on', host.querySelectorAll('.embed-editor_varconnect-space').length === 1, host.innerHTML);
+  check('the same with syntax coloring on', host.querySelectorAll('.embed-editor_varconnect-space').length === 1, host.innerHTML);
   check('and it still round-trips', back(host) === PADDING, back(host));
 
   // --- runs that are NOT only whitespace are left alone --------------------------

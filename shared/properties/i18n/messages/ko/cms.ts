@@ -142,7 +142,7 @@ export const messages = {
   'cms.panel.newCollection': '새 컬렉션',
   'cms.panel.title': 'CMS 컬렉션',
   'cms.prop.typeAny': '아무 값이나 입력',
-  'cms.prop.useColourPicker': '색상 선택기 사용',
+  'cms.prop.useColorPicker': '색상 선택기 사용',
   'cms.saved': '저장됨',
   'cms.settings.back': '항목으로 돌아가기',
   'cms.settings.backToTypes': '필드 유형으로 돌아가기',

@@ -75,7 +75,7 @@ export class GitWorkspace {
       head: branch.head,
       dirty: changed.length > 0,
       dirtyFiles: changed.map((file) => file.path),
-      // For the reminder to commit, as Desktop's main counts them: the rail's dot turns colour at 200 lines.
+      // For the reminder to commit, as Desktop's main counts them: the rail's dot turns color at 200 lines.
       changedLines: changed.length > 0 ? await gitWorkspaceChangedLines(git, branch.head, tree) : 0,
       ahead,
       parked: manifest.parked.map((reference) => reference.name),

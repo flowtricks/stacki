@@ -4,14 +4,14 @@
 // component's default dimmed and writes nothing; a set prop is "overridden"
 // (the label in the accent) whose menu holds a Reset to default that removes
 // the attribute, with no reset button in the label row; a `@deprecated` prop has a muted tag and its notice in the
-// tooltip; and a colour prop gets a swatch beside its text, round-tripping
+// tooltip; and a color prop gets a swatch beside its text, round-tripping
 // what is picked or typed.
 // Method: the real PropsPanel, bundled with esbuild and mounted in jsdom over
 // a hand-made schema, its onSetProp recording every write and re-rendering
 // with it, as the app does. Each case reads the DOM a designer sees and the
 // writes the panel made, including the negative space: optional props, props
 // with defaults, a spread on the instance, a defaults recipe, and names that
-// look like colours but hold words. The pure helpers the controls use are
+// look like colors but hold words. The pure helpers the controls use are
 // checked directly. The app's own undo of a reset is in
 // test/renderer/app/propReset.test.js.
 const assert = require('node:assert/strict');
@@ -304,7 +304,7 @@ test('fieldTooltip and fieldDeprecation read the notice wherever it is stated', 
   assert.equal(ux.fieldTooltip('Plain words @max 3', undefined), 'Plain words');
 });
 
-test('a colour prop gets a swatch and text, and both write what is chosen', () => {
+test('a color prop gets a swatch and text, and both write what is chosen', () => {
   const schema = [
     { name: 'color', type: 'string', optional: true, default: '#ff3366' },
     { name: 'tone', type: 'string', optional: true, doc: 'The tone.\n@format color' },
@@ -314,7 +314,7 @@ test('a colour prop gets a swatch and text, and both write what is chosen', () =
   const color = field('color');
   const swatch = color.querySelector('.prop-color input[type="color"]');
   const text = color.querySelector('.prop-color input:not([type="color"])');
-  assert.ok(swatch, 'a colour prop has a swatch');
+  assert.ok(swatch, 'a color prop has a swatch');
   assert.equal(swatch.value, '#ff3366', 'the swatch starts at the default');
   assert.equal(text.value, '', 'the default is not written');
   assert.equal(text.getAttribute('placeholder'), '#ff3366');
@@ -325,15 +325,15 @@ test('a colour prop gets a swatch and text, and both write what is chosen', () =
   assert.equal(field('color').querySelector('.prop-color input:not([type="color"])').value, '#00aa55', 'and reads back');
   assert.equal(field('color').querySelector('.prop-color-fill').style.background, 'rgb(0, 170, 85)', 'the swatch paints it');
   typeInto(field('color').querySelector('input[type="color"]'), '#123456');
-  assert.deepEqual(panel.values.color, { type: 'string', value: '#123456' }, 'a picked colour is written the same way');
+  assert.deepEqual(panel.values.color, { type: 'string', value: '#123456' }, 'a picked color is written the same way');
   typeInto(field('color').querySelector('.prop-color input:not([type="color"])'), '');
   assert.equal(panel.values.color, undefined, 'clearing the text unsets the prop');
-  assert.ok(field('tone').querySelector('.prop-color'), '`@format color` makes a colour control whatever the name');
+  assert.ok(field('tone').querySelector('.prop-color'), '`@format color` makes a color control whatever the name');
   assert.equal(one(field('background'), '.prop-color'), undefined, 'a word default is text');
   act(() => root.render(React.createElement(React.Fragment)));
 });
 
-test('a colour typed as a token keeps its text, and the swatch does not paint the panel’s own variable', () => {
+test('a color typed as a token keeps its text, and the swatch does not paint the panel’s own variable', () => {
   const schema = [{ name: 'accentColor', type: 'string', optional: true, default: 'var(--brand)' }];
   mount(schema, { accentColor: { type: 'string', value: 'var(--accent)' } });
   const control = field('accentColor').querySelector('.prop-color');
@@ -344,11 +344,11 @@ test('a colour typed as a token keeps its text, and the swatch does not paint th
   act(() => root.render(React.createElement(React.Fragment)));
 });
 
-test('colour detection holds names, formats and values apart', () => {
+test('color detection holds names, formats and values apart', () => {
   assert.equal(ux.isColorField({ name: 'color', type: 'string', default: '#fff' }), true);
-  assert.equal(ux.isColorField({ name: 'textColour', type: 'string', default: 'rgb(1, 2, 3)' }), true);
+  assert.equal(ux.isColorField({ name: 'textColor', type: 'string', default: 'rgb(1, 2, 3)' }), true);
   assert.equal(ux.isColorField({ name: 'borderColor', type: 'string', default: 'hsl(0 0% 50%)' }), true);
-  assert.equal(ux.isColorField({ name: 'color', type: 'string', default: 'primary' }), false, 'a word is not a colour');
+  assert.equal(ux.isColorField({ name: 'color', type: 'string', default: 'primary' }), false, 'a word is not a color');
   assert.equal(ux.isColorField({ name: 'color', type: 'string' }), false, 'a name alone is not enough');
   assert.equal(ux.isColorField({ name: 'colorful', type: 'string', default: '#fff' }), false);
   assert.equal(ux.isColorField({ name: 'fill', type: 'string', doc: '@format color' }), true);

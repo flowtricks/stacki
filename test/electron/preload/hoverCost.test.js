@@ -204,8 +204,8 @@ const settle = (ms = 120) => new Promise((resolve) => setTimeout(resolve, ms));
 
   // --- the canvas's own writes are not changes to the page ----------------------
   // The canvas writes to the page too: a probe element the style panel's
-  // colours are computed on, the viewport-height variable, its own classes.
-  // Each one used to walk the whole page — once for every colour the style
+  // colors are computed on, the viewport-height variable, its own classes.
+  // Each one used to walk the whole page — once for every color the style
   // panel asked about. They are told apart by what they touched.
   // What a quiet moment costs: the canvas looks for motion on its own clock,
   // and a window this long can hold one look.
@@ -214,7 +214,7 @@ const settle = (ms = 120) => new Promise((resolve) => setTimeout(resolve, ms));
     post({ type: 'avb:query', id: 7, compute: ['rgb(1, 2, 3)'] });
     await settle(200);
   });
-  check('computing a colour for the style panel walks nothing', forProbe <= forIdle, `${forProbe} document queries after a probe`);
+  check('computing a color for the style panel walks nothing', forProbe <= forIdle, `${forProbe} document queries after a probe`);
   const forViewport = await asksOf(async () => {
     post({ type: 'avb:set-vh', px: 812 });
     await settle(200);

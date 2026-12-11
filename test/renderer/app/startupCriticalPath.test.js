@@ -1,10 +1,10 @@
 // Goal: nothing is drawn in front of the app, and the first bundle stays small. index.html holds only the
-// app's surface colour and #root, the app's script starts at once, and the modules that only a project window or a closed dialog need (the editor shell, Settings, the
+// app's surface color and #root, the app's script starts at once, and the modules that only a project window or a closed dialog need (the editor shell, Settings, the
 // panels) are reached by dynamic import only, so a cold start parses none of them (docs/startup.md).
-// Method: index.html is read as text (no spinner or splash markup, colours, immediate start); the real renderer entry is
+// Method: index.html is read as text (no spinner or splash markup, colors, immediate start); the real renderer entry is
 // bundled with esbuild with code splitting and its metafile gives the entry chunk's STATIC import
 // closure, which must not contain the heavy modules; the same closure must still reach the start screen,
-// so the check cannot pass by bundling nothing. The surface colour is compared with styles.css and main.ts.
+// so the check cannot pass by bundling nothing. The surface color is compared with styles.css and main.ts.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -28,7 +28,7 @@ test('index.html draws nothing before the app: no spinner, splash, skeleton, log
   assert.match(body, /<div id="root"><\/div>/);
 });
 
-test('the surface colour is the panel colour and the window colour, and the app script is not held back', () => {
+test('the surface color is the panel color and the window color, and the app script is not held back', () => {
   const surface = '#111111';
   assert.ok(html.includes(`background: ${surface}`), 'the page is the dark surface');
   assert.ok(styles.includes(`--bg-panel: ${surface}`), 'which is the panel surface');

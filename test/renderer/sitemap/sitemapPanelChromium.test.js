@@ -230,9 +230,9 @@ window.steps = (() => {
       if (fill[3] > 0) { layers.push(fill); }
       if (fill[3] === 1) { break; }
     }
-    let colour = [17, 17, 17];
-    for (const [r, g, b, a] of layers.reverse()) { colour = [r * a + colour[0] * (1 - a), g * a + colour[1] * (1 - a), b * a + colour[2] * (1 - a)]; }
-    return colour;
+    let color = [17, 17, 17];
+    for (const [r, g, b, a] of layers.reverse()) { color = [r * a + color[0] * (1 - a), g * a + color[1] * (1 - a), b * a + color[2] * (1 - a)]; }
+    return color;
   };
   const contrast = (element) => {
     const [r, g, b, a] = rgb(getComputedStyle(element).color);

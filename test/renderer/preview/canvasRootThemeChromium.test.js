@@ -11,7 +11,7 @@
 // Method: run under the Electron binary, because only Chromium resolves the cascade, layers and inheritance. Each
 // canvas document is written the way canvasPage.ts writes one: the real chrome styles first (they declare the canvas's
 // layer first), then the real wrapper rule (canvasContextMarkup.ts contextVariablesCss) for the root classes given, then
-// the site's stylesheet, whose themes sit in a layer as Lumos's do. The probe reads the button's computed colours.
+// the site's stylesheet, whose themes sit in a layer as Lumos's do. The probe reads the button's computed colors.
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
@@ -91,7 +91,7 @@ function check(output) {
     const drawn = output[name];
     expect(`${name}: the root's theme-dark paints the button dark`, drawn.background === BLACK, drawn);
     expect(`${name}: and its text light`, drawn.color === WHITE, drawn);
-    expect(`${name}: the body's text follows the root's theme, not the wrapper's colour`, drawn.body === WHITE, drawn);
+    expect(`${name}: the body's text follows the root's theme, not the wrapper's color`, drawn.body === WHITE, drawn);
     expect(`${name}: a value no site rule gives the root still comes from the wrapper`, drawn.edge === 'rgb(9, 9, 9)', drawn);
   }
   const page = output.pageOnly;

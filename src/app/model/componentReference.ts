@@ -61,7 +61,7 @@ interface ComponentUseNode {
 /**
  * The files of the components a page uses, each once, at most
  * `limit` of them: what the Style panel reads as the page loads, so an instance's
- * chips are drawn in their settled colours the first time (componentSourceCache.ts).
+ * chips are drawn in their settled colors the first time (componentSourceCache.ts).
  * A name no file answers for without a guess is left out, as componentFileOf leaves it.
  */
 export function pageComponentFiles(nodes: readonly ComponentUseNode[], context: Omit<ComponentReference, 'name'>, limit: number): readonly string[] {

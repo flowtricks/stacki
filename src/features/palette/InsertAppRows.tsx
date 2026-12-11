@@ -44,7 +44,7 @@ export function InsertAppRow({
   );
 }
 
-/** Who made the app: their GitHub picture, when it loads, then "by <login>" in the muted sub-line colour. */
+/** Who made the app: their GitHub picture, when it loads, then "by <login>" in the muted sub-line color. */
 function AuthorByline({ author, byline }: { readonly author: PaletteAppAuthor; readonly byline: string }) {
   const [failed, setFailed] = useState<string | undefined>(undefined);
   const url = author.avatarURL;
@@ -60,7 +60,7 @@ function AuthorByline({ author, byline }: { readonly author: PaletteAppAuthor; r
   );
 }
 
-/** The app's own icon on a rounded square, or its initial on its colour when it has none or it fails to load. */
+/** The app's own icon on a rounded square, or its initial on its color when it has none or it fails to load. */
 function AppIconTile({ app }: { readonly app: PaletteApp }) {
   const [failed, setFailed] = useState<string | undefined>(undefined);
   const url = app.iconURL;

@@ -58,7 +58,7 @@ function signatureTooltip(help: CodeSignatureHelp, position: number): Tooltip {
   };
 }
 
-// The coloured tokens that make up the argument at the cursor are marked.
+// The colored tokens that make up the argument at the cursor are marked.
 function markRange(code: HTMLElement, from: number, to: number): void {
   let offset = 0;
   for (const node of [...code.childNodes]) {

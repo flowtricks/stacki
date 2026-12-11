@@ -10,7 +10,7 @@
 .titlebar .url-bar:has(> .url-phone) .url {
   padding-inline-end: 60px;
 }
-/* On: only the pressed fill every titlebar button takes (styles.css .titlebar-btn.on); the icon keeps its colour. */
+/* On: only the pressed fill every titlebar button takes (styles.css .titlebar-btn.on); the icon keeps its color. */
 
 /* The phone preview popover (PhonePreviewMenu.tsx): a header, and while on one card. An 8px rhythm
    throughout; fills, never borders or dividers. Its width is fixed (menuPosition, 20rem or the window less

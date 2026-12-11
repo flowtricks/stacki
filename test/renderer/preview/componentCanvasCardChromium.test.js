@@ -7,14 +7,14 @@
 //
 //   node test/renderer/preview/componentCanvasCardChromium.test.js
 //
-// Method: run under the Electron binary, because only Chromium lays the card out and resolves its colours. A harness
+// Method: run under the Electron binary, because only Chromium lays the card out and resolves its colors. A harness
 // bundles the real ComponentCanvasFramePopup with the app's styles and renders it over a stand-in canvas area, for a
 // Button whose variant and emphasis each have frames of their own: once with a group selected and nothing chosen, once
 // with a Layout chosen (its label is the blue set label), once with the canvas root selected (its levels differ, so the
 // label is orange and the canvas's own choice is still marked), and once with a frame selected at All frames (a frame
 // holds only its component, so it offers no Layout). Each state is measured after
 // the card holds still for a frame (polled once per animation frame, bounded); nothing waits a fixed time. Contrast is
-// worked out from computed colours, compositing each translucent fill over the ones under it down to the card.
+// worked out from computed colors, compositing each translucent fill over the ones under it down to the card.
 // Screenshots go to node_modules/.stacki-test/component-canvas-card/.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -76,7 +76,7 @@ const HOST =
   '<body><div class="preview-frame-wrap"></div><div id="root"></div>' +
   '<script>window.avb=new Proxy({},{get:()=>async()=>({ok:false,error:{code:"x",message:"x"}})});</script><script src="harness.js"></script></body></html>';
 
-// Runs in the page: what the card's layout and colours are.
+// Runs in the page: what the card's layout and colors are.
 const MEASURE = `new Promise((resolve) => {
   let frames = 0;
   let last = '';
@@ -91,13 +91,13 @@ const MEASURE = `new Promise((resolve) => {
     if (alpha === 0) return [0, 0, 0, 0];
     return [0, 1, 2].map((i) => (top[i] * top[3] + under[i] * under[3] * (1 - top[3])) / alpha).concat([alpha]);
   };
-  // The colour an element is drawn over: its own fill and its ancestors', composited down to the page.
+  // The color an element is drawn over: its own fill and its ancestors', composited down to the page.
   const backdrop = (element) => {
     const chain = [];
     for (let node = element; node !== null && node.nodeType === 1; node = node.parentElement) chain.push(parse(getComputedStyle(node).backgroundColor));
-    let colour = [25, 25, 25, 1];
-    for (const fill of chain.reverse()) colour = over(fill, colour);
-    return colour;
+    let color = [25, 25, 25, 1];
+    for (const fill of chain.reverse()) color = over(fill, color);
+    return color;
   };
   const luminance = (rgb) => {
     const channel = (value) => { const c = value / 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };

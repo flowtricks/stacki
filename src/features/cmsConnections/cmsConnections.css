@@ -61,7 +61,7 @@
   position: relative;
   display: inline-block;
 }
-/* The Publish split button's shape (publishing.css), in the plain button colours. */
+/* The Publish split button's shape (publishing.css), in the plain button colors. */
 .cms-connect-split {
   display: flex;
 }

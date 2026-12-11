@@ -31,7 +31,7 @@ type LiveInputProps = {
   readOnly?: boolean;
   ariaLabel: string;
   placeholder?: string;
-  /** The CSS property being edited — filters the variable picker (a colour
+  /** The CSS property being edited — filters the variable picker (a color
    *  property offers Color variables; a length offers sizes). */
   prop: string;
   /** A unit shown inside the field, after the value (`%`, `deg`). */

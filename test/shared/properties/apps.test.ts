@@ -370,7 +370,7 @@ test('RPC requests: app messages parse, others are ignored, bad ones throw', () 
   assert.throws(() => parseAppRequest({ stacki: 'app', v: 1, id: 1, method: 'x'.repeat(65) }));
 });
 
-test('overlay descriptions are bounded and colours are hex only', () => {
+test('overlay descriptions are bounded and colors are hex only', () => {
   const box = { kind: 'box', id: 'a', anchor: { nodeId: 'n0' }, color: '#fff' };
   assert.equal(parseOverlayItems([box]).length, 1);
   assert.throws(() => parseOverlayItems([{ ...box, color: 'red; background:url(x)' }]), /hex/);

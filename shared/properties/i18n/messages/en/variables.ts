@@ -3,7 +3,7 @@
 import type { CatalogOf } from '../../../../core/i18n/catalog';
 
 export const messages = {
-  'variables.cell.chooseColor': 'Choose the colour for {name}',
+  'variables.cell.chooseColor': 'Choose the color for {name}',
   'variables.cell.editCurve': 'Edit the curve for {name}',
   'variables.count': { one: '1 variable', other: '{count} variables' },
   'variables.dragToReorder': 'Drag to reorder',
@@ -76,7 +76,7 @@ export const messages = {
   'variables.settings.hideFromSuggestions': 'Hide from variable suggestions',
   'variables.settings.showInSuggestions': 'Show in variable suggestions',
   'variables.title': 'Variables',
-  'variables.type.color': 'Colour',
+  'variables.type.color': 'Color',
   'variables.type.number': 'Number',
   'variables.type.size': 'Size',
   'variables.type.text': 'Text',

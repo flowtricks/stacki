@@ -32,7 +32,7 @@ export function panelBlockKey(collection: string, group: string): string {
 /**
  * The listing for `snapshot`, leaving out `self` (the custom property being declared, with `--`).
  * `known` lends each variable the type the picker already inferred for it (its glyph and swatch); a
- * name it does not know is a colour when the panel drew a swatch for it, else a size.
+ * name it does not know is a color when the panel drew a swatch for it, else a size.
  */
 export function panelListing(
   snapshot: VariablesSnapshot,

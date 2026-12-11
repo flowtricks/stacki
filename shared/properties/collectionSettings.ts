@@ -293,7 +293,7 @@ export function newFieldSettings(kind: NewFieldKind): FieldSettings {
   return {
     description: undefined,
     required: false,
-    // A colour is a string held to a hex pattern (astroSchemaEdit.ts newFieldText).
+    // A color is a string held to a hex pattern (astroSchemaEdit.ts newFieldText).
     checks: kind === 'color' ? { pattern: '^#[0-9a-fA-F]{6}$' } : {},
     options: kind === 'option' ? ['Option 1', 'Option 2'] : undefined,
     defaultValue: undefined,

@@ -443,7 +443,7 @@ function settle(): void {
 }
 
 // Whether a rule the page itself wrote already holds `edit`, compared in the browser's own
-// serialization (`#F00` and `rgb(255, 0, 0)` are the same colour).
+// serialization (`#F00` and `rgb(255, 0, 0)` are the same color).
 function holds(rule: CSSStyleRule, property: string, edit: LiveRuleEdit): boolean {
   const value = rule.style.getPropertyValue(property);
   switch (edit.kind) {

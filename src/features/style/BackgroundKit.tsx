@@ -158,7 +158,7 @@ export function BgField({
   label: string;
   placeholder: string;
   prefix?: ReactNode;
-  /** Render a colour swatch before the field, editing this same property. Owned
+  /** Render a color swatch before the field, editing this same property. Owned
    *  here rather than passed in as `prefix` so a drag on it shows in the field. */
   swatchLabel?: string;
 } & Props) {
@@ -202,7 +202,7 @@ export function BgField({
 export type BgFieldEditing = ReturnType<typeof useBgFieldEditing>;
 
 // The field's own handlers, spread onto the input after the scrub's: typing drops any
-// live swatch colour and schedules a live write, blur commits, ↑/↓ step in place.
+// live swatch color and schedules a live write, blur commits, ↑/↓ step in place.
 export function bgInputHandlers({
   focusedRef,
   noteLive,
@@ -242,7 +242,7 @@ export function bgInputHandlers({
   };
 }
 
-// The field's editing state: the draft (and a live colour drag shown over it), live
+// The field's editing state: the draft (and a live color drag shown over it), live
 // writes 100ms after typing stops (undelayed for the scrub, which throttles its own —
 // see useScrub), and the commit on blur, which clears the property when emptied.
 export function useBgFieldEditing({
@@ -295,7 +295,7 @@ export function useBgFieldEditing({
     cancelLive,
     commit,
   });
-  // A variable pick and the swatch change the colour, not the flag: they have no
+  // A variable pick and the swatch change the color, not the flag: they have no
   // text to delete `!important` from, so they keep the one the field shows.
   const shownImportant = { important: parseImportant(external).important };
   const pick = (binding: string) => {

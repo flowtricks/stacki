@@ -1,10 +1,10 @@
 // The one rule for drawing a brand mark on its tile (owner, 2026-12-02): every mark sits on the same dark tile, never a
-// white or light one, and is drawn in its brand colour when that colour reads on the tile at 3:1 or better; a darker
-// brand colour is lightened just enough to read, and a black or grey one (Vercel, Bun) is drawn in a light neutral.
+// white or light one, and is drawn in its brand color when that color reads on the tile at 3:1 or better; a darker
+// brand color is lightened just enough to read, and a black or grey one (Vercel, Bun) is drawn in a light neutral.
 // Pure; BrandLogo (src/ui/brandLogos/) draws every brand mark in the app with it: one rule, one place.
 import { assert } from '../../shared/core/assert';
 
-/** The tile every mark sits on: the app's raised dark surface. brandLogo.css draws the same colour. */
+/** The tile every mark sits on: the app's raised dark surface. brandLogo.css draws the same color. */
 export const LOGO_TILE_HEX = '1F1F23';
 /** What a mark too dark for the tile is drawn in: the light neutral of the app's text. */
 export const LOGO_LIGHT_NEUTRAL_HEX = 'E4E4E7';
@@ -13,7 +13,7 @@ export const LOGO_CONTRAST_MIN = 3;
 
 const HEX = /^[0-9A-Fa-f]{6}$/;
 
-/** WCAG relative luminance of a six-digit hex colour. */
+/** WCAG relative luminance of a six-digit hex color. */
 export function luminanceOf(hex: string): number {
   assert(HEX.test(hex), 'luminanceOf: six hex digits');
   const [red, green, blue] = [0, 2, 4]
@@ -29,7 +29,7 @@ export function contrastOf(one: string, two: string): number {
   return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
 }
 
-/** Steps of lightening toward white a brand colour may take before it gives way to the light neutral. */
+/** Steps of lightening toward white a brand color may take before it gives way to the light neutral. */
 const LIGHTEN_STEPS = 10;
 
 function mixedWithWhite(hex: string, share: number): string {
@@ -41,14 +41,14 @@ function mixedWithWhite(hex: string, share: number): string {
     .toUpperCase();
 }
 
-/** True for a black or grey brand colour: lightening it only makes grey, so the light neutral is drawn instead. */
-function colourless(hex: string): boolean {
+/** True for a black or grey brand color: lightening it only makes grey, so the light neutral is drawn instead. */
+function colorless(hex: string): boolean {
   const channels = [0, 2, 4].map((at) => parseInt(hex.slice(at, at + 2), 16));
   return Math.max(...channels) - Math.min(...channels) < 24;
 }
 
 /**
- * The colour a mark is drawn in on the tile: its brand colour when it reads; else that colour lightened toward white
+ * The color a mark is drawn in on the tile: its brand color when it reads; else that color lightened toward white
  * just enough to read (ESLint's purple stays purple); a black or grey mark (Vercel, Bun) in the light neutral.
  */
 export function logoFillOf(brandHex: string): string {
@@ -56,7 +56,7 @@ export function logoFillOf(brandHex: string): string {
   let fill = LOGO_LIGHT_NEUTRAL_HEX;
   if (contrastOf(brandHex, LOGO_TILE_HEX) >= LOGO_CONTRAST_MIN) {
     fill = brandHex.toUpperCase();
-  } else if (!colourless(brandHex)) {
+  } else if (!colorless(brandHex)) {
     for (let step = 1; step <= LIGHTEN_STEPS; step += 1) {
       const lighter = mixedWithWhite(brandHex, step / LIGHTEN_STEPS);
       if (contrastOf(lighter, LOGO_TILE_HEX) >= LOGO_CONTRAST_MIN) {

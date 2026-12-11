@@ -3,7 +3,7 @@
 // Committing or clearing a property is a save followed by a model rebuild (every rule re-resolved
 // against the element), and every field reads that model. So the field kept the value from before
 // the edit until both finished: measured in the real app on a 3,000-rule stylesheet, a custom
-// colour committed with Enter painted the old chip for 2 to 6 frames, and a clear painted the empty
+// color committed with Enter painted the old chip for 2 to 6 frames, and a clear painted the empty
 // placeholder for about 100 ms before the value under it came back (test/integration/
 // styleFieldLatency.js). On a slower machine and a bigger project that is the "big delay" people see.
 //

@@ -1,6 +1,6 @@
 // Goal: how long a Style panel value field takes to show a committed custom value and a cleared
 // one, in the real app, stage by stage: Enter (or the Clear press) → the stylesheet write sent →
-// the file on disk → the app's CSS-changed event → the canvas showing the colour → the canvas's
+// the file on disk → the app's CSS-changed event → the canvas showing the color → the canvas's
 // stylesheet replaced by the dev server → the field showing the new value. The product rule is
 // that the field changes in the frame of the key press; this measures whether it does and, when it
 // does not, which stage it waits for.
@@ -14,7 +14,7 @@
 //   answered (the renderer's own `styleTransport` module, wrapped in place), `onCssChanged`, and
 //   every painted frame of the Color field (a requestAnimationFrame loop plus a MutationObserver:
 //   its text, the swatch fill and whether it is disabled);
-// - the canvas frame: the heading's computed colour each frame, and any change to its <head>;
+// - the canvas frame: the heading's computed color each frame, and any change to its <head>;
 // - the main process: an fs.watch on the stylesheet.
 // Each cycle commits `color-mix(in srgb, red N%, transparent var(--lat-mix))` through the Custom
 // value box and Enter, then clears it from the label's menu. The report is the p50/p95 of every
@@ -122,7 +122,7 @@ function rendererProbe(property) {
   })()`;
 }
 
-/** Installed in the canvas frame: the heading's computed colour per frame and head changes. */
+/** Installed in the canvas frame: the heading's computed color per frame and head changes. */
 function canvasProbe(elementId) {
   return `(() => {
     if (window.__latCanvas) { return 'already'; }
@@ -131,8 +131,8 @@ function canvasProbe(elementId) {
     let last = '';
     const loop = () => {
       const element = document.getElementById(${jsLiteral(elementId)});
-      const colour = element ? getComputedStyle(element).color : '';
-      if (colour !== last) { last = colour; if (marks.length < 20000) { marks.push({ name: 'canvasColour', at: now(), detail: colour }); } }
+      const color = element ? getComputedStyle(element).color : '';
+      if (color !== last) { last = color; if (marks.length < 20000) { marks.push({ name: 'canvasColor', at: now(), detail: color }); } }
       requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);
@@ -193,8 +193,8 @@ async function runInElectron({ window, project, options }) {
       );
       await sleep(REST_MS);
       if (cycle === 0) {
-        const colour = await driver.canvasEvaluate(`getComputedStyle(document.getElementById(${jsLiteral(TARGET.elementId)})).color`);
-        console.log(`# canvas colour after the first commit: ${colour}`);
+        const color = await driver.canvasEvaluate(`getComputedStyle(document.getElementById(${jsLiteral(TARGET.elementId)})).color`);
+        console.log(`# canvas color after the first commit: ${color}`);
         await driver.screenshot(path.join(options.outDirectory, `${options.label}-committed.png`));
       }
       commits.push(analyse(await take(driver, fileMarks), { start: 'enter', expect: (state) => fieldShows(state, value) }));
@@ -219,7 +219,7 @@ async function runInElectron({ window, project, options }) {
       { name: 'file written', from: start, to: 'fileWritten' },
       { name: 'write answered', from: start, to: 'requestReplied' },
       { name: 'CSS-changed event', from: start, to: 'cssChanged' },
-      { name: 'canvas colour', from: start, to: 'canvasColour' },
+      { name: 'canvas color', from: start, to: 'canvasColor' },
       { name: 'canvas stylesheet replaced', from: start, to: 'canvasHead' },
       { name: 'field shows it', from: start, to: 'fieldShown' },
       { name: 'field settled', from: start, to: 'fieldSettled' },

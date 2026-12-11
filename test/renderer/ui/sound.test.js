@@ -1,4 +1,4 @@
-// Interface sound: the note a colour drag plays.
+// Interface sound: the note a color drag plays.
 //
 //   node test/renderer/ui/sound.test.js
 //
@@ -281,7 +281,7 @@ function fakeAudio() {
   // Not a value, so no pitch from anywhere: one short dark tap, the same every
   // time. The whole panel is covered by one handler on its host, which works
   // only because React sends a portal's events up the tree that RENDERED it
-  // rather than the one it landed in — the colour picker and the modals live
+  // rather than the one it landed in — the color picker and the modals live
   // on <body>. That is the load-bearing claim, so it is checked rather than
   // assumed.
   endDragNotes();
@@ -559,7 +559,7 @@ function fakeAudio() {
 
   // --- the wiring --------------------------------------------------------------
   const picker = fs.readFileSync(repoPath('src/features/style/components/ColorPicker.tsx'), 'utf8');
-  check('the colour drag plays the note', /if \(phase === 'live'\) \{\s*dragNote\(fx, tall \? fy : undefined\)/.test(picker));
+  check('the color drag plays the note', /if \(phase === 'live'\) \{\s*dragNote\(fx, tall \? fy : undefined\)/.test(picker));
   check('and releasing ends the run', /endDragNotes\(\)/.test(picker));
   // The square is a surface to drag around in; the bars are a few pixels high,
   // where a fraction of the height is noise rather than intent.

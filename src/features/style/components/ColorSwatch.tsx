@@ -21,18 +21,18 @@ export default function ColorSwatch({
   ariaLabel?: string;
 }) {
   const translate = useTranslate();
-  // The swatch paints and picks a colour; `!important` is the field's to show.
+  // The swatch paints and picks a color; `!important` is the field's to show.
   // A row hands over its field's text, and `#ceff08 !important` is not a
-  // colour: as a background it is invalid, so the swatch drew nothing. The
+  // color: as a background it is invalid, so the swatch drew nothing. The
   // row's onChange puts the flag back on what the picker emits.
   const color = parseImportant(value).value;
-  assert(!/!\s*important\s*$/i.test(color), 'ColorSwatch: the painted colour carries no flag');
+  assert(!/!\s*important\s*$/i.test(color), 'ColorSwatch: the painted color carries no flag');
   const ref = useRef<HTMLButtonElement>(null);
   const [anchor, setAnchor] = useState<DOMRect | undefined>(undefined);
-  // The colour being dragged, not the one the model still holds: a drag writes
+  // The color being dragged, not the one the model still holds: a drag writes
   // to the canvas and deliberately doesn't rebuild the panel's model, so `value`
   // only catches up on release — and the swatch is the thing that has to keep up
-  // with the picker above it. Kept here so every colour field in the panel gets
+  // with the picker above it. Kept here so every color field in the panel gets
   // it rather than each row remembering to (see liveColor.ts).
   const [shown, noteLive] = useLiveColor(color);
   // What that value looks like where it is used. A variable means nothing in

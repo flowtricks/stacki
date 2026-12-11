@@ -15,7 +15,7 @@
 // Methodology: run under the Electron binary (real Chromium compositing), serve
 // a fixture app through the real serveAppRequest (which injects the tokens and
 // the root's default scheme, withAppTokens), embed it in a host page whose
-// canvas is one flat colour, with the iframe styled exactly as AppFrame.tsx
+// canvas is one flat color, with the iframe styled exactly as AppFrame.tsx
 // styles it (APP_FRAME_SURFACE) and sandboxed the same way, capture the page and
 // sample pixels in the margin, inside the card, and outside the frame.
 
@@ -40,7 +40,7 @@ const check = (what, condition, detail) => {
 protocol.registerSchemesAsPrivileged([{ scheme: APP_SCHEME, privileges: APP_SCHEME_PRIVILEGES }]);
 app.on('window-all-closed', () => {});
 
-// The canvas under the overlay: a flat colour far from both opaque canvases (#121212 and white).
+// The canvas under the overlay: a flat color far from both opaque canvases (#121212 and white).
 const CANVAS = { r: 200, g: 120, b: 40 };
 const CARD = { r: 51, g: 102, b: 255 };
 const FRAME = { left: 40, top: 40, width: 240, height: 140 };
@@ -73,7 +73,7 @@ const cssText = (style) =>
     .map(([name, value]) => `${name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}: ${value}`)
     .join('; ');
 
-// The editor's side: a canvas colour, no color-scheme of its own, and one overlay frame item.
+// The editor's side: a canvas color, no color-scheme of its own, and one overlay frame item.
 const host = (file, surface) => `<!doctype html>
 <html><head><meta charset="utf-8"><title>host</title>
 <style>html, body { margin: 0; width: 100%; height: 100%; background: rgb(${CANVAS.r}, ${CANVAS.g}, ${CANVAS.b}); }</style></head>

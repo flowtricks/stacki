@@ -94,13 +94,13 @@ const { ROOT, repoPath } = require('../../helpers/sources.js');
   };
   check('the engine refuses a unitless 1.5 as a width', result.engine.widthBare === false);
   check('the engine accepts it inside calc(2rem * 1.5)', result.engine.widthCalc === true);
-  check('the engine refuses 10% as a colour', result.engine.colorBare === false);
+  check('the engine refuses 10% as a color', result.engine.colorBare === false);
   check('the engine accepts it inside color-mix(in srgb, red 10%, transparent 90%)', result.engine.colorMix === true);
   check('width, whole value: the unitless number is not offered', !result.widthWhole.includes('ratio'), JSON.stringify(result.widthWhole));
   check('width, whole value: a length is', result.widthWhole.includes('wide'), JSON.stringify(result.widthWhole));
   check('width, inside calc(2rem * x): the number is offered', result.widthInCalc.includes('ratio'), JSON.stringify(result.widthInCalc));
   check('color, whole value: the percentage is not offered', !result.colorWhole.includes('ten'), JSON.stringify(result.colorWhole));
-  check('color, whole value: a colour is', result.colorWhole.includes('red'), JSON.stringify(result.colorWhole));
+  check('color, whole value: a color is', result.colorWhole.includes('red'), JSON.stringify(result.colorWhole));
   check('color, inside color-mix(): the percentage is offered', result.colorInMix.includes('ten'), JSON.stringify(result.colorInMix));
   if (failures.length > 0) {
     console.error(`variable-picker-engine: ${failures.length} failed\n${failures.join('\n')}`);

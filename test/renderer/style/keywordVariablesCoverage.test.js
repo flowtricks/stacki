@@ -55,7 +55,7 @@ const REGISTRY = {
     counts: { input: 3, segmented: 1 },
     controls: [
       ['background-size / background-position parts', 'converted'],
-      ['overlay colour', 'converted'],
+      ['overlay color', 'converted'],
       ['image url', 'variable'],
       ['size mode (Custom / Cover / Contain)', 'exempt', 'a mode of the editor; the Width / Height parts take variables'],
     ],
@@ -104,7 +104,7 @@ const REGISTRY = {
   'GradientEditor.tsx': {
     counts: { input: 2 },
     controls: [
-      ['gradient stop colour', 'converted'],
+      ['gradient stop color', 'converted'],
       ['repeating checkbox', 'exempt', 'a switch between two functions, not a value'],
     ],
   },
@@ -146,7 +146,7 @@ const REGISTRY = {
   },
   'PositionSegments.tsx': { counts: { input: 1, radio: 1 }, controls: [['float, clear bars', 'converted']] },
   'SegmentedField.tsx': { counts: { input: 1, radio: 1 }, controls: [['pointer-events, outline-style bars', 'converted']] },
-  'ShadowFields.tsx': { counts: { input: 1 }, controls: [['shadow lengths and colour', 'variable']] },
+  'ShadowFields.tsx': { counts: { input: 1 }, controls: [['shadow lengths and color', 'variable']] },
   'SizeKit.tsx': { counts: { input: 1 }, controls: [['width, height, min / max', 'variable']] },
   'SizeSegmentBar.tsx': { counts: { input: 1, radio: 1 }, controls: [['overflow, box-sizing bars', 'converted']] },
   'SpacingEditor.tsx': { counts: { input: 4 }, controls: [['margin, padding', 'variable']] },
@@ -191,7 +191,7 @@ const REGISTRY = {
     controls: [
       ['column-span bar', 'converted'],
       ['column-rule-style bar', 'converted'],
-      ['columns, column-gap, rule width / colour', 'variable'],
+      ['columns, column-gap, rule width / color', 'variable'],
     ],
   },
   'TypographyKit.tsx': {
@@ -209,7 +209,7 @@ const REGISTRY = {
   },
   'components/ColorPicker.tsx': {
     counts: { input: 1 },
-    controls: [['hex text inside the colour picker', 'exempt', 'the picker of a field that takes variables']],
+    controls: [['hex text inside the color picker', 'exempt', 'the picker of a field that takes variables']],
   },
   'components/LiveInput.tsx': { counts: { input: 1 }, controls: [['the shared value field', 'variable']] },
   'components/SelectViews.tsx': { counts: { input: 1 }, controls: [['dropdown search', 'exempt', 'searches the list; not a value']] },

@@ -2,7 +2,7 @@
 // is the component itself in a frame of the dev server: a recipe in .stacki/components.json draws first (its props and
 // nested children), else the first real use, else the component's own defaults; data it needs (collection entries,
 // lists, dates, pictures) is the project's own or sample data. The layout's styles, SVG definitions and scripts shape
-// it as on the page (a wavy button), hovering it changes its style, a band's colour fills its card, its pictures load,
+// it as on the page (a wavy button), hovering it changes its style, a band's color fills its card, its pictures load,
 // and nothing reloads while the palette is open. "Try with sample data" on a card with nothing draws it or says why.
 //
 // Method: a copy of the Studio fixture's Lumos site (its installed packages cloned beside it, copy-on-write on
@@ -128,7 +128,7 @@ function writeFixture(project) {
         '  <script>\n      for (const button of document.querySelectorAll<HTMLElement>(".button_wrap")) {\n        button.style.clipPath = "url(#stacki-wave)";\n        button.dataset.wave = "on";\n        const note = document.createElement("div");\n        note.className = "button_note";\n        note.style.cssText = "width:900px;height:400px;background:#c33";\n        button.addEventListener("mouseenter", () => button.after(note));\n        button.addEventListener("mouseleave", () => note.remove());\n      }\n    </script>\n  </body>',
       ),
   );
-  // A band: a full-width section with its own colour, which the card extends to its edges.
+  // A band: a full-width section with its own color, which the card extends to its edges.
   write(
     'src/components/wrapper/BandSection.astro',
     '---\n---\n<section class="band-section" style="background:#123456;color:#fff;padding:3rem 2rem"><h2>Band</h2></section>\n',
@@ -351,7 +351,7 @@ const near = (first, second, tolerance) => first.reduce((sum, value, index) => s
       failures.push('PhotoTrio: the asset, the public file and the <Image> are all in the card');
     }
 
-    // A band's colour fills the whole card, edge to edge, not a box on a grey card.
+    // A band's color fills the whole card, edge to edge, not a box on a grey card.
     await settleCard(window, 'BandSection');
     await new Promise((resolve) => setTimeout(resolve, 1000));
     await shot('05-band.png');
@@ -363,7 +363,7 @@ const near = (first, second, tolerance) => first.reduce((sum, value, index) => s
       results.bandCorner = await pixel(app, Math.round(band.x) + 14, Math.round(band.y) + 14);
       results.bandPaint = await window.locator('.insert-results .insert-card .insert-snapshot').first().getAttribute('style');
       if (!near(results.bandCorner, [18, 52, 86], 12)) {
-        failures.push(`BandSection: the band colour fills the card's corner (${JSON.stringify(results.bandCorner)})`);
+        failures.push(`BandSection: the band color fills the card's corner (${JSON.stringify(results.bandCorner)})`);
       }
     }
 

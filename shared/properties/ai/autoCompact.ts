@@ -49,7 +49,7 @@ export function autoCompactEnvironment(agent: AgentId, percent: number | undefin
   return environment;
 }
 
-/** The bar's colour: blue below 70% of the window, amber from 70%, red from 90%; "unknown" before a window is reported. */
+/** The bar's color: blue below 70% of the window, amber from 70%, red from 90%; "unknown" before a window is reported. */
 export type ContextBarTone = 'unknown' | 'blue' | 'amber' | 'red';
 
 export function contextBarTone(percent: number | undefined): ContextBarTone {

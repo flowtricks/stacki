@@ -4,7 +4,7 @@
 //
 // The model decides what the tables are (see test/electron/project/cssVars.test.js); this checks
 // the sheet actually draws them — a header per column, a row per name, a swatch
-// where a value resolves to a colour — and that typing a new value into a cell
+// where a value resolves to a color — and that typing a new value into a cell
 // writes it to the file it came from and nothing else.
 
 const { toastMessages, toastNotices } = require('../../helpers/toastCapture');
@@ -48,7 +48,7 @@ const STYLESHEET = `/* =========================================================
   --light-100: #ffffff;
   --dark-900: #1f1d1e;
   --brand-500: #c6fb50;
-  /* The ordinary way to write a tint: a colour that is knowable and is not a
+  /* The ordinary way to write a tint: a color that is knowable and is not a
      literal. */
   --tint-100: color-mix(in srgb, var(--brand-500), white 80%);
 
@@ -200,17 +200,17 @@ const STYLESHEET = `/* =========================================================
   check('private variables are absent from the sheet', !rowNames().some((name) => name.includes('_panel-private')), rowNames().join('|'));
   check('a comment becomes a heading', texts('.vars-section').includes('Swatches'), texts('.vars-section').join());
   check('swatch names are rows', rowNames().includes('light-100'), rowNames().join('|'));
-  check('a colour gets a swatch', all('.u-color-swatch').length >= 3, `${all('.u-color-swatch').length}`);
+  check('a color gets a swatch', all('.u-color-swatch').length >= 3, `${all('.u-color-swatch').length}`);
   check(
-    'the swatch is the colour it resolves to',
+    'the swatch is the color it resolves to',
     all('.u-color-swatch-fill').some((swatch) => /255, 255, 255|#ffffff/.test(swatch.getAttribute('style') || '')),
     all('.u-color-swatch-fill')
       .map((node) => node.getAttribute('style'))
       .join(' | '),
   );
-  // A mix of known ingredients is a colour, and the swatch used to be handed
-  // the word "transparent" for it — which is a colour, so it painted that: a
-  // chequerboard beside a row whose colour is perfectly knowable.
+  // A mix of known ingredients is a color, and the swatch used to be handed
+  // the word "transparent" for it — which is a color, so it painted that: a
+  // chequerboard beside a row whose color is perfectly knowable.
   {
     // Names and values are two columns of the same table, paired by position.
     const swatchFor = (name) => {
@@ -225,7 +225,7 @@ const STYLESHEET = `/* =========================================================
     };
     const fill = swatchFor('tint-100');
     const painted = fill?.getAttribute('style') || '';
-    check('a colour written as a mix gets a swatch', !!fill, rowNames().join('|'));
+    check('a color written as a mix gets a swatch', !!fill, rowNames().join('|'));
     check('and the swatch is the mix, not a chequerboard', /color-mix\(/.test(painted) && !/transparent/.test(painted), painted);
     check(
       // Whichever way the engine spells it back: what matters is that the
@@ -243,8 +243,8 @@ const STYLESHEET = `/* =========================================================
   );
   check('a value is a field, not a button', all('input.var-input').length > 0 && all('.var-token').length === 0, `${all('input.var-input').length} fields`);
   check(
-    'a colour row carries the colour glyph',
-    all('.vars-name svg').some((node) => node.parentElement.getAttribute('data-tooltip') === 'Colour'),
+    'a color row carries the color glyph',
+    all('.vars-name svg').some((node) => node.parentElement.getAttribute('data-tooltip') === 'Color'),
     all('.vars-name svg')
       .map((node) => node.parentElement.getAttribute('data-tooltip'))
       .join('|'),
@@ -598,10 +598,10 @@ const STYLESHEET = `/* =========================================================
     check('naming the curve it recognises', modal?.textContent.includes('Ease Out Expo'), modal?.textContent.slice(0, 120));
 
     // The value under the curve is the sheet's own code field: editable, and
-    // coloured. Typing a curve into it moves the editor and the cell together.
+    // colored. Typing a curve into it moves the editor and the cell together.
     const valueField = modal?.querySelector('.embed-editor_varconnect-editor');
     check('the value is an editable field', !!valueField, modal?.querySelector('.embed-editor_ease-value')?.innerHTML.slice(0, 160));
-    check('with the value coloured in it', (valueField?.querySelectorAll('span').length || 0) > 1, valueField?.innerHTML.slice(0, 160));
+    check('with the value colored in it', (valueField?.querySelectorAll('span').length || 0) > 1, valueField?.innerHTML.slice(0, 160));
     await act(async () => {
       // What committing a typed value does — the field hands its text over on
       // Enter, the same as it does on blur.

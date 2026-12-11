@@ -54,7 +54,7 @@ export interface PickerRow {
   readonly look?: RowLook | undefined;
 }
 
-/** The icon a picker row draws: one per group, a colour swatch for a colour variable, a small thumbnail for an image. */
+/** The icon a picker row draws: one per group, a color swatch for a color variable, a small thumbnail for an image. */
 export type RowLook =
   | { readonly kind: 'page' | 'layout' | 'class' | 'video' | 'font' }
   | { readonly kind: 'variable'; readonly color: string | undefined }
@@ -83,7 +83,7 @@ export function candidateChip(candidate: MentionCandidate): MentionChip {
 }
 
 // ---------------------------------------------------------------------------
-// The one table of how each kind of chip looks: its colour (mentions.css, by `data-chip-kind`) and its icon,
+// The one table of how each kind of chip looks: its color (mentions.css, by `data-chip-kind`) and its icon,
 // read by the editor's pills, the sent chips and the picker's rows alike
 // ---------------------------------------------------------------------------
 
@@ -91,8 +91,8 @@ export function candidateChip(candidate: MentionCandidate): MentionChip {
 export const CHIP_STYLES = ['file', 'skill', 'builtin', 'component', 'member', 'element', 'class', 'variable', 'asset', 'code', 'page', 'layout'] as const;
 export type ChipStyle = (typeof CHIP_STYLES)[number];
 
-/** The colour each look takes: the chip tokens the rest of the app uses for the same thing. */
-export const CHIP_STYLE_COLOURS: Readonly<Record<ChipStyle, 'purple' | 'green' | 'blue'>> = {
+/** The color each look takes: the chip tokens the rest of the app uses for the same thing. */
+export const CHIP_STYLE_COLORS: Readonly<Record<ChipStyle, 'purple' | 'green' | 'blue'>> = {
   file: 'purple',
   skill: 'purple',
   builtin: 'purple',
