@@ -16,19 +16,9 @@ import { CodeBlock } from '../../ui/CodeBlock';
 import { BracesIcon, CloseIcon, ReplaceIcon, SearchIcon } from '../../ui/Icons';
 import { SegmentedTabs } from '../../ui/SegmentedTabs';
 import { applyFixes } from './auditFixes';
+import { GrowingRows } from './GrowingRows';
 import type { AuditsPanelProps } from './AuditsPanel';
-import {
-  MATCHES_MAX,
-  countIn,
-  findInData,
-  findInTree,
-  findPattern,
-  replacedIn,
-  replacedInData,
-  replacementFix,
-  type FindOptions,
-  type TextMatch,
-} from './findText';
+import { countIn, findInData, findInTree, findPattern, replacedIn, replacedInData, replacementFix, type FindOptions, type TextMatch } from './findText';
 
 type Scope = 'current' | 'site';
 
@@ -43,8 +33,9 @@ interface DataResult {
   readonly matches: readonly { readonly keys: readonly (string | number)[]; readonly value: string; readonly count: number }[];
 }
 
-/** Files one search reads: pages and components, then CMS data files. */
-const SEARCH_FILES_MAX = 2_000;
+/** Result files, and matches in a file, drawn at a time; the rest follow as the list is scrolled. */
+const RESULT_FILES_BATCH = 30;
+const RESULT_MATCHES_BATCH = 60;
 
 export function FindReplace(props: Pick<AuditsPanelProps, 'project' | 'fixDeps' | 'onReveal' | 'showToast' | 'sources'> & { readonly onClose: () => void }) {
   const translate = useTranslate();
@@ -63,13 +54,9 @@ export function FindReplace(props: Pick<AuditsPanelProps, 'project' | 'fixDeps' 
     }
     setBusy(true);
     const sources = props.sources();
-    const targets = (scope === 'current' ? (sources.current === undefined ? [] : [sources.current]) : sources.all).slice(0, SEARCH_FILES_MAX);
+    const targets = scope === 'current' ? (sources.current === undefined ? [] : [sources.current]) : sources.all;
     const files: FileResult[] = [];
-    let total = 0;
     for (const target of targets) {
-      if (total >= MATCHES_MAX) {
-        break;
-      }
       const read = await readPage(target.path).catch(() => undefined);
       if (read?.editable !== true) {
         continue;
@@ -77,7 +64,6 @@ export function FindReplace(props: Pick<AuditsPanelProps, 'project' | 'fixDeps' 
       const matches = findInTree(read.model.nodes, find);
       if (matches.length > 0) {
         files.push({ file: target.file, matches });
-        total += matches.length;
       }
     }
     const data = scope === 'site' ? await searchData(props.project.path, find) : [];
@@ -212,80 +198,92 @@ export function FindReplace(props: Pick<AuditsPanelProps, 'project' | 'fixDeps' 
           {translate('auditsUi.find.replaceAll')}
         </button>
       </div>
-      {results?.files.map((result) => (
-        <div key={result.file} className="audits-find-file">
-          <div className="audits-find-name">{result.file}</div>
-          {result.matches.map((match) => {
-            const key = `${result.file}|${match.path.join('.')}|${match.place.kind === 'attribute' ? match.place.name : match.place.kind}`;
-            const after = pattern === undefined ? match.value : replacedIn(match.value, pattern, replacement);
-            return (
-              <div key={key}>
-                <div
-                  className="list-item audits-row audits-occurrence-row"
-                  role="button"
-                  tabIndex={0}
-                  data-tooltip={match.value}
-                  onClick={() => props.onReveal(result.file, match.path, undefined)}
-                >
-                  <span className="label audits-title">{snippet(match.value, query)}</span>
-                  <span className="audits-tag">
-                    {match.place.kind === 'attribute'
-                      ? match.place.name
-                      : match.place.kind === 'code'
-                        ? translate('auditsUi.find.placeCode')
-                        : translate('auditsUi.find.placeText')}
-                  </span>
-                  {match.place.kind !== 'code' && (
-                    <span className="audits-hover-actions" onClick={(event) => event.stopPropagation()}>
-                      <button className="audits-link" onClick={() => setPreviewing(previewing === key ? undefined : key)}>
-                        {translate('auditsUi.find.replace')}
-                      </button>
-                    </span>
-                  )}
-                </div>
-                {previewing === key && (
-                  <div className="audits-inset">
-                    <CodeBlock text={match.value} language="html" className="audits-code audits-before" label={translate('auditsUi.before')} />
-                    <CodeBlock text={after} language="html" className="audits-code" label={translate('auditsUi.after')} />
-                    <div className="audits-actions">
-                      <button
-                        className="audits-link"
-                        disabled={busy}
-                        onClick={() =>
-                          void replaceFiles([{ file: result.file, matches: [match] }], translate('auditsUi.find.replaceLabel', { query })).then(() =>
-                            setPreviewing(undefined),
-                          )
-                        }
+      {results !== undefined && (
+        <GrowingRows listKey={`files:${query}:${scope}`} items={results.files} batch={RESULT_FILES_BATCH}>
+          {(result) => (
+            <div key={result.file} className="audits-find-file">
+              <div className="audits-find-name">{result.file}</div>
+              <GrowingRows listKey={`${result.file}:${query}`} items={result.matches} batch={RESULT_MATCHES_BATCH}>
+                {(match) => {
+                  const key = `${result.file}|${match.path.join('.')}|${match.place.kind === 'attribute' ? match.place.name : match.place.kind}`;
+                  const after = pattern === undefined ? match.value : replacedIn(match.value, pattern, replacement);
+                  return (
+                    <div key={key}>
+                      <div
+                        className="list-item audits-row audits-occurrence-row"
+                        role="button"
+                        tabIndex={0}
+                        data-tooltip={match.value}
+                        onClick={() => props.onReveal(result.file, match.path, undefined)}
                       >
-                        {translate('auditsUi.find.replace')}
-                      </button>
-                      <button className="audits-link muted" onClick={() => setPreviewing(undefined)}>
-                        {translate('ui.cancel')}
-                      </button>
+                        <span className="label audits-title">{snippet(match.value, query)}</span>
+                        <span className="audits-tag">
+                          {match.place.kind === 'attribute'
+                            ? match.place.name
+                            : match.place.kind === 'code'
+                              ? translate('auditsUi.find.placeCode')
+                              : translate('auditsUi.find.placeText')}
+                        </span>
+                        {match.place.kind !== 'code' && (
+                          <span className="audits-hover-actions" onClick={(event) => event.stopPropagation()}>
+                            <button className="audits-link" onClick={() => setPreviewing(previewing === key ? undefined : key)}>
+                              {translate('auditsUi.find.replace')}
+                            </button>
+                          </span>
+                        )}
+                      </div>
+                      {previewing === key && (
+                        <div className="audits-inset">
+                          <CodeBlock text={match.value} language="html" className="audits-code audits-before" label={translate('auditsUi.before')} />
+                          <CodeBlock text={after} language="html" className="audits-code" label={translate('auditsUi.after')} />
+                          <div className="audits-actions">
+                            <button
+                              className="audits-link"
+                              disabled={busy}
+                              onClick={() =>
+                                void replaceFiles([{ file: result.file, matches: [match] }], translate('auditsUi.find.replaceLabel', { query })).then(() =>
+                                  setPreviewing(undefined),
+                                )
+                              }
+                            >
+                              {translate('auditsUi.find.replace')}
+                            </button>
+                            <button className="audits-link muted" onClick={() => setPreviewing(undefined)}>
+                              {translate('ui.cancel')}
+                            </button>
+                          </div>
+                        </div>
+                      )}
                     </div>
+                  );
+                }}
+              </GrowingRows>
+            </div>
+          )}
+        </GrowingRows>
+      )}
+      {results !== undefined && (
+        <GrowingRows listKey={`data:${query}:${scope}`} items={results.data} batch={RESULT_FILES_BATCH}>
+          {(entry) => (
+            <div key={entry.rel} className="audits-find-file">
+              <div className="audits-find-name">{entry.rel}</div>
+              <GrowingRows listKey={`${entry.rel}:${query}`} items={entry.matches} batch={RESULT_MATCHES_BATCH}>
+                {(match) => (
+                  <div
+                    key={match.keys.join('.')}
+                    className="list-item audits-row audits-occurrence-row"
+                    data-tooltip={match.value}
+                    onClick={() => props.onReveal(entry.rel, undefined, undefined)}
+                  >
+                    <span className="label audits-title">{snippet(match.value, query)}</span>
+                    <span className="audits-tag">{match.keys.join('.')}</span>
                   </div>
                 )}
-              </div>
-            );
-          })}
-        </div>
-      ))}
-      {results?.data.map((entry) => (
-        <div key={entry.rel} className="audits-find-file">
-          <div className="audits-find-name">{entry.rel}</div>
-          {entry.matches.map((match) => (
-            <div
-              key={match.keys.join('.')}
-              className="list-item audits-row audits-occurrence-row"
-              data-tooltip={match.value}
-              onClick={() => props.onReveal(entry.rel, undefined, undefined)}
-            >
-              <span className="label audits-title">{snippet(match.value, query)}</span>
-              <span className="audits-tag">{match.keys.join('.')}</span>
+              </GrowingRows>
             </div>
-          ))}
-        </div>
-      ))}
+          )}
+        </GrowingRows>
+      )}
     </div>
   );
 }
@@ -329,7 +327,7 @@ async function searchData(projectPath: string, find: FindOptions): Promise<reado
   }
   const files = toArray(record(listed)['files']) ?? [];
   const found: DataResult[] = [];
-  for (const raw of files.slice(0, SEARCH_FILES_MAX)) {
+  for (const raw of files) {
     const file = toRecord(raw);
     const rel = file?.['rel'];
     if (typeof rel !== 'string' || file === undefined || file['data'] === undefined) {

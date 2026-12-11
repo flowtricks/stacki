@@ -9,20 +9,21 @@
 //
 // The editor keeps focus the whole time (a press anywhere on the box, tabs included, is stopped from taking
 // it), so the highlight is controlled from outside (`activeIndex`) and the rows carry ids a caller can point
-// the editor's aria-activedescendant at (`chipPickerOptionId`). Rows render up to CHIP_PICKER_ROWS_MAX;
-// the caller narrows the list by the query before passing it in.
-import { useCallback, useLayoutEffect, useState } from 'react';
+// the editor's aria-activedescendant at (`chipPickerOptionId`). Any number of candidates is taken: rows are
+// drawn a batch at a time as the list is scrolled, and the highlighted one is always drawn.
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import type { ReactNode, RefCallback } from 'react';
 import { assert } from '../../../shared/core/assert';
 import { EmptyState } from '../EmptyState';
+import { useGrowingSlice } from '../growingSlice';
 import Popup from '../Popup';
 import { placeMenu } from '../menuModel';
 import { SegmentedTabs, type SegmentedTab } from '../SegmentedTabs';
 import { SearchIcon } from '../Icons';
 import './chipEditor.css';
 
-// Room for the AI composer's grouped project rows (components, pages, variables, assets, files; at most 5 each while searching).
-export const CHIP_PICKER_ROWS_MAX = 50;
+/** The rows drawn first, and added each time the list's end comes into reach. */
+const CHIP_PICKER_BATCH_ROWS = 100;
 /** The box's one height: it never changes while the person types (clamped to the window when that is smaller). */
 export const CHIP_PICKER_HEIGHT_PX = 320;
 
@@ -67,10 +68,19 @@ const WIDTH_PX = 320;
 const EDGE_PX = 8;
 
 export function ChipPicker<T extends string>(props: ChipPickerProps<T>) {
-  assert(props.candidates.length <= CHIP_PICKER_ROWS_MAX, 'ChipPicker: the caller narrows the list to the rows that fit');
   assert(props.activeIndex >= 0, 'ChipPicker: the active row is not negative');
   const [list, setList] = useState<HTMLDivElement | undefined>(undefined);
-  const attachList = useCallback<RefCallback<HTMLDivElement>>((element) => setList(element ?? undefined), []);
+  const slice = useGrowingSlice(`${props.listId}:${props.tabs?.value ?? ''}`, props.candidates.length, CHIP_PICKER_BATCH_ROWS);
+  const drawn = Math.max(slice.shown, Math.min(props.activeIndex + 1, props.candidates.length));
+  const { reveal, rootRef } = slice;
+  useEffect(() => reveal(props.activeIndex + 1), [reveal, props.activeIndex]);
+  const attachList = useCallback<RefCallback<HTMLDivElement>>(
+    (element) => {
+      setList(element ?? undefined);
+      rootRef(element);
+    },
+    [rootRef],
+  );
   const anchor = props.anchor;
   // The highlighted row stays in view; a new list starts at its top, where the best match is.
   useLayoutEffect(() => {
@@ -120,7 +130,7 @@ export function ChipPicker<T extends string>(props: ChipPickerProps<T>) {
             <EmptyState icon={<SearchIcon size={16} />} title={props.emptyText} align="center" />
           </div>
         ) : (
-          props.candidates.map((candidate, index) => {
+          props.candidates.slice(0, drawn).map((candidate, index) => {
             const heading = candidate.group !== undefined && candidate.group !== lastGroup ? candidate.group : undefined;
             lastGroup = candidate.group;
             return (
@@ -148,6 +158,7 @@ export function ChipPicker<T extends string>(props: ChipPickerProps<T>) {
             );
           })
         )}
+        {drawn < props.candidates.length && <div ref={slice.sentinelRef} aria-hidden="true" />}
       </div>
     </Popup>
   );

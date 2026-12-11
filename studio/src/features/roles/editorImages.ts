@@ -1,3 +1,4 @@
+import { PLATFORM_LIMITS } from '../../../vendor/stacki/shared/core/limits';
 // What counts as changing a picture, for the editor content check (editorContent.ts):
 // an image's own source and alt attributes, a component prop that holds a picture
 // (by its value, whatever the component calls it) and its alt text, and the
@@ -8,7 +9,7 @@ import { frontmatterRange } from '../source/frontmatter';
 import type { ParserNode } from '../source/source';
 
 const IMAGE_FILE = /\.(?:png|jpe?g|webp|avif|gif|svg|ico|bmp|tiff?)$/i;
-const IMPORTS_MAX = 500;
+const IMPORTS_MAX = PLATFORM_LIMITS.arrayLengthMax;
 
 /** The names a page's imports bind to picture files. */
 export type ImageBindings = ReadonlySet<string>;

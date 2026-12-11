@@ -67,7 +67,10 @@ test('payloads: the inventory parses each channel and refuses malformed requests
   assert.throws(() => parseIpcPayload('files:write', { projectPath, path: 'a', text: '﻿x', byteOrderMark: false, base: 'f'.repeat(64) }), /byte-order/);
   assert.throws(() => parseIpcPayload('files:write', { projectPath, path: 'a', text: 'x', byteOrderMark: false, base: 'nope' }));
   assert.throws(() => parseIpcPayload('files:find', { projectPath, query: '   ' }), /empty/);
-  assert.throws(() => parseIpcPayload('files:watch', { projectPath, directories: Array.from({ length: 513 }, (_, index) => `d${index}`) }));
+  // Every open folder is watched and every selected file moves, however many.
+  const many = Array.from({ length: 5_000 }, (_, index) => `d${index}`);
+  assert.ok(parseIpcPayload('files:watch', { projectPath, directories: many }));
+  assert.ok(parseIpcPayload('files:transfer', { projectPath, paths: many, target: '', mode: 'move', collision: 'refuse' }));
   assert.throws(() => parseIpcPayload('files:import', { projectPath, sources: [], target: '', collision: 'refuse' }));
 });
 
@@ -87,7 +90,8 @@ test('replies: listings, contents, errors and finds parse, and bad ones throw', 
   assert.deepEqual(parseExplorerError({ code: 'filesystem', names: [], detail: 'EACCES' }), { code: 'filesystem', names: [], detail: 'EACCES' });
   assert.throws(() => parseExplorerError({ code: 'filesystem', names: [], detail: '/Users/x/.env' }), /system error code/);
   assert.throws(() => parseExplorerError({ code: 'oops', names: [] }));
-  assert.equal(parseFindAnswer({ matches: [{ path: '.github/ci.yml', folder: false }], complete: true }).matches.length, 1);
+  assert.equal(parseFindAnswer({ matches: [{ path: '.github/ci.yml', folder: false }] }).matches.length, 1);
+  assert.equal(parseFindAnswer({ matches: Array.from({ length: 5_000 }, (_, index) => ({ path: `f${index}`, folder: false })) }).matches.length, 5_000);
 });
 
 test('entries sort folders first, then naturally', () => {

@@ -9,7 +9,7 @@ import { err, ok, type Result } from '../core/result';
 import { described, type Described } from './i18n/messageRef';
 import type { Hosting, PublishConfig } from './publishConfig';
 import { savedPublishedSite } from './publishSite';
-import { destinationBuildsLocally, DESTINATION_LIMITS, type Destination, type DestinationTarget, type OwnHosting } from './publishDestinations';
+import { destinationBuildsLocally, type Destination, type DestinationTarget, type OwnHosting } from './publishDestinations';
 
 /** Branch names that are production by convention, whatever this repository calls its default branch. */
 const PRODUCTION_BRANCHES: readonly string[] = ['main', 'master', 'production', 'prod', 'gh-pages'];
@@ -276,7 +276,6 @@ function shared(destination: Destination, other: Destination): Described {
  */
 export function destinationConflict(production: PublishConfig, destination: Destination, others: readonly Destination[]): Result<undefined, Described> {
   const rest = others.filter((other) => other.id !== destination.id);
-  assert(rest.length < DESTINATION_LIMITS.destinationsMax, 'The other destinations stay bounded');
   assert(production.customHosting === undefined || production.hosting.provider === 'none', 'A custom host leaves the provider at none');
   const refusal = productionRefusal(production, destination) ?? runsAnotherDeploy(production, destination, rest);
   if (refusal !== undefined) {

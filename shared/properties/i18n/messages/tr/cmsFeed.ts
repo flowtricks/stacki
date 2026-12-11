@@ -32,7 +32,7 @@ export const messages = {
   'cmsFeed.step.find': 'Akışı bul',
   'cmsFeed.step.idFrom': 'Sayfa adreslerinin kaynağı',
   'cmsFeed.step.itemsMax': 'Saklanacak yazılar',
-  'cmsFeed.step.itemsMaxTip': 'En yeni yazılar, en fazla 200.',
+  'cmsFeed.step.itemsMaxTip': 'En yeni yazılar, en fazla 1000.',
   'cmsFeed.step.plainTextTip': 'Yazılar düz metin olarak saklanır: biçimlendirme dışarıda bırakılır.',
   'cmsFeed.step.postCount': {
     one: '{count} yazı',

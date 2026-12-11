@@ -50,13 +50,9 @@ export const ROLES_FILE = '.stacki/roles.json';
 
 // The bounds live beside the parser that enforces them (AGENTS.md §10), not in
 // shared/core/limits.ts: no other module answers to them.
+// The file's size and the number of roles, members, grants, pins and stored apps
+// are the project's own and have no bound (AGENTS.md rule 11).
 export const ROLE_LIMITS = {
-  /** The whole file, in characters: 32 roles of 200 members fit with room to spare. */
-  fileCharsMax: 262_144,
-  /** Built-in and custom roles together. */
-  rolesMax: 32,
-  /** People named in one role. */
-  membersMax: 200,
   /** Further identities one signed-in person may carry (an authentication provider's aliases). */
   aliasesMax: 8,
   /** A role id: a slug, `[a-z][a-z0-9-]*`. */
@@ -67,15 +63,6 @@ export const ROLE_LIMITS = {
   loginCharsMax: 39,
   /** An app id inside an `app:<id>` grant. */
   appIdCharsMax: 64,
-  /** Grants on one role: every static feature plus up to 200 apps. */
-  accessMax: 256,
-  /**
-   * Apps one role stores permission values for: the 50 a project installs, with
-   * room for apps since uninstalled, whose values are kept so reinstalling restores them.
-   */
-  appPermissionAppsMax: 64,
-  /** Apps one role pins to the left rail: a short column of buttons, not a second Apps panel. */
-  pinnedAppsMax: 12,
 } as const satisfies Record<string, number>;
 
 /**
@@ -545,9 +532,6 @@ export function parseGitHubLoginQuery(input: unknown): string {
 
 /** Parses `.stacki/roles.json` text. Throws with the reason on any bad shape. */
 export function parseProjectRolesSource(source: string): ProjectRoles {
-  if (source.length > ROLE_LIMITS.fileCharsMax) {
-    throw new Error(`${ROLES_FILE} exceeds ${ROLE_LIMITS.fileCharsMax} characters`);
-  }
   const input: unknown = JSON.parse(source);
   const roles = parseProjectRoles(input);
   assert(roles.roles.length >= 2, 'A parsed file always holds admin and client');
@@ -568,9 +552,6 @@ export function parseProjectRoles(input: unknown): ProjectRoles {
   const items = toArray(value['roles']);
   if (items === undefined) {
     throw new Error('Roles file needs a roles list');
-  }
-  if (items.length > ROLE_LIMITS.rolesMax) {
-    throw new Error(`A project has at most ${ROLE_LIMITS.rolesMax} roles`);
   }
   const parsed = items.map(parseRole);
   const roles = withBuiltInRoles(parsed);
@@ -609,7 +590,6 @@ export function rolesClaimed(roles: ProjectRoles): boolean {
  * and Studio's sign-in policy admit.
  */
 export function adminMembershipRefusal(roles: readonly ProjectRole[]): Described | undefined {
-  assert(roles.length <= ROLE_LIMITS.rolesMax, 'Roles are bounded');
   const admin = roles.find((role) => role.id === ADMIN_ROLE_ID);
   assert(admin !== undefined, 'Roles always hold admin');
   if (admin.members.length > 0) {
@@ -642,10 +622,6 @@ export function serializeProjectRoles(roles: ProjectRoles): string {
     }),
   };
   const source = `${JSON.stringify(body, undefined, 2)}\n`;
-  // Each part is bounded, but not every part at its bound fits the file: too big is the edit's failure, not a bug.
-  if (source.length > ROLE_LIMITS.fileCharsMax) {
-    throw new Error(`The roles file would exceed ${ROLE_LIMITS.fileCharsMax} characters`);
-  }
   assert(source.length > 0, 'A serialized roles file is never empty');
   return source;
 }
@@ -734,7 +710,6 @@ export function configuredAppPermission(grants: AppPermissionGrants, appId: stri
 /** Whether two roles store the same app permission values, whatever their key order. */
 export function sameAppPermissions(left: AppPermissionGrants, right: AppPermissionGrants): boolean {
   const apps = Object.keys(left);
-  assert(apps.length <= ROLE_LIMITS.appPermissionAppsMax, 'Stored apps are bounded');
   if (apps.length !== Object.keys(right).length) {
     return false;
   }
@@ -814,7 +789,6 @@ export function canonicalRoleId(id: string): string {
 
 /** A role id slug for a new custom role named `name`, unique among `taken`. */
 export function roleIdFor(name: string, taken: readonly string[]): string {
-  assert(taken.length <= ROLE_LIMITS.rolesMax, 'Taken ids are bounded by the role limit');
   const base =
     name
       .toLowerCase()
@@ -822,7 +796,9 @@ export function roleIdFor(name: string, taken: readonly string[]): string {
       .replace(/^[^a-z]+|-+$/g, '')
       .slice(0, ROLE_LIMITS.roleIdCharsMax - 3) || 'role';
   let id = base;
-  for (let suffix = 2; suffix <= ROLE_LIMITS.rolesMax + 2; suffix += 1) {
+  // Each taken or reserved id costs at most one attempt, so this many always finds a free one.
+  const attemptsMax = taken.length + ADMIN_ROLE_ALIASES.length + 4;
+  for (let suffix = 2; suffix <= attemptsMax; suffix += 1) {
     if (!taken.includes(id) && !reservedRoleId(id)) {
       break;
     }
@@ -860,7 +836,7 @@ function parseRole(input: unknown): ProjectRole {
   return { id, name, members, access, appPermissions, pinnedApps, componentRules, editorOff: parseEditorOff(value['editorOff']) };
 }
 
-/** `pinnedApps: ["<appId>", …]`: app ids, at most `pinnedAppsMax`, read once each. Absent is none. */
+/** `pinnedApps: ["<appId>", …]`: app ids, read once each. Absent is none. */
 export function parsePinnedApps(input: unknown): readonly string[] {
   if (input === undefined) {
     return [];
@@ -869,24 +845,18 @@ export function parsePinnedApps(input: unknown): readonly string[] {
   if (items === undefined) {
     throw new Error('Pinned apps must be a list of app ids');
   }
-  if (items.length > ROLE_LIMITS.pinnedAppsMax) {
-    throw new Error(`A role pins at most ${ROLE_LIMITS.pinnedAppsMax} apps`);
-  }
   // A repeated id is read once, as `access` is: the first place it was pinned wins.
   const pinned = [...new Set(items.map(parseAppGrantId))];
   assert(pinned.length <= items.length, 'Deduplication never adds pins');
   return pinned;
 }
 
-/** `appPermissions: { "<appId>": { "<permissionId>": true | false } }`, bounded by app and by permission. Absent is none. */
+/** `appPermissions: { "<appId>": { "<permissionId>": true | false } }`, bounded by permission per app, as manifests are. Absent is none. */
 export function parseAppPermissionGrants(input: unknown): AppPermissionGrants {
   if (input === undefined) {
     return {};
   }
   const apps = Object.entries(record(input));
-  if (apps.length > ROLE_LIMITS.appPermissionAppsMax) {
-    throw new Error(`A role holds app permissions for at most ${ROLE_LIMITS.appPermissionAppsMax} apps`);
-  }
   const grants: Record<string, Readonly<Record<string, boolean>>> = {};
   for (const [appId, values] of apps) {
     const permissions = Object.entries(record(values));
@@ -977,9 +947,6 @@ function parseMembers(input: unknown): readonly string[] {
   if (items === undefined) {
     throw new Error('Role members must be a list of GitHub usernames or provider-qualified identities');
   }
-  if (items.length > ROLE_LIMITS.membersMax) {
-    throw new Error(`A role has at most ${ROLE_LIMITS.membersMax} members`);
-  }
   const members = items.map(parseMember);
   assert(members.length === items.length, 'Every member parsed');
   return members;
@@ -992,9 +959,6 @@ function parseAccess(input: unknown): readonly AccessFeature[] {
   const items = toArray(input);
   if (items === undefined) {
     throw new Error('Role access must be a list of features');
-  }
-  if (items.length > ROLE_LIMITS.accessMax) {
-    throw new Error(`A role has at most ${ROLE_LIMITS.accessMax} grants`);
   }
   const access = [...new Set(items.map(parseFeature))];
   assert(access.length <= items.length, 'Deduplication never adds grants');
@@ -1051,16 +1015,12 @@ function withBuiltInRoles(parsed: readonly ProjectRole[]): readonly ProjectRole[
     }
   }
   const roles = [admin, client, ...custom];
-  if (roles.length > ROLE_LIMITS.rolesMax) {
-    throw new Error(`A project has at most ${ROLE_LIMITS.rolesMax} roles`);
-  }
   assert(roles[0]?.id === ADMIN_ROLE_ID, 'Admin is first');
   assert(roles[1]?.id === CLIENT_ROLE_ID, 'Client is second');
   return roles;
 }
 
 function assertUnique(roles: readonly ProjectRole[]): void {
-  assert(roles.length <= ROLE_LIMITS.rolesMax, 'Roles are bounded before the uniqueness check');
   const ids = new Set<string>();
   const logins = new Map<string, string>();
   for (const role of roles) {

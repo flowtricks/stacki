@@ -18,12 +18,6 @@ import { RECIPE_WALK_LIMITS, type ComponentDefaults, type ComponentRecipe, type 
 export const COMPONENT_OP_LIMITS = {
   /** Names tried for a copy (`FooCopy`, `FooCopy2`, ...) before the operation gives up. */
   copyNameAttemptsMax: 1000,
-  /** Files in a folder that can be copied or deleted in one operation. */
-  folderFilesMax: 256,
-  /** Folders deep a copied or deleted folder may nest. */
-  folderDepthMax: 8,
-  /** Text bytes in a folder that can be copied or deleted in one operation. */
-  folderBytesMax: 4_194_304,
   /** A folder of at least this many files is confirmed before it is copied ("more than 5"). */
   folderConfirmFilesMin: 6,
   /** Deletions whose undo main keeps at once; the oldest is forgotten past this. */

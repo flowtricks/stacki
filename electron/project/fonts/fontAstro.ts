@@ -5,7 +5,6 @@
 import * as path from 'node:path';
 import { escapeRegExp } from '../../../shared/core/regExpText';
 import { assert } from '../../../shared/core/assert';
-import { FONT_LIMITS } from '../../../shared/properties/fonts/fontLimits';
 
 export interface FontTag {
   readonly file: string;
@@ -39,19 +38,21 @@ export function fontComponentNames(text: string): readonly string[] {
         names.push(named[1] ?? 'Font');
       }
     }
-    if (names.length >= 8) {
-      break;
-    }
   }
   return names;
 }
 
-function lineAt(text: string, index: number): number {
+/** The 1-based line of rising positions, counted forwards so many tags cost one pass over the file. */
+function lineCounter(text: string): (index: number) => number {
   let line = 1;
-  for (let at = text.indexOf('\n'); at !== -1 && at < index; at = text.indexOf('\n', at + 1)) {
-    line += 1;
-  }
-  return line;
+  let next = text.indexOf('\n');
+  return (index) => {
+    while (next !== -1 && next < index) {
+      line += 1;
+      next = text.indexOf('\n', next + 1);
+    }
+    return line;
+  };
 }
 
 export function fontTagsOf(source: AstroFile): readonly FontTag[] {
@@ -62,12 +63,13 @@ export function fontTagsOf(source: AstroFile): readonly FontTag[] {
   for (const name of names) {
     const pattern = new RegExp(`<${escapeRegExp(name)}\\b([^>]*?)/?>`, 'g');
     pattern.lastIndex = template;
-    for (let match = pattern.exec(source.text); match !== null && tags.length < FONT_LIMITS.usesMax; match = pattern.exec(source.text)) {
+    const lineAt = lineCounter(source.text);
+    for (let match = pattern.exec(source.text); match !== null; match = pattern.exec(source.text)) {
       const attributes = match[1] ?? '';
       const literal = /\bcssVariable\s*=\s*(?:"([^"]*)"|'([^']*)'|\{\s*["'`]([^"'`$]*)["'`]\s*\})/.exec(attributes);
       tags.push({
         file: source.file,
-        line: lineAt(source.text, match.index),
+        line: lineAt(match.index),
         cssVariable: literal === null ? undefined : (literal[1] ?? literal[2] ?? literal[3]),
       });
     }
@@ -89,7 +91,7 @@ export function relativeImports(source: AstroFile, aliases: ImportAliases): read
   const found: string[] = [];
   const pattern = /import\s+(?:[\w$*{}\s,]+\s+from\s+)?['"]([^'"]+)['"]/g;
   const body = frontmatterOf(source.text).body;
-  for (let match = pattern.exec(body); match !== null && found.length < 200; match = pattern.exec(body)) {
+  for (let match = pattern.exec(body); match !== null; match = pattern.exec(body)) {
     const specifier = match[1] ?? '';
     const alias = [...aliases].find(([prefix]) => specifier.startsWith(prefix));
     const joined = specifier.startsWith('.')
@@ -104,7 +106,7 @@ export function relativeImports(source: AstroFile, aliases: ImportAliases): read
   return found;
 }
 
-/** For each head file, how many pages reach it through imports, following at most FONT_LIMITS.importDepthMax steps. */
+/** For each head file, how many pages reach it through imports, however long the chain; each file is visited once a page. */
 export function pagesReaching(
   files: readonly AstroFile[],
   pages: readonly string[],
@@ -116,18 +118,11 @@ export function pagesReaching(
   const reached = new Map(heads.map((head) => [head, 0]));
   for (const page of pages) {
     const seen = new Set<string>([page]);
-    let frontier = [page];
-    for (let depth = 0; depth < FONT_LIMITS.importDepthMax && frontier.length > 0; depth += 1) {
-      const next: string[] = [];
-      for (const file of frontier) {
-        for (const target of imports.get(file) ?? []) {
-          if (!seen.has(target) && seen.size < FONT_LIMITS.filesScannedMax) {
-            seen.add(target);
-            next.push(target);
-          }
-        }
+    // A set is walked in insertion order, including what is added while walking.
+    for (const file of seen) {
+      for (const target of imports.get(file) ?? []) {
+        seen.add(target);
       }
-      frontier = next;
     }
     for (const head of heads) {
       if (seen.has(head)) {

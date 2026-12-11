@@ -14,6 +14,7 @@
 // their caches by document id across collections, and an Astro id can hold
 // slashes and spaces a remote id may not.
 
+import { PLATFORM_LIMITS } from '../../shared/core/limits';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -35,7 +36,7 @@ import {
   type RemoteDocumentSummary,
   type RemoteWrite,
 } from '../../shared/properties/cmsRemote';
-import { REMOTE_SCHEMA_LIMITS, remoteNode, type RemoteOption, type RemoteSchemaField, type RemoteValue } from '../../shared/properties/cmsRemoteSchema';
+import { remoteNode, type RemoteOption, type RemoteSchemaField, type RemoteValue } from '../../shared/properties/cmsRemoteSchema';
 import { rebuildRemoteValue, type RemoteNode } from '../../shared/properties/cmsRemoteTree';
 import { astroSchemaFields, labelize, referencedCollections } from './astroRemoteSchema';
 import { createAstroCollection } from './astroCollectionConfig';
@@ -146,9 +147,8 @@ type Collection = ContentCollection;
 
 /** The field a Markdown entry's body is edited as, below its frontmatter. */
 export const BODY_FIELD = 'body';
-const ENTRY_NAMES_MAX = 100;
 // A key the panel can write (parseRemoteFieldName): no system `_` keys.
-const FIELD_NAME = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
+const FIELD_NAME = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
 const EXTENSIONS = ['md', 'mdx', 'markdown', 'mdoc', 'json', 'yaml', 'yml', 'toml'] as const;
 
 export function astroRemoteService(projectPath: string, host: AstroRemoteHost): AstroRemoteService {
@@ -361,7 +361,6 @@ function cellInput(value: RemoteValue | undefined): CellInput {
 export function documentId(collection: string, entryId: string): string {
   const hash = createHash('sha256').update(entryId).digest('hex').slice(0, 16);
   const id = `${collection}.${hash}`;
-  assert(id.length <= 128, 'A document id fits the remote id bound');
   assert(id.endsWith(hash), 'A document id ends with its hash');
   return id;
 }
@@ -377,7 +376,7 @@ function collectionOfId(id: string): string {
 // A collection the panel lists: a name the remote views can carry, and a loader the source registry recognises.
 // Collections built by code (custom loaders) are listed too, read-only (facts G6); one with no loader is not.
 function listed(projectPath: string, collection: Collection): boolean {
-  if (!/^[A-Za-z_][\w.-]{0,127}$/.test(collection.name)) {
+  if (!/^[A-Za-z_][\w.-]*$/.test(collection.name)) {
     return false;
   }
   return isListedSource(projectPath, collection);
@@ -406,9 +405,7 @@ function documentList(projectPath: string, collection: Collection, cellsOf: (ent
     throw new Error(listed.reason);
   }
   const field = orderFieldIn(collection);
-  // A collection past the bound shows its first entries; the panel lists no more than that.
-  const ordered = listedOrder(projectPath, { collection, field, entries: listed.entries });
-  const entries = ordered.slice(0, CMS_REMOTE_LIMITS.documentsMax);
+  const entries = listedOrder(projectPath, { collection, field, entries: listed.entries });
   // The list's picture is the entry's first image field, as Sanity's list shows its first image.
   const image = firstImageField(collection);
   const documents = entries.map((entry) => {
@@ -416,7 +413,7 @@ function documentList(projectPath: string, collection: Collection, cellsOf: (ent
     const summary = summaryOf(projectPath, collection.name, entry, image);
     return cells === undefined ? summary : { ...summary, cells };
   });
-  assert(documents.length <= CMS_REMOTE_LIMITS.documentsMax, 'A list stays within its bound');
+  assert(documents.length === listed.entries.length, 'Every entry is listed');
   return source === undefined ? { documents, orderable: false } : { documents, orderable: orderableSource(projectPath, { collection, field, source }), source };
 }
 
@@ -581,7 +578,6 @@ function documentOf(
   const body = bodyField(entry, declared);
   const editedAt = modified(projectPath, entry.file);
   const slug = entrySlugOf(collection, { entry, entries: own.entries });
-  assert(fields.length <= CMS_REMOTE_LIMITS.fieldsMax, 'A document has bounded fields');
   return {
     id: documentId(collection.name, entry.id),
     type: collection.name,
@@ -667,7 +663,6 @@ async function templateOf(projectPath: string, collection: Collection, collectio
   const fields = declared.map((field) => ({ ...field, value: undefined }));
   const markdown = own.entries.some((entry) => entry.hasBody === true) || markdownGlob(collection);
   const body = markdown ? bodyField({ hasBody: true }, declared) : undefined;
-  assert(fields.length <= CMS_REMOTE_LIMITS.fieldsMax, 'A template has bounded fields');
   return {
     id: REMOTE_TEMPLATE_ID,
     type: collection.name,
@@ -690,10 +685,8 @@ function entrySlugOf(collection: Collection, context: { readonly entry: Entry | 
     .filter((other) => other.id !== entry?.id)
     .map((other) => splitEntryId(other.id))
     .filter((other) => other.folder === own.folder)
-    .map((other) => other.value)
-    .slice(0, ENTRY_SLUG_LIMITS.takenMax);
+    .map((other) => other.value);
   const lock = entry === undefined ? collectionRenameLock(collection) : entryRenameLock(renameable(collection), entry);
-  assert(taken.length <= ENTRY_SLUG_LIMITS.takenMax, 'Taken slugs are bounded');
   assert(own.folder === '' || own.folder.endsWith('/'), 'A folder ends with its slash');
   return {
     ...own,
@@ -775,8 +768,7 @@ async function referenceTargets(
   for (const name of referencedCollections(collection.schema)) {
     const target = collections.find((candidate) => candidate.name === name);
     const entries = target === undefined ? [] : listEntries(projectPath, target).entries;
-    // Past the bound a reference is typed rather than chosen from a list too long to use.
-    if (target !== undefined && entries.length <= REMOTE_SCHEMA_LIMITS.optionsMax) {
+    if (target !== undefined) {
       const image = firstImageField(target);
       targets.set(
         name,
@@ -878,7 +870,8 @@ function createRecord(projectPath: string, collection: Collection, file: string)
 }
 
 function freeName(base: string, extension: string): string {
-  for (let index = 1; index <= ENTRY_NAMES_MAX; index += 1) {
+  // Each taken name is a file in the folder, so a free one comes within as many tries as there are files.
+  for (let index = 1; index <= PLATFORM_LIMITS.arrayLengthMax; index += 1) {
     const name = index === 1 ? `untitled.${extension}` : `untitled-${index}.${extension}`;
     if (!fs.existsSync(path.join(base, name))) {
       return name;

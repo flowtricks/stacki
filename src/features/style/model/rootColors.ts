@@ -13,10 +13,6 @@ import type { ProjectVariable } from './webflow';
 
 /** The most values one root question carries; a longer batch is asked in several. */
 export const ROOT_COLOR_BATCH_MAX = 256;
-/** The longest value asked about, and the longest color accepted back. */
-export const ROOT_COLOR_CHARS_MAX = 512;
-/** How many `var()` steps the declared-text reading follows before it gives up (a cycle, or a deep chain). */
-export const LITERAL_DEPTH_MAX = 16;
 
 // A color as getComputedStyle writes one: a color function, a hex, or `transparent`. Nothing that
 // could close the style it is painted into (`;`, braces, angle brackets) is accepted.
@@ -35,18 +31,15 @@ export interface RootColorQuery {
 
 /**
  * The query the root cache runs: `ask` the page about each value, in batches of at most
- * ROOT_COLOR_BATCH_MAX, the replies merged. A value past ROOT_COLOR_CHARS_MAX is not asked and has no
- * answer; a batch the page does not answer leaves its values unanswered.
+ * ROOT_COLOR_BATCH_MAX, the replies merged. A batch the page does not answer leaves its values
+ * unanswered.
  */
 export function rootColorQuery(ask: (values: string[]) => Promise<Reply>): (path: string, values: string[]) => Promise<Reply> {
   return async (_path, values) => {
-    const asked = values.filter((value) => value.length <= ROOT_COLOR_CHARS_MAX);
-    assert(asked.length <= values.length, 'rootColorQuery: only asked values are kept');
     const merged: Record<string, unknown> = {};
-    const batches = Math.ceil(asked.length / ROOT_COLOR_BATCH_MAX);
+    const batches = Math.ceil(values.length / ROOT_COLOR_BATCH_MAX);
     for (let batch = 0; batch < batches; batch++) {
-      const slice = asked.slice(batch * ROOT_COLOR_BATCH_MAX, (batch + 1) * ROOT_COLOR_BATCH_MAX);
-      assert(slice.length <= ROOT_COLOR_BATCH_MAX, 'rootColorQuery: a batch is bounded');
+      const slice = values.slice(batch * ROOT_COLOR_BATCH_MAX, (batch + 1) * ROOT_COLOR_BATCH_MAX);
       const reply = await ask(slice);
       for (const value of slice) {
         merged[value] = reply?.[value];
@@ -59,7 +52,7 @@ export function rootColorQuery(ask: (values: string[]) => Promise<Reply>): (path
 /**
  * The page's answer for one value as a color a swatch can paint: an `rgb()`, `color(srgb …)`,
  * `oklch()` or other color function, a hex, or `transparent`. Undefined for no answer, a value that
- * computed to no color (a length, a font), or anything that is not a bounded color.
+ * computed to no color (a length, a font), or anything that is not a color.
  */
 export function parseComputedColor(answer: unknown): string | undefined {
   if (typeof answer !== 'string') {
@@ -67,9 +60,6 @@ export function parseComputedColor(answer: unknown): string | undefined {
   }
   const trimmed = answer.trim();
   if (trimmed.length === 0) {
-    return undefined;
-  }
-  if (trimmed.length > ROOT_COLOR_CHARS_MAX) {
     return undefined;
   }
   return COMPUTED_COLOR.test(trimmed) ? trimmed : undefined;
@@ -91,25 +81,30 @@ export function declaredValues(variables: readonly ProjectVariable[]): ReadonlyM
  * `value` read from the declared text: a `var(--a)` (or `--a`) is replaced by what `--a` is declared
  * as, again while that is a reference, and a reference with no declaration takes its fallback. The
  * result is what the app's own document can paint (`white`, `#fff`); undefined for a reference that
- * names nothing declared and has no fallback, or a chain past LITERAL_DEPTH_MAX.
+ * names nothing declared and has no fallback, or a chain that comes back to itself.
  */
 export function literalColorOf(value: string, declared: ReadonlyMap<string, string>): string | undefined {
   let current = value.trim();
   if (current.startsWith('--')) {
     current = `var(${current})`;
   }
-  for (let depth = 0; depth < LITERAL_DEPTH_MAX; depth++) {
-    const match = REFERENCE.exec(current);
-    if (match === null) {
-      return current === '' ? undefined : current;
-    }
+  // A declaration is followed once and a fallback is shorter than its reference, so the loop ends.
+  const followed = new Set<string>();
+  for (let match = REFERENCE.exec(current); match !== null; match = REFERENCE.exec(current)) {
     const name = match[1];
     assert(name !== undefined, 'literalColorOf: a reference has a name');
-    const next = declared.get(name) ?? match[2];
+    const target = declared.get(name);
+    if (target !== undefined) {
+      if (followed.has(name)) {
+        return undefined;
+      }
+      followed.add(name);
+    }
+    const next = target ?? match[2];
     if (next === undefined) {
       return undefined;
     }
     current = next.trim();
   }
-  return undefined;
+  return current === '' ? undefined : current;
 }

@@ -18,11 +18,6 @@
 // Breakpoint switches are not this function's business: while following, the canvas width moves the
 // target (model/followWidth.ts), and a held target stays put until the selection leaves its component.
 
-import { assert } from '../../../../shared/core/assert';
-
-/** The most queries weighed for one element, matching the dropdown's own bound. */
-export const ACTIVE_QUERY_AVAILABLE_MAX = 512;
-
 export interface ActiveQueryInput {
   /** The query key the panel was on (`''` is Base). */
   readonly previous: string;
@@ -34,7 +29,6 @@ export interface ActiveQueryInput {
 
 /** The query to edit on the new element: `previous` where the element offers it, else the followed row, else Base (`''`). */
 export function resolveActiveQuery(input: ActiveQueryInput): string {
-  assert(input.available.length <= ACTIVE_QUERY_AVAILABLE_MAX, 'resolveActiveQuery: the available list is within its bound');
   if (input.previous === '') {
     return '';
   }

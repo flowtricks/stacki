@@ -32,7 +32,7 @@ export const messages = {
   'cmsFeed.step.find': 'Trouver le flux',
   'cmsFeed.step.idFrom': 'Adresses de page issues de',
   'cmsFeed.step.itemsMax': 'Articles à conserver',
-  'cmsFeed.step.itemsMaxTip': 'Les articles les plus récents, jusqu’à 200.',
+  'cmsFeed.step.itemsMaxTip': 'Les articles les plus récents, jusqu’à 1000.',
   'cmsFeed.step.plainTextTip': 'Les articles sont conservés en texte brut : leur mise en forme est omise.',
   'cmsFeed.step.postCount': {
     one: '{count} article',

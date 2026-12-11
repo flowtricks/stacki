@@ -8,17 +8,6 @@ import { parseIpcPayload } from '../../../shared/ipc/ipcPayloads';
 import { failureOf, type Failure } from '../../lib/cleanError';
 import { parseMergeResult } from './gitBridge';
 
-/** The most changed lines main reports (electron/lib/mainLimits.ts `changedLinesMax`; a test pins that the two agree). */
-export const CHANGED_LINES_MAX = 1_000_000;
-/** Changed lines from main: a nonnegative safe integer within the bound main itself keeps, anything else is refused. */
-function changedLinesCount(input: unknown): number {
-  const lines = count(input);
-  if (lines > CHANGED_LINES_MAX) {
-    throw new Error('Git info: changed lines exceed the limit');
-  }
-  return lines;
-}
-
 const repository = object({
   branch: text,
   branches: list(text),
@@ -30,7 +19,7 @@ const repository = object({
   trunk: optional(text),
   defaultBranch: optional(text),
   dirtyFiles: optional(list(pathText)),
-  changedLines: optional(changedLinesCount),
+  changedLines: optional(count),
   hasUpstream: optional(boolean),
 });
 function fileKind(input: unknown): WireFileKind {

@@ -11,7 +11,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { assert } from '../../../../shared/core/assert';
 import type { Result } from '../../../../shared/core/result';
-import { FONT_LIMITS } from '../../../../shared/properties/fonts/fontLimits';
 import { checkFamilyRename, checkVariableRename, type RenameRefusal } from '../../../../shared/properties/fonts/fontRename';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
 import { CHIP_KIND_ICONS } from '../../../ui/chipKind/chipIcons';
@@ -41,8 +40,6 @@ function refusalText(translate: Translate, refusal: Exclude<RenameRefusal, 'unch
   switch (refusal) {
     case 'empty':
       return translate(field === 'name' ? 'fonts.rename.nameEmpty' : 'fonts.rename.variableEmpty');
-    case 'too-long':
-      return translate('fonts.rename.tooLong', { count: FONT_LIMITS.nameCharsMax });
     case 'shape':
       return translate(field === 'name' ? 'fonts.rename.nameShape' : 'fonts.rename.variableShape');
     case 'taken':
@@ -104,7 +101,6 @@ export function InlineNameField({
       aria-label={label}
       value={draft}
       readOnly={locked !== undefined}
-      maxLength={FONT_LIMITS.nameCharsMax + 2}
       spellCheck={false}
       autoComplete="off"
       data-name-field={field}

@@ -55,10 +55,6 @@ export const INLINE_STYLE_LABEL_KEY: MessageKey = 'styleModel.inline.label';
 
 export const INLINE_NONE: InlineStyle = { kind: 'none' };
 
-// The most properties one panel gesture writes at once: a shorthand's sides,
-// the spacing box's centre, a section's clear. Far above any real gesture.
-const INLINE_WRITE_PROPERTIES_MAX = 64;
-
 /**
  * Where the panel's edits go: the style attribute, or a rule. One value, so the attribute's chip and a rule's
  * can never both be selected. `selector` is empty while no rule is picked; `picked` says a selector was chosen
@@ -217,7 +213,6 @@ export function inlineDeclaration(value: string, flags: { readonly important: bo
  */
 export function inlineStyleWrite(text: string, properties: readonly string[], declaration: StyleDeclaration): InlineWrite {
   assert(properties.length > 0, 'inlineStyleWrite: a write names a property');
-  assert(properties.length <= INLINE_WRITE_PROPERTIES_MAX, 'inlineStyleWrite: a write names a handful of properties');
   if (text.length > LIMITS.attrCharsMax) {
     return { tag: 'refused', ...described('styleModel.inline.refusal.tooLongToEdit') };
   }

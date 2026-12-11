@@ -10,6 +10,7 @@
 // equal however the editor treated its neighbours. The longest common subsequence
 // pairs them, so a block moved, inserted or removed leaves the others matched.
 import { assert } from '../../shared/core/assert';
+import { LIMITS } from '../../shared/core/limits';
 import {
   ASTRO_IMAGE_ATTRIBUTE,
   NOTE_ATTRIBUTE,
@@ -44,10 +45,8 @@ import {
 } from './markdownBlocks';
 
 export const MARKDOWN_WRITE_LIMITS = {
-  /** The most block pairs the matcher compares; past it, only the unchanged ends match. */
+  /** The block pairs the exact matcher's table holds; a larger rewrite is matched in one pass instead. */
   matchCellsMax: 4_000_000,
-  /** How deep elements nest before their text is written plainly. */
-  depthMax: 24,
 } as const;
 
 /** The edited HTML as Markdown, keeping every unchanged block of `base` byte for byte. */
@@ -211,13 +210,43 @@ function matchBlocks(originals: readonly string[], edited: readonly string[]): R
   }
   const middleOriginals = originals.slice(head, originals.length - tail);
   const middleEdited = edited.slice(head, edited.length - tail);
-  if (middleOriginals.length * middleEdited.length <= MARKDOWN_WRITE_LIMITS.matchCellsMax) {
-    for (const [editedAt, originalAt] of longestCommon(middleOriginals, middleEdited)) {
-      matches.set(head + editedAt, head + originalAt);
-    }
+  const exact = middleOriginals.length * middleEdited.length <= MARKDOWN_WRITE_LIMITS.matchCellsMax;
+  const pairs = exact ? longestCommon(middleOriginals, middleEdited) : inOrderCommon(middleOriginals, middleEdited);
+  for (const [editedAt, originalAt] of pairs) {
+    matches.set(head + editedAt, head + originalAt);
   }
   assert(matches.size <= Math.min(originals.length, edited.length), 'Each block matches at most once');
   return matches;
+}
+
+// Pairs (edited index, original index) for a body too large for the table: each edited block takes the next unused
+// original that reads the same, so unchanged blocks keep their bytes however long the body is. Linear in both.
+function inOrderCommon(originals: readonly string[], edited: readonly string[]): readonly (readonly [number, number])[] {
+  const places = new Map<string, number[]>();
+  for (let index = originals.length - 1; index >= 0; index -= 1) {
+    const html = originals[index] ?? '';
+    const held = places.get(html);
+    if (held === undefined) {
+      places.set(html, [index]);
+    } else {
+      held.push(index);
+    }
+  }
+  const pairs: (readonly [number, number])[] = [];
+  let used = -1;
+  for (const [editedAt, html] of edited.entries()) {
+    // Places are held last first, so the end of the list is the earliest still ahead.
+    const held = places.get(html) ?? [];
+    while (held.length > 0 && (held.at(-1) ?? 0) <= used) {
+      held.pop();
+    }
+    const originalAt = held.pop();
+    if (originalAt !== undefined) {
+      pairs.push([editedAt, originalAt]);
+      used = originalAt;
+    }
+  }
+  return pairs;
 }
 
 // Pairs (edited index, original index) of a longest common subsequence.
@@ -336,7 +365,7 @@ function writeUnit(unit: Unit, writer: Writer, depth: number): string {
 
 function blockMarkdown(element: Element, writer: Writer, depth: number): string {
   const children = [...element.childNodes];
-  if (depth > MARKDOWN_WRITE_LIMITS.depthMax) {
+  if (depth > LIMITS.treeDepthMax) {
     return paragraphText(escapeText(collapse(element.textContent ?? '')), writer.style, 0);
   }
   switch (element.localName) {
@@ -482,7 +511,7 @@ export function codeInfo(language: string | undefined, own: string | undefined, 
 
 // The text of a code block, with the line breaks the editor wrote as elements.
 function codeText(node: Node, depth = 0): string {
-  if (depth > MARKDOWN_WRITE_LIMITS.depthMax) {
+  if (depth > LIMITS.treeDepthMax) {
     return node.textContent ?? '';
   }
   let text = '';
@@ -572,7 +601,7 @@ function itemMarkdown(item: Element, marker: string, writer: Writer, depth: numb
 
 // An item without a task box: its blocks under its marker. Nesting is bounded by the writer's depth.
 function plainItemMarkdown(item: Element, marker: string, writer: Writer, depth: number): string {
-  assert(depth <= MARKDOWN_WRITE_LIMITS.depthMax + 1, 'An item is written inside the depth bound');
+  assert(depth <= LIMITS.treeDepthMax + 1, 'An item is written inside the depth bound');
   const indent = ' '.repeat(marker.length);
   const children = item.localName === 'li' ? [...item.childNodes] : [item];
   const loose = [...item.children].some((child) => child.localName === 'p');
@@ -761,7 +790,7 @@ function inlineNode(node: Node, writer: Writer, place: InlinePlace): string {
   if (!isElement(node)) {
     return '';
   }
-  if (place.depth > MARKDOWN_WRITE_LIMITS.depthMax) {
+  if (place.depth > LIMITS.treeDepthMax) {
     return escapeText(collapse(node.textContent ?? ''));
   }
   const children = [...node.childNodes];

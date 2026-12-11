@@ -10,7 +10,6 @@ export const restSourceTransport = undefined;
 export { styleTransport } from '../../../../src/features/settings/styleTransport';
 export { onVariablesChanged } from '../../../../src/features/variables/variableTransport';
 export { onPropertyFilesChanged } from '../../../../src/features/componentProperties/propertyTransport';
-export const assetDropLimit = 20;
 export const assetDeletionMessage = 'The file will be removed from the draft.';
 export const collectionDeletionMessage = 'Removes the collection from the shared draft.';
 /** What deleting content collection entries does to their files. */

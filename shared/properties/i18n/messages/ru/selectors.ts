@@ -63,13 +63,6 @@ export const messages = {
   'selectors.folder.root': 'Корень проекта',
   'selectors.keepList.readError': 'Не удалось прочитать .stacki/styles.json: {error}',
   'selectors.lock.changeSheet': 'Изменить блокировку таблицы стилей',
-  'selectors.lock.tooMany': {
-    one: 'Разблокировка {selector} заблокирует по отдельности {count} другой стиль в {where}, превысив ограничение .stacki/styles.json в {limit} имён. Разблокируйте вместо этого {where}.',
-    few: 'Разблокировка {selector} заблокирует по отдельности {count} других стиля в {where}, превысив ограничение .stacki/styles.json в {limit} имён. Разблокируйте вместо этого {where}.',
-    many: 'Разблокировка {selector} заблокирует по отдельности {count} других стилей в {where}, превысив ограничение .stacki/styles.json в {limit} имён. Разблокируйте вместо этого {where}.',
-    other:
-      'Разблокировка {selector} заблокирует по отдельности {count} другого стиля в {where}, превысив ограничение .stacki/styles.json в {limit} имён. Разблокируйте вместо этого {where}.',
-  },
   'selectors.lock.unlockStyle': 'Разблокировать стиль',
   'selectors.more': 'Показать ещё',
   'selectors.notes': {
@@ -92,8 +85,6 @@ export const messages = {
   'selectors.problem.styleNoClosing': 'У блока {tag} нет закрывающего тега там, где его разместил парсер',
   'selectors.problem.styleNoPosition': 'У блока {tag} нет позиции в исходном коде',
   'selectors.problem.tagOpen': 'Тег не закрыт символом >',
-  'selectors.problem.tooManySelectors': 'В проекте слишком много селекторов',
-  'selectors.problem.tooManyToCheck': 'Слишком много селекторов для проверки',
   'selectors.reason.computedClasses': '{to} вычисляет классы из данных, которые {from} загружает извне проекта',
   'selectors.reason.injectedHtml': '{to} вставляет HTML, который {from} может получить извне проекта',
   'selectors.reason.packageFile': 'Не удалось прочитать файл установленного пакета: {detail}',

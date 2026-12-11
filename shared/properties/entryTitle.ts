@@ -28,9 +28,6 @@ const ASTRO_NAME_KEYS = ['header', 'question', 'siteName', 'quote'] as const;
 /** A name past this is cut, so a long field cannot stretch a list row. */
 export const ENTRY_TITLE_CHARS_MAX = 200;
 
-/** Fields read for a name at most, so a record with thousands of keys costs a bounded scan. */
-const ENTRY_TITLE_FIELDS_MAX = 200;
-
 /** What gives an entry its name when it has none. */
 export const UNTITLED = 'untitled';
 
@@ -54,13 +51,12 @@ export function titleFieldsOf(schema: unknown): TitleFields {
   }
   const order: string[] = [];
   const skipped: string[] = [];
-  for (const [name, property] of Object.entries(properties).slice(0, ENTRY_TITLE_FIELDS_MAX)) {
+  for (const [name, property] of Object.entries(properties)) {
     order.push(name);
     if (namesNothing(property)) {
       skipped.push(name);
     }
   }
-  assert(order.length <= ENTRY_TITLE_FIELDS_MAX, 'Title fields are bounded');
   assert(skipped.length <= order.length, 'Only declared fields are skipped');
   return { order, skipped };
 }
@@ -107,9 +103,10 @@ function namedTitle(record: Readonly<Record<string, unknown>>): string | undefin
 // a collection with no schema), the order the file wrote them in.
 function firstTextTitle(record: Readonly<Record<string, unknown>>, fields: TitleFields): string | undefined {
   const declared = new Set(fields.order);
-  const names = [...fields.order, ...Object.keys(record).filter((name) => !declared.has(name))].slice(0, ENTRY_TITLE_FIELDS_MAX);
+  const names = [...fields.order, ...Object.keys(record).filter((name) => !declared.has(name))];
+  const skipped = new Set(fields.skipped);
   for (const name of names) {
-    if (fields.skipped.includes(name)) {
+    if (skipped.has(name)) {
       continue;
     }
     const text = shortText(record[name]);

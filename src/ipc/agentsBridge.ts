@@ -56,14 +56,9 @@ export async function deleteProjectAgent(projectPath: string, target: AgentDelet
 // The Settings tab and the AI panel are separate trees; a write in one lists the other again.
 type AgentsListener = () => void;
 const listeners = new Set<AgentsListener>();
-/** One window has one Settings tab and one AI panel; a handful of listeners at most. */
-const LISTENERS_MAX = 16;
 
 /** Hears the app's own agent writes. Returns the unsubscribe. */
 export function onProjectAgentsChanged(listener: AgentsListener): () => void {
-  if (listeners.size >= LISTENERS_MAX) {
-    throw new Error('Too many agents listeners');
-  }
   listeners.add(listener);
   return () => {
     listeners.delete(listener);

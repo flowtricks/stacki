@@ -15,7 +15,6 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ADMIN_ROLE_ID,
   DEFAULT_PROJECT_ROLES,
-  ROLE_LIMITS,
   roleViewOf,
   serializeProjectRoles,
   type ProjectRole,
@@ -446,7 +445,6 @@ export function deleteRoleSummary(
   translate: Translator = ENGLISH_TRANSLATE,
 ): string {
   assert(role.id !== ADMIN_ROLE_ID, 'Admin is never deleted');
-  assert(role.members.length <= ROLE_LIMITS.membersMax, 'Members are bounded');
   const count = role.members.length;
   const members = count === 0 ? translate('roles.delete.noMembers') : translate('roles.delete.members', { count, members: role.members.join(', ') });
   const parts = [members];

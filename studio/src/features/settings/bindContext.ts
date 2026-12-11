@@ -19,7 +19,6 @@ import { useTemplateEntryProps } from '../pages/templateEntryStore';
 import { shownPickerCollections, useFileCollections, useProjectSources } from '../../../vendor/stacki/src/app/state/projectSources';
 
 // Loops around one node at most: deeper nesting is not a page anyone edits.
-const LOOP_DEPTH_MAX = 32;
 
 export function useBindContext(file: string, source: string, nodes: readonly ParserNode[], selected: string): RichContext {
   const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---/.exec(source)?.[1] ?? '';
@@ -60,7 +59,6 @@ function importsOf(source: string) {
 // The heads of the loops around a node, outermost first: `pastors.map((pastor) => (`.
 function loopHeads(nodes: readonly ParserNode[], id: string): string[] {
   const trail = trailTo(nodes, id) ?? [];
-  assert(trail.length <= LOOP_DEPTH_MAX * 4, 'A selection sits at a bounded depth');
   return trail.flatMap((node) => (node.kind === 'map' ? [node.head] : []));
 }
 

@@ -28,5 +28,4 @@ export const messages = {
   'configSection.summary.off': '{label}已關閉',
   'configSection.summary.on': '{label}已開啟',
   'configSection.summary.value': '{label}：{value}',
-  'configSection.tooMany': '變更數量超過一次儲存所能容納的上限。請先對其中一部分點選「完成」，再處理其餘部分。',
 } as const satisfies CatalogOf<MessageKey>;

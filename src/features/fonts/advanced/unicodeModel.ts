@@ -2,7 +2,7 @@
 // the typed ranges checked as they are typed (the shared rule, fontAdvanced.ts), and how many characters the
 // list covers, overlaps counted once. Pure, so the card and its tests share one rule.
 import { assert } from '../../../../shared/core/assert';
-import { ADVANCED_LIMITS, isUnicodeRange } from '../../../../shared/properties/fonts/fontAdvanced';
+import { isUnicodeRange } from '../../../../shared/properties/fonts/fontAdvanced';
 import type { MessageKey } from '../../../lib/i18n/localeContext';
 
 export interface UnicodePreset {
@@ -38,8 +38,7 @@ export function toggledPreset(values: readonly string[], preset: UnicodePreset):
     return values.filter((value) => !presetRanges.includes(value.toUpperCase()));
   }
   const listed = upper(values);
-  const next = [...values, ...preset.ranges.filter((range) => !listed.includes(range.toUpperCase()))];
-  return next.slice(0, ADVANCED_LIMITS.unicodeRangesMax);
+  return [...values, ...preset.ranges.filter((range) => !listed.includes(range.toUpperCase()))];
 }
 
 /** One range as its first and last code point; a wildcard (`U+4??`) spans every digit it leaves open. */
@@ -60,7 +59,6 @@ export function rangeBounds(value: string): { readonly low: number; readonly hig
 
 /** How many characters the valid ranges cover, each counted once however the ranges overlap. */
 export function characterCount(values: readonly string[]): number {
-  assert(values.length <= ADVANCED_LIMITS.unicodeRangesMax * 2, 'Range lists are bounded');
   const bounds = values.flatMap((value) => {
     const range = rangeBounds(value);
     return range === undefined ? [] : [range];
@@ -75,6 +73,6 @@ export function characterCount(values: readonly string[]): number {
       reached = range.high;
     }
   }
-  assert(count <= ADVANCED_LIMITS.codePointMax + 1, 'No more characters than Unicode has');
+  assert(count >= 0, 'A count of characters');
   return count;
 }

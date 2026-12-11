@@ -4,9 +4,8 @@ import { published } from '../publishing/publishFailure';
 import { publishGit } from '../publishing/publishGit';
 import { publishCommitMessage } from '../publishing/publishAttribution';
 import { overlayPublishSource } from '../github/nativePublish';
-import { gitWorkspaceBranch, gitRevision, gitWorkspaceLimits, type GitWorkspaceManifest } from './gitWorkspaceContract';
-import assert from 'node:assert/strict';
-import { gitWorkspaceContext, gitWorkspaceRun, gitWorkspaceCommit } from './gitWorkspaceObjects';
+import { gitWorkspaceBranch, gitRevision, type GitWorkspaceManifest } from './gitWorkspaceContract';
+import { gitWorkspaceContext, gitWorkspaceRun, gitWorkspaceCommit, GIT_REFSPECS_PER_FETCH } from './gitWorkspaceObjects';
 import { checkpointGitWorkspace } from './gitWorkspaceCheckpoint';
 import { ReferencedError } from '../../shared/referencedError';
 
@@ -97,7 +96,6 @@ async function fetchPublishBases(
   remote: string,
   expected: string,
 ) {
-  assert(manifest.remote.length <= gitWorkspaceLimits.branches, 'GitHub heads are bounded by the branch limit');
   const head = gitWorkspaceBranch(manifest).head;
   const bases = expected ? [expected] : [];
   for (const entry of manifest.remote) {
@@ -111,9 +109,11 @@ async function fetchPublishBases(
   if (bases.length === 0) {
     return;
   }
-  assert(bases.length <= gitWorkspaceLimits.branches, 'Publish bases are bounded by the branch limit');
   const references = bases.map((base, index) => `+${gitRevision(base)}:refs/stacki/publish-base/${index}`);
-  await run(['fetch', '--quiet', '--depth=301', '--filter=blob:none', '--no-tags', remote, ...references]);
+  for (let start = 0; start < references.length; start += GIT_REFSPECS_PER_FETCH) {
+    const batch = references.slice(start, start + GIT_REFSPECS_PER_FETCH);
+    await run(['fetch', '--quiet', '--depth=301', '--filter=blob:none', '--no-tags', remote, ...batch]);
+  }
 }
 
 async function verifyPublishAncestry(git: PublishSource['git'], expected: string, head: string) {

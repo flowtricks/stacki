@@ -39,7 +39,7 @@ export const messages = {
   'cmsConnections.input.invalid.header': 'ヘッダー名が無効です。',
   'cmsConnections.input.invalid.locale': 'Payloadのロケールが無効です。',
   'cmsConnections.input.invalid.projectId': 'SanityのプロジェクトIDが無効です。',
-  'cmsConnections.input.label': '接続名は1〜{max}文字です。',
+  'cmsConnections.input.label': '接続名を入力してください。',
   'cmsConnections.input.password.enter': 'パスワードを入力してください。',
   'cmsConnections.input.password.oneLine': 'パスワードは1行で入力してください。',
   'cmsConnections.input.secret.paste': 'APIキーを貼り付けてください。',

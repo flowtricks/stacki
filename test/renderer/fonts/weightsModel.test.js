@@ -82,7 +82,7 @@ test('italic follows the font: on, offered, or not available at all', () => {
   assert.equal(strip(['400'], { italic: true, catalog: { weights: [400], styles: ['normal'] } }).italic, 'on');
 });
 
-test('the negative space: nothing written, unreadable weights, out-of-range values and too many entries', () => {
+test('the negative space: nothing written, unreadable weights and out-of-range values', () => {
   const empty = strip([]);
   assert.deepEqual(empty.loaded, []);
   assert.equal(empty.editable, false);
@@ -91,7 +91,8 @@ test('the negative space: nothing written, unreadable weights, out-of-range valu
   assert.deepEqual(odd.loaded, []);
   assert.deepEqual(odd.ranges, []);
   assert.deepEqual(strip([], { catalog: { weights: [0, 400, 5000, 1.5], styles: ['normal'] } }).offered, [400]);
-  assert.throws(() => strip(Array.from({ length: 19 }, () => '400')), /bounded number of weights/);
+  const every = Array.from({ length: 500 }, (_, index) => String(index + 1));
+  assert.equal(strip(every).loaded.length, 500, 'every written weight is shown');
   assert.throws(() => model.toggledWeights(strip(['400', '700']), 0), /a weight is between 1 and 1000/);
 });
 

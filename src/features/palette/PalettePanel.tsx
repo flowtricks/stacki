@@ -38,6 +38,8 @@ import { useDelayedTooltip } from '../../ui/delayedTooltip';
 import FittedTooltip from '../../ui/FittedTooltip';
 import { can } from '../../../shared/properties/projectRoles';
 import { useCurrentRole } from '../../lib/useCurrentRole';
+import { useScrolledSlice } from '../../ui/growingSlice';
+import type { RoleView } from '../../../shared/properties/projectRoles';
 import { currentRole } from '../../lib/currentRole';
 import { useTranslate, useTranslateDescribed, useTranslateRich } from '../../lib/i18n/useTranslate';
 import { PanelHeader } from '../../ui/PanelHeader';
@@ -287,32 +289,74 @@ interface RenameRequest {
   readonly focus: 'name' | 'folder';
 }
 
+/** Components drawn first, and appended each time the list's end comes near (src/ui/growingSlice.ts); search covers every one. */
+const PALETTE_BATCH = 200;
+
+/** The groups cut after the first `count` components: whole groups while they fit, then the front of the group that straddles. */
+export function groupsUpTo(groups: PaletteListProps['groups'], count: number): PaletteListProps['groups'] {
+  const drawn: (readonly [string, readonly ScanComponent[]])[] = [];
+  let left = count;
+  for (const [folder, items] of groups) {
+    if (left > 0) {
+      drawn.push([folder, items.length <= left ? items : items.slice(0, left)]);
+      left -= items.length;
+    }
+  }
+  return drawn;
+}
+
 function PaletteList(props: PaletteListProps) {
-  const itemCount = props.groups.reduce((count, [, items]) => count + items.length, 0);
+  const itemCount = useMemo(() => props.groups.reduce((count, [, items]) => count + items.length, 0), [props.groups]);
+  // One role subscription for the whole list, however many rows it draws: a row that subscribed would add a listener each.
+  const role = useCurrentRole();
+  const slice = useScrolledSlice(`${props.query}|${props.pick === undefined ? 'browse' : 'pick'}`, itemCount, PALETTE_BATCH);
+  const drawn = useMemo(() => groupsUpTo(props.groups, slice.shown), [props.groups, slice.shown]);
+  // A folder's files and the files under its path are read once per list, not once per header.
+  const byFolder = useMemo(() => folderFiles(props.allComponents), [props.allComponents]);
   return (
     <div className="panel-body" onMouseLeave={props.preview.cancel}>
-      {props.groups.map(([folder, items]) => (
+      {drawn.map(([folder, items]) => (
         <React.Fragment key={folder || '__root'}>
           {folder && (
             <div className="palette-folder">
               {folder}
-              <FolderRoles folder={folder} props={props} />
+              <FolderRoles folder={folder} props={props} role={role} byFolder={byFolder} />
             </div>
           )}
           {items.map((component) => (
-            <PaletteItem key={component.path} component={component} props={props} />
+            <PaletteItem key={component.path} component={component} props={props} role={role} />
           ))}
         </React.Fragment>
       ))}
+      {slice.more && <div className="palette-sentinel" ref={slice.sentinelRef} aria-hidden="true" />}
       {itemCount === 0 && <PaletteEmpty count={props.componentCount} query={props.query} />}
     </div>
   );
 }
 
-function PaletteItem({ component, props }: { readonly component: ScanComponent; readonly props: PaletteListProps }) {
+/** Each component folder's rule files, and every component's rule file by path, for the folder headers' menus. */
+interface FolderFiles {
+  readonly files: ReadonlyMap<string, readonly string[]>;
+  readonly all: readonly { readonly file: string; readonly component: ScanComponent }[];
+}
+
+function folderFiles(components: readonly ScanComponent[]): FolderFiles {
+  const files = new Map<string, string[]>();
+  const all: { readonly file: string; readonly component: ScanComponent }[] = [];
+  for (const component of components) {
+    const file = componentRuleFile(component);
+    if (file !== undefined) {
+      all.push({ file, component });
+      files.set(component.folder, [...(files.get(component.folder) ?? []), file]);
+    }
+  }
+  return { files, all };
+}
+
+function PaletteItem({ component, props, role }: { readonly component: ScanComponent; readonly props: PaletteListProps; readonly role: RoleView }) {
   const translate = useTranslate();
   // Dimmed, with its reason on the icon: this admin's rules keep the component out of search.
-  const unsearched = searchHidden(useCurrentRole(), component);
+  const unsearched = searchHidden(role, component);
   const tooltip = useDelayedTooltip();
   const why = unsearched ? translate('palette.panel.searchHidden') : undefined;
   const picking = props.pick === undefined ? undefined : pickableFile(component);
@@ -350,7 +394,7 @@ function PaletteItem({ component, props }: { readonly component: ScanComponent; 
         {component.isLayout ? <LayoutIcon size={14} /> : <ElementComponentIcon size={14} />}
       </span>
       {why !== undefined && tooltip.value !== undefined && <FittedTooltip anchor={tooltip.value}>{why}</FittedTooltip>}
-      <ItemRoles component={component} props={props} />
+      <ItemRoles component={component} props={props} role={role} />
       <span className="label">
         {prettyComponentName(component.name)}
         <div className="sub">
@@ -380,9 +424,8 @@ function PaletteItem({ component, props }: { readonly component: ScanComponent; 
 
 // The "…" for one component: Edit settings, Open canvas, Show instances, Roles (when the project has roles), then Duplicate and Delete. Rows the
 // viewer's role may not use, or the host cannot do, are left out; Delete is shown disabled, with why, while the component is used.
-function ItemRoles({ component, props }: { readonly component: ScanComponent; readonly props: PaletteListProps }) {
+function ItemRoles({ component, props, role }: { readonly component: ScanComponent; readonly props: PaletteListProps; readonly role: RoleView }) {
   const translate = useTranslate();
-  const role = useCurrentRole();
   const file = componentRuleFile(component);
   const rules = props.roleRules;
   const management = props.management;
@@ -437,7 +480,7 @@ function componentChanges(
   component: ScanComponent,
   file: string | undefined,
   props: PaletteListProps,
-  role: ReturnType<typeof useCurrentRole>,
+  role: RoleView,
   translate: ReturnType<typeof useTranslate>,
 ): readonly MenuEntry[] {
   const management = props.management;
@@ -478,25 +521,34 @@ function deleteRow(translate: ReturnType<typeof useTranslate>, onSelect: () => v
 }
 
 // The same for a folder header: Roles over the folder, then Duplicate and Delete of the folder and every component under it.
-function FolderRoles({ folder, props }: { readonly folder: string; readonly props: PaletteListProps }) {
+function FolderRoles({
+  folder,
+  props,
+  role,
+  byFolder,
+}: {
+  readonly folder: string;
+  readonly props: PaletteListProps;
+  readonly role: RoleView;
+  readonly byFolder: FolderFiles;
+}) {
   const translate = useTranslate();
-  const role = useCurrentRole();
-  const files = props.allComponents
-    .filter((component) => component.folder === folder)
-    .flatMap((component) => {
-      const file = componentRuleFile(component);
-      return file === undefined ? [] : [file];
-    });
+  const files = byFolder.files.get(folder) ?? [];
   const first = files[0];
   const rules = props.roleRules;
   const path = first === undefined ? '' : first.slice(0, first.lastIndexOf('/'));
   if (path === '') {
     return undefined;
   }
-  const under = props.allComponents.filter((component) => componentRuleFile(component)?.startsWith(`${path}/`) === true);
+  // Only built when the menu opens: the scan of every component is not paid per header per render.
   const entries = (): readonly MenuEntry[] => [
     ...(rules === undefined ? [] : [{ ...rolesSubmenu(rules, { kind: 'folder', path }, files, translate), icon: <UsersIcon size={14} /> }]),
-    ...folderChanges({ folder, path, under }, props, role, translate),
+    ...folderChanges(
+      { folder, path, under: byFolder.all.filter((entry) => entry.file.startsWith(`${path}/`)).map((entry) => entry.component) },
+      props,
+      role,
+      translate,
+    ),
   ];
   return <PaletteRowMenu entries={entries} name={folder} onOpenChange={props.preview.block} />;
 }
@@ -504,7 +556,7 @@ function FolderRoles({ folder, props }: { readonly folder: string; readonly prop
 function folderChanges(
   folder: { readonly folder: string; readonly path: string; readonly under: readonly ScanComponent[] },
   props: PaletteListProps,
-  role: ReturnType<typeof useCurrentRole>,
+  role: RoleView,
   translate: ReturnType<typeof useTranslate>,
 ): readonly MenuEntry[] {
   const management = props.management;

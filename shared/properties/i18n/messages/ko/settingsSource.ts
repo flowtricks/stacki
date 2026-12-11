@@ -10,7 +10,6 @@ export const messages = {
   'settingsSource.review.added': '추가된 줄',
   'settingsSource.review.creates': '{file} 만들기',
   'settingsSource.review.edits': '{file}, {line}번째 줄부터',
-  'settingsSource.review.more': { other: '{count}줄 더' },
   'settingsSource.review.removed': '삭제된 줄',
   'settingsSource.review.same': '바꿀 내용이 없습니다. 파일에 이미 이렇게 적혀 있습니다.',
   'settingsSource.save': '저장',

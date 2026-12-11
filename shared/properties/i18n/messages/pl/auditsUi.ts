@@ -75,7 +75,6 @@ export const messages = {
   },
   'auditsUi.fixes.info': 'Co zmieni Zastosuj',
   'auditsUi.fixes.line': 'wiersz {line}',
-  'auditsUi.fixes.more': { one: '+ {count} więcej', few: '+ {count} więcej', many: '+ {count} więcej', other: '+ {count} więcej' },
   'auditsUi.fixes.title': {
     one: 'Zastosuj wykona {count} zmianę',
     few: 'Zastosuj wykona {count} zmiany',

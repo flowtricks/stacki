@@ -1,4 +1,5 @@
 import Popup from '../../ui/Popup';
+import { useGrowingSlice } from '../../ui/growingSlice';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import { comparePageNames, isCollectionRoute } from './pageOrder';
@@ -111,9 +112,15 @@ function usePagePosition(buttonRef: RefObject<HTMLButtonElement>, { open }: { re
   return position;
 }
 
+const PAGE_MENU_BATCH = 200;
+
 type PageState<T extends Page> = ReturnType<typeof usePageSwitcher<T>>;
 function PageMenu<T extends Page>({ state, currentPage }: { readonly state: PageState<T>; readonly currentPage: T | undefined }) {
   const translate = useTranslate();
+  // Rows are drawn as they are reached; the search and the arrow keys run over every page.
+  const { shown, more, rootRef, sentinelRef, reveal } = useGrowingSlice(state.query, state.filtered.length, PAGE_MENU_BATCH);
+  const highlight = state.highlight;
+  useLayoutEffect(() => reveal(highlight + 1), [highlight, reveal]);
   const onInputKey = (event: React.KeyboardEvent<HTMLInputElement>): void => {
     switch (event.key) {
       case 'ArrowDown':
@@ -147,8 +154,8 @@ function PageMenu<T extends Page>({ state, currentPage }: { readonly state: Page
         }}
         onKeyDown={onInputKey}
       />
-      <div className="page-menu-list" role="listbox" aria-label={translate('pages.title')}>
-        {state.filtered.map((page, index) => (
+      <div ref={rootRef} className="page-menu-list" role="listbox" aria-label={translate('pages.title')}>
+        {state.filtered.slice(0, shown).map((page, index) => (
           <PageRow
             key={page.path}
             page={page}
@@ -158,6 +165,7 @@ function PageMenu<T extends Page>({ state, currentPage }: { readonly state: Page
             onPick={() => state.pick(page)}
           />
         ))}
+        {more && <div ref={sentinelRef} aria-hidden="true" />}
         {state.filtered.length === 0 && <div className="page-menu-empty">{translate('pages.switcher.empty')}</div>}
       </div>
     </Popup>

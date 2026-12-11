@@ -12,10 +12,10 @@ import type { TemplateReading } from '../../shared/properties/pageTemplateReadin
 export type { TemplateReading };
 import { contentTemplatePieces } from './pageTemplateSource';
 
-export const TEMPLATE_READ_LIMITS = {
-  /** Address fields tried when recognising a template: every field the frontmatter names. */
-  candidatesMax: 200,
-} as const satisfies Record<string, number>;
+export const TEMPLATE_READ_LIMITS = {/** Address fields tried when recognising a template: every field the frontmatter names. */} as const satisfies Record<
+  string,
+  number
+>;
 
 const FENCE = /^(\s*---[ \t]*\r?\n)([\s\S]*?)(\r?\n---[ \t]*(?:\r?\n|$))/;
 const FIELD = /\bentry\.data(?:\.([A-Za-z_$][\w$]*)|\[\s*'((?:\\.|[^'\\])+)'\s*\])/g;
@@ -90,7 +90,7 @@ function slugCandidates(frontmatter: string): readonly ContentSlug[] {
   const names = new Set<string>();
   for (const match of frontmatter.matchAll(FIELD)) {
     const name = match[1] ?? match[2]?.replace(/\\(.)/g, '$1');
-    if (name !== undefined && names.size < TEMPLATE_READ_LIMITS.candidatesMax) {
+    if (name !== undefined) {
       names.add(name);
     }
   }

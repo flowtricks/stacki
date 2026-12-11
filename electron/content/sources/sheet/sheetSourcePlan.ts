@@ -26,7 +26,7 @@ import type { ParsedTable } from '../../../../shared/properties/dataSources/csv/
 import { CONTENT_CONFIG_PATH } from '../../astroCollectionConfig';
 import { addLoaderCollection, newLoaderConfigText, removeCollection, type LoaderDeclaration } from '../csvConfigPatch';
 import type { PlanContext, Planned } from '../csvSourcePlan';
-import { readProjectFile, realChanges, type FileChange } from '../sourceSteps';
+import { isEarlierLoader, readProjectFile, realChanges, type FileChange } from '../sourceSteps';
 import type { FetchedSheet } from './sheetFetch';
 import { sheetLoaderCall, replaceSheetUrl } from './sheetConfigPatch';
 import { sheetSourceOptions } from './sheetListing';
@@ -144,7 +144,7 @@ export function planRemoveSheet(context: PlanContext, collection: string): Plann
   // loader is left to import it.
   const csvLoader = readProjectFile(context.projectPath, CSV_LOADER);
   const sheetStays = sheetLoader !== undefined && !sheetGoes;
-  if (removed.value.loaderUnused && !sheetStays && csvLoader === CSV_LOADER_SOURCE) {
+  if (removed.value.loaderUnused && !sheetStays && csvLoader !== undefined && (csvLoader === CSV_LOADER_SOURCE || isEarlierLoader(csvLoader))) {
     changes.push({ file: CSV_LOADER, before: csvLoader, after: undefined });
   }
   return ok(changes);
@@ -207,5 +207,5 @@ function loaderChange(
   if (!hasSourceMarker(current, kind)) {
     return err({ reason: 'loader-foreign', subject: file });
   }
-  return ok({ file, before: current, after: current });
+  return ok({ file, before: current, after: isEarlierLoader(current) ? text : current });
 }

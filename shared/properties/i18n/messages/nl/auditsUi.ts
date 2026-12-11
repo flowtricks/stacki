@@ -55,7 +55,6 @@ export const messages = {
   'auditsUi.fixesReady': { one: '{count} oplossing klaar', other: '{count} oplossingen klaar' },
   'auditsUi.fixes.info': 'Wat Toepassen gaat wijzigen',
   'auditsUi.fixes.line': 'regel {line}',
-  'auditsUi.fixes.more': { one: '+ {count} meer', other: '+ {count} meer' },
   'auditsUi.fixes.title': { one: 'Toepassen doet {count} wijziging', other: 'Toepassen doet {count} wijzigingen' },
   'auditsUi.handOff.partial': '{message} De eerste {count} zijn verzonden; stuur de rest daarna.',
   'auditsUi.link.noPage': 'Linkt naar {url} · pagina bestaat niet',

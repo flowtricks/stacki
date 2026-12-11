@@ -258,25 +258,17 @@ test('the store creates at the top, reads back what it wrote and holds the chat 
     ['First', 'Second'],
     'a pinned chat is moved ahead by normalization',
   );
-  for (let count = 2; count < AI_LIMITS.chatsMax; count++) {
+  for (let count = 2; count < 600; count++) {
     assert.ok(store.create(project, 'claude', `c${count}`, 3) !== undefined);
   }
-  assert.equal(store.create(project, 'claude', 'one too many', 3), undefined);
-  assert.throws(
-    () =>
-      store.writeIndex(project, {
-        version: 2,
-        trusted: false,
-        sections: Array.from({ length: AI_LIMITS.sectionsMax + 1 }, (_, position) => ({
-          id: sid(position),
-          name: `S${position}`,
-          collapsed: false,
-          rank: position,
-        })),
-        chats: [],
-      }),
-    /Assertion failed: writeIndex: the sections are bounded/,
-  );
+  assert.equal(store.list(project).chats.length, 600);
+  store.writeIndex(project, {
+    version: 2,
+    trusted: false,
+    sections: Array.from({ length: 300 }, (_, position) => ({ id: sid(position), name: `S${position}`, collapsed: false, rank: position })),
+    chats: [],
+  });
+  assert.equal(store.list(project).sections.length, 300);
 });
 
 test('move: into a section, before a chat, to the end; on itself nothing changes', () => {
@@ -407,13 +399,12 @@ test('sections: create, unique names, rename, collapse, move and delete keep eve
     assert.ok(!result.ok && result.error.code === 'section-missing');
   }
   let full = index([]);
-  for (let position = 0; position < AI_LIMITS.sectionsMax; position++) {
+  for (let position = 0; position < 300; position++) {
     const next = createSection(full, sid(position), `S${position}`);
     assert.ok(next.ok);
     full = next.value;
   }
-  const over = createSection(full, sid(999), 'one too many');
-  assert.ok(!over.ok && over.error.code === 'invalid');
+  assert.equal(full.sections.length, 300);
 });
 
 test('property: any sequence of operations keeps the invariants and loses no chat', () => {
@@ -467,8 +458,8 @@ test('fork: right below the original, unpinned, no session; the copy settles pen
   assert.deepEqual(order(plainFork.value.index, undefined), [1, 9, 2, 3]);
   const missing = forkRecord(start, id(99), id(9), 1);
   assert.ok(!missing.ok && missing.error.code === 'chat-missing');
-  const full = forkRecord(index(Array.from({ length: AI_LIMITS.chatsMax }, (_, position) => record(position + 1))), id(1), id(9999), 1);
-  assert.ok(!full.ok && full.error.code === 'read-only');
+  const full = forkRecord(index(Array.from({ length: 700 }, (_, position) => record(position + 1))), id(1), id(9999), 1);
+  assert.ok(full.ok, 'a chat forks however many the project has');
   const turn = toTurnId(`t${'5'.repeat(16)}`);
   const copied = forkEvents([
     {

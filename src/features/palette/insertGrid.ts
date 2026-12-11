@@ -8,11 +8,11 @@ import { insertFolderKeys, type InsertFolderKey } from './insertFolders';
 export const INSERT_COLUMNS = 3;
 
 /**
- * Most items one grid shows. The old list stopped at 60 because a row is cheap to scroll past;
- * a card is not, and a preview that is never scrolled to is never loaded. Matches beyond this
- * are counted on the pills and reached by typing more or picking a folder.
+ * Items the grid draws first, and appends each time its end comes near (src/ui/growingSlice.ts). A card is
+ * heavier than a row and a preview that is never scrolled to is never loaded, so the grid draws a batch at a
+ * time; every match is still reached by scrolling or the arrow keys, and the search ranks the whole project.
  */
-export const insertResultsMax = 200;
+export const insertBatch = 120;
 
 export interface ViewItem {
   readonly cat?: string;
@@ -53,7 +53,7 @@ export function insertView<T extends ViewItem>(
 ): InsertView<T> {
   assert(Number.isSafeInteger(ranked.length), 'Ranked hits form a list');
   if (tab !== 'components') {
-    return { shown: ranked.slice(0, insertResultsMax), folders: undefined };
+    return { shown: ranked, folders: undefined };
   }
   const keys = insertFolderKeys(present);
   const counts = new Map<InsertFolderKey, number>(keys.map((key) => [key, 0]));
@@ -67,7 +67,7 @@ export function insertView<T extends ViewItem>(
   const pills = keys.map((key) => ({ key, count: counts.get(key) ?? 0 }));
   const shown = selected === undefined ? ranked : ranked.filter((item) => item.card?.folder === selected);
   assert(pills.length === keys.length, 'Every folder has one pill');
-  return { shown: shown.slice(0, insertResultsMax), folders: { pills, selected } };
+  return { shown, folders: { pills, selected } };
 }
 
 export type GridMove = 'left' | 'right' | 'up' | 'down';

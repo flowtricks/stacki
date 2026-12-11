@@ -1,15 +1,18 @@
 // The picker a switch or an add opens beside its row: a search field over a list of components or files, each with
 // its icon, picked with a click or with the arrow keys and Enter. One component for both, a popover of the app's
-// own popup, so it looks and dismisses like every other menu. The list shows at most CHOICES_SHOWN_MAX rows; the
-// search narrows the rest.
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+// own popup, so it looks and dismisses like every other menu. A long list draws a batch of rows and more as it is
+// scrolled (growingSlice.ts); the search and the arrow keys run over every choice.
+import type { RefCallback } from 'react';
+import { useGrowingSlice } from '../../../ui/growingSlice';
+import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import Popup from '../../../ui/Popup';
 import { popupBox } from '../../../ui/Dropdown';
 import { SearchField } from '../../../ui/SearchField';
 import { SkeletonRows } from '../../../ui/Skeleton';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
 
-export const CHOICES_SHOWN_MAX = 200;
+/** Rows drawn at first, and added each time the list nears its end. */
+export const CHOICES_BATCH = 200;
 
 export interface Choice {
   readonly key: string;
@@ -32,7 +35,19 @@ export default function ChoicePicker(props: ChoicePickerProps) {
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const found = useChoices(props.choices, query);
-  const shown = useMemo(() => (found === undefined ? undefined : found.slice(0, CHOICES_SHOWN_MAX)), [found]);
+  const slice = useGrowingSlice(query, found?.length ?? 0, CHOICES_BATCH);
+  const { rootRef, sentinelRef, reveal } = slice;
+  // The sentinel is a child of the list that scrolls, so it names its own scroll box.
+  const attachSentinel = useCallback<RefCallback<HTMLDivElement>>(
+    (element) => {
+      if (element?.parentElement) {
+        rootRef(element.parentElement);
+      }
+      sentinelRef(element);
+    },
+    [rootRef, sentinelRef],
+  );
+  useEffect(() => reveal(active + 1), [reveal, active]);
   const pick = (choice: Choice | undefined): void => {
     if (choice !== undefined) {
       props.onPick(choice);
@@ -49,16 +64,16 @@ export default function ChoicePicker(props: ChoicePickerProps) {
       style={pickerBox(props.anchor)}
       onClose={props.onClose}
       onKeyDown={(event) => {
-        if (shown === undefined) {
+        if (found === undefined) {
           return;
         }
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
           event.preventDefault();
           const step = event.key === 'ArrowDown' ? 1 : -1;
-          setActive((current) => Math.max(0, Math.min(shown.length - 1, current + step)));
+          setActive((current) => Math.max(0, Math.min(found.length - 1, current + step)));
         } else if (event.key === 'Enter') {
           event.preventDefault();
-          pick(shown[active]);
+          pick(found[active]);
         }
       }}
     >
@@ -71,12 +86,12 @@ export default function ChoicePicker(props: ChoicePickerProps) {
         }}
       />
       <div className="fm-picker-list" role="listbox" aria-label={props.label}>
-        {shown === undefined ? (
+        {found === undefined ? (
           <SkeletonRows count={6} />
-        ) : shown.length === 0 ? (
+        ) : found.length === 0 ? (
           <div className="fm-picker-empty">{translate('frontmatter.picker.empty')}</div>
         ) : (
-          shown.map((choice, index) => (
+          found.slice(0, slice.shown).map((choice, index) => (
             <button
               key={choice.key}
               type="button"
@@ -94,6 +109,7 @@ export default function ChoicePicker(props: ChoicePickerProps) {
             </button>
           ))
         )}
+        {slice.more && <div ref={attachSentinel} aria-hidden="true" />}
       </div>
     </Popup>
   );

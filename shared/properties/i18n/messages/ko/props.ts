@@ -616,7 +616,6 @@ export const messages = {
   'props.remove.kept': { other: '상수로 유지됨: {constant}({lines}행에서 읽음).' },
   'props.remove.keptUndefined': '기본값이 없었으므로 아무것도 전달되지 않았을 때처럼 상수는 undefined입니다.',
   'props.remove.keptZero': '기본값이 없었으므로 상수는 첫 번째 값을 가집니다.',
-  'props.remove.moreFiles': { other: '외 파일 {count}개' },
   'props.remove.noUsages': '이 값을 전달하는 인스턴스가 없습니다.',
   'props.remove.reads': '자체 코드가 아직 이 값을 읽습니다. 먼저 다음 부분을 제거하세요:',
   'props.remove.reviewLine': '{path}, {line}행',

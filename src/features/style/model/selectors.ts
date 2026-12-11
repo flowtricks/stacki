@@ -7,6 +7,7 @@
 // combinators, `:is()`/`:where()`/`:not()` and `:has()` all resolve correctly.
 // It's async because element snapshots are read (and cached) on demand.
 
+import { PLATFORM_LIMITS } from '../../../../shared/core/limits';
 import type { ElementSnapshot } from './styleTypes';
 import { type HasAxis, type HasCond, type AttrCond, type Compound, type PositionalPseudo, type CompiledSelector, compileSelectorList } from './selectorParse';
 export {
@@ -75,12 +76,6 @@ export type MatchTarget = {
   domMatched?: Map<string, boolean>;
 };
 
-const HAS_DESCENDANTS_MAX = 2000;
-
-// Compounds one selector may chain (`a > b c + d …`) before matching refuses it.
-// Real stylesheets chain a handful; a few hundred leaves room for generated CSS.
-const SELECTOR_LIMITS = { chainDepthMax: 256 } as const;
-
 /** Match every selector in a list against the target element; results in order. */
 export async function matchSelectorList(selectorText: string, target: MatchTarget): Promise<MatchResult[]> {
   const compiled = compileSelectorList(selectorText);
@@ -118,9 +113,9 @@ async function matchUpchain(selector: CompiledSelector, compoundIndex: number, c
     return true;
   }
   // Each call anchors one compound further left, so the chain is as deep as the
-  // selector is long. A chain past the bound is not hand-written CSS: refuse it.
+  // selector is long. A chain deeper than any tree a browser parses matches nothing.
   const chainDepth = selector.compounds.length - 1 - compoundIndex;
-  if (chainDepth > SELECTOR_LIMITS.chainDepthMax) {
+  if (chainDepth > PLATFORM_LIMITS.htmlTreeDepthMax) {
     return false;
   }
   // combinators[i] links compounds[i] and compounds[i+1], so the combinator to
@@ -414,16 +409,11 @@ function followingSiblings(key: string, view: TreeView, reach: SiblingReach): st
 }
 
 function descendants(key: string, view: TreeView): string[] {
-  const out: string[] = [];
-  const stack = [...view.childKeys(key)];
-  while (stack.length && out.length < HAS_DESCENDANTS_MAX) {
-    const current = stack.shift();
-    if (current === undefined) {
-      break;
-    }
-    out.push(current);
-    for (const child of view.childKeys(current)) {
-      stack.push(child);
+  // Breadth first, the list being its own queue: it visits each node of the tree once.
+  const out = [...view.childKeys(key)];
+  for (let index = 0; index < out.length; index += 1) {
+    for (const child of view.childKeys(out[index] ?? '')) {
+      out.push(child);
     }
   }
   return out;

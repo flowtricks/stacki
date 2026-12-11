@@ -82,12 +82,6 @@ export const messages = {
   'git.busy.switching': 'Przełączanie…',
   'git.busy.working': 'Pracuję…',
   'git.changes.discard': 'Odrzuć zmiany w {name}',
-  'git.changes.more': {
-    one: 'Nie pokazano jeszcze {count} pliku',
-    few: 'Nie pokazano jeszcze {count} plików',
-    many: 'Nie pokazano jeszcze {count} plików',
-    other: 'Nie pokazano jeszcze {count} pliku',
-  },
   'git.changes.title': 'Zmiany',
   'git.chip.committed': 'Zmiany zapisane w commicie',
   'git.chip.committedSwitched': 'Zapisano w commicie na {from}, teraz na {branch}',
@@ -204,8 +198,6 @@ export const messages = {
   'git.error.restoreMissing': 'Ta wersja nie ma tego pliku — został dodany później.',
   'git.error.restoreUnsaved': 'Są tu niezapisane zmiany. Najpierw je zapisz — powrót nadpisałby je.',
   'git.error.signingFailed': 'Git nie mógł podpisać commita. Sprawdź klucz podpisu albo wyłącz podpisywanie przez „git config commit.gpgsign false”.',
-  'git.error.statusTooLarge':
-    'Zmieniło się ponad {count} plików. Dodaj wygenerowane foldery (takie jak node_modules) do .gitignore, a potem otwórz listę ponownie.',
   'git.error.switchFailed': 'Nie udało się przełączyć na „{branch}”.',
   'git.error.timedOut': 'Git trwał zbyt długo i został zatrzymany. Spróbuj ponownie; jeśli to się powtarza, sprawdź wolną sieć lub wolny hook commita.',
   'git.error.unparkDirty': 'Twoja praca na „{branch}” wciąż jest odłożona, ponieważ ta gałąź ma lokalne zmiany.',
@@ -328,7 +320,6 @@ export const messages = {
   'git.switch.commitFirstTitle': 'Zatwierdź w {from}, a potem przełącz',
   'git.switch.leave': 'Zostaw je na {from}',
   'git.switch.leaveTitle': 'Odłóż je na bok na {from} i odbierz po powrocie',
-  'git.switch.more': '+{count} więcej',
   'git.switch.title': 'Te zmiany nie mogą pójść z Tobą',
   'git.sync.conflict': 'GitHub i wersja robocza zmieniły tę samą treść. Wybierz, którą wersję zachować dla tych plików.',
   'git.sync.keepDraft': 'Zachowaj wersje robocze',
@@ -353,6 +344,5 @@ export const messages = {
   'git.type.scopeInvalid': 'Zakres nie zawiera spacji, nawiasów ani dwukropków.',
   'git.type.scopeLabel': 'Zakres commita',
   'git.type.scopePlaceholder': 'Zakres, np. nav',
-  'git.type.scopeTooLong': 'Zakres ma co najwyżej {max} znaków.',
   'git.type.search': 'Szukaj typów',
 } as const satisfies CatalogOf<MessageKey>;

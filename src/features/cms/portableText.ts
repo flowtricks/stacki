@@ -12,6 +12,7 @@
 // than dropped when the text is saved.
 
 import { assert } from '../../../shared/core/assert';
+import { PLATFORM_LIMITS } from '../../../shared/core/limits';
 import { remoteList, remoteObject, type RemoteValue } from '../../../shared/properties/cmsRemoteSchema';
 
 type Fields = { readonly [key: string]: RemoteValue };
@@ -34,11 +35,6 @@ const DECORATOR_HTML: Readonly<Record<string, string>> = {
   code: 'code',
 };
 const BLOCK_STYLES = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote'];
-// Blocks one rich text may hold, and elements read from one edit.
-export const PORTABLE_TEXT_BLOCKS_MAX = 2000;
-const NODES_MAX = 50_000;
-// Sanity's lists nest a few levels; deeper ones are read as the deepest.
-const LIST_LEVELS_MAX = 8;
 
 /** Portable Text as HTML; list items are gathered into their lists, nested as their levels say. */
 export function portableTextHTML(value: RemoteValue | undefined): string {
@@ -46,7 +42,6 @@ export function portableTextHTML(value: RemoteValue | undefined): string {
     const block = remoteObject(item);
     return block?.['_type'] === 'block' ? [block] : [];
   });
-  assert(blocks.length <= PORTABLE_TEXT_BLOCKS_MAX, 'Rich text stays within its block bound');
   let html = '';
   // The lists open around the next item, outermost first; each holds one open item.
   const open: ('ul' | 'ol')[] = [];
@@ -68,7 +63,7 @@ export function portableTextHTML(value: RemoteValue | undefined): string {
     }
     const level = typeof block['level'] === 'number' ? Math.trunc(block['level']) : 1;
     // A list opens inside the item before it, so an item is at most one deeper than that one.
-    const depth = Math.min(Math.max(level, 1), open.length + 1, LIST_LEVELS_MAX);
+    const depth = Math.min(Math.max(level, 1), open.length + 1);
     closeTo(depth);
     if (open.length === depth && open[depth - 1] !== tag) {
       closeTo(depth - 1);
@@ -97,7 +92,7 @@ export function htmlPortableText(
   let nodes = 0;
   const tick = () => {
     nodes += 1;
-    assert(nodes <= NODES_MAX, 'Rich text stays within its node bound');
+    assert(nodes <= PLATFORM_LIMITS.arrayLengthMax, 'Rich text stays within what a list holds');
   };
   let loose: Node[] = [];
   const flush = () => {
@@ -121,7 +116,6 @@ export function htmlPortableText(
   }
   flush();
   const kept = (remoteList(previous) ?? []).filter((item) => remoteObject(item)?.['_type'] !== 'block');
-  assert(blocks.length <= PORTABLE_TEXT_BLOCKS_MAX, 'An edit stays within the block bound');
   return [...blocks, ...kept];
 }
 
@@ -141,7 +135,7 @@ function listBlocks(list: Element, reading: Reading): RemoteValue[] {
     const children = isElement(node) ? Array.from(node.childNodes) : [node];
     const own = children.filter((child) => !isList(child));
     blocks.push(blockOf(inLines(own, reading), { style: 'normal', listItem, level }, reading));
-    queue.unshift(...children.filter(isList).flatMap((nested) => entries(nested, Math.min(level + 1, LIST_LEVELS_MAX))));
+    queue.unshift(...children.filter(isList).flatMap((nested) => entries(nested, level + 1)));
   }
   return blocks;
 }

@@ -39,8 +39,8 @@ export function parseAssetState(input: unknown): AssetState {
   };
 }
 function paths(input: unknown, parse: (value: unknown) => string) {
-  if (!Array.isArray(input) || input.length > 1000) {
-    throw new Error('Asset changes exceed the 1,000-path limit');
+  if (!Array.isArray(input)) {
+    throw new Error('Asset changes: expected a list of paths');
   }
   return [...new Set(input.map(parse))];
 }

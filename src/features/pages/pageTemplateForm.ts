@@ -220,7 +220,6 @@ export function addressOptions(fields: readonly SampleField[], route: string, tr
 /** A list's top-level fields, the ones a template can keep. */
 export function templateFields(list: SampleList): readonly TemplateField[] {
   const top = list.fields.filter((field) => !field.path.includes('.'));
-  assert(top.length <= PAGE_TEMPLATE_LIMITS.fieldsMax, 'templateFields: fields are bounded by the sample');
   return top.map((field) => ({ path: field.path, kind: field.kind }));
 }
 

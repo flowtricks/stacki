@@ -11,7 +11,17 @@ import { err, ok, type Result } from '../../core/result';
 import type { CliError } from './stackiOutput';
 import type { PathSegment } from './stackiConfigPath';
 import { formatConfigPath } from './stackiConfigPath';
-import { checkMapKey, checkValue, schemaAt, settableKeys, describeType, type FieldSchema, type FileSchema, type ValueSchema } from './stackiSchema';
+import {
+  checkMapKey,
+  checkValue,
+  schemaAt,
+  settableKeys,
+  describeType,
+  withOtherKeys,
+  type FieldSchema,
+  type FileSchema,
+  type ValueSchema,
+} from './stackiSchema';
 
 export type ConfigOperation =
   | { readonly kind: 'set'; readonly path: readonly PathSegment[]; readonly value: unknown }
@@ -33,12 +43,13 @@ export interface ConfigRead {
 type Container = Record<string, unknown> | unknown[];
 
 /** The document after `operation`, or why it is refused. The input document is never changed. */
-export function applyConfigOperation(file: FileSchema, document: unknown, operation: ConfigOperation): Result<Record<string, unknown>, CliError> {
-  assert(file.file.startsWith('.stacki/'), 'An edit targets a .stacki file');
+export function applyConfigOperation(schema: FileSchema, document: unknown, operation: ConfigOperation): Result<Record<string, unknown>, CliError> {
+  assert(schema.file.startsWith('.stacki/'), 'An edit targets a .stacki file');
   const root = toRecord(document);
   if (root === undefined) {
-    return refusal('invalid-file', `${file.file}: the file is not a JSON object`);
+    return refusal('invalid-file', `${schema.file}: the file is not a JSON object`);
   }
+  const file = withOtherKeys(schema, [...Object.keys(root), String(operation.path[0])]);
   const next: Record<string, unknown> = structuredClone(root);
   const path = operation.path;
   if (path.length === 0) {
@@ -69,9 +80,10 @@ export function applyConfigOperation(file: FileSchema, document: unknown, operat
 }
 
 /** What the file holds at `path`, with the key's type and description from the registry. */
-export function readConfigValue(file: FileSchema, document: unknown, path: readonly PathSegment[]): Result<ConfigRead, CliError> {
-  assert(file.file.startsWith('.stacki/'), 'A read targets a .stacki file');
+export function readConfigValue(schema: FileSchema, document: unknown, path: readonly PathSegment[]): Result<ConfigRead, CliError> {
+  assert(schema.file.startsWith('.stacki/'), 'A read targets a .stacki file');
   const root = toRecord(document) ?? {};
+  const file = withOtherKeys(schema, [...Object.keys(root), String(path[0])]);
   if (path.length === 0) {
     return ok({ path: '', value: root, type: 'object', description: file.description, present: true });
   }

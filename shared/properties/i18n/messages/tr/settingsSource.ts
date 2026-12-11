@@ -10,7 +10,6 @@ export const messages = {
   'settingsSource.review.added': 'Eklenen satırlar',
   'settingsSource.review.creates': '{file} dosyasını oluşturur',
   'settingsSource.review.edits': '{file}, {line}. satırdan itibaren',
-  'settingsSource.review.more': { one: '{count} satır daha', other: '{count} satır daha' },
   'settingsSource.review.removed': 'Silinen satırlar',
   'settingsSource.review.same': 'Hiçbir şeyin değişmesi gerekmiyor: dosya zaten bunu söylüyor.',
   'settingsSource.save': 'Kaydet',

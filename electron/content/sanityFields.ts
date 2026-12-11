@@ -6,7 +6,6 @@
 import { assert } from '../../shared/core/assert';
 import type { RemoteDocumentField } from '../../shared/properties/cmsRemote';
 import {
-  REMOTE_SCHEMA_LIMITS,
   parseRemoteValue,
   remoteList,
   remoteObject,
@@ -18,7 +17,7 @@ import {
 import type { SanityDocumentSchema } from './sanitySchema';
 
 const ORDER_RANK = 'orderRank';
-const FIELD_NAME = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
+const FIELD_NAME = /^[A-Za-z][A-Za-z0-9_]*$/;
 
 export function documentFields(document: object, schema: SanityDocumentSchema | undefined): RemoteDocumentField[] {
   // `orderRank` is the orderable plugin's sort key, written by dragging rows;
@@ -45,7 +44,7 @@ export function documentFields(document: object, schema: SanityDocumentSchema | 
         value,
       };
     });
-  const fields = [...declared, ...extra].slice(0, REMOTE_SCHEMA_LIMITS.fieldsMax);
+  const fields = [...declared, ...extra];
   assert(
     fields.every((field) => !field.name.startsWith('_')),
     'System keys are not fields',
@@ -169,7 +168,7 @@ function fieldsInferred(objects: readonly RemoteRecord[], skipped: readonly stri
       }
     }
   }
-  return [...found].slice(0, REMOTE_SCHEMA_LIMITS.fieldsMax).map(([name, values]) => {
+  return [...found].map(([name, values]) => {
     const field = { name, title: '', description: '', required: false, rules: [], type: UNREAD };
     pending.push({ values, place: (type) => (field.type = type) });
     return field;
@@ -225,7 +224,7 @@ export function assetRefs(value: RemoteValue | undefined): string[] {
         queue.push(child);
       }
       const reference = object?.['_ref'];
-      if (typeof reference === 'string' && /^(image|file)-[\w-]{1,200}$/.test(reference)) {
+      if (typeof reference === 'string' && /^(image|file)-[\w-]+$/.test(reference)) {
         out.add(reference);
       }
     }

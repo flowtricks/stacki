@@ -41,9 +41,6 @@ export function parseStoredMediaConnections(input: unknown): StoredMediaConnecti
     throw new Error('Media connections: expected a list');
   }
   const entries: unknown[] = input;
-  if (entries.length > MEDIA_HOSTING_LIMITS.connectionsPerProjectMax) {
-    throw new Error('Media connections: too many');
-  }
   return entries.map((entry) => {
     if (typeof entry !== 'object' || entry === null) {
       throw new Error('Media connections: expected an entry');
@@ -64,9 +61,6 @@ export function withMediaConnection(
 ): StoredMediaConnection[] {
   const connection = parseMediaConnection({ ...draft, id: sealed.id });
   const others = stored.filter((entry) => !sameTarget(entry.connection, connection));
-  if (others.length >= MEDIA_HOSTING_LIMITS.connectionsPerProjectMax) {
-    throw new Error('This project already has the most media connections Stacki keeps.');
-  }
   return [...others, { connection, secret: sealed.secret }];
 }
 

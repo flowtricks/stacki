@@ -18,7 +18,7 @@ import MoreMenu from '../../ui/MoreMenu';
 import Dropdown from '../../ui/Dropdown';
 import Tooltip from '../../ui/Tooltip';
 import HistoryGraphLane, { HISTORY_ROW_HEIGHT, historyGraphWidth } from './HistoryGraphLane';
-import { buildHistoryGraph, HISTORY_COMMITS_MAX } from './historyGraph';
+import { buildHistoryGraph } from './historyGraph';
 import type { HistoryGraphRow } from './historyGraph';
 import { gitBranchColors, gitBranchColor, gitRefColor } from '../../lib/gitBranchColors';
 import { timelineCache, timelineKey } from './timelineCache';
@@ -204,7 +204,7 @@ function useTimeline({ projectPath, branch, head }: HistoryTimelineProps, refere
     };
   }, [branch, head, projectPath, reference, key]);
   const loadOlder = useCallback(() => {
-    if (state.kind === 'loading' || state.commits.length >= HISTORY_COMMITS_MAX) {
+    if (state.kind === 'loading') {
       return;
     }
     void appendHistory({ projectPath, reference }, state, requestRef, setState);
@@ -232,19 +232,15 @@ async function appendHistory(
   setState({
     kind: 'ready',
     commits,
-    atEnd: result.value.atEnd || commits.length >= HISTORY_COMMITS_MAX,
+    atEnd: result.value.atEnd,
   });
 }
 
 function mergeCommits(previous: readonly HistoryCommit[], incoming: readonly HistoryCommit[]): readonly HistoryCommit[] {
   const commits = new Map(previous.map((commit) => [commit.hash, commit]));
   for (const commit of incoming) {
-    if (commits.size >= HISTORY_COMMITS_MAX) {
-      break;
-    }
     commits.set(commit.hash, commit);
   }
-  assert(commits.size <= HISTORY_COMMITS_MAX, 'History timeline: commit limit exceeded');
   return [...commits.values()];
 }
 

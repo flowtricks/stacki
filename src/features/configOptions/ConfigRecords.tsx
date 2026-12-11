@@ -6,7 +6,6 @@
 import { useEffect, useState, type KeyboardEvent } from 'react';
 import { toRecord } from '../../../shared/core/record';
 import { parseOptionValue } from '../../../shared/properties/configOptions/configCatalog';
-import { CONFIG_OPTIONS_LIMITS } from '../../../shared/properties/configOptions/configOptionsLimits';
 import type { ConfigLiteral, RecordField } from '../../../shared/properties/configOptions/optionTypes';
 import { parseTextValue } from '../../../shared/properties/configOptions/textFormats';
 import type { Translator } from '../../lib/i18n/localeContext';
@@ -40,7 +39,6 @@ export function RecordsControl({ option, view, disabled, propose }: ControlProps
     }
   };
   const blank = items.length === 0 || adding;
-  const full = items.length >= CONFIG_OPTIONS_LIMITS.listItemsMax;
   return (
     <div className="config-records" role="list" aria-label={label}>
       {items.map((item, index) => (
@@ -52,7 +50,7 @@ export function RecordsControl({ option, view, disabled, propose }: ControlProps
           onCommit={(next) => send(next === undefined ? items.filter((_, at) => at !== index) : items.map((each, at) => (at === index ? next : each)))}
         />
       ))}
-      {blank && !full && (
+      {blank && (
         <RecordRow
           key={`new:${items.length}`}
           fields={fields}
@@ -71,7 +69,7 @@ export function RecordsControl({ option, view, disabled, propose }: ControlProps
           }}
         />
       )}
-      {!disabled && !blank && !full && (
+      {!disabled && !blank && (
         <button type="button" className="config-records-add" onClick={() => setAdding(true)}>
           <PlusIcon size={12} />
           {translate('config.records.add')}

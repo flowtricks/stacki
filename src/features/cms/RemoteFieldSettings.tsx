@@ -418,7 +418,6 @@ export function MembersEditor(props: { readonly draft: SettingsField; readonly o
     count: members.length,
     onMove: (from, to) => set(moved(members, from, to)),
   });
-  const full = members.length >= COLLECTION_SETTINGS_LIMITS.membersMax;
   const kinds = memberKinds(depth);
   return (
     <div className="list-items-fields">
@@ -439,7 +438,6 @@ export function MembersEditor(props: { readonly draft: SettingsField; readonly o
       <button
         type="button"
         className="remote-cms-settings-add"
-        disabled={full}
         onClick={() => set([...members, { name: '', kind: 'text', required: false, from: undefined, editable: true }])}
       >
         <PlusIcon size={12} /> {translate('cmsRemote.settings.addField')}

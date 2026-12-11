@@ -106,5 +106,5 @@ test('every column keeps a readable width, so many columns scroll sideways', () 
   assert.equal(tracks(few.columns), 4, 'name, status, updated and the pin');
   assert.equal(tracks(many.columns), 13);
   assert.ok(many.widthPx > few.widthPx + 8 * 140);
-  assert.throws(() => tableGrid({ lead: false, status: false, columns: 13 }), /few columns/);
+  assert.equal(tracks(tableGrid({ lead: false, status: false, columns: 300 }).columns), 303, 'any number of columns');
 });

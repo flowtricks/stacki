@@ -10,13 +10,6 @@ import { assert } from '../../shared/core/assert';
 import { isFieldPath, ITEM_FIELD, type LoopFieldKind } from './loopQuery';
 import { parseExpression, parseFrontmatter, type Js } from './loopSyntax';
 
-export const LOOP_LITERAL_LIMITS = {
-  itemsMax: 200,
-  itemCharsMax: 500,
-  // The fields read off a written-out list's objects: a card's few keys, never hundreds.
-  fieldsMax: 64,
-} as const satisfies Record<string, number>;
-
 /** A field the items of a written-out list hold, as their values say it. */
 export interface WrittenField {
   readonly path: string;
@@ -50,13 +43,13 @@ function fieldsOfList(list: Js | undefined): readonly WrittenField[] | undefined
   const kinds = new Map<string, LoopFieldKind>();
   const note = (path: string, kind: LoopFieldKind): void => {
     const known = kinds.get(path);
-    if (known === undefined && kinds.size < LOOP_LITERAL_LIMITS.fieldsMax) {
+    if (known === undefined) {
       kinds.set(path, kind);
-    } else if (known !== undefined && known !== kind) {
+    } else if (known !== kind) {
       kinds.set(path, 'other');
     }
   };
-  for (const item of list.items.slice(0, LOOP_LITERAL_LIMITS.itemsMax)) {
+  for (const item of list.items) {
     if (item.kind === 'object') {
       for (const entry of item.entries) {
         // A key the item-itself field is named by would read as the item.
@@ -69,7 +62,6 @@ function fieldsOfList(list: Js | undefined): readonly WrittenField[] | undefined
     }
   }
   const fields = [...kinds].map(([path, kind]) => ({ path, kind }));
-  assert(fields.length <= LOOP_LITERAL_LIMITS.fieldsMax, 'A written-out list’s fields are bounded');
   assert(
     fields.every((field) => isFieldPath(field.path)),
     'A written-out list’s fields are paths a filter can name',
@@ -132,9 +124,6 @@ export function literalItems(data: string): readonly string[] | undefined {
   if (node.kind !== 'array') {
     return undefined;
   }
-  if (node.items.length > LOOP_LITERAL_LIMITS.itemsMax) {
-    return undefined;
-  }
   const items: string[] = [];
   for (const item of node.items) {
     if (item.kind !== 'string') {
@@ -148,10 +137,6 @@ export function literalItems(data: string): readonly string[] | undefined {
 
 /** The code for a typed list: one line, each item a double-quoted string. */
 export function literalCode(items: readonly string[]): string {
-  assert(items.length <= LOOP_LITERAL_LIMITS.itemsMax, 'A typed list is bounded');
-  for (const item of items) {
-    assert(item.length <= LOOP_LITERAL_LIMITS.itemCharsMax, 'A typed item is bounded');
-  }
   // JSON's string form is a JavaScript string literal, escapes and all.
   const code = `[${items.map((item) => JSON.stringify(item)).join(', ')}]`;
   assert(literalItems(code)?.length === items.length, 'A typed list reads back as written');

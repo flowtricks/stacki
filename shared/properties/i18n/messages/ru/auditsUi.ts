@@ -75,7 +75,6 @@ export const messages = {
   },
   'auditsUi.fixes.info': 'Что изменит «Применить»',
   'auditsUi.fixes.line': 'строка {line}',
-  'auditsUi.fixes.more': { one: '+ ещё {count}', few: '+ ещё {count}', many: '+ ещё {count}', other: '+ ещё {count}' },
   'auditsUi.fixes.title': {
     one: '«Применить» внесёт {count} изменение',
     few: '«Применить» внесёт {count} изменения',

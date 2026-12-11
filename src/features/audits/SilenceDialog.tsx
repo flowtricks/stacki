@@ -36,8 +36,6 @@ export interface SilenceDialogProps {
   /** Writes the silence; true once written, and the dialog closes. A failure is the caller's toast. */
   readonly onSilence: (scope: SilenceScope, reason: string | undefined) => Promise<boolean>;
   readonly onClose: () => void;
-  /** The longest reason the place it is kept takes (Stacki's own list); undefined: any length. */
-  readonly reasonCharsMax?: number;
 }
 
 export function SilenceDialog(props: SilenceDialogProps) {
@@ -101,7 +99,6 @@ export function SilenceDialog(props: SilenceDialogProps) {
                 <input
                   value={reasonText}
                   placeholder={translate('auditsUi.silence.reasonPlaceholder')}
-                  maxLength={props.reasonCharsMax}
                   onChange={(event) => setReasonText(event.currentTarget.value)}
                   onKeyDown={(event) => event.stopPropagation()}
                 />

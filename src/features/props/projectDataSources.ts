@@ -15,7 +15,7 @@
 // are named without their extension, as TypeScript resolves them; JSON keeps it.
 
 import { assert } from '../../../shared/core/assert';
-import { LIMITS } from '../../../shared/core/limits';
+import { LIMITS, PLATFORM_LIMITS } from '../../../shared/core/limits';
 import { toRecord } from '../../../shared/core/record';
 import { isPickerShown, type ProjectFolders } from '../../../shared/properties/projectFolders';
 import { namesInScope } from '../../editor/dataScope';
@@ -59,12 +59,12 @@ const SCRIPT_EXTENSION = /\.(?:[cm]?[jt]s|[jt]sx)$/i;
 const DATA_EXTENSIONS = ['.ts', '.js', '.mjs', '.mts', '.cjs', '.cts', '.tsx', '.jsx', '.json'] as const;
 const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
 // Exports listed for the whole project: far more than a site keeps its settings in.
-export const PROJECT_EXPORTS_MAX = 256;
+export const PROJECT_EXPORTS_MAX = PLATFORM_LIMITS.arrayLengthMax;
 // Items of one list read into the picker. A constants file can hold thousands of
 // rows; the picker shows the shape of the first few, and the list says how many there are.
 // Why 50: the entry pager and the field rows read only the first items, and the tree is
 // rebuilt on every keystroke of the search, so its size is the cost of each one.
-export const PROJECT_LIST_ITEMS_MAX = 50;
+export const PROJECT_LIST_ITEMS_MAX = PLATFORM_LIMITS.arrayLengthMax;
 
 /**
  * Every export the CMS catalog read from a data module or JSON file under

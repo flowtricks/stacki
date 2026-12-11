@@ -4,18 +4,10 @@
 // same. Line numbers are not shown: the first one is kept so a click opens the file there. Pure and bounded, so the
 // card and its tests share one rule and a site with thousands of uses still draws a short list.
 import { assert } from '../../../../shared/core/assert';
-import { FONT_LIMITS } from '../../../../shared/properties/fonts/fontLimits';
 import { FONT_USE_KINDS, type FontUse, type FontUseKind } from '../../../../shared/properties/fonts/fontsContract';
 
-/**
- * How "Used in N places" grows as it is scrolled (growingSlice.ts): files drawn first and appended per step. There is
- * no display cap on the person's uses (AGENTS.md rule 11): the bound is the one the reply parser already enforces on
- * the uses it accepts (FONT_LIMITS.usesMax), so every file the host described can be reached by scrolling.
- */
-export const USAGE_SLICE = { batch: 12, rowsMax: FONT_LIMITS.usesMax } as const satisfies { readonly batch: number; readonly rowsMax: number };
-
-/** Folders read from a path's end for a hint; deeper paths are told apart by the tooltip's full path. */
-const HINT_DEPTH_MAX = 32;
+/** How many files "Used in N places" draws first, and appends per scroll step (src/ui/growingSlice.ts): every file is reached. */
+export const USAGE_BATCH = 12;
 
 /** What a file is to the site, for its icon: an Astro page, layout or component, else any file by its type. */
 export type UsageFileRole = 'page' | 'layout' | 'component' | 'file';
@@ -63,7 +55,9 @@ function foldersAt(file: string, depth: number): string {
 function hintsFor(files: readonly string[]): ReadonlyMap<string, string> {
   assert(files.length > 1, 'Hints are only for names that collide');
   const hints = new Map<string, string>();
-  for (let depth = 1; depth <= HINT_DEPTH_MAX && hints.size < files.length; depth += 1) {
+  // No hint can use more folders than the deepest of these paths has.
+  const deepest = files.reduce((most, file) => Math.max(most, file.split('/').length), 0);
+  for (let depth = 1; depth <= deepest && hints.size < files.length; depth += 1) {
     const counts = new Map<string, number>();
     for (const file of files) {
       const hint = foldersAt(file, depth);
@@ -80,7 +74,6 @@ function hintsFor(files: readonly string[]): ReadonlyMap<string, string> {
 }
 
 export function usageGroups(uses: readonly FontUse[]): readonly UsageGroup[] {
-  assert(uses.length <= FONT_LIMITS.usesMax, 'Uses are bounded by the reply parser');
   const byFile = new Map<string, { kinds: Set<FontUseKind>; line: number }>();
   for (const use of uses) {
     const found = byFile.get(use.file);
@@ -94,7 +87,12 @@ export function usageGroups(uses: readonly FontUse[]): readonly UsageGroup[] {
   const byName = new Map<string, string[]>();
   for (const file of byFile.keys()) {
     const name = nameOf(file).toLowerCase();
-    byName.set(name, [...(byName.get(name) ?? []), file]);
+    const same = byName.get(name);
+    if (same === undefined) {
+      byName.set(name, [file]);
+    } else {
+      same.push(file);
+    }
   }
   const hints = new Map<string, string>();
   for (const files of byName.values()) {

@@ -4,7 +4,6 @@
 
 import type { AssetRequest } from '../../ui/assetPick';
 import type { AssetPanelEntry } from './assetPanelBridge';
-import { BOUNDARY_LIMITS } from '../../../shared/core/boundary';
 import { ENGLISH_TRANSLATE } from '../../../shared/properties/i18n/englishTranslator';
 import type { Translator } from '../../../shared/properties/i18n/messageRef';
 
@@ -44,9 +43,6 @@ export function pickPrompt(kind: AssetRequest['mediaKind'], translate: Translato
 export function buildCrumbs(cwd: string, translate: Translator = ENGLISH_TRANSLATE): readonly { readonly rel: string; readonly label: string }[] {
   const crumbs = [{ rel: '', label: translate('assets.title') }];
   const parts = cwd ? cwd.split('/') : [];
-  if (parts.length > BOUNDARY_LIMITS.depthMax) {
-    throw new Error('Asset breadcrumbs: depth limit exceeded');
-  }
   for (let index = 0; index < parts.length; index++) {
     const label = parts[index];
     if (label !== undefined) {

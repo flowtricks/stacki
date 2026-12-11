@@ -48,5 +48,4 @@ export const messages = {
   'configSection.summary.off': '{label} متوقف',
   'configSection.summary.on': '{label} قيد التشغيل',
   'configSection.summary.value': '{label}: {value}', // same
-  'configSection.tooMany': 'هذه تغييرات أكثر مما يتسع له حفظ واحد. اضغط «تم» لبعضها أولًا، ثم للباقي.',
 } as const satisfies CatalogOf<MessageKey>;

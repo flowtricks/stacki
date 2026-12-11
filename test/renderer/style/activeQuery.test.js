@@ -14,7 +14,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const loadRenderer = require('../../helpers/rendererModule.js');
 
-const { resolveActiveQuery, ACTIVE_QUERY_AVAILABLE_MAX } = loadRenderer('src/features/style/model/activeQuery.ts');
+const { resolveActiveQuery } = loadRenderer('src/features/style/model/activeQuery.ts');
 
 const GRID_QUERY = '@media (width >= 64rem)';
 const resolve = (previous, available, followedKey) => resolveActiveQuery({ previous, available, followedKey });
@@ -52,7 +52,7 @@ test('a followed row the element does not list, or Base, is Base', () => {
   assert.equal(resolve(GRID_QUERY, ['@media (width >= 48rem)'], ''), '');
 });
 
-test('the available list is bounded', () => {
-  const tooMany = Array.from({ length: ACTIVE_QUERY_AVAILABLE_MAX + 1 }, (_, index) => `q${index}`);
-  assert.throws(() => resolve('q0', tooMany, undefined), /within its bound/);
+test('an element may offer any number of queries', () => {
+  const many = Array.from({ length: 3000 }, (_, index) => `q${index}`);
+  assert.equal(resolve('q2999', many, undefined), 'q2999');
 });

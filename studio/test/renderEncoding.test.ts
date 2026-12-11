@@ -1,5 +1,5 @@
 // Goal: compression stays lossless and does not monopolize the collaboration loop.
-// Method: round-trip Unicode markup and reject invalid or oversized wire payloads.
+// Method: round-trip Unicode markup, including a page past the old 4 MB cap, and reject invalid wire payloads.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { gzipSync } from 'node:zlib';
@@ -15,8 +15,10 @@ test('full page render compression preserves Unicode and complete markup', async
   assert.deepEqual(await encodeRenderedHTML('<h1>Small</h1>'), { html: '<h1>Small</h1>' });
   assert.equal(await decodeRenderedHTML({ html: 'Old server' }), 'Old server');
 });
-test('invalid compressed messages and expanded HTML above the limit are rejected', async () => {
+test('invalid compressed messages are rejected, and a very large page arrives whole', async () => {
   assert.equal(await decodeRenderedHTML({ htmlGzip: 'not!base64' }), undefined);
   await assert.rejects(decodeRenderedHTML({ htmlGzip: 'YWJj' }));
-  await assert.rejects(decodeRenderedHTML({ htmlGzip: gzipSync('x'.repeat(4_000_001)).toString('base64') }), /size limit/);
+  const large = 'x'.repeat(9_000_000);
+  assert.equal(await decodeRenderedHTML({ htmlGzip: gzipSync(large).toString('base64') }), large);
+  assert.equal(await decodeRenderedHTML({ html: large }), large);
 });

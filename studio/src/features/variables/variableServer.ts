@@ -11,10 +11,10 @@ import type { RoleView } from '../../../vendor/stacki/shared/properties/projectR
 import { requestRole } from '../roles/serverAccess';
 import { assertRoleWrite } from '../roles/writeRules';
 import { described } from '../../../vendor/stacki/shared/properties/i18n/messageRef';
+import { PLATFORM_LIMITS } from '../../../vendor/stacki/shared/core/limits';
 import { METADATA_FILES } from '../../../vendor/stacki/shared/properties/projectMetadata';
 
 type Rooms = ReturnType<typeof createRooms>;
-const SCAN_BYTES_MAX = 32_000_000;
 export function variableRoutes(root: string, rooms: Rooms) {
   const read = cachedVariableReader();
   return async (request: IncomingMessage, response: ServerResponse, pathname: string, readBody: () => Promise<string>) => {
@@ -59,17 +59,9 @@ function readVariableSnapshot(sources: Map<string, string>, versions: Readonly<R
 }
 async function variableSources(root: string, rooms: Pick<Rooms, 'read'>) {
   const paths = [...(await walk(root, 'src')), ...(await walk(root, 'public'))].filter((file) => /\.(astro|md|mdx|css|ts|js)$/.test(file));
-  if (paths.length > 1000) {
-    throw new Error('Variable scan exceeds 1,000 source files');
-  }
-  let total = 0;
   const entries = await batchedRead(paths, async (file) => {
     // A file Studio cannot edit is still read: left out, a rename would miss its references without a word.
-    const text = (await editableSource(root, file)) ? await rooms.read(file) : await readListedSource(root, file, SCAN_BYTES_MAX);
-    total += Buffer.byteLength(text);
-    if (total > SCAN_BYTES_MAX) {
-      throw new Error('Variable scan exceeds 32 MB');
-    }
+    const text = (await editableSource(root, file)) ? await rooms.read(file) : await readListedSource(root, file, PLATFORM_LIMITS.stringUnitsMax);
     return [file, text] as const;
   });
   // The variables folders decide which stylesheets the variables panel reads (cssVarRead.ts); the

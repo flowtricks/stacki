@@ -138,7 +138,7 @@ test('a loop in a component rendered twice reads its own instance', () => {
 test('no marks name nothing (the editor falls back)', () => {
   const plain = `<!--avb-s:0--><main data-avb-p="0"><!--avb-s:0.0--><!--avb-s:0.0.0--><p data-avb-p="0.0.0">a</p><!--avb-e:0.0.0--><!--avb-e:0.0--></main><!--avb-e:0-->`;
   inPage(plain, (frame) => assert.deepEqual(frame.iterationsForRun('0.0.0', frame.runsOf('0.0.0')?.[0]), [], 'an older page marks none'));
-  assert.throws(() => inPage(PAGE, (frame) => frame.iterationsOf(document.body, new Array(100).fill('0.0'))), /bounded number of ancestors/);
+  assert.throws(() => inPage(PAGE, (frame) => frame.iterationsOf(document.body, new Array(3_000).fill('0.0'))), /bounded number of ancestors/);
 });
 
 test('the markers leave the document, so the page is as it was without them', () => {

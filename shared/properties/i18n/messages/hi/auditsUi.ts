@@ -55,7 +55,6 @@ export const messages = {
   'auditsUi.fixesReady': { one: '{count} सुधार तैयार', other: '{count} सुधार तैयार' },
   'auditsUi.fixes.info': 'लागू करने पर क्या बदलेगा',
   'auditsUi.fixes.line': 'लाइन {line}',
-  'auditsUi.fixes.more': { one: '+ {count} और', other: '+ {count} और' },
   'auditsUi.fixes.title': { one: 'लागू करने पर {count} बदलाव होगा', other: 'लागू करने पर {count} बदलाव होंगे' },
   'auditsUi.handOff.partial': '{message} पहले {count} भेज दिए गए; बाकी बाद में भेजें।',
   'auditsUi.link.noPage': '{url} पर लिंक · ऐसा कोई पेज नहीं',

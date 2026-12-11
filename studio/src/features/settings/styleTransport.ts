@@ -1,5 +1,5 @@
 import { request } from '../project/projectClient';
-import { record, string } from '../../shared/validation';
+import { record, sourcePath, string } from '../../shared/validation';
 import { readStyleResource } from './styleReads';
 
 const baselines = new Map<string, string>();
@@ -24,18 +24,15 @@ export const styleTransport = {
   listStyleFiles: (_project: unknown) => readStyleResource('/studio/api/styles'),
   listAstroStyleFiles: (_project: unknown) => readStyleResource('/studio/api/styles?astro=1'),
   async readStyleFile(input: unknown) {
-    const file = string(input, 500);
+    const file = sourcePath(input);
     const data = record(await readStyleResource('/studio/api/file?file=' + encodeURIComponent(file)));
     const source = string(data['source']);
-    if (baselines.size >= 1000 && !baselines.has(file)) {
-      baselines.clear();
-    }
     baselines.set(file, source);
     return { css: source };
   },
   writeStyleFile(input: unknown) {
     const data = record(input);
-    const file = string(data['filePath'], 500);
+    const file = sourcePath(data['filePath']);
     const source = string(data['css']);
     // Bind the write to the document that produced it. A background variable or
     // font scan can read a newer version while an older style edit is pending.

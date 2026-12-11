@@ -118,7 +118,7 @@ test('a secret lives in a private variable, one line and bounded', () => {
 test('data paths step through plain field names only', () => {
   assert.deepEqual(dataPathSegments(''), { ok: true, value: [] });
   assert.deepEqual(dataPathSegments('data.items-list'), { ok: true, value: ['data', 'items-list'] });
-  for (const path of ['a..b', '.a', 'a.', 'a b', '0.a', 'a.b.c.d.e.f.g.h.i', 'a'.repeat(129), "a'b", 'a[0]']) {
+  for (const path of ['a..b', '.a', 'a.', 'a b', '0.a', "a'b", 'a[0]']) {
     assert.equal(dataPathSegments(path).ok, false, path);
   }
 });
@@ -134,7 +134,11 @@ test('each data source parses, and each bad field is refused', () => {
   assert.deepEqual(parseDataSource(nested), nested);
   const header = { name: 'X-Key', env: 'API_KEY', scheme: 'bearer' };
   assert.deepEqual(parseDataSource({ ...HTTP, headers: [header] }), { ...HTTP, headers: [header] });
-  const tooMany = Array.from({ length: PAGE_TEMPLATE_LIMITS.fieldsMax + 1 }, (_item, index) => ({ path: `f${index}`, kind: 'string' }));
+  const many = Array.from({ length: 500 }, (_item, index) => ({ path: `f${index}`, kind: 'string' }));
+  assert.deepEqual(parseDataSource({ ...HTTP, fields: many }), { ...HTTP, fields: many });
+  const deep = 'a.b.c.d.e.f.g.h.i.j.k.l';
+  assert.equal(dataPathSegments(deep).ok, true);
+  assert.equal(dataPathSegments('a'.repeat(500)).ok, true);
   for (const bad of [
     undefined,
     { kind: 'mystery' },
@@ -163,7 +167,6 @@ test('each data source parses, and each bad field is refused', () => {
     { ...HTTP, fields: [{ path: '', kind: 'string' }] },
     { ...HTTP, fields: [{ path: 'title', kind: 'date' }] },
     { ...HTTP, fields: [FIELDS[0], FIELDS[0]] },
-    { ...HTTP, fields: tooMany },
   ]) {
     assert.throws(() => parseDataSource(bad), /./, JSON.stringify(bad)?.slice(0, 80));
   }
@@ -267,7 +270,6 @@ test('sample requests and replies are parsed on the way across', () => {
     { kind: 'other' },
     { kind: 'types', types: ['a b'], access: 'public' },
     { kind: 'types', types: ['post'] },
-    { kind: 'types', types: Array.from({ length: PAGE_TEMPLATE_LIMITS.typesMax + 1 }, () => 'post'), access: 'public' },
     { kind: 'lists', lists: [{ path: '', count: -1, fields: [] }] },
     { kind: 'lists', lists: [{ path: '', count: 1, fields: [{ path: 'a', kind: 'date', example: '' }] }] },
     { kind: 'lists', lists: [{ path: '', count: 1, fields: [{ path: 'a', kind: 'string', example: 'x'.repeat(PAGE_TEMPLATE_LIMITS.exampleCharsMax + 1) }] }] },

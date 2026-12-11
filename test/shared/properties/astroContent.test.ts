@@ -82,7 +82,8 @@ test('a typed collection name becomes a camel-case identifier', () => {
   assert.equal(parseAstroCollectionName('  team '), 'team');
   assert.equal(parseAstroCollectionName('FAQ — answers!'), 'fAQAnswers');
   assert.equal(parseAstroCollectionName('sermon-speakers_2'), 'sermonSpeakers2');
-  assert.equal(parseAstroCollectionName('a'.repeat(ASTRO_CONTENT_LIMITS.collectionNameCharsMax)).length, 64);
+  const longest = ASTRO_CONTENT_LIMITS.collectionNameCharsMax;
+  assert.equal(parseAstroCollectionName('a'.repeat(longest)).length, longest, 'a name as long as a file name may be');
 });
 
 test('a collection name that leaves nothing usable is refused with its reason', () => {
@@ -90,8 +91,7 @@ test('a collection name that leaves nothing usable is refused with its reason', 
   assert.throws(() => parseAstroCollectionName('   '), /Name the collection/);
   assert.throws(() => parseAstroCollectionName('!!!'), /starts with a letter/);
   assert.throws(() => parseAstroCollectionName('2024 posts'), /starts with a letter/);
-  assert.throws(() => parseAstroCollectionName('a'.repeat(65)), /at most 64/);
-  assert.throws(() => parseAstroCollectionName('b'.repeat(81)), /at most 80/);
+  assert.throws(() => parseAstroCollectionName('a'.repeat(256)), /at most 255/);
   assert.throws(() => parseAstroCollectionName('class'), /reserved/);
   assert.throws(() => parseAstroCollectionName('Collections'), /reserved/);
   assert.throws(() => parseAstroCollectionName(42), /Expected string/);
@@ -126,11 +126,11 @@ test('a write may name an exported field that starts with a digit or holds dashe
   assert.throws(() => parseAstroRemoteEdit({ operation: 'write', write: system }), /field name/);
 });
 
-test('a list asks for a few named columns, and each comes back as a short cell', () => {
+test('a list asks for named columns, and each comes back as a short cell', () => {
   assert.deepEqual(parseRemoteColumns(['author', 'sort-order']), ['author', 'sort-order']);
   assert.throws(() => parseRemoteColumns(['a', 'a']), /twice/);
   assert.throws(() => parseRemoteColumns(['_id']), /field name/);
-  assert.throws(() => parseRemoteColumns(Array.from({ length: 13 }, (_, i) => `f${i}`)), /Too many/);
+  assert.equal(parseRemoteColumns(Array.from({ length: 300 }, (_, i) => `f${i}`)).length, 300, 'any number of columns');
   assert.equal(remoteCell('Ada'), 'Ada');
   assert.equal(remoteCell(3), 3);
   assert.equal(remoteCell(false), false);

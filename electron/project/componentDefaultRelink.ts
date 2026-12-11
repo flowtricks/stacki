@@ -9,13 +9,11 @@ import { parseDefaultsSource } from '../../shared/properties/componentDefaults';
 import { relinkDefaultAssets } from '../../shared/properties/componentDefaultValues';
 import { parseComponentCanvasSource, relinkCanvasAssets, serializeComponentCanvas } from '../../shared/properties/componentCanvas';
 import { assert } from '../../shared/core/assert';
-import { FILE_EXPLORER_LIMITS } from '../../shared/ipc/fileExplorer';
 import { readProjectMetadata, writeProjectMetadata } from './projectMetadata';
 
 /** `moves` are project-relative paths, of files or folders, `/`-separated. */
 export function relinkMovedDefaultAssets(projectPath: string, moves: readonly { readonly from: string; readonly to: string }[]): void {
   assert(projectPath.length > 0, 'relinkMovedDefaultAssets: the project is named');
-  assert(moves.length <= FILE_EXPLORER_LIMITS.batchItemsMax, 'relinkMovedDefaultAssets: one move batch is bounded');
   relinkCanvasValues(projectPath, moves);
   const stored = readProjectMetadata(projectPath, 'components');
   if (!stored.ok || stored.value.source === undefined) {

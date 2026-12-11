@@ -15,9 +15,9 @@ export function styleElements(path: string): Element[] {
     elements.add(element);
   }
   if (elements.size === 0) {
-    const descendant = [...document.querySelectorAll('[data-avb-p]')]
-      .slice(0, 10_000)
-      .find((element) => inFocus(element) && pathsOf(element).some((p) => p.startsWith(path + '.')));
+    const descendant = [...document.querySelectorAll('[data-avb-p]')].find(
+      (element) => inFocus(element) && pathsOf(element).some((p) => p.startsWith(path + '.')),
+    );
     if (descendant) {
       elements.add(descendant);
     }
@@ -27,12 +27,8 @@ export function styleElements(path: string): Element[] {
 
 export function textStyleHost(path: string, parent: string | undefined): Element | undefined {
   const runs = runsOf(path) ?? [];
-  let visited = 0;
   for (const run of runs) {
     for (const node of run) {
-      if (++visited > 10_000) {
-        return undefined;
-      }
       if (node instanceof Text && node.isConnected && node.data.trim()) {
         return node.parentElement ?? undefined;
       }

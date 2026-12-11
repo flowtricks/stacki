@@ -2,8 +2,8 @@
 // text, the OpenType features it contains (GSUB and GPOS feature lists) and the characters it maps (cmap), read from
 // its own tables. Hand-rolled (AGENTS.md §17): the four formats share one table layout, which WOFF and WOFF2
 // wrap in compression that Node already has (zlib, Brotli). Every file is treated as hostile: each offset is
-// checked against the bytes before it is read, tables and records are counted against FONT_LIMITS, and the
-// decompressed size is capped before decompression starts. Any surprise is "damaged", never a crash.
+// checked against the bytes before it is read, so every count in the file is bounded by the file's own size, and
+// the decompressed size is checked against it before decompression starts. Any surprise is "damaged", never a crash.
 import * as zlib from 'node:zlib';
 import { assert } from '../../../shared/core/assert';
 import { sniffFontFormat, type FontFormat } from '../../../shared/properties/fonts/fontFormat';
@@ -79,10 +79,15 @@ class Reader {
 }
 
 function tableCount(count: number): number {
-  if (count === 0 || count > FONT_LIMITS.tablesMax) {
-    throw new Damaged('Too many or no tables');
+  if (count === 0) {
+    throw new Damaged('No tables');
   }
   return count;
+}
+
+/** The most a compressed file's tables may expand to, from the file's own size (FONT_LIMITS.inflatedRatioMax). */
+function inflatedBytesMax(bytes: Uint8Array): number {
+  return Math.max(FONT_LIMITS.inflatedBytesFloor, bytes.length * FONT_LIMITS.inflatedRatioMax);
 }
 
 function sfntTables(bytes: Uint8Array): Tables {
@@ -96,10 +101,8 @@ function sfntTables(bytes: Uint8Array): Tables {
   return tables;
 }
 
+/** The caller has checked `length` against `inflatedBytesMax`. */
 function inflated(compressed: Uint8Array, length: number, inflate: (input: Uint8Array, cap: number) => Buffer): Uint8Array {
-  if (length > FONT_LIMITS.inflatedBytesMax) {
-    throw new Damaged('A table claims to be too large');
-  }
   try {
     const out = inflate(compressed, length);
     if (out.length !== length) {
@@ -121,7 +124,7 @@ function woffTables(bytes: Uint8Array): Tables {
     const compressedLength = reader.u32(entry + 8);
     const length = reader.u32(entry + 12);
     total += length;
-    if (total > FONT_LIMITS.inflatedBytesMax) {
+    if (total > inflatedBytesMax(bytes)) {
       throw new Damaged('The tables are too large together');
     }
     const stored = reader.slice(reader.u32(entry + 4), compressedLength);
@@ -193,7 +196,7 @@ function woff2Tables(bytes: Uint8Array): Tables {
       length = transform.value;
     }
     total += length;
-    if (total > FONT_LIMITS.inflatedBytesMax) {
+    if (total > inflatedBytesMax(bytes)) {
       throw new Damaged('The tables are too large together');
     }
     directory.push({ tag, length });
@@ -229,9 +232,6 @@ function namesOf(table: Uint8Array | undefined): ReadonlyMap<number, string> {
   }
   const reader = new Reader(table);
   const count = reader.u16(2);
-  if (count > FONT_LIMITS.nameRecordsMax) {
-    throw new Damaged('Too many names');
-  }
   const storage = reader.u16(4);
   for (let index = 0; index < count; index += 1) {
     const entry = 6 + index * 12;
@@ -257,7 +257,7 @@ function axisRecords(table: Uint8Array | undefined): readonly { readonly tag: st
   const offset = reader.u16(4);
   const count = reader.u16(8);
   const size = reader.u16(10);
-  if (count > FONT_LIMITS.axesMax || size < 20) {
+  if (size < 20) {
     throw new Damaged('An unusual variation table');
   }
   return Array.from({ length: count }, (_, index) => {
@@ -274,9 +274,6 @@ function featureTagsOf(table: Uint8Array | undefined): readonly string[] {
   const reader = new Reader(table);
   const list = reader.u16(6);
   const count = reader.u16(list);
-  if (count > CAPABILITY_LIMITS.featuresMax * 4) {
-    throw new Damaged('An unusual feature list');
-  }
   const tags = new Set<string>();
   for (let index = 0; index < count; index += 1) {
     const tag = reader.tag(list + 2 + index * 6);
@@ -284,7 +281,7 @@ function featureTagsOf(table: Uint8Array | undefined): readonly string[] {
       tags.add(tag);
     }
   }
-  return [...tags].slice(0, CAPABILITY_LIMITS.featuresMax);
+  return [...tags];
 }
 
 /** The character runs of one cmap subtable: format 12 groups, or format 4 segments (the end marker left out). */
@@ -293,9 +290,6 @@ function subtableSpans(reader: Reader, at: number): readonly CharacterSpan[] {
   const spans: CharacterSpan[] = [];
   if (format === 12) {
     const groups = reader.u32(at + 12);
-    if (groups > CAPABILITY_LIMITS.spansMax * 8) {
-      throw new Damaged('An unusual character map');
-    }
     for (let index = 0; index < groups; index += 1) {
       const first = reader.u32(at + 16 + index * 12);
       const last = reader.u32(at + 20 + index * 12);
@@ -325,9 +319,6 @@ function charactersOf(table: Uint8Array | undefined): readonly CharacterSpan[] {
   }
   const reader = new Reader(table);
   const count = reader.u16(2);
-  if (count > 64) {
-    throw new Damaged('An unusual character map');
-  }
   const records = Array.from({ length: count }, (_, index) => ({
     platform: reader.u16(4 + index * 8),
     encoding: reader.u16(6 + index * 8),
@@ -343,8 +334,8 @@ function charactersOf(table: Uint8Array | undefined): readonly CharacterSpan[] {
   return best === undefined ? [] : mergedSpans(subtableSpans(reader, best.offset));
 }
 
-function bounded(value: string | undefined, max: number): string | undefined {
-  return value === undefined || value.length === 0 ? undefined : value.slice(0, max);
+function nonEmpty(value: string | undefined): string | undefined {
+  return value === undefined || value.length === 0 ? undefined : value;
 }
 
 function metadataOf(format: FontFormat, tables: Tables): FontMetadata {
@@ -364,19 +355,18 @@ function metadataOf(format: FontFormat, tables: Tables): FontMetadata {
   const axes = axisRecords(tables.get('fvar'));
   return {
     format,
-    family: bounded(names.get(16) ?? names.get(1), FONT_LIMITS.nameCharsMax),
+    family: nonEmpty(names.get(16) ?? names.get(1)),
     weight: weight !== undefined && weight >= 1 && weight <= 1000 ? weight : undefined,
     style: italic ? 'italic' : 'normal',
     axes: axes.map(({ tag, min, max }) => ({ tag, min, max })),
     axisDefaults: axes.map(({ tag, value }) => ({ tag, value })),
-    license: bounded(license, FONT_LIMITS.licenseCharsMax),
-    features: [...new Set([...featureTagsOf(tables.get('GSUB')), ...featureTagsOf(tables.get('GPOS'))])].sort().slice(0, CAPABILITY_LIMITS.featuresMax),
+    license: nonEmpty(license),
+    features: [...new Set([...featureTagsOf(tables.get('GSUB')), ...featureTagsOf(tables.get('GPOS'))])].sort(),
     characters: charactersOf(tables.get('cmap')),
   };
 }
 
 export function readFontMetadata(bytes: Uint8Array): MetadataRead {
-  assert(bytes.length <= FONT_LIMITS.fileBytesMax, 'A font is read only within the upload limit');
   const sniff = sniffFontFormat(bytes);
   if (sniff.kind !== 'font') {
     return { kind: sniff.kind === 'collection' ? 'collection' : 'not-font' };

@@ -521,26 +521,32 @@ test('the generated helper makes the address the form showed', () => {
   assert.equal(toSlug(undefined), '');
 });
 
-test('samples stay inside their bounds however large the reply is', () => {
+test('samples read the whole reply: every list, field and item, however deep or many', () => {
   assert.deepEqual(
     listsIn([{ a: 1 }]).map((list) => list.path),
     [''],
   );
   assert.deepEqual(
-    listsIn({ a: { b: { c: { d: [{ e: 1 }] } } } }).map((list) => list.path),
-    ['a.b.c.d'],
+    listsIn({ a: { b: { c: { d: { e: { f: [{ g: 1 }] } } } } } }).map((list) => list.path),
+    ['a.b.c.d.e.f'],
   );
-  assert.deepEqual(listsIn({ a: { b: { c: { d: { e: [{ f: 1 }] } } } } }), [], 'past the depth bound');
   assert.deepEqual(listsIn({ ok: ['x', 1] }), [], 'a list of scalars has no fields');
+  assert.equal(listsIn(Object.fromEntries(Array.from({ length: 100 }, (_item, index) => [`list${index}`, [{ a: 1 }]]))).length, 100);
   const wide = Object.fromEntries(Array.from({ length: 200 }, (_item, index) => [`field${index}`, 1]));
-  assert.equal(fieldsOf([wide]).length, 64);
+  assert.equal(fieldsOf([wide]).length, 200);
   assert.equal(fieldsOf([{ long: 'x'.repeat(500) }])[0].example.length, 80);
   assert.equal(fieldsOf([{ 'not a name': 1, ok: 2 }]).length, 1);
-  const longName = 'n'.repeat(100);
+  const longName = 'n'.repeat(200);
   assert.deepEqual(
     fieldsOf([{ [longName]: { [longName]: 1 } }]).map((field) => field.path),
-    [longName],
-    'a path past the bound is not offered',
+    [longName, `${longName}.${longName}`],
+  );
+  const looped = { name: 'a' };
+  looped.self = looped;
+  assert.deepEqual(
+    fieldsOf([looped]).map((field) => field.path),
+    ['name', 'self'],
+    'data that points back into itself is walked once',
   );
   assert.deepEqual(
     fieldsOf([{ a: 'one' }, { a: 'two' }, {}, { a: 'four' }])[0].examples,
@@ -548,12 +554,14 @@ test('samples stay inside their bounds however large the reply is', () => {
     'each item’s value can be stepped through',
   );
   assert.equal(fieldsOf(Array.from({ length: 30 }, (_item, index) => ({ a: index })))[0].examples.length, 10);
-  const late = [...Array.from({ length: DATA_SAMPLE_FETCH.itemsReadMax }, () => ({ a: 1 })), { b: 2 }];
+  const late = [...Array.from({ length: 5000 }, (_item, index) => ({ a: `v${index}` })), { a: 'v0', b: 2 }];
+  const found = fieldsOf(late);
   assert.deepEqual(
-    fieldsOf(late).map((field) => field.path),
-    ['a'],
-    'only the first items are read',
+    found.map((field) => field.path),
+    ['a', 'b'],
+    'a field only the last item has is offered',
   );
+  assert.notEqual(found[0].address.kind, 'exact', 'a repeat on the last item is seen');
 });
 
 test('a failed sample says why in plain words, and sends no redirect a secret', async (context) => {

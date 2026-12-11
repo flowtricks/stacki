@@ -30,7 +30,7 @@ import { SettingsChip, SettingsValue } from '../../ui/settingsList/SettingsRowPa
 import { settingsQueryOf, SettingsQueryProvider } from '../../ui/settingsList/settingsQuery';
 import { SourceCodeView } from '../../ui/settingsSource/SourceCodeView';
 import { useOpenSetting } from '../../ui/settingTrace/useOpenSetting';
-import { draftChanges, draftedView, draftFits, draftWith, EMPTY_DRAFT, type ConfigDraft } from './configDraft';
+import { draftChanges, draftedView, draftWith, EMPTY_DRAFT, type ConfigDraft } from './configDraft';
 import { ConfigFilters } from './ConfigFilters';
 import { ConfigFindResults } from './ConfigFindResults';
 import { allRowsById, changedTotal, findElsewhere, findResults, isFiltering, type ConfigRowModel } from './configModel';
@@ -158,10 +158,8 @@ export default function ConfigOptionsScreen({ host, notify }: { readonly host: C
   const done = (): void => {
     if (draft.size === 0) {
       closeSection();
-    } else if (draftFits(draft)) {
-      screen.propose(draftChanges(draft));
     } else {
-      reportErrorToast(translate('configSection.tooMany'));
+      screen.propose(draftChanges(draft));
     }
   };
   // Opening code from the dialog never drops its edits: with none, the dialog closes and the code opens; with some,
@@ -172,10 +170,6 @@ export default function ConfigOptionsScreen({ host, notify }: { readonly host: C
       closeSection();
       // After the dialog hands focus back, so the code window keeps it.
       window.setTimeout(openCode, 0);
-      return;
-    }
-    if (!draftFits(draft)) {
-      reportErrorToast(translate('configSection.tooMany'));
       return;
     }
     setCodeAfterSave(() => openCode);

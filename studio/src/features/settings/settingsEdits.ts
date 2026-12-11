@@ -1,3 +1,4 @@
+import { LIMITS } from '../../../vendor/stacki/shared/core/limits';
 import { relativeImport } from '../source/imports';
 import { frontmatterRange } from '../source/frontmatter';
 import { parsePage } from '../source/source';
@@ -20,8 +21,9 @@ export function inlineContentEdit(source: string, id: string, nodes: readonly In
   return innerContentEdit(source, id, serializeInline(nodes));
 }
 function serializeInline(nodes: readonly InlineNode[], depth = 0): string {
-  if (depth > 50 || nodes.length > 10_000) {
-    throw new Error('Content exceeds editing limits');
+  // The depth bound keeps this recursion inside the stack; the number of nodes is the content's own.
+  if (depth > LIMITS.treeDepthMax) {
+    throw new Error('Content nests too deeply to edit');
   }
   return nodes
     .map((node): string => {

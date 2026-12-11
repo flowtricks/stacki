@@ -127,9 +127,8 @@ test('typed values: a length, a variable name or var(), anything else refused', 
   for (const text of ['', '-pad', '--', '--a b', 'var(--a', 'var(pad)', '--a;color:red', '4em']) {
     assert.equal(parseGuideSize(text), undefined, text);
   }
-  const longest = `--${'a'.repeat(GUIDE_LIMITS.variableCharsMax - 2)}`;
-  assert.deepEqual(parseGuideSize(longest), variable(longest));
-  assert.equal(parseGuideSize(`${longest}a`), undefined);
+  const longest = `--${'a'.repeat(5_000)}`;
+  assert.deepEqual(parseGuideSize(longest), variable(longest), 'a variable name has no length cap');
   assert.equal(guideSizeText(variable('--pad')), 'var(--pad)');
   assert.equal(guideSizeText(length(2, 'rem')), '2rem');
 });
@@ -228,20 +227,7 @@ test('the column field accepts only a bounded whole count or one variable', () =
   }
   assert.deepEqual(parseGuideColumnSetting('--cols'), variable('--cols'));
   assert.deepEqual(parseGuideColumnSetting('var( --cols )'), variable('--cols'));
-  for (const text of [
-    '',
-    '0',
-    '1',
-    '33',
-    '4.5',
-    '12px',
-    '2rem',
-    '1e1',
-    'calc(6 + 6)',
-    'var(--cols, 12)',
-    '--a b',
-    `--${'a'.repeat(GUIDE_LIMITS.variableCharsMax)}`,
-  ]) {
+  for (const text of ['', '0', '1', '33', '4.5', '12px', '2rem', '1e1', 'calc(6 + 6)', 'var(--cols, 12)', '--a b']) {
     assert.equal(parseGuideColumnSetting(text), undefined, text);
   }
 });

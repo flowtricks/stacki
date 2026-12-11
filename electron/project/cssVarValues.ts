@@ -1,7 +1,7 @@
 // What a custom property's value is: resolved through the other variables, and
 // classed as a color, a size, a font or something else (cssVars.ts).
 
-import { CSS_VARIABLE_LIMITS } from './cssVarRead';
+import { substituteVariables } from '../../shared/properties/variableGroups';
 
 export const NAMED_COLORS = new Set([
   'transparent',
@@ -43,21 +43,8 @@ export interface ValueLookup {
   get(name: string): string | undefined;
 }
 
-export function resolveValue(value: unknown, map: ValueLookup, depth = 0): string {
-  if (depth > CSS_VARIABLE_LIMITS.resolveDepthMax) {
-    return String(value);
-  }
-  const next = String(value).replace(
-    /var\(\s*(--[\w-]+)\s*(?:,([^()]*(?:\([^()]*\)[^()]*)*))?\)/g,
-    (whole: string, name: string, fallback: string | undefined) => {
-      const found = map.get(name);
-      if (found !== undefined) {
-        return found;
-      }
-      return fallback !== undefined ? fallback.trim() : whole;
-    },
-  );
-  return next === String(value) ? next : resolveValue(next, map, depth + 1);
+export function resolveValue(value: unknown, map: ValueLookup): string {
+  return substituteVariables(String(value), (name) => map.get(name));
 }
 
 export function colorOf(resolved: unknown): string | undefined {

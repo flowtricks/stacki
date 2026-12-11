@@ -17,8 +17,7 @@ const { JSDOM } = require('jsdom');
 const load = require('../../helpers/rendererModule');
 const { repoPath } = require('../../helpers/sources.js');
 
-const { CHIP_CHARACTER, CHIP_COUNT_MAX, SEGMENTS_MAX, TRIGGER_QUERY_CHARS_MAX, documentToSegments, findTrigger, segmentsToDocument } =
-  load('src/ui/chipEditor/chipModel.ts');
+const { CHIP_CHARACTER, documentToSegments, findTrigger, segmentsToDocument } = load('src/ui/chipEditor/chipModel.ts');
 
 const chip = (name) => ({ kind: 'file', name });
 
@@ -57,11 +56,13 @@ test('the model refuses what the editor could not hold', () => {
   assert.throws(() => segmentsToDocument([{ kind: 'text', text: `a${CHIP_CHARACTER}b` }]), /hold no placeholder character/);
   assert.throws(() => documentToSegments({ text: `a${CHIP_CHARACTER}`, chips: [] }), /one chip per placeholder/);
   assert.throws(() => documentToSegments({ text: 'a', chips: [chip('x')] }), /one chip per placeholder/);
-  const many = Array.from({ length: CHIP_COUNT_MAX + 1 }, () => ({ kind: 'chip', chip: chip('x') }));
-  assert.throws(() => segmentsToDocument(many), /too many chips/);
-  assert.throws(() => segmentsToDocument(Array.from({ length: SEGMENTS_MAX + 1 }, () => ({ kind: 'text', text: 'a' }))), /too many segments/);
-  const longest = Array.from({ length: CHIP_COUNT_MAX }, () => ({ kind: 'chip', chip: chip('x') }));
-  assert.equal(segmentsToDocument(longest).chips.length, CHIP_COUNT_MAX, 'the bound itself is allowed');
+});
+
+test('a draft holds any number of chips', () => {
+  const many = Array.from({ length: 3_000 }, (_, index) => ({ kind: 'chip', chip: chip(`c${index}`) }));
+  const document = segmentsToDocument(many);
+  assert.equal(document.chips.length, 3_000);
+  assert.deepEqual(documentToSegments(document), many);
 });
 
 test('the trigger counts only at a word start', () => {
@@ -72,8 +73,7 @@ test('the trigger counts only at a word start', () => {
   assert.equal(findTrigger('@sk then', '@'), undefined, 'the word ended');
   assert.equal(findTrigger('', '@'), undefined);
   assert.equal(findTrigger('hello', '@'), undefined);
-  assert.equal(findTrigger(`@${'x'.repeat(TRIGGER_QUERY_CHARS_MAX + 1)}`, '@'), undefined, 'an over-long query');
-  assert.deepEqual(findTrigger(`@${'x'.repeat(TRIGGER_QUERY_CHARS_MAX)}`, '@')?.query.length, TRIGGER_QUERY_CHARS_MAX);
+  assert.equal(findTrigger(`@${'x'.repeat(5_000)}`, '@')?.query.length, 5_000, 'a query of any length is a search');
   assert.throws(() => findTrigger('a', '@@'), /one character/);
 });
 
@@ -298,11 +298,11 @@ test('typing in front of a chip and replacing around it keep every chip attached
   assert.equal(segments()[0].text, 'START one ');
 });
 
-test('the chip limit stops further insertion', () => {
-  const full = Array.from({ length: CHIP_COUNT_MAX }, () => ({ kind: 'chip', chip: chip('x') }));
+test('an editor with no receiver limit takes another chip however many it holds', () => {
+  const full = Array.from({ length: 500 }, () => ({ kind: 'chip', chip: chip('x') }));
   const { editor, view } = open(full);
-  assert.equal(editor.chipCount(view.state), CHIP_COUNT_MAX);
-  assert.equal(editor.insertChip(view.state, chip('one more')), undefined);
+  assert.equal(editor.chipCount(view.state), 500);
+  assert.notEqual(editor.insertChip(view.state, chip('one more')), undefined);
 });
 
 test('replacing the whole draft swaps text and chips together', () => {

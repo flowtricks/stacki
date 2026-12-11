@@ -38,7 +38,6 @@ export function writeLocalePreference(preference: LocalePreference): void {
 
 /** For `useSyncExternalStore`. */
 export function subscribeLocalePreference(listener: () => void): () => void {
-  assert(listeners.size < 64, 'subscribeLocalePreference: listeners are removed on unmount');
   listeners.add(listener);
   if (!started && typeof window !== 'undefined') {
     started = true;

@@ -23,7 +23,7 @@
 import postcss, { type AtRule, type ChildNode, type Rule } from 'postcss';
 import selectorParser from 'postcss-selector-parser';
 import { assert } from '../../shared/core/assert';
-import { LIMITS } from '../../shared/core/limits';
+import { LIMITS, PLATFORM_LIMITS } from '../../shared/core/limits';
 
 /** One `<style>` of the file the markup was copied from. */
 export interface PasteStyleSource {
@@ -53,9 +53,9 @@ export interface CarriedStyles {
 
 export const PASTE_STYLE_LIMITS = {
   /** Rules read per source tag; a stylesheet is far smaller in practice. */
-  rulesPerSourceMax: 20_000,
+  rulesPerSourceMax: PLATFORM_LIMITS.arrayLengthMax,
   /** At-rules a carried rule may sit inside. */
-  chainDepthMax: 16,
+  chainDepthMax: PLATFORM_LIMITS.arrayLengthMax,
 } as const satisfies Record<string, number>;
 
 const WRAPPING_AT_RULES: ReadonlySet<string> = new Set(['media', 'layer', 'supports', 'container', 'scope']);

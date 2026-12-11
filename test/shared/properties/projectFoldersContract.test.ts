@@ -117,9 +117,9 @@ test('bad shapes and every bound fail with a message that says why', () => {
   bad({ version: 1, folders: { components: ['public/components'] } }, /outside src\//);
   bad({ version: 1, folders: { assets: ['assets'] } }, /outside public\/ and src\//);
   bad({ version: 1, folders: { styles: ['lib/css'] } }, /outside src\/ and public\/ and styles\//);
-  const tooMany = Array.from({ length: PROJECT_FOLDER_LIMITS.foldersPerKindMax + 1 }, (_, index) => `src/f${index}`);
-  bad({ version: 1, folders: { components: tooMany } }, /exceed 16 folders/);
-  assert.doesNotThrow(() => parseProjectFolders({ version: 1, folders: { components: tooMany.slice(1) } }), 'exactly the limit fits');
+  // Any number of folders, far past the old 16.
+  const many = Array.from({ length: 500 }, (_, index) => `src/f${index}`);
+  assert.equal(parseProjectFolders({ version: 1, folders: { components: many } }).folders.components?.length, 500);
 
   const folder = (input: unknown, message: RegExp) => assert.throws(() => parseProjectFolder(input), message);
   folder('', /needs a path/);
@@ -137,18 +137,12 @@ test('bad shapes and every bound fail with a message that says why', () => {
   folder('src/a"b', /characters a folder path cannot hold/);
   folder('src/a*', /characters a folder path cannot hold/);
   folder('src/trailing ', /cannot end with a space/);
-  folder('src/' + 'a'.repeat(PROJECT_FOLDER_LIMITS.segmentCharsMax + 1), /folder name exceeds 64/);
+  folder('src/' + 'a'.repeat(PROJECT_FOLDER_LIMITS.segmentCharsMax + 1), /folder name exceeds 255/);
   assert.doesNotThrow(() => parseProjectFolder('src/' + 'a'.repeat(PROJECT_FOLDER_LIMITS.segmentCharsMax)));
-  folder('src/' + Array.from({ length: PROJECT_FOLDER_LIMITS.pathSegmentsMax }, () => 'a').join('/'), /at most 8 levels/);
-  assert.doesNotThrow(() => parseProjectFolder(['src', ...Array.from({ length: PROJECT_FOLDER_LIMITS.pathSegmentsMax - 1 }, () => 'a')].join('/')));
-  const long = 'src/' + Array.from({ length: 4 }, () => 'b'.repeat(60)).join('/');
-  assert.ok(long.length > PROJECT_FOLDER_LIMITS.pathCharsMax);
-  folder(long, /exceeds 200 characters/);
+  // Deeper than the old 8 levels and longer than the old 200 characters.
+  assert.doesNotThrow(() => parseProjectFolder(['src', ...Array.from({ length: 40 }, () => 'b'.repeat(60))].join('/')));
 
   assert.equal(readProjectFoldersSource('{broken').kind, 'invalid');
-  const huge = readProjectFoldersSource(' '.repeat(PROJECT_FOLDER_LIMITS.fileCharsMax + 1));
-  assert.equal(huge.kind, 'invalid');
-  assert.match(huge.kind === 'invalid' ? huge.message : '', /exceed 16384 characters/);
   assert.throws(() => validateMetadata('folders', JSON.stringify({ version: 1, folders: { assets: ['../outside'] } })), /cannot step out/);
 });
 
@@ -257,12 +251,15 @@ test('the cms key: no key is automatic detection with every collection shown; fi
   bad({ files: ['src/logo.png'] }, /not a file the CMS can edit/);
   bad({ files: ['src/env.d.ts'] }, /not a file the CMS can edit/);
   bad({ files: ['src/a.ts', 'src/a.ts'] }, /already in the list/);
-  bad({ files: Array.from({ length: PROJECT_FOLDER_LIMITS.cmsFilesMax + 1 }, (_, index) => `src/f${index}.ts`) }, /exceed 64 files/);
   bad({ hiddenCollections: 'team' }, /Hidden collections: expected a list/);
   bad({ hiddenCollections: ['a b'] }, /each is a collection name/);
   bad({ hiddenCollections: ['x'.repeat(PROJECT_FOLDER_LIMITS.collectionNameCharsMax + 1)] }, /each is a collection name/);
   bad({ hiddenCollections: ['team', 'team'] }, /listed twice/);
-  bad({ hiddenCollections: Array.from({ length: PROJECT_FOLDER_LIMITS.cmsHiddenCollectionsMax + 1 }, (_, index) => `c${index}`) }, /exceed 256 names/);
+  const files = Array.from({ length: 2_000 }, (_, index) => `src/f${index}.ts`);
+  const hiddenCollections = Array.from({ length: 2_000 }, (_, index) => `c${index}`);
+  const large = parseProjectFolders({ version: 1, cms: { files, hiddenCollections } });
+  assert.equal(large.cms?.files?.length, 2_000);
+  assert.equal(large.cms?.hiddenCollections?.length, 2_000);
 });
 
 test('CMS edits start from detection, and resetting and showing again remove the cms key', () => {

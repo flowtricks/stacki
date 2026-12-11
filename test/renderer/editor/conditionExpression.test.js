@@ -373,28 +373,23 @@ test('code the model cannot say exactly reads as undefined: the negative space',
   }
 });
 
-test('blank code is the empty model, and anything past a bound stays code', () => {
+test('blank code is the empty model, and code of any size reads', () => {
   assert.deepEqual(expression.readConditionExpression(''), { groups: [] });
   assert.deepEqual(expression.readConditionExpression('   \n  '), { groups: [] });
-  const limits = expression.CONDITION_EXPRESSION_LIMITS;
   const names = (count, join) => Array.from({ length: count }, (_, index) => `n${index}`).join(join);
-  // Groups: `a && b` runs joined by `||`.
+  // Groups: `a && b` runs joined by `||`, far more than the sixteen once allowed.
   const groups = (count) => Array.from({ length: count }, (_, index) => `(g${index} && h${index})`).join(' || ');
-  assert.equal(expression.readConditionExpression(groups(limits.groupsMax)).groups.length, limits.groupsMax);
-  assert.equal(expression.readConditionExpression(groups(limits.groupsMax + 1)), undefined);
-  // Conditions per group.
-  assert.equal(expression.readConditionExpression(names(limits.conditionsPerGroupMax, ' && ')).groups[0].conditions.length, limits.conditionsPerGroupMax);
-  assert.equal(expression.readConditionExpression(names(limits.conditionsPerGroupMax + 1, ' && ')), undefined);
-  assert.equal(expression.readConditionExpression(names(limits.conditionsPerGroupMax + 1, ' || ')), undefined);
-  // Parenthesis depth.
+  assert.equal(expression.readConditionExpression(groups(300)).groups.length, 300);
+  assert.equal(expression.readConditionExpression(names(300, ' && ')).groups[0].conditions.length, 300);
   const wrapped = (depth) => `${'('.repeat(depth)}a${')'.repeat(depth)}`;
-  assert.notEqual(expression.readConditionExpression(wrapped(limits.parenthesesDepthMax)), undefined);
-  assert.equal(expression.readConditionExpression(wrapped(limits.parenthesesDepthMax + 1)), undefined);
+  assert.notEqual(expression.readConditionExpression(wrapped(100)), undefined);
+  // Nesting past what the call stack takes stays code.
+  const { parenthesesDepthMax } = expression.CONDITION_EXPRESSION_LIMITS;
+  assert.equal(expression.readConditionExpression(wrapped(parenthesesDepthMax + 1)), undefined);
   // Tokens and text length.
-  assert.equal(expression.readConditionExpression(`a${' && a'.repeat(limits.tokensMax)}`), undefined);
-  assert.equal(expression.readConditionExpression(`x === "${'a'.repeat(limits.stringCharsMax + 1)}"`), undefined);
-  assert.notEqual(expression.readConditionExpression(`x === "${'a'.repeat(limits.stringCharsMax)}"`), undefined);
-  assert.equal(expression.readConditionExpression(`${'a'.repeat(1_000_000)}`), undefined);
+  assert.notEqual(expression.readConditionExpression(`a${' && a'.repeat(5_000)}`), undefined);
+  assert.notEqual(expression.readConditionExpression(`x === "${'a'.repeat(100_000)}"`), undefined);
+  assert.notEqual(expression.readConditionExpression(`${'a'.repeat(100_000)}`), undefined);
 });
 
 test('a name a condition tests is one the writer can spell back', () => {
@@ -421,10 +416,10 @@ test('a name a condition tests is one the writer can spell back', () => {
     'a + b',
     '"a"',
     'a, b',
-    'x'.repeat(201),
   ]) {
     assert.equal(expression.isConditionSubject(bad), false, JSON.stringify(bad));
   }
+  assert.equal(expression.isConditionSubject('x'.repeat(2_000)), true, 'a name of any length');
 });
 
 test('writing asserts what it cannot write instead of writing something else', () => {
@@ -440,11 +435,11 @@ test('writing asserts what it cannot write instead of writing something else', (
     () => expression.emitConditionExpression(only({ subject: 'x', operator: 'equals', value: { kind: 'number', value: 1e21 } }), DOUBLE),
     /the literal can be written/,
   );
-  const tooMany = { groups: Array.from({ length: expression.CONDITION_EXPRESSION_LIMITS.groupsMax + 1 }, () => ({ match: 'all', conditions: [isTrue('a')] })) };
-  assert.throws(() => expression.emitConditionExpression(tooMany, DOUBLE), /the groups are bounded/);
+  const many = { groups: Array.from({ length: 300 }, (_, index) => ({ match: 'all', conditions: [isTrue(`a${index}`), isTrue(`b${index}`)] })) };
+  assert.equal(expression.readConditionExpression(expression.emitConditionExpression(many, DOUBLE)).groups.length, 300);
   assert.equal(expression.isWritableLiteral({ kind: 'string', value: 'plain' }), true);
   assert.equal(expression.isWritableLiteral({ kind: 'string', value: 'a\nb' }), false);
-  assert.equal(expression.isWritableLiteral({ kind: 'string', value: 'x'.repeat(201) }), false);
+  assert.equal(expression.isWritableLiteral({ kind: 'string', value: 'x'.repeat(2_000) }), true);
   assert.equal(expression.isWritableLiteral({ kind: 'number', value: -3.25 }), true);
   assert.equal(expression.isWritableLiteral({ kind: 'number', value: Infinity }), false);
 });

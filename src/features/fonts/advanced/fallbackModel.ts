@@ -3,12 +3,10 @@
 // live preview draws. Pure, so the card and its tests share one rule.
 import { assert } from '../../../../shared/core/assert';
 import { FALLBACK_GENERICS, isFallbackName } from '../../../../shared/properties/fonts/fontAdvanced';
-import { FONT_LIMITS } from '../../../../shared/properties/fonts/fontLimits';
 import { SYSTEM_FONTS } from '../../../../shared/properties/fonts/fontNames';
 
 /** The list with the item at `from` moved to `to`; the same list for a move outside it. */
 export function reordered(values: readonly string[], from: number, to: number): readonly string[] {
-  assert(values.length <= FONT_LIMITS.valuesMax, 'Fallbacks are bounded');
   if (from < 0 || from >= values.length || to < 0 || to >= values.length || from === to) {
     return values;
   }
@@ -39,20 +37,16 @@ export function fallbackChoices(values: readonly string[]): readonly FallbackCho
 }
 
 /** A typed name's problem before it joins the list; undefined when it may. */
-export function typedFallbackProblem(values: readonly string[], typed: string): 'invalid' | 'duplicate' | 'too-many' | undefined {
+export function typedFallbackProblem(values: readonly string[], typed: string): 'invalid' | 'duplicate' | undefined {
   const name = typed.trim();
   if (!isFallbackName(name)) {
     return 'invalid';
   }
-  if (values.some((value) => value.toLowerCase() === name.toLowerCase())) {
-    return 'duplicate';
-  }
-  return values.length < FONT_LIMITS.valuesMax ? undefined : 'too-many';
+  return values.some((value) => value.toLowerCase() === name.toLowerCase()) ? 'duplicate' : undefined;
 }
 
 /** The CSS stack of the fallbacks alone, for the preview of what shows while the font loads. */
 export function fallbackStack(values: readonly string[]): string {
-  assert(values.length <= FONT_LIMITS.valuesMax, 'Fallbacks are bounded');
   const quoted = values.map((value) => (FALLBACK_GENERICS.some((generic) => generic === value) ? value : `"${value.replace(/["\\]/g, '')}"`));
   return quoted.length === 0 ? 'serif' : quoted.join(', ');
 }

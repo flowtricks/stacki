@@ -17,7 +17,6 @@ import {
   readOptionalWithTimeout,
   addStyleHandles,
   getElementPrimaryStyleHandles,
-  CLIP_PATH_LIMITS,
   getStyleNamePath,
   getElementClassStyleHandles,
 } from './clipPathStyleRead';
@@ -239,41 +238,35 @@ export async function findStyleForClassPath(names: string[], api: WebflowStyleLo
 
 // Like findStyleForClassPath, but creates the exact standalone/combo (and any
 // missing parent in the chain) when it doesn't exist yet.
-export async function resolveOrCreateStyleForClassPath(names: string[], api: WebflowStyleEditor, depth = 0): Promise<StyleHandle | undefined> {
-  if (!names.length) {
-    return undefined;
+export async function resolveOrCreateStyleForClassPath(names: string[], api: WebflowStyleEditor): Promise<StyleHandle | undefined> {
+  // The longest part of the chain that exists, trying the whole of it first.
+  let length = names.length;
+  let current: StyleHandle | undefined;
+  while (length > 0 && current === undefined) {
+    current = await findStyleForClassPath(names.slice(0, length), api);
+    if (current === undefined) {
+      length -= 1;
+    }
   }
-  if (depth > CLIP_PATH_LIMITS.styleDepthMax) {
-    return undefined;
-  }
-
-  const existing = await findStyleForClassPath(names, api);
-  if (existing) {
-    return existing;
+  if (length === names.length) {
+    return current;
   }
   if (!api.createStyle) {
     return undefined;
   }
-
-  if (names.length === 1) {
-    const name = names[0];
+  // Then each missing class, as a child of the one before it.
+  for (const name of names.slice(length)) {
     if (!name) {
       return undefined;
     }
-    const created = await readOptional(() => api.createStyle?.(name));
-    return isStyleHandle(created) ? created : undefined;
+    const parent: StyleHandle | undefined = current;
+    const created = await readOptional(() => (parent === undefined ? api.createStyle?.(name) : api.createStyle?.(name, { parent })));
+    if (!isStyleHandle(created)) {
+      return undefined;
+    }
+    current = created;
   }
-
-  const parent = await resolveOrCreateStyleForClassPath(names.slice(0, -1), api, depth + 1);
-  if (!isStyleHandle(parent)) {
-    return undefined;
-  }
-  const name = names[names.length - 1];
-  if (!name) {
-    return undefined;
-  }
-  const created = await readOptional(() => api.createStyle?.(name, { parent }));
-  return isStyleHandle(created) ? created : undefined;
+  return current;
 }
 
 // Resolve which selector's clip-path actually wins the CSS cascade for this

@@ -135,13 +135,6 @@ test('a dialog leads with a few rows and folds the rest, or shows a short rest i
   );
 });
 
-test('every section’s writable options fit one request, so Done and Reset section are one review', () => {
-  for (const section of model.CONFIG_SECTIONS) {
-    const writable = [...section.primary, ...section.more].flatMap((cluster) => cluster.options).filter((id) => model.isEditable(rows.get(id).option));
-    assert.ok(writable.length <= model.CONFIG_OPTIONS_LIMITS.changesMax, `${section.group}: ${writable.length} writable options`);
-  }
-});
-
 test('a section the config leaves alone reads Default; a set one reads in words', () => {
   assert.deepEqual(summaryOf('server'), { text: 'Default', changed: 0 });
   assert.deepEqual(summaryOf('images'), { text: 'Remote images from 2 sites · Image layout: Constrained · +1 more', changed: 3 });
@@ -192,9 +185,6 @@ test('a draft holds edits until Done, and drops an edit back to what the config 
   assert.throws(() => model.draftWith(draft, rows, [{ id: 'nowhere', value: 1 }]), /Assertion failed: draftWith: nowhere is an option of the catalog/);
   assert.throws(() => model.draftWith(draft, rows, [{ id: 'output', value: 'server' }]), /Assertion failed: draftWith: output is an option the screen edits/);
   assert.throws(() => model.draftWith(draft, rows, [{ id: 'fonts', value: [] }]), /Assertion failed: draftWith: fonts is an option of the catalog/);
-  const tooMany = new Map(Array.from({ length: model.CONFIG_OPTIONS_LIMITS.changesMax + 1 }, (_, index) => [`x${index}`, 1]));
-  assert.equal(model.draftFits(tooMany), false, 'past the request bound Done refuses with a toast');
-  assert.equal(model.draftFits(model.EMPTY_DRAFT), true);
 });
 
 test('Reset section drafts only options set plainly that the screen writes', () => {

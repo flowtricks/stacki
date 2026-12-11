@@ -1,13 +1,7 @@
 // The Filter panel, as Airtable's reads: "Where <field> <operator> <value>", then "and"/"or" before each further
 // condition (one choice for the whole filter). The operators offered depend on the field's kind; the value is typed,
 // picked from the field's choices, or several picked for "has any of". Changes apply as they are made.
-import {
-  CMS_VIEWS_LIMITS,
-  type CmsView,
-  type CmsViewCondition,
-  type CmsViewConjunction,
-  type CmsViewOperator,
-} from '../../../../../shared/properties/cmsViews';
+import { type CmsView, type CmsViewCondition, type CmsViewConjunction, type CmsViewOperator } from '../../../../../shared/properties/cmsViews';
 import { useTranslate } from '../../../../lib/i18n/useTranslate';
 import Dropdown from '../../../../ui/Dropdown';
 import MultiSelect from '../../../../ui/MultiSelect';
@@ -59,7 +53,7 @@ export function FilterPanel(props: { readonly view: CmsView; readonly columns: r
       <button
         type="button"
         className="ghost cms-grid-add"
-        disabled={columns.length === 0 || conditions.length >= CMS_VIEWS_LIMITS.conditionsMax}
+        disabled={columns.length === 0}
         onClick={() => {
           const column = columns[0];
           if (column !== undefined) {
@@ -162,9 +156,8 @@ function ConditionValue(props: {
         values={condition.value}
         options={options}
         placeholder={translate('cmsGrid.filter.pickValues')}
-        valuesMax={CMS_VIEWS_LIMITS.valuesMax}
         valueOfText={(text) => {
-          const trimmed = text.trim().slice(0, CMS_VIEWS_LIMITS.valueCharsMax);
+          const trimmed = text.trim();
           return trimmed === '' ? undefined : trimmed;
         }}
         onChange={props.onChange}
@@ -190,7 +183,6 @@ function ConditionValue(props: {
       type={date ? 'date' : 'text'}
       inputMode={column.kind === 'number' ? 'decimal' : 'text'}
       value={condition.value[0] ?? ''}
-      maxLength={CMS_VIEWS_LIMITS.valueCharsMax}
       aria-label={label}
       placeholder={translate('cmsGrid.filter.typeValue')}
       onChange={(event) => props.onChange(event.target.value === '' ? [] : [event.target.value])}

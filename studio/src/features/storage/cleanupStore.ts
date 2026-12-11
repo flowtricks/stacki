@@ -107,11 +107,7 @@ export class CleanupStore {
 }
 async function namesIn(directory: string) {
   try {
-    const names = await readdir(directory);
-    if (names.length > 2000) {
-      throw new Error('Storage inventory exceeds inspection limit');
-    }
-    return names;
+    return await readdir(directory);
   } catch (error) {
     if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
       return [];

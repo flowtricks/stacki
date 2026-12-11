@@ -86,7 +86,6 @@ export const messages = {
   'workspace.files.error.tooMany': 'Er is geen vrije naam meer voor een kopie van {name}',
   'workspace.files.find': 'Bestand op naam zoeken',
   'workspace.files.findClear': 'Wissen',
-  'workspace.files.findMore': 'Meer resultaten niet getoond',
   'workspace.files.findNone': 'Geen bestandsnamen gevonden',
   'workspace.files.menu.copy': 'Kopiëren',
   'workspace.files.menu.copyPath': 'Pad kopiëren',
@@ -114,8 +113,6 @@ export const messages = {
   'workspace.files.git.modified': 'Gewijzigd sinds de laatste commit',
   'workspace.files.git.renamed': 'Hernoemd of verplaatst sinds de laatste commit',
   'workspace.files.git.renamedFrom': 'Hernoemd of verplaatst vanaf {from}',
-  'workspace.files.git.tooMany':
-    'Er zijn meer dan {limit} bestanden gewijzigd, dus Bestanden toont geen Git-markeringen. Voeg gegenereerde mappen toe aan .gitignore.',
   'workspace.files.git.untracked': 'Niet gevolgd: een nieuw bestand dat Git nog niet volgt',
   'workspace.files.name': 'Naam',
   'workspace.files.nameProblem.control': 'Een naam mag geen besturingstekens bevatten',

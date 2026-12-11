@@ -6,7 +6,7 @@
 // Neither ever holds the key: rows are the fields the schema keeps, and Stacki refuses to write a copy in which any
 // value contains the key's text (restSourceService.ts). The generated loader parses the same shape on its own.
 import { assert } from '../../../core/assert';
-import { isUnsafeKey, REST_SOURCE_LIMITS } from './restLimits';
+import { isUnsafeKey } from './restLimits';
 import type { PlainValue, RestRow, RestValue } from './restPick';
 
 /** The folder Stacki's cache lives in; `.stacki/preview/` is the only ignored `.stacki/` path. */
@@ -17,8 +17,6 @@ export interface RestSnapshot {
   readonly rows: readonly RestRow[];
   /** Items left out: no page address, or a repeated one. */
   readonly skipped: number;
-  /** Items past the source's limit, left out. */
-  readonly capped: number;
 }
 
 /** What Stacki's cache adds: when the last Refresh failed after the rows were fetched (the table's stale state). */
@@ -40,13 +38,11 @@ export function cachePathOf(collection: string): string {
 /** The snapshot's text: stable key order and indentation, so a refresh that changes nothing changes no line. */
 export function snapshotText(snapshot: RestSnapshot): string {
   assert(Number.isSafeInteger(snapshot.fetchedAtMs), 'snapshotText: a fetch time is a whole number');
-  assert(snapshot.rows.length <= REST_SOURCE_LIMITS.itemsMax, 'snapshotText: rows stay within the item bound');
   const body = {
     stacki: 1,
     kind: 'rest-api',
     fetchedAt: new Date(snapshot.fetchedAtMs).toISOString(),
     skipped: snapshot.skipped,
-    capped: snapshot.capped,
     items: snapshot.rows.map((row) => ({ id: row.id, data: row.data })),
   };
   return `${JSON.stringify(body, undefined, 2)}\n`;
@@ -66,9 +62,6 @@ export function cacheText(cache: RestCache): string {
 
 /** A snapshot or cache file's text, or undefined when it is not one Stacki can trust (any rule below broken). */
 export function parseRestSnapshot(text: string): RestCache | undefined {
-  if (text.length > REST_SOURCE_LIMITS.snapshotBytesMax) {
-    return undefined;
-  }
   let value: unknown;
   try {
     value = JSON.parse(text);
@@ -81,7 +74,7 @@ export function parseRestSnapshot(text: string): RestCache | undefined {
   }
   const fetchedAtMs = timeOf(top['fetchedAt']);
   const items = top['items'];
-  if (fetchedAtMs === undefined || !Array.isArray(items) || items.length > REST_SOURCE_LIMITS.itemsMax) {
+  if (fetchedAtMs === undefined || !Array.isArray(items)) {
     return undefined;
   }
   const rows: RestRow[] = [];
@@ -99,24 +92,20 @@ export function parseRestSnapshot(text: string): RestCache | undefined {
   if (failedAt !== undefined && failedAtMs === undefined) {
     return undefined;
   }
-  return { fetchedAtMs, rows, skipped: countOf(top['skipped']), capped: countOf(top['capped']), failedAtMs };
+  return { fetchedAtMs, rows, skipped: countOf(top['skipped']), failedAtMs };
 }
 
 function rowOf(input: unknown): RestRow | undefined {
   const item = plain(input);
   const id = item?.['id'];
   const data = plain(item?.['data']);
-  if (typeof id !== 'string' || id.length === 0 || id.length > REST_SOURCE_LIMITS.idCharsMax || data === undefined) {
+  if (typeof id !== 'string' || id.length === 0 || data === undefined) {
     return undefined;
   }
   const kept: Record<string, RestValue> = {};
-  const keys = Object.keys(data);
-  if (keys.length > REST_SOURCE_LIMITS.fieldsMax) {
-    return undefined;
-  }
-  for (const key of keys) {
+  for (const key of Object.keys(data)) {
     const value = valueOf(Reflect.get(data, key));
-    if (isUnsafeKey(key) || key.length > REST_SOURCE_LIMITS.keyCharsMax || value === undefined) {
+    if (isUnsafeKey(key) || value === undefined) {
       return undefined;
     }
     kept[key] = value;
@@ -126,9 +115,6 @@ function rowOf(input: unknown): RestRow | undefined {
 
 function valueOf(input: unknown): RestValue | undefined {
   if (Array.isArray(input)) {
-    if (input.length > REST_SOURCE_LIMITS.listItemsMax) {
-      return undefined;
-    }
     const items: PlainValue[] = [];
     for (const each of input) {
       const plainItem = plainValueOf(each);
@@ -144,7 +130,7 @@ function valueOf(input: unknown): RestValue | undefined {
 
 function plainValueOf(input: unknown): PlainValue | undefined {
   if (typeof input === 'string') {
-    return input.length <= REST_SOURCE_LIMITS.textCharsMax ? input : undefined;
+    return input;
   }
   if (typeof input === 'number') {
     return Number.isFinite(input) ? input : undefined;
@@ -168,5 +154,5 @@ function timeOf(input: unknown): number | undefined {
 }
 
 function countOf(input: unknown): number {
-  return typeof input === 'number' && Number.isSafeInteger(input) && input >= 0 && input <= 1_000_000 ? input : 0;
+  return typeof input === 'number' && Number.isSafeInteger(input) && input >= 0 ? input : 0;
 }

@@ -8,8 +8,9 @@ import { Switch } from '../../../ui/Switch';
 
 const ChevronDownGlyph = centralIcon(centralChevronDown, 12);
 
-import { useLayoutEffect, useRef, useState, type ComponentProps, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { assert } from '../../../../shared/core/assert';
+import { useGrowingSlice } from '../../../ui/growingSlice';
 import { type SelectOption, type SelectPin, type SelectTag, type Props } from './selectTypes';
 import { PinIcon } from '../../../ui/Icons';
 import { useHoverTip } from './CssPropertyTip';
@@ -313,6 +314,9 @@ export type SelectListProps<T extends string> = {
 
 export const optionId = (baseId: string, index: number) => `${baseId}-opt-${index}`;
 
+// A project's queries, selectors or fonts can run to thousands: the rows draw a batch at a time.
+const SELECT_ROWS_BATCH = 200;
+
 export function SelectList<T extends string>(list: SelectListProps<T>) {
   const translate = useTranslate();
   const { props, displayed } = list;
@@ -341,15 +345,30 @@ export function SelectList<T extends string>(list: SelectListProps<T>) {
   const headerIndexes = pinned('header');
   const footerIndexes = pinned('footer');
   const pinnedAway = (option: SelectOption<T> | undefined): boolean => option?.header === true || option?.footer === true;
+  const framed = headerIndexes.length > 0 || footerIndexes.length > 0;
+  const slice = useGrowingSlice(list.query, displayed.length, SELECT_ROWS_BATCH);
+  // The highlighted row is always drawn, wherever a key or the selection put it.
+  const shown = Math.min(displayed.length, Math.max(slice.shown, list.activeIndex + 1));
+  const { rootRef, reveal } = slice;
+  const { listRef } = list;
+  useEffect(() => {
+    const element = listRef.current;
+    if (element) {
+      rootRef(element.querySelector<HTMLElement>(':scope > .u-select-scroll') ?? element);
+    }
+  });
+  useEffect(() => reveal(shown), [reveal, shown]);
   const body =
     displayed.length === 0 ? (
       <div className="u-select-empty" role="presentation">
         {translate('styleModel.components.select.noMatches')}
       </div>
     ) : (
-      displayed.flatMap((option, index) => (pinnedAway(option) ? [] : [row(index)]))
+      <>
+        {displayed.slice(0, shown).flatMap((option, index) => (pinnedAway(option) ? [] : [row(index)]))}
+        {shown < displayed.length ? <div ref={slice.sentinelRef} aria-hidden="true" /> : undefined}
+      </>
     );
-  const framed = headerIndexes.length > 0 || footerIndexes.length > 0;
   return (
     <Popup
       mode="popover"

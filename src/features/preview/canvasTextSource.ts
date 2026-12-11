@@ -2,7 +2,7 @@
 // supplied by project code can replace an Astro element or expression.
 import { textValueCanonical } from '../../../shared/page/htmlText';
 import { assert } from '../../../shared/core/assert';
-import { CANVAS_TARGET_LIMIT, CANVAS_TEXT_LIMIT, type CanvasTextTarget } from '../../../shared/properties/canvasText';
+import { CANVAS_TEXT_LIMIT, type CanvasTextTarget } from '../../../shared/properties/canvasText';
 import { canvasTextBinding } from './canvasTextBinding';
 import type { BoundTextBlockReason } from '../../editor/boundText';
 import type { CanvasFormatAction, CanvasFormatState } from './canvasTextSelection';
@@ -36,7 +36,7 @@ export function canvasTextPlans(source: string, nodes: readonly CanvasSourceNode
     const plan = textPlan(source, node, parent, pathFor);
     return plan ? [plan] : [];
   });
-  return plans.length <= CANVAS_TARGET_LIMIT ? plans : [];
+  return plans;
 }
 
 export function canvasTextNodes(nodes: readonly CanvasSourceNode[]) {
@@ -46,9 +46,6 @@ export function canvasTextNodes(nodes: readonly CanvasSourceNode[]) {
     readonly parent: CanvasSourceNode | undefined;
   }[] = nodes.map((node) => ({ node, parent: undefined, scoped: false }));
   for (let index = 0; index < queue.length; index++) {
-    if (queue.length > 10_000) {
-      return [];
-    }
     const entry = queue[index];
     assert(entry !== undefined, 'Canvas text traversal has an entry');
     const scoped = entry.scoped || ['map', 'expr', 'branch'].includes(entry.node.kind);
@@ -104,7 +101,7 @@ export function canvasTextTarget(
   const siblings = (parent.children ?? [])
     .filter((child) => child.kind !== 'text' && child.kind !== 'expr' && child.kind !== 'comment')
     .map((child) => (child.id ? pathFor(child.id) : undefined));
-  if (siblings.length > 100 || siblings.some((path) => !path)) {
+  if (siblings.some((path) => !path)) {
     return undefined;
   }
   return {

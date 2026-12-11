@@ -6,9 +6,6 @@ import { useSyncExternalStore } from 'react';
 import { assert } from '../../shared/core/assert';
 import type { ProjectRoles } from '../../shared/properties/projectRoles';
 
-/** Listeners are mounted panels; a leak past this is a bug, not growth. */
-const LISTENERS_MAX = 100;
-
 let current: ProjectRoles | undefined;
 const listeners = new Set<() => void>();
 
@@ -29,7 +26,6 @@ export function setStoredProjectRoles(roles: ProjectRoles | undefined): void {
 }
 
 function subscribe(listener: () => void): () => void {
-  assert(listeners.size < LISTENERS_MAX, 'Roles store listeners are bounded');
   listeners.add(listener);
   return () => {
     listeners.delete(listener);

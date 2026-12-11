@@ -31,9 +31,6 @@ export function applyVariableOperation(operation: string, input: unknown) {
   }
 }
 function batch<T>(items: readonly T[], apply: (item: T) => { ok: boolean; error?: string; errorRef?: MessageRef | undefined }) {
-  if (items.length > 1000) {
-    throw new Error('Too many variable edits');
-  }
   for (const item of items) {
     const result = apply(item);
     if (!result.ok) {

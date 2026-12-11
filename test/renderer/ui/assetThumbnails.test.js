@@ -59,16 +59,16 @@ test('a picture is shrunk once, to the thumbnail width, and failures draw the fi
   assert.deepEqual(cache.get('b'), { kind: 'direct' });
 });
 
-test('makes run a few at a time, newest first, and the queue stays bounded', async () => {
+test('makes run a few at a time, newest first, and no request is dropped', async () => {
   const maker = scriptedMaker();
   const { urls } = fakeUrls();
   const cache = thumbnails.createThumbnailCache(maker.make, urls);
-  const total = thumbnails.THUMBNAIL_READS_MAX + thumbnails.THUMBNAIL_QUEUE_MAX + 5;
+  const total = thumbnails.THUMBNAIL_READS_MAX + 1_000;
   for (let index = 0; index < total; index += 1) {
     cache.request(`key-${index}`, `source-${index}`);
   }
   assert.equal(maker.calls.length, thumbnails.THUMBNAIL_READS_MAX);
-  assert.equal(cache.stats().waiting, thumbnails.THUMBNAIL_QUEUE_MAX);
+  assert.equal(cache.stats().waiting, 1_000);
   maker.calls[0].resolve(new Blob(['x']));
   await settle();
   assert.equal(maker.calls.length, thumbnails.THUMBNAIL_READS_MAX + 1);

@@ -39,10 +39,6 @@ export const messages = {
   'selectors.folder.root': '프로젝트 루트',
   'selectors.keepList.readError': '.stacki/styles.json을 읽을 수 없습니다: {error}',
   'selectors.lock.changeSheet': '스타일시트 잠금 변경',
-  'selectors.lock.tooMany': {
-    other:
-      '{selector}의 잠금을 해제하면 {where}의 다른 스타일 {count}개를 하나씩 잠가야 하므로 .stacki/styles.json의 이름 {limit}개 제한을 넘습니다. 대신 {where}의 잠금을 해제하세요.',
-  },
   'selectors.lock.unlockStyle': '스타일 잠금 해제',
   'selectors.more': '더 보기',
   'selectors.notes': { other: '확인하지 않은 파일 {count}개' },
@@ -60,8 +56,6 @@ export const messages = {
   'selectors.problem.styleNoClosing': '파서가 지정한 위치에 {tag} 블록의 닫는 태그가 없습니다',
   'selectors.problem.styleNoPosition': '{tag} 블록에 소스 위치가 없습니다',
   'selectors.problem.tagOpen': '태그가 >로 닫히지 않았습니다',
-  'selectors.problem.tooManySelectors': '프로젝트에 선택자가 너무 많습니다',
-  'selectors.problem.tooManyToCheck': '확인할 선택자가 너무 많습니다',
   'selectors.reason.computedClasses': '{to}이(가) {from}이(가) 프로젝트 외부에서 불러온 데이터로 클래스를 계산합니다',
   'selectors.reason.injectedHtml': '{to}이(가) {from}이(가) 프로젝트 외부에서 제공할 수 있는 HTML을 삽입합니다',
   'selectors.reason.packageFile': '설치된 패키지 파일을 읽을 수 없습니다: {detail}',

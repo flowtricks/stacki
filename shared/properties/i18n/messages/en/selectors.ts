@@ -40,11 +40,6 @@ export const messages = {
   'selectors.folder.root': 'Project root',
   'selectors.keepList.readError': 'Could not read .stacki/styles.json: {error}',
   'selectors.lock.changeSheet': 'Change stylesheet lock',
-  'selectors.lock.tooMany': {
-    one: 'Unlocking {selector} would lock 1 other style in {where} one by one, past the {limit}-name limit of .stacki/styles.json. Unlock {where} instead.',
-    other:
-      'Unlocking {selector} would lock {count} other styles in {where} one by one, past the {limit}-name limit of .stacki/styles.json. Unlock {where} instead.',
-  },
   'selectors.lock.unlockStyle': 'Unlock style',
   'selectors.more': 'Show more',
   'selectors.notes': { one: '1 file not checked', other: '{count} files not checked' },
@@ -62,8 +57,6 @@ export const messages = {
   'selectors.problem.styleNoClosing': 'A {tag} block has no closing tag where the parser placed it',
   'selectors.problem.styleNoPosition': 'A {tag} block has no source position',
   'selectors.problem.tagOpen': 'A tag is never closed with >',
-  'selectors.problem.tooManySelectors': 'The project has too many selectors',
-  'selectors.problem.tooManyToCheck': 'Too many selectors to check',
   'selectors.reason.computedClasses': '{to} computes classes from data {from} loads from outside the project',
   'selectors.reason.injectedHtml': '{to} inserts HTML that {from} can supply from outside the project',
   'selectors.reason.packageFile': 'An installed package file could not be read: {detail}',

@@ -141,7 +141,7 @@ export const messages = {
   'settings.breakpoints.desktopNote': 'בשימוש כשבוחרים במחשב שולחני בחלון צר מדי: הרוחב הזה, מוקטן כדי להתאים. לעולם לא משמש כ־media query.',
   'settings.breakpoints.error.desktopFlips': '{name} ({limit}) יגיע לצד השני של מחשב שולחני.',
   'settings.breakpoints.error.file': 'לא ניתן היה להשתמש בקובץ נקודות השבירה, ולכן מוצגות ברירות המחדל והקובץ נשאר כפי שהוא. {message}',
-  'settings.breakpoints.error.name': 'שם הוא באורך 1 עד {maximum} תווים, וכל שם שונה.',
+  'settings.breakpoints.error.name': 'שם לא יכול להיות ריק, וכל שם שונה.',
   'settings.breakpoints.error.order': '{row} חייב להיות קטן מ־{above} ({limit}).',
   'settings.breakpoints.error.orderBelow': '{row} חייב להיות גדול מ־{below} ({limit}).',
   'settings.breakpoints.error.pxWhole': 'רוחבי px הם מספרים שלמים. לשברים יש להשתמש ב־rem, כמו 62.5rem.',
@@ -153,7 +153,6 @@ export const messages = {
   'settings.breakpoints.explain':
     'מספר רחב ממחשב שולחני הוא שאילתת width >= value. מספר צר ממנו הוא width < value. התצוגה המקדימה קופצת לרוחב שבו הנקודה מתחילה: 64rem הוא 1023px, 100rem הוא 1600px (1rem הוא 16px). יש להקליד rem או px, מספר לבדו הוא px, והמספרים חייבים לרדת לאורך הרשימה. מחשב שולחני הוא רק רוחב המסגרת בתצוגה זו לצד זו.',
   'settings.breakpoints.frame': 'מסגרת {width}px',
-  'settings.breakpoints.full': 'אפשר להגדיר עד {count} נקודות שבירה.',
   'settings.breakpoints.intro': 'נשמר ב־.stacki/breakpoints.json, כך ש־Stacki Desktop ו־Studio חולקים אותו.',
   'settings.breakpoints.laptop': 'מחשב נייד',
   'settings.breakpoints.nameLabel': 'שם של {device}',

@@ -13,8 +13,6 @@ import { createProjectText, writeProjectText } from '../documents/documentWrites
 
 // A secret saved from a page template's connection goes where the Secrets tab opens.
 const ENV_FILE = SECRETS_FILE_DEFAULT;
-const ENV_BYTES_MAX = 256 * 1024;
-const ENV_LINES_MAX = 4000;
 const ASSIGNMENT = /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/;
 
 export type IgnoreChange = 'already-ignored' | 'added';
@@ -37,7 +35,7 @@ export function readProjectEnv(projectRoot: string): ReadonlyMap<string, string>
 /** The assignments in an env file's text, unquoted. */
 export function envEntries(source: string): readonly (readonly [string, string])[] {
   const out: (readonly [string, string])[] = [];
-  for (const line of source.split(/\r?\n/).slice(0, ENV_LINES_MAX)) {
+  for (const line of source.split(/\r?\n/)) {
     const match = ASSIGNMENT.exec(line);
     if (match?.[1] !== undefined) {
       out.push([match[1], envValue(match[2] ?? '')]);
@@ -138,7 +136,7 @@ export async function ignoreState(projectRoot: string, git: Git, file: SecretsFi
 
 function readEnvFile(file: string): string | undefined {
   try {
-    return fs.statSync(file).size > ENV_BYTES_MAX ? undefined : fs.readFileSync(file, 'utf8');
+    return fs.readFileSync(file, 'utf8');
   } catch {
     // A project without this env file is the ordinary case.
     return undefined;

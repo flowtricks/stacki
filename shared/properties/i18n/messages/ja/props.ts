@@ -619,7 +619,6 @@ export const messages = {
   'props.remove.kept': { other: '定数として保持：{constant}（{lines}行目で読み取り）。' },
   'props.remove.keptUndefined': 'デフォルトがなかったため、何も渡されなかった場合と同様に定数はundefinedになります。',
   'props.remove.keptZero': 'デフォルトがなかったため、定数には最初の値が入ります。',
-  'props.remove.moreFiles': { other: 'ほか{count}件のファイル' },
   'props.remove.noUsages': 'これを渡しているインスタンスはありません。',
   'props.remove.reads': 'このコンポーネント自身のコードがまだ読み取っています。先に次の読み取りを取り除いてください：',
   'props.remove.reviewLine': '{path}、{line}行目',

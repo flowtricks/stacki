@@ -44,19 +44,19 @@ before(async () => {
 
 const variable = (name, value) => ({ name: name.slice(2), collection: 'Colors', group: '', value, binding: `var(${name})`, type: 'Color' });
 
-test('the page is asked in bounded batches, the replies merged, an overlong value never asked', async () => {
+test('the page is asked in batches, the replies merged, a long value asked like any other', async () => {
   const asked = [];
   const query = colors.rootColorQuery(async (values) => {
     asked.push(values.length);
     return Object.fromEntries(values.map((value) => [value, 'rgb(1, 2, 3)']));
   });
   const values = Array.from({ length: colors.ROOT_COLOR_BATCH_MAX * 2 + 3 }, (_, index) => `var(--c${index})`);
-  const long = `var(--${'x'.repeat(colors.ROOT_COLOR_CHARS_MAX)})`;
+  const long = `var(--${'x'.repeat(5000)})`;
   const reply = await query('', [...values, long]);
-  assert.deepEqual(asked, [colors.ROOT_COLOR_BATCH_MAX, colors.ROOT_COLOR_BATCH_MAX, 3], 'three batches, none past the bound');
+  assert.deepEqual(asked, [colors.ROOT_COLOR_BATCH_MAX, colors.ROOT_COLOR_BATCH_MAX, 4], 'three batches, every value in one');
   assert.equal(reply['var(--c0)'], 'rgb(1, 2, 3)');
   assert.equal(reply[`var(--c${values.length - 1})`], 'rgb(1, 2, 3)', 'the last batch is merged too');
-  assert.equal(reply[long], undefined, 'an overlong value has no answer');
+  assert.equal(reply[long], 'rgb(1, 2, 3)', 'a long value is answered');
   const silent = colors.rootColorQuery(async () => undefined);
   assert.equal((await silent('', ['var(--a)']))['var(--a)'], undefined, 'an unanswered batch leaves its values unanswered');
 });
@@ -84,7 +84,6 @@ test('a computed answer is a swatch color in every notation the browser writes, 
     'Inter, sans-serif',
     'rgb(1, 2, 3); background: red',
     'url(x)',
-    `rgb(${'1,'.repeat(400)})`,
     '#ggg',
   ]) {
     assert.equal(colors.parseComputedColor(answer), undefined, String(answer));

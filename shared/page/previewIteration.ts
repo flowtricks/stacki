@@ -20,17 +20,17 @@
 // selected node sits in (src/editor/loopSelection.ts).
 
 import { assert } from '../core/assert';
-import { LIMITS } from '../core/limits';
+import { LIMITS, PLATFORM_LIMITS } from '../core/limits';
 import { loopSourcePath, parseLoopHead } from './loopSource';
 
 /** Comment data that opens an iteration marker. The node markers are `avb-s:` and `avb-e:`. */
 export const ITERATION_MARKER_PREFIX = 'avb-i:';
 
 export const ITERATION_LIMITS = {
-  /** The most iteration markers a page is read for. */
-  marksMax: 20_000,
-  /** The most loops one click names, outermost to innermost. */
-  loopsMax: 16,
+  /** Iteration markers a page is read for: every one it has. */
+  marksMax: PLATFORM_LIMITS.arrayLengthMax,
+  /** Loops one click names, outermost to innermost: a node sits in no more than it has ancestors. */
+  loopsMax: LIMITS.treeDepthMax,
 } as const;
 
 /** The item `index` of the list the loop at `path` reads; -1 when the render could not say. */

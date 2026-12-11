@@ -12,11 +12,6 @@ import type { CssChipRange } from './cssValueChips';
 //   string, not an attribute, and its CSS is the script's to write;
 // - `style={…}`: an expression the template computes, whose text is not the CSS the page gets.
 
-/** The most `<style>` blocks read in one markup text. */
-export const STYLE_BLOCKS_MAX = 256;
-/** The most `style` attributes read in one markup text; a page has tens. */
-export const STYLE_ATTRIBUTES_MAX = 2_048;
-
 /** Every CSS region of markup, in document order, none overlapping another. */
 export function markupCssRegions(text: string): readonly CssChipRange[] {
   const blocks = styleBlocks(text);
@@ -45,7 +40,8 @@ function elementBodies(text: string, name: 'script' | 'style'): readonly CssChip
   const lower = text.toLowerCase();
   const opening = `<${name}`;
   let cursor = 0;
-  for (let count = 0; count < STYLE_BLOCKS_MAX; count++) {
+  // Each pass moves the cursor forward, so the text's own length ends the loop.
+  while (cursor < text.length) {
     const open = lower.indexOf(opening, cursor);
     if (open < 0) {
       break;
@@ -69,7 +65,6 @@ function elementBodies(text: string, name: 'script' | 'style'): readonly CssChip
     }
     cursor = close + 1;
   }
-  assert(bodies.length <= STYLE_BLOCKS_MAX, 'elementBodies: the block count is bounded');
   return bodies;
 }
 
@@ -93,11 +88,8 @@ const STYLE_ATTRIBUTE = /(?<=\s)style\s*=\s*(["'])/gi;
 function styleAttributes(text: string, skipped: readonly CssChipRange[]): readonly CssChipRange[] {
   const attributes: CssChipRange[] = [];
   const pattern = new RegExp(STYLE_ATTRIBUTE.source, STYLE_ATTRIBUTE.flags);
-  for (let count = 0; count < STYLE_ATTRIBUTES_MAX; count++) {
-    const match = pattern.exec(text);
-    if (match === null) {
-      break;
-    }
+  // The pattern only moves forward, so the text's own length ends the loop.
+  for (let match = pattern.exec(text); match !== null; match = pattern.exec(text)) {
     const quote = match[1];
     assert(quote !== undefined, 'styleAttributes: the pattern captures the quote');
     const from = match.index + match[0].length;
@@ -114,7 +106,6 @@ function styleAttributes(text: string, skipped: readonly CssChipRange[]): readon
       attributes.push({ from, to: close });
     }
   }
-  assert(attributes.length <= STYLE_ATTRIBUTES_MAX, 'styleAttributes: the attribute count is bounded');
   return attributes;
 }
 

@@ -22,10 +22,6 @@
   font-size: 11.5px;
   overflow-wrap: anywhere;
 }
-.source-change-more {
-  color: var(--text-faint);
-  font-size: 11px;
-}
 .source-lines {
   max-height: 220px;
   margin: 0;
@@ -77,4 +73,11 @@
 }
 .source-code .seo-code-editor {
   min-height: 220px;
+}
+
+/* A long list of affected pages or files scrolls in place; every one can be reached. */
+.source-impact-list {
+  max-height: 200px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
 }

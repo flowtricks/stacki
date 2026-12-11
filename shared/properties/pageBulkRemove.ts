@@ -1,17 +1,10 @@
 // Deleting several pages and folders at once, from the Pages panel's Select mode: the request, the summary the confirm
 // shows, and the reply, as they cross the IPC boundary (electron/handlers/pageBulkRemovePlan.ts plans them,
-// electron/project/pageRelocationWrite.ts writes them as one step with one undo token). Pure: the panel uses the same
-// bounds, so a selection main would refuse never leaves the renderer.
+// electron/project/pageRelocationWrite.ts writes them as one step with one undo token). Pure. A selection of any size
+// is one step: there is no most pages or folders (AGENTS.md rule 11).
 import { count, list, record, text } from '../core/boundary';
 import { parsePageSettingsSummary, type PageSettingsSummary } from './pageSettings';
 import { renamePath } from './pageRename';
-
-export const PAGE_BULK_REMOVE_LIMITS = {
-  /** Pages one step deletes. Each is read and probed for links once, so this bounds the plan's work. */
-  pagesMax: 500,
-  /** Folders one step deletes. */
-  foldersMax: 100,
-} as const satisfies Record<string, number>;
 
 const PAGE_EXTENSION = /\.(astro|mdx?)$/i;
 
@@ -23,8 +16,8 @@ export interface PageBulkRemoveRequest {
 
 export function parsePageBulkRemoveRequest(input: unknown): PageBulkRemoveRequest {
   const value = record(input);
-  const pages = distinct('pages', list(renamePath)(value['pages']), PAGE_BULK_REMOVE_LIMITS.pagesMax);
-  const folders = distinct('folders', list(renamePath)(value['folders']), PAGE_BULK_REMOVE_LIMITS.foldersMax);
+  const pages = distinct('pages', list(renamePath)(value['pages']));
+  const folders = distinct('folders', list(renamePath)(value['folders']));
   for (const page of pages) {
     if (!PAGE_EXTENSION.test(page)) {
       throw new Error('Page removal: expected a page file');
@@ -36,10 +29,7 @@ export function parsePageBulkRemoveRequest(input: unknown): PageBulkRemoveReques
   return { pages, folders };
 }
 
-function distinct(label: string, values: readonly string[], limit: number): readonly string[] {
-  if (values.length > limit) {
-    throw new Error(`Page removal: too many ${label}`);
-  }
+function distinct(label: string, values: readonly string[]): readonly string[] {
   if (new Set(values).size !== values.length) {
     throw new Error(`Page removal: duplicate ${label}`);
   }
@@ -63,12 +53,6 @@ export function parsePageBulkRemoveSummary(input: unknown): PageBulkRemoveSummar
   const pages = count(value['pages']);
   const folders = count(value['folders']);
   const errorPages = count(value['errorPages']);
-  if (pages > PAGE_BULK_REMOVE_LIMITS.pagesMax) {
-    throw new Error('Page removal: summary names too many pages');
-  }
-  if (folders > PAGE_BULK_REMOVE_LIMITS.foldersMax) {
-    throw new Error('Page removal: summary names too many folders');
-  }
   if (errorPages > pages) {
     throw new Error('Page removal: more error pages than pages');
   }

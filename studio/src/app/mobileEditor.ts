@@ -12,7 +12,6 @@ import type { Panel } from './EditorRail';
 const RAIL_WIDTH_PX = 44; // .rail in Desktop's styles.css.
 const CHAT_WIDTH_PX_MIN = 320; // .studio-left:has(.chat-panel) min-width in chat.css.
 // The shell, both panels, the selection handler and the toolbar subscribe; more is a leak.
-const LAYOUT_LISTENERS_MAX = 64;
 
 let layout: EditorLayout | undefined;
 const listeners = new Set<() => void>();
@@ -83,9 +82,6 @@ function currentLayout(): EditorLayout {
 }
 
 function subscribe(changed: () => void): () => void {
-  if (listeners.size >= LAYOUT_LISTENERS_MAX) {
-    throw new Error('Editor layout listeners exceed their limit');
-  }
   listeners.add(changed);
   return () => listeners.delete(changed);
 }

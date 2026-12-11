@@ -11,9 +11,6 @@ import type { CodeReveal } from '../../lib/codeReveal';
 import { desktopSiteHostingHost } from './siteHostingDesktop';
 import { desktopSiteIntegrationsHost } from './siteIntegrationsDesktop';
 
-/** The most screens listening for a hosting or add-on write at once: the one Config screen, and a few for tests. */
-const CHANGE_LISTENERS_MAX = 8;
-
 export function DesktopConfigOptions({
   projectPath,
   code,
@@ -68,9 +65,6 @@ export function DesktopConfigOptions({
       hosting,
       integrations,
       watch: (listener: () => void) => {
-        if (listeners.size >= CHANGE_LISTENERS_MAX) {
-          throw new Error('Assertion failed: Config change listeners are bounded');
-        }
         listeners.add(listener);
         const stop = base.watch(listener);
         return () => {

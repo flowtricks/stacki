@@ -17,7 +17,6 @@ import { resolveImportFile, type PathAliases, type PreludeFiles } from './previe
 export const ATTEMPT_LIMITS = {
   /** Named slots filled with sample content; the generated page writes one position for each. */
   namedSlotsMax: 6,
-  dependenciesMax: 64,
 } as const;
 
 /** Content for a component's slots when nothing real exists: a line of text, or a heading and a paragraph. */
@@ -108,7 +107,7 @@ const DEPENDENCY_FILE = /\.(astro|ts|tsx|mts|js|mjs|json|css|scss)$/;
 
 /**
  * The text of the files a component imports, directly and through those files' own imports, in the order met.
- * They decide the key: editing a dependency changes how the component looks. Bounded by file count only.
+ * They decide the key: editing a dependency changes how the component looks. Every one is followed, once.
  */
 export function previewDependencySources(componentFile: string, source: string, aliases: PathAliases | undefined, files: PreludeFiles): readonly string[] {
   return previewDependencies(componentFile, source, aliases, files).map((dependency) => dependency.text);
@@ -129,11 +128,9 @@ function previewDependencies(
   const texts: { readonly file: string; readonly text: string }[] = [];
   const seen = new Set<string>([componentFile]);
   const pending: { readonly file: string; readonly text: string }[] = [{ file: componentFile, text: source }];
-  for (let step = 0; step < ATTEMPT_LIMITS.dependenciesMax * 2 && pending.length > 0 && texts.length < ATTEMPT_LIMITS.dependenciesMax; step += 1) {
-    const entry = pending.shift();
-    if (entry === undefined) {
-      break;
-    }
+  for (let at = 0; at < pending.length; at += 1) {
+    const entry = pending[at];
+    assert(entry !== undefined, 'The dependency walk stays inside its queue');
     for (const specifier of importSpecifiers(entry.text)) {
       const resolved = resolveImportFile(specifier, entry.file, aliases, files, DEPENDENCY_FILE);
       if (resolved === undefined || seen.has(resolved)) {
@@ -141,13 +138,12 @@ function previewDependencies(
       }
       seen.add(resolved);
       const text = files.read(resolved);
-      if (text !== undefined && texts.length < ATTEMPT_LIMITS.dependenciesMax) {
+      if (text !== undefined) {
         texts.push({ file: resolved, text });
         pending.push({ file: resolved, text });
       }
     }
   }
-  assert(texts.length <= ATTEMPT_LIMITS.dependenciesMax, 'Dependencies are bounded');
   return texts;
 }
 
@@ -155,7 +151,7 @@ function importSpecifiers(text: string): readonly string[] {
   const found: string[] = [];
   for (const match of text.matchAll(/(?:\bfrom\s*|\bimport\s*|@import\s*|@use\s*)['"]([^'"\n]+)['"]/g)) {
     const specifier = match[1];
-    if (specifier !== undefined && found.length < 512) {
+    if (specifier !== undefined) {
       found.push(specifier);
     }
   }

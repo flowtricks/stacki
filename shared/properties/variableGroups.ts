@@ -97,3 +97,64 @@ export function arrangeNames(names: readonly string[], shown: ReadonlySet<string
   }
   return blocks.filter((block) => block.names.length > 0);
 }
+
+// A `var()` with its optional fallback, which may hold one level of brackets (a nested `var()` or a function).
+const VARIABLE_REFERENCE = /var\(\s*(--[\w-]+)\s*(?:,([^()]*(?:\([^()]*\)[^()]*)*))?\)/g;
+// Every name a `var()` reads, those inside fallbacks included.
+const REFERENCED_NAME = /var\(\s*(--[\w-]+)/g;
+// Chromium drops a `var()` substitution longer than 2 MB as invalid, so a value that doubles at every link stops there.
+const SUBSTITUTION_CHARS_MAX = 2 * 1024 * 1024;
+
+/**
+ * `value` with every `var()` replaced by what `lookup` says, through a chain of any length. A name that refers back to
+ * itself keeps its `var()` where the cycle closes. Iterative: the chain is walked on a stack of names, each read once.
+ */
+export function substituteVariables(value: string, lookup: (name: string) => string | undefined): string {
+  const resolved = new Map<string, string>();
+  const open = new Set<string>();
+  const waiting = [...referencedNames(value)];
+  // Each pass resolves or drops the top name, or opens it and adds the names it reads; a name is opened once.
+  for (let name = waiting.at(-1); name !== undefined; name = waiting.at(-1)) {
+    const own = lookup(name);
+    if (own === undefined || resolved.has(name)) {
+      waiting.pop();
+      continue;
+    }
+    if (!open.has(name)) {
+      open.add(name);
+      const unread = referencedNames(own).filter((next) => !resolved.has(next) && !open.has(next) && lookup(next) !== undefined);
+      if (unread.length > 0) {
+        for (const next of unread) {
+          waiting.push(next);
+        }
+        continue;
+      }
+    }
+    waiting.pop();
+    open.delete(name);
+    resolved.set(name, expandReferences(own, resolved, lookup));
+  }
+  return expandReferences(value, resolved, lookup);
+}
+
+function referencedNames(value: string): readonly string[] {
+  return Array.from(value.matchAll(REFERENCED_NAME), (match) => match[1] ?? '');
+}
+
+// Replaces the references written in one value. A pass opens one level of fallback, so there are no more passes than references.
+function expandReferences(value: string, resolved: ReadonlyMap<string, string>, lookup: (name: string) => string | undefined): string {
+  let current = value;
+  for (let pass = referencedNames(value).length; pass > 0; pass -= 1) {
+    let size = current.length;
+    const next = current.replace(VARIABLE_REFERENCE, (whole: string, name: string, fallback: string | undefined) => {
+      const replacement = lookup(name) === undefined ? (fallback?.trim() ?? whole) : (resolved.get(name) ?? whole);
+      size += replacement.length - whole.length;
+      return size > SUBSTITUTION_CHARS_MAX ? whole : replacement;
+    });
+    if (next === current) {
+      break;
+    }
+    current = next;
+  }
+  return current;
+}

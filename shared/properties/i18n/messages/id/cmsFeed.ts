@@ -32,7 +32,7 @@ export const messages = {
   'cmsFeed.step.find': 'Cari feed',
   'cmsFeed.step.idFrom': 'Alamat halaman dari',
   'cmsFeed.step.itemsMax': 'Postingan yang disimpan',
-  'cmsFeed.step.itemsMaxTip': 'Postingan terbaru, maksimal 200.',
+  'cmsFeed.step.itemsMaxTip': 'Postingan terbaru, maksimal 1000.',
   'cmsFeed.step.plainTextTip': 'Postingan disimpan sebagai teks biasa: formatnya dihilangkan.',
   'cmsFeed.step.postCount': {
     other: '{count} postingan',

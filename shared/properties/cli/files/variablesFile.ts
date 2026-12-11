@@ -1,6 +1,7 @@
 // i18n-ignore-file: the CLI and its MCP tools speak to agents and scripts in English; none of this is interface text.
 // `.stacki/variables.json`: which custom properties the variable suggestion dropdowns leave out.
-import { EMPTY_VARIABLE_VISIBILITY, VARIABLE_VISIBILITY_LIMITS, parseVariableVisibility, serializeVariableVisibility } from '../../variableVisibility';
+import { PLATFORM_LIMITS } from '../../../core/limits';
+import { EMPTY_VARIABLE_VISIBILITY, parseVariableVisibility, serializeVariableVisibility } from '../../variableVisibility';
 import { arrayOf, field, literal, text, type FileSchema } from '../stackiSchema';
 
 // The app's custom property rule (`isVariableName`): `--` and at least one more character that is not whitespace, a quote or a CSS delimiter.
@@ -25,7 +26,7 @@ export const VARIABLES_FILE: FileSchema = {
   fields: {
     version: field(literal(1), 'The file format version.', { required: true }),
     hiddenFromSuggestions: field(
-      arrayOf(text(VARIABLE_VISIBILITY_LIMITS.nameCharsMax, { charsMin: 3, pattern: VARIABLE_NAME }), VARIABLE_VISIBILITY_LIMITS.hiddenMax, { unique: true }),
+      arrayOf(text(PLATFORM_LIMITS.stringUnitsMax, { charsMin: 3, pattern: VARIABLE_NAME }), PLATFORM_LIMITS.arrayLengthMax, { unique: true }),
       'Custom property names, leading -- included, that suggestion lists leave out. The app writes them sorted and without duplicates.',
       { required: true },
     ),

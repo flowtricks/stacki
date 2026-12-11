@@ -22,8 +22,6 @@ export const ASTRO_COPY_LIMITS = {
 } as const satisfies Record<string, number>;
 
 export const NESTED_SITE_LIMITS = {
-  /** Astro sites one answer names. A longer list is not one to choose from; the answer then says it covers part of the folder. */
-  sitesMax: 24,
   /** Characters of a site's `package.json` name, npm's own limit. */
   nameCharsMax: 214,
 } as const satisfies Record<string, number>;
@@ -46,8 +44,6 @@ export type AstroCopyTargetProblem = (typeof ASTRO_COPY_TARGET_PROBLEMS)[number]
 export type AstroCopyFailure =
   | { readonly code: AstroCopyTargetProblem }
   | { readonly code: 'not-plain-website' }
-  | { readonly code: 'too-many-files'; readonly limit: number }
-  | { readonly code: 'too-many-bytes'; readonly limit: number }
   | { readonly code: 'file-too-large'; readonly limit: number; readonly file: string }
   | { readonly code: 'package-manager-missing'; readonly manager: PackageManager }
   | { readonly code: 'copy-failed'; readonly detail: string };
@@ -96,7 +92,7 @@ export type NestedSitesInstead =
 export interface NestedSitesChoice {
   readonly kind: 'nestedSites';
   readonly folderPath: string;
-  /** At least one, at most `NESTED_SITE_LIMITS.sitesMax`, in the order they are offered. */
+  /** At least one, in the order they are offered. */
   readonly sites: readonly NestedSite[];
   readonly searched: SiteSearchReach;
   readonly instead: NestedSitesInstead;
@@ -277,9 +273,6 @@ export function parseNestedSitesChoice(input: unknown): NestedSitesChoice {
   if (sites.length === 0) {
     throw new Error('NestedSitesChoice.sites: expected at least one site');
   }
-  if (sites.length > NESTED_SITE_LIMITS.sitesMax) {
-    throw new Error('NestedSitesChoice.sites: exceeds limit');
-  }
   if (sites.some((site) => !isBelow(folderPath, site.projectPath))) {
     throw new Error('NestedSitesChoice.sites: expected folders inside the picked folder');
   }
@@ -380,9 +373,6 @@ export function parseAstroCopyFailure(input: unknown): AstroCopyFailure {
   switch (code) {
     case 'not-plain-website':
       return { code };
-    case 'too-many-files':
-    case 'too-many-bytes':
-      return { code, limit: count(fields['limit']) };
     case 'file-too-large':
       return { code, limit: count(fields['limit']), file: pathText(fields['file']) };
     case 'package-manager-missing': {

@@ -17,10 +17,6 @@ export interface TypedVariable {
   readonly query: string;
 }
 
-// The longest fragment looked at. A custom property name past this is not one
-// anybody is typing by hand, and it keeps the scan bounded on a long value.
-export const TYPED_VARIABLE_CHARS_MAX = 256;
-
 const NAME_CHARS = /^[A-Za-z0-9_-]*/;
 // `var(` with an optional `--name`, or a bare `--name`, ending at the caret and
 // starting at a boundary (the start, or a character that cannot be in a name).
@@ -33,7 +29,7 @@ export function typedVariableAt(value: string, caret: number): TypedVariable | u
   if (caret > value.length) {
     return undefined;
   }
-  const windowStart = Math.max(0, caret - TYPED_VARIABLE_CHARS_MAX);
+  const windowStart = fragmentWindowStart(value, caret);
   const before = value.slice(windowStart, caret);
   const match = TYPED_BEFORE_CARET.exec(before);
   if (match === null) {
@@ -53,6 +49,20 @@ export function typedVariableAt(value: string, caret: number): TypedVariable | u
   const end = caret + rest.length + (closer ?? '').length;
   assert(end <= value.length, 'typedVariableAt: the fragment ends inside the value');
   return { start, end, query: (name + rest).toLowerCase() };
+}
+
+// Where the text a fragment ending at `caret` can reach begins: back over the name, any space
+// after `var(`, then the opener and the boundary character before it. Only that much is matched,
+// however long the value.
+function fragmentWindowStart(value: string, caret: number): number {
+  let at = caret;
+  while (at > 0 && /[A-Za-z0-9_-]/.test(value.charAt(at - 1))) {
+    at -= 1;
+  }
+  while (at > 0 && /\s/.test(value.charAt(at - 1))) {
+    at -= 1;
+  }
+  return Math.max(0, at - 'var(-'.length);
 }
 
 /** `value` with the typed fragment replaced by `binding`, and the caret just after it. */

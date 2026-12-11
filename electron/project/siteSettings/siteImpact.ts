@@ -60,7 +60,7 @@ function routeOf(model: SiteModel, file: string): string | undefined {
 export function siteImpact(config: SiteConfig, plannedText: string, changes: readonly SiteChange[]): SiteImpact {
   assert(changes.length > 0, 'An impact is of a change');
   if (!changes.some((change) => ADDRESS_FIELDS.has(change.field))) {
-    return { examples: [], files: [], filesMore: 0, searchFiles: false };
+    return { examples: [], files: [], searchFiles: false };
   }
   const model = readSiteModel(config.root);
   const before = addressesOf(fieldViews(config.tree));
@@ -68,7 +68,6 @@ export function siteImpact(config: SiteConfig, plannedText: string, changes: rea
   const routes = [...new Set(model.pageFiles.flatMap((file) => routeOf(model, file) ?? []))].sort((first, second) => first.length - second.length);
   const examples = routes.slice(0, SITE_SETTINGS_LIMITS.examplesMax).map((route) => ({ before: shown(before, route), after: shown(after, route) }));
   const files: { file: string; reason: 'site-address' | 'root-link' }[] = [];
-  let filesMore = 0;
   const siteChanged = before.site !== undefined && before.site !== after.site;
   const baseChanged = before.base !== after.base;
   // Every page and public file is read: a project of any size (AGENTS.md rule 11).
@@ -85,18 +84,13 @@ export function siteImpact(config: SiteConfig, plannedText: string, changes: rea
       }
       const reason =
         siteChanged && oldHost !== undefined && text.includes(oldHost) ? 'site-address' : baseChanged && ROOT_LINK.test(text) ? 'root-link' : undefined;
-      if (reason === undefined) {
-        continue;
-      }
-      if (files.length < SITE_SETTINGS_LIMITS.affectedFilesMax) {
+      if (reason !== undefined) {
         files.push({ file, reason });
-      } else {
-        filesMore += 1;
       }
     }
   }
   const searchFiles =
     (siteChanged || baseChanged || before.site !== after.site) &&
     (model.dependencies.has('@astrojs/sitemap') || model.dependencies.has('astro-robots-txt') || model.publicFiles.some((file) => /\/robots\.txt$/.test(file)));
-  return { examples, files, filesMore, searchFiles };
+  return { examples, files, searchFiles };
 }

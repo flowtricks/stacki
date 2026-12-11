@@ -19,22 +19,14 @@
 //   no longer exists; the copy gets its own and those are left out.
 
 import { assert } from '../../shared/core/assert';
-import { LIMITS } from '../../shared/core/limits';
+import { PLATFORM_LIMITS } from '../../shared/core/limits';
 import { err, ok, type Result } from '../../shared/core/result';
 import { ASTRO_COPY_LIMITS, type AstroCopyFailure } from '../../shared/ipc/astroCopy';
 import { PAGE_FILE, type SiteFile, type SiteListing } from './plainSiteScan';
 
+// A site of any size is copied (AGENTS.md rule 11). Only a page has a ceiling: it is converted as one string.
 export const ASTRO_COPY_FILE_LIMITS = {
-  /** Files one copy makes. A hand-made site holds hundreds; a folder with more is an archive or a vendored tree, and copying it would hold the dialog for minutes. */
-  filesMax: 20_000,
-  /** Entries the copy's walk reads (files, folders and what it leaves out), so a folder far past `filesMax` is refused without being read to the end. */
-  entriesMax: 40_000,
-  /** Bytes one copy writes: it doubles the folder on disk, and a site past this is a media library. */
-  totalBytesMax: 4 * 1024 ** 3,
-  /** Bytes of one file: a long video. */
-  fileBytesMax: 2 * 1024 ** 3,
-  /** Bytes of one page, which is converted as one string in the main process. No hand-made page comes near it. */
-  pageBytesMax: Math.min(64 * 1024 ** 2, LIMITS.sourceBytesMax),
+  pageBytesMax: PLATFORM_LIMITS.stringUnitsMax,
 } as const satisfies Record<string, number>;
 
 /**
@@ -72,12 +64,9 @@ const PROJECT_FILES = new Set([
   'jsconfig.json',
 ]);
 
-/** The plan for copying `listing` as the Astro project `projectName`, or the bound it breaks. */
+/** The plan for copying `listing` as the Astro project `projectName`, or why it cannot be made. */
 export function planAstroCopy(listing: SiteListing, projectName: string): Result<AstroCopyPlan, AstroCopyFailure> {
   assert(projectName.length > 0, 'planAstroCopy: the project has a name');
-  if (listing.truncated) {
-    return err({ code: 'too-many-files', limit: ASTRO_COPY_FILE_LIMITS.filesMax });
-  }
   const files = listing.files.filter((file) => !PROJECT_FILES.has(file.relative.toLowerCase()));
   const bounds = checkBounds(files);
   if (bounds !== undefined) {
@@ -115,21 +104,9 @@ export function planAstroCopy(listing: SiteListing, projectName: string): Result
 }
 
 function checkBounds(files: readonly SiteFile[]): AstroCopyFailure | undefined {
-  if (files.length > ASTRO_COPY_FILE_LIMITS.filesMax) {
-    return { code: 'too-many-files', limit: ASTRO_COPY_FILE_LIMITS.filesMax };
-  }
-  let totalBytes = 0;
-  for (const file of files) {
-    const limit = PAGE_FILE.test(file.relative) ? ASTRO_COPY_FILE_LIMITS.pageBytesMax : ASTRO_COPY_FILE_LIMITS.fileBytesMax;
-    if (file.sizeBytes > limit) {
-      return { code: 'file-too-large', limit, file: file.relative };
-    }
-    totalBytes += file.sizeBytes;
-    if (totalBytes > ASTRO_COPY_FILE_LIMITS.totalBytesMax) {
-      return { code: 'too-many-bytes', limit: ASTRO_COPY_FILE_LIMITS.totalBytesMax };
-    }
-  }
-  return undefined;
+  const limit = ASTRO_COPY_FILE_LIMITS.pageBytesMax;
+  const page = files.find((file) => PAGE_FILE.test(file.relative) && file.sizeBytes > limit);
+  return page === undefined ? undefined : { code: 'file-too-large', limit, file: page.relative };
 }
 
 /** For each page path, whether it becomes an Astro page or stays a plain file. */

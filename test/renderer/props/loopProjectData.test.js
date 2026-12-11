@@ -27,7 +27,7 @@ const { ROOT, repoPath } = require('../../helpers/sources.js');
 const { installPopupDOM } = require('../../helpers/popupDom.js');
 const load = require('../../helpers/rendererModule');
 
-const { dataFileExports, projectSourceNodes, importedProjectData, importSpecFor, PROJECT_LIST_ITEMS_MAX } = load('src/features/props/projectDataSources.ts');
+const { dataFileExports, projectSourceNodes, importedProjectData, importSpecFor } = load('src/features/props/projectDataSources.ts');
 const { projectDataRows, projectDataNames, treeListFields } = load('src/features/props/loopProjectData.ts');
 const { readLoop } = load('src/editor/loopQueryRead.ts');
 const { planLoop } = load('src/editor/loopQueryPlan.ts');
@@ -161,12 +161,9 @@ test('a list of records opens to the fields of its first item, shown and never c
   assert.equal(tags.children, undefined, 'words have no fields to open');
 });
 
-test('a very large list is cut for the picker and still says how many it holds', () => {
+test('a very large list says how many it holds and reads its fields', () => {
   const big = rowsFor(PAGE).find((row) => row.path === 'BIG');
   assert.equal(big.preview, '400 items');
-  assert.ok(PROJECT_LIST_ITEMS_MAX < 400);
-  const root = nodesFor(PAGE).find((node) => node.path === 'BIG');
-  assert.ok(root.children.length <= PROJECT_LIST_ITEMS_MAX, `${root.children.length} items kept`);
   assert.equal(treeListFields(nodesFor(PAGE), 'BIG').length, 2);
 });
 

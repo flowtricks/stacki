@@ -17,7 +17,6 @@ import { parsePage, serializePage, serializePageMarked } from '#dist/electron/pa
 import { parsePageNode, parsePageResult } from '#dist/shared/page/pageNode.js';
 import type { ParserNode } from '#dist/electron/parse/astroParserTypes.js';
 import { LIMITS } from '#dist/shared/core/limits.js';
-import { TEMPLATE_CODE_LIMITS } from '#dist/shared/page/templateCodeTypes.js';
 import { toFilePath, toIntentId } from '#dist/shared/core/brand.js';
 import { encodeUtf8, decodeUtf8 } from '#dist/shared/core/span.js';
 import { toIntent, type Operation } from '#dist/shared/engine/intent.js';
@@ -130,13 +129,12 @@ test('plain expressions and unmodellable functions stay one expression, written 
   }
 });
 
-test('a function returning more pieces of markup than the bound stays one expression', () => {
-  const returns = Array.from({ length: TEMPLATE_CODE_LIMITS.markupRootsMax + 1 }, (_, index) => `if (a === ${index}) return <p>${index}</p>;`).join(' ');
-  const model = modelOf(`${FRONT}<div>{(() => { ${returns} return null; })()}</div>\n`);
-  assert.equal(model.nodes[0]?.children?.[0]?.kind, 'expr');
-  const within = Array.from({ length: TEMPLATE_CODE_LIMITS.markupRootsMax }, (_, index) => `if (a === ${index}) return <p>${index}</p>;`).join(' ');
-  const modelled = modelOf(`${FRONT}<div>{(() => { ${within} return null; })()}</div>\n`);
-  assert.equal(modelled.nodes[0]?.children?.[0]?.children?.length, TEMPLATE_CODE_LIMITS.markupRootsMax);
+test('a function returning hundreds of pieces of markup keeps a row for each, and saves as written', () => {
+  const returns = Array.from({ length: 300 }, (_, index) => `if (a === ${index}) return <p>${index}</p>;`).join(' ');
+  const source = `${FRONT}<div>{(() => { ${returns} return null; })()}</div>\n`;
+  const model = modelOf(source);
+  assert.equal(model.nodes[0]?.children?.[0]?.children?.length, 300);
+  assert.equal(modelOf(serializePage(model)).nodes[0]?.children?.[0]?.children?.length, 300);
 });
 
 test('an edited root is printed between the code as it was; a returned expression stays on its return line', async () => {

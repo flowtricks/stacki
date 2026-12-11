@@ -10,7 +10,6 @@ export const messages = {
   'settingsSource.review.added': 'Добавленные строки',
   'settingsSource.review.creates': 'Создаёт {file}',
   'settingsSource.review.edits': '{file}, начиная со строки {line}',
-  'settingsSource.review.more': { one: 'ещё {count} строка', few: 'ещё {count} строки', many: 'ещё {count} строк', other: 'ещё {count} строк' },
   'settingsSource.review.removed': 'Удалённые строки',
   'settingsSource.review.same': 'Ничего менять не нужно: в файле уже так написано.',
   'settingsSource.save': 'Сохранить',

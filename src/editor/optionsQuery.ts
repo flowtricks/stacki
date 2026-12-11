@@ -26,7 +26,6 @@ import {
   isDateValue,
   isFieldPath,
   isItemId,
-  LOOP_QUERY_LIMITS,
   type LoopCondition,
   type LoopFieldKind,
   type LoopLiteral,
@@ -67,7 +66,6 @@ interface Span {
 }
 
 const OPTION_KEYS = new Set(['sort', 'filter', 'limit', 'offset', 'skip', 'curated', 'curatedItemIds']);
-const COLLECTION_STEPS_MAX = 12;
 
 type Lookup = (name: string) => Js | undefined;
 
@@ -174,7 +172,7 @@ function dynamicQuery(
   const sorts = sortsOf(values.sort, read.kind);
   const offset = wholeOf(values.offset) ?? 0;
   const limit = wholeOf(values.limit);
-  if (sorts === undefined || offset > LOOP_QUERY_LIMITS.offsetMax || (limit !== undefined && limit > LOOP_QUERY_LIMITS.limitMax)) {
+  if (sorts === undefined) {
     return undefined;
   }
   const query: LoopQuery = {
@@ -188,7 +186,7 @@ function dynamicQuery(
     projection: undefined,
     parameter: { kind: 'data' },
   };
-  assert(query.conditions.length <= LOOP_QUERY_LIMITS.conditionsMax, 'An options query has bounded conditions');
+  assert(query.conditions === read.filter.conditions, 'An options query keeps every condition');
   return query;
 }
 
@@ -206,8 +204,12 @@ export function listCollectionOf(
   const keys: string[] = [];
   // The outermost `.map` is the last applied: it decides the shape.
   let itemPath: readonly string[] | undefined;
-  for (let step = 0; current !== undefined && step < COLLECTION_STEPS_MAX; step++) {
+  // Each node of the code is stepped through once, so the code bounds the walk and a name that leads back to
+  // itself ends it.
+  const seen = new Set<Js>();
+  while (current !== undefined && !seen.has(current)) {
     const node: Js = current;
+    seen.add(node);
     if (node.kind === 'binary' && (node.operator === '||' || node.operator === '??')) {
       current = node.left;
     } else if (node.kind === 'await') {
@@ -254,7 +256,7 @@ function shapeOf(callback: Js | undefined): readonly string[] | undefined {
 // `"curated": {"itemIds": [...]}` or `"curatedItemIds": [...]`, when it picks any.
 function curatedOf(curated: Js | undefined, flat: Js | undefined): readonly string[] | undefined {
   const list = curated?.kind === 'object' ? entryValue(curated.entries, 'itemIds') : flat;
-  if (list?.kind !== 'array' || list.items.length === 0 || list.items.length > LOOP_QUERY_LIMITS.selectionMax) {
+  if (list?.kind !== 'array' || list.items.length === 0) {
     return undefined;
   }
   const ids = list.items.flatMap((item) => (item.kind === 'string' && isItemId(item.value) ? [item.value] : []));
@@ -285,9 +287,6 @@ function filterObject(value: Extract<Js, { readonly kind: 'object' }>, frontmatt
     return undefined;
   }
   const items = fields?.items ?? [];
-  if (items.length > LOOP_QUERY_LIMITS.conditionsMax) {
-    return undefined;
-  }
   const conditions = items.map((item) => conditionOf(item, kind) ?? { kind: 'custom' as const, code: frontmatter.slice(item.from, item.to) });
   return { match, conditions };
 }
@@ -353,7 +352,7 @@ function literalOf(value: Js | undefined, fieldKind: LoopFieldKind | undefined):
   if (value?.kind === 'number') {
     return { kind: 'number', number: value.value };
   }
-  if (value?.kind !== 'string' || value.value.length > LOOP_QUERY_LIMITS.valueCharsMax) {
+  if (value?.kind !== 'string') {
     return undefined;
   }
   return fieldKind === 'number' && Number.isFinite(Number(value.value)) && value.value.trim() !== ''
@@ -380,7 +379,7 @@ function sortsOf(value: Js | undefined, kind: (path: string) => LoopFieldKind | 
   if (value === undefined) {
     return [];
   }
-  if (value.kind !== 'array' || value.items.length > LOOP_QUERY_LIMITS.sortsMax) {
+  if (value.kind !== 'array') {
     return undefined;
   }
   const sorts: LoopSort[] = [];

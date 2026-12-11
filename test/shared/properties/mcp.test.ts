@@ -54,7 +54,7 @@ test('server names and file text are bounded', () => {
   assert.equal(parseMcpServerName('ok'), 'ok');
   assert.throws(() => parseMcpServerName(7));
   assert.equal(parseMcpTextInput(''), '');
-  assert.throws(() => parseMcpTextInput('x'.repeat(MCP_LIMITS.fileBytesMax + 1)));
+  assert.equal(parseMcpTextInput('x'.repeat(1_000_000)).length, 1_000_000);
   assert.throws(() => parseMcpTextInput(undefined));
 });
 
@@ -69,13 +69,13 @@ test('a listing parses summaries and invalid entries and refuses anything else',
     ],
   };
   assert.deepEqual(parseMcpListing(good).servers.length, 2);
-  const many = { ...good, servers: Array.from({ length: MCP_LIMITS.serversMax + 1 }, () => good.servers[0]) };
+  const lots = { ...good, servers: Array.from({ length: 500 }, (_, index) => ({ name: `s${index}`, status: 'server', summary })) };
+  assert.equal(parseMcpListing(lots).servers.length, 500);
   const bad: readonly unknown[] = [
     undefined,
     { ...good, exists: 'yes' },
     { ...good, revision: 7 },
     { ...good, servers: 'no' },
-    many,
     { ...good, servers: [{ name: 'x', status: 'unknown' }] },
     { ...good, servers: [{ name: '', status: 'server', summary }] },
     { ...good, servers: [{ name: 'x', status: 'invalid', problem: { code: 'nope', path: '' } }] },

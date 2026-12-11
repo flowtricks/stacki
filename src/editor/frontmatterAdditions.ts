@@ -27,8 +27,6 @@ export interface FrontmatterAddition<M extends FrontmatterPart> {
   readonly name: string;
 }
 
-// Alias suffixes tried for an import whose name the file already uses (`SITE2`, `SITE3`, and on).
-const ALIAS_SUFFIX_MAX = 100;
 const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
 
 /**
@@ -97,11 +95,12 @@ export function freeName(wanted: string, taken: ReadonlySet<string>): string {
   if (!taken.has(wanted)) {
     return wanted;
   }
-  for (let suffix = 2; suffix <= ALIAS_SUFFIX_MAX; suffix++) {
+  // One more number than there are taken names: one of them is free.
+  for (let suffix = 2; suffix <= taken.size + 2; suffix++) {
     const candidate = `${wanted}${suffix}`;
     if (!taken.has(candidate)) {
       return candidate;
     }
   }
-  throw new Error(`No free name for ${wanted}: ${wanted}2 to ${wanted}${ALIAS_SUFFIX_MAX} are all taken`);
+  throw new Error(`No free name for ${wanted}`);
 }

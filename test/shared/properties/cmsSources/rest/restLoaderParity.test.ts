@@ -29,7 +29,6 @@ type Field = { readonly key: string; readonly path: readonly string[]; readonly 
 interface Rows {
   readonly rows: readonly { readonly id: string; readonly data: Record<string, unknown> }[];
   readonly skipped: number;
-  readonly capped: number;
 }
 interface Logged {
   readonly warn: string[];
@@ -113,8 +112,8 @@ const CORPUS: readonly { readonly name: string; readonly text: string; readonly 
   { name: 'wrong path', text: '{"data":[]}', path: 'nope' },
   { name: 'object not list', text: '{"data":{"slug":"a"}}', path: 'data' },
   {
-    name: 'over-long values',
-    text: `[{"slug":"a","title":"${'x'.repeat(REST_SOURCE_LIMITS.textCharsMax + 1)}","tags":[${Array.from({ length: 201 }, () => '1').join(',')}]}]`,
+    name: 'long values',
+    text: `[{"slug":"a","title":"${'x'.repeat(50_000)}","tags":[${Array.from({ length: 201 }, () => '1').join(',')}]}]`,
     path: '',
   },
   { name: 'non-plain list', text: '[{"slug":"a","tags":[{"x":1}]}]', path: '' },
@@ -181,21 +180,17 @@ test('parity on seeded random replies', () => {
   assert.equal(Object.keys(Object.prototype).length, 0, 'no reply reached Object.prototype');
 });
 
-test('the item cap and the depth bound are the same numbers', () => {
-  const items = Array.from({ length: REST_SOURCE_LIMITS.itemsMax + 3 }, (_, index) => ({ slug: `s${index}` }));
+test('a huge reply is kept whole by both, and the request and depth bounds are the same numbers', () => {
+  const items = Array.from({ length: 12_000 }, (_, index) => ({ slug: `s${index}` }));
   const fromLoader = loader.restRows(items, FIELDS, 'slug');
-  assert.equal(fromLoader.rows.length, REST_SOURCE_LIMITS.itemsMax);
-  assert.equal(fromLoader.capped, 3);
+  assert.equal(fromLoader.rows.length, 12_000);
+  assert.deepEqual(fromLoader, restRows(items, FIELDS, 'slug'));
   const limits = /const LIMITS = \{([\s\S]*?)\};/.exec(REST_LOADER_SOURCE)?.[1] ?? '';
   const stated = (name: string) => Number(new RegExp(`${name}: (\\d+)`).exec(limits)?.[1]);
   assert.equal(stated('bytesMax'), REST_SOURCE_LIMITS.bodyBytesMax);
-  assert.equal(stated('itemsMax'), REST_SOURCE_LIMITS.itemsMax);
   assert.equal(stated('timeoutMs'), REST_SOURCE_LIMITS.requestTimeoutMs);
   assert.equal(stated('redirectsMax'), REST_SOURCE_LIMITS.redirectsMax);
   assert.equal(stated('depthMax'), REST_SOURCE_LIMITS.jsonDepthMax);
-  assert.equal(stated('textCharsMax'), REST_SOURCE_LIMITS.textCharsMax);
-  assert.equal(stated('listItemsMax'), REST_SOURCE_LIMITS.listItemsMax);
-  assert.equal(stated('idCharsMax'), REST_SOURCE_LIMITS.idCharsMax);
 });
 
 test('the loader carries the registry descriptor and marker', () => {
@@ -388,7 +383,7 @@ test('load(): keeps the last good rows (store, then snapshot), and fails only wi
   fs.mkdirSync(path.join(root, 'src/data'), { recursive: true });
   fs.writeFileSync(
     path.join(root, 'src/data/items.snapshot.json'),
-    snapshotText({ fetchedAtMs: Date.UTC(2026, 0, 1), rows: [{ id: 'from-copy', data: { slug: 'from-copy', tags: ['a'] } }], skipped: 0, capped: 0 }),
+    snapshotText({ fetchedAtMs: Date.UTC(2026, 0, 1), rows: [{ id: 'from-copy', data: { slug: 'from-copy', tags: ['a'] } }], skipped: 0 }),
   );
   const clean = contextFor(root);
   await loader.restLoader({ ...OPTIONS, snapshot: 'src/data/items.snapshot.json' }).load(clean.context);

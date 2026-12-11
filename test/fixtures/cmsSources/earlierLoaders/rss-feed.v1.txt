@@ -1,0 +1,1709 @@
+// stacki:source rss-feed v1. Written by Stacki; safe to edit.
+// Reads an RSS or Atom feed into an Astro content collection. This file is yours: edit it freely.
+// Stacki only updates it while it is unchanged. It needs nothing but Astro (5 or later) and Node.
+//
+// How it behaves at build and in dev:
+//   - https only; it follows at most 3 redirects, each on the feed's own host; 15 seconds; 5 MB;
+//   - each post becomes an entry; its words are plain text (a feed's HTML is never kept);
+//   - when the feed cannot be reached, the posts from the last build are kept, else the snapshot file
+//     Stacki saved (src/data/<collection>.snapshot.json); with neither, the build stops with the reason.
+// Error messages name the feed's host only, never its full address.
+
+import { readFile } from 'node:fs/promises';
+import type { LoaderContext } from 'astro/loaders';
+
+// --- feedLimits ---------------------------------------------------------------------------------------
+
+export const FEED_LIMITS = {
+  /** Bytes of one feed document, before decoding. */
+  bytesMax: 5 * 1024 * 1024,
+  /** Items (RSS `item`, Atom `entry`) one document may hold; past it the feed is refused, not cut. */
+  itemsMax: 1000,
+  /** Elements open at once. Real feeds nest about 6 deep; HTML kept as text never becomes elements. */
+  depthMax: 32,
+  /** Elements, text runs and comments in one document. */
+  nodesMax: 200_000,
+  attributesMax: 32,
+  attributeCharsMax: 4096,
+  nameCharsMax: 128,
+  /** Text inside one element, after entities are decoded. */
+  textCharsMax: 1_000_000,
+  /** One output field (summary, content), after HTML is turned into plain text. */
+  fieldCharsMax: 100_000,
+  titleCharsMax: 1000,
+  urlCharsMax: 2048,
+  categoriesMax: 32,
+  categoryCharsMax: 200,
+  authorCharsMax: 300,
+  /** An entry id after it is made into a page address. */
+  idCharsMax: 128,
+  /** Line breaks in a row kept in plain text; more collapse into one paragraph break. */
+  blankLinesMax: 2,
+} as const satisfies Record<string, number>;
+
+export const FEED_PROBLEM_CODES = [
+  'too-large',
+  'not-utf8',
+  'other-encoding',
+  'bad-character',
+  'doctype-subset',
+  'entity-declaration',
+  'too-deep',
+  'too-many-nodes',
+  'too-many-attributes',
+  'attribute-too-long',
+  'name-too-long',
+  'text-too-long',
+  'malformed',
+  'not-a-feed',
+  'too-many-items',
+] as const;
+
+/**
+ * Why a document is not read as a feed. `at` is the 1-based line and column of the place it went wrong, when the
+ * problem has one (a document too large has none).
+ */
+export type FeedProblemCode = (typeof FEED_PROBLEM_CODES)[number];
+
+export interface FeedPlace {
+  readonly line: number;
+  readonly column: number;
+}
+
+export interface FeedProblem {
+  readonly code: FeedProblemCode;
+  readonly at: FeedPlace | undefined;
+}
+
+/** A value or a problem; the same shape as Stacki's Result, declared here so the loader file needs nothing else. */
+export type FeedResult<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: FeedProblem };
+
+/** A broken invariant of the reader itself: a programmer error, never a feed's fault. */
+export function feedAssert(condition: unknown, message: string): asserts condition {
+  if (!condition) {
+    throw new Error('Feed reader assertion failed: ' + message);
+  }
+}
+
+/** The 1-based line and column of `index` in `text`; counted only when a problem is reported. */
+export function feedPlaceOf(text: string, index: number): FeedPlace {
+  feedAssert(index >= 0, 'A place is inside the text');
+  const end = Math.min(index, text.length);
+  let line = 1;
+  let lineStart = 0;
+  for (let i = 0; i < end; i += 1) {
+    if (text.charCodeAt(i) === 10) {
+      line += 1;
+      lineStart = i + 1;
+    }
+  }
+  return { line, column: end - lineStart + 1 };
+}
+
+/** One English sentence per problem: what the loader throws at build time, and Stacki's fallback text. */
+export const FEED_PROBLEM_MESSAGES: { readonly [K in FeedProblemCode]: string } = {
+  'too-large': 'This feed is larger than 5 MB.',
+  'not-utf8': 'This feed is not valid UTF-8 text.',
+  'other-encoding': 'This feed uses a text encoding other than UTF-8.',
+  'bad-character': 'This feed contains a character XML does not allow.',
+  'doctype-subset': 'This feed declares its own document type, which is not read for safety.',
+  'entity-declaration': 'This feed declares its own entities, which are not read for safety.',
+  'too-deep': 'This feed nests elements more than 32 deep.',
+  'too-many-nodes': 'This feed has more than 200,000 elements.',
+  'too-many-attributes': 'An element in this feed has more than 32 attributes.',
+  'attribute-too-long': 'An attribute in this feed is longer than 4,096 characters.',
+  'name-too-long': 'An element name in this feed is longer than 128 characters.',
+  'text-too-long': 'An element in this feed holds more than 1,000,000 characters.',
+  malformed: 'This feed is not well-formed XML.',
+  'not-a-feed': 'This is XML, but not an RSS or Atom feed.',
+  'too-many-items': 'This feed has more than 1,000 items.',
+};
+
+/** A problem's sentence with its place, for logs and build errors. */
+export function feedProblemMessage(problem: FeedProblem): string {
+  const sentence = FEED_PROBLEM_MESSAGES[problem.code];
+  feedAssert(sentence.length > 0, 'Every problem has a sentence');
+  return problem.at === undefined ? sentence : sentence + ' (line ' + problem.at.line + ', column ' + problem.at.column + ')';
+}
+
+// --- feedXml ------------------------------------------------------------------------------------------
+
+export interface XmlAttribute {
+  /** The attribute's namespace URI; '' for an unprefixed attribute. */
+  readonly namespace: string;
+  readonly local: string;
+  readonly value: string;
+}
+
+export interface XmlText {
+  readonly kind: 'text';
+  readonly text: string;
+}
+
+export interface XmlElement {
+  readonly kind: 'element';
+  /** The element's namespace URI after prefixes are resolved; '' for none. */
+  readonly namespace: string;
+  readonly local: string;
+  readonly attributes: readonly XmlAttribute[];
+  readonly children: readonly XmlNode[];
+}
+
+export type XmlNode = XmlElement | XmlText;
+
+/** The namespaces feeds use, by URI. */
+export const FEED_NAMESPACES = {
+  atom: 'http://www.w3.org/2005/Atom',
+  rss1: 'http://purl.org/rss/1.0/',
+  rss090: 'http://my.netscape.com/rdf/simple/0.9/',
+  rdf: 'http://www.w3.org/1999/02/22-rdf-syntax-ns#',
+  dc: 'http://purl.org/dc/elements/1.1/',
+  content: 'http://purl.org/rss/1.0/modules/content/',
+  media: 'http://search.yahoo.com/mrss/',
+  itunes: 'http://www.itunes.com/dtds/podcast-1.0.dtd',
+  xml: 'http://www.w3.org/XML/1998/namespace',
+} as const;
+
+// Prefixes some feeds use without declaring them; read as their usual namespace rather than refused.
+const UNDECLARED_PREFIXES: Readonly<Record<string, string>> = {
+  atom: FEED_NAMESPACES.atom,
+  dc: FEED_NAMESPACES.dc,
+  content: FEED_NAMESPACES.content,
+  media: FEED_NAMESPACES.media,
+  itunes: FEED_NAMESPACES.itunes,
+  rdf: FEED_NAMESPACES.rdf,
+  xml: FEED_NAMESPACES.xml,
+};
+
+/**
+ * Named character references, each one fixed character: XML's five and the HTML names feeds use most. A table of
+ * literal characters cannot expand into more references, so decoding stays linear in the input.
+ */
+export const NAMED_ENTITIES: Readonly<Record<string, string>> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: ' ',
+  copy: '©',
+  reg: '®',
+  trade: '™',
+  hellip: '…',
+  mdash: '—',
+  ndash: '–',
+  lsquo: '‘',
+  rsquo: '’',
+  sbquo: '‚',
+  ldquo: '“',
+  rdquo: '”',
+  bdquo: '„',
+  laquo: '«',
+  raquo: '»',
+  bull: '•',
+  middot: '·',
+  deg: '°',
+  times: '×',
+  divide: '÷',
+  euro: '€',
+  pound: '£',
+  yen: '¥',
+  cent: '¢',
+  sect: '§',
+  para: '¶',
+  shy: '­',
+  thinsp: ' ',
+  ensp: ' ',
+  emsp: ' ',
+  frac12: '½',
+  frac14: '¼',
+  frac34: '¾',
+  aacute: 'á',
+  agrave: 'à',
+  acirc: 'â',
+  auml: 'ä',
+  aring: 'å',
+  atilde: 'ã',
+  ccedil: 'ç',
+  eacute: 'é',
+  egrave: 'è',
+  ecirc: 'ê',
+  euml: 'ë',
+  iacute: 'í',
+  igrave: 'ì',
+  icirc: 'î',
+  iuml: 'ï',
+  ntilde: 'ñ',
+  oacute: 'ó',
+  ograve: 'ò',
+  ocirc: 'ô',
+  ouml: 'ö',
+  otilde: 'õ',
+  oslash: 'ø',
+  uacute: 'ú',
+  ugrave: 'ù',
+  ucirc: 'û',
+  uuml: 'ü',
+  yacute: 'ý',
+  szlig: 'ß',
+  Aacute: 'Á',
+  Agrave: 'À',
+  Auml: 'Ä',
+  Aring: 'Å',
+  Ccedil: 'Ç',
+  Eacute: 'É',
+  Egrave: 'È',
+  Ntilde: 'Ñ',
+  Oacute: 'Ó',
+  Ouml: 'Ö',
+  Oslash: 'Ø',
+  Uacute: 'Ú',
+  Uuml: 'Ü',
+  aelig: 'æ',
+  AElig: 'Æ',
+  oelig: 'œ',
+  OElig: 'Œ',
+  iexcl: '¡',
+  iquest: '¿',
+  prime: '′',
+  Prime: '″',
+  larr: '←',
+  rarr: '→',
+  hearts: '♥',
+  zwj: '‍',
+  zwnj: '‌',
+};
+
+// The longest reference read: `&#x10FFFF;` and the names above fit well inside it.
+const REFERENCE_CHARS_MAX = 32;
+// Characters XML 1.0 never allows in a document, even as references.
+const FORBIDDEN_CHARACTER = /[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]/;
+const NAME = /[A-Za-z_À-￯][\w.\-:·À-￯]*/y;
+const SPACE = /[ \t\r\n]*/y;
+// Encodings whose bytes read the same as UTF-8 when every byte is ASCII.
+const UTF8_LABELS = ['utf-8', 'utf8', 'us-ascii', 'ascii'];
+
+/**
+ * The document's text: UTF-8 (with or without a byte order mark), strictly decoded. A UTF-16 or UTF-32 document, or
+ * one that declares another encoding and uses bytes outside ASCII, is refused with a plain problem.
+ */
+export function decodeFeedBytes(bytes: Uint8Array): FeedResult<string> {
+  if (bytes.length > FEED_LIMITS.bytesMax) {
+    return failed('too-large', undefined, 0);
+  }
+  if (startsWithWideText(bytes)) {
+    return failed('other-encoding', undefined, 0);
+  }
+  const body = bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf ? bytes.subarray(3) : bytes;
+  // The declaration is ASCII in every encoding this reader could meet, so it is read before the body is decoded.
+  const head = String.fromCharCode(...body.subarray(0, 256));
+  const declared = /^<\?xml[^>]*?\sencoding\s*=\s*["']([^"']{1,40})["']/.exec(head);
+  const label = declared?.[1]?.toLowerCase();
+  if (label !== undefined && !UTF8_LABELS.includes(label) && !isAscii(body)) {
+    return failed('other-encoding', undefined, 0);
+  }
+  let text: string;
+  try {
+    text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(body);
+  } catch {
+    return failed('not-utf8', undefined, 0);
+  }
+  feedAssert(text.length <= FEED_LIMITS.bytesMax, 'Decoded text is no longer than its bytes');
+  return { ok: true, value: text };
+}
+
+/** The document element of `text`, with every element below it; or the first problem, with its place. */
+export function parseXml(text: string): FeedResult<XmlElement> {
+  feedAssert(text.length <= FEED_LIMITS.bytesMax, 'The text was decoded within the byte bound');
+  const forbidden = FORBIDDEN_CHARACTER.exec(text);
+  if (forbidden !== null) {
+    return failed('bad-character', text, forbidden.index);
+  }
+  const reader = new XmlReader(text);
+  const read = reader.read();
+  if (read !== undefined) {
+    return failed(read.code, text, read.index);
+  }
+  const root = reader.root;
+  if (root === undefined) {
+    return failed('malformed', text, text.length);
+  }
+  return { ok: true, value: root };
+}
+
+/** Decodes character references. Undefined for a numeric reference to a character XML forbids. */
+export function decodeEntities(raw: string): string | undefined {
+  let at = raw.indexOf('&');
+  if (at < 0) {
+    return raw;
+  }
+  let out = raw.slice(0, at);
+  // Each pass consumes at least one character, so the passes are bounded by the text's length.
+  for (let pass = 0; at >= 0; pass += 1) {
+    feedAssert(pass <= raw.length, 'Entity decoding moves forward');
+    const end = raw.indexOf(';', at + 1);
+    const name = end > at && end - at <= REFERENCE_CHARS_MAX ? raw.slice(at + 1, end) : undefined;
+    const character = name === undefined ? undefined : referenceOf(name);
+    if (character === false) {
+      return undefined;
+    }
+    let next: number;
+    if (character === undefined) {
+      // Not a reference Stacki knows: the ampersand stays as written (lenient, and never an expansion).
+      out += '&';
+      next = at + 1;
+    } else {
+      out += character;
+      next = end + 1;
+    }
+    at = raw.indexOf('&', next);
+    out += raw.slice(next, at < 0 ? raw.length : at);
+  }
+  return out;
+}
+
+// --- the reader -------------------------------------------------------------------------------
+
+interface Building {
+  readonly kind: 'element';
+  readonly namespace: string;
+  readonly local: string;
+  readonly qualified: string;
+  readonly attributes: readonly XmlAttribute[];
+  readonly children: XmlNode[];
+  textChars: number;
+}
+
+interface ReadProblem {
+  readonly code: FeedProblemCode;
+  readonly index: number;
+}
+
+type Scope = ReadonlyMap<string, string>;
+
+class XmlReader {
+  root: XmlElement | undefined = undefined;
+  private index = 0;
+  private nodes = 0;
+  private readonly open: Building[] = [];
+  private readonly scopes: Scope[] = [new Map([['xml', FEED_NAMESPACES.xml]])];
+
+  constructor(private readonly text: string) {}
+
+  /** Reads the whole document; undefined when it is well-formed. */
+  read(): ReadProblem | undefined {
+    const text = this.text;
+    for (let steps = 0; this.index < text.length; steps += 1) {
+      feedAssert(steps <= text.length, 'Every step of the reader consumes text');
+      const start = this.index;
+      const problem = text.charCodeAt(start) === 60 ? this.markup() : this.characters();
+      if (problem !== undefined) {
+        return problem;
+      }
+      feedAssert(this.index > start, 'A step moves forward');
+    }
+    if (this.open.length > 0) {
+      return { code: 'malformed', index: text.length };
+    }
+    return undefined;
+  }
+
+  private markup(): ReadProblem | undefined {
+    const text = this.text;
+    const at = this.index;
+    if (text.startsWith('<?', at)) {
+      return this.skipTo('?>', at);
+    }
+    if (text.startsWith('<!--', at)) {
+      return this.counted(at) ?? this.skipTo('-->', at);
+    }
+    if (text.startsWith('<![CDATA[', at)) {
+      const end = text.indexOf(']]>', at + 9);
+      if (end < 0 || this.open.length === 0) {
+        return { code: 'malformed', index: at };
+      }
+      this.index = end + 3;
+      return this.addText(text.slice(at + 9, end), at);
+    }
+    if (text.startsWith('<!', at)) {
+      return this.declaration(at);
+    }
+    if (text.startsWith('</', at)) {
+      return this.closeTag(at);
+    }
+    return this.openTag(at);
+  }
+
+  // A DOCTYPE without an internal subset is skipped and never resolved; anything with one, or any entity
+  // declaration, is refused before a single reference could be expanded.
+  private declaration(at: number): ReadProblem | undefined {
+    const text = this.text;
+    const word = text.slice(at + 2, at + 9).toUpperCase();
+    if (text.startsWith('<!ENTITY', at)) {
+      return { code: 'entity-declaration', index: at };
+    }
+    if (word !== 'DOCTYPE' || this.root !== undefined || this.open.length > 0) {
+      return { code: 'malformed', index: at };
+    }
+    let quote = '';
+    for (let i = at + 9; i < text.length; i += 1) {
+      const character = text.charAt(i);
+      if (quote !== '') {
+        quote = character === quote ? '' : quote;
+      } else if (character === '"' || character === "'") {
+        quote = character;
+      } else if (character === '[') {
+        return { code: text.indexOf('<!ENTITY', i) >= 0 ? 'entity-declaration' : 'doctype-subset', index: at };
+      } else if (character === '>') {
+        this.index = i + 1;
+        return undefined;
+      }
+    }
+    return { code: 'malformed', index: at };
+  }
+
+  private openTag(at: number): ReadProblem | undefined {
+    const text = this.text;
+    const qualified = this.name(at + 1);
+    if (typeof qualified !== 'string') {
+      return qualified;
+    }
+    if (this.root !== undefined && this.open.length === 0) {
+      // A second document element.
+      return { code: 'malformed', index: at };
+    }
+    if (this.open.length >= FEED_LIMITS.depthMax) {
+      return { code: 'too-deep', index: at };
+    }
+    const counted = this.counted(at);
+    if (counted !== undefined) {
+      return counted;
+    }
+    const raw: { readonly name: string; readonly value: string }[] = [];
+    let closed = false;
+    let ended = false;
+    // One more pass than the attribute bound: the last pass either ends the tag or refuses one attribute too many.
+    for (let attributes = 0; attributes <= FEED_LIMITS.attributesMax && !ended; attributes += 1) {
+      SPACE.lastIndex = this.index;
+      SPACE.exec(text);
+      const spaced = SPACE.lastIndex > this.index;
+      this.index = SPACE.lastIndex;
+      if (text.startsWith('/>', this.index)) {
+        this.index += 2;
+        closed = true;
+        ended = true;
+        continue;
+      }
+      if (text.charAt(this.index) === '>') {
+        this.index += 1;
+        ended = true;
+        continue;
+      }
+      if (!spaced || attributes >= FEED_LIMITS.attributesMax) {
+        return { code: spaced ? 'too-many-attributes' : 'malformed', index: this.index };
+      }
+      const attribute = this.attribute();
+      if ('code' in attribute) {
+        return attribute;
+      }
+      if (raw.some((each) => each.name === attribute.name)) {
+        return { code: 'malformed', index: this.index };
+      }
+      raw.push(attribute);
+    }
+    feedAssert(ended, 'A start tag ends, or its attributes were refused past the bound');
+    const scope = this.scopeWith(raw);
+    const element = this.element(qualified, raw, scope);
+    this.attach(element);
+    if (closed) {
+      this.finish(element);
+    } else {
+      this.open.push(element);
+      this.scopes.push(scope);
+    }
+    return undefined;
+  }
+
+  private attribute(): { readonly name: string; readonly value: string } | ReadProblem {
+    const text = this.text;
+    const name = this.name(this.index);
+    if (typeof name !== 'string') {
+      return name;
+    }
+    SPACE.lastIndex = this.index;
+    SPACE.exec(text);
+    if (text.charAt(SPACE.lastIndex) !== '=') {
+      return { code: 'malformed', index: SPACE.lastIndex };
+    }
+    SPACE.lastIndex += 1;
+    SPACE.exec(text);
+    const quoteAt = SPACE.lastIndex;
+    const quote = text.charAt(quoteAt);
+    if (quote !== '"' && quote !== "'") {
+      return { code: 'malformed', index: quoteAt };
+    }
+    const end = text.indexOf(quote, quoteAt + 1);
+    if (end < 0) {
+      return { code: 'malformed', index: quoteAt };
+    }
+    if (end - quoteAt - 1 > FEED_LIMITS.attributeCharsMax) {
+      return { code: 'attribute-too-long', index: quoteAt };
+    }
+    const raw = text.slice(quoteAt + 1, end);
+    if (raw.includes('<')) {
+      return { code: 'malformed', index: quoteAt };
+    }
+    const value = decodeEntities(raw.replace(/[\t\r\n]/g, ' '));
+    if (value === undefined) {
+      return { code: 'bad-character', index: quoteAt };
+    }
+    this.index = end + 1;
+    return { name, value };
+  }
+
+  private closeTag(at: number): ReadProblem | undefined {
+    const text = this.text;
+    const name = this.name(at + 2);
+    if (typeof name !== 'string') {
+      return name;
+    }
+    SPACE.lastIndex = this.index;
+    SPACE.exec(text);
+    const current = this.open.at(-1);
+    if (text.charAt(SPACE.lastIndex) !== '>' || current === undefined || current.qualified !== name) {
+      return { code: 'malformed', index: at };
+    }
+    this.index = SPACE.lastIndex + 1;
+    this.open.pop();
+    this.scopes.pop();
+    this.finish(current);
+    return undefined;
+  }
+
+  // Text between tags: only whitespace outside the document element; references decoded inside it.
+  private characters(): ReadProblem | undefined {
+    const text = this.text;
+    const at = this.index;
+    const next = text.indexOf('<', at);
+    const end = next < 0 ? text.length : next;
+    const raw = text.slice(at, end);
+    this.index = end;
+    if (this.open.length === 0) {
+      return raw.trim() === '' ? undefined : { code: 'malformed', index: at };
+    }
+    const decoded = decodeEntities(raw);
+    if (decoded === undefined) {
+      return { code: 'bad-character', index: at };
+    }
+    return this.addText(decoded, at);
+  }
+
+  private addText(value: string, at: number): ReadProblem | undefined {
+    const parent = this.open.at(-1);
+    feedAssert(parent !== undefined, 'Text is added inside an element');
+    if (value === '') {
+      return undefined;
+    }
+    parent.textChars += value.length;
+    if (parent.textChars > FEED_LIMITS.textCharsMax) {
+      return { code: 'text-too-long', index: at };
+    }
+    const counted = this.counted(at);
+    if (counted !== undefined) {
+      return counted;
+    }
+    parent.children.push({ kind: 'text', text: value });
+    return undefined;
+  }
+
+  private name(at: number): string | ReadProblem {
+    NAME.lastIndex = at;
+    const match = NAME.exec(this.text);
+    if (match === null) {
+      return { code: 'malformed', index: at };
+    }
+    if (match[0].length > FEED_LIMITS.nameCharsMax) {
+      return { code: 'name-too-long', index: at };
+    }
+    this.index = at + match[0].length;
+    return match[0];
+  }
+
+  private counted(at: number): ReadProblem | undefined {
+    this.nodes += 1;
+    return this.nodes > FEED_LIMITS.nodesMax ? { code: 'too-many-nodes', index: at } : undefined;
+  }
+
+  private skipTo(end: string, at: number): ReadProblem | undefined {
+    const found = this.text.indexOf(end, at + 2);
+    if (found < 0) {
+      return { code: 'malformed', index: at };
+    }
+    this.index = found + end.length;
+    return undefined;
+  }
+
+  private scopeWith(raw: readonly { readonly name: string; readonly value: string }[]): Scope {
+    const parent = this.scopes.at(-1);
+    feedAssert(parent !== undefined, 'There is always a namespace scope');
+    const declared = raw.filter((attribute) => attribute.name === 'xmlns' || attribute.name.startsWith('xmlns:'));
+    if (declared.length === 0) {
+      return parent;
+    }
+    const scope = new Map(parent);
+    for (const attribute of declared) {
+      scope.set(attribute.name === 'xmlns' ? '' : attribute.name.slice(6), attribute.value.trim());
+    }
+    return scope;
+  }
+
+  private element(qualified: string, raw: readonly { readonly name: string; readonly value: string }[], scope: Scope): Building {
+    const [prefix, local] = splitName(qualified);
+    const attributes: XmlAttribute[] = [];
+    for (const attribute of raw) {
+      if (attribute.name === 'xmlns' || attribute.name.startsWith('xmlns:')) {
+        continue;
+      }
+      const [attributePrefix, attributeLocal] = splitName(attribute.name);
+      // An unprefixed attribute has no namespace, whatever the default namespace is.
+      const namespace = attributePrefix === '' ? '' : resolve(scope, attributePrefix);
+      attributes.push({ namespace, local: attributeLocal, value: attribute.value });
+    }
+    feedAssert(attributes.length <= FEED_LIMITS.attributesMax, 'Attributes stay within their bound');
+    return { kind: 'element', namespace: resolve(scope, prefix), local, qualified, attributes, children: [], textChars: 0 };
+  }
+
+  private attach(element: Building): void {
+    const parent = this.open.at(-1);
+    if (parent === undefined) {
+      feedAssert(this.root === undefined, 'A document has one root');
+      return;
+    }
+    parent.children.push(element);
+  }
+
+  private finish(element: Building): void {
+    if (this.open.length === 0) {
+      this.root = element;
+    }
+  }
+}
+
+function splitName(qualified: string): readonly [string, string] {
+  const colon = qualified.indexOf(':');
+  return colon < 0 ? ['', qualified] : [qualified.slice(0, colon), qualified.slice(colon + 1)];
+}
+
+function resolve(scope: Scope, prefix: string): string {
+  const declared = scope.get(prefix);
+  if (declared !== undefined) {
+    return declared;
+  }
+  if (prefix === '') {
+    return '';
+  }
+  return UNDECLARED_PREFIXES[prefix] ?? 'urn:undeclared:' + prefix;
+}
+
+// The character a reference names; undefined for a name not in the table (kept as written); false for a numeric
+// reference to a character XML forbids.
+function referenceOf(name: string): string | undefined | false {
+  if (name.startsWith('#')) {
+    const hex = name.startsWith('#x') || name.startsWith('#X');
+    const digits = name.slice(hex ? 2 : 1);
+    if (!(hex ? /^[0-9A-Fa-f]{1,6}$/ : /^[0-9]{1,7}$/).test(digits)) {
+      return undefined;
+    }
+    const point = Number.parseInt(digits, hex ? 16 : 10);
+    if (point > 0x10ffff || (point >= 0xd800 && point <= 0xdfff)) {
+      return false;
+    }
+    const character = String.fromCodePoint(point);
+    return FORBIDDEN_CHARACTER.test(character) ? false : character;
+  }
+  return Object.prototype.hasOwnProperty.call(NAMED_ENTITIES, name) ? NAMED_ENTITIES[name] : undefined;
+}
+
+function startsWithWideText(bytes: Uint8Array): boolean {
+  const [first, second] = [bytes[0], bytes[1]];
+  if ((first === 0xfe && second === 0xff) || (first === 0xff && second === 0xfe)) {
+    return true;
+  }
+  // `<` in UTF-16 or UTF-32 without a byte order mark.
+  return (first === 0 && second === 0x3c) || (first === 0x3c && second === 0);
+}
+
+function isAscii(bytes: Uint8Array): boolean {
+  for (const byte of bytes) {
+    if (byte > 0x7f) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function failed<T>(code: FeedProblemCode, text: string | undefined, index: number): FeedResult<T> {
+  return { ok: false, error: { code, at: text === undefined ? undefined : feedPlaceOf(text, index) } };
+}
+
+// --- feedText -----------------------------------------------------------------------------------------
+
+// Elements whose words are not part of the post: dropped with everything inside them.
+const HIDDEN_ELEMENTS = ['script', 'style', 'iframe', 'noscript', 'template', 'svg', 'math', 'head', 'object', 'select', 'textarea', 'title'];
+// Elements that end a paragraph, and those that end a line.
+const PARAGRAPH_ELEMENTS = [
+  'p',
+  'div',
+  'section',
+  'article',
+  'aside',
+  'header',
+  'footer',
+  'blockquote',
+  'pre',
+  'figure',
+  'figcaption',
+  'table',
+  'ul',
+  'ol',
+  'dl',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'hr',
+  'address',
+  'details',
+  'summary',
+  'main',
+  'nav',
+];
+const LINE_ELEMENTS = ['br', 'li', 'tr', 'dt', 'dd', 'td', 'th', 'caption', 'option'];
+
+/**
+ * A post's HTML as plain text: tags removed, hidden elements dropped with their content, character references
+ * decoded, whitespace collapsed, paragraph breaks kept as one blank line and line breaks as one newline.
+ */
+export function htmlToText(source: string): string {
+  // An element's text is already bounded by the XML reader; XHTML written back as markup can be longer, and only
+  // its first part can reach the clipped output anyway.
+  const html = source.length > FEED_LIMITS.textCharsMax ? source.slice(0, FEED_LIMITS.textCharsMax) : source;
+  feedAssert(html.length <= FEED_LIMITS.textCharsMax, 'HTML to convert is bounded');
+  const parts: string[] = [];
+  let at = 0;
+  for (let steps = 0; at < html.length; steps += 1) {
+    feedAssert(steps <= html.length, 'Every step of the HTML reader consumes text');
+    const open = html.indexOf('<', at);
+    if (open < 0) {
+      parts.push(words(html.slice(at)));
+      break;
+    }
+    parts.push(words(html.slice(at, open)));
+    at = skipTag(html, open, parts);
+  }
+  return clipped(tidyBreaks(parts.join('')), FEED_LIMITS.fieldCharsMax);
+}
+
+/** Plain text as written: whitespace collapsed, clipped to `charsMax`. */
+export function plainText(text: string, charsMax: number): string {
+  feedAssert(charsMax > 0, 'A text bound is positive');
+  return clipped(text.replace(/\s+/g, ' ').trim(), charsMax);
+}
+
+/** Plain text that keeps its line breaks (Atom `type="text"` content). */
+export function plainLines(text: string): string {
+  const lines = text.split(/\r?\n/).map((line) => line.replace(/[ \t\f\v\u00a0]+/g, ' ').trim());
+  return clipped(tidyBreaks(lines.join('\n')), FEED_LIMITS.fieldCharsMax);
+}
+
+/**
+ * A link a site may show: http or https only, no user name or password, resolved against `base` when it is relative.
+ * `javascript:`, `data:`, `file:` and every other scheme are dropped (undefined), as are links past the length bound.
+ */
+export function safeLink(raw: string | undefined, base: string | undefined): string | undefined {
+  if (raw === undefined) {
+    return undefined;
+  }
+  const trimmed = raw.trim();
+  if (trimmed === '' || trimmed.length > FEED_LIMITS.urlCharsMax || /[\s<>"\\]/.test(trimmed)) {
+    return undefined;
+  }
+  let url: URL;
+  try {
+    url = base === undefined ? new URL(trimmed) : new URL(trimmed, base);
+  } catch {
+    return undefined;
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    return undefined;
+  }
+  if (url.username !== '' || url.password !== '') {
+    return undefined;
+  }
+  const href = url.href;
+  return href.length <= FEED_LIMITS.urlCharsMax ? href : undefined;
+}
+
+/** A date as ISO 8601 (UTC) when it reads as RFC 822 or ISO 8601; otherwise the text as the feed wrote it. */
+export function feedDate(raw: string | undefined): string | undefined {
+  if (raw === undefined) {
+    return undefined;
+  }
+  const text = plainText(raw, 100);
+  if (text === '') {
+    return undefined;
+  }
+  const time = isoTime(text) ?? rfc822Time(text);
+  return time === undefined ? text : new Date(time).toISOString();
+}
+
+/** A page address from any text: lower case, letters and digits in runs joined by single hyphens. */
+export function slugOf(text: string): string {
+  const slug = text
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return slug.slice(0, FEED_LIMITS.idCharsMax).replace(/-+$/, '');
+}
+
+/** A page address from a link: its last path segment without an extension, else its query, else its host. */
+export function linkSlugOf(link: string): string {
+  let url: URL;
+  try {
+    url = new URL(link);
+  } catch {
+    return slugOf(link);
+  }
+  // Tracking parameters say nothing about the post; any other parameter is part of its address (`watch?v=…`).
+  // Names are gathered with forEach: a site's tsconfig may not include the DOM's iterable types.
+  const names: string[] = [];
+  url.searchParams.forEach((_value, name) => names.push(name));
+  for (const name of names) {
+    if (/^(utm_.*|source|ref|fbclid|gclid|mc_cid|mc_eid)$/i.test(name)) {
+      url.searchParams.delete(name);
+    }
+  }
+  const query = slugOf(url.search);
+  const last = url.pathname
+    .split('/')
+    .filter((segment) => segment !== '')
+    .at(-1);
+  const path = last === undefined ? '' : slugOf(safeDecode(last).replace(/\.[A-Za-z0-9]{1,5}$/, ''));
+  const joined = [path, query].filter((part) => part !== '').join('-');
+  return joined === '' ? slugOf(url.hostname) : slugOf(joined);
+}
+
+/** The first `<img src>` in a post's HTML, as a safe link. */
+export function firstImageOf(html: string | undefined, base: string | undefined): string | undefined {
+  if (html === undefined) {
+    return undefined;
+  }
+  const match = /<img\b[^>]{0,2000}?\bsrc\s*=\s*(?:"([^"]{1,2048})"|'([^']{1,2048})')/i.exec(html);
+  const source = match?.[1] ?? match?.[2];
+  return source === undefined ? undefined : safeLink(decodeEntities(source) ?? source, base);
+}
+
+// --- HTML ------------------------------------------------------------------------------------
+
+// Past the tag at `open`: a comment, a hidden element with its content, or one tag (adding the break it stands for).
+function skipTag(html: string, open: number, parts: string[]): number {
+  if (html.startsWith('<!--', open)) {
+    const end = html.indexOf('-->', open + 4);
+    return end < 0 ? html.length : end + 3;
+  }
+  const close = html.indexOf('>', open + 1);
+  if (close < 0) {
+    // No `>` anywhere after: the rest is text. Stopping here keeps a run of stray `<` linear.
+    parts.push(words(html.slice(open)));
+    return html.length;
+  }
+  const match = /^<\/?([A-Za-z][A-Za-z0-9-]{0,40})/.exec(html.slice(open, Math.min(close + 1, open + 44)));
+  if (match === null) {
+    parts.push(words(html.slice(open, open + 1)));
+    return open + 1;
+  }
+  const name = (match[1] ?? '').toLowerCase();
+  const closing = html.charAt(open + 1) === '/';
+  if (!closing && HIDDEN_ELEMENTS.includes(name)) {
+    const closer = new RegExp('</' + name, 'ig');
+    closer.lastIndex = close + 1;
+    const end = closer.exec(html)?.index ?? -1;
+    if (end < 0) {
+      return html.length;
+    }
+    const after = html.indexOf('>', end);
+    return after < 0 ? html.length : after + 1;
+  }
+  if (PARAGRAPH_ELEMENTS.includes(name)) {
+    parts.push('\n\n');
+  } else if (LINE_ELEMENTS.includes(name) && !closing) {
+    // A line starts at an opening tag only: `</li><li>` is one break, not two.
+    parts.push('\n');
+  }
+  return close + 1;
+}
+
+// Text between tags: references decoded (an unknown one stays as written), whitespace collapsed to single spaces.
+function words(text: string): string {
+  if (text === '') {
+    return '';
+  }
+  const decoded = decodeEntities(text) ?? text;
+  feedAssert(NAMED_ENTITIES['amp'] === '&', 'The reference table holds the XML names');
+  return decoded.replace(/[\s\u00a0]+/g, ' ');
+}
+
+// Spaces at line ends dropped, at most one blank line in a row, none at the start or end.
+function tidyBreaks(text: string): string {
+  return text
+    .replace(/[ \t]*\n[ \t]*/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+function clipped(text: string, charsMax: number): string {
+  if (text.length <= charsMax) {
+    return text;
+  }
+  // Never split a surrogate pair at the cut.
+  const cut = /[\uD800-\uDBFF]/.test(text.charAt(charsMax - 1)) ? charsMax - 1 : charsMax;
+  return text.slice(0, cut);
+}
+
+function safeDecode(segment: string): string {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+}
+
+// --- dates -----------------------------------------------------------------------------------
+
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+// RFC 822's named zones, in minutes east of UTC.
+const ZONES: Readonly<Record<string, number>> = {
+  ut: 0,
+  utc: 0,
+  gmt: 0,
+  z: 0,
+  est: -300,
+  edt: -240,
+  cst: -360,
+  cdt: -300,
+  mst: -420,
+  mdt: -360,
+  pst: -480,
+  pdt: -420,
+};
+
+function isoTime(text: string): number | undefined {
+  const match = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,9}))?)?)?\s*(Z|[+-]\d{2}:?\d{2})?$/i.exec(text);
+  if (match === null) {
+    return undefined;
+  }
+  const milliseconds = match[7] === undefined ? 0 : Math.trunc(Number('0.' + match[7]) * 1000);
+  return timeOf(
+    {
+      year: Number(match[1]),
+      month: Number(match[2]),
+      day: Number(match[3]),
+      hour: Number(match[4] ?? 0),
+      minute: Number(match[5] ?? 0),
+      second: Number(match[6] ?? 0),
+      milliseconds,
+    },
+    offsetOf(match[8]),
+  );
+}
+
+function rfc822Time(text: string): number | undefined {
+  const match = /^(?:[A-Za-z]{3,9},?\s+)?(\d{1,2})\s+([A-Za-z]{3,9})\.?\s+(\d{2}|\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([A-Za-z]{1,5}|[+-]\d{4})?$/.exec(
+    text,
+  );
+  if (match === null) {
+    return undefined;
+  }
+  const month = MONTHS.indexOf((match[2] ?? '').slice(0, 3).toLowerCase());
+  if (month < 0) {
+    return undefined;
+  }
+  const written = Number(match[3]);
+  const year = (match[3] ?? '').length === 2 ? (written < 50 ? 2000 + written : 1900 + written) : written;
+  const parts = {
+    year,
+    month: month + 1,
+    day: Number(match[1]),
+    hour: Number(match[4]),
+    minute: Number(match[5]),
+    second: Number(match[6] ?? 0),
+    milliseconds: 0,
+  };
+  return timeOf(parts, offsetOf(match[7]));
+}
+
+interface DateParts {
+  readonly year: number;
+  readonly month: number;
+  readonly day: number;
+  readonly hour: number;
+  readonly minute: number;
+  readonly second: number;
+  readonly milliseconds: number;
+}
+
+// Milliseconds since 1970 for parts in a zone `offset` minutes east of UTC; undefined for a day or time that does not
+// exist (30 February, 25:00), which Date.UTC would silently roll over.
+function timeOf(parts: DateParts, offset: number | undefined): number | undefined {
+  if (offset === undefined) {
+    return undefined;
+  }
+  const local = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second, parts.milliseconds);
+  const check = new Date(local);
+  if (check.getUTCFullYear() !== parts.year || check.getUTCMonth() !== parts.month - 1 || check.getUTCDate() !== parts.day) {
+    return undefined;
+  }
+  if (parts.hour > 23 || parts.minute > 59 || parts.second > 60) {
+    return undefined;
+  }
+  const time = local - offset * 60_000;
+  return Number.isFinite(time) && Math.abs(time) <= 8.64e15 ? time : undefined;
+}
+
+// Minutes east of UTC; no zone at all reads as UTC; an unknown named zone cannot be placed.
+function offsetOf(zone: string | undefined): number | undefined {
+  if (zone === undefined) {
+    return 0;
+  }
+  const numeric = /^([+-])(\d{2}):?(\d{2})$/.exec(zone);
+  if (numeric !== null) {
+    const minutes = Number(numeric[2]) * 60 + Number(numeric[3]);
+    return numeric[1] === '-' ? -minutes : minutes;
+  }
+  return ZONES[zone.toLowerCase()];
+}
+
+// --- feedRead -----------------------------------------------------------------------------------------
+
+export type FeedFormat = 'rss' | 'rdf' | 'atom';
+
+/** One post as a row. Absent values are undefined; `categories` is always a list. */
+export interface FeedItem {
+  /** The page address: a slug, unique in the feed. */
+  readonly id: string;
+  /** The feed's own id for the post (RSS guid, RDF about, Atom id), as written. */
+  readonly guid: string | undefined;
+  readonly title: string;
+  readonly link: string | undefined;
+  /** ISO 8601 when the feed's date could be read; the feed's text otherwise. */
+  readonly published: string | undefined;
+  readonly updated: string | undefined;
+  readonly author: string | undefined;
+  /** The post's short text (RSS description, Atom summary), as plain text. */
+  readonly summary: string | undefined;
+  /** The post's full text (content:encoded, Atom content), as plain text with paragraph breaks. */
+  readonly content: string | undefined;
+  readonly categories: readonly string[];
+  readonly image: string | undefined;
+  /** An attached file (a podcast's audio): its link and media type. */
+  readonly enclosure: string | undefined;
+  readonly enclosureType: string | undefined;
+}
+
+export interface ParsedFeed {
+  readonly format: FeedFormat;
+  readonly title: string;
+  readonly link: string | undefined;
+  readonly description: string | undefined;
+  readonly items: readonly FeedItem[];
+}
+
+/** Where an item's page address comes from. Each falls back to the next when an item lacks it. */
+export const FEED_ID_SOURCES = ['link', 'guid', 'title'] as const;
+export type FeedIdSource = (typeof FEED_ID_SOURCES)[number];
+
+export interface FeedReadOptions {
+  /** The feed's own address: relative links in it are resolved against it. */
+  readonly base: string | undefined;
+  readonly idFrom: FeedIdSource;
+}
+
+/** A feed document's bytes as a table of posts, or the first problem with its place. */
+export function readFeed(bytes: Uint8Array, options: FeedReadOptions): FeedResult<ParsedFeed> {
+  const text = decodeFeedBytes(bytes);
+  if (!text.ok) {
+    return text;
+  }
+  const root = parseXml(text.value);
+  if (!root.ok) {
+    return root;
+  }
+  return feedOf(root.value, options);
+}
+
+/** The page address source that gives every item its own address without falling back, preferring link, then guid. */
+export function suggestedIdSource(feed: Pick<ParsedFeed, 'items'>): FeedIdSource {
+  for (const source of FEED_ID_SOURCES) {
+    const seen = new Set<string>();
+    let usable = true;
+    for (const item of feed.items) {
+      const slug = rawSlug(item, source);
+      if (slug === '' || seen.has(slug)) {
+        usable = false;
+        break;
+      }
+      seen.add(slug);
+    }
+    if (usable) {
+      return source;
+    }
+  }
+  return 'title';
+}
+
+/** The items with their page addresses made again from another source; nothing else changes. */
+export function withIdSource(items: readonly FeedItem[], idFrom: FeedIdSource): readonly FeedItem[] {
+  const ids = uniqueIds(items, idFrom);
+  feedAssert(ids.length === items.length, 'Every item gets one address');
+  return items.map((item, index) => ({ ...item, id: ids[index] ?? item.id }));
+}
+
+/** An item as stored data: absent values left out (Astro's `.optional()` takes absent, and JSON drops undefined). */
+export function feedItemData(item: FeedItem): Record<string, unknown> {
+  const data: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(item)) {
+    if (value !== undefined && key !== 'id') {
+      data[key] = value;
+    }
+  }
+  return data;
+}
+
+// --- formats ---------------------------------------------------------------------------------
+
+const RSS_NAMESPACES = ['', FEED_NAMESPACES.rss1, FEED_NAMESPACES.rss090];
+
+function feedOf(root: XmlElement, options: FeedReadOptions): FeedResult<ParsedFeed> {
+  if (root.local === 'feed' && root.namespace === FEED_NAMESPACES.atom) {
+    return atomFeed(root, options);
+  }
+  if (root.local === 'rss' && root.namespace === '') {
+    const channel = child(root, RSS_NAMESPACES, 'channel');
+    if (channel === undefined) {
+      return notFeed();
+    }
+    return rssFeed('rss', channel, children(channel, RSS_NAMESPACES, 'item'), options);
+  }
+  if (root.local === 'RDF' && root.namespace === FEED_NAMESPACES.rdf) {
+    const channel = child(root, RSS_NAMESPACES, 'channel');
+    if (channel === undefined) {
+      return notFeed();
+    }
+    // RSS 1.0 puts its items beside the channel, not inside it.
+    return rssFeed('rdf', channel, children(root, RSS_NAMESPACES, 'item'), options);
+  }
+  return notFeed();
+}
+
+function rssFeed(format: 'rss' | 'rdf', channel: XmlElement, elements: readonly XmlElement[], options: FeedReadOptions): FeedResult<ParsedFeed> {
+  if (elements.length > FEED_LIMITS.itemsMax) {
+    return tooManyItems();
+  }
+  const base = options.base;
+  const link = safeLink(textOf(child(channel, RSS_NAMESPACES, 'link')), base) ?? atomLink(channel, 'alternate', base);
+  const fallbackAuthor = rssAuthor(channel);
+  const items = elements.map((element) => rssItem(element, base, fallbackAuthor));
+  return finished(format, {
+    title: plainText(textOf(child(channel, RSS_NAMESPACES, 'title')) ?? '', FEED_LIMITS.titleCharsMax),
+    link,
+    description: optionalText(htmlToText(textOf(child(channel, RSS_NAMESPACES, 'description')) ?? '')),
+    items,
+    idFrom: options.idFrom,
+  });
+}
+
+function rssItem(item: XmlElement, base: string | undefined, fallbackAuthor: string | undefined): FeedItem {
+  const guidElement = child(item, RSS_NAMESPACES, 'guid');
+  const guid = optionalText(plainText(textOf(guidElement) ?? attribute(item, FEED_NAMESPACES.rdf, 'about') ?? '', FEED_LIMITS.urlCharsMax));
+  const permalink = guidElement !== undefined && attribute(guidElement, '', 'isPermaLink')?.toLowerCase() !== 'false' ? safeLink(guid, base) : undefined;
+  const link = safeLink(textOf(child(item, RSS_NAMESPACES, 'link')), base) ?? atomLink(item, 'alternate', base) ?? permalink;
+  const description = textOf(child(item, RSS_NAMESPACES, 'description'));
+  const encoded = textOf(child(item, [FEED_NAMESPACES.content], 'encoded'));
+  const enclosure = child(item, RSS_NAMESPACES, 'enclosure');
+  const enclosureLink = safeLink(attribute(enclosure, '', 'url'), base);
+  const enclosureType = optionalText(plainText(attribute(enclosure, '', 'type') ?? '', 100));
+  const imageEnclosure = enclosureType?.startsWith('image/') === true ? enclosureLink : undefined;
+  const categories = [...children(item, RSS_NAMESPACES, 'category'), ...children(item, [FEED_NAMESPACES.dc], 'subject')].map((each) => textOf(each) ?? '');
+  return {
+    id: '',
+    guid,
+    title: plainText(textOf(child(item, RSS_NAMESPACES, 'title')) ?? '', FEED_LIMITS.titleCharsMax),
+    link,
+    published: feedDate(textOf(child(item, RSS_NAMESPACES, 'pubDate')) ?? textOf(child(item, [FEED_NAMESPACES.dc], 'date'))),
+    updated: feedDate(textOf(child(item, [FEED_NAMESPACES.atom], 'updated')) ?? textOf(child(item, [FEED_NAMESPACES.dc], 'modified'))),
+    author: rssAuthor(item) ?? fallbackAuthor,
+    summary: optionalText(htmlToText(description ?? '')),
+    content: optionalText(htmlToText(encoded ?? '')),
+    categories: categoryList(categories),
+    image:
+      imageEnclosure ??
+      mediaImage(item, base) ??
+      safeLink(attribute(child(item, [FEED_NAMESPACES.itunes], 'image'), '', 'href'), base) ??
+      firstImageOf(encoded ?? description, base),
+    enclosure: imageEnclosure === undefined ? enclosureLink : undefined,
+    enclosureType: imageEnclosure === undefined && enclosureLink !== undefined ? enclosureType : undefined,
+  };
+}
+
+function rssAuthor(element: XmlElement): string | undefined {
+  const written =
+    textOf(child(element, [FEED_NAMESPACES.dc], 'creator')) ??
+    textOf(child(element, RSS_NAMESPACES, 'author')) ??
+    textOf(child(element, [FEED_NAMESPACES.itunes], 'author')) ??
+    textOf(child(child(element, [FEED_NAMESPACES.atom], 'author'), [FEED_NAMESPACES.atom], 'name'));
+  return optionalText(plainText(written ?? '', FEED_LIMITS.authorCharsMax));
+}
+
+function atomFeed(feed: XmlElement, options: FeedReadOptions): FeedResult<ParsedFeed> {
+  const entries = children(feed, [FEED_NAMESPACES.atom], 'entry');
+  if (entries.length > FEED_LIMITS.itemsMax) {
+    return tooManyItems();
+  }
+  const base = options.base;
+  const feedAuthor = atomAuthor(feed);
+  return finished('atom', {
+    title: plainText(atomText(child(feed, [FEED_NAMESPACES.atom], 'title')) ?? '', FEED_LIMITS.titleCharsMax),
+    link: atomLink(feed, 'alternate', base),
+    description: optionalText(atomText(child(feed, [FEED_NAMESPACES.atom], 'subtitle')) ?? ''),
+    items: entries.map((entry) => atomEntry(entry, base, feedAuthor)),
+    idFrom: options.idFrom,
+  });
+}
+
+function atomEntry(entry: XmlElement, base: string | undefined, feedAuthor: string | undefined): FeedItem {
+  const atom = [FEED_NAMESPACES.atom];
+  const enclosureElement = children(entry, atom, 'link').find((link) => attribute(link, '', 'rel') === 'enclosure');
+  const enclosureLink = safeLink(attribute(enclosureElement, '', 'href'), base);
+  const enclosureType = optionalText(plainText(attribute(enclosureElement, '', 'type') ?? '', 100));
+  const imageEnclosure = enclosureType?.startsWith('image/') === true ? enclosureLink : undefined;
+  const contentElement = child(entry, atom, 'content');
+  // A content element that points elsewhere (`src`) holds no words of its own.
+  const content = attribute(contentElement, '', 'src') === undefined ? atomText(contentElement) : undefined;
+  const group = child(entry, [FEED_NAMESPACES.media], 'group');
+  const mediaDescription = textOf(child(group, [FEED_NAMESPACES.media], 'description')) ?? textOf(child(entry, [FEED_NAMESPACES.media], 'description'));
+  const categories = children(entry, atom, 'category').map((category) => attribute(category, '', 'label') ?? attribute(category, '', 'term') ?? '');
+  return {
+    id: '',
+    guid: optionalText(plainText(textOf(child(entry, atom, 'id')) ?? '', FEED_LIMITS.urlCharsMax)),
+    title: plainText(atomText(child(entry, atom, 'title')) ?? '', FEED_LIMITS.titleCharsMax),
+    link: atomLink(entry, 'alternate', base),
+    published: feedDate(textOf(child(entry, atom, 'published')) ?? textOf(child(entry, [FEED_NAMESPACES.dc], 'date'))),
+    updated: feedDate(textOf(child(entry, atom, 'updated'))),
+    author: atomAuthor(entry) ?? feedAuthor,
+    summary: optionalText(atomText(child(entry, atom, 'summary')) ?? (mediaDescription === undefined ? '' : plainLines(mediaDescription))),
+    content: optionalText(content ?? ''),
+    categories: categoryList(categories),
+    image: imageEnclosure ?? mediaImage(group, base) ?? mediaImage(entry, base) ?? firstImageOf(rawHtml(contentElement), base),
+    enclosure: imageEnclosure === undefined ? enclosureLink : undefined,
+    enclosureType: imageEnclosure === undefined && enclosureLink !== undefined ? enclosureType : undefined,
+  };
+}
+
+function atomAuthor(element: XmlElement): string | undefined {
+  const name = textOf(child(child(element, [FEED_NAMESPACES.atom], 'author'), [FEED_NAMESPACES.atom], 'name'));
+  return optionalText(plainText(name ?? '', FEED_LIMITS.authorCharsMax));
+}
+
+// Atom text constructs: `text` keeps its lines, `html` is HTML carried as text, `xhtml` is HTML carried as elements.
+function atomText(element: XmlElement | undefined): string | undefined {
+  if (element === undefined) {
+    return undefined;
+  }
+  const type = (attribute(element, '', 'type') ?? 'text').toLowerCase();
+  if (type === 'xhtml') {
+    return htmlToText(markupOf(element));
+  }
+  const text = textOf(element) ?? '';
+  return type === 'html' || type === 'text/html' ? htmlToText(text) : plainLines(text);
+}
+
+// The HTML a content element carries, for finding its first image.
+function rawHtml(element: XmlElement | undefined): string | undefined {
+  if (element === undefined) {
+    return undefined;
+  }
+  return attribute(element, '', 'type') === 'xhtml' ? markupOf(element) : textOf(element);
+}
+
+// An Atom link by relation: `alternate` also matches a link with no `rel`; an HTML page is preferred.
+function atomLink(element: XmlElement, relation: string, base: string | undefined): string | undefined {
+  const links = children(element, [FEED_NAMESPACES.atom], 'link').filter((link) => (attribute(link, '', 'rel') ?? 'alternate') === relation);
+  const page = links.find((link) => (attribute(link, '', 'type') ?? 'text/html').includes('html')) ?? links[0];
+  return safeLink(attribute(page, '', 'href'), base);
+}
+
+// Media RSS: an image media:content, else a media:thumbnail.
+function mediaImage(element: XmlElement | undefined, base: string | undefined): string | undefined {
+  const media = [FEED_NAMESPACES.media];
+  const content = children(element, media, 'content').find(
+    (each) => attribute(each, '', 'medium') === 'image' || (attribute(each, '', 'type') ?? '').startsWith('image/'),
+  );
+  const thumbnail = child(element, media, 'thumbnail');
+  return safeLink(attribute(content, '', 'url'), base) ?? safeLink(attribute(thumbnail, '', 'url'), base);
+}
+
+function categoryList(raw: readonly string[]): readonly string[] {
+  const categories: string[] = [];
+  for (const each of raw) {
+    const category = plainText(each, FEED_LIMITS.categoryCharsMax);
+    if (category !== '' && !categories.includes(category)) {
+      categories.push(category);
+    }
+    if (categories.length >= FEED_LIMITS.categoriesMax) {
+      break;
+    }
+  }
+  return categories;
+}
+
+// --- page addresses --------------------------------------------------------------------------
+
+function finished(
+  format: FeedFormat,
+  feed: {
+    readonly title: string;
+    readonly link: string | undefined;
+    readonly description: string | undefined;
+    readonly items: readonly FeedItem[];
+    readonly idFrom: FeedIdSource;
+  },
+): FeedResult<ParsedFeed> {
+  feedAssert(feed.items.length <= FEED_LIMITS.itemsMax, 'Items were counted before they were read');
+  const items = withIdSource(feed.items, feed.idFrom);
+  return { ok: true, value: { format, title: feed.title, link: feed.link, description: feed.description, items } };
+}
+
+// Unique addresses in item order: a repeat gets -2, -3 and so on; an item with nothing to make one from is item-N.
+function uniqueIds(items: readonly FeedItem[], idFrom: FeedIdSource): readonly string[] {
+  const used = new Set<string>();
+  const ids: string[] = [];
+  for (const [index, item] of items.entries()) {
+    const wanted = addressOf(item, idFrom) || 'item-' + String(index + 1);
+    let id = wanted;
+    // At most one suffix per earlier item: the loop is bounded by the item count.
+    for (let suffix = 2; used.has(id) && suffix <= items.length + 1; suffix += 1) {
+      id = wanted.slice(0, FEED_LIMITS.idCharsMax - 1 - String(suffix).length) + '-' + String(suffix);
+    }
+    feedAssert(!used.has(id), 'Every page address in a feed is unique');
+    used.add(id);
+    ids.push(id);
+  }
+  return ids;
+}
+
+// The address from the chosen source, falling back in the order link, guid, title.
+function addressOf(item: FeedItem, idFrom: FeedIdSource): string {
+  const order = [idFrom, ...FEED_ID_SOURCES.filter((source) => source !== idFrom)];
+  for (const source of order) {
+    const slug = rawSlug(item, source);
+    if (slug !== '') {
+      return slug;
+    }
+  }
+  return '';
+}
+
+function rawSlug(item: FeedItem, source: FeedIdSource): string {
+  switch (source) {
+    case 'link':
+      return item.link === undefined ? '' : linkSlugOf(item.link);
+    case 'guid':
+      if (item.guid === undefined) {
+        return '';
+      }
+      return /^https?:\/\//i.test(item.guid) ? linkSlugOf(item.guid) : slugOf(item.guid);
+    case 'title':
+      return slugOf(item.title);
+    default: {
+      const exhaustive: never = source;
+      return exhaustive;
+    }
+  }
+}
+
+// --- the tree --------------------------------------------------------------------------------
+
+function child(element: XmlElement | undefined, namespaces: readonly string[], local: string): XmlElement | undefined {
+  return children(element, namespaces, local)[0];
+}
+
+function children(element: XmlElement | undefined, namespaces: readonly string[], local: string): readonly XmlElement[] {
+  if (element === undefined) {
+    return [];
+  }
+  const found: XmlElement[] = [];
+  for (const node of element.children) {
+    if (node.kind === 'element' && node.local === local && namespaces.includes(node.namespace)) {
+      found.push(node);
+    }
+  }
+  return found;
+}
+
+function attribute(element: XmlElement | undefined, namespace: string, local: string): string | undefined {
+  return element?.attributes.find((each) => each.local === local && each.namespace === namespace)?.value;
+}
+
+// An element's own text (its text children joined); undefined when it has none.
+function textOf(element: XmlElement | undefined): string | undefined {
+  if (element === undefined) {
+    return undefined;
+  }
+  let text = '';
+  for (const node of element.children) {
+    if (node.kind === 'text') {
+      text += node.text;
+    }
+  }
+  return text === '' ? undefined : text;
+}
+
+// The XHTML inside an element, written back as markup for the HTML reader. Iterative: the tree is at most
+// FEED_LIMITS.depthMax deep, but no stack is spent on it.
+function markupOf(element: XmlElement): string {
+  const out: string[] = [];
+  const pending: (XmlElement['children'][number] | { readonly kind: 'close'; readonly local: string })[] = [...element.children].reverse();
+  for (let steps = 0; pending.length > 0 && steps <= 2 * FEED_LIMITS.nodesMax; steps += 1) {
+    const node = pending.pop();
+    feedAssert(node !== undefined, 'A pending node is there');
+    if (node.kind === 'text') {
+      out.push(node.text.replace(/&/g, '&amp;').replace(/</g, '&lt;'));
+    } else if (node.kind === 'close') {
+      out.push('</' + node.local + '>');
+    } else {
+      const source = node.attributes.find((each) => each.local === 'src' && each.namespace === '');
+      out.push('<' + node.local + (source === undefined ? '' : ' src="' + source.value.replace(/"/g, '&quot;') + '"') + '>');
+      pending.push({ kind: 'close', local: node.local });
+      pending.push(...[...node.children].reverse());
+    }
+  }
+  return out.join('');
+}
+
+function optionalText(text: string): string | undefined {
+  return text === '' ? undefined : text;
+}
+
+function notFeed(): FeedResult<ParsedFeed> {
+  return { ok: false, error: { code: 'not-a-feed', at: undefined } };
+}
+
+function tooManyItems(): FeedResult<ParsedFeed> {
+  return { ok: false, error: { code: 'too-many-items', at: undefined } };
+}
+
+// --- the Astro loader ----------------------------------------------------------------------------------------
+
+export interface FeedLoaderOptions {
+  /** The feed's https address. */
+  readonly url: string;
+  /** Posts kept, newest first as the feed lists them (1 to 200). */
+  readonly itemsMax?: number;
+  /** Where each post's page address comes from: its link, its guid or its title. */
+  readonly idFrom?: FeedIdSource;
+  /** The snapshot file Stacki saves, project-relative; used when the feed cannot be reached. */
+  readonly snapshot?: string;
+}
+
+const LOADER_LIMITS = { itemsMax: 200, itemsDefault: 50, redirectsMax: 3, timeoutMs: 15000 };
+// The media types Stacki's own fetch accepts for a feed (shared/properties/safeFetch/contentKinds.ts), so a feed that
+// previews in Stacki also builds.
+const FEED_TYPES = /^(application\/xml|text\/xml|text\/plain|[a-z]+\/[a-z0-9.-]+\+xml)$/;
+
+/** A collection of an RSS or Atom feed's posts. */
+export function feedLoader(options: FeedLoaderOptions) {
+  const url = httpsAddress(options.url);
+  const itemsMax = Math.min(Math.max(Math.trunc(options.itemsMax ?? LOADER_LIMITS.itemsDefault), 1), LOADER_LIMITS.itemsMax);
+  const idFrom: FeedIdSource = options.idFrom ?? 'link';
+  return {
+    name: 'stacki-feed',
+    // Lets Stacki tell its own loader from any other when it reads content.config.ts. Plain data only.
+    source: { stacki: 1, kind: 'rss-feed', url: url.href, itemsMax, idFrom, snapshot: options.snapshot },
+    load: async (context: LoaderContext) => {
+      const kept = context.store.keys().length;
+      let fetched: FeedFetch;
+      try {
+        fetched = await fetchFeed(url, kept > 0 ? context.meta : undefined);
+      } catch (error) {
+        fetched = { kind: 'failed', reason: failureOf(error) };
+      }
+      if (fetched.kind === 'unchanged') {
+        context.logger.info('The feed at ' + url.host + ' has not changed.');
+        return;
+      }
+      if (fetched.kind === 'read') {
+        const read = readFeed(fetched.bytes, { base: fetched.address, idFrom });
+        if (read.ok) {
+          await storeItems(context, read.value.items.slice(0, itemsMax));
+          context.meta.set('etag', fetched.etag ?? '');
+          context.meta.set('last-modified', fetched.lastModified ?? '');
+          return;
+        }
+        fetched = { kind: 'failed', reason: feedProblemMessage(read.error) };
+      }
+      const reason = 'Could not update the feed at ' + url.host + ': ' + fetched.reason;
+      if (kept > 0) {
+        context.logger.warn(reason + ' Keeping the posts from the last build.');
+        return;
+      }
+      const snapshot = options.snapshot === undefined ? undefined : await readSnapshot(context, options.snapshot, itemsMax);
+      if (snapshot !== undefined) {
+        context.logger.warn(reason + ' Using the saved snapshot.');
+        await storeItems(context, snapshot);
+        return;
+      }
+      throw new Error(reason);
+    },
+  };
+}
+
+type FeedFetch =
+  | { readonly kind: 'read'; readonly bytes: Uint8Array; readonly address: string; readonly etag: string | undefined; readonly lastModified: string | undefined }
+  | { readonly kind: 'unchanged' }
+  | { readonly kind: 'failed'; readonly reason: string };
+
+async function storeItems(context: LoaderContext, items: readonly FeedItem[]): Promise<void> {
+  context.store.clear();
+  for (const item of items) {
+    const data = await context.parseData({ id: item.id, data: feedItemData(item) });
+    context.store.set({ id: item.id, data, digest: context.generateDigest(data) });
+  }
+}
+
+// One GET, redirects followed by hand on the same host, the body read up to the byte bound.
+async function fetchFeed(start: URL, meta: LoaderContext['meta'] | undefined): Promise<FeedFetch> {
+  let address = start;
+  const signal = AbortSignal.timeout(LOADER_LIMITS.timeoutMs);
+  for (let hop = 0; hop <= LOADER_LIMITS.redirectsMax; hop += 1) {
+    const headers: Record<string, string> = { accept: 'application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.8' };
+    const etag = meta?.get('etag');
+    const lastModified = meta?.get('last-modified');
+    if (etag) {
+      headers['if-none-match'] = etag;
+    }
+    if (lastModified) {
+      headers['if-modified-since'] = lastModified;
+    }
+    const response = await fetch(address, { headers, redirect: 'manual', signal });
+    if (response.status === 304) {
+      return { kind: 'unchanged' };
+    }
+    if (response.status >= 300 && response.status < 400) {
+      const location = response.headers.get('location');
+      const next = location === null ? undefined : new URL(location, address);
+      if (next === undefined || next.protocol !== 'https:' || next.host !== start.host) {
+        return { kind: 'failed', reason: 'it moved to another address.' };
+      }
+      address = next;
+      continue;
+    }
+    if (!response.ok) {
+      return { kind: 'failed', reason: 'it answered ' + response.status + '.' };
+    }
+    const type = (response.headers.get('content-type') ?? '').split(';')[0]?.trim().toLowerCase() ?? '';
+    if (type !== '' && !FEED_TYPES.test(type)) {
+      return { kind: 'failed', reason: type === 'text/html' ? 'it is a web page, not a feed.' : 'it is not a feed (' + type + ').' };
+    }
+    const bytes = await boundedBody(response);
+    if (bytes === undefined) {
+      return { kind: 'failed', reason: FEED_PROBLEM_MESSAGES['too-large'] };
+    }
+    return { kind: 'read', bytes, address: address.href, etag: response.headers.get('etag') ?? undefined, lastModified: response.headers.get('last-modified') ?? undefined };
+  }
+  return { kind: 'failed', reason: 'it redirected more than ' + LOADER_LIMITS.redirectsMax + ' times.' };
+}
+
+async function boundedBody(response: Response): Promise<Uint8Array | undefined> {
+  const declared = Number(response.headers.get('content-length') ?? '0');
+  if (declared > FEED_LIMITS.bytesMax || response.body === null) {
+    return declared > FEED_LIMITS.bytesMax ? undefined : new Uint8Array();
+  }
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (let reads = 0; reads <= FEED_LIMITS.bytesMax; reads += 1) {
+    const { done, value } = await reader.read();
+    if (done) {
+      break;
+    }
+    size += value.length;
+    if (size > FEED_LIMITS.bytesMax) {
+      await reader.cancel();
+      return undefined;
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.length;
+  }
+  return bytes;
+}
+
+// The snapshot Stacki saved: the posts as rows, read only when the feed cannot be reached and nothing is kept.
+async function readSnapshot(context: LoaderContext, file: string, itemsMax: number): Promise<readonly FeedItem[] | undefined> {
+  let text: string;
+  try {
+    text = await readFile(new URL(file, context.config.root), 'utf8');
+  } catch {
+    return undefined;
+  }
+  if (text.length > FEED_LIMITS.bytesMax) {
+    return undefined;
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+  const items = typeof parsed === 'object' && parsed !== null && 'items' in parsed ? parsed.items : undefined;
+  if (!Array.isArray(items)) {
+    return undefined;
+  }
+  const rows: FeedItem[] = [];
+  for (const row of items.slice(0, itemsMax)) {
+    const id = typeof row === 'object' && row !== null && 'id' in row ? row.id : undefined;
+    if (typeof id !== 'string' || !/^[a-z0-9][a-z0-9-]{0,127}$/.test(id)) {
+      return undefined;
+    }
+    // The schema checks every other field when the row is stored.
+    rows.push({ ...row, id });
+  }
+  return rows;
+}
+
+// Node's fetch says only "fetch failed"; the cause's code (ENOTFOUND, ECONNREFUSED, a certificate error) says why.
+// Never the error's whole text: it can carry the address.
+function failureOf(error: unknown): string {
+  if (error instanceof Error && error.name === 'TimeoutError') {
+    return 'it did not answer within ' + LOADER_LIMITS.timeoutMs / 1000 + ' seconds.';
+  }
+  const cause = error instanceof Error ? error.cause : undefined;
+  const code = typeof cause === 'object' && cause !== null && 'code' in cause ? String(cause.code) : undefined;
+  return code === undefined ? 'it could not be reached.' : 'it could not be reached (' + code + ').';
+}
+
+function httpsAddress(text: string): URL {
+  const url = new URL(text);
+  if (url.protocol !== 'https:' || url.username !== '' || url.password !== '') {
+    throw new Error('A feed address must start with https:// and hold no user name or password.');
+  }
+  return url;
+}

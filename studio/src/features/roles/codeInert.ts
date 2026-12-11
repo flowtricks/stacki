@@ -1,3 +1,4 @@
+import { PLATFORM_LIMITS } from '../../../vendor/stacki/shared/core/limits';
 // A shortcut for the edits typing makes, so the code check costs nothing a person can notice. It answers only when
 // Astro's own compiler shows that an edit changed inert content and nothing else; otherwise the full check runs
 // (codeGuard.ts). It never refuses anything.
@@ -28,7 +29,7 @@ interface Splice {
 }
 
 const CONVERSIONS_MAX = 4;
-const DEPTH_MAX = 2_000;
+const DEPTH_MAX = PLATFORM_LIMITS.arrayLengthMax;
 // No tag, expression, template or escape can be opened or closed without one of these.
 const NEVER = /[<>`\\\u0000-\u0008\u000b\u000c\u000e-\u001f]/;
 

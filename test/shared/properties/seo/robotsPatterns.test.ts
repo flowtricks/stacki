@@ -140,11 +140,10 @@ test('many rules are one change, in order, each once, keeping the file spelling 
 test('the add-rules change is parsed at the boundary: bounded, typed, never trusted', () => {
   const good = { op: 'add-rules', group: 0, kind: 'disallow', paths: ['/a', '/*.pdf$'] };
   assert.deepEqual(parseRobotsEdit(good), good);
-  const many = Array.from({ length: SEO_LIMITS.rulesPerEditMax }, (_, index) => `/p${index}`);
-  assert.equal(parseRobotsEdit({ ...good, paths: many }).op, 'add-rules');
+  const many = Array.from({ length: 5_000 }, (_, index) => `/p${index}`);
+  assert.deepEqual(parseRobotsEdit({ ...good, paths: many }), { ...good, paths: many }, 'any number of rules is one change');
   for (const bad of [
     { ...good, paths: [] },
-    { ...good, paths: [...many, '/one-more'] },
     { ...good, paths: ['/a b'] },
     { ...good, paths: ['/a\nUser-agent: *'] },
     { ...good, paths: ['no-slash'] },

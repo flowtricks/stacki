@@ -29,9 +29,9 @@ export function createOutlines(post: (message: unknown) => void) {
     for (const path of collaborators) {
       paths.add(path);
     }
-    const rects = Object.fromEntries([...paths].map((path) => [path, rectsForPath(path)?.slice(0, 500) ?? []]));
-    const spacing = Object.fromEntries([...paths].map((path) => [path, spacingForPath(path).slice(0, 500)]));
-    const classes = Object.fromEntries([...paths].map((path) => [path, classesForPath(path).slice(0, 500)]));
+    const rects = Object.fromEntries([...paths].map((path) => [path, rectsForPath(path) ?? []]));
+    const spacing = Object.fromEntries([...paths].map((path) => [path, spacingForPath(path)]));
+    const classes = Object.fromEntries([...paths].map((path) => [path, classesForPath(path)]));
     post({ type: 'studio:outlines', ...current, rects, spacing, classes });
   };
   return (selected: OutlineTarget | undefined, hovered: OutlineTarget | undefined, paths: readonly string[] = []) => {

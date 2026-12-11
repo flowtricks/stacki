@@ -13,7 +13,8 @@ import type { SourceConfig } from '../../../../shared/properties/cmsSources/sour
 export const FEED_SNAPSHOT_LIMITS = {
   /** The loader refuses a larger snapshot, so Stacki never writes one: trailing posts are left out until it fits. */
   bytesMax: FEED_LIMITS.bytesMax,
-  itemsMax: 200,
+  /** As many posts as the feed reader reads from one feed. */
+  itemsMax: FEED_LIMITS.itemsMax,
 } as const satisfies Record<string, number>;
 
 export interface FeedRows {

@@ -16,7 +16,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const loadRenderer = require('../../helpers/rendererModule');
 const { dataTree } = loadRenderer('src/editor/dataSuggest.ts');
-const { importedModuleRequests, importedValuesFrom, readImportedValues, scriptExport, IMPORTED_VALUE_LIMITS } = loadRenderer('src/editor/importedValues.ts');
+const { importedModuleRequests, importedValuesFrom, readImportedValues, scriptExport } = loadRenderer('src/editor/importedValues.ts');
 const { missingLabel } = loadRenderer('src/features/props/dataPickerModel.ts');
 
 const CONSTS = `/** Site name. */
@@ -155,7 +155,7 @@ test('a module is read without running it: literals, export lists, defaults and 
   );
 });
 
-test('module requests skip what holds no values and stay bounded', async () => {
+test('module requests skip what holds no values and keep every module', async () => {
   const requests = importedModuleRequests(PAGE_IMPORTS);
   assert.deepEqual(
     requests.map((request) => request.spec),
@@ -163,8 +163,8 @@ test('module requests skip what holds no values and stay bounded', async () => {
     'markup and type-only imports are not read; one request per module',
   );
   assert.equal(requests[0].bindings.length, 2);
-  const many = Array.from({ length: IMPORTED_VALUE_LIMITS.modulesMax + 5 }, (_, index) => ({ name: `value${index}`, path: `./m${index}.ts`, named: true }));
-  assert.equal(importedModuleRequests(many).length, IMPORTED_VALUE_LIMITS.modulesMax);
+  const many = Array.from({ length: 500 }, (_, index) => ({ name: `value${index}`, path: `./m${index}.ts`, named: true }));
+  assert.equal(importedModuleRequests(many).length, 500);
   const failing = await readImportedValues(PAGE_IMPORTS, async () => {
     throw new Error('offline');
   });

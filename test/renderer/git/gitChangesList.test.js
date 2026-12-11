@@ -1,6 +1,6 @@
 // Goal: the Git panel's list of changes under the commit box is closed each time it opens, counts every change, shows
-// each file once with the Files panel's letters (deleted files included), opens only files that are still there, caps
-// its rows and says how many are left out, follows the tree without redrawing an unchanged list, and draws nothing
+// each file once with the Files panel's letters (deleted files included), opens only files that are still there, draws
+// its rows a batch at a time and every one of them as the list is scrolled, follows the tree without redrawing an unchanged list, and draws nothing
 // at all for a clean tree.
 //
 // Method: the real ChangesList fed by the real useGitChanges, bundled with esbuild and mounted in jsdom over a fake `window.avb.gitStatus` whose
@@ -40,6 +40,21 @@ dom.window.avb = {
   },
 };
 
+// The test DOM (jsdom) has no layout: this observer reports the sentinel as reached when the test says the list was scrolled.
+const observers = new Set();
+global.IntersectionObserver = class {
+  constructor(callback) {
+    this.callback = callback;
+  }
+  observe() {
+    observers.add(this);
+  }
+  disconnect() {
+    observers.delete(this);
+  }
+};
+const scrollToEnd = () => [...observers].forEach((observer) => observer.callback([{ isIntersecting: true }]));
+
 const React = require('react');
 const { act } = React;
 const { createRoot } = require('react-dom/client');
@@ -53,7 +68,7 @@ test.before(async () => {
     stdin: {
       contents: [
         `import { ChangesList, useGitChanges } from './src/features/git/CommitFilePicker';`,
-        `export { changeState, CHANGE_ROWS_MAX } from './src/features/git/CommitFilePicker';`,
+        `export { changeState, CHANGE_ROWS_BATCH } from './src/features/git/CommitFilePicker';`,
         `export function ReadChangesList(props) { return <ChangesList {...props} files={useGitChanges(props)} />; }`,
       ].join('\n'),
       resolveDir: ROOT,
@@ -167,13 +182,14 @@ test('closed by default, counted, one row per file with its letter, deleted incl
   await settle();
   assert.equal(document.getElementById('root').innerHTML, '', 'a clean tree draws nothing');
 
-  main.files = Array.from({ length: modules.CHANGE_ROWS_MAX + 7 }, (_each, index) => entry(`f/${index}.ts`, 'M'));
+  main.files = Array.from({ length: modules.CHANGE_ROWS_BATCH + 7 }, (_each, index) => entry(`f/${index}.ts`, 'M'));
   await render('/many');
   await settle();
-  assert.equal(head().textContent, `Changes${modules.CHANGE_ROWS_MAX + 7}`);
+  assert.equal(head().textContent, `Changes${modules.CHANGE_ROWS_BATCH + 7}`);
   await act(async () => head().click());
-  assert.equal(all('.git-change').length, modules.CHANGE_ROWS_MAX);
-  assert.equal(one('.git-changes-more').textContent, '7 more files not shown');
+  assert.equal(all('.git-change').length, modules.CHANGE_ROWS_BATCH);
+  await act(async () => scrollToEnd());
+  assert.equal(all('.git-change').length, modules.CHANGE_ROWS_BATCH + 7, 'the rest are drawn as they are scrolled to, never dropped');
 });
 
 test('a reply without a state (Studio) reads its letter', () => {

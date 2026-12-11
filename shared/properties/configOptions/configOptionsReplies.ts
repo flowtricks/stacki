@@ -18,7 +18,6 @@ import {
   type OptionView,
   type PluginList,
 } from './configOptionsContract';
-import { CONFIG_OPTIONS_LIMITS } from './configOptionsLimits';
 
 function oneOf<const T extends readonly string[]>(values: T, input: unknown): T[number] {
   const found = values.find((value) => value === input);
@@ -37,19 +36,7 @@ function bounded<T>(input: unknown, max: number, parse: (input: unknown) => T): 
 }
 
 function shortText(input: unknown): string {
-  const value = text(input);
-  if (value.length > CONFIG_OPTIONS_LIMITS.valueCharsMax) {
-    throw new Error('A value is too long');
-  }
-  return value;
-}
-
-function snippet(input: unknown): string {
-  const value = text(input);
-  if (value.length > CONFIG_OPTIONS_LIMITS.snippetCharsMax) {
-    throw new Error('A snippet is bounded');
-  }
-  return value;
+  return text(input);
 }
 
 function parseView(input: unknown): OptionView {
@@ -60,10 +47,10 @@ function parseView(input: unknown): OptionView {
     case 'unset':
       return { id: option.id, state };
     case 'value':
-      return { id: option.id, state, value: parseOptionValue(option, value['value']), code: snippet(value['code']) };
+      return { id: option.id, state, value: parseOptionValue(option, value['value']), code: text(value['code']) };
     case 'code':
     case 'unsupported':
-      return { id: option.id, state, code: snippet(value['code']) };
+      return { id: option.id, state, code: text(value['code']) };
     default: {
       const exhaustive: never = state;
       return exhaustive;
@@ -78,9 +65,9 @@ function parsePlugins(input: unknown): PluginList {
     case 'none':
       return { kind };
     case 'code':
-      return { kind, code: snippet(value['code']) };
+      return { kind, code: text(value['code']) };
     case 'list':
-      return { kind, names: bounded(value['names'], CONFIG_OPTIONS_LIMITS.pluginsMax, shortText) };
+      return { kind, names: list(shortText)(value['names']) };
     default: {
       const exhaustive: never = kind;
       return exhaustive;
@@ -100,10 +87,10 @@ export function parseConfigOptionsState(input: unknown): ConfigOptionsState {
     block: value['block'] === undefined ? undefined : oneOf(SITE_BLOCKS, value['block']),
     astroVersion: optional(shortText)(value['astroVersion']),
     options,
-    integrations: bounded(value['integrations'], CONFIG_OPTIONS_LIMITS.pluginsMax, (item) => {
+    integrations: list((item) => {
       const entry = record(item);
       return { name: shortText(entry['name']), direct: boolean(entry['direct']) };
-    }),
+    })(value['integrations']),
     integrationsByCode: boolean(value['integrationsByCode']),
     output: parseReadOnly(value['output']),
     adapter: parseReadOnly(value['adapter']),

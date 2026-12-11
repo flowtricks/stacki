@@ -60,7 +60,6 @@ export const SUGGESTED_AXES_COUNT = 5;
 
 /** Registered axes not in the list yet, offered as one-tap "Add" suggestions; any other axis is added by its tag. */
 export function axisSuggestions(tags: readonly string[]): readonly AxisInfo[] {
-  assert(tags.length <= ADVANCED_LIMITS.axisRangesMax, 'Axis lists are bounded');
   const suggested = AXES.slice(0, SUGGESTED_AXES_COUNT).filter((axis) => !tags.includes(axis.tag));
   assert(suggested.length <= SUGGESTED_AXES_COUNT, 'Suggestions are few');
   return suggested;

@@ -21,9 +21,6 @@ import type { ProjectVariable } from './model/webflow';
 
 export type VariableRank = number;
 
-/** The most rows a ranked list returns; a project past this is not one a person scans by eye. */
-export const RANKED_VARIABLES_MAX = 4_096;
-
 const TIER_NAME_EXACT = 0;
 const TIER_NAME_PREFIX = 1;
 const TIER_NAME_WORD = 2;
@@ -157,7 +154,7 @@ export function rankVariables(variables: readonly ProjectVariable[], query: stri
   }
   ranked.sort((left, right) => left.rank - right.rank || NATURAL.compare(left.variable.name, right.variable.name) || left.position - right.position);
   assert(ranked.length <= variables.length, 'rankVariables: ranking never adds a row');
-  return ranked.slice(0, RANKED_VARIABLES_MAX).map((entry) => entry.variable);
+  return ranked.map((entry) => entry.variable);
 }
 
 /** Does `variable` answer `query` at all? */

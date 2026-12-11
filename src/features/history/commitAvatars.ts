@@ -10,7 +10,6 @@ const FULL_HASH = /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/;
 import { parseIpcPayload } from '../../../shared/ipc/ipcPayloads';
 import { historyTransport } from '../../ipc/editorEnvironment';
 import { gitBranchColor } from '../../lib/gitBranchColors';
-import { HISTORY_COMMITS_MAX } from './historyGraph';
 
 /** The palette the graph uses, so an author's color sits with the branch colors. */
 const AUTHOR_COLORS_COUNT = 6;
@@ -67,9 +66,6 @@ export function useCommitAvatars(projectPath: string, commits: readonly CommitAv
     for (const commit of commits) {
       if (hashes.has(commit.hash)) {
         continue;
-      }
-      if (hashes.size >= HISTORY_COMMITS_MAX * 2) {
-        break;
       }
       hashes.add(commit.hash);
       const url = githubNoreplyAvatar(commit.email);

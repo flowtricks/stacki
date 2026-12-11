@@ -8,7 +8,7 @@
 // coalesced per folder for `EVENT_SETTLE_MS`, so a burst (a git checkout, an install) sends one message.
 import * as fs from 'node:fs';
 import { assert } from '../../shared/core/assert';
-import { FILE_EXPLORER_LIMITS, type ExplorerPath } from '../../shared/ipc/fileExplorer';
+import type { ExplorerPath } from '../../shared/ipc/fileExplorer';
 import { resolveForRead, type ExplorerRoot } from './explorerPaths';
 
 const EVENT_SETTLE_MS = 120;
@@ -56,7 +56,6 @@ export function createExplorerWatch(
   };
 
   const follow = (root: ExplorerRoot, directories: readonly ExplorerPath[]): number => {
-    assert(directories.length <= FILE_EXPLORER_LIMITS.watchDirectoriesMax, 'explorerWatch: the folders are bounded');
     if (rootKey !== root.real) {
       close();
       rootKey = root.real;
@@ -84,7 +83,7 @@ export function createExplorerWatch(
         // Past the system's watcher limit, or unreadable: the folder still refreshes on the panel's own reads.
       }
     }
-    assert(watchers.size <= FILE_EXPLORER_LIMITS.watchDirectoriesMax, 'explorerWatch: the watchers are bounded');
+    assert(watchers.size <= wanted.size, 'explorerWatch: only the wanted folders are watched');
     return watchers.size;
   };
   return { follow, close };

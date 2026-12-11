@@ -103,7 +103,6 @@ function failureOf(failure: PortFailure): FontError {
 
 export function applyStep(port: FontFilePort, changes: readonly FontFileChange[], journal: StepJournal): Result<void, FontError> {
   assert(changes.length > 0, 'A step changes something');
-  assert(changes.length <= FONT_LIMITS.changesMax, 'A step is one bounded change');
   for (const change of changes) {
     if (change.kind === 'text' && port.readText(change.file) !== change.before) {
       return err({ code: 'changed' });

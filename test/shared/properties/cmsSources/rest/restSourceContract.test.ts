@@ -69,10 +69,6 @@ test('each bad spec shape is refused', () => {
     { ...SPEC, fields: [{ key: 'slug', path: ['constructor', 'prototype'], kind: 'value', type: 'text' }] },
     { ...SPEC, fields: [{ key: 'slug', path: ['a', 'b', 'c'], kind: 'value', type: 'text' }] },
     { ...SPEC, fields: [{ key: 'slug', path: ['slug'], kind: 'value', type: 'list' }] },
-    {
-      ...SPEC,
-      fields: Array.from({ length: REST_SOURCE_LIMITS.fieldsMax + 1 }, (_, index) => ({ key: `f${index}`, path: [`f${index}`], kind: 'value', type: 'text' })),
-    },
     { ...SPEC, key: { kind: 'bearer', env: 'PUBLIC_KEY' } },
     { ...SPEC, key: { kind: 'bearer', env: 'lower' } },
     { ...SPEC, key: { kind: 'header', name: 'X-Key\r\nSet-Cookie: a', env: 'K' } },
@@ -119,6 +115,18 @@ test('plan requests join the shared sourcePlan union', () => {
   assert.throws(() => parseSourcePlanRequest({ kind: 'remove-rest', collection: 'products', snapshot: 'delete' }));
 });
 
+test('a spec and a saved copy of any size round-trip', () => {
+  const extra = Array.from({ length: 500 }, (_, index) => ({ key: `f${index}`, path: [`f${index}`], kind: 'value', type: 'text' }));
+  const spec = parseRestSourceSpec({ ...SPEC, fields: [...SPEC.fields, ...extra] });
+  assert.equal(spec.fields.length, SPEC.fields.length + 500);
+  const rows = Array.from({ length: 12_000 }, (_, index) => ({
+    id: `r${index}`,
+    data: { body: index === 0 ? 'x'.repeat(100_000) : 'y', tags: index === 0 ? Array.from({ length: 1_000 }, () => 'a') : [] },
+  }));
+  const snapshot = { fetchedAtMs: Date.UTC(2026, 11, 2), rows, skipped: 0 };
+  assert.deepEqual(parseRestSnapshot(snapshotText(snapshot)), { ...snapshot, failedAtMs: undefined });
+});
+
 test('answers are bounded and carry no key field', () => {
   const preview = parseRestPreview({
     host: 'api.example.com',
@@ -142,7 +150,7 @@ test('answers are bounded and carry no key field', () => {
 });
 
 test('snapshot and cache files: Stacki’s own shape only, bounded, prototype-safe', () => {
-  const snapshot = { fetchedAtMs: Date.UTC(2026, 11, 2), rows: [{ id: 'mug', data: { slug: 'mug', tags: ['a', 1, true] } }], skipped: 1, capped: 0 };
+  const snapshot = { fetchedAtMs: Date.UTC(2026, 11, 2), rows: [{ id: 'mug', data: { slug: 'mug', tags: ['a', 1, true] } }], skipped: 1 };
   assert.equal(snapshotPathOf('products'), 'src/data/products.snapshot.json');
   assert.throws(() => snapshotPathOf('../x'), /plain file name/);
   assert.deepEqual(parseRestSnapshot(snapshotText(snapshot)), { ...snapshot, failedAtMs: undefined });
@@ -156,7 +164,6 @@ test('snapshot and cache files: Stacki’s own shape only, bounded, prototype-sa
     text.replace('"tags": [', '"tags": [{"x": 1},'),
     text.replace('"fetchedAt": "', '"fetchedAt": "not a date'),
     '{',
-    'x'.repeat(REST_SOURCE_LIMITS.snapshotBytesMax + 1),
   ]) {
     assert.equal(parseRestSnapshot(broken), undefined, broken.slice(0, 120));
   }

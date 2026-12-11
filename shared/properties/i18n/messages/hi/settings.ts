@@ -146,7 +146,7 @@ export const messages = {
     'जब आप बहुत संकरी विंडो में डेस्कटॉप चुनते हैं, तब यह चौड़ाई फ़िट होने के लिए छोटी करके दिखाई जाती है। मीडिया क्वेरी में कभी उपयोग नहीं होती।',
   'settings.breakpoints.error.desktopFlips': '{name} ({limit}) डेस्कटॉप के दूसरी ओर चला जाएगा।',
   'settings.breakpoints.error.file': 'ब्रेकपॉइंट फ़ाइल उपयोग नहीं की जा सकी, इसलिए डिफ़ॉल्ट दिखाए गए हैं और फ़ाइल जैसी है वैसी छोड़ी गई है। {message}',
-  'settings.breakpoints.error.name': 'नाम 1 से {maximum} वर्णों का होता है, और हर नाम अलग होना चाहिए।',
+  'settings.breakpoints.error.name': 'नाम खाली नहीं हो सकता, और हर नाम अलग होना चाहिए।',
   'settings.breakpoints.error.order': '{row} को {above} ({limit}) से छोटा होना चाहिए।',
   'settings.breakpoints.error.orderBelow': '{row} को {below} ({limit}) से बड़ा होना चाहिए।',
   'settings.breakpoints.error.pxWhole': 'px चौड़ाई पूर्ण संख्याएँ होती हैं। दशमलव के लिए rem का उपयोग करें, जैसे 62.5rem।',
@@ -158,7 +158,6 @@ export const messages = {
   'settings.breakpoints.explain':
     'डेस्कटॉप से चौड़ी संख्या width >= value क्वेरी होती है; उससे संकरी width < value। प्रीव्यू उस चौड़ाई पर जाता है जहाँ से वह शुरू होती है: 64rem 1023px है, 100rem 1600px है (1rem = 16px)। rem या px लिखें, सिर्फ़ संख्या px मानी जाती है, और संख्याएँ सूची में नीचे की ओर घटती जानी चाहिए। डेस्कटॉप केवल साथ-साथ दृश्य में फ़्रेम की चौड़ाई है।',
   'settings.breakpoints.frame': '{width}px फ़्रेम',
-  'settings.breakpoints.full': 'आप अधिकतम {count} ब्रेकपॉइंट रख सकते हैं।',
   'settings.breakpoints.intro': '.stacki/breakpoints.json में सहेजे जाते हैं, इसलिए Stacki Desktop और Studio इन्हें साझा करते हैं।',
   'settings.breakpoints.laptop': 'लैपटॉप',
   'settings.breakpoints.nameLabel': '{device} का नाम',

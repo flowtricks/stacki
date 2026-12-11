@@ -1,6 +1,6 @@
 // One destination in Publish settings. It asks what it is called and where it goes, preselected from what the project
 // already declares; its build script, address and hooks wait under More options.
-import { DESTINATION_LIMITS, destinationBuildsLocally, destinationProvider, type Destination } from '../../../shared/properties/publishDestinations';
+import { destinationBuildsLocally, destinationProvider, type Destination } from '../../../shared/properties/publishDestinations';
 import type { PublishConfig } from '../../../shared/properties/publishConfig';
 import type { MissingDestinationField } from '../../../shared/properties/publishMissing';
 import { confirmDialog } from '../../ui/ConfirmDialog';
@@ -42,7 +42,6 @@ export function DestinationCard(props: Props) {
           <TextField
             label={translate('publish.destination.label')}
             value={destination.label}
-            maxLength={DESTINATION_LIMITS.labelCharsMax}
             invalid={props.invalid === 'label'}
             change={(label) => props.change({ ...destination, label })}
           />

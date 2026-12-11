@@ -60,7 +60,7 @@ test('Worker deploy uses build redirects and cleans up failures', async (context
   assert.deepEqual(await readdir(path.join(root, 'output')), ['wrangler.json']);
 });
 
-test('Worker config rejects missing, oversized, invalid, and escaping files', async (context) => {
+test('Worker config rejects missing, invalid, and escaping files', async (context) => {
   const temporary = await mkdtemp(path.join(tmpdir(), 'stacki-worker-invalid-'));
   context.after(() => rm(temporary, { recursive: true, force: true }));
   const root = path.join(temporary, 'site');
@@ -69,8 +69,6 @@ test('Worker config rejects missing, oversized, invalid, and escaping files', as
     assert.fail('Invalid config must never deploy');
   };
   await assert.rejects(withWorkerAccount(root, 'selected', deploy), /set up for Cloudflare Workers/);
-  await writeFile(path.join(root, 'wrangler.json'), 'x'.repeat(65_537));
-  await assert.rejects(withWorkerAccount(root, 'selected', deploy), /64 KiB/);
   await writeFile(path.join(root, 'wrangler.json'), '{invalid');
   await assert.rejects(withWorkerAccount(root, 'selected', deploy), /Cannot read/);
   await writeFile(path.join(temporary, 'outside.json'), '{}');

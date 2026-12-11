@@ -5,7 +5,7 @@
 // outside the axis or a low end past the high end is refused in the field's tip. Rows are a draft until "Review
 // changes".
 import { useState } from 'react';
-import { ADVANCED_LIMITS, type AxisRange } from '../../../../shared/properties/fonts/fontAdvanced';
+import type { AxisRange } from '../../../../shared/properties/fonts/fontAdvanced';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
 import { CodeInline } from '../../../ui/CodeBlock';
 import { CloseIcon } from '../../../ui/Icons';
@@ -94,7 +94,6 @@ export function AxesRow({ setting, editable, version, send, end, support }: RowP
   const rows = draft !== undefined && sameList(draft.from, written) ? draft.rows : written;
   const change = (next: readonly AxisRange[]): void => setDraft({ from: written, rows: next });
   const problem = rows.length === 0 ? undefined : axesDraftProblem(rows);
-  const full = rows.length >= ADVANCED_LIMITS.axisRangesMax;
   const add = (tag: string): void => {
     // The font's own range when it is known; else the axis's usual span.
     const real = axisOf(support, tag);
@@ -128,7 +127,7 @@ export function AxesRow({ setting, editable, version, send, end, support }: RowP
           send({ key: 'variableAxis', value: kept.length === 0 ? undefined : kept });
         }}
       />
-      {editable && <AddAxisPicker taken={rows.map((row) => row.tag)} axes={support.axes} disabled={full} onAdd={add} />}
+      {editable && <AddAxisPicker taken={rows.map((row) => row.tag)} axes={support.axes} onAdd={add} />}
       {editable && (
         <DraftReview
           problem={problem === undefined ? undefined : translate(DRAFT_PROBLEM_KEYS[problem])}

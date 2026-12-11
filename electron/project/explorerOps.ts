@@ -369,7 +369,6 @@ async function placeItems(
   placement: Placement,
   disk: ExplorerDisk,
 ): Promise<ExplorerResult<{ readonly placed: readonly TransferPlacement[] }>> {
-  assert(items.length <= FILE_EXPLORER_LIMITS.batchItemsMax, 'placeItems: the batch is bounded');
   const names = new Set<string>();
   const taken: string[] = [];
   for (const item of items) {
@@ -388,9 +387,9 @@ async function placeItems(
     return err(explorerError('collision', { names: taken }));
   }
   if (placement.mode === 'copy') {
-    const budget = copyBudget(items);
-    if (!budget.ok) {
-      return budget;
+    const readable = checkReadable(items);
+    if (!readable.ok) {
+      return readable;
     }
   }
   const placed: TransferPlacement[] = [];
@@ -444,65 +443,54 @@ async function placeOne(item: PlannedItem, placement: Placement, disk: ExplorerD
   return ok(name);
 }
 
-/** "name copy.ext", then "name copy 2.ext", ...: the first free one, or undefined past `copyNameAttemptsMax`. */
+/** "name copy.ext", then "name copy 2.ext", ...: the first free one, or undefined when the name has no room for a suffix. */
 export function freeCopyName(folder: string, name: string): string | undefined {
   const dot = name.lastIndexOf('.');
   const stem = dot > 0 ? name.slice(0, dot) : name;
   const extension = dot > 0 ? name.slice(dot) : '';
-  for (let attempt = 1; attempt <= FILE_EXPLORER_LIMITS.copyNameAttemptsMax; attempt += 1) {
+  // The folder holds this many entries, so one of the first `entries + 1` numbered names is free.
+  const attemptsMax = fs.readdirSync(folder).length + 1;
+  for (let attempt = 1; attempt <= attemptsMax; attempt += 1) {
     const candidate = attempt === 1 ? `${stem} copy${extension}` : `${stem} copy ${attempt}${extension}`;
-    if (candidate.length <= FILE_EXPLORER_LIMITS.nameCharsMax && !occupied(path.join(folder, candidate))) {
+    if (candidate.length > FILE_EXPLORER_LIMITS.nameCharsMax) {
+      return undefined;
+    }
+    if (!occupied(path.join(folder, candidate))) {
       return candidate;
     }
   }
   return undefined;
 }
 
-// The entries and bytes a copy would write, counted without following a link; refused past the bounds.
-function copyBudget(items: readonly PlannedItem[]): ExplorerResult<{ readonly entries: number; readonly bytes: number }> {
+// Walks what a copy would read, without following a link, so an unreadable entry refuses it before anything is written.
+function checkReadable(items: readonly PlannedItem[]): ExplorerResult<{ readonly entries: number }> {
   let entries = 0;
-  let bytes = 0;
   const pending = items.map((item) => item.absolute);
   while (pending.length > 0) {
     const next = pending.pop();
-    assert(next !== undefined, 'copyBudget: a pending entry exists');
+    assert(next !== undefined, 'checkReadable: a pending entry exists');
     entries += 1;
-    if (entries > FILE_EXPLORER_LIMITS.copyEntriesMax) {
-      return err(explorerError('too-large'));
-    }
-    let stats: fs.Stats;
     try {
-      stats = fs.lstatSync(next);
+      if (fs.lstatSync(next).isDirectory()) {
+        for (const child of fs.readdirSync(next)) {
+          pending.push(path.join(next, child));
+        }
+      }
     } catch (error: unknown) {
       return err(explorerError('filesystem', { detail: errorCode(error) }));
     }
-    if (stats.isDirectory()) {
-      try {
-        pending.push(...fs.readdirSync(next).map((child) => path.join(next, child)));
-      } catch (error: unknown) {
-        return err(explorerError('filesystem', { detail: errorCode(error) }));
-      }
-    } else if (stats.isFile()) {
-      bytes += stats.size;
-      if (bytes > FILE_EXPLORER_LIMITS.copyBytesMax) {
-        return err(explorerError('too-large'));
-      }
-    }
   }
-  return ok({ entries, bytes });
+  return ok({ entries });
 }
 
 // Copies a file, a link (as a link) or a folder and what it holds. Every created entry is new: files are copied
-// exclusively (COPYFILE_EXCL), so nothing that appears meanwhile is replaced. The walk is iterative and bounded by
-// copyBudget, which ran first.
+// exclusively (COPYFILE_EXCL), so nothing that appears meanwhile is replaced. The walk is iterative, over a tree of
+// any size; a link is copied as a link, so it cannot loop.
 function copyTree(source: string, target: string): void {
   const pending: { readonly source: string; readonly target: string }[] = [{ source, target }];
-  let copied = 0;
   while (pending.length > 0) {
     const next = pending.pop();
     assert(next !== undefined, 'copyTree: a pending entry exists');
-    copied += 1;
-    assert(copied <= FILE_EXPLORER_LIMITS.copyEntriesMax + FILE_EXPLORER_LIMITS.batchItemsMax, 'copyTree: the walk stays within its budget');
     const stats = fs.lstatSync(next.source);
     if (stats.isSymbolicLink()) {
       fs.symlinkSync(fs.readlinkSync(next.source), next.target);
@@ -560,19 +548,23 @@ export async function trashEntries(
 // person looks for by name. Their own names still match.
 const FIND_SKIPPED = new Set(['.git', 'node_modules']);
 
+// Folders the walk reads before it lets the main process answer anything else.
+const FIND_FOLDERS_PER_SLICE = 200;
+
 /**
- * Paths whose name contains `query` (ignoring case), dotfiles and dot-folders included. The walk is breadth-first,
- * does not follow links, and stops at `findVisitedMax` entries or `findResultsMax` matches; whole-name matches sort
- * first, then names that start with the query, then shorter paths.
+ * Every path whose name contains `query` (ignoring case), dotfiles and dot-folders included. The walk is breadth-first,
+ * does not follow links, and yields between slices so a project of any size never freezes the app; whole-name matches
+ * sort first, then names that start with the query, then shorter paths.
  */
-export function findEntries(root: ExplorerRoot, query: string): ExplorerResult<FindAnswer> {
+export async function findEntries(root: ExplorerRoot, query: string): Promise<ExplorerResult<FindAnswer>> {
   const needle = query.trim().toLowerCase();
   assert(needle.length > 0, 'findEntries: the query is not blank');
   const matches: FindMatch[] = [];
   const queue: ExplorerPath[] = [EXPLORER_ROOT];
-  let visited = 0;
-  let complete = true;
   for (let index = 0; index < queue.length; index += 1) {
+    if (index % FIND_FOLDERS_PER_SLICE === FIND_FOLDERS_PER_SLICE - 1) {
+      await new Promise<void>((resolve) => setImmediate(resolve));
+    }
     const folder = queue[index];
     assert(folder !== undefined, 'findEntries: a queued folder exists');
     let dirents: fs.Dirent[];
@@ -582,24 +574,16 @@ export function findEntries(root: ExplorerRoot, query: string): ExplorerResult<F
       continue;
     }
     for (const dirent of dirents) {
-      visited += 1;
-      if (visited > FILE_EXPLORER_LIMITS.findVisitedMax) {
-        return ok({ matches: ranked(matches, needle), complete: false });
-      }
       const entry = childPath(folder, dirent.name);
       if (dirent.name.toLowerCase().includes(needle)) {
-        if (matches.length >= FILE_EXPLORER_LIMITS.findResultsMax) {
-          complete = false;
-        } else {
-          matches.push({ path: entry, folder: dirent.isDirectory() });
-        }
+        matches.push({ path: entry, folder: dirent.isDirectory() });
       }
       if (dirent.isDirectory() && !FIND_SKIPPED.has(dirent.name)) {
         queue.push(entry);
       }
     }
   }
-  return ok({ matches: ranked(matches, needle), complete });
+  return ok({ matches: ranked(matches, needle) });
 }
 
 function splitPath(folder: ExplorerPath): readonly string[] {

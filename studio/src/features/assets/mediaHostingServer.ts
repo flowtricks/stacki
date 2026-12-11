@@ -240,7 +240,7 @@ async function bodyBytes(request: IncomingMessage, maximum: number): Promise<Uin
     }
     size += value.length;
     if (size > maximum) {
-      throw new Error(`This file is larger than ${maximum / 1024 / 1024} MB.`);
+      throw new Error(`This file is larger than ${Math.floor(maximum / 1024 / 1024)} MB.`);
     }
     chunks.push(value);
   }

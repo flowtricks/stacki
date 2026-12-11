@@ -10,7 +10,7 @@
 import { assert } from '../../../shared/core/assert';
 import { IMPORTS_PART } from '../../editor/dataParts';
 import { LIMITS } from '../../../shared/core/limits';
-import { CHIP_KIND_LIMITS, parseChipPath } from '../../ui/chipKind/chipKind';
+import { parseChipPath } from '../../ui/chipKind/chipKind';
 
 /** The parts of a picker row a reveal reads. */
 export interface RevealNode {
@@ -29,10 +29,6 @@ export interface RevealNode {
 export function revealPathOf(expression: string | undefined, tree: readonly RevealNode[]): string | undefined {
   const text = (expression ?? '').trim();
   if (text.length === 0) {
-    return undefined;
-  }
-  // Past the chip resolver's own bound a chip reads as an expression, so the picker reveals nothing either.
-  if (text.length > CHIP_KIND_LIMITS.expressionCharsMax) {
     return undefined;
   }
   const parsed = parseChipPath(text);

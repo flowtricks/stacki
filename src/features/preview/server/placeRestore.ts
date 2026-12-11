@@ -21,8 +21,6 @@ export const PLACE_RESTORE_LIMITS = {
   timeMsMax: 6_000,
   /** CSS pixels off and still back. */
   tolerancePx: 2,
-  /** Canvas frames remembered: the all-breakpoints canvas draws a handful. */
-  framesMax: 16,
 } as const satisfies Record<string, number>;
 
 /** Where each canvas frame was scrolled, in the order the canvas draws them. */
@@ -124,12 +122,10 @@ export function rememberPreviewScroll(): void {
 
 /** The canvas frames on show, in drawing order; a page being replaced (aria-hidden) is not one. */
 export function canvasFrames(): readonly HTMLIFrameElement[] {
-  const frames = [...document.querySelectorAll<HTMLIFrameElement>('.preview-frame-wrap iframe:not([aria-hidden="true"])')];
-  return frames.slice(0, PLACE_RESTORE_LIMITS.framesMax);
+  return [...document.querySelectorAll<HTMLIFrameElement>('.preview-frame-wrap iframe:not([aria-hidden="true"])')];
 }
 
 export function capturePreviewPlace(frames: readonly HTMLIFrameElement[] = canvasFrames()): PreviewPlace {
-  assert(frames.length <= PLACE_RESTORE_LIMITS.framesMax, 'capturePreviewPlace: the frames are bounded');
   return {
     topsPx: frames.map((frame) => reported.get(frame) ?? 0),
   };

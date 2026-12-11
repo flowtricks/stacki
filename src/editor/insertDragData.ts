@@ -7,6 +7,7 @@
 // Kept in the editor layer because both pictures of a drag read it: the Navigator (features/structure) and the
 // canvas drag controller (app/state), and the panel that writes it (features/palette) may not import either.
 import { assert } from '../../shared/core/assert';
+import { LIMITS } from '../../shared/core/limits';
 import { HTML_TAGS } from './elementSchemas';
 
 /** The drag data type the Add elements panel sets; the canvas frame and the Navigator accept a drag that has it. */
@@ -28,7 +29,8 @@ export type InsertDragChoice =
   { readonly type: 'element'; readonly tag: string } | { readonly type: 'astroAsset'; readonly name: InsertDragAsset } | { readonly type: InsertDragConstruct };
 
 // The longest payload text read: the longest choice is a short JSON object, far under this.
-const INSERT_DRAG_CHARS_MAX = 256;
+// A drop can come from outside the app; a component’s name is never longer than its path.
+const INSERT_DRAG_CHARS_MAX = LIMITS.ipcPathCharsMax;
 
 const INSERTABLE_TAGS: ReadonlySet<string> = new Set<string>([...HTML_TAGS, ...INSERT_DRAG_EXTRA_TAGS]);
 

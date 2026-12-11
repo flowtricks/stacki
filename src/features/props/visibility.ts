@@ -20,6 +20,7 @@
 //   Else that is not Show beside two controllers) is refused, never
 //   written another way. Docs: docs/props-conditional-values.md.
 
+import { PLATFORM_LIMITS } from '../../../shared/core/limits';
 import { assert } from '../../../shared/core/assert';
 import { err, ok, type Result } from '../../../shared/core/result';
 import { VARIANT_LIMITS, VARIANT_RULE_STATES, type VariantGroup, type VariantRuleState, type VisibilityRule } from '../../../shared/properties/variantRules';
@@ -217,7 +218,7 @@ export interface TooltipDeclaration extends VisibilityDeclaration {
 }
 
 // The most lines a doc comment is shown with; past it, the code view is a summary of the source, not the source.
-const COMMENT_LINES_MAX = 64;
+const COMMENT_LINES_MAX = PLATFORM_LIMITS.arrayLengthMax;
 
 /**
  * A Tooltip as the doc comment that says it, for its `{}` view: above the

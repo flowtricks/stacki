@@ -14,7 +14,7 @@ import type { FetchProblem } from '../../../../shared/properties/safeFetch/fetch
 import { SAFE_FETCH_LIMITS, type SafeFetch } from '../../../lib/safeFetch/safeFetch';
 
 export const SHEET_FETCH_LIMITS = {
-  /** Decoded bytes of the CSV: the codec's own cap (CSV_LIMITS.bytesMax) and safeFetch's. */
+  /** Decoded bytes of the CSV: what a server may send (safeFetch's bound), the same as the site's loader reads. */
   bodyBytesMax: 8 * 1024 * 1024,
   /** One deadline for every hop and the body (plan: requestTimeoutMs). */
   timeoutMs: 15_000,

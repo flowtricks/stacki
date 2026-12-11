@@ -17,10 +17,10 @@ import { parseExpression, type Js } from './loopSyntax';
 const unquote = (value: unknown): unknown => (typeof value === 'string' && /^".*"$/.test(value) ? value.slice(1, -1) : value);
 
 export const WRITTEN_VALUE_LIMITS = {
-  /** Nesting read into a written-out value: a card's buttons' links, never a whole data file. */
-  depthMax: 6,
-  /** Items or fields read from one list or object. */
-  entriesMax: 200,
+  /** Nesting read into a written-out value. Each level is a call: 512 stay inside the stack. */
+  depthMax: 512,
+  /** Items or fields read from one list or object: every one. */
+  entriesMax: PLATFORM_LIMITS.arrayLengthMax,
   /** Characters of an expression parsed: any length (AGENTS.md rule 11), the string ceiling. */
   sourceCharsMax: PLATFORM_LIMITS.stringUnitsMax,
 } as const satisfies Record<string, number>;
@@ -178,7 +178,7 @@ function memberOf(path: string, known: ReadonlyMap<string, unknown>): unknown {
     return undefined;
   }
   let value: unknown = known.get(root);
-  for (const step of steps.slice(0, MEMBER_STEPS_MAX)) {
+  for (const step of steps) {
     if (typeof value !== 'object' || value === null || isCode(value)) {
       return undefined;
     }
@@ -187,11 +187,8 @@ function memberOf(path: string, known: ReadonlyMap<string, unknown>): unknown {
     }
     value = Reflect.get(value, step);
   }
-  return steps.length <= MEMBER_STEPS_MAX ? value : undefined;
+  return value;
 }
-
-// Steps followed into a known value.
-const MEMBER_STEPS_MAX = 8;
 
 /**
  * The prop a frontmatter constant is worked out from, when its value is that prop

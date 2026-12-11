@@ -28,7 +28,7 @@
 // drop a cell. A figure that captions an image is shown as one, and in MDX
 // (`format: 'mdx'`) so is Astro's `<Image />`.
 import { assert } from '../core/assert';
-import { PLATFORM_LIMITS } from '../core/limits';
+import { LIMITS, PLATFORM_LIMITS } from '../core/limits';
 import {
   ASTRO_IMAGE_ATTRIBUTE,
   NOTE_ATTRIBUTE,
@@ -46,12 +46,10 @@ import {
 import { safePasteLink as safeHTMLLink } from './paste/pasteModel';
 
 export const MARKDOWN_LIMITS = {
-  /** How deep quotes and lists nest before the block is kept as written. */
-  depthMax: 8,
-  /** How deep inline formatting nests (`**_[a](b)_**`) before the text is kept. */
-  inlineDepthMax: 16,
-  /** The longest label or language a lookup keeps. */
-  labelCharsMax: 200,
+  /** How deep quotes and lists nest: as deep as the page they render to can (the HTML parser's ceiling). */
+  depthMax: LIMITS.treeDepthMax,
+  /** How deep inline formatting nests (`**_[a](b)_**`): the same ceiling. */
+  inlineDepthMax: LIMITS.treeDepthMax,
 } as const;
 
 /** The class of a block the editor shows as its source, kept as written. */
@@ -1020,7 +1018,7 @@ function renderFence(lines: readonly string[], context: RenderContext): string {
   const body = lines.slice(1, closing ? -1 : undefined).map((line) => dedent(line, Math.min(indent, indentOf(line))));
   const language = info.split(/\s+/)[0] ?? '';
   context.style.fence ??= marks[0] === '~' ? '~' : '`';
-  if (language !== '' && language.length <= MARKDOWN_LIMITS.labelCharsMax && !context.style.infos.has(language)) {
+  if (language !== '' && !context.style.infos.has(language)) {
     context.style.infos.set(language, info);
   }
   return codeHTML(body.join('\n'), language === '' ? undefined : language, { fence: marks, info: (open[3] ?? '').trimEnd() });

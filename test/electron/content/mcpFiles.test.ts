@@ -23,7 +23,7 @@ import {
   saveMcpText,
 } from '#dist/electron/content/mcpFiles.js';
 import { registerMcpHandlers } from '#dist/electron/handlers/mcpHandlers.js';
-import { MCP_LIMITS, type McpServerConfig } from '#dist/shared/properties/mcpConfig.js';
+import { type McpServerConfig } from '#dist/shared/properties/mcpConfig.js';
 
 const SECRET = 'sk-never-in-a-listing-or-an-error';
 const SANITY: McpServerConfig = { transport: 'http', url: 'https://mcp.sanity.io', headers: [] };
@@ -139,7 +139,7 @@ test('a reveal returns the values of one server, for the revision it names', () 
   assert.equal(missing.error.code, 'not-found');
 });
 
-test('saving text checks it again in main: invalid text, oversize text and a changed file are refused', () => {
+test('saving text checks it again in main: invalid text and a changed file are refused; a large file saves', () => {
   const root = project('{"mcpServers":{}}');
   const { revision } = listing(root);
   for (const bad of ['{', '{"mcpServers":{"bad name":{"command":"x"}}}', '{"mcpServers":{"a":{"url":"ftp://x"}}}']) {
@@ -147,12 +147,13 @@ test('saving text checks it again in main: invalid text, oversize text and a cha
     assert.ok(!result.ok);
     assert.equal(result.error.code, 'invalid');
   }
-  const big = saveMcpText(root, revision, `{"pad":"${'x'.repeat(MCP_LIMITS.fileBytesMax)}"}`);
-  assert.ok(!big.ok);
-  assert.equal(big.error.code, 'too-large');
-  assert.equal(textOf(root), '{"mcpServers":{}}');
+  const long = `{"mcpServers":{},"pad":"${'x'.repeat(1_000_000)}"}`;
+  const big = saveMcpText(root, revision, long);
+  assert.ok(big.ok, 'a large file is saved whole');
+  assert.equal(textOf(root), long);
   const good = '{\n    "mcpServers": { "a": { "command": "x" } }\n}';
-  const saved = saveMcpText(root, revision, good);
+  assert.equal(saveMcpText(root, revision, good).ok, false, 'the revision read before the large save is stale');
+  const saved = saveMcpText(root, listing(root).revision, good);
   assert.ok(saved.ok);
   assert.equal(textOf(root), good);
   assert.deepEqual(
@@ -172,11 +173,6 @@ test('a file that cannot be read is named by category and holds no content in it
   const notText = readMcpListing(binary);
   assert.ok(!notText.ok);
   assert.equal(notText.error.code, 'not-text');
-  const huge = project();
-  fs.writeFileSync(path.join(huge, '.mcp.json'), 'x'.repeat(MCP_LIMITS.fileBytesMax + 1));
-  const tooLarge = readMcpListing(huge);
-  assert.ok(!tooLarge.ok);
-  assert.equal(tooLarge.error.code, 'too-large');
   const directory = project();
   fs.mkdirSync(path.join(directory, '.mcp.json'));
   const notFile = readMcpListing(directory);

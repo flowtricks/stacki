@@ -19,11 +19,13 @@ import {
   type PageChip,
 } from '../../../shared/properties/ai/mentions';
 import type { Translator } from '../../lib/i18n/localeContext';
-import { CHIP_COUNT_MAX } from '../../ui/chipEditor/chipModel';
 import { reportErrorToast } from '../../ui/errorNotices';
 import { aiState, EMPTY_DRAFT, loadAiProject, openStartingChat, requestComposerFocus, setDraft } from './aiStore';
 import { composerCaretMemory, composerTarget } from './composerTargets';
 import { documentLengthOf, joinAtCaret, splitAtCaret } from './composer/caretSegments';
+
+/** A message holds text, chip, text, chip..., so this many chips stay within the segments a prompt to a model carries. */
+export const COMPOSER_CHIPS_MAX = Math.floor((AI_LIMITS.composerSegmentsMax - 1) / 2);
 
 /** What was selected: the code as it read, and the file it is in. */
 export interface SelectionChips {
@@ -61,7 +63,7 @@ export function selectionProblem(draft: ComposerSegments, chips: SelectionChips)
   if (bound !== undefined) {
     return bound;
   }
-  if (held.length > CHIP_COUNT_MAX || next.length > AI_LIMITS.composerSegmentsMax) {
+  if (held.length > COMPOSER_CHIPS_MAX || next.length > AI_LIMITS.composerSegmentsMax) {
     return 'too-many-chips';
   }
   return plainTextOf(next).length > AI_LIMITS.promptCharsMax ? 'message-too-long' : undefined;

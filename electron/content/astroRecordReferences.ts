@@ -15,7 +15,7 @@ import path from 'node:path';
 
 import { assert } from '../../shared/core/assert';
 import { toArray, toRecord } from '../../shared/core/record';
-import { REMOTE_SCHEMA_LIMITS, type RemoteOption, type RemoteSchemaField, type RemoteType } from '../../shared/properties/cmsRemoteSchema';
+import { type RemoteOption, type RemoteSchemaField, type RemoteType } from '../../shared/properties/cmsRemoteSchema';
 import type { Entry } from './contentEntries';
 
 /** One collection's entries, as the inference reads them. */
@@ -97,9 +97,6 @@ function fieldValues(entries: readonly Entry[], name: string): readonly string[]
 // The one collection whose records every value names, by entry id or by `_id`, as options.
 function targetOptions(values: readonly string[], collections: readonly RecordCollection[]): readonly RemoteOption[] | undefined {
   for (const collection of collections) {
-    if (collection.entries.length > REMOTE_SCHEMA_LIMITS.optionsMax) {
-      continue;
-    }
     for (const key of KEYS) {
       const named = new Set(collection.entries.map(key).filter(isString));
       if (values.every((value) => named.has(value))) {

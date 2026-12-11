@@ -18,7 +18,6 @@ import {
 } from '../siteSettings/siteSettingsContract';
 import type { EnvSchema, ValidateSecrets } from '../envSchema';
 import { parseConfigOptionId, parseOptionValue } from './configCatalog';
-import { CONFIG_OPTIONS_LIMITS } from './configOptionsLimits';
 import type { ConfigLiteral } from './optionTypes';
 
 export {
@@ -110,8 +109,8 @@ function parseChange(input: unknown): ConfigChange {
 export function parseConfigChangeRequest(input: unknown): ConfigChangeRequest {
   const value = record(input);
   const changes = list(parseChange)(value['changes']);
-  if (changes.length === 0 || changes.length > CONFIG_OPTIONS_LIMITS.changesMax) {
-    throw new Error('A request changes one to a few options');
+  if (changes.length === 0) {
+    throw new Error('A request changes at least one option');
   }
   if (new Set(changes.map((change) => change.id)).size !== changes.length) {
     throw new Error('A request names each option once');

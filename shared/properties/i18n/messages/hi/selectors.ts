@@ -41,11 +41,6 @@ export const messages = {
   'selectors.folder.root': 'प्रोजेक्ट रूट',
   'selectors.keepList.readError': '.stacki/styles.json पढ़ी नहीं जा सकी: {error}',
   'selectors.lock.changeSheet': 'स्टाइलशीट लॉक बदलें',
-  'selectors.lock.tooMany': {
-    one: '{selector} को अनलॉक करने पर {where} की 1 और स्टाइल एक-एक करके लॉक हो जाएगी, जो .stacki/styles.json की {limit} नामों की सीमा से अधिक है। इसके बजाय {where} को अनलॉक करें।',
-    other:
-      '{selector} को अनलॉक करने पर {where} की {count} और स्टाइल एक-एक करके लॉक हो जाएँगी, जो .stacki/styles.json की {limit} नामों की सीमा से अधिक है। इसके बजाय {where} को अनलॉक करें।',
-  },
   'selectors.lock.unlockStyle': 'स्टाइल अनलॉक करें',
   'selectors.more': 'और दिखाएँ',
   'selectors.notes': { one: '1 फ़ाइल जाँची नहीं गई', other: '{count} फ़ाइलें जाँची नहीं गईं' },
@@ -63,8 +58,6 @@ export const messages = {
   'selectors.problem.styleNoClosing': 'जहाँ पार्सर ने {tag} ब्लॉक रखा, वहाँ उसका बंद करने वाला टैग नहीं है',
   'selectors.problem.styleNoPosition': '{tag} ब्लॉक की सोर्स में कोई स्थिति नहीं है',
   'selectors.problem.tagOpen': 'कोई टैग > से कभी बंद नहीं किया गया',
-  'selectors.problem.tooManySelectors': 'प्रोजेक्ट में बहुत अधिक सिलेक्टर हैं',
-  'selectors.problem.tooManyToCheck': 'जाँचने के लिए बहुत अधिक सिलेक्टर हैं',
   'selectors.reason.computedClasses': '{to} ऐसे डेटा से class बनाता है जिसे {from} प्रोजेक्ट के बाहर से लोड करता है',
   'selectors.reason.injectedHtml': '{to} ऐसा HTML डालता है जिसे {from} प्रोजेक्ट के बाहर से दे सकता है',
   'selectors.reason.packageFile': 'इंस्टॉल किए गए पैकेज की फ़ाइल पढ़ी नहीं जा सकी: {detail}',

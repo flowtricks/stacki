@@ -42,7 +42,7 @@ export interface ConfigHost {
 
 type Planned = { readonly file: string; readonly before: string; readonly after: string; readonly config: SiteConfig };
 
-const NO_IMPACT: SiteImpact = { examples: [], files: [], filesMore: 0, searchFiles: false };
+const NO_IMPACT: SiteImpact = { examples: [], files: [], searchFiles: false };
 
 export class ConfigOptionsService {
   private readonly undo = new TextUndoStore(CONFIG_OPTIONS_LIMITS.undoEntriesMax);

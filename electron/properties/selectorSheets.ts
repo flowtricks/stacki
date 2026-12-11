@@ -8,9 +8,7 @@ import postcss from 'postcss';
 import type { Container, Document, Rule } from 'postcss';
 import selectorParser from 'postcss-selector-parser';
 import { assert } from '../../shared/core/assert';
-import { LIMITS } from '../../shared/core/limits';
 import { described, type Described } from '../../shared/properties/i18n/messageRef';
-import { SELECTOR_USAGE_LIMITS } from '../../shared/properties/selectorUsage';
 import type { StyleRegion } from '../documents/astroStyleBlocks';
 
 export { TEMPLATE_SCAN_LIMITS, cssFileRegion, readAstroSheet, type AstroSheet, type StyleRegion } from '../documents/astroStyleBlocks';
@@ -50,14 +48,8 @@ export function readRegionRules(region: StyleRegion): RegionRules {
   if (failure !== undefined) {
     return { kind: 'unreadable', reason: failure };
   }
-  assert(selectors.length <= SELECTOR_USAGE_LIMITS.entriesMax, 'readRegionRules: collectRules bounds entries');
   return { kind: 'rules', selectors };
 }
-
-export const CSS_REPAIR_LIMITS = {
-  /** Missing semicolons one stylesheet region may be read past. */
-  repairsMax: 256,
-} as const satisfies Record<string, number>;
 
 /** A parsed region, and the map from the parse's offsets back to the region's own. */
 export interface ParsedCss {
@@ -91,14 +83,15 @@ export function parseCss(text: string): ParsedCss {
     return offset - shift;
   };
   let repaired = text;
-  for (let attempt = 0; attempt <= CSS_REPAIR_LIMITS.repairsMax; attempt += 1) {
+  // Every repair fixes one mistake written in the sheet, so its length bounds how many there can be.
+  for (let attempt = 0; attempt <= text.length; attempt += 1) {
     try {
       const root = postcss.parse(repaired);
       assert(repaired.length === text.length + inserted.length, 'parseCss: insertions add one character, blanks none');
       return { root, original };
     } catch (error: unknown) {
       const repair = repairFor(repaired, error);
-      if (repair === undefined || attempt === CSS_REPAIR_LIMITS.repairsMax) {
+      if (repair === undefined || attempt === text.length) {
         throw error;
       }
       if (repair.kind === 'insert') {
@@ -235,10 +228,6 @@ function collectRules(region: StyleRegion, parsed: ParsedCss, out: RuleSelector[
       failure = described('selectors.problem.selectorUnreadable', { selector: rule.selector.slice(0, 80) });
       return false;
     }
-    if (out.length + parsed.length > SELECTOR_USAGE_LIMITS.entriesMax) {
-      failure = described('selectors.problem.tooManyToCheck');
-      return false;
-    }
     const context = contextOf(rule);
     // A selector written with comments in it keeps them in raws; rewriting its
     // list could drop them, so such a rule is reported and never edited.
@@ -270,7 +259,7 @@ function parseSelectorList(selector: string): readonly ParsedSelector[] | undefi
             names.push(node.value);
           }
         }
-        out.push({ text: item.toString().trim(), names: [...new Set(names)].slice(0, SELECTOR_USAGE_LIMITS.namesPerEntryMax) });
+        out.push({ text: item.toString().trim(), names: [...new Set(names)] });
       });
     }).processSync(selector);
   } catch {
@@ -281,10 +270,8 @@ function parseSelectorList(selector: string): readonly ParsedSelector[] | undefi
 
 function insideKeyframes(rule: Rule): boolean {
   let parent: Container | Document | undefined = rule.parent;
-  let depth = 0;
+  // A walk up the parsed tree ends at its root, however deep the CSS nests.
   while (parent !== undefined) {
-    depth += 1;
-    assert(depth <= LIMITS.treeDepthMax * 4, 'insideKeyframes: CSS nesting is bounded by the parse');
     if (parent instanceof postcss.AtRule) {
       if (/keyframes$/i.test(parent.name)) {
         return true;
@@ -298,10 +285,7 @@ function insideKeyframes(rule: Rule): boolean {
 function contextOf(rule: Rule): string {
   const parts: string[] = [];
   let parent: Container | Document | undefined = rule.parent;
-  let depth = 0;
   while (parent !== undefined) {
-    depth += 1;
-    assert(depth <= LIMITS.treeDepthMax * 4, 'contextOf: CSS nesting is bounded by the parse');
     if (parent instanceof postcss.AtRule) {
       parts.push(`@${parent.name} ${parent.params}`);
     } else if (parent instanceof postcss.Rule) {

@@ -7,20 +7,21 @@
 // chip whose file is missing, too large, not an image or broken keeps it for good: nothing is shown as an error.
 //
 // It shares the rules and the loader of the picker's rows (importedImagePicture.ts, assetThumbnails.ts): the file comes
-// from the project's own listing through the main process's path resolver, large files are skipped, and at most
-// IMPORT_PICTURE_ROWS_MAX chips draw a picture at once.
+// from the project's own listing through the main process's path resolver, large files are skipped, and the
+// thumbnail queue reads a couple of files at a time however many chips ask.
 
-import { assert } from '../../../shared/core/assert';
 import type { WireAssetEntry } from '../../../shared/ipc/ipcResults';
 import { resolveAssetImport } from '../../ipc/assetBridge';
 import { sourceCandidates } from '../AssetThumb';
 import { THUMBNAIL_EXT, thumbnailAddress } from '../assetThumbnails';
-import { IMPORT_PICTURE_ROWS_MAX, importPictureKey, pictureEntryOf } from '../importedImagePicture';
+import { importPictureKey, pictureEntryOf } from '../importedImagePicture';
 import type { ChipValueListener } from './chipKindDecorator';
 import { CHIP_PICTURE_ATTRIBUTE, CHIP_PICTURE_PROPERTY } from './chipPictureNames';
 
 /** Resolved imports remembered per file; a file with more is generated, and the rest are asked again. */
 const RESOLVED_MAX = 256;
+/** The tracked chips at which detached ones are first swept out. */
+const PRUNE_AT_FIRST = 64;
 
 /** What the controller reads when it needs a picture: the project, the open file and the project's files so far. */
 export interface ChipPictureSite {
@@ -64,6 +65,7 @@ export function createChipPictures(site: () => ChipPictureSite, onWanted: () => 
   const resolved = new Map<string, Promise<string | undefined>>();
   let disposed = false;
   let asked = false;
+  let pruneAt = PRUNE_AT_FIRST;
 
   const resolveRel = (projectPath: string, filePath: string, spec: string): Promise<string | undefined> => {
     const key = `${filePath}\u0000${spec}`;
@@ -136,11 +138,10 @@ export function createChipPictures(site: () => ChipPictureSite, onWanted: () => 
       if (known?.spec === spec) {
         return;
       }
-      if (known === undefined && tracked.size >= IMPORT_PICTURE_ROWS_MAX) {
+      // Chips that left the page are forgotten as the map grows, so it holds about as many as are drawn.
+      if (known === undefined && tracked.size >= pruneAt) {
         prune();
-        if (tracked.size >= IMPORT_PICTURE_ROWS_MAX) {
-          return;
-        }
+        pruneAt = Math.max(PRUNE_AT_FIRST, tracked.size * 2);
       }
       clearPicture(chip);
       if (!asked) {
@@ -148,7 +149,6 @@ export function createChipPictures(site: () => ChipPictureSite, onWanted: () => 
         onWanted();
       }
       start(chip, spec);
-      assert(tracked.size <= IMPORT_PICTURE_ROWS_MAX, 'chipPictures: the chips with pictures are bounded');
     },
     refresh: () => {
       for (const [chip, { spec }] of [...tracked]) {

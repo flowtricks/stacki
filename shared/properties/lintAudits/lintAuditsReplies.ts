@@ -384,7 +384,6 @@ function fileChange(input: unknown): LintFileChange {
     line: position(value['line']),
     removed: list(text)(value['removed']),
     added: list(text)(value['added']),
-    more: count(value['more']),
     created: boolean(value['created']),
   };
 }

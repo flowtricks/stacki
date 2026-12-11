@@ -40,5 +40,4 @@ export const messages = {
   'configSection.summary.off': '{label} wyłączone',
   'configSection.summary.on': '{label} włączone',
   'configSection.summary.value': '{label}: {value}', // same
-  'configSection.tooMany': 'To więcej zmian, niż mieści jeden zapis. Najpierw naciśnij Gotowe dla części, potem dla reszty.',
 } as const satisfies CatalogOf<MessageKey>;

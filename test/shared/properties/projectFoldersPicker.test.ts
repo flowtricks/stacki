@@ -73,15 +73,13 @@ test('the parser refuses every shape that names nothing the picker lists', () =>
   bad(['src/consts.ts#'], /an empty export is not an export name/);
   bad(['src/consts.ts#1st'], /1st is not an export name/);
   bad(['src/consts.ts#a-b'], /a-b is not an export name/);
-  bad([`src/consts.ts#${'A'.repeat(PROJECT_FOLDER_LIMITS.exportNameCharsMax + 1)}`], /is not an export name/);
   bad(['blog', 'blog'], /blog is listed twice/);
-  bad(
-    Array.from({ length: PROJECT_FOLDER_LIMITS.cmsPickerExcludedMax + 1 }, (_, index) => `c${index}`),
-    /exceed 512 entries/,
-  );
-  // The bound itself is fine.
-  const most = Array.from({ length: PROJECT_FOLDER_LIMITS.cmsPickerExcludedMax }, (_, index) => `c${index}`);
-  assert.equal(parseProjectFolders({ version: 1, cms: { pickerExcluded: most } }).cms?.pickerExcluded?.length, most.length);
+  // Any number of sources can be left out, and any length of export name: far past the old 512 and 128.
+  const most = [`src/consts.ts#${'A'.repeat(500)}`, ...Array.from({ length: 5_000 }, (_, index) => `c${index}`)];
+  const parsed = parseProjectFolders({ version: 1, cms: { pickerExcluded: most } });
+  assert.equal(parsed.cms?.pickerExcluded?.length, most.length);
+  const reread = readProjectFoldersSource(serializeProjectFolders(parsed));
+  assert.equal(reread.kind === 'ready' ? reread.config.cms?.pickerExcluded?.length : undefined, most.length);
   assert.throws(() => parsePickerExclusion('src/consts.ts#'), /an empty export/);
 });
 
@@ -105,12 +103,4 @@ test('toggling keeps the other CMS choices, round-trips, and showing everything 
   assert.equal(bare.cms, undefined, 'a project that undoes its only change has no cms key');
   const unknown = parseProjectFolders({ version: 1, cms: { pickerExcluded: ['blog'], later: { x: 1 } } });
   assert.match(serializeProjectFolders(withPickerShown(unknown, CONSTS, { shown: false })), /"later"/, 'a newer key under cms is kept');
-});
-
-test('leaving out more than the bound fails loudly rather than writing a file that cannot be read', () => {
-  let config: ReturnType<typeof withPickerShown> | undefined;
-  for (let index = 0; index < PROJECT_FOLDER_LIMITS.cmsPickerExcludedMax; index++) {
-    config = withPickerShown(config, { kind: 'collection', name: `c${index}` }, { shown: false });
-  }
-  assert.throws(() => withPickerShown(config, BLOG, { shown: false }), /At most 512 sources/);
 });

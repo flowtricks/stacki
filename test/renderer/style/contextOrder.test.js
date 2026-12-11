@@ -33,17 +33,22 @@ const keysOf = (rows) => rows.map((entry) => entry.key);
   assert.deepEqual(keysOf(orderContexts([], new Set(['a']), ['b'])), [], 'no rows, no rows');
   const same = orderContexts(rows, new Set(['c']), []);
   assert.equal(same[1], rows[3], 'the rows themselves are returned, not copies');
-  const tooMany = Array.from({ length: CONTEXT_ORDER_LIMITS.contextsMax + 1 }, (_, index) => row(`q${index}`));
-  assert.throws(() => orderContexts(tooMany, new Set(), []), /orderContexts: more contexts than the limit/);
-  assert.throws(
-    () =>
-      orderContexts(
-        rows,
-        new Set(),
-        tooMany.map((entry) => entry.key),
-      ),
-    /orderContexts: more relative contexts than the limit/,
+  const many = Array.from({ length: 3000 }, (_, index) => row(`q${index}`));
+  assert.equal(
+    orderContexts(
+      many,
+      new Set(),
+      many.map((entry) => entry.key),
+    ).length,
+    3000,
+    'any number of rows is ordered',
   );
+  const sheetRules = Array.from({ length: 25_000 }, (_, index) => ({
+    atContext: ['@media (width < 50rem)'],
+    selectors: [{ text: `.many${index}` }],
+    declarations: [{}],
+  }));
+  assert.equal(indexQueriesByClass(sheetRules, (atContext) => atContext).size, 25_000, 'every rule of a large stylesheet is indexed');
 }
 
 // ── indexQueriesByClass ──────────────────────────────────────────────────────

@@ -3,7 +3,7 @@
 // breakpoint narrower than the Phone one is the smartwatch, and one between wears the nearest of the three by width.
 // Shared by the preview bar, Settings and the style panel's context dropdown, so the three never disagree.
 import { assert } from '../core/assert';
-import { BREAKPOINT_DEFAULTS, BREAKPOINT_LIMITS, type ResolvedBreakpoint } from './projectBreakpoints';
+import { BREAKPOINT_DEFAULTS, type ResolvedBreakpoint } from './projectBreakpoints';
 
 export type DeviceIconKind = 'desktop' | 'laptop' | 'tablet' | 'phone' | 'studioDisplayXdr' | 'television' | 'smartwatch' | 'canvas';
 
@@ -40,7 +40,6 @@ export function iconFor(breakpoint: ResolvedBreakpoint, resolved: readonly Resol
  * widest `down` canvas and the smallest `up` one is Desktop; each `down` one holds up to its canvas, the narrowest that fits.
  */
 export function deviceForWidth(px: number, resolved: readonly ResolvedBreakpoint[]): string | undefined {
-  assert(resolved.length <= BREAKPOINT_LIMITS.countMax, 'deviceForWidth: the breakpoint list is within its bound');
   if (!Number.isFinite(px) || px <= 0) {
     return undefined;
   }
@@ -73,7 +72,6 @@ export function deviceIconOf(device: string, resolved: readonly ResolvedBreakpoi
   if (device === 'desktop' || device === 'canvas') {
     return device;
   }
-  assert(resolved.length <= BREAKPOINT_LIMITS.countMax, 'deviceIconOf: the breakpoint list is within its bound');
   const breakpoint = resolved.find((candidate) => candidate.id === device);
   return breakpoint === undefined ? undefined : iconFor(breakpoint, resolved);
 }

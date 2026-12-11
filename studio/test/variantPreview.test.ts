@@ -50,13 +50,7 @@ test('variant request bounds and primitive values reject code and unsafe keys', 
     values: ['a', null, 2],
   };
   assert.deepEqual(parseVariantRequest(request).values, request.values);
-  for (const invalid of [
-    { prop: '__proto__' },
-    { prop: 'set:html' },
-    { values: [{}] },
-    { values: Array.from({ length: 33 }, () => 'a') },
-    { component: '../private' },
-  ]) {
+  for (const invalid of [{ prop: '__proto__' }, { prop: 'set:html' }, { values: [{}] }, { values: [] }, { component: '../private' }]) {
     assert.throws(() => parseVariantRequest({ ...request, ...invalid }));
   }
 });
@@ -122,4 +116,19 @@ test('cached render replies obey latest hover, cancel, commit and source invalid
       Reflect.deleteProperty(globalThis, 'location');
     }
   }
+});
+
+test('a prop with hundreds of options asks for a preview of every one', () => {
+  const values = Array.from({ length: 400 }, (_, index) => `option-${index}`);
+  const request = parseVariantRequest({
+    request: 'one',
+    path: '/',
+    file: 'src/pages/index.astro',
+    node: 'n0',
+    component: 'src/components/Card.astro',
+    source: '<Card />',
+    prop: 'variant',
+    values,
+  });
+  assert.deepEqual(request.values, values);
 });

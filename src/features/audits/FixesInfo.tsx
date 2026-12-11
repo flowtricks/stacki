@@ -13,7 +13,8 @@ import { TOOLTIP_DELAY_MS } from '../../ui/delayedTooltip';
 import { popupBox } from '../../ui/Dropdown';
 import Popup from '../../ui/Popup';
 import { AUDIT_ICONS } from './AuditIcons';
-import type { FixPlan } from './fixPlan';
+import { describeFix, type FixPlan } from './fixPlan';
+import { GrowingRows } from './GrowingRows';
 import { useAuditText } from './useAuditText';
 
 const InfoIcon = centralIcon(centralInfo, 12);
@@ -25,18 +26,20 @@ const POPUP_EDGE_PX = 8;
 /** A row's height and the popup's padding, for placing it before it is drawn (audits.css `.audits-fix-item`). */
 const ROW_PX = 52;
 const POPUP_PADDING_PX = 12;
+/** Rows drawn at a time as the list is scrolled. */
+const FIX_ROWS_BATCH = 60;
 
 type Mode = 'closed' | 'hover' | 'pinned';
 
 export function FixesInfo(props: { readonly plan: FixPlan; readonly onGo: (finding: AuditFinding) => void }) {
-  assert(props.plan.descriptions.length > 0, 'FixesInfo: there is a fix to describe');
+  assert(props.plan.findings.length > 0, 'FixesInfo: there is a fix to describe');
   const translate = useTranslate();
   const [mode, setMode] = useState<Mode>('closed');
   const [box, setBox] = useState<CSSProperties | undefined>(undefined);
   const button = useRef<HTMLButtonElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
-  const rows = props.plan.descriptions.length + (props.plan.hiddenCount > 0 ? 1 : 0);
+  const rows = props.plan.findings.length;
   const place = (next: Mode): void => {
     const rect = button.current?.getBoundingClientRect();
     if (rect !== undefined) {
@@ -109,8 +112,7 @@ function FixList(props: {
   const translate = useTranslate();
   const auditText = useAuditText();
   const { plan } = props;
-  const count = plan.descriptions.length + plan.hiddenCount;
-  const [first] = plan.findings.slice(plan.descriptions.length);
+  const count = plan.findings.length;
   return (
     <Popup
       mode="popover"
@@ -127,40 +129,38 @@ function FixList(props: {
       onMouseDown={(event) => event.stopPropagation()}
     >
       <p className="audits-fixes-title">{translate('auditsUi.fixes.title', { count })}</p>
-      {plan.descriptions.map((description) => {
-        const Icon = AUDIT_ICONS[description.check];
-        const where = [
-          description.file,
-          description.element === undefined ? undefined : description.element.tag,
-          description.element?.line === undefined ? undefined : translate('auditsUi.fixes.line', { line: description.element.line }),
-        ]
-          .filter((part) => part !== undefined)
-          .join(' · ');
-        const change = `${description.change.before.length > 0 ? description.change.before : '∅'} → ${description.change.after.length > 0 ? description.change.after : '∅'}`;
-        return (
-          <button key={description.id} type="button" className="audits-fix-item" onClick={() => props.onGo(description.finding)}>
-            <span className="audits-fix-icon">
-              <Icon size={14} />
-            </span>
-            <span className="audits-fix-text">
-              <span className="audits-fix-name" data-tooltip={auditText.checkTitle(description.check)}>
-                {auditText.checkTitle(description.check)}
+      <GrowingRows listKey="fixes" items={plan.findings} batch={FIX_ROWS_BATCH} scroller=".audits-fixes">
+        {(finding) => {
+          const description = describeFix(finding);
+          const Icon = AUDIT_ICONS[description.check];
+          const where = [
+            description.file,
+            description.element === undefined ? undefined : description.element.tag,
+            description.element?.line === undefined ? undefined : translate('auditsUi.fixes.line', { line: description.element.line }),
+          ]
+            .filter((part) => part !== undefined)
+            .join(' · ');
+          const change = `${description.change.before.length > 0 ? description.change.before : '∅'} → ${description.change.after.length > 0 ? description.change.after : '∅'}`;
+          return (
+            <button key={description.id} type="button" className="audits-fix-item" onClick={() => props.onGo(description.finding)}>
+              <span className="audits-fix-icon">
+                <Icon size={14} />
               </span>
-              <span className="audits-fix-change" data-tooltip={change}>
-                {change}
+              <span className="audits-fix-text">
+                <span className="audits-fix-name" data-tooltip={auditText.checkTitle(description.check)}>
+                  {auditText.checkTitle(description.check)}
+                </span>
+                <span className="audits-fix-change" data-tooltip={change}>
+                  {change}
+                </span>
+                <span className="audits-fix-where" data-tooltip={where}>
+                  {where}
+                </span>
               </span>
-              <span className="audits-fix-where" data-tooltip={where}>
-                {where}
-              </span>
-            </span>
-          </button>
-        );
-      })}
-      {plan.hiddenCount > 0 && first !== undefined && (
-        <button type="button" className="audits-fix-more" onClick={() => props.onGo(first)}>
-          {translate('auditsUi.fixes.more', { count: plan.hiddenCount })}
-        </button>
-      )}
+            </button>
+          );
+        }}
+      </GrowingRows>
     </Popup>
   );
 }

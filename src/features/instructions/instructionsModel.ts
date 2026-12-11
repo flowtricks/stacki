@@ -60,7 +60,6 @@ interface MutableFolder {
 
 /** Files and folders as a tree, folders before files, each sorted by name; single-child chains joined. */
 export function buildTree(files: readonly InstructionEntry[], folders: readonly string[]): readonly TreeNode[] {
-  assert(files.length <= INSTRUCTION_LIMITS.filesMax, 'A tree is built from a bounded listing');
   const root: MutableFolder = { folders: new Map(), files: [] };
   const folderAt = (segments: readonly string[]): MutableFolder => {
     let current = root;
@@ -116,7 +115,8 @@ function compareNames(left: string, right: string): number {
 export function countFiles(nodes: readonly TreeNode[]): number {
   let total = 0;
   const stack: TreeNode[] = [...nodes];
-  for (let step = 0; step < INSTRUCTION_LIMITS.filesMax * 4 + INSTRUCTION_LIMITS.foldersMax * 4 && stack.length > 0; step += 1) {
+  // Each node is pushed once, so the walk ends with the tree.
+  while (stack.length > 0) {
     const node = stack.pop();
     assert(node !== undefined, 'The stack had a node');
     if (node.kind === 'file') {
@@ -125,7 +125,6 @@ export function countFiles(nodes: readonly TreeNode[]): number {
       stack.push(...node.children);
     }
   }
-  assert(stack.length === 0, 'Counting visits every node of a bounded tree');
   return total;
 }
 
@@ -133,7 +132,8 @@ export function countFiles(nodes: readonly TreeNode[]): number {
 export function folderPaths(nodes: readonly TreeNode[]): readonly string[] {
   const paths: string[] = [];
   const stack: TreeNode[] = [...nodes];
-  for (let step = 0; step < INSTRUCTION_LIMITS.filesMax * 4 + INSTRUCTION_LIMITS.foldersMax * 4 && stack.length > 0; step += 1) {
+  // Each node is pushed once, so the walk ends with the tree.
+  while (stack.length > 0) {
     const node = stack.pop();
     assert(node !== undefined, 'The stack had a node');
     if (node.kind === 'folder') {

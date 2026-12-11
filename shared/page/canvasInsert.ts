@@ -75,17 +75,6 @@ export interface CanvasInsertPlace {
   readonly index: number;
 }
 
-export const CANVAS_INSERT_LIMITS = {
-  /** A scope is a file path and a bar; a project path is far shorter. */
-  scopeCharsMax: 1_000,
-  attributesMax: 32,
-  attributeNameCharsMax: 64,
-  attributeValueCharsMax: 2_048,
-  textCharsMax: 1_024,
-  tagCharsMax: 32,
-  nameCharsMax: 128,
-} as const satisfies Record<string, number>;
-
 /** Kinds whose output is elements the canvas can find by path and stand beside. */
 const PLACED_KINDS: ReadonlySet<string> = new Set(['element', 'component']);
 
@@ -227,7 +216,7 @@ export function planCanvasWrap(
   tag: string,
   pathOf: (id: string) => string | undefined,
 ): CanvasInsert | undefined {
-  if (!TAG_NAME.test(tag) || UNSAFE_TAGS.has(tag) || HTML_VOID_TAGS.has(tag) || tag.length > CANVAS_INSERT_LIMITS.tagCharsMax) {
+  if (!TAG_NAME.test(tag) || UNSAFE_TAGS.has(tag) || HTML_VOID_TAGS.has(tag)) {
     return undefined;
   }
   const clone = planCanvasClone(roots, nodeId, pathOf);
@@ -307,7 +296,7 @@ export function parseCanvasInsert(input: unknown): CanvasInsert | undefined {
   const parent = trailOf(record['parent']);
   const anchor = anchorOf(record['anchor']);
   const node = nodeOf(record['node']);
-  if (typeof scope !== 'string' || scope.length > CANVAS_INSERT_LIMITS.scopeCharsMax || (scope !== '' && !scope.endsWith('|'))) {
+  if (typeof scope !== 'string' || (scope !== '' && !scope.endsWith('|'))) {
     return undefined;
   }
   if (typeof index !== 'number' || !Number.isSafeInteger(index) || index < 0 || index > LIMITS.treeNodesMax) {
@@ -322,7 +311,7 @@ export function parseCanvasInsert(input: unknown): CanvasInsert | undefined {
 // --- Internals ---------------------------------------------------------------------
 
 function isComponentName(name: unknown): name is string {
-  return typeof name === 'string' && name.length > 0 && name.length <= CANVAS_INSERT_LIMITS.nameCharsMax && COMPONENT_NAME.test(name);
+  return typeof name === 'string' && name.length > 0 && COMPONENT_NAME.test(name);
 }
 
 // What a stand-in is made of: the template's own tag, its plain string attributes and its
@@ -338,7 +327,7 @@ function standInFor(source: CanvasInsertSource): CanvasInsertNode | undefined {
   if (source.kind !== 'element') {
     return undefined;
   }
-  if (!TAG_NAME.test(name) || name.length > CANVAS_INSERT_LIMITS.tagCharsMax || UNSAFE_TAGS.has(name)) {
+  if (!TAG_NAME.test(name) || UNSAFE_TAGS.has(name)) {
     return undefined;
   }
   const attributes: (readonly [string, string])[] = [];
@@ -346,28 +335,25 @@ function standInFor(source: CanvasInsertSource): CanvasInsertNode | undefined {
     if (value.type !== 'string' || value.value === undefined) {
       continue; // An expression has no value until the page renders.
     }
-    if (!isSafeAttribute(attribute, value.value)) {
+    if (!isSafeAttribute(attribute)) {
       return undefined;
     }
     attributes.push([attribute, value.value]);
-  }
-  if (attributes.length > CANVAS_INSERT_LIMITS.attributesMax) {
-    return undefined;
   }
   const first = source.children?.[0];
   const text = first?.kind === 'text' && source.children?.length === 1 ? first.value : undefined;
   if (source.children !== undefined && source.children.length > 0 && text === undefined) {
     return undefined; // Children the stand-in cannot draw from the template: the render shows them.
   }
-  if (text !== undefined && (HTML_VOID_TAGS.has(name) || text.length > CANVAS_INSERT_LIMITS.textCharsMax)) {
+  if (text !== undefined && HTML_VOID_TAGS.has(name)) {
     return undefined;
   }
   return { kind: 'element', tag: name, attributes, text };
 }
 
-/** Whether an attribute may be set on a stand-in: no handler, no overlong value, a legal name. */
-export function isSafeAttribute(name: string, value: string): boolean {
-  if (!ATTRIBUTE_NAME.test(name) || name.length > CANVAS_INSERT_LIMITS.attributeNameCharsMax) {
+/** Whether an attribute may be set on a stand-in: no handler, a legal name. */
+export function isSafeAttribute(name: string): boolean {
+  if (!ATTRIBUTE_NAME.test(name)) {
     return false;
   }
   if (name.toLowerCase().startsWith('on')) {
@@ -376,7 +362,7 @@ export function isSafeAttribute(name: string, value: string): boolean {
   if (name.toLowerCase().startsWith('data-avb')) {
     return false; // The frame's own marks are the frame's to write.
   }
-  return value.length <= CANVAS_INSERT_LIMITS.attributeValueCharsMax;
+  return true;
 }
 
 interface Destination {
@@ -523,13 +509,13 @@ function nodeOf(input: unknown): CanvasInsertNode | undefined {
   const tag = record['tag'];
   const text = record['text'];
   const list = record['attributes'];
-  if (typeof tag !== 'string' || !TAG_NAME.test(tag) || tag.length > CANVAS_INSERT_LIMITS.tagCharsMax || UNSAFE_TAGS.has(tag)) {
+  if (typeof tag !== 'string' || !TAG_NAME.test(tag) || UNSAFE_TAGS.has(tag)) {
     return undefined;
   }
-  if (text !== undefined && (typeof text !== 'string' || text.length > CANVAS_INSERT_LIMITS.textCharsMax || HTML_VOID_TAGS.has(tag))) {
+  if (text !== undefined && (typeof text !== 'string' || HTML_VOID_TAGS.has(tag))) {
     return undefined;
   }
-  if (!Array.isArray(list) || list.length > CANVAS_INSERT_LIMITS.attributesMax) {
+  if (!Array.isArray(list)) {
     return undefined;
   }
   const attributes: (readonly [string, string])[] = [];
@@ -539,7 +525,7 @@ function nodeOf(input: unknown): CanvasInsertNode | undefined {
     }
     const name: unknown = entry[0];
     const value: unknown = entry[1];
-    if (typeof name !== 'string' || typeof value !== 'string' || !isSafeAttribute(name, value)) {
+    if (typeof name !== 'string' || typeof value !== 'string' || !isSafeAttribute(name)) {
       return undefined;
     }
     attributes.push([name, value]);

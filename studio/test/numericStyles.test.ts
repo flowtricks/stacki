@@ -12,6 +12,10 @@ test('the binding is read the same where the component’s style stands alone', 
   assert.notEqual(alone, heading);
   assert.deepEqual(numericStyleBindings(alone), [{ prop: 'maxWidth', variable: '--_mw', unit: 'ch', marker: '0.0.0' }]);
 });
+test('every style binding crosses the wire, however many a component has', () => {
+  const bindings = Array.from({ length: 300 }, (_, index) => ({ prop: `width${index}`, variable: `--w-${index}`, unit: 'ch', marker: `0.${index}` }));
+  assert.deepEqual(parseNumericBindings(bindings), bindings);
+});
 test('numbers that change HTML, defaults or computed behavior use authoritative rendering', () => {
   for (const source of [
     heading.replace('const content =', "const extra = Astro.props['maxWidth'];\nconst content ="),

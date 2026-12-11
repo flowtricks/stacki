@@ -1,5 +1,5 @@
 import type { ScanPage } from '../../shared/properties/projectScan';
-import { BOUNDARY_LIMITS, pathText } from '../../shared/core/boundary';
+import { pathText } from '../../shared/core/boundary';
 import { ENGLISH_TRANSLATE } from '../../shared/properties/i18n/englishTranslator';
 import type { Translator } from '../../shared/properties/i18n/messageRef';
 
@@ -40,9 +40,6 @@ export function stripPageExtension(base: string): string {
 export function pageSegments(rel: string): readonly string[] {
   pathText(rel);
   const parts = rel.split('/');
-  if (parts.length > BOUNDARY_LIMITS.depthMax) {
-    throw new Error('Page tree: path depth exceeds limit');
-  }
   if (parts.some((part) => part === '' || part === '.' || part === '..')) {
     throw new Error('Page tree: expected relative path segments');
   }

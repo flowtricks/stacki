@@ -107,7 +107,11 @@ test('websites inside a folder parse with their bounds, and a path outside the f
   assert.deepEqual(parseSiteFolderChoice({ ...nested, instead: { kind: 'openFolder' } }), { ...nested, instead: { kind: 'openFolder' } });
   const refused = (change: Readonly<Record<string, unknown>>, message: RegExp) => assert.throws(() => parseSiteFolderChoice({ ...nested, ...change }), message);
   refused({ sites: [] }, /at least one/);
-  refused({ sites: Array.from({ length: NESTED_SITE_LIMITS.sitesMax + 1 }, () => found) }, /exceeds limit/);
+  // Every site found is offered, however many a monorepo holds.
+  assert.deepEqual(parseSiteFolderChoice({ ...nested, sites: Array.from({ length: 500 }, () => found) }), {
+    ...nested,
+    sites: Array.from({ length: 500 }, () => found),
+  });
   refused({ sites: [{ ...found, projectPath: '/s/other' }] }, /inside the picked folder/);
   refused({ sites: [{ ...found, projectPath: '/s/mono' }] }, /inside the picked folder/);
   refused({ sites: [{ ...found, projectPath: '/s/mono-old/web' }] }, /inside the picked folder/);
@@ -140,8 +144,6 @@ test('a create reply carries the project and its report, or one of the failures 
   assert.deepEqual(parseAstroCopyReply({ ok: true, value: created }), { ok: true, value: created });
   const failures = [
     { code: 'not-plain-website' },
-    { code: 'too-many-files', limit: 20000 },
-    { code: 'too-many-bytes', limit: 4294967296 },
     { code: 'file-too-large', limit: 10, file: 'video.mp4' },
     { code: 'package-manager-missing', manager: 'pnpm' },
     { code: 'copy-failed', detail: 'ENOSPC' },
@@ -150,7 +152,7 @@ test('a create reply carries the project and its report, or one of the failures 
   for (const failure of failures) {
     assert.deepEqual(parseAstroCopyReply({ ok: false, error: failure }), { ok: false, error: failure });
   }
-  assert.throws(() => parseAstroCopyReply({ ok: false, error: { code: 'too-many-files' } }), /Expected number/);
+  assert.throws(() => parseAstroCopyReply({ ok: false, error: { code: 'file-too-large', file: 'a' } }), /Expected number/);
   assert.throws(() => parseAstroCopyReply({ ok: false, error: { code: 'package-manager-missing', manager: 'deno' } }), /unknown value/);
   assert.throws(() => parseAstroCopyReply({ ok: false, error: { code: 'exploded' } }), /unknown value/);
   assert.throws(() => parseAstroCopyReply({ ok: true, value: { ...created, keptAsFilesCount: 0 } }), /fewer than listed/);

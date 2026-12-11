@@ -482,7 +482,7 @@ test('the panel: a calm clean state, one flat list of one-line rules, and a fixe
     findings,
     files: 1,
     unreadable: 0,
-    skipped: 0,
+
     rendered: { tag: 'done', pages: 1 },
     checkedAt: Date.now(),
     trees: new Map(),
@@ -602,7 +602,7 @@ test('the rail shows Audits, without a count, to roles with the panel, and ⌥U 
         findings: [finding({ id: 'a', check: 'duplicate-id' })],
         files: 1,
         unreadable: 0,
-        skipped: 0,
+
         rendered: { tag: 'offline' },
         checkedAt: 0,
         trees: new Map(),
@@ -905,7 +905,7 @@ test('the panel: Silence writes this spot with or without a reason, and Undo in 
     findings: [finding({ id: 'a', check: 'duplicate-id' })],
     files: 1,
     unreadable: 0,
-    skipped: 0,
+
     rendered: { tag: 'done', pages: 1 },
     checkedAt: Date.now(),
     trees: new Map(),
@@ -990,7 +990,7 @@ test('the panel: silencing a file hides its findings and drops the counts; the S
     ],
     files: 2,
     unreadable: 0,
-    skipped: 0,
+
     rendered: { tag: 'done', pages: 1 },
     checkedAt: Date.now(),
     trees: new Map(),

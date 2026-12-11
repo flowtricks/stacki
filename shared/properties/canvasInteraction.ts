@@ -1,4 +1,3 @@
-import { LIMITS } from '../core/limits';
 // A canvas stays an editor surface while its pointer switches between selecting and using the site.
 export type CanvasInteraction = 'select' | 'interact';
 
@@ -26,7 +25,7 @@ export function parseCanvasNavigation(input: unknown): string | undefined {
     return undefined;
   }
   const path = input.path;
-  if (path.length > 4000 || !path.startsWith('/') || path.startsWith('//')) {
+  if (!path.startsWith('/') || path.startsWith('//')) {
     return undefined;
   }
   if (/[\\\x00-\x20]/.test(path)) {
@@ -52,8 +51,6 @@ export interface CanvasSitePages {
   readonly routes: readonly string[];
 }
 
-const SITE_PATH_CHARS_MAX = 1000;
-
 export function parseCanvasSitePages(input: unknown): CanvasSitePages | undefined {
   if (typeof input !== 'object' || input === null) {
     return undefined;
@@ -65,13 +62,10 @@ export function parseCanvasSitePages(input: unknown): CanvasSitePages | undefine
     return undefined;
   }
   const base = input.base;
-  if (typeof base !== 'string' || base.length > SITE_PATH_CHARS_MAX || (base !== '' && !sitePath(base))) {
+  if (typeof base !== 'string' || (base !== '' && !sitePath(base))) {
     return undefined;
   }
   const values: readonly unknown[] = input.routes;
-  if (values.length > LIMITS.scanEntriesMax) {
-    return undefined;
-  }
   const routes: string[] = [];
   for (const route of values) {
     if (typeof route !== 'string' || !sitePath(route)) {
@@ -83,7 +77,7 @@ export function parseCanvasSitePages(input: unknown): CanvasSitePages | undefine
 }
 
 function sitePath(value: string): boolean {
-  if (value.length > SITE_PATH_CHARS_MAX || !value.startsWith('/') || value.startsWith('//')) {
+  if (!value.startsWith('/') || value.startsWith('//')) {
     return false;
   }
   return !/[\\\x00-\x20]/.test(value);
@@ -97,7 +91,7 @@ function sitePath(value: string): boolean {
 export function isCanvasSitePage(pathname: string, pages: CanvasSitePages): boolean {
   const relative = pages.base !== '' && (pathname === pages.base || pathname.startsWith(`${pages.base}/`)) ? pathname.slice(pages.base.length) : pathname;
   const path = trimSlash(relative);
-  for (const route of pages.routes.slice(0, LIMITS.scanEntriesMax)) {
+  for (const route of pages.routes) {
     if (routePattern(trimSlash(route)).test(path)) {
       return true;
     }

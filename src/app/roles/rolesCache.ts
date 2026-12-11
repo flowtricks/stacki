@@ -17,8 +17,6 @@ import { readRolesIdentity, readStoredRoles, type StoredRoles } from './rolesBri
 export const ROLES_CACHE_LIMITS = {
   /** Projects remembered at once, most recent kept; the app has one open per window. */
   projectsMax: 8,
-  /** Listeners are mounted readers; a leak past this is a bug, not growth. */
-  listenersMax: 100,
 } as const satisfies Record<string, number>;
 
 export type RolesFileState = { readonly kind: 'unknown' } | { readonly kind: 'known'; readonly stored: StoredRoles };
@@ -132,7 +130,6 @@ export function createRolesCache(readers: RolesReaders): RolesCache {
     await Promise.all(reads);
   };
   const subscribe = (listener: () => void): (() => void) => {
-    assert(listeners.size < ROLES_CACHE_LIMITS.listenersMax, 'Roles cache listeners are bounded');
     listeners.add(listener);
     return () => {
       listeners.delete(listener);

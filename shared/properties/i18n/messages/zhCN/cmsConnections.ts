@@ -37,7 +37,7 @@ export const messages = {
   'cmsConnections.input.invalid.header': '请求头名称无效。',
   'cmsConnections.input.invalid.locale': 'Payload 语言区域无效。',
   'cmsConnections.input.invalid.projectId': 'Sanity 项目 id 无效。',
-  'cmsConnections.input.label': '连接名称为 1–{max} 个字符。',
+  'cmsConnections.input.label': '请输入连接名称。',
   'cmsConnections.input.password.enter': '请输入密码。',
   'cmsConnections.input.password.oneLine': '密码只能是一行。',
   'cmsConnections.input.secret.paste': '请粘贴 API 密钥。',

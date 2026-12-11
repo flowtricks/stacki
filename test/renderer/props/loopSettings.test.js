@@ -49,7 +49,7 @@ assert.equal(draft('before', '2024-13-40', 'date'), undefined);
 assert.equal(draft('before', 'tomorrow', 'date'), undefined);
 assert.deepEqual(draft('inPast', '', 'date'), { kind: 'test', field: 'date', operator: 'inPast' });
 assert.equal(draft('contains', '   ', 'title'), undefined);
-assert.equal(draft('is', 'x'.repeat(501), 'title'), undefined);
+assert.equal(draft('is', 'x'.repeat(5001), 'title').value.text.length, 5001);
 assert.deepEqual(draft('is', 'get-involved', 'category').value, { kind: 'reference', id: 'get-involved' });
 assert.deepEqual(draft('is', 'Get Involved', 'category').value, { kind: 'text', text: 'Get Involved' }, 'a choice that cannot be an id is text');
 assert.equal(model.wholeNumberOf('12', { min: 1, max: 10 }), 10);
@@ -121,10 +121,11 @@ assert.deepEqual(literal.literalItems("['a', 'b']"), ['a', 'b'], 'single quotes 
 for (const code of ['[1, 2]', '[{ a: 1 }]', '[...posts]', 'posts', '["a", b]', '']) {
   assert.equal(literal.literalItems(code), undefined, `${code} stays code`);
 }
-assert.equal(literal.literalItems(`[${Array.from({ length: 201 }, () => '"x"').join(',')}]`), undefined, 'a typed list is bounded');
+const manyItems = Array.from({ length: 3000 }, (_, index) => `item ${index}`);
+assert.deepEqual(literal.literalItems(literal.literalCode(manyItems)), manyItems, 'a typed list of any length reads back whole');
 assert.equal(literal.literalCode(['He said "hi"', 'x']), '["He said \\"hi\\"", "x"]');
 assert.deepEqual(literal.literalItems(literal.literalCode(['He said "hi"', '\\'])), ['He said "hi"', '\\'], 'escapes round-trip');
-assert.throws(() => literal.literalCode(['x'.repeat(501)]), /A typed item is bounded/);
+assert.deepEqual(literal.literalItems(literal.literalCode(['x'.repeat(5001)])), ['x'.repeat(5001)]);
 // A custom list's `{}` code box holds any array literal: rows hold only strings, code holds the rest.
 assert.equal(literal.isArrayLiteral('["a", "b"]'), true);
 assert.equal(literal.isArrayLiteral('[{ title: "A" }, { title: "B" }]'), true, 'objects are an array too, shown as code');
@@ -190,7 +191,7 @@ console.log('loopSettings: ok');
   assert.equal(model.customFilterProblem('data.title.startsWith(', 'astro'), 'This is not one JavaScript expression.');
   assert.equal(model.customFilterProblem('a; b', 'astro'), 'This is not one JavaScript expression.');
   assert.equal(model.customFilterProblem('   ', 'astro'), 'Type a condition.');
-  assert.equal(model.customFilterProblem('x'.repeat(2001), 'astro'), 'This condition is too long.');
+  assert.equal(model.customFilterProblem('x'.repeat(20_001), 'astro'), undefined);
   assert.equal(model.customFilterProblem('count(serviceTimes) > 1', 'sanity'), undefined);
   assert.equal(model.customFilterProblem('count(serviceTimes > 1', 'sanity'), 'This is not a GROQ condition.');
   assert.equal(model.customFilterProblem('name == "a"] | order(x', 'sanity'), 'This is not a GROQ condition.');
@@ -204,7 +205,7 @@ console.log('loopSettings: ok');
 
 // Inside an object or a map position, its fields are fields too, by dotted
 // path, so anything an item holds can be filtered and sorted by; a list's
-// items are not reached into, and nesting stops at its bound.
+// items are not reached into, and objects are listed however deep they go.
 {
   const field = (name, type, title = '') => ({ name, title, description: '', required: false, rules: [], type });
   const string = { kind: 'string', options: [] };
@@ -226,7 +227,7 @@ console.log('loopSettings: ok');
         fields: [field('cta', { kind: 'object', name: 'cta', fields: [field('label', string)] }), field('slug', { kind: 'slug', options: [] })],
       }),
       field('serviceTimes', { kind: 'array', of: [{ kind: 'object', name: 'time', fields: [field('day', string)] }] }),
-      field('deep', deep(6)),
+      field('deep', deep(40)),
     ],
     'sanity',
   );
@@ -238,7 +239,14 @@ console.log('loopSettings: ok');
   assert.equal(kinds['hero.slug.current'], 'text');
   assert.equal(kinds['serviceTimes.day'], undefined, "a list's items are not one value");
   assert.equal(kinds['deep.inner.inner.inner'], 'other');
-  assert.equal(kinds['deep.inner.inner.inner.inner'], undefined, 'nesting stops at its bound');
+  assert.equal(kinds[`deep${'.inner'.repeat(40)}`], 'text', 'every level is listed');
+  const itself = { kind: 'object', name: 'node', fields: [] };
+  itself.fields.push(field('child', itself), field('label', string));
+  assert.deepEqual(
+    catalog.catalogFields([field('root', itself)], 'astro').map((entry) => entry.path),
+    ['root', 'root.child', 'root.label'],
+    'an object that holds itself is opened once',
+  );
   assert.equal(nested.find((entry) => entry.path === 'location.lat').title, 'Map position › Latitude');
   // Top-level fields come first, whatever an object holds.
   assert.deepEqual(

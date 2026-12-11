@@ -66,11 +66,11 @@ export function readConstants(source: string, file: ConstantFile): Result<Consta
   const { syntax } = parsed.value;
   const fields = constantStatements(syntax, file.host)
     .flatMap((statement) => statement.declarationList.declarations)
-    .flatMap((declaration) => summaryOf(declaration, syntax))
-    .slice(0, CMS_CONSTANT_LIMITS.fieldsMax);
+    .flatMap((declaration) => summaryOf(declaration, syntax));
   const taken = takenNames(syntax, file.host);
+  const known = new Set(taken);
   assert(
-    fields.every((field) => taken.includes(field.name)),
+    fields.every((field) => known.has(field.name)),
     'readConstants: every listed variable is a taken name',
   );
   return ok({ style: styleOfRegion(syntax, file), fields, taken });

@@ -20,7 +20,7 @@
 // The template avoids backticks and `${` so it can sit in String.raw unchanged.
 
 /** Bumped whenever the text below changes in a way an existing project file should receive. */
-export const REST_LOADER_VERSION = 1;
+export const REST_LOADER_VERSION = 2;
 
 export const REST_LOADER_SOURCE = String.raw`// stacki:source rest-api v1. Written by Stacki; safe to edit.
 // Fetches a list of items from a web address that returns JSON, for Astro's content layer. This file is yours:
@@ -76,18 +76,12 @@ export interface RestRow {
   readonly data: Record<string, RestValue>;
 }
 
-// The same limits Stacki enforces, so a source that previews in Stacki builds, and the other way round.
+// What a reply may be, as Stacki allows it: its size and its nesting. Every item and value in it is kept.
 const LIMITS = {
   bytesMax: 8388608,
-  itemsMax: 5000,
   timeoutMs: 15000,
   redirectsMax: 3,
   depthMax: 64,
-  textCharsMax: 10000,
-  listItemsMax: 200,
-  keyCharsMax: 128,
-  pathCharsMax: 256,
-  idCharsMax: 128,
 };
 
 // Keys never read from an item: assigning them could change an object's prototype.
@@ -130,9 +124,6 @@ export function restLoader(options: RestOptions): Loader & { readonly source: Re
       if (fetched.skipped > 0) {
         context.logger.warn('Left out ' + fetched.skipped + ' items with no page address, or one an earlier item has.');
       }
-      if (fetched.capped > 0) {
-        context.logger.warn('Kept the first ' + LIMITS.itemsMax + ' items; left out ' + fetched.capped + '.');
-      }
     },
   };
 }
@@ -173,7 +164,7 @@ async function readSnapshot(file: string, context: LoaderContext): Promise<reado
 
 /** A snapshot file's rows, or undefined when the file is not one Stacki wrote. */
 export function snapshotRows(text: string): readonly RestRow[] | undefined {
-  if (text.length > 2 * LIMITS.bytesMax || depthOf(text) > LIMITS.depthMax) {
+  if (depthOf(text) > LIMITS.depthMax) {
     return undefined;
   }
   let value: unknown;
@@ -183,7 +174,7 @@ export function snapshotRows(text: string): readonly RestRow[] | undefined {
     return undefined;
   }
   const items = ownValue(value, 'items');
-  if (ownValue(value, 'stacki') !== 1 || !Array.isArray(items) || items.length > LIMITS.itemsMax) {
+  if (ownValue(value, 'stacki') !== 1 || !Array.isArray(items)) {
     return undefined;
   }
   const rows: RestRow[] = [];
@@ -210,7 +201,7 @@ export function snapshotRows(text: string): readonly RestRow[] | undefined {
 export async function fetchRows(
   options: RestOptions,
   fetcher: typeof fetch = fetch,
-): Promise<{ readonly rows: readonly RestRow[]; readonly skipped: number; readonly capped: number }> {
+): Promise<{ readonly rows: readonly RestRow[]; readonly skipped: number }> {
   const start = new URL(options.url);
   if (start.protocol !== 'https:' || start.username !== '' || start.password !== '') {
     throw new RestSourceError('Only https:// addresses without a user name or password are fetched.');
@@ -367,7 +358,7 @@ export function depthOf(text: string): number {
 }
 
 function readableKey(key: string): boolean {
-  return key.length > 0 && key.length <= LIMITS.keyCharsMax && /^[A-Za-z_$][\w$-]*$/.test(key) && !UNSAFE_KEYS.includes(key);
+  return /^[A-Za-z_$][\w$-]*$/.test(key) && !UNSAFE_KEYS.includes(key);
 }
 
 /** An own property of a plain object, never an inherited one. */
@@ -380,9 +371,6 @@ export function ownValue(node: unknown, key: string): unknown {
 
 /** The array at the dotted list path ('' is the reply itself), or undefined. */
 export function itemsAt(reply: unknown, itemsPath: string): readonly unknown[] | undefined {
-  if (itemsPath.length > LIMITS.pathCharsMax) {
-    return undefined;
-  }
   const segments = itemsPath === '' ? [] : itemsPath.split('.');
   if (!segments.every(readableKey)) {
     return undefined;
@@ -396,7 +384,7 @@ export function itemsAt(reply: unknown, itemsPath: string): readonly unknown[] |
 
 function plainValue(value: unknown): string | number | boolean | undefined {
   if (typeof value === 'string') {
-    return value.length <= LIMITS.textCharsMax ? value : undefined;
+    return value;
   }
   if (typeof value === 'number') {
     return Number.isFinite(value) ? value : undefined;
@@ -412,7 +400,7 @@ function keptValue(value: unknown, kind: RestField['kind']): RestValue | undefin
     return plainValue(value);
   }
   if (kind === 'list') {
-    if (!Array.isArray(value) || value.length > LIMITS.listItemsMax) {
+    if (!Array.isArray(value)) {
       return undefined;
     }
     const items: (string | number | boolean)[] = [];
@@ -425,11 +413,10 @@ function keptValue(value: unknown, kind: RestField['kind']): RestValue | undefin
     }
     return items;
   }
-  const json = JSON.stringify(value);
-  return json.length <= LIMITS.textCharsMax ? json : undefined;
+  return JSON.stringify(value);
 }
 
-/** One item's fields as the schema reads them; absent, null or too-long values are left out. */
+/** One item's fields as the schema reads them; absent or null values are left out. */
 export function pickFields(item: unknown, fields: readonly RestField[]): Record<string, RestValue> {
   const data: Record<string, RestValue> = {};
   for (const field of fields) {
@@ -458,23 +445,22 @@ export function slugOf(value: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
-/** The rows a list of items makes: the first 5,000, each with its page address; the rest counted. */
-export function restRows(items: readonly unknown[], fields: readonly RestField[], idField: string): { readonly rows: RestRow[]; readonly skipped: number; readonly capped: number } {
-  const kept = items.slice(0, LIMITS.itemsMax);
+/** The rows a list of items makes: each with its page address; those without one, or repeating one, are counted. */
+export function restRows(items: readonly unknown[], fields: readonly RestField[], idField: string): { readonly rows: RestRow[]; readonly skipped: number } {
   const rows: RestRow[] = [];
   const seen = new Set<string>();
   let skipped = 0;
-  for (const item of kept) {
+  for (const item of items) {
     const data = pickFields(item, fields);
     const raw = Object.prototype.hasOwnProperty.call(data, idField) ? data[idField] : undefined;
     const id = typeof raw === 'string' || typeof raw === 'number' ? slugOf(String(raw)) : '';
-    if (id === '' || id.length > LIMITS.idCharsMax || seen.has(id)) {
+    if (id === '' || seen.has(id)) {
       skipped += 1;
     } else {
       seen.add(id);
       rows.push({ id, data });
     }
   }
-  return { rows, skipped, capped: items.length - kept.length };
+  return { rows, skipped };
 }
 `;

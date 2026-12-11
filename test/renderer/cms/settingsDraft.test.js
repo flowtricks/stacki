@@ -119,13 +119,12 @@ const addition = (name) => ({
 });
 
 test('a name the boundary would refuse is refused here, so it is never staged', () => {
-  for (const name of ['', 'My Field', '9lives', 'a'.repeat(65)]) {
+  for (const name of ['', 'My Field', '9lives']) {
     assert.equal(applyDraft(settings, addition(name)).ok, false, `add ${name}`);
     assert.equal(applyDraft(settings, { kind: 'renameField', from: 'title', to: name }).ok, false, `rename to ${name}`);
   }
   assert.match(applyDraft(settings, addition('My Field')).message, /starts with a letter/);
-  assert.match(applyDraft(settings, addition('a'.repeat(65))).message, /at most 64/);
-  assert.equal(applyDraft(settings, addition('a'.repeat(64))).ok, true, 'the longest name passes');
+  assert.equal(applyDraft(settings, addition('a'.repeat(500))).ok, true, 'a name of any length passes');
 });
 
 test('changes are staged together: a later one sees the earlier, and one refused stages none', () => {
@@ -187,7 +186,7 @@ test('an open field form changes only what changed, renaming first', () => {
 
 const member = (name, kind = 'text', extra = {}) => ({ name, kind, required: false, from: undefined, editable: true, ...extra });
 
-test('a group’s fields resolve to keys at every level, and a repeated or blank name, an empty group or too deep a group is refused', () => {
+test('a group’s fields resolve to keys at every level, and a repeated or blank name, an empty group is refused, however deep', () => {
   const group = (members) => ({ kind: 'group', members });
   const ok = resolvedMembers(group([member('My Field'), member('geo', 'group', { members: [member('Lat Itude', 'number')] })]));
   assert.equal(ok.ok, true);
@@ -196,8 +195,13 @@ test('a group’s fields resolve to keys at every level, and a repeated or blank
   assert.equal(resolvedMembers(group([member('a', 'group', { members: [member('b'), member('b')] })])).ok, false, 'repeated inside a nested group');
   assert.equal(resolvedMembers(group([member('')])).ok, false, 'blank');
   assert.equal(resolvedMembers(group([member('a', 'group', { members: [] })])).ok, false, 'an empty nested group');
-  const deep = group([member('a', 'group', { members: [member('b', 'group', { members: [member('c', 'group', { members: [member('d')] })] })] })]);
-  assert.equal(resolvedMembers(deep).ok, false, 'a group four levels down');
+  let nested = member('leaf');
+  for (let level = 0; level < 40; level++) {
+    nested = member(`level${level}`, 'group', { members: [nested] });
+  }
+  assert.equal(resolvedMembers(group([nested])).ok, true, 'a group forty levels down');
+  const wide = group(Array.from({ length: 400 }, (_, index) => member(`f${index}`)));
+  assert.equal(resolvedMembers(wide).value.length, 400, 'a group of any number of fields');
 });
 
 test('saving a group keeps its fields and their settings in the staged copy, nested fields included', () => {

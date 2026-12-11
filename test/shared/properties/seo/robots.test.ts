@@ -105,15 +105,16 @@ test('values that could write more than the gesture are refused', () => {
     { op: 'add-rule', group: 0, kind: 'noindex', path: '/a' },
     { op: 'access', agents: ['Bot\r\nAllow: /'], access: 'block' },
     { op: 'access', agents: [], access: 'block' },
-    { op: 'access', agents: Array.from({ length: 65 }, (_, index) => `b${index}`), access: 'block' },
     { op: 'add-sitemap', url: 'javascript:alert(1)' },
     { op: 'add-sitemap', url: 'https://user:pass@x.test/s.xml' },
-    { op: 'add-sitemap', url: `https://x.test/${'a'.repeat(3000)}` },
+    { op: 'add-sitemap', url: `https://x.test/${'a'.repeat(2 * 1024 * 1024)}` },
     { op: 'write', text: 'anything' },
   ];
   for (const change of hostile) {
     assert.throws(() => parseRobotsEdit(change), Error, JSON.stringify(change).slice(0, 80));
   }
+  const agents = Array.from({ length: 500 }, (_, index) => `b${index}`);
+  assert.deepEqual(parseRobotsEdit({ op: 'access', agents, access: 'block' }), { op: 'access', agents, access: 'block' }, 'any number of crawlers');
 });
 
 test('matching follows the longest rule, with Allow winning a tie', () => {

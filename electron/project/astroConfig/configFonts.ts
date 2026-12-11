@@ -5,9 +5,8 @@
 // already there must be written out, so a new CSS variable is known not to clash with one built by code.
 import ts from 'typescript';
 import { assert } from '../../../shared/core/assert';
-import { ADVANCED_LIMITS, type FontAdvancedView } from '../../../shared/properties/fonts/fontAdvanced';
+import type { FontAdvancedView } from '../../../shared/properties/fonts/fontAdvanced';
 import { FONT_PROVIDERS, type FontProvider, type OnlineChoice, type ProviderDetail } from '../../../shared/properties/fonts/fontsContract';
-import { FONT_LIMITS } from '../../../shared/properties/fonts/fontLimits';
 import { effectiveProperty, hasSpread, literalOf, propertyName, readConfigTree, settingOf, type ConfigTree, type Literal } from './configAst';
 import { applied, lineIndent, quoted, styleOf, type TextEdit, type TextStyle } from './configEdit';
 import { isAdvancedEntryKey, readAdvanced } from './configFontAdvanced';
@@ -92,7 +91,7 @@ function textList(value: Literal | undefined): readonly string[] | undefined {
   if (!isList(value)) {
     return undefined;
   }
-  return value.slice(0, FONT_LIMITS.valuesMax).map((item) => (typeof item === 'string' || typeof item === 'number' ? String(item) : '?'));
+  return value.map((item) => (typeof item === 'string' || typeof item === 'number' ? String(item) : '?'));
 }
 
 function sourcesOf(value: Literal | undefined): readonly string[] {
@@ -113,7 +112,7 @@ function variantsOf(options: Literal | undefined): readonly ConfigFontVariant[] 
   if (!isList(variants)) {
     return [];
   }
-  return variants.slice(0, FONT_LIMITS.facesMax).flatMap((variant) => {
+  return variants.flatMap((variant) => {
     if (!isRecord(variant)) {
       return [];
     }
@@ -186,7 +185,6 @@ function fontOf(element: ts.Expression, providers: string | undefined, source: t
   } else if (optionsWritten) {
     options = { kind: 'code' };
   }
-  const code = entryCode(source, element);
   return {
     kind: 'plain',
     name,
@@ -199,7 +197,7 @@ function fontOf(element: ts.Expression, providers: string | undefined, source: t
     fallbacks: textList(fields.get('fallbacks')),
     variants: variantsOf(fields.get('options')),
     advanced: readAdvanced(element),
-    code: code.length <= ADVANCED_LIMITS.entryCodeCharsMax ? code : undefined,
+    code: entryCode(source, element),
   };
 }
 
@@ -214,7 +212,7 @@ export function arrayOf(tree: ConfigTree, object: ts.ObjectLiteralExpression, ke
 
 function listOf(tree: ConfigTree, array: ts.ArrayLiteralExpression, where: 'fonts' | 'experimental'): ConfigFonts {
   const providers = providersName(tree);
-  const entries = array.elements.slice(0, FONT_LIMITS.familiesMax).map((element) => fontOf(element, providers, tree.source));
+  const entries = array.elements.map((element) => fontOf(element, providers, tree.source));
   return { kind: 'list', where, entries };
 }
 

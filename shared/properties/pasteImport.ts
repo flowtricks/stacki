@@ -3,9 +3,10 @@
 // and answers with where it went. Nothing in a request names a file of this computer.
 import { assert } from '../core/assert';
 import { list, record } from '../core/boundary';
+import { PLATFORM_LIMITS } from '../core/limits';
 
 export const PASTE_IMPORT_LIMITS = {
-  /** The images of one paste. */
+  /** The images of one message to the host: a larger paste is sent in batches (shared/ipc/pasteImagePrepare.ts). */
   imagesMax: 30,
   /** One image's bytes: what Studio's own upload takes. */
   imageBytesMax: 20_000_000,
@@ -16,8 +17,8 @@ export const PASTE_IMPORT_LIMITS = {
   /** The longest address fetched. */
   urlCharsMax: 4_096,
   tokenCharsMax: 80,
-  /** How many numbered names are tried for a taken one. */
-  namesTriedMax: 1_000,
+  /** How many numbered names are tried for a taken one: past every file a folder can list, so a name is always found. */
+  namesTriedMax: PLATFORM_LIMITS.arrayLengthMax,
   stemCharsMax: 60,
 } as const satisfies Record<string, number>;
 

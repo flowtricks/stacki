@@ -3,7 +3,6 @@
 // scripts/build/astroCatalogSource.mts), so a value this file accepts is one Astro accepts. A kind the screen
 // cannot edit is `code`: shown as written, never rewritten.
 import { toRecord } from '../../core/record';
-import { CONFIG_OPTIONS_LIMITS } from './configOptionsLimits';
 import { parseTextValue, type TextFormat } from './textFormats';
 
 /** A value written plainly in astro.config: what the reader can see without running anything. */
@@ -66,9 +65,6 @@ function textList(input: unknown, format: TextFormat): readonly string[] {
   if (!isListOf(input)) {
     throw new Error('Expected a list');
   }
-  if (input.length > CONFIG_OPTIONS_LIMITS.listItemsMax) {
-    throw new Error('A list is too long');
-  }
   const values = input.map((item) => parseTextValue(format, item));
   if (new Set(values).size !== values.length) {
     throw new Error('A list names each item once');
@@ -94,12 +90,9 @@ function numberValue(type: Extract<OptionType, { readonly kind: 'number' }>, inp
 
 function mapValue(input: unknown, keyFormat: TextFormat, valueFormat: TextFormat): Readonly<Record<string, string>> {
   const entries = Object.entries(plainRecord(input));
-  if (entries.length > CONFIG_OPTIONS_LIMITS.mapEntriesMax) {
-    throw new Error('Too many entries');
-  }
   const parsed = entries.map(([key, value]): [string, string] => {
-    if (key.length === 0 || key.length > CONFIG_OPTIONS_LIMITS.keyCharsMax) {
-      throw new Error('A key is short text');
+    if (key.length === 0) {
+      throw new Error('A key is not empty');
     }
     return [parseTextValue(keyFormat, key), parseTextValue(valueFormat, value)];
   });
@@ -109,9 +102,6 @@ function mapValue(input: unknown, keyFormat: TextFormat, valueFormat: TextFormat
 function numberList(input: unknown, type: Extract<OptionType, { readonly kind: 'numberList' }>): readonly number[] {
   if (!isListOf(input)) {
     throw new Error('Expected a list');
-  }
-  if (input.length > CONFIG_OPTIONS_LIMITS.listItemsMax) {
-    throw new Error('A list is too long');
   }
   const values = input.map((item) => numberValue({ kind: 'number', min: type.min, max: type.max, integer: true }, item));
   if (new Set(values).size !== values.length) {
@@ -128,14 +118,11 @@ function recordList(input: unknown, fields: readonly RecordField[]): readonly Re
   if (!isListOf(input)) {
     throw new Error('Expected a list');
   }
-  if (input.length > CONFIG_OPTIONS_LIMITS.listItemsMax) {
-    throw new Error('A list is too long');
-  }
   const records = input.map((item) => {
     const entries = Object.entries(plainRecord(item));
     for (const [key] of entries) {
       if (!fields.some((field) => field.key === key)) {
-        throw new Error(`Unknown field: ${key.slice(0, CONFIG_OPTIONS_LIMITS.keyCharsMax)}`);
+        throw new Error(`Unknown field: ${key}`);
       }
     }
     const parsed = fields.flatMap((field) => {

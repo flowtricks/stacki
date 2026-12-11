@@ -336,11 +336,6 @@
       "reason": "Body of the confirm dialog: the review list of what the swap changes is the dialog content itself."
     },
     {
-      "file": "src/features/pages/PageSettingsDialog.tsx",
-      "pattern": "{summary.reviewsMore > 0 && <div className=\"page-settings-note\">{translate('pages.settings.confirm.reviewMore', { count: summary.reviewsMore })}</div>}",
-      "reason": "Body of the confirm dialog: the review list of what the swap changes is the dialog content itself."
-    },
-    {
       "file": "src/features/projectSettings/McpJsonView.tsx",
       "pattern": "<p className=\"secrets-note\" role=\"alert\">",
       "reason": "State that replaces the whole tab body (the running app lacks the channels, only a restart helps); nothing else is shown."

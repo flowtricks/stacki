@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 
 import { assert } from '../../../shared/core/assert';
+import { PLATFORM_LIMITS } from '../../../shared/core/limits';
 import { toRecord } from '../../../shared/core/record';
 import { err, ok, type Result } from '../../../shared/core/result';
 import { cellValue, csvFieldTypeOfPattern } from '../../../shared/properties/cmsSources/csvFields';
@@ -13,7 +14,6 @@ import { parseSourceConfig, type SourceConfig } from '../../../shared/properties
 import { decodeCsvBytes } from '../../../shared/properties/dataSources/csv/csvDecode';
 import { csvEntries } from '../../../shared/properties/dataSources/csv/csvEntries';
 import { csvFieldKeys } from '../../../shared/properties/dataSources/csv/csvFieldKeys';
-import { CSV_LIMITS } from '../../../shared/properties/dataSources/csv/csvLimits';
 import { parseCsv } from '../../../shared/properties/dataSources/csv/csvParse';
 import { csvProblem } from '../../../shared/properties/dataSources/csv/csvProblems';
 import type { CsvProblem, ParsedTable } from '../../../shared/properties/dataSources/csv/csvTypes';
@@ -54,12 +54,12 @@ export interface ReadTable {
   readonly keys: readonly string[];
 }
 
-/** The file's table, read in the source's own dialect; a file over a limit or not UTF-8 is its problem, in words. */
+/** The file's table, read in the source's own dialect; a file too large for one string or not UTF-8 is its problem, in words. */
 export function readCsvSource(projectPath: string, file: string, options: Pick<CsvSourceOptions, 'delimiter' | 'header'>): Result<ReadTable, CsvProblem> {
   const absolute = cmsSourcePath(projectPath, file);
   let bytes: Buffer;
   try {
-    if (fs.statSync(absolute).size > CSV_LIMITS.bytesMax) {
+    if (fs.statSync(absolute).size > PLATFORM_LIMITS.stringUnitsMax) {
       return err(csvProblem('bytes-over-limit', undefined));
     }
     bytes = fs.readFileSync(absolute);

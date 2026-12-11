@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useScrolledSlice } from '../../ui/growingSlice';
 import { segmentIndicatorStyle, useSegmentIndicator } from '../../ui/segmentIndicator';
 import { assert } from '../../../shared/core/assert';
 import { LIMITS } from '../../../shared/core/limits';
@@ -10,7 +11,7 @@ import { rankInsertItems, tagSearchText } from '../../lib/insertRank';
 import { ASTRO_ASSETS } from './astroAssets';
 import { useOfferedComponents } from './componentVisibility';
 import { insertFolderOf, type InsertFolderKey } from './insertFolders';
-import { insertResultsMax, insertView, moveHighlight, type GridMove, type InsertTab } from './insertGrid';
+import { insertBatch, insertView, moveHighlight, type GridMove, type InsertTab } from './insertGrid';
 import type { InsertItem } from './insertItem';
 import { previewStoreFor, tileId, tileRequests } from './previewTiles';
 import { InsertPlacementTip, PLACEMENT_REASON_ID } from './InsertPlacementTip';
@@ -63,9 +64,6 @@ const TABS_WITH_APPS: ReadonlyArray<TabEntry> = [...TABS, { key: 'apps', labelKe
 
 /** What the palette lists: something to insert, an app to open, or a marketplace app to show in the Apps panel. */
 type PaletteEntry = InsertItem | PaletteAppItem | PaletteMarketplaceItem;
-
-/** Rows the list tabs show, as before the grid: a row is cheap to scroll past, and typing narrows the rest. */
-const listResultsMax = 60;
 
 const GRID_KEYS: Readonly<Record<string, GridMove>> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
 
@@ -148,7 +146,7 @@ export default function InsertSearch(props: InsertSearchProps) {
         <InsertTabs tabs={state.tabs} tab={tab} onPick={setTab} />
         {view.folders !== undefined && <InsertPills pills={view.folders.pills} selected={view.folders.selected} onPick={pickFolder} />}
         <div className={`insert-results ${grid ? 'insert-results-grid' : ''}`} ref={listRef}>
-          {view.shown.map((item, i) => {
+          {view.shown.slice(0, state.drawn).map((item, i) => {
             const key = insertItemKey(item);
             const select = () => choose(item);
             const hover = () => {
@@ -191,6 +189,7 @@ export default function InsertSearch(props: InsertSearchProps) {
               </div>
             );
           })}
+          {state.more && <div className="insert-sentinel" ref={state.sentinelRef} aria-hidden="true" />}
           {view.shown.length === 0 && <InsertEmpty state={state} onClose={onClose} />}
         </div>
         <InsertPlacementTip reason={placementReason} listRef={listRef} highlight={highlight} />
@@ -342,12 +341,13 @@ function useInsertSearch({ components, allowSlot, projectKey, apps, devUrl, trai
       return insertView(ranked, tab, { chosen: folder, present: folders });
     }
     const market = tab === 'apps' && /\S/.test(query) ? rankInsertItems(marketplaceItems, query) : [];
-    const shown: readonly PaletteEntry[] = [...ranked, ...market].slice(0, listResultsMax);
+    const shown: readonly PaletteEntry[] = [...ranked, ...market];
     return { shown, folders: undefined };
   }, [allItems, appItems, marketplaceItems, folders, query, tab, folder]);
   const appsEmpty = tab === 'apps' ? appsEmptyState(appList, appItems.length) : undefined;
   const emptyActions = useMemo(() => (appsEmpty?.kind === 'none' && apps !== undefined ? paletteAppsActions(apps, role) : []), [appsEmpty?.kind, apps, role]);
 
+  const slice = useScrolledSlice(`${tab}|${query}|${folder ?? ''}`, view.shown.length, insertBatch);
   useEffect(() => {
     movedBy.current = 'keyboard';
     setHighlight(0);
@@ -372,7 +372,6 @@ function useInsertSearch({ components, allowSlot, projectKey, apps, devUrl, trai
       } else {
         next.delete(key);
       }
-      assert(next.size <= insertResultsMax, 'Only shown cards can be visible');
       return next;
     });
   }, []);
@@ -384,16 +383,20 @@ function useInsertSearch({ components, allowSlot, projectKey, apps, devUrl, trai
       return;
     }
     const store = previewStoreFor(projectKey, { devURL: devUrl, resolvePreviewURL });
-    const shown = view.shown.filter(isInsertItem).flatMap((item) => (item.card !== undefined && item.preview !== undefined ? [item.preview] : []));
+    const shown = view.shown
+      .slice(0, slice.shown)
+      .filter(isInsertItem)
+      .flatMap((item) => (item.card !== undefined && item.preview !== undefined ? [item.preview] : []));
     const visibleIds = new Set(
       view.shown
+        .slice(0, slice.shown)
         .filter(isInsertItem)
         .filter((item) => visibleKeys.has(insertItemKey(item)))
         .flatMap((item) => (item.preview === undefined ? [] : [tileId(item.preview)])),
     );
     store.request(tileRequests(shown, devUrl, trailingSlash ?? 'ignore', visibleIds));
     store.prioritize(new Map([...visibleIds].map((id) => [id, 'visible' as const])));
-  }, [view.shown, visibleKeys, projectKey, devUrl, trailingSlash, resolvePreviewURL]);
+  }, [view.shown, slice.shown, visibleKeys, projectKey, devUrl, trailingSlash, resolvePreviewURL]);
 
   return {
     query,
@@ -408,6 +411,10 @@ function useInsertSearch({ components, allowSlot, projectKey, apps, devUrl, trai
     setHighlight,
     listRef,
     view,
+    drawn: slice.shown,
+    more: slice.more,
+    sentinelRef: slice.sentinelRef,
+    reveal: slice.reveal,
     reportVisible,
     noteMove: (by: 'keyboard' | 'pointer') => {
       movedBy.current = by;
@@ -485,7 +492,9 @@ function listKey(event: React.KeyboardEvent, state: InsertState): void {
   const last = rows - 1;
   if (last >= 0) {
     const current = Math.min(state.highlight, last);
-    state.setHighlight(event.key === 'ArrowDown' ? Math.min(current + 1, last) : Math.max(current - 1, 0));
+    const target = event.key === 'ArrowDown' ? Math.min(current + 1, last) : Math.max(current - 1, 0);
+    state.reveal(target + 1);
+    state.setHighlight(target);
   }
 }
 
@@ -502,7 +511,9 @@ function gridKey(event: React.KeyboardEvent, state: InsertState): void {
   const count = state.view.shown.length;
   if (count > 0) {
     const current = Math.min(state.highlight, count - 1);
-    state.setHighlight(moveHighlight(current, count, move));
+    const target = moveHighlight(current, count, move);
+    state.reveal(target + 1);
+    state.setHighlight(target);
   }
 }
 

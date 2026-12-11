@@ -13,12 +13,12 @@
 // the Studio does not name keeps its place after the ones it does. Nothing is
 // run; a project without a Studio has no order to give.
 
+import { assert } from '../../shared/core/assert';
 import fs from 'node:fs';
 import path from 'node:path';
 import { identifierMentionSource } from '../../shared/page/identifierMention';
 
-// Files looked at, how deep, and how large one may be before it is skipped.
-const STRUCTURE_LIMITS = { filesMax: 400, depthMax: 6, fileBytesMax: 512 * 1024 } as const;
+// Source files, and the folders that hold none of the project's own.
 const SOURCE = /\.(ts|tsx|js|jsx|mjs|mts)$/;
 const SKIPPED = new Set(['node_modules', 'dist', '.astro', '.git', '.stacki', 'public']);
 
@@ -42,8 +42,7 @@ export function sanityStructureOrder(projectRoot: string, types: readonly string
 }
 
 // Helper definitions read when an items list calls one, and how much of each.
-const HELPER_CHARS_MAX = 4000;
-const TOKEN = /["'`]([A-Za-z_][\w.-]{0,127})["'`]|\b([A-Za-z_]\w*)\(\)/g;
+const TOKEN = /["'`]([A-Za-z_][\w.-]*)["'`]|\b([A-Za-z_]\w*)\(\)/g;
 
 // The collections an `.items([…])` list names, in order, helper calls read from
 // their definitions; of every such list in the file, the one naming the most.
@@ -74,16 +73,12 @@ function namesIn(text: string, list: string): string[] {
 
 // Every `.items([` … `])` in the file, by bracket depth (strings are not
 // tracked: a bracket inside a quoted title is rare and only shifts order).
-const ITEMS_LISTS_MAX = 64;
 
 function itemsLists(text: string): string[] {
   const lists: string[] = [];
   let from = 0;
-  for (let count = 0; count < ITEMS_LISTS_MAX; count++) {
-    const start = text.indexOf('.items([', from);
-    if (start === -1) {
-      break;
-    }
+  // Each match starts later than the last, so the text's own length ends the loop.
+  for (let start = text.indexOf('.items([', from); start !== -1; start = text.indexOf('.items([', from)) {
     const list = bracketed(text, start);
     if (list !== undefined) {
       lists.push(list);
@@ -110,7 +105,7 @@ function bracketed(text: string, start: number): string | undefined {
 }
 
 // A helper's own definition: from its line to the next line indented as far as
-// it is (the next statement beside it), at most HELPER_CHARS_MAX.
+// it is (the next statement beside it).
 function helperNames(text: string, helper: string): string[] {
   const definition = new RegExp(`^([ \\t]*)(?:export\\s+)?(?:const|let|function)\\s+${identifierMentionSource(helper)}`, 'm').exec(text);
   if (!definition) {
@@ -118,7 +113,7 @@ function helperNames(text: string, helper: string): string[] {
   }
   const indent = definition[1] ?? '';
   const start = definition.index;
-  const rest = text.slice(start + definition[0].length, start + HELPER_CHARS_MAX);
+  const rest = text.slice(start + definition[0].length);
   const next = new RegExp(`\\n${indent}(?=\\S)`).exec(rest);
   const body = next ? rest.slice(0, next.index) : rest;
   return [...body.matchAll(TOKEN)].flatMap((match) => (match[1] === undefined ? [] : [match[1]]));
@@ -138,29 +133,27 @@ function structureFiles(projectRoot: string): string[] {
   return projectSourceFiles(projectRoot, (text) => /from\s+["']sanity\/structure["']/.test(text));
 }
 
-/** The project's own source files whose text passes `test`, breadth first and bounded. */
+/** Every source file of the project's own whose text passes `test`, breadth first, however deep it sits. */
 export function projectSourceFiles(projectRoot: string, test: (text: string) => boolean): string[] {
   const out: string[] = [];
-  const queue: { readonly directory: string; readonly depth: number }[] = [{ directory: projectRoot, depth: 0 }];
-  let visited = 0;
-  for (let at = 0; at < queue.length && visited < STRUCTURE_LIMITS.filesMax; at++) {
-    const next = queue[at];
-    if (next === undefined) {
-      break;
-    }
+  // A link is neither a directory nor a file here, so the walk visits each real folder once.
+  const queue: string[] = [projectRoot];
+  for (let at = 0; at < queue.length; at++) {
+    const directory = queue[at];
+    assert(directory !== undefined, 'A queued folder is in bounds');
     let entries: fs.Dirent[];
     try {
-      entries = fs.readdirSync(next.directory, { withFileTypes: true });
+      entries = fs.readdirSync(directory, { withFileTypes: true });
     } catch {
       continue;
     }
     for (const entry of entries) {
-      const full = path.join(next.directory, entry.name);
+      const full = path.join(directory, entry.name);
       if (entry.isDirectory()) {
-        if (!SKIPPED.has(entry.name) && next.depth < STRUCTURE_LIMITS.depthMax) {
-          queue.push({ directory: full, depth: next.depth + 1 });
+        if (!SKIPPED.has(entry.name)) {
+          queue.push(full);
         }
-      } else if (SOURCE.test(entry.name) && (visited += 1) <= STRUCTURE_LIMITS.filesMax) {
+      } else if (entry.isFile() && SOURCE.test(entry.name)) {
         if (passes(full, test)) {
           out.push(full);
         }
@@ -172,9 +165,6 @@ export function projectSourceFiles(projectRoot: string, test: (text: string) => 
 
 function passes(file: string, test: (text: string) => boolean): boolean {
   try {
-    if (fs.statSync(file).size > STRUCTURE_LIMITS.fileBytesMax) {
-      return false;
-    }
     return test(fs.readFileSync(file, 'utf8'));
   } catch {
     return false;

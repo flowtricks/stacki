@@ -5,7 +5,7 @@
 // reports the field's whole new value — `undefined` when emptied — and the field
 // above it decides when to save (RemoteFieldInput.tsx).
 import { useRef } from 'react';
-import { REMOTE_SCHEMA_LIMITS, remoteObject, type RemoteOption, type RemoteType, type RemoteValue } from '../../../shared/properties/cmsRemoteSchema';
+import { remoteObject, type RemoteOption, type RemoteType, type RemoteValue } from '../../../shared/properties/cmsRemoteSchema';
 import type { RemoteAsset } from '../../../shared/properties/cmsRemote';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import AutoTextarea from '../../ui/AutoTextarea';
@@ -125,7 +125,6 @@ function TextControl(
       value={shown}
       type={kind === 'url' ? 'url' : kind === 'email' ? 'email' : 'text'}
       spellCheck={kind === 'string'}
-      maxLength={REMOTE_SCHEMA_LIMITS.valueCharsMax}
       onChange={(event) => emit(event.target.value)}
     />
   );

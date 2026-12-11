@@ -8,16 +8,19 @@
 // write follows once the edit settles; the override is dropped when the page's
 // own stylesheet agrees with it, so the swap never shows the old value.
 
+import { PLATFORM_LIMITS } from '../core/limits';
+
 export const LIVE_VARIABLE_MESSAGE = 'avb:live-variable';
 
 export const LIVE_VARIABLE_LIMITS = {
-  /** Overrides held at once: one per field being edited, with headroom for modes. */
+  /** Overrides held at once: edits in flight, one per field being edited, with headroom for modes. */
   entriesMax: 64,
-  selectorCharsMax: 1_000,
+  // The rest measure the person's own stylesheet, which may be any size: only the platform bounds them.
+  selectorCharsMax: PLATFORM_LIMITS.stringUnitsMax,
   /** At-rules and parent selectors around the declaration. */
-  contextMax: 8,
-  nameCharsMax: 200,
-  valueCharsMax: 2_000,
+  contextMax: PLATFORM_LIMITS.arrayLengthMax,
+  nameCharsMax: PLATFORM_LIMITS.stringUnitsMax,
+  valueCharsMax: PLATFORM_LIMITS.stringUnitsMax,
   /** How long an override waits for the page to agree before it is dropped anyway. */
   settleFramesMax: 180,
 } as const satisfies Record<string, number>;

@@ -18,23 +18,25 @@
 // `.title` lives in another stylesheet with another scope, and is never touched.
 
 import { assert } from '../core/assert';
+import { PLATFORM_LIMITS } from '../core/limits';
 
 export const LIVE_RULE_MESSAGE = 'avb:live-rule';
 
 export const LIVE_RULE_LIMITS = {
-  /** Previews held at once: one per property being edited, with headroom. */
+  /** Previews held at once: edits in flight, one per property; the oldest goes first. */
   entriesMax: 64,
+  // The rest measure the person's own stylesheet, which may be any size: only the platform bounds them.
   /** Rules one preview may patch: the same selector repeated in one file's blocks. */
-  patchesMax: 32,
-  /** Rules indexed in one stylesheet. A sheet over this is not previewed, and says so. */
-  sheetRulesMax: 20_000,
-  sourceCharsMax: 1_000,
-  selectorCharsMax: 2_000,
+  patchesMax: PLATFORM_LIMITS.arrayLengthMax,
+  /** Rules indexed in one stylesheet. */
+  sheetRulesMax: PLATFORM_LIMITS.arrayLengthMax,
+  sourceCharsMax: PLATFORM_LIMITS.stringUnitsMax,
+  selectorCharsMax: PLATFORM_LIMITS.stringUnitsMax,
   /** At-rules around the rule. */
-  contextMax: 8,
-  contextCharsMax: 500,
-  propertyCharsMax: 200,
-  valueCharsMax: 2_000,
+  contextMax: PLATFORM_LIMITS.arrayLengthMax,
+  contextCharsMax: PLATFORM_LIMITS.stringUnitsMax,
+  propertyCharsMax: PLATFORM_LIMITS.stringUnitsMax,
+  valueCharsMax: PLATFORM_LIMITS.stringUnitsMax,
   /** How long a released preview waits for the page to agree before the page's own value is put back. */
   settleFramesMax: 180,
 } as const satisfies Record<string, number>;
@@ -218,10 +220,10 @@ export const HOVER_STYLE_MESSAGE = 'avb:hover-style';
 
 export const HOVER_STYLE_LIMITS = {
   /** Renderings of one node a preview may set (loop copies of the selected node). */
-  elementsMax: 64,
-  pathCharsMax: 1_000,
-  /** Declarations one preview sets: a dropdown option can stand for a few longhands. */
-  declarationsMax: 8,
+  elementsMax: PLATFORM_LIMITS.arrayLengthMax,
+  pathCharsMax: PLATFORM_LIMITS.stringUnitsMax,
+  /** Declarations one preview sets: a dropdown option can stand for several longhands. */
+  declarationsMax: PLATFORM_LIMITS.arrayLengthMax,
   /** How long a settling preview waits for the page to agree before it goes anyway. */
   settleFramesMax: 180,
 } as const satisfies Record<string, number>;
@@ -365,7 +367,7 @@ export function sourceSelectorKey(selector: string): { readonly scope: SelectorS
   const unwrapped = trimmed.replace(/:global\(([^()]*(?:\([^()]*\)[^()]*)*)\)/g, '$1');
   const key = { scope: whole === null ? ('scoped' as const) : ('global' as const), selector: normalizeSelector(unwrapped) };
   assert(!key.selector.includes(':global('), 'sourceSelectorKey: :global is unwrapped');
-  assert(key.selector.length <= trimmed.length + 64, 'sourceSelectorKey: normalizing adds little');
+  assert(key.selector.length <= trimmed.length * 2 + 64, 'sourceSelectorKey: normalizing at most doubles');
   return key;
 }
 
@@ -407,7 +409,7 @@ export function selectorKeyOf(selectorText: string, ownScope: string | undefined
     return whole;
   });
   const key = { scope: found ? ('scoped' as const) : ('global' as const), selector: normalizeSelector(stripped) };
-  assert(key.selector.length <= selectorText.length + 64, 'selectorKeyOf: normalizing adds little');
+  assert(key.selector.length <= selectorText.length * 2 + 64, 'selectorKeyOf: normalizing at most doubles');
   assert(ownScope.length > 0, 'selectorKeyOf: an own scope is never empty');
   return key;
 }

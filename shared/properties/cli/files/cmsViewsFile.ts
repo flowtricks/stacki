@@ -9,11 +9,13 @@ import {
   EMPTY_CMS_VIEWS,
   serializeCmsViews,
 } from '../../cmsViews';
+import { PLATFORM_LIMITS } from '../../../core/limits';
 import { parseCmsViews } from '../../cmsViewsParse';
 import { arrayOf, field, integer, literal, mapOf, objectOf, oneOf, text, type FieldSchema, type FileSchema } from '../stackiSchema';
 
-const fieldKey = text(CMS_VIEWS_LIMITS.fieldKeyCharsMax, { charsMin: 1 });
-const fieldKeys = (description: string): FieldSchema => field(arrayOf(fieldKey, CMS_VIEWS_LIMITS.fieldsMax, { unique: true }), description, { required: true });
+const fieldKey = text(PLATFORM_LIMITS.stringUnitsMax, { charsMin: 1 });
+const fieldKeys = (description: string): FieldSchema =>
+  field(arrayOf(fieldKey, PLATFORM_LIMITS.arrayLengthMax, { unique: true }), description, { required: true });
 const sortFields = {
   field: field(fieldKey, 'The field key.', { required: true }),
   direction: field(oneOf(...CMS_VIEW_DIRECTIONS), 'ascending (A to Z, 1 to 9, oldest first) or descending.', { required: true }),
@@ -43,17 +45,17 @@ export const CMS_VIEWS_FILE_SCHEMA: FileSchema = {
           views: field(
             arrayOf(
               objectOf({
-                id: field(text(CMS_VIEWS_LIMITS.idCharsMax, { charsMin: 1 }), 'Unique within the collection.', { required: true }),
-                name: field(text(CMS_VIEWS_LIMITS.nameCharsMax, { charsMin: 1 }), 'The name the view menu shows.', { required: true }),
+                id: field(text(PLATFORM_LIMITS.stringUnitsMax, { charsMin: 1 }), 'Unique within the collection.', { required: true }),
+                name: field(text(PLATFORM_LIMITS.stringUnitsMax, { charsMin: 1 }), 'The name the view menu shows.', { required: true }),
                 order: fieldKeys('Field keys in the order shown; fields not named follow in the schema order.'),
                 hidden: fieldKeys('Field keys the view hides.'),
                 pinned: fieldKeys('Field keys kept at the start edge while the table scrolls sideways; the title is always pinned.'),
                 widths: field(
-                  mapOf(integer(CMS_VIEWS_LIMITS.widthPxMin, CMS_VIEWS_LIMITS.widthPxMax), CMS_VIEWS_LIMITS.fieldsMax, 'a field key'),
+                  mapOf(integer(CMS_VIEWS_LIMITS.widthPxMin, CMS_VIEWS_LIMITS.widthPxMax), PLATFORM_LIMITS.arrayLengthMax, 'a field key'),
                   'Column widths in pixels by field key.',
                   { required: true },
                 ),
-                sorts: field(arrayOf(objectOf(sortFields), CMS_VIEWS_LIMITS.sortsMax), 'Sorts applied in turn.', { required: true }),
+                sorts: field(arrayOf(objectOf(sortFields), PLATFORM_LIMITS.arrayLengthMax), 'Sorts applied in turn.', { required: true }),
                 filter: field(
                   objectOf({
                     conjunction: field(oneOf(...CMS_VIEW_CONJUNCTIONS), 'Whether every condition (and) or any condition (or) must hold.', {
@@ -62,16 +64,16 @@ export const CMS_VIEWS_FILE_SCHEMA: FileSchema = {
                     conditions: field(
                       arrayOf(
                         objectOf({
-                          id: field(text(CMS_VIEWS_LIMITS.idCharsMax, { charsMin: 1 }), 'Unique within the filter.', { required: true }),
+                          id: field(text(PLATFORM_LIMITS.stringUnitsMax, { charsMin: 1 }), 'Unique within the filter.', { required: true }),
                           field: field(fieldKey, 'The field key.', { required: true }),
                           operator: field(oneOf(...CMS_VIEW_OPERATORS), 'The comparison; which apply depends on the field type.', { required: true }),
                           value: field(
-                            arrayOf(text(CMS_VIEWS_LIMITS.valueCharsMax), CMS_VIEWS_LIMITS.valuesMax),
+                            arrayOf(text(PLATFORM_LIMITS.stringUnitsMax), PLATFORM_LIMITS.arrayLengthMax),
                             'What the field is compared with: one entry for most operators, several for hasAnyOf, hasAllOf and isExactly, none for isEmpty.',
                             { required: true },
                           ),
                         }),
-                        CMS_VIEWS_LIMITS.conditionsMax,
+                        PLATFORM_LIMITS.arrayLengthMax,
                       ),
                       'The conditions.',
                       { required: true },
@@ -83,13 +85,13 @@ export const CMS_VIEWS_FILE_SCHEMA: FileSchema = {
                 group: field(objectOf(sortFields), 'Items gathered under one heading per value of this field.', { default: 'none' }),
                 rowHeight: field(oneOf(...CMS_VIEW_ROW_HEIGHTS), 'How tall rows are; tall wraps long text.', { required: true }),
               }),
-              CMS_VIEWS_LIMITS.viewsMax,
+              PLATFORM_LIMITS.arrayLengthMax,
             ),
             'The views, the default first.',
             { required: true },
           ),
         }),
-        CMS_VIEWS_LIMITS.collectionsMax,
+        PLATFORM_LIMITS.arrayLengthMax,
         'a collection key: local:<data file> or remote:<connection id>:<collection>',
       ),
       'Saved views by collection.',

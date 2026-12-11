@@ -86,7 +86,8 @@ test('sections: names are trimmed and bounded, ids are branded, the list is cons
   assert.equal(listed.chats.length, 1);
   assert.throws(() => parseChatList({ sections: [], chats: [{ ...base, section: sectionId }] }), /not listed/);
   assert.throws(() => parseChatList({ sections: [section, section], chats: [] }), /repeated section/);
-  assert.throws(() => parseChatList({ sections: Array.from({ length: AI_LIMITS.sectionsMax + 1 }, () => section), chats: [] }), /exceeds limit/);
+  const sections = Array.from({ length: 300 }, (_, at) => ({ ...section, id: `s${String(at).padStart(sectionId.length - 1, '0')}` }));
+  assert.equal(parseChatList({ sections, chats: [] }).sections.length, 300);
   assert.throws(() => parseChatList({ sections: [] }), /expected array/);
 });
 

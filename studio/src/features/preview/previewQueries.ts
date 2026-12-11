@@ -1,3 +1,4 @@
+import { PLATFORM_LIMITS } from '../../../vendor/stacki/shared/core/limits';
 import { record, string } from '../../shared/validation';
 import { queryAuthoredStyles } from '../../../vendor/stacki/electron/preload/frameStyleSources';
 import { mapped } from '../../../vendor/stacki/electron/preload/frameRegions';
@@ -7,10 +8,10 @@ import { renderedPageImage, renderedPageType } from '../../../vendor/stacki/elec
 import { renderedPageText } from '../../../vendor/stacki/electron/preload/framePageText';
 
 function values(input: unknown): string[] {
-  if (!Array.isArray(input) || input.length > 1000) {
+  if (!Array.isArray(input)) {
     return [];
   }
-  return input.map((item: unknown) => string(item, 4000));
+  return input.map((item: unknown) => string(item, PLATFORM_LIMITS.stringUnitsMax));
 }
 export function answerPreviewQuery(input: unknown, selectionCursor?: CSSStyleSheet): unknown {
   const data = record(input);
@@ -30,11 +31,11 @@ export function answerPreviewQuery(input: unknown, selectionCursor?: CSSStyleShe
   if (data['pageText'] === true) {
     return { type: 'avb:query-result', id, found: true, pageText: renderedPageText(document) };
   }
-  const path = string(data['path'], 500);
+  const path = string(data['path'], PLATFORM_LIMITS.stringUnitsMax);
   const elements = path ? styleElements(path) : [];
   const element = elements[0];
   const parent = data['textParentPath'];
-  const styleHost = element ?? textStyleHost(path, parent === undefined ? undefined : string(parent, 500));
+  const styleHost = element ?? textStyleHost(path, parent === undefined ? undefined : string(parent, PLATFORM_LIMITS.stringUnitsMax));
   const props = values(data['props']);
   const matched: Record<string, boolean> = {};
   for (const selector of values(data['selectors'])) {

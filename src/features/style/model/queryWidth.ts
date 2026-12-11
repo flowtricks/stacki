@@ -25,16 +25,10 @@ export type QueryWidth = { readonly kind: 'width'; readonly widthPx: number } | 
 export type QueryWidthSkip = 'not-media' | 'no-width' | 'unit' | 'unparsed';
 
 export const QUERY_WIDTH_LIMITS = {
-  /** Characters of query text read; a hand-written query is a line or two. */
-  queryCharsMax: 512,
-  /** Conditions joined by `and` in one query. */
-  conditionsMax: 16,
   /** The canvas width range a pick may set, as the width field accepts. */
   widthPxMin: 280,
   widthPxMax: 7_680,
-  /** At-rule levels in one context chain compared for containment. */
-  chainLevelsMax: 8,
-  /** Distinct query levels whose containment reading is kept. */
+  /** Distinct query levels whose containment reading is kept (a cache: full, it starts over). */
   levelReadingsMax: 256,
 } as const satisfies Record<string, number>;
 
@@ -49,9 +43,6 @@ type Bound = { readonly side: 'upper' | 'lower'; readonly inclusive: boolean; re
 export function canvasWidthForQuery(atContext: string, rootFontSizePx: number): QueryWidth {
   assert(Number.isFinite(rootFontSizePx), 'canvasWidthForQuery: a root font size is a number');
   assert(rootFontSizePx > 0, 'canvasWidthForQuery: a root font size is positive');
-  if (atContext.length > QUERY_WIDTH_LIMITS.queryCharsMax) {
-    return { kind: 'none', reason: 'unparsed' };
-  }
   const innermost = (atContext.split(' › ').pop() ?? '').trim();
   const media = /^@media\s+([\s\S]*)$/i.exec(innermost);
   if (media === null) {
@@ -87,9 +78,6 @@ export type QueryWidthSides =
 export function queryWidthSides(atContext: string, rootFontSizePx: number): QueryWidthSides {
   assert(Number.isFinite(rootFontSizePx), 'queryWidthSides: a root font size is a number');
   assert(rootFontSizePx > 0, 'queryWidthSides: a root font size is positive');
-  if (atContext.length > QUERY_WIDTH_LIMITS.queryCharsMax) {
-    return { kind: 'none', reason: 'unparsed' };
-  }
   const innermost = (atContext.split(' › ').pop() ?? '').trim();
   const media = /^@media\s+([\s\S]*)$/i.exec(innermost);
   if (media === null) {
@@ -121,9 +109,6 @@ export function queryWidthMatch(atContext: string, widthPx: number, rootFontSize
   assert(Number.isFinite(widthPx), 'queryWidthMatch: a canvas width is a number');
   assert(Number.isFinite(rootFontSizePx), 'queryWidthMatch: a root font size is a number');
   assert(rootFontSizePx > 0, 'queryWidthMatch: a root font size is positive');
-  if (atContext.length > QUERY_WIDTH_LIMITS.queryCharsMax) {
-    return { kind: 'ignored', reason: 'unparsed' };
-  }
   const innermost = (atContext.split(' › ').pop() ?? '').trim();
   const media = /^@media\s+([\s\S]*)$/i.exec(innermost);
   if (media === null) {
@@ -172,9 +157,6 @@ export function queryContextImplies(viewContext: string, ruleContext: string): b
   const ruleLevels = ruleContext.split(' › ');
   const viewLevels = viewContext.split(' › ');
   if (ruleLevels.length > viewLevels.length) {
-    return false;
-  }
-  if (viewLevels.length > QUERY_WIDTH_LIMITS.chainLevelsMax) {
     return false;
   }
   for (const [index, ruleLevel] of ruleLevels.entries()) {
@@ -294,16 +276,12 @@ function readLevel(level: string): LevelReading {
     levelReadings.clear();
   }
   levelReadings.set(level, reading);
-  assert(levelReadings.size <= QUERY_WIDTH_LIMITS.levelReadingsMax, 'readLevel: the cache is bounded');
   return reading;
 }
 
 function readLevelUncached(level: string): LevelReading {
   const opaque: LevelReading = { kind: 'opaque' };
   const text = level.trim().toLowerCase();
-  if (text.length > QUERY_WIDTH_LIMITS.queryCharsMax) {
-    return opaque;
-  }
   const media = /^@media\s+(?:(?:only\s+)?(all|screen)\s+and\s+)?(\([\s\S]*)$/.exec(text);
   if (media !== null) {
     return intervalOf('media', media[1] ?? 'all', (media[2] ?? '').trim());
@@ -366,9 +344,6 @@ function boundsOf(query: string, rootFontSizePx: number): Bound[] | QueryWidthSk
     return 'unparsed';
   }
   const parts = query.split(/\s+and\s+/);
-  if (parts.length > QUERY_WIDTH_LIMITS.conditionsMax) {
-    return 'unparsed';
-  }
   const bounds: Bound[] = [];
   for (const [index, raw] of parts.entries()) {
     const part = raw.trim();

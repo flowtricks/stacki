@@ -47,15 +47,15 @@ const MEASURE = `(async () => {
   const lcp = (await buffered('largest-contentful-paint')).at(-1);
   const shifts = (await buffered('layout-shift')).filter((entry) => !entry.hadRecentInput);
   const cls = shifts.reduce((total, entry) => total + entry.value, 0);
-  const shiftNodes = shifts.flatMap((entry) => (entry.sources || []).map((source) => source.node)).filter((node) => node && node.nodeType === 1).slice(0, ${MEASUREMENT_LIMITS.shiftsMax});
+  const shiftNodes = shifts.flatMap((entry) => (entry.sources || []).map((source) => source.node)).filter((node) => node && node.nodeType === 1);
   const tbt = (window.__stackiLongTasks || []).reduce((total, duration) => total + Math.max(0, duration - 50), 0);
   const navigation = performance.getEntriesByType('navigation')[0];
   const resources = performance.getEntriesByType('resource');
   const origin = location.origin;
   const transfer = resources.reduce((total, entry) => total + (entry.transferSize || entry.encodedBodySize || 0), navigation ? navigation.transferSize || navigation.encodedBodySize || 0 : 0);
-  const blocking = resources.filter((entry) => entry.renderBlockingStatus === 'blocking').map((entry) => entry.name).slice(0, ${MEASUREMENT_LIMITS.resourcesMax});
-  const thirdParty = resources.filter((entry) => entry.initiatorType === 'script' && !entry.name.startsWith(origin)).map((entry) => entry.name).slice(0, ${MEASUREMENT_LIMITS.resourcesMax});
-  const images = [...document.images].slice(0, ${MEASUREMENT_LIMITS.imagesMax}).map((image) => {
+  const blocking = resources.filter((entry) => entry.renderBlockingStatus === 'blocking').map((entry) => entry.name);
+  const thirdParty = resources.filter((entry) => entry.initiatorType === 'script' && !entry.name.startsWith(origin)).map((entry) => entry.name);
+  const images = [...document.images].map((image) => {
     const box = image.getBoundingClientRect();
     return {
       element: describe(image),
@@ -74,7 +74,7 @@ const MEASURE = `(async () => {
     let rules;
     try { rules = sheet.cssRules; } catch { continue; }
     for (const rule of [...rules]) {
-      if (rule instanceof CSSFontFaceRule && !rule.style.getPropertyValue('font-display') && fonts.length < ${MEASUREMENT_LIMITS.fontsMax}) {
+      if (rule instanceof CSSFontFaceRule && !rule.style.getPropertyValue('font-display')) {
         fonts.push(rule.style.getPropertyValue('font-family').replace(/["']/g, '').trim());
       }
     }

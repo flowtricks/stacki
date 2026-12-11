@@ -12,9 +12,6 @@ import { assert } from '../../shared/core/assert';
 import { sameComponentRules } from '../../shared/properties/componentAccess';
 import { ADMIN_VIEW, sameAppPermissions, type RoleView } from '../../shared/properties/projectRoles';
 
-/** Listeners are components and apps; a leak past this is a bug, not growth. */
-const LISTENERS_MAX = 500;
-
 let actual: RoleView = ADMIN_VIEW;
 let viewAs: RoleView | undefined;
 const listeners = new Set<(role: RoleView) => void>();
@@ -28,7 +25,6 @@ export function currentRole(): RoleView {
 
 /** Calls `listener` with the new active role whenever it changes. Returns the unsubscribe. */
 export function onRoleChange(listener: (role: RoleView) => void): () => void {
-  assert(listeners.size < LISTENERS_MAX, 'Role listeners are bounded');
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
@@ -71,7 +67,6 @@ function notify(before: RoleView): void {
   if (sameView(before, after)) {
     return;
   }
-  assert(listeners.size <= LISTENERS_MAX, 'Role listeners are bounded');
   for (const listener of [...listeners]) {
     listener(after);
   }

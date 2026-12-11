@@ -192,7 +192,7 @@ for (const [name, label, toast] of [
   ['blank', '   ', 'Give every destination a label.'],
   ['a duplicate', ' qa ', 'Two destinations are labeled qa. Give each its own label.'],
   ['production’s', 'Production', 'Production and GitHub are already taken. Choose another label.'],
-  ['a link', 'https://example.com', 'A label has up to 60 characters and no slashes.'],
+  ['a link', 'https://example.com', 'A label has no slashes.'],
 ]) {
   test(`a label that is ${name} is named in a toast, marked and never saved`, async (context) => {
     const view = fixture(context, NETLIFY, {
@@ -212,17 +212,16 @@ for (const [name, label, toast] of [
   });
 }
 
-test('ten is the most: the button then explains itself in a tooltip', async (context) => {
+test('there is no most: destinations past the old ten are added and saved', async (context) => {
   const view = fixture(context, NETLIFY);
   await view.show();
-  for (let count = 0; count < 10; count++) {
+  for (let count = 0; count < 12; count++) {
     await add();
   }
-  assert.equal(cards().length, 10);
-  assert.equal(button('Add destination').disabled, true);
-  assert.equal(button('Add destination').parentElement.getAttribute('data-tooltip'), 'A project can have up to 10 destinations.');
+  assert.equal(cards().length, 12);
+  assert.equal(button('Add destination').disabled, false);
   await save();
-  assert.equal(view.saved().length, 10);
+  assert.equal(view.saved().length, 12);
   assert.deepEqual(view.toasts, []);
 });
 

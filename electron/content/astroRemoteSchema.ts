@@ -20,14 +20,7 @@
 import { csvFieldTypeOfPattern } from '../../shared/properties/cmsSources/csvFields';
 import { assert } from '../../shared/core/assert';
 import { toArray, toRecord } from '../../shared/core/record';
-import {
-  REMOTE_SCHEMA_LIMITS,
-  parseVideoFile,
-  type RemoteOption,
-  type RemoteRule,
-  type RemoteSchemaField,
-  type RemoteType,
-} from '../../shared/properties/cmsRemoteSchema';
+import { parseVideoFile, type RemoteOption, type RemoteRule, type RemoteSchemaField, type RemoteType } from '../../shared/properties/cmsRemoteSchema';
 import { VIDEO_DEFAULT_FILE } from '../../shared/properties/mediaHosting';
 
 /** Each collection's entries as a reference to it offers them: id and title. */
@@ -40,7 +33,6 @@ export function astroSchemaFields(schema: unknown, targets: ReferenceTargets): r
     return [];
   }
   const fields = objectFields(root, { root, targets, open: new Map() });
-  assert(fields.length <= REMOTE_SCHEMA_LIMITS.fieldsMax, 'A collection maps to bounded fields');
   assert(new Set(fields.map((field) => field.name)).size === fields.length, 'Names are unique');
   return fields;
 }
@@ -81,9 +73,6 @@ function objectFields(node: SchemaNode, context: MapContext): RemoteSchemaField[
   const required = new Set((toArray(node['required']) ?? []).filter(isString));
   const fields: RemoteSchemaField[] = [];
   for (const [name, property] of Object.entries(properties)) {
-    if (fields.length >= REMOTE_SCHEMA_LIMITS.fieldsMax) {
-      break;
-    }
     const field = fieldOf(name, toRecord(property), { listed: required.has(name) }, context);
     if (field !== undefined) {
       fields.push(field);
@@ -93,7 +82,7 @@ function objectFields(node: SchemaNode, context: MapContext): RemoteSchemaField[
 }
 
 function fieldOf(name: string, property: SchemaNode | undefined, placement: { readonly listed: boolean }, context: MapContext): RemoteSchemaField | undefined {
-  if (property === undefined || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(name)) {
+  if (property === undefined || !/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(name)) {
     return undefined;
   }
   const { node, nullable } = unwrapNullable(property);
@@ -107,7 +96,7 @@ function fieldOf(name: string, property: SchemaNode | undefined, placement: { re
   return {
     name,
     title: labelize(name),
-    description: description.slice(0, REMOTE_SCHEMA_LIMITS.descriptionCharsMax),
+    description,
     required,
     rules: rulesOf(node, type, { required }),
     type,
@@ -191,7 +180,7 @@ const LONG_KEYS = /^(description|summary|bio|excerpt|abstract|intro|body|content
 function enumType(choices: readonly unknown[]): RemoteType | undefined {
   const values = choices.filter(isString);
   // An enum of numbers or mixed values has no string choice that writes it back.
-  if (values.length !== choices.length || values.length > REMOTE_SCHEMA_LIMITS.optionsMax) {
+  if (values.length !== choices.length) {
     return undefined;
   }
   return { kind: 'string', options: values.map((value) => ({ title: labelize(value), value })) };
@@ -252,7 +241,6 @@ function rulesOf(node: SchemaNode, type: RemoteType, presence: { readonly requir
   if (type.kind === 'email') {
     rules.push({ level: 'error', kind: 'email' });
   }
-  assert(rules.length <= REMOTE_SCHEMA_LIMITS.rulesMax, 'A field states few rules');
   return rules;
 }
 
@@ -306,7 +294,7 @@ export function labelize(key: string): string {
     .replace(/\s+/g, ' ')
     .trim()
     .toLowerCase();
-  return (words.charAt(0).toUpperCase() + words.slice(1)).slice(0, REMOTE_SCHEMA_LIMITS.titleCharsMax);
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 // The file a video mark names: `true` takes the default, a plain file name is kept, anything else falls back.

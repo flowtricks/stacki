@@ -8,10 +8,9 @@
 // EmDash never pays for it.
 
 import { assert } from '../../shared/core/assert';
-import { EMDASH_LIMITS, isEmDashCollectionSlug, type EmDashEntrySummary } from '../../shared/properties/emdash';
+import { isEmDashCollectionSlug, type EmDashEntrySummary } from '../../shared/properties/emdash';
 import { toRecord } from '../../shared/core/record';
 
-const ROWS_MAX = 5_000;
 const IDENTIFIER = /^[a-z][a-z0-9_]*$/;
 
 async function withDatabase<T>(file: string, read: (query: (sql: string, parameters?: readonly (string | number)[]) => unknown[]) => T): Promise<T> {
@@ -20,9 +19,7 @@ async function withDatabase<T>(file: string, read: (query: (sql: string, paramet
   try {
     return read((sql, parameters = []) => {
       assert(/^\s*SELECT\b/i.test(sql), 'The EmDash database is only read');
-      const rows = database.prepare(sql).all(...parameters);
-      assert(rows.length <= ROWS_MAX, 'A read of the EmDash database is bounded');
-      return rows;
+      return database.prepare(sql).all(...parameters);
     });
   } finally {
     database.close();
@@ -113,7 +110,7 @@ export async function readEmDashEntries(file: string, collection: string, titleF
     const title = titleField !== undefined && columns.includes(titleField) ? identifier(titleField) : 'slug';
     const filters = [columns.includes('status') ? "status = 'published'" : '1 = 1', columns.includes('deleted_at') ? 'deleted_at IS NULL' : '1 = 1'];
     const order = columns.includes('created_at') ? 'created_at DESC' : 'rowid DESC';
-    const rows = query(`SELECT slug, ${title} AS title FROM ${table} WHERE ${filters.join(' AND ')} ORDER BY ${order} LIMIT ?`, [EMDASH_LIMITS.entriesMax]);
+    const rows = query(`SELECT slug, ${title} AS title FROM ${table} WHERE ${filters.join(' AND ')} ORDER BY ${order}`);
     const seen = new Set<string>();
     const entries: EmDashEntrySummary[] = [];
     for (const row of rows) {
@@ -124,7 +121,7 @@ export async function readEmDashEntries(file: string, collection: string, titleF
         continue;
       }
       seen.add(slug);
-      entries.push({ slug, title: typeof named === 'string' && named.length > 0 ? named.slice(0, EMDASH_LIMITS.labelCharsMax) : slug });
+      entries.push({ slug, title: typeof named === 'string' && named.length > 0 ? named : slug });
     }
     return entries;
   });

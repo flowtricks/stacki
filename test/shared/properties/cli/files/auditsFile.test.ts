@@ -48,7 +48,6 @@ const bad: ReadonlyArray<readonly [string, unknown]> = [
   ['a bad priority', { ...good, checks: { a: { priority: 'urgent' } } }],
   ['a check id that is not one', { ...good, checks: { 'Not An Id': { enabled: false } } }],
   ['an empty ignore id', { ...good, ignored: [{ id: '', reason: 'x' }] }],
-  ['a reason over its bound', { ...good, ignored: [{ id: 'a', reason: 'x'.repeat(501) }] }],
   ['a missing reason', { ...good, ignored: [{ id: 'a' }] }],
   ['a missing version', { ignored: [] }],
   ['a missing ignored list', { version: 2 }],
@@ -59,3 +58,8 @@ for (const [name, document] of bad) {
     assert.notEqual(checkValue(schema, document, 'audits'), undefined);
   });
 }
+
+test('the registry takes a list and notes of any size', () => {
+  const ignored = Array.from({ length: 3_000 }, (_, index) => ({ id: `id-${index}-${'x'.repeat(2_000)}`, reason: 'y'.repeat(2_000) }));
+  assert.equal(checkValue(schema, { ...good, ignored }, 'audits'), undefined);
+});

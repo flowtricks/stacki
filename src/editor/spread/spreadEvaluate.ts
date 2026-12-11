@@ -18,7 +18,8 @@ interface Walk {
 }
 
 function walkOf(source: string, read: NameReader): Walk {
-  let left: number = SPREAD_LIMITS.stepsMax;
+  // One reading visits each node of its own code once, and a node is at least one character of it.
+  let left: number = source.length + 1;
   return {
     source,
     read,
@@ -184,6 +185,6 @@ function evaluateObject(entries: readonly JsEntry[], walk: Walk, depth: number):
       }
     }
   }
-  assert(members.size <= SPREAD_LIMITS.stepsMax, 'evaluateObject: keys stay bounded');
+  assert(members.size <= SPREAD_LIMITS.entriesMax, 'evaluateObject: keys stay bounded');
   return objectValue(members, { open, varies });
 }

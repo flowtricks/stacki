@@ -54,8 +54,6 @@ export interface CanvasMoveDrop {
 }
 
 export const CANVAS_MOVE_LIMITS = {
-  /** A scope is a file path and a bar; a project path is far shorter. */
-  scopeCharsMax: 1_000,
   /** A node and the one comment that labels it. */
   countMax: 2,
 } as const satisfies Record<string, number>;
@@ -218,7 +216,7 @@ export function parseCanvasMove(input: unknown): CanvasMove | undefined {
   const from = trailOf(record['from'], NODE_TRAIL_STEPS_MAX);
   const parent = trailOf(record['parent'], LIMITS.treeDepthMax);
   const anchor = anchorOf(record['anchor']);
-  if (typeof scope !== 'string' || scope.length > CANVAS_MOVE_LIMITS.scopeCharsMax || (scope !== '' && !scope.endsWith('|'))) {
+  if (typeof scope !== 'string' || (scope !== '' && !scope.endsWith('|'))) {
     return undefined;
   }
   if (typeof count !== 'number' || !Number.isSafeInteger(count) || count < 1 || count > CANVAS_MOVE_LIMITS.countMax) {

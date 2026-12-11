@@ -4,7 +4,6 @@
 // is drawn in its page's theme, fonts, cascade and shape. Asked by the app's window only (`event.source === window.parent`), and answered only
 // on a page served over http.
 import {
-  CANVAS_CONTEXT_LIMITS,
   CANVAS_CONTEXT_MESSAGE,
   canvasContextAttribute,
   canvasContextClasses,
@@ -38,7 +37,7 @@ export function answerCanvasContext(): void {
 }
 
 /**
- * The page's own context, read from the live document, bounded as the editor's parser bounds it. `instance` names the
+ * The page's own context, read from the live document, all of it. `instance` names the
  * component the canvas shows and the selected node, which say whose wrappers give it what (frameCanvasPage.ts).
  */
 export function pageContext(document: Document, instance: CanvasInstanceQuery): CanvasPageContext {
@@ -57,16 +56,11 @@ export function pageContext(document: Document, instance: CanvasInstanceQuery): 
 
 function elementAttributes(element: Element): Readonly<Record<string, string>> {
   const attributes: Record<string, string> = {};
-  let kept = 0;
   for (const attribute of Array.from(element.attributes)) {
-    if (kept >= CANVAS_CONTEXT_LIMITS.attributesMax) {
-      break;
-    }
-    if (!canvasContextAttribute(attribute.name) || attribute.value.length > CANVAS_CONTEXT_LIMITS.attributeValueCharsMax) {
+    if (!canvasContextAttribute(attribute.name)) {
       continue;
     }
     attributes[attribute.name] = attribute.name === 'class' ? canvasContextClasses(attribute.value) : attribute.value;
-    kept += 1;
   }
   return attributes;
 }
@@ -77,19 +71,14 @@ function elementAttributes(element: Element): Readonly<Record<string, string>> {
 // inside an SVG definition, which comes with it.
 function inlineStyles(document: Document): readonly string[] {
   const styles: string[] = [];
-  let chars = 0;
   for (const style of Array.from(document.querySelectorAll('style'))) {
-    if (styles.length >= CANVAS_CONTEXT_LIMITS.stylesMax) {
-      break;
-    }
     if (style.hasAttribute('data-vite-dev-id') || stackiOwned(style) || style.closest('svg') !== null) {
       continue;
     }
     const css = style.textContent ?? '';
-    if (css.trim().length === 0 || chars + css.length > CANVAS_CONTEXT_LIMITS.styleCharsMax) {
+    if (css.trim().length === 0) {
       continue;
     }
-    chars += css.length;
     styles.push(css);
   }
   return styles;

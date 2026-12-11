@@ -1,4 +1,5 @@
 import Popup from '../../ui/Popup';
+import { PLATFORM_LIMITS } from '../../../shared/core/limits';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 // The grid's flow controls: direction and density, the custom value input and
 // its menu, content distribution, and the column and row counts
@@ -340,8 +341,8 @@ export function ContentPresetItems({ pickPreset }: { pickPreset: (option: string
   return GRID_CONTENT.map((option) => <MenuButton key={option} label={labels[option] ?? cap(option)} onClick={() => pickPreset(option)} />);
 }
 
-// A track count stays between 1 and 500.
-export const clampCount = (count: number) => Math.min(500, Math.max(1, count));
+// A track count is a whole number of at least 1.
+export const clampCount = (count: number) => Math.min(PLATFORM_LIMITS.safeIntegerMax, Math.max(1, count));
 
 // A whole-number track-count field with ▲▼ steppers (Webflow's Columns/Rows inputs).
 // Only for N equal tracks: any other value is GridTrackExpression's.

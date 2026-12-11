@@ -180,8 +180,9 @@ const ALLOWED: Readonly<Record<string, Readonly<Record<string, Allowed>>>> = {
   },
   'electron/git/gitSnapshot.ts': {
     writeFile: {
-      count: 1,
-      reason: 'a NUL-separated pathspec list in a fresh OS temporary folder for git --pathspec-from-file, removed after the command; outside the project',
+      count: 2,
+      reason:
+        'a NUL-separated pathspec list, and a commit message of any length (git commit --file, so it never rides the argument list), each in a fresh OS temporary folder, removed after the command; outside the project',
     },
   },
   'electron/project/pageRenameWrite.ts': {
@@ -237,6 +238,13 @@ const ALLOWED: Readonly<Record<string, Readonly<Record<string, Allowed>>>> = {
     writeFileSync: {
       count: 1,
       reason: 'generated Studio dev config in node_modules',
+    },
+  },
+  'electron/project/publishCommit.ts': {
+    writeFile: {
+      count: 1,
+      reason:
+        'the publish commit message in a fresh OS temporary folder for git commit --file, so a message of any length never rides the argument list; outside the project',
     },
   },
   'electron/project/publishReceipt.ts': {

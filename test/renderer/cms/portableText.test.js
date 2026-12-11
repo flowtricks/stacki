@@ -128,3 +128,24 @@ test('nested lists keep their levels both ways, and a quote’s paragraphs never
     '<ul><li>Design<ul><li>Icons</li></ul></li><li>Build<br>twice</li></ul><ol><li>First</li></ol><blockquote>One</blockquote><blockquote>Two</blockquote>',
   );
 });
+
+test('rich text of thousands of blocks and deeply nested lists is written back whole', () => {
+  const block = (index, extra = {}) => ({
+    _type: 'block',
+    _key: `b${index}`,
+    style: 'normal',
+    markDefs: [],
+    children: [{ _type: 'span', text: `line ${index}`, marks: [] }],
+    ...extra,
+  });
+  const long = Array.from({ length: 3_000 }, (_, index) => block(index));
+  const back = htmlPortableText(portableTextHTML(long), long, { document, key: keys() });
+  assert.equal(back.length, 3_000);
+  const nested = Array.from({ length: 14 }, (_, index) => block(index, { listItem: 'bullet', level: index + 1 }));
+  const levels = htmlPortableText(portableTextHTML(nested), nested, { document, key: keys() }).map((each) => each.level);
+  assert.deepEqual(
+    levels,
+    nested.map((each) => each.level),
+    'no level is flattened',
+  );
+});

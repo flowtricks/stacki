@@ -12,7 +12,7 @@ import type { ScanComponent } from '../../shared/properties/projectScan';
 import { useTranslate } from '../lib/i18n/useTranslate';
 import Dropdown from './Dropdown';
 import { reportActionToast } from './errorNotices';
-import { customHeading, headingIds, HEADING_SLUG_LIMITS, type HeadingId } from './headingSlug';
+import { customHeading, headingIds, type HeadingId } from './headingSlug';
 import { ChevronRightIcon } from './Icons';
 import { MdxComponentCard } from './MdxComponentCard';
 import { MdxComponentsContext } from './mdxComponents';
@@ -26,11 +26,6 @@ import { insertBlock } from './richTextCommands';
 import type { RichCapabilities } from './richTextFormat';
 import { RichHtmlPreview } from './RichHtmlPreview';
 import { CopyLinkIcon } from './richTextIcons';
-
-export const RICH_BODY_LIMITS = {
-  /** The most code, HTML and component blocks given a picker, a preview or a card; later ones show their text only. */
-  blocksMax: 100,
-} as const;
 
 /** What a Markdown body adds to the rich text editor: what its format holds, where it is, and the page it is. */
 export interface RichBody {
@@ -410,16 +405,17 @@ function measure(host: HTMLElement): Layout {
     return { top: box.top - hostBox.top, left: box.left - hostBox.left, width: box.width, height: box.height };
   };
   const caret = caretBlock(host);
-  const children = [...host.children];
+  // Each top-level block's place, looked up once per block however long the body is.
+  const places = new Map([...host.children].map((child, place) => [child, place] as const));
   const code: { block: HTMLElement; box: Box; language: string }[] = [];
   const covers: Cover[] = [];
-  const blocks = [...host.querySelectorAll<HTMLElement>(`pre:not(.${KEPT_CLASS})`)].slice(0, RICH_BODY_LIMITS.blocksMax);
+  const blocks = [...host.querySelectorAll<HTMLElement>(`pre:not(.${KEPT_CLASS})`)];
   for (const block of blocks) {
     const kind = blockKind(block);
     if (kind === 'code') {
       code.push({ block, box: within(block), language: blockLanguage(block) });
     } else if (block !== caret) {
-      covers.push({ kind, block, index: children.indexOf(block), box: within(block), source: blockText(block) });
+      covers.push({ kind, block, index: places.get(block) ?? -1, box: within(block), source: blockText(block) });
     }
   }
   assert(code.length + covers.length <= blocks.length, 'Each block has at most one tool');
@@ -500,7 +496,7 @@ const HEADINGS = 'h1, h2, h3, h4, h5, h6';
 
 /** Every heading of the body with the id Astro gives it, in document order. */
 export function headingIdsIn(host: HTMLElement, options: { readonly customIds: boolean }): ReadonlyMap<Element, HeadingId> {
-  const headings = [...host.querySelectorAll(HEADINGS)].filter((element) => element.closest('pre') === null).slice(0, HEADING_SLUG_LIMITS.headingsMax);
+  const headings = [...host.querySelectorAll(HEADINGS)].filter((element) => element.closest('pre') === null);
   const sources = headings.map((element) => {
     const text = element.textContent ?? '';
     return options.customIds ? customHeading(text) : { text, custom: undefined };

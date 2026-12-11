@@ -29,7 +29,7 @@ export function assetPath(value: unknown) {
   return uploadedFile(value);
 }
 export function parseEntries(value: unknown): StoredEntry[] {
-  if (!Array.isArray(value) || value.length > 10_000) {
+  if (!Array.isArray(value)) {
     throw new Error('Invalid storage inventory');
   }
   return value.map((input) => {
@@ -68,7 +68,7 @@ export function parseReport(input: unknown): CleanupReport {
     throw new Error('Invalid storage location');
   }
   const candidates = item['candidates'];
-  if (!Array.isArray(candidates) || candidates.length > 1000) {
+  if (!Array.isArray(candidates)) {
     throw new Error('Invalid cleanup preview');
   }
   return {

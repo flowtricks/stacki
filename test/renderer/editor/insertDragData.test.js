@@ -25,7 +25,7 @@ test('every choice the panel writes reads back as itself', () => {
 });
 
 test('empty, oversized and malformed payloads are no drop', () => {
-  for (const raw of ['', ' ', 'div', '{', 'null', '[]', '"element"', '42', 'true', `{"type":"element","tag":"div"}${' '.repeat(300)}`]) {
+  for (const raw of ['', ' ', 'div', '{', 'null', '[]', '"element"', '42', 'true', `{"type":"element","tag":"div"}${' '.repeat(40_000)}`]) {
     assert.equal(drag.parseInsertDrag(raw), undefined, JSON.stringify(raw.slice(0, 40)));
   }
 });

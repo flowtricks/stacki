@@ -422,7 +422,6 @@ function isNamedComponent(node: PropNode): node is PropNode & { readonly name: s
 
 // The marker paths split by the file they are written in: the open file's (as trails) and each other file's.
 function markedPaths(paths: readonly string[], openRel: string) {
-  assert(paths.length <= 512, 'An image carries a bounded number of marker paths');
   const own: (readonly number[])[] = [];
   const others = new Map<string, (readonly number[])[]>();
   for (const path of paths) {

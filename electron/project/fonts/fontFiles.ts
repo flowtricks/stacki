@@ -4,14 +4,14 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { err, ok } from '../../../shared/core/result';
-import { projectPath, readProjectFile, writeProjectFile } from '../seo/seoFiles';
+import { projectPath, readWholeProjectFile, writeProjectFile } from '../seo/seoFiles';
 import { UnreadableFileError } from '../seo/seoStore';
 import { bytesDigest } from './fontStaging';
 import type { FontFilePort } from './fontStore';
 
 /** Reads a project text, refusing one that cannot be edited safely. */
 export function readProjectText(root: string, file: string): string | undefined {
-  const read = readProjectFile(root, file);
+  const read = readWholeProjectFile(root, file);
   if (read.kind === 'unreadable') {
     throw new UnreadableFileError(file);
   }

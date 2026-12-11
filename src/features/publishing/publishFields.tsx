@@ -30,7 +30,7 @@ export function TextField(props: {
         aria-label={props.label}
         aria-invalid={props.invalid === true ? true : undefined}
         value={props.value}
-        maxLength={props.maxLength ?? 256}
+        maxLength={props.maxLength}
         placeholder={props.placeholder}
         spellCheck={false}
         onChange={(event) => props.change(event.target.value)}
@@ -58,7 +58,6 @@ export function ScriptListField({
       <input
         aria-label={label}
         value={draft}
-        maxLength={808}
         spellCheck={false}
         onChange={(event) => {
           const value = event.target.value;

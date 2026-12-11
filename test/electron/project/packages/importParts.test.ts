@@ -73,9 +73,11 @@ test('clause names: imported names, never aliases or keywords', () => {
   assert.deepEqual(clauseNames('{ }'), []);
 });
 
-test('a file with hundreds of imports is read within its bound', () => {
+test('every one of thousands of imports is read', () => {
   const text = Array.from({ length: 2000 }, (_, index) => `import x${index} from 'pkg-${index}/part';`).join('\n');
-  assert.ok(importParts(text).length <= 2 * 400, '400 statements at most, a subpath and a name each');
+  const names = new Set(importParts(text).map((part) => part.name));
+  assert.ok(names.has('x0'));
+  assert.ok(names.has('x1999'));
 });
 
 test('shipped subpaths: exact keys, one-star patterns, conditions only, no exports', () => {
@@ -170,14 +172,14 @@ test('on a stand-in site: parts per package, the missing one marked, none for a 
   ]);
 });
 
-test('offsets: where each part is named, in reading order and bounded', () => {
+test('offsets: where each part is named, in reading order, every one', () => {
   const text = `import { gsap } from 'gsap';\nimport { SplitText } from "gsap/SplitText";\ngsap.registerPlugin(SplitText, Flip);`;
   const found = new Map(importParts(text).map((part) => [part.name, part.offsets]));
   assert.deepEqual(found.get('gsap'), [text.indexOf('gsap }')]);
   assert.deepEqual(found.get('SplitText'), [text.indexOf('SplitText'), text.indexOf('gsap/SplitText'), text.lastIndexOf('SplitText')]);
   assert.deepEqual(found.get('Flip'), [text.indexOf('Flip')]);
   const many = Array.from({ length: 50 }, () => `import { a } from 'pkg';`).join('\n');
-  assert.equal(importParts(many).find((part) => part.name === 'a')?.offsets.length, 20, 'spotsPerFileMax places per part and file');
+  assert.equal(importParts(many).find((part) => part.name === 'a')?.offsets.length, 50, 'every place is reported');
   assert.equal(wordOffset('xgsap gsap', 'gsap'), 6, 'a whole word, not a piece of another');
   assert.equal(wordOffset('gsapx', 'gsap'), -1);
   assert.throws(() => wordOffset('a', ''), /a word has characters/);

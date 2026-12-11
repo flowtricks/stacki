@@ -89,18 +89,17 @@ test('terminal requests validate replies and preserve transport failures', async
   delete global.window;
 });
 
-test('terminal clipboard images are bounded before IPC', async () => {
+test('a terminal clipboard image of any size reaches the host', async () => {
+  const sent = [];
   global.window = {
     avb: {
-      terminalClipboardImage: async () => {
-        throw new Error('oversized image reached IPC');
+      terminalClipboardImage: async (bytes) => {
+        sent.push(bytes.length);
+        return { ok: true, path: '/tmp/paste.png' };
       },
     },
   };
-  const bytes = new Uint8Array(terminal.TERMINAL_IMAGE_BYTES_MAX + 1);
-  assert.deepEqual(await terminal.saveTerminalClipboardImage(bytes, 'image/png'), {
-    ok: false,
-    error: 'Clipboard image exceeds 20 MB.',
-  });
+  await terminal.saveTerminalClipboardImage(new Uint8Array(33 * 1024 * 1024), 'image/png');
+  assert.deepEqual(sent, [33 * 1024 * 1024]);
   delete global.window;
 });

@@ -22,7 +22,6 @@ interface HeldWidthRequest extends PanelWidthRequest {
 // One request per panel kind, so at most three: the latest request wins its panel.
 const PANEL_KINDS_COUNT = 3;
 // Panels and layout readers mounted at once: a few per edition, so more means a leak.
-const REQUEST_LISTENERS_MAX = 64;
 const requests = new Map<PanelKind, HeldWidthRequest>();
 const listeners = new Set<() => void>();
 
@@ -66,7 +65,6 @@ export function resizeRequestedPanel(kind: PanelKind, widthPx: number): boolean 
 }
 
 export function subscribePanelWidthRequests(listener: () => void): () => void {
-  assert(listeners.size < REQUEST_LISTENERS_MAX, 'Panel width request listeners exceed their limit');
   listeners.add(listener);
   return () => {
     listeners.delete(listener);

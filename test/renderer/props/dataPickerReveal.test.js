@@ -13,7 +13,7 @@ const assert = require('node:assert/strict');
 const loadRenderer = require('../../helpers/rendererModule');
 const { revealPathOf, treePaths } = loadRenderer('src/features/props/dataPickerReveal.ts');
 const { IMPORTS_PART } = loadRenderer('src/editor/dataParts.ts');
-const { withImportRoots, pickerTree, IMPORT_ROWS_MAX } = loadRenderer('src/features/props/pickerImports.ts');
+const { withImportRoots, pickerTree } = loadRenderer('src/features/props/pickerImports.ts');
 const { pagesOfPath, isSourceSection, sectionHeading } = loadRenderer('src/features/props/dataPickerModel.ts');
 const { chipValueOfNode } = loadRenderer('src/ui/chipKind/chipScope.ts');
 
@@ -85,11 +85,14 @@ test('an expression that is not a path reveals nothing, and throws nothing', () 
     '0.title',
     'a..b',
     '{title}',
-    'x'.repeat(600),
-    Array.from({ length: 40 }, (_, index) => `a${index}`).join('.'),
   ]) {
     assert.equal(revealPathOf(text, TREE), undefined, JSON.stringify(text?.slice(0, 40)));
   }
+});
+
+test('a path of any length is revealed', () => {
+  const long = Array.from({ length: 400 }, (_, index) => `a${index}`).join('.');
+  assert.equal(revealPathOf(long, TREE), long);
 });
 
 test('the indexes a revealed path walks open the page that holds its item', () => {
@@ -151,11 +154,11 @@ test('image imports become rows after the frontmatter, before the groups the fil
   );
 });
 
-test('import rows are capped', () => {
-  const imports = Array.from({ length: IMPORT_ROWS_MAX + 50 }, (_, index) => ({ name: `image${index}`, path: `./image${index}.png` }));
+test('every image import has a row', () => {
+  const imports = Array.from({ length: 1_000 }, (_, index) => ({ name: `image${index}`, path: `./image${index}.png` }));
   const out = withImportRoots([], imports);
-  assert.equal(out.length, IMPORT_ROWS_MAX);
-  assert.equal(out[IMPORT_ROWS_MAX - 1].path, `image${IMPORT_ROWS_MAX - 1}`);
+  assert.equal(out.length, 1_000);
+  assert.equal(out[999].path, 'image999');
 });
 
 test('pickerTree lists the frontmatter, then its image imports', () => {

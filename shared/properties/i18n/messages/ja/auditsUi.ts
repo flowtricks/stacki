@@ -55,7 +55,6 @@ export const messages = {
   'auditsUi.fixesReady': { other: '{count} 件の修正が準備完了' },
   'auditsUi.fixes.info': '適用で変更される内容',
   'auditsUi.fixes.line': '{line} 行目',
-  'auditsUi.fixes.more': { other: 'ほか {count} 件' },
   'auditsUi.fixes.title': { other: '適用すると {count} 件の変更が行われます' },
   'auditsUi.handOff.partial': '{message} 最初の {count} 件は送信されました。残りは後で送信してください。',
   'auditsUi.link.noPage': 'リンク先 {url} · ページがありません',

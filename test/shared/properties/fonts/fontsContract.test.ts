@@ -37,7 +37,6 @@ test('each bad setup request is refused', () => {
     { ...SETUP, family: '' },
     { ...SETUP, family: ' Padded' },
     { ...SETUP, family: 'Quote"Name' },
-    { ...SETUP, family: 'x'.repeat(101) },
     { ...SETUP, cssVariable: 'font-a' },
     { ...SETUP, cssVariable: '--a; color: red' },
     { ...SETUP, fallback: 'cursive' },
@@ -49,7 +48,6 @@ test('each bad setup request is refused', () => {
     { ...SETUP, source: { kind: 'upload', faces: [{ token: DIGEST, weight: '1200', style: 'normal' }] } },
     { ...SETUP, source: { kind: 'upload', faces: [{ token: DIGEST, weight: '900 100', style: 'normal' }] } },
     { ...SETUP, source: { kind: 'upload', faces: [{ token: DIGEST, weight: '400', style: 'oblique' }] } },
-    { ...SETUP, source: { kind: 'upload', faces: Array.from({ length: 21 }, () => ({ token: DIGEST, weight: '400', style: 'normal' })) } },
     { ...SETUP, source: { kind: 'file', path: '/tmp/x' } },
     { ...ONLINE, source: { ...ONLINE.source, provider: 'adobe' } },
     { ...ONLINE, source: { ...ONLINE.source, weights: [450] } },
@@ -72,9 +70,10 @@ test('inspect and revert requests take only what they need', () => {
     projectFiles: ['src/assets/fonts/inter.woff2'],
   });
   assert.throws(() => parseFontInspectRequest({ paths: [], projectFiles: ['../inter.woff2'] }));
-  assert.throws(() => parseFontInspectRequest({ paths: [], projectFiles: Array.from({ length: 21 }, (_, index) => `f/${index}.woff2`) }));
+  const chosen = Array.from({ length: 500 }, (_, index) => `f/${index}.woff2`);
+  assert.deepEqual(parseFontInspectRequest({ paths: [], projectFiles: chosen }).projectFiles, chosen);
   assert.throws(() => parseFontInspectRequest({ paths: ['relative.woff2'] }));
-  assert.throws(() => parseFontInspectRequest({ paths: Array.from({ length: 81 }, () => '/a.ttf') }));
+  assert.equal(parseFontInspectRequest({ paths: Array.from({ length: 500 }, () => '/a.ttf') }).paths.length, 500);
   assert.throws(() => parseFontInspectRequest({ paths: ['/a\0b.ttf'] }));
   assert.deepEqual(parseFontRevertRequest({ token: 'abc-1', direction: 'undo' }), { token: 'abc-1', direction: 'undo' });
   assert.throws(() => parseFontRevertRequest({ token: '../x', direction: 'undo' }));
@@ -138,7 +137,6 @@ test('a good state parses, and each bad shape of it is refused', () => {
     { ...STATE, families: [{ kind: 'mystery' }] },
     // An Adobe provider names at least one web project.
     { ...STATE, families: [{ ...STATE.families[0], detail: { kind: 'adobe', projects: [] } }] },
-    { ...STATE, families: Array.from({ length: 201 }, () => ({ kind: 'code', position: 0 })) },
     { ...STATE, problems: [{ code: 'on-fire', subject: 'x' }] },
     { ...STATE, heads: [{ file: '/abs.astro', pages: 1, hasFontTag: false }] },
     { ...STATE, folder: '' },
@@ -154,7 +152,30 @@ test('a good state parses, and each bad shape of it is refused', () => {
   }
 });
 
-test('inspection, plan and result replies are parsed and bounded', () => {
+test('a state of any size parses whole', () => {
+  const family = STATE.families[0];
+  const use = { kind: 'css', file: 'src/styles/global.css', line: 1 };
+  const large = {
+    ...STATE,
+    families: Array.from({ length: 600 }, () => ({
+      ...family,
+      faces: Array.from({ length: 80 }, () => family?.kind === 'family' && family.faces?.[0]),
+    })),
+    other: Array.from({ length: 3_000 }, () => STATE.other[0]),
+    problems: Array.from({ length: 900 }, () => STATE.problems[0]),
+    roles: Array.from({ length: 600 }, () => STATE.roles[0]),
+  };
+  const used = { ...large, families: [{ ...family, uses: Array.from({ length: 5_000 }, () => use) }, ...large.families.slice(1)] };
+  const parsed = parseFontsState(used);
+  assert.equal(parsed.families.length, 600);
+  assert.equal(parsed.other.length, 3_000);
+  assert.equal(parsed.problems.length, 900);
+  assert.equal(parsed.roles.length, 600);
+  const first = parsed.families[0];
+  assert.equal(first?.kind === 'family' ? first.uses.length : 0, 5_000);
+});
+
+test('inspection, plan and result replies are parsed', () => {
   const ready = {
     kind: 'ready',
     token: DIGEST,
@@ -169,7 +190,7 @@ test('inspection, plan and result replies are parsed and bounded', () => {
     existing: undefined,
   };
   assert.equal(parseFontInspection({ files: [ready, { kind: 'refused', name: 'b', reason: 'damaged' }] }).files.length, 2);
-  assert.throws(() => parseFontInspection({ files: [{ ...ready, bytes: 21 * 1024 * 1024 }] }));
+  assert.equal(parseFontInspection({ files: Array.from({ length: 200 }, () => ({ ...ready, bytes: 90 * 1024 * 1024 })) }).files.length, 200);
   assert.throws(() => parseFontInspection({ files: [{ ...ready, format: 'eot' }] }));
   assert.throws(() => parseFontInspection({ files: [{ ...ready, axes: [{ tag: 'wght', min: 'a', max: 1 }] }] }));
   assert.throws(() => parseFontInspection({ files: [{ kind: 'refused', name: 'b', reason: 'cursed' }] }));
@@ -178,7 +199,10 @@ test('inspection, plan and result replies are parsed and bounded', () => {
   assert.equal(parseFontPlan({ changes: [{ kind: 'remove-file', file: 'src/a.woff2' }], notes: [note] }).notes.length, 1);
   assert.throws(() => parseFontPlan({ changes: [{ kind: 'delete-everything', file: 'x' }], notes: [] }));
   assert.throws(() => parseFontPlan({ changes: [], notes: [{ ...note, kind: 'gossip' }] }));
-  assert.throws(() => parseFontPlan({ changes: [], notes: Array.from({ length: 201 }, () => note) }));
+  const change = { kind: 'remove-file', file: 'src/a.woff2' };
+  const plan = parseFontPlan({ changes: Array.from({ length: 900 }, () => change), notes: Array.from({ length: 900 }, () => note) });
+  assert.equal(plan.changes.length, 900);
+  assert.equal(plan.notes.length, 900);
   assert.deepEqual(
     parseFontsResult({ ok: false, error: { code: 'changed' } }, () => 1),
     { ok: false, error: { code: 'changed' } },

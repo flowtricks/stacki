@@ -24,7 +24,7 @@
 // Pure, bounded and total: code is data here, so no input throws.
 
 import { assert } from '../../shared/core/assert';
-import { LIMITS } from '../../shared/core/limits';
+import { LIMITS, PLATFORM_LIMITS } from '../../shared/core/limits';
 import { CONDITIONAL_LIMITS, isReferencePath, quoteOf, type GroupMatch, type Quote } from './conditionalValue';
 import { needsParentheses } from './conditionCodeScan';
 
@@ -33,11 +33,12 @@ export const CONDITION_EXPRESSION_LIMITS = {
   groupsMax: CONDITIONAL_LIMITS.groupsMax,
   conditionsPerGroupMax: CONDITIONAL_LIMITS.conditionsPerGroupMax,
   tokensMax: CONDITIONAL_LIMITS.tokensMax,
-  parenthesesDepthMax: CONDITIONAL_LIMITS.parenthesesDepthMax,
+  // This reader recurses once per parenthesis; 512 levels stay inside a thread's call stack.
+  parenthesesDepthMax: 512,
   subjectCharsMax: CONDITIONAL_LIMITS.referenceCharsMax,
-  stringCharsMax: 200,
+  stringCharsMax: PLATFORM_LIMITS.stringUnitsMax,
   // The longest test the rich reading cuts into parts: far past any if a person writes; longer is shown as code.
-  richCodeCharsMax: 16_384,
+  richCodeCharsMax: PLATFORM_LIMITS.stringUnitsMax,
 } as const satisfies Record<string, number>;
 
 /** What a condition compares a name with. */

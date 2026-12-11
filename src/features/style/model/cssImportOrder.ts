@@ -31,9 +31,6 @@ export type ImportStatement = {
   readonly layer: string | undefined;
 };
 
-/** The most imports one stylesheet is read for: a stylesheet is untrusted input. */
-export const IMPORTS_PER_FILE_MAX = 512;
-
 // `@import "x.css"`, `@import 'x.css'`, `@import url(x.css)`, `@import url("x.css")`, then an
 // optional `layer` or `layer(name)` before any media condition.
 const IMPORT_PATTERN = /@import\s+(?:url\(\s*(?:"([^"]*)"|'([^']*)'|([^)\s]*))\s*\)|"([^"]*)"|'([^']*)')\s*(?:layer(?:\(\s*([^)]*?)\s*\))?(?![\w-]))?/gi;
@@ -43,9 +40,6 @@ export function importsOf(code: string): ImportStatement[] {
   const text = code.replace(/\/\*[\s\S]*?\*\//g, '');
   const found: ImportStatement[] = [];
   for (const match of text.matchAll(IMPORT_PATTERN)) {
-    if (found.length >= IMPORTS_PER_FILE_MAX) {
-      break;
-    }
     const target = (match[1] ?? match[2] ?? match[3] ?? match[4] ?? match[5] ?? '').trim();
     if (target.length === 0) {
       continue;
@@ -54,7 +48,6 @@ export function importsOf(code: string): ImportStatement[] {
     const layered = /\blayer\b/i.test(wholeMatch.slice(wholeMatch.search(/["')]\s*layer/i) + 1));
     found.push({ target, layer: layered ? (match[6] ?? '').trim() : undefined });
   }
-  assert(found.length <= IMPORTS_PER_FILE_MAX, 'importsOf: the imports are bounded');
   return found;
 }
 

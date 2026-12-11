@@ -11,25 +11,28 @@
 import { assert } from '../core/assert';
 import { count, digest, list, object, pathText, record, text } from '../core/boundary';
 import type { Digest } from '../core/brand';
+import { PLATFORM_LIMITS } from '../core/limits';
 import { parseOptionalMessageRef, type MessageRef } from '../core/i18n/messageReference';
 import { err, ok, type Result } from '../core/result';
 import { parseRefusal, type PropertyError } from './propertyErrors';
 
+// A report lists the project's own selectors, files and names, so none of these is a size of its own: each is the
+// platform's ceiling for a string or an array (AGENTS.md rule 11).
 export const SELECTOR_USAGE_LIMITS = {
-  /** Selector entries in one report. A large site holds a few thousand. */
-  entriesMax: 50_000,
-  /** Characters of one selector as reported; longer selectors are cut for display only. */
-  selectorCharsMax: 2_048,
+  /** Selector entries in one report. */
+  entriesMax: PLATFORM_LIMITS.arrayLengthMax,
+  /** Characters of one selector as reported. */
+  selectorCharsMax: PLATFORM_LIMITS.stringUnitsMax,
   /** Required names one entry lists. */
-  namesPerEntryMax: 64,
+  namesPerEntryMax: PLATFORM_LIMITS.arrayLengthMax,
   /** Characters of one class or id name. */
-  nameCharsMax: 256,
+  nameCharsMax: PLATFORM_LIMITS.stringUnitsMax,
   /** Project notes in one report: files that could not be read, and why. */
-  notesMax: 500,
+  notesMax: PLATFORM_LIMITS.arrayLengthMax,
   /** Stylesheet files one report or cleanup covers. */
-  filesMax: 5_000,
+  filesMax: PLATFORM_LIMITS.arrayLengthMax,
   /** Selectors one cleanup may remove. */
-  removalsMax: 10_000,
+  removalsMax: PLATFORM_LIMITS.arrayLengthMax,
 } as const satisfies Record<string, number>;
 
 export type SelectorScope = 'global' | 'scoped';

@@ -11,9 +11,9 @@
 import { useTranslate } from '../lib/i18n/useTranslate';
 import { useEffect, useState } from 'react';
 import { assert } from '../../shared/core/assert';
-import { APP_LIMITS, type AppSummary } from '../../shared/properties/apps';
+import { type AppSummary } from '../../shared/properties/apps';
 import { appAccessFeature } from '../../shared/properties/appsRpc';
-import { ROLE_LIMITS, can, type RoleView } from '../../shared/properties/projectRoles';
+import { can, type RoleView } from '../../shared/properties/projectRoles';
 import { listApps } from '../ipc/appsBridge';
 import { badgeText, useAppBadgeCount } from '../features/apps/appBadges';
 import { AppTile } from '../features/apps/AppTile';
@@ -30,8 +30,6 @@ export function railAppId(appId: string): string {
 
 /** The pinned apps `role` sees on the rail: installed, usable, in the order they were pinned. */
 export function pinnedRailApps(role: RoleView, installed: readonly AppSummary[]): readonly AppSummary[] {
-  assert(role.pinnedApps.length <= ROLE_LIMITS.pinnedAppsMax, 'Pins are bounded by the roles parser');
-  assert(installed.length <= APP_LIMITS.appsMax, 'Installed apps are bounded');
   const apps: AppSummary[] = [];
   for (const appId of role.pinnedApps) {
     const app = installed.find((candidate) => candidate.manifest.id === appId);

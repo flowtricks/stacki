@@ -141,28 +141,32 @@ test('a chosen file is written the way Astro reads it from the entry', () => {
   assert.deepEqual(write('public/images/x.svg'), { ok: true, value: '/images/x.svg' });
 });
 
-test('a path outside the project, of another type or past a limit is refused', () => {
+test('a path outside the project or of another type is refused', () => {
   const refuse = (rel, error) => assert.deepEqual(images.markdownImageAddress(rel, 'src/content/blog'), { ok: false, error }, rel);
   refuse('src/../../etc/x.png', 'outside');
   refuse('/etc/x.png', 'outside');
   refuse('node_modules/x.png', 'outside');
   refuse('src//x.png', 'outside');
   refuse('src', 'outside');
-  refuse(`src/${'a/'.repeat(images.RICH_IMAGE_LIMITS.segmentsMax)}x.png`, 'outside');
   refuse('src/pages/index.astro', 'type');
   refuse('src\\assets\\x.png', 'address');
   refuse('src/assets/x\n.png', 'address');
   refuse('src/assets/a#b.png', 'address');
-  refuse(`src/${'a'.repeat(images.RICH_IMAGE_LIMITS.addressCharsMax)}.png`, 'address');
-  for (const url of ['javascript:alert(1)', 'data:image/png;base64,AA', 'https://a b', '//host/x.png', `https://x.com/${'a'.repeat(3000)}`]) {
+  for (const url of ['javascript:alert(1)', 'data:image/png;base64,AA', 'https://a b', '//host/x.png']) {
     assert.deepEqual(images.markdownImageURL(url), { ok: false, error: 'address' }, url.slice(0, 40));
   }
   assert.equal(images.markdownImageURL('https://cdn.example.com/x.png').ok, true);
 });
 
-test('alt text is one bounded line', () => {
+test('alt text is one line of any length', () => {
   assert.equal(images.imageAltText('a\n\nb'), 'a b');
-  assert.equal(images.imageAltText('a'.repeat(5000)).length, images.RICH_IMAGE_LIMITS.altCharsMax);
+  assert.equal(images.imageAltText('a'.repeat(50_000)).length, 50_000);
+});
+
+test('a deep path and a long address are written as they are', () => {
+  const deep = `public/${'a/'.repeat(200)}x.png`;
+  assert.equal(images.markdownImageAddress(deep, 'src/content/blog').ok, true);
+  assert.equal(images.markdownImageURL(`https://x.com/${'a'.repeat(30_000)}.png`).ok, true);
 });
 
 const file = (rel) => ({ rel, name: rel.split('/').pop(), parent: '', root: rel.split('/')[0], isDir: false, abs: `/p/${rel}`, size: 1 });
@@ -204,12 +208,15 @@ test('what shows an image never reaches what is written', () => {
   assert.ok(later.includes('src="app://src/assets/x.png"'));
 });
 
-test('rich text code is a bounded list of typed blocks, or nothing is written', () => {
+test('rich text code is a list of typed blocks of any length, or nothing is written', () => {
   const value = [{ _type: 'block', _key: 'a', children: [{ _type: 'span', _key: 'b', text: 'Hi' }] }];
   assert.deepEqual(images.parsePortableTextCode(images.portableTextCode(value)), { ok: true, value });
   assert.deepEqual(images.parsePortableTextCode('  '), { ok: true, value: undefined });
   assert.deepEqual(images.parsePortableTextCode('[]'), { ok: true, value: undefined });
-  for (const code of ['[', '{}', '"text"', '[1]', '[{}]', '[{"_type":1}]', `[${'{"_type":"block"},'.repeat(2000)}{"_type":"block"}]`]) {
+  for (const code of ['[', '{}', '"text"', '[1]', '[{}]', '[{"_type":1}]']) {
     assert.deepEqual(images.parsePortableTextCode(code), { ok: false, error: 'invalid' }, code.slice(0, 40));
   }
+  const long = images.parsePortableTextCode(`[${'{"_type":"block"},'.repeat(5000)}{"_type":"block"}]`);
+  assert.equal(long.ok, true, 'a long document is no cap');
+  assert.equal(long.value.length, 5001);
 });

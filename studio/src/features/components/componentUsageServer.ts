@@ -6,10 +6,9 @@ import type { ComponentUsageFile } from '../../../vendor/stacki/src/features/pal
 import { walk, readListedSource, supportedPath } from '../project/projectServer';
 import { packageComponentFiles } from '../../../vendor/stacki/electron/lib/componentSources';
 import { componentFile } from '../../../vendor/stacki/shared/properties/componentDefaults';
+import { PLATFORM_LIMITS } from '../../../vendor/stacki/shared/core/limits';
 import { readProjectFolders } from '../../../vendor/stacki/electron/lib/projectFolders';
 import { configOf, folderHolding, foldersFor, type ProjectFolders } from '../../../vendor/stacki/shared/properties/projectFolders';
-
-const USAGE_BYTES_MAX = 20_000_000;
 
 export async function scanComponentUsage(root: string, selected?: string) {
   const folders = configOf(readProjectFolders(root));
@@ -20,34 +19,21 @@ export async function scanComponentUsage(root: string, selected?: string) {
   if (selected && !targets.includes(selected)) {
     throw new Error('Select a component inside this project');
   }
-  if (targets.length > 1000) {
-    throw new Error('Component usage scan exceeds 1000 components');
-  }
   const aliases = aliasMap(root);
-  const sources: {
-    readonly file: string;
-    readonly text: string;
-    readonly counts: ReturnType<typeof instanceCounts>;
-  }[] = [];
-  let size = 0;
+  // Each file is read in turn and only its tag counts are kept, so a project of any size is scanned in the memory
+  // its names take.
+  const sources: { readonly file: string; readonly counts: ReturnType<typeof instanceCounts> }[] = [];
   for (const file of paths) {
-    const text = await readListedSource(root, file, USAGE_BYTES_MAX);
-    size += text.length;
-    if (size > USAGE_BYTES_MAX) {
-      throw new Error('Component usage scan exceeds 20 MB of source');
-    }
-    sources.push({ file, text, counts: instanceCounts(text, path.resolve(root, file), aliases) });
-  }
-  if (size * (selected ? 1 : targets.length) > 100_000_000) {
-    throw new Error('Component usage scan exceeds the source processing limit');
+    const text = await readListedSource(root, file, PLATFORM_LIMITS.stringUnitsMax);
+    sources.push({ file, counts: instanceCounts(text, path.resolve(root, file), aliases) });
   }
   return (selected ? [selected] : targets).map((target) => {
     const files: ComponentUsageFile[] = [];
-    for (const { file, text, counts } of sources) {
+    for (const { file, counts } of sources) {
       if (file === target) {
         continue;
       }
-      const count = instancesIn(text, {
+      const count = instancesIn(undefined, {
         file: path.resolve(root, file),
         targetPath: path.resolve(root, target),
         name: path.basename(target, '.astro'),

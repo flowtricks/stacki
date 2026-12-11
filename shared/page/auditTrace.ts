@@ -9,7 +9,6 @@
 // The trace is static and only locates: whether a value is present or missing is
 // decided from the rendered head, never from here.
 import { assert } from '../core/assert';
-import { LIMITS } from '../core/limits';
 import { attrState, nodeChildren, nodeProps } from './auditMarkup';
 import type { AuditFileInput } from './auditStatic';
 import type { PageNode, PairedNode } from './pageNodeTypes';
@@ -30,10 +29,6 @@ interface Hop {
   readonly tag: string;
   readonly callee: AuditFileInput;
 }
-
-/** Instances one trace follows: a layout inside a layout inside a page is three. */
-const HOPS_MAX = 6;
-const NODES_MAX = 20_000;
 
 export interface TraceInput {
   readonly page: AuditFileInput;
@@ -62,7 +57,6 @@ export function traceAuthored(input: TraceInput): Authored | undefined {
     return constant ?? here;
   }
   const hops = instanceChain(input, leafFile.file);
-  assert(hops === undefined || hops.length <= HOPS_MAX, 'traceAuthored: the chain is bounded');
   return hops === undefined ? { kind: 'file', file: leafFile.file } : climb(hops, leafFile, prop);
 }
 
@@ -85,7 +79,6 @@ export interface ChainTraceInput {
  */
 export function traceThrough(input: ChainTraceInput): Authored | undefined {
   assert(input.leaf.path.length > 0, 'traceThrough: the value has an element');
-  assert(input.within.length <= LIMITS.treeDepthMax * 4, 'traceThrough: the markers around one element are bounded');
   const leafFile = input.files.get(input.leaf.file);
   const element = leafFile === undefined ? undefined : nodeAt(leafFile.nodes, input.leaf.path);
   // A component node holds a rendered element too: a dynamic tag (`<Tag href>`, where Tag is 'a').
@@ -99,7 +92,6 @@ export function traceThrough(input: ChainTraceInput): Authored | undefined {
   }
   const prop = value === undefined ? undefined : propBehind(leafFile, value.code);
   const hops = markedChain(input, leafFile);
-  assert(hops.length <= HOPS_MAX, 'traceThrough: the chain is bounded');
   if (prop === undefined) {
     // The markup does not say which prop holds it: the attribute arrives through a spread
     // (`<Tag {...tagAttrs}>`), or from code. The instances that rendered this copy do.
@@ -145,7 +137,7 @@ function passedValue(hops: readonly Hop[], value: string | undefined): Authored 
 function markedChain(input: ChainTraceInput, leafFile: AuditFileInput): readonly Hop[] {
   const hops: Hop[] = [];
   let callee = leafFile;
-  for (let index = input.within.length - 1; index >= 0 && hops.length < HOPS_MAX; index--) {
+  for (let index = input.within.length - 1; index >= 0; index--) {
     const place = input.within[index];
     assert(place !== undefined, 'markedChain: the marker exists');
     const caller = input.files.get(place.file);
@@ -278,7 +270,6 @@ export function destructuredProps(frontmatter: string): Destructured {
       }
     }
   }
-  assert(names.size <= NODES_MAX, 'destructuredProps: bounded');
   return { names, defaults, rest };
 }
 
@@ -347,9 +338,6 @@ function instanceChain(input: TraceInput, target: string): readonly Hop[] | unde
   for (let visited = 0; visited < queue.length; visited++) {
     const entry = queue[visited];
     assert(entry !== undefined, 'instanceChain: the queue holds an entry');
-    if (entry.hops.length >= HOPS_MAX) {
-      continue;
-    }
     for (const { node, path } of components(entry.file.nodes)) {
       const file = input.resolve(entry.file, node.name);
       const callee = file === undefined ? undefined : input.files.get(file);
@@ -372,18 +360,18 @@ function instanceChain(input: TraceInput, target: string): readonly Hop[] | unde
 function components(nodes: readonly PageNode[]): readonly { readonly node: PairedNode; readonly path: readonly number[] }[] {
   const found: { node: PairedNode; path: readonly number[] }[] = [];
   const pending = nodes.map((node, index) => ({ node, path: [index] as readonly number[] })).reverse();
-  for (let visited = 0; pending.length > 0; visited++) {
-    assert(visited < NODES_MAX, 'components: a file stays inside the tree bound');
+  while (pending.length > 0) {
     const entry = pending.pop();
     assert(entry !== undefined, 'components: the stack holds an entry');
     if (entry.node.kind === 'component') {
       found.push({ node: entry.node, path: entry.path });
     }
-    pending.push(
-      ...nodeChildren(entry.node)
-        .map((child, index) => ({ node: child, path: [...entry.path, index] }))
-        .reverse(),
-    );
+    const children = nodeChildren(entry.node);
+    for (let index = children.length - 1; index >= 0; index--) {
+      const node = children[index];
+      assert(node !== undefined, 'components: the child exists');
+      pending.push({ node, path: [...entry.path, index] });
+    }
   }
   return found;
 }

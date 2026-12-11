@@ -31,6 +31,5 @@ export function RichCellText(props: { readonly source: string }) {
 /** The part of a value a cell reads: its start, up to the table's bound. */
 export function richCellSource(value: string): string {
   const source = value.length > TABLE_LIMITS.previewSourceCharsMax ? value.slice(0, TABLE_LIMITS.previewSourceCharsMax) : value;
-  assert(source.length <= TABLE_LIMITS.previewSourceCharsMax, 'richCellSource: a cell reads a bounded start of its value');
   return source;
 }

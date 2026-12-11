@@ -8,6 +8,7 @@
 // outlines (PreviewOverlays.tsx) and Studio's preview client (previewClient.ts)
 // both draw from that.
 import { assert } from '../core/assert';
+import { LIMITS } from '../core/limits';
 
 /** The two outline modes: the editor's own, and the one that reaches inside closed components. */
 export const CANVAS_OUTLINE_MODES = ['normal', 'deep'] as const;
@@ -92,9 +93,6 @@ export interface CanvasHighlight {
   readonly style: CanvasHighlightStyle;
 }
 
-/** A path a highlight names at most (LIMITS.attrCharsMax). */
-const HIGHLIGHT_PATH_CHARS_MAX = 4096;
-
 /** A highlight a message carries, or undefined for none or for what is not one: frames check what they are told. */
 export function parseCanvasHighlight(input: unknown): CanvasHighlight | undefined {
   if (typeof input !== 'object' || input === null) {
@@ -103,10 +101,10 @@ export function parseCanvasHighlight(input: unknown): CanvasHighlight | undefine
   const path: unknown = Reflect.get(input, 'path');
   const occurrence: unknown = Reflect.get(input, 'occurrence');
   const node = parseDeepHoverNode(Reflect.get(input, 'node'));
-  if (typeof path !== 'string' || path.length === 0 || path.length > HIGHLIGHT_PATH_CHARS_MAX) {
+  if (typeof path !== 'string' || path.length === 0 || path.length > LIMITS.ipcPathCharsMax) {
     return undefined;
   }
-  if (typeof occurrence !== 'number' || !Number.isSafeInteger(occurrence) || occurrence < 0 || occurrence > 100_000) {
+  if (typeof occurrence !== 'number' || !Number.isSafeInteger(occurrence) || occurrence < 0) {
     return undefined;
   }
   const style = CANVAS_HIGHLIGHT_STYLES.find((candidate) => candidate === Reflect.get(input, 'style')) ?? 'selected';

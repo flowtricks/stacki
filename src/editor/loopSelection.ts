@@ -25,15 +25,12 @@ export interface LoopCopy {
   readonly copies: number | undefined;
 }
 
-const COPIES_MAX = 20_000;
-
 /**
  * The item index in each enclosing loop (outermost first) the copy sits in, or
  * undefined when `counts` do not account for the copy. `counts` holds how many
  * items each loop's list has, or undefined where the list is not known.
  */
 export function loopIndexesOfCopy(copy: LoopCopy, counts: readonly (number | undefined)[]): readonly number[] | undefined {
-  assert(counts.length <= 64, 'loopIndexesOfCopy: loop nesting is bounded');
   if (!Number.isSafeInteger(copy.occurrence) || copy.occurrence < 0) {
     return undefined;
   }
@@ -45,7 +42,8 @@ export function loopIndexesOfCopy(copy: LoopCopy, counts: readonly (number | und
     }
     sizes.push(count);
     total *= count;
-    if (total > COPIES_MAX) {
+    // Past what a number counts exactly, the copy's digits cannot be told apart.
+    if (!Number.isSafeInteger(total)) {
       return undefined;
     }
   }
@@ -111,7 +109,6 @@ export interface LoopSelection {
  * that marks none.
  */
 export function loopSelectionOf(input: LoopSelectionInput): LoopSelection {
-  assert(input.loopIds.length <= 64, 'loopSelectionOf: loop nesting is bounded');
   const clicked = input.clicked !== undefined && input.clicked.nodeId === input.selectedId ? input.clicked : undefined;
   const passes = clicked?.iterations ?? [];
   const items = input.loopIds.map((id): number | undefined => {

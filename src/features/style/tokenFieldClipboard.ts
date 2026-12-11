@@ -1,4 +1,5 @@
 import { assert } from '../../../shared/core/assert';
+import { LIMITS } from '../../../shared/core/limits';
 import { isHTMLElementInDocument } from './model/dom';
 
 // Copy, cut, paste and drop for the token field (TokenField.tsx).
@@ -20,15 +21,6 @@ import { isHTMLElementInDocument } from './model/dom';
 // An unclosed `var(` never matches, so it stays text.
 export const VARIABLE_REFERENCE_PATTERN = /var\(\s*--[A-Za-z0-9_-]+[^)]*\)/gi;
 
-export const CLIPBOARD_LIMITS = {
-  // A pasted value is a line of CSS, or a few; a clipboard far past this is not a value.
-  pastedCharactersMax: 65_536,
-  // How many references a paste draws as chips (TOKEN_FIELD_LIMITS.chipsMax).
-  referencesMax: 256,
-  // How deep a copied selection is read (TOKEN_FIELD_LIMITS.nestingDepthMax).
-  nestingDepthMax: 64,
-} as const satisfies Record<string, number>;
-
 // The zero-width caret slot buildTokenHtml leaves beside a chip, and the
 // non-breaking space Chromium types at the end of a contentEditable: neither is
 // part of the value (serializeTokens drops the first and writes the second as a space).
@@ -40,13 +32,9 @@ export type PastedSegment = { readonly kind: 'text'; readonly text: string } | {
 
 /** `text` split into literal runs and the variable references between them, in order. */
 export function pastedSegments(text: string): readonly PastedSegment[] {
-  assert(text.length <= CLIPBOARD_LIMITS.pastedCharactersMax, 'pastedSegments: the text is bounded');
   const segments: PastedSegment[] = [];
   let at = 0;
   for (const match of text.matchAll(VARIABLE_REFERENCE_PATTERN)) {
-    if (segments.length >= CLIPBOARD_LIMITS.referencesMax * 2) {
-      break; // Past the bound the rest stays text, which still reads back as the same CSS.
-    }
     const start = match.index;
     if (start > at) {
       segments.push({ kind: 'text', text: text.slice(at, start) });
@@ -68,15 +56,12 @@ export function pastedSegments(text: string): readonly PastedSegment[] {
  */
 export type PastedLineBreaks = 'keep' | 'join';
 
-/** Clipboard text as the field takes it: Windows line ends made `\n`, breaks kept or joined, cut to the bound. */
+/** Clipboard text as the field takes it, whole: Windows line ends made `\n`, breaks kept or joined. */
 export function pastedText(raw: string, lineBreaks: PastedLineBreaks): string {
   const unixText = raw.replace(/\r\n?/g, '\n');
   const text = lineBreaks === 'keep' ? unixText : unixText.replace(/[ \t]*\n[ \t]*/g, ' ');
   assert(!text.includes('\r'), 'pastedText: no carriage return is left');
-  if (text.length <= CLIPBOARD_LIMITS.pastedCharactersMax) {
-    return text;
-  }
-  return text.slice(0, CLIPBOARD_LIMITS.pastedCharactersMax);
+  return text;
 }
 
 /**
@@ -126,7 +111,7 @@ export function selectedSource(root: HTMLElement, bare: string): string | undefi
 export function fragmentSource(node: Node, ownerDocument: Document, bare: string): string {
   let out = '';
   const walk = (parent: Node, depth: number): void => {
-    if (depth > CLIPBOARD_LIMITS.nestingDepthMax) {
+    if (depth > LIMITS.treeDepthMax) {
       return;
     }
     parent.childNodes.forEach((child) => {

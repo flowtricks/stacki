@@ -1,6 +1,6 @@
 // The settings of a host Stacki has no integration for. Only "How it deploys" shows at first; choosing a script or
 // a link reveals that one field, and the host's name and address stay behind their disclosure.
-import { CUSTOM_DEPLOYS, PUBLISH_LIMITS, type CustomDeploy, type CustomHosting, type PublishConfig } from '../../../shared/properties/publishConfig';
+import { CUSTOM_DEPLOYS, type CustomDeploy, type CustomHosting, type PublishConfig } from '../../../shared/properties/publishConfig';
 import Dropdown from '../../ui/Dropdown';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { FieldLabel, MoreOptions, ScriptDropdown, TextField } from './publishFields';
@@ -74,7 +74,6 @@ export function PublishCustomFields(props: Props) {
         <TextField
           label={translate('publish.custom.hostName')}
           value={custom.hostName ?? ''}
-          maxLength={PUBLISH_LIMITS.hostNameCharsMax}
           change={(hostName) => setCustom(withDetail(custom, 'hostName', hostName))}
         />
         <PublishedSiteField config={config} change={change} />

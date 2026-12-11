@@ -422,14 +422,9 @@ function parseReloadReason(input: unknown): PreviewReloadReason {
   return found;
 }
 
-// The marker paths an image carries: each a path the frame wrote, a bounded number of them (electron/preload/frameImage.ts).
-const IMAGE_PATHS_MAX = 128;
+// The marker paths an image carries: each a path the frame wrote (electron/preload/frameImage.ts).
 function parseImagePaths(input: unknown): readonly string[] {
-  const paths = list(pathText)(input);
-  if (paths.length > IMAGE_PATHS_MAX) {
-    throw new Error('Preview image: too many marker paths');
-  }
-  return paths;
+  return list(pathText)(input);
 }
 
 function parseLocatedMessage(value: Readonly<Record<string, unknown>>): LocatedEvent {

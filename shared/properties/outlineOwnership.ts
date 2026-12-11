@@ -34,7 +34,6 @@ export type Ownership = 'slot' | 'component';
  * was written by the page, so it can only have reached the instance's DOM through a slot.
  */
 export function ownershipOf(paths: readonly string[]): Ownership {
-  assert(paths.length <= 64, 'ownershipOf: an element carries a bounded number of paths');
   return paths.length > 0 && paths.every((path) => !path.includes('|')) ? 'slot' : 'component';
 }
 

@@ -158,7 +158,6 @@ export const VARIANT_SCOPE_GLOBAL = '__avbVariantScope';
  */
 export function variantOverrideStatement(component: string): string {
   assert(component.length > 0, 'variantOverrideStatement: names a component');
-  assert(component.length <= VARIANT_LIMITS.pathCharsMax, 'variantOverrideStatement: the path is bounded');
   const scope = `globalThis[${JSON.stringify(VARIANT_SCOPE_GLOBAL)}]`;
   const statement =
     `{ const __avbScope = ${scope}; let __avbVariant = __avbScope && __avbScope.getStore(); ` +

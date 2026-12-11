@@ -2,6 +2,7 @@
 // read-only under the list: a host may apply them as well as, or before, it. Each file is a quiet heading with a "?"
 // on what that host does with it and "Open as code"; its rules are the same one-line rows, every one of them, without
 // edit actions. They are changed in their own file.
+import { useScrolledSlice } from '../../ui/growingSlice';
 import type { OtherRedirects as Other } from '../../../shared/properties/redirects/redirectsContract';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import HelpTip from '../../ui/HelpTip';
@@ -41,23 +42,24 @@ export function OtherRedirects({ others, openFile }: { readonly others: readonly
               </button>
             )}
           </div>
-          <ol className="redirects-list">
-            {other.rules.map((rule) => (
-              <RedirectRow
-                key={rule.id}
-                rule={rule}
-                problems={[]}
-                editable={false}
-                draggable={false}
-                rowProps={{}}
-                rowClass=""
-                gap={undefined}
-                actions={undefined}
-              />
-            ))}
-          </ol>
+          <OtherRules rules={other.rules} />
         </section>
       ))}
     </>
   );
 }
+
+/** One file's rules, drawn a batch at a time as the screen is scrolled to them. */
+function OtherRules({ rules }: { readonly rules: Other['rules'] }) {
+  const { shown, more, sentinelRef } = useScrolledSlice('rules', rules.length, RULES_BATCH);
+  return (
+    <ol className="redirects-list">
+      {rules.slice(0, shown).map((rule) => (
+        <RedirectRow key={rule.id} rule={rule} problems={[]} editable={false} draggable={false} rowProps={{}} rowClass="" gap={undefined} actions={undefined} />
+      ))}
+      {more && <li ref={sentinelRef} aria-hidden="true" />}
+    </ol>
+  );
+}
+
+const RULES_BATCH = 200;

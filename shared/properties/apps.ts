@@ -8,6 +8,7 @@
 //
 // The bounds live here, beside the parsers that enforce them (AGENTS.md §10):
 // no other module answers to them.
+import { PLATFORM_LIMITS } from '../core/limits';
 import { parseAppCommands, parseShortcutClaims, type AppCommand } from './appShortcuts';
 import { parseAppSettingDeclarations, type AppSettingDeclaration } from './appSettings';
 import { parseAppPermissionDeclarations, type AppPermissionDeclaration } from './appPermissions';
@@ -39,8 +40,8 @@ export const APP_LIMITS = {
   nameCharsMax: 60,
   descriptionCharsMax: 280,
   versionCharsMax: 32,
-  /** Installed apps in one project. */
-  appsMax: 50,
+  /** Installed apps in one project: however many it installs (AGENTS.md rule 11). */
+  appsMax: PLATFORM_LIMITS.arrayLengthMax,
   /** What a waiting update adds that the installed version lacked (`appManifestAdditions`), at most this many lines. */
   updateAdditionsMax: 64,
   updateAdditionCharsMax: 160,
@@ -57,8 +58,8 @@ export const APP_LIMITS = {
   pathDepthMax: 8,
   /** The manifest file's own size. */
   manifestBytesMax: 16 * 1024,
-  /** The lockfile's size: 50 apps of about 1 KiB each, with room. */
-  lockBytesMax: 256 * 1024,
+  /** The lockfile: it grows with the apps the project installs, so only the string ceiling bounds it. */
+  lockBytesMax: PLATFORM_LIMITS.stringUnitsMax,
   /**
    * The manifest's `window.width` and `window.height`. In panel mode the side panel
    * also clamps the width to its own range (ResizablePanel.tsx: 260 to 600 pixels).

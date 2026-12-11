@@ -13,10 +13,10 @@
 // (videoUploadTicket); the key stays here.
 
 import { assert } from '../../../shared/core/assert';
+import { PLATFORM_LIMITS } from '../../../shared/core/limits';
 import { described, type Described } from '../../../shared/properties/i18n/messageRef';
 import {
   BUNNY_TUS_ENDPOINT,
-  MEDIA_HOSTING_LIMITS,
   MEDIA_ORDER_FILE,
   VIDEO_DEFAULT_FILE,
   VIDEO_UPLOAD_LIMITS,
@@ -24,7 +24,7 @@ import {
   type MediaSecret,
   type VideoUploadTicket,
 } from '../../../shared/properties/mediaHosting';
-import { MEDIA_HTTP_LIMITS, MediaHostError, expectOk, readText, send, statusProblem, type MediaFetch, type MediaRequest } from './mediaHttp';
+import { MEDIA_HTTP_LIMITS, MediaHostError, expectOk, readListing, readText, send, statusProblem, type MediaFetch, type MediaRequest } from './mediaHttp';
 import type { MediaStore, StoredFile } from './mediaStore';
 import { sha256Hex } from './sigV4';
 
@@ -77,20 +77,24 @@ export function bunnyStreamStore(connection: Pick<BunnyStreamConnection, 'librar
     });
   // Every store call answers a promise, so a refusal is a rejected one, never a throw the caller does not await.
   const unsupported = (): Promise<never> => Promise.reject(new MediaHostError(described('cmsBackend.media.streamUnsupported'), 0));
-  const videos = async (): Promise<{ readonly files: readonly StoredFile[]; readonly truncated: boolean }> => {
-    const bound = MEDIA_HOSTING_LIMITS.entriesPerFolderMax;
+  const videos = async (): Promise<readonly StoredFile[]> => {
     const files: StoredFile[] = [];
-    // Newest first, a page at a time, until the library ends or the panel's bound is passed.
-    for (let page = 1; files.length <= bound; page++) {
+    const seen = new Set<string>();
+    // Newest first, a page at a time, until the library ends (or a page brings nothing new).
+    for (let page = 1; page <= PLATFORM_LIMITS.arrayLengthMax; page++) {
       const response = await request('GET', `${library}?page=${page}&itemsPerPage=${BUNNY_STREAM_LIMITS.itemsPerPage}&orderBy=date`, {});
       await expectOk(response, describeFailure);
-      const listed = parseVideoPage(JSON.parse(await readText(response)));
-      files.push(...listed.files);
-      if (listed.files.length < BUNNY_STREAM_LIMITS.itemsPerPage || files.length >= listed.total) {
+      const listed = parseVideoPage(JSON.parse(await readListing(response)));
+      const fresh = listed.files.filter((file) => !seen.has(file.name));
+      for (const file of fresh) {
+        seen.add(file.name);
+        files.push(file);
+      }
+      if (listed.files.length < BUNNY_STREAM_LIMITS.itemsPerPage || files.length >= listed.total || fresh.length === 0) {
         break;
       }
     }
-    return { files: files.slice(0, bound), truncated: files.length > bound };
+    return files;
   };
   return {
     // i18n-ignore: Brand name of the media host.
@@ -99,8 +103,7 @@ export function bunnyStreamStore(connection: Pick<BunnyStreamConnection, 'librar
       if (folder !== '') {
         return { folders: [], files: [], truncated: false };
       }
-      const listed = await videos();
-      return { folders: [], files: listed.files, truncated: listed.truncated };
+      return { folders: [], files: await videos(), truncated: false };
     },
     keysUnder: () => unsupported(),
     // The only file the panel reads is a folder's order, which a library does not keep: it lists newest first.
@@ -207,8 +210,8 @@ export function parseVideoPage(input: unknown): { readonly files: readonly Store
   if (!Array.isArray(items) || typeof total !== 'number' || !Number.isSafeInteger(total) || total < 0) {
     throw new MediaHostError(described('cmsBackend.media.streamUnreadable'), 0);
   }
-  const bounded: readonly unknown[] = items.slice(0, BUNNY_STREAM_LIMITS.itemsPerPage);
-  return { files: bounded.map(parseVideo), total };
+  const videos: readonly unknown[] = items;
+  return { files: videos.map(parseVideo), total };
 }
 
 function parseVideo(input: unknown): StoredFile {

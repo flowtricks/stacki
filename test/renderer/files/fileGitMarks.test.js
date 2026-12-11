@@ -200,15 +200,6 @@ test('the tree shows the marks, never waits for git, redraws nothing for the sam
   assert.equal(row('src').dataset.git, 'conflicted');
   assert.equal(badge('café.txt') ?? undefined, undefined);
 
-  main.git = { kind: 'too-many', limit: 20000 };
-  await renderSecond(3);
-  await settle();
-  assert.equal(document.querySelector('[data-git]') ?? undefined, undefined);
-  assert.equal(toasts.filter((message) => /no Git marks/.test(message)).length, 1);
-  await renderSecond(4);
-  await settle();
-  assert.equal(toasts.filter((message) => /no Git marks/.test(message)).length, 1);
-
   main.git = { kind: 'none' };
   await renderSecond(5);
   await settle();

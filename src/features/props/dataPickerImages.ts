@@ -10,12 +10,12 @@
 // Pure, so the rules are pinned by tests without a renderer.
 
 import { assert } from '../../../shared/core/assert';
-import { LIMITS } from '../../../shared/core/limits';
+import { LIMITS, PLATFORM_LIMITS } from '../../../shared/core/limits';
 
 /** The prefix Vite serves a file outside its root by, followed by the file's absolute path. */
 const FS_PREFIX = '/@fs/';
 // Path steps a relative specifier climbs at most: a project is never deeper than this.
-const PATH_STEPS_MAX = 64;
+const PATH_STEPS_MAX = PLATFORM_LIMITS.arrayLengthMax;
 
 /**
  * The specifier (`../assets/hero.webp`) that names the file at `address` from the file `fromFile`, both in project

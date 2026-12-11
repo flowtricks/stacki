@@ -62,7 +62,8 @@ const check = (what, condition, detail) => {
   refuses('[...defaults, "other"]', 'a spread');
   refuses('[{ value, label }]', 'an object that names things instead of saying them');
   refuses('[{ value: { deep: 1, ...more } }]', 'an object inside an object that is a program');
-  refuses('[{ a: { b: { c: { d: 1 } } } }]', 'an object nested past the bound a List property’s fields go');
+  const deep = `[{ a: ${'{ b: '.repeat(12)}1${' }'.repeat(12)} }]`;
+  check('an object nested many levels deep is still a group, kept as written', arrayText(arrayItems(deep)) === deep);
   check('an object inside an object is a nested group, kept as written', arrayText(arrayItems('[{ value: { deep: 1 } }]')) === '[{ value: { deep: 1 } }]');
   refuses('["a", other]', 'an item that is a name');
   refuses('[items.map((i) => i.name)]', 'a call');

@@ -7,9 +7,9 @@
 // at the useful one (Block where the group allows everything, Allow where it blocks everything), and a choice that
 // would change nothing says so in a tip. Pages and folders are picked many at a time, or a pattern is typed in plain
 // words (robotsPatterns.ts); either way it is one change, one review, one undo. Read only, each rule is plain words.
+import { useScrolledSlice } from '../../ui/growingSlice';
 import { useState } from 'react';
 import { accessOf, groupsFor } from '../../../shared/properties/seo/robots/robotsAccess';
-import { SEO_LIMITS } from '../../../shared/properties/seo/seoLimits';
 import { crawlerLabel, crawlersOf } from '../../../shared/properties/seo/robots/robotsCrawlers';
 import type { RobotsGroup, RobotsOutline, RobotsRule } from '../../../shared/properties/seo/robots/robotsDocument';
 import type { RobotsEdit } from '../../../shared/properties/seo/robots/robotsEdits';
@@ -52,7 +52,6 @@ export interface RobotsRulesProps {
   readonly onEdit: (edit: RobotsEdit) => void;
 }
 
-const PICKER_ROWS_MAX = 100;
 /** Pages a rule's tip lists by name; the rest are counted. */
 const MATCHES_SHOWN_MAX = 12;
 
@@ -238,7 +237,7 @@ function AddRules(props: {
       reportErrorToast(translate('seo.robots.pattern.refused.empty'));
       return;
     }
-    props.onEdit({ op: 'add-rules', group: props.group, kind, paths: paths.slice(0, SEO_LIMITS.rulesPerEditMax) });
+    props.onEdit({ op: 'add-rules', group: props.group, kind, paths });
     setPicked([]);
     setTyped('');
   };
@@ -276,8 +275,7 @@ function AddRules(props: {
             placeholder={translate('seo.robots.rule.search')}
             values={picked}
             selectAll
-            valuesMax={SEO_LIMITS.rulesPerEditMax}
-            options={props.paths.slice(0, PICKER_ROWS_MAX * 50).map((choice) => ({
+            options={props.paths.map((choice) => ({
               value: choice.path,
               label: choice.path,
               ...(choice.folder ? { hint: translate('seo.robots.rule.folder') } : {}),
@@ -368,6 +366,8 @@ function hidesSiteFromSearch(outline: RobotsOutline, group: RobotsGroup, rule: R
   return crawlersOf('search').some((crawler) => groupsFor(outline, crawler.agent).includes(group) && accessOf(outline, crawler.agent) === 'blocked');
 }
 
+const RULE_ROWS_BATCH = 100;
+
 function GroupRules(
   props: Omit<RobotsRulesProps, 'outline'> & {
     readonly outline: RobotsOutline;
@@ -376,6 +376,7 @@ function GroupRules(
     readonly onAdd: () => void;
   },
 ) {
+  const { shown, more, sentinelRef } = useScrolledSlice('rules', props.group.rules.length, RULE_ROWS_BATCH);
   const translate = useTranslate();
   const { group, index, readOnly, onEdit } = props;
   const names = groupNamesText(group, translate);
@@ -410,7 +411,7 @@ function GroupRules(
           </>
         )}
       </div>
-      {group.rules.map((rule) => (
+      {group.rules.slice(0, shown).map((rule) => (
         <RuleRow
           key={rule.line}
           rule={rule}
@@ -421,6 +422,7 @@ function GroupRules(
           onEdit={onEdit}
         />
       ))}
+      {more && <div ref={sentinelRef} aria-hidden="true" />}
       {others !== '' && (
         <div className="seo-chips">
           <SeoChip label={translate('seo.robots.group.others', { lines: others })} help={translate('seo.robots.group.othersHelp')} />

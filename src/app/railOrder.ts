@@ -14,6 +14,7 @@
 //
 // The order belongs to the person, not the project: it is kept for the app as a whole (railOrderStore.ts),
 // never in a `.stacki/` file or any project directory.
+import { PLATFORM_LIMITS } from '../../shared/core/limits';
 import { assert } from '../../shared/core/assert';
 import { LEGACY_SETTINGS_VIEWS } from '../lib/settingsSections';
 
@@ -42,8 +43,8 @@ export interface RailTarget {
 /** Items that never go into Settings: Settings itself (it holds that list) and the AI chat. */
 export const RAIL_FIXED_IDS: readonly string[] = ['projectSettings', 'ai'];
 
-/** The most ids a stored list is read for; a rail has a few dozen buttons at most. */
-export const RAIL_ORDER_IDS_MAX = 64;
+/** Ids a stored list is read for: every one, since pinned apps have buttons too (AGENTS.md rule 11). */
+export const RAIL_ORDER_IDS_MAX = PLATFORM_LIMITS.arrayLengthMax;
 /** The longest id the order holds; the rail's ids are short words. */
 export const RAIL_ORDER_ID_CHARS_MAX = 64;
 

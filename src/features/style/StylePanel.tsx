@@ -220,8 +220,6 @@ interface ScrollAnchor {
 // The visible rows remembered across a switch, top first, bounded: the panel shows a few
 // dozen rows at once.
 const SCROLL_ANCHOR_CANDIDATES_MAX = 64;
-// Every row the panel can draw, with room: a sanity bound on the scans above.
-const SCROLL_ANCHOR_ROWS_MAX = 4096;
 const SCROLL_ANCHOR_SELECTOR = '[data-prop], .embed-editor_section-title, button.u-select-button[aria-label], [role="group"][aria-label]';
 const SCROLL_RESERVE_PROPERTY = '--switch-scroll-reserve';
 // Moves within this of each other are one move: tops are measured to the half pixel.
@@ -253,7 +251,6 @@ function visibleAnchors(scroller: HTMLElement): ScrollAnchor[] {
   const anchors: ScrollAnchor[] = [];
   const seen = new Set<string>();
   const elements = scroller.querySelectorAll(SCROLL_ANCHOR_SELECTOR);
-  assert(elements.length <= SCROLL_ANCHOR_ROWS_MAX, 'visibleAnchors: the panel has a bounded number of rows');
   for (const element of elements) {
     if (anchors.length >= SCROLL_ANCHOR_CANDIDATES_MAX) {
       break;
@@ -276,7 +273,6 @@ function anchorsByKey(scroller: HTMLElement, keys: ReadonlySet<string>): ScrollA
   const anchors: ScrollAnchor[] = [];
   const seen = new Set<string>();
   const elements = scroller.querySelectorAll(SCROLL_ANCHOR_SELECTOR);
-  assert(elements.length <= SCROLL_ANCHOR_ROWS_MAX, 'anchorsByKey: the panel has a bounded number of rows');
   for (const element of elements) {
     const key = anchorKeyOf(element);
     if (keys.has(key) && !seen.has(key)) {

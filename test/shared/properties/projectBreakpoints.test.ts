@@ -15,7 +15,6 @@ import {
   BREAKPOINT_DEFAULTS,
   BREAKPOINT_DEFAULT_CONFIG,
   BREAKPOINT_DEFAULT_LIST,
-  BREAKPOINT_LIMITS,
   DESKTOP_DEFAULT,
   boundaryPx,
   breakpointCondition,
@@ -222,10 +221,8 @@ test('bad entries are refused: ids, names, values, units, keys', () => {
   assert.equal(failureCode(one({ id: 5 })), 'breakpoints-id');
   assert.equal(failureCode(one({ id: 'Bad Id' })), 'breakpoints-id');
   assert.equal(failureCode(one({ id: 'desktop' })), 'breakpoints-id', 'Desktop is not a breakpoint');
-  assert.equal(failureCode(one({ id: 'a'.repeat(BREAKPOINT_LIMITS.idCharsMax + 1) })), 'breakpoints-id');
   assert.equal(failureCode(one({ name: 5 })), 'breakpoints-name');
   assert.equal(failureCode(one({ name: '' })), 'breakpoints-name');
-  assert.equal(failureCode(one({ name: 'x'.repeat(BREAKPOINT_LIMITS.nameCharsMax + 1) })), 'breakpoints-name');
   assert.equal(failureCode(one({ name: 'tab\there' })), 'breakpoints-name');
   assert.equal(failureCode(one({ value: 0 })), 'breakpoints-range');
   assert.equal(failureCode(one({ value: 1e15 })), 'breakpoints-range');
@@ -240,15 +237,25 @@ test('bad entries are refused: ids, names, values, units, keys', () => {
   assert.equal(failureCode(parseBreakpoints({ ...fileOf([]), note: 1 })), 'breakpoints-shape');
 });
 
-test('ids and names must be unique, and the count is bounded', () => {
+test('ids and names must be unique, and a list of any size round-trips', () => {
   assert.equal(failureCode(parseBreakpoints(fileOf([entry('bp-1', 100, 'rem'), entry('bp-1', 64, 'rem')]))), 'breakpoints-duplicate');
   assert.equal(
     failureCode(parseBreakpoints(fileOf([entry('bp-1', 100, 'rem', { name: 'Big' }), entry('bp-2', 64, 'rem', { name: 'big' })]))),
     'breakpoints-name-duplicate',
   );
-  const many = Array.from({ length: BREAKPOINT_LIMITS.countMax + 1 }, (_, index) => entry(`bp-${index + 1}`, 7000 - index * 400, 'px'));
-  assert.equal(failureCode(parseBreakpoints(fileOf(many))), 'breakpoints-count');
-  assert.equal(parseBreakpoints(fileOf(many.slice(0, BREAKPOINT_LIMITS.countMax))).ok, true);
+  const many = Array.from({ length: 300 }, (_, index) =>
+    entry(`bp-${index + 1}`, 7600 - index * 20, 'px', { name: `A very long breakpoint name number ${index}` }),
+  );
+  const parsed = parseBreakpoints(fileOf(many));
+  assert.ok(parsed.ok);
+  assert.equal(parsed.value.list.length, 300);
+  const reread = parseBreakpointsSource(serializeBreakpoints(parsed.value));
+  assert.equal(reread.ok && reread.value.list.length, 300);
+  assert.equal(nextBreakpointId(parsed.value.list), 'bp-301');
+  assert.equal(
+    uniqueBreakpointName(parsed.value.list, 'A very long breakpoint name number 0', (item) => item.name ?? item.id),
+    'A very long breakpoint name number 0 2',
+  );
 });
 
 test('wrong shapes, versions and sources are error values, never throws', () => {
@@ -258,7 +265,6 @@ test('wrong shapes, versions and sources are error values, never throws', () => 
   assert.equal(failureCode(parseBreakpoints({ version: 5, breakpoints: [] })), 'breakpoints-version');
   assert.equal(failureCode(parseBreakpoints({ breakpoints: [] })), 'breakpoints-version');
   assert.equal(failureCode(parseBreakpointsSource('{ "version": 4, ')), 'breakpoints-unreadable');
-  assert.equal(failureCode(parseBreakpointsSource(JSON.stringify({ ...goodFile, note: 'x'.repeat(BREAKPOINT_LIMITS.fileBytesMax) }))), 'breakpoints-limit');
 });
 
 test('version 3 (stored directions) reads at the same widths; a stored direction that disagrees is read as derived, with no rewrite', () => {

@@ -625,7 +625,6 @@ export const messages = {
   },
   'props.remove.keptUndefined': 'इसका कोई डिफ़ॉल्ट नहीं था, इसलिए स्थिरांक undefined है, जैसे तब जब कुछ पास न किया गया हो।',
   'props.remove.keptZero': 'इसका कोई डिफ़ॉल्ट नहीं था, इसलिए स्थिरांक में इसका पहला मान है।',
-  'props.remove.moreFiles': { one: 'और {count} फ़ाइल', other: 'और {count} फ़ाइलें' },
   'props.remove.noUsages': 'कोई इंस्टेंस इसे पास नहीं करता।',
   'props.remove.reads': 'इसका अपना कोड अब भी इसे पढ़ता है। पहले ये पठन हटाएँ:',
   'props.remove.reviewLine': '{path}, पंक्ति {line}',

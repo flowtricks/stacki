@@ -57,13 +57,6 @@ export const messages = {
   'selectors.folder.root': 'Katalog główny projektu',
   'selectors.keepList.readError': 'Nie można odczytać .stacki/styles.json: {error}',
   'selectors.lock.changeSheet': 'Zmień blokadę arkusza stylów',
-  'selectors.lock.tooMany': {
-    one: 'Odblokowanie {selector} zablokowałoby osobno 1 inny styl w {where}, przekraczając limit {limit} nazw w .stacki/styles.json. Odblokuj zamiast tego {where}.',
-    few: 'Odblokowanie {selector} zablokowałoby osobno {count} inne style w {where}, przekraczając limit {limit} nazw w .stacki/styles.json. Odblokuj zamiast tego {where}.',
-    many: 'Odblokowanie {selector} zablokowałoby osobno {count} innych stylów w {where}, przekraczając limit {limit} nazw w .stacki/styles.json. Odblokuj zamiast tego {where}.',
-    other:
-      'Odblokowanie {selector} zablokowałoby osobno {count} innego stylu w {where}, przekraczając limit {limit} nazw w .stacki/styles.json. Odblokuj zamiast tego {where}.',
-  },
   'selectors.lock.unlockStyle': 'Odblokuj styl',
   'selectors.more': 'Pokaż więcej',
   'selectors.notes': {
@@ -86,8 +79,6 @@ export const messages = {
   'selectors.problem.styleNoClosing': 'Blok {tag} nie ma znacznika zamykającego tam, gdzie umieścił go parser',
   'selectors.problem.styleNoPosition': 'Blok {tag} nie ma pozycji w źródle',
   'selectors.problem.tagOpen': 'Znacznik nigdy nie jest zamknięty znakiem >',
-  'selectors.problem.tooManySelectors': 'Projekt ma zbyt wiele selektorów',
-  'selectors.problem.tooManyToCheck': 'Zbyt wiele selektorów do sprawdzenia',
   'selectors.reason.computedClasses': '{to} oblicza klasy z danych, które {from} wczytuje spoza projektu',
   'selectors.reason.injectedHtml': '{to} wstawia HTML, który {from} może dostarczyć spoza projektu',
   'selectors.reason.packageFile': 'Nie można odczytać pliku zainstalowanego pakietu: {detail}',

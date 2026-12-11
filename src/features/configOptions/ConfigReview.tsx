@@ -7,6 +7,7 @@ import type { ConfigPlan } from '../../../shared/properties/configOptions/config
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { CodeInline } from '../../ui/CodeBlock';
 import { ArrowRightIcon } from '../../ui/Icons';
+import { useGrowingSlice } from '../../ui/growingSlice';
 import InfoHint from '../../ui/InfoHint';
 import Popup from '../../ui/Popup';
 import { Skeleton, SkeletonRows } from '../../ui/Skeleton';
@@ -15,7 +16,8 @@ import type { ConfigReview } from './useConfigOptions';
 
 function Impact({ plan }: { readonly plan: ConfigPlan }) {
   const translate = useTranslate();
-  const { examples, files, filesMore, searchFiles } = plan.impact;
+  const { examples, files, searchFiles } = plan.impact;
+  const slice = useGrowingSlice('impact', files.length, 100);
   if (examples.length === 0 && files.length === 0 && !searchFiles) {
     return undefined;
   }
@@ -43,13 +45,15 @@ function Impact({ plan }: { readonly plan: ConfigPlan }) {
             <InfoHint text={translate('site.impact.filesHelp')} />
           </span>
           {searchFiles && <div className="source-impact-row">{translate('site.impact.searchFiles')}</div>}
-          {files.map((file) => (
-            <div key={file.file} className="source-impact-row">
-              <CodeInline text={file.file} />
-              <span className="seo-muted">{translate(file.reason === 'site-address' ? 'site.impact.siteAddress' : 'site.impact.rootLink')}</span>
-            </div>
-          ))}
-          {filesMore > 0 && <div className="source-impact-row seo-muted">{translate('site.impact.more', { count: filesMore })}</div>}
+          <div className="source-impact-list" ref={slice.rootRef}>
+            {files.slice(0, slice.shown).map((file) => (
+              <div key={file.file} className="source-impact-row">
+                <CodeInline text={file.file} />
+                <span className="seo-muted">{translate(file.reason === 'site-address' ? 'site.impact.siteAddress' : 'site.impact.rootLink')}</span>
+              </div>
+            ))}
+            {slice.more && <div ref={slice.sentinelRef} aria-hidden="true" />}
+          </div>
         </div>
       )}
     </>

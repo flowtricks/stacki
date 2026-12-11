@@ -1,14 +1,10 @@
 // A project data collection's values as the view compares them (view/viewValues.ts): text as text, rich text as
 // its words, numbers as numbers (a cleared number field holds '' and is empty), switches, dates as calendar text,
 // a list of words or of named groups as its items. Code and groups of fields have no order and only answer "empty".
-import { assert } from '../../../../../shared/core/assert';
 import { toRecord } from '../../../../../shared/core/record';
 import { isExpr, type FieldType } from '../../cmsSchema';
 import { plainText } from '../CellParts';
 import { EMPTY_VALUE, type CellValue, type ValueKind } from '../view/viewValues';
-
-/** Items of a list a cell's value reads, at most: a longer list compares by its first ones. */
-const LIST_ITEMS_MAX = 200;
 
 export function localKind(type: FieldType): ValueKind {
   switch (type) {
@@ -58,12 +54,8 @@ export function localCellValue(value: unknown): CellValue {
     return { kind: 'text', text: /<[a-z][^>]*>/i.test(value) ? plainText(value).replace(/\s+/g, ' ').trim() : value };
   }
   if (Array.isArray(value)) {
-    const items = value
-      .slice(0, LIST_ITEMS_MAX)
-      .map(itemText)
-      .filter((item) => item !== '');
-    assert(items.length <= LIST_ITEMS_MAX, 'localCellValue: list items are bounded');
-    return { kind: 'list', items };
+    // Every item: a filter or a search looks through the whole list.
+    return { kind: 'list', items: value.map(itemText).filter((item) => item !== '') };
   }
   // A group of fields: present, but with nothing to sort or match by.
   return { kind: 'list', items: [itemText(value)].filter((item) => item !== '') };

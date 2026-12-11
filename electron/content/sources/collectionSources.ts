@@ -27,7 +27,7 @@ export function collectionSourceOf(projectPath: string, collection: ContentColle
   if (recognized.kind === 'unlisted') {
     return undefined;
   }
-  const skippedRows = Math.min(listed.skippedRows ?? 0, COLLECTION_SOURCE_LIMITS.rowsCountMax);
+  const skippedRows = listed.skippedRows ?? 0;
   if (listed.buildCheck === 'threw') {
     const detail = (listed.failure ?? '').slice(0, COLLECTION_SOURCE_LIMITS.detailCharsMax);
     return { kind: recognized.kind, access: { kind: 'read', reason: 'parser-failed', detail }, skippedRows };

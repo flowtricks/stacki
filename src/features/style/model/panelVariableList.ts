@@ -14,9 +14,6 @@ import type { ProjectVariable } from './webflow';
 //
 // The variable being declared is left out too: `--x: var(--x)` is a cycle, never a choice.
 
-/** The most variables one listing holds; past it the rest of the project is not offered. */
-export const PANEL_LISTING_MAX = 4_096;
-
 /** The panel's variables in its order, and its blocks for each file's rule group. */
 export interface PanelListing {
   readonly variables: readonly ProjectVariable[];
@@ -55,7 +52,7 @@ export function panelListing(
         const names: string[] = [];
         for (const row of block.rows) {
           for (const cell of row.cells) {
-            if (cell === undefined || cell.name === options.self || variables.length >= PANEL_LISTING_MAX) {
+            if (cell === undefined || cell.name === options.self) {
               continue;
             }
             const unique = `${key}\u0000${cell.name}`;
@@ -81,7 +78,6 @@ export function panelListing(
       }
     }
   }
-  assert(variables.length <= PANEL_LISTING_MAX, 'panelListing: the listing is bounded');
   assert(
     options.self === undefined || variables.every((variable) => variable.binding !== `var(${options.self})`),
     'panelListing: the declared variable is never offered to itself',

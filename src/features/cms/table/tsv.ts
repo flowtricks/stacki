@@ -4,8 +4,6 @@
 // Reading and writing follow the same rule, so a block copied from the table
 // pastes back unchanged.
 import { assert } from '../../../../shared/core/assert';
-import type { Result } from '../../../../shared/core/result';
-import { TABLE_LIMITS } from './tableLimits';
 
 export type TextBlock = readonly (readonly string[])[];
 
@@ -18,7 +16,6 @@ export function tsvCell(text: string): string {
 }
 
 export function toTsv(block: TextBlock): string {
-  assert(block.length <= TABLE_LIMITS.pasteLinesMax * 40, 'toTsv: a copied block is bounded by the table');
   const text = block.map((row) => row.map(tsvCell).join('\t')).join('\n');
   assert(text.split('\n').length >= block.length, 'toTsv: every row is a line');
   return text;
@@ -29,10 +26,7 @@ export function toTsv(block: TextBlock): string {
  * spreadsheet adds one) is not an empty row. Rows may differ in length; a
  * missing cell is an empty one for the caller to decide about.
  */
-export function parseTsv(text: string): Result<TextBlock, 'tooLarge'> {
-  if (text.length > TABLE_LIMITS.clipboardCharsMax) {
-    return { ok: false, error: 'tooLarge' };
-  }
+export function parseTsv(text: string): TextBlock {
   const rows: string[][] = [];
   let row: string[] = [];
   let cell = '';
@@ -70,9 +64,6 @@ export function parseTsv(text: string): Result<TextBlock, 'tooLarge'> {
     if (character === '\n' || character === '\r') {
       row.push(cell);
       rows.push(row);
-      if (rows.length > TABLE_LIMITS.pasteLinesMax) {
-        return { ok: false, error: 'tooLarge' };
-      }
       row = [];
       cell = '';
       index += character === '\r' && text[index + 1] === '\n' ? 2 : 1;
@@ -93,5 +84,5 @@ export function parseTsv(text: string): Result<TextBlock, 'tooLarge'> {
     rows.every((line) => line.length > 0),
     'parseTsv: every row holds a cell',
   );
-  return { ok: true, value: rows };
+  return rows;
 }

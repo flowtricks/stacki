@@ -612,7 +612,6 @@ export const messages = {
   'props.remove.kept': { other: '保留為常數：{constant}（於第 {lines} 行讀取）。' },
   'props.remove.keptUndefined': '它沒有預設值，因此常數為 undefined，與未傳入時相同。',
   'props.remove.keptZero': '它沒有預設值，因此常數保有其第一個值。',
-  'props.remove.moreFiles': { other: '以及其他 {count} 個檔案' },
   'props.remove.noUsages': '沒有任何實例傳入它。',
   'props.remove.reads': '它自己的程式碼仍會讀取它。請先移除這些讀取：',
   'props.remove.reviewLine': '{path}，第 {line} 行',

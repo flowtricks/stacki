@@ -22,11 +22,11 @@ import { hidesChildRows } from '../../editor/treeSelection';
 import type { NavigatorNode } from './structureModel';
 
 /**
- * Rows that match on their own, at most. A page of tens of thousands of nodes searched for `d` would
- * otherwise draw a row for nearly every one of them; past this the later matches are left out and the
- * panel says so. The Navigator is not windowed, so the bound is on rows drawn.
+ * Matching rows drawn at a time. A page of tens of thousands of nodes searched for `d` would otherwise draw a row for
+ * nearly every one of them at once; the panel draws this many and more as the end is scrolled to (growingSlice.ts).
+ * Every match is found and counted, whatever is drawn.
  */
-export const NAVIGATOR_MATCHES_MAX = 500;
+export const NAVIGATOR_MATCHES_BATCH = 500;
 
 /** What a query is held against for one node, folded once when the index is built. */
 export interface NavigatorIndexEntry {
@@ -51,35 +51,17 @@ export interface NavigatorIndexEntry {
 /** Each node's search entry, by node id. */
 export type NavigatorSearchIndex = ReadonlyMap<string, NavigatorIndexEntry>;
 
-/** One attribute or prop value longer than this is not searchable: it is data, not words (an inlined SVG, a long blob). */
-export const NAVIGATOR_VALUE_CHARS_MAX = 500;
-
-/** A URL-like value longer than this is not searchable. Short ones (`/about`) are. */
-export const NAVIGATOR_URL_CHARS_MAX = 120;
-
-/** A run of text with no space this long is a token or encoded data (base64), not words. */
-export const NAVIGATOR_TOKEN_CHARS_MAX = 100;
-
-/** All the words one row holds as content (its text, string props and attributes) stop growing here. */
-export const NAVIGATOR_CONTENT_CHARS_MAX = 2_000;
-
 /** Characters of context on each side of a content match in a row's snippet. */
 export const NAVIGATOR_SNIPPET_CONTEXT_CHARS = 20;
 
-/** A query longer than this is cut: the parser reads at most this many characters. */
-export const NAVIGATOR_QUERY_LENGTH_MAX = 200;
-
-/** Terms read from one query; the rest are left out. */
-export const NAVIGATOR_TERMS_MAX = 8;
-
 export interface NavigatorSearchResult {
-  /** The matching rows and their ancestors, in page order. */
+  /** The first `drawnMax` matching rows and their ancestors, in page order. */
   readonly nodes: readonly NavigatorNode[];
-  /** Rows that matched on their own, never more than NAVIGATOR_MATCHES_MAX. */
+  /** Rows that matched on their own, drawn or not. */
   readonly matchCount: number;
-  /** True when more rows matched than the bound lets through. */
-  readonly capped: boolean;
-  /** For rows that matched by their content, the matched words with a little context, by node id. */
+  /** Their ids in page order, so a match not yet drawn can be drawn up to. */
+  readonly matchIds: readonly string[];
+  /** For drawn rows that matched by their content, the matched words with a little context, by node id. */
   readonly snippets: ReadonlyMap<string, string>;
 }
 
@@ -102,45 +84,34 @@ export function buildNavigatorIndex(nodes: readonly NavigatorNode[], rowLabels?:
 }
 
 /**
- * The tree reduced to the rows that hold every word of the query, and their ancestors. A query with
- * no word keeps nothing: the panel draws the page instead of searching.
+ * The tree reduced to the rows that hold every word of the query, and their ancestors, keeping the first `drawnMax`
+ * matches; all of them are counted. A query with no word keeps nothing: the panel draws the page instead of searching.
  */
-export function searchNavigator(nodes: readonly NavigatorNode[], index: NavigatorSearchIndex, query: string): NavigatorSearchResult {
+export function searchNavigator(
+  nodes: readonly NavigatorNode[],
+  index: NavigatorSearchIndex,
+  query: string,
+  drawnMax: number = Number.MAX_SAFE_INTEGER,
+): NavigatorSearchResult {
+  assert(drawnMax >= 0, 'A search draws no fewer than no rows');
   const terms = parseNavigatorQuery(query);
-  const budget = new MatchBudget();
   if (terms.length === 0) {
-    return { nodes: [], matchCount: 0, capped: false, snippets: new Map() };
+    return { nodes: [], matchCount: 0, matchIds: [], snippets: new Map() };
   }
-  const walk: Walk = { index, terms, budget, labelled: new Set<string>(), snippets: new Map<string, string>() };
+  const walk: Walk = { index, terms, drawnMax, matchIds: [], labelled: new Set<string>(), snippets: new Map<string, string>() };
   const kept = keepAll(nodes, walk, 0);
-  assert(budget.matches <= NAVIGATOR_MATCHES_MAX, 'Matches stay within the bound');
-  return { nodes: kept, matchCount: budget.matches, capped: budget.capped, snippets: walk.snippets };
+  return { nodes: kept, matchCount: walk.matchIds.length, matchIds: walk.matchIds, snippets: walk.snippets };
 }
 
 interface Walk {
   readonly index: NavigatorSearchIndex;
   readonly terms: readonly QueryTerm[];
-  readonly budget: MatchBudget;
+  readonly drawnMax: number;
+  /** Every row that matched on its own, in page order. */
+  readonly matchIds: string[];
   /** Rows a matching comment labels: they are kept so the comment folds into them as it does on the page. */
   readonly labelled: Set<string>;
   readonly snippets: Map<string, string>;
-}
-
-// The count of rows that matched on their own. A class, so the walk's parameter is never assigned to:
-// the walk asks the budget to take a match and the budget owns its own counters.
-class MatchBudget {
-  matches = 0;
-  capped = false;
-
-  /** Spends one match; false, and the walk is marked capped, when none is left. */
-  take(): boolean {
-    if (this.matches >= NAVIGATOR_MATCHES_MAX) {
-      this.capped = true;
-      return false;
-    }
-    this.matches += 1;
-    return true;
-  }
 }
 
 function keepAll(nodes: readonly NavigatorNode[], walk: Walk, depth: number): readonly NavigatorNode[] {
@@ -226,13 +197,14 @@ function noteLabelled(nodes: readonly NavigatorNode[], walk: Walk): void {
   }
 }
 
-// A node matches on its own entry; the bound counts these, and past it nothing more matches.
+// Whether a node is drawn as a match: it matches on its own entry, and is among the first `drawnMax` that do.
 function matchesOwn(node: NavigatorNode, walk: Walk): boolean {
   const entry = walk.index.get(node.id);
   if (entry === undefined || !(walk.labelled.has(node.id) || termsMatch(entry, walk.terms))) {
     return false;
   }
-  if (!walk.budget.take()) {
+  walk.matchIds.push(node.id);
+  if (walk.matchIds.length > walk.drawnMax) {
     return false;
   }
   const snippet = snippetOf(entry, walk.terms);
@@ -307,12 +279,10 @@ function contentOf(node: NavigatorNode): string {
     return '';
   }
   const parts: string[] = [];
-  let length = 0;
   const add = (candidate: string | undefined): void => {
     const value = candidate === undefined ? undefined : searchableValue(candidate);
-    if (value !== undefined && length + value.length + 1 <= NAVIGATOR_CONTENT_CHARS_MAX) {
+    if (value !== undefined) {
       parts.push(value);
-      length += value.length + 1;
     }
   };
   for (const [name, attribute] of Object.entries(node.props ?? {})) {
@@ -344,26 +314,14 @@ function literalOf(expression: string): string | undefined {
   return body.includes(quote) || body.includes('${') || body.includes('\\') ? undefined : body;
 }
 
-/** A value as words: markup stripped, whitespace collapsed; undefined for what is not words or is too big. */
+/** A value as words: markup stripped, whitespace collapsed; undefined for what holds no words (a data URL, digits). */
 function searchableValue(raw: string): string | undefined {
-  if (raw.length > NAVIGATOR_VALUE_CHARS_MAX * 2) {
-    return undefined;
-  }
   // A tag is at most 300 characters, so this pattern cannot run away on a stray `<`.
   const value = raw
     .replace(/<[^<>]{0,300}>/gu, ' ')
     .replace(/\s+/gu, ' ')
     .trim();
-  if (value.length === 0 || value.length > NAVIGATOR_VALUE_CHARS_MAX || !/\p{L}/u.test(value)) {
-    return undefined;
-  }
-  if (value.startsWith('data:')) {
-    return undefined;
-  }
-  if (value.length > NAVIGATOR_URL_CHARS_MAX && /^(?:[a-z]+:\/\/|\/|\.\.?\/)/iu.test(value)) {
-    return undefined;
-  }
-  if (value.split(' ').some((token) => token.length > NAVIGATOR_TOKEN_CHARS_MAX)) {
+  if (value.length === 0 || !/\p{L}/u.test(value) || value.startsWith('data:')) {
     return undefined;
   }
   return value;
@@ -445,16 +403,15 @@ const NAME_BREAK = /[\s.#[\]<>/=]/u;
 const ATTRIBUTE_NAME = /^[\w:@.-]+$/u;
 
 /**
- * The terms of a query, read left to right in one pass over at most NAVIGATOR_QUERY_LENGTH_MAX
- * characters. No pattern here backtracks: each step scans forward to a delimiter and stops. Text the
+ * The terms of a query, read left to right in one pass. No pattern here backtracks: each step scans forward to a delimiter and stops. Text the
  * forms do not cover comes out as plain words, never an error.
  */
 export function parseNavigatorQuery(query: string): readonly QueryTerm[] {
-  const text = query.slice(0, NAVIGATOR_QUERY_LENGTH_MAX);
+  const text = query;
   const terms: QueryTerm[] = [];
   let at = 0;
   // Each pass consumes at least one character, so the walk ends within the text's length.
-  for (let pass = 0; pass <= text.length && at < text.length && terms.length < NAVIGATOR_TERMS_MAX; pass += 1) {
+  for (let pass = 0; pass <= text.length && at < text.length; pass += 1) {
     const first = text.charAt(at);
     if (/\s/u.test(first)) {
       at += 1;

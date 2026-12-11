@@ -16,10 +16,6 @@ import { readGroq, type GroqReading } from './groqSyntax';
 import type { LoopSource } from './loopQuery';
 import { decodeString, namePath, parseModule, type Js, type ParsedModule } from './loopSyntax';
 
-/** Files followed before the trace stops: a list is never more layers deep than this in practice. */
-export const TRACE_HOPS_MAX = 6;
-const LOCAL_CALLS_MAX = 8;
-
 export type TraceStep =
   | { readonly kind: 'value'; readonly name: string }
   | { readonly kind: 'function'; readonly name: string; readonly file: string }
@@ -61,8 +57,9 @@ export function traceFunction(text: string, file: string, functionName: string):
   // A local helper (`fetchOnce`) is followed in the same file; each name once.
   const pending = [functionName];
   const seen = new Set<string>();
-  for (let count = 0; pending.length > 0 && count < LOCAL_CALLS_MAX; count++) {
-    const name = pending.shift();
+  // A name is read once and only the module's own functions queue more, so the module bounds the queue.
+  for (let count = 0; count < pending.length; count++) {
+    const name = pending[count];
     const found = name === undefined || seen.has(name) ? undefined : module.functions.get(name);
     if (name === undefined || found === undefined) {
       continue;
@@ -129,7 +126,7 @@ interface FoundGroq {
 }
 
 function groqOf(node: Js, module: ParsedModule, depth: number): FoundGroq | undefined {
-  if (depth > LOCAL_CALLS_MAX || depth > LIMITS.treeDepthMax) {
+  if (depth > LIMITS.treeDepthMax) {
     return undefined;
   }
   if (node.kind === 'string') {

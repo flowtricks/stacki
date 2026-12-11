@@ -73,7 +73,6 @@ export const messages = {
   'structure.placement.voidParent': '„{parent}” nie może zawierać niczego w środku.',
   'structure.row.imported': 'Zaimportowano z {file}',
   'structure.binding.label': 'Powiązanie danych {path}',
-  'structure.search.capped': 'Pokazano pierwsze {count} wyników. Wpisz więcej, aby je zawęzić.',
   'structure.search.hint': 'Słowa, .class, #id, [attr=value], <tag>, /* comment',
   'structure.search.noMatch': 'Żaden element nie pasuje',
   'structure.search.placeholder': 'Szukaj warstw',

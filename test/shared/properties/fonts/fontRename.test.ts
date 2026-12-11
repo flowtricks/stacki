@@ -1,9 +1,9 @@
 // Goal: a font's name and main CSS variable, typed into its card, are checked by one rule on both sides of the
 // boundary: the card refuses a bad name with the right reason before asking the host anything, and the host's
 // request parser refuses the same shapes again. Method: each check given a good name, then the negative space
-// (empty, only `--`, too long, capitals, spaces, underscores, double and trailing dashes, unchanged, taken by
-// another font or role, taken without regard to case for family names), and the `variable` change request
-// parsed good and bad.
+// (empty, only `--`, capitals, spaces, underscores, double and trailing dashes, unchanged, taken by
+// another font or role, taken without regard to case for family names), a very long name taken whole, and the
+// `variable` change request parsed good and bad.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { parseFontChangeRequest } from '#dist/shared/properties/fonts/fontChanges.js';
@@ -30,7 +30,6 @@ test('each bad new variable is refused with its reason', () => {
     ['', 'empty'],
     ['--', 'empty'],
     ['   ', 'empty'],
-    [`--${'a'.repeat(100)}`, 'too-long'],
     ['--font-fraunces', 'unchanged'],
     ['--Font-Brand', 'shape'],
     ['--font brand', 'shape'],
@@ -49,10 +48,12 @@ test('each bad new variable is refused with its reason', () => {
   assert.equal(isNewFontVariable('--font-A1'), false);
 });
 
-test('a family name is checked for shape, length, change and a clash with another font', () => {
+test('a family name is checked for shape, change and a clash with another font', () => {
   assert.deepEqual(checkFamilyRename(' Brand Sans ', 'Inter', ['Fraunces']), { ok: true, value: 'Brand Sans' });
   assert.equal(refusal(checkFamilyRename('', 'Inter', [])), 'empty');
-  assert.equal(refusal(checkFamilyRename('x'.repeat(101), 'Inter', [])), 'too-long');
+  const long = 'x'.repeat(5_000);
+  assert.deepEqual(checkFamilyRename(long, 'Inter', []), { ok: true, value: long });
+  assert.deepEqual(checkVariableRename(`--${long}`, '--font-a', new Set()), { ok: true, value: `--${long}` });
   assert.equal(refusal(checkFamilyRename('Inter', 'Inter', [])), 'unchanged');
   assert.equal(refusal(checkFamilyRename('Quote"Name', 'Inter', [])), 'shape');
   assert.equal(refusal(checkFamilyRename('Brace{', 'Inter', [])), 'shape');
@@ -69,7 +70,6 @@ test('the variable change request parses good and refuses each bad shape', () =>
     { ...good, to: '--Font-Brand' },
     { ...good, to: 'font-brand' },
     { ...good, to: '--font brand' },
-    { ...good, to: `--${'a'.repeat(100)}` },
     { ...good, to: 7 },
     { ...good, to: undefined },
     { ...good, cssVariable: 'font-inter' },

@@ -81,7 +81,6 @@ export const messages = {
   'git.busy.switching': 'Wird gewechselt …',
   'git.busy.working': 'Wird bearbeitet …',
   'git.changes.discard': 'Änderungen an {name} verwerfen',
-  'git.changes.more': { one: '{count} weitere Datei nicht angezeigt', other: '{count} weitere Dateien nicht angezeigt' },
   'git.changes.title': 'Änderungen',
   'git.chip.committed': 'Änderungen gespeichert',
   'git.chip.committedSwitched': 'Auf {from} gespeichert, jetzt auf {branch}',
@@ -190,8 +189,6 @@ export const messages = {
   'git.error.restoreUnsaved': 'Hier gibt es ungespeicherte Änderungen. Speichere sie zuerst – beim Zurückgehen würden sie überschrieben.',
   'git.error.signingFailed':
     'Git konnte den Commit nicht signieren. Prüfe deinen Signaturschlüssel oder schalte das Signieren mit „git config commit.gpgsign false“ aus.',
-  'git.error.statusTooLarge':
-    'Mehr als {count} Dateien haben sich geändert. Füge generierte Ordner (wie node_modules) zu .gitignore hinzu und öffne die Liste dann erneut.',
   'git.error.switchFailed': 'Der Wechsel zu „{branch}“ war nicht möglich.',
   'git.error.timedOut':
     'Git hat zu lange gebraucht und wurde gestoppt. Versuche es erneut; falls es wieder passiert, prüfe, ob das Netzwerk oder ein Commit-Hook langsam ist.',
@@ -305,7 +302,6 @@ export const messages = {
   'git.switch.commitFirstTitle': 'Auf {from} speichern, dann wechseln',
   'git.switch.leave': 'Auf {from} lassen',
   'git.switch.leaveTitle': 'Auf {from} beiseitelegen und bei der Rückkehr wieder aufnehmen',
-  'git.switch.more': '+{count} weitere',
   'git.switch.title': 'Diese Änderungen können nicht mitkommen',
   'git.sync.conflict': 'GitHub und der Entwurf haben denselben Inhalt geändert. Wähle, welche Version für diese Dateien bleibt.',
   'git.sync.keepDraft': 'Entwurfsversionen behalten',
@@ -330,6 +326,5 @@ export const messages = {
   'git.type.scopeInvalid': 'Ein Bereich enthält keine Leerzeichen, Klammern oder Doppelpunkte.',
   'git.type.scopeLabel': 'Commit-Bereich',
   'git.type.scopePlaceholder': 'Bereich, z. B. nav',
-  'git.type.scopeTooLong': 'Ein Bereich hat höchstens {max} Zeichen.',
   'git.type.search': 'Typen suchen',
 } as const satisfies CatalogOf<MessageKey>;

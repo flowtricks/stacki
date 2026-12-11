@@ -32,7 +32,7 @@ export const messages = {
   'cmsFeed.step.find': 'Feed zoeken',
   'cmsFeed.step.idFrom': 'Pagina-adressen uit',
   'cmsFeed.step.itemsMax': 'Te bewaren berichten',
-  'cmsFeed.step.itemsMaxTip': 'De nieuwste berichten, tot 200.',
+  'cmsFeed.step.itemsMaxTip': 'De nieuwste berichten, tot 1000.',
   'cmsFeed.step.plainTextTip': 'Berichten worden als platte tekst bewaard: de opmaak blijft weg.',
   'cmsFeed.step.postCount': {
     one: '{count} bericht',

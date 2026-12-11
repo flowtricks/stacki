@@ -9,6 +9,7 @@
 // chip is a click only when it does not move: one that moves selects from the chip to the
 // pointer, as a drag from a word does. Chips inside the selection are marked so they show a
 // fill: the browser's own highlight only tints a chip's letters, which reads as "not taken".
+import { PLATFORM_LIMITS } from '../../../shared/core/limits';
 import { assert } from '../../../shared/core/assert';
 import { isDOMElement } from './richContentModel';
 
@@ -20,7 +21,7 @@ export const RICH_CHIP_LIMITS = {
   // A press that moves less than this is a click that wobbled, not a drag (the canvas's rule too).
   dragDistancePxMin: 4,
   // Chips one field marks; a field holds a few, and past this the rest go unmarked rather than stall a selection.
-  chipsMarkedMax: 1024,
+  chipsMarkedMax: PLATFORM_LIMITS.arrayLengthMax,
 } as const satisfies Record<string, number>;
 
 /** Marks each chip in `host` that the document's selection covers, and unmarks the rest. */

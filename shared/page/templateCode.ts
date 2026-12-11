@@ -108,9 +108,9 @@ function readFunctionNamesUncached(source: string): readonly TemplateCodeName[] 
       break;
     }
   }
-  const unique = names.filter((entry, index) => names.findIndex((other) => other.name === entry.name) === index);
+  const unique = firstOfEachName(names);
   assert(unique.length <= names.length, 'readFunctionNames: duplicates are dropped, never added');
-  return unique.slice(0, TEMPLATE_CODE_LIMITS.namesMax);
+  return unique;
 }
 
 // `(function)()` or `x.then(callback)`, as electron/parse/astroFunctionSyntax.ts reads them: the functions whose
@@ -372,9 +372,21 @@ function declaredNames(statements: readonly SyntaxNode[], text: string): readonl
       child = child.nextSibling;
     }
   }
-  const unique = names.filter((entry, index) => names.findIndex((other) => other.name === entry.name) === index);
+  const unique = firstOfEachName(names);
   assert(unique.length <= names.length, 'declaredNames: duplicates are dropped, never added');
-  return unique.slice(0, TEMPLATE_CODE_LIMITS.namesMax);
+  return unique;
+}
+
+// Each name once, the first declaration of it, in one pass.
+function firstOfEachName(names: readonly TemplateCodeName[]): readonly TemplateCodeName[] {
+  const seen = new Set<string>();
+  return names.filter((entry) => {
+    if (seen.has(entry.name)) {
+      return false;
+    }
+    seen.add(entry.name);
+    return true;
+  });
 }
 
 // `const label: string = item.title.toUpperCase()`: the name, the type it is written with, and the kind that type

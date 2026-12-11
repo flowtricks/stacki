@@ -80,7 +80,6 @@ export const messages = {
   'git.busy.switching': 'Alternando…',
   'git.busy.working': 'Trabalhando…',
   'git.changes.discard': 'Descartar alterações de {name}',
-  'git.changes.more': { one: 'Mais {count} arquivo não exibido', other: 'Mais {count} arquivos não exibidos' },
   'git.changes.title': 'Alterações',
   'git.chip.committed': 'Alterações salvas',
   'git.chip.committedSwitched': 'Salvo em {from}, agora em {branch}',
@@ -184,7 +183,6 @@ export const messages = {
   'git.error.restoreUnsaved': 'Há alterações não salvas aqui. Salve-as primeiro: voltar atrás as sobrescreveria.',
   'git.error.signingFailed':
     'O Git não conseguiu assinar o commit. Verifique sua chave de assinatura ou desative a assinatura com “git config commit.gpgsign false”.',
-  'git.error.statusTooLarge': 'Mais de {count} arquivos foram alterados. Adicione as pastas geradas (como node_modules) ao .gitignore e reabra a lista.',
   'git.error.switchFailed': 'Não foi possível mudar para “{branch}”.',
   'git.error.timedOut':
     'O Git demorou demais e foi interrompido. Tente de novo; se continuar acontecendo, verifique se a rede ou um hook de commit está lento.',
@@ -297,7 +295,6 @@ export const messages = {
   'git.switch.commitFirstTitle': 'Salvar em {from} e depois mudar',
   'git.switch.leave': 'Deixar em {from}',
   'git.switch.leaveTitle': 'Guarde-os à parte em {from} e retome quando voltar',
-  'git.switch.more': '+{count} mais',
   'git.switch.title': 'Estas alterações não podem ir com você',
   'git.sync.conflict': 'O GitHub e o rascunho alteraram o mesmo conteúdo. Escolha qual versão manter para estes arquivos.',
   'git.sync.keepDraft': 'Manter versões do rascunho',
@@ -322,6 +319,5 @@ export const messages = {
   'git.type.scopeInvalid': 'Um escopo não tem espaços, parênteses nem dois-pontos.',
   'git.type.scopeLabel': 'Escopo do commit',
   'git.type.scopePlaceholder': 'Escopo, ex.: nav',
-  'git.type.scopeTooLong': 'Um escopo tem no máximo {max} caracteres.',
   'git.type.search': 'Buscar tipos',
 } as const satisfies CatalogOf<MessageKey>;

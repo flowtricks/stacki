@@ -86,15 +86,6 @@ export const messages = {
   'selectors.folder.root': 'جذر المشروع',
   'selectors.keepList.readError': 'تعذّرت قراءة .stacki/styles.json: {error}',
   'selectors.lock.changeSheet': 'تغيير قفل ورقة الأنماط',
-  'selectors.lock.tooMany': {
-    zero: 'سيؤدي فتح قفل {selector} إلى قفل أنماط أخرى في {where} واحدًا تلو الآخر، متجاوزًا حد {limit} اسمًا في .stacki/styles.json. افتح قفل {where} بدلًا من ذلك.',
-    one: 'سيؤدي فتح قفل {selector} إلى قفل نمط واحد آخر في {where} واحدًا تلو الآخر، متجاوزًا حد {limit} اسمًا في .stacki/styles.json. افتح قفل {where} بدلًا من ذلك.',
-    two: 'سيؤدي فتح قفل {selector} إلى قفل نمطين آخرين في {where} واحدًا تلو الآخر، متجاوزًا حد {limit} اسمًا في .stacki/styles.json. افتح قفل {where} بدلًا من ذلك.',
-    few: 'سيؤدي فتح قفل {selector} إلى قفل {count} أنماط أخرى في {where} واحدًا تلو الآخر، متجاوزًا حد {limit} اسمًا في .stacki/styles.json. افتح قفل {where} بدلًا من ذلك.',
-    many: 'سيؤدي فتح قفل {selector} إلى قفل {count} نمطًا آخر في {where} واحدًا تلو الآخر، متجاوزًا حد {limit} اسمًا في .stacki/styles.json. افتح قفل {where} بدلًا من ذلك.',
-    other:
-      'سيؤدي فتح قفل {selector} إلى قفل {count} نمط آخر في {where} واحدًا تلو الآخر، متجاوزًا حد {limit} اسمًا في .stacki/styles.json. افتح قفل {where} بدلًا من ذلك.',
-  },
   'selectors.lock.unlockStyle': 'فتح قفل النمط',
   'selectors.more': 'عرض المزيد',
   'selectors.notes': {
@@ -119,8 +110,6 @@ export const messages = {
   'selectors.problem.styleNoClosing': 'ليس لكتلة {tag} وسم إغلاق في المكان الذي وضعها فيه المحلل',
   'selectors.problem.styleNoPosition': 'كتلة {tag} ليس لها موضع في المصدر',
   'selectors.problem.tagOpen': 'وسم لم يُغلق أبدًا بـ >',
-  'selectors.problem.tooManySelectors': 'يحتوي المشروع على محدِّدات كثيرة جدًا',
-  'selectors.problem.tooManyToCheck': 'محدِّدات كثيرة جدًا للفحص',
   'selectors.reason.computedClasses': '{to} يحسب الـ classes من بيانات يحمّلها {from} من خارج المشروع',
   'selectors.reason.injectedHtml': '{to} يُدرج HTML يمكن أن يوفره {from} من خارج المشروع',
   'selectors.reason.packageFile': 'تعذّرت قراءة ملف حزمة مثبّتة: {detail}',

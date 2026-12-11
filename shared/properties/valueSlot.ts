@@ -12,6 +12,7 @@
 //      ANDed on top, only when the slot is the whole value, never inside calc() and the like.
 // Read-only: nothing here edits a stylesheet.
 
+import { PLATFORM_LIMITS } from '../core/limits';
 import { assert } from '../core/assert';
 import { valuePredicateFor } from './propertyValueAccepts';
 
@@ -33,7 +34,7 @@ export const VALUE_SLOT_LIMITS = {
   /** Verdicts remembered across passes; the oldest is dropped first. */
   cacheEntriesMax: 4_096,
   /** An expression longer than this is not asked about (the slot is treated as the whole value). */
-  expressionCharsMax: 8_192,
+  expressionCharsMax: PLATFORM_LIMITS.stringUnitsMax,
 } as const;
 
 /** The slot in an expression carrying one SLOT_MARK, or undefined when it carries none. */

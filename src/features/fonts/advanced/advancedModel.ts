@@ -13,7 +13,6 @@ import {
   type AxisRange,
   type TagSetting,
 } from '../../../../shared/properties/fonts/fontAdvanced';
-import { FONT_LIMITS } from '../../../../shared/properties/fonts/fontLimits';
 import type { MessageKey, Translator } from '../../../lib/i18n/localeContext';
 import type { FontAction } from '../fontActions';
 import type { CardContext, Family } from '../card/cardContext';
@@ -75,10 +74,10 @@ export const COMMON_SUBSETS = ['latin', 'latin-ext', 'cyrillic', 'cyrillic-ext',
 export function subsetChoices(catalogSubsets: readonly string[] | undefined, written: readonly string[]): readonly string[] {
   const base = catalogSubsets ?? COMMON_SUBSETS;
   const all = [...new Set([...base, ...written])].filter(isSubsetName);
-  return all.slice(0, FONT_LIMITS.valuesMax * 2);
+  return all;
 }
 
-export type DraftProblem = 'duplicate' | 'invalid' | 'too-many' | 'order' | 'empty' | undefined;
+export type DraftProblem = 'duplicate' | 'invalid' | 'order' | 'empty' | undefined;
 
 export function fallbacksDraftProblem(values: readonly string[]): DraftProblem {
   return fallbacksProblem(values);
@@ -91,9 +90,6 @@ export function unicodeDraft(text: string): { readonly values: readonly string[]
     .filter((each) => each.length > 0);
   if (values.length === 0) {
     return { values, problem: 'empty' };
-  }
-  if (values.length > 64) {
-    return { values, problem: 'too-many' };
   }
   if (!values.every(isUnicodeRange)) {
     return { values, problem: 'invalid' };
@@ -128,7 +124,6 @@ export function tagSettingsProblem(settings: readonly TagSetting[]): DraftProble
 export const DRAFT_PROBLEM_KEYS: Readonly<Record<Exclude<DraftProblem, undefined>, MessageKey>> = {
   duplicate: 'fonts.advanced.problem.duplicate',
   invalid: 'fonts.advanced.problem.invalid',
-  'too-many': 'fonts.advanced.problem.tooMany',
   order: 'fonts.advanced.problem.order',
   empty: 'fonts.advanced.problem.empty',
 };

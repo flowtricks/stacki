@@ -3,7 +3,7 @@
 // its name (with the shortest telling folder only when two names are the same), and what the file does with the
 // font in plain words ("Loaded here", "Style"). The full path is the row's tip. When the host has a Files panel, a
 // row opens the file at the first line that uses the font. The list scrolls inside a box with a stable scrollbar
-// gutter and grows as it is scrolled (growingSlice.ts): no "Show more" button. Tab and the arrow keys move along the
+// gutter and grows as it is scrolled (src/ui/growingSlice.ts): no "Show more" button. Tab and the arrow keys move along the
 // rows; the row with focus keeps it while rows are appended below.
 import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import { assert } from '../../../../shared/core/assert';
@@ -13,8 +13,8 @@ import { FileTypeIcon } from '../../../ui/ElementIcons';
 import { ChevronDownIcon, ChevronRightIcon, ElementComponentIcon, LayoutIcon, PagePanelIcon } from '../../../ui/Icons';
 import TipAnchor from '../../../ui/TipAnchor';
 import type { CardContext, Family } from './cardContext';
-import { useGrowingSlice } from './growingSlice';
-import { USAGE_SLICE, usageGroups, type UsageGroup } from './usageGroups';
+import { useGrowingSlice } from '../../../ui/growingSlice';
+import { USAGE_BATCH, usageGroups, type UsageGroup } from './usageGroups';
 import './usage.css';
 
 /** The icon a row starts with: the Audits panel's page and component icons, the Files panel's icon for any other file. */
@@ -78,7 +78,7 @@ export function UsageSection({ context, family }: { readonly context: CardContex
   const groups = usageGroups(family.uses);
   assert(groups.length > 0 || count === 0, 'A font with uses has a file that uses it');
   // Hooks run on every render; opening the list again, or another font, starts the slice over.
-  const slice = useGrowingSlice(`${family.cssVariable} ${open ? 'open' : 'closed'}`, groups.length, USAGE_SLICE);
+  const slice = useGrowingSlice(`${family.cssVariable} ${open ? 'open' : 'closed'}`, groups.length, USAGE_BATCH);
   if (count === 0) {
     return (
       <div className="fonts-usage" data-section="usage">
@@ -104,9 +104,7 @@ export function UsageSection({ context, family }: { readonly context: CardContex
               onOpen={openFile === undefined ? undefined : () => openFile(group.file, group.line)}
             />
           ))}
-          {slice.shown < Math.min(groups.length, USAGE_SLICE.rowsMax) && (
-            <div className="fonts-usage-sentinel" ref={slice.sentinelRef} aria-hidden="true" data-usage-sentinel="" />
-          )}
+          {slice.more && <div className="fonts-usage-sentinel" ref={slice.sentinelRef} aria-hidden="true" data-usage-sentinel="" />}
         </div>
       )}
     </div>

@@ -3,9 +3,6 @@ import type { HistoryCommit } from './historyBridge';
 import { historyGraphColors } from './historyGraphColors';
 import { gitBranchColors } from '../../lib/gitBranchColors';
 
-export const HISTORY_COMMITS_MAX = 10_000;
-const GRAPH_LANES_MAX = 256;
-
 export interface HistoryGraphEdge {
   readonly source: number;
   readonly target: number;
@@ -42,7 +39,6 @@ export function buildHistoryGraph(
     commits.flatMap((commit) => commit.refs),
   ),
 ): HistoryGraph {
-  assert(commits.length <= HISTORY_COMMITS_MAX, 'History graph: commit limit exceeded');
   const seen = new Set<string>();
   const colors = historyGraphColors(commits, branches);
   let lanes: readonly (GraphFrontier | undefined)[] = [];
@@ -50,7 +46,6 @@ export function buildHistoryGraph(
   const rows: HistoryGraphRow[] = [];
   for (const commit of commits) {
     assert(!seen.has(commit.hash), 'History graph: duplicate commit');
-    assert(commit.parents.length <= GRAPH_LANES_MAX, 'History graph: parent limit exceeded');
     assert(new Set(commit.parents).size === commit.parents.length, 'History graph: duplicate parent');
     for (const parent of commit.parents) {
       assert(parent !== commit.hash, 'History graph: self parent');
@@ -63,7 +58,6 @@ export function buildHistoryGraph(
     seen.add(commit.hash);
   }
   assert(rows.length === commits.length, 'History graph: every commit has a row');
-  assert(width <= GRAPH_LANES_MAX, 'History graph: lane limit exceeded');
   return { rows, width };
 }
 
@@ -75,7 +69,6 @@ function buildHistoryGraphRow(
   const existing = before.findIndex((entry) => entry?.hash === commit.hash);
   const lane = existing < 0 ? buildHistoryGraphFreeLane(before) : existing;
   const color = colors.get(commit.hash) ?? before[lane]?.color ?? lane;
-  assert(lane < GRAPH_LANES_MAX, 'History graph: lane limit exceeded');
   // Mutation is local to this row; neither the prior frontier nor returned
   // rows are modified while the next row is built.
   const lanes = [...before];
@@ -95,7 +88,6 @@ function buildHistoryGraphRow(
     let target = lanes.findIndex((entry) => entry?.hash === parent);
     if (target < 0) {
       target = index === 0 ? lane : buildHistoryGraphFreeLane(lanes);
-      assert(target < GRAPH_LANES_MAX, 'History graph: lane limit exceeded');
       lanes[target] = { hash: parent, color: index === 0 ? color : (colors.get(parent) ?? target) };
     }
     const edgeColor = index === 0 ? color : (lanes[target]?.color ?? target);

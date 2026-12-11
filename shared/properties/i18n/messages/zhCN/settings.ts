@@ -140,7 +140,7 @@ export const messages = {
   'settings.breakpoints.desktopNote': '在过窄的窗口中选择桌面时使用：按此宽度缩放显示。从不用作媒体查询。',
   'settings.breakpoints.error.desktopFlips': '{name}（{limit}）会落到桌面的另一侧。',
   'settings.breakpoints.error.file': '无法使用断点文件，因此显示默认值，文件保持不变。{message}',
-  'settings.breakpoints.error.name': '名称为 1 到 {maximum} 个字符，且各不相同。',
+  'settings.breakpoints.error.name': '名称不能为空，且每个名称都必须不同。',
   'settings.breakpoints.error.order': '{row} 必须小于 {above}（{limit}）。',
   'settings.breakpoints.error.orderBelow': '{row} 必须大于 {below}（{limit}）。',
   'settings.breakpoints.error.pxWhole': 'px 宽度必须为整数。如需小数请使用 rem，例如 62.5rem。',
@@ -152,7 +152,6 @@ export const messages = {
   'settings.breakpoints.explain':
     '比桌面宽的数值对应 width >= value 查询；比桌面窄的对应 width < value。预览会跳到其起始宽度：64rem 为 1023px，100rem 为 1600px（1rem 为 16px）。可输入 rem 或 px，纯数字表示 px，且数值必须沿列表依次递减。桌面仅是并排视图中的框架宽度。',
   'settings.breakpoints.frame': '{width}px 框架',
-  'settings.breakpoints.full': '最多可设置 {count} 个断点。',
   'settings.breakpoints.intro': '保存在 .stacki/breakpoints.json 中，供 Stacki Desktop 和 Studio 共用。',
   'settings.breakpoints.laptop': '笔记本',
   'settings.breakpoints.nameLabel': '{device} 的名称',

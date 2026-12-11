@@ -1,6 +1,7 @@
 // One bounded run of the Netlify CLI that returns data: `netlify api <method>` for every read and for Add site.
 // What the CLI prints is classified here and goes no further: its errors can quote requests, so only a reason
 // crosses back to the caller.
+import { PLATFORM_LIMITS } from '../../shared/core/limits';
 import { execFile } from 'node:child_process';
 import { assert } from '../../shared/core/assert';
 import { err, ok, type Result } from '../../shared/core/result';
@@ -15,7 +16,8 @@ import { resolvePublishExecutable } from './publishExecutable';
 export type NetlifyFailure = ConnectionFailure | 'refused' | 'not-found' | 'timeout';
 
 // A page of fifty sites is a few hundred KiB; four MiB leaves room for sites with long settings.
-const OUTPUT_BYTES_MAX = 4_194_304;
+// A deploy runs the site's build, which may log a line per page.
+const OUTPUT_BYTES_MAX = PLATFORM_LIMITS.stringUnitsMax;
 // Only this much of a failed command's output is classified; the rest is discarded unread.
 const FAILURE_CHARS_MAX = 8192;
 const DATA_CHARS_MAX = 4096;

@@ -40,6 +40,15 @@ const SPACES = {
   publicBaseUrl: 'https://media.nyc3.cdn.digitaloceanspaces.com',
 };
 
+const FILE = {
+  name: 'hero.png',
+  key: 'images/hero.png',
+  kind: 'image',
+  sizeBytes: 10,
+  modified: '2025-01-01T00:00:00.000Z',
+  url: 'https://cdn.example.com/images/hero.png',
+};
+
 test('drafts: each provider with its own kind of key, trimmed and normalised', () => {
   const cloudflare = parseMediaConnectionDraft({ ...CLOUDFLARE, secret: KEY_PAIR });
   assert.equal(cloudflare.kind, 'r2');
@@ -61,7 +70,6 @@ test('drafts: every malformed field is refused with a sentence', () => {
     [{ ...CLOUDFLARE, publicBaseUrl: 'https://user:pass@cdn.example.com', secret: KEY_PAIR }, /login/],
     [{ ...CLOUDFLARE, publicBaseUrl: 'https://cdn.example.com/?a=1', secret: KEY_PAIR }, /query/],
     [{ ...CLOUDFLARE, label: '', secret: KEY_PAIR }, /connection name/],
-    [{ ...CLOUDFLARE, label: 'x'.repeat(MEDIA_HOSTING_LIMITS.labelCharsMax + 1), secret: KEY_PAIR }, /connection name/],
     [{ ...BUNNY, region: 'mars', secret: { kind: 'accessKey', accessKey: 'x' } }, /region/],
     [{ ...SPACES, endpoint: 'https://s3.example.com/path', secret: KEY_PAIR }, /without a path/],
     [{ ...SPACES, addressing: 'dns', secret: KEY_PAIR }, /addressing/],
@@ -75,27 +83,36 @@ test('drafts: every malformed field is refused with a sentence', () => {
   }
 });
 
-test('public connections: an id, never a key; lists are bounded', () => {
+test('public connections: an id, never a key; a project keeps any number of them', () => {
   const connection = parseMediaConnection({ ...CLOUDFLARE, id: ID });
   assert.equal('secret' in connection, false);
   assert.throws(() => parseMediaConnection({ ...CLOUDFLARE, id: 'nope' }), /id/);
   const list = parseMediaConnectionList({ encryption: 'available', connections: [{ ...CLOUDFLARE, id: ID }] });
   assert.equal(list.connections.length, 1);
   assert.throws(() => parseMediaConnectionList({ encryption: 'maybe', connections: [] }), /encryption/);
-  const tooMany = Array.from({ length: MEDIA_HOSTING_LIMITS.connectionsPerProjectMax + 1 }, () => ({ ...CLOUDFLARE, id: ID }));
-  assert.throws(() => parseMediaConnectionList({ encryption: 'available', connections: tooMany }), /Too many/);
+  const many = Array.from({ length: 200 }, () => ({ ...CLOUDFLARE, id: ID }));
+  assert.equal(parseMediaConnectionList({ encryption: 'available', connections: many }).connections.length, 200);
+  const label = 'x'.repeat(5000);
+  assert.equal(parseMediaConnection({ ...CLOUDFLARE, label, id: ID }).label, label);
   assert.deepEqual(parseMediaSaveResult({ ok: false, message: 'No' }), { ok: false, message: 'No' });
   assert.throws(() => parseMediaSaveResult({ ok: 'yes' }), /save result/);
 });
 
 test('names, folders and keys: one segment each, bounded, no traversal, no manifest', () => {
   assert.equal(parseMediaName('hero shot.png'), 'hero shot.png');
-  for (const name of ['', '.', '..', 'a/b', 'a\\b', ' lead', 'tab\t', MEDIA_ORDER_FILE, 'x'.repeat(MEDIA_HOSTING_LIMITS.nameCharsMax + 1)]) {
+  for (const name of ['', '.', '..', 'a/b', 'a\\b', ' lead', 'tab\t', MEDIA_ORDER_FILE, 'x'.repeat(MEDIA_HOSTING_LIMITS.keyBytesMax + 1)]) {
     assert.throws(() => parseMediaName(name), Error, JSON.stringify(name));
   }
   assert.equal(parseMediaFolder(''), '');
   assert.equal(parseMediaFolder('images/2024'), 'images/2024');
-  for (const folder of ['/images', 'images/', 'a//b', '../up', Array.from({ length: MEDIA_HOSTING_LIMITS.folderDepthMax + 1 }, () => 'a').join('/')]) {
+  const deep = Array.from({ length: 400 }, () => 'a').join('/');
+  assert.equal(parseMediaFolder(deep), deep, 'only the key bytes bound a folder');
+  assert.equal(parseMediaName('n'.repeat(900)), 'n'.repeat(900));
+  const order = Array.from({ length: 20_000 }, (_, index) => `${index}.png`);
+  assert.equal(parseMediaOrder(order).length, 20_000);
+  const files = order.map((name) => ({ ...FILE, name, key: `images/${name}`, url: `https://cdn.example.com/images/${name}` }));
+  assert.equal(parseMediaListing({ folder: 'images', folders: [], files, truncated: false }).files.length, 20_000);
+  for (const folder of ['/images', 'images/', 'a//b', '../up']) {
     assert.throws(() => parseMediaFolder(folder), Error, folder);
   }
   assert.equal(parseMediaKey('images/hero.png'), 'images/hero.png');
@@ -111,15 +128,6 @@ test('URLs: https anywhere, http only on this machine', () => {
   assert.throws(() => parseMediaURL('javascript:alert(1)', 'URL'), /https/);
   assert.throws(() => parseMediaURL('not a url', 'URL'), /not a URL/);
 });
-
-const FILE = {
-  name: 'hero.png',
-  key: 'images/hero.png',
-  kind: 'image',
-  sizeBytes: 10,
-  modified: '2025-01-01T00:00:00.000Z',
-  url: 'https://cdn.example.com/images/hero.png',
-};
 
 test('listings: entries belong to the listed folder, once each', () => {
   const listing = parseMediaListing({ folder: 'images', folders: [{ name: 'a', path: 'images/a' }], files: [FILE], truncated: false });

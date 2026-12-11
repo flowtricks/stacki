@@ -9,9 +9,6 @@ export function readVariables() {
     .then((response) => {
       const data = record(response);
       const incoming = record(data['versions']);
-      if (Object.keys(incoming).length > 1000) {
-        throw new Error('Variable file limit exceeded');
-      }
       versions = Object.fromEntries(Object.entries(incoming).map(([file, version]) => [sourcePath(file), string(version, 64)]));
       return data;
     })

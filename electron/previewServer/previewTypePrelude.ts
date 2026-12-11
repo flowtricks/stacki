@@ -8,14 +8,6 @@
 import * as path from 'node:path';
 import { assert } from '../../shared/core/assert';
 
-export const PRELUDE_LIMITS = {
-  /** Files followed, counting re-exports and the imports of those files. */
-  filesMax: 24,
-  /** How far an import of an import is followed. */
-  depthMax: 3,
-  aliasesMax: 64,
-} as const;
-
 /** How the project's files are read; a test supplies a fake, the dev server supplies the disk. */
 export interface PreludeFiles {
   /** The text of a file, or undefined when there is none (or it cannot be read). Absolute path. */
@@ -57,7 +49,7 @@ export function readPathAliases(root: string, files: PreludeFiles): PathAliases 
     return undefined;
   }
   const patterns = new Map<string, readonly string[]>();
-  for (const [pattern, targets] of Object.entries(paths).slice(0, PRELUDE_LIMITS.aliasesMax)) {
+  for (const [pattern, targets] of Object.entries(paths)) {
     if (Array.isArray(targets)) {
       const list: readonly unknown[] = targets;
       patterns.set(
@@ -122,7 +114,7 @@ export function resolveImportFile(
 }
 
 /**
- * The text of every type-bearing file the component imports, directly or through re-exports, to a bound.
+ * The text of every type-bearing file the component imports, directly or through re-exports.
  * The caller hands it to the prop model as the prelude; the component's own declarations still win.
  */
 export function previewTypePrelude(componentFile: string, source: string, aliases: PathAliases | undefined, files: PreludeFiles): string {
@@ -130,16 +122,14 @@ export function previewTypePrelude(componentFile: string, source: string, aliase
   const frontmatter = /^---\s*\n([\s\S]*?)\n---/.exec(source)?.[1] ?? '';
   const seen = new Set<string>();
   const texts: string[] = [];
-  const pending: { readonly file: string; readonly specifier: string; readonly depth: number }[] = [];
+  const pending: { readonly file: string; readonly specifier: string }[] = [];
   for (const specifier of specifiersOf(frontmatter)) {
-    pending.push({ file: componentFile, specifier, depth: 0 });
+    pending.push({ file: componentFile, specifier });
   }
-  // A breadth-first walk with a stated file bound: each pass takes one entry and may add its file's imports.
-  for (let step = 0; step < PRELUDE_LIMITS.filesMax * 8 && pending.length > 0 && seen.size < PRELUDE_LIMITS.filesMax; step += 1) {
-    const entry = pending.shift();
-    if (entry === undefined) {
-      break;
-    }
+  // A breadth-first walk that ends by itself: a file's imports are added the one time it is first seen.
+  for (let at = 0; at < pending.length; at += 1) {
+    const entry = pending[at];
+    assert(entry !== undefined, 'The prelude walk stays inside its queue');
     const resolved = resolveTypeFile(entry.specifier, entry.file, aliases, files);
     if (resolved === undefined || seen.has(resolved)) {
       continue;
@@ -150,13 +140,10 @@ export function previewTypePrelude(componentFile: string, source: string, aliase
     }
     seen.add(resolved);
     texts.push(text);
-    if (entry.depth + 1 < PRELUDE_LIMITS.depthMax) {
-      for (const specifier of specifiersOf(text)) {
-        pending.push({ file: resolved, specifier, depth: entry.depth + 1 });
-      }
+    for (const specifier of specifiersOf(text)) {
+      pending.push({ file: resolved, specifier });
     }
   }
-  assert(seen.size <= PRELUDE_LIMITS.filesMax, 'The prelude follows a bounded number of files');
   return texts.join('\n');
 }
 
@@ -164,7 +151,7 @@ function specifiersOf(text: string): readonly string[] {
   const found: string[] = [];
   for (const match of text.matchAll(IMPORT_SPECIFIER)) {
     const specifier = match[1];
-    if (specifier !== undefined && found.length < PRELUDE_LIMITS.filesMax * 4) {
+    if (specifier !== undefined) {
       found.push(specifier);
     }
   }

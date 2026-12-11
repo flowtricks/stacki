@@ -91,19 +91,19 @@ test('a draft writes its finished rows and drops the rest', () => {
   assert.equal(model.draftOfExpression({ groups: [] }, typeOf).groups[0].conditions.length, 1, 'there is always a row to start from');
 });
 
-test('rows and groups change without ever leaving the editor empty or past its bounds', () => {
+test('rows and groups are added without end, and the editor is never left empty', () => {
   const start = { groups: [{ match: 'all', conditions: [model.blankRow()] }] };
   assert.equal(model.withGroupRemoved(start, 0).groups.length, 1, 'removing the only group leaves a fresh one');
   let grown = start;
   for (let round = 0; round < 40; round += 1) {
     grown = model.withGroupAdded(grown);
   }
-  assert.equal(grown.groups.length, expression.CONDITION_EXPRESSION_LIMITS.groupsMax);
+  assert.equal(grown.groups.length, 41);
   let group = start.groups[0];
   for (let round = 0; round < 40; round += 1) {
     group = model.withRowAdded(group);
   }
-  assert.equal(group.conditions.length, expression.CONDITION_EXPRESSION_LIMITS.conditionsPerGroupMax);
+  assert.equal(group.conditions.length, 41);
   assert.throws(() => model.withGroupRemoved(start, 3), /the group exists/);
   assert.throws(() => model.withRow(start.groups[0], -1, model.blankRow()), /the index is not negative/);
   assert.throws(() => model.withRowRemoved(start.groups[0], 5), /the row exists/);

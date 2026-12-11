@@ -157,7 +157,7 @@ test('CMS editor bounds reject invalid depth and pin the platform text and list 
     );
   assert.throws(() => render({ depth: -1 }), /CMS field: depth must be nonnegative/);
   assert.throws(() => render({ depth: 0.5 }), /CMS field: depth must be an integer/);
-  assert.throws(() => render({ depth: 129 }), /CMS field: nesting limit exceeded/);
+  assert.throws(() => render({ depth: 1025 }), /CMS field: nesting limit exceeded/);
   // A longer string or array than the platform holds cannot be built; Stacki has no product size limit.
   assert.equal(BOUNDARY_LIMITS.textLengthMax, PLATFORM_LIMITS.stringUnitsMax);
   assert.equal(BOUNDARY_LIMITS.itemsMax, PLATFORM_LIMITS.arrayLengthMax);

@@ -17,11 +17,12 @@ import { propertyErrorTextFor } from '../../lib/i18n/propertyErrorText';
 import { useTranslateRich } from '../../lib/i18n/useTranslate';
 import { CodeInline } from '../../ui/CodeBlock';
 import { choiceDialog, confirmDialog } from '../../ui/ConfirmDialog';
+import { useGrowingSlice } from '../../ui/growingSlice';
 import { previewPropertyRemoval } from './propertiesBridge';
 import './propertyRemoval.css';
 
-/** How many files or lines a list shows before it says how many more there are: the dialog stays short on a large site. */
-export const REMOVAL_ROWS_MAX = 6;
+/** Rows drawn at a time in a list of files or lines. */
+const REMOVAL_ROWS_BATCH = 100;
 
 interface RemovalQuestion {
   readonly projectPath: string;
@@ -79,9 +80,8 @@ function RemovalBody({ preview, translate }: { readonly preview: PropertyRemoval
       ) : (
         <li>
           {translate('props.remove.usages', { count: total })}
-          <BoundedRows
+          <RemovalRows
             rows={preview.usages.map((usage) => ({ key: usage.path, text: translate('props.remove.usageFile', { path: usage.path, count: usage.count }) }))}
-            translate={translate}
           />
         </li>
       )}
@@ -128,26 +128,24 @@ function BlockedBody({ preview, translate }: { readonly preview: PropertyRemoval
 
 function ReviewRows({ reviews, translate }: { readonly reviews: readonly PropertyRemovalReview[]; readonly translate: Translator }) {
   return (
-    <BoundedRows
+    <RemovalRows
       rows={reviews.map((review) => ({
         key: `${review.path}:${String(review.line)}`,
         text: translate('props.remove.reviewLine', { path: review.path, line: review.line }),
       }))}
-      translate={translate}
     />
   );
 }
 
-function BoundedRows({ rows, translate }: { readonly rows: readonly { readonly key: string; readonly text: ReactNode }[]; readonly translate: Translator }) {
-  const shown = rows.slice(0, REMOVAL_ROWS_MAX);
-  const hidden = rows.length - shown.length;
-  assert(hidden >= 0, 'A list hides no more rows than it has');
+/** A list of the places a deletion touches: every one, in a short box that draws more as it is scrolled. */
+export function RemovalRows({ rows }: { readonly rows: readonly { readonly key: string; readonly text: ReactNode }[] }) {
+  const slice = useGrowingSlice('removal', rows.length, REMOVAL_ROWS_BATCH);
   return (
-    <ul className="property-removal-rows">
-      {shown.map((row) => (
+    <ul className="property-removal-rows" ref={slice.rootRef}>
+      {rows.slice(0, slice.shown).map((row) => (
         <li key={row.key}>{row.text}</li>
       ))}
-      {hidden > 0 && <li className="property-removal-more">{translate('props.remove.moreFiles', { count: hidden })}</li>}
+      {slice.more && <li ref={slice.sentinelRef} aria-hidden="true" />}
     </ul>
   );
 }

@@ -370,8 +370,6 @@ export interface LintFileChange {
   readonly line: number;
   readonly removed: readonly string[];
   readonly added: readonly string[];
-  /** Lines past the preview's bound on either side, not shown. */
-  readonly more: number;
   readonly created: boolean;
 }
 

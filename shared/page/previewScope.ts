@@ -8,6 +8,7 @@
 import { assert } from '../core/assert';
 import { data, type Data } from '../core/boundary';
 import { toRecord } from '../core/record';
+import { PLATFORM_LIMITS } from '../core/limits';
 
 /** The `Symbol.for` key the record is filed under on `globalThis`. */
 export const SCOPE_STORE_KEY = 'stacki.scope';
@@ -16,9 +17,8 @@ export const PREVIEW_SCOPE_LIMITS = {
   // Files whose last render is kept. Each holds references to what its render
   // computed, so the bound is on memory the dev server keeps alive.
   filesMax: 128,
-  // Names one file files and one answer samples: a page binds a handful of
-  // values, and a frontmatter with more is generated code.
-  namesMax: 64,
+  // Names one file files and one answer samples: every one it binds.
+  namesMax: PLATFORM_LIMITS.arrayLengthMax,
 } as const;
 
 const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
@@ -36,7 +36,7 @@ export function parseScopeSamples(input: unknown): Readonly<Record<string, Data>
     return {};
   }
   const out: Record<string, Data> = {};
-  for (const name of Object.keys(source).slice(0, PREVIEW_SCOPE_LIMITS.namesMax)) {
+  for (const name of Object.keys(source)) {
     const value = source[name];
     if (!IDENTIFIER.test(name)) {
       continue;
@@ -46,6 +46,6 @@ export function parseScopeSamples(input: unknown): Readonly<Record<string, Data>
     }
     out[name] = data(value);
   }
-  assert(Object.keys(out).length <= PREVIEW_SCOPE_LIMITS.namesMax, 'Scope samples are bounded by name count');
+  assert(Object.keys(out).length <= Object.keys(source).length, 'Scope samples come from the answer');
   return out;
 }

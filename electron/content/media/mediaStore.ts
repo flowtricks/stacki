@@ -13,9 +13,6 @@ import { bunnyStore } from './bunnyStore';
 import { bunnyStreamStore } from './bunnyStreamStore';
 import { bucketStore } from './bucketStore';
 
-/** Objects a folder rename or delete moves one by one; a bigger tree is the host dashboard's job. */
-export const MEDIA_FOLDER_KEYS_MAX = 1000;
-
 export interface StoredFile {
   readonly name: string;
   readonly sizeBytes: number | undefined;
@@ -34,11 +31,11 @@ export interface MediaStore {
   readonly host: string;
   list(folder: string): Promise<StoredListing>;
   /**
-   * Every key below a folder, at any depth, up to `keysMax`: files as their
-   * keys, folders as their path and a trailing slash. Throws past the bound,
-   * so a caller never acts on part of a tree believing it is all of it.
+   * Every key below a folder, at any depth: files as their keys, folders as
+   * their path and a trailing slash. Throws when the host will not give all of
+   * them, so a caller never acts on part of a tree believing it is all of it.
    */
-  keysUnder(folder: string, keysMax: number): Promise<readonly string[]>;
+  keysUnder(folder: string): Promise<readonly string[]>;
   /** An object's bytes, or undefined when it is not there. */
   read(key: string, bytesMax: number): Promise<Uint8Array | undefined>;
   write(key: string, bytes: Uint8Array, contentType: string): Promise<void>;

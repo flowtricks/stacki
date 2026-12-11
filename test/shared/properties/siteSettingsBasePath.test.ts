@@ -17,7 +17,7 @@ test('a base path of folders is accepted as written', () => {
 });
 
 test('anything else is refused', () => {
-  assert.throws(() => basePathValue(''), /A setting is short text/);
+  assert.throws(() => basePathValue(''), /A setting is text without spaces around it/);
   for (const value of ['docs', '//', '/docs//v2', '/docs v2', '/docs?x', '/docs#y', '/ä']) {
     assert.throws(() => basePathValue(value), /A base path starts with \//, value);
   }

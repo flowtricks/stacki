@@ -32,7 +32,6 @@ const STRIKE = /~~([^\s~](?:[^~\n]{0,500}?[^\s~])?)~~/g;
 export function markdownMarkup(markdown: string): string {
   const source = markdown.slice(0, TABLE_LIMITS.previewSourceCharsMax);
   const lines = source.split('\n', MARKDOWN_MARKUP_LIMITS.linesMax);
-  assert(lines.length <= MARKDOWN_MARKUP_LIMITS.linesMax, 'markdownMarkup: a bounded number of lines is read');
   const parts: string[] = [];
   // A blank line ends a paragraph; a heading, quote or list line starts a block of its own.
   let blockEnded = false;

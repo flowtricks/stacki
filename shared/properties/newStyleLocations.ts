@@ -39,6 +39,7 @@
 // 3. Anything else (no layer, an empty file, a file that is not balanced CSS) appends at the top level.
 //
 // Stacki never wraps, moves or rewrites a rule a person wrote; it only adds one.
+import { LIMITS } from '../core/limits';
 import { assert } from '../core/assert';
 import { record, text } from '../core/boundary';
 import {
@@ -51,13 +52,6 @@ import {
   type NewStyleTagSettings,
   type TemplateWrapper,
 } from './newStyleTag';
-
-export const NEW_STYLE_LOCATION_LIMITS = {
-  /** Characters in one project-relative stylesheet path. */
-  pathCharsMax: 512,
-  /** Folder levels in one stylesheet path; deeper paths are not project stylesheets. */
-  pathSegmentsMax: 32,
-} as const satisfies Record<string, number>;
 
 /** The two places a style can be created from. */
 export const NEW_STYLE_SCOPES = ['page', 'component'] as const;
@@ -100,10 +94,10 @@ const STYLESHEET_EXTENSION = /\.(css|scss|sass|less)$/i;
 
 /**
  * Whether `value` is a project-relative stylesheet path: posix separators, no leading slash or
- * drive, no empty, `.` or `..` step, a stylesheet extension, and within the stated bounds.
+ * drive, no empty, `.` or `..` step, a stylesheet extension, and within the platform's path length.
  */
 export function isStylesheetPath(value: string): boolean {
-  if (value.length === 0 || value.length > NEW_STYLE_LOCATION_LIMITS.pathCharsMax) {
+  if (value.length === 0 || value.length > LIMITS.ipcPathCharsMax) {
     return false;
   }
   if (value.includes('\\') || value.startsWith('/') || /^[A-Za-z]:/.test(value)) {
@@ -113,9 +107,6 @@ export function isStylesheetPath(value: string): boolean {
     return false;
   }
   const segments = value.split('/');
-  if (segments.length > NEW_STYLE_LOCATION_LIMITS.pathSegmentsMax) {
-    return false;
-  }
   return segments.every((segment) => segment !== '' && segment !== '.' && segment !== '..');
 }
 

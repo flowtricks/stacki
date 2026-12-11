@@ -39,9 +39,6 @@ export const messages = {
   'selectors.folder.root': '项目根目录',
   'selectors.keepList.readError': '无法读取 .stacki/styles.json：{error}',
   'selectors.lock.changeSheet': '更改样式表锁定',
-  'selectors.lock.tooMany': {
-    other: '解锁 {selector} 会将 {where} 中的其他 {count} 个样式逐个锁定，超出 .stacki/styles.json 的 {limit} 个名称上限。请改为解锁 {where}。',
-  },
   'selectors.lock.unlockStyle': '解锁样式',
   'selectors.more': '显示更多',
   'selectors.notes': { other: '{count} 个文件未检查' },
@@ -59,8 +56,6 @@ export const messages = {
   'selectors.problem.styleNoClosing': '{tag} 块在解析器定位的位置没有结束标签',
   'selectors.problem.styleNoPosition': '{tag} 块没有源码位置',
   'selectors.problem.tagOpen': '有标签未以 > 闭合',
-  'selectors.problem.tooManySelectors': '项目中的选择器过多',
-  'selectors.problem.tooManyToCheck': '需要检查的选择器过多',
   'selectors.reason.computedClasses': '{to} 根据 {from} 从项目外部加载的数据计算 class',
   'selectors.reason.injectedHtml': '{to} 插入的 HTML 可由 {from} 从项目外部提供',
   'selectors.reason.packageFile': '无法读取某个已安装包的文件：{detail}',

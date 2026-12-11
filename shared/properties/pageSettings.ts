@@ -11,18 +11,12 @@ import { pageURLPath, parsePageRename, renamePath, type PageRename } from './pag
 import { pageRenameConflicts, type RenameInventory } from './pageRenameConflicts';
 
 export const PAGE_SETTINGS_LIMITS = {
-  /** Places listed for review in one reply; the count beyond them is still reported. */
-  reviewsMax: 200,
-  /** Characters of one listed line: enough to recognise it, never a whole minified file. */
+  /** Characters of one listed line's excerpt: enough to recognise it, never a whole minified file. Every place is listed. */
   reviewLineCharsMax: 160,
-  /** Moves one step makes: a rename moves one file, a homepage swap two. */
+  /** Moves a summary names: a rename moves one file, a homepage swap two (a bulk deletion moves none). */
   movesMax: 2,
   /** Undo steps main keeps for page settings, oldest forgotten first. */
   undoEntriesMax: 32,
-  /** Copies tried for a free duplicate name (`about-copy`, `about-copy-2`, …) before refusing. */
-  copyNamesMax: 1000,
-  /** Locales read from an astro.config i18n block. */
-  localesMax: 64,
 } as const satisfies Record<string, number>;
 
 const PAGE_EXTENSION = /\.(astro|mdx?)$/i;
@@ -36,7 +30,6 @@ export function isHomePage(name: string): boolean {
 
 /** The homepages a project has: one normally, none in a project without `/`, two when both index.astro and index.md exist. */
 export function homePagesOf(pages: readonly string[]): readonly string[] {
-  assert(pages.length <= 100_000, 'A page inventory is bounded');
   const homes = pages.filter(isHomePage);
   assert(homes.length <= 3, 'At most one homepage per page extension');
   return homes;
@@ -62,7 +55,6 @@ export interface HomeSwapMoves {
  * becomes `index.md` and `index.astro` becomes `about.astro`. A page in a folder sends the homepage into that folder.
  */
 export function homeSwapPlan(page: string, inventory: HomeSwapInventory): Result<HomeSwapMoves, HomeSwapRefusal> {
-  assert(inventory.locales.length <= PAGE_SETTINGS_LIMITS.localesMax, 'A locale list is bounded');
   if (!PAGE_EXTENSION.test(page)) {
     return err('not-a-page');
   }
@@ -211,7 +203,6 @@ export function checkNewFolder(typed: string, inventory: RenameInventory): NewFo
   if (inventory.pages.some((page) => pageURLPath(page).toLowerCase() === route)) {
     return { kind: 'invalid', problem: described('pages.rename.error.conflictUrl', { url: '/' + folder }) };
   }
-  assert(folder.length <= 500, 'A checked folder path is bounded');
   return { kind: 'valid', folder };
 }
 
@@ -276,9 +267,8 @@ export interface PageSettingsSummary {
   /** Links rewritten (or, for a deletion, links that would break). */
   readonly links: number;
   readonly moves: readonly { readonly from: string; readonly to: string }[];
+  /** Every place to look at: the dialog draws them a batch at a time. */
   readonly reviews: readonly PageSettingsReview[];
-  /** Reviews found beyond the listed ones. */
-  readonly reviewsMore: number;
 }
 
 const parseMove = object({ from: pathText, to: pathText });
@@ -291,9 +281,6 @@ export function parsePageSettingsSummary(input: unknown): PageSettingsSummary {
     throw new Error('Page settings: too many moves');
   }
   const reviews = list(parseReview)(value['reviews']);
-  if (reviews.length > PAGE_SETTINGS_LIMITS.reviewsMax) {
-    throw new Error('Page settings: too many reviews');
-  }
   for (const review of reviews) {
     if (review.line < 1) {
       throw new Error('Page settings: review lines are 1-based');
@@ -302,7 +289,7 @@ export function parsePageSettingsSummary(input: unknown): PageSettingsSummary {
       throw new Error('Page settings: review line exceeds limit');
     }
   }
-  return { files: count(value['files']), links: count(value['links']), moves, reviews, reviewsMore: count(value['reviewsMore']) };
+  return { files: count(value['files']), links: count(value['links']), moves, reviews };
 }
 
 export interface PageSettingsApplied {

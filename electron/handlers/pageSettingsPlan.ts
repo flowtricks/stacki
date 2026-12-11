@@ -257,7 +257,9 @@ function copyName(page: string, inventory: PageRenameInventory): string | undefi
   const folder = stem.includes('/') ? stem.slice(0, stem.lastIndexOf('/') + 1) : '';
   // `index` copies as `index-copy`, a page of its own, never a second homepage.
   const base = stem.slice(folder.length);
-  for (let index = 1; index <= PAGE_SETTINGS_LIMITS.copyNamesMax; index++) {
+  // Each taken name is one of the project's pages or folders, so one more try than there are of those always ends free.
+  const tries = inventory.pages.length + inventory.folders.length + 1;
+  for (let index = 1; index <= tries; index++) {
     const candidate = folder + base + (index === 1 ? '-copy' : `-copy-${index}`) + extension;
     const change: PageRename = { kind: 'page', from: page, to: candidate };
     const free = pageRenameConflicts(change, { pages: inventory.pages, folders: inventory.folders });
@@ -343,13 +345,12 @@ export function readSiteSettings(root: string): SiteSettings {
 }
 
 export function siteSettingsOf(source: string): SiteSettings {
-  assert(source.length <= 5_000_000, 'A config read is bounded');
   const baseMatch = /\bbase\s*:\s*['"]([^'"]*)['"]/.exec(source);
   const rawBase = baseMatch?.[1] ?? '';
   const trimmedBase = rawBase.replace(/\/+$/, '');
   const base = trimmedBase === '' ? '' : trimmedBase.replace(/^(?!\/)/, '/');
   const trailing = /\btrailingSlash\s*:\s*['"]always['"]/.test(source) ? 'always' : 'as-written';
-  const locales: string[] = [];
+  const locales = new Set<string>();
   const localization = /\bi18n\s*:\s*\{([\s\S]*?)\n\s*\}/.exec(source);
   const list = localization?.[1] === undefined ? undefined : bracketed(localization[1], /\blocales\s*:\s*\[/);
   if (list !== undefined) {
@@ -357,18 +358,17 @@ export function siteSettingsOf(source: string): SiteSettings {
     const block = list.replace(/\{[^}]*?\bpath\s*:\s*['"]([\w-]+)['"][^}]*\}/g, "'$1'");
     for (const match of block.matchAll(/['"]([\w-]+)['"]/g)) {
       const locale = match[1];
-      if (locale !== undefined && locales.length < PAGE_SETTINGS_LIMITS.localesMax && !locales.includes(locale)) {
-        locales.push(locale);
+      if (locale !== undefined) {
+        locales.add(locale);
       }
     }
   }
   const defaultLocale = /\bdefaultLocale\s*:\s*['"]([\w-]+)['"]/.exec(source)?.[1];
   // The default locale's pages sit at the root unless the project prefixes it, so its folder is a locale too.
-  assert(locales.length <= PAGE_SETTINGS_LIMITS.localesMax, 'The locale list is bounded');
   return {
     base,
     trailing,
-    locales: defaultLocale === undefined ? locales : locales.filter((locale) => locale !== defaultLocale || source.includes('prefixDefaultLocale')),
+    locales: defaultLocale === undefined ? [...locales] : [...locales].filter((locale) => locale !== defaultLocale || source.includes('prefixDefaultLocale')),
   };
 }
 
@@ -414,9 +414,8 @@ export function summaryOf(input: {
   readonly reviews: readonly PageSettingsReview[];
 }): PageSettingsSummary {
   const moves = input.files.flatMap((change) => (change.kind === 'move' ? [{ from: change.from, to: change.to }] : []));
-  const listed = input.reviews.slice(0, PAGE_SETTINGS_LIMITS.reviewsMax);
   assert(moves.length <= PAGE_SETTINGS_LIMITS.movesMax, 'A summary lists at most two moves');
-  return { files: input.texts.length, links: input.links, moves, reviews: listed, reviewsMore: input.reviews.length - listed.length };
+  return { files: input.texts.length, links: input.links, moves, reviews: input.reviews };
 }
 
 // How often a route appears as a whole path in a text: `/about` in "/about", "/about/", "/about#x", not "/about-us".
@@ -435,9 +434,6 @@ function mentionsRoute(line: string, route: string): boolean {
 function reviewLines(file: string, source: string, wanted: (line: string) => boolean): readonly PageSettingsReview[] {
   const found: PageSettingsReview[] = [];
   for (const [index, line] of source.split(/\r?\n/).entries()) {
-    if (found.length >= PAGE_SETTINGS_LIMITS.reviewsMax) {
-      break;
-    }
     if (wanted(line)) {
       found.push({ file, line: index + 1, text: line.trim().slice(0, PAGE_SETTINGS_LIMITS.reviewLineCharsMax) });
     }
@@ -451,9 +447,6 @@ export function changedLines(file: string, before: string, after: string): reado
   assert(left.length === right.length, 'A link probe changes no line count');
   const found: PageSettingsReview[] = [];
   for (const [index, line] of left.entries()) {
-    if (found.length >= PAGE_SETTINGS_LIMITS.reviewsMax) {
-      break;
-    }
     if (line !== right[index]) {
       found.push({ file, line: index + 1, text: line.trim().slice(0, PAGE_SETTINGS_LIMITS.reviewLineCharsMax) });
     }

@@ -21,7 +21,6 @@ import { toDigest } from '../../shared/core/brand';
 import { keepMatcher, stylesheetLockMatcher, type StyleKeepList } from '../../shared/properties/styleKeepList';
 import { BLOCK_ATTRIBUTES } from '../../shared/page/blockAttributes';
 import {
-  SELECTOR_USAGE_LIMITS,
   selectorEntryId,
   type SelectorEntry,
   type SelectorFileDigest,
@@ -123,7 +122,7 @@ export async function analyzeSelectorUsage(input: UsageInput, scanPackages: (int
       id,
       rel: rule.region.rel,
       line: rule.line,
-      selector: rule.text.slice(0, SELECTOR_USAGE_LIMITS.selectorCharsMax),
+      selector: rule.text,
       scope: rule.region.scope,
       verdict,
     });
@@ -135,7 +134,7 @@ export async function analyzeSelectorUsage(input: UsageInput, scanPackages: (int
   }
   const files: SelectorFileDigest[] = [...sources].map(([rel, text]) => ({ rel, digest: digestOf(text) }));
   assert(entries.length === selectors.size, 'analyzeSelectorUsage: one entry per selector');
-  return { report: { entries, notes: notes.slice(0, SELECTOR_USAGE_LIMITS.notesMax), files }, selectors, sources };
+  return { report: { entries, notes, files }, selectors, sources };
 }
 
 export function digestOf(text: string) {
@@ -457,13 +456,9 @@ function readRules(regions: readonly StyleRegion[], notes: SelectorNote[]): Rule
       notes.push({ rel: region.rel, message: `Its styles were not checked: ${read.reason.message}`, messageRef: read.reason.messageRef });
       continue;
     }
-    if (rules.length + read.selectors.length > SELECTOR_USAGE_LIMITS.entriesMax) {
-      const tooMany = described('selectors.problem.tooManySelectors');
-      // i18n-ignore: the English diagnostic for logs and old readers; the Selectors panel shows the message reference beside it (electron/properties/selectorUsage.ts notes).
-      notes.push({ rel: region.rel, message: `Its styles were not checked: ${tooMany.message}`, messageRef: tooMany.messageRef });
-      continue;
+    for (const selector of read.selectors) {
+      rules.push(selector);
     }
-    rules.push(...read.selectors);
   }
   return rules;
 }

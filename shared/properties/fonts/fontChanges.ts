@@ -3,11 +3,11 @@
 // moving a font set up by hand to Astro's font system. Each names the font by its CSS variable and the
 // description it was made from; which files change follows from the project, never from the request. Every
 // change is previewed first (`Review changes`) and written as one undo step.
-import { boolean, digest, optional, record, text } from '../../core/boundary';
+import { boolean, digest, list, optional, record, text } from '../../core/boundary';
+import { PLATFORM_LIMITS } from '../../core/limits';
 import type { Digest } from '../../core/brand';
 import { ADVANCED_KEYS, entryCodeText, parseAdvancedEdit, type AdvancedEdit } from './fontAdvanced';
 import { CATALOG_LIMITS } from './fontCatalog';
-import { FONT_LIMITS } from './fontLimits';
 import { FALLBACKS, type Fallback } from './fontNames';
 import { isNewFontVariable } from './fontRename';
 import {
@@ -132,8 +132,8 @@ export function parseFontChangeRequest(input: unknown): FontChangeRequest {
     case 'styles':
       return { kind, revision, cssVariable: cssVariable(value['cssVariable']), weights: weights(value['weights']), italic: boolean(value['italic']) };
     case 'faces': {
-      const add = bounded(FONT_LIMITS.batchFilesMax, parseUploadFace)(value['add']);
-      const remove = bounded(FONT_LIMITS.facesMax, projectFile)(value['remove']);
+      const add = list(parseUploadFace)(value['add']);
+      const remove = list(projectFile)(value['remove']);
       if (add.length + remove.length === 0) {
         throw new Error('A change of files adds or removes one');
       }
@@ -194,18 +194,7 @@ export function parseFontRecoverRequest(input: unknown): FontRecoverRequest {
 // Samples: a font's own files, to draw its name and sample text in it
 // ---------------------------------------------------------------------------
 
-export const SAMPLE_LIMITS = {
-  /** Faces drawn for one font: the nine named weights, upright and italic, is more than any card shows. */
-  facesMax: 18,
-  /** One face handed to the screen. */
-  faceBytesMax: 2 * 1024 * 1024,
-  /** All the faces of one font handed at once. */
-  totalBytesMax: 8 * 1024 * 1024,
-  /** Files read from Astro's own download cache while looking for an online font's faces. */
-  cacheFilesMax: 400,
-} as const satisfies Record<string, number>;
-
-export const SAMPLE_MISSING = ['no-file', 'not-downloaded', 'too-large', 'unreadable', 'online-off'] as const;
+export const SAMPLE_MISSING = ['no-file', 'not-downloaded', 'unreadable', 'online-off'] as const;
 /** Why a font cannot be drawn in itself; the card shows a neutral "Aa" with this reason as a tip. */
 export type SampleMissing = (typeof SAMPLE_MISSING)[number];
 
@@ -252,7 +241,8 @@ function parseSampleFace(input: unknown): SampleFace {
   if (!/^\d{1,4}(?: \d{1,4})?$/.test(weight)) {
     throw new Error('A sample weight is a number or a range');
   }
-  return { weight, style: oneOf(FONT_STYLES)(value['style']), bytes: fontBytes(value['bytes'], SAMPLE_LIMITS.faceBytesMax) };
+  // The person's own file, whatever its size: only the platform bounds it.
+  return { weight, style: oneOf(FONT_STYLES)(value['style']), bytes: fontBytes(value['bytes'], PLATFORM_LIMITS.safeIntegerMax) };
 }
 
 export function parseFontSample(input: unknown): FontSample {
@@ -261,10 +251,9 @@ export function parseFontSample(input: unknown): FontSample {
   if (kind === 'missing') {
     return { kind, reason: oneOf(SAMPLE_MISSING)(value['reason']) };
   }
-  const faces = bounded(SAMPLE_LIMITS.facesMax, parseSampleFace)(value['faces']);
-  const total = faces.reduce((sum, face) => sum + face.bytes.length, 0);
-  if (faces.length === 0 || total > SAMPLE_LIMITS.totalBytesMax) {
-    throw new Error('A sample has a bounded number of faces');
+  const faces = list(parseSampleFace)(value['faces']);
+  if (faces.length === 0) {
+    throw new Error('A sample has a face');
   }
   return { kind, faces };
 }

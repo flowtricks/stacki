@@ -7,7 +7,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   EMPTY_VARIABLE_VISIBILITY,
-  VARIABLE_VISIBILITY_LIMITS,
   hiddenNameSet,
   isHiddenFromSuggestions,
   isVariableName,
@@ -62,16 +61,13 @@ test('each known-bad shape is an error value with its own code', () => {
   assert.equal(failureCode(parseVariableVisibility({ version: 1, hiddenFromSuggestions: ['--a', '--a'] })), 'variables-visibility-duplicate');
 });
 
-test('the name bound: at the limit parses, one past is refused', () => {
-  const longest = '--' + 'a'.repeat(VARIABLE_VISIBILITY_LIMITS.nameCharsMax - 2);
-  assert.equal(parseVariableVisibility({ version: 1, hiddenFromSuggestions: [longest] }).ok, true);
-  assert.equal(failureCode(parseVariableVisibility({ version: 1, hiddenFromSuggestions: [longest + 'a'] })), 'variables-visibility-limit');
-});
-
-test('the count bound: at the limit parses, one past is refused', () => {
-  const names = Array.from({ length: VARIABLE_VISIBILITY_LIMITS.hiddenMax }, (_, index) => `--v${index}`);
-  assert.equal(parseVariableVisibility({ version: 1, hiddenFromSuggestions: names }).ok, true);
-  assert.equal(failureCode(parseVariableVisibility({ version: 1, hiddenFromSuggestions: [...names, '--extra'] })), 'variables-visibility-limit');
+test('a name of any length and any number of names parse and round-trip', () => {
+  const longest = '--' + 'a'.repeat(2_000);
+  const names = [longest, ...Array.from({ length: 20_000 }, (_, index) => `--v${index}`)];
+  const parsed = parseVariableVisibility({ version: 1, hiddenFromSuggestions: names });
+  assert.ok(parsed.ok);
+  const reread = parseVariableVisibilitySource(serializeVariableVisibility(parsed.value));
+  assert.equal(reread.ok && reread.value.hiddenFromSuggestions.length, 20_001);
 });
 
 test('a parse failure never throws, and its message names the file', () => {
@@ -116,13 +112,13 @@ test('hiding does not mutate its input', () => {
   assert.deepEqual(start.hiddenFromSuggestions, ['--a']);
 });
 
-test('hiding a bad name or past the count bound is an error value', () => {
+test('hiding a bad name is an error value, and a long list takes one more', () => {
   assert.equal(failureCode(withHidden(EMPTY_VARIABLE_VISIBILITY, 'light-100')), 'variables-visibility-name');
   const full = {
     version: 1 as const,
-    hiddenFromSuggestions: Array.from({ length: VARIABLE_VISIBILITY_LIMITS.hiddenMax }, (_, index) => `--v${index}`),
+    hiddenFromSuggestions: Array.from({ length: 6_000 }, (_, index) => `--v${index}`),
   };
-  assert.equal(failureCode(withHidden(full, '--one-too-many')), 'variables-visibility-limit');
+  assert.equal(withHidden(full, '--one-more').ok, true);
   assert.equal(withHidden(full, '--v0').ok, true);
   assert.equal(withShown(full, '--v0').ok, true);
 });

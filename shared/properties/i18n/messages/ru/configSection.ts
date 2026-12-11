@@ -40,5 +40,4 @@ export const messages = {
   'configSection.summary.off': '{label}: выключено',
   'configSection.summary.on': '{label}: включено',
   'configSection.summary.value': '{label}: {value}', // same
-  'configSection.tooMany': 'Изменений больше, чем помещается в одно сохранение. Сначала нажмите «Готово» для части, затем для остальных.',
 } as const satisfies CatalogOf<MessageKey>;

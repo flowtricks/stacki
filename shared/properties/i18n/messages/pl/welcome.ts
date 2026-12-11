@@ -17,8 +17,6 @@ export const messages = {
   'welcome.copy.failure.fileTooLarge': 'Plik {file} jest większy niż {size}, czyli więcej, niż Stacki kopiuje w jednym pliku.',
   'welcome.copy.failure.notWebsite': 'W tym folderze nie ma stron HTML do skopiowania.',
   'welcome.copy.failure.packageManager': '{manager} nie jest zainstalowany. Zainstaluj go i spróbuj ponownie.',
-  'welcome.copy.failure.tooManyBytes': 'Folder zajmuje więcej niż {size}, czyli więcej, niż Stacki kopiuje.',
-  'welcome.copy.failure.tooManyFiles': 'W folderze jest więcej niż {limit} plików, czyli więcej, niż Stacki kopiuje.',
   'welcome.copy.installFailed': 'Kopia jest gotowa, ale jej pakiety się nie zainstalowały: {detail}',
   'welcome.copy.keptAsFiles': {
     one: '{count} strona pozostaje zwykłym plikiem HTML, aby jej adres nadal działał: {files}',

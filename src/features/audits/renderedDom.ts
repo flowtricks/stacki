@@ -5,7 +5,6 @@
 // Hand-rolled rather than axe-core (docs/dependencies.md, "Evaluated, not
 // adopted"): the checks map straight onto source locations and fixes.
 import { assert } from '../../../shared/core/assert';
-import { AUDIT_LIMITS } from '../../../shared/page/auditFindings';
 import { LIMITS } from '../../../shared/core/limits';
 import { parseMarker, type RenderedElement, type RenderedNode, type RenderedPlace, type RenderedSource } from '../../../shared/page/auditRendered';
 
@@ -15,17 +14,14 @@ const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 export function renderedTree(document: Document, pageFile: string): RenderedElement {
   const root = document.documentElement;
   assert(root !== null, 'renderedTree: a document has a root');
-  let budget = AUDIT_LIMITS.elementsPerFileMax * 4;
   // The markers open at this point of the document, outermost first: each avb-s opens one, its
   // avb-e closes it. They are what an element renders inside (RenderedSource.within).
   const open: { readonly id: string; readonly place: RenderedSource }[] = [];
-  // Recursion follows the DOM; below the depth bound an element is read without its children, and the budget bounds the total.
+  // Recursion follows the DOM, which the browser's parser nests no deeper than LIMITS.treeDepthMax; it reads every element it is given.
   const convert = (element: Element, source: RenderedSource | undefined, depth: number): RenderedElement => {
-    budget -= 1;
-    assert(budget >= 0, 'renderedTree: a rendered page stays bounded');
-    assert(depth <= LIMITS.ipcDepthMax + 1, 'renderedTree: the walk stops descending at the depth bound');
+    assert(depth <= LIMITS.treeDepthMax + 1, 'renderedTree: the walk stops descending at the depth bound');
     const children: RenderedNode[] = [];
-    const nodes = depth <= LIMITS.ipcDepthMax ? Array.from(element.childNodes) : [];
+    const nodes = depth <= LIMITS.treeDepthMax ? Array.from(element.childNodes) : [];
     let marker: RenderedSource | undefined;
     for (const child of nodes) {
       if (child.nodeType === 8) {
@@ -67,15 +63,8 @@ export function renderedTree(document: Document, pageFile: string): RenderedElem
   return convert(root, undefined, 0);
 }
 
-/** Open markers one page nests at most; past it the outermost are dropped, which only loses attribution. */
-const MARKERS_OPEN_MAX = LIMITS.ipcDepthMax * 2;
-
 function openMarker(open: { readonly id: string; readonly place: RenderedSource }[], data: string, place: RenderedSource): void {
   open.push({ id: data.slice('avb-s:'.length), place });
-  if (open.length > MARKERS_OPEN_MAX) {
-    open.shift();
-  }
-  assert(open.length <= MARKERS_OPEN_MAX, 'openMarker: the open markers are bounded');
 }
 
 // An `avb-e:<id>` closes its `avb-s:<id>` and every marker left open inside it.
@@ -84,28 +73,23 @@ function closeMarker(open: { readonly id: string; readonly place: RenderedSource
     return;
   }
   const id = data.slice('avb-e:'.length);
-  const at = open.map((entry) => entry.id).lastIndexOf(id);
-  if (at >= 0) {
-    open.splice(at);
+  for (let at = open.length - 1; at >= 0; at--) {
+    if (open[at]?.id === id) {
+      open.splice(at);
+      return;
+    }
   }
-  assert(open.length <= MARKERS_OPEN_MAX, 'closeMarker: the open markers are bounded');
 }
-
-/** Instances one element's path attribute names above itself, at most: components nest a few deep. */
-const CALLERS_MAX = 12;
 
 // The paths after the element's own in `data-avb-p`: the instances it was handed down through,
 // written immediate caller first; returned outermost first, as `within` lists places.
 function callerPlaces(element: Element, pageFile: string): readonly RenderedPlace[] {
-  const written = (element.getAttribute('data-avb-p') ?? '')
-    .trim()
-    .split(/\s+/)
-    .slice(1, CALLERS_MAX + 1);
+  const written = (element.getAttribute('data-avb-p') ?? '').trim().split(/\s+/).slice(1);
   const places = written.flatMap((id) => {
     const place = parseMarker(`avb-s:${id}`, pageFile);
     return place === undefined ? [] : [{ file: place.file, path: place.path }];
   });
-  assert(places.length <= CALLERS_MAX, 'callerPlaces: the callers are bounded');
+  assert(places.length <= written.length, 'callerPlaces: at most one place per path');
   return places.reverse();
 }
 

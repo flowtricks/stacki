@@ -58,7 +58,7 @@ test('known-bad connection fields are refused', () => {
   assert.throws(bad({ projectId: 'ABC' }), /Invalid Sanity project id/);
   assert.throws(bad({ dataset: '-prod' }), /Invalid Sanity dataset/);
   assert.throws(bad({ label: '' }), /connection name/);
-  assert.throws(bad({ label: 'x'.repeat(CMS_CONNECTION_LIMITS.labelCharsMax + 1) }), /name/);
+  assert.equal(parseCmsConnection({ ...SANITY, label: 'x'.repeat(5_000) }).label.length, 5_000, 'a name of any length is kept');
   const draft = (secret: unknown) => () => parseCmsConnectionDraft({ ...SANITY, secret });
   assert.throws(draft(''), /Paste the API key/);
   assert.throws(draft('two\nlines'), /one line/);
@@ -79,13 +79,13 @@ test('a CMS address is https, or http on this machine only', () => {
   assert.throws(() => parseCmsURL(''), /Enter the CMS address/);
 });
 
-test('replies hold public fields only, within their bounds', () => {
+test('replies hold public fields only, however many connections there are', () => {
   const list = parseCmsConnectionList({ encryption: 'available', connections: [SANITY] });
   assert.equal(list.connections.length, 1);
   assert.equal('secret' in (list.connections[0] ?? {}), false, 'a key is never read back');
   assert.throws(() => parseCmsConnectionList({ encryption: 'maybe', connections: [] }));
-  const many = Array.from({ length: CMS_CONNECTION_LIMITS.connectionsPerProjectMax + 1 }, () => SANITY);
-  assert.throws(() => parseCmsConnectionList({ encryption: 'available', connections: many }), /Too many/);
+  const many = Array.from({ length: 500 }, () => SANITY);
+  assert.equal(parseCmsConnectionList({ encryption: 'available', connections: many }).connections.length, 500);
   assert.deepEqual(parseCmsSaveResult({ ok: false, message: 'No' }), { ok: false, message: 'No' });
   assert.throws(() => parseCmsSaveResult({ ok: false, message: '' }));
 });
@@ -146,14 +146,15 @@ test('a Payload login names its email, and a password may hold what an API key m
   assert.throws(() => parseCmsConnectionDraft({ ...PAYLOAD_DRAFT, auth: 'password', email: 'a@b.test', secret: '' }), /password/i);
 });
 
-test('the collections a connection names are slugs, once each, and bounded', () => {
+test('the collections a connection names are slugs, once each, however many', () => {
   const named = parseCmsConnectionDraft({ ...PAYLOAD_DRAFT, collections: ['posts', 'blog-pages', 'media_files'] });
   assert.deepEqual(named.kind === 'payload' ? named.collections : undefined, ['posts', 'blog-pages', 'media_files']);
   assert.throws(() => parseCmsConnectionDraft({ ...PAYLOAD_DRAFT, collections: ['posts', 'posts'] }), /twice/);
   assert.throws(() => parseCmsConnectionDraft({ ...PAYLOAD_DRAFT, collections: ['a/b'] }), /Payload collection/);
   assert.throws(() => parseCmsConnectionDraft({ ...PAYLOAD_DRAFT, collections: 'posts' }), /collections/);
-  const tooMany = Array.from({ length: CMS_CONNECTION_LIMITS.payloadCollectionsMax + 1 }, (_, index) => `c${index}`);
-  assert.throws(() => parseCmsConnectionDraft({ ...PAYLOAD_DRAFT, collections: tooMany }), /few Payload collections/);
+  const many = Array.from({ length: 700 }, (_, index) => `c${index}`);
+  const parsed = parseCmsConnectionDraft({ ...PAYLOAD_DRAFT, collections: many });
+  assert.equal(parsed.kind === 'payload' ? parsed.collections.length : 0, 700);
 });
 
 test('a connection list never carries a password or a key, even if a producer sends one', () => {
@@ -222,6 +223,6 @@ test('a form refusal keeps its English sentence and carries the reference the re
   );
   assert.throws(
     () => parseCmsConnectionDraft({ kind: 'custom', label: '', baseUrl: 'https://cms.example.com', header: 'Authorization', secret: 'k' }),
-    (error: unknown) => error instanceof CmsInputError && error.messageRef.key === 'cmsConnections.input.label' && error.messageRef.params?.['max'] === 80,
+    (error: unknown) => error instanceof CmsInputError && error.messageRef.key === 'cmsConnections.input.label',
   );
 });

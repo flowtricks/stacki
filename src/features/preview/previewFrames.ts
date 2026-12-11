@@ -2,8 +2,8 @@
 // electron/preload/frameAlive.ts). A frame registers while it shows a loaded page and leaves when it loads another or
 // goes, so a page still on its way is never asked.
 //
-// Bounded: at most PREVIEW_FRAMES_MAX frames are held (the all-breakpoints canvas draws a handful; one past the cap
-// is not asked), and every question is given up after a stated wait, with its listener and timer removed.
+// Every frame on show is held (one per breakpoint the project has), and every question is given up after a stated
+// wait, with its listener and timer removed.
 import { assert } from '../../../shared/core/assert';
 import {
   CANVAS_CONTEXT_LIMITS,
@@ -14,7 +14,6 @@ import {
   type CanvasPageContext,
 } from '../../../shared/properties/canvasPageContext';
 
-export const PREVIEW_FRAMES_MAX = 16;
 /** How long a frame has to answer. A busy page takes a while; a dead one never does. */
 export const PREVIEW_FRAME_ANSWER_MS = 3_000;
 
@@ -28,10 +27,7 @@ let asked = 0;
 
 export function registerPreviewFrame(frameId: string, element: FrameElement): () => void {
   assert(frameId.length > 0, 'A frame id is never empty');
-  if (frames.size < PREVIEW_FRAMES_MAX) {
-    frames.set(frameId, element);
-  }
-  assert(frames.size <= PREVIEW_FRAMES_MAX, 'The frames asked are bounded');
+  frames.set(frameId, element);
   return () => {
     if (frames.get(frameId) === element) {
       frames.delete(frameId);

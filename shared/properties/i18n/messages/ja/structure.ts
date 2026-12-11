@@ -73,7 +73,6 @@ export const messages = {
   'structure.placement.voidParent': '「{parent}」の中には何も置けません。',
   'structure.row.imported': '{file} からインポート',
   'structure.binding.label': 'データバインディング {path}',
-  'structure.search.capped': '最初の {count} 件の一致を表示しています。さらに入力して絞り込んでください。',
   'structure.search.hint': '単語、.class、#id、[attr=value]、<tag>、/* コメント',
   'structure.search.noMatch': '一致する要素はありません',
   'structure.search.placeholder': 'レイヤーを検索',

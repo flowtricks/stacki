@@ -17,7 +17,6 @@ class VariantPreview {
   private wanted: string | undefined;
   private showing = false;
   private committed = false;
-  private bytes = 0;
   private readonly cache = new Map<string, string>();
   private cancel() {
     this.wanted = undefined;
@@ -31,7 +30,6 @@ class VariantPreview {
     this.key = '';
     this.request = '';
     this.cache.clear();
-    this.bytes = 0;
     if (this.connected) {
       this.hot.send('studio:variants-cancel', {});
     }
@@ -89,11 +87,7 @@ class VariantPreview {
       this.baseline = html;
       return;
     }
-    this.bytes += html.length;
-    if (this.bytes > 16_000_000) {
-      this.reset();
-      return;
-    }
+    // One rendering per option of the prop, dropped on any change to the source.
     const option = JSON.stringify(data['value']);
     this.cache.set(option, html);
     if (this.wanted === option) {

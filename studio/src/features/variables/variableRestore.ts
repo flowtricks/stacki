@@ -8,9 +8,6 @@ export function restoreVariableOperation(input: unknown) {
   const expected = record(data['expected']);
   const texts = record(data['texts']);
   const files = Object.keys(texts);
-  if (files.length > 1000) {
-    throw new Error('Too many variable history files');
-  }
   const changes = files.map((file) => ({
     path: VARIABLE_ROOT + '/' + sourcePath(file),
     source: string(texts[file]),

@@ -1,6 +1,6 @@
 // The project's Markdown for the Instructions panel (shared/properties/instructions.ts):
-// a bounded walk that lists every file outside build output and hidden paths,
-// a bounded read, and writes that go through the files' document actors
+// a walk that lists every file outside build output and hidden paths,
+// a read, and writes that go through the files' document actors
 // (documentWrites.ts) like every other write of project text. A write names the
 // text it was edited from and is refused when the file no longer holds it, so
 // an outside edit is never overwritten without the person choosing to.
@@ -35,61 +35,41 @@ import { digestOf } from '../documents/atomicWrite';
 import { describeWriteReport, documentHost } from '../documents/documentWrites';
 import { translateMain } from '../lib/mainLocale';
 
-/** Directory entries the walk reads in all, so a folder of a million files cannot stall the panel. */
-const ENTRIES_MAX = 200_000;
+/** The first bytes of a skill file read for its frontmatter; a longer block is read with the whole file. */
+const SKILL_HEAD_BYTES = 64 * 1024;
 
-/** Every Markdown file the panel lists, with the folders inside rule folders. Total: a bound cuts the walk short and says so. */
+/** Every Markdown file the panel lists, with the folders inside rule folders. */
 export function listInstructions(root: string): InstructionListing {
   assert(path.isAbsolute(root), 'listInstructions: the project root is absolute');
   const hidden = hiddenMatcher(readHiddenPatterns(root));
   const files: InstructionEntry[] = [];
   const folders: string[] = [];
-  const queue: { readonly relative: string; readonly depth: number }[] = [{ relative: '', depth: 0 }];
-  let opened = 0;
-  let entries = 0;
-  let truncated = false;
-  // Breadth first, so a cut-short walk keeps the files nearest the root: the ones agents read.
-  while (queue.length > 0) {
-    const next = queue.shift();
-    assert(next !== undefined, 'The queue had an item');
-    if (opened >= INSTRUCTION_LIMITS.directoriesMax || entries >= ENTRIES_MAX) {
-      truncated = true;
-      break;
-    }
-    opened += 1;
-    const children = readFolder(path.join(root, next.relative));
-    entries += children.length;
-    for (const child of children) {
-      const relative = next.relative === '' ? child.name : `${next.relative}/${child.name}`;
-      if (relative.length > INSTRUCTION_LIMITS.pathCharsMax || hidden(relative)) {
+  const queue: string[] = [''];
+  // Breadth first. The queue holds each real folder once (links are not followed), so the walk ends with the project.
+  for (let index = 0; index < queue.length; index += 1) {
+    const folder = queue[index];
+    assert(folder !== undefined, 'The walk reads inside its queue');
+    for (const child of readFolder(path.join(root, folder))) {
+      const relative = folder === '' ? child.name : `${folder}/${child.name}`;
+      if (hidden(relative)) {
         continue;
       }
       if (child.isDirectory()) {
         if (SKIPPED_DIRECTORIES.has(child.name)) {
           continue;
         }
-        if (next.depth + 1 > INSTRUCTION_LIMITS.depthMax) {
-          truncated = true;
-          continue;
-        }
-        if (inRuleFolder(`${relative}/`) && folders.length < INSTRUCTION_LIMITS.foldersMax) {
+        if (inRuleFolder(`${relative}/`)) {
           folders.push(relative);
         }
-        queue.push({ relative, depth: next.depth + 1 });
-      } else if (child.isFile() && isInstructionFileName(child.name, next.relative)) {
-        if (files.length >= INSTRUCTION_LIMITS.filesMax) {
-          truncated = true;
-          continue;
-        }
+        queue.push(relative);
+      } else if (child.isFile() && isInstructionFileName(child.name, folder)) {
         files.push(entryFor(root, relative));
       }
     }
   }
   files.sort((left, right) => compareText(left.path, right.path));
   folders.sort(compareText);
-  assert(files.length <= INSTRUCTION_LIMITS.filesMax, 'The listing holds its file bound');
-  assert(folders.length <= INSTRUCTION_LIMITS.foldersMax, 'The listing holds its folder bound');
-  return { files, folders, truncated };
+  return { files, folders, truncated: false };
 }
 
 /** A skill's name and description from its file's text. */
@@ -277,7 +257,7 @@ function entryFor(root: string, relative: string): InstructionEntry {
   return { path: relative, section, sizeBytes, skill: section === 'skills' ? skillOf(absolute, sizeBytes) : undefined };
 }
 
-// Only the head of a skill file is read: the frontmatter is bounded, the body is not needed.
+// Only the head of a skill file is read, which holds its frontmatter; the whole file when the block runs past it.
 function skillOf(absolute: string, sizeBytes: number): SkillMeta {
   if (sizeBytes > INSTRUCTION_LIMITS.fileBytesMax) {
     return { kind: 'invalid', message: translateMain('error.instructions.skillTooLarge') };
@@ -286,11 +266,14 @@ function skillOf(absolute: string, sizeBytes: number): SkillMeta {
   try {
     const descriptor = fs.openSync(absolute, 'r');
     try {
-      const buffer = Buffer.alloc(Math.min(sizeBytes, INSTRUCTION_LIMITS.frontmatterCharsMax));
+      const buffer = Buffer.alloc(Math.min(sizeBytes, SKILL_HEAD_BYTES));
       const read = fs.readSync(descriptor, buffer, 0, buffer.length, 0);
       head = buffer.subarray(0, read).toString('utf8');
     } finally {
       fs.closeSync(descriptor);
+    }
+    if (sizeBytes > SKILL_HEAD_BYTES && head.startsWith('---') && splitFrontmatter(head).raw === '') {
+      head = fs.readFileSync(absolute, 'utf8');
     }
   } catch (error: unknown) {
     return { kind: 'invalid', message: error instanceof Error ? error.message : String(error) };

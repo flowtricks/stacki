@@ -131,17 +131,21 @@ test('every malformed file is refused with its reason', () => {
   assert.throws(() => parseProjectRolesSource('{'), SyntaxError);
 });
 
-test('each bound is enforced just past its limit', () => {
-  const many = Array.from({ length: ROLE_LIMITS.rolesMax - 1 }, (_, index) => ({ id: `r${index}`, name: `R${index}` }));
-  assert.throws(() => parseProjectRoles(file([admin, ...many])), /at most 32 roles/);
-  const members = Array.from({ length: ROLE_LIMITS.membersMax + 1 }, (_, index) => `user${index}`);
-  assert.throws(() => parseProjectRoles(file([admin, { id: 'writer', name: 'W', members }])), /at most 200 members/);
-  const access = Array.from({ length: ROLE_LIMITS.accessMax + 1 }, (_, index) => `app:a${index}`);
-  assert.throws(() => parseProjectRoles(file([admin, { id: 'writer', name: 'W', access }])), /at most 256 grants/);
+test('a project has as many roles, members and grants as it needs', () => {
+  const many = Array.from({ length: 500 }, (_, index) => ({ id: `r${index}`, name: `R${index}` }));
+  const members = Array.from({ length: 5_000 }, (_, index) => `user${index}`);
+  const access = Array.from({ length: 3_000 }, (_, index) => `app:a${index}`);
+  const parsed = parseProjectRoles(file([admin, ...many, { id: 'writer', name: 'W', members, access }]));
+  const writer = parsed.roles.find((role) => role.id === 'writer');
+  assert.equal(writer?.members.length, 5_000);
+  assert.equal(writer?.access.length, 3_000);
+  assert.deepEqual(parseProjectRolesSource(serializeProjectRoles(parsed)), parsed, 'all of it round-trips through the file');
+});
+
+test('GitHub and Stacki bounds on one login and one id still hold', () => {
   assert.throws(() => parseGitHubLogin('a'.repeat(ROLE_LIMITS.loginCharsMax + 1)), /1 to 39 characters/);
   assert.equal(parseGitHubLogin('a'.repeat(ROLE_LIMITS.loginCharsMax)).length, 39);
   assert.throws(() => parseProjectRoles(file([admin, { id: 'a'.repeat(ROLE_LIMITS.roleIdCharsMax + 1), name: 'W' }])), /1 to 40 characters/);
-  assert.throws(() => parseProjectRolesSource(' '.repeat(ROLE_LIMITS.fileCharsMax + 1)), /exceeds/);
 });
 
 test('the serializer writes a stable file that parses back to the same roles', () => {
@@ -249,9 +253,8 @@ test('pinned apps parse per role, admin included, bounded, read once each and wr
   assert.deepEqual(roles.roles[0]?.pinnedApps, ['seo', 'feedback'], 'admin can pin apps');
   assert.deepEqual(roles.roles[1]?.pinnedApps, [], 'client without pins has none');
   assert.deepEqual(roles.roles[2]?.pinnedApps, ['seo', 'gone'], 'an uninstalled id is kept; a repeat is read once');
-  const maxed = Array.from({ length: ROLE_LIMITS.pinnedAppsMax }, (_, index) => `app-${index}`);
-  assert.equal(parseProjectRoles(file([{ ...admin, pinnedApps: maxed }])).roles[0]?.pinnedApps.length, ROLE_LIMITS.pinnedAppsMax, 'the bound itself parses');
-  assert.throws(() => parseProjectRoles(file([{ ...admin, pinnedApps: [...maxed, 'one-more'] }])), /pins at most 12 apps/);
+  const pinned = Array.from({ length: 300 }, (_, index) => `app-${index}`);
+  assert.deepEqual(parseProjectRoles(file([{ ...admin, pinnedApps: pinned }])).roles[0]?.pinnedApps, pinned, 'every pin is kept');
   assert.throws(() => parseProjectRoles(file([{ ...admin, pinnedApps: 'seo' }])), /Pinned apps must be a list/);
   assert.throws(() => parseProjectRoles(file([{ ...admin, pinnedApps: ['Not An Id'] }])), /is not an app id/);
   assert.throws(() => parseProjectRoles(file([{ ...admin, pinnedApps: [''] }])), /An app id is 1 to 64 characters/);

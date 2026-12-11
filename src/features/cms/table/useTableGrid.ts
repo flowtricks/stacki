@@ -9,9 +9,8 @@ import { reportErrorToast } from '../../../ui/errorNotices';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
 import { editStart, type GridEditing } from './gridEditing';
 import { gridKeyAction } from './gridKeys';
-import { clampPoint, collapsed, moved, pasteTargets, rangeCells, rangeOf, type GridMove, type GridPoint, type GridSelection } from './gridSelection';
+import { clampPoint, collapsed, moved, pasteTargets, rangeOf, type GridMove, type GridPoint, type GridSelection } from './gridSelection';
 import { cellOf, NAME_COLUMN } from './tableColumns';
-import { TABLE_LIMITS } from './tableLimits';
 import { planPaste } from './tablePaste';
 import type { TableAdapter, TableColumn } from './tableTypes';
 import { parseTsv, toTsv } from './tsv';
@@ -256,11 +255,6 @@ export function useTableGrid(input: GridInput) {
     if (editing.kind !== 'none') {
       return;
     }
-    if (rangeCells(range) > TABLE_LIMITS.copyCellsMax) {
-      reportErrorToast(translate('cms.table.tooLarge'));
-      event.preventDefault();
-      return;
-    }
     const block: string[][] = [];
     for (let shown = range.rowFirst; shown <= range.rowLast; shown++) {
       const row = sourceRow(shown);
@@ -284,12 +278,7 @@ export function useTableGrid(input: GridInput) {
       reportErrorToast(translate('cmsSources.readOnly.refused'));
       return;
     }
-    const block = parseTsv(event.clipboardData.getData('text/plain'));
-    const targets = block.ok ? pasteTargets(block.value, range, size) : undefined;
-    if (targets === undefined || targets.length > TABLE_LIMITS.pasteCellsMax) {
-      reportErrorToast(translate('cms.table.tooLarge'));
-      return;
-    }
+    const targets = pasteTargets(parseTsv(event.clipboardData.getData('text/plain')), range, size);
     const plan = planPaste(targets, pasteSource());
     if (plan.changes.length > 0) {
       adapter.apply(plan.changes);

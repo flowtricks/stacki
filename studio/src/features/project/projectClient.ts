@@ -12,7 +12,6 @@ import { record, string } from '../../shared/validation';
 import { componentFile } from '../../../vendor/stacki/shared/properties/componentDefaults';
 import { parseComponentOrigin, type ComponentOrigin } from '../../../vendor/stacki/shared/properties/componentSources';
 import { parseLengthUnit, type LengthUnit } from '../../../vendor/stacki/shared/properties/lengthUnit';
-import { INLINE_HTML_PROPS_MAX } from '../../../vendor/stacki/shared/page/htmlContentModel';
 
 export interface Component {
   readonly origin?: ComponentOrigin;
@@ -98,7 +97,7 @@ export async function request(url: string, options?: RequestInit): Promise<unkno
   }
 }
 function strings(input: unknown): string[] {
-  if (!Array.isArray(input) || input.length > 100_000) {
+  if (!Array.isArray(input)) {
     throw new Error('Invalid list');
   }
   return input.map((item) => string(item));
@@ -127,14 +126,11 @@ export function parseProject(input: unknown): Project {
       throw new Error('Invalid default slot type');
     }
     const htmlProps = item['htmlProps'];
-    if (htmlProps !== undefined && (!Array.isArray(htmlProps) || htmlProps.length > 8 || !htmlProps.every((name) => typeof name === 'string'))) {
+    if (htmlProps !== undefined && (!Array.isArray(htmlProps) || !htmlProps.every((name) => typeof name === 'string'))) {
       throw new Error('Invalid set:html props');
     }
     const inlineHtmlProps = item['inlineHtmlProps'];
-    if (
-      inlineHtmlProps !== undefined &&
-      (!Array.isArray(inlineHtmlProps) || inlineHtmlProps.length > INLINE_HTML_PROPS_MAX || !inlineHtmlProps.every((name) => typeof name === 'string'))
-    ) {
+    if (inlineHtmlProps !== undefined && (!Array.isArray(inlineHtmlProps) || !inlineHtmlProps.every((name) => typeof name === 'string'))) {
       throw new Error('Invalid inline set:html props');
     }
     if (item['setHtml'] !== undefined && typeof item['setHtml'] !== 'boolean') {
@@ -150,10 +146,10 @@ export function parseProject(input: unknown): Project {
     return {
       file: componentFile(item['file']),
       origin: parseComponentOrigin(item['origin']),
-      ...(item['importPath'] === undefined ? {} : { importPath: string(item['importPath'], 500) }),
+      ...(item['importPath'] === undefined ? {} : { importPath: string(item['importPath']) }),
       name: string(item['name']),
       ...parseLayoutFlag(item['isLayout']),
-      ...(item['folder'] === undefined ? {} : { folder: string(item['folder'], 500) }),
+      ...(item['folder'] === undefined ? {} : { folder: string(item['folder']) }),
       fields: item['fields'].map((field) => parseField(field, 'component')),
       slots: strings(item['slots']),
       numericStyles: parseNumericBindings(item['numericStyles']),
@@ -197,8 +193,8 @@ function parseRenderTag(input: unknown): Pick<Component, 'renderTag'> {
   const value = record(input);
   return {
     renderTag: {
-      ...(value['tag'] === undefined ? {} : { tag: string(value['tag'], 100) }),
-      ...(value['prop'] === undefined ? {} : { prop: string(value['prop'], 100) }),
+      ...(value['tag'] === undefined ? {} : { tag: string(value['tag']) }),
+      ...(value['prop'] === undefined ? {} : { prop: string(value['prop']) }),
     },
   };
 }

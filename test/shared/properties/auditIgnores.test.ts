@@ -11,7 +11,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  AUDIT_IGNORE_LIMITS,
   EMPTY_AUDIT_IGNORES,
   parseAuditIgnores,
   parseAuditIgnoresSource,
@@ -69,13 +68,20 @@ test('each bad shape is refused, naming the field', () => {
   assert.throws(() => validateMetadata('audits', JSON.stringify({ version: 1, ignored: 'no' })), /expected an array/);
 });
 
-test('bounds hold at the limit and fail just past it', () => {
-  const entries = (count: number) => Array.from({ length: count }, (_, index) => ({ id: `id-${index}`, reason: 'r' }));
-  assert.doesNotThrow(() => parseAuditIgnores({ version: 1, ignored: entries(AUDIT_IGNORE_LIMITS.entriesMax) }));
-  assert.throws(() => parseAuditIgnores({ version: 1, ignored: entries(AUDIT_IGNORE_LIMITS.entriesMax + 1) }), /more than/);
-  assert.doesNotThrow(() => parseAuditIgnores({ version: 1, ignored: [{ id: 'x'.repeat(AUDIT_IGNORE_LIMITS.idCharsMax), reason: 'r' }] }));
-  assert.throws(() => parseAuditIgnores({ version: 1, ignored: [{ id: 'x'.repeat(AUDIT_IGNORE_LIMITS.idCharsMax + 1), reason: 'r' }] }), /longer than/);
-  assert.throws(() => parseAuditIgnores({ version: 1, ignored: [{ id: 'a', reason: 'r'.repeat(AUDIT_IGNORE_LIMITS.reasonCharsMax + 1) }] }), /longer than/);
+test('a project may ignore as many findings and pages as it has, with ids and reasons of any length', () => {
+  const ignored = Array.from({ length: 12_000 }, (_, index) => ({
+    id: `link-broken|src/pages/p${index}.astro|0|${'x'.repeat(2_000)}`,
+    reason: 'r'.repeat(2_000),
+  }));
+  const ignoredPages = Array.from({ length: 3_000 }, (_, index) => ({ file: `src/pages/${'deep/'.repeat(300)}p${index}.astro`, reason: undefined }));
+  const read = parseAuditIgnores({ version: 2, ignored, ignoredPages: ignoredPages.map(({ file }) => ({ file })) });
+  assert.equal(read.ignored.length, 12_000);
+  assert.equal(read.ignoredPages.length, 3_000);
+  const more = withIgnoredPage(withIgnore(read, { id: 'one-more', reason: 'y'.repeat(5_000) }), { file: 'src/pages/more.astro', reason: undefined });
+  const back = parseAuditIgnoresSource(serializeAuditIgnores(more));
+  assert.deepEqual(back.ignored, more.ignored);
+  assert.deepEqual(back.ignoredPages, more.ignoredPages);
+  assert.equal(back.ignored.at(-1)?.reason?.length, 5_000, 'a long note is kept whole');
 });
 
 test('what is written reads back, and edits keep ids unique', () => {
@@ -230,7 +236,6 @@ test('bad page entries are refused with the field named', () => {
     ]),
     /a file is listed twice/,
   );
-  assert.throws(bad(Array.from({ length: AUDIT_IGNORE_LIMITS.pagesMax + 1 }, (_, index) => ({ file: `f${index}`, reason: 'r' }))), /more than/);
 });
 
 test('ignoring and unignoring a page touch only that entry', () => {

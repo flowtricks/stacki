@@ -8,6 +8,7 @@ import { translateFailure } from '../../lib/i18n/translateErrorText';
 import { FileEntryIcon } from '../../ui/ElementIcons';
 import { GitStatusBadge, gitTone, type GitMark } from '../../ui/GitStatus';
 import { SkeletonRows } from '../../ui/Skeleton';
+import { useGrowingSlice } from '../../ui/growingSlice';
 import { readGitStatus } from './gitChipBridge';
 import type { ShowToast } from './useGitSession';
 import Popup from '../../ui/Popup';
@@ -118,8 +119,8 @@ function CommitFilesDialog(props: CommitFilePickerProps & { readonly onClose: ()
 // (`useGitChanges`), not in the list, so the Commit button and this count answer from the same read: the signal moves
 // sooner than the git info is read again, and a button following the info said "Nothing to commit" over a count of 4.
 
-/** Rows drawn; the header still counts everything, and a last line says how many are not shown. */
-export const CHANGE_ROWS_MAX = 200;
+/** Rows drawn before the list is scrolled further; every change can be scrolled to. */
+export const CHANGE_ROWS_BATCH = 200;
 /** Projects whose last list is held. */
 const HELD_PROJECTS_MAX = 8;
 
@@ -160,11 +161,11 @@ export function ChangesList(props: ChangesProps) {
   const [open, setOpen] = useState(false);
   const listId = useId();
   const files = props.files;
+  const slice = useGrowingSlice(listId, files?.length ?? 0, CHANGE_ROWS_BATCH);
   // Nothing to say: no header and no empty line. Before the first read, git's summary already knows whether there is.
   if (!hasGitChanges(files, props.info)) {
     return undefined;
   }
-  const hidden = files === undefined ? 0 : Math.max(0, files.length - CHANGE_ROWS_MAX);
   return (
     <div className="history-section git-changes">
       <button type="button" className="history-section-head" aria-expanded={open} aria-controls={listId} onClick={() => setOpen((value) => !value)}>
@@ -177,14 +178,14 @@ export function ChangesList(props: ChangesProps) {
       <div id={listId} hidden={!open}>
         {open && files === undefined && <SkeletonRows count={3} />}
         {open && files !== undefined && (
-          <ul className="git-changes-list" aria-label={translate('git.changes.title')}>
-            {files.slice(0, CHANGE_ROWS_MAX).map((file) => (
+          <ul className="git-changes-list" aria-label={translate('git.changes.title')} ref={slice.rootRef}>
+            {files.slice(0, slice.shown).map((file) => (
               <li key={file.path} className="git-change-item">
                 <ChangeRow file={file} onOpenFile={props.onOpenFile} />
                 {props.onDiscardFile !== undefined && <DiscardButton file={file} onDiscard={props.onDiscardFile} />}
               </li>
             ))}
-            {hidden > 0 && <li className="git-changes-more">{translate('git.changes.more', { count: hidden })}</li>}
+            {slice.more && <li ref={slice.sentinelRef} aria-hidden="true" />}
           </ul>
         )}
       </div>

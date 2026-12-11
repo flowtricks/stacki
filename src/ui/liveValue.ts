@@ -8,9 +8,6 @@
 import { useSyncExternalStore } from 'react';
 import { assert } from '../../shared/core/assert';
 
-/** Readers of one value at once: a handful of components, never a list's rows. */
-const LISTENERS_MAX = 64;
-
 export interface LiveValue<T> {
   readonly get: () => T;
   /** A value equal (Object.is) to the current one notifies no one. */
@@ -35,7 +32,6 @@ export function createLiveValue<T>(initial: T): LiveValue<T> {
     subscribe: (listener) => {
       assert(!listeners.has(listener), 'A listener subscribes once');
       listeners.add(listener);
-      assert(listeners.size <= LISTENERS_MAX, 'A live value has a handful of readers');
       return () => {
         listeners.delete(listener);
       };

@@ -53,11 +53,10 @@ export type NestedQuery = { readonly wrapper: string; readonly atContext: string
  *  written: a sourced key for one stylesheet, a placed key for all of them. */
 export type QuerySelectorIndex = ReadonlyMap<ContextKey, readonly string[]>;
 
-export const QUERY_SELECTOR_LIMITS = {
-  /** Selectors kept per query. A row shows a handful, so a stylesheet's worth is
-   *  plenty, and a list a stylesheet multiplies by nesting stays small. */
-  entriesMax: 256,
-} as const satisfies Record<string, number>;
+// Nested selector lists multiply (twenty inside twenty inside twenty is eight thousand). Past this
+// many combinations a rule is listed the way it is written, nested (`.a, .b { .c }`), instead of
+// written out: the same selectors, none left out, in text no longer than the stylesheet's own.
+const WRITTEN_OUT_SELECTORS = 256;
 
 /** A context key's place (Base, a breakpoint, or a placed query key) and the
  *  stylesheet it names, when it names one. Typed queries, not yet written
@@ -237,7 +236,6 @@ export function contextKeysWithStyles(model: RuleModel, layer: PanelLayer = ''):
 export function querySelectorsOf(query: AtRule): readonly string[] {
   const selectors = new Set<string>();
   collectQuerySelectors(query, { chain: [], expansion: 1, depth: 0 }, selectors);
-  assert(selectors.size <= QUERY_SELECTOR_LIMITS.entriesMax, 'querySelectorsOf: bounded');
   return [...selectors];
 }
 
@@ -336,9 +334,9 @@ export function placementOfPath(path: readonly NestStep[]): BlockPlacement {
 
 // `chain` is the raw selectors between the query and `container`, outermost first.
 // `expansion` is how many selectors that chain resolves to at most: nested lists
-// multiply, so a chain past the limit is left out rather than expanded. A stylesheet
-// is untrusted input, so blocks past `depth`'s limit are not walked, and since each
-// level adds at most one selector the chain stays within what resolving it allows.
+// multiply, so a chain past WRITTEN_OUT_SELECTORS is listed nested rather than
+// expanded. Blocks past the deepest tree a browser parses are not walked, and since
+// each level adds at most one selector the chain stays within what resolving it allows.
 function collectQuerySelectors(
   container: AtRule | Rule,
   { chain, expansion, depth }: { readonly chain: readonly string[]; readonly expansion: number; readonly depth: number },
@@ -359,11 +357,12 @@ function collectQuerySelectors(
     }
     const nextChain = [...chain, child.selector.trim()];
     const nextExpansion = expansion * selectorListMembers(child.selector).length;
-    if (nextExpansion > QUERY_SELECTOR_LIMITS.entriesMax) {
-      return;
-    }
     if (ruleCarriesStyles(child)) {
-      addQuerySelectors(selectors, nextChain);
+      if (nextExpansion <= WRITTEN_OUT_SELECTORS) {
+        addQuerySelectors(selectors, nextChain);
+      } else {
+        selectors.add(`${nextChain.join(' { ')}${' }'.repeat(nextChain.length - 1)}`);
+      }
     }
     collectQuerySelectors(child, { chain: nextChain, expansion: nextExpansion, depth: depth + 1 }, selectors);
   });
@@ -373,9 +372,7 @@ function collectQuerySelectors(
 function addQuerySelectors(selectors: Set<string>, chain: readonly string[]): void {
   const members = selectorListMembers(resolveSelectorChain(chain)).filter((member) => member.text !== '&');
   for (const member of members) {
-    if (selectors.size < QUERY_SELECTOR_LIMITS.entriesMax) {
-      selectors.add(member.text);
-    }
+    selectors.add(member.text);
   }
 }
 
@@ -391,9 +388,7 @@ function ruleCarriesStyles(rule: Rule): boolean {
 function mergeQuerySelectors(merged: Map<ContextKey, Set<string>>, key: ContextKey, selectors: readonly string[]): void {
   const entries = merged.get(key) ?? new Set<string>();
   for (const selector of selectors) {
-    if (entries.size < QUERY_SELECTOR_LIMITS.entriesMax) {
-      entries.add(selector);
-    }
+    entries.add(selector);
   }
   merged.set(key, entries);
 }

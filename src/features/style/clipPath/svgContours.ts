@@ -16,14 +16,7 @@ import {
   type ShapeScaleOptions,
 } from './clipPathTypes';
 import { assert } from '../../../../shared/core/assert';
-import {
-  DEFAULT_SHAPE_SCALE_OPTIONS,
-  SVG_PARSE_CELL_LIMIT,
-  SVG_PASTE_ELEMENTS_MAX,
-  SVG_PASTE_TEXT_LENGTH_MAX,
-  SVG_POINT_EPSILON,
-  NONE_SHAPE,
-} from './clipPathConstants';
+import { DEFAULT_SHAPE_SCALE_OPTIONS, SVG_PARSE_CELL_LIMIT, SVG_POINT_EPSILON, NONE_SHAPE } from './clipPathConstants';
 import { distanceSquared } from './clipPathMeasure';
 import { formatShapeValueFromCssSubpaths, parseClipPathInput } from './shapeFunctionModel';
 import {
@@ -576,16 +569,11 @@ export function normalizeSvgContourToPercent(points: Point[], viewBox: SvgViewBo
 }
 
 // Pasted SVG is untrusted text from the clipboard. It is read into an inert
-// document (DOMParser never runs scripts or loads resources), and is bounded on
-// both sides of the parse: the text before it, so the markup scan and the parse
-// stay cheap, and the element count after it, so the walk over the elements is
-// short. A document that carries script or embedded HTML is refused outright:
-// nothing in a clip path needs it, and refusing it means no later reader has to
-// think about it.
+// document (DOMParser never runs scripts or loads resources), whatever its size:
+// the person copied it, and a large drawing is a large drawing. A document that
+// carries script or embedded HTML is refused outright: nothing in a clip path
+// needs it, and refusing it means no later reader has to think about it.
 export function parseSvgDocument(value: string) {
-  if (value.length > SVG_PASTE_TEXT_LENGTH_MAX) {
-    return undefined;
-  }
   const markup = extractSvgMarkup(value);
   if (!markup || typeof DOMParser === 'undefined') {
     return undefined;
@@ -601,9 +589,6 @@ export function parseSvgDocument(value: string) {
     return undefined;
   }
   const elements = document.getElementsByTagName('*');
-  if (elements.length > SVG_PASTE_ELEMENTS_MAX) {
-    return undefined;
-  }
   if (Array.from(elements).some(isActiveSvgContent)) {
     return undefined;
   }

@@ -7,7 +7,7 @@
 //
 // The adapters and their packages are the page-rendering ones (pageRendering.ts); nothing here reads files.
 import { assert } from '../core/assert';
-import { boolean, count, digest, list, optional, record, text } from '../core/boundary';
+import { boolean, digest, list, optional, record, text } from '../core/boundary';
 import type { Digest } from '../core/brand';
 import {
   ADAPTER_PACKAGE_NAMES,
@@ -22,11 +22,6 @@ import {
 export const SITE_HOSTING_LIMITS = {
   /** Only astro.config changes: the package files are the installer's (packageInstaller.ts), never listed here. */
   filesMax: 1,
-  /** One side of the config; larger configs are refused before planning (ASTRO_CONFIG_LIMITS). */
-  textCharsMax: 1_000_000,
-  /** Pages a review names in each impact line; the rest are counted. */
-  pagesNamedMax: 6,
-  pageNameCharsMax: 300,
 } as const satisfies Record<string, number>;
 
 /**
@@ -46,10 +41,9 @@ export interface HostingPlanFile {
   readonly after: string;
 }
 
-/** Page names (`blog/[slug].astro`), a few of them, and how many more. */
+/** Page names (`blog/[slug].astro`), every one of them. */
 export interface PageList {
   readonly names: readonly string[];
-  readonly more: number;
 }
 
 export interface HostingImpact {
@@ -167,9 +161,6 @@ function parsePlanFile(input: unknown): HostingPlanFile {
   }
   const before = text(value['before']);
   const after = text(value['after']);
-  if (before.length > SITE_HOSTING_LIMITS.textCharsMax || after.length > SITE_HOSTING_LIMITS.textCharsMax) {
-    throw new Error('Hosting plan: a file exceeds the review limit');
-  }
   if (before === after) {
     throw new Error('Hosting plan: a listed file changes');
   }
@@ -179,13 +170,10 @@ function parsePlanFile(input: unknown): HostingPlanFile {
 function parsePageList(input: unknown): PageList {
   const value = record(input);
   const names = list(text)(value['names']);
-  if (names.length > SITE_HOSTING_LIMITS.pagesNamedMax) {
-    throw new Error('Hosting plan: a few pages are named');
+  if (names.some((name) => name.length === 0)) {
+    throw new Error('Hosting plan: a page has a name');
   }
-  if (names.some((name) => name.length === 0 || name.length > SITE_HOSTING_LIMITS.pageNameCharsMax)) {
-    throw new Error('Hosting plan: a page name is short text');
-  }
-  return { names, more: count(value['more']) };
+  return { names };
 }
 
 export function parseHostingPlan(input: unknown): HostingPlan {

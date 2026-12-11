@@ -79,12 +79,13 @@ test('the view: no pill shows every card; a pill filters; counts follow the sear
   assert.equal(grid.insertView(ranked, 'all', { chosen: 'folder:sections', present }).folders, undefined, 'only the Components tab filters');
 });
 
-test('the view is capped at the named limit', () => {
-  const many = Array.from({ length: grid.insertResultsMax + 30 }, (_, at) => item(`C${at}`, 'root'));
+test('the view keeps every hit: a project of thousands of components loses none', () => {
+  const many = Array.from({ length: 5_000 }, (_, at) => item(`C${at}`, 'root'));
   const view = grid.insertView(many, 'components', { chosen: undefined, present: ['root'] });
-  assert.equal(view.shown.length, grid.insertResultsMax);
-  assert.equal(view.folders.pills[0].count, grid.insertResultsMax + 30, 'the pill counts every hit');
-  assert.equal(grid.insertView(many, 'elements', { chosen: undefined, present: [] }).shown.length, grid.insertResultsMax);
+  assert.equal(view.shown.length, 5_000);
+  assert.equal(view.folders.pills[0].count, 5_000, 'the pill counts every hit');
+  assert.equal(grid.insertView(many, 'elements', { chosen: undefined, present: [] }).shown.length, 5_000);
+  assert.ok(grid.insertBatch >= 1, 'the grid draws a batch at a time and appends the rest on scroll');
 });
 
 test('the folder pill is remembered per project, bounded, and storage junk is ignored', () => {

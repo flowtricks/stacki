@@ -623,7 +623,6 @@ export const messages = {
   },
   'props.remove.keptUndefined': 'No tenía valor predeterminado, así que la constante es undefined, como cuando nada la pasaba.',
   'props.remove.keptZero': 'No tenía valor predeterminado, así que la constante guarda su primer valor.',
-  'props.remove.moreFiles': { one: 'y {count} archivo más', other: 'y {count} archivos más' },
   'props.remove.noUsages': 'Ninguna instancia la pasa.',
   'props.remove.reads': 'Su propio código todavía la lee. Quita primero estas lecturas:',
   'props.remove.reviewLine': '{path}, línea {line}',

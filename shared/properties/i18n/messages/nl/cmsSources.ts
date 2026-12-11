@@ -19,7 +19,7 @@ export const messages = {
   'cmsSources.column.save': 'Opslaan',
   'cmsSources.column.type': 'Type', // same
   'cmsSources.csv.blankLinesOverLimit': 'Dit bestand heeft meer dan 1.000 lege regels.',
-  'cmsSources.csv.bytesOverLimit': 'Dit bestand is groter dan 8 MB.',
+  'cmsSources.csv.bytesOverLimit': 'Dit bestand is groter dan 511 MB.',
   'cmsSources.csv.cellOverLimit': 'De cel op regel {line}, kolom {column} is langer dan 10.000 tekens.',
   'cmsSources.csv.cellsCount': 'Een nieuwe rij heeft voor elke kolom een waarde nodig.',
   'cmsSources.csv.columnNameEmpty': 'Geef de kolom een naam.',

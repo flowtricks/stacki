@@ -5,11 +5,16 @@ import type { FontProblem, FontsState } from '../../../shared/properties/fonts/f
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import type { MessageKey } from '../../lib/i18n/localeContext';
 import { choiceDialog } from '../../ui/ConfirmDialog';
+import { useGrowingSlice } from '../../ui/growingSlice';
 import { WarningTriangleIcon } from '../../ui/Icons';
 import TipAnchor from '../../ui/TipAnchor';
 import { SeoSection } from '../../ui/seo/SeoFrame';
 import type { FontAction } from './fontActions';
 import { ACTIONABLE_PROBLEMS, problemText } from './fontsText';
+import { useScrollBoxRef } from './useFontsScreen';
+
+/** Problems drawn first, and added per scroll step: every problem is reached. */
+const PROBLEMS_BATCH = 100;
 
 interface Fix {
   readonly label: MessageKey;
@@ -108,13 +113,15 @@ function fixOf(problem: FontProblem, state: FontsState, translate: ReturnType<ty
 export function FontProblems({ state, canFix, act }: { readonly state: FontsState; readonly canFix: boolean; readonly act: (action: FontAction) => void }) {
   const translate = useTranslate();
   const problems = state.problems.filter((problem) => ACTIONABLE_PROBLEMS.has(problem.code));
+  const slice = useGrowingSlice('problems', problems.length, PROBLEMS_BATCH);
+  const listRef = useScrollBoxRef(slice.rootRef);
   if (problems.length === 0) {
     return undefined;
   }
   return (
     <SeoSection title={translate('fonts.attention')}>
-      <div className="seo-list">
-        {problems.map((problem, index) => {
+      <div className="seo-list" ref={listRef}>
+        {problems.slice(0, slice.shown).map((problem, index) => {
           const text = problemText(translate, problem);
           const fix = canFix ? fixOf(problem, state, translate, act) : undefined;
           const where =
@@ -137,6 +144,7 @@ export function FontProblems({ state, canFix, act }: { readonly state: FontsStat
             </div>
           );
         })}
+        {slice.more && <div ref={slice.sentinelRef} aria-hidden="true" />}
       </div>
     </SeoSection>
   );

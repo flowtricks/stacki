@@ -11,6 +11,7 @@ import { EmptyState } from '../../ui/EmptyState';
 import { CollapseVerticalIcon, FolderIcon, FolderPlusIcon, PlusIcon, RefreshIcon, SearchIcon } from '../../ui/Icons';
 import { PanelHeader } from '../../ui/PanelHeader';
 import { PanelSearch } from '../../ui/PanelSearch';
+import { useGrowingSlice } from '../../ui/growingSlice';
 import { Skeleton, SkeletonRows } from '../../ui/Skeleton';
 import { FileEntryIcon } from '../../ui/ElementIcons';
 import { GitStatusBadge, gitTone } from '../../ui/GitStatus';
@@ -23,7 +24,7 @@ import { targetFolderOf, visibleRows } from './fileTreeModel';
 import { FilesTipButton } from './FilesTipButton';
 import { FileTree, type Editing } from './FileTree';
 import { refreshFolders } from './filesReader';
-import { filesView, gitMarksOf, updateFilesView, useFilesView, type FilesGit } from './filesState';
+import { filesView, gitMarksOf, updateFilesView, useFilesView } from './filesState';
 import './files.css';
 
 // Typing rests this long before a find runs, so each keystroke does not walk the project.
@@ -36,7 +37,6 @@ export default function FilesPanel({ host }: { readonly host: FilesHost }) {
   const [editing, setEditing] = useState<Editing | undefined>(undefined);
   const refresh = useCallback((folders: readonly ExplorerPath[]) => refreshFolders(projectPath, folders), [projectPath]);
   useReadFailures(host, view.failed);
-  useTooManyChanges(host, view.git);
   const context = useMemo<FilesActionContext>(() => ({ host, translate, refresh }), [host, translate, refresh]);
   const rows = useMemo(() => visibleRows(view), [view]);
 
@@ -148,34 +148,10 @@ function useReadFailures(host: FilesHost, failed: ReadonlySet<ExplorerPath>): vo
   }, [failed, projectPath, showToast, translate]);
 }
 
-// Projects already told that their changes are past the bound, so reopening the panel does not say it again. Bounded by
-// forgetting everything at the cap: the worst case is one repeated toast.
-const toldTooMany = new Set<string>();
-const TOLD_MAX = 64;
+type FindState = { readonly kind: 'idle' } | { readonly kind: 'ready'; readonly query: string; readonly matches: FindAnswer['matches'] };
 
-// With more changes than can be marked the tree marks none, never some: this says why, once.
-function useTooManyChanges(host: FilesHost, git: FilesGit): void {
-  const translate = useTranslate();
-  const { projectPath, showToast } = host;
-  const limit = git.kind === 'too-many' ? git.limit : undefined;
-  useEffect(() => {
-    if (limit === undefined) {
-      if (git.kind === 'marked') {
-        toldTooMany.delete(projectPath);
-      }
-      return;
-    }
-    if (!toldTooMany.has(projectPath)) {
-      if (toldTooMany.size >= TOLD_MAX) {
-        toldTooMany.clear();
-      }
-      toldTooMany.add(projectPath);
-      showToast(translate('workspace.files.git.tooMany', { limit }), 'warning');
-    }
-  }, [limit, git.kind, projectPath, showToast, translate]);
-}
-
-type FindState = { readonly kind: 'idle' } | { readonly kind: 'ready'; readonly matches: FindAnswer['matches']; readonly complete: boolean };
+// Result rows drawn before the list is scrolled further.
+const FIND_ROWS_BATCH = 200;
 
 // The project-wide find: the latest query wins, and an older answer arriving late is dropped.
 function useFind(projectPath: string, query: string): FindState {
@@ -190,9 +166,7 @@ function useFind(projectPath: string, query: string): FindState {
     const timer = setTimeout(() => {
       void findFiles(projectPath, needle).then((answer) => {
         if (active) {
-          setState(
-            answer.ok ? { kind: 'ready', matches: answer.value.matches, complete: answer.value.complete } : { kind: 'ready', matches: [], complete: true },
-          );
+          setState({ kind: 'ready', query: needle, matches: answer.ok ? answer.value.matches : [] });
         }
       });
     }, FIND_SETTLE_MS);
@@ -212,6 +186,7 @@ function FindResults(props: {
 }) {
   const translate = useTranslate();
   const { found, projectPath } = props;
+  const slice = useGrowingSlice(found.kind === 'ready' ? found.query : '', found.kind === 'ready' ? found.matches.length : 0, FIND_ROWS_BATCH);
   if (found.kind === 'idle') {
     return (
       <div className="files-loading">
@@ -228,8 +203,8 @@ function FindResults(props: {
     props.onPicked();
   };
   return (
-    <ul className="files-results" aria-label={translate('workspace.files.find')}>
-      {found.matches.map((match) => {
+    <ul className="files-results" aria-label={translate('workspace.files.find')} ref={slice.rootRef}>
+      {found.matches.slice(0, slice.shown).map((match) => {
         const name = baseName(match.path);
         const folder = parentPath(match.path) ?? EXPLORER_ROOT;
         const mark = fileGitMark(props.marks, match.path, { folder: match.folder });
@@ -250,7 +225,7 @@ function FindResults(props: {
           </li>
         );
       })}
-      {!found.complete && <li className="files-results-more">{translate('workspace.files.findMore')}</li>}
+      {slice.more && <li ref={slice.sentinelRef} aria-hidden="true" />}
     </ul>
   );
 }

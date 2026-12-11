@@ -5,8 +5,8 @@
 // is the pure half: the wire answer parsed at the boundary, then turned into rows.
 //
 // No cap on how many entries are offered: they are the user's content, and a
-// field that hid some would make them unreachable. The dropdown draws a window
-// of rows at a time (its `rowsMax`) and search reaches the rest.
+// field that hid some would make them unreachable. The dropdown draws a batch
+// of rows at a time, more as it is scrolled, and search reaches any of them.
 
 import { assert } from '../../../shared/core/assert';
 import { toArray, toRecord } from '../../../shared/core/record';

@@ -29,11 +29,6 @@ export interface CodeTypedVariable {
   readonly prop: string | undefined;
 }
 
-// How far back a declaration's start is looked for, and how far ahead its end.
-// A declaration longer than this is not one being typed by hand, and it keeps
-// the scan bounded on a long rule.
-export const DECLARATION_CHARS_MAX = 4_096;
-
 // A property name: a standard one, a vendor-prefixed one, or a custom property.
 const PROPERTY_NAME = /^-{0,2}[a-z][a-z0-9-]*$/i;
 
@@ -67,8 +62,7 @@ export function codeTypedVariableAt(text: string, caret: number, scope: CodeVari
 function declarationPropertyAt(text: string, typed: TypedVariable): string | undefined {
   assert(typed.start <= typed.end, 'declarationPropertyAt: the fragment does not end before it starts');
   assert(typed.end <= text.length, 'declarationPropertyAt: the fragment lies inside the text');
-  const windowStart = Math.max(0, typed.start - DECLARATION_CHARS_MAX);
-  const before = text.slice(windowStart, typed.start);
+  const before = text.slice(0, typed.start);
   // The declaration starts after the last `;`, `{` or `}` before the fragment.
   const declaration = declarationTextBefore(before);
   const colon = declaration.indexOf(':');
@@ -77,7 +71,7 @@ function declarationPropertyAt(text: string, typed: TypedVariable): string | und
   }
   // A selector with a pseudo-class (`a:hover --x`) has a colon too; what tells
   // it apart is that a `{` follows before the declaration could end.
-  const after = text.slice(typed.end, typed.end + DECLARATION_CHARS_MAX);
+  const after = text.slice(typed.end);
   const closer = after.search(/[;{}]/);
   if (closer >= 0 && after[closer] === '{') {
     return undefined;
@@ -154,13 +148,13 @@ function declarationValueAround(text: string, variable: CodeTypedVariable, betwe
   const { start, end } = variable.typed;
   assert(start <= end, 'declarationValueAround: the fragment does not end before it starts');
   assert(end <= text.length, 'declarationValueAround: the fragment lies inside the text');
-  const before = text.slice(Math.max(0, start - DECLARATION_CHARS_MAX), start);
+  const before = text.slice(0, start);
   const declaration = declarationTextBefore(before);
   const colon = declaration.indexOf(':');
   if (colon < 0) {
     return undefined;
   }
-  const ahead = text.slice(end, end + DECLARATION_CHARS_MAX);
+  const ahead = text.slice(end);
   const closer = ahead.search(/[;}]/);
   const valueAfter = closer < 0 ? ahead : ahead.slice(0, closer);
   return `${declaration.slice(colon + 1).trimStart()}${between}${valueAfter}`;

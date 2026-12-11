@@ -5,12 +5,8 @@ import { assert } from '../../../shared/core/assert';
 import type { AuditCheckId, AuditFinding, AuditFix } from '../../../shared/page/auditFindings';
 import type { MessageRef } from '../../../shared/properties/i18n/messageRef';
 
-/** The fixes the (i) list names before it says "+ N more": a short list reads at a glance in a 260px panel. */
-export const FIX_DESCRIPTIONS_MAX = 8;
 /** The longest piece of a before or after text a one-line change keeps; the rest ends in an ellipsis. */
 export const CHANGE_CHARS_MAX = 48;
-/** The most findings a plan describes; a project past it still applies them all, the list names the first. */
-const PLAN_FINDINGS_MAX = 5_000;
 
 /** One pending fix, as the (i) list shows it. */
 export interface FixDescription {
@@ -30,12 +26,8 @@ export interface FixDescription {
 }
 
 export interface FixPlan {
-  /** Every finding Apply fixes, in the list's order: Apply writes exactly these. */
+  /** Every finding Apply fixes, in the list's order: Apply writes exactly these, and the list describes each one. */
   readonly findings: readonly AuditFinding[];
-  /** The first `FIX_DESCRIPTIONS_MAX` of them, described. */
-  readonly descriptions: readonly FixDescription[];
-  /** Fixes past the cap, named only by count. */
-  readonly hiddenCount: number;
 }
 
 /** The plan for the findings the view says are fixable (each has a fix and none is ignored). */
@@ -44,19 +36,13 @@ export function planFixes(fixable: readonly AuditFinding[]): FixPlan {
     fixable.every((finding) => finding.fix !== undefined),
     'planFixes: every planned finding has a fix',
   );
-  const described: FixDescription[] = [];
-  for (const finding of fixable.slice(0, Math.min(FIX_DESCRIPTIONS_MAX, PLAN_FINDINGS_MAX))) {
-    const fix = finding.fix;
-    if (fix !== undefined) {
-      described.push(describeFix(finding, fix));
-    }
-  }
-  assert(described.length <= FIX_DESCRIPTIONS_MAX, 'planFixes: the list is capped');
-  assert(described.length === Math.min(fixable.length, FIX_DESCRIPTIONS_MAX), 'planFixes: every finding up to the cap is described');
-  return { findings: fixable, descriptions: described, hiddenCount: fixable.length - described.length };
+  return { findings: fixable };
 }
 
-function describeFix(finding: AuditFinding, fix: AuditFix): FixDescription {
+/** One planned fix in words, worked out when its row is drawn, so a plan of thousands costs nothing until it is read. */
+export function describeFix(finding: AuditFinding): FixDescription {
+  const fix = finding.fix;
+  assert(fix !== undefined, 'describeFix: a planned finding has a fix');
   return {
     id: finding.id,
     check: finding.check,

@@ -150,7 +150,7 @@ export const messages = {
   'settings.breakpoints.error.desktopFlips': '{name} ({limit}) zou aan de andere kant van Desktop terechtkomen.',
   'settings.breakpoints.error.file':
     'Het breakpointsbestand kon niet worden gebruikt, dus de standaardwaarden worden getoond en het bestand blijft zoals het is. {message}',
-  'settings.breakpoints.error.name': 'Een naam bestaat uit 1 tot {maximum} tekens en elke naam is anders.',
+  'settings.breakpoints.error.name': 'Een naam mag niet leeg zijn en elke naam is anders.',
   'settings.breakpoints.error.order': '{row} moet kleiner zijn dan {above} ({limit}).',
   'settings.breakpoints.error.orderBelow': '{row} moet groter zijn dan {below} ({limit}).',
   'settings.breakpoints.error.pxWhole': 'px-breedtes zijn hele getallen. Gebruik rem voor decimalen, zoals 62.5rem.',
@@ -162,7 +162,6 @@ export const messages = {
   'settings.breakpoints.explain':
     'Een getal breder dan Desktop is een width >= waarde-query; een smaller getal is width < waarde. Het voorbeeld springt naar de breedte waarop het begint: 64rem is 1023px, 100rem is 1600px (1rem is 16px). Typ rem of px, een los getal is px, en de getallen moeten in de lijst aflopen. Desktop is alleen de framebreedte in de weergave naast elkaar.',
   'settings.breakpoints.frame': 'Frame van {width}px',
-  'settings.breakpoints.full': 'Je kunt maximaal {count} breakpoints hebben.',
   'settings.breakpoints.intro': 'Opgeslagen in .stacki/breakpoints.json, zodat Stacki Desktop en Studio ze delen.',
   'settings.breakpoints.laptop': 'Laptop', // same
   'settings.breakpoints.nameLabel': 'Naam van {device}',

@@ -89,9 +89,6 @@ function componentValueRenders(instance: StyledInstance): boolean {
   return own.every((declaration) => !properties.has(declaration.property.toLowerCase()));
 }
 
-const SOURCE_CHARS_MAX = 1_000_000;
-const TEMPLATE_TAGS_MAX = 5_000;
-const TAG_ATTRIBUTES_MAX = 256;
 // `style={merged}` is followed to the `const` that builds it, and no further.
 const CONST_DEPTH_MAX = 1;
 const READINGS_MAX = 64;
@@ -139,14 +136,10 @@ export function styleForwardingOf(code: string): StyleForwarding {
     }
   }
   readings.set(code, reading);
-  assert(readings.size <= READINGS_MAX, 'styleForwardingOf: the readings held are bounded');
   return reading;
 }
 
 function read(code: string): StyleForwarding {
-  if (code.length > SOURCE_CHARS_MAX) {
-    return 'unproven';
-  }
   const fence = /^\s*---\r?\n([\s\S]*?)\r?\n---/.exec(code);
   const script = fence?.[1] ?? '';
   const template = code.slice(fence?.[0].length ?? 0);
@@ -466,9 +459,6 @@ function templateTags(template: string): readonly Tag[] | undefined {
   const tags: Tag[] = [];
   let found = opening.exec(text);
   while (found !== null) {
-    if (tags.length >= TEMPLATE_TAGS_MAX) {
-      return undefined;
-    }
     const attributes = tagAttributes(text, opening.lastIndex);
     if (attributes === undefined) {
       return undefined;
@@ -484,7 +474,8 @@ function templateTags(template: string): readonly Tag[] | undefined {
 function tagAttributes(text: string, from: number): { readonly list: readonly TagAttribute[]; readonly end: number } | undefined {
   const list: TagAttribute[] = [];
   let index = from;
-  for (let count = 0; count <= TAG_ATTRIBUTES_MAX; count += 1) {
+  // Each attribute takes at least one character, so the text's length ends the loop.
+  for (let count = 0; count <= text.length - from; count += 1) {
     index = afterSpace(text, index);
     if (text.startsWith('/>', index) || text.startsWith('>', index)) {
       return { list, end: text.indexOf('>', index) + 1 };
@@ -572,7 +563,8 @@ function countMentions(code: string, name: string): number {
 
 function unwrapped(node: SyntaxNode | undefined): SyntaxNode | undefined {
   let current = node;
-  for (let round = 0; round < TAG_ATTRIBUTES_MAX && current?.name === 'ParenthesizedExpression'; round += 1) {
+  // Each pass goes one node down the parsed tree, which ends.
+  while (current?.name === 'ParenthesizedExpression') {
     current = children(current)[1];
   }
   return current;

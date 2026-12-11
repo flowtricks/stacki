@@ -545,9 +545,8 @@ export function writeCopy(source: string, destination: string, files: readonly T
 function removeEmptyFolders(folder: string): void {
   const found: string[] = [];
   const pending = [folder];
-  for (let visited = 0; pending.length > 0 && visited <= COMPONENT_OP_LIMITS.folderFilesMax * COMPONENT_OP_LIMITS.folderDepthMax; visited += 1) {
-    const current = pending.pop();
-    assert(current !== undefined, 'A non-empty list has a last entry');
+  // Each folder on disk is listed once (a link is not a directory entry), so the walk ends with the tree it was given.
+  for (let current = pending.pop(); current !== undefined; current = pending.pop()) {
     if (!fs.existsSync(current)) {
       continue;
     }
@@ -605,38 +604,28 @@ export function resolveTarget(projectPath: string, target: ComponentOpTarget): R
   return ok({ target: { kind: 'folder', path: rel }, absolute, root, files: walked.value.files, directories: walked.value.directories });
 }
 
-// Every file under a folder, read once. Anything but a plain component file refuses the whole folder: it is not ours to copy or delete.
+// Every file under a folder, read once, however many and however deep. Anything but a plain component file refuses the
+// whole folder: it is not ours to copy or delete.
 function walkFolder(
   projectPath: string,
   folder: string,
 ): Result<{ readonly files: readonly TargetFile[]; readonly directories: readonly string[] }, ComponentOpError> {
   const files: TargetFile[] = [];
   const directories: string[] = [folder];
-  let bytes = 0;
-  const pending: { readonly directory: string; readonly depth: number }[] = [{ directory: folder, depth: 0 }];
-  // Each folder is visited once and the walk is capped at folderFilesMax files, so the loop is bounded by the walk itself.
-  for (let visited = 0; pending.length > 0 && visited <= COMPONENT_OP_LIMITS.folderFilesMax * COMPONENT_OP_LIMITS.folderDepthMax; visited += 1) {
-    const current = pending.pop();
-    assert(current !== undefined, 'A non-empty list has a last entry');
-    if (current.depth > COMPONENT_OP_LIMITS.folderDepthMax) {
-      return failure('too-large', translateMain('error.component.tooLarge'));
-    }
-    for (const entry of fs.readdirSync(current.directory, { withFileTypes: true })) {
-      const absolute = path.join(current.directory, entry.name);
+  const pending = [folder];
+  // Each folder on disk is listed once (a link is refused as a foreign file), so the walk ends with the tree it was given.
+  for (let current = pending.pop(); current !== undefined; current = pending.pop()) {
+    for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
+      const absolute = path.join(current, entry.name);
       if (entry.isDirectory()) {
         directories.push(absolute);
-        pending.push({ directory: absolute, depth: current.depth + 1 });
+        pending.push(absolute);
         continue;
       }
       if (!entry.isFile() || path.extname(entry.name) !== '.astro') {
         return failure('foreign-files', translateMain('error.component.foreignFiles'));
       }
-      const file = readTarget(projectPath, absolute);
-      bytes += Buffer.byteLength(file.text, 'utf8');
-      if (files.length >= COMPONENT_OP_LIMITS.folderFilesMax || bytes > COMPONENT_OP_LIMITS.folderBytesMax) {
-        return failure('too-large', translateMain('error.component.tooLarge'));
-      }
-      files.push(file);
+      files.push(readTarget(projectPath, absolute));
     }
   }
   assert(pending.length === 0, 'The walk visited every folder');

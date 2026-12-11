@@ -119,23 +119,27 @@ export const varKind = (name: string, value: string): string => {
 // of the chain, so varKind has real syntax to read. Falls back to the var()'s own
 // fallback, then gives up and returns what it was handed.
 export const ALIAS_RE = /^var\(\s*(--[A-Za-z0-9_-]+)\s*(?:,([\s\S]*))?\)$/;
-// Hops followed before giving up: a chain this long is a cycle, not a design.
-export const ALIAS_LIMITS = { depthMax: 8 } as const;
-export function resolveAlias(value: string, values: Map<string, string>, depth = 0): string {
-  const trimmed = value.trim();
-  if (depth > ALIAS_LIMITS.depthMax) {
-    return trimmed;
+export function resolveAlias(value: string, values: Map<string, string>): string {
+  let current = value.trim();
+  // A chain may be any length. A variable is followed once (twice is a cycle) and a fallback is
+  // shorter than the var() holding it, so the loop ends.
+  const followed = new Set<string>();
+  for (let match = ALIAS_RE.exec(current); match !== null; match = ALIAS_RE.exec(current)) {
+    const name = (match[1] ?? '').slice(2);
+    const target = values.get(name);
+    if (target !== undefined) {
+      if (followed.has(name)) {
+        break;
+      }
+      followed.add(name);
+    }
+    const next = target ?? match[2]?.trim();
+    if (next === undefined || next === '') {
+      break;
+    }
+    current = next.trim();
   }
-  const match = ALIAS_RE.exec(trimmed);
-  if (!match) {
-    return trimmed;
-  }
-  const target = values.get((match[1] ?? '').slice(2));
-  if (target !== undefined) {
-    return resolveAlias(target, values, depth + 1);
-  }
-  const fallback = match[2]?.trim();
-  return fallback ? resolveAlias(fallback, values, depth + 1) : trimmed;
+  return current;
 }
 
 // Custom properties declared anywhere in the project's CSS. The rule they sit

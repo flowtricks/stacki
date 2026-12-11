@@ -1,7 +1,7 @@
 // Insertion recipes are project data, independent of either editor's page model.
 import { assert } from '../core/assert';
 import { boolean, list, object, optional, record, text } from '../core/boundary';
-import { PLATFORM_LIMITS } from '../core/limits';
+import { LIMITS, PLATFORM_LIMITS } from '../core/limits';
 import { err, ok, type Result } from '../core/result';
 import {
   heldDefaults,
@@ -85,7 +85,7 @@ export interface DefaultsSnapshot {
 
 export function componentFile(input: unknown): string {
   const value = text(input);
-  if (value.length > 500 || !/^(src\/|node_modules\/(?:@[\w.-]+\/)?[\w.-]+\/)[\w./ -]+\.astro$/.test(value)) {
+  if (value.length > LIMITS.ipcPathCharsMax || !/^(src\/|node_modules\/(?:@[\w.-]+\/)?[\w.-]+\/)[\w./ -]+\.astro$/.test(value)) {
     throw new Error('Component defaults: expected a project-relative component .astro path');
   }
   if (value.split('/').some((part) => part.startsWith('.') || part === '')) {

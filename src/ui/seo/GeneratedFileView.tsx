@@ -1,11 +1,13 @@
 // "View file": a generated robots.txt or sitemap exactly as the build wrote it, byte for byte, read only. A sitemap
 // made of several files (an index and the sitemaps it names) gets a file switcher, in the order the result lists
 // them; the picked file stays picked across a rebuild while the new result still has it. The text is never
-// formatted or joined: a large file draws its first lines (SEO_LIMITS.fileViewLinesMax) and says so, with the whole
-// file one "Open file" away. With no result yet, the one way forward is a build, never a made-up file.
+// formatted or joined: a large file draws a batch of lines at a time (SEO_LIMITS.fileViewLinesMax), more as it is
+// scrolled, and says how far it is, with the whole file one "Open file" away. With no result yet, the one way forward is a build, never a made-up file.
 // It is a view, not an editor: the caller owns every string, so this needs no message keys of its own.
 import { useEffect, useState } from 'react';
 import type { GeneratedResult } from '../../../shared/properties/seo/seoGenerated';
+import { SEO_LIMITS } from '../../../shared/properties/seo/seoLimits';
+import { useGrowingSlice } from '../growingSlice';
 import { CodeBlock } from '../CodeBlock';
 import { useCopy } from '../copyText';
 import Dropdown from '../Dropdown';
@@ -97,10 +99,12 @@ export function GeneratedFileView(props: GeneratedFileViewProps) {
   const { result, target, labels, onOpenFile } = props;
   const [picked, setPicked] = useState<string | undefined>(undefined);
   const file = result === undefined ? undefined : shownFile(result, picked);
+  const linesTotal = file === undefined ? 0 : cappedText(file.text, 1).linesTotal;
+  const slice = useGrowingSlice(file?.path ?? '', linesTotal, SEO_LIMITS.fileViewLinesMax);
   if (result === undefined || file === undefined) {
     return <NoResult canBuild={props.canBuild} building={props.building} onBuild={props.onBuild} labels={labels} />;
   }
-  const capped = cappedText(file.text);
+  const capped = cappedText(file.text, Math.max(slice.shown, 1));
   const cut = capped.linesShown < capped.linesTotal;
   return (
     <section className="seo-file-view" aria-label={labels.title} data-file-view={file.path}>
@@ -123,8 +127,9 @@ export function GeneratedFileView(props: GeneratedFileViewProps) {
         </span>
         <CopyButton text={file.text} labels={labels} />
       </div>
-      <div className="seo-file-view-scroll" data-file-view-text>
+      <div ref={slice.rootRef} className="seo-file-view-scroll" data-file-view-text>
         <CodeBlock text={capped.text} language={target === 'robots' ? 'robots' : 'html'} className="seo-file-view-code" label={file.path} />
+        {slice.more && <div ref={slice.sentinelRef} aria-hidden="true" />}
       </div>
       {cut && (
         <div className="seo-file-view-cut" data-file-view-cut>

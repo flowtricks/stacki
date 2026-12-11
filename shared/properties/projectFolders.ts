@@ -18,33 +18,36 @@ import { err, ok, type Result } from '../core/result';
 import { DescribedError, problemOf } from './describedError';
 import { described, type Described, type MessageKey } from './i18n/messageRef';
 import { record } from '../core/boundary';
+import { LIMITS, PLATFORM_LIMITS } from '../core/limits';
 
 export const PROJECT_FOLDERS_FILE = '.stacki/folders.json';
 
 /** Astro's routing root: fixed, because every route is relative to it. */
 export const PAGES_FOLDER = 'src/pages';
 
+// A project keeps any number of folders, data files and collections (AGENTS.md rule 11): these are the platform's own
+// ceilings, never a size of ours.
 export const PROJECT_FOLDER_LIMITS = {
-  /** Folders one panel reads. A project keeps each kind of file in a handful. */
-  foldersPerKindMax: 16,
-  /** Characters in one project-relative folder. */
-  pathCharsMax: 200,
-  /** Segments in one folder: `src/a/b/c/d/e/f/g` is already deeper than any project keeps a panel's files. */
-  pathSegmentsMax: 8,
-  /** Characters in one folder name. */
-  segmentCharsMax: 64,
-  /** Characters in the whole file: sixteen folders for each kind fit many times over. */
-  fileCharsMax: 16_384,
-  /** Data files the CMS panel lists by choice: far more than a site keeps its settings in. */
-  cmsFilesMax: 64,
+  /** Folders one panel reads. */
+  foldersPerKindMax: PLATFORM_LIMITS.arrayLengthMax,
+  /** Characters in one project-relative folder: Windows' extended-length path limit. */
+  pathCharsMax: LIMITS.ipcPathCharsMax,
+  /** Segments in one folder: as many as a path of that length can spell. */
+  pathSegmentsMax: Math.floor(LIMITS.ipcPathCharsMax / 2),
+  /** Characters in one folder name: a filesystem limit. */
+  segmentCharsMax: 255,
+  /** Characters in the whole file. */
+  fileCharsMax: PLATFORM_LIMITS.stringUnitsMax,
+  /** Data files the CMS panel lists by choice. */
+  cmsFilesMax: PLATFORM_LIMITS.arrayLengthMax,
   /** Content collections the CMS panel leaves out. */
-  cmsHiddenCollectionsMax: 256,
-  /** Characters in one collection name, as the content config declares it. */
-  collectionNameCharsMax: 64,
-  /** Sources the data picker leaves out: every data file, export and collection of a large site. */
-  cmsPickerExcludedMax: 512,
+  cmsHiddenCollectionsMax: PLATFORM_LIMITS.arrayLengthMax,
+  /** Characters in one collection name: it names a folder. */
+  collectionNameCharsMax: 255,
+  /** Sources the data picker leaves out. */
+  cmsPickerExcludedMax: PLATFORM_LIMITS.arrayLengthMax,
   /** Characters in one export name a data file declares. */
-  exportNameCharsMax: 128,
+  exportNameCharsMax: PLATFORM_LIMITS.stringUnitsMax,
 } as const satisfies Record<string, number>;
 
 /** The panels whose folders are configurable, in the order the Folders tab lists them. */

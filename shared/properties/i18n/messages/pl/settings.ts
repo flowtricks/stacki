@@ -148,7 +148,7 @@ export const messages = {
     'Używana, gdy wybierzesz widok komputera w zbyt wąskim oknie: ta szerokość, pomniejszona, aby się zmieściła. Nigdy nie używana jako media query.',
   'settings.breakpoints.error.desktopFlips': '{name} ({limit}) znalazłby się po drugiej stronie Desktopa.',
   'settings.breakpoints.error.file': 'Nie można użyć pliku breakpointów, więc pokazano wartości domyślne, a plik pozostał bez zmian. {message}',
-  'settings.breakpoints.error.name': 'Nazwa ma od 1 do {maximum} znaków, a każda jest inna.',
+  'settings.breakpoints.error.name': 'Nazwa nie może być pusta, a każda jest inna.',
   'settings.breakpoints.error.order': '{row} musi być mniejszy niż {above} ({limit}).',
   'settings.breakpoints.error.orderBelow': '{row} musi być większy niż {below} ({limit}).',
   'settings.breakpoints.error.pxWhole': 'Szerokości w px to liczby całkowite. Dla ułamków użyj rem, np. 62.5rem.',
@@ -160,7 +160,6 @@ export const messages = {
   'settings.breakpoints.explain':
     'Liczba większa niż Desktop to zapytanie width >= wartość; mniejsza to width < wartość. Podgląd przeskakuje do szerokości, od której zaczyna się zakres: 64rem to 1023px, 100rem to 1600px (1rem to 16px). Wpisz rem lub px, sama liczba to px, a liczby muszą malejąco przebiegać w dół listy. Desktop to tylko szerokość ramki w widoku obok siebie.',
   'settings.breakpoints.frame': 'Ramka {width}px',
-  'settings.breakpoints.full': 'Możesz mieć do {count} breakpointów.',
   'settings.breakpoints.intro': 'Zapisane w .stacki/breakpoints.json, więc Stacki Desktop i Studio współdzielą je.',
   'settings.breakpoints.laptop': 'Laptop', // same
   'settings.breakpoints.nameLabel': 'Nazwa: {device}',

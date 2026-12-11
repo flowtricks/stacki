@@ -295,7 +295,7 @@ test('the role filter and row text', () => {
   assert.deepEqual(palette.visiblePaletteApps(apps, clientRole(['app:*'])), [], 'no app without the Apps panel');
   assert.equal(palette.canSeePaletteApps(clientRole([])), false);
   const tooMany = Array.from({ length: 51 }, (_, index) => app(`app-${index}`, `App ${index}`, '', opened));
-  assert.throws(() => palette.visiblePaletteApps(tooMany, palette.ADMIN_VIEW), /installed apps are bounded/);
+  assert.equal(palette.visiblePaletteApps(tooMany, palette.ADMIN_VIEW).length, 51, 'no cap on installed apps');
   assert.throws(() => palette.canSeePaletteApps({ id: '', name: '', isAdmin: false, editorOff: new Set(), features: new Set() }), /a role has an id/);
   const [heatmap, seo] = palette.paletteAppItems(apps);
   assert.equal(heatmap.label, 'Heatmap');

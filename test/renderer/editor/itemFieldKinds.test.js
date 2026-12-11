@@ -90,19 +90,14 @@ test('each kind alone round-trips, with the tag only where the name does not alr
   );
 });
 
-test('a list nests as deep as the bound and no deeper', () => {
-  const depth = LIMITS.listFieldDepthMax;
-  assert.equal(depth, 3);
+test('a list nests far deeper than three levels and reads back', () => {
+  const depth = 12;
   const within = nest(depth);
   assert.equal(kinds.fieldDepth(within), depth);
   assert.equal(kinds.fieldsProblem(within), undefined);
   const type = listType.listTypeText('', within);
-  assert.deepEqual(listType.listFieldsOfType(type, ''), within, 'a list inside a list inside a list reads back');
-  const beyond = nest(depth + 1);
-  assert.match(kinds.fieldsProblem(beyond), /3 levels deep/);
-  assert.equal(listType.listFieldsOfType(listType.listTypeText('', beyond), ''), undefined, 'a type nested past the bound is code');
-  assert.match(listType.listSettingsProblem({ fields: beyond, items: [] }), /3 levels deep/);
-  assert.throws(() => kinds.fieldCount(nest(depth + 3)), /the levels are bounded/);
+  assert.deepEqual(listType.listFieldsOfType(type, ''), within, 'every level reads back');
+  assert.equal(listType.listSettingsProblem({ fields: within, items: [] }), undefined);
 });
 
 test('fields are refused when they cannot be written', () => {
@@ -115,17 +110,17 @@ test('fields are refused when they cannot be written', () => {
     assert.match(problem([field(reserved, 'text')]), /reserved/, reserved);
   }
   assert.match(problem([field('a', 'text'), field('a', 'number')]), /its own name/);
-  assert.match(problem([field('x'.repeat(65), 'text')]), /too long/);
-  const many = Array.from({ length: kinds.ITEM_FIELD_LIMITS.fieldsPerLevelMax + 1 }, (_, index) => field(`f${index}`, 'text'));
-  assert.match(problem(many), /too many fields/);
-  assert.equal(problem(many.slice(1)), undefined, 'a full level is fine');
-  const wide = Array.from({ length: 5 }, (_, index) => field(`g${index}`, 'list', { fields: Array.from({ length: 24 }, (__, at) => field(`h${at}`, 'text')) }));
-  assert.match(problem(wide), /too many fields in all/, 'the fields of every level together are bounded');
+  assert.equal(problem([field('x'.repeat(300), 'text')]), undefined, 'a long name');
+  const many = Array.from({ length: 600 }, (_, index) => field(`f${index}`, 'text'));
+  assert.equal(problem(many), undefined, 'a wide level');
+  const wide = Array.from({ length: 20 }, (_, index) => field(`g${index}`, 'list', { fields: many.slice(0, 40) }));
+  assert.equal(problem(wide), undefined, 'many fields across every level');
+  assert.deepEqual(listType.listFieldsOfType(listType.listTypeText('', many), ''), many, 'a wide level reads back');
   assert.match(problem([field('c', 'option', { options: ['Only'] })]), /at least two options/);
   assert.match(problem([field('c', 'option', { options: ['A', 'A'] })]), /twice/);
   assert.match(problem([field('c', 'option', { options: ['A', ' '] })]), /empty/);
-  assert.match(problem([field('c', 'option', { options: ['A', 'B'.repeat(65)] })]), /too long/);
-  assert.match(problem([field('c', 'option', { options: Array.from({ length: 33 }, (_, index) => `o${index}`) })]), /too many options/);
+  assert.equal(problem([field('c', 'option', { options: ['A', 'B'.repeat(300)] })]), undefined);
+  assert.equal(problem([field('c', 'option', { options: Array.from({ length: 900 }, (_, index) => `o${index}`) })]), undefined);
   assert.match(problem([field('c', 'group', { fields: [] })]), /at least one field/, 'a group has fields of its own');
 });
 
@@ -145,11 +140,8 @@ test('a type outside the set is read as code, never half-read', () => {
   assert.equal(read(''), undefined);
   assert.equal(read('readonly { __proto__: string }[]'), undefined, 'a reserved name');
   assert.equal(read('readonly { a: string; a: number }[]'), undefined, 'a name twice');
-  assert.equal(
-    read(`readonly { ${'a: string; '.repeat(1)}${Array.from({ length: 30 }, (_, index) => `f${index}: string`).join('; ')} }[]`),
-    undefined,
-    'too many fields',
-  );
+  const wide = read(`readonly { ${Array.from({ length: 300 }, (_, index) => `f${index}: string`).join('; ')} }[]`);
+  assert.equal(wide?.length, 300, 'a wide item type is read whole');
   assert.equal(read('readonly { a: string }[]')?.length, 1);
   assert.deepEqual(read("Array<{ a: 'x' | 'y' }>"), [field('a', 'option', { options: ['x', 'y'] })], 'single quotes and Array<> read');
   assert.deepEqual(read('ReadonlyArray<{ n: number }>'), [field('n', 'number')]);
@@ -192,8 +184,8 @@ test('default items are written per kind, and refused when they do not fit', () 
   assert.match(problem({ kids: '{ a: 1 }' }), /has to be a list/);
   assert.match(problem({ meta: '[1]' }), /has to be an object/);
   assert.match(problem({ kids: '[{ name: ' }), /has to be a list/);
-  assert.match(problem({ kids: `[${'1,'.repeat(10001)}]` }), /too long/);
-  assert.match(problem({ title: 'x'.repeat(2001) }), /too long/);
+  assert.equal(problem({ kids: `[${'1,'.repeat(10001)}]` }), undefined, 'a long nested list');
+  assert.equal(problem({ title: 'x'.repeat(20001) }), undefined, 'a long text');
 });
 
 test('the prop schema the main process reads carries each kind’s format, choices and nested shape', () => {
@@ -205,37 +197,19 @@ test('the prop schema the main process reads carries each kind’s format, choic
   assert.deepEqual(shape.itemShapeOf(shape.shapeMembersOf(fields)), fields, 'and the shape members and the fields are each other’s inverse');
 });
 
-test('a list nested to the bound is a model the main process reads, and one past it is code', () => {
-  const read = (levels) => {
-    const frontmatter = `interface Props { items?: ${listType.listTypeText('', nest(levels))} }\nconst { items = [] } = Astro.props;\n`;
-    return schemaReader.parsePropSchema(`---\n${frontmatter}---\n<div />\n`).find((entry) => entry.name === 'items');
-  };
-  const within = read(LIMITS.listFieldDepthMax);
-  const levels = (members) => {
-    let count = 1;
-    let current = members;
-    for (let step = 0; step < 10 && current.find((entry) => entry.shape); step++) {
-      current = current.find((entry) => entry.shape).shape;
-      count += 1;
-    }
-    return count;
-  };
-  assert.equal(levels(within.shape), LIMITS.listFieldDepthMax, 'three levels of fields reach the panels');
-  assert.deepEqual(shape.itemShapeOf(within.shape), nest(LIMITS.listFieldDepthMax));
-  assert.ok(read(LIMITS.listFieldDepthMax + 1).shape, 'a type written deeper is still a prop; its deepest list is only code');
+test('a deeply nested list is a model the main process reads', () => {
+  const frontmatter = `interface Props { items?: ${listType.listTypeText('', nest(8))} }\nconst { items = [] } = Astro.props;\n`;
+  const within = schemaReader.parsePropSchema(`---\n${frontmatter}---\n<div />\n`).find((entry) => entry.name === 'items');
+  assert.deepEqual(shape.itemShapeOf(within.shape), nest(8));
 });
 
-test('the schema parser refuses a shape nested past the bound', () => {
+test('the schema parser takes a deeply nested shape and refuses a bad member', () => {
   const { parseField } = require('#dist/shared/properties/propSchema.js');
-  const member = (depth) => {
-    let built = { name: 'leaf', type: 'string' };
-    for (let level = 1; level <= depth; level++) {
-      built = { name: `n${level}`, type: 'code', shape: [built], shapeIsList: true };
-    }
-    return built;
-  };
-  assert.doesNotThrow(() => parseField({ name: 'x', type: 'code', optional: true, shape: [member(LIMITS.listFieldDepthMax - 1)] }, 'x'));
-  assert.throws(() => parseField({ name: 'x', type: 'code', optional: true, shape: [member(LIMITS.listFieldDepthMax)] }, 'x'), /nesting exceeds/);
+  let member = { name: 'leaf', type: 'string' };
+  for (let level = 1; level <= 40; level++) {
+    member = { name: `n${level}`, type: 'code', shape: [member], shapeIsList: true };
+  }
+  assert.doesNotThrow(() => parseField({ name: 'x', type: 'code', optional: true, shape: [member] }, 'x'));
   assert.throws(() => parseField({ name: 'x', type: 'code', optional: true, shape: [{ name: 'a', type: 'string', options: [1] }] }, 'x'));
 });
 
@@ -250,7 +224,8 @@ test('a nested list or group is one field of an item, kept exactly as written', 
   assert.equal(arrays.fieldHoldsCode(kids), false, 'a literal list is not code');
   assert.equal(arrays.itemsHoldCode([item]), false);
   assert.equal(arrays.itemsHoldCode(arrays.arrayItems('[{ kids: [{ name: entry.title }] }]')), true, 'a nested field bound to data is');
-  assert.equal(arrays.arrayItems('[{ a: [{ b: [{ c: [{ d: 1 }] }] }] }]'), undefined, 'nested past the bound it is code');
+  const deep = `[${'{ a: ['.repeat(12)}{ d: 1 }${'] }'.repeat(12)}]`;
+  assert.equal(arrays.arrayText(arrays.arrayItems(deep)), deep, 'a deeply nested literal reads and writes back');
   assert.equal(arrays.arrayItems('[{ a: [1, , 2] }]'), undefined, 'a hole is a program');
   assert.equal(arrays.arrayItems('[{ a: [{ ...c }] }]'), undefined);
   assert.equal(arrays.nestedItems('{ a: 1 }').length, 1, 'an object is one item');

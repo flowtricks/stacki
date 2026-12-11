@@ -3,11 +3,7 @@
 // it passes through here. Nothing covers the canvas during a restart: the page last drawn stays until the new one has
 // painted (PreviewFrame.tsx). Module state, because there is one preview per window.
 import { useSyncExternalStore } from 'react';
-import { assert } from '../../../../shared/core/assert';
 import { SERVER_STATUS_INITIAL, type ServerStatus } from './serverStatus';
-
-/** Listeners at once: the dot, its menu, the canvas's frames; more means a leak. */
-export const SERVER_CONTROL_LISTENERS_MAX = 16;
 
 export interface ServerControlActions {
   readonly start: () => void;
@@ -61,7 +57,6 @@ export function serverControlView(): ServerControlView {
 }
 
 function subscribe(listener: () => void): () => void {
-  assert(listeners.size < SERVER_CONTROL_LISTENERS_MAX, 'Server control listeners are released when their owner goes');
   listeners.add(listener);
   return () => {
     listeners.delete(listener);

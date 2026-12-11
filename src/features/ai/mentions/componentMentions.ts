@@ -25,15 +25,7 @@ import type { Translator } from '../../../lib/i18n/localeContext';
 import { registerMentionCheck } from '../aiStore';
 import { projectRelativePath } from '../../../lib/projectPath';
 import { CHIP_CHARACTER, documentToSegments, segmentsToDocument } from '../../../ui/chipEditor/chipModel';
-import { componentLabel, memberLabel, PICKER_ROWS_MAX, type PickerRow } from './mentionChips';
-
-/** Components the picker searches: far more than any real project, so a scan this size is refused rather than walked on every key. */
-export const MENTION_COMPONENTS_MAX = 5_000;
-/** Props and slots kept of one component, and values kept of one prop (the props panel's own bounds are smaller). */
-export const MENTION_MEMBERS_MAX = 512;
-export const MENTION_VALUES_MAX = 128;
-/** Rows components take in the general picker, so files and skills keep the rest. */
-export const COMPONENT_ROWS_MAX = 4;
+import { componentLabel, memberLabel, type PickerRow } from './mentionChips';
 
 export interface MentionComponentProp {
   readonly name: string;
@@ -78,8 +70,7 @@ export function mentionComponentsOf(
 ): readonly MentionComponent[] {
   const seen = new Set<string>();
   const result: MentionComponent[] = [];
-  // A scan past the bound is cut, not refused: the picker still lists the first components and the rest stay unmentionable.
-  for (const component of components.slice(0, MENTION_COMPONENTS_MAX)) {
+  for (const component of components) {
     const path = component.file ?? projectRelativePath(project.path, component.path, project.platform);
     if (isProjectRelativePath(path) && !seen.has(path)) {
       seen.add(path);
@@ -87,21 +78,20 @@ export function mentionComponentsOf(
     }
   }
   assert(result.length <= components.length, 'mentionComponentsOf: never more components than the scan');
-  assert(result.length <= MENTION_COMPONENTS_MAX, 'mentionComponentsOf: within the mention bound');
   return result;
 }
 
 function mentionComponentOf(component: ScanComponent, path: string): MentionComponent {
-  const schema = (component.schema ?? []).slice(0, MENTION_MEMBERS_MAX);
+  const schema = component.schema ?? [];
   const controllers = new Set(schema.flatMap((field) => (field.unions ?? []).flatMap((union) => union.names)));
   const props = schema.map((field) => ({
     name: field.name,
     type: field.type,
-    values: (field.options ?? (field.type === 'boolean' ? ['true', 'false'] : [])).slice(0, MENTION_VALUES_MAX),
+    values: field.options ?? (field.type === 'boolean' ? ['true', 'false'] : []),
     field,
     variant: controllers.has(field.name),
   }));
-  const slots = (component.slots ?? []).slice(0, MENTION_MEMBERS_MAX);
+  const slots = component.slots ?? [];
   return { path, name: component.name === '' ? componentLabel(path) : component.name, props, slots, layout: component.isLayout === true };
 }
 
@@ -361,7 +351,6 @@ export function componentRows(
   options: { readonly layouts?: boolean } = {},
 ): readonly PickerRow[] {
   assert(limit >= 0, 'componentRows: a non-negative row bound');
-  assert(components.length <= MENTION_COMPONENTS_MAX, 'componentRows: the components are bounded');
   const needle = query.trim().toLocaleLowerCase();
   const wantLayouts = options.layouts === true;
   const ranked: { readonly rank: number; readonly component: MentionComponent }[] = [];
@@ -388,14 +377,14 @@ export function componentRows(
 
 /**
  * The props, values and slots of one component matching what was typed: each prop followed by its values (its
- * variants), then the slots, at most `PICKER_ROWS_MAX`. A query matches a name, a value, or `name=value`.
+ * variants), then the slots. A query matches a name, a value, or `name=value`.
  */
 export function memberRows(component: MentionComponent, query: string, translate: Translator): readonly PickerRow[] {
   const needle = query.trim().toLocaleLowerCase();
   const group = translate('ai.mention.group.members', { name: component.name });
   const rows: PickerRow[] = [];
   const add = (chip: ComponentMemberChip, description: string, keys: readonly string[]): void => {
-    if (rows.length < PICKER_ROWS_MAX && (needle === '' || keys.some((key) => key.toLocaleLowerCase().includes(needle)))) {
+    if (needle === '' || keys.some((key) => key.toLocaleLowerCase().includes(needle))) {
       const value = chip.value === undefined ? '' : `=${chip.value}`;
       rows.push({ id: `member:${component.path}:${chip.role}:${chip.name}${value}`, label: memberLabel(chip, translate), description, group, chip });
     }
@@ -417,31 +406,7 @@ export function memberRows(component: MentionComponent, query: string, translate
   for (const slot of component.slots) {
     add({ kind: 'member', component: component.path, role: 'slot', name: slot, value: undefined }, translate('ai.mention.member.slotDescription'), [slot]);
   }
-  assert(rows.length <= PICKER_ROWS_MAX, 'memberRows: within the picker bound');
   assert(new Set(rows.map((row) => row.id)).size === rows.length, 'memberRows: row ids are unique');
-  return rows;
-}
-
-/**
- * The rows the picker shows: with a component in scope, its members first; then up to `COMPONENT_ROWS_MAX`
- * components; then the rows the picker already had (built-in, skills, files), all within `PICKER_ROWS_MAX`.
- */
-export function withComponentRows(
-  rest: readonly PickerRow[],
-  options: {
-    readonly components: readonly MentionComponent[] | undefined;
-    readonly scope: string | undefined;
-    readonly query: string;
-    readonly translate: Translator;
-  },
-): readonly PickerRow[] {
-  const components = options.components ?? [];
-  const scoped = options.scope === undefined ? undefined : components.find((component) => component.path === options.scope);
-  const members = scoped === undefined ? [] : memberRows(scoped, options.query, options.translate);
-  const componentRoom = Math.min(COMPONENT_ROWS_MAX, PICKER_ROWS_MAX - members.length);
-  const found = componentRows(components, options.query, options.translate, componentRoom);
-  const rows = [...members, ...found, ...rest].slice(0, PICKER_ROWS_MAX);
-  assert(rows.length <= PICKER_ROWS_MAX, 'withComponentRows: within the picker bound');
   return rows;
 }
 
@@ -458,7 +423,6 @@ export function setMentionComponents(components: readonly MentionComponent[] | u
   if (components === current) {
     return;
   }
-  assert(components === undefined || components.length <= MENTION_COMPONENTS_MAX, 'setMentionComponents: the list is bounded');
   current = components;
   for (const listener of [...listeners]) {
     listener();

@@ -32,7 +32,7 @@ export const messages = {
   'cmsFeed.step.find': 'फ़ीड खोजें',
   'cmsFeed.step.idFrom': 'पेज के पते यहाँ से लें',
   'cmsFeed.step.itemsMax': 'रखने के लिए पोस्ट',
-  'cmsFeed.step.itemsMaxTip': 'सबसे नई पोस्ट, अधिकतम 200।',
+  'cmsFeed.step.itemsMaxTip': 'सबसे नई पोस्ट, अधिकतम 1000।',
   'cmsFeed.step.plainTextTip': 'पोस्ट सादे टेक्स्ट के रूप में रखी जाती हैं: उनकी फ़ॉर्मैटिंग छोड़ दी जाती है।',
   'cmsFeed.step.postCount': {
     one: '{count} पोस्ट',

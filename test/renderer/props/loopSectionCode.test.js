@@ -190,7 +190,6 @@ test('invalid code is refused, with a reason, and writes nothing', () => {
     ['limit', '(item) => item'],
     ['limit', '1, 2'],
     ['limit', '.filter(a)'],
-    ['limit', 'x'.repeat(loopQuery.LOOP_QUERY_LIMITS.customCodeCharsMax + 1)],
   ];
   const model = listModel('features.filter(isLive)');
   for (const [section, code] of cases) {

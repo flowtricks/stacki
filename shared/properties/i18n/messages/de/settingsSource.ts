@@ -10,7 +10,6 @@ export const messages = {
   'settingsSource.review.added': 'Hinzugefügte Zeilen',
   'settingsSource.review.creates': 'Erstellt {file}',
   'settingsSource.review.edits': '{file}, ab Zeile {line}',
-  'settingsSource.review.more': { one: '{count} weitere Zeile', other: '{count} weitere Zeilen' },
   'settingsSource.review.removed': 'Entfernte Zeilen',
   'settingsSource.review.same': 'Nichts muss geändert werden: Die Datei sagt bereits genau das.',
   'settingsSource.save': 'Speichern',

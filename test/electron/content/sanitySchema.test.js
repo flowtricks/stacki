@@ -299,3 +299,14 @@ test('read-only fields: true always, a value check once set, any other callback 
   );
   assert.equal(fields[6].type.of[0].fields[0].readOnly, 'when-set', 'a nested field keeps its lock');
 });
+
+test('a type with hundreds of fields, options and list members is read whole', () => {
+  const fields = Array.from({ length: 450 }, (_, index) => `defineField({ name: "field${index}", type: "string" })`);
+  const options = Array.from({ length: 700 }, (_, index) => `"choice${index}"`).join(', ');
+  fields.push(`defineField({ name: "pick", type: "string", options: { list: [${options}] } })`);
+  const text = `export const wide = defineType({ name: "wide", type: "document", fields: [${fields.join(',\n')}] });`;
+  const schema = sanityDocumentSchema(new Map(definedTypes(text)), 'wide');
+  assert.equal(schema.fields.length, 451);
+  assert.equal(schema.fields[449].name, 'field449');
+  assert.equal(schema.fields[450].type.options.length, 700);
+});

@@ -34,7 +34,7 @@ export const FEED_STEP_START: FeedStepState = {
 };
 
 /** The post counts offered; the default first among them is the plan's 50. */
-export const ITEMS_CHOICES = [10, 25, 50, 100, 200] as const;
+export const ITEMS_CHOICES = [10, 25, 50, 100, 200, 500, 1000] as const;
 
 /** The collection name shown: the person's, else one made from the feed's title, else `feed`. */
 export function nameShown(state: FeedStepState): string {
@@ -63,7 +63,7 @@ export function specOf(state: FeedStepState): FeedSourceSpec | undefined {
     return undefined;
   }
   assert(state.itemsMax >= 1, 'A feed keeps at least one post');
-  assert(state.itemsMax <= FEED_SOURCE_LIMITS.itemsMax, 'A feed keeps at most 200 posts');
+  assert(state.itemsMax <= FEED_SOURCE_LIMITS.itemsMax, 'A feed keeps at most the posts a feed can have');
   return { collection, url: state.lookup.preview.url, itemsMax: state.itemsMax, idFrom: state.lookup.preview.idFrom, snapshot: state.snapshot };
 }
 

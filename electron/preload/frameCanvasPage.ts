@@ -1,9 +1,8 @@
 // What a page gives a component beyond its <html>/<body> attributes and inline styles, read from the live page for the
 // component canvas (shared/properties/canvasPageAssets.ts says why each one matters): its stylesheets in order, its SVG
 // definitions, its own module scripts, and what the elements around the component's first instance give it by
-// inheritance. Each is bounded here as the editor's parser bounds it, so an answer the parser would refuse is never sent.
+// inheritance. All of each is read: there is no most (AGENTS.md rule 11).
 import {
-  CANVAS_ASSET_LIMITS,
   CANVAS_DEFINITION_TAGS,
   CANVAS_INHERITED_PROPERTIES,
   canvasAddress,
@@ -14,13 +13,6 @@ import {
   canvasVariableValue,
   type CanvasSheet,
 } from '../../shared/properties/canvasPageAssets';
-
-const FRAME_PAGE_LIMITS = {
-  /** Elements a definition's copy walks to clean it; a filter or a clipPath holds a handful. */
-  definitionNodesMax: 2_000,
-  /** Elements read to find the component's first instance. */
-  instanceCandidatesMax: 20_000,
-} as const satisfies Record<string, number>;
 
 /** An element Stacki put on the page (its chrome, its context copies), never the page's own. */
 export function stackiOwned(element: Element): boolean {
@@ -40,9 +32,6 @@ export function pageSheets(document: Document): readonly CanvasSheet[] {
     .filter((address) => address.startsWith('/') && !address.startsWith('//'));
   const sheets: CanvasSheet[] = [];
   for (const element of Array.from(document.querySelectorAll('style[data-vite-dev-id], link[rel~="stylesheet"][href]'))) {
-    if (sheets.length >= CANVAS_ASSET_LIMITS.sheetsMax) {
-      break;
-    }
     if (stackiOwned(element)) {
       continue;
     }
@@ -81,19 +70,14 @@ function linkSheet(link: Element, document: Document): CanvasSheet | undefined {
 /** The page's SVG definitions by id, each copied with everything that could run or load a page left out. */
 export function pageDefinitions(document: Document): readonly string[] {
   const definitions: string[] = [];
-  let chars = 0;
   for (const element of Array.from(document.querySelectorAll('svg [id]'))) {
-    if (definitions.length >= CANVAS_ASSET_LIMITS.definitionsMax) {
-      break;
-    }
     if (!definitionTag(element) || insideDefinition(element)) {
       continue;
     }
     const markup = cleanDefinition(element);
-    if (markup === undefined || chars + markup.length > CANVAS_ASSET_LIMITS.definitionCharsMax) {
+    if (markup === undefined) {
       continue;
     }
-    chars += markup.length;
     definitions.push(markup);
   }
   return definitions;
@@ -108,7 +92,8 @@ function definitionTag(element: Element): boolean {
 // HTML document a selector does not match an SVG element's camel-cased name (`clipPath`) reliably.
 function insideDefinition(element: Element): boolean {
   let up = element.parentElement;
-  for (let depth = 0; up !== null && depth < FRAME_PAGE_LIMITS.definitionNodesMax; depth++) {
+  // The walk ends at the document's root: parents never form a cycle.
+  while (up !== null) {
     if (definitionTag(up)) {
       return true;
     }
@@ -126,9 +111,6 @@ function cleanDefinition(element: Element): string | undefined {
     return undefined;
   }
   const nodes = [copy, ...Array.from(copy.querySelectorAll('*'))];
-  if (nodes.length > FRAME_PAGE_LIMITS.definitionNodesMax) {
-    return undefined;
-  }
   for (const node of nodes) {
     if (/^(script|foreignobject|iframe|object|embed|style)$/i.test(node.localName)) {
       node.remove();
@@ -161,9 +143,6 @@ function definitionAttributeKept(attribute: Attr): boolean {
 export function pageScripts(document: Document): readonly string[] {
   const scripts: string[] = [];
   for (const script of Array.from(document.querySelectorAll('script[type="module"][src]'))) {
-    if (scripts.length >= CANVAS_ASSET_LIMITS.scriptsMax) {
-      break;
-    }
     const address = script.getAttribute('src') ?? '';
     // A style module's script only keeps its stylesheet current; the canvas loads the stylesheet itself (pageSheets).
     if (stackiOwned(script) || /\btype=style\b|\.(css|scss|sass|less|styl|pcss)(\?|$)/.test(address)) {
@@ -199,17 +178,12 @@ export function instanceVariables(document: Document, query: CanvasInstanceQuery
   const outer = getComputedStyle(body);
   const names = [...Array.from(inner).filter((name) => name.startsWith('--')), ...CANVAS_INHERITED_PROPERTIES];
   const variables: Record<string, string> = {};
-  let kept = 0;
   for (const name of names) {
-    if (kept >= CANVAS_ASSET_LIMITS.variablesMax) {
-      break;
-    }
     const value = inner.getPropertyValue(name).trim();
     if (value === outer.getPropertyValue(name).trim() || !canvasVariableName(name) || !canvasVariableValue(value)) {
       continue;
     }
     variables[name] = value;
-    kept += 1;
   }
   return variables;
 }
@@ -232,8 +206,7 @@ function selectedInstance(document: Document, component: string, selection: stri
 function firstInstance(document: Document, component: string): Element | undefined {
   const prefix = `${component}|`;
   const candidates = document.querySelectorAll(`[data-avb-p*=${JSON.stringify(prefix)}]`);
-  const count = Math.min(candidates.length, FRAME_PAGE_LIMITS.instanceCandidatesMax);
-  for (let index = 0; index < count; index++) {
+  for (let index = 0; index < candidates.length; index++) {
     const element = candidates.item(index);
     const paths = (element.getAttribute('data-avb-p') ?? '').split(' ');
     if (paths.some((path) => path.startsWith(prefix))) {

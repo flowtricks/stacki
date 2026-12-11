@@ -2,11 +2,7 @@
 // toolbar ask of it. The supervisor lives with the lifecycle hooks, which can start the dev server; the cover lives
 // in the canvas, so both pass through here. Module state, because there is one canvas.
 import { useSyncExternalStore } from 'react';
-import { assert } from '../../../shared/core/assert';
 import type { PreviewSupervision, PreviewSupervisor } from './previewSupervisor';
-
-/** Listeners at once: the canvas cover and the interactive preview; more means a leak. */
-export const SUPERVISION_LISTENERS_MAX = 8;
 
 export interface SupervisionView {
   readonly state: PreviewSupervision;
@@ -60,7 +56,6 @@ export function previewReloadAsked(): void {
 }
 
 function subscribe(listener: () => void): () => void {
-  assert(listeners.size < SUPERVISION_LISTENERS_MAX, 'Supervision listeners are released when their owner goes');
   listeners.add(listener);
   return () => listeners.delete(listener);
 }

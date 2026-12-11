@@ -5,7 +5,6 @@
 import { assert } from '../../shared/core/assert';
 
 // Characters one string value may run to.
-const STRING_CHARS_MAX = 1000;
 
 /** The string literal value of this object's own `key`, if it is one. */
 export function ownString(body: string, key: string): string | undefined {
@@ -58,7 +57,7 @@ export function ownSource(body: string, key: string): string | undefined {
 // `${…}` is not a constant, and so not a value.
 function stringAt(text: string, from: number, quote: string): string | undefined {
   let out = '';
-  for (let index = from; index < text.length && out.length <= STRING_CHARS_MAX; index++) {
+  for (let index = from; index < text.length; index++) {
     const char = text.charAt(index);
     if (char === '\\') {
       const escape = escapeAt(text, index);

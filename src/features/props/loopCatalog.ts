@@ -4,6 +4,7 @@
 // reads are reused (remoteSource.ts), so a collection shows here exactly when
 // it shows there, with the same field names and choices.
 
+import { PLATFORM_LIMITS } from '../../../shared/core/limits';
 import { assert } from '../../../shared/core/assert';
 import { ASTRO_CONTENT_ID } from '../../../shared/properties/astroContent';
 import type { RemoteSchemaField, RemoteType } from '../../../shared/properties/cmsRemoteSchema';
@@ -16,12 +17,10 @@ import { hasDependency } from '../../lib/packageManifest';
 import { remoteCollections, remoteTemplate } from '../../ipc/remoteSource';
 
 export const LOOP_CATALOG_LIMITS = {
-  collectionsMax: 200,
-  fieldsMax: 200,
-  optionsMax: 500,
+  collectionsMax: PLATFORM_LIMITS.arrayLengthMax,
+  fieldsMax: PLATFORM_LIMITS.arrayLengthMax,
+  optionsMax: PLATFORM_LIMITS.arrayLengthMax,
   projectsCachedMax: 8,
-  /** How deep an object's fields are listed: `location.lat`, `hero.cta.label`. */
-  nestingDepthMax: 4,
 } as const;
 
 export interface CatalogCollection {
@@ -195,10 +194,11 @@ const SANITY_SYSTEM_FIELDS: readonly CatalogField[] = [
  */
 export function catalogFields(fields: readonly RemoteSchemaField[], kind: LoopSourceKind): readonly CatalogField[] {
   const out: CatalogField[] = [];
-  // Breadth first, so a deep object never crowds out a later top-level field.
-  const pending: { readonly field: RemoteSchemaField; readonly parent: CatalogField | undefined; readonly depth: number }[] = fields
+  // Breadth first, so a deep object never crowds out a later top-level field. Objects are listed however deep
+  // they go; one that holds itself is not opened again inside itself, which is what ends the walk.
+  const pending: { readonly field: RemoteSchemaField; readonly parent: CatalogField | undefined; readonly within: ReadonlySet<RemoteType> }[] = fields
     .slice(0, LOOP_CATALOG_LIMITS.fieldsMax)
-    .map((field) => ({ field, parent: undefined, depth: 0 }));
+    .map((field) => ({ field, parent: undefined, within: new Set<RemoteType>() }));
   for (let index = 0; index < pending.length && out.length < LOOP_CATALOG_LIMITS.fieldsMax; index++) {
     const entry = pending[index];
     assert(entry !== undefined, 'A pending field is in bounds');
@@ -206,10 +206,11 @@ export function catalogFields(fields: readonly RemoteSchemaField[], kind: LoopSo
     const mapped = own === undefined || entry.parent === undefined ? own : nestedIn(own, entry.parent);
     if (mapped !== undefined && isFieldPath(mapped.path)) {
       out.push(mapped, ...imageMeasures(mapped, kind));
-      if (entry.depth + 1 < LOOP_CATALOG_LIMITS.nestingDepthMax) {
+      if (!entry.within.has(entry.field.type)) {
+        const within = new Set([...entry.within, entry.field.type]);
         for (const inner of innerFields(entry.field)) {
           if (pending.length < LOOP_CATALOG_LIMITS.fieldsMax * 2) {
-            pending.push({ field: inner, parent: mapped, depth: entry.depth + 1 });
+            pending.push({ field: inner, parent: mapped, within });
           }
         }
       }

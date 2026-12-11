@@ -1,28 +1,14 @@
 // The requests and replies "Add a font" exchanges with its host for the providers beyond Fontsource: which catalog to
 // download (Bunny Fonts, Fontshare, an Adobe Fonts web project), and the font packages the project installs for the
-// npm provider. Each arrives `unknown` and is parsed here, with its lists bounded, before either side uses it.
+// npm provider. Each arrives `unknown` and is parsed here before either side uses it. The packages are the project's
+// own, so their lists have no most (AGENTS.md rule 11).
 import { assert } from '../../core/assert';
-import { PLATFORM_LIMITS } from '../../core/limits';
-import { CATALOG_LIMITS } from './fontCatalog';
 import { FONT_STYLES, type FontStyle } from './fontsContract';
 import { isFamilyName } from './fontNames';
 import { isAdobeProjectId, isPackageName, NETWORK_CATALOGS, type NetworkCatalog } from './fontProviderRegistry';
 
 /** Which list to download: one of the shared lists, or one Adobe Fonts web project's. */
 export type CatalogRequest = { readonly catalog: Exclude<NetworkCatalog, 'adobe-kit'> } | { readonly catalog: 'adobe-kit'; readonly project: string };
-
-export const PACKAGE_FONT_LIMITS = {
-  /** Font packages listed from one project: every one it installs (AGENTS.md rule 11). */
-  packagesMax: PLATFORM_LIMITS.arrayLengthMax,
-  /** Families one package's stylesheet declares that are read: every one. */
-  familiesMax: PLATFORM_LIMITS.arrayLengthMax,
-  /** One package's stylesheet read for its `@font-face` rules. */
-  stylesheetBytesMax: 512 * 1024,
-  /** Dependencies read from package.json: every one. */
-  dependenciesMax: PLATFORM_LIMITS.arrayLengthMax,
-  /** A version as written in package.json: any length. */
-  versionCharsMax: PLATFORM_LIMITS.stringUnitsMax,
-} as const satisfies Record<string, number>;
 
 /** A family a package's stylesheet declares, with the weights and styles its `@font-face` rules give. */
 export interface PackageFamily {
@@ -86,8 +72,8 @@ function parsePackageFamily(input: unknown): PackageFamily {
   if (typeof family !== 'string' || !isFamilyName(family)) {
     throw new Error('A package family has a name');
   }
-  if (!Array.isArray(weights) || weights.length > CATALOG_LIMITS.weightsMax || !Array.isArray(styles) || styles.length > FONT_STYLES.length) {
-    throw new Error('A package family has bounded weights and styles');
+  if (!Array.isArray(weights) || !Array.isArray(styles)) {
+    throw new Error('A package family has weights and styles');
   }
   const listedWeights: readonly unknown[] = weights;
   const listedStyles: readonly unknown[] = styles;
@@ -118,11 +104,11 @@ function parseFontPackage(input: unknown): FontPackage {
   if (typeof name !== 'string' || !isPackageName(name) || typeof installed !== 'boolean') {
     throw new Error('A font package has a name');
   }
-  if (version !== undefined && (typeof version !== 'string' || version.length > PACKAGE_FONT_LIMITS.versionCharsMax)) {
-    throw new Error('A package version is short text');
+  if (version !== undefined && typeof version !== 'string') {
+    throw new Error('A package version is text');
   }
-  if (!Array.isArray(families) || families.length > PACKAGE_FONT_LIMITS.familiesMax) {
-    throw new Error('A package lists a bounded number of families');
+  if (!Array.isArray(families)) {
+    throw new Error('A package lists its families');
   }
   const listed: readonly unknown[] = families;
   return { name, version, installed, families: listed.map(parsePackageFamily) };
@@ -133,11 +119,11 @@ export function parsePackageFonts(input: unknown): PackageFonts {
     throw new Error('Package fonts are an object');
   }
   const packages = field(input, 'packages');
-  if (!Array.isArray(packages) || packages.length > PACKAGE_FONT_LIMITS.packagesMax) {
-    throw new Error('Font packages are a bounded list');
+  if (!Array.isArray(packages)) {
+    throw new Error('Font packages are a list');
   }
   const listed: readonly unknown[] = packages;
   const parsed = listed.map(parseFontPackage);
-  assert(parsed.length <= PACKAGE_FONT_LIMITS.packagesMax, 'Font packages are bounded');
+  assert(parsed.length === listed.length, 'Every package is read');
   return { packages: parsed };
 }

@@ -4,7 +4,7 @@ import { sourcePath } from '../../shared/validation';
 export const CMS_DELETED = 'src/data/studio-cms-deleted.json';
 function deletedFiles(source: string): readonly string[] {
   const value: unknown = JSON.parse(source);
-  if (!Array.isArray(value) || value.length > 1000) {
+  if (!Array.isArray(value)) {
     throw new Error('Invalid CMS deletion inventory');
   }
   return value.map(sourcePath);

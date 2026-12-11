@@ -53,18 +53,21 @@ test('clipboard text round-trips through spreadsheet quoting', () => {
   ];
   const text = table.toTsv(block);
   assert.equal(text, 'plain\t"with\ttab"\t"two\nlines"\n"say ""hi"""\t\tend');
-  assert.deepEqual(table.parseTsv(text), { ok: true, value: block });
+  assert.deepEqual(table.parseTsv(text), block);
   // A spreadsheet's trailing line break is not an empty row; Windows line ends read the same.
-  assert.deepEqual(table.parseTsv('a\tb\r\nc\td\r\n'), {
-    ok: true,
-    value: [
-      ['a', 'b'],
-      ['c', 'd'],
-    ],
-  });
-  assert.deepEqual(table.parseTsv(''), { ok: true, value: [['']] });
-  assert.deepEqual(table.parseTsv('x'.repeat(4_000_001)), { ok: false, error: 'tooLarge' });
-  assert.deepEqual(table.parseTsv('\n'.repeat(5_002)), { ok: false, error: 'tooLarge' });
+  assert.deepEqual(table.parseTsv('a\tb\r\nc\td\r\n'), [
+    ['a', 'b'],
+    ['c', 'd'],
+  ]);
+  assert.deepEqual(table.parseTsv(''), [['']]);
+});
+
+test('a paste or copy of any size is read whole', () => {
+  assert.equal(table.parseTsv('x'.repeat(4_000_001))[0][0].length, 4_000_001);
+  const rows = Array.from({ length: 30_000 }, (_, row) => Array.from({ length: 12 }, (_, column) => `${row}:${column}`));
+  const read = table.parseTsv(table.toTsv(rows));
+  assert.equal(read.length, 30_000);
+  assert.deepEqual(read[29_999], rows[29_999]);
 });
 
 test('keys move as in a spreadsheet and stay inside the table', () => {

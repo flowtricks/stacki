@@ -20,6 +20,7 @@
 // Why imports are taken out even where nothing renders the component: an import of a file that is gone breaks
 // `astro check` and every type check, and a page's import is what keeps the component's stylesheet modules in the
 // dev server's graph.
+import { PLATFORM_LIMITS } from '../../shared/core/limits';
 import path from 'node:path';
 import ts from 'typescript';
 import { assert } from '../../shared/core/assert';
@@ -53,8 +54,8 @@ export interface ComponentReferencePlan {
 }
 
 export const COMPONENT_REMOVAL_PLAN_LIMITS = {
-  /** Syntax nodes one file's walk visits; a file past it is not one Stacki can rewrite safely. */
-  nodesMax: 2_000_000,
+  /** Syntax nodes one file's walk visits: as many as the parser can hold, so no file is too large to rewrite. */
+  nodesMax: PLATFORM_LIMITS.arrayLengthMax,
 } as const satisfies Record<string, number>;
 
 interface Context {

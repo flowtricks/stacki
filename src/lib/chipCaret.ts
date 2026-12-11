@@ -29,9 +29,6 @@ export interface Point {
   readonly y: number;
 }
 
-// A field holds far fewer chips than this; a bigger count is a bug upstream.
-const CHIPS_MAX = 512;
-
 /**
  * The gap a click lands in. The row is the one nearest the click vertically
  * (rows wrap, and a click in the space between two rows belongs to the nearer);
@@ -39,11 +36,10 @@ const CHIPS_MAX = 512;
  * Below every row is the end.
  */
 export function caretAtPoint(boxes: readonly ChipBox[], point: Point): number {
-  assert(boxes.length <= CHIPS_MAX, 'caretAtPoint: a bounded chip count');
   if (boxes.length === 0) {
     return 0;
   }
-  const bottomMax = Math.max(...boxes.map((box) => box.bottom));
+  const bottomMax = boxes.reduce((most, box) => Math.max(most, box.bottom), -Infinity);
   if (point.y > bottomMax) {
     return boxes.length;
   }

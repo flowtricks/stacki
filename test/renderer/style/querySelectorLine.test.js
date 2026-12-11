@@ -31,9 +31,7 @@ const settle = (milliseconds = 0) => new Promise((resolve) => setTimeout(resolve
 
 const { LIMITS } = load('shared/core/limits.ts');
 const { parseRegion } = load('src/features/style/model/css.ts');
-const { QUERY_SELECTOR_LIMITS, indexPlacedContexts, indexQuerySelectors, selectorsInContext, sourcedContextKey } = load(
-  'src/features/style/model/queryWrapper.ts',
-);
+const { indexPlacedContexts, indexQuerySelectors, selectorsInContext, sourcedContextKey } = load('src/features/style/model/queryWrapper.ts');
 
 const regionOf = (css) => parseRegion({ start: 0, end: css.length, css, root: undefined, openTag: '<style>' });
 const documentOf = (key, order, ...sheets) => ({ source: { key, order }, regions: sheets.map(regionOf) });
@@ -145,17 +143,16 @@ const selectorsOf = (css, placed = QUERY) => [...selectorsInContext(indexQuerySe
   assert.deepEqual(selectorsInContext(index, { key: '', embedAtContext: '' }), [], 'Base is no query');
 }
 
-// Bounds: a list a stylesheet multiplies stays capped, and a broken sheet gives none.
+// No limit on how many selectors a query lists, and a broken sheet gives none.
 {
-  const max = QUERY_SELECTOR_LIMITS.entriesMax;
-  const many = Array.from({ length: max + 50 }, (_, index) => `.s${index}`);
+  const many = Array.from({ length: 3000 }, (_, index) => `.s${index}`);
   const listed = selectorsOf(`@media (width < 50rem) { ${many.map((selector) => `${selector} { top: 0 }`).join(' ')} }`);
-  assert.equal(listed.length, max, 'entries stop at the limit');
-  assert.deepEqual(listed.slice(0, 2), ['.s0', '.s1'], 'and the first ones are the ones kept');
+  assert.equal(listed.length, 3000, 'every selector is listed');
+  assert.deepEqual(listed.slice(-2), ['.s2998', '.s2999'], 'to the last one');
 
   const twenty = Array.from({ length: 20 }, (_, index) => `.n${index}`).join(', ');
   const multiplied = `@media (width < 50rem) { .kept { top: 0 } ${twenty} { ${twenty} { top: 0 } } }`;
-  assert.deepEqual(selectorsOf(multiplied), ['.kept'], 'a chain that would expand past the limit is left out, not expanded');
+  assert.deepEqual(selectorsOf(multiplied), ['.kept', `${twenty} { ${twenty} }`], 'a chain that would multiply is listed nested, not left out');
 
   // Past the tree depth limit nothing more is walked, by rules or by layers alone.
   const depthPast = LIMITS.treeDepthMax + 5;

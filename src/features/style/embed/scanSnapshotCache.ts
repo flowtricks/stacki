@@ -54,7 +54,6 @@ export function rememberScanSnapshot(key: string, snapshot: ScanSnapshot): void 
     }
     entries.delete(oldest);
   }
-  assert(entries.size <= SCAN_SNAPSHOT_ENTRIES_MAX, 'rememberScanSnapshot: the cache is bounded');
 }
 
 /** Forget every element: used when what the answers were read against is gone (another project, a test). */

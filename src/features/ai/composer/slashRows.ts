@@ -28,9 +28,6 @@ export type SlashRow =
   | { readonly kind: 'command'; readonly command: ChatCommand }
   | { readonly kind: 'skill'; readonly skill: SlashSkill };
 
-/** The most rows the menu draws; it scrolls past what fits. */
-export const SLASH_ROWS_MAX = 100;
-
 /** What follows the `/` of a draft that is a command being typed (`/lum`), or undefined when it is not one. */
 export function slashQueryOf(text: string): string | undefined {
   if (!text.startsWith('/')) {
@@ -81,9 +78,7 @@ export function slashRows(input: {
     }
   }
   scored.sort((left, right) => right.score - left.score || kindRank(left.row) - kindRank(right.row) || left.order - right.order);
-  const shown = scored.slice(0, SLASH_ROWS_MAX).map((entry) => entry.row);
-  assert(shown.length <= SLASH_ROWS_MAX, 'slashRows: bounded');
-  return shown;
+  return scored.map((entry) => entry.row);
 }
 
 /** The name a row completes to, without the `/`. */

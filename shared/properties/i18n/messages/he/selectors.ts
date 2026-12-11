@@ -45,12 +45,6 @@ export const messages = {
   'selectors.folder.root': 'שורש הפרויקט',
   'selectors.keepList.readError': 'לא ניתן לקרוא את .stacki/styles.json: {error}',
   'selectors.lock.changeSheet': 'שינוי נעילת גיליון הסגנונות',
-  'selectors.lock.tooMany': {
-    one: 'ביטול הנעילה של {selector} ינעל סגנון אחד נוסף ב־{where} בנפרד, ויחרוג ממגבלת {limit} השמות ב־.stacki/styles.json. עדיף לבטל את הנעילה של {where}.',
-    two: 'ביטול הנעילה של {selector} ינעל שני סגנונות נוספים ב־{where} בנפרד, ויחרוג ממגבלת {limit} השמות ב־.stacki/styles.json. עדיף לבטל את הנעילה של {where}.',
-    other:
-      'ביטול הנעילה של {selector} ינעל {count} סגנונות נוספים ב־{where} בנפרד, ויחרוג ממגבלת {limit} השמות ב־.stacki/styles.json. עדיף לבטל את הנעילה של {where}.',
-  },
   'selectors.lock.unlockStyle': 'ביטול נעילת הסגנון',
   'selectors.more': 'הצגת עוד',
   'selectors.notes': { one: 'קובץ אחד לא נבדק', two: 'שני קבצים לא נבדקו', other: '{count} קבצים לא נבדקו' },
@@ -68,8 +62,6 @@ export const messages = {
   'selectors.problem.styleNoClosing': 'לבלוק {tag} אין תגית סגירה במקום שבו המנתח מיקם אותו',
   'selectors.problem.styleNoPosition': 'לבלוק {tag} אין מיקום במקור',
   'selectors.problem.tagOpen': 'תגית לא נסגרה עם >',
-  'selectors.problem.tooManySelectors': 'בפרויקט יש יותר מדי סלקטורים',
-  'selectors.problem.tooManyToCheck': 'יותר מדי סלקטורים לבדיקה',
   'selectors.reason.computedClasses': '{to} מחשב classes מנתונים ש־{from} טוען מחוץ לפרויקט',
   'selectors.reason.injectedHtml': '{to} מוסיף HTML ש־{from} יכול לספק מחוץ לפרויקט',
   'selectors.reason.packageFile': 'לא ניתן היה לקרוא קובץ של חבילה מותקנת: {detail}',

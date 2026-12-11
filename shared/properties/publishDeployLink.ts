@@ -9,13 +9,12 @@ import { described, type Described } from './i18n/messageRef';
 import { parseOptionalMessageRef } from '../core/i18n/messageReference';
 import { isPublishScriptName } from './publishConfig';
 import { parsePublishedSiteURL } from './publishSite';
-import { DESTINATION_LIMITS, parseDestinationId, parseDestinationTarget, type DestinationId } from './publishDestinations';
+import { parseDestinationId, parseDestinationTarget, type DestinationId } from './publishDestinations';
 import type { WorkerEnvironment } from './publishDestinationDefaults';
 
 export const DEPLOY_LINK_LIMITS = {
   linkCharsMax: 2_048,
   maskCharsMax: 320,
-  scriptsMax: 200,
 } as const satisfies Record<string, number>;
 
 const MASK_TAIL = '••••••••';
@@ -129,9 +128,6 @@ function parseLinkDestination(input: unknown): DeployLinkDestination {
 function parseDeployLinkStates(input: unknown): DeployLinkStates {
   const value = record(input);
   const entries = Object.entries(record(value['destinations']));
-  if (entries.length > DESTINATION_LIMITS.destinationsMax) {
-    throw new Error('Too many deploy link states.');
-  }
   return {
     production: parseDeployLinkState(value['production']),
     destinations: Object.fromEntries(entries.map(([id, state]) => [parseDestinationId(id), parseDeployLinkState(state)])),
@@ -166,16 +162,10 @@ export function parseCustomPublishResult(input: unknown): CustomPublishResult {
     throw new Error('Unknown custom publishing result.');
   }
   const scripts = list(text)(value['scripts']);
-  if (scripts.length > DEPLOY_LINK_LIMITS.scriptsMax) {
-    throw new Error('Too many package.json scripts.');
-  }
   if (!scripts.every(isPublishScriptName)) {
     throw new Error('Publish scripts are names, not commands.');
   }
   const environments = list(parseWorkerEnvironment)(value['environments']);
-  if (environments.length > DESTINATION_LIMITS.environmentsMax) {
-    throw new Error('Too many Wrangler environments.');
-  }
   return { kind: 'ready', scripts, environments, links: parseDeployLinkStates(value['links']) };
 }
 
@@ -199,8 +189,7 @@ export function packageScriptNames(source: string): readonly string[] {
   }
   const names = Object.entries(record(scripts))
     .filter(([name, command]) => typeof command === 'string' && isPublishScriptName(name))
-    .map(([name]) => name)
-    .slice(0, DEPLOY_LINK_LIMITS.scriptsMax);
+    .map(([name]) => name);
   assert(names.every(isPublishScriptName), 'Only names publish settings can hold are offered');
   return names;
 }

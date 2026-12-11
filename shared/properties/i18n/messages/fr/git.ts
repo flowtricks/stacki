@@ -80,7 +80,6 @@ export const messages = {
   'git.busy.switching': 'Changement…',
   'git.busy.working': 'Traitement…',
   'git.changes.discard': 'Abandonner les modifications de {name}',
-  'git.changes.more': { one: '{count} autre fichier non affiché', other: '{count} autres fichiers non affichés' },
   'git.changes.title': 'Modifications',
   'git.chip.committed': 'Modifications enregistrées',
   'git.chip.committedSwitched': 'Enregistré sur {from}, maintenant sur {branch}',
@@ -188,7 +187,6 @@ export const messages = {
   'git.error.restoreUnsaved': 'Il y a ici des modifications non enregistrées. Enregistrez-les d’abord : revenir en arrière les écraserait.',
   'git.error.signingFailed':
     'Git n’a pas pu signer le commit. Vérifiez votre clé de signature ou désactivez la signature avec « git config commit.gpgsign false ».',
-  'git.error.statusTooLarge': 'Plus de {count} fichiers ont changé. Ajoutez les dossiers générés (comme node_modules) à .gitignore, puis rouvrez la liste.',
   'git.error.switchFailed': 'Impossible de passer à « {branch} ».',
   'git.error.timedOut': 'Git a mis trop de temps et a été arrêté. Réessayez ; si cela se répète, vérifiez si le réseau ou un hook de commit est lent.',
   'git.error.unparkDirty': 'Votre travail sur « {branch} » reste mis de côté, car cette branche a des modifications locales.',
@@ -300,7 +298,6 @@ export const messages = {
   'git.switch.commitFirstTitle': 'Enregistrer sur {from}, puis changer',
   'git.switch.leave': 'Les laisser sur {from}',
   'git.switch.leaveTitle': 'Mettez-les de côté sur {from} et reprenez-les à votre retour',
-  'git.switch.more': '+{count} de plus',
   'git.switch.title': 'Ces modifications ne peuvent pas vous suivre',
   'git.sync.conflict': 'GitHub et le brouillon ont modifié le même contenu. Choisissez la version à conserver pour ces fichiers.',
   'git.sync.keepDraft': 'Conserver les versions du brouillon',
@@ -325,6 +322,5 @@ export const messages = {
   'git.type.scopeInvalid': 'Une portée ne contient ni espaces, ni parenthèses, ni deux-points.',
   'git.type.scopeLabel': 'Portée du commit',
   'git.type.scopePlaceholder': 'Portée, p. ex. nav',
-  'git.type.scopeTooLong': 'Une portée compte au plus {max} caractères.',
   'git.type.search': 'Rechercher un type',
 } as const satisfies CatalogOf<MessageKey>;

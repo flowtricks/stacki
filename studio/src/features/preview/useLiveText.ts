@@ -25,20 +25,18 @@ export function useLiveText(file: string, source: string, nodes: readonly Parser
       send.current({ type: 'studio:live-text', reset: true, changes: [] });
       return;
     }
-    const changes = after
-      .flatMap((node, index) =>
-        node.kind === 'text' && node.id && before[index]?.value !== node.value
-          ? [
-              {
-                path: (isCanvasPage(file) ? '' : file + '|') + pathFor(node.id),
-                text: node.value,
-                before: before[index]?.value ?? '',
-                parent: soleTextParent(after, node.id, file),
-              },
-            ]
-          : [],
-      )
-      .slice(0, 500);
+    const changes = after.flatMap((node, index) =>
+      node.kind === 'text' && node.id && before[index]?.value !== node.value
+        ? [
+            {
+              path: (isCanvasPage(file) ? '' : file + '|') + pathFor(node.id),
+              text: node.value,
+              before: before[index]?.value ?? '',
+              parent: soleTextParent(after, node.id, file),
+            },
+          ]
+        : [],
+    );
     if (changes.length) {
       send.current({ type: 'studio:live-text', changes });
     }

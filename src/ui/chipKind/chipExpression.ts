@@ -16,9 +16,6 @@ const EXPRESSION: ChipValue = { kind: 'expression' };
 /** The kind `text` evaluates to; `expression` when its text does not say. Never `unknown`. */
 export function kindOfExpression(text: string): ChipValue {
   assert(typeof text === 'string', 'kindOfExpression: text');
-  if (text.length > CHIP_KIND_LIMITS.expressionCharsMax) {
-    return EXPRESSION;
-  }
   const value = kindAt(text, 0);
   assert(value.kind !== 'unknown', 'kindOfExpression: never unknown');
   return value;

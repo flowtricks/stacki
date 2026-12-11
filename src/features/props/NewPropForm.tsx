@@ -39,7 +39,6 @@ import { imageDefaultChoice, imageDefaultOf } from '../../editor/imagePropDefaul
 import { itemValuesOf } from './listItemShape';
 import {
   attributeDefaultsProblem,
-  DECLARATION_LIMITS,
   defaultCode,
   numberSettingsProblem,
   optionsProblem,
@@ -338,8 +337,6 @@ function KindSettings({ form }: { readonly form: FormState }) {
           <ListField
             value={arrayText(form.options.map((option) => ({ text: option, quote: '"' })))}
             itemsMin={1}
-            itemsMax={DECLARATION_LIMITS.optionsMax}
-            valueCharsMax={DECLARATION_LIMITS.optionsMax * DECLARATION_LIMITS.optionCharsMax}
             onChange={(text) => form.setOptions(optionWords(text))}
           />
         </div>

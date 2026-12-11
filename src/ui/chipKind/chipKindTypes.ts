@@ -23,15 +23,9 @@ export const CHIP_KINDS = [
 export type ChipKind = (typeof CHIP_KINDS)[number];
 
 export const CHIP_KIND_LIMITS = {
-  // Characters of a chip's text the resolver reads. A chip names a path or a short
-  // expression; anything longer is drawn as an expression without being read.
-  expressionCharsMax: 512,
-  // Nested parentheses and ternary branches the expression reader steps into.
-  expressionDepthMax: 8,
-  // Data tree nodes indexed for one scope: the picker's own node limit.
-  scopeNodesMax: 5000,
-  // Steps of a path (`a.b[0].c`) the resolver follows.
-  pathStepsMax: 32,
+  // Nested parentheses and ternary branches the expression reader recurses into. It only picks an icon: a deeper
+  // expression is drawn with the neutral code icon, and nothing of it is dropped.
+  expressionDepthMax: 64,
 } as const;
 
 /** A chip's value as the resolver knows it: the kind, and what a tooltip can say about it. */

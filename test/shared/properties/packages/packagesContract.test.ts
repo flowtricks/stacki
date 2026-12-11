@@ -165,7 +165,6 @@ test('a file a package is used in: its path and its places, 1-based, in reading 
     { ...good, spots: [{ line: 0, column: 1 }] },
     { ...good, spots: [{ line: 1, column: 0 }] },
     { ...good, spots: [{ line: 1.5, column: 1 }] },
-    { ...good, spots: [{ line: 512 * 1024 + 1, column: 1 }] },
     {
       ...good,
       spots: [
@@ -180,13 +179,14 @@ test('a file a package is used in: its path and its places, 1-based, in reading 
         { line: 2, column: 4 },
       ],
     },
-    { ...good, spots: Array.from({ length: 21 }, (_, index) => ({ line: index + 1, column: 1 })) },
     { ...good, spots: 'line 13' },
     { path: good.path },
     'src/pages/index.astro',
   ]) {
     assert.throws(() => parseUseFile(bad), JSON.stringify(bad).slice(0, 80));
   }
+  const long = { ...good, spots: Array.from({ length: 5_000 }, (_, index) => ({ line: index * 200 + 1, column: 1 })) };
+  assert.equal(parseUseFile(long).spots.length, 5_000, 'every place in a long file');
 });
 
 test('package.json and installed manifests are read as data with bounds', () => {
@@ -206,7 +206,12 @@ test('package.json and installed manifests are read as data with bounds', () => 
   assert.equal(project.value.scripts.get('build'), 'astro build');
   assert.deepEqual(parseProjectManifest('[1]'), { ok: false, error: 'not-object' });
   assert.deepEqual(parseProjectManifest('{ nope'), { ok: false, error: 'not-json' });
-  assert.deepEqual(parseProjectManifest(' '.repeat(1024 * 1024 + 1)), { ok: false, error: 'too-large' });
+  const names = Object.fromEntries(Array.from({ length: 5_000 }, (_, index) => [`package-${index}`, '^1.0.0']));
+  const scripts = Object.fromEntries(Array.from({ length: 1_000 }, (_, index) => [`script-${index}`, 'x'.repeat(3_000)]));
+  const large = parseProjectManifest(JSON.stringify({ dependencies: names, scripts }));
+  assert.ok(large.ok);
+  assert.equal(large.value.dependencies.size, 5_000);
+  assert.equal(large.value.scripts.size, 1_000);
   const installed = parseInstalledManifest(
     JSON.stringify({
       name: '@astrojs/react',

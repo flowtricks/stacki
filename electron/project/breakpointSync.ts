@@ -380,7 +380,7 @@ export function syncRecordAfter(
     writtenFiles.has(file.rel) ? file.edits.map((edit) => ({ file: file.rel, locator: edit.locator })) : [],
   );
   const appliedKeys = new Set(applied.map((ref) => `${ref.file}\0${ref.locator}`));
-  const unchecked = request.unchecked.slice(0, SYNC_RECORD_BOUND);
+  const unchecked = request.unchecked;
   const uncheckedKeys = new Set(unchecked.map((ref) => `${ref.file}\0${ref.locator}`));
   const excluded = canonicalRefs([...entry.excluded.filter((ref) => !appliedKeys.has(`${ref.file}\0${ref.locator}`)), ...unchecked]);
   const linked = canonicalRefs([...entry.linked.filter((ref) => !uncheckedKeys.has(`${ref.file}\0${ref.locator}`)), ...applied]);
@@ -393,8 +393,6 @@ export function syncRecordAfter(
   assert(parseBreakpointSyncSource(source).ok, 'syncRecordAfter: the record written reads back');
   return source;
 }
-
-const SYNC_RECORD_BOUND = 2_000;
 
 function readRecord(projectPath: string): { readonly record: BreakpointSyncRecord; readonly problem: string | undefined } {
   const current = readProjectMetadata(projectPath, 'breakpointSync');

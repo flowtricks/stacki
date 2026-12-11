@@ -67,7 +67,6 @@ import { parseAuthProviderId } from '../properties/appAuth';
 import { parseAppNetRequest } from '../properties/appNet';
 import { parseAppStorageKey, parseAppStorageScope, parseAppStorageValue, parseAppStorageWriter } from '../properties/appStorage';
 import {
-  MEDIA_HOSTING_LIMITS,
   parseMediaConnectionDraft,
   parseMediaConnectionId,
   parseMediaFolder,
@@ -297,11 +296,11 @@ function mediaEntry(input: unknown): 'file' | 'folder' {
   }
   throw new Error('Expected a media entry kind');
 }
-// Files dropped from the system onto a hosted folder, a bounded batch.
+// Files dropped from the system onto a hosted folder, however many.
 function uploadPaths(input: unknown): string[] {
   const paths = list(pathText)(input);
-  if (paths.length === 0 || paths.length > MEDIA_HOSTING_LIMITS.uploadFilesMax) {
-    throw new Error('Expected 1 to ' + String(MEDIA_HOSTING_LIMITS.uploadFilesMax) + ' files to upload');
+  if (paths.length === 0) {
+    throw new Error('Expected a file to upload');
   }
   return paths;
 }
@@ -324,14 +323,10 @@ const cssMove = (input: unknown) => {
 
 // A clipboard image can legitimately exceed the general collection limit.
 // Bound bytes separately and reject out-of-range values before Buffer coerces them.
-export const CLIPBOARD_BYTES_MAX = 20 * 1024 * 1024;
 function imageBytes(input: unknown): number[] {
   const values = input instanceof Uint8Array ? input : toArray(input);
   if (!values) {
     throw new Error('Expected image bytes');
-  }
-  if (values.length > CLIPBOARD_BYTES_MAX) {
-    throw new Error('Image exceeds byte limit');
   }
   return Array.from(values, (value) => {
     const byte = count(value);

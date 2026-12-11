@@ -29,7 +29,6 @@ test('page-order parser rejects unsafe paths, duplicates, versions and oversized
     ...['../x.astro', '/x.astro', 'a//b/', 'a/./', 'a\\b.astro', '', 'a.js', 'a\0/'].map((entry) => ({ version: 1, entries: [entry] })),
     { version: 1, entries: ['index.astro', 'index.astro'] },
     { version: 1, entries: ['x'.repeat(PAGE_ORDER_LIMITS.pathCharsMax) + '/'] },
-    { version: 1, entries: Array(PAGE_ORDER_LIMITS.entriesMax + 1).fill('x.astro') },
   ]) {
     assert.throws(() => parsePageOrder(input));
   }
@@ -148,4 +147,10 @@ test('a kept order stays ready while it is read again, and a save outranks the r
     controller.close();
     delete globalThis.window;
   }
+});
+
+test('the order of tens of thousands of pages, deep ones included, is read back whole', () => {
+  const entries = Array.from({ length: 30_000 }, (_, index) => `blog/post-${index}.astro`);
+  entries.push(`${'deep/'.repeat(300)}page.astro`);
+  assert.deepEqual(parsePageOrder({ version: 1, entries }).entries, entries);
 });

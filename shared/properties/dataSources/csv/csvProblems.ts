@@ -4,20 +4,14 @@
 // The interface shows them through its own translated catalogue keyed by `code`; these English
 // sentences are what logs and the generated loader's build errors carry.
 
-import { CSV_LIMITS } from './csvLimits';
+import { PLATFORM_LIMITS } from '../../../core/limits';
 import type { CsvPosition, CsvProblem, CsvProblemCode } from './csvTypes';
 
-const count = (value: number): string => value.toLocaleString('en-US');
 const megabytes = (bytes: number): string => `${Math.floor(bytes / (1024 * 1024))} MB`;
 
 // i18n-ignore: Log and build-error text; the interface translates by problem code.
 const MESSAGES = {
-  'bytes-over-limit': () => `This file is larger than ${megabytes(CSV_LIMITS.bytesMax)}.`,
-  'rows-over-limit': () => `This file has more than ${count(CSV_LIMITS.rowsMax)} rows.`,
-  'columns-over-limit': (line) => `Line ${line} has more than ${count(CSV_LIMITS.columnsMax)} columns.`,
-  'cell-over-limit': (line) => `A cell on line ${line} is longer than ${count(CSV_LIMITS.cellCharsMax)} characters.`,
-  'header-over-limit': (line) => `A column name on line ${line} is longer than ${count(CSV_LIMITS.headerCharsMax)} characters.`,
-  'blank-lines-over-limit': () => `This file has more than ${count(CSV_LIMITS.blankLinesMax)} empty lines.`,
+  'bytes-over-limit': () => `This file is larger than ${megabytes(PLATFORM_LIMITS.stringUnitsMax)}.`,
   'quote-unclosed': (line) => `A quote opened on line ${line} is never closed.`,
   'encoding-invalid': () => 'Save this file as UTF-8 to edit it here.',
   'encoding-utf16': () => 'Save this file as UTF-8 to edit it here.',
@@ -28,7 +22,6 @@ const MESSAGES = {
   'edit-column-name-taken': () => 'Another column already has that name.',
   'edit-last-column': () => 'A table needs at least one column.',
   'edit-no-header': () => 'This file has no row of column names to change.',
-  'edits-over-limit': () => `Change at most ${count(CSV_LIMITS.editsMax)} cells at once.`,
   'id-column-missing': () => 'The column used for page addresses is not in this file.',
   'id-empty': (line) => `The row on line ${line} has no page address.`,
   'id-duplicate': (line) => `The row on line ${line} has the same page address as an earlier row.`,

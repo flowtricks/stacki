@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import type { Translator } from '../../lib/i18n/localeContext';
-import { IMAGE_BATCH_MAX } from '../../../shared/ipc/assetConversion';
 import { canConvertAssets } from '../../ipc/editorEnvironment';
 import AssetThumb from '../../ui/AssetThumb';
 import { CompressIcon, TrashIcon } from '../../ui/Icons';
@@ -78,10 +77,8 @@ function SelectAllAssets({ batch, files, count }: { readonly batch: AssetBatch; 
       className="asset-select-all"
       aria-label={translate('assets.selection.selectAll')}
       checked={count > 0 && count === files.length}
-      disabled={batch.progress !== undefined || files.length === 0 || files.length > IMAGE_BATCH_MAX}
-      data-tooltip={
-        files.length > IMAGE_BATCH_MAX ? translate('assets.selection.limit', { count: IMAGE_BATCH_MAX }) : translate('assets.selection.selectAllTitle')
-      }
+      disabled={batch.progress !== undefined || files.length === 0}
+      data-tooltip={translate('assets.selection.selectAllTitle')}
       onChange={() => batch.setSelected(new Set(count === files.length ? [] : files.map((file) => file.rel)))}
     />
   );

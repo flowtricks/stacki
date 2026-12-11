@@ -1,4 +1,4 @@
-// Everything the Fonts screen rests on, read from a project's files in one bounded pass: astro.config's font
+// Everything the Fonts screen rests on, read from every file of a project in one pass: astro.config's font
 // list, the `.astro` files (tags, heads, imports, `<style>` blocks), stylesheets, font files and the installed
 // Astro. Nothing is run and nothing is written. fontState.ts turns this into what the screen shows.
 import { createHash } from 'node:crypto';
@@ -8,11 +8,10 @@ import { assert } from '../../../shared/core/assert';
 import { toDigest, type Digest } from '../../../shared/core/brand';
 import { ASTRO_CONFIG_FILES, pagesFolderOf, sourceDirectoryFromConfig } from '../../../shared/properties/astroSourceDirectory';
 import { formatOfName } from '../../../shared/properties/fonts/fontFormat';
-import { FONT_LIMITS } from '../../../shared/properties/fonts/fontLimits';
 import type { FontsSupport } from '../../../shared/properties/fonts/fontsContract';
 import { readConfigTree } from '../astroConfig/configAst';
 import { readConfigFonts, type ConfigFonts } from '../astroConfig/configFonts';
-import { readProjectFile, walkProject } from '../seo/seoFiles';
+import { projectPath, readWholeProjectFile } from '../seo/seoFiles';
 import ts from 'typescript';
 import { fontTagsOf, pagesReaching, writesHead, type AstroFile, type FontTag, type ImportAliases } from './fontAstro';
 import { codeOf, readCssFacts, styleBlocks, type CssFacts, type CssSource } from './fontCss';
@@ -26,7 +25,7 @@ export interface FontScan {
   readonly root: string;
   readonly configFile: string | undefined;
   readonly configText: string | undefined;
-  /** `missing`: no config; `unreadable`: there is one, but it is too large, not text or does not parse. */
+  /** `missing`: no config; `unreadable`: there is one, but it is not text or does not parse. */
   readonly fonts: ConfigFonts | { readonly kind: 'missing' } | { readonly kind: 'unreadable' };
   readonly tags: readonly FontTag[];
   readonly heads: readonly { readonly file: string; readonly pages: number; readonly hasFontTag: boolean }[];
@@ -47,7 +46,7 @@ export interface FontScan {
   readonly templateItalic: number;
   /**
    * For each configured font variable, the `.astro` and `.css` files whose text names it at all, in scan order:
-   * where a rename of that variable has to look (fontVariableRename.ts). Bounded like the files scanned.
+   * where a rename of that variable has to look (fontVariableRename.ts).
    */
   readonly variableFiles: ReadonlyMap<string, readonly string[]>;
   /** A Tailwind JavaScript config that sets `fontFamily`: shown, never rewritten. */
@@ -72,9 +71,6 @@ function supportOf(version: string | undefined): FontsSupport {
 export function installedAstro(root: string): string | undefined {
   try {
     const file = fs.realpathSync(path.join(root, 'node_modules', 'astro', 'package.json'));
-    if (fs.statSync(file).size > 256 * 1024) {
-      return undefined;
-    }
     const parsed: unknown = JSON.parse(fs.readFileSync(file, 'utf8'));
     const version = typeof parsed === 'object' && parsed !== null && 'version' in parsed ? parsed.version : undefined;
     return typeof version === 'string' && /^\d+\.\d+\.\d+[\w.+-]{0,40}$/.test(version) ? version : undefined;
@@ -93,7 +89,7 @@ export function googleFamilies(url: string): readonly string[] {
     } catch {
       continue;
     }
-    if (name.length > 0 && name.length <= FONT_LIMITS.nameCharsMax && families.length < 16) {
+    if (name.length > 0) {
       families.push(name);
     }
   }
@@ -108,7 +104,7 @@ export function loadingCode(text: string, at: number): string {
   const close = text.indexOf('>', at);
   const lineStart = text.lastIndexOf('\n', at - 1) + 1;
   const lineEnd = text.indexOf('\n', at);
-  const insideTag = open >= 0 && close >= 0 && close - open < 2_000 && !text.slice(open, at).includes('>');
+  const insideTag = open >= 0 && close >= 0 && !text.slice(open, at).includes('>');
   return codeOf(insideTag ? text.slice(open, close + 1) : text.slice(lineStart, lineEnd === -1 ? text.length : lineEnd));
 }
 
@@ -128,15 +124,15 @@ function linkedFonts(file: string, text: string): FontScan['linked'] {
       code: loadingCode(text, match.index),
     });
   }
-  return found.slice(0, 32);
+  return found;
 }
 
 function configOf(root: string): Pick<FontScan, 'configFile' | 'configText' | 'fonts'> {
-  const configFile = ASTRO_CONFIG_FILES.find((file) => readProjectFile(root, file).kind !== 'missing');
+  const configFile = ASTRO_CONFIG_FILES.find((file) => readWholeProjectFile(root, file).kind !== 'missing');
   if (configFile === undefined) {
     return { configFile, configText: undefined, fonts: { kind: 'missing' } };
   }
-  const read = readProjectFile(root, configFile);
+  const read = readWholeProjectFile(root, configFile);
   if (read.kind !== 'text') {
     return { configFile, configText: undefined, fonts: { kind: 'unreadable' } };
   }
@@ -149,7 +145,7 @@ export function scanFonts(root: string): FontScan {
   const config = configOf(root);
   const sourceFolder = (config.configText === undefined ? undefined : sourceDirectoryFromConfig(config.configText)) ?? 'src';
   const pagesFolder = pagesFolderOf(sourceFolder);
-  const walked = [...walkProject(root, sourceFolder).files, ...walkProject(root, 'public').files].slice(0, FONT_LIMITS.filesScannedMax);
+  const walked = [...filesUnder(root, sourceFolder), ...filesUnder(root, 'public')];
   const hash = createHash('sha256').update(config.configText ?? '');
   const astroFiles: AstroFile[] = [];
   const cssSources: CssSource[] = [];
@@ -173,12 +169,14 @@ export function scanFonts(root: string): FontScan {
     if (!/\.(astro|css|html|[cm]?[jt]sx?|mdx)$/i.test(file)) {
       continue;
     }
-    const read = readProjectFile(root, file);
+    const read = readWholeProjectFile(root, file);
     if (read.kind !== 'text') {
       continue;
     }
     hash.update(`\0${file}\0${read.text}`);
-    linked.push(...linkedFonts(file, read.text));
+    for (const each of linkedFonts(file, read.text)) {
+      linked.push(each);
+    }
     if (!file.endsWith('.css')) {
       templateItalic += readTemplate(read.text, inlineVariables, templateWeights);
     }
@@ -187,12 +185,15 @@ export function scanFonts(root: string): FontScan {
     }
     if (file.endsWith('.astro')) {
       astroFiles.push({ file, text: read.text });
-      cssSources.push(...styleBlocks(file, read.text));
+      for (const block of styleBlocks(file, read.text)) {
+        cssSources.push(block);
+      }
     } else if (file.endsWith('.css')) {
       cssSources.push({ file, css: read.text, lineOffset: 0, offset: 0 });
     }
   }
-  const tags = astroFiles.flatMap(fontTagsOf).slice(0, FONT_LIMITS.usesMax);
+  const tags = astroFiles.flatMap(fontTagsOf);
+  const tagFiles = new Set(tags.map((tag) => tag.file));
   const headFiles = astroFiles.filter((source) => writesHead(source.text)).map((source) => source.file);
   const pages = walked.filter((file) => file.startsWith(`${pagesFolder}/`) && /\.(astro|mdx?)$/.test(file));
   const reaching = pagesReaching(astroFiles, pages, headFiles, importAliases(root));
@@ -200,7 +201,7 @@ export function scanFonts(root: string): FontScan {
   // that holds the whole `<head>`, then the file most pages reach.
   const component = new Set(astroFiles.filter((source) => !/<head[\s>]/i.test(source.text)).map((source) => source.file));
   const heads = headFiles
-    .map((file) => ({ file, pages: reaching.get(file) ?? 0, hasFontTag: tags.some((tag) => tag.file === file) }))
+    .map((file) => ({ file, pages: reaching.get(file) ?? 0, hasFontTag: tagFiles.has(file) }))
     .sort(
       (first, second) =>
         Number(second.hasFontTag) - Number(first.hasFontTag) ||
@@ -233,9 +234,8 @@ export function scanFonts(root: string): FontScan {
 
 /** Adds `file` under each configured variable its text names; a plain substring test, so it never misses one. */
 function noteVariableFiles(variableFiles: Map<string, string[]>, file: string, text: string): void {
-  assert(variableFiles.size <= FONT_LIMITS.familiesMax * 2, 'Configured variables are bounded by the config parser');
   for (const [variable, files] of variableFiles) {
-    if (files.length < FONT_LIMITS.filesScannedMax && text.includes(variable)) {
+    if (text.includes(variable)) {
       files.push(file);
     }
   }
@@ -256,9 +256,7 @@ const TAILWIND_WEIGHTS: ReadonlyMap<string, number> = new Map([
 /** What a template says about fonts outside CSS; returns how often it asks for italic. */
 function readTemplate(text: string, inline: Set<string>, weights: Map<number, number>): number {
   for (const match of text.matchAll(/(--[A-Za-z][A-Za-z0-9_-]*)\s*:/g)) {
-    if (inline.size < FONT_LIMITS.usesMax) {
-      inline.add(match[1] ?? '');
-    }
+    inline.add(match[1] ?? '');
   }
   const add = (weight: number, count: number): void => {
     weights.set(weight, (weights.get(weight) ?? 0) + count);
@@ -275,9 +273,9 @@ const TAILWIND_CONFIGS = ['tailwind.config.js', 'tailwind.config.cjs', 'tailwind
 /** A Tailwind JavaScript config's `fontFamily`, read as text: code that is shown, never run or rewritten. */
 function tailwindFonts(root: string): FontScan['tailwind'] {
   for (const file of TAILWIND_CONFIGS) {
-    const read = readProjectFile(root, file);
+    const read = readWholeProjectFile(root, file);
     if (read.kind === 'text' && /\bfontFamily\s*:/.test(read.text)) {
-      const family = /\bfontFamily\s*:\s*\{[^}]*?:\s*\[\s*['"]([^'"]{1,100})['"]/.exec(read.text)?.[1];
+      const family = /\bfontFamily\s*:\s*\{[^}]*?:\s*\[\s*['"]([^'"]+)['"]/.exec(read.text)?.[1];
       return [{ file, family }];
     }
   }
@@ -286,7 +284,7 @@ function tailwindFonts(root: string): FontScan['tailwind'] {
 
 // `"@/*": ["./src/*"]` in tsconfig.json's paths: the prefixes Astro projects commonly import through.
 export function importAliases(root: string): ImportAliases {
-  const read = readProjectFile(root, 'tsconfig.json');
+  const read = readWholeProjectFile(root, 'tsconfig.json');
   const aliases = new Map<string, string>();
   if (read.kind !== 'text') {
     return aliases;
@@ -297,7 +295,7 @@ export function importAliases(root: string): ImportAliases {
   if (typeof paths !== 'object' || paths === null) {
     return aliases;
   }
-  for (const [pattern, targets] of Object.entries(paths).slice(0, 32)) {
+  for (const [pattern, targets] of Object.entries(paths)) {
     const target: unknown = Array.isArray(targets) ? targets[0] : undefined;
     if (pattern.endsWith('/*') && typeof target === 'string' && target.endsWith('/*')) {
       const folder = path.posix.normalize(target.slice(0, -2).replace(/^\.\//, ''));
@@ -307,6 +305,36 @@ export function importAliases(root: string): ImportAliases {
     }
   }
   return aliases;
+}
+
+/**
+ * Every file under a project folder, sorted, however many and however deep. Hidden names and `node_modules` are
+ * skipped, and links are never followed (a Dirent for one is neither a file nor a folder), so the walk ends.
+ */
+function filesUnder(root: string, folder: string): readonly string[] {
+  const files: string[] = [];
+  const queue = [folder];
+  // The queue grows while it is read: every folder found is visited once.
+  for (const next of queue) {
+    const absolute = projectPath(root, next);
+    let entries: fs.Dirent[] = [];
+    try {
+      entries = absolute === undefined ? [] : fs.readdirSync(absolute, { withFileTypes: true });
+    } catch {
+      entries = [];
+    }
+    for (const entry of entries) {
+      if (entry.name.startsWith('.') || entry.name === 'node_modules') {
+        continue;
+      }
+      if (entry.isDirectory()) {
+        queue.push(`${next}/${entry.name}`);
+      } else if (entry.isFile()) {
+        files.push(`${next}/${entry.name}`);
+      }
+    }
+  }
+  return files.sort();
 }
 
 function sizeOf(root: string, file: string): number | undefined {

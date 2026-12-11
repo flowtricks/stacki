@@ -5,7 +5,7 @@
 // names) and the bounds.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CLASS_NAMES_PER_SOURCE_MAX, classNamesIn, classSourceKind } from '#dist/shared/page/classNames.js';
+import { classNamesIn, classSourceKind } from '#dist/shared/page/classNames.js';
 
 test('markup classes: attributes, expressions and class:list', () => {
   const page = [
@@ -35,10 +35,11 @@ test('stylesheet and <style> classes, but no dots that are not classes', () => {
   assert.deepEqual(classNamesIn(`<style>${css}</style><p class="x"></p>`, 'markup').includes('icon'), true);
 });
 
-test('only class names, once each, and a bounded number of them', () => {
+test('only class names, once each, and every one of them', () => {
   assert.deepEqual(classNamesIn('<p class="a a 9bad {x} b"></p>', 'markup'), ['a', 'b']);
-  const many = Array.from({ length: CLASS_NAMES_PER_SOURCE_MAX + 5 }, (_, index) => `c${index}`).join(' ');
-  assert.equal(classNamesIn(`<p class="${many}"></p>`, 'markup').length, CLASS_NAMES_PER_SOURCE_MAX);
+  const many = Array.from({ length: 20_000 }, (_, index) => `c${index}`).join(' ');
+  assert.equal(classNamesIn(`<p class="${many}"></p>`, 'markup').length, 20_000);
+  assert.deepEqual(classNamesIn(`${' '.repeat(2_100_000)}<p class="past-two-million"></p>`, 'markup'), ['past-two-million']);
   assert.equal(classSourceKind('a.astro'), 'markup');
   assert.equal(classSourceKind('a.scss'), 'stylesheet');
   assert.equal(classSourceKind('a.ts'), 'script');

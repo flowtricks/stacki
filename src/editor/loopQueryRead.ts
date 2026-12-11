@@ -24,7 +24,7 @@ import { listCollectionOf, readOptionsQuery, type OptionsHome } from './optionsQ
 import { chainOf, conditionOf } from './loopConditionRead';
 import { curatedSelection, entriesSelection, pickedIds } from './loopSelectionRead';
 import { readComparator } from './loopSortRead';
-import { LOOP_QUERY_LIMITS, assertLoopQuery, chainableListCode, emptyQuery, isFieldPath, isItemId, listExpressionProblem } from './loopQuery';
+import { assertLoopQuery, chainableListCode, emptyQuery, isFieldPath, isItemId, listExpressionProblem } from './loopQuery';
 import type { AstroItemParameter, LoopCondition, LoopFieldKind, LoopQuery, LoopSort, LoopSortOrder, LoopSource } from './loopQuery';
 import { namePath, parseExpression, parseFrontmatter, textOf, type Js, type ParsedFrontmatter } from './loopSyntax';
 import { issue, type Issue } from './issue';
@@ -90,11 +90,6 @@ export type QueryHome = OptionsHome | { readonly kind: 'chain'; readonly list: s
 export function readingChain(reading: LoopReading): readonly string[] {
   return reading.kind === 'query' || reading.kind === 'partial' || reading.kind === 'value' ? reading.chain : [];
 }
-
-// Declarations followed from the loop to its source: a page never chains more
-// than a few (`QUERY` → `pastors` → `featured`), and a cycle would be endless.
-const CHAIN_STEPS_MAX = 8;
-const STEPS_MAX = 16;
 
 export function readLoop(input: LoopReadInput): LoopReading {
   const reading = readLoopAsWritten(input);
@@ -301,7 +296,7 @@ function pickedListOf(start: Located): PickedList | undefined {
   }
   const picks = mapped.callee.object;
   const callback = mapped.args[0];
-  if (picks.kind !== 'array' || picks.items.length > LOOP_QUERY_LIMITS.selectionMax || callback?.kind !== 'function') {
+  if (picks.kind !== 'array' || callback?.kind !== 'function') {
     return undefined;
   }
   const parameter = callback.parameters[0];
@@ -369,7 +364,8 @@ interface HeadList {
 function headListOf(start: Located): HeadList | undefined {
   const peeled: Step[] = [];
   let current = start;
-  for (let pass = 0; pass <= STEPS_MAX; pass++) {
+  // Each pass peels one call, which takes characters, so the expression's own length bounds the walk.
+  for (let pass = 0; pass <= start.source.length; pass++) {
     const step = stepOf(current);
     if (step === undefined || !isSettingStep(step.step) || isOptionalCall(current.node)) {
       const text = textOf(current, current.node);
@@ -378,7 +374,6 @@ function headListOf(start: Located): HeadList | undefined {
     peeled.push(step.step);
     current = step.from;
   }
-  // A longer chain is not a list's settings.
   return undefined;
 }
 
@@ -504,12 +499,14 @@ const COLLECTION_NAME = /^[A-Za-z0-9_][\w.-]*$/;
 const METHOD_STEPS = new Set(['filter', 'sort', 'toSorted', 'slice', 'reverse', 'toReversed']);
 
 // Iterative over the method chain (each pass peels one call off the end) and
-// over declarations (each pass follows one name), both bounded.
+// over declarations (each pass follows one name). A name is followed once, so
+// the code being read bounds both.
 function pipelineOf(start: Located, context: Context, chainStart: readonly string[]): Pipeline {
   const steps: Step[] = [];
   const chain = [...chainStart];
   let current = start;
-  for (let pass = 0; pass < STEPS_MAX + CHAIN_STEPS_MAX; pass++) {
+  const passesMax = start.source.length + context.frontmatter.source.length;
+  for (let pass = 0; pass <= passesMax; pass++) {
     const node = unwrapAwait(current.node);
     const base = baseOf({ source: current.source, node }, context) ?? (steps.length === 0 ? curatedOf(node, context, current.source) : undefined);
     if (base) {
@@ -517,7 +514,7 @@ function pipelineOf(start: Located, context: Context, chainStart: readonly strin
     }
     if (node.kind === 'name') {
       const declaration = context.frontmatter.declarations.get(node.name);
-      if (!declaration?.init || chain.includes(node.name) || chain.length >= CHAIN_STEPS_MAX) {
+      if (!declaration?.init || chain.includes(node.name)) {
         return { kind: 'value', root: node.name, chain, steps: [...steps].reverse() };
       }
       // A list written out in the frontmatter (`const promises = ["…", "…"]`),
@@ -669,7 +666,7 @@ function pickedSteps(steps: readonly Step[]): readonly string[] | undefined {
 // The query a fetch is given: a string, `defineQuery(…)`/`groq` of one, or a
 // frontmatter constant holding either.
 function groqText(node: Js, context: Context, depth: number): string | undefined {
-  if (depth > CHAIN_STEPS_MAX || depth > LIMITS.treeDepthMax) {
+  if (depth > LIMITS.treeDepthMax) {
     return undefined;
   }
   if (node.kind === 'string') {
@@ -914,13 +911,10 @@ function checked(query: LoopQuery, pipeline: { readonly chain: readonly string[]
 }
 
 function withinLimits(query: LoopQuery): boolean {
-  if (query.conditions.length > LOOP_QUERY_LIMITS.conditionsMax || query.sorts.length > LOOP_QUERY_LIMITS.sortsMax) {
+  if (!Number.isSafeInteger(query.offset)) {
     return false;
   }
-  if (query.offset > LOOP_QUERY_LIMITS.offsetMax) {
-    return false;
-  }
-  return query.limit === undefined || (query.limit >= 1 && query.limit <= LOOP_QUERY_LIMITS.limitMax);
+  return query.limit === undefined || (Number.isSafeInteger(query.limit) && query.limit >= 1);
 }
 
 function partial(source: LoopSource, pipeline: { readonly chain: readonly string[] }, reason: Issue): LoopReading {
@@ -986,10 +980,10 @@ function stepOrder(steps: readonly Step[]): StepOrder | undefined {
   return { filters, sort, reversed, offset, limit };
 }
 
-// The comparator's own text, when it fits a custom sort's bound.
+// The comparator's own text, as a custom sort keeps it.
 function customSortOf(located: { readonly source: string; readonly node: Js }): string | undefined {
   const text = located.source.slice(located.node.from, located.node.to).trim();
-  if (text === '' || text.length > LOOP_QUERY_LIMITS.customCodeCharsMax) {
+  if (text === '') {
     return undefined;
   }
   return text;
@@ -1085,9 +1079,6 @@ function filterFunction(filter: Located, source: LoopSource, context: Context, i
     or.length > 1
       ? { match: 'any', conditions: or.map((clause) => conditionOf(clause, located)), parameter: itemParameter }
       : { match: 'all', conditions: and.map((clause) => conditionOf(clause, located)), parameter: itemParameter };
-  if (read.conditions.length > LOOP_QUERY_LIMITS.conditionsMax) {
-    return undefined;
-  }
   // A clause read through the block's own constants names things only that
   // block declares; kept as code on its own, it would not compile.
   if (node.substituted && read.conditions.some((condition) => condition.kind === 'custom')) {

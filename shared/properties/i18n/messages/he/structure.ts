@@ -72,7 +72,6 @@ export const messages = {
   'structure.placement.voidParent': 'אי אפשר למקם דבר בתוך “{parent}”.',
   'structure.row.imported': 'מיובא מ־{file}',
   'structure.binding.label': 'קישור נתונים {path}',
-  'structure.search.capped': 'מוצגות {count} ההתאמות הראשונות. יש להקליד עוד כדי לצמצם.',
   'structure.search.hint': 'מילים, .class, #id, [attr=value], <tag>, /* הערה',
   'structure.search.noMatch': 'אין אלמנטים תואמים',
   'structure.search.placeholder': 'חיפוש שכבות',

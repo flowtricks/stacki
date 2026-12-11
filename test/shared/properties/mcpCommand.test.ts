@@ -270,17 +270,12 @@ test('the parser never evaluates: the environment and globals stay out of the re
   delete process.env['STACKI_PASTE_PROBE'];
 });
 
-test('bounds: line length, word count, argument count and length, pair count', () => {
+test('bounds: a pasted line is bounded, since it comes from outside the project', () => {
   refused(`claude mcp add a -- ${'x'.repeat(MCP_LIMITS.pastedCharsMax)}`, 'too-long');
   refused(`claude mcp add a -- x ${'y '.repeat(MCP_PASTE_LIMITS.tokensMax + 1)}`, 'too-many');
-  refused(`claude mcp add a -- x ${Array.from({ length: MCP_LIMITS.argsMax + 1 }, () => 'y').join(' ')}`, 'too-many');
-  assert.ok(parseMcpCommand(`claude mcp add a -- x ${Array.from({ length: MCP_LIMITS.argsMax }, () => 'y').join(' ')}`).ok);
-  refused(`claude mcp add a -- x ${'y'.repeat(MCP_LIMITS.argCharsMax + 1)}`, 'bad-config');
-  assert.ok(parseMcpCommand(`claude mcp add a -- x ${'y'.repeat(MCP_LIMITS.argCharsMax)}`).ok);
-  const pairs = Array.from({ length: MCP_LIMITS.pairsMax + 1 }, (_, at) => `-e K${at}=v`).join(' ');
-  refused(`claude mcp add a ${pairs} -- x`, 'too-many');
+  assert.ok(parseMcpCommand(`claude mcp add a -- x ${Array.from({ length: 100 }, () => 'y').join(' ')}`).ok);
+  assert.ok(parseMcpCommand(`claude mcp add a -- x ${'y'.repeat(4_000)}`).ok);
   refused(`claude mcp add a -- x\tbad`.replace('x\tbad', 'x \u0001'), 'bad-config');
-  refused(`https://a.example/${'p'.repeat(MCP_LIMITS.urlCharsMax)}`, 'bad-url');
 });
 
 test('no failure repeats pasted text, however secret it looks', () => {

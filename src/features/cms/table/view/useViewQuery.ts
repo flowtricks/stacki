@@ -27,7 +27,7 @@ export function useViewQuery(
   const count = adapter.rows.length;
   const columnKeys = allColumns.map((column) => column.key).join('\n');
   const shownKeys = shown.map((column) => column.key).join('\n');
-  const read = adapter.readCount?.read ?? 0;
+  const read = readStep(adapter.readCount);
   const sorts = JSON.stringify(view.sorts);
   const filter = JSON.stringify(view.filter);
   const group = JSON.stringify(view.group ?? {});
@@ -61,4 +61,14 @@ export function useViewQuery(
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the strings name the view's parts and the rows and columns read through `latest`
     [query, sorts, filter, group, count, columnKeys, shownKeys, read],
   );
+}
+
+// The rows are worked out again as items are read from a CMS, at most about a hundred times over a whole collection:
+// once per item would sort thousands of rows thousands of times.
+export function readStep(readCount: TableAdapter['readCount']): number {
+  if (readCount === undefined) {
+    return 0;
+  }
+  const step = Math.max(1, Math.floor(readCount.total / 100));
+  return readCount.read >= readCount.total ? readCount.total : Math.floor(readCount.read / step) * step;
 }

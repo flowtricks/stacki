@@ -217,14 +217,11 @@ export interface StatusFile {
  * they are relative to the project, which is where every other command runs. `limit` bounds the list: past it the parse throws rather
  * than returning a list with files silently missing.
  */
-export function parseStatusRecords(stdout: string, prefix: string, limit: number): StatusFile[] {
+export function parseStatusRecords(stdout: string, prefix: string): StatusFile[] {
   assert(prefix === '' || prefix.endsWith('/'), 'parseStatusRecords: a folder prefix ends with a slash');
   const files: StatusFile[] = [];
   const relative = (entryPath: string): string => (prefix !== '' && entryPath.startsWith(prefix) ? entryPath.slice(prefix.length) : entryPath);
   for (const { code, path: rootPath, from } of statusRecords(stdout)) {
-    if (files.length >= limit) {
-      throw new ReferencedError('git.error.statusTooLarge', { count: limit });
-    }
     files.push({
       path: relative(rootPath),
       from: from === undefined ? undefined : relative(from),
@@ -279,7 +276,7 @@ export interface StatusRecord {
   readonly from: string | undefined;
 }
 
-/** The records of `git status --porcelain=v1 -z`, one at a time, so a caller with a bound stops reading at it. */
+/** The records of `git status --porcelain=v1 -z`, one at a time. */
 export function* statusRecords(stdout: string): Generator<StatusRecord, void, undefined> {
   const records = stdout.split('\0');
   for (let index = 0; index < records.length; index++) {
@@ -302,7 +299,7 @@ export function* statusRecords(stdout: string): Generator<StatusRecord, void, un
 async function status(git: Git, { projectPath }: { readonly projectPath: string }): Promise<StatusFile[]> {
   const prefix = await projectPrefix(git, projectPath);
   const { stdout } = await git(projectPath, ['status', '--porcelain=v1', '-z', '--untracked-files=all', '--', '.']);
-  return parseStatusRecords(stdout, prefix, MAIN_LIMITS.statusFilesMax);
+  return parseStatusRecords(stdout, prefix);
 }
 
 export interface ProjectFile {
@@ -503,22 +500,15 @@ const describeFiles = <T extends { readonly path: string; readonly from?: string
 
 /**
  * The lines in `git diff --numstat -z` output: records `added TAB deleted TAB path NUL`, with `-` for both counts of a binary
- * file, which has no lines to count. Run with `--no-renames`, so no record carries a second path. Past `filesMax` records the
- * rest is not read (a lower bound); a record of any other shape throws, since a wrong number is worse than none.
+ * file, which has no lines to count. Run with `--no-renames`, so no record carries a second path. A record of any other shape
+ * throws, since a wrong number is worse than none.
  */
-export function parseNumstat(stdout: string, filesMax: number): number {
-  assert(Number.isSafeInteger(filesMax), 'parseNumstat: the file bound is an integer');
-  assert(filesMax > 0, 'parseNumstat: the file bound is positive');
+export function parseNumstat(stdout: string): number {
   let lines = 0;
-  let files = 0;
   for (const record of stdout.split('\0')) {
     if (record === '') {
       continue;
     }
-    if (files >= filesMax) {
-      break;
-    }
-    files += 1;
     const match = /^(\d+|-)\t(\d+|-)\t./.exec(record);
     const added = match?.[1];
     const deleted = match?.[2];
@@ -562,7 +552,7 @@ export async function readChangedLines(git: Git, projectPath: string, { born }: 
   try {
     const flags = ['--numstat', '--no-renames', '--no-ext-diff', '--no-textconv', '-z', '--', '.'];
     const tracked = (await git(projectPath, born ? ['diff', 'HEAD', ...flags] : ['diff', '--cached', ...flags])).stdout;
-    const trackedLines = parseNumstat(tracked, MAIN_LIMITS.statusFilesMax);
+    const trackedLines = parseNumstat(tracked);
     if (trackedLines >= MAIN_LIMITS.changedLinesMax) {
       return MAIN_LIMITS.changedLinesMax;
     }

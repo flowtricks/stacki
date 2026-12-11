@@ -28,13 +28,6 @@ export const LENGTH_UNIT_LIMITS = {
   rootFontPxMax: 128,
   /** The browser's root font size, which rem means when nothing sets another. */
   rootFontPxDefault: 16,
-  /** package.json is read whole; a larger manifest is not a project's manifest. */
-  manifestCharsMax: 256 * 1024,
-  /** Global stylesheets searched for the root font size. */
-  stylesheetsMax: 32,
-  stylesheetCharsMax: 1024 * 1024,
-  /** A CSS value converted in one call; a longer one is written as typed. */
-  valueCharsMax: 64 * 1024,
   /** Decimal places a converted rem keeps: 1px at 16px is 0.0625rem, exact at 4. */
   remDecimalsMax: 4,
   /** A px length beyond this is not a length anyone means; it is left alone. */
@@ -55,7 +48,6 @@ export interface LengthUnitMarkers {
 
 /** The project's length unit, from its markers. Total: an unreadable manifest is not Lumos. */
 export function detectLengthUnit(markers: LengthUnitMarkers): LengthUnit {
-  assert(markers.stylesheets.length <= LENGTH_UNIT_LIMITS.stylesheetsMax, 'detectLengthUnit: stylesheet count is bounded');
   if (!markers.lumosGuide && !isLumosManifest(markers.manifest)) {
     return PX_LENGTHS;
   }
@@ -74,9 +66,6 @@ export function detectLengthUnit(markers: LengthUnitMarkers): LengthUnit {
 /** Whether a package.json's text carries the Lumos installer's `lumos` block. */
 export function isLumosManifest(manifest: string | undefined): boolean {
   if (manifest === undefined) {
-    return false;
-  }
-  if (manifest.length > LENGTH_UNIT_LIMITS.manifestCharsMax) {
     return false;
   }
   let parsed: unknown;
@@ -102,9 +91,6 @@ const ROOT_FONT_SIZE = /(?:^|[\s;{])font-size\s*:\s*(\d+(?:\.\d+)?|\.\d+)(px|%|r
 
 /** The root font size a stylesheet sets in px, or undefined when it sets none it can state statically. */
 export function rootFontPxFromCss(css: string): number | undefined {
-  if (css.length > LENGTH_UNIT_LIMITS.stylesheetCharsMax) {
-    return undefined;
-  }
   let found: number | undefined;
   ROOT_RULE.lastIndex = 0;
   // A global regex visits each rule once; the sheet's length bounds the loop.
@@ -242,13 +228,10 @@ const PX_TOKEN = /("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|url\([^)]*\))|(?<![\w.#-]
 
 /**
  * A CSS value with every px length rewritten in the project's unit. A px
- * project gets the value back unchanged; so does a value over the length bound.
+ * project gets the value back unchanged.
  */
 export function convertPxLengths(value: string, lengthUnit: LengthUnit): string {
   if (lengthUnit.kind === 'px') {
-    return value;
-  }
-  if (value.length > LENGTH_UNIT_LIMITS.valueCharsMax) {
     return value;
   }
   const converted = value.replace(PX_TOKEN, (match: string, quoted: string | undefined, number: string | undefined) => {

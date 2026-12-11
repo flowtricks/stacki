@@ -78,7 +78,8 @@ before(async () => {
   await build({
     stdin: {
       contents: `
-        export { cssValueChips, styleBlocks, CHIP_TEXT_CHARS_MAX } from './src/features/style/codeChips/cssValueChips';
+        export { cssValueChips, styleBlocks } from './src/features/style/codeChips/cssValueChips';
+        export { pastedSegments, pastedText } from './src/features/style/tokenFieldClipboard';
         export { codeChipsExtension, drawnCodeChips, setOpenChip, writeChipValue, openChipRange, createdValueFrame, chipsInViewport } from './src/features/style/codeChips/codeChipsExtension';
         export { KEYWORD_PROPERTIES, keywordChoices, isKeywordOf } from './src/features/style/codeChips/keywordOptions';
         export { ENGLISH_TRANSLATE } from './shared/properties/i18n/englishTranslator';
@@ -190,9 +191,20 @@ test('markup has chips only inside its style blocks and quoted style attributes'
   assert.deepEqual(chips.styleBlocks('<p>no styles</p>'), []);
 });
 
-test('a text past the bound has no chips', () => {
-  const text = `.a { gap: var(--a); }${' '.repeat(chips.CHIP_TEXT_CHARS_MAX)}`;
-  assert.deepEqual(chips.cssValueChips(text, 'stylesheet'), []);
+test('a stylesheet of any size has every chip', () => {
+  const text = Array.from({ length: 20_000 }, (_, index) => `.rule-${index} { gap: var(--space-${index}); }`).join('\n');
+  assert.ok(text.length > 400_000, 'past the old text cap');
+  const found = chips.cssValueChips(text, 'stylesheet');
+  assert.equal(found.length, 20_000);
+  assert.equal(found.at(-1).value, 'var(--space-19999)');
+});
+
+test('markup with thousands of style blocks and attributes has every chip', () => {
+  const blocks = Array.from({ length: 600 }, (_, index) => `<style>.b${index} { gap: var(--block-${index}); }</style>`);
+  const tags = Array.from({ length: 3000 }, (_, index) => `<div style="gap: var(--tag-${index})"></div>`);
+  const found = chips.cssValueChips([...blocks, ...tags].join('\n'), 'markup');
+  assert.equal(found.length, 3600);
+  assert.equal(found.at(-1).value, 'var(--tag-2999)');
 });
 
 // ─────────────────────────── The extension ───────────────────────────
@@ -725,4 +737,13 @@ test('every CSS code surface carries the chips', () => {
     assert.match(read(file), /extensions=\{extensions\}/, `${file} hands its caller's chips to the editor`);
     assert.match(read(file), /\{overlay\}/, `${file} draws its caller's chip popups`);
   }
+});
+
+test('a paste into a value field is taken whole, every reference in it a chip', () => {
+  const text = Array.from({ length: 5000 }, (_, index) => `var(--space-${index})`).join(' ');
+  assert.ok(text.length > 65_536, 'a long paste');
+  assert.equal(chips.pastedText(text, 'join'), text, 'none of it is cut off');
+  const references = chips.pastedSegments(text).filter((segment) => segment.kind === 'reference');
+  assert.equal(references.length, 5000);
+  assert.equal(references.at(-1)?.text, 'var(--space-4999)');
 });

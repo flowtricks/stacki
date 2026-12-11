@@ -1,8 +1,9 @@
+import path from 'node:path';
+import { writeFile } from 'node:fs/promises';
 import { assert } from '../../shared/core/assert';
 import { err, ok, type Result } from '../../shared/core/result';
 import { publishTree, type PublishSource } from './publishSnapshot';
-import { checkPublishWorkingSize } from './publishSize';
-import { parsePublishObject, readPublishHead, runPublishGit } from './publishGitCommand';
+import { parsePublishObject, readPublishHead, runPublishGit, publishFilesystemFailure } from './publishGitCommand';
 import { described } from '../../shared/properties/i18n/messageRef';
 
 export interface PublishRepository {
@@ -69,10 +70,6 @@ export async function commitPublishSource(root: string, source: PublishSource, b
   if (!stable.ok) {
     return stable;
   }
-  const bounded = await checkPublishWorkingSize(root, source.index, 'github');
-  if (!bounded.ok) {
-    return bounded;
-  }
   const current = await publishTree(root, source.index);
   if (!current.ok) {
     return current;
@@ -115,7 +112,13 @@ async function commitPublishChanges(root: string, source: PublishSource, message
   // The message is required before staging; reaching this branch without it is a caller defect.
   assert(message !== undefined, 'Changed publish source has a commit message');
   assert(message.length > 0, 'Publish commit message is nonempty');
-  const result = await runPublishGit(root, ['commit', '--quiet', '--message', message]);
+  // A message of any length reaches Git as a file: a process argument list has a hard size limit.
+  const file = path.join(source.temporary, 'message');
+  const written = await writeFile(file, message, 'utf8').then(ok, publishFilesystemFailure);
+  if (!written.ok) {
+    return written;
+  }
+  const result = await runPublishGit(root, ['commit', '--quiet', '--file', file]);
   return result.ok ? ok(undefined) : result;
 }
 

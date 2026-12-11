@@ -13,7 +13,7 @@
 
 import ts from 'typescript';
 import { assert } from '../../../shared/core/assert';
-import { LIMITS } from '../../../shared/core/limits';
+import { PLATFORM_LIMITS } from '../../../shared/core/limits';
 import type { ChoiceOption, PropControl, PropMember } from '../../../shared/properties/propModel';
 import { COLLECTION_NAME_RE, PROP_MODEL_LIMITS } from '../../../shared/properties/propModel';
 import { readPropTags } from '../../../shared/properties/propTags';
@@ -52,13 +52,25 @@ export type TypePart =
   | { readonly kind: 'type'; readonly node: ts.TypeNode; readonly file: ts.SourceFile; readonly aliases: readonly string[] }
   | { readonly kind: 'literal'; readonly literal: LiteralPart };
 
-// Props types are written by hand: a chain of aliases a dozen deep, each naming
-// the next, is already past anything a component declares.
+// A type that names itself is stopped by the list of names being followed, so
+// aliasDepthMax only keeps a very long chain of aliases inside the call stack.
 export const PROP_TYPE_LIMITS = {
-  aliasDepthMax: 12,
-  partsMax: LIMITS.propOptionsMax * 2,
-  constListsMax: 64,
+  aliasDepthMax: PLATFORM_LIMITS.htmlTreeDepthMax,
+  partsMax: PLATFORM_LIMITS.arrayLengthMax,
+  constListsMax: PLATFORM_LIMITS.arrayLengthMax,
 } as const;
+
+// Types that name each other can unfold into far more shapes than the source
+// holds (ten interfaces that each hold the other nine are millions of paths).
+// The budget grows with the number of declarations, so a hand-written Props type
+// of any size is read whole; past it a reference reads as code.
+const EXPANSIONS_PER_DECLARATION = 512;
+const expansions = new WeakMap<TypeScope, number>();
+function spendExpansion(scope: TypeScope): boolean {
+  const spent = (expansions.get(scope) ?? 0) + 1;
+  expansions.set(scope, spent);
+  return spent <= (scope.declarations.size + 1) * EXPANSIONS_PER_DECLARATION;
+}
 
 /** The scope of the component's frontmatter, with the declarations a prelude (imported types) adds beneath it. */
 export function typeScope(files: readonly ts.SourceFile[]): TypeScope {
@@ -105,22 +117,31 @@ export function referencedDeclaration(node: ts.TypeNode, scope: TypeScope): Type
  */
 export function flattenParts(node: ts.TypeNode, file: ts.SourceFile, scope: TypeScope, followed: readonly string[] = []): readonly TypePart[] {
   const out: TypePart[] = [];
+  // A stack read from its end, so a union of any width costs one step a member.
   const pending: { readonly node: ts.TypeNode; readonly file: ts.SourceFile; readonly aliases: readonly string[] }[] = [{ node, file, aliases: followed }];
-  for (let step = 0; pending.length > 0 && step < PROP_TYPE_LIMITS.partsMax; step++) {
-    const item = pending.shift();
+  // An alias a union names twice adds nothing the second time, so each is opened once.
+  const opened = new Set<string>();
+  while (pending.length > 0) {
+    const item = pending.pop();
     assert(item !== undefined, 'flattenParts: a pending part exists');
     const current = item.node;
     if (ts.isParenthesizedTypeNode(current)) {
-      pending.unshift({ ...item, node: current.type });
+      pending.push({ ...item, node: current.type });
       continue;
     }
     if (ts.isUnionTypeNode(current)) {
-      pending.unshift(...current.types.map((child) => ({ ...item, node: child })));
+      for (let index = current.types.length - 1; index >= 0; index--) {
+        const child = current.types[index];
+        assert(child !== undefined, 'flattenParts: a union member exists');
+        pending.push({ ...item, node: child });
+      }
       continue;
     }
     const listed = constListParts(current, scope);
     if (listed !== undefined) {
-      out.push(...listed);
+      for (const part of listed) {
+        out.push(part);
+      }
       continue;
     }
     const declaration = referencedDeclaration(current, scope);
@@ -130,7 +151,11 @@ export function flattenParts(node: ts.TypeNode, file: ts.SourceFile, scope: Type
       item.aliases.length < PROP_TYPE_LIMITS.aliasDepthMax &&
       !/[{}]/.test(declaration.node.type.getText(declaration.file))
     ) {
-      pending.unshift({ node: declaration.node.type, file: declaration.file, aliases: [...item.aliases, declaration.node.name.text] });
+      const name = declaration.node.name.text;
+      if (!opened.has(name)) {
+        opened.add(name);
+        pending.push({ node: declaration.node.type, file: declaration.file, aliases: [...item.aliases, name] });
+      }
       continue;
     }
     out.push({ kind: 'type', node: current, file: item.file, aliases: item.aliases });
@@ -484,7 +509,7 @@ function referenceControl(node: ts.TypeReferenceNode, file: ts.SourceFile, scope
     return named ?? { kind: 'code', reason: 'unrecognized' };
   }
   const followed = declaration.node.name.text;
-  if (walk.aliases.includes(followed) || walk.aliases.length >= PROP_TYPE_LIMITS.aliasDepthMax) {
+  if (walk.aliases.includes(followed) || walk.aliases.length >= PROP_TYPE_LIMITS.aliasDepthMax || !spendExpansion(scope)) {
     return { kind: 'code', reason: 'unrecognized' };
   }
   return declarationControl(declaration, scope, { depth: walk.depth, aliases: [...walk.aliases, followed] });

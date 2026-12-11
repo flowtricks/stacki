@@ -9,8 +9,8 @@
 // hole), converted the way a paste converts it, the hole's winding with it, and the Size / Offset X / Offset Y fields to the variable
 // binding every other Style panel value has.
 // Method: the parser is bundled from its modules and run in jsdom on SVGs that
-// should convert, and on the negative space: no shape, too long, too many
-// elements, broken markup, scripts and handlers, and transforms (the old parser
+// should convert, and on the negative space: no shape, broken markup, scripts
+// and handlers, and transforms (the old parser
 // refused those too, and still does). Then the real editor is mounted with the
 // panel's writers as spies, and paste events (jsdom has no ClipboardEvent, so a
 // plain event carries a `clipboardData` with getData) are dispatched where ⌘V
@@ -122,8 +122,6 @@ before(async () => {
       DEFAULT_SHAPE_SVG,
       DEFAULT_SHAPE_VALUE,
       DEFAULT_SHAPE_PATH_DATA,
-      SVG_PASTE_ELEMENTS_MAX,
-      SVG_PASTE_TEXT_LENGTH_MAX,
     } from './src/features/style/clipPath/clipPathConstants';
     export {
       formatShapeVariableField,
@@ -189,7 +187,7 @@ test('transforms are refused, as the old parser refused them', () => {
   assert.equal(shapeOf(moved), undefined);
 });
 
-test('a paste with no shape, too much text, too many elements, broken markup or script is refused', () => {
+test('a paste with no shape, broken markup or script is refused, and a large drawing is not', () => {
   const refused = (svg, why) => {
     assert.equal(polygonOf(svg), undefined, `${why}: no polygon`);
     assert.equal(shapeOf(svg), undefined, `${why}: no shape`);
@@ -206,15 +204,11 @@ test('a paste with no shape, too much text, too many elements, broken markup or 
   refused(`<svg viewBox="0 0 10 10">${triangle}<foreignObject><div/></foreignObject></svg>`, 'embedded HTML');
   // Code scanning (js/xml-bomb): no document type reaches the parser, so no entity is ever expanded.
   refused(`<svg viewBox="0 0 10 10"><!DOCTYPE svg [<!ENTITY a "aaaa"><!ENTITY b "&a;&a;&a;&a;">]>${triangle}<text>&b;</text></svg>`, 'an entity declaration');
-  // The bounds, and the valid side of each: one under the limit still converts.
-  const padded = (length) => `<svg viewBox="0 0 10 10">${triangle}<!--${'x'.repeat(length)}--></svg>`;
-  const fixedLength = padded(0).length;
-  assert.equal(polygonOf(padded(model.SVG_PASTE_TEXT_LENGTH_MAX - fixedLength)), 'polygon(0% 0%, 50% 0%, 0% 50%)', 'text at the limit converts');
-  refused(padded(model.SVG_PASTE_TEXT_LENGTH_MAX - fixedLength + 1), 'text over the limit');
-  // The <svg> and the polygon are two of the elements counted.
-  const grouped = (count) => `<svg viewBox="0 0 10 10">${triangle}${'<g/>'.repeat(count)}</svg>`;
-  assert.equal(polygonOf(grouped(model.SVG_PASTE_ELEMENTS_MAX - 2)), 'polygon(0% 0%, 50% 0%, 0% 50%)', 'elements at the limit convert');
-  refused(grouped(model.SVG_PASTE_ELEMENTS_MAX - 1), 'elements over the limit');
+  // Size alone refuses nothing: megabytes of text and thousands of elements still convert.
+  const padded = `<svg viewBox="0 0 10 10">${triangle}<!--${'x'.repeat(2_000_000)}--></svg>`;
+  assert.equal(polygonOf(padded), 'polygon(0% 0%, 50% 0%, 0% 50%)', 'a large file converts');
+  const grouped = `<svg viewBox="0 0 10 10">${triangle}${'<g/>'.repeat(8_000)}</svg>`;
+  assert.equal(polygonOf(grouped), 'polygon(0% 0%, 50% 0%, 0% 50%)', 'many elements convert');
 });
 
 // The on-curve points of each subpath of a percent shape() value, for the winding:

@@ -224,9 +224,6 @@ export function unusedAddedImports(
   return new Set(unused.map((entry) => entry.name));
 }
 
-// How many numbered names are tried before giving up.
-const BINDING_SUFFIX_MAX = 100;
-
 // A readable name for the import, from the file's: `lumos-background.svg` is `lumosBackground`.
 function freeBinding(path: string, taken: ReadonlySet<string>): string {
   const file = (path.split('/').pop() ?? '').replace(/\.[^.]+$/, '');
@@ -237,7 +234,8 @@ function freeBinding(path: string, taken: ReadonlySet<string>): string {
     .join('')
     .slice(0, 48);
   const wanted = joined === '' ? 'asset' : /^\d/.test(joined) ? `asset${joined}` : joined;
-  for (let suffix = 1; suffix <= BINDING_SUFFIX_MAX; suffix++) {
+  // One more number than there are names it could collide with: one of them is free.
+  for (let suffix = 1; suffix <= taken.size + RESERVED.size + 1; suffix++) {
     const candidate = suffix === 1 ? wanted : `${wanted}${suffix}`;
     if (!taken.has(candidate) && !RESERVED.has(candidate)) {
       return candidate;

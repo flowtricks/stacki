@@ -195,7 +195,7 @@ test('change requests parse to the same value, and each bad shape is refused', (
   assert.throws(() => parseFontRecoverRequest({ action: 'redo' }));
 });
 
-test('samples carry bounded font bytes only', () => {
+test('samples carry font bytes only, of any size and number', () => {
   const bytes = new Uint8Array(64);
   assert.deepEqual(parseFontSampleRequest({ cssVariable: '--font-a', online: false }), { cssVariable: '--font-a', online: false });
   assert.throws(() => parseFontSampleRequest({ cssVariable: '--font-a' }));
@@ -205,11 +205,12 @@ test('samples carry bounded font bytes only', () => {
     { kind: 'faces', faces: [] },
     { kind: 'faces', faces: [{ weight: 'bold', style: 'normal', bytes }] },
     { kind: 'faces', faces: [{ weight: '400', style: 'normal', bytes: Array.from(bytes) }] },
-    { kind: 'faces', faces: [{ weight: '400', style: 'normal', bytes: new Uint8Array(2 * 1024 * 1024 + 1) }] },
-    { kind: 'faces', faces: Array.from({ length: 5 }, () => ({ weight: '400', style: 'normal', bytes: new Uint8Array(2 * 1024 * 1024) })) },
     { kind: 'missing', reason: 'tired' },
   ];
   for (const input of bad) {
     assert.throws(() => parseFontSample(input));
   }
+  const large = new Uint8Array(3 * 1024 * 1024);
+  const many = parseFontSample({ kind: 'faces', faces: Array.from({ length: 40 }, () => ({ weight: '400', style: 'normal', bytes: large })) });
+  assert.equal(many.kind === 'faces' ? many.faces.length : 0, 40);
 });

@@ -11,7 +11,6 @@
 
 import { assert } from '../../../core/assert';
 import { err, ok, type Result } from '../../../core/result';
-import { CSV_LIMITS } from './csvLimits';
 import { parseCsv } from './csvParse';
 import { csvProblem } from './csvProblems';
 import { isBlankRecord } from './csvTokenize';
@@ -44,16 +43,17 @@ interface Draft {
 }
 
 export function editCsv(table: ParsedTable, edits: readonly CsvEdit[]): Result<ParsedTable, CsvProblem> {
-  if (edits.length > CSV_LIMITS.editsMax) {
-    return err(csvProblem('edits-over-limit', undefined));
-  }
   let draft: Draft = { slots: slotsOf(table), names: table.columns.map((column) => column.name) };
-  for (const edit of edits) {
-    const applied = applyEdit(draft, edit, table.dialect);
+  // A run of cell writes or of row removals (a paste, a bulk delete) is applied in one pass, so a batch of any size
+  // costs one walk of the table rather than one per edit. Each run takes at least one edit.
+  for (let at = 0; at < edits.length;) {
+    const run = runFrom(edits, at);
+    const applied = applyRun(draft, run, table.dialect);
     if (!applied.ok) {
       return applied;
     }
     draft = applied.value;
+    at += run.length;
   }
   const records = withTerminators(
     draft.slots.map((slot) => slot.record),
@@ -82,14 +82,35 @@ function slotsOf(table: ParsedTable): readonly Slot[] {
   return slots;
 }
 
-function applyEdit(draft: Draft, edit: CsvEdit, dialect: CsvDialect): Result<Draft, CsvProblem> {
+// The edit at `start` and, for a cell write or a row removal, those of its kind that follow it.
+function runFrom(edits: readonly CsvEdit[], start: number): readonly [CsvEdit, ...CsvEdit[]] {
+  const first = edits[start];
+  assert(first !== undefined, 'runFrom: a run starts at an edit');
+  if (first.kind !== 'set-cell' && first.kind !== 'remove-row') {
+    return [first];
+  }
+  let end = start + 1;
+  while (end < edits.length && edits[end]?.kind === first.kind) {
+    end += 1;
+  }
+  return [first, ...edits.slice(start + 1, end)];
+}
+
+function applyRun(draft: Draft, run: readonly [CsvEdit, ...CsvEdit[]], dialect: CsvDialect): Result<Draft, CsvProblem> {
+  const [first] = run;
+  if (first.kind === 'set-cell') {
+    return setCells(draft, run, dialect);
+  }
+  if (first.kind === 'remove-row') {
+    return removeRows(draft, run);
+  }
+  return applyEdit(draft, first, dialect);
+}
+
+function applyEdit(draft: Draft, edit: Exclude<CsvEdit, { kind: 'set-cell' | 'remove-row' }>, dialect: CsvDialect): Result<Draft, CsvProblem> {
   switch (edit.kind) {
-    case 'set-cell':
-      return setCell(draft, edit, dialect);
     case 'insert-row':
       return insertRow(draft, edit, dialect);
-    case 'remove-row':
-      return removeRow(draft, edit);
     case 'move-row':
       return moveRow(draft, edit);
     case 'insert-column':
@@ -127,16 +148,25 @@ function spliced<T>(list: readonly T[], start: number, count: number, items: rea
   return [...list.slice(0, start), ...items, ...list.slice(start + count)];
 }
 
-function setCell(draft: Draft, edit: Extract<CsvEdit, { kind: 'set-cell' }>, dialect: CsvDialect): Result<Draft, CsvProblem> {
-  const slotIndex = rowSlots(draft.slots)[edit.row];
-  if (slotIndex === undefined) {
-    return err(csvProblem('edit-row-missing', undefined));
+function setCells(draft: Draft, edits: readonly CsvEdit[], dialect: CsvDialect): Result<Draft, CsvProblem> {
+  // Writing a cell moves no row, so where the rows are is found once for the whole run.
+  const rows = rowSlots(draft.slots);
+  const slots = [...draft.slots];
+  for (const edit of edits) {
+    assert(edit.kind === 'set-cell', 'setCells: a run of cell writes');
+    const slotIndex = rows[edit.row];
+    if (slotIndex === undefined) {
+      return err(csvProblem('edit-row-missing', undefined));
+    }
+    if (!inRange(edit.column, draft.names.length)) {
+      return err(csvProblem('edit-column-missing', undefined));
+    }
+    const slot = slots[slotIndex];
+    assert(slot !== undefined, 'setCells: the row exists');
+    const fields = spliced(padded(slot.record.fields, edit.column + 1, dialect), edit.column, 1, [newField(edit.value, dialect)]);
+    slots[slotIndex] = withRecordFields(slot, fields);
   }
-  if (!inRange(edit.column, draft.names.length)) {
-    return err(csvProblem('edit-column-missing', undefined));
-  }
-  const fields = spliced(padded(fieldsAt(draft, slotIndex), edit.column + 1, dialect), edit.column, 1, [newField(edit.value, dialect)]);
-  return ok({ ...draft, slots: withFields(draft.slots, slotIndex, fields) });
+  return ok({ ...draft, slots });
 }
 
 function insertRow(draft: Draft, edit: Extract<CsvEdit, { kind: 'insert-row' }>, dialect: CsvDialect): Result<Draft, CsvProblem> {
@@ -170,14 +200,21 @@ function rowPlace(slots: readonly Slot[], at: number): number {
   return header === -1 ? 0 : header + 1;
 }
 
-function removeRow(draft: Draft, edit: Extract<CsvEdit, { kind: 'remove-row' }>): Result<Draft, CsvProblem> {
-  const rows = rowSlots(draft.slots);
-  const slotIndex = rows[edit.row];
-  if (slotIndex === undefined) {
-    return err(csvProblem('edit-row-missing', undefined));
+function removeRows(draft: Draft, edits: readonly CsvEdit[]): Result<Draft, CsvProblem> {
+  // Each removal names a row among those left by the ones before it.
+  const left = [...rowSlots(draft.slots)];
+  const removed = new Set<number>();
+  for (const edit of edits) {
+    assert(edit.kind === 'remove-row', 'removeRows: a run of row removals');
+    const slotIndex = left[edit.row];
+    if (slotIndex === undefined) {
+      return err(csvProblem('edit-row-missing', undefined));
+    }
+    removed.add(slotIndex);
+    left.splice(edit.row, 1);
   }
-  const slots = spliced(draft.slots, slotIndex, 1, []);
-  assert(rowSlots(slots).length === rows.length - 1, 'removeRow: one row fewer');
+  const slots = draft.slots.filter((_, index) => !removed.has(index));
+  assert(slots.length === draft.slots.length - edits.length, 'removeRows: one row fewer per removal');
   return ok({ ...draft, slots });
 }
 
@@ -306,7 +343,6 @@ function newField(value: string, dialect: CsvDialect): CsvField {
 // The fields, with empty cells added until there are at least `count`.
 function padded(fields: readonly CsvField[], count: number, dialect: CsvDialect): readonly CsvField[] {
   const missing = Math.max(0, count - fields.length);
-  assert(missing <= CSV_LIMITS.columnsMax + 1, 'padded: a row grows at most to the column limit and one');
   return [...fields, ...Array.from({ length: missing }, () => blankField(dialect))];
 }
 

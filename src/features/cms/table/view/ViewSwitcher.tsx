@@ -2,7 +2,7 @@
 // Duplicate and Delete, and a box at the end that adds a view by name. Delete asks first with the app's own dialog.
 // A view is the team's (it lives in the project file); which one is open is each person's own.
 import { useState } from 'react';
-import { CMS_VIEWS_LIMITS, type CmsView } from '../../../../../shared/properties/cmsViews';
+import type { CmsView } from '../../../../../shared/properties/cmsViews';
 import { useTranslate } from '../../../../lib/i18n/useTranslate';
 import { confirmDialog } from '../../../../ui/ConfirmDialog';
 import { CheckIcon, CopyIcon, PencilIcon, PlusIcon, TrashIcon } from '../../../../ui/Icons';
@@ -13,7 +13,6 @@ export function ViewSwitcher(props: { readonly state: TableViewState; readonly o
   const { state } = props;
   const [renaming, setRenaming] = useState<string | undefined>(undefined);
   const [name, setName] = useState('');
-  const full = state.views.length >= CMS_VIEWS_LIMITS.viewsMax;
   const nextName = (base: string) => uniqueName(base, state.views);
   return (
     <div className="cms-grid-panel-body is-views">
@@ -59,7 +58,6 @@ export function ViewSwitcher(props: { readonly state: TableViewState; readonly o
               <button
                 type="button"
                 className="ghost cms-grid-icon-button"
-                disabled={full}
                 data-tip={translate('cmsGrid.view.duplicate')}
                 aria-label={translate('cmsGrid.view.duplicateNamed', { name: view.name })}
                 onClick={() => state.duplicate(view.id, nextName(translate('cmsGrid.view.copyName', { name: view.name })))}
@@ -96,7 +94,7 @@ export function ViewSwitcher(props: { readonly state: TableViewState; readonly o
         onSubmit={(event) => {
           event.preventDefault();
           const trimmed = name.trim();
-          if (trimmed !== '' && !full) {
+          if (trimmed !== '') {
             state.add(nextName(trimmed));
             setName('');
             props.onDone();
@@ -106,11 +104,8 @@ export function ViewSwitcher(props: { readonly state: TableViewState; readonly o
         <PlusIcon size={12} />
         <input
           value={name}
-          maxLength={CMS_VIEWS_LIMITS.nameCharsMax}
-          disabled={full}
           placeholder={translate('cmsGrid.view.addPlaceholder')}
           aria-label={translate('cmsGrid.view.add')}
-          data-tip={full ? translate('cmsGrid.view.tooMany', { count: CMS_VIEWS_LIMITS.viewsMax }) : undefined}
           onChange={(event) => setName(event.target.value)}
         />
       </form>
@@ -127,7 +122,6 @@ function NameInput(props: { readonly initial: string; readonly label: string; re
       // The person asked to rename: the box takes the keyboard at once, as a rename in a list does.
       autoFocus={true}
       value={text}
-      maxLength={CMS_VIEWS_LIMITS.nameCharsMax}
       aria-label={props.label}
       onChange={(event) => setText(event.target.value)}
       onBlur={() => finish(text)}
@@ -148,15 +142,14 @@ function NameInput(props: { readonly initial: string; readonly label: string; re
 /** `base`, or `base 2`, `base 3` … when a view already has the name. Bounded by the views' count. */
 export function uniqueName(base: string, views: readonly CmsView[]): string {
   const names = new Set(views.map((view) => view.name));
-  const trimmed = base.slice(0, CMS_VIEWS_LIMITS.nameCharsMax - 4);
-  if (!names.has(trimmed)) {
-    return trimmed;
+  if (!names.has(base)) {
+    return base;
   }
   for (let number = 2; number <= views.length + 1; number++) {
-    const candidate = `${trimmed} ${number}`;
+    const candidate = `${base} ${number}`;
     if (!names.has(candidate)) {
       return candidate;
     }
   }
-  return `${trimmed} ${views.length + 2}`;
+  return `${base} ${views.length + 2}`;
 }

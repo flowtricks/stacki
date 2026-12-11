@@ -223,7 +223,7 @@ test('every row ends in the same column, a dot says what it means, a cut label t
 });
 
 test('the sections: the preview bar order, width queries only, everything else in Other after, loose queries after the groups', () => {
-  const { groupContexts, CONTEXT_GROUP_ENTRIES_MAX } = loadRenderer('src/features/style/embed/contextGroups.ts');
+  const { groupContexts } = loadRenderer('src/features/style/embed/contextGroups.ts');
   const context = (key, source, embedAtContext) => ({ key, label: key, breakpoint: undefined, embedAtContext, ...(source === undefined ? {} : { source }) });
   const groups = groupContexts(
     [
@@ -245,13 +245,12 @@ test('the sections: the preview bar order, width queries only, everything else i
     ['base', ['e', 'b', 'd'], 'loose', ['c', 'f']],
   );
   assert.equal(groups[groups.length - 1].kind, 'other');
-  assert.throws(
-    () =>
-      groupContexts(
-        Array.from({ length: CONTEXT_GROUP_ENTRIES_MAX + 1 }, () => ({ context: context('x', 'one', ''), wrapper: undefined })),
-        [],
-      ),
-    /bounded/,
+  // A project's query list has no most: every one of thousands is grouped.
+  const many = Array.from({ length: 3000 }, (_, index) => ({ context: context(`q${index}`, 'one', `@media (width < ${index + 1}px)`), wrapper: undefined }));
+  const grouped = groupContexts(many, []);
+  assert.equal(
+    grouped.reduce((sum, group) => sum + (group.items?.length ?? 1), 0),
+    3000,
   );
 });
 

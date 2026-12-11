@@ -24,16 +24,12 @@ export type ComponentPickEvent = { readonly kind: 'open'; readonly request: Comp
 
 type ComponentListener = (event: ComponentPickEvent) => void;
 
-/** The shell and the panel, in each window; a few more for a test. More is a leak. */
-const LISTENERS_MAX = 8;
-
 const listeners = new Set<ComponentListener>();
 let pending: ComponentRequest | undefined = undefined;
 
 /** Subscribes to requests and their ends. Returns an unsubscribe. */
 export function onComponentRequest(listener: ComponentListener): () => void {
   listeners.add(listener);
-  assert(listeners.size <= LISTENERS_MAX, 'componentPick: listener bound exceeded');
   return () => {
     listeners.delete(listener);
   };

@@ -5,6 +5,7 @@
 //
 // Why the host describes and writes, and the screens never name what to write: which file a change lands in
 // follows from the project, and a request must not be able to reach any other file.
+import { LIMITS } from '../../core/limits';
 import { assert } from '../../core/assert';
 import { boolean, count, digest, list, object, optional, pathText, record, text } from '../../core/boundary';
 import type { Digest } from '../../core/brand';
@@ -194,9 +195,6 @@ export interface SeoStateBase {
 export const SITEMAP_ORIGINS = ['integration', 'file', 'endpoint'] as const;
 export type SitemapOrigin = (typeof SITEMAP_ORIGINS)[number];
 
-/** The sitemaps robots.txt could link: one the site makes, where the address is known when the site's address is. */
-export const SITEMAP_DETECTED_MAX = 3;
-
 /**
  * What the robots.txt editor found of the site's own sitemap. `found` names the files the site serves at its base
  * (`sitemap-index.xml`) and, when `site` is set in astro.config, their full addresses in the same order; with no
@@ -306,7 +304,7 @@ function seoFile(input: unknown): string {
   const value = pathText(input);
   if (
     value.length === 0 ||
-    value.length > 500 ||
+    value.length > LIMITS.ipcPathCharsMax ||
     value.startsWith('/') ||
     value.includes('\\') ||
     value.split('/').some((part) => part === '..' || part === '')
@@ -403,15 +401,15 @@ function bounded<T>(max: number, parse: (input: unknown) => T): (input: unknown)
 const maybeText = optional(text);
 const texts = bounded(SEO_LIMITS.entriesShownMax, text);
 
-/** The detected sitemap: each address a full http or https address, never more of either than the bound. */
+/** The detected sitemap: each address a full http or https address. */
 export function parseSitemapDetection(input: unknown): SitemapDetection {
   const value = record(input);
   const kind = oneOf(['none', 'found'])(value['kind']);
   if (kind === 'none') {
     return { kind };
   }
-  const files = bounded(SITEMAP_DETECTED_MAX, pathText)(value['files']);
-  const addresses = bounded(SITEMAP_DETECTED_MAX, webAddress)(value['addresses']);
+  const files = list(pathText)(value['files']);
+  const addresses = list(webAddress)(value['addresses']);
   if (files.length === 0) {
     throw new Error('A found sitemap names a file');
   }

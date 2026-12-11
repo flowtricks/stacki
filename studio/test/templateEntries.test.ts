@@ -14,7 +14,6 @@ import {
   pageForRoute,
   parseTemplateEntries,
   templateEntryLabel,
-  TEMPLATE_ENTRIES_MAX,
 } from '../src/features/pages/templateRoutes';
 import { templateEntries } from '../src/features/pages/templateEntriesServer';
 import {
@@ -25,7 +24,7 @@ import {
   templateEntryPages,
   TemplateOutputs,
 } from '../src/features/bake/bakeTemplates';
-import { ENTRY_PROPS_CHARS_MAX, ENTRY_PROPS_SAMPLED_MAX, parseEntryProps, sampleEntryProps } from '../src/features/pages/entryPropsSample';
+import { parseEntryProps, sampleEntryProps } from '../src/features/pages/entryPropsSample';
 import { BAKE_LIMITS, type BakePage } from '../src/features/bake/bakeSnapshot';
 import { bakedTemplateEntries } from '../demo/templateEntries';
 import { routeFor } from '../src/features/project/projectClient';
@@ -78,8 +77,17 @@ test('getStaticPaths answers become entries in order, without duplicates or junk
     { route: '/docs/quick-start', label: 'quick-start' },
   ]);
   assert.deepEqual(templateEntries('/docs/[...slug]', 'not a list'), []);
-  const many = Array.from({ length: TEMPLATE_ENTRIES_MAX + 5 }, (_, index) => ({ params: { slug: `e${index}` } }));
-  assert.equal(templateEntries('/docs/[...slug]', many).length, TEMPLATE_ENTRIES_MAX);
+  // A template with thousands of entries lists every one, and the answer parses back whole.
+  const many = Array.from({ length: 6_000 }, (_, index) => ({ params: { slug: `e${index}` }, props: { n: index } }));
+  const listed = templateEntries('/docs/[...slug]', many);
+  assert.equal(listed.length, many.length);
+  assert.deepEqual(parseTemplateEntries(JSON.parse(JSON.stringify({ entries: listed }))).entries.at(-1), {
+    route: '/docs/e5999',
+    label: 'e5999',
+    props: { n: 5999 },
+  });
+  const deep = `/docs/${'a/'.repeat(100)}${'x'.repeat(2_000)}`;
+  assert.equal(parseTemplateEntries({ entries: [{ route: deep, label: deep }] }).entries[0]?.route, deep);
   assert.throws(() => templateEntries('/docs', []), /template route/);
 });
 
@@ -89,7 +97,6 @@ test('the entries answer is parsed, and every known-bad shape is refused', () =>
   const bad: readonly [string, unknown, RegExp][] = [
     ['not an object', 'x', /expected an object/],
     ['no list', { entries: 'x' }, /expected a list/],
-    ['too many', { entries: Array.from({ length: TEMPLATE_ENTRIES_MAX + 1 }, () => ({ route: '/a', label: 'a' })) }, /exceeds its limit/],
     ['relative route', { entries: [{ route: 'a', label: 'a' }] }, /site route/],
     ['protocol-relative route', { entries: [{ route: '//evil', label: 'a' }] }, /site route/],
     ['a pattern', { entries: [{ route: '/docs/[slug]', label: 'a' }] }, /not a pattern/],
@@ -202,7 +209,9 @@ test("a rendered entry's props are read and cut out of its document, and bad one
   assert.equal(extracted.html, '<body><main>Page</main></body>');
   assert.deepEqual(extracted.props, { doc: { data: { title: 'A < B' } } });
   assert.deepEqual(extractEntryProps('<body></body>'), { html: '<body></body>', props: undefined });
-  assert.throws(() => parseEntryProps({ text: 'x'.repeat(ENTRY_PROPS_CHARS_MAX) }), /exceeds its limit/);
+  // An entry with hundreds of fields keeps every one, so each can be bound.
+  const wide = Object.fromEntries(Array.from({ length: 3_000 }, (_, index) => [`field${index}`, 'x'.repeat(100)]));
+  assert.deepEqual(parseEntryProps(sampleEntryProps(wide, 0)), wide);
   const kept = templateEntryPages(
     [{ file: TEMPLATE, documents: ['docs/a/index.html'] }],
     [],
@@ -218,8 +227,8 @@ test('entries carry their props to the picker, from the server and from the bake
     { route: '/docs/a', label: 'a', props: { doc: { data: { title: 'A' } } } },
     { route: '/docs/b', label: 'b' },
   ]);
-  const many = Array.from({ length: ENTRY_PROPS_SAMPLED_MAX + 2 }, (_, index) => ({ params: { slug: `e${index}` }, props: { n: index } }));
-  assert.equal(templateEntries('/docs/[...slug]', many).filter((entry) => entry.props !== undefined).length, ENTRY_PROPS_SAMPLED_MAX);
+  const many = Array.from({ length: 200 }, (_, index) => ({ params: { slug: `e${index}` }, props: { n: index } }));
+  assert.equal(templateEntries('/docs/[...slug]', many).filter((entry) => entry.props !== undefined).length, many.length);
   assert.deepEqual(parseTemplateEntries({ entries: [{ route: '/docs/a', label: 'a', props: { doc: { id: 'a' } } }] }).entries[0]?.props, { doc: { id: 'a' } });
   const page: BakePage = { file: TEMPLATE, route: '/docs/a', document: 'docs/a/index.html', entry: 'a', entryProps: { doc: { id: 'a' } } };
   assert.deepEqual(bakedTemplateEntries([page], TEMPLATE).entries, [{ route: '/docs/a', label: 'a', props: { doc: { id: 'a' } } }]);

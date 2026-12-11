@@ -104,7 +104,6 @@ export interface LoopPlan {
 export type LoopPlanResult = { readonly ok: true; readonly plan: LoopPlan } | ({ readonly ok: false } & Issue);
 
 const DEFAULT_SANITY_CLIENT = 'sanityClient';
-const CLEANUP_PASSES_MAX = 16;
 
 export function planLoop(requested: LoopPlanInput): LoopPlanResult {
   const input = withProjectImport(requested);
@@ -571,17 +570,17 @@ function writtenFieldList(
 }
 
 // `campus-pastors` → `campusPastors`, or `campusPastors2` past a name in use.
-const FIELD_LIST_NAMES_MAX = 100;
 function fieldListName(words: string, taken: ReadonlySet<string>): string {
   const camel = words.replace(/[^A-Za-z0-9]+(.)?/g, (_whole: string, letter?: string) => (letter ? letter.toUpperCase() : '')).replace(/^[0-9]+/, '');
   const base = camel === '' ? 'items' : camel;
-  for (let suffix = 1; suffix <= FIELD_LIST_NAMES_MAX; suffix++) {
+  // One more try than there are names taken, so one of them is free.
+  for (let suffix = 1; suffix <= taken.size + 1; suffix++) {
     const name = suffix === 1 ? base : `${base}${suffix}`;
     if (!taken.has(name)) {
       return name;
     }
   }
-  assert(false, 'A free name is found within the suffix bound');
+  assert(false, 'A free name is found among one more than the taken names');
   return base;
 }
 
@@ -647,7 +646,8 @@ function cleanedUp(
   const imports = start.imports;
   const pending = new Set(candidates);
   const removedText: string[] = [start.removed];
-  for (let pass = 0; pass < CLEANUP_PASSES_MAX && pending.size > 0; pass++) {
+  // Every pass removes a statement or stops, so the code's length bounds the passes.
+  for (let pass = 0; pass <= start.frontmatter.length && pending.size > 0; pass++) {
     const parsed = parseFrontmatter(code);
     const dead = [...pending].find((name) => {
       const declaration = parsed.declarations.get(name);

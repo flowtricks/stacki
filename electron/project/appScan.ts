@@ -55,8 +55,8 @@ export interface InstalledApps {
 }
 
 const STAMP_CHARS = 32;
-/** Readings kept: each folder of a few projects. */
-const CACHE_ENTRIES_MAX = APP_FOLDER_LIMITS.entriesMax * 2;
+/** Readings kept in memory; past it the oldest is read from disk again. */
+const CACHE_ENTRIES_MAX = 400;
 const cache = new Map<string, { readonly stamp: string; readonly read: AppFolderRead }>();
 
 /**

@@ -95,7 +95,6 @@ export const messages = {
     many: 'Usuwanych jest {count} instancji wraz z całą zawartością:',
     other: 'Usuwanej jest {count} instancji wraz z całą zawartością:',
   },
-  'palette.remove.more': { one: 'i jeszcze {count} plik', few: 'i jeszcze {count} pliki', many: 'i jeszcze {count} plików', other: 'i jeszcze {count} pliku' },
   'palette.remove.place': '{path}: {count}', // same
   'palette.remove.reason.content': 'instancja w Markdown',
   'palette.remove.reason.dynamicImport': 'import dynamiczny',

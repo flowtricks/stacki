@@ -13,13 +13,13 @@
 // "src/assets/hero.png" } }`, and each of those names is an import wherever the value is written.
 import { assert } from '../core/assert';
 import { record, text } from '../core/boundary';
-import { PLATFORM_LIMITS } from '../core/limits';
+import { LIMITS, PLATFORM_LIMITS } from '../core/limits';
 import type { ComponentDefaults, ComponentRecipe, DefaultValue, RecipeChild, ResolvedNode } from './componentDefaults';
 
 export const DEFAULT_VALUE_LIMITS = {
   /** Assets, or literals, on one recipe node: as many as the user writes (AGENTS.md rule 11), an object's own ceiling. */
   entriesMax: PLATFORM_LIMITS.arrayLengthMax,
-  pathCharsMax: 500,
+  pathCharsMax: LIMITS.ipcPathCharsMax,
   /**
    * Levels a literal default (a list of lists, an object in a list) nests. The reader recurses once per level, so this
    * is a call-stack bound, not a size: a literal of any length, any number of items and any number of imports is read

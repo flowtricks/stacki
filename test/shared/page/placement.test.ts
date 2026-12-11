@@ -401,8 +401,11 @@ test('totality: every node kind in every frame kind has a verdict', () => {
 test('a place past the bounds is a programmer error, not a verdict', () => {
   const tooDeep = Array.from({ length: PLACEMENT_LIMITS.framesMax + 1 }, () => inElement('div'));
   assert.throws(() => verdictFor(element('div'), { frames: tooDeep }), /no deeper than the page tree/);
-  const tooWide = Array.from({ length: PLACEMENT_LIMITS.siblingsMax + 1 }, () => comment);
-  assert.throws(() => verdictFor(element('div'), { before: tooWide }), /bounded number of siblings/);
+});
+
+test('a place among very many siblings is judged, not refused', () => {
+  const wide = Array.from({ length: 20_000 }, () => comment);
+  assert.equal(typeof verdictFor(element('div'), { before: wide, after: wide }).ok, 'boolean');
 });
 
 test('names map to the nodes they stand for', () => {

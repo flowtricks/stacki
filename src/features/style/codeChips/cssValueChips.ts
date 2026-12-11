@@ -6,7 +6,7 @@ import { isKeywordOf, isKeywordProperty, type KeywordPropertyName } from './keyw
 import { markupCssRegions } from './markupCssRegions';
 
 // Where markup's CSS is: re-exported, so the scanner stays the one place callers read regions from.
-export { markupCssRegions, styleBlocks, STYLE_ATTRIBUTES_MAX, STYLE_BLOCKS_MAX } from './markupCssRegions';
+export { markupCssRegions, styleBlocks } from './markupCssRegions';
 
 // Where CSS code holds a value the Style panel has a control for, so a code editor can draw a chip
 // there (codeChipsExtension.ts): each `var(--…)` reference, each easing, each clip-path, each box- or
@@ -70,13 +70,6 @@ export type CssValueChip =
 
 export type CssValueChipKind = CssValueChip['kind'];
 
-/**
- * Text longer than this has no chips: the scan runs on every edit, and a stylesheet this size is
- * generated or minified rather than written by hand, where chips help nobody.
- */
-export const CHIP_TEXT_CHARS_MAX = 400_000;
-/** The most chips one text gets; past it the rest of the text is shown as written. */
-export const CHIPS_MAX = 4_000;
 /** How far ahead a line is read to see whether it starts a declaration of its own. */
 const DECLARATION_START_CHARS_MAX = 128;
 
@@ -163,22 +156,17 @@ const COLOR_KEYWORDS = new Set(['currentcolor', 'none', 'auto', ...WIDE_KEYWORDS
 
 /** Every chip in `text` read as `kind`, in document order, none overlapping another's start. */
 export function cssValueChips(text: string, kind: CssChipText): readonly CssValueChip[] {
-  if (text.length > CHIP_TEXT_CHARS_MAX) {
-    return [];
-  }
   const chips: CssValueChip[] = [];
   const regions = kind === 'stylesheet' ? [{ from: 0, to: text.length }] : markupCssRegions(text);
   for (const region of regions) {
+    // Text of any size has chips: the scan is linear and only the chips near the viewport are drawn.
     scanDeclarations(text, region, (declaration) => declarationChips(text, declaration, chips));
-    if (chips.length >= CHIPS_MAX) {
-      break;
-    }
   }
   // A stable sort: chips at one offset keep the order they were found in, so a layered property's
   // whole-list chip stays in front of its first layer's.
   // A reference that holds a `${…}` hole is the template's to draw, never one chip over both.
   const own = chips.filter((chip) => chip.kind !== 'variable' || !chip.value.includes('${'));
-  const kept = own.slice(0, CHIPS_MAX).sort((left, right) => left.from - right.from);
+  const kept = own.sort((left, right) => left.from - right.from);
   for (const chip of kept) {
     assert(chip.from <= chip.to, 'cssValueChips: a chip keeps its order');
     assert(text.slice(chip.from, chip.to) === chip.value, 'cssValueChips: a chip is the text it covers');
@@ -371,7 +359,7 @@ export function unprefixedProperty(property: string): string {
   return property.startsWith('--') ? property : property.replace(VENDOR_PREFIX, '');
 }
 
-// The chips of one declaration, pushed onto `chips` (the caller's one accumulator, bounded there).
+// The chips of one declaration, pushed onto `chips` (the caller's one accumulator).
 function declarationChips(text: string, declaration: CssDeclaration, chips: CssValueChip[]): void {
   const { property, value } = declaration;
   if (value.from === value.to) {

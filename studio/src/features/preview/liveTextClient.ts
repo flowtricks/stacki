@@ -1,3 +1,4 @@
+import { PLATFORM_LIMITS } from '../../../vendor/stacki/shared/core/limits';
 import { runsOf, elementsWithPath } from '../../../vendor/stacki/electron/preload/frameRegions';
 import { record, string } from '../../shared/validation';
 import { renderedText } from './renderedText';
@@ -22,17 +23,16 @@ export function receiveLiveText(input: unknown) {
     if (data['reset'] === true) {
       pending.clear();
     }
-    for (const input of data['changes'].slice(0, 500)) {
+    for (const input of data['changes']) {
       const change = record(input);
-      const path = string(change['path'], 1000);
-      if (pending.size < 500 || pending.has(path)) {
-        pending.set(path, {
-          text: decodeText(string(change['text'], 100_000)),
-          before: pending.get(path)?.before ?? decodeText(string(change['before'], 100_000)),
-          previous: decodeText(string(change['before'], 100_000)),
-          parent: string(change['parent'], 1000),
-        });
-      }
+      const path = string(change['path'], PLATFORM_LIMITS.stringUnitsMax);
+      const before = decodeText(string(change['before'], PLATFORM_LIMITS.stringUnitsMax));
+      pending.set(path, {
+        text: decodeText(string(change['text'], PLATFORM_LIMITS.stringUnitsMax)),
+        before: pending.get(path)?.before ?? before,
+        previous: before,
+        parent: string(change['parent'], PLATFORM_LIMITS.stringUnitsMax),
+      });
     }
     applyLiveText();
   } catch {
@@ -75,9 +75,8 @@ function literalRuns(change: TextChange): Node[][] {
   return elementsWithPath(change.parent).flatMap((element) => {
     const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
     const matches: Text[] = [];
-    let node: Node | null;
-    let count = 0;
-    while ((node = walker.nextNode()) && count++ < 1000) {
+    // The walker visits each text node under the element once.
+    for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
       if (node instanceof Text) {
         const current = node.data.trim();
         if ([change.before, change.previous, change.text].some((text) => current === text.trim())) {

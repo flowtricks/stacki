@@ -212,3 +212,40 @@ test('the panel offers Create page only for a missing path, and Change link only
   assert.equal(links.relinkTarget(buttonSource, [0], undefined), undefined, 'Button’s own `href={href}` is never replaced');
   assert.equal(links.relinkTarget(page, [9, 9], undefined), undefined, 'a path off the tree');
 });
+
+test('a site of any size is audited whole: thousands of pages, every route rendered, every broken link listed', async () => {
+  const total = 2_500;
+  const pages = Array.from({ length: total }, (_, index) => ({
+    path: `/site/src/pages/p${index}.astro`,
+    name: `p${index}.astro`,
+    route: `/p${index}`,
+    title: `Page ${index}`,
+  }));
+  const rendered = new Set();
+  const confirmed = new Set();
+  const report = await links.runAudit(
+    { settings: links.EMPTY_AUDIT_IGNORES, scope: 'site', projectPath: '/site', scan: { ...scan, pages, components: [] }, open: undefined },
+    io({
+      readFile: async (file) => {
+        const index = /p(\d+)\.astro$/.exec(file)?.[1];
+        return readOf(
+          `<html lang="en"><head><title>Page ${index}</title></head><body><h1>x</h1><a href="/gone-${index}">a</a><a href="/lost-${index}">b</a><a href="/away-${index}">c</a></body></html>`,
+        );
+      },
+      renderPage: async (route) => {
+        if (/^\/p\d+$/.test(route)) {
+          rendered.add(route);
+          return { ok: true, status: 200, html: '<html lang="en"><head><title>x</title></head><body><h1>x</h1></body></html>' };
+        }
+        confirmed.add(route);
+        return { ok: true, status: 404, html: '' };
+      },
+    }),
+  );
+  assert.equal(report.files, total);
+  assert.equal(rendered.size, total, 'every static route is rendered');
+  const dead = report.findings.filter((finding) => finding.check === 'link-broken');
+  assert.equal(dead.length, total * 3, 'every broken link is listed');
+  assert.ok(report.findings.length > 5_000);
+  assert.ok(confirmed.has(`/away-${total - 1}`), 'every path is asked of the dev server before it is called broken');
+});

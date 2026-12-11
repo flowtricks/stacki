@@ -162,12 +162,25 @@ test('no path leads out of the project or into a folder the panel skips', (conte
   assert.equal(fs.existsSync(path.join(outside, 'new.md')), false);
 });
 
-test('a file past the size bound is refused rather than read', (context) => {
+test('instructions of any size, number and depth are listed and read', (context) => {
   const root = project({ 'package.json': '{}' });
   context.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  fs.writeFileSync(path.join(root, 'big.md'), 'x'.repeat(2 * 1024 * 1024 + 1));
+  const text = 'x'.repeat(3 * 1024 * 1024);
+  fs.writeFileSync(path.join(root, 'big.md'), text);
   const read = readInstruction(root, 'big.md');
-  assert.equal(read.ok ? '' : read.error.code, 'too-large');
+  assert.equal(read.ok ? read.value.length : 0, text.length);
+  const deep = Array.from({ length: 40 }, (_, index) => `d${index}`).join('/');
+  fs.mkdirSync(path.join(root, deep), { recursive: true });
+  fs.writeFileSync(path.join(root, deep, 'AGENTS.md'), 'deep');
+  const many = path.join(root, 'notes');
+  fs.mkdirSync(many);
+  for (let index = 0; index < 2_500; index += 1) {
+    fs.writeFileSync(path.join(many, `n${index}.md`), 'n');
+  }
+  const listing = listInstructions(root);
+  assert.equal(listing.truncated, false);
+  assert.ok(listing.files.some((file) => file.path === `${deep}/AGENTS.md`));
+  assert.equal(listing.files.filter((file) => file.path.startsWith('notes/')).length, 2_500);
 });
 
 test('the watcher announces Markdown and settings, and skips the app’s own writes', async () => {

@@ -111,15 +111,17 @@ test('the page tree itself is never changed', () => {
   assert.equal(hero.children.length, 1);
 });
 
-test('matches are bounded, and the bound is reported', () => {
-  const many = Array.from({ length: search.NAVIGATOR_MATCHES_MAX + 50 }, () => element('li', klass('item')));
-  const result = run(many, 'item');
-  assert.equal(result.matchCount, search.NAVIGATOR_MATCHES_MAX);
-  assert.equal(result.capped, true);
-  assert.equal(result.nodes.length, search.NAVIGATOR_MATCHES_MAX);
-  const few = run(many.slice(0, 3), 'item');
-  assert.equal(few.capped, false);
-  assert.equal(few.matchCount, 3);
+test('every match is counted and found; only the rows drawn so far are built', () => {
+  const many = Array.from({ length: 2_000 }, () => element('li', klass('item')));
+  const index = search.buildNavigatorIndex(many);
+  const all = search.searchNavigator(many, index, '.item');
+  assert.equal(all.matchCount, 2_000);
+  assert.equal(all.matchIds.length, 2_000);
+  assert.equal(all.nodes.length, 2_000);
+  const first = search.searchNavigator(many, index, '.item', search.NAVIGATOR_MATCHES_BATCH);
+  assert.equal(first.matchCount, 2_000);
+  assert.equal(first.matchIds.length, 2_000);
+  assert.equal(first.nodes.length, search.NAVIGATOR_MATCHES_BATCH);
 });
 
 function big(count) {
@@ -276,11 +278,11 @@ test('partial and malformed input falls back to plain words and never throws', (
   );
 });
 
-test('the parser is bounded: a long query is cut and the number of terms is capped', () => {
+test('a long query is read whole, every term of it, in one pass', () => {
   const long = search.parseNavigatorQuery('a'.repeat(5_000));
   assert.equal(long.length, 1);
-  assert.ok(long[0].word.length <= search.NAVIGATOR_QUERY_LENGTH_MAX);
-  assert.ok(search.parseNavigatorQuery('.a '.repeat(100)).length <= search.NAVIGATOR_TERMS_MAX);
+  assert.equal(long[0].word.length, 5_000);
+  assert.equal(search.parseNavigatorQuery('.a '.repeat(100)).length, 100);
   const started = Date.now();
   search.parseNavigatorQuery('['.repeat(5_000) + '"'.repeat(5_000));
   // A second on the reference machine, scaled by how much slower this runner measured in the same run.
@@ -389,24 +391,20 @@ test('matches keep their ancestors, and the instance row is the match for its sl
   );
 });
 
-test('caps: huge, encoded and long-URL values are not searchable and content stops growing', () => {
+test('values of any length are searchable; inline data is not', () => {
   const big = (props, children = []) => ({ id: next('big'), kind: 'element', name: 'div', props: attrs(props), children });
-  const blob = 'x'.repeat(search.NAVIGATOR_VALUE_CHARS_MAX + 10);
   const nodes = [
-    big({ title: blob }),
-    big({ 'data-b64': 'a'.repeat(search.NAVIGATOR_TOKEN_CHARS_MAX + 1) }),
-    big({ href: `https://example.com/${'p'.repeat(search.NAVIGATOR_URL_CHARS_MAX)}` }),
+    big({ title: `${'long words '.repeat(2_000)}needle` }),
+    big({ 'data-token': `${'a'.repeat(5_000)}tail` }),
+    big({ href: `https://example.com/${'p'.repeat(5_000)}/deep` }),
     big({ src: 'data:image/png;base64,iVBORw0KGgo' }),
-    big(Object.fromEntries(Array.from({ length: 50 }, (_, index) => [`label${index}`, `word${index} ${'ww '.repeat(70)}`]))),
+    big(Object.fromEntries(Array.from({ length: 200 }, (_, index) => [`label${index}`, `word${index} ${'ww '.repeat(70)}`]))),
   ];
-  const index = search.buildNavigatorIndex(nodes);
-  assert.equal(run(nodes, 'xxxxxxxx').matchCount, 0);
-  assert.equal(run(nodes, 'example.com').matchCount, 0);
+  assert.equal(run(nodes, 'needle').matchCount, 1);
+  assert.equal(run(nodes, 'aaaatail').matchCount, 1);
+  assert.equal(run(nodes, 'example.com').matchCount, 1);
   assert.equal(run(nodes, 'iVBORw0KGgo').matchCount, 0);
-  for (const entry of index.values()) {
-    assert.ok(entry.content.length <= search.NAVIGATOR_CONTENT_CHARS_MAX, 'a row holds at most the cap');
-  }
-  assert.ok(run(nodes, 'word0').matchCount > 0, 'what fits under the cap is still found');
+  assert.equal(run(nodes, 'word199').matchCount, 1);
 });
 
 test('5,000 content-rich nodes searched by content cost no more than the same work over 65', () => {

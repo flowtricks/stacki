@@ -266,67 +266,32 @@ export const CSV_CORPUS: readonly CsvCase[] = [
     ),
   },
 
-  // At the limits: allowed.
+  // Far past the old limits (5,000 rows, 64 columns, 10,000-character cells, 128-character names, 8 MB, 1,000 empty
+  // lines): a file of any size is read.
   {
-    name: 'rows-at-limit',
-    text: manyRows(5_000),
+    name: 'twelve-thousand-rows',
+    text: manyRows(12_000),
     options: FIRST,
-    expect: { kind: 'table', columns: ['n'], rows: Array.from({ length: 5_000 }, (_, index) => [String(index)]) },
+    expect: { kind: 'table', columns: ['n'], rows: Array.from({ length: 12_000 }, (_, index) => [String(index)]) },
   },
   {
-    name: 'columns-at-limit',
-    text: manyColumns(64),
+    name: 'three-hundred-columns',
+    text: manyColumns(300),
     options: { delimiter: 'comma', header: 'first-row' },
     expect: table(
-      Array.from({ length: 64 }, (_, index) => `c${index}`),
-      [Array.from({ length: 64 }, () => 'v')],
+      Array.from({ length: 300 }, (_, index) => `c${index}`),
+      [Array.from({ length: 300 }, () => 'v')],
     ),
   },
-  { name: 'cell-at-limit', text: `a\n${'x'.repeat(10_000)}\n`, options: FIRST, expect: table(['a'], [['x'.repeat(10_000)]]) },
-  { name: 'header-at-limit', text: `${'h'.repeat(128)}\n1\n`, options: FIRST, expect: table(['h'.repeat(128)], [['1']]) },
+  { name: 'long-cell', text: `a\n${'x'.repeat(50_000)}\n`, options: FIRST, expect: table(['a'], [['x'.repeat(50_000)]]) },
+  { name: 'long-quoted-field-with-newlines', text: `a\n"${'line\n'.repeat(2_001)}"\n`, options: FIRST, expect: table(['a'], [['line\n'.repeat(2_001)]]) },
+  { name: 'long-column-name', text: `${'h'.repeat(500)}\n1\n`, options: FIRST, expect: table(['h'.repeat(500)], [['1']]) },
+  { name: 'nine-megabytes', text: `a\n${'x'.repeat(9 * 1024 * 1024)}\n`, options: FIRST, expect: table(['a'], [['x'.repeat(9 * 1024 * 1024)]]) },
+  { name: 'many-empty-lines', text: 'a\n' + '\n'.repeat(1_500), options: FIRST, expect: table(['a'], []) },
 
   // Known-bad.
   { name: 'unclosed-quote', text: 'a,b\n1,"oops\n2,3\n', options: FIRST, expect: problem('quote-unclosed', 'A quote opened on line 2 is never closed.', 2) },
   { name: 'unclosed-quote-last-char', text: 'a\n"', options: FIRST, expect: problem('quote-unclosed', 'A quote opened on line 2 is never closed.', 2) },
-  { name: 'rows-over-limit', text: manyRows(5_001), options: FIRST, expect: problem('rows-over-limit', 'This file has more than 5,000 rows.') },
-  { name: 'ten-thousand-rows', text: manyRows(10_000), options: FIRST, expect: problem('rows-over-limit', 'This file has more than 5,000 rows.') },
-  {
-    name: 'columns-over-limit',
-    text: manyColumns(65),
-    options: { delimiter: 'comma', header: 'first-row' },
-    expect: problem('columns-over-limit', 'Line 1 has more than 64 columns.', 1),
-  },
-  {
-    name: 'cell-over-limit',
-    text: `a\n${'x'.repeat(10_001)}\n`,
-    options: FIRST,
-    expect: problem('cell-over-limit', 'A cell on line 2 is longer than 10,000 characters.', 2),
-  },
-  {
-    name: 'huge-quoted-field-with-newlines',
-    text: `a\n"${'line\n'.repeat(2_001)}"\n`,
-    options: FIRST,
-    expect: problem('cell-over-limit', 'A cell on line 2 is longer than 10,000 characters.', 2),
-  },
-  {
-    name: 'header-over-limit',
-    text: `${'h'.repeat(129)}\n1\n`,
-    options: FIRST,
-    expect: problem('header-over-limit', 'A column name on line 1 is longer than 128 characters.', 1),
-  },
-  { name: 'bytes-over-limit', text: 'x'.repeat(8 * 1024 * 1024 + 1), options: FIRST, expect: problem('bytes-over-limit', 'This file is larger than 8 MB.') },
-  {
-    name: 'bytes-over-limit-multibyte',
-    text: 'é'.repeat(4 * 1024 * 1024 + 1),
-    options: FIRST,
-    expect: problem('bytes-over-limit', 'This file is larger than 8 MB.'),
-  },
-  {
-    name: 'blank-lines-over-limit',
-    text: 'a\n' + '\n'.repeat(1_001),
-    options: FIRST,
-    expect: problem('blank-lines-over-limit', 'This file has more than 1,000 empty lines.'),
-  },
 ];
 
 /** mulberry32: a small deterministic generator, so a failing case names a seed that replays. */

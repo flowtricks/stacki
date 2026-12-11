@@ -1,3 +1,4 @@
+import { PLATFORM_LIMITS } from '../../../vendor/stacki/shared/core/limits';
 // The statements of a module (a page's frontmatter, a data file, an MDX file's imports) as a role without a code
 // permission may change them: statements the project already holds move, repeat and go; new ones only import project
 // files or declare data; and a changed one differs only in its data (codeGuard.ts).
@@ -11,7 +12,7 @@ export interface ModuleCode {
   readonly errors: number;
 }
 
-const STATEMENTS_MAX = 5_000;
+const STATEMENTS_MAX = PLATFORM_LIMITS.arrayLengthMax;
 const DEPTH_MAX = 100;
 /** Astro's own modules a page may start importing from. */
 const ASTRO_MODULES: ReadonlySet<string> = new Set(['astro:assets', 'astro:content', 'astro:components', 'astro:transitions']);
@@ -282,7 +283,7 @@ function changedValue(before: ts.Expression, after: ts.Expression, scope: CodeSc
   );
 }
 
-const ELEMENTS_MAX = 5_000;
+const ELEMENTS_MAX = PLATFORM_LIMITS.arrayLengthMax;
 
 function changedElements(before: ts.ArrayLiteralExpression, after: ts.ArrayLiteralExpression, scope: CodeScope, depth: number): boolean {
   if (after.elements.length > ELEMENTS_MAX) {

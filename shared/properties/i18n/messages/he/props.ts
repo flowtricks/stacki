@@ -627,7 +627,6 @@ export const messages = {
   },
   'props.remove.keptUndefined': 'לא הייתה לו ברירת מחדל, ולכן הקבוע הוא undefined, כמו כשאף אחד לא העביר אותו.',
   'props.remove.keptZero': 'לא הייתה לו ברירת מחדל, ולכן הקבוע מחזיק את הערך הראשון שלו.',
-  'props.remove.moreFiles': { one: 'ועוד קובץ {count}', two: 'ועוד {count} קבצים', other: 'ועוד {count} קבצים' },
   'props.remove.noUsages': 'אף מופע לא מעביר אותו.',
   'props.remove.reads': 'הקוד שלו עדיין קורא אותו. יש להסיר קודם את הקריאות האלה:',
   'props.remove.reviewLine': '{path}, שורה {line}',

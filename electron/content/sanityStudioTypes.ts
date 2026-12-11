@@ -14,7 +14,7 @@ import path from 'node:path';
 import { assert } from '../../shared/core/assert';
 import { record, text } from '../../shared/core/boundary';
 import type { RemoteDocument } from '../../shared/properties/cmsRemote';
-import { REMOTE_SCHEMA_LIMITS, type RemoteType } from '../../shared/properties/cmsRemoteSchema';
+import { type RemoteType } from '../../shared/properties/cmsRemoteSchema';
 import { contentWorkerPath } from '../lib/runtimePaths';
 import type { CmsRemoteService } from './cmsRemoteService';
 import { projectSourceFiles } from './sanityStructure';
@@ -165,7 +165,7 @@ function parseType(input: unknown): readonly [string, StudioType] {
   const name: unknown = input[0];
   const said: unknown = input[1];
   const value = record(said);
-  const title = value['title'] === undefined ? undefined : text(value['title']).slice(0, REMOTE_SCHEMA_LIMITS.titleCharsMax);
+  const title = value['title'] === undefined ? undefined : text(value['title']);
   const icon = value['icon'] === undefined ? undefined : text(value['icon']);
   return [text(name), { title, icon: icon?.startsWith('<svg') ? icon : undefined }];
 }

@@ -2,6 +2,7 @@
 // collections and their fields, a reference's choices, and a query traced into
 // another file, rewritten there (LoopSettings.tsx).
 
+import { PLATFORM_LIMITS } from '../../../shared/core/limits';
 import { useEffect, useMemo, useState } from 'react';
 import { groqQueryText, isItemId, type LoopQuery, type LoopSource } from '../../editor/loopQuery';
 import { assert } from '../../../shared/core/assert';
@@ -152,12 +153,12 @@ export interface PickableItem {
 export type ItemPicture = { readonly kind: 'file'; readonly file: string } | { readonly kind: 'url'; readonly url: string };
 
 // A picture path is a project file a thumbnail can be read from: relative, inside, bounded.
-const PICTURE_PATH_CHARS_MAX = 1024;
+const PICTURE_PATH_CHARS_MAX = PLATFORM_LIMITS.stringUnitsMax;
 
 // A collection's items to pick from. Astro entries are read with their data,
 // so a builder export's lists, whose items are named by the CMS's `_id` where
 // they have one, get the id their code compares; a plain list gets the entry id.
-const PICKABLE_ITEMS_MAX = 500;
+const PICKABLE_ITEMS_MAX = PLATFORM_LIMITS.arrayLengthMax;
 
 export async function loadItems(
   projectPath: string,

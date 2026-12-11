@@ -10,8 +10,8 @@ import { assert } from '../../shared/core/assert';
 import { err, ok, type Result } from '../../shared/core/result';
 import { described } from '../../shared/properties/i18n/messageRef';
 import { pageURLPath } from '../../shared/properties/pageRename';
-import { PAGE_BULK_REMOVE_LIMITS, type PageBulkRemoveRequest, type PageBulkRemoveSummary } from '../../shared/properties/pageBulkRemove';
-import { isHomePage, PAGE_SETTINGS_LIMITS, type PageSettingsReview } from '../../shared/properties/pageSettings';
+import { type PageBulkRemoveRequest, type PageBulkRemoveSummary } from '../../shared/properties/pageBulkRemove';
+import { isHomePage, type PageSettingsReview } from '../../shared/properties/pageSettings';
 import { runSliced, type SlicedWork } from '../lib/slicedWork';
 import { isRenameTextCandidate, pageRenameInventoryWork, readRenameText } from '../project/pageRenameInventory';
 import { renameOrigins } from '../project/pageRenamePlan';
@@ -113,12 +113,6 @@ function resolveTargets(
       return err({ code: 'refused', ...described('pages.select.error.otherFiles', { folder, file: stray }) });
     }
   }
-  if (pages.size > PAGE_BULK_REMOVE_LIMITS.pagesMax || folders.size > PAGE_BULK_REMOVE_LIMITS.foldersMax) {
-    return err({
-      code: 'refused',
-      ...described('pages.select.error.tooMany', { pages: PAGE_BULK_REMOVE_LIMITS.pagesMax, folders: PAGE_BULK_REMOVE_LIMITS.foldersMax }),
-    });
-  }
   assert(folders.size <= inventory.folders.length, 'Only folders of the project are removed');
   // Deepest first: a folder is only empty once its subfolders are gone.
   const deepestFirst = [...folders].sort((left, right) => right.split('/').length - left.split('/').length || left.localeCompare(right));
@@ -161,7 +155,7 @@ function* brokenLinks(
           for (const review of changedLines(file, text.source, probed)) {
             // One line linking two deleted pages is one place to look at, listed once.
             const key = file + ':' + review.line;
-            if (!listed.has(key) && reviews.length < PAGE_SETTINGS_LIMITS.reviewsMax * 2) {
+            if (!listed.has(key)) {
               listed.add(key);
               reviews.push(review);
             }

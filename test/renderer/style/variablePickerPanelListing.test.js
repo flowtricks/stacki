@@ -10,7 +10,9 @@
 // Method: the pure listing (panelVariableList.ts) is built from a panel snapshot in the shape the
 // panel's reader returns, and checked for order, blocks, self exclusion and the declared-name read.
 // Then the real VariablePicker is rendered in jsdom over that listing, with the hidden-names store
-// backed by an in-memory file, and its drawn headings and rows are read in document order.
+// backed by an in-memory file, and its drawn headings and rows are read in document order. Last, a
+// project of thousands of variables: every one is listed, the picker draws them a batch at a time, and
+// its search and keyboard reach the ones not drawn yet.
 
 const fs = require('fs');
 const path = require('path');
@@ -92,7 +94,7 @@ const PANEL_ORDER = ['--light-100', '--light-200', '--brand-1', '--brand-1-text'
     stdin: {
       contents: [
         "export { VariablePicker } from './src/features/style/VariablePicker';",
-        "export { panelListing, panelBlockKey, declaredPropertyAt, PANEL_LISTING_MAX } from './src/features/style/model/panelVariableList';",
+        "export { panelListing, panelBlockKey, declaredPropertyAt } from './src/features/style/model/panelVariableList';",
         "export { setHost, getHost } from './src/features/style/model/host';",
         "export { hiddenVariablesStore, forgetHiddenVariables } from './src/ipc/hiddenVariables';",
       ].join('\n'),
@@ -232,6 +234,56 @@ const PANEL_ORDER = ['--light-100', '--light-200', '--brand-1', '--brand-1-text'
     collections.join(' | '),
   );
   await act(async () => root.unmount());
+
+  // --- Any number of variables: all listed, drawn in batches, searched and walked as a whole.
+  const COUNT = 6000;
+  const manyRows = Array.from({ length: COUNT }, (_, index) => row(String(index), cell(`--n-${String(index).padStart(5, '0')}`, `${index}px`)));
+  const many = bundle.panelListing(
+    {
+      values: {},
+      files: [
+        {
+          rel: 'big.css',
+          name: 'big.css',
+          groups: [{ kind: 'single', label: ':root', columns: [], blocks: [{ kind: 'rows', title: undefined, rows: manyRows }] }],
+        },
+      ],
+    },
+    { self: undefined, known: [] },
+  );
+  check('a project of thousands of variables lists every one', many.variables.length === COUNT, String(many.variables.length));
+  global.IntersectionObserver = class {
+    observe() {}
+    disconnect() {}
+  };
+  const bigRoot = createRoot(host);
+  const picked = [];
+  await act(async () => {
+    bigRoot.render(
+      React.createElement(bundle.VariablePicker, {
+        anchor,
+        vars: [...many.variables],
+        loading: false,
+        panel: { blocks: many.blocks },
+        onPick: (binding) => picked.push(binding),
+        onClose() {},
+      }),
+    );
+  });
+  check('the first batch of rows is drawn', drawnRows().length === 200, String(drawnRows().length));
+  const search = document.querySelector('.embed-editor_varpicker-search');
+  const press = (key) => act(async () => void search.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key, bubbles: true })));
+  await press('ArrowUp');
+  check('the arrows reach the last variable, drawing up to it', drawnRows().length === COUNT, String(drawnRows().length));
+  await press('Enter');
+  check('and Enter takes it', picked.at(-1) === 'var(--n-05999)', String(picked.at(-1)));
+  const setValue = Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, 'value').set;
+  await act(async () => {
+    setValue.call(search, 'n-05432');
+    search.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+  });
+  check('the search finds a variable far past the first batch', drawnRows().includes('var(--n-05432)'), drawnRows().slice(0, 3).join(' '));
+  await act(async () => bigRoot.unmount());
 
   if (failures.length) {
     console.error(`variable picker panel listing: ${failures.length} failed\n${failures.join('\n')}`);

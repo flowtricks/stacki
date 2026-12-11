@@ -357,28 +357,12 @@ test('values of every TOML type are read without error, and a server name that i
   );
 });
 
-test('bounds: an oversize file, too many lines and too deep nesting are refused', () => {
-  const huge = `# ${'x'.repeat(CODEX_TOML_LIMITS.fileBytesMax)}\n`;
-  const tooLarge = scanCodexToml(huge);
-  assert.ok(!tooLarge.ok);
-  assert.equal(tooLarge.error.code, 'too-large');
-  const manyLines = scanCodexToml('\n'.repeat(CODEX_TOML_LIMITS.linesMax + 1));
-  assert.ok(!manyLines.ok);
-  assert.equal(manyLines.error.code, 'too-many');
+test('a large config file is read whole; only absurd nesting is refused', () => {
+  const tables = Array.from({ length: 5_000 }, (_, at) => `[t${at}]\nvalue = 1`).join('\n');
+  assert.ok(scanCodexToml(`${tables}\n${'\n'.repeat(20_000)}`).ok);
+  assert.ok(scanCodexToml(`a = [${Array.from({ length: 20_000 }, () => '1').join(',')}]\n`).ok);
+  assert.ok(scanCodexToml(`# ${'x'.repeat(1_000_000)}\n`).ok);
   const deep = scanCodexToml(`a = ${'['.repeat(CODEX_TOML_LIMITS.depthMax + 2)}${']'.repeat(CODEX_TOML_LIMITS.depthMax + 2)}\n`);
   assert.ok(!deep.ok);
   assert.equal(deep.error.code, 'too-many');
-  const manyTables = scanCodexToml(Array.from({ length: CODEX_TOML_LIMITS.tablesMax + 1 }, (_, at) => `[t${at}]`).join('\n'));
-  assert.ok(!manyTables.ok);
-  assert.equal(manyTables.error.code, 'too-many');
-  const lots = scanCodexToml(`a = [${Array.from({ length: CODEX_TOML_LIMITS.itemsMax + 1 }, () => '1').join(',')}]\n`);
-  assert.ok(!lots.ok);
-  assert.equal(lots.error.code, 'too-many');
-});
-
-test('a put into a file at its size limit is refused rather than written', () => {
-  const nearly = `# ${'x'.repeat(CODEX_TOML_LIMITS.fileBytesMax - 10)}\n`;
-  const result = changeCodexToml(nearly, { kind: 'put', name: 'a', config: stdio('x') });
-  assert.ok(!result.ok);
-  assert.equal(result.error.code, 'too-large');
 });

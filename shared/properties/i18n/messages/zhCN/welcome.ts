@@ -17,8 +17,6 @@ export const messages = {
   'welcome.copy.failure.fileTooLarge': '{file} 超过 {size}，超出了 Stacki 单个文件可复制的大小。',
   'welcome.copy.failure.notWebsite': '该文件夹中没有可复制的 HTML 页面。',
   'welcome.copy.failure.packageManager': '未安装 {manager}。请先安装，然后重试。',
-  'welcome.copy.failure.tooManyBytes': '文件夹超过 {size}，超出了 Stacki 可复制的大小。',
-  'welcome.copy.failure.tooManyFiles': '文件夹中的文件超过 {limit} 个，超出了 Stacki 可复制的数量。',
   'welcome.copy.installFailed': '副本已就绪，但其依赖包未能安装：{detail}',
   'welcome.copy.keptAsFiles': {
     other: '{count} 个页面保留为普通 HTML 文件，以便其地址继续有效：{files}',

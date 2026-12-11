@@ -5,7 +5,7 @@
 // are a way of looking, not part of the site.
 import { useState } from 'react';
 import { assert } from '../../../shared/core/assert';
-import { CMS_REMOTE_LIMITS, type RemoteCell, type RemoteDocumentSummary } from '../../../shared/properties/cmsRemote';
+import { type RemoteCell, type RemoteDocumentSummary } from '../../../shared/properties/cmsRemote';
 import type { RemoteSchemaField } from '../../../shared/properties/cmsRemoteSchema';
 import { ENGLISH_REMOTE_TEXT, type RemoteText } from './remoteTime';
 
@@ -145,7 +145,6 @@ export function tableGrid(shape: { readonly lead: boolean; readonly status: bool
   readonly columns: string;
   readonly widthPx: number;
 } {
-  assert(shape.columns <= CMS_REMOTE_LIMITS.columnsMax, 'A table shows few columns');
   const parts = [
     ...(shape.lead ? [`${LEAD_PX}px`] : []),
     `minmax(${NAME_MIN_PX}px, 2fr)`,
@@ -164,10 +163,9 @@ export function useColumnChoice(key: string): readonly [readonly RemoteColumn[],
   const storageKey = `stacki:cms-columns:${key}`;
   const [columns, setColumns] = useState<readonly RemoteColumn[]>(() => readColumns(storageKey));
   const choose = (next: readonly RemoteColumn[]) => {
-    const bounded = next.slice(0, CMS_REMOTE_LIMITS.columnsMax);
-    setColumns(bounded);
+    setColumns(next);
     try {
-      localStorage.setItem(storageKey, JSON.stringify(bounded));
+      localStorage.setItem(storageKey, JSON.stringify(next));
     } catch {
       // Private windows and blocked storage: the choice lasts until the view closes.
     }
@@ -188,11 +186,11 @@ function readColumns(storageKey: string): readonly RemoteColumn[] {
     return [];
   }
   const items: readonly unknown[] = stored;
-  return items.slice(0, CMS_REMOTE_LIMITS.columnsMax).flatMap((item): RemoteColumn[] => {
+  return items.flatMap((item): RemoteColumn[] => {
     const name: unknown = typeof item === 'object' && item !== null ? Reflect.get(item, 'name') : 0;
     const title: unknown = typeof item === 'object' && item !== null ? Reflect.get(item, 'title') : 0;
-    const valid = typeof name === 'string' && /^[A-Za-z0-9_][A-Za-z0-9_-]{0,63}$/.test(name) && !name.startsWith('_');
-    return valid && typeof title === 'string' ? [{ name, title: title.slice(0, 200) }] : [];
+    const valid = typeof name === 'string' && /^[A-Za-z0-9_][A-Za-z0-9_-]*$/.test(name) && !name.startsWith('_');
+    return valid && typeof title === 'string' ? [{ name, title }] : [];
   });
 }
 

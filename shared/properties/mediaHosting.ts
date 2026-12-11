@@ -15,22 +15,20 @@ import { parseMessageRef, type MessageRef } from '../core/i18n/messageReference'
 import { MediaInputError } from './mediaInputError';
 import { described, type Described, type MessageKey } from './i18n/messageRef';
 
+// No bound on how many connections a project keeps, how many files or folders a folder lists, how deeply folders nest,
+// how many files one upload carries or how long a name or label is: they are the person's own (AGENTS.md rule 11).
+// What is bounded here is what the hosts and the browser impose.
 export const MEDIA_HOSTING_LIMITS = {
-  connectionsPerProjectMax: 16,
-  // A folder's own entries a listing returns; a bigger folder is shown truncated.
-  entriesPerFolderMax: 5000,
-  // Folder levels below a connection's root that the panel navigates.
-  folderDepthMax: 32,
-  // S3 and R2 keys are at most 1,024 bytes of UTF-8; Bunny paths are shorter.
+  /** An object key's UTF-8 bytes: S3's maximum, which R2 follows. */
   keyBytesMax: 1024,
+  /** A host's access key id, as pasted. */
   keyIdCharsMax: 128,
-  labelCharsMax: 80,
+  /** A host's own failure sentence, which is its text, not the person's. */
   messageCharsMax: 1000,
-  nameCharsMax: 255,
+  /** A host's secret key or password, as pasted. */
   secretCharsMax: 512,
-  // Files one upload request carries.
-  uploadFilesMax: 100,
-  urlCharsMax: 2048,
+  /** Chromium opens no URL longer than 2 MiB (url::kMaxURLChars). */
+  urlCharsMax: 2 * 1024 * 1024,
 } as const satisfies Record<string, number>;
 
 /**
@@ -204,8 +202,8 @@ function parseEndpoint(input: unknown): string {
 
 function parseLabel(input: unknown): string {
   const label = text(input).trim();
-  if (label.length === 0 || label.length > MEDIA_HOSTING_LIMITS.labelCharsMax) {
-    throw new MediaInputError('assets.input.label', { max: MEDIA_HOSTING_LIMITS.labelCharsMax });
+  if (label.length === 0) {
+    throw new MediaInputError('assets.input.choose', { what: 'connection name' });
   }
   return label;
 }
@@ -373,9 +371,6 @@ export function parseMediaConnectionList(input: unknown): MediaConnectionList {
   if (!Array.isArray(connections)) {
     throw new Error('Expected a list of media connections.');
   }
-  if (connections.length > MEDIA_HOSTING_LIMITS.connectionsPerProjectMax) {
-    throw new Error('Too many media connections.');
-  }
   const parsed = connections.map(parseMediaConnection);
   assert(parsed.length === connections.length, 'Every listed connection parses');
   return { encryption, connections: parsed };
@@ -425,9 +420,11 @@ export function parseMediaMessage(input: unknown): string {
 /** One file or folder name: a single trimmed path segment the panel can show and the host can store. */
 export function parseMediaName(input: unknown): string {
   const name = text(input);
-  if (name.length === 0 || name.length > MEDIA_HOSTING_LIMITS.nameCharsMax) {
-    throw new Error(`A name is 1–${MEDIA_HOSTING_LIMITS.nameCharsMax} characters.`);
+  if (name.length === 0) {
+    throw new Error('A name cannot be empty.');
   }
+  // A name is part of its object's key, so the host's key bound is its bound too.
+  assertKeyBytes(name);
   if (name.trim() !== name) {
     throw new Error('A name cannot start or end with a space.');
   }
@@ -452,12 +449,9 @@ export function parseMediaFolder(input: unknown): string {
   if (folder === '') {
     return folder;
   }
-  const segments = folder.split('/');
-  if (segments.length > MEDIA_HOSTING_LIMITS.folderDepthMax) {
-    throw new Error('That folder is nested too deeply.');
-  }
-  segments.forEach(parseMediaName);
+  // The key bound first, so a name is never walked past what a host could store.
   assertKeyBytes(`${folder}/`);
+  folder.split('/').forEach(parseMediaName);
   return folder;
 }
 
@@ -491,9 +485,6 @@ export function parseMediaOrder(input: unknown): readonly string[] {
   if (!Array.isArray(input)) {
     throw new Error('Expected an order of names.');
   }
-  if (input.length > MEDIA_HOSTING_LIMITS.entriesPerFolderMax) {
-    throw new Error('Too many names to order.');
-  }
   const names = input.map(parseMediaName);
   if (new Set(names).size !== names.length) {
     throw new Error('An order names each file once.');
@@ -524,8 +515,8 @@ export function mediaKindOf(name: string): MediaFileKind {
 export function parseMediaListing(input: unknown): MediaListing {
   const value = record(input);
   const folder = parseMediaFolder(value['folder']);
-  const folders = boundedArray(value['folders'], 'folders').map((entry) => parseListedFolder(entry, folder));
-  const files = boundedArray(value['files'], 'files').map((entry) => parseListedFile(entry, folder));
+  const folders = listedArray(value['folders'], 'folders').map((entry) => parseListedFolder(entry, folder));
+  const files = listedArray(value['files'], 'files').map((entry) => parseListedFile(entry, folder));
   const truncated = value['truncated'];
   if (typeof truncated !== 'boolean') {
     throw new Error('Expected whether the listing is truncated.');
@@ -534,16 +525,12 @@ export function parseMediaListing(input: unknown): MediaListing {
   if (new Set(names).size !== names.length) {
     throw new Error('A listing names each entry once.');
   }
-  assert(folders.length + files.length <= 2 * MEDIA_HOSTING_LIMITS.entriesPerFolderMax, 'A listing stays bounded');
   return { folder, folders, files, truncated };
 }
 
-function boundedArray(input: unknown, what: string): readonly unknown[] {
+function listedArray(input: unknown, what: string): readonly unknown[] {
   if (!Array.isArray(input)) {
     throw new Error(`Expected listed ${what}.`);
-  }
-  if (input.length > MEDIA_HOSTING_LIMITS.entriesPerFolderMax) {
-    throw new Error(`Too many listed ${what}.`);
   }
   return input;
 }

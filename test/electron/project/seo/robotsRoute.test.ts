@@ -212,9 +212,11 @@ test('refused: nothing is written when the code would not serve the intended fil
   assert.equal(routeChange(STARTER, SITE, { op: 'access', agents: ['*'], access: 'allow' }), STARTER);
 });
 
-test('a list past the line limit is not recognised', () => {
-  const many = Array.from({ length: 5_001 }, (_line, index) => `"Disallow: /p${index}"`).join(', ');
-  assert.equal(readRobotsRoute(STARTER.replace('"Allow: /"]', `"Allow: /", ${many}]`)), undefined);
+test('a list of thousands of rules is read whole', () => {
+  const many = Array.from({ length: 6_000 }, (_line, index) => `"Disallow: /p${index}"`).join(', ');
+  const read = readRobotsRoute(STARTER.replace('"Allow: /"]', `"Allow: /", ${many}]`));
+  assert.ok(read !== undefined);
+  assert.equal(read.arrayLines.at(-1), 'Disallow: /p5999', 'the last rule is there');
 });
 
 // ---------------------------------------------------------------------------

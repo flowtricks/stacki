@@ -127,11 +127,9 @@ test('real read failures are named, and none of them holds a secret', async () =
   assert.equal(notText.error.code, 'not-text');
 
   const large = project();
-  fs.writeFileSync(path.join(large, '.env'), `# ${SECRET}${'x'.repeat(300 * 1024)}`);
-  const tooLarge = await listSecrets(large, '.env', noGit);
-  assert.ok(!tooLarge.ok);
-  assert.equal(tooLarge.error.code, 'too-large');
-  assert.ok(!tooLarge.error.message.includes(SECRET));
+  fs.writeFileSync(path.join(large, '.env'), `# ${SECRET}${'x'.repeat(300 * 1024)}\nA=1\n`);
+  const long = await listSecrets(large, '.env', noGit);
+  assert.ok(long.ok, 'a long file is read');
 
   if (process.platform !== 'win32' && process.getuid?.() !== 0) {
     const locked = project();

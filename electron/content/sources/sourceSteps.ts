@@ -10,9 +10,10 @@
 // "after" is refused as changed.
 import fs from 'node:fs';
 import path from 'node:path';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 
 import { assert } from '../../../shared/core/assert';
+import { PLATFORM_LIMITS } from '../../../shared/core/limits';
 import { err, ok, type Result } from '../../../shared/core/result';
 import type { StepDirection } from '../../../shared/properties/cmsSources/csvSourceContract';
 import { createProjectText, writeProjectText } from '../../documents/documentWrites';
@@ -21,8 +22,6 @@ export const SOURCE_STEP_LIMITS = {
   /** Steps kept for undo, oldest dropped first: as many as the app's own undo history keeps. */
   stepsMax: 100,
   filesPerStepMax: 4,
-  /** A project text a step reads to check it; the CSV codec's own cap, and far past any content config. */
-  textBytesMax: 8 * 1024 * 1024,
 } as const satisfies Record<string, number>;
 
 /** One file a step changes. `undefined` text is the file being absent. */
@@ -35,7 +34,7 @@ export interface FileChange {
 /** Why a step was not written: a file no longer holds what the step expects, or the disk refused. */
 export type StepProblem = 'changed' | 'filesystem';
 
-/** The text a project file holds now, or undefined when there is none. Throws on a file too large to be a source. */
+/** The text a project file holds now, or undefined when there is none. A file of any size a string can hold. */
 export function readProjectFile(root: string, file: string): string | undefined {
   const absolute = insideProject(root, file);
   let size: number;
@@ -44,7 +43,7 @@ export function readProjectFile(root: string, file: string): string | undefined 
   } catch {
     return undefined;
   }
-  if (size > SOURCE_STEP_LIMITS.textBytesMax) {
+  if (size > PLATFORM_LIMITS.stringUnitsMax) {
     throw new Error(`${file} is too large to change here.`);
   }
   return fs.readFileSync(absolute, 'utf8');
@@ -102,6 +101,19 @@ function insideProject(root: string, file: string): string {
   const absolute = path.resolve(root, file);
   assert(absolute.startsWith(`${path.resolve(root)}${path.sep}`), 'A step writes only inside its project');
   return absolute;
+}
+
+// Loader files as earlier releases wrote them, by the SHA-256 of their text: they stopped at a fixed number of rows or
+// posts. A project still holding one unchanged gets today's text; an edited one is the person's and stays.
+const EARLIER_LOADERS: ReadonlySet<string> = new Set([
+  'ea9e196c18381a0fb6494504d1212d9442f527ad3fe4cd6ec0921fa4696b9b30', // table-file v1
+  'd1632d22f6d2c9abbf125435c953bca97f856d2c8a34e9d31996698c4b0aeaf2', // rest-json v1
+  '59eca83f6e66380dc486d87dc76362115d41eb6ef65837a19cf9df9023631669', // rss-feed v1
+]);
+
+/** Whether a loader file's text is exactly what an earlier release of Stacki wrote. */
+export function isEarlierLoader(text: string): boolean {
+  return EARLIER_LOADERS.has(createHash('sha256').update(text).digest('hex'));
 }
 
 /** The changes that put a step back. */

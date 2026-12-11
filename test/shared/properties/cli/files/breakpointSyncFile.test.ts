@@ -39,10 +39,6 @@ test('documents the app would ignore or refuse are refused by the registry', () 
     ['a missing file in a place', { version: 1, laptop: { excluded: [{ locator: '2d535645:0' }] } }],
     ['a missing version', { laptop: {} }],
     ['a wrong version', { version: 2 }],
-    [
-      'too many places',
-      { version: 1, laptop: { excluded: Array.from({ length: 2001 }, (_, index) => ({ file: `src/${index}.css`, locator: '2d535645:0' })) } },
-    ],
     ['a duplicate place', { version: 1, laptop: { excluded: [place, place] } }],
   ];
   for (const [label, document] of bad) {

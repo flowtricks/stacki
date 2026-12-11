@@ -2,9 +2,6 @@
 // search matches so the matches can be marked. Pure, so the marks are testable without a screen.
 import { assert } from '../../../shared/core/assert';
 
-/** At most this many matches are marked in one path; a longer path is still shown whole. */
-const MATCHES_MAX = 16;
-
 export interface TextPart {
   readonly text: string;
   readonly match: boolean;
@@ -30,11 +27,8 @@ export function markedParts(text: string, query: string): readonly TextPart[] {
   const lower = text.toLowerCase();
   const parts: TextPart[] = [];
   let from = 0;
-  for (let count = 0; count < MATCHES_MAX; count += 1) {
-    const found = lower.indexOf(wanted, from);
-    if (found < 0) {
-      break;
-    }
+  // Each pass moves past one match, so the passes are bounded by the text.
+  for (let found = lower.indexOf(wanted); found >= 0; found = lower.indexOf(wanted, from)) {
     if (found > from) {
       parts.push({ text: text.slice(from, found), match: false });
     }

@@ -37,7 +37,6 @@ import {
   type AuditIgnore,
   type AuditIgnoredPage,
   type AuditIgnores,
-  AUDIT_IGNORE_LIMITS,
 } from '../../../shared/properties/auditIgnores';
 import { dismissErrorToast, reportActionToast } from '../../ui/errorNotices';
 import { agentTaskMessage, requestAgentTask } from '../../lib/agentTasks';
@@ -63,6 +62,7 @@ import { SilencedList, silencedCount } from './SilencedList';
 import { SilenceDialog, type SilenceScope } from './SilenceDialog';
 import { FindReplace } from './FindReplace';
 import { FixesInfo } from './FixesInfo';
+import { GrowingRows } from './GrowingRows';
 import { PerformanceBar } from './PerformanceBar';
 import { AUDIT_FILTERS, auditView, parseAuditFilter, type AuditFilter, type BuiltinAuditFilter } from './auditView';
 import type { AuditCodeTarget } from './codeTarget';
@@ -634,7 +634,6 @@ function BuiltinSilenceDialog(props: {
     <SilenceDialog
       subject={auditText.checkTitle(finding.check)}
       place={file}
-      reasonCharsMax={AUDIT_IGNORE_LIMITS.reasonCharsMax}
       choices={[
         {
           scope: 'spot',
@@ -786,7 +785,8 @@ function RuleRow(props: {
   const Icon = AUDIT_ICONS[rule.check];
   const title = auditText.checkTitle(rule.check);
   const files = byFile(rule.findings);
-  const trees = useAuditState().report?.trees;
+  const report = useAuditState().report;
+  const trees = report?.trees;
   return (
     <div className={`audits-rule ${props.open ? 'open' : ''} ${props.leaving ? 'leaving' : ''}`} aria-hidden={props.leaving ? true : undefined}>
       <div
@@ -808,9 +808,19 @@ function RuleRow(props: {
       </div>
       {props.open && (
         <div className="audits-rule-body">
-          {files.map(([file, findings]) => (
-            <FileGroup key={file} file={file} findings={findings} nodes={trees?.get(file)} actions={props.actions} panel={props.panel} />
-          ))}
+          <GrowingRows listKey={rule.key} items={files} batch={GROUP_ROWS_BATCH}>
+            {([file, findings]) => (
+              <FileGroup
+                key={file}
+                file={file}
+                findings={findings}
+                nodes={trees?.get(file)}
+                usage={report?.usage}
+                actions={props.actions}
+                panel={props.panel}
+              />
+            )}
+          </GrowingRows>
         </div>
       )}
     </div>
@@ -836,13 +846,20 @@ function BuiltinRuleMenu(props: { readonly check: AuditCheckId; readonly actions
 export function byFile(findings: readonly AuditFinding[]): readonly (readonly [string, readonly AuditFinding[]])[] {
   const groups = new Map<string, AuditFinding[]>();
   for (const finding of findings) {
-    groups.set(finding.file, [...(groups.get(finding.file) ?? []), finding]);
+    const group = groups.get(finding.file);
+    if (group === undefined) {
+      groups.set(finding.file, [finding]);
+    } else {
+      group.push(finding);
+    }
   }
   return [...groups];
 }
 
 /** Groups with at most this many occurrences start open; larger ones start closed. */
 export const GROUP_OPEN_MAX = 5;
+/** Files and occurrences an open group draws at a time; the rest follow as the list is scrolled. */
+const GROUP_ROWS_BATCH = 100;
 
 // A page, component or file under a rule: its icon, name and count behind a chevron, opening to
 // its element rows, indented as the Navigator indents children. The row only opens and closes;
@@ -851,6 +868,7 @@ function FileGroup(props: {
   readonly file: string;
   readonly findings: readonly AuditFinding[];
   readonly nodes: readonly PageNode[] | undefined;
+  readonly usage: ReadonlyMap<string, readonly string[]> | undefined;
   readonly actions: Actions;
   readonly panel: AuditsPanelProps;
 }) {
@@ -858,8 +876,7 @@ function FileGroup(props: {
   const [open, setOpen] = useState(props.findings.length <= GROUP_OPEN_MAX);
   const toggle = (): void => setOpen((value) => !value);
   const [first] = props.findings;
-  const usage = useAuditState().report?.usage;
-  const routes = routesUsing(props.file, props.findings, usage);
+  const routes = routesUsing(props.file, props.findings, props.usage);
   const place = usePlaceLine(props.file, first?.fileKind, routes);
   const auditText = useAuditText();
   // Links that read the same (five "Get started" buttons) are told apart by number, in the order the file holds them.
@@ -894,21 +911,23 @@ function FileGroup(props: {
       </div>
       {open && (
         <div className="audits-file-body">
-          {sameElementRuns(props.findings).map(([only, ...others]) =>
-            only === undefined ? undefined : others.length === 0 ? (
-              <Occurrence
-                key={only.id}
-                finding={only}
-                nodes={props.nodes}
-                routes={routes}
-                copy={copies.get(only)}
-                actions={props.actions}
-                panel={props.panel}
-              />
-            ) : (
-              <ElementGroup key={only.id} findings={[only, ...others]} nodes={props.nodes} routes={routes} actions={props.actions} panel={props.panel} />
-            ),
-          )}
+          <GrowingRows listKey={props.file} items={sameElementRuns(props.findings)} batch={GROUP_ROWS_BATCH}>
+            {([only, ...others]) =>
+              only === undefined ? undefined : others.length === 0 ? (
+                <Occurrence
+                  key={only.id}
+                  finding={only}
+                  nodes={props.nodes}
+                  routes={routes}
+                  copy={copies.get(only)}
+                  actions={props.actions}
+                  panel={props.panel}
+                />
+              ) : (
+                <ElementGroup key={only.id} findings={[only, ...others]} nodes={props.nodes} routes={routes} actions={props.actions} panel={props.panel} />
+              )
+            }
+          </GrowingRows>
         </div>
       )}
     </div>
@@ -974,9 +993,11 @@ function ElementGroup(props: {
       </div>
       {open && (
         <div className="audits-file-body">
-          {props.findings.map((finding) => (
-            <Occurrence key={finding.id} finding={finding} nodes={props.nodes} routes={props.routes} actions={props.actions} panel={props.panel} />
-          ))}
+          <GrowingRows listKey={first.id} items={props.findings} batch={GROUP_ROWS_BATCH}>
+            {(finding) => (
+              <Occurrence key={finding.id} finding={finding} nodes={props.nodes} routes={props.routes} actions={props.actions} panel={props.panel} />
+            )}
+          </GrowingRows>
         </div>
       )}
     </div>

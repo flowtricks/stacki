@@ -20,7 +20,7 @@
 // is refused there too.
 import type { Attr, PageNode } from '../../../shared/page/pageNode';
 import { assert } from '../../../shared/core/assert';
-import { LIMITS } from '../../../shared/core/limits';
+import { LIMITS, PLATFORM_LIMITS } from '../../../shared/core/limits';
 import { err, ok, type Result } from '../../../shared/core/result';
 
 export type UnlinkRefusal = 'not-rendered' | 'script' | 'inline-style' | 'island' | 'picture' | 'slot-twice' | 'unsupported';
@@ -66,8 +66,8 @@ export interface UnlinkMarkup {
 /** The attribute every marked element carries (electron/preload/frameRegions.ts PATH_ATTR). */
 const PATH_ATTRIBUTE = 'data-avb-p';
 /** Elements and text nodes one unlink may write: past this the output is not something to inline. */
-const OUTPUT_NODES_MAX = 20_000;
-const MARKS_MAX = 64;
+const OUTPUT_NODES_MAX = PLATFORM_LIMITS.arrayLengthMax;
+const MARKS_MAX = PLATFORM_LIMITS.arrayLengthMax;
 const VOID_ELEMENTS: ReadonlySet<string> = new Set([
   'area',
   'base',

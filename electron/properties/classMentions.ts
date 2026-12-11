@@ -47,7 +47,7 @@ export function classMentionFiles(texts: MentionTexts, classes: readonly string[
     scanMentions(file.text, interest, hits);
     for (const name of hits.words) {
       const list = found.get(name);
-      if (list !== undefined && list.length < CLASS_USAGE_LIMITS.filesPerClassMax) {
+      if (list !== undefined) {
         list.push(file.rel);
       }
     }

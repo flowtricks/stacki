@@ -1,9 +1,9 @@
 // Goal: the Files panel's git answer is true to real repositories: every kind of change, a project in a subfolder of a
 // repository, names with spaces and accents, whole untracked and ignored folders, a project that is itself new or
-// ignored, no repository at all, and bounds that end in "too many" instead of a shorter list.
+// ignored, no repository at all, and answers of any size that arrive whole.
 //
 // Method: real git in temporary repositories, run through the same reader main uses (electron/git/gitFileStatus.ts),
-// each answer passed through the wire parser (shared/ipc/fileExplorer.ts) as the renderer receives it. The bounds and
+// each answer passed through the wire parser (shared/ipc/fileExplorer.ts) as the renderer receives it. Large answers and
 // the codes git rarely makes are checked on porcelain text.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -15,7 +15,7 @@ const { promisify } = require('node:util');
 const { waitForSteady } = require('../../helpers/waitFor.js');
 const { describeFileGitStatus, readFileGitStatus } = require('#dist/electron/git/gitFileStatus.js');
 const { fileGitStateOf } = require('#dist/electron/git/gitHistory.js');
-const { parseFileGitStatus, FILE_GIT_LIMITS } = require('#dist/shared/ipc/fileExplorer.js');
+const { parseFileGitStatus } = require('#dist/shared/ipc/fileExplorer.js');
 
 const execFileAsync = promisify(execFile);
 const environment = { ...process.env, GIT_OPTIONAL_LOCKS: '0', LC_ALL: 'C' };
@@ -138,18 +138,15 @@ test('outside a repository, and with no git at all, the answer is none; another 
   await assert.rejects(() => readFileGitStatus(refused, folder), /dubious ownership/);
 });
 
-test('past the bound the answer is "too many", never a shorter list; too many ignored entries dim nothing', () => {
-  const records = (code, count) => Array.from({ length: count }, (_each, index) => `${code} f${index}`).join('\0') + '\0';
-  const atBound = describeFileGitStatus(records(' M', FILE_GIT_LIMITS.changesMax), '');
-  assert.equal(atBound.kind, 'repository');
-  assert.equal(atBound.changes.length, FILE_GIT_LIMITS.changesMax);
-  assert.deepEqual(describeFileGitStatus(records(' M', FILE_GIT_LIMITS.changesMax + 1), ''), { kind: 'too-many', limit: FILE_GIT_LIMITS.changesMax });
-  const ignored = describeFileGitStatus(`${records('!!', FILE_GIT_LIMITS.ignoredMax + 1)} M kept\0`, '');
-  assert.deepEqual(ignored.ignored, []);
-  assert.deepEqual(
-    ignored.changes.map((entry) => entry.path),
-    ['kept'],
-  );
+test('any number of changed and ignored entries arrives whole', () => {
+  const records = (code, count) => Array.from({ length: count }, (_each, index) => `${code} ${code.trim()}f${index}`).join('\0') + '\0';
+  const answer = describeFileGitStatus(`${records(' M', 30_000)}${records('!!', 30_000)}`, '');
+  assert.equal(answer.kind, 'repository');
+  assert.equal(answer.changes.length, 30_000);
+  assert.equal(answer.ignored.length, 30_000);
+  const parsed = parseFileGitStatus(answer);
+  assert.equal(parsed.changes.length, 30_000);
+  assert.equal(parsed.ignored.length, 30_000);
 });
 
 test('every porcelain code reads as one state, the working tree winning, and an unknown one throws', () => {
@@ -170,13 +167,11 @@ test('the wire parser refuses what is not a git answer', () => {
   for (const bad of [
     undefined,
     { kind: 'other' },
-    { kind: 'too-many', limit: -1 },
     { ...good, whole: 'half' },
     { ...good, changes: [{ path: '../a', state: 'modified', folder: false }] },
     { ...good, changes: [{ path: '', state: 'modified', folder: false }] },
     { ...good, changes: [{ path: 'a', state: 'ignored', folder: false }] },
     { ...good, ignored: [{ path: 'a' }] },
-    { ...good, ignored: Array.from({ length: FILE_GIT_LIMITS.ignoredMax + 1 }, () => ({ path: 'a', folder: false })) },
   ]) {
     assert.throws(() => parseFileGitStatus(bad), JSON.stringify(bad)?.slice(0, 80));
   }

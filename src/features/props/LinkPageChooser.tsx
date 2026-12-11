@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import Dropdown, { type DropdownOption } from '../../ui/Dropdown';
 import { CmsIcon, FileIcon } from '../../ui/Icons';
-import { linkChoices, LINK_ROWS_DRAWN_MAX, templatesToLoad, type LinkChoice, type LinkEntryLoader, type LinkTemplateState } from './linkEntries';
+import { linkChoices, templatesToLoad, type LinkChoice, type LinkEntryLoader, type LinkTemplateState } from './linkEntries';
 import type { LinkPage } from './linkType';
 
 // The link field's Page tab: a searchable menu of the project's pages, with each template page
@@ -31,7 +31,6 @@ export default function LinkPageChooser({ text, pages, loadEntries, onPick }: Li
       options={options.map(linkChoiceOption)}
       searchable
       searchPlaceholder={translate('props.link.searchPages')}
-      rowsMax={LINK_ROWS_DRAWN_MAX}
       loading={loading}
       livePreview={false}
       onChange={onPick}

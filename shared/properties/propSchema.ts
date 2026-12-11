@@ -2,7 +2,7 @@
 // Parse the metadata the props panel consumes, including branch-specific defaults,
 // rather than carrying unknown shapes into control and visibility decisions.
 import { assert } from '../core/assert';
-import { LIMITS } from '../core/limits';
+import { LIMITS, PLATFORM_LIMITS } from '../core/limits';
 import { toArray, toRecord } from '../core/record';
 import { definedFields } from '../core/boundary';
 import { parseValueShape, type ValueShape } from './valueShape';
@@ -52,8 +52,8 @@ export interface PropVariantTag {
   readonly key: string;
   readonly value: string;
 }
-// Kinds of item one list holds; the prop model's own bound (propModel.ts listVariantsMax).
-export const PROP_ITEM_VARIANTS_MAX = 8;
+// Kinds of item one list holds: as many as the component declares (propModel.ts listVariantsMax).
+export const PROP_ITEM_VARIANTS_MAX = PLATFORM_LIMITS.arrayLengthMax;
 // What a value only code can give is (see propModelSchema.ts schemaTypeOf): an object,
 // a function (an action) or a type no field can fill in (`any`, a promise).
 export const CODE_KINDS = ['object', 'function', 'opaque'] as const;
@@ -326,7 +326,7 @@ function schemaItemKind(input: unknown, where: string): PropItemKind {
   }
   return kind;
 }
-// Two to PROP_ITEM_VARIANTS_MAX kinds; an object's shape is bounded as any shape is, and its tag names one of its members.
+// Two or more kinds; an object's shape is bounded as any shape is, and its tag names one of its members.
 function schemaItemVariants(input: unknown, where: string): readonly PropItemVariant[] {
   const variants = schemaArray(input, where, PROP_ITEM_VARIANTS_MAX).map((item, index): PropItemVariant => {
     const at = `${where}[${index}]`;

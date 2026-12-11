@@ -6,7 +6,7 @@ import { ComponentAnalysis } from './componentAnalysis';
 import { batchedRead } from '../../shared/batchedRead';
 import { opendir, readFile, realpath, stat, mkdir, lstat } from 'node:fs/promises';
 import path from 'node:path';
-import { sourcePath, filePath, MAX_SOURCE } from '../../shared/validation';
+import { sourcePath, filePath } from '../../shared/validation';
 import { isDataFile, sourceBytesMax } from '../../shared/dataFileLimit';
 import { dataFileTooLarge } from '../../shared/dataFileRefusal';
 import { packageComponentFiles, readPackageSource, packageComponentImport } from '../../../vendor/stacki/electron/lib/componentSources';
@@ -106,7 +106,8 @@ export async function readSource(root: string, relative: string): Promise<string
 export async function walk(root: string, directory: string): Promise<string[]> {
   const queue = [directory];
   const files: string[] = [];
-  for (let index = 0; index < queue.length && index < 10_000; index++) {
+  // Links are skipped, so the walk visits each folder of the project once, however many there are.
+  for (let index = 0; index < queue.length; index++) {
     const current = queue[index];
     if (!current) {
       break;
@@ -120,25 +121,15 @@ export async function walk(root: string, directory: string): Promise<string[]> {
       }
       throw error;
     }
-    let visited = 0;
     for await (const entry of entries) {
-      if (++visited > 110_000) {
-        throw new Error('Project directory exceeds its entry limit');
-      }
       if (entry.name.startsWith('.') || entry.isSymbolicLink()) {
         continue;
       }
       const relative = `${current}/${entry.name}`;
       if (entry.isDirectory()) {
-        if (queue.length >= 10_000) {
-          throw new Error('Project directory limit exceeded');
-        }
         queue.push(relative);
       } else if (entry.isFile()) {
         files.push(relative);
-      }
-      if (files.length > 100_000) {
-        throw new Error('Project file limit exceeded');
       }
     }
   }
@@ -215,17 +206,18 @@ export async function scanProject(root: string, analysis = new ComponentAnalysis
   };
 }
 
+/** A source file's text for the scan, whole at any size: a large one must not stop the project from opening. */
+export async function readScanSource(root: string, file: string): Promise<string> {
+  sourcePath(file);
+  return readFile(await safePath(root, file), 'utf8');
+}
+
 async function readComponentSource(root: string, file: string): Promise<string> {
-  return file.startsWith('node_modules/') ? readPackageSource(root, file) : readSource(root, file);
+  return file.startsWith('node_modules/') ? readPackageSource(root, file) : readScanSource(root, file);
 }
 
 async function scanStyleClasses(root: string, files: readonly string[]) {
-  const batches = await batchedRead(files, async (file) => {
-    // These names only feed class suggestions, so a stylesheet past the editing limit (a
-    // minified vendor file in public/) is skipped rather than failing the project scan.
-    const size = (await stat(await safePath(root, file))).size;
-    return size > MAX_SOURCE ? [] : sourceClasses(file, await readSource(root, file));
-  });
+  const batches = await batchedRead(files, async (file) => sourceClasses(file, await readFile(await safePath(root, file), 'utf8')));
   return new Set(batches.flat());
 }
 

@@ -42,7 +42,6 @@ interface WarmupConfig {
 }
 
 const PAGE_TEMPLATES_MAX = 2;
-const ROUTES_INSPECTED_MAX = 10000;
 const PREVIEW_REQUEST_TIMEOUT_MS = 60_000;
 
 export function previewWarmupIntegration(project: string) {
@@ -114,7 +113,7 @@ async function previewWarmupRequest(url: string): Promise<void> {
 
 export function previewWarmupFiles(routes: readonly WarmupRoute[]): readonly string[] {
   const files = new Set<string>();
-  for (const route of routes.slice(0, ROUTES_INSPECTED_MAX)) {
+  for (const route of routes) {
     const file = route.entrypoint;
     if (route.origin !== 'project' || !file || !/\.(astro|md|mdx)$/.test(file)) {
       continue;
@@ -125,7 +124,6 @@ export function previewWarmupFiles(routes: readonly WarmupRoute[]): readonly str
     }
     files.add(file);
   }
-  assert(files.size <= ROUTES_INSPECTED_MAX, 'Warmup candidates must remain bounded');
   // Dynamic templates commonly share the site's largest layout. Prefer broad
   // routes before narrow ones, so one compilation benefits many destinations.
   const selected = [...files]

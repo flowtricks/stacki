@@ -8,18 +8,8 @@
 // - Locking a stylesheet or folder replaces the name locks that only its
 //   selectors needed, so the keep list does not fill up with duplicates.
 import { assert } from '../../../shared/core/assert';
-import { err, ok, type Result } from '../../../shared/core/result';
-import { ENGLISH_TRANSLATE } from '../../../shared/properties/i18n/englishTranslator';
-import type { Translator } from '../../../shared/properties/i18n/messageRef';
 import { verdictNames, type SelectorEntry, type SelectorReport } from '../../../shared/properties/selectorUsage';
-import {
-  STYLE_KEEP_LIMITS,
-  isLockedFolder,
-  keepMatcher,
-  stylesheetLock,
-  stylesheetLockMatcher,
-  type StyleKeepList,
-} from '../../../shared/properties/styleKeepList';
+import { isLockedFolder, keepMatcher, stylesheetLock, stylesheetLockMatcher, type StyleKeepList } from '../../../shared/properties/styleKeepList';
 import { exactPatterns } from './selectorList';
 
 /** Names and stylesheet paths to add to or drop from the keep list. */
@@ -37,15 +27,10 @@ function coveredBy(entry: string, rel: string): boolean {
 
 /**
  * Unlock `target`, a locked row in a locked stylesheet: drop the lock that
- * covers it and lock every other selector that lock was keeping by name.
- * Refused, not truncated, when the names would pass the keep list's bound.
+ * covers it and lock every other selector that lock was keeping by name,
+ * however many there are.
  */
-export function unlockOneChange(
-  report: SelectorReport,
-  keepList: StyleKeepList,
-  target: SelectorEntry,
-  translate: Translator = ENGLISH_TRANSLATE,
-): Result<KeepListChange, string> {
+export function unlockOneChange(report: SelectorReport, keepList: StyleKeepList, target: SelectorEntry): KeepListChange {
   assert(target.verdict.kind === 'kept', 'unlockOneChange: only a locked row is unlocked');
   const covering = stylesheetLock(keepList, target.rel);
   assert(covering !== undefined, 'unlockOneChange: the row is in a locked stylesheet');
@@ -70,18 +55,13 @@ export function unlockOneChange(
       }
     }
   }
-  const size = new Set([...keepList.keep, ...add]).size;
-  if (size > STYLE_KEEP_LIMITS.patternsMax) {
-    const where = isLockedFolder(covering) ? covering : covering.slice(covering.lastIndexOf('/') + 1);
-    return err(translate('selectors.lock.tooMany', { selector: target.selector, count: add.size, where, limit: STYLE_KEEP_LIMITS.patternsMax }));
-  }
   const change = { add: [...add], remove: exactPatterns(keepList, [...targetNames]), lock: [], unlock: [covering] };
   // Postcondition: none of the target's names stays locked by this change.
   assert(
     change.add.every((name) => !targetNames.has(name)),
     'unlockOneChange: the unlocked row is not locked again',
   );
-  return ok(change);
+  return change;
 }
 
 /**

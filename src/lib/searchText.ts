@@ -37,7 +37,6 @@ export interface HighlightSegment {
  * a highlight. With no words, or none found, the whole label is one run.
  */
 export function highlightSegments(label: string, words: readonly string[]): readonly HighlightSegment[] {
-  assert(label.length <= 100_000, 'A label is short enough to cut');
   if (words.length === 0) {
     return [{ text: label, hit: false }];
   }

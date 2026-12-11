@@ -511,13 +511,14 @@ test('the detected sitemap passes the boundary parser, and a bad one is refused'
   assert.deepEqual(parseSitemapDetection(good), good);
   assert.deepEqual(parseSitemapDetection({ kind: 'none' }), { kind: 'none' });
   assert.deepEqual(parseSitemapDetection({ ...good, addresses: [] }), { ...good, addresses: [] });
+  const many = { ...good, files: Array.from({ length: 40 }, (_, index) => `sitemap-${index}.xml`), addresses: [] };
+  assert.deepEqual(parseSitemapDetection(many), many, 'every sitemap the site serves is listed');
   for (const bad of [
     { ...good, addresses: ['ftp://x.test/sitemap.xml'] },
     { ...good, addresses: ['javascript:alert(1)'] },
-    { ...good, addresses: [`https://x.test/${'a'.repeat(2_100)}`] },
+    { ...good, addresses: [`https://x.test/${'a'.repeat(2 * 1024 * 1024)}`] },
     { ...good, files: [] },
     { ...good, files: ['a.xml', 'b.xml'] },
-    { ...good, files: ['a', 'b', 'c', 'd'], addresses: [] },
     { ...good, origin: 'somewhere' },
     { kind: 'maybe' },
     'found',

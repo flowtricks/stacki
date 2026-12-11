@@ -14,17 +14,17 @@
 
 import { record, text } from '../core/boundary';
 import { assert } from '../core/assert';
+import { LIMITS } from '../core/limits';
 import { parseOptionalMessageRef, type MessageRef } from '../core/i18n/messageReference';
 import { ENGLISH_TRANSLATE } from './i18n/englishTranslator';
 import type { Translator } from './i18n/messageRef';
 
 export const ENTRY_SLUG_LIMITS = {
-  /** Sanity's own slug default, and a URL segment anyone can still read. */
-  charsMax: 96,
-  /** Sibling slugs a document carries for the duplicate check; a collection past it is checked on rename. */
-  takenMax: 2000,
-  /** A folder prefix as long as a project path may be. */
-  folderCharsMax: 512,
+  /** A slug names its file: every common filesystem stops a name at 255 units, and the extension takes five. */
+  charsMax: 250,
+  /** Where a slug made from a long title is cut: Sanity's own default, and a URL segment anyone can still read. */
+  generatedCharsMax: 96,
+  /** A lock's reason is our own sentence, or a server's, cut for the line under the field. */
   reasonCharsMax: 400,
 } as const;
 
@@ -66,8 +66,8 @@ export function slugWords(typed: string): string {
 /** A name made into a slug within the bound, cut at a word where it can be. */
 export function slugify(typed: string): string {
   const words = slugWords(typed);
-  const slug = cut(words, ENTRY_SLUG_LIMITS.charsMax);
-  assert(slug.length <= ENTRY_SLUG_LIMITS.charsMax, 'A slug stays within its bound');
+  const slug = cut(words, ENTRY_SLUG_LIMITS.generatedCharsMax);
+  assert(slug.length <= ENTRY_SLUG_LIMITS.generatedCharsMax, 'A made slug stays readable');
   assert(!slug.startsWith('-'), 'A slug never starts with a hyphen');
   return slug;
 }
@@ -152,22 +152,21 @@ export function parseEntrySlugText(input: unknown): string {
 export function parseEntrySlug(input: unknown): EntrySlug {
   const value = record(input);
   const folder = text(value['folder']);
-  if (folder.length > ENTRY_SLUG_LIMITS.folderCharsMax) {
+  if (folder.length > LIMITS.ipcPathCharsMax) {
     throw new Error('The entry folder is too long.');
   }
   if (folder !== '' && !folder.endsWith('/')) {
     throw new Error('An entry folder ends with a slash.');
   }
   const stored = text(value['value']);
-  if (stored.length > ENTRY_SLUG_LIMITS.folderCharsMax || stored.includes('/')) {
+  if (stored.length > LIMITS.ipcPathCharsMax || stored.includes('/')) {
     throw new Error('Invalid entry slug.');
   }
   const taken = value['taken'];
-  if (!Array.isArray(taken) || taken.length > ENTRY_SLUG_LIMITS.takenMax) {
-    throw new Error('Expected the slugs already taken, within the bound.');
+  if (!Array.isArray(taken)) {
+    throw new Error('Expected the slugs already taken.');
   }
   const slugs = taken.map((each: unknown) => text(each));
-  assert(slugs.length <= ENTRY_SLUG_LIMITS.takenMax, 'Taken slugs are bounded');
   return { folder, value: stored, taken: slugs, rename: parseRename(value['rename']) };
 }
 

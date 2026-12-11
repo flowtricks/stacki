@@ -53,7 +53,7 @@ async function commit(
 ): Promise<{ ok: true; files: number | undefined }> {
   const subject = message?.trim() || 'Update from Stacki';
   assert(subject.length > 0, 'commit: the subject is never empty');
-  if (subject.length > MAIN_LIMITS.commitMessageCharsMax || subject.includes('\0')) {
+  if (subject.includes('\0')) {
     throw new ReferencedError('git.error.messageTooLong');
   }
   const chosen = Array.isArray(paths) ? [...new Set(paths.filter(Boolean).map(String))] : undefined;
@@ -65,23 +65,47 @@ async function commit(
     throw new ReferencedError('git.error.operationInProgress', { operation });
   }
   const commitOptions = { timeout: MAIN_LIMITS.commitTimeoutMs };
-  if (operation === 'merge') {
-    await git(projectPath, ['--literal-pathspecs', 'add', '--all', '--', ...(chosen ?? ['.'])]);
-    await git(projectPath, ['commit', '-m', subject], commitOptions);
-    return { ok: true, files: chosen?.length };
-  }
-  if (!chosen) {
-    await git(projectPath, ['add', '--all', '--', '.']);
-    await git(projectPath, ['commit', '-m', subject, '--', '.'], commitOptions);
-    return { ok: true, files: undefined };
-  }
-  // `--all` on the pathspec so a file the user DELETED is staged as a deletion; plain `git add` on a missing path is an error.
-  // A pathspec on `commit` ignores whatever else happens to be staged, which is exactly what "only these" has to mean.
-  await withPathspec(chosen, async (pathspec) => {
-    await git(projectPath, ['--literal-pathspecs', 'add', '--all', ...pathspec.add]);
-    await git(projectPath, ['--literal-pathspecs', 'commit', '-m', subject, ...pathspec.commit], commitOptions);
+  return withMessage(subject, async (message) => {
+    if (operation === 'merge') {
+      if (chosen) {
+        await withPathspec(chosen, (pathspec) => git(projectPath, ['--literal-pathspecs', 'add', '--all', ...pathspec.add]));
+      } else {
+        await git(projectPath, ['--literal-pathspecs', 'add', '--all', '--', '.']);
+      }
+      await git(projectPath, ['commit', ...message], commitOptions);
+      return { ok: true, files: chosen?.length };
+    }
+    if (!chosen) {
+      await git(projectPath, ['add', '--all', '--', '.']);
+      await git(projectPath, ['commit', ...message, '--', '.'], commitOptions);
+      return { ok: true, files: undefined };
+    }
+    // `--all` on the pathspec so a file the user DELETED is staged as a deletion; plain `git add` on a missing path is an error.
+    // A pathspec on `commit` ignores whatever else happens to be staged, which is exactly what "only these" has to mean.
+    await withPathspec(chosen, async (pathspec) => {
+      await git(projectPath, ['--literal-pathspecs', 'add', '--all', ...pathspec.add]);
+      await git(projectPath, ['--literal-pathspecs', 'commit', ...message, ...pathspec.commit], commitOptions);
+    });
+    return { ok: true, files: chosen.length };
   });
-  return { ok: true, files: chosen.length };
+}
+
+/**
+ * The arguments that carry a commit message: the message itself when it is short, or a file git reads when it is long (a
+ * process argument list has a hard size limit, and a message may be any length). The file is removed afterwards.
+ */
+async function withMessage<Value>(message: string, work: (flags: readonly string[]) => Promise<Value>): Promise<Value> {
+  if (message.length <= MAIN_LIMITS.commitMessageArgumentCharsMax) {
+    return work(['-m', message]);
+  }
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'stacki-message-'));
+  const file = path.join(directory, 'message');
+  try {
+    await fs.writeFile(file, message, 'utf8');
+    return await work(['-F', file]);
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
 }
 
 /**

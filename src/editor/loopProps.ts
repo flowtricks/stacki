@@ -16,7 +16,6 @@ import { parser } from '@lezer/javascript';
 import type { SyntaxNode } from '@lezer/common';
 import { assert } from '../../shared/core/assert';
 import { indentUnitOf, withIndentUnit } from '../../shared/core/indent';
-import { LIMITS } from '../../shared/core/limits';
 
 const typescript = parser.configure({ dialect: 'ts' });
 
@@ -51,7 +50,6 @@ export interface NewProp {
 }
 
 const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
-const LOCAL_SUFFIX_MAX = 100;
 
 /** The first `const { … } = Astro.props` of the frontmatter, if it has one. */
 export function readPropsDestructure(frontmatter: string): PropsDestructure | undefined {
@@ -60,7 +58,7 @@ export function readPropsDestructure(frontmatter: string): PropsDestructure | un
     return undefined;
   }
   const entries: PropEntry[] = [];
-  for (let child = pattern.firstChild; child !== null && entries.length < LIMITS.propSchemaFieldsMax; child = child.nextSibling) {
+  for (let child = pattern.firstChild; child !== null; child = child.nextSibling) {
     if (child.name === 'PatternProperty') {
       const entry = entryOf(child, frontmatter);
       if (entry !== undefined) {
@@ -83,13 +81,14 @@ export function propNamed(frontmatter: string, local: string): PropEntry | undef
 export function freeLocal(key: string, taken: ReadonlySet<string>): string {
   assert(IDENTIFIER.test(key), 'A prop name is an identifier');
   const base = `prop${key.charAt(0).toUpperCase()}${key.slice(1)}`;
-  for (let suffix = 1; suffix <= LOCAL_SUFFIX_MAX; suffix++) {
+  // One more try than there are names taken, so one of them is free.
+  for (let suffix = 1; suffix <= taken.size + 1; suffix++) {
     const name = suffix === 1 ? base : `${base}${suffix}`;
     if (!taken.has(name)) {
       return name;
     }
   }
-  assert(false, 'A free local name is found within the suffix bound');
+  assert(false, 'A free local name is found among one more than the taken names');
   return base;
 }
 
@@ -145,7 +144,7 @@ export function propTooltip(frontmatter: string, key: string): string {
     return '';
   }
   let comment = '';
-  for (let child = body.firstChild, count = 0; child !== null && count < LIMITS.propSchemaFieldsMax; child = child.nextSibling, count++) {
+  for (let child = body.firstChild; child !== null; child = child.nextSibling) {
     if (child.name === 'BlockComment') {
       comment = frontmatter.slice(child.from, child.to);
     } else if (child.name === 'PropertyType') {

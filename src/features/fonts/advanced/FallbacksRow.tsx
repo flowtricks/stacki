@@ -68,7 +68,6 @@ export function FallbacksRow({ setting, editable, version, send, end }: RowProps
             value={PICK}
             searchable
             searchPlaceholder={translate('fonts.advanced.fallbackSearch')}
-            disabled={typedFallbackProblem(values, 'serif') === 'too-many'}
             options={[
               { value: PICK, label: translate('fonts.advanced.fallbackPick'), pinned: true },
               ...choices.map((choice) => ({

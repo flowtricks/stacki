@@ -7,7 +7,6 @@ import { assert } from '../../shared/core/assert';
 import { LIMITS } from '../../shared/core/limits';
 import { toRecord, toArray } from '../../shared/core/record';
 import {
-  DATA_SUGGEST_LIMITS,
   parseDeclarations,
   parseDeclarationTypes,
   type ImportLike,
@@ -30,7 +29,7 @@ import { loopSourcePath, parseLoopHead } from './loopSource';
 import { loopIndexesOfCopy } from './loopSelection';
 import type { LoopCopy } from './loopSelection';
 import type { ImportedValue } from './importedValues';
-import { TEMPLATE_CODE_LIMITS, type TemplateCodeName } from '../../shared/page/templateCodeTypes';
+import type { TemplateCodeName } from '../../shared/page/templateCodeTypes';
 export {
   QUERY_MARK,
   type MarkedQuery,
@@ -86,16 +85,21 @@ export function scopeCompletions(context: DataContext = {}): { label: string; de
     seen.add(label);
     out.push({ label, detail });
   };
-  const walk = (nodes: readonly TreeNode[] | undefined, depth: number): void => {
-    for (const node of nodes ?? []) {
+  // Every field the tree holds, however deep, in the tree's own order. A stack, so depth never grows the call stack.
+  const walk = (roots: readonly TreeNode[]): void => {
+    const pending = [...roots].reverse();
+    for (let node = pending.pop(); node !== undefined; node = pending.pop()) {
       add(node.path, node.preview ? String(node.preview).slice(0, 40) : (node.section ?? ''));
-      if (depth < DATA_SUGGEST_LIMITS.completionDepthMax && Array.isArray(node.children)) {
-        walk(node.children, depth + 1);
+      for (let index = (node.children?.length ?? 0) - 1; index >= 0; index--) {
+        const child = node.children?.[index];
+        if (child !== undefined) {
+          pending.push(child);
+        }
       }
     }
   };
   try {
-    walk(dataTree(context), 0);
+    walk(dataTree(context));
   } catch {
     /* a half-written frontmatter parses to nothing; the names below still do */
   }
@@ -175,11 +179,11 @@ function shapeChildren(field: SchemaField | undefined, base: string): TreeNode[]
 // property's item fields nest.
 function shapeNodes(owner: Pick<ShapeMember, 'shape' | 'shapeIsList'>, base: string, depth: number): TreeNode[] {
   const shape = owner.shape ?? [];
-  assert(depth <= LIMITS.listFieldDepthMax, 'shapeNodes: the shape nests within its bound');
+  assert(depth <= LIMITS.treeDepthMax, 'shapeNodes: the shape nests within the tree bound');
   const fields = (at: string): TreeNode[] =>
     shape.map((member) => {
       const path = `${at}.${member.name}`;
-      const nested = member.shape?.length && depth < LIMITS.listFieldDepthMax ? shapeNodes(member, path, depth + 1) : undefined;
+      const nested = member.shape?.length && depth < LIMITS.treeDepthMax ? shapeNodes(member, path, depth + 1) : undefined;
       return {
         path,
         key: member.name,
@@ -715,7 +719,7 @@ function collectionEntryNodes(
   const indexes = new Set<number>();
   const prefix = `${collection.name}[`;
   for (const key of Object.keys(samples)) {
-    const match = key.startsWith(prefix) ? /^\[(\d{1,6})\]$/.exec(key.slice(collection.name.length)) : undefined;
+    const match = key.startsWith(prefix) ? /^\[(\d+)\]$/.exec(key.slice(collection.name.length)) : undefined;
     const index = match?.[1] === undefined ? undefined : Number(match[1]);
     if (index !== undefined && (collection.count === undefined || index < collection.count)) {
       indexes.add(index);
@@ -998,7 +1002,6 @@ export function dataTree(context: DataContext | undefined): TreeNode[] {
 //     Innermost loop first, as the items are; a name an inner loop declares again hides the outer one. A literal
 //     shows its value, anything else what kind of value it is, since its value is only known when it runs.
 function buildCodeNodes(names: readonly TemplateCodeName[], seen: Set<string>): TreeNode[] {
-  assert(names.length <= TEMPLATE_CODE_LIMITS.namesMax * (LIMITS.treeDepthMax + 1), 'buildCodeNodes: names are bounded per loop');
   const nodes: TreeNode[] = [];
   for (const entry of [...names].reverse()) {
     const read: TreeNode =
@@ -1045,21 +1048,20 @@ function collectionListNode(name: string, page: PageData): TreeNode | undefined 
 // `const collections = { "campus": …, "nav-links": … }`: an object written out
 // whose entries are collection lists, each opening to one sampled item.
 // Undefined when none of its entries is one.
-const HOLDER_ENTRIES_MAX = 100;
 function listsHolderNode(name: string, value: string, page: PageData): TreeNode | undefined {
   const keys = page.reader?.keysOf(value);
   if (keys === undefined) {
     return undefined;
   }
   const children: TreeNode[] = [];
-  for (const key of keys.slice(0, HOLDER_ENTRIES_MAX)) {
+  for (const key of keys) {
     const path = /^[A-Za-z_$][\w$]*$/.test(key) ? `${name}.${key}` : `${name}[${JSON.stringify(key)}]`;
     const node = collectionListNode(path, page);
     if (node !== undefined) {
       children.push({ ...node, key });
     }
   }
-  assert(children.length <= HOLDER_ENTRIES_MAX, 'A holder lists a bounded number of lists');
+  assert(children.length <= keys.length, 'A holder lists at most one list per key');
   return children.length === 0
     ? undefined
     : {

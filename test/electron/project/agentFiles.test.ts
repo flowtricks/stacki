@@ -66,10 +66,10 @@ test('discovery lists both CLIs’ definitions and shows each problem inline', (
   assert.ok(syntax?.kind === 'syntax' && syntax.line !== undefined && syntax.line >= 2);
 });
 
-test('YAML aliases cannot expand a definition, and a huge file is a problem', () => {
+test('YAML aliases cannot expand a definition, and a huge file is read like any other', () => {
   const bomb = `---\na: &a ["x","x"]\nb: [*a,*a]\nname: a\ndescription: b\n---\n`;
   assert.equal(readClaudeAgentMeta(bomb).problems[0]?.kind, 'syntax');
-  assert.deepEqual(readClaudeAgentMeta(`---\nname: a\ndescription: b\n---\n${'x'.repeat(300 * 1024)}`).problems, [{ kind: 'too-large' }]);
+  assert.deepEqual(readClaudeAgentMeta(`---\nname: a\ndescription: b\n---\n${'x'.repeat(2 * 1024 * 1024)}`).problems, []);
 });
 
 test('a paired agent is a source and two files; a collision with any agent is refused', (context) => {

@@ -4,12 +4,13 @@
 // taking it), so the highlight is controlled by the input, which routes the arrow keys, Enter, Tab and
 // Esc here through `pickerKeymap`. While the skill list has never been read for this project the
 // menu draws placeholder rows under the commands; when nothing matches it shows the empty-state card.
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, type RefCallback } from 'react';
 import { assert } from '../../../../shared/core/assert';
 import type { AgentId } from '../../../../shared/properties/ai/agentIds';
 import { projectSkillFolderOf } from '../../../../shared/properties/ai/skillPlaces';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
 import { EmptyState } from '../../../ui/EmptyState';
+import { useGrowingSlice } from '../../../ui/growingSlice';
 import { SkillIcon, SparkleIcon, TerminalIcon } from '../../../ui/Icons';
 import { Skeleton, SkeletonRows } from '../../../ui/Skeleton';
 import { slashRowName, type SlashRow } from './slashRows';
@@ -24,6 +25,8 @@ export interface SlashMenuProps {
   readonly onChoose: (row: SlashRow) => void;
 }
 
+/** Rows drawn first, and added each time the list's end comes into reach. */
+const BATCH_ROWS = 100;
 /** Placeholder rows drawn while the skill list is first read. */
 const LOADING_ROWS = 3;
 
@@ -31,7 +34,18 @@ export function SlashMenu(props: SlashMenuProps) {
   assert(props.activeIndex >= 0, 'SlashMenu: the active row is not negative');
   assert(props.rows.length === 0 || props.activeIndex < props.rows.length, 'SlashMenu: the active row is a row');
   const translate = useTranslate();
-  const list = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement | undefined>(undefined);
+  const slice = useGrowingSlice(`slash:${props.agent}`, props.rows.length, BATCH_ROWS);
+  const drawn = Math.max(slice.shown, Math.min(props.activeIndex + 1, props.rows.length));
+  const { reveal, rootRef } = slice;
+  useEffect(() => reveal(props.activeIndex + 1), [reveal, props.activeIndex]);
+  const attachList = useCallback<RefCallback<HTMLDivElement>>(
+    (element) => {
+      list.current = element ?? undefined;
+      rootRef(element);
+    },
+    [rootRef],
+  );
   // The highlighted row stays in view as the arrows move it through a list longer than the menu.
   useEffect(() => {
     const row = list.current?.querySelector<HTMLElement>('[aria-selected="true"]');
@@ -56,8 +70,8 @@ export function SlashMenu(props: SlashMenuProps) {
     );
   }
   return (
-    <div ref={list} className="ai-commands" role="listbox" aria-label={translate('ai.composer.add.commands')} aria-busy={loading}>
-      {props.rows.map((row, index) => (
+    <div ref={attachList} className="ai-commands" role="listbox" aria-label={translate('ai.composer.add.commands')} aria-busy={loading}>
+      {props.rows.slice(0, drawn).map((row, index) => (
         <button
           key={`${row.kind}:${slashRowName(row)}`}
           type="button"
@@ -87,6 +101,7 @@ export function SlashMenu(props: SlashMenuProps) {
           )}
         </button>
       ))}
+      {drawn < props.rows.length && <div ref={slice.sentinelRef} aria-hidden="true" />}
       {loading && (
         <SkeletonRows
           count={LOADING_ROWS}

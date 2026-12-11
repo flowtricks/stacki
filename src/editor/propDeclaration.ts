@@ -44,7 +44,7 @@ import { escapeRegExp } from '../../shared/core/regExpText';
 import { parser } from '@lezer/javascript';
 import { assert } from '../../shared/core/assert';
 import { indentUnitOf, withIndentUnit } from '../../shared/core/indent';
-import { LIMITS } from '../../shared/core/limits';
+import { LIMITS, PLATFORM_LIMITS } from '../../shared/core/limits';
 import { err, ok, type Result } from '../../shared/core/result';
 import { ENGLISH_TRANSLATE } from '../../shared/properties/i18n/englishTranslator';
 import type { Translator } from '../../shared/properties/i18n/messageRef';
@@ -137,9 +137,9 @@ export interface RestBinding {
 }
 
 export const DECLARATION_LIMITS = {
-  tooltipCharsMax: 500,
-  optionsMax: 64,
-  optionCharsMax: 256,
+  tooltipCharsMax: PLATFORM_LIMITS.stringUnitsMax,
+  optionsMax: PLATFORM_LIMITS.arrayLengthMax,
+  optionCharsMax: PLATFORM_LIMITS.stringUnitsMax,
   attributesMax: LIMITS.attrsPerNodeMax,
 } as const satisfies Record<string, number>;
 

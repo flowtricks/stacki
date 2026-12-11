@@ -47,7 +47,6 @@ export function createLiveRules(post: (message: LiveRuleMessage) => void) {
       newest.delete(oldest); // The frame evicts its oldest at the same bound.
     }
     newest.set(key, token);
-    assert(newest.size <= LIVE_RULE_LIMITS.entriesMax, 'Live rules: tracked edits stay bounded');
   };
 
   // The edit `preview` sent is still the newest of its declaration: it alone may settle it.

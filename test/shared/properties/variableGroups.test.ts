@@ -7,7 +7,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { arrangeNames, prefixSections, shortLabel } from '#dist/shared/properties/variableGroups.js';
+import { arrangeNames, prefixSections, shortLabel, substituteVariables } from '#dist/shared/properties/variableGroups.js';
 import * as panelGroups from '#dist/electron/project/cssVarGroups.js';
 
 const NAMES = [
@@ -66,4 +66,32 @@ test('narrowing hides rows and empty sections but never regroups', () => {
 test('a scope with no sections is one untitled block in the order given', () => {
   const names = ['--space-1', '--radius', '--ink'];
   assert.deepEqual(arrangeNames(names, new Set(names)), [{ title: undefined, names }]);
+});
+
+test('var() is followed through a chain of any length, fallbacks included', () => {
+  const values = new Map(Array.from({ length: 20_000 }, (_, index) => [`--v${index}`, `var(--v${index + 1})`]));
+  values.set('--v20000', '4px');
+  assert.equal(
+    substituteVariables('var(--v0) var(--missing, var(--v19999))', (name) => values.get(name)),
+    '4px 4px',
+  );
+});
+
+test('a variable that reads itself ends, keeping the var() where the cycle closes', () => {
+  const values = new Map([
+    ['--a', 'var(--b)'],
+    ['--b', 'var(--a)'],
+    ['--grows', 'calc(var(--grows) + 1px)'],
+  ]);
+  assert.equal(
+    substituteVariables('var(--a)', (name) => values.get(name)),
+    'var(--a)',
+  );
+  assert.match(
+    substituteVariables('var(--grows)', (name) => values.get(name)),
+    /var\(--grows\)/,
+  );
+  const doubled = new Map(Array.from({ length: 40 }, (_, index) => [`--d${index}`, `var(--d${index + 1}) var(--d${index + 1})`]));
+  doubled.set('--d40', 'x');
+  assert.ok(substituteVariables('var(--d0)', (name) => doubled.get(name)).length <= 2 * 1024 * 1024, 'a doubling value stops at the browser limit');
 });

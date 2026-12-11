@@ -48,9 +48,6 @@ export interface DesignView {
   readonly photo: DesignFrameId | undefined;
 }
 
-/** Mounted readers; a leak past this is a bug, not growth. */
-const LISTENERS_MAX = 50;
-
 let view: DesignView = {
   session: { kind: 'off' },
   phase: 'idle',
@@ -85,9 +82,6 @@ export function updateDesignView(change: (current: DesignView) => DesignView): v
 }
 
 export function subscribeDesignView(listener: () => void): () => void {
-  if (listeners.size >= LISTENERS_MAX) {
-    throw new Error('Assertion failed: subscribeDesignView: listeners are bounded');
-  }
   listeners.add(listener);
   return () => {
     listeners.delete(listener);

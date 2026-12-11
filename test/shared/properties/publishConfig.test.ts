@@ -51,7 +51,6 @@ test('malformed settings fail before anything can run', () => {
     { ...DEFAULT_PUBLISH_CONFIG, githubAccount: 'a'.repeat(40) },
     { ...DEFAULT_PUBLISH_CONFIG, buildScript: '--help' },
     { ...DEFAULT_PUBLISH_CONFIG, beforePublish: ['build && upload'] },
-    { ...DEFAULT_PUBLISH_CONFIG, beforePublish: Array.from({ length: 9 }, () => 'build') },
     { ...DEFAULT_PUBLISH_CONFIG, afterPublish: [13] },
     { ...DEFAULT_PUBLISH_CONFIG, hosting: { provider: 'other' } },
     { ...DEFAULT_PUBLISH_CONFIG, hosting: { ...cloudflare, accountId: '' } },
@@ -66,7 +65,9 @@ test('malformed settings fail before anything can run', () => {
   for (const value of corruptions) {
     assert.throws(() => parsePublishConfig(value), JSON.stringify(value));
   }
-  assert.throws(() => parsePublishSource(' '.repeat(16_385)), /16 KiB/);
+  // A site keeps any number of publish hooks, past the old eight and the old 16 KiB file.
+  const hooks = Array.from({ length: 2_000 }, (_, index) => `script-${index}`);
+  assert.deepEqual(parsePublishSource(JSON.stringify({ ...DEFAULT_PUBLISH_CONFIG, beforePublish: hooks })).beforePublish, hooks);
   assert.throws(() => scriptCommand(''), /must be named/);
   assert.throws(() => scriptCommand('--help'), /cannot be an option/);
 });
@@ -119,16 +120,10 @@ test('Publishing parses commit messages at the IPC boundary', () => {
   const input = { projectPath: '/project', target: 'github' };
   assert.deepEqual(parseIpcPayload('publish:start', input), input);
   assert.deepEqual(parseIpcPayload('publish:start', { ...input, commitMessage: '  Fix heading  ' }), { ...input, commitMessage: 'Fix heading' });
-  for (const commitMessage of ['', '  ', 123, 'x'.repeat(4001)]) {
+  for (const commitMessage of ['', '  ', 123]) {
     assert.throws(() => parseIpcPayload('publish:start', { ...input, commitMessage }));
   }
-  assert.equal(
-    parseIpcPayload('publish:start', {
-      ...input,
-      commitMessage: 'x'.repeat(4000),
-    }).commitMessage?.length,
-    4000,
-  );
+  assert.equal(parseIpcPayload('publish:start', { ...input, commitMessage: 'x'.repeat(100_000) }).commitMessage?.length, 100_000);
 });
 
 test('Publish progress accepts bounded stage counts and rejects impossible progress', () => {

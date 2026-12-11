@@ -143,22 +143,30 @@ test('refused edits name why, and leave nothing half done', () => {
   assert.equal(edited(text, [{ kind: 'rename-column', column: 1, name: 'b' }]), text);
 });
 
-test('limits hold on write: an edit that would break one is refused with the parser problem', () => {
-  const text = 'a\n1\n';
-  assert.equal(problemOf(text, [{ kind: 'set-cell', row: 0, column: 0, value: 'x'.repeat(10_001) }]), 'cell-over-limit');
-  const wide = parseCsv(`${Array.from({ length: 64 }, (_, index) => `c${index}`).join(',')}\n`, { delimiter: 'comma', header: 'first-row' });
+test('no limit on write: long cells, a 301st column, a 20,001st row and a huge batch all save and read back', () => {
+  const long = 'x'.repeat(50_000);
+  assert.equal(edited('a\n1\n', [{ kind: 'set-cell', row: 0, column: 0, value: long }]), `a\n${long}\n`);
+  const names = Array.from({ length: 300 }, (_, index) => `c${index}`);
+  const wide = parseCsv(`${names.join(',')}\n`, { delimiter: 'comma', header: 'first-row' });
   assert.ok(wide.ok);
-  const sixtyFifth = editCsv(wide.value, [{ kind: 'insert-column', at: 0, name: 'more', fill: '' }]);
-  assert.equal(sixtyFifth.ok ? '' : sixtyFifth.error.code, 'columns-over-limit');
-  const full = parseCsv(`n\n${'1\n'.repeat(5_000)}`, FIRST);
+  const wider = editCsv(wide.value, [{ kind: 'insert-column', at: 300, name: 'more', fill: '' }]);
+  assert.ok(wider.ok);
+  assert.equal(writeCsv(wider.value), `${names.join(',')},more\n`);
+  const full = parseCsv(`n\n${'1\n'.repeat(20_000)}`, FIRST);
   assert.ok(full.ok);
-  const extra = editCsv(full.value, [{ kind: 'insert-row', at: 0, values: ['x'] }]);
-  assert.equal(extra.ok ? '' : extra.error.message, 'This file has more than 5,000 rows.');
-  const many = editCsv(
-    full.value,
-    Array.from({ length: 10_001 }, () => ({ kind: 'set-cell', row: 0, column: 0, value: 'x' }) as const),
-  );
-  assert.equal(many.ok ? '' : many.error.message, 'Change at most 10,000 cells at once.');
+  const extra = editCsv(full.value, [{ kind: 'insert-row', at: 20_000, values: ['last'] }]);
+  assert.ok(extra.ok);
+  assert.equal(extra.value.rows.length, 20_001);
+  const every = Array.from({ length: 20_000 }, (_, row) => ({ kind: 'set-cell', row, column: 0, value: `r${row}` }) as const);
+  const many = editCsv(full.value, every);
+  assert.ok(many.ok);
+  assert.equal(writeCsv(many.value), `n\n${every.map((edit) => edit.value).join('\n')}\n`);
+});
+
+test('a run of removals names each row among those left by the ones before it', () => {
+  const removals = [0, 1, 1].map((row) => ({ kind: 'remove-row', row }) as const);
+  assert.equal(edited('n\na\nb\nc\nd\ne\n', removals), 'n\nb\ne\n');
+  assert.equal(problemOf('n\na\n', [...removals]), 'edit-row-missing');
 });
 
 // Added plus removed lines between two texts, by longest common subsequence on lines.

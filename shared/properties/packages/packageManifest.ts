@@ -40,9 +40,8 @@ export interface InstalledManifest {
 
 export type ManifestError = 'not-json' | 'not-object' | 'too-large';
 
+// Bounds an installed package's own words, which come from the registry. The project's package.json has none.
 const KEYWORDS_MAX = 32;
-const SCRIPTS_MAX = 200;
-const SCRIPT_CHARS_MAX = 4000;
 
 function shortText(input: unknown, max: number): string | undefined {
   if (typeof input !== 'string') {
@@ -96,7 +95,7 @@ export function parseProjectManifest(text: string): Result<ProjectManifest, Mani
   const value = parsed.value;
   const scripts = new Map<string, string>();
   for (const [name, command] of Object.entries(toRecord(value['scripts']) ?? {})) {
-    if (scripts.size < SCRIPTS_MAX && typeof command === 'string' && name.length <= 200 && command.length <= SCRIPT_CHARS_MAX) {
+    if (typeof command === 'string') {
       scripts.set(name, command);
     }
   }

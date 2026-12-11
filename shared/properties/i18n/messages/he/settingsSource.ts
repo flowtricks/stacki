@@ -10,7 +10,6 @@ export const messages = {
   'settingsSource.review.added': 'שורות שנוספו',
   'settingsSource.review.creates': 'יוצר את {file}',
   'settingsSource.review.edits': '{file}, מהשורה {line}',
-  'settingsSource.review.more': { one: 'שורה {count} נוספת', two: '{count} שורות נוספות', other: '{count} שורות נוספות' },
   'settingsSource.review.removed': 'שורות שהוסרו',
   'settingsSource.review.same': 'אין מה לשנות: הקובץ כבר אומר את זה.',
   'settingsSource.save': 'שמירה',

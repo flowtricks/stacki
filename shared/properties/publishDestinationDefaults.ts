@@ -33,8 +33,6 @@ export function suggestDestination(
   others: readonly Destination[],
   host: SuggestionHost = 'same',
 ): Destination {
-  assert(detected.environments.length <= DESTINATION_LIMITS.environmentsMax, 'Detected environments stay bounded');
-  assert(others.length < DESTINATION_LIMITS.destinationsMax, 'There is room for the destination being suggested');
   const name = suggestedName(identity.label, others);
   const from: PublishConfig = host === 'custom' ? { ...production, hosting: { provider: 'none' } } : production;
   const target = suggestTarget(from, detected, name, others);
@@ -87,7 +85,7 @@ function suggestedName(label: string, others: readonly Destination[]): string {
     }),
   );
   const base = destinationSlug(label);
-  const candidates = [base, ...Array.from({ length: DESTINATION_LIMITS.destinationsMax }, (_, index) => `${base}-${index + 2}`)];
+  const candidates = [base, ...Array.from({ length: used.size + 6 }, (_, index) => `${base}-${index + 2}`)];
   const free = candidates.find((candidate) => !used.has(candidate) && !['main', 'master', 'production', 'prod', 'live'].includes(candidate));
   assert(free !== undefined, 'There are more candidates than other destinations');
   return free;

@@ -139,8 +139,8 @@ test('typing narrows the suggestions by name, number and width', () => {
   assert.equal(suggestionMatches(laptop, '@media (hover: hover)', 'Laptop'), true, 'a hand-typed at-rule narrows nothing');
 });
 
-test('the lists are bounded', () => {
-  const big = Array.from({ length: model.ADD_QUERY_ENTRIES_MAX + 1 }, (_, index) => row(`k${index}`, '@media (width >= 1px)'));
-  assert.throws(() => detectConvention(big.map((entry) => entry.embedAtContext)), /bounded/);
-  assert.throws(() => existingQueryKey(big, { value: 1, unit: 'px' }, 'up'), /bounded/);
+test('a list of any length is weighed whole', () => {
+  const big = Array.from({ length: 3000 }, (_, index) => row(`k${index}`, `@media (width >= ${index + 1}px)`));
+  assert.equal(detectConvention(big.map((entry) => entry.embedAtContext)), 'up');
+  assert.equal(existingQueryKey(big, { value: 2999, unit: 'px' }, 'up'), 'k2998');
 });

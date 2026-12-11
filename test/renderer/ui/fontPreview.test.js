@@ -68,7 +68,7 @@ test('font tiles: "Aa" in the font, a fallback, one family per file, cleanup and
   const React = require('react');
   const { act } = React;
   const { createRoot } = require('react-dom/client');
-  const { AssetThumb, HostedThumb, FONT_FACES_MAX, acquireFontPreview, releaseFontPreview, heldFontPreviewCount } = require(outfile);
+  const { AssetThumb, HostedThumb, acquireFontPreview, releaseFontPreview, heldFontPreviewCount } = require(outfile);
   const root = createRoot(document.getElementById('root'));
   const render = (element) =>
     act(async () => {
@@ -114,11 +114,11 @@ test('font tiles: "Aa" in the font, a fallback, one family per file, cleanup and
   assert.equal(registered.size, 0);
   assert.equal(heldFontPreviewCount(), 0);
 
-  // The cap: past FONT_FACES_MAX held faces, a tile shows the file tile instead.
-  const keys = Array.from({ length: FONT_FACES_MAX }, (_, index) => `cap-${index}`);
-  await Promise.all(keys.map((key) => acquireFontPreview(key, [`stacki-asset://local/${key}.woff2`])));
-  assert.equal(heldFontPreviewCount(), FONT_FACES_MAX);
-  assert.equal(await acquireFontPreview('one-more', ['stacki-asset://local/one-more.woff2']), undefined);
+  // No cap: a folder of hundreds of fonts gives every tile on screen its face.
+  const keys = Array.from({ length: 300 }, (_, index) => `many-${index}`);
+  const loaded = await Promise.all(keys.map((key) => acquireFontPreview(key, [`stacki-asset://local/${key}.woff2`])));
+  assert.equal(loaded.filter((family) => family !== undefined).length, keys.length);
+  assert.equal(heldFontPreviewCount(), keys.length);
   keys.forEach(releaseFontPreview);
   await settle();
   assert.equal(registered.size, 0, 'released faces leave the document');

@@ -17,7 +17,8 @@ export class PropertyBatches {
     for (const [key, batch] of [...this.entries].reverse()) {
       count++;
       size += batch.reduce((total, change) => total + change.before.length + change.after.length, 0);
-      if (size > 64 * 1024 * 1024 || count > 200) {
+      // An undo cache that forgets the oldest; the newest edit is always kept, however large.
+      if (count > 1 && (size > 64 * 1024 * 1024 || count > 200)) {
         this.entries.delete(key);
       }
     }
@@ -36,7 +37,7 @@ export class PropertyBatches {
 }
 
 export async function commitProperties(rooms: ReturnType<typeof createRooms>, changes: readonly FileChange[]) {
-  if (changes.length > 100 || new Set(changes.map(({ file }) => file)).size !== changes.length) {
+  if (new Set(changes.map(({ file }) => file)).size !== changes.length) {
     throw new ReferencedError('props.edit.batchLimit');
   }
   for (const change of changes) {
@@ -46,12 +47,11 @@ export async function commitProperties(rooms: ReturnType<typeof createRooms>, ch
       throw new ReferencedError('props.edit.changedRefresh', { file: change.file });
     }
   }
-  const targets = await Promise.all(
-    changes.map(async (change) => ({
-      ...change,
-      room: await rooms.get(change.file),
-    })),
-  );
+  // One room at a time: a rename can reach every file of the project.
+  const targets: (FileChange & { readonly room: Awaited<ReturnType<typeof rooms.get>> })[] = [];
+  for (const change of changes) {
+    targets.push({ ...change, room: await rooms.get(change.file) });
+  }
   const attempted: typeof targets = [];
   try {
     for (const target of targets) {

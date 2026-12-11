@@ -22,13 +22,6 @@ import ts from 'typescript';
 import { assert } from '../../shared/core/assert';
 import { PREVIEW_SCOPE_LIMITS, SCOPE_STORE_KEY } from '../../shared/page/previewScope';
 
-export const SCOPE_CAPTURE_LIMITS = {
-  // The record's own bound on names (shared/page/previewScope.ts).
-  bindingsMax: PREVIEW_SCOPE_LIMITS.namesMax,
-  // Destructuring patterns nest; deeper than this is not a page's frontmatter.
-  patternDepthMax: 16,
-} as const;
-
 const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
 // Modules whose imports are markup or styles, never data a loop goes through.
 const NON_DATA_MODULE = /\.(?:astro|css|scss|sass|less|styl|stylus|pcss|postcss)(?:\?.*)?$/i;
@@ -48,18 +41,13 @@ export function frontmatterBindings(frontmatter: string): readonly string[] {
   }
   const names = new Set<string>();
   for (const statement of file.statements) {
-    if (SCOPE_CAPTURE_LIMITS.bindingsMax <= names.size) {
-      break;
-    }
     if (ts.isImportDeclaration(statement)) {
       importBindings(statement, names);
     } else if (ts.isVariableStatement(statement)) {
       variableBindings(statement, names);
     }
   }
-  const bindings = [...names].filter((name) => IDENTIFIER.test(name) && name !== STORE_LOCAL).slice(0, SCOPE_CAPTURE_LIMITS.bindingsMax);
-  assert(bindings.length <= SCOPE_CAPTURE_LIMITS.bindingsMax, 'Captured bindings are bounded');
-  return bindings;
+  return [...names].filter((name) => IDENTIFIER.test(name) && name !== STORE_LOCAL);
 }
 
 /**
@@ -69,7 +57,6 @@ export function frontmatterBindings(frontmatter: string): readonly string[] {
  */
 export function scopeCaptureStatement(file: string, names: readonly string[]): string {
   assert(names.length > 0, 'A capture names at least one binding');
-  assert(names.length <= SCOPE_CAPTURE_LIMITS.bindingsMax, 'A capture names a bounded number of bindings');
   for (const name of names) {
     assert(IDENTIFIER.test(name), 'A captured binding is an identifier');
     assert(name !== STORE_LOCAL, 'A captured binding is not the capture’s own local');
@@ -151,22 +138,24 @@ function variableBindings(statement: ts.VariableStatement, names: Set<string>): 
     return;
   }
   for (const declaration of statement.declarationList.declarations) {
-    bindingNames(declaration.name, names, 0);
+    bindingNames(declaration.name, names);
   }
 }
 
 // Every name a binding pattern introduces: `{ data: { items }, ...rest }`
-// binds `items` and `rest`.
-function bindingNames(name: ts.BindingName, names: Set<string>, depth: number): void {
-  assert(depth <= SCOPE_CAPTURE_LIMITS.patternDepthMax, 'Binding patterns nest within their bound');
-  if (ts.isIdentifier(name)) {
-    names.add(name.text);
-    return;
-  }
-  for (const element of name.elements) {
-    if (ts.isBindingElement(element)) {
-      if (depth < SCOPE_CAPTURE_LIMITS.patternDepthMax) {
-        bindingNames(element.name, names, depth + 1);
+// binds `items` and `rest`. A stack, not recursion: the walk visits each part
+// of the pattern once, however deep it nests, in the order written.
+function bindingNames(pattern: ts.BindingName, names: Set<string>): void {
+  const pending: ts.BindingName[] = [pattern];
+  for (let name = pending.pop(); name !== undefined; name = pending.pop()) {
+    if (ts.isIdentifier(name)) {
+      names.add(name.text);
+      continue;
+    }
+    for (let at = name.elements.length - 1; at >= 0; at -= 1) {
+      const element = name.elements[at];
+      if (element !== undefined && ts.isBindingElement(element)) {
+        pending.push(element.name);
       }
     }
   }

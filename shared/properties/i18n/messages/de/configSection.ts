@@ -32,5 +32,4 @@ export const messages = {
   'configSection.summary.off': '{label} aus',
   'configSection.summary.on': '{label} an',
   'configSection.summary.value': '{label}: {value}', // same
-  'configSection.tooMany': 'Das sind mehr Änderungen, als ein Speichern aufnimmt. Drücke zuerst bei einigen auf Fertig, dann bei den übrigen.',
 } as const satisfies CatalogOf<MessageKey>;

@@ -22,15 +22,16 @@
 // ignored by resolution, so restoring the component or folder restores the rule.
 import { assert } from '../core/assert';
 import { record, text } from '../core/boundary';
+import { LIMITS, PLATFORM_LIMITS } from '../core/limits';
 import { toArray } from '../core/record';
 
 export const COMPONENT_ACCESS_LIMITS = {
-  /** Rules one role stores. A folder rule covers any number of components, so this is generous. */
-  rulesMax: 1024,
-  /** A project-relative component or folder path. */
-  pathCharsMax: 512,
-  /** Folders deep a component can sit; resolution walks this many ancestors at most. */
-  pathDepthMax: 32,
+  /** Rules one role stores: one per component or folder the project has, however many (AGENTS.md rule 11). */
+  rulesMax: PLATFORM_LIMITS.arrayLengthMax,
+  /** A project-relative component or folder path: the platform's path limit. */
+  pathCharsMax: LIMITS.ipcPathCharsMax,
+  /** Folders deep a component can sit: each level takes at least one character of the path. */
+  pathDepthMax: LIMITS.ipcPathCharsMax,
 } as const satisfies Record<string, number>;
 
 /** Thrown when an edit would leave a role with more rules than the bound: an expected refusal, not a bug. */
@@ -73,13 +74,10 @@ export type ComponentTarget = { readonly kind: 'component' | 'folder'; readonly 
 export function parseComponentPath(input: unknown): string {
   const raw = text(input).replaceAll('\\', '/');
   const path = raw.replace(/^\/+/, '').replace(/\/+$/, '');
-  if (path.length === 0 || path.length > COMPONENT_ACCESS_LIMITS.pathCharsMax) {
-    throw new Error(`A component path is 1 to ${COMPONENT_ACCESS_LIMITS.pathCharsMax} characters`);
+  if (path.length === 0) {
+    throw new Error('A component path is not empty');
   }
   const segments = path.split('/');
-  if (segments.length > COMPONENT_ACCESS_LIMITS.pathDepthMax) {
-    throw new Error(`A component path is at most ${COMPONENT_ACCESS_LIMITS.pathDepthMax} folders deep`);
-  }
   for (const segment of segments) {
     if (segment === '' || segment === '.' || segment === '..') {
       throw new Error(`"${path}" is not a project path`);
@@ -104,9 +102,6 @@ export function parseComponentRules(input: unknown): readonly ComponentRule[] {
   const items = toArray(input);
   if (items === undefined) {
     throw new Error('Component rules must be a list');
-  }
-  if (items.length > COMPONENT_ACCESS_LIMITS.rulesMax) {
-    throw new Error(`A role has at most ${COMPONENT_ACCESS_LIMITS.rulesMax} component rules`);
   }
   const keyed = new Map<string, ComponentRule>();
   for (const item of items) {
@@ -153,7 +148,6 @@ export function storedComponentRule(rule: ComponentRule): Readonly<Record<string
 
 /** Builds the lookup for `rules`. */
 export function componentAccessIndex(rules: readonly ComponentRule[]): ComponentAccessIndex {
-  assert(rules.length <= COMPONENT_ACCESS_LIMITS.rulesMax, 'Component rules are bounded');
   const components = new Map<string, ComponentRuleEffect>();
   const folders = new Map<string, ComponentRuleEffect>();
   for (const rule of rules) {
@@ -187,7 +181,7 @@ function resolveInFolders(index: ComponentAccessIndex, path: string): ComponentR
   const segments = path.split('/');
   assert(segments.length <= COMPONENT_ACCESS_LIMITS.pathDepthMax + 1, 'A path is within the depth bound');
   // The deepest folder first: the most specific rule wins.
-  for (let depth = Math.min(segments.length - 1, COMPONENT_ACCESS_LIMITS.pathDepthMax); depth >= 1; depth -= 1) {
+  for (let depth = segments.length - 1; depth >= 1; depth -= 1) {
     const folder = segments.slice(0, depth).join('/');
     const effect = index.folders.get(folder);
     if (effect !== undefined) {
@@ -315,7 +309,7 @@ export function componentRuleFile(component: {
  * The rules after setting `target` to `state`, with the fewest rules that say so. A component keeps
  * no rule when its folders already give it that state. A folder sets everything under it: the rules
  * below it are dropped, since "hide this folder" must mean all of it; then the folder keeps a rule
- * only when the folders above it differ. Throws when the result would pass the rule bound.
+ * only when the folders above it differ.
  */
 export function setComponentState(rules: readonly ComponentRule[], target: ComponentTarget, state: ComponentState): readonly ComponentRule[] {
   assert(target.path.length > 0, 'A target names a path');
@@ -323,9 +317,6 @@ export function setComponentState(rules: readonly ComponentRule[], target: Compo
   const inherited = inheritedState(componentAccessIndex(kept.filter((rule) => rule.kind === 'folder')), target.path).state;
   const next =
     inherited === state ? kept : [...kept, { kind: target.kind, path: target.path, effect: state === 'hidden' ? ('hide' as const) : ('show' as const) }];
-  if (next.length > COMPONENT_ACCESS_LIMITS.rulesMax) {
-    throw new ComponentRulesBoundError(`A role has at most ${COMPONENT_ACCESS_LIMITS.rulesMax} component rules`);
-  }
   assert(resolveTarget(next, target) === state, 'The target now has the state asked for');
   return next;
 }
@@ -386,7 +377,6 @@ function renamedRule(rule: ComponentRule, from: ComponentTarget, target: string)
 
 /** Rules whose path matches no scanned component: a component rule naming no file, a folder rule holding none. */
 export function missingComponentRules(rules: readonly ComponentRule[], files: readonly string[]): readonly ComponentRule[] {
-  assert(rules.length <= COMPONENT_ACCESS_LIMITS.rulesMax, 'Component rules are bounded');
   if (rules.length === 0) {
     return rules;
   }
@@ -394,7 +384,7 @@ export function missingComponentRules(rules: readonly ComponentRule[], files: re
   const folders = new Set<string>();
   for (const file of files) {
     const segments = file.split('/');
-    for (let depth = 1; depth < Math.min(segments.length, COMPONENT_ACCESS_LIMITS.pathDepthMax + 1); depth += 1) {
+    for (let depth = 1; depth < segments.length; depth += 1) {
       folders.add(segments.slice(0, depth).join('/'));
     }
   }

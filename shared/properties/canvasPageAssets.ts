@@ -11,24 +11,9 @@
 // - variables: what the elements around the component's first instance give it by inheritance, custom properties a
 //   wrapper sets (`--button-background`) and inherited text properties.
 //
-// Each crosses a window boundary from the preview frame (electron/preload/frameCanvasPage.ts), so each is parsed here,
-// bounded, before the editor writes it into the canvas page (src/features/preview/componentCanvas/canvasContextMarkup.ts).
-
-export const CANVAS_ASSET_LIMITS = {
-  /** Stylesheets kept: one per module a page loads; a large site's page loads well under a hundred. */
-  sheetsMax: 256,
-  /** A stylesheet's address or module id; a dev server's ids are absolute paths with a short query. */
-  addressCharsMax: 2048,
-  /** SVG definitions kept, and their markup together. */
-  definitionsMax: 64,
-  definitionCharsMax: 64 * 1024,
-  /** Module scripts kept. */
-  scriptsMax: 64,
-  /** Inherited properties kept, and the longest value of one. */
-  variablesMax: 256,
-  variableNameCharsMax: 128,
-  variableValueCharsMax: 1024,
-} as const satisfies Record<string, number>;
+// Each crosses a window boundary from the preview frame (electron/preload/frameCanvasPage.ts), so its shape and safety
+// are checked here before the editor writes it into the canvas page (componentCanvas/canvasContextMarkup.ts). Nothing is
+// cut by count or length: a page loads as many stylesheets, and defines as many shapes, as it does.
 
 /** A stylesheet the page loads: where to load it from, and the dev server's module id when it is a module of its. */
 export interface CanvasSheet {
@@ -59,7 +44,7 @@ export const CANVAS_DEFINITION_TAGS = ['clippath', 'filter', 'lineargradient', '
 
 /** An address the canvas page may load: a path on its own dev server, or an http(s) URL. Never `//host`, never script. */
 export function canvasAddress(value: string): boolean {
-  if (value.length === 0 || value.length > CANVAS_ASSET_LIMITS.addressCharsMax) {
+  if (value.length === 0) {
     return false;
   }
   if (/[\s"'<>\\`{}]/.test(value)) {
@@ -73,7 +58,7 @@ export function canvasAddress(value: string): boolean {
 
 /** A dev server module id: an absolute path (POSIX, or a Windows drive) with an optional plain query. */
 export function canvasModuleId(value: string): boolean {
-  if (value.length === 0 || value.length > CANVAS_ASSET_LIMITS.addressCharsMax) {
+  if (value.length === 0) {
     return false;
   }
   // Paths hold spaces, brackets (`[slug].astro`) and parentheses; never a quote, an angle bracket or a line break.
@@ -112,9 +97,6 @@ export function canvasDefinitionSafe(markup: string): boolean {
 
 /** A property the canvas may set on its frames: a custom property, or one of the inherited text properties. */
 export function canvasVariableName(name: string): boolean {
-  if (name.length > CANVAS_ASSET_LIMITS.variableNameCharsMax) {
-    return false;
-  }
   if (/^--[A-Za-z0-9_-]+$/.test(name)) {
     return true;
   }
@@ -123,14 +105,14 @@ export function canvasVariableName(name: string): boolean {
 
 /** A value that stays one declaration: it cannot end the rule, the declaration or the style element. */
 export function canvasVariableValue(value: string): boolean {
-  if (value.length === 0 || value.length > CANVAS_ASSET_LIMITS.variableValueCharsMax) {
+  if (value.length === 0) {
     return false;
   }
   return !/[;{}<>\\]|!important/i.test(value);
 }
 
 export function parseCanvasSheets(input: unknown): readonly CanvasSheet[] | undefined {
-  if (!Array.isArray(input) || input.length > CANVAS_ASSET_LIMITS.sheetsMax) {
+  if (!Array.isArray(input)) {
     return undefined;
   }
   const items: readonly unknown[] = input;
@@ -156,17 +138,12 @@ export function parseCanvasSheets(input: unknown): readonly CanvasSheet[] | unde
 }
 
 export function parseCanvasDefinitions(input: unknown): readonly string[] | undefined {
-  if (!Array.isArray(input) || input.length > CANVAS_ASSET_LIMITS.definitionsMax) {
+  if (!Array.isArray(input)) {
     return undefined;
   }
   const definitions: string[] = [];
-  let chars = 0;
   for (const item of input) {
     if (typeof item !== 'string' || !canvasDefinitionSafe(item)) {
-      return undefined;
-    }
-    chars += item.length;
-    if (chars > CANVAS_ASSET_LIMITS.definitionCharsMax) {
       return undefined;
     }
     definitions.push(item);
@@ -175,7 +152,7 @@ export function parseCanvasDefinitions(input: unknown): readonly string[] | unde
 }
 
 export function parseCanvasScripts(input: unknown): readonly string[] | undefined {
-  if (!Array.isArray(input) || input.length > CANVAS_ASSET_LIMITS.scriptsMax) {
+  if (!Array.isArray(input)) {
     return undefined;
   }
   const scripts: string[] = [];
@@ -193,9 +170,6 @@ export function parseCanvasVariables(input: unknown): Readonly<Record<string, st
     return undefined;
   }
   const entries = Object.entries(input);
-  if (entries.length > CANVAS_ASSET_LIMITS.variablesMax) {
-    return undefined;
-  }
   const variables: Record<string, string> = {};
   for (const [name, value] of entries) {
     if (typeof value !== 'string' || !canvasVariableName(name) || !canvasVariableValue(value)) {

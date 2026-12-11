@@ -1,3 +1,4 @@
+import { LIMITS } from '../core/limits';
 import { pathText, record } from '../core/boundary';
 import { DescribedError } from './describedError';
 import { described } from './i18n/messageRef';
@@ -31,11 +32,11 @@ export function parsePageRename(input: unknown): PageRename {
 
 export function renamePath(input: unknown): string {
   const value = pathText(input);
-  if (value.length === 0 || value.length > 500 || /[\\?#%\x00-\x1f]/.test(value)) {
+  if (value.length === 0 || value.length > LIMITS.ipcPathCharsMax || /[\\?#%\x00-\x1f]/.test(value)) {
     throw new DescribedError(described('pages.rename.error.invalidPath'));
   }
   const parts = value.split('/');
-  if (parts.length > 32 || parts.some((part) => ['', '.', '..'].includes(part))) {
+  if (parts.some((part) => ['', '.', '..'].includes(part))) {
     throw new DescribedError(described('pages.rename.error.outsidePages'));
   }
   if (parts.some((part) => !/^[\w.\[\] -]+$/.test(part))) {

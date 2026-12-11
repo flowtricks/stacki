@@ -10,7 +10,6 @@ export const messages = {
   'settingsSource.review.added': 'Lignes ajoutées',
   'settingsSource.review.creates': 'Crée {file}',
   'settingsSource.review.edits': '{file}, à partir de la ligne {line}',
-  'settingsSource.review.more': { one: '{count} ligne de plus', other: '{count} lignes de plus' },
   'settingsSource.review.removed': 'Lignes supprimées',
   'settingsSource.review.same': 'Rien à modifier : le fichier dit déjà cela.',
   'settingsSource.save': 'Enregistrer',

@@ -31,6 +31,7 @@ import type { SyntaxNode } from '@lezer/common';
 import { assert } from '../../shared/core/assert';
 import { ENGLISH_TRANSLATE } from '../../shared/properties/i18n/englishTranslator';
 import type { Translator } from '../../shared/properties/i18n/messageRef';
+import { PLATFORM_LIMITS } from '../../shared/core/limits';
 import { PROP_TAG_LIMITS, readPropTags } from '../../shared/properties/propTags';
 import {
   fieldsProblem,
@@ -53,11 +54,11 @@ export interface ListSettings {
 
 export const LIST_LIMITS = {
   fieldsMax: ITEM_FIELD_LIMITS.fieldsPerLevelMax,
-  itemsMax: 100,
+  itemsMax: PLATFORM_LIMITS.arrayLengthMax,
   fieldNameCharsMax: ITEM_FIELD_LIMITS.nameCharsMax,
-  valueCharsMax: 2000,
+  valueCharsMax: PLATFORM_LIMITS.stringUnitsMax,
   // A nested list or group is a whole array or object in one value.
-  nestedValueCharsMax: 20_000,
+  nestedValueCharsMax: PLATFORM_LIMITS.stringUnitsMax,
 } as const satisfies Record<string, number>;
 
 const NUMBER = /^-?\d+(?:\.\d+)?$/;
@@ -126,7 +127,8 @@ function nestedValueProblem(kind: 'list' | 'group', value: string): 'tooLong' | 
   }
   const tree = typescript.parse(`(${text}\n);`);
   const statement = tree.topNode.firstChild;
-  const expression = statement?.name === 'ExpressionStatement' ? statement.firstChild?.nextSibling : undefined;
+  // The statement holds the parentheses written above; the value sits between them.
+  const expression = statement?.name === 'ExpressionStatement' ? statement.firstChild?.firstChild?.nextSibling : undefined;
   const wanted = kind === 'list' ? 'ArrayExpression' : 'ObjectExpression';
   if (hasSyntaxError(tree.topNode) || expression?.name !== wanted) {
     return kind === 'list' ? 'notList' : 'notObject';

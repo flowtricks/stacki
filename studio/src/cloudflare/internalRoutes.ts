@@ -248,10 +248,8 @@ async function internalAssetState(request: Request, environment: Environment): P
     return Response.json(object ? parseAssetState(await object.json()) : emptyAssetState);
   }
   if (request.method === 'PUT') {
+    // One path per asset the draft changed, as many as there are; Workers bound the request body itself.
     const body = await request.text();
-    if (body.length > 1_600_000) {
-      return new Response('Too large', { status: 413 });
-    }
     await environment.DRAFTS.put(key, JSON.stringify(parseAssetState(JSON.parse(body))));
     return new Response(null, { status: 204 });
   }

@@ -32,7 +32,7 @@ export const messages = {
   'cmsFeed.step.find': 'Znajdź kanał',
   'cmsFeed.step.idFrom': 'Adresy stron z',
   'cmsFeed.step.itemsMax': 'Wpisy do zachowania',
-  'cmsFeed.step.itemsMaxTip': 'Najnowsze wpisy, do 200.',
+  'cmsFeed.step.itemsMaxTip': 'Najnowsze wpisy, do 1000.',
   'cmsFeed.step.plainTextTip': 'Wpisy są zachowywane jako zwykły tekst: bez formatowania.',
   'cmsFeed.step.postCount': {
     one: '{count} wpis',

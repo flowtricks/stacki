@@ -25,9 +25,6 @@ import { canvasWidthForQuery, QUERY_WIDTH_LIMITS, queryWidthSides } from './quer
 /** Where choosing Base puts the canvas. */
 export type BaseCanvasTarget = { readonly kind: 'width'; readonly widthPx: number } | { readonly kind: 'desktop' } | { readonly kind: 'keep' };
 
-/** The most queries weighed: a context list is a handful; a bound keeps the loop honest. */
-export const BASE_WIDTH_QUERIES_MAX = 256;
-
 /**
  * The canvas target for Base, given the at-rule chains of the contexts the dropdown lists
  * (`atContexts`; Base itself and contexts with no query are passed as '' and skipped).
@@ -36,7 +33,7 @@ export function baseCanvasTarget(atContexts: readonly string[], rootFontSizePx: 
   assert(rootFontSizePx > 0, 'baseCanvasTarget: a root font size is positive');
   const lowerWidths: number[] = [];
   const upperWidths: number[] = [];
-  for (const atContext of atContexts.slice(0, BASE_WIDTH_QUERIES_MAX)) {
+  for (const atContext of atContexts) {
     if (atContext === '') {
       continue;
     }
@@ -64,10 +61,10 @@ export function baseCanvasTarget(atContexts: readonly string[], rootFontSizePx: 
     return { kind: 'desktop' };
   }
   if (lowerWidths.length > 0) {
-    return insideCanvas(Math.min(...lowerWidths) - 1);
+    return insideCanvas(lowerWidths.reduce((least, width) => Math.min(least, width)) - 1);
   }
   if (upperWidths.length > 0) {
-    return insideCanvas(Math.max(...upperWidths) + 1);
+    return insideCanvas(upperWidths.reduce((most, width) => Math.max(most, width)) + 1);
   }
   return { kind: 'desktop' };
 }

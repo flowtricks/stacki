@@ -11,14 +11,6 @@
 
 import { assert } from '../core/assert';
 
-export const LOOP_SOURCE_LIMITS = {
-  // Steps peeled off a source before giving up: wrappers and narrowing calls
-  // stack a few deep in a real page, never dozens.
-  stepsMax: 16,
-  // A loop head longer than this is not one the picker reads.
-  headCharsMax: 4000,
-} as const;
-
 export interface LoopHead {
   /** What the loop goes through, as written: `data.items.slice(0, 3)`. */
   readonly source: string;
@@ -45,9 +37,6 @@ const OBJECT_VALUES = /^Object\.values\(([\s\S]*)\)$/;
 /** The loop a `.map` head describes, or undefined when it is not one. */
 export function parseLoopHead(head: string): LoopHead | undefined {
   const text = head.trim();
-  if (LOOP_SOURCE_LIMITS.headCharsMax < text.length) {
-    return undefined;
-  }
   const match = MAP_HEAD.exec(text);
   const source = match?.[1]?.trim();
   const item = match?.[2] ?? match?.[4];
@@ -64,26 +53,12 @@ export function parseLoopHead(head: string): LoopHead | undefined {
  * call of its own (`await getPosts()` written inline), arithmetic, a literal.
  */
 export function loopSourcePath(source: string): LoopSource | undefined {
-  let text = source.trim();
+  let text = peelAll(source.trim());
   let kind: LoopSource['kind'] = 'list';
-  for (let step = 0; step < LOOP_SOURCE_LIMITS.stepsMax; step++) {
-    const peeled = peelStep(text);
-    if (peeled === undefined) {
-      break;
-    }
-    text = peeled;
-  }
   const values = OBJECT_VALUES.exec(text);
   if (values?.[1] !== undefined) {
     kind = 'values';
-    text = values[1].trim();
-    for (let step = 0; step < LOOP_SOURCE_LIMITS.stepsMax; step++) {
-      const peeled = peelStep(text);
-      if (peeled === undefined) {
-        break;
-      }
-      text = peeled;
-    }
+    text = peelAll(values[1].trim());
   }
   // Optional chaining reads the same value when it is there.
   const path = text.replace(/\?\.(?=\[)/g, '').replace(/\?\./g, '.');
@@ -92,6 +67,15 @@ export function loopSourcePath(source: string): LoopSource | undefined {
   }
   assert(path.length <= source.length, 'A loop source path is part of its source');
   return { kind, path };
+}
+
+// Every wrapper and narrowing call off the outside of `text`. Each step must leave less text, so it ends.
+function peelAll(source: string): string {
+  let text = source;
+  for (let peeled = peelStep(text); peeled !== undefined && peeled.length < text.length; peeled = peelStep(text)) {
+    text = peeled;
+  }
+  return text;
 }
 
 // One wrapper or narrowing call off the outside of `text`, or undefined when

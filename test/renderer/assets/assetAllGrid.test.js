@@ -305,7 +305,7 @@ test('the By folder / All assets switch is the compact icon pair in the search r
   await ui.unmount();
 });
 
-test('the expand icon fills the editor and returns, and the flat grid says when it is cut', async () => {
+test('the expand icon fills the editor and returns, and the flat grid lists every file', async () => {
   const ui = await mount();
   localStorage.clear();
   const toggles = [];
@@ -337,14 +337,16 @@ test('the expand icon fills the editor and returns, and the flat grid says when 
   await ui.click(back);
   assert.deepEqual(toggles, ['expand', 'return']);
 
-  // 5,001 files: the grid lists 5,000 and a toast (never a paragraph) says so, once.
+  // Past the old 5,000-file cut: every file is listed, and nothing says otherwise.
   const many = [directory('public'), ...Array.from({ length: 5001 }, (_, index) => file(`public/many/f${index}.png`, index))];
   ui.setListing(many);
   await ui.render({ key: 'many', projectPath: '/many' });
   await ui.click(ui.scopeButton('All assets'));
-  const notices = ui.toasts.filter((toast) => toast.message.startsWith('Showing the first'));
-  assert.deepEqual(notices, [{ message: 'Showing the first 5,000 of 5,001 assets', kind: 'success' }]);
+  assert.deepEqual(
+    ui.toasts.filter((toast) => toast.message.startsWith('Showing the first')),
+    [],
+  );
   assert.equal(ui.tiles().length < 200, true, 'only the rows on screen are drawn');
-  assert.equal(ui.tiles()[0].getAttribute('aria-setsize'), '5000');
+  assert.equal(ui.tiles()[0].getAttribute('aria-setsize'), '5001');
   await ui.unmount();
 });

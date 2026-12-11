@@ -8,7 +8,6 @@ import { useLocale, useTranslate } from '../../lib/i18n/useTranslate';
 import {
   astroConditionCode,
   groqConditionCode,
-  LOOP_QUERY_LIMITS,
   operatorsFor,
   type LoopCondition,
   type LoopFieldKind,
@@ -105,7 +104,6 @@ function FilterEditor(props: FilterSectionProps) {
   const context: ChoiceContext = { ...props, sample };
   const [open, setOpen] = useState<number | 'new' | undefined>(undefined);
   const filterable = (fields ?? []).filter((field) => operatorsFor(field.kind).length > 0);
-  const full = query.conditions.length >= LOOP_QUERY_LIMITS.conditionsMax;
   // Filters drag into the order they read in; a drop back in place writes nothing.
   const reorder = useListReorder({
     count: query.conditions.length,
@@ -132,7 +130,7 @@ function FilterEditor(props: FilterSectionProps) {
         dot={<SettingDot setting="filter" binding={props.binding} draft={filterDraft(props)} />}
         toggle={props.toggle}
         reset={{ applied: query.conditions.length > 0, onReset: () => props.onChange(filtersReset(query)) }}
-        addable={!full && (filterable.length > 0 || props.operatorSet === 'code')}
+        addable={filterable.length > 0 || props.operatorSet === 'code'}
         extra={query.conditions.length > 1 ? <MatchMenu query={query} onChange={props.onChange} /> : undefined}
         onAdd={() => setOpen('new')}
       />
@@ -539,7 +537,6 @@ function ValueRow(props: {
         type={numeric ? 'number' : 'text'}
         value={draft.value}
         placeholder={numeric ? '0' : translate('props.loop.value')}
-        maxLength={LOOP_QUERY_LIMITS.valueCharsMax}
         spellCheck={false}
         onChange={(event) => props.onChange(event.target.value)}
         onBlur={(event) => props.onCommit(event.target.value)}

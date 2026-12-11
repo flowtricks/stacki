@@ -18,6 +18,7 @@
 // Read-only and bounded: the text is scanned once, at most SCAN_CHARS_MAX characters and
 // DEPTH_MAX nested brackets.
 
+import { PLATFORM_LIMITS } from '../core/limits';
 import { assert } from '../core/assert';
 
 /** The kinds a computed variable value is sorted into. `unknown` is a value this cannot read. */
@@ -33,11 +34,11 @@ export type VariableResolver = (customProperty: string) => string | undefined;
 
 export const FUNCTION_SLOT_LIMITS = {
   /** Characters before the caret that are read; a longer value is not one typed by hand. */
-  scanCharsMax: 8_192,
+  scanCharsMax: PLATFORM_LIMITS.stringUnitsMax,
   /** Nested brackets followed. */
-  depthMax: 32,
+  depthMax: PLATFORM_LIMITS.arrayLengthMax,
   /** Terms looked at in one argument. */
-  termsMax: 64,
+  termsMax: PLATFORM_LIMITS.arrayLengthMax,
 } as const;
 
 const NUMBER = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?$/i;

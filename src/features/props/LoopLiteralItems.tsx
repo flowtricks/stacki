@@ -9,8 +9,7 @@ import useListReorder from '../../ui/useListReorder';
 import ExprInput from '../../ui/ExprInput';
 import { useCodeAccess } from '../../ui/CodeAccess';
 import { DragIcon, TrashIcon } from '../../ui/Icons';
-import { assert } from '../../../shared/core/assert';
-import { isArrayLiteral, LOOP_LITERAL_LIMITS } from '../../editor/loopLiteral';
+import { isArrayLiteral } from '../../editor/loopLiteral';
 import { SectionHeader } from './LoopRows';
 import { moved } from './LoopItems';
 import { useTranslate } from '../../lib/i18n/useTranslate';
@@ -118,16 +117,13 @@ function ItemsCode(props: { readonly data: string; readonly onCode: (code: strin
 function ItemRows(props: { readonly items: readonly string[]; readonly toggle: React.ReactNode; readonly onChange: (items: readonly string[]) => void }) {
   const translate = useTranslate();
   const { items } = props;
-  const write = (next: readonly string[]): void => {
-    assert(next.length <= LOOP_LITERAL_LIMITS.itemsMax, 'A typed list is bounded');
-    props.onChange(next);
-  };
+  const write = props.onChange;
   const reorder = useListReorder({ count: items.length, onMove: (source, target) => write(moved(items, source, target)) });
   return (
     <div className="loop-settings-section">
       <SectionHeader
         title={translate('props.loop.literal.items')}
-        addable={items.length < LOOP_LITERAL_LIMITS.itemsMax}
+        addable={true}
         toggle={props.toggle}
         onAdd={() => write([...items, translate('props.loop.literal.newItem', { number: items.length + 1 })])}
       />
@@ -177,7 +173,6 @@ function LiteralInput(props: { readonly value: string; readonly onCommit: (value
     <input
       className="loop-settings-literal-input"
       value={draft}
-      maxLength={LOOP_LITERAL_LIMITS.itemCharsMax}
       spellCheck={false}
       aria-label={translate('props.loop.literal.item')}
       onChange={(event) => setDraft(event.target.value)}

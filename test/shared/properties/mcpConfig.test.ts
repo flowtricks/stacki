@@ -94,17 +94,14 @@ test('every invalid shape is refused with a code and a path, and no value', () =
   }
 });
 
-test('every bound is held at its limit and refused one past it', () => {
+test('a server in the project file is read whole, however long its lists', () => {
   const ok = (input: unknown) => parseMcpServerConfig(input, 'p').ok;
-  const args = (count: number) => Array.from({ length: count }, () => 'a');
-  assert.equal(ok({ transport: 'stdio', command: 'x', args: args(MCP_LIMITS.argsMax) }), true);
-  assert.equal(ok({ transport: 'stdio', command: 'x', args: args(MCP_LIMITS.argsMax + 1) }), false);
-  assert.equal(ok({ transport: 'stdio', command: 'x', args: ['a'.repeat(MCP_LIMITS.argCharsMax)] }), true);
-  assert.equal(ok({ transport: 'stdio', command: 'x', args: ['a'.repeat(MCP_LIMITS.argCharsMax + 1)] }), false);
-  const pairs = (count: number) => Object.fromEntries(Array.from({ length: count }, (_, at) => [`V${at}`, 'x']));
-  assert.equal(ok({ transport: 'stdio', command: 'x', env: pairs(MCP_LIMITS.pairsMax) }), true);
-  assert.equal(ok({ transport: 'stdio', command: 'x', env: pairs(MCP_LIMITS.pairsMax + 1) }), false);
-  assert.equal(isMcpUrl(`https://x.example/${'a'.repeat(MCP_LIMITS.urlCharsMax)}`), false);
+  const args = Array.from({ length: 1_000 }, () => 'a');
+  assert.equal(ok({ transport: 'stdio', command: 'x', args }), true);
+  assert.equal(ok({ transport: 'stdio', command: 'x', args: ['a'.repeat(100_000)] }), true);
+  const env = Object.fromEntries(Array.from({ length: 1_000 }, (_, at) => [`V${at}`, 'x']));
+  assert.equal(ok({ transport: 'stdio', command: 'x', env }), true);
+  assert.equal(isMcpUrl(`https://x.example/${'a'.repeat(10_000)}`), true);
 });
 
 test('a missing type reads as stdio for a command and http for a url, both together is refused', () => {

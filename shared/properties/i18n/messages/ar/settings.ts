@@ -142,7 +142,7 @@ export const messages = {
   'settings.breakpoints.desktopNote': 'يُستخدم عندما تختار سطح المكتب في نافذة أضيق منه: يُعرض هذا العرض مصغَّرًا ليلائمها. لا يُستخدم أبدًا كاستعلام وسائط.',
   'settings.breakpoints.error.desktopFlips': 'سيصبح {name} ({limit}) على الجانب الآخر من سطح المكتب.',
   'settings.breakpoints.error.file': 'تعذّر استخدام ملف نقاط التوقف، لذلك تظهر القيم الافتراضية ويُترك الملف كما هو. {message}',
-  'settings.breakpoints.error.name': 'يتكون الاسم من 1 إلى {maximum} من الأحرف، ويجب أن يكون كل اسم مختلفًا.',
+  'settings.breakpoints.error.name': 'لا يمكن أن يكون الاسم فارغًا، ويجب أن يكون كل اسم مختلفًا.',
   'settings.breakpoints.error.order': 'يجب أن يكون {row} أصغر من {above} ({limit}).',
   'settings.breakpoints.error.orderBelow': 'يجب أن يكون {row} أكبر من {below} ({limit}).',
   'settings.breakpoints.error.pxWhole': 'عروض px أعداد صحيحة. استخدم rem للكسور العشرية، مثل 62.5rem.',
@@ -154,7 +154,6 @@ export const messages = {
   'settings.breakpoints.explain':
     'الرقم الأعرض من سطح المكتب استعلام width >= value؛ والأضيق منه width < value. تنتقل المعاينة إلى العرض الذي يبدأ منه: 64rem يساوي 1023px، و100rem يساوي 1600px (1rem = 16px). اكتب rem أو px، والرقم المجرد يُعد px، ويجب أن تتناقص الأرقام نزولًا في القائمة. سطح المكتب هو عرض الإطار فقط في العرض الجانبي.',
   'settings.breakpoints.frame': 'إطار بعرض {width}px',
-  'settings.breakpoints.full': 'يمكنك امتلاك حتى {count} نقطة توقف.',
   'settings.breakpoints.intro': 'تُحفظ في .stacki/breakpoints.json، لذلك يتشاركها Stacki Desktop وStudio.',
   'settings.breakpoints.laptop': 'حاسوب محمول',
   'settings.breakpoints.nameLabel': 'اسم {device}',

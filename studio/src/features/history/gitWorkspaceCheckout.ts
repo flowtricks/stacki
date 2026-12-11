@@ -87,7 +87,7 @@ function checkoutFile(file: string): boolean {
 
 async function checkoutPath(root: string, file: string): Promise<string> {
   const parts = file.split('/');
-  if (file.length > 1024 || parts.length > 100 || file.includes('\\') || parts.some((part) => !part || part === '.' || part === '..')) {
+  if (file.includes('\\') || parts.some((part) => !part || part === '.' || part === '..')) {
     throw new Error('Invalid Git checkout path.');
   }
   let current = root;

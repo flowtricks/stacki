@@ -19,7 +19,6 @@ const WALK_DEPTH_MAX = Math.floor(LIMITS.ipcPathCharsMax / 2);
 export const CSS_VARIABLE_LIMITS = {
   stylesheetDepthMax: WALK_DEPTH_MAX,
   renameTargetDepthMax: WALK_DEPTH_MAX,
-  resolveDepthMax: 8,
 } as const;
 
 export const SKIPPED_DIRECTORIES = new Set(['node_modules', 'dist', '.git', '.astro', '.stacki']);

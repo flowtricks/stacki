@@ -1,18 +1,21 @@
 // The sample's first items as the site will read them: one column per field found (nested objects one level deep as
 // their own fields), each with a switch to keep it, a type Dropdown that starts on the guess, and its key in code as a
 // tooltip. The page address field sits on the accent fill and cannot be left out. The box scrolls both ways and keeps
-// its scrollbar's room; until a sample arrives, skeleton rows hold the place.
+// its scrollbar's room; a reply with many fields draws more columns as the box is scrolled to its end, and until a
+// sample arrives, skeleton rows hold the place.
+
 import type { RestFieldType } from '../../../../../shared/properties/cmsSources/rest/restDetect';
 import type { RestPreview } from '../../../../../shared/properties/cmsSources/rest/restSourceContract';
 import { useTranslate } from '../../../../lib/i18n/useTranslate';
-import { REST_SOURCE_LIMITS } from '../../../../../shared/properties/cmsSources/rest/restLimits';
 import Dropdown from '../../../../ui/Dropdown';
-import { WarningTriangleIcon } from '../../../../ui/Icons';
+import { useGrowingSlice } from '../../../../ui/growingSlice';
 import { SkeletonRows } from '../../../../ui/Skeleton';
 import { Switch } from '../../../../ui/Switch';
 import TipAnchor from '../../../../ui/TipAnchor';
 import { restTypeOptions } from './restLabels';
 import { typeOf, type RestStepState } from './restStepModel';
+
+const COLUMN_BATCH = 60;
 
 export function RestFieldsPreview(props: {
   readonly state: RestStepState;
@@ -23,6 +26,7 @@ export function RestFieldsPreview(props: {
 }) {
   const translate = useTranslate();
   const { preview, state } = props;
+  const slice = useGrowingSlice(preview === undefined ? '' : `${preview.host}/${preview.itemsPath}`, preview?.fields.length ?? 0, COLUMN_BATCH);
   if (preview === undefined || props.busy) {
     return props.busy ? (
       <div className="csv-preview" aria-busy="true">
@@ -30,23 +34,18 @@ export function RestFieldsPreview(props: {
       </div>
     ) : undefined;
   }
+  const fields = preview.fields.slice(0, slice.shown);
+  const dropped = new Set(state.dropped);
   return (
     <div className="csv-field">
-      <span className="csv-field-label">
-        {translate('cmsRest.step.preview', { count: preview.itemCount })}
-        {preview.itemCount > REST_SOURCE_LIMITS.itemsMax && (
-          <TipAnchor text={translate('cmsRest.step.capped', { max: REST_SOURCE_LIMITS.itemsMax })} className="rest-capped">
-            <WarningTriangleIcon size={11} />
-          </TipAnchor>
-        )}
-      </span>
-      <div className="csv-preview rest-preview" role="region" aria-label={translate('cmsRest.step.fields')}>
+      <span className="csv-field-label">{translate('cmsRest.step.preview', { count: preview.itemCount })}</span>
+      <div ref={slice.rootRef} className="csv-preview rest-preview" role="region" aria-label={translate('cmsRest.step.fields')}>
         <table>
           <thead>
             <tr>
-              {preview.fields.map((field) => {
+              {fields.map((field) => {
                 const address = field.key === state.idField;
-                const kept = address || !state.dropped.includes(field.key);
+                const kept = address || !dropped.has(field.key);
                 return (
                   <th key={field.key} className={`${address ? 'is-address' : ''}${kept ? '' : ' is-dropped'}`} scope="col">
                     <span className="rest-field-head">
@@ -71,15 +70,16 @@ export function RestFieldsPreview(props: {
                   </th>
                 );
               })}
+              {slice.more && <th ref={slice.sentinelRef} aria-hidden="true" />}
             </tr>
           </thead>
           <tbody>
             {preview.rows.map((row, rowIndex) => (
               <tr key={rowIndex}>
-                {preview.fields.map((field, column) => (
+                {fields.map((field, column) => (
                   <td
                     key={field.key}
-                    className={`${field.key === state.idField ? 'is-address' : ''}${state.dropped.includes(field.key) && field.key !== state.idField ? ' is-dropped' : ''}`}
+                    className={`${field.key === state.idField ? 'is-address' : ''}${dropped.has(field.key) && field.key !== state.idField ? ' is-dropped' : ''}`}
                   >
                     {row[column] ?? ''}
                   </td>

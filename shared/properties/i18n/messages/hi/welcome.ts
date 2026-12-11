@@ -17,8 +17,6 @@ export const messages = {
   'welcome.copy.failure.fileTooLarge': '{file} का आकार {size} से बड़ा है, जो Stacki एक फ़ाइल में कॉपी करता है उससे ज़्यादा है।',
   'welcome.copy.failure.notWebsite': 'इस फ़ोल्डर में कॉपी करने के लिए कोई HTML पेज नहीं है।',
   'welcome.copy.failure.packageManager': '{manager} इंस्टॉल नहीं है। इसे इंस्टॉल करके फिर कोशिश करें।',
-  'welcome.copy.failure.tooManyBytes': 'फ़ोल्डर का आकार {size} से ज़्यादा है, जो Stacki कॉपी करता है उससे ज़्यादा है।',
-  'welcome.copy.failure.tooManyFiles': 'फ़ोल्डर में {limit} से ज़्यादा फ़ाइलें हैं, जो Stacki कॉपी करता है उससे ज़्यादा हैं।',
   'welcome.copy.installFailed': 'कॉपी तैयार है, लेकिन उसके पैकेज इंस्टॉल नहीं हुए: {detail}',
   'welcome.copy.keptAsFiles': {
     one: '{count} पेज सादी HTML फ़ाइल बना रहता है ताकि उसका पता काम करता रहे: {files}',

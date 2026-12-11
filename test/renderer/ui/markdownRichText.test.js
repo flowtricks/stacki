@@ -307,3 +307,21 @@ test('a backslash typed just before formatting stays a backslash and the formatt
     assert.equal(write(open(written)), written, `${name}: reads back the same`);
   }
 });
+
+test('formatting nested far deeper than the old depth bound is still written as Markdown', () => {
+  const editor = open('x\n');
+  const levels = 60;
+  editor.host.innerHTML = Array.from({ length: levels }, (_, level) => `<ul><li>level <strong>${level}</strong>`).join('') + '</li></ul>'.repeat(levels);
+  assert.match(write(editor), /- level \*\*59\*\*/, 'the bottom item keeps its bold and its list marker');
+});
+
+test('a body too large for the exact matcher keeps every unchanged block byte for byte', () => {
+  const body = Array.from({ length: 2_500 }, (_, index) => `Paragraph __${index}__ stays.\n`).join('\n');
+  const editor = open(body);
+  const paragraphs = editor.host.querySelectorAll('p');
+  paragraphs[0].textContent = 'First changed.';
+  paragraphs[paragraphs.length - 1].textContent = 'Last changed.';
+  const written = write(editor);
+  assert.match(written, /^First changed\.\n/);
+  assert.match(written, /Paragraph __1200__ stays\./, 'the original spelling of an untouched block');
+});

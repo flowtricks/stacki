@@ -266,21 +266,8 @@ test('the template opens with the csv-file marker and its helpers check the patt
   assert.equal(image.test('a picture'), false);
 });
 
-test('the template states the codec’s limits and stays small', () => {
-  const limits = /const LIMITS = \{([^}]*)\}/.exec(CSV_LOADER_SOURCE)?.[1] ?? '';
-  const stated: Record<string, number> = {};
-  for (const pair of limits.split(',')) {
-    const [key, value] = pair.split(':').map((part) => part.trim());
-    stated[key ?? ''] = Number(value);
-  }
-  assert.deepEqual(stated, {
-    bytesMax: CSV_LIMITS.bytesMax,
-    rowsMax: CSV_LIMITS.rowsMax,
-    columnsMax: CSV_LIMITS.columnsMax,
-    cellCharsMax: CSV_LIMITS.cellCharsMax,
-    headerCharsMax: CSV_LIMITS.headerCharsMax,
-    blankLinesMax: CSV_LIMITS.blankLinesMax,
-  });
+test('the template states no limit on the file and stays small', () => {
+  assert.doesNotMatch(CSV_LOADER_SOURCE, /Max\b|over-limit(?!ed)/);
   const size = Buffer.byteLength(CSV_LOADER_SOURCE, 'utf8');
   assert.ok(size <= CSV_LIMITS.loaderSourceBytesMax, `the loader is ${size} bytes, over ${CSV_LIMITS.loaderSourceBytesMax}`);
 });

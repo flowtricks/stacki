@@ -14,7 +14,7 @@ import { useStableStyleValue } from './useStableStyleValue';
 // that the selected selector owns the property; editing still uses the resolved model.
 
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
-import { CASCADE_PROPERTIES_MAX, parseCascadeProperty, type CascadeProperty } from '../../../../shared/properties/cascadeOrigin';
+import { parseCascadeProperty, type CascadeProperty } from '../../../../shared/properties/cascadeOrigin';
 import { hasCanvas, onCanvasReady, queryCanvas } from '../../../editor/canvasQuery';
 import { assert } from '../../../../shared/core/assert';
 import { findNode, getHost, onHostChange } from './host';
@@ -105,7 +105,6 @@ function learnKey(key: string): void {
   if (learnedKeys.size < LEARNED_KEYS_MAX) {
     learnedKeys.add(key);
   }
-  assert(learnedKeys.size <= LEARNED_KEYS_MAX, 'learnKey: the learned keys are bounded');
 }
 
 /** Whether every learned key has an answer for `nodeId` under the current scope: a prefetch
@@ -169,7 +168,6 @@ function renderedPathOf(nodeId: string): string | undefined {
     renderedPaths.clear();
   }
   renderedPaths.set(nodeId, path);
-  assert(renderedPaths.size <= RENDERED_PATHS_MAX, 'renderedPathOf: the remembered paths are bounded');
   return path;
 }
 
@@ -249,7 +247,6 @@ function rememberAnswer(path: string, prop: string, value: string): void {
     lastAnswers.clear();
   }
   lastAnswers.set(key, value);
-  assert(lastAnswers.size <= LAST_ANSWERS_MAX, 'rememberAnswer: the remembered answers are bounded');
 }
 
 // `pending` is the part worth having. '' means two different things — "the page
@@ -348,20 +345,19 @@ function readCascadeProperty(text: string): CascadeProperty | undefined {
  * an edit or an undo drops these answers together with the values.
  */
 export function useCascadeTruth(props: readonly string[]): ReadonlyMap<string, CascadeProperty> {
-  const asked = props.slice(0, CASCADE_PROPERTIES_MAX);
   // Renders when the answers change, not on every change to the host or the cache (useComputedAnswer).
-  const textsKey = useSyncExternalStore(subscribeAnswers, () => cascadeTexts(asked).join(UNIT_SEPARATOR));
+  const textsKey = useSyncExternalStore(subscribeAnswers, () => cascadeTexts(props).join(UNIT_SEPARATOR));
   const path = hasCanvas() ? selectionKey() : undefined;
   useEffect(() => {
     if (path === undefined) {
       return;
     }
-    for (const prop of asked) {
+    for (const prop of props) {
       void currentCache().request(path, `${CASCADE_PREFIX}${prop}`);
     }
   });
-  const askedKey = asked.join(UNIT_SEPARATOR);
-  return useMemo(() => cascadeTruthOf(askedKey, textsKey), [askedKey, textsKey]);
+  const propsKey = props.join(UNIT_SEPARATOR);
+  return useMemo(() => cascadeTruthOf(propsKey, textsKey), [propsKey, textsKey]);
 }
 
 function subscribeAnswers(listener: () => void): () => void {
@@ -373,11 +369,11 @@ function subscribeAnswers(listener: () => void): () => void {
   };
 }
 
-// The page's cascade answers for `asked` on the selection, '' for each not yet answered.
-function cascadeTexts(asked: readonly string[]): readonly string[] {
+// The page's cascade answers for `props` on the selection, '' for each not yet answered.
+function cascadeTexts(props: readonly string[]): readonly string[] {
   const path = hasCanvas() ? selectionKey() : undefined;
   const reading = path === undefined ? undefined : currentCache();
-  return asked.map((prop) => {
+  return props.map((prop) => {
     if (path === undefined || reading === undefined) {
       return '';
     }
@@ -391,12 +387,12 @@ const UNIT_SEPARATOR = '\u0001';
 
 // The answers, rebuilt from the two joined strings that stand for them, so the result is
 // the same object until an answer or the question changes.
-function cascadeTruthOf(askedKey: string, textsKey: string): ReadonlyMap<string, CascadeProperty> {
+function cascadeTruthOf(propsKey: string, textsKey: string): ReadonlyMap<string, CascadeProperty> {
   const found = new Map<string, CascadeProperty>();
-  if (askedKey.length === 0) {
+  if (propsKey.length === 0) {
     return found;
   }
-  const names = askedKey.split(UNIT_SEPARATOR);
+  const names = propsKey.split(UNIT_SEPARATOR);
   const answers = textsKey.split(UNIT_SEPARATOR);
   names.forEach((name, index) => {
     const parsed = readCascadeProperty(answers[index] ?? '');

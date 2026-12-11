@@ -301,7 +301,7 @@ test('contract: requests and plans are parsed, and each malformed shape is refus
     removable: undefined,
     mode: 'static',
     files: [{ file: 'astro.config.mjs', before: 'a', after: 'b' }],
-    impact: { serverPages: { names: [], more: 0 }, followPages: { names: [], more: 0 }, needsPaths: { names: [], more: 0 } },
+    impact: { serverPages: { names: [] }, followPages: { names: [] }, needsPaths: { names: [] } },
   };
   assert.equal(parseHostingPlan(plan).install, '@astrojs/node');
   assert.throws(() => parseHostingPlan({ ...plan, install: 'left-pad' }));
@@ -310,5 +310,6 @@ test('contract: requests and plans are parsed, and each malformed shape is refus
   assert.throws(() => parseHostingPlan({ ...plan, files: [{ file: '../x', before: 'a', after: 'b' }] }));
   assert.throws(() => parseHostingPlan({ ...plan, files: [{ file: 'astro.config.mjs', before: 'a', after: 'a' }] }));
   assert.throws(() => parseHostingPlan({ ...plan, change: { kind: 'mode', mode: 'static' } }), /installs and removes nothing/);
-  assert.throws(() => parseHostingPlan({ ...plan, impact: { ...plan.impact, followPages: { names: Array(7).fill('a.astro'), more: 0 } } }));
+  const pages = Array.from({ length: 2_000 }, (_, index) => `page${index}.astro`);
+  assert.equal(parseHostingPlan({ ...plan, impact: { ...plan.impact, followPages: { names: pages } } }).impact.followPages.names.length, 2_000);
 });

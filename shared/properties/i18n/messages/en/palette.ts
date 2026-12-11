@@ -72,7 +72,6 @@ export const messages = {
     one: '{count} instance is removed, with everything inside it:',
     other: '{count} instances are removed, with everything inside them:',
   },
-  'palette.remove.more': { one: 'and {count} more file', other: 'and {count} more files' },
   'palette.remove.place': '{path}: {count}',
   'palette.remove.reason.content': 'an instance in Markdown',
   'palette.remove.reason.dynamicImport': 'a dynamic import',

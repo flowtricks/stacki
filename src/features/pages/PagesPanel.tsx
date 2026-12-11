@@ -1,4 +1,5 @@
 import { PageTreeRenameDialog } from './PageTreeRenameDialog';
+import { useScrolledSlice } from '../../ui/growingSlice';
 import { can } from '../../../shared/properties/projectRoles';
 import type { PageRename } from '../../../shared/properties/pageRename';
 import { useTreeDragCleanup } from '../../ui/TreeDragDrop';
@@ -23,7 +24,7 @@ import { EmDashTemplateDialog } from './EmDashTemplateDialog';
 import { EMDASH_HOST, readEmDashProject } from '../../ipc/emdashBridge';
 import { PageSearchPath } from './PageSearchPath';
 import { PageNameLine } from './rendering/ServerPageMark';
-import { PageTreeView, type PageEditing, type PageSelectionView, type PageTreeActions } from './PageTreeView';
+import { PageTreeView, type PageEditing, type PageSelectionView, type PageTreeActions, PAGE_ROWS_BATCH } from './PageTreeView';
 import { PageSelectBox, PageSelectionBar } from './PageSelectionBar';
 import { usePageBulkRemoveFlow, type PageBulkRemoveHost } from './PageBulkRemoveFlow';
 import { usePageSelection, type PageSelectionModel } from './usePageSelection';
@@ -363,10 +364,11 @@ function SearchResults({
   readonly selection: PageSelectionView | undefined;
 }) {
   const translate = useTranslate();
+  const { shown, more, sentinelRef } = useScrolledSlice(query, pages.length, PAGE_ROWS_BATCH);
   if (pages.length === 0) {
     return <div className="props-empty">{translate('pages.panel.noMatch', { query: query.trim() })}</div>;
   }
-  return pages.map((page) => {
+  const rows = pages.slice(0, shown).map((page) => {
     const refusal = selection?.index.refused.get(page.name);
     const ticked = selection?.selected.has(page.name) === true;
     return (
@@ -392,6 +394,12 @@ function SearchResults({
       </div>
     );
   });
+  return (
+    <>
+      {rows}
+      {more && <div ref={sentinelRef} aria-hidden="true" />}
+    </>
+  );
 }
 
 function InjectedRoutes({
@@ -406,6 +414,7 @@ function InjectedRoutes({
   const translate = useTranslate();
   // Collapsed until asked: these are an integration's pages, which are not the project's own.
   const [open, setOpen] = useState(false);
+  const { shown, more, sentinelRef } = useScrolledSlice('injected', routes.length, PAGE_ROWS_BATCH);
   if (routes.length === 0) {
     return undefined;
   }
@@ -431,7 +440,7 @@ function InjectedRoutes({
         <span className="sub">{translate('pages.injected.count', { count: String(routes.length) })}</span>
       </h3>
       {open &&
-        routes.map((route) => (
+        routes.slice(0, shown).map((route) => (
           <div
             key={route.route}
             className={`list-item ${currentPage?.route === route.route ? 'active' : ''}`}
@@ -445,6 +454,7 @@ function InjectedRoutes({
             <span className="label">{route.route}</span>
           </div>
         ))}
+      {open && more && <div ref={sentinelRef} aria-hidden="true" />}
     </div>
   );
 }

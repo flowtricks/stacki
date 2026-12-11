@@ -7,7 +7,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const loadRenderer = require('../../helpers/rendererModule');
-const { parseLoopHead, loopSourcePath, LOOP_SOURCE_LIMITS } = loadRenderer('src/editor/loopSource.ts');
+const { parseLoopHead, loopSourcePath } = loadRenderer('src/editor/loopSource.ts');
 
 test('a map head names its source, its item and its index', () => {
   assert.deepEqual(parseLoopHead('statsEntries.map((item) => ('), { source: 'statsEntries', item: 'item', index: undefined });
@@ -22,7 +22,11 @@ test('a head that is not a loop is none', () => {
   assert.equal(parseLoopHead('posts.forEach((post) => ('), undefined);
   assert.equal(parseLoopHead('.map((post) => ('), undefined, 'a loop needs a source');
   assert.equal(parseLoopHead('posts.map(({ title }) => ('), undefined, 'a destructured item has no one name');
-  assert.equal(parseLoopHead(`${'a'.repeat(LOOP_SOURCE_LIMITS.headCharsMax)}.map((x) => (`), undefined, 'past the length bound');
+});
+
+test('a head of any length is read', () => {
+  const source = 'a'.repeat(50_000);
+  assert.equal(parseLoopHead(`${source}.map((x) => (`)?.source, source);
 });
 
 test('a source is the value it names, narrowed or wrapped', () => {
@@ -46,7 +50,10 @@ test('a source that computes something is not a value the picker can follow', ()
   assert.equal(loopSourcePath('a + b'), undefined);
   assert.equal(loopSourcePath('posts.slice(0'), undefined, 'unbalanced brackets');
   assert.equal(loopSourcePath(''), undefined);
-  // Wrappers past the step bound are not peeled forever.
-  const wrapped = `${'('.repeat(LOOP_SOURCE_LIMITS.stepsMax + 2)}posts${')'.repeat(LOOP_SOURCE_LIMITS.stepsMax + 2)}`;
-  assert.equal(loopSourcePath(wrapped), undefined);
+});
+
+test('every wrapper is peeled, however many there are', () => {
+  const wrapped = `${'('.repeat(100)}posts${')'.repeat(100)}`;
+  assert.deepEqual(loopSourcePath(wrapped), { kind: 'list', path: 'posts' });
+  assert.deepEqual(loopSourcePath(`posts${'.slice(1)'.repeat(100)}`), { kind: 'list', path: 'posts' });
 });

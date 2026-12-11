@@ -8,13 +8,6 @@
 // the `data-rich-body` name the rules select it by, which is not part of its content.
 import { assert } from '../../shared/core/assert';
 
-export const BLOCK_SIZE_LIMITS = {
-  /** The most covered blocks one body sizes; past it a block keeps its source's height. */
-  blocksMax: 200,
-  /** The tallest a cover is let make its block, in CSS pixels: a runaway measure never makes a page-tall gap. */
-  heightPxMax: 4_000,
-} as const;
-
 interface Sheet {
   readonly name: string;
   readonly sheet: CSSStyleSheet;
@@ -31,10 +24,10 @@ let named = 0;
 export function blockSizeRules(name: string, covered: ReadonlyMap<number, number | undefined>): string {
   assert(/^[\w-]+$/.test(name), 'A body is named by a plain word');
   const rules: string[] = [];
-  for (const [index, heightPx] of [...covered].slice(0, BLOCK_SIZE_LIMITS.blocksMax)) {
+  for (const [index, heightPx] of covered) {
     assert(Number.isSafeInteger(index), 'A block is placed by a whole index');
     assert(index >= 0, 'A block index is not negative');
-    const height = heightPx === undefined ? '' : ` height: ${String(Math.min(Math.max(0, Math.ceil(heightPx)), BLOCK_SIZE_LIMITS.heightPxMax))}px;`;
+    const height = heightPx === undefined ? '' : ` height: ${String(Math.max(0, Math.ceil(heightPx)))}px;`;
     rules.push(`[data-rich-body="${name}"] > :nth-child(${String(index + 1)}) { visibility: hidden;${height} overflow: hidden; box-sizing: border-box; }`);
   }
   return rules.join('\n');

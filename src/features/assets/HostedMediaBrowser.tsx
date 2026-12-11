@@ -6,6 +6,7 @@
 // While a field asks for an asset, a click picks the file's public URL.
 // Every call goes through the main process, which holds the keys
 // (src/ipc/mediaHostingBridge.ts).
+import { useGrowingSlice } from '../../ui/growingSlice';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useFormat, useTranslate, useTranslateDescribed } from '../../lib/i18n/useTranslate';
 import type { MessageRef } from '../../../shared/core/i18n/messageReference';
@@ -57,8 +58,8 @@ type ListingState =
 type Renaming = { readonly entry: 'file' | 'folder'; readonly name: string };
 
 const HOSTED_DRAG = 'avb/hosted-media';
-// Files one drop may upload; the main process holds the same bound per request.
-const DROP_FILES_MAX = 100;
+// Folders and files drawn at a time; the rest draw as the list is scrolled.
+const HOSTED_BATCH = 120;
 
 interface BrowserProps {
   readonly projectPath: string;
@@ -78,6 +79,8 @@ export function HostedMediaBrowser(props: BrowserProps) {
   const { state } = browser;
   const files =
     state.kind === 'ready' ? state.listing.files.filter((file) => props.pick === undefined || hostedKindMatches(props.pick.mediaKind, file.kind)) : [];
+  const folderCount = state.kind === 'ready' ? state.listing.folders.length : 0;
+  const slice = useGrowingSlice(`${props.connection.id}/${browser.folder}`, folderCount + files.length, HOSTED_BATCH);
   return (
     <div className="panel-section grow" role="region" aria-label={translate('assets.title')}>
       <HostedHeader {...props} browser={browser} />
@@ -91,6 +94,7 @@ export function HostedMediaBrowser(props: BrowserProps) {
       )}
       <HostedCrumbs folder={browser.folder} onOpen={browser.setFolder} />
       <div
+        ref={slice.rootRef}
         className={`panel-body asset-body ${browser.dropping ? 'drop' : ''}`}
         onDragOver={(event) => {
           if (event.dataTransfer.types.includes('Files')) {
@@ -111,7 +115,8 @@ export function HostedMediaBrowser(props: BrowserProps) {
           }
         }}
       >
-        <HostedContents {...props} browser={browser} files={files} />
+        <HostedContents {...props} browser={browser} files={files} shown={slice.shown} />
+        {slice.more && <div ref={slice.sentinelRef} aria-hidden="true" />}
       </div>
       {browser.preview && <HostedPreview file={browser.preview} onClose={() => browser.setPreview(undefined)} />}
     </div>
@@ -176,13 +181,7 @@ function useHostedBrowser(props: BrowserProps) {
     setPreview,
     refresh: () => void load(),
     upload: () => void run(undefined, () => pickUploadHostedMedia(target)),
-    uploadDropped: (dropped: readonly File[]) => {
-      if (dropped.length > DROP_FILES_MAX) {
-        showToast(translate('assets.drop.limit', { count: DROP_FILES_MAX }), 'error');
-        return;
-      }
-      void run(undefined, () => uploadHostedMedia(target, dropped));
-    },
+    uploadDropped: (dropped: readonly File[]) => void run(undefined, () => uploadHostedMedia(target, dropped)),
     createFolder: (name: string) => void run(undefined, () => createHostedFolder(target, name)),
     rename: (entry: Renaming, to: string) => {
       setRenaming(undefined);
@@ -278,7 +277,7 @@ function HostedCrumbs({ folder, onOpen }: { readonly folder: string; readonly on
   );
 }
 
-function HostedContents(props: BrowserProps & { readonly browser: Browser; readonly files: readonly MediaFile[] }) {
+function HostedContents(props: BrowserProps & { readonly browser: Browser; readonly files: readonly MediaFile[]; readonly shown: number }) {
   const { browser, files } = props;
   const { state } = browser;
   const translate = useTranslate();
@@ -300,7 +299,7 @@ function HostedContents(props: BrowserProps & { readonly browser: Browser; reado
   return (
     <>
       {browser.newFolder && <NewHostedFolder browser={browser} />}
-      {folders.map((folder) => (
+      {folders.slice(0, props.shown).map((folder) => (
         <HostedFolderRow key={folder.path} name={folder.name} browser={browser} onOpen={() => browser.setFolder(folder.path)} />
       ))}
       <div
@@ -318,7 +317,7 @@ function HostedContents(props: BrowserProps & { readonly browser: Browser; reado
           }
         }}
       >
-        {files.map((file) => (
+        {files.slice(0, Math.max(0, props.shown - folders.length)).map((file) => (
           <HostedTile key={file.key} file={file} props={props} browser={browser} />
         ))}
       </div>

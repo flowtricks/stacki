@@ -4,6 +4,7 @@
 // destinations, sitemap locations and string literals — with one difference. A bare `'/'` string is everywhere in
 // code (`split('/')`, `endsWith('/')`), so it is read as the homepage only where a key names a link
 // (`href: '/'`, `"url": "/"`, `to="/"`); anywhere else it is left alone.
+import { REDIRECT_LIMITS } from '../../shared/properties/redirects/redirectLimits';
 import { assert } from '../../shared/core/assert';
 import { isStringQuote, plainStringBody, stringBody } from '../../shared/core/codeLiteral';
 import { pageURLPath } from '../../shared/properties/pageRename';
@@ -35,8 +36,8 @@ export interface SwapLinkResult {
 
 const LINK_KEY_BEFORE = /(?:\b(?:href|url|link|to|path|permalink|canonical)\s*[:=]\s*\{?\s*|["'](?:href|url|link|to|path|permalink|canonical)["']\s*:\s*)$/i;
 const CONTEXT_CHARS = 48;
-const SOURCE_CHARS_MAX = 5_000_000;
-const LINK_CHARS_MAX = 32_768;
+// The longest address a browser can follow: anything longer is not a link.
+const LINK_CHARS_MAX = REDIRECT_LIMITS.addressCharsMax;
 
 /**
  * One left-to-right scan, each match handled once:
@@ -54,9 +55,7 @@ const SCANNER_PROSE = /(\b(?:href|action)\s*=\s*)(["'])([^"'\r\n]*)\2|()()()\]\(
 const OFFSET_ARGUMENT = 10;
 
 export function swapPageLinks(source: string, context: SwapLinkContext): SwapLinkResult {
-  assert(source.length <= SOURCE_CHARS_MAX, 'Swap links: source size is bounded');
   assert(context.routes.other !== '/', 'Swap links: the other route is not the homepage');
-  assert(context.routes.origins.length <= 32, 'Swap links: origin count is bounded');
   // Prose files hold apostrophes, which a string-literal reading would pair across whole paragraphs.
   const prose = /\.(md|markdown|txt)$/i.test(context.file);
   const scanner = new RegExp((prose ? SCANNER_PROSE : SCANNER_CODE).source, 'g');

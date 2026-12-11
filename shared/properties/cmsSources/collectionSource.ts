@@ -7,7 +7,6 @@ import { isCmsSourceKind, sourceDescriptor, type CmsSourceKind } from './sourceK
 export const COLLECTION_SOURCE_LIMITS = {
   detailCharsMax: 300,
   urlCharsMax: 2048,
-  rowsCountMax: 1_000_000,
 } as const satisfies Record<string, number>;
 
 /**
@@ -66,7 +65,7 @@ export function parseCollectionSource(input: unknown): CollectionSource {
     throw new Error('Unknown source kind.');
   }
   const skippedRows = value['skippedRows'];
-  if (typeof skippedRows !== 'number' || !Number.isSafeInteger(skippedRows) || skippedRows < 0 || skippedRows > COLLECTION_SOURCE_LIMITS.rowsCountMax) {
+  if (typeof skippedRows !== 'number' || !Number.isSafeInteger(skippedRows) || skippedRows < 0) {
     throw new Error('Invalid skipped row count.');
   }
   const access = parseAccess(value['access']);
@@ -75,10 +74,8 @@ export function parseCollectionSource(input: unknown): CollectionSource {
     throw new Error('A read-only source kind cannot be listed as editable.');
   }
   const addressField = value['addressField'];
-  if (
-    addressField !== undefined &&
-    (typeof addressField !== 'string' || addressField.length === 0 || addressField.length > COLLECTION_SOURCE_LIMITS.detailCharsMax)
-  ) {
+  // A column's key, as long as the person's column name makes it.
+  if (addressField !== undefined && (typeof addressField !== 'string' || addressField.length === 0)) {
     throw new Error('Invalid address field.');
   }
   const web = value['web'] === undefined ? undefined : parseWebInfo(value['web']);
@@ -89,7 +86,7 @@ export function parseCollectionSource(input: unknown): CollectionSource {
     ...(addressField === undefined ? {} : { addressField }),
     ...(web === undefined ? {} : { web }),
   };
-  assert(parsed.skippedRows <= COLLECTION_SOURCE_LIMITS.rowsCountMax, 'A parsed source keeps its bound');
+  assert(parsed.skippedRows >= 0, 'A parsed source counts the rows it leaves out');
   return parsed;
 }
 

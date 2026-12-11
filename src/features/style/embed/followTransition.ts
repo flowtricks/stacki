@@ -18,7 +18,7 @@
 import { assert } from '../../../../shared/core/assert';
 import type { ResolvedBreakpoint } from '../../../../shared/properties/projectBreakpoints';
 import { baseCanvasTarget } from '../model/baseWidth';
-import { FOLLOW_CONTEXTS_MAX, type FollowContext } from '../model/followWidth';
+import type { FollowContext } from '../model/followWidth';
 import { canvasWidthForQuery } from '../model/queryWidth';
 import { describeCondition } from './contextRows';
 
@@ -101,7 +101,6 @@ export function rowPlacement(
   rootFontSizePx: number,
   followKeyAt: (widthPx: number) => string,
 ): RowPlacement {
-  assert(rows.length <= FOLLOW_CONTEXTS_MAX, 'rowPlacement: the row list is within its bound');
   assert(rootFontSizePx > 0, 'rowPlacement: a root font size is positive');
   const atContext = row.embedAtContext ?? '';
   if (row.key === '') {

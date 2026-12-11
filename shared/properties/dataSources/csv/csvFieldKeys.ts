@@ -8,7 +8,6 @@
 // project (csvLoaderSource.ts); the parity test runs both on the same names.
 
 import { assert } from '../../../core/assert';
-import { CSV_LIMITS } from './csvLimits';
 
 /** camelCase of a column name: words of letters and digits, first lower-case, others capitalised. */
 export function csvFieldKeyOf(name: string): string {
@@ -27,14 +26,16 @@ export function csvFieldKeyOf(name: string): string {
 
 /** Field keys for a header, unique: a repeated key gets 2, 3… */
 export function csvFieldKeys(names: readonly string[]): readonly string[] {
-  assert(names.length <= CSV_LIMITS.columnsMax, 'csvFieldKeys: a header is bounded by the column limit');
   const taken = new Set<string>();
+  // Where each repeated key's search got to: keys are only ever taken, so it never starts over.
+  const reached = new Map<string, number>();
   const keys = names.map((name) => {
     const base = csvFieldKeyOf(name);
     let key = base;
-    // At most columnsMax keys are taken, so a free suffix exists within columnsMax + 1 tries.
-    for (let suffix = 2; taken.has(key) && suffix <= CSV_LIMITS.columnsMax + 1; suffix += 1) {
+    // At most one key per column is taken, so a free suffix exists within that many tries.
+    for (let suffix = reached.get(base) ?? 2; taken.has(key) && suffix <= names.length + 1; suffix += 1) {
       key = `${base}${suffix}`;
+      reached.set(base, suffix);
     }
     taken.add(key);
     return key;

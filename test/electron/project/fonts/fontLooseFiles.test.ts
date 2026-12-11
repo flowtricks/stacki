@@ -11,7 +11,7 @@ import * as path from 'node:path';
 import test from 'node:test';
 import { plainFontPort } from '#dist/electron/project/fonts/fontFiles.js';
 import { FILE_SAMPLE_LIMITS, SampleQueue } from '#dist/electron/project/fonts/fontSamples.js';
-import { SAMPLE_LIMITS, parseFontSample } from '#dist/shared/properties/fonts/fontChanges.js';
+import { parseFontSample } from '#dist/shared/properties/fonts/fontChanges.js';
 import { parseFontsState } from '#dist/shared/properties/fonts/fontsReplies.js';
 import { woff2 } from '../../../helpers/fontFiles.ts';
 import { testFontService } from '../../../helpers/fontServiceHost.ts';
@@ -123,11 +123,11 @@ test('a missing file, a path out of the project, a link out and a damaged file a
   assert.throws(() => parseFontInspectRequest({ paths: [], projectFiles: ['/etc/passwd'] }));
 });
 
-test('a loose file is drawn in itself; damaged, oversize and missing files fall back with their reason', async () => {
-  const oversize = Buffer.concat([woff2({ family: 'Big' }), Buffer.alloc(SAMPLE_LIMITS.faceBytesMax + 1)]);
+test('a loose file of any size is drawn in itself; damaged and missing files fall back with their reason', async () => {
+  const large = Buffer.concat([woff2({ family: 'Big' }), Buffer.alloc(3 * 1024 * 1024)]);
   const root = project({
     'src/assets/fonts/broken.woff2': Buffer.from('wOF2 this is not a font at all, only bytes'),
-    'src/assets/fonts/huge.woff2': oversize,
+    'src/assets/fonts/huge.woff2': large,
     'src/assets/fonts/notes.txt': 'not a font',
   });
   const service = testFontService({ port: plainFontPort });
@@ -140,7 +140,8 @@ test('a loose file is drawn in itself; damaged, oversize and missing files fall 
     ['700/normal'],
   );
   assert.deepEqual(await sampled('src/assets/fonts/broken.woff2'), { kind: 'missing', reason: 'unreadable' });
-  assert.deepEqual(await sampled('src/assets/fonts/huge.woff2'), { kind: 'missing', reason: 'too-large' });
+  const huge = await sampled('src/assets/fonts/huge.woff2');
+  assert.equal(huge.kind === 'faces' ? huge.faces[0]?.bytes.length : huge.reason, large.length);
   assert.deepEqual(await sampled('src/assets/fonts/gone.woff2'), { kind: 'missing', reason: 'no-file' });
   assert.deepEqual(await sampled('src/assets/fonts/notes.txt'), { kind: 'missing', reason: 'unreadable' });
   // Without the Fonts permission nothing is read.
@@ -162,7 +163,7 @@ test('a family group loads each file in its own weight', async () => {
   assert.deepEqual(weights, ['400', '700']);
 });
 
-test('previews are read a few at a time and the waiting line is bounded', async () => {
+test('previews are read a few at a time and every one waits its turn', async () => {
   const queue = new SampleQueue();
   let running = 0;
   let most = 0;
@@ -176,19 +177,12 @@ test('previews are read a few at a time and the waiting line is bounded', async 
         resolve({ kind: 'missing', reason: 'no-file' });
       });
     });
-  const total = FILE_SAMPLE_LIMITS.concurrentMax + FILE_SAMPLE_LIMITS.waitingMax + 3;
+  const total = 300;
   const all = Array.from({ length: total }, () => queue.run(read));
-  // The reads past the line are refused at once, without waiting.
-  const refused = await Promise.race([Promise.all(all.slice(-3)), new Promise((resolve) => setTimeout(() => resolve('waited'), 200))]);
-  assert.deepEqual(refused, [
-    { kind: 'missing', reason: 'unreadable' },
-    { kind: 'missing', reason: 'unreadable' },
-    { kind: 'missing', reason: 'unreadable' },
-  ]);
   for (let step = 0; step < total && releases.length > 0; step += 1) {
     releases.shift()?.();
     await new Promise((resolve) => setImmediate(resolve));
   }
-  await Promise.all(all);
+  assert.deepEqual(new Set((await Promise.all(all)).map((each) => (each.kind === 'missing' ? each.reason : each.kind))), new Set(['no-file']));
   assert.equal(most, FILE_SAMPLE_LIMITS.concurrentMax);
 });

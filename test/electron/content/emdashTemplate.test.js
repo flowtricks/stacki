@@ -133,7 +133,8 @@ test('an address that already has a page is refused, as for every template', asy
 
 test('the data source parser accepts a slug-named type and refuses anything that could be code', () => {
   assert.deepEqual(parseDataSource({ kind: 'emdash', collection: 'case_studies' }), { kind: 'emdash', collection: 'case_studies' });
-  for (const bad of ['', 'Posts', 'a-b', "x'); evil('", 'a b', '1abc', 'x'.repeat(200), 7, undefined]) {
+  assert.equal(parseDataSource({ kind: 'emdash', collection: 'x'.repeat(200) }).collection.length, 200, 'a slug of any length');
+  for (const bad of ['', 'Posts', 'a-b', "x'); evil('", 'a b', '1abc', 7, undefined]) {
     assert.throws(() => parseDataSource({ kind: 'emdash', collection: bad }), undefined, String(bad));
   }
 });

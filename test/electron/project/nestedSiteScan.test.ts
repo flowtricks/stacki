@@ -12,7 +12,7 @@ import { ASTRO_BASE, buildProject, removeProject, type FixtureFiles } from '../.
 import { folderOpenChoice, type NestedSiteSearch } from '#dist/electron/project/folderOpen.js';
 import { NESTED_SCAN_LIMITS, nestedSitesSliced } from '#dist/electron/project/nestedSiteScan.js';
 import { runSliced, runSync } from '#dist/electron/lib/slicedWork.js';
-import { NESTED_SITE_LIMITS, parseSiteFolderChoice } from '#dist/shared/ipc/astroCopy.js';
+import { parseSiteFolderChoice } from '#dist/shared/ipc/astroCopy.js';
 
 const PAGE = '<h1>Home</h1>\n';
 const CONFIG = 'export default {};\n';
@@ -139,7 +139,6 @@ test('depending on astro does not make a package a site', async (context) => {
     'packages/next/package.json': json({ dependencies: { next: '15' } }),
     'packages/next/src/pages/index.tsx': '',
     'broken/package.json': '{ nope',
-    'huge/package.json': `{"scripts":{"dev":"astro dev"},"dependencies":{"astro":"5"},"pad":"${'x'.repeat(NESTED_SCAN_LIMITS.manifestBytesMax)}"}`,
   });
   assert.deepEqual(await choose(root), { kind: 'notWebsite', folderPath: root, searched: 'all' });
 });
@@ -268,15 +267,17 @@ test('every bound stops the walk and says so', (context) => {
   assert.deepEqual(scan('timeMsMax', NESTED_SCAN_LIMITS.timeMsMax, ticking), { sites: [], searched: 'part' }, 'time');
 });
 
-test('more sites than one answer names are cut to the limit and called part', async (context) => {
-  let files: FixtureFiles = {};
-  for (let index = 0; index <= NESTED_SITE_LIMITS.sitesMax; index += 1) {
+test('every site found is offered, and a package.json of any size is read', async (context) => {
+  let files: FixtureFiles = {
+    'big/package.json': `{"scripts":{"dev":"astro dev"},"dependencies":{"astro":"5"},"pad":"${'x'.repeat(2 * 1024 * 1024)}"}`,
+  };
+  for (let index = 0; index < 60; index += 1) {
     files = { ...files, [`sites/s${String(index).padStart(2, '0')}/astro.config.mjs`]: CONFIG };
   }
   const choice = await choose(project(context, files));
   assert.ok(choice.kind === 'nestedSites');
-  assert.equal(choice.sites.length, NESTED_SITE_LIMITS.sitesMax);
-  assert.equal(choice.searched, 'part');
+  assert.equal(choice.sites.length, 61);
+  assert.equal(choice.searched, 'all');
 });
 
 test('the home folder and any folder that holds it are not walked', (context) => {

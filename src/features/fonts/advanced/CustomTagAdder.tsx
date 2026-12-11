@@ -12,13 +12,11 @@ const TAG_CHARS = 4;
 export function CustomTagAdder({
   label,
   taken,
-  disabled,
   valid,
   onAdd,
 }: {
   readonly label: string;
   readonly taken: readonly string[];
-  readonly disabled: boolean;
   readonly valid: (tag: string) => boolean;
   readonly onAdd: (tag: string) => void;
 }) {
@@ -26,7 +24,7 @@ export function CustomTagAdder({
   const [typing, setTyping] = useState<string | undefined>(undefined);
   if (typing === undefined) {
     return (
-      <button type="button" className="fonts-suggestion is-custom" disabled={disabled} data-add-custom="" onClick={() => setTyping('')}>
+      <button type="button" className="fonts-suggestion is-custom" data-add-custom="" onClick={() => setTyping('')}>
         <PlusIcon size={10} />
         {label}
       </button>

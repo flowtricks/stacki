@@ -68,8 +68,8 @@ test('warmup chooses two reusable templates, excluding endpoints and the homepag
   assert.deepEqual(previewWarmupFiles([{ origin: 'project' }]), []);
   const redirects = Array.from({ length: 2100 }, () => ({ origin: 'project', entrypoint: '/go' }));
   assert.equal(previewWarmupFiles([...redirects, ...routes]).length, 2);
-  const limit = Array.from({ length: 10000 }, () => ({ origin: 'project', entrypoint: '/go' }));
-  assert.deepEqual(previewWarmupFiles([...limit, ...routes]), []);
+  const many = Array.from({ length: 20_000 }, () => ({ origin: 'project', entrypoint: '/go' }));
+  assert.equal(previewWarmupFiles([...many, ...routes]).length, 2, 'templates past very many routes are still found');
 });
 
 test('warmup waits for HTML and compiles at most two modules once', async (context) => {

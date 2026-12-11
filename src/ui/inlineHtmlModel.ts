@@ -31,9 +31,6 @@ export const INLINE_HTML_TAGS: ReadonlySet<string> = new Set([
   'u',
 ]);
 
-/** Longer stored HTML is not opened inline: the full editor (and its code view) is the place for it. */
-export const INLINE_HTML_CHARS_MAX = 20_000;
-
 // Attributes each kept element keeps: a class is how a site styles a marked word; a link keeps where it goes.
 const KEPT_ATTRIBUTES: ReadonlySet<string> = new Set(['class', 'title']);
 const LINK_ATTRIBUTES: ReadonlySet<string> = new Set(['href', 'target', 'rel']);
@@ -97,17 +94,14 @@ const DROPPED_TAGS: ReadonlySet<string> = new Set([
   'video',
 ]);
 
-export type InlineProjection =
-  /** `reshaped`: the stored value held more than inline content, shown here as lines; written so only on an edit. */
-  | { readonly kind: 'inline'; readonly html: string; readonly reshaped: boolean }
-  /** Too long to open inline. */
-  | { readonly kind: 'refused' };
+export interface InlineProjection {
+  readonly html: string;
+  /** The stored value held more than inline content, shown here as lines; written so only on an edit. */
+  readonly reshaped: boolean;
+}
 
 /** The stored value as the field shows it. */
 export function inlineProjection(value: string, document: Document): InlineProjection {
-  if (value.length > INLINE_HTML_CHARS_MAX) {
-    return { kind: 'refused' };
-  }
   const template = document.createElement('template');
   template.innerHTML = value;
   const content = template.content;
@@ -115,7 +109,7 @@ export function inlineProjection(value: string, document: Document): InlineProje
   const only = onlyParagraph(content);
   const read = inlineNodes(only ?? content, document);
   assert(read.html.length <= value.length * 2 + 64, 'inlineProjection: the projection is bounded by its source');
-  return { kind: 'inline', html: read.html, reshaped: read.reshaped };
+  return { html: read.html, reshaped: read.reshaped };
 }
 
 /** The field's content as it is written: inline markup only, without a trailing line break the caret left. */
@@ -183,7 +177,10 @@ function inlineNodes(root: ParentNode, document: Document): { readonly html: str
       const copy = document.createElement(name);
       reshaped = copyAttributes(node, copy) || reshaped;
       parent.append(copy);
-      stack.push(...children.map((child): Step => ({ kind: 'node', node: child, parent: copy, depth: depth + 1 })));
+      // One push per child: spreading a very wide element's children into one call would overflow the stack.
+      for (const child of children) {
+        stack.push({ kind: 'node', node: child, parent: copy, depth: depth + 1 });
+      }
       continue;
     }
     reshaped = true;
@@ -195,7 +192,9 @@ function inlineNodes(root: ParentNode, document: Document): { readonly html: str
     if (block) {
       stack.push({ kind: 'break', parent });
     }
-    stack.push(...children.map((child): Step => ({ kind: 'node', node: child, parent, depth: depth + 1 })));
+    for (const child of children) {
+      stack.push({ kind: 'node', node: child, parent, depth: depth + 1 });
+    }
     if (block) {
       stack.push({ kind: 'break', parent });
     }

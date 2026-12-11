@@ -42,7 +42,6 @@ export interface LockContext {
 
 const NPM_REGISTRY = /^https:\/\/registry\.npmjs\.org\//;
 const YARN_REGISTRY = /^https:\/\/registry\.(?:yarnpkg\.com|npmjs\.org)\//;
-const NESTING_MAX = 64;
 
 class Collector {
   readonly direct = new Map<string, string>();
@@ -128,11 +127,7 @@ function readNpm(text: string, context: LockContext): LockfileRead {
       }
       const nested = toRecord(value?.['dependencies']);
       if (nested !== undefined) {
-        if (next.depth < NESTING_MAX) {
-          pending.push({ entries: nested, depth: next.depth + 1 });
-        } else {
-          collector.complete = false;
-        }
+        pending.push({ entries: nested, depth: next.depth + 1 });
       }
     }
   }

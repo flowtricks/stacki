@@ -236,9 +236,6 @@ export function htmlPropsOf(source: string): string[] {
     if (prop) {
       names.add(prop);
     }
-    if (names.size >= 8) {
-      break;
-    }
   }
   return [...names];
 }

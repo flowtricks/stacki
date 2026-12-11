@@ -6,9 +6,8 @@
 // folders do not count: a page there is not one of the site's own.
 //
 // The listing never follows a link outside the folder and never follows a link to a folder at all, so a
-// link cycle cannot make it loop and nothing outside the picked folder is ever read or copied. Every walk
-// is bounded by depth and by entries (PLAIN_SITE_LIMITS): the scan runs while the person waits after the
-// picker, and a folder past those bounds is decided on what was seen.
+// link cycle cannot make it loop and nothing outside the picked folder is ever read or copied. A site of any
+// size is listed whole (AGENTS.md rule 11); detection reads only the top two levels.
 
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -21,10 +20,6 @@ import { MAIN_LIMITS } from '../lib/mainLimits';
 export const PLAIN_SITE_LIMITS = {
   /** Folder levels the detection reads below the picked folder: the folder itself (0) and its folders (1), "the top two levels". */
   detectDepthMax: 1,
-  /** Entries the detection reads. A hand-made site's top two levels hold tens; past this the folder is decided on what was seen, so the answer stays instant. */
-  detectEntriesMax: 5_000,
-  /** Entries of src/pages read to tell an Astro project that has no config. */
-  pagesEntriesMax: 1_000,
 } as const satisfies Record<string, number>;
 
 /** Folders that hold no page of the site's own, at any depth. */
@@ -63,13 +58,10 @@ export interface SkippedEntry {
 export interface SiteListing {
   readonly files: readonly SiteFile[];
   readonly skipped: readonly SkippedEntry[];
-  /** Whether the walk stopped at its entry bound with entries unread. */
-  readonly truncated: boolean;
 }
 
 export interface ListSiteOptions {
   readonly depthMax: number;
-  readonly entriesMax: number;
   readonly purpose: 'detect' | 'copy';
 }
 
@@ -103,7 +95,7 @@ export function onlyListsAstro(directory: string): boolean {
 /** What a folder that is no Astro project is: a plain website to copy, or neither. */
 export function classifyPlainFolder(directory: string): 'plainWebsite' | 'notWebsite' {
   assert(path.isAbsolute(directory), 'classifyPlainFolder: an absolute folder');
-  const listing = listSiteFiles(directory, { depthMax: PLAIN_SITE_LIMITS.detectDepthMax, entriesMax: PLAIN_SITE_LIMITS.detectEntriesMax, purpose: 'detect' });
+  const listing = listSiteFiles(directory, { depthMax: PLAIN_SITE_LIMITS.detectDepthMax, purpose: 'detect' });
   return classifyListing(listing);
 }
 
@@ -121,7 +113,7 @@ function hasAstroPages(directory: string): boolean {
   } catch {
     return false; // No src/pages, or one that cannot be read: nothing says Astro.
   }
-  return entries.slice(0, PLAIN_SITE_LIMITS.pagesEntriesMax).some((entry) => entry.isFile() && entry.name.toLowerCase().endsWith('.astro'));
+  return entries.some((entry) => entry.isFile() && entry.name.toLowerCase().endsWith('.astro'));
 }
 
 interface PendingFolder {
@@ -132,20 +124,18 @@ interface PendingFolder {
 
 /**
  * The files under `root`, in a stable order (each folder's entries sorted by name), and what was left out.
- * Iterative and bounded by `depthMax` and `entriesMax`; links to folders are never followed and links to
+ * Iterative and bounded by `depthMax`; links to folders are never followed and links to
  * files only when the file is inside `root`.
  */
 export function listSiteFiles(root: string, options: ListSiteOptions): SiteListing {
   assert(options.depthMax >= 0, 'listSiteFiles: a depth bound');
   assert(options.depthMax <= MAIN_LIMITS.directoryDepthMax, 'listSiteFiles: within the walkers depth bound');
-  assert(options.entriesMax > 0, 'listSiteFiles: an entry bound');
   const realRoot = fs.realpathSync(root);
   const files: SiteFile[] = [];
   const skipped: SkippedEntry[] = [];
   const pending: PendingFolder[] = [{ absolute: root, relative: '', depth: 0 }];
-  let seen = 0;
-  // Each turn takes one folder off `pending`; folders are only added below `depthMax` and every entry
-  // counts toward `entriesMax`, so the walk ends.
+  // Each turn takes one folder off `pending`; folders are only added below `depthMax` and links to folders are
+  // never followed, so the walk ends.
   while (pending.length > 0) {
     const folder = pending.pop();
     assert(folder !== undefined, 'listSiteFiles: a pending folder');
@@ -159,10 +149,6 @@ export function listSiteFiles(root: string, options: ListSiteOptions): SiteListi
     entries.sort((left, right) => (left.name < right.name ? -1 : left.name > right.name ? 1 : 0));
     const folders: PendingFolder[] = [];
     for (const entry of entries) {
-      seen += 1;
-      if (seen > options.entriesMax) {
-        return { files: sortedByPath(files), skipped, truncated: true };
-      }
       const relative = folder.relative === '' ? entry.name : `${folder.relative}/${entry.name}`;
       const absolute = path.join(folder.absolute, entry.name);
       const verdict = entryVerdict(entry, { depth: folder.depth, purpose: options.purpose });
@@ -190,7 +176,7 @@ export function listSiteFiles(root: string, options: ListSiteOptions): SiteListi
     files.every((file) => !file.relative.startsWith('/')),
     'listSiteFiles: relative paths',
   );
-  return { files: sortedByPath(files), skipped, truncated: false };
+  return { files: sortedByPath(files), skipped };
 }
 
 // Files in path order, so a plan built from the listing is the same on every machine.

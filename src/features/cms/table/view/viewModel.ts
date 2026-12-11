@@ -96,13 +96,13 @@ export function movedField(
 /** The view with one field shown or hidden. */
 export function withHidden(view: CmsView, key: string, how: { readonly hidden: boolean }): CmsView {
   const rest = view.hidden.filter((entry) => entry !== key);
-  return { ...view, hidden: how.hidden ? [...rest, key].slice(0, CMS_VIEWS_LIMITS.fieldsMax) : rest };
+  return { ...view, hidden: how.hidden ? [...rest, key] : rest };
 }
 
 /** The view with one field pinned at the end of the pinned ones, or unpinned. */
 export function withPinned(view: CmsView, key: string, how: { readonly pinned: boolean }): CmsView {
   const rest = view.pinned.filter((entry) => entry !== key);
-  return { ...view, pinned: how.pinned ? [...rest, key].slice(0, CMS_VIEWS_LIMITS.fieldsMax) : rest };
+  return { ...view, pinned: how.pinned ? [...rest, key] : rest };
 }
 
 /** The view sorted by one field alone (a header menu's A to Z): Airtable's header sort replaces the sorts. */
@@ -112,9 +112,6 @@ export function withOnlySort(view: CmsView, sort: CmsViewSort): CmsView {
 
 /** The view with a condition on `field` added, its operator the first one the field offers. */
 export function withCondition(view: CmsView, condition: CmsViewCondition): CmsView {
-  if (view.filter.conditions.length >= CMS_VIEWS_LIMITS.conditionsMax) {
-    return view;
-  }
   return { ...view, filter: { ...view.filter, conditions: [...view.filter.conditions, condition] } };
 }
 

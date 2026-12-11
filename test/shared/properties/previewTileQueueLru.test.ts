@@ -88,12 +88,20 @@ test('the queue renders visible first, within the concurrency, and cancels', () 
   assert.throws(() => startNext(queue, PREVIEW_QUEUE_LIMITS.concurrencyMax + 1), /concurrency bound/);
 });
 
-test('the queue is bounded', () => {
+// Rule 11: a library of thousands of components queues every tile, in turn order.
+test('every tile is queued, however many, in turn order', () => {
   let queue = EMPTY_PREVIEW_QUEUE;
-  for (let index = 0; index < PREVIEW_QUEUE_LIMITS.queuedMax + 5; index += 1) {
-    queue = enqueue(queue, { id: `t${index}`, priority: 'background', order: index });
+  for (let index = 2_999; index >= 0; index -= 1) {
+    queue = enqueue(queue, { id: `t${index}`, priority: index % 7 === 0 ? 'visible' : 'background', order: index });
   }
-  assert.equal(queue.waiting.length, PREVIEW_QUEUE_LIMITS.queuedMax);
+  assert.equal(queue.waiting.length, 3_000);
+  const visible = queue.waiting.filter((entry) => entry.priority === 'visible').length;
+  assert.ok(queue.waiting.slice(0, visible).every((entry) => entry.priority === 'visible'));
+  assert.deepEqual(
+    queue.waiting.slice(0, 3).map((entry) => entry.id),
+    ['t0', 't7', 't14'],
+  );
+  assert.equal(queue.waiting.at(-1)?.id, 't2999');
 });
 
 test('the cache evicts the least recently used and refuses an entry bigger than its budget', () => {

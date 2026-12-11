@@ -1,3 +1,4 @@
+import { PLATFORM_LIMITS } from '../../../vendor/stacki/shared/core/limits';
 import { elementsWithPath } from '../../../vendor/stacki/electron/preload/frameRegions';
 import { record, string } from '../../shared/validation';
 interface Change {
@@ -16,21 +17,18 @@ export function receiveLiveNumericStyles(input: unknown) {
     if (data['reset'] === true) {
       pending.clear();
     }
-    for (const input of data['changes'].slice(0, 500)) {
+    for (const input of data['changes']) {
       const value = record(input);
       const change = {
-        path: string(value['path'], 1000),
-        marker: string(value['marker'], 1000),
-        variable: string(value['variable'], 110),
+        path: string(value['path'], PLATFORM_LIMITS.stringUnitsMax),
+        marker: string(value['marker'], PLATFORM_LIMITS.stringUnitsMax),
+        variable: string(value['variable'], PLATFORM_LIMITS.stringUnitsMax),
         value: string(value['value'], 100),
       };
       if (!/^--[\w-]+$/.test(change.variable) || (change.value && !/^-?[\d.]+(ch|px|rem|em|%|vw|vh)$/.test(change.value))) {
         continue;
       }
-      const key = change.path + ':' + change.variable;
-      if (pending.size < 500 || pending.has(key)) {
-        pending.set(key, change);
-      }
+      pending.set(change.path + ':' + change.variable, change);
     }
     applyLiveNumericStyles();
   } catch {

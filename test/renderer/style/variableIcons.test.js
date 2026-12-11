@@ -98,6 +98,11 @@ export { kindOf } from './electron/project/cssVarValues'`,
   ]);
   assert.equal(varKind('a', resolveAlias('var(--a)', values)), 'Percentage', 'a var() chain ending in a percentage');
   assert.equal(kindOf('var(--a)', '37.5%'), 'percentage', 'the panel types its resolved value');
+  const chain = new Map(Array.from({ length: 500 }, (_, index) => [`n${index}`, `var(--n${index + 1})`]));
+  chain.set('n500', '12%');
+  assert.equal(resolveAlias('var(--n0)', chain), '12%', 'a chain of any length is followed to its end');
+  chain.set('n500', 'var(--n0)');
+  assert.match(resolveAlias('var(--n0)', chain), /^var\(--n\d+\)$/, 'a cycle stops');
 
   const host = document.getElementById('root');
   const root = createRoot(host);

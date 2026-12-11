@@ -7,7 +7,6 @@
 import ts from 'typescript';
 import { assert } from '../../../shared/core/assert';
 import {
-  ADVANCED_LIMITS,
   axisRangeProblem,
   fallbacksProblem,
   FONT_DISPLAYS,
@@ -21,7 +20,6 @@ import {
   type AxisRange,
   type FontAdvancedView,
 } from '../../../shared/properties/fonts/fontAdvanced';
-import { FONT_LIMITS } from '../../../shared/properties/fonts/fontLimits';
 import { hasSpread, literalOf, propertyName, type ConfigTree, type Literal } from './configAst';
 import { lineIndent, quoted, removeProperty, type TextEdit, type TextStyle } from './configEdit';
 
@@ -50,8 +48,8 @@ function lastProperty(object: ts.ObjectLiteralExpression, key: string): ts.Objec
   return [...object.properties].reverse().find((property) => propertyName(property) === key);
 }
 
-function stringList(value: Literal, max: number): readonly string[] | undefined {
-  if (!Array.isArray(value) || value.length > max) {
+function stringList(value: Literal): readonly string[] | undefined {
+  if (!Array.isArray(value)) {
     return undefined;
   }
   const items = value.filter((item): item is string => typeof item === 'string');
@@ -66,20 +64,20 @@ function unique<T>(values: readonly T[]): boolean {
 function valueOf(key: EntryKey, value: Literal): AdvancedSetting<unknown> | undefined {
   switch (key) {
     case 'fallbacks': {
-      const list = stringList(value, FONT_LIMITS.valuesMax);
+      const list = stringList(value);
       return list !== undefined && fallbacksProblem(list) === undefined ? { kind: 'value', value: list } : undefined;
     }
     case 'subsets': {
-      const list = stringList(value, FONT_LIMITS.valuesMax);
+      const list = stringList(value);
       return list !== undefined && list.length > 0 && list.every(isSubsetName) && unique(list) ? { kind: 'value', value: list } : undefined;
     }
     case 'formats': {
-      const list = stringList(value, FONT_FILE_FORMATS.length);
+      const list = stringList(value);
       const known = list?.every((item) => FONT_FILE_FORMATS.some((format) => format === item)) ?? false;
       return list !== undefined && list.length > 0 && known && unique(list) ? { kind: 'value', value: list } : undefined;
     }
     case 'unicodeRange': {
-      const list = stringList(value, ADVANCED_LIMITS.unicodeRangesMax);
+      const list = stringList(value);
       return list !== undefined && list.length > 0 && list.every(isUnicodeRange) && unique(list) ? { kind: 'value', value: list } : undefined;
     }
     case 'optimizedFallbacks':
@@ -161,7 +159,7 @@ function axesOf(value: Literal): readonly AxisRange[] | undefined {
     }
     for (const each of values) {
       const range = axisValue(tag, each);
-      if (range === undefined || axisRangeProblem(range) !== undefined || ranges.length >= ADVANCED_LIMITS.axisRangesMax) {
+      if (range === undefined || axisRangeProblem(range) !== undefined) {
         return undefined;
       }
       ranges.push(range);
@@ -250,7 +248,6 @@ function numberCode(value: number): string {
 
 function axesCode(ranges: readonly AxisRange[]): string {
   assert(ranges.length > 0, 'variableAxis lists at least one range');
-  assert(ranges.length <= ADVANCED_LIMITS.axisRangesMax, 'variableAxis is bounded');
   const grouped = groupedAxes(ranges);
   const tags = [...new Set(grouped.map((range) => range.tag))];
   const parts = tags.map((tag) => {

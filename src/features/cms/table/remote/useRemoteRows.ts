@@ -18,7 +18,7 @@ export interface RemoteRows {
   readonly request: (ids: readonly string[]) => void;
   /**
    * Reads these items too, after the ones on screen, for a view that sorts or filters by their values; an empty
-   * list stops it. Bounded by TABLE_LIMITS.readsForViewMax.
+   * list stops it. Every item is read, a few at a time.
    */
   readonly requestAll: (ids: readonly string[]) => void;
   /** Shows a value the table already knows (a write's answer) without reading. */
@@ -29,11 +29,14 @@ export interface RemoteRows {
 
 export function useRemoteRows(projectPath: string, connectionId: string): RemoteRows {
   const [version, setVersion] = useState(0);
-  const queue = useRef<readonly string[]>([]);
-  const background = useRef<readonly string[]>([]);
+  const queue = useRef<string[]>([]);
+  const background = useRef<string[]>([]);
   const inFlight = useRef(0);
   const fresh = useRef(new Set<string>());
   const live = useRef(true);
+  // Everything this table has read. The shared cache keeps only the most recent items, and a view that sorts or
+  // filters a large collection needs every one of them at once; this is let go when the table closes.
+  const read = useRef(new Map<string, RemoteResult<RemoteDocument>>());
   useEffect(() => {
     live.current = true;
     return () => {
@@ -41,16 +44,12 @@ export function useRemoteRows(projectPath: string, connectionId: string): Remote
     };
   }, []);
   const pump = useCallback(() => {
-    // Each pass starts one read or stops; the queue is bounded, so it ends.
+    // Each pass takes one id off a queue or stops, so it ends.
     // The rows on screen go first; a view's background reads fill the gaps.
     while (inFlight.current < TABLE_LIMITS.readsInFlightMax && queue.current.length + background.current.length > 0 && live.current) {
       const visible = queue.current.length > 0;
-      const [id, ...rest] = visible ? queue.current : background.current;
-      if (visible) {
-        queue.current = rest;
-      } else {
-        background.current = rest;
-      }
+      // Taken off the front in place: copying the rest would cost the square of a large collection.
+      const id = (visible ? queue.current : background.current).shift();
       if (id === undefined || fresh.current.has(id)) {
         continue;
       }
@@ -59,6 +58,7 @@ export function useRemoteRows(projectPath: string, connectionId: string): Remote
       void DOCUMENTS.load(documentKey(connectionId, id), () => remoteDocument(projectPath, connectionId, id)).then((result) => {
         inFlight.current -= 1;
         assert(inFlight.current >= 0, 'useRemoteRows: reads finish once');
+        read.current.set(documentKey(connectionId, id), result);
         if (!result.ok) {
           // A failed read is tried again the next time its row comes into view.
           fresh.current.delete(id);
@@ -82,20 +82,27 @@ export function useRemoteRows(projectPath: string, connectionId: string): Remote
   const reread = useCallback(() => {
     // Every row is read again when it next shows; the ones on screen now, at once.
     fresh.current.clear();
-    queue.current = shown.current;
+    queue.current = [...shown.current];
     pump();
   }, [pump]);
   const requestAll = useCallback(
     (ids: readonly string[]) => {
-      background.current = ids.filter((id) => !fresh.current.has(id)).slice(0, TABLE_LIMITS.readsForViewMax);
+      background.current = ids.filter((id) => !fresh.current.has(id));
       pump();
     },
     [pump],
   );
-  const documentOf = useCallback((id: string) => DOCUMENTS.get(documentKey(connectionId, id)), [connectionId]);
+  const documentOf = useCallback(
+    (id: string) => {
+      const key = documentKey(connectionId, id);
+      return DOCUMENTS.get(key) ?? read.current.get(key);
+    },
+    [connectionId],
+  );
   const remember = useCallback(
     (document: RemoteDocument) => {
       DOCUMENTS.set(documentKey(connectionId, document.id), document);
+      read.current.set(documentKey(connectionId, document.id), { ok: true, value: document });
       fresh.current.add(document.id);
       if (live.current) {
         setVersion((value) => value + 1);

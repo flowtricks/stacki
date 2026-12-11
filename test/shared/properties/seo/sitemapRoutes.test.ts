@@ -35,7 +35,8 @@ test('parameters fill a route as Astro writes the path', () => {
   assert.equal(fillRoute('/docs/[...rest]/', {}), '/docs/', 'an absent rest parameter drops its segment');
   assert.equal(fillRoute('/vets/[slug]/', {}), undefined, 'a plain parameter with no value makes no page');
   assert.equal(fillRoute('/vets/[slug]/', { slug: { nested: true } }), undefined);
-  assert.equal(fillRoute('/x/[a]', { a: 'y'.repeat(5000) }), undefined, 'a path past the bound is refused');
+  assert.equal(fillRoute('/x/[a]', { a: 'y'.repeat(2 * 1024 * 1024) }), undefined, 'a path no browser can open is refused');
+  assert.equal(fillRoute('/x/[a]', { a: 'y'.repeat(5000) }), `/x/${'y'.repeat(5000)}`);
   assert.equal(isDynamicRoute('/vets/[slug]/'), true);
   assert.equal(isDynamicRoute('/vets/'), false);
 });

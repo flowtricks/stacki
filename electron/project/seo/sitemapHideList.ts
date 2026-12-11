@@ -34,8 +34,6 @@ export interface HideList {
 
 const MODULE_EXTENSIONS = ['', '.ts', '.mts', '.js', '.mjs'] as const;
 const READER_FILE = /\.(astro|ts|tsx|js|jsx|mjs|mts|md|mdx)$/i;
-const READERS_MAX = 6;
-const READER_FILES_SCANNED_MAX = 2_000;
 
 function parsed(file: string, text: string): ts.SourceFile {
   return ts.createSourceFile(file, text, ts.ScriptTarget.ES2022, true, file.endsWith('.js') || file.endsWith('.mjs') ? ts.ScriptKind.JS : ts.ScriptKind.TS);
@@ -237,10 +235,7 @@ function readersOf(root: string, folder: string, names: readonly string[], skip:
   const pattern = new RegExp(`\\b(?:${names.join('|')})\\b`);
   const found: string[] = [];
   const files = walkProject(root, folder).files.filter((file) => READER_FILE.test(file) && !skip.has(file));
-  for (const file of files.slice(0, READER_FILES_SCANNED_MAX)) {
-    if (found.length >= READERS_MAX) {
-      break;
-    }
+  for (const file of files) {
     const text = projectText(root, file);
     if (text !== undefined && pattern.test(text)) {
       found.push(file);

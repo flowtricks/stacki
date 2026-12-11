@@ -408,11 +408,10 @@ test('a step that fails part way puts back what it wrote, and an undo over an ed
   assert.equal(code(working.revert(root, { token: 'not-a-step', direction: 'undo' }, ALL)), 'undo-gone');
 });
 
-test('files over the limits, collections and renamed files are refused one by one', async () => {
+test('collections and renamed files are refused one by one; size and number are no reason', async () => {
   const root = project();
   const service = testFontService({ port: plainFontPort });
-  const large = chosen(root, 'huge.woff2', Buffer.alloc(0));
-  fs.truncateSync(large, 20 * 1024 * 1024 + 1);
+  const large = chosen(root, 'huge.ttf', Buffer.concat([sfnt({ family: 'Huge' }), Buffer.alloc(21 * 1024 * 1024)]));
   const paths = [
     large,
     chosen(root, 'set.ttc', Buffer.concat([Buffer.from('ttcf'), Buffer.alloc(40)])),
@@ -423,15 +422,11 @@ test('files over the limits, collections and renamed files are refused one by on
   const files = value(await service.inspect(root, { paths, projectFiles: [] }, ALL)).files;
   assert.deepEqual(
     files.map((file) => (file.kind === 'refused' ? file.reason : file.format)),
-    ['too-large', 'collection', 'mismatch', 'otf', 'ttf'],
+    ['ttf', 'collection', 'mismatch', 'otf', 'ttf'],
   );
-  const many = Array.from({ length: 22 }, (_, index) => chosen(root, `f${index}.ttf`, sfnt({ family: `F${index}` })));
+  const many = Array.from({ length: 120 }, (_, index) => chosen(root, `f${index}.ttf`, sfnt({ family: `F${index}` })));
   const batch = value(await service.inspect(root, { paths: many, projectFiles: [] }, ALL)).files;
-  assert.equal(batch.filter((file) => file.kind === 'ready').length, 20);
-  assert.deepEqual(
-    batch.slice(20).map((file) => (file.kind === 'refused' ? file.reason : 'ready')),
-    ['batch-full', 'batch-full'],
-  );
+  assert.equal(batch.filter((file) => file.kind === 'ready').length, 120);
 });
 
 test('without Fonts, Code and Assets permission the service looks but changes nothing', async () => {
@@ -462,5 +457,57 @@ test('without Fonts, Code and Assets permission the service looks but changes no
   assert.ok(done.undo !== undefined);
   assert.equal(code(service.revert(root, { token: done.undo, direction: 'undo' }, { fonts: true, code: false, assets: true })), 'needs-permission');
   value(service.revert(root, { token: done.undo, direction: 'undo' }, ALL));
+  assert.deepEqual(contents(root), before);
+});
+
+// Far past every number the Fonts screen once stopped at: 200 families, 64 files a family, 2,000 uses, 16 folders
+// deep, a million characters a file and 64 files a change.
+test('a large site is read whole, and a rename writes every file and one undo takes it back', () => {
+  const familyCount = 260;
+  const faceCount = 90;
+  const sheetCount = 120;
+  const usesPerSheet = 30;
+  const face = (index: number): string => `{ weight: ${index + 1}, style: 'normal', src: ['./src/assets/fonts/inter.woff2'] }`;
+  const family = (index: number): string =>
+    `    { name: 'Family ${index}', cssVariable: '--font-f${index}', provider: fontProviders.local(), options: { variants: [${Array.from(
+      { length: index === 0 ? faceCount : 1 },
+      (_, at) => face(at),
+    ).join(', ')}] } },`;
+  const config = [
+    "import { defineConfig, fontProviders } from 'astro/config';",
+    'export default defineConfig({',
+    '  fonts: [',
+    ...Array.from({ length: familyCount }, (_, index) => family(index)),
+    '  ],',
+    '});',
+    '',
+  ].join('\n');
+  const files: Record<string, string> = { 'astro.config.mjs': config };
+  for (let sheet = 0; sheet < sheetCount; sheet += 1) {
+    files[`src/styles/many/s${sheet}.css`] = Array.from({ length: usesPerSheet }, (_, at) => `.c${at} { font-family: var(--font-f0); }`).join('\n');
+  }
+  const deep = `src/${'deep/'.repeat(24)}end.css`;
+  files[deep] = `/*${'x'.repeat(1_100_000)}*/\n.end { font-family: var(--font-f0); }\n`;
+  const root = project(files);
+  const service = testFontService({ port: plainFontPort });
+  const state = read(service, root);
+  assert.equal(state.families.length, familyCount);
+  const first = state.families[0];
+  assert.ok(first?.kind === 'family');
+  assert.equal(first.faces.length, faceCount);
+  assert.equal(first.uses.filter((use) => use.file.startsWith('src/styles/many/')).length, sheetCount * usesPerSheet);
+  assert.ok(first.uses.some((use) => use.file === deep));
+  const before = contents(root);
+  const request = { kind: 'variable' as const, revision: state.revision, cssVariable: '--font-f0', to: '--font-renamed' };
+  const plan = value(service.previewChange(root, request, ALL));
+  assert.equal(plan.changes.length, sheetCount + 2, 'every sheet, the deep file and the config');
+  const changed = value(service.change(root, request, ALL));
+  for (const file of Object.keys(files).filter((name) => name.endsWith('.css'))) {
+    const text = fs.readFileSync(path.join(root, file), 'utf8');
+    assert.ok(!text.includes('var(--font-f0)'), file);
+    assert.ok(text.includes('var(--font-renamed)'), file);
+  }
+  assert.ok(changed.undo !== undefined);
+  value(service.revert(root, { token: changed.undo, direction: 'undo' }, ALL));
   assert.deepEqual(contents(root), before);
 });

@@ -33,7 +33,10 @@ assert.equal(loopIndexesOfCopy({ occurrence: 1, copies: 2 }, [3]), undefined, 't
 assert.equal(loopIndexesOfCopy({ occurrence: 1, copies: 3 }, [undefined]), undefined, 'a loop of unknown size');
 assert.equal(loopIndexesOfCopy({ occurrence: 1, copies: 6 }, [2, undefined]), undefined, 'one unknown loop spoils the rest');
 assert.equal(loopIndexesOfCopy({ occurrence: 0, copies: 0 }, [0]), undefined, 'an empty list has no copy');
-assert.equal(loopIndexesOfCopy({ occurrence: 0, copies: undefined }, [30000]), undefined, 'more copies than a page holds');
+// A list of any length has its copy found.
+assert.deepEqual(loopIndexesOfCopy({ occurrence: 29999, copies: undefined }, [30000]), [29999]);
+assert.deepEqual(loopIndexesOfCopy({ occurrence: 100000, copies: undefined }, [1000, 1000]), [100, 0]);
+assert.equal(loopIndexesOfCopy({ occurrence: 0, copies: undefined }, [1e9, 1e9]), undefined, 'a product no number holds exactly');
 
 // The pager steps from the item shown, wrapping.
 assert.equal(steppedLoopIndex(1, 1, 3), 2);

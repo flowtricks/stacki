@@ -13,20 +13,12 @@
 import { assert } from '../../shared/core/assert';
 import { parseExpression } from './loopSyntax';
 
-export const LOOP_QUERY_LIMITS = {
-  conditionsMax: 12,
-  sortsMax: 3,
-  limitMax: 10_000,
-  offsetMax: 100_000,
-  valueCharsMax: 500,
-  fieldPathCharsMax: 128,
-  projectionCharsMax: 20_000,
-  collectionCharsMax: 128,
-  selectionMax: 200,
-  /** Custom code typed for a filter or a sort: a few lines, never a program. */
-  customCodeCharsMax: 2_000,
-  itemIdCharsMax: 256,
-} as const;
+// A query has as many conditions, sort keys and picked items as the person
+// gives it, and its text is as long as they write it (AGENTS.md rule 11). A
+// limit and a start are any whole numbers JavaScript holds exactly.
+
+/** The end of a GROQ slice that only skips a start: GROQ has no open-ended slice. */
+export const GROQ_OPEN_END = Number.MAX_SAFE_INTEGER;
 
 /**
  * Where a list's items come from: Astro's content layer, a Sanity dataset, or
@@ -260,16 +252,13 @@ const LIST_ITEM_PARAMETER: AstroItemParameter = { kind: 'entry', name: 'item' };
 
 /**
  * Why `text` cannot be the list a loop reads, or undefined when it can: one
- * bounded expression that parses. A list is whatever the loop's code names
+ * expression that parses. A list is whatever the loop's code names
  * (`cards`, `page.data.cards`, `Object.entries(plans)`, `["a", "b"]`), so
  * filter, sort and limit work on every loop and never only on known names.
  */
 export function listExpressionProblem(text: string): string | undefined {
   if (text.trim() === '') {
     return 'empty';
-  }
-  if (text.length > LOOP_QUERY_LIMITS.customCodeCharsMax) {
-    return 'tooLong';
   }
   return parseExpression(text) === undefined ? 'unparseable' : undefined;
 }
@@ -339,21 +328,15 @@ export function assertLoopQuery(query: LoopQuery): void {
     assert(listExpressionProblem(query.source.collection) === undefined, 'A list source is an expression that parses');
   } else {
     assert(COLLECTION_NAME.test(query.source.collection), 'A loop source names a collection');
-    assert(query.source.collection.length <= LOOP_QUERY_LIMITS.collectionCharsMax, 'A collection name is short');
   }
-  assert(query.conditions.length <= LOOP_QUERY_LIMITS.conditionsMax, 'A loop has a bounded number of conditions');
-  assert(query.sorts.length <= LOOP_QUERY_LIMITS.sortsMax, 'A loop has a bounded number of sort keys');
   assert(Number.isSafeInteger(query.offset), 'An offset is a whole number');
   assert(query.offset >= 0, 'An offset is never negative');
-  assert(query.offset <= LOOP_QUERY_LIMITS.offsetMax, 'An offset is bounded');
   if (query.limit !== undefined) {
     assert(Number.isSafeInteger(query.limit), 'A limit is a whole number');
     assert(query.limit >= 1, 'A limit shows at least one item');
-    assert(query.limit <= LOOP_QUERY_LIMITS.limitMax, 'A limit is bounded');
   }
   if (query.projection !== undefined) {
     assert(query.source.kind === 'sanity', 'Only a Sanity query has a projection');
-    assert(query.projection.length <= LOOP_QUERY_LIMITS.projectionCharsMax, 'A projection is bounded');
   }
   if (query.parameter.kind === 'entry') {
     assert(PARAMETER_NAME.test(query.parameter.name), 'An entry parameter is a name');
@@ -374,7 +357,6 @@ export function assertLoopQuery(query: LoopQuery): void {
   }
   if (query.customSort !== undefined) {
     assert(query.customSort.trim().length > 0, 'A custom sort holds code');
-    assert(query.customSort.length <= LOOP_QUERY_LIMITS.customCodeCharsMax, 'A custom sort is bounded');
     assert(query.sorts.length === 0, 'A custom sort replaces the sort keys');
     assert(!query.random, 'A custom sort is not a shuffle');
   }
@@ -388,13 +370,12 @@ export function assertLoopQuery(query: LoopQuery): void {
 }
 
 // A selected list picks items instead of narrowing a collection, so it has no
-// filters, sort or limit of its own; its ids are bounded text, written escaped.
+// filters, sort or limit of its own; its ids are one line of text, written escaped.
 function assertSelection(query: LoopQuery): void {
   const selection = query.selection;
   if (selection === undefined) {
     return;
   }
-  assert(selection.length <= LOOP_QUERY_LIMITS.selectionMax, 'A selection is bounded');
   assert(query.conditions.length === 0, 'A selected list has no filters');
   assert(query.sorts.length === 0, 'A selected list has no sort');
   assert(!query.random, 'A selected list is not shuffled');
@@ -415,7 +396,7 @@ function assertListPicks(query: LoopQuery): void {
   }
   if (query.selectionField === undefined) {
     for (const position of query.selection) {
-      assert(/^\d{1,6}$/.test(position), 'A picked position is a whole number');
+      assert(/^\d+$/.test(position), 'A picked position is a whole number');
     }
     return;
   }
@@ -423,9 +404,9 @@ function assertListPicks(query: LoopQuery): void {
   assert(query.selectionField !== ITEM_FIELD, 'A pick field is a field of the item');
 }
 
-/** Whether a text can name a selected item: present, one line, bounded. */
+/** Whether a text can name a selected item: present and one line. */
 export function isItemId(text: string): boolean {
-  return text.length > 0 && text.length <= LOOP_QUERY_LIMITS.itemIdCharsMax && !/[\r\n]/.test(text);
+  return text.length > 0 && !/[\r\n]/.test(text);
 }
 
 /** A list of item ids as a JavaScript array literal. */
@@ -436,7 +417,6 @@ function idsCode(ids: readonly string[]): string {
 function assertCondition(condition: LoopCondition): void {
   if (condition.kind === 'custom') {
     assert(condition.code.trim().length > 0, 'A custom condition holds code');
-    assert(condition.code.length <= LOOP_QUERY_LIMITS.customCodeCharsMax, 'A custom condition is bounded');
     return;
   }
   assertFieldPath(condition.field);
@@ -448,7 +428,6 @@ function assertCondition(condition: LoopCondition): void {
       return;
     case 'contains':
       assert(condition.value.length > 0, 'A searched text is not empty');
-      assert(condition.value.length <= LOOP_QUERY_LIMITS.valueCharsMax, 'A searched text is bounded');
       return;
     case 'greater':
     case 'less':
@@ -474,7 +453,7 @@ function assertCondition(condition: LoopCondition): void {
   }
 }
 
-const DOCUMENT_ID = /^[\w][\w.-]{0,127}$/;
+const DOCUMENT_ID = /^\w[\w.-]*$/;
 
 function assertLiteral(value: LoopLiteral): void {
   switch (value.kind) {
@@ -482,7 +461,6 @@ function assertLiteral(value: LoopLiteral): void {
       assert(Number.isFinite(value.number), 'A compared number is finite');
       return;
     case 'text':
-      assert(value.text.length <= LOOP_QUERY_LIMITS.valueCharsMax, 'A compared text is bounded');
       return;
     case 'reference':
       assert(DOCUMENT_ID.test(value.id), 'A referenced document is named by its id');
@@ -501,7 +479,6 @@ export function isDocumentId(text: string): boolean {
 
 function assertFieldPath(path: string): void {
   assert(path.length > 0, 'A field path names a field');
-  assert(path.length <= LOOP_QUERY_LIMITS.fieldPathCharsMax, 'A field path is bounded');
   for (const segment of path.split('.')) {
     assert(FIELD_SEGMENT.test(segment), `A field path segment is a name: ${segment}`);
   }
@@ -510,9 +487,6 @@ function assertFieldPath(path: string): void {
 /** Whether a field path can be written into code: plain names, dot-separated. */
 export function isFieldPath(path: string): boolean {
   if (path.length === 0) {
-    return false;
-  }
-  if (path.length > LOOP_QUERY_LIMITS.fieldPathCharsMax) {
     return false;
   }
   return path.split('.').every((segment) => FIELD_SEGMENT.test(segment));
@@ -606,11 +580,10 @@ export function listQueryCode(query: LoopQuery): string {
  */
 export function listPickedCode(list: string, picks: readonly string[], field: string | undefined): string {
   assert(listExpressionProblem(list) === undefined, 'A picked list is an expression');
-  assert(picks.length <= LOOP_QUERY_LIMITS.selectionMax, 'A selection is bounded');
   const base = chainableListCode(list);
   if (field === undefined) {
     const positions = picks.map((position) => {
-      assert(/^\d{1,6}$/.test(position), 'A picked position is a whole number');
+      assert(/^\d+$/.test(position), 'A picked position is a whole number');
       return String(Number(position));
     });
     return `[${positions.join(', ')}].map((index) => ${base}[index]).filter(Boolean)`;
@@ -985,8 +958,8 @@ function groqSlice(offset: number, limit: number | undefined): string {
   if (limit !== undefined) {
     return ` [${offset}...${offset + limit}]`;
   }
-  // GROQ has no open-ended slice; a start alone runs to the bound on offsets.
-  return offset > 0 ? ` [${offset}...${LOOP_QUERY_LIMITS.offsetMax + LOOP_QUERY_LIMITS.limitMax}]` : '';
+  // GROQ has no open-ended slice; a start alone runs past any list there can be.
+  return offset > 0 ? ` [${offset}...${GROQ_OPEN_END}]` : '';
 }
 
 function groqLiteral(value: LoopLiteral): string {

@@ -12,9 +12,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { assert } from '../../shared/core/assert';
+import { LIMITS, PLATFORM_LIMITS } from '../../shared/core/limits';
 import { toRecord } from '../../shared/core/record';
 import {
-  EMDASH_LIMITS,
   headingFieldOf,
   isEmDashCollectionSlug,
   parseEmDashSchema,
@@ -35,8 +35,6 @@ const DEFAULT_UPLOADS = './uploads';
 // Local Cloudflare development keeps a D1 database as a SQLite file under .wrangler; read only to find the
 // registry table, so a project that does not use D1 is never affected.
 const WRANGLER_DATABASE_FOLDER = '.wrangler/state/v3/d1/miniflare-D1DatabaseObject';
-const WRANGLER_FILES_MAX = 16;
-const FILE_BYTES_MAX = 4 * 1024 * 1024;
 
 export async function detectEmDash(root: string): Promise<EmDashProject> {
   assert(path.isAbsolute(root), 'EmDash detection starts from an absolute project folder');
@@ -73,8 +71,6 @@ export async function detectEmDash(root: string): Promise<EmDashProject> {
     problems.push(schema.problem);
   }
   const collections = schema.collections;
-  assert(collections.length <= EMDASH_LIMITS.collectionsMax, 'The collections read stay within the limit');
-  assert(problems.length <= EMDASH_LIMITS.problemsMax, 'The problems named stay within the limit');
   return {
     kind: 'present',
     configFile: config?.file,
@@ -121,7 +117,7 @@ function readFirst(root: string, names: readonly string[]): ReadFile | undefined
 function readText(file: string): string | undefined {
   try {
     const stat = fs.statSync(file);
-    if (!stat.isFile() || stat.size > FILE_BYTES_MAX) {
+    if (!stat.isFile() || stat.size > PLATFORM_LIMITS.stringUnitsMax) {
       return undefined;
     }
     return fs.readFileSync(file, 'utf8');
@@ -187,7 +183,7 @@ async function locateWranglerDatabase(root: string): Promise<string | undefined>
   } catch {
     return undefined;
   }
-  for (const name of names.slice(0, WRANGLER_FILES_MAX)) {
+  for (const name of names) {
     const file = path.join(folder, name);
     if (await isEmDashDatabase(file)) {
       return file;
@@ -287,5 +283,5 @@ async function readSchema(root: string, database: string | undefined, manifest: 
 // package.json can name the seed: `"emdash": { "seed": "seed/seed.json" }` (the `emdash seed` command reads it).
 function seedFromManifest(manifest: unknown): readonly string[] {
   const seed = toRecord(toRecord(manifest)?.['emdash'])?.['seed'];
-  return typeof seed === 'string' && seed.length > 0 && seed.length <= EMDASH_LIMITS.pathCharsMax ? [seed] : [];
+  return typeof seed === 'string' && seed.length > 0 && seed.length <= LIMITS.ipcPathCharsMax ? [seed] : [];
 }

@@ -21,8 +21,6 @@ const STATEMENTS =
   /\bimport\s+([\w$*{}\s,]{0,600}?)\s*from\s*['"]([^'"\n]{1,256})['"]|\bexport\s+(\{[^}]{0,600}\}|\*(?:\s+as\s+[\w$]+)?)\s*from\s*['"]([^'"\n]{1,256})['"]|\bimport\s*\(\s*['"]([^'"\n]{1,256})['"]\s*\)|\brequire\s*\(\s*['"]([^'"\n]{1,256})['"]\s*\)|\bimport\s+['"]([^'"\n]{1,256})['"]/g;
 const REGISTER = /\bgsap\s*\.\s*registerPlugin\s*\(([^)]{0,600})\)/g;
 const IDENTIFIER = /^[A-Za-z_$][\w$]{0,119}$/;
-/** Statements read from one file: a real file has tens; past this the rest is left. */
-const STATEMENTS_MAX = 400;
 
 /** The names an import clause brings in: `X`, `* as N`, `{ a, b as c }`, `X, { a }`. Imported names, not aliases. */
 export function clauseNames(clause: string): readonly string[] {
@@ -123,12 +121,7 @@ export function importParts(text: string): readonly FoundPart[] {
     }
   };
   let gsapImported = false;
-  let seen = 0;
   for (const match of text.matchAll(STATEMENTS)) {
-    seen += 1;
-    if (seen > STATEMENTS_MAX) {
-      break;
-    }
     const specifier = match[2] ?? match[4] ?? match[5] ?? match[6] ?? match[7] ?? '';
     const packageName = packageOfSpecifier(specifier);
     if (packageName === undefined) {

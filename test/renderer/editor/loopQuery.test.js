@@ -1040,10 +1040,6 @@ console.log('selected items: ok');
   );
   assert.throws(() => loopQuery.astroQueryCode({ ...astro, random: true }), /A custom sort is not a shuffle/);
   assert.throws(() => loopQuery.astroQueryCode({ ...astro, customSort: ' ' }), /A custom sort holds code/);
-  assert.throws(
-    () => loopQuery.astroQueryCode({ ...astro, customSort: 'x'.repeat(loopQuery.LOOP_QUERY_LIMITS.customCodeCharsMax + 1) }),
-    /A custom sort is bounded/,
-  );
   console.log('custom code: ok');
 }
 

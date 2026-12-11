@@ -194,7 +194,7 @@ test('a snapshot capture failure is reported as itself, not replaced by a cleanu
   // The root is not a Git repository, so capture fails; the real removal then runs and must not alter that answer.
   const root = await mkdtemp(path.join(tmpdir(), 'stacki-publish-nogit-'));
   context.after(() => rm(root, { recursive: true, force: true }));
-  const captured = await createPublishSource(root, 'github');
+  const captured = await createPublishSource(root);
   assert.equal(captured.ok, false);
   if (!captured.ok) {
     assert.notEqual(captured.error.code, 'filesystem');

@@ -14,13 +14,7 @@
 // is a draft, which the Studio lets be saved incomplete; only Publish waits.
 import { useEffect, useRef, useState } from 'react';
 import { assert } from '../../../shared/core/assert';
-import {
-  CMS_REMOTE_LIMITS,
-  type RemoteDocument,
-  type RemoteDocumentField,
-  type RemoteDocumentSummary,
-  type RemoteResult,
-} from '../../../shared/properties/cmsRemote';
+import { type RemoteDocument, type RemoteDocumentField, type RemoteDocumentSummary, type RemoteResult } from '../../../shared/properties/cmsRemote';
 import type { RemoteValue } from '../../../shared/properties/cmsRemoteSchema';
 import { useTranslate, useTranslateDescribed } from '../../lib/i18n/useTranslate';
 import type { DescribedTranslator, Translator } from '../../lib/i18n/localeContext';
@@ -186,7 +180,6 @@ async function createFromDocument(
 ): Promise<RemoteResult<RemoteDocumentSummary>> {
   const { document } = request;
   const connectionId = selection.connection.id;
-  assert(document.fields.length <= CMS_REMOTE_LIMITS.fieldsMax, 'A document has bounded fields');
   const made = await createRemoteDocument(projectPath, connectionId, selection.collection);
   if (!made.ok) {
     return made;

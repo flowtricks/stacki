@@ -1,3 +1,4 @@
+import { PLATFORM_LIMITS } from '../../../vendor/stacki/shared/core/limits';
 // Where an MDX file holds code: its imports and exports, every `{…}`, and the browser code of a tag. There is no MDX
 // parser among Studio's dependencies, so this reads conservatively: only a code fence that starts its line, or a code
 // span that surely closes where this reads it to, hides braces. Anything it is unsure about counts as code, which can
@@ -11,7 +12,7 @@ export interface MdxCode {
   readonly units: readonly CodeUnit[];
 }
 
-const CHARS_MAX = 1_100_000;
+const CHARS_MAX = PLATFORM_LIMITS.stringUnitsMax;
 // MDX reads a line that opens with either word as code when a space, a tab or punctuation of the language follows.
 // Only plain words after spaces are certainly prose ("export your data"), which no import or export can be.
 const ESM = /^(?:import|export)(?=[\s{*'"`(/]|$)/;
@@ -63,7 +64,7 @@ function tagUnits(module: string, tags: ReadonlySet<string>): readonly CodeUnit[
 
 // Markdown's own links and bare script addresses. Code samples are not told apart, which can only refuse more.
 const SCRIPT_LINK = /(?:\]\(|\]:)\s*(?:<\s*)?(?:javascript|vbscript|data:text\/html):|(?:javascript|vbscript):(?!\s)/gi;
-const LINKS_MAX = 1_000;
+const LINKS_MAX = PLATFORM_LIMITS.arrayLengthMax;
 const LINK_CHARS = 200;
 function linkUnits(text: string): readonly CodeUnit[] {
   const written = decodeEntities(text)

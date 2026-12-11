@@ -48,7 +48,8 @@ export function useFontSample(host: FontsHost, font: { readonly cssVariable: str
           return;
         }
         const faces = result.value.faces;
-        const family = await previewFamily(key, faces);
+        // The slot is the font, not its revision: a newer read replaces the faces the older one registered.
+        const family = await previewFamily(key, faces, `${host.project}\0${cssVariable}`);
         finish(family === undefined ? { kind: 'missing', reason: 'unreadable' } : { kind: 'ready', family, weights: faces.map((face) => face.weight) });
       },
       (failure: unknown) => {

@@ -4,13 +4,14 @@
 // font, each drawn in the font itself, then fonts loaded some other way with "Move to Astro fonts". Technical
 // details (variables, roles, files) live inside an opened card. Every change is previewed as Review changes and
 // is one undo; only that last step's button is the blue primary.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FontsState } from '../../../shared/properties/fonts/fontsContract';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import type { FontsHost } from '../../lib/fontsHost';
 import { centralIcon } from '../../ui/central/CentralIcon';
 import { font as centralFont } from '../../ui/central/centralGeometry';
 import { EmptyState } from '../../ui/EmptyState';
+import { useGrowingSlice } from '../../ui/growingSlice';
 import { PlusIcon } from '../../ui/Icons';
 import TipAnchor from '../../ui/TipAnchor';
 import { SeoChip, SeoSection, SeoSkeleton } from '../../ui/seo/SeoFrame';
@@ -24,13 +25,15 @@ import { OtherSetups } from './OtherSetups';
 import { RecoveryBar } from './RecoveryBar';
 import { blockText, lookOnlyText } from './fontsText';
 import { FONTSOURCE_CATALOG, useCatalog } from './useCatalog';
-import { useFontsScreen } from './useFontsScreen';
+import { useFontsScreen, useScrollBoxRef } from './useFontsScreen';
 import '../../ui/rowSurface.css';
 import './fonts.css';
 import './fontsCards.css';
 import './fontsRows.css';
 
 const FontIcon = centralIcon(centralFont);
+/** Font cards drawn first, and added per scroll step: every font is reached. */
+const CARDS_BATCH = 40;
 
 // Why the screen only looks: the project's reason and the role's, said once each.
 function lookChips(
@@ -67,6 +70,17 @@ export default function FontsScreen({ host, notify }: { readonly host: FontsHost
     setOpen(next);
     saveOpenFont(host.project, next);
   };
+  const listed = screen.load.kind === 'ready' ? screen.load.state.families : [];
+  const slice = useGrowingSlice(host.project, listed.length, CARDS_BATCH);
+  const listRef = useScrollBoxRef(slice.rootRef);
+  // The card left open last time is drawn even when it is past the first batch.
+  const openAt = listed.findIndex((family) => family.kind === 'family' && family.cssVariable === openFont);
+  const { reveal } = slice;
+  useEffect(() => {
+    if (openAt >= 0) {
+      reveal(openAt + 1);
+    }
+  }, [openAt, reveal]);
   // A window closes only itself: one that opened another in its place leaves that one open.
   const closeOnly = (which: FontAction | undefined) => (): void => setAction((current) => (current === which ? undefined : current));
   if (screen.load.kind === 'loading') {
@@ -124,8 +138,8 @@ export default function FontsScreen({ host, notify }: { readonly host: FontsHost
         {families.length === 0 ? (
           <div className="seo-empty-line">{translate('fonts.none')}</div>
         ) : (
-          <div className="fonts-list">
-            {families.map((family, index) => (
+          <div className="fonts-list" ref={listRef}>
+            {families.slice(0, slice.shown).map((family, index) => (
               <FontCard
                 key={family.kind === 'family' ? family.cssVariable : `code-${index}`}
                 family={family}
@@ -136,6 +150,7 @@ export default function FontsScreen({ host, notify }: { readonly host: FontsHost
                 }}
               />
             ))}
+            {slice.more && <div ref={slice.sentinelRef} aria-hidden="true" />}
           </div>
         )}
       </SeoSection>

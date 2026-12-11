@@ -14,7 +14,7 @@
 // because nothing says it is a list.
 
 import { assert } from '../../../shared/core/assert';
-import { LIMITS } from '../../../shared/core/limits';
+import { LIMITS, PLATFORM_LIMITS } from '../../../shared/core/limits';
 import type { TreeNode } from '../../editor/dataSample';
 import { listsOnly } from '../../editor/dataSuggest';
 import { ITEM_FIELD, isFieldPath, type LoopFieldKind } from '../../editor/loopQuery';
@@ -25,7 +25,7 @@ import { dataFileOfSection, PROJECT_DATA_SECTION } from './dataPickerModel';
 export const COMPUTED_LIST_NOTE = 'Set in code';
 
 // A row opens to the fields of its first item; a record with more keys than this is not a row's worth.
-const PROJECT_FIELDS_MAX = 64;
+const PROJECT_FIELDS_MAX = PLATFORM_LIMITS.arrayLengthMax;
 
 /** A field of a list's items as the filter and sort menus offer it. */
 export interface ProjectListField {

@@ -150,7 +150,6 @@ test('parseSourceConfig: one known-good per kind, then each bad shape', () => {
     { ...REST, headers: [{ name: 'Authorization', env: 'PUBLIC_TOKEN', scheme: 'bearer' }] },
     { ...REST, headers: [{ name: 'Authorization', env: 'lower_case', scheme: 'bearer' }] },
     { ...REST, headers: [{ name: 'Authorization', env: 'TOKEN', scheme: 'basic' }] },
-    { ...REST, headers: Array.from({ length: SOURCE_CONFIG_LIMITS.headersMax + 1 }, () => REST.headers[0]) },
     { ...FEED, ...Object.fromEntries(Array.from({ length: 20 }, (_, index) => [`k${index}`, index])) },
   ];
   for (const input of bad) {

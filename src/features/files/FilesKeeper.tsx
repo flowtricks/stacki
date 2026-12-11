@@ -8,7 +8,7 @@
 // time the app's git read answers (`gitSignal`: the Git panel's source, which runs after saves, git actions, on window
 // return and routinely), on every change main reports, the git directory's included, and on window return.
 import { useEffect, useMemo, useRef } from 'react';
-import { FILE_EXPLORER_LIMITS, parentPath, type ExplorerPath } from '../../../shared/ipc/fileExplorer';
+import { parentPath, type ExplorerPath } from '../../../shared/ipc/fileExplorer';
 import { onWindowReturn } from '../../lib/windowReturn';
 import { onFoldersChanged, watchFolders } from './filesBridge';
 import { refreshGitMarks } from './filesGitReader';
@@ -28,14 +28,14 @@ export function FilesKeeper({
   const view = useFilesView(projectPath);
   const wanted = useMemo(() => wantedFolders(view.open), [view.open]);
 
-  // What main follows: the shown folders and the open file's folder, bounded.
+  // What main follows: every shown folder and the open file's folder.
   const editorFolder = view.editor === undefined ? undefined : parentPath(view.editor.path);
   const followed = useMemo(() => {
     const folders = new Set(wanted);
     if (editorFolder !== undefined) {
       folders.add(editorFolder);
     }
-    return [...folders].slice(0, FILE_EXPLORER_LIMITS.watchDirectoriesMax);
+    return [...folders];
   }, [wanted, editorFolder]);
   const followKey = followed.join('\n');
   // Before the reads below, so a change made while a folder is being read is still heard.

@@ -104,14 +104,6 @@ export const messages = {
     many: 'تُزال {count} نسخة مع كل ما بداخلها:',
     other: 'تُزال {count} نسخة مع كل ما بداخلها:',
   },
-  'palette.remove.more': {
-    zero: 'و{count} ملف آخر',
-    one: 'وملف واحد آخر',
-    two: 'وملفان آخران',
-    few: 'و{count} ملفات أخرى',
-    many: 'و{count} ملفًا آخر',
-    other: 'و{count} ملف آخر',
-  },
   'palette.remove.place': '{path}: {count}', // same
   'palette.remove.reason.content': 'نسخة في Markdown',
   'palette.remove.reason.dynamicImport': 'استيراد ديناميكي',

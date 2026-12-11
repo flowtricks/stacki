@@ -21,8 +21,6 @@ export interface FrontmatterField {
 export type FrontmatterView =
   { readonly kind: 'none' } | { readonly kind: 'fields'; readonly fields: readonly FrontmatterField[] } | { readonly kind: 'text'; readonly yaml: string };
 
-/** Fields shown in the block at most; past it the YAML is shown as text. */
-const FIELDS_MAX = 40;
 const FIELD = /^([A-Za-z_][\w-]*):(?:[ \t]+(.*?))?[ \t]*$/;
 
 export function frontmatterView(source: string): FrontmatterView {
@@ -39,7 +37,7 @@ export function frontmatterView(source: string): FrontmatterView {
     // `.` stops at a `\r`, so a Windows line is matched without it.
     const match = FIELD.exec(line.replace(/\r$/, ''));
     const raw = match?.[2] ?? '';
-    if (match === null || raw === '' || /^[|>&*!{[]/.test(raw) || raw.includes(' #') || fields.length >= FIELDS_MAX) {
+    if (match === null || raw === '' || /^[|>&*!{[]/.test(raw) || raw.includes(' #')) {
       return { kind: 'text', yaml: split.yaml };
     }
     const value = unquoted(raw);

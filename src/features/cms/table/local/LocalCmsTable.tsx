@@ -21,7 +21,6 @@ import { FIELD_TYPES } from '../../cmsFieldTypes';
 import { withDeclaredTypes, type DeclaredTypes } from '../../cmsTypes';
 import { CmsTable } from '../CmsTable';
 import { FieldSheet } from '../FieldSheet';
-import { TABLE_LIMITS } from '../tableLimits';
 import type { TableAdapter, TableColumn, TableRow } from '../tableTypes';
 import { localCell, localCellType, localValue, parseLocal, VALUE_COLUMN } from './localCells';
 import { localCellValue, localKind } from './localValues';
@@ -192,7 +191,7 @@ export function localColumns(items: readonly unknown[], declared: DeclaredTypes,
     const type = sample === undefined ? 'text' : inferType(sample);
     return [columnOf({ key: VALUE_COLUMN, label: translate('cms.view.value'), type })];
   }
-  const fields = withDeclaredTypes(contentFieldsOf(items), declared, []).slice(0, TABLE_LIMITS.columnsMax);
+  const fields = withDeclaredTypes(contentFieldsOf(items), declared, []);
   return fields.map(columnOf);
 }
 

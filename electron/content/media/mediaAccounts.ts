@@ -16,6 +16,7 @@
 // with its password (what the Storage API takes), region and linked pull zones.
 
 import { assert } from '../../../shared/core/assert';
+import { PLATFORM_LIMITS } from '../../../shared/core/limits';
 import { described } from '../../../shared/properties/i18n/messageRef';
 import {
   MEDIA_ACCOUNT_LIMITS,
@@ -28,7 +29,7 @@ import {
   type MediaAccountKey,
 } from '../../../shared/properties/mediaAccounts';
 import { parseMediaConnectionDraft, type MediaConnectionDraft } from '../../../shared/properties/mediaHosting';
-import { MEDIA_HTTP_LIMITS, MediaHostError, expectOk, readText, send, statusProblem, type MediaFetch } from './mediaHttp';
+import { MEDIA_HTTP_LIMITS, MediaHostError, expectOk, readListing, readText, send, statusProblem, type MediaFetch } from './mediaHttp';
 
 const CLOUDFLARE_API = 'https://api.cloudflare.com/client/v4';
 const BUNNY_API = 'https://api.bunny.net';
@@ -101,6 +102,11 @@ export async function bucketKeysFromToken(token: {
 // --- Cloudflare ------------------------------------------------------------------
 
 async function cloudflare(fetcher: MediaFetch, token: string, path: string): Promise<unknown> {
+  return field(await cloudflareReply(fetcher, token, path), 'result');
+}
+
+/** The whole reply: a list says in `result_info` where its next page starts. */
+async function cloudflareReply(fetcher: MediaFetch, token: string, path: string): Promise<unknown> {
   const response = await send(fetcher, {
     method: 'GET',
     url: `${CLOUDFLARE_API}${path}`,
@@ -113,7 +119,7 @@ async function cloudflare(fetcher: MediaFetch, token: string, path: string): Pro
   if (field(body, 'success') !== true) {
     throw new MediaHostError(described('cmsBackend.media.cloudflareRefused', { detail: cloudflareError(JSON.stringify(body)) }), response.status);
   }
-  return field(body, 'result');
+  return body;
 }
 
 /** The token's id, once Cloudflare says the token is active. */
@@ -130,7 +136,7 @@ async function verifyCloudflareToken(fetcher: MediaFetch, token: string): Promis
 }
 
 async function cloudflareAccounts(fetcher: MediaFetch, token: string): Promise<readonly CloudflareAccountChoice[]> {
-  const accounts = list(await cloudflare(fetcher, token, `/accounts?per_page=${MEDIA_ACCOUNT_LIMITS.accountsMax}`), MEDIA_ACCOUNT_LIMITS.accountsMax);
+  const accounts = await allAccounts(fetcher, token);
   const choices: CloudflareAccountChoice[] = [];
   let lookups = 0;
   for (const account of accounts) {
@@ -152,16 +158,52 @@ async function cloudflareAccounts(fetcher: MediaFetch, token: string): Promise<r
       const publicBaseUrl = lookups <= PUBLIC_URL_LOOKUPS_MAX ? await bucketPublicURL(fetcher, token, id, bucket) : undefined;
       buckets.push({ name: bucket, publicBaseUrl });
     }
-    choices.push({ id, name: name.slice(0, MEDIA_ACCOUNT_LIMITS.nameCharsMax) || id, buckets });
+    choices.push({ id, name: name || id, buckets });
   }
   return choices;
 }
 
+// Every account the token reaches, a page at a time, until a page comes short or repeats.
+async function allAccounts(fetcher: MediaFetch, token: string): Promise<readonly unknown[]> {
+  const accounts: unknown[] = [];
+  const seen = new Set<unknown>();
+  for (let page = 1; page <= PLATFORM_LIMITS.arrayLengthMax; page++) {
+    const query = page === 1 ? '' : `&page=${page}`;
+    const found = list(await cloudflare(fetcher, token, `/accounts?per_page=${MEDIA_ACCOUNT_LIMITS.accountsPageSize}${query}`));
+    const fresh = found.filter((account) => !seen.has(field(account, 'id')));
+    for (const account of fresh) {
+      seen.add(field(account, 'id'));
+      accounts.push(account);
+    }
+    if (found.length < MEDIA_ACCOUNT_LIMITS.accountsPageSize || fresh.length === 0) {
+      break;
+    }
+  }
+  return accounts;
+}
+
+// Every bucket of an account, following the host's cursor to its end.
 async function bucketNames(fetcher: MediaFetch, token: string, accountId: string): Promise<readonly string[]> {
-  const result = await cloudflare(fetcher, token, `/accounts/${accountId}/r2/buckets?per_page=${MEDIA_ACCOUNT_LIMITS.bucketsPerAccountMax}`);
-  return list(field(result, 'buckets'), MEDIA_ACCOUNT_LIMITS.bucketsPerAccountMax)
-    .map((bucket) => field(bucket, 'name'))
-    .filter((name): name is string => typeof name === 'string' && /^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(name));
+  const names: string[] = [];
+  const cursors = new Set<string>();
+  let query = '';
+  for (let page = 0; page < PLATFORM_LIMITS.arrayLengthMax; page++) {
+    const reply = await cloudflareReply(fetcher, token, `/accounts/${accountId}/r2/buckets?per_page=${MEDIA_ACCOUNT_LIMITS.bucketsPageSize}${query}`);
+    for (const bucket of list(field(field(reply, 'result'), 'buckets'))) {
+      const name = field(bucket, 'name');
+      if (typeof name === 'string' && /^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(name)) {
+        names.push(name);
+      }
+    }
+    const cursor = field(field(reply, 'result_info'), 'cursor');
+    // A host that hands out a cursor it already gave is not moving on.
+    if (typeof cursor !== 'string' || cursor === '' || cursors.has(cursor)) {
+      break;
+    }
+    cursors.add(cursor);
+    query = `&cursor=${encodeURIComponent(cursor)}`;
+  }
+  return [...new Set(names)];
 }
 
 // A custom domain first (what a site should link to), else the r2.dev domain
@@ -169,7 +211,7 @@ async function bucketNames(fetcher: MediaFetch, token: string, accountId: string
 async function bucketPublicURL(fetcher: MediaFetch, token: string, accountId: string, bucket: string): Promise<string | undefined> {
   const base = `/accounts/${accountId}/r2/buckets/${bucket}/domains`;
   try {
-    const custom = list(field(await cloudflare(fetcher, token, `${base}/custom`), 'domains'), MEDIA_ACCOUNT_LIMITS.bucketsPerAccountMax);
+    const custom = list(field(await cloudflare(fetcher, token, `${base}/custom`), 'domains'));
     const enabled = custom.find((domain) => field(domain, 'enabled') === true && typeof field(domain, 'domain') === 'string');
     const domain = enabled === undefined ? undefined : field(enabled, 'domain');
     if (typeof domain === 'string' && hostname(domain)) {
@@ -187,7 +229,7 @@ async function bucketPublicURL(fetcher: MediaFetch, token: string, accountId: st
 function cloudflareError(body: string): string {
   try {
     const parsed: unknown = JSON.parse(body);
-    const [first] = list(field(parsed, 'errors'), 10);
+    const [first] = list(field(parsed, 'errors'));
     const message = field(first, 'message');
     // i18n-ignore: The host's own words, appended to the translated sentence.
     return typeof message === 'string' ? ` Cloudflare said: ${message.slice(0, 200)}` : '';
@@ -211,9 +253,10 @@ async function bunnyZones(fetcher: MediaFetch, apiKey: string): Promise<readonly
     timeoutMs: MEDIA_HTTP_LIMITS.requestTimeoutMs,
   });
   await expectOk(response, (status) => (status === 401 ? described('cmsBackend.media.bunnyRefusedKey') : statusProblem(status)));
-  const body: unknown = JSON.parse(await readText(response));
+  // Every zone the account has, in one reply: read whole.
+  const body: unknown = JSON.parse(await readListing(response));
   const zones: BunnyZone[] = [];
-  for (const zone of list(body, MEDIA_ACCOUNT_LIMITS.zonesMax)) {
+  for (const zone of list(body)) {
     const name = field(zone, 'Name');
     const password = field(zone, 'Password');
     const region = bunnyRegionOf(field(zone, 'Region'));
@@ -227,7 +270,7 @@ async function bunnyZones(fetcher: MediaFetch, apiKey: string): Promise<readonly
 
 // A custom hostname with a certificate first, else the pull zone's own b-cdn.net one.
 function pullZoneURL(pullZones: unknown): string | undefined {
-  const hostnames = list(pullZones, MEDIA_ACCOUNT_LIMITS.zonesMax).flatMap((zone) => list(field(zone, 'Hostnames'), MEDIA_ACCOUNT_LIMITS.zonesMax));
+  const hostnames = list(pullZones).flatMap((zone) => list(field(zone, 'Hostnames')));
   const usable = hostnames.filter((entry) => typeof field(entry, 'Value') === 'string' && hostname(String(field(entry, 'Value'))));
   const custom = usable.find((entry) => field(entry, 'IsSystemHostname') !== true && field(entry, 'HasCertificate') === true);
   const system = usable.find((entry) => field(entry, 'IsSystemHostname') === true);
@@ -241,8 +284,8 @@ function field(input: unknown, name: string): unknown {
   return typeof input === 'object' && input !== null && !Array.isArray(input) ? Reflect.get(input, name) : undefined;
 }
 
-function list(input: unknown, max: number): readonly unknown[] {
-  return Array.isArray(input) ? input.slice(0, max) : [];
+function list(input: unknown): readonly unknown[] {
+  return Array.isArray(input) ? input : [];
 }
 
 function hostname(value: string): boolean {

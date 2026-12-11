@@ -2,7 +2,7 @@
 // getEntries, a collection filtered to ids and kept in their order, and a
 // builder export's ids mapped to the items of a list (loopQueryRead.ts).
 
-import { LOOP_QUERY_LIMITS, isItemId } from './loopQuery';
+import { isItemId } from './loopQuery';
 import { namePath, type Js } from './loopSyntax';
 import { listCollectionOf } from './optionsQuery';
 
@@ -23,7 +23,7 @@ export interface CuratedSelection {
 // collection, in the order listed.
 export function entriesSelection(args: readonly Js[]): { readonly collection: string; readonly ids: readonly string[] } | undefined {
   const [list] = args;
-  if (list?.kind !== 'array' || args.length !== 1 || list.items.length > LOOP_QUERY_LIMITS.selectionMax) {
+  if (list?.kind !== 'array' || args.length !== 1) {
     return undefined;
   }
   let collection: string | undefined;
@@ -51,13 +51,7 @@ export function curatedSelection(node: Js, context: ListContext, source: string)
   const ids = mapped.callee.object;
   const callback = mapped.args[0];
   const find = callback?.kind === 'function' ? callback.body : undefined;
-  if (
-    ids.kind !== 'array' ||
-    ids.items.length > LOOP_QUERY_LIMITS.selectionMax ||
-    find?.kind !== 'call' ||
-    find.callee.kind !== 'member' ||
-    find.callee.property !== 'find'
-  ) {
+  if (ids.kind !== 'array' || find?.kind !== 'call' || find.callee.kind !== 'member' || find.callee.property !== 'find') {
     return undefined;
   }
   const picked = ids.items.flatMap((item) => (item.kind === 'string' && isItemId(item.value) ? [item.value] : []));
@@ -84,7 +78,7 @@ export function pickedIds(callback: Js, sort: Js | undefined): readonly string[]
   }
   const list = body.callee.object;
   const argument = namePath(body.args[0] ?? body.callee);
-  if (list.kind !== 'array' || list.items.length > LOOP_QUERY_LIMITS.selectionMax || argument?.join('.') !== `${parameter.name}.id`) {
+  if (list.kind !== 'array' || argument?.join('.') !== `${parameter.name}.id`) {
     return undefined;
   }
   const ids = list.items.flatMap((item) => (item.kind === 'string' && isItemId(item.value) ? [item.value] : []));

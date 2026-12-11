@@ -36,15 +36,12 @@ export interface RemovedLoopBody {
 
 export type LoopRemoval = ({ readonly ok: true } & RemovedLoopBody) | { readonly ok: false; readonly reason: 'unreadableCode' | 'unreadableHead' };
 
-const SAMPLES_MAX = 4_000;
-
 /**
  * The loop body without the loop: `item` and `index` are the names its head
  * gives the item and its position, and `samples` what the first item shows.
  */
 export function removedLoopBody(children: readonly EditorNode[], names: { readonly item: string; readonly index: string }, samples: ItemSamples): LoopRemoval {
   assert(/^[A-Za-z_$][\w$]*$/.test(names.item), 'A loop item is named by an identifier');
-  assert(Object.keys(samples).length <= SAMPLES_MAX, 'The samples of one item are bounded');
   const tally = new Tally();
   const nodes = children.map((child) => flattened(child, { ...names, depth: 0 }, samples, tally));
   if (tally.refusedCode) {
@@ -288,8 +285,8 @@ export function itemSamples(tree: readonly TreeNode[] | undefined, lists: readon
 // The node at a path, looking only down branches the path continues.
 function treeNodeAt(tree: readonly TreeNode[] | undefined, path: string): TreeNode | undefined {
   const pending: TreeNode[] = [...(tree ?? [])];
-  for (let visited = 0; pending.length > 0 && visited < LIMITS.treeNodesMax; visited++) {
-    const node = pending.shift();
+  for (let visited = 0; visited < pending.length; visited++) {
+    const node = pending[visited];
     if (node?.path === path) {
       return node;
     }
@@ -304,8 +301,8 @@ function treeNodeAt(tree: readonly TreeNode[] | undefined, path: string): TreeNo
 function leavesOf(entry: TreeNode, item: string): ItemSamples {
   const samples: Record<string, string> = {};
   const pending: TreeNode[] = [entry];
-  for (let visited = 0; pending.length > 0 && visited < LIMITS.treeNodesMax && Object.keys(samples).length < SAMPLES_MAX; visited++) {
-    const node = pending.shift();
+  for (let visited = 0; visited < pending.length; visited++) {
+    const node = pending[visited];
     if (node === undefined) {
       break;
     }

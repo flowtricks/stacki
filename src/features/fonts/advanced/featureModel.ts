@@ -4,7 +4,7 @@
 // written; unchecking it writes it off. Any other tag stays a custom row with its tag and value. Pure, so the card
 // and its tests share one rule.
 import { assert } from '../../../../shared/core/assert';
-import { ADVANCED_LIMITS, type TagSetting } from '../../../../shared/properties/fonts/fontAdvanced';
+import type { TagSetting } from '../../../../shared/properties/fonts/fontAdvanced';
 import type { MessageKey } from '../../../lib/i18n/localeContext';
 
 export const FEATURE_GROUPS = ['ligatures', 'spacing', 'capitals', 'numbers', 'alternates'] as const;
@@ -60,7 +60,6 @@ export function featureState(rows: readonly TagSetting[], tag: string): FeatureS
 
 /** The rows that are not a known feature: shown as custom tag and value rows. */
 export function customIndexes(rows: readonly TagSetting[]): readonly number[] {
-  assert(rows.length <= ADVANCED_LIMITS.settingsMax * 2, 'Rows are bounded');
   return rows.flatMap((row, index) => (FEATURES.some((each) => each.tag === row.tag) ? [] : [index]));
 }
 
@@ -91,14 +90,9 @@ export function rowsWithFeatures(rows: readonly TagSetting[], chosen: readonly s
     if (wanted !== featureOn(next, info)) {
       const others = next.filter((row) => row.tag !== info.tag);
       const written = wanted === info.onByDefault ? undefined : { tag: info.tag, value: wanted ? 1 : 0 };
-      if (written === undefined) {
-        next = others;
-      } else if (others.length < ADVANCED_LIMITS.settingsMax) {
-        next = [...others, written];
-      }
-      // A full list takes no more: the feature keeps its side, and the menu shows it as it is.
+      next = written === undefined ? others : [...others, written];
     }
   }
-  assert(next.length <= Math.max(rows.length, ADVANCED_LIMITS.settingsMax), 'Settings stay within their bound');
+  assert(next.length <= rows.length + FEATURES.length, 'A choice adds at most one row a feature');
   return next;
 }

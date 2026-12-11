@@ -7,9 +7,6 @@ import type { GitWorkspaceRun } from './gitWorkspaceObjects';
 export async function gitWorkspaceTree(run: GitWorkspaceRun, tree: string) {
   const output = await run(['ls-tree', '-r', '-z', gitRevision(tree)]);
   const records = output.split('\0').filter(Boolean);
-  if (records.length > 20_000) {
-    throw new Error('Git workspace tree exceeds its file limit.');
-  }
   const entries = records.map((entry) => {
     const match = /^(\d{6}) (blob|commit) ([a-f0-9]{40})\t(.+)$/.exec(entry);
     if (!match) {

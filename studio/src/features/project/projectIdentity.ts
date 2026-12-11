@@ -23,10 +23,6 @@ export async function readWorkspaceId(root: string): Promise<string | undefined>
     return undefined;
   }
   try {
-    // A manifest is small; refuse oversized input before allocating its contents.
-    if ((await handle.stat()).size > 1_000_000) {
-      throw new Error('Project manifest exceeds 1 MB limit');
-    }
     const manifest: unknown = JSON.parse(await handle.readFile('utf8'));
     const studio = record(manifest)['studio'];
     return studio === undefined ? undefined : parseWorkspaceId(record(studio)['workspaceId']);

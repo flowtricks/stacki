@@ -6,11 +6,12 @@
 // S3 consoles make them. S3 holds no order of its own; mediaOrder.ts keeps one.
 
 import { assert } from '../../../shared/core/assert';
+import { PLATFORM_LIMITS } from '../../../shared/core/limits';
 import { described, type Described } from '../../../shared/properties/i18n/messageRef';
-import { MEDIA_HOSTING_LIMITS, parseMediaName, type BucketAddressing } from '../../../shared/properties/mediaHosting';
+import { parseMediaName, type BucketAddressing } from '../../../shared/properties/mediaHosting';
 import { EMPTY_PAYLOAD_HASH, sha256Hex, signRequest, uriEncode, type SigningKeys } from './sigV4';
 import { MEDIA_HTTP_LIMITS, MediaHostError, expectOk, readBounded, readText, send, statusProblem, type MediaRequest } from './mediaHttp';
-import { MEDIA_FOLDER_KEYS_MAX, publicURLOf, type MediaStore, type StoreOptions, type StoredFile, type StoredListing } from './mediaStore';
+import { publicURLOf, type MediaStore, type StoreOptions, type StoredFile, type StoredListing } from './mediaStore';
 
 export interface BucketTarget {
   readonly host: string;
@@ -22,9 +23,8 @@ export interface BucketTarget {
   readonly publicBaseUrl: string;
 }
 
-// S3 returns at most 1,000 keys a page; this many pages cover a folder's bound.
+// S3 returns at most 1,000 keys a page; a listing is read page by page to its end.
 const LIST_PAGE_KEYS = 1000;
-const LIST_PAGES_MAX = Math.ceil(MEDIA_HOSTING_LIMITS.entriesPerFolderMax / LIST_PAGE_KEYS) + 1;
 
 export function bucketStore(target: BucketTarget, keys: SigningKeys, options: StoreOptions): MediaStore {
   assert(!target.endpoint.endsWith('/'), 'An endpoint has no trailing slash');
@@ -38,10 +38,12 @@ export function bucketStore(target: BucketTarget, keys: SigningKeys, options: St
     return send(options.fetch, { method, url: url.toString(), headers: sent, body, timeoutMs });
   };
   const objectURL = (key: string): URL => objectAddress(target, key);
-  const listPages = async (prefix: string, scope: 'folder' | 'tree', keysMax: number) => {
+  const listPages = async (prefix: string, scope: 'folder' | 'tree') => {
     const pages: string[] = [];
+    const tokens = new Set<string>();
     let token: string | undefined = undefined;
-    for (let page = 0; page < LIST_PAGES_MAX + Math.ceil(keysMax / LIST_PAGE_KEYS); page++) {
+    // Each pass reads a page the host says follows; a token seen before ends it, so a confused host cannot loop it.
+    for (let page = 0; page < PLATFORM_LIMITS.arrayLengthMax; page++) {
       const url = bucketAddress(target, {
         'list-type': '2',
         'max-keys': String(LIST_PAGE_KEYS),
@@ -54,10 +56,13 @@ export function bucketStore(target: BucketTarget, keys: SigningKeys, options: St
       const xml = await readText(response);
       pages.push(xml);
       token = xmlValue(xml, 'NextContinuationToken');
-      const keyCount = pages.length * LIST_PAGE_KEYS;
-      if (xmlValue(xml, 'IsTruncated') !== 'true' || token === undefined || keyCount > keysMax) {
-        return { pages, truncated: xmlValue(xml, 'IsTruncated') === 'true' };
+      if (xmlValue(xml, 'IsTruncated') !== 'true') {
+        return { pages, truncated: false };
       }
+      if (token === undefined || tokens.has(token)) {
+        break;
+      }
+      tokens.add(token);
     }
     return { pages, truncated: true };
   };
@@ -65,17 +70,18 @@ export function bucketStore(target: BucketTarget, keys: SigningKeys, options: St
     host: target.host,
     async list(folder) {
       const prefix = folder === '' ? '' : `${folder}/`;
-      const { pages, truncated } = await listPages(prefix, 'folder', MEDIA_HOSTING_LIMITS.entriesPerFolderMax);
+      const { pages, truncated } = await listPages(prefix, 'folder');
       return listingOf({ pages, prefix, truncated });
     },
-    async keysUnder(folder, keysMax) {
+    async keysUnder(folder) {
       assert(folder !== '', 'A tree is below a folder, never the whole bucket');
       const prefix = `${folder}/`;
-      const { pages, truncated } = await listPages(prefix, 'tree', keysMax);
-      const keys = pages.flatMap((xml) => xmlBlocks(xml, 'Contents').map((block) => xmlValue(block, 'Key') ?? ''));
-      if (truncated || keys.length > keysMax) {
-        throw new MediaHostError(described('cmsBackend.media.tooManyFiles', { count: keysMax }), 0);
+      const { pages, truncated } = await listPages(prefix, 'tree');
+      // Never act on part of a tree believing it is all of it.
+      if (truncated) {
+        throw new MediaHostError(described('cmsBackend.media.tooManyFiles', { count: pages.length * LIST_PAGE_KEYS }), 0);
       }
+      const keys = pages.flatMap((xml) => xmlBlocks(xml, 'Contents').map((block) => xmlValue(block, 'Key') ?? ''));
       return keys
         .filter((key) => key.startsWith(prefix))
         .map((key) => key.slice(prefix.length))
@@ -119,7 +125,7 @@ export function bucketStore(target: BucketTarget, keys: SigningKeys, options: St
       await this.write(`${folder}/`, new Uint8Array(0), 'application/x-directory');
     },
     async removeFolder(folder) {
-      const keysBelow = await this.keysUnder(folder, MEDIA_FOLDER_KEYS_MAX);
+      const keysBelow = await this.keysUnder(folder);
       for (const key of keysBelow) {
         await this.remove(`${folder}/${key}`);
       }
@@ -179,8 +185,7 @@ function listingOf(read: { readonly pages: readonly string[]; readonly prefix: s
       }
     }
   }
-  const bound = MEDIA_HOSTING_LIMITS.entriesPerFolderMax;
-  return { folders: folders.slice(0, bound), files: files.slice(0, bound), truncated: truncated || folders.length > bound || files.length > bound };
+  return { folders, files, truncated };
 }
 
 function nameable(name: string): boolean {

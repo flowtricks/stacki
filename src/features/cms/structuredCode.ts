@@ -11,7 +11,6 @@ import {
   parseRemoteValue,
   remoteList,
   remoteObject,
-  REMOTE_SCHEMA_LIMITS,
   type RemoteSchemaField,
   type RemoteType,
   type RemoteValue,
@@ -25,8 +24,6 @@ export type StructuredFormat = 'yaml' | 'json';
 export type StructuredRefusal =
   { readonly kind: 'syntax' } | { readonly kind: 'shape'; readonly path: string } | { readonly kind: 'rule'; readonly message: string };
 
-/** The most text the view reads back; a field's value is far smaller than this. */
-const CODE_CHARS_MAX = REMOTE_SCHEMA_LIMITS.valueCharsMax * 2;
 const YAML_OPTIONS = { uniqueKeys: true, version: '1.2', prettyErrors: false } as const;
 
 /** The entry's format, from its file: JSON for a `.json` entry, YAML for every other (frontmatter, `.yaml`). */
@@ -51,9 +48,6 @@ export function parseStructuredCode(
 ): Result<RemoteValue | undefined, StructuredRefusal> {
   if (text.trim() === '') {
     return ok(undefined);
-  }
-  if (text.length > CODE_CHARS_MAX) {
-    return err({ kind: 'syntax' });
   }
   let value: RemoteValue | undefined;
   try {

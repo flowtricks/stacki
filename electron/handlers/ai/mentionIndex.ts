@@ -18,6 +18,7 @@
 // gets one row per skill name. The `/` menu asks for skills alone, with an empty query,
 // and gets up to `skillListMax` of them, one per agent and name: it keeps the active
 // agent's and filters them as the person types, without asking again.
+import { PLATFORM_LIMITS } from '../../../shared/core/limits';
 import fs from 'node:fs';
 import path from 'node:path';
 import { assert } from '../../../shared/core/assert';
@@ -217,12 +218,12 @@ function toFileCandidate(file: string): MentionCandidate {
   return { kind: 'file', path: file, name: path.posix.basename(file) };
 }
 
-/** The project's files: git's list (tracked and untracked, ignore rules applied), else a bounded walk. */
+/** The project's files: git's list (tracked and untracked, ignore rules applied), else a walk. */
 export async function listProjectFiles(root: string): Promise<readonly string[]> {
   try {
     const output = await git(root, ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
       timeout: AI_LIMITS.snapshotMsMax,
-      maxBuffer: AI_LIMITS.mentionScanFilesMax * 1024,
+      maxBuffer: PLATFORM_LIMITS.stringUnitsMax,
     });
     return output.stdout.split('\0').filter((entry) => entry !== '');
   } catch {
@@ -230,7 +231,7 @@ export async function listProjectFiles(root: string): Promise<readonly string[]>
   }
 }
 
-/** Depth-first, never following links, never past `mentionScanFilesMax` files or the folders worth skipping. */
+/** Depth-first, never following links, skipping the folders not worth mentioning. */
 export function walkProject(root: string): readonly string[] {
   const files: string[] = [];
   const pending: string[] = [''];

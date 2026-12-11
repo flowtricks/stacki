@@ -1,6 +1,6 @@
 // Goal: renaming a font's variable swaps exact references only: `var(--x)` with any spacing or fallback, a
 // stylesheet's own `--x:` declaration and a `<Font cssVariable>`, never a longer name, a comment's prose or
-// anything else; a file with no reference is left out, and a rename over the change bound is refused whole.
+// anything else; a file with no reference is left out, and a rename reaches every file, however many.
 // Method: the pure rename given small stylesheets and `.astro` files, comparing the written text exactly.
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -62,7 +62,7 @@ test('renaming to a malformed or identical variable is a programmer error', () =
   assert.throws(() => renameVariableIn('a.css', 'p{}', '--font-a', '--font-a'), /Assertion failed/);
 });
 
-test('files are read in order; a missing file or one past the bound refuses the rename whole', () => {
+test('files are read in order; a missing file refuses the rename whole, and any number of files is renamed', () => {
   const texts = new Map([
     ['a.css', 'p { font-family: var(--font-a); }'],
     ['b.astro', '<p>none</p>'],
@@ -77,7 +77,10 @@ test('files are read in order; a missing file or one past the bound refuses the 
   );
   const missing = renameVariableFiles(['gone.css'], { from: '--font-a', to: '--font-b' }, () => undefined);
   assert.deepEqual(missing, { ok: false, error: { code: 'not-found' } });
-  const many = Array.from({ length: 80 }, (_, index) => `s${String(index)}.css`);
-  const over = renameVariableFiles(many, { from: '--font-a', to: '--font-b' }, () => 'p { font-family: var(--font-a); }');
-  assert.deepEqual(over, { ok: false, error: { code: 'invalid' } });
+  const many = Array.from({ length: 1_000 }, (_, index) => `s${String(index)}.css`);
+  const long = 'p { font-family: var(--font-a); }\n'.repeat(500);
+  const all = renameVariableFiles(many, { from: '--font-a', to: '--font-b' }, () => long);
+  assert.ok(all.ok);
+  assert.equal(all.value.length, 1_000);
+  assert.ok(all.value.every((each) => !each.after.includes('--font-a)')));
 });

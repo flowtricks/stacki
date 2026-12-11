@@ -5,7 +5,6 @@
 import { parseIpcPayload } from '../../../shared/ipc/ipcPayloads';
 import { list, pathText, record } from '../../../shared/core/boundary';
 import {
-  INSTRUCTION_LIMITS,
   instructionSettingsSource,
   parseInstructionListing,
   parseInstructionWriteResult,
@@ -80,14 +79,9 @@ export async function writeInstructionSettings(
 // Main skips the app's own writes, so this is how the app hears them.
 type ChangeListener = (files: readonly string[]) => void;
 const listeners = new Set<ChangeListener>();
-/** At most this many panels and tabs listen at once: one window has one of each. */
-const LISTENERS_MAX = 16;
 
 /** Hears every change: main's watcher (`instructions:changed`) and the app's own saves. Returns the unsubscribe. */
 export function onInstructionsChanged(listener: ChangeListener): () => void {
-  if (listeners.size >= LISTENERS_MAX) {
-    throw new Error('Too many Instructions listeners');
-  }
   listeners.add(listener);
   const off = window.avb.onInstructionsChanged((data: unknown) => listener(changedFiles(data)));
   return () => {
@@ -108,6 +102,5 @@ function changedFiles(data: unknown): readonly string[] {
   if (files === undefined) {
     return [];
   }
-  const parsed = list(pathText)(files);
-  return parsed.length > INSTRUCTION_LIMITS.filesMax ? [] : parsed;
+  return list(pathText)(files);
 }

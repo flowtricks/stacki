@@ -32,7 +32,7 @@ import { capturePublishSource } from '../src/features/publishing/publishSource';
 import { published } from '../src/features/publishing/publishFailure';
 import { RepositorySync } from '../src/features/github/sync';
 import { createRooms } from '../src/features/collaboration/rooms';
-import { CHANGED_LINES_FILES_MAX, changedObjects } from '../src/features/history/gitWorkspaceChanges';
+import { changedObjects } from '../src/features/history/gitWorkspaceChanges';
 
 const DOCUMENTS = 25;
 
@@ -159,9 +159,9 @@ test('the contents a change names are read from git without fetching, within the
   assert.deepEqual(changedObjects(record(before, empty, 'D', 'src/c.astro')), [before], 'a deleted file names only its commit side');
   assert.throws(() => changedObjects(':100644 100644 nothex M\0src/a.astro\0'), /invalid changed file/);
   assert.throws(() => changedObjects(record(before, after, 'M', '')), /invalid changed file/);
-  const many = Array.from({ length: CHANGED_LINES_FILES_MAX + 1 }, (_, index) => record(before, after, 'M', `src/${index}.astro`)).join('');
-  assert.equal(changedObjects(many), undefined, 'past the bound: no count, never a partial one that reads as small');
-  assert.ok(CHANGED_LINES_FILES_MAX * 2 <= HYDRATE_LIMITS.batchObjects, 'every content a counted change needs fits one request');
+  const hex = (index: number) => index.toString(16).padStart(40, '0');
+  const many = Array.from({ length: 5_000 }, (_, index) => record(hex(index * 2 + 1), hex(index * 2 + 2), 'M', `src/${index}.astro`)).join('');
+  assert.equal(changedObjects(many).length, 10_000, 'every changed content is named, however many files changed');
 });
 
 test('a large repository downloads in bounded batches', async () => {

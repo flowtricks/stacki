@@ -94,7 +94,6 @@ export const messages = {
     many: 'Будут удалены {count} экземпляров со всем содержимым:',
     other: 'Будут удалены {count} экземпляра со всем содержимым:',
   },
-  'palette.remove.more': { one: 'и ещё {count} файл', few: 'и ещё {count} файла', many: 'и ещё {count} файлов', other: 'и ещё {count} файла' },
   'palette.remove.place': '{path}: {count}', // same
   'palette.remove.reason.content': 'экземпляр в Markdown',
   'palette.remove.reason.dynamicImport': 'динамический импорт',

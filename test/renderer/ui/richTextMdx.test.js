@@ -27,7 +27,7 @@ buildSync({
       export * from './src/ui/markdownWrite';
       export { editableHTML } from './src/ui/htmlFieldModel';
       export * from './src/ui/mdxComponentSource';
-      export { blockSizeRules, BLOCK_SIZE_LIMITS } from './src/ui/richBlockSizes';
+      export { blockSizeRules } from './src/ui/richBlockSizes';
       export { searchMatches } from './src/ui/dropdownSearch';
       export * from './src/ui/mdxPropEditors';
       export { componentPickerRows } from './src/ui/mdxComponents';`,
@@ -175,16 +175,11 @@ test('an inserted component block and its import write back as MDX', () => {
   assert.equal(write(editor), "import Card from '../../components/Card.astro';\n\nIntro.\n\n<Card />\n");
 });
 
-test('a covered block is sized by its place, and a runaway height is capped', () => {
-  const rules = mdx.blockSizeRules(
-    'b1',
-    new Map([
-      [2, 41.2],
-      [5, 999999],
-    ]),
-  );
+test('a covered block is sized by its place, however tall and however many there are', () => {
+  const rules = mdx.blockSizeRules('b1', new Map([[2, 41.2], [5, 999999], ...Array.from({ length: 1_000 }, (_, index) => [index + 10, 30])]));
+  assert.match(rules, /:nth-child\(1010\) \{ visibility: hidden; height: 30px;/);
   assert.match(rules, /\[data-rich-body="b1"\] > :nth-child\(3\) \{ visibility: hidden; height: 42px;/);
-  assert.match(rules, new RegExp(`:nth-child\\(6\\) \\{ visibility: hidden; height: ${String(mdx.BLOCK_SIZE_LIMITS.heightPxMax)}px;`));
+  assert.match(rules, /:nth-child\(6\) \{ visibility: hidden; height: 999999px;/);
   assert.doesNotMatch(mdx.blockSizeRules('b1', new Map([[0, undefined]])), /height/, 'a cover not yet measured only hides its block');
   assert.match(mdx.blockSizeRules('b1', new Map([[0, undefined]])), /:nth-child\(1\) \{ visibility: hidden;/);
   assert.throws(() => mdx.blockSizeRules('bad name', new Map()), /plain word/);

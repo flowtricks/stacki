@@ -145,24 +145,18 @@ test('every kind has an icon in the closed trigger and in its menu row', async (
   await clear();
 });
 
-test('every option the menu is built from has an icon, and the last level lists no List or Group', () => {
+test('every option the menu is built from has an icon', () => {
   assert.equal(modules.ITEM_KIND_OPTIONS.length, 16);
   assert.ok(modules.ITEM_KIND_OPTIONS.every((option) => option.icon !== undefined));
 });
 
-test('on the last level of fields only the kinds that hold one value are offered', async () => {
-  // Three levels: the item's fields, a list's, and a list's inside it.
+test('a field several lists deep still offers every kind, List and Group included', async () => {
   const deepest = [{ name: 'a', kind: 'list', fields: [{ name: 'b', kind: 'list', fields: [text('c')] }] }];
   await draw(React.createElement(Host, { start: start(deepest) }));
   const all = triggers();
   assert.equal(all.length, 3);
-  await openMenu(all[0]);
-  assert.equal(menuOptions().length, 16, 'the first level offers all of them');
-  await click(all[0]);
   await openMenu(all[2]);
-  const labels = menuOptions().map(labelOf);
-  assert.equal(labels.length, 14);
-  assert.ok(!labels.includes('List') && !labels.includes('Group'), labels.join(', '));
+  assert.equal(menuOptions().length, 16);
   await click(all[2]);
   await clear();
 });

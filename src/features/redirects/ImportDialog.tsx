@@ -2,6 +2,7 @@
 // see each line read as it is pasted: the redirects it will add (old → new, a clock for a temporary one, a tip where a
 // leading slash was added or a domain dropped) and, marked, the lines it will leave out, with why in the mark's tip.
 // One press adds every redirect it read as one step, so one Undo takes them all back (shared/.../redirectImport.ts).
+import { useScrolledSlice } from '../../ui/growingSlice';
 import { useMemo, useState } from 'react';
 import { readImport, type ImportRow } from '../../../shared/properties/redirects/redirectImport';
 import type { RedirectEdit, RedirectsState } from '../../../shared/properties/redirects/redirectsContract';
@@ -66,15 +67,7 @@ export function ImportDialog({
                 onChange={(event) => setText(event.target.value)}
               />
             </div>
-            {rows.length === 0 ? (
-              <div className="redirects-quiet">{translate('redirects.import.empty')}</div>
-            ) : (
-              <ul className="redirects-import-rows" data-import-rows="">
-                {rows.map((row) => (
-                  <ImportLine key={row.line} row={row} />
-                ))}
-              </ul>
-            )}
+            {rows.length === 0 ? <div className="redirects-quiet">{translate('redirects.import.empty')}</div> : <ImportRows rows={rows} />}
           </div>
           <div className="modal-footer">
             <button type="button" data-control="import-cancel" onClick={close}>
@@ -103,6 +96,21 @@ export function ImportDialog({
     </Popup>
   );
 }
+
+/** What the pasted list reads as, drawn a batch at a time; every row is added, drawn or not. */
+function ImportRows({ rows }: { readonly rows: readonly ImportRow[] }) {
+  const { shown, more, sentinelRef } = useScrolledSlice('import', rows.length, IMPORT_ROWS_BATCH);
+  return (
+    <ul className="redirects-import-rows" data-import-rows="">
+      {rows.slice(0, shown).map((row) => (
+        <ImportLine key={row.line} row={row} />
+      ))}
+      {more && <li ref={sentinelRef} aria-hidden="true" />}
+    </ul>
+  );
+}
+
+const IMPORT_ROWS_BATCH = 200;
 
 function ImportLine({ row }: { readonly row: ImportRow }) {
   const translate = useTranslate();

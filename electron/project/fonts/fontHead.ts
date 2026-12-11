@@ -108,7 +108,7 @@ export function removeFontTags(text: string, cssVariable: string): HeadEdit {
   for (const name of names) {
     const pattern = new RegExp(`<${escapeRegExp(name)}\\b([^>]*?)/?>`, 'g');
     pattern.lastIndex = front.end;
-    for (let match = pattern.exec(text); match !== null && cuts.length < 64; match = pattern.exec(text)) {
+    for (let match = pattern.exec(text); match !== null; match = pattern.exec(text)) {
       const literal = /\bcssVariable\s*=\s*(?:"([^"]*)"|'([^']*)'|\{\s*["'`]([^"'`$]*)["'`]\s*\})/.exec(match[1] ?? '');
       if ((literal?.[1] ?? literal?.[2] ?? literal?.[3]) !== cssVariable) {
         continue;

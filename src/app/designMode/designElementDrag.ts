@@ -4,6 +4,7 @@
 // change is written as the element's inline style through the editor's own write, in the frame's version of the
 // page (designFrameOps.ts writeElementStyle), so ⌘Z takes it back like any style edit; the frame is then
 // snapshotted again from the live canvas, which replaces the restyled document.
+import { PLATFORM_LIMITS } from '../../../shared/core/limits';
 import { DESIGN_NODE_ATTRIBUTE, designNodeMark, type DesignNodeAt } from '../../../shared/ipc/designSnapshot';
 import { nodeBox, type FrameBox } from './designFrameDom';
 import { SNAP_BOXES_MAX, parseTranslate, remLength, snapMove, type Offset, type SnapGuide } from './designElementMath';
@@ -11,7 +12,7 @@ import { SNAP_BOXES_MAX, parseTranslate, remLength, snapMove, type Offset, type 
 export type ElementHandle = 'move' | 'e' | 's' | 'se';
 
 /** Elements one node draws at once; a node drawing more (a fragment of many) is not dragged. */
-const ROOTS_MAX = 50;
+const ROOTS_MAX = PLATFORM_LIMITS.arrayLengthMax;
 /** A resize keeps at least this much of an element. */
 const SIZE_PX_MIN = 8;
 /** How near, on screen, an edge must come to snap. */

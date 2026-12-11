@@ -8,8 +8,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  COMPONENT_ACCESS_LIMITS,
-  ComponentRulesBoundError,
   componentRuleFile,
   componentAddable,
   componentOffer,
@@ -146,27 +144,27 @@ test('edits keep the fewest rules: a folder sets all of it, a component matching
   const folderAgain = setComponentState(reshown, { kind: 'folder', path: 'src/components/ui' }, 'hidden');
   assert.deepEqual(folderAgain, hiddenFolder, 'hiding the folder drops the override beneath it');
   assert.deepEqual(setComponentState(hiddenFolder, { kind: 'folder', path: 'src/components/ui' }, 'visible'), [], 'showing it again leaves no rule');
-  const full = Array.from({ length: COMPONENT_ACCESS_LIMITS.rulesMax }, (_, index) => ({
+  const many = Array.from({ length: 5_000 }, (_, index) => ({
     kind: 'component' as const,
     path: `src/components/C${index}.astro`,
     effect: 'hide' as const,
   }));
-  assert.throws(() => setComponentState(full, { kind: 'component', path: 'src/components/One.astro' }, 'hidden'), ComponentRulesBoundError);
+  assert.equal(setComponentState(many, { kind: 'component', path: 'src/components/One.astro' }, 'hidden').length, 5_001);
 });
 
-test('the parser refuses malformed rules and rules past a bound, and reads a repeat once', () => {
+test('the parser refuses malformed rules, reads any number and depth of them, and reads a repeat once', () => {
   assert.throws(() => parseComponentRules('x'), /must be a list/);
   assert.throws(() => parseComponentRules([{ kind: 'file', path: 'a.astro' }]), /"component" or a "folder"/);
   assert.throws(() => parseComponentRules([{ kind: 'folder', path: 'a', effect: 'maybe' }]), /hides or shows/);
-  assert.throws(() => parseComponentRules([{ kind: 'folder', path: '' }]), /1 to 512 characters/);
+  assert.throws(() => parseComponentRules([{ kind: 'folder', path: '' }]), /not empty/);
   assert.throws(() => parseComponentRules([{ kind: 'folder', path: 'a/../b' }]), /not a project path/);
   assert.throws(() => parseComponentRules([{ kind: 'folder', path: 'a//b' }]), /not a project path/);
-  assert.throws(() => parseComponentRules([{ kind: 'folder', path: 'x'.repeat(513) }]), /1 to 512 characters/);
-  assert.throws(() => parseComponentRules([{ kind: 'folder', path: Array.from({ length: 34 }, () => 'a').join('/') }]), /folders deep/);
+  const deep = Array.from({ length: 80 }, () => 'folder').join('/');
+  assert.equal(parseComponentRules([{ kind: 'folder', path: deep }])[0]?.path, deep);
+  assert.equal(componentVisible(parseComponentRules([{ kind: 'folder', path: deep }]), `${deep}/Card.astro`), false);
   assert.throws(() => parseComponentRules([{ kind: 'folder' }]), /expected|string|text/i);
-  const over = Array.from({ length: COMPONENT_ACCESS_LIMITS.rulesMax + 1 }, (_, index) => ({ kind: 'component', path: `c${index}.astro` }));
-  assert.throws(() => parseComponentRules(over), /at most 1024 component rules/);
-  assert.equal(parseComponentRules(over.slice(0, COMPONENT_ACCESS_LIMITS.rulesMax)).length, COMPONENT_ACCESS_LIMITS.rulesMax, 'the bound itself parses');
+  const many = Array.from({ length: 5_000 }, (_, index) => ({ kind: 'component', path: `c${index}.astro` }));
+  assert.equal(parseComponentRules(many).length, 5_000);
   assert.deepEqual(
     parseComponentRules([
       { kind: 'folder', path: 'a' },

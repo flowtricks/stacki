@@ -21,7 +21,7 @@
 // when the chosen kind differs from what the name implies.
 
 import { assert } from '../../shared/core/assert';
-import { LIMITS } from '../../shared/core/limits';
+import { LIMITS, PLATFORM_LIMITS } from '../../shared/core/limits';
 import { ENGLISH_TRANSLATE } from '../../shared/properties/i18n/englishTranslator';
 import type { MessageKey, Translator } from '../../shared/properties/i18n/messageRef';
 import { isLinkName, isMediaName } from './fieldNames';
@@ -135,8 +135,8 @@ export const ITEM_FIELD_LIMITS = {
   fieldsTotalMax: LIMITS.listFieldsTotalMax,
   depthMax: LIMITS.listFieldDepthMax,
   optionsMax: LIMITS.listOptionsMax,
-  optionCharsMax: 64,
-  nameCharsMax: 64,
+  optionCharsMax: PLATFORM_LIMITS.stringUnitsMax,
+  nameCharsMax: PLATFORM_LIMITS.stringUnitsMax,
   // One more than depthMax: a walk over fields that are not yet checked stops one level past the bound.
   walkDepthMax: LIMITS.listFieldDepthMax + 1,
 } as const satisfies Record<string, number>;

@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { classifyListing, classifySiteFolder, listSiteFiles, PLAIN_SITE_LIMITS } from '#dist/electron/project/plainSiteScan.js';
+import { classifyListing, classifySiteFolder, listSiteFiles } from '#dist/electron/project/plainSiteScan.js';
 
 function folder(files: Readonly<Record<string, string>>): string {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-plain-site-')));
@@ -63,7 +63,7 @@ test('links: a loop and a link to a folder are not followed, a link outside is n
     using({ 'outside.html': '' }, (outside) => {
       fs.symlinkSync(path.join(outside, 'outside.html'), path.join(root, 'outside.html'));
       fs.symlinkSync(path.join(root, 'pages', 'real.html'), path.join(root, 'inside.html'));
-      const listing = listSiteFiles(root, { depthMax: 8, entriesMax: 100, purpose: 'copy' });
+      const listing = listSiteFiles(root, { depthMax: 8, purpose: 'copy' });
       assert.deepEqual(
         listing.files.map((file) => file.relative),
         ['inside.html', 'pages/real.html'],
@@ -77,7 +77,6 @@ test('links: a loop and a link to a folder are not followed, a link outside is n
           { relative: 'pages-link', reason: 'link-to-folder' },
         ],
       );
-      assert.equal(listing.truncated, false);
       // With the only page outside, the folder is not a website.
       fs.rmSync(path.join(root, 'pages'), { recursive: true });
       fs.rmSync(path.join(root, 'inside.html'));
@@ -103,7 +102,7 @@ test('the copy leaves out packages, version control, top-level build output, sys
       '.htaccess': '',
     },
     (root) => {
-      const listing = listSiteFiles(root, { depthMax: 8, entriesMax: 100, purpose: 'copy' });
+      const listing = listSiteFiles(root, { depthMax: 8, purpose: 'copy' });
       assert.deepEqual(
         listing.files.map((file) => file.relative),
         ['.htaccess', '.well-known/security.txt', 'index.html', 'js/vendor/dist/lib.js'],
@@ -123,28 +122,25 @@ test('the copy leaves out packages, version control, top-level build output, sys
   );
 });
 
-test('the walk is bounded by depth and by entries, and says when it stopped early', () => {
+test('the walk is bounded by depth, and a folder of any width is read whole', () => {
   using({ 'a/b/c/d.html': '', 'top.html': '' }, (root) => {
-    const shallow = listSiteFiles(root, { depthMax: 1, entriesMax: 100, purpose: 'copy' });
+    const shallow = listSiteFiles(root, { depthMax: 1, purpose: 'copy' });
     assert.deepEqual(
       shallow.files.map((file) => file.relative),
       ['top.html'],
     );
     assert.deepEqual(shallow.skipped, [{ relative: 'a/b', reason: 'too-deep' }]);
   });
+  // The page sorts after 6,000 other files, past the 5,000 entries the scan once stopped at.
   const many: Record<string, string> = { 'zzz-last.html': '' };
-  for (let index = 0; index <= PLAIN_SITE_LIMITS.detectEntriesMax; index += 1) {
+  for (let index = 0; index < 6_000; index += 1) {
     many[`note-${String(index).padStart(5, '0')}.md`] = '';
   }
   using(many, (root) => {
-    const listing = listSiteFiles(root, { depthMax: 1, entriesMax: PLAIN_SITE_LIMITS.detectEntriesMax, purpose: 'detect' });
-    assert.equal(listing.truncated, true);
-    assert.equal(listing.files.length, PLAIN_SITE_LIMITS.detectEntriesMax);
-    // The page sorts after the bound, so a folder this wide is decided on what was seen.
-    assert.equal(classifySiteFolder(root), 'notWebsite');
+    assert.equal(listSiteFiles(root, { depthMax: 1, purpose: 'detect' }).files.length, 6_001);
+    assert.equal(classifySiteFolder(root), 'plainWebsite');
   });
-  assert.throws(() => listSiteFiles('/', { depthMax: -1, entriesMax: 1, purpose: 'copy' }), /Assertion failed/);
-  assert.throws(() => listSiteFiles('/', { depthMax: 1, entriesMax: 0, purpose: 'copy' }), /Assertion failed/);
+  assert.throws(() => listSiteFiles('/', { depthMax: -1, purpose: 'copy' }), /Assertion failed/);
 });
 
 test('the pure rule: a listing with a page is a plain website', () => {

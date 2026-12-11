@@ -16,20 +16,18 @@ import { parseEntrySlug, type EntrySlug } from './entrySlug';
 import { parseProjectFile, parseRemoteValue, remoteTypeReader, type RemoteSchemaField, type RemoteTypeReader, type RemoteValue } from './cmsRemoteSchema';
 import { parseMessageRef, parseOptionalMessageRef, type MessageRef } from '../core/i18n/messageReference';
 
+// What a list or a document holds has no limit: every collection, document,
+// field, column, asset, field group and reference type of the person's CMS is
+// read (AGENTS.md rule 11). These bound only what is not their content.
 export const CMS_REMOTE_LIMITS = {
-  collectionsMax: 200,
-  documentsMax: 500,
-  /** Fields a list shows as columns beside each item's name. */
-  columnsMax: 12,
+  /** Items of a list value one table cell names; the cell is a one-line summary, the value is whole in its editor. */
+  cellItemsMax: 12,
   /** How far into a value a column looks for its line: a list of named things. */
   cellDepthMax: 2,
-  fieldsMax: 200,
-  assetsMax: 500,
+  /** History entries asked of a CMS at once: its history is the service's, newest first. */
   revisionsMax: 100,
-  referenceTypesMax: 24,
+  /** Characters of the one line a list row shows; the field itself is whole in its editor. */
   previewCharsMax: 200,
-  /** Tabs a document's fields are split into (Sanity's `groups`). */
-  fieldGroupsMax: 24,
 } as const;
 
 export interface RemoteCollection {
@@ -181,21 +179,21 @@ export interface RemoteWrite {
  */
 export const REMOTE_TEMPLATE_ID = 'new-item';
 
-const IDENTIFIER = /^[A-Za-z0-9_][A-Za-z0-9_-]{0,63}$/;
+const IDENTIFIER = /^[A-Za-z0-9_][A-Za-z0-9_-]*$/;
 
 export function parseRemoteCollectionName(input: unknown): string {
   const name = text(input);
-  if (!/^[A-Za-z_][\w.-]{0,127}$/.test(name)) {
+  if (!/^[A-Za-z_][\w.-]*$/.test(name)) {
     throw new Error('Invalid CMS collection name.');
   }
-  assert(name.length <= 128, 'A collection name is short');
+  assert(name.length > 0, 'A collection has a name');
   return name;
 }
 
 /** A published document id: never a draft or version id, which the server derives. */
 export function parseRemoteDocumentId(input: unknown): string {
   const id = text(input);
-  if (!/^[\w][\w.-]{0,127}$/.test(id) || id.startsWith('drafts.') || id.startsWith('versions.')) {
+  if (!/^[\w][\w.-]*$/.test(id) || id.startsWith('drafts.') || id.startsWith('versions.')) {
     throw new Error('Invalid CMS document id.');
   }
   assert(!id.startsWith('drafts.'), 'A document is named by its published id');
@@ -207,7 +205,7 @@ export function parseRemoteFieldName(input: unknown): string {
   if (!IDENTIFIER.test(name) || name.startsWith('_')) {
     throw new Error('Invalid field name.');
   }
-  assert(name.length <= 64, 'A field name is short');
+  assert(name.length > 0, 'A field has a name');
   return name;
 }
 
@@ -229,20 +227,19 @@ export function parseRemoteResult<T>(input: unknown, parseValue: (value: unknown
   }
   const message = text(value['message']);
   assert(message.length > 0, 'A CMS failure says what went wrong');
-  assert(message.length <= 1000, 'A CMS failure message is short');
   const ref = value['messageRef'] === undefined ? undefined : parseMessageRef(value['messageRef']);
   return ref?.ok === true ? { ok: false, message, messageRef: ref.value } : { ok: false, message };
 }
 
 export function parseRemoteCollections(input: unknown): RemoteCollection[] {
-  return boundedList(input, CMS_REMOTE_LIMITS.collectionsMax).map((entry) => {
+  return parseList(input).map((entry) => {
     const value = record(entry);
     const count = value['count'];
     if (typeof count !== 'number' || !Number.isSafeInteger(count) || count < 0) {
       throw new Error('Invalid collection count.');
     }
     const icon = value['icon'];
-    if (icon !== undefined && (typeof icon !== 'string' || !/^[a-z][a-z0-9-]{0,40}$/.test(icon))) {
+    if (icon !== undefined && (typeof icon !== 'string' || !/^[a-z][a-z0-9-]*$/.test(icon))) {
       throw new Error('Invalid collection icon.');
     }
     const name = parseRemoteCollectionName(value['name']);
@@ -258,7 +255,7 @@ export function parseRemoteCollections(input: unknown): RemoteCollection[] {
 }
 
 export function parseRemoteDocuments(input: unknown): RemoteDocumentSummary[] {
-  return boundedList(input, CMS_REMOTE_LIMITS.documentsMax).map((entry) => {
+  return parseList(input).map((entry) => {
     const value = record(entry);
     return {
       id: parseRemoteDocumentId(value['id']),
@@ -273,22 +270,18 @@ export function parseRemoteDocuments(input: unknown): RemoteDocumentSummary[] {
   });
 }
 
-/** The fields a list asks to show as columns: field names, a few, no repeats. */
+/** The fields a list asks to show as columns: field names, no repeats. */
 export function parseRemoteColumns(input: unknown): readonly string[] {
-  const columns = boundedList(input, CMS_REMOTE_LIMITS.columnsMax).map(parseRemoteFieldName);
+  const columns = parseList(input).map(parseRemoteFieldName);
   if (new Set(columns).size !== columns.length) {
     throw new Error('A column is named twice.');
   }
-  assert(columns.length <= CMS_REMOTE_LIMITS.columnsMax, 'A list shows few columns');
   return columns;
 }
 
 function parseCells(input: unknown): Readonly<Record<string, RemoteCell>> {
   const value = record(input);
   const entries = Object.entries(value);
-  if (entries.length > CMS_REMOTE_LIMITS.columnsMax) {
-    throw new Error('Too many columns.');
-  }
   const cells: Record<string, RemoteCell> = {};
   for (const [name, cell] of entries) {
     if (typeof cell === 'number' && Number.isFinite(cell)) {
@@ -325,7 +318,7 @@ export function remoteCell(value: unknown, depth = 0): RemoteCell | undefined {
       return undefined;
     }
     const names = items
-      .slice(0, CMS_REMOTE_LIMITS.columnsMax)
+      .slice(0, CMS_REMOTE_LIMITS.cellItemsMax)
       .map((item) => remoteCell(item, depth + 1))
       .filter((cell) => cell !== undefined);
     return names.length === 0 ? undefined : remoteCell(names.join(', '), depth + 1);
@@ -347,7 +340,7 @@ export function parseRemoteDocument(input: unknown): RemoteDocument {
     id: parseRemoteDocumentId(value['id']),
     type: parseRemoteCollectionName(value['type']),
     status: parseStatus(value['status']),
-    fields: boundedList(value['fields'], CMS_REMOTE_LIMITS.fieldsMax).map((field) => parseField(field, types)),
+    fields: parseList(value['fields']).map((field) => parseField(field, types)),
     assets: parseRemoteAssets(value['assets']),
     editedAt: optionalTime(value['editedAt']),
     publishedAt: optionalTime(value['publishedAt']),
@@ -367,15 +360,15 @@ function parseField(input: unknown, types: RemoteTypeReader): RemoteDocumentFiel
   return {
     ...field,
     value: parseRemoteValue(value['value']),
-    ...(groups === undefined ? {} : { groups: boundedList(groups, CMS_REMOTE_LIMITS.fieldGroupsMax).map(parseGroupName) }),
+    ...(groups === undefined ? {} : { groups: parseList(groups).map(parseGroupName) }),
   };
 }
 
 export function parseRemoteFieldGroups(input: unknown): RemoteFieldGroup[] {
-  const groups = boundedList(input, CMS_REMOTE_LIMITS.fieldGroupsMax).map((entry) => {
+  const groups = parseList(input).map((entry) => {
     const group = record(entry);
     const title = text(group['title']);
-    if (title.length === 0 || title.length > CMS_REMOTE_LIMITS.previewCharsMax) {
+    if (title.length === 0) {
       throw new Error('Invalid field group title.');
     }
     return { name: parseGroupName(group['name']), title };
@@ -384,7 +377,6 @@ export function parseRemoteFieldGroups(input: unknown): RemoteFieldGroup[] {
   if (new Set(names).size !== names.length) {
     throw new Error('A field group is named twice.');
   }
-  assert(groups.length <= CMS_REMOTE_LIMITS.fieldGroupsMax, 'A document has few field groups');
   assert(new Set(names).size === groups.length, 'Each tab is named once');
   return groups;
 }
@@ -392,30 +384,29 @@ export function parseRemoteFieldGroups(input: unknown): RemoteFieldGroup[] {
 // A group's name as a schema writes it: `pastor`, `seo`, `main-details`.
 function parseGroupName(input: unknown): string {
   const name = text(input);
-  if (!/^[A-Za-z_][\w-]{0,63}$/.test(name)) {
+  if (!/^[A-Za-z_][\w-]*$/.test(name)) {
     throw new Error('Invalid field group name.');
   }
-  assert(name.length <= 64, 'A group name is short');
+  assert(name.length > 0, 'A group has a name');
   return name;
 }
 
 export function parseRemoteAsset(input: unknown): RemoteAsset {
   const value = record(input);
   const id = text(value['id']);
-  if (!/^(image|file)-[\w-]{1,200}$/.test(id)) {
+  if (!/^(image|file)-[\w-]+$/.test(id)) {
     throw new Error('Invalid asset id.');
   }
   const filename = text(value['filename']);
-  assert(filename.length <= 1000, 'An asset file name is bounded');
   return { id, url: parseHTTPS(value['url']), filename };
 }
 
 export function parseRemoteAssets(input: unknown): RemoteAsset[] {
-  return boundedList(input, CMS_REMOTE_LIMITS.assetsMax).map(parseRemoteAsset);
+  return parseList(input).map(parseRemoteAsset);
 }
 
 export function parseRemoteReferenceOptions(input: unknown): RemoteReferenceOption[] {
-  return boundedList(input, CMS_REMOTE_LIMITS.documentsMax).map((entry) => {
+  return parseList(input).map((entry) => {
     const value = record(entry);
     return {
       id: parseRemoteDocumentId(value['id']),
@@ -426,11 +417,9 @@ export function parseRemoteReferenceOptions(input: unknown): RemoteReferenceOpti
   });
 }
 
-/** The document types a reference may point at: a few names, at least one. */
+/** The document types a reference may point at. */
 export function parseRemoteTypes(input: unknown): readonly string[] {
-  const types = boundedList(input, CMS_REMOTE_LIMITS.referenceTypesMax).map(parseRemoteCollectionName);
-  assert(types.length <= CMS_REMOTE_LIMITS.referenceTypesMax, 'Reference types are bounded');
-  return types;
+  return parseList(input).map(parseRemoteCollectionName);
 }
 
 export type RemoteAssetKind = 'image' | 'file';
@@ -453,7 +442,7 @@ export function parseRemoteRevisionId(input: unknown): string {
 }
 
 export function parseRemoteRevisions(input: unknown): RemoteRevision[] {
-  return boundedList(input, CMS_REMOTE_LIMITS.revisionsMax).map((entry) => {
+  return parseList(input).map((entry) => {
     const value = record(entry);
     const authorRef = parseOptionalMessageRef(value['authorRef']);
     return {
@@ -516,14 +505,9 @@ function preview(input: unknown): string {
   return shown;
 }
 
-function boundedList(input: unknown, max: number): unknown[] {
-  assert(Number.isSafeInteger(max), 'A list bound is a whole number');
-  assert(max > 0, 'A list bound allows at least one item');
+function parseList(input: unknown): unknown[] {
   if (!Array.isArray(input)) {
     throw new Error('Expected a list.');
-  }
-  if (input.length > max) {
-    throw new Error('Too many items.');
   }
   return input;
 }
@@ -535,21 +519,19 @@ export function parseRemoteDocumentList(input: unknown): RemoteDocumentList {
     throw new Error('Expected whether the collection is ordered.');
   }
   const documents = parseRemoteDocuments(value['documents']);
-  assert(documents.length <= CMS_REMOTE_LIMITS.documentsMax, 'A document list stays bounded');
   const source = value['source'] === undefined ? undefined : parseCollectionSource(value['source']);
   return source === undefined ? { documents, orderable } : { documents, orderable, source };
 }
 
-/** The documents a delete names: published ids, at most a page of them, no repeats. */
+/** The documents a delete names: published ids, no repeats. */
 export function parseRemoteIds(input: unknown): readonly string[] {
-  const ids = boundedList(input, CMS_REMOTE_LIMITS.documentsMax).map(parseRemoteDocumentId);
+  const ids = parseList(input).map(parseRemoteDocumentId);
   if (ids.length === 0) {
     throw new Error('Choose at least one document.');
   }
   if (new Set(ids).size !== ids.length) {
     throw new Error('A document is named twice.');
   }
-  assert(ids.length <= CMS_REMOTE_LIMITS.documentsMax, 'A delete names at most a page');
   assert(!ids.some((id) => id.startsWith('drafts.')), 'A delete names published ids');
   return ids;
 }

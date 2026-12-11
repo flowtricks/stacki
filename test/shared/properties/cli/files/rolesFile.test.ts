@@ -35,6 +35,8 @@ test('a document written the way the app writes it passes the registry and the a
 
 test('the empty document passes both', () => {
   assert.equal(registryRefusal(ROLES_FILE.empty), undefined);
+  const pinnedApps = Array.from({ length: 500 }, (_, index) => `app-${index}`);
+  assert.equal(registryRefusal({ version: 1, roles: [{ id: 'admin', name: 'Admin', pinnedApps }] }), undefined, 'any number of pins');
   assert.equal(refusalOfSource(ROLES_FILE, JSON.stringify(ROLES_FILE.empty)), undefined);
 });
 
@@ -51,7 +53,6 @@ test('known-bad documents are refused by the registry', () => {
     ['the ungrantable roles feature', { version: 1, roles: [{ ...role, access: ['settings:roles'] }] }, /does not match/],
     ['an invalid GitHub login', { version: 1, roles: [{ ...role, members: ['-bad-'] }] }, /does not match/],
     ['an uppercase role id', { version: 1, roles: [{ ...role, id: 'Editor' }] }, /does not match/],
-    ['too many pinned apps', { version: 1, roles: [{ ...role, pinnedApps: Array.from({ length: 13 }, (_, index) => `app-${index}`) }] }, /at most/],
     [
       'a rule with an unknown effect',
       { version: 1, roles: [{ ...role, componentRules: [{ kind: 'folder', path: 'src', effect: 'maybe' }] }] },

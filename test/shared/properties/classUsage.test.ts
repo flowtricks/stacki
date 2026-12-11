@@ -5,19 +5,20 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parseIpcPayload } from '#dist/shared/ipc/ipcPayloads.js';
-import { CLASS_USAGE_LIMITS, parseClassUsageNames, parseClassUsageReply } from '#dist/shared/properties/classUsage.js';
+import { parseClassUsageNames, parseClassUsageReply } from '#dist/shared/properties/classUsage.js';
 
-test('names: distinct, non-empty classes without whitespace, within the bound', () => {
+test('names: distinct, non-empty classes without whitespace, however many', () => {
   assert.deepEqual(parseClassUsageNames(['card', 'u-text-center', 'md:flex']), ['card', 'u-text-center', 'md:flex']);
   assert.deepEqual(parseClassUsageNames([]), []);
-  for (const bad of [undefined, 'card', [''], ['a b'], ['card', 'card'], [3], ['x'.repeat(CLASS_USAGE_LIMITS.classCharsMax + 1)]]) {
+  for (const bad of [undefined, 'card', [''], ['a b'], ['card', 'card'], [3]]) {
     assert.throws(() => parseClassUsageNames(bad));
   }
-  const many = Array.from({ length: CLASS_USAGE_LIMITS.classesMax + 1 }, (_, index) => `c${index}`);
-  assert.throws(() => parseClassUsageNames(many), /too many classes/);
+  const many = Array.from({ length: 20_000 }, (_, index) => `c${index}`);
+  assert.deepEqual(parseClassUsageNames(many), many);
+  assert.deepEqual(parseClassUsageNames(['x'.repeat(5_000)]), ['x'.repeat(5_000)]);
 });
 
-test('reply: one entry per class, relative files, at most filesPerClassMax each', () => {
+test('reply: one entry per class, relative files, every file of each', () => {
   const reply = {
     classes: [
       { name: 'card', files: [] },
@@ -39,8 +40,8 @@ test('reply: one entry per class, relative files, at most filesPerClassMax each'
       }),
     /answered twice/,
   );
-  const files = Array.from({ length: CLASS_USAGE_LIMITS.filesPerClassMax + 1 }, (_, index) => `src/${index}.astro`);
-  assert.throws(() => parseClassUsageReply({ classes: [{ name: 'card', files }] }), /too many files/);
+  const files = Array.from({ length: 4_000 }, (_, index) => `src/${index}.astro`);
+  assert.equal(parseClassUsageReply({ classes: [{ name: 'card', files }] }).classes[0]?.files.length, 4_000);
 });
 
 test('channel: the payload names the project, the page and the classes', () => {

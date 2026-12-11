@@ -624,7 +624,6 @@ export const messages = {
   },
   'props.remove.keptUndefined': 'Varsayılanı yoktu, bu yüzden sabit, hiçbir şey geçirilmediğindeki gibi undefined olur.',
   'props.remove.keptZero': 'Varsayılanı yoktu, bu yüzden sabit ilk değerini tutar.',
-  'props.remove.moreFiles': { one: 've {count} dosya daha', other: 've {count} dosya daha' },
   'props.remove.noUsages': 'Hiçbir örnek bunu geçirmiyor.',
   'props.remove.reads': 'Kendi kodu hâlâ bunu okuyor. Önce bu okumaları kaldırın:',
   'props.remove.reviewLine': '{path}, satır {line}',

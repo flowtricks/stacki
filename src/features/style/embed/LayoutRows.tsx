@@ -327,10 +327,6 @@ export function useProjectClasses(): string[] {
   }, []);
   return list;
 }
-// How many project-wide classes the suggestion list will show for one query — enough
-// to pick from, few enough that the list stays a list.
-export const PROJECT_CLASS_LIMIT = 30;
-
 export const SUGGESTION_KIND_LABEL_KEY: Record<SelectorSuggestion['kind'], MessageKey> = {
   tag: 'styleModel.embed.picker.kind.tag',
   class: 'styleModel.embed.picker.kind.class',

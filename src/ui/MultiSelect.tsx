@@ -8,9 +8,10 @@
 // chip off; Enter picks the highlighted option, or, where the caller accepts
 // free values, what was typed. Never a native select (AGENTS.md "Dropdowns").
 
-import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import Popup from './Popup';
+import { useGrowingSlice } from './growingSlice';
 import { popupBox, POPUP_GAP, type DropdownOption } from './Dropdown';
 import { CheckIcon, ChevronDownIcon, CloseIcon } from './Icons';
 import { assert } from '../../shared/core/assert';
@@ -20,6 +21,8 @@ import { useTranslate } from '../lib/i18n/useTranslate';
 
 const OPTION_HEIGHT_PX = 26;
 const MENU_HEIGHT_PX_MAX = 320;
+/** The rows the menu draws first and adds each time its end comes into reach. */
+const MENU_BATCH_ROWS = 200;
 const MENU_PADDING_PX = 8;
 const POPUP_EDGE_PX = 8;
 
@@ -186,6 +189,7 @@ export default function MultiSelect<T>(props: MultiSelectProps<T>) {
       {open && visible.length > 0 && (
         <MultiSelectMenu
           id={menuId}
+          listKey={needle}
           anchor={fieldRef.current ?? undefined}
           options={visible}
           highlight={highlight}
@@ -206,6 +210,7 @@ export default function MultiSelect<T>(props: MultiSelectProps<T>) {
 
 function MultiSelectMenu<T>(props: {
   readonly id: string;
+  readonly listKey: string;
   readonly anchor: HTMLElement | undefined;
   readonly options: readonly DropdownOption<T>[];
   readonly highlight: number;
@@ -219,6 +224,11 @@ function MultiSelectMenu<T>(props: {
   const translate = useTranslate();
   const [position, setPosition] = useState<{ readonly left: number; readonly minWidth: number } & ReturnType<typeof popupBox>>();
   const { anchor, options } = props;
+  // A new filter is a new list, so it starts at its first batch.
+  const slice = useGrowingSlice(props.listKey, options.length, MENU_BATCH_ROWS);
+  const drawn = Math.max(slice.shown, props.highlight + 1);
+  const { reveal } = slice;
+  useEffect(() => reveal(props.highlight + 1), [reveal, props.highlight]);
   const hasAll = props.all !== undefined;
   useLayoutEffect(() => {
     if (anchor === undefined) {
@@ -243,6 +253,7 @@ function MultiSelectMenu<T>(props: {
       style={{ ...position, width: 'max-content', maxWidth: window.innerWidth - position.left - POPUP_EDGE_PX }}
       role="listbox"
       label={translate('ui.multiSelect.options')}
+      ref={slice.rootRef}
     >
       {props.all !== undefined && (
         <div
@@ -256,7 +267,7 @@ function MultiSelectMenu<T>(props: {
           <span className="dd-option-label">{props.all.label}</span>
         </div>
       )}
-      {options.map((option, index) => (
+      {options.slice(0, drawn).map((option, index) => (
         <div
           key={String(option.value)}
           role="option"
@@ -274,6 +285,7 @@ function MultiSelectMenu<T>(props: {
           {props.chosen(option.value) && <CheckIcon size={12} className="dd-check" />}
         </div>
       ))}
+      {drawn < options.length && <div ref={slice.sentinelRef} aria-hidden="true" />}
     </Popup>
   );
 }

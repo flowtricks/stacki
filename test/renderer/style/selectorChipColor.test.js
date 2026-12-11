@@ -42,7 +42,7 @@ esbuild.buildSync({
       "export { selectorKind, selectorSpecificity } from './src/features/style/model/selectors';",
       "export { classifySelector } from './src/features/style/embed/LayoutRows';",
       "export { chipClassName } from './src/features/style/embed/SelectorPicker';",
-      "export { INSTANCE_RENDERED_CLASSES_MAX, componentMarkupOf, instanceMarkupOf, writtenInMarkup } from './src/features/style/model/componentMarkup';",
+      "export { componentMarkupOf, instanceMarkupOf, writtenInMarkup } from './src/features/style/model/componentMarkup';",
       "export { templateRootNode } from './src/features/style/model/templateRoot';",
       "export { selectedComponentMarkup, selectedInstanceMarkup } from './src/features/style/model/webflowElement';",
       "export { setHost, getHost } from './src/features/style/model/host';",
@@ -462,9 +462,9 @@ test('instanceMarkupOf: a prop value written as a class is the instance’s, and
   assert.deepEqual(literal?.classes, ['button']);
   // Nothing rendered and nothing read: nothing is known.
   assert.equal(model.instanceMarkupOf({ props: {}, passed: [], rendered: [], root: undefined }), undefined);
-  // The rendered list is capped.
-  const many = Array.from({ length: model.INSTANCE_RENDERED_CLASSES_MAX + 10 }, (_, index) => `c${index}`);
-  assert.equal(model.instanceMarkupOf({ props: {}, passed: [], rendered: many, root: undefined })?.classes.length, model.INSTANCE_RENDERED_CLASSES_MAX);
+  // Every rendered class is read, however many.
+  const many = Array.from({ length: 3000 }, (_, index) => `c${index}`);
+  assert.equal(model.instanceMarkupOf({ props: {}, passed: [], rendered: many, root: undefined })?.classes.length, 3000);
 });
 
 test('elements that are not instance roots keep their colors', () => {

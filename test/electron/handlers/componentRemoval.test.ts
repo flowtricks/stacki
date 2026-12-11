@@ -391,10 +391,17 @@ test('the preview parser accepts a known-good preview and refuses each bad shape
     { ...good, settings: [7] },
     { ...good, reviews: [{ kind: 'nope', path: 'x', line: 1 }] },
     { ...good, reviews: [{ kind: 'glob', path: 'x', line: 0 }] },
-    { ...good, reviews: Array.from({ length: 257 }, () => ({ kind: 'glob', path: 'x', line: 1 })) },
-    { ...good, instances: Array.from({ length: 513 }, (_, index) => ({ path: `p${String(index)}`, count: 1 })) },
   ];
   for (const shape of bad) {
     assert.throws(() => parseComponentRemovalPreview(shape), JSON.stringify(shape)?.slice(0, 80));
   }
+  // A large site: every file and every line to review comes through.
+  const large = parseComponentRemovalPreview({
+    ...good,
+    files: 3_000,
+    reviews: Array.from({ length: 2_000 }, (_, index) => ({ kind: 'glob', path: 'x', line: index + 1 })),
+    instances: Array.from({ length: 3_000 }, (_, index) => ({ path: `p${String(index)}`, count: 1 })),
+  });
+  assert.equal(large.reviews.length, 2_000);
+  assert.equal(large.instances.length, 3_000);
 });

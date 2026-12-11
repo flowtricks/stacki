@@ -5,7 +5,7 @@
 // Method: parseScopeSamples is fed one known-good answer, then each known-bad shape.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { parseScopeSamples, PREVIEW_SCOPE_LIMITS, SCOPE_STORE_KEY } from '#dist/shared/page/previewScope.js';
+import { parseScopeSamples, SCOPE_STORE_KEY } from '#dist/shared/page/previewScope.js';
 
 // JSON's null, as the route writes it.
 const jsonNull: unknown = JSON.parse('null');
@@ -30,8 +30,8 @@ test('anything that is not an answer is no answer', () => {
   assert.deepEqual(parseScopeSamples({ 'not-a-name': 1, '0': 2, stats: jsonNull, kept: 'yes' }), { kept: 'yes' });
 });
 
-test('an answer is bounded by name count, and refused data still fails', () => {
-  const many = Object.fromEntries(Array.from({ length: PREVIEW_SCOPE_LIMITS.namesMax + 10 }, (_, i) => [`value${i}`, i]));
-  assert.equal(Object.keys(parseScopeSamples(many)).length, PREVIEW_SCOPE_LIMITS.namesMax);
+test('an answer keeps every name it holds, and refused data still fails', () => {
+  const many = Object.fromEntries(Array.from({ length: 2_000 }, (_, i) => [`value${i}`, i]));
+  assert.equal(Object.keys(parseScopeSamples(many)).length, 2_000);
   assert.throws(() => parseScopeSamples({ stats: Number.NaN }), /finite number/);
 });

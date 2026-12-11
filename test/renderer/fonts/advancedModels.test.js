@@ -170,8 +170,10 @@ test('features are chosen as readers see them: on by default when fonts turn the
   assert.deepEqual(model.rowsWithFeatures(kept, ['liga', 'kern', 'calt', 'tnum']), kept, 'an unchanged choice keeps every row, custom ones too');
   assert.deepEqual(model.customIndexes(kept), [0], 'only tags without a friendly name are custom rows');
   assert.throws(() => model.rowsWithFeatures([], ['ss04']), /Assertion failed: Only known features are chosen/);
-  const full = Array.from({ length: 32 }, (_, index) => ({ tag: `x${String(index).padStart(3, '0')}`, value: 1 }));
-  assert.deepEqual(model.rowsWithFeatures(full, ['liga', 'kern', 'calt', 'smcp']), full, 'a full list takes no more');
+  const many = Array.from({ length: 300 }, (_, index) => ({ tag: `x${String(index).padStart(3, '0')}`, value: 1 }));
+  const added = model.rowsWithFeatures(many, ['liga', 'kern', 'calt', 'smcp']);
+  assert.deepEqual(added.slice(0, 300), many, 'every custom row is kept');
+  assert.deepEqual(added.slice(300), [{ tag: 'smcp', value: 1 }], 'a long list still takes another feature');
 });
 
 test('unicode presets add and take out their ranges; the count counts overlaps once', () => {
@@ -189,7 +191,8 @@ test('unicode presets add and take out their ranges; the count counts overlaps o
   assert.equal(model.characterCount(['U+0131', 'U+0131']), 1);
   assert.equal(model.characterCount(['nonsense', 'U+110000']), 0, 'invalid ranges count nothing');
   assert.deepEqual(model.rangeBounds('U+00FF-0000'), undefined, 'a backwards range is not a range');
-  assert.throws(() => model.characterCount(Array.from({ length: 200 }, () => 'U+0041')), /Assertion failed/);
+  const letters = Array.from({ length: 1_000 }, (_, index) => `U+${(0x100 + index).toString(16)}`);
+  assert.equal(model.characterCount(letters), 1_000, 'any number of ranges is counted');
 });
 
 test('fallbacks reorder within the list; the picker offers what is not listed yet', () => {
@@ -205,13 +208,9 @@ test('fallbacks reorder within the list; the picker offers what is not listed ye
   assert.equal(model.typedFallbackProblem(['Georgia'], 'georgia'), 'duplicate');
   assert.equal(model.typedFallbackProblem([], 'Bad"Name'), 'invalid');
   assert.equal(model.typedFallbackProblem([], 'Brand Sans'), undefined);
-  assert.equal(
-    model.typedFallbackProblem(
-      Array.from({ length: 32 }, (_, index) => `Font ${String(index)}`),
-      'Other',
-    ),
-    'too-many',
-  );
+  const stack = Array.from({ length: 300 }, (_, index) => `Font ${String(index)}`);
+  assert.equal(model.typedFallbackProblem(stack, 'Other'), undefined, 'any number of fallbacks is taken');
+  assert.equal(model.fallbackStack(stack).split(', ').length, 300);
   assert.equal(model.fallbackStack(['Times New Roman', 'serif']), '"Times New Roman", serif');
 });
 

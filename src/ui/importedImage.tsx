@@ -6,7 +6,7 @@
 // by the main process (resolveAssetImport), the file is found in the project's asset listing, and the small
 // copy comes from the shared thumbnail cache (assetThumbnails.ts), which already bounds decodes, queue and entries.
 // What is drawn is therefore always a file the project's own listing returned. Rules (importedImagePicture.ts):
-// at most a few MiB per file, at most IMPORT_PICTURE_ROWS_MAX pictures at once, SVG only as an <img>.
+// at most a few MiB per file, a couple of reads at a time, SVG only as an <img>.
 
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';

@@ -2,7 +2,7 @@
 // oldest first). A sort is added, changed, dragged to a new place by its grip (the shared insertion line shows where it
 // lands; from the keyboard the grip lifts it and the arrow keys move it, ReorderGrip.tsx) and removed here; the header
 // menu's A to Z sets one.
-import { CMS_VIEWS_LIMITS, type CmsView, type CmsViewDirection, type CmsViewSort } from '../../../../../shared/properties/cmsViews';
+import { type CmsView, type CmsViewDirection, type CmsViewSort } from '../../../../../shared/properties/cmsViews';
 import { useTranslate } from '../../../../lib/i18n/useTranslate';
 import Dropdown from '../../../../ui/Dropdown';
 import { CloseIcon, PlusIcon } from '../../../../ui/Icons';
@@ -69,7 +69,7 @@ export function SortPanel(props: { readonly view: CmsView; readonly columns: rea
       <button
         type="button"
         className="ghost cms-grid-add"
-        disabled={unused === undefined || view.sorts.length >= CMS_VIEWS_LIMITS.sortsMax}
+        disabled={unused === undefined}
         onClick={() => {
           if (unused !== undefined) {
             setSorts([...view.sorts, { field: unused.key, direction: 'ascending' }]);
@@ -85,7 +85,6 @@ export function SortPanel(props: { readonly view: CmsView; readonly columns: rea
 
 /** The list with the entry at `source` moved into gap `gap` (0 before the first, `list.length` after the last). */
 export function movedTo<T>(list: readonly T[], source: number, gap: number): readonly T[] {
-  assert(list.length <= CMS_VIEWS_LIMITS.sortsMax, 'movedTo: the sorts are bounded');
   assert(source >= 0, 'movedTo: the source is in the list');
   assert(source < list.length, 'movedTo: the source is in the list');
   assert(gap >= 0, 'movedTo: the gap is in the list');

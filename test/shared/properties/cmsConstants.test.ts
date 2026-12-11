@@ -2,13 +2,12 @@
 // becomes an identifier in the file's naming, the name rules refuse what JavaScript would,
 // the serializer writes each value type in the given style, and the wire parsers accept the
 // known-good shapes and refuse each known-bad one (unknown kinds, bad style values, values
-// that are not a variable's, over-long names and previews).
+// that are not a variable's), and a file's variables are read whole however many and however long.
 // Method: constantIdentifier, constantNameProblem and constantStatement run over literal
 // inputs; each parser gets one good value, then one corruption per field.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  CMS_CONSTANT_LIMITS,
   constantIdentifier,
   constantNameProblem,
   constantStatement,
@@ -49,12 +48,12 @@ test('a typed name becomes the identifier the file would write', () => {
   assert.equal(constantIdentifier('   ', 'camel'), '');
 });
 
-test('the name rules refuse empty, invalid, over-long, reserved and taken names', () => {
+test('the name rules refuse empty, invalid, reserved and taken names, at any length', () => {
   assert.equal(constantNameProblem('SITE', []), undefined);
   assert.equal(constantNameProblem('', []), 'invalidName');
   assert.equal(constantNameProblem('9lives', []), 'invalidName');
   assert.equal(constantNameProblem('a-b', []), 'invalidName');
-  assert.equal(constantNameProblem('A'.repeat(CMS_CONSTANT_LIMITS.nameCharsMax + 1), []), 'invalidName');
+  assert.equal(constantNameProblem('A'.repeat(100_000), []), undefined);
   assert.equal(constantNameProblem('await', []), 'reservedName');
   assert.equal(constantNameProblem('undefined', []), 'reservedName');
   assert.equal(constantNameProblem('SITE', ['SITE']), 'duplicateName');
@@ -91,8 +90,8 @@ test('style, field and edit parsers accept the good shapes and refuse each bad o
   assert.throws(() => parseConstantStyle({ ...STYLE, semicolons: 'yes' }), /boolean/);
   assert.deepEqual(parseConstantField({ name: 'A', value: [1] }), { name: 'A', value: [1] });
   assert.throws(() => parseConstantField({ name: 'A', value: JSON_NULL }), /value must be/);
-  assert.throws(() => parseConstantField({ name: 'A'.repeat(CMS_CONSTANT_LIMITS.nameCharsMax + 1), value: 1 }), /name exceeds/);
-  assert.throws(() => parseConstantField({ name: 'A', value: 1, description: 'd'.repeat(CMS_CONSTANT_LIMITS.descriptionCharsMax + 1) }), /description/);
+  const long = { name: 'A'.repeat(100_000), value: 1, description: 'd'.repeat(100_000) };
+  assert.deepEqual(parseConstantField(long), long);
   assert.throws(() => parseConstantField({ name: 'A', value: Number.NaN }), /finite/);
   assert.deepEqual(parseConstantEdit({ kind: 'remove', name: 'A' }), { kind: 'remove', name: 'A' });
   assert.deepEqual(parseConstantEdit({ kind: 'restore', text: 'a', expected: 'b' }), { kind: 'restore', text: 'a', expected: 'b' });
@@ -110,14 +109,13 @@ test('reply parsers read listings, edits and refusals, and refuse broken replies
   assert.throws(() => parseConstantListingReply({ ok: false, refusal: 'other' }), /unknown refusal/);
   assert.throws(() => parseConstantListingReply({ ok: true, listing: { ...listing, taken: [] } }), /taken name/);
   assert.throws(() => parseConstantListingReply({ ok: true, listing: { ...listing, fields: [{ name: 'A', type: 'date', preview: '' }] } }), /unknown type/);
-  assert.throws(
-    () =>
-      parseConstantListingReply({
-        ok: true,
-        listing: { ...listing, fields: [{ name: 'A', type: 'string', preview: 'x'.repeat(CMS_CONSTANT_LIMITS.previewCharsMax + 2) }] },
-      }),
-    /preview exceeds/,
-  );
+  const names = Array.from({ length: 5000 }, (_, index) => `FIELD_${index}`);
+  const many = parseConstantListingReply({
+    ok: true,
+    listing: { ...listing, fields: names.map((name) => ({ name, type: 'string', preview: '"a"' })), taken: names },
+  });
+  assert.ok(many.ok);
+  assert.equal(many.value.fields.length, 5000);
   assert.deepEqual(parseConstantEditReply({ ok: true, before: 'a', after: 'b' }), { ok: true, value: { before: 'a', after: 'b' } });
   assert.deepEqual(parseConstantEditReply({ ok: false, refusal: 'inUse' }), { ok: false, error: 'inUse' });
   assert.throws(() => parseConstantEditReply({ ok: true, before: 'a' }), /string/);

@@ -244,23 +244,16 @@ test('schema problems are reported per server by path, one per server, at the of
   assert.deepEqual(mcpJsonIssues(USER_FILE), []);
 });
 
-test('bounds: oversize, too deep, and too many servers are refused', () => {
-  const big = `{"mcpServers":{"a":{"command":"${'x'.repeat(MCP_LIMITS.fileBytesMax)}"}}}`;
-  assert.equal(mcpJsonIssues(big)[0]?.code, 'too-large');
-  assert.deepEqual(changeMcpJson(big, { kind: 'remove', name: 'a' }), { ok: false, error: 'too-large' });
+test('a large file with hundreds of servers is read and edited; only absurd nesting is refused', () => {
+  const servers = Object.fromEntries(Array.from({ length: 500 }, (_, at) => [`s${at}`, { command: 'x'.repeat(1_000) }]));
+  const full = JSON.stringify({ mcpServers: servers });
+  assert.deepEqual(mcpJsonIssues(full), []);
+  const added = changeMcpJson(full, { kind: 'upsert', name: 'extra', config: SANITY });
+  assert.ok(added.ok);
+  assert.equal(added.value.match(/"command"/g)?.length, 500, 'every server is still there');
+  assert.ok(added.value.includes('"extra"'));
   const deep = `${'['.repeat(MCP_LIMITS.depthMax + 2)}${']'.repeat(MCP_LIMITS.depthMax + 2)}`;
   assert.equal(mcpJsonIssues(`{"x":${deep}}`)[0]?.code, 'too-deep');
-  const many = Object.fromEntries(Array.from({ length: MCP_LIMITS.serversMax + 1 }, (_, at) => [`s${at}`, { command: 'x' }]));
-  assert.equal(mcpJsonIssues(JSON.stringify({ mcpServers: many }))[0]?.code, 'too-many-servers');
-  const full = JSON.stringify({ mcpServers: Object.fromEntries(Array.from({ length: MCP_LIMITS.serversMax }, (_, at) => [`s${at}`, { command: 'x' }])) });
-  assert.deepEqual(changeMcpJson(full, { kind: 'upsert', name: 'extra', config: SANITY }), { ok: false, error: 'too-many-servers' });
-  assert.ok(changeMcpJson(full, { kind: 'upsert', name: 's0', config: SANITY }).ok, 'editing one of a full set is allowed');
-});
-
-test('an edit that would push the file over its size limit is refused', () => {
-  const near = `{"mcpServers":{"a":{"command":"x"}},"pad":"${'x'.repeat(MCP_LIMITS.fileBytesMax - 80)}"}`;
-  const result = changeMcpJson(near, { kind: 'upsert', name: 'b', config: { transport: 'http', url: `https://x.example/${'p'.repeat(200)}`, headers: [] } });
-  assert.deepEqual(result, { ok: false, error: 'too-large' });
 });
 
 test('values are never part of a problem', () => {

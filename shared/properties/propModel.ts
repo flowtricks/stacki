@@ -16,7 +16,7 @@
 // elsewhere parses it the same way.
 
 import { assert } from '../core/assert';
-import { LIMITS } from '../core/limits';
+import { LIMITS, PLATFORM_LIMITS } from '../core/limits';
 import { toArray, toRecord } from '../core/record';
 import { PROP_TAG_LIMITS } from './propTags';
 import { SHAPE_OFF, type ShapeOff } from './valueShape';
@@ -38,15 +38,15 @@ export const PROP_MODEL_LIMITS = {
   // How deep groups and lists of groups nest: `items: { cta: { link: {…} } }[]` is three. A List prop's
   // item fields nest LIMITS.listFieldDepthMax levels, and each level of a list is a list and a group.
   propNestingDepthMax: LIMITS.listFieldDepthMax * 2,
-  // Branches of one union of prop shapes; past this the union is not modelled.
-  propVariantsMax: 32,
-  // Kinds of item one list of a union holds ("Text", "Image", "Quote"): a menu's worth, not a schema's.
+  // Branches of one union of prop shapes: as many as the type states.
+  propVariantsMax: PLATFORM_LIMITS.arrayLengthMax,
+  // Kinds of item one list of a union holds ("Text", "Image", "Quote").
   listVariantsMax: PROP_ITEM_VARIANTS_MAX,
   propsMax: LIMITS.propSchemaFieldsMax,
   optionsMax: LIMITS.propOptionsMax,
   // Union tables one component declares (each `A | B` of shapes is one).
-  unionsMax: 64,
-  // Type text as written; longer types are cut by the producer.
+  unionsMax: PLATFORM_LIMITS.arrayLengthMax,
+  // Type text as written.
   typeTextCharsMax: LIMITS.attrCharsMax,
   textCharsMax: LIMITS.attrCharsMax,
   docCharsMax: PROP_TAG_LIMITS.docCharsMax,

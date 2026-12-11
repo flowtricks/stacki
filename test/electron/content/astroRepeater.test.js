@@ -147,7 +147,8 @@ test('changes that would break a repeater are refused at the boundary', () => {
   assert.throws(() => parseSettingsChange({ ...ADD_TEAM, members: [member('a', 'text'), member('a', 'number')] }), /different names/);
   assert.throws(() => parseSettingsChange({ ...ADD_TEAM, members: [member('bad name', 'text')] }), /name/i);
   assert.throws(() => parseSettingsChange({ ...ADD_TEAM, members: [member('ref', 'reference')] }), /kind a group can hold/);
-  assert.throws(() => parseSettingsChange({ ...ADD_TEAM, members: Array.from({ length: 51 }, (_, index) => member(`f${index}`, 'text')) }), /fields/);
+  const wide = parseSettingsChange({ ...ADD_TEAM, members: Array.from({ length: 500 }, (_, index) => member(`f${index}`, 'text')) });
+  assert.equal(wide.members.length, 500, 'a group holds any number of fields');
   assert.throws(() => parseSettingsChange({ ...ADD_TEAM, itemKind: 'nonsense', fieldKind: 'list' }), /item kind/);
 });
 

@@ -23,18 +23,10 @@ const QUOTE = 0x22;
 const LF = 0x0a;
 const CR = 0x0d;
 
-export interface TokenizeLimits {
-  readonly columnsMax: number;
-  readonly cellCharsMax: number;
-  /** Records that are not empty lines. */
-  readonly recordsMax: number;
-  readonly blankLinesMax: number;
-}
-
 /**
- * `complete` reads a whole file and fails on any problem. `sample` reads a prefix to guess a
- * delimiter: it stops quietly at the first problem or at `recordsMax`, and drops a record that
- * the cut left unfinished.
+ * `complete` reads a whole file, however long, and fails on any problem. `sample` reads a prefix to
+ * guess a delimiter: it stops quietly at the first problem or after `recordsMax` rows, and drops a
+ * record that the cut left unfinished.
  */
 export type TokenizeEnding = 'complete' | 'sample';
 
@@ -54,7 +46,12 @@ export function isBlankRecord(record: CsvRecord): boolean {
 
 export function tokenizeCsv(
   text: string,
-  options: { readonly delimiter: string; readonly limits: TokenizeLimits; readonly ending: TokenizeEnding },
+  options: {
+    readonly delimiter: string;
+    /** Rows (not empty lines) a `sample` stops after; a `complete` read passes the longest list there can be. */
+    readonly recordsMax: number;
+    readonly ending: TokenizeEnding;
+  },
 ): Result<Tokenized, CsvProblem> {
   assert(options.delimiter.length === 1, 'tokenizeCsv: a delimiter is one character');
   assert(options.delimiter !== '"', 'tokenizeCsv: the quote cannot be the delimiter');
@@ -63,27 +60,24 @@ export function tokenizeCsv(
   const notices: CsvNotice[] = [];
   let cursor: Cursor = { position: 0, line: 1 };
   let filled = 0;
-  let blank = 0;
   // Every record consumes at least one character, so there are at most `text.length` of them.
   for (let passes = 0; cursor.position < text.length; passes += 1) {
     assert(passes <= text.length, 'tokenizeCsv: every record consumes text');
-    const read = readRecord(source, cursor, options.limits);
+    const read = readRecord(source, cursor);
     if (!read.ok) {
       return options.ending === 'sample' ? ok({ records, notices }) : read;
     }
     assert(read.value.cursor.position > cursor.position, 'tokenizeCsv: a record consumed text');
     cursor = read.value.cursor;
-    notices.push(...read.value.notices);
-    if (isBlankRecord(read.value.record)) {
-      blank += 1;
-    } else {
+    // One at a time: a record of any width, so never spread into a call's arguments.
+    for (const notice of read.value.notices) {
+      notices.push(notice);
+    }
+    if (!isBlankRecord(read.value.record)) {
       filled += 1;
     }
-    if (filled > options.limits.recordsMax) {
-      return options.ending === 'sample' ? ok({ records, notices }) : err(csvProblem('rows-over-limit', undefined));
-    }
-    if (blank > options.limits.blankLinesMax) {
-      return options.ending === 'sample' ? ok({ records, notices }) : err(csvProblem('blank-lines-over-limit', undefined));
+    if (options.ending === 'sample' && filled > options.recordsMax) {
+      return ok({ records, notices });
     }
     records.push(read.value.record);
   }
@@ -112,27 +106,20 @@ interface FieldRead {
 function readRecord(
   source: Source,
   start: Cursor,
-  limits: TokenizeLimits,
 ): Result<{ readonly record: CsvRecord; readonly cursor: Cursor; readonly notices: readonly CsvNotice[] }, CsvProblem> {
   const fields: CsvField[] = [];
   const notices: CsvNotice[] = [];
   let cursor = start;
-  // A record has at most columnsMax fields; one more is the failure.
-  for (let index = 0; index <= limits.columnsMax; index += 1) {
+  // Each field consumes at least its delimiter, so the text's length bounds the fields.
+  for (let index = 0; index <= source.text.length; index += 1) {
     const at = { line: cursor.line, field: index + 1 };
     const read = source.text.charCodeAt(cursor.position) === QUOTE ? readQuoted(source, cursor, at) : readBare(source, cursor, at);
     if (!read.ok) {
       return read;
     }
-    if (read.value.field.value.length > limits.cellCharsMax) {
-      return err(csvProblem('cell-over-limit', at));
-    }
     fields.push(read.value.field);
     if (read.value.notice !== undefined) {
       notices.push(read.value.notice);
-    }
-    if (fields.length > limits.columnsMax) {
-      return err(csvProblem('columns-over-limit', { line: start.line, field: fields.length }));
     }
     cursor = read.value.cursor;
     if (source.text.charCodeAt(cursor.position) === source.delimiter) {
@@ -142,7 +129,7 @@ function readRecord(
       return ok({ record: { fields, terminator: ended.terminator, line: start.line }, cursor: ended.cursor, notices });
     }
   }
-  return err(csvProblem('columns-over-limit', { line: start.line, field: limits.columnsMax + 1 }));
+  assert(false, 'readRecord: a record ends within its text');
 }
 
 // The line break at the cursor and the cursor past it, or '' at the end of the text.

@@ -6,7 +6,6 @@
 
 import fs from 'node:fs';
 
-import { assert } from '../../shared/core/assert';
 import { isEmDashCollectionSlug } from '../../shared/properties/emdash';
 import { emDashEntries } from './emdashProject';
 
@@ -15,8 +14,6 @@ export interface EmDashPageEntry {
   readonly label: string;
 }
 
-const PAGE_BYTES_MAX = 1024 * 1024;
-const PARAMS_MAX = 64;
 // `getEmDashEntry('posts', slug)` and `getEmDashCollection("posts")`; an expression in place of the name is
 // not followed, so a page that picks its collection at run time previews its pattern, as it did before.
 const COLLECTION_CALL = /\bgetEmDash(?:Entry|Collection)\s*\(\s*(['"])([a-z][a-z0-9_]*)\1/;
@@ -31,7 +28,6 @@ export function emDashCollectionOfPage(source: string): string | undefined {
 /** The one placeholder of a route (`/posts/[slug]`), or undefined for none or several: a second would have no entry field to fill it. */
 export function emDashRouteParam(pattern: string): string | undefined {
   const names = [...pattern.matchAll(ROUTE_PARAM)].map((match) => match[1]).filter((name): name is string => name !== undefined);
-  assert(names.length <= PARAMS_MAX, 'A route has a bounded number of placeholders');
   const [only] = names;
   return names.length === 1 ? only : undefined;
 }
@@ -44,9 +40,6 @@ export async function emDashPageEntries(root: string, pagePath: string, pattern:
   }
   let source: string;
   try {
-    if (fs.statSync(pagePath).size > PAGE_BYTES_MAX) {
-      return [];
-    }
     source = fs.readFileSync(pagePath, 'utf8');
   } catch {
     return [];

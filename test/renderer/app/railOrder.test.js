@@ -82,13 +82,13 @@ test('ids a stored order lacks are placed where the default puts them', () => {
   assert.deepEqual(withNewFirst.top, ['fresh', 'pages']);
 });
 
-test('non-string, empty and oversized ids are dropped and lists are bounded', () => {
+test('non-string, empty and oversized ids are dropped, and every real id is kept', () => {
   const parsed = model.parseStoredRailOrder(stored([1, {}.missing, '', 'x'.repeat(65), {}, 'pages'], []));
   assert.deepEqual(parsed, { top: ['pages'], bottom: [], settings: [] });
   const many = Array.from({ length: 500 }, (_, index) => `id${index}`);
-  const bounded = model.parseStoredRailOrder(stored(many, many));
-  assert.equal(bounded.top.length, model.RAIL_ORDER_IDS_MAX);
-  assert.equal(bounded.bottom.length, 0, 'ids already seen are not repeated in the other list');
+  const whole = model.parseStoredRailOrder(stored(many, many));
+  assert.equal(whole.top.length, 500);
+  assert.equal(whole.bottom.length, 0, 'ids already seen are not repeated in the other list');
 });
 
 test('stringify and parse round-trip', () => {
@@ -333,14 +333,14 @@ test('the stored Settings list is parsed and resolved: unknown ids dropped, fixe
   assertWhole(order);
   // A version 1 value: the Settings list comes whole from the default.
   assert.deepEqual(resolve(['code'], ['ai']).settings, SETTINGS);
-  const bounded = model.parseStoredRailOrder(
+  const whole = model.parseStoredRailOrder(
     storedWithSettings(
       [],
       [],
       Array.from({ length: 500 }, (_, index) => `id${index}`),
     ),
   );
-  assert.equal(bounded.settings.length, model.RAIL_ORDER_IDS_MAX);
+  assert.equal(whole.settings.length, 500);
 });
 
 test('positions in Settings are announced as Settings', () => {

@@ -323,15 +323,15 @@ test('literal text is marked, and only literal text', () => {
   assert.throws(() => parseCanvasTextCatalog({ ...catalog, targets: [{ ...literal.target, literal: false }] }), /literal/);
 });
 
-test('a combined save message is parsed and bounded', () => {
+test('a combined save message is parsed, with as many runs as were selected', () => {
   const save = { type: 'avb:text-save', session: 'one', key: '0.0', value: 'A' };
   assert.deepEqual(parseCanvasTextEvent(save), save);
   const also = [{ key: '0.2', value: '' }];
   assert.deepEqual(parseCanvasTextEvent({ ...save, also }).also, also);
-  assert.throws(() => parseCanvasTextEvent({ ...save, also: [] }), /bounded list/);
-  assert.throws(() => parseCanvasTextEvent({ ...save, also: Array.from({ length: 101 }, () => also[0]) }), /bounded list/);
+  assert.throws(() => parseCanvasTextEvent({ ...save, also: [] }), /list of canvas text runs/);
+  assert.equal(parseCanvasTextEvent({ ...save, also: Array.from({ length: 2_000 }, () => also[0]) }).also.length, 2_000);
   assert.throws(() => parseCanvasTextEvent({ ...save, also: [{ key: '0.2' }] }));
-  assert.throws(() => parseCanvasTextEvent({ ...save, also: [{ key: '0.2', value: 'x'.repeat(10001) }] }), /exceeds limit/);
+  assert.equal(parseCanvasTextEvent({ ...save, also: [{ key: '0.2', value: 'x'.repeat(300_000) }] }).also[0].value.length, 300_000);
   const draft = parseCanvasTextEvent({ type: 'avb:text-draft', session: 'one', key: '0.0', value: 'A', also });
   assert.equal(draft.also, undefined, 'a draft names one text');
 });

@@ -6,8 +6,8 @@
 // Every change here is a view change only: it never writes a schema, an item or its content.
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { assert } from '../../../../../shared/core/assert';
-import { err, ok } from '../../../../../shared/core/result';
-import { CMS_VIEWS_LIMITS, plainView, type CmsView, type CmsViewsFile } from '../../../../../shared/properties/cmsViews';
+import { ok } from '../../../../../shared/core/result';
+import { plainView, type CmsView, type CmsViewsFile } from '../../../../../shared/properties/cmsViews';
 import { useTranslate } from '../../../../lib/i18n/useTranslate';
 import { reportErrorToast } from '../../../../ui/errorNotices';
 import type { TableColumn } from '../tableTypes';
@@ -16,8 +16,7 @@ import { fitView, freshId, sameView } from './viewModel';
 
 /** The id of the view a collection without saved views shows. */
 export const DEFAULT_VIEW_ID = 'grid';
-/** Drafts kept for this window, across collections; the oldest is dropped past this. */
-const DRAFTS_MAX = 64;
+/** Unsaved view changes kept for this window, across collections. */
 const drafts = new Map<string, CmsView>();
 /** Views already told about fields they named that are gone, so the toast comes once per window. */
 const toldDropped = new Set<string>();
@@ -63,12 +62,9 @@ export function useTableView(projectPath: string, viewKey: string, columns: read
   const fitted = useMemo(() => fitView(working, keys, titleKey), [working, keys, titleKey]);
   useDroppedToast(`${draftKey}\u0000${fitted.dropped.join(',')}`, fitted.dropped.length, { ready: state.kind === 'ready' });
   const redraw = useCallback(() => setVersion((value) => value + 1), []);
-  const update = (change: (file: CmsViewsFile) => CmsViewsFile | string, onSaved?: () => void) => {
+  const update = (change: (file: CmsViewsFile) => CmsViewsFile, onSaved?: () => void) => {
     void store
-      .update((file) => {
-        const next = change(file);
-        return typeof next === 'string' ? err({ code: 'cms-views-limit', message: next }) : ok(next);
-      })
+      .update((file) => ok(change(file)))
       .then((result) => {
         if (result.ok) {
           onSaved?.();
@@ -77,12 +73,10 @@ export function useTableView(projectPath: string, viewKey: string, columns: read
         }
       });
   };
-  const putViews = (file: CmsViewsFile, next: readonly CmsView[]): CmsViewsFile | string => {
-    if (next.length > CMS_VIEWS_LIMITS.viewsMax) {
-      return translate('cmsGrid.view.tooMany', { count: CMS_VIEWS_LIMITS.viewsMax });
-    }
-    return { ...file, collections: { ...file.collections, [viewKey]: { views: next } } };
-  };
+  const putViews = (file: CmsViewsFile, next: readonly CmsView[]): CmsViewsFile => ({
+    ...file,
+    collections: { ...file.collections, [viewKey]: { views: next } },
+  });
   const savedViews = (file: CmsViewsFile) => viewsOf({ kind: 'ready', file, source: undefined }, viewKey, defaultName);
   const choose = (id: string) => {
     setChosen(id);
@@ -187,16 +181,9 @@ export function viewsOf(state: ViewsState, viewKey: string, defaultName: string)
   return saved.length > 0 ? saved : [plainView(DEFAULT_VIEW_ID, defaultName)];
 }
 
+// One draft per view a person has changed and not saved: kept until it is saved or reverted, however many there are.
 function keepDraft(key: string, view: CmsView): void {
-  drafts.delete(key);
   drafts.set(key, view);
-  for (const oldest of drafts.keys()) {
-    if (drafts.size <= DRAFTS_MAX) {
-      break;
-    }
-    drafts.delete(oldest);
-  }
-  assert(drafts.size <= DRAFTS_MAX, 'keepDraft: drafts are bounded');
 }
 
 // Fields a view names that the schema no longer has: said once, then the view draws without them.

@@ -11,8 +11,8 @@ import { assert } from '../core/assert';
 import { PLATFORM_LIMITS } from '../core/limits';
 
 export const LOOP_TAIL_LIMITS = {
-  /** Steps in one tail. A real page writes one or two; past this the expression stays code. */
-  stepsMax: 8,
+  /** Steps in one tail: each takes some of its characters, so there are never more than it holds. */
+  stepsMax: PLATFORM_LIMITS.arrayLengthMax,
   /** Characters in one tail, its whitespace included: any the platform holds (AGENTS.md rule 11). */
   charsMax: PLATFORM_LIMITS.stringUnitsMax,
   /** Characters in a join's separator string, its quotes included: any the platform holds (AGENTS.md rule 11). */

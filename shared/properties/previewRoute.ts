@@ -1,7 +1,6 @@
 // Defaults use a temporary rendering of the same page. Only that transition may
 // change a frame's render source without navigating its document.
 const DEFAULTS_ROUTE = /^\/__avb\/preview\?defaults=[a-f0-9-]{36}$/;
-const URL_CHARS_MAX = 4096;
 
 export function defaultsPreviewTransition(previous: string, next: string): boolean {
   const before = previewURL(previous);
@@ -27,9 +26,6 @@ export function parsePreviewRoute(input: unknown, current: string): string | und
 }
 
 function previewURL(value: string): URL | undefined {
-  if (value.length > URL_CHARS_MAX) {
-    return undefined;
-  }
   try {
     const url = new URL(value);
     if (url.protocol === 'http:' || url.protocol === 'https:') {

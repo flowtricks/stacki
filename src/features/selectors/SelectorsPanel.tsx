@@ -10,7 +10,6 @@
 // names that make a rule removable tinted.
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { assert } from '../../../shared/core/assert';
-import { ok, type Result } from '../../../shared/core/result';
 import Popup from '../../ui/Popup';
 import type { ReactNode } from 'react';
 import { useTranslate, useTranslateDescribed } from '../../lib/i18n/useTranslate';
@@ -520,15 +519,10 @@ function useKeepList(
   // One write and one undo step per stylesheet lock change, however many
   // entries it touches; undo writes the earlier file back if no one else has
   // changed it since.
-  const apply = async (label: MessageKey, plan: (current: StoredKeepList) => Result<KeepListChange, string>): Promise<void> => {
+  const apply = async (label: MessageKey, plan: (current: StoredKeepList) => KeepListChange): Promise<void> => {
     try {
       const current = await readKeepList(projectPath);
-      const change = plan(current);
-      if (!change.ok) {
-        showToast(change.error, 'error');
-        return;
-      }
-      const saved = await updateKeepList(projectPath, current, change.value);
+      const saved = await updateKeepList(projectPath, current, plan(current));
       setStored(saved);
       const before = current.source ?? serializeStyleKeepList(EMPTY_KEEP_LIST);
       const after = saved.source;
@@ -553,10 +547,10 @@ function useKeepList(
   // toggled, so a sheet locked through its folder is unlocked at the folder.
   const toggleSheet = (report: SelectorReport, target: string): Promise<void> =>
     apply('selectors.lock.changeSheet', (current) =>
-      ok(current.keepList.lockedStylesheets.includes(target) ? unlockSheetChange(current.keepList, target) : lockSheetChange(report, current.keepList, target)),
+      current.keepList.lockedStylesheets.includes(target) ? unlockSheetChange(current.keepList, target) : lockSheetChange(report, current.keepList, target),
     );
   const unlockOne = (report: SelectorReport, entry: SelectorEntry): Promise<void> =>
-    apply('selectors.lock.unlockStyle', (current) => unlockOneChange(report, current.keepList, entry, translate));
+    apply('selectors.lock.unlockStyle', (current) => unlockOneChange(report, current.keepList, entry));
   return { stored, toggle, toggleSheet, unlockOne };
 }
 
@@ -974,6 +968,9 @@ function CleanupConfirm({
     }
   }
   const shown = [...files.values()].reduce((total, list) => total + list.length, 0);
+  // The list draws a page at a time and grows as it is scrolled; the delete still covers every entry.
+  const [limit, setLimit] = useState(LIST_PAGE_ROWS);
+  const more = useCallback(() => setLimit(nextRowLimit), []);
   return (
     <>
       <div className="panel-body selectors-body">
@@ -984,8 +981,8 @@ function CleanupConfirm({
           report={undefined}
           sheets={[...files].map(([rel, list]) => ({ rel, entries: list }))}
           locks={undefined}
-          limit={shown}
-          onMore={() => undefined}
+          limit={limit}
+          onMore={more}
           empty=""
           keepList={undefined}
           transitions={undefined}

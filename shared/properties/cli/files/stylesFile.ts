@@ -2,9 +2,9 @@
 // `.stacki/styles.json`: class and id names, and stylesheets or folders, the unused-selector cleanup must never remove.
 // The parser is shared/properties/styleKeepList.ts; the Selectors panel writes it through serializeStyleKeepList.
 import { BOUNDARY_LIMITS } from '../../../core/boundary';
-import { NEW_STYLE_LOCATION_LIMITS } from '../../newStyleLocations';
+import { LIMITS, PLATFORM_LIMITS } from '../../../core/limits';
 import { NEW_STYLE_TAG_RULES_TOKEN } from '../../newStyleTag';
-import { STYLE_KEEP_LIMITS, parseStyleKeepList, serializeStyleKeepList } from '../../styleKeepList';
+import { parseStyleKeepList, serializeStyleKeepList } from '../../styleKeepList';
 import { arrayOf, bool, field, integer, jsonValue, literal, objectOf, oneOf, text, type FileSchema } from '../stackiSchema';
 
 const NEW_STYLE_TAG_SCHEMA = objectOf({
@@ -27,7 +27,7 @@ const NEW_STYLE_TAG_SCHEMA = objectOf({
 const NEW_STYLE_LOCATION_SCHEMA = objectOf({
   use: field(oneOf('tag', 'file'), 'tag: a <style> tag in the open file; file: an existing stylesheet of the project.', { default: 'tag' }),
   file: field(
-    text(NEW_STYLE_LOCATION_LIMITS.pathCharsMax, { charsMin: 1, pattern: '^[^/\\\\][^\\\\]*\\.(css|scss|sass|less)$' }),
+    text(LIMITS.ipcPathCharsMax, { charsMin: 1, pattern: '^[^/\\\\][^\\\\]*\\.(css|scss|sass|less)$' }),
     'The project-relative stylesheet new styles are appended to (src/styles/global.css). Only with use "file". A missing file falls back to the tag.',
   ),
   tag: field(NEW_STYLE_TAG_SCHEMA, 'What a <style> tag created in this scope starts with; kept while a file is chosen.'),
@@ -43,14 +43,12 @@ export const STYLES_FILE: FileSchema = {
   fields: {
     version: field(literal(1), 'The file format version.', { required: true }),
     keep: field(
-      arrayOf(text(STYLE_KEEP_LIMITS.patternCharsMax, { charsMin: 1, pattern: '^[^\\s"\'`,{}<>]+$' }), STYLE_KEEP_LIMITS.patternsMax, { unique: true }),
+      arrayOf(text(PLATFORM_LIMITS.stringUnitsMax, { charsMin: 1, pattern: '^[^\\s"\'`,{}<>]+$' }), PLATFORM_LIMITS.arrayLengthMax, { unique: true }),
       'Class or id names the cleanup never removes; * matches any run of characters (is-*), and a pattern must name more than a wildcard.',
       { default: 'nothing is kept' },
     ),
     lockedStylesheets: field(
-      arrayOf(text(STYLE_KEEP_LIMITS.lockedPathCharsMax, { charsMin: 1, pattern: '^[^/\\\\][^\\\\]*$' }), STYLE_KEEP_LIMITS.lockedStylesheetsMax, {
-        unique: true,
-      }),
+      arrayOf(text(LIMITS.ipcPathCharsMax, { charsMin: 1, pattern: '^[^/\\\\][^\\\\]*$' }), PLATFORM_LIMITS.arrayLengthMax, { unique: true }),
       'Project-relative stylesheets (src/styles/patterns.css) and folders (src/styles/, ending in a slash) whose selectors the cleanup never removes.',
       { default: 'nothing is locked' },
     ),

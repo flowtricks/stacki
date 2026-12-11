@@ -7,8 +7,7 @@
 // `.warning()` warns instead of blocking publishing, as in the Studio. A
 // `.custom(…)` check is the Studio's own code and is not run here.
 
-import { assert } from '../../shared/core/assert';
-import { REMOTE_SCHEMA_LIMITS, type RemoteRule } from '../../shared/properties/cmsRemoteSchema';
+import { type RemoteRule } from '../../shared/properties/cmsRemoteSchema';
 
 const CALL = /\.(required|min|max|length|email|uri|unique|integer|positive)\(([^()]*)\)/g;
 
@@ -20,11 +19,10 @@ export function rulesOf(source: string | undefined): RemoteRule[] {
   const rules: RemoteRule[] = [];
   for (const match of source.matchAll(CALL)) {
     const rule = ruleOf(match[1] ?? '', match[2] ?? '', level);
-    if (rule !== undefined && rules.length < REMOTE_SCHEMA_LIMITS.rulesMax) {
+    if (rule !== undefined) {
       rules.push(rule);
     }
   }
-  assert(rules.length <= REMOTE_SCHEMA_LIMITS.rulesMax, 'A field states few rules');
   return rules;
 }
 

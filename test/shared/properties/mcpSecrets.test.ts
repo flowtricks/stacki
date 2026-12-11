@@ -5,9 +5,8 @@
 // then crowd the name space and the bounds.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MCP_LIMITS, type McpServerConfig } from '#dist/shared/properties/mcpConfig.js';
-import { ENV_LIMITS } from '#dist/shared/properties/envFile.js';
-import { MCP_SECRETS_MAX, moveLiteralsToSecrets, secretNameFor } from '#dist/shared/properties/mcpSecrets.js';
+import { type McpServerConfig } from '#dist/shared/properties/mcpConfig.js';
+import { moveLiteralsToSecrets, secretNameFor } from '#dist/shared/properties/mcpSecrets.js';
 
 const NONE: ReadonlySet<string> = new Set();
 
@@ -111,13 +110,12 @@ test('values .env cannot hold stay literal and are reported by pair name', () =>
       args: [],
       env: [
         { name: 'MULTI', value: 'a\nb' },
-        { name: 'HUGE', value: 'z'.repeat(ENV_LIMITS.valueBytesMax + 1) },
         { name: 'OK', value: 'fine' },
       ],
     },
     NONE,
   );
-  assert.deepEqual(moved.leftLiteral, ['MULTI', 'HUGE']);
+  assert.deepEqual(moved.leftLiteral, ['MULTI']);
   assert.deepEqual(moved.secrets, [{ name: 'OK', value: 'fine' }]);
   const bearerOnly = moveLiteralsToSecrets('s', remote([{ name: 'Authorization', value: 'Bearer ' }]), NONE);
   assert.deepEqual(bearerOnly.secrets.length + bearerOnly.leftLiteral.length, 1);
@@ -127,19 +125,18 @@ test('derived names are valid variable names, and the count is bounded', () => {
   assert.equal(secretNameFor('9lives', 'X-1'), '_9LIVES_X_1');
   assert.equal(secretNameFor('a.b-c', 'Auth'), 'A_B_C_AUTH');
   assert.match(secretNameFor('日本', '語'), /^[A-Za-z_][A-Za-z0-9_]*$/);
-  const many = Array.from({ length: MCP_LIMITS.pairsMax }, (_, at) => ({ name: `H${at}`, value: `v${at}` }));
+  const many = Array.from({ length: 300 }, (_, at) => ({ name: `H${at}`, value: `v${at}` }));
   const moved = moveLiteralsToSecrets('s', remote(many), NONE);
-  assert.equal(moved.secrets.length, MCP_LIMITS.pairsMax);
-  assert.ok(MCP_SECRETS_MAX >= moved.secrets.length);
+  assert.equal(moved.secrets.length, 300);
   assert.equal(new Set(moved.secrets.map((secret) => secret.name)).size, moved.secrets.length);
 });
 
-test('a crowded name space ends in a literal, not a loop', () => {
+test('a crowded name space still finds the next free name', () => {
   const crowded = new Set<string>(['S_AUTHORIZATION']);
-  for (let suffix = 2; suffix < MCP_SECRETS_MAX + 4; suffix += 1) {
+  for (let suffix = 2; suffix < 2_000; suffix += 1) {
     crowded.add(`S_AUTHORIZATION_${suffix}`);
   }
   const moved = moveLiteralsToSecrets('s', remote([{ name: 'Authorization', value: 'Bearer x' }]), crowded);
-  assert.deepEqual(moved.secrets, []);
-  assert.deepEqual(moved.leftLiteral, ['Authorization']);
+  assert.deepEqual(moved.secrets, [{ name: 'S_AUTHORIZATION_2000', value: 'x' }]);
+  assert.deepEqual(moved.leftLiteral, []);
 });

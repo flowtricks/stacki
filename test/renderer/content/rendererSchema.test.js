@@ -77,7 +77,8 @@ assert.equal(BOUNDARY_LIMITS.textLengthMax, PLATFORM_LIMITS.stringUnitsMax);
 assert.equal(BOUNDARY_LIMITS.itemsMax, PLATFORM_LIMITS.arrayLengthMax);
 assert.doesNotThrow(() => parseContentSchema({ required: Array(100001).fill('a') }));
 let deep = { type: 'string' };
-for (let index = 0; index < 130; index++) {
+// Past what the call stack is allowed; any depth a content config can really have parses.
+for (let index = 0; index < 1100; index++) {
   deep = { items: deep };
 }
 assert.throws(() => parseContentSchema(deep), /depth limit/);
@@ -121,6 +122,28 @@ assert.deepEqual(
   cms.fieldsOf([PLATFORM_NULL, 'plain', { title: 'A', count: 1 }]).map((field) => field.type),
   ['text', 'number'],
 );
-assert.throws(() => cms.applyToItems([], Array(129).fill('x'), cms.dropKey('a')), /depth limit/);
+assert.throws(() => cms.applyToItems([], Array(1100).fill('x'), cms.dropKey('a')), /depth limit/);
 assert.throws(() => schema.describeField({}, 'test', { depth: -1 }), /nonnegative/);
 console.log('renderer-schema: schema boundaries, field contracts and CMS preservation passed');
+
+// A content schema of any depth is described to its last level; one that holds itself, as far as it is asked.
+{
+  let nested = { type: 'string' };
+  for (let level = 0; level < 40; level++) {
+    nested = { type: 'object', properties: { inner: nested } };
+  }
+  let field = schema.describeField(nested, 'deep');
+  for (let level = 0; level < 40; level++) {
+    field = field.fields[0];
+  }
+  assert.equal(field.control, 'text');
+  const tree = {
+    $ref: '#/$defs/node',
+    $defs: { node: { type: 'object', properties: { name: { type: 'string' }, children: { type: 'array', items: { $ref: '#/$defs/node' } } } } },
+  };
+  let node = schema.describeField(tree, 'tree', { root: tree });
+  for (let level = 0; level < 60; level++) {
+    assert.equal(node.control, 'object');
+    node = node.fields[1].item;
+  }
+}

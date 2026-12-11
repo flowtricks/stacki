@@ -13,7 +13,7 @@
 import { assert } from '../../../../shared/core/assert';
 import { described, messageRef, englishText, type Described, type TypedMessageRef } from '../../../../shared/properties/i18n/messageRef';
 import { LIMITS } from '../../../../shared/core/limits';
-import { CONDITIONAL_LIMITS, readConditionalExpression, type ConditionalResult } from '../../../editor/conditionalValue';
+import { readConditionalExpression, type ConditionalResult } from '../../../editor/conditionalValue';
 import { plainTestName, stringEnd, ternaryIndices } from './inlineCode';
 
 /** One branch: when it applies, its literal's place in the expression, and its text. */
@@ -108,7 +108,8 @@ export function writeStyleBranch(expression: string, branch: StyleBranch, body: 
 export function interpolationRanges(body: string): readonly { readonly from: number; readonly to: number }[] {
   const ranges: { from: number; to: number }[] = [];
   let index = body.indexOf('${');
-  for (let round = 0; index !== -1 && round < CONDITIONAL_LIMITS.templatePartsMax; round += 1) {
+  // Each pass moves past a placeholder, so the text's length ends the loop.
+  while (index !== -1) {
     const close = body.indexOf('}', index + 2);
     if (close === -1) {
       break;
@@ -145,7 +146,8 @@ function locateBranches(expression: string): StyleBranch[] | undefined {
   const branches: StyleBranch[] = [];
   let from = 0;
   let previousTest: string | undefined;
-  for (let round = 0; round <= CONDITIONAL_LIMITS.groupsMax; round += 1) {
+  // Each pass moves past a `:`, so the expression's length ends the loop.
+  while (from <= expression.length) {
     const rest = expression.slice(from);
     const at = ternaryIndices(rest);
     if (at === undefined) {
@@ -184,7 +186,8 @@ function locateBranches(expression: string): StyleBranch[] | undefined {
 function literalAt(expression: string, start: number, end: number): Omit<StyleBranch, 'key' | 'label' | 'labelRef'> | undefined {
   let from = start;
   let to = end;
-  for (let round = 0; round <= CONDITIONAL_LIMITS.parenthesesDepthMax; round += 1) {
+  // Each pass moves both ends inward, so the span's length ends the loop.
+  while (from < to) {
     while (from < to && /\s/.test(expression.charAt(from))) {
       from += 1;
     }

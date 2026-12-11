@@ -5,7 +5,6 @@
 import { assert } from '../../../shared/core/assert';
 import { toRecord } from '../../../shared/core/record';
 import {
-  SITEMAP_DETECTED_MAX,
   type RobotsReadOnly,
   type RobotsView,
   type SeoNote,
@@ -158,7 +157,7 @@ function robotsNotes(model: SiteModel, sources: readonly SeoSource[], endpoint: 
   }
   const environments = environmentFiles(model, endpoint);
   if (environments.length > 0) {
-    notes.push({ code: 'environments', detail: environments.slice(0, 5).join(', ') });
+    notes.push({ code: 'environments', detail: environments.join(', ') });
   }
   if (model.configFile !== undefined && model.tree === undefined) {
     notes.push({ code: 'config-unreadable', detail: model.configFile });
@@ -214,7 +213,7 @@ export function describeRobots(model: SiteModel): RobotsDescription {
  * addresses when astro.config sets `site` (none without it, which the editor explains).
  */
 export function sitemapDetection(model: SiteModel, sitemap: Pick<SitemapDescription, 'integration' | 'dataFiles' | 'served' | 'sources'>): SitemapDetection {
-  const files = sitemap.served.slice(0, SITEMAP_DETECTED_MAX);
+  const files = sitemap.served;
   if (files.length === 0) {
     return { kind: 'none' };
   }

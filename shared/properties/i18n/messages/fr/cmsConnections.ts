@@ -39,7 +39,7 @@ export const messages = {
   'cmsConnections.input.invalid.header': 'Nom d’en-tête invalide.',
   'cmsConnections.input.invalid.locale': 'Langue Payload invalide.',
   'cmsConnections.input.invalid.projectId': 'ID de projet Sanity invalide.',
-  'cmsConnections.input.label': 'Le nom d’une connexion compte de 1 à {max} caractères.',
+  'cmsConnections.input.label': 'Saisissez un nom de connexion.',
   'cmsConnections.input.password.enter': 'Saisissez le mot de passe.',
   'cmsConnections.input.password.oneLine': 'Un mot de passe tient sur une seule ligne.',
   'cmsConnections.input.secret.paste': 'Collez la clé API.',

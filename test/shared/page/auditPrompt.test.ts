@@ -73,5 +73,8 @@ test('findings group by priority, order by file and path, and dedupe preferring 
   assert.deepEqual(uniqueFindings([rendered, high]), [high]);
   assert.deepEqual(safeFixes([high]), []);
   assert.equal(findingId({ check: 'robots', file: 'public/robots.txt', element: undefined, detail: 'x' }), 'robots|public/robots.txt|-|x');
-  assert.equal(finding({ check: 'link-broken', file: 'f', detail: 'x'.repeat(500) }).detail.length, 240);
+  const long = finding({ check: 'link-broken', file: 'f', detail: 'x'.repeat(500) });
+  assert.equal(long.detail.length, 500, 'the whole detail is kept');
+  // An ignore saved while the detail was cut to 240 characters still holds.
+  assert.deepEqual(long.formerIds, [findingId({ check: 'link-broken', file: 'f', element: long.element, detail: `${'x'.repeat(239)}…` })]);
 });

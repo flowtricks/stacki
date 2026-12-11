@@ -660,12 +660,6 @@ export const messages = {
   },
   'props.remove.keptUndefined': 'Nie miała wartości domyślnej, więc stała jest undefined, tak jak wtedy, gdy nic jej nie przekazywało.',
   'props.remove.keptZero': 'Nie miała wartości domyślnej, więc stała przyjmuje jej pierwszą wartość.',
-  'props.remove.moreFiles': {
-    one: 'i {count} plik więcej',
-    few: 'i {count} pliki więcej',
-    many: 'i {count} plików więcej',
-    other: 'i {count} pliku więcej',
-  },
   'props.remove.noUsages': 'Żadna instancja jej nie przekazuje.',
   'props.remove.reads': 'Jej własny kod nadal ją odczytuje. Najpierw usuń te odczyty:',
   'props.remove.reviewLine': '{path}, wiersz {line}',

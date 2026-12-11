@@ -24,7 +24,6 @@ const file = (relative: string, sizeBytes = 10) => ({ relative, absolute: `/site
 const listing = (paths: readonly string[], skipped = 0) => ({
   files: paths.map((relative) => file(relative)),
   skipped: Array.from({ length: skipped }, (_, index) => ({ relative: `.hidden-${index}`, reason: 'hidden' as const })),
-  truncated: false,
 });
 
 function targets(paths: readonly string[]): Readonly<Record<string, string>> {
@@ -213,49 +212,31 @@ test('package names are what npm accepts', () => {
   assert.equal(packageNameFor('a'.repeat(300)).length, 214);
 });
 
-test('a folder with no page, or past a bound, is refused before anything is written', () => {
+test('a folder with no page, or a page past the platform ceiling, is refused before anything is written', () => {
   assert.deepEqual(planAstroCopy(listing(['a.css', 'package.json']), 'x'), { ok: false, error: { code: 'not-plain-website' } });
-  assert.deepEqual(planAstroCopy({ ...listing(['index.html']), truncated: true }, 'x'), {
-    ok: false,
-    error: { code: 'too-many-files', limit: ASTRO_COPY_FILE_LIMITS.filesMax },
-  });
-  const atLimit = Array.from({ length: ASTRO_COPY_FILE_LIMITS.filesMax }, (_, index) => `f${index}.txt`);
-  atLimit[0] = 'index.html';
-  assert.equal(planAstroCopy(listing(atLimit), 'x').ok, true);
-  assert.deepEqual(planAstroCopy(listing([...atLimit, 'one-more.txt']), 'x'), {
-    ok: false,
-    error: { code: 'too-many-files', limit: ASTRO_COPY_FILE_LIMITS.filesMax },
-  });
   const sized = (entries: readonly (readonly [string, number])[]) => ({
     files: entries.map(([relative, sizeBytes]) => file(relative, sizeBytes)),
     skipped: [],
-    truncated: false,
   });
   assert.equal(planAstroCopy(sized([['index.html', ASTRO_COPY_FILE_LIMITS.pageBytesMax]]), 'x').ok, true);
   assert.deepEqual(planAstroCopy(sized([['index.html', ASTRO_COPY_FILE_LIMITS.pageBytesMax + 1]]), 'x'), {
     ok: false,
     error: { code: 'file-too-large', limit: ASTRO_COPY_FILE_LIMITS.pageBytesMax, file: 'index.html' },
   });
-  assert.deepEqual(
-    planAstroCopy(
-      sized([
-        ['index.html', 1],
-        ['film.mov', ASTRO_COPY_FILE_LIMITS.fileBytesMax + 1],
-      ]),
-      'x',
-    ),
-    { ok: false, error: { code: 'file-too-large', limit: ASTRO_COPY_FILE_LIMITS.fileBytesMax, file: 'film.mov' } },
+  // A site of any size is copied: far past the old 20,000 files, with files past the old 2 GiB and 4 GiB bounds.
+  const many = ['index.html', ...Array.from({ length: 50_000 }, (_, index) => `f${index}.txt`)];
+  const planned = planAstroCopy(listing(many), 'x');
+  assert.ok(planned.ok);
+  assert.equal(planned.value.assetCount, 50_000);
+  const films = planAstroCopy(
+    sized([
+      ['index.html', 1],
+      ['a.mov', 3 * 1024 ** 3],
+      ['b.mov', 3 * 1024 ** 3],
+    ]),
+    'x',
   );
-  assert.deepEqual(
-    planAstroCopy(
-      sized([
-        ['index.html', 1],
-        ['a.mov', ASTRO_COPY_FILE_LIMITS.fileBytesMax],
-        ['b.mov', ASTRO_COPY_FILE_LIMITS.fileBytesMax],
-      ]),
-      'x',
-    ),
-    { ok: false, error: { code: 'too-many-bytes', limit: ASTRO_COPY_FILE_LIMITS.totalBytesMax } },
-  );
+  assert.ok(films.ok);
+  assert.equal(films.value.assetCount, 2);
   assert.throws(() => planAstroCopy(listing(['index.html']), ''), /Assertion failed/);
 });

@@ -289,8 +289,6 @@ export function propNameProblem(key: string, host: Pick<NewPropHost, 'propKeys' 
   return undefined;
 }
 
-const NAME_SUFFIX_MAX = 100;
-
 /**
  * The name a new prop starts with: the field's label in camelCase
  * (`Custom attributes` is `customAttributes`, `data-id` is `dataId`), with a
@@ -304,7 +302,9 @@ export function suggestedPropName(label: string, host: Pick<NewPropHost, 'propKe
     .filter((word) => word !== '');
   const joined = words.map((word, index) => (index === 0 ? word.toLowerCase() : `${word.charAt(0).toUpperCase()}${word.slice(1).toLowerCase()}`)).join('');
   const base = (joined === '' ? 'property' : /^\d/.test(joined) ? `prop${joined}` : joined).slice(0, PROPERTY_LIMITS.nameCharsMax - 4);
-  for (let suffix = 1; suffix <= NAME_SUFFIX_MAX; suffix++) {
+  // Each taken name rules out one suffix at most, so a free one is found within as many tries.
+  const suffixMax = host.propKeys.length + 2;
+  for (let suffix = 1; suffix <= suffixMax; suffix++) {
     const key = suffix === 1 ? base : `${base}${suffix}`;
     if (propNameProblem(key, host) === undefined) {
       return key;

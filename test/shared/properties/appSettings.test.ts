@@ -103,6 +103,8 @@ test('the settings file round-trips, sorted, and refuses bad shapes', () => {
   assert.deepEqual(parseAppSettingsFileSource(source, parseAppId).apps['zeta'], { a: '1', b: '2' });
   assert.throws(() => parseAppSettingsFileSource('{"version":2,"apps":{}}', parseAppId), /version/);
   assert.throws(() => parseAppSettingsFileSource('{"version":1,"apps":{"Bad App":{}}}', parseAppId), /lowercase/);
-  assert.throws(() => parseAppSettingsFileSource('x'.repeat(APP_SETTINGS_LIMITS.fileBytesMax + 1), parseAppId), /exceeds/);
+  const apps = Object.fromEntries(Array.from({ length: 500 }, (_, index) => [`app${index}`, { url: `https://x.test/${'p'.repeat(1_000)}` }]));
+  const large = serializeAppSettingsFile({ version: 1, apps });
+  assert.equal(Object.keys(parseAppSettingsFileSource(large, parseAppId).apps).length, 500, 'a project with hundreds of apps keeps every setting');
   assert.equal(APP_SETTINGS_LIMITS.appsMax, APP_LIMITS.appsMax, 'The settings file names at most the installed apps');
 });

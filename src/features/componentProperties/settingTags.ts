@@ -26,7 +26,6 @@ export type SettingTagName = (typeof SETTING_TAG_NAMES)[number];
 /** Tags Stacki once wrote and no longer reads: kept out of the tooltip, never written. */
 export const LEGACY_TAG_NAMES = ['onLabel', 'offLabel'] as const;
 
-const LINES_MAX = 1024;
 const TAG_LINE = new RegExp(`^\\s*@(${[...SETTING_TAG_NAMES, ...LEGACY_TAG_NAMES].join('|')})\\b`);
 const LEGACY_TAG_LINE = new RegExp(`^\\s*@(${LEGACY_TAG_NAMES.join('|')})\\b`);
 
@@ -125,7 +124,5 @@ function tagName(line: string): SettingTagName | undefined {
 
 function descriptionLines(description: string): readonly string[] {
   assert(description.length <= PROPERTY_LIMITS.textCharsMax, 'descriptionLines: the description is bounded');
-  const lines = description.split('\n');
-  assert(lines.length <= LINES_MAX, 'descriptionLines: the line count is bounded');
-  return lines;
+  return description.split('\n');
 }

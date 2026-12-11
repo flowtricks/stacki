@@ -32,7 +32,7 @@ export const messages = {
   'cmsFeed.step.find': 'Encontrar feed',
   'cmsFeed.step.idFrom': 'Endereços das páginas a partir de',
   'cmsFeed.step.itemsMax': 'Publicações a manter',
-  'cmsFeed.step.itemsMaxTip': 'As mais recentes, até 200.',
+  'cmsFeed.step.itemsMaxTip': 'As mais recentes, até 1000.',
   'cmsFeed.step.plainTextTip': 'As publicações são mantidas como texto simples: a formatação fica de fora.',
   'cmsFeed.step.postCount': {
     one: '{count} publicação',

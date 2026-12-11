@@ -3,12 +3,13 @@
 // It holds identifiers only (account, project and organisation ids, a GitHub username, a public site URL). Tokens and credentials are
 // never stored here: the parser refuses a githubAccount that is not a username, and no key of this file carries a secret, so nothing
 // is listed as unsettable. Credentials live outside the project.
+import { LIMITS, PLATFORM_LIMITS } from '../../../core/limits';
 import { PUBLISH_LIMITS, parsePublishConfig, type PublishConfig } from '../../publishConfig';
 import { arrayOf, field, literal, objectOf, oneOf, text, variantOf, type FileSchema } from '../stackiSchema';
 
 // The parser's own patterns (shared/properties/publishConfig.ts), restated so a registry check refuses what the parser refuses.
 const IDENTIFIER = '^[a-zA-Z0-9][a-zA-Z0-9_:.-]*$';
-const BRANCH = '^[a-zA-Z0-9][a-zA-Z0-9/_.-]{0,99}$';
+const BRANCH = '^[a-zA-Z0-9][a-zA-Z0-9/_.-]*$';
 // A relative folder: segments of letters, digits, _ . - joined by /, none of them . or .. .
 const DIRECTORY = '^(?!(?:.*/)?\\.{1,2}(?:/|$))[a-zA-Z0-9_.-]+(?:/[a-zA-Z0-9_.-]+)*$';
 const GITHUB_USERNAME = '^(?:[a-zA-Z0-9][a-zA-Z0-9-]{0,38})?$';
@@ -17,7 +18,7 @@ const SITE_ORIGIN = '^https://(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z](
 // The parser bounds a build output folder at 256 characters and a published URL at 2048; neither number is exported.
 // No slashes or control characters, so a link never passes as a name.
 const HOST_NAME = '^[^/\\\\\\p{Cc}]+$';
-const DIRECTORY_CHARS_MAX = 256;
+const DIRECTORY_CHARS_MAX = LIMITS.ipcPathCharsMax;
 const SITE_URL_CHARS_MAX = 2_048;
 
 const identifier = text(PUBLISH_LIMITS.identifierCharsMax, { charsMin: 1, pattern: IDENTIFIER });
@@ -25,7 +26,7 @@ const identifier = text(PUBLISH_LIMITS.identifierCharsMax, { charsMin: 1, patter
 const cloudflarePages = {
   accountId: field(identifier, 'The Cloudflare account id.', { required: true }),
   project: field(identifier, 'The Cloudflare Pages project name.', { required: true }),
-  branch: field(text(PUBLISH_LIMITS.identifierCharsMax, { charsMin: 1, pattern: BRANCH }), 'The production branch.', { required: true }),
+  branch: field(text(LIMITS.ipcPathCharsMax, { charsMin: 1, pattern: BRANCH }), 'The production branch.', { required: true }),
   directory: field(text(DIRECTORY_CHARS_MAX, { charsMin: 1, pattern: DIRECTORY }), 'The build output folder, relative to the project, such as dist.', {
     required: true,
   }),
@@ -84,11 +85,11 @@ export const PUBLISH_FILE: FileSchema = {
       { default: 'none' },
     ),
     buildScript: field(identifier, 'The package.json script that builds the site, a name and never a command.', { required: true, default: 'build' }),
-    beforePublish: field(arrayOf(identifier, PUBLISH_LIMITS.hooksMax), 'package.json script names run before publishing, in order.', {
+    beforePublish: field(arrayOf(identifier, PLATFORM_LIMITS.arrayLengthMax), 'package.json script names run before publishing, in order.', {
       required: true,
       default: 'none',
     }),
-    afterPublish: field(arrayOf(identifier, PUBLISH_LIMITS.hooksMax), 'package.json script names run after publishing, in order.', {
+    afterPublish: field(arrayOf(identifier, PLATFORM_LIMITS.arrayLengthMax), 'package.json script names run after publishing, in order.', {
       required: true,
       default: 'none',
     }),

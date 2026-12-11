@@ -2,17 +2,16 @@
 //
 //   parseCsv(text, { delimiter: 'detect', header: 'first-row' })
 //
-// Expected failures (a file over a limit, an unclosed quote) come back as a CsvProblem with
+// Expected failures (an unclosed quote, a file too large for one string) come back as a CsvProblem with
 // where it is; nothing here throws for a file's content. What a strict reader would refuse but a
 // person's file commonly does (ragged rows, a stray quote, renamed headers, mixed line endings)
 // is read and reported as notices, never dropped.
 
 import { assert } from '../../../core/assert';
-import { err, ok, type Result } from '../../../core/result';
+import { PLATFORM_LIMITS } from '../../../core/limits';
+import { ok, type Result } from '../../../core/result';
 import { namedColumns, placeColumns } from './csvColumns';
 import { detectCsvDelimiter } from './csvDelimiter';
-import { CSV_LIMITS } from './csvLimits';
-import { csvProblem } from './csvProblems';
 import { isBlankRecord, tokenizeCsv } from './csvTokenize';
 import {
   CSV_DELIMITER_CHARACTERS,
@@ -30,23 +29,10 @@ import {
 const BOM = '﻿';
 
 export function parseCsv(text: string, options: CsvParseOptions): Result<ParsedTable, CsvProblem> {
-  if (utf8ByteLength(text) > CSV_LIMITS.bytesMax) {
-    return err(csvProblem('bytes-over-limit', undefined));
-  }
   const byteOrderMark = text.startsWith(BOM) ? 'utf8' : 'none';
   const body = byteOrderMark === 'utf8' ? text.slice(BOM.length) : text;
   const delimiter = options.delimiter === 'detect' ? detectCsvDelimiter(body) : options.delimiter;
-  const headerRows = options.header === 'first-row' ? 1 : 0;
-  const tokenized = tokenizeCsv(body, {
-    delimiter: CSV_DELIMITER_CHARACTERS[delimiter],
-    limits: {
-      columnsMax: CSV_LIMITS.columnsMax,
-      cellCharsMax: CSV_LIMITS.cellCharsMax,
-      recordsMax: CSV_LIMITS.rowsMax + headerRows,
-      blankLinesMax: CSV_LIMITS.blankLinesMax,
-    },
-    ending: 'complete',
-  });
+  const tokenized = tokenizeCsv(body, { delimiter: CSV_DELIMITER_CHARACTERS[delimiter], recordsMax: PLATFORM_LIMITS.arrayLengthMax, ending: 'complete' });
   if (!tokenized.ok) {
     return tokenized;
   }
@@ -54,13 +40,7 @@ export function parseCsv(text: string, options: CsvParseOptions): Result<ParsedT
   const headerRecord = options.header === 'first-row' ? records.findIndex((record) => !isBlankRecord(record)) : -1;
   const header = headerRecord === -1 ? undefined : records[headerRecord];
   const columns = header === undefined ? placeColumns(widestRecord(records)) : namedColumns(header.fields.map((field) => field.value));
-  // The name as written is what is bounded; a generated suffix (" 2") never makes a file unreadable.
-  const tooLong = columns.findIndex((column) => (column.header ?? '').trim().length > CSV_LIMITS.headerCharsMax);
-  if (tooLong !== -1) {
-    return err(csvProblem('header-over-limit', { line: header === undefined ? 1 : header.line, field: tooLong + 1 }));
-  }
   const rows = dataRows(records, headerRecord);
-  assert(rows.length <= CSV_LIMITS.rowsMax, 'parseCsv: the tokenizer bounds the rows');
   const table: ParsedTable = {
     dialect: dialectOf(records, { delimiter, byteOrderMark, header: options.header }),
     columns,

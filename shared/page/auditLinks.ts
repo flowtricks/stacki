@@ -16,7 +16,6 @@
 // rewrites (`href={`/en${href}`}`), spreads, or reads from an expression is left
 // to the rendered pass, which sees the value the page actually links to.
 import { assert } from '../core/assert';
-import { LIMITS } from '../core/limits';
 import { auditFinding, type AuditFinding } from './auditFindings';
 import { lineOf, lineStarts, nodeChildren } from './auditMarkup';
 import type { AuditFileInput } from './auditStatic';
@@ -50,13 +49,10 @@ export type LinkTarget =
 const FRAGMENTS_FREE: ReadonlySet<string> = new Set(['', 'top']);
 /** Paths the dev server or Astro generates, which no project file names. */
 const GENERATED_PREFIXES: readonly string[] = ['/_astro/', '/_image', '/@', '/node_modules/', '/__'];
-/** Components one instance trace follows into: a card inside a section inside a layout is three. */
-export const LINK_HOPS_MAX = 6;
 const SITE_ORIGIN = 'http://site.invalid';
 
 /** Where `href` goes, written on a page at route `from` (undefined where the page is not known, as in a component's own file). */
 export function linkTarget(href: string, facts: LinkFacts, from: string | undefined): LinkTarget {
-  assert(href.length <= 64 * 1024, 'linkTarget: an href is bounded');
   const written = href.trim();
   if (written.length === 0 || facts.routes.length === 0) {
     return { tag: 'ignored' };
@@ -198,7 +194,7 @@ export function instanceLinkFindings(input: InstanceLinkInput): readonly AuditFi
       if (callee === undefined) {
         continue;
       }
-      const props = linkPropsOf(callee, input, linking, 0);
+      const props = linkPropsOf(callee, input, linking);
       for (const [key, value] of Object.entries(node.props ?? {})) {
         if (value.type !== 'string' || !props.has(key)) {
           continue;
@@ -233,16 +229,46 @@ export function linkPropsOf(
   file: AuditFileInput,
   input: Pick<InstanceLinkInput, 'files' | 'resolve'>,
   memo: Map<string, ReadonlySet<string>>,
-  depth: number,
 ): ReadonlySet<string> {
-  // LINK_HOPS_MAX stops the descent below; the tree's own depth bound holds it in any case.
-  assert(depth <= LIMITS.treeDepthMax, 'linkPropsOf: the nesting is bounded');
-  assert(LINK_HOPS_MAX <= LIMITS.treeDepthMax, 'linkPropsOf: the hop bound sits inside the tree bound');
-  const known = memo.get(file.file);
-  if (known !== undefined) {
-    return known;
+  // A stack, not recursion: components nest as deep as the project makes them. Each file is opened once
+  // (its callees go on the stack above it) and answered once they are. A callee still open is a cycle,
+  // and a component that renders itself links nothing more through it.
+  const opened = new Set<string>();
+  const stack: AuditFileInput[] = [file];
+  while (stack.length > 0) {
+    const current = stack[stack.length - 1];
+    assert(current !== undefined, 'linkPropsOf: the stack holds a file');
+    if (memo.has(current.file)) {
+      stack.pop();
+    } else if (opened.has(current.file)) {
+      memo.set(current.file, ownLinkProps(current, input, memo));
+      stack.pop();
+    } else {
+      opened.add(current.file);
+      for (const { node } of instances(current.nodes)) {
+        const callee = calleeOf(current, node.name, input);
+        if (callee !== undefined && !memo.has(callee.file) && !opened.has(callee.file)) {
+          stack.push(callee);
+        }
+      }
+    }
   }
-  memo.set(file.file, new Set()); // A component that renders itself links nothing more through the cycle.
+  const found = memo.get(file.file);
+  assert(found !== undefined, 'linkPropsOf: the file is answered');
+  return found;
+}
+
+function calleeOf(from: AuditFileInput, tag: string, input: Pick<InstanceLinkInput, 'files' | 'resolve'>): AuditFileInput | undefined {
+  const target = input.resolve(from, tag);
+  return target === undefined ? undefined : input.files.get(target);
+}
+
+// One file's link props, its callees already answered in `memo`.
+function ownLinkProps(
+  file: AuditFileInput,
+  input: Pick<InstanceLinkInput, 'files' | 'resolve'>,
+  memo: ReadonlyMap<string, ReadonlySet<string>>,
+): ReadonlySet<string> {
   const names = destructuredProps(file.frontmatter).names;
   const found = new Set<string>();
   const bound = (code: string): string | undefined => {
@@ -258,15 +284,14 @@ export function linkPropsOf(
       }
       continue;
     }
-    if (node.kind !== 'component' || depth >= LINK_HOPS_MAX) {
+    if (node.kind !== 'component') {
       continue;
     }
-    const target = input.resolve(file, node.name);
-    const callee = target === undefined ? undefined : input.files.get(target);
-    if (callee === undefined) {
+    const callee = calleeOf(file, node.name, input);
+    const nested = callee === undefined ? undefined : memo.get(callee.file);
+    if (nested === undefined) {
       continue;
     }
-    const nested = linkPropsOf(callee, input, memo, depth + 1);
     for (const [key, value] of Object.entries(node.props ?? {})) {
       const prop = value.type === 'expr' && nested.has(key) ? bound(value.value) : undefined;
       if (prop !== undefined) {
@@ -274,7 +299,6 @@ export function linkPropsOf(
       }
     }
   }
-  memo.set(file.file, found);
   return found;
 }
 
@@ -282,22 +306,22 @@ function instances(nodes: readonly PageNode[]): readonly { readonly node: Paired
   return tags(nodes).filter((entry) => entry.node.kind === 'component');
 }
 
-// Every element and component instance in preorder, with its structural path. Bounded by the tree's own bound.
+// Every element and component instance in preorder, with its structural path. It visits each node once.
 function tags(nodes: readonly PageNode[]): readonly { readonly node: PairedNode; readonly path: readonly number[] }[] {
   const found: { node: PairedNode; path: readonly number[] }[] = [];
   const pending = nodes.map((node, index) => ({ node, path: [index] as readonly number[] })).reverse();
-  for (let visited = 0; pending.length > 0; visited++) {
-    assert(visited < 20_000, 'tags: a file stays inside the tree bound');
+  while (pending.length > 0) {
     const entry = pending.pop();
     assert(entry !== undefined, 'tags: the stack holds an entry');
     if (entry.node.kind === 'component' || entry.node.kind === 'element') {
       found.push({ node: entry.node, path: entry.path });
     }
-    pending.push(
-      ...nodeChildren(entry.node)
-        .map((child, index) => ({ node: child, path: [...entry.path, index] }))
-        .reverse(),
-    );
+    const children = nodeChildren(entry.node);
+    for (let index = children.length - 1; index >= 0; index--) {
+      const node = children[index];
+      assert(node !== undefined, 'tags: the child exists');
+      pending.push({ node, path: [...entry.path, index] });
+    }
   }
   return found;
 }

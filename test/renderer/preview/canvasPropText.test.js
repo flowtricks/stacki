@@ -153,11 +153,12 @@ test('the selection focus contract accepts paths and rejects malformed messages'
   assert.deepEqual(parseCanvasTextFocus({ type: 'avb:text-focus', paths: [''] }).paths, [], 'an empty path is no path');
   assert.throws(() => parseCanvasTextFocus({ type: 'avb:text-focus', paths: '0' }));
   assert.throws(() => parseCanvasTextFocus({ type: 'avb:text-focus', paths: [3] }));
-  const deep = Array.from({ length: 257 }, (_, index) => String(index));
-  assert.throws(() => parseCanvasTextFocus({ type: 'avb:text-focus', paths: deep }));
+  // Rule 11: a selection of any size is focused whole.
+  const many = Array.from({ length: 5_000 }, (_, index) => String(index));
+  assert.equal(parseCanvasTextFocus({ type: 'avb:text-focus', paths: many, occurrence: 250_000 }).paths.length, 5_000);
+  assert.equal(canvasTextFocus(many).paths.length, 5_000);
   assert.deepEqual(canvasTextFocus(['0']), { type: 'avb:text-focus', paths: ['0'] });
   assert.throws(() => canvasTextFocus(['']), /Canvas text focus names real paths/);
-  assert.throws(() => canvasTextFocus(deep), /Canvas text focus stays within its bound/);
 });
 
 test('a prop rendered as HTML edits each text run and saves the HTML back', async () => {

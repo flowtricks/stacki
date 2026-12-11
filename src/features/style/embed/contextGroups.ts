@@ -13,9 +13,6 @@ import type { ResolvedBreakpoint } from '../../../../shared/properties/projectBr
 import type { StyleContext } from '../model/resolved';
 import { describeCondition, orderByBar } from './contextRows';
 
-/** The most contexts grouped: a query list is a handful; the bound keeps the walk honest. */
-export const CONTEXT_GROUP_ENTRIES_MAX = 512;
-
 /** Where a query is written: the stylesheet key and the selector it nests in. */
 export interface ContextGroupKey {
   readonly source: string | undefined;
@@ -42,7 +39,6 @@ export function groupContexts<T extends { readonly context: StyleContext; readon
   items: readonly T[],
   resolved: readonly ResolvedBreakpoint[],
 ): ContextGroup<T>[] {
-  assert(items.length <= CONTEXT_GROUP_ENTRIES_MAX, 'groupContexts: a context list is bounded');
   const result: ContextGroup<T>[] = [];
   const groups = new Map<string, { key: ContextGroupKey; items: T[] }>();
   const loose: T[] = [];

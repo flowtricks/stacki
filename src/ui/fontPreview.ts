@@ -3,16 +3,13 @@
 // so two tiles never draw in each other's face. Faces are reference-counted:
 // a tile acquires one while it is mounted and releases it when it goes, and a
 // face no tile holds is taken out of `document.fonts`, so browsing a folder of
-// fonts does not leave every one of them registered for the window's life. At
-// most FONT_FACES_MAX faces are held at once; a tile past that shows the plain
-// file tile, as it does when a font fails to load.
+// fonts does not leave every one of them registered for the window's life. The
+// faces held are those of the tiles on screen, however many that is.
 import { useEffect, useState } from 'react';
 import { assert } from '../../shared/core/assert';
 
 export const FONT_PREVIEW_EXTENSIONS = /\.(woff2?|ttf|otf)$/i;
 
-// A folder screen of tiles with room to spare; each face holds a decoded font.
-export const FONT_FACES_MAX = 48;
 // The URLs one font is tried from, in order (a custom scheme, then file://).
 const FONT_SOURCES_MAX = 4;
 
@@ -27,7 +24,7 @@ let familyCount = 0;
 
 /**
  * Starts (or joins) loading one font file; resolves to its family name, or
- * undefined when it cannot load or the cap is reached. Pair with releaseFontPreview.
+ * undefined when it cannot load. Pair with releaseFontPreview.
  */
 export function acquireFontPreview(key: string, sources: readonly string[]): Promise<string | undefined> {
   assert(key.length > 0, 'A font preview has a key');
@@ -37,14 +34,10 @@ export function acquireFontPreview(key: string, sources: readonly string[]): Pro
     existing.holders++;
     return existing.load.then((face) => (face === undefined ? undefined : existing.family));
   }
-  if (held.size >= FONT_FACES_MAX) {
-    return Promise.resolve(undefined);
-  }
   familyCount++;
   const family = `stacki-font-preview-${familyCount}`;
   const entry: HeldFace = { family, load: loadFace(family, sources), holders: 1 };
   held.set(key, entry);
-  assert(held.size <= FONT_FACES_MAX, 'Held font faces stay within their cap');
   return entry.load.then((face) => {
     // Released while loading: the face never stays registered.
     if (held.get(key) !== entry && face !== undefined) {
@@ -72,7 +65,7 @@ export function releaseFontPreview(key: string): void {
   }
 }
 
-/** How many faces are held now; for tests and the cap. */
+/** How many faces are held now; for tests. */
 export function heldFontPreviewCount(): number {
   return held.size;
 }

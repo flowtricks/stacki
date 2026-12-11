@@ -39,10 +39,6 @@ export const messages = {
   'selectors.folder.root': 'Root proyek',
   'selectors.keepList.readError': 'Tidak dapat membaca .stacki/styles.json: {error}',
   'selectors.lock.changeSheet': 'Ubah kunci stylesheet',
-  'selectors.lock.tooMany': {
-    other:
-      'Membuka kunci {selector} akan mengunci {count} gaya lain di {where} satu per satu, melewati batas {limit} nama di .stacki/styles.json. Buka kunci {where} saja.',
-  },
   'selectors.lock.unlockStyle': 'Buka kunci gaya',
   'selectors.more': 'Tampilkan lebih banyak',
   'selectors.notes': { other: '{count} file tidak diperiksa' },
@@ -60,8 +56,6 @@ export const messages = {
   'selectors.problem.styleNoClosing': 'Blok {tag} tidak memiliki tag penutup di tempat parser menaruhnya',
   'selectors.problem.styleNoPosition': 'Blok {tag} tidak memiliki posisi sumber',
   'selectors.problem.tagOpen': 'Sebuah tag tidak pernah ditutup dengan >',
-  'selectors.problem.tooManySelectors': 'Proyek memiliki terlalu banyak selector',
-  'selectors.problem.tooManyToCheck': 'Terlalu banyak selector untuk diperiksa',
   'selectors.reason.computedClasses': '{to} menghitung class dari data yang dimuat {from} dari luar proyek',
   'selectors.reason.injectedHtml': '{to} menyisipkan HTML yang dapat disediakan {from} dari luar proyek',
   'selectors.reason.packageFile': 'File paket yang terinstal tidak dapat dibaca: {detail}',

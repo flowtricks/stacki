@@ -41,11 +41,6 @@ export const messages = {
   'selectors.folder.root': 'Racine du projet',
   'selectors.keepList.readError': 'Impossible de lire .stacki/styles.json : {error}',
   'selectors.lock.changeSheet': 'Modifier le verrou de la feuille de style',
-  'selectors.lock.tooMany': {
-    one: 'Déverrouiller {selector} verrouillerait 1 autre style dans {where} un par un, au-delà de la limite de {limit} noms de .stacki/styles.json. Déverrouillez plutôt {where}.',
-    other:
-      'Déverrouiller {selector} verrouillerait {count} autres styles dans {where} un par un, au-delà de la limite de {limit} noms de .stacki/styles.json. Déverrouillez plutôt {where}.',
-  },
   'selectors.lock.unlockStyle': 'Déverrouiller le style',
   'selectors.more': 'Afficher plus',
   'selectors.notes': { one: '1 fichier non vérifié', other: '{count} fichiers non vérifiés' },
@@ -63,8 +58,6 @@ export const messages = {
   'selectors.problem.styleNoClosing': 'Un bloc {tag} n’a pas de balise de fermeture là où l’analyseur l’a placée',
   'selectors.problem.styleNoPosition': 'Un bloc {tag} n’a pas de position dans le code',
   'selectors.problem.tagOpen': 'Une balise n’est jamais fermée par >',
-  'selectors.problem.tooManySelectors': 'Le projet contient trop de sélecteurs',
-  'selectors.problem.tooManyToCheck': 'Trop de sélecteurs à vérifier',
   'selectors.reason.computedClasses': '{to} calcule des classes à partir de données que {from} charge depuis l’extérieur du projet',
   'selectors.reason.injectedHtml': '{to} insère du HTML que {from} peut recevoir de l’extérieur du projet',
   'selectors.reason.packageFile': 'Impossible de lire un fichier d’un paquet installé : {detail}',

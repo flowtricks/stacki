@@ -14,8 +14,6 @@ import { assert } from '../core/assert';
 export const PREVIEW_SNAPSHOT_LIMITS = {
   /** The attempt labels a page reports (previewAttemptLabels), so a message names one of a few words. */
   attemptsMax: 6,
-  /** One snapshot's markup. A cache policy, not a limit on any project file: a larger render is shown live instead. */
-  htmlCharsMax: 3_000_000,
   /** A rendered box's side, in CSS pixels; a stage cannot be wider than the 1200 px layout, but may be tall. */
   boxPixelsMax: 100_000,
   /** Characters of a key: two 53-bit hashes in hexadecimal. */
@@ -243,7 +241,7 @@ export function parsePreviewSnapshotMessage(input: unknown): PreviewSnapshotMess
   if (!isSnapshotKey(key) || typeof html !== 'string' || box === undefined || attempt === undefined) {
     return undefined;
   }
-  if (html.length === 0 || html.length > PREVIEW_SNAPSHOT_LIMITS.htmlCharsMax) {
+  if (html.length === 0) {
     return undefined;
   }
   return { key, html, box, attempt, paint: parseSnapshotPaint('paint' in input ? input.paint : undefined) };

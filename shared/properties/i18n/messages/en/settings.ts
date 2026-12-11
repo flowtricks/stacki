@@ -142,7 +142,7 @@ export const messages = {
   'settings.breakpoints.desktopNote': 'Used when you choose Desktop in a window too narrow for it: this width, scaled to fit. Never used as a media query.',
   'settings.breakpoints.error.desktopFlips': '{name} ({limit}) would end up on the other side of Desktop.',
   'settings.breakpoints.error.file': 'The breakpoints file could not be used, so the defaults are shown and the file is left as it is. {message}',
-  'settings.breakpoints.error.name': 'A name is 1 to {maximum} characters, and each one is different.',
+  'settings.breakpoints.error.name': 'A name can’t be empty, and each one is different.',
   'settings.breakpoints.error.order': '{row} must be smaller than {above} ({limit}).',
   'settings.breakpoints.error.orderBelow': '{row} must be larger than {below} ({limit}).',
   'settings.breakpoints.error.pxWhole': 'px widths are whole numbers. Use rem for decimals, such as 62.5rem.',
@@ -154,7 +154,6 @@ export const messages = {
   'settings.breakpoints.explain':
     'A number wider than Desktop is a width >= value query; a narrower one is width < value. The preview jumps to the width it starts at: 64rem is 1023px, 100rem is 1600px (1rem is 16px). Type rem or px, a bare number is px, and the numbers must go down the list. Desktop is only the frame width in the side-by-side view.',
   'settings.breakpoints.frame': '{width}px frame',
-  'settings.breakpoints.full': 'You can have up to {count} breakpoints.',
   'settings.breakpoints.intro': 'Saved in .stacki/breakpoints.json, so Stacki Desktop and Studio share them.',
   'settings.breakpoints.laptop': 'Laptop',
   'settings.breakpoints.nameLabel': 'Name of {device}',

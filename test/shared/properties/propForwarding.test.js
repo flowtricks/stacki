@@ -87,16 +87,13 @@ test('a chain resolves across hops and names the component the type is stated in
   }
 });
 
-test('a chain longer than the hop bound stops at the bound', () => {
+test('a chain of forty hops is followed to its end', () => {
   const chain = [SECTION];
-  for (let index = 0; index < PROP_FORWARD_LIMITS.hopsMax + 2; index++) {
+  for (let index = 0; index < 40; index++) {
     const previous = chain[chain.length - 1];
     chain.push(component(`src/Hop${index}.astro`, `Hop${index}`, [untyped('theme')], { vague: ['theme'], links: [link('theme', previous.file)] }));
   }
-  const resolved = resolveForwardedSchemas(chain);
-  assert.equal(field(resolved, 'src/Hop0.astro', 'theme').type, 'enum');
-  assert.equal(field(resolved, `src/Hop${PROP_FORWARD_LIMITS.hopsMax - 1}.astro`, 'theme').type, 'enum');
-  assert.equal(field(resolved, `src/Hop${PROP_FORWARD_LIMITS.hopsMax}.astro`, 'theme').type, 'other', 'one hop past the bound is not followed');
+  assert.equal(field(resolveForwardedSchemas(chain), 'src/Hop39.astro', 'theme').type, 'enum');
 });
 
 test('a cycle of vague props settles with nothing to give', () => {

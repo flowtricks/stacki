@@ -239,17 +239,16 @@ function addRow(target: GestureTarget, values: Extract<CsvGesture, { kind: 'add-
   return rowGesture(target, ok([{ kind: 'insert-row', at: table.rows.length, values: cells }]), id);
 }
 
-const ADDRESSES_MAX = 1000;
-
 function freeAddress(taken: ReadonlySet<string>): string {
-  for (let index = 1; index <= ADDRESSES_MAX; index += 1) {
+  // One more try than there are rows: one of them is free.
+  for (let index = 1; index <= taken.size + 1; index += 1) {
     // i18n-ignore: A page address written to the person's file.
     const address = index === 1 ? 'untitled' : `untitled-${index}`;
     if (!taken.has(address)) {
       return address;
     }
   }
-  throw new Error('Rename some untitled rows before adding another.');
+  assert(false, 'freeAddress: a finite table cannot take every address');
 }
 
 // --- columns -----------------------------------------------------------------------------------

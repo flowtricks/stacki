@@ -7,6 +7,7 @@
 // never a card inside the dialog's card. The header holds Duplicate, Delete and Close. Every step that writes asks first,
 // inside the dialog, with what will happen (the plan main worked out without writing); nothing here is a native dialog.
 // Host-agnostic: Desktop and Studio pass what they can do, and say why in place of what they cannot.
+import { useGrowingSlice } from '../../ui/growingSlice';
 import { useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { assert } from '../../../shared/core/assert';
@@ -598,16 +599,20 @@ function ConfirmStep({ model, props }: { readonly model: Model; readonly props: 
   );
 }
 
+/** Places drawn at a time; the rest come as the list is scrolled. */
+const REVIEWS_BATCH = 100;
+
 function ReviewList({ summary }: { readonly summary: PageSettingsSummary }) {
   const translate = useTranslate();
+  const { shown, more, rootRef, sentinelRef } = useGrowingSlice('reviews', summary.reviews.length, REVIEWS_BATCH);
   if (summary.reviews.length === 0) {
     return undefined;
   }
   return (
     <div className="page-settings-review">
       <div className="page-settings-note">{translate('pages.settings.confirm.review')}</div>
-      <ul>
-        {summary.reviews.map((review) => (
+      <ul ref={rootRef}>
+        {summary.reviews.slice(0, shown).map((review) => (
           <li key={review.file + ':' + review.line}>
             <span className="page-settings-review-place">
               {review.file}:{review.line}
@@ -615,8 +620,8 @@ function ReviewList({ summary }: { readonly summary: PageSettingsSummary }) {
             <span className="page-settings-review-text">{review.text}</span>
           </li>
         ))}
+        {more && <li ref={sentinelRef} aria-hidden="true" />}
       </ul>
-      {summary.reviewsMore > 0 && <div className="page-settings-note">{translate('pages.settings.confirm.reviewMore', { count: summary.reviewsMore })}</div>}
     </div>
   );
 }

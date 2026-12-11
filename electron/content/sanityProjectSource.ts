@@ -27,8 +27,6 @@ const CONFIG_FILES = [
   'sanity.cli.js',
   'sanity.cli.mjs',
 ] as const;
-const CONFIG_BYTES_MAX = 256 * 1024;
-const IDS_PER_FILE_MAX = 8;
 // Sanity project ids are short lowercase letters and digits; a dataset may also hold `_` and `-`.
 const PROJECT_ID = /^[a-z0-9]{1,32}$/;
 const PROJECT_ID_KEY = /(?<![\w$])projectId\s*:/y;
@@ -58,9 +56,8 @@ function configStrings(source: string, find: { readonly key: RegExp; readonly na
         found.push(value);
       }
     }
-    return found.length < IDS_PER_FILE_MAX;
+    return true;
   });
-  assert(found.length <= IDS_PER_FILE_MAX, 'One file gives a bounded number of values');
   return found;
 }
 
@@ -91,16 +88,12 @@ export function siteConfigProjectIds(projectRoot: string): readonly string[] {
       }
     }
   }
-  assert(ids.length <= CONFIG_FOLDERS.length * CONFIG_FILES.length * IDS_PER_FILE_MAX, 'The site gives a bounded number of ids');
   return ids;
 }
 
-// A config file's text, or nothing when it is missing, unreadable or too long.
+// A config file's text, or nothing when it is missing or unreadable.
 function readConfig(file: string): string {
   try {
-    if (fs.statSync(file).size > CONFIG_BYTES_MAX) {
-      return '';
-    }
     return fs.readFileSync(file, 'utf8');
   } catch {
     return '';

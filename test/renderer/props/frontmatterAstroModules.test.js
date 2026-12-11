@@ -218,7 +218,7 @@ test('collection queries: literal calls are read, the rest refused', () => {
   assert.deepEqual(read("getEntry('../x', 'a')"), [], 'Not a collection name');
   assert.deepEqual(read("render('clinics')", 'render'), [], 'Not a query function');
   const many = ['a', 'b', 'c', 'd', 'e', 'f'].map((name) => `getCollection('${name}')`).join(';');
-  assert.equal(read(many, 'getCollection').length, 4, 'A row offers at most four collections');
+  assert.equal(read(many, 'getCollection').length, 6, 'A row offers every collection');
 });
 
 test('collection definitions: the config, the line, the loader’s folder, and the entry file', () => {

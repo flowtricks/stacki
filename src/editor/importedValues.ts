@@ -13,15 +13,15 @@
 // Each host reads the module text its own way (Desktop over IPC, Studio from
 // its dev server); readImportedValues is the part both share.
 
+import { PLATFORM_LIMITS } from '../../shared/core/limits';
 import { assert } from '../../shared/core/assert';
 import { escapeRegExp } from '../../shared/core/regExpText';
 import { NON_DATA_EXT, TOOL_MODULE, scanValue, skipString, type ImportLike } from './dataSource';
 
 export const IMPORTED_VALUE_LIMITS = {
-  // Distinct modules read for one file. A page imports a handful of data modules.
-  modulesMax: 16,
-  // Names exported in one `export { … }` list that are looked at.
-  exportListNamesMax: 256,
+  // Distinct modules read for one file, and names looked at in one `export { … }` list: every one.
+  modulesMax: PLATFORM_LIMITS.arrayLengthMax,
+  exportListNamesMax: PLATFORM_LIMITS.arrayLengthMax,
 } as const;
 
 /**

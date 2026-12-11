@@ -86,7 +86,6 @@ export const messages = {
   'workspace.files.error.tooMany': '{name} kopyası için boş ad kalmadı',
   'workspace.files.find': 'Ada göre dosya bul',
   'workspace.files.findClear': 'Temizle',
-  'workspace.files.findMore': 'Daha fazla eşleşme gösterilmiyor',
   'workspace.files.findNone': 'Eşleşen dosya adı yok',
   'workspace.files.menu.copy': 'Kopyala',
   'workspace.files.menu.copyPath': 'Yolu kopyala',
@@ -114,8 +113,6 @@ export const messages = {
   'workspace.files.git.modified': 'Son commit’ten sonra değiştirildi',
   'workspace.files.git.renamed': 'Son commit’ten sonra yeniden adlandırıldı veya taşındı',
   'workspace.files.git.renamedFrom': 'Eski konumu: {from} (yeniden adlandırıldı veya taşındı)',
-  'workspace.files.git.tooMany':
-    '{limit} sayısından fazla dosya değişti, bu yüzden Dosyalar Git işaretlerini göstermiyor. Oluşturulan klasörleri .gitignore dosyasına ekleyin.',
   'workspace.files.git.untracked': 'Takip edilmiyor: Git’in henüz takip etmediği yeni bir dosya',
   'workspace.files.name': 'Ad',
   'workspace.files.nameProblem.control': 'Ad, denetim karakterleri içeremez',

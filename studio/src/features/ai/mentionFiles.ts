@@ -5,15 +5,12 @@ import { assert } from '../../../vendor/stacki/shared/core/assert';
 import { isProjectRelativePath, plainTextOf, type ComposerSegments, type MentionChip } from '../../../vendor/stacki/shared/properties/ai/mentions';
 import type { Project } from '../project/projectClient';
 
-/** The most project files the picker will search; a larger project is searched in its first files only. */
-export const MENTION_FILES_MAX = 5000;
-
 /** Project files, relative to the project root, without repeats. The open file leads so it is the first thing offered. */
 export function mentionFiles(project: Pick<Project, 'pages' | 'components' | 'assets'>, openFile: string): readonly string[] {
   const all = [openFile, ...project.pages, ...project.components.map((component) => component.file), ...project.assets];
   const unique = [...new Set(all)].filter(isProjectRelativePath);
   assert(unique.length <= all.length, 'mentionFiles: removing repeats cannot add files');
-  return unique.slice(0, MENTION_FILES_MAX);
+  return unique;
 }
 
 export function baseName(path: string): string {

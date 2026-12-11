@@ -1,5 +1,6 @@
 import { assert } from '../../../shared/core/assert';
 import { LIMITS } from '../../../shared/core/limits';
+import { substituteVariables } from '../../../shared/properties/variableGroups';
 
 // Fluid type, and whether a reader can enlarge it.
 //
@@ -9,29 +10,11 @@ import { LIMITS } from '../../../shared/core/limits';
 // with the keystroke — waiting for the save would mean the warning arrives
 // after the decision it was meant to inform.
 
-// A chain of variables that refer to variables is short in any real stylesheet;
-// past this many hops the value is returned as far as it got, which also stops
-// a self-referencing variable from looping.
-const FLUID_LIMITS = { referenceDepthMax: 8 } as const;
-
 // A value with its variables substituted, following references until nothing
 // is left to follow. `overrides` is what is being typed right now, which is not
 // yet what the file says.
-export function resolveValue(value: string, values?: Readonly<Record<string, string>>, overrides?: Readonly<Record<string, string>>, depth = 0): string {
-  if (depth > FLUID_LIMITS.referenceDepthMax) {
-    return value;
-  }
-  const next = String(value).replace(
-    /var\(\s*(--[\w-]+)\s*(?:,([^()]*(?:\([^()]*\)[^()]*)*))?\)/g,
-    (whole: string, name: string, fallback: string | undefined): string => {
-      const found = overrides?.[name] ?? values?.[name];
-      if (found !== undefined) {
-        return found;
-      }
-      return fallback !== undefined ? fallback.trim() : whole;
-    },
-  );
-  return next === String(value) ? next : resolveValue(next, values, overrides, depth + 1);
+export function resolveValue(value: string, values?: Readonly<Record<string, string>>, overrides?: Readonly<Record<string, string>>): string {
+  return substituteVariables(value, (name) => overrides?.[name] ?? values?.[name]);
 }
 
 //

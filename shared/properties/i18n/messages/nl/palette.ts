@@ -76,7 +76,6 @@ export const messages = {
     one: '{count} instantie wordt verwijderd, met alles erin:',
     other: '{count} instanties worden verwijderd, met alles erin:',
   },
-  'palette.remove.more': { one: 'en nog {count} bestand', other: 'en nog {count} bestanden' },
   'palette.remove.place': '{path}: {count}', // same
   'palette.remove.reason.content': 'een instantie in Markdown',
   'palette.remove.reason.dynamicImport': 'een dynamische import',

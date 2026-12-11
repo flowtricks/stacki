@@ -1,8 +1,8 @@
 // Page performance, measured locally: main loads the route from the project's
 // dev server in a hidden window and reads what the browser itself reports
 // (PerformanceObserver, resource timing, the images and fonts on the page).
-// This module is the boundary for that report — every field is parsed and
-// bounded here — and turns it into findings and a simple score. The numbers
+// This module is the boundary for that report — every field is parsed
+// here — and turns it into findings and a simple score. The numbers
 // come from a dev server, which serves unbundled modules: request counts and
 // sizes run high, so the panel labels them approximations.
 import { assert } from '../core/assert';
@@ -11,11 +11,6 @@ import { auditFinding, detailText, labelText, type AuditFinding } from './auditF
 import { parseMarker, type RenderedSource } from './auditRendered';
 
 export const MEASUREMENT_LIMITS = {
-  imagesMax: 200,
-  resourcesMax: 500,
-  shiftsMax: 50,
-  fontsMax: 100,
-  textCharsMax: 2_048,
   /** How long main waits for one page before giving up. */
   pageMsMax: 30_000,
 } as const satisfies Record<string, number>;
@@ -65,15 +60,16 @@ function bounded(value: unknown, where: string): string {
   if (typeof value !== 'string') {
     throw new Error(`Measurement.${where}: expected a string`);
   }
-  return value.slice(0, MEASUREMENT_LIMITS.textCharsMax);
+  return value;
 }
 
-function items(value: unknown, where: string, max: number): readonly unknown[] {
+// The page's own lists, whole: a page with a thousand images reports all of them.
+function items(value: unknown, where: string): readonly unknown[] {
   const list = toArray(value);
   if (list === undefined) {
     throw new Error(`Measurement.${where}: expected an array`);
   }
-  return list.slice(0, max);
+  return list;
 }
 
 function element(value: unknown, where: string): MeasuredElement {
@@ -97,7 +93,7 @@ export function parseMeasurement(input: unknown): Measurement {
   }
   const lcp = value['lcpMs'];
   const lcpElement = value['lcpElement'];
-  const images = items(value['images'], 'images', MEASUREMENT_LIMITS.imagesMax).map((raw, index): MeasuredImage => {
+  const images = items(value['images'], 'images').map((raw, index): MeasuredImage => {
     const image = toRecord(raw);
     if (image === undefined) {
       throw new Error(`Measurement.images[${index}]: expected an object`);
@@ -114,22 +110,21 @@ export function parseMeasurement(input: unknown): Measurement {
       fetchPriority: bounded(image['fetchPriority'] ?? '', `images[${index}].fetchPriority`).toLowerCase(),
     };
   });
-  const strings = (key: string, max: number): readonly string[] => items(value[key], key, max).map((item, index) => bounded(item, `${key}[${index}]`));
+  const strings = (key: string): readonly string[] => items(value[key], key).map((item, index) => bounded(item, `${key}[${index}]`));
   const measurement: Measurement = {
     lcpMs: lcp === undefined ? undefined : finite(lcp, 'lcpMs'),
     lcpElement: lcpElement === undefined ? undefined : element(lcpElement, 'lcpElement'),
     cls: finite(value['cls'], 'cls'),
-    shifts: items(value['shifts'], 'shifts', MEASUREMENT_LIMITS.shiftsMax).map((raw, index) => element(raw, `shifts[${index}]`)),
+    shifts: items(value['shifts'], 'shifts').map((raw, index) => element(raw, `shifts[${index}]`)),
     tbtMs: finite(value['tbtMs'], 'tbtMs'),
     transferBytes: finite(value['transferBytes'], 'transferBytes'),
     requests: finite(value['requests'], 'requests'),
-    blocking: strings('blocking', MEASUREMENT_LIMITS.resourcesMax),
-    thirdParty: strings('thirdParty', MEASUREMENT_LIMITS.resourcesMax),
+    blocking: strings('blocking'),
+    thirdParty: strings('thirdParty'),
     images,
-    fontsWithoutDisplay: strings('fontsWithoutDisplay', MEASUREMENT_LIMITS.fontsMax),
+    fontsWithoutDisplay: strings('fontsWithoutDisplay'),
     devicePixelRatio: Math.max(1, finite(value['devicePixelRatio'] ?? 1, 'devicePixelRatio')),
   };
-  assert(measurement.images.length <= MEASUREMENT_LIMITS.imagesMax, 'parseMeasurement: images are bounded');
   return measurement;
 }
 

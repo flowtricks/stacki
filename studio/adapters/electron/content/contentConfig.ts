@@ -235,7 +235,6 @@ async function bundleWithEsbuild(build: BuildFunction, job: BundleJob): Promise<
     }),
   );
   const inputs = Object.keys(toRecord(toRecord(result?.['metafile'])?.['inputs']) ?? {});
-  assert(inputs.length <= MAIN_LIMITS.runnerInputsMax, 'A content config bundle has bounded inputs');
   return { outfile, inputs };
 }
 
@@ -274,7 +273,6 @@ async function bundleWithRolldown(build: BuildFunction, job: BundleJob): Promise
     .flatMap((chunk) => toArray(toRecord(chunk)?.['moduleIds']) ?? [])
     .filter((id): id is string => typeof id === 'string' && !id.startsWith('\0'))
     .map((id) => toPosix(path.relative(projectPath, id)));
-  assert(inputs.length <= MAIN_LIMITS.runnerInputsMax, 'A content config bundle has bounded inputs');
   return { outfile, inputs };
 }
 

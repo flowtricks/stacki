@@ -162,10 +162,8 @@ export function validate(mod, { collection, data }) {
 // and which rows it makes (electron/content/sources/buildCheck.ts). The parser
 // is part of the config this process already ran; a loader's load() never is.
 
-const PARSE_ROWS_MAX = 5000;
-// An answer is one line the app reads whole; past this it says "too large"
-// instead, and the app keeps its own reading of the file.
-const PARSE_ANSWER_CHARS_MAX = 2_000_000;
+// An answer is one line the app reads whole. A parser's rows go whole, however many; only an answer too large to be
+// one string (JSON.stringify throws) says "too large", and the app keeps its own reading of the file.
 
 export async function parseFile(mod, { collection, text }) {
   const loader = mod?.collections?.[collection]?.loader;
@@ -180,26 +178,18 @@ export async function parseFile(mod, { collection, text }) {
     return { threw: String(error?.message || error).slice(0, 300) };
   }
   if (Array.isArray(data)) {
-    if (data.length > PARSE_ROWS_MAX) {
-      return { tooMany: true };
-    }
-    return bounded({ shape: 'array', data });
+    return serialized({ shape: 'array', data });
   }
   if (data && typeof data === 'object') {
-    if (Object.keys(data).length > PARSE_ROWS_MAX) {
-      return { tooMany: true };
-    }
-    return bounded({ shape: 'keyed', data });
+    return serialized({ shape: 'keyed', data });
   }
   return { shape: 'other' };
 }
 
-function bounded(answer) {
-  let json;
+function serialized(answer) {
   try {
-    json = JSON.stringify(answer);
+    return JSON.parse(JSON.stringify(answer));
   } catch {
     return { tooLarge: true };
   }
-  return json.length <= PARSE_ANSWER_CHARS_MAX ? JSON.parse(json) : { tooLarge: true };
 }

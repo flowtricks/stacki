@@ -6,40 +6,36 @@ import { PLATFORM_LIMITS } from '../../core/limits';
 export const PACKAGES_LIMITS = {
   /** A package name: npm's own limit is 214 characters. */
   nameCharsMax: 214,
-  /** A version or a version range as package.json writes it ("^7.4.13", ">=22.12.0 <23", "workspace:*"). */
-  specCharsMax: 256,
-  /**
-   * Direct packages read from one package.json: a runaway guard, never a display cap (AGENTS.md rule 11: every
-   * package listed is shown). The shortest entry, `"a":"1",`, is 8 bytes, so a package.json within manifestBytesMax
-   * can never list more; the screen draws a long list a window at a time.
-   */
-  directPackagesMax: Math.floor((1024 * 1024) / 8),
-  /** Every package a lockfile records, direct and indirect: large sites reach a few thousand. */
-  lockPackagesMax: 20_000,
-  /** package.json is read whole; a real one is a few KiB. */
-  manifestBytesMax: 1024 * 1024,
-  /** A lockfile is read whole once; npm's for a large site is several MiB. */
-  lockfileBytesMax: 48 * 1024 * 1024,
+  /** A version or a version range as package.json writes it: the project's own text. */
+  specCharsMax: PLATFORM_LIMITS.stringUnitsMax,
+  /** Direct packages in one package.json: every one is listed (AGENTS.md rule 11); the screen draws a long list a window at a time. */
+  directPackagesMax: PLATFORM_LIMITS.arrayLengthMax,
+  /** Every package a lockfile records, direct and indirect: all of them. */
+  lockPackagesMax: PLATFORM_LIMITS.arrayLengthMax,
+  /** package.json is the project's own file, read whole. */
+  manifestBytesMax: PLATFORM_LIMITS.stringUnitsMax,
+  /** A lockfile is read whole once. */
+  lockfileBytesMax: PLATFORM_LIMITS.stringUnitsMax,
   /** A plain description, from the installed package or the registry, shown in one line or two. */
   descriptionCharsMax: 300,
-  /** Places a package is found in use, by file, before "and more": the opened row shows six, then the rest on request. */
-  useFilesMax: 40,
-  /** Places named in one file for one package or part ("line 13, line 40"): enough to step through a real file's uses. */
-  spotsPerFileMax: 20,
-  /** A line or a column a place names: a source file is at most sourceFileBytesMax long. */
-  spotPositionMax: 512 * 1024,
-  /** The parts of one package a project imports ("SplitText", "ScrollTrigger"), before the rest are left out. */
-  partsMax: 40,
-  /** Files named for one part, before "and more". */
-  partFilesMax: 8,
-  /** A part's name as written in an import: a subpath or a binding. */
-  partCharsMax: 120,
-  /** Source files whose imports are read for parts, from the same pass as uses: the first this many. */
-  partsFilesScannedMax: 500,
-  /** Source files read while looking for imports. */
-  sourceFilesScannedMax: 3000,
+  /** Files a package is found in: all of them. The opened row shows six, then the rest on request. */
+  useFilesMax: PLATFORM_LIMITS.arrayLengthMax,
+  /** Places named in one file for one package or part: all of them. */
+  spotsPerFileMax: PLATFORM_LIMITS.arrayLengthMax,
+  /** A line or a column a place names: inside a source file, which is one string. */
+  spotPositionMax: PLATFORM_LIMITS.stringUnitsMax,
+  /** The parts of one package a project imports: all of them. */
+  partsMax: PLATFORM_LIMITS.arrayLengthMax,
+  /** Files named for one part: all of them. */
+  partFilesMax: PLATFORM_LIMITS.arrayLengthMax,
+  /** A part's name as written in an import. */
+  partCharsMax: PLATFORM_LIMITS.stringUnitsMax,
+  /** Source files whose imports are read for parts: all of them. */
+  partsFilesScannedMax: PLATFORM_LIMITS.arrayLengthMax,
+  /** Source files read while looking for imports: all of them. */
+  sourceFilesScannedMax: PLATFORM_LIMITS.arrayLengthMax,
   /** One source file read while looking for imports. */
-  sourceFileBytesMax: 512 * 1024,
+  sourceFileBytesMax: PLATFORM_LIMITS.stringUnitsMax,
   /** Warnings shown for one package (missing peers, engines). */
   warningsMax: 12,
   /** Registry answers for "Check for updates": one request per direct package, paced by safeFetch's own limits. */

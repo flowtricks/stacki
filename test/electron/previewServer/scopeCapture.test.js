@@ -98,16 +98,18 @@ test('the bindings are the frontmatter’s top-level values, and only those', ()
   const long = `${'// padding\n'.repeat(60_000)}const afterPadding = 1;`;
   assert.ok(long.length > 200_000, 'the frontmatter is past the old 200 000 unit bound');
   assert.deepEqual(frontmatterBindings(long), ['afterPadding'], 'a long frontmatter is parsed for its bindings, whatever its length');
-  const many = Array.from({ length: PREVIEW_SCOPE_LIMITS.namesMax + 10 }, (_, i) => `const value${i} = ${i};`).join('\n');
-  assert.equal(frontmatterBindings(many).length, PREVIEW_SCOPE_LIMITS.namesMax, 'the names are bounded');
+  const many = Array.from({ length: 2_000 }, (_, i) => `const value${i} = ${i};`).join('\n');
+  assert.equal(frontmatterBindings(many).length, 2_000, 'every name is captured');
+  const deep = `const ${'{ a: '.repeat(60)}innermost${' }'.repeat(60)} = data;`;
+  assert.deepEqual(frontmatterBindings(deep), ['innermost'], 'a pattern nested past the old bound is still read');
 });
 
 test('the capture statement refuses what it cannot safely write', () => {
   assert.throws(() => scopeCaptureStatement('src/pages/a.astro', []), /at least one binding/);
   assert.throws(() => scopeCaptureStatement('src/pages/a.astro', ['not-a-name']), /is an identifier/);
   assert.throws(() => scopeCaptureStatement('src/pages/a.astro', ['__stackiScope']), /capture’s own local/);
-  const tooMany = Array.from({ length: PREVIEW_SCOPE_LIMITS.namesMax + 1 }, (_, i) => `value${i}`);
-  assert.throws(() => scopeCaptureStatement('src/pages/a.astro', tooMany), /bounded number/);
+  const lots = Array.from({ length: 2_000 }, (_, i) => `value${i}`);
+  assert.match(scopeCaptureStatement('src/pages/a.astro', lots), /get value1999\(\)/);
   // The file path is written as a string literal, whatever it holds.
   assert.match(scopeCaptureStatement('src/pages/"quoted".astro', ['a']), /"src\/pages\/\\"quoted\\"\.astro"/);
 });

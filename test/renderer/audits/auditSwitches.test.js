@@ -195,7 +195,7 @@ async function mount(settings, findings = FINDINGS, lintStatus = undefined) {
   if (lintStatus !== undefined) {
     await act(async () => audits.updateLintAuditsState((state) => ({ ...state, status: { kind: 'ready', status: lintStatus } })));
   }
-  const report = { scope: 'site', findings, files: 1, unreadable: 0, skipped: 0, rendered: { tag: 'done', pages: 1 }, checkedAt: Date.now(), trees: new Map() };
+  const report = { scope: 'site', findings, files: 1, unreadable: 0, rendered: { tag: 'done', pages: 1 }, checkedAt: Date.now(), trees: new Map() };
   await act(async () => audits.updateAuditState((state) => ({ ...state, report, ignores: { source: undefined, value: settings } })));
   const container = document.createElement('div');
   document.body.append(container);

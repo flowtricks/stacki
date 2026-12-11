@@ -26,25 +26,19 @@ export const MAIN_LIMITS = {
    * reply longer than that could never reach the renderer, so the runner is
    * stopped instead of buffering toward it. */
   runnerLineCharsMax: LIMITS.ipcFieldCharsMax,
-  /** Source files one content config bundle may draw on: the config, its loaders and their
-   * imports. Each is statted on every read to tell whether the bundle is stale, so a graph far
-   * past any real config is a runaway import, refused rather than statted. */
-  runnerInputsMax: 10_000,
   /** The runner's stderr tail kept for an error message. */
   runnerStderrCharsMax: 4000,
   /** Output one command (git, the package manager, astro) may print before it
    * is killed. Node's own default, stated so no call relies on it. */
   commandOutputBytesMax: 1024 * 1024,
   /** Output one git command may print: a status or file listing of a very large project is far longer than a build's output. */
-  gitOutputBytesMax: 64 * 1024 * 1024,
+  gitOutputBytesMax: PLATFORM_LIMITS.stringUnitsMax,
   /** The part of a failed git command's output shown to the person; hooks print their verdict last, so the tail is kept. */
   gitMessageCharsMax: 4000,
-  /** Characters of one commit message: far past any real one, and well inside the argument limit of every platform. */
-  commitMessageCharsMax: 50_000,
+  /** A commit message longer than this travels in a file: Windows stops one command line at 32,767 characters. */
+  commitMessageArgumentCharsMax: 8_000,
   /** Paths one commit or restore may name; past this the listing no longer fits a process argument and a file carries it. */
   pathspecArgumentsMax: 200,
-  /** Files the commit picker lists. A project with more has a missing ignore rule, which is said instead of hiding files. */
-  statusFilesMax: 20_000,
   /**
    * The most changed lines `git:info` reports. The reminder to commit only asks whether the work reached a few hundred, so a
    * count past this is the same answer and stops being worth its precision; it also keeps the number a small safe integer.

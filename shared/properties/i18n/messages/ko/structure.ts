@@ -73,7 +73,6 @@ export const messages = {
   'structure.placement.voidParent': '“{parent}” 안에는 아무것도 넣을 수 없습니다.',
   'structure.row.imported': '{file}에서 가져옴',
   'structure.binding.label': '데이터 바인딩 {path}',
-  'structure.search.capped': '처음 {count}개 결과만 표시합니다. 더 입력하여 범위를 좁히세요.',
   'structure.search.hint': '단어, .class, #id, [attr=value], <tag>, /* 주석',
   'structure.search.noMatch': '일치하는 요소가 없습니다',
   'structure.search.placeholder': '레이어 검색',

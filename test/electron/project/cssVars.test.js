@@ -87,6 +87,11 @@ const cssFiles = (root) => {
   // The prefix as a variable of its own counts too: all or none.
   const self = ['--gap-1', '--gap-1-min', '--gap-1-max', '--gap-2-min', '--gap-2-max', '--gap-3', '--gap-3-min', '--gap-3-max'];
   check('a base value present in only some prefixes splits them', columnsOf(self).join(';') === 'gap-1,gap-3|min,max', JSON.stringify(columnsOf(self)));
+  // A large design system: every table is found, not only the first few.
+  const tables = Array.from({ length: 120 }, (_, index) =>
+    [`a${index}x`, `b${index}x`].flatMap((prefix) => [`--${prefix}-r${index}q`, `--${prefix}-s${index}q`]),
+  ).flat();
+  check('every family of a large stylesheet becomes a table', findFamilies(tables).families.length === 120, String(findFamilies(tables).families.length));
 }
 
 // --- a stylesheet written by hand, with the shapes the real one lacks -------

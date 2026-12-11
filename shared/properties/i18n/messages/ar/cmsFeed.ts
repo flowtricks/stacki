@@ -32,7 +32,7 @@ export const messages = {
   'cmsFeed.step.find': 'البحث عن الموجز',
   'cmsFeed.step.idFrom': 'عناوين الصفحات من',
   'cmsFeed.step.itemsMax': 'المنشورات المراد الاحتفاظ بها',
-  'cmsFeed.step.itemsMaxTip': 'أحدث المنشورات، حتى 200.',
+  'cmsFeed.step.itemsMaxTip': 'أحدث المنشورات، حتى 1000.',
   'cmsFeed.step.plainTextTip': 'تُحفظ المنشورات كنص عادي: يُستبعد تنسيقها.',
   'cmsFeed.step.postCount': {
     zero: 'لا توجد منشورات',

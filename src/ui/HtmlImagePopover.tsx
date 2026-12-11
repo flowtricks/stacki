@@ -9,8 +9,7 @@ import { useTranslate } from '../lib/i18n/useTranslate';
 import { ASTRO_FITS, ASTRO_LAYOUTS, ASTRO_LOADINGS, settingValue, supportedSettings, withSetting, type AstroImageSetting } from './astroImageSettings';
 import Dropdown from './Dropdown';
 import { ReplaceIcon, TrashIcon } from './Icons';
-import { RICH_IMAGE_LIMITS } from './richTextImages';
-import { IMAGE_EDIT_LIMITS, type ImageFacts } from './richImageEdits';
+import type { ImageFacts } from './richImageEdits';
 import { Switch } from './Switch';
 
 /** What the popover may offer: the format decides Optimized, the project's Astro decides its settings. */
@@ -119,7 +118,6 @@ export function HtmlImagePopover(props: {
         label={translate('ui.htmlImage.alt')}
         placeholder={translate('ui.htmlImage.altPlaceholder')}
         value={facts.alt}
-        charsMax={RICH_IMAGE_LIMITS.altCharsMax}
         autoFocus={facts.alt === ''}
         onChange={(alt) => props.onChange({ alt })}
       />
@@ -128,7 +126,6 @@ export function HtmlImagePopover(props: {
           label={translate('ui.htmlImage.title')}
           placeholder={translate('ui.htmlImage.titlePlaceholder')}
           value={facts.title}
-          charsMax={IMAGE_EDIT_LIMITS.textCharsMax}
           onChange={(title) => props.onChange({ title })}
         />
       )}
@@ -137,7 +134,6 @@ export function HtmlImagePopover(props: {
           label={translate('ui.htmlImage.link')}
           placeholder={translate('ui.htmlImage.linkPlaceholder')}
           value={facts.href}
-          charsMax={IMAGE_EDIT_LIMITS.textCharsMax}
           onChange={(href) => props.onChange({ href })}
         />
       )}
@@ -146,7 +142,6 @@ export function HtmlImagePopover(props: {
           label={translate('ui.htmlImage.caption')}
           placeholder={translate('ui.htmlImage.captionPlaceholder')}
           value={facts.caption}
-          charsMax={IMAGE_EDIT_LIMITS.textCharsMax}
           onChange={(caption) => props.onChange({ caption })}
         />
       )}
@@ -259,7 +254,6 @@ function AstroSettings(props: {
         label={translate('ui.htmlImage.position')}
         placeholder={translate('ui.htmlImage.positionPlaceholder')}
         value={settingValue(props.props, 'position') ?? ''}
-        charsMax={IMAGE_EDIT_LIMITS.textCharsMax}
         onChange={(value) => set('position', value)}
       />,
     );
@@ -283,7 +277,6 @@ function AstroSettings(props: {
         label={translate('ui.htmlImage.class')}
         placeholder=""
         value={settingValue(props.props, 'class') ?? ''}
-        charsMax={IMAGE_EDIT_LIMITS.textCharsMax}
         onChange={(value) => set('class', value)}
       />,
     );
@@ -295,7 +288,6 @@ function TextRow(props: {
   readonly label: string;
   readonly placeholder: string;
   readonly value: string;
-  readonly charsMax: number;
   readonly autoFocus?: boolean;
   readonly onChange: (value: string) => void;
 }) {
@@ -306,7 +298,6 @@ function TextRow(props: {
         className="html-image-input"
         value={props.value}
         placeholder={props.placeholder}
-        maxLength={props.charsMax}
         autoFocus={props.autoFocus === true}
         spellCheck={false}
         onChange={(event) => props.onChange(event.target.value)}

@@ -26,9 +26,6 @@ export const CHIP_SELECTOR = '.expr-chip';
 /** Set on a field around chips: the kind of value the field takes, for chips whose own value is not known. */
 export const CHIP_EXPECT_ATTRIBUTE = 'data-chip-expect';
 
-// Chips decorated in one pass. A panel shows tens; more than this is a runaway, and the rest wait for the next change.
-export const CHIP_DECORATE_MAX = 2000;
-
 /**
  * What a chip stands for: the whole path of a chip reached through `?`
  * (`data-full`), else the expression it writes (`data-expr`, without the
@@ -90,14 +87,9 @@ export function decorateWithin(root: Element, resolver: ChipResolver, onValue?: 
     count++;
   }
   for (const chip of root.querySelectorAll(CHIP_SELECTOR)) {
-    if (count < CHIP_DECORATE_MAX) {
-      decorateChip(chip, resolver, onValue);
-      count++;
-    } else {
-      break;
-    }
+    decorateChip(chip, resolver, onValue);
+    count++;
   }
-  assert(count <= CHIP_DECORATE_MAX + 1, 'decorateWithin: bounded');
   return count;
 }
 

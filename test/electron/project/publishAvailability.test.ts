@@ -9,7 +9,7 @@ import path from 'node:path';
 import { git, setToolPathHome } from '#dist/electron/lib/nodeTools.js';
 import { ensureExcluded } from '#dist/electron/lib/projectExclusions.js';
 import { readPublishAvailability } from '#dist/electron/project/publishAvailability.js';
-import { readPublishTree, createPublishSnapshot } from '#dist/electron/project/publishSnapshot.js';
+import { readPublishTree, createPublishSource } from '#dist/electron/project/publishSnapshot.js';
 import { deploymentConfiguration, parseDeploymentReceipt, readDeploymentReceipt, recordDeployment } from '#dist/electron/project/publishReceipt.js';
 import { DesktopPublisher } from '#dist/electron/project/publisher.js';
 import commands from '#dist/electron/project/publishCommands.js';
@@ -276,20 +276,18 @@ test('availability and receipt parsers reject malformed boundary values', () => 
   }
 });
 
-test('snapshot bounds include files staged for removal', async (context) => {
+test('a large file staged for removal is still captured: a snapshot has no size limit', async (context) => {
   const root = await fixture(context);
   const ignored = path.join(root, '.env');
   await writeFile(ignored, 'Fixture only');
   await git(root, ['add', '--force', '.env']);
   await git(root, ['commit', '--message', 'Track fixture']);
   await git(root, ['rm', '--cached', '.env']);
-  // A sparse file tests the limit without allocating or hashing 256 MiB.
+  // A sparse file crosses the old 256 MiB bound without allocating it.
   await truncate(ignored, 268_435_457);
-  const snapshot = await createPublishSnapshot(root);
-  assert.equal(snapshot.ok, false);
-  if (!snapshot.ok) {
-    assert.match(snapshot.error.message, /256 MiB/);
-  }
+  const snapshot = await createPublishSource(root);
+  assert.ok(snapshot.ok, snapshot.ok ? '' : snapshot.error.message);
+  await rm(snapshot.value.temporary, { recursive: true, force: true });
 });
 
 test('Content-identical writes and ignored files never read as changes to publish', async (context) => {

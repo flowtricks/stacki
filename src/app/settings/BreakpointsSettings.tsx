@@ -349,7 +349,6 @@ export function BreakpointsSettings({
     );
   }
   const blocked = state.kind === 'blocked';
-  const full = list.length >= BREAKPOINT_LIMITS.countMax;
   const ups = list.filter((breakpoint) => breakpoint.direction === 'up');
   const downs = list.filter((breakpoint) => breakpoint.direction === 'down');
   const renderCard = (breakpoint: Breakpoint) => {
@@ -378,7 +377,6 @@ export function BreakpointsSettings({
             type="text"
             value={names[breakpoint.id] ?? name}
             disabled={!editable || blocked}
-            maxLength={BREAKPOINT_LIMITS.nameCharsMax}
             spellCheck={false}
             aria-label={translate('settings.breakpoints.nameLabel', { device: name })}
             aria-invalid={nameIssue === undefined ? undefined : true}
@@ -415,7 +413,6 @@ export function BreakpointsSettings({
             spellCheck={false}
             value={draft}
             disabled={!editable || blocked}
-            maxLength={BREAKPOINT_LIMITS.entryCharsMax}
             aria-label={translate('settings.breakpoints.widthLabel', { device: name })}
             aria-describedby={`breakpoints-query-${breakpoint.id}`}
             aria-invalid={problem === undefined ? undefined : true}
@@ -476,7 +473,6 @@ export function BreakpointsSettings({
             spellCheck={false}
             value={draft}
             disabled={!editable || blocked}
-            maxLength={BREAKPOINT_LIMITS.entryCharsMax}
             aria-label={translate('settings.breakpoints.widthLabel', { device: translate('settings.breakpoints.desktop') })}
             aria-describedby="breakpoints-query-desktop"
             aria-invalid={problem === undefined ? undefined : true}
@@ -539,13 +535,11 @@ export function BreakpointsSettings({
           )}
         </div>
         <div className="breakpoints-actions">
-          <button type="button" className="breakpoints-add" disabled={!editable || blocked || full || adding !== undefined} onClick={() => startAdd()}>
+          <button type="button" className="breakpoints-add" disabled={!editable || blocked || adding !== undefined} onClick={() => startAdd()}>
             <PlusIcon size={12} />
             {translate('settings.breakpoints.add')}
           </button>
-          <InfoHint
-            text={full ? translate('settings.breakpoints.full', { count: BREAKPOINT_LIMITS.countMax }) : translate('settings.breakpoints.removeNote')}
-          />
+          <InfoHint text={translate('settings.breakpoints.removeNote')} />
         </div>
       </SettingsSection>
       {run !== undefined && (
@@ -677,7 +671,7 @@ function nameProblem(
 ): string | undefined {
   const { translate, label } = naming;
   const taken = list.some((breakpoint) => breakpoint.id !== id && label(breakpoint).trim().toLowerCase() === name.trim().toLowerCase());
-  return isBreakpointName(name) && !taken ? undefined : translate('settings.breakpoints.error.name', { maximum: BREAKPOINT_LIMITS.nameCharsMax });
+  return isBreakpointName(name) && !taken ? undefined : translate('settings.breakpoints.error.name');
 }
 
 // What the card being filled in will be, as far as it is typed: its name (the default while the field is empty), the icon, the query and the
@@ -705,8 +699,7 @@ function previewForAdd(
   const direction = directionOf(setting, config.desktop) ?? 'up';
   const suggested = suggestedName(config.list, direction, translate, label);
   const name = adding.name.trim() === '' ? suggested : adding.name.trim();
-  const full = config.list.length >= BREAKPOINT_LIMITS.countMax;
-  const created: Breakpoint = { id: full ? 'bp-new' : nextBreakpointId(config.list), name, direction, setting };
+  const created: Breakpoint = { id: nextBreakpointId(config.list), name, direction, setting };
   const resolved = resolveBreakpoints(withBreakpointAdded(config, created).list);
   const item = resolved.find((breakpoint) => breakpoint.id === created.id);
   return {
@@ -738,9 +731,6 @@ function problemForAdd(
   const entry = parseBreakpointEntry(adding.value);
   if (!entry.ok) {
     return entryProblem(entry.error.code, translate);
-  }
-  if (config.list.length >= BREAKPOINT_LIMITS.countMax) {
-    return translate('settings.breakpoints.full', { count: BREAKPOINT_LIMITS.countMax });
   }
   if (directionOf(entry.value, config.desktop) === undefined) {
     return translate('settings.breakpoints.error.sameAsDesktop', { value: formatBreakpoint(config.desktop) });

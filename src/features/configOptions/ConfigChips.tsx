@@ -6,7 +6,6 @@ import { useState, type KeyboardEvent } from 'react';
 import { parseOptionValue } from '../../../shared/properties/configOptions/configCatalog';
 import { parseTextValue } from '../../../shared/properties/configOptions/textFormats';
 import type { ConfigLiteral } from '../../../shared/properties/configOptions/optionTypes';
-import { CONFIG_OPTIONS_LIMITS } from '../../../shared/properties/configOptions/configOptionsLimits';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { CodeInline } from '../../ui/CodeBlock';
 import Dropdown from '../../ui/Dropdown';
@@ -90,7 +89,7 @@ export function ChipsControl({ option, view, disabled, propose, suggestions }: C
     // never becomes a chip.
     const whole = option.siteField !== undefined || option.type.kind === 'numberList';
     const value = whole ? (wholeValid([...items, trimmed]) ? trimmed : undefined) : valid(trimmed);
-    if (value === undefined || items.length >= CONFIG_OPTIONS_LIMITS.listItemsMax) {
+    if (value === undefined) {
       setProblem(translate('config.chip.invalid', { value: trimmed, option: label }));
       return;
     }

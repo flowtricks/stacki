@@ -6,10 +6,9 @@ import * as path from 'node:path';
 import { assert } from '../../../shared/core/assert';
 import { closestName, isBuiltInFamily, isFamilyName } from '../../../shared/properties/fonts/fontNames';
 import { googleFamilies } from './fontScan';
-import { FONT_LIMITS } from '../../../shared/properties/fonts/fontLimits';
 import type { FontFamilyView, FontProblem, FontsBlock, FontsState, FontUse, OtherSetup, WeightUse } from '../../../shared/properties/fonts/fontsContract';
 import type { ConfigFont } from '../astroConfig/configFonts';
-import { rolesOf } from './fontCss';
+import { readersOf, rolesOf } from './fontCss';
 import { describeRoles } from './fontRoles';
 import type { FontScan } from './fontScan';
 
@@ -47,21 +46,27 @@ function usesOf(scan: FontScan, variable: string, roles: readonly string[]): rea
   const css: FontUse[] = scan.css.fontVariables
     .filter((use) => reading.has(use.variable) && use.from !== variable)
     .map((use) => ({ kind: 'css', file: use.file, line: use.line }));
-  return [...tags, ...css].slice(0, FONT_LIMITS.usesMax);
+  return tags.concat(css);
 }
 
-function familyView(scan: FontScan, font: ConfigFont, position: number): FontFamilyView {
+/** What every family's view looks things up in, made once for the whole description. */
+interface FamilyIndex {
+  readonly sizes: ReadonlyMap<string, number>;
+  readonly readers: ReadonlyMap<string, readonly string[]>;
+}
+
+function familyView(scan: FontScan, index: FamilyIndex, font: ConfigFont, position: number): FontFamilyView {
   if (font.kind === 'code') {
     return { kind: 'code', position };
   }
-  const sizes = new Map(scan.fontFiles.map((each) => [each.file, each.bytes]));
+  const { sizes } = index;
   const faces = font.variants.flatMap((variant) =>
     variant.sources.map((source) => {
       const file = sourceFile(source) ?? source;
       return { file, weight: variant.weight, style: variant.style, bytes: sizes.get(file) };
     }),
   );
-  const roles = rolesOf(font.cssVariable, scan.css);
+  const roles = rolesOf(font.cssVariable, scan.css, index.readers);
   return {
     kind: 'family',
     name: font.name,
@@ -72,9 +77,9 @@ function familyView(scan: FontScan, font: ConfigFont, position: number): FontFam
     styles: font.styles,
     subsets: font.subsets,
     fallbacks: font.fallbacks,
-    faces: faces.slice(0, FONT_LIMITS.facesMax),
+    faces,
     uses: usesOf(scan, font.cssVariable, roles),
-    roles: roles.slice(0, FONT_LIMITS.usesMax),
+    roles,
     advanced: font.advanced,
     code: font.code,
   };
@@ -92,6 +97,7 @@ function configProblems(scan: FontScan, read: ReadFonts): FontProblem[] {
     problems.push(problem('config-code', 'fonts', at));
   }
   const seen = new Map<string, PlainFont>();
+  const onDisk = new Set(scan.fontFiles.map((each) => each.file));
   for (const font of plain) {
     const earlier = seen.get(font.cssVariable);
     // Astro merges entries that match in family and provider; only a real conflict is flagged.
@@ -99,7 +105,6 @@ function configProblems(scan: FontScan, read: ReadFonts): FontProblem[] {
       problems.push(problem('duplicate-variable', font.cssVariable, at));
     }
     seen.set(font.cssVariable, font);
-    const onDisk = new Set(scan.fontFiles.map((each) => each.file));
     for (const variant of font.variants) {
       for (const source of variant.sources) {
         const file = sourceFile(source);
@@ -116,17 +121,19 @@ function tagProblems(scan: FontScan, read: ReadFonts): FontProblem[] {
   const { plain, complete } = read;
   const problems: FontProblem[] = [];
   const variables = plain.map((font) => font.cssVariable);
+  const configured = new Set(variables);
   for (const tag of scan.tags) {
     if (tag.cssVariable === undefined) {
       problems.push(problem('tag-computed', '', tag));
-    } else if (complete && !variables.includes(tag.cssVariable)) {
+    } else if (complete && !configured.has(tag.cssVariable)) {
       problems.push(problem('tag-not-configured', tag.cssVariable, tag, closestName(tag.cssVariable, variables)));
     }
   }
   const everyTagRead = scan.tags.every((tag) => tag.cssVariable !== undefined);
   if (everyTagRead) {
+    const tagged = new Set(scan.tags.map((tag) => tag.cssVariable));
     for (const font of plain) {
-      if (!scan.tags.some((tag) => tag.cssVariable === font.cssVariable)) {
+      if (!tagged.has(font.cssVariable)) {
         problems.push(problem('no-tag', font.cssVariable, scan.configFile === undefined ? undefined : { file: scan.configFile, line: undefined }));
       }
     }
@@ -201,7 +208,7 @@ function otherSetups(scan: FontScan, plain: readonly PlainFont[]): readonly Othe
     }
   }
   const unique = new Map(other.map((each) => [`${each.kind}\0${each.family ?? ''}\0${each.file}`, each]));
-  return [...unique.values()].slice(0, FONT_LIMITS.usesMax);
+  return [...unique.values()];
 }
 
 // Where uploads go: the folder the configured local fonts already use, else one under src/ holding fonts.
@@ -246,8 +253,7 @@ function weightUsesOf(scan: FontScan): readonly WeightUse[] {
   return [...all]
     .filter(([, uses]) => uses > 0)
     .map(([weight, uses]) => ({ weight, uses }))
-    .sort((first, second) => second.uses - first.uses || first.weight - second.weight)
-    .slice(0, FONT_LIMITS.valuesMax);
+    .sort((first, second) => second.uses - first.uses || first.weight - second.weight);
 }
 
 /** A Fontsource package's family from its import: `@fontsource/dm-sans/400.css` → DM Sans is not knowable, `Dm Sans` is shown. */
@@ -263,14 +269,15 @@ export function describeFonts(scan: FontScan, unfinished: readonly string[] | un
   const read = { plain, complete };
   const problems = [...tagProblems(scan, read), ...configProblems(scan, read), ...cssProblems(scan, read)];
   const config = { kind: scan.fonts.kind === 'list' ? ('plain' as const) : scan.fonts.kind, file: scan.configFile };
+  const index = { sizes: new Map(scan.fontFiles.map((each) => [each.file, each.bytes])), readers: readersOf(scan.css) };
   const state: FontsState = {
     revision: scan.revision,
     support: scan.support,
     config,
-    families: entries.slice(0, FONT_LIMITS.familiesMax).map((font, position) => familyView(scan, font, position)),
+    families: entries.map((font, position) => familyView(scan, index, font, position)),
     other: otherSetups(scan, plain),
-    heads: scan.heads.slice(0, FONT_LIMITS.usesMax),
-    problems: problems.slice(0, FONT_LIMITS.problemsMax),
+    heads: scan.heads,
+    problems,
     folder: folderOf(scan, plain),
     block: blockOf(scan),
     roles: describeRoles(scan.css, new Set(plain.map((font) => font.cssVariable))),

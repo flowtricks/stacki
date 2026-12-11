@@ -12,25 +12,19 @@
 //   feedLoader(options)   → 'stacki-feed', `source = { stacki: 1, kind: 'rss-feed', url, itemsMax, idFrom, snapshot }`
 // Secrets appear only as `.env` names; a value never reaches a descriptor (facts §2).
 import { assert } from '../../core/assert';
+import { LIMITS } from '../../core/limits';
 import { err, ok, type Result } from '../../core/result';
+import { FEED_LIMITS } from '../dataSources/feed/feedLimits';
 import { FEED_ID_SOURCES, type FeedIdSource } from '../dataSources/feed/feedRead';
 import { parseSheetLink } from './sheet/sheetLink';
 import type { GeneratedSourceKind } from './sourceKinds';
 
 export const SOURCE_CONFIG_LIMITS = {
   urlCharsMax: 2048,
-  columnCharsMax: 128,
-  itemsPathCharsMax: 256,
-  headersMax: 8,
-  headerNameCharsMax: 128,
-  paramsMax: 4,
-  paramNameCharsMax: 64,
-  snapshotPathCharsMax: 256,
-  envNameCharsMax: 128,
   descriptorKeysMax: 16,
-  /** A feed source's posts: 50 unless the person chose otherwise, never more than 200. */
+  /** A feed source's posts: 50 unless the person chose otherwise, never more than the feed reader reads. */
   feedItemsDefault: 50,
-  feedItemsMax: 200,
+  feedItemsMax: FEED_LIMITS.itemsMax,
 } as const satisfies Record<string, number>;
 
 /** The version of the descriptor shape; a loader written by a newer Stacki is not guessed at. */
@@ -124,7 +118,7 @@ export function configKind(config: SourceConfig): GeneratedSourceKind {
 
 function csvConfig(value: Readonly<Record<string, unknown>>): Result<SourceConfig, SourceConfigProblem> {
   const delimiter = DELIMITERS.find((candidate) => candidate === value['delimiter']);
-  const idColumn = boundedText(value['idColumn'], SOURCE_CONFIG_LIMITS.columnCharsMax);
+  const idColumn = givenText(value['idColumn']);
   const header = value['header'] ?? 'first-row';
   if (delimiter === undefined || idColumn === undefined) {
     return err('bad-field');
@@ -137,7 +131,7 @@ function csvConfig(value: Readonly<Record<string, unknown>>): Result<SourceConfi
 
 function sheetConfig(value: Readonly<Record<string, unknown>>): Result<SourceConfig, SourceConfigProblem> {
   const url = httpsURL(value['url']);
-  const idColumn = boundedText(value['idColumn'], SOURCE_CONFIG_LIMITS.columnCharsMax);
+  const idColumn = givenText(value['idColumn']);
   const delimiter = DELIMITERS.find((candidate) => candidate === (value['delimiter'] ?? 'comma'));
   const header = value['header'] ?? 'first-row';
   const snapshot = value['snapshot'] === undefined ? ok(undefined) : snapshotPath(value['snapshot']);
@@ -156,7 +150,7 @@ function sheetConfig(value: Readonly<Record<string, unknown>>): Result<SourceCon
 
 // A snapshot's project-relative path: a .csv file inside the project; a descriptor naming another place is refused.
 function snapshotPath(input: unknown): Result<string, 'bad-field'> {
-  const path = boundedText(input, SOURCE_CONFIG_LIMITS.snapshotPathCharsMax);
+  const path = boundedText(input, LIMITS.ipcPathCharsMax);
   if (path === undefined || !/\.csv$/i.test(path)) {
     return err('bad-field');
   }
@@ -168,8 +162,8 @@ function snapshotPath(input: unknown): Result<string, 'bad-field'> {
 
 function restConfig(value: Readonly<Record<string, unknown>>): Result<SourceConfig, SourceConfigProblem> {
   const url = httpsURL(value['url']);
-  const itemsPath = boundedText(value['itemsPath'] ?? '', SOURCE_CONFIG_LIMITS.itemsPathCharsMax, { emptyAllowed: true });
-  const idField = boundedText(value['idField'], SOURCE_CONFIG_LIMITS.columnCharsMax);
+  const itemsPath = givenText(value['itemsPath'] ?? '', { emptyAllowed: true });
+  const idField = givenText(value['idField']);
   const headers = headerList(value['headers'] ?? []);
   const params = paramList(value['params'] ?? []);
   if (url === undefined || itemsPath === undefined || idField === undefined || headers === undefined || params === undefined) {
@@ -179,7 +173,7 @@ function restConfig(value: Readonly<Record<string, unknown>>): Result<SourceConf
   if (snapshot === undefined) {
     return ok({ kind: 'rest-api', url, itemsPath, idField, headers, params });
   }
-  const path = boundedText(snapshot, SOURCE_CONFIG_LIMITS.snapshotPathCharsMax);
+  const path = boundedText(snapshot, LIMITS.ipcPathCharsMax);
   // The copy sits in the project's data folder as JSON; any other path is not one Stacki wrote.
   if (path === undefined || !/^src\/data\/[A-Za-z0-9_-]{1,128}\.snapshot\.json$/.test(path)) {
     return err('bad-field');
@@ -188,14 +182,14 @@ function restConfig(value: Readonly<Record<string, unknown>>): Result<SourceConf
 }
 
 function paramList(input: unknown): readonly SourceParamSecret[] | undefined {
-  if (!Array.isArray(input) || input.length > SOURCE_CONFIG_LIMITS.paramsMax) {
+  if (!Array.isArray(input)) {
     return undefined;
   }
   const params: SourceParamSecret[] = [];
   for (const item of input) {
     const param = plainRecord(item);
-    const name = boundedText(param?.['name'], SOURCE_CONFIG_LIMITS.paramNameCharsMax);
-    const env = boundedText(param?.['env'], SOURCE_CONFIG_LIMITS.envNameCharsMax);
+    const name = givenText(param?.['name']);
+    const env = givenText(param?.['env']);
     if (name === undefined || env === undefined || !/^[A-Za-z0-9_.~-]+$/.test(name)) {
       return undefined;
     }
@@ -205,7 +199,7 @@ function paramList(input: unknown): readonly SourceParamSecret[] | undefined {
     }
     params.push({ name, env });
   }
-  assert(params.length <= SOURCE_CONFIG_LIMITS.paramsMax, 'A source has bounded query keys');
+  assert(params.length === input.length, 'Every query key is kept');
   return params;
 }
 
@@ -228,7 +222,7 @@ function feedConfig(value: Readonly<Record<string, unknown>>): Result<SourceConf
 
 /** A snapshot file's project-relative path: inside src/, a .json file, no way out of the project. */
 export function isSnapshotPath(input: unknown): input is string {
-  if (typeof input !== 'string' || input.length > SOURCE_CONFIG_LIMITS.snapshotPathCharsMax) {
+  if (typeof input !== 'string' || input.length > LIMITS.ipcPathCharsMax) {
     return false;
   }
   return /^src\/(?:[\w.-]+\/)*[\w-][\w.-]*\.json$/.test(input) && !input.split('/').some((part) => part === '..' || part === '.');
@@ -238,14 +232,11 @@ function headerList(input: unknown): readonly SourceHeaderSecret[] | undefined {
   if (!Array.isArray(input)) {
     return undefined;
   }
-  if (input.length > SOURCE_CONFIG_LIMITS.headersMax) {
-    return undefined;
-  }
   const headers: SourceHeaderSecret[] = [];
   for (const item of input) {
     const header = plainRecord(item);
-    const name = boundedText(header?.['name'], SOURCE_CONFIG_LIMITS.headerNameCharsMax);
-    const env = boundedText(header?.['env'], SOURCE_CONFIG_LIMITS.envNameCharsMax);
+    const name = givenText(header?.['name']);
+    const env = givenText(header?.['env']);
     const scheme = header?.['scheme'];
     if (name === undefined || env === undefined) {
       return undefined;
@@ -259,7 +250,7 @@ function headerList(input: unknown): readonly SourceHeaderSecret[] | undefined {
     }
     headers.push({ name, env, scheme });
   }
-  assert(headers.length <= SOURCE_CONFIG_LIMITS.headersMax, 'A source has bounded headers');
+  assert(headers.length === input.length, 'Every header is kept');
   return headers;
 }
 
@@ -270,14 +261,20 @@ function plainRecord(input: unknown): Readonly<Record<string, unknown>> | undefi
   return Object.fromEntries(Object.entries(input));
 }
 
-function boundedText(input: unknown, max: number, how: { readonly emptyAllowed?: boolean } = {}): string | undefined {
-  if (typeof input !== 'string' || input.length > max) {
+// Text the person's config holds, of any length.
+function givenText(input: unknown, how: { readonly emptyAllowed?: boolean } = {}): string | undefined {
+  if (typeof input !== 'string') {
     return undefined;
   }
   if (input.length === 0 && how.emptyAllowed !== true) {
     return undefined;
   }
   return input;
+}
+
+function boundedText(input: unknown, max: number): string | undefined {
+  const value = givenText(input);
+  return value === undefined || value.length > max ? undefined : value;
 }
 
 // A source's address: https only, no user name or password in it (plan, security model).

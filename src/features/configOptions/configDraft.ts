@@ -6,7 +6,6 @@
 import { assert } from '../../../shared/core/assert';
 import { isEditable } from '../../../shared/properties/configOptions/configCatalog';
 import type { ConfigChange, OptionView } from '../../../shared/properties/configOptions/configOptionsContract';
-import { CONFIG_OPTIONS_LIMITS } from '../../../shared/properties/configOptions/configOptionsLimits';
 import type { ConfigLiteral } from '../../../shared/properties/configOptions/optionTypes';
 import type { ConfigRowModel } from './configModel';
 
@@ -65,11 +64,6 @@ export function draftChanges(draft: ConfigDraft): readonly ConfigChange[] {
   const changes = [...draft.entries()].map(([id, value]) => ({ id, value }));
   assert(changes.length === draft.size, 'draftChanges: one change per drafted option');
   return changes;
-}
-
-/** Whether Done may send the draft in one request (the host's own bound, checked again where it is parsed). */
-export function draftFits(draft: ConfigDraft): boolean {
-  return draft.size <= CONFIG_OPTIONS_LIMITS.changesMax;
 }
 
 /** "Reset section": every option of the rows the config sets plainly and the screen may write, back to Astro's default. */

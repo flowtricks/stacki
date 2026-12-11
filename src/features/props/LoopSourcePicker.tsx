@@ -21,7 +21,7 @@ import NewPropForm from './NewPropForm';
 import type { NewPropHost, NewPropSeed } from './newPropModel';
 import { ChevronDownIcon, TextIcon, CloseIcon, PlusIcon } from '../../ui/Icons';
 import { assert } from '../../../shared/core/assert';
-import { LIMITS } from '../../../shared/core/limits';
+import { LIMITS, PLATFORM_LIMITS } from '../../../shared/core/limits';
 import { fromSample, type TreeNode } from '../../editor/dataSample';
 import { listsOnly } from '../../editor/dataSuggest';
 import { isGroqPath, type FieldList } from '../../editor/loopFieldList';
@@ -70,7 +70,7 @@ export interface NewListOffer {
 }
 
 const PICKER_HEIGHT_PX_MAX = 460;
-const FIELD_PATH_DEPTH_MAX = 8;
+const FIELD_PATH_DEPTH_MAX = PLATFORM_LIMITS.arrayLengthMax;
 
 export function SourcePicker(props: {
   readonly label: ReactNode;

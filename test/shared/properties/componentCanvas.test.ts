@@ -127,11 +127,16 @@ test('each known-bad shape is refused with its reason', () => {
     );
   }
   assert.equal(parseComponentCanvasSource('{broken').ok, false);
-  assert.equal(parseComponentCanvasSource(' '.repeat(CANVAS_LIMITS.sourceCharsMax + 1)).ok, false);
-  const tooMany = Object.fromEntries(Array.from({ length: CANVAS_LIMITS.entriesMax + 1 }, (_, index) => [`variant=v${String(index)}`, {}]));
-  assert.throws(() => parseComponentCanvasFile({ version: 1, components: { [button]: { frames: tooMany } } }), /more than 256/);
-  const longValue = 'x'.repeat(CANVAS_LIMITS.valueCharsMax + 1);
-  assert.throws(() => parseComponentCanvasFile({ version: 1, components: { [button]: { frames: { '': { props: { label: longValue } } } } } }), /at most 16384/);
+  const manyFrames = Object.fromEntries(Array.from({ length: 1_000 }, (_, index) => [`variant=v${String(index)}`, { width: 100 }]));
+  const longValue = 'x'.repeat(100_000);
+  const large = parseComponentCanvasFile({
+    version: 1,
+    components: { [button]: { frames: { ...manyFrames, '': { props: { label: longValue } } } } },
+  });
+  assert.equal(Object.keys(large.components[button]?.frames ?? {}).length, 1_001);
+  const reread = parseComponentCanvasSource(serializeComponentCanvas(large));
+  assert.ok(reread.ok, 'a file past 256 KiB reads back');
+  assert.deepEqual(reread.value, large);
 });
 
 test('frame keys are sorted pairs, with a bare name for not set', () => {
@@ -255,16 +260,16 @@ test('settings survive a new split prop, and a stale entry is kept, not deleted'
   assert.deepEqual(file.components, {});
 });
 
-test('edits refuse values the parser would refuse, and the entry bound holds', () => {
+test('edits refuse values the parser would refuse, and any number of entries is kept', () => {
   assert.throws(() => withFrameEdit(EMPTY_CANVAS_FILE, button, '', { kind: 'background', value: 'red;x' }), /one CSS color/);
   assert.throws(() => withFrameEdit(EMPTY_CANVAS_FILE, button, 'b&a', { kind: 'field', field: 'width', value: 10 }), /sorted/);
   assert.throws(() => withFrameEdit(EMPTY_CANVAS_FILE, '../x.astro', '', { kind: 'field', field: 'width', value: 10 }), /project .astro/);
   assert.throws(() => withSplit(EMPTY_CANVAS_FILE, button, ['a', 'b', 'c', 'd', 'e']), /at most 4/);
   let file = EMPTY_CANVAS_FILE;
-  for (let index = 0; index < CANVAS_LIMITS.entriesMax; index++) {
+  for (let index = 0; index < 600; index++) {
     file = withFrameEdit(file, button, `variant=v${String(index)}`, { kind: 'field', field: 'width', value: 10 });
   }
-  assert.throws(() => withFrameEdit(file, button, 'variant=over', { kind: 'field', field: 'width', value: 10 }), /at most 256/);
+  assert.equal(Object.keys(file.components[button]?.frames ?? {}).length, 600);
 });
 
 test('a rename moves the key, a deletion drops it, and other components are untouched', () => {
@@ -318,7 +323,6 @@ test('the project background is kept through every edit, and a file without it i
   // The background is one CSS value, as a frame's is.
   assert.throws(() => withProjectBackground(file, 'red; color: blue'), /one CSS color/);
   assert.throws(() => parseComponentCanvasFile({ version: 1, background: '', components: {} }), /CSS color/);
-  assert.throws(() => parseComponentCanvasFile({ version: 1, background: 'x'.repeat(CANVAS_LIMITS.backgroundCharsMax + 1), components: {} }), /CSS color/);
 });
 
 test('a frame shows its own background, then its scopes and component, then the project, then nothing', () => {
@@ -412,16 +416,12 @@ test('the canvas root: classes and surface from the component, else the project;
   file = withProjectBackground(file, '#111');
   assert.deepEqual(file.classes, ['theme-dark']);
   // Bounds and refusals.
-  const many = Array.from({ length: CANVAS_LIMITS.rootClassesMax + 1 }, (_, index) => `c${String(index)}`);
-  assert.throws(() => withRootEdit(EMPTY_CANVAS_FILE, PROJECT_ROOT, { kind: 'classes', value: many }), /at most/);
+  const many = Array.from({ length: 500 }, (_, index) => `c${String(index)}`);
+  assert.deepEqual(withRootEdit(EMPTY_CANVAS_FILE, PROJECT_ROOT, { kind: 'classes', value: many }).classes, many);
   assert.throws(() => withRootEdit(EMPTY_CANVAS_FILE, PROJECT_ROOT, { kind: 'classes', value: ['a b'] }), /not a class name/);
   assert.throws(() => withRootEdit(EMPTY_CANVAS_FILE, PROJECT_ROOT, { kind: 'classes', value: ['"><script>'] }), /not a class name/);
   assert.throws(() => withRootEdit(EMPTY_CANVAS_FILE, PROJECT_ROOT, { kind: 'classes', value: ['stacki-designer'] }), /keeps for itself/);
   assert.throws(() => withRootEdit(EMPTY_CANVAS_FILE, PROJECT_ROOT, { kind: 'classes', value: ['x', 'x'] }), /twice/);
-  assert.throws(
-    () => withRootEdit(EMPTY_CANVAS_FILE, PROJECT_ROOT, { kind: 'classes', value: ['x'.repeat(CANVAS_LIMITS.classNameCharsMax + 1)] }),
-    /not a class name/,
-  );
   assert.throws(() => parseComponentCanvasFile({ version: 1, components: { [button]: { root: { color: 'red' } } } }), /unknown key color/);
   assert.throws(() => parseComponentCanvasFile({ version: 1, classes: 'theme-dark', components: {} }), /list/);
   // A file from before the root has none, and reads as before.
@@ -458,7 +458,6 @@ test('a frame holds imported files, literal data and slot content, each prop in 
   refused({ literals: { items: 'process.exit()' } }, /literal/);
   refused({ content: '<script>run()</script>' }, /no script/);
   refused({ content: '<img src="x" onerror="run()">' }, /no script/);
-  refused({ content: 'x'.repeat(CANVAS_LIMITS.contentCharsMax + 1) }, /at most/);
 });
 
 test('edits move a prop between its places, and an all-frames write leaves narrower values alone', () => {
@@ -624,8 +623,8 @@ test('each level has its own layout: none reaches another, the default is no set
   assert.deepEqual(parseComponentCanvasFile({ version: 1, components: { [button]: { arrange: 7 } } }).components, { [button]: {} });
   assert.throws(() => parseComponentCanvasFile({ version: 1, components: {}, levelLayouts: { [button]: [] } }));
   assert.throws(() => parseComponentCanvasFile({ version: 1, components: {}, levelLayouts: { [button]: { '': 'row' } } }), /keyed/);
-  const many = Object.fromEntries(Array.from({ length: CANVAS_LIMITS.entriesMax + 1 }, (_, index) => [`a=${String(index)}`, 'row']));
-  assert.throws(() => parseComponentCanvasFile({ version: 1, components: {}, levelLayouts: { [button]: many } }), /levels/);
+  const many = Object.fromEntries(Array.from({ length: 600 }, (_, index) => [`a=${String(index)}`, 'row']));
+  assert.doesNotThrow(() => parseComponentCanvasFile({ version: 1, components: {}, levelLayouts: { [button]: many } }));
 });
 
 test('a canvas arranged before levels had their own looks the same, and its first layout edit keeps every level', () => {

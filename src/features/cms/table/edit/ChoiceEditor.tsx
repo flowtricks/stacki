@@ -6,12 +6,13 @@ import { assert } from '../../../../../shared/core/assert';
 import { useTranslate } from '../../../../lib/i18n/useTranslate';
 import { CheckIcon, SearchIcon } from '../../../../ui/Icons';
 import { foldForSearch } from '../../../../ui/Dropdown';
+import { useGrowingSlice } from '../../../../ui/growingSlice';
 import { AnchoredPanel } from '../AnchoredPanel';
 import type { ChoiceOption } from '../tableTypes';
 import type { CellFinish } from '../useTableGrid';
 
-/** Choices listed at once; a field with more is narrowed by typing. */
-const SHOWN_MAX = 200;
+/** Choices drawn at a time; scrolling to the end draws the next ones. */
+const CHOICES_BATCH = 200;
 
 export function ChoiceEditor(props: {
   readonly anchor: HTMLElement | undefined;
@@ -27,8 +28,7 @@ export function ChoiceEditor(props: {
   const done = useRef(false);
   const shown = useMemo(() => {
     const words = foldForSearch(query.trim());
-    const matching = words === '' ? props.options : props.options.filter((option) => foldForSearch(option.label).includes(words));
-    return matching.slice(0, SHOWN_MAX);
+    return words === '' ? props.options : props.options.filter((option) => foldForSearch(option.label).includes(words));
   }, [props.options, query]);
   const rows = [...shown.map((option) => ({ value: option.value, label: option.label })), { value: '', label: translate('cmsGrid.edit.clear') }];
   const [highlight, setHighlight] = useState(() =>
@@ -38,6 +38,10 @@ export function ChoiceEditor(props: {
     ),
   );
   const at = Math.min(highlight, rows.length - 1);
+  const slice = useGrowingSlice(query, rows.length, CHOICES_BATCH);
+  const { reveal } = slice;
+  // The keyboard and the current value reach any row: one past what is drawn is drawn first.
+  useEffect(() => reveal(at + 1), [at, reveal]);
   assert(rows.length >= 1, 'ChoiceEditor: the clear row is always listed');
   const finish = (result: CellFinish) => {
     if (done.current) {
@@ -96,8 +100,8 @@ export function ChoiceEditor(props: {
           }}
         />
       </label>
-      <div className="cms-grid-choice-list" role="listbox" id={listId} aria-label={props.label}>
-        {rows.map((row, index) => (
+      <div ref={slice.rootRef} className="cms-grid-choice-list" role="listbox" id={listId} aria-label={props.label}>
+        {rows.slice(0, slice.shown).map((row, index) => (
           <button
             type="button"
             key={`${row.value}\u0000${index}`}
@@ -113,6 +117,7 @@ export function ChoiceEditor(props: {
             {row.value !== '' && row.value === props.current && <CheckIcon size={12} />}
           </button>
         ))}
+        {slice.more && <div ref={slice.sentinelRef} aria-hidden="true" />}
       </div>
     </AnchoredPanel>
   );

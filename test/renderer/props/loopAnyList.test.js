@@ -181,9 +181,9 @@ test('what does not parse is still code, and never becomes a list', () => {
   assert.equal(readSections({ frontmatter: FRONTMATTER, imports: IMPORTS, data: 'cards.filter((' }), undefined);
 });
 
-test('a list source is checked: empty, too long and unparseable expressions are refused', () => {
+test('a list source is checked: empty and unparseable expressions are refused, long ones are not', () => {
   assert.equal(loopQuery.listExpressionProblem(''), 'empty');
-  assert.equal(loopQuery.listExpressionProblem('a'.repeat(loopQuery.LOOP_QUERY_LIMITS.customCodeCharsMax + 1)), 'tooLong');
+  assert.equal(loopQuery.listExpressionProblem('a'.repeat(100_000)), undefined);
   assert.equal(loopQuery.listExpressionProblem('a.('), 'unparseable');
   assert.equal(loopQuery.listExpressionProblem('a.b'), undefined);
   assert.throws(() => loopQuery.emptyQuery({ kind: 'list', collection: 'a.(' }), /A list source is an expression that parses/);
@@ -239,7 +239,8 @@ test('a field typed by name is checked, and fields the code already uses show as
   assert.deepEqual(typedModel.typedPathOf('title', 'card'), { ok: true, path: 'title' });
   assert.deepEqual(typedModel.typedPathOf('card', 'card'), { ok: true, path: '$item' });
   assert.deepEqual(typedModel.typedPathOf('author.name', undefined), { ok: true, path: 'author.name' });
-  for (const bad of ['', ' ', 'a b', 'a..b', '.a', 'a.', 'x;y', 'a'.repeat(200)]) {
+  assert.deepEqual(typedModel.typedPathOf('a'.repeat(2000), 'card'), { ok: true, path: 'a'.repeat(2000) });
+  for (const bad of ['', ' ', 'a b', 'a..b', '.a', 'a.', 'x;y']) {
     assert.deepEqual(typedModel.typedPathOf(bad, 'card'), { ok: false }, JSON.stringify(bad));
   }
   const source = { kind: 'list', collection: 'cards' };

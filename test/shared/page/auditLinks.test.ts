@@ -124,11 +124,11 @@ const findingsFor = (markup: string, route = '/') => {
 test('a component writes these props straight into a link, directly or through a nested component', () => {
   const files = new Map(COMPONENTS.map((entry) => [entry.file, entry]));
   const memo = new Map<string, ReadonlySet<string>>();
-  assert.deepEqual([...linkPropsOf(BUTTON, { files, resolve }, memo, 0)], ['href']);
-  assert.deepEqual([...linkPropsOf(SHORTHAND, { files, resolve }, memo, 0)], ['href'], '`{href}` is `href={href}`');
-  assert.deepEqual([...linkPropsOf(CARD, { files, resolve }, memo, 0)], ['link'], 'Card passes `link` on to Button’s href');
-  assert.deepEqual([...linkPropsOf(PREFIXED, { files, resolve }, memo, 0)], [], 'a rewritten href is the render’s to judge');
-  assert.deepEqual([...linkPropsOf(SPREAD, { files, resolve }, memo, 0)], [], 'a spread is the render’s to judge');
+  assert.deepEqual([...linkPropsOf(BUTTON, { files, resolve }, memo)], ['href']);
+  assert.deepEqual([...linkPropsOf(SHORTHAND, { files, resolve }, memo)], ['href'], '`{href}` is `href={href}`');
+  assert.deepEqual([...linkPropsOf(CARD, { files, resolve }, memo)], ['link'], 'Card passes `link` on to Button’s href');
+  assert.deepEqual([...linkPropsOf(PREFIXED, { files, resolve }, memo)], [], 'a rewritten href is the render’s to judge');
+  assert.deepEqual([...linkPropsOf(SPREAD, { files, resolve }, memo)], [], 'a spread is the render’s to judge');
 });
 
 test('a broken prop href is one finding per instance, at the instance, with its prop', () => {
@@ -282,4 +282,22 @@ test('a rendered href traces to the very instance that rendered it, through nest
     { kind: 'node', file: literal.file, path: [0, 0], tag: 'a', prop: undefined },
     'a literal in the component’s own markup is its own source',
   );
+});
+
+test('a link prop is followed through components nested as deep as the project nests them, cycles aside', () => {
+  const depth = 300;
+  const chain = Array.from({ length: depth }, (_, index) =>
+    file(
+      `src/components/Level${index}.astro`,
+      'component',
+      index === depth - 1
+        ? '---\nconst { href } = Astro.props;\n---\n<a href={href}>Go</a>'
+        : `---\nimport Level${index + 1} from './Level${index + 1}.astro';\nimport Level0 from './Level0.astro';\nconst { href } = Astro.props;\n---\n<Level${index + 1} href={href} /><Level0 href={href} />`,
+    ),
+  );
+  const files = new Map(chain.map((entry) => [entry.file, entry]));
+  const byName = (_from: AuditFileInput, tag: string) => `src/components/${tag}.astro`;
+  const [first] = chain;
+  assert.ok(first !== undefined);
+  assert.deepEqual([...linkPropsOf(first, { files, resolve: byName }, new Map())], ['href']);
 });

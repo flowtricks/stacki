@@ -145,12 +145,13 @@ const BAD: readonly { readonly name: string; readonly computedDefault: unknown; 
   { name: 'a local naming no prop', computedDefault: { code: 'a', locals: { a: 1 }, tables: {} }, message: /computedDefault\.locals\.a: expected string/ },
   { name: 'a table that is not an object', computedDefault: { code: 'a', locals: {}, tables: { named: 'x' } }, message: /tables\.named: expected object/ },
   { name: 'an entry that is not code', computedDefault: { code: 'a', locals: {}, tables: { named: { play: true } } }, message: /named\.play: expected string/ },
-  {
-    name: 'more tables than options',
-    computedDefault: { code: 'a', locals: {}, tables: Object.fromEntries(Array.from({ length: 257 }, (_, index) => [`t${index}`, {}])) },
-    message: /computedDefault\.tables: exceeds 256 tables/,
-  },
 ];
+
+test('a computed default with far more tables than the old 256 is kept whole', () => {
+  const tables = Object.fromEntries(Array.from({ length: 900 }, (_, index) => [`t${index}`, {}]));
+  const field = { name: 'label', type: 'string', optional: true, computedDefault: { code: 'a', locals: {}, tables } };
+  assert.equal(Object.keys(parseField(field, 'label').computedDefault?.tables ?? {}).length, 900);
+});
 
 for (const bad of BAD) {
   test(`the schema boundary refuses a computed default: ${bad.name}`, () => {

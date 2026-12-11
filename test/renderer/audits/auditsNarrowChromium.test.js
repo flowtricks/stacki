@@ -80,7 +80,7 @@ const findings = [
     finding('video-autoplay', 'src/components/Card.astro', { element: { path: [1], tag: 'video', line: 1 }, detail: 'Autoplays without muted ' + index }),
   ),
   finding('style-global', 'src/components/Hero.astro', { detail: 'A style block that is not global' }),
-  // Nine more fixes, so ten are ready: the (i) list shows eight and says "+ 2 more".
+  // Nine more fixes, so ten are ready: the (i) list names every one.
   ...Array.from({ length: 9 }, (_, index) =>
     finding('img-decorative', 'src/pages/index.astro', { detail: 'alt="Swirl ' + index + '"', fix: { ...fix, before: '<img alt="Swirl ' + index + '">', after: '<img alt="">' } }),
   ),
@@ -91,7 +91,7 @@ window.revealed = [];
 window.mount = (locale, widthPx) => {
   updateAuditState(() => ({
     scope: 'site',
-    report: { scope: 'site', findings, files: 7, unreadable: 0, skipped: 0, rendered: { state: 'off' }, checkedAt: 0, trees: new Map() },
+    report: { scope: 'site', findings, files: 7, unreadable: 0, rendered: { state: 'off' }, checkedAt: 0, trees: new Map() },
     running: false,
     ignores: { source: undefined, value: ignores },
     problem: undefined,
@@ -303,7 +303,6 @@ window.steps = (() => {
         openedAtOnce, hoverShown, hoverDelayMs, hoverCloses, pinned, stillPinned,
         expanded: info.getAttribute('aria-expanded'),
         itemCount: items.length,
-        more: popup.querySelector('.audits-fix-more') === null ? '' : popup.querySelector('.audits-fix-more').textContent,
         title: popup.querySelector('.audits-fixes-title').textContent,
         insideWindow: rectangle.left >= 0 && rectangle.right <= window.innerWidth && rectangle.top >= 0 && rectangle.bottom <= window.innerHeight,
         sidewaysScroll: popup.scrollWidth > popup.clientWidth + 1,
@@ -315,7 +314,7 @@ window.steps = (() => {
         infoSize: [Math.round(box(info).width), Math.round(box(info).height)],
       };
     },
-    // Escape closes the pinned list; a row goes to its element and closes it; "+ N more" goes to the first hidden fix.
+    // Escape closes the pinned list; a row goes to its element and closes it.
     async fixesClose() {
       const open = () => document.querySelector('.audits-fixes');
       const info = document.querySelector('.audits-ready .audits-info');
@@ -327,11 +326,7 @@ window.steps = (() => {
       open().querySelector('.audits-fix-item').click();
       const rowCloses = await window.until(() => open() === null, 120);
       const rowRevealed = window.revealed.length === 1;
-      info.click();
-      await window.until(() => open() && open().getAttribute('data-popup-phase') === 'open', 120);
-      open().querySelector('.audits-fix-more').click();
-      const moreCloses = await window.until(() => open() === null, 120);
-      return { escapeCloses, rowCloses, rowRevealed, moreRevealed: window.revealed.length === 2, moreCloses };
+      return { escapeCloses, rowCloses, rowRevealed };
     },
     // Escape in a field closes the card.
     async escape() {
@@ -567,7 +562,7 @@ function check(output) {
         fixes.pinned === true && fixes.stillPinned === true && fixes.expanded === 'true',
         fixes,
       );
-      expect(`${where}: the list shows the cap and says how many more`, fixes.itemCount === 8 && /2/.test(fixes.more), [fixes.itemCount, fixes.more]);
+      expect(`${where}: the list names every fix`, fixes.itemCount === 10, fixes.itemCount);
       expect(`${where}: the list has a title with the count`, /10/.test(fixes.title), fixes.title);
       expect(`${where}: the list stays inside the window`, fixes.insideWindow === true);
       expect(`${where}: the list does not scroll sideways`, fixes.sidewaysScroll === false);
@@ -578,11 +573,6 @@ function check(output) {
       expect(
         `${where}: a row goes to its element and closes the list`,
         fixesClosed !== undefined && fixesClosed.rowCloses === true && fixesClosed.rowRevealed === true,
-        fixesClosed,
-      );
-      expect(
-        `${where}: "+ N more" goes to the first hidden fix and closes the list`,
-        fixesClosed !== undefined && fixesClosed.moreCloses === true && fixesClosed.moreRevealed === true,
         fixesClosed,
       );
     }

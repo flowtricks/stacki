@@ -29,7 +29,7 @@ buildSync({
   format: 'cjs',
   logLevel: 'silent',
 });
-const { pictureEntryOf, rowMayDrawPicture, importPictureKey, IMPORT_PICTURE_BYTES_MAX, IMPORT_PICTURE_ROWS_MAX } = require(output);
+const { pictureEntryOf, importPictureKey, IMPORT_PICTURE_BYTES_MAX } = require(output);
 
 function file(rel, size = 1000) {
   const name = rel.split('/').pop();
@@ -72,13 +72,4 @@ test('the cache key is the Assets panel key, so a small copy made there is reuse
   assert.equal(importPictureKey(file('src/assets/a.png', 12)), '/project/src/assets/a.png\u000012\u00005');
   const noStamp = { ...file('src/assets/a.png', 12), modifiedMs: undefined };
   assert.equal(importPictureKey(noStamp), '/project/src/assets/a.png\u000012\u0000');
-});
-
-test('only the first rows draw a picture', () => {
-  assert.equal(rowMayDrawPicture(0), true);
-  assert.equal(rowMayDrawPicture(IMPORT_PICTURE_ROWS_MAX - 1), true);
-  assert.equal(rowMayDrawPicture(IMPORT_PICTURE_ROWS_MAX), false);
-  assert.equal(rowMayDrawPicture(-1), false);
-  assert.throws(() => rowMayDrawPicture(1.5), /whole number/);
-  assert.throws(() => rowMayDrawPicture(Number.NaN), /whole number/);
 });

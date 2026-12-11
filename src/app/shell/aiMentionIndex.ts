@@ -6,14 +6,13 @@
 // from the Assets panel's listing. Each read builds the index only when a cache changed (memoised on the
 // cached values), so a keystroke costs a lookup. `refresh` asks the Variables and Assets sources again
 // (their panels do the same on a file change), so the next read is current.
-import { assert } from '../../../shared/core/assert';
 import { assetKindOf } from '../../../shared/properties/ai/mentions';
 import type { ScanPage } from '../../../shared/properties/projectScan';
 import type { SelectorReport } from '../../../shared/properties/selectorUsage';
 import type { AssetListing } from '../../features/assets/assetListingCache';
 import { assetCache, prewarmAssetListing } from '../../features/assets/assetListingCache';
 import { thumbnailKey } from '../../features/assets/AssetItemParts';
-import { MENTION_INDEX_ITEMS_MAX, type MentionClass, type MentionIndex, type MentionIndexSource } from '../../features/ai/mentions/projectMentions';
+import { type MentionClass, type MentionIndex, type MentionIndexSource } from '../../features/ai/mentions/projectMentions';
 import { selectorReportCache } from '../../features/selectors/selectorsBridge';
 import { prewarmVariables, variableCache } from '../../features/variables/variableCache';
 import type { VariablesSnapshot } from '../../ipc/variablesBridge';
@@ -36,7 +35,7 @@ export interface IndexInputs {
 /** The index from the panels' data; pure, so it is tested without the panels. */
 export function mentionIndexOf(inputs: IndexInputs): MentionIndex {
   const relative = (file: string): string => projectRelativePath(inputs.projectPath, file, inputs.platform);
-  const pages = inputs.pages.slice(0, MENTION_INDEX_ITEMS_MAX).map((page) => ({ path: relative(page.path), route: page.route }));
+  const pages = inputs.pages.map((page) => ({ path: relative(page.path), route: page.route }));
   const variables: { name: string; path: string; color: string | undefined; group: string | undefined }[] = [];
   const seenVariables = new Set<string>();
   for (const file of inputs.variables?.files ?? []) {
@@ -45,7 +44,7 @@ export function mentionIndexOf(inputs: IndexInputs): MentionIndex {
         for (const row of block.rows) {
           for (const cell of row.cells) {
             const key = cell === undefined ? '' : `${file.rel}\u0000${cell.name}`;
-            if (cell !== undefined && !seenVariables.has(key) && variables.length < MENTION_INDEX_ITEMS_MAX) {
+            if (cell !== undefined && !seenVariables.has(key)) {
               seenVariables.add(key);
               variables.push({ name: cell.name, path: file.rel, color: cell.color, group: block.title ?? (group.label === '' ? undefined : group.label) });
             }
@@ -63,8 +62,7 @@ export function mentionIndexOf(inputs: IndexInputs): MentionIndex {
     const kind = assetKindOf(path);
     return kind === undefined ? [] : [{ path, kind, abs: entry.abs, thumbnailKey: thumbnailKey(entry) }];
   });
-  assert(variables.length <= MENTION_INDEX_ITEMS_MAX, 'mentionIndexOf: variables are bounded');
-  return { pages, variables, classes, assets: assets.slice(0, MENTION_INDEX_ITEMS_MAX) };
+  return { pages, variables, classes, assets };
 }
 
 /** Classes by name, once each: the first stylesheet that defines one, and how many rules name it. */
@@ -73,7 +71,7 @@ function classesOf(report: SelectorReport | undefined, names: readonly string[])
   for (const entry of report?.entries ?? []) {
     for (const match of entry.selector.matchAll(CLASS_IN_SELECTOR)) {
       const name = match[1];
-      if (name !== undefined && (found.has(name) || found.size < MENTION_INDEX_ITEMS_MAX)) {
+      if (name !== undefined) {
         const known = found.get(name);
         found.set(name, { path: known?.path ?? entry.rel, rules: (known?.rules ?? 0) + 1 });
       }
@@ -81,7 +79,7 @@ function classesOf(report: SelectorReport | undefined, names: readonly string[])
   }
   // Class names used in the markup that no checked stylesheet defines (a utility framework's) still count.
   for (const name of names) {
-    if (!found.has(name) && found.size < MENTION_INDEX_ITEMS_MAX) {
+    if (!found.has(name)) {
       found.set(name, { path: undefined, rules: 0 });
     }
   }

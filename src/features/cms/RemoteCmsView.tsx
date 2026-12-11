@@ -4,7 +4,7 @@
 // Opening an item narrows the table to a column of names beside its fields
 // (RemoteItemFields.tsx). Field edits are drafts; deleting and reordering act as
 // the CMS's own editor does (sanityEdits.ts), deleting only after a confirm.
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import type { Formatters } from '../../../shared/core/i18n/format';
 import { useFormat, useLocale, useTranslate, useTranslateDescribed } from '../../lib/i18n/useTranslate';
 import type { DescribedTranslator, Translator } from '../../lib/i18n/localeContext';
@@ -15,6 +15,7 @@ import './remoteCms.css';
 import { ChevronDownIcon, ChevronLeftIcon, CmsIcon, DragIcon, ElementImageIcon, PlusIcon, SearchIcon, TrashIcon } from '../../ui/Icons';
 import { ErrorToast } from '../../ui/ErrorToast';
 import { reportErrorToast } from '../../ui/errorNotices';
+import { useGrowingSlice } from '../../ui/growingSlice';
 import { confirmDialog } from '../../ui/ConfirmDialog';
 import useListReorder from '../../ui/useListReorder';
 import { deleteRemoteDocuments, moveRemoteDocument, remoteDocuments, remoteTemplate } from '../../ipc/remoteSource';
@@ -220,6 +221,9 @@ async function newItem(
   }
 }
 
+// Rows drawn at once; more follow as the list is scrolled.
+const ITEM_ROWS_BATCH = 200;
+
 // The table: search, select-to-delete, new item, and drag where the CMS keeps order.
 function ItemTable(
   props: Props & {
@@ -242,6 +246,7 @@ function ItemTable(
   const access = tableAccessOf(list.source, { projectPath: props.projectPath, collection: selection.collection }, translate);
   const pictures = list.documents.some(hasPicture);
   const shape = { files, lead, columns: props.columns };
+  const slice = useGrowingSlice(`${selection.connection.id}/${selection.collection}/${query}/${JSON.stringify(table.sort)}`, shown.length, ITEM_ROWS_BATCH);
   return (
     <div className="remote-cms-table-view">
       <TableHead
@@ -256,9 +261,9 @@ function ItemTable(
         access={access}
       />
       {error && <ErrorToast message={error} />}
-      <div className={tableClass(shape)} role="table" style={gridStyle(shape)}>
+      <div ref={slice.rootRef} className={tableClass(shape)} role="table" style={gridStyle(shape)}>
         {list.documents.length > 0 && <TableColumns {...props} shape={shape} table={table} />}
-        {shown.map((item, index) => (
+        {shown.slice(0, slice.shown).map((item, index) => (
           <div
             key={item.id}
             role="row"
@@ -271,6 +276,7 @@ function ItemTable(
             <RowCells item={item} icon={icon} shape={shape} pictures={pictures} />
           </div>
         ))}
+        {slice.more && <div ref={slice.sentinelRef} aria-hidden="true" />}
         {shown.length === 0 && (
           <EmptyTable
             title={labelize(selection.collection)}
@@ -568,7 +574,17 @@ function ItemColumn(props: {
   readonly onClose: () => void;
 }) {
   const translate = useTranslate();
-  const pictures = (props.list?.documents ?? []).some(hasPicture);
+  const documents = props.list?.documents ?? [];
+  const pictures = documents.some(hasPicture);
+  const slice = useGrowingSlice(`${props.selection.connection.id}/${props.selection.collection}`, documents.length, ITEM_ROWS_BATCH);
+  // The open item is drawn and lit however far down the list it is.
+  const openAt = documents.findIndex((item) => item.id === props.selection.item?.id);
+  const { shown, reveal } = slice;
+  useEffect(() => {
+    if (openAt >= shown) {
+      reveal(openAt + 1);
+    }
+  }, [openAt, shown, reveal]);
   // Built from the table's own parts — its header, its Name row, its rows — so
   // opening an item leaves every name where it was, only narrower.
   return (
@@ -588,11 +604,11 @@ function ItemColumn(props: {
           <PlusIcon size={14} />
         </button>
       </div>
-      <div className="remote-cms-table" role="table">
+      <div ref={slice.rootRef} className="remote-cms-table" role="table">
         <div className="remote-cms-row remote-cms-row-head" role="row">
           <span>{translate('cmsRemote.view.columnName')}</span>
         </div>
-        {(props.list?.documents ?? []).map((item) => (
+        {documents.slice(0, slice.shown).map((item) => (
           <div
             key={item.id}
             role="row"
@@ -603,6 +619,7 @@ function ItemColumn(props: {
             <ItemPreview item={item} icon={typeIcons(props.selection.connection.id).get(props.selection.collection)} pictures={pictures} />
           </div>
         ))}
+        {slice.more && <div ref={slice.sentinelRef} aria-hidden="true" />}
       </div>
     </div>
   );

@@ -14,7 +14,7 @@ const { test } = require('node:test');
 const { parsePropSchema } = require('#dist/electron/parse/astroParser.js');
 const { listVariantsOf } = require('#dist/electron/parse/propModel/listVariants.js');
 const { parsePropModel, PROP_MODEL_LIMITS } = require('#dist/shared/properties/propModel.js');
-const { parseField, PROP_ITEM_VARIANTS_MAX } = require('#dist/shared/properties/propSchema.js');
+const { parseField } = require('#dist/shared/properties/propSchema.js');
 
 const read = (frontmatter, name = 'x') => parsePropSchema(`---\n${frontmatter}\n---\n<div />`).find((entry) => entry.name === name);
 const declared = (typeText) => read(`interface Props {\n  x: ${typeText};\n}`);
@@ -71,15 +71,14 @@ test('the nearby types gain no kinds', () => {
   }
 });
 
-test('listVariantsOf: words once, objects each, anything else none, bounded', () => {
+test('listVariantsOf: words once, objects each, anything else none, any number', () => {
   const group = (name) => ({ kind: 'group', fields: [{ name, typeText: 'string', control: { kind: 'text' }, presence: 'required' }] });
   assert.deepEqual(listVariantsOf([{ kind: 'text' }, { kind: 'text' }, group('a')]), [{ kind: 'text' }, group('a')]);
   assert.equal(listVariantsOf([group('a')]), undefined, 'one part');
   assert.equal(listVariantsOf([{ kind: 'text' }, { kind: 'text' }]), undefined, 'words only');
   assert.equal(listVariantsOf([{ kind: 'text' }, { kind: 'switch' }]), undefined);
-  const nine = Array.from({ length: PROP_MODEL_LIMITS.listVariantsMax + 1 }, (_, index) => group(`m${index}`));
-  assert.equal(listVariantsOf(nine), undefined, 'past the bound');
-  assert.equal(listVariantsOf(nine.slice(1)).length, PROP_MODEL_LIMITS.listVariantsMax);
+  const many = Array.from({ length: 300 }, (_, index) => group(`m${index}`));
+  assert.equal(listVariantsOf(many).length, 300, 'every kind is kept');
 });
 
 const MODEL = (variants) => ({
@@ -112,8 +111,7 @@ test('parsePropModel keeps a list’s kinds and refuses bad ones', () => {
   assert.throws(() => parsePropModel(MODEL([GROUP])), /at least two kinds/);
   assert.throws(() => parsePropModel(MODEL([{ kind: 'text' }, { kind: 'switch' }])), /text or a group/);
   assert.throws(() => parsePropModel(MODEL('text')), /expected array/);
-  const many = Array.from({ length: PROP_MODEL_LIMITS.listVariantsMax + 1 }, () => GROUP);
-  assert.throws(() => parsePropModel(MODEL(many)), /exceeds|array/);
+  assert.equal(parsePropModel(MODEL(Array.from({ length: 300 }, () => GROUP))).props[0].control.variants.length, 300);
 });
 
 const FIELD = (itemVariants) => ({ name: 'parts', type: 'code', optional: false, itemVariants });
@@ -136,9 +134,9 @@ test('parseField keeps the kinds and refuses bad shapes', () => {
     [[{ kind: 'text' }, { ...IMAGE, tag: { key: 'nope', value: 'x' } }], /the tag names a member/],
     [[{ kind: 'text' }, { ...IMAGE, tag: { key: '', value: 'x' } }], /non-empty/],
     [[{ kind: 'text' }, { kind: 'object', shape: [{ name: 'a', type: 'string', optional: 'yes' }] }], /optional/],
-    [Array.from({ length: PROP_ITEM_VARIANTS_MAX + 1 }, () => IMAGE), /exceeds/],
     ['text', /expected array/],
   ];
+  assert.equal(parseField(FIELD(Array.from({ length: 300 }, () => IMAGE)), 'parts').itemVariants.length, 300);
   for (const [variants, message] of bad) {
     assert.throws(() => parseField(FIELD(variants), 'parts'), message, JSON.stringify(variants).slice(0, 80));
   }

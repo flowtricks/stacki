@@ -2,8 +2,6 @@ import type { MiddlewareHandler } from 'astro';
 import { renderBaselineScript } from './renderBaseline';
 import { renderScope } from './renderRequest';
 
-const MAX_RENDER_BYTES = 4_000_000;
-
 // Keep the exact initial server rendering. A second request can already contain
 // a collaborator's newer edit, making the first DOM patch incorrectly a no-op.
 export const onRequest: MiddlewareHandler = async ({ request }, next) => {
@@ -21,31 +19,11 @@ export const onRequest: MiddlewareHandler = async ({ request }, next) => {
 };
 
 export async function withRenderBaseline(response: Response): Promise<Response> {
-  const reader = response.body?.getReader();
-  if (!reader) {
+  if (response.body === null) {
     return response;
   }
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) {
-      break;
-    }
-    size += value.byteLength;
-    if (size > MAX_RENDER_BYTES) {
-      await reader.cancel();
-      return new Response('Studio preview exceeds the 4 MB rendering limit', { status: 413 });
-    }
-    chunks.push(value);
-  }
-  const bytes = new Uint8Array(size);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  const html = new TextDecoder().decode(bytes);
+  // The whole page, however large: it is the user's own rendering.
+  const html = await response.text();
   const headers = new Headers(response.headers);
   headers.delete('content-length');
   return new Response(html + renderBaselineScript(html), { status: response.status, headers });

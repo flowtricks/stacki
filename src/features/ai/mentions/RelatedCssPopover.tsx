@@ -8,6 +8,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { assert } from '../../../../shared/core/assert';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
 import { EmptyState } from '../../../ui/EmptyState';
+import { useGrowingSlice } from '../../../ui/growingSlice';
 import { CheckIcon, SearchIcon } from '../../../ui/Icons';
 import Popup from '../../../ui/Popup';
 import { placeMenu } from '../../../ui/menuModel';
@@ -20,6 +21,8 @@ export const RELATED_SEARCH_MIN = 8;
 const WIDTH_PX = 280;
 const ROW_PX = 30;
 const HEIGHT_MAX_PX = 300;
+/** Rows drawn first, and added each time the list's end comes into reach. */
+const BATCH_ROWS = 100;
 
 export interface RelatedCssPopoverProps {
   readonly items: readonly RelatedItem[];
@@ -47,6 +50,11 @@ export function RelatedCssPopover(props: RelatedCssPopoverProps) {
   );
   const active = shown.length === 0 ? 0 : Math.min(highlight, shown.length - 1);
   const surface = useRef<HTMLDivElement | undefined>(undefined);
+  // The search runs over every item; only the rows near the scroll position are drawn, the highlighted one always.
+  const slice = useGrowingSlice(`related:${needle}`, shown.length, BATCH_ROWS);
+  const drawn = Math.max(slice.shown, Math.min(active + 1, shown.length));
+  const { reveal } = slice;
+  useEffect(() => reveal(active + 1), [reveal, active]);
   const searchable = props.items.length > RELATED_SEARCH_MIN;
   const height = Math.min(HEIGHT_MAX_PX, (searchable ? 36 : 0) + Math.max(1, props.items.length) * ROW_PX + 12);
   const place = placeMenu(props.anchorBox, { width: WIDTH_PX, height }, { width: window.innerWidth, height: window.innerHeight }, 'below-start');
@@ -129,11 +137,18 @@ export function RelatedCssPopover(props: RelatedCssPopoverProps) {
           onKeyDown={onKeyDown}
         />
       )}
-      <div className="related-css-list" role="listbox" tabIndex={-1} aria-label={translate('ai.mention.related.label')} onKeyDown={onKeyDown}>
+      <div
+        ref={slice.rootRef}
+        className="related-css-list"
+        role="listbox"
+        tabIndex={-1}
+        aria-label={translate('ai.mention.related.label')}
+        onKeyDown={onKeyDown}
+      >
         {shown.length === 0 ? (
           <EmptyState icon={<SearchIcon size={16} />} title={translate('ai.mention.related.none')} align="center" />
         ) : (
-          shown.map((item, index) => {
+          shown.slice(0, drawn).map((item, index) => {
             const Icon = CHIP_STYLE_ICONS[item.chip.target];
             assert(Icon !== undefined, 'RelatedCssPopover: a CSS chip has an icon');
             return (
@@ -155,6 +170,7 @@ export function RelatedCssPopover(props: RelatedCssPopoverProps) {
             );
           })
         )}
+        {drawn < shown.length && <div ref={slice.sentinelRef} aria-hidden="true" />}
       </div>
     </Popup>
   );

@@ -11,8 +11,6 @@ export interface UnlinkOffer {
 
 let offer: UnlinkOffer | undefined = undefined;
 const listeners = new Set<() => void>();
-/** Mounted menus; a leak past this is a bug, not growth. */
-const LISTENERS_MAX = 20;
 
 export function setUnlinkMenu(next: UnlinkOffer | undefined): void {
   offer = next;
@@ -22,9 +20,6 @@ export function setUnlinkMenu(next: UnlinkOffer | undefined): void {
 }
 
 function subscribe(listener: () => void): () => void {
-  if (listeners.size >= LISTENERS_MAX) {
-    throw new Error('Assertion failed: unlinkMenu: listeners are bounded');
-  }
   listeners.add(listener);
   return () => {
     listeners.delete(listener);

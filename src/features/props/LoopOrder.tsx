@@ -8,7 +8,6 @@ import Dropdown from '../../ui/Dropdown';
 import { ChevronDownIcon, CodeIcon, RepeatIcon } from '../../ui/Icons';
 import {
   astroComparatorCode,
-  LOOP_QUERY_LIMITS,
   sortOrderFor,
   sortOrdersFor,
   type LoopQuery,
@@ -82,11 +81,7 @@ function SortEditor(props: SortSectionProps) {
   const custom = query.customSort;
   // With no field to sort by, a list that is code can still be sorted by code.
   const codeAllowed = props.randomOrder === 'available';
-  const addable =
-    !query.random &&
-    custom === undefined &&
-    query.sorts.length < LOOP_QUERY_LIMITS.sortsMax &&
-    (first !== undefined || codeAllowed || props.typed !== undefined);
+  const addable = !query.random && custom === undefined && (first !== undefined || codeAllowed || props.typed !== undefined);
   // The sorts as code that orders the same way; a custom sort starts from it.
   const toCustom = (): void => {
     const itemPath = source === 'sanity' ? [] : (props.itemPath ?? ['data']);
@@ -396,7 +391,7 @@ export function LimitSection(props: Omit<SectionProps, 'fields'> & { readonly bi
                 dot={dot}
                 value={value.limit}
                 placeholder={translate('props.loop.limit.all')}
-                bounds={{ min: 1, max: LOOP_QUERY_LIMITS.limitMax }}
+                bounds={{ min: 1, max: Number.MAX_SAFE_INTEGER }}
                 onCommit={(limit) => onChange({ ...value, limit })}
               />
             )}
@@ -412,7 +407,7 @@ export function LimitSection(props: Omit<SectionProps, 'fields'> & { readonly bi
                 dot={dot}
                 value={value.offset}
                 placeholder="0"
-                bounds={{ min: 0, max: LOOP_QUERY_LIMITS.offsetMax }}
+                bounds={{ min: 0, max: Number.MAX_SAFE_INTEGER }}
                 onCommit={(offset) => onChange({ ...value, offset: offset ?? 0 })}
               />
             )}

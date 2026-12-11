@@ -42,15 +42,15 @@ test('incomplete, empty, invalid UTF-8 and oversized records fail explicitly', (
   }
 });
 
-test('record length and count accept their exact boundary and reject the next value', () => {
+test('a record accepts its exact length, and any number of records is read', () => {
   const length = new PublishRecords();
   assert.ok(length.accept(Buffer.from(`${'a'.repeat(PUBLISH_RECORD_LIMITS.recordBytesMax)}\0`)).ok);
+  // Past the old bound of 100,000 files.
   const count = new PublishRecords();
-  assert.ok(count.accept(Buffer.from('a\0'.repeat(PUBLISH_RECORD_LIMITS.recordsMax))).ok);
-  const exceeded = count.accept(Buffer.from('b\0'));
-  assert.equal(exceeded.ok, false);
-  if (!exceeded.ok) {
-    assert.equal(exceeded.error.code, 'git-limit');
+  for (let batch = 0; batch < 3; batch++) {
+    const read = count.accept(Buffer.from('a\0'.repeat(50_000)));
+    assert.ok(read.ok);
+    assert.equal(read.value.length, 50_000);
   }
 });
 
