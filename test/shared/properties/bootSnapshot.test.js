@@ -15,7 +15,7 @@ const {
 } = require('#dist/shared/properties/bootSnapshot.js');
 
 const scan = { pages: [{ path: '/p/src/pages/index.astro', name: 'index.astro', route: '/' }], pageFolders: [], layouts: [], components: [] };
-const good = { version: 1, projectPath: '/p', scan, pageName: 'index.astro', leftTab: 'pages', branch: { kind: 'default', name: 'main' } };
+const good = { version: 1, projectPath: '/p', scan, pageName: 'index.astro', pageChosen: true, leftTab: 'pages', branch: { kind: 'default', name: 'main' } };
 
 test('a good snapshot parses to itself', () => {
   const parsed = parseBootSnapshot(good);
@@ -45,6 +45,8 @@ test('every bad shape is an error value', () => {
     { ...good, pageName: '' },
     { ...good, pageName: long },
     { ...good, pageName: 9 },
+    { ...good, pageChosen: false },
+    { ...good, pageChosen: 'yes' },
     { ...good, leftTab: 'x'.repeat(BOOT_LIMITS.labelCharsMax + 1) },
     { ...good, leftTab: {} },
     { ...good, branch: 'main' },

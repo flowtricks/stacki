@@ -145,6 +145,7 @@ export const messages = {
   'shell.refusal.noElement': 'לא נבחר אלמנט',
   'shell.refusal.notQueued': 'לא ניתן היה להכניס את העריכה לתור',
   'shell.refusal.plainText': 'לטקסט רגיל אין תגית שיכולה להכיל class. יש ללחוץ עליו לחיצה ימנית ולהשתמש קודם ב־Convert to.',
+  'shell.codeWindow.closingTag': 'יש להסיר את {tag} כדי לשמור. הוא סוגר את הבלוק מוקדם מדי, ולכן השינויים לא יישמרו עד שיוסר.',
   'shell.rejection.anchorAmbiguous': 'הקובץ השתנה, וכעת כמה אלמנטים תואמים לאלמנט שנערך.',
   'shell.rejection.anchorMoved': 'האלמנט שנערך כבר לא במקומו.',
   'shell.rejection.couldntApply': 'Stacki לא הצליח להחיל את העריכה הזו. {reason}',

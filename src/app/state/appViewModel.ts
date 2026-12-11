@@ -228,6 +228,7 @@ async function dynamicInstanceValues(
 
 // Link targets and the Tag field’s options.
 export function useTagOptions(coreState: ReturnType<typeof useCoreState>, pageOps: ReturnType<typeof usePageOps>, shortcuts: ReturnType<typeof useShortcuts>) {
+  const translate = useTranslate();
   const { devStatus, devUrl, insertables, project, scan } = coreState;
   const { tree } = pageOps;
   const { model } = shortcuts;
@@ -244,13 +245,13 @@ export function useTagOptions(coreState: ReturnType<typeof useCoreState>, pageOp
       }
       try {
         const answer = await readDynamicPaths(project.path, page.path, devUrl);
-        return linkEntriesFromAnswer(route, answer);
+        return linkEntriesFromAnswer(route, answer, translate);
       } catch {
         // A page that cannot answer stays a template row, as the canvas previews it at its pattern.
         return { kind: 'unavailable' };
       }
     },
-    [scan.pages, project, devStatus, devUrl],
+    [scan.pages, project, devStatus, devUrl, translate],
   );
   const linkContext = useMemo(
     () => ({

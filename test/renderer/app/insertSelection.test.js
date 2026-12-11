@@ -244,3 +244,33 @@ test('duplicate, paste and wrap beside a look-alike sibling select the node they
   assert.equal(wrapper.name, 'div', 'the wrapper is selected');
   assert.equal(wrapper.children[0].id, accordion, 'and holds the node it surrounds');
 });
+
+// Items whose saved text once read back as another kind of node, which dropped the selection.
+const REREAD_ITEMS = [
+  { type: 'element', tag: 'style' },
+  { type: 'element', tag: 'script' },
+  { type: 'element', tag: 'Fragment' },
+  { type: 'style' },
+  { type: 'script' },
+  { type: 'cond' },
+  { type: 'expr' },
+];
+
+for (const item of REREAD_ITEMS) {
+  test(`an inserted ${item.tag ? `<${item.tag}> element` : `${item.type} block`} is what ends up selected`, async (context) => {
+    const setup = fixture(context);
+    const app = await mountApp(setup.root, { scan: setup.scan }, 'insert-selection');
+    context.after(app.unmount);
+    const main = nodeAt([0]);
+    await app.act(async () => {
+      __panels.StructurePanel.onSelect(main.id);
+      await tick();
+    });
+    await gesture(app, async () => {
+      __panels.StructurePanel.onDropInsert(item, { parentId: main.id, index: 1 });
+      await tick();
+    });
+    assert.equal(nodeAt([0]).children.length, 3, 'one node is added');
+    assert.equal(__panels.StructurePanel.selectedId, nodeAt([0, 1]).id);
+  });
+}

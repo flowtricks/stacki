@@ -150,6 +150,7 @@ export const messages = {
   'shell.refusal.noElement': 'Er is geen element geselecteerd',
   'shell.refusal.notQueued': 'De bewerking kon niet in de wachtrij worden gezet',
   'shell.refusal.plainText': 'Platte tekst heeft geen tag waar een klasse aan kan hangen. Klik er met de rechtermuisknop op en gebruik eerst Omzetten naar.',
+  'shell.codeWindow.closingTag': 'Verwijder {tag} om op te slaan. Het sluit het blok te vroeg, dus je wijzigingen worden pas opgeslagen als het weg is.',
   'shell.rejection.anchorAmbiguous': 'Het bestand is gewijzigd en meerdere elementen komen nu overeen met het element dat je bewerkte.',
   'shell.rejection.anchorMoved': 'Het element dat je bewerkte staat niet meer op zijn plek.',
   'shell.rejection.couldntApply': 'Stacki kon deze bewerking niet toepassen. {reason}',

@@ -140,6 +140,7 @@ export const messages = {
   'shell.refusal.noElement': '未选择任何元素',
   'shell.refusal.notQueued': '无法将编辑加入队列',
   'shell.refusal.plainText': '纯文本没有可承载 class 的标签。请右键点击它，先使用“转换为”。',
+  'shell.codeWindow.closingTag': '删除 {tag} 后才能保存。它会提前结束代码块，因此在删除之前，你的更改不会保存。',
   'shell.rejection.anchorAmbiguous': '文件已更改，现在有多个元素与你编辑的元素匹配。',
   'shell.rejection.anchorMoved': '你编辑的元素已不在原来的位置。',
   'shell.rejection.couldntApply': 'Stacki 无法应用此编辑。{reason}',

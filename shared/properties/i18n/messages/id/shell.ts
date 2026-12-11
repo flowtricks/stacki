@@ -146,6 +146,7 @@ export const messages = {
   'shell.refusal.noElement': 'Tidak ada elemen yang dipilih',
   'shell.refusal.notQueued': 'Suntingan tidak dapat diantrekan',
   'shell.refusal.plainText': 'Teks biasa tidak memiliki tag untuk menampung class. Klik kanan dan gunakan Ubah menjadi terlebih dahulu.',
+  'shell.codeWindow.closingTag': 'Hapus {tag} untuk menyimpan. Tag ini menutup blok terlalu awal, jadi perubahan Anda belum disimpan sampai tag dihapus.',
   'shell.rejection.anchorAmbiguous': 'File berubah dan beberapa elemen kini cocok dengan elemen yang Anda edit.',
   'shell.rejection.anchorMoved': 'Elemen yang Anda edit tidak lagi berada di tempat semula.',
   'shell.rejection.couldntApply': 'Stacki tidak dapat menerapkan suntingan ini. {reason}',

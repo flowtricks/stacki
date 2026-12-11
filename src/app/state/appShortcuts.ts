@@ -724,7 +724,9 @@ export function useRoutes(coreState: ReturnType<typeof useCoreState>) {
         const linked = linkedRef.current;
         const landed = linked?.pagePath === entry.path ? dynamicEntryIndexOf(entries, linked.route) : undefined;
         setDynamicIndex((i) => landed ?? (i < entries.length ? i : 0));
-        if (landed !== undefined) {
+        // A home entry the list turns out not to have is let go, so the canvas shows an entry that exists.
+        const missing = linked?.pagePath === entry.path && linked.onlyIfListed === true && entries.length > 0;
+        if (landed !== undefined || missing) {
           setLinkedEntry(undefined);
         }
         if (result?.error) {

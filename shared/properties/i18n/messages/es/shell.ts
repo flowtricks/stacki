@@ -148,6 +148,7 @@ export const messages = {
   'shell.refusal.noElement': 'No hay ningún elemento seleccionado',
   'shell.refusal.notQueued': 'No se pudo poner en cola la edición',
   'shell.refusal.plainText': 'El texto sin formato no tiene etiqueta para una clase. Haz clic derecho y usa primero Convertir en.',
+  'shell.codeWindow.closingTag': 'Elimina {tag} para guardar. Cierra el bloque antes de tiempo, así que tus cambios no se guardarán hasta que lo quites.',
   'shell.rejection.anchorAmbiguous': 'El archivo cambió y ahora varios elementos coinciden con el que editaste.',
   'shell.rejection.anchorMoved': 'El elemento que editaste ya no está donde estaba.',
   'shell.rejection.couldntApply': 'Stacki no pudo aplicar esta edición. {reason}',

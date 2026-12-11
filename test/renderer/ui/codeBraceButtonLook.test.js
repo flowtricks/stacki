@@ -6,20 +6,20 @@
 // `{}` had grown into a 26px filled square beside the Props panel's quiet glyph, so in each place below the button is:
 //   - an 18px square (a 12px glyph and 3px of padding), the glyph centred, 4px corners, and no border: the app sets
 //     things apart with backgrounds, never edges;
-//   - transparent and the faint text colour at rest, the hover fill when hovered, purple on a purple wash while
-//     pressed (the colour a binding is written in), 0.4 opacity when disabled, a ring on keyboard focus;
+//   - transparent and the faint text color at rest, the hover fill when hovered, purple on a purple wash while
+//     pressed (the color a binding is written in), 0.4 opacity when disabled, a ring on keyboard focus;
 //   - named by its label and tipped (data-tooltip) by its tip, `aria-pressed` only on a switch;
 // and in a header row next to a file chip (the MCP header, drawn by the real McpHeader) its middle is the row's middle.
 // The window is 480px wide, under the 760px at which the Settings editors (`.seo`) grow their buttons to 44px for touch;
 // the `{}` keeps the reference's size there too.
-// Every place's box, fills and colours equal the reference's, so a context rule that stretches or recolours it fails.
+// Every place's box, fills and colors equal the reference's, so a context rule that stretches or recolors it fails.
 //
 // Methodology: jsdom has no layout or cascade, so this renders the real components with react-dom/server, loads them
 // under the app's stylesheets (esbuild resolves each sheet's @imports) in a hidden Chromium window and reads computed
 // styles and boxes. The sheets load in both orders a production bundle can emit (the base first, or the feature sheets
 // first), since a feature's plain-button rule tying the `{}`'s own is exactly how a copy used to drift. Hover and focus
 // are forced through the DevTools protocol, not a pointer, so nothing waits on timing; transitions are switched off so
-// the computed colour is the settled one. Nothing touches a project.
+// the computed color is the settled one. Nothing touches a project.
 const fs = require('fs');
 const path = require('path');
 const { buildSync } = require('esbuild');
@@ -38,7 +38,7 @@ const check = (what, condition, detail) => {
 const BOX_PX = 18;
 const GLYPH_PX = 12;
 const CENTRE_SLACK_PX = 1;
-const PRESSED_COLOUR = 'rgb(146, 116, 255)';
+const PRESSED_COLOR = 'rgb(146, 116, 255)';
 const PRESSED_FILL = 'rgba(146, 116, 255, 0.16)';
 
 // Every place the button is drawn, by the id of its host. `props` is the reference the others are held to.
@@ -187,7 +187,7 @@ async function measure(page) {
       glyphOffsetX: glyph.left + glyph.width / 2 - (box.left + box.width / 2),
       glyphOffsetY: glyph.top + glyph.height / 2 - (box.top + box.height / 2),
       background: style.backgroundColor,
-      colour: style.color,
+      color: style.color,
       opacity: style.opacity,
       radius: style.borderRadius,
       border: ['Top', 'Right', 'Bottom', 'Left'].map((side) => style['border' + side + 'Width']).join(' '),
@@ -281,11 +281,11 @@ function checkOrder(order, { faint, hoverFill, places }) {
     check(`${name}: 4px corners`, rest.radius === '4px', rest.radius);
     check(`${name}: no border, only fills`, rest.border === '0px 0px 0px 0px', rest.border);
     check(`${name}: transparent at rest`, rest.background === 'rgba(0, 0, 0, 0)', rest.background);
-    check(`${name}: the faint colour at rest`, rest.colour === faint, `${rest.colour} vs ${faint}`);
+    check(`${name}: the faint color at rest`, rest.color === faint, `${rest.color} vs ${faint}`);
     check(`${name}: the hover fill when hovered`, hover.background === hoverFill, `${hover.background} vs ${hoverFill}`);
     check(
       `${name}: hover as the reference's`,
-      hover.background === reference.hover.background && hover.colour === reference.hover.colour,
+      hover.background === reference.hover.background && hover.color === reference.hover.color,
       JSON.stringify([hover, reference.hover]),
     );
     check(`${name}: a ring on keyboard focus`, focus.outline !== 'none', focus.outline);
@@ -296,11 +296,7 @@ function checkOrder(order, { faint, hoverFill, places }) {
       check(`${name}: centred on the chip's row`, Math.abs(rest.middle - row) <= CENTRE_SLACK_PX, `${rest.middle} vs ${row}`);
       continue;
     }
-    check(
-      `${name}: purple while pressed`,
-      pressed.colour === PRESSED_COLOUR && pressed.background === PRESSED_FILL,
-      `${pressed.colour} on ${pressed.background}`,
-    );
+    check(`${name}: purple while pressed`, pressed.color === PRESSED_COLOR && pressed.background === PRESSED_FILL, `${pressed.color} on ${pressed.background}`);
     check(`${name}: a pressed tip says what a press does next`, pressed.title === 'Use the control' && pressed.pressed === 'true', JSON.stringify(pressed));
     check(`${name}: disabled is dimmed`, disabled.disabled && disabled.opacity === '0.4', JSON.stringify(disabled));
     check(`${name}: a plain button has no pressed state`, disabled.pressed === null, String(disabled.pressed));

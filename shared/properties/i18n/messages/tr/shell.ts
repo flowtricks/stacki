@@ -145,6 +145,7 @@ export const messages = {
   'shell.refusal.noElement': 'Seçili öğe yok',
   'shell.refusal.notQueued': 'Düzenleme kuyruğa alınamadı',
   'shell.refusal.plainText': 'Düz metnin sınıf tutacak bir etiketi yok. Sağ tıklayıp önce Şuna dönüştür’ü kullanın.',
+  'shell.codeWindow.closingTag': 'Kaydetmek için {tag} etiketini kaldırın. Bloğu erken kapattığı için, kaldırılana kadar değişiklikleriniz kaydedilmez.',
   'shell.rejection.anchorAmbiguous': 'Dosya değişti ve artık düzenlediğiniz öğeyle birden çok öğe eşleşiyor.',
   'shell.rejection.anchorMoved': 'Düzenlediğiniz öğe artık eski yerinde değil.',
   'shell.rejection.couldntApply': 'Stacki bu düzenlemeyi uygulayamadı. {reason}',

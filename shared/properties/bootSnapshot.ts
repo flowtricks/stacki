@@ -39,6 +39,8 @@ export interface BootSnapshot {
   readonly scan?: ScanResult;
   /** The page open when the session ended (its scan name). */
   readonly pageName?: string;
+  /** The open page was not an error page the app opened by itself, so even a 404 is restored (previewPage.ts). */
+  readonly pageChosen?: true;
   /** The left panel that was open, as its rail id; absent when the panel was closed. */
   readonly leftTab?: string;
   readonly branch?: BootBranch;
@@ -99,6 +101,12 @@ export function parseBootSnapshot(input: unknown): Result<BootSnapshot, BootErro
       return invalid(`snapshot.${key}: expected a non-empty bounded string`);
     }
     out[key] = text;
+  }
+  if (input['pageChosen'] !== undefined) {
+    if (input['pageChosen'] !== true) {
+      return invalid('snapshot.pageChosen: expected true');
+    }
+    out.pageChosen = true;
   }
   if (input['branch'] !== undefined) {
     const branch = parseBootBranch(input['branch']);

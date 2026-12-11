@@ -148,6 +148,7 @@ export const messages = {
   'shell.refusal.noElement': 'Nessun elemento selezionato',
   'shell.refusal.notQueued': 'Non è stato possibile mettere in coda la modifica',
   'shell.refusal.plainText': 'Il testo semplice non ha un tag a cui assegnare una classe. Fai clic destro e usa prima Converti in.',
+  'shell.codeWindow.closingTag': 'Rimuovi {tag} per salvare. Chiude il blocco in anticipo, quindi le modifiche non vengono salvate finché non lo togli.',
   'shell.rejection.anchorAmbiguous': 'Il file è cambiato e ora diversi elementi corrispondono a quello che hai modificato.',
   'shell.rejection.anchorMoved': 'L’elemento che hai modificato non è più dove si trovava.',
   'shell.rejection.couldntApply': 'Stacki non è riuscito ad applicare questa modifica. {reason}',

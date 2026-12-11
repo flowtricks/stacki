@@ -108,6 +108,10 @@ export const HTML_TEXT_ONLY_PARENTS: ReadonlySet<string> = new Set([
 // they are no element a text parent is offered: a line break beside one shows.
 export const HTML_INLINE_REPLACED_TAGS: ReadonlySet<string> = new Set(['audio', 'canvas', 'embed', 'iframe', 'map', 'object', 'video']);
 
+// Elements whose content is kept verbatim: the parser reads them as `raw` nodes, never as elements.
+// Here so that what an insert builds and what the saved file reads back as are decided by one list.
+export const RAW_ELEMENTS: ReadonlySet<string> = new Set(['style', 'script']);
+
 // Elements whose whitespace is content. `<pre>` and `<textarea>` keep it; `<script>`
 // and `<style>` are not markup at all. `<code>` collapses it by default, but it is
 // the tag a stylesheet gives `white-space: pre`, and Stacki cannot see that rule.

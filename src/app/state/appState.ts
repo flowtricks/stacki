@@ -280,10 +280,12 @@ export function useDataState() {
   };
 }
 
-/** A dynamic page's entry a canvas link landed on: the page's file and the entry's route. */
+/** A dynamic page's entry to show before its entries are read (a canvas link, or the home page): the page's file and the entry's route. */
 export interface LinkedEntry {
   readonly pagePath: string;
   readonly route: string;
+  /** Dropped when the entries arrive without it: the home page is a guess, a followed link is where the person went. */
+  readonly onlyIfListed?: true;
 }
 
 // The panel the last session left open for the project this window opens (model/seededLeftTab.ts).

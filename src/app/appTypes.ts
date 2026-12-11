@@ -141,6 +141,8 @@ export interface CanvasCopy {
   readonly copies: number | undefined;
   /** The pass of each loop around the node the click landed in, by the loop's canvas path; undefined from a page that marks none. */
   readonly iterations: readonly { readonly path: string; readonly index: number }[] | undefined;
+  /** The components drawn around the clicked point inside the node, outermost first; absent when there are none. */
+  readonly components?: readonly { readonly path: string; readonly occurrence: number }[];
 }
 export type GitInfo = IpcResults['git:info'];
 export type RepositoryInfo = WireGitInfo;

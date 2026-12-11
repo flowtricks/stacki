@@ -147,6 +147,7 @@ export const messages = {
   'shell.refusal.noElement': 'Nenhum elemento está selecionado',
   'shell.refusal.notQueued': 'Não foi possível enfileirar a edição',
   'shell.refusal.plainText': 'Texto simples não tem tag para receber uma classe. Clique com o botão direito e use primeiro Converter em.',
+  'shell.codeWindow.closingTag': 'Remova {tag} para salvar. Ele fecha o bloco antes da hora, então suas alterações só serão salvas depois que você o remover.',
   'shell.rejection.anchorAmbiguous': 'O arquivo mudou e vários elementos agora correspondem ao que você editou.',
   'shell.rejection.anchorMoved': 'O elemento que você editou não está mais onde estava.',
   'shell.rejection.couldntApply': 'O Stacki não conseguiu aplicar esta edição. {reason}',
