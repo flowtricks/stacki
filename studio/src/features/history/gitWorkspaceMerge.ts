@@ -77,7 +77,9 @@ async function mergeBases(git: PublishGit, head: string, target: string): Promis
 }
 
 async function prepareMergeCheckout(git: PublishGit, head: string, tree: string) {
-  const files = published(await publishTreeFiles(git, tree));
+  // Links are left out of the checkout, as a branch checkout leaves them out (gitWorkspaceCheckout.ts): the editor
+  // never edits one, and a repository that holds one (an agent skill folder, say) must still pull.
+  const files = published(await publishTreeFiles(git, tree, { symbolicLinks: 'skip' }));
   if (files.some((file) => isStudioLocalPath(file.path))) {
     throw new Error('Repository files cannot overwrite Studio runtime state.');
   }
