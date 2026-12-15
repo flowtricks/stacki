@@ -415,6 +415,7 @@ export const messages = {
   'publish.studio.error.fileBudget': 'הפרסום חורג ממכסת הקבצים והתיקיות.',
   'publish.studio.error.fileInvalid': 'קובץ פרסום לא תקין או שגדול מ־100 MiB.',
   'publish.studio.error.gitBusy': 'יש להמתין לסיום פעולת Git לפני הפרסום.',
+  'publish.studio.error.githubOverlap': 'אותו תוכן שונה בינתיים ב-GitHub. השינויים שלך נשמרים. יש לנסות שוב, או לבקש ממי שמתחזק את האתר לאחד את שתי הגרסאות.',
   'publish.studio.error.gitFailed': 'הפקודה Git {command} נכשלה. יש לבדוק גישה למאגר ולנסות שוב.',
   'publish.studio.error.gitFailedDetail': 'הפקודה Git {command} נכשלה. יש לבדוק גישה למאגר ולנסות שוב. הודעת Git: {detail}',
   'publish.studio.error.gitOutputLimit': 'Git חרג ממגבלת הפלט של 1 MiB.',

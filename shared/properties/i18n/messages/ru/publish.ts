@@ -433,6 +433,8 @@ export const messages = {
   'publish.studio.error.fileBudget': 'Публикация превышает лимит файлов и папок.',
   'publish.studio.error.fileInvalid': 'Недопустимый файл публикации или файл больше 100 МиБ.',
   'publish.studio.error.gitBusy': 'Дождитесь завершения операции Git перед публикацией.',
+  'publish.studio.error.githubOverlap':
+    'Тот же контент тем временем изменили на GitHub. Ваши изменения сохранены. Попробуйте ещё раз или попросите того, кто поддерживает сайт, объединить обе версии.',
   'publish.studio.error.gitFailed': 'Команда Git {command} не выполнена. Проверьте доступ к репозиторию и повторите.',
   'publish.studio.error.gitFailedDetail': 'Команда Git {command} не выполнена. Проверьте доступ к репозиторию и повторите. Ответ Git: {detail}',
   'publish.studio.error.gitOutputLimit': 'Git превысил ограничение вывода в 1 МиБ.',

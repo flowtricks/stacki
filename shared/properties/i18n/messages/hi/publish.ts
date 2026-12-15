@@ -428,6 +428,8 @@ export const messages = {
   'publish.studio.error.fileBudget': 'प्रकाशन फ़ाइल/डायरेक्टरी की सीमा पार कर रहा है।',
   'publish.studio.error.fileInvalid': 'प्रकाशन फ़ाइल अमान्य है या फ़ाइल 100 MiB से बड़ी है।',
   'publish.studio.error.gitBusy': 'प्रकाशित करने से पहले Git ऑपरेशन के पूरा होने तक प्रतीक्षा करें।',
+  'publish.studio.error.githubOverlap':
+    'इस बीच वही सामग्री GitHub पर बदली गई। आपके बदलाव सुरक्षित हैं। फिर से कोशिश करें, या साइट के रखरखाव करने वाले से दोनों को मिलाने को कहें।',
   'publish.studio.error.gitFailed': 'Git {command} विफल रहा। रिपॉज़िटरी की पहुँच जाँचें और फिर कोशिश करें।',
   'publish.studio.error.gitFailedDetail': 'Git {command} विफल रहा। रिपॉज़िटरी की पहुँच जाँचें और फिर कोशिश करें। Git ने कहा: {detail}',
   'publish.studio.error.gitOutputLimit': 'Git 1 MiB की आउटपुट सीमा से आगे निकल गया।',

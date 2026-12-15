@@ -403,6 +403,7 @@ export const messages = {
   'publish.studio.error.fileBudget': '發佈超過檔案／目錄配額。',
   'publish.studio.error.fileInvalid': '發佈檔案無效，或檔案超過 100 MiB。',
   'publish.studio.error.gitBusy': '請等待 Git 操作完成後再發佈。',
+  'publish.studio.error.githubOverlap': '同一內容在此期間已在 GitHub 上變更。你的變更已保留。請重試，或請網站維護者合併兩者。',
   'publish.studio.error.gitFailed': 'Git {command} 失敗。請檢查儲存庫存取權限後重試。',
   'publish.studio.error.gitFailedDetail': 'Git {command} 失敗。請檢查儲存庫存取權限後重試。Git 訊息：{detail}',
   'publish.studio.error.gitOutputLimit': 'Git 超過 1 MiB 的輸出上限。',

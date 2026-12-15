@@ -1,5 +1,8 @@
 import { pageRenameRoute } from '../features/pages/pageRenameServer';
-import { gitWorkspaceRoutes } from '../features/history/gitWorkspaceRoutes';
+import { gitWorkspaceRoutes, studioGitWorkspace } from '../features/history/gitWorkspaceRoutes';
+import { followGitHub, type GitHubFollow } from '../features/history/gitWorkspaceActions';
+import type { GitWorkspace } from '../features/history/gitWorkspace';
+import { readGitWorkspace } from '../features/history/gitWorkspaceStorage';
 import { availabilityRoutes } from '../features/publishing/availabilityRoutes';
 import { siteRoute } from '../features/publishing/siteRoutes';
 import { historyRoutes } from '../features/history/historyRoutes';
@@ -45,8 +48,8 @@ export function featureRoutes(root: string, rooms: ReturnType<typeof createRooms
   const variables = variableRoutes(root, rooms);
   const searchFiles = seoRoutes(root, rooms);
   const properties = propertyRoutes(root, rooms);
-  const { cleanup, publisher, synchronization, proposals } = featureServices(root, rooms);
-  const git = gitWorkspaceRoutes(root, repository, rooms, () => publisher.state.kind === 'building');
+  const { cleanup, publisher, synchronization, proposals, workspace } = featureServices(root, rooms);
+  const git = gitWorkspaceRoutes(root, workspace, rooms, () => publisher.state.kind === 'building');
   return async (request: IncomingMessage, response: ServerResponse, pathname: string, readBody: () => Promise<string>): Promise<boolean> => {
     if (
       (await git(request, response, pathname, readBody)) ||
@@ -104,7 +107,9 @@ function featureServices(root: string, rooms: ReturnType<typeof createRooms>) {
   const cleanup = new StorageCleanup(root, rooms.coordinator);
   const repository = githubFromEnvironment(root);
   const synchronization = new RepositorySync(root, repository, rooms);
-  const publisher = publisherFor(root, rooms, cleanup, synchronization);
+  const workspace = studioGitWorkspace(root, repository);
+  const follow = followFor(root, workspace, rooms, repository !== undefined);
+  const publisher = publisherFor(root, rooms, cleanup, synchronization, follow);
   const automatic = automaticSync(synchronization, () => !!repository && rooms.hasClients() && publisher.state.kind !== 'building');
   // The poller lives as long as the process, so syncing continues after a dev server restart. Its timer
   // never keeps Node running, and it only asks GitHub while an editor is connected.
@@ -114,6 +119,23 @@ function featureServices(root: string, rooms: ReturnType<typeof createRooms>) {
     synchronization,
     automatic,
     proposals: new ProposalStore(root, rooms),
+    workspace,
+  };
+}
+
+/**
+ * Following GitHub applies only to a project that already has a Git workspace: loading one would otherwise create it,
+ * which is the Git panel's decision. Without one, RepositorySync keeps the draft level as before.
+ */
+function followFor(root: string, workspace: GitWorkspace, rooms: ReturnType<typeof createRooms>, connected: boolean): () => Promise<GitHubFollow> {
+  return async () => {
+    if (!connected) {
+      return { kind: 'current' };
+    }
+    if ((await readGitWorkspace(root)) === undefined) {
+      return { kind: 'current' };
+    }
+    return followGitHub(root, workspace, rooms);
   };
 }
 
@@ -130,7 +152,13 @@ async function storageRoute(cleanup: StorageCleanup, request: IncomingMessage, r
   return false;
 }
 
-function publisherFor(root: string, rooms: ReturnType<typeof createRooms>, cleanup: StorageCleanup, synchronization: RepositorySync) {
+function publisherFor(
+  root: string,
+  rooms: ReturnType<typeof createRooms>,
+  cleanup: StorageCleanup,
+  synchronization: RepositorySync,
+  follow: () => Promise<GitHubFollow>,
+) {
   const publisher = new Publisher(
     root,
     synchronization.repository,
@@ -140,6 +168,8 @@ function publisherFor(root: string, rooms: ReturnType<typeof createRooms>, clean
     undefined,
     () => synchronization.latest(),
     rooms.persist,
+    undefined,
+    follow,
   );
   publisher.subscribe(rooms.publishing);
   return publisher;

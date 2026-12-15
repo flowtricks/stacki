@@ -426,6 +426,8 @@ export const messages = {
   'publish.studio.error.fileBudget': 'A publicação excede o limite de arquivos e diretórios.',
   'publish.studio.error.fileInvalid': 'Arquivo de publicação inválido ou maior que 100 MiB.',
   'publish.studio.error.gitBusy': 'Aguarde a operação do Git terminar antes de publicar.',
+  'publish.studio.error.githubOverlap':
+    'O mesmo conteúdo foi alterado no GitHub nesse meio tempo. Suas alterações são mantidas. Tente novamente ou peça a quem mantém o site para juntar as duas versões.',
   'publish.studio.error.gitFailed': 'O git {command} falhou. Verifique o acesso ao repositório e tente novamente.',
   'publish.studio.error.gitFailedDetail': 'O git {command} falhou. Verifique o acesso ao repositório e tente novamente. O Git informou: {detail}',
   'publish.studio.error.gitOutputLimit': 'O Git excedeu o limite de saída de 1 MiB.',

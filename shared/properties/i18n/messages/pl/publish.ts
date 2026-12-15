@@ -431,6 +431,8 @@ export const messages = {
   'publish.studio.error.fileBudget': 'Publikacja przekracza limit plików/katalogów.',
   'publish.studio.error.fileInvalid': 'Nieprawidłowy plik publikacji lub plik przekracza 100 MiB.',
   'publish.studio.error.gitBusy': 'Poczekaj na zakończenie operacji Git przed publikowaniem.',
+  'publish.studio.error.githubOverlap':
+    'Ta sama treść została w międzyczasie zmieniona na GitHubie. Twoje zmiany zostają. Spróbuj ponownie lub poproś opiekuna strony o połączenie obu wersji.',
   'publish.studio.error.gitFailed': 'Git {command} nie powiodło się. Sprawdź dostęp do repozytorium i spróbuj ponownie.',
   'publish.studio.error.gitFailedDetail': 'Git {command} nie powiodło się. Sprawdź dostęp do repozytorium i spróbuj ponownie. Git zgłosił: {detail}',
   'publish.studio.error.gitOutputLimit': 'Git przekroczył limit 1 MiB danych wyjściowych.',

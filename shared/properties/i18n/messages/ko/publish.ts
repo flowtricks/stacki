@@ -419,6 +419,8 @@ export const messages = {
   'publish.studio.error.fileBudget': '게시가 파일/디렉터리 한도를 초과합니다.',
   'publish.studio.error.fileInvalid': '게시 파일이 잘못되었거나 100 MiB를 초과합니다.',
   'publish.studio.error.gitBusy': '게시하기 전에 Git 작업이 끝날 때까지 기다리세요.',
+  'publish.studio.error.githubOverlap':
+    '그 사이 같은 콘텐츠가 GitHub에서 변경되었습니다. 변경 사항은 유지됩니다. 다시 시도하거나 사이트 관리자에게 둘을 합쳐 달라고 요청하세요.',
   'publish.studio.error.gitFailed': 'Git {command}이(가) 실패했습니다. 저장소 접근 권한을 확인하고 다시 시도하세요.',
   'publish.studio.error.gitFailedDetail': 'Git {command}이(가) 실패했습니다. 저장소 접근 권한을 확인하고 다시 시도하세요. Git 메시지: {detail}',
   'publish.studio.error.gitOutputLimit': 'Git이 1 MiB 출력 제한을 초과했습니다.',

@@ -424,6 +424,8 @@ export const messages = {
   'publish.studio.error.fileBudget': 'Yayımlama dosya/dizin bütçesini aşıyor.',
   'publish.studio.error.fileInvalid': 'Yayımlama dosyası geçersiz veya dosya 100 MiB’ı aşıyor.',
   'publish.studio.error.gitBusy': 'Yayımlamadan önce Git işleminin bitmesini bekleyin.',
+  'publish.studio.error.githubOverlap':
+    'Aynı içerik bu arada GitHub’da değiştirildi. Değişiklikleriniz korunur. Yeniden deneyin ya da sitenin bakımını yapan kişiden ikisini birleştirmesini isteyin.',
   'publish.studio.error.gitFailed': 'Git {command} başarısız oldu. Depo erişimini kontrol edip yeniden deneyin.',
   'publish.studio.error.gitFailedDetail': 'Git {command} başarısız oldu. Depo erişimini kontrol edip yeniden deneyin. Git şunu söyledi: {detail}',
   'publish.studio.error.gitOutputLimit': 'Git 1 MiB çıktı sınırını aştı.',

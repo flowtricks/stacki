@@ -11,7 +11,7 @@ export async function nativeReview(
   source: PublishSource,
   parent: string,
   connection: PublishConnection,
-  options: { readonly localParent?: string } = {},
+  options: { readonly localParent?: string; readonly behind: 'allowed' | 'refused' },
 ): Promise<Result<ReviewReceipt>> {
   const git = { ...source.git, authorization: connection.token };
   const remote = `https://github.com/${connection.repository}.git`;
@@ -23,7 +23,9 @@ export async function nativeReview(
   if (!head.ok) {
     return head;
   }
-  if (head.value !== parent) {
+  // Behind GitHub: refused unless the caller asked to open the review on the draft's own base anyway (publish.ts says
+  // when). The review branch then starts from `parent`, and GitHub shows the reviewer what changed since.
+  if (head.value !== parent && options.behind === 'refused') {
     return err({
       code: 'github_changed',
       // i18n-ignore: Studio server reply with a stable code, relayed as received.

@@ -452,6 +452,8 @@ export const messages = {
   'publish.studio.error.fileBudget': 'Die Veröffentlichung überschreitet das Limit für Dateien und Verzeichnisse.',
   'publish.studio.error.fileInvalid': 'Ungültige Veröffentlichungsdatei oder Datei größer als 100 MiB.',
   'publish.studio.error.gitBusy': 'Warte, bis der Git-Vorgang abgeschlossen ist, bevor du veröffentlichst.',
+  'publish.studio.error.githubOverlap':
+    'Dieselben Inhalte wurden inzwischen auf GitHub geändert. Deine Änderungen bleiben erhalten. Versuche es erneut oder bitte die Betreuer der Website, beides zusammenzuführen.',
   'publish.studio.error.gitFailed': 'Git {command} ist fehlgeschlagen. Prüfe den Zugriff auf das Repository und versuche es erneut.',
   'publish.studio.error.gitFailedDetail':
     'Git {command} ist fehlgeschlagen. Prüfe den Zugriff auf das Repository und versuche es erneut. Git meldete: {detail}',
