@@ -1,3 +1,4 @@
+import { GITHUB_PUSH_PATH } from '../features/history/gitWorkspaceContract';
 import { pageRenameRoute } from '../features/pages/pageRenameServer';
 import { gitWorkspaceRoutes, studioGitWorkspace } from '../features/history/gitWorkspaceRoutes';
 import { followGitHub, type GitHubFollow } from '../features/history/gitWorkspaceActions';
@@ -48,7 +49,7 @@ export function featureRoutes(root: string, rooms: ReturnType<typeof createRooms
   const variables = variableRoutes(root, rooms);
   const searchFiles = seoRoutes(root, rooms);
   const properties = propertyRoutes(root, rooms);
-  const { cleanup, publisher, synchronization, proposals, workspace } = featureServices(root, rooms);
+  const { cleanup, publisher, synchronization, proposals, workspace, follow } = featureServices(root, rooms);
   const git = gitWorkspaceRoutes(root, workspace, rooms, () => publisher.state.kind === 'building');
   return async (request: IncomingMessage, response: ServerResponse, pathname: string, readBody: () => Promise<string>): Promise<boolean> => {
     if (
@@ -89,6 +90,10 @@ export function featureRoutes(root: string, rooms: ReturnType<typeof createRooms
     if (await synchronizationRoute(request, response, pathname, readBody, publisher, synchronization)) {
       return true;
     }
+    if (pathname === GITHUB_PUSH_PATH && request.method === 'POST') {
+      respond(response, await followPush(publisher, follow));
+      return true;
+    }
     if (publishRoute(publisher, request, response, pathname)) {
       return true;
     }
@@ -120,7 +125,20 @@ function featureServices(root: string, rooms: ReturnType<typeof createRooms>) {
     automatic,
     proposals: new ProposalStore(root, rooms),
     workspace,
+    follow,
   };
+}
+
+/**
+ * The Durable Object's word that GitHub's published branch moved (cloudflare/worker.ts): the same follow as before a
+ * publish. It only ever takes commits in that touch no unsaved change, so it needs no role. A running publish follows
+ * GitHub itself, so a push during one is left to it.
+ */
+async function followPush(publisher: Publisher, follow: () => Promise<GitHubFollow>): Promise<GitHubFollow | { readonly kind: 'publishing' }> {
+  if (publisher.state.kind === 'building') {
+    return { kind: 'publishing' };
+  }
+  return follow();
 }
 
 /**

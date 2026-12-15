@@ -147,6 +147,16 @@ Use independent cryptographically random values of at least 32 bytes for the fin
 
 Optional AI configuration: set `AI_BASE_URL` and `AI_MODEL` in Worker vars; use a secret for `AI_API_KEY` if your provider requires one. `AI_BASE_URL` is the OpenAI-compatible base URL, typically ending in `/v1`; the gateway appends `/chat/completions`. Without a provider, the AI panel explains the missing configuration. The endpoint must use HTTPS and be reachable from the Worker. A local model on your laptop is only usable in local development unless you intentionally host an authenticated reachable endpoint.
 
+### GitHub push webhook (optional)
+
+Without a webhook, Studio learns about a push when someone has it open or publishes. With one, a push to the published branch is taken in at once, also while nobody edits, so the next person starts on the current code. Studio takes it in only when the new commits touch no file with unsaved changes, the same rule it applies before every publish.
+
+1. Store a random secret only in the Worker: `npx wrangler secret put GITHUB_WEBHOOK_SECRET --config cloudflare/wrangler.jsonc` (at least 16 characters; 32 random bytes are a good choice). Without it, `/studio/webhook/github` answers 404.
+2. In the website repository, open Settings → Webhooks → Add webhook. Payload URL `https://example.com/studio/webhook/github`, content type `application/json`, the same secret, and only the push event.
+3. If Cloudflare Access guards the studio host, add a bypass for the path `/studio/webhook/github` only. A delivery carries no session; its `X-Hub-Signature-256` signature is its proof.
+
+The ping delivery answers 204. A push to another repository or branch, or a branch deletion, answers 202 and wakes nothing. One follow runs at a time; pushes that arrive during it make it run once more, never more.
+
 ## CMS connections
 
 Editors connect a site's Sanity project from the CMS panel's **Connect a CMS** row by pasting

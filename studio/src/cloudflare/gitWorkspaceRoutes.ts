@@ -1,8 +1,19 @@
 import { pruneGitDrafts } from './gitWorkspacePrune';
 import type { Environment } from './environment';
 import { record } from '../shared/validation';
+import { discardBody } from './requestBody';
 import { assert } from '../../vendor/stacki/shared/core/assert';
-import { gitBundleDigest, gitDraftNamespace, gitWorkspaceLimits, parseGitWorkspaceManifest } from '../features/history/gitWorkspaceContract';
+import {
+  gitBundleDigest,
+  gitDraftNamespace,
+  gitWorkspaceLimits,
+  parseGitWorkspaceManifest,
+  GITHUB_PUSH_INTERNAL_PATH,
+  GITHUB_WEBHOOK_LIMITS,
+  githubPushFollowed,
+  githubSignatureValid,
+  parseGitHubPush,
+} from '../features/history/gitWorkspaceContract';
 
 const manifestKey = 'metadata/git-workspace';
 export async function readCloudGitWorkspace(environment: Environment) {
@@ -144,4 +155,50 @@ async function pruneCloudGitBundles(environment: Environment, digest: string): P
     return { ok: false, message: 'Git checkpoint storage is busy. Retry after older checkpoints expire.' };
   }
   return { ok: true };
+}
+
+// A push to the published branch makes the container take it in at once, so a
+// developer's push never leaves the people editing on an old copy until they publish. GitHub signs each
+// delivery with the hook's secret (X-Hub-Signature-256, HMAC-SHA256 over the raw body); the secret lives
+// only in `wrangler secret put GITHUB_WEBHOOK_SECRET`. Without it the route does not exist.
+export async function githubWebhookRoute(request: Request, environment: Environment): Promise<Response> {
+  const secret = environment.GITHUB_WEBHOOK_SECRET ?? '';
+  if (secret.length < GITHUB_WEBHOOK_LIMITS.secretBytesMin) {
+    await discardBody(request);
+    return new Response('Not found', { status: 404 });
+  }
+  if (request.method !== 'POST') {
+    await discardBody(request);
+    return new Response('Method not allowed', { status: 405 });
+  }
+  const declared = Number(request.headers.get('content-length') ?? Number.NaN);
+  if (Number.isSafeInteger(declared) && declared > GITHUB_WEBHOOK_LIMITS.bodyBytesMax) {
+    await discardBody(request);
+    return new Response('Payload too large', { status: 413 });
+  }
+  const body = new Uint8Array(await request.arrayBuffer());
+  if (body.byteLength > GITHUB_WEBHOOK_LIMITS.bodyBytesMax) {
+    return new Response('Payload too large', { status: 413 });
+  }
+  if (!(await githubSignatureValid(secret, request.headers.get('x-hub-signature-256'), body))) {
+    return new Response('Invalid signature', { status: 401 });
+  }
+  const event = request.headers.get('x-github-event');
+  if (event === 'ping') {
+    return new Response(null, { status: 204 });
+  }
+  if (event !== 'push') {
+    return new Response('Ignored event', { status: 202 });
+  }
+  const push = parseGitHubPush(new TextDecoder().decode(body));
+  if (push === undefined) {
+    return new Response('Invalid push', { status: 400 });
+  }
+  if (!githubPushFollowed(push, environment)) {
+    return new Response('Ignored push', { status: 202 });
+  }
+  // The object answers at once and follows on its own time: a cold container takes longer than GitHub waits.
+  return environment.PREVIEW.getByName('project').fetch(
+    new Request(environment.STUDIO_ORIGIN + GITHUB_PUSH_INTERNAL_PATH, { method: 'POST', headers: { 'x-studio-token': environment.CONTAINER_TOKEN } }),
+  );
 }

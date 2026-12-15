@@ -1,6 +1,7 @@
 // i18n-ignore-file: HTTP API fallback text on the Studio server: it has no language, and the editor shows its own sentence for a failed request.
 import { PREVIEW_ERROR_BEACON } from '../features/preview/previewHandshake';
 import { withGitWorkspaceLease, isGitWorkspaceRead } from '../features/history/gitWorkspaceLease';
+import { GITHUB_PUSH_PATH } from '../features/history/gitWorkspaceContract';
 import { createAstroNotifications } from '../features/notifications/astroNotificationServer';
 import { readPackagePreviews } from '../../vendor/stacki/electron/lib/componentSources';
 import { METADATA_FILES } from '../../vendor/stacki/shared/properties/projectMetadata';
@@ -243,7 +244,9 @@ async function handleRequest(
     return;
   }
   const work = () => handleRequestInWorkspace(request, response, options, features, rooms, catalogs);
-  if (request.method === 'GET' || request.method === 'HEAD' || isGitWorkspaceRead(new URL(request.url ?? '/', 'http://studio').pathname)) {
+  const pathname = new URL(request.url ?? '/', 'http://studio').pathname;
+  // A GitHub push is followed without a lease; the follow locks the workspace itself.
+  if (request.method === 'GET' || request.method === 'HEAD' || isGitWorkspaceRead(pathname) || pathname === GITHUB_PUSH_PATH) {
     return work();
   }
   const expected = request.headers['x-studio-workspace'];
