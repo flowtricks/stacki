@@ -5,6 +5,7 @@
 // holds none of Studio's secrets.
 import { spawn, type ChildProcess } from 'node:child_process';
 import { createRequire } from 'node:module';
+import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { assert } from '../../../vendor/stacki/shared/core/assert';
 import { record } from '../../shared/validation';
@@ -29,8 +30,30 @@ process.on('message', async ({ id, source }) => {
 process.on('disconnect', () => process.exit(0));
 `;
 
+/**
+ * The manifest of the first Astro installed beside one of `bases`, tried in order.
+ *
+ * The site's Astro comes first. The check runs inside the site's Astro process, whose working folder is the site, and
+ * the hosted image installs Studio with `--omit=dev`, so there Astro exists only in the site and every change by a
+ * restricted role failed with "Cannot find module 'astro/package.json'". Studio's own copy stays the fallback for a
+ * checkout whose site folder has none.
+ */
+export function resolveAstroManifest(bases: readonly string[]): string {
+  assert(bases.length > 0, 'Astro is looked up from at least one place');
+  assert(bases.length <= 4, 'Astro is looked up from a bounded list of places');
+  const failures: string[] = [];
+  for (const base of bases) {
+    try {
+      return createRequire(base).resolve('astro/package.json');
+    } catch (error: unknown) {
+      failures.push(error instanceof Error ? error.message : String(error));
+    }
+  }
+  throw new Error(`Astro is not installed beside the site or Studio: ${failures.join('; ')}`);
+}
+
 function compilerAddress(): string {
-  const astro = createRequire(import.meta.url).resolve('astro/package.json');
+  const astro = resolveAstroManifest([path.join(process.cwd(), 'package.json'), import.meta.url]);
   return pathToFileURL(createRequire(astro).resolve('@astrojs/compiler-rs')).href;
 }
 
