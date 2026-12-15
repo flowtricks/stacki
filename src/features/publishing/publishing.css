@@ -10,7 +10,8 @@
   padding-block: 0;
   line-height: 1;
 }
-.stacki-publish-main > button {
+/* Square only where the menu half follows: a role that sends for review gets this button alone, round on both ends. */
+.stacki-publish-main:not(:last-child) > button {
   border-start-end-radius: 0;
   border-end-end-radius: 0;
 }

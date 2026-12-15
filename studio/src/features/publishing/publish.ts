@@ -22,6 +22,7 @@ import type { ReviewReceipt } from '../../../vendor/stacki/shared/properties/pub
 import type { MessageRef } from '../../../vendor/stacki/shared/core/i18n/messageReference';
 import { described, type Described } from '../../../vendor/stacki/shared/properties/i18n/messageRef';
 import type { GitHubFollow } from '../history/gitWorkspaceActions';
+import type { PublishAction } from '../../../vendor/stacki/shared/properties/projectRoles';
 
 export type PublishStage = 'preparing' | 'building' | 'committing' | 'cleanup' | 'deploying';
 export type PublishState =
@@ -78,7 +79,9 @@ export class Publisher {
   ) {}
   /** Who asked for the running publish, when they are not a GitHub person: named in its commit message (publishAttribution.ts). */
   private editor: string | undefined;
-  start(target: PublishTarget = 'all', editor?: string): PublishState {
+  /** `review` when the running publish was asked for by a role that may only send for review (projectRoles.ts publishAction). */
+  private action: PublishAction = 'publish';
+  start(target: PublishTarget = 'all', editor?: string, action: PublishAction = 'publish'): PublishState {
     if (!this.github && target !== 'hosting') {
       throw new Error('Configure the GitHub App and repository before publishing.');
     }
@@ -86,6 +89,7 @@ export class Publisher {
       // Respond before building. The browser polls this job instead of holding
       // one request open through a build, GitHub commit, and storage cleanup.
       this.editor = editor;
+      this.action = action;
       void this.publish(target).catch((error: unknown) => {
         queueMicrotask(() => {
           throw error;
@@ -126,8 +130,9 @@ export class Publisher {
         // Refused before anything is built or committed: Studio keeps no deploy links.
         throw new PublishFailure(described('publish.custom.link.studio'));
       }
-      if (config.githubWorkflow?.kind === 'pull-request') {
-        if (target === 'hosting') {
+      if (config.githubWorkflow?.kind === 'pull-request' || this.action === 'review') {
+        // A review always goes to GitHub; only a publisher who asked for a deploy alone is told it cannot happen here.
+        if (target === 'hosting' && this.action === 'publish') {
           throw new PublishFailure(described('error.publish.reviewHint'));
         }
         return await this.submitReview(temporary, progress);

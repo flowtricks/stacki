@@ -4,8 +4,10 @@ import { GITHUB_PROVIDER_ID, identityProvider } from '../../../vendor/stacki/sha
 import { requestPerson } from '../auth/requestPerson';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Publisher } from './publish';
+import { requestRole } from '../roles/serverAccess';
+import { publishAction } from '../../../vendor/stacki/shared/properties/projectRoles';
 
-export function publishRoute(publisher: Publisher, request: IncomingMessage, response: ServerResponse, pathname: string) {
+export async function publishRoute(publisher: Publisher, request: IncomingMessage, response: ServerResponse, pathname: string): Promise<boolean> {
   if (pathname !== '/studio/api/publish') {
     return false;
   }
@@ -15,7 +17,9 @@ export function publishRoute(publisher: Publisher, request: IncomingMessage, res
     return true;
   }
   const target = parsePublishTarget(new URL(request.url ?? '/', 'http://studio').searchParams.get('target') ?? 'all');
-  const state = request.method === 'POST' ? publisher.start(target, publishEditor(request)) : publisher.state;
+  // The role decides, not the browser: one that may only send for review always does (serverAccess.ts admitted it).
+  const state =
+    request.method === 'POST' ? publisher.start(target, publishEditor(request), publishAction(await requestRole(publisher.root, request))) : publisher.state;
   response.statusCode = state.kind === 'building' ? 202 : 200;
   response.setHeader('Content-Type', 'application/json');
   response.setHeader('Cache-Control', 'no-store');

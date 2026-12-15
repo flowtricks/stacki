@@ -146,6 +146,11 @@ export const ACCESS_FEATURES = [
   'instructions:edit',
   // Publishing.
   'publish',
+  /**
+   * Send changes for review instead of publishing them: Studio opens a pull request, and the repository's
+   * maintainers decide what goes live. A role with `publish` too publishes directly.
+   */
+  'publish:review',
   // The official app marketplace, inside the Apps panel (shared/properties/appMarketplace.ts).
   /** Browse the marketplace: the Apps panel's Marketplace tab and the palette's marketplace results. */
   'marketplace:view',
@@ -215,6 +220,20 @@ export interface RoleView {
   readonly componentRules: readonly ComponentRule[];
   /** The editing options switched off, as they apply (projectRoles.ts `effectiveEditorOff`); empty for admin. */
   readonly editorOff: ReadonlySet<EditorPart>;
+}
+
+/** What publishing does for a role: `review` opens a pull request the repository's maintainers merge. */
+export type PublishAction = 'publish' | 'review';
+
+/**
+ * `publish` for a role that may publish, `review` for one that may only send for review. A role with neither gets
+ * `publish`, which the server refuses: the button it sees is the one it is told it may not use.
+ */
+export function publishAction(role: RoleView): PublishAction {
+  if (can(role, 'publish')) {
+    return 'publish';
+  }
+  return can(role, 'publish:review') ? 'review' : 'publish';
 }
 
 /** Whether `role` may use `feature`. Admin is always allowed everything. */
@@ -445,6 +464,7 @@ export const ACCESS_GROUPS: readonly {
       { feature: 'code:edit', label: 'Edit code', labelRef: messageRef('roles.feature.codeEdit') },
       { feature: 'instructions:edit', label: 'Edit instructions', labelRef: messageRef('roles.feature.instructionsEdit') },
       { feature: 'publish', label: 'Publish', labelRef: messageRef('roles.feature.publish') },
+      { feature: 'publish:review', label: 'Send for review', labelRef: messageRef('roles.feature.publishReview') },
     ],
   },
   {
@@ -1183,6 +1203,7 @@ const WITHHELD_WHEN_READ_ONLY: readonly string[] = [
   'page:delete',
   'page:rename',
   'publish',
+  'publish:review',
   'instructions:edit',
   'settings:folders',
   'settings:cms',

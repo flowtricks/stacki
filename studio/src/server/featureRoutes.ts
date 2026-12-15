@@ -94,7 +94,7 @@ export function featureRoutes(root: string, rooms: ReturnType<typeof createRooms
       respond(response, await followPush(publisher, follow));
       return true;
     }
-    if (publishRoute(publisher, request, response, pathname)) {
+    if (await publishRoute(publisher, request, response, pathname)) {
       return true;
     }
     if (await aiRoute(proposals, request, response, pathname, readBody)) {

@@ -52,6 +52,7 @@ export const messages = {
   'roles.feature.codeEdit': '코드 편집',
   'roles.feature.instructionsEdit': '지침 편집',
   'roles.feature.publish': '게시',
+  'roles.feature.publishReview': '검토 요청 보내기',
   'roles.feature.marketplaceView': '마켓플레이스 보기',
   'roles.feature.marketplaceInstall': '마켓플레이스에서 설치',
   'roles.feature.marketplacePublish': '마켓플레이스에 게시',

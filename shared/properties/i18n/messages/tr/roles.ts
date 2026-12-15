@@ -52,6 +52,7 @@ export const messages = {
   'roles.feature.codeEdit': 'Kodu düzenle',
   'roles.feature.instructionsEdit': 'Talimatları düzenle',
   'roles.feature.publish': 'Yayımla',
+  'roles.feature.publishReview': 'İncelemeye gönder',
   'roles.feature.marketplaceView': 'Pazar yerini gör',
   'roles.feature.marketplaceInstall': 'Pazar yerinden yükle',
   'roles.feature.marketplacePublish': 'Pazar yerinde yayımla',

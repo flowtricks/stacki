@@ -901,6 +901,13 @@ transport (`project:metadata` / `project:writeMetadata`, `/studio/api/metadata`)
   names unique, ignoring case; the parser accepts duplicates written by older versions. Members are GitHub usernames,
   matched case-insensitively; a person is in at most one role. At most 32 roles, 200 members a role,
   256 grants a role, 256 KiB a file.
+- Review: `publish:review` lets a role send its changes for review instead of publishing them. Hosted Studio
+  opens a pull request on the repository (as the `pull-request` workflow does) and the maintainers decide
+  what goes live; nothing reaches the published branch or the host. The server decides from the role
+  (`publishAction`), not from the request: a role with `publish` publishes directly, one with only
+  `publish:review` always opens a review, whatever target it asks for. Its button reads "Send for review"
+  and has no menu, since targets and publish settings stay with `publish`. The GitHub App needs
+  "Pull requests: read and write". Read only takes it away like `publish`.
 - Apps: `panel:apps` shows the Apps panel and `app:<appId>` allows one app (`app:*` every app).
   `can(role, 'app:x')` needs both. `settings:roles` is never grantable: only admin edits roles.
 - Add elements: `panel:elements` shows the Add elements rail button, its `A` shortcut, its Settings row

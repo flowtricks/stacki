@@ -52,6 +52,7 @@ export const messages = {
   'roles.feature.codeEdit': '編輯程式碼',
   'roles.feature.instructionsEdit': '編輯指示',
   'roles.feature.publish': '發佈',
+  'roles.feature.publishReview': '送出審核',
   'roles.feature.marketplaceView': '查看市集',
   'roles.feature.marketplaceInstall': '從市集安裝',
   'roles.feature.marketplacePublish': '發佈到市集',

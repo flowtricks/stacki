@@ -56,13 +56,14 @@ const EXACT: ReadonlyMap<string, RouteRule> = new Map<string, RouteRule>([
   ['/studio/api/component-properties', { kind: 'features', features: ['panel:properties'] }],
   ['/studio/api/defaults-canvas', { kind: 'features', features: ['component:edit'] }],
   ['/studio/api/source', { kind: 'features', features: ['panel:style', 'panel:selectors', 'code:edit'] }],
-  ['/studio/api/publish', { kind: 'features', features: ['publish'] }],
+  // A role that may only send for review publishes through the same route; publishRoutes.ts sends its publish to review.
+  ['/studio/api/publish', { kind: 'features', features: ['publish', 'publish:review'] }],
   ['/studio/api/publish/account', { kind: 'features', features: ['publish'] }],
   ['/studio/api/publish/repository', { kind: 'features', features: ['publish'] }],
   // Both change publish settings: Add Worker writes the site's deploy setup, and Add site creates the host's site.
   ['/studio/api/publish/worker', { kind: 'features', features: ['publish'] }],
   ['/studio/api/publish/netlify-site', { kind: 'features', features: ['publish'] }],
-  ['/studio/api/sync', { kind: 'features', features: ['panel:history', 'publish'] }],
+  ['/studio/api/sync', { kind: 'features', features: ['panel:history', 'publish', 'publish:review'] }],
   ['/studio/api/storage/cleanup', { kind: 'features', features: ['settings:studio'] }],
   ['/studio/api/metadata', { kind: 'metadata' }],
   // The official app marketplace (appsServer.ts). Browsing is a POST so it is gated here like a write:

@@ -115,9 +115,13 @@ async function serveFixture(publisher: Publisher, rooms: ReturnType<typeof creat
       response.end(JSON.stringify({ publishing: publisher.state }));
       return;
     }
-    if (publishRoute(publisher, request, response, (request.url ?? '').split('?')[0] ?? '')) {
-      return;
-    }
+    void publishRoute(publisher, request, response, (request.url ?? '').split('?')[0] ?? '').then((handled) => {
+      if (!handled) {
+        serveApp(request, response);
+      }
+    });
+  });
+  const serveApp = (request: IncomingMessage, response: ServerResponse) => {
     const asset = bundle.outputFiles.find((file) => file.path.endsWith(request.url === '/app.css' ? '.css' : '.js'));
     if (request.url === '/app.js' || request.url === '/app.css') {
       response.setHeader('Content-Type', request.url.endsWith('.css') ? 'text/css' : 'application/javascript');
@@ -126,7 +130,7 @@ async function serveFixture(publisher: Publisher, rooms: ReturnType<typeof creat
     }
     response.setHeader('Content-Type', 'text/html');
     response.end('<!doctype html><link rel="stylesheet" href="/app.css"><div id="root"></div><script type="module" src="/app.js"></script>');
-  });
+  };
   server.on('upgrade', (request, socket, head) => {
     const file = new URL(request.url ?? '/', 'http://local').searchParams.get('file');
     const room = opened.find((room) => room.file === file);
