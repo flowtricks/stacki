@@ -1,7 +1,7 @@
 import { GITHUB_PUSH_PATH } from '../features/history/gitWorkspaceContract';
 import { pageRenameRoute } from '../features/pages/pageRenameServer';
 import { gitWorkspaceRoutes, studioGitWorkspace } from '../features/history/gitWorkspaceRoutes';
-import { followGitHub, type GitHubFollow } from '../features/history/gitWorkspaceActions';
+import { followGitHub, gitHubAhead, type GitHubFollow } from '../features/history/gitWorkspaceActions';
 import type { GitWorkspace } from '../features/history/gitWorkspace';
 import { readGitWorkspace } from '../features/history/gitWorkspaceStorage';
 import { availabilityRoutes } from '../features/publishing/availabilityRoutes';
@@ -87,7 +87,7 @@ export function featureRoutes(root: string, rooms: ReturnType<typeof createRooms
       respond(response, await saveSource(request, rooms, readBody));
       return true;
     }
-    if (await synchronizationRoute(request, response, pathname, readBody, publisher, synchronization)) {
+    if (await synchronizationRoute(request, response, pathname, readBody, { publisher, synchronization, workspace, follow })) {
       return true;
     }
     if (pathname === GITHUB_PUSH_PATH && request.method === 'POST') {
@@ -193,7 +193,15 @@ function publisherFor(
   return publisher;
 }
 
-async function syncProject(publisher: Publisher, synchronization: RepositorySync, body: string) {
+interface SyncServices {
+  readonly publisher: Publisher;
+  readonly synchronization: RepositorySync;
+  readonly workspace: GitWorkspace;
+  readonly follow: () => Promise<GitHubFollow>;
+}
+
+async function syncProject(services: SyncServices, root: string, body: string) {
+  const { publisher, synchronization } = services;
   if (publisher.state.kind === 'building') {
     return {
       kind: 'failed',
@@ -201,8 +209,37 @@ async function syncProject(publisher: Publisher, synchronization: RepositorySync
     };
   }
   const input = body ? record(JSON.parse(body)) : {};
+  if (synchronization.repository !== undefined && (await readGitWorkspace(root)) !== undefined) {
+    return followProject(services, input['follow'] === true);
+  }
   const side = input['side'];
   return synchronization.sync(side === 'draft' || side === 'github' ? { side, sha: string(input['sha'], 64) } : undefined);
+}
+
+/**
+ * The Git workspace's answer to the sync poll. A poll only asks whether GitHub is ahead (`behind`): taking commits in
+ * resets every open canvas, so it happens only when someone asks for it (`follow`) or before a publish or review.
+ */
+async function followProject(services: SyncServices, follow: boolean) {
+  if (!follow) {
+    const ahead = await gitHubAhead(services.workspace);
+    return ahead === undefined ? { kind: 'idle' } : { kind: 'behind', sha: ahead };
+  }
+  const followed = await services.follow();
+  switch (followed.kind) {
+    case 'current':
+      return { kind: 'idle' };
+    case 'pulled':
+      return { kind: 'synced', sha: followed.sha };
+    case 'overlap':
+      return { kind: 'overlap', files: followed.files };
+    case 'refused':
+      return { kind: 'failed', ...described('git.sync.followRefused') };
+    default: {
+      const unknown: never = followed;
+      return unknown;
+    }
+  }
 }
 import { defaultsCanvasRoute } from '../features/settings/defaultsCanvasServer';
 
@@ -211,9 +248,9 @@ async function synchronizationRoute(
   response: ServerResponse,
   pathname: string,
   readBody: () => Promise<string>,
-  publisher: Publisher,
-  synchronization: RepositorySync,
+  services: SyncServices,
 ) {
+  const { publisher, synchronization } = services;
   if (pathname === '/studio/api/status') {
     respond(response, {
       publishing: publisher.state,
@@ -224,7 +261,7 @@ async function synchronizationRoute(
     return true;
   }
   if (pathname === '/studio/api/sync' && request.method === 'POST') {
-    respond(response, await syncProject(publisher, synchronization, await readBody()));
+    respond(response, await syncProject(services, synchronization.root, await readBody()));
     return true;
   }
   return false;

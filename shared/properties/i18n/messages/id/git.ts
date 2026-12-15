@@ -295,6 +295,10 @@ export const messages = {
   'git.switch.leaveTitle': 'Sisihkan di {from} dan ambil kembali saat Anda kembali',
   'git.switch.title': 'Perubahan ini tidak dapat ikut berpindah',
   'git.sync.conflict': 'GitHub dan draf mengubah konten yang sama. Pilih versi yang dipertahankan untuk file-file ini.',
+  'git.sync.behind': 'Ada versi situs yang lebih baru di GitHub.',
+  'git.sync.follow': 'Ambil dari GitHub',
+  'git.sync.followOverlap': 'File ini juga diubah di GitHub. Perubahan Anda tetap ada; saat dipublikasikan, perubahan dikirim untuk ditinjau:',
+  'git.sync.followRefused': 'Perubahan di GitHub tidak dapat diambil secara otomatis. Gunakan Pull di panel Git.',
   'git.sync.keepDraft': 'Pertahankan versi draf',
   'git.sync.useGitHub': 'Gunakan versi GitHub',
   'git.type.breaking': 'Breaking', // same

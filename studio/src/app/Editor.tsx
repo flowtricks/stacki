@@ -117,7 +117,7 @@ export function Editor(props: EditorProps) {
         />
         <DefaultsCanvasBar canvas={defaultsCanvas} />
         <CanvasContextMenu props={props} model={scopedModel} defaultsCanvas={defaultsCanvas} />
-        <SyncNotice refresh={props.refresh} report={props.report} />
+        <SyncNotice refresh={props.refresh} report={props.report} canFollow={can(props.view.studioRole, 'publish')} />
         <StudioGitProvider project={props.project}>
           <PreviewWorkspace
             preview={interactivePreview}

@@ -304,6 +304,10 @@ export const messages = {
   'git.switch.leaveTitle': 'Auf {from} beiseitelegen und bei der Rückkehr wieder aufnehmen',
   'git.switch.title': 'Diese Änderungen können nicht mitkommen',
   'git.sync.conflict': 'GitHub und der Entwurf haben denselben Inhalt geändert. Wähle, welche Version für diese Dateien bleibt.',
+  'git.sync.behind': 'Auf GitHub gibt es eine neuere Version der Website.',
+  'git.sync.follow': 'Von GitHub holen',
+  'git.sync.followOverlap': 'Diese Dateien wurden auch auf GitHub geändert. Deine Änderungen bleiben erhalten; beim Veröffentlichen gehen sie zur Prüfung:',
+  'git.sync.followRefused': 'Die Änderungen auf GitHub lassen sich nicht automatisch übernehmen. Nutze «Pull» im Git-Bereich.',
   'git.sync.keepDraft': 'Entwurfsversionen behalten',
   'git.sync.useGitHub': 'GitHub-Versionen verwenden',
   'git.type.breaking': 'Breaking', // same

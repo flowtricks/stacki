@@ -346,3 +346,24 @@ async function changedPaths(run: GitWorkspaceRun, from: string, to: string): Pro
 async function treeEntries(run: GitWorkspaceRun, tree: string): Promise<ReadonlyMap<string, FollowEntry>> {
   return new Map((await gitWorkspaceTree(run, tree)).map((entry) => [entry.path, { mode: entry.mode, sha: entry.sha }]));
 }
+
+/**
+ * GitHub's head of the active branch when it is ahead of what the workspace last took in, else undefined. Reads only:
+ * one `ls-remote`, nothing fetched, no file touched, so the sync poll can ask it often.
+ */
+export async function gitHubAhead(workspace: GitWorkspace): Promise<string | undefined> {
+  return workspace.queue.run(async () => {
+    const state = await workspace.load();
+    const run = gitWorkspaceRun(state.git);
+    const listed = await run(['ls-remote', '--heads', 'origin', 'refs/heads/' + state.manifest.branch]);
+    const head = listed.split('\t')[0] ?? '';
+    if (head === '') {
+      return undefined;
+    }
+    const known = state.manifest.remote.find((entry) => entry.name === state.manifest.branch)?.head;
+    if (head === known) {
+      return undefined;
+    }
+    return gitRevision(head);
+  });
+}
