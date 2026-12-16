@@ -10,12 +10,17 @@ export const messages = {
   'shell.apps.tooLargeToUndo': '{label}：大きすぎるため取り消せません',
   'shell.canvas.copyDetails': '詳細をコピー',
   'shell.canvas.errorShown': 'ページを表示できません：{message}',
+  'shell.canvas.openFailedFile': 'ファイルを開く',
   'shell.canvas.otherPage':
     'キャンバスには現在{file}が表示されていません。エラー、リダイレクト、または別のページが表示されている可能性があるため、クリックするとページ内の要素ではなくページ全体が選択されます。',
   'shell.canvas.outOfStep':
     'キャンバスがファイルの変更に追いつかなかったため、クリックしても何も選択されませんでした。キャンバスを再読み込みして同期し直してください。',
   'shell.canvas.recovered': '修正済み：ページが元に戻りました',
   'shell.canvas.reload': 'キャンバスを再読み込み',
+  'shell.canvas.sectionFailed':
+    '{name} をレンダリングできなかったため、プレースホルダーとして表示しています。ページのほかの部分はそのまま使えます。エラー：{message}',
+  'shell.canvas.sectionsFailed':
+    'レンダリングできなかったセクション：{count}。プレースホルダーとして表示しており、ページのほかの部分はそのまま使えます。最初のエラー（{name}）：{message}',
   'shell.canvas.tooLarge':
     'このページは大きすぎてキャンバスとファイルを対応付けられないため、クリックで選択できません。代わりにナビゲーターで要素を選択してください。',
   'shell.canvas.unmarked':

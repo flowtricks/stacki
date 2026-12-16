@@ -10,11 +10,15 @@ export const messages = {
   'shell.apps.tooLargeToUndo': '{label}: geri alınamayacak kadar büyük',
   'shell.canvas.copyDetails': 'Ayrıntıları kopyala',
   'shell.canvas.errorShown': 'Sayfa gösterilemiyor: {message}',
+  'shell.canvas.openFailedFile': 'Dosyayı aç',
   'shell.canvas.otherPage':
     'Tuval şu anda {file} dosyasını göstermiyor. Bir hata, bir yönlendirme veya başka bir sayfa gösteriyor olabilir; bu yüzden tıklamalar sayfadaki öğeler yerine sayfanın kendisini seçer.',
   'shell.canvas.outOfStep': 'Tuval dosyalarınıza zamanında yetişemedi, bu yüzden o tıklama bir şey seçmedi. Tuvali eşgüdüme döndürmek için yeniden yükleyin.',
   'shell.canvas.recovered': 'Düzeldi: sayfa geri geldi',
   'shell.canvas.reload': 'Tuvali yeniden yükle',
+  'shell.canvas.sectionFailed': '{name} işlenemedi, bu yüzden yer tutucu olarak gösteriliyor. Sayfanın geri kalanı çalışmaya devam ediyor. Hata: {message}',
+  'shell.canvas.sectionsFailed':
+    'İşlenemeyen bölümler: {count}. Yer tutucu olarak gösteriliyorlar ve sayfanın geri kalanı çalışmaya devam ediyor. İlk hata, {name} içinde: {message}',
   'shell.canvas.tooLarge':
     'Bu sayfa, tuvalin dosyalarıyla eşleştirebileceğinden büyük, bu yüzden üzerindeki tıklamalar seçim yapamaz. Bunun yerine öğeleri Gezgin’de seçin.',
   'shell.canvas.unmarked':

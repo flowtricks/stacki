@@ -46,6 +46,7 @@ import { answerClickQuery, enterDesignMode, nodeAtPoint, setClosedPaths, startOu
 import { setWordHolders } from './frameUnionTarget';
 import { LIMITS } from '../../shared/core/limits';
 import { installCanvasDrag, receiveDragMessage } from './frameDrag';
+import { resendSectionFailures } from './frameSectionFailures';
 
 // Nodes that put nothing on the page: a component that returns null for the
 // props it was given (an <Img> with no src, a grid with no children) still
@@ -194,6 +195,7 @@ export function listenForQueries(): void {
     }
     if (data['type'] === 'avb:request-render') {
       reportRender();
+      resendSectionFailures();
       return;
     }
     if (data['type'] === 'avb:resend-reports') {

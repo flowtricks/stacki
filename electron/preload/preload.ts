@@ -23,6 +23,7 @@ import { installCanvasPointer } from './frameTargets';
 import { listenForAppChannel } from './frameChannel';
 import { rememberScrollAcrossRecovery } from './frameScrollMemory';
 import { reportErrorOverlay } from './frameErrorOverlay';
+import { reportSectionFailures } from './frameSectionFailures';
 import { installPageScrollReport } from './frameScrollbar';
 import { isDesignFrameDocument, listenForDesignSnapshots } from './designMode/designSnapshotFrame'; // Design mode (experimental)
 
@@ -58,6 +59,9 @@ if (location.protocol === 'stacki-app:') {
   markFrameMode();
   rememberScrollAcrossRecovery();
   reportErrorOverlay(post);
+  if (location.hash.includes('avb-design')) {
+    reportSectionFailures(post); // Only the canvas has a notice to show; a tile or a thumbnail has no one to tell.
+  }
   listenForDesign();
   listenForDesignSnapshots(); // Design mode (experimental)
   listenForQueries();

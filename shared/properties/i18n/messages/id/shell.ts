@@ -10,11 +10,15 @@ export const messages = {
   'shell.apps.tooLargeToUndo': '{label}: terlalu besar untuk diurungkan',
   'shell.canvas.copyDetails': 'Salin detail',
   'shell.canvas.errorShown': 'Halaman tidak dapat ditampilkan: {message}',
+  'shell.canvas.openFailedFile': 'Buka file',
   'shell.canvas.otherPage':
     'Kanvas saat ini tidak menampilkan {file}. Mungkin sedang menampilkan galat, pengalihan, atau halaman lain, sehingga klik memilih halaman, bukan elemen di dalamnya.',
   'shell.canvas.outOfStep': 'Kanvas tidak menyusul file Anda tepat waktu, jadi klik itu tidak memilih apa pun. Muat ulang kanvas agar kembali sinkron.',
   'shell.canvas.recovered': 'Diperbaiki: halaman kembali',
   'shell.canvas.reload': 'Muat ulang kanvas',
+  'shell.canvas.sectionFailed': '{name} tidak dapat dirender, jadi ditampilkan sebagai placeholder. Bagian lain halaman tetap berfungsi. Galat: {message}',
+  'shell.canvas.sectionsFailed':
+    'Bagian yang tidak dapat dirender: {count}. Bagian tersebut ditampilkan sebagai placeholder, dan bagian lain halaman tetap berfungsi. Galat pertama, di {name}: {message}',
   'shell.canvas.tooLarge':
     'Halaman ini lebih besar dari yang dapat dicocokkan kanvas dengan file-nya, jadi klik padanya tidak dapat memilih. Pilih elemen di Navigator saja.',
   'shell.canvas.unmarked':

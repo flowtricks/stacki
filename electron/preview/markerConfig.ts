@@ -342,7 +342,7 @@ import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 const require = createRequire(import.meta.url);
 // Marking happens in electron/previewServer/previewMarkers.ts, in memory: it reads project
 // files and returns strings, and nothing it returns is ever written back.
-const { loopbackGuardMiddleware, loopbackGuardUpgrade, markCanvasSourceFile, markChunkFile, scanStyleBlocks, variantScopeMiddleware } = require(`,
+const { loopbackGuardMiddleware, loopbackGuardUpgrade, markCanvasSourceFile, markChunkFile, scanStyleBlocks, sectionGuardPlugin, variantScopeMiddleware } = require(`,
   `);
 const componentPreviewModule = `,
   `;
@@ -1016,6 +1016,8 @@ export default {
     plugins: [avbLoopbackGuard, previewImageCachePlugin(base.image), studioEntryPlugin(PROJECT_DIRS[0]),
       componentPreviewPlugin(PROJECT_DIRS, readPackagePreviews),
       avbMarkers, avbMorph, avbVanishedStyles, avbStyleCheck,
+      // One component that throws renders as a placeholder; the rest of the page renders (previewServer/sectionGuard.ts).
+      sectionGuardPlugin(),
       ...((base.vite && base.vite.plugins) || [])],
   },
 };

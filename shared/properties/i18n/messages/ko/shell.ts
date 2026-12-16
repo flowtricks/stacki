@@ -10,11 +10,15 @@ export const messages = {
   'shell.apps.tooLargeToUndo': '{label}: 너무 커서 실행 취소할 수 없음',
   'shell.canvas.copyDetails': '세부 정보 복사',
   'shell.canvas.errorShown': '페이지를 표시할 수 없습니다: {message}',
+  'shell.canvas.openFailedFile': '파일 열기',
   'shell.canvas.otherPage':
     '지금 캔버스에 {file}이(가) 표시되지 않습니다. 오류, 리디렉션 또는 다른 페이지가 표시되고 있을 수 있으므로 클릭하면 안의 요소 대신 페이지가 선택됩니다.',
   'shell.canvas.outOfStep': '캔버스가 제때 파일과 동기화되지 않아 클릭해도 아무것도 선택되지 않았습니다. 캔버스를 다시 불러와 동기화하세요.',
   'shell.canvas.recovered': '해결됨: 페이지가 다시 표시됩니다',
   'shell.canvas.reload': '캔버스 다시 불러오기',
+  'shell.canvas.sectionFailed': '{name}을(를) 렌더링할 수 없어 자리 표시자로 표시합니다. 페이지의 나머지 부분은 계속 작동합니다. 오류: {message}',
+  'shell.canvas.sectionsFailed':
+    '렌더링할 수 없는 섹션: {count}. 자리 표시자로 표시되며 페이지의 나머지 부분은 계속 작동합니다. 첫 번째 오류({name}): {message}',
   'shell.canvas.tooLarge': '이 페이지는 캔버스가 파일과 대응시킬 수 있는 크기보다 커서 클릭으로 선택할 수 없습니다. 대신 내비게이터에서 요소를 선택하세요.',
   'shell.canvas.unmarked':
     '캔버스가 Stacki 마커 없이 {file}을(를) 렌더링하여 클릭하면 안의 요소 대신 페이지가 선택됩니다. 프로젝트의 다른 플러그인이 Stacki가 표시하기 전에 .astro 파일을 불러오고 있을 수 있습니다. 캔버스를 다시 불러오고, 문제가 계속되면 세부 정보 복사를 사용하세요.',

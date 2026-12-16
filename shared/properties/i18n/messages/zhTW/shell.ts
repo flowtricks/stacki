@@ -10,10 +10,13 @@ export const messages = {
   'shell.apps.tooLargeToUndo': '{label}：過大，無法復原',
   'shell.canvas.copyDetails': '複製詳細資訊',
   'shell.canvas.errorShown': '無法顯示頁面：{message}',
+  'shell.canvas.openFailedFile': '開啟檔案',
   'shell.canvas.otherPage': '畫布目前並未顯示 {file}。它可能正在顯示錯誤、重新導向或其他頁面，因此點擊會選取整個頁面，而非其中的元素。',
   'shell.canvas.outOfStep': '畫布未能及時跟上你的檔案，因此該次點擊沒有選取任何項目。請重新載入畫布以重新同步。',
   'shell.canvas.recovered': '已修正：頁面已恢復',
   'shell.canvas.reload': '重新載入畫布',
+  'shell.canvas.sectionFailed': '{name} 無法算繪，因此顯示為預留位置。頁面的其餘部分仍可正常使用。錯誤：{message}',
+  'shell.canvas.sectionsFailed': '無法算繪的區塊：{count}。它們顯示為預留位置，頁面的其餘部分仍可正常使用。第一個錯誤（{name}）：{message}',
   'shell.canvas.tooLarge': '此頁面過大，畫布無法將其對應至檔案，因此無法透過點擊選取。請改在導覽器中選取元素。',
   'shell.canvas.unmarked':
     '畫布渲染 {file} 時沒有 Stacki 的標記，因此點擊會選取整個頁面，而非其中的元素。專案中可能有其他外掛在 Stacki 標記 .astro 檔案前就先載入了它們。請重新載入畫布；如果問題持續，請使用「複製詳細資訊」。',

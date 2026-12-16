@@ -47,6 +47,8 @@ export const TEST_SUITES: Readonly<Record<string, SuiteOptions>> = {
   'test/electron/project/thumbs.test.js': { phase: 'alone', runner: 'electron' },
   // The canvas selection table: real mouse input in one hidden window of the built app, on a real Astro dev server.
   'test/electron/app/canvasSelection.test.js': { phase: 'alone', build: 'renderer' },
+  // One section that throws as it renders, on a real Astro dev server in a hidden window of the built app: the rest stays editable.
+  'test/electron/app/canvasSectionFailure.test.js': { phase: 'alone', build: 'renderer' },
   // The Style panel scrolled with the wheel and its bar on a component canvas: real input in a hidden window of the built app.
   'test/electron/app/stylePanelScroll.test.js': { phase: 'alone', build: 'renderer' },
   // The preview's automatic restart, Stop and Start: one hidden window of the built app on a real Astro dev server,

@@ -10,12 +10,17 @@ export const messages = {
   'shell.apps.tooLargeToUndo': '{label}: troppo grande per essere annullato',
   'shell.canvas.copyDetails': 'Copia dettagli',
   'shell.canvas.errorShown': 'Impossibile mostrare la pagina: {message}',
+  'shell.canvas.openFailedFile': 'Apri file',
   'shell.canvas.otherPage':
     'Il canvas non sta mostrando {file} in questo momento. Potrebbe mostrare un errore, un reindirizzamento o un’altra pagina, quindi i clic selezionano la pagina invece degli elementi al suo interno.',
   'shell.canvas.outOfStep':
     'Il canvas non si è allineato ai tuoi file in tempo, quindi quel clic non ha selezionato nulla. Ricarica il canvas per riallinearlo.',
   'shell.canvas.recovered': 'Risolto: la pagina è tornata',
   'shell.canvas.reload': 'Ricarica canvas',
+  'shell.canvas.sectionFailed':
+    'Impossibile eseguire il rendering di {name}, quindi appare come segnaposto. Il resto della pagina funziona ancora. Errore: {message}',
+  'shell.canvas.sectionsFailed':
+    'Sezioni di cui non è stato possibile eseguire il rendering: {count}. Appaiono come segnaposto e il resto della pagina funziona ancora. Primo errore, in {name}: {message}',
   'shell.canvas.tooLarge':
     'Questa pagina è troppo grande perché il canvas possa associarla ai suoi file, quindi i clic non possono selezionare. Seleziona gli elementi nel Navigator.',
   'shell.canvas.unmarked':

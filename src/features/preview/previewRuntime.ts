@@ -25,6 +25,7 @@ import type { CanvasEventRequest } from '../../editor/canvasClick';
 import { canvasClicksCaptured, noteCanvasOpen, observeCanvasClick, takeCanvasClick } from '../../ui/canvasClickSlot';
 import { receiveCanvasPoint } from '../../ui/canvasPointQuery';
 import { reportFrameOverlay } from './canvasRecoveryBus';
+import { reportSectionFailures } from './sectionFailureBus';
 import { canvasHighlight, noteDeepHover, resendCanvasOutlineMode, subscribeCanvasHighlight } from '../../ui/canvasOutlineMode';
 import { canvasHoverPinned, forgetCanvasHover, rememberCanvasHover, rememberedCanvasHover, subscribeCanvasHoverPin } from '../../ui/canvasHoverPin';
 
@@ -533,6 +534,10 @@ function applyMessage(message: PreviewMessage, refs: RuntimeRefs, setters: Runti
       // The canvas recovery controller hears it (src/app/state/appLifecycle.ts): the overlay is an error the page's
       // own answer does not show, and the next change that fixes it reloads the canvas.
       reportFrameOverlay(message.shown ? { kind: 'shown', message: message.message } : { kind: 'cleared' });
+      break;
+    case 'section-failures':
+      // The notice lives with the app's file opening (src/app/state/appSectionFailures.ts).
+      reportSectionFailures(message.failures);
       break;
     case 'canvas-ready':
       noteCanvasReady();

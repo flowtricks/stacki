@@ -31,6 +31,7 @@ import { receiveRenderPush } from './renderPushClient';
 import { cancelReveal, revealPath } from '../../../vendor/stacki/electron/preload/frameReveal';
 import { forgetUnionBoxes, setWordHolders, unionTargetAt } from '../../../vendor/stacki/electron/preload/frameUnionTarget';
 import { startGuide } from '../../../vendor/stacki/electron/preload/frameGuide';
+import { reportSectionFailures } from '../../../vendor/stacki/electron/preload/frameSectionFailures';
 import { taggedPlaces, inFocus, setTracking, resetFocusCache } from '../../../vendor/stacki/electron/preload/frameRegions';
 import { forwardPreviewKeys } from './previewKeys';
 import { forwardStyleModifiers } from './styleModifiers';
@@ -480,6 +481,8 @@ document.addEventListener('avb:morphed', observePageHeight);
 // Chrome pauses animation frames in hidden cross-origin iframes. Waiting for one
 // before revealing this frame would deadlock the cloud canvas behind its loader.
 // With the page it is, so a URL change that does not reload the frame keeps it ready (PreviewLoading.tsx).
+// Sections that failed to render are placeholders on the page; the editor says so (frameSectionFailures.ts).
+reportSectionFailures(post);
 post({ type: 'studio:preview-ready', path: location.pathname + location.search });
 
 // A press that may become a drag must not sweep a text selection across the page; the text being edited keeps its own.

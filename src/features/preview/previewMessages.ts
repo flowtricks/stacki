@@ -9,6 +9,7 @@ import { boolean, count, dictionary, digest, list, optional, pathText, record, t
 import type { Digest } from '../../../shared/core/brand';
 import { LIMITS } from '../../../shared/core/limits';
 import { ITERATION_LIMITS, type PreviewIteration } from '../../../shared/page/previewIteration';
+import { SECTION_FAILURE_MESSAGE, parseSectionFailures, type SectionFailure } from '../../../shared/page/sectionFailure';
 import { parseFrameRenderProblem, parsePreviewRender, type FrameRenderProblem, type PreviewRender } from '../../../shared/page/previewToken';
 import type { PseudoLayer } from '../../../shared/page/pseudoPath';
 import { ENGLISH_TRANSLATE } from '../../../shared/properties/i18n/englishTranslator';
@@ -87,6 +88,11 @@ export type PreviewMessage =
    * so no failed navigation says so. `message` is the overlay's own words, bounded, when it had any.
    */
   | { readonly kind: 'error-overlay'; readonly shown: boolean; readonly message: string | undefined }
+  /**
+   * The sections of the page that failed to render, each drawn as a placeholder (shared/page/sectionFailure.ts); none
+   * when the page is whole. Said when it changes (electron/preload/frameSectionFailures.ts).
+   */
+  | { readonly kind: 'section-failures'; readonly failures: readonly SectionFailure[] }
   | { readonly kind: 'query-result'; readonly input: unknown }
   /** What is under a point, for an app dragging an overlay item (src/ui/canvasPointQuery.ts parses it). */
   | { readonly kind: 'point-result'; readonly input: unknown }
@@ -304,6 +310,10 @@ function parseKnownMessage(value: Readonly<Record<string, unknown>>): PreviewMes
       return { kind: 'preview-reload', reason: parseReloadReason(value['reason']) };
     case 'avb:error-overlay':
       return { kind: 'error-overlay', shown: boolean(value['shown']), message: optional(parseOverlayMessage)(value['message']) };
+    case SECTION_FAILURE_MESSAGE: {
+      const failures = parseSectionFailures(value['failures']);
+      return failures === undefined ? undefined : { kind: 'section-failures', failures };
+    }
     case 'avb:query-result':
       return { kind: 'query-result', input: value };
     case 'avb:point-result':

@@ -10,12 +10,16 @@ export const messages = {
   'shell.apps.tooLargeToUndo': '{label}: zbyt duże, aby cofnąć',
   'shell.canvas.copyDetails': 'Kopiuj szczegóły',
   'shell.canvas.errorShown': 'Nie można wyświetlić strony: {message}',
+  'shell.canvas.openFailedFile': 'Otwórz plik',
   'shell.canvas.otherPage':
     'Canvas nie wyświetla teraz {file}. Może pokazywać błąd, przekierowanie lub inną stronę, więc kliknięcia zaznaczają stronę zamiast jej elementów.',
   'shell.canvas.outOfStep':
     'Canvas nie nadążył na czas za Twoimi plikami, więc to kliknięcie niczego nie zaznaczyło. Wczytaj canvas ponownie, aby go zsynchronizować.',
   'shell.canvas.recovered': 'Naprawiono: strona wróciła',
   'shell.canvas.reload': 'Wczytaj canvas ponownie',
+  'shell.canvas.sectionFailed': 'Nie udało się wyrenderować {name}, więc w jego miejscu jest symbol zastępczy. Reszta strony nadal działa. Błąd: {message}',
+  'shell.canvas.sectionsFailed':
+    'Sekcje, których nie udało się wyrenderować: {count}. W ich miejscu są symbole zastępcze, a reszta strony nadal działa. Pierwszy błąd, w {name}: {message}',
   'shell.canvas.tooLarge':
     'Ta strona jest większa, niż canvas potrafi dopasować do jej plików, więc kliknięcia na niej nie zaznaczają elementów. Zaznaczaj elementy w Nawigatorze.',
   'shell.canvas.unmarked':

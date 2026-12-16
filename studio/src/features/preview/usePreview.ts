@@ -12,6 +12,7 @@ import { receiveCanvasPoint } from '../../../vendor/stacki/src/ui/canvasPointQue
 import { resendCanvasOutlineMode } from '../../../vendor/stacki/src/ui/canvasOutlineMode';
 import { isCanvasPage } from '../../../vendor/stacki/shared/properties/defaultsCanvas';
 import { usePreviewSource } from '../../../vendor/stacki/src/features/preview/usePreviewSource';
+import { reportSectionFailures } from '../../../vendor/stacki/src/features/preview/sectionFailureBus';
 import { emptyOutlines, parseOutlines, type OutlineState } from './outlineState';
 import { receivePreviewKey } from './previewKeys';
 import { receiveStyleModifiers } from './styleModifiers';
@@ -217,6 +218,10 @@ function receiveMeasurements(data: unknown, setters: MeasurementSetters) {
     setters.setOutlines(outlines);
   }
   const message = parsePreviewMessage(data);
+  if (message?.kind === 'section-failures') {
+    // The notice is the editor's, which can open the file (useEditor.ts, sectionFailureNotice.ts).
+    reportSectionFailures(message.failures);
+  }
   if (message?.kind === 'guide') {
     setters.setGuide(message.metrics);
   }

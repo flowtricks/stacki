@@ -10,10 +10,13 @@ export const messages = {
   'shell.apps.tooLargeToUndo': '{label}：过大，无法撤销',
   'shell.canvas.copyDetails': '复制详情',
   'shell.canvas.errorShown': '无法显示页面：{message}',
+  'shell.canvas.openFailedFile': '打开文件',
   'shell.canvas.otherPage': '画布当前未显示 {file}。它可能正在显示错误、重定向或其他页面，因此点击会选中页面本身，而不是其中的元素。',
   'shell.canvas.outOfStep': '画布未能及时与文件同步，因此此次点击未选中任何内容。请重新加载画布以恢复同步。',
   'shell.canvas.recovered': '已修复：页面已恢复',
   'shell.canvas.reload': '重新加载画布',
+  'shell.canvas.sectionFailed': '{name} 无法渲染，因此显示为占位符。页面的其余部分仍可正常使用。错误：{message}',
+  'shell.canvas.sectionsFailed': '无法渲染的区块：{count}。它们显示为占位符，页面的其余部分仍可正常使用。第一个错误（{name}）：{message}',
   'shell.canvas.tooLarge': '此页面过大，画布无法将其与文件对应，因此点击无法选中。请改为在导航器中选择元素。',
   'shell.canvas.unmarked':
     '画布渲染 {file} 时没有 Stacki 的标记，因此点击会选中页面本身，而不是其中的元素。项目中的其他插件可能在 Stacki 标记 .astro 文件之前就加载了它们。请重新加载画布；如果问题仍然存在，请使用“复制详情”。',

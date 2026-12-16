@@ -10,12 +10,16 @@ export const messages = {
   'shell.apps.tooLargeToUndo': '{label}: te groot om ongedaan te maken',
   'shell.canvas.copyDetails': 'Details kopiëren',
   'shell.canvas.errorShown': 'De pagina kan niet worden getoond: {message}',
+  'shell.canvas.openFailedFile': 'Bestand openen',
   'shell.canvas.otherPage':
     'Het canvas toont {file} nu niet. Het toont mogelijk een fout, een redirect of een andere pagina, dus klikken selecteren de pagina in plaats van elementen erin.',
   'shell.canvas.outOfStep':
     'Het canvas liep niet op tijd gelijk met je bestanden, dus die klik selecteerde niets. Laad het canvas opnieuw om het weer gelijk te zetten.',
   'shell.canvas.recovered': 'Opgelost: de pagina is terug',
   'shell.canvas.reload': 'Canvas opnieuw laden',
+  'shell.canvas.sectionFailed': '{name} kon niet worden weergegeven en verschijnt als tijdelijke aanduiding. De rest van de pagina werkt nog. Fout: {message}',
+  'shell.canvas.sectionsFailed':
+    'Secties die niet konden worden weergegeven: {count}. Ze verschijnen als tijdelijke aanduidingen en de rest van de pagina werkt nog. Eerste fout, in {name}: {message}',
   'shell.canvas.tooLarge':
     'Deze pagina is te groot om het canvas aan zijn bestanden te koppelen, dus klikken erop selecteren niets. Selecteer elementen in plaats daarvan in de Navigator.',
   'shell.canvas.unmarked':

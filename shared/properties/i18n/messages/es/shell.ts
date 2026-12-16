@@ -10,11 +10,16 @@ export const messages = {
   'shell.apps.tooLargeToUndo': '{label}: demasiado grande para deshacer',
   'shell.canvas.copyDetails': 'Copiar detalles',
   'shell.canvas.errorShown': 'No se puede mostrar la página: {message}',
+  'shell.canvas.openFailedFile': 'Abrir archivo',
   'shell.canvas.otherPage':
     'El lienzo no está mostrando {file} ahora mismo. Puede que muestre un error, una redirección u otra página, así que los clics seleccionan la página en lugar de sus elementos.',
   'shell.canvas.outOfStep': 'El lienzo no se puso al día con tus archivos a tiempo, así que ese clic no seleccionó nada. Recarga el lienzo para sincronizarlo.',
   'shell.canvas.recovered': 'Arreglado: la página ha vuelto',
   'shell.canvas.reload': 'Recargar lienzo',
+  'shell.canvas.sectionFailed':
+    '{name} no se pudo renderizar, así que se muestra como marcador de posición. El resto de la página sigue funcionando. Error: {message}',
+  'shell.canvas.sectionsFailed':
+    'Secciones que no se pudieron renderizar: {count}. Se muestran como marcadores de posición y el resto de la página sigue funcionando. Primer error, en {name}: {message}',
   'shell.canvas.tooLarge':
     'Esta página es más grande de lo que el lienzo puede relacionar con sus archivos, así que los clics no pueden seleccionar. Selecciona los elementos en el Navegador.',
   'shell.canvas.unmarked':

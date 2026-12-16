@@ -20,6 +20,7 @@ import type { Project } from './projectClient';
 import { useDocument } from '../collaboration/useDocument';
 import type { Session } from '../auth/useSession';
 import { usePreview } from '../preview/usePreview';
+import { useSectionFailureNotice } from '../preview/useSectionFailureNotice';
 import { componentImport } from '../source/imports';
 import { getStudioRole } from '../roles/roleStore';
 import { clientActionRefusal } from '../roles/clientEditorGate';
@@ -57,6 +58,7 @@ export function useEditor(
     (id, occurrence) => enter('', id === '0' && nodes[0]?.id === 'layout' ? 'layout' : 'n' + id, occurrence),
   );
   useLiveText(file, source, nodes, preview);
+  useSectionFailureNotice(open, active);
   useComponentExit(file, previewFile, document, preview, open, report);
   useLiveNumericStyles(file, parsed, project, preview);
   useCursorPresence(document, previewFile, preview, session);

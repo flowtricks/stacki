@@ -10,10 +10,13 @@ export const messages = {
   'shell.apps.tooLargeToUndo': '{label}: أكبر من أن يُتراجع عنه',
   'shell.canvas.copyDetails': 'نسخ التفاصيل',
   'shell.canvas.errorShown': 'تعذّر عرض الصفحة: {message}',
+  'shell.canvas.openFailedFile': 'فتح الملف',
   'shell.canvas.otherPage': 'لا تعرض اللوحة {file} الآن. قد تعرض خطأً أو إعادة توجيه أو صفحة أخرى، لذلك تحدد النقرات الصفحة بدلًا من عناصرها.',
   'shell.canvas.outOfStep': 'لم تواكب اللوحة ملفاتك في الوقت المناسب، لذلك لم تحدد تلك النقرة شيئًا. أعد تحميل اللوحة لإعادة المزامنة.',
   'shell.canvas.recovered': 'تم الإصلاح: عادت الصفحة',
   'shell.canvas.reload': 'إعادة تحميل اللوحة',
+  'shell.canvas.sectionFailed': 'تعذّر عرض {name}، لذا يظهر كعنصر نائب. بقية الصفحة لا تزال تعمل. الخطأ: {message}',
+  'shell.canvas.sectionsFailed': 'الأقسام التي تعذّر عرضها: {count}. تظهر كعناصر نائبة، وبقية الصفحة لا تزال تعمل. أول خطأ، في {name}: {message}',
   'shell.canvas.tooLarge': 'هذه الصفحة أكبر من أن تطابقها اللوحة مع ملفاتها، لذلك لا يمكن التحديد بالنقر عليها. حدّد العناصر في المستكشف بدلًا من ذلك.',
   'shell.canvas.unmarked':
     'عرضت اللوحة {file} دون علامات Stacki، لذلك تحدد النقرات الصفحة بدلًا من عناصرها. قد تكون إضافة أخرى في المشروع تحمّل ملفات .astro قبل أن يضع Stacki علاماته. أعد تحميل اللوحة، واستخدم «نسخ التفاصيل» إذا استمرت المشكلة.',

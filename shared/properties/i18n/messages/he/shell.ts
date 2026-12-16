@@ -10,10 +10,13 @@ export const messages = {
   'shell.apps.tooLargeToUndo': '{label}: גדול מדי לביטול',
   'shell.canvas.copyDetails': 'העתקת פרטים',
   'shell.canvas.errorShown': 'אי אפשר להציג את הדף: {message}',
+  'shell.canvas.openFailedFile': 'פתיחת הקובץ',
   'shell.canvas.otherPage': 'הקנבס לא מציג כרגע את {file}. ייתכן שהוא מציג שגיאה, הפניה או דף אחר, ולכן לחיצות בוחרות את הדף ולא אלמנטים בתוכו.',
   'shell.canvas.outOfStep': 'הקנבס לא התעדכן בקבצים שלך בזמן, ולכן הלחיצה לא בחרה דבר. יש לטעון מחדש את הקנבס כדי לסנכרן אותו.',
   'shell.canvas.recovered': 'תוקן: הדף חזר',
   'shell.canvas.reload': 'טעינה מחדש של הקנבס',
+  'shell.canvas.sectionFailed': 'לא ניתן היה להציג את {name}, ולכן הוא מוצג כמציין מיקום. שאר הדף ממשיך לעבוד. שגיאה: {message}',
+  'shell.canvas.sectionsFailed': 'מקטעים שלא ניתן היה להציג: {count}. הם מוצגים כמצייני מיקום, ושאר הדף ממשיך לעבוד. השגיאה הראשונה, ב־{name}: {message}',
   'shell.canvas.tooLarge': 'הדף הזה גדול ממה שהקנבס יכול להתאים לקבצים שלו, ולכן לחיצות עליו לא יכולות לבחור. יש לבחור אלמנטים בלוח הניווט במקום.',
   'shell.canvas.unmarked':
     'הקנבס רינדר את {file} בלי הסימונים של Stacki, ולכן לחיצות בוחרות את הדף ולא אלמנטים בתוכו. ייתכן שתוסף אחר בפרויקט טוען קובצי .astro לפני ש־Stacki מסמן אותם. יש לטעון מחדש את הקנבס, ואם הבעיה נמשכת להשתמש ב־Copy details.',

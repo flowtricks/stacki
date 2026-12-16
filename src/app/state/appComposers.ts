@@ -2,6 +2,7 @@
 // group of hooks on the ones before it, then the property edits and the view
 // model (App.tsx).
 
+import { useSectionFailureNotice } from './appSectionFailures';
 import { useEffect, useMemo } from 'react';
 import { classNamesIn, classSourceKind } from '../../../shared/page/classNames';
 import { useCoreState } from './appLifecycle';
@@ -114,6 +115,8 @@ export function useViewModel(
   const tagOptionsScope = useTagOptions(coreState, pageOps, shortcuts);
   const codeWindow = useCodeWindow(coreState, shortcuts, pageOps, lifecycle);
   const symbolFile = useSymbolFile(coreState, pageOps, lifecycle);
+  // A section of the page that failed to render is a placeholder on the canvas; the notice opens its file.
+  useSectionFailureNotice(symbolFile.openProjectFile);
   const canvasGate = useCanvasGate(coreState, lifecycle, codeWindow);
   const canvasNotices = useCanvasNotices(lifecycle, coreState, shortcuts);
   const crumbLabels = useCrumbLabels(pageOps, canvasNotices, coreState, shortcuts);
