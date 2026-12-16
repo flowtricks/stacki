@@ -9,13 +9,13 @@ import {
   addCause,
   attentionEntries,
   attentionLabel,
-  causeAction,
+  causeActions,
   causeFromServerError,
   type AttentionCause,
 } from '../src/features/collaboration/attention';
 import { saveStatusLabel } from '../src/features/collaboration/saveStatus';
 
-const handlers = { retry: () => undefined, copyDraft: () => undefined };
+const handlers = { retry: () => undefined, keepDraft: () => undefined, loadLatest: () => undefined, copyDraft: () => undefined };
 const ALL: readonly AttentionCause[] = [
   { kind: 'save-unconfirmed' },
   { kind: 'draft-failed' },
@@ -32,12 +32,12 @@ test('exactly one cause names itself in the status; several or none keep the gen
   assert.equal(saveStatusLabel('Saved', ENGLISH_TRANSLATE, [{ kind: 'save-unconfirmed' }]), 'Saved');
 });
 
-test('every cause draws a heading and a note, and an action row exactly when it has a fix', () => {
+test('every cause draws a heading and a note, and one action row per fix it has', () => {
   for (const cause of ALL) {
     const entries = attentionEntries([cause], ENGLISH_TRANSLATE, handlers);
     assert.deepEqual(
       entries.map((entry) => entry.kind),
-      causeAction(cause) === undefined ? ['heading', 'note'] : ['heading', 'note', 'item'],
+      ['heading', 'note', ...causeActions(cause).map(() => 'item')],
       cause.kind,
     );
     assert.ok(entries.every((entry) => entry.id.startsWith(cause.kind)));
@@ -50,6 +50,8 @@ test('causes are separated by a divider, and a row runs its own handler', () => 
   const calls: string[] = [];
   const entries = attentionEntries([{ kind: 'save-unconfirmed' }, { kind: 'draft-replaced' }], ENGLISH_TRANSLATE, {
     retry: () => calls.push('retry'),
+    keepDraft: () => calls.push('keep'),
+    loadLatest: () => calls.push('latest'),
     copyDraft: () => calls.push('copy'),
   });
   assert.equal(entries.filter((entry) => entry.kind === 'divider').length, 1);
@@ -58,7 +60,7 @@ test('causes are separated by a divider, and a row runs its own handler', () => 
       entry.onSelect();
     }
   }
-  assert.deepEqual(calls, ['retry', 'copy']);
+  assert.deepEqual(calls, ['retry', 'keep', 'latest', 'copy']);
   assert.equal(new Set(entries.map((entry) => entry.id)).size, entries.length);
 });
 
@@ -78,4 +80,13 @@ test('a cause is held once per kind, newest detail wins, and the list stays boun
     held = addCause(held, cause);
   }
   assert.equal(held.length, ALL.length);
+});
+
+test('a replaced draft always offers both ways out, named in plain words, and copying its edits', () => {
+  const rows = attentionEntries([{ kind: 'draft-replaced' }], ENGLISH_TRANSLATE, handlers).filter((entry) => entry.kind === 'item');
+  assert.deepEqual(
+    rows.map((entry) => (entry.kind === 'item' ? entry.label : '')),
+    ['Keep my changes', 'Load the latest', 'Copy my draft'],
+  );
+  assert.equal(attentionLabel([{ kind: 'draft-replaced' }], ENGLISH_TRANSLATE), 'Draft replaced');
 });

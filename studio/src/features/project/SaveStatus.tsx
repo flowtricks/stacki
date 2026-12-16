@@ -5,10 +5,12 @@ import Menu, { useMenuTrigger } from '../../../vendor/stacki/src/ui/Menu';
 import { attentionEntries } from '../collaboration/attention';
 import { NEEDS_ATTENTION, saveStatusLabel } from '../collaboration/saveStatus';
 import type { SharedDocument } from '../collaboration/useDocument';
+import { useReplacedDraftChoice } from '../collaboration/useReplacedDraftChoice';
 
 export function SaveStatus({ document, report }: { readonly document: SharedDocument | undefined; readonly report: (error: unknown) => void }) {
   const translate = useTranslate();
   const trigger = useMenuTrigger();
+  useReplacedDraftChoice(document);
   const status = document?.status ?? 'Connecting';
   const label = saveStatusLabel(status, translate, document?.attention);
   if (document === undefined || status !== NEEDS_ATTENTION) {
@@ -20,8 +22,10 @@ export function SaveStatus({ document, report }: { readonly document: SharedDocu
   }
   const entries = attentionEntries(document.attention, translate, {
     retry: () => document.retrySave(),
+    keepDraft: () => document.resolveReplacedDraft('keep'),
+    loadLatest: () => document.resolveReplacedDraft('latest'),
     copyDraft: () => {
-      navigator.clipboard.writeText(document.text.toString()).catch(report);
+      navigator.clipboard.writeText(document.draftSource()).catch(report);
     },
   });
   return (

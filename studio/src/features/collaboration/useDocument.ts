@@ -6,6 +6,7 @@ import { watchConnection } from './connectionWatch';
 import { SaveWatch } from './saveWatch';
 import { parseSaveSequence } from './saveProtocol';
 import { addCause, causeFromServerError, type AttentionCause } from './attention';
+import { decideReplacedDraft, readConfirmedDigest, writeConfirmedDigest, type ReplacedDraft, type ReplacedDraftChoice } from './draftReplacement';
 import { parseMessageRef } from '../../../vendor/stacki/shared/core/i18n/messageReference';
 import { receiveSharedPublish } from '../publishing/sharedPublish';
 import { reportActionToast } from '../../../vendor/stacki/src/ui/errorNotices';
@@ -30,6 +31,12 @@ export const LOCAL = Symbol('local');
 // An unanswered structural action releases an undo after this long, so a lost answer cannot freeze undo.
 const ACTION_ANSWER_WAIT_MS = 3000;
 const STRUCTURE = Symbol('structure');
+/** How a document starts: the text to put back on top of the server's copy (a kept replaced draft), and how to start over. */
+export interface SharedDocumentOptions {
+  readonly restore: string | undefined;
+  /** Replaces this document with a fresh one over empty browser storage, carrying `restore` into it. */
+  readonly restart: (restore: string | undefined) => void;
+}
 export class SharedDocument {
   readonly cursors = new CursorChannel((message) => this.send(message));
   private readonly participant = participantId();
@@ -52,6 +59,8 @@ export class SharedDocument {
   status = 'Connecting';
   // Why the status reads 'Needs attention': every path that sets that status records its cause here, and a confirmed save clears them.
   attention: readonly AttentionCause[] = [];
+  // Set while this browser holds a draft the server's copy replaced and the person has not chosen yet (draftReplacement.ts).
+  replacement: ReplacedDraft | undefined;
   error = '';
   get selectionNotice(): ActionableNotice | undefined {
     const owner = selectionOwner(this.peers, this.selfId, this.file, this.selected);
@@ -96,14 +105,20 @@ export class SharedDocument {
   private readonly selectionIntent = new SelectionIntent();
   private epoch = '';
   private readonly persistence: IndexeddbPersistence;
+  private readonly storageName: string;
+  private restore: string | undefined;
+  private restarting = false;
   private readonly stamp: SourceStamp;
   private readonly name = sessionStorage.getItem('studio-name') ?? `Editor ${Math.floor(Math.random() * 900 + 100)}`;
   constructor(
     readonly file: string,
-    readonly workspaceId?: string,
+    readonly workspaceId: string | undefined,
+    private readonly options: SharedDocumentOptions,
   ) {
     this.stamp = new SourceStamp(file);
-    this.persistence = new IndexeddbPersistence(documentStorageName(location.origin, file, workspaceId), this.doc);
+    this.restore = options.restore;
+    this.storageName = documentStorageName(location.origin, file, workspaceId);
+    this.persistence = new IndexeddbPersistence(this.storageName, this.doc);
     sessionStorage.setItem('studio-name', this.name);
     this.doc.on('update', (update: Uint8Array, origin: unknown) => {
       this.revision++;
@@ -223,13 +238,7 @@ export class SharedDocument {
         if (message['type'] === 'sync') {
           const epoch = string(message['epoch'], 100);
           if (this.epoch && this.epoch !== epoch) {
-            this.error = studioTranslate('studio.collab.draftReplaced');
-            // A different document identity cannot converge by reconnecting. Keep
-            // the local draft intact and stop transport recovery until it is resolved.
-            this.ready = false;
-            this.disconnectConnection();
-            this.needAttention({ kind: 'draft-replaced' });
-            this.emit();
+            this.receiveReplacedDraft(message);
             return;
           }
           this.epoch = epoch;
@@ -256,7 +265,9 @@ export class SharedDocument {
             });
           }
           this.select(this.selection, this.page || this.file, this.occurrence);
+          this.restoreKeptDraft();
         }
+        this.noteConfirmedSource();
         if (message['writePending'] !== true) {
           notifySourceUpdated(message);
         }
@@ -344,6 +355,122 @@ export class SharedDocument {
       this.saveRecoveries = 0;
       this.error = '';
       this.attention = [];
+      this.noteConfirmedSource();
+    }
+  }
+  /**
+   * The server's copy has a new identity and this browser holds a draft of the old one. A different identity cannot converge by
+   * reconnecting, so the transport stops either way. A draft with nothing unsaved is dropped and the server's copy opened; a draft that
+   * may hold unsaved edits is kept until the person chooses (resolveReplacedDraft), so nothing is thrown away without their say.
+   */
+  private receiveReplacedDraft(message: Record<string, unknown>) {
+    this.ready = false;
+    this.disconnectConnection();
+    const probe = new Y.Doc();
+    let serverSource: string;
+    try {
+      Y.applyUpdate(probe, decode(string(message['update'], messageCharsMax(this.file))));
+      serverSource = probe.getText('source').toString();
+    } finally {
+      probe.destroy();
+    }
+    const localSource = this.text.toString();
+    const decision = decideReplacedDraft({ localSource, serverSource, confirmedDigest: readConfirmedDigest(localStorage, this.storageName) });
+    switch (decision.kind) {
+      case 'adopt':
+        this.status = 'Connecting';
+        this.emit();
+        void this.startOver(undefined);
+        return;
+      case 'ask':
+        this.replacement = { localSource, serverSource };
+        this.needAttention({ kind: 'draft-replaced' });
+        this.emit();
+        return;
+      default: {
+        const exhaustive: never = decision;
+        return exhaustive;
+      }
+    }
+  }
+  /** The person's answer to a replaced draft: keep this browser's text on top of the server's copy, or load the server's copy. */
+  resolveReplacedDraft(choice: ReplacedDraftChoice) {
+    const replacement = this.replacement;
+    if (replacement === undefined) {
+      return;
+    }
+    switch (choice) {
+      case 'keep':
+        void this.startOver(replacement.localSource);
+        return;
+      case 'latest':
+        void this.startOver(undefined);
+        return;
+      default: {
+        const exhaustive: never = choice;
+        return exhaustive;
+      }
+    }
+  }
+  /** The text a "Copy my draft" copies: the kept draft while a conflict waits, else the page as it is. */
+  draftSource(): string {
+    return this.replacement?.localSource ?? this.restore ?? this.text.toString();
+  }
+  /**
+   * Deletes this draft's browser storage and asks the owner for a fresh document over the server's copy. The kept text travels in
+   * memory; the fresh document puts it back as one edit the moment it is in step (restoreKeptDraft), which also stores it again.
+   */
+  private async startOver(restore: string | undefined) {
+    if (this.restarting || this.closed) {
+      return;
+    }
+    this.restarting = true;
+    this.disconnectConnection();
+    try {
+      await this.persistence.destroy();
+      await deleteDraftStorage(this.storageName, () => reportActionToast(studioTranslate('studio.draftReplaced.otherTabs'), 'warning', []));
+    } catch (error: unknown) {
+      this.restarting = false;
+      reportActionToast(studioTranslate('studio.draftReplaced.failed', { message: String(error) }), 'error', []);
+      return;
+    }
+    if (this.closed) {
+      return;
+    }
+    this.options.restart(restore);
+  }
+  /** Puts a kept draft back on top of the server's copy, once, after the first sync of a fresh document. */
+  private restoreKeptDraft() {
+    const restore = this.restore;
+    if (restore === undefined) {
+      return;
+    }
+    this.restore = undefined;
+    if (restore === this.text.toString()) {
+      return;
+    }
+    try {
+      this.replaceSource(restore);
+    } catch (error: unknown) {
+      // The edit was refused here (a role's limits): the text stays in memory and the menu still copies it out.
+      this.replacement = { localSource: restore, serverSource: this.text.toString() };
+      this.needAttention({ kind: 'draft-replaced' });
+      reportActionToast(String(error instanceof Error ? error.message : error), 'error', []);
+    }
+  }
+  /** Records what the server has confirmed, so a later replaced draft that still reads this way can be dropped without asking. */
+  private noteConfirmedSource() {
+    if (!this.synchronized) {
+      return;
+    }
+    if (this.saves.pending) {
+      return;
+    }
+    if (this.restore !== undefined) {
+      return;
+    }
+    if (this.status === 'Saved') {
+      writeConfirmedDigest(localStorage, this.storageName, this.text.toString());
     }
   }
   private needAttention(cause: AttentionCause) {
@@ -583,18 +710,29 @@ export class SharedDocument {
     this.doc.destroy();
   }
 }
+/** A request to replace the document with a fresh one, for the file it was made for (a kept draft never follows to another file). */
+interface DocumentRestart {
+  readonly file: string;
+  readonly workspaceId: string | undefined;
+  readonly restore: string | undefined;
+}
 export function useDocument(file: string, active = true, workspaceId?: string) {
   const [document, setDocument] = useState<SharedDocument>();
   const [, refresh] = useState(0);
+  const [restart, setRestart] = useState<DocumentRestart | undefined>(undefined);
   useEffect(() => {
-    const document = new SharedDocument(file, workspaceId);
+    const restore = restoreFor(restart, file, workspaceId);
+    const document = new SharedDocument(file, workspaceId, {
+      restore,
+      restart: (next) => setRestart({ file, workspaceId, restore: next }),
+    });
     setDocument(document);
     const unsubscribe = document.subscribe(() => refresh((value) => value + 1));
     return () => {
       unsubscribe();
       document.close();
     };
-  }, [file, workspaceId]);
+  }, [file, workspaceId, restart]);
   useEffect(() => {
     document?.suspend(!active);
   }, [document, active]);
@@ -615,6 +753,27 @@ function notifySourceUpdated(message: Readonly<Record<string, unknown>>): void {
       detail: message['structural'] === true || message['ownAction'] === true ? 'structure' : undefined,
     }),
   );
+}
+function restoreFor(restart: DocumentRestart | undefined, file: string, workspaceId: string | undefined): string | undefined {
+  if (restart === undefined) {
+    return undefined;
+  }
+  if (restart.file !== file) {
+    return undefined;
+  }
+  return restart.workspaceId === workspaceId ? restart.restore : undefined;
+}
+/**
+ * Deletes a draft's IndexedDB database and waits for it. Another tab that still has it open holds the deletion until it closes; the
+ * person is told so once (onBlocked) rather than left looking at a page that does not load.
+ */
+function deleteDraftStorage(name: string, onBlocked: () => void): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.deleteDatabase(name);
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(request.error ?? new Error('IndexedDB deletion failed'));
+    request.onblocked = onBlocked;
+  });
 }
 function decode(value: string) {
   return Uint8Array.from(atob(value), (char) => char.charCodeAt(0));

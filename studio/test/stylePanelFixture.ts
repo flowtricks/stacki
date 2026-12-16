@@ -38,16 +38,7 @@ export async function startStyleFixture(
   await sources.prepare?.(root);
   await writeStudioConfig(root, path.resolve('.'), port);
   try {
-    await execute(process.execPath, [astro, 'dev', '--background', '--config', './astro.studio.config.ts', '--port', String(port), '--host', '127.0.0.1'], {
-      cwd: root,
-      timeout: 60000,
-    });
-    try {
-      await waitForWatcher(root, port);
-    } catch (error) {
-      await execute(process.execPath, [astro, 'dev', 'stop'], { cwd: root, timeout: 20000 });
-      throw error;
-    }
+    await startServer(root, astro, port);
   } catch (error) {
     await rm(root, { recursive: true, force: true });
     throw error;
@@ -55,11 +46,29 @@ export async function startStyleFixture(
   return {
     root,
     url: `http://localhost:${port}/studio`,
+    /** Stops the server, runs `between` while it is down (to change its files or its stored drafts), and starts it on the same port. */
+    async restart(between: (root: string) => Promise<void>) {
+      await execute(process.execPath, [astro, 'dev', 'stop'], { cwd: root, timeout: 20000 });
+      await between(root);
+      await startServer(root, astro, port);
+    },
     async stop() {
       await execute(process.execPath, [astro, 'dev', 'stop'], { cwd: root, timeout: 20000 });
       await rm(root, { recursive: true, force: true });
     },
   };
+}
+async function startServer(root: string, astro: string, port: number) {
+  await execute(process.execPath, [astro, 'dev', '--background', '--config', './astro.studio.config.ts', '--port', String(port), '--host', '127.0.0.1'], {
+    cwd: root,
+    timeout: 60000,
+  });
+  try {
+    await waitForWatcher(root, port);
+  } catch (error) {
+    await execute(process.execPath, [astro, 'dev', 'stop'], { cwd: root, timeout: 20000 });
+    throw error;
+  }
 }
 async function waitForWatcher(root: string, port: number) {
   // HTTP readiness and watcher "ready" can both precede working route discovery.

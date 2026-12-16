@@ -11,7 +11,7 @@ function TestEditor() {
   const [error, setError] = useState('');
   useEffect(() => {
     const file = new URL(location.href).searchParams.get('file') ?? 'src/pages/index.astro';
-    const shared = new SharedDocument(file);
+    const shared = new SharedDocument(file, undefined, { restore: undefined, restart: () => location.reload() });
     const unsubscribe = shared.subscribe(() => {
       setSource(shared.text.toString());
       setReady(shared.ready);
