@@ -1,6 +1,6 @@
 // Which of the code editor's grammars a file opens with, by its name. Only grammars the app already ships are used
-// (CodeEditor.tsx, codeEditorLanguage): Astro and HTML, CSS, Markdown, TOML and JavaScript/TypeScript (JSON reads as
-// JavaScript). Anything else opens as plain text rather than colored by a grammar that misreads it.
+// (CodeEditor.tsx, codeEditorLanguage): Astro and HTML, CSS, Markdown, TOML, YAML and JavaScript/TypeScript (JSON reads
+// as JavaScript). Anything else opens as plain text rather than colored by a grammar that misreads it.
 const BY_EXTENSION: Readonly<Record<string, string>> = {
   astro: 'astro',
   htm: 'html',
@@ -17,6 +17,8 @@ const BY_EXTENSION: Readonly<Record<string, string>> = {
   md: 'markdown',
   mdx: 'markdown',
   toml: 'toml',
+  yaml: 'yaml',
+  yml: 'yaml',
   cjs: 'javascript',
   cts: 'javascript',
   js: 'javascript',

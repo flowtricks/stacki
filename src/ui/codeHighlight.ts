@@ -12,6 +12,7 @@ import { htmlLanguage } from '@codemirror/lang-html';
 import { javascriptLanguage, tsxLanguage } from '@codemirror/lang-javascript';
 import { markdownLanguage } from '@codemirror/lang-markdown';
 import { tomlLanguage } from './tomlSyntax';
+import { yamlLanguage } from './yamlSyntax';
 import { robotsLanguage } from './robotsSyntax';
 import type { Parser, Tree } from '@lezer/common';
 import { highlightTree, tagHighlighter, tags as t, type Tag } from '@lezer/highlight';
@@ -36,7 +37,7 @@ export interface CodeToken {
 /** A line of tokens. Joining a line's texts gives the source line, without its break. */
 export type CodeLine = readonly CodeToken[];
 
-export type CodeLanguage = 'astro' | 'commit' | 'css' | 'html' | 'javascript' | 'json' | 'markdown' | 'robots' | 'shell' | 'toml' | 'typescript';
+export type CodeLanguage = 'astro' | 'commit' | 'css' | 'html' | 'javascript' | 'json' | 'markdown' | 'robots' | 'shell' | 'toml' | 'typescript' | 'yaml';
 
 export const CODE_TOKEN_RULES: readonly { readonly tag: Tag | readonly Tag[]; readonly style: CodeTokenStyle }[] = [
   { tag: [t.keyword, t.modifier], style: { color: '#c792ea' } },
@@ -66,9 +67,9 @@ export const CODE_TOKEN_RULES: readonly { readonly tag: Tag | readonly Tag[]; re
 ];
 
 // A file extension or a Markdown fence name, and the language it means. Formats
-// with no grammar here (YAML) stay out: they show as plain text in the same type
-// rather than colored by a parser that misreads them. TOML has a small lexer of
-// its own (tomlSyntax.ts), for Codex's agent definitions.
+// with no grammar here stay out: they show as plain text in the same type rather
+// than colored by a parser that misreads them. TOML and YAML have small lexers of
+// their own (tomlSyntax.ts, yamlSyntax.ts).
 const CODE_LANGUAGE_NAMES: Readonly<Record<string, CodeLanguage>> = {
   astro: 'astro',
   bash: 'shell',
@@ -98,6 +99,8 @@ const CODE_LANGUAGE_NAMES: Readonly<Record<string, CodeLanguage>> = {
   tsx: 'typescript',
   typescript: 'typescript',
   vue: 'html',
+  yaml: 'yaml',
+  yml: 'yaml',
   zsh: 'shell',
 };
 
@@ -291,6 +294,8 @@ function grammarFor(language: Exclude<CodeLanguage, 'astro' | 'commit' | 'shell'
       return markdownLanguage;
     case 'toml':
       return tomlLanguage;
+    case 'yaml':
+      return yamlLanguage;
     case 'robots':
       return robotsLanguage;
     case 'json':

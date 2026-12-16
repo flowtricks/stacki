@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import StackiCodePanel from '../../../vendor/stacki/src/features/code/CodePanel';
 import CodeEditor from '../../../vendor/stacki/src/ui/CodeEditor';
+import { languageFor } from '../../../vendor/stacki/src/ui/codeHighlight';
 import { useTranslate } from '../../../vendor/stacki/src/lib/i18n/useTranslate';
 import { parsePageModel } from '../../../vendor/stacki/shared/page/pageNode';
 import { parsePage } from '../source/source';
@@ -45,11 +46,7 @@ export function CodePanel({ document, selected, select, openComponent }: Props) 
             <span className="muted">{document.file.split('/').at(-1)}</span>
           </div>
           <div className="code-panel-editor">
-            <CodeEditor
-              language={document.file.endsWith('.css') ? 'css' : /\.mdx?$/.test(document.file) ? 'markdown' : 'javascript'}
-              value={source}
-              onChange={(source) => document.replaceSource(source)}
-            />
+            <CodeEditor language={languageFor(document.file)} value={source} onChange={(source) => document.replaceSource(source)} />
           </div>
         </>
       )}

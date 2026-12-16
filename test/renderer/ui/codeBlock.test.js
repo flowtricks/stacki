@@ -226,7 +226,7 @@ test('text in no known language, or longer than one slice, shows plain at once',
   // Text past one slice is colored in batches (codeHighlightScale.test.js), never refused.
   const long = 'x'.repeat(1_000_001);
   assert.deepEqual(codeTokenLines(long, 'typescript'), [[{ text: long }]]);
-  assert.equal(languageFor('src/data/site.yaml'), undefined);
+  assert.equal(languageFor('src/data/site.ini'), undefined);
   assert.equal(languageFor(undefined), undefined);
   assert.equal(languageFor('Makefile'), undefined);
   assert.equal(languageNamed(''), undefined);

@@ -33,6 +33,9 @@ export function seoCodeLanguage(file: string): string {
   if (file.endsWith('.toml')) {
     return 'toml';
   }
+  if (/\.ya?ml$/i.test(file)) {
+    return 'yaml';
+  }
   if (file.endsWith('.astro')) {
     return 'astro';
   }
