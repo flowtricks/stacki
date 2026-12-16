@@ -20,7 +20,8 @@ export interface GitHubConfig {
   readonly branch: string;
 }
 export interface RepositoryAccess {
-  review?(source: PublishSource, expectedHead: string): Promise<Result<ReviewReceipt>>;
+  /** `behind: 'allowed'` opens the review on the draft's own base even when GitHub has moved on since. */
+  review?(source: PublishSource, expectedHead: string, options: { readonly behind: 'allowed' | 'refused' }): Promise<Result<ReviewReceipt>>;
   commit(source: PublishSource, expectedHead: string): Promise<Result<PublishReceipt>>;
   incoming(base: string): Promise<IncomingChanges>;
   acceptBase(sha: string): Promise<void>;

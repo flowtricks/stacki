@@ -415,6 +415,8 @@ export const messages = {
   'publish.studio.error.fileBudget': 'Publish exceeds the file/directory budget.',
   'publish.studio.error.fileInvalid': 'Invalid publish file or file exceeds 100 MiB.',
   'publish.studio.error.gitBusy': 'Wait for the Git operation to finish before publishing.',
+  'publish.studio.error.githubOverlap':
+    'The same content was changed on GitHub meanwhile. Your changes are kept. Try again, or ask the site’s maintainer to bring both together.',
   'publish.studio.error.gitFailed': 'Git {command} failed. Check repository access and retry.',
   'publish.studio.error.gitFailedDetail': 'Git {command} failed. Check repository access and retry. Git said: {detail}',
   'publish.studio.error.gitOutputLimit': 'Git exceeded the 1 MiB output limit.',

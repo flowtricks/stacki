@@ -21,6 +21,7 @@ import { SerialQueue } from '../../shared/serialQueue';
 import type { ReviewReceipt } from '../../../vendor/stacki/shared/properties/publishReview';
 import type { MessageRef } from '../../../vendor/stacki/shared/core/i18n/messageReference';
 import { described, type Described } from '../../../vendor/stacki/shared/properties/i18n/messageRef';
+import type { GitHubFollow } from '../history/gitWorkspaceActions';
 
 export type PublishStage = 'preparing' | 'building' | 'committing' | 'cleanup' | 'deploying';
 export type PublishState =
@@ -72,6 +73,8 @@ export class Publisher {
     readonly refresh?: () => Promise<unknown>,
     readonly persistDraft?: () => Promise<void>,
     readonly managedHosting = managedHostingFromEnvironment(),
+    /** Take GitHub's new commits into the draft first, when they leave its changes alone (gitWorkspaceFollow.ts). */
+    readonly follow?: () => Promise<GitHubFollow>,
   ) {}
   /** Who asked for the running publish, when they are not a GitHub person: named in its commit message (publishAttribution.ts). */
   private editor: string | undefined;
@@ -127,6 +130,11 @@ export class Publisher {
         if (target === 'hosting') {
           throw new PublishFailure(described('error.publish.reviewHint'));
         }
+        return await this.submitReview(temporary, progress);
+      }
+      if (target !== 'hosting' && (await this.followBeforePublish()) === 'review') {
+        // Someone changed the same content on GitHub meanwhile. Publishing over it would lose one side, so the change
+        // goes to review instead: nothing is discarded, and the repository's maintainers are told by GitHub itself.
         return await this.submitReview(temporary, progress);
       }
       if (target === 'hosting') {
@@ -195,6 +203,10 @@ export class Publisher {
     if (this.refresh) {
       published(await this.refresh().then(ok, publishFailure));
     }
+    // A review never waits for anyone to pull: when GitHub changed the same files, the request is opened on the draft's
+    // own base and GitHub shows the reviewer what to reconcile. Nothing the person wrote is held back or discarded.
+    const followed = this.follow ? published(await this.follow().then(ok, publishFailure)) : undefined;
+    const behind = followed?.kind === 'overlap' || followed?.kind === 'refused' ? 'allowed' : 'refused';
     const captured = await this.coordinator.run(async () => {
       await this.persistDraft?.();
       const expectedHead = published(
@@ -212,7 +224,7 @@ export class Publisher {
       return { expectedHead, source: published(await capturePublishSource(this.root, temporary)) };
     });
     this.state = { ...progress, stage: 'committing' };
-    const receipt = published(await this.github.review(captured.source, captured.expectedHead));
+    const receipt = published(await this.github.review(captured.source, captured.expectedHead, { behind }));
     this.state = { kind: 'review-open', id: progress.id, ...receipt };
     return this.state;
   }
@@ -225,6 +237,10 @@ export class Publisher {
       this.state = { ...progress, stage: 'preparing' };
       if (this.refresh) {
         published(await this.refresh().then(ok, publishFailure));
+      }
+      if (attempt > 0 && (await this.followBeforePublish()) === 'review') {
+        // GitHub moved again between following it and committing, this time onto the same content.
+        throw new PublishFailure(described('publish.studio.error.githubOverlap'));
       }
       const { source, expectedHead } = await this.coordinator.run(async () => {
         await this.persistDraft?.();
@@ -262,12 +278,36 @@ export class Publisher {
       if (result.ok) {
         return { files: source.files, result: result.value };
       }
-      if (result.error.code !== 'github_changed' || !this.refresh || attempt === 2) {
+      // GitHub moved between following it and committing: follow it again, a bounded number of times.
+      const changed = result.error.code === 'github_changed' || result.error.messageRef?.key === 'git.studio.githubChanged';
+      if (!changed || (!this.refresh && !this.follow) || attempt === 2) {
         published(result);
       }
       published(await rm(path.dirname(snapshot), { recursive: true, force: true }).then(ok, publishFailure));
     }
     throw new PublishFailure(described('publish.studio.error.tooFast'));
+  }
+  /** Follow GitHub before a direct publish: `review` when it cannot be taken in without choosing between two changes. */
+  private async followBeforePublish(): Promise<'publish' | 'review'> {
+    if (!this.follow) {
+      return 'publish';
+    }
+    const followed = published(await this.follow().then(ok, publishFailure));
+    switch (followed.kind) {
+      case 'current':
+      case 'pulled':
+        return 'publish';
+      case 'overlap':
+      case 'refused':
+        if (this.github?.review === undefined) {
+          throw new PublishFailure(described('publish.studio.error.githubOverlap'));
+        }
+        return 'review';
+      default: {
+        const unknown: never = followed;
+        return unknown;
+      }
+    }
   }
   private async deployConfigured(
     snapshot: string,

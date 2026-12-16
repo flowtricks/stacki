@@ -429,6 +429,8 @@ export const messages = {
   'publish.studio.error.fileBudget': '公開内容がファイル/ディレクトリ数の上限を超えています。',
   'publish.studio.error.fileInvalid': '公開ファイルが無効か、100 MiBを超えています。',
   'publish.studio.error.gitBusy': '公開する前に、Gitの操作が完了するまでお待ちください。',
+  'publish.studio.error.githubOverlap':
+    'その間に同じ内容が GitHub で変更されました。変更は保持されています。もう一度試すか、サイトの管理者に両方をまとめるよう依頼してください。',
   'publish.studio.error.gitFailed': 'Git {command}に失敗しました。リポジトリへのアクセス権を確認して再試行してください。',
   'publish.studio.error.gitFailedDetail': 'Git {command}に失敗しました。リポジトリへのアクセス権を確認して再試行してください。Gitの出力：{detail}',
   'publish.studio.error.gitOutputLimit': 'Gitが出力の上限（1 MiB）を超えました。',

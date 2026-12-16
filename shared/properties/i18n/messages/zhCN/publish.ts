@@ -402,6 +402,7 @@ export const messages = {
   'publish.studio.error.fileBudget': '发布超出了文件/目录配额。',
   'publish.studio.error.fileInvalid': '发布文件无效或超过 100 MiB。',
   'publish.studio.error.gitBusy': '请等待 Git 操作完成后再发布。',
+  'publish.studio.error.githubOverlap': '同一内容在此期间已在 GitHub 上修改。你的修改已保留。请重试，或请网站维护者合并两者。',
   'publish.studio.error.gitFailed': 'Git {command} 失败。请检查仓库访问权限后重试。',
   'publish.studio.error.gitFailedDetail': 'Git {command} 失败。请检查仓库访问权限后重试。Git 输出：{detail}',
   'publish.studio.error.gitOutputLimit': 'Git 输出超过了 1 MiB 上限。',

@@ -433,6 +433,8 @@ export const messages = {
   'publish.studio.error.fileBudget': 'Publiceren overschrijdt het bestands-/mappenbudget.',
   'publish.studio.error.fileInvalid': 'Ongeldig publicatiebestand of bestand groter dan 100 MiB.',
   'publish.studio.error.gitBusy': 'Wacht tot de Git-bewerking klaar is voordat je publiceert.',
+  'publish.studio.error.githubOverlap':
+    'Dezelfde inhoud is intussen op GitHub gewijzigd. Je wijzigingen blijven bewaard. Probeer het opnieuw of vraag de beheerder van de site beide samen te voegen.',
   'publish.studio.error.gitFailed': 'Git {command} is mislukt. Controleer de toegang tot de repository en probeer het opnieuw.',
   'publish.studio.error.gitFailedDetail': 'Git {command} is mislukt. Controleer de toegang tot de repository en probeer het opnieuw. Git meldde: {detail}',
   'publish.studio.error.gitOutputLimit': 'Git overschreed de uitvoerlimiet van 1 MiB.',

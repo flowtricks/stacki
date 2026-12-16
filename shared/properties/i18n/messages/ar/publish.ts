@@ -420,6 +420,7 @@ export const messages = {
   'publish.studio.error.fileBudget': 'يتجاوز النشر حد الملفات/المجلدات.',
   'publish.studio.error.fileInvalid': 'ملف النشر غير صالح أو يتجاوز حجمه 100 MiB.',
   'publish.studio.error.gitBusy': 'انتظر حتى تنتهي عملية Git قبل النشر.',
+  'publish.studio.error.githubOverlap': 'تغيّر المحتوى نفسه على GitHub في هذه الأثناء. تبقى تغييراتك. حاول مرة أخرى أو اطلب من مسؤول الموقع دمج النسختين.',
   'publish.studio.error.gitFailed': 'فشل Git {command}. تحقق من الوصول إلى المستودع وأعد المحاولة.',
   'publish.studio.error.gitFailedDetail': 'فشل Git {command}. تحقق من الوصول إلى المستودع وأعد المحاولة. قال Git: {detail}',
   'publish.studio.error.gitOutputLimit': 'تجاوز Git حد المخرجات البالغ 1 MiB.',

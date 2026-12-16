@@ -438,6 +438,8 @@ export const messages = {
   'publish.studio.error.fileBudget': 'La publication dépasse la limite de fichiers et de dossiers.',
   'publish.studio.error.fileInvalid': 'Fichier de publication non valide ou dépassant 100 Mio.',
   'publish.studio.error.gitBusy': 'Attendez la fin de l’opération Git avant de publier.',
+  'publish.studio.error.githubOverlap':
+    'Le même contenu a été modifié sur GitHub entre-temps. Vos modifications sont conservées. Réessayez ou demandez à la personne qui maintient le site de réunir les deux.',
   'publish.studio.error.gitFailed': 'Échec de git {command}. Vérifiez l’accès au dépôt et réessayez.',
   'publish.studio.error.gitFailedDetail': 'Échec de git {command}. Vérifiez l’accès au dépôt et réessayez. Git a indiqué : {detail}',
   'publish.studio.error.gitOutputLimit': 'Git a dépassé la limite de sortie de 1 Mio.',

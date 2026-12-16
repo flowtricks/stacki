@@ -422,6 +422,8 @@ export const messages = {
   'publish.studio.error.fileBudget': 'Publikasi melebihi anggaran file/direktori.',
   'publish.studio.error.fileInvalid': 'File publikasi tidak valid atau file melebihi 100 MiB.',
   'publish.studio.error.gitBusy': 'Tunggu operasi Git selesai sebelum memublikasikan.',
+  'publish.studio.error.githubOverlap':
+    'Konten yang sama diubah di GitHub sementara itu. Perubahan Anda tetap ada. Coba lagi, atau minta pengelola situs menggabungkan keduanya.',
   'publish.studio.error.gitFailed': 'Git {command} gagal. Periksa akses repositori lalu coba lagi.',
   'publish.studio.error.gitFailedDetail': 'Git {command} gagal. Periksa akses repositori lalu coba lagi. Kata Git: {detail}',
   'publish.studio.error.gitOutputLimit': 'Git melebihi batas output 1 MiB.',

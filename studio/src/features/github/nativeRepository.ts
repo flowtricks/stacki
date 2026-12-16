@@ -27,7 +27,7 @@ export class NativeRepository implements RepositoryAccess {
   acceptBase(sha: string) {
     return this.access.acceptBase(sha);
   }
-  async review(source: PublishSource, expectedHead: string) {
+  async review(source: PublishSource, expectedHead: string, options: { readonly behind: 'allowed' | 'refused' }) {
     const grant = await this.access.reviewConnection().then(ok, publishFailure);
     if (!grant.ok) {
       return grant;
@@ -45,9 +45,9 @@ export class NativeRepository implements RepositoryAccess {
       if (!imported.ok) {
         return imported;
       }
-      return nativeReview(source, expectedHead, { ...grant.value.value, branch: workspace.branch }, { localParent });
+      return nativeReview(source, expectedHead, { ...grant.value.value, branch: workspace.branch }, { localParent, behind: options.behind });
     }
-    return nativeReview(source, expectedHead, grant.value.value);
+    return nativeReview(source, expectedHead, grant.value.value, { behind: options.behind });
   }
   async commit(source: PublishSource, expectedHead: string) {
     const grant = await this.access.publishConnection().then(ok, publishFailure);

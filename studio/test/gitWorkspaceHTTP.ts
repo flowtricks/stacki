@@ -1,14 +1,15 @@
 // Goal: exercise the real Git routes and collaboration coordinator over HTTP.
 // Method: bind an ephemeral loopback listener backed by a disposable local origin.
 import { createServer } from 'node:http';
-import { gitWorkspaceRoutes } from '../src/features/history/gitWorkspaceRoutes';
+import { gitWorkspaceRoutes, studioGitWorkspace } from '../src/features/history/gitWorkspaceRoutes';
 import { withGitWorkspaceLease, isGitWorkspaceRead } from '../src/features/history/gitWorkspaceLease';
 import { createRooms } from '../src/features/collaboration/rooms';
 import type { PublishConnection } from '../src/shared/publishConnection';
 
 export async function startGitWorkspaceHTTP(root: string, connection: PublishConnection) {
   const rooms = createRooms(root);
-  const route = gitWorkspaceRoutes(root, { historyConnection: async () => ({ ok: true, value: connection }) }, rooms, () => false);
+  const workspace = studioGitWorkspace(root, { historyConnection: async () => ({ ok: true, value: connection }) });
+  const route = gitWorkspaceRoutes(root, workspace, rooms, () => false);
   const server = createServer((request, response) => {
     void (async () => {
       let body = '';
@@ -39,6 +40,7 @@ export async function startGitWorkspaceHTTP(root: string, connection: PublishCon
   return {
     origin,
     rooms,
+    workspace,
     async stop() {
       await rooms.resetWorkspace();
       rooms.sockets.close();
