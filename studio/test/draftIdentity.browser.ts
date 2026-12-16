@@ -117,13 +117,22 @@ async function capture(name: string, page?: Page) {
   await writeFile(path.join(SCREENSHOTS, name), Buffer.from(png, 'base64'));
 }
 
+// The part of Electron's main-process module the capture uses. Studio does not depend on `electron`, so on a checkout with only
+// Studio's packages (the Candidate's build-studio job) Playwright's own type for it does not resolve and lint reads it as an error
+// type; this states it.
+interface ElectronCapture {
+  readonly BrowserWindow: {
+    getAllWindows(): ReadonlyArray<{ readonly webContents: { capturePage(): Promise<{ toPNG(): Buffer }> } }>;
+  };
+}
+
 // The compositor refuses a capture now and then (UnknownVizError, 1.4.24 richToolbarChromium); the refusal is retried here, a
 // bounded number of times, and any other error fails the suite.
 async function capturePageRetryingInMain(): Promise<string> {
   let refusal: unknown;
   for (let attempt = 1; attempt <= CAPTURE_ATTEMPTS_MAX; attempt += 1) {
     try {
-      return await application.evaluate(async ({ BrowserWindow }) => {
+      return await application.evaluate(async ({ BrowserWindow }: ElectronCapture) => {
         const window = BrowserWindow.getAllWindows()[0];
         if (window === undefined) {
           throw new Error('No window to capture');
