@@ -1,0 +1,14 @@
+/* An integration's routes: quiet, and closed until asked (InjectedRoutes.tsx). A plain stack of rows, never the
+   two-column grid of .vars-table: in that grid the heading took the first column and the first route was laid
+   into the second, zero wide, so an opened folder looked empty (issue #157). */
+.pages-injected {
+  margin-bottom: 22px;
+}
+/* The folder heading is dimmed until hovered. */
+.pages-injected-head {
+  opacity: 0.7;
+  cursor: pointer;
+}
+.pages-injected-head:hover {
+  opacity: 1;
+}

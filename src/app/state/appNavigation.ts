@@ -41,6 +41,7 @@ import {
   useOpenFile,
 } from './appLifecycle';
 import { usePreviewServer } from './appPreviewServer';
+import { addressPath, addressTarget } from './addressTarget';
 import { useComponentPickPanel } from './componentPickPanel';
 
 // Notices, the dev server and the project’s lifecycle.
@@ -244,13 +245,15 @@ export function useProjectMenu(
 // Enter in the URL bar.
 export function useGoToUrl(
   selectPageScope: ReturnType<typeof useSelectPage>,
+  projectMenu: ReturnType<typeof useProjectMenu>,
   coreState: ReturnType<typeof useCoreState>,
   lifecycle: ReturnType<typeof useLifecycle>,
 ) {
   const translate = useTranslate();
   const { selectPage, setUrlDraft } = selectPageScope;
-  const { scan } = coreState;
-  const { showToast } = lifecycle;
+  const { selectRoute } = projectMenu;
+  const { scan, injectedRoutes } = coreState;
+  const { reportFailure, showToast } = lifecycle;
 
   // Enter in the URL bar. A route names a page file, so this switches the
   // editor to it rather than pointing the canvas somewhere the panels know
@@ -259,30 +262,30 @@ export function useGoToUrl(
   const goToUrl = useCallback(
     (typed: string) => {
       setUrlDraft(undefined);
-      const raw = String(typed || '').trim();
-      if (!raw) {
+      const route = addressPath(String(typed || ''));
+      if (route === undefined) {
         return;
       }
-      // Accept a full URL or a bare path.
-      let route = raw;
-      const match = raw.match(/^https?:\/\/[^/]+(\/.*)?$/i);
-      if (match) {
-        route = match[1] || '/';
+      const target = addressTarget(route, scan.pages || [], injectedRoutes);
+      switch (target.kind) {
+        case 'page':
+          // Opening a page reports its own failures.
+          void selectPage(target.page);
+          return;
+        case 'injected':
+          // An integration's page: no file to open, so the canvas shows it preview-only, as its Pages entry does.
+          void selectRoute(target.route).catch(reportFailure);
+          return;
+        case 'none':
+          showToast(translate('shell.navigation.noPageMatches', { route: target.route }), 'error');
+          return;
+        default: {
+          const exhaustive: never = target;
+          return exhaustive;
+        }
       }
-      if (!route.startsWith('/')) {
-        route = '/' + route;
-      }
-      route = route.replace(/\?.*$|#.*$/, '');
-      const norm = (value: string): string => (value !== '/' ? value.replace(/\/$/, '') : value);
-      const page = (scan.pages || []).find((candidate) => norm(candidate.route) === norm(route));
-      if (page) {
-        // Opening a page reports its own failures.
-        void selectPage(page);
-        return;
-      }
-      showToast(translate('shell.navigation.noPageMatches', { route }), 'error');
     },
-    [scan.pages, showToast, selectPage, setUrlDraft, translate],
+    [scan.pages, injectedRoutes, reportFailure, showToast, selectPage, selectRoute, setUrlDraft, translate],
   );
   return { goToUrl };
 }

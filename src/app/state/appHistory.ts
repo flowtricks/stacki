@@ -47,7 +47,7 @@ import { editTrace } from '../../lib/editTrace';
 export function useNavigation(coreState: ReturnType<typeof useCoreState>, lifecycle: ReturnType<typeof useLifecycle>) {
   const selectPageScope = useSelectPage(lifecycle, coreState);
   const projectMenu = useProjectMenu(coreState, lifecycle, selectPageScope);
-  const goToUrlScope = useGoToUrl(selectPageScope, coreState, lifecycle);
+  const goToUrlScope = useGoToUrl(selectPageScope, projectMenu, coreState, lifecycle);
   const reload = useReload(coreState, lifecycle);
   const openComponentScope = useOpenComponent(coreState, lifecycle);
   const commitPreview = useCommitPreview(coreState, lifecycle);
