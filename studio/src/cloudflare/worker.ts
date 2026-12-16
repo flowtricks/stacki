@@ -27,7 +27,7 @@ import { cookie, previewSessionCookie } from '../features/auth/session';
 import type { Environment } from './environment';
 import { internal } from './internalRoutes';
 import { GITHUB_PUSH_INTERNAL_PATH, GITHUB_PUSH_PATH, GITHUB_WEBHOOK_PATH } from '../features/history/gitWorkspaceContract';
-import { assert } from '../../vendor/stacki/shared/core/assert';
+import { GitHubFollowLoop } from './githubFollowLoop';
 import { githubWebhookRoute } from './gitWorkspaceRoutes';
 import { claimLoginAttempt, LoginAttempts } from '../features/auth/loginAttempts';
 import { warmupRequest } from './warmupRequest';
@@ -46,8 +46,6 @@ import { parseStartupReport, STARTUP_LIMITS } from '../features/startup/startupS
 // standard instance's memory and disk costs well under a cent. Open editors keep it alive on their own.
 // Not exported: a Worker module's exports must be classes and handlers.
 const CONTAINER_SLEEP_AFTER = '10m';
-// Follows of GitHub pushes one wake-up runs at most: the first, and one for every push that arrived during it.
-const GITHUB_FOLLOW_ROUNDS_MAX = 2;
 
 export class PreviewContainer extends Container<Environment> {
   private readonly loginAttempts = new LoginAttempts((state, expires) => this.ctx.storage.transaction((storage) => claimLoginAttempt(storage, state, expires)));
@@ -135,9 +133,12 @@ export class PreviewContainer extends Container<Environment> {
     }
     return undefined;
   }
-  // The Worker's word that GitHub's published branch moved. One follow runs at a time;
-  // pushes that arrive meanwhile make it run once more rather than queue, so a burst of pushes costs two follows.
-  private githubFollow: 'idle' | 'running' | 'again' = 'idle';
+  // The Worker's word that GitHub's published branch moved. One follow runs at a time; pushes that arrive meanwhile
+  // make the running loop follow once more, for as long as they keep arriving (githubFollowLoop.ts), so none is dropped.
+  private readonly githubFollow = new GitHubFollowLoop(
+    () => this.followGitHubOnce(),
+    (event) => console.error('Studio could not follow GitHub', JSON.stringify(event)),
+  );
   private githubPushRoute(request: Request): Response | undefined {
     const { pathname } = new URL(request.url);
     if (pathname !== GITHUB_PUSH_INTERNAL_PATH) {
@@ -146,29 +147,8 @@ export class PreviewContainer extends Container<Environment> {
     if (request.method !== 'POST' || request.headers.get('x-studio-token') !== this.env.CONTAINER_TOKEN) {
       return new Response('Forbidden', { status: 403 });
     }
-    if (this.githubFollow === 'idle') {
-      this.githubFollow = 'running';
-      this.ctx.waitUntil(this.followGitHubPushes());
-    } else {
-      this.githubFollow = 'again';
-    }
+    this.githubFollow.request((loop) => this.ctx.waitUntil(loop));
     return new Response(null, { status: 202 });
-  }
-  private async followGitHubPushes(): Promise<void> {
-    try {
-      for (let round = 0; round < GITHUB_FOLLOW_ROUNDS_MAX; round++) {
-        assert(this.githubFollow !== 'idle', 'A follow runs only while one is asked for');
-        this.githubFollow = 'running';
-        await this.followGitHubOnce();
-        if (this.githubFollow === 'running') {
-          return;
-        }
-      }
-    } catch (error: unknown) {
-      console.error('Studio could not follow GitHub', String(error));
-    } finally {
-      this.githubFollow = 'idle';
-    }
   }
   private async followGitHubOnce(): Promise<void> {
     // A sleeping container is woken: it takes the push in and keeps its stored copy current for the next editor.

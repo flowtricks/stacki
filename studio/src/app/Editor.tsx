@@ -121,6 +121,7 @@ export function Editor(props: EditorProps) {
           refresh={props.refresh}
           report={props.report}
           canFollow={can(props.view.studioRole, 'publish') || can(props.view.studioRole, 'publish:review')}
+          canCheck={(['panel:history', 'publish', 'publish:review'] as const).some((feature) => can(props.view.studioRole, feature))}
         />
         <StudioGitProvider project={props.project}>
           <PreviewWorkspace

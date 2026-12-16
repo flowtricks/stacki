@@ -3,20 +3,25 @@ import { useTranslate, useTranslateDescribed } from '../../../vendor/stacki/src/
 import { parseOptionalMessageRef, type MessageRef } from '../../../vendor/stacki/shared/core/i18n/messageReference';
 import { request } from '../project/projectClient';
 import { record, string } from '../../shared/validation';
+import { SyncCheckSchedule, SYNC_CHECK_LIMITS } from './syncCheckSchedule';
 
 /**
  * `canFollow`: whether this person may take GitHub's new commits in now (`publish` or `publish:review`,
  * the permissions the server admits to /studio/api/sync). Everyone else gets them before their next publish or review,
  * without being asked.
+ * `canCheck`: whether the server answers this person's check at all (`panel:history`, `publish` or `publish:review`,
+ * serverAccess.ts). A role with none of them never checks, so it is never shown the refusal as an error.
  */
 export function SyncNotice({
   refresh,
   report,
   canFollow,
+  canCheck,
 }: {
   readonly refresh: () => void;
   readonly report: (problem: unknown) => void;
   readonly canFollow: boolean;
+  readonly canCheck: boolean;
 }) {
   const translateDescribed = useTranslateDescribed();
   const callback = useRef(refresh);
@@ -83,7 +88,7 @@ export function SyncNotice({
   }
   const poll = useRef(sync);
   poll.current = sync;
-  useSyncPolling(poll);
+  useSyncPolling(poll, canCheck);
   if (conflict) {
     return <SyncConflict conflict={conflict} busy={busy} sync={sync} />;
   }
@@ -153,24 +158,34 @@ function SyncConflict({
   );
 }
 
-function useSyncPolling(poll: React.MutableRefObject<() => Promise<void>>) {
+function useSyncPolling(poll: React.MutableRefObject<() => Promise<void>>, enabled: boolean) {
   useEffect(() => {
+    if (!enabled) {
+      return undefined;
+    }
+    const schedule = new SyncCheckSchedule({ nowMs: () => Date.now(), hidden: () => document.hidden }, () => poll.current());
     let stopped = false;
     let timer: ReturnType<typeof setTimeout>;
     const tick = async () => {
-      if (!document.hidden) {
-        await poll.current();
-      }
+      await schedule.tick();
       if (!stopped) {
         timer = setTimeout(() => {
           void tick();
-        }, 60_000);
+        }, SYNC_CHECK_LIMITS.intervalMs);
       }
     };
+    // Coming back to the editor asks at once: a push made while the person was away shows without waiting for the timer.
+    const resumed = () => {
+      void schedule.resumed();
+    };
+    document.addEventListener('visibilitychange', resumed);
+    window.addEventListener('focus', resumed);
     void tick();
     return () => {
       stopped = true;
       clearTimeout(timer);
+      document.removeEventListener('visibilitychange', resumed);
+      window.removeEventListener('focus', resumed);
     };
-  }, [poll]);
+  }, [poll, enabled]);
 }
