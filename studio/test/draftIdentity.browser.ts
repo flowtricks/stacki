@@ -23,6 +23,10 @@ const PAGE_FILE = 'src/pages/index.astro';
 const SCREENSHOTS = path.resolve('test-results/draft-identity');
 // A walk over the fixture's own state folder; ten times above anything it holds, only so a broken folder cannot loop.
 const STATE_ENTRIES_MAX = 10_000;
+// The compositor's transient refusal and how often it is retried, as test/helpers/capturePage.js states them (that CommonJS
+// helper cannot run in Electron's main process, where this capture happens).
+const CAPTURE_REFUSAL = 'UnknownVizError';
+const CAPTURE_ATTEMPTS_MAX = 3;
 
 const fixture = await startStyleFixture({ page: '<main><h1>First version</h1></main>' });
 const profile = await mkdtemp(path.join(tmpdir(), 'stacki-draft-identity-'));
@@ -109,14 +113,32 @@ async function capture(name: string, page?: Page) {
     await Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => undefined)));
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   });
-  const png = await application.evaluate(async ({ BrowserWindow }) => {
-    const window = BrowserWindow.getAllWindows()[0];
-    if (window === undefined) {
-      throw new Error('No window to capture');
-    }
-    return (await window.webContents.capturePage()).toPNG().toString('base64');
-  });
+  const png = await capturePageRetryingInMain();
   await writeFile(path.join(SCREENSHOTS, name), Buffer.from(png, 'base64'));
+}
+
+// The compositor refuses a capture now and then (UnknownVizError, 1.4.24 richToolbarChromium); the refusal is retried here, a
+// bounded number of times, and any other error fails the suite.
+async function capturePageRetryingInMain(): Promise<string> {
+  let refusal: unknown;
+  for (let attempt = 1; attempt <= CAPTURE_ATTEMPTS_MAX; attempt += 1) {
+    try {
+      return await application.evaluate(async ({ BrowserWindow }) => {
+        const window = BrowserWindow.getAllWindows()[0];
+        if (window === undefined) {
+          throw new Error('No window to capture');
+        }
+        const image = await window.webContents.capturePage(); // Retried on UnknownVizError by capturePageRetryingInMain.
+        return image.toPNG().toString('base64');
+      });
+    } catch (error: unknown) {
+      if (!String(error).includes(CAPTURE_REFUSAL)) {
+        throw error;
+      }
+      refusal = error;
+    }
+  }
+  throw refusal;
 }
 
 async function launchChromium(url: string, userData: string) {

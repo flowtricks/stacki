@@ -58,7 +58,8 @@ const missing = missingRequirement();
 
 test('one section that fails to render leaves the rest of the canvas editable', { skip: missing ?? false, timeout: 240_000 }, async (context) => {
   const { _electron: electron } = require(repoPath('studio/node_modules/playwright'));
-  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-section-failure-')));
+  // The native real path, as Desktop opens a project: Windows' short temp name would give Astro page ids Vite never matches.
+  const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-section-failure-')));
   const { project, bin } = writeProject(root);
   const environment = { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}`, ASTRO_TELEMETRY_DISABLED: '1' };
   delete environment.ELECTRON_RUN_AS_NODE; // Electron runs as plain Node when the name is set at all.
