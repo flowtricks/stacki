@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { planCatalogs } from './catalogBundle';
 import { record, string } from '../src/shared/primitiveValidation';
+import { moduleRedirects, redirectModuleSpecifiers, relativeModule, type ModuleRedirects } from './moduleRedirects';
 import { syncTree, withVendorLock, writeIfChanged } from './vendorSync';
 
 // A project release contains this generated tree. In the Stacki repository it
@@ -29,32 +30,38 @@ function paths(value: unknown): readonly string[] {
   });
 }
 
-function relativeModule(from: string, to: string): string {
-  const relative = path.relative(path.dirname(from), to).split(path.sep).join('/');
-  return relative.startsWith('.') ? relative : './' + relative;
-}
+const vendor = path.join(studio, 'vendor/stacki');
 
-// The bytes one inventory entry becomes in vendor/stacki.
-async function assembledContent(file: string, adapters: ReadonlySet<string>): Promise<string | Buffer> {
-  const destination = path.join(studio, 'vendor/stacki', file);
-  const modules = record(inventory['modules']);
-  if (modules[file]) {
-    const target = path.join(studio, string(modules[file], 500));
-    return `export * from ${JSON.stringify(relativeModule(destination, target))};\n`;
-  }
+// Sources whose imports are rewritten. Anything else (CSS, JSON, the license) is copied byte for byte.
+const SCRIPT_SOURCE = /\.(?:tsx?|mts)$/;
+
+// The bytes one inventory entry becomes in vendor/stacki. An entry the `modules` map replaces is
+// never written (moduleRedirects.ts); imports of it are rewritten here instead.
+async function assembledContent(file: string, adapters: ReadonlySet<string>, redirects: ModuleRedirects): Promise<string | Buffer> {
+  const destination = path.join(vendor, file);
   const source = adapters.has(file) ? path.join(studio, 'adapters', file) : path.join(root, file);
+  if (!SCRIPT_SOURCE.test(file)) {
+    return readFile(source);
+  }
+  let text = await readFile(source, 'utf8');
   const mappings = record(inventory['imports']);
   if (mappings[file]) {
-    let text = await readFile(source, 'utf8');
     for (const [specifier, target] of Object.entries(record(mappings[file]))) {
       const replacement = relativeModule(destination, path.join(studio, string(target, 500)));
       for (const quote of ["'", '"']) {
         text = text.replaceAll(quote + specifier + quote, quote + replacement + quote);
       }
     }
-    return text;
   }
-  return readFile(source);
+  return redirectModuleSpecifiers(file, text, redirects, vendor);
+}
+
+function moduleTargets(value: unknown): Readonly<Record<string, string>> {
+  const targets: Record<string, string> = {};
+  for (const [file, target] of Object.entries(record(value))) {
+    targets[file] = string(target, 500);
+  }
+  return targets;
 }
 
 let parent: unknown;
@@ -73,9 +80,13 @@ if (record(parent)['name'] === 'stacki' && development) {
   const version = string(record(parent)['version'], 50);
   const contents = new Map<string, string | Buffer>();
   // Each language's namespace catalogs become its one index (catalogBundle.ts says why).
+  const modules = moduleTargets(inventory['modules']);
+  const redirects = moduleRedirects(modules, studio);
   const catalogs = await planCatalogs(root, files);
   for (const file of catalogs.files) {
-    contents.set(file, await assembledContent(file, adapters));
+    if (modules[file] === undefined) {
+      contents.set(file, await assembledContent(file, adapters, redirects));
+    }
   }
   for (const [file, text] of catalogs.bundles) {
     contents.set(file, text);

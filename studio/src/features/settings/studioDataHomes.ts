@@ -11,7 +11,7 @@
 import { useMemo } from 'react';
 import { askImportSource } from './bindContext';
 import { remoteCollections } from '../../../vendor/stacki/src/ipc/remoteSource';
-import { listCmsConnections } from '../../../vendor/stacki/src/ipc/cmsConnectionsBridge';
+import { listCmsConnections } from '../cms/cmsConnectionsClient';
 import { readCmsCatalog } from '../../../vendor/stacki/src/features/cms/cmsCatalog';
 import { ASTRO_CONTENT_ID, ASTRO_CONTENT_SOURCE } from '../../../vendor/stacki/shared/properties/astroContent';
 import { resolveDataHome } from '../../../vendor/stacki/src/editor/dataHome/resolveDataHome';
