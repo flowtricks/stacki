@@ -52,6 +52,7 @@ export const messages = {
   'roles.feature.codeEdit': 'Code bewerken',
   'roles.feature.instructionsEdit': 'Instructies bewerken',
   'roles.feature.publish': 'Publiceren',
+  'roles.feature.publishReview': 'Ter beoordeling sturen',
   'roles.feature.marketplaceView': 'De marketplace bekijken',
   'roles.feature.marketplaceInstall': 'Installeren vanuit de marketplace',
   'roles.feature.marketplacePublish': 'Publiceren op de marketplace',

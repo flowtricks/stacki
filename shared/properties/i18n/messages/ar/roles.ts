@@ -52,6 +52,7 @@ export const messages = {
   'roles.feature.codeEdit': 'تعديل الشيفرة',
   'roles.feature.instructionsEdit': 'تعديل التعليمات',
   'roles.feature.publish': 'نشر',
+  'roles.feature.publishReview': 'إرسال للمراجعة',
   'roles.feature.marketplaceView': 'عرض السوق',
   'roles.feature.marketplaceInstall': 'التثبيت من السوق',
   'roles.feature.marketplacePublish': 'النشر في السوق',

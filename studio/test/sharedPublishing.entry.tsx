@@ -29,7 +29,7 @@ function TestEditor() {
       <span data-testid="ready">{ready ? 'Ready' : 'Connecting'}</span>
       <pre data-testid="source">{source}</pre>
       <span data-testid="revision">{revision}</span>
-      <PublishButton report={(error) => setError(String(error))} />
+      <PublishButton report={(error) => setError(String(error))} action="publish" />
       <p role="alert">{error}</p>
     </main>
   );

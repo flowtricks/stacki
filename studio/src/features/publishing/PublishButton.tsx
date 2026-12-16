@@ -1,6 +1,7 @@
 import { showPublishingFavicon } from './publishFavicon';
 import { usePublishAvailability } from './usePublishAvailability';
 import { PublishControl } from '../../../vendor/stacki/src/features/publishing/PublishControl';
+import type { PublishAction } from '../../../vendor/stacki/shared/properties/projectRoles';
 import type { PublishRequestTarget } from '../../../vendor/stacki/shared/properties/publishDestinations';
 import { useEffect, useRef, useState } from 'react';
 import { publishProject } from './publishClient';
@@ -12,7 +13,8 @@ import type { Described, Translator } from '../../../vendor/stacki/shared/proper
 import { useSharedPublish } from './sharedPublish';
 import './publish.css';
 
-export function PublishButton({ report }: { report: (error: unknown) => void }) {
+/** `action` is `review` for a role that may only send changes for review; the server decides the same from the role. */
+export function PublishButton({ report, action }: { readonly report: (error: unknown) => void; readonly action: PublishAction }) {
   const translate = useTranslate();
   const translateDescribed = useTranslateDescribed();
   const [ownBusy, setBusy] = useState(false);
@@ -43,7 +45,7 @@ export function PublishButton({ report }: { report: (error: unknown) => void }) 
     setVisible(true);
     try {
       const state = await publishProject(controller.signal, target, setState);
-      report(publishMessage(state, translate, translateDescribed));
+      report(publishMessage(state, action, translate, translateDescribed));
     } catch (error) {
       if (!controller.signal.aborted) {
         setFailed(true);
@@ -68,19 +70,38 @@ export function PublishButton({ report }: { report: (error: unknown) => void }) 
         availability={availability.availability}
         refreshAvailability={availability.refresh}
         settingsClosed={availability.refresh}
+        action={action}
       />
-      {visible && <PublishStatusPopup state={state} failed={failed} close={() => setVisible(false)} />}
+      {visible && <PublishStatusPopup state={state} failed={failed} action={action} close={() => setVisible(false)} />}
     </div>
   );
 }
 
 // The same popup Desktop shows; only the job status is translated.
-function PublishStatusPopup({ state, failed, close }: { readonly state: PublishState | undefined; readonly failed: boolean; readonly close: () => void }) {
+function PublishStatusPopup({
+  state,
+  failed,
+  action,
+  close,
+}: {
+  readonly state: PublishState | undefined;
+  readonly failed: boolean;
+  readonly action: PublishAction;
+  readonly close: () => void;
+}) {
   const translate = useTranslate();
   const translateDescribed = useTranslateDescribed();
   const view = publishStatusView(state, failed ? 'interrupted' : 'running');
   const note = view.noteParts === undefined ? view.note : view.noteParts.map((part) => translateDescribed(part)).join(' ');
-  return <PublishStatus state={view.state} close={close} runningNote={translate(STUDIO_PUBLISH_RUNNING_NOTE_KEY)} {...(note === undefined ? {} : { note })} />;
+  return (
+    <PublishStatus
+      state={view.state}
+      close={close}
+      runningNote={translate(STUDIO_PUBLISH_RUNNING_NOTE_KEY)}
+      reviewReader={action === 'review' ? 'requester' : 'maintainer'}
+      {...(note === undefined ? {} : { note })}
+    />
+  );
 }
 
 function usePublishBroadcast(
@@ -107,12 +128,12 @@ function usePublishBroadcast(
   }, [shared, setState, setVisible, setFailed]);
 }
 
-function publishMessage(state: PublishState, translate: Translator, translateDescribed: (problem: Described) => string): string | Error {
+function publishMessage(state: PublishState, action: PublishAction, translate: Translator, translateDescribed: (problem: Described) => string): string | Error {
   if (state.kind === 'failed') {
     return new Error(translateDescribed(state));
   }
   if (state.kind === 'review-open') {
-    return translate('publish.studio.toast.reviewReady');
+    return translate(action === 'review' ? 'publish.studio.toast.reviewSent' : 'publish.studio.toast.reviewReady');
   }
   if (state.kind !== 'committed') {
     return translate('publish.studio.toast.started');

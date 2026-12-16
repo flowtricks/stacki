@@ -92,7 +92,7 @@ async function publishFixture() {
 
 async function publishServer(publisher: Publisher) {
   const server = createServer((request, response) => {
-    publishRoute(publisher, request, response, request.url ?? '');
+    void publishRoute(publisher, request, response, request.url ?? '');
   });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');

@@ -52,6 +52,7 @@ export const messages = {
   'roles.feature.codeEdit': 'コードの編集',
   'roles.feature.instructionsEdit': '指示の編集',
   'roles.feature.publish': '公開',
+  'roles.feature.publishReview': 'レビューに送信',
   'roles.feature.marketplaceView': 'マーケットプレイスの閲覧',
   'roles.feature.marketplaceInstall': 'マーケットプレイスからのインストール',
   'roles.feature.marketplacePublish': 'マーケットプレイスへの公開',

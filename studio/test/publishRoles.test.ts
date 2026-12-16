@@ -4,7 +4,8 @@
 // the editing options) about each publishing write, with a role that lacks Publish, a read only
 // role that was granted it and a limited role that keeps it; ask the collaboration socket's check
 // about both publish settings files; then call the publish routes with a publisher that records
-// whether it was ever started.
+// whether it was ever started. A role with only Send for review reaches the publish route itself
+// (the server then opens a review) and nothing else of publishing.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Socket } from 'node:net';
@@ -15,7 +16,7 @@ import { assertEditorRequest } from '../src/features/roles/editorRoutes';
 import { publishRoute } from '../src/features/publishing/publishRoutes';
 import { customRoute } from '../src/features/publishing/customRoutes';
 import { Publisher } from '../src/features/publishing/publish';
-import { can, parseProjectRoles, roleViewOf, type EditorPart, type RoleView } from '../vendor/stacki/shared/properties/projectRoles';
+import { can, parseProjectRoles, publishAction, roleViewOf, type EditorPart, type RoleView } from '../vendor/stacki/shared/properties/projectRoles';
 
 function role(access: readonly string[], off: readonly EditorPart[] = []): RoleView {
   const roles = parseProjectRoles({
@@ -76,7 +77,7 @@ function exchange(method: string, url: string) {
   return { incoming, outgoing: new ServerResponse(incoming) };
 }
 
-test('a staging publish asked of Studio is refused and starts nothing', () => {
+test('a staging publish asked of Studio is refused and starts nothing', async () => {
   const publisher = new Publisher('/nowhere', undefined);
   let started = 0;
   publisher.start = () => {
@@ -85,7 +86,7 @@ test('a staging publish asked of Studio is refused and starts nothing', () => {
   };
   for (const method of ['POST', 'GET']) {
     const { incoming, outgoing } = exchange(method, '/studio/api/publish?target=staging');
-    assert.throws(() => publishRoute(publisher, incoming, outgoing, '/studio/api/publish'), /Choose all, github, or hosting/);
+    await assert.rejects(() => publishRoute(publisher, incoming, outgoing, '/studio/api/publish'), /Choose all, github, or hosting/);
   }
   assert.equal(started, 0);
 });
@@ -96,4 +97,21 @@ test('the custom host route only reads', async () => {
     assert.equal(await customRoute('/nowhere', incoming, outgoing, '/studio/api/publish/custom'), true);
     assert.equal(outgoing.statusCode, 405, method);
   }
+});
+
+const REVIEWER = role([...EVERYTHING_BUT_PUBLISH, 'publish:review']);
+const READ_ONLY_REVIEWER = role([...EVERYTHING_BUT_PUBLISH, 'publish:review'], ['drag', 'text', 'images']);
+
+test('a role that may only send for review reaches the publish and sync routes, and no publish setting', () => {
+  assert.equal(publishAction(REVIEWER), 'review');
+  assert.equal(publishAction(PUBLISHER), 'publish', 'Publish wins over review');
+  assert.equal(publishAction(role([...EVERYTHING_BUT_PUBLISH, 'publish', 'publish:review'])), 'publish');
+  assert.equal(publishAction(WITHOUT_PUBLISH), 'publish', 'Neither: the server refuses the publish');
+  assert.doesNotThrow(() => request(REVIEWER, '/studio/api/publish', ''));
+  assert.doesNotThrow(() => request(REVIEWER, '/studio/api/sync', ''));
+  for (const [pathname, body] of PUBLISH_WRITES.filter(([pathname]) => pathname !== '/studio/api/publish')) {
+    assert.throws(() => request(REVIEWER, pathname, body), RoleRefusal, `${pathname} ${body}`);
+  }
+  assert.equal(can(READ_ONLY_REVIEWER, 'publish:review'), false, 'Read only takes review away too');
+  assert.throws(() => request(READ_ONLY_REVIEWER, '/studio/api/publish', ''), RoleRefusal);
 });

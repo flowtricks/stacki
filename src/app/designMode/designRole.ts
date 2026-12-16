@@ -16,6 +16,7 @@ const OUT_OF_REACH: ReadonlySet<AccessFeature> = new Set([
   'panel:apps',
   'panel:projectSettings',
   'publish',
+  'publish:review',
   'marketplace:view',
   'marketplace:install',
   'marketplace:publish',
@@ -37,6 +38,9 @@ export function designRole(name: string): RoleView {
   const features = new Set(ACCESS_FEATURES.filter((feature) => !OUT_OF_REACH.has(feature)));
   if (features.has('publish')) {
     throw new Error('Assertion failed: designRole: publishing is out of reach');
+  }
+  if (features.has('publish:review')) {
+    throw new Error('Assertion failed: designRole: sending for review is out of reach');
   }
   return {
     id: DESIGN_ROLE_ID,

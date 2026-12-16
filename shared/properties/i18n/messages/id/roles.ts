@@ -52,6 +52,7 @@ export const messages = {
   'roles.feature.codeEdit': 'Mengedit kode',
   'roles.feature.instructionsEdit': 'Mengedit instruksi',
   'roles.feature.publish': 'Publikasi',
+  'roles.feature.publishReview': 'Kirim untuk ditinjau',
   'roles.feature.marketplaceView': 'Melihat marketplace',
   'roles.feature.marketplaceInstall': 'Menginstal dari marketplace',
   'roles.feature.marketplacePublish': 'Memublikasikan ke marketplace',

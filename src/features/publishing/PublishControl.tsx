@@ -13,6 +13,7 @@ import { publishButtonState, UNKNOWN_PUBLISH_AVAILABILITY, type PublishAvailabil
 import { usePublishConfiguration, configuredPublishAvailability } from './usePublishConfiguration';
 import { cachedPublishingDiscovery } from './publishDiscoveryCache';
 import { useTranslate } from '../../lib/i18n/useTranslate';
+import type { PublishAction } from '../../../shared/properties/projectRoles';
 import './publishing.css';
 
 interface Props {
@@ -22,6 +23,11 @@ interface Props {
   readonly publish: (target: PublishRequestTarget) => void;
   readonly settingsClosed?: () => void;
   readonly refreshAvailability?: () => void;
+  /**
+   * `review` for a role that may only send changes for review (`publish:review`): one button that says so, and no menu,
+   * since targets and publish settings are the publisher's. Defaults to `publish`.
+   */
+  readonly action?: PublishAction;
 }
 type PublishChoice = PublishRequestTarget | 'default';
 
@@ -32,6 +38,7 @@ export function PublishControl({
   settingsClosed,
   refreshAvailability,
   availability: checkedAvailability = UNKNOWN_PUBLISH_AVAILABILITY,
+  action = 'publish',
 }: Props) {
   const translate = useTranslate();
   const { open, setOpen, settings, checking, run, openSettings, closeSettings } = usePublishMenu(projectPath, publish, settingsClosed, refreshAvailability);
@@ -59,6 +66,7 @@ export function PublishControl({
         state={state}
         custom={'config' in configuration && configuration.config.customHosting !== undefined}
         open={open}
+        action={action}
         publish={() => run('default')}
         toggle={() => setOpen(!open)}
       />
@@ -148,6 +156,7 @@ function PublishButtons(props: {
   /** A custom host's progress past GitHub is not Stacki's to see, so "up to date" is not claimed for it. */
   readonly custom: boolean;
   readonly open: boolean;
+  readonly action: PublishAction;
   readonly publish: () => void;
   readonly toggle: () => void;
 }) {
@@ -167,20 +176,35 @@ function PublishButtons(props: {
           aria-description={current ? rest : undefined}
           onClick={props.publish}
         >
-          {props.busy ? translate('publish.busy') : translate('publish.label')}
+          {publishButtonLabel(props.action, { busy: props.busy }, translate)}
         </button>
       </span>
-      <button
-        className={resting ? 'stacki-publish-arrow' : 'primary stacki-publish-arrow'}
-        aria-label={translate('publish.moreOptions')}
-        aria-expanded={props.open}
-        disabled={props.busy || props.checking}
-        onClick={props.toggle}
-      >
-        <ChevronDownIcon size={12} />
-      </button>
+      {props.action === 'publish' && (
+        <button
+          className={resting ? 'stacki-publish-arrow' : 'primary stacki-publish-arrow'}
+          aria-label={translate('publish.moreOptions')}
+          aria-expanded={props.open}
+          disabled={props.busy || props.checking}
+          onClick={props.toggle}
+        >
+          <ChevronDownIcon size={12} />
+        </button>
+      )}
     </div>
   );
+}
+
+function publishButtonLabel(action: PublishAction, state: { readonly busy: boolean }, translate: ReturnType<typeof useTranslate>): string {
+  switch (action) {
+    case 'publish':
+      return translate(state.busy ? 'publish.busy' : 'publish.label');
+    case 'review':
+      return translate(state.busy ? 'publish.review.busy' : 'publish.review.label');
+    default: {
+      const unknown: never = action;
+      return unknown;
+    }
+  }
 }
 
 function usePublishSetup(projectPath: string, publish: Props['publish']) {

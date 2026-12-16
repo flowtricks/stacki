@@ -103,6 +103,7 @@ export const FEATURE_ICONS: Readonly<Record<StaticAccessFeature, FeatureIconComp
   'code:edit': BracesIcon,
   'instructions:edit': PencilIcon,
   publish: UploadCloudIcon,
+  'publish:review': UploadCloudIcon,
   // The Apps panel's Marketplace tab, and its Install button.
   'marketplace:view': MarketplaceIcon,
   'marketplace:install': MarketplaceInstallIcon,

@@ -52,6 +52,7 @@ export const messages = {
   'roles.feature.codeEdit': 'कोड संपादित करें',
   'roles.feature.instructionsEdit': 'निर्देश संपादित करें',
   'roles.feature.publish': 'प्रकाशित करें',
+  'roles.feature.publishReview': 'समीक्षा के लिए भेजें',
   'roles.feature.marketplaceView': 'मार्केटप्लेस देखें',
   'roles.feature.marketplaceInstall': 'मार्केटप्लेस से इंस्टॉल करें',
   'roles.feature.marketplacePublish': 'मार्केटप्लेस पर प्रकाशित करें',

@@ -28,9 +28,14 @@ interface Props {
    * A host that cannot set a site up leaves it out, and the dialog then only says what is missing.
    */
   readonly setUpWorker?: (() => Promise<void>) | undefined;
+  /**
+   * Who reads an open review: `maintainer` (default) gets the pull request's link; `requester`, a role that may only
+   * send for review, is told what happens next instead, since the repository is not theirs to open.
+   */
+  readonly reviewReader?: 'maintainer' | 'requester';
 }
 
-export function PublishStatus({ state, close, note, runningNote, setUpWorker }: Props) {
+export function PublishStatus({ state, close, note, runningNote, setUpWorker, reviewReader = 'maintainer' }: Props) {
   const translate = useTranslate();
   const translateDescribed = useTranslateDescribed();
   const [settingUp, setSettingUp] = useState(false);
@@ -61,7 +66,8 @@ export function PublishStatus({ state, close, note, runningNote, setUpWorker }: 
                 ) : (
                   <ErrorToast message={state.kind === 'failed' ? translateDescribed(state) : undefined} />
                 )}
-                {state.kind === 'review-open' && (
+                {state.kind === 'review-open' && reviewReader === 'requester' && <p>{translate('publish.status.reviewSent')}</p>}
+                {state.kind === 'review-open' && reviewReader === 'maintainer' && (
                   <p>
                     <a href={state.url} target="_blank" rel="noreferrer">
                       {translate('publish.status.openPullRequest')}

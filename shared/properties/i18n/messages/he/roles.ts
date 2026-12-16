@@ -52,6 +52,7 @@ export const messages = {
   'roles.feature.codeEdit': 'עריכת קוד',
   'roles.feature.instructionsEdit': 'עריכת הנחיות',
   'roles.feature.publish': 'פרסום',
+  'roles.feature.publishReview': 'שליחה לבדיקה',
   'roles.feature.marketplaceView': 'צפייה ב-Marketplace',
   'roles.feature.marketplaceInstall': 'התקנה מ-Marketplace',
   'roles.feature.marketplacePublish': 'פרסום ב-Marketplace',

@@ -13,7 +13,7 @@ import PageSwitcher from '../../../vendor/stacki/src/features/pages/PageSwitcher
 import { useComponentBack } from './useComponentBack';
 import { TemplateEntryPicker } from '../pages/TemplateEntryPicker';
 import { useStudioRole } from '../roles/useEditorRole';
-import { readOnlyEditor } from '../../../vendor/stacki/shared/properties/projectRoles';
+import { publishAction, readOnlyEditor } from '../../../vendor/stacki/shared/properties/projectRoles';
 import { projectPages } from './pageLabels';
 import { SaveStatus } from './SaveStatus';
 import { UndoRedoButtons } from './UndoRedoButtons';
@@ -77,7 +77,8 @@ export function EditorHeader({
         <UndoRedoButtons document={document} report={report} />
         <PreviewButton preview={interactivePreview} />
         {/* A read only role publishes nothing, and the server refuses it (editorRoutes.ts). */}
-        {!direct && !readOnlyEditor(studioRole.editorOff) && <PublishButton report={report} />}
+        {/* A role that may only send for review (`publish:review` without `publish`) gets that button instead. */}
+        {!direct && !readOnlyEditor(studioRole.editorOff) && <PublishButton report={report} action={publishAction(studioRole)} />}
       </div>
     </header>
   );
