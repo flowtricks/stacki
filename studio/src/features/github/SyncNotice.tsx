@@ -5,8 +5,9 @@ import { request } from '../project/projectClient';
 import { record, string } from '../../shared/validation';
 
 /**
- * `canFollow`: whether this person may take GitHub's new commits in now (the publish permission). Everyone else gets
- * them before their next publish or review, without being asked.
+ * `canFollow`: whether this person may take GitHub's new commits in now (`publish` or `publish:review`,
+ * the permissions the server admits to /studio/api/sync). Everyone else gets them before their next publish or review,
+ * without being asked.
  */
 export function SyncNotice({
   refresh,
