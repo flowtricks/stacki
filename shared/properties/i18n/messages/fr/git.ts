@@ -300,6 +300,10 @@ export const messages = {
   'git.switch.leaveTitle': 'Mettez-les de côté sur {from} et reprenez-les à votre retour',
   'git.switch.title': 'Ces modifications ne peuvent pas vous suivre',
   'git.sync.conflict': 'GitHub et le brouillon ont modifié le même contenu. Choisissez la version à conserver pour ces fichiers.',
+  'git.sync.behind': 'Une version plus récente du site est sur GitHub.',
+  'git.sync.follow': 'Récupérer depuis GitHub',
+  'git.sync.followOverlap': 'Ces fichiers ont aussi été modifiés sur GitHub. Vos modifications sont conservées ; la publication les envoie en relecture :',
+  'git.sync.followRefused': 'Les modifications de GitHub ne peuvent pas être intégrées automatiquement. Utilisez Pull dans le panneau Git.',
   'git.sync.keepDraft': 'Conserver les versions du brouillon',
   'git.sync.useGitHub': 'Utiliser les versions de GitHub',
   'git.type.breaking': 'Majeur', // review

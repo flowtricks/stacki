@@ -9,7 +9,7 @@ import { readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { createGitWorkspaceFixture } from './gitWorkspaceFixture';
 import { createRooms } from '../src/features/collaboration/rooms';
-import { followGitHub, planFollow, type FollowEntry } from '../src/features/history/gitWorkspaceActions';
+import { followGitHub, gitHubAhead, planFollow, type FollowEntry } from '../src/features/history/gitWorkspaceActions';
 import { readGitWorkspace } from '../src/features/history/gitWorkspaceStorage';
 import { gitWorkspaceBranch } from '../src/features/history/gitWorkspaceContract';
 
@@ -36,11 +36,13 @@ test('nothing new on GitHub leaves the workspace as it is', async (context) => {
   const before = await readGitWorkspace(setup.root);
   assert.deepEqual(await setup.follow(), { kind: 'current' });
   assert.deepEqual(await readGitWorkspace(setup.root), before);
+  assert.equal(await gitHubAhead(setup.workspace), undefined);
 });
 
 test('a new file on GitHub is taken in and every draft change stays', async (context) => {
   const setup = await fixture(context);
   const remote = await setup.push('src/pages/contact.astro', '<h1>Contact</h1>');
+  assert.equal(await gitHubAhead(setup.workspace), remote);
   assert.deepEqual(await setup.follow(), { kind: 'pulled', sha: remote });
   assert.equal(await setup.page('src/pages/contact.astro'), '<h1>Contact</h1>');
   assert.equal(await setup.page('src/pages/index.astro'), '<h1>Changed</h1>');
@@ -50,6 +52,7 @@ test('a new file on GitHub is taken in and every draft change stays', async (con
   assert.equal(gitWorkspaceBranch(manifest).head, remote);
   assert.equal(manifest.remote.find((entry) => entry.name === 'main')?.head, remote);
   assert.deepEqual(JSON.parse(await readFile(path.join(setup.root, '.stacki/studio/state/github-base.json'), 'utf8')), { sha: remote });
+  assert.equal(await gitHubAhead(setup.workspace), undefined, 'level with GitHub afterwards');
   assert.deepEqual(await setup.follow(), { kind: 'current' }, 'a second follow has nothing to do');
 });
 

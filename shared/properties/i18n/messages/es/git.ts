@@ -296,6 +296,10 @@ export const messages = {
   'git.switch.leaveTitle': 'Apártalos en {from} y recupéralos cuando vuelvas',
   'git.switch.title': 'Estos cambios no pueden acompañarte',
   'git.sync.conflict': 'GitHub y el borrador cambiaron el mismo contenido. Elige qué versión conservar para estos archivos.',
+  'git.sync.behind': 'Hay una versión más reciente del sitio en GitHub.',
+  'git.sync.follow': 'Traer de GitHub',
+  'git.sync.followOverlap': 'Estos archivos también cambiaron en GitHub. Tus cambios se conservan; al publicar se envían a revisión:',
+  'git.sync.followRefused': 'Los cambios de GitHub no se pueden incorporar automáticamente. Usa Pull en el panel de Git.',
   'git.sync.keepDraft': 'Conservar versiones del borrador',
   'git.sync.useGitHub': 'Usar versiones de GitHub',
   'git.type.breaking': 'Rompedor', // review
