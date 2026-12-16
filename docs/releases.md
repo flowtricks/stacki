@@ -64,6 +64,24 @@ Use an isolated checkout when other tasks are editing the working directory. Mat
 Studio, Studio release manifest, and npm starter versions. Never move an existing release tag to
 include later changes.
 
+## 1.4.33
+
+- Desktop, the Studio source bundle and `create-stacki` are aligned at 1.4.33.
+- **Features**
+  - studio: follow GitHub pushes through a signed webhook (#166)
+  - roles: let a role send changes for review instead of publishing (#163)
+  - studio: a "Get from GitHub" button in the sync notice (#164)
+  - code: highlight YAML files everywhere code is shown
+- **Fixes**
+  - studio: resolve Astro from the site for the role code check (#161)
+  - studio: pull a repository with links, count lines on older Git (#156)
+  - pages: open pages an integration injected (#157)
+  - studio: never trap a client on "Draft replaced"
+  - canvas: one section that fails to render no longer locks the canvas
+  - studio: never drop a GitHub push, check again on return
+- **CI and build**
+  - studio: stop shipping one-line forwarding files in the release
+
 ## 1.4.32
 
 - Desktop, the Studio source bundle and `create-stacki` are aligned at 1.4.32.
