@@ -65,11 +65,17 @@ export async function gitWorkspaceChangedLines(git: PublishGit, head: string, tr
   const raw = await run(['diff', '--raw', '-z', '--no-renames', '--no-abbrev', gitRevision(head), gitRevision(tree)]);
   const objects = changedObjects(raw);
   if (objects.length > 0) {
-    const listed = await run(['rev-list', '--objects', '--quiet', '--missing=print', '--stdin'], objects.map((object) => object + '\n').join(''));
-    const missing = listed
-      .split('\n')
-      .filter((line) => line.startsWith('?'))
-      .map((line) => gitRevision(line.slice(1)));
+    // A content named directly, not reached through a tree, makes rev-list stop with "bad object" when it is absent,
+    // even with --missing=print (Git 2.39, the container's). --ignore-missing skips it instead, so every content not
+    // listed back is one to fetch.
+    const listed = await run(['rev-list', '--objects', '--missing=print', '--ignore-missing', '--stdin'], objects.map((object) => object + '\n').join(''));
+    const present = new Set(
+      listed
+        .split('\n')
+        .filter((line) => line !== '' && !line.startsWith('?'))
+        .map((line) => line.slice(0, 40)),
+    );
+    const missing = objects.filter((object) => !present.has(object)).map((object) => gitRevision(object));
     assert(missing.length <= objects.length, 'Only changed contents are missing');
     for (let start = 0; start < missing.length; start += HYDRATE_LIMITS.batchObjects) {
       const batch = missing.slice(start, start + HYDRATE_LIMITS.batchObjects);

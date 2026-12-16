@@ -1,6 +1,6 @@
 // Goal: give Git workflow tests an isolated origin and working draft.
 // Method: use ordinary Git commits and a private Studio object store; no GitHub writes.
-import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
@@ -10,7 +10,7 @@ import { GitWorkspace } from '../src/features/history/gitWorkspace';
 import { writeLocalGitWorkspace } from '../src/features/history/gitWorkspaceStorage';
 import type { GitWorkspaceManifest } from '../src/features/history/gitWorkspaceContract';
 const execute = promisify(execFile);
-export async function createGitWorkspaceFixture(options: { readonly root?: string } = {}) {
+export async function createGitWorkspaceFixture(options: { readonly root?: string; readonly link?: { readonly path: string; readonly target: string } } = {}) {
   const parent = await mkdtemp(path.join(tmpdir(), 'studio-git-workspace-'));
   const remote = path.join(parent, 'remote');
   const root = options.root ?? path.join(parent, 'site');
@@ -31,6 +31,9 @@ export async function createGitWorkspaceFixture(options: { readonly root?: strin
   await git('init', '--quiet', '--initial-branch=main');
   await writeFile(path.join(remote, 'src/pages/index.astro'), '<h1>Original</h1>');
   await writeFile(path.join(remote, 'src/pages/about.astro'), '<h1>About</h1>');
+  if (options.link) {
+    await symlink(options.link.target, path.join(remote, options.link.path));
+  }
   await git('add', '.');
   await git('commit', '--quiet', '-m', 'Initial');
   const head = await git('rev-parse', 'HEAD');

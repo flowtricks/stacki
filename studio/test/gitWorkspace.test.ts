@@ -93,6 +93,26 @@ test('pull merges remote commits while retaining unrelated uncommitted changes',
   }
 });
 
+test('pull merges into local commits when the repository holds a link, and keeps the link', async () => {
+  // An agent skill folder linked from another, as a site scaffold may ship it.
+  const setup = await createGitWorkspaceFixture({ link: { path: 'pages-link', target: 'src/pages' } });
+  try {
+    await setup.workspace.commit(await setup.workspace.load(), 'Local heading', ['src/pages/index.astro']);
+    await writeFile(path.join(setup.remote, 'src/pages/contact.astro'), '<h1>Contact</h1>');
+    await setup.git('add', '.');
+    await setup.git('commit', '--quiet', '-m', 'Remote contact');
+    const state = await setup.workspace.load();
+    const pulled = await pullGitWorkspace(state);
+    assert.equal(pulled.result.ok, true, 'a link in the repository does not stop the merge');
+    assert.ok(pulled.target);
+    const run = gitWorkspaceRun(state.git);
+    assert.equal(await run(['show', pulled.target + ':src/pages/contact.astro']), '<h1>Contact</h1>');
+    assert.match(await run(['ls-tree', pulled.target, 'pages-link']), /^120000 /, 'the link stays a link');
+  } finally {
+    await rm(setup.parent, { recursive: true, force: true });
+  }
+});
+
 test('pull conflicts leave the preview and references unchanged until a reviewed resolution', async () => {
   const setup = await createGitWorkspaceFixture();
   try {
