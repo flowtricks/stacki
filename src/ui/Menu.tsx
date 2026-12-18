@@ -26,7 +26,7 @@ import Popup from './Popup';
 import { CheckIcon, ChevronRightIcon } from './Icons';
 import { centralIcon } from './central/CentralIcon';
 import { info as centralInfo } from './central/centralGeometry';
-import { assertMenuEntries, decideKey, initialIndex, isMenuRow, isNavigable, placeInfoTip, placeMenu } from './menuModel';
+import { assertMenuEntries, decideKey, initialIndex, isMenuRow, isNavigable, placeInfoTip, placeMenu, revealScrollTop } from './menuModel';
 import { tooltipHost, useDelayedPlacement, type TooltipAnchor, type TooltipSide } from './delayedTooltip';
 import FittedTooltip from './FittedTooltip';
 import { useShortcutTip } from './shortcutTip';
@@ -249,9 +249,15 @@ function MenuRows({ entries, autoFocus, closeAll, onCloseSelf }: RowsProps) {
   const [submenu, setSubmenu] = useState<OpenSubmenu | undefined>(undefined);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const hasIcons = entries.some((entry) => isMenuRow(entry) && entry.icon !== undefined);
+  // Focus never lets the browser scroll (it would scroll the page behind a fixed menu too); the menu's own box is
+  // scrolled instead, just far enough to show the row, so a long menu follows the keyboard and hover never jumps it.
   const focusRow = useCallback((index: number | undefined) => {
     if (index !== undefined) {
-      rowRefs.current[index]?.focus({ preventScroll: true });
+      const row = rowRefs.current[index];
+      row?.focus({ preventScroll: true });
+      if (row !== undefined) {
+        revealRow(row, 'nearest');
+      }
     }
   }, []);
   const clearTimer = useCallback(() => {
@@ -261,8 +267,15 @@ function MenuRows({ entries, autoFocus, closeAll, onCloseSelf }: RowsProps) {
     }
   }, []);
   useLayoutEffect(() => {
+    const initial = initialIndex(entries);
+    // A long menu (a catalog of models) opens on its checked row, in the middle of the box so its neighbours show,
+    // whether it took focus or was opened by hover.
+    const row = initial === undefined ? undefined : rowRefs.current[initial];
+    if (row !== undefined) {
+      revealRow(row, 'center');
+    }
     if (autoFocus) {
-      focusRow(initialIndex(entries));
+      focusRow(initial);
     }
     return clearTimer;
     // Focus is taken once, when the layer opens; later entry changes must not steal it back.
@@ -393,6 +406,38 @@ function MenuRows({ entries, autoFocus, closeAll, onCloseSelf }: RowsProps) {
       )}
     </div>
   );
+}
+
+// Scrolls the menu box that holds `row` so the row shows. A box that does not scroll is left alone.
+function revealRow(row: HTMLElement, align: 'nearest' | 'center'): void {
+  const box = row.closest<HTMLElement>('.menu-surface');
+  if (box === null) {
+    return;
+  }
+  if (box.scrollHeight > box.clientHeight) {
+    box.scrollTop = revealScrollTop(
+      { scrollTop: box.scrollTop, height: box.clientHeight, contentHeight: box.scrollHeight },
+      { top: offsetWithin(row, box), height: row.offsetHeight },
+      align,
+    );
+  }
+}
+
+// The row's top in the box's content, from layout offsets: a menu scales in as it opens (popup.css), so a box read
+// through getBoundingClientRect then is a few percent short, and deep in a long list that is hundreds of pixels.
+function offsetWithin(row: HTMLElement, box: HTMLElement): number {
+  let top = 0;
+  let element: Element | undefined = row;
+  // Bounded by the row's ancestors: each step moves to an element strictly above the last.
+  while (element instanceof HTMLElement && element !== box) {
+    top += element.offsetTop;
+    element = element.offsetParent ?? undefined;
+  }
+  if (element === box) {
+    return top;
+  }
+  // The box is not on the row's offset chain (it is not positioned): measure, unscaled by the opening motion.
+  return row.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
 }
 
 function StaticEntry({ entry }: { readonly entry: Exclude<MenuEntry, MenuRow> }): ReactNode {

@@ -1,6 +1,7 @@
 // Goal: the chat model's version 2 additions hold: summaries carry their list
 // fields, sections and the list reply are consistent, new event fields are
-// optional so stored chats still read, compaction and sent parts are bounded.
+// optional so stored chats still read, compaction and sent parts are bounded; a stored
+// model option keeps the person's whole catalog, however long.
 // Methodology: known-good values, then each bad shape in turn; old events (no
 // timings) are replayed to prove nothing stored before this change is refused.
 import assert from 'node:assert/strict';
@@ -9,6 +10,7 @@ import { AI_LIMITS } from '#dist/shared/properties/ai/aiLimits.js';
 import {
   parseChatEvent,
   parseChatList,
+  parseChatOption,
   parseChatSection,
   parseChatSummary,
   parseChatSummaryLegacy,
@@ -217,4 +219,24 @@ test('an untracked-changes event names its turn and one known reason', () => {
   }
   assert.throws(() => parseChatEvent({ kind: 'changes-untracked', turn: 'bad', reason: 'off' }));
   assert.throws(() => parseChatEvent({ kind: 'changes-untracked', reason: 'off' }));
+});
+
+// agent-options.json and the IPC contract read options back through parseChatOption. OpenCode's catalog is the
+// person's connected providers (852 models in flowtricks/stacki#169): a cap there dropped the stored model option.
+test('a stored model option round-trips with far more choices than any old cap, in order', () => {
+  const choices = Array.from({ length: 900 }, (_, index) => ({
+    value: `provider-${index % 5}/model-${index}`,
+    name: `Provider ${index % 5} / Model ${index}`,
+  }));
+  const stored = { id: 'model', name: 'Model', category: 'model', currentValue: 'provider-4/model-899', choices };
+  const read = parseChatOption(JSON.parse(JSON.stringify(stored)));
+  assert.equal(read.choices.length, 900);
+  assert.deepEqual(
+    read.choices.map((choice) => choice.value),
+    choices.map((choice) => choice.value),
+  );
+  assert.equal(read.currentValue, 'provider-4/model-899');
+  assert.deepEqual(parseChatOption(JSON.parse(JSON.stringify(read))), read, 'reading what was written gives the same option');
+  // The bound that remains is on each choice, not on how many there are.
+  assert.throws(() => parseChatOption({ ...stored, choices: [...choices, { value: 'x', name: 7 }] }));
 });

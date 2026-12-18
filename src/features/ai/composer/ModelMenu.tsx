@@ -8,6 +8,8 @@
 // other provider opens a new chat and keeps this one (switchProvider).
 import { agentLabel } from '../../../../shared/properties/ai/agentIds';
 import { splitModels, toggleOptions } from '../../../../shared/properties/ai/agentPresentation';
+import type { ChatOption } from '../../../../shared/properties/ai/chatModel';
+import { groupModelsByProvider } from '../../../../shared/properties/ai/modelGroups';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
 import type { Translator } from '../../../lib/i18n/localeContext';
 import Menu, { useMenuTrigger, type MenuEntry } from '../../../ui/Menu';
@@ -72,13 +74,7 @@ export function modelMenuEntries(settings: ComposerSettings, translate: Translat
       kind: 'submenu',
       id: 'more-models',
       label: translate('ai.composer.moreModels'),
-      entries: split.more.map((choice) => ({
-        kind: 'item' as const,
-        id: `more:${choice.value}`,
-        label: choice.name,
-        checked: choice.value === model.currentValue,
-        onSelect: () => settings.pick(model.id, choice.value),
-      })),
+      entries: moreModelEntries(model, split.more, settings.pick),
     });
   }
   if (entries.length > 0) {
@@ -101,6 +97,38 @@ export function modelMenuEntries(settings: ComposerSettings, translate: Translat
     disabled: !settings.canReset,
     onSelect: settings.reset,
   });
+  return entries;
+}
+
+/**
+ * "More models", grouped by provider (shared/properties/ai/modelGroups.ts): a heading over each provider's models,
+ * each row named without the provider. An agent whose values name no provider gets the plain list, as before. The
+ * menu scrolls and opens on the checked model; the keyboard steps over headings. Every model is listed: the catalog is
+ * the person's own (AGENTS.md rule 11).
+ */
+export function moreModelEntries(
+  model: ChatOption,
+  choices: readonly ChatOption['choices'][number][],
+  pick: (optionId: string, value: string) => void,
+): readonly MenuEntry[] {
+  const entries: MenuEntry[] = [];
+  for (const [index, group] of groupModelsByProvider(choices).entries()) {
+    if (group.heading !== undefined) {
+      entries.push({ kind: 'heading', id: `more-heading:${group.key ?? ''}`, label: group.heading });
+    } else if (index > 0) {
+      // Models with no provider, after some that have one: set apart so they do not read as the last provider's.
+      entries.push({ kind: 'divider', id: 'more-divider' });
+    }
+    for (const row of group.models) {
+      entries.push({
+        kind: 'item',
+        id: `more:${row.value}`,
+        label: row.label,
+        checked: row.value === model.currentValue,
+        onSelect: () => pick(model.id, row.value),
+      });
+    }
+  }
   return entries;
 }
 

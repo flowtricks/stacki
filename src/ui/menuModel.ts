@@ -244,6 +244,44 @@ function decideShortcut(entries: readonly MenuEntry[], key: string): MenuKeyDeci
   return index === undefined ? { kind: 'ignore' } : { kind: 'choose', index };
 }
 
+/** A scroll box's visible window, in its content's pixels. */
+export interface ScrollView {
+  readonly scrollTop: number;
+  readonly height: number;
+  /** The content's full height: the scroll position never goes past it. */
+  readonly contentHeight: number;
+}
+
+/** A row's place in its scroll box's content, in pixels from the content's top. */
+export interface RowSpan {
+  readonly top: number;
+  readonly height: number;
+}
+
+/**
+ * The scroll position that shows `row`. `nearest` moves only as far as needed (a row already in view stays put: keyboard
+ * steps and hover never jump the list); `center` puts the row in the middle, how a long menu opens on its checked row so
+ * the rows around it show too. The result is clamped to the content, so a row near either end does not overscroll.
+ */
+export function revealScrollTop(view: ScrollView, row: RowSpan, align: 'nearest' | 'center'): number {
+  assert(view.height >= 0, 'revealScrollTop: a scroll box has a height');
+  assert(row.height >= 0, 'revealScrollTop: a row has a height');
+  const scrollTopMax = Math.max(0, view.contentHeight - view.height);
+  let target: number;
+  if (align === 'center') {
+    target = row.top + row.height / 2 - view.height / 2;
+  } else if (row.top < view.scrollTop) {
+    target = row.top;
+  } else if (row.top + row.height > view.scrollTop + view.height) {
+    target = row.top + row.height - view.height;
+  } else {
+    target = view.scrollTop;
+  }
+  const clamped = Math.round(Math.max(0, Math.min(target, scrollTopMax)));
+  assert(clamped >= 0, 'revealScrollTop: never above the content');
+  return clamped;
+}
+
 export interface Box {
   readonly left: number;
   readonly top: number;

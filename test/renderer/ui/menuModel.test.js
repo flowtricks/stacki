@@ -3,11 +3,11 @@
 // skipped, and that a menu opened near any window edge stays inside the window.
 // Method: the pure functions of src/ui/menuModel.ts on small row lists, including the
 // negative space (an empty menu, every row disabled, a digit nobody owns, modified keys,
-// duplicate ids, a menu taller than the window).
+// duplicate ids, a menu taller than the window), and where a long menu scrolls to show a row.
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const load = require('../../helpers/rendererModule');
-const { assertMenuEntries, decideKey, initialIndex, placeMenu, stepIndex, indexOfNumberKey, indexOfAccelerator } = load('src/ui/menuModel.ts');
+const { assertMenuEntries, decideKey, initialIndex, placeMenu, revealScrollTop, stepIndex, indexOfNumberKey, indexOfAccelerator } = load('src/ui/menuModel.ts');
 
 const none = { altKey: false, ctrlKey: false, metaKey: false };
 const item = (id, extra = {}) => ({ kind: 'item', id, label: id, onSelect() {}, ...extra });
@@ -134,4 +134,22 @@ test('placement refuses an empty menu or window', () => {
   const anchor = { left: 0, top: 0, width: 10, height: 10 };
   assert.throws(() => placeMenu(anchor, { width: 0, height: 10 }, viewport, 'below-start'), /the menu has width/);
   assert.throws(() => placeMenu(anchor, { width: 10, height: 10 }, { width: 0, height: 1 }, 'below-start'), /the window has width/);
+});
+
+test('a long menu scrolls to show a row: centred on open, only as far as needed after, never past either end', () => {
+  const view = { scrollTop: 0, height: 600, contentHeight: 30_000 };
+  // Opening on a checked row deep in the list puts it in the middle of the box.
+  assert.equal(revealScrollTop(view, { top: 20_000, height: 32 }, 'center'), 20_000 + 16 - 300);
+  // A row near the top or the bottom does not overscroll.
+  assert.equal(revealScrollTop(view, { top: 40, height: 32 }, 'center'), 0);
+  assert.equal(revealScrollTop(view, { top: 29_960, height: 32 }, 'center'), 30_000 - 600);
+  // A keyboard step to a row already in view does not move the list.
+  const scrolled = { ...view, scrollTop: 1_000 };
+  assert.equal(revealScrollTop(scrolled, { top: 1_200, height: 32 }, 'nearest'), 1_000);
+  // One just below the box brings its bottom edge in; one just above brings its top edge in.
+  assert.equal(revealScrollTop(scrolled, { top: 1_590, height: 32 }, 'nearest'), 1_590 + 32 - 600);
+  assert.equal(revealScrollTop(scrolled, { top: 980, height: 32 }, 'nearest'), 980);
+  // A box that holds its whole content never scrolls.
+  assert.equal(revealScrollTop({ scrollTop: 0, height: 600, contentHeight: 400 }, { top: 300, height: 32 }, 'center'), 0);
+  assert.throws(() => revealScrollTop(view, { top: 0, height: -1 }, 'nearest'), /a row has a height/);
 });

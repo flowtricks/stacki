@@ -321,12 +321,57 @@ test('session models and MCP capabilities: read when present, empty when absent,
   assert.deepEqual(none.value.models, []);
   assert.equal(none.value.currentModelId, undefined);
   assert.ok(!parseSessionResult({ sessionId: 'g1', models: { availableModels: [{ name: 'no id' }] } }, undefined).ok, 'a model without an id');
-  const tooMany = Array.from({ length: AI_LIMITS.configChoicesMax + 1 }, (_, index) => ({ modelId: `m${index}`, name: `M${index}` }));
-  assert.ok(!parseSessionResult({ sessionId: 'g1', models: { availableModels: tooMany } }, undefined).ok, 'one past the bound');
+  // The models are the person's own catalog: a long one is read whole, never refused (AGENTS.md rule 11).
+  const many = Array.from({ length: 1_000 }, (_, index) => ({ modelId: `m${index}`, name: `M${index}` }));
+  const manyModels = parseSessionResult({ sessionId: 'g1', models: { availableModels: many } }, undefined);
+  assert.ok(manyModels.ok, 'a thousand models');
+  assert.equal(manyModels.value.models.length, 1_000);
   const initialize = parseInitializeResult({ protocolVersion: 1, agentCapabilities: { mcpCapabilities: { http: true, sse: false } } });
   assert.ok(initialize.ok);
   assert.deepEqual(initialize.value.mcp, { http: true, sse: false });
   const bare = parseInitializeResult({ protocolVersion: 1 });
   assert.ok(bare.ok);
   assert.deepEqual(bare.value.mcp, { http: false, sse: false }, 'an agent that names no MCP kinds is given stdio servers only');
+});
+
+// OpenCode reports every model of every connected provider as one `select` option (flowtricks/stacki#169: 852 of them).
+// A cap below the catalog refused the option, and the skip-invalid list dropped it, so the model picker came up empty.
+// Shape written from the issue's report of `opencode acp`, not recorded: values are `provider/model`, names
+// `Provider / Model`.
+function openCodeModels(count: number) {
+  const providers = [
+    ['kilo', 'Kilo'],
+    ['openrouter', 'OpenRouter'],
+    ['google-vertex', 'Google Vertex'],
+    ['nvidia', 'NVIDIA'],
+  ] as const;
+  return Array.from({ length: count }, (_, index) => {
+    const [id, name] = providers[index % providers.length] ?? providers[0];
+    return { value: `${id}/model-${index}`, name: `${name} / Model ${index}` };
+  });
+}
+
+test('a model option with far more choices than any old cap is read whole, flat or grouped', () => {
+  const choices = openCodeModels(900);
+  const select = { id: 'model', name: 'Model', category: 'model', type: 'select', currentValue: choices[899]?.value };
+  const flat = parseSessionResult({ sessionId: 'o1', configOptions: [{ ...select, options: choices }] }, undefined);
+  assert.ok(flat.ok, flat.ok ? '' : flat.error.message);
+  const model = flat.value.options.find((option) => option.id === 'model');
+  assert.ok(model !== undefined, 'the model option is kept');
+  assert.equal(model.choices.length, 900);
+  assert.deepEqual(
+    model.choices.map((choice) => choice.value),
+    choices.map((choice) => choice.value),
+    'in the order sent',
+  );
+  // The spec's grouped form: choices nested under `{ group, name, options }`. Flattened in order, still whole.
+  const grouped = [0, 1].map((half) => ({ group: `g${half}`, name: `Group ${half}`, options: choices.slice(half * 450, half * 450 + 450) }));
+  const nested = parseSessionNotification({
+    sessionId: 'o1',
+    update: { sessionUpdate: 'config_option_update', configOptions: [{ ...select, options: grouped }] },
+  });
+  assert.ok(nested.ok, nested.ok ? '' : nested.error.message);
+  assert.ok(nested.value.update.kind === 'config');
+  assert.equal(nested.value.update.options[0]?.choices.length, 900);
+  assert.equal(nested.value.update.options[0]?.choices[899]?.value, choices[899]?.value);
 });
