@@ -18,11 +18,16 @@ import { CHECK_OPERATING_SYSTEMS, CHECK_SHARD_COUNT, parseCheckJobs, shardJobNam
 
 export type ShardVerdict = { readonly kind: 'green' } | { readonly kind: 'red'; readonly problems: readonly string[] };
 
+/** The jobs a platform's `test (<os>)` verdict reads: its static checks (Linux only), Studio and every shard. */
+export function platformJobNames(os: string): readonly string[] {
+  assert(CHECK_SHARD_COUNT >= 1, 'platformJobNames: at least one shard');
+  return [...staticJobsFor(os), studioJobName(os), ...Array.from({ length: CHECK_SHARD_COUNT }, (_, index) => shardJobName(os, index + 1))];
+}
+
 /** The platform's static-checks job (Linux only), Studio job and every shard present once and successful; anything else is red. */
 export function assessShards(os: string, jobs: readonly CheckJob[]): ShardVerdict {
-  assert(CHECK_SHARD_COUNT >= 1, 'assessShards: at least one shard');
   const problems: string[] = [];
-  const names = [...staticJobsFor(os), studioJobName(os), ...Array.from({ length: CHECK_SHARD_COUNT }, (_, index) => shardJobName(os, index + 1))];
+  const names = platformJobNames(os);
   for (const name of names) {
     const matches = jobs.filter((job) => job.name === name);
     if (matches.length === 0) {

@@ -7,7 +7,9 @@ name: Full suite
 # 1.4.24 release the full suite on GitHub took 7 rounds of 20 to 30 minutes after the local gate
 # was green, almost all of them macOS and Ubuntu Chromium timing on shared runners
 # (docs/release-speed.md). It runs here every night and on demand, so a platform regression is
-# still seen within a day; a red night opens or comments on one issue.
+# still seen within a day. What a red run means is decided after it completes, in its own workflow
+# (suite-triage.yml, scripts/release/suiteTriage.mts): a run that lost only runners to GitHub is
+# rerun once, and a real failure opens or comments on one issue with the digest of every failed suite.
 
 on:
   schedule:
@@ -148,24 +150,3 @@ jobs:
       - run: node --experimental-strip-types scripts/release/checkShards.mts --os=${{ matrix.os }} --run-id=${{ github.run_id }} --attempt=${{ github.run_attempt }}
         env:
           GH_TOKEN: ${{ github.token }}
-
-  # Only a scheduled or manual run on main reports: one open issue collects every red night.
-  report:
-    needs: [test]
-    if: ${{ failure() && github.ref == 'refs/heads/main' }}
-    runs-on: ubuntu-latest
-    permissions:
-      issues: write
-    steps:
-      - env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          title='The full suite is failing'
-          existing=$(gh issue list --state open --search "in:title \"$title\"" --json number,title --jq "map(select(.title == \"$title\")) | .[0].number // empty")
-          if [ -n "$existing" ]; then
-            gh issue comment "$existing" --body "Failed again: $RUN_URL"
-          else
-            gh issue create --title "$title" --body "The full suite failed: $RUN_URL. Digest: node --experimental-strip-types scripts/release/runDigest.mts --run=<id>. It does not block a release; fix it on main with a regression test."
-          fi

@@ -108,6 +108,28 @@ test('the post chain follows release.yml by name and never calls the npm publish
   }
 });
 
+test('suite-triage.yml: follows the Full suite on main, runs only its script, and holds each write permission in one job', () => {
+  assert.equal(workflow('suite.yml')['name'], 'Full suite');
+  const file = workflow('suite-triage.yml');
+  assert.deepEqual(asNode(file['on'], 'on'), { workflow_run: { workflows: ['Full suite'], types: ['completed'], branches: ['main'] } });
+  assert.deepEqual(file['permissions'], { contents: 'read' });
+  for (const run of runs(file)) {
+    assert.match(run, /^node --experimental-strip-types scripts\/release\/suiteTriage\.mts --stage=(decide|report) /, `suite-triage.yml: "${run}" is logic in YAML; put it in the script`);
+    assert.doesNotMatch(run, /\$\{\{/, 'suite-triage.yml: interpolate nothing into a shell line; pass it as an env variable');
+  }
+  const triage = jobs(file);
+  const decide = asNode(triage['decide'], 'decide');
+  const report = asNode(triage['report'], 'report');
+  assert.match(String(decide['if']), /workflow_run\.conclusion == 'failure'/, 'only a red run is triaged');
+  assert.match(String(decide['if']), /triggering_actor\.login != 'github-actions\[bot\]'/, 'a rerun the decide job waits for is not triaged twice');
+  assert.equal(asNode(decide['permissions'], 'decide permissions')['actions'], 'write', 'decide reruns the failed jobs');
+  assert.equal(asNode(decide['permissions'], 'decide permissions')['issues'], undefined, 'decide never writes the issue');
+  assert.equal(asNode(report['permissions'], 'report permissions')['issues'], 'write', 'report writes the issue');
+  assert.equal(asNode(report['permissions'], 'report permissions')['actions'], 'read', 'report never reruns');
+  assert.equal(report['needs'], 'decide');
+  assert.equal(report['if'], "needs.decide.outputs.decision == 'report'");
+});
+
 test('candidate.yml: the plan gates every build; nothing is published or retested; the final job needs every build', () => {
   const file = workflow('candidate.yml');
   assert.deepEqual(file['concurrency'], { group: 'candidate-${{ github.ref }}', 'cancel-in-progress': true }, 'a newer push supersedes an older candidate');
@@ -299,7 +321,7 @@ test('suite.yml: the full suite nightly and on demand, the shard matrix and the 
   const shardRuns = steps(shard).map((step) => String(step['run'] ?? ''));
   assert.ok(shardRuns.some((run) => run.endsWith('npm test -- --shard=${{ matrix.shard }}/4')));
   assert.equal(CHECK_SHARD_COUNT, 4, 'the `/4` in suite.yml and this count change together');
-  assert.deepEqual(asNode(suite['report'], 'report')['needs'], ['test'], 'a red night is reported');
+  assert.equal(suite['report'], undefined, 'a red night is triaged after the run completes (suite-triage.yml), never reported from inside it');
   for (const name of ['check.yml', 'candidate.yml', 'release.yml', 'release-post.yml']) {
     assert.doesNotMatch(readFileSync(`.github/workflows/${name}`, 'utf8'), /workflows\/suite\.yml|needs:.*suite/, `${name} does not wait for the full suite`);
   }
