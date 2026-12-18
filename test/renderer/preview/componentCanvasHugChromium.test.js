@@ -12,7 +12,8 @@
 // (stack and auto-width alone in their groups, columns, split and contain with a frame for each reverse), each frame
 // holding a stand-in for Lumos's Content Wrapper (its own layout rules: a full-width flex or grid of a text column and a
 // ratio-locked visual column). First the same instances are laid out with no canvas at all, in a box as wide as a
-// component may be drawn, to read each one's natural width and height. Then the editor's messages are posted as the
+// component may be drawn (the page's own width, read in the window, as the canvas caps a component at 100vw), to read
+// each one's natural width and height. Then the editor's messages are posted as the
 // editor posts them: the card's cover, each arrangement for every level, then Fit. After each, the probe waits (once per
 // animation frame, bounded) until the canvas holds still, then reads every frame's box and its component's box.
 //
@@ -29,11 +30,12 @@ const { repoPath } = require('../../helpers/sources.js');
 
 const ID = '6b1f2a9e-4c1d-4e0b-9a51-2f3d7c8e9a10';
 const COVER_PX = 324;
-const WINDOW = { width: 1200, height: 800 };
+// Within the content GitHub's 1024x768 Windows screen grants (test/helpers/probeWindow.js refuses more, and fails if a
+// runner clamps it): a 1200px window came back 1008px wide there, under the 1200px the natural widths were measured at.
+const WINDOW = { width: 1000, height: 700 };
 const ARRANGEMENTS = ['row', 'column', 'wrap'];
-// CHROME_LIMITS.framePaddingPx, and the widest a component is drawn: the canvas's own width.
+// CHROME_LIMITS.framePaddingPx.
 const FRAME_PADDING_PX = 32;
-const HUG_WIDTH_PX_MAX = WINDOW.width;
 // The canvas's own level key (componentCanvas.ts CANVAS_LEVEL), and the sizes set at All frames for frames, then groups.
 const CANVAS_LEVEL_KEY = '*canvas';
 const ALL_FRAMES_PX = 700;
@@ -128,12 +130,14 @@ function canvasMarkup() {
   );
 }
 
-// The same instances with no canvas: each in a box that grows as a hugging frame does, up to its widest.
+// The same instances with no canvas: each in a box that grows as a hugging frame does, up to its widest. That widest is
+// the canvas's own width (canvasChrome.ts caps a frame at 100vw plus its padding); the probe sets it from the window's
+// innerWidth before it measures (NATURAL), so the expectation is the width the platform granted, never the one asked for.
 function naturalMarkup() {
   const boxes = VARIANTS.flatMap((variant) =>
     (variant.reverses.length === 0 ? ['false'] : variant.reverses).map(
       (reverse) =>
-        `<div class="natural" data-variant="${variant.name}" data-reverse="${reverse}" style="width:max-content;max-width:${HUG_WIDTH_PX_MAX}px;margin-bottom:20px">${wrapper(variant.name, reverse)}</div>`,
+        `<div class="natural" data-variant="${variant.name}" data-reverse="${reverse}" style="width:max-content;margin-bottom:20px">${wrapper(variant.name, reverse)}</div>`,
     ),
   );
   return `<!doctype html><html><head><meta charset="utf-8"><style>${WRAPPER_CSS}</style></head><body style="margin:0;width:4000px">${boxes.join('')}</body></html>`;
@@ -142,6 +146,7 @@ function naturalMarkup() {
 const PROBE = (directory) => `
 const { app, BrowserWindow } = require('electron');
 const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
+const { openProbeWindow } = require(${JSON.stringify(repoPath('test/helpers/probeWindow.js'))});
 const fs = require('fs');
 const path = require('path');
 const DIRECTORY = ${JSON.stringify(directory)};
@@ -224,18 +229,29 @@ const TOP_BOXES = \`[...document.querySelectorAll('stacki-group[data-depth="0"]'
   lone: group.children.length === 1 && group.children[0].tagName.toLowerCase() === 'stacki-frame' ? group.children[0].offsetWidth : undefined,
 }))\`;
 const WIDTHS_OF = (selector) => \`[...document.querySelectorAll('\${selector}')].map((box) => box.offsetWidth)\`;
-const NATURAL = \`[...document.querySelectorAll('.natural')].map((box) => {
-  const layout = box.querySelector('.layout');
-  return { variant: box.getAttribute('data-variant'), reverse: box.getAttribute('data-reverse'), width: layout.offsetWidth, height: layout.offsetHeight };
-})\`;
+// The widest a component is drawn is the page's own width, as the canvas reads it (100vw is innerWidth): set from the
+// window, never from the size the probe asked for.
+const NATURAL = \`(() => {
+  const widthPxMax = window.innerWidth;
+  document.querySelectorAll('.natural').forEach((box) => { box.style.maxWidth = widthPxMax + 'px'; });
+  return { widthPxMax, boxes: [...document.querySelectorAll('.natural')].map((box) => {
+    const layout = box.querySelector('.layout');
+    return { variant: box.getAttribute('data-variant'), reverse: box.getAttribute('data-reverse'), width: layout.offsetWidth, height: layout.offsetHeight };
+  }) };
+})()\`;
 app.on('window-all-closed', () => {});
 app.whenReady().then(async () => {
   const results = [];
-  const win = new BrowserWindow({ show: false, width: ${WINDOW.width}, height: ${WINDOW.height}, useContentSize: true, webPreferences: { backgroundThrottling: false } });
   try {
+    const win = openProbeWindow(BrowserWindow, { show: false, width: ${WINDOW.width}, height: ${WINDOW.height}, webPreferences: { backgroundThrottling: false } });
     await win.loadFile(path.join(DIRECTORY, 'natural.html'));
-    const natural = await win.webContents.executeJavaScript(NATURAL);
+    const { widthPxMax, boxes: natural } = await win.webContents.executeJavaScript(NATURAL);
     await win.loadFile(path.join(DIRECTORY, 'canvas.html'));
+    // The canvas page is drawn in the same window, so its width is the one the natural widths were capped at.
+    const canvasWidthPx = await win.webContents.executeJavaScript('window.innerWidth');
+    if (canvasWidthPx !== widthPxMax) {
+      throw new Error('the canvas page is ' + canvasWidthPx + 'px wide, not the ' + widthPxMax + 'px the natural widths were measured in');
+    }
     const post = (message) => win.webContents.executeJavaScript('window.postMessage(' + JSON.stringify(Object.assign({ type: ${JSON.stringify('stacki:component-canvas')}, canvas: ${JSON.stringify(ID)} }, message)) + ', "*")');
     await post({ command: 'inset', right: ${COVER_PX} });
     for (const arrangement of ARRANGEMENTS) {
