@@ -4,8 +4,8 @@
 // builds as a small page that forwards visitors (instantly for a permanent one, after two seconds for a
 // temporary one) and asks search engines not to index it; a redirect saved to `_redirects` is published as that
 // file, unchanged, for the host to answer with a real 301.
-// Method: a small Astro site under the OS temp directory, its node_modules linked to the Astro Studio installs
-// (studio/node_modules, 7.4.13), driven through the same services Desktop calls, and `astro build` run on it.
+// Method: a small Astro site under the OS temp directory, its node_modules a folder of its own linking each of the Astro Studio installs
+// (studio/node_modules, 7.4.13; linkedStudioModules.ts says why not one link), driven through the same services Desktop calls, and `astro build` run on it.
 // Without that Astro installed the suite says so and skips. Nothing reaches the network.
 // The site's folder is named by its long real path (longTemporaryFolder.ts): on Windows an 8.3 short temporary path
 // makes Astro attach no stylesheet to any page, which the base-path asset check would read as a base-path bug.
@@ -18,6 +18,7 @@ import { plainTextPort } from '#dist/electron/project/changeSteps/textFiles.js';
 import { RedirectsService } from '#dist/electron/project/redirects/redirectsService.js';
 import { ConfigOptionsService } from '#dist/electron/project/configOptions/configOptionsService.js';
 import { longTemporaryFolder } from '../../../helpers/longTemporaryFolder.ts';
+import { linkStudioModules } from '../../../helpers/linkedStudioModules.ts';
 
 const ASTRO_BIN = path.resolve('studio/node_modules/astro/bin/astro.mjs');
 // A build of this small site takes seconds; this bound only stops a hung one.
@@ -52,7 +53,7 @@ function site(context: { readonly after: (fn: () => void) => void }, extra: Read
     fs.mkdirSync(path.dirname(path.join(project, file)), { recursive: true });
     fs.writeFileSync(path.join(project, file), text);
   }
-  fs.symlinkSync(path.resolve('studio/node_modules'), path.join(project, 'node_modules'), 'dir');
+  linkStudioModules(path.join(project, 'node_modules'));
   return project;
 }
 

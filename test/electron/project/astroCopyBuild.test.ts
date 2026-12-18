@@ -13,6 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { createAstroCopy } from '#dist/electron/project/astroCopyWrite.js';
+import { linkStudioModules } from '../../helpers/linkedStudioModules.ts';
 
 const ASTRO_BIN = path.resolve('studio/node_modules/astro/bin/astro.mjs');
 // A build of this small site takes seconds; this bound only stops a hung one.
@@ -49,7 +50,7 @@ test('the copy builds, and every old address is a file of the built site', (cont
   return createAstroCopy({ sourcePath: source, parentPath: parent, name: 'shop-astro' }, () => {}).then((made) => {
     assert.ok(made.ok, JSON.stringify(made));
     const project = made.value.projectPath;
-    fs.symlinkSync(path.resolve('studio/node_modules'), path.join(project, 'node_modules'), 'dir');
+    linkStudioModules(path.join(project, 'node_modules'));
     const environment: NodeJS.ProcessEnv = { ...process.env, ASTRO_TELEMETRY_DISABLED: '1' };
     delete environment['ELECTRON_RUN_AS_NODE'];
     const build = spawnSync(process.execPath, [ASTRO_BIN, 'build'], { cwd: project, encoding: 'utf8', timeout: BUILD_TIMEOUT_MS, env: environment });

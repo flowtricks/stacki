@@ -14,6 +14,7 @@ import { pathToFileURL } from 'node:url';
 import { test } from 'node:test';
 import { plainFontPort } from '#dist/electron/project/fonts/fontFiles.js';
 import { testFontService } from '../../../helpers/fontServiceHost.ts';
+import { linkStudioModules } from '../../../helpers/linkedStudioModules.ts';
 
 const ASTRO_BIN = path.resolve('studio/node_modules/astro/bin/astro.mjs');
 const INTER = path.resolve('studio/test/fixtures/site/src/assets/fonts/inter-regular.woff2');
@@ -23,7 +24,7 @@ const ALL = { fonts: true, code: true, assets: true };
 
 const SITE: Readonly<Record<string, string>> = {
   'package.json': '{ "name": "fonts-migrate", "type": "module", "private": true }\n',
-  // Its own cache: node_modules is linked and shared with the other build suite, which may run at the same time.
+  // Its own cache folder, kept beside the site's own node_modules (linkedStudioModules.ts) as a second guard.
   'astro.config.mjs': "import { defineConfig } from 'astro/config';\n\nexport default defineConfig({ cacheDir: './.astro-cache' });\n",
   'src/styles/global.css':
     '@font-face { font-family: "Old Inter"; src: url("/fonts/inter.woff2") format("woff2"); font-weight: 400; font-style: normal; }\n:root { --body-font: "Old Inter", sans-serif; }\nbody { font-family: var(--body-font); }\n',
@@ -40,7 +41,7 @@ function site(parent: string): string {
   }
   fs.mkdirSync(path.join(project, 'public/fonts'), { recursive: true });
   fs.copyFileSync(INTER, path.join(project, 'public/fonts/inter.woff2'));
-  fs.symlinkSync(path.resolve('studio/node_modules'), path.join(project, 'node_modules'), 'dir');
+  linkStudioModules(path.join(project, 'node_modules'));
   return project;
 }
 

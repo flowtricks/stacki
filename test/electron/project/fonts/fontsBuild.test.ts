@@ -16,6 +16,7 @@ import { test } from 'node:test';
 import { plainFontPort } from '#dist/electron/project/fonts/fontFiles.js';
 import { fontTagCode } from '#dist/electron/project/fonts/fontHead.js';
 import { testFontService } from '../../../helpers/fontServiceHost.ts';
+import { linkStudioModules } from '../../../helpers/linkedStudioModules.ts';
 
 const ASTRO_BIN = path.resolve('studio/node_modules/astro/bin/astro.mjs');
 const INTER = path.resolve('studio/test/fixtures/site/src/assets/fonts/inter-regular.woff2');
@@ -50,7 +51,7 @@ test('FontFamilyNotFound is found, repaired by an upload, and the repaired site 
     fs.mkdirSync(path.dirname(path.join(project, file)), { recursive: true });
     fs.writeFileSync(path.join(project, file), text);
   }
-  fs.symlinkSync(path.resolve('studio/node_modules'), path.join(project, 'node_modules'), 'dir');
+  linkStudioModules(path.join(project, 'node_modules'));
 
   const broken = build(project);
   assert.notEqual(broken.status, 0, 'the unconfigured font fails the build');
@@ -118,7 +119,7 @@ test('an online entry Stacki writes passes Astro’s own font schema', async (co
     fs.mkdirSync(path.dirname(path.join(project, file)), { recursive: true });
     fs.writeFileSync(path.join(project, file), text);
   }
-  fs.symlinkSync(path.resolve('studio/node_modules'), path.join(project, 'node_modules'), 'dir');
+  linkStudioModules(path.join(project, 'node_modules'));
   const service = testFontService({ port: plainFontPort });
   const described = service.read(project, ALL);
   assert.ok(described.ok);

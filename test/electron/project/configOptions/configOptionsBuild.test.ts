@@ -4,8 +4,8 @@
 // exists) passes Astro's own schema and builds; the output shows each one: files land in the new folder as
 // `about.html`, stylesheets under the new asset folder name, the HTML keeps its line breaks, scoped styles use classes, the aliased
 // import resolves, and CSS nesting is flattened for an older CSS target but kept for `esnext`.
-// Method: a small Astro site under the OS temp directory, its node_modules linked to Studio's installs
-// (studio/node_modules, Astro 7.4.13, Vite 8), driven through the service Desktop calls, and `astro build` run on it.
+// Method: a small Astro site under the OS temp directory, its node_modules a folder of its own linking each of Studio's installs
+// (studio/node_modules, Astro 7.4.13, Vite 8; linkedStudioModules.ts says why not one link), driven through the service Desktop calls, and `astro build` run on it.
 // Without that Astro installed the suite says so and skips. Nothing reaches the network.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -16,6 +16,7 @@ import { test } from 'node:test';
 import { plainTextPort } from '#dist/electron/project/changeSteps/textFiles.js';
 import { ConfigOptionsService } from '#dist/electron/project/configOptions/configOptionsService.js';
 import { parseConfigChangeRequest } from '#dist/shared/properties/configOptions/configOptionsContract.js';
+import { linkStudioModules } from '../../../helpers/linkedStudioModules.ts';
 
 const ASTRO_BIN = path.resolve('studio/node_modules/astro/bin/astro.mjs');
 // A build of this small site takes seconds; this bound only stops a hung one.
@@ -49,7 +50,7 @@ function site(context: { readonly after: (fn: () => void) => void }): string {
     fs.mkdirSync(path.dirname(path.join(project, file)), { recursive: true });
     fs.writeFileSync(path.join(project, file), text);
   }
-  fs.symlinkSync(path.resolve('studio/node_modules'), path.join(project, 'node_modules'), 'dir');
+  linkStudioModules(path.join(project, 'node_modules'));
   return project;
 }
 

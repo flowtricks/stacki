@@ -14,6 +14,7 @@ import { pathToFileURL } from 'node:url';
 import { plainFontPort } from '#dist/electron/project/fonts/fontFiles.js';
 import type { AdvancedEdit } from '#dist/shared/properties/fonts/fontAdvanced.js';
 import { testFontService } from '../../../helpers/fontServiceHost.ts';
+import { linkStudioModules } from '../../../helpers/linkedStudioModules.ts';
 
 const ASTRO = path.resolve('studio/node_modules/astro');
 const ALL = { fonts: true, code: true, assets: true };
@@ -114,7 +115,7 @@ test('each advanced setting Stacki writes passes Astro’s own font schema, set 
     fs.mkdirSync(path.dirname(path.join(project, file)), { recursive: true });
     fs.writeFileSync(path.join(project, file), text);
   }
-  fs.symlinkSync(path.resolve('studio/node_modules'), path.join(project, 'node_modules'), 'dir');
+  linkStudioModules(path.join(project, 'node_modules'));
   const service = testFontService({ port: plainFontPort });
   const change = (edit: AdvancedEdit, cssVariable = '--font-fraunces') => {
     const state = service.read(project, ALL);
