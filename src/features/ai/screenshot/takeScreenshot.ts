@@ -91,7 +91,8 @@ function viewport(): { readonly width: number; readonly height: number } {
   return { width: globalThis.innerWidth, height: globalThis.innerHeight };
 }
 
-function nextPaint(): Promise<void> {
+/** Resolves once the page has drawn the frame after this one: what the DOM holds now is on screen for main to photograph. */
+export function nextPaint(): Promise<void> {
   return new Promise((resolve) => {
     requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
   });

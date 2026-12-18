@@ -48,4 +48,4 @@ async function capturePageRetrying(contents, ...args) {
   throw refusal;
 }
 
-module.exports = { CAPTURE_LIMITS, TRANSIENT_CAPTURE_ERROR, capturePageRetrying, isTransientCaptureError };
+module.exports = { CAPTURE_LIMITS, TRANSIENT_CAPTURE_ERROR, capturePageRetrying, freshFrame, isTransientCaptureError };

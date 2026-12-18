@@ -19,6 +19,7 @@ const fs = require('fs');
 const path = require('path');
 const { ROOT, repoPath } = require('../../helpers/sources.js');
 const { readSourceFolder } = require('../../helpers/sourceText.js');
+const { pollUntil } = require('../../helpers/waitFor.js');
 
 const failures = [];
 let checked = 0;
@@ -327,24 +328,23 @@ const contrastRatio = (first, second) => {
   };
   let styleWriteCount = 0;
   let writtenCss = '';
+  // The stylesheet on disk: a read returns what it holds when the read is made, and a write replaces it. A fake that
+  // ignored writes made the panel's background refresh (every 4s, which a loaded runner reaches before the edit below)
+  // read the old rule back over the edit: the color field went back to red (macOS CI, run 49010356124).
+  let fileCss = 'section { margin: 0 } div { display: block } .card { color: red }';
   dom.window.avb = {
     onCssChanged: () => () => {},
     listStyleFiles: async () => ({ files: [] }),
     listAstroStyleFiles: async () => ({ files: [] }),
     listAssets: async () => ({ entries: [] }),
-    readStyleFile: () =>
-      new Promise((resolve) =>
-        dom.window.setTimeout(
-          () =>
-            resolve({
-              css: 'section { margin: 0 } div { display: block } .card { color: red }',
-            }),
-          READ_MS,
-        ),
-      ),
+    readStyleFile: () => {
+      const css = fileCss;
+      return new Promise((resolve) => dom.window.setTimeout(() => resolve({ css }), READ_MS));
+    },
     writeStyleFile: async ({ css }) => {
       styleWriteCount += 1;
       writtenCss = css;
+      fileCss = css;
     },
   };
 
@@ -375,64 +375,117 @@ const contrastRatio = (first, second) => {
   const wait = (ms) => new Promise((resolve) => dom.window.setTimeout(resolve, ms));
   const panelChips = () => [...panel.querySelectorAll('.embed-editor_selector-chip')];
   const panelSpinner = () => panel.querySelector('.embed-editor_selector-loading');
+  // Every step below waits on the state its checks read (bounded polls, test/helpers/waitFor.js) rather than a fixed
+  // pause: on a loaded runner the panel's write, re-read and re-render took longer than a pause guessed (macOS CI,
+  // run 49010356124: the color field still read red after the edit had been written). A state that never comes
+  // fails its check with the last value seen.
+  const settle = async (what, read, until, pollCountMax) =>
+    (await pollUntil({ what, read, until, ...(pollCountMax === undefined ? {} : { pollCountMax }) })).value;
+  // The next task, a boundary rather than a guess: React has handled the event dispatched before it.
+  const nextTask = () => new Promise((resolve) => dom.window.setTimeout(resolve, 0));
+  const chipPressed = (text) =>
+    panelChips()
+      .find((chip) => chip.textContent === text)
+      ?.getAttribute('aria-pressed');
 
-  await wait(200);
+  await settle(
+    'the panel mounted and settled',
+    () => ({ well: panel.querySelector('.embed-editor_selector-well') !== null, spinner: panelSpinner() !== null }),
+    (state) => state.well && !state.spinner,
+  );
   check('the panel mounts', panel.querySelector('.embed-editor_selector-well') !== null);
   const cssCodeToggle = () => panel.querySelector('.embed-editor_css-code-toggle');
   check('the CSS Code section starts closed', cssCodeToggle()?.getAttribute('aria-expanded') === 'false');
   check('a project with no stylesheets to read settles empty', panelChips().length === 0, `${panelChips().length} chips`);
   check('and does not pretend to be waiting', panelSpinner() === null);
 
-  // The list arrives, after the panel already called itself ready.
+  // The list arrives, after the panel already called itself ready. The read answers READ_MS later, so the spinner
+  // stands for at least that long.
   setHost({ files: [SHEET] });
-  await wait(60);
+  await settle('the spinner for the offered stylesheet', panelSpinner, (spinner) => spinner !== null);
   check('the well waits on stylesheets it has just been offered', panelSpinner() !== null);
   check('with nothing in it yet', panelChips().length === 0, `${panelChips().length} chips`);
 
-  await wait(READ_MS + 400); // still far inside the 4s refresh throttle it used to wait out
+  // Sixty polls are three seconds at least: still inside the 4s refresh throttle it used to wait out.
+  await settle(
+    'the scan of the landed stylesheet',
+    () => ({ filter: panel.querySelector('.embed-editor_selector-filter')?.textContent ?? '', spinner: panelSpinner() !== null }),
+    (state) => state.filter.includes('(1)') && !state.spinner,
+    60,
+  );
   check('the global rule is counted after the stylesheet lands', panel.querySelector('.embed-editor_selector-filter')?.textContent.includes('(1)') === true);
   check('the global rule stays folded initially', panelChips().length === 0);
   check('and the spinner goes with the completed scan', panelSpinner() === null);
 
   panel.querySelector('.embed-editor_selector-filter input')?.click();
-  await wait(30);
+  await settle(
+    'the revealed global chip',
+    () => panelChips()[0]?.textContent,
+    (text) => text === 'section',
+  );
   check('revealing globals shows the stylesheet selector', panelChips()[0]?.textContent === 'section', panelChips()[0]?.textContent);
   panelChips()[0]?.click();
-  await wait(30);
+  await settle(
+    'the section chip deselected',
+    () => chipPressed('section'),
+    (pressed) => pressed === 'false',
+  );
   panelChips()[0]?.click();
-  await wait(30);
+  await settle(
+    'the section chip picked again',
+    () => panel.querySelector('.embed-editor_css-code-source')?.textContent,
+    (source) => source !== undefined,
+  );
   check(
     'a picked selector names the file its CSS comes from',
     panel.querySelector('.embed-editor_css-code-source')?.textContent === 'src/styles/main.css',
     panel.querySelector('.embed-editor_css-code-source')?.textContent,
   );
   cssCodeToggle()?.click();
-  await wait(30);
+  await settle(
+    'the CSS Code section open',
+    () => cssCodeToggle()?.getAttribute('aria-expanded'),
+    (expanded) => expanded === 'true',
+  );
   check('the CSS Code section opens on request', cssCodeToggle()?.getAttribute('aria-expanded') === 'true');
   panel.querySelector('.embed-editor_css-code-source')?.click();
-  await wait(30);
+  await settle(
+    'the CSS Code section closed',
+    () => cssCodeToggle()?.getAttribute('aria-expanded'),
+    (expanded) => expanded === 'false',
+  );
   check('clicking the filename closes the whole CSS Code disclosure', cssCodeToggle()?.getAttribute('aria-expanded') === 'false');
   cssCodeToggle()?.click();
-  await wait(30);
+  await settle(
+    'the CSS Code section open again',
+    () => cssCodeToggle()?.getAttribute('aria-expanded'),
+    (expanded) => expanded === 'true',
+  );
 
   // --- a nested selector keeps the text it was typed as ----------------------
   {
     const well = panel.querySelector('.embed-editor_selector-well');
     well.dispatchEvent(new dom.window.MouseEvent('mousedown', { bubbles: true, cancelable: true }));
-    await wait(30);
-    const field = panel.querySelector('.embed-editor_selector-add');
+    const field = await settle(
+      'the add field',
+      () => panel.querySelector('.embed-editor_selector-add'),
+      (element) => element !== null,
+    );
     check('the well opens its add field', field !== null);
     field.focus();
-    await wait(30);
+    await nextTask();
     Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, 'value').set.call(field, 'section.send {.list}');
     field.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
-    await wait(30);
+    await nextTask();
     field.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
-    await wait(60);
-    const typedChips = panelChips().map((chip) => chip.textContent);
+    const typedChips = await settle(
+      'the typed chip',
+      () => panelChips().map((chip) => chip.textContent),
+      (texts) => texts.includes('section.send {.list}'),
+    );
     check('a typed nested selector stays as typed on its chip', typedChips.includes('section.send {.list}'), typedChips.join(' | '));
     field.blur();
-    await wait(30);
+    await nextTask();
   }
 
   // --- and on the next element, with the stylesheets already read -----------
@@ -445,7 +498,11 @@ const contrastRatio = (first, second) => {
   // for a busy one.
   setCanvasFrame({ postMessage() {} });
   setHost({ selectedId: 'n2' }); // same nodes — only the selection moves, as in the app
-  await wait(120);
+  await settle(
+    'the next element shown, its well a placeholder',
+    () => ({ identity: panel.textContent.includes('div.card'), placeholder: panel.querySelector('.embed-editor_selector-chips.is-placeholder') !== null }),
+    (state) => state.identity && state.placeholder,
+  );
   check('the CSS Code disclosure stays open when the element changes', cssCodeToggle()?.getAttribute('aria-expanded') === 'true');
   check(
     'before the canvas answers the well holds a placeholder, not a stage',
@@ -454,7 +511,13 @@ const contrastRatio = (first, second) => {
   );
   check('the selected identity shows its class', panel.textContent.includes('div.card'));
 
-  await wait(2000);
+  const codeText = () =>
+    panel.querySelector('.embed-editor_css-code-editor .cm-content')?.textContent || panel.querySelector('.embed-editor_css-code-preview')?.textContent || '';
+  await settle(
+    'the well filled after the canvas gave up',
+    () => ({ chips: panelChips().length, spinner: panelSpinner() !== null, editor: panel.querySelector('.embed-editor_css-code-editor .cm-editor') !== null }),
+    (state) => state.chips === 2 && !state.spinner && state.editor,
+  );
   check(
     'the well fills once the answer (or its absence) lands',
     panelChips().length === 2,
@@ -463,20 +526,31 @@ const contrastRatio = (first, second) => {
       .join(','),
   );
   check('and stops spinning', panelSpinner() === null);
-  const codeText = () =>
-    panel.querySelector('.embed-editor_css-code-editor .cm-content')?.textContent || panel.querySelector('.embed-editor_css-code-preview')?.textContent || '';
   check('the initially selected core class filters the CSS view', codeText().includes('.card {') && !codeText().includes('div {'), codeText());
   check('the initially selected core class opens an editable CSS box', panel.querySelector('.embed-editor_css-code-editor .cm-editor') !== null);
   panelChips()
     .find((chip) => chip.textContent === '.card')
     ?.click();
-  await wait(30);
+  await settle(
+    'the .card chip deselected',
+    () => chipPressed('.card'),
+    (pressed) => pressed === 'false',
+  );
+  await settle('the code for every selector', codeText, (text) => text.includes('div {'));
   check('one click deselects the initially active core class', codeText().includes('.card {') && codeText().includes('div {'), codeText());
   panelChips()
     .find((chip) => chip.textContent === '.card')
     ?.click();
-  await wait(30);
-  const editorElement = panel.querySelector('.embed-editor_css-code-editor .cm-editor');
+  await settle(
+    'the .card chip picked',
+    () => chipPressed('.card'),
+    (pressed) => pressed === 'true',
+  );
+  const editorElement = await settle(
+    'the editable CSS box for .card',
+    () => panel.querySelector('.embed-editor_css-code-editor .cm-editor'),
+    (element) => element !== null && !codeText().includes('div {'),
+  );
   check('an individually selected selector has an editable CSS box', editorElement !== null);
   if (editorElement) {
     const editor = EditorView.findFromDOM(editorElement);
@@ -485,7 +559,12 @@ const contrastRatio = (first, second) => {
       changes: { from: 0, to: editor.state.doc.length, insert: nextCss },
       selection: { anchor: nextCss.length },
     });
-    await wait(450);
+    // The write follows a typing debounce, and the style panel re-reads the rule after it: wait for both.
+    await settle(
+      'the edit written and the style panel refreshed',
+      () => ({ written: writtenCss.includes('.card { color: blue }'), color: panel.querySelector('[data-prop="color"]')?.value }),
+      (state) => state.written && state.color === 'blue',
+    );
     check('typing in the CSS box automatically writes the selected rule', writtenCss.includes('.card { color: blue }'));
     const currentEditorElement = panel.querySelector('.embed-editor_css-code-editor .cm-editor');
     check(
@@ -502,6 +581,7 @@ const contrastRatio = (first, second) => {
     editor.dispatch({
       changes: { from: 0, to: editor.state.doc.length, insert: '.card { color:' },
     });
+    // An absence: no state says a write will never come, so this one waits out the typing debounce and more.
     await wait(700);
     check('an invalid intermediate draft is not written or retried', styleWriteCount === 1, `${styleWriteCount} stylesheet writes`);
   }
@@ -509,10 +589,10 @@ const contrastRatio = (first, second) => {
   panelChips()
     .find((chip) => chip.textContent === '.card')
     ?.click();
-  await wait(30);
+  await settle('the code for every visible selector', codeText, (text) => text.includes('.card {') && text.includes('div {'));
   check('deselecting shows code for every currently visible selector', codeText().includes('.card {') && codeText().includes('div {'), codeText());
   panel.querySelector('.embed-editor_selector-filter input')?.click();
-  await wait(30);
+  await settle('the global code hidden', codeText, (text) => text.includes('.card {') && !text.includes('div {'));
   check('hiding global selectors also removes their code', codeText().includes('.card {') && !codeText().includes('div {'), codeText());
 
   // A just-created duplicate is absent from the cached tree and old canvas.
@@ -520,9 +600,17 @@ const contrastRatio = (first, second) => {
   // stylesheet read or the canvas query's timeout can finish.
   const clone = { ...NODES[1], id: `g${'a'.repeat(32)}` };
   setHost({ nodes: [...NODES, clone], selectedId: clone.id });
-  await wait(120);
+  await settle(
+    'the duplicate selected',
+    () => panel.textContent.includes('div.card'),
+    (shown) => shown,
+  );
   check('a fresh duplicate has its class in the identity immediately', panel.textContent.includes('div.card'));
-  await wait(1700);
+  await settle(
+    'the duplicate styled',
+    () => panelChips().map((chip) => chip.textContent),
+    (texts) => texts.includes('.card'),
+  );
   check(
     'a fresh duplicate has its styled class once the canvas answers or gives up',
     panelChips().some((chip) => chip.textContent === '.card'),

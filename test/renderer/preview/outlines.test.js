@@ -148,26 +148,37 @@ const stacked = (layers, opacity = 0.14) => 1 - (1 - opacity) ** layers;
     );
   }
   const loopOf = (count) => Array.from({ length: count }, (_, index) => box((index % 50) * 30, Math.floor(index / 50) * 30, 20, 20));
-  // The fastest of a few runs: one run can absorb a garbage collection or a busy machine's
-  // scheduling (a full gate once timed 1.9 ms then 48 ms), which says nothing about the growth.
-  const TIMED_RUNS = 5;
-  const timed = (count) => {
-    const boxes = loopOf(count);
-    onePerPlace(boxes);
-    let kept = 0;
-    let elapsedMs = Infinity;
-    for (let run = 0; run < TIMED_RUNS; run++) {
-      const startedMs = performance.now();
-      kept = onePerPlace(boxes).length;
-      elapsedMs = Math.min(elapsedMs, performance.now() - startedMs);
-    }
-    return { kept, elapsedMs };
+  // The growth is measured as work, not wall-clock time: every box reports each read of its
+  // position or size, and the lookup's cost is the number of reads. Timing the two sizes failed
+  // on a busy shared runner (the fastest of five runs was 1.7 ms then 48 ms, a machine that was
+  // starved for the whole large batch), which says nothing about the growth; a count of reads is
+  // the same on every machine and under any load, and still tells a quadratic check (each box
+  // against every kept box) from a grid lookup (each box against the few near it).
+  const counted = (count) => {
+    let reads = 0;
+    const boxes = loopOf(count).map((plain) => {
+      const watched = {};
+      for (const key of ['x', 'y', 'w', 'h']) {
+        Object.defineProperty(watched, key, {
+          enumerable: true,
+          get() {
+            reads++;
+            return plain[key];
+          },
+        });
+      }
+      return watched;
+    });
+    const kept = onePerPlace(boxes).length;
+    return { kept, reads };
   };
-  const small = timed(2000);
-  const large = timed(16000);
+  const small = counted(2000);
+  const large = counted(16000);
   check('a 16,000-item loop keeps every item', large.kept === 16000, `${large.kept} kept`);
-  // Eight times the items in well under the 64 times a quadratic check takes (slack for a busy machine).
-  check('and costs about linearly more', large.elapsedMs < Math.max(small.elapsedMs, 1) * 24, `${small.elapsedMs} ms then ${large.elapsedMs} ms`);
+  check('the lookup reads the boxes at all', small.reads >= 2000 * 4, `${small.reads} reads`);
+  // Eight times the items: a grid lookup and its sort read about 8 to 11 times as much, a
+  // quadratic check 64 times as much. 24 sits well between the two.
+  check('and costs about linearly more', large.reads < small.reads * 24, `${small.reads} reads then ${large.reads} reads`);
 
   // --- hovering a sibling in the same loop ------------------------------------
   // A loop renders one path once per item, so the cards in it share a path and

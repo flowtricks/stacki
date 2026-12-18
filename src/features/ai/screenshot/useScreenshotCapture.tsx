@@ -20,7 +20,7 @@ import { RecordingBar } from './RecordingBar';
 import { RecordScrim } from './RecordScrim';
 import { RegionSelector } from './RegionSelector';
 import { screenshotNote, secondsText, type ScreenshotFacts } from './screenshotNote';
-import { clampToWindow, regionFacts, takeScreenshot } from './takeScreenshot';
+import { clampToWindow, nextPaint, regionFacts, takeScreenshot } from './takeScreenshot';
 import './screenshot.css';
 
 /** The letter of the shortcut, with the platform's primary modifier and Shift (shortcutLabel's `primary-shift`). */
@@ -99,6 +99,9 @@ export function useScreenshotCapture(options: {
     }
     setStarting(region);
     const restore = screenshotSource()?.prepare() ?? (() => undefined);
+    // Main takes the first frame the moment it starts. Two frames first, as a photograph waits (takeScreenshot), so the
+    // selector's dim, gone from the DOM with this render, is gone from the screen too and never lands in that frame.
+    await nextPaint();
     const started = await aiRecord({ projectPath: current.projectPath, action: { kind: 'start', rect: region } });
     if (!started.ok || started.value.kind !== 'started') {
       restore();
