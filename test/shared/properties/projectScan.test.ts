@@ -183,6 +183,26 @@ test('inherited page titles use the same boundary validation as direct titles', 
   assert.equal(scan(long).pages[0]?.inheritedTitle, long);
 });
 
+// The project's own endpoints (`src/pages/api/contact.ts`) ride beside the pages, never among them: a page opens on
+// the canvas, an endpoint opens in the code editor. Absent from an older host and from Studio, which lists none.
+test('endpoints are their own list: parsed when present, absent from an older host, refused when malformed', () => {
+  const endpoint = { path: '/p/src/pages/api/contact.ts', name: 'api/contact.ts', file: 'src/pages/api/contact.ts', route: '/api/contact' };
+  const scan = (endpoints: unknown) => parseScanResult({ ...structuredClone(goodScan), endpoints });
+  assert.deepEqual(scan([endpoint]).endpoints, [endpoint]);
+  assert.deepEqual(scan([]).endpoints, []);
+  assert.equal(parseScanResult(structuredClone(goodScan)).endpoints, undefined);
+  assert.throws(() => scan(jsonNull), /endpoints: expected array/);
+  assert.throws(() => scan([{ ...endpoint, route: 42 }]), /endpoints\[0\]\.route: expected string/);
+  const badNames = ['api/contact.astro', 'api/contact.tsx', '../contact.ts', '', '/abs/contact.ts', 'api\\contact.ts'];
+  for (const name of badNames) {
+    assert.throws(() => scan([{ ...endpoint, name }]), { message: 'ScanResult.endpoints[0]: name: expected a .js or .ts file inside the pages folder' }, name);
+  }
+  for (const file of ['', '/p/src/pages/api/contact.ts', 'src\\pages\\api\\contact.ts', 'site/../../outside.ts']) {
+    assert.throws(() => scan([{ ...endpoint, file }]), { message: 'ScanResult.endpoints[0]: file: expected a project-relative, /-separated path' }, file);
+  }
+  assert.throws(() => scan([endpoint, endpoint]), { message: 'ScanResult.endpoints[1]: name: listed twice' });
+});
+
 // The project's length unit rides on the scan (lengthUnit.ts): parsed when present,
 // absent from an older host, refused when malformed.
 test('the scan carries the project length unit', () => {

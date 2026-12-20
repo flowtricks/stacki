@@ -10,7 +10,7 @@ import { aliasMap, type Alias } from '../content/cmsRefs';
 import { instanceCounts, instancesIn } from '../properties/componentUsage';
 import { toPosix } from '../lib/mainHelpers';
 import { classNamesIn, classSourceKind } from '../../shared/page/classNames';
-import { astroListingSliced, foldersSliced, hasDependencies, routeForPage } from '../project/projectFiles';
+import { astroListingSliced, endpointListingSliced, foldersSliced, hasDependencies, routeForPage } from '../project/projectFiles';
 import { walkFolderSliced, type WalkProblem } from '../project/projectWalk';
 import { detectPackageManager } from '../project/packageManager';
 import { configWarnings, dependencyWarning, stepFailedWarning, walkWarnings } from '../project/scanWarnings';
@@ -74,6 +74,13 @@ function* projectScanSliced(projectPath: string, run: ScanRun) {
   }));
 
   const pageFolders = [...(yield* run.folders(pagesDirectory))];
+  // API routes are listed apart from pages: the Pages panel opens them in the code editor (ScanEndpoint).
+  const endpoints = (yield* run.endpoints(pagesDirectory)).map((filePath) => ({
+    path: filePath,
+    name: toPosix(path.relative(pagesDirectory, filePath)),
+    file: toPosix(path.relative(projectPath, filePath)),
+    route: routeForPage(pagesDirectory, filePath),
+  }));
 
   // `folder` groups these in the components panel. Layouts are relative to
   // src, so they read as the folder they're actually in ("layouts", or
@@ -180,6 +187,7 @@ function* projectScanSliced(projectPath: string, run: ScanRun) {
     layouts: layouts.map((entry) => ({ ...entry, schema: typed.get(entry.path) ?? entry.schema })),
     components: components.map((entry) => ({ ...entry, schema: typed.get(entry.path) ?? entry.schema })),
     pageFolders,
+    endpoints,
     lengthUnit: run.step<ReturnType<typeof readLengthUnit>>('length unit', { kind: 'px' }, () => readLengthUnit(projectPath)),
     // Shown in Settings → Folders; pages are read from this folder (docs/contracts.md).
     ...astroPagesFields(config),
@@ -317,6 +325,12 @@ class ScanRun {
   /** The .astro files (and a pages folder's Markdown) under `directory`; what could not be read becomes a warning. */
   *listing(name: string, directory: string, options: { readonly pagesDirectory?: string }): SlicedWork<readonly string[]> {
     const listing = yield* this.guard(name, { files: [], problems: [] }, () => astroListingSliced(directory, options));
+    this.problems.push(...listing.problems);
+    return listing.files;
+  }
+
+  *endpoints(pagesDirectory: string): SlicedWork<readonly string[]> {
+    const listing = yield* this.guard('endpoints', { files: [], problems: [] }, () => endpointListingSliced(pagesDirectory));
     this.problems.push(...listing.problems);
     return listing.files;
   }

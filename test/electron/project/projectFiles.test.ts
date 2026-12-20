@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as path from 'node:path';
 import { ASTRO_BIN_NAME, buildProject, removeProject, volumeIsCaseInsensitive } from '../../helpers/projectFixtures.ts';
-import { hasDependencies, isAstroProject, listAstroFiles, localAstroBin, routeForPage } from '#dist/electron/project/projectFiles.js';
+import { hasDependencies, isAstroProject, listAstroFiles, listPageEndpoints, localAstroBin, routeForPage } from '#dist/electron/project/projectFiles.js';
 import { detectPackageManager } from '#dist/electron/project/packageManager.js';
 
 const PAGE = '<h1>x</h1>';
@@ -127,6 +127,45 @@ test('routes keep dynamic segments and fold index files into their folder', () =
   assert.equal(route('日本語/ページ.astro'), '/日本語/ページ');
   assert.equal(route('(group)/a.astro'), '/(group)/a');
   assert.equal(route('index.astro.astro'), '/index.astro');
+});
+
+test('an endpoint serves its name without the code extension, the way Astro routes it', () => {
+  const pages = path.join('/p', 'src', 'pages');
+  const route = (file: string) => routeForPage(pages, path.join(pages, file));
+  assert.equal(route('api/contact.ts'), '/api/contact');
+  assert.equal(route('robots.txt.ts'), '/robots.txt');
+  assert.equal(route('feed.xml.js'), '/feed.xml');
+  assert.equal(route('api/index.ts'), '/api');
+  assert.equal(route('index.json.ts'), '/index.json', 'only a bare index folds into its folder');
+  assert.equal(route('api/[id].ts'), '/api/[id]');
+  assert.equal(route('page.ts.astro'), '/page.ts', 'one extension is dropped, never two');
+});
+
+// Goal: the Pages panel lists the project's own endpoints. Method: a pages folder holding pages, endpoints and the
+// files Astro skips; the listing keeps exactly what Astro routes as an endpoint (.js and .ts, case as written).
+test('endpoints are the .js and .ts files Astro routes in the pages folder, and nothing else', (context) => {
+  const built = buildProject({
+    'src/pages/index.astro': PAGE,
+    'src/pages/robots.txt.ts': 'export const GET = () => new Response("");',
+    'src/pages/api/contact.ts': 'export const POST = () => new Response("");',
+    'src/pages/api/legacy.js': 'export const GET = () => new Response("");',
+    'src/pages/api/_helpers.ts': 'export const x = 1;',
+    'src/pages/_lib/inner.ts': 'export const x = 1;',
+    'src/pages/.hidden.ts': 'export const x = 1;',
+    'src/pages/widget.tsx': 'export default () => null;',
+    'src/pages/upper.TS': 'export const x = 1;',
+    'src/pages/module.mjs': 'export const x = 1;',
+    'src/pages/node_modules/pkg/index.js': 'export const x = 1;',
+    'src/pages/.stacki/preview/x.ts': 'export const x = 1;',
+  });
+  context.after(() => removeProject(built.root));
+  const pagesDirectory = path.join(built.root, 'src', 'pages');
+  const listed = listPageEndpoints(pagesDirectory).map((file) => path.relative(pagesDirectory, file).split(path.sep).join('/'));
+  assert.deepEqual(listed.sort(), ['api/contact.ts', 'api/legacy.js', 'robots.txt.ts']);
+});
+
+test('a missing pages folder has no endpoints', () => {
+  assert.deepEqual(listPageEndpoints(path.join('/', 'no', 'such', 'project', 'src', 'pages')), []);
 });
 
 test('Markdown is a page only inside the pages folder, whatever the project path is called', (context) => {

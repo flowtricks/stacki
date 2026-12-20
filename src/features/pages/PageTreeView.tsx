@@ -8,13 +8,13 @@ import { orderedPageTree } from './pageTreeOrder';
 import { type PageOrderDrag } from './usePageOrderDrag';
 import React, { useEffect } from 'react';
 import { useScrolledSlice } from '../../ui/growingSlice';
-import type { ScanPage } from '../../../shared/properties/projectScan';
-import type { PageTreeNode, PageTreePage } from './pageTree';
+import type { ScanEndpoint, ScanPage } from '../../../shared/properties/projectScan';
+import type { PageTreeEndpoint, PageTreeNode, PageTreePage } from './pageTree';
 import { isCollectionRoute } from './pageOrder';
 import { countTreePages } from './pageTree';
 import { pageDisplayLabel, pageFolderDisplayName } from '../../lib/pageName';
 import { useTranslate } from '../../lib/i18n/useTranslate';
-import { CmsIcon, FileIcon, FolderIcon, FolderOpenIcon, HomeIcon } from '../../ui/Icons';
+import { CmsIcon, CodeIcon, FileIcon, FolderIcon, FolderOpenIcon, HomeIcon } from '../../ui/Icons';
 import { isHomePage } from '../../../shared/properties/pageSettings';
 import { allowDragEffect } from '../../editor/dragState';
 import { can } from '../../../shared/properties/projectRoles';
@@ -34,6 +34,8 @@ export interface PageSelectionView {
 
 export interface PageTreeActions {
   readonly select: (page: ScanPage) => void;
+  /** Opens an API route in the code editor; absent when the host has no code editor to open it in. */
+  readonly openEndpoint: ((endpoint: ScanEndpoint) => void) | undefined;
   readonly movePage: (page: ScanPage, to: string) => void;
   readonly renameFolder: (from: string, to: string) => void;
   readonly setEditing: React.Dispatch<React.SetStateAction<PageEditing>>;
@@ -86,10 +88,41 @@ export function PageTreeView(props: PageTreeViewProps) {
       {more ? (
         <div ref={sentinelRef} aria-hidden="true" />
       ) : (
-        <PageOrderGap reorder={props.reorder} parent={props.rel} depth={props.depth} siblings={siblings} index={entries.length} />
+        <>
+          <PageOrderGap reorder={props.reorder} parent={props.rel} depth={props.depth} siblings={siblings} index={entries.length} />
+          <EndpointRows endpoints={props.node.endpoints} props={props} />
+        </>
       )}
     </>
   );
+}
+
+// A folder's API routes, after its pages and folders and outside the page order: they are not pages, so they are
+// never dragged, reordered, ticked or opened on the canvas. A click opens the file in the code editor.
+function EndpointRows({ endpoints, props }: { readonly endpoints: readonly PageTreeEndpoint[]; readonly props: PageTreeViewProps }) {
+  const sorted = [...endpoints].sort((left, right) => left.base.localeCompare(right.base));
+  const open = props.actions.openEndpoint;
+  return sorted.map((endpoint) => (
+    <div
+      key={endpoint.path}
+      className="list-item page-endpoint"
+      style={{ paddingInlineStart: 8 + props.depth * 14 }}
+      data-tooltip={`${endpoint.route}\n${endpoint.file}`}
+      onClick={() => {
+        if (props.selection === undefined) {
+          open?.(endpoint);
+        }
+      }}
+    >
+      <span className="icon">
+        <CodeIcon size={13} />
+      </span>
+      <span className="page-list-copy">
+        <span className="label">{endpoint.base}</span>
+        <span className="sub">{endpoint.route}</span>
+      </span>
+    </div>
+  ));
 }
 
 function PageRow({ page, props }: { readonly page: PageTreePage; readonly props: PageTreeViewProps }) {
