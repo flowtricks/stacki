@@ -122,6 +122,15 @@ export const MCP_PROVIDERS = [
     docsUrl: 'https://github.com/github/github-mcp-server',
   },
   {
+    id: 'health-vietnam',
+    name: 'Health Vietnam',
+    transport: 'http',
+    url: 'https://healthvietnam.com/mcp',
+    secrets: [],
+    options: [],
+    docsUrl: 'https://github.com/healthvietnam/healthvietnam.com',
+  },
+  {
     id: 'hubspot',
     name: 'HubSpot',
     transport: 'stdio',
