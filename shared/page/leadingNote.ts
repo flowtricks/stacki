@@ -6,14 +6,15 @@
 //
 // The rule: a comment labels the sibling written directly after it, whatever
 // whitespace (a blank line included) lies between them, when that sibling is an
-// element or a component. Only the one nearest comment labels; a comment above
+// element, a component, or a <script> or <style> (a `raw` node, which a page
+// labels to say what its code does). Only the one nearest comment labels; a comment above
 // it is a row of its own. A comment followed by text, an expression, another
 // comment, a loop or a condition, or by nothing, labels nothing and stays put.
 import { assert } from '../core/assert';
 
 /** The kinds a label can belong to. Kinds are compared as strings because the
  * Navigator's tree view types its kinds loosely; an unknown kind labels nothing. */
-const LABELLED_KINDS: ReadonlySet<string> = new Set(['element', 'component']);
+const LABELLED_KINDS: ReadonlySet<string> = new Set(['element', 'component', 'raw']);
 
 /** Whether a node of kind `noteKind`, written directly before a sibling of kind
  * `nodeKind` with only whitespace between them, is that sibling's label. */
