@@ -83,7 +83,7 @@ const MEASURE = \`(() => {
   };
 })()\`;
 app.whenReady().then(async () => {
-  const win = new BrowserWindow({ show: false, width: 940, height: 400, backgroundColor: '#191919' });
+  const win = new BrowserWindow({ show: false, width: 940, height: 400, backgroundColor: '#191919', webPreferences: { backgroundThrottling: false } });
   js = (code) => win.webContents.executeJavaScript(code);
   const dir = process.env.STACKI_CHOICE_CHEVRON_SHOTS;
   const out = {};

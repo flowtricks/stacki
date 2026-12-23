@@ -127,7 +127,7 @@ const check = (what, condition, detail) => {
      app.on('window-all-closed', () => app.quit());
      const { MOTION_SETTLED_EXPRESSION, pollUntil } = require(${JSON.stringify(repoPath('test/helpers/waitFor.js'))});
      app.whenReady().then(async () => {
-       const win = new BrowserWindow({ show: false, width: 520, height: 1700 });
+       const win = new BrowserWindow({ show: false, width: 520, height: 1700, webPreferences: { backgroundThrottling: false } });
        await win.loadFile(path.join(__dirname, 'index.html'));
        const js = (code) => win.webContents.executeJavaScript(code);
        // Bounded waits on what the next step reads (test/helpers/waitFor.js), not fixed sleeps.

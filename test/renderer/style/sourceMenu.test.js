@@ -13,7 +13,7 @@
 // Method: first the pure placement over each case (fits, runs off the right,
 // starts left of the panel, and the assertions). Then the real Select, built
 // and laid out in Electron (jsdom has no layout): open it, sample its left edge
-// through the open motion, and measure the list against the panel and the
+// until the open motion has ended (a bounded wait, test/helpers/waitFor.js), and measure the list against the panel and the
 // search field and rows against the list. Without Electron the layout half is
 // skipped, as popoverDropdown.test.js does.
 
@@ -123,43 +123,32 @@ const check = (what, condition, detail) => {
        console.error('probe failed: ' + String((error && error.stack) || error));
        app.exit(1);
      });
-     const { pollUntil } = require(${JSON.stringify(repoPath('test/helpers/waitFor.js'))});
+     const { MOTION_SETTLED_EXPRESSION, waitFor } = require(${JSON.stringify(repoPath('test/helpers/waitFor.js'))});
      app.whenReady().then(async () => {
        // Hidden, so throttling must be off: the popup's open motion runs on animation frames a runner may pause for a
        // background page, which is what left it mid-motion on Linux CI.
        const win = new BrowserWindow({ show: false, width: 700, height: 500, webPreferences: { backgroundThrottling: false } });
        await win.loadFile(${JSON.stringify(path.join(buildDirectory, 'index.html'))});
        const js = (code) => win.webContents.executeJavaScript(code);
-       await pollUntil({ what: 'the source menu trigger drawn', read: () => js("document.querySelector('.u-select-link') !== null"), until: (drawn) => drawn });
+       await waitFor({ what: 'the source menu trigger drawn', read: () => js("document.querySelector('.u-select-link') !== null"), until: (drawn) => drawn });
        await js("document.querySelector('.u-select-link').click(); true");
+       // The left edge is sampled on every look until the menu rests, so the samples span the whole open motion however
+       // slowly a runner draws it, and at least eight times. The insets below are measured at rest: in motion (scale
+       // 0.985) the 8px margins read as 9.98px on Linux CI. The popup leaves its opening phase two animation frames
+       // after it opens, which took a loaded Windows runner over three seconds, so the bound is the shared ten seconds
+       // (500 looks, 20 ms apart).
        const lefts = [];
-       // Deliberate sampling through the open motion, at a fixed pace: not a wait.
-       for (let i = 0; i < 8; i += 1) {
-         await new Promise((r) => setTimeout(r, 30));
-         lefts.push(await js("(() => { const l = document.querySelector('.u-select-list'); return l ? l.getBoundingClientRect().left : null })()"));
-       }
-       // The insets are measured at rest. A hidden window on a slow runner can
-       // still be in the open motion (scale 0.985) after the samples above,
-       // which read 8px margins as 9.98px on Linux CI; wait for the popup to
-       // leave its opening phase and for its transitions to finish, bounded.
-       const settled = await js(\`(async () => {
-         // An animation that never finishes (a throttled window) must not hang the probe:
-         // each wait on one is capped, and the inset checks then report what they measure.
-         const finishedWithin = (animations) => Promise.race([Promise.all(animations.map((a) => a.finished)), new Promise((r) => setTimeout(r, 5000))]);
-         for (let i = 0; i < 100; i += 1) {
-           const list = document.querySelector('.u-select-list');
-           const phased = list ? list.closest('[data-popup-phase]') : null;
-           const opening = phased !== null && phased.getAttribute('data-popup-phase') === 'opening';
-           if (list && !opening) {
-             await finishedWithin(list.getAnimations({ subtree: true }));
-             if (phased) { await finishedWithin(phased.getAnimations()); }
-             return true;
-           }
-           await new Promise((r) => setTimeout(r, 30));
-         }
-         return false;
-       })()\`);
-       if (!settled) { throw new Error('the menu never finished opening'); }
+       await waitFor({
+         what: 'the menu open and at rest',
+         read: async () => {
+           const seen = await js("(() => { const l = document.querySelector('.u-select-list'); return { left: l ? l.getBoundingClientRect().left : null, still: " + MOTION_SETTLED_EXPRESSION + " } })()");
+           lefts.push(seen.left);
+           return { ...seen, looks: lefts.length };
+         },
+         until: (seen) => seen.left !== null && seen.still && seen.looks >= 8,
+         pollIntervalMs: 20,
+         pollCountMax: 500,
+       });
        const out = await js(\`(() => {
          const list = document.querySelector('.u-select-list');
          const l = list.getBoundingClientRect();
@@ -204,7 +193,9 @@ const check = (what, condition, detail) => {
   const run = spawnSync(electronPath, [scriptPath], { encoding: 'utf8', timeout: 90000, env: environment });
   const line = (run.stdout || '').split('\n').find((text) => text.trim().startsWith('{'));
   if (line === undefined) {
-    check('the probe ran in a browser', false, (run.stderr || run.stdout || '').slice(0, 400));
+    // The probe's own message first: Chromium can print pages of cache and GPU noise before it.
+    const said = run.stderr || run.stdout || '';
+    check('the probe ran in a browser', false, said.slice(Math.max(0, said.indexOf('probe failed: '))).slice(0, 400));
   } else {
     const out = JSON.parse(line);
     const lefts = out.lefts.filter((left) => left !== null);

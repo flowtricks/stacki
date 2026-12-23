@@ -100,7 +100,7 @@ const hover = async (selector) => {
 };
 const tipShown = "document.querySelector('.rail-tooltip') !== null && document.querySelector('.rail-tooltip').getBoundingClientRect().width > 0";
 app.whenReady().then(async () => {
-  win = new BrowserWindow({ show: false, width: 900, height: 760, backgroundColor: '#191919' });
+  win = new BrowserWindow({ show: false, width: 900, height: 760, backgroundColor: '#191919', webPreferences: { backgroundThrottling: false } });
   const out = {};
   await win.loadURL('file://' + path.join(__dirname, 'index.html') + '?case=' + Date.now() + '#step');
   await drawn('the empty step', "document.querySelector('.sheet-link-field input') !== null");

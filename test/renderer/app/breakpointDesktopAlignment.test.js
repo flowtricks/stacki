@@ -87,7 +87,7 @@ process.on('unhandledRejection', (error) => {
 // The last width also takes the "before" shot, which removes the slot for good, so it must stay last.
 const WIDTHS = [560, 720, 960];
 app.whenReady().then(async () => {
-  const win = new BrowserWindow({ show: false, width: 1100, height: 1000 });
+  const win = new BrowserWindow({ show: false, width: 1100, height: 1000, webPreferences: { backgroundThrottling: false } });
   await win.loadFile(path.join(__dirname, 'index.html'));
   const js = (code) => win.webContents.executeJavaScript(code);
   await waitFor({ what: 'the cards drawn', read: () => js("document.querySelectorAll('.breakpoints-card').length >= 4"), until: (drawn) => drawn });

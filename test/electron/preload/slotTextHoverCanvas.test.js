@@ -178,7 +178,7 @@ const PAGE_SOURCE = [
      ipcMain.on('boot:read', (event) => { event.returnValue = undefined; });
      app.on('window-all-closed', () => app.quit());
      let probeState = async () => 'the page was not measured yet';
-     const { waitFor } = require(${JSON.stringify(repoPath('test/helpers/waitFor.js'))});
+     const { pollUntil, waitFor } = require(${JSON.stringify(repoPath('test/helpers/waitFor.js'))});
      app.whenReady().then(async () => {
        const win = new BrowserWindow({
          show: false, width: ${WINDOW_PX.width}, height: ${WINDOW_PX.height}, useContentSize: true,
@@ -212,14 +212,35 @@ const PAGE_SOURCE = [
        if (underAway !== 'body' && underAway !== 'html') {
          throw new Error('the point to click away on is not empty page: ' + JSON.stringify({ away, view, underAway }));
        }
-       // Every click the frame's page hears, kept for the failure message.
-       await run('window.heard = []; ' + frame + '.addEventListener("click", (e) => { if (heard.length < 100) { heard.push([e.clientX, e.clientY]); } }, true)');
-       probeState = async () => ({ away, view, clicksHeard: await run('window.heard'), lastPosts: (await posts()).slice(-4) });
+       // Every press the frame's page hears, kept for the failure message, and where it last heard the pointer move. The
+       // press is read from pointerup: the frame script keeps the click itself from the page.
+       await run('window.heard = []; window.pointerAt = undefined; ' + frame + '.addEventListener("pointerup", (e) => { if (heard.length < 100) { heard.push([e.clientX, e.clientY]); } }, true); ' +
+         frame + '.addEventListener("mousemove", (e) => { window.pointerAt = [e.clientX, e.clientY]; }, true)');
+       // Input reaches the page after sendInputEvent returns, and a page that has not painted yet drops it. The pointer is
+       // moved again until the page hears it there, so nothing below reads an answer to a move that never arrived.
+       const pointHeard = async (at, what) => {
+         await waitFor({
+           what: 'the page heard the pointer (' + what + ')',
+           read: () => { point(at); return run('window.pointerAt'); },
+           until: (heard) => Array.isArray(heard) && heard[0] === Math.round(at.x) && heard[1] === Math.round(at.y),
+         });
+       };
+       const drawn = () => run('new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 0))))');
+       probeState = async () => ({ away, view, pressesHeard: await run('window.heard'), lastPosts: (await posts()).slice(-4) });
        const press = (at) => {
          inView(at);
          win.webContents.sendInputEvent({ type: 'mouseDown', x: Math.round(at.x), y: Math.round(at.y), button: 'left', clickCount: 1 });
          win.webContents.sendInputEvent({ type: 'mouseUp', x: Math.round(at.x), y: Math.round(at.y), button: 'left', clickCount: 1 });
        };
+       const pressCount = () => run('window.heard.length');
+       const pressHeard = async (at, what) => {
+         const before = await pressCount();
+         press(at);
+         await waitFor({ what: 'the page heard the press (' + what + ')', read: pressCount, until: (count) => count > before });
+       };
+       // A page that has not drawn yet hears the pointer move and still drops a press: the empty page is pressed until one is
+       // heard, once, and every press after that arrives.
+       await waitFor({ what: 'the page takes a press', read: () => { press(away); return pressCount(); }, until: (count) => count > 0 });
        // What the frame says about words is read from the pick a click makes, and the hover before it is kept to compare. A click
        // away first drops any earlier pick; a pick that is never reported (nothing there to pick) reads as none after a short settle.
        out.hoversOnWords = [];
@@ -227,15 +248,25 @@ const PAGE_SOURCE = [
          let picked;
          const attempts = options?.expectNone ? 1 : 5;
          for (let attempt = 0; attempt < attempts && picked === undefined; attempt += 1) {
-           point(away);
-           press(away);
+           await pointHeard(away, 'away from ' + what);
+           await pressHeard(away, 'away from ' + what);
            // Input reaches the page after these calls return. The posts are cleared only once the frame is heard to hold no pick,
            // so an earlier one still held (it waits for a selection this probe never sends) is never read as this click's.
            await waitFor({ what: 'the earlier pick dropped (' + what + ')', read: posts, until: (list) => list.filter((m) => m.type === 'avb:text-marks').at(-1)?.picked === undefined });
            await run('window.posts.length = 0');
-           point(at);
-           out.hoversOnWords.push(await waitFor({ what: 'the hover settled (' + what + ')', read: posts, until: (list) => list.some((m) => m.type === 'avb:text-marks'), pollCountMax: 4 }).then((list) => list.filter((m) => m.type === 'avb:text-marks').at(-1)?.hover).catch(() => undefined));
-           press(at);
+           await pointHeard(at, what);
+           // The first message after the move may still be the answer to the click away, which says nothing is hovered: on
+           // words, the hover waited for is the one under the pointer. Where none is expected, two drawn frames (the frame
+           // script reports on them) are enough for a wrong one to show. One that never comes is kept as none, for the checks.
+           const hovered = async () => (await posts()).filter((m) => m.type === 'avb:text-marks').at(-1)?.hover;
+           const under = (hover) => hover !== undefined && at.x >= hover.x && at.x <= hover.x + hover.w && at.y >= hover.y && at.y <= hover.y + hover.h;
+           if (options?.expectNone) {
+             await drawn();
+             out.hoversOnWords.push(await hovered());
+           } else {
+             out.hoversOnWords.push((await pollUntil({ what: 'the words hovered (' + what + ')', read: hovered, until: under })).value);
+           }
+           await pressHeard(at, what);
            picked = await waitFor({ what: 'the pick settled (' + what + ')', read: posts, until: (list) => list.some((m) => m.type === 'avb:text-marks' && m.picked !== undefined), pollCountMax: options?.expectNone ? 6 : 12 })
              .then((list) => list.filter((m) => m.type === 'avb:text-marks' && m.picked !== undefined).at(-1)?.picked)
              .catch(() => undefined);

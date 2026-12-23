@@ -136,7 +136,7 @@ const check = (what, condition, detail) => {
        return { firstPaint: window.firstPaint, before, after: { content: read('content'), equal: read('equal') } };
      })()\`;
      app.whenReady().then(async () => {
-       const win = new BrowserWindow({ show: false, width: 600, height: 300, useContentSize: true });
+       const win = new BrowserWindow({ show: false, width: 600, height: 300, useContentSize: true, webPreferences: { backgroundThrottling: false } });
        await win.loadFile(path.join(__dirname, 'index.html'));
        console.log(JSON.stringify(await win.webContents.executeJavaScript(measure)));
        app.quit();

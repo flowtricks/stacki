@@ -24,6 +24,8 @@ const PANE = { width: 882, height: 700 };
 const FLUID_PAGE_WIDTH_PX = PANE.width - 18;
 const SWITCHES = ['laptop', 'desktop', 'tablet', 'desktop', 'phone', 'desktop'];
 const DESKTOP_WIDTH_PX = 1440;
+// Frames recorded on each device before the next switch: a flicker shows within the first few after the commit.
+const FRAMES_PER_SWITCH = 5;
 // A framed device keeps 24px of the pane as its gutter (previewViewport.ts).
 const DESKTOP_SCALE = (PANE.width - 24) / DESKTOP_WIDTH_PX;
 const DEVICE_WIDTH_PX = { laptop: 1023, tablet: 767, phone: 479, desktop: DESKTOP_WIDTH_PX };
@@ -64,13 +66,13 @@ const HOST =
 const PROBE = (directory) => `
 const { app, BrowserWindow } = require('electron');
 const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
+const { pollUntil, waitFor } = require(${JSON.stringify(repoPath('test/helpers/waitFor.js'))});
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
 const DIRECTORY = ${JSON.stringify(directory)};
 const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html' };
 app.on('window-all-closed', () => {});
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const READ = \`(() => {
   const page = document.querySelector('.frame-clip iframe').contentWindow;
   return {
@@ -109,8 +111,14 @@ app.whenReady().then(async () => {
   try {
     for (const mode of ['before', 'after']) {
       await win.loadURL('http://127.0.0.1:' + server.address().port + '/?mode=' + mode);
-      for (let spin = 0; spin < 200 && !(await host('window.harness !== undefined && document.querySelector(".frame-clip iframe") !== null && document.querySelector(".frame-clip iframe").contentDocument.readyState === "complete"')); spin += 1) { await sleep(20); }
-      await sleep(400);
+      await waitFor({
+        what: 'the ' + mode + ' page loaded in its frame',
+        read: () => host('window.harness !== undefined && document.querySelector(".frame-clip iframe") !== null && document.querySelector(".frame-clip iframe").contentDocument.readyState === "complete"'),
+        until: (loaded) => loaded === true,
+      });
+      // Both modes open at the pane's own width, once the pane is measured. A page that never gets there is read as
+      // it is, so the checks below name the width it had.
+      await pollUntil({ what: 'the page laid out at the pane width', read: () => host(READ), until: (read) => read.innerWidth === ${FLUID_PAGE_WIDTH_PX} && read.scale === 1 });
       if (mode === 'after') {
         // Desktop as the canvas opens on it, then chosen.
         output.modes.unchosen = await host(READ);
@@ -123,15 +131,17 @@ app.whenReady().then(async () => {
       fs.writeFileSync(path.join(DIRECTORY, mode + '-desktop-${PANE.width}.png'), image.toPNG());
     }
     await host(RECORD);
-    // Each switch waits, bounded, until the recorder has drawn a frame with that device committed.
-    // A fixed pause was not enough on the Linux runner, where a hidden window's frames come slowly
-    // under load: the Phone switch was undone before any frame saw it (Check on a428bc5a).
+    // Each switch waits, bounded, until the recorder has drawn ${FRAMES_PER_SWITCH} frames with that device committed: the
+    // first proves the switch was seen (the Linux runner undid Phone before any frame saw it, Check on a428bc5a), the
+    // rest are where a late relayout would flicker.
     for (const device of ${JSON.stringify(SWITCHES)}) {
       const start = await host('window.frames_recorded.length');
       await host('window.harness.setDevice(' + JSON.stringify(device) + ')');
-      const seen = 'window.frames_recorded.slice(' + start + ').some((frame) => frame.device === ' + JSON.stringify(device) + ')';
-      for (let spin = 0; spin < 250 && !(await host(seen)); spin += 1) { await sleep(20); }
-      await sleep(60);
+      await pollUntil({
+        what: 'frames drawn with ' + device + ' committed',
+        read: () => host('window.frames_recorded.slice(' + start + ').filter((frame) => frame.device === ' + JSON.stringify(device) + ').length'),
+        until: (drawn) => drawn >= ${FRAMES_PER_SWITCH},
+      });
     }
     output.frames = await host('window.frames_recorded');
   } catch (error) { output.error = String((error && error.stack) || error); }

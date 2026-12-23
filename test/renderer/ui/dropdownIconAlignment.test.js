@@ -132,7 +132,7 @@ const MEASURE_TRIGGER = \`((selector) => {
   };
 })\`;
 app.whenReady().then(async () => {
-  const win = new BrowserWindow({ show: false, width: 520, height: 720, backgroundColor: '#191919' });
+  const win = new BrowserWindow({ show: false, width: 520, height: 720, backgroundColor: '#191919', webPreferences: { backgroundThrottling: false } });
   await win.loadURL('file://' + path.join(__dirname, 'index.html'));
   const run = (code) => win.webContents.executeJavaScript(code);
   await waitFor({ what: 'the fields drawn', read: () => run("document.querySelectorAll('.dd-trigger').length"), until: (count) => count === FIELDS.length });

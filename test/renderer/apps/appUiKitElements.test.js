@@ -322,7 +322,7 @@ const check = (what, condition, detail) => {
      } catch (error) { return { failed: String(error && error.stack || error) }; } })()\`;
      app.whenReady().then(async () => {
        try {
-         const win = new BrowserWindow({ show: false, width: 400, height: 500 });
+         const win = new BrowserWindow({ show: false, width: 400, height: 500, webPreferences: { backgroundThrottling: false } });
          await win.loadFile(path.join(__dirname, 'app.html'));
          const js = (code) => win.webContents.executeJavaScript(code);
          // Every element drawn (bounded, test/helpers/waitFor.js), not a fixed pause after load.

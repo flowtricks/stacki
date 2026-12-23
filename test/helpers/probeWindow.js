@@ -18,12 +18,17 @@
 // Runs inside the probe's Electron main process: the probe requires it by absolute path, as it does capturePage.js.
 
 const PROBE_SCREEN = Object.freeze({
-  // GitHub's windows-latest screen is 1024x768. Windows keeps a window's outer size to the screen: a 1200px request
-  // came back 1008px of content (8px of frame each side), and the title bar and frame take about 39px of height. These
-  // limits stay under both, so no runner clamps a window this helper opened.
+  // Below the content seen granted there (WINDOWS_CONTENT_SEEN), with room for a taller taskbar or title bar in a later
+  // runner image, so no runner clamps a window this helper opened.
   contentWidthPxMax: 1000,
-  contentHeightPxMax: 700,
+  contentHeightPxMax: 640,
 });
+
+// The most content GitHub's windows-latest runner has granted, both sides read from its logs and neither worked out
+// from the screen: a 1200px wide request came back 1008px (run 50269897312), and a 700px tall one 681px (run
+// 50470417946). The height limit was 700 at first, a guess from the title bar's height, and failed four nights running.
+// The limits above are tested against these numbers; change one only for a size a runner has shown.
+const WINDOWS_CONTENT_SEEN = Object.freeze({ width: 1008, height: 681 });
 
 /**
  * Why a probe window of `requested` content size (asked for) and `granted` (what the platform gave) cannot hold the
@@ -81,4 +86,4 @@ function openProbeWindow(BrowserWindow, options) {
   return win;
 }
 
-module.exports = { PROBE_SCREEN, openProbeWindow, probeWindowSizeProblem };
+module.exports = { PROBE_SCREEN, WINDOWS_CONTENT_SEEN, openProbeWindow, probeWindowSizeProblem };

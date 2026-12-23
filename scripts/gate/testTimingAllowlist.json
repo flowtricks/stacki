@@ -1505,14 +1505,6 @@
       "expires": "2027-05-18"
     },
     {
-      "file": "test/renderer/preview/desktopDeviceChromium.test.js",
-      "rule": "fixed-pause",
-      "count": 5,
-      "reason": "Since v1.4.7: settle pauses after a reached condition (400 ms, 60 ms); in progress, replace with waits on the drawn frame.",
-      "added": "2026-11-19",
-      "expires": "2026-12-19"
-    },
-    {
       "file": "test/renderer/preview/guidePersistence.test.js",
       "rule": "fixed-pause",
       "count": 2,
@@ -1545,14 +1537,6 @@
       "expires": "2027-05-18"
     },
     {
-      "file": "test/renderer/preview/previewDeviceKeysChromium.test.js",
-      "rule": "fixed-pause",
-      "count": 7,
-      "reason": "Since v1.4.7: settle pauses after keys and loads; in progress, replace with waits on the stage state.",
-      "added": "2026-11-19",
-      "expires": "2026-12-19"
-    },
-    {
       "file": "test/renderer/preview/previewLifecycle.test.js",
       "rule": "fixed-pause",
       "count": 1,
@@ -1575,14 +1559,6 @@
       "reason": "The settle helper used by older tests; the v1.4.7 dialog pauses are now waits on the dialog and the save.",
       "added": "2026-11-19",
       "expires": "2027-05-18"
-    },
-    {
-      "file": "test/renderer/preview/resizeHandlesChromium.test.js",
-      "rule": "fixed-pause",
-      "count": 8,
-      "reason": "Since v1.4.7: pauses between real input events and before reads of the drag; in progress, replace with waits on the readout and frame width.",
-      "added": "2026-11-19",
-      "expires": "2026-12-19"
     },
     {
       "file": "test/renderer/preview/resizeHandlesModes.test.js",
@@ -1995,7 +1971,7 @@
     {
       "file": "test/renderer/style/selectorWell.test.js",
       "rule": "fixed-pause",
-      "count": 24,
+      "count": 2,
       "reason": "Predates the test-timing scan (2026-11-19); replace each fixed pause with a wait on the state it reads, or a timing the test drives (docs/test-timing-audit.md).",
       "added": "2026-11-19",
       "expires": "2027-05-18"
@@ -2012,14 +1988,6 @@
       "file": "test/renderer/style/sourceChipPath.test.js",
       "rule": "fixed-pause",
       "count": 1,
-      "reason": "Predates the test-timing scan (2026-11-19); replace each fixed pause with a wait on the state it reads, or a timing the test drives (docs/test-timing-audit.md).",
-      "added": "2026-11-19",
-      "expires": "2027-05-18"
-    },
-    {
-      "file": "test/renderer/style/sourceMenu.test.js",
-      "rule": "fixed-pause",
-      "count": 3,
       "reason": "Predates the test-timing scan (2026-11-19); replace each fixed pause with a wait on the state it reads, or a timing the test drives (docs/test-timing-audit.md).",
       "added": "2026-11-19",
       "expires": "2027-05-18"

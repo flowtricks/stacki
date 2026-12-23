@@ -117,7 +117,7 @@ const check = (what, condition, detail) => {
      app.on('window-all-closed', () => app.quit());
      const { MOTION_SETTLED_EXPRESSION, pollUntil } = require(${JSON.stringify(repoPath('test/helpers/waitFor.js'))});
      app.whenReady().then(async () => {
-       const win = new BrowserWindow({ show: false, width: 720, height: 900 });
+       const win = new BrowserWindow({ show: false, width: 720, height: 900, webPreferences: { backgroundThrottling: false } });
        await win.loadFile(path.join(__dirname, 'index.html'));
        // Bounded waits on what is read next (test/helpers/waitFor.js), not fixed sleeps: the
        // modal drawn, and its sheet done easing into place before it is measured at rest.

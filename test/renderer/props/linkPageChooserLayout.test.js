@@ -112,7 +112,7 @@ const MEASURE = \`((popupSelector) => {
   };
 })\`;
 app.whenReady().then(async () => {
-  const win = new BrowserWindow({ show: false, width: 640, height: 520, backgroundColor: '#191919' });
+  const win = new BrowserWindow({ show: false, width: 640, height: 520, backgroundColor: '#191919', webPreferences: { backgroundThrottling: false } });
   await win.loadURL('file://' + path.join(__dirname, 'index.html'));
   await waitFor({ what: 'the triggers drawn', read: () => win.webContents.executeJavaScript("document.querySelectorAll('.dd-trigger').length"), until: (count) => count === 2 });
   const out = {};

@@ -33,6 +33,12 @@
 // or an expired or malformed entry fails the gate; a count below its entry is reported so the
 // entry can be lowered. New test code therefore cannot add either pattern silently, and the
 // existing ones carry a date by which they are fixed or justified again.
+//
+// Expiry is judged on the tree's day (testTimingTreeDay), the day HEAD was committed, not on the
+// clock: judged on the clock, one unchanged commit passed the night of 2026-12-19 and failed every
+// night after it, with nobody there to act. Now a commit keeps its verdict for good, and the first
+// commit made after an expiry fails at its author's push. The scan names what is due within
+// `noticeDaysMax` days (testTimingDueNotice) so the date is seen coming.
 
 import childProcess = require('node:child_process');
 import fs = require('node:fs');
@@ -43,6 +49,9 @@ export const TEST_TIMING_LIMITS = {
   entriesMax: 1000,
   countMax: 500,
   daysMax: 190,
+  // How far ahead an expiry is announced: long enough to fix a batch of files before it stops a push.
+  noticeDaysMax: 30,
+  noticeFilesPerDayMax: 10,
   textCharsMax: 500,
   fileCharsMax: 1024 * 1024,
   // Test files scanned, a runaway guard (about 2,000 on 2026-12-01, growing by hundreds a week).
@@ -185,12 +194,13 @@ function parseEntry(value: unknown, today: number): { readonly entry: TestTiming
 
 /**
  * Judge what the scan found against the allowlist. `found` maps a repository-relative,
- * `/`-separated file to its findings; `today` is a YYYY-MM-DD day. Pure.
+ * `/`-separated file to its findings; `day` is the YYYY-MM-DD day expiry is judged on, the tree's
+ * own (testTimingTreeDay). Pure.
  */
-export function judgeTestTiming(found: ReadonlyMap<string, readonly TestTimingFinding[]>, allowlistText: string, today: string): TestTimingVerdict {
-  const todayNumber = dayNumber(today);
-  if (todayNumber === undefined) {
-    throw new Error('Assertion failed: judgeTestTiming takes today as a YYYY-MM-DD day');
+export function judgeTestTiming(found: ReadonlyMap<string, readonly TestTimingFinding[]>, allowlistText: string, day: string): TestTimingVerdict {
+  const judgedDay = dayNumber(day);
+  if (judgedDay === undefined) {
+    throw new Error('Assertion failed: judgeTestTiming takes its day as a YYYY-MM-DD day');
   }
   if (allowlistText.length > TEST_TIMING_LIMITS.fileCharsMax) {
     return { problems: [`the allowlist is larger than ${TEST_TIMING_LIMITS.fileCharsMax} characters`], lowerable: [] };
@@ -210,7 +220,7 @@ export function judgeTestTiming(found: ReadonlyMap<string, readonly TestTimingFi
   const lowerable: string[] = [];
   const allowed = new Map<string, TestTimingEntry>();
   for (const value of entriesValue) {
-    const outcome = parseEntry(value, todayNumber);
+    const outcome = parseEntry(value, judgedDay);
     if ('problem' in outcome) {
       problems.push(outcome.problem);
       continue;
@@ -245,6 +255,51 @@ export function judgeTestTiming(found: ReadonlyMap<string, readonly TestTimingFi
   }
   assert(problems.length + lowerable.length >= 0, 'judgeTestTiming: a verdict lists what it found');
   return { problems, lowerable };
+}
+
+/**
+ * The entries due within `noticeDaysMax` days of `today`, or already past it, grouped by day: a warning, never a
+ * failure, so it may follow the clock. Malformed entries are left to judgeTestTiming, which fails on them. Pure.
+ */
+export function testTimingDueNotice(allowlistText: string, today: string): readonly string[] {
+  const todayNumber = dayNumber(today);
+  if (todayNumber === undefined) {
+    throw new Error('Assertion failed: testTimingDueNotice takes today as a YYYY-MM-DD day');
+  }
+  const filesByDay = new Map<string, string[]>();
+  for (const entry of readableEntries(allowlistText)) {
+    const expiresDay = dayNumber(entry.expires);
+    if (expiresDay !== undefined && expiresDay - todayNumber <= TEST_TIMING_LIMITS.noticeDaysMax) {
+      filesByDay.set(entry.expires, [...(filesByDay.get(entry.expires) ?? []), `${entry.file} (${entry.rule})`]);
+    }
+  }
+  return [...filesByDay]
+    .sort(([left], [right]) => left.localeCompare(right))
+    .map(([expires, files]) => {
+      const shown = files.slice(0, TEST_TIMING_LIMITS.noticeFilesPerDayMax);
+      const more = files.length > shown.length ? `\n    and ${files.length - shown.length} more` : '';
+      return `${files.length} entr${files.length === 1 ? 'y expires' : 'ies expire'} on ${expires}; a commit made after that day cannot be pushed until they are fixed:\n    ${shown.join('\n    ')}${more}`;
+    });
+}
+
+function readableEntries(allowlistText: string): readonly { readonly file: string; readonly rule: string; readonly expires: string }[] {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(allowlistText);
+  } catch {
+    return []; // judgeTestTiming reports it.
+  }
+  const entries: unknown = typeof parsed === 'object' && parsed !== null ? Object.fromEntries(Object.entries(parsed))['entries'] : undefined;
+  if (!Array.isArray(entries)) {
+    return [];
+  }
+  return entries.slice(0, TEST_TIMING_LIMITS.entriesMax).flatMap((value: unknown) => {
+    const record = typeof value === 'object' && value !== null ? Object.fromEntries(Object.entries(value)) : {};
+    const file = readText(record, 'file');
+    const rule = readText(record, 'rule');
+    const expires = readText(record, 'expires');
+    return file === undefined || rule === undefined || expires === undefined ? [] : [{ file, rule, expires }];
+  });
 }
 
 function remedy(rule: TestTimingRule): string {
@@ -283,6 +338,33 @@ export function testTimingFiles(root: string): readonly string[] {
   return files;
 }
 
+function git(root: string, argumentsList: readonly string[]): string {
+  try {
+    return childProcess.execFileSync('git', argumentsList, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  } catch (error: unknown) {
+    throw new Error(`test-timing: git ${argumentsList.join(' ')} failed in ${root}, so the day to judge expiry on is unknown: ${String(error)}`, {
+      cause: error,
+    });
+  }
+}
+
+/**
+ * The YYYY-MM-DD day (UTC) the tree's allowlist is judged on: the day HEAD was committed, which a shallow checkout
+ * also has. While the allowlist itself is being edited it is `today`, because an entry added now carries today's date
+ * and is not yet in any commit; a CI checkout is never in that state.
+ */
+export function testTimingTreeDay(root: string, today: string): string {
+  if (git(root, ['status', '--porcelain', '--', TEST_TIMING_ALLOWLIST.split(path.sep).join('/')]) !== '') {
+    return today;
+  }
+  const text = git(root, ['log', '-1', '--format=%ct', 'HEAD']);
+  const seconds = Number(text);
+  // The committer's epoch time, not `%cs`: that is the day in the committer's own time zone.
+  assert(/^\d+$/.test(text), `testTimingTreeDay: HEAD has a commit time, git said "${text.slice(0, 80)}"`);
+  assert(Number.isSafeInteger(seconds * 1000), 'testTimingTreeDay: the commit time is a safe integer');
+  return new Date(seconds * 1000).toISOString().slice(0, 10);
+}
+
 /** Scan the repository's test files. */
 export function measureTestTiming(root: string): ReadonlyMap<string, readonly TestTimingFinding[]> {
   const found = new Map<string, readonly TestTimingFinding[]>();
@@ -316,11 +398,12 @@ function main(): void {
     return;
   }
   const allowlistPath = path.join(root, TEST_TIMING_ALLOWLIST);
-  const verdict = judgeTestTiming(
-    found,
-    fs.existsSync(allowlistPath) ? fs.readFileSync(allowlistPath, 'utf8') : '{"entries":[]}',
-    new Date().toISOString().slice(0, 10),
-  );
+  const allowlistText = fs.existsSync(allowlistPath) ? fs.readFileSync(allowlistPath, 'utf8') : '{"entries":[]}';
+  const today = new Date().toISOString().slice(0, 10);
+  const verdict = judgeTestTiming(found, allowlistText, testTimingTreeDay(root, today));
+  for (const notice of testTimingDueNotice(allowlistText, today)) {
+    console.warn(`test-timing: WARNING: ${notice}`);
+  }
   for (const note of verdict.lowerable) {
     console.log(`test-timing: ${note}`);
   }

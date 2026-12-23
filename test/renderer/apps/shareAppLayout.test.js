@@ -206,7 +206,7 @@ const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/
      app.whenReady().then(async () => {
        const results = {};
        for (const state of ${JSON.stringify(STATES)}) {
-         const win = new BrowserWindow({ show: false, width: 900, height: 700, useContentSize: true });
+         const win = new BrowserWindow({ show: false, width: 900, height: 700, useContentSize: true, webPreferences: { backgroundThrottling: false } });
          await win.loadFile(path.join(__dirname, 'index.html'), { query: { state } });
          results[state] = await win.webContents.executeJavaScript(measure);
          const rectangle = results[state].modal;

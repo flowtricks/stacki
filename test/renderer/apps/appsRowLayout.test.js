@@ -171,7 +171,7 @@ const summary = (id, name, description, update) => ({
        app.exit(1);
      });
      app.whenReady().then(async () => {
-       const win = new BrowserWindow({ show: false, width: 600, height: 600 });
+       const win = new BrowserWindow({ show: false, width: 600, height: 600, webPreferences: { backgroundThrottling: false } });
        const { waitFor } = require(${JSON.stringify(repoPath('test/helpers/waitFor.js'))});
        const js = (code) => win.webContents.executeJavaScript(code);
        // Waits, bounded (test/helpers/waitFor.js), until the page shows what the step did (the

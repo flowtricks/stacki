@@ -127,7 +127,7 @@ app.disableHardwareAcceleration();
 app.whenReady().then(async () => {
   const seen = [];
   for (const width of ${JSON.stringify(WIDTHS)}) {
-    const window = new BrowserWindow({ width: width + 40, height: 800, show: false });
+    const window = new BrowserWindow({ width: width + 40, height: 800, show: false, webPreferences: { backgroundThrottling: false } });
     await window.loadURL('file://' + ${JSON.stringify(path.join(directory, 'index.html'))} + '?w=' + width);
     const read = \`(async () => {
       // The page draws on its first frame; a mutation observer resumes the moment the table box exists, with no guessed delay

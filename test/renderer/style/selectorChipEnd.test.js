@@ -180,7 +180,7 @@ assert.match(css, /\.embed-editor_selector-chip-text \{[^}]*direction: rtl;[^}]*
      const fs = require('node:fs');
      app.on('window-all-closed', () => app.quit());
      app.whenReady().then(async () => {
-       const win = new BrowserWindow({ show: false, width: 900, height: 600 });
+       const win = new BrowserWindow({ show: false, width: 900, height: 600, webPreferences: { backgroundThrottling: false } });
        await win.loadFile(${JSON.stringify(path.join(buildDirectory, 'index.html'))});
        const { pollUntil } = require(${JSON.stringify(repoPath('test/helpers/waitFor.js'))});
        await pollUntil({ what: 'the chips drawn', read: () => win.webContents.executeJavaScript("document.querySelectorAll('.embed-editor_selector-chip').length"), until: (count) => count > 0 });

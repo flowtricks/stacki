@@ -69,7 +69,7 @@ process.on('unhandledRejection', (error) => {
   app.exit(1);
 });
 app.whenReady().then(async () => {
-  const win = new BrowserWindow({ show: false, width: 900, height: 300, backgroundColor: '#191919' });
+  const win = new BrowserWindow({ show: false, width: 900, height: 300, backgroundColor: '#191919', webPreferences: { backgroundThrottling: false } });
   const out = {};
   for (const [name, query] of Object.entries({ wide: 'width=760', wideLit: 'width=760&preview=on', narrow: 'width=360', narrowLit: 'width=360&preview=on' })) {
     await win.loadURL('file://' + path.join(__dirname, 'index.html') + '?' + query);

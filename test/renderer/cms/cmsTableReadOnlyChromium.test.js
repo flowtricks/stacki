@@ -64,7 +64,7 @@ const drawn = async (what, expression) => {
   await pollUntil({ what: what + ', settled', read: () => js(MOTION_SETTLED_EXPRESSION), until: (settled) => settled });
 };
 app.whenReady().then(async () => {
-  const win = new BrowserWindow({ show: false, width: 940, height: 400, backgroundColor: '#191919' });
+  const win = new BrowserWindow({ show: false, width: 940, height: 400, backgroundColor: '#191919', webPreferences: { backgroundThrottling: false } });
   js = (code) => win.webContents.executeJavaScript(code);
   const dir = process.env.STACKI_CMS_SOURCE_SHOTS;
   const out = {};

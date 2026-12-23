@@ -36,11 +36,11 @@ No test files from the canvas drag, page settings or assets work were in the tre
 | `electron/preload/fragmentOutline.test.js`, `apps/appUiKitElements.test.js` | Poll intervals inside bounded waits | Kept: the pause is the poll interval, not the sync |
 | `electron/documents/pageEdit.test.ts` | A bounded quiet-wait; one observation window | Kept |
 | `studio/test/vendorSync.test.ts`, `styleRecompile.test.js` | Latency injected into fakes | Kept: awaited, never raced |
-| `renderer/preview/{desktopDevice,resizeHandles,previewDeviceKeys}Chromium.test.js` | 20 settle pauses after a condition is reached, and between real input events | **Open**, allowlisted until 2026-12-19: wait on the drawn frame, the readout and the stage instead |
+| `renderer/preview/{desktopDevice,resizeHandles,previewDeviceKeys}Chromium.test.js` | 20 settle pauses after a condition is reached, and between real input events | Fixed 2026-12-23: waits on the laid-out page, the handled key, the drawn drag step and the committed size |
 | `test/integration/*.js` | 20 pauses | Kept: manual scripts, not gate suites |
 
 Counted: **29 hazards fixed** (23 fixed pauses, 4 absolute-ms bounds, 2 timer-dependent counts or ratios), 2 blind retries made
-conditional, **1 product race fixed**, 32 kept with a reason, **20 open** with a 30-day expiry. Hard-coded
+conditional, **1 product race fixed**, 32 kept with a reason, the 20 left open then fixed on 2026-12-23. Hard-coded
 ports, Windows path separators, test-order dependence and working-tree reads: none found. The
 `localhost:4321` strings are jsdom URLs, the `C:\` paths are deliberate Windows fixtures, and the
 real servers listen on `server.address().port`.
@@ -60,7 +60,9 @@ same fix: wait on the phase.
 
 `scripts/gate/testTimingAllowlist.json` lists every site that exists today: file, rule, count,
 reason, the day it was added and its expiry (at most 190 days). The gate fails when a file has more
-sites than its entry, when a file has no entry, or when an entry has expired. It also fails on a malformed entry.
+sites than its entry, when a file has no entry, or when an entry has expired. Expiry is judged on the day HEAD
+was committed, not on the clock, so an unchanged commit never turns red overnight (it did on 2026-12-20): the first
+commit made after the date fails at its push. The gate warns 30 days ahead, naming the entries due. It also fails on a malformed entry.
 Fewer sites than the entry are reported, so the entry can be lowered. Refresh on purpose with
 `node dist/scripts/gate/testTimingScan.js --baseline` (it prints the current counts).
 

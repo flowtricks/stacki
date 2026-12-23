@@ -32,7 +32,7 @@ const ID = '6b1f2a9e-4c1d-4e0b-9a51-2f3d7c8e9a10';
 const COVER_PX = 324;
 // Within the content GitHub's 1024x768 Windows screen grants (test/helpers/probeWindow.js refuses more, and fails if a
 // runner clamps it): a 1200px window came back 1008px wide there, under the 1200px the natural widths were measured at.
-const WINDOW = { width: 1000, height: 700 };
+const WINDOW = { width: 1000, height: 640 };
 const ARRANGEMENTS = ['row', 'column', 'wrap'];
 // CHROME_LIMITS.framePaddingPx.
 const FRAME_PADDING_PX = 32;

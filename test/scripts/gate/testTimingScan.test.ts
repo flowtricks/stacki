@@ -5,14 +5,25 @@
 // expiry, so new test code cannot add one silently.
 // Methodology: scanTestTiming is pure; each pattern is pinned with lines that must count and the
 // near misses that must not. judgeTestTiming is pure; one valid entry is built, then each rule of
-// the allowlist is broken alone and its problem pinned. Last, the repository's own test files are
+// the allowlist is broken alone and its problem pinned. The day expiry is judged on is read from real
+// temporary repositories whose commits carry chosen dates, full and shallow. Last, the repository's own test files are
 // scanned and judged against the committed allowlist, so a new pause fails this suite as well as
 // the gate's static phase.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { test } from 'node:test';
-import { judgeTestTiming, measureTestTiming, scanTestTiming, TEST_TIMING_ALLOWLIST, TEST_TIMING_LIMITS } from '#dist/scripts/gate/testTimingScan.js';
+import {
+  judgeTestTiming,
+  measureTestTiming,
+  scanTestTiming,
+  TEST_TIMING_ALLOWLIST,
+  TEST_TIMING_LIMITS,
+  testTimingDueNotice,
+  testTimingTreeDay,
+} from '#dist/scripts/gate/testTimingScan.js';
 import type { TestTimingFinding } from '#dist/scripts/gate/testTimingScan.js';
 import { repositoryRoot } from '#dist/scripts/lib/repoRoot.js';
 
@@ -105,8 +116,61 @@ test('each broken allowlist rule fails with its own problem', () => {
   assert.throws(() => judgeTestTiming(found, '{"entries":[]}', 'today'), /YYYY-MM-DD day/);
 });
 
+const gitIn = (folder: string, argumentsList: readonly string[], date?: string): void => {
+  const environment = date === undefined ? process.env : { ...process.env, GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date };
+  execFileSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=', ...argumentsList], {
+    cwd: folder,
+    env: environment,
+    stdio: 'pipe',
+  });
+};
+
+test('expiry is judged on the day HEAD was committed: a commit keeps its verdict, a later commit does not', (context) => {
+  const folder = mkdtempSync(join(tmpdir(), 'stacki-timing-'));
+  context.after(() => rmSync(folder, { recursive: true, force: true }));
+  const root = join(folder, 'repository');
+  const allowlist = join(root, TEST_TIMING_ALLOWLIST);
+  mkdirSync(dirname(allowlist), { recursive: true });
+  const text = JSON.stringify({ entries: [ENTRY] });
+  writeFileSync(allowlist, text);
+  gitIn(folder, ['init', '--quiet', root]);
+  gitIn(root, ['add', '.']);
+  // The last valid day in UTC, already the next day where it was committed.
+  gitIn(root, ['commit', '--quiet', '-m', 'one'], '2027-01-20T01:00:00+0300');
+  const found = new Map([[ENTRY.file, sites(2)]]);
+  const problemsOn = (today: string): readonly string[] => judgeTestTiming(found, text, testTimingTreeDay(root, today)).problems;
+  assert.equal(testTimingTreeDay(root, '2027-01-19'), '2027-01-19');
+  assert.deepEqual(problemsOn('2027-01-19'), []);
+  assert.deepEqual(problemsOn('2028-06-01'), [], 'the same commit, judged long after the expiry, still passes');
+  const shallow = join(folder, 'shallow');
+  gitIn(root, ['commit', '--quiet', '--allow-empty', '-m', 'two'], '2027-01-20T12:00:00+0000');
+  gitIn(folder, ['clone', '--quiet', '--depth=1', `file://${root}`, shallow]);
+  assert.match(problemsOn('2027-01-20').join(), /expired on 2027-01-19/, 'the first commit after the expiry fails');
+  assert.equal(testTimingTreeDay(shallow, '2030-01-01'), '2027-01-20', 'a shallow checkout knows its day');
+  writeFileSync(allowlist, `${text}\n`);
+  assert.equal(testTimingTreeDay(root, '2027-02-02'), '2027-02-02', 'an allowlist being edited is judged today');
+  assert.throws(() => testTimingTreeDay(folder, '2027-01-19'), /test-timing: git status .* failed in .*the day to judge expiry on is unknown/);
+});
+
+test('entries due within the notice window are announced by day, and never fail', () => {
+  const text = JSON.stringify({ entries: [ENTRY, { ...ENTRY, file: 'test/b.test.js', expires: '2027-05-18' }] });
+  assert.deepEqual(testTimingDueNotice(text, '2026-12-19'), [], '31 days ahead');
+  const notice = testTimingDueNotice(text, '2026-12-20');
+  assert.equal(notice.length, 1);
+  assert.match(notice[0] ?? '', /^1 entry expires on 2027-01-19; .*\n {4}test\/renderer\/style\/example\.test\.js \(fixed-pause\)$/);
+  assert.equal(testTimingDueNotice(text, '2027-02-01').length, 1, 'an entry already past is still announced');
+  const many = JSON.stringify({ entries: Array.from({ length: 12 }, (_, index) => ({ ...ENTRY, file: `test/n${index}.test.js` })) });
+  assert.match(testTimingDueNotice(many, '2027-01-01')[0] ?? '', /^12 entries expire on .*\n {4}and 2 more$/s);
+  assert.deepEqual(testTimingDueNotice('{', '2027-01-01'), [], 'a broken file is judgeTestTiming to report');
+  assert.throws(() => testTimingDueNotice(text, 'today'), /YYYY-MM-DD day/);
+});
+
 test("the repository's test files hold no fixed pause or absolute bound beyond the committed allowlist", () => {
   const root = repositoryRoot();
-  const verdict = judgeTestTiming(measureTestTiming(root), readFileSync(join(root, TEST_TIMING_ALLOWLIST), 'utf8'), new Date().toISOString().slice(0, 10));
+  const verdict = judgeTestTiming(
+    measureTestTiming(root),
+    readFileSync(join(root, TEST_TIMING_ALLOWLIST), 'utf8'),
+    testTimingTreeDay(root, new Date().toISOString().slice(0, 10)),
+  );
   assert.deepEqual(verdict.problems, []);
 });

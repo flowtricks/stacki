@@ -108,7 +108,7 @@ const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/
      });
      const { MOTION_SETTLED_EXPRESSION, pollUntil } = require(${JSON.stringify(repoPath('test/helpers/waitFor.js'))});
      app.whenReady().then(async () => {
-       const win = new BrowserWindow({ show: false, width: 380, height: 520, useContentSize: true });
+       const win = new BrowserWindow({ show: false, width: 380, height: 520, useContentSize: true, webPreferences: { backgroundThrottling: false } });
        await win.loadFile(${JSON.stringify(path.join(directory, 'index.html'))});
        const js = (code) => win.webContents.executeJavaScript(code);
        await pollUntil({ what: 'the harness mounted', read: () => js("typeof window.__show === 'function'"), until: (mounted) => mounted });

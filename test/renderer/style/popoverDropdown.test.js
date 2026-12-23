@@ -18,6 +18,9 @@
 // the only question that matters: at the option's own coordinates, is the
 // option what you would hit? Each step waits, bounded, on the state it reads next
 // (test/helpers/waitFor.js), including the popover's and the menu's opening motion.
+// The dropdown's button is pressed exactly once: it toggles, so a repeated press whose
+// first one was only late closes the list again. Presses are repeated on the popover's
+// empty edge instead, where they do nothing, until the page is seen to take one.
 
 const fs = require('fs');
 const path = require('path');
@@ -115,13 +118,20 @@ const check = (what, condition, detail) => {
     `const { app, BrowserWindow } = require('electron');
      const path = require('path');
      app.on('window-all-closed', () => app.quit());
+     // A probe error ends the run with its message, not a silent spawn timeout.
+     process.on('unhandledRejection', (error) => {
+       console.error('probe failed: ' + String((error && error.stack) || error));
+       app.exit(1);
+     });
      app.whenReady().then(async () => {
-       const win = new BrowserWindow({ show: false, width: 900, height: 700 });
+       // Hidden, so throttling must be off: the popups' open motion runs on animation frames a runner may pause for a
+       // background page.
+       const win = new BrowserWindow({ show: false, width: 900, height: 700, webPreferences: { backgroundThrottling: false } });
        await win.loadFile(${JSON.stringify(path.join(buildDirectory, 'index.html'))});
        const js = (code) => win.webContents.executeJavaScript(code);
        // Bounded waits on what the next step reads (test/helpers/waitFor.js), not fixed sleeps.
-       const { MOTION_SETTLED_EXPRESSION, pollUntil } = require(${JSON.stringify(repoPath('test/helpers/waitFor.js'))});
-       const settled = (what) => pollUntil({ what, read: () => js(MOTION_SETTLED_EXPRESSION), until: (still) => still });
+       const { MOTION_SETTLED_EXPRESSION, pollUntil, waitFor } = require(${JSON.stringify(repoPath('test/helpers/waitFor.js'))});
+       const settled = (what) => waitFor({ what, read: () => js(MOTION_SETTLED_EXPRESSION), until: (still) => still });
        // A real press, from the browser's own input pipeline — a dispatched event
        // would be delivered to the element it is dispatched ON, which is exactly
        // the question being asked here.
@@ -130,7 +140,7 @@ const check = (what, condition, detail) => {
          win.webContents.sendInputEvent({ type: 'mouseUp', x, y, button: 'left', clickCount: 1 });
        };
        // The popover scales open: its trigger is measured once it is drawn and still.
-       await pollUntil({
+       await waitFor({
          what: 'the popover and its trigger drawn',
          read: () => js("document.querySelector('.embed-editor_layer-popover-box') !== null && document.querySelector('.u-select-button') !== null"),
          until: (drawn) => drawn,
@@ -152,15 +162,30 @@ const check = (what, condition, detail) => {
          "(inside)' : ' (OUTSIDE)')), true); window.addEventListener('scroll', " +
          "(e) => window.__why.push('scroll from ' + String(e.target.className || " +
          "e.target.nodeName).slice(0, 30)), true); true");
-       // A hidden window on GitHub's older Linux runner can drop the first press while it
-       // is still settling; press again until the list opens, a bounded number of times.
-       for (let attempt = 0; attempt < 20; attempt += 1) {
-         await clickAt(trigger.x, trigger.y);
-         const listed = await pollUntil({ what: 'the list open', read: () => js("!!document.querySelector('.u-select-list')"), until: (open) => open, pollCountMax: 10 });
-         if (listed.kind === 'reached') {
-           break;
-         }
+       // A hidden window that is still settling can drop its first presses, and a loaded one delivers them late. So the
+       // popover's empty edge is pressed until the page hears a press: presses arrive in order, so the one on the
+       // button after it arrives too, and is the only one the button gets.
+       const edge = await js("(() => { const b = document.querySelector('.embed-editor_layer-popover-box'); " +
+         "const r = b.getBoundingClientRect(); const x = Math.round(r.left + 3), y = Math.round(r.top + r.height/2); " +
+         "return { x, y, empty: document.elementFromPoint(x, y) === b } })()");
+       if (!edge.empty) {
+         throw new Error('the popover has no empty edge to press: ' + JSON.stringify(edge));
        }
+       // One press per ten looks (half a second): more would queue up ahead of the button's on a page that is only slow.
+       let looks = 0;
+       await waitFor({
+         what: 'the page takes a press',
+         read: async () => {
+           if (looks % 10 === 0) {
+             await clickAt(edge.x, edge.y);
+           }
+           looks += 1;
+           return js("window.__why.some((entry) => entry.startsWith('mousedown'))");
+         },
+         until: (heard) => heard,
+       });
+       await clickAt(trigger.x, trigger.y);
+       await pollUntil({ what: 'the list open', read: () => js("!!document.querySelector('.u-select-list')"), until: (open) => open });
        // The menu scales open too; hit-test its option once it is still.
        await settled('the menu opened');
        out.opened = await js("!!document.querySelector('.u-select-list')");
@@ -187,7 +212,7 @@ const check = (what, condition, detail) => {
        // actually reacting to, so a failure here names its own cause.
        await clickAt(out.hit.x, out.hit.y);
        // The pick closes the menu; read what happened once it has.
-       await pollUntil({ what: 'the menu closed by the pick', read: () => js("document.querySelector('.u-select-list') === null"), until: (closed) => closed });
+       await waitFor({ what: 'the menu closed by the pick', read: () => js("document.querySelector('.u-select-list') === null"), until: (closed) => closed });
        out.why = await js('window.__why');
        out.afterPick = await js("({ popover: " +
          "!!document.querySelector('.embed-editor_layer-popover'), " +
@@ -215,7 +240,9 @@ const check = (what, condition, detail) => {
   const run = spawnSync(electronPath, [scriptPath], { encoding: 'utf8', timeout: 90000 });
   const line = (run.stdout || '').split('\n').find((line) => line.trim().startsWith('{'));
   if (!line) {
-    check('the probe ran in a browser', false, (run.stderr || run.stdout || '').slice(0, 400));
+    // The probe's own message first: Chromium can print pages of cache and GPU noise before it.
+    const said = run.stderr || run.stdout || '';
+    check('the probe ran in a browser', false, said.slice(Math.max(0, said.indexOf('probe failed: '))).slice(0, 400));
   } else {
     const out = JSON.parse(line);
     check('the popover does not clip by default', out.box.overflow === 'visible', out.box.overflow);

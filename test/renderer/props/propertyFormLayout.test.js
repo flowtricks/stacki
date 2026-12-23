@@ -199,7 +199,7 @@ const check = (what, condition, detail) => {
        return Math.round(tooltip.getBoundingClientRect().height);
      })()\`;
      app.whenReady().then(async () => {
-       const win = new BrowserWindow({ show: false, width: 960, height: 1000 });
+       const win = new BrowserWindow({ show: false, width: 960, height: 1000, webPreferences: { backgroundThrottling: false } });
        await win.loadFile(path.join(__dirname, 'index.html'));
        // Which read failed, since Electron's own error does not say.
        const run = (code) =>

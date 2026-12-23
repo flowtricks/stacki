@@ -117,7 +117,7 @@ const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/
        app.exit(1);
      });
      app.whenReady().then(async () => {
-       const win = new BrowserWindow({ show: false, width: 700, height: 600 });
+       const win = new BrowserWindow({ show: false, width: 700, height: 600, webPreferences: { backgroundThrottling: false } });
        win.webContents.on('console-message', (...a) => console.error('CONSOLE ' + JSON.stringify(a).slice(0, 400)));
        await win.loadFile(${JSON.stringify(path.join(buildDirectory, 'index.html'))});
        const js = (code) => win.webContents.executeJavaScript(code).catch((error) => { console.error('PROBE FAIL ' + String(error).slice(0, 300) + ' IN ' + code.slice(0, 120)); throw error; });

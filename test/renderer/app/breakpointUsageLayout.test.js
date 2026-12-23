@@ -90,7 +90,7 @@ process.on('unhandledRejection', (error) => {
 // text at 760px: the windows below show each of those layouts.
 const WIDTHS = [560, 720, 960];
 app.whenReady().then(async () => {
-  const win = new BrowserWindow({ show: false, width: 1100, height: 1000 });
+  const win = new BrowserWindow({ show: false, width: 1100, height: 1000, webPreferences: { backgroundThrottling: false } });
   await win.loadFile(path.join(__dirname, 'index.html'));
   const js = (code) => win.webContents.executeJavaScript(code);
   await waitFor({ what: 'the usage lines drawn', read: () => js("document.querySelectorAll('.breakpoints-usage-toggle').length >= 4"), until: (drawn) => drawn });

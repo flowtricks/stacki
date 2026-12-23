@@ -63,13 +63,13 @@ const HOST =
 const PROBE = (directory) => `
 const { app, BrowserWindow } = require('electron');
 const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
+const { pollUntil, waitFor, waitForSteady } = require(${JSON.stringify(repoPath('test/helpers/waitFor.js'))});
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
 const DIRECTORY = ${JSON.stringify(directory)};
 const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html' };
 app.on('window-all-closed', () => {});
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const READ = \`(() => {
   const frame = document.querySelector('.frame-sized');
   const page = frame.querySelector('.frame-clip').getBoundingClientRect();
@@ -98,17 +98,25 @@ app.whenReady().then(async () => {
   try {
     for (const mode of ['design', 'preview']) {
       await win.loadURL('http://127.0.0.1:' + server.address().port + '/?mode=' + mode);
-      for (let spin = 0; spin < 200 && !(await host('window.harness !== undefined && document.querySelector(".frame-sized") !== null')); spin += 1) { await sleep(20); }
-      await sleep(400);
-      // The pointer over the stage shows the handles (they fade in on hover). Wait, bounded, for the
-      // fade to finish instead of a fixed pause: on the macOS runner the first mode was read while
-      // its handles were still at opacity 0 (Check on a428bc5a). The move is repeated, since a hover
-      // can be missed while the page is still settling; one that never arrives fails at the bound.
-      const shown = 'Array.from(document.querySelectorAll(".frame-sized .rz-w, .frame-sized .rz-e, .frame-sized .rz-s")).every((handle) => getComputedStyle(handle).opacity === "1")';
-      for (let spin = 0; spin < 100 && !(await host(shown)); spin += 1) {
-        if (spin % 10 === 0) { mouse('mouseMove', 40 + (spin % 20), 40); }
-        await sleep(30);
-      }
+      await waitFor({
+        what: 'the ' + mode + ' frame drawn with its page loaded',
+        read: () => host('window.harness !== undefined && document.querySelector(".frame-sized iframe") !== null && document.querySelector(".frame-sized iframe").contentDocument.readyState === "complete"'),
+        until: (loaded) => loaded === true,
+      });
+      // The pointer over the stage shows the handles (they fade in on hover): wait for the fade to finish (on the
+      // macOS runner the first mode was read at opacity 0, Check on a428bc5a) and for the frame and handles to stay
+      // put. The move is repeated from alternating places, since Chromium drops input sent before the page's first
+      // paint; a hover that never arrives fails at the bound.
+      let moves = 0;
+      await waitForSteady({
+        what: 'the ' + mode + ' handles shown and at rest',
+        read: () => {
+          moves += 1;
+          mouse('mouseMove', 40 + (moves % 2), 40);
+          return host(READ);
+        },
+        until: (read) => ['w', 'e', 's'].every((edge) => read.handles[edge].opacity === '1'),
+      });
       output.modes[mode] = await host(READ);
       const image = await capturePageRetrying(win.webContents);
       fs.writeFileSync(path.join(DIRECTORY, mode + '.png'), image.toPNG());
@@ -117,19 +125,33 @@ app.whenReady().then(async () => {
     const handle = output.modes.preview.handles.e.box;
     const x = handle.left + handle.width / 2;
     const y = handle.top + handle.height / 2;
-    mouse('mouseMove', x, y);
-    await sleep(100);
+    await waitFor({
+      what: 'the pointer over the right handle',
+      read: () => {
+        mouse('mouseMove', x, y);
+        return host('document.querySelector(".frame-sized .rz-e").matches(":hover")');
+      },
+      until: (hovered) => hovered === true,
+    });
     mouse('mouseDown', x, y);
+    const READOUT = '(document.querySelector(".rz-readout") === null ? "" : document.querySelector(".rz-readout").textContent)';
+    let shown = await waitFor({ what: 'the drag started, its readout shown', read: () => host(READOUT), until: (text) => text !== '' });
+    // Each move is drawn before the next is sent, so the drag is six real steps and not one coalesced jump.
     for (let step = 1; step <= 6; step += 1) {
+      const last = shown;
       mouse('mouseMove', x + (${DRAG_PX} * step) / 6, y);
-      await sleep(40);
+      shown = await waitFor({ what: 'drag step ' + step + ' drawn', read: () => host(READOUT), until: (text) => text !== last });
     }
-    await sleep(100);
     const during = await capturePageRetrying(win.webContents);
     fs.writeFileSync(path.join(DIRECTORY, 'preview-drag.png'), during.toPNG());
-    const readout = await host('document.querySelector(".rz-readout") === null ? "" : document.querySelector(".rz-readout").textContent');
+    const readout = await host(READOUT);
     mouse('mouseUp', x + ${DRAG_PX}, y);
-    await sleep(300);
+    // The readout leaves in the commit that hands the drag's size to React. What that commit left is read as it is.
+    await pollUntil({
+      what: 'the drag released and its size committed',
+      read: () => host('({ readout: ' + READOUT + ', device: window.harness.device })'),
+      until: (state) => state.readout === '' && state.device === 'custom',
+    });
     output.dragged = { ...(await host(READ)), readout };
   } catch (error) { output.error = String((error && error.stack) || error); }
   console.log(JSON.stringify(output));

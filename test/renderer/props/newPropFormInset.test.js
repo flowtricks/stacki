@@ -113,7 +113,7 @@ const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/
        return { insets, bottom: parts.actions ? Math.round((contentBottom - parts.actions.bottom) * 10) / 10 : undefined, scrollWide: popup.scrollWidth > popup.clientWidth + 1 };
      })()\`;
      app.whenReady().then(async () => {
-       const win = new BrowserWindow({ show: false, width: 760, height: 900 });
+       const win = new BrowserWindow({ show: false, width: 760, height: 900, webPreferences: { backgroundThrottling: false } });
        await win.loadFile(path.join(__dirname, 'index.html'));
        const run = (code) => win.webContents.executeJavaScript(code).catch((error) => { throw new Error(String(error) + ' in: ' + code.slice(0, 160)); });
        const shows = (what, expression) => waitFor({ what, read: () => run('Boolean(' + expression + ')'), until: (shown) => shown });

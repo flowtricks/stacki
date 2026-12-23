@@ -102,7 +102,7 @@ process.on('unhandledRejection', (error) => {
 });
 app.whenReady().then(async () => {
   // show: false keeps the window off the screen; capturePage still paints it.
-  const win = new BrowserWindow({ show: false, width: 680, height: 480, backgroundColor: '#191919' });
+  const win = new BrowserWindow({ show: false, width: 680, height: 480, backgroundColor: '#191919', webPreferences: { backgroundThrottling: false } });
   win.webContents.on('console-message', (event) => console.error('page: ' + (event.message || '')));
   const js = (code) => win.webContents.executeJavaScript(code);
   const dir = process.env.STACKI_PICKER_SHOTS;

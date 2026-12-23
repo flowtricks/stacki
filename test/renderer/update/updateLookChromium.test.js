@@ -63,7 +63,7 @@ const drawn = async (what, expression) => {
 };
 app.whenReady().then(async () => {
   // show: false keeps the window off the screen; capturePage still paints it.
-  const win = new BrowserWindow({ show: false, width: 520, height: 520, backgroundColor: '#191919' });
+  const win = new BrowserWindow({ show: false, width: 520, height: 520, backgroundColor: '#191919', webPreferences: { backgroundThrottling: false } });
   win.webContents.on('console-message', (event) => console.error('page: ' + (event.message || '')));
   js = (code) => win.webContents.executeJavaScript(code);
   const dir = process.env.STACKI_UPDATE_SHOTS;

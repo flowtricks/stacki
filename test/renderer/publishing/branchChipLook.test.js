@@ -78,7 +78,7 @@ const drawn = async (what, expression) => {
 let js;
 const cases = JSON.parse(process.env.STACKI_CASES);
 app.whenReady().then(async () => {
-  const win = new BrowserWindow({ show: false, width: 800, height: 420, backgroundColor: '#191919' });
+  const win = new BrowserWindow({ show: false, width: 800, height: 420, backgroundColor: '#191919', webPreferences: { backgroundThrottling: false } });
   js = (code) => win.webContents.executeJavaScript(code);
   const dir = process.env.STACKI_BRANCH_SHOTS;
   const shoot = async (name) => {

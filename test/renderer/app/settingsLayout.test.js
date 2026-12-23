@@ -113,7 +113,7 @@ process.on('unhandledRejection', (error) => {
   app.exit(1);
 });
 app.whenReady().then(async () => {
-  const win = new BrowserWindow({ show: false, width: 1000, height: 760 });
+  const win = new BrowserWindow({ show: false, width: 1000, height: 760, webPreferences: { backgroundThrottling: false } });
   await win.loadFile(path.join(__dirname, 'index.html'));
   const js = (code) => win.webContents.executeJavaScript(code);
   // The OS clamps a window to the screen, and a short screen (1280x661 here) left the page under 760px, so a

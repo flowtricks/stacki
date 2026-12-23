@@ -118,7 +118,7 @@ const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/
        };
      })()\`;
      app.whenReady().then(async () => {
-       const win = new BrowserWindow({ show: false, width: 900, height: 700 });
+       const win = new BrowserWindow({ show: false, width: 900, height: 700, webPreferences: { backgroundThrottling: false } });
        await win.loadFile(path.join(__dirname, 'index.html'));
        const run = (code) => win.webContents.executeJavaScript(code);
        const screens = path.join(__dirname, 'screens');

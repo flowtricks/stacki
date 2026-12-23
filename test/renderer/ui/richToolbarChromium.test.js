@@ -169,7 +169,7 @@ const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
-const { MOTION_SETTLED_EXPRESSION, waitFor } = require(${JSON.stringify(repoPath('test/helpers/waitFor.js'))});
+const { MOTION_SETTLED_EXPRESSION, pollUntil, waitFor, waitForSteady } = require(${JSON.stringify(repoPath('test/helpers/waitFor.js'))});
 const DIRECTORY = ${JSON.stringify(directory)};
 const WIDTHS_PX = ${JSON.stringify(WIDTHS_PX)};
 const MODIFIER = process.platform === 'darwin' ? 'meta' : 'control';
@@ -240,12 +240,22 @@ app.whenReady().then(async () => {
     await host('window.steps.width(280)');
     output.focusedMore = await host('window.steps.focusMore()');
     key('Enter');
-    output.firstRow = await host('window.steps.menuRows().then(() => window.steps.focused())');
+    // A key reaches the page after sendInputEvent returns, and a script can run first: read at once, focus was still on
+    // the first row on a loaded runner (runs 50470417946 and 51033906803). So each read waits for focus to move, and the
+    // rows' for it to stay: a menu that took focus back to its first row would still fail. A focus that never moves is
+    // reported as it was last seen, by check().
+    const focused = () => host('window.steps.focused()');
+    const onRow = (at) => typeof at.role === 'string' && at.role.startsWith('menuitem');
+    output.firstRow = (await pollUntil({ what: 'focus on a menu row', read: focused, until: onRow })).value;
     key('Down');
-    output.secondRow = await host('window.steps.focused()');
+    output.secondRow = await waitForSteady({
+      what: 'focus resting on the next row',
+      read: focused,
+      until: (at) => onRow(at) && at.label !== output.firstRow.label,
+    }).catch(focused);
     key('Escape');
     await host('window.steps.closed()');
-    output.afterEscape = await host('window.steps.focused()');
+    output.afterEscape = (await pollUntil({ what: 'focus back on the More button', read: focused, until: (at) => at.label === 'More formatting' })).value;
 
     // A row acts on the text's selection: Underline from the menu underlines the selected words.
     await host('window.steps.select("close to")');

@@ -152,7 +152,7 @@ const check = (what, condition, detail) => {
      // True once no popup is opening or closing and nothing is animating.
      const motionOver = 'document.querySelector(\\'[data-popup-phase="opening"], [data-popup-phase="closing"]\\') === null && document.getAnimations().length === 0';
      async function session(file) {
-       const win = new BrowserWindow({ show: false, width: 400, height: 500 });
+       const win = new BrowserWindow({ show: false, width: 400, height: 500, webPreferences: { backgroundThrottling: false } });
        await win.loadFile(path.join(__dirname, file));
        const js = (code) => win.webContents.executeJavaScript(code);
        const rest = await waitFor({

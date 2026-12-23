@@ -126,7 +126,7 @@ const check = (what, condition, detail) => {
        app.exit(1);
      });
      app.whenReady().then(async () => {
-       const win = new BrowserWindow({ show: false, width: 420, height: 700, useContentSize: true });
+       const win = new BrowserWindow({ show: false, width: 420, height: 700, useContentSize: true, webPreferences: { backgroundThrottling: false } });
        await win.loadFile(${JSON.stringify(path.join(buildDirectory, 'index.html'))});
        const js = (code) => win.webContents.executeJavaScript(code);
        await js("window.__resizes = 0; window.addEventListener('resize', () => { window.__resizes += 1; })");

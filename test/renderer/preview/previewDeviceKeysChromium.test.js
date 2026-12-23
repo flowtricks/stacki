@@ -38,7 +38,7 @@ const MODIFIER = process.platform === 'darwin' ? 'meta' : 'control';
 
 const HARNESS = `
 import ${JSON.stringify(repoPath('src/app/styles.css'))};
-import React, { useState } from 'react';
+import React, { useLayoutEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { SizedFrame, PreviewModeStage } from ${JSON.stringify(repoPath('src/features/preview/SizedFrame.tsx'))};
 import { usePreviewSizing, usePreviewDimensions } from ${JSON.stringify(repoPath('src/features/preview/usePreviewSizing.ts'))};
@@ -56,6 +56,10 @@ const BREAKPOINTS = resolveBreakpoints([
 
 // The forwarded key, replayed on the document as appNodeEdits.ts replays it.
 window.addEventListener('message', (event) => {
+  if (event.data && event.data.probe === 'keyup') {
+    window.harness.keysReleased += 1;
+    return;
+  }
   const message = parseShortcutMessage(event.data);
   if (message === undefined || message.name !== 'key') {
     return;
@@ -63,6 +67,10 @@ window.addEventListener('message', (event) => {
   window.harness.forwarded += 1;
   document.dispatchEvent(new KeyboardEvent('keydown', { key: message.key, metaKey: message.meta, ctrlKey: message.meta, bubbles: true, cancelable: true }));
 });
+
+// A key pressed in the editor is released here; one pressed in the site is told by its page (SITE), in a message that
+// queues behind the key it forwarded. Counted either way, a release means the press before it was fully handled.
+window.addEventListener('keyup', () => { window.harness.keysReleased += 1; }, true);
 
 function Canvas({ device, setDevice, dimensions }) {
   const sizing = usePreviewSizing(device, dimensions, BREAKPOINTS, { deviceShortcuts: true, desktopFramePx: 1440 }, setDevice);
@@ -79,13 +87,17 @@ function Harness() {
   const [device, setDevice] = useState('desktop');
   const [mode, setMode] = useState('preview');
   const dimensions = usePreviewDimensions();
+  // The probe's barrier: React commits a device change queued before setBarrier no later than the barrier itself.
+  const [barrier, setBarrier] = useState(0);
+  useLayoutEffect(() => { window.harness.barrier = barrier; }, [barrier]);
+  window.harness.setBarrier = setBarrier;
   window.harness.device = device;
   window.harness.setMode = setMode;
   return React.createElement(React.Fragment, undefined,
     React.createElement(Canvas, { device, setDevice, dimensions }),
     mode === 'preview' ? React.createElement(PreviewMode, { device, setDevice, dimensions }) : undefined);
 }
-window.harness = { forwarded: 0 };
+window.harness = { forwarded: 0, keysReleased: 0, barrier: 0 };
 createRoot(document.getElementById('root')).render(React.createElement(Harness));
 `;
 
@@ -111,11 +123,15 @@ const SITE =
   '</style></head><body><header>Site</header><h1 style="margin:24px">A page in the preview</h1><p id="size" style="margin:0 24px"></p>' +
   '<div class="band"></div><input id="field" style="margin:0 24px"><textarea id="area" style="margin:0 24px"></textarea>' +
   '<div id="editable" contenteditable="true" style="margin:24px;height:40px;background:#eee"></div>' +
-  '<script src="/frame.js"></script></body></html>';
+  // The key's release, told to the host (HARNESS), and the pointer's last arrival, read by the probe.
+  '<script src="/frame.js"></script><script>window.pointerMoves=0;' +
+  'addEventListener("keyup",function(){parent.postMessage({probe:"keyup"},"*")},true);' +
+  'addEventListener("mousemove",function(){window.pointerMoves+=1},true)</script></body></html>';
 
 const PROBE = (directory) => `
 const { app, BrowserWindow } = require('electron');
 const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
+const { pollUntil, waitFor } = require(${JSON.stringify(repoPath('test/helpers/waitFor.js'))});
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
@@ -123,7 +139,6 @@ const DIRECTORY = ${JSON.stringify(directory)};
 const EXPECTED = ${JSON.stringify(EXPECTED)};
 const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html' };
 app.on('window-all-closed', () => {});
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const READ = \`(() => {
   const site = document.querySelector('.preview-mode-stage iframe');
   const siteWindow = site === null ? undefined : site.contentWindow;
@@ -155,29 +170,65 @@ app.whenReady().then(async () => {
     win.webContents.sendInputEvent({ type: 'mouseDown', x: Math.round(x), y: Math.round(y), button: 'left', clickCount: 1 });
     win.webContents.sendInputEvent({ type: 'mouseUp', x: Math.round(x), y: Math.round(y), button: 'left', clickCount: 1 });
   };
+  // Whatever the input just handled asked of React is on screen: what a "nothing changed" check reads after.
+  let barrier = 0;
+  const committed = async () => {
+    barrier += 1;
+    await host('window.harness.setBarrier(' + barrier + '), true');
+    await waitFor({ what: 'React committed what the input asked for', read: () => host('window.harness.barrier'), until: (value) => value === barrier });
+  };
+  // The state once until holds, or as it stands at the bound, so the checks name what was wrong with it.
+  const readWhen = async (what, until) => (await pollUntil({ what, read: () => host(READ), until })).value;
   const press = async (key, modifiers) => {
     win.webContents.sendInputEvent({ type: 'keyDown', keyCode: key, modifiers });
     win.webContents.sendInputEvent({ type: 'char', keyCode: key, modifiers });
+    const released = await host('window.harness.keysReleased');
     win.webContents.sendInputEvent({ type: 'keyUp', keyCode: key, modifiers });
-    await sleep(250);
+    await waitFor({ what: 'the release of ' + key + ' handled', read: () => host('window.harness.keysReleased'), until: (count) => count > released });
+    await committed();
   };
-  // A click on an element of the site, by its box in the host's coordinates.
+  // A click on an element of the site, by its box in the host's coordinates, until focus is where it puts it: in the
+  // site for h1, in the field itself for a field.
   const clickInSite = async (selector) => {
     const box = await host('(() => { const frame = document.querySelector(".preview-mode-stage iframe"); const outer = frame.getBoundingClientRect(); const scale = outer.width / frame.offsetWidth; const inner = frame.contentDocument.querySelector(' + JSON.stringify(selector) + ').getBoundingClientRect(); return { x: outer.left + (inner.left + inner.width / 2) * scale, y: outer.top + (inner.top + Math.min(inner.height / 2, 12)) * scale }; })()');
+    // Chromium drops input sent before a page's first paint, so the click waits until the site hears the pointer.
+    const heard = await site('window.pointerMoves');
+    let moves = 0;
+    await waitFor({
+      what: 'the site hears the pointer over ' + selector,
+      read: () => {
+        moves += 1;
+        win.webContents.sendInputEvent({ type: 'mouseMove', x: Math.round(box.x) + (moves % 2), y: Math.round(box.y) });
+        return site('window.pointerMoves');
+      },
+      until: (count) => count > heard,
+    });
     click(box.x, box.y);
-    await sleep(200);
+    await waitFor({
+      what: 'focus in the site after a click on ' + selector,
+      read: async () => ({ host: await host('document.activeElement === null ? "" : document.activeElement.tagName'), inField: await site('document.activeElement === document.querySelector(' + JSON.stringify(selector) + ')') }),
+      until: (focus) => focus.host === 'IFRAME' && (focus.inField || selector === 'h1'),
+    });
   };
   const output = { fromSite: [], fromHost: [], fields: [], modified: undefined, extra: undefined, design: undefined, error: undefined };
   try {
     win.webContents.focus();
     await win.loadURL('http://127.0.0.1:' + server.address().port + '/');
-    for (let spin = 0; spin < 200 && !(await host('document.querySelector(".preview-mode-stage iframe") !== null && document.querySelector(".preview-mode-stage iframe").contentDocument.readyState === "complete"')); spin += 1) { await sleep(20); }
-    await sleep(500);
+    await waitFor({
+      what: 'the site loaded in the preview',
+      read: () => host('document.querySelector(".preview-mode-stage iframe") !== null && document.querySelector(".preview-mode-stage iframe").contentWindow.pointerMoves !== undefined && document.querySelector(".preview-mode-stage iframe").contentDocument.readyState === "complete"'),
+      until: (loaded) => loaded === true,
+    });
+    // Desktop opens unpicked at the pane's own width (1800px less its gutters), once the pane is measured.
+    await waitFor({ what: 'the preview laid out in its pane', read: () => host(READ), until: (read) => read.previewWidth > 1599 && read.siteWidth === Math.round(read.previewWidth) });
     // Focus in the site: a click on its heading.
     await clickInSite('h1');
     for (const expected of EXPECTED) {
       await press(expected.key, []);
-      const read = await host(READ);
+      const read = await readWhen(
+        'the site laid out on ' + expected.device,
+        (state) => state.device === expected.device && state.siteWidth === (expected.widthPx === undefined ? Math.round(state.canvasWidth) : expected.widthPx) && Math.round(state.previewWidth) === state.siteWidth,
+      );
       output.fromSite.push({ key: expected.key, ...read });
       if (expected.device === 'tablet') {
         const image = await capturePageRetrying(win.webContents);
@@ -186,7 +237,7 @@ app.whenReady().then(async () => {
     }
     // Past the bar's six positions: no device.
     await press('2', []);
-    const beforeExtra = await host(READ);
+    const beforeExtra = await readWhen('Desktop picked again', (state) => state.device === 'desktop');
     await press('7', []);
     await press('9', []);
     output.extra = { before: beforeExtra, after: await host(READ) };
@@ -204,16 +255,15 @@ app.whenReady().then(async () => {
     }
     // Focus in the editor (as after a click on the play button): the canvas listener reads the key itself.
     await host('document.activeElement && document.activeElement.blur && document.activeElement.blur(), document.body.focus(), true');
-    await sleep(100);
+    await waitFor({ what: 'focus back in the editor', read: () => host('document.activeElement === document.body'), until: (inBody) => inBody === true });
     const forwardedBefore = (await host(READ)).forwarded;
     await press('4', []);
-    output.fromHost.push({ key: '4', forwardedBefore, ...(await host(READ)) });
+    output.fromHost.push({ key: '4', forwardedBefore, ...(await readWhen('Tablet picked from the editor', (state) => state.device === 'tablet')) });
     // Leave the preview: the canvas keeps the device, and its own keys still work there.
     await host('window.harness.setMode("design"), true');
-    await sleep(300);
-    const kept = await host(READ);
+    const kept = await readWhen('the preview closed over the canvas at the tablet width', (state) => state.stageWidth === undefined && Math.round(state.canvasWidth) === 767);
     await press('3', []);
-    output.design = { kept, afterKey: await host(READ) };
+    output.design = { kept, afterKey: await readWhen('Laptop picked on the canvas', (state) => state.device === 'laptop') };
   } catch (error) { output.error = String((error && error.stack) || error); }
   console.log(JSON.stringify(output));
   win.destroy(); server.close(); app.quit();

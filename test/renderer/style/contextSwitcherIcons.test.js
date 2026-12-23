@@ -87,7 +87,7 @@ const check = (what, condition, detail) => {
 const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
      app.on('window-all-closed', () => app.quit());
      app.whenReady().then(async () => {
-       const win = new BrowserWindow({ show: false, width: 420, height: 700 });
+       const win = new BrowserWindow({ show: false, width: 420, height: 700, webPreferences: { backgroundThrottling: false } });
        await win.loadFile(${JSON.stringify(path.join(buildDirectory, 'index.html'))});
        const js = (code) => win.webContents.executeJavaScript(code);
        const { waitFor, MOTION_SETTLED_EXPRESSION } = require(${JSON.stringify(repoPath('test/helpers/waitFor.js'))});
