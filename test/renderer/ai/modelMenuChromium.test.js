@@ -1,16 +1,17 @@
-// Goal: with OpenCode's whole catalog (852 models from six providers, flowtricks/stacki#169), the model menu's
-// "More models" lists every model, grouped under a heading per provider with the provider cut from each row, opens
-// fast, opens scrolled to the checked model with focus on it (the check at the end of the row), steps over headings
-// with the keyboard while keeping the focused row in view, keeps a stable scrollbar gutter, and choosing a row sends
-// the full `provider/model` value.
+// Goal: with OpenCode's whole catalog (852 models from six providers, flowtricks/stacki#169), the model picker's
+// panel lists every model, grouped under a heading per provider with the provider cut from each row, in a compact
+// window (not a full-height menu) whose search narrows the list across providers and inside one provider, whose
+// provider chips switch between providers, and which opens scrolled to the checked model with the caret in the
+// search. Arrows move the highlight, Enter chooses, and choosing sends the full `provider/model` value.
 //
 //   node test/renderer/ai/modelMenuChromium.test.js
 //
-// Method: run under the Electron binary, because only Chromium lays out and scrolls. A harness bundles the real Menu,
-// the real `moreModelEntries` (ModelMenu.tsx) and styles.css, and opens a menu whose "More models" row holds the
-// catalog, as the composer's model chip does. The probe opens the submenu with the keyboard, reads the rows, headings,
-// focus, scroll box and timings, steps with the arrow keys across a provider boundary, then chooses a row. Waits are
-// for a condition, bounded. The open submenu is captured in node_modules/.stacki-test/model-menu-chromium/.
+// Method: run under the Electron binary, because only Chromium lays out and scrolls. A harness bundles the real
+// Menu and ModelPickerPanel and styles.css, and opens the panel from a menu's "More models" submenu row, as the
+// composer's model chip does; the panel must open beside that row while the menu stays open around it.
+// The probe reads the rows, headings, chips, scroll box and timings, searches, switches provider, then steps with
+// the arrow keys and chooses. Waits are for a condition, bounded. Screenshots land in
+// node_modules/.stacki-test/model-menu-chromium/.
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
@@ -27,10 +28,11 @@ const PROVIDERS = [
   ['starta', 'Starta', 1],
 ];
 const MODEL_COUNT = PROVIDERS.reduce((total, [, , count]) => total + count, 0);
-// The checked model sits deep in the list (OpenRouter's 160th), so the menu must scroll to show it.
+const OPENROUTER_COUNT = PROVIDERS.find(([id]) => id === 'openrouter')[2];
+// The checked model sits deep in the list (OpenRouter's 160th), so the panel must scroll to show it.
 const CHECKED_VALUE = 'openrouter/vendor-159/model-159';
-// Opening a submenu of every model must feel immediate. Generous for a hidden, contended CI window; a flat
-// render of the old kind took well under it on a laptop. It measures what a person feels: key press to drawn rows.
+// Opening the panel must feel immediate. Generous for a hidden, contended CI window; a flat render of all rows
+// took well under it on a laptop. It measures what a person feels: open to drawn rows.
 const OPEN_MS_MAX = 1_500;
 
 const HARNESS = `
@@ -38,7 +40,8 @@ import ${JSON.stringify(repoPath('src/app/styles.css'))};
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import Menu from ${JSON.stringify(repoPath('src/ui/Menu.tsx'))};
-import { moreModelEntries } from ${JSON.stringify(repoPath('src/features/ai/composer/ModelMenu.tsx'))};
+import { ModelPickerPanel } from ${JSON.stringify(repoPath('src/features/ai/composer/ModelPickerPanel.tsx'))};
+import { ENGLISH_TRANSLATE } from ${JSON.stringify(repoPath('shared/properties/i18n/englishTranslator.ts'))};
 
 const providers = ${JSON.stringify(PROVIDERS)};
 const choices = providers.flatMap(([id, name, count]) =>
@@ -50,14 +53,28 @@ const choices = providers.flatMap(([id, name, count]) =>
 );
 const model = { id: 'model', name: 'Model', category: 'model', currentValue: ${JSON.stringify(CHECKED_VALUE)}, choices };
 window.picked = [];
-const noop = () => {};
+window.closed = false;
 window.mount = () => {
   document.getElementById('host').innerHTML = '<button id="anchor" style="position:absolute;left:20px;bottom:20px">Model</button><div id="root"></div>';
   const root = createRoot(document.getElementById('root'));
   const anchor = document.getElementById('anchor');
+  window.t0 = performance.now();
+  const noop = () => {};
   const entries = [
     { kind: 'item', id: 'model:a', label: 'Big Pickle', numberKey: 1, checked: false, onSelect: noop },
-    { kind: 'submenu', id: 'more-models', label: 'More models', entries: moreModelEntries(model, choices, (option, value) => window.picked.push([option, value])) },
+    {
+      kind: 'submenu',
+      id: 'more-models',
+      label: 'More models',
+      entries: [],
+      panelClassName: 'ai-model-picker',
+      panel: React.createElement(ModelPickerPanel, {
+        translate: ENGLISH_TRANSLATE,
+        model,
+        choices,
+        onPick: (option, value) => { window.picked.push([option, value]); window.closed = true; },
+      }),
+    },
   ];
   root.render(React.createElement(Menu, { open: true, anchor, entries, label: 'Model', placement: 'above-start', onClose: noop }));
 };
@@ -77,72 +94,94 @@ window.until = (condition, framesMax = 600) =>
 `;
 
 const STEPS = `
-const press = (key) => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
-const submenu = () => [...document.querySelectorAll('.menu-surface')].find((surface) => surface.querySelector('.menu-heading') !== null);
+const panel = () => document.querySelector('.ai-model-picker');
+const body = () => panel()?.querySelector('.ai-model-picker-body');
+const rows = () => [...(body()?.querySelectorAll('.menu-row') ?? [])];
+const headings = () => [...(body()?.querySelectorAll('.menu-heading') ?? [])].map((heading) => heading.textContent);
 const shows = (box, element) => {
   const outer = box.getBoundingClientRect();
   const inner = element.getBoundingClientRect();
   return inner.top >= outer.top - 0.5 && inner.bottom <= outer.bottom + 0.5;
 };
-const focusedRow = () => {
-  const row = document.activeElement;
-  return { label: row.querySelector('.menu-label')?.textContent, checked: row.getAttribute('aria-checked'), hasCheck: row.querySelector('.menu-check') !== null };
+const typeSearch = (text) => {
+  const input = panel().querySelector('input');
+  Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(input, text);
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  input.focus();
 };
+const chip = (name) => [...panel().querySelectorAll('.ai-model-picker-chip')].find((candidate) => candidate.textContent === name);
 window.steps = {
   async open() {
     await window.until(() => document.activeElement?.textContent === 'Big Pickle');
+    const press = (key) => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
     press('ArrowDown');
     const startedMs = performance.now();
     press('ArrowRight');
-    const drawn = await window.until(() => submenu() !== undefined && submenu().querySelectorAll('.menu-row').length > 0);
-    const openMs = performance.now() - startedMs;
-    return { drawn: Boolean(drawn), openMs };
+    const drawn = await window.until(() => rows().length > 0);
+    return { drawn: Boolean(drawn), openMs: performance.now() - startedMs };
   },
   measure() {
-    const box = submenu();
+    const box = body();
     const style = getComputedStyle(box);
-    const rows = [...box.querySelectorAll('.menu-row')];
-    const headings = [...box.querySelectorAll('.menu-heading')].map((heading) => heading.textContent);
-    const checkedRows = rows.filter((row) => row.getAttribute('aria-checked') === 'true');
-    const focused = document.activeElement;
-    // The first row under each heading: its label must not repeat the provider.
-    const firstUnder = [...box.querySelectorAll('.menu-heading')].map((heading) => heading.nextElementSibling?.querySelector('.menu-label')?.textContent);
+    const surface = panel();
+    const checked = rows().find((row) => row.getAttribute('aria-checked') === 'true');
     return {
-      rowCount: rows.length,
-      headings,
-      firstUnder,
-      labelsWithProvider: rows.filter((row) => / \\/ /.test(row.querySelector('.menu-label').textContent)).length,
-      checkedCount: checkedRows.length,
-      focused: focusedRow(),
-      focusedShows: shows(box, focused),
-      focusedInBox: box.contains(focused),
+      rowCount: rows().length,
+      headings: headings(),
+      chips: [...surface.querySelectorAll('.ai-model-picker-chip')].map((candidate) => candidate.textContent),
+      labelsWithProvider: rows().filter((row) => / \\/ /.test(row.querySelector('.menu-label').textContent)).length,
+      checkedCount: rows().filter((row) => row.getAttribute('aria-checked') === 'true').length,
+      checkedLabel: checked?.querySelector('.menu-label')?.textContent,
+      checkedShows: checked !== undefined && shows(box, checked),
+      focusIsSearch: document.activeElement?.tagName === 'INPUT',
       scrollTop: box.scrollTop,
       scrolls: box.scrollHeight > box.clientHeight,
       gutter: style.scrollbarGutter,
       overflowY: style.overflowY,
-      boxBottom: box.getBoundingClientRect().bottom,
+      panelWidth: surface.getBoundingClientRect().width,
+      boxBottom: surface.getBoundingClientRect().bottom,
       windowHeight: window.innerHeight,
+      rootBeside: (() => {
+        const root = document.querySelector('[role="menu"]');
+        if (root === null) {
+          return false;
+        }
+        const rootBox = root.getBoundingClientRect();
+        const panelBox = surface.getBoundingClientRect();
+        // Beside its row, as a submenu opens: past the root menu's left edge, overlapping only its padding.
+        return panelBox.left >= rootBox.right - 16 && panelBox.left > rootBox.left;
+      })(),
     };
   },
-  stepAcrossProviders() {
-    // From the checked OpenRouter row, step to OpenRouter's last row, then once more: the heading is skipped.
-    const box = submenu();
-    const rows = [...box.querySelectorAll('.menu-row')];
-    const lastOpenRouter = rows.findLastIndex((row) => row.querySelector('.menu-label').textContent === 'Model 332');
-    const from = rows.indexOf(document.activeElement);
-    for (let index = from; index < lastOpenRouter; index += 1) {
-      press('ArrowDown');
-    }
-    const atLast = focusedRow();
-    const lastShows = shows(box, document.activeElement);
-    press('ArrowDown');
-    const next = document.activeElement;
-    const heading = next.previousElementSibling;
-    return { atLast, lastShows, next: focusedRow(), nextShows: shows(box, next), headingBefore: heading?.className === 'menu-heading' ? heading.textContent : undefined };
+  async filterBySearch() {
+    typeSearch('vendor-159');
+    await window.until(() => rows().length === 2);
+    return { labels: rows().map((row) => row.querySelector('.menu-label').textContent), headings: headings() };
   },
-  choose() {
-    press('Enter');
-    return window.picked;
+  async filterByProvider() {
+    typeSearch('');
+    await window.until(() => rows().length === ${MODEL_COUNT});
+    chip('OpenRouter').click();
+    await window.until(() => rows().length === ${OPENROUTER_COUNT});
+    typeSearch('model 332');
+    await window.until(() => rows().length === 1);
+    const scoped = rows()[0]?.querySelector('.menu-label')?.textContent;
+    typeSearch('');
+    await window.until(() => rows().length === ${OPENROUTER_COUNT});
+    chip('All').click();
+    await window.until(() => rows().length === ${MODEL_COUNT});
+    return { scoped };
+  },
+  async stepAndChoose() {
+    const active = () => panel().querySelector('[aria-selected="true"] .menu-label')?.textContent;
+    panel().querySelector('input').focus();
+    const before = active();
+    document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+    await window.until(() => active() !== before);
+    const after = active();
+    document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    await window.until(() => window.closed === true);
+    return { before, after };
   },
 };
 `;
@@ -172,19 +211,21 @@ app.whenReady().then(async () => {
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const win = new BrowserWindow({ show: false, width: 640, height: 720, useContentSize: true, webPreferences: { contextIsolation: false, backgroundThrottling: false, offscreen: true } });
   const host = (code) => win.webContents.executeJavaScript(code);
-  const output = { opened: undefined, measured: undefined, stepped: undefined, picked: undefined, error: undefined };
+  const output = { opened: undefined, measured: undefined, searched: undefined, scoped: undefined, stepped: undefined, picked: undefined, error: undefined };
   try {
     await win.loadURL('http://127.0.0.1:' + server.address().port + '/');
     await host('window.mount()');
     output.opened = await host('window.steps.open()');
-    await waitFor({ what: 'the submenu at rest', read: () => host(MOTION_SETTLED_EXPRESSION), until: (settled) => settled === true });
+    await waitFor({ what: 'the panel at rest', read: () => host(MOTION_SETTLED_EXPRESSION), until: (settled) => settled === true });
     output.measured = await host('window.steps.measure()');
     await host('new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
     fs.writeFileSync(path.join(DIRECTORY, 'more-models.png'), (await capturePageRetrying(win.webContents)).toPNG());
-    output.stepped = await host('window.steps.stepAcrossProviders()');
+    output.searched = await host('window.steps.filterBySearch()');
     await host('new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
-    fs.writeFileSync(path.join(DIRECTORY, 'more-models-stepped.png'), (await capturePageRetrying(win.webContents)).toPNG());
-    output.picked = await host('window.steps.choose()');
+    fs.writeFileSync(path.join(DIRECTORY, 'more-models-searched.png'), (await capturePageRetrying(win.webContents)).toPNG());
+    output.scoped = await host('window.steps.filterByProvider()');
+    output.stepped = await host('window.steps.stepAndChoose()');
+    output.picked = await host('window.picked');
   } catch (error) { output.error = String((error && error.stack) || error); }
   console.log('RESULT ' + JSON.stringify(output));
   win.destroy(); server.close(); app.quit();
@@ -198,47 +239,55 @@ function check(output) {
       failures.push(detail === undefined ? name : `${name} (${JSON.stringify(detail)})`);
     }
   };
-  const { opened, measured, stepped, picked } = output;
-  expect('the submenu opened from the keyboard', opened?.drawn === true, opened);
+  const { opened, measured, searched, scoped, stepped, picked, error } = output;
+  expect('the panel opened', opened?.drawn === true, opened);
+  if (error !== undefined) {
+    failures.push(`the probe ran to the end\n    ${error}`);
+    return failures;
+  }
   if (opened?.drawn !== true || measured === undefined) {
     return failures;
   }
-  expect(`the submenu of ${MODEL_COUNT} models opened within ${OPEN_MS_MAX} ms`, opened.openMs <= OPEN_MS_MAX, Math.round(opened.openMs));
+  expect(`the panel of ${MODEL_COUNT} models opened within ${OPEN_MS_MAX} ms`, opened.openMs <= OPEN_MS_MAX, Math.round(opened.openMs));
+  expect('the root menu stays open beside the panel, as a submenu opens', measured.rootBeside === true, measured.rootBeside);
   expect('every model is listed, none capped', measured.rowCount === MODEL_COUNT, measured.rowCount);
   expect(
     'one heading per provider, in the order the agent sent them',
     JSON.stringify(measured.headings) === JSON.stringify(PROVIDERS.map(([, name]) => name)),
     measured.headings,
   );
+  expect('the rows under a heading are named without the provider', measured.labelsWithProvider === 0, measured.labelsWithProvider);
   expect(
-    'the rows under a heading are named without the provider',
-    measured.labelsWithProvider === 0 && measured.firstUnder.every((label) => label === 'Model 0 (free, long context preview)'),
-    { labelsWithProvider: measured.labelsWithProvider, firstUnder: measured.firstUnder },
+    'provider chips lead with All, then the providers in the order sent',
+    JSON.stringify(measured.chips) === JSON.stringify(['All', ...PROVIDERS.map(([, name]) => name)]),
+    measured.chips,
   );
   expect('exactly one row is checked', measured.checkedCount === 1, measured.checkedCount);
   expect(
-    'focus is on the checked model, which draws its check',
-    measured.focusedInBox === true && measured.focused.label === 'Model 159' && measured.focused.checked === 'true' && measured.focused.hasCheck === true,
-    measured.focused,
+    'the caret is in the search and the checked model, centred in the box',
+    measured.focusIsSearch === true && measured.checkedLabel === 'Model 159' && measured.checkedShows === true && measured.scrollTop > 0,
+    measured,
   );
-  expect('the menu scrolls, and opened scrolled to the checked model', measured.scrolls === true && measured.scrollTop > 0 && measured.focusedShows === true, {
-    scrollTop: measured.scrollTop,
-    shows: measured.focusedShows,
-  });
-  expect('the scroll box keeps a stable scrollbar gutter', measured.overflowY === 'auto' && measured.gutter === 'stable', [
-    measured.overflowY,
-    measured.gutter,
-  ]);
-  expect('the submenu stays inside the window', measured.boxBottom <= measured.windowHeight, [measured.boxBottom, measured.windowHeight]);
-  expect('arrow keys keep the focused row in view', stepped?.atLast?.label === 'Model 332' && stepped.lastShows === true, stepped);
   expect(
-    'the next arrow skips the provider heading to the next provider’s first model, and shows it',
-    stepped?.next?.label === 'Model 0 (free, long context preview)' && stepped.headingBefore === 'Google Vertex' && stepped.nextShows === true,
-    stepped,
+    'the list scrolls inside the panel, with a stable gutter',
+    measured.scrolls === true && measured.overflowY === 'auto' && measured.gutter === 'stable',
+    [measured.overflowY, measured.gutter],
   );
+  expect(
+    'the panel is compact and stays inside the window',
+    measured.panelWidth <= 400 && measured.panelWidth >= 320 && measured.boxBottom <= measured.windowHeight,
+    { width: measured.panelWidth, bottom: measured.boxBottom, height: measured.windowHeight },
+  );
+  expect(
+    'searching a value narrows across providers, grouped',
+    searched?.labels?.length === 2 && JSON.stringify(searched.headings) === JSON.stringify(['Kilo', 'OpenRouter']),
+    searched,
+  );
+  expect('searching inside one provider finds only its models', scoped?.scoped === 'Model 332', scoped);
+  expect('the arrows move the highlight from the checked model', stepped?.before === 'Model 159' && stepped?.after === 'Model 160', stepped);
   expect(
     'choosing a row sends the option and the full provider/model value',
-    JSON.stringify(picked) === JSON.stringify([['model', 'google-vertex/vendor-0/model-0']]),
+    JSON.stringify(picked) === JSON.stringify([['model', 'openrouter/vendor-160/model-160']]),
     picked,
   );
   return failures;
@@ -281,11 +330,7 @@ function check(output) {
     failures.push(`the browser probe ran\n    ${(run.stderr || run.stdout || '').slice(0, 1500)}`);
   } else {
     const output = JSON.parse(line.slice('RESULT '.length));
-    if (output.error !== undefined) {
-      failures.push(`the probe ran to the end\n    ${output.error}`);
-    } else {
-      failures.push(...check(output));
-    }
+    failures.push(...check(output));
     console.log(`model-menu-chromium: opened in ${Math.round(output.opened?.openMs ?? -1)} ms`);
   }
   if (failures.length > 0) {

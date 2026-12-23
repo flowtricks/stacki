@@ -523,16 +523,33 @@ test('an old Claude Code offers its update under the models, and says how it wen
   assert.ok(![...document.querySelectorAll('[role="menu"] .menu-label')].some((label) => label.textContent === 'Update Claude Code'));
 });
 
-test('More models holds the rest, and Agent switches provider (a started chat says it opens a new one)', async (context) => {
+test('More models opens the picker panel: the rest, searched, no provider chips for a bare-id agent; Agent switches provider (a started chat says it opens a new one)', async (context) => {
   const { calls, live } = await mount(context);
   await live(CLAUDE_OPTIONS);
   await click(byLabel('Model'));
   await click(rowNamed('More models'));
-  const more = [...document.querySelectorAll('[role="menu"]')].at(-1);
+  const panel = document.querySelector('.ai-model-picker');
+  assert.ok(panel, 'the picker panel opens where the submenu was');
   assert.deepEqual(
-    [...more.querySelectorAll('.menu-label')].map((label) => label.textContent),
+    [...panel.querySelectorAll('[role="option"] .menu-label')].map((label) => label.textContent),
     ['Sonnet 4.5'],
   );
+  assert.equal(panel.querySelector('.ai-model-picker-chips') ?? undefined, undefined, 'Claude names no providers, so no provider chips');
+  const search = panel.querySelector('input');
+  assert.ok(search, 'the panel searches');
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(search, 'zzz');
+    search.dispatchEvent(new window.Event('input', { bubbles: true }));
+  });
+  await settle();
+  assert.equal(panel.querySelectorAll('[role="option"]').length, 0, 'a search with no match lists nothing');
+  assert.match(panel.querySelector('.ai-model-picker-body').textContent, /No models match/, 'and says so');
+  await key(search, { key: 'Escape' });
+  assert.equal(panel.querySelectorAll('[role="option"]').length, 1, 'Escape in the field clears the search');
+  await click(panel.querySelector('[role="option"]'));
+  const picked = callsNamed(calls, 'aiSetOption').at(-1);
+  assert.deepEqual([picked.payload.option, picked.payload.value], ['model', 'old'], 'choosing a panel row picks that model');
+  await click(byLabel('Model'));
   await click(rowNamed('Agent'));
   const agents = [...document.querySelectorAll('[role="menu"]')].at(-1);
   assert.deepEqual(
