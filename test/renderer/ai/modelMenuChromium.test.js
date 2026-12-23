@@ -139,6 +139,7 @@ window.steps = {
       gutter: style.scrollbarGutter,
       overflowY: style.overflowY,
       panelWidth: surface.getBoundingClientRect().width,
+      panelHeight: surface.getBoundingClientRect().height,
       boxBottom: surface.getBoundingClientRect().bottom,
       windowHeight: window.innerHeight,
       rootBeside: (() => {
@@ -156,7 +157,11 @@ window.steps = {
   async filterBySearch() {
     typeSearch('vendor-159');
     await window.until(() => rows().length === 2);
-    return { labels: rows().map((row) => row.querySelector('.menu-label').textContent), headings: headings() };
+    return {
+      labels: rows().map((row) => row.querySelector('.menu-label').textContent),
+      headings: headings(),
+      panelHeight: panel().getBoundingClientRect().height,
+    };
   },
   async filterByProvider() {
     typeSearch('');
@@ -166,11 +171,12 @@ window.steps = {
     typeSearch('model 332');
     await window.until(() => rows().length === 1);
     const scoped = rows()[0]?.querySelector('.menu-label')?.textContent;
+    const scopedHeight = panel().getBoundingClientRect().height;
     typeSearch('');
     await window.until(() => rows().length === ${OPENROUTER_COUNT});
     chip('All').click();
     await window.until(() => rows().length === ${MODEL_COUNT});
-    return { scoped };
+    return { scoped, scopedHeight };
   },
   async stepAndChoose() {
     const active = () => panel().querySelector('[aria-selected="true"] .menu-label')?.textContent;
@@ -284,6 +290,11 @@ function check(output) {
     searched,
   );
   expect('searching inside one provider finds only its models', scoped?.scoped === 'Model 332', scoped);
+  expect(
+    'the window keeps one height: filtering to two models, or one, changes the list inside, never the panel',
+    Math.abs((searched?.panelHeight ?? -1) - measured.panelHeight) <= 1 && Math.abs((scoped?.scopedHeight ?? -1) - measured.panelHeight) <= 1,
+    { full: measured.panelHeight, searched: searched?.panelHeight, scoped: scoped?.scopedHeight },
+  );
   expect('the arrows move the highlight from the checked model', stepped?.before === 'Model 159' && stepped?.after === 'Model 160', stepped);
   expect(
     'choosing a row sends the option and the full provider/model value',

@@ -615,7 +615,8 @@
   flex-direction: column;
   width: min(380px, calc(100vw - 16px));
   max-width: min(380px, calc(100vw - 16px));
-  max-height: min(560px, calc(100vh - 32px));
+  /* Fixed height, not a cap: filtering down to a model or two changes the list inside, never the window. */
+  height: min(560px, calc(100vh - 32px));
   padding: 8px;
 }
 .ai-model-picker-inner {
