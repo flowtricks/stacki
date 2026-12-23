@@ -64,6 +64,17 @@ Use an isolated checkout when other tasks are editing the working directory. Mat
 Studio, Studio release manifest, and npm starter versions. Never move an existing release tag to
 include later changes.
 
+## 1.4.35
+
+- Desktop, the Studio source bundle and `create-stacki` are aligned at 1.4.35.
+- **Fixes**
+  - ai: keep the model picked mid-chat when a session reopens
+  - deps: patch semver against a slow version range
+- **Documentation**
+  - release: describe how suite-triage handles a red Full suite
+- **CI and build**
+  - suite: report only nightly failures that repeat on a rerun
+
 ## 1.4.34
 
 - Desktop, the Studio source bundle and `create-stacki` are aligned at 1.4.34.
