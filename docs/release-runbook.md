@@ -21,9 +21,17 @@ History: [releases.md](./releases.md). npm detail: [create-stacki.md](./create-s
 
 The full suite on three platforms (`Full suite`, `suite.yml`) and the nightly tier run every night
 and on demand (Actions > Full suite > Run workflow). They never block a release. A red Full suite run is triaged after it
-completes (`suite-triage.yml`, `scripts/release/suiteTriage.mts`): a run that only lost runners to
-GitHub is rerun once, and a real test failure opens or comments on one issue with every failed suite
-and its first error line. Fix it on `main` like any bug.
+completes (`suite-triage.yml`, `scripts/release/suiteTriage.mts`): its failed jobs are
+rerun once, whatever failed, and the two attempts are compared per platform and suite.
+
+| On the two attempts | It is | Where you see it |
+|---|---|---|
+| Failed on both | Real | The one issue, opened or commented on, with its first error line |
+| Failed on one, no result on the other (lost job, unreadable log) | Unconfirmed, treated as real | The same issue, in its own section |
+| Failed on one, passed on the other | Flaky | The `Full suite triage` run's summary and log; listed in the issue only beside a real failure |
+| Runner lost on both | Infrastructure | A comment if the issue is already open; never opens it |
+
+Fix a real or unconfirmed one on `main` like any bug.
 
 ## 2. What it does
 

@@ -76,6 +76,25 @@ test('a Studio check that ran out of time is named with its command, never a pas
   assert.equal(passingOnly.error, 'Error: the real one');
 });
 
+test('a static check that failed outside any suite is named with its first problem (run 50607976638)', () => {
+  const expired = 'test/renderer/preview/desktopDeviceChromium.test.js (fixed-pause): expired on 2026-12-19; fix the sites';
+  const timing = [
+    '[gate] test-timing FAILED in 0.8s',
+    'test-timing: test/renderer/style/selectorWell.test.js (fixed-pause): 2 site(s) now, the allowlist says 24; lower it',
+    'test-timing: 6 problem(s) (scripts/gate/testTimingAllowlist.json):',
+    `  ${expired}`,
+    '',
+    '[gate] prettier done in 206.6s',
+  ];
+  const text = (lines: readonly string[]): string => [...lines, 'Static gate failed: test-timing', '##[error]Process completed with exit code 1.'].join('\n');
+  const digest = digestJob({ id: 8, name: 'test static (ubuntu-latest)', text: text(timing) });
+  assert.deepEqual(digest, { job: 'test static (ubuntu-latest)', suites: [], error: `test-timing: ${expired}` });
+  const eslint = ['[gate] eslint FAILED in 493.7s', '/x/a.ts', '  1:1  error  No null  stacki/no-null'];
+  assert.equal(digestJob({ id: 9, name: 'x', text: text(eslint) }).error, 'eslint: 1:1  error  No null  stacki/no-null');
+  assert.match(digestJob({ id: 10, name: 'x', text: text([...timing, ...eslint]) }).error ?? '', /^test-timing: .* \(and 1 more failed check\(s\)\)$/);
+  assert.equal(digestJob({ id: 11, name: 'x', text: text(['[gate] policy FAILED in 1.0s', '']) }).error, 'policy failed');
+});
+
 test('the format counts jobs, suite runs and distinct suites, one line each, and stays bounded', () => {
   const lines = formatDigest(
     digestJobs([

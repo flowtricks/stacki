@@ -54,6 +54,11 @@ const GENERIC = /Process completed with exit code|^\s*$|##\[group\]|##\[endgroup
 // prints spawnSync's ETIMEDOUT just before it on the same line. Run 47647715230's digest missed it and named a passing
 // test whose title holds the word "error" instead.
 const STUDIO_FAILURE = /studio verify: failed running .*$/;
+// A static check the gate ran outside any suite (scripts/gate/runTests.ts prints this, then the check's own output).
+// Run 50607976638's `test static` failed on the test-timing scan, whose problems hold none of the words searched for below.
+const GATE_CHECK_FAILURE = /^\s*\[gate\] (.+) FAILED in [\d.]+s\s*$/;
+const GATE_LINE = /^\s*(?:\[gate\] |Static gate failed: )/;
+const PROBLEM_COUNT = /\b\d+ problem\(s\).*:\s*$/;
 const PASSING_TEST = /^\s*(?:# Subtest: |ok \d+ - )/;
 
 function clip(text: string): string {
@@ -94,6 +99,24 @@ function firstError(lines: readonly string[], start: number): Pick<SuiteFailure,
   return { test: test === undefined ? undefined : clip(test), error: undefined };
 }
 
+/** Each static check that failed, with the first line of its output that says why. */
+function gateCheckErrors(lines: readonly string[]): readonly string[] {
+  const errors: string[] = [];
+  for (const [index, line] of lines.entries()) {
+    const check = GATE_CHECK_FAILURE.exec(line)?.[1];
+    if (check === undefined) {
+      continue;
+    }
+    const after = lines.slice(index + 1, index + 1 + DIGEST_LIMITS.errorLinesScannedMax);
+    const end = after.findIndex((next) => GATE_LINE.test(next));
+    const output = (end === -1 ? after : after.slice(0, end)).filter((next) => next.trim() !== '');
+    const count = output.findIndex((next) => PROBLEM_COUNT.test(next));
+    const reason = (count === -1 ? undefined : output[count + 1]) ?? output.find((next) => /\berror\b/i.test(next)) ?? output[0];
+    errors.push(reason === undefined ? `${check} failed` : `${check}: ${reason.trim()}`);
+  }
+  return errors;
+}
+
 /** One job's failed suites and first errors, from its failed log (prefixes removed). */
 export function digestJob(job: FailedJob): JobDigest {
   const lines = job.text.split('\n');
@@ -117,6 +140,11 @@ export function digestJob(job: FailedJob): JobDigest {
   if (studio !== undefined) {
     const failed = STUDIO_FAILURE.exec(studio)?.[0] ?? studio;
     return { job: job.name, suites, error: clip(studio.includes('ETIMEDOUT') ? `timed out: ${failed}` : failed) };
+  }
+  const [check, ...otherChecks] = gateCheckErrors(lines);
+  if (check !== undefined) {
+    const others = otherChecks.length === 0 ? '' : ` (and ${otherChecks.length} more failed check(s))`;
+    return { job: job.name, suites, error: `${clip(check)}${others}` };
   }
   const errors = lines.filter(
     (line) =>

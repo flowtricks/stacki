@@ -7,8 +7,9 @@ release. It runs locally (the pre-push hook, `npm run release:preflight`), and `
 refuses to bump or tag code whose tree has no local gate marker. On GitHub the tag needs, on the
 exact SHA: `Check` (static checks, the Windows risk scan, and the **Windows risk set**, 11 suites)
 and `Candidate` (build, sign, notarize, and **start the real app on macOS, Windows and Linux**).
-The full suite runs nightly and on demand (`suite.yml`). `suite-triage.yml` reruns a night that only lost
-runners to GitHub once; a real failure opens or comments on one issue with the digest of failed suites.
+The full suite runs nightly and on demand (`suite.yml`). `suite-triage.yml` reruns the failed jobs of
+any red night once; only a failure that repeats, or has no second result, opens or comments on one issue.
+A suite that passed on the other attempt is flaky and stays in the triage run's summary.
 
 ### One screen
 
