@@ -17,12 +17,13 @@ import { parseChatPicks, picksAfterPick, picksAfterTurn, picksInStep } from '#di
 import { ChatStore, forkRecord } from '#dist/electron/handlers/ai/chatStore.js';
 import { parseAiEventsPush } from '#dist/shared/ipc/aiChat.js';
 import { toChatId, type ChatEvent, type ChatId, type ChatOption } from '#dist/shared/properties/ai/chatModel.js';
+import { longTemporaryFolder } from '../../../helpers/longTemporaryFolder.ts';
 import { waitFor } from '../../../helpers/waitFor.js';
 
 const FAKE_ADAPTER = path.resolve('test/fixtures/ai/fakeAdapter.mjs');
 
 function setupHost(context: TestContext, environment: Record<string, string> = {}) {
-  const folder = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-ai-picks-')));
+  const folder = longTemporaryFolder('stacki-ai-picks-');
   const [root, bin, userData] = ['project', 'bin', 'user'].map((name) => {
     const directory = path.join(folder, name);
     fs.mkdirSync(directory);
