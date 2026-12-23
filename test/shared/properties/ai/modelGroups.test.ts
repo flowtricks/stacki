@@ -7,7 +7,7 @@
 // the pure grouping; then the edges: no-slash values among grouped ones, an empty model half, a leading slash.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { groupModelsByProvider } from '#dist/shared/properties/ai/modelGroups.js';
+import { filterModelChoices, groupModelsByProvider } from '#dist/shared/properties/ai/modelGroups.js';
 
 const choice = (value: string, name: string) => ({ value, name, description: undefined });
 
@@ -81,6 +81,32 @@ test('an agent whose values name no provider keeps one headingless list, unchang
     'a ` / ` in a bare id’s name is left alone',
   );
   assert.deepEqual(groupModelsByProvider([]), []);
+});
+
+test('the picker filter keeps one provider, searches every word across name and value, and never reorders', () => {
+  const choices = [
+    choice('opencode/big-pickle', 'OpenCode Zen / Big Pickle'),
+    choice('kilo/z-ai/glm-5-flash', 'Kilo / GLM 5 Flash'),
+    choice('nvidia/glm-5', 'NVIDIA / GLM 5'),
+    choice('kilo/qwen3-coder', 'Kilo / Qwen3 Coder'),
+    choice('plain', 'Plain'),
+  ];
+  const values = (kept: readonly { readonly value: string }[]) => kept.map((entry) => entry.value);
+  // No provider and a blank search keep the whole catalog, in the order sent.
+  assert.deepEqual(
+    values(filterModelChoices(choices, { provider: undefined, query: '  ' })),
+    choices.map((entry) => entry.value),
+  );
+  // One provider keeps only its models; the headingless choice is another provider's, so it goes too.
+  assert.deepEqual(values(filterModelChoices(choices, { provider: 'kilo', query: '' })), ['kilo/z-ai/glm-5-flash', 'kilo/qwen3-coder']);
+  // Every word must appear somewhere in the name or the value, in any case, in any order.
+  assert.deepEqual(values(filterModelChoices(choices, { provider: undefined, query: 'flash GLM' })), ['kilo/z-ai/glm-5-flash']);
+  assert.deepEqual(values(filterModelChoices(choices, { provider: undefined, query: 'nvidia glm' })), ['nvidia/glm-5']);
+  // The search runs inside the chosen provider only: the same words find nothing in another provider.
+  assert.deepEqual(values(filterModelChoices(choices, { provider: 'opencode', query: 'glm' })), []);
+  // A headingless list (an agent naming no providers) is searched the same way.
+  const bare = [choice('opus', 'Opus'), choice('sonnet[1m]', 'Sonnet (1M context)')];
+  assert.deepEqual(values(filterModelChoices(bare, { provider: undefined, query: '1m context' })), ['sonnet[1m]']);
 });
 
 test('edges: bare ids among grouped ones, an empty model half, a value starting with a slash', () => {
