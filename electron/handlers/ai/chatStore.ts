@@ -29,6 +29,7 @@ import type { AgentId } from '../../../shared/properties/ai/agentIds';
 import { AI_LIMITS } from '../../../shared/properties/ai/aiLimits';
 import { described } from './aiMessages';
 import { copyChatImages, deleteChatImages, readChatImage, saveChatImage, type KeptImage } from './chatImageStore';
+import { parseChatPicks, type ChatPick } from './chatPicks';
 import {
   parseChatEvent,
   parseChatSection,
@@ -63,6 +64,8 @@ export interface ChatRecord extends ChatSummary {
    * `catchUp`): a later one was made elsewhere. Absent until then, and in records from older builds.
    */
   readonly sessionSeen?: SessionSeen | undefined;
+  /** Settings picked in this chat, put back whenever its session is reopened (chatPicks.ts). Absent in records from older builds. */
+  readonly picks?: readonly ChatPick[];
   /** Settings chosen before the chat had a session, applied once it has one. */
   readonly settings: readonly ChatSetting[];
 }
@@ -431,7 +434,8 @@ function withSession(summary: ChatSummary, entry: unknown): ChatRecord {
   const titleSource = parseTitleSource(toRecord(entry)?.['titleSource']);
   const sessionId = typeof session === 'string' && session.length <= AI_LIMITS.idCharsMax ? session : undefined;
   const sessionSeen = parseSessionSeen(toRecord(entry)?.['sessionSeen']);
-  return { ...summary, titleSource, sessionId, ...(sessionSeen === undefined ? {} : { sessionSeen }), settings };
+  const picks = parseChatPicks(toRecord(entry)?.['picks']);
+  return { ...summary, titleSource, sessionId, ...(sessionSeen === undefined ? {} : { sessionSeen }), ...(picks.length === 0 ? {} : { picks }), settings };
 }
 
 /** A stored mark; a missing or damaged one is none, which only costs one catch-up that finds nothing new. */

@@ -5,8 +5,8 @@
 // Every choice (mode, model, effort, switches) is remembered for the agent, last writer wins, and a new chat
 // starts with what was remembered; the main process applies it when the session starts. A chat that has not
 // started has no session yet, so it shows the remembered values (already in the store with the options, so the
-// first frame is right) and a pick only changes what is remembered. A live chat changes a setting by asking
-// the agent, and that change is remembered too once it went through. "Reset to defaults" forgets the set.
+// first frame is right) and a pick only changes what is remembered. A chat with messages changes a setting by asking
+// the agent (pickTarget.ts), and that change is remembered too once it went through. "Reset to defaults" forgets the set.
 import { AGENT_IDS, type AgentId } from '../../../../shared/properties/ai/agentIds';
 import type { ChatId, ChatOption } from '../../../../shared/properties/ai/chatModel';
 import { usableSettings } from '../../../../shared/properties/ai/rememberedSettings';
@@ -19,6 +19,7 @@ import { ContextRing } from './ContextRing';
 import { modeOption, type ComposerSettings } from './composerSettings';
 import { ModeMenu } from './ModeMenu';
 import { ModelMenu } from './ModelMenu';
+import { pickTarget } from './pickTarget';
 import { SignInChip } from './SignInChip';
 
 export function ComposerStatusLine({
@@ -43,7 +44,7 @@ export function ComposerStatusLine({
   const valueOf = (option: ChatOption): string => (live || started ? option.currentValue : (remembered.get(option.id) ?? option.currentValue));
   const options = (live ? view.options : agentOptions).map((option) => ({ ...option, currentValue: valueOf(option) }));
   const pick = (optionId: string, value: string): void => {
-    if (live) {
+    if (pickTarget({ live, started }) === 'chat') {
       void setChatOption(chatId, optionId, value);
     } else {
       void rememberChoice(agent, optionId, value);

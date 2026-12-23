@@ -120,6 +120,9 @@ const MODES = [
 ];
 // The model the session reports; a `model` change moves it, and FAKE_REFUSE_MODEL makes the adapter refuse that change.
 let modelValue = 'small';
+// The model of the last prompt. A reopened session (`session/load`, `session/resume`) reports this one, not a model picked
+// since: the shipped Codex adapter keeps a pick in memory until a prompt carries it to the thread.
+let promptedModel = 'small';
 let lastMode = startMode;
 const options = (mode) => [
   ...(legacyModes
@@ -212,6 +215,7 @@ readline.createInterface({ input: process.stdin }).on('line', async (line) => {
     send({ id, error: { code: -32603, message: 'Internal error' } });
   } else if (method === 'session/new') {
     modelValue = 'small';
+    promptedModel = 'small';
     lastMode = startMode;
     const sessionId = `s${next++}`;
     made.add(sessionId);
@@ -244,6 +248,7 @@ readline.createInterface({ input: process.stdin }).on('line', async (line) => {
         return;
       }
       lastMode = startMode;
+      modelValue = promptedModel;
       send({ id, result: { configOptions: options(startMode), ...modesOf(startMode) } });
     } else {
       send({ id, error: { code: -32002, message: `Resource not found: ${params.sessionId}` } });
@@ -251,6 +256,7 @@ readline.createInterface({ input: process.stdin }).on('line', async (line) => {
   } else if (method === 'session/delete' || method === 'session/close') {
     send({ id, result: {} });
   } else if (method === 'session/resume') {
+    modelValue = promptedModel;
     send({ id, result: { sessionId: params.sessionId, configOptions: options(lastMode), ...modesOf(lastMode) } });
   } else if (method === 'session/fork') {
     send({ id, result: { sessionId: `fork-of-${params.sessionId}`, configOptions: options('bypassPermissions'), ...modesOf('bypassPermissions') } });
@@ -301,6 +307,19 @@ readline.createInterface({ input: process.stdin }).on('line', async (line) => {
       process.exit(3);
     }
     cancelled.delete(sessionId);
+    promptedModel = modelValue;
+    // "which model" answers with the model and mode the prompt ran on; "change your mode" is an agent leaving a mode by itself.
+    if (text.includes('which model')) {
+      update(sessionId, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: `Ran on ${modelValue} in ${lastMode}.` } });
+      send({ id, result: { stopReason: 'end_turn' } });
+      return;
+    }
+    if (text.includes('change your mode')) {
+      lastMode = 'auto';
+      update(sessionId, { sessionUpdate: 'config_option_update', configOptions: options(lastMode) });
+      send({ id, result: { stopReason: 'end_turn' } });
+      return;
+    }
     if (text.includes('<comment-pins>') && /\n {2}Comment: [^\n]*in the background/.test(text)) {
       await runBackgroundPin(sessionId, id, text.includes('then dies'));
       return;

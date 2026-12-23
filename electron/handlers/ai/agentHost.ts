@@ -123,6 +123,7 @@ import { isOlderVersion } from './cliVersion';
 import { realFileSystem, resolveWindowsCommand, runnableCliPath, type CommandLine } from './windowsCommand';
 import { ChangeLedger, parseLedgerTurns, serializeLedger, type LedgerDiff, type LedgerFiles, type TrackingMode } from './changeLedger';
 import { chatOption, CompactionCalls, eventsForUpdate, toolPaths } from './chatEvents';
+import { picksAfterPick, picksAfterTurn, picksInStep, withoutDangerousModes, type ChatPick } from './chatPicks';
 import { withAgentTitle, type ChatIndex, type ChatRecord, type ChatStore } from './chatStore';
 import { EventPump } from './eventPump';
 import { CANCELLED_ELICITATION, ElicitationBroker } from './elicitationBroker';
@@ -1026,6 +1027,8 @@ export class AgentHost {
       return err(failureOf(answer.error, runtime.agent));
     }
     this.updateOptions(runtime, optionsAfterChange(runtime, { option, value }, answer.value));
+    // Kept on the chat too: its session can be reopened before a message carries the choice to the agent (chatPicks.ts).
+    this.deps.store.update(root, chat, (current) => ({ ...current, picks: picksAfterPick(runtime.agent, current.picks ?? [], option, runtime.options) }));
     // The person's own choice, in any chat, is what the next new chat starts with (last writer wins).
     this.storeRemembered(runtime.agent, { kind: 'set', option, value });
     return ok({ set: true });
@@ -1276,6 +1279,10 @@ export class AgentHost {
         `closeMs=${closedAt - listedAt} loadMs=${loadedAt - closedAt} totalMs=${this.deps.now() - startedAt}`,
     );
     await this.askAgainWhenUnrestricted(process, runtime);
+    // Turns made elsewhere are newer than a pick a message already used, so those follow the session; with none added,
+    // the reload only made the agent forget what was picked. A pick no message has used yet is the newest choice of all.
+    const picks = record.picks ?? [];
+    await this.applySettings(process, runtime, added > 0 ? picks.filter((pick) => !pick.used) : picks);
     // The time listed before the load is the one to keep: loading a session leaves it as it was, and another listing
     // would only add a step to every catch-up.
     this.deps.store.update(runtime.root, runtime.chat, (current) => {
@@ -1283,7 +1290,12 @@ export class AgentHost {
         return current;
       }
       const touched = added > 0 ? Math.max(current.updatedAt, this.deps.now()) : current.updatedAt;
-      return { ...current, updatedAt: touched, sessionSeen: { sessionId, updatedAt } };
+      return {
+        ...current,
+        updatedAt: touched,
+        sessionSeen: { sessionId, updatedAt },
+        ...(current.picks === undefined ? {} : { picks: picksInStep(runtime.agent, current.picks, runtime.options) }),
+      };
     });
     assert(runtime.sessionId === sessionId, 'catchUpSession: the chat holds its session again');
   }
@@ -1695,6 +1707,7 @@ export class AgentHost {
       const resumed = await this.openSession(process, runtime, 'session/resume', { ...base, sessionId: stored }, stored);
       if (resumed.ok) {
         this.timings.noteSession(runtime.chat, process, 'resumed', this.deps.now() - resumedAt);
+        await this.applySettings(process, runtime, record.picks ?? []);
         return resumed;
       }
     }
@@ -1705,6 +1718,7 @@ export class AgentHost {
       runtime.endReplay();
       if (loaded.ok) {
         this.timings.noteSession(runtime.chat, process, 'resumed', this.deps.now() - loadedAt);
+        await this.applySettings(process, runtime, record.picks ?? []);
         return loaded;
       }
     }
@@ -1743,8 +1757,10 @@ export class AgentHost {
       ]);
     }
     // A new session starts from what the person used last, else from the agent's own defaults (the person's
-    // own Claude `defaultMode` included). Nothing forces the asking mode here any more.
-    await this.applySettings(process, runtime, overlaySettings(record.settings, this.rememberedSettings()[runtime.agent]));
+    // own Claude `defaultMode` included). Nothing forces the asking mode here any more. A chat that lost its session
+    // keeps what was picked in it.
+    const startsWith = overlaySettings(record.settings, this.rememberedSettings()[runtime.agent]);
+    await this.applySettings(process, runtime, overlaySettings(startsWith, record.picks ?? []));
     return created;
   }
 
@@ -1779,7 +1795,9 @@ export class AgentHost {
     if (mode !== undefined && isDangerousMode(runtime.agent, mode.currentValue)) {
       await this.applyAskMode(process, runtime);
     }
-    await this.applySettings(process, runtime, record.settings);
+    // The original's own picks come last: its first settings are older than a model switched to since.
+    const wanted = overlaySettings(record.settings, record.picks ?? []);
+    await this.applySettings(process, runtime, withoutDangerousModes(runtime.agent, wanted, runtime.options));
     assert(runtime.sessionId === forked.value.sessionId, 'forkSession: the chat is bound to the forked session');
     return forked;
   }
@@ -1901,6 +1919,7 @@ export class AgentHost {
       updatedAt: Math.max(current.createdAt, this.deps.now()),
       unread: current.unread || endsUnread(stop),
       context: context ?? current.context,
+      ...(current.picks === undefined ? {} : { picks: picksAfterReply(runtime, current.picks, stop) }),
     }));
     this.emit(runtime, events);
     this.pump.flush();
@@ -3038,6 +3057,12 @@ function sessionSettings(session: AcpSession): { readonly options: readonly Chat
   }
   assert(made.length <= 2, 'sessionSettings: at most a mode and a model option are made');
   return { options: [...options, ...made], legacyModes, legacyModels };
+}
+
+// A reply that ended in an error may never have reached the agent, so its picks are not known to be in the session.
+function picksAfterReply(runtime: ChatRuntime, picks: readonly ChatPick[], stop: TurnStop): readonly ChatPick[] {
+  const reached = stop !== 'error' && stop !== 'sign-in';
+  return reached ? picksAfterTurn(runtime.agent, picks, runtime.options) : picksInStep(runtime.agent, picks, runtime.options);
 }
 
 // The options after the agent accepted one change. Some agents answer with every option; others only announce
