@@ -49,6 +49,37 @@ export function* astroListingSliced(directory: string, options: ListAstroFilesOp
   return { files, problems };
 }
 
+// The extensions Astro routes as an endpoint (`validEndpointExtensions` in astro's create-manifest.js), compared as
+// written: `contact.TS` and `contact.mjs` are not routes.
+const ENDPOINT_FILE_RE = /\.(?:js|ts)$/;
+// The one extension a route file drops from its address: `page.ts.astro` serves `/page.ts`.
+const ROUTE_FILE_EXTENSION_RE = /\.(?:astro|mdx?|js|ts)$/i;
+
+/**
+ * The endpoints (API routes such as `api/contact.ts`, `robots.txt.ts`) under the pages folder, skipping what Astro
+ * skips: a file or folder whose name starts with `_` or `.`, installed packages and Stacki's save folders.
+ */
+export function* endpointListingSliced(pagesDirectory: string): SlicedWork<AstroFileListing> {
+  const files: string[] = [];
+  const problems = yield* walkFolderSliced(pagesDirectory, (entry) => {
+    if (entry.name.startsWith('_') || entry.name.startsWith('.') || entry.name === 'node_modules') {
+      return entry.kind === 'directory' ? 'skip' : undefined;
+    }
+    if (entry.kind === 'directory') {
+      return 'descend';
+    }
+    if (ENDPOINT_FILE_RE.test(entry.name)) {
+      files.push(entry.path);
+    }
+    return undefined;
+  });
+  return { files, problems };
+}
+
+export function listPageEndpoints(pagesDirectory: string): string[] {
+  return [...runSync(endpointListingSliced(pagesDirectory)).files];
+}
+
 /** Just the files of `astroListingSliced`, for callers with nowhere to put a warning. */
 export function* astroFilesSliced(directory: string, options: ListAstroFilesOptions = {}): SlicedWork<string[]> {
   const listing = yield* astroListingSliced(directory, options);
@@ -88,11 +119,11 @@ function hasUnderscoreSegment(relative: string): boolean {
 }
 
 /**
- * The URL pattern a page file serves: `blog/[slug].astro` is `/blog/[slug]`, an `index` is its
- * folder. `pagesDirectory` is the absolute pages folder (`<srcDir>/pages`).
+ * The URL pattern a page or endpoint file serves: `blog/[slug].astro` is `/blog/[slug]`, `robots.txt.ts` is
+ * `/robots.txt`, an `index` is its folder. `pagesDirectory` is the absolute pages folder (`<srcDir>/pages`).
  */
 export function routeForPage(pagesDirectory: string, pagePath: string): string {
-  let rel = toPosix(path.relative(pagesDirectory, pagePath)).replace(/\.(astro|mdx?)$/i, '');
+  let rel = toPosix(path.relative(pagesDirectory, pagePath)).replace(ROUTE_FILE_EXTENSION_RE, '');
   if (rel === 'index') {
     return '/';
   }

@@ -1,4 +1,4 @@
-import type { ScanPage } from '../../../shared/properties/projectScan';
+import type { ScanEndpoint, ScanPage } from '../../../shared/properties/projectScan';
 import { assert } from '../../../shared/core/assert';
 import { BOUNDARY_LIMITS, pathText, record } from '../../../shared/core/boundary';
 import { pageSegments } from '../../lib/pageName';
@@ -7,14 +7,21 @@ export interface PageTreePage extends ScanPage {
   readonly base: string;
 }
 
+export interface PageTreeEndpoint extends ScanEndpoint {
+  readonly base: string;
+}
+
 export interface PageTreeNode {
   readonly directories: ReadonlyMap<string, PageTreeNode>;
   readonly pages: readonly PageTreePage[];
+  /** API routes in this folder: listed with its pages, opened in the code editor, never counted as pages. */
+  readonly endpoints: readonly PageTreeEndpoint[];
 }
 
 interface MutablePageTreeNode {
   readonly directories: Map<string, MutablePageTreeNode>;
   readonly pages: PageTreePage[];
+  readonly endpoints: PageTreeEndpoint[];
 }
 
 export interface PageDragPayload {
@@ -22,7 +29,7 @@ export interface PageDragPayload {
   readonly name: string;
 }
 
-export function buildPageTree(pages: readonly ScanPage[], folders: readonly string[]): PageTreeNode {
+export function buildPageTree(pages: readonly ScanPage[], folders: readonly string[], endpoints: readonly ScanEndpoint[] = []): PageTreeNode {
   const root = createNode();
   for (const folder of folders) {
     directoryNode(root, folder);
@@ -33,6 +40,13 @@ export function buildPageTree(pages: readonly ScanPage[], folders: readonly stri
     assert(base !== undefined, 'Page tree: page has a basename');
     const directory = directoryNode(root, parts.slice(0, -1).join('/'));
     directory.pages.push({ ...page, base });
+  }
+  for (const endpoint of endpoints) {
+    const parts = pageSegments(endpoint.name);
+    const base = parts.at(-1);
+    assert(base !== undefined, 'Page tree: endpoint has a basename');
+    const directory = directoryNode(root, parts.slice(0, -1).join('/'));
+    directory.endpoints.push({ ...endpoint, base });
   }
   return root;
 }
@@ -94,7 +108,7 @@ export function pageDirectory(rel: string): string {
 }
 
 function createNode(): MutablePageTreeNode {
-  return { directories: new Map(), pages: [] };
+  return { directories: new Map(), pages: [], endpoints: [] };
 }
 
 function directoryNode(root: MutablePageTreeNode, rel: string): MutablePageTreeNode {

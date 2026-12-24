@@ -24,6 +24,21 @@ export interface ScanPage {
   readonly staticPaths?: boolean | undefined;
 }
 
+/**
+ * An endpoint in the pages folder (an API route: `api/contact.ts`, `robots.txt.ts`). It answers data rather than a
+ * page, so it is listed apart from `pages` and opens in the code editor, never on the canvas.
+ */
+export interface ScanEndpoint {
+  /** Absolute path on disk. */
+  readonly path: string;
+  /** POSIX path relative to the pages folder, ending in `.js` or `.ts`. */
+  readonly name: string;
+  /** Project-relative and `/`-separated (`src/pages/api/contact.ts`): what the code editor opens. */
+  readonly file: string;
+  /** The address it serves (`/api/contact`, `/robots.txt`). */
+  readonly route: string;
+}
+
 export interface RenderTag {
   readonly tag?: string;
   readonly prop?: string;
@@ -110,6 +125,8 @@ export interface ScanComponentUse {
 export interface ScanResult {
   readonly pages: readonly ScanPage[];
   readonly pageFolders: readonly string[];
+  /** The pages folder's endpoints. Absent from an older host and from Studio, which list none. */
+  readonly endpoints?: readonly ScanEndpoint[];
   readonly layouts: readonly ScanComponent[];
   readonly components: readonly ScanComponent[];
   readonly trailingSlash?: string;
@@ -192,6 +209,34 @@ function parsePage(input: unknown, where: string): ScanPage {
     ...(record['rendering'] === undefined ? {} : { rendering: parsePageRendering(record['rendering']) }),
     ...(record['staticPaths'] === undefined ? {} : { staticPaths: asBoolean(record['staticPaths'], `${where}.staticPaths`) }),
   };
+}
+
+function parseEndpoints(input: unknown): readonly ScanEndpoint[] {
+  const names = new Set<string>();
+  return asArray(input, 'endpoints', LIMITS.scanEntriesMax).map((entry, index) => {
+    const where = `endpoints[${index}]`;
+    const record = asRecord(entry, where);
+    const name = asString(record['name'], `${where}.name`);
+    if (!isRelativePosixPath(name) || !/\.(?:js|ts)$/.test(name)) {
+      fail(where, 'name: expected a .js or .ts file inside the pages folder');
+    }
+    if (names.has(name)) {
+      fail(where, 'name: listed twice');
+    }
+    names.add(name);
+    const file = asString(record['file'], `${where}.file`);
+    if (!isRelativePosixPath(file)) {
+      fail(where, 'file: expected a project-relative, /-separated path');
+    }
+    return { path: asString(record['path'], `${where}.path`), name, file, route: asString(record['route'], `${where}.route`) };
+  });
+}
+
+function isRelativePosixPath(value: string): boolean {
+  if (value.length === 0 || value.startsWith('/') || value.includes('\\')) {
+    return false;
+  }
+  return !value.split('/').includes('..');
 }
 
 function parseComponentUses(input: unknown, where: string): readonly ScanComponentUse[] {
@@ -333,6 +378,9 @@ export function parseScanResult(input: unknown): ScanResult {
     layouts: asArray(record['layouts'], 'layouts', LIMITS.scanEntriesMax).map((entry, index) => parseComponent(entry, `layouts[${index}]`)),
     components: asArray(record['components'], 'components', LIMITS.scanEntriesMax).map((entry, index) => parseComponent(entry, `components[${index}]`)),
   };
+  if (record['endpoints'] !== undefined) {
+    result['endpoints'] = parseEndpoints(record['endpoints']);
+  }
   if (record['trailingSlash'] !== undefined) {
     result['trailingSlash'] = asString(record['trailingSlash'], 'trailingSlash');
   }

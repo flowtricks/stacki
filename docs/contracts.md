@@ -1775,7 +1775,11 @@ empty list (never written), shows everything (`isPickerShown`).
 Pages follow the config: `project:scan` reports `pagesFolder` (`<srcDir>/pages`, `srcDir` read from
 the first `astro.config.*` Astro loads, as a plain value only; the config never runs, see
 "Scan warnings") and `astroConfig`, and lists pages from that folder (`routeForPage` takes it, page
-create, delete and `page:dynamicPaths` use `pagesDirectoryOf`). Still assuming `src/pages`: page
+create, delete and `page:dynamicPaths` use `pagesDirectoryOf`). The same folder's endpoints (API
+routes: the `.js` and `.ts` files Astro routes, `_` and `.` names skipped) come as `endpoints`, a list
+of their own and never in `pages`: each carries its project-relative `file` and the address it serves,
+and the Pages panel lists it in its folder and opens it in the code editor, never on the canvas.
+Studio's scan lists none, so the field is optional. Still assuming `src/pages`: page
 rename and move (`pageRename*.ts`, refused with the reason when the folder moved), page templates
 (`pageTemplatePlan.ts`), `.stacki/pages.json` keys, preview markers (`previewMarkers.ts`,
 `markerConfig.ts`'s page glob, `componentPreviewContext.ts`), `defaultsCanvas.ts`, the components

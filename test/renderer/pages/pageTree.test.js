@@ -16,6 +16,28 @@ test('page tree builds implicit folders and preserves page basenames', () => {
   assert.deepEqual([...model.collectPageTreeDirectories(tree)].sort(), ['blog', 'empty']);
 });
 
+// An API route (`api/contact.ts`) is listed in its folder beside the pages, so a folder that holds only endpoints
+// shows what it holds instead of opening empty. Endpoints are not pages: the page count leaves them out.
+test('page tree puts each endpoint in its folder, apart from the pages', () => {
+  const endpoint = (name) => ({ path: `/project/src/pages/${name}`, name, file: `src/pages/${name}`, route: `/${name.replace(/\.(js|ts)$/, '')}` });
+  const tree = model.buildPageTree([page('index.astro')], ['api'], [endpoint('api/contact.ts'), endpoint('robots.txt.ts')]);
+  assert.deepEqual(
+    tree.endpoints.map((entry) => entry.base),
+    ['robots.txt.ts'],
+  );
+  const api = tree.directories.get('api');
+  assert.deepEqual(api.pages, []);
+  assert.deepEqual(
+    api.endpoints.map((entry) => [entry.base, entry.route]),
+    [['contact.ts', '/api/contact']],
+  );
+  assert.equal(model.countTreePages(tree), 1, 'endpoints are not counted as pages');
+  const nested = model.buildPageTree([], [], [endpoint('v1/users/[id].ts')]);
+  assert.deepEqual([...model.collectPageTreeDirectories(nested)].sort(), ['v1', 'v1/users'], 'an endpoint makes its folders');
+  assert.deepEqual(model.buildPageTree([page('index.astro')], []).endpoints, [], 'no endpoints from an older host');
+  assert.throws(() => model.buildPageTree([], [], [endpoint('../outside.ts')]));
+});
+
 test('page drag parser accepts its wire shape and rejects malformed boundaries', () => {
   assert.deepEqual(model.parsePageDragText(JSON.stringify({ path: '/project/src/pages/index.astro', name: 'index.astro' })), {
     path: '/project/src/pages/index.astro',
