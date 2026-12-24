@@ -2413,6 +2413,7 @@
     "src/features/props/TemplateCodePanel.tsx",
     "src/features/props/TextConnectField.tsx",
     "src/features/props/ValueChoices.tsx",
+    "src/features/props/WordsField.tsx",
     "src/features/props/arrayValue.ts",
     "src/features/props/attributeText.ts",
     "src/features/props/bindOverride.tsx",

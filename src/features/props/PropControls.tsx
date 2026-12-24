@@ -22,7 +22,7 @@ import { objectGroupShape } from './objectGroupValue';
 import ObjectField from './ObjectField';
 import ClassInput from './ClassInput';
 import Dropdown from '../../ui/Dropdown';
-import AutoTextarea from '../../ui/AutoTextarea';
+import WordsField from './WordsField';
 import CodeTextField from './CodeTextField';
 import { attributeLanguage } from '../../ui/attributeLanguage';
 import HtmlField from '../../ui/HtmlField';
@@ -768,22 +768,19 @@ export function TextControl({ state }: { readonly state: PropControlState }) {
   // A field declared multi-line (a CMS's long text) always gets the box;
   // otherwise its length or its name says it holds prose. A format that is a
   // single line (an address, a number to call) never does.
-  const oneLine = format === 'email' || format === 'phone' || format === 'text';
-  const long =
-    format === 'longtext' || (!oneLine && (field.type === 'text' || String(valueText).length > 48 || /text|description|content|body|paragraph/i.test(name)));
+  const oneLine = format === 'email' || format === 'phone' || (format === 'text' && field.wraps !== true);
+  const prose = format === 'longtext' || (!oneLine && field.type === 'text');
   return (
     <div className="props-field">
       {label}
-      {long ? (
-        <AutoTextarea value={text} placeholder={placeholderFor(field)} onChange={(event) => onChange({ type: 'string', value: event.target.value })} />
-      ) : (
-        <input
-          type={format === 'email' ? 'email' : format === 'phone' ? 'tel' : 'text'}
-          value={text}
-          placeholder={placeholderFor(field)}
-          onChange={(event) => onChange({ type: 'string', value: event.target.value })}
-        />
-      )}
+      <WordsField
+        name={name}
+        text={text}
+        placeholder={placeholderFor(field)}
+        layout={prose ? 'box' : oneLine ? 'line' : 'auto'}
+        inputType={format === 'email' ? 'email' : format === 'phone' ? 'tel' : 'text'}
+        onChange={(next) => onChange({ type: 'string', value: next })}
+      />
     </div>
   );
 }
