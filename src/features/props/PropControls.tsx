@@ -9,6 +9,7 @@ import React, { useContext, useEffect, useRef, useState } from 'react';
 import { CodeInline } from '../../ui/CodeBlock';
 import { assert } from '../../../shared/core/assert';
 import { definedFields } from '../../../shared/core/boundary';
+import { mergedValueText } from '../../../shared/engine/frontmatterManager/valueEdit';
 import { resolveAssetImport } from '../../ipc/assetBridge';
 import { BindField, ExprValueField } from './propBindings';
 import { ObjectAttrsField, parseObjectLiteral, serializeObjectLiteral } from './propAttributes';
@@ -565,7 +566,7 @@ export function ObjectControl({ state }: { readonly state: PropControlState }) {
   return (
     <div className="props-field">
       {label}
-      <ObjectField value={seed} onChange={(text, immediate) => onChange({ type: 'expr', value: text }, immediate)} />
+      <ObjectField value={seed} onChange={(text, immediate) => onChange({ type: 'expr', value: mergedValueText(valueText, text) }, immediate)} />
     </div>
   );
 }
@@ -601,7 +602,7 @@ export function ListControl({ state }: { readonly state: PropControlState }) {
         filePath={state.assetContext?.filePath}
         bindContext={state.bindContext}
         dataContext={state.dataContext}
-        onChange={(text, immediate) => onChange({ type: 'expr', value: text }, immediate)}
+        onChange={(text, immediate) => onChange({ type: 'expr', value: mergedValueText(valueText, text) }, immediate)}
       />
     </div>
   );

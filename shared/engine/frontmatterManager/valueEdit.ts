@@ -2,17 +2,58 @@
 // The controls (the list editor, the object fields, a text box) hand back the whole new value as code; this reads
 // both values as data and changes only what differs: a scalar's own characters (in the quote it was written with),
 // one item added, removed or moved in place, a field's value. A list written one item per line stays one per
-// line, a trailing comma stays, and an item nobody touched keeps every byte. Only a change this cannot place (two
-// items added at once, a field added to an object) replaces the whole value with the new code.
+// line, a trailing comma stays, and an item nobody touched keeps every byte. An item added beside objects written one
+// field per line is written so too, and an object given or losing a field stays one field per line. Only a change
+// this cannot place (two items added at once) replaces the whole value with the new code.
+//
+// Two callers: the Variables section edits a variable of the frontmatter (planValueEdit), and the props panel edits
+// the list or object a tag's attribute holds (mergedValueText).
 import { parser } from '@lezer/javascript';
 import { assert } from '../../core/assert';
-import { readStaticValue } from './staticValue';
-import { indentAt, lineBreakOf } from './textChanges';
+import { readStaticValue, readValueWithCells } from './staticValue';
+import { appliedChanges, indentAt, lineBreakOf } from './textChanges';
 import { FRONTMATTER_MANAGER_LIMITS } from './managerLimits';
-import type { FrontmatterInventory, ManagerPlan, StaticValue, TextChange } from './managerTypes';
+import type { FrontmatterInventory, ManagerPlan, StaticField, StaticValue, TextChange } from './managerTypes';
 
 const expressionParser = parser.configure({ dialect: 'ts' });
 const PREFIX = 'const value = ';
+
+/**
+ * `next`, written as the smallest edit of `old`: both are one value's code, and what they have in common keeps the
+ * lines, quotes and comments `old` has. `next` itself when either is not one whole expression (an unset prop, a
+ * number half typed), since there is nothing to line the two up by.
+ */
+export function mergedValueText(old: string, next: string): string {
+  const before = readExpressionText(old);
+  const after = readExpressionText(next);
+  if (before === undefined || after === undefined) {
+    return next;
+  }
+  const text = appliedChanges(old, merged(before, after, { source: old, text: next, depth: 0 }));
+  const written = readExpressionText(text);
+  assert(written !== undefined, 'A merged value is still one expression');
+  assert(valueKey(written) === valueKey(after), 'A merged value means what the new value means');
+  return text;
+}
+
+// The value of code that parses without an error, with its offsets in `text`.
+function readExpressionText(text: string): StaticValue | undefined {
+  const source = `${PREFIX}${text};`;
+  const tree = expressionParser.parse(source);
+  let broken = false;
+  // Visits each node of the tree once.
+  tree.iterate({
+    enter: (node) => {
+      broken ||= node.type.isError;
+    },
+  });
+  const declaration = tree.topNode.firstChild ?? undefined;
+  const value = declaration?.getChild('Equals')?.nextSibling ?? undefined;
+  if (broken || declaration === undefined || value === undefined || declaration.nextSibling !== null) {
+    return undefined;
+  }
+  return readValueWithCells(value, { source, offset: -PREFIX.length });
+}
 
 /** The new value as data with its offsets in `text`, or undefined when it is not data. */
 export function readValueText(text: string): StaticValue | undefined {
@@ -52,10 +93,10 @@ interface Merge {
   readonly depth: number;
 }
 
-// Recursion over the two values' nesting, which readStaticValue bounded at valueDepthMax.
+// Recursion over the two values' nesting, which readStaticValue bounded at valueDepthMax, with its cells one below.
 function merged(old: StaticValue, next: StaticValue, merge: Merge): readonly TextChange[] {
   const depth = merge.depth;
-  assert(depth <= FRONTMATTER_MANAGER_LIMITS.valueDepthMax, 'A merge goes no deeper than a value is read');
+  assert(depth <= FRONTMATTER_MANAGER_LIMITS.cellDepthMax, 'A merge goes no deeper than a value is read');
   if (old.kind === 'array' && next.kind === 'array') {
     return mergedArray(old, next, merge);
   }
@@ -68,7 +109,12 @@ function merged(old: StaticValue, next: StaticValue, merge: Merge): readonly Tex
         return merged(field.value, counterpart.value, { ...merge, depth: merge.depth + 1 });
       });
     }
-    return [replaced(old, next, merge)];
+    return [{ from: old.span.from, to: old.span.to, text: refieldedText(old, next, merge) }];
+  }
+  if (old.kind === 'number' && next.kind === 'number') {
+    // A number is compared as written: `1.` is on its way to `1.5`, and a box that gave back `1` could not be typed in.
+    const change = replaced(old, next, merge);
+    return change.text === merge.source.slice(old.span.from, old.span.to) ? [] : [change];
   }
   if (valueKey(old) === valueKey(next)) {
     return [];
@@ -84,6 +130,51 @@ function replaced(old: StaticValue, next: StaticValue, merge: Merge): TextChange
 }
 
 type ArrayValue = Extract<StaticValue, { readonly kind: 'array' }>;
+type ObjectValue = Extract<StaticValue, { readonly kind: 'object' }>;
+
+// An object given or losing a field: still one field per line when it was, each field nobody touched as it was written.
+function refieldedText(old: ObjectValue, next: ObjectValue, merge: Merge): string {
+  if (!old.multiline || next.fields.length === 0) {
+    return merge.text.slice(next.span.from, next.span.to);
+  }
+  const before = new Map(old.fields.map((field) => [field.key, field.value]));
+  return objectOnLines(next, { like: old, source: merge.source }, (field) => {
+    const own = before.get(field.key);
+    if (own !== undefined && own.kind !== 'number' && valueKey(own) === valueKey(field.value)) {
+      return merge.source.slice(own.span.from, own.span.to);
+    }
+    return merge.text.slice(field.value.span.from, field.value.span.to);
+  });
+}
+
+// An added item, laid out as the item it lands beside.
+function addedItemText(old: ArrayValue, item: StaticValue, at: { readonly index: number; readonly merge: Merge }): string {
+  const { index, merge } = at;
+  const beside = old.items[index] ?? old.items[old.items.length - 1];
+  if (item.kind === 'object' && item.fields.length > 0 && beside?.kind === 'object' && beside.multiline) {
+    return objectOnLines(item, { like: beside, source: merge.source }, (field) => merge.text.slice(field.value.span.from, field.value.span.to));
+  }
+  return merge.text.slice(item.span.from, item.span.to);
+}
+
+// `object` one field per line, with the indents and the trailing comma of `like`, an object of `source`.
+function objectOnLines(
+  object: ObjectValue,
+  layout: { readonly like: ObjectValue; readonly source: string },
+  textOfField: (field: StaticField) => string,
+): string {
+  const { like, source } = layout;
+  assert(like.multiline, 'The layout copied is one field per line');
+  assert(object.fields.length > 0, 'An object on lines has a field');
+  const breakText = lineBreakOf(source);
+  const inner = /\n([ \t]*)\S/.exec(source.slice(like.span.from, like.span.to))?.[1];
+  assert(inner !== undefined, 'A multi-line object has a line after its brace');
+  const lines = object.fields.map((field) => {
+    const key = field.keyQuote === undefined ? field.key : quoted(field.key, field.keyQuote);
+    return `${inner}${key}: ${textOfField(field)}`;
+  });
+  return `{${breakText}${lines.join(`,${breakText}`)}${like.trailingComma ? ',' : ''}${breakText}${indentAt(source, like.span.to - 1)}}`;
+}
 
 function mergedArray(old: ArrayValue, next: ArrayValue, merge: Merge): readonly TextChange[] {
   const oldKeys = old.items.map((item) => valueKey(item));
@@ -104,7 +195,7 @@ function mergedArray(old: ArrayValue, next: ArrayValue, merge: Merge): readonly 
     if (sameAfter(oldKeys, nextKeys, { from: index, skip: 'next' })) {
       const item = next.items[index];
       assert(item !== undefined, 'An added item is in the new list');
-      return [insertedItem(old, { index, text: merge.text.slice(item.span.from, item.span.to) }, merge.source)];
+      return [insertedItem(old, { index, text: addedItemText(old, item, { index, merge }) }, merge.source)];
     }
   }
   if (nextKeys.length === oldKeys.length - 1) {
@@ -203,7 +294,7 @@ function removedItem(old: ArrayValue, index: number): TextChange {
 
 /** A value's meaning, without where it is written: two values with one key are the same data. */
 export function valueKey(value: StaticValue, depth = 0): string {
-  assert(depth <= FRONTMATTER_MANAGER_LIMITS.valueDepthMax, 'A key goes no deeper than a value is read');
+  assert(depth <= FRONTMATTER_MANAGER_LIMITS.cellDepthMax, 'A key goes no deeper than a value is read');
   switch (value.kind) {
     case 'string':
       return `s${JSON.stringify(value.value)}`;

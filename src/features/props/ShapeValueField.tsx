@@ -15,6 +15,7 @@
 
 import { useState } from 'react';
 import { assert } from '../../../shared/core/assert';
+import { mergedValueText } from '../../../shared/engine/frontmatterManager/valueEdit';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import type { MessageKey } from '../../lib/i18n/localeContext';
 import MoreMenu, { type MenuItem } from '../../ui/MoreMenu';
@@ -54,7 +55,7 @@ export function ShapeValueField({ state }: { readonly state: PropControlState })
           filePath={state.assetContext?.filePath}
           bindContext={state.bindContext}
           dataContext={state.dataContext}
-          onChange={(text, immediate) => state.onChange({ type: 'expr', value: text }, immediate)}
+          onChange={(text, immediate) => state.onChange({ type: 'expr', value: mergedValueText(state.valueText, text) }, immediate)}
         />
       )}
     </div>
@@ -78,7 +79,7 @@ function OneItem({ state, fields }: { readonly state: PropControlState; readonly
       state.onChange({ type: 'expr', value: oneText([]) }, false);
       return;
     }
-    state.onChange({ type: 'expr', value: text }, false);
+    state.onChange({ type: 'expr', value: mergedValueText(state.valueText, text) }, false);
   };
   const add = (typed: string): void => {
     setNaming(false);

@@ -52,8 +52,10 @@ import { blankItemOfVariant, editableShape, listVariantsOf, richTextItems, varia
 // instance that sets nothing shows the component's default items, dimmed, and
 // the first change writes the list from them.
 //
-// Every action writes the whole array back, because that is what the file
-// holds: one value, not a list of values. The code editor is still one press of
+// Every action hands the whole array back, because that is what the file
+// holds: one value, not a list of values. The array comes on one line; the host
+// merges it into the value as written (mergedValueText, valueEdit.ts), so the
+// file keeps its layout and comments. The code editor is still one press of
 // `{}` away, and it is the only field that can hold an array this cannot show —
 // a spread, a call, a name standing for a list elsewhere (see arrayValue.js).
 
