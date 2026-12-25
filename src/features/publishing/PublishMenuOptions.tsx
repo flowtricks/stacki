@@ -100,11 +100,13 @@ function GitHubPushOption({ availability, repositoryURL, busy, publish }: Pick<P
   const translate = useTranslate();
   const current = availability.github === 'current';
   const details = availability.githubPush;
-  const description = current
-    ? translate('publish.menu.noChangesToPush')
-    : details === undefined
-      ? translate('publish.menu.commitsUnavailable')
-      : translate('publish.menu.commitsToPush', { count: details.commits });
+  // A new branch without commits of its own has nothing to count, yet it can still be pushed: only `current` disables the row.
+  const description =
+    current || details?.commits === 0
+      ? translate('publish.menu.noChangesToPush')
+      : details === undefined
+        ? translate('publish.menu.commitsUnavailable')
+        : translate('publish.menu.commitsToPush', { count: details.commits });
   return (
     <span className="stacki-publish-option stacki-publish-github" data-tooltip={current ? translate('publish.upToDate') : undefined}>
       <button disabled={busy || current} onClick={() => publish('github')}>
