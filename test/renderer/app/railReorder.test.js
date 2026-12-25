@@ -148,7 +148,7 @@ const ids = (group) => [...document.querySelectorAll(`[data-rail-group="${group}
 const button = (id) => document.querySelector(`[data-rail-id="${id}"]`);
 const stored = () => localStorage.getItem(STORAGE_KEY);
 // Add elements leads the rail (src/app/railDefaults.ts), so Pages is the second button: 36px lower than the first.
-const DEFAULT_TOP = ['elements', 'pages', 'navigator', 'assets', 'cms', 'variables', 'history', 'components', 'apps', 'code', 'files'];
+const DEFAULT_TOP = ['elements', 'pages', 'navigator', 'assets', 'cms', 'variables', 'components', 'apps', 'code', 'files'];
 const DEFAULT_BOTTOM = ['selectors', 'audits', 'projectSettings', 'ai'];
 
 function pointer(target, type, x, y, extra = {}) {
@@ -293,7 +293,7 @@ test('Alt+arrows reorder a focused button, move it between lists, and announce t
   await press(button('pages'), 'ArrowDown', { altKey: true });
   assert.deepEqual(ids('top').slice(0, 3), ['elements', 'navigator', 'pages']);
   assert.equal(document.activeElement, button('pages'), 'focus stays on the moved button');
-  assert.match(document.querySelector('.rail-live').textContent, /^Pages: top group, position 3 of 11$/);
+  assert.match(document.querySelector('.rail-live').textContent, /^Pages: top group, position 3 of 10$/);
   await press(button('pages'), 'ArrowUp', { altKey: true });
   assert.deepEqual(ids('top').slice(0, 3), ['elements', 'pages', 'navigator']);
   await press(button('pages'), 'ArrowRight', { altKey: true });
@@ -532,17 +532,17 @@ test('dragging a Settings row up or down reorders the rows, with a line at the s
 test('a rail button dropped on the middle of the Settings button becomes the last Settings row and leaves the rail', async () => {
   openedPanels = [];
   await mountWithSettings();
-  const y = ids('top').indexOf('history') * 36 + 26;
-  await down('history', y);
-  await move('history', 20, y + 20);
-  await move('history', 20, SETTINGS_MIDDLE_Y);
+  const y = ids('top').indexOf('cms') * 36 + 26;
+  await down('cms', y);
+  await move('cms', 20, y + 20);
+  await move('cms', 20, SETTINGS_MIDDLE_Y);
   assert.equal(button('projectSettings').dataset.dropTarget, 'true', 'the Settings button is lit as the target');
   assert.ok(document.querySelector('.rail-drop-line') === null, 'no rail line while the drop goes inside Settings');
-  await up('history', 20, SETTINGS_MIDDLE_Y);
-  assert.ok(!ids('top').includes('history'), 'it left the rail');
-  assert.deepEqual(rows(), [...DEFAULT_SETTINGS, 'history']);
-  await act(async () => row('history').click());
-  assert.deepEqual(openedPanels, ['history'], 'its row opens its panel in the panel area');
+  await up('cms', 20, SETTINGS_MIDDLE_Y);
+  assert.ok(!ids('top').includes('cms'), 'it left the rail');
+  assert.deepEqual(rows(), [...DEFAULT_SETTINGS, 'cms']);
+  await act(async () => row('cms').click());
+  assert.deepEqual(openedPanels, ['cms'], 'its row opens its panel in the panel area');
   assertWhole();
   await unmount();
 });
@@ -653,10 +653,10 @@ async function dragRailIconTo(id, x, y) {
 
 test('a rail icon dropped in the band above the first Settings row lands first, with the line at the top', async () => {
   await mountWithSettings();
-  await dragRailIconTo('history', 120, 103);
+  await dragRailIconTo('cms', 120, 103);
   assert.equal(row('secrets').dataset.dropLine, 'before', 'the line sits at the top of the first row');
-  await up('history', 120, 103);
-  assert.deepEqual(rows(), ['history', ...DEFAULT_SETTINGS]);
+  await up('cms', 120, 103);
+  assert.deepEqual(rows(), ['cms', ...DEFAULT_SETTINGS]);
   assertWhole();
   await unmount();
 });

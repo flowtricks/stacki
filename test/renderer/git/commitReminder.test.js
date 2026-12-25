@@ -10,7 +10,7 @@
 // reminder appears at the hour and not a minute before, or at once when the lines reach the threshold, with no button
 // and no clock control, and stays until a commit quiets it; reopened on the same commit after hours closed it shows at
 // once with the whole time, and on another commit it starts afresh; another project starts from its own state. Last,
-// Desktop's Git tab: its dot is grey from the first uncommitted change and turns the accent color (and a size larger)
+// Desktop's Git button in the title bar: its dot is grey from the first uncommitted change and turns the accent color (and a size larger)
 // once the reminder is due, with a screen-reader name that changes with it; none with nothing to commit, while the Git
 // panel is open, or for a role without it. The dot is driven by the real hook through clean, one line, a refresh with
 // no answer yet (no flicker), 199 and 200 lines, a commit or discard, and the hour. Its tooltip says what grey and color
@@ -439,15 +439,15 @@ test('driven by git reads, the dot follows the work and never blinks while git i
   }
 });
 
-test('on Desktop, the Git tab dot is grey while changes wait, color once due, and none while its panel is open', async () => {
+test("on Desktop, the Git button's dot is grey while changes wait, color once due, and none while its panel is open", async () => {
   const directory = repoPath('node_modules/.stacki-test/commit-reminder');
   fs.mkdirSync(directory, { recursive: true });
-  const outfile = path.join(directory, 'railBadge.cjs');
+  const outfile = path.join(directory, 'gitButtonDot.cjs');
   await esbuild.build({
     stdin: {
       contents: [
         `export { DesktopGitContext } from ${sourceSpecifier('src/app/shell/DesktopGitPull.tsx')};`,
-        `export { railBadge } from ${sourceSpecifier('src/app/LeftRail.tsx')};`,
+        `export { DesktopGitButton } from ${sourceSpecifier('src/app/shell/DesktopGitButton.tsx')};`,
       ].join('\n'),
       resolveDir: repoPath('src'),
       loader: 'tsx',
@@ -463,12 +463,18 @@ test('on Desktop, the Git tab dot is grey while changes wait, color once due, an
   const React = require('react');
   const { act } = React;
   const { createRoot } = require('react-dom/client');
-  const { DesktopGitContext, railBadge } = require(outfile);
+  const { DesktopGitContext, DesktopGitButton } = require(outfile);
   const git = (value, access = 'allowed') => ({ session: { host: { reminder: value } }, incoming: 0, access, shortcut: undefined });
   const root = createRoot(document.getElementById('root'));
   const render = (value, { pressed = false, access = 'allowed' } = {}) =>
     act(async () =>
-      root.render(React.createElement(DesktopGitContext.Provider, { value: git(value, access) }, railBadge('history', { admin: false, pressed }))),
+      root.render(
+        React.createElement(
+          DesktopGitContext.Provider,
+          { value: git(value, access) },
+          React.createElement(DesktopGitButton, { app: { leftTab: pressed ? 'history' : undefined, inPreview: false } }),
+        ),
+      ),
     );
   const dot = () => document.querySelector('.rail-badge') ?? undefined;
   try {
@@ -497,16 +503,13 @@ test('on Desktop, the Git tab dot is grey while changes wait, color once due, an
   }
 });
 
-test('the Git tab tooltip says what the grey and the colored dot mean, and nothing with no dot', async () => {
+test('the Git button tooltip says what the grey and the colored dot mean, and nothing with no dot', async () => {
   const directory = repoPath('node_modules/.stacki-test/commit-reminder');
   fs.mkdirSync(directory, { recursive: true });
-  const outfile = path.join(directory, 'railTip.cjs');
+  const outfile = path.join(directory, 'gitButtonTip.cjs');
   await esbuild.build({
     stdin: {
-      contents: [
-        `export { DesktopGitContext } from ${sourceSpecifier('src/app/shell/DesktopGitPull.tsx')};`,
-        `export { RailTipText } from ${sourceSpecifier('src/app/LeftRail.tsx')};`,
-      ].join('\n'),
+      contents: [`export { CommitReminderRailTip } from ${sourceSpecifier('src/features/git/GitChipView.tsx')};`].join('\n'),
       resolveDir: repoPath('src'),
       loader: 'tsx',
     },
@@ -521,14 +524,10 @@ test('the Git tab tooltip says what the grey and the colored dot mean, and nothi
   const React = require('react');
   const { act } = React;
   const { createRoot } = require('react-dom/client');
-  const { DesktopGitContext, RailTipText } = require(outfile);
+  const { CommitReminderRailTip } = require(outfile);
   const label = 'Git (⌘G)';
-  const git = (value, access = 'allowed') => ({ session: { host: { reminder: value } }, incoming: 0, access, shortcut: undefined });
   const root = createRoot(document.getElementById('root'));
-  const render = (value, { id = 'history', access = 'allowed' } = {}) =>
-    act(async () =>
-      root.render(React.createElement(DesktopGitContext.Provider, { value: git(value, access) }, React.createElement(RailTipText, { id, label }))),
-    );
+  const render = (reminder) => act(async () => root.render(React.createElement(CommitReminderRailTip, { label, reminder })));
   const text = () => document.getElementById('root').textContent;
   const note = () => document.querySelector('.rail-tooltip-note')?.textContent;
   try {
@@ -541,10 +540,8 @@ test('the Git tab tooltip says what the grey and the colored dot mean, and nothi
     assert.equal(note(), COLOR_HINT, 'colored dot: the tooltip says what color means');
     await render(LINES_REMINDER);
     assert.equal(text(), `${label}${COLOR_HINT}`);
-    await render(GREY_REMINDER, { id: 'pages' });
-    assert.equal(text(), label, 'only the Git tab carries the sentence');
-    await render(GREY_REMINDER, { access: 'denied' });
-    assert.equal(text(), label, 'a role without the Git panel has nowhere to commit from');
+    await render(undefined);
+    assert.equal(text(), label, 'no reminder: the name and key alone');
   } finally {
     await act(async () => root.unmount());
   }
