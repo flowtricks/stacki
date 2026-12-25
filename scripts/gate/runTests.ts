@@ -250,9 +250,8 @@ const staticChecks: readonly TestCommand[] = [
   {
     name: 'eslint',
     command: node,
-    // Type-aware lint of the whole tree passed Node's default heap (about 2 GB) on
-    // GitHub's macOS runner in 1.1.0; 6 GB leaves room on every runner, which has 7 GB or more.
-    argumentsList: ['--max-old-space-size=6144', path.join(root, 'node_modules', 'eslint', 'bin', 'eslint.js'), '--max-warnings', '0', '.'],
+    // lintTree.mts lints the tree in groups, one process at a time, to bound the memory it needs.
+    argumentsList: [path.join(root, 'scripts', 'policy', 'lintTree.mts')],
     rssBytesMax: POOL_LIMITS.staticCheckRssBytesMax,
   },
   {
