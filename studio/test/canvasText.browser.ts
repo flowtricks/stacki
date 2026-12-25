@@ -203,11 +203,16 @@ async function checkFocusAndDismiss(page: Page, frame: FrameLocator, sourceFile:
   await page.locator('.node-outline.sel').filter({ hasText: 'outside' }).waitFor();
   assert.equal(await readFile(sourceFile, 'utf8'), sourceBefore);
   await openText(frame, 'h1');
-  await replaceText(page, frame, 'Discard this');
+  // Escape keeps what was typed; typing the old words back the same way leaves the file as it was.
+  await replaceText(page, frame, 'Keep this ');
+  await page.keyboard.press('Escape');
+  await frame.locator('h1').filter({ hasText: 'Keep this world again' }).waitFor();
+  assert.match(await savedText(sourceFile, 'Keep this'), /<h1>Keep this <span class="accent">world<\/span> again<\/h1>/);
+  await openText(frame, 'h1');
+  await replaceText(page, frame, 'Hello ');
   await page.keyboard.press('Escape');
   await frame.locator('h1').filter({ hasText: 'Hello world again' }).waitFor();
-  assert.equal(await frame.locator('html').evaluate((element) => element.outerHTML), before);
-  assert.equal(await readFile(sourceFile, 'utf8'), sourceBefore);
+  assert.equal(await savedText(sourceFile, '<h1>Hello <span'), sourceBefore);
 }
 
 async function textAppearance(frame: FrameLocator, selector = 'h1') {
@@ -288,6 +293,8 @@ async function checkCaretPlacement(page: Page, frame: FrameLocator) {
   await page.keyboard.insertText('Must not replace the span');
   await page.keyboard.press('Backspace');
   assert.equal(await frame.locator('h1').textContent(), 'HeXllo world again');
+  // Undone before Escape, which would otherwise save it.
+  await page.keyboard.press('Meta+z');
   await page.keyboard.press('Escape');
   await frame.locator('h1').filter({ hasText: 'Hello world again' }).waitFor();
   await checkContentField(page, 'Hello world again');

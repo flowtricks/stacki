@@ -2840,7 +2840,8 @@ text container, preserving its authored whitespace behavior. The browser owns ca
 pointer selection, and arrow navigation.
 No input overlay, substitute glyphs, wrappers, or changes to typography are introduced. The
 original editing attributes are restored on exit. Clicking another element applies changed
-text and selects that element; Enter applies and Escape cancels. Unchanged text never writes.
+text and selects that element; Enter and Escape both apply it, and Undo brings
+the old text back. Unchanged text never writes.
 
 Native `beforeinput` target ranges must stay within the source-owned text segment. Plain text
 operations update only its existing Text nodes, so selecting across a protected child cannot

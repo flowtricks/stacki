@@ -10,7 +10,7 @@ interface NativeTextOptions {
   /**
    * What Enter types: `undefined` for text whose component allows no breaks, where Enter finishes editing as it always
    * has. `line` and `rich` type a line break (written as `<br>`, or for rich text as a new paragraph, when saved); then
-   * ⌘ or Ctrl Enter finishes, and Escape still cancels.
+   * ⌘ or Ctrl Enter finishes. Escape finishes in every text, and keeps what was typed.
    */
   readonly breaks: CanvasTextBreaks | undefined;
   /** Says that the selection reaches text this editor may not change. */
@@ -146,8 +146,10 @@ function nativeTextKey(options: NativeTextOptions, event: KeyboardEvent): void {
       typeLineBreak(options);
     }
   } else if (event.key === 'Escape' || (event.key === 'Enter' && !event.shiftKey)) {
+    // Escape keeps the words, as a click elsewhere does: it is the key people press when they are done typing, and Undo
+    // still brings the old words back.
     event.preventDefault();
-    options.finish(event.key === 'Escape' ? 'cancel' : 'apply');
+    options.finish('apply');
   }
 }
 
