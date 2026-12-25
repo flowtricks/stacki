@@ -46,7 +46,19 @@ test('the width field asks for a width only after an edit', async (context) => {
   });
   const asked = [];
   const draw = (width) =>
-    act(async () => root.render(React.createElement(PreviewSizeControls, { width, scale: 1, onWidth: (next) => asked.push(next), onFit: () => undefined })));
+    act(async () =>
+      root.render(
+        React.createElement(PreviewSizeControls, {
+          width,
+          height: 900,
+          chosenHeight: undefined,
+          scale: 1,
+          onWidth: (next) => asked.push(next),
+          onHeight: () => undefined,
+          onFit: () => undefined,
+        }),
+      ),
+    );
   await draw(1182);
   const field = document.querySelector('input');
   const setValue = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
