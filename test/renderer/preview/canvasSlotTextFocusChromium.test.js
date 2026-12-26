@@ -1,7 +1,7 @@
 // Goal: a double click on a component's plain slot text opens its editor and the editor KEEPS focus, in the browser Desktop
 // ships. The words sit in the instance's own element beside a `<br>` and a `<strong>` the page wrote (a Heading whose slot is
 // `Real relationships.<br /><strong>Real results.</strong>`). Every variant must leave the editor focused after the double
-// click and for as long as nothing else happens, accept typing, and end on Escape with the words restored. Negative space:
+// click and for as long as nothing else happens, accept typing, and end on Escape with the typed words saved and shown. Negative space:
 // the `strong` words keep their own editor, and the editor never closes by itself.
 //
 //   node test/renderer/preview/canvasSlotTextFocusChromium.test.js
@@ -276,8 +276,11 @@ function check(variant, result) {
   if (result.closed.editor !== undefined || !result.closed.types.includes('avb:text-inactive')) {
     failures.push(`${label}: Escape did not end the edit`);
   }
-  if (result.closed.text.includes('X')) {
-    failures.push(`${label}: Escape did not restore the words (${JSON.stringify(result.closed.text)})`);
+  if (!result.closed.text.includes('X')) {
+    failures.push(`${label}: Escape took the typed words away (${JSON.stringify(result.closed.text)})`);
+  }
+  if (result.closed.types.filter((type) => type === 'avb:text-save').length !== 1) {
+    failures.push(`${label}: Escape did not save the typed words once (posts: ${posts(result.closed)})`);
   }
   return failures;
 }
