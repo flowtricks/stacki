@@ -2,11 +2,13 @@
 // the last commit at once, each where the scrollbar's thumb sits when that change is in view. An editor whose text fits
 // without scrolling has no scrollbar and draws no marks.
 //
-// The marks lie over the scrollbar's own lane and ignore the pointer, so they take no width from the
-// code and the scrollbar is dragged and pressed through them. Heights come from the editor's height map, not from line
-// numbers, so folded lines and an open change panel count for the room they take.
+// The marks lie over the scrollbar's own lane (files.css), so they take no width from the code. A click on one brings
+// its change to the middle of the editor. The thumb is under the mark once its change is in view, so a drag or a wheel
+// that starts on a mark scrolls as it does on the bar; everywhere else the pointer goes through to the bar itself.
+// Heights come from the editor's height map, not from line numbers, so folded lines and an open change panel count for
+// the room they take.
 import type { EditorState, Extension } from '@codemirror/state';
-import { ViewPlugin, type EditorView, type PluginValue, type ViewUpdate } from '@codemirror/view';
+import { EditorView, ViewPlugin, type PluginValue, type ViewUpdate } from '@codemirror/view';
 import { assert } from '../../../shared/core/assert';
 import { lineWithin, type FileChange, type FileChangeKind } from './fileChanges';
 
@@ -69,13 +71,50 @@ function markOf(span: OverviewSpan, contentPx: number, trackPx: number): Overvie
   return { kind: span.kind, topPx, bottomPx: topPx + heightPx };
 }
 
+/**
+ * The height in the content to bring to the middle of the editor for a click at `clickedPx`: the middle of the nearest
+ * change, or the clicked part of a change taller than the editor. A mark can stand for several joined changes, and one
+ * pixel of the track for many lines, so the click alone could land beside the change.
+ */
+export function overviewTarget(spans: readonly OverviewSpan[], clickedPx: number, viewPx: number): number | undefined {
+  let nearest: { readonly span: OverviewSpan; readonly distancePx: number } | undefined;
+  for (const span of spans) {
+    const distancePx = Math.max(span.topPx - clickedPx, clickedPx - span.bottomPx, 0);
+    if (nearest === undefined || distancePx < nearest.distancePx) {
+      nearest = { span, distancePx };
+    }
+  }
+  if (nearest === undefined) {
+    return undefined;
+  }
+  const { topPx, bottomPx } = nearest.span;
+  if (bottomPx - topPx <= viewPx) {
+    return (topPx + bottomPx) / 2;
+  }
+  return Math.min(Math.max(clickedPx, topPx), bottomPx);
+}
+
 /** Draws the marks of the changes `changesOf` reads from the editor's state; it returns the same array until they change. */
 export function fileChangeOverview(changesOf: (state: EditorState) => readonly FileChange[] | undefined): Extension {
   return ViewPlugin.define((view) => new ChangeOverview(view, changesOf));
 }
 
+/** How far a press on a mark moves before it is a drag of the scrollbar and no longer a click. */
+const DRAG_START_PX = 3;
+
+/** A press that began on a mark, until the pointer is released. */
+interface MarkPress {
+  readonly kind: FileChangeKind;
+  readonly startClientY: number;
+  readonly startScrollTop: number;
+  readonly phase: 'click' | 'drag';
+}
+
 class ChangeOverview implements PluginValue {
   private readonly track = document.createElement('div');
+  /** The marks as drawn: the track's children, in the same order. */
+  private marks: readonly OverviewMark[] = [];
+  private press: MarkPress | undefined;
 
   constructor(
     private readonly view: EditorView,
@@ -83,6 +122,16 @@ class ChangeOverview implements PluginValue {
   ) {
     this.track.className = 'cm-file-overview';
     this.track.setAttribute('aria-hidden', 'true');
+    // The listeners go with the track, which only this plugin holds.
+    this.track.addEventListener('mousedown', (event) => event.preventDefault()); // The caret and the focus stay in the code.
+    this.track.addEventListener('pointerdown', (event) => this.pressStart(event));
+    this.track.addEventListener('pointermove', (event) => this.pressMove(event));
+    this.track.addEventListener('pointerup', (event) => this.pressEnd(event));
+    this.track.addEventListener('pointercancel', () => {
+      this.press = undefined;
+    });
+    // The track is beside the scroller, not in it, so a wheel over a mark would scroll nothing.
+    this.track.addEventListener('wheel', (event) => view.scrollDOM.scrollBy({ top: event.deltaY, left: event.deltaX }), { passive: true });
     view.dom.append(this.track);
   }
 
@@ -94,6 +143,47 @@ class ChangeOverview implements PluginValue {
 
   destroy(): void {
     this.track.remove();
+  }
+
+  private pressStart(event: PointerEvent): void {
+    const index = [...this.track.children].findIndex((element) => element === event.target);
+    const mark = this.marks[index];
+    if (mark === undefined || event.button !== 0) {
+      return;
+    }
+    // Held by the track: the marks are drawn again while a drag scrolls, and the pressed one would take the drag with it.
+    this.track.setPointerCapture(event.pointerId);
+    this.press = { kind: mark.kind, startClientY: event.clientY, startScrollTop: this.view.scrollDOM.scrollTop, phase: 'click' };
+  }
+
+  private pressMove(event: PointerEvent): void {
+    const { press } = this;
+    if (press === undefined) {
+      return;
+    }
+    const movedPx = event.clientY - press.startClientY;
+    if (press.phase === 'click' && Math.abs(movedPx) < DRAG_START_PX) {
+      return;
+    }
+    this.press = { ...press, phase: 'drag' };
+    const { scrollDOM } = this.view;
+    scrollDOM.scrollTop = press.startScrollTop + movedPx * (scrollDOM.scrollHeight / scrollDOM.clientHeight);
+  }
+
+  private pressEnd(event: PointerEvent): void {
+    const { press, view } = this;
+    this.press = undefined;
+    if (press === undefined || press.phase === 'drag') {
+      return;
+    }
+    const { scrollDOM } = view;
+    const clickedPx = (event.clientY - this.track.getBoundingClientRect().top) * (scrollDOM.scrollHeight / scrollDOM.clientHeight);
+    const spans = changeSpans(view, this.changesOf(view.state) ?? []).filter((span) => span.kind === press.kind);
+    const targetPx = overviewTarget(spans, clickedPx, scrollDOM.clientHeight);
+    if (targetPx !== undefined) {
+      const line = view.lineBlockAtHeight(targetPx - view.documentPadding.top);
+      view.dispatch({ effects: EditorView.scrollIntoView(line.from, { y: 'center' }) });
+    }
   }
 
   private schedule(): void {
@@ -111,6 +201,7 @@ class ChangeOverview implements PluginValue {
       write: ({ topPx, trackPx, marks }) => {
         this.track.style.top = `${topPx}px`;
         this.track.style.height = `${trackPx}px`;
+        this.marks = marks;
         this.track.replaceChildren(...marks.map(markElement));
       },
     });

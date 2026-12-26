@@ -71,6 +71,15 @@ test('the number of marks follows the track, not the number of changes, even whe
   assert.ok(marks.length <= 3 * 500, `${marks.length} marks`);
 });
 
+test('a click goes to the middle of the nearest change, or to the clicked part of one taller than the editor', () => {
+  const spans = [span('added', 100, 120), span('added', 1000, 3000)];
+  assert.equal(overview.overviewTarget(spans, 105, 500), 110, 'inside a change');
+  assert.equal(overview.overviewTarget(spans, 300, 500), 110, 'beside a change');
+  assert.equal(overview.overviewTarget(spans, 2500, 500), 2500, 'inside a tall change');
+  assert.equal(overview.overviewTarget(spans, 900, 500), 1000, 'just before a tall change');
+  assert.equal(overview.overviewTarget([], 900, 500), undefined, 'no change is left');
+});
+
 test('a span that ends before it starts is a bug and crashes', () => {
   assert.throws(() => overview.overviewMarks([span('added', 20, 10)], SIZE), /a span keeps its order/);
 });

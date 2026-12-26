@@ -1,5 +1,6 @@
 // Goal: in the real code editor, a long file's changes are marked over the scrollbar's lane at their share of the file,
-// the marks leave the bar usable, follow a revert and a resized editor, and disappear when the text fits, when there is no commit to
+// a click on a mark brings its change to the middle of the editor and keeps the focus and the caret, a drag or a wheel
+// that starts on a mark scrolls, the bar between the marks is still the scrollbar's, and the marks follow a revert and a resized editor, and disappear when the text fits, when there is no commit to
 // compare with, and while hidden; an editor whose committed text arrives while it is hidden draws them once shown.
 // Method: run under the Electron binary in a hidden, offscreen window (temporary user data, mock keychain), because
 // only Chromium lays out the editor and its scrollbar. A harness bundles the real CodeEditor, the marker bridge and the
@@ -31,6 +32,7 @@ const bridge = createFileChangeBridge();
 const host = document.getElementById('root');
 const editor = () => EditorView.findFromDOM(document.querySelector('.cm-editor'));
 window.mount = () => createRoot(host).render(React.createElement(CodeEditor, { language: 'typescript', value: current.join('\\n'), extensions: bridge.extension }));
+window.focusCode = () => editor().focus();
 window.commit = (known) => bridge.setCommitted(known ? committed.join('\\n') : undefined);
 window.show = (shown) => { host.style.display = shown ? 'block' : 'none'; };
 window.resize = (height) => { host.style.height = height + 'px'; };
@@ -51,7 +53,8 @@ window.read = () => {
       height: box.height,
       fill: getComputedStyle(element).backgroundColor,
       inLane: box.left >= scroller.left + view.scrollDOM.clientWidth && box.right <= scroller.right,
-      through: document.elementFromPoint(box.left + 1, box.top + 1) === view.scrollDOM,
+      x: Math.round(box.right + 2),
+      y: Math.round(box.top + box.height / 2),
     };
   });
   return {
@@ -60,6 +63,14 @@ window.read = () => {
     gutter: document.querySelectorAll('.cm-file-change').length,
     scrolls: view.scrollDOM.scrollHeight > view.scrollDOM.clientHeight,
     height: view.scrollDOM.clientHeight,
+    scrollTop: view.scrollDOM.scrollTop,
+    // The line in the middle of the editor.
+    middle: view.state.doc.lineAt(view.lineBlockAtHeight(view.scrollDOM.scrollTop + view.scrollDOM.clientHeight / 2 - view.documentPadding.top).from).number,
+    head: view.state.selection.main.head,
+    // Not view.hasFocus: the probe's hidden window never has the focus itself.
+    focused: view.contentDOM.contains(document.activeElement),
+    // Away from every mark, the lane belongs to the scroller.
+    through: document.elementFromPoint(scroller.right - 3, scroller.top + 60) === view.scrollDOM,
     trackFits: Math.abs(track.top - scroller.top) < 1 && Math.abs(track.height - view.scrollDOM.clientHeight) < 1,
   };
 };
@@ -89,6 +100,21 @@ app.whenReady().then(async () => {
     await win.loadFile(path.join(${JSON.stringify(directory)}, 'host.html'));
     await step('uncommitted', 'window.mount()', (state) => state.mounted && state.scrolls && state.marks.length === 0);
     await step('marked', 'window.commit(true)', (state) => state.marks.length === 3);
+    const [modified, added] = output.steps.marked.marks;
+    const mouse = (type, at) => win.webContents.sendInputEvent({ type, x: at.x, y: at.y, button: 'left', clickCount: 1 });
+    await host('window.focusCode()');
+    mouse('mouseDown', modified); mouse('mouseUp', modified);
+    await step('clicked', '0', (state) => state.scrollTop > 0);
+    mouse('mouseDown', added); mouse('mouseUp', added);
+    await step('clickedNext', '0', (state) => state.scrollTop > output.steps.clicked.scrollTop);
+    const lower = { x: added.x, y: added.y - 100 };
+    mouse('mouseDown', added);
+    win.webContents.sendInputEvent({ type: 'mouseMove', x: lower.x, y: lower.y, modifiers: ['leftButtonDown'] });
+    await step('dragged', '0', (state) => state.scrollTop < output.steps.clickedNext.scrollTop);
+    mouse('mouseUp', lower);
+    await step('released', '0', () => true);
+    win.webContents.sendInputEvent({ type: 'mouseWheel', x: added.x, y: added.y, deltaX: 0, deltaY: -120, canScroll: true });
+    await step('wheeled', '0', (state) => state.scrollTop !== output.steps.released.scrollTop);
     await step('restored', 'window.restore()', (state) => state.marks.length === 0 && state.gutter === 0);
     await step('short', 'window.shorten()', (state) => !state.scrolls && state.gutter > 0 && state.marks.length === 0);
     await step('long', 'window.lengthen()', (state) => state.marks.length === 3);
@@ -129,9 +155,16 @@ function check(output) {
       expect(`${name}: ${expected.kind} is at its share of the file`, Math.abs(mark.share - expected.share) <= SHARE_TOLERANCE, mark);
       expect(`${name}: ${expected.kind} can be seen`, mark.height >= 3, mark);
       expect(`${name}: ${expected.kind} is in the scrollbar's lane`, mark.inLane, mark);
-      expect(`${name}: the pointer reaches the scrollbar through ${expected.kind}`, mark.through, mark);
     });
+    expect(`${name}: the pointer reaches the scrollbar beside the marks`, state.through, state);
   }
+  const { marked, clicked, clickedNext, dragged, released } = output.steps;
+  expect('a click on the modified mark centres its line', Math.abs(clicked.middle - 200) <= 1, clicked);
+  expect('a click on the added mark centres its line', Math.abs(clickedNext.middle - 301) <= 1, clickedNext);
+  expect('a click keeps the focus and the caret', clickedNext.focused && clickedNext.head === marked.head, clickedNext);
+  // 100px up a 400px track is a quarter of the 400 lines.
+  expect('a drag from a mark scrolls as the bar does', Math.abs(clickedNext.middle - dragged.middle - 100) <= 3, dragged);
+  expect('the end of a drag is not a click', released.scrollTop === dragged.scrollTop, released);
   return failures;
 }
 
