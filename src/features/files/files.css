@@ -358,6 +358,39 @@
   bottom: -4px;
 }
 
+/* The same changes along the scrollbar (fileChangeOverview.ts), over its lane. The pointer goes through to the bar
+   except on a mark, whose pressed area is the lane's width and a little taller than the mark. */
+.cm-file-overview {
+  position: absolute;
+  inset-inline-end: 0;
+  width: var(--scrollbar-size);
+  overflow: hidden;
+  pointer-events: none;
+}
+.cm-file-overview-mark {
+  position: absolute;
+  inset-inline-start: 0;
+  width: 3px;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.cm-file-overview-mark::after {
+  content: '';
+  position: absolute;
+  inset-block: -2px;
+  inset-inline-start: 0;
+  width: var(--scrollbar-size);
+}
+.cm-file-overview-modified {
+  background: var(--git-modified);
+}
+.cm-file-overview-added {
+  background: var(--git-added);
+}
+.cm-file-overview-deleted {
+  background: var(--git-deleted);
+}
+
 /* The panel a marker opens under its change. Its height is set by the editor (FILE_CHANGE_PANEL: a 27px head, the
    1px line under it, 20px rows, the two borders), so these sizes and those numbers change together. */
 .files-change-panel {

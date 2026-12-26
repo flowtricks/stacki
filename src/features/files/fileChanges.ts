@@ -83,6 +83,11 @@ export function markerLine(change: FileChange): number {
   return change.lineFirst;
 }
 
+/** `line` kept inside `text`: a change found before the last keystrokes can name a line the text no longer has. */
+export function lineWithin(text: { readonly lines: number }, line: number): number {
+  return Math.min(Math.max(1, line), text.lines);
+}
+
 /** The rows the panel draws for one change: its deleted lines, then its added ones, between a few unchanged lines. */
 export function panelRows(comparison: FileComparison, index: number): readonly DiffRow[] {
   const change = comparison.changes[index];
