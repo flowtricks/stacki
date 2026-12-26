@@ -124,8 +124,11 @@ export function PreviewCanvas(props: Props) {
                   sizing: {
                     width: sizing.viewport.width,
                     scale: sizing.viewport.scale,
+                    height: sizing.viewport.height,
+                    chosenHeight: sizing.customHeight,
                     onWidth: sizing.setWidth,
-                    onFit: () => sizing.pickDevice('desktop'),
+                    onHeight: sizing.setHeight,
+                    onFit: sizing.fit,
                   },
                 })}
             guide={columnGuide.menu}
@@ -291,7 +294,7 @@ function CanvasOverlays({
         height: sizing.viewport.height * sizing.viewport.scale,
         borderRadius: 10 * sizing.viewport.scale,
       }
-    : { ...sizing.fillStyle, height: '100%', borderRadius: 0 };
+    : { ...sizing.fillOverlayStyle, borderRadius: 0 };
   // The overlays are drawn in the page's own coordinates over the user's site, which never mirrors, so they stay left to right.
   return (
     <div dir="ltr" className={`preview-overlay-layer ${sizing.width ? '' : 'full'}`} style={style}>
