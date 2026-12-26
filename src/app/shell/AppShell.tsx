@@ -47,6 +47,7 @@ import GitChip from '../../features/git/GitChip';
 import { CopyOpenLinkMenu } from '../../features/deepLink/CopyOpenLinkMenu';
 import { GitSessionDialogs } from '../../features/git/GitSessionDialogs';
 import { DesktopGitContext, TitleBarPull, useDesktopGit, useDesktopGitControls, useCommitReminderText } from './DesktopGitPull';
+import { DesktopGitButton } from './DesktopGitButton';
 import HistoryPanel from '../../features/history/HistoryPanel';
 import { ConfirmHost, confirmDialog } from '../../ui/ConfirmDialog';
 import { UpdatePopupHost } from '../../features/update/UpdatePopup';
@@ -446,6 +447,7 @@ export function TitleBar({ app }: { readonly app: ShellView }) {
         }
         beside={<ServerStatusDot />}
       />
+      <DesktopGitButton app={app} />
       <span className="spacer" />
       <ViewAsChip />
       <TitleActions app={app} />

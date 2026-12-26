@@ -7,8 +7,6 @@ import { shownSettingsView, subscribeShownSettingsView, type SettingsFocusTarget
 import { shortcutOf, railActionOf, type RailAction } from './railShortcuts';
 import { FEATURE_ICONS, type FeatureIconComponent } from './featureIcons';
 import { AppsRailBadge } from '../features/apps/appUpdates';
-import { CommitReminderRailBadge, useRailCommitReminder } from './shell/DesktopGitPull';
-import { CommitReminderRailTip } from '../features/git/GitChipView';
 import { AppTile } from '../features/apps/AppTile';
 import { RailAppFace, openPinnedApp, railAppId, usePinnedRailApps, useShownPinnedApp } from './railApps';
 import { useAppsRuntime } from '../features/apps/appsRuntime';
@@ -82,7 +80,7 @@ export default function LeftRail({
   /** The AI chat button at the rail's foot; absent for a role without the panel. */
   readonly aiButton?: { readonly active: boolean; readonly onSelect: () => void } | undefined;
 }) {
-  const [tip, setTip] = useState<{ readonly id: string; readonly label: string; readonly anchor: TooltipAnchor } | undefined>(undefined);
+  const [tip, setTip] = useState<{ readonly label: string; readonly anchor: TooltipAnchor } | undefined>(undefined);
   const [announcement, setAnnouncement] = useState('');
   const translate = useTranslate();
   const tipTimer = useTipTimer();
@@ -97,10 +95,10 @@ export default function LeftRail({
     setTip(undefined);
   };
 
-  const showSoon = (id: string, label: string) => (event: MouseEvent<HTMLButtonElement>) => {
+  const showSoon = (label: string) => (event: MouseEvent<HTMLButtonElement>) => {
     const button = event.currentTarget;
     const rect = button.getBoundingClientRect();
-    tipTimer.wait(button, () => setTip({ id, label, anchor: tooltipAnchor(rect) }), hide);
+    tipTimer.wait(button, () => setTip({ label, anchor: tooltipAnchor(rect) }), hide);
   };
 
   // A panel the project's role hides has no button and no shortcut (roles/roleAccess.ts).
@@ -142,7 +140,7 @@ export default function LeftRail({
       tooltip: translate('rail.withShortcut', { label: translate(titleKey), shortcut }),
       pressed: activeId === id,
       select: () => onSelect(id),
-      badge: railBadge(id, { admin: role.isAdmin, pressed: activeId === id }),
+      badge: railBadge(id, { admin: role.isAdmin }),
     });
   }
   // A Settings view moved onto the rail opens Settings at it, and closes the panel when that view already shows.
@@ -333,7 +331,7 @@ export default function LeftRail({
         data-dragging={dragged ? 'true' : undefined}
         data-drop-ready={entry.id === SETTINGS_TAB.id && settingsDropReady ? 'true' : undefined}
         data-drop-target={entry.id === SETTINGS_TAB.id && slot?.group === 'settingsButton' ? 'true' : undefined}
-        onMouseEnter={showSoon(entry.id, entry.tooltip)}
+        onMouseEnter={showSoon(entry.tooltip)}
         onMouseLeave={hide}
         onClickCapture={(event) => {
           // The click that ends a drag is not a choice of the panel.
@@ -377,7 +375,7 @@ export default function LeftRail({
             aria-pressed={activeId === id}
             className={`rail-btn rail-app ${activeId === id ? 'on' : ''}`}
             data-open={openApps.some((running) => running.app.manifest.id === app.manifest.id)}
-            onMouseEnter={showSoon(id, app.manifest.name)}
+            onMouseEnter={showSoon(app.manifest.name)}
             onMouseLeave={hide}
             onClick={() => selectApp(app)}
           >
@@ -416,36 +414,16 @@ export default function LeftRail({
         // The tip opens on the rail's inner side: its right in a left-to-right interface, its left when the interface is
         // mirrored. FittedTooltip keeps it inside the window, so a button at the foot of the rail never has its tip cut off.
         <FittedTooltip anchor={tip.anchor} preferred={document.documentElement.dir === 'rtl' ? 'left' : 'right'}>
-          <RailTipText id={tip.id} label={tip.label} />
+          {tip.label}
         </FittedTooltip>
       )}
     </div>
   );
 }
 
-/**
- * A rail tooltip's words: the button's name and key, and for the Git tab, while its dot shows, one more sentence on what
- * the dot's grey or color means. Exported so a test can pin it.
- */
-export function RailTipText({ id, label }: { readonly id: string; readonly label: string }) {
-  // Called for every tip, so the hooks run in the same order whichever button is hovered.
-  const reminder = useRailCommitReminder();
-  return <CommitReminderRailTip label={label} reminder={id === 'history' ? reminder : undefined} />;
-}
-
-/**
- * What a panel button carries in its corner: the Apps tab its count and waiting updates, the Git tab its grey or colored
- * dot for uncommitted work, except while the Git panel is open, whose Changes list and note already show it. Exported so a
- * test can pin that.
- */
-export function railBadge(id: RailPanelId, { admin, pressed }: { readonly admin: boolean; readonly pressed: boolean }): ReactNode {
-  if (id === 'apps') {
-    return <AppsRailBadge admin={admin} />;
-  }
-  if (id === 'history') {
-    return pressed ? undefined : <CommitReminderRailBadge />;
-  }
-  return undefined;
+/** What a panel button carries in its corner: the Apps tab its count and waiting updates. */
+function railBadge(id: RailPanelId, { admin }: { readonly admin: boolean }): ReactNode {
+  return id === 'apps' ? <AppsRailBadge admin={admin} /> : undefined;
 }
 
 function useRailKeys({ componentOpen }: { readonly componentOpen: boolean }, onAction: (action: RailAction) => void): void {

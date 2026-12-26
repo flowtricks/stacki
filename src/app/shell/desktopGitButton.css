@@ -1,0 +1,31 @@
+/* The Git panel's button after the address bar (DesktopGitButton.tsx): the title bar's own button, wide enough for its name. */
+.titlebar .titlebar-git {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  width: auto;
+  height: var(--titlebar-control-height);
+  padding: 0 8px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.titlebar-git-icon {
+  position: relative;
+  display: inline-flex;
+}
+/* The uncommitted work dot sits on the icon's corner, not the wider button's, so it never lands on the name. */
+.titlebar-git-icon .rail-badge {
+  top: -2px;
+  inset-inline-end: -3px;
+}
+.titlebar-git-icon .rail-badge.is-pending {
+  top: -1px;
+  inset-inline-end: -2px;
+}
+/* A short bar keeps the icon alone, as the back button beside it does (styles.css); the name stays in the tip. */
+@container titlebar (max-width: 760px) {
+  .titlebar-git-name {
+    display: none;
+  }
+}
