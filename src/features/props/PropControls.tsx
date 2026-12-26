@@ -9,6 +9,7 @@ import React, { useContext, useEffect, useRef, useState } from 'react';
 import { CodeInline } from '../../ui/CodeBlock';
 import { assert } from '../../../shared/core/assert';
 import { definedFields } from '../../../shared/core/boundary';
+import { mergedValueText } from '../../../shared/engine/frontmatterManager/valueEdit';
 import { resolveAssetImport } from '../../ipc/assetBridge';
 import { BindField, ExprValueField } from './propBindings';
 import { ObjectAttrsField, parseObjectLiteral, serializeObjectLiteral } from './propAttributes';
@@ -21,7 +22,7 @@ import { objectGroupShape } from './objectGroupValue';
 import ObjectField from './ObjectField';
 import ClassInput from './ClassInput';
 import Dropdown from '../../ui/Dropdown';
-import AutoTextarea from '../../ui/AutoTextarea';
+import WordsField from './WordsField';
 import CodeTextField from './CodeTextField';
 import { attributeLanguage } from '../../ui/attributeLanguage';
 import HtmlField from '../../ui/HtmlField';
@@ -565,7 +566,7 @@ export function ObjectControl({ state }: { readonly state: PropControlState }) {
   return (
     <div className="props-field">
       {label}
-      <ObjectField value={seed} onChange={(text, immediate) => onChange({ type: 'expr', value: text }, immediate)} />
+      <ObjectField value={seed} onChange={(text, immediate) => onChange({ type: 'expr', value: mergedValueText(valueText, text) }, immediate)} />
     </div>
   );
 }
@@ -601,7 +602,7 @@ export function ListControl({ state }: { readonly state: PropControlState }) {
         filePath={state.assetContext?.filePath}
         bindContext={state.bindContext}
         dataContext={state.dataContext}
-        onChange={(text, immediate) => onChange({ type: 'expr', value: text }, immediate)}
+        onChange={(text, immediate) => onChange({ type: 'expr', value: mergedValueText(valueText, text) }, immediate)}
       />
     </div>
   );
@@ -767,22 +768,19 @@ export function TextControl({ state }: { readonly state: PropControlState }) {
   // A field declared multi-line (a CMS's long text) always gets the box;
   // otherwise its length or its name says it holds prose. A format that is a
   // single line (an address, a number to call) never does.
-  const oneLine = format === 'email' || format === 'phone' || format === 'text';
-  const long =
-    format === 'longtext' || (!oneLine && (field.type === 'text' || String(valueText).length > 48 || /text|description|content|body|paragraph/i.test(name)));
+  const oneLine = format === 'email' || format === 'phone' || (format === 'text' && field.wraps !== true);
+  const prose = format === 'longtext' || (!oneLine && field.type === 'text');
   return (
     <div className="props-field">
       {label}
-      {long ? (
-        <AutoTextarea value={text} placeholder={placeholderFor(field)} onChange={(event) => onChange({ type: 'string', value: event.target.value })} />
-      ) : (
-        <input
-          type={format === 'email' ? 'email' : format === 'phone' ? 'tel' : 'text'}
-          value={text}
-          placeholder={placeholderFor(field)}
-          onChange={(event) => onChange({ type: 'string', value: event.target.value })}
-        />
-      )}
+      <WordsField
+        name={name}
+        text={text}
+        placeholder={placeholderFor(field)}
+        layout={prose ? 'box' : oneLine ? 'line' : 'auto'}
+        inputType={format === 'email' ? 'email' : format === 'phone' ? 'tel' : 'text'}
+        onChange={(next) => onChange({ type: 'string', value: next })}
+      />
     </div>
   );
 }

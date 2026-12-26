@@ -52,8 +52,10 @@ import { blankItemOfVariant, editableShape, listVariantsOf, richTextItems, varia
 // instance that sets nothing shows the component's default items, dimmed, and
 // the first change writes the list from them.
 //
-// Every action writes the whole array back, because that is what the file
-// holds: one value, not a list of values. The code editor is still one press of
+// Every action hands the whole array back, because that is what the file
+// holds: one value, not a list of values. The array comes on one line; the host
+// merges it into the value as written (mergedValueText, valueEdit.ts), so the
+// file keeps its layout and comments. The code editor is still one press of
 // `{}` away, and it is the only field that can hold an array this cannot show —
 // a spread, a call, a name standing for a list elsewhere (see arrayValue.js).
 
@@ -112,12 +114,13 @@ function ItemEditor({
   const ref = useListEditorDismiss(trigger, onClose);
 
   useEffect(() => {
-    const first = ref.current?.querySelector<HTMLInputElement>('input:not([type="color"]), .bind-input, .cm-content');
+    const first = ref.current?.querySelector<HTMLInputElement | HTMLTextAreaElement>('input:not([type="color"]), textarea, .bind-input, .cm-content');
     first?.focus();
-    if (first?.tagName === 'INPUT') {
+    if (first?.tagName === 'INPUT' || first?.tagName === 'TEXTAREA') {
       first.select();
     }
   }, [ref]);
+  const top = useTopOnScreen(ref, position.top);
 
   // A plain value is one field of the kind the list's items are (a number input
   // with the number icon for `number[]`); an object is its own fields, named as
@@ -141,7 +144,7 @@ function ItemEditor({
     <div
       ref={ref}
       className="attr-editor list-item-editor"
-      style={{ top: position.top, left: position.left, width: position.width }}
+      style={{ top, left: position.left, width: position.width }}
       onKeyDown={(event) => closeOnEnter(event, onClose)}
     >
       <div className="var-src-head">
@@ -707,6 +710,33 @@ function listPopupPosition(element: HTMLElement): Position {
     top: Math.min(rectangle.bottom + 4, Math.max(60, window.innerHeight - 220)),
     width,
   };
+}
+
+// The space kept between the item's popup and the window's edges; its height limit in styles.css leaves the same.
+const POPUP_EDGE_PX = 8;
+
+// Where the popup's top goes: `wantedPx`, under its row, or as far above that as its fields need to stay in the window.
+// Measured again when the popup's size changes, since its text fields grow as they are typed in.
+function useTopOnScreen(ref: React.RefObject<HTMLDivElement>, wantedPx: number): number {
+  const [top, setTop] = useState(wantedPx);
+  useLayoutEffect(() => {
+    const element = ref.current ?? undefined;
+    if (element === undefined) {
+      return undefined;
+    }
+    const place = (): void => {
+      const lowestPx = window.innerHeight - POPUP_EDGE_PX - element.offsetHeight;
+      setTop(Math.max(POPUP_EDGE_PX, Math.min(wantedPx, lowestPx)));
+    };
+    place();
+    if (typeof ResizeObserver === 'undefined') {
+      return undefined;
+    }
+    const observer = new ResizeObserver(place);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [ref, wantedPx]);
+  return top;
 }
 
 type ListState = ReturnType<typeof useListField>;
