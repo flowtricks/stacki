@@ -8,6 +8,8 @@ import { codeIndentExtensions, codeIndentStyleFor } from '../../ui/codeEditorInd
 import { BOUNDARY_LIMITS } from '../../../shared/core/boundary';
 import { assert } from '../../../shared/core/assert';
 import { appTheme, appHighlight, externalChange, codeEditorLanguage } from '../../ui/CodeEditor';
+import { commentKeys } from '../../ui/codeComments/commentKeys';
+import { commentSyntax } from '../../ui/codeComments/commentSyntax';
 import { astroHighlight } from '../../ui/astroHighlight';
 import { editConflictDraft } from './conflictDraft';
 import type { ConflictDraft } from './conflictDraft';
@@ -97,6 +99,8 @@ function createMergeEditor(parent: HTMLDivElement, latest: MutableRefObject<Merg
         codeIndentExtensions(codeIndentStyleFor(latest.current.path)),
         appTheme,
         codeEditorLanguage(language),
+        commentSyntax(language, latest.current.path),
+        commentKeys(),
         language === 'astro' ? astroHighlight : appHighlight,
         EditorState.lineSeparator.of('\n'),
         markField,

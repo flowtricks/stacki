@@ -63,6 +63,9 @@ export const EDITOR_SHORTCUTS = [
   { id: 'edit.classField', keys: ['Mod+Enter'], run: 'page', scope: 'anywhere' },
   { id: 'edit.openCode', keys: ['Enter'], run: 'page', scope: 'outsideFields' },
   { id: 'edit.copySelection', keys: ['Mod+Shift+C'], run: 'menu', scope: 'anywhere' },
+  // Read by the code editors themselves (src/ui/codeComments/commentKeys.ts), so nothing hears them elsewhere.
+  { id: 'code.commentLine', keys: ['Mod+Slash'], run: 'page', scope: 'anywhere' },
+  { id: 'code.commentBlock', keys: ['Mod+Shift+Slash'], run: 'page', scope: 'anywhere' },
   { id: 'view.preview', keys: ['Alt+Shift+P'], run: 'page', scope: 'outsideFields' },
   { id: 'view.styleTab', keys: ['S'], run: 'page', scope: 'outsideFields' },
   { id: 'view.settingsTab', keys: ['D'], run: 'page', scope: 'outsideFields' },
@@ -237,7 +240,7 @@ export function defaultPress(id: EditorShortcutId, platform: NodeJS.Platform): K
   const shiftKey = held.includes('Shift');
   const mod = held.includes('Mod');
   const code = /^[A-Z]$/.test(key) ? `Key${key}` : /^[0-9]$/.test(key) ? `Digit${key}` : key;
-  const typed = /^[A-Z]$/.test(key) && !shiftKey ? key.toLowerCase() : key;
+  const typed = /^[A-Z]$/.test(key) && !shiftKey ? key.toLowerCase() : (PUNCTUATION[key] ?? key);
   return { key: typed, code, metaKey: mod && platform === 'darwin', ctrlKey: mod && platform !== 'darwin', altKey: held.includes('Alt'), shiftKey };
 }
 

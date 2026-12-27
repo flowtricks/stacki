@@ -532,6 +532,9 @@ export const messages = {
   'settings.shortcuts.name.terminal': 'Terminal', // same
   'settings.shortcuts.name.wrapBox': 'Bungkus dalam div',
   'settings.shortcuts.name.wrapLink': 'Bungkus dalam tautan',
+  'settings.shortcuts.group.code': 'Editor kode',
+  'settings.shortcuts.name.commentLine': 'Jadikan baris komentar',
+  'settings.shortcuts.name.commentBlock': 'Jadikan pilihan komentar',
   'settings.shortcuts.resetAll': 'Reset semua',
   'settings.shortcuts.search': 'Cari pintasan',
   'settings.shortcuts.set': 'Atur tombol',

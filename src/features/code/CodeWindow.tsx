@@ -119,6 +119,7 @@ export default function CodeWindow(props: CodeWindowProps) {
         <CodeEditor
           key={editorKey}
           language={language}
+          filePath={props.filePath}
           indentation={indentation}
           stickyHeaders={codeWindowPinsHeaders(language)}
           value={value}

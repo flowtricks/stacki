@@ -536,6 +536,9 @@ export const messages = {
   'settings.shortcuts.name.terminal': 'Terminal', // same
   'settings.shortcuts.name.wrapBox': 'Bir div içine al',
   'settings.shortcuts.name.wrapLink': 'Bir bağlantı içine al',
+  'settings.shortcuts.group.code': 'Kod düzenleyicileri',
+  'settings.shortcuts.name.commentLine': 'Satırı yorum yap',
+  'settings.shortcuts.name.commentBlock': 'Seçimi yorum yap',
   'settings.shortcuts.resetAll': 'Tümünü sıfırla',
   'settings.shortcuts.search': 'Kısayol ara',
   'settings.shortcuts.set': 'Tuş ata',

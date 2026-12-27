@@ -569,6 +569,9 @@ export const messages = {
   'settings.shortcuts.name.terminal': 'Terminal', // same
   'settings.shortcuts.name.wrapBox': 'Owiń w div',
   'settings.shortcuts.name.wrapLink': 'Owiń w link',
+  'settings.shortcuts.group.code': 'Edytory kodu',
+  'settings.shortcuts.name.commentLine': 'Zakomentuj wiersz',
+  'settings.shortcuts.name.commentBlock': 'Zakomentuj zaznaczenie',
   'settings.shortcuts.resetAll': 'Resetuj wszystko',
   'settings.shortcuts.search': 'Szukaj skrótów',
   'settings.shortcuts.set': 'Ustaw klawisz',

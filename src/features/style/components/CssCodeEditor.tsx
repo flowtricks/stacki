@@ -6,6 +6,7 @@ import { Decoration, EditorView } from '@codemirror/view';
 import type { Extension } from '@codemirror/state';
 import { tags } from '@lezer/highlight';
 import { cssEditorIndentExtensions } from './cssEditorIndent';
+import { commentKeys } from '../../../ui/codeComments/commentKeys';
 import { lockedEdgeExtensions, type CodeEditorLockedEdges } from '../../../ui/codeEditorLockedEdges';
 import { type CodeVariableScope } from '../model/codeVariableScope';
 import { useCodeVariables } from './CodeVariables';
@@ -118,7 +119,7 @@ const codeEditorTheme = EditorView.theme(
 const codeEditorExtensions = {
   // ⌘F opens at the top: this editor is short, and a panel at the bottom covers
   // the end of the file — which is where a search that has run leaves you.
-  css: [...cssEditorIndentExtensions(), search({ top: true }), syntaxHighlighting(codeEditorHighlightStyle), codeEditorTheme],
+  css: [...cssEditorIndentExtensions(), commentKeys(), search({ top: true }), syntaxHighlighting(codeEditorHighlightStyle), codeEditorTheme],
 };
 
 const codeEditorBasicSetup = {

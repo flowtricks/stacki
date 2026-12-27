@@ -538,6 +538,9 @@ export const messages = {
   'settings.shortcuts.name.terminal': 'Terminal', // same
   'settings.shortcuts.name.wrapBox': 'Envolver en un div',
   'settings.shortcuts.name.wrapLink': 'Envolver en un enlace',
+  'settings.shortcuts.group.code': 'Editores de código',
+  'settings.shortcuts.name.commentLine': 'Comentar la línea',
+  'settings.shortcuts.name.commentBlock': 'Comentar la selección',
   'settings.shortcuts.resetAll': 'Restablecer todo',
   'settings.shortcuts.search': 'Buscar atajos',
   'settings.shortcuts.set': 'Asignar tecla',

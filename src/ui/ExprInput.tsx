@@ -17,6 +17,8 @@ import { javascript } from '@codemirror/lang-javascript';
 import { history, historyKeymap, defaultKeymap } from '@codemirror/commands';
 import { autocompletion, completionKeymap } from '@codemirror/autocomplete';
 import { appTheme, appHighlight } from './CodeEditor';
+import { commentKeys } from './codeComments/commentKeys';
+import { expressionCommentSyntax } from './codeComments/commentSyntax';
 import { snippetTarget, useFieldFormat } from './codeFormat/fieldFormat';
 
 // The data inside an expression, drawn as chips. They are marks, not widgets:
@@ -270,6 +272,8 @@ function exprCreate(parent: HTMLElement, initial: ExprInputProps, refs: ExprRefs
         // A one-line field is shaped like an input, so Tab leaves it as Tab leaves one.
         initial.multiline ? codeIndentExtensions() : codeIndentSettings(),
         keymap.of(exprKeys(initial, refs)),
+        commentKeys(),
+        initial.syntax === undefined && initial.language !== 'html' ? expressionCommentSyntax() : [],
         initial.syntax ?? (initial.language === 'html' ? html() : javascript({ typescript: initial.language === 'typescript' })),
         ...(initial.ariaLabel === undefined ? [] : [EditorView.contentAttributes.of({ 'aria-label': initial.ariaLabel })]),
         // Scope is read at request time: frontmatter can change while this editor stays mounted.

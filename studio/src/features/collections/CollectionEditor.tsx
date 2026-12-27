@@ -69,6 +69,7 @@ export function CollectionEditor({ document }: { document: SharedDocument }) {
             <CodeEditor
               key={document.file}
               language={languageFor(document.file)}
+              filePath={document.file}
               indentation={codeIndentStyleFor(document.file) === 'spaces' ? 'spaces' : 'document'}
               value={source}
               onChange={replace}

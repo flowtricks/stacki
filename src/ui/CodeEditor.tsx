@@ -23,6 +23,8 @@ import { tomlLanguage } from './tomlSyntax';
 import { yamlLanguage } from './yamlSyntax';
 import { robotsLanguage } from './robotsSyntax';
 import { lineChanges } from '../lib/lineDiff';
+import { commentKeys } from './codeComments/commentKeys';
+import { commentSyntax } from './codeComments/commentSyntax';
 
 // CodeMirror 6 wrapper themed to match the app. Controlled-ish: `value` in,
 // `onChange(text)` out; external value changes replace the doc only when
@@ -116,6 +118,8 @@ export const appHighlight = syntaxHighlighting(
 export interface CodeEditorProps {
   readonly value?: string | undefined;
   readonly language?: string | undefined;
+  /** The file's path or name when a whole file is edited: files of one `language` take different comments (codeComments/commentSyntax.ts). */
+  readonly filePath?: string | undefined;
   /**
    * How the source is shown. A block is the inside of a tag, dedented; a document
    * (the default) is shown from column 0; `spaces` is a format that forbids tabs,
@@ -443,6 +447,8 @@ function codeEditorCreate(parent: HTMLDivElement, language: string | undefined, 
         // Search stays above the document so it cannot cover the final match.
         latest.current.chrome === 'minimal' ? [] : search({ top: true }),
         codeEditorLanguage(language),
+        commentSyntax(language, latest.current.filePath),
+        commentKeys(),
         appTheme,
         language === 'astro' ? astroHighlight : appHighlight,
         codeDecorationField,

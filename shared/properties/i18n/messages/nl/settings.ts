@@ -538,6 +538,9 @@ export const messages = {
   'settings.shortcuts.name.terminal': 'Terminal', // same
   'settings.shortcuts.name.wrapBox': 'In een div plaatsen',
   'settings.shortcuts.name.wrapLink': 'In een link plaatsen',
+  'settings.shortcuts.group.code': 'Code-editors',
+  'settings.shortcuts.name.commentLine': 'Regel uitcommentariëren',
+  'settings.shortcuts.name.commentBlock': 'Selectie uitcommentariëren',
   'settings.shortcuts.resetAll': 'Alles resetten',
   'settings.shortcuts.search': 'Sneltoetsen zoeken',
   'settings.shortcuts.set': 'Toets instellen',

@@ -1184,6 +1184,7 @@ export function CodeWindowHost({ app }: { readonly app: ShellView }) {
     <CodeWindow
       title={codeWin.title}
       language={codeWin.language}
+      filePath={isFileWin ? codeWin.rel : undefined}
       indentation={codeWin.indentation}
       value={draft.value}
       editorKey={isFileWin ? `file:${codeWin.rel}` : targetId}

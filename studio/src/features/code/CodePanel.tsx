@@ -46,7 +46,7 @@ export function CodePanel({ document, selected, select, openComponent }: Props) 
             <span className="muted">{document.file.split('/').at(-1)}</span>
           </div>
           <div className="code-panel-editor">
-            <CodeEditor language={languageFor(document.file)} value={source} onChange={(source) => document.replaceSource(source)} />
+            <CodeEditor language={languageFor(document.file)} filePath={document.file} value={source} onChange={(source) => document.replaceSource(source)} />
           </div>
         </>
       )}

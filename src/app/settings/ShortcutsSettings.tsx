@@ -61,6 +61,8 @@ const NAMES: Readonly<Record<EditorShortcutId, MessageKey>> = {
   'edit.classField': 'settings.shortcuts.name.classField',
   'edit.openCode': 'settings.shortcuts.name.openCode',
   'edit.copySelection': 'menu.edit.copySelection',
+  'code.commentLine': 'settings.shortcuts.name.commentLine',
+  'code.commentBlock': 'settings.shortcuts.name.commentBlock',
   'view.preview': 'settings.shortcuts.name.preview',
   'view.styleTab': 'settings.shortcuts.name.styleTab',
   'view.settingsTab': 'settings.shortcuts.name.settingsTab',
@@ -81,6 +83,7 @@ const NAMES: Readonly<Record<EditorShortcutId, MessageKey>> = {
 const GROUPS = [
   { prefix: 'panel.', title: 'settings.shortcuts.group.panels' },
   { prefix: 'edit.', title: 'menu.edit.title' },
+  { prefix: 'code.', title: 'settings.shortcuts.group.code' },
   { prefix: 'view.', title: 'menu.view.title' },
   { prefix: 'project.', title: 'settings.shortcuts.group.project' },
   { prefix: 'ai.', title: 'settings.editor.section.ai' },
