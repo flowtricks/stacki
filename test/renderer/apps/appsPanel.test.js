@@ -702,7 +702,7 @@ test('one app the editor cannot read is a broken row; the other apps list as usu
 test('the rail shows Apps and opens it on ⌥B, never on ⌘B', async () => {
   const selected = [];
   const { container, root } = await mount(React.createElement(LeftRail, { onSelect: (tab) => selected.push(tab) }));
-  assert.ok(container.querySelector('[aria-label="Apps (⌥B)"]'));
+  assert.ok(container.querySelector('[aria-label="Apps (Alt+B)"]'));
   await act(async () => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyB', altKey: true, bubbles: true })));
   await act(async () => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyB', altKey: true, metaKey: true, bubbles: true })));
   assert.deepEqual(selected, ['apps']);

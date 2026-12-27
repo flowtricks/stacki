@@ -592,7 +592,7 @@ test('the rail shows Audits, without a count, to roles with the panel, and ⌥U 
   const root = createRoot(container);
   await act(async () => root.render(React.createElement(audits.LeftRail, { active: undefined, projectPath: PROJECT, onSelect: (tab) => selected.push(tab) })));
   await settle();
-  const button = container.querySelector('button[aria-label="Audits (⌥U)"]');
+  const button = container.querySelector('button[aria-label="Audits (Alt+U)"]');
   assert.ok(button, 'the Audits button is on the rail');
   await act(async () =>
     audits.updateAuditState((state) => ({
