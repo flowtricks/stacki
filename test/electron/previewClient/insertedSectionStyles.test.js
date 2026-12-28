@@ -51,6 +51,11 @@ const LOOK = `(() => {
   };
 })()`;
 
+// The page takes the server's rendering again as it loads, to compare later ones with (`ready` in morphClient.ts). An edit
+// written before that copy is in is part of it, so the canvas cannot patch the edit in and reloads, as it should. Every step
+// here is about an edit to a page that is ready, so the copy comes first.
+const COPY_TAKEN = `performance.getEntriesByType('resource').some((entry) => entry.initiatorType === 'fetch' && entry.name === location.href.split('#')[0] && entry.responseEnd > 0)`;
+
 module.exports = { runInElectron };
 
 if (!process.versions.electron) {
@@ -111,6 +116,14 @@ async function runInElectron({ window, project }) {
     console.log(`${ok ? 'ok' : 'not ok'} - ${name}: ${JSON.stringify(seen)}`);
     return seen;
   };
+  const copyTaken = () =>
+    pollUntil({
+      what: 'the canvas holds the rendering it compares with',
+      read: () => driver.canvasEvaluate(COPY_TAKEN).catch(() => false),
+      until: (taken) => taken === true,
+      pollIntervalMs: POLL_MS,
+      pollCountMax: Math.ceil(WAIT_MS_MAX / POLL_MS),
+    });
   const write = (name, text) => fs.writeFileSync(path.join(project, name), text);
   // A module's own copy of a sheet lands when its script has loaded, so a step is judged after its requests are in.
   const step = async (name, file, text, first, sheetCount) => {
@@ -121,6 +134,7 @@ async function runInElectron({ window, project }) {
   };
 
   await settledAt('none');
+  await copyTaken();
   await driver.canvasEvaluate('window.insertedStylesPage = true');
   const BLUE = 'rgb(0, 0, 255)';
   await step('added before the section that overrides it', PAGE, ADDED, `${BLUE} 40px 10px`, 3);
@@ -140,6 +154,7 @@ async function runInElectron({ window, project }) {
   const same = JSON.stringify({ ...reloaded, kept: true }) === JSON.stringify(patched);
   console.log(`${same ? 'ok' : 'not ok'} - a reload changes nothing: ${JSON.stringify(reloaded)}`);
 
+  await copyTaken();
   // The section is on the page from the start now, so its sheets are the ones Vite adopted, not ones it added.
   await driver.canvasEvaluate('window.insertedStylesPage = true');
   await step('removed after a reload', PAGE, EMPTY, 'none', 1);
