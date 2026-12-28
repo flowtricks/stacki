@@ -22,10 +22,16 @@ const pageWith = (sections) =>
 const EMPTY = pageWith('    <Second />');
 const ADDED = pageWith('    <First />\n    <Second />');
 const FIRST = (padding) =>
-  `<section id="first" class="shared"><p>First</p></section>\n<style is:global>\n  .shared { color: rgb(255, 0, 0); padding-top: ${padding}px; }\n</style>\n`;
+  `---\nimport '../styles/first.css';\n---\n<section id="first" class="shared"><p>First</p></section>\n<style is:global>\n  .shared { color: rgb(255, 0, 0); padding-top: ${padding}px; }\n</style>\n`;
 const PAGE = 'src/pages/index.astro';
 const COMPONENT = 'src/components/First.astro';
+// `first.css` imports it: the server keeps answering with its first compile of such a sheet, and only Vite's
+// hot swap of the live one brings an edit.
+const DEEP = 'src/styles/deep.css';
+const deepWith = (indent) => `#first { text-indent: ${indent}px; }\n`;
 const SITE = {
+  'src/styles/first.css': "@import './deep.css';\n",
+  [DEEP]: deepWith(10),
   'package.json': '{ "name": "inserted-section-styles", "type": "module", "version": "0.0.1", "private": true }\n',
   'astro.config.mjs': "import { defineConfig } from 'astro/config';\nexport default defineConfig({});\n",
   [COMPONENT]: FIRST(40),
@@ -40,7 +46,7 @@ const LOOK = `(() => {
   const style = first === null ? undefined : getComputedStyle(first);
   return {
     kept: window.insertedStylesPage === true,
-    first: style === undefined ? 'none' : style.color + ' ' + style.paddingTop,
+    first: style === undefined ? 'none' : [style.color, style.paddingTop, style.textIndent].join(' '),
     sheets: [...document.querySelectorAll('style[data-vite-dev-id]')].map((sheet) => sheet.dataset.viteDevId.split('/').pop()),
   };
 })()`;
@@ -115,11 +121,17 @@ async function runInElectron({ window, project }) {
   await settledAt('none');
   await driver.canvasEvaluate('window.insertedStylesPage = true');
   const BLUE = 'rgb(0, 0, 255)';
-  await step('added before the section that overrides it', PAGE, ADDED, `${BLUE} 40px`, 2);
-  await step('its CSS edited', COMPONENT, FIRST(60), `${BLUE} 60px`, 2);
+  await step('added before the section that overrides it', PAGE, ADDED, `${BLUE} 40px 10px`, 3);
+  await step('its CSS edited', COMPONENT, FIRST(60), `${BLUE} 60px 10px`, 3);
+  await step('a sheet its CSS imports edited', DEEP, deepWith(20), `${BLUE} 60px 20px`, 3);
   await step('removed', PAGE, EMPTY, 'none', 1);
-  await step('added again', PAGE, ADDED, `${BLUE} 60px`, 2);
-  const patched = await step('its CSS edited again', COMPONENT, FIRST(80), `${BLUE} 80px`, 2);
+  await step('added again', PAGE, ADDED, `${BLUE} 60px 20px`, 3);
+  await step('the imported sheet edited again', DEEP, deepWith(30), `${BLUE} 60px 30px`, 3);
+  await step('its CSS edited again', COMPONENT, FIRST(80), `${BLUE} 80px 30px`, 3);
+  await step('removed again', PAGE, EMPTY, 'none', 1);
+  await step('the imported sheet edited while it is off the page', DEEP, deepWith(40), 'none', 1);
+  await step('its CSS edited while it is off the page', COMPONENT, FIRST(90), 'none', 1);
+  const patched = await step('added a third time', PAGE, ADDED, `${BLUE} 90px 40px`, 3);
 
   await driver.canvasEvaluate('location.reload()').catch(() => undefined);
   let reloaded;
@@ -132,5 +144,11 @@ async function runInElectron({ window, project }) {
   }
   const same = JSON.stringify({ ...reloaded, kept: true }) === JSON.stringify(patched);
   console.log(`${same ? 'ok' : 'not ok'} - a reload changes nothing: ${JSON.stringify(reloaded)}`);
+
+  // The section is on the page from the start now, so its sheets are the ones Vite adopted, not ones it added.
+  await driver.canvasEvaluate('window.insertedStylesPage = true');
+  await step('removed after a reload', PAGE, EMPTY, 'none', 1);
+  await step('added back', PAGE, ADDED, `${BLUE} 90px 40px`, 3);
+  await step('the imported sheet edited', DEEP, deepWith(50), `${BLUE} 90px 50px`, 3);
   return failed + (same ? 0 : 1) === 0 ? 0 : 1;
 }
