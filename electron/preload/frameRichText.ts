@@ -4,8 +4,8 @@
 // a line break, Enter on an empty list item leaves the list, Backspace in an empty block removes it and returns the
 // caret to the block before. A `+` beside an empty block is drawn by the host (`avb:rich-plus`) and its choice comes
 // back as `avb:rich-block`. Finishing reads the instance's blocks back as HTML (the frame's bookkeeping attributes and
-// markers stripped) and posts one `avb:rich-save`, puts the rendered blocks back, which the host checks and writes as the instance's content: one
-// edit, one undo step. Escape finishes and keeps what was typed, as a click elsewhere does.
+// markers stripped) and posts one `avb:rich-save`, which the host checks and writes as the instance's content: one edit,
+// one undo step. What was typed stays on screen until its rendering arrives. Escape finishes as a click elsewhere does.
 import { assert } from '../../shared/core/assert';
 import { pathsOf } from './frameRegions';
 import { ownClasses } from './frameMeasure';
@@ -43,7 +43,7 @@ export interface RichTextCallbacks {
   readonly draft: (html: string, caret: readonly number[]) => void;
   /** Names this edit: the host's answers about its save carry it. */
   readonly edit: string;
-  /** The instance's content as HTML, posted once when an edit is kept; undefined when nothing changed or it was cancelled. */
+  /** The instance's content as HTML, posted once when an edit is saved; undefined when there is nothing to save. */
   readonly done: (html: string | undefined, base: string) => void;
   /** A paste's images to save into the project, and how many it had that are left out. */
   readonly images: (images: readonly PasteImportImage[], dropped: number) => void;
@@ -55,8 +55,15 @@ export interface RichTextCallbacks {
   readonly unconfirmed: () => void;
 }
 
+/**
+ * Why an edit did not reach the page. `refused`: it was not written, and the same words would be refused again.
+ * `unanswered`: no answer came, so nothing says the words cannot be saved.
+ */
+export type RichTextUnsaved = 'refused' | 'unanswered';
+
 /** What an editor opened again after an unsaved edit starts from: what the first one opened on. */
 export interface RichTextKept {
+  readonly reason: RichTextUnsaved;
   readonly original: readonly ChildNode[];
   readonly snapshot: readonly Node[];
   readonly startHTML: string;
@@ -86,7 +93,7 @@ function showUntilRendered(entry: {
   readonly container: Element;
   readonly edit: string;
   readonly putBack: () => void;
-  readonly unsaved: () => void;
+  readonly unsaved: (reason: RichTextUnsaved) => void;
   readonly unconfirmed: () => void;
 }): void {
   const { container, putBack, unsaved, unconfirmed } = entry;
@@ -100,13 +107,13 @@ function showUntilRendered(entry: {
     end();
     putBack();
   };
-  const keep = () => {
+  const keep = (reason: RichTextUnsaved) => {
     end();
-    unsaved();
+    unsaved(reason);
   };
   const timer = setTimeout(() => {
     unconfirmed();
-    keep();
+    keep('unanswered');
   }, SHOWN_SAVE_MS_MAX);
   awaiting.set(container, settle);
   document.addEventListener('avb:before-morph', settle, { signal: shown.signal });
@@ -119,7 +126,7 @@ function showUntilRendered(entry: {
       if (type === 'avb:rich-settled' && mine) {
         settle();
       } else if ((type === 'avb:rich-refused' && mine) || type === 'avb:insert-revert' || type === 'avb:move-revert') {
-        keep();
+        keep('refused');
       }
     },
     { signal: shown.signal },
@@ -177,9 +184,9 @@ export function openRichText(place: RichTextPlace, at: Pick<MouseEvent, 'clientX
   const saving = (html: string) => (kind === 'rich' ? savedRich(html, opened) : savedLine(html, opened));
   const written = () => saving(read());
   const startHTML = kept?.startHTML ?? written();
-  // Opened again on words the page did not take: Escape with nothing changed since drops them. Saving the same words
-  // again would be refused again and open the editor again, with no key left to leave it by.
-  const refusedHTML = kept === undefined ? undefined : written();
+  // Opened again on refused words: Escape with nothing changed since drops them. Saving the same words again would be
+  // refused again and open the editor again, with no key left to leave it by.
+  const refusedHTML = kept?.reason === 'refused' ? written() : undefined;
   const history = createRichHistory(container);
   const attribute = container.getAttribute('contenteditable');
   container.setAttribute('contenteditable', 'true');
@@ -226,7 +233,7 @@ export function openRichText(place: RichTextPlace, at: Pick<MouseEvent, 'clientX
         container,
         edit: callbacks.edit,
         putBack,
-        unsaved: () => callbacks.unsaved({ original, snapshot, startHTML, opened }),
+        unsaved: (reason) => callbacks.unsaved({ reason, original, snapshot, startHTML, opened }),
         unconfirmed: callbacks.unconfirmed,
       });
     } else {
@@ -429,7 +436,7 @@ export function openRichText(place: RichTextPlace, at: Pick<MouseEvent, 'clientX
   }
   report();
   return {
-    finish,
+    finish: () => finish('apply'),
     container,
     /** Whether a click is the editor's: on it, or ending a press that began in it. A drag that leaves the block ends
      *  with its click on whatever holds both ends, and dragging selected words out leaves them unselected. */

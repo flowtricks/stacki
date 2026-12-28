@@ -2874,9 +2874,10 @@ single-click selects an element; double-clicking source-matched text temporarily
 text container, preserving its authored whitespace behavior. The browser owns caret placement,
 pointer selection, and arrow navigation.
 No input overlay, substitute glyphs, wrappers, or changes to typography are introduced. The
-original editing attributes are restored on exit. Clicking another element applies changed
-text and selects that element; Enter and Escape both apply it, and Undo brings
-the old text back. Unchanged text never writes.
+original editing attributes are restored on exit. Clicking another element saves changed
+text and selects that element. Escape saves too. So does Enter, except where it types a line
+break: in Desktop, a plain `<p>` and text whose component allows breaks (docs/components.md).
+A save is one undo step, so one Undo brings the old text back. Unchanged text never writes.
 
 Native `beforeinput` target ranges must stay within the source-owned text segment. Plain text
 operations update only its existing Text nodes, so selecting across a protected child cannot
@@ -2884,7 +2885,8 @@ replace or erase that child. Select All is confined to that segment. Single-clic
 inline child; Delete removes it through structural editing; double-click edits its own text.
 Plain-text paste and cut use the same range check. Undo/redo retains at most 64 bounded text
 snapshots per editing session. Native composition is accepted only while node structure and
-non-owned text remain intact; invalid native changes are restored before cancelling.
+non-owned text remain intact; a change that breaks them is taken back, and the edit ends and
+saves what was typed before it. An Escape or Enter during a composition is the IME's.
 Interaction mode retains the page's normal click behavior. Component slots use the same guards.
 
 A catalog names the open file, its SHA-256 source witness, and bounded text targets. The frame
@@ -2893,13 +2895,20 @@ frame. The host accepts only current-session target keys and rechecks source bef
 an edit through Desktop's history/save pipeline or Studio's shared document. Catalogs contain
 at most 2,000 targets; text values are limited to 10,000 characters. Structure guards inspect at
 most 1,000 nodes. Editing state crosses to the host only to annotate its existing selection
-outline for shared content; the host may cancel editing when the source or CMS witness changes.
+outline for shared content. The host ends the edit when the source or CMS witness changes.
+
+However an edit ends, typed words are never dropped in silence. They are posted, and a save
+that cannot be written is said in a toast that offers them to copy; the host then posts
+`avb:text-unsaved` (the save's session and key), and the canvas goes back to what the file
+says. Rich text instead opens again on the words: it is kept with the reason, `refused` or
+`unanswered` (nothing came back in 20 seconds). Escape then saves again, except over refused
+words nobody has changed since: those are dropped, because saving them would only be refused again.
 
 Validated `avb:text-draft` messages mirror typing, composition and local undo/redo in the
 Settings Content field before saving. One transient draft is scoped to the current session,
 project, file and source node; it does not modify source, history or the preview DOM. Nested
 inline markup survives the projection, and expression chips retain their original binding
-while displaying the draft value. Cancellation and source changes discard the mirror. A save
+while displaying the draft value. A source change discards the mirror. A save
 precedes the inactive message so the mirror remains until the source acknowledges the edit.
 Leaving native editing clears its text selection without clearing another element's selection.
 
@@ -2923,10 +2932,10 @@ start before end, with the selection's
 box in frame viewport pixels (finite, at most 1,000,000 in any direction, non-negative size).
 Only changes are posted; a message with no range clears the selection. Desktop shows the
 Settings Content field's formatting bar over literal text only — never shared variables or CMS
-fields. A press takes over the session: the host closes the editor with `cancel`, ignores the
-save the editor posts on its way out, and applies one `setNodeInline` edit to the element the
-Content field would edit, with the typed words and the press together, using the same
-formatting code (`src/features/props/richFormat.ts`). The link field ends typing first; leaving
+fields. A press takes over the session: the host has the typed words from their drafts, closes
+the editor with `cancel` (the one use of it) so that it posts no save of its own, and applies
+one `setNodeInline` edit to the element the Content field would edit, with the typed words and
+the press together, using the same formatting code (`src/features/props/richFormat.ts`). The link field ends typing first; leaving
 it without a URL saves the typed words as an ordinary text edit.
 
 Words in an inline run carry no markers (`astroSerializeMarked.ts`). The frame places an
@@ -2953,6 +2962,7 @@ bindings remain protected; the editor never guesses a record from its displayed 
 before applying a source-preserving, actor-witnessed write. Studio uses its coordinated CMS
 transaction and source versions. A stale snapshot fails without replacing a newer field value.
 CMS notifications refresh the catalog, allowing subsequent edits to use the newly saved data.
+Each write is one step on the app's history; its Undo is the same checked write the other way.
 
 
 ## Rich text paste

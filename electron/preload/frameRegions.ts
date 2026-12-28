@@ -207,6 +207,11 @@ export function canvasTextSourceMatches(file: string, checksum: string): boolean
   return renderStamps?.some((stamp) => stamp.file === file && stamp.checksum === checksum) ?? false;
 }
 
+/** Whether this rendering is known to come from other bytes. Until its stamps are read, nothing says it does. */
+export function canvasTextSourceMoved(file: string, checksum: string): boolean {
+  return renderStamps !== undefined && !canvasTextSourceMatches(file, checksum);
+}
+
 type ManifestReading =
   | { readonly kind: 'manifest'; readonly stamps: readonly { readonly file: string; readonly checksum: string }[] }
   | { readonly kind: 'problem'; readonly problem: FrameRenderProblem };

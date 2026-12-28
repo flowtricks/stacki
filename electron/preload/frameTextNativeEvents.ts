@@ -6,11 +6,12 @@ interface NativeTextOptions {
   readonly root: HTMLElement;
   readonly space: TextSpace;
   readonly buffer: NonNullable<ReturnType<typeof createTextBuffer>>;
-  readonly finish: (action: 'apply' | 'cancel') => void;
+  /** Ends the edit and saves what was typed: no key or input drops it. */
+  readonly finish: () => void;
   /**
-   * What Enter types: `undefined` for text whose component allows no breaks, where Enter finishes editing as it always
-   * has. `line` and `rich` type a line break (written as `<br>`, or for rich text as a new paragraph, when saved); then
-   * ⌘ or Ctrl Enter finishes. Escape finishes in every text, and keeps what was typed.
+   * What Enter does. `undefined`: the text allows no breaks, so Enter ends the edit. `line` or `rich`: Enter types a
+   * line break (saved as `<br>`, or in rich text as a new paragraph), and ⌘ or Ctrl Enter ends the edit. Escape ends it
+   * in both. Every one of them saves.
    */
   readonly breaks: CanvasTextBreaks | undefined;
   /** Says that the selection reaches text this editor may not change. */
@@ -56,8 +57,8 @@ export function installNativeTextEvents(options: NativeTextOptions) {
   );
   window.addEventListener('paste', (event) => nativeTextPaste(options, event), listener);
   window.addEventListener('cut', (event) => nativeTextCut(options, event), listener);
-  options.root.addEventListener('blur', () => options.finish('apply'), listener);
-  window.addEventListener('blur', () => options.finish('apply'), { signal: controller.signal });
+  options.root.addEventListener('blur', () => options.finish(), listener);
+  window.addEventListener('blur', () => options.finish(), { signal: controller.signal });
   return {
     cleanup: () => controller.abort(),
     // Whether the latest press began in the editor: a drag is decided by where
@@ -81,7 +82,7 @@ function installCompositionEvents(options: NativeTextOptions, listener: AddEvent
         if (nativePending) {
           options.buffer.rollbackNative();
         }
-        options.finish('cancel');
+        options.finish();
       }
       nativePending = false;
     },
@@ -96,7 +97,7 @@ function installCompositionEvents(options: NativeTextOptions, listener: AddEvent
         const selection = runsSelection(options.space.runs);
         composing = !!selection && !options.buffer.crosses(selection) && options.buffer.intact();
         if (!composing) {
-          options.finish('cancel');
+          options.finish();
         }
       }
     },
@@ -111,7 +112,7 @@ function installCompositionEvents(options: NativeTextOptions, listener: AddEvent
         if (selection && options.buffer.composition()) {
           options.buffer.remember(selection);
         } else {
-          options.finish('cancel');
+          options.finish();
         }
       }
     },
@@ -141,15 +142,14 @@ function nativeTextKey(options: NativeTextOptions, event: KeyboardEvent): void {
   } else if (event.key === 'Enter' && options.breaks !== undefined) {
     event.preventDefault();
     if (modifier) {
-      options.finish('apply');
+      options.finish();
     } else {
       typeLineBreak(options);
     }
   } else if (event.key === 'Escape' || (event.key === 'Enter' && !event.shiftKey)) {
-    // Escape keeps the words, as a click elsewhere does: it is the key people press when they are done typing, and Undo
-    // still brings the old words back.
+    // Escape saves, as a click elsewhere does: people press it when they are done typing. Undo brings the old words back.
     event.preventDefault();
-    options.finish('apply');
+    options.finish();
   }
 }
 
