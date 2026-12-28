@@ -26,8 +26,9 @@ installer, undo) stays in `docs/packages.md`; the layout is in `docs/packages-sc
   `yarn.lock`, `bun.lock`/`bun.lockb`), else npm, searching no higher than the workspace or repository.
 - Lockfiles of all four are read as data for installed versions and the security check.
 - Commands exist for all four (`packageCommands.ts`), but changes were gated to **npm with a lockfile**
-  (`changeBlockOf`: `not-npm`); pnpm, Yarn and Bun projects only looked, and said so in a chip.
-- The redesign keeps that gate (the pnpm, Yarn and Bun runs are not tested end to end yet) and says it in plain
+  (`changeBlockOf`); pnpm, Yarn and Bun projects only looked, and said so in a chip.
+- pnpm changes too since 2026-12-28 (`docs/packages.md`, pnpm). Yarn and Bun keep the gate (`other-manager`: their
+  runs are not tested end to end yet), and the panel says it in plain
   words in the panel's footer, with a "?" that explains what a package manager and a lockfile are.
 
 ## What was confusing

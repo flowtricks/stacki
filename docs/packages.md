@@ -76,11 +76,11 @@ Runs a setup step, and Needs its setup step to work (sharp, esbuild and other kn
 
 ## Changes
 
-One change at a time: one package, or "Update all" (several updates as one change, owner 2026-12-03), on Desktop only, npm with a lockfile only for now; other managers,
+One change at a time: one package, or "Update all" (several updates as one change, owner 2026-12-03), on Desktop only, with npm or pnpm and a lockfile; Yarn, Bun,
 workspaces and projects without a lockfile are look-only and say why. A change needs package.json and the lockfile
 to have no unsaved changes against History (or no repository at all).
 
-1. **Review changes**: the steps, the exact command, package.json as npm will write it and astro.config when an
+1. **Review changes**: the steps, the exact command, package.json as the manager will write it and astro.config when an
    integration is switched on, a major version flagged ("may change how your site works"), install scripts
    blocked unless switched on for this install (the tip says why).
 2. **Save point**: other unsaved work is saved first as one commit through the app's own commit path.
@@ -93,7 +93,7 @@ to have no unsaved changes against History (or no repository at all).
 6. **Kept**, joining the app's undo, and the preview is asked to restart. **Or put back** on any failure, cancel or
    timeout: astro.config, package.json and lockfiles written back, then the manager's install with scripts blocked,
    so node_modules matches; after a failed build the site is built once more to say whether it built before. When
-   putting back cannot finish, the files that differ are named and the toast says to run `npm install`.
+   putting back cannot finish, the files that differ are named and the toast says to run the project's own `npm install` or `pnpm install`.
 
 Undo and redo are runs of their own (put the files back, reinstall). Neither can reverse what an install script
 did. Progress shows as a status toast with Cancel and Show output, and a bar on the screen; the output view keeps
@@ -101,6 +101,28 @@ the run's last 64 KiB.
 
 The sitemap and robots.txt setup installs through the same installer (it used to restore package.json and the
 lockfiles only, with scripts allowed).
+
+### pnpm
+
+Every rule here was seen on a real pnpm (9.15, 10.34, 11.29 and 12.31 on macOS). `pnpmProject.test.ts` runs the real
+service on a real pnpm 11 (a development dependency, so CI has it after `npm ci`), with a registry on this computer and
+a store of its own. To run it on another version, install that one in a temporary folder, build with a normal run, then
+`STACKI_TEST_PNPM=<folder>/node_modules/.bin node test/electron/project/packages/pnpmProject.test.ts`.
+
+| What pnpm does | What Stacki does |
+|---|---|
+| `pnpm add name@version` drops the `^` (11 and later) | Updates use `pnpm update`, which keeps `^`, `~` and exact. Entries it would not keep to the reviewed version (`>=1`, `latest`, a prerelease) become exact, and the review shows it. A newly added package is exact |
+| `pnpm remove` refuses `--ignore-scripts` | `--config.ignore-scripts=true` |
+| Blocks install scripts itself since 10, and fails or writes a list | `strict-dep-builds=false`; when allowed for one run, `dangerously-allow-all-builds=true` for that run. A list in package.json stays in charge |
+| Writes `minimumReleaseAgeExclude` into pnpm-workspace.yaml for a version published today | The file is put back to its bytes; the lockfile installs without it |
+| Stopped halfway, trusts its own record and reports "up to date" | The put back drops that record and takes out what the stopped run added (`pnpmModules.ts`) |
+| 9 and 10 update past `overrides`, leaving a lockfile a clean install refuses | After each change Stacki checks the installed versions and has pnpm check the lockfile; either failing puts everything back |
+| Runs the version pinned in `packageManager` (10 and later), fetching it when needed | `pnpm root` runs first; when it cannot run, nothing is touched. pnpm 9 ignores the pin |
+| Looks for a workspace file above the repository too | Such a site is look-only |
+
+A package written as `catalog:`, `workspace:`, `link:` or from Git cannot be updated here, as with npm.
+Not proven: Windows and Linux runs (command text and program lookup are tested), a virtual store moved elsewhere
+(`virtualStoreDir`), and `nodeLinker: hoisted`.
 
 ## Who may do what
 
@@ -112,7 +134,7 @@ the caller's permissions.
 
 - Studio: no screen yet (status only by design; the shared contract and `projectHealth()` are in its shared
   sources). Studio never runs a package manager.
-- Changes with pnpm, Yarn and Bun (look only), workspaces, and packages from Git, local folders or aliases.
+- Changes with Yarn and Bun (look only), workspaces, and packages from Git, local folders or aliases.
 - The preview restart: `requestPreviewRestart()` is a no-op until preview auto-restart lands.
 - Not verified against the live services: the registry's search reply's `downloads` field, the advisory service's
-  reply shape (both parsed defensively, tested against stored shapes), and real installs (tests use a stand-in npm).
+  reply shape (both parsed defensively, tested against stored shapes), and real npm installs (tests use a stand-in npm; pnpm's run a real one).
