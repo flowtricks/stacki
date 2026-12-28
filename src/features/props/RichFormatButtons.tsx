@@ -113,6 +113,8 @@ export function RichLinkField(props: RichLinkFieldProps) {
           onApply();
         }
         if (event.key === 'Escape') {
+          // The key closes this field only. Unhandled, it went on to Studio's own Escape, which leaves the open component.
+          event.preventDefault();
           onCancel();
         }
       }}
