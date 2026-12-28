@@ -19,13 +19,13 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.preview-size-controls .preview-width-field {
+.preview-size-controls :is(.preview-width-field, .preview-height-field) {
   display: flex;
   align-items: center;
   flex: 0 0 auto;
   gap: 3px;
 }
-.preview-width-field input {
+:is(.preview-width-field, .preview-height-field) input {
   width: 42px;
   min-width: 0;
   flex: 0 0 42px;
@@ -37,7 +37,11 @@
   font: inherit;
   text-align: end;
 }
-.preview-width-field input:focus-visible {
+/* A height nobody chose is the window's own: dimmed, so a chosen one stands out. */
+.preview-height-field.is-auto input:not(:focus) {
+  color: var(--text-dim);
+}
+:is(.preview-width-field, .preview-height-field) input:focus-visible {
   outline: 1px solid var(--accent);
 }
 .preview-size-controls output {

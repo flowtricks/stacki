@@ -4,7 +4,16 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import { usePointerDrag } from '../../ui/usePointerDrag';
 import { activeDeviceFor, deviceForShortcut, deviceWidth, type PreviewDevice } from './breakpointDevices';
 import type { ResolvedBreakpoint } from '../../../shared/properties/projectBreakpoints';
-import { FILL_UNBOUNDED, fluidFrameStyle, fluidFrameWidthPx, PREVIEW_WIDTH_LIMITS, previewViewport, type FillBounds } from './previewViewport';
+import { readCanvasHeight, storeCanvasHeight } from './canvasHeightPreference';
+import {
+  FILL_UNBOUNDED,
+  fluidFrameStyle,
+  fluidFrameWidthPx,
+  PREVIEW_HEIGHT_LIMITS,
+  PREVIEW_WIDTH_LIMITS,
+  previewViewport,
+  type FillBounds,
+} from './previewViewport';
 import { panelDragPhase, setPanelDragPhase, subscribePanelDragPhase, usePanelDragPhase, type PanelDragPhase } from '../../ui/panelDragPhase';
 /** A width asked of the canvas from outside it (the style panel picking a media
  *  query). `serial` counts the asks, so the same width asked again still applies. */
@@ -46,7 +55,13 @@ export type DesktopPick = 'none' | 'asked' | 'narrow' | 'wide';
 
 export function usePreviewDimensions() {
   const [customWidth, setCustomWidth] = useState<number | undefined>(undefined);
-  const [customHeight, setCustomHeight] = useState<number | undefined>(undefined);
+  // The height is the person's own (canvasHeightPreference.ts): it holds on every device and across restarts, until it is
+  // cleared or the canvas is reset with Fit.
+  const [customHeight, setHeight] = useState<number | undefined>(readCanvasHeight);
+  const setCustomHeight = useCallback((heightPx: number | undefined): void => {
+    storeCanvasHeight(heightPx);
+    setHeight(heightPx);
+  }, []);
   const [desktopPick, setDesktopPick] = useState<DesktopPick>('none');
   // The pane a held pick is being looked at in, once the pick has settled; absent while it settles.
   const [pickPane, setPickPane] = useState<PaneSize | undefined>(undefined);
@@ -104,10 +119,7 @@ export function usePreviewSizing(
     if (device !== 'custom') {
       setCustomWidth(undefined);
     }
-    if (device === 'desktop' || device === 'canvas') {
-      setCustomHeight(undefined);
-    }
-  }, [device, setCustomWidth, setCustomHeight]);
+  }, [device, setCustomWidth]);
   const panelSettling = usePanelSettling(usePanelDragPhase());
   const fill = previewFillBounds(device, breakpoints, room);
   const viewport = previewViewport(width, available, customHeight, fill);
@@ -116,6 +128,11 @@ export function usePreviewSizing(
   const setWidth = (next: number): void => {
     setCustomWidth(next);
     onDevice('custom');
+  };
+  // Fit undoes every size the person chose, the height included.
+  const fit = (): void => {
+    setCustomHeight(undefined);
+    pickDevice('desktop');
   };
   const startResize = useResizeHandler({
     wrapRef,
@@ -130,15 +147,22 @@ export function usePreviewSizing(
     customHeight,
     device,
   });
-  // A filling frame's CSS, for it and its overlay layer.
-  const fillStyle = fluidFrameStyle(fill);
+  // A filling frame's CSS, and its overlay layer's, which is drawn in screen pixels over the scaled frame.
+  const fillStyle = { ...fluidFrameStyle(fill), height: customHeight === undefined ? '100%' : `${customHeight}px` };
+  const fillOverlayStyle = {
+    ...fluidFrameStyle(fill, viewport.scale),
+    height: customHeight === undefined ? '100%' : `${customHeight * viewport.scale}px`,
+  };
   return {
     wrapRef,
     frameRef,
     wrapWidth: available.width,
     viewport,
     fillStyle,
+    fillOverlayStyle,
     setWidth,
+    setHeight: setCustomHeight,
+    fit,
     pickDevice,
     customHeight,
     resizing,
@@ -389,7 +413,7 @@ interface ResizeContext {
   readonly startDrag: ReturnType<typeof usePointerDrag>;
   readonly onDevice: (device: PreviewDevice) => void;
   readonly setCustomWidth: React.Dispatch<React.SetStateAction<number | undefined>>;
-  readonly setCustomHeight: React.Dispatch<React.SetStateAction<number | undefined>>;
+  readonly setCustomHeight: (heightPx: number | undefined) => void;
   readonly setResizing: React.Dispatch<React.SetStateAction<boolean>>;
   readonly available: { readonly width: number; readonly height: number };
   readonly customHeight: number | undefined;
@@ -524,8 +548,8 @@ function resizeFrame(
 ): void {
   if (edge === 's') {
     const height = Math.round(start.height + (event.clientY - start.y) / context.scale);
-    const maximum = Math.max(160, (wrap.clientHeight - 32) / context.scale);
-    live.setHeight(clamp(height, 160, maximum));
+    const maximum = Math.max(PREVIEW_HEIGHT_LIMITS.minimum, (wrap.clientHeight - 32) / context.scale);
+    live.setHeight(clamp(height, PREVIEW_HEIGHT_LIMITS.minimum, maximum));
     drawFrame(context, live);
     return;
   }
