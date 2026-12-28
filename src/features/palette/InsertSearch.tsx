@@ -5,10 +5,11 @@ import { assert } from '../../../shared/core/assert';
 import { LIMITS } from '../../../shared/core/limits';
 import type { PlacementMessage } from '../../../shared/page/placement';
 import type { ScanComponent } from '../../../shared/properties/projectScan';
-import { HTML_TAGS } from '../../editor/elementSchemas';
+import { INSERT_TAGS } from '../../editor/elementSchemas';
 import type { TrailingSlash } from '../../editor/pageState';
 import { rankInsertItems, tagSearchText } from '../../lib/insertRank';
 import { ASTRO_ASSETS } from './astroAssets';
+import { SVG_SEARCH_WORDS, svgFileParts } from './svgFiles';
 import { useOfferedComponents } from './componentVisibility';
 import { insertFolderOf, type InsertFolderKey } from './insertFolders';
 import { insertBatch, insertView, moveHighlight, type GridMove, type InsertTab } from './insertGrid';
@@ -82,6 +83,8 @@ interface InsertSearchProps {
   readonly projectKey?: string | undefined;
   readonly components?: readonly InsertComponent[];
   readonly allowSlot?: boolean;
+  /** The project's SVG files that import as components, project-relative (svgFiles.ts); without them none is offered. */
+  readonly svgFiles?: readonly string[] | undefined;
   /** The project's dev server; without it the cards say there is no preview. */
   readonly devUrl?: string | undefined;
   readonly trailingSlash?: TrailingSlash;
@@ -267,6 +270,14 @@ function isInsertItem(entry: PaletteEntry): entry is InsertItem {
   return entry.type !== 'marketplace';
 }
 
+/** Whether a tab lists an entry. An SVG file is markup to insert, so it stands with the elements; it is not one of the previewed components. */
+function onTab(entry: PaletteEntry, tab: InsertTab): boolean {
+  if (tab === 'all') {
+    return true;
+  }
+  return entry.cat === 'svgFiles' ? tab === 'elements' : entry.cat === tab;
+}
+
 function insertItemKey(item: PaletteEntry): string {
   if (item.type === 'app') {
     return JSON.stringify([item.type, item.app.id]);
@@ -278,10 +289,14 @@ function insertItemKey(item: PaletteEntry): string {
   if (item.type === 'component') {
     return JSON.stringify([item.type, item.path ?? item.sub, item.name]);
   }
+  // Two folders can hold an icon of the same name.
+  if (item.type === 'svgFile') {
+    return JSON.stringify([item.type, item.file]);
+  }
   return JSON.stringify([item.type, item.label]);
 }
 
-function useInsertSearch({ components, allowSlot, projectKey, apps, devUrl, trailingSlash, resolvePreviewURL }: InsertSearchProps) {
+function useInsertSearch({ components, allowSlot, svgFiles, projectKey, apps, devUrl, trailingSlash, resolvePreviewURL }: InsertSearchProps) {
   const [query, setQuery] = useState('');
   const role = useCurrentRole();
   const appsShown = apps !== undefined && canSeePaletteApps(role);
@@ -317,6 +332,7 @@ function useInsertSearch({ components, allowSlot, projectKey, apps, devUrl, trai
   // for an admin too, who adds it from the Components panel instead.
   const addable = useOfferedComponents('search', components);
   const allItems = useMemo(() => insertItems(addable, { allowSlot }), [addable, allowSlot]);
+  const svgItems = useMemo(() => (svgFiles ?? []).map(svgFileItem), [svgFiles]);
   const appList = apps?.list;
   // The apps this role may open, as search rows; none while they load, or when the role has no Apps panel.
   const appItems = useMemo(
@@ -334,8 +350,8 @@ function useInsertSearch({ components, allowSlot, projectKey, apps, devUrl, trai
   // The words, and where they land: see src/lib/insertRank.ts. The trailing space
   // is meaningful, so the query is not trimmed on the way in.
   const view = useMemo(() => {
-    const entries: readonly PaletteEntry[] = [...allItems, ...appItems];
-    const items = entries.filter((i) => tab === 'all' || i.cat === tab);
+    const entries: readonly PaletteEntry[] = [...allItems, ...appItems, ...svgItems];
+    const items = entries.filter((entry) => onTab(entry, tab));
     const ranked = rankInsertItems(items, query);
     if (tab === 'components') {
       return insertView(ranked, tab, { chosen: folder, present: folders });
@@ -343,7 +359,7 @@ function useInsertSearch({ components, allowSlot, projectKey, apps, devUrl, trai
     const market = tab === 'apps' && /\S/.test(query) ? rankInsertItems(marketplaceItems, query) : [];
     const shown: readonly PaletteEntry[] = [...ranked, ...market];
     return { shown, folders: undefined };
-  }, [allItems, appItems, marketplaceItems, folders, query, tab, folder]);
+  }, [allItems, appItems, svgItems, marketplaceItems, folders, query, tab, folder]);
   const appsEmpty = tab === 'apps' ? appsEmptyState(appList, appItems.length) : undefined;
   const emptyActions = useMemo(() => (appsEmpty?.kind === 'none' && apps !== undefined ? paletteAppsActions(apps, role) : []), [appsEmpty?.kind, apps, role]);
 
@@ -525,7 +541,7 @@ function insertItems(
 ): InsertItem[] {
   assert(components.length <= LIMITS.scanEntriesMax, 'InsertSearch: component limit exceeded');
   const items = [...insertComponents(components), ...insertAssets(), ...insertTags(options), ...OTHER_ITEMS];
-  assert(items.length <= LIMITS.scanEntriesMax + HTML_TAGS.length + 11, 'InsertSearch: combined item limit exceeded');
+  assert(items.length <= LIMITS.scanEntriesMax + INSERT_TAGS.length + 11, 'InsertSearch: combined item limit exceeded');
   // Project components stay first so a local Image is not shadowed by Astro's.
   return items;
 }
@@ -565,11 +581,16 @@ function insertAssets(): InsertItem[] {
     card: { folder: undefined },
   }));
 }
+// A file of the project, so it goes by its file name, with its folder under src/ as the note.
+function svgFileItem(file: string): InsertItem {
+  const { name, folder } = svgFileParts(file);
+  return { type: 'svgFile', file, label: name, sub: folder, search: `${name} ${SVG_SEARCH_WORDS}`, cat: 'svgFiles', icon: elementIcon('svg', 14) };
+}
 // Tags Astro itself understands: Fragment groups children, Content renders a Markdown or collection entry.
 const ASTRO_TAGS = ['Fragment', 'Content'] as const;
 function insertTags({ allowSlot }: { readonly allowSlot: boolean | undefined }): InsertItem[] {
-  // Astro's own tags are not HTML, so HTML_TAGS cannot hold them, but they are inserted the same way.
-  const tags = [...HTML_TAGS, ...ASTRO_TAGS, ...(allowSlot ? ['slot'] : [])].sort();
+  // Astro's own tags are not HTML, so INSERT_TAGS does not hold them, but they are inserted the same way.
+  const tags = [...INSERT_TAGS, ...ASTRO_TAGS, ...(allowSlot ? ['slot'] : [])].sort();
   return tags.map((tag): InsertItem => ({
     type: 'element',
     tag,

@@ -84,7 +84,10 @@ export function useAppInsert(coreState: ReturnType<typeof useCoreState>, history
         return { applied: false, reason: 'The open page cannot be edited' };
       }
       if (item.kind === 'element') {
-        const node = insertedNode({ type: 'element', tag: item.tag }, newId());
+        const id = newId();
+        // An app draws its own `<svg>`: the palette's starter shape would stay behind among the shapes it adds.
+        const node: EditorNode | undefined =
+          item.tag === 'svg' ? { id, kind: 'element', name: 'svg', props: {}, children: [] } : insertedNode({ type: 'element', tag: item.tag }, id);
         assert(node !== undefined, 'An element always makes a node');
         prepared = { node: withStringProps(node, item.attributes), imports: undefined };
       }

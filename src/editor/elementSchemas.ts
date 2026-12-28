@@ -227,6 +227,12 @@ export const HTML_TAGS = [
   'wbr',
 ];
 
+// Every tag a person can insert as an element: the HTML tags, and inline SVG, which is no HTML tag but is added the same
+// way. The quick insert search, the Add elements panel, the drag between them and Studio's insert all read this one list,
+// so an element offered in one place is never missing from another. HTML_TAGS itself stays HTML only: the tag switcher
+// offers it, and an element turned into an `<svg>` would keep HTML children an SVG cannot draw.
+export const INSERT_TAGS: readonly string[] = [...HTML_TAGS, 'svg'];
+
 // Elements that can never hold children (so never any text content).
 export { HTML_VOID_TAGS as VOID_TAGS } from '../../shared/page/htmlTags';
 import { HTML_VOID_TAGS as VOID_TAGS } from '../../shared/page/htmlTags';

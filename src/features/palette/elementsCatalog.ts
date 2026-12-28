@@ -3,7 +3,7 @@
 // own items, InsertSearch.tsx). Pure data and pure functions, so the catalog's completeness, the search and the
 // grid's keyboard moves are tested without a DOM. Labels are message keys; a tag's own name is never translated.
 import { assert } from '../../../shared/core/assert';
-import { HTML_TAGS } from '../../editor/elementSchemas';
+import { INSERT_TAGS } from '../../editor/elementSchemas';
 import { INSERT_DRAG_ASSETS, type InsertDragChoice } from '../../editor/insertDragData';
 import type { MessageKey } from '../../lib/i18n/localeContext';
 import { tagSearchText } from '../../lib/insertRank';
@@ -63,7 +63,7 @@ export const ELEMENT_TILES_MAX = 256;
 const SEARCH_CHARS_MAX = 200;
 
 // The tags that have a friendly name; declared before the groups, which ask it while they are built.
-const TAG_KEYS: ReadonlySet<string> = new Set([...HTML_TAGS, 'svg'].map((tag) => `elements.tag.${tag}`));
+const TAG_KEYS: ReadonlySet<string> = new Set(INSERT_TAGS.map((tag) => `elements.tag.${tag}`));
 
 // The tags whose tile shows a short name (en/elements.ts says why); their full names are for the tooltip.
 const TAG_FULL_NAME_KEYS: Readonly<Record<string, MessageKey>> = {
@@ -88,8 +88,8 @@ const TAG_FULL_NAME_KEYS: Readonly<Record<string, MessageKey>> = {
   source: 'elements.tagFull.source',
 };
 
-// Which group each tag belongs to. Every tag of HTML_TAGS is in exactly one (elementsCatalog.test.ts holds this), and
-// `svg` joins them: the editor inserts inline SVG, though it is no HTML tag.
+// Which group each tag belongs to. Every tag of INSERT_TAGS is in exactly one
+// (elementsCatalog.test.js holds this).
 const TAG_GROUPS: Readonly<Record<Exclude<ElementGroupId, `astro${string}`>, readonly string[]>> = {
   structure: ['div', 'section', 'main', 'header', 'footer', 'nav', 'aside', 'article', 'search', 'hgroup'],
   typography: ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'span', 'blockquote', 'q', 'pre', 'code', 'hr', 'br', 'wbr'],
@@ -238,8 +238,8 @@ export const ELEMENT_GROUPS: readonly ElementGroup[] = [
   ...ASTRO_GROUPS.map((group): ElementGroup => ({ id: group.id, section: 'astro', labelKey: `elements.group.${group.id}`, tiles: group.tiles })),
 ];
 
-/** Every tag the HTML section offers, for the completeness test: HTML_TAGS and inline SVG. */
-export const ELEMENT_HTML_TAGS: readonly string[] = [...HTML_TAGS, 'svg'];
+/** Every tag the HTML section offers, for the completeness test: every insertable tag. */
+export const ELEMENT_HTML_TAGS: readonly string[] = INSERT_TAGS;
 
 /** The message key of a tag's friendly name. */
 export function tagLabelKey(tag: string): MessageKey {

@@ -76,7 +76,9 @@ function scoreToken(item: SearchItem, token: string, state: TokenState): number 
   let best: number | undefined;
   for (const field of FIELDS) {
     const text = String(field.of(item) || '').toLowerCase();
-    if (!text) {
+    // Every word of a name is part of it, so a name without the token has no word that matches. Asked first because
+    // splitting a name into words is the slow step, and a project can list tens of thousands of icons.
+    if (!text.includes(token)) {
       continue;
     }
     const words = wordsOf(field.of(item));
@@ -123,6 +125,7 @@ const TAG_WORDS: Readonly<Record<string, string>> = {
   p: 'paragraph',
   slot: 'children content',
   strong: 'bold',
+  svg: 'icon vector',
   ul: 'list unordered',
 };
 
@@ -136,8 +139,10 @@ export function tagSearchText(tag: string): string {
 // Components first, then elements, then everything else — the order the tabs
 // are in, and the order of how much of the project a thing belongs to. A
 // project's own components are its vocabulary; `<form>` is always there. Apps
-// come last: they open a tool rather than insert into the page.
-const CATEGORY: Readonly<Record<string, number>> = { components: 0, elements: 1, other: 2, apps: 3 };
+// come after those: they open a tool rather than insert into the page. SVG
+// files are last of all, because a project can hold thousands of icons and
+// "icon" names every one of them.
+const CATEGORY: Readonly<Record<string, number>> = { components: 0, elements: 1, other: 2, apps: 3, svgFiles: 4 };
 
 /**
  * The items that match, best first. An empty query keeps the list as it is,
@@ -174,7 +179,7 @@ export function rankInsertItems<T extends SearchItem>(items: readonly T[] | unde
     }
   }
   scored.sort(
-    (left, right) => (CATEGORY[left.item.cat ?? ''] ?? 4) - (CATEGORY[right.item.cat ?? ''] ?? 4) || left.total - right.total || left.index - right.index,
+    (left, right) => (CATEGORY[left.item.cat ?? ''] ?? 5) - (CATEGORY[right.item.cat ?? ''] ?? 5) || left.total - right.total || left.index - right.index,
   );
   return scored.map((entry) => entry.item);
 }

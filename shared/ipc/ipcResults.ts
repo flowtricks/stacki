@@ -240,6 +240,8 @@ export interface IpcResults extends AiResults, AgentResults, FileExplorerResults
   readonly 'assets:list': {
     readonly entries: ReadonlyArray<WireAssetEntry>;
     readonly missing: boolean;
+    /** The installed Astro's version, which decides what an imported asset is; absent when no Astro can be read. */
+    readonly astroVersion?: string;
   };
   readonly 'assets:mkdir': {
     readonly ok: true;

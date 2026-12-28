@@ -108,7 +108,9 @@ export function insertTargetFor(
       ? item.tag
       : item && item.type === 'component'
         ? tagOfComponent((insertables || []).find((candidate) => candidate.name === item.name))
-        : undefined;
+        : item && item.type === 'svgFile'
+          ? 'svg'
+          : undefined;
   const accepts = (node: TreeView) => acceptsChildren(node, childTag, insertables);
   if (selectedId && selectedId !== 'frontmatter') {
     const selected = findNode(model.nodes, selectedId);

@@ -5,8 +5,10 @@ import { readProjectRenderingFrom } from './projectRendering';
 import { ComponentAnalysis } from './componentAnalysis';
 import { batchedRead } from '../../shared/batchedRead';
 import { opendir, readFile, realpath, stat, mkdir, lstat } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import path from 'node:path';
-import { sourcePath, filePath } from '../../shared/validation';
+import { record, sourcePath, filePath } from '../../shared/validation';
+import { svgFilesAreComponents } from '../../../vendor/stacki/src/features/palette/svgFiles';
 import { isDataFile, sourceBytesMax } from '../../shared/dataFileLimit';
 import { dataFileTooLarge } from '../../shared/dataFileRefusal';
 import { packageComponentFiles, readPackageSource, packageComponentImport } from '../../../vendor/stacki/electron/lib/componentSources';
@@ -199,11 +201,23 @@ export async function scanProject(root: string, analysis = new ComponentAnalysis
     pageFolders: await projectPageFolders(root),
     collections: files.filter((file) => /^src\/(content|data)\/.+\.(json|md|mdx)$/.test(file) && !/\/studio-cms-(schema|deleted)\.json$/.test(file)),
     assets: files.filter((file) => /\.(svg|png|jpe?g|gif|webp|avif|mp4|pdf|woff2?)$/i.test(file)),
+    ...(await svgComponentsFlag(root)),
     components,
     classes: [...classes].sort(),
     // The same detection Desktop's scan runs, so a Lumos site writes rem in both.
     lengthUnit: readLengthUnit(path.resolve(root)),
   };
+}
+
+/** Whether the project's installed Astro makes components of SVG files, found as Node finds it (a workspace may hold it above the project). */
+async function svgComponentsFlag(root: string): Promise<{ readonly svgComponents?: true }> {
+  try {
+    const manifest: unknown = JSON.parse(await readFile(createRequire(path.join(path.resolve(root), 'package.json')).resolve('astro/package.json'), 'utf8'));
+    return svgFilesAreComponents(record(manifest)['version']) ? { svgComponents: true } : {};
+  } catch {
+    // No Astro to read: nothing is offered, and the project opens all the same.
+    return {};
+  }
 }
 
 /** A source file's text for the scan, whole at any size: a large one must not stop the project from opening. */

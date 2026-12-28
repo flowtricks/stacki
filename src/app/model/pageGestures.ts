@@ -21,6 +21,7 @@ import { nodeAtPath } from '../../editor/editorTree';
 import { namesUsedIn, neededFrontmatter, withStatements } from '../../editor/frontmatterMove';
 import type { FieldDefinition } from '../../features/props/propRules';
 import type { AstroAsset } from '../../features/palette/astroAssets';
+import { SVG_STARTER_PROPS, SVG_STARTER_SHAPE } from '../../editor/svgStarter';
 import type { InsertChoice } from '../../features/palette/InsertSearch';
 import { type HistoryEntry, type NodeClipboard } from '../appTypes';
 import { findEditorNodeById as findNodeById, findEditorParentList as findParentList, type OpenFile } from '../../editor/pageState';
@@ -466,6 +467,10 @@ export function insertedNode(item: InsertChoice, id: NodeId): EditorNode | undef
     // `<style>` and `<script>` picked as elements are the same blocks as the Style and Script Block rows. Built as
     // plain elements they read back from the saved file as another kind, and the selection could not follow them.
     node = item.tag === 'style' ? globalStyleNode(id, '') : scriptNode(id);
+  } else if (item.type === 'element' && item.tag === 'svg') {
+    // An empty `<svg>` draws nothing, so a new one starts with a shape (svgStarter.ts).
+    const shape: EditorNode = { id: newId(), kind: 'element', name: SVG_STARTER_SHAPE.name, props: { ...SVG_STARTER_SHAPE.props }, children: undefined };
+    node = { id, kind: 'element', name: 'svg', props: { ...SVG_STARTER_PROPS }, children: [shape] };
   } else if (item.type === 'element') {
     const placeholder = defaultText(item.tag);
     node = {
