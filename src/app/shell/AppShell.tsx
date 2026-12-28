@@ -824,6 +824,7 @@ export function PagesTab({ app }: { readonly app: ShellView }) {
       injectedRoutes={app.injectedRoutes}
       onSelectRoute={app.onSelectRoute}
       onSelect={app.onSelectPage}
+      onOpenEndpoint={(endpoint) => void app.openProjectFile(endpoint.file)}
       onCreate={app.onCreatePage}
       onCreateTemplate={app.createTemplate}
       connectSanity={(input) => <ConnectSanity {...input} />}

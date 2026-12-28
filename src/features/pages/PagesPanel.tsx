@@ -8,7 +8,7 @@ import { usePageOrderDrag } from './usePageOrderDrag';
 import { PageOrderNotice } from './PageOrderNotice';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import type { WireInjectedRoute } from '../../../shared/ipc/ipcResults';
-import type { ScanPage, ScanResult } from '../../../shared/properties/projectScan';
+import type { ScanEndpoint, ScanPage, ScanResult } from '../../../shared/properties/projectScan';
 import { buildPageTree, collectPageTreeDirectories, pageDirectory, parsePageDragText } from './pageTree';
 import { pageDisplayLabel } from '../../lib/pageName';
 import { useTranslate } from '../../lib/i18n/useTranslate';
@@ -37,7 +37,9 @@ import { useCurrentRole } from '../../lib/useCurrentRole';
 
 interface PagesPanelProps {
   readonly projectPath?: string;
-  readonly scan: Pick<ScanResult, 'pages' | 'pageFolders' | 'layouts'>;
+  readonly scan: Pick<ScanResult, 'pages' | 'pageFolders' | 'endpoints' | 'layouts'>;
+  /** Opens an API route (`api/contact.ts`) in the code editor; without it, endpoint rows are listed but inert. */
+  readonly onOpenEndpoint?: (endpoint: ScanEndpoint) => void;
   readonly currentPage: ScanPage | undefined;
   readonly injectedRoutes?: readonly WireInjectedRoute[];
   readonly onSelectRoute?: (route: WireInjectedRoute) => void;
@@ -190,7 +192,10 @@ function usePagesPanel(props: PagesPanelProps) {
   const [editing, setEditing] = useState<PageEditing>({ kind: 'none' });
   const [dropDirectory, setDropDirectory] = useState<string | undefined>(undefined);
   useTreeDragCleanup(() => setDropDirectory(undefined));
-  const tree = useMemo(() => buildPageTree(props.scan.pages, props.scan.pageFolders), [props.scan.pageFolders, props.scan.pages]);
+  const tree = useMemo(
+    () => buildPageTree(props.scan.pages, props.scan.pageFolders, props.scan.endpoints),
+    [props.scan.pageFolders, props.scan.pages, props.scan.endpoints],
+  );
   const directories = useMemo(() => collectPageTreeDirectories(tree), [tree]);
   const searchResults = useMemo(() => pagesForQuery(props.scan.pages, query, translate), [props.scan.pages, query, translate]);
   const { onCreateFolder } = props;
@@ -271,6 +276,7 @@ function usePageTreeActions(
   );
   return {
     select: props.onSelect,
+    openEndpoint: props.onOpenEndpoint,
     movePage: props.onMovePage,
     renameFolder: props.onRenameFolder,
     setEditing,
@@ -341,9 +347,10 @@ function PageBody(props: PageBodyProps) {
             actions={props.actions}
             selection={props.selection}
           />
-          {props.scan.pages.length === 0 && props.scan.pageFolders.length === 0 && (props.injectedRoutes?.length ?? 0) === 0 && (
-            <div className="props-empty">{translate('pages.panel.empty')}</div>
-          )}
+          {props.scan.pages.length === 0 &&
+            props.scan.pageFolders.length === 0 &&
+            (props.scan.endpoints?.length ?? 0) === 0 &&
+            (props.injectedRoutes?.length ?? 0) === 0 && <div className="props-empty">{translate('pages.panel.empty')}</div>}
           <InjectedRoutes routes={props.injectedRoutes ?? []} currentPage={props.currentPage} select={props.onSelectRoute} />
         </>
       )}
