@@ -6,7 +6,12 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { RETIRED_CANVAS_KEEP_MS, RETIRED_CANVAS_SOURCE, registerProjectMetadataHandlers } = require('#dist/electron/handlers/projectMetadataHandlers.js');
+const {
+  RETIRED_CANVAS_KEEP_MS,
+  RETIRED_CANVAS_SOURCE,
+  RETIRED_CANVASES_KEPT_MAX,
+  registerProjectMetadataHandlers,
+} = require('#dist/electron/handlers/projectMetadataHandlers.js');
 const { parseIpcPayload } = require('#dist/shared/ipc/ipcPayloads.js');
 test('desktop creates and removes only bounded temporary defaults canvases', (context) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-defaults-canvas-'));
@@ -57,4 +62,33 @@ test('desktop creates and removes only bounded temporary defaults canvases', (co
   fs.mkdirSync(path.join(root, 'outside'));
   fs.symlinkSync(path.join(root, 'outside'), path.join(root, '.stacki/canvas'));
   assert.throws(() => invoke('project:createDefaultsCanvas', { projectPath: root, canvas }), /symbolic/);
+});
+
+test('looking through more components than may be open at once, in a moment, is never refused', (context) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-defaults-canvas-'));
+  context.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const handlers = new Map();
+  registerProjectMetadataHandlers({
+    ipcMain: { handle: (name, handler) => handlers.set(name, handler) },
+    assertInProject: (file) => assert.ok(file.startsWith(fs.realpathSync(root) + path.sep)),
+  });
+  const invoke = (channel, input) => handlers.get(channel)(undefined, parseIpcPayload(channel, input));
+  const fileAt = (index) => `.stacki/canvas/${String(index).padStart(8, '0')}-1234-1234-1234-123456789012.astro`;
+  const open = (index) => invoke('project:createDefaultsCanvas', { projectPath: root, canvas: { file: fileAt(index), source: '<main></main>' } });
+  open(0);
+  // The next canvas opens before the last one closes, as the editor switches between two components.
+  for (let index = 1; index <= 200; index++) {
+    open(index);
+    invoke('project:removeDefaultsCanvas', { projectPath: root, file: fileAt(index - 1) });
+  }
+  open(201);
+  const pages = fs.readdirSync(path.join(root, '.stacki/canvas'));
+  assert.equal(pages.length, RETIRED_CANVASES_KEPT_MAX + 2, 'the two open pages, and the last ones closed');
+  assert.ok(pages.includes(path.basename(fileAt(199))), 'the page closed a moment ago is one of them');
+  // Pages really open are still bounded.
+  assert.throws(() => {
+    for (let index = 300; index < 400; index++) {
+      open(index);
+    }
+  }, /Too many/);
 });
