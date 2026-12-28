@@ -104,7 +104,7 @@ export function PageSettingsDialog(props: PageSettingsDialogProps) {
             {inSections(model.step) ? <SettingsSections model={model} props={props} /> : <ConfirmStep model={model} props={props} />}
             <ErrorToast message={model.problem} />
           </div>
-          <div className="modal-footer page-settings-footer">
+          <div className="modal-footer modal-footer-filled page-settings-footer">
             {inSections(model.step) ? <PageActions model={model} props={props} close={close} /> : <ConfirmButtons model={model} />}
           </div>
         </>
@@ -139,9 +139,21 @@ function usePageSettings(props: PageSettingsDialogProps) {
   const [step, setStep] = useState<Step>({ kind: 'settings' });
   const [problem, setProblem] = useState<Described | undefined>(undefined);
   const pending = useRef(false);
+  // The number of the question being asked. Main cannot be told to stop looking for links, so a question that is cancelled,
+  // or whose page or dialog is gone, moves this on instead: the answer that still comes finds another number and is dropped.
+  const question = useRef(0);
   // The footer's Delete is replaced while a deletion is asked about: when the footer comes back, it takes the focus back.
   const refocusDelete = useRef(false);
   const busy = step.kind === 'planning' || step.kind === 'applying';
+  useEffect(
+    () => () => {
+      question.current += 1;
+      pending.current = false;
+      // What is being written stays shown until it is done; anything only asked was about the page that is gone.
+      setStep((current) => (current.kind === 'applying' ? current : { kind: 'settings' }));
+    },
+    [props.page.name],
+  );
   const requestOf = (action: Action): PageSettingsRequest => {
     switch (action.kind) {
       case 'rename':
@@ -175,6 +187,8 @@ function usePageSettings(props: PageSettingsDialogProps) {
       return;
     }
     pending.current = true;
+    question.current += 1;
+    const asked = question.current;
     refocusDelete.current = action.kind === 'remove';
     setProblem(undefined);
     try {
@@ -185,6 +199,9 @@ function usePageSettings(props: PageSettingsDialogProps) {
       }
       setStep({ kind: 'planning', action });
       const planned = await plan(requestOf(action));
+      if (question.current !== asked) {
+        return;
+      }
       if (planned.ok) {
         setStep({ kind: 'confirm', action, summary: planned.value });
       } else {
@@ -192,8 +209,20 @@ function usePageSettings(props: PageSettingsDialogProps) {
         setStep({ kind: 'settings' });
       }
     } finally {
-      pending.current = false;
+      // A dropped question no longer holds the lock: a newer one may.
+      if (question.current === asked) {
+        pending.current = false;
+      }
     }
+  };
+  // Takes back a question, also while its links are still looked for; what is already being written cannot be taken back.
+  const cancel = (): void => {
+    if (step.kind === 'applying') {
+      return;
+    }
+    question.current += 1;
+    pending.current = false;
+    setStep({ kind: 'settings' });
   };
   const confirm = async (): Promise<void> => {
     if (step.kind !== 'confirm' || pending.current) {
@@ -212,7 +241,7 @@ function usePageSettings(props: PageSettingsDialogProps) {
     problem: problem === undefined ? undefined : translateDescribed(problem),
     begin,
     confirm,
-    cancel: () => setStep({ kind: 'settings' }),
+    cancel,
     refocusDelete,
   };
 }

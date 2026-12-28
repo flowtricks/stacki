@@ -5911,6 +5911,12 @@ body > .embed-editor_provenance {
   gap: 8px;
   border-top: 1px solid var(--border);
 }
+/* A footer set apart by a fill, not a line: Page settings and Create component. A class of its own, so the dialogs that style
+   the plain footer themselves keep their look. */
+.modal-footer.modal-footer-filled {
+  border-top: 0;
+  background: rgba(255, 255, 255, 0.03);
+}
 
 .dropdown {
   position: absolute;

@@ -76,14 +76,12 @@
   font-weight: 600;
   color: var(--text);
 }
-/* The footer: what acts on the whole page at one end, Close at the other. A fill sets it apart from what scrolls behind its
-   edge, where the shared footer draws a line. */
+/* The footer: what acts on the whole page at one end, Close at the other. Its fill is the shared
+   `modal-footer-filled` (src/app/styles.css), which the Create component dialog wears too. */
 .modal-footer.page-settings-footer {
   flex: 0 0 auto;
   align-items: center;
   padding: 10px 16px;
-  border-top: 0;
-  background: rgba(255, 255, 255, 0.03);
 }
 .page-settings-actions {
   display: flex;

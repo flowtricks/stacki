@@ -139,6 +139,7 @@ const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/
          choiceTrack: getComputedStyle(values.querySelector('.extract-value-choice')).backgroundColor,
          edges: [document.querySelector('.create-name input'), document.querySelector('.create-folder .dd-trigger'), values, styles].map(rect),
          create: rect(document.querySelector('.modal-footer .primary')),
+         footer: (({ borderTopWidth, backgroundColor }) => ({ borderTopWidth, backgroundColor }))(getComputedStyle(document.querySelector('.modal-footer'))),
          gaps: sections.slice(1).map((section, index) => section.top - sections[index].bottom),
          cutNames: [...styles.querySelectorAll('.move-style-name')].filter((name) => name.scrollWidth > name.clientWidth).length,
        };
@@ -243,6 +244,7 @@ const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/
         family.edges.every((box) => near(box.left, family.edges[0].left) && near(box.right, family.edges[0].right)),
         shown,
       );
+      check('the footer is a fill, never a line', family.footer.borderTopWidth === '0px' && family.footer.backgroundColor !== 'rgba(0, 0, 0, 0)', shown);
       check('and end where Create ends', near(family.edges[0].right, family.create.right), shown);
       check('a long file name never cuts a short class', family.cutNames === 0, String(family.cutNames));
     }

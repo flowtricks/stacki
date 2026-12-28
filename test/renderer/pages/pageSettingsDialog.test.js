@@ -248,6 +248,87 @@ test('duplicate applies at once; delete confirms with what breaks; a host that c
   assert.equal(byLabel('Duplicate this page').disabled, true);
 });
 
+// A host whose plans wait until the test answers them, so "still looking for links" lasts exactly as long as a case needs.
+function heldPlans(setup) {
+  const plans = [];
+  const plan = (request) => new Promise((resolve) => plans.push({ request, resolve }));
+  const answer = (index, result = { ok: true, value: SUMMARY }) => act(async () => plans[index].resolve(result));
+  return { host: { ...setup.host, plan }, plans, answer };
+}
+const confirmTitles = () => [...document.querySelectorAll('.page-settings-confirm-title')].map((element) => element.textContent);
+const REFUSED = { ok: false, error: { code: 'parse', message: 'src/a.ts does not parse.' } };
+
+test('a step cancelled while its links are looked for stays cancelled, whatever the late answer says', async (context) => {
+  const setup = fixture(context);
+  const enter = () =>
+    act(async () =>
+      document.querySelector('.page-settings-general input').dispatchEvent(new setup.dom.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true })),
+    );
+  const steps = {
+    remove: { ask: () => setup.click(byLabel('Delete this page')), title: 'Delete “about”?', cancel: () => button('Cancel') },
+    home: { ask: () => setup.click(button('Make this page the homepage')), title: 'Make “about” the homepage?', cancel: () => moveButton('Cancel') },
+    rename: {
+      ask: async () => {
+        await setup.type('company');
+        await enter();
+      },
+      title: 'Change the address to /company?',
+      cancel: () => moveButton('Cancel'),
+    },
+  };
+  for (const [kind, step] of Object.entries(steps)) {
+    for (const late of [{ ok: true, value: SUMMARY }, REFUSED]) {
+      const held = heldPlans(setup);
+      await setup.show('about.astro', { host: held.host });
+      await step.ask();
+      assert.deepEqual(confirmTitles(), [step.title], kind + ' asks while it looks');
+      await setup.click(step.cancel());
+      assert.deepEqual(confirmTitles(), [], kind + ' is gone when cancelled');
+      await held.answer(0, late);
+      assert.deepEqual(confirmTitles(), [], kind + ' does not come back with the answer');
+      assert.equal(toastMessages(), '', kind + ' says nothing about a question nobody is asking');
+    }
+  }
+  assert.equal(setup.applied.length, 0);
+});
+
+test('after a cancelled step the next one starts at once, and only its own answer fills it', async (context) => {
+  const setup = fixture(context);
+  const held = heldPlans(setup);
+  await setup.show('about.astro', { host: held.host });
+  await setup.click(byLabel('Delete this page'));
+  await setup.click(button('Cancel'));
+  await setup.click(button('Make this page the homepage'));
+  assert.deepEqual(
+    held.plans.map((plan) => plan.request.kind),
+    ['remove', 'home'],
+  );
+  await held.answer(0);
+  assert.deepEqual(confirmTitles(), ['Make “about” the homepage?']);
+  assert.equal(moveButton('Make homepage').disabled, true, 'the first question’s answer does not make the second one ready');
+  await held.answer(1);
+  assert.equal(moveButton('Make homepage').disabled, false);
+  await setup.click(moveButton('Make homepage'));
+  assert.deepEqual(setup.applied, [{ kind: 'home', page: 'about.astro' }]);
+});
+
+test('an answer that comes after the dialog closed or shows another page is dropped', async (context) => {
+  const setup = fixture(context);
+  const held = heldPlans(setup);
+  await setup.show('about.astro', { host: held.host });
+  await setup.click(byLabel('Delete this page'));
+  // Another page, in the same dialog: the question about the first page must never be asked about, or applied to, this one.
+  await setup.show('contact.md', { host: held.host });
+  assert.deepEqual(confirmTitles(), []);
+  await held.answer(0);
+  assert.deepEqual(confirmTitles(), []);
+  await setup.click(byLabel('Delete this page'));
+  await act(async () => setup.root.render(undefined));
+  await held.answer(1, REFUSED);
+  assert.equal(toastMessages(), '');
+  assert.deepEqual(setup.applied, []);
+});
+
 test('the footer holds the page’s actions, Delete never beside Close, and becomes the question’s answers while a deletion is asked about', async (context) => {
   const setup = fixture(context);
   await setup.show('about.astro');

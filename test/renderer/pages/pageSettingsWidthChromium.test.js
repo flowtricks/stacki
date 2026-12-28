@@ -151,7 +151,7 @@ const MEASURE = \`new Promise((resolve) => {
         wide,
         layout,
         address: { text: address.textContent, left: route.left, shown: document.querySelector('.page-settings').textContent.split(address.textContent).length - 1 },
-        footer: { border: getComputedStyle(footer).borderTopWidth, wide: footer.scrollWidth > footer.clientWidth, remove: near('.page-settings-delete'), close: near('.page-settings-close') },
+        footer: { border: getComputedStyle(footer).borderTopWidth, fill: getComputedStyle(footer).backgroundColor, wide: footer.scrollWidth > footer.clientWidth, remove: near('.page-settings-delete'), close: near('.page-settings-close') },
         sectionGap: sections.length < 2 ? undefined : box(sections[1]).top - box(sections[0]).bottom,
         headerGap: route.top - title.bottom,
         homeLabel: [...body.querySelectorAll('.props-field > label')].map((label) => label.textContent),
@@ -280,8 +280,8 @@ function alignment(result) {
     failures.push(`${result.width}px: the address does not stand once, on the fields' edge (${JSON.stringify(result.address)})`);
   }
   const { footer } = result;
-  if (footer.border !== '0px' || footer.wide) {
-    failures.push(`${result.width}px: the footer draws a line or is cut (${JSON.stringify(footer)})`);
+  if (footer.border !== '0px' || footer.fill === 'rgba(0, 0, 0, 0)' || footer.wide) {
+    failures.push(`${result.width}px: the footer draws a line, has no fill or is cut (${JSON.stringify(footer)})`);
   }
   if (!near(footer.close.right, general.contentRight)) {
     failures.push(`${result.width}px: Close ends at ${footer.close.right}, not where the fields end (${general.contentRight})`);

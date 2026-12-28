@@ -143,7 +143,7 @@ export function CreateComponentModal(props: CreateComponentModalProps) {
             <ValueChoices values={plan.values} asProp={asProp} onChange={setAsProp} />
             <MoveStyleChoices state={styles.state} chosen={styles.chosen} onChange={styles.setChosen} />
           </div>
-          <div className="modal-footer">
+          <div className="modal-footer modal-footer-filled">
             <button onClick={close}>{translate('ui.cancel')}</button>
             <button className="primary" disabled={blocked} onClick={submit}>
               {translate('palette.create.submit')}
