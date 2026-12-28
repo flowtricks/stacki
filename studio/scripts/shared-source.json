@@ -3100,6 +3100,7 @@
     "src/ui/richTextTables.ts",
     "src/ui/robotsSyntax.ts",
     "src/ui/HelpTip.tsx",
+    "src/ui/keyboardFocus.ts",
     "src/ui/searchField.css",
     "src/ui/sectionedDragModel.ts",
     "src/ui/segmentIndicator.ts",

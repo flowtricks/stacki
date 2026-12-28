@@ -16,17 +16,10 @@ interface TipSurfaceProps {
 }
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { HelpCircleIcon } from './Icons';
+import { keyboardFocus, watchFocusKeys } from './keyboardFocus';
 
 const DELAY = 120;
 
-/** Whether focus arrived from the keyboard: the browser's own `:focus-visible` judgement. */
-export function keyboardFocus(element: Element): boolean {
-  try {
-    return element.matches(':focus-visible');
-  } catch {
-    return false;
-  }
-}
 const MARGIN = 8; // keep the bubble this far from the window's edges
 
 // The "?" beside a label, showing a one- or two-sentence explanation of it: a prop's own documentation (the comment
@@ -41,6 +34,7 @@ export default function HelpTip({ text }: { readonly text?: string | undefined }
   const timerRef = useRef<ReturnType<typeof setTimeout>>();
 
   useEffect(() => () => clearTimeout(timerRef.current), []);
+  useEffect(() => watchFocusKeys(document), []);
 
   const show = () => {
     clearTimeout(timerRef.current);

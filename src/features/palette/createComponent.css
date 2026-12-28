@@ -28,6 +28,34 @@
 .modal.create-component .extract-values-head label {
   margin-bottom: 0;
 }
+/* Where it will be saved: always one line, so nothing moves while the name is typed. The folders give way first. */
+.modal.create-component .create-path {
+  display: flex;
+  gap: 5px;
+  min-width: 0;
+  font-size: 11.5px;
+  line-height: 16px;
+  white-space: nowrap;
+  color: var(--text-faint);
+}
+.create-path-label {
+  flex: 0 0 auto;
+}
+.create-path-file {
+  display: flex;
+  min-width: 0;
+  color: var(--text-dim);
+}
+.create-path-folder,
+.create-path-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.create-path-name {
+  flex: 0 0 auto;
+  max-width: 100%;
+}
 /* A name or folder the dialog cannot take: the error tint behind the text, no border; the reason is a toast when Create is tried. */
 .modal.create-component input[aria-invalid='true'] {
   background: var(--color-danger-bg);

@@ -99,13 +99,12 @@ export function CreateComponentModal(props: CreateComponentModalProps) {
   const blocked = problem !== undefined || target.folder === undefined;
   const error = problem === undefined ? undefined : translateDescribed(problem);
   const shown = text.trim() ? error : undefined;
-  // What the name will become, or that another component already has it: both are the field's tooltip (hover and focus), never a
-  // line under it, so the dialog keeps its height whatever is typed. The same-name case also warns once, with a toast, when it starts.
+  // Where the component will be saved is a line of the dialog that is always there and one line high, so nothing moves while it
+  // follows the name and the folder. That another component has the name is the name field's tooltip, and one toast when it starts.
   const twinWarning = target.twin === undefined ? undefined : translate('palette.rename.sameNameElsewhere', { name, file: target.twin });
-  const nameTip =
-    shown === undefined && twinWarning !== undefined
-      ? twinWarning
-      : translate('palette.create.hint', { label: props.source.label, tag: `<${name || 'Name'} />`, file: target.file });
+  const hint =
+    shown === undefined ? translate('palette.create.hint', { label: props.source.label, tag: `<${name || 'Name'} />`, file: target.file }) : undefined;
+  const pathId = useId();
   const hasTwin = shown === undefined && twinWarning !== undefined;
   useEffect(() => {
     if (hasTwin && twinWarning !== undefined) {
@@ -128,7 +127,17 @@ export function CreateComponentModal(props: CreateComponentModalProps) {
         <>
           <div className="modal-header">{translate('palette.create.title')}</div>
           <div className="modal-body">
-            <ComponentNameField inputRef={inputRef} text={text} setText={setText} error={shown} tip={nameTip} submit={submit} onClose={close} />
+            <ComponentNameField
+              inputRef={inputRef}
+              text={text}
+              setText={setText}
+              error={shown}
+              hint={hint}
+              tip={hasTwin ? twinWarning : undefined}
+              describedBy={pathId}
+              submit={submit}
+              onClose={close}
+            />
             <FolderField
               root={props.root}
               folders={target.folders}
@@ -139,7 +148,9 @@ export function CreateComponentModal(props: CreateComponentModalProps) {
               setNewFolder={setNewFolder}
               submit={submit}
               onClose={close}
-            />
+            >
+              <SavedAs id={pathId} file={target.file} />
+            </FolderField>
             <ValueChoices values={plan.values} asProp={asProp} onChange={setAsProp} />
             <MoveStyleChoices state={styles.state} chosen={styles.chosen} onChange={styles.setChosen} />
           </div>
@@ -381,7 +392,9 @@ function ComponentNameField({
   text,
   setText,
   error,
+  hint,
   tip,
+  describedBy,
   submit,
   onClose,
 }: {
@@ -389,19 +402,24 @@ function ComponentNameField({
   readonly text: string;
   readonly setText: React.Dispatch<React.SetStateAction<string>>;
   readonly error: string | undefined;
-  /** What the field's tooltip says: what the name becomes, or that the name is already used elsewhere. */
-  readonly tip: string;
+  /** What the markup becomes, for a pointer on the label; undefined while the name cannot be used. */
+  readonly hint: string | undefined;
+  /** The field's tooltip: that the name is already used elsewhere; undefined when there is nothing to warn about. */
+  readonly tip: string | undefined;
+  /** The line that says where the component will be saved, read with the field by a screen reader. */
+  readonly describedBy: string;
   readonly submit: () => void;
   readonly onClose: () => void;
 }) {
   const translate = useTranslate();
   return (
     <div className="create-name">
-      <label>{translate('palette.create.name')}</label>
+      <label data-tooltip={hint}>{translate('palette.create.name')}</label>
       <TipAnchor text={tip}>
         <input
           ref={inputRef}
           aria-invalid={error !== undefined || undefined}
+          aria-describedby={describedBy}
           value={text}
           spellCheck={false}
           // i18n-ignore: an example component identifier, not prose.
@@ -421,6 +439,29 @@ function ComponentNameField({
   );
 }
 
+// Where the component will be saved, one quiet line under the two fields that decide it. A path too long for the line is cut in
+// its folders, so the file name, the part being typed, stays in view, and only then does pointing at it say the whole path: a
+// tip that repeats what is readable would only lie over Create.
+function SavedAs({ id, file }: { readonly id: string; readonly file: string }) {
+  const translate = useTranslate();
+  const nameStart = file.lastIndexOf('/');
+  assert(nameStart > 0, 'SavedAs: a component is saved in a folder');
+  const measure = (event: React.MouseEvent<HTMLElement>) => {
+    const line = event.currentTarget;
+    const cut = [...line.children].some((part) => part.scrollWidth > part.clientWidth);
+    line.dataset['tooltip'] = cut ? file : '';
+  };
+  return (
+    <div id={id} className="create-path">
+      <span className="create-path-label">{translate('palette.rename.path')}</span>{' '}
+      <bdi className="create-path-file" dir="ltr" onMouseEnter={measure}>
+        <span className="create-path-folder">{file.slice(0, nameStart)}</span>
+        <span className="create-path-name">{file.slice(nameStart)}</span>
+      </bdi>
+    </div>
+  );
+}
+
 // The folder under the components root: the root first and chosen, every folder that holds a component as its path, and a
 // last row that opens a field for a new one, nested with `/`. What is typed is checked as it is typed and the reason shown.
 function FolderField(props: {
@@ -433,6 +474,8 @@ function FolderField(props: {
   readonly setNewFolder: (text: string) => void;
   readonly submit: () => void;
   readonly onClose: () => void;
+  /** The line under the field: where the name and this folder save the component. */
+  readonly children: React.ReactNode;
 }) {
   const translate = useTranslate();
   const rootName = props.root.slice(props.root.lastIndexOf('/') + 1);
@@ -465,6 +508,7 @@ function FolderField(props: {
           }}
         />
       )}
+      {props.children}
     </div>
   );
 }

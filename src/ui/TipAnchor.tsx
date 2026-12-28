@@ -4,13 +4,13 @@
 // shown after a resting pointer or at once on keyboard focus inside, and read by a screen reader through aria-describedby on the
 // wrapper, so the explanation is reachable without hovering. A control that is disabled swallows pointer events, but the wrapper
 // does not, so the reason a control is off can still be hovered.
-import { useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { assert } from '../../shared/core/assert';
 import { tooltipAnchor, tooltipHost, useDelayedPlacement, type TooltipAnchor } from './delayedTooltip';
 import FittedTooltip from './FittedTooltip';
 import './infoHint.css';
-import { keyboardFocus } from './HelpTip';
+import { keyboardFocus, watchFocusKeys } from './keyboardFocus';
 
 interface TipAnchorProps {
   // Undefined when there is nothing to explain right now: the wrapper stays in place, so the control inside is never remounted.
@@ -24,6 +24,7 @@ export default function TipAnchor({ text, className, children }: TipAnchorProps)
   const descriptionId = useId();
   const tip = useDelayedPlacement(measureAnchor);
   const wrapper = useRef<HTMLSpanElement>(null);
+  useEffect(() => watchFocusKeys(document), []);
   return (
     <span
       ref={wrapper}
@@ -41,6 +42,8 @@ export default function TipAnchor({ text, className, children }: TipAnchorProps)
         }
       }}
       onBlur={tip.hide}
+      // Typing has begun: the tip has been read, and it would lie over the next field for as long as the person types.
+      onInput={tip.hide}
       onKeyDown={(event) => {
         // Escape closes the tip first; a second Escape reaches the dialog.
         if (event.key === 'Escape' && tip.value !== undefined) {

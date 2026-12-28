@@ -1,7 +1,7 @@
 // Goal: the Create component dialog asks where the new component goes. Its Folder field, under Name, is the custom dropdown (never a
 // native select) and starts on the components root every time; it lists every folder below the root that holds a component, nested
-// ones as paths, and a last "New folder…" row that opens a field for a typed path. The name field's tooltip says the file it will be
-// saved as, live (no paragraph under the field); a typed folder that climbs out, starts at the disk, has an empty level or a bad
+// ones as paths, and a last "New folder…" row that opens a field for a typed path. One line under the fields, which the name field
+// is described by, always says the file it will be saved as; a typed folder that climbs out, starts at the disk, has an empty level or a bad
 // character takes the error look and Create disabled, with its reason as one toast when Create is tried (no text row under the
 // field); a name is taken only in the chosen folder, and the same name in another folder is a warning (tooltip and toast), not a
 // refusal. Creating hands the host the folder below the root, `''` for the root.
@@ -103,8 +103,10 @@ async function mount(sourceName, styles) {
     created,
     act,
     modal: () => document.querySelector('.modal.create-component'),
-    // The name field's tooltip text, which the field also names with aria-describedby for a screen reader.
-    hint: () => document.querySelector('.modal .tip-anchor .info-hint-text')?.textContent ?? '',
+    // The line that says where it will be saved, found the way a screen reader does: from the name field's description.
+    savedAs: () => document.getElementById(document.querySelector('.modal .create-name input').getAttribute('aria-describedby'))?.textContent ?? '',
+    // The name field's tooltip, there only to warn.
+    warning: () => document.querySelector('.modal .create-name .info-hint-text')?.textContent ?? '',
     trigger: () => document.querySelector('.modal .create-folder .dd-trigger'),
     options: () => [...document.querySelectorAll('.dd-option')].map((option) => option.textContent.trim()),
     createButton: () => [...document.querySelectorAll('.modal-footer button')].find((button) => button.textContent === 'Create'),
@@ -137,7 +139,8 @@ test('the folder field is the custom dropdown under Name, on the components root
   const labels = [...view.modal().querySelectorAll('label')].map((label) => label.textContent);
   assert.ok(labels.indexOf('Folder') > labels.indexOf('Name'), 'Folder sits under Name');
   assert.equal(view.trigger().textContent.trim(), 'components (root)');
-  assert.match(view.hint(), /saved as src\/components\/Div\.astro/);
+  assert.match(view.savedAs(), /^Will be saved as src\/components\/Div\.astro/);
+  assert.equal(view.warning(), '', 'nothing to warn about: the field has no tooltip');
   await view.act(() => view.createButton().click());
   assert.deepEqual(view.created, [{ name: 'Div', asProp: [], folder: '', moveStyles: [] }], 'the root is handed over as an empty folder');
   await view.unmount();
@@ -150,10 +153,10 @@ test('the list holds the root, every folder holding a component and the folders 
   await view.unmount();
 });
 
-test('choosing a nested folder updates the hint and is what Create hands over', async () => {
+test('choosing a nested folder updates where it will be saved and is what Create hands over', async () => {
   const view = await mount('Div');
   await view.pick('Global/Layout');
-  assert.match(view.hint(), /saved as src\/components\/Global\/Layout\/Div\.astro/);
+  assert.match(view.savedAs(), /^Will be saved as src\/components\/Global\/Layout\/Div\.astro/);
   await view.act(() => view.createButton().click());
   assert.deepEqual(view.created, [{ name: 'Div', asProp: [], folder: 'Global/Layout', moveStyles: [] }]);
   await view.unmount();
@@ -166,7 +169,7 @@ test('a typed new nested folder is normalized, case folded onto an existing fold
   assert.ok(input, 'a field opens for the new folder');
   assert.equal(view.createButton().disabled, true, 'nothing typed yet: Create waits');
   await view.type(input, 'global/hero cards');
-  assert.match(view.hint(), /saved as src\/components\/Global\/HeroCards\/Div\.astro/);
+  assert.match(view.savedAs(), /^Will be saved as src\/components\/Global\/HeroCards\/Div\.astro/);
   assert.equal(view.createButton().disabled, false);
   await view.act(() => view.createButton().click());
   assert.deepEqual(view.created, [{ name: 'Div', asProp: [], folder: 'Global/HeroCards', moveStyles: [] }]);
@@ -192,7 +195,7 @@ test('an invalid typed folder takes the error look and Create disabled; the reas
     await view.act(() => input.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
     assert.match(toastMessages(), reason, `${typed} says why in a toast`);
     assert.deepEqual(view.created, [], `${typed} created nothing`);
-    assert.match(view.hint(), /saved as src\/components\/…\/Div\.astro/, `${typed} names no folder in the hint`);
+    assert.match(view.savedAs(), /^Will be saved as src\/components\/…\/Div\.astro/, `${typed} names no folder in the line`);
     await view.unmount();
   }
 });
@@ -200,7 +203,7 @@ test('an invalid typed folder takes the error look and Create disabled; the reas
 test('a name is taken only in the chosen folder, and the same name elsewhere is a warning', async () => {
   const view = await mount('Field');
   assert.equal(view.createButton().disabled, false, 'Field is free in the root');
-  assert.match(view.hint(), /Another component is also called Field \(src\/components\/Form\/Field\.astro\)/, 'the tooltip carries the warning');
+  assert.match(view.warning(), /Another component is also called Field \(src\/components\/Form\/Field\.astro\)/, 'the tooltip carries the warning');
   assert.doesNotMatch(
     [...view.modal().querySelectorAll('div, p')]
       .filter((node) => node.children.length === 0 && !node.closest('.info-hint-text'))
