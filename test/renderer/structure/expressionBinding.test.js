@@ -83,7 +83,20 @@ const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
     ['{`hi ${name}`}', undefined],
     ['{a + b}', undefined],
     ['{<b>x</b>}', undefined],
-    ['{a?.b}', undefined],
+    // The picker writes `?.` for a value an entry may leave out: still a path, so still a chip.
+    ['{a?.b}', 'a?.b'],
+    ['{post.data.seo?.title}', 'post.data.seo?.title'],
+    ['{a?.[0]}', 'a?.[0]'],
+    ['{a?.[0].b}', 'a?.[0].b'],
+    // A `?` that is not an optional step, or an optional step that is not a plain name or index, is code.
+    ['{a?.()}', undefined],
+    ['{a?.b()}', undefined],
+    ['{a ?. b}', undefined],
+    ['{a?.[key]}', undefined],
+    ['{a?.}', undefined],
+    ['{a?[0]}', undefined],
+    ['{a?.b ?? c}', undefined],
+    ['{true?.b}', undefined],
     ['{true}', undefined],
     ['{}', undefined],
   ]) {
