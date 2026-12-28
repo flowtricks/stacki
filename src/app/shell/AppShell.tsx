@@ -1231,11 +1231,12 @@ function projectFileOf(relative: string | undefined): ExplorerPath | undefined {
 
 // The code a refusal pointed at, while it still applies: its element is the one
 // selected and the source still holds that code there. Anything else shows the element.
+// The reveal itself, not a copy: the Code panel scrolls once for each one it is given.
 function revealedCode(reveal: CodeReveal | undefined, selectedId: string | undefined, source: string): SourceRange | undefined {
   if (reveal === undefined || reveal.nodeId !== selectedId) {
     return undefined;
   }
-  return source.slice(reveal.from, reveal.to) === reveal.code ? { from: reveal.from, to: reveal.to } : undefined;
+  return source.slice(reveal.from, reveal.to) === reveal.code ? reveal : undefined;
 }
 
 export function HistoryTab({ app }: { readonly app: ShellView }) {

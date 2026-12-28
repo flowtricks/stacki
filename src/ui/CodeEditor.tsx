@@ -136,6 +136,7 @@ export interface CodeEditorProps {
   readonly revealColumn?: number | undefined;
   /** A new value reveals `revealLine` again, even when the line is unchanged: a second go-to to the same declaration. */
   readonly revealSerial?: number | undefined;
+  /** The code drawn at full strength, the rest muted. It never scrolls: the caller asks for that (`CodeEditorHandle.showRange`). */
   readonly activeRange?: CodeEditorRange | undefined;
   readonly componentRanges?: readonly CodeEditorComponentRange[] | undefined;
   readonly onPositionChange?: ((position: number) => void) | undefined;
@@ -153,7 +154,7 @@ export interface CodeEditorProps {
    * editor is made. Default `full`.
    */
   readonly chrome?: 'full' | 'minimal' | undefined;
-  /** Set while the editor is mounted, for a caller that replaces the whole source as an edit (Format). */
+  /** Set while the editor is mounted, for a caller that replaces the whole source as an edit (Format) or scrolls to a range. */
   readonly handle?: MutableRefObject<CodeEditorHandle | undefined> | undefined;
   /**
    * Shift+Option+F (Shift+Alt+F), as in VS Code. A binding of the editor, so it acts only while this editor has the
@@ -169,6 +170,11 @@ export interface CodeEditorHandle {
    * the scroll stay where they were on the lines that did not change. False when the editor already holds `next`.
    */
   readonly applyFormatted: (next: string) => boolean;
+  /**
+   * Scrolls to a range of the source: `center` puts its start in the middle of the view, or at the top when the range is
+   * too tall for that; `nearest` moves only as far as its first line needs. The caret and the focus stay where they are.
+   */
+  readonly showRange: (range: CodeEditorRange, at: 'center' | 'nearest') => void;
 }
 
 export type CodeEditorIndentation = CodeExtent | 'spaces';
@@ -315,6 +321,16 @@ function useCodeEditorHandle(
         }
         return true;
       },
+      showRange: (range, at) => {
+        const view = refs.viewRef.current;
+        const codeView = refs.codeViewRef.current;
+        assert(view !== undefined, 'CodeEditor: a handle is set only while the editor is mounted');
+        assert(codeView !== undefined, 'CodeEditor: a mounted editor has a code view');
+        const shown = codeEditorRangeWithin(shownRange(range, codeView), view.state.doc.length);
+        if (shown !== undefined) {
+          showCodeRange(view, shown, at);
+        }
+      },
     }),
     [refs],
   );
@@ -350,8 +366,6 @@ function useCodeDecorations(
   activeRange: CodeEditorRange | undefined,
   componentRanges: readonly CodeEditorComponentRange[] | undefined,
 ): void {
-  const initialSelectionPending = useRef(true);
-  const lastRangeFrom = useRef<number | undefined>(undefined);
   useEffect(() => {
     const view = viewRef.current;
     if (!view) {
@@ -364,44 +378,26 @@ function useCodeDecorations(
       }),
     });
   }, [activeRange, componentRanges, viewRef]);
-  useLayoutEffect(() => {
-    const view = viewRef.current;
-    const range = codeEditorRangeWithin(activeRange, view?.state.doc.length ?? 0);
-    const rangeFromBefore = lastRangeFrom.current;
-    lastRangeFrom.current = range?.from;
-    if (!view || !range) {
-      return;
-    }
-    // Typing resizes the active range on every key, and a click in the code selects the element around it. Scrolling to
-    // the range's start then would take the person away from the line they are on whenever the element is taller than the view.
-    if (range.from === rangeFromBefore || codeEditorHoldsFocus(view)) {
-      initialSelectionPending.current = false;
-      return;
-    }
-    if (!initialSelectionPending.current) {
-      view.dispatch({ effects: EditorView.scrollIntoView(range.from, { y: 'nearest' }) });
-      return;
-    }
-    initialSelectionPending.current = false;
-    view.requestMeasure({
-      read: (editor) => {
-        const start = editor.lineBlockAt(range.from);
-        const end = editor.lineBlockAt(Math.max(range.from, range.to - 1));
-        return selectedCodeScrollTop(start.top, end.top + end.height, editor.scrollDOM.clientHeight);
-      },
-      write: (top, editor) => {
-        if (top !== undefined) {
-          const scrollContainer = editor.scrollDOM;
-          scrollContainer.scrollTop = top;
-        }
-      },
-    });
-  }, [activeRange, viewRef]);
 }
 
-/** Whether the person is working in this editor: its text or anything it draws, such as the find panel. */
-function codeEditorHoldsFocus(view: EditorView): boolean {
-  return view.dom.contains(view.root.activeElement);
+function showCodeRange(view: EditorView, range: CodeEditorRange, at: 'center' | 'nearest'): void {
+  if (at === 'nearest') {
+    view.dispatch({ effects: EditorView.scrollIntoView(range.from, { y: 'nearest' }) });
+    return;
+  }
+  view.requestMeasure({
+    read: (editor) => {
+      const start = editor.lineBlockAt(range.from);
+      const end = editor.lineBlockAt(Math.max(range.from, range.to - 1));
+      return selectedCodeScrollTop(start.top, end.top + end.height, editor.scrollDOM.clientHeight);
+    },
+    write: (top, editor) => {
+      if (top !== undefined) {
+        const scrollContainer = editor.scrollDOM;
+        scrollContainer.scrollTop = top;
+      }
+    },
+  });
 }
 
 export function selectedCodeScrollTop(startTop: number, endBottom: number, viewportHeight: number): number | undefined {

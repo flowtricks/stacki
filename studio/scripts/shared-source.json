@@ -2123,6 +2123,7 @@
     "src/features/code/CodeWindow.tsx",
     "src/features/code/codePanelModel.ts",
     "src/features/code/codeWindowTarget.ts",
+    "src/features/code/useShowSelectedCode.ts",
     "src/features/componentDefaults/DefaultsCanvasBar.tsx",
     "src/features/componentDefaults/componentDefaults.css",
     "src/features/componentDefaults/defaultsCanvasContext.ts",

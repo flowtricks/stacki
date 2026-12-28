@@ -7,11 +7,12 @@ import {
   offeredNodeOf,
   type CodeAddRequest,
   sourceLineLabel,
-  sourceNodeAtOffset,
+  selectionAtOffset,
   sourceRangeForSelection,
   textSelectionOf,
   type SourceRange,
 } from './codePanelModel';
+import { useShowSelectedCode } from './useShowSelectedCode';
 import CodeEditor, { type CodeEditorHandle, type CodeEditorSelection } from '../../ui/CodeEditor';
 import type { MenuEntry } from '../../ui/Menu';
 import { PointerMenu, type PointerMenuPoint } from '../../ui/PointerMenu';
@@ -27,7 +28,7 @@ interface CodePanelProps {
   readonly relativePath: string;
   readonly model: EditorModel | undefined;
   readonly selectedId: string | undefined;
-  /** Code to show instead of the whole selected element: what a refusal's 'Show in code' points at. */
+  /** Code to show instead of the whole selected element: what a refusal's 'Show in code' points at. A new object is a new ask, and scrolls to it again. */
   readonly revealRange?: SourceRange | undefined;
   readonly onChange: (source: string, position: number) => void;
   readonly onSelect: (id: string) => void;
@@ -59,6 +60,7 @@ export default function CodePanel(props: CodePanelProps) {
   const activeRange = revealRange ?? selectionRange;
   const components = useMemo(() => componentSourceRanges(model?.nodes ?? [], source), [model, source]);
   const handle = useRef<CodeEditorHandle | undefined>(undefined);
+  const { noteClick, noteTyping } = useShowSelectedCode({ handle, source, relativePath, model, selectedId, revealRange, activeRange });
   const formatting = useCodeFormat(format === undefined ? undefined : { ...format, name: baseName(format.path), readText: () => source, handle });
   const onFormat = format === undefined ? undefined : () => void formatting.run('manual');
   const chat = useCodeSelection({ source, relativePath, model, selectedId, revealRange, activeRange, onAddToChat, onFormat });
@@ -84,15 +86,15 @@ export default function CodePanel(props: CodePanelProps) {
           value={source}
           activeRange={activeRange}
           componentRanges={components}
-          onChange={onChange}
+          onChange={(next, position) => {
+            noteTyping(next, position);
+            onChange(next, position);
+          }}
           onPositionChange={(position) => {
-            if (model?.bodyStart !== undefined && position < model.bodyStart) {
-              onSelect('frontmatter');
-              return;
-            }
-            const node = sourceNodeAtOffset(model?.nodes ?? [], position);
-            if (node !== undefined) {
-              onSelect(node.id);
+            noteClick(position);
+            const id = model === undefined ? undefined : selectionAtOffset(model, position);
+            if (id !== undefined) {
+              onSelect(id);
             }
           }}
           onOpenComponent={onOpenComponent}
