@@ -14,6 +14,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { assert } from '../../../shared/core/assert';
 import type { PreviewSizing } from './usePreviewSizing';
 import { CanvasScrollbar } from './CanvasScrollbar';
+import { usePageBackdrop } from './usePageBackdrop';
 import './previewViewport.css';
 
 export interface SizedFrameProps {
@@ -26,6 +27,7 @@ export function SizedFrame({ sizing, children }: SizedFrameProps) {
   const scale = sizing.viewport.scale;
   assert(scale > 0, 'The canvas scale is positive');
   assert(scale <= 1, 'The canvas never scales a page up');
+  usePageBackdrop(sizing.frameRef);
   const moving = sizing.resizing || sizing.panelSettling;
   // A fluid frame (Desktop, the all-breakpoints canvas) fills the canvas but for a narrow gutter each side, where the
   // scrollbar sits (previewViewport.ts), with no radius or shadow: the handles sit inside it.

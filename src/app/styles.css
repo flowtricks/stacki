@@ -5597,9 +5597,14 @@ body > .embed-editor_provenance {
   inset: 0;
   overflow: hidden;
   border-radius: inherit;
-  /* The canvas color, not white: the clip shows only where the page has not painted yet (a load, a fast resize), and a white
-     flash there reads as a gap at the frame's edges. */
+  /* The canvas color, not white: it shows where the page has not painted yet (a load, a fast resize), and a white flash
+     there reads as a gap at the frame's edges. */
   background: var(--bg);
+}
+/* A page that sets no background is transparent in a frame for its whole life: white behind it, as in a browser window
+   (usePageBackdrop.ts). Never on a page that covers its own canvas, where white would flash at the edges. */
+.frame-clip iframe[data-page-backdrop='white'] {
+  background: #fff;
 }
 .frame-sized iframe {
   position: absolute;

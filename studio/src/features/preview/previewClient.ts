@@ -10,6 +10,7 @@ import { deepHoverAt, receiveOutlineMode } from '../../../vendor/stacki/electron
 import { HIGHLIGHT_MESSAGE, parseCanvasHighlight } from '../../../vendor/stacki/shared/properties/deepOutline';
 import { receiveAppScroll, receiveAppWheel } from '../../../vendor/stacki/electron/preload/frameAppScroll';
 import { installPageScrollReport, receiveCanvasScrollbar } from '../../../vendor/stacki/electron/preload/frameScrollbar';
+import { installPageBackdropReport } from '../../../vendor/stacki/electron/preload/framePageBackdrop';
 import { rectsForPath } from '../../../vendor/stacki/electron/preload/frameMeasure';
 import { installCanvasText } from '../../../vendor/stacki/electron/preload/frameText';
 import { parseCanvasInteraction, parseCanvasSitePages, type CanvasInteraction } from '../../../vendor/stacki/shared/properties/canvasInteraction';
@@ -53,6 +54,8 @@ const gestures = { drag: false, images: false };
 const columnGuide = startGuide(post);
 // The canvas draws the page's scrollbar beside the frame from these reports (frameScrollbar.ts).
 installPageScrollReport(post);
+// White behind a page that sets no background, as in a browser window (framePageBackdrop.ts).
+installPageBackdropReport(post);
 // Recreating a Vite hot context clears its earlier event listeners.
 const hot = createHotContext('/studio/preview.js');
 const variants = receiveRenderPush(hot);

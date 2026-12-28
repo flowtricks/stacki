@@ -694,6 +694,12 @@ the value cache's selection and history invalidation and never becomes editable 
   never draws a second bar. The scrolling root is the document's scrolling element, or `<body>` when only `<body>`
   scrolls. The canvas draws its own thin bar from it, outside the frame's inline end, and a press or drag on it sends
   `avb:page-scroll-to` `{ topPx }`, which the frame scrolls to at once. The page's inner scroll areas keep their bars.
+- The page's backdrop (`shared/properties/pageBackdrop.ts`, frame half `electron/preload/framePageBackdrop.ts`, canvas
+  half `src/features/preview/usePageBackdrop.ts`). A page that sets no background is transparent in an iframe, so the
+  app draws white behind it, as a browser window does. The frame reports `avb:page-backdrop` `{ covered }` once the page
+  is parsed and its style sheets are in, and when the answer changes: `covered` is true when the page paints its whole
+  canvas (a background on `<html>` or `<body>`, or `color-scheme: dark`). Until it reports, and for a covered page, the
+  app's dark canvas stays behind the frame, so white never flashes on a dark page. Nothing is written into the page.
 - `avb:canvas-context` `{ id, component?, selection? }` (editor → frame, id a safe integer; `component` the
   project-relative file of the component the canvas shows, `selection` the selected node's path, each a plain path
   checked by `canvasContextComponent`/`canvasContextSelection`) asks the page's context for a component canvas
