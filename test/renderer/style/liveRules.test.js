@@ -144,7 +144,7 @@ let frames = [];
 function installDom(head) {
   const dom = new JSDOM(`<!doctype html><html><head>${head}</head><body></body></html>`);
   global.window = dom.window;
-  for (const name of ['document', 'Element', 'Node', 'CSSGroupingRule', 'HTMLStyleElement']) {
+  for (const name of ['document', 'Element', 'Node', 'CSSGroupingRule', 'HTMLStyleElement', 'MutationObserver']) {
     global[name] = dom.window[name];
   }
   frames = [];
@@ -389,14 +389,16 @@ function renderPropEdits(module, { grouped, saves }) {
     classGatesRef: { current: new Map() },
   };
   function Probe() {
-    handlers = module.usePropEdits(splitForEditHook, applyEditHook);
+    // No stylesheet is loaded, so the place a grouped rule's member would split into is unknown.
+    const nativeState = { activeSelectorRef: { current: '.title' } };
+    handlers = module.usePropEdits(nativeState, { documentByKey: new Map() }, splitForEditHook, applyEditHook);
     return undefined;
   }
   renderToString(React.createElement(Probe));
   return handlers;
 }
 
-test("the panel previews an edit, settles it by its save, and skips a grouped rule's member", async () => {
+test('the panel previews an edit, settles it by its save, and never changes a whole group for one member', async () => {
   const module = loadPropEdits();
   const posted = [];
   module.setCanvasFrame({ postMessage: (message) => posted.push(message) });
@@ -643,4 +645,60 @@ test('in a real browser the canvas shows the value before the save and agrees af
   } finally {
     fs.rmSync(directory, { recursive: true, force: true });
   }
+});
+
+// --- a rule the page does not have yet (liveRuleCreation.ts) ---
+
+const creation = loadRenderer('shared/properties/liveRuleCreation.ts');
+const CREATE = { block: 0, compiled: 'scoped', subject: 'selector', path: 'n2' };
+
+test('a creation is read whole or not at all', () => {
+  assert.deepEqual(creation.parseLiveRuleCreation(CREATE), CREATE);
+  const whole = { ...CREATE, block: 'new', compiled: 'global', subject: 'element', after: '.a, .b' };
+  assert.deepEqual(creation.parseLiveRuleCreation(whole), whole);
+  assert.deepEqual(contract.parseLiveRuleMessage({ ...set(TITLE, SIZE_21), create: CREATE })?.create, CREATE);
+  const bad = [
+    undefined,
+    'new',
+    { ...CREATE, block: -1 },
+    { ...CREATE, block: 0.5 },
+    { ...CREATE, block: 'first' },
+    { ...CREATE, compiled: 'inline' },
+    { ...CREATE, subject: 'page' },
+    { ...CREATE, path: '' },
+    { ...CREATE, path: 'n2"] body' },
+    { ...CREATE, after: '.a { color: red }' },
+  ];
+  for (const input of bad) {
+    assert.equal(creation.parseLiveRuleCreation(input), undefined, JSON.stringify(input));
+    if (input !== undefined) {
+      assert.equal(contract.parseLiveRuleMessage({ ...set(TITLE, SIZE_21), create: input }), undefined, 'and refuses the message that carries it');
+    }
+  }
+});
+
+test('a new rule is scoped as Astro will compile it', () => {
+  const scope = { subject: '[s]', other: '[s]' };
+  const cases = [
+    ['.card', '.card[s]'],
+    ['.card:hover', '.card[s]:hover'],
+    ['.card::before', '.card[s]::before'],
+    ['.card > p', '.card[s] > p[s]'],
+    ['.a, .b', '.a[s], .b[s]'],
+    [':global(.card)', '.card'],
+    ['.card :global(p)', '.card[s] p'],
+    ['html', 'html'],
+    ['body .card', 'body .card[s]'],
+    [':root', ':root'],
+    ['.md\\:flex', '.md\\:flex[s]'],
+    ['.a:is(.b, .c)', '.a[s]:is(.b, .c)'],
+  ];
+  for (const [selector, expected] of cases) {
+    assert.equal(creation.scopedSelector(selector, scope), expected, selector);
+  }
+  assert.equal(
+    creation.scopedSelector('.a .b, .c', { subject: '[x]', other: '[y]' }),
+    '.a[y] .b[x], .c[x]',
+    'only the last compound of a member is the subject',
+  );
 });

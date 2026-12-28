@@ -188,8 +188,8 @@ function useEditorRuleEdits(editorFoundation: ReturnType<typeof useEditorFoundat
 
   const splitForEditHook = useSplitForEdit(nativeState);
   const applyEditHook = useApplyEdit(busyState, scanState, pendingWrites, refreshDerivedHook);
-  const propEdits = usePropEdits(splitForEditHook, applyEditHook);
-  const liveEdits = useLiveEdits(editorRefs, pendingWrites, splitForEditHook);
+  const propEdits = usePropEdits(nativeState, pendingWrites, splitForEditHook, applyEditHook);
+  const liveEdits = useLiveEdits(editorRefs, pendingWrites, splitForEditHook, nativeState);
   const ruleActions = useRuleActions(editorRefs, busyState, pendingWrites, splitForEditHook, applyEditHook, liveEdits);
   const openEmbed = useOpenEmbed(editorRefs, scanState, pendingWrites);
   return { applyEditHook, liveEdits, openEmbed, propEdits, ruleActions };

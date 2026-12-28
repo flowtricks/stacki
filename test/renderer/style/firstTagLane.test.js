@@ -20,7 +20,7 @@ const PAGE = '/p/src/pages/index.astro';
 const write = (prop, value) => ({ prop, value, important: false });
 const opened = () => {
   const lane = new FirstTagLane();
-  lane.open({ filePath: PAGE, requested: 'div', selector: '.class', knownKeys: ['node:/p/src/pages/index.astro:n2'] });
+  lane.open({ filePath: PAGE, requested: 'div', selector: '.class', knownKeys: ['node:/p/src/pages/index.astro:n2'], addsClass: true });
   return lane;
 };
 
@@ -119,8 +119,8 @@ test('another file drops the lane; misuse is a crash, not a second tag', () => {
   assert.equal(lane.holds(PAGE), false, 'the page changed: the lane is gone');
   assert.throws(() => lane.join('div', write('opacity', '1')), /a lane is open/);
   const again = opened();
-  assert.throws(() => again.open({ filePath: PAGE, requested: 'div', selector: '.class', knownKeys: [] }), /one tag is created at a time/);
-  assert.throws(() => new FirstTagLane().open({ filePath: PAGE, requested: '', selector: '', knownKeys: [] }), /has a selector/);
+  assert.throws(() => again.open({ filePath: PAGE, requested: 'div', selector: '.class', knownKeys: [], addsClass: true }), /one tag is created at a time/);
+  assert.throws(() => new FirstTagLane().open({ filePath: PAGE, requested: '', selector: '', knownKeys: [], addsClass: true }), /has a selector/);
   assert.throws(() => again.join('div', write('', '1')), /names a property/);
 });
 

@@ -287,6 +287,16 @@ export function useSideDrag({ propFor, inward, kind, read, busy, setProp, liveSe
     frame,
   });
   useDragModifiers(dragRef, apply);
+  useDragEscape(dragRef, (drag) => {
+    endClaim();
+    frame.cancel();
+    dragRef.current = undefined;
+    for (const prop of drag.written) {
+      liveSetProp(prop, undefined, drag.important);
+    }
+    onLiveEnd();
+    report.release(drag, displayOf(read(propFor(drag.side))).value);
+  });
 
   const onPointerDown = (side: Side) => (event: React.PointerEvent) => {
     if (busy) {
@@ -586,6 +596,29 @@ export function useDragModifiers(dragRef: React.MutableRefObject<SideDrag | unde
       window.removeEventListener('keyup', onKey, true);
       offModifiers();
     };
+  }, [dragRef]);
+}
+
+// Escape lets a live drag go without writing it: the pointer is still down, so its moves and its
+// release find no drag. The key is the drag's alone, or the app would also deselect the element.
+function useDragEscape(dragRef: React.MutableRefObject<SideDrag | undefined>, abandon: (drag: SideDrag) => void): void {
+  const abandonRef = useRef(abandon);
+  abandonRef.current = abandon;
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const drag = dragRef.current;
+      if (event.key !== 'Escape' || drag === undefined) {
+        return;
+      }
+      if (!drag.active) {
+        return; // A press that has not become a drag has nothing to give back.
+      }
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      abandonRef.current(drag);
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
   }, [dragRef]);
 }
 

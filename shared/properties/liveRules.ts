@@ -19,6 +19,7 @@
 
 import { assert } from '../core/assert';
 import { PLATFORM_LIMITS } from '../core/limits';
+import { parseLiveRuleCreation, type LiveRuleCreation } from './liveRuleCreation';
 
 export const LIVE_RULE_MESSAGE = 'avb:live-rule';
 
@@ -56,7 +57,14 @@ export interface LiveRuleTarget {
 export type LiveRuleEdit = { readonly kind: 'value'; readonly value: string; readonly important: boolean } | { readonly kind: 'removed' };
 
 export type LiveRuleMessage =
-  | { readonly type: typeof LIVE_RULE_MESSAGE; readonly op: 'set'; readonly rule: LiveRuleTarget; readonly edit: LiveRuleEdit }
+  /** `create`: where the save puts the rule when the page does not have it yet (liveRuleCreation.ts). */
+  | {
+      readonly type: typeof LIVE_RULE_MESSAGE;
+      readonly op: 'set';
+      readonly rule: LiveRuleTarget;
+      readonly edit: LiveRuleEdit;
+      readonly create?: LiveRuleCreation;
+    }
   /** `until`: the save landed with this edit; keep the preview until the page's own
    *  stylesheet holds it. Absent: the edit did not land, put the page's value back now. */
   | { readonly type: typeof LIVE_RULE_MESSAGE; readonly op: 'drop'; readonly rule: LiveRuleTarget; readonly until?: LiveRuleEdit | undefined };
@@ -188,7 +196,14 @@ export function parseLiveRuleMessage(input: unknown): LiveRuleMessage | undefine
   }
   if (input.op === 'set') {
     const edit = 'edit' in input ? parseLiveRuleEdit(input.edit) : undefined;
-    return edit === undefined ? undefined : { type: LIVE_RULE_MESSAGE, op: 'set', rule, edit };
+    if (edit === undefined) {
+      return undefined;
+    }
+    if (!('create' in input) || input.create === undefined) {
+      return { type: LIVE_RULE_MESSAGE, op: 'set', rule, edit };
+    }
+    const create = parseLiveRuleCreation(input.create);
+    return create === undefined ? undefined : { type: LIVE_RULE_MESSAGE, op: 'set', rule, edit, create };
   }
   if (input.op !== 'drop') {
     return undefined;
@@ -214,7 +229,9 @@ export function parseLiveRuleMessage(input: unknown): LiveRuleMessage | undefine
 // puts each element's own inline style back exactly, at once (the hover ended without a pick);
 // `settle` (a pick is being saved) keeps the preview until the page computes the same values
 // without it, at most `settleFramesMax` frames, so a pick never flashes the old value while its
-// save lands, then puts the inline style back exactly as `clear` does.
+// save lands, then puts the inline style back exactly as `clear` does. `keep` (the element's own
+// `style` was the target of the write) leaves the declarations where they are: they are what the
+// page now has there, and a settle could never tell its own copy from the page's.
 
 export const HOVER_STYLE_MESSAGE = 'avb:hover-style';
 
@@ -244,7 +261,8 @@ export type HoverStyleMessage =
       readonly declarations: readonly HoverDeclaration[];
     }
   | { readonly type: typeof HOVER_STYLE_MESSAGE; readonly op: 'clear' }
-  | { readonly type: typeof HOVER_STYLE_MESSAGE; readonly op: 'settle' };
+  | { readonly type: typeof HOVER_STYLE_MESSAGE; readonly op: 'settle' }
+  | { readonly type: typeof HOVER_STYLE_MESSAGE; readonly op: 'keep' };
 
 /** A hover preview message for the frame, or undefined when `input` is not one (or is malformed). */
 export function parseHoverStyleMessage(input: unknown): HoverStyleMessage | undefined {
@@ -259,6 +277,9 @@ export function parseHoverStyleMessage(input: unknown): HoverStyleMessage | unde
   }
   if (input.op === 'settle') {
     return { type: HOVER_STYLE_MESSAGE, op: 'settle' };
+  }
+  if (input.op === 'keep') {
+    return { type: HOVER_STYLE_MESSAGE, op: 'keep' };
   }
   if (input.op !== 'show') {
     return undefined;
@@ -433,6 +454,18 @@ export function sheetPathIsSource(sheetPath: string, source: string): boolean {
     return path === `/${source.slice('public/'.length)}`;
   }
   return false;
+}
+
+/** The Astro scope a compiled selector carries, spelled as the sheet spells it (`[data-astro-cid-…]`); undefined when it carries none. */
+export function scopeTextOf(selectorText: string): string | undefined {
+  return selectorText.match(SCOPE)?.[0];
+}
+
+/** Which `<style>` of its `.astro` file a sheet was compiled from (`index=1` in its path); a stylesheet file is block 0. */
+export function sheetBlockOf(sheetPath: string): number {
+  const queryAt = sheetPath.indexOf('?');
+  const index = queryAt < 0 ? 0 : Number(new URLSearchParams(sheetPath.slice(queryAt + 1)).get('index') ?? '0');
+  return Number.isSafeInteger(index) ? index : 0;
 }
 
 /** Whether a stylesheet's path is a `<style>` block Astro compiled from an `.astro` file

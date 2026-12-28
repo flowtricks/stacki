@@ -19,6 +19,7 @@ import {
   type LiveRuleMessage,
   type LiveRuleTarget,
 } from '../../../../shared/properties/liveRules';
+import type { LiveRuleCreation } from '../../../../shared/properties/liveRuleCreation';
 import { tellCanvas } from '../../../editor/canvasQuery';
 import type { ParsedRule } from './styleTypes';
 import type { EmbedSource } from './webflow';
@@ -60,12 +61,13 @@ export function createLiveRules(post: (message: LiveRuleMessage) => void) {
   };
 
   return {
-    show(target: LiveRuleTarget, edit: LiveRuleEdit): LiveRulePreview {
+    /** `create` says where the save puts the rule when the page has none yet (model/newRulePreviews.ts). */
+    show(target: LiveRuleTarget, edit: LiveRuleEdit, create?: LiveRuleCreation): LiveRulePreview {
       assert(Number.isSafeInteger(tokenNext), 'Live rules: token stays a safe integer');
       const token = tokenNext;
       tokenNext += 1;
       remember(liveRuleKey(target), token);
-      post({ type: LIVE_RULE_MESSAGE, op: 'set', rule: target, edit });
+      post({ type: LIVE_RULE_MESSAGE, op: 'set', rule: target, edit, ...(create === undefined ? {} : { create }) });
       return { target, token };
     },
     /** The save holding `edit` landed: the canvas keeps the preview until the page holds it. */
@@ -97,16 +99,18 @@ export function liveRuleTargetOf(rule: ParsedRule, source: EmbedSource, property
   if (rule.written !== undefined && rule.written.parents.length > 0) {
     return undefined; // Nested source resolves to a selector no compiled rule carries.
   }
-  const path = sourcePathOf(source);
-  if (path === undefined) {
-    return undefined;
-  }
-  const relative = projectRelative(path, projectPath);
+  const relative = sourceFileOf(source, projectPath);
   if (relative === undefined) {
     return undefined;
   }
   // Parsed here as the frame will parse it, so the panel never sends what the frame refuses.
   return parseLiveRuleTarget({ source: relative, context: rule.atContext, selector: rule.selectorText, property });
+}
+
+/** The project-relative file a source is written in; undefined for a `<style>` with no file, or one outside the project. */
+export function sourceFileOf(source: EmbedSource, projectPath: string | undefined): string | undefined {
+  const path = sourcePathOf(source);
+  return path === undefined ? undefined : projectRelative(path, projectPath);
 }
 
 function sourcePathOf(source: EmbedSource): string | undefined {
@@ -167,6 +171,19 @@ export function createHoverStyle(post: (message: HoverStyleMessage) => void) {
     shown = undefined;
     post({ type: HOVER_STYLE_MESSAGE, op: 'clear' });
   };
+  // A write of `value` to `property` starts: a preview of that very value is handed over with `op`, any other goes now.
+  const handOver = (property: string, value: string, op: 'settle' | 'keep'): void => {
+    if (!owns([property])) {
+      return;
+    }
+    const previewed = shown?.find((declaration) => declaration.property === property);
+    if (previewed === undefined || previewed.value !== value) {
+      clear([property]);
+      return;
+    }
+    shown = undefined;
+    post({ type: HOVER_STYLE_MESSAGE, op });
+  };
   return {
     show(path: string, declarations: readonly HoverDeclaration[]): void {
       assert(declarations.length > 0, 'Hover style: a preview shows something');
@@ -175,19 +192,10 @@ export function createHoverStyle(post: (message: HoverStyleMessage) => void) {
       post({ type: HOVER_STYLE_MESSAGE, op: 'show', path, declarations });
     },
     clear,
-    /** A write of `value` to `property` starts: a preview of that very value settles, any other goes now. */
-    settle(property: string, value: string): void {
-      if (!owns([property])) {
-        return;
-      }
-      const previewed = shown?.find((declaration) => declaration.property === property);
-      if (previewed === undefined || previewed.value !== value) {
-        clear([property]);
-        return;
-      }
-      shown = undefined;
-      post({ type: HOVER_STYLE_MESSAGE, op: 'settle' });
-    },
+    /** The value was written to a rule: the canvas keeps the preview until the page shows it. */
+    settle: (property: string, value: string): void => handOver(property, value, 'settle'),
+    /** The value was written to the element's own `style`, where the preview already has it: it stays. */
+    keep: (property: string, value: string): void => handOver(property, value, 'keep'),
     /** For tests and the panel's unmount: the properties the preview shows now. */
     showing(): readonly string[] {
       return shown === undefined ? [] : shown.map((declaration) => declaration.property);
