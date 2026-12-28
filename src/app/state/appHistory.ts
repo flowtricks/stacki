@@ -25,7 +25,7 @@ import { cleanError } from '../../lib/cleanError';
 import { noteToastEvent } from '../../ui/toastRelevance';
 import type { ToastOptions } from '../../ui/errorNotices';
 import { TOAST_KEYS } from '../model/toastKeys';
-import { sourceNodeAtOffset } from '../../features/code/codePanelModel';
+import { selectionAtOffset } from '../../features/code/codePanelModel';
 import { type EditsEntry, type HistoryEntry, type StepFiles, type UndoCommand } from '../appTypes';
 import { stepWithFiles, type PageStep } from '../model/componentCreation';
 import { findEditorNodeById as findNodeById, toEditorPageState, carriedParse, type EditorPageState } from '../../editor/pageState';
@@ -201,9 +201,7 @@ export function useTypedParse(coreState: ReturnType<typeof useCoreState>, lifecy
         return { editable: true, model, source, parsedFrom: source, save: current.save, origin };
       };
       if (carried.editable) {
-        const inFrontmatter = carried.model.bodyStart !== undefined && position < carried.model.bodyStart;
-        const selected = sourceNodeAtOffset(carried.model.nodes, position);
-        setSelectedId(inFrontmatter ? 'frontmatter' : (selected?.id ?? undefined));
+        setSelectedId(selectionAtOffset(carried.model, position));
       } else {
         setSelectedId(undefined);
       }

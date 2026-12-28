@@ -7,12 +7,11 @@ import { usePropertySaveGuard } from '../usePropertySaveGuard';
 import type { RemoteCmsSelection } from '../../features/cms/remoteCmsShared';
 import type { CmsFileSettingsTarget } from '../../features/cms/CmsPanel';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { templateCodeOf, templateCodeOwnerOf, templateCodeRowId } from '../../editor/templateCodeRow';
+import { followedSelection } from '../../editor/templateCodeRow';
 import { assert } from '../../../shared/core/assert';
 import type { PseudoLayer } from '../../../shared/page/pseudoPath';
 import { parsePseudoLayerTarget } from '../../../shared/page/pseudoElements';
 import type { ScanResult } from '../../../shared/properties/projectScan';
-import { followedNode } from '../../editor/editorTree';
 import type { DevDiagnosis } from '../../features/preview/DevOffline';
 import type { PreviewDevice } from '../../features/preview/PreviewToolbar';
 import { usePreviewDimensions, type CanvasWidthRequest } from '../../features/preview/usePreviewSizing';
@@ -517,18 +516,7 @@ export function useSessionRefs(projectState: ReturnType<typeof useProjectState>)
     if (!model || !before || before === model) {
       return;
     }
-    setSelectedId((id) => {
-      if (!id || id === 'layout' || id === 'frontmatter') {
-        return id;
-      }
-      // A loop's Code row follows its loop, and is kept while the loop still has code before its markup.
-      const codeOwner = templateCodeOwnerOf(id);
-      if (codeOwner !== undefined) {
-        const owner = followedNode(before.nodes, model.nodes, codeOwner);
-        return owner !== undefined && templateCodeOf(owner) !== undefined ? templateCodeRowId(owner.id) : owner?.id;
-      }
-      return followedNode(before.nodes, model.nodes, id)?.id;
-    });
+    setSelectedId((id) => (id === undefined ? undefined : followedSelection(before, model, id)));
   }, [pageState, setSelectedId]);
   return { devLogRef, insertables, pageStateRef, saveTimer };
 }

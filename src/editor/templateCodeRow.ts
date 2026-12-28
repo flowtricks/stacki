@@ -13,7 +13,8 @@
 import { assert } from '../../shared/core/assert';
 import { LIMITS } from '../../shared/core/limits';
 import { TEMPLATE_CODE_LIMITS, readFunctionNames, readTemplateCode, type TemplateCode, type TemplateCodeName } from '../../shared/page/templateCode';
-import type { EditorNode } from './pageView';
+import { followedNode } from './editorTree';
+import type { EditorModel, EditorNode } from './pageView';
 
 const CODE_ROW_SUFFIX = '#code';
 
@@ -56,6 +57,20 @@ export function templateCodeOf(node: EditorNode): TemplateCode | undefined {
   }
   const code = readTemplateCode(`{_.map(() => {\n${node.body.join('\n')}\nreturn <i />;\n})}`, 'loop');
   return code === undefined ? undefined : { ...code, from: -1, to: -1 };
+}
+
+/** What a selected `id` of an older model is in a newer one, or undefined when it is gone (followedNode, editorTree.ts). */
+export function followedSelection(before: Pick<EditorModel, 'nodes'>, after: Pick<EditorModel, 'nodes'>, id: string): string | undefined {
+  if (id === 'layout' || id === 'frontmatter') {
+    return id;
+  }
+  // A loop's Code row follows its loop, and is kept while the loop still has code before its markup.
+  const codeOwner = templateCodeOwnerOf(id);
+  if (codeOwner === undefined) {
+    return followedNode(before.nodes, after.nodes, id)?.id;
+  }
+  const owner = followedNode(before.nodes, after.nodes, codeOwner);
+  return owner !== undefined && templateCodeOf(owner) !== undefined ? templateCodeRowId(owner.id) : owner?.id;
 }
 
 /** Who a Code row's code belongs to, which its tooltip says. */

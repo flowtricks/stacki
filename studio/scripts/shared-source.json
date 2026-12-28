@@ -1777,6 +1777,7 @@
     "src/editor/imageValue.ts",
     "src/editor/dragState.ts",
     "src/editor/editGestures.ts",
+    "src/editor/editorTree.ts",
     "src/editor/elementSchemas.ts",
     "src/editor/extractFrontmatter.ts",
     "src/editor/fieldNames.ts",
