@@ -5,9 +5,8 @@
 // so they take no room at rest; the one mark a row may carry has a fixed slot at the end, so every arrow lines up. A rule written in a way the list does not edit is shown as it is, with why in a tip.
 import { useState, type HTMLAttributes, type RefCallback } from 'react';
 import { assert } from '../../../shared/core/assert';
-import type { RedirectProblem } from '../../../shared/properties/redirects/redirectChecks';
 import { isPattern } from '../../../shared/properties/redirects/redirectMatch';
-import type { RedirectView } from '../../../shared/properties/redirects/redirectsContract';
+import type { RedirectProblem, RedirectView } from '../../../shared/properties/redirects/redirectsContract';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { CodeInline } from '../../ui/CodeBlock';
 import { DropLine } from '../../ui/DropLine';

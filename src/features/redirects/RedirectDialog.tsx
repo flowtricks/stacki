@@ -6,9 +6,9 @@
 // as a warning mark on the field's label: its tip says what and how to fix it, and pressing it fixes the field. Save
 // writes at once; the toast after it has Undo. A value that cannot be saved at all is a toast, never a line of text.
 import { useMemo, useState } from 'react';
-import { checkRedirects, type RedirectProblem, type RedirectProblemCode } from '../../../shared/properties/redirects/redirectChecks';
+import { checkRedirects } from '../../../shared/properties/redirects/redirectChecks';
 import { isNewAddress, isOldAddress, type RedirectStatus } from '../../../shared/properties/redirects/redirectValues';
-import type { RedirectEdit, RedirectsState } from '../../../shared/properties/redirects/redirectsContract';
+import type { RedirectEdit, RedirectProblem, RedirectProblemCode, RedirectsState } from '../../../shared/properties/redirects/redirectsContract';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { reportErrorToast } from '../../ui/errorNotices';
 import HelpTip from '../../ui/HelpTip';

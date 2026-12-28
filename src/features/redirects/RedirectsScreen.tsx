@@ -9,8 +9,7 @@
 // files hold are listed below, read-only. This screen is the one home of Astro's `redirects` option; Astro's other
 // redirect option (building redirect pages) is one menu row away, in Config.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { RedirectProblem } from '../../../shared/properties/redirects/redirectChecks';
-import type { RedirectEdit, RedirectsState, RedirectView } from '../../../shared/properties/redirects/redirectsContract';
+import type { RedirectEdit, RedirectProblem, RedirectsState, RedirectView } from '../../../shared/properties/redirects/redirectsContract';
 import { isNewAddress, isOldAddress } from '../../../shared/properties/redirects/redirectValues';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import type { Translator } from '../../lib/i18n/localeContext';
