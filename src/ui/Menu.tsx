@@ -180,7 +180,7 @@ function SubmenuPanel(props: SubmenuPanelProps) {
   useMenuPlacement({ surface, anchor: props.anchor, placement: 'right-start', open: true, setPosition });
   useLayoutEffect(() => {
     if (props.focusInto && surface !== undefined) {
-      surface.querySelector<HTMLInputElement>('input')?.focus({ preventScroll: true });
+      (surface.querySelector('input') ?? surface.querySelector('button'))?.focus({ preventScroll: true });
     }
   }, [props.focusInto, surface]);
   const estimate =
@@ -242,7 +242,9 @@ function useMenuPlacement({ surface, anchor, placement, open, setPosition }: Pla
     if (rectangle.width > 0 && rectangle.height > 0) {
       // A menu that scrolls was capped to the window: its natural height is its content's.
       const height = Math.max(rectangle.height, surface.scrollHeight);
-      setPosition(placeMenuInReadingDirection(boxOf(anchor), { width: rectangle.width, height }, windowSize(), placement));
+      // The surface scales in as it opens (popup.css), so its box is a little narrower than the menu will be.
+      const width = Math.max(rectangle.width, surface.offsetWidth);
+      setPosition(placeMenuInReadingDirection(boxOf(anchor), { width, height }, windowSize(), placement));
     }
   }, [surface, anchor, placement, open, setPosition]);
 }
@@ -250,7 +252,7 @@ function useMenuPlacement({ surface, anchor, placement, open, setPosition }: Pla
 // A placement names reading-order sides: `below-start` lines the menu up with where its trigger's text starts, and a
 // submenu opens on the side reading continues to. In a right-to-left interface that is the right edge and the left
 // side, so the window is mirrored, the menu placed in the mirror, and the result mirrored back. Left to right is unchanged.
-export function placeMenuInReadingDirection(anchor: Box, size: Size, viewport: Size, placement: MenuPlacement): MenuPosition {
+function placeMenuInReadingDirection(anchor: Box, size: Size, viewport: Size, placement: MenuPlacement): MenuPosition {
   if (document.documentElement.dir !== 'rtl') {
     return placeMenu(anchor, size, viewport, placement);
   }
@@ -430,8 +432,9 @@ function MenuRows({ entries, autoFocus, closeAll, onCloseSelf }: RowsProps) {
       role="presentation"
       onKeyDown={onKeyDown}
       // Space activates a button on key release; the keydown already chose, so the release must not choose again.
+      // A submenu's panel is not this layer's: Space on a button there is what presses it.
       onKeyUp={(event) => {
-        if (event.key === ' ') {
+        if (event.key === ' ' && event.target instanceof Node && event.currentTarget.contains(event.target)) {
           event.preventDefault();
         }
       }}

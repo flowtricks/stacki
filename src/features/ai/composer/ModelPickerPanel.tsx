@@ -6,15 +6,18 @@
 // the provider chips, SearchField) and the pure keyboard/scroll model, so it reads as one system.
 //
 // Focus stays in the search field while the arrows move the highlight (the SlashMenu pattern): rows are
-// options with aria-selected, Enter chooses the highlighted one, and a press on a row never takes focus.
+// options with aria-selected, which the field names to a screen reader, Enter chooses the highlighted one, and a press
+// on a row never takes focus. Typing highlights the first match. The pointer highlights a row only when it moves: rows
+// that come to lie under a still pointer, as the list is typed or stepped through, leave the highlight alone.
 // The Menu mounts this content only while its submenu is open, so every opening starts unfiltered, on All.
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type RefCallback } from 'react';
+import { useCallback, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type RefCallback } from 'react';
 import { assert } from '../../../../shared/core/assert';
 import type { ChatOption } from '../../../../shared/properties/ai/chatModel';
 import { filterModelChoices, groupModelsByProvider, type ModelChoiceFilter } from '../../../../shared/properties/ai/modelGroups';
 import type { Translator } from '../../../lib/i18n/localeContext';
 import { CheckIcon } from '../../../ui/Icons';
 import { SearchField } from '../../../ui/SearchField';
+import { moveWithArrowKey } from '../../../ui/SegmentedControl';
 import { initialIndex, revealScrollTop, stepIndex, type MenuDivider, type MenuHeading, type MenuItem } from '../../../ui/menuModel';
 import './composer.css';
 
@@ -33,9 +36,13 @@ export type ModelPanelEntry = MenuItem | MenuHeading | MenuDivider;
 export function ModelPickerPanel(props: ModelPickerPanelProps) {
   const [query, setQuery] = useState('');
   const [selectedProvider, setSelectedProvider] = useState<string | undefined>(undefined);
+  // The row the arrows or the pointer reached; undefined while the highlight is where the list opened or was filtered to.
   const [activeId, setActiveId] = useState<string | undefined>(undefined);
+  const listId = useId();
   const listElement = useRef<HTMLDivElement | undefined>(undefined);
   const rowRefs = useRef<(HTMLButtonElement | undefined)[]>([]);
+  const chipRefs = useRef<(HTMLButtonElement | undefined)[]>([]);
+  const pointerRests = useRef(false);
   // A callback ref, so absence is undefined here as everywhere (SlashMenu attaches the same way).
   const attachList = useCallback<RefCallback<HTMLDivElement>>((element) => {
     listElement.current = element ?? undefined;
@@ -45,70 +52,94 @@ export function ModelPickerPanel(props: ModelPickerPanelProps) {
   const providers = groups.flatMap((group) => (group.key === undefined ? [] : [group]));
   // A provider the current catalog no longer has (the agent changed under an open panel) falls back to All.
   const provider = selectedProvider !== undefined && providers.some((group) => group.key === selectedProvider) ? selectedProvider : undefined;
+  const chips = [
+    { value: ALL_PROVIDERS, label: props.translate('ai.composer.model.allProviders') },
+    ...providers.map((group) => ({ value: group.key ?? ALL_PROVIDERS, label: group.heading ?? group.key ?? '' })),
+  ];
+  const checkedChip = Math.max(
+    chips.findIndex((chip) => chip.value === (provider ?? ALL_PROVIDERS)),
+    0,
+  );
   const filter: ModelChoiceFilter = { provider, query };
   const entries = moreModelEntries(props.model, filterModelChoices(props.choices, filter), props.onPick);
+  const firstIndex = stepIndex(entries, undefined, 1);
   const activeIndex = (() => {
-    const marked = entries.findIndex((entry) => entry.id === activeId);
-    return marked >= 0 ? marked : initialIndex(entries);
+    const marked = activeId === undefined ? -1 : entries.findIndex((entry) => entry.id === activeId);
+    if (marked >= 0) {
+      return marked;
+    }
+    return query.trim() === '' ? initialIndex(entries) : firstIndex;
   })();
 
-  // Opening puts the checked model in view, centred like a long menu opens. The caret is the submenu
-  // panel's to place: it focuses the search only when the panel was opened by key or click, not by hover.
-  useLayoutEffect(() => {
+  const reveal = (index: number | undefined, align: 'nearest' | 'center'): void => {
     const list = listElement.current;
-    const checkedRow = list?.querySelector<HTMLElement>('[aria-checked="true"]') ?? undefined;
-    if (list !== undefined && checkedRow !== undefined && list.scrollHeight > list.clientHeight) {
-      list.scrollTop = revealScrollTop(
-        { scrollTop: list.scrollTop, height: list.clientHeight, contentHeight: list.scrollHeight },
-        { top: offsetWithinBox(checkedRow, list), height: checkedRow.offsetHeight },
-        'center',
-      );
+    const row = index === undefined ? undefined : rowRefs.current[index];
+    if (list === undefined) {
+      return;
     }
-    // Once, when the panel mounts: the opening.
-  }, []);
+    if (row === undefined || index === firstIndex) {
+      list.scrollTop = 0; // The first row shows with its provider's heading.
+      return;
+    }
+    list.scrollTop = revealScrollTop(
+      { scrollTop: list.scrollTop, height: list.clientHeight, contentHeight: list.scrollHeight },
+      { top: offsetWithinBox(row, list), height: row.offsetHeight },
+      align,
+    );
+  };
 
-  // The highlighted row stays in view as the arrows move through a list longer than the panel.
-  useEffect(() => {
-    const list = listElement.current;
-    const row = activeIndex === undefined ? undefined : rowRefs.current[activeIndex];
-    if (list !== undefined && row !== undefined && list.scrollHeight > list.clientHeight) {
-      list.scrollTop = revealScrollTop(
-        { scrollTop: list.scrollTop, height: list.clientHeight, contentHeight: list.scrollHeight },
-        { top: offsetWithinBox(row, list), height: row.offsetHeight },
-        'nearest',
-      );
+  // Opening, searching and changing provider put the highlighted row in view: the checked model, centred like a long
+  // menu opens, or the first match. The caret is the submenu panel's to place: it focuses the search only when the
+  // panel was opened by key or click, not by hover.
+  useLayoutEffect(() => {
+    reveal(activeIndex, 'center');
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a highlight that moves is shown where it moves (moveTo), and the pointer's never scrolls
+  }, [query, provider]);
+
+  const search = (value: string): void => {
+    pointerRests.current = true;
+    setActiveId(undefined);
+    setQuery(value);
+  };
+  const showProvider = (key: string | undefined): void => {
+    setActiveId(undefined);
+    setSelectedProvider(key);
+  };
+  const moveTo = (index: number | undefined): void => {
+    const entry = index === undefined ? undefined : entries[index];
+    if (entry !== undefined) {
+      pointerRests.current = true;
+      setActiveId(entry.id);
+      reveal(index, 'nearest');
     }
-  }, [activeIndex]);
+  };
 
   const choose = (entry: MenuItem): void => {
     entry.onSelect();
   };
 
   const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
-    if (event.altKey || event.ctrlKey || event.metaKey) {
+    // Keys that build a character (Japanese, Chinese) belong to the input method: its Enter accepts a word.
+    if (event.altKey || event.ctrlKey || event.metaKey || event.nativeEvent.isComposing) {
       return;
     }
     switch (event.key) {
       case 'ArrowDown':
-      case 'ArrowUp': {
-        const next = stepIndex(entries, activeIndex, event.key === 'ArrowDown' ? 1 : -1);
-        const entry = next === undefined ? undefined : entries[next];
-        if (entry !== undefined) {
-          event.preventDefault();
-          setActiveId(entry.id);
-        }
+      case 'ArrowUp':
+        event.preventDefault();
+        moveTo(stepIndex(entries, activeIndex, event.key === 'ArrowDown' ? 1 : -1));
         return;
-      }
       case 'Home':
-      case 'End': {
-        const next = stepIndex(entries, undefined, event.key === 'Home' ? 1 : -1);
-        const entry = next === undefined ? undefined : entries[next];
-        if (entry !== undefined) {
+      case 'End':
+        // With text in the search they move its caret, as in any field.
+        if (query === '') {
           event.preventDefault();
-          setActiveId(entry.id);
+          moveTo(stepIndex(entries, undefined, event.key === 'Home' ? 1 : -1));
         }
         return;
-      }
+      case 'Tab':
+        keepTabInside(event);
+        return;
       case 'Enter': {
         // A focused chip activates itself; the panel chooses only from the field or the list.
         const target = event.target;
@@ -135,122 +166,194 @@ export function ModelPickerPanel(props: ModelPickerPanelProps) {
           placeholder={props.translate('ai.composer.model.search')}
           value={query}
           clearLabel={props.translate('ai.composer.model.clearSearch')}
-          onChange={(value) => setQuery(value)}
+          suggests={{ listId, activeId: activeIndex === undefined ? undefined : rowId(listId, activeIndex) }}
+          onChange={search}
         />
         {providers.length > 1 && (
-          <div className="ai-model-picker-chips" role="radiogroup" aria-label={props.translate('ai.composer.model.provider')}>
-            <button
-              type="button"
-              role="radio"
-              aria-checked={provider === undefined}
-              className="ai-model-picker-chip"
-              onClick={() => setSelectedProvider(undefined)}
-            >
-              {props.translate('ai.composer.model.allProviders')}
-            </button>
-            {providers.map((group) => (
+          <div
+            className="ai-model-picker-chips"
+            role="radiogroup"
+            aria-label={props.translate('ai.composer.model.provider')}
+            onKeyDown={(event) => {
+              moveWithArrowKey(event, {
+                options: chips,
+                selectedIndex: checkedChip,
+                buttons: chipRefs.current,
+                onChange: (value) => showProvider(value === ALL_PROVIDERS ? undefined : value),
+                disabled: false,
+              });
+              // A key the chips took is not also the list's.
+              if (event.defaultPrevented) {
+                event.stopPropagation();
+              }
+            }}
+          >
+            {chips.map((chip, index) => (
               <button
-                key={group.key}
+                key={chip.value}
+                ref={(element) => {
+                  chipRefs.current[index] = element ?? undefined;
+                }}
                 type="button"
                 role="radio"
-                aria-checked={provider === group.key}
+                aria-checked={index === checkedChip}
+                // Roving focus, as a radio group has it: Tab enters on the chosen chip, arrows move.
+                tabIndex={index === checkedChip ? 0 : -1}
                 className="ai-model-picker-chip"
-                onClick={() => setSelectedProvider(group.key)}
+                onMouseDown={(event) => {
+                  // The search takes the focus a press would give the chip, so the person types what to find there.
+                  event.preventDefault();
+                  event.currentTarget.closest('.ai-model-picker-inner')?.querySelector('input')?.focus({ preventScroll: true });
+                }}
+                onClick={() => showProvider(chip.value === ALL_PROVIDERS ? undefined : chip.value)}
               >
-                {group.heading ?? group.key}
+                {chip.label}
               </button>
             ))}
           </div>
         )}
       </div>
-      <div ref={attachList} className="ai-model-picker-body">
-        {entries.length === 0 ? (
+      <div
+        ref={attachList}
+        id={listId}
+        className="ai-model-picker-body"
+        role="listbox"
+        aria-label={props.translate('ai.composer.moreModels')}
+        onWheel={() => {
+          pointerRests.current = false;
+        }}
+      >
+        {entries.length === 0 && (
           <div role="presentation" className="menu-note">
             {props.translate('ai.composer.model.noMatches')}
           </div>
-        ) : (
-          entries.map((entry, index) => (
-            <ListEntry
-              key={entry.id}
-              entry={entry}
-              active={index === activeIndex}
-              buttonRef={(element) => {
-                rowRefs.current[index] = element ?? undefined;
-              }}
-              onActive={() => setActiveId(entry.id)}
-              onChoose={() => {
-                if (entry.kind === 'item') {
-                  choose(entry);
-                }
-              }}
-            />
-          ))
         )}
+        {sectionsOf(entries).map((section) => (
+          <div key={section.id} className="ai-model-picker-group" role="group" aria-label={section.heading}>
+            {section.divided && <div role="presentation" className="menu-divider" />}
+            {section.heading !== undefined && (
+              <div aria-hidden="true" className="menu-heading">
+                {section.heading}
+              </div>
+            )}
+            {section.rows.map(({ item, index }) => (
+              <ModelRow
+                key={item.id}
+                id={rowId(listId, index)}
+                item={item}
+                active={index === activeIndex}
+                buttonRef={(element) => {
+                  rowRefs.current[index] = element ?? undefined;
+                }}
+                onPointer={(movement) => {
+                  if (movement === 'moved') {
+                    pointerRests.current = false;
+                  }
+                  if (!pointerRests.current) {
+                    setActiveId(item.id);
+                  }
+                }}
+                onChoose={() => choose(item)}
+              />
+            ))}
+          </div>
+        ))}
       </div>
     </div>
   );
 }
 
-interface ListEntryProps {
-  readonly entry: ModelPanelEntry;
+/** The value of the chip that shows every provider; a provider's own key is never empty (modelGroups.ts). */
+const ALL_PROVIDERS = '';
+
+function rowId(listId: string, index: number): string {
+  return `${listId}-${index}`;
+}
+
+// Tab goes round the search, its clear button and the chosen chip: past them is the page behind the menu.
+function keepTabInside(event: ReactKeyboardEvent<HTMLDivElement>): void {
+  const stops = [...event.currentTarget.querySelectorAll<HTMLElement>('input, button:not([tabindex="-1"])')];
+  const from = stops.findIndex((stop) => stop === event.target);
+  const next = stops[(from + (event.shiftKey ? -1 : 1) + stops.length) % stops.length];
+  if (next !== undefined) {
+    event.preventDefault();
+    next.focus();
+  }
+}
+
+interface ModelSection {
+  readonly id: string;
+  readonly heading: string | undefined;
+  readonly divided: boolean;
+  readonly rows: { readonly item: MenuItem; readonly index: number }[];
+}
+
+// The entries cut at each heading or divider, so a screen reader is told the provider its row leaves out.
+function sectionsOf(entries: readonly ModelPanelEntry[]): readonly ModelSection[] {
+  const sections: ModelSection[] = [];
+  for (const [index, entry] of entries.entries()) {
+    if (entry.kind === 'item') {
+      const open = sections.at(-1);
+      if (open === undefined) {
+        sections.push({ id: 'more-models', heading: undefined, divided: false, rows: [{ item: entry, index }] });
+      } else {
+        open.rows.push({ item: entry, index });
+      }
+    } else {
+      sections.push({ id: entry.id, heading: entry.kind === 'heading' ? entry.label : undefined, divided: entry.kind === 'divider', rows: [] });
+    }
+  }
+  return sections;
+}
+
+interface ModelRowProps {
+  readonly id: string;
+  readonly item: MenuItem;
   readonly active: boolean;
   readonly buttonRef: RefCallback<HTMLButtonElement>;
-  readonly onActive: () => void;
+  /** The pointer moved on the row, or the row and the pointer met (which a list that scrolls does too). */
+  readonly onPointer: (movement: 'moved' | 'met') => void;
   readonly onChoose: () => void;
 }
 
-function ListEntry(props: ListEntryProps): React.ReactNode {
-  const { entry } = props;
-  switch (entry.kind) {
-    case 'heading':
-      return (
-        <div role="presentation" className="menu-heading">
-          {entry.label}
-        </div>
-      );
-    case 'divider':
-      return <div role="separator" className="menu-divider" />;
-    case 'item':
-      return (
-        <button
-          ref={props.buttonRef}
-          type="button"
-          role="option"
-          aria-selected={props.active}
-          aria-checked={entry.checked ?? false}
-          tabIndex={-1}
-          className={props.active ? 'menu-row is-open' : 'menu-row'}
-          onMouseEnter={props.onActive}
-          onMouseDown={(event) => {
-            // The search keeps focus, as in the slash menu: a press on a row chooses, it does not move the caret.
-            event.preventDefault();
-          }}
-          onClick={(event) => {
-            event.stopPropagation();
-            props.onChoose();
-          }}
-        >
-          <span className="menu-text">
-            <span className="menu-title">
-              <span className="menu-label">{entry.label}</span>
-            </span>
-            {entry.description !== undefined && <span className="menu-description">{entry.description}</span>}
+function ModelRow(props: ModelRowProps): React.ReactNode {
+  const { item } = props;
+  return (
+    <button
+      ref={props.buttonRef}
+      id={props.id}
+      type="button"
+      role="option"
+      aria-selected={props.active}
+      aria-checked={item.checked ?? false}
+      tabIndex={-1}
+      className={props.active ? 'menu-row is-open' : 'menu-row'}
+      onMouseEnter={() => props.onPointer('met')}
+      onMouseMove={() => props.onPointer('moved')}
+      onMouseDown={(event) => {
+        // The search keeps focus, as in the slash menu: a press on a row chooses, it does not move the caret.
+        event.preventDefault();
+      }}
+      onClick={(event) => {
+        event.stopPropagation();
+        props.onChoose();
+      }}
+    >
+      <span className="menu-text">
+        <span className="menu-title">
+          <span className="menu-label">{item.label}</span>
+        </span>
+        {item.description !== undefined && <span className="menu-description">{item.description}</span>}
+      </span>
+      <span className="menu-end">
+        {item.checked === true && (
+          <span className="menu-check">
+            <CheckIcon size={14} />
           </span>
-          <span className="menu-end">
-            {entry.checked === true && (
-              <span className="menu-check">
-                <CheckIcon size={14} />
-              </span>
-            )}
-          </span>
-        </button>
-      );
-    default: {
-      // The panel's entries are built by moreModelEntries below, which makes only items, headings and dividers.
-      const exhaustive: never = entry;
-      return exhaustive;
-    }
-  }
+        )}
+      </span>
+    </button>
+  );
 }
 
 /**
