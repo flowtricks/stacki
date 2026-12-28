@@ -163,7 +163,7 @@ export function useTypedParse(coreState: ReturnType<typeof useCoreState>, lifecy
   // text orders parses, so no counter does — a parse of text typed over since
   // is dropped, and the parse of the newest text is on its way.
   const parseTypedCode = useCallback(
-    async (pagePath: string, source: string, position: number): Promise<void> => {
+    async (pagePath: string, source: string, position: number | undefined): Promise<void> => {
       let parsed: Awaited<ReturnType<typeof parseSourcePage>>;
       try {
         parsed = await parseSourcePage(pagePath, source);
@@ -200,6 +200,10 @@ export function useTypedParse(coreState: ReturnType<typeof useCoreState>, lifecy
         const model: EditorModel = carried.model;
         return { editable: true, model, source, parsedFrom: source, save: current.save, origin };
       };
+      if (position === undefined) {
+        setPageState((current) => (current && current.source === source ? installed(current) : current));
+        return;
+      }
       if (carried.editable) {
         setSelectedId(selectionAtOffset(carried.model, position));
       } else {
@@ -698,9 +702,10 @@ export function useCodeSource(
   // installed over a newer keystroke. The model follows when main has parsed
   // the text; until then a gesture would edit a model the text has left, so
   // gestures wait (typedCodeUnparsed) — a window of one IPC round trip.
+  // `position` is where the edit is: its node is selected once the model has followed. Undefined keeps the selection.
   // Returns the parse, for a caller that needs the model to have followed.
   const changeCodeSource = useCallback(
-    (source: string, position: number): Promise<void> => {
+    (source: string, position: number | undefined): Promise<void> => {
       // No property-save guard, as before: the editor already shows the text,
       // so refusing it here would leave typing on screen that never saves.
       const { currentPage: open, pageState: shown } = pageStateRef.current;

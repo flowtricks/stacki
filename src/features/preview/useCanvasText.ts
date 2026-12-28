@@ -37,7 +37,8 @@ export interface CanvasTextDocument {
   readonly source: string;
   readonly nodes: readonly CanvasSourceNode[];
   readonly pathFor: (id: string) => string | undefined;
-  readonly apply: (source: string, position: number) => Promise<void>;
+  /** Writes the page's source. `position` is where the edit is, whose element is then selected; undefined keeps the selection. */
+  readonly apply: (source: string, position: number | undefined) => Promise<void>;
   readonly report: (message: string) => void;
   readonly loadContent: (document: CanvasTextDocument) => Promise<readonly CanvasTextEdit[]>;
   /**
