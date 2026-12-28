@@ -16,7 +16,6 @@ import {
   type SiteImpact,
   type SiteIntegration,
 } from '../siteSettings/siteSettingsContract';
-import type { EnvSchema, ValidateSecrets } from '../envSchema';
 import { parseConfigOptionId, parseOptionValue } from './configCatalog';
 import type { ConfigLiteral } from './optionTypes';
 
@@ -27,6 +26,33 @@ export {
   type SiteSaveRequest as ConfigSaveRequest,
   type SiteSource as ConfigSource,
 } from '../siteSettings/siteSettingsContract';
+
+// What envSchema.ts reads from `env.schema`. Declared here because Studio carries this contract and never reads a
+// schema: importing the types from there made its release ship the reader.
+export const ENV_FIELD_TYPES = ['string', 'number', 'boolean', 'enum'] as const;
+export type EnvFieldType = (typeof ENV_FIELD_TYPES)[number];
+
+export const ENV_CONTEXTS = ['client', 'server'] as const;
+export type EnvContext = (typeof ENV_CONTEXTS)[number];
+
+export const ENV_ACCESS = ['public', 'secret'] as const;
+export type EnvAccess = (typeof ENV_ACCESS)[number];
+
+export type EnvField =
+  | {
+      readonly kind: 'field';
+      readonly name: string;
+      readonly type: EnvFieldType;
+      readonly context: EnvContext | undefined;
+      readonly access: EnvAccess | undefined;
+      readonly optional: boolean;
+    }
+  | { readonly kind: 'code'; readonly name: string };
+
+export type EnvSchema = { readonly kind: 'none' } | { readonly kind: 'code' } | { readonly kind: 'fields'; readonly fields: readonly EnvField[] };
+
+/** `env.validateSecrets` as written: not set (Astro's default, off), a plain switch, or decided by code. */
+export type ValidateSecrets = { readonly kind: 'unset' } | { readonly kind: 'value'; readonly value: boolean } | { readonly kind: 'code' };
 
 /**
  * `unset`: Astro's default applies. `value`: written plainly in a shape this screen edits. `code`: decided by code

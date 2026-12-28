@@ -8,11 +8,11 @@ import {
   ENV_ACCESS,
   ENV_CONTEXTS,
   ENV_FIELD_TYPES,
-  ENV_SCHEMA_LIMITS,
   type EnvField,
   type EnvSchema,
   type ValidateSecrets,
-} from '../../../shared/properties/envSchema';
+} from '../../../shared/properties/configOptions/configOptionsContract';
+import { ENV_SCHEMA_LIMITS } from '../../../shared/properties/envSchema';
 import { effectiveProperty, hasSpread, propertyName, type ConfigTree } from '../astroConfig/configAst';
 import { innermost, settingAt } from '../astroConfig/configPaths';
 

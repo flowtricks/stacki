@@ -1,10 +1,10 @@
 // The words for what the Packages host reports: errors, why changes are off, glossary descriptions, uses and
 // warnings. Records over every code, so a new one is a compile error here until it has words.
-import type { GlossaryId } from '../../../shared/properties/packages/packageGlossary';
 import type {
   AdvisorySeverity,
   ChangeBlock,
   FailureReason,
+  GlossaryId,
   JobKind,
   JobPhase,
   PackagesErrorCode,

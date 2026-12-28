@@ -9,10 +9,44 @@ import type { Digest } from '../../core/brand';
 import type { Result } from '../../core/result';
 import type { PackageManager } from '../packageManager';
 import type { ChangePreview } from '../siteSettings/changePreview';
-import type { GlossaryId, PackageGroup } from './packageGlossary';
 import { exactVersion, packageName, type PackageSource } from './packageNames';
 import { PACKAGES_LIMITS } from './packagesLimits';
 import type { UpdateKind } from './semver';
+
+// The names the glossary (packageGlossary.ts) can answer with. Declared here because Studio carries this contract and
+// never looks a package up: importing them from there made its release ship the glossary.
+export const GLOSSARY_IDS = [
+  'astro',
+  'alpinejs',
+  'astroCheck',
+  'cloudflare',
+  'db',
+  'eslint',
+  'markdoc',
+  'mdx',
+  'netlify',
+  'node',
+  'partytown',
+  'preact',
+  'prettier',
+  'prettierAstro',
+  'react',
+  'rss',
+  'sharp',
+  'sitemap',
+  'solid',
+  'svelte',
+  'tailwind',
+  'tailwindVite',
+  'typesNode',
+  'typescript',
+  'vercel',
+  'vue',
+] as const;
+export type GlossaryId = (typeof GLOSSARY_IDS)[number];
+
+/** "Runs your website" (`site`), "Helps build it" (`build`) or "Not recognized" (`unknown`). */
+export type PackageGroup = 'site' | 'build' | 'unknown';
 
 export const PACKAGE_SECTIONS = ['dependencies', 'devDependencies'] as const;
 /** Where package.json lists a package: needed to run the site, or only to build and check it. */

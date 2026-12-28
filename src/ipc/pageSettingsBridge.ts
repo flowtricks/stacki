@@ -12,8 +12,8 @@ import {
   type PageSettingsRequest,
   type PageSettingsSummary,
 } from '../../shared/properties/pageSettings';
-import type { DataSource } from '../../shared/properties/pageTemplate';
-import { parseTemplateReading, type TemplateReading } from '../../shared/properties/pageTemplateReading';
+import type { DataSource, TemplateReading } from '../../shared/properties/pageTemplate';
+import { parseTemplateReading } from '../../shared/properties/pageTemplateReading';
 
 export async function planPageSettings(projectPath: string, request: PageSettingsRequest): Promise<Result<PageSettingsSummary>> {
   const payload = parseIpcPayload('page:planSettings', { projectPath, request });

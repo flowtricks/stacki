@@ -672,3 +672,19 @@ export interface ConnectionKeyCopy {
 }
 
 export const parseConnectionKeyCopy: (input: unknown) => ConnectionKeyCopy = object({ connectionId: parseConnectionId, env: parseEnv });
+
+/**
+ * A template page's settings as read back from its code; pageTemplateReading.ts parses the reply. Declared here because
+ * Studio carries this contract and reads no template: importing the type from there made its release ship the parser.
+ */
+export type TemplateReading =
+  | { readonly kind: 'none' }
+  | { readonly kind: 'custom'; readonly code: string }
+  | {
+      readonly kind: 'content';
+      readonly collection: string;
+      readonly slug: ContentSlug;
+      readonly param: string;
+      readonly api: 'current' | 'legacy';
+      readonly code: string;
+    };
