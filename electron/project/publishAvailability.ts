@@ -83,7 +83,10 @@ async function githubAvailability(root: string, config: PublishConfig): Promise<
   const remote = await git(root, ['rev-parse', '--verify', `refs/remotes/origin/${branch}`])
     .then((result) => result.stdout.trim())
     .catch(() => undefined);
-  const count = head === undefined ? '0' : (await git(root, ['rev-list', '--count', remote === undefined ? head : `${remote}..${head}`])).stdout.trim();
+  // A branch that was never pushed has no counterpart to compare with, but GitHub already holds every commit it shares
+  // with the branches that were: only the others would be pushed.
+  const unpushed = remote === undefined ? ['--not', '--remotes=origin'] : [`^${remote}`];
+  const count = head === undefined ? '0' : (await git(root, ['rev-list', '--count', head, ...unpushed])).stdout.trim();
   const headTree = head === undefined ? undefined : (await git(root, ['rev-parse', `${head}^{tree}`])).stdout.trim();
   // Publish stages the complete worktree, so staged-only differences must not add a
   // phantom commit. Its isolated index compares exactly the snapshot Publish will use.
