@@ -12,7 +12,7 @@ import { RemoteColumnPicker } from './RemoteColumnPicker';
 import { RemoteCollectionSettings } from './RemoteCollectionSettings';
 import { cellText, nextSort, sortItems, tableGrid, useColumnChoice, type RemoteColumn, type RemoteSort, type RemoteSortKey } from './remoteColumns';
 import './remoteCms.css';
-import { ChevronDownIcon, ChevronLeftIcon, CmsIcon, DragIcon, ElementImageIcon, PlusIcon, SearchIcon, TrashIcon } from '../../ui/Icons';
+import { ChevronDownIcon, ChevronLeftIcon, DragIcon, ElementImageIcon, PlusIcon, SearchIcon, TrashIcon } from '../../ui/Icons';
 import { ErrorToast } from '../../ui/ErrorToast';
 import { reportErrorToast } from '../../ui/errorNotices';
 import { useGrowingSlice } from '../../ui/growingSlice';
@@ -22,6 +22,7 @@ import { deleteRemoteDocuments, moveRemoteDocument, remoteDocuments, remoteTempl
 import { duplicateOf, RemotePendingItem, type PendingItem } from './RemotePendingItem';
 import type { RemoteDocumentList, RemoteDocumentSummary, RemoteResult } from '../../../shared/properties/cmsRemote';
 import { labelize } from './cmsSchema';
+import { EmptyCollection, ItemsCard } from './EmptyCollection';
 import { STATUS_KEYS } from './RemoteCmsBrowser';
 import { isAstroContent } from '../../../shared/properties/astroContent';
 import AssetThumb from '../../ui/AssetThumb';
@@ -507,32 +508,17 @@ function SortHeader(props: {
 // that matched nothing says what was searched and offers to clear it.
 function EmptyTable(props: { readonly title: string; readonly query: string; readonly onCreate: (() => void) | undefined; readonly onClear: () => void }) {
   const translate = useTranslate();
-  const { locale } = useLocale();
-  const searching = props.query.trim().length > 0;
+  const query = props.query.trim();
+  if (query.length === 0) {
+    return <EmptyCollection title={props.title} onCreate={props.onCreate} />;
+  }
   return (
-    <div className="props-empty remote-cms-empty">
-      <div className="cms-empty-icon" aria-hidden="true">
-        {searching ? <SearchIcon size={22} /> : <CmsIcon size={22} />}
-      </div>
-      <h3 className="cms-empty-title">
-        {searching
-          ? translate('cmsRemote.view.emptyNoMatch', { query: props.query.trim() })
-          : translate('cmsRemote.view.emptyNone', { collection: props.title.toLocaleLowerCase(locale) })}
-      </h3>
-      {/* A read-only source offers no first item: its rows come from elsewhere, as its header's tooltip says. */}
-      {(searching || props.onCreate !== undefined) && <p>{translate(searching ? 'cmsRemote.view.emptySearchBody' : 'cmsRemote.view.emptyFirstBody')}</p>}
-      <div className="cms-empty-action">
-        {searching ? (
-          <button onClick={props.onClear}>{translate('cmsRemote.view.clearSearch')}</button>
-        ) : (
-          props.onCreate !== undefined && (
-            <button className="primary" onClick={props.onCreate}>
-              <PlusIcon size={12} /> {translate('cmsRemote.view.newItem')}
-            </button>
-          )
-        )}
-      </div>
-    </div>
+    <ItemsCard
+      icon={<SearchIcon size={22} />}
+      title={translate('cmsRemote.view.emptyNoMatch', { query })}
+      body={translate('cmsRemote.view.emptySearchBody')}
+      action={<button onClick={props.onClear}>{translate('cmsRemote.view.clearSearch')}</button>}
+    />
   );
 }
 

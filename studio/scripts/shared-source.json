@@ -476,6 +476,7 @@
     "src/editor/spread/spreadFields.ts",
     "src/editor/spread/spreadScope.ts",
     "src/editor/spread/spreadValue.ts",
+    "src/features/cms/EmptyCollection.tsx",
     "src/features/cms/table/TableTips.tsx",
     "src/features/cms/table/useColumnSnap.ts",
     "src/features/cms/table/view/useListDrag.ts",

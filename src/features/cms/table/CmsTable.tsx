@@ -17,6 +17,7 @@ import { editedPoint } from './gridEditing';
 import { nameColumn, shownColumns } from './tableColumns';
 import { TABLE_LIMITS } from './tableLimits';
 import type { TableAdapter, TableColumn } from './tableTypes';
+import { EmptyCollection } from '../EmptyCollection';
 import { ReadOnlyTools } from '../sources/SourceStatus';
 import { TableBody } from './TableBody';
 import { TableHeader } from './TableHeader';
@@ -86,6 +87,8 @@ export function CmsTable(props: {
   const tips = useTableTips();
   const pinnedPx = columns.slice(0, pinnedCount).reduce((sum, column) => sum + widthOf(column), 0);
   useColumnSnap(scroller, { pinnedPx, layoutKey: columns.map((column) => `${column.key}:${widthOf(column)}`).join(',') });
+  // A search in an empty collection says it matched nothing, as the list view's does.
+  const collectionEmpty = adapter.rows.length === 0 && query.trim() === '';
   const addItem = adapter.access.kind === 'edit' ? adapter.addItem : undefined;
   return (
     <div
@@ -119,88 +122,85 @@ export function CmsTable(props: {
           </button>
         )}
       </div>
-      <ViewBar state={tableView} columns={allColumns} panel={panel} onPanel={setPanel} readCount={adapter.readCount} />
-      {/* The frame holds the scroller and the shade at its end edge that says more columns lie past it. */}
-      <div className="cms-table-frame">
-        <div
-          ref={scroller}
-          className="cms-table-scroller"
-          role="grid"
-          tabIndex={0}
-          aria-label={props.title}
-          aria-rowcount={layout.order.length + 1}
-          aria-colcount={columns.length + 1}
-          aria-multiselectable={true}
-          aria-activedescendant={grid.editing.kind === 'none' && layout.order.length > 0 ? cellId(grid.active.row, grid.active.column) : undefined}
-          onKeyDown={grid.onKeyDown}
-          onScroll={tips.hide}
-          onCopy={grid.onCopy}
-          onPaste={grid.onPaste}
-        >
-          <TableHeader
-            columns={columns}
-            widthOf={widthOf}
-            pinnedLeft={pinnedLeft}
-            pinnedCount={pinnedCount}
-            sorts={view.sorts}
-            allChecked={allChecked}
-            someChecked={grid.checked.size > 0}
-            onCheckAll={() => grid.setChecked(allChecked ? new Set() : new Set(shownKeys))}
-            onResize={actions.resize}
-            onFit={actions.fit}
-            drag={drag}
-            actions={actions}
-            fields={adapter.access.kind === 'edit' ? adapter.columnEdits : undefined}
-          />
-          <TableBody
-            adapter={adapter}
-            columns={columns}
-            widthOf={widthOf}
-            pinnedLeft={pinnedLeft}
-            pinnedCount={pinnedCount}
-            lines={layout.lines}
-            order={layout.order}
-            first={drawn.first}
-            end={drawn.end}
-            offsets={offsets}
-            active={grid.active}
-            range={grid.range}
-            inline={grid.editing.kind === 'inline' ? grid.editing : undefined}
-            edited={editedPoint(grid.editing)}
-            checked={grid.checked}
-            cellId={cellId}
-            onCheck={(row) => grid.setChecked(toggled(grid.checked, row.key))}
-            onCellPointer={(at, extend) => {
-              grid.select(at, { extend });
-              focusGrid();
-            }}
-            onCellOpen={(at) => grid.beginEdit(at, undefined)}
-            onToggle={(at) => grid.beginEdit(at, undefined)}
-            onFinishInline={(finish) => {
-              grid.finishCell(finish);
-              focusGrid();
-            }}
-            onFold={tableView.toggleFold}
-            groupLabel={(label) => groupLabel(label, allColumns.find((column) => column.key === view.group?.field)?.kind, translate)}
-          />
-          {layout.lines.length === 0 && (
-            <div className="cms-table-empty">
-              <EmptyState
-                icon={adapter.rows.length === 0 ? <CmsIcon size={16} /> : <SearchIcon size={16} />}
-                title={emptyText(adapter, query, translate)}
-                {...(adapter.rows.length === 0 && addItem !== undefined
-                  ? {
-                      action: (
-                        <button type="button" className="primary cms-table-new" onClick={addItem}>
-                          <PlusIcon size={12} />
-                          <span>{translate('cms.view.newItem')}</span>
-                        </button>
-                      ),
-                    }
-                  : {})}
-              />
-            </div>
-          )}
+      {/* All that lies under the toolbar: the space the list view centres its empty card in (cmsTable.css). */}
+      <div className={`cms-table-below${collectionEmpty ? ' is-none' : ''}`}>
+        <ViewBar state={tableView} columns={allColumns} panel={panel} onPanel={setPanel} readCount={adapter.readCount} />
+        {/* The frame holds the scroller and the shade at its end edge that says more columns lie past it. */}
+        <div className="cms-table-frame">
+          <div
+            ref={scroller}
+            className="cms-table-scroller"
+            role="grid"
+            tabIndex={0}
+            aria-label={props.title}
+            aria-rowcount={layout.order.length + 1}
+            aria-colcount={columns.length + 1}
+            aria-multiselectable={true}
+            aria-activedescendant={grid.editing.kind === 'none' && layout.order.length > 0 ? cellId(grid.active.row, grid.active.column) : undefined}
+            onKeyDown={grid.onKeyDown}
+            onScroll={tips.hide}
+            onCopy={grid.onCopy}
+            onPaste={grid.onPaste}
+          >
+            <TableHeader
+              columns={columns}
+              widthOf={widthOf}
+              pinnedLeft={pinnedLeft}
+              pinnedCount={pinnedCount}
+              sorts={view.sorts}
+              allChecked={allChecked}
+              someChecked={grid.checked.size > 0}
+              onCheckAll={() => grid.setChecked(allChecked ? new Set() : new Set(shownKeys))}
+              onResize={actions.resize}
+              onFit={actions.fit}
+              drag={drag}
+              actions={actions}
+              fields={adapter.access.kind === 'edit' ? adapter.columnEdits : undefined}
+            />
+            <TableBody
+              adapter={adapter}
+              columns={columns}
+              widthOf={widthOf}
+              pinnedLeft={pinnedLeft}
+              pinnedCount={pinnedCount}
+              lines={layout.lines}
+              order={layout.order}
+              first={drawn.first}
+              end={drawn.end}
+              offsets={offsets}
+              active={grid.active}
+              range={grid.range}
+              inline={grid.editing.kind === 'inline' ? grid.editing : undefined}
+              edited={editedPoint(grid.editing)}
+              checked={grid.checked}
+              cellId={cellId}
+              onCheck={(row) => grid.setChecked(toggled(grid.checked, row.key))}
+              onCellPointer={(at, extend) => {
+                grid.select(at, { extend });
+                focusGrid();
+              }}
+              onCellOpen={(at) => grid.beginEdit(at, undefined)}
+              onToggle={(at) => grid.beginEdit(at, undefined)}
+              onFinishInline={(finish) => {
+                grid.finishCell(finish);
+                focusGrid();
+              }}
+              onFold={tableView.toggleFold}
+              groupLabel={(label) => groupLabel(label, allColumns.find((column) => column.key === view.group?.field)?.kind, translate)}
+            />
+            {collectionEmpty && (
+              <div className="cms-table-none">
+                <div className="cms-table-none-card">
+                  <EmptyCollection title={props.title} onCreate={addItem} />
+                </div>
+              </div>
+            )}
+            {!collectionEmpty && layout.lines.length === 0 && (
+              <div className="cms-table-empty">
+                <EmptyState icon={<SearchIcon size={16} />} title={noMatchText(query, translate)} />
+              </div>
+            )}
+          </div>
         </div>
       </div>
       {drag.dragging !== undefined && (
@@ -295,10 +295,7 @@ function groupLabel(label: string, kind: TableColumn['kind'] | undefined, transl
   return label;
 }
 
-function emptyText(adapter: TableAdapter, query: string, translate: Translator): string {
-  if (adapter.rows.length === 0) {
-    return translate('cms.view.nothingYet');
-  }
+function noMatchText(query: string, translate: Translator): string {
   return query.trim() === '' ? translate('cmsGrid.filter.noMatch') : translate('cms.view.noMatch', { query });
 }
 

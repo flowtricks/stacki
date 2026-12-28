@@ -7,7 +7,7 @@
 //   end, or after the keyboard walks to the last column; the pinned edge's shadow shows only while scrolled;
 // - header icons and names share a vertical centre (within 0.5px), and a required asterisk hugs its name;
 // - nothing in the table carries a native `title` tooltip; cut text shows its full words in the table's own tip;
-// - an empty collection shows the empty state with its New item button.
+// - an empty collection shows its card with a New item button (where it sits: cmsEmptyCollectionChromium.test.js).
 // Method: jsdom has no layout, so the table (helpers/clinicsTableHost.tsx) is bundled for the browser with the app's
 // own sheets and mounted in ONE hidden Electron window (mock keychain, throwaway user data). Each case reloads the
 // page; boxes are read once the table is drawn and settled, never after a fixed pause alone. Set
@@ -34,6 +34,7 @@ const SHEETS = [
   'src/ui/controls.css',
   'src/ui/popup.css',
   'src/ui/emptyState.css',
+  'src/features/cms/remoteCms.css',
   'src/features/cms/table/cmsTable.css',
   'src/features/cms/table/view/viewBar.css',
 ];
@@ -232,7 +233,7 @@ app.whenReady().then(async () => {
   out.flipped = await js('geometry.editor()');
   await shot('flipped');
   await load('empty');
-  out.empty = await js("({ state: document.querySelector('.cms-table-empty .ui-empty-state') !== null, action: document.querySelector('.cms-table-empty .ui-empty-state button.primary') !== null })");
+  out.empty = await js("({ state: document.querySelector('.cms-table-none .remote-cms-empty') !== null, action: document.querySelector('.cms-table-none .remote-cms-empty button.primary') !== null })");
   await shot('empty');
   console.log(JSON.stringify(out));
   app.quit();

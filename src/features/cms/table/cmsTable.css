@@ -50,6 +50,8 @@
   row-gap: 8px;
   border-bottom: 0;
   background: var(--cms-table-fill);
+  /* The list view's toolbar ends in a 1px line; this one has the pixel without the line, so both are as tall. */
+  padding-bottom: 11px;
   padding-inline: max(14px, env(safe-area-inset-left)) max(14px, env(safe-area-inset-right));
 }
 .cms-table-toolbar .cms-detail-title {
@@ -82,6 +84,30 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+
+/* The height of the box under the toolbar, as a length: registered, so it is measured where it is set (the frame) and
+   can be read inside the frame, which measures its own height too. */
+@property --cms-table-below {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+/* All that lies under the toolbar: the view bar and the grid. */
+.cms-table-below {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+/* Empty, the card below is centred by the heights of this box and of the frame in it; only then are they containers. */
+.cms-table-below.is-none,
+.cms-table-below.is-none .cms-table-frame {
+  container-type: size;
+}
+.cms-table-below.is-none .cms-table-frame {
+  --cms-table-below: 100cqh;
 }
 
 /* The scroller's frame: the box the end shade (below) is drawn in. */
@@ -648,6 +674,32 @@
   width: 100%;
   padding: 32px 16px;
 }
+/* A collection with no items yet: the list view's own card (EmptyCollection.tsx), where the list view draws it. That
+   view centres it under its toolbar, where this one also has the view bar and the header row above it and the sideways
+   scrollbar below it, so centring in the room left would land it lower. Leaving as much more room free under the card
+   as the bar and the header take above it centres it in that whole box, however many lines the bar takes. In a short
+   window that free room goes first, then the table scrolls, so the card never covers the header row. */
+.cms-table-none {
+  /* Stays in view while the columns scroll sideways. */
+  position: sticky;
+  inset-inline-start: 0;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: calc(100% - var(--cms-table-short));
+}
+.cms-table-none::after {
+  /* Above: the bar and the header. Below: the scrollbar, what the frame (100cqh) has past the header and this (100%). */
+  --above: calc(var(--cms-table-below) - 100cqh + var(--cms-table-short));
+  content: '';
+  flex: 0 1 calc(var(--above) - (100cqh - var(--cms-table-short) - 100%) + var(--cms-table-toolbar-extra, 0px));
+}
+.cms-table-none-card {
+  display: flex;
+  flex: none;
+  margin-block: auto;
+  padding-block: 12px;
+}
 /* The table's tip: a cell's full words wrap instead of running off the window. */
 .rail-tooltip.cms-table-tip {
   z-index: 10001;
@@ -783,6 +835,19 @@
   }
 }
 
+/* A finger's 44px controls make this toolbar taller than the list view's: the empty card gives that height back, so it
+   still sits where the list view has it. A phone's list toolbar wraps by its title's length, so there is none to state. */
+@media (min-width: 601px) and (pointer: coarse), (min-width: 601px) and (hover: none) {
+  .cms-table-none {
+    --cms-table-toolbar-extra: 18px;
+  }
+}
+@media (min-width: 701px) and (pointer: coarse), (min-width: 701px) and (hover: none) {
+  .cms-table-none {
+    --cms-table-toolbar-extra: 8px;
+  }
+}
+
 /* Phones held either way, and narrow panels: the title column gives most of
    the width to the columns scrolling past it. */
 @media (max-width: 600px), (max-height: 500px) {
@@ -796,14 +861,26 @@
     max-width: min(36cqw, 160px);
   }
 }
-/* A phone upright: the search takes its own line, and New item is its icon. */
-@media (max-width: 600px) {
+/* A narrow window: the search takes its own line, as tall as the list view's (remoteCms.css) and from the same width,
+   so switching views moves nothing under the toolbar. */
+@media (max-width: 700px) {
   .cms-table-toolbar .cms-table-search {
     order: 10;
     width: 100%;
   }
+  .cms-table-search input {
+    padding: 8px 0;
+    /* 16px keeps iOS from zooming the page when the search is focused. */
+    font-size: 16px;
+  }
+}
+/* A phone upright: New item is its icon. Its name keeps its line, so the button stays as tall, and is still read out. */
+@media (max-width: 600px) {
   .cms-table-new-label {
-    display: none;
+    width: 0;
+    margin-inline-start: -6px;
+    overflow: hidden;
+    white-space: nowrap;
   }
 }
 /* A phone either way: editors rise from the bottom edge. In landscape the
