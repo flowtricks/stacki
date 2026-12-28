@@ -6,11 +6,12 @@
 // to data and goes to code with `{}` as any prop does.
 //
 // The value is written back as one object literal (objectGroupValue.ts): the file's keys keep their order, keys the
-// type does not name are kept, and a field nobody gave is left out rather than written empty. The row's bin unsets the
-// prop.
+// type does not name are kept, and a field nobody gave is left out rather than written empty. It is merged into the
+// literal as written (valueEdit.ts), so the object keeps its lines. The row's bin unsets the prop.
 
 import type { Attr } from '../../../shared/page/pageNode';
 import { assert } from '../../../shared/core/assert';
+import { mergedValueText } from '../../../shared/engine/frontmatterManager/valueEdit';
 import ListField from './ListField';
 import { arrayItems, arrayText, type ItemField } from './arrayValue';
 import { conformedItem, type ItemShapeField } from './listItemShape';
@@ -53,7 +54,8 @@ export default function ObjectGroupField({ state, shape, original }: ObjectGroup
           dataContext={state.dataContext}
           linkContext={state.linkContext}
           onChange={(text, immediate) => {
-            const next = literalOf(text);
+            const literal = literalOf(text);
+            const next = literal === undefined ? undefined : mergedValueText(state.valueText, literal);
             // Closing the item writes it back as it is; the same value is no edit, and no step to undo.
             if ((next ?? '').trim() !== state.valueText.trim()) {
               const value: Attr | undefined = next === undefined ? undefined : { type: 'expr', value: next };

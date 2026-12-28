@@ -331,6 +331,20 @@ test('GitHub push shows commit counts and keeps its repository link separate', a
   assert.deepEqual(published, ['github']);
 });
 
+test('A new branch with no commits of its own can still be pushed', async (context) => {
+  const { show, published } = fixture(context);
+  await show({
+    github: 'pending',
+    hosting: 'current',
+    githubPush: { commits: 0, repositoryUrl: 'https://github.com/example/website' },
+  });
+  await act(async () => arrow().click());
+  assert.match(options()[0].textContent, /No changes to push/);
+  assert.equal(options()[0].disabled, false);
+  await act(async () => options()[0].click());
+  assert.deepEqual(published, ['github']);
+});
+
 const workerHosting = { provider: 'cloudflare-workers', accountId: 'account', project: 'website' };
 
 for (const target of ['hosting', 'all']) {

@@ -53,6 +53,13 @@ export interface MenuSubmenu {
   readonly value?: string;
   readonly disabled?: boolean;
   readonly entries: readonly MenuEntry[];
+  /**
+   * A panel drawn in place of the entries' menu when given: the caller's own surface (search, chips, a long
+   * scrolling list) with the submenu's open, hover and keyboard manners, but not its rows. `panelClassName`
+   * sits beside `menu-surface` on that surface, for the caller's own sizing.
+   */
+  readonly panel?: ReactNode;
+  readonly panelClassName?: string;
 }
 
 /** A row with an on/off switch at its end; choosing it flips the switch and leaves the menu open. */

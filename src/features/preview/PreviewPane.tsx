@@ -170,8 +170,11 @@ export default function PreviewPane(hostProps: PreviewPaneProps) {
                 sizing: {
                   width: sizing.viewport.width,
                   scale: sizing.viewport.scale,
+                  height: sizing.viewport.height,
+                  chosenHeight: sizing.customHeight,
                   onWidth: sizing.setWidth,
-                  onFit: () => sizing.pickDevice('desktop'),
+                  onHeight: sizing.setHeight,
+                  onFit: sizing.fit,
                 },
               })}
           guide={columnGuide.menu}
@@ -291,7 +294,7 @@ function DesignPreview({
         style={
           width
             ? { width: sizing.viewport.width * scale, height: sizing.viewport.height * scale, borderRadius: 10 * scale }
-            : { ...sizing.fillStyle, height: '100%', borderRadius: 0 }
+            : { ...sizing.fillOverlayStyle, borderRadius: 0 }
         }
       >
         {/* First in the layer, so the outlines and spacing bands paint over it. */}

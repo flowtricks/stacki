@@ -3,6 +3,7 @@
 import path from 'node:path';
 import { repositoryRoot, runEslint, runSourcePathCheck, runTypeCheck } from './checks.mts';
 import { runChild, type ChildResult } from './child.mts';
+import { lintTree } from './lintTree.mts';
 import { checkStudio } from './studioChecks.mts';
 
 const root = repositoryRoot();
@@ -15,7 +16,7 @@ const checks: readonly {
   ...(typesOnly
     ? []
     : [
-        { name: 'ESLint', run: () => runEslint(root, ['.']) },
+        { name: 'ESLint', run: () => lintTree((argumentsList) => runEslint(root, argumentsList)) },
         {
           name: 'Prettier',
           run: () => runChild(process.execPath, [path.join(root, 'scripts/policy/formatTree.mts'), '--check'], { cwd: root }),

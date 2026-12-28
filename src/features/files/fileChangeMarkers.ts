@@ -7,6 +7,8 @@
 // again a moment after typing stops, so a keystroke never waits for it; until then the markers stay where they were,
 // and anything that acts on a change (revert, next, a click) compares again first, so it never acts on old lines.
 //
+// The same changes are marked along the scrollbar when the file is long enough to scroll (fileChangeOverview.ts).
+//
 // The panel is a block widget whose element React fills through a portal (FileChangePanel.tsx), so it keeps the app's
 // context: language, tooltips. The bridge is how the two meet: the widget publishes its element and its change, and
 // the React side subscribes. Its height is set here, from the row count, so the editor knows it before React draws.
@@ -17,6 +19,7 @@ import type { DiffRow } from '../../lib/lineDiff';
 import {
   changeAtLine,
   compareWithCommitted,
+  lineWithin,
   markerLine,
   panelRows,
   revertOf,
@@ -24,6 +27,7 @@ import {
   type FileChangeRevert,
   type FileComparison,
 } from './fileChanges';
+import { fileChangeOverview } from './fileChangeOverview';
 
 /** The panel's measures; files.css draws the same ones (.files-change-panel). */
 export const FILE_CHANGE_PANEL = {
@@ -115,7 +119,7 @@ export function createFileChangeBridge(): FileChangeBridge {
     };
   });
   return {
-    extension: [markersField, plugin, changeGutter, panelDecorations(host), closeKey],
+    extension: [markersField, plugin, changeGutter, changeOverview, panelDecorations(host), closeKey],
     setCommitted: (text) => {
       committed = text;
       for (const view of views) {
@@ -278,6 +282,9 @@ function gutterMarkers(state: EditorState): RangeSet<GutterMarker> {
   }
   return RangeSet.of(markers, true);
 }
+
+// The same comparison along the scrollbar, for the changes that are out of view.
+const changeOverview = fileChangeOverview((state) => state.field(markersField).comparison?.changes);
 
 // ---------------------------------------------------------------------------
 // Panel
@@ -463,10 +470,6 @@ export function revertChange(text: Text, revert: FileChangeRevert, lineBreak: st
       return exhaustive;
     }
   }
-}
-
-function lineWithin(text: Text, line: number): number {
-  return Math.min(Math.max(1, line), text.lines);
 }
 
 // Escape closes an open panel before anything else hears it (search, autocomplete keep theirs when none is open).

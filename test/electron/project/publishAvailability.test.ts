@@ -78,6 +78,27 @@ test('GitHub detects dirty and unpushed changes independently', async (context) 
   assert.equal((await readPublishAvailability(root)).githubPush?.commits, 2);
 });
 
+test('A branch that was never pushed counts only the commits origin does not have', async (context) => {
+  const root = await fixture(context);
+  // Two commits on origin, so counting the whole history cannot pass for counting one edit.
+  await writeFile(path.join(root, 'page.txt'), 'Second version');
+  await git(root, ['commit', '--all', '--message', 'Second version']);
+  await git(root, ['update-ref', 'refs/remotes/origin/main', 'HEAD']);
+  await git(root, ['switch', '--create', 'feature/new-page']);
+  const push = async () => {
+    const { github, githubPush } = await readPublishAvailability(root);
+    return { github, commits: githubPush?.commits };
+  };
+  // Pending with nothing to count: GitHub does not have the branch itself yet.
+  assert.deepEqual(await push(), { github: 'pending', commits: 0 });
+  await writeFile(path.join(root, 'page.txt'), 'Edited');
+  assert.deepEqual(await push(), { github: 'pending', commits: 1 });
+  await git(root, ['commit', '--all', '--message', 'Edit']);
+  assert.deepEqual(await push(), { github: 'pending', commits: 1 });
+  await writeFile(path.join(root, 'page.txt'), 'Another edit');
+  assert.deepEqual(await push(), { github: 'pending', commits: 2 });
+});
+
 for (const branch of ['main', 'feature/new-page']) {
   test(`GitHub push clears the commit count on ${branch}`, async (context) => {
     const root = await fixture(context);

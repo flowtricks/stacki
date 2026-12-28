@@ -626,6 +626,21 @@ const avbRecompile = (server, file) => {
   return answered;
 };
 
+// An environment that runs its modules elsewhere (Cloudflare's worker) asks before each render whether
+// its copy of a module still holds, and Vite says yes as soon as a compiled one exists. The compile above
+// makes one, so after a style edit the canvas kept rendering the old file and refused every click. The
+// file is marked changed again there; Astro's own compile cache, which serves the styles, is not touched.
+// Environments with a runner in this process take the edit as they always did.
+const avbForgetRemote = (server, file) => {
+  for (const environment of Object.values((server && server.environments) || {})) {
+    if (!environment || !environment.config || environment.config.consumer !== 'server' || 'runner' in environment) continue;
+    if (!environment.moduleGraph || typeof environment.moduleGraph.invalidateModule !== 'function') continue;
+    for (const m of environment.moduleGraph.getModulesByFile(file) || []) {
+      if (m.id && m.id.indexOf('?') === -1) environment.moduleGraph.invalidateModule(m);
+    }
+  }
+};
+
 const avbMorph = {
   name: 'avb-morph',
   resolveId(id) {
@@ -656,6 +671,7 @@ const avbMorph = {
       if (/\\.astro$/i.test(ctx.file) && !(await avbRecompile(ctx.server, ctx.file))) {
         avbStyleText.delete(ctx.file);
       }
+      avbForgetRemote(ctx.server, ctx.file);
       return;
     }
     const rest = ctx.modules.filter((m) => !avbIsStyleModule(m));

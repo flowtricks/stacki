@@ -4,6 +4,7 @@
 // + Add item under them, and a row opens the Item dialog: `features` shows heading as a text field, icon as the
 // imported picture, and text as a field holding `lorem` as a purple chip, with the one expression the fields cannot
 // model kept as code; an option is one plain line of words, never a rich text editor. Nothing runs past the panel.
+// An item of long paragraphs shows each one whole, in a dialog that stays inside the window and scrolls.
 //
 //   node test/renderer/props/listEditorsChromium.test.js
 //
@@ -70,13 +71,22 @@ function Options() {
 }
 createRoot(document.getElementById('panel-features')).render(<FrontmatterPanel frontmatterManager={host} onOpenCode={noop} projectPath={${JSON.stringify(projectPath)}} frontmatterSource="" />);
 createRoot(document.getElementById('panel-options')).render(<Options />);
+const paragraph = 'We source only the finest solid hardwoods, hand-selecting black walnut, white oak and hard maple. '.repeat(3).trim();
+const member = (name) => ({ name, type: 'string', optional: false });
+const stagesField = { name: 'stages', type: 'code', codeKind: 'array', optional: true, shapeIsList: true, shape: ['title', 'lead', 'second', 'third', 'fourth', 'fifth', 'sixth', 'last'].map(member) };
+function Stages() {
+  const item = 'title: "Selecting", ' + ['lead', 'second', 'third', 'fourth', 'fifth', 'sixth', 'last'].map((name) => name + ': ' + JSON.stringify(paragraph)).join(', ');
+  const [value, setValue] = useState({ type: 'expr', value: '[{ ' + item + ' }]' });
+  return <PropField field={stagesField} value={value} onChange={setValue} />;
+}
+createRoot(document.getElementById('panel-stages')).render(<Stages />);
 createRoot(document.getElementById('tips')).render(<GlobalTooltip />);
 `;
 
 const HOST =
   '<!doctype html><html class="theme-dark"><head><meta charset="utf-8"><link rel="stylesheet" href="harness.css">' +
   `<style>html,body{margin:0;background:#111}.panel{width:${PANEL_WIDTH_PX}px;min-height:520px;padding:12px 0;margin:0 0 16px;background:var(--bg-panel);position:relative}</style></head><body>` +
-  '<div class="panel panel-section" id="panel-features"></div><div class="panel panel-section" id="panel-options"></div><div id="tips"></div>' +
+  '<div class="panel panel-section" id="panel-features"></div><div class="panel panel-section" id="panel-options"></div><div class="panel panel-section" id="panel-stages"></div><div id="tips"></div>' +
   // Main's side: no listing of the project's files, and imports resolved as the app's resolver would (`@/` is src/), so
   // the icon's picture is found through its import alone.
   '<script>window.avb=new Proxy({resolveSourcePath:async({spec})=>({ok:true,rel:spec.replace(/^@\\//,"src/")}),listAssets:async()=>({entries:[]}),onAssetsChanged:()=>()=>{}},{get:(own,key)=>own[key]??(async()=>({ok:false,error:{code:"x",message:"x"}}))});</script><script src="harness.js"></script></body></html>';
@@ -107,7 +117,8 @@ const MEASURE = (id) => `new Promise((resolve) => {
       const rows = [...panel.querySelectorAll('.list-field-row')].map((row) => row.querySelector('.list-field-text') === null ? row.textContent.trim() : row.querySelector('.list-field-text').textContent.trim());
       const labels = editor === null ? [] : [...editor.querySelectorAll('.prop-label')].map((label) => label.textContent.trim());
       const rect = box(panel);
-      const bottom = editor === null ? rect.bottom : Math.max(rect.bottom, box(editor).bottom);
+      const top = Math.max(0, editor === null ? rect.top : Math.min(rect.top, box(editor).top));
+      const bottom = Math.min(innerHeight, editor === null ? rect.bottom : Math.max(rect.bottom, box(editor).bottom));
       resolve({
         wide, rows, labels,
         records: panel.querySelectorAll('.fm-records').length,
@@ -115,7 +126,10 @@ const MEASURE = (id) => `new Promise((resolve) => {
         rich: editor === null ? 0 : editor.querySelectorAll('.html-field, .inline-html-field').length,
         chips: editor === null ? [] : [...editor.querySelectorAll('.expr-chip, .cm-chip')].map((chip) => chip.textContent.trim()),
         code: editor === null ? '' : editor.textContent,
-        rect: { x: Math.floor(rect.left), y: Math.floor(rect.top), width: Math.ceil(Math.max(rect.width, editor === null ? 0 : box(editor).right - rect.left)), height: Math.ceil(bottom - rect.top) },
+        onScreen: editor === null || (box(editor).top >= 0 && box(editor).bottom <= innerHeight),
+        scrolls: editor !== null && editor.scrollHeight > editor.clientHeight,
+        boxes: editor === null ? [] : [...editor.querySelectorAll('input, textarea')].map((field) => ({ tag: field.tagName, whole: field.scrollHeight <= field.clientHeight + 1 })),
+        rect: { x: Math.floor(rect.left), y: Math.floor(top), width: Math.ceil(Math.max(rect.width, editor === null ? 0 : box(editor).right - rect.left)), height: Math.ceil(bottom - top) },
       });
       return;
     }
@@ -138,8 +152,10 @@ const STEPS = ${JSON.stringify([
   { shot: 'features-item', panel: 'features', run: OPEN_ITEM('features') },
   { shot: 'options-list', panel: 'options', run: CLOSE_ITEM },
   { shot: 'options-item', panel: 'options', run: OPEN_ITEM('options') },
+  { shot: 'stages-list', panel: 'stages', run: `${CLOSE_ITEM}; document.getElementById('panel-stages').scrollIntoView({ block: 'end' })` },
+  { shot: 'stages-item', panel: 'stages', run: OPEN_ITEM('stages') },
 ])};
-const MEASURES = ${JSON.stringify({ features: MEASURE('features'), options: MEASURE('options') })};
+const MEASURES = ${JSON.stringify({ features: MEASURE('features'), options: MEASURE('options'), stages: MEASURE('stages') })};
 app.on('window-all-closed', () => {});
 app.whenReady().then(async () => {
   const results = [];
@@ -208,6 +224,22 @@ function check(result) {
         failures.push('options-item: the row did not open the Item dialog');
       } else if (result.rich > 0) {
         failures.push('options-item: an option opened a rich text editor');
+      }
+      break;
+    case 'stages-list':
+      break;
+    case 'stages-item':
+      if (result.boxes.map((field) => field.tag).join(' ') !== `INPUT${' TEXTAREA'.repeat(7)}`) {
+        failures.push(`stages-item: a short title is a line and each paragraph a box, not ${JSON.stringify(result.boxes)}`);
+      }
+      if (!result.boxes.every((field) => field.whole)) {
+        failures.push('stages-item: a paragraph is cut off');
+      }
+      if (!result.onScreen) {
+        failures.push('stages-item: the dialog runs past the window');
+      }
+      if (!result.scrolls) {
+        failures.push('stages-item: fields taller than the window do not scroll');
       }
       break;
     default:

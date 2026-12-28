@@ -198,6 +198,31 @@ test('duplicating copies the label: the copy source is the labelled span', () =>
   assert.ok(written.includes('  <Section class="features" />\n\n  {/* ------------------------- Features */}\n  <Section class="features" />\n\n  {/* -'));
 });
 
+// A <script> or <style> is a `raw` node, a row of the Navigator like any element: the comment above it is its label,
+// as a page writes one to say what an inline script does, so the comment folds into the script's row and goes with it.
+const SCRIPTED = [
+  '<main>',
+  '  {/* The loader plays when Home opens */}',
+  '  <script is:inline>',
+  '    run();',
+  '  </script>',
+  '  <section></section>',
+  '  <!-- Theme -->',
+  '  <style>main { color: red; }</style>',
+  '</main>',
+  '',
+].join('\n');
+
+test('a comment above a script or a style labels it, and goes with it', () => {
+  assert.deepEqual(rows(SCRIPTED, [0]), ['<script / TheloaderplayswhenHomeopens', '<section', '<style / Theme']);
+  assert.equal(labelsNode('comment', 'raw'), true);
+  const moved = planned(SCRIPTED, [0, 1], move([0, 2], 'after'));
+  assert.deepEqual(rows(moved, [0]), ['<section', '<script / TheloaderplayswhenHomeopens', '<style / Theme'], 'the label moved with its script');
+  const removed = planned(SCRIPTED, [0, 4], remove);
+  assert.equal(removed.includes('Theme'), false, 'removing the style removes its label');
+  assert.deepEqual(rows(removed, [0]), ['<script / TheloaderplayswhenHomeopens', '<section']);
+});
+
 test('a comment that labels nothing stays where it is', () => {
   // Above text, above another comment, and last in its list: none is a label.
   const page =

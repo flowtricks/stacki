@@ -2,15 +2,26 @@ import { assert } from '../../../shared/core/assert';
 
 export const PREVIEW_WIDTH_LIMITS = { minimum: 280, maximum: 7_680 } as const;
 
+/** The canvas height a person may choose: the page's viewport height, which `100vh` measures. */
+export const PREVIEW_HEIGHT_LIMITS = { minimum: 160, maximum: 7_680 } as const;
+
 export function parsePreviewWidth(input: string): number | undefined {
+  return parsePreviewSide(input, PREVIEW_WIDTH_LIMITS);
+}
+
+export function parsePreviewHeight(input: string): number | undefined {
+  return parsePreviewSide(input, PREVIEW_HEIGHT_LIMITS);
+}
+
+function parsePreviewSide(input: string, limits: { readonly minimum: number; readonly maximum: number }): number | undefined {
   if (!/^\d{3,4}$/.test(input.trim())) {
     return undefined;
   }
-  const width = Number(input);
-  if (width < PREVIEW_WIDTH_LIMITS.minimum || width > PREVIEW_WIDTH_LIMITS.maximum) {
+  const side = Number(input);
+  if (side < limits.minimum || side > limits.maximum) {
     return undefined;
   }
-  return width;
+  return side;
 }
 
 // A fixed-width frame sits in the canvas with a gutter around it (the side handles live in it). A fluid frame (Desktop and the
@@ -34,13 +45,15 @@ export interface FillBounds {
 export const FILL_UNBOUNDED: FillBounds = { widthPxMin: 0, widthPxMax: undefined };
 
 /** The style of a filling frame and of its overlay layer: the same bounds as fluidFrameWidthPx, said in CSS, so a
- *  panel drag follows them before any measure. */
-export function fluidFrameStyle(bounds: FillBounds): { readonly width: string; readonly minWidth?: string; readonly maxWidth?: string } {
+ *  panel drag follows them before any measure. The overlay layer is not scaled by CSS, so it passes the frame's scale. */
+export function fluidFrameStyle(bounds: FillBounds, scale = 1): { readonly width: string; readonly minWidth?: string; readonly maxWidth?: string } {
   assert(bounds.widthPxMax === undefined || bounds.widthPxMax >= bounds.widthPxMin, 'fluidFrameStyle: the bounds are ordered');
+  assert(scale > 0, 'fluidFrameStyle: the scale is positive');
+  const scaled = (length: string): string => (scale === 1 ? length : `calc(${length} * ${scale})`);
   return {
-    width: FLUID_FRAME_WIDTH,
-    ...(bounds.widthPxMin > 0 ? { minWidth: `min(100%, ${bounds.widthPxMin}px)` } : {}),
-    ...(bounds.widthPxMax === undefined ? {} : { maxWidth: `${bounds.widthPxMax}px` }),
+    width: scaled(FLUID_FRAME_WIDTH),
+    ...(bounds.widthPxMin > 0 ? { minWidth: scaled(`min(100%, ${bounds.widthPxMin}px)`) } : {}),
+    ...(bounds.widthPxMax === undefined ? {} : { maxWidth: scaled(`${bounds.widthPxMax}px`) }),
   };
 }
 
@@ -66,10 +79,15 @@ export function previewViewport(
   const fixed = width !== undefined;
   const viewportWidth = fixed ? width : Math.max(1, fluidFrameWidthPx(available.width, bounds));
   assert(viewportWidth > 0, 'Preview width must be positive');
-  const scale = fixed ? Math.min(1, Math.max(1, available.width - FRAMED_GUTTER_PX.side) / viewportWidth) : 1;
+  const roomHeight = Math.max(1, available.height - (fixed ? FRAMED_GUTTER_PX.vertical : 0));
+  const widthScale = fixed ? Math.min(1, Math.max(1, available.width - FRAMED_GUTTER_PX.side) / viewportWidth) : 1;
+  // A chosen height taller than the pane scales the whole frame down, as a wide width does, so its end is never cut off.
+  // An unmeasured pane has no height to fit in yet.
+  const fitsHeight = height !== undefined && available.height > 0;
+  const scale = fitsHeight ? Math.min(widthScale, roomHeight / height) : widthScale;
   // Keep the requested CSS viewport for media queries and viewport units. The
   // iframe scales to fit; overlay geometry scales separately so its labels do not.
-  const viewportHeight = height ?? Math.max(1, available.height - (fixed ? FRAMED_GUTTER_PX.vertical : 0)) / scale;
+  const viewportHeight = height ?? roomHeight / scale;
   return { width: viewportWidth, height: viewportHeight, scale };
 }
 

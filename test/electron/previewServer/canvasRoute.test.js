@@ -42,6 +42,17 @@ test('the middleware rewrites in place and always calls next', () => {
   assert.equal(called, 2);
 });
 
+// Cloudflare's Vite plugin puts originalUrl back into url before it renders.
+test('the rewrite holds for a handler that goes back to the original address', () => {
+  const asked = `/__avb/preview?defaults=${ID}`;
+  const request = { url: asked, originalUrl: asked };
+  canvasRouteMiddleware(request, {}, () => {});
+  assert.equal(request.originalUrl, `/__avb/canvas?defaults=${ID}`);
+  const other = { url: '/about', originalUrl: '/about' };
+  canvasRouteMiddleware(other, {}, () => {});
+  assert.equal(other.originalUrl, '/about');
+});
+
 test('the canvas route globs canvas pages only, and every host writes it beside the preview page', () => {
   const page = renderComponentCanvasPage();
   assert.match(page, /import\.meta\.glob\('\/\.stacki\/canvas\/\*\.astro'\)/);

@@ -38,7 +38,7 @@ export function SizedFrame({ sizing, children }: SizedFrameProps) {
       // without a render (usePreviewSizing puts off its measure until release).
       style={
         sizing.width === undefined
-          ? { ...sizing.fillStyle, height: '100%', bottom: 'auto', transform: 'translateX(-50%)' }
+          ? { ...sizing.fillStyle, bottom: 'auto', transform: scale === 1 ? 'translateX(-50%)' : `translateX(-50%) scale(${scale})` }
           : { width: sizing.viewport.width, height: sizing.viewport.height, bottom: 'auto', transform: `translateX(-50%) scale(${scale})` }
       }
     >

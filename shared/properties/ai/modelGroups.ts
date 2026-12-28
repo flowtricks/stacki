@@ -11,6 +11,9 @@
 // - A group's heading is the provider half of its first ` / ` name, else the key itself. A row's label is the name
 //   after its first ` / ` when there is one and it is not empty, else the whole name.
 // - The value is never touched: choosing a row still sends the full `provider/model`.
+// The picker's provider filter and search (`filterModelChoices`) narrow the same flat list before grouping:
+// a chosen provider keeps only its models, `undefined` keeps every provider, and every word of the search must
+// appear in a model's name or value. Filtering never reorders: what survives stays in the order the agent sent.
 // Pure: values in, values out, one pass over the input (bounded by the person's own catalog, AGENTS.md rule 11).
 import { assert } from '../../core/assert';
 import type { ChatOption } from './chatModel';
@@ -55,6 +58,35 @@ export function groupModelsByProvider(choices: readonly Choice[]): readonly Mode
   const result = [...groups].map(([key, group]): ModelGroup => ({ key, heading: group.heading, models: group.models }));
   assert(result.reduce((total, group) => total + group.models.length, 0) === choices.length, 'groupModelsByProvider: every model is in exactly one group');
   return result;
+}
+
+/** What the picker keeps: one provider (undefined keeps every provider, headingless choices included) and a word search. */
+export interface ModelChoiceFilter {
+  readonly provider: string | undefined;
+  readonly query: string;
+}
+
+/**
+ * The choices the filter keeps, in the order sent. The search is word-wise, case-insensitive and matched against the
+ * name and the value together, so "glm flash" and a provider/model id both find their models; a blank search keeps
+ * everything the provider allows.
+ */
+export function filterModelChoices(choices: readonly Choice[], filter: ModelChoiceFilter): readonly Choice[] {
+  const terms = filter.query
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .filter((term) => term.length > 0);
+  return choices.filter((choice) => {
+    if (filter.provider !== undefined && providerKey(choice.value) !== filter.provider) {
+      return false;
+    }
+    if (terms.length === 0) {
+      return true;
+    }
+    const haystack = `${choice.name} ${choice.value}`.toLowerCase();
+    return terms.every((term) => haystack.includes(term));
+  });
 }
 
 /** The provider part of a value, or undefined when it names none (no `/`, or nothing before it). */

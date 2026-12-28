@@ -2,8 +2,9 @@
   "//": "Emit CommonJS contracts and declarations to dist/shared for Electron and Node.",
   "compilerOptions": {
     "target": "ES2022",
-    "module": "CommonJS",
-    "moduleResolution": "Node",
+    // Node20 emits CommonJS here because package.json has no "type": "module".
+    // It also sets the matching moduleResolution and turns esModuleInterop on.
+    "module": "Node20",
     "lib": ["ES2022"],
 
     "strict": true,
@@ -22,7 +23,6 @@
     "outDir": "../dist/shared",
     "rootDir": ".",
     "skipLibCheck": true,
-    "esModuleInterop": true,
     "forceConsistentCasingInFileNames": true
   },
   "include": ["**/*.ts"],
