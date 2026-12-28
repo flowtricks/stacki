@@ -91,6 +91,8 @@ export interface DocumentActorsOptions {
   readonly drain: 'immediate' | 'deferred';
   /** Runs `task` soon, off the current call: the watcher-tick refresh. */
   readonly schedule: (task: () => void) => void;
+  /** Told of each file `create` made, by its real path. */
+  readonly created?: (file: string) => void;
   /** Observes each lease as it is taken, in order (tests pin the order). */
   readonly onLease?: (file: string) => void;
 }

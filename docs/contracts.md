@@ -1821,6 +1821,12 @@ the file through `project:writeMetadata`; `project:pickFolder` opens the system 
 project and answers `picked` (project-relative, links resolved) or `outside`. A saved change, or
 an outside edit of the file, sends `fs:changed`, `assets:changed` and `css:changed`.
 
+`css:changed` carries `contentOnly: true` when no stylesheet was made, renamed or removed; without it, the
+renderer's one list of stylesheets (`src/features/style/useStyleFiles.ts`, read by the Style panel and Settings) is
+read again. The watcher ignores the app's own writes, so a file Stacki creates is announced by the document actors'
+`created` hook (`WatchedProject.created`): stylesheets, media, content entries and Markdown pages each on their
+channel. Studio's server sends `style-files-changed` on its event stream for the same purpose.
+
 An asset listing's file entry (`WireAssetEntry`, from `assets:list`, Studio's `/studio/api/assets` and the demo's
 store) carries `size` and, when the host can tell, `modifiedMs`: the file's `stat.mtimeMs` in whole milliseconds,
 read by the same stat as the size. It is optional (a demo upload restored from browser storage has none) and, when

@@ -2949,6 +2949,7 @@
     "src/ui/richCodePaint.ts",
     "src/ui/richCodeLanguages.ts",
     "src/ui/headingSlug.ts",
+    "src/ui/heldRow.ts",
     "src/ui/RichBodyTools.tsx",
     "src/features/cms/useBodyCapabilities.ts",
     "src/ui/richToolbarTools.tsx",

@@ -43,12 +43,14 @@ export function createAstroNotifications(server: ViteDevServer, root: string) {
 function createProjectUpdates(clients: ReadonlySet<ServerResponse>, root: string) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let assetsChanged = false;
+  let styleFilesChanged = false;
   return {
     changed: (event: string, file: string) => {
       const relative = path.relative(root, file).split(path.sep).join('/');
       if (!/^(src|public)(\/|$)/.test(relative)) {
         return;
       }
+      styleFilesChanged ||= movesStyleFile(event, relative);
       // Source edits do not change the asset catalog. Rescanning it for every
       // keystroke or drag competes with rendering for every connected editor.
       assetsChanged ||= MEDIA_EXT.test(relative) || event === 'addDir' || event === 'unlinkDir';
@@ -58,8 +60,12 @@ function createProjectUpdates(clients: ReadonlySet<ServerResponse>, root: string
       // One notification per burst also covers Markdown, collections, assets and empty folders.
       timer = setTimeout(() => {
         timer = undefined;
-        const events = 'event: project-changed\ndata: {}\n\n' + (assetsChanged ? 'event: assets-changed\ndata: {}\n\n' : '');
+        const events =
+          'event: project-changed\ndata: {}\n\n' +
+          (assetsChanged ? 'event: assets-changed\ndata: {}\n\n' : '') +
+          (styleFilesChanged ? 'event: style-files-changed\ndata: {}\n\n' : '');
         assetsChanged = false;
+        styleFilesChanged = false;
         for (const client of clients) {
           if (!client.write(events)) {
             client.end();
@@ -69,6 +75,16 @@ function createProjectUpdates(clients: ReadonlySet<ServerResponse>, root: string
     },
     close: () => clearTimeout(timer),
   };
+}
+
+// Whether an event changes which style files there are: a stylesheet or component made or removed (a rename is both),
+// or a folder that may hold some.
+// An edit to one does not, so a drag that saves many times a second never lists them again.
+function movesStyleFile(event: string, relative: string): boolean {
+  if (event === 'add' || event === 'unlink') {
+    return /\.(css|scss|sass|less|astro)$/i.test(relative);
+  }
+  return event === 'addDir' || event === 'unlinkDir';
 }
 
 function subscribe(clients: Set<ServerResponse>, response: ServerResponse, authorize?: () => Promise<boolean>) {

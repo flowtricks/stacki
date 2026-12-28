@@ -29,7 +29,7 @@ import {
 } from '../../../shared/properties/newStyleLocations';
 import { parseStyleTagAttributes, templateFrame, type NewStyleTagSettings } from '../../../shared/properties/newStyleTag';
 import { readNewStyleLocations, writeNewStyleLocations } from '../../ipc/newStyleTagBridge';
-import { readStyleFiles } from '../../features/style/stylePanelBridge';
+import { STYLESHEETS, useStyleFiles } from '../../features/style/useStyleFiles';
 import { publishNewStyleLocations } from '../../features/style/model/newStyleTagSettings';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import CodeEditor from '../../ui/CodeEditor';
@@ -105,8 +105,10 @@ export function StyleTagSettings(props: { readonly projectPath: string; readonly
   const { projectPath, editable, track } = props;
   const translate = useTranslate();
   const [locations, setLocations] = useState<NewStyleLocations>();
-  // The project's stylesheets, project-relative; undefined until listed (the dropdown shows skeleton rows meanwhile).
-  const [stylesheets, setStylesheets] = useState<readonly string[]>();
+  // The project's stylesheets, project-relative and live; undefined until listed (the dropdown shows skeleton rows meanwhile).
+  const listed = useStyleFiles(STYLESHEETS, projectPath);
+  const known = listed.listed || listed.error !== '';
+  const stylesheets = useMemo(() => (known ? stylesheetChoices(listed.files.map((file) => file.rel)) : undefined), [known, listed.files]);
   // The latest locations, so a debounced editor save composes with a dropdown change made since.
   const latest = useRef<NewStyleLocations | undefined>(undefined);
   // Writes run one after another, each carrying the whole latest value, so the file ends at what was chosen last.
@@ -122,11 +124,6 @@ export function StyleTagSettings(props: { readonly projectPath: string; readonly
       if (live) {
         latest.current = saved;
         setLocations(saved);
-      }
-    }, failed);
-    readStyleFiles(projectPath).then((listed) => {
-      if (live) {
-        setStylesheets(listed.ok ? stylesheetChoices(listed.value.map((file) => file.rel)) : []);
       }
     }, failed);
     return () => {

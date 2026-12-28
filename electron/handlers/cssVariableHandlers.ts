@@ -15,7 +15,7 @@ type Send = MainHost['send'];
  * lose the edit on its next save.
  */
 export function announceVariableWrite(send: Send, files: readonly string[]): void {
-  send('css:changed', {});
+  send('css:changed', { contentOnly: true });
   const pages = files.filter((file) => /\.astro$/i.test(file));
   if (pages.length > 0) {
     send('fs:changed', { files: pages });

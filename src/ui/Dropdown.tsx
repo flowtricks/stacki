@@ -3,6 +3,7 @@ import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useRef, useSt
 import type { CSSProperties, KeyboardEvent, MutableRefObject, ReactNode, RefCallback, RefObject } from 'react';
 import { endDragNotes, hoverNote } from './sound';
 import { useSoundHere } from './soundScope';
+import { useHeldRow } from './heldRow';
 import { ChevronDownIcon, CheckIcon } from './Icons';
 import { SkeletonRows } from './Skeleton';
 import { assert } from '../../shared/core/assert';
@@ -311,6 +312,7 @@ function useDropdownSelection<T>(props: DropdownProps<T>): Selection<T> {
   const matches = props.searchable && queryText ? searchMatches(props.options, queryText) : props.options;
   // Every match: the keyboard moves over all of them, while the list draws them a batch at a time.
   const visible = matches;
+  useHeldRow({ open, query, rows: visible, index: highlight, setIndex: setHighlight });
   return {
     open,
     setOpen,

@@ -188,7 +188,7 @@ function announceSaved(send: MainHost['send'], real: string): void {
     send('fs:changed', { files: [real] });
   }
   if (/\.css$/.test(name) || /\.astro$/.test(name)) {
-    send('css:changed', {});
+    send('css:changed', { contentOnly: true });
   }
   if (/\.(json|ya?ml|md|mdx)$/.test(name)) {
     send('cms:changed', {});

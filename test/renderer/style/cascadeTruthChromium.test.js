@@ -224,6 +224,7 @@ window.panelLabels = async (input) => {
   const file = { rel: 'src/styles/site.css', name: 'site.css', path: ${JSON.stringify(PROJECT_FILE)}, size: sheet.css.length };
   window.avb = {
     onCssChanged: () => () => {},
+    onFsChanged: () => () => {},
     listStyleFiles: async () => ({ files: [file] }),
     listAstroStyleFiles: async () => ({ files: [] }),
     listAssets: async () => ({ entries: [] }),

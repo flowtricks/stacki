@@ -1,11 +1,13 @@
 import type { PreloadBridge } from '../../shared/ipc/preloadApi';
 // Native capabilities stay behind this boundary; Studio supplies its HTTP adapter.
+import { boolean, record } from '../../shared/core/boundary';
 import { parseIpcPayload } from '../../shared/ipc/ipcPayloads';
 export const historyTransport = {
   log: (payload: Parameters<PreloadBridge['gitLog']>[0]) => window.avb.gitLog(payload),
   diff: (payload: Parameters<PreloadBridge['gitCommitDiff']>[0]) => window.avb.gitCommitDiff(payload),
   avatars: (payload: Parameters<PreloadBridge['gitAvatars']>[0]) => window.avb.gitAvatars(payload),
 };
+import { onFilesChanged } from '../ipc/appBridge';
 export { onFilesChanged as onPropertyFilesChanged } from '../ipc/appBridge';
 export const cmsTransport = {
   writeContentEntry: (payload: Parameters<PreloadBridge['writeContentEntry']>[0], expected?: unknown) =>
@@ -43,7 +45,17 @@ export const restSourceTransport = {
   request: (payload: Parameters<PreloadBridge['restSourceRequest']>[0]) => window.avb.restSourceRequest(payload),
   available: () => typeof window.avb === 'object' && typeof Reflect.get(window.avb, 'restSourceRequest') === 'function',
 };
-export const onVariablesChanged = (callback: () => void) => window.avb.onCssChanged(callback);
+export const onVariablesChanged = (callback: () => void) => window.avb.onCssChanged(() => callback());
+/** Stylesheets came, went or were renamed. A change the host says is only to a file's text is not one. */
+export const onStylesheetsChanged = (callback: () => void) =>
+  window.avb.onCssChanged((input) => {
+    const contentOnly = input === undefined ? undefined : record(input)['contentOnly'];
+    if (contentOnly === undefined || !boolean(contentOnly)) {
+      callback();
+    }
+  });
+/** `.astro` files changed outside the editor, or came or went; Stacki's own save of one is not told. */
+export const onComponentStylesChanged = (callback: () => void) => onFilesChanged(() => callback());
 export const styleTransport = {
   readStyleFile: (payload: Parameters<PreloadBridge['readStyleFile']>[0]) => window.avb.readStyleFile(payload),
   listAstroStyleFiles: (payload: Parameters<PreloadBridge['listAstroStyleFiles']>[0]) => window.avb.listAstroStyleFiles(payload),

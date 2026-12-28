@@ -432,7 +432,8 @@ export type PreloadBridge = InvokeSurface & {
   readonly onAssetsChanged: (callback: () => void) => () => void;
   /** `.stacki/apps/` changed: the folders whose files moved (shared/properties/appFolders.ts AppFoldersChange). */
   readonly onAppFoldersChanged: (callback: (data: unknown) => void) => () => void;
-  readonly onCssChanged: (callback: () => void) => () => void;
+  /** Styles changed. `contentOnly: true` says no stylesheet was made, renamed or removed. */
+  readonly onCssChanged: (callback: (data: unknown) => void) => () => void;
   readonly onCmsChanged: (callback: () => void) => () => void;
   readonly onPageMaybeChanged: (callback: (data: unknown) => void) => () => void;
   readonly onTerminalData: (callback: (data: unknown) => void) => () => void;
