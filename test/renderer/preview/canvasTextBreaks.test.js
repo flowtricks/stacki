@@ -1,5 +1,5 @@
 // Goal: on the canvas, Enter types a line break only in text whose component allows it; there ⌘/Ctrl Enter finishes,
-// Escape still cancels, an IME composition's Enter is left to the IME, and a break typed at the end of the words keeps a
+// Escape finishes and keeps the words, an IME composition's Enter is left to the IME, and a break typed at the end of the words keeps a
 // caret line open with a space that is never saved. Everywhere else Enter finishes editing, as it always did.
 // Method: open a real canvas text session in JSDOM over rendered markup with a catalog target that carries `breaks`
 // (or not), press keys on the editing element, and read the words and the messages the frame posts. JSDOM lays
@@ -102,18 +102,83 @@ test('with line breaks, Enter and ⌘ Enter both break the line; a press elsewhe
   });
 });
 
-test('an Escape leaves without saving and puts the words back', () => {
+test('an Escape finishes editing and saves what was typed', () => {
   session('line', ({ press, paragraph, posted }) => {
     recordCommands(paragraph.ownerDocument.defaultView);
     paragraph.innerHTML = 'Changed<br>';
     press('Escape');
-    assert.equal(paragraph.textContent, 'Hello world');
+    assert.equal(paragraph.textContent, 'Changed', 'the typed words stay on screen');
     assert.equal(paragraph.hasAttribute('contenteditable'), false);
-    assert.equal(
-      posted.some((message) => message.type === 'avb:rich-save'),
-      false,
+    const saves = posted.filter((message) => message.type === 'avb:rich-save');
+    assert.equal(saves.length, 1);
+    assert.equal(saves[0].html, 'Changed');
+    assert.equal(saves[0].base, 'Hello world');
+  });
+});
+
+test('an Escape with nothing typed, or one that ends an IME composition, saves nothing', () => {
+  session('line', ({ press, paragraph, posted }) => {
+    press('Escape', { isComposing: true });
+    assert.equal(paragraph.getAttribute('contenteditable'), 'true', 'the IME’s Escape leaves the editor open');
+    press('Escape');
+    assert.equal(paragraph.hasAttribute('contenteditable'), false);
+    assert.equal(paragraph.textContent, 'Hello world');
+    assert.deepEqual(
+      posted.filter((message) => message.type === 'avb:rich-save'),
+      [],
     );
   });
+});
+
+test('words typed into blank rich text are kept on Escape', () => {
+  session('line', ({ canvas, window, posted }) => {
+    canvas.dismiss();
+    window.document.body.innerHTML = '<div><p data-avb-p="0.0"></p></div>';
+    const block = window.document.querySelector('p');
+    const target = {
+      kind: 'component',
+      key: 'box:0',
+      path: '0',
+      parent: '0',
+      value: '',
+      label: '',
+      nested: false,
+      tag: '',
+      siblings: [],
+      breaks: 'rich',
+      richRoot: '0',
+    };
+    canvas.open(target, { nodes: [], element: block }, { clientX: 0, clientY: 0, target: block });
+    const box = window.document.querySelector('[data-avb-text-editor]');
+    assert.equal(box, block.parentElement, 'the blank block opens for typing');
+    block.textContent = 'First words';
+    block.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    assert.equal(box.textContent, 'First words');
+    assert.equal(box.hasAttribute('contenteditable'), false);
+    assert.deepEqual(
+      posted.filter((message) => message.type === 'avb:rich-save').map((message) => message.html),
+      ['<p>First words</p>'],
+    );
+  });
+});
+
+test('after a refused save, Escape drops the same words but saves changed ones', () => {
+  for (const changed of [false, true]) {
+    session('line', ({ window, press, paragraph, posted }) => {
+      const saves = () => posted.filter((message) => message.type === 'avb:rich-save');
+      paragraph.firstChild.data = 'Refused words';
+      press('Escape');
+      window.dispatchEvent(new window.MessageEvent('message', { data: { type: 'avb:rich-refused', edit: saves()[0].edit.id } }));
+      assert.equal(paragraph.getAttribute('contenteditable'), 'true', 'the editor opens again on the unsaved words');
+      if (changed) {
+        paragraph.firstChild.data = 'Other words';
+      }
+      press('Escape');
+      assert.equal(paragraph.hasAttribute('contenteditable'), false, 'Escape always leaves');
+      assert.equal(paragraph.textContent, changed ? 'Other words' : 'Hello world');
+      assert.equal(saves().length, changed ? 2 : 1);
+    });
+  }
 });
 
 test('no break at the end is saved; breaks between words, a blank line included, are', () => {

@@ -111,7 +111,7 @@ or move carries it (`relinkDefaults`); a prop renamed or deleted in the Properti
 
 | Where | Line breaks on | Rich text on |
 |---|---|---|
-| Canvas | Enter and Shift Enter type a line break, saved as `<br />`; ⌘/Ctrl Enter finishes, Escape cancels, a click away saves | The instance's blocks become editable: Enter starts a new paragraph at once, Shift Enter a line break, Enter on an empty list item leaves the list, Backspace removes an empty block; a `+` beside an empty block chooses Heading 1–6, Paragraph, Quote, Image, Link, Video, lists, divider or code block; ⌘/Ctrl Enter or a click elsewhere saves the blocks as one edit, Escape restores them |
+| Canvas | Enter and Shift Enter type a line break, saved as `<br />`; ⌘/Ctrl Enter, Escape or a click away finishes and saves | The instance's blocks become editable: Enter starts a new paragraph at once, Shift Enter a line break, Enter on an empty list item leaves the list, Backspace removes an empty block; a `+` beside an empty block chooses Heading 1–6, Paragraph, Quote, Image, Link, Video, lists, divider or code block; ⌘/Ctrl Enter, Escape or a click elsewhere saves the blocks as one edit |
 | Properties panel | The Content field, which already wrote `<br>` for Enter, is unchanged | Content (or the set:html prop) becomes **Edit rich text**, opening the rich text editor in a dialog with the same `+`; image and video come from the asset picker or a typed address |
 
 With both on, rich text's Enter wins. A stored setting a field can no longer take is ignored and kept, and

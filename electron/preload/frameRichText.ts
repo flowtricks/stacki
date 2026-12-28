@@ -5,7 +5,7 @@
 // caret to the block before. A `+` beside an empty block is drawn by the host (`avb:rich-plus`) and its choice comes
 // back as `avb:rich-block`. Finishing reads the instance's blocks back as HTML (the frame's bookkeeping attributes and
 // markers stripped) and posts one `avb:rich-save`, puts the rendered blocks back, which the host checks and writes as the instance's content: one
-// edit, one undo step. Escape puts every block back as it was and posts nothing.
+// edit, one undo step. Escape finishes and keeps what was typed, as a click elsewhere does.
 import { assert } from '../../shared/core/assert';
 import { pathsOf } from './frameRegions';
 import { ownClasses } from './frameMeasure';
@@ -177,6 +177,9 @@ export function openRichText(place: RichTextPlace, at: Pick<MouseEvent, 'clientX
   const saving = (html: string) => (kind === 'rich' ? savedRich(html, opened) : savedLine(html, opened));
   const written = () => saving(read());
   const startHTML = kept?.startHTML ?? written();
+  // Opened again on words the page did not take: Escape with nothing changed since drops them. Saving the same words
+  // again would be refused again and open the editor again, with no key left to leave it by.
+  const refusedHTML = kept === undefined ? undefined : written();
   const history = createRichHistory(container);
   const attribute = container.getAttribute('contenteditable');
   container.setAttribute('contenteditable', 'true');
@@ -270,7 +273,7 @@ export function openRichText(place: RichTextPlace, at: Pick<MouseEvent, 'clientX
       }
       event.stopImmediatePropagation();
       plainPaste = (event.metaKey || event.ctrlKey) && event.shiftKey && event.code === 'KeyV';
-      // Escape leaves without saving, a click elsewhere saves (the session's dismiss). Enter: in rich text a new block (the
+      // Escape saves, as a click elsewhere does (the session's dismiss). Enter: in rich text a new block (the
       // browser's own, a paragraph after a heading or quote, an item in a list, out of an empty one); in a line of words
       // a line break. ⌘/Ctrl Enter, and Shift Enter, a line break inside the block in both.
       if (place.kind === 'rich' && (event.key === 'Backspace' || event.key === 'Delete') && deleteBesideRichMedia(container, history, event.key)) {
@@ -283,7 +286,7 @@ export function openRichText(place: RichTextPlace, at: Pick<MouseEvent, 'clientX
         report();
       } else if (event.key === 'Escape') {
         event.preventDefault();
-        finish('cancel');
+        finish(refusedHTML !== undefined && written() === refusedHTML ? 'cancel' : 'apply');
       } else if (
         event.key === 'Enter' &&
         place.kind === 'rich' &&
