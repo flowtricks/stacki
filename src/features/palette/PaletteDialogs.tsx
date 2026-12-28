@@ -1,4 +1,5 @@
 import { useTranslate, useTranslateDescribed } from '../../lib/i18n/useTranslate';
+import { CheckBox } from '../../ui/CheckBox';
 import { CodeInline } from '../../ui/CodeBlock';
 import InfoHint from '../../ui/InfoHint';
 import { SegmentedTabs, type SegmentedTab } from '../../ui/SegmentedTabs';
@@ -7,7 +8,7 @@ import { ErrorToast } from '../../ui/ErrorToast';
 import { reportActionToast, reportErrorToast } from '../../ui/errorNotices';
 import TipAnchor from '../../ui/TipAnchor';
 import Popup from '../../ui/Popup';
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { TypedMessageRef } from '../../../shared/properties/i18n/messageRef';
 import type { ExtractionPlan, ExtractionValue } from '../../editor/extractFrontmatter';
 import type { MoveStyleCandidate, StyleHome } from '../../editor/moveStyleTypes';
@@ -196,6 +197,7 @@ function MoveStyleChoices({
   readonly onChange: (chosen: ReadonlySet<string>) => void;
 }) {
   const translate = useTranslate();
+  const titleId = useId();
   if (state.kind === 'none') {
     return undefined;
   }
@@ -212,9 +214,10 @@ function MoveStyleChoices({
     onChange(next);
   };
   return (
-    <div className="extract-values move-styles">
+    <div className="extract-values move-styles" role="group" aria-labelledby={titleId}>
       <div className="extract-values-head">
-        <label>{translate('palette.create.styles.title')}</label>
+        <label id={titleId}>{translate('palette.create.styles.title')}</label>
+        {state.kind === 'ready' && <AllStylesCheck candidates={state.candidates} chosen={chosen} onChange={onChange} />}
       </div>
       {state.kind === 'ready' ? (
         <>
@@ -232,6 +235,34 @@ function MoveStyleChoices({
   );
 }
 
+// Ticks every style at once, the ones scrolled out of view too, and clears them once all are ticked; from a mixed list it
+// ticks the rest. One style has nothing to gather, so its own box is enough.
+function AllStylesCheck({
+  candidates,
+  chosen,
+  onChange,
+}: {
+  readonly candidates: readonly MoveStyleCandidate[];
+  readonly chosen: ReadonlySet<string>;
+  readonly onChange: (chosen: ReadonlySet<string>) => void;
+}) {
+  const translate = useTranslate();
+  if (candidates.length < 2) {
+    return undefined;
+  }
+  const names = candidates.map((candidate) => candidate.name);
+  const count = names.filter((name) => chosen.has(name)).length;
+  const checked = count === 0 ? false : count === names.length ? true : 'mixed';
+  return (
+    <CheckBox
+      className="move-style-all"
+      label={translate('palette.create.styles.all')}
+      checked={checked}
+      onToggle={() => onChange(new Set(checked === true ? [] : names))}
+    />
+  );
+}
+
 function MoveStyleRow({
   candidate,
   checked,
@@ -246,13 +277,14 @@ function MoveStyleRow({
   const reach = candidate.reach;
   return (
     <label className="extract-value">
-      <input
-        type="checkbox"
+      <CheckBox
+        className="move-style-check"
+        label={translate('palette.create.styles.checkAria', { name: candidate.name })}
         checked={checked}
-        aria-label={translate('palette.create.styles.checkAria', { name: candidate.name })}
-        onChange={() => onToggle(candidate.name)}
-      />
-      <CodeInline className="extract-value-name move-style-name" text={`.${candidate.name}`} />
+        onToggle={() => onToggle(candidate.name)}
+      >
+        <CodeInline className="extract-value-name move-style-name" text={`.${candidate.name}`} />
+      </CheckBox>
       {reach.kind === 'onlyHere' ? undefined : (
         <span className="extract-value-tag">
           {translate('palette.create.styles.alsoUsed')}
@@ -364,7 +396,7 @@ function ComponentNameField({
 }) {
   const translate = useTranslate();
   return (
-    <div>
+    <div className="create-name">
       <label>{translate('palette.create.name')}</label>
       <TipAnchor text={tip}>
         <input
@@ -441,9 +473,6 @@ type ValueChoice = 'move' | 'prop';
 /** The bulk control's state: one choice for every value that has one, or `mixed` when they differ. */
 type BulkChoice = ValueChoice | 'mixed';
 
-/** The most values a dialog lists; a piece reading more is a caller bug, not a list to draw. */
-const VALUE_ROWS_MAX = 256;
-
 // What the page does with each value the piece reads. Move leads because the
 // section and its data belong together; a value that can't move says why, in place
 // of a choice it doesn't have. The header summarises and sets every row at once; the
@@ -461,7 +490,6 @@ function ValueChoices({
   if (values.length === 0) {
     return undefined;
   }
-  assert(values.length <= VALUE_ROWS_MAX, 'ValueChoices: the values fit the list');
   const choosable = values.filter((value) => value.kind !== 'locked');
   const choose = (name: string, choice: ValueChoice): void => {
     const next = new Set(asProp);

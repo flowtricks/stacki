@@ -2,7 +2,10 @@
 // shows whole with no scroller; a long one (40) stops at five and a half rows, so the last visible row is cut through
 // its middle and not on a row boundary, scrolls inside its own rounded box (the title and help text stay outside it)
 // with a stable scrollbar gutter, keeps the focused checkbox in view when tabbing, draws a class in the ordinary text
-// color (never the yellow of highlighted CSS) and its source in the dim text color, in the dialog's window.
+// color (never the yellow of highlighted CSS) and its source in the dim text color, in the dialog's window. "Reads N
+// values" is the same list: same fill, row height and cut, with no shadow drawn in the gutter. Every field, list and the
+// Create button share one left and one right edge, the gaps between sections match, a long file name never cuts a short
+// class, and "Select all" is the app's blue when mixed and toggles from the keyboard, rows out of view included.
 // Method: jsdom has no layout, so the real dialog is rendered in Electron with the stylesheets the app loads
 // (the manner of test/renderer/cms/emdashDialogLayout.test.js), measured, and a screenshot of each case is written to
 // node_modules/.stacki-test/move-styles-list/screens. Skipped where no Chromium is available.
@@ -46,14 +49,15 @@ const check = (what, condition, detail) => {
      import { CreateComponentModal } from ${sourceSpecifier('src/features/palette/PaletteDialogs.tsx')}
      const candidates = (count) => Array.from({ length: count }, (_, index) => ({
        name: 'class-name-' + index,
-       homes: [index % 2 === 0 ? { kind: 'page' } : { kind: 'stylesheet', rel: 'src/styles/base.css' }],
+       homes: [index % 2 === 0 ? { kind: 'page' } : { kind: 'stylesheet', rel: 'src/styles/a-long-stylesheet-file-name-for-the-marketing-pages.css' }],
        reach: { kind: 'onlyHere' },
        checked: true,
      }))
      const root = createRoot(document.getElementById('root'))
-     window.renderDialog = (count) => root.render(React.createElement(CreateComponentModal, {
-       key: count,
-       source: { kind: 'ready', name: 'Card', label: '<article>', plan: () => ({ values: [] }), styles: async () => candidates(count) },
+     const values = (count, asProp) => Array.from({ length: count }, (_, index) => ({ kind: asProp.has('value' + index) ? 'prop' : 'move', name: 'value' + index }))
+     window.renderDialog = (count, valueCount = 0) => root.render(React.createElement(CreateComponentModal, {
+       key: count + ':' + valueCount,
+       source: { kind: 'ready', name: 'Card', label: '<article>', plan: (asProp) => ({ values: values(valueCount, asProp) }), styles: async () => candidates(count) },
        components: [], root: 'src/components', onClose() {}, onCreate() {},
      }))`,
   );
@@ -77,6 +81,9 @@ const check = (what, condition, detail) => {
       'src/ui/popup.css',
       'src/ui/menu.css',
       'src/ui/codeBlock.css',
+      'src/ui/infoHint.css',
+      'src/ui/segmentedTabs.css',
+      'src/ui/checkBox.css',
       'src/features/palette/createComponent.css',
     ]
       .map((file) => fs.readFileSync(path.join(ROOT, file), 'utf8'))
@@ -117,6 +124,27 @@ const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/
          colored: [...name.querySelectorAll('[style]')].map((span) => span.getAttribute('style')),
        };
      })()\`;
+     const FAMILY = \`(() => {
+       const rect = (element) => { const box = element.getBoundingClientRect(); return { left: box.left, right: box.right, top: box.top, bottom: box.bottom }; };
+       const [values, styles] = [...document.querySelectorAll('.modal .extract-value-list')];
+       const look = (list) => {
+         const style = getComputedStyle(list); const row = list.querySelector('.extract-value').getBoundingClientRect();
+         return { fill: style.backgroundColor, image: style.backgroundImage, padding: style.padding, radius: style.borderRadius,
+           gutter: style.scrollbarGutter, gap: style.rowGap, rowHeight: row.height, rowInset: row.left - list.getBoundingClientRect().left };
+       };
+       const sections = [...document.querySelector('.modal-body').children].map(rect);
+       return {
+         values: look(values), styles: look(styles),
+         valuesVisible: (values.clientHeight - 4) / 34, valuesScroll: values.scrollHeight > values.clientHeight,
+         choiceTrack: getComputedStyle(values.querySelector('.extract-value-choice')).backgroundColor,
+         edges: [document.querySelector('.create-name input'), document.querySelector('.create-folder .dd-trigger'), values, styles].map(rect),
+         create: rect(document.querySelector('.modal-footer .primary')),
+         gaps: sections.slice(1).map((section, index) => section.top - sections[index].bottom),
+         cutNames: [...styles.querySelectorAll('.move-style-name')].filter((name) => name.scrollWidth > name.clientWidth).length,
+       };
+     })()\`;
+     const TICKS = "[...document.querySelectorAll('.move-styles .extract-value [role=checkbox]')].filter((box) => box.getAttribute('aria-checked') === 'true').length";
+     const ALL = ".move-styles .extract-values-head [role=checkbox]";
      app.whenReady().then(async () => {
        const win = new BrowserWindow({ show: false, width: 900, height: 700, webPreferences: { backgroundThrottling: false } });
        await win.loadFile(path.join(__dirname, 'index.html'));
@@ -142,13 +170,34 @@ const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/
        // Tabbing to the 20th checkbox scrolls the list so that row is inside it.
        results.focus = await run(\`(() => {
          const list = document.querySelector('.move-styles .extract-value-list');
-         const box = list.querySelectorAll('input[type=checkbox]')[20];
+         const box = list.querySelectorAll('[role=checkbox]')[20];
          box.focus();
          const inside = box.getBoundingClientRect(); const frame = list.getBoundingClientRect();
          return { scrollTop: list.scrollTop, inView: inside.top >= frame.top && inside.bottom <= frame.bottom };
        })()\`);
        await waitFor({ what: 'the scrolled list at rest', read: () => run(MOTION_SETTLED_EXPRESSION), until: (settled) => settled === true });
        require('fs').writeFileSync(path.join(screens, 'rows-40-scrolled.png'), (await capturePageRetrying(win.webContents)).toPNG());
+       for (const [styles, values] of [[3, 1], [40, 40]]) {
+         await run('window.renderDialog(' + styles + ',' + values + ')');
+         await waitFor({ what: 'both lists', read: () => run("document.querySelectorAll('.modal .extract-value').length"), until: (shown) => shown === styles + values });
+         await waitFor({ what: 'the dialog at rest', read: () => run(MOTION_SETTLED_EXPRESSION), until: (settled) => settled === true });
+         results['family' + values] = await run(FAMILY);
+         require('fs').writeFileSync(path.join(screens, 'values-' + values + '.png'), (await capturePageRetrying(win.webContents)).toPNG());
+       }
+       // One tick makes "Select all" mixed; Space on it, as a keyboard sends it, ticks all 40.
+       await run("document.querySelector('.move-styles .extract-value .move-style-home').click()");
+       await waitFor({ what: 'the mixed state', read: () => run("document.querySelector('" + ALL + "').getAttribute('aria-checked')"), until: (state) => state === 'mixed' });
+       await waitFor({ what: 'the mixed box at rest', read: () => run(MOTION_SETTLED_EXPRESSION), until: (settled) => settled === true });
+       results.mixed = await run("(() => { const probe = document.createElement('i'); probe.style.color = 'var(--accent)'; document.body.append(probe); const accent = getComputedStyle(probe).color; probe.remove(); return { accent, ticks: " + TICKS + ", fill: getComputedStyle(document.querySelector('" + ALL + " .ui-check-box')).backgroundColor }; })()");
+       win.webContents.focus();
+       await run("document.querySelector('" + ALL + "').focus()");
+       for (const type of ['keyDown', 'char', 'keyUp']) {
+         win.webContents.sendInputEvent({ type, keyCode: 'Space' });
+       }
+       await waitFor({ what: 'Space to tick every style', read: () => run(TICKS), until: (ticked) => ticked === 40 });
+       await waitFor({ what: 'the ticks at rest', read: () => run(MOTION_SETTLED_EXPRESSION), until: (settled) => settled === true });
+       results.afterSpace = await run("({ state: document.querySelector('" + ALL + "').getAttribute('aria-checked'), ring: getComputedStyle(document.querySelector('" + ALL + " .ui-check-box')).outlineStyle })");
+       require('fs').writeFileSync(path.join(screens, 'select-all-focus.png'), (await capturePageRetrying(win.webContents)).toPNG());
        console.log(JSON.stringify(results));
        app.quit();
      }).catch((error) => { console.log(JSON.stringify({ probeError: String(error) })); app.quit(); });`,
@@ -183,6 +232,41 @@ const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/
     // The bound is a second and a half on the reference machine, scaled by how slow this one runs a fixed workload.
     const longMsBound = 1500 * measureSpeedFactor();
     check('400 rows mount quickly', results.longMs < longMsBound, `${results.longMs} ms against ${Math.round(longMsBound)} ms`);
+    const near = (left, right) => Math.abs(left - right) < 1;
+    for (const family of [results.family1, results.family40]) {
+      const shown = JSON.stringify(family);
+      check('the two lists look the same', JSON.stringify(family.values) === JSON.stringify(family.styles), shown);
+      check('one plain fill, with nothing drawn over the gutter', family.values.image === 'none' && family.values.gutter === 'stable', shown);
+      check('the choice draws no box inside the list', family.choiceTrack === 'rgba(0, 0, 0, 0)', family.choiceTrack);
+      check(
+        'fields and lists share their left and right edges',
+        family.edges.every((box) => near(box.left, family.edges[0].left) && near(box.right, family.edges[0].right)),
+        shown,
+      );
+      check('and end where Create ends', near(family.edges[0].right, family.create.right), shown);
+      check('a long file name never cuts a short class', family.cutNames === 0, String(family.cutNames));
+    }
+    check(
+      'the gaps between sections match',
+      results.family1.gaps.every((gap) => near(gap, results.family1.gaps[0])),
+      JSON.stringify(results.family1.gaps),
+    );
+    check('one value shows whole', !results.family1.valuesScroll, JSON.stringify(results.family1));
+    check(
+      '40 values scroll and are cut mid-row like the styles',
+      results.family40.valuesScroll && near(results.family40.valuesVisible, 5.5),
+      String(results.family40.valuesVisible),
+    );
+    check(
+      'one tick makes Select all mixed, in the accent',
+      results.mixed.ticks === 1 && results.mixed.fill === results.mixed.accent,
+      JSON.stringify(results.mixed),
+    );
+    check(
+      'Space ticks every style and the box shows its focus',
+      results.afterSpace.state === 'true' && results.afterSpace.ring === 'solid',
+      JSON.stringify(results.afterSpace),
+    );
     check('tabbing to a far row scrolls it into view', results.focus.inView && results.focus.scrollTop > 0, JSON.stringify(results.focus));
   }
   if (failures.length > 0) {
