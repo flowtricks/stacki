@@ -157,6 +157,72 @@ function MenuLayer(props: LayerProps) {
   );
 }
 
+interface SubmenuPanelProps {
+  readonly anchor: HTMLElement | undefined;
+  /** Whether focus moves into the panel (opened by key or click) or stays on its row (opened by hover). */
+  readonly focusInto: boolean;
+  readonly label: string;
+  readonly className: string;
+  readonly onDismiss: () => void;
+  readonly onPointerInside: () => void;
+  readonly children: ReactNode;
+}
+
+// A submenu row's own panel (menuModel's `panel`): drawn like a submenu layer beside its row, with the same
+// placement and dismissal, but the caller's surface inside. Opening by hover leaves focus on the row, exactly
+// as a submenu does; opening by key or click puts it on the panel's first field, else its first button.
+function SubmenuPanel(props: SubmenuPanelProps) {
+  const [surface, setSurface] = useState<HTMLDivElement | undefined>(undefined);
+  const [position, setPosition] = useState<MenuPosition | undefined>(undefined);
+  const attachSurface = useCallback<RefCallback<HTMLDivElement>>((element) => {
+    setSurface(element ?? undefined);
+  }, []);
+  useMenuPlacement({ surface, anchor: props.anchor, placement: 'right-start', open: true, setPosition });
+  useLayoutEffect(() => {
+    if (props.focusInto && surface !== undefined) {
+      surface.querySelector<HTMLInputElement>('input')?.focus({ preventScroll: true });
+    }
+  }, [props.focusInto, surface]);
+  const estimate =
+    position ??
+    (props.anchor === undefined
+      ? undefined
+      : placeMenuInReadingDirection(
+          boxOf(props.anchor),
+          { width: SUBMENU_PANEL_ESTIMATE_WIDTH_PX, height: SUBMENU_PANEL_ESTIMATE_HEIGHT_PX },
+          windowSize(),
+          'right-start',
+        ));
+  const style: CSSProperties = {
+    position: 'fixed',
+    left: estimate?.left ?? 0,
+    top: estimate?.top ?? 0,
+    ...(estimate?.heightMax === undefined ? {} : { maxHeight: estimate.heightMax }),
+  };
+  return (
+    <Popup
+      mode="popover"
+      open
+      anchor={props.anchor}
+      onClose={props.onDismiss}
+      ref={attachSurface}
+      className={`menu-surface ${props.className}`}
+      role="dialog"
+      label={props.label}
+      style={style}
+      onMouseDown={(event) => event.stopPropagation()}
+      onMouseEnter={props.onPointerInside}
+    >
+      {props.children}
+    </Popup>
+  );
+}
+
+// Before the panel is measured, placeMenu needs some size: a wide panel's height is its own max-height's job,
+// and the measure corrects the rest before anything paints.
+const SUBMENU_PANEL_ESTIMATE_WIDTH_PX = 300;
+const SUBMENU_PANEL_ESTIMATE_HEIGHT_PX = 560;
+
 interface PlacementInput {
   readonly surface: HTMLDivElement | undefined;
   readonly anchor: HTMLElement | undefined;
@@ -184,7 +250,7 @@ function useMenuPlacement({ surface, anchor, placement, open, setPosition }: Pla
 // A placement names reading-order sides: `below-start` lines the menu up with where its trigger's text starts, and a
 // submenu opens on the side reading continues to. In a right-to-left interface that is the right edge and the left
 // side, so the window is mirrored, the menu placed in the mirror, and the result mirrored back. Left to right is unchanged.
-function placeMenuInReadingDirection(anchor: Box, size: Size, viewport: Size, placement: MenuPlacement): MenuPosition {
+export function placeMenuInReadingDirection(anchor: Box, size: Size, viewport: Size, placement: MenuPlacement): MenuPosition {
   if (document.documentElement.dir !== 'rtl') {
     return placeMenu(anchor, size, viewport, placement);
   }
@@ -388,22 +454,35 @@ function MenuRows({ entries, autoFocus, closeAll, onCloseSelf }: RowsProps) {
           />
         );
       })}
-      {submenu !== undefined && open?.kind === 'submenu' && (
-        <MenuLayer
-          open
-          anchor={rowRefs.current[submenu.index]}
-          entries={open.entries}
-          label={open.label}
-          placement="right-start"
-          widthPxMin={SUBMENU_WIDTH_PX_MIN}
-          className=""
-          autoFocus={submenu.focusInto}
-          onDismiss={() => closeSubmenu(submenu.index)}
-          closeAll={closeAll}
-          onCloseSelf={() => closeSubmenu(submenu.index)}
-          onPointerInside={clearTimer}
-        />
-      )}
+      {submenu !== undefined &&
+        open?.kind === 'submenu' &&
+        (open.panel !== undefined ? (
+          <SubmenuPanel
+            anchor={rowRefs.current[submenu.index]}
+            focusInto={submenu.focusInto}
+            label={open.label}
+            className={open.panelClassName ?? ''}
+            onDismiss={() => closeSubmenu(submenu.index)}
+            onPointerInside={clearTimer}
+          >
+            {open.panel}
+          </SubmenuPanel>
+        ) : (
+          <MenuLayer
+            open
+            anchor={rowRefs.current[submenu.index]}
+            entries={open.entries}
+            label={open.label}
+            placement="right-start"
+            widthPxMin={SUBMENU_WIDTH_PX_MIN}
+            className=""
+            autoFocus={submenu.focusInto}
+            onDismiss={() => closeSubmenu(submenu.index)}
+            closeAll={closeAll}
+            onCloseSelf={() => closeSubmenu(submenu.index)}
+            onPointerInside={clearTimer}
+          />
+        ))}
     </div>
   );
 }

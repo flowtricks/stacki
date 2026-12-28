@@ -594,6 +594,11 @@
       "file": "src/features/audits/lint/LintToolSettings.tsx",
       "pattern": "{shown.length === 0 && <p className=\"audits-note\">",
       "reason": "The empty state of a tool's audit list in Settings (no audits yet, or none match the search), in place of the list, as the panel's empty line is."
+    },
+    {
+      "file": "src/features/ai/composer/ModelPickerPanel.tsx",
+      "pattern": "className=\"menu-note\"",
+      "reason": "The picker panel's empty search result: the line stands in place of the model list itself, as a menu note stands in the shared Menu, never appended under a field."
     }
   ]
 }
