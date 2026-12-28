@@ -2762,6 +2762,7 @@
     "src/features/style/model/cssRuleView.ts",
     "src/features/style/model/cssVars.ts",
     "src/features/style/model/customValueSeed.ts",
+    "src/features/style/model/declaredValue.ts",
     "src/features/style/model/defaultSelector.ts",
     "src/features/style/model/definedAnswers.ts",
     "src/features/style/model/deviceContext.ts",

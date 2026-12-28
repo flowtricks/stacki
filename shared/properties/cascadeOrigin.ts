@@ -16,7 +16,8 @@ export const parseCascadeOrigin = object({
   selector: text,
   /** The stylesheet's file (a development style tag's id or a link's address), when it has one. */
   file: optional(text),
-  /** The declared value for this property as the browser holds it (a shorthand arrives expanded). */
+  /** The declared value for this property as the browser holds it (a shorthand arrives expanded); '' for a
+   *  longhand set through a shorthand that holds a `var()`, which has no text of its own. */
   value: text,
   important: boolean,
   /** The cascade layer's dotted name, absent when unlayered. */
