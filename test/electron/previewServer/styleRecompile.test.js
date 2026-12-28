@@ -135,6 +135,25 @@ test('a real style change compiles on the server first, then passes', async () =
   }
 });
 
+// Cloudflare's worker keeps its copy of a module while Vite holds a compiled one, which the early compile makes.
+test('a style change is marked changed again, after its compile, where modules run in another process', async () => {
+  const { markers, morph, file, dispose } = await preview();
+  try {
+    const page = file('index.astro', PAGE('red'));
+    markers.load.handler(page);
+    file('index.astro', PAGE('blue'));
+    const { server, log } = fakeServer(page, ['client', 'ssr', 'prerender']);
+    for (const [name, environment] of Object.entries(server.environments)) {
+      environment.moduleGraph.invalidateModule = (module) => log.push(`forget ${name} ${module.url}`);
+    }
+    server.environments.prerender.runner = {};
+    await hotUpdate(morph, page, server, log);
+    assert.deepEqual(log, ['start ssr /src/pages/index.astro', 'end ssr', 'forget ssr /src/pages/index.astro', 'returned']);
+  } finally {
+    dispose();
+  }
+});
+
 test('typing into the template never sends the stylesheet or compiles', async () => {
   const { markers, morph, file, dispose } = await preview();
   try {

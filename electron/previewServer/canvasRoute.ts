@@ -51,12 +51,16 @@ export function canvasRouteRewrite(url: string | undefined): string | undefined 
 }
 
 /** A connect middleware that hands canvas page requests to the canvas route (see the file's header). */
-export function canvasRouteMiddleware(request: { url?: string | undefined }, _response: unknown, next: () => void): void {
+export function canvasRouteMiddleware(request: { url?: string | undefined; originalUrl?: string | undefined }, _response: unknown, next: () => void): void {
   const rewritten = canvasRouteRewrite(request.url);
   if (rewritten !== undefined) {
     // A rewrite is how connect hands a request to another route: the request's own url is what the next handler reads.
     // eslint-disable-next-line no-param-reassign -- connect's documented way to rewrite a request
     request.url = rewritten;
+    // Cloudflare's Vite plugin renders the address connect saved before any middleware ran, which undid the rewrite:
+    // the preview route then answered with no component, and every canvas said "The component rendered nothing."
+    // eslint-disable-next-line no-param-reassign -- the same rewrite, for a handler that reads the saved address
+    request.originalUrl = rewritten;
   }
   next();
 }
