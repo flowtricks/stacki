@@ -291,6 +291,7 @@ export const messages = {
   'ai.error.chatsFull': {
     other: '프로젝트에는 채팅을 최대 {count}개까지 보관할 수 있습니다. 새로 시작하려면 일부를 삭제하세요.',
   },
+  'ai.error.cliIncomplete': '{agent}이(가) 설치되어 있지만 일부가 없습니다. {agent}을(를) 다시 설치한 다음 다시 시도하세요.',
   'ai.error.compacting': '대화를 압축하고 있습니다. 완료되면 메시지를 보내세요.',
   'ai.error.diffGone': '이 변경 사항은 더 이상 검토용으로 보관되어 있지 않아 diff를 볼 수 없습니다.',
   'ai.error.dropOtherSection': '놓으려는 위치의 채팅이 다른 섹션에 있습니다.',
@@ -696,6 +697,7 @@ export const messages = {
   'ai.setup.failed.install': '{agent}이(가) 설치되지 않았습니다',
   'ai.setup.failed.signIn': '로그인이 완료되지 않았습니다',
   'ai.setup.failed.signOut': '로그아웃이 완료되지 않았습니다',
+  'ai.setup.failed.start': '{agent}을(를) 시작할 수 없습니다',
   'ai.setup.install.action': '{agent} 설치',
   'ai.setup.install.text': '이 컴퓨터에 아직 {agent}이(가) 없습니다. Stacki가 대신 설치하며, 1분 정도 걸립니다.',
   'ai.setup.install.title': '{agent} 설치',

@@ -53,8 +53,8 @@ function fakeHost(adapterEnvironment: Record<string, string> = {}) {
   const userData = temporary('user');
   const bin = temporary('bin');
   for (const cli of ['claude', 'codex']) {
-    // Windows finds a CLI by its .cmd or .exe name, so the stand-in carries the extension there.
-    fs.writeFileSync(path.join(bin, process.platform === 'win32' ? `${cli}.cmd` : cli), '#!/bin/sh\n', { mode: 0o755 });
+    // An .exe on Windows: a claude.cmd with no program behind it is refused (claudeWindowsProgram.ts).
+    fs.writeFileSync(path.join(bin, process.platform === 'win32' ? `${cli}.exe` : cli), '#!/bin/sh\n', { mode: 0o755 });
   }
   fs.writeFileSync(path.join(root, 'notes.txt'), 'line one\nline two\n');
   const store = new ChatStore(path.join(userData, 'ai'));

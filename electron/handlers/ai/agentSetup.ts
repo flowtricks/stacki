@@ -71,7 +71,15 @@ import { NO_KEY_SOURCE, SAVED_KEY_SOURCE, type ClaudeBillingSignal } from '../..
 import { AGENTS, AGENT_IDS, type AgentId } from '../../../shared/properties/ai/agentIds';
 import { findCli, type CliFileSystem } from './agentRegistry';
 import { CLAUDE_API_KEY_VARIABLE, claudeSettingsArguments, claudeSubscriptionEnvironment, type ClaudeBilling } from '../../lib/claudeSubscriptionOnly';
-import { describeAttempt, realFileSystem, resolveWindowsCommand, type CommandFileSystem, type CommandLine, type ResolvedCommand } from './windowsCommand';
+import {
+  describeAttempt,
+  realFileSystem,
+  resolveWindowsCommand,
+  runnableCli,
+  type CommandFileSystem,
+  type CommandLine,
+  type ResolvedCommand,
+} from './windowsCommand';
 import { described } from './aiMessages';
 import { stopProcessTree } from '../../lib/nodeTools';
 import { readSignInLink, SIGN_IN_LINK_LIMITS, type SignInLinkReading, type SignInPrinting } from './signInLink';
@@ -574,7 +582,19 @@ export class AgentSetup {
       environment: this.deps.environment(),
       platform: this.deps.cliPlatform ?? this.deps.platform ?? process.platform,
       ...this.cliFileSystem(),
+      ...(this.deps.fileSystem === undefined ? {} : { commandFileSystem: this.deps.fileSystem }),
     });
+  }
+
+  /** Whether Windows has a program to start behind the CLI's shim (windowsCommand.ts); always true elsewhere. */
+  private startable(cli: string): boolean {
+    const runnable = runnableCli(cli, {
+      platform: this.deps.cliPlatform ?? this.deps.platform ?? process.platform,
+      environment: this.deps.environment(),
+      home: this.deps.home ?? os.homedir(),
+      fileSystem: this.deps.fileSystem ?? realFileSystem(fs),
+    });
+    return runnable !== undefined;
   }
 
   /** Forgets any pending retry, and makes every check already under way out of date. */
@@ -607,6 +627,16 @@ export class AgentSetup {
     const cli = this.cli(agent);
     if (cli === undefined) {
       return this.set({ agent, step: 'missing' });
+    }
+    if (!this.startable(cli)) {
+      // Asked anything, it would only fail to start, which reads as "the sign-in could not be checked" and mends nothing.
+      return this.set({
+        agent,
+        step: 'failed',
+        during: 'start',
+        ...described('ai.error.cliIncomplete', { agent: AGENTS[agent].label }),
+        details: this.attemptDetails(cli, ''),
+      });
     }
     if (agent === 'claude' && this.billing() === 'api-key') {
       // The person's key is the sign-in: there is no account to ask the CLI about, and no process to start for it.

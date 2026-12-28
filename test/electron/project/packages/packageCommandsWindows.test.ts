@@ -134,7 +134,13 @@ test('an argument cmd.exe would rewrite is a programmer error and crashes', () =
 
 function fakeFileSystem(files: readonly string[]): CommandFileSystem {
   const lower = new Set(files.map((file) => file.toLowerCase()));
-  return { fileExists: (file) => lower.has(file.toLowerCase()), readText: () => undefined, listDirectory: () => [] };
+  return {
+    fileExists: (file) => lower.has(file.toLowerCase()),
+    readText: () => undefined,
+    listDirectory: () => [],
+    isProgram: () => false,
+    realPath: () => undefined,
+  };
 }
 
 function resolveNpm(files: readonly string[]): string {

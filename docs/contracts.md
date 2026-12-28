@@ -3386,6 +3386,12 @@ logout`, `codex logout`. The CLI stores the credentials; Stacki reads only what 
 prints, shows the account's name and plan, and the email only inside the account menu (held in
 memory, never stored or logged). Setup is detected again each time a chat opens and after each step.
 
+On Windows an npm, pnpm, Yarn or Volta install puts a `claude.cmd` shim on the PATH, which nothing can start without a
+shell. Every command and the adapter (`CLAUDE_CODE_EXECUTABLE`) get the program behind it (`runnableCli`,
+`claudeWindowsProgram.ts`): `claude.exe`, or `cli.js` for Claude Code 2.1.112 and older, whose `node.exe` folder is then
+added to the end of the adapter's PATH. A shim with nothing behind it reads as `missing-cli`, and the setup answers
+`failed` with `during: 'start'`, whose card installs Claude again.
+
 A status check answers `ready`, `signed-out` (the CLI said so) or `unchecked` (it timed out after
 `statusMsMax`, crashed, or printed something unreadable). Claude's answer is read from normal output
 only; Codex answers on the error stream, so both are read. `unchecked` blocks nothing: a quiet note
