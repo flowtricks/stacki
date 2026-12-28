@@ -150,7 +150,9 @@ text. Page readiness refreshes it, and page, project, and layout changes discard
 inventory, because the inventory reaches the types of every Desktop-only feature and each
 file a Studio release carries counts against its limit. Shapes several results are built from
 are in `ipcWire.ts`. `shared/ipc/preloadApi.ts` maps the public preload method names to
-those channels. A new or changed channel must update all three files and add known-good and malformed cases under
+those channels. The Fonts, Redirects, Config and Packages screens' channels are declared for all
+three in `settingsScreenChannels.ts`; Studio has no such screens and puts an empty module in its
+place. A new or changed channel must update all three files and add known-good and malformed cases under
 `test/shared/ipc/` or the renderer boundary's focused test.
 
 Electron handlers call `parseIpcPayload` before using input. Renderer modules do

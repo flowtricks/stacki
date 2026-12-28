@@ -13,8 +13,8 @@ import { exactVersion, packageName, type PackageSource } from './packageNames';
 import { PACKAGES_LIMITS } from './packagesLimits';
 import type { UpdateKind } from './semver';
 
-// The names the glossary (packageGlossary.ts) can answer with. Declared here because Studio carries this contract and
-// never looks a package up: importing them from there made its release ship the glossary.
+// The names the glossary (packageGlossary.ts) can answer with. Declared here so whoever carries this contract
+// does not carry the glossary with it.
 export const GLOSSARY_IDS = [
   'astro',
   'alpinejs',

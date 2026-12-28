@@ -5,15 +5,6 @@ import type { AssetResults } from './assetResults';
 import type { ContentResults } from './contentResults';
 import type { GitResults } from './gitResults';
 import type { RemoteWireDocument } from '../properties/cmsRemoteTypeWire';
-import type { FontInspection, FontPlan, FontsChanged, FontsResult, FontsState } from '../properties/fonts/fontsContract';
-import type { FontCatalog } from '../properties/fonts/fontCatalog';
-import type { PackageFonts } from '../properties/fonts/fontProviderRequests';
-import type { FontCapabilities } from '../properties/fonts/fontCapabilities';
-import type { FontSample } from '../properties/fonts/fontChanges';
-import type { LiteralChanged, LiteralPlan, SettingTrace, TraceResult } from '../properties/settingTrace/settingTraceContract';
-import type { RedirectsChanged, RedirectsPlan, RedirectsResult, RedirectsSource, RedirectsState } from '../properties/redirects/redirectsContract';
-import type { ConfigChanged, ConfigOptionsState, ConfigPlan, ConfigResult, ConfigSource } from '../properties/configOptions/configOptionsContract';
-import type { JobStatus, PackageDetails, PackageFlag, PackagesPlan, PackagesResult, PackagesState, SearchHit } from '../properties/packages/packagesContract';
 import type { SeoChanged, SeoResult, SeoSourceText, SeoState } from '../properties/seo/seoContract';
 import type { GeneratedReply } from '../properties/seo/seoGenerated';
 import type { MessageRef } from '../core/i18n/messageReference';
@@ -29,6 +20,7 @@ import type { CodeFormatReply, CodeIntelReply } from './codeIntel';
 import type { FileExplorerResults } from './fileExplorer';
 import type { FormattingResults } from './formattingChannels';
 import type { LintAuditsResults } from './lintAuditsChannels';
+import type { SettingsScreenResults } from './settingsScreenChannels';
 import type { DesignSessionResults } from './designSession'; // Design mode (experimental): docs/design-mode/REMOVE.md
 import type { AppFileAnswer } from '../properties/appFiles';
 import type { AppAccessToken, AppAuthStatus } from '../properties/appAuth';
@@ -172,7 +164,17 @@ export type WirePageEdit =
 
 // DesignSessionResults: Design mode (experimental), docs/design-mode/REMOVE.md.
 export interface IpcResults
-  extends AssetResults, ContentResults, GitResults, AiResults, AgentResults, FileExplorerResults, FormattingResults, LintAuditsResults, DesignSessionResults {
+  extends
+    AssetResults,
+    ContentResults,
+    GitResults,
+    AiResults,
+    AgentResults,
+    FileExplorerResults,
+    FormattingResults,
+    LintAuditsResults,
+    SettingsScreenResults,
+    DesignSessionResults {
   readonly 'ai:billing': ClaudeBillingReply;
   readonly 'codeIntel:request': CodeIntelReply;
   readonly 'code:format': CodeFormatReply;
@@ -511,47 +513,6 @@ export interface IpcResults
   readonly 'seo:revert': SeoResult<SeoChanged>;
   readonly 'seo:readSource': SeoResult<SeoSourceText>;
   readonly 'seo:saveSource': SeoResult<SeoChanged>;
-  readonly 'fonts:read': FontsResult<FontsState>;
-  readonly 'fonts:inspect': FontsResult<FontInspection>;
-  readonly 'fonts:choose': FontsResult<FontInspection>;
-  readonly 'fonts:preview': FontsResult<FontPlan>;
-  readonly 'fonts:setUp': FontsResult<FontsChanged>;
-  readonly 'fonts:revert': FontsResult<FontsChanged>;
-  readonly 'fonts:previewChange': FontsResult<FontPlan>;
-  readonly 'fonts:change': FontsResult<FontsChanged>;
-  readonly 'fonts:recover': FontsResult<FontsChanged>;
-  readonly 'fonts:catalog': FontsResult<FontCatalog>;
-  readonly 'fonts:packageFonts': FontsResult<PackageFonts>;
-  readonly 'fonts:onlinePreview': FontsResult<{ readonly bytes: Uint8Array }>;
-  readonly 'fonts:sample': FontsResult<FontSample>;
-  readonly 'fonts:capabilities': FontsResult<FontCapabilities>;
-  readonly 'fonts:fileSample': FontsResult<FontSample>;
-  readonly 'redirects:read': RedirectsResult<RedirectsState>;
-  readonly 'redirects:preview': RedirectsResult<RedirectsPlan>;
-  readonly 'redirects:change': RedirectsResult<RedirectsChanged>;
-  readonly 'redirects:revert': RedirectsResult<RedirectsChanged>;
-  readonly 'redirects:readSource': RedirectsResult<RedirectsSource>;
-  readonly 'redirects:saveSource': RedirectsResult<RedirectsChanged>;
-  readonly 'trace:read': TraceResult<SettingTrace>;
-  readonly 'trace:preview': TraceResult<LiteralPlan>;
-  readonly 'trace:change': TraceResult<LiteralChanged>;
-  readonly 'trace:revert': TraceResult<LiteralChanged>;
-  readonly 'config:read': ConfigResult<ConfigOptionsState>;
-  readonly 'config:preview': ConfigResult<ConfigPlan>;
-  readonly 'config:change': ConfigResult<ConfigChanged>;
-  readonly 'config:revert': ConfigResult<ConfigChanged>;
-  readonly 'config:readSource': ConfigResult<ConfigSource>;
-  readonly 'config:saveSource': ConfigResult<ConfigChanged>;
-  readonly 'packages:read': PackagesResult<PackagesState>;
-  readonly 'packages:consent': PackagesResult<PackagesState>;
-  readonly 'packages:check': PackagesResult<PackagesState>;
-  readonly 'packages:search': PackagesResult<readonly SearchHit[]>;
-  readonly 'packages:details': PackagesResult<PackageDetails>;
-  readonly 'packages:flags': PackagesResult<readonly PackageFlag[]>;
-  readonly 'packages:plan': PackagesResult<PackagesPlan>;
-  readonly 'packages:start': PackagesResult<{ readonly id: string }>;
-  readonly 'packages:job': PackagesResult<JobStatus>;
-  readonly 'packages:cancel': PackagesResult<{ readonly cancelled: true }>;
   readonly 'seo:generated': GeneratedReply;
   readonly 'seo:build': GeneratedReply;
   readonly 'seo:cancelBuild': { readonly ok: true };

@@ -54,8 +54,8 @@ export interface OtherRedirects {
   readonly unreadable: boolean;
 }
 
-// What redirectChecks.ts can find. Declared here, not beside the checks, because Studio carries this contract and
-// runs no check: importing the type from there made its release ship the checker and the matcher as well.
+// What redirectChecks.ts can find. Declared here, not beside the checks, so whoever carries this contract does not
+// carry the checker and the matcher with it.
 export const REDIRECT_PROBLEM_CODES = ['loop', 'chain', 'duplicate', 'page-hidden', 'no-page', 'slash', 'case'] as const;
 export type RedirectProblemCode = (typeof REDIRECT_PROBLEM_CODES)[number];
 

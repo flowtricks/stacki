@@ -27,8 +27,8 @@ export {
   type SiteSource as ConfigSource,
 } from '../siteSettings/siteSettingsContract';
 
-// What envSchema.ts reads from `env.schema`. Declared here because Studio carries this contract and never reads a
-// schema: importing the types from there made its release ship the reader.
+// What envSchema.ts reads from `env.schema`. Declared here so whoever carries this contract does not carry
+// the schema reader with it.
 export const ENV_FIELD_TYPES = ['string', 'number', 'boolean', 'enum'] as const;
 export type EnvFieldType = (typeof ENV_FIELD_TYPES)[number];
 

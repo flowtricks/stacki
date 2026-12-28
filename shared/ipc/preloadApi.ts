@@ -1,8 +1,9 @@
 // The preload surface shares payload types with main registration. Results remain
 // unknown until a renderer boundary parses them; this file has no runtime imports.
 import type { IpcPayloads } from './ipcPayloads';
+import type { SettingsScreenMethods } from './settingsScreenChannels';
 
-interface InvokeChannels {
+interface InvokeChannels extends SettingsScreenMethods {
   readonly createDefaultsCanvas: 'project:createDefaultsCanvas';
   readonly removeDefaultsCanvas: 'project:removeDefaultsCanvas';
   readonly listInstructions: 'instructions:list';
@@ -170,47 +171,6 @@ interface InvokeChannels {
   readonly revertSeo: 'seo:revert';
   readonly readSeoSource: 'seo:readSource';
   readonly saveSeoSource: 'seo:saveSource';
-  readonly readFonts: 'fonts:read';
-  readonly inspectFonts: 'fonts:inspect';
-  readonly chooseFonts: 'fonts:choose';
-  readonly previewFontSetup: 'fonts:preview';
-  readonly setUpFont: 'fonts:setUp';
-  readonly revertFonts: 'fonts:revert';
-  readonly previewFontChange: 'fonts:previewChange';
-  readonly changeFont: 'fonts:change';
-  readonly recoverFonts: 'fonts:recover';
-  readonly fontCatalog: 'fonts:catalog';
-  readonly fontPackages: 'fonts:packageFonts';
-  readonly previewOnlineFont: 'fonts:onlinePreview';
-  readonly fontSample: 'fonts:sample';
-  readonly fontCapabilities: 'fonts:capabilities';
-  readonly fontFileSample: 'fonts:fileSample';
-  readonly readRedirects: 'redirects:read';
-  readonly previewRedirects: 'redirects:preview';
-  readonly changeRedirects: 'redirects:change';
-  readonly revertRedirects: 'redirects:revert';
-  readonly readRedirectsSource: 'redirects:readSource';
-  readonly saveRedirectsSource: 'redirects:saveSource';
-  readonly traceSetting: 'trace:read';
-  readonly previewTracedLiteral: 'trace:preview';
-  readonly changeTracedLiteral: 'trace:change';
-  readonly revertTracedLiteral: 'trace:revert';
-  readonly readConfigOptions: 'config:read';
-  readonly previewConfigOptions: 'config:preview';
-  readonly changeConfigOptions: 'config:change';
-  readonly revertConfigOptions: 'config:revert';
-  readonly readConfigSource: 'config:readSource';
-  readonly saveConfigSource: 'config:saveSource';
-  readonly readPackages: 'packages:read';
-  readonly consentPackages: 'packages:consent';
-  readonly checkPackages: 'packages:check';
-  readonly searchPackages: 'packages:search';
-  readonly packageDetails: 'packages:details';
-  readonly packageFlags: 'packages:flags';
-  readonly planPackageChange: 'packages:plan';
-  readonly startPackageChange: 'packages:start';
-  readonly packageJob: 'packages:job';
-  readonly cancelPackageChange: 'packages:cancel';
   readonly readSeoGenerated: 'seo:generated';
   readonly buildSeo: 'seo:build';
   readonly cancelSeoBuild: 'seo:cancelBuild';
