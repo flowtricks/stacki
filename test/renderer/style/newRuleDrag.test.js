@@ -255,6 +255,9 @@ async function runCase({ driver, window, entry, problems, screenshots }) {
     (own) => own === true,
   );
   const seen = await driver.canvasEvaluate('window.__dragSeen.stop()');
+  if (seen.length === 0) {
+    problems.push('nothing was recorded after the release');
+  }
   if (seen.some((value) => value !== wanted)) {
     problems.push(`after the release the canvas went ${seen.join(' → ')}`);
   }
@@ -288,22 +291,32 @@ function pixelsOf(label) {
   return amount === undefined ? `(unreadable label ${label})` : `${Math.round(Number(amount) * (unit === 'rem' ? 16 : 1) * 100) / 100}px`;
 }
 
-// Every value the element paints from here on, read after each frame.
+// Every value the element paints from here on. A frame's animation callbacks can still change the page (the app puts a
+// held value back in one), so the reading is made after all of them, in the same frame: by a resize observer, on an element
+// of ours that changes size every frame. A reading made after the paint also saw a stylesheet that arrived in between
+// and that the app had put right before the next paint, so the test failed for a value nobody could see.
 async function record(driver, selector, property) {
   await driver.canvasEvaluate(`(() => {
     const seen = [];
     let on = true;
-    const channel = new MessageChannel();
-    const next = () => requestAnimationFrame(() => channel.port2.postMessage(0));
-    channel.port1.onmessage = () => {
-      if (!on) return;
+    const ruler = document.createElement('div');
+    ruler.style.cssText = 'position: fixed; visibility: hidden; height: 1px; width: 1px';
+    document.documentElement.append(ruler);
+    const observer = new ResizeObserver(() => {
       const element = document.querySelector(${jsLiteral(selector)});
       const value = element ? getComputedStyle(element).getPropertyValue(${jsLiteral(property)}) : 'gone';
       if (value !== seen[seen.length - 1]) seen.push(value);
-      next();
+    });
+    observer.observe(ruler);
+    let frames = 0;
+    const next = () => {
+      if (!on) return;
+      frames += 1;
+      ruler.style.width = (1 + (frames % 2)) + 'px';
+      requestAnimationFrame(next);
     };
-    window.__dragSeen = { stop: () => { on = false; return seen; } };
-    next();
+    requestAnimationFrame(next);
+    window.__dragSeen = { stop: () => { on = false; observer.disconnect(); ruler.remove(); return seen; } };
     return 0;
   })()`);
 }
