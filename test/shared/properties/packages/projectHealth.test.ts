@@ -123,9 +123,9 @@ test('the package manager: missing tool, conflicting lockfiles, no lockfile, oth
   const conflictAndNoLock = kinds(state({ manager: { ...state().manager, lockfile: undefined, conflicts: ['yarn'] } }));
   assert.ok(conflictAndNoLock.includes('manager-conflict'));
   assert.ok(!conflictAndNoLock.includes('manager-no-lockfile'), 'one row for one cause');
-  const pnpm = projectHealth(state({ block: 'not-npm', manager: { ...state().manager, manager: 'pnpm', lockfile: 'pnpm-lock.yaml' } }));
-  assert.equal(pnpm.calm, 'nothing-found', 'changes being npm only is an offer, not a problem');
-  assert.ok(pnpm.rows.some((each) => each.kind === 'changes-other-manager'));
+  const yarn = projectHealth(state({ block: 'other-manager', manager: { ...state().manager, manager: 'yarn', lockfile: 'yarn.lock' } }));
+  assert.equal(yarn.calm, 'nothing-found', 'changes with npm and pnpm only is an offer, not a problem');
+  assert.ok(yarn.rows.some((each) => each.kind === 'changes-other-manager'));
 });
 
 test('updates: counted by size beside Astro, failed checks said, and Astro not counted twice', () => {

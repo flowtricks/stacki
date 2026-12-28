@@ -11,6 +11,7 @@ import type {
   PackageUse,
   PackageWarning,
 } from '../../../shared/properties/packages/packagesContract';
+import type { PackageManager } from '../../../shared/properties/packageManager';
 import type { MessageKey, Translator } from '../../lib/i18n/localeContext';
 
 export const PACKAGES_ERROR_KEYS: Readonly<Record<PackagesErrorCode, MessageKey>> = {
@@ -29,10 +30,10 @@ export const PACKAGES_ERROR_KEYS: Readonly<Record<PackagesErrorCode, MessageKey>
   filesystem: 'packages.error.filesystem',
 };
 
-export const BLOCK_KEYS: Readonly<Record<ChangeBlock, { readonly label: MessageKey; readonly help: MessageKey }>> = {
+const BLOCK_KEYS: Readonly<Record<ChangeBlock, { readonly label: MessageKey; readonly help: MessageKey }>> = {
   'no-manifest': { label: 'packages.block.noManifest', help: 'packages.block.noManifestHelp' },
   'manifest-unreadable': { label: 'packages.block.manifestUnreadable', help: 'packages.block.manifestUnreadableHelp' },
-  'not-npm': { label: 'packages.block.notNpm', help: 'packages.block.notNpmHelp' },
+  'other-manager': { label: 'packages.block.otherManager', help: 'packages.block.otherManagerHelp' },
   'no-lockfile': { label: 'packages.block.noLockfile', help: 'packages.block.noLockfileHelp' },
   'lock-conflict': { label: 'packages.block.lockConflict', help: 'packages.block.lockConflictHelp' },
   'lock-unreadable': { label: 'packages.block.lockUnreadable', help: 'packages.block.lockUnreadableHelp' },
@@ -40,6 +41,12 @@ export const BLOCK_KEYS: Readonly<Record<ChangeBlock, { readonly label: MessageK
   'not-installed': { label: 'packages.block.notInstalled', help: 'packages.block.notInstalledHelp' },
   'tool-missing': { label: 'packages.block.toolMissing', help: 'packages.block.toolMissingHelp' },
 };
+
+/** The words for a block. Only npm comes with Node.js: another manager that is missing has to be installed. */
+export function blockKeys(block: ChangeBlock, manager: PackageManager): { readonly label: MessageKey; readonly help: MessageKey } {
+  const keys = BLOCK_KEYS[block];
+  return block === 'tool-missing' && manager !== 'npm' ? { label: keys.label, help: 'packages.health.managerMissingHelp' } : keys;
+}
 
 export const GLOSSARY_KEYS: Readonly<Record<GlossaryId, MessageKey>> = {
   astro: 'packages.glossary.astro',

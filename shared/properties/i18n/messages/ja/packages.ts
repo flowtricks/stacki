@@ -62,15 +62,15 @@ export const messages = {
   'packages.block.manifestUnreadableHelp': 'package.json にエラーがあるか大きすぎます。先にコードとして修正してください。',
   'packages.block.noLockfile': 'ロックファイルがありません',
   'packages.block.noLockfileHelp':
-    '変更にはロックファイルが必要です。どのコンピューターでも同じバージョンが入ります。npm install を一度実行して作成してください。',
+    '変更にはロックファイルが必要です。どのコンピューターでも同じバージョンが入ります。{manager} install を一度実行して作成してください。',
   'packages.block.noManifest': 'package.json がありません',
   'packages.block.noManifestHelp': 'このフォルダーには package.json がないため、表示できるパッケージがありません。',
   'packages.block.notInstalled': 'パッケージが未インストールです',
   'packages.block.notInstalledHelp': '先にプロジェクトのパッケージをインストールしてください。それまでこの画面は閲覧のみです。',
-  'packages.block.notNpm': 'このパッケージマネージャーでは閲覧のみ',
-  'packages.block.notNpmHelp':
-    'Stacki は今のところ npm でのみパッケージを変更します。このプロジェクトは別のパッケージマネージャーを使っているため、そちらで変更してください。',
-  'packages.block.toolMissing': 'npm が見つかりません',
+  'packages.block.otherManager': 'このパッケージマネージャーでは閲覧のみ',
+  'packages.block.otherManagerHelp':
+    'Stacki は今のところ npm と pnpm でのみパッケージを変更します。このプロジェクトは別のパッケージマネージャーを使っているため、そちらで変更してください。',
+  'packages.block.toolMissing': '{manager} が見つかりません',
   'packages.block.toolMissingHelp': 'このコンピューターで npm が見つかりません。npm は Node.js に含まれています。',
   'packages.block.workspace': 'ワークスペースの一部',
   'packages.block.workspaceHelp':
@@ -137,7 +137,7 @@ export const messages = {
   'packages.details.verdict.upToDate': '最新バージョンです。',
   'packages.done.brokenBefore': 'この変更の前から、サイトはビルドできていませんでした。',
   'packages.done.kept': '{subject}: 完了しました。サイトは引き続きビルドできます。',
-  'packages.done.recovery': '{subject}が止まり、次のファイルを元に戻せませんでした: {files}。プロジェクトのフォルダーで npm install を実行してください。',
+  'packages.done.recovery': '{subject}が止まり、次のファイルを元に戻せませんでした: {files}。プロジェクトのフォルダーで {manager} install を実行してください。',
   'packages.done.restored': '{subject}がうまくいかなかったため（{reason}）、すべて元に戻しました。',
   'packages.done.reverted': '{subject}: 完了しました。',
   'packages.done.undo': '元に戻す',
@@ -217,7 +217,7 @@ export const messages = {
   'packages.health.notInstalled': 'パッケージがまだインストールされていません',
   'packages.health.notInstalledHelp': 'プロジェクトのフォルダーで {manager} install を実行してください。',
   'packages.health.otherManager': 'このプロジェクトは {manager} を使っています',
-  'packages.health.otherManagerHelp': 'Stacki はパッケージを表示しますが、今のところ変更は npm でのみ行います。',
+  'packages.health.otherManagerHelp': 'Stacki はパッケージを表示しますが、今のところ変更は npm と pnpm でのみ行います。',
   'packages.health.securityHelp': 'npm のセキュリティサービスからの情報です。警告が、サイトでのパッケージの使い方に必ず影響するとは限りません。',
   'packages.health.securityUnchecked': 'セキュリティ確認はオフです',
   'packages.health.show': '表示',

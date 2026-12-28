@@ -3,6 +3,7 @@
 // host for its status on a bounded schedule, with a status toast that can cancel it and say how it ended. A kept
 // change joins the app's undo; undo and redo are runs of their own. Failures are toasts.
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { packageManagerLabel } from '../../../shared/properties/packageManager';
 import type { JobOutcome, JobStatus, OnlineCheck, PackageJob, PackagesStartRequest, PackagesState } from '../../../shared/properties/packages/packagesContract';
 import type { Translator } from '../../lib/i18n/localeContext';
 import { useTranslate } from '../../lib/i18n/useTranslate';
@@ -46,6 +47,13 @@ interface AnnounceActions {
   readonly undo: (() => Promise<void>) | undefined;
   /** Opens the run's output. */
   readonly output: () => void;
+  /** The project's package manager by name, for the command that finishes putting things back. */
+  readonly manager: string;
+}
+
+/** What could not be put back: the files that differ, or, when they all read as before, the installed packages. */
+function recoveryFiles(files: readonly string[]): string {
+  return files.length > 0 ? files.join(', ') : 'node_modules';
 }
 
 /** Says how a run ended, as a toast: a kept change offers Undo; a failure offers its output. Never a paragraph. */
@@ -72,7 +80,7 @@ function announce(translate: Translator, job: Extract<PackageJob, { readonly sta
       return;
     }
     case 'recovery':
-      reportErrorToast(translate('packages.done.recovery', { subject, files: outcome.files.join(', ') }), [output]);
+      reportErrorToast(translate('packages.done.recovery', { subject, files: recoveryFiles(outcome.files), manager: actions.manager }), [output]);
       return;
     default: {
       const exhaustive: never = outcome;
@@ -204,7 +212,11 @@ export function usePackages(host: PackagesHost): PackagesScreen {
             current.count === 1 ? translate('packages.undo.label', { name: current.name }) : translate('packages.job.updateMany', { count: current.count });
           hostRef.current.record({ label, undo: () => revert('undo'), redo: () => revert('redo') });
         }
-        announce(translate, current, outcome, { undo, output: () => setOutputOpen(true) });
+        announce(translate, current, outcome, {
+          undo,
+          output: () => setOutputOpen(true),
+          manager: packageManagerLabel(CACHE.get(project)?.manager.manager ?? 'npm'),
+        });
         reload();
       }
     };

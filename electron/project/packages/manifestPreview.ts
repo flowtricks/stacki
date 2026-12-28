@@ -1,10 +1,14 @@
 // What package.json will say after a change, for "Review changes" before anything runs. npm writes package.json
 // itself: it keeps the file's indentation and line ending, sorts each dependency list by name and writes the
-// version as a `^` range unless the entry was exact before. This prediction follows those rules so the review
-// shows the lines npm will write; the lockfile's changes are left to npm and are not predicted.
+// version as a `^` range unless the entry was exact before. pnpm does the same but keeps a `~`, and writes a newly
+// added version exactly. The caller says which (packageChange.ts), so the review shows the lines that will be written;
+// the lockfile's changes are left to the manager and are not predicted.
 import { assert } from '../../../shared/core/assert';
 import { toRecord } from '../../../shared/core/record';
 import type { PackageChange, PackageSection } from '../../../shared/properties/packages/packagesContract';
+
+/** What is written before the version: `''` for an exact one. */
+export type VersionPrefix = '^' | '~' | '';
 
 function indentOf(text: string): string | number {
   const match = /^\{\r?\n([ \t]+)"/.exec(text);
@@ -19,7 +23,7 @@ function sorted(entries: Record<string, unknown>): Record<string, unknown> {
 export function predictedManifest(
   text: string,
   change: Exclude<PackageChange, { readonly kind: 'update-many' }>,
-  options: { readonly section: PackageSection; readonly exact: boolean; readonly extras: readonly string[] },
+  options: { readonly section: PackageSection; readonly prefix: VersionPrefix; readonly extras: readonly string[] },
 ): string | undefined {
   let parsed: unknown;
   try {
@@ -37,9 +41,9 @@ export function predictedManifest(
     case 'add':
     case 'update': {
       const entries = list(options.section);
-      entries[change.name] = options.exact ? change.version : `^${change.version}`;
+      entries[change.name] = `${options.prefix}${change.version}`;
       for (const extra of options.extras) {
-        // An integration's own packages: npm picks their newest versions, shown as such.
+        // An integration's own packages: the manager picks their newest versions, shown as such.
         entries[extra] = entries[extra] ?? '(newest)';
       }
       next[options.section] = sorted(entries);

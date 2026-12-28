@@ -82,7 +82,7 @@ function writeSite(parent, name, { manager }) {
   if (manager === 'npm') {
     files['package-lock.json'] = JSON.stringify({ name: 'site', lockfileVersion: 3, packages: { '': {}, ...lock } });
   } else {
-    files['pnpm-lock.yaml'] = "lockfileVersion: '9.0'\n";
+    files['yarn.lock'] = '# yarn lockfile v1\n';
   }
   for (const [file, text] of Object.entries(files)) {
     fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
@@ -182,8 +182,8 @@ async function states() {
   );
   const calmState = await service('22.23.4', calmMemory).read(calm, ALL);
   // Another package manager, and nothing allowed online yet.
-  const pnpm = writeSite(parent, 'pnpm', { manager: 'pnpm' });
-  const pnpmState = await service('22.23.4', memoryOnly()).read(pnpm, ALL);
+  const yarn = writeSite(parent, 'yarn', { manager: 'yarn' });
+  const yarnState = await service('22.23.4', memoryOnly()).read(yarn, ALL);
   // A long list: 32 packages, gsap's own long Markdown description, a leftover with no use found, a few updates,
   // security on with nothing found.
   const big = writeSite(parent, 'big', { manager: 'npm' });
@@ -279,8 +279,8 @@ async function states() {
   fs.rmSync(parent, { recursive: true, force: true });
   check(
     'the fixtures describe',
-    attentionState.ok && calmState.ok && pnpmState.ok && bigState.ok && plan.ok,
-    JSON.stringify([attentionState, calmState, pnpmState, bigState, plan].map((each) => (each.ok ? 'ok' : each.error.code))),
+    attentionState.ok && calmState.ok && yarnState.ok && bigState.ok && plan.ok,
+    JSON.stringify([attentionState, calmState, yarnState, bigState, plan].map((each) => (each.ok ? 'ok' : each.error.code))),
   );
   const panels = [];
   for (const width of WIDTHS) {
@@ -294,7 +294,7 @@ async function states() {
         width,
       },
       { name: `astro-${width}`, state: { ...calmState.value, astro: { ...calmState.value.astro, latest: '7.4.14' } }, mode: 'normal', width },
-      { name: `pnpm-${width}`, state: pnpmState.value, mode: 'look', width },
+      { name: `yarn-${width}`, state: yarnState.value, mode: 'look', width },
       { name: `big-${width}`, state: bigState.value, mode: 'normal', width },
       { name: `empty-${width}`, state: { ...calmState.value, packages: [], packagesMore: 0 }, mode: 'normal', width },
       { name: `offline-${width}`, state: calmState.value, mode: 'offline', width },
@@ -608,16 +608,16 @@ app.whenReady().then(async () => { try {
           JSON.stringify([at('attention').cards, at('attention').problems]),
         );
         check(
-          `pnpm-${width}: nothing checked, security off: one shield card with Turn on only`,
-          at('pnpm').setup?.kind === 'security' && JSON.stringify(at('pnpm').setup.buttons) === JSON.stringify(['Turn on']),
-          JSON.stringify(at('pnpm').setup),
+          `yarn-${width}: nothing checked, security off: one shield card with Turn on only`,
+          at('yarn').setup?.kind === 'security' && JSON.stringify(at('yarn').setup.buttons) === JSON.stringify(['Turn on']),
+          JSON.stringify(at('yarn').setup),
         );
         check(
           `unchecked-${width}: security on, updates not checked: Not checked yet with Check now only`,
           at('unchecked').setup?.kind === 'updates' && JSON.stringify(at('unchecked').setup.buttons) === JSON.stringify(['Check now']),
           JSON.stringify(at('unchecked').setup),
         );
-        for (const name of ['attention', 'astro', 'big', 'pnpm', 'unchecked', 'offline']) {
+        for (const name of ['attention', 'astro', 'big', 'yarn', 'unchecked', 'offline']) {
           const rows = at(name).cardRows;
           check(
             `${name}-${width}: every card is one compact row, at most 56px tall, its short button beside the title`,
@@ -625,13 +625,13 @@ app.whenReady().then(async () => { try {
             JSON.stringify(rows),
           );
         }
-        for (const name of ['calm', 'astro', 'big', 'attention', 'pnpm', 'offline', 'unchecked']) {
+        for (const name of ['calm', 'astro', 'big', 'attention', 'yarn', 'offline', 'unchecked']) {
           check(`${name}-${width}: no fill inside a card or a problem row`, at(name).nested.length === 0, JSON.stringify(at(name).nested));
         }
         check(
-          `pnpm-${width}: nothing checked yet, never an all-clear`,
-          seen.measured[`pnpm-${width}`].keep === 'unchecked',
-          String(seen.measured[`pnpm-${width}`].keep),
+          `yarn-${width}: nothing checked yet, never an all-clear`,
+          seen.measured[`yarn-${width}`].keep === 'unchecked',
+          String(seen.measured[`yarn-${width}`].keep),
         );
         check(
           `offline-${width}: offline is said where checks are`,

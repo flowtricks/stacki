@@ -9,6 +9,7 @@ import * as path from 'node:path';
 import { assert } from '../../../shared/core/assert';
 import { toDigest, type Digest } from '../../../shared/core/brand';
 import { err, ok, type Result } from '../../../shared/core/result';
+import type { PackageManager } from '../../../shared/properties/packageManager';
 import { PACKAGES_LIMITS } from '../../../shared/properties/packages/packagesLimits';
 import { knownIntegration } from '../../../shared/properties/packages/packageGlossary';
 import type {
@@ -24,9 +25,10 @@ import { previewOf, type ChangePreview } from '../../../shared/properties/siteSe
 import { addIntegration, quoted, styleOf } from '../astroConfig/configEdit';
 import { readSiteConfig } from '../siteSettings/siteSettingsState';
 import type { TextChange } from '../changeSteps/textSteps';
-import { predictedManifest } from './manifestPreview';
+import { predictedManifest, type VersionPrefix } from './manifestPreview';
 import { commandText, installTarget, type ManagerAction } from './packageCommands';
 import { commandFor, type InstallerContext } from './packageInstaller';
+import { pnpmUpdateStyle } from './pnpmProject';
 import type { ProjectRead } from './projectPackages';
 
 export interface PlannedChange {
@@ -81,31 +83,51 @@ function configChange(
   return { kind: 'added', config: { file: config.configFile, before: config.configText, after: written }, snippet: undefined };
 }
 
-/** One "Update all" command: the packages that share a package.json section and a version style. */
-interface UpdateBatch {
+/** How one listed package is updated: the kind of command, and how package.json's entry reads afterwards. */
+interface UpdateWay {
+  /** `update`: pnpm's own update, which keeps the section and the style. `add`: a command for one of each. */
+  readonly by: 'add' | 'update';
   readonly section: PackageSection;
-  readonly exact: boolean;
-  readonly updates: readonly PackageUpdate[];
+  readonly prefix: VersionPrefix;
+}
+
+function updateWay(manager: PackageManager, section: PackageSection, wanted: string, version: string): UpdateWay {
+  if (manager === 'pnpm') {
+    const { keeps, style } = pnpmUpdateStyle(wanted, version);
+    return { by: keeps ? 'update' : 'add', section, prefix: style === 'exact' ? '' : style };
+  }
+  return { by: 'add', section, prefix: parseVersion(wanted) !== undefined ? '' : '^' };
+}
+
+function updateAction(way: UpdateWay, targets: readonly string[]): ManagerAction {
+  return way.by === 'update' ? { kind: 'update', targets } : { kind: 'add', targets, section: way.section, exact: way.prefix === '' };
+}
+
+/** One "Update all" command: packages updated the same way, with how each entry is written. */
+interface UpdateBatch {
+  readonly way: UpdateWay;
+  readonly updates: readonly { readonly update: PackageUpdate; readonly way: UpdateWay }[];
 }
 
 /**
  * Splits "Update all" into commands: npm writes every package of one command into one section with one version
- * style, so a dev dependency or an exact version goes in a command of its own. Refused when any package cannot be
+ * style, so a dev dependency or an exact version goes in a command of its own. One `pnpm update` takes them all,
+ * except the entries whose style it does not keep. Refused when any package cannot be
  * updated (not listed, not from the public registry, or already at that version).
  */
 function updateBatches(read: ProjectRead, updates: readonly PackageUpdate[]): readonly UpdateBatch[] | undefined {
   assert(updates.length >= 2, 'Update all names at least two packages');
-  const batches = new Map<string, { readonly section: PackageSection; readonly exact: boolean; readonly updates: PackageUpdate[] }>();
+  const batches = new Map<string, { readonly way: UpdateWay; readonly updates: { readonly update: PackageUpdate; readonly way: UpdateWay }[] }>();
   for (const update of updates) {
     const listed = sectionOf(read, update.name);
     const row = read.rows.find((each) => each.name === update.name);
     if (listed === undefined || row === undefined || row.source !== 'registry' || row.installed === update.version) {
       return undefined;
     }
-    const exact = parseVersion(row.wanted) !== undefined;
-    const key = `${listed}:${String(exact)}`;
-    const batch = batches.get(key) ?? { section: listed, exact, updates: [] };
-    batch.updates.push(update);
+    const way = updateWay(read.manager.manager, listed, row.wanted, update.version);
+    const key = way.by === 'update' ? 'update' : `${listed}:${way.prefix}`;
+    const batch = batches.get(key) ?? { way, updates: [] };
+    batch.updates.push({ update, way });
     batches.set(key, batch);
   }
   const result = [...batches.values()];
@@ -113,15 +135,13 @@ function updateBatches(read: ProjectRead, updates: readonly PackageUpdate[]): re
   return result;
 }
 
-/** package.json after every update of "Update all", one at a time, as npm writes each. */
+/** package.json after every update of "Update all", one at a time, as the manager writes each. */
 function predictedAfterUpdates(text: string, batches: readonly UpdateBatch[]): string | undefined {
   let current: string | undefined = text;
   for (const batch of batches) {
-    for (const update of batch.updates) {
+    for (const { update, way } of batch.updates) {
       current =
-        current === undefined
-          ? undefined
-          : predictedManifest(current, { kind: 'update', ...update }, { section: batch.section, exact: batch.exact, extras: [] });
+        current === undefined ? undefined : predictedManifest(current, { kind: 'update', ...update }, { section: way.section, prefix: way.prefix, extras: [] });
     }
   }
   return current;
@@ -145,7 +165,8 @@ export async function planChange(
   const row = read.rows.find((each) => each.name === change.name);
   let action: ManagerAction;
   let section: PackageSection;
-  let exact = false;
+  // A version pnpm was given is written exactly; npm adds its `^`.
+  let prefix: VersionPrefix = read.manager.manager === 'pnpm' ? '' : '^';
   let extras: readonly string[] = [];
   let integration: ReturnType<typeof configChange> = { kind: 'none', config: undefined, snippet: undefined };
   switch (change.kind) {
@@ -161,7 +182,7 @@ export async function planChange(
         kind: 'add',
         targets: [installTarget(change.name, change.version), ...extras.map((extra) => installTarget(extra, undefined))],
         section,
-        exact,
+        exact: false,
       };
       break;
     }
@@ -173,8 +194,9 @@ export async function planChange(
         return err({ code: 'invalid' });
       }
       section = listed;
-      exact = parseVersion(row.wanted) !== undefined;
-      action = { kind: 'add', targets: [installTarget(change.name, change.version)], section, exact };
+      const way = updateWay(read.manager.manager, listed, row.wanted, change.version);
+      prefix = way.prefix;
+      action = updateAction(way, [installTarget(change.name, change.version)]);
       break;
     }
     case 'remove': {
@@ -197,7 +219,7 @@ export async function planChange(
   const command = commandFor(planningContext(read, context), action, request.scripts);
   const files: ChangePreview[] = [];
   const before = read.manifestText;
-  const predicted = before === undefined ? undefined : predictedManifest(before, change, { section, exact, extras });
+  const predicted = before === undefined ? undefined : predictedManifest(before, change, { section, prefix, extras });
   if (before !== undefined && predicted !== undefined && predicted !== before) {
     files.push(previewOf('package.json', before, predicted));
   }
@@ -205,7 +227,7 @@ export async function planChange(
     files.push(previewOf(integration.config.file, integration.config.before, integration.config.after));
   }
   const major = change.kind === 'update' && row?.installed !== undefined && updateKindOf(row.installed, change.version) === 'major';
-  const targets = action.kind === 'add' ? action.targets : action.kind === 'remove' ? action.names : [];
+  const targets = targetsOf(action);
   const shown = {
     change,
     targets,
@@ -220,6 +242,22 @@ export async function planChange(
   };
   const plan: PackagesPlan = { digest: digestOf({ revision: read.revision, scripts: request.scripts, ...shown }), ...shown };
   return ok({ plan, actions: [action], config: integration.config, scripts: request.scripts });
+}
+
+function targetsOf(action: ManagerAction): readonly string[] {
+  switch (action.kind) {
+    case 'add':
+    case 'update':
+      return action.targets;
+    case 'remove':
+      return action.names;
+    case 'install':
+      return [];
+    default: {
+      const exhaustive: never = action;
+      return exhaustive;
+    }
+  }
 }
 
 interface PlanContext {
@@ -259,14 +297,11 @@ function planUpdates(
   }
   // One command per batch, split so no command line names more than updateCommandNamesMax packages.
   const actions: ManagerAction[] = batches.flatMap((batch) => {
-    const targets = batch.updates.map((update) => installTarget(update.name, update.version));
+    const targets = batch.updates.map(({ update }) => installTarget(update.name, update.version));
     const chunks = Math.ceil(targets.length / PACKAGES_LIMITS.updateCommandNamesMax);
-    return Array.from({ length: chunks }, (_, index): ManagerAction => ({
-      kind: 'add',
-      targets: targets.slice(index * PACKAGES_LIMITS.updateCommandNamesMax, (index + 1) * PACKAGES_LIMITS.updateCommandNamesMax),
-      section: batch.section,
-      exact: batch.exact,
-    }));
+    return Array.from({ length: chunks }, (_, index) =>
+      updateAction(batch.way, targets.slice(index * PACKAGES_LIMITS.updateCommandNamesMax, (index + 1) * PACKAGES_LIMITS.updateCommandNamesMax)),
+    );
   });
   const commands = actions.map((action) => commandText(commandFor(planningContext(read, context), action, request.scripts)));
   const before = read.manifestText;
@@ -278,7 +313,7 @@ function planUpdates(
   });
   const shown = {
     change: request.change,
-    targets: actions.flatMap((action) => (action.kind === 'add' ? action.targets : [])),
+    targets: actions.flatMap((action) => targetsOf(action)),
     command: commands.join('\n'),
     files,
     major,

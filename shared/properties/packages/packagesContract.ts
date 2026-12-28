@@ -155,7 +155,7 @@ export interface PackageRow {
 export const CHANGE_BLOCKS = [
   'no-manifest',
   'manifest-unreadable',
-  'not-npm',
+  'other-manager',
   'no-lockfile',
   'lock-conflict',
   'lock-unreadable',
@@ -163,7 +163,7 @@ export const CHANGE_BLOCKS = [
   'not-installed',
   'tool-missing',
 ] as const;
-/** Why the screen offers no changes, whatever the person's role (plan 4.3: npm with a lockfile first). */
+/** Why the screen offers no changes, whatever the person's role (plan 4.3: npm and pnpm with a lockfile first). */
 export type ChangeBlock = (typeof CHANGE_BLOCKS)[number];
 
 export const PACKAGE_FILES_STATES = ['clean', 'changed', 'no-history'] as const;
