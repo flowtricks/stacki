@@ -115,10 +115,10 @@ test('a number is written as it is typed, so a decimal can be typed', () => {
   assert.equal(mergedValueText('{\n  a: 1.,\n}', '{ a: 1.0 }'), '{\n  a: 1.0,\n}');
 });
 
-test('a list longer or deeper than the manager reads as data is still written whole', () => {
+test('a list longer or deeper than the manager reads as data keeps its lines too', () => {
   const long = Array.from({ length: 600 }, (_, at) => at);
-  const next = `[${[...long, 600].join(', ')}]`;
-  assert.equal(mergedValueText(`[\n  ${long.join(',\n  ')},\n]`, next), next);
+  const lines = (values) => `[\n  // Every number.\n  ${values.join(',\n  ')},\n]`;
+  assert.equal(mergedValueText(lines(long), `[${[...long, 600].join(', ')}]`), lines([...long, 600]));
   const deep = '[\n  { a: [{ b: [{ c: [1] }] }] },\n  { a: 1 },\n]';
   assert.equal(mergedValueText(deep, '[{ a: [{ b: [{ c: [1] }] }] }, { a: 2 }]'), deep.replace('{ a: 1 }', '{ a: 2 }'));
 });
@@ -130,4 +130,154 @@ test('with nothing to merge into, the new value is written as it is', () => {
   for (const next of ['{ a:  }', '[a, ', '{ a: - }']) {
     assert.equal(mergedValueText('{\n  a: 1,\n}', next), next, next);
   }
+});
+
+test('a comment stays with the item or the field it is about', () => {
+  const list = '[\n  // About a.\n  a, // After a.\n  // About b.\n  b,\n  c, // After c.\n  // d,\n]';
+  assert.equal(mergedValueText(list, '[b, c]'), '[\n  // About b.\n  b,\n  c, // After c.\n  // d,\n]');
+  assert.equal(mergedValueText(list, '[a, b]'), '[\n  // About a.\n  a, // After a.\n  // About b.\n  b,\n  // d,\n]');
+  assert.equal(mergedValueText(list, '[a, b, c, e]'), list.replace('// After c.', '// After c.\n  e,'));
+  assert.equal(mergedValueText('[\n  a, // After a.\n  b // After b.\n]', '[a]'), '[\n  a // After a.\n]');
+  assert.equal(mergedValueText('[\n  a // After a.\n]', '[a, b]'), '[\n  a, // After a.\n  b\n]');
+  assert.equal(mergedValueText('[a, /* about b */ b]', '[a]'), '[a]');
+  assert.equal(mergedValueText('[a, /* about b */ b]', '[b]'), '[/* about b */ b]');
+  assert.equal(mergedValueText('[\n  // None yet.\n]', '[a]'), '[\n  a\n  // None yet.\n]');
+  const picture = '{\n  // The oak.\n  src: tree, // Imported.\n  /* Read aloud. */\n  alt: "Oak",\n}';
+  assert.equal(mergedValueText(picture, '{ src: tree, alt: "Oak", width: 2 }'), picture.replace('"Oak",', '"Oak",\n  width: 2,'));
+  assert.equal(mergedValueText(picture, '{ alt: "Ash" }'), '{\n  /* Read aloud. */\n  alt: "Ash",\n}');
+  assert.equal(mergedValueText('{ a: /* one */ 1, b: 2 }', '{ a: 3, b: 2 }'), '{ a: /* one */ 3, b: 2 }');
+});
+
+test('a comment around the value, and a comma inside a word or a comment, are no surprise', () => {
+  assert.equal(mergedValueText('/* The team. */ [1]', '[2]'), '/* The team. */ [2]');
+  assert.equal(mergedValueText('[1] // The team.', '[2]'), '[2] // The team.');
+  assert.equal(mergedValueText('["a//b,"]', '["a//b,", "c"]'), '["a//b,", "c"]');
+  assert.equal(mergedValueText('[a /* x, y */,]', '[a, b]'), '[a /* x, y */, b,]');
+});
+
+test('a template literal in a file with Windows line breaks gains no escaped ones', () => {
+  assert.equal(mergedValueText('[`one\r\ntwo`]', '[`one\r\nthree`]'), '[`one\nthree`]');
+});
+
+// Values built at random from everything a person can write in a tag, each edited at random, so no combination makes
+// the panel throw. A fixed seed: a failure names the pair and comes back on every run.
+const SEED = 7;
+const PAIRS = 6_000;
+// Deeper than the manager's own section reads (valueDepthMax).
+const LIMITS = { depthMax: 9 };
+
+function randomSource() {
+  let state = SEED;
+  const random = () => {
+    state = (state * 1103515245 + 12345) & 0x7fffffff;
+    return state / 0x7fffffff;
+  };
+  const below = (count) => Math.floor(random() * count);
+  const pick = (choices) => choices[below(choices.length)];
+  // prettier-ignore
+  const scalars = ['1', '1.', '-2', '- 3', '0x1f', '1_000', '5n', 'true', 'null', 'undefined', 'tree', 'pick(a, b)', 'x => x', 'a ? b : c', '"s"', "'q\\'s'",
+    '`t`', '`t ${x, 1} `', '"a//b,"', '"/* no */"', '"\\u00e9"', '`l1\nl2`', '[...xs, a]', '{ ...x, a: 1 }', '[1] as const', '(1, 2)', '{ a }', '{ a() {} }', '/,\\]/g', '1 +', '-'];
+  const keys = ['a', 'b', 'c', '"d-e"', "'f'", '1', 'a', '[k]', '"a"', '"\\u0061z"'];
+  let comments = 0;
+  const comment = (lineBreak) => {
+    if (random() < 0.8) {
+      return '';
+    }
+    comments += 1;
+    return pick([`/* c${comments}, x */`, `// c${comments}, it's${lineBreak}`, `${lineBreak}// c${comments} [,${lineBreak}`]);
+  };
+  const value = (depth, lineBreak) => {
+    assert.ok(depth <= LIMITS.depthMax, 'the values nest within their bound');
+    const roll = random();
+    if (depth === 0 || roll < 0.5) {
+      return pick(scalars);
+    }
+    const list = roll < 0.78;
+    const lines = random() < 0.5;
+    const count = below(5);
+    let text = list ? '[' : '{';
+    for (let index = 0; index < count; index++) {
+      const key = list ? '' : `${pick(keys)}${comment(lineBreak)}:${comment(lineBreak)} `;
+      const comma = index < count - 1 || random() < 0.4 ? `,${comment(lineBreak)}` : '';
+      text += `${lines ? `${lineBreak}  ` : ' '}${comment(lineBreak)}${key}${value(depth - 1, lineBreak)}${comment(lineBreak)}${comma}`;
+    }
+    return `${text}${comment(lineBreak)}${lines ? lineBreak : ''}${list ? ']' : '}'}`;
+  };
+  const edit = (text) => {
+    const changed = text.replace(/\d+|"s"|tree|true/g, (match) => (random() < 0.3 ? pick(scalars) : match));
+    const added = random() < 0.3 ? changed.replace(/,([^,]*)$/, (_, rest) => `,${pick(scalars)},${rest}`) : changed;
+    return random() < 0.2 ? added.replace(/([^,[]*),/, '') : added;
+  };
+  return { random, below, pick, comment, value, edit };
+}
+
+test('no pair of values makes the merge throw, and a value merged into itself is untouched', () => {
+  const { random, pick, comment, value, edit } = randomSource();
+  for (let pair = 0; pair < PAIRS; pair++) {
+    const lineBreak = pick(['\n', '\r\n']);
+    const depth = pick([1, 2, 3, LIMITS.depthMax]);
+    const old = `${comment(lineBreak)}${value(depth, lineBreak)}${comment(lineBreak)}`;
+    const next = random() < 0.3 ? value(depth, '\n') : edit(old);
+    assert.doesNotThrow(() => mergedValueText(old, next), JSON.stringify([old, next]));
+    assert.equal(mergedValueText(old, old), old);
+  }
+});
+
+test('adding or removing entries at random keeps every comment of the ones that stay', () => {
+  const { random, below, pick } = randomSource();
+  for (let round = 0; round < 2_000; round++) {
+    const lineBreak = pick(['\n', '\r\n']);
+    const list = random() < 0.5;
+    const count = 1 + below(5);
+    const entries = Array.from({ length: count }, (_, index) => (list ? `item${index}` : `item${index}: ${index}`));
+    // Each entry on its line, with a comment above it, one after it, or both.
+    const above = entries.map(() => random() < 0.5);
+    const after = entries.map(() => random() < 0.5);
+    const lines = entries.map((entry, index) => {
+      const comma = index < count - 1 || round % 2 === 0 ? ',' : '';
+      return `${above[index] ? `  // Above ${index}, it's.${lineBreak}` : ''}  ${entry}${comma}${after[index] ? ` // After ${index}, it's.` : ''}`;
+    });
+    const [open, close] = list ? ['[', ']'] : ['{', '}'];
+    const old = `${open} // Opening.${lineBreak}${lines.join(lineBreak)}${lineBreak}  // Closing.${lineBreak}${close}`;
+    const kept = entries.map(() => random() < 0.7);
+    const next = entries.filter((_, index) => kept[index]);
+    if (random() < 0.5) {
+      next.splice(below(next.length + 1), 0, list ? 'added' : 'added: 1');
+    }
+    const text = mergedValueText(old, `${open}${next.join(', ')}${close}`);
+    const context = JSON.stringify([old, next, text]);
+    assert.ok(text.includes('// Opening.') && text.includes('// Closing.'), context);
+    // As many entries out as in is read as each changed in place, where every comment stays.
+    const sameCount = next.length === count;
+    for (const index of entries.keys()) {
+      assert.equal(text.includes(`// Above ${index}, `), above[index] && (kept[index] || (list && sameCount)), context);
+      assert.equal(text.includes(`// After ${index}, `), after[index] && (kept[index] || (list && sameCount)), context);
+    }
+  }
+});
+
+test('an item is read without the comments around it, and its words without their escapes', () => {
+  const unchanged = [
+    '[\n  tree,\n  logs // last, not least\n]',
+    '["a", "b" /* it\'s b */]',
+    "[tree, // it's, one\n  logs, // it's\n  oak]",
+    '[\n  // one, two\n  a\n]',
+    '[{ a: 1 /* one, two */, b: /* the oak */ "x" // it\'s\n }]',
+    '[a /* plus */ + 1, b.replace(/\\/\\//g, "")]',
+    '["a\\tb", "\\u00e9", "one\\r\\ntwo", "a\\\\nb"]',
+    '[`costs \\${price}`]',
+  ];
+  for (const value of unchanged) {
+    assert.equal(
+      edited(value, (items) => [...items]),
+      value,
+    );
+  }
+  assert.deepEqual(itemsOf('["a\\tb", "a\\\\nb"]'), [
+    { text: 'a\tb', quote: '"' },
+    { text: 'a\\nb', quote: '"' },
+  ]);
+  // Words typed in backticks stay words, and an escape no reader knows stays code.
+  assert.equal(arrayText([{ text: 'costs ${price}', quote: '`' }]), '[`costs \\${price}`]');
+  assert.equal(arrayItems('["\\1"]'), undefined);
 });

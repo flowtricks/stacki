@@ -9,8 +9,14 @@ export const FRONTMATTER_MANAGER_LIMITS = {
   variablesMax: 200,
   /** How deep a value is read as data: `[{ links: [{ label }] }]` is three. Deeper is "Set in code". */
   valueDepthMax: 4,
-  /** How deep code kept as a cell sits: one level below the deepest literal, valueDepthMax + 1. */
-  cellDepthMax: 5,
+  /**
+   * How deep a value a prop holds is lined up with its new value (mergedValueText). The user's own data, so nothing is
+   * refused past it: a literal nested deeper is one piece of code, kept as written. It only keeps the recursion's stack
+   * small, and is far past what a person writes in an attribute.
+   */
+  mergeDepthMax: 200,
+  /** How deep code kept as a cell sits in such a value: one level below the deepest literal, mergeDepthMax + 1. */
+  mergeCellDepthMax: 201,
   /** Items or fields one literal may hold and still be read as data. */
   valueEntriesMax: 500,
   /** Characters in one string value read as data. */

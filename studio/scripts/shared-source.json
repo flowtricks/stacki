@@ -3246,6 +3246,7 @@
     "shared/engine/frontmatterManager/importAttributes.ts",
     "shared/engine/frontmatterManager/importGroup.ts",
     "shared/engine/frontmatterManager/importSpec.ts",
+    "shared/engine/frontmatterManager/literalEntries.ts",
     "shared/engine/frontmatterManager/managerEdit.ts",
     "shared/engine/frontmatterManager/managerLimits.ts",
     "shared/engine/frontmatterManager/managerTypes.ts",

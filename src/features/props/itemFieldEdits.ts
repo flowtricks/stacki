@@ -10,6 +10,7 @@
 // Pure, so the rules are pinned by tests without a renderer.
 
 import { assert } from '../../../shared/core/assert';
+import { mergedValueText } from '../../../shared/engine/frontmatterManager/valueEdit';
 import {
   fieldNameProblem,
   fieldsOf,
@@ -178,8 +179,8 @@ function itemsEditedAt(itemsText: string, ancestors: readonly string[], edit: (i
     return itemsText;
   }
   const edited = editedItems(items, ancestors, 1, edit);
-  // An edit that changed nothing keeps the text as it was written.
-  return edited === items ? itemsText : arrayText(edited);
+  // An edit that changed nothing keeps the text as it was written; any other keeps its lines and comments.
+  return edited === items ? itemsText : mergedValueText(itemsText, arrayText(edited));
 }
 
 function editedItems(items: readonly Item[], ancestors: readonly string[], depth: number, edit: (items: readonly Item[]) => readonly Item[]): readonly Item[] {
