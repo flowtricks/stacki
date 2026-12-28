@@ -8,7 +8,7 @@ import { useCanvasInteraction } from './useCanvasInteraction';
 import { usePreviewSource } from './usePreviewSource';
 import { PreviewFrame } from './PreviewFrame';
 import { PreviewCover } from './PreviewCover';
-import { componentCanvasShown } from './componentCanvas/componentCanvasSession';
+import { componentCanvasShown, usePageHeight } from './componentCanvas/componentCanvasSession';
 import { defaultsPreviewTransition } from '../../../shared/properties/previewRoute';
 import { useCanvasWidthRequest, usePreviewDimensions, usePreviewSizing, type CanvasWidthRequest, type PreviewDimensions } from './usePreviewSizing';
 import { SizedFrame } from './SizedFrame';
@@ -143,7 +143,8 @@ export default function PreviewPane(hostProps: PreviewPaneProps) {
   const dimensions = props.dimensions ?? ownDimensions;
   const { resolved: breakpoints, desktopFramePx } = useProjectBreakpoints(props.projectPath);
   const viewKey = [props.projectPath ?? '', props.route ?? '', String(props.refreshKey ?? '')].join('\n');
-  const sizing = usePreviewSizing(props.device, dimensions, breakpoints, { deviceShortcuts: bar, desktopFramePx, viewKey }, props.onDevice);
+  const pageHeight = usePageHeight();
+  const sizing = usePreviewSizing(props.device, dimensions, breakpoints, { deviceShortcuts: bar, desktopFramePx, viewKey, pageHeight }, props.onDevice);
   useCanvasWidthRequest(props.canvasWidthRequest, dimensions.setCustomWidth);
   // A fluid canvas is 1px wide until its container is measured: that is not a width to follow.
   const measured = props.device !== 'canvas' && (sizing.width !== undefined || sizing.wrapWidth > 0);
@@ -164,19 +165,7 @@ export default function PreviewPane(hostProps: PreviewPaneProps) {
           {...(props.onCrumb === undefined ? {} : { onCrumb: props.onCrumb })}
           activeDevice={sizing.activeDevice}
           onDevice={sizing.pickDevice}
-          {...(props.device === 'canvas'
-            ? {}
-            : {
-                sizing: {
-                  width: sizing.viewport.width,
-                  scale: sizing.viewport.scale,
-                  height: sizing.viewport.height,
-                  chosenHeight: sizing.customHeight,
-                  onWidth: sizing.setWidth,
-                  onHeight: sizing.setHeight,
-                  onFit: sizing.fit,
-                },
-              })}
+          {...(props.device === 'canvas' ? {} : { sizing: sizing.controls })}
           guide={columnGuide.menu}
           interaction={interaction}
         />

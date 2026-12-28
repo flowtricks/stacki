@@ -368,7 +368,7 @@ export function usePanelState(canvasReportState: ReturnType<typeof useCanvasRepo
 }
 
 // The canvas route, the code window, the breakpoint and the right panel.
-export function useWindowState() {
+export function useWindowState(projectPath: string | undefined) {
   // The path the canvas is on, kept where the preview toggle can read it: it's
   // derived at the bottom of this component (a dynamic page's entry is picked
   // there), long after the callbacks up here are defined.
@@ -389,7 +389,7 @@ export function useWindowState() {
   // The custom width and height dragged or typed on the canvas, here beside the device for the
   // same reason, and because the preview mode draws the page at that size too: a resize in
   // either mode is the size the other opens on (AppShell PreviewModeView).
-  const previewDimensions = usePreviewDimensions();
+  const previewDimensions = usePreviewDimensions(projectPath);
   // A width the style panel asks the canvas for (a picked media query, see
   // features/style/model/queryWidth.ts). Counted, so asking for the same width
   // twice still applies it after the canvas was resized by hand in between.

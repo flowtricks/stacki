@@ -5692,6 +5692,8 @@ body > .embed-editor_provenance {
 }
 
 /* Canvas resize handles */
+/* The handles and the readout are drawn inside the frame, which scales to fit: its scale (SizedFrame.tsx) is divided out, so
+   they keep one size on screen and stay easy to grab on a page scaled far down. */
 .rz-handle {
   position: absolute;
   z-index: 5;
@@ -5715,42 +5717,43 @@ body > .embed-editor_provenance {
   left: -12px; /* physical: canvas frame in preview coordinates */
   top: 50%;
   transform: translateY(-50%);
-  width: 5px;
-  height: 56px;
+  width: calc(5px / var(--frame-scale, 1));
+  height: calc(56px / var(--frame-scale, 1));
   cursor: col-resize;
 }
 .rz-e {
   right: -12px; /* physical: canvas frame in preview coordinates */
   top: 50%;
   transform: translateY(-50%);
-  width: 5px;
-  height: 56px;
+  width: calc(5px / var(--frame-scale, 1));
+  height: calc(56px / var(--frame-scale, 1));
   cursor: col-resize;
 }
 .rz-s {
-  bottom: -12px;
+  bottom: calc(-12px / var(--frame-scale, 1));
   left: 50%; /* physical: centred with translateX(-50%) */
   transform: translateX(-50%);
-  height: 5px;
-  width: 56px;
+  height: calc(5px / var(--frame-scale, 1));
+  width: calc(56px / var(--frame-scale, 1));
   cursor: row-resize;
 }
 /* In Fill mode the frame touches the canvas edges, so keep the handles inside. */
 .frame-sized.full .rz-w {
-  left: 5px; /* physical: canvas frame in preview coordinates */
+  left: calc(5px / var(--frame-scale, 1)); /* physical: canvas frame in preview coordinates */
 }
 .frame-sized.full .rz-e {
-  right: 5px; /* physical: canvas frame in preview coordinates */
+  right: calc(5px / var(--frame-scale, 1)); /* physical: canvas frame in preview coordinates */
 }
 .frame-sized.full .rz-s {
-  bottom: 5px;
+  bottom: calc(5px / var(--frame-scale, 1));
 }
 
 .rz-readout {
   position: absolute;
-  bottom: 10px;
+  bottom: calc(10px / var(--frame-scale, 1));
   left: 50%; /* physical: centred with translateX(-50%) */
-  transform: translateX(-50%);
+  transform: translateX(-50%) scale(calc(1 / var(--frame-scale, 1)));
+  transform-origin: bottom center;
   z-index: 6;
   background: #232323;
   border: 1px solid var(--border-strong);

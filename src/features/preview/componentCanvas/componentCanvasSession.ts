@@ -167,6 +167,13 @@ export function useComponentCanvas(): ComponentCanvasControl | undefined {
   return useContext(ComponentCanvasContext);
 }
 
+/** Whether the frame's height is the person's to choose: on a page it is; the component canvas is a board to pan and
+ *  zoom, which keeps the whole pane from the moment it opens (usePreviewSizing.ts PreviewSizingOptions). */
+export function usePageHeight(): 'chosen' | 'pane' {
+  const state = useComponentCanvas()?.state;
+  return state === undefined || state.kind === 'idle' ? 'chosen' : 'pane';
+}
+
 // How the element menus (navigator and canvas) open a canvas for a component instance: set by the host while it can,
 // absent where there is no canvas (Studio), so the menus leave the row out there.
 type InstanceOpener = (name: string, id: string) => void;

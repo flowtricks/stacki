@@ -12,7 +12,7 @@
 // copy can drift from the others.
 import type { CSSProperties, ReactNode } from 'react';
 import { assert } from '../../../shared/core/assert';
-import type { PreviewSizing } from './usePreviewSizing';
+import { FRAME_SCALE_PROPERTY, type PreviewSizing } from './usePreviewSizing';
 import { CanvasScrollbar } from './CanvasScrollbar';
 import { usePageBackdrop } from './usePageBackdrop';
 import './previewViewport.css';
@@ -38,17 +38,22 @@ export function SizedFrame({ sizing, children }: SizedFrameProps) {
       className={`frame-sized ${flush ? 'full' : ''} ${moving ? 'resizing' : ''} ${sizing.resizing ? 'dragging' : ''}`}
       // A fluid frame fills the canvas by CSS, so it follows a side-panel drag each frame
       // without a render (usePreviewSizing puts off its measure until release).
-      style={
-        sizing.width === undefined
-          ? { ...sizing.fillStyle, bottom: 'auto', transform: scale === 1 ? 'translateX(-50%)' : `translateX(-50%) scale(${scale})` }
-          : { width: sizing.viewport.width, height: sizing.viewport.height, bottom: 'auto', transform: `translateX(-50%) scale(${scale})` }
-      }
+      style={frameStyle(sizing)}
     >
       <div className="frame-clip">{children}</div>
       <CanvasScrollbar frameRef={sizing.frameRef} scale={scale} />
       <ResizeHandles sizing={sizing} />
     </div>
   );
+}
+
+function frameStyle(sizing: PreviewSizing): CSSProperties & { readonly [FRAME_SCALE_PROPERTY]: number } {
+  const { width, height, scale } = sizing.viewport;
+  if (sizing.width === undefined) {
+    const transform = scale === 1 ? 'translateX(-50%)' : `translateX(-50%) scale(${scale})`;
+    return { ...sizing.fillStyle, bottom: 'auto', transform, [FRAME_SCALE_PROPERTY]: scale };
+  }
+  return { width, height, bottom: 'auto', transform: `translateX(-50%) scale(${scale})`, [FRAME_SCALE_PROPERTY]: scale };
 }
 
 /** The preview mode's stage: the area below the title bar, the frame centred in it as on the canvas. */
@@ -64,8 +69,8 @@ export function PreviewModeStage({ sizing, children }: SizedFrameProps) {
 // the size readout while one is dragged. A left or right drag widens both sides, because the
 // frame stays centred (usePreviewSizing resizeFrame).
 function ResizeHandles({ sizing }: { readonly sizing: PreviewSizing }) {
-  const edges = ['w', 'e', 's'] as const;
-  assert(edges.length === 3, 'Two width handles and one height handle');
+  // No height handle where the height is not the person's to choose (PreviewSizingOptions pageHeight).
+  const edges = sizing.heightOffered ? (['w', 'e', 's'] as const) : (['w', 'e'] as const);
   const scale = sizing.viewport.scale;
   return (
     <>

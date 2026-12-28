@@ -19,6 +19,7 @@ import {
   ComponentCanvasContext,
   frameSettingsShown,
   useComponentCanvas,
+  usePageHeight,
   type ComponentCanvasControl,
 } from '../../features/preview/componentCanvas/componentCanvasSession';
 import { ComponentCanvasFramePopup } from '../../features/preview/componentCanvas/ComponentCanvasFramePopup';
@@ -299,7 +300,8 @@ function CanvasSwatches({ children }: { readonly children: ReactNode }) {
 function PreviewModeView({ app, source }: { readonly app: ShellView; readonly source: string }) {
   const translate = useTranslate();
   const { resolved: breakpoints, desktopFramePx } = useProjectBreakpoints(app.project.path);
-  const sizing = usePreviewSizing(app.device, app.previewDimensions, breakpoints, { deviceShortcuts: false, desktopFramePx }, app.setDevice);
+  const pageHeight = usePageHeight();
+  const sizing = usePreviewSizing(app.device, app.previewDimensions, breakpoints, { deviceShortcuts: false, desktopFramePx, pageHeight }, app.setDevice);
   // A new document after the preview was recovered (previewSupervisor.ts); the old one stays on show until it loads.
   const { reloads } = useSupervision();
   return (
