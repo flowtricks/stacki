@@ -33,7 +33,7 @@ const bindContext = () =>
 const listed = () => pathsOf(dataTree(bindContext()));
 
 async function open(context, source, { route = '/', name = 'index.astro', content = {} } = {}) {
-  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-cms-fields-')));
+  const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-cms-fields-')));
   const file = path.join(root, 'src/pages', name);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, source);

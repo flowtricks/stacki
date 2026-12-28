@@ -22,7 +22,7 @@ const PAGE = '<main>\n  <p>One</p>\n</main>\n';
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M2 2h20v20H2z" /></svg>\n';
 
 function fixture(context, { page = PAGE, astro = '7.0.0', svgs = ['src/assets/icons/arrow-left.svg'], alias = false }) {
-  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-insert-svg-')));
+  const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-insert-svg-')));
   context.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const write = (rel, text) => {
     fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });

@@ -25,7 +25,7 @@ function read(chunks) {
 
 test('the preview config says new content is in place, once, and not for any other reload', async (context) => {
   const { mainHarness } = await import('../../helpers/mainHarness.ts');
-  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-content-line-')));
+  const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-content-line-')));
   fs.mkdirSync(path.join(root, 'src/pages'), { recursive: true });
   fs.writeFileSync(path.join(root, 'package.json'), '{"dependencies":{"astro":"*"}}');
   const harness = mainHarness(path.join(root, 'user'));
