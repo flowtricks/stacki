@@ -22,6 +22,15 @@ export function saveStateClean(checksum: Digest): SaveState {
 }
 
 /** A local edit. It always applies; only the path to disk depends on the state. */
+/**
+ * Whether the page still is where it was: saved then and now, as the same bytes. An edit since would have left it dirty,
+ * being written, or saved as other bytes. Why the bytes and not the state object: a save's answer reaches the page twice
+ * (at once through a ref, then through React), so one page is held as two objects for a moment.
+ */
+export function sameSavedPage(before: SaveState, now: SaveState): boolean {
+  return before.tag === 'clean' && now.tag === 'clean' && before.checksum === now.checksum;
+}
+
 export function saveStateEdited(state: SaveState): SaveState {
   switch (state.tag) {
     case 'clean':

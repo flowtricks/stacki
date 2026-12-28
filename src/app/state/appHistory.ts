@@ -19,7 +19,7 @@ import { createCoalescedRun } from '../../lib/coalescedRun';
 import { editStepPlacement, recordCommand } from '../model/editSteps';
 import { type AppliedEdit, type EditGesture, type EditsRecord } from '../../editor/pageEdits';
 import { sequence } from '../../editor/editGestures';
-import { saveStateAccepted, saveStateBase, saveStateEdited, saveStateNeedsWrite, saveStateRefused } from '../../editor/saveState';
+import { sameSavedPage, saveStateAccepted, saveStateBase, saveStateEdited, saveStateNeedsWrite, saveStateRefused } from '../../editor/saveState';
 import type { Digest } from '../../../shared/core/brand';
 import { cleanError } from '../../lib/cleanError';
 import { noteToastEvent } from '../../ui/toastRelevance';
@@ -286,9 +286,11 @@ export function useStepEdits(lifecycle: ReturnType<typeof useLifecycle>, coreSta
         const reply = written;
         const shown =
           origin === undefined ? toEditorPageState(carriedParse(state, reply)) : toEditorPageState({ ...reply, editable: true, model: origin.model });
-        // Installed only over the state the undo started from: a newer edit
+        // Installed only over the page the undo started from: a newer edit
         // made meanwhile keeps its model, and main rebases it past the revert.
-        setPageState((current) => (current === state ? shown : current));
+        if (pageStateRef.current.currentPage?.path === path) {
+          setPageState((current) => (current !== undefined && sameSavedPage(state.save, current.save) ? shown : current));
+        }
         if (shown.editable && state.editable) {
           // The step's result is on the canvas in this frame, not after the render.
           showModelChangeOnCanvas(state.model, shown.model, { structure: 'show' }, (id) => canvasPathForRef.current(id));
