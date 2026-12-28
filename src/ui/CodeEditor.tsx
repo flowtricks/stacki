@@ -351,6 +351,7 @@ function useCodeDecorations(
   componentRanges: readonly CodeEditorComponentRange[] | undefined,
 ): void {
   const initialSelectionPending = useRef(true);
+  const lastRangeFrom = useRef<number | undefined>(undefined);
   useEffect(() => {
     const view = viewRef.current;
     if (!view) {
@@ -366,7 +367,15 @@ function useCodeDecorations(
   useLayoutEffect(() => {
     const view = viewRef.current;
     const range = codeEditorRangeWithin(activeRange, view?.state.doc.length ?? 0);
+    const rangeFromBefore = lastRangeFrom.current;
+    lastRangeFrom.current = range?.from;
     if (!view || !range) {
+      return;
+    }
+    // Typing resizes the active range on every key, and a click in the code selects the element around it. Scrolling to
+    // the range's start then would take the person away from the line they are on whenever the element is taller than the view.
+    if (range.from === rangeFromBefore || codeEditorHoldsFocus(view)) {
+      initialSelectionPending.current = false;
       return;
     }
     if (!initialSelectionPending.current) {
@@ -388,6 +397,11 @@ function useCodeDecorations(
       },
     });
   }, [activeRange, viewRef]);
+}
+
+/** Whether the person is working in this editor: its text or anything it draws, such as the find panel. */
+function codeEditorHoldsFocus(view: EditorView): boolean {
+  return view.dom.contains(view.root.activeElement);
 }
 
 export function selectedCodeScrollTop(startTop: number, endBottom: number, viewportHeight: number): number | undefined {
