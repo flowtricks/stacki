@@ -13,7 +13,7 @@
 import { createContext } from 'react';
 import { assert } from '../../../shared/core/assert';
 import { LIMITS } from '../../../shared/core/limits';
-import type { WireColumn } from '../../../shared/ipc/ipcResults';
+import type { WireColumn } from '../../../shared/ipc/ipcWire';
 import { LIVE_VARIABLE_MESSAGE, liveVariableKey, type LiveVariable, type LiveVariableMessage } from '../../../shared/properties/liveVariables';
 import type { VariableCell, VariableFile } from '../../ipc/variablesBridge';
 

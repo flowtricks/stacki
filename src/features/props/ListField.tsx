@@ -23,7 +23,7 @@ import PropField from './PropField';
 import type { PropFieldProps } from './propFieldModel';
 import type { RichContext } from './RichContent';
 import type { PropItemVariant } from '../../../shared/properties/propSchema';
-import type { WireAssetEntry } from '../../../shared/ipc/ipcResults';
+import type { WireAssetEntry } from '../../../shared/ipc/ipcWire';
 import { useAssetEntries } from '../../ui/AssetField';
 import ListAddButton from './ListAddButton';
 import ItemKindSwitch from './ItemKindSwitch';

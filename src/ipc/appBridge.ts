@@ -5,13 +5,14 @@ import { parseAstroFileChanges, type AstroFileChange } from '../../shared/proper
 import { parsePreviewFailure } from '../../shared/ipc/previewFailure';
 import { parsePreviewHealth } from '../../shared/ipc/previewHealth';
 import type { Data } from '../../shared/core/boundary';
-import type { IpcResults, WireDataRecord, WireInjectedRoute, WireRouteParams, WireUsageFile } from '../../shared/ipc/ipcResults';
+import type { IpcResults } from '../../shared/ipc/ipcResults';
+import type { WireDataRecord, WireInjectedRoute, WireRouteParams, WireUsageFile } from '../../shared/ipc/ipcWire';
 import { boolean, count, data, dictionary, digest, list, optional, pathText, record, text } from '../../shared/core/boundary';
 import type { Digest } from '../../shared/core/brand';
 import { COMPONENT_ACCESS_LIMITS } from '../../shared/properties/componentAccess';
 import { parseIpcPayload } from '../../shared/ipc/ipcPayloads';
 import { parseScopeSamples } from '../../shared/page/previewScope';
-import { parseOkResult } from '../../shared/ipc/ipcContract';
+import { parseOkResult } from '../../shared/ipc/smallResults';
 import { parseClassUsageReply, type ClassUsageReply } from '../../shared/properties/classUsage';
 import {
   parsePendingStyleMove,

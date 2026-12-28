@@ -1,7 +1,7 @@
 import { parseConversionResult, type ImageFormat } from '../../../shared/ipc/assetConversion';
 import type { Parser } from '../../../shared/core/boundary';
 import type { Result } from '../../../shared/core/result';
-import type { WireAssetEntry } from '../../../shared/ipc/ipcResults';
+import type { WireAssetEntry } from '../../../shared/ipc/ipcWire';
 import { boolean, count, list, optional, pathText, record, text } from '../../../shared/core/boundary';
 import { parseIpcPayload } from '../../../shared/ipc/ipcPayloads';
 import { toProjectPath } from '../../../shared/core/brand';

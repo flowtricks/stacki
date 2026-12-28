@@ -1,6 +1,6 @@
 // The wire shapes the IPC results are built from: assets, CMS and content,
 // git, and the parser's page and node models as they cross the bridge
-// (ipcResults.ts).
+// (ipcResults.ts and its topic files).
 
 import type { Data } from '../core/boundary';
 import type { MessageRef } from '../core/i18n/messageReference';

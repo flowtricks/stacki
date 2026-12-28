@@ -9,13 +9,13 @@ import { onVariablesChanged } from '../../ipc/editorEnvironment';
 import { createCoalescedRun } from '../../lib/coalescedRun';
 import { onWindowReturn } from '../../lib/windowReturn';
 import type { SaveState } from '../../editor/saveState';
-import type { IpcResults } from '../../../shared/ipc/ipcResults';
+import type { GitResults } from '../../../shared/ipc/gitResults';
 
 export function usePublishAvailability(
   projectPath: string,
   phase: DesktopPublishState['kind'],
   saveState: SaveState | undefined,
-  repository?: IpcResults['git:info'],
+  repository?: GitResults['git:info'],
   settingsRevision = 0,
 ): PublishAvailability {
   const requestRefresh = useRef<() => void>(() => undefined);

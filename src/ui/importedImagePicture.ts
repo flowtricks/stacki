@@ -8,7 +8,7 @@
 // resolver (resolveAssetImport): no arbitrary path and no network address is ever drawn.
 
 import { assert } from '../../shared/core/assert';
-import type { WireAssetEntry } from '../../shared/ipc/ipcResults';
+import type { WireAssetEntry } from '../../shared/ipc/ipcWire';
 
 /** The largest file drawn as a row's picture: 4 MiB. */
 export const IMPORT_PICTURE_BYTES_MAX = 4 * 1024 * 1024;

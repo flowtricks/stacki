@@ -1,4 +1,4 @@
-import type { WireMergeClash, WireConflictPart, WireMergeOutcome } from '../../../shared/ipc/ipcResults';
+import type { WireMergeClash, WireConflictPart, WireMergeOutcome } from '../../../shared/ipc/ipcWire';
 import type { MergeResolution } from '../../../shared/ipc/mergeResolution';
 import { assert } from '../../../shared/core/assert';
 import { ENGLISH_TRANSLATE } from '../../../shared/properties/i18n/englishTranslator';

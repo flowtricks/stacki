@@ -3,7 +3,7 @@
 // size read from its header.
 
 import { installedAstro } from '../lib/installedAstro';
-import type { IpcResults } from '../../shared/ipc/ipcResults';
+import type { AssetResults } from '../../shared/ipc/assetResults';
 import { MAIN_LIMITS, directoryBudget } from '../lib/mainLimits';
 import { isPathWithin } from '../lib/platform';
 import { assert } from '../../shared/core/assert';
@@ -99,7 +99,7 @@ export interface AssetListing {
 }
 
 /** The listing the renderer gets, with the version of the Astro that will import the files. */
-export async function listProjectAssets(projectPath: string): Promise<IpcResults['assets:list']> {
+export async function listProjectAssets(projectPath: string): Promise<AssetResults['assets:list']> {
   const { entries, hasPublic } = await listAssetEntries(projectPath);
   const astroVersion = astroVersionFor(projectPath);
   return { entries, missing: !hasPublic, ...(astroVersion === undefined ? {} : { astroVersion }) };

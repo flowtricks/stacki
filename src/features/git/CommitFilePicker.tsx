@@ -1,7 +1,7 @@
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { ErrorToast } from '../../ui/ErrorToast';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import type { IpcResults } from '../../../shared/ipc/ipcResults';
+import type { GitResults } from '../../../shared/ipc/gitResults';
 import type { FileGitState } from '../../../shared/ipc/fileExplorer';
 import { createCoalescedRun } from '../../lib/coalescedRun';
 import { translateFailure } from '../../lib/i18n/translateErrorText';
@@ -124,7 +124,7 @@ export const CHANGE_ROWS_BATCH = 200;
 /** Projects whose last list is held. */
 const HELD_PROJECTS_MAX = 8;
 
-type StatusFiles = IpcResults['git:status'];
+type StatusFiles = GitResults['git:status'];
 const heldChanges = new Map<string, StatusFiles>();
 
 /** Where the list of changes comes from, and when it is read again. */

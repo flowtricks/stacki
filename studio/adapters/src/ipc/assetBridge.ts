@@ -1,12 +1,12 @@
 import { request } from '../../../../src/features/project/projectClient';
 import { resolveImport } from '../../../../src/features/source/imports';
-import { parseResolvePathResult } from '../../shared/ipc/ipcContract';
-import type { ResolvePathResult } from '../../shared/ipc/ipcContract';
+import { parseResolvePathResult } from '../../shared/ipc/smallResults';
+import type { ResolvePathResult } from '../../shared/ipc/smallResults';
 import { toProjectPath, toFilePath } from '../../shared/core/brand';
 // Asset cards only consume the entry list. Parse every entry before a path or
 // dimension reaches a DOM attribute; unrelated result metadata stays opaque.
 import { boolean, count, list, object, optional, pathText, record, text } from '../../shared/core/boundary';
-import type { WireAssetEntry } from '../../shared/ipc/ipcResults';
+import type { WireAssetEntry } from '../../shared/ipc/ipcWire';
 import type { Result } from '../../shared/core/result';
 
 const entryBase = object({ rel: pathText, name: text, parent: pathText, root: text });

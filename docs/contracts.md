@@ -144,9 +144,13 @@ they never author props. Explicit overrides and defaults recipes do not inherit 
 text. Page readiness refreshes it, and page, project, and layout changes discard stale replies.
 
 `shared/ipc/ipcPayloads.ts` is the channel-to-payload inventory and
-`shared/ipc/ipcResults.ts` is the channel-to-result inventory. `shared/ipc/preloadApi.ts`
-maps the public preload method names to those channels. A new or changed channel
-must update all three files and add known-good and malformed cases under
+`shared/ipc/ipcResults.ts` is the channel-to-result inventory. The `assets:*`, `content:*`,
+`cms:*` and `git:*` results have their own files beside it (`assetResults.ts`,
+`contentResults.ts`, `gitResults.ts`), which it joins: Studio imports those and never the
+inventory, because the inventory reaches the types of every Desktop-only feature and each
+file a Studio release carries counts against its limit. Shapes several results are built from
+are in `ipcWire.ts`. `shared/ipc/preloadApi.ts` maps the public preload method names to
+those channels. A new or changed channel must update all three files and add known-good and malformed cases under
 `test/shared/ipc/` or the renderer boundary's focused test.
 
 Electron handlers call `parseIpcPayload` before using input. Renderer modules do

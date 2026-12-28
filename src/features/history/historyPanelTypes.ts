@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
-import type { IpcResults } from '../../../shared/ipc/ipcResults';
+import type { GitResults } from '../../../shared/ipc/gitResults';
 import type { HistoryCommit, HistoryCommitFile } from './historyBridge';
 
-export type HistoryGitInfo = IpcResults['git:info'];
+export type HistoryGitInfo = GitResults['git:info'];
 
 export interface HistoryPanelProps {
   readonly project: { readonly path: string } | undefined;

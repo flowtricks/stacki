@@ -1,7 +1,7 @@
 // The routes an Astro integration injected (`injectRoute()`), listed under one closed folder. They have no file
 // in the project's src/pages, so they are shown as preview-only pages: a click points the canvas at the route.
 import { useState } from 'react';
-import type { WireInjectedRoute } from '../../../shared/ipc/ipcResults';
+import type { WireInjectedRoute } from '../../../shared/ipc/ipcWire';
 import type { ScanPage } from '../../../shared/properties/projectScan';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { useScrolledSlice } from '../../ui/growingSlice';

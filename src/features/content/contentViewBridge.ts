@@ -1,6 +1,7 @@
 import { parseOptionalMessageRef } from '../../../shared/core/i18n/messageReference';
 import { cmsTransport } from '../../ipc/editorEnvironment';
-import type { IpcResults, WireCollection, WireEntry, WireImageEdit, WireMove, WirePointer, WireValidationIssue } from '../../../shared/ipc/ipcResults';
+import type { ContentResults } from '../../../shared/ipc/contentResults';
+import type { WireCollection, WireEntry, WireImageEdit, WireMove, WirePointer, WireValidationIssue } from '../../../shared/ipc/ipcWire';
 import type { Parser } from '../../../shared/core/boundary';
 import type { Data } from '../../../shared/core/boundary';
 import type { Result } from '../../../shared/core/result';
@@ -18,7 +19,7 @@ const loader = object({
 });
 
 export type ContentEntry = Omit<WireEntry, 'data'> & { readonly data: Data };
-export type ContentEntries = Omit<IpcResults['content:entries'], 'entries'> & {
+export type ContentEntries = Omit<ContentResults['content:entries'], 'entries'> & {
   readonly entries: readonly ContentEntry[];
 };
 
@@ -79,7 +80,7 @@ export function parseContentEntries(input: unknown): ContentEntries {
 }
 
 const validationIssue = object({ path: schemaPath, message: text, code: text });
-export function parseContentValidation(input: unknown): IpcResults['content:validate'] {
+export function parseContentValidation(input: unknown): ContentResults['content:validate'] {
   const value = record(input);
   return {
     issues: list(validationIssue)(value['issues']),
@@ -131,7 +132,7 @@ function parseImageEdit(input: unknown): WireImageEdit {
   };
 }
 
-export function parseContentRenamePlan(input: unknown): IpcResults['content:renamePlan'] {
+export function parseContentRenamePlan(input: unknown): ContentResults['content:renamePlan'] {
   const value = record(input);
   return {
     entry: object({ id: text, file: pathText })(value['entry']),

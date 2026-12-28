@@ -19,7 +19,7 @@ import { usePublishBranchGate } from '../../features/git/PublishBranchWarning';
 import { createPortal } from 'react-dom';
 import { usePublishAvailability } from './usePublishAvailability';
 import type { SaveState } from '../../editor/saveState';
-import type { IpcResults } from '../../../shared/ipc/ipcResults';
+import type { GitResults } from '../../../shared/ipc/gitResults';
 import { setUpWorker } from '../../features/publishing/setUpWorker';
 import { reportActionToast, reportErrorToast } from '../../ui/errorNotices';
 import { useTranslateDescribed } from '../../lib/i18n/useTranslate';
@@ -35,7 +35,7 @@ interface Props {
   readonly flushSave: () => Promise<unknown>;
   readonly refresh: () => Promise<unknown>;
   readonly saveState: SaveState | undefined;
-  readonly repository: IpcResults['git:info'] | undefined;
+  readonly repository: GitResults['git:info'] | undefined;
   /** Opens the panel that holds the branch switcher; the branch chip beside Publish is a button for it. */
   readonly onOpenBranches?: (() => void) | undefined;
   /** The app's wrapper around a branch change, and what to reload after one (used when Publish offers to switch first). */

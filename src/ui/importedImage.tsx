@@ -10,7 +10,7 @@
 
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import type { WireAssetEntry } from '../../shared/ipc/ipcResults';
+import type { WireAssetEntry } from '../../shared/ipc/ipcWire';
 import { resolveAssetImport } from '../ipc/assetBridge';
 import { sourceCandidates } from './AssetThumb';
 import { THUMBNAIL_EXT, useThumbnail } from './assetThumbnails';

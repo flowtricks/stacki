@@ -8,7 +8,7 @@
 // carrying or parking someone's work is the History panel's job, with its own explanation, not a side effect of Publish.
 import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import type { IpcResults } from '../../../shared/ipc/ipcResults';
+import type { GitResults } from '../../../shared/ipc/gitResults';
 import { assert } from '../../../shared/core/assert';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { cleanError } from '../../lib/cleanError';
@@ -33,7 +33,7 @@ export type SwitchOutcome = { readonly ok: true } | { readonly ok: false; readon
 interface GateOptions {
   readonly projectPath: string;
   /** The shared git info, used when a fresh read fails. */
-  readonly repository: IpcResults['git:info'] | undefined;
+  readonly repository: GitResults['git:info'] | undefined;
   readonly flushSave: () => Promise<unknown>;
   readonly refresh: () => Promise<unknown>;
   /** The app's wrapper that reloads the preview and canvas around a branch change; absent runs the switch bare. */

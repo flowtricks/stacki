@@ -7,7 +7,7 @@ import { useProjectPageOrder } from './pageOrderPersistence';
 import { usePageOrderDrag } from './usePageOrderDrag';
 import { PageOrderNotice } from './PageOrderNotice';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import type { WireInjectedRoute } from '../../../shared/ipc/ipcResults';
+import type { WireInjectedRoute } from '../../../shared/ipc/ipcWire';
 import type { ScanEndpoint, ScanPage, ScanResult } from '../../../shared/properties/projectScan';
 import { buildPageTree, collectPageTreeDirectories, pageDirectory, parsePageDragText } from './pageTree';
 import { pageDisplayLabel } from '../../lib/pageName';

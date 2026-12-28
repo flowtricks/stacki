@@ -4,7 +4,7 @@ import { stat, readdir } from 'node:fs/promises';
 import { safePath, supportedPath, walk } from '../project/projectServer';
 import { MEDIA_EXT } from './assetStateTypes';
 import { readAssetState } from './assetState';
-import type { WireAssetEntry } from '../../../vendor/stacki/shared/ipc/ipcResults';
+import type { WireAssetEntry } from '../../../vendor/stacki/shared/ipc/ipcWire';
 import { projectFoldersFor } from '../../../vendor/stacki/electron/lib/projectFolders';
 import { folderHolding, isAboveFolder } from '../../../vendor/stacki/shared/properties/projectFolders';
 

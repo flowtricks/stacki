@@ -3,7 +3,7 @@
 // is not available there yet (studio/scripts/shared-source.json). Every reply is parsed before a component
 // sees it.
 import { parseIpcPayload } from '../../shared/ipc/ipcPayloads';
-import { parseOkResult } from '../../shared/ipc/ipcContract';
+import { parseOkResult } from '../../shared/ipc/smallResults';
 import { record } from '../../shared/core/boundary';
 import { parseEmDashProject, type EmDashProject } from '../../shared/properties/emdash';
 import { parseEmDashInstallPlan, parseEmDashInstallResult, type EmDashInstallPlan, type EmDashInstallResult } from '../../shared/properties/emdashInstall';

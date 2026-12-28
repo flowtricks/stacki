@@ -1,7 +1,7 @@
 // CMS connections from the renderer. Desktop asks the main process; Stacki
 // Studio replaces this module with its HTTP client (studio/scripts/shared-source.json).
 import { parseIpcPayload } from '../../shared/ipc/ipcPayloads';
-import { parseOkResult } from '../../shared/ipc/ipcContract';
+import { parseOkResult } from '../../shared/ipc/smallResults';
 import {
   parseCmsCheckResult,
   parseCmsConnectionList,

@@ -2,7 +2,7 @@ import type { ImageFormat } from '../../../shared/ipc/assetConversion';
 import type { Parser } from '../../../shared/core/boundary';
 import type { Result } from '../../../shared/core/result';
 import type { MessageRef } from '../../../shared/properties/i18n/messageRef';
-import type { WireAssetEntry } from '../../../shared/ipc/ipcResults';
+import type { WireAssetEntry } from '../../../shared/ipc/ipcWire';
 import { BOUNDARY_LIMITS, boolean, count, list, pathText, record, text } from '../../../shared/core/boundary';
 import { assetOperation, chooseReplacement, chooseUploads, uploadFiles } from '../../../../../src/features/assets/assetPanelClient';
 import { request as studioRequest } from '../../../../../src/features/project/projectClient';

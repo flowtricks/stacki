@@ -1,4 +1,4 @@
-// Goal: the small result unions in shared/ipc/ipcContract.ts — a symbol read, a resolved
+// Goal: the small result unions in shared/ipc/smallResults.ts — a symbol read, a resolved
 // path, a text reply and a bare ok — accept exactly the shapes main returns and
 // refuse everything else, including values past the wire bounds.
 // Methodology: one known-good value per variant must round-trip unchanged; each
@@ -7,7 +7,7 @@
 // string length, so a large text is accepted and the bound is pinned instead.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parseOkResult, parseResolvePathResult, parseSymbolReadResult, parseTextResult } from '#dist/shared/ipc/ipcContract.js';
+import { parseOkResult, parseResolvePathResult, parseSymbolReadResult, parseTextResult } from '#dist/shared/ipc/smallResults.js';
 import { BOUNDARY_LIMITS } from '#dist/shared/core/boundary.js';
 import { PLATFORM_LIMITS } from '#dist/shared/core/limits.js';
 

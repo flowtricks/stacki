@@ -1,6 +1,6 @@
 import type { Parser } from '../../shared/core/boundary';
 import type { Result } from '../../shared/core/result';
-import type { WireCell, WireColumn, WireVariableScope } from '../../shared/ipc/ipcResults';
+import type { WireCell, WireColumn, WireVariableScope } from '../../shared/ipc/ipcWire';
 import { boolean, count, dictionary, object, optional, pathText, record, text } from '../../shared/core/boundary';
 import { parseOptionalMessageRef, type MessageRef } from '../../shared/core/i18n/messageReference';
 import { LIMITS } from '../../shared/core/limits';

@@ -3,7 +3,7 @@
 // network call; Stacki Studio replaces this module (studio/scripts/shared-source.json).
 // Every reply is parsed before a component sees it.
 import { parseIpcPayload } from '../../shared/ipc/ipcPayloads';
-import { parseOkResult } from '../../shared/ipc/ipcContract';
+import { parseOkResult } from '../../shared/ipc/smallResults';
 import { parseMediaAccountChoices, type MediaAccountChoices, type MediaAccountConnect, type MediaAccountKey } from '../../shared/properties/mediaAccounts';
 import {
   parseMediaConnectionList,

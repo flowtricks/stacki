@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { MessageRef } from '../../../shared/core/i18n/messageReference';
-import type { IpcResults } from '../../../shared/ipc/ipcResults';
+import type { GitResults } from '../../../shared/ipc/gitResults';
 import { readIncomingGitCommits } from './gitChipBridge';
 import { createCoalescedRun } from '../../lib/coalescedRun';
 import { onWindowReturn } from '../../lib/windowReturn';
@@ -20,7 +20,7 @@ export interface GitIncoming {
 }
 
 /** Mounted with the project so incoming changes are found even with the Git panel closed. */
-export function useGitIncoming(projectPath: string | undefined, info: IpcResults['git:info'] | undefined): GitIncoming {
+export function useGitIncoming(projectPath: string | undefined, info: GitResults['git:info'] | undefined): GitIncoming {
   const repository = info?.isRepo ? info : undefined;
   const branch = repository?.branch;
   const remote = repository?.remote;

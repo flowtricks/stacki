@@ -5,7 +5,7 @@
 // stays current without its own watcher: the app already re-reads git on window focus, on a timer and on every save,
 // and the shell adds the moment an AI turn ends (RefreshGitWhenAiTurnEnds), when a tool is most likely to have made a branch.
 import { useTranslate } from '../../lib/i18n/useTranslate';
-import type { IpcResults } from '../../../shared/ipc/ipcResults';
+import type { GitResults } from '../../../shared/ipc/gitResults';
 import { BranchIcon } from '../../ui/Icons';
 import { bootSnapshotFor } from '../../lib/bootSeed';
 import { branchStatusOf, type BranchStatus } from './branchStatus';
@@ -13,7 +13,7 @@ import './branchIndicator.css';
 
 interface Props {
   readonly projectPath: string;
-  readonly info: IpcResults['git:info'] | undefined;
+  readonly info: GitResults['git:info'] | undefined;
   /** Opens the panel that already holds the branch switcher. */
   readonly onOpen: (() => void) | undefined;
   /** Once the reminder to commit is due, what it says (useGitSession.ts): the chip carries a dot and adds the sentence. */
