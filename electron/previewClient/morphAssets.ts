@@ -164,6 +164,7 @@ export function runScripts(added: readonly ScriptInfo[]): void {
     }
     loadedScripts.add(source);
     const element = document.createElement('script');
+    element.addEventListener('load', settleViteStyles, { once: true });
     // Preserve loading semantics such as integrity, crossorigin and nonce.
     // Dynamic classic scripts default to async; source scripts without that
     // attribute must instead execute in insertion order.
@@ -200,6 +201,10 @@ export function noteStyles(page: Document): void {
   }
 }
 export function loadStyles(page: Document): void {
+  servedStyles = new Set(devStyleTexts(page).keys());
+  for (const id of servedStyles) {
+    everServedStyles.add(id);
+  }
   const list = page.getElementsByTagName('script');
   for (let i = 0; i < list.length; i++) {
     const script = list[i];
@@ -213,8 +218,39 @@ export function loadStyles(page: Document): void {
     loadedStyles.add(source);
     const element = document.createElement('script');
     element.type = 'module';
+    element.addEventListener('load', settleViteStyles, { once: true });
     element.src = source;
     document.head.appendChild(element);
+  }
+}
+
+// One stylesheet, once, where the server renders it.
+//
+// The server inlines a component's CSS in <head>, in cascade order, and the patch puts it there. The module
+// loaded above for the same stylesheet then makes Vite add its own copy at the END of <head>: Vite adopts
+// inline styles only when its client starts, never one a patch brings. Twice at the end is a different cascade
+// from the finished page (a component's rules beat ones written to override them, until a reload), and the
+// second copy stayed after the component was removed. Vite's copy is the one it swaps on an edit, so that one
+// is kept, in the server's place. A script's load event fires in the task that ran the module, so no frame
+// shows the wrong order. A copy whose component left while its module loaded goes too.
+let servedStyles: ReadonlySet<string> = new Set();
+const everServedStyles = new Set<string>();
+export function settleViteStyles(): void {
+  const placed = new Map<string, Element>();
+  for (const style of Array.from(document.querySelectorAll('style[data-vite-dev-id]'))) {
+    const id = style.getAttribute('data-vite-dev-id') ?? '';
+    if (!everServedStyles.has(id)) {
+      continue; // The server never inlines it: Vite's copy is the only one, and stays.
+    }
+    const first = placed.get(id);
+    if (first !== undefined) {
+      first.replaceWith(style);
+      placed.set(id, style);
+    } else if (servedStyles.has(id)) {
+      placed.set(id, style);
+    } else {
+      style.remove();
+    }
   }
 }
 

@@ -1,0 +1,136 @@
+// Goal: a section added to a page has, on the canvas, exactly the stylesheets a reload gives it: each
+// once, in the server's order. The canvas used to hold a new component's stylesheet twice, the second
+// time at the end of <head>, where it beat rules written to override it until the page was reloaded, and
+// where it stayed after the component was removed.
+//
+// Method: the soak harness starts the real desktop app on a small site written here, whose open page is
+// edited on disk, which is how every insert, undo and removal reaches the canvas. `First` sits before
+// `Second`, and `Second` overrides a rule of `First` at equal specificity, so only the order decides the
+// color. The page adds `First`, edits its CSS, removes it and adds it again; after each step the test waits
+// for the canvas to show it without a reload. The page is then reloaded and must look the same.
+// The suite skips (and says why) where the fixture's Astro install or the built main process is missing.
+
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+
+const WAIT_MS_MAX = 15000;
+const POLL_MS = 25;
+
+const pageWith = (sections) =>
+  `---\nimport First from '../components/First.astro';\nimport Second from '../components/Second.astro';\n---\n<html lang="en">\n  <head><title>Styles</title></head>\n  <body>\n    <h1 id="title">Page</h1>\n${sections}\n  </body>\n</html>\n`;
+const EMPTY = pageWith('    <Second />');
+const ADDED = pageWith('    <First />\n    <Second />');
+const FIRST = (padding) =>
+  `<section id="first" class="shared"><p>First</p></section>\n<style is:global>\n  .shared { color: rgb(255, 0, 0); padding-top: ${padding}px; }\n</style>\n`;
+const PAGE = 'src/pages/index.astro';
+const COMPONENT = 'src/components/First.astro';
+const SITE = {
+  'package.json': '{ "name": "inserted-section-styles", "type": "module", "version": "0.0.1", "private": true }\n',
+  'astro.config.mjs': "import { defineConfig } from 'astro/config';\nexport default defineConfig({});\n",
+  [COMPONENT]: FIRST(40),
+  'src/components/Second.astro':
+    '<section id="second"><p>Second</p></section>\n<style is:global>\n  .shared { color: rgb(0, 0, 255); }\n  #second { padding-top: 20px; }\n</style>\n',
+  [PAGE]: EMPTY,
+};
+
+const LOOK = `(() => {
+  if (document.querySelector('#second') === null) { return undefined; }
+  const first = document.querySelector('#first');
+  const style = first === null ? undefined : getComputedStyle(first);
+  return {
+    kept: window.insertedStylesPage === true,
+    first: style === undefined ? 'none' : style.color + ' ' + style.paddingTop,
+    sheets: [...document.querySelectorAll('style[data-vite-dev-id]')].map((sheet) => sheet.dataset.viteDevId.split('/').pop()),
+  };
+})()`;
+
+module.exports = { runInElectron };
+
+if (!process.versions.electron) {
+  runParent().catch((error) => {
+    console.error('not ok - the inserted section test did not run:', error);
+    process.exitCode = 1;
+  });
+}
+
+async function runParent() {
+  const { runSoak, soakUnavailableReason } = require('../../helpers/e2e/soakLaunch.js');
+  const unavailable = soakUnavailableReason();
+  if (unavailable !== undefined) {
+    console.log(`# skip insertedSectionStyles: ${unavailable}`);
+    return;
+  }
+  const siteDirectory = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'stacki-inserted-styles-'));
+  try {
+    for (const [name, text] of Object.entries(SITE)) {
+      fs.mkdirSync(path.dirname(path.join(siteDirectory, name)), { recursive: true });
+      fs.writeFileSync(path.join(siteDirectory, name), text);
+    }
+    const { code } = await runSoak({ scenarioModule: __filename, siteDirectory, options: {}, keepDirectory: false });
+    if (code !== 0) {
+      console.error(`not ok - the canvas and a reload disagree (exit ${code})`);
+      process.exitCode = 1;
+    }
+  } finally {
+    fs.rmSync(siteDirectory, { recursive: true, force: true });
+  }
+}
+
+async function runInElectron({ window, project }) {
+  const { createDriver, sleep } = require('../../helpers/e2e/soakDriver.js');
+  const { installRecorder } = require('../../helpers/e2e/panelRecorder.js');
+  const driver = createDriver(window, project);
+  await driver.waitForApp();
+  await driver.setPageFocus('focused');
+  await installRecorder(window.webContents);
+  let failed = 0;
+  // The canvas as it is once `first` is what it should be; a wrong or duplicated sheet is then a failure, not a wait.
+  const settledAt = async (first) => {
+    let look;
+    for (let waited = 0; waited < WAIT_MS_MAX; waited += POLL_MS) {
+      look = await driver.canvasEvaluate(LOOK).catch(() => undefined);
+      if (look && look.first === first) {
+        return look;
+      }
+      await sleep(POLL_MS);
+    }
+    return look;
+  };
+  const check = (name, look, first, sheetCount) => {
+    const ok = look?.first === first && look.kept && look.sheets.length === sheetCount && new Set(look.sheets).size === sheetCount;
+    failed += ok ? 0 : 1;
+    console.log(`${ok ? 'ok' : 'not ok'} - ${name}: ${JSON.stringify(look)}`);
+    return look;
+  };
+  const write = (name, text) => fs.writeFileSync(path.join(project, name), text);
+  // A module's own copy of a sheet lands when its script has loaded, so a step is judged after its requests are in.
+  const step = async (name, file, text, first, sheetCount) => {
+    write(file, text);
+    await settledAt(first);
+    await driver.settle();
+    return check(name, await driver.canvasEvaluate(LOOK), first, sheetCount);
+  };
+
+  await settledAt('none');
+  await driver.canvasEvaluate('window.insertedStylesPage = true');
+  const BLUE = 'rgb(0, 0, 255)';
+  await step('added before the section that overrides it', PAGE, ADDED, `${BLUE} 40px`, 2);
+  await step('its CSS edited', COMPONENT, FIRST(60), `${BLUE} 60px`, 2);
+  await step('removed', PAGE, EMPTY, 'none', 1);
+  await step('added again', PAGE, ADDED, `${BLUE} 60px`, 2);
+  const patched = await step('its CSS edited again', COMPONENT, FIRST(80), `${BLUE} 80px`, 2);
+
+  await driver.canvasEvaluate('location.reload()').catch(() => undefined);
+  let reloaded;
+  for (let waited = 0; waited < WAIT_MS_MAX; waited += POLL_MS) {
+    reloaded = await driver.canvasEvaluate(LOOK).catch(() => undefined);
+    if (reloaded && !reloaded.kept && reloaded.first !== 'none') {
+      break;
+    }
+    await sleep(POLL_MS);
+  }
+  const same = JSON.stringify({ ...reloaded, kept: true }) === JSON.stringify(patched);
+  console.log(`${same ? 'ok' : 'not ok'} - a reload changes nothing: ${JSON.stringify(reloaded)}`);
+  return failed + (same ? 0 : 1) === 0 ? 0 : 1;
+}
