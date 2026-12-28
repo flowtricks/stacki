@@ -696,7 +696,7 @@ test('custom widths preserve layout size, scale ' + 'to fit, and reset with devi
     assert.match(sized.style.transform, /scale\(1\)/);
     await setWidth('7680');
     assert.equal(sized.style.width, '7680px');
-    await act(() => document.querySelector('[data-tooltip="Reset canvas to Desktop"]').click());
+    await act(() => document.querySelector('.preview-fit').click());
     // An 824px pane has no room for Desktop: the same frame as typing 1440, so the page keeps its desktop layout.
     assert.equal(sized.style.width, '1440px');
     assert.match(sized.style.transform, /scale\(0\.5555/);

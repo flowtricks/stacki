@@ -19,17 +19,20 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.preview-size-controls :is(.preview-width-field, .preview-height-field) {
+.preview-size-controls :is(.preview-size-fields, .preview-height, .preview-width-field, .preview-height-field) {
   display: flex;
   align-items: center;
   flex: 0 0 auto;
-  gap: 3px;
+}
+.preview-size-fields {
+  gap: 5px;
 }
 :is(.preview-width-field, .preview-height-field) input {
-  width: 42px;
+  box-sizing: content-box;
+  width: 4ch;
   min-width: 0;
-  flex: 0 0 42px;
-  padding: 3px 0;
+  flex: 0 0 4ch;
+  padding: 3px 4px;
   border: 0;
   border-radius: 3px;
   background: transparent;
@@ -37,23 +40,40 @@
   font: inherit;
   text-align: end;
 }
-/* A height nobody chose is the window's own: dimmed, so a chosen one stands out. */
-.preview-height-field.is-auto input:not(:focus) {
+/* Both numbers lean on the × between them, whatever their length. */
+.preview-height-field input {
+  text-align: start;
+}
+/* A height nobody chose is the window's own: dimmed. A chosen one sits on a chip, with the button that gives it up. */
+.preview-height.is-auto input:not(:focus) {
   color: var(--text-dim);
+}
+.preview-height.is-chosen {
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.12); /* the pressed device's fill, beside it (.device-indicator) */
 }
 :is(.preview-width-field, .preview-height-field) input:focus-visible {
   outline: 1px solid var(--accent);
 }
 .preview-size-controls output {
-  min-width: 38px;
-  padding-inline-start: 8px;
-  border-inline-start: 1px solid var(--border);
+  min-width: 34px;
   text-align: center;
 }
 .preview-size-controls button {
   padding: 3px 6px;
   background: transparent;
   font-size: inherit;
+}
+.preview-size-controls .preview-height-clear {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  padding: 0 5px 0 2px; /* physical: inside the fields, which always read left to right */
+  color: var(--text-dim);
+}
+.preview-size-controls .preview-height-clear:hover {
+  background: transparent;
+  color: var(--text);
 }
 
 /* Only the iframe frame scales. The sibling overlay uses screen coordinates so
