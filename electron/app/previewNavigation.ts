@@ -3,8 +3,10 @@
 // in the canvas that usually refuses to be framed ("refused to connect") under
 // outlines measured on the page that was there. Main refuses those navigations
 // before they start and opens a web link in the browser instead, the rule the
-// app window itself keeps (main.ts keepOnAppPage). The frame clients refuse the
-// links first (frameInteraction.ts); this holds for every frame and every cause.
+// app window itself keeps (main.ts keepOnAppPage). The canvas refuses the links
+// first (frameInteraction.ts); this holds for every frame and every cause. It acts
+// once a navigation starts, so in the interactive preview the page's own click
+// handlers have already had their say.
 //
 // A redirect is held to the same rule. A link to one of the site's own routes
 // that the server answers with a redirect elsewhere (`/download`, which the

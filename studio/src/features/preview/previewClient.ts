@@ -1,4 +1,4 @@
-// First: the preview's link listeners go on before any other module's (previewLinks.ts).
+// First: the preview's link listener goes on before any other module's (previewLinks.ts).
 import { isCanvasTextEditing } from '../../../vendor/stacki/electron/preload/frameTextEditing';
 import './previewLinks';
 import { parentOrigin } from './parentOrigin';

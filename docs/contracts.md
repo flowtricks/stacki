@@ -2454,7 +2454,19 @@ cancel off-origin navigations with the Navigation API where the browser has it; 
 process refuses them for every preview frame directly in the window (`will-frame-navigate`, and
 `will-redirect` for a site route the server redirects off-site, such as `/download`;
 `electron/app/previewNavigation.ts`) and opens web links externally. The interactive preview frame
-is held to the same rule and to nothing else: no inert links, no held clicks. Frames post `avb:leaving` on
+is held to the same rule and to nothing else: no inert links, no held clicks. In it the page hears
+every click first, uncancelled, and a click any of its handlers cancels (`preventDefault`, `return
+false`) is the page's: a gallery whose image link opens a dialog keeps it. What nobody cancelled,
+Studio's frame client then places (`installPreviewLinks`): a web link off the site, for another window,
+marked `download` or to a path that is no page opens in a new tab; a page link is the browser's,
+except in the static demo, which moves one written from the site root under its base
+(`setPreviewPageMove`, `studio/src/features/bake/staticHot.ts`). It decides on the window after the
+page's handlers, or, when a handler stopped the click without cancelling it, at the navigation the
+link starts (the Navigation API's `sourceElement`; a browser without it follows the link in the
+frame). For the length of a click a link to `_top`, `_parent` or a named window carries
+`target="_blank"`, and on a page with `<ClientRouter />` a link the preview places carries
+`data-astro-reload`, so the router leaves it alone. Desktop's preview adds nothing to a click: main
+acts on the navigation that follows it. Frames post `avb:leaving` on
 `pagehide`; Studio (`offSite` in `useCanvasInteraction`) clears outlines on it and, when the next
 document loads without reporting `avb:navigated` within 1.5 s, sets the frame back to the open page.
 The host also sends `avb:site-pages` (`{ base, routes }`, parsed by `parseCanvasSitePages`): a

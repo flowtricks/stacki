@@ -5,6 +5,7 @@
 // morph.js's pull of the current page goes to the parent window, which holds the
 // current rendering; and the parent's style-only updates land the way Vite's CSS
 // hot update does. Everything else in previewClient.ts runs as it always does.
+import { setPreviewPageMove } from '../../../vendor/stacki/electron/preload/frameInteraction';
 import { parentOrigin } from '../preview/parentOrigin';
 import { BAKE_MESSAGES, BAKE_SECTION_ATTRIBUTE } from './bakeProtocol';
 import { bakedLinkPath } from './bakeLinks';
@@ -117,18 +118,23 @@ const siteRoot = new URL('../', import.meta.url).pathname;
 // The interactive full-site preview lets a visitor click the site's own links. Those are written
 // from the site root (`/about`), and the bake is served under a base, so each one is
 // moved under the base. A target the bake does not have stays blocked: a preview
-// that wandered off the copy would lose the editor.
-function holdLinks(event: MouseEvent): void {
-  // A canvas frame's links belong to the canvas: it knows the pages and the base, waits
-  // out a double click, and keeps `#avb-design` so the next page is selectable.
-  if (location.hash === '#avb-design') {
+// that wandered off the copy would lose the editor. The frame's link rules ask this only for a
+// page link whose click the page left alone, never in a canvas frame, which knows the base itself
+// (frameInteraction.ts installPreviewLinks).
+function leavesBake(link: Element): link is HTMLAnchorElement {
+  if (!(link instanceof HTMLAnchorElement)) {
+    return false;
+  }
+  if (link.origin !== location.origin) {
+    return false; // A `javascript:` link: it goes nowhere.
+  }
+  return !link.pathname.startsWith(siteRoot);
+}
+
+function moveUnderBase(link: Element): void {
+  if (!leavesBake(link)) {
     return;
   }
-  const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
-  if (!(link instanceof HTMLAnchorElement) || link.origin !== location.origin || link.pathname.startsWith(siteRoot)) {
-    return;
-  }
-  event.preventDefault();
   const target = new URL(link.href);
   target.pathname = bakedLinkPath(link.pathname, siteRoot);
   void nativeFetch(target.href, { method: 'HEAD' }).then(
@@ -142,7 +148,7 @@ function holdLinks(event: MouseEvent): void {
 }
 
 if (window.parent !== window) {
-  window.addEventListener('click', holdLinks, true);
+  setPreviewPageMove({ moves: leavesBake, move: moveUnderBase });
   window.addEventListener('message', receiveParentMessage);
   window.fetch = async (input, init) => {
     if (isPageRendering(input)) {

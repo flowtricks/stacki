@@ -191,75 +191,171 @@ export function holdLinkClick(event: MouseEvent): void {
   }, LINK_HOLD_MS);
 }
 
-// The interactive preview, where the page is the visitor's: no selection, no held
-// click, and a link goes where it goes on the live site, as a full page load. Two
-// listeners, so the page keeps every decision a browser would leave to it:
-// - In capture, before anything else on the page, a same-origin path that is none of
-//   the site's pages (a download route the site's server answers, a file) opens in a
-//   new tab. Followed inside the frame it would land on another site that refuses to
-//   be framed, and the static demo's link guard would hold it as a page it lacks.
-// - After the page's own handlers (window, bubbling), a click nobody took on a link
-//   off the site opens in a new tab, as the canvas's interact mode does
-//   (canvasLinkDestination). A lightbox's link script or a link within the page has
-//   already said what the click does.
-// A link to one of the site's pages is the browser's to follow; under the static demo's
-// base the demo's own runtime moves it under the base (studio staticHot.ts).
-// Studio's frame client installs these before any other module runs (previewLinks.ts);
-// Desktop's main process holds its preview frame to the same rule (previewNavigation.ts).
+// The interactive preview, where the page is the visitor's: no selection, no held click, and a link goes where it goes
+// on the live site. The page has the first word: its handlers get the browser's own click, untouched and uncancelled, so
+// a gallery whose image link opens a dialog (`preventDefault`) keeps the click. Only a click nobody cancelled is the
+// preview's to place (takePreviewLink): a link off the site, a path that is none of its pages (a file, a download route)
+// and a link asking for another window open in a new tab, since followed in the frame they would show a site that refuses
+// to be framed, or a file in place of the page. A link to a page is the browser's to follow, except under the static
+// demo's base, where the demo moves it (PreviewPageMove).
+//
+// Two moments can tell that nobody cancelled a click, and both are used:
+// - A listener added to the window for this one click, as it starts, hears it after every handler the page had by then.
+//   It opens tabs inside the click, so no browser blocks them.
+// - A handler may stop the click on its way (`stopPropagation`) without cancelling it. The browser then follows the
+//   link, and the navigation it starts names the link (`sourceElement`): the same rule is applied there, still inside
+//   the click. In a browser whose Navigation API does not name it, a stopped click follows its link in the frame, and
+//   the demo's host puts back a page that left the base (InteractivePreview.tsx returnUnderBase).
+// Cancelling first and asking the page afterwards is not an option: the page would see a cancelled click, and one it
+// cancels with `return false` could not be told apart.
+//
+// Studio's frame client installs this (previewLinks.ts). Desktop's preview needs none of it: its clicks are the
+// browser's alone, and main holds the frame to the site once a navigation starts (previewNavigation.ts).
 export function installPreviewLinks(): void {
-  window.addEventListener('click', previewLinkCapture, true);
-  window.addEventListener('click', previewLinkBubble, false);
+  window.addEventListener('click', watchPreviewClick, true);
+  listenForNavigations(placePreviewNavigation);
 }
 
-function previewLinkCapture(event: MouseEvent): void {
-  const link = previewLinkOf(event);
+/** How a host that serves the pages under a base follows a link written from the site root (studio staticHot.ts). */
+export interface PreviewPageMove {
+  /** Whether the host follows this page link itself. */
+  readonly moves: (link: Element) => boolean;
+  readonly move: (link: Element) => void;
+}
+
+let pageMove: PreviewPageMove | undefined;
+
+export function setPreviewPageMove(next: PreviewPageMove): void {
+  pageMove = next;
+}
+
+// Which window the click itself asks for: `new` with a modifier held.
+type LinkOpening = 'same' | 'new';
+
+function watchPreviewClick(event: MouseEvent): void {
+  if (canvas) {
+    return; // A canvas frame's clicks are the canvas's.
+  }
+  const link = event.target instanceof Element ? (event.target.closest('a[href]') ?? undefined) : undefined;
   if (link === undefined) {
     return;
   }
-  if (link.destination.kind === 'browser') {
-    if (new URL(link.destination.url).origin === location.origin) {
+  const opening = event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0 ? 'new' : 'same';
+  const giveBack = lendLinkAttributes(link, opening);
+  const last = (heard: Event): void => {
+    if (heard !== event) {
+      return; // A click the page made from inside this one (`link.click()`) has its own listener.
+    }
+    if (event.defaultPrevented) {
+      return; // The page took it.
+    }
+    if (takePreviewLink(link, opening)) {
       event.preventDefault();
-      event.stopImmediatePropagation();
-      openPreviewTab(link.destination.url);
+    }
+  };
+  window.addEventListener('click', last, false);
+  // The next task: the click and what the browser does with it are over, whether or not it reached the window.
+  setTimeout(() => {
+    window.removeEventListener('click', last, false);
+    giveBack();
+  }, 0);
+}
+
+function placePreviewNavigation(event: Event): void {
+  if (canvas) {
+    return;
+  }
+  if (!event.cancelable) {
+    return;
+  }
+  const source: unknown = Reflect.get(event, 'sourceElement');
+  if (!(source instanceof Element)) {
+    return; // A script, the host or the history navigated, not a link.
+  }
+  if (source.matches('a[href]')) {
+    // A click asking for another window never navigates this one.
+    if (takePreviewLink(source, 'same')) {
+      event.preventDefault();
     }
   }
 }
 
-function previewLinkBubble(event: MouseEvent): void {
-  if (event.defaultPrevented) {
-    return; // The page, its router or the demo's link guard took it.
+// Places a link the page left alone; false when it is the browser's own business (a page, a fragment, `mailto:`).
+function takePreviewLink(link: Element, opening: LinkOpening): boolean {
+  assert(!canvas, 'Only the interactive preview places links for the visitor');
+  const destination = previewDestination(link, opening);
+  switch (destination.kind) {
+    case 'browser': {
+      openPreviewTab(destination.url);
+      return true;
+    }
+    case 'page': {
+      if (pageMove?.moves(link) === true) {
+        pageMove.move(link);
+        return true;
+      }
+      return false;
+    }
+    case 'none': {
+      return false;
+    }
+    default: {
+      const exhaustive: never = destination;
+      return exhaustive;
+    }
   }
-  const link = previewLinkOf(event);
-  if (link === undefined) {
-    return;
-  }
-  if (link.destination.kind === 'browser') {
-    event.preventDefault();
-    openPreviewTab(link.destination.url);
-  }
-  // A page link and a `mailto:` link: the browser's own business.
 }
 
-// The link a preview click is on, and where it leads; undefined in a canvas frame
-// (its clicks are the canvas's) and for a click on anything that is not a link.
-function previewLinkOf(event: MouseEvent): { readonly destination: CanvasLinkDestination } | undefined {
-  if (canvas) {
-    return undefined;
+function previewDestination(link: Element, opening: LinkOpening): CanvasLinkDestination {
+  return canvasLinkDestination(
+    { href: link.getAttribute('href') ?? '', target: link.getAttribute('target') ?? '', download: link.hasAttribute('download') },
+    location.href,
+    { newContext: opening === 'new', pages: sitePages },
+  );
+}
+
+// Two attributes a link carries for the length of its click, for what neither moment above can undo:
+// - `target="_blank"` in place of `_top`, `_parent` or a named window. A stopped click would send the editor itself away,
+//   or open a window that holds a handle on it, and that navigation is not this frame's to hear.
+// - `data-astro-reload`, Astro's own word for "leave this link to the browser", on a page with <ClientRouter />. The
+//   router cancels every same-origin click to swap a page in; for a file, or a page the demo keeps under its base, it
+//   would load the wrong address in the frame, and its cancelling is not the site handling the click.
+// Returns what puts the link back.
+function lendLinkAttributes(link: Element, opening: LinkOpening): () => void {
+  const destination = previewDestination(link, opening);
+  const lent: (() => void)[] = []; // At most the two below.
+  if (destination.kind === 'browser') {
+    if (!['', '_self', '_blank'].includes((link.getAttribute('target') ?? '').trim().toLowerCase())) {
+      lent.push(lendAttribute(link, 'target', '_blank'));
+    }
   }
-  const target = event.target;
-  if (!(target instanceof Element)) {
-    return undefined;
+  if (clientRouted()) {
+    const placed = destination.kind === 'browser' || (destination.kind === 'page' && pageMove?.moves(link) === true);
+    if (placed && !link.hasAttribute('data-astro-reload')) {
+      lent.push(lendAttribute(link, 'data-astro-reload', ''));
+    }
   }
-  const anchor = target.closest('a[href]');
-  if (anchor === null) {
-    return undefined;
-  }
-  const href = anchor.getAttribute('href') ?? '';
-  const destination = canvasLinkDestination({ href, target: anchor.getAttribute('target') ?? '', download: anchor.hasAttribute('download') }, location.href, {
-    newContext: event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0,
-    pages: sitePages,
-  });
-  return { destination };
+  return () => {
+    for (const giveBack of lent) {
+      giveBack();
+    }
+  };
+}
+
+function lendAttribute(link: Element, name: string, value: string): () => void {
+  const own = link.getAttribute(name) ?? undefined;
+  assert(own !== value, 'lendAttribute: the link does not already carry the value');
+  link.setAttribute(name, value);
+  return () => {
+    if (link.getAttribute(name) !== value) {
+      return; // The page's own handler set it since.
+    }
+    if (own === undefined) {
+      link.removeAttribute(name);
+    } else {
+      link.setAttribute(name, own);
+    }
+  };
 }
 
 function openPreviewTab(url: string): void {
@@ -464,6 +560,11 @@ function canvasLinkStays(destination: URL, frame: URL, link: { readonly download
 // Studio's host takes back a frame that left anyway (useCanvasInteraction).
 // Back and forward are left alone: they are the browser's, and not cancelable.
 export function guardCanvasNavigation(): void {
+  listenForNavigations(guardCanvasNavigationEvent);
+}
+
+// Every navigation of this frame, before it starts, wherever the browser has the Navigation API.
+function listenForNavigations(listener: (event: Event) => void): void {
   const navigation: unknown = Reflect.get(window, 'navigation');
   if (typeof navigation !== 'object' || navigation === null) {
     return;
@@ -472,7 +573,7 @@ export function guardCanvasNavigation(): void {
   if (typeof listen !== 'function') {
     return;
   }
-  Reflect.apply(listen, navigation, ['navigate', guardCanvasNavigationEvent]);
+  Reflect.apply(listen, navigation, ['navigate', listener]);
 }
 
 function guardCanvasNavigationEvent(event: Event): void {
