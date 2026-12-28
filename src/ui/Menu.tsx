@@ -27,7 +27,7 @@ import { CheckIcon, ChevronRightIcon } from './Icons';
 import { centralIcon } from './central/CentralIcon';
 import { info as centralInfo } from './central/centralGeometry';
 import { assertMenuEntries, decideKey, initialIndex, isMenuRow, isNavigable, placeInfoTip, placeMenu, revealScrollTop } from './menuModel';
-import { tooltipHost, useDelayedPlacement, type TooltipAnchor, type TooltipSide } from './delayedTooltip';
+import { tooltipAnchor, tooltipHost, useDelayedPlacement, type TooltipAnchor, type TooltipSide } from './delayedTooltip';
 import FittedTooltip from './FittedTooltip';
 import { useShortcutTip } from './shortcutTip';
 import type { Box, MenuEntry, MenuPlacement, MenuPosition, MenuRow, Size } from './menuModel';
@@ -647,7 +647,7 @@ function placeTipFor(mark: HTMLElement): InfoTipTarget {
   const menu = (mark.closest('.menu-surface') ?? mark).getBoundingClientRect();
   const box = mark.getBoundingClientRect();
   const { side } = placeInfoTip(menu, box, window.innerWidth);
-  return { side, anchor: { left: side === 'right' ? menu.right : menu.left, width: 0, top: box.top, bottom: box.bottom } };
+  return { side, anchor: tooltipAnchor({ left: side === 'right' ? menu.right : menu.left, width: 0, top: box.top, bottom: box.bottom }) };
 }
 
 function isKeyboardFocus(element: HTMLElement): boolean {

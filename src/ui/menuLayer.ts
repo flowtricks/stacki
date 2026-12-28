@@ -90,8 +90,8 @@ export function placeTip(anchor: TooltipAnchor, boxes: readonly LayerBox[], pref
   if (boxes.length === 0) {
     return { kind: 'free', anchor };
   }
-  const x = anchor.left + anchor.width / 2;
-  const y = (anchor.top + anchor.bottom) / 2;
+  const x = anchor.controlLeft + anchor.controlWidth / 2;
+  const y = (anchor.controlTop + anchor.controlBottom) / 2;
   // The control's own layer when the caller named it; else the layer under the anchor's centre.
   const holding = boxes.filter((box) =>
     box.holdsControl === undefined ? x >= box.rect.left && x <= box.rect.right && y >= box.rect.top && y <= box.rect.bottom : box.holdsControl,
@@ -104,8 +104,13 @@ export function placeTip(anchor: TooltipAnchor, boxes: readonly LayerBox[], pref
     return { kind: 'free', anchor };
   }
   // The anchor becomes the menu's full width at the row's height: a side placement then clears every item.
-  const beside: TooltipAnchor = { left: menu.rect.left, width: menu.rect.right - menu.rect.left, top: anchor.top, bottom: anchor.bottom };
-  assert(beside.width >= 0, 'A menu has a width');
+  const beside: TooltipAnchor = {
+    controlLeft: menu.rect.left,
+    controlWidth: menu.rect.right - menu.rect.left,
+    controlTop: anchor.controlTop,
+    controlBottom: anchor.controlBottom,
+  };
+  assert(beside.controlWidth >= 0, 'A menu has a width');
   // A caller that already asked for a side (a menu's own info mark) keeps it; any other tip goes to the right.
   return { kind: 'beside', anchor: beside, preferred: preferred === 'left' ? 'left' : 'right' };
 }

@@ -15,6 +15,7 @@ import { loadAppRepositoryPlace, loadMarketplace } from '../../ipc/appMarketplac
 import { appPublication, type AppPublication } from './publishFlow';
 import { useTranslateRef } from '../../lib/i18n/useTranslate';
 import { useDelayedTooltip } from '../../ui/delayedTooltip';
+import FittedTooltip from '../../ui/FittedTooltip';
 
 /** What the pills of one app say beyond its lockfile. */
 export interface AppPlaceFacts {
@@ -120,9 +121,9 @@ function AppPlacePill({ pill }: { readonly pill: AppPill }) {
       {/* The pill sits inside the row's button, where a block is invalid; the tip goes to the body. */}
       {tooltip.value !== undefined &&
         createPortal(
-          <div className="rail-tooltip below" role="tooltip" style={tooltip.value}>
+          <FittedTooltip role="tooltip" anchor={tooltip.value}>
             {translateRef(pill.tooltipRef)}
-          </div>,
+          </FittedTooltip>,
           document.body,
         )}
     </>

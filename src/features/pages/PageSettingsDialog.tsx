@@ -30,6 +30,7 @@ import type { ScanPage } from '../../../shared/properties/projectScan';
 import { useTranslate, useTranslateDescribed } from '../../lib/i18n/useTranslate';
 import { pageDisplayLabel } from '../../lib/pageName';
 import { tooltipHost, useDelayedTooltip } from '../../ui/delayedTooltip';
+import FittedTooltip from '../../ui/FittedTooltip';
 import { CopyIcon, FolderIcon, FolderPlusIcon, HomeIcon, TrashIcon } from '../../ui/Icons';
 import { ErrorToast } from '../../ui/ErrorToast';
 import { reportErrorToast } from '../../ui/errorNotices';
@@ -248,9 +249,9 @@ function TipButton(props: {
       </button>
       {tooltip.value !== undefined &&
         createPortal(
-          <div className="rail-tooltip below" role="tooltip" style={tooltip.value}>
+          <FittedTooltip role="tooltip" anchor={tooltip.value} control={host.current ?? undefined}>
             {tip}
-          </div>,
+          </FittedTooltip>,
           tooltipHost(host.current ?? undefined),
         )}
     </span>
@@ -549,9 +550,9 @@ function HomeButton({ model, props }: { readonly model: Model; readonly props: P
         {tooltip.value !== undefined &&
           tip !== undefined &&
           createPortal(
-            <div className="rail-tooltip below" role="tooltip" style={tooltip.value}>
+            <FittedTooltip role="tooltip" anchor={tooltip.value} control={host.current ?? undefined}>
               {tip}
-            </div>,
+            </FittedTooltip>,
             tooltipHost(host.current ?? undefined),
           )}
       </span>

@@ -2953,8 +2953,9 @@ html[data-platform='win32'] .titlebar {
   white-space: nowrap;
   pointer-events: none;
 }
-/* Mirrored, the tip opens to the rail's left: LeftRail anchors it at the rail's left edge and it is drawn leftwards from there. */
-:root[dir='rtl'] .rail-tooltip:not(.below) {
+/* Mirrored, the tip opens to the rail's left: LeftRail anchors it at the rail's left edge and it is drawn leftwards from there.
+   Never a fitted tip: script already placed it at its exact left and top, and this shift threw it off its control. */
+:root[dir='rtl'] .rail-tooltip:not(.below):not([data-fitted]) {
   transform: translate(-100%, -50%);
 }
 .rail-tooltip::before {

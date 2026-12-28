@@ -24,6 +24,7 @@ import { useTranslate } from '../../lib/i18n/useTranslate';
 import { createPortal } from 'react-dom';
 import { BranchIcon } from '../../ui/Icons';
 import { tooltipHost, useDelayedTooltip } from '../../ui/delayedTooltip';
+import FittedTooltip from '../../ui/FittedTooltip';
 import type { ListFieldChange } from '../props/ListField';
 import type { PropertySaveHost, PropertySaveOutcome } from './propertyAutosave';
 import './propertyVariants.css';
@@ -213,9 +214,9 @@ export function VariantConditionMark({ lines }: { readonly lines: readonly strin
       </span>
       {tip.value !== undefined &&
         createPortal(
-          <div className="rail-tooltip below variant-condition-tip" style={tip.value} role="tooltip" aria-hidden="true">
+          <FittedTooltip className="variant-condition-tip" role="tooltip" hidden anchor={tip.value}>
             {text}
-          </div>,
+          </FittedTooltip>,
           tooltipHost(undefined),
         )}
     </>

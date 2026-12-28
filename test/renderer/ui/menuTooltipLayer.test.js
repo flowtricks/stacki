@@ -161,19 +161,27 @@ test('an open menu: no tip from under it, the old tip gone, an item’s tip besi
 });
 
 test('the placement rule: free, beside a menu, inside a popover, suppressed', () => {
-  const anchor = { left: 220, width: 160, top: 104, bottom: 134 };
+  const anchor = { controlLeft: 220, controlWidth: 160, controlTop: 104, controlBottom: 134 };
   assert.deepEqual(placeTip(anchor, []), { kind: 'free', anchor }, 'No layer: as asked');
   const menu = { kind: 'menu', rect: MENU };
   const beside = placeTip(anchor, [menu]);
   assert.equal(beside.kind, 'beside');
-  assert.deepEqual(beside.anchor, { left: MENU.left, width: MENU.right - MENU.left, top: 104, bottom: 134 }, 'The whole menu’s width at the item’s height');
+  assert.deepEqual(
+    beside.anchor,
+    { controlLeft: MENU.left, controlWidth: MENU.right - MENU.left, controlTop: 104, controlBottom: 134 },
+    'The whole menu’s width at the item’s height',
+  );
   assert.equal(beside.preferred, 'right');
-  const row = { left: 10, width: 590, top: 110, bottom: 140 };
+  const row = { controlLeft: 10, controlWidth: 590, controlTop: 110, controlBottom: 140 };
   assert.deepEqual(placeTip(row, [{ ...menu, holdsControl: false }]), { kind: 'suppressed' }, 'Under the menu, though its centre is covered');
   assert.equal(placeTip(row, [menu]).kind, 'beside', 'Without the control, the centre decides (the rect fallback)');
-  assert.deepEqual(placeTip({ left: 700, width: 10, top: 500, bottom: 510 }, [menu]), { kind: 'suppressed' }, 'Outside every layer');
+  assert.deepEqual(
+    placeTip({ controlLeft: 700, controlWidth: 10, controlTop: 500, controlBottom: 510 }, [menu]),
+    { kind: 'suppressed' },
+    'Outside every layer',
+  );
   const popover = { kind: 'popover', rect: { left: 600, top: 400, right: 900, bottom: 700 } };
-  const inside = { left: 700, width: 10, top: 500, bottom: 510 };
+  const inside = { controlLeft: 700, controlWidth: 10, controlTop: 500, controlBottom: 510 };
   assert.deepEqual(placeTip(inside, [popover]), { kind: 'free', anchor: inside }, 'A popover’s own tip is drawn as usual');
   assert.equal(overlapsMenu({ left: 401, top: 100, right: 500, bottom: 130 }, [menu]), false, 'Touching the edge is beside');
   assert.equal(overlapsMenu({ left: 390, top: 100, right: 500, bottom: 130 }, [menu]), true);
@@ -183,10 +191,10 @@ test('the placement rule: free, beside a menu, inside a popover, suppressed', ()
 // A submenu (Wrap in → div) is drawn inside its menu, so both hold the row the pointer is on. The tip goes beside the
 // innermost: beside the outer menu it would land on the submenu itself and cover the row it names.
 test('in a submenu, the tip goes beside the submenu, not the menu around it', () => {
-  const anchor = { left: 450, width: 300, top: 118, bottom: 146 };
+  const anchor = { controlLeft: 450, controlWidth: 300, controlTop: 118, controlBottom: 146 };
   const outer = { kind: 'menu', rect: { left: 30, top: 20, right: 460, bottom: 400 }, holdsControl: true, depth: 0 };
   const inner = { kind: 'menu', rect: { left: 440, top: 110, right: 790, bottom: 230 }, holdsControl: true, depth: 1 };
-  const besideInner = { left: 440, width: 350, top: 118, bottom: 146 };
+  const besideInner = { controlLeft: 440, controlWidth: 350, controlTop: 118, controlBottom: 146 };
   for (const boxes of [
     [outer, inner],
     [inner, outer],
@@ -195,12 +203,12 @@ test('in a submenu, the tip goes beside the submenu, not the menu around it', ()
     assert.equal(placement.kind, 'beside');
     assert.deepEqual(placement.anchor, besideInner, 'the submenu’s width at the row’s height, whatever the order');
   }
-  assert.deepEqual(placeTip(anchor, [outer]).anchor.left, 30, 'a row of the outer menu alone stays beside it');
+  assert.deepEqual(placeTip(anchor, [outer]).anchor.controlLeft, 30, 'a row of the outer menu alone stays beside it');
   assert.deepEqual(
     placeTip(anchor, [
       { ...outer, depth: undefined },
       { ...inner, holdsControl: false },
-    ]).anchor.left,
+    ]).anchor.controlLeft,
     30,
     'a submenu without the row is not used',
   );

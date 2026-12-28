@@ -15,6 +15,7 @@ import { useTranslate } from '../../lib/i18n/useTranslate';
 import { centralIcon } from '../../ui/central/CentralIcon';
 import { placeholder as centralPlaceholder } from '../../ui/central/centralGeometry';
 import { tooltipHost, useDelayedTooltip } from '../../ui/delayedTooltip';
+import FittedTooltip from '../../ui/FittedTooltip';
 import { HideIcon, PointerEventsNoneIcon } from '../../ui/Icons';
 import type { NavigatorNode } from './structureModel';
 
@@ -83,9 +84,9 @@ function StatusMark({ kind, text, children }: { readonly kind: 'empty' | 'hidden
       </span>
       {tooltip.value !== undefined &&
         createPortal(
-          <div className="rail-tooltip below" role="tooltip" style={tooltip.value}>
+          <FittedTooltip role="tooltip" anchor={tooltip.value}>
             {text}
-          </div>,
+          </FittedTooltip>,
           tooltipHost(undefined),
         )}
     </>
