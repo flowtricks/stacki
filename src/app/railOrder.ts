@@ -12,6 +12,11 @@
 // Settings itself and the AI button are fixed to the rail (RAIL_FIXED_IDS): Settings is the container the third
 // list lives in, so it cannot go inside itself, and the AI chat is the rail's foot. They still reorder on the rail.
 //
+// The lines that part the top list into groups are entries of the order too (RAIL_LINE_IDS). A line keeps its place
+// while items move around it, so an item dragged past a line joins the group on its other side, and an order stored
+// before the lines existed gets them where the default has them. Only the top list holds lines, and a line is drawn
+// only between two drawn items (`visibleRailOrder`), so a group a person empties leaves no stray line behind.
+//
 // The order belongs to the person, not the project: it is kept for the app as a whole (railOrderStore.ts),
 // never in a `.stacki/` file or any project directory.
 import { PLATFORM_LIMITS } from '../../shared/core/limits';
@@ -43,6 +48,9 @@ export interface RailTarget {
 /** Items that never go into Settings: Settings itself (it holds that list) and the AI chat. */
 export const RAIL_FIXED_IDS: readonly string[] = ['projectSettings', 'ai'];
 
+/** The lines between the top list's groups. They are never dragged, and never leave the top list. */
+export const RAIL_LINE_IDS: readonly string[] = ['line:content', 'line:tools'];
+
 /** Ids a stored list is read for: every one, since pinned apps have buttons too (AGENTS.md rule 11). */
 export const RAIL_ORDER_IDS_MAX = PLATFORM_LIMITS.arrayLengthMax;
 /** The longest id the order holds; the rail's ids are short words. */
@@ -55,6 +63,11 @@ const RAIL_ORDER_VERSION_WITHOUT_SETTINGS = 1;
 /** Whether `id` is fixed to the rail. */
 export function isRailFixedId(id: string): boolean {
   return RAIL_FIXED_IDS.includes(id);
+}
+
+/** Whether `id` is a line between groups, not an item. */
+export function isRailLineId(id: string): boolean {
+  return RAIL_LINE_IDS.includes(id);
 }
 
 /** Every id in the order, top list first, Settings last. */
@@ -119,9 +132,9 @@ export function resolveRailOrder(defaults: RailOrder, stored: RailOrder | undefi
   const keep = (ids: readonly string[], container: RailContainer): string[] => {
     const kept: string[] = [];
     for (const id of ids) {
-      // A fixed item stored inside Settings (a hand-edited value) is dropped there and placed by default.
-      const allowed = container !== 'settings' || !isRailFixedId(id);
-      if (known.has(id) && !placed.has(id) && allowed) {
+      // A fixed item stored inside Settings, or a line outside the top list (a hand-edited value), is dropped there and
+      // placed by default.
+      if (known.has(id) && !placed.has(id) && mayHold(container, id)) {
         placed.add(id);
         kept.push(id);
       }
@@ -164,10 +177,13 @@ export function sameRailOrder(left: RailOrder, right: RailOrder): boolean {
   return sameIds(left.top, right.top) && sameIds(left.bottom, right.bottom) && sameIds(left.settings, right.settings);
 }
 
-/** `order` limited to the ids in `shown`, keeping their order: what the rail and the Settings root draw. */
+/**
+ * `order` limited to the ids in `shown`, keeping their order: what the rail and the Settings root draw. A line needs no
+ * place in `shown`: it is kept where drawn items sit on both sides of it, and of lines side by side the first is kept.
+ */
 export function visibleRailOrder(order: RailOrder, shown: ReadonlySet<string>): RailOrder {
   return {
-    top: order.top.filter((id) => shown.has(id)),
+    top: dropLooseLines(order.top.filter((id) => shown.has(id) || isRailLineId(id))),
     bottom: order.bottom.filter((id) => shown.has(id)),
     settings: order.settings.filter((id) => shown.has(id)),
   };
@@ -188,13 +204,15 @@ export function railPlaceOf(order: RailOrder, id: string): { readonly group: Rai
  * `id` moved to `target`. The one function every drag, key and menu move goes through. The same ids result in
  * total, each once; an id the order lacks, a `beforeId` outside the target container, a fixed item into Settings,
  * or a move to where the item already is leaves the order as it was (the same object, so callers can tell).
+ * The end of the top list is its last item, before any line left there by a group that was emptied: that line is not
+ * drawn, so an item put after it would bring back a line the person did not see.
  */
 export function moveRailItem(order: RailOrder, id: string, target: RailTarget): RailOrder {
   assertRailOrder(order);
   if (railPlaceOf(order, id) === undefined || target.beforeId === id) {
     return order;
   }
-  if (target.container === 'settings' && isRailFixedId(id)) {
+  if (!mayHold(target.container, id)) {
     return order;
   }
   const without: RailOrder = {
@@ -203,7 +221,7 @@ export function moveRailItem(order: RailOrder, id: string, target: RailTarget): 
     settings: order.settings.filter((other) => other !== id),
   };
   const list = without[target.container];
-  const index = target.beforeId === undefined ? list.length : list.indexOf(target.beforeId);
+  const index = target.beforeId === undefined ? list.length - trailingLineCount(order[target.container]) : list.indexOf(target.beforeId);
   if (index < 0) {
     return order;
   }
@@ -226,14 +244,14 @@ export function placeRailItem(order: RailOrder, id: string, group: RailContainer
 
 /**
  * `id` one place up or down among the items in `shown` (the ones drawn) of its container; a role-hidden item
- * between two shown ones keeps its place. The edge of a list is a no-op: a move across lists is `moveRailItem`.
+ * between two shown ones keeps its place. A line is one place too: passing it moves the item into the next group. The edge of a list is a no-op: a move across lists is `moveRailItem`.
  */
 export function shiftRailItem(order: RailOrder, shown: ReadonlySet<string>, id: string, direction: 'up' | 'down'): RailOrder {
   const place = railPlaceOf(order, id);
   if (place === undefined) {
     return order;
   }
-  const visible = order[place.group].filter((other) => shown.has(other));
+  const visible = visibleRailOrder(order, shown)[place.group];
   const at = visible.indexOf(id);
   if (at < 0) {
     return order;
@@ -285,7 +303,10 @@ export function moveOutOfSettings(order: RailOrder, id: string): RailOrder {
   return moveRailItem(order, id, { container: settingsPlace.group, beforeId: 'projectSettings' });
 }
 
-/** The 1-based position of `id` among the shown items of its container, with that container's shown count, for announcements. */
+/**
+ * The 1-based position of `id` among the shown items of its group, with that group's shown count, for announcements. A
+ * group is the run between two lines, or the whole container where there are none, so passing a line is announced as well.
+ */
 export function railPosition(
   order: RailOrder,
   shown: ReadonlySet<string>,
@@ -295,17 +316,53 @@ export function railPosition(
   if (place === undefined) {
     return undefined;
   }
-  const visible = order[place.group].filter((other) => shown.has(other));
+  const visible = visibleRailOrder(order, shown)[place.group];
   const at = visible.indexOf(id);
-  return at < 0 ? undefined : { group: place.group, position: at + 1, count: visible.length };
+  if (at < 0) {
+    return undefined;
+  }
+  // A missing line before is -1, which starts the group at the list's first item.
+  const start = visible.slice(0, at).map(isRailLineId).lastIndexOf(true) + 1;
+  const following = visible.slice(at).findIndex(isRailLineId);
+  const end = following < 0 ? visible.length : at + following;
+  assert(start <= at, 'The item is not before its group');
+  assert(at < end, 'The item is not after its group');
+  return { group: place.group, position: at - start + 1, count: end - start };
 }
 
-/** The order's invariants: each id once across all containers, within the bound, and no fixed item in Settings. */
+/** The order's invariants: each id once across all containers, within the bound, no fixed item in Settings, lines only in the top list. */
 export function assertRailOrder(order: RailOrder): void {
   const all = railOrderIds(order);
   assert(all.length <= RAIL_CONTAINERS.length * RAIL_ORDER_IDS_MAX, 'A rail order stays within its bound');
   assert(new Set(all).size === all.length, 'A rail order holds each id once');
   assert(!order.settings.some(isRailFixedId), 'Settings and the AI button never go inside Settings');
+  assert(!order.bottom.some(isRailLineId), 'The bottom list holds no line');
+  assert(!order.settings.some(isRailLineId), 'Settings holds no line');
+}
+
+function mayHold(container: RailContainer, id: string): boolean {
+  if (isRailLineId(id)) {
+    return container === 'top';
+  }
+  return container !== 'settings' || !isRailFixedId(id);
+}
+
+// The ids less every line that would not part two items: one at either end, and one right after another line.
+function dropLooseLines(ids: readonly string[]): readonly string[] {
+  const kept: string[] = [];
+  for (const id of ids) {
+    const previous = kept.at(-1);
+    const parts = previous !== undefined && !isRailLineId(previous);
+    if (parts || !isRailLineId(id)) {
+      kept.push(id);
+    }
+  }
+  return kept.slice(0, kept.length - trailingLineCount(kept));
+}
+
+function trailingLineCount(ids: readonly string[]): number {
+  const lastItem = ids.map(isRailLineId).lastIndexOf(false);
+  return ids.length - 1 - lastItem;
 }
 
 function parseIds(value: unknown, seen: Set<string>): readonly string[] | undefined {

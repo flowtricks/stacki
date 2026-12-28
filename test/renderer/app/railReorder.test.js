@@ -98,6 +98,10 @@ window.HTMLElement.prototype.getBoundingClientRect = function () {
   }
   const group = this.dataset.railGroup;
   const rail = this.closest('.rail');
+  // A line between groups sits in the 4px gap above the button after it, so the buttons keep their even step.
+  if (this.dataset.railLine !== undefined) {
+    return box(this.nextElementSibling.getBoundingClientRect().top - 2, 1);
+  }
   if (group === 'top') {
     return box(10 + 36 * [...rail.querySelectorAll('[data-rail-group="top"]')].indexOf(this), 32);
   }
@@ -148,7 +152,7 @@ const ids = (group) => [...document.querySelectorAll(`[data-rail-group="${group}
 const button = (id) => document.querySelector(`[data-rail-id="${id}"]`);
 const stored = () => localStorage.getItem(STORAGE_KEY);
 // Add elements leads the rail (src/app/railDefaults.ts), so Pages is the second button: 36px lower than the first.
-const DEFAULT_TOP = ['elements', 'pages', 'navigator', 'assets', 'cms', 'variables', 'history', 'components', 'apps', 'code', 'files'];
+const DEFAULT_TOP = ['elements', 'pages', 'navigator', 'assets', 'cms', 'variables', 'components', 'apps', 'code', 'files', 'history'];
 const DEFAULT_BOTTOM = ['selectors', 'audits', 'projectSettings', 'ai'];
 
 function pointer(target, type, x, y, extra = {}) {
@@ -287,13 +291,38 @@ test('the tooltip is hidden while dragging', async () => {
   await unmount();
 });
 
+// The drawn top list with `|` for a line between groups.
+const groups = () =>
+  [...document.querySelectorAll('.rail [data-rail-group="top"], [data-rail-line]')].map((element) => element.dataset.railId ?? '|').join(' ');
+const DEFAULT_GROUPS = 'elements pages navigator | assets cms variables components | apps code files history';
+
+test('the top list is three groups, and Alt+arrows and a drag carry a button past a line into the next one', async () => {
+  localStorage.clear();
+  await mount();
+  assert.equal(groups(), DEFAULT_GROUPS);
+  assert.equal(document.querySelectorAll('.rail [role="separator"]').length, 2);
+  await press(button('assets'), 'ArrowUp', { altKey: true });
+  assert.equal(groups(), 'elements pages navigator assets | cms variables components | apps code files history');
+  assert.match(document.querySelector('.rail-live').textContent, /^Assets: top group, position 4 of 4$/);
+  await press(button('assets'), 'ArrowDown', { altKey: true });
+  assert.equal(groups(), DEFAULT_GROUPS);
+  assert.ok(stored() === null, 'the default order again');
+  // Navigator is 82 to 114 and Assets 118 to 150: a release above the line at 116 ends the first group, below it starts the second.
+  await pointer(button('files'), 'pointerdown', 20, 400);
+  await pointer(button('files'), 'pointermove', 20, 116);
+  await pointer(button('files'), 'pointerup', 20, 116);
+  assert.equal(groups(), 'elements pages navigator files | assets cms variables components | apps code history');
+  await unmount();
+  localStorage.clear();
+});
+
 test('Alt+arrows reorder a focused button, move it between lists, and announce the new place', async () => {
   await mount();
   button('pages').focus();
   await press(button('pages'), 'ArrowDown', { altKey: true });
   assert.deepEqual(ids('top').slice(0, 3), ['elements', 'navigator', 'pages']);
   assert.equal(document.activeElement, button('pages'), 'focus stays on the moved button');
-  assert.match(document.querySelector('.rail-live').textContent, /^Pages: top group, position 3 of 11$/);
+  assert.match(document.querySelector('.rail-live').textContent, /^Pages: top group, position 3 of 3$/, 'the place is counted within its group');
   await press(button('pages'), 'ArrowUp', { altKey: true });
   assert.deepEqual(ids('top').slice(0, 3), ['elements', 'pages', 'navigator']);
   await press(button('pages'), 'ArrowRight', { altKey: true });

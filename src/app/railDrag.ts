@@ -305,9 +305,11 @@ function measureRail(rail: HTMLElement | undefined, intoSettingsId: string | und
   const box = rail.getBoundingClientRect();
   const rows: Record<RailGroup, RailRow[]> = { top: [], bottom: [] };
   for (const group of RAIL_GROUPS) {
-    for (const button of rail.querySelectorAll<HTMLElement>(`[data-rail-group="${group}"]`)) {
-      const rect = button.getBoundingClientRect();
-      rows[group].push({ id: button.dataset['railId'] ?? '', top: rect.top, bottom: rect.bottom });
+    // The lines between the top list's groups are rows too, so a drop just above a line and one just below it differ.
+    const selector = group === 'top' ? '[data-rail-group="top"], [data-rail-line]' : `[data-rail-group="${group}"]`;
+    for (const row of rail.querySelectorAll<HTMLElement>(selector)) {
+      const rect = row.getBoundingClientRect();
+      rows[group].push({ id: row.dataset['railId'] ?? row.dataset['railLine'] ?? '', top: rect.top, bottom: rect.bottom });
     }
   }
   const anchor = rail.querySelector<HTMLElement>('.rail-anchor')?.getBoundingClientRect();

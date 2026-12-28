@@ -126,6 +126,47 @@ test('shifting steps over shown buttons only; a hidden button between keeps its 
   assert.equal(model.shiftRailItem(DEFAULT, shown, 'navigator', 'down'), DEFAULT, 'a hidden id does not move');
 });
 
+// The lines between groups (RAIL_LINE_IDS) are entries of the top list.
+const [LINE_ONE, LINE_TWO] = model.RAIL_LINE_IDS;
+const LINED = { top: ['add', 'pages', LINE_ONE, 'assets', 'cms', LINE_TWO, 'files'], bottom: ['ai'], settings: [] };
+const LINED_SHOWN = new Set(['add', 'pages', 'assets', 'cms', 'files', 'ai']);
+const drawn = (order, shown = LINED_SHOWN) =>
+  model
+    .visibleRailOrder(order, shown)
+    .top.map((id) => (model.isRailLineId(id) ? '|' : id))
+    .join(' ');
+
+test('an order stored before the lines existed gets them after the item the default has them after', () => {
+  const resolveLined = (top, bottom = ['ai']) => model.resolveRailOrder(LINED, { top, bottom, settings: [] });
+  assert.deepEqual(resolveLined(['add', 'pages', 'assets', 'cms', 'files']), LINED);
+  assert.equal(drawn(resolveLined(['pages', 'add', 'cms', 'assets', 'files'])), 'pages | add cms | assets files');
+  // A line named in another list is a hand-edited value: it is placed in the top list.
+  assert.deepEqual(resolveLined(['add', 'pages', 'assets', 'cms', 'files'], [LINE_ONE, 'ai']), LINED);
+});
+
+test('a line is drawn only between two drawn items', () => {
+  assert.equal(drawn(LINED), 'add pages | assets cms | files');
+  assert.equal(drawn(LINED, new Set(['add', 'files'])), 'add | files', 'an empty group leaves one line, not two');
+  assert.equal(drawn(LINED, new Set(['assets', 'cms'])), 'assets cms', 'no line at either end');
+  assert.equal(drawn(LINED, new Set()), '');
+});
+
+test('an item passes a line as one step, and a line itself stays in the top list', () => {
+  const intoNext = model.shiftRailItem(LINED, LINED_SHOWN, 'pages', 'down');
+  assert.equal(drawn(intoNext), 'add | pages assets cms | files');
+  assert.deepEqual(model.railPosition(intoNext, LINED_SHOWN, 'pages'), { group: 'top', position: 1, count: 3 });
+  assert.deepEqual(model.shiftRailItem(intoNext, LINED_SHOWN, 'pages', 'up'), LINED);
+  assert.equal(model.moveRailItem(LINED, LINE_ONE, { container: 'bottom', beforeId: undefined }), LINED);
+  assert.equal(model.moveRailItem(LINED, LINE_ONE, { container: 'settings', beforeId: undefined }), LINED);
+});
+
+test('the end of the list is its last item, so a group that was emptied does not come back', () => {
+  assert.equal(model.placeRailItem(LINED, 'files', 'top', undefined), LINED, 'an only item dropped where it is stays in its group');
+  const emptied = model.placeRailItem(LINED, 'files', 'top', 'cms');
+  assert.equal(drawn(emptied), 'add pages | assets files cms');
+  assert.equal(drawn(model.shiftRailItem(emptied, LINED_SHOWN, 'files', 'down')), 'add pages | assets cms files');
+});
+
 test('crossing moves to the edge that meets the list it left', () => {
   assert.deepEqual(model.crossRailItem(DEFAULT, 'code', 'bottom'), {
     top: ['pages', 'navigator', 'assets'],

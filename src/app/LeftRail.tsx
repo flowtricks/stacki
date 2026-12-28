@@ -17,7 +17,17 @@ import { useRailOverflow, type RailOverflowItem } from './railOverflow';
 import { useTranslate } from '../lib/i18n/useTranslate';
 import { tooltipAnchor, useTipTimer, type TooltipAnchor } from '../ui/delayedTooltip';
 import FittedTooltip from '../ui/FittedTooltip';
-import { crossRailItem, isRailFixedId, railPosition, sameRailOrder, shiftRailItem, visibleRailOrder, type RailGroup, type RailOrder } from './railOrder';
+import {
+  crossRailItem,
+  isRailFixedId,
+  isRailLineId,
+  railPosition,
+  sameRailOrder,
+  shiftRailItem,
+  visibleRailOrder,
+  type RailGroup,
+  type RailOrder,
+} from './railOrder';
 import { useRailOrder } from './railOrderStore';
 import { DEFAULT_RAIL_ORDER } from './railDefaults';
 import { useRailDrag } from './railDrag';
@@ -54,6 +64,7 @@ const AiRailIcon = FEATURE_ICONS['panel:ai'];
 
 // Webflow-style icon rail. Clicking the active tab collapses the panel.
 // Hovering a button for a moment shows a tooltip with its keyboard shortcut.
+// The panels stand in groups with a line between them; the lines are entries of the order (railOrder.ts).
 // Below the panels, after a line, come the apps the role pinned (railApps.tsx).
 // Buttons a short window has no room for move into a More menu at the foot
 // (railOverflow.ts); their shortcuts keep working, because the keys never ask
@@ -204,13 +215,14 @@ export default function LeftRail({
   const bottomEntries = visible.bottom.map(entryOf).filter((entry): entry is RailEntry => entry !== undefined);
 
   const items: readonly RailOverflowItem[] = [
-    ...topEntries.map((entry): RailOverflowItem => ({ id: entry.id, group: 'panel' })),
+    ...topEntries.map((entry): RailOverflowItem => ({ id: entry.id, group: 'panel', section: sectionOf(visible.top, entry.id) })),
     ...pinned.map((app): RailOverflowItem => ({ id: railAppId(app.manifest.id), group: 'app' })),
   ];
   const overflowActive = aiButton?.active === true ? AI_ID : activeId;
   const layout = useRailOverflow(railRef, bottomEntries.length === 0 ? undefined : anchorRef, items, overflowActive);
   const shown = new Set(layout.visible);
-  const shownTopEntries = topEntries.filter((entry) => shown.has(entry.id));
+  // Read from the order again, so a line whose group went into More goes with it.
+  const shownTop = visibleRailOrder(order, shown).top;
   const shownApps = pinned.filter((app) => shown.has(railAppId(app.manifest.id)));
 
   // A new order is committed here: the rows are read first so the layout effect below can slide the buttons.
@@ -366,8 +378,11 @@ export default function LeftRail({
       // Alt+arrows, or Settings > rail order.
       onContextMenu={(event) => event.preventDefault()}
     >
-      {shownTopEntries.map((entry) => renderButton(entry, 'top'))}
-      {shownTopEntries.length > 0 && shownApps.length > 0 && <div className="rail-separator" role="separator" />}
+      {shownTop.map((id) => {
+        const entry = entryOf(id);
+        return entry === undefined ? <div key={id} className="rail-separator" role="separator" data-rail-line={id} /> : renderButton(entry, 'top');
+      })}
+      {shownTop.length > 0 && shownApps.length > 0 && <div className="rail-separator" role="separator" />}
       {shownApps.map((app) => {
         const id = railAppId(app.manifest.id);
         return (
@@ -446,6 +461,11 @@ export function railBadge(id: RailPanelId, { admin, pressed }: { readonly admin:
     return pressed ? undefined : <CommitReminderRailBadge />;
   }
   return undefined;
+}
+
+// Which group of the drawn top list an item is in: how many lines stand above it.
+function sectionOf(top: readonly string[], id: string): number {
+  return top.slice(0, top.indexOf(id)).filter(isRailLineId).length;
 }
 
 function useRailKeys({ componentOpen }: { readonly componentOpen: boolean }, onAction: (action: RailAction) => void): void {

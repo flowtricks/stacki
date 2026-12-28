@@ -126,7 +126,7 @@ const rail = require(output);
 const PANELS = ['pages', 'navigator', 'components', 'assets', 'cms', 'variables', 'selectors', 'code', 'history', 'apps'].map((id) => ({ id, group: 'panel' }));
 const APPS = ['app:a', 'app:b', 'app:c'].map((id) => ({ id, group: 'app' }));
 const ITEMS = [...PANELS, ...APPS];
-const ROOM = { itemPx: 36, separatorPx: 9 };
+const ROOM = { itemPx: 36, separatorPx: 13 };
 const room = (availablePx) => ({ ...ROOM, availablePx });
 
 test('everything fits at the exact threshold, and pinned apps leave first, the last pinned first', () => {
@@ -151,6 +151,20 @@ test('the active item stays while another can leave; with no room at all everyth
   assert.deepEqual(none.visible, [], 'not even More fits beside it');
   assert.ok(none.hidden.includes('pages'), 'the active item is in the menu, which reads as active');
   assert.throws(() => rail.railOverflow([...PANELS, PANELS[0]], room(1000), undefined), /Rail ids are unique/);
+});
+
+test('each line between two groups of panels takes its share of the room, and leaves with its group', () => {
+  const grouped = [
+    { id: 'pages', group: 'panel', section: 0 },
+    { id: 'assets', group: 'panel', section: 1 },
+    { id: 'files', group: 'panel', section: 2 },
+    { id: 'app:a', group: 'app' },
+  ];
+  const allPx = 4 * ROOM.itemPx + 3 * ROOM.separatorPx;
+  assert.deepEqual(rail.railOverflow(grouped, room(allPx), undefined).hidden, [], 'the threshold counts all three lines');
+  assert.deepEqual(rail.railOverflow(grouped, room(allPx - 1), undefined).hidden, ['app:a'], 'one pixel short, the app and its line leave');
+  assert.deepEqual(rail.railOverflow(grouped, room(3 * ROOM.itemPx + ROOM.separatorPx), undefined).visible, ['pages', 'assets']);
+  assert.deepEqual(rail.railOverflow(grouped, room(3 * ROOM.itemPx + ROOM.separatorPx - 1), undefined).visible, ['pages']);
 });
 
 test('across every height the layout is a partition that fits, never hides more as it grows, and keeps the active item', () => {
@@ -296,19 +310,21 @@ test('a short rail collapses into More, keeps the active panel, and hidden short
     'eleven panels in the top list (Files after Code), Add elements first (Style selectors and Audits start in the foot list, Properties is closed), then the pinned app',
   );
   // Room for four rows: three buttons and More, above the anchored Settings row (36px: its button and the gap, jsdom's fallback).
-  // Desktop's rail has 10px of top padding in CSS; jsdom has none.
-  await resize(ANCHOR_PX + 4 * 36 - 4);
+  // Desktop's rail has 10px of top padding in CSS; jsdom has none. Code is in another group than Pages, so a line
+  // stands between them and takes 13px.
+  await resize(ANCHOR_PX + 4 * 36 + 13 - 4);
   assert.deepEqual(labels(), ['Add elements (⌥E)', 'Pages (⌥P)', 'Code (⌥O)', 'More']);
+  assert.equal(document.querySelectorAll('[data-rail-line]').length, 1, 'the line of a group that went into More goes with it');
   const more = document.querySelector('button.rail-more');
   assert.ok(!more.classList.contains('on'), 'the active panel shows, so More is not active');
   await act(async () => more.click());
   await settle();
   const rows = [...document.querySelectorAll('.more-menu-item')].map((row) => row.textContent);
-  assert.deepEqual(rows, ['Navigator', 'Assets', 'CMS', 'Variables', 'Git', 'Components', 'Apps', 'Files', 'SSecret']);
+  assert.deepEqual(rows, ['Navigator', 'Assets', 'CMS', 'Variables', 'Components', 'Apps', 'Files', 'Git', 'SSecret']);
   // A row's shortcut is told in a tooltip, not printed (src/ui/shortcutTip.tsx); the row carries it for screen readers.
   assert.deepEqual(
     [...document.querySelectorAll('.more-menu-item')].map((row) => row.getAttribute('aria-keyshortcuts') ?? ''),
-    ['Alt+N', 'Alt+K', 'Alt+D', 'Alt+V', 'Alt+G', 'Alt+C', 'Alt+B', 'Alt+F', ''],
+    ['Alt+N', 'Alt+K', 'Alt+D', 'Alt+V', 'Alt+C', 'Alt+B', 'Alt+F', 'Alt+G', ''],
   );
   assert.ok(document.querySelector('.more-menu-item svg'), 'rows show their icons');
   await act(async () => [...document.querySelectorAll('.more-menu-item')].find((row) => row.textContent === 'Assets').click());

@@ -20,7 +20,7 @@ export interface RailPoint {
   readonly y: number;
 }
 
-/** A button's vertical extent. */
+/** The vertical extent of a button, or of a line between groups. */
 export interface RailRow {
   readonly id: string;
   readonly top: number;
@@ -29,7 +29,7 @@ export interface RailRow {
 
 export interface RailMeasure {
   readonly rail: { readonly left: number; readonly right: number; readonly top: number; readonly bottom: number };
-  /** The draggable buttons of each list, top to bottom, the dragged one included. */
+  /** The draggable buttons of each list and the lines between the top list's groups, top to bottom, the dragged one included. */
   readonly rows: Readonly<Record<RailGroup, readonly RailRow[]>>;
   /** Where the top list's column ends: the foot of its last row, pinned apps and More included. */
   readonly topEndY: number;
@@ -51,7 +51,7 @@ export interface RailSettingsZone {
 }
 
 /**
- * Where a drop would land: a list, the item it goes before (undefined for the end) and where to draw the line;
+ * Where a drop would land: a list, the item or line it goes before (undefined for the end) and where to draw the line;
  * or the Settings button itself, which takes the item as Settings' last row and draws no line.
  */
 export type RailSlot =

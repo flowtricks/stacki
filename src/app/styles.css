@@ -2810,13 +2810,14 @@ html[data-platform='win32'] .titlebar {
   height: 5px;
   background: var(--text-faint);
 }
-/* The line between the panels and the apps a role pinned (railOverflow.ts counts its height). */
+/* The line between two groups of panels, and between the panels and the apps a role pinned (railOverflow.ts counts its height). */
 .rail-separator {
   flex: none;
   width: 20px;
   height: 1px;
-  margin: 2px 0;
-  background: var(--border);
+  /* Twice the gap between two buttons on each side, and stronger than a panel's edge: the groups must read at a glance. */
+  margin: 4px 0;
+  background: var(--border-strong);
 }
 /* The AI chat button keeps its place at the rail's foot (railOverflow.ts measures it as anchored). */
 .rail-anchor {

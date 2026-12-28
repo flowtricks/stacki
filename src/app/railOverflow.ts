@@ -19,6 +19,8 @@ import { assert } from '../../shared/core/assert';
 export interface RailOverflowItem {
   readonly id: string;
   readonly group: 'panel' | 'app';
+  /** Which of the panels' groups it is in, counted from the top; absent for a rail whose panels are one group (Studio's). */
+  readonly section?: number;
 }
 
 /** The room in the rail's column, and what each kind of row takes of it, gap included. */
@@ -27,7 +29,7 @@ export interface RailRoom {
   readonly availablePx: number;
   /** One button and the gap after it; the More button is one too. */
   readonly itemPx: number;
-  /** The line between panels and pinned apps and the gap after it. */
+  /** A line between two groups, or between panels and pinned apps, and the gap after it. */
   readonly separatorPx: number;
 }
 
@@ -42,7 +44,7 @@ export interface RailLayout {
 // the values styles.css sets on `.rail`, `.rail-btn` and `.rail-separator`.
 const RAIL_BUTTON_PX = 32;
 const RAIL_GAP_PX = 4;
-const RAIL_SEPARATOR_PX = 5;
+const RAIL_SEPARATOR_PX = 9;
 
 /**
  * Which items fit in `room`, and which move into the More menu. Items are in
@@ -133,12 +135,11 @@ function sameRoom(left: RailRoom, right: RailRoom): boolean {
   return left.availablePx === right.availablePx && left.itemPx === right.itemPx && left.separatorPx === right.separatorPx;
 }
 
-// Whether `items` and, when asked, the More button fit in the room. The separator
-// takes a row's share only while both a panel and a pinned app are shown.
+// Whether `items` and, when asked, the More button fit in the room. A separator
+// takes its share only while items of both the groups it parts are shown.
 function fits(items: readonly RailOverflowItem[], room: RailRoom, more: 'with-more' | 'without-more'): boolean {
-  const panels = items.some((item) => item.group === 'panel');
-  const apps = items.some((item) => item.group === 'app');
-  const separatorPx = panels && apps ? room.separatorPx : 0;
+  const groups = new Set(items.map((item) => `${item.group}:${item.section ?? 0}`));
+  const separatorPx = Math.max(0, groups.size - 1) * room.separatorPx;
   const morePx = more === 'with-more' ? room.itemPx : 0;
   return items.length * room.itemPx + separatorPx + morePx <= room.availablePx;
 }
