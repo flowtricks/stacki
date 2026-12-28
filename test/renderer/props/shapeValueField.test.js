@@ -319,6 +319,52 @@ test('a list is the list editor: rows by their words, and Add item writes an ite
   await act(async () => root.unmount());
 });
 
+test('a value written over several lines keeps them: an item opened and closed, and a field typed in', async () => {
+  const rows = expr('[\n    {\n      name: "Walk-ins?",\n      open: true,\n    },\n    // Second.\n    {\n      name: "Parking?",\n    },\n  ]');
+  const list = await draw({ ...by.schema, doc: undefined }, rows);
+  await press(list.container.querySelector('.list-field-row .list-field-text'));
+  const editor = document.querySelector('.list-item-editor');
+  assert.ok(editor, 'the item opened');
+  await press(editor.querySelector('.var-src-head button'));
+  assert.equal(document.querySelector('.list-item-editor') ?? undefined, undefined, 'the item closed');
+  assert.ok(list.changes.length > 0, 'closing hands the list back');
+  for (const change of list.changes) {
+    assert.deepEqual(change, rows);
+  }
+  await act(async () => list.root.unmount());
+
+  const one = await draw({ ...by.schema, doc: undefined }, expr('{\n    name: "A",\n    url: Astro.url.href,\n  }'));
+  await typeInto(
+    [...one.container.querySelectorAll('.object-group input')].find((input) => input.value === 'A'),
+    'B',
+  );
+  assert.deepEqual(one.changes.at(-1), expr('{\n    name: "B",\n    url: Astro.url.href,\n  }'));
+  await act(async () => one.root.unmount());
+});
+
+test('a text box is one line or a growing box by its value, and typing past the length keeps the same box', async () => {
+  const box = (container) => container.querySelector('input, textarea');
+  const long = 'A sentence that is well past the forty-eight characters of one line.';
+  const field = { name: 'title', type: 'string', optional: true };
+  const short = await draw(field, { type: 'string', value: 'Short' });
+  const input = box(short.container);
+  assert.equal(input.tagName, 'INPUT');
+  await typeInto(input, long);
+  assert.equal(short.changes.at(-1).value, long);
+  assert.equal(box(short.container), input, 'the box being typed in is not swapped, so the caret stays');
+  await act(async () => short.root.unmount());
+  const drawn = async (own, value) => {
+    const { container, root } = await draw({ ...field, ...own }, { type: 'string', value });
+    const tag = box(container).tagName;
+    await act(async () => root.unmount());
+    return tag;
+  };
+  assert.equal(await drawn({}, long), 'TEXTAREA');
+  assert.equal(await drawn({ name: 'description' }, 'Short'), 'TEXTAREA', 'a name that says prose');
+  assert.equal(await drawn({ doc: '@format text' }, long), 'INPUT', 'a declared single line stays one');
+  assert.equal(await drawn({ doc: '@format text', wraps: true }, long), 'TEXTAREA', 'a list item’s text wraps');
+});
+
 test('JSON-LD documentation offers starter templates in the ⋯ menu while the field is empty', async () => {
   const { container, root, changes } = await draw(by.schema, undefined);
   await openMenu(container);

@@ -1265,6 +1265,16 @@ html[data-platform='win32'] .titlebar {
    which comes later in this file and would otherwise keep its own gap. */
 .attr-editor.list-item-editor {
   gap: 12px;
+  /* Fields taller than the window scroll inside it (ListField.tsx useTopOnScreen keeps the box on screen). */
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  /* The scrollbar's gutter is part of the box's 10px at the end, so both sides look equal. */
+  padding-inline-end: calc(10px - var(--scrollbar-size));
+}
+/* Fields keep their height and the box scrolls; a flex column would squeeze them first. */
+.attr-editor.list-item-editor > * {
+  flex-shrink: 0;
 }
 .list-item-editor .props-field {
   margin: 0;

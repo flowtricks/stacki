@@ -41,6 +41,16 @@ export function readStaticValue(node: SyntaxNode, context: ReadContext): StaticR
   return cells.ok && isRecordList(cells.value) ? cells : strict;
 }
 
+/**
+ * The value at `node` with any code in it, at any level, kept as a cell. A tag's `images={[tree, logs]}` is edited in
+ * the props panel whatever its items are, so writing it needs where each item stands and not whether it is data.
+ */
+export function readValueWithCells(node: SyntaxNode, context: ReadContext): StaticValue {
+  const read = readAt(node, context, { depth: 0, place: 'cell' }, 'cells');
+  assert(read.ok, 'What is not a literal is a cell');
+  return read.value;
+}
+
 /** Whether `value` is a list whose every item is an object: the one shape whose fields may be code cells. */
 export function isRecordList(value: StaticValue): boolean {
   return value.kind === 'array' && value.items.length > 0 && value.items.every((item) => item.kind === 'object');

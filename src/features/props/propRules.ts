@@ -7,7 +7,11 @@ import { LIMITS } from '../../../shared/core/limits';
 import { evaluateConditionalValue, readValueExpression, type Evaluated, type EvaluatedEntry } from '../../editor/conditionalValue';
 import { plainTextOf } from './propLiteral';
 
-export type FieldDefinition = Omit<PropField, 'optional'> & { readonly optional?: boolean };
+export type FieldDefinition = Omit<PropField, 'optional'> & {
+  readonly optional?: boolean;
+  /** A `@format text` whose long words still wrap: a list item's text, whose format only says that it is no picture. */
+  readonly wraps?: boolean;
+};
 export type PropValues = Readonly<Record<string, Attr | undefined>>;
 interface RuleContext {
   readonly schema: readonly FieldDefinition[];

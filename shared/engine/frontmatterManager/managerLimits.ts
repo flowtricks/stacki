@@ -9,6 +9,8 @@ export const FRONTMATTER_MANAGER_LIMITS = {
   variablesMax: 200,
   /** How deep a value is read as data: `[{ links: [{ label }] }]` is three. Deeper is "Set in code". */
   valueDepthMax: 4,
+  /** How deep code kept as a cell sits: one level below the deepest literal, valueDepthMax + 1. */
+  cellDepthMax: 5,
   /** Items or fields one literal may hold and still be read as data. */
   valueEntriesMax: 500,
   /** Characters in one string value read as data. */

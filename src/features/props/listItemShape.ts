@@ -150,6 +150,8 @@ export function itemFieldDefinition(key: string, declaration: ItemShapeField | I
       // A multi-line box; the format word tells rich text from long text.
       return { ...base, type: 'text', doc: `@format ${FORMAT_WORDS[field.kind]}` };
     case 'text':
+      // The format word is stated even for a text, so a name that implies an image does not make one of it.
+      return { ...base, type: 'string', doc: `@format ${FORMAT_WORDS[field.kind]}`, wraps: true };
     case 'image':
     case 'video':
     case 'file':
@@ -158,7 +160,6 @@ export function itemFieldDefinition(key: string, declaration: ItemShapeField | I
     case 'phone':
     case 'color':
     case 'date':
-      // The format word is stated even for a text, so a name that implies an image does not make one of it.
       return { ...base, type: 'string', doc: `@format ${FORMAT_WORDS[field.kind]}` };
     default: {
       const exhaustive: never = field;
