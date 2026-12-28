@@ -517,17 +517,19 @@ function collectionCallNode(name: string, call: { readonly fn: string; readonly 
   return many ? { path: name, key: name, kind: 'list', children: [declared], ...preview } : { ...declared, ...preview };
 }
 
+// The row of a query that found nothing: what one of its entries would hold is in the collection's schema.
+function withDeclaredEntry(node: TreeNode, collection: PickerCollection | undefined): TreeNode {
+  const declared = declaredEntry(`${node.path}[0]`, '0', emptied(collection));
+  return { ...node, children: declared === undefined ? undefined : [declared] };
+}
+
 // A value the render computed, sampled. One read from a collection by name
 // keeps saying which: "stats entries" says where the list comes from, which
 // "8 items" does not.
 function sampledValueNode(name: string, declaration: string, sampled: unknown, collections: PickerCollections): TreeNode {
-  const node = entryRows(name, sampled, collections);
   const call = /^[{[]/.test(declaration.trim()) ? undefined : collectionCallIn(declaration);
-  if (call !== undefined && toArray(sampled)?.length === 0) {
-    // The query found nothing: what one of its entries would hold is in the schema.
-    const declared = declaredEntry(`${name}[0]`, '0', emptied(collections.get(call.name)));
-    node.children = declared === undefined ? undefined : [declared];
-  }
+  const read = entryRows(name, sampled, collections);
+  const node = call !== undefined && toArray(sampled)?.length === 0 ? withDeclaredEntry(read, collections.get(call.name)) : read;
   if (call !== undefined) {
     Object.assign(
       node,
@@ -1084,11 +1086,10 @@ function collectionListNode(name: string, page: PageData): TreeNode | undefined 
   const data = toRecord(entry)?.['data'];
   const id = toRecord(data)?.['_id'] ?? toRecord(entry)?.['id'];
   const item = itemPath[0] === 'fields' ? { id, fields: data } : entry;
-  const node = sampleNode(name, name, [item], 0);
+  const read = sampleNode(name, name, [item], 0);
   const fields = page.collections.get(collection)?.fields;
-  if (fields !== undefined) {
-    node.children = node.children?.map((child) => withDataFields(child, itemPath[0] === 'fields' ? 'fields' : 'data', fields));
-  }
+  const holder = itemPath[0] === 'fields' ? 'fields' : 'data';
+  const node = fields === undefined ? read : { ...read, children: read.children?.map((child) => withDataFields(child, holder, fields)) };
   Object.assign(node, previewFields(messageRef('editor.dataTree.collectionEntries', { name: collection })));
   assert(node.path === name, 'A collection list is named as the page names it');
   return node;
