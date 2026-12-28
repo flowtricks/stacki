@@ -67,7 +67,7 @@ async function runParent() {
     console.log(`# skip insertedSectionStyles: ${unavailable}`);
     return;
   }
-  const siteDirectory = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'stacki-inserted-styles-'));
+  const siteDirectory = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-inserted-styles-')));
   try {
     for (const [name, text] of Object.entries(SITE)) {
       fs.mkdirSync(path.dirname(path.join(siteDirectory, name)), { recursive: true });
@@ -84,30 +84,32 @@ async function runParent() {
 }
 
 async function runInElectron({ window, project }) {
-  const { createDriver, sleep } = require('../../helpers/e2e/soakDriver.js');
+  const { createDriver } = require('../../helpers/e2e/soakDriver.js');
+  const { pollUntil } = require('../../helpers/waitFor.js');
   const { installRecorder } = require('../../helpers/e2e/panelRecorder.js');
   const driver = createDriver(window, project);
   await driver.waitForApp();
   await driver.setPageFocus('focused');
   await installRecorder(window.webContents);
   let failed = 0;
-  // The canvas as it is once `first` is what it should be; a wrong or duplicated sheet is then a failure, not a wait.
-  const settledAt = async (first) => {
-    let look;
-    for (let waited = 0; waited < WAIT_MS_MAX; waited += POLL_MS) {
-      look = await driver.canvasEvaluate(LOOK).catch(() => undefined);
-      if (look && look.first === first) {
-        return look;
-      }
-      await sleep(POLL_MS);
-    }
-    return look;
+  // The last look at the canvas once `accepts` holds for it, or at the bound; unreadable while the page loads.
+  const look = async (what, accepts) => {
+    const { value } = await pollUntil({
+      what,
+      read: () => driver.canvasEvaluate(LOOK).catch(() => undefined),
+      until: (seen) => seen !== undefined && accepts(seen),
+      pollIntervalMs: POLL_MS,
+      pollCountMax: Math.ceil(WAIT_MS_MAX / POLL_MS),
+    });
+    return value;
   };
-  const check = (name, look, first, sheetCount) => {
-    const ok = look?.first === first && look.kept && look.sheets.length === sheetCount && new Set(look.sheets).size === sheetCount;
+  // The canvas as it is once `first` is what it should be; a wrong or duplicated sheet is then a failure, not a wait.
+  const settledAt = (first) => look(`the first section as ${first}`, (seen) => seen.first === first);
+  const check = (name, seen, first, sheetCount) => {
+    const ok = seen?.first === first && seen.kept && seen.sheets.length === sheetCount && new Set(seen.sheets).size === sheetCount;
     failed += ok ? 0 : 1;
-    console.log(`${ok ? 'ok' : 'not ok'} - ${name}: ${JSON.stringify(look)}`);
-    return look;
+    console.log(`${ok ? 'ok' : 'not ok'} - ${name}: ${JSON.stringify(seen)}`);
+    return seen;
   };
   const write = (name, text) => fs.writeFileSync(path.join(project, name), text);
   // A module's own copy of a sheet lands when its script has loaded, so a step is judged after its requests are in.
@@ -134,14 +136,7 @@ async function runInElectron({ window, project }) {
   const patched = await step('added a third time', PAGE, ADDED, `${BLUE} 90px 40px`, 3);
 
   await driver.canvasEvaluate('location.reload()').catch(() => undefined);
-  let reloaded;
-  for (let waited = 0; waited < WAIT_MS_MAX; waited += POLL_MS) {
-    reloaded = await driver.canvasEvaluate(LOOK).catch(() => undefined);
-    if (reloaded && !reloaded.kept && reloaded.first !== 'none') {
-      break;
-    }
-    await sleep(POLL_MS);
-  }
+  const reloaded = await look('the reloaded page', (seen) => !seen.kept && seen.first !== 'none');
   const same = JSON.stringify({ ...reloaded, kept: true }) === JSON.stringify(patched);
   console.log(`${same ? 'ok' : 'not ok'} - a reload changes nothing: ${JSON.stringify(reloaded)}`);
 

@@ -17,12 +17,12 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { jsLiteral } = require('../../helpers/codeLiteral.js');
+const { pollUntil } = require('../../helpers/waitFor.js');
 
 const WAIT_MS_MAX = 15000;
 const POLL_MS = 25;
 const DRAG_STEPS = 15;
 const STEP_PX = 4;
-const STEP_MS = 16;
 const BASE_WIDTH = 1960;
 const BREAKPOINT_WIDTH = 1440;
 const WINDOW_HEIGHT = 1100;
@@ -140,12 +140,14 @@ async function runInElectron({ window, project, options }) {
 }
 
 // Reads until `accepts` or the bound; the last reading either way.
-async function until(driver, read, accepts) {
-  let value = await read();
-  for (let waitedMs = 0; !accepts(value) && waitedMs < WAIT_MS_MAX; waitedMs += POLL_MS) {
-    await driver.sleep(POLL_MS);
-    value = await read();
-  }
+async function until(read, accepts) {
+  const { value } = await pollUntil({
+    what: 'the state the drag leads to',
+    read,
+    until: accepts,
+    pollIntervalMs: POLL_MS,
+    pollCountMax: Math.ceil(WAIT_MS_MAX / POLL_MS) + 1,
+  });
   return value;
 }
 
@@ -186,19 +188,19 @@ async function runCase({ driver, window, entry, problems, screenshots }) {
   window.webContents.sendInputEvent({ type: 'mouseMove', x: start.x, y: start.y });
   send('mouseDown', start.y, { clickCount: 1 });
   for (let step = 1; step <= DRAG_STEPS; step += 1) {
-    send('mouseMove', start.y + direction * step * STEP_PX, { modifiers: ['leftButtonDown'] });
-    await driver.sleep(STEP_MS); // The pace of a hand: one move per frame.
+    const y = start.y + direction * step * STEP_PX;
+    send('mouseMove', y, { modifiers: ['leftButtonDown'] });
+    // One move at a time, as a hand makes them: the next is sent once the page has handled this one and drawn it. Input
+    // events are queued, so without this moves would merge, and the label read below could be the step before the last.
+    await until(
+      () => driver.evaluate('new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(window.__dragY))))'),
+      (handledY) => Math.abs((handledY ?? 0) - y) < 1,
+    );
   }
-  // Input events are queued: read before the last move is handled, the label is the step before it.
-  await until(
-    driver,
-    () => driver.evaluate('new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(window.__dragY))))'),
-    (y) => Math.abs((y ?? 0) - endY) < 1,
-  );
   // The panel's own label says what the drag holds; the canvas has to say the same, button still down.
   const label = await driver.evaluate(`(document.querySelector('.embed-editor_spacing-${box} button')?.textContent ?? '').trim()`);
   const wanted = entry.holds ?? pixelsOf(label);
-  const during = await until(driver, read(entry.selector), (value) => value === wanted);
+  const during = await until(read(entry.selector), (value) => value === wanted);
   if (during !== wanted) {
     problems.push(`with the pointer down the canvas computes ${during} for the ${label} the panel shows (it had ${before})`);
   }
@@ -218,11 +220,10 @@ async function runCase({ driver, window, entry, problems, screenshots }) {
 
   if (entry.end === 'escape') {
     await driver.key('Escape');
-    const back = await until(driver, read(entry.selector), (value) => value === before);
+    const back = await until(read(entry.selector), (value) => value === before);
     send('mouseUp', endY, { clickCount: 1 });
     await driver.settle();
     const after = await until(
-      driver,
       () => JSON.stringify(sources(driver)),
       (text) => text === files,
     );
@@ -238,7 +239,6 @@ async function runCase({ driver, window, entry, problems, screenshots }) {
   await record(driver, entry.selector, property);
   send('mouseUp', endY, { clickCount: 1 });
   const written = await until(
-    driver,
     () => JSON.stringify(sources(driver)),
     (text) => text !== files && text.includes(label),
   );
@@ -251,7 +251,6 @@ async function runCase({ driver, window, entry, problems, screenshots }) {
   // Rendered: the canvas holds the value with every preview let go, seen as the page's own sheet or attribute.
   await driver.settle();
   await until(
-    driver,
     () => driver.canvasEvaluate(OWN_VALUE(entry.selector, property, wanted)),
     (own) => own === true,
   );
@@ -262,14 +261,13 @@ async function runCase({ driver, window, entry, problems, screenshots }) {
   if (entry.undo !== undefined) {
     await driver.menu('CmdOrCtrl+Z', 'undo');
     const undone = await until(
-      driver,
       () => JSON.stringify(sources(driver)),
       (text) => text === files,
     );
     if (undone !== files) {
       problems.push('one undo did not take the drag back');
     }
-    const back = await until(driver, read(entry.selector), (value) => value === before);
+    const back = await until(read(entry.selector), (value) => value === before);
     if (back !== before) {
       problems.push(`after the undo the canvas computes ${back}, not ${before}`);
     }
