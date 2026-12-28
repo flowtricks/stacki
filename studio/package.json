@@ -114,6 +114,8 @@
   "overrides": {
     "ws": "$ws",
     "css-what": "^8.1.0",
-    "css-select@^6.0.0": "^7.0.0"
+    "svgo": {
+      "css-select": "^7.0.0"
+    }
   }
 }
