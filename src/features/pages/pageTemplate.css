@@ -23,7 +23,8 @@
 .page-template-triggers .dd-trigger {
   width: auto;
 }
-.page-template-trigger {
+/* One of a row of extras. The trigger of a labelled field is the app's dropdown trigger instead (`dd-trigger`). */
+.page-template-trigger.is-chip {
   display: inline-flex;
   gap: 4px;
   align-items: center;

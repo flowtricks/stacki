@@ -1,26 +1,31 @@
-/* The Page settings dialog. Its sections share the dialog's one surface: a heading and space tell them apart, never a
-   card inside the dialog's card or a line. Long text clips with an ellipsis. */
+/* The Page settings dialog: a header that names the page, one scroller with the settings, and a footer that always stays in
+   reach. It is the Create component dialog's sibling (../palette/createComponent.css): the same side padding, the same
+   gutter, labels and 28px fields on one left and one right edge. Fills and space tell things apart, never a card inside the
+   dialog's card or a line. Long text clips with an ellipsis.
+   The scale, from inside a field out: 5px label to control, 12px heading to field, 16px field to field, 28px section to
+   section. Each step is clearly larger than the last, so a group reads as one before its words are read. */
 .modal.page-settings {
+  --page-settings-field-gap: 16px;
   width: 460px;
   display: flex;
   flex-direction: column;
-  max-height: min(640px, calc(100vh - 64px));
+  max-height: min(720px, calc(100vh - 48px));
+}
+/* An explanation wrapped around a control never sizes it: the control lies in the row or field as if it stood alone. */
+.page-settings .tip-anchor {
+  display: contents;
 }
 .page-settings-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 14px 16px 10px;
-}
-.page-settings-heading {
-  flex: 1 1 auto;
-  min-width: 0;
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
   gap: 4px;
+  min-width: 0;
+  padding: 16px 16px 10px;
 }
 .page-settings-title,
 .page-settings-route {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -29,38 +34,40 @@
   font-size: 13px;
   font-weight: 600;
 }
-.page-settings-route {
-  font-size: 11px;
-  color: var(--text-faint);
-}
-.page-settings-actions {
+/* The page's address, and the homepage's badge after it. The row keeps the badge's height, so every page's header does. */
+.page-settings-place {
   display: flex;
-  gap: 2px;
-}
-.page-settings-tip {
-  display: inline-flex;
-}
-.page-settings-icon {
-  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  padding: 0;
+  gap: 8px;
+  min-width: 0;
+  min-height: 20px;
 }
+/* An address reads left to right in every language: without this its first slash lands at the wrong end in Arabic. */
+.page-settings-route {
+  unicode-bidi: plaintext;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+/* The gutter the scrollbar reserves is part of the side padding, so the fields end where the Close button ends. */
 .page-settings-body {
+  flex: 0 1 auto;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  padding: 0 16px 16px;
+  gap: 28px;
+  padding: 6px 16px 20px;
+  padding-inline-end: calc(16px - var(--scrollbar-size));
   overflow-y: auto;
   scrollbar-gutter: stable;
+}
+.page-settings-body > * {
+  flex: 0 0 auto;
 }
 .page-settings-section {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 /* A section heading: the text color at the label size, set apart from the dim field labels by weight and color. */
 .page-settings-section h3 {
@@ -69,60 +76,98 @@
   font-weight: 600;
   color: var(--text);
 }
+/* The footer: what acts on the whole page at one end, Close at the other. A fill sets it apart from what scrolls behind its
+   edge, where the shared footer draws a line. */
+.modal-footer.page-settings-footer {
+  flex: 0 0 auto;
+  align-items: center;
+  padding: 10px 16px;
+  border-top: 0;
+  background: rgba(255, 255, 255, 0.03);
+}
+.page-settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  min-width: 0;
+  /* The buttons are only their words until the pointer comes: their padding hangs out, so the first icon starts on the edge. */
+  margin-inline: -8px auto;
+}
+.page-settings-close {
+  flex: 0 0 auto;
+}
+/* A quiet button with words: dim until it is pointed at. */
+button.ghost.page-settings-action {
+  gap: 6px;
+  min-height: 28px;
+  padding: 4px 8px;
+}
+button.ghost.page-settings-action.page-settings-delete:hover:not(:disabled) {
+  color: var(--red);
+}
+
+/* Fields. Every section draws them as the Properties panel's props-field (label, 5px, control), flush with the section's
+   heading: the panel's own side margin would inset them from it. */
+.page-settings-section .props-field {
+  margin-inline: 0;
+}
+.page-settings-general,
+.page-settings-move-fields,
+.page-settings-template {
+  display: flex;
+  flex-direction: column;
+  gap: var(--page-settings-field-gap);
+  min-width: 0;
+}
+.page-settings-general .props-field {
+  min-width: 0;
+  margin-bottom: 0;
+}
+.page-settings-layout .panel-body > .props-field:not(:last-child) {
+  margin-bottom: var(--page-settings-field-gap);
+}
+.page-settings-layout .panel-body > .props-field:last-child {
+  margin-bottom: 0;
+}
 .page-settings-field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
   min-width: 0;
 }
-.page-settings-field label {
+.page-settings-field label,
+.page-settings-template label {
+  display: block;
   font-size: 11px;
+  font-weight: 500;
   color: var(--text-dim);
 }
-.page-settings-row {
-  display: flex;
-  gap: 6px;
+.page-settings-template label {
+  margin-bottom: 5px;
 }
-.page-settings-row input {
-  flex: 1 1 auto;
-  min-width: 0;
+/* One control height, the Props panel's text field: a dropdown's 16px icon would otherwise make it 2px taller than the
+   fields around it. */
+.page-settings-general .props-field input,
+.page-settings-general .dd-trigger,
+.page-settings-template .dd-trigger,
+.page-settings-home-row {
+  height: 28px;
+  padding-block: 0;
 }
-/* The action keeps its width; the field or dropdown beside it takes the rest and may shrink below its content
-   (a dropdown trigger is width: 100%, which as a flex basis would push the action out of the dialog). */
-.page-settings-row > .primary,
-.page-settings-row > .page-template-code-toggle {
-  flex: 0 0 auto;
-}
-
-/* The Folder field's helper line: where the page opens, plain faint text on the field's left edge, no fill and no
-   padding, the label gap below the control (one step of the props-field rhythm). */
-.page-settings-address {
-  margin-top: 5px;
-  max-width: 100%;
-  color: var(--text-faint);
-  font-size: 11px;
-  line-height: 1.4;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.page-settings-note {
-  font-size: 11px;
-  color: var(--text-faint);
-  overflow-wrap: anywhere;
-}
-.page-settings-reason {
+/* A template's name is its pattern, shown but not typed here. */
+.page-settings-general input:read-only {
   color: var(--text-dim);
 }
-.page-settings-home {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
+/* A folder is a path too, so it reads left to right, still on the side the language starts from. */
+:root[dir='rtl'] .page-settings-folder .dd-label {
+  unicode-bidi: plaintext;
+  text-align: right; /* physical: plaintext makes "start" follow the path, not the language */
 }
 .page-settings-badge {
   display: inline-flex;
   align-items: center;
+  align-self: flex-start;
+  flex: 0 0 auto;
   gap: 5px;
   padding: 3px 8px;
   border-radius: 6px;
@@ -131,105 +176,59 @@
   font-size: 11px;
   font-weight: 500;
 }
-/* The homepage action row: a field-height button that fills the row, and its '?' at the row's end. */
+.page-settings-place .page-settings-badge {
+  align-self: center;
+  padding: 2px 7px;
+}
+/* The homepage action: one filled row the size of a field, with its '?' inside the far end. */
 .page-settings-home-row {
   display: flex;
   align-items: center;
-  gap: 4px;
+  border-radius: 6px;
+  background: var(--bg-input);
+}
+.page-settings-home-row:has(.page-settings-home-action:hover:not(:disabled)) {
+  background: var(--bg-active);
 }
 .page-settings-home-button {
+  display: inline-flex;
   flex: 1 1 auto;
   min-width: 0;
+  height: 100%;
 }
 .page-settings-home-row > .settings-info {
   flex: 0 0 auto;
-  margin-inline-start: 0;
+  margin-inline: 0 2px;
   padding: 6px;
 }
-.page-settings-home-action {
+button.page-settings-home-action,
+button.page-settings-home-action:hover:not(:disabled) {
   display: flex;
   align-items: center;
   justify-content: flex-start;
   gap: 6px;
   width: 100%;
   min-width: 0;
-  padding: 6px 8px;
-  border: 1px solid transparent;
+  height: 100%;
+  padding: 0 8px;
   border-radius: 6px;
-  background: var(--bg-input);
-  color: var(--text);
-  font-size: 12px;
+  background: transparent;
+  font-weight: 400;
   text-align: start;
 }
-.page-settings-home-action:hover:not(:disabled) {
-  background: var(--bg-active);
+.page-settings-home-action svg {
+  flex: 0 0 auto;
+  color: var(--text-dim);
 }
-.page-settings-home-action:disabled {
-  color: var(--text-faint);
-}
+
+/* Layout props. The props panel's body scrolls in the side panel and keeps a gutter for its scrollbar; here the dialog's body
+   is the one scroller, so the props sit at full width with no second gutter. */
 .page-settings-layout .panel-section {
   flex: 0 0 auto;
   overflow: visible;
 }
-.page-settings-confirm {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.page-settings-confirm-title {
-  font-size: 13px;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.page-settings-bullets {
-  margin: 0;
-  padding-inline-start: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 12px;
-  color: var(--text-dim);
-  overflow-wrap: anywhere;
-}
-.page-settings-review ul {
-  margin: 6px 0 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  max-height: 160px;
-  overflow-y: auto;
-  scrollbar-gutter: stable;
-}
-.page-settings-review li {
-  display: flex;
-  gap: 8px;
-  font-size: 11px;
-  min-width: 0;
-}
-.page-settings-review-place {
-  flex: 0 0 auto;
-  color: var(--text-dim);
-}
-.page-settings-review-text {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--text-faint);
-  font-family: var(--font-mono, monospace);
-}
-.page-settings-confirm-buttons {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-}
-.page-settings-template-code {
-  max-height: 220px;
-  overflow: auto;
-  scrollbar-gutter: stable;
+.page-settings-layout .panel-body {
+  overflow: visible;
 }
 /* Every editor in a section is sized by the section, never by its content: long prop names and values clip. */
 .page-settings-section > *,
@@ -244,6 +243,143 @@
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
+}
+.page-settings-note {
+  font-size: 11.5px;
+  color: var(--text-dim);
+  overflow-wrap: anywhere;
+}
+/* What a section says when it has no fields, and the one thing to do about it, on one line. The button is taller than the
+   words, so the row gives back half the difference and the words keep the step every field has under its heading. */
+.page-settings-empty {
+  margin-block: -4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+.page-settings-empty > .page-settings-note {
+  min-width: 0;
+}
+.page-settings-empty .page-settings-badge {
+  align-self: center;
+}
+.page-settings-add-prop {
+  flex: 0 0 auto;
+  height: 28px;
+  padding: 0 10px;
+}
+/* The rows' own 2px gap is for lines of text; these stand for fields. */
+.page-settings-skeleton .ui-skeleton-rows {
+  gap: var(--page-settings-field-gap);
+}
+.page-settings-skeleton .ui-skeleton + .ui-skeleton {
+  margin-top: 7px;
+}
+
+/* The Template section's own end: its code at one side, Apply at the other once there is something to apply. The row keeps
+   the button's height, so nothing moves when it arrives. */
+.page-settings-template-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  min-height: 28px;
+}
+/* The button's padding and the `{}`'s own hang out, so the glyph starts on the fields' edge. */
+.page-settings-template-actions > .page-settings-action {
+  margin-inline-start: -11px;
+}
+.page-settings-template-actions .prop-expr-toggle {
+  margin: 0;
+}
+.page-settings-template-apply {
+  display: flex;
+  margin-inline-start: auto;
+}
+.page-settings-template-code {
+  max-height: 220px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--bg-input);
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+
+/* The confirms: a deletion's in the body, a move's and a homepage swap's in a popover. */
+.page-settings-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  outline: none;
+}
+.page-settings-confirm-title {
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.page-settings-bullets {
+  margin: 0;
+  padding-inline-start: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-dim);
+  overflow-wrap: anywhere;
+}
+.page-settings-review ul {
+  margin: 6px 0 0;
+  padding-block: 8px;
+  padding-inline: 10px 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 160px;
+  border-radius: 8px;
+  background: var(--bg-input);
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+.page-settings-review li {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 8px;
+  font-size: 11px;
+  min-width: 0;
+}
+/* The file and line come first. A very long path is cut before its line number, which is what the person looks for. */
+.page-settings-review-place {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 70%;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+.page-settings-review-place > :first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.page-settings-review-text {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-faint);
+  font-family: var(--font-mono, monospace);
+}
+.page-settings-confirm-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }
 /* The move's confirm, a popover beside the fields: the app's raised surface, filled, no border. */
 .page-settings-move {
@@ -261,41 +397,9 @@
   scrollbar-gutter: stable;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 12px;
+  gap: 10px;
+  padding: 14px;
+  padding-inline-end: calc(14px - var(--scrollbar-size));
   outline: none;
   min-width: 0;
-}
-/* Every section draws its fields as the Properties panel's props-field (label, 5px, control; 12px to the next group),
-   flush with the section's heading: the panel's own side margin would inset them from it. */
-.page-settings-section .props-field {
-  margin-inline-start: 0;
-  margin-inline-end: 0;
-}
-/* A section's last field ends the section: its 12px rhythm gap would add to the gap between sections. */
-.page-settings-general > .props-field:last-child,
-.page-settings-layout .panel-body > .props-field:last-child {
-  margin-bottom: 0;
-}
-.page-settings-general {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.page-settings-general .props-field > input,
-.page-settings-general .props-field > .dd-trigger {
-  width: 100%;
-}
-/* The props panel's body scrolls in the side panel and keeps a gutter for its scrollbar; here the dialog's body is
-   the one scroller, so the props sit in the card at full width with no second gutter. */
-.page-settings-layout .panel-body {
-  overflow: visible;
-}
-/* One control height in General, the Props panel's text field: the Folder dropdown's 16px icon would otherwise make
-   its trigger 2px taller than the URL field above it and the homepage action below it. */
-.page-settings-general .props-field > input,
-.page-settings-general .dd-trigger,
-.page-settings-home-action {
-  height: 28px;
-  padding-block: 0;
 }
