@@ -108,8 +108,9 @@ export function useInsertItem(
 
   // Inserts `item` where `aimed` points: the selection's place for the palette and the panel's click, the drop's
   // place for a drag from the Add elements panel. One path, so a drop and a click write the same node.
+  // `onInserted` is called once the page has the node: a refusal, or an edit the page did not take, never calls it.
   const insertItemAt = useCallback(
-    (item: InsertChoice, aimed: InsertTarget) => {
+    (item: InsertChoice, aimed: InsertTarget, onInserted?: () => void) => {
       editTrace.begin(`insert ${item.type}`);
       setInsertOpen(false);
       const refusedFor = editingOffFor('insert');
@@ -124,7 +125,7 @@ export function useInsertItem(
 
       // A component is placed (and refused, or moved with a note) by addComponent, which asks the same rule once it has read the component.
       if (item.type === 'component') {
-        void addComponent(item.path ?? item.name, aimed).catch(reportFailure);
+        void addComponent(item.path ?? item.name, aimed, onInserted).catch(reportFailure);
         return;
       }
       // The one placement rule: a refusal writes nothing; the nearest valid place is used, with a note saying so.
@@ -145,8 +146,11 @@ export function useInsertItem(
       // way a project component's is.
       if (item.type === 'astroAsset') {
         const assetId = newId();
-        commitEdit(astroAssetGesture(state.model, { id: assetId, name: item.name }, target));
+        const assetCommitted = commitEdit(astroAssetGesture(state.model, { id: assetId, name: item.name }, target));
         setSelectedId(assetId);
+        if (assetCommitted) {
+          onInserted?.();
+        }
         return;
       }
 
@@ -157,7 +161,8 @@ export function useInsertItem(
       }
       // Step 6, insert: a new node needs no import, so it is one request.
       editTrace.mark('placed');
-      if (commitEdit(insertGesture(state.model, node, target, { urgency: true }))) {
+      const committed = commitEdit(insertGesture(state.model, node, target, { urgency: true }));
+      if (committed) {
         editTrace.mark('committed');
         // Drawn on the canvas at once, planned against the tree as it stood; the rebuilt page replaces it.
         showInsertOnCanvas(state.model, target, node, (nodeId) => canvasPathForRef.current(nodeId));
@@ -165,6 +170,9 @@ export function useInsertItem(
       }
       editTrace.finish();
       setSelectedId(id);
+      if (committed) {
+        onInserted?.();
+      }
     },
     [addComponent, commitEdit, canvasPathForRef, reportFailure, showToast, translate, insertables, pageStateRef, setInsertOpen, setSelectedId],
   );

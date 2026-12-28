@@ -199,6 +199,7 @@ function startNativeDrag(context: { readonly app: CanvasDragHost; readonly role:
     case 'insert': {
       // The Add elements panel shows the Navigator over itself for the drag (elementDragNavigator.ts), so the left
       // panel stays as it is: switching it would take the dragged tile out of the page and lose the drag's end.
+      // A drop on the canvas gives the panel back; only a drop in the Navigator leaves the Navigator open.
       const session = startDropSession(state.model.nodes, { kind: 'new', label: native.label, choice: native.choice }, environmentOf(app));
       return { session, source: 'native', restore: { kind: 'keep' }, shown: undefined, view: undefined, allowed: undefined };
     }
