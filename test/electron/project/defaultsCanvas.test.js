@@ -1,12 +1,12 @@
 // Exercise the desktop defaults canvas boundary through its registered IPC handlers.
-// Real temporary files verify creation, retiring on close (an empty page, deleted when the next canvas opens), path
+// Real temporary files verify creation, retiring on close (an empty page, deleted when a later canvas opens), path
 // restrictions, and symlink rejection.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { RETIRED_CANVAS_SOURCE, registerProjectMetadataHandlers } = require('#dist/electron/handlers/projectMetadataHandlers.js');
+const { RETIRED_CANVAS_KEEP_MS, RETIRED_CANVAS_SOURCE, registerProjectMetadataHandlers } = require('#dist/electron/handlers/projectMetadataHandlers.js');
 const { parseIpcPayload } = require('#dist/shared/ipc/ipcPayloads.js');
 test('desktop creates and removes only bounded temporary defaults canvases', (context) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-defaults-canvas-'));
@@ -27,9 +27,14 @@ test('desktop creates and removes only bounded temporary defaults canvases', (co
   assert.equal(fs.readFileSync(path.join(root, file), 'utf8'), RETIRED_CANVAS_SOURCE);
   invoke('project:removeDefaultsCanvas', { projectPath: root, file });
   assert.equal(fs.readFileSync(path.join(root, file), 'utf8'), RETIRED_CANVAS_SOURCE, 'closing twice changes nothing');
-  // The next canvas deletes the retired page and keeps any page still open.
+  // The next canvas keeps the page retired a moment ago: its frame stays on show until the new page is ready.
   const open = '.stacki/canvas/22345678-1234-1234-1234-123456789012.astro';
   invoke('project:createDefaultsCanvas', { projectPath: root, canvas: { file: open, source: canvas.source } });
+  assert.equal(fs.readFileSync(path.join(root, file), 'utf8'), RETIRED_CANVAS_SOURCE, 'a page just retired is kept');
+  // A later one deletes it, and keeps any page still open, however old.
+  const settled = new Date(Date.now() - RETIRED_CANVAS_KEEP_MS - 1_000);
+  fs.utimesSync(path.join(root, file), settled, settled);
+  fs.utimesSync(path.join(root, open), settled, settled);
   const next = '.stacki/canvas/32345678-1234-1234-1234-123456789012.astro';
   invoke('project:createDefaultsCanvas', { projectPath: root, canvas: { file: next, source: canvas.source } });
   assert.equal(fs.existsSync(path.join(root, file)), false);

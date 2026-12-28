@@ -61,11 +61,13 @@ export function registerProjectMetadataHandlers(host: Pick<MainHost, 'ipcMain' |
   });
 }
 
-// A closed canvas page is emptied, not deleted, and deleted when the next canvas opens. Why: the dev server keeps the
+// A closed canvas page is emptied, not deleted, and deleted when a later canvas opens. Why: the dev server keeps the
 // page in its module graph after the editor moves on, and a frame that still showed it (the preview keeps the last page
 // while the next one loads) or a reload the dev server sends for it then asked for a file that was gone: Vite's
 // "Failed to load url /.stacki/canvas/….astro" error page, over the page the person had just returned to. An empty page
-// in its place renders nothing; by the time the next canvas opens, nothing shows the old one any more.
+// in its place renders nothing. A canvas opened from another one keeps the old frame on show until the new page is ready
+// (PreviewFrame.tsx), so a page retired a moment ago stays: only one retired longer than RETIRED_CANVAS_KEEP_MS is deleted.
+export const RETIRED_CANVAS_KEEP_MS = 60_000;
 export const RETIRED_CANVAS_SOURCE =
   '---\n// Retired by Stacki: this canvas closed. Removed when the next canvas opens.\n---\n<html><head><meta charset="utf-8" /></head><body></body></html>\n';
 
@@ -77,13 +79,15 @@ function retireCanvas(file: string): void {
   assert(fs.readFileSync(file, 'utf8') === RETIRED_CANVAS_SOURCE, 'A retired canvas holds the empty page');
 }
 
-// Deletes the retired pages of the folder: only files that hold exactly the empty page, so a canvas still open is kept.
+// Deletes the pages retired a while ago: only files that hold exactly the empty page, so a canvas still open is kept.
 function sweepRetiredCanvases(directory: string): void {
   const entries = fs.readdirSync(directory).filter((name) => /^[a-f0-9-]{36}\.astro$/.test(name));
   assert(entries.length <= 1_024, 'The canvas folder holds a bounded number of pages');
   for (const name of entries) {
     const file = path.join(directory, name);
-    if (fs.lstatSync(file).isFile() && fs.readFileSync(file, 'utf8') === RETIRED_CANVAS_SOURCE) {
+    const stat = fs.lstatSync(file);
+    const settled = Date.now() - stat.mtimeMs > RETIRED_CANVAS_KEEP_MS;
+    if (settled && stat.isFile() && fs.readFileSync(file, 'utf8') === RETIRED_CANVAS_SOURCE) {
       fs.rmSync(file, { force: true });
     }
   }
