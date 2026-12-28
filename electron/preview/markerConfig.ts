@@ -3,6 +3,7 @@
 // it serves to the canvas.
 
 import { assert } from '../../shared/core/assert';
+import { CONTENT_CHANGE_LINE } from '../../shared/ipc/devContentChange';
 import { PREVIEW_SCOPE_LIMITS, SCOPE_STORE_KEY } from '../../shared/page/previewScope';
 
 // Wraps the project's Astro config (dev preview only) with a Vite plugin
@@ -747,6 +748,9 @@ const avbMorph = {
       ch.send = (...args) => {
         const payload = args[0];
         if (payload && payload.type === 'full-reload') {
+          // A reload of every page ('*') is how Astro says its content store changed, sent once the new content is
+          // in place. The app is told, so what it shows of an entry's fields follows (shared/ipc/devContentChange.ts).
+          if (payload.path === '*') console.log(${JSON.stringify(CONTENT_CHANGE_LINE)} + ' ' + Date.now());
           console.log('[stacki] the dev server asked for a full reload (' + (typeof payload.path === 'string' ? payload.path : '?') + '); the canvas patches the page instead');
           return send({ type: 'custom', event: 'avb:page-changed' });
         }

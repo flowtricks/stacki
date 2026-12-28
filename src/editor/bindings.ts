@@ -38,6 +38,11 @@ export function isDataBound(node: BindableNode | undefined): boolean {
 // A step may also be `["campus-name"]`, for a field a dot can't reach.
 export const BIND_PATH_RE = /^[A-Za-z_$][\w$]*(?:\[(?:\d+|"(?:[^"\\]|\\.)*")\])*(?:\.[A-Za-z_$][\w$]*(?:\[(?:\d+|"(?:[^"\\]|\\.)*")\])*)*$/;
 
+// The same, reached past values that may be missing: `post.data.seo?.title`, which the picker writes for a field an entry
+// may leave out. Inside a template or a tag's words it is one chip like any path; alone in a prop it is an expression,
+// whose `?` codeParts keeps between its chips.
+export const GUARDED_PATH_RE = /^[A-Za-z_$][\w$]*(?:\??\.[A-Za-z_$][\w$]*|(?:\?\.)?\[(?:\d+|"(?:[^"\\]|\\.)*")\])*$/;
+
 export interface TemplateHole {
   readonly from: number;
   readonly to: number;
@@ -75,7 +80,7 @@ export function templateHoles(text: unknown): TemplateHole[] {
       break;
     }
     const path = source.slice(i + 2, close).trim();
-    if (BIND_PATH_RE.test(path)) {
+    if (GUARDED_PATH_RE.test(path)) {
       out.push({ from: i, to: close + 1, path });
     }
     i = close + 1;
@@ -297,7 +302,7 @@ export function partsFromValue(value: ValueLike | undefined): Part[] | undefined
     // One hole that isn't a plain path makes the whole thing code: a field of
     // chips would have to show it as a chip, and a chip that can't be named
     // can't be chosen from a list either.
-    if (!BIND_PATH_RE.test(expr)) {
+    if (!GUARDED_PATH_RE.test(expr)) {
       return undefined;
     }
     if (i > last) {

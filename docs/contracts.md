@@ -217,6 +217,19 @@ the stopped screen). A restart that happens still sends `dev:restart` `begun` an
 every event and reply; main parses every request (`ipcPayloads.ts`). The `showServerStatus` preference
 (`shared/ipc/preferences.ts`, off by default) says whether the server status dot is always shown.
 
+`dev:contentChange` (`onDevContentChange`, `shared/ipc/devContentChange.ts`) says the dev server has new CMS content in
+place: `{ atMs }`, the server's clock when it did (a positive safe integer). The generated preview config prints a line
+when Astro asks every page to reload, and main reads it (`electron/preview/contentChangeLines.ts`). The app reads the
+fields the binding picker shows again on it, not only on `cms:changed`: that one follows the file's write, when the dev
+server still answers with the old entry. `content:sampleEntry` takes `changedAtMs`, the newest change the app heard of: an
+empty answer has the server load its content again at most once per change, and without it the server only answers.
+
+Each collection `content:collections` answers carries its declared `schema` (JSON Schema, `undefined` when it has none),
+so the binding picker lists the fields an entry leaves out and those of a collection with no entries. The app reads it
+with the CMS panel's own reader (`src/app/state/pickerCollections.ts`) and merges it with the sampled entry
+(`src/editor/entryFields.ts`); a schema that reader cannot read adds nothing. A row keeps its plain path; what a pick
+writes puts `?.` after each value on the way that an entry may leave out (`writtenPathOf`), so the page still renders.
+
 Stacki's own dev-server routes (`/__avb/*`, `/studio`, Vite's `/__open-in-editor`) answer only a
 loopback socket with a loopback Host and Origin (`electron/previewServer/loopbackGuard.ts`), in both modes.
 

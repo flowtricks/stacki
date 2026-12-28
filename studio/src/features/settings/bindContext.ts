@@ -32,6 +32,7 @@ export function useBindContext(file: string, source: string, nodes: readonly Par
   const files = useFileCollections('studio');
   return {
     collections: shownPickerCollections(files.collections, sources.config),
+    projectCollections: files.collections,
     collectionSamples: files.samples,
     onNeedSample: files.requestSample,
     projectSources: sources.nodes,

@@ -10,6 +10,7 @@ import { assert } from '../../../shared/core/assert';
 import { LIMITS } from '../../../shared/core/limits';
 import { definedFields } from '../../../shared/core/boundary';
 import { dataTree, scopeChips, scopeCompletions } from '../../editor/dataSuggest';
+import { writtenPathOf } from '../../editor/entryFields';
 import { partsFromValue, resolvePick, templateHoles, valueFromParts, valueModeOf, type PickNeed } from '../../editor/bindings';
 import BindInput from './BindInput';
 import CodeBindInput, { partsHoldHoles } from './CodeBindInput';
@@ -315,7 +316,7 @@ function BindFieldMenuPopup({ state, menu }: { readonly state: BindingViewState;
   // was opened on is repointed in place.
   const override = useBindOverride({
     ask: () => ({ purpose: 'field', current: current === '' ? undefined : current, paths: pickerPaths(dataTree(bindContext || {})) }),
-    onPicked: (path) => pick(path, undefined),
+    onPicked: (path) => pick(writtenPathOf(dataTree(bindContext || {}), path), undefined),
     onCancel: () => setMenu(undefined),
   });
   return (

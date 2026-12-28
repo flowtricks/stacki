@@ -470,7 +470,7 @@ export const IPC_PAYLOADS = {
   'content:renamePlan': object({ ...named, from: text, to: text }),
   // `index` is a position in getCollection's own order: the picker's entry pager
   // reads `stats[2]` as the page's code would.
-  'content:sampleEntry': object({ devUrl: maybeText, name: text, id: maybeText, index: optional(count) }),
+  'content:sampleEntry': object({ devUrl: maybeText, name: text, id: maybeText, index: optional(count), changedAtMs: optional(count) }),
   'content:sampleValue': object({
     ...project,
     devUrl: maybeText,

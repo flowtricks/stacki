@@ -356,6 +356,8 @@ export interface IpcResults extends AiResults, AgentResults, FileExplorerResults
           readonly editable: undefined | boolean;
           readonly loader: undefined | (WireLoaderInfo & { readonly kind: string });
           readonly hasSchema: boolean;
+          /** The collection's JSON Schema, as `content:config` sends it; parsed by the CMS panel's schema reader. */
+          readonly schema: undefined | Data;
           readonly freeform: boolean;
           readonly error: undefined | string;
           readonly count: number;

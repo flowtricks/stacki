@@ -45,6 +45,7 @@ const SCOPE_FIELDS = [
   'propsSchema',
   'collectionSamples',
   'collections',
+  'projectCollections',
   'itemIndex',
   'selectedCopy',
   'selectedItems',

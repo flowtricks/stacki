@@ -3,12 +3,13 @@
 import path from 'node:path';
 import { englishText, messageRef } from '../../shared/properties/i18n/messageRef';
 
-import { definedFields, record } from '../../shared/core/boundary';
+import { data as wireData, definedFields, record } from '../../shared/core/boundary';
 import { assert } from '../../shared/core/assert';
 import { parseValidationResult, parseContentConfig, parseSampleEntry, parseSampleValue } from '../app/mainValidation';
 import { resolveImport } from '../content/cmsRefs';
 import { readContentConfig, runCollectionParser, validateEntry } from '../content/contentConfig';
 import type { SafeFetch } from '../lib/safeFetch/safeFetch';
+import { createContentSyncs, type ContentSyncOutcome } from '../content/contentSyncs';
 import { listEntriesSliced, writeEntry, countEntriesSliced, coveredPathsSliced } from '../content/contentEntries';
 import { createSliceClock } from '../lib/slicedWork';
 import { planRename, applyRename } from '../content/contentRefs';
@@ -181,6 +182,8 @@ function registerContentConfigHandlers({ ipcMain, noteAppWrite, send }: Pick<Mai
         editable: collection.editable,
         loader: collection.loader,
         hasSchema: !!collection.schema,
+        // What an entry may hold, for the binding picker: an entry alone shows only the fields it fills in.
+        schema: collection.schema ? wireData(collection.schema) : undefined,
         freeform: !!collection.freeform,
         error: collection.error || undefined,
         count: await countEntriesSliced(projectPath, collection),
@@ -273,40 +276,33 @@ function registerContentRenameHandlers({ ipcMain, noteAppWrite, send }: Pick<Mai
   // One entry of a collection, sampled — what a picker shows beside the fields
   // of a page that lists them. Answered by the dev server because only it can
   // run the project's loaders; without one there is simply no sample.
-  ipcMain.handle('content:sampleEntry', async (_event, { devUrl, name, id, index }) => {
+  const syncs = createContentSyncs(syncDevContent);
+  ipcMain.handle('content:sampleEntry', async (_event, { devUrl, name, id, index, changedAtMs }) => {
     if (!devUrl || !name) {
       return { entry: undefined };
     }
     try {
       const query = `c=${encodeURIComponent(name)}${id ? `&id=${encodeURIComponent(id)}` : ''}${index === undefined ? '' : `&i=${index}`}`;
-      const first = await fetchSampleEntry(`${devUrl}/__avb/data?${query}`);
-      if (first.error !== undefined) {
-        return first;
-      }
-      if (first.entry !== undefined && first.entry !== null) {
+      const ask = (): Promise<SampleEntryAnswer> => fetchSampleEntry(`${devUrl}/__avb/data?${query}`);
+      const first = await ask();
+      if (changedAtMs === undefined || !readsAsNone(first)) {
         return first;
       }
       // None read: the dev server's content store can be stale (see the
-      // refresh hook in markerConfig), so it syncs once and is asked again.
-      const refreshed = await fetch(`${devUrl}/__avb/refresh`, { method: 'POST' });
-      if (!refreshed.ok) {
-        // An Astro without the refresh hook answers 404: the empty read stands.
+      // refresh hook in markerConfig), so it syncs once per change and is asked again.
+      const outcome = await syncs.forChange(devUrl, changedAtMs);
+      if (outcome.kind === 'unavailable') {
         return first;
       }
-      // A sync that fails names the entry its schema rejects: that is the answer.
-      const refreshError = optionalText(record(await refreshed.json())['error']);
-      if (refreshError !== undefined) {
-        return { entry: undefined, error: refreshError };
+      if (outcome.kind === 'rejected') {
+        return { entry: undefined, error: outcome.error };
       }
-      const synced = await fetchSampleEntry(`${devUrl}/__avb/data?${query}`);
-      if (synced.error !== undefined || (synced.entry !== undefined && synced.entry !== null)) {
-        return synced;
-      }
+      const synced = await ask();
       // Still none: a server started before the project had a content config
       // never loaded it, and no sync will. It restarts once with the config,
       // and is asked again.
-      if (await preview.restartForNewContentConfig(devUrl)) {
-        return await fetchSampleEntry(`${devUrl}/__avb/data?${query}`);
+      if (readsAsNone(synced) && (await preview.restartForNewContentConfig(devUrl))) {
+        return await ask();
       }
       return synced;
     } catch (error: unknown) {
@@ -387,14 +383,33 @@ async function fetchSampleValue(url: string): Promise<ReturnType<typeof parseSam
   }
 }
 
-async function fetchSampleEntry(url: string): Promise<ReturnType<typeof parseSampleEntry>> {
+type SampleEntryAnswer = ReturnType<typeof parseSampleEntry>;
+
+// An answer that names no entry and no reason: the collection is empty, or the server has not loaded it.
+function readsAsNone(answer: SampleEntryAnswer): boolean {
+  return answer.error === undefined && (answer.entry === undefined || answer.entry === null);
+}
+
+async function fetchSampleEntry(url: string): Promise<SampleEntryAnswer> {
   assert(url.includes('/__avb/data?'), 'A sample is read from the data route');
-  const response = await fetch(url);
+  const response = await fetch(url, { signal: AbortSignal.timeout(DEV_REFRESH_TIMEOUT_MS) });
   if (!response.ok) {
     return { entry: undefined, error: englishText(messageRef('error.pages.devServerStatus', { status: response.status })) };
   }
   const input: unknown = await response.json();
   return parseSampleEntry(input);
+}
+
+// Has the dev server load every collection again (`/__avb/refresh`, electron/preview/markerConfig.ts).
+async function syncDevContent(devUrl: string): Promise<ContentSyncOutcome> {
+  const refreshed = await fetch(`${devUrl}/__avb/refresh`, { method: 'POST', signal: AbortSignal.timeout(DEV_REFRESH_TIMEOUT_MS) });
+  if (!refreshed.ok) {
+    // An Astro without the refresh hook answers 404: the empty read stands.
+    return { kind: 'unavailable' };
+  }
+  // A sync that fails names the entry its schema rejects: that is the answer.
+  const error = optionalText(record(await refreshed.json())['error']);
+  return error === undefined ? { kind: 'synced' } : { kind: 'rejected', error };
 }
 
 // The refresh hook writes `null` for no error.
@@ -420,5 +435,5 @@ async function refreshDevLoaders(devUrl: string | undefined, loaders: readonly s
   }
 }
 
-/** A dev server's content sync refetches remote sources: bounded like any fetch Stacki makes. */
+/** A dev server's content sync refetches remote sources, and a read can wait for one: bounded like any fetch Stacki makes. */
 const DEV_REFRESH_TIMEOUT_MS = 30_000;

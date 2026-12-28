@@ -20,6 +20,7 @@ import { LIMITS } from '../../../shared/core/limits';
 import { definedFields } from '../../../shared/core/boundary';
 import { findDeclaration, findImportOf, scopeChips, scopeCompletions } from '../../editor/dataSuggest';
 import { resolvePick, type PickNeed } from '../../editor/bindings';
+import { writtenPathOf } from '../../editor/entryFields';
 import { checkStatement } from './jsCheck';
 import { sourceFileLabel, type SourceFileLabel } from './sourceFileLabel';
 import { statementRename, type StatementRename } from '../../../shared/engine/variableRename';
@@ -337,7 +338,7 @@ export function FieldDataPicker({
   // A running app that answers `cms.bind` is asked first; its path is picked as a row click would be.
   const override = useBindOverride({
     ask: () => ({ purpose: 'field', current: current ?? undefined, paths: pickerPaths(fullTree) }),
-    onPicked: (path) => pick(path, undefined),
+    onPicked: (path) => pick(writtenPathOf(fullTree, path), undefined),
     onCancel: onClose,
   });
   if (override.kind === 'waiting') {

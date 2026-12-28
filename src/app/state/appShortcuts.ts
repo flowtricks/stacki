@@ -20,14 +20,12 @@ import { documentOfPath, placementNodeOfItem } from '../../editor/placementCheck
 import { gatePlacement, placementNotice } from '../model/placementGate';
 import { frontmatterGesture, insertGesture } from '../../editor/editGestures';
 import {
-  collectionsInScope,
   type ImportedCall,
   importedCallsInScope,
   sanityFetchesInScope,
   type SanityFetch,
   markedQueries,
   QUERY_MARK,
-  referencesInScope,
   removeMarkedQuery,
 } from '../../editor/dataSuggest';
 import type { InsertChoice, InsertItem } from '../../features/palette/InsertSearch';
@@ -35,18 +33,10 @@ import type { InsertTarget } from '../../editor/insertTarget';
 import { toRecord } from '../../../shared/core/record';
 import { identifierMention } from '../../../shared/page/identifierMention';
 import { type EditorModel } from '../../editor/pageView';
-import {
-  onCmsInventoryChanged,
-  readContentCollections,
-  readDynamicPaths,
-  readInjectedRoutes,
-  readSampleEntry,
-  readSampleValue,
-  runNativeEdit,
-} from '../../ipc/appBridge';
+import { readDynamicPaths, readInjectedRoutes, readSampleValue, runNativeEdit } from '../../ipc/appBridge';
 import { appShortcutRoute } from '../../features/apps/appsRuntime';
 import { newId, routeToPath } from '../model/nodeFactory';
-import { dynamicEntryIndexOf, previewNeedsPath, previewPageFor, previewPathOfPage } from '../model/previewPage';
+import { dynamicEntryIndexOf, entryIndexAfterReread, previewNeedsPath, previewPageFor, previewPathOfPage } from '../model/previewPage';
 import { astroAssetGesture, insertedNode } from '../model/pageGestures';
 import { trackDeleteKeyZone } from '../model/deleteKeyZone';
 import { type AppKeys, handleAppKeyDown, copySelectionTrail, inEditable, type MenuEdits, menuCopy, menuPaste } from '../model/appKeys';
@@ -670,11 +660,15 @@ export function isPreviewKey(event: Pick<KeyboardEvent, 'altKey' | 'metaKey' | '
 
 // Injected routes and a dynamic page’s entries.
 export function useRoutes(coreState: ReturnType<typeof useCoreState>) {
-  const { currentPage, devStatus, devUrl, editStack, linkedEntry, pageState, project, scan } = coreState;
+  const { contentChange, currentPage, devStatus, devUrl, dynamicPaths, editStack, linkedEntry, pageState, project, scan } = coreState;
   const { setDynamicError, setDynamicIndex, setDynamicPaths, setInjectedRoutes, setLinkedEntry } = coreState;
   // Read when the entries arrive, not a reason to read them again.
   const linkedRef = useRef(linkedEntry);
   linkedRef.current = linkedEntry;
+  const dynamicPathsRef = useRef(dynamicPaths);
+  dynamicPathsRef.current = dynamicPaths;
+  // The content change the entries were last read for: a read for a newer one keeps the entry on the canvas.
+  const contentReadRef = useRef(contentChange);
 
   // The route list is written by the dev server as it resolves its routes, so
   // it is read once the server is up — and again after a rescan, since adding
@@ -711,12 +705,25 @@ export function useRoutes(coreState: ReturnType<typeof useCoreState>) {
     if (!entry.path) {
       return undefined;
     }
+    // The content changed under the same page: its entries are read again for the fields they hold now.
+    const reread = contentReadRef.current !== contentChange;
+    contentReadRef.current = contentChange;
     readDynamicPaths(project.path, entry.path, devUrl)
       .then((result) => {
         if (!live) {
           return;
         }
         const entries = result?.entries || [];
+        if (reread && dynamicPathsRef.current.length > 0) {
+          // Entries that could not be read replace none, and an entry added above the one on the canvas leaves it there.
+          if (result?.error === undefined) {
+            const before = dynamicPathsRef.current;
+            setDynamicPaths(entries);
+            setDynamicError(undefined);
+            setDynamicIndex((index) => entryIndexAfterReread(before, entries, index));
+          }
+          return;
+        }
         setDynamicPaths(entries);
         // Keep showing the same entry across reloads where we can — the
         // params are what identify it, not its position in the list. An entry a
@@ -735,86 +742,15 @@ export function useRoutes(coreState: ReturnType<typeof useCoreState>) {
           setDynamicError(undefined);
         }
       })
-      .catch(() => live && setDynamicPaths([]));
+      .catch(() => live && !reread && setDynamicPaths([]));
     return () => {
       live = false;
     };
     // Frontmatter rather than the whole pageState: getStaticPaths lives there,
     // and depending on the model would re-run a collection query on every
     // keystroke in the page body.
-  }, [project, editStack, currentPage, devStatus, devUrl, pageFrontmatter, setDynamicError, setDynamicIndex, setDynamicPaths, setLinkedEntry]);
+  }, [project, editStack, currentPage, devStatus, devUrl, contentChange, pageFrontmatter, setDynamicError, setDynamicIndex, setDynamicPaths, setLinkedEntry]);
   return { model, pageFrontmatter };
-}
-
-// The project’s collections.
-export function useCollections(coreState: ReturnType<typeof useCoreState>) {
-  const { project, sampleAskedRef, setCollectionSamples, setCollections } = coreState;
-
-  // What one entry of each collection this file reads actually holds — the
-  // sample values the binding picker shows beside a field's name. Only the dev
-  // server can run the project's loaders, so without one the picker falls back
-  // to whatever the source alone says.
-  useEffect(() => {
-    setCollectionSamples({});
-    sampleAskedRef.current = new Set();
-  }, [project?.path, sampleAskedRef, setCollectionSamples]);
-  useEffect(() => {
-    if (!project?.path) {
-      return undefined;
-    }
-    let live = true;
-    readContentCollections(project.path)
-      .then((value) => live && setCollections(value))
-      .catch(() => {});
-    const off = onCmsInventoryChanged(() => {
-      readContentCollections(project.path)
-        .then((value) => live && setCollections(value))
-        .catch(() => {});
-    });
-    return () => {
-      live = false;
-      off?.();
-    };
-  }, [project?.path, setCollections]);
-}
-
-// Sample entries for the collections the open file reads.
-export function useSampleEntries(coreState: ReturnType<typeof useCoreState>, routes: ReturnType<typeof useRoutes>) {
-  const { collectionSamples, currentPage, devStatus, devUrl, dynamicIndex } = coreState;
-  const { dynamicPaths, setCollectionSamples } = coreState;
-  const { pageFrontmatter } = routes;
-
-  useEffect(() => {
-    if (!devUrl || devStatus !== 'on') {
-      return undefined;
-    }
-    const frontmatter = pageFrontmatter ?? '';
-    // The entry on the canvas, which is what a reference in this file resolves
-    // AGAINST — this post's author, not the collection's first.
-    const props = currentPage?.kind === 'component' ? undefined : dynamicPaths[dynamicIndex]?.props || undefined;
-    const wanted: { readonly key: string; readonly name: string; readonly id?: string }[] = [
-      ...collectionsInScope(frontmatter).map((name) => ({ key: name, name })),
-      ...referencesInScope(frontmatter, props).map((reference) => ({
-        key: reference.key,
-        name: reference.collection,
-        id: reference.id,
-      })),
-    ].filter((want) => !(want.key in collectionSamples));
-    if (!wanted.length) {
-      return undefined;
-    }
-    let live = true;
-    Promise.all(wanted.map((want) => readSampleEntry(devUrl, want.name, want.id).then((entry) => [want.key, entry] as const)))
-      .then((pairs) => {
-        if (live) {
-          setCollectionSamples((previous) => ({ ...previous, ...Object.fromEntries(pairs) }));
-        }
-      })
-      .catch(() => {});
-    return () => {
-      live = false;
-    };
-  }, [pageFrontmatter, devUrl, devStatus, collectionSamples, dynamicPaths, dynamicIndex, currentPage, setCollectionSamples]);
 }
 
 // What the open file's calls to its imports return — a CMS query's entries —

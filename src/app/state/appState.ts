@@ -48,7 +48,9 @@ import {
   type TrailingSlash,
 } from '../../editor/pageState';
 import { type EditorModel } from '../../editor/pageView';
-import { type AppCollection } from '../../ipc/appBridge';
+import type { PickerCollection } from '../../editor/entryFields';
+import type { DevContentChange } from '../../../shared/ipc/devContentChange';
+import { createCollectionSampler } from '../../lib/collectionSampler';
 import { createLiveValue } from '../../ui/liveValue';
 import type { PendingSave } from '../model/nodeFactory';
 
@@ -224,10 +226,13 @@ export function useDataState() {
   // injected. A project can consist entirely of these (a site whose pages ship
   // in a package), in which case they are the only pages there are to show.
   const [injectedRoutes, setInjectedRoutes] = useState<readonly InjectedRoute[]>([]);
-  // One sampled entry per collection the open file reads by name, for the
-  // binding picker. Keyed by collection; a name present with no value has
-  // been asked for and has no answer, which stops it being asked again.
+  // One sampled entry per collection the open file reads by name, and the ones
+  // the binding picker opened, by sample key. The sampler alone writes it: it
+  // knows what was asked, and asks again when the content changes.
   const [collectionSamples, setCollectionSamples] = useState<CollectionSamples>({});
+  const [collectionSampler] = useState(() => createCollectionSampler(setCollectionSamples));
+  // The dev server's last word that new content is in place: what a page's own render and its entries hold is read again.
+  const [contentChange, setContentChange] = useState<DevContentChange | undefined>(undefined);
   // What the open file's calls to its imports returned (`await getCampusPastors()`),
   // sampled by the dev server; a key present with no value has no answer.
   const [valueSamples, setValueSamples] = useState<ValueSamples>({});
@@ -237,8 +242,7 @@ export function useDataState() {
   const [scopeSamples, setScopeSamples] = useState<ValueSamples>({});
   // Every collection the project has, so data anywhere in the site is
   // reachable from the picker — not only what this page already reads.
-  const [collections, setCollections] = useState<readonly AppCollection[]>([]);
-  const sampleAskedRef = useRef(new Set<string>());
+  const [collections, setCollections] = useState<readonly PickerCollection[]>([]);
   const [dynamicIndex, setDynamicIndex] = useState(0);
   // Which item of each loop's list the person stepped the data picker to, as
   // `service`, `post`, … — keyed by the item's own name, and only for the
@@ -254,6 +258,7 @@ export function useDataState() {
   // of them is picked: the canvas stays where the visitor went (canvasLandingFor).
   const [linkedEntry, setLinkedEntry] = useState<LinkedEntry | undefined>(undefined);
   return {
+    collectionSampler,
     collectionSamples,
     collections,
     dynamicError,
@@ -263,8 +268,8 @@ export function useDataState() {
     itemPaging,
     canvasCopy,
     linkedEntry,
-    sampleAskedRef,
-    setCollectionSamples,
+    contentChange,
+    setContentChange,
     setCollections,
     setValueSamples,
     valueSamples,

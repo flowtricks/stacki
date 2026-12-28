@@ -190,7 +190,7 @@ export default function LoopSettings(props: LoopSettingsProps) {
       itemSamples(
         tree,
         [
-          ...(reading.kind === 'query' && reading.query.source.kind === 'list' ? [reading.query.source.collection] : []),
+          ...(reading.kind === 'query' && reading.query.source.kind === 'list' ? [sourcePath(reading.query.source)] : []),
           ...readingChain(reading),
           props.input.data.trim(),
         ],
@@ -1038,7 +1038,7 @@ function currentOption(props: SourceRowProps, current: string, translate: Transl
       const project = isProjectData(props, source.collection);
       return {
         value: current,
-        label: source.collection,
+        label: sourcePath(source),
         group: project ? translate('props.dataPicker.section.projectData') : translate('props.dataPicker.section.onPage'),
         hint: '',
         icon: <CmsIcon size={13} />,

@@ -23,6 +23,7 @@ import { CODE_MARKER, codeMarker, entrySampleKey, marker, sampleAt, sampleKey, t
 import { englishText, messageRef, type TypedMessageRef } from '../../shared/properties/i18n/messageRef';
 import { queriesInScope, namesInScope, type CollectionReader, type DataContext, type SchemaField, type ShapeMember, autoQueryName } from './dataScope';
 import { IMPORTED_FILES_PART } from './dataParts';
+import { declaredEntry, withDataFields, withEntryFields, type PickerCollection, type PickerCollections } from './entryFields';
 import { isImageType } from './imagePropDefault';
 import { derivedProp, imageImports, writtenValue, type WrittenScope } from './writtenValue';
 import { loopSourcePath, parseLoopHead } from './loopSource';
@@ -226,6 +227,7 @@ function buildPropNodes(
   schema: readonly SchemaField[],
   values: { readonly sample: unknown; readonly instance: DataContext['propsInstance'] },
   seen: Set<string>,
+  collections: PickerCollections,
 ): TreeNode[] {
   const { sample, instance } = values;
   const props: TreeNode[] = [];
@@ -245,7 +247,7 @@ function buildPropNodes(
       renamed.add(prop);
     }
     if (known(prop) && sampleRecord) {
-      addUnique(props, withRenamedFrom(sampleNode(destructure.name, destructure.name, sampleRecord[prop], 0), prop), seen);
+      addUnique(props, withRenamedFrom(entryRows(destructure.name, sampleRecord[prop], collections), prop), seen);
       continue;
     }
     const field = schema.find((field) => field.name === prop);
@@ -276,7 +278,7 @@ function buildPropNodes(
     addUnique(
       props,
       known(field.name) && sampleRecord
-        ? sampleNode(field.name, field.name, sampleRecord[field.name], 0)
+        ? entryRows(field.name, sampleRecord[field.name], collections)
         : withForwardedOptions(
             withPropValue(
               {
@@ -385,7 +387,8 @@ function withPropValue(
 // A reference followed through the data: `getEntry(post.data.author)` is this
 // post's author, so the fields shown are that author's. Undefined when the
 // declaration follows no reference the samples resolve.
-function referenceNode(name: string, value: string, samples: Record<string, unknown>, sample: unknown): TreeNode | undefined {
+function referenceNode(name: string, value: string, page: PageData, sample: unknown): TreeNode | undefined {
+  const { samples, collections } = page;
   const ref = referenceCallIn(value);
   if (ref === undefined) {
     return undefined;
@@ -404,7 +407,7 @@ function referenceNode(name: string, value: string, samples: Record<string, unkn
     return undefined;
   }
   const many = ref.fn === 'getEntries';
-  const node = sampleNode(name, name, many ? [resolved] : resolved, 0);
+  const node = entryRows(name, many ? [resolved] : resolved, collections);
   Object.assign(node, previewFields(messageRef(many ? 'editor.dataTree.collectionEntries' : 'editor.dataTree.collectionEntry', { name: targetCollection })));
   return node;
 }
@@ -418,7 +421,7 @@ function buildValueNodes(
   seen: Set<string>,
   valueSamples: Record<string, unknown> = {},
 ): TreeNode[] {
-  const { imports, samples } = page;
+  const { imports, collections } = page;
   const values: TreeNode[] = [];
   // What each constant is read against: the props this instance passes (or their
   // defaults), the file's image imports, and the constants declared before it.
@@ -431,7 +434,7 @@ function buildValueNodes(
     // query's real entries, with every field they carry.
     const returned = valueSamples[name];
     if (returned !== undefined && returned !== null) {
-      addUnique(values, sampledValueNode(name, value, returned), seen);
+      addUnique(values, sampledValueNode(name, value, returned, collections), seen);
       continue;
     }
     // A collection read by name gets the real thing: one entry, sampled, with
@@ -440,13 +443,9 @@ function buildValueNodes(
     // holds lists; it is not one itself.
     const written = /^[{[]/.test(value.trim());
     const call = written ? undefined : collectionCallIn(value);
-    const entry = call ? samples[call.name] : undefined;
-    if (call && entry) {
-      const many = call.fn !== 'getEntry';
-      const node = sampleNode(name, name, many ? [entry] : entry, 0);
-      // "blog entries", not "1 item" — the sample is one of them, not all.
-      Object.assign(node, previewFields(messageRef(many ? 'editor.dataTree.collectionEntries' : 'editor.dataTree.collectionEntry', { name: call.name })));
-      addUnique(values, node, seen);
+    const read = call === undefined ? undefined : collectionCallNode(name, call, page);
+    if (read !== undefined) {
+      addUnique(values, read, seen);
       continue;
     }
     // A list the loop reader can follow to a collection, however the page
@@ -456,7 +455,7 @@ function buildValueNodes(
       addUnique(values, listed, seen);
       continue;
     }
-    const referenced = referenceNode(name, value, samples, sample);
+    const referenced = referenceNode(name, value, page, sample);
     if (referenced !== undefined) {
       addUnique(values, referenced, seen);
       continue;
@@ -470,7 +469,7 @@ function buildValueNodes(
     // `const { items } = await response.json()`: the render's own value.
     const destructured = valueSamples[destructure.name];
     if (destructured !== undefined && destructured !== null) {
-      addUnique(values, sampleNode(destructure.name, destructure.name, destructured, 0), seen);
+      addUnique(values, entryRows(destructure.name, destructured, collections), seen);
       continue;
     }
     const shape = /\brender\s*\(/.test(destructure.from) ? RENDER_SHAPE[destructure.name] : undefined;
@@ -492,12 +491,43 @@ function buildValueNodes(
   return values;
 }
 
+// A value under its name, with what the schema of each entry in it declares beside what was read.
+function entryRows(name: string, value: unknown, collections: PickerCollections): TreeNode {
+  return withEntryFields(sampleNode(name, name, value, 0), value, collections);
+}
+
+// The collection as a query that found nothing in it sees it.
+const emptied = (collection: PickerCollection | undefined): PickerCollection | undefined =>
+  collection === undefined ? undefined : { ...collection, count: 0 };
+
+// `getCollection("blog")`, `getEntry("blog", id)`: one entry, as it was read or, until one is, as its schema declares it.
+// Undefined with neither, so the row says only what the code does.
+function collectionCallNode(name: string, call: { readonly fn: string; readonly name: string }, page: PageData): TreeNode | undefined {
+  const many = call.fn !== 'getEntry';
+  const entry = page.samples[call.name];
+  // "blog entries", not "1 item" — the sample is one of them, not all.
+  const preview = previewFields(messageRef(many ? 'editor.dataTree.collectionEntries' : 'editor.dataTree.collectionEntry', { name: call.name }));
+  if (entry) {
+    return { ...entryRows(name, many ? [entry] : entry, page.collections), ...preview };
+  }
+  const declared = declaredEntry(many ? `${name}[0]` : name, many ? '0' : name, page.collections.get(call.name));
+  if (declared === undefined) {
+    return undefined;
+  }
+  return many ? { path: name, key: name, kind: 'list', children: [declared], ...preview } : { ...declared, ...preview };
+}
+
 // A value the render computed, sampled. One read from a collection by name
 // keeps saying which: "stats entries" says where the list comes from, which
 // "8 items" does not.
-function sampledValueNode(name: string, declaration: string, sampled: unknown): TreeNode {
-  const node = sampleNode(name, name, sampled, 0);
+function sampledValueNode(name: string, declaration: string, sampled: unknown, collections: PickerCollections): TreeNode {
+  const node = entryRows(name, sampled, collections);
   const call = /^[{[]/.test(declaration.trim()) ? undefined : collectionCallIn(declaration);
+  if (call !== undefined && toArray(sampled)?.length === 0) {
+    // The query found nothing: what one of its entries would hold is in the schema.
+    const declared = declaredEntry(`${name}[0]`, '0', emptied(collections.get(call.name)));
+    node.children = declared === undefined ? undefined : [declared];
+  }
   if (call !== undefined) {
     Object.assign(
       node,
@@ -656,7 +686,14 @@ function derivedShape(node: TreeNode, declaration: string, byName: ReadonlyMap<s
   // The list's "portfolio entries" reference becomes the singular for one of them; any other preview keeps the item's own.
   const listRef = from?.previewRef;
   const previewRef = listRef?.key === 'editor.dataTree.collectionEntries' ? messageRef('editor.dataTree.collectionEntry', listRef.params) : item.previewRef;
-  return { ...node, kind: item.kind, preview, ...(previewRef === undefined ? {} : { previewRef }), children: rebase(item.children, item.path, name) };
+  return {
+    ...node,
+    kind: item.kind,
+    preview,
+    ...(item.mayBeMissing === true ? { mayBeMissing: true } : {}),
+    ...(previewRef === undefined ? {} : { previewRef }),
+    children: rebase(item.children, item.path, name),
+  };
 }
 
 // 4. Every other collection in the project, whether or not this page reads
@@ -664,7 +701,7 @@ function derivedShape(node: TreeNode, declaration: string, byName: ReadonlyMap<s
 //    of these writes the query that fetches it, and the path is then an
 //    ordinary binding like any other.
 function buildCollectionNodes(
-  collections: readonly { readonly name: string; readonly count?: number }[],
+  collections: readonly PickerCollection[],
   fm: string,
   imports: readonly ImportLike[],
   samples: Record<string, unknown>,
@@ -701,6 +738,9 @@ function buildCollectionNodes(
     // Nothing fetched yet: the picker asks for it when this row is opened,
     // rather than the app loading every collection in the project up front.
     node.lazy = !entry;
+    if (collection.count === 0 && children === undefined) {
+      node.noEntries = true;
+    }
     addUnique(out, node, seen);
   }
   return out;
@@ -711,11 +751,7 @@ function buildCollectionNodes(
 // the query the pick writes will read it. The representative sample — the
 // first entry a list would show — stands in for `[0]` until that exact entry
 // has been read: they differ only when the first entry is a draft.
-function collectionEntryNodes(
-  identifier: string,
-  collection: { readonly name: string; readonly count?: number },
-  samples: Record<string, unknown>,
-): TreeNode[] | undefined {
+function collectionEntryNodes(identifier: string, collection: PickerCollection, samples: Record<string, unknown>): TreeNode[] | undefined {
   const indexes = new Set<number>();
   const prefix = `${collection.name}[`;
   for (const key of Object.keys(samples)) {
@@ -733,8 +769,14 @@ function collectionEntryNodes(
     .sort((left, right) => left - right)
     .map((index) => {
       const entry = samples[entrySampleKey(collection.name, index)] ?? (index === 0 ? samples[collection.name] : undefined);
-      return sampleNode(`${identifier}[${index}]`, String(index), entry, 1);
+      const node = sampleNode(`${identifier}[${index}]`, String(index), entry, 1);
+      return collection.fields === undefined ? node : withDataFields(node, 'data', collection.fields);
     });
+  // Nothing read at the first place: what its schema declares, until an entry is there to read.
+  const declared = indexes.has(0) ? undefined : declaredEntry(`${identifier}[0]`, '0', collection);
+  if (declared !== undefined) {
+    nodes.unshift(declared);
+  }
   assert(
     nodes.every((node) => node.path.startsWith(`${identifier}[`)),
     'Collection entries are written under the query name',
@@ -957,15 +999,18 @@ export function dataTree(context: DataContext | undefined): TreeNode[] {
   const schema = context?.propsSchema ?? [];
   const samples = context?.collectionSamples ?? {};
   const imports = context?.imports ?? [];
+  const collections: PickerCollections = new Map(
+    (context?.projectCollections ?? context?.collections ?? []).map((collection) => [collection.name, collection]),
+  );
   const seen = new Set<string>();
 
   const derived = withDerivedShapes(
     decls,
-    buildPropNodes(destructures, schema, { sample, instance: context?.propsInstance }, seen),
+    buildPropNodes(destructures, schema, { sample, instance: context?.propsInstance }, seen, collections),
     buildValueNodes(
       decls,
       destructures,
-      { frontmatter: fm, imports, samples, reader: context?.collectionReader, importedValues: context?.importedValues ?? {} },
+      { frontmatter: fm, imports, samples, collections, reader: context?.collectionReader, importedValues: context?.importedValues ?? {} },
       sample,
       seen,
       context?.valueSamples,
@@ -1040,6 +1085,10 @@ function collectionListNode(name: string, page: PageData): TreeNode | undefined 
   const id = toRecord(data)?.['_id'] ?? toRecord(entry)?.['id'];
   const item = itemPath[0] === 'fields' ? { id, fields: data } : entry;
   const node = sampleNode(name, name, [item], 0);
+  const fields = page.collections.get(collection)?.fields;
+  if (fields !== undefined) {
+    node.children = node.children?.map((child) => withDataFields(child, itemPath[0] === 'fields' ? 'fields' : 'data', fields));
+  }
   Object.assign(node, previewFields(messageRef('editor.dataTree.collectionEntries', { name: collection })));
   assert(node.path === name, 'A collection list is named as the page names it');
   return node;
@@ -1080,6 +1129,7 @@ interface PageData {
   readonly frontmatter: string;
   readonly imports: readonly ImportLike[];
   readonly samples: Record<string, unknown>;
+  readonly collections: PickerCollections;
   readonly reader: CollectionReader | undefined;
   readonly importedValues: Readonly<Record<string, ImportedValue>>;
 }

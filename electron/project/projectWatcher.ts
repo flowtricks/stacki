@@ -91,6 +91,9 @@ function watchProject({
       }
       noteExternalChange(changed);
       notePageMayHaveChanged(true);
+      if (holdsContent(name)) {
+        notifier.debounce('cms:changed');
+      }
       const channel = sourceChangeChannel(name, mediaPattern, event);
       if (channel === 'fs:changed') {
         notifier.addFile(changed);
@@ -153,12 +156,23 @@ function armWatcher(
   }
 }
 
+// Files Astro reads collections' entries from, and the module that declares the collections: `src/content.config.*`, or
+// `src/content/config.*` before Astro 6. `name` is relative to the source folder, by either system's separator.
+const ENTRY_FILE = /\.(json|jsonc|json5|md|mdx|markdown|mdoc|ya?ml|toml|csv)$/i;
+const CONTENT_CONFIG_FILE = /^content(?:\.|[\\/])config\.(ts|js|mjs|mts)$/;
+
+// Whether a changed file can change what the CMS holds: which collections there are, their fields, or their entries. A
+// Markdown file is a page as well, so this is asked beside the channel a file belongs to, not instead of it.
+function holdsContent(name: string): boolean {
+  return ENTRY_FILE.test(name) || CONTENT_CONFIG_FILE.test(name);
+}
+
 type ChangeChannel = 'cms:changed' | 'assets:changed' | 'css:changed' | 'fs:changed';
 
-// The panel a changed file under src/ concerns, or undefined when none does.
+// The panel a changed file under src/ concerns, or undefined when none does (the CMS has its own check, holdsContent).
 function sourceChangeChannel(name: string, mediaPattern: RegExp, event: string): ChangeChannel | undefined {
   if (/\.json$/i.test(name)) {
-    return 'cms:changed';
+    return undefined;
   }
   if (mediaPattern.test(name)) {
     return 'assets:changed';

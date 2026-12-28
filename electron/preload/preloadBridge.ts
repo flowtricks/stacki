@@ -633,6 +633,11 @@ function eventBridge() {
       ipcRenderer.on('dev:restart', listener);
       return () => ipcRenderer.removeListener('dev:restart', listener);
     },
+    onDevContentChange: (callback: (data: unknown) => void) => {
+      const listener = (_event: unknown, data: unknown) => callback(data);
+      ipcRenderer.on('dev:contentChange', listener);
+      return () => ipcRenderer.removeListener('dev:contentChange', listener);
+    },
     onDevProjectChange: (callback: (data: unknown) => void) => {
       const listener = (_event: unknown, data: unknown) => callback(data);
       ipcRenderer.on('dev:projectChange', listener);

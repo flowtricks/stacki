@@ -23,6 +23,9 @@ import { ChevronDownIcon, TextIcon, CloseIcon, PlusIcon } from '../../ui/Icons';
 import { assert } from '../../../shared/core/assert';
 import { LIMITS, PLATFORM_LIMITS } from '../../../shared/core/limits';
 import { fromSample, type TreeNode } from '../../editor/dataSample';
+import { withFields, writtenListOf, type EntryField, type PickerCollection } from '../../editor/entryFields';
+import { parseChipPath } from '../../ui/chipKind/chipKind';
+import { loopSourcePath } from '../../editor/loopSource';
 import { listsOnly } from '../../editor/dataSuggest';
 import { isGroqPath, type FieldList } from '../../editor/loopFieldList';
 import { toRecord } from '../../../shared/core/record';
@@ -43,6 +46,8 @@ export interface SourcePickerData {
   readonly tree: readonly TreeNode[];
   /** One sampled item per collection, by name, once asked for. */
   readonly samples: Readonly<Record<string, unknown>>;
+  /** What each collection's schema declares, for the lists no entry read has a value for. */
+  readonly projectCollections?: readonly PickerCollection[] | undefined;
   readonly onNeedSample?: ((collection: string, index?: number) => void) | undefined;
   readonly onStepItem?: DataPickerProps['onStepItem'];
   /** The frontmatter, so imported functions are not offered as lists. */
@@ -105,7 +110,7 @@ export function SourcePicker(props: {
       { purpose: 'loop-source', current: props.current, paths: pickerPaths(sourceTree(props.catalog, props.data, sanity.samples, translate)) },
       {
         onPicked: (path) => {
-          const pick = followed(pickOf(path), sanity.samples);
+          const pick = asWritten(followed(pickOf(path), sanity.samples), props.data?.tree);
           if (pick === undefined) {
             setOpen(true); // A path that is no list Stacki can loop over: the person picks one.
           } else {
@@ -182,7 +187,7 @@ export function SourcePicker(props: {
                 }
               }}
               onPick={(path, need) => {
-                const pick = followed(pickOf(path), sanity.samples);
+                const pick = asWritten(followed(pickOf(path), sanity.samples), props.data?.tree);
                 if (pick !== undefined) {
                   choose(need?.kind === 'import' && pick.kind === 'value' ? { ...pick, import: need.import } : pick);
                 }
@@ -198,7 +203,12 @@ export function SourcePicker(props: {
 /** The tree path a loop's source is at, for the picker's mark. */
 export function sourcePath(source: LoopSource): string {
   // A List prop's row is the page's own, at the name it is read by.
-  return source.kind === 'list' ? source.collection : `${source.kind}:${source.collection}`;
+  if (source.kind !== 'list') {
+    return `${source.kind}:${source.collection}`;
+  }
+  // One an entry may leave out is written `post.data.tags ?? []`; its row is `post.data.tags`.
+  const list = loopSourcePath(source.collection);
+  return list?.kind === 'list' ? list.path : source.collection;
 }
 
 /** The tree path of a list inside a collection's items. */
@@ -228,6 +238,16 @@ export function pickOf(path: string): SourcePick | undefined {
     return { kind: 'field', list: { source: { kind: field[1], collection: field[2] ?? '' }, path: keys, follow: 'values' } };
   }
   return { kind: 'value', data: path };
+}
+
+// A list an entry may leave out is looped over as an empty one, so the page renders without it.
+function asWritten(pick: SourcePick | undefined, tree: readonly TreeNode[] | undefined): SourcePick | undefined {
+  if (pick?.kind !== 'value' || tree === undefined) {
+    return pick;
+  }
+  // The picker writes the way to the list; the tree names it by its plain path.
+  const path = parseChipPath(pick.data)?.key;
+  return path === undefined ? pick : { ...pick, data: writtenListOf(tree, path) };
 }
 
 // A Sanity list whose items are references is followed to the documents.
@@ -277,7 +297,8 @@ export function sourceTree(
     const path = sourcePath(source);
     const sample = source.kind === 'sanity' ? sanitySamples[source.collection] : data?.samples[source.collection];
     // An Astro entry keeps its fields under `data`; a Sanity document is its fields.
-    const fields = sample === undefined ? undefined : fieldsOf(source.kind === 'astro' ? (toRecord(sample)?.['data'] ?? sample) : sample, path);
+    const declared = source.kind === 'astro' ? data?.projectCollections?.find((candidate) => candidate.name === source.collection) : undefined;
+    const fields = fieldsOf(source.kind === 'astro' ? (toRecord(sample)?.['data'] ?? sample) : sample, path, declared?.fields);
     const query = { collection: source.collection, name: path };
     collections.push({
       path,
@@ -288,6 +309,7 @@ export function sourceTree(
       section: source.kind === 'sanity' ? 'loop-sanity' : 'collections',
       query,
       lazy: sample === undefined,
+      noEntries: declared?.count === 0 && fields === undefined,
       pickable: true,
     });
   }
@@ -303,8 +325,9 @@ export function sourceTree(
 }
 
 // An item's fields, shown with their values; only lists inside it can be chosen.
-function fieldsOf(item: unknown, base: string): readonly PickerNode[] | undefined {
-  return listMarked(fromSample(item, base, 1), 0);
+function fieldsOf(item: unknown, base: string, declared: readonly EntryField[] | undefined): readonly PickerNode[] | undefined {
+  const read: TreeNode = { path: base, key: base, kind: 'object', preview: '', children: item === undefined ? undefined : fromSample(item, base, 1) };
+  return listMarked(declared === undefined ? read.children : withFields(read, declared, 1).children, 0);
 }
 
 function listMarked(nodes: readonly TreeNode[] | undefined, depth: number): readonly PickerNode[] | undefined {

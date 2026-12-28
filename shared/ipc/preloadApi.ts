@@ -483,6 +483,8 @@ export type PreloadBridge = InvokeSurface & {
   readonly onDevExit: (callback: (data: unknown) => void) => () => void;
   /** Main restarting the dev server on purpose (shared/ipc/devRestart.ts, parseDevRestartNotice). */
   readonly onDevRestart: (callback: (data: unknown) => void) => () => void;
+  /** The dev server put new content in place (shared/ipc/devContentChange.ts, parseDevContentChange). */
+  readonly onDevContentChange: (callback: (data: unknown) => void) => () => void;
   /** A project change a running dev server never loads, or a package install (shared/ipc/devServerControl.ts, parseDevProjectChange). */
   readonly onDevProjectChange: (callback: (data: unknown) => void) => () => void;
   readonly onProgress: (callback: (data: unknown) => void) => () => void;
