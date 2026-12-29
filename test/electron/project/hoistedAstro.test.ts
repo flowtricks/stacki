@@ -13,6 +13,9 @@ import test, { type TestContext } from 'node:test';
 import { ASTRO_BIN_NAME, buildProject, removeProject, type FixtureFiles } from '../../helpers/projectFixtures.ts';
 import { resolveAstroBin } from '#dist/electron/project/projectFiles.js';
 import { astroManifestPath, installFolders, usesYarnPlugAndPlay } from '#dist/electron/lib/installFolders.js';
+import { installedAstro } from '#dist/electron/lib/installedAstro.js';
+import { installedAstroVersion } from '#dist/electron/content/sources/astroInstalled.js';
+import { hasContentConfig } from '#dist/electron/content/contentConfig.js';
 import { DevServers } from '#dist/electron/handlers/devServers.js';
 import { setToolPathHome } from '#dist/electron/lib/nodeTools.js';
 
@@ -40,6 +43,24 @@ test('npm, Yarn and Bun workspaces: astro hoisted to the root is found from the 
   });
   assert.equal(resolveAstroBin(at('apps/web'), process.platform, AWAY), at(BIN));
   assert.equal(astroManifestPath(at('apps/web'), AWAY), at(MANIFEST));
+});
+
+test('the version of an astro hoisted to the root is known to the site, and decides which content config is read', (context) => {
+  const { at } = project(context, {
+    'package.json': WORKSPACE,
+    [MANIFEST]: '{"version":"7.5.4"}',
+    // Read before Astro 6 only, so with the version unknown the site seemed to have collections it does not.
+    'apps/web/package.json': '{}',
+    'apps/web/src/content/config.ts': 'export const collections = {};',
+    'apps/old/package.json': '{}',
+    [`apps/old/${MANIFEST}`]: '{"version":"5.18.2"}',
+    'apps/old/src/content/config.ts': 'export const collections = {};',
+  });
+  assert.equal(installedAstro(at('apps/web')), '7.5.4');
+  assert.equal(installedAstroVersion(at('apps/web'))?.major, 7);
+  assert.equal(hasContentConfig(at('apps/web')), false);
+  assert.equal(installedAstroVersion(at('apps/old'))?.major, 5, 'its own copy wins');
+  assert.equal(hasContentConfig(at('apps/old')), true);
 });
 
 test('the site’s own astro wins over the workspace’s, and a pnpm member has its own', (context) => {
