@@ -108,8 +108,6 @@ export const messages = {
   'welcome.siteName': 'Nazwa witryny',
   'welcome.starter.note':
     'Uruchamia {command}, a potem zaczyna własną historię git — dzięki temu późniejsze opublikowanie publikuje Twoją witrynę, a nie fork startera.',
-  'welcome.starter.noteWithManager':
-    'Uruchamia {command}, instaluje ją za pomocą {manager}, a potem zaczyna własną historię git — dzięki temu późniejsze opublikowanie publikuje Twoją witrynę, a nie fork startera.',
   'welcome.starter.submit': 'Utwórz witrynę',
   'welcome.starter.title': 'Zacznij od Lumos',
   'welcome.starter.unfinished': 'Starter nie dokończył pracy.',

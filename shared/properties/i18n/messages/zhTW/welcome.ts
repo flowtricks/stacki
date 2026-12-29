@@ -98,7 +98,6 @@ export const messages = {
   'welcome.siteCreated': '已建立網站',
   'welcome.siteName': '網站名稱',
   'welcome.starter.note': '執行 {command}，然後建立獨立的 Git 歷史記錄——之後發佈的會是你的網站，而不是範本的分支。',
-  'welcome.starter.noteWithManager': '執行 {command}，用 {manager} 安裝，然後建立獨立的 Git 歷史記錄——之後發佈的會是你的網站，而不是範本的分支。',
   'welcome.starter.submit': '建立網站',
   'welcome.starter.title': '從 Lumos 開始',
   'welcome.starter.unfinished': '範本未完成建立。',

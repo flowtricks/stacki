@@ -98,8 +98,6 @@ export const messages = {
   'welcome.siteCreated': 'サイトを作成しました',
   'welcome.siteName': 'サイト名',
   'welcome.starter.note': '{command} を実行し、独自の Git 履歴を開始します。後で公開すると、スターターのフォークではなく、あなたのサイトとして公開されます。',
-  'welcome.starter.noteWithManager':
-    '{command} を実行して {manager} でインストールし、独自の Git 履歴を開始します。後で公開すると、スターターのフォークではなく、あなたのサイトとして公開されます。',
   'welcome.starter.submit': 'サイトを作成',
   'welcome.starter.title': 'Lumos から始める',
   'welcome.starter.unfinished': 'スターターが完了しませんでした。',

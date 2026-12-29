@@ -5,7 +5,7 @@ import { spawn } from 'child_process';
 import { toRecord } from '../../shared/core/record';
 import { commandNeedsShell } from '../lib/platform';
 import { stopProcessTree } from '../lib/nodeTools';
-import { scaffolderManager, type PackageManager } from '../../shared/properties/packageManager';
+import { scaffolderManager, type CreatePackageManager, type PackageManager } from '../../shared/properties/packageManager';
 
 // Starting a site from a starter.
 //
@@ -183,15 +183,29 @@ interface CreateStarterOptions {
   readonly onLog?: OnLog;
 }
 
-// `--no-install`: the app installs afterwards, where a failure is an error the wizard can show rather than a line in
-// a log that scrolled past. npm needs `--yes` (nobody can answer its download question) and `--` before the
-// scaffolder's own flags. `bun create <name>` is `bunx create-<name>`, which passes everything after the template on
-// as it is, so either of those would reach the scaffolder as an argument.
-function scaffolderArguments(manager: 'npm' | 'bun', template: string, folder: string): readonly string[] {
-  if (manager === 'bun') {
-    return ['create', template, folder, '--no-install'];
+/** A scaffolder run: its template, the folder it fills, its own flags, and flags for npm itself. */
+interface ScaffolderRun {
+  readonly manager: CreatePackageManager;
+  readonly template: string;
+  readonly folder: string;
+  readonly flags: readonly string[];
+  readonly npmFlags?: readonly string[];
+}
+
+// Only npm needs `--` before the scaffolder's own flags. `pnpm create` and `bun create` pass everything after the template
+// on as it is, so a `--` would reach the scaffolder as an argument.
+export function scaffolderArguments({ manager, template, folder, flags, npmFlags = [] }: ScaffolderRun): readonly string[] {
+  switch (manager) {
+    case 'npm':
+      return ['create', template, folder, ...npmFlags, '--', ...flags];
+    case 'pnpm':
+    case 'bun':
+      return ['create', template, folder, ...flags];
+    default: {
+      const exhaustive: never = manager;
+      return exhaustive;
+    }
   }
-  return ['create', template, folder, '--yes', '--', '--no-install'];
 }
 
 /**
@@ -213,7 +227,10 @@ async function createStarter({ starter = 'lumos', parentPath, name, manager = 'n
 
   const scaffolder = scaffolderManager(manager);
   onLog?.(`> ${scaffolder} create ${template.create} ${folder}\n\n`);
-  await run(program ?? scaffolder, scaffolderArguments(scaffolder, template.create, folder), path.dirname(directory), onLog);
+  // `--no-install`: the app installs afterwards, where a failure is an error the wizard can show rather than a line in
+  // a log that scrolled past. `--yes` is npm's own: nobody can answer its download question.
+  const argumentsList = scaffolderArguments({ manager: scaffolder, template: template.create, folder, flags: ['--no-install'], npmFlags: ['--yes'] });
+  await run(program ?? scaffolder, argumentsList, path.dirname(directory), onLog);
 
   if (!fs.existsSync(path.join(directory, 'package.json'))) {
     throw new Error('The starter finished but there is no package.json in it.');

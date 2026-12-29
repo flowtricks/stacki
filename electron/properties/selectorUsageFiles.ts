@@ -12,6 +12,7 @@ import { assert } from '../../shared/core/assert';
 import { MAIN_LIMITS } from '../lib/mainLimits';
 import { isStudioDirectory } from '../lib/studioDirectory';
 import { createSliceClock } from '../lib/slicedWork';
+import { PROJECT_LOCKFILES } from '../../shared/properties/packageManager';
 import { DEFAULT_PROJECT_FOLDERS, folderHolding } from '../../shared/properties/projectFolders';
 import { described, type Described, type MessageRef } from '../../shared/properties/i18n/messageRef';
 import type { SelectorNote } from '../../shared/properties/selectorUsage';
@@ -78,7 +79,7 @@ const SKIPPED_EXTENSIONS = new Set([
   '.map',
   '.lockb',
 ]);
-const LOCKFILES = new Set(['package-lock.json', 'pnpm-lock.yaml', 'yarn.lock', 'bun.lockb', 'bun.lock']);
+const LOCKFILES: ReadonlySet<string> = new Set(PROJECT_LOCKFILES);
 // Stylesheets in other languages are neither checked nor mentions: a selector
 // naming a class does not make an element carry it.
 const OTHER_STYLE_EXTENSIONS = new Set(['.scss', '.sass', '.less', '.styl']);

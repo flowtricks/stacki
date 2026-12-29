@@ -103,8 +103,6 @@ export const messages = {
   'welcome.siteName': 'Name der Website',
   'welcome.starter.note':
     'Führt {command} aus und startet dann einen eigenen Git-Verlauf — so veröffentlichst du später deine Website, nicht einen Fork des Starters.',
-  'welcome.starter.noteWithManager':
-    'Führt {command} aus, installiert es mit {manager} und startet dann einen eigenen Git-Verlauf — so veröffentlichst du später deine Website, nicht einen Fork des Starters.',
   'welcome.starter.submit': 'Website erstellen',
   'welcome.starter.title': 'Mit Lumos starten',
   'welcome.starter.unfinished': 'Der Starter wurde nicht abgeschlossen.',

@@ -98,8 +98,6 @@ export const messages = {
   'welcome.siteCreated': '사이트가 생성되었습니다',
   'welcome.siteName': '사이트 이름',
   'welcome.starter.note': '{command}을(를) 실행한 다음 자체 Git 기록을 시작합니다. 따라서 나중에 게시하면 스타터의 포크가 아닌 내 사이트가 게시됩니다.',
-  'welcome.starter.noteWithManager':
-    '{command}을(를) 실행하고 {manager}(으)로 설치한 다음 자체 Git 기록을 시작합니다. 따라서 나중에 게시하면 스타터의 포크가 아닌 내 사이트가 게시됩니다.',
   'welcome.starter.submit': '사이트 만들기',
   'welcome.starter.title': 'Lumos로 시작',
   'welcome.starter.unfinished': '스타터가 완료되지 않았습니다.',

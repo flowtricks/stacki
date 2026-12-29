@@ -101,8 +101,6 @@ export const messages = {
   'welcome.siteCreated': 'Site criado',
   'welcome.siteName': 'Nome do site',
   'welcome.starter.note': 'Executa {command} e depois inicia um histórico git próprio — assim, publicá-lo depois publica o seu site, não um fork do starter.',
-  'welcome.starter.noteWithManager':
-    'Executa {command}, instala com {manager} e depois inicia um histórico git próprio — assim, publicá-lo depois publica o seu site, não um fork do starter.',
   'welcome.starter.submit': 'Criar site',
   'welcome.starter.title': 'Começar com Lumos',
   'welcome.starter.unfinished': 'O starter não terminou.',

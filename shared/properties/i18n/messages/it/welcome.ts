@@ -102,8 +102,6 @@ export const messages = {
   'welcome.siteName': 'Nome del sito',
   'welcome.starter.note':
     'Esegue {command}, poi avvia una cronologia git propria: così pubblicarlo in seguito pubblica il tuo sito, non un fork dello starter.',
-  'welcome.starter.noteWithManager':
-    'Esegue {command}, lo installa con {manager}, poi avvia una cronologia git propria: così pubblicarlo in seguito pubblica il tuo sito, non un fork dello starter.',
   'welcome.starter.submit': 'Crea sito',
   'welcome.starter.title': 'Inizia da Lumos',
   'welcome.starter.unfinished': 'Lo starter non è stato completato.',

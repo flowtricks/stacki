@@ -102,8 +102,6 @@ export const messages = {
   'welcome.siteName': 'Site adı',
   'welcome.starter.note':
     '{command} komutunu çalıştırır, ardından kendi git geçmişini başlatır — böylece daha sonra yayımladığınızda başlangıç şablonunun bir çatalını değil sitenizi yayımlarsınız.',
-  'welcome.starter.noteWithManager':
-    '{command} komutunu çalıştırır, {manager} ile yükler, ardından kendi git geçmişini başlatır — böylece daha sonra yayımladığınızda başlangıç şablonunun bir çatalını değil sitenizi yayımlarsınız.',
   'welcome.starter.submit': 'Site oluştur',
   'welcome.starter.title': 'Lumos ile başla',
   'welcome.starter.unfinished': 'Başlangıç şablonu tamamlanamadı.',

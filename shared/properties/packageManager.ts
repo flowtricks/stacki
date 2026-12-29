@@ -25,11 +25,24 @@ export function parseCreatePackageManager(input: unknown): CreatePackageManager 
   return manager;
 }
 
-// Which manager runs a starter's scaffolder. Bun runs it with its own `create`; every other choice goes through npm,
-// which comes with Node. The wizard shows the same command main runs.
-export function scaffolderManager(manager: PackageManager): 'npm' | 'bun' {
-  return manager === 'bun' ? 'bun' : 'npm';
+// Which manager runs a scaffolder: the one chosen, with its own `create`. Why not npm for all: a person who installed
+// Node and pnpm or Bun may have no npm, and a scaffolder reads which manager started it, so npm left a pnpm or Bun site
+// with a README full of npm commands. Yarn is not offered for a new site; anything that asks for it goes through npm.
+// The wizard shows the same command main runs.
+export function scaffolderManager(manager: PackageManager): CreatePackageManager {
+  return CREATE_PACKAGE_MANAGERS.find((candidate) => candidate === manager) ?? 'npm';
 }
+
+/** The lockfiles each manager writes or reads, the one it writes today first. */
+export const LOCKFILES_BY_MANAGER = {
+  npm: ['package-lock.json', 'npm-shrinkwrap.json'],
+  pnpm: ['pnpm-lock.yaml'],
+  yarn: ['yarn.lock'],
+  bun: ['bun.lock', 'bun.lockb'],
+} as const satisfies Readonly<Record<PackageManager, readonly string[]>>;
+
+/** Every lockfile name: the one list, so a file scan or a watcher cannot know some managers and not others. */
+export const PROJECT_LOCKFILES: readonly string[] = PACKAGE_MANAGERS.flatMap((manager) => LOCKFILES_BY_MANAGER[manager]);
 
 // The name people know each manager by, for messages.
 export function packageManagerLabel(manager: PackageManager): string {

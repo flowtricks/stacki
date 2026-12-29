@@ -263,7 +263,7 @@ const PIXEL = 'data:image/png;base64,' + 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAA
     check('and that command is highlighted shell', !!wizard.querySelector('.starter-note .code-inline .code-token'));
     await act(async () => wizard.querySelector('.dd-trigger').click());
     await act(async () => dom.window.document.querySelectorAll('.dd-option')[1].click());
-    check('with pnpm, it also says pnpm installs it', note().startsWith('Runs npm create lumos@latest, installs it with pnpm, then starts'), note());
+    check('with pnpm, it names pnpm’s own command', note().startsWith('Runs pnpm create lumos@latest, then starts a git history'), note());
 
     // Cancelling the folder dialog leaves the screen where it was.
     await act(async () => {

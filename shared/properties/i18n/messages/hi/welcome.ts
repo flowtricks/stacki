@@ -103,8 +103,6 @@ export const messages = {
   'welcome.siteName': 'साइट का नाम',
   'welcome.starter.note':
     '{command} चलाता है, फिर अपना अलग git इतिहास शुरू करता है, इसलिए बाद में पब्लिश करने पर आपकी साइट पब्लिश होती है, स्टार्टर का फ़ोर्क नहीं।',
-  'welcome.starter.noteWithManager':
-    '{command} चलाता है, उसे {manager} से इंस्टॉल करता है, फिर अपना अलग git इतिहास शुरू करता है, इसलिए बाद में पब्लिश करने पर आपकी साइट पब्लिश होती है, स्टार्टर का फ़ोर्क नहीं।',
   'welcome.starter.submit': 'साइट बनाएँ',
   'welcome.starter.title': 'Lumos से शुरू करें',
   'welcome.starter.unfinished': 'स्टार्टर पूरा नहीं हुआ।',

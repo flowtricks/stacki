@@ -107,8 +107,6 @@ export const messages = {
   'welcome.siteCreated': 'Сайт создан',
   'welcome.siteName': 'Название сайта',
   'welcome.starter.note': 'Выполняет {command}, затем начинает собственную историю Git — поэтому позже вы опубликуете свой сайт, а не форк шаблона.',
-  'welcome.starter.noteWithManager':
-    'Выполняет {command}, устанавливает зависимости через {manager}, затем начинает собственную историю Git — поэтому позже вы опубликуете свой сайт, а не форк шаблона.',
   'welcome.starter.submit': 'Создать сайт',
   'welcome.starter.title': 'Начать с Lumos',
   'welcome.starter.unfinished': 'Шаблон не завершил работу.',

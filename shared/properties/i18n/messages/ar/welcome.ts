@@ -113,8 +113,6 @@ export const messages = {
   'welcome.siteCreated': 'تم إنشاء الموقع',
   'welcome.siteName': 'اسم الموقع',
   'welcome.starter.note': 'يشغّل {command} ثم يبدأ سجل git خاصًا به، فعند النشر لاحقًا يُنشر موقعك وليس نسخة متفرعة من القالب الأولي.',
-  'welcome.starter.noteWithManager':
-    'يشغّل {command} ويثبّته باستخدام {manager} ثم يبدأ سجل git خاصًا به، فعند النشر لاحقًا يُنشر موقعك وليس نسخة متفرعة من القالب الأولي.',
   'welcome.starter.submit': 'إنشاء موقع',
   'welcome.starter.title': 'البدء من Lumos',
   'welcome.starter.unfinished': 'لم يكتمل القالب الأولي.',

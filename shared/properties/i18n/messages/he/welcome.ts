@@ -104,8 +104,6 @@ export const messages = {
   'welcome.siteCreated': 'האתר נוצר',
   'welcome.siteName': 'שם האתר',
   'welcome.starter.note': 'מריץ את {command} ואז מתחיל היסטוריית git משלו, כך שפרסום האתר בהמשך מפרסם את האתר שלך ולא fork של תבנית ההתחלה.',
-  'welcome.starter.noteWithManager':
-    'מריץ את {command}, מתקין אותו עם {manager} ואז מתחיל היסטוריית git משלו, כך שפרסום האתר בהמשך מפרסם את האתר שלך ולא fork של תבנית ההתחלה.',
   'welcome.starter.submit': 'יצירת אתר',
   'welcome.starter.title': 'התחלה עם Lumos',
   'welcome.starter.unfinished': 'תבנית ההתחלה לא הסתיימה.',

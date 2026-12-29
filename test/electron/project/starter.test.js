@@ -125,6 +125,11 @@ console.log('Ready.');
   const bunLog = [];
   await createStarter({ program: npm, manager: 'bun', parentPath: parent, name: 'bun-site', onLog: (text) => bunLog.push(text) });
   check('with Bun chosen, it runs bun create without npm-only flags', calls().at(-1) === 'create lumos@latest bun-site --no-install', calls().at(-1));
+  // The same with pnpm, so a computer with pnpm and no npm can make a site, and the site's README names pnpm's commands.
+  const pnpmLog = [];
+  await createStarter({ program: npm, manager: 'pnpm', parentPath: parent, name: 'pnpm-site', onLog: (text) => pnpmLog.push(text) });
+  check('with pnpm chosen, it runs pnpm create without npm-only flags', calls().at(-1) === 'create lumos@latest pnpm-site --no-install', calls().at(-1));
+  check('and the log names pnpm', pnpmLog.join('').includes('> pnpm create lumos@latest pnpm-site'), pnpmLog.join(''));
   check('and the log names bun', bunLog.join('').includes('> bun create lumos@latest bun-site'), bunLog.join(''));
   check('and shows what it said', log.join('').includes('Ready.'), log.join(''));
 
@@ -176,7 +181,7 @@ console.log('Ready.');
   );
   check('a starter nobody has heard of is refused', /not a starter/.test(await refuses({ starter: 'nope', name: 'x' })));
   check('and so is a folder that is not there', /Choose where/.test(await refuses({ parentPath: path.join(root, 'nowhere'), name: 'x' })));
-  check('a refused name never reaches the command line (only the npm and Bun sites ran)', calls().length === 2, calls().join(' | '));
+  check('a refused name never reaches the command line (only the npm, Bun and pnpm sites ran)', calls().length === 3, calls().join(' | '));
 
   // A scaffolder that fails is a site that was not made, said out loud.
   {

@@ -1,24 +1,13 @@
 // Start from GitHub's IPC (shared/ipc/githubStart.ts): the GitHub connection, the person's repositories, a
 // repository's defaults, and making the site. The work is in electron/project/githubStart/.
-import * as fs from 'node:fs';
 import * as os from 'node:os';
-import * as path from 'node:path';
 import { list, record } from '../../shared/core/boundary';
 import { GITHUB_START_LIMITS, type GitHubStartRepository, type GitHubStartRequest } from '../../shared/ipc/githubStart';
-import type { PackageManager } from '../../shared/properties/packageManager';
 import { ensureToolPath, git, run } from '../lib/nodeTools';
 import { GITHUB_CLONE_BASE, createFromGitHub } from '../project/githubStart/githubStartCreate';
 import { GITHUB_API_BASE, inspectRepository } from '../project/githubStart/githubStartInspect';
 import { finishNewSite, requirePackageManager } from './projectHandlers';
 import type { MainHost } from './mainHost';
-
-/** Each manager's lockfiles: the ones not chosen are removed, so the site is installed and later detected as chosen. */
-const LOCKFILES: Readonly<Record<PackageManager, readonly string[]>> = {
-  npm: ['package-lock.json', 'npm-shrinkwrap.json'],
-  pnpm: ['pnpm-lock.yaml'],
-  yarn: ['yarn.lock'],
-  bun: ['bun.lock', 'bun.lockb'],
-};
 
 export function registerGitHubStartHandlers({ ipcMain, send }: Pick<MainHost, 'ipcMain' | 'send'>): void {
   ipcMain.handle('github:startStatus', async () => ({ connected: (await connectionToken()) !== undefined }));
@@ -53,13 +42,6 @@ export function registerGitHubStartHandlers({ ipcMain, send }: Pick<MainHost, 'i
 }
 
 async function finishGitHubSite(send: MainHost['send'], projectPath: string, request: GitHubStartRequest): Promise<void> {
-  for (const [manager, files] of Object.entries(LOCKFILES)) {
-    if (manager !== request.packageManager) {
-      for (const file of files) {
-        fs.rmSync(path.join(projectPath, file), { force: true });
-      }
-    }
-  }
   await finishNewSite({ send }, projectPath, {
     install: true,
     manager: request.packageManager,

@@ -10,10 +10,11 @@ import * as os from 'os';
 import { writeNewProjectDefaults } from '../project/newProjectDefaults';
 import { writeFormatterScaffold } from '../project/formatting/formatterScaffoldWrite';
 import { CREATE_FORMATTER_DEFAULT, type CreateFormatter } from '../../shared/properties/formatting/formatterRegistry';
-import { createStarter, newSiteDirectory, runCreateCommand, startSiteHistory, STARTERS } from '../project/starter';
+import { keepChosenManager } from '../project/chosenManager';
+import { createStarter, newSiteDirectory, runCreateCommand, scaffolderArguments, startSiteHistory, STARTERS } from '../project/starter';
 import { ensureToolPath, run } from '../lib/nodeTools';
 import { detectPackageManager, installArguments } from '../project/packageManager';
-import { packageManagerLabel, type PackageManager } from '../../shared/properties/packageManager';
+import { packageManagerLabel, scaffolderManager, type PackageManager } from '../../shared/properties/packageManager';
 import type { MainHost } from './mainHost';
 import { translateMain } from '../lib/mainLocale';
 import { folderOpenChoice, siteFolderChoice } from '../project/folderOpen';
@@ -28,7 +29,7 @@ export function registerProjectHandlers(host: Pick<MainHost, 'ipcMain' | 'send' 
 }
 
 function registerProjectCreateAstroHandlers({ ipcMain, send, showOpenDialog }: Pick<MainHost, 'ipcMain' | 'send' | 'showOpenDialog'>): void {
-  // Runs the real `npm create astro@latest`, answering the questions the CLI
+  // Runs the real `npm create astro@latest` (or the chosen manager's own `create`), answering the questions the CLI
   // would ask interactively with the choices collected in the app's wizard.
   // Output is streamed to the renderer so the user sees the same progress the
   // terminal would show. The wizard names the site, so its folder is made here,
@@ -47,16 +48,12 @@ function registerProjectCreateAstroHandlers({ ipcMain, send, showOpenDialog }: P
     } = options || {};
     const directory = newSiteDirectory(parentPath, name);
     ensureToolPath(); // npm is a Node shim — same PATH problem as astro
-    if (install) {
-      await requirePackageManager(packageManager);
-    }
+    // The scaffolder runs through the chosen manager too, so a missing one fails before any folder exists, install or not.
+    const manager = scaffolderManager(packageManager);
+    await requirePackageManager(install ? packageManager : manager);
     fs.mkdirSync(directory);
 
-    const args = [
-      'create',
-      'astro@latest',
-      '.',
-      '--',
+    const flags = [
       '--template',
       template,
       '--no-install', // Stacki installs, then makes the first commit (finishNewSite).
@@ -66,8 +63,10 @@ function registerProjectCreateAstroHandlers({ ipcMain, send, showOpenDialog }: P
       '--yes', // accept defaults for anything not covered above
     ];
 
-    send('create:log', `> npm ${args.join(' ')}\n\n`);
-    await runCreateAstroInNewFolder({ send }, directory, args);
+    await runCreateAstroInNewFolder({ send }, directory, {
+      program: manager,
+      args: scaffolderArguments({ manager, template: 'astro@latest', folder: '.', flags }),
+    });
     await finishNewSite({ send }, directory, {
       install,
       manager: packageManager,
@@ -232,6 +231,9 @@ export async function finishNewSite(
   },
 ): Promise<void> {
   const onLog = (text: string): void => send('create:log', text);
+  // Before anything reads or installs the site: a template's npm lockfile, or its `packageManager`, would sit beside the
+  // chosen manager's own and misname it, install or not.
+  keepChosenManager(directory, options.manager);
   // Before the install, so the formatter's packages are installed and in the lockfile of the first commit.
   try {
     const scaffold = options.formatter === 'keep' ? undefined : writeFormatterScaffold(directory, options.formatter);
@@ -252,10 +254,6 @@ export async function finishNewSite(
   }
   try {
     if (options.install) {
-      // A starter's npm lockfile would sit beside the chosen manager's own and misname it.
-      if (options.manager !== 'npm') {
-        fs.rmSync(path.join(directory, 'package-lock.json'), { force: true });
-      }
       onLog(`\n> installing dependencies with ${packageManagerLabel(options.manager)}\n`);
       await installDependencies({ send }, directory, options.manager);
     }
@@ -271,12 +269,17 @@ export async function finishNewSite(
 // a structured clone, which keeps the absent value.
 export const PROGRESS_CLEARED = { message: undefined } as const;
 
+interface ScaffolderCommand {
+  readonly program: string;
+  readonly args: readonly string[];
+}
+
 // A run that wrote nothing leaves no folder behind, so Try again can reuse the
 // name. Anything it did write stays for the user to inspect; nothing is deleted
 // recursively.
-async function runCreateAstroInNewFolder({ send }: Pick<MainHost, 'send'>, directory: string, args: readonly string[]): Promise<void> {
+async function runCreateAstroInNewFolder({ send }: Pick<MainHost, 'send'>, directory: string, command: ScaffolderCommand): Promise<void> {
   try {
-    await runCreateAstro({ send }, directory, args);
+    await runCreateAstro({ send }, directory, command);
   } catch (error: unknown) {
     if (fs.readdirSync(directory).length === 0) {
       fs.rmdirSync(directory);
@@ -287,8 +290,9 @@ async function runCreateAstroInNewFolder({ send }: Pick<MainHost, 'send'>, direc
 
 // The create-astro run itself, its output streamed to the wizard's log. It
 // settles once the CLI exits and a package.json has landed in `directory`.
-async function runCreateAstro({ send }: Pick<MainHost, 'send'>, directory: string, args: readonly string[]): Promise<void> {
-  await runCreateCommand('npm', args, directory, (text) => send('create:log', text));
+async function runCreateAstro({ send }: Pick<MainHost, 'send'>, directory: string, { program, args }: ScaffolderCommand): Promise<void> {
+  send('create:log', `> ${program} ${args.join(' ')}\n\n`);
+  await runCreateCommand(program, args, directory, (text) => send('create:log', text));
   if (!fs.existsSync(path.join(directory, 'package.json'))) {
     throw new Error('create-astro finished but no package.json appeared.');
   }

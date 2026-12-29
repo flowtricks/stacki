@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { assert } from '../../shared/core/assert';
+import { PROJECT_LOCKFILES } from '../../shared/properties/packageManager';
 import { runSync, type SlicedWork } from '../lib/slicedWork';
 
 export interface RenameFile {
@@ -78,7 +79,7 @@ export function pageRenameInventory(root: string): PageRenameInventory {
 
 /** Whether a rewrite may read this file as text at all: binaries and lockfiles never. */
 export function isRenameTextCandidate(file: string): boolean {
-  return !binary.test(file) && !/(^|\/)(package-lock.json|pnpm-lock.yaml|yarn.lock)$/.test(file);
+  return !binary.test(file) && !PROJECT_LOCKFILES.includes(path.posix.basename(file));
 }
 
 /**

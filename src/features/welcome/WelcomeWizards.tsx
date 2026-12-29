@@ -74,10 +74,7 @@ export function StarterWizard({ parentPath, onClose, onDone }: WizardProps & { r
       <PackageManagerField value={manager} disabled={running} change={setManager} />
       <FormatterField value={formatter} disabled={running} change={setFormatter} />
       <div className="starter-note">
-        {translateRich(manager === scaffolderManager(manager) ? 'welcome.starter.note' : 'welcome.starter.noteWithManager', {
-          command: <CodeInline language="shell" text={`${scaffolderManager(manager)} create lumos@latest`} />,
-          manager: <CodeInline language="shell" text={manager} />,
-        })}
+        {translateRich('welcome.starter.note', { command: <CodeInline language="shell" text={`${scaffolderManager(manager)} create lumos@latest`} /> })}
       </div>
       {(running || log.text) && <CreateLog log={log.text} running={running} elementRef={log.elementRef} />}
       {state.kind === 'error' && <ErrorToast message={state.message} />}

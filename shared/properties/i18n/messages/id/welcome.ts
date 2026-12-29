@@ -99,8 +99,6 @@ export const messages = {
   'welcome.siteName': 'Nama situs',
   'welcome.starter.note':
     'Menjalankan {command}, lalu memulai riwayat git tersendiri, sehingga saat dipublikasikan nanti yang terbit adalah situs Anda, bukan fork dari starter.',
-  'welcome.starter.noteWithManager':
-    'Menjalankan {command}, menginstalnya dengan {manager}, lalu memulai riwayat git tersendiri, sehingga saat dipublikasikan nanti yang terbit adalah situs Anda, bukan fork dari starter.',
   'welcome.starter.submit': 'Buat situs',
   'welcome.starter.title': 'Mulai dari Lumos',
   'welcome.starter.unfinished': 'Starter belum selesai.',

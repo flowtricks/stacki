@@ -98,7 +98,6 @@ export const messages = {
   'welcome.siteCreated': '网站已创建',
   'welcome.siteName': '网站名称',
   'welcome.starter.note': '运行 {command}，然后开始独立的 Git 历史——这样日后发布的是你的网站，而不是起始模板的分叉。',
-  'welcome.starter.noteWithManager': '运行 {command}，用 {manager} 安装，然后开始独立的 Git 历史——这样日后发布的是你的网站，而不是起始模板的分叉。',
   'welcome.starter.submit': '创建网站',
   'welcome.starter.title': '从 Lumos 开始',
   'welcome.starter.unfinished': '起始模板未能完成。',

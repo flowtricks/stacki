@@ -101,8 +101,6 @@ export const messages = {
   'welcome.siteCreated': 'Site créé',
   'welcome.siteName': 'Nom du site',
   'welcome.starter.note': 'Exécute {command}, puis démarre un historique git à part — ainsi, le publier plus tard publie votre site, pas un fork du starter.',
-  'welcome.starter.noteWithManager':
-    'Exécute {command}, l’installe avec {manager}, puis démarre un historique git à part — ainsi, le publier plus tard publie votre site, pas un fork du starter.',
   'welcome.starter.submit': 'Créer le site',
   'welcome.starter.title': 'Démarrer depuis Lumos',
   'welcome.starter.unfinished': 'Le starter ne s’est pas terminé.',
