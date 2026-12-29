@@ -249,7 +249,7 @@ app.whenReady().then(async () => { try {
     response.end(fs.readFileSync(file));
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const win = new BrowserWindow({ show: false, width: 1500, height: 2600, backgroundColor: '#1e1e1e', webPreferences: { contextIsolation: true, nodeIntegration: false, backgroundThrottling: false }, paintWhenInitiallyHidden: true });
+  const win = new BrowserWindow({ show: false, width: 1500, height: 2600, backgroundColor: '#1e1e1e', webPreferences: { contextIsolation: true, nodeIntegration: false, backgroundThrottling: false, offscreen: true }, paintWhenInitiallyHidden: true });
   win.webContents.on('console-message', (event, level, message) => { logs.push(message); });
   await win.loadURL('http://127.0.0.1:' + server.address().port + '/');
   // The DevTools protocol moves a real pointer, so :hover applies as it does under a mouse.

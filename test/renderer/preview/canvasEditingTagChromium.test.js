@@ -89,7 +89,7 @@ app.whenReady().then(async () => {
     response.end(fs.readFileSync(file));
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const win = new BrowserWindow({ show: false, width: 900, height: 700, webPreferences: { contextIsolation: false, backgroundThrottling: false } });
+  const win = new BrowserWindow({ show: false, width: 900, height: 700, webPreferences: { contextIsolation: false, backgroundThrottling: false, offscreen: true } });
   const host = (code) => win.webContents.executeJavaScript(code);
   const output = { scenarios: {}, error: undefined };
   try {

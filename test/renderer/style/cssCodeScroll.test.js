@@ -132,7 +132,7 @@ const check = (what, condition, detail) => {
      const fs = require('node:fs');
      app.on('window-all-closed', () => app.quit());
      app.whenReady().then(async () => {
-       const win = new BrowserWindow({ show: false, width: 500, height: 900 });
+       const win = new BrowserWindow({ show: false, width: 500, height: 900, webPreferences: { offscreen: true } });
        await win.loadFile(${JSON.stringify(path.join(buildDirectory, 'index.html'))});
        const { pollUntil } = require(${JSON.stringify(repoPath('test/helpers/waitFor.js'))});
        // Measured once every box is drawn and its layout holds still between two polls

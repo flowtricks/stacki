@@ -8,6 +8,7 @@
 // the image), and cmsTableGeometryChromium read a scroll before the frame that delivers its event.
 // The component canvas probes wait on hundreds of frames each: run 52430575436 drew about five a second for them on Linux
 // and Windows, 88 s and 95 s for componentCanvasPageWidthChromium's 400 frames with a kill at 120 s.
+// The nine after them took 5 to 16 times as long there as on macOS in three nights, appUiKitConfirm 63 s of its 120 s.
 // Method: read each listed suite's source and require offscreen rendering on every hidden window its probe opens, so
 // a later edit that drops it fails here, in a second, instead of slowing Linux CI toward the kill.
 
@@ -28,6 +29,15 @@ const OFFSCREEN_PROBES = [
   'test/renderer/preview/componentCanvasPageWidthChromium.test.js',
   'test/renderer/preview/componentCanvasFitChromium.test.js',
   'test/renderer/preview/componentCanvasResizeChromium.test.js',
+  'test/electron/preload/canvasDragChromium.test.js',
+  'test/renderer/apps/appUiKitConfirm.test.js',
+  'test/renderer/git/commitReminderChromium.test.js',
+  'test/renderer/props/richChipSelection.test.js',
+  'test/renderer/style/cssCodeScroll.test.js',
+  'test/renderer/preview/canvasEditingTagChromium.test.js',
+  'test/renderer/configOptions/configHostingChromium.test.js',
+  'test/renderer/fonts/fontsScreen.test.js',
+  'test/renderer/configOptions/configOptionsScreen.test.js',
 ];
 
 // Opened directly, or at a size every runner grants (test/helpers/probeWindow.js).

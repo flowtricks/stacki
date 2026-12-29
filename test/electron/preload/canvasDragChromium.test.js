@@ -101,7 +101,7 @@ app.whenReady().then(async () => {
     response.end(fs.readFileSync(file));
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const win = new BrowserWindow({ show: false, width: 1200, height: 640, useContentSize: true, webPreferences: { preload: path.join(DIRECTORY, 'preload.js'), contextIsolation: true, nodeIntegrationInSubFrames: true, backgroundThrottling: false } });
+  const win = new BrowserWindow({ show: false, width: 1200, height: 640, useContentSize: true, webPreferences: { preload: path.join(DIRECTORY, 'preload.js'), contextIsolation: true, nodeIntegrationInSubFrames: true, backgroundThrottling: false, offscreen: true } });
   const out = { steps: {}, error: undefined };
   const host = (code) => win.webContents.executeJavaScript(code);
   const frame = (code) => host('document.querySelector("iframe").contentWindow.eval(' + JSON.stringify(code) + ')');

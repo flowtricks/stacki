@@ -146,7 +146,7 @@ const check = (what, condition, detail) => {
      })()\`;
      app.whenReady().then(async () => {
        try {
-         const win = new BrowserWindow({ show: false, width: 400, height: 500, webPreferences: { backgroundThrottling: false } });
+         const win = new BrowserWindow({ show: false, width: 400, height: 500, webPreferences: { backgroundThrottling: false, offscreen: true } });
          await win.loadFile(path.join(__dirname, 'app.html'));
          const js = (code) => win.webContents.executeJavaScript(code);
          for (let waited = 0; waited < BOUND_MS && (await js("typeof window.stackiConfirm")) !== 'function'; waited += 10) {

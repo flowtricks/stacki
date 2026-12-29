@@ -154,7 +154,7 @@ const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/
      const out = {};
      const { waitFor } = require(${JSON.stringify(repoPath('test/helpers/waitFor.js'))});
      app.whenReady().then(async () => {
-       const win = new BrowserWindow({ show: false, width: 460, height: 400 });
+       const win = new BrowserWindow({ show: false, width: 460, height: 400, webPreferences: { offscreen: true } });
        await win.loadFile(${JSON.stringify(path.join(buildDirectory, 'index.html'))});
        win.webContents.focus();
        const js = (code) => win.webContents.executeJavaScript(code);
