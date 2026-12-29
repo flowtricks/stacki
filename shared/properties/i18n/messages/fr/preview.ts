@@ -74,7 +74,6 @@ export const messages = {
   'preview.inspector.show': 'Afficher le panneau Style et réglages',
   'preview.interact.label': 'Interagir avec le canevas',
   'preview.interact.tip': 'Interagir avec le canevas : liens, boutons et formulaires',
-  'preview.offline.cloudflareConfig.detail': 'La version de @astrojs/cloudflare de ce site lit ce fichier et non {file}. Stacki peut le créer dans Paquets.',
   'preview.offline.cloudflareConfig.title': 'Ce site a besoin d’un fichier cloudflare.config.ts.',
   'preview.offline.diagnostics': 'Afficher le diagnostic',
   'preview.offline.getNode': 'Obtenir Node.js',

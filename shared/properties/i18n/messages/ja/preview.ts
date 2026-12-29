@@ -73,8 +73,6 @@ export const messages = {
   'preview.inspector.show': 'スタイルと設定パネルを表示',
   'preview.interact.label': 'キャンバスを操作',
   'preview.interact.tip': 'キャンバスを操作 — リンク、ボタン、フォーム',
-  'preview.offline.cloudflareConfig.detail':
-    'このサイトのバージョンの @astrojs/cloudflare は {file} ではなくそのファイルを読み込みます。Stacki はパッケージで作成できます。',
   'preview.offline.cloudflareConfig.title': 'このサイトには cloudflare.config.ts ファイルが必要です。',
   'preview.offline.diagnostics': '診断を表示',
   'preview.offline.getNode': 'Node.js を入手',

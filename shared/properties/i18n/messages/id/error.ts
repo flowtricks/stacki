@@ -83,6 +83,9 @@ export const messages = {
   'error.pageTemplate.generic': 'Stacki tidak dapat menyelesaikannya.',
   'error.pageTemplate.keyUnreadable': 'Stacki tidak dapat membaca kunci koneksi ini. Hubungkan Sanity lagi.',
   'error.pages.devServerStatus': 'Server dev mengembalikan {status}',
+  'error.preview.cloudflareConfig':
+    'Situs ini memerlukan file cloudflare.config.ts. Versi @astrojs/cloudflare di situs ini membaca file itu, bukan {file}. Stacki dapat membuatnya di Paket.',
+  'error.preview.untested': 'Stacki belum diuji dengan {name} {version}, dan itu mungkin penyebabnya.',
   'error.project.chooseInside': 'Pilih sesuatu di dalam proyek, bukan proyek itu sendiri.',
   'error.project.gone': 'Itu sudah tidak ada.',
   'error.project.managerMissing': '{manager} belum terinstal. Instal atau pilih npm.',

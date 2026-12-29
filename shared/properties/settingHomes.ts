@@ -68,6 +68,7 @@ export const SETTING_HOMES = {
   'file:.stacki/publish.json': 'publishing',
   'file:.stacki/publish-destinations.json': 'publishing',
   'file:wrangler.jsonc': 'publishing',
+  'file:cloudflare.config.ts': 'publishing',
   'file:src/pages': 'pageSettings',
   'file:.stacki/folders.json': 'appSettings',
   'file:.stacki/roles.json': 'appSettings',
@@ -102,7 +103,7 @@ export const PANEL_EXPOSURES: Readonly<Record<Exclude<SettingPanel, 'config'>, r
   mcp: ['file:.mcp.json'],
   instructions: ['file:.stacki/instructions.json'],
   agents: ['file:.claude/agents'],
-  publishing: ['file:.stacki/publish.json', 'file:.stacki/publish-destinations.json', 'file:wrangler.jsonc'],
+  publishing: ['file:.stacki/publish.json', 'file:.stacki/publish-destinations.json', 'file:wrangler.jsonc', 'file:cloudflare.config.ts'],
   pageSettings: ['file:src/pages'],
   appSettings: ['file:.stacki/folders.json', 'file:.stacki/roles.json', 'app:locale'],
 };

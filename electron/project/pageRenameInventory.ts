@@ -24,6 +24,7 @@ const ignored = new Set([
   '.vercel',
   '.netlify',
   '.wrangler',
+  '.cloudflare',
   '.cache',
 ]);
 const binary = /\.(png|jpe?g|webp|gif|ico|avif|pdf|woff2?|ttf|otf|eot|mp[34]|mov|webm|zip|gz|br|wasm)$/i;

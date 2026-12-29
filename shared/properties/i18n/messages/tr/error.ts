@@ -83,6 +83,9 @@ export const messages = {
   'error.pageTemplate.generic': 'Stacki bunu tamamlayamadı.',
   'error.pageTemplate.keyUnreadable': 'Stacki bu bağlantının anahtarını okuyamadı. Sanity’yi yeniden bağlayın.',
   'error.pages.devServerStatus': 'Geliştirme sunucusu {status} döndürdü',
+  'error.preview.cloudflareConfig':
+    'Bu site bir cloudflare.config.ts dosyası gerektiriyor. Bu sitedeki @astrojs/cloudflare sürümü {file} dosyasını değil o dosyayı okuyor. Stacki onu Paketler’de oluşturabilir.',
+  'error.preview.untested': 'Stacki henüz {name} {version} ile test edilmedi; neden bu olabilir.',
   'error.project.chooseInside': 'Projenin kendisini değil, proje içindeki bir şeyi seçin.',
   'error.project.gone': 'Bu artık yok.',
   'error.project.managerMissing': '{manager} yüklü değil. Yükleyin veya npm’i seçin.',

@@ -102,6 +102,7 @@ import { CanvasSectionHeading } from '../../features/preview/componentCanvas/Can
 import type { PropsPanelProps } from '../../features/props/propsPanelTypes';
 import { installCssFieldChips } from '../../ui/cssFieldChips';
 import { snippetTarget, useFieldFormat } from '../../ui/codeFormat/fieldFormat';
+import { requestSettingsSection } from '../../lib/settingsSections';
 import { RenderProbe } from '../../lib/renderTrace';
 
 // The Settings panel's CSS fields (the style prop) draw the code editors' chips.
@@ -170,6 +171,10 @@ export function CanvasPane({ app }: { readonly app: ShellView }) {
         onRestart={() => {
           // Starting the dev server reports its own failure in the preview area.
           void app.startPreview(app.project.path);
+        }}
+        onOpenPackages={() => {
+          requestSettingsSection('packages');
+          app.setLeftTab('projectSettings');
         }}
         pathScope={app.editedRel ? `${app.editedRel}|` : ''}
         selPath={app.pathFor(app.selectedId)}

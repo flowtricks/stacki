@@ -84,6 +84,9 @@ export const messages = {
   'error.pageTemplate.generic': 'O Stacki não conseguiu concluir isso.',
   'error.pageTemplate.keyUnreadable': 'O Stacki não conseguiu ler a chave desta conexão. Conecte o Sanity novamente.',
   'error.pages.devServerStatus': 'O servidor de desenvolvimento retornou {status}',
+  'error.preview.cloudflareConfig':
+    'Este site precisa de um arquivo cloudflare.config.ts. A versão do @astrojs/cloudflare deste site lê esse arquivo, não {file}. O Stacki pode criá-lo em Pacotes.',
+  'error.preview.untested': 'O Stacki ainda não foi testado com {name} {version}, e essa pode ser a causa.',
   'error.project.chooseInside': 'Escolha algo dentro do projeto, não o próprio projeto.',
   'error.project.gone': 'Isso não está mais lá.',
   'error.project.managerMissing': 'O {manager} não está instalado. Instale-o ou escolha npm.',

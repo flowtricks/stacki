@@ -73,7 +73,6 @@ export const messages = {
   'preview.inspector.show': 'הצגת לוח הסגנון וההגדרות',
   'preview.interact.label': 'אינטראקציה עם הקנבס',
   'preview.interact.tip': 'אינטראקציה עם הקנבס — קישורים, כפתורים וטפסים',
-  'preview.offline.cloudflareConfig.detail': 'הגרסה של @astrojs/cloudflare באתר הזה קוראת את הקובץ הזה ולא את {file}. Stacki יכול ליצור אותו בחבילות.',
   'preview.offline.cloudflareConfig.title': 'האתר הזה צריך קובץ cloudflare.config.ts.',
   'preview.offline.diagnostics': 'הצגת אבחון',
   'preview.offline.getNode': 'הורדת Node.js',

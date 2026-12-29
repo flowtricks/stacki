@@ -118,6 +118,16 @@ test('content types are read from the local database when there is one, and the 
   );
 });
 
+test('the database of local Cloudflare development is found where each adapter keeps it, the newer place first', async () => {
+  const root = copyFixture();
+  for (const folder of ['.wrangler', '.cloudflare']) {
+    const place = `${folder}/state/v3/d1/miniflare-D1DatabaseObject`;
+    fs.mkdirSync(path.join(root, place), { recursive: true });
+    createDatabase(root, `${place}/site.sqlite`);
+    assert.equal((await detectEmDash(root)).databaseFile, `${place}/site.sqlite`);
+  }
+});
+
 test('entries are the published ones, newest first, named by the title field, never drafts or deleted ones', async () => {
   const root = copyFixture();
   createDatabase(root);

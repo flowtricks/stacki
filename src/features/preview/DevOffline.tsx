@@ -12,21 +12,30 @@ export function DevOffline({
   devLog,
   devDiag,
   onRestart,
+  onOpenPackages,
 }: {
   readonly devLog?: LiveValue<string> | undefined;
   readonly devDiag?: DevDiagnosis | undefined;
   readonly onRestart?: () => void;
+  readonly onOpenPackages?: () => void;
 }) {
   const translate = useTranslate();
   const log = useLiveValue(devLog ?? NO_LIVE_TEXT);
   const message = offlineMessage(devDiag, translate);
+  // The start's own toast has said the rest; the pane keeps what is needed, with the way to it.
+  const unmoved = devDiag?.kind === 'cloudflare-config';
   return (
     <>
-      <div>{translate('preview.offline.title')}</div>
+      <div className="offline-title">{translate(unmoved ? 'preview.offline.cloudflareConfig.title' : 'preview.offline.title')}</div>
       <ErrorToast message={message.known ? `${message.title} ${message.detail ?? ''}` : undefined} />
       <div className="offline-actions">
         <button onClick={onRestart}>{translate('preview.offline.start')}</button>
         <OfflineAction action={message.action} />
+        {unmoved && onOpenPackages !== undefined && (
+          <button className="ghost" onClick={onOpenPackages}>
+            {translate('preview.offline.openPackages')}
+          </button>
+        )}
       </div>
       {devDiag?.nodePath && (
         <div className="offline-meta">{translate('preview.offline.usingNode', { version: devDiag.nodeVersion ?? '?', path: devDiag.nodePath })}</div>

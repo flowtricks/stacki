@@ -82,6 +82,9 @@ export const messages = {
   'error.pageTemplate.generic': 'Stacki가 작업을 완료하지 못했습니다.',
   'error.pageTemplate.keyUnreadable': 'Stacki가 이 연결의 키를 읽지 못했습니다. Sanity를 다시 연결하세요.',
   'error.pages.devServerStatus': '개발 서버가 {status}을(를) 반환했습니다',
+  'error.preview.cloudflareConfig':
+    '이 사이트에는 cloudflare.config.ts 파일이 필요합니다. 이 사이트의 @astrojs/cloudflare 버전은 {file}이(가) 아닌 그 파일을 읽습니다. Stacki가 패키지에서 만들 수 있습니다.',
+  'error.preview.untested': 'Stacki는 아직 {name} {version}에서 테스트되지 않았으며, 이것이 원인일 수 있습니다.',
   'error.project.chooseInside': '프로젝트 자체가 아니라 프로젝트 안의 항목을 선택하세요.',
   'error.project.gone': '더 이상 존재하지 않습니다.',
   'error.project.managerMissing': '{manager}이(가) 설치되어 있지 않습니다. 설치하거나 npm을 선택하세요.',

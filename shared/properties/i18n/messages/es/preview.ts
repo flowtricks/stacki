@@ -74,7 +74,6 @@ export const messages = {
   'preview.inspector.show': 'Mostrar el panel de estilo y ajustes',
   'preview.interact.label': 'Interactuar con el lienzo',
   'preview.interact.tip': 'Interactuar con el lienzo: enlaces, botones y formularios',
-  'preview.offline.cloudflareConfig.detail': 'La versión de @astrojs/cloudflare de este sitio lee ese archivo, no {file}. Stacki puede crearlo en Paquetes.',
   'preview.offline.cloudflareConfig.title': 'Este sitio necesita un archivo cloudflare.config.ts.',
   'preview.offline.diagnostics': 'Mostrar diagnóstico',
   'preview.offline.getNode': 'Obtener Node.js',

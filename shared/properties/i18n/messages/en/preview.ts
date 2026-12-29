@@ -73,7 +73,6 @@ export const messages = {
   'preview.inspector.show': 'Show style and settings panel',
   'preview.interact.label': 'Interact with canvas',
   'preview.interact.tip': 'Interact with canvas — links, buttons and forms',
-  'preview.offline.cloudflareConfig.detail': 'This site’s version of @astrojs/cloudflare reads that file, not {file}. Stacki can create it in Packages.',
   'preview.offline.cloudflareConfig.title': 'This site needs a cloudflare.config.ts file.',
   'preview.offline.diagnostics': 'Show diagnostics',
   'preview.offline.getNode': 'Get Node.js',

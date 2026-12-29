@@ -74,7 +74,6 @@ export const messages = {
   'preview.inspector.show': 'Tampilkan panel gaya dan pengaturan',
   'preview.interact.label': 'Berinteraksi dengan kanvas',
   'preview.interact.tip': 'Berinteraksi dengan kanvas — tautan, tombol, dan formulir',
-  'preview.offline.cloudflareConfig.detail': 'Versi @astrojs/cloudflare di situs ini membaca file itu, bukan {file}. Stacki dapat membuatnya di Paket.',
   'preview.offline.cloudflareConfig.title': 'Situs ini memerlukan file cloudflare.config.ts.',
   'preview.offline.diagnostics': 'Tampilkan diagnostik',
   'preview.offline.getNode': 'Dapatkan Node.js',

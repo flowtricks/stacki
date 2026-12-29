@@ -74,8 +74,6 @@ export const messages = {
   'preview.inspector.show': 'Stil ve ayarlar panelini göster',
   'preview.interact.label': 'Tuvalle etkileşime geç',
   'preview.interact.tip': 'Tuvalle etkileşime geç — bağlantılar, düğmeler ve formlar',
-  'preview.offline.cloudflareConfig.detail':
-    'Bu sitedeki @astrojs/cloudflare sürümü {file} dosyasını değil o dosyayı okuyor. Stacki onu Paketler’de oluşturabilir.',
   'preview.offline.cloudflareConfig.title': 'Bu site bir cloudflare.config.ts dosyası gerektiriyor.',
   'preview.offline.diagnostics': 'Tanılamayı göster',
   'preview.offline.getNode': 'Node.js’i edinin',

@@ -94,6 +94,9 @@ export const messages = {
   'error.pageTemplate.generic': 'تعذّر على Stacki إكمال ذلك.',
   'error.pageTemplate.keyUnreadable': 'تعذّر على Stacki قراءة مفتاح هذا الاتصال. اربط Sanity مرة أخرى.',
   'error.pages.devServerStatus': 'أعاد خادم التطوير {status}',
+  'error.preview.cloudflareConfig':
+    'يحتاج هذا الموقع إلى ملف cloudflare.config.ts. إصدار @astrojs/cloudflare في هذا الموقع يقرأ ذلك الملف وليس {file}. يستطيع Stacki إنشاءه في الحزم.',
+  'error.preview.untested': 'لم يُختبر Stacki مع {name} {version} بعد، وقد يكون هذا هو السبب.',
   'error.project.chooseInside': 'اختر شيئًا داخل المشروع، وليس المشروع نفسه.',
   'error.project.gone': 'لم يعد ذلك موجودًا.',
   'error.project.managerMissing': '‏{manager} غير مثبّت. ثبّته أو اختر npm.',

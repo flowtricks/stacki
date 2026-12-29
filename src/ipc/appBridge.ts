@@ -508,6 +508,7 @@ function parseDevDiagnosis(input: unknown): IpcResults['dev:diagnose'] {
     nodeVersion: optional(text)(value['nodeVersion']),
     astroVersion: optional(text)(value['astroVersion']),
     requires: optional(text)(value['requires']),
+    wranglerFile: optional(text)(value['wranglerFile']),
     launchedFromGui: boolean(value['launchedFromGui']),
   };
 }

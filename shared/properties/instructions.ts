@@ -116,6 +116,7 @@ export const SKIPPED_DIRECTORIES: ReadonlySet<string> = new Set([
   '.vercel',
   '.netlify',
   '.wrangler',
+  '.cloudflare',
   '.turbo',
   '.cache',
   'coverage',

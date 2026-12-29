@@ -73,7 +73,6 @@ export const messages = {
   'preview.inspector.show': '显示样式和设置面板',
   'preview.interact.label': '与画布交互',
   'preview.interact.tip': '与画布交互 — 链接、按钮和表单',
-  'preview.offline.cloudflareConfig.detail': '此站点的 @astrojs/cloudflare 版本读取该文件而不是 {file}。Stacki 可以在“软件包”中创建它。',
   'preview.offline.cloudflareConfig.title': '此站点需要一个 cloudflare.config.ts 文件。',
   'preview.offline.diagnostics': '显示诊断信息',
   'preview.offline.getNode': '获取 Node.js',

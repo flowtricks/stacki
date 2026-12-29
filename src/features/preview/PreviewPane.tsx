@@ -51,6 +51,7 @@ interface PreviewPaneProps {
   readonly onRefresh?: () => void;
   readonly onPreviewLoaded?: () => void;
   readonly onRestart?: () => void;
+  readonly onOpenPackages?: () => void;
   readonly selPath?: string | undefined;
   readonly navigatorSelectionTick?: number;
   /** The copy a Navigator row named, for a node whose rows are its copies (a loop item's dynamic tag). */
@@ -348,6 +349,7 @@ function PreviewPlaceholder({ props }: { readonly props: PreviewPaneProps }) {
           {...(props.devLog === undefined ? {} : { devLog: props.devLog })}
           {...(props.devDiag === undefined ? {} : { devDiag: props.devDiag })}
           {...(props.onRestart === undefined ? {} : { onRestart: props.onRestart })}
+          {...(props.onOpenPackages === undefined ? {} : { onOpenPackages: props.onOpenPackages })}
         />
       )}
     </div>

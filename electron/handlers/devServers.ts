@@ -20,6 +20,7 @@ import { SHORT_COMMAND, errorMessage, parseOptionalString, parseRecord, readJson
 import { resolveAstroBin } from '../project/projectFiles';
 import { astroManifestPath, usesYarnPlugAndPlay } from '../lib/installFolders';
 import { translateMain } from '../lib/mainLocale';
+import { CLOUDFLARE_CONFIG, unmovedWranglerFile, untestedAdapter } from '../project/cloudflare/siteVersion';
 import { findFreePort, nodeCliCommand, resolveNodeBin, run, spawnAstroServer } from '../lib/nodeTools';
 import { claimOwnedProcess, ownsProcess, signalOwnedProcess, stopOwnedProcess } from '../preview/ownedProcesses';
 import type { DevRestartReply, DevRestartRequest } from '../../shared/ipc/devServerControl';
@@ -159,6 +160,7 @@ export class DevServers {
   // content-sync hook cannot fix it, since it re-syncs the config it has.
   private contentConfigAtStart: { readonly url: string; readonly present: boolean } | undefined = undefined;
   private logBuffer: string[] = [];
+  private unmoved: { readonly projectPath: string; readonly file: string } | undefined;
   // Serialize dev:start calls — concurrent spawns race Astro's daemon lock and
   // the loser dies with "exited before becoming ready".
   private readonly starts = createKeyedQueue<IpcResults['dev:start']>();
@@ -709,6 +711,7 @@ export class DevServers {
     }
     this.stop(false);
     this.logBuffer = [];
+    this.unmoved = undefined;
 
     const localBin = await this.installedBin(projectPath, assertActive);
     // A failed install on open leaves the packages as it found them, or half replaced: a failure below names it.
@@ -765,8 +768,29 @@ export class DevServers {
     } catch {
       assertActive();
       this.stop(false);
-      throw lastError; // report the first failure: it is the one that explains it
+      throw this.startFailure(projectPath, lastError); // Report the first failure: it is the one that explains it.
     }
+  }
+
+  /**
+   * The Wrangler file the last failed start of `projectPath` was about: its Cloudflare adapter reads cloudflare.config.ts
+   * instead, and there is none.
+   */
+  unmovedCloudflare(projectPath: string): string | undefined {
+    return this.unmoved !== undefined && sameFilesystemPath(this.unmoved.projectPath, projectPath) ? this.unmoved.file : undefined;
+  }
+
+  /** Why a preview would not start, in words a designer can act on where Stacki knows the cause; else as it was printed. */
+  private startFailure(projectPath: string, error: unknown): unknown {
+    const message = errorMessage(error);
+    // The adapter names the file it misses. A site can hold the adapter without using it, so the files alone say nothing.
+    const file = message.includes(CLOUDFLARE_CONFIG) ? unmovedWranglerFile(projectPath) : undefined;
+    if (file !== undefined) {
+      this.unmoved = { projectPath, file };
+      return new Error(translateMain('error.preview.cloudflareConfig', { file }), { cause: error });
+    }
+    const untested = untestedAdapter(projectPath);
+    return untested === undefined ? error : new Error(`${message}\n\n${translateMain('error.preview.untested', untested)}`, { cause: error });
   }
 
   private async spawn(
@@ -1033,6 +1057,10 @@ export function registerDevServerHandlers({
     } else if (!nodeOk) {
       kind = 'node-too-old';
     }
+    const wranglerFile = devServers.unmovedCloudflare(projectPath);
+    if (kind === 'unknown' && wranglerFile !== undefined) {
+      kind = 'cloudflare-config';
+    }
 
     return {
       kind,
@@ -1040,6 +1068,7 @@ export function registerDevServerHandlers({
       nodeVersion,
       astroVersion,
       requires,
+      wranglerFile,
       launchedFromGui: !process.env['SHELL'],
     };
   });

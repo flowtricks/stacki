@@ -82,6 +82,9 @@ export const messages = {
   'error.pageTemplate.generic': 'Stacki 無法完成此操作。',
   'error.pageTemplate.keyUnreadable': 'Stacki 無法讀取此連結的金鑰。請重新連結 Sanity。',
   'error.pages.devServerStatus': '開發伺服器傳回 {status}',
+  'error.preview.cloudflareConfig':
+    '此網站需要 cloudflare.config.ts 檔案。此網站的 @astrojs/cloudflare 版本會讀取該檔案而不是 {file}。Stacki 可以在「套件」中建立它。',
+  'error.preview.untested': 'Stacki 尚未以 {name} {version} 測試過，這可能是原因。',
   'error.project.chooseInside': '請選擇專案內的項目，而非專案本身。',
   'error.project.gone': '該項目已不存在。',
   'error.project.managerMissing': '尚未安裝 {manager}。請安裝它或選擇 npm。',

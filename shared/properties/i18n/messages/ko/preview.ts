@@ -73,8 +73,6 @@ export const messages = {
   'preview.inspector.show': '스타일 및 설정 패널 표시',
   'preview.interact.label': '캔버스와 상호작용',
   'preview.interact.tip': '캔버스와 상호작용 — 링크, 버튼, 폼',
-  'preview.offline.cloudflareConfig.detail':
-    '이 사이트의 @astrojs/cloudflare 버전은 {file}이(가) 아닌 그 파일을 읽습니다. Stacki가 패키지에서 만들 수 있습니다.',
   'preview.offline.cloudflareConfig.title': '이 사이트에는 cloudflare.config.ts 파일이 필요합니다.',
   'preview.offline.diagnostics': '진단 정보 표시',
   'preview.offline.getNode': 'Node.js 받기',

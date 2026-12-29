@@ -8,7 +8,7 @@
 // (lintToolCommands.ts), and a report's findings in them are dropped when it is read (lintToolOutput.ts).
 
 /** Project-relative folders, `/`-terminated. */
-export const LINT_GENERATED_FOLDERS = ['.astro/', 'dist/', 'node_modules/', '.stacki/', '.vercel/', '.netlify/', '.output/'] as const;
+export const LINT_GENERATED_FOLDERS = ['.astro/', 'dist/', 'node_modules/', '.stacki/', '.vercel/', '.netlify/', '.cloudflare/', '.output/'] as const;
 
 /** The same folders as globs, for an ESLint `ignores` entry and a Stylelint `ignoreFiles` list. */
 export const LINT_GENERATED_GLOBS: readonly string[] = LINT_GENERATED_FOLDERS.map((folder) => `${folder}**`);

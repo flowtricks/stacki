@@ -73,6 +73,7 @@ export const DESIGN_SKIPPED_NAMES: ReadonlySet<string> = new Set([
   '.svelte-kit',
   '.parcel-cache',
   '.wrangler',
+  '.cloudflare',
   'coverage',
 ]);
 /** Folders skipped by their path's ending, at any depth: generated checkouts and agents' worktrees. */

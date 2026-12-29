@@ -74,7 +74,6 @@ export const messages = {
   'preview.inspector.show': 'Pokaż panel stylów i ustawień',
   'preview.interact.label': 'Interakcja z kanwą',
   'preview.interact.tip': 'Interakcja z kanwą — linki, przyciski i formularze',
-  'preview.offline.cloudflareConfig.detail': 'Wersja @astrojs/cloudflare w tej witrynie czyta ten plik, a nie {file}. Stacki może go utworzyć w Pakietach.',
   'preview.offline.cloudflareConfig.title': 'Ta witryna potrzebuje pliku cloudflare.config.ts.',
   'preview.offline.diagnostics': 'Pokaż diagnostykę',
   'preview.offline.getNode': 'Pobierz Node.js',

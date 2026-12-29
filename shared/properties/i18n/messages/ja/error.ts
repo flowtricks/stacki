@@ -83,6 +83,9 @@ export const messages = {
   'error.pageTemplate.generic': 'Stackiはその処理を完了できませんでした。',
   'error.pageTemplate.keyUnreadable': 'Stackiはこの接続のキーを読み取れませんでした。Sanityをもう一度接続してください。',
   'error.pages.devServerStatus': '開発サーバーが{status}を返しました',
+  'error.preview.cloudflareConfig':
+    'このサイトには cloudflare.config.ts ファイルが必要です。このサイトのバージョンの @astrojs/cloudflare は {file} ではなくそのファイルを読み込みます。Stacki はパッケージで作成できます。',
+  'error.preview.untested': 'Stacki は {name} {version} でのテストがまだ済んでいないため、それが原因の可能性があります。',
   'error.project.chooseInside': 'プロジェクト自体ではなく、プロジェクト内の項目を選択してください。',
   'error.project.gone': 'それはもう存在しません。',
   'error.project.managerMissing': '{manager} がインストールされていません。インストールするか、npm を選択してください。',

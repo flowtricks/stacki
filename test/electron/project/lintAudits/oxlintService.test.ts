@@ -252,6 +252,7 @@ test('a plain project runs oxlint with JSON output and generated folders skipped
     '--ignore-pattern=.stacki/**',
     '--ignore-pattern=.vercel/**',
     '--ignore-pattern=.netlify/**',
+    '--ignore-pattern=.cloudflare/**',
     '--ignore-pattern=.output/**',
     '.',
   ]);

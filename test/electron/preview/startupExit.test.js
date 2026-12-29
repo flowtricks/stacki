@@ -1,6 +1,7 @@
 // Goal: intermediate startup exits never announce an offline preview during automatic retries.
 // Method: run a temporary CLI that fails before serving HTTP, then verify fallback readiness,
-// genuine exits after readiness, and the final rejection when every attempt fails.
+// genuine exits after readiness, and the final rejection when every attempt fails. A failure Stacki knows the cause of
+// (a Cloudflare adapter that no longer reads the site's Wrangler file) is said in plain words, never as the raw log.
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { once } = require('node:events');
@@ -12,7 +13,7 @@ const { setToolPathHome } = require('#dist/electron/lib/nodeTools.js');
 const { waitFor } = require('../../helpers/waitFor.js');
 setToolPathHome(os.homedir());
 
-async function fixture(context, failures) {
+async function fixture(context, failures, said = 'Temporary startup failure') {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'stacki-startup-exit-'));
   const bin = path.join(directory, 'astro.mjs');
   await fs.writeFile(
@@ -23,7 +24,7 @@ async function fixture(context, failures) {
       'if (process.argv.includes("logs")) process.exit(0);',
       'const count = existsSync("attempts") ? Number(readFileSync("attempts", "utf8")) : 0;',
       'writeFileSync("attempts", String(count + 1));',
-      `if (count < ${failures}) { console.error("Temporary startup failure"); process.exit(1); }`,
+      `if (count < ${failures}) { console.error(${JSON.stringify(said)}); process.exit(1); }`,
       'const port = Number(process.argv[process.argv.indexOf("--port") + 1]);',
       'createServer((request, response) => response.end("ready")).listen(port, "127.0.0.1");',
     ].join('\n'),
@@ -81,4 +82,47 @@ test('exhausted startup attempts fail through the start reply', async (context) 
   assert.equal(await fs.readFile(path.join(directory, 'attempts'), 'utf8'), '3');
   assert.equal(events.filter((event) => event.channel === 'dev:exit').length, 0);
   assert.equal(servers.current(), undefined);
+});
+
+const ADAPTER_SAYS = 'Found `wrangler.jsonc` but no `cloudflare.config.ts`.';
+
+/** Installs an adapter in the site by its package.json alone, beside a Wrangler file. */
+async function adapterSite(directory, version) {
+  const folder = path.join(directory, 'node_modules', '@astrojs', 'cloudflare');
+  await fs.mkdir(folder, { recursive: true });
+  await fs.writeFile(path.join(folder, 'package.json'), JSON.stringify({ name: '@astrojs/cloudflare', version }));
+  await fs.writeFile(path.join(directory, 'wrangler.jsonc'), '{"name":"site"}');
+}
+
+test('an adapter that no longer reads the Wrangler file is said plainly, until a start that is not about it', async (context) => {
+  const { directory, servers } = await fixture(context, 3, ADAPTER_SAYS);
+  await adapterSite(directory, '15.0.1');
+  await assert.rejects(
+    servers.start(directory, () => {}),
+    (error) => {
+      assert.match(error.message, /^This site needs a cloudflare\.config\.ts file\. .*not wrangler\.jsonc\. Stacki can create it in Packages\.$/);
+      return true;
+    },
+  );
+  assert.equal(servers.unmovedCloudflare(directory), 'wrangler.jsonc', 'The offline pane offers the way to Packages');
+  assert.equal(servers.unmovedCloudflare(path.join(directory, 'node_modules')), undefined);
+  await fs.writeFile(path.join(directory, 'cloudflare.config.ts'), 'export default {};');
+  await servers.start(directory, () => {});
+  assert.equal(servers.unmovedCloudflare(directory), undefined);
+});
+
+test('a failure that is not about the Wrangler file is not blamed on it, and an untested version is named as a maybe', async (context) => {
+  const other = await fixture(context, 3);
+  await adapterSite(other.directory, '15.0.1');
+  await assert.rejects(
+    other.servers.start(other.directory, () => {}),
+    /Temporary startup failure/,
+  );
+  assert.equal(other.servers.unmovedCloudflare(other.directory), undefined);
+  const newer = await fixture(context, 3);
+  await adapterSite(newer.directory, '99.1.0');
+  await assert.rejects(
+    newer.servers.start(newer.directory, () => {}),
+    /Temporary startup failure[\s\S]*tested with @astrojs\/cloudflare 99\.1\.0 yet, which may be the cause\.$/,
+  );
 });

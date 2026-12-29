@@ -327,6 +327,8 @@ export interface IpcResults
     readonly nodeVersion: undefined | string;
     readonly astroVersion: undefined | string;
     readonly requires: undefined | string;
+    /** The Wrangler file a site's Cloudflare adapter no longer reads (kind `cloudflare-config`). */
+    readonly wranglerFile: undefined | string;
     readonly launchedFromGui: boolean;
   };
   readonly 'dev:inspect': PreviewHealth;

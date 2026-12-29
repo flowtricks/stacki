@@ -32,9 +32,10 @@ const SCHEMA_FILES = ['.emdash/schema.json'] as const;
 const SEED_FILES = ['.emdash/seed.json', 'seed/seed.json'] as const;
 const DEFAULT_DATABASE = './data.db';
 const DEFAULT_UPLOADS = './uploads';
-// Local Cloudflare development keeps a D1 database as a SQLite file under .wrangler; read only to find the
-// registry table, so a project that does not use D1 is never affected.
-const WRANGLER_DATABASE_FOLDER = '.wrangler/state/v3/d1/miniflare-D1DatabaseObject';
+// Local Cloudflare development keeps a D1 database as a SQLite file under .cloudflare (adapters from 15 on) or .wrangler
+// (before); read only to find the registry table, so a project that does not use D1 is never affected. The newer place
+// comes first: a site that moved to 15 leaves its old database behind.
+const LOCAL_DATABASE_FOLDERS = ['.cloudflare/state/v3/d1/miniflare-D1DatabaseObject', '.wrangler/state/v3/d1/miniflare-D1DatabaseObject'] as const;
 
 export async function detectEmDash(root: string): Promise<EmDashProject> {
   assert(path.isAbsolute(root), 'EmDash detection starts from an absolute project folder');
@@ -172,11 +173,16 @@ async function locateDatabase(root: string, config: string | undefined): Promise
   if (candidate !== undefined && fs.existsSync(candidate) && (await isEmDashDatabase(candidate))) {
     return candidate;
   }
-  return locateWranglerDatabase(root);
+  for (const folder of LOCAL_DATABASE_FOLDERS) {
+    const database = await locateLocalDatabase(path.join(root, ...folder.split('/')));
+    if (database !== undefined) {
+      return database;
+    }
+  }
+  return undefined;
 }
 
-async function locateWranglerDatabase(root: string): Promise<string | undefined> {
-  const folder = path.join(root, ...WRANGLER_DATABASE_FOLDER.split('/'));
+async function locateLocalDatabase(folder: string): Promise<string | undefined> {
   let names: readonly string[];
   try {
     names = fs.readdirSync(folder).filter((name) => name.endsWith('.sqlite'));

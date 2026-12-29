@@ -73,7 +73,6 @@ export const messages = {
   'preview.inspector.show': 'स्टाइल और सेटिंग पैनल दिखाएँ',
   'preview.interact.label': 'कैनवास के साथ इंटरैक्ट करें',
   'preview.interact.tip': 'कैनवास के साथ इंटरैक्ट करें — लिंक, बटन और फ़ॉर्म',
-  'preview.offline.cloudflareConfig.detail': 'इस साइट का @astrojs/cloudflare वर्शन {file} नहीं, वह फ़ाइल पढ़ता है। Stacki उसे पैकेज में बना सकता है।',
   'preview.offline.cloudflareConfig.title': 'इस साइट को cloudflare.config.ts फ़ाइल चाहिए।',
   'preview.offline.diagnostics': 'डायग्नोस्टिक दिखाएँ',
   'preview.offline.getNode': 'Node.js पाएँ',

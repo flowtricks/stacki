@@ -74,8 +74,6 @@ export const messages = {
   'preview.inspector.show': 'Stijl- en instellingenpaneel tonen',
   'preview.interact.label': 'Met canvas werken',
   'preview.interact.tip': 'Met canvas werken: links, knoppen en formulieren',
-  'preview.offline.cloudflareConfig.detail':
-    'De versie van @astrojs/cloudflare op deze site leest dat bestand, niet {file}. Stacki kan het maken in Pakketten.',
   'preview.offline.cloudflareConfig.title': 'Deze site heeft een bestand cloudflare.config.ts nodig.',
   'preview.offline.diagnostics': 'Diagnostiek tonen',
   'preview.offline.getNode': 'Node.js downloaden',

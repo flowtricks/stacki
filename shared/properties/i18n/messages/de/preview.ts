@@ -74,8 +74,6 @@ export const messages = {
   'preview.inspector.show': 'Stil- und Einstellungspanel einblenden',
   'preview.interact.label': 'Mit Canvas interagieren',
   'preview.interact.tip': 'Mit Canvas interagieren — Links, Buttons und Formulare',
-  'preview.offline.cloudflareConfig.detail':
-    'Die @astrojs/cloudflare-Version dieser Website liest diese Datei statt {file}. Stacki kann sie in „Pakete“ erstellen.',
   'preview.offline.cloudflareConfig.title': 'Diese Website braucht eine cloudflare.config.ts-Datei.',
   'preview.offline.diagnostics': 'Diagnose anzeigen',
   'preview.offline.getNode': 'Node.js herunterladen',

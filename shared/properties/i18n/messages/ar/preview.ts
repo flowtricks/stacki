@@ -73,7 +73,6 @@ export const messages = {
   'preview.inspector.show': 'إظهار لوحة النمط والإعدادات',
   'preview.interact.label': 'التفاعل مع اللوحة',
   'preview.interact.tip': 'التفاعل مع اللوحة — الروابط والأزرار والنماذج',
-  'preview.offline.cloudflareConfig.detail': 'إصدار @astrojs/cloudflare في هذا الموقع يقرأ ذلك الملف وليس {file}. يستطيع Stacki إنشاءه في الحزم.',
   'preview.offline.cloudflareConfig.title': 'يحتاج هذا الموقع إلى ملف cloudflare.config.ts.',
   'preview.offline.diagnostics': 'عرض التشخيص',
   'preview.offline.getNode': 'الحصول على Node.js',
