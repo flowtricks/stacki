@@ -826,6 +826,7 @@ app.whenReady().then(async () => { try {
         JSON.stringify(question.notices.map((notice) => notice.kind)) === JSON.stringify(['untested-version', 'cloudflare-config']) &&
           question.notices[0].text.includes('16.0.0') &&
           question.notices[1].text.includes('vars.STRIPE_SECRET_KEY') &&
+          question.notices[1].text.includes('alias, define, dev') &&
           !question.notices[1].text.includes('`') &&
           question.notices.every((notice) => !notice.borders) &&
           question.review.scrollers.length === 0 &&

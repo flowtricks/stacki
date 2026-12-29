@@ -61,7 +61,7 @@ function NoticeBox({ kind, left = [], children }: { readonly kind: PlanNotice['k
           <ul className="packages-notice-left">
             {left.map((setting) => (
               <li key={`${setting.path} ${setting.reason.kind}`}>
-                <CodeInline text={setting.path} />
+                <CodeInline text={shownPath(setting)} />
                 <span>{setting.reason.kind === 'secret' ? translate('packages.notice.leftSecret') : <ToolWords text={setting.reason.text} />}</span>
               </li>
             ))}
@@ -70,6 +70,11 @@ function NoticeBox({ kind, left = [], children }: { readonly kind: PlanNotice['k
       )}
     </div>
   );
+}
+
+/** The tool names several settings that share one reason as `alias,define,dev`; a name Stacki made is one setting. */
+function shownPath({ path, reason }: LeftSetting): string {
+  return reason.kind === 'tool' ? path.split(/,\s*/).join(', ') : path;
 }
 
 /** Cloudflare's own sentence, in English as the tool prints it, with the names it puts in backticks shown as code. */
