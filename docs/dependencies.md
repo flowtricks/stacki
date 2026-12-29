@@ -270,6 +270,26 @@ CPU architecture. **Cost:** a bundled WASM codec and its runtime; slower than
 native encoding but bounded by the same conversion limits. Bundled licenses
 are retained; Mac packages exclude architecture-specific sharp binaries.
 
+## Tools Stacki installs for publishing (not in package.json)
+
+`electron/project/publishToolInstall.ts` installs these on request into Stacki's own folder, each at a pinned version and
+integrity, without install scripts. Their majors are on the tested list (docs/tested-versions.md).
+
+### `wrangler`, `netlify-cli`
+
+- What: Cloudflare's and Netlify's own command-line tools: sign-in, listing and deploying.
+- Why the platform can't: the upload protocols are the hosts' own and change without notice.
+- Cost: nothing in the app download; installed only when someone connects that host.
+
+### `cf`
+
+- What: Cloudflare's newer CLI. It deploys what a build with `@astrojs/cloudflare` 15 makes, and turns a Wrangler file into
+  `cloudflare.config.ts`.
+- Why Wrangler can't: it does not deploy that build output, and has no conversion. Wrangler stays for sites up to 14
+  and for the sign-in, so nobody signs in twice.
+- Cost: nothing in the app download; about 60 MB on disk, only for people who use 15. Its optional local Worker runtime
+  (170 MB) is left out.
+
 ## Vendored paths, no package
 
 Copied source with no entry in `package.json`, so nothing is installed or updated by npm.

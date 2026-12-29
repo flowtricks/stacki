@@ -83,6 +83,11 @@ to have no unsaved changes against History (or no repository at all).
 1. **Review changes**: the steps, the exact command, package.json as the manager will write it and astro.config when an
    integration is switched on, a major version flagged ("may change how your site works"), install scripts
    blocked unless switched on for this install (the tip says why).
+   A newer major than Stacki was tested with (docs/tested-versions.md) and a settings file the update makes are said in
+   this same review, never in a second dialog. Moving to `@astrojs/cloudflare` 15 makes `cloudflare.config.ts` from the
+   Wrangler file with Cloudflare's own `cf migrate`, run on a copy away from the site. The review shows the new file and
+   names every setting that could not be carried over. Values that look secret are left out and named. The Wrangler file
+   stays as it is, and Undo takes the new file away with the packages (`companionEdits.ts`, `electron/project/cloudflare/`).
 2. **Save point**: other unsaved work is saved first as one commit through the app's own commit path.
 3. **Install** with `--ignore-scripts` (Yarn 2+: `YARN_ENABLE_SCRIPTS=false`), `--no-audit --no-fund`, the version
    prefix written explicitly. Bounded (10 minutes) and cancellable.

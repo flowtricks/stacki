@@ -2164,7 +2164,8 @@ production host, stops the publish, and the other destinations are compared as t
   drops routes, triggers and queue consumers, and refuses a site with workflows or containers.
   Cloudflare is then asked which custom domains the Worker serves. `WRANGLER_CI_OVERRIDE_NAME` and the
   computer's `CLOUDFLARE_ENV` are withheld. A generated (redirected) config must target the chosen
-  environment.
+  environment. With `@astrojs/cloudflare` 15 an environment is the build's `--mode`, and the built
+  `.cloudflare/output` is what every check reads (`cloudflare/buildOutput.ts`).
 - Pages preview: the project's production branch is read from Cloudflare and must differ.
 - Vercel preview: never `--prod`, and a ready production deployment must exist, because a project's
   first deployment is production regardless.
@@ -2289,7 +2290,8 @@ only when the site has no Wrangler config (static assets from the build folder, 
 Astro adapter's server and assets), never rewrites an authored one, and adds Wrangler as a development
 dependency with the site's package manager when it is missing. It reports `ready` only after
 `checkWorkerReady`, the check Publish runs before it builds or pushes, so Add Worker and Publish cannot
-disagree. The renderer then saves the Worker as hosting through the witnessed metadata transport.
+disagree. A site on `@astrojs/cloudflare` 15 gets `cloudflare.config.ts` and `cf` instead, and one that still
+has only a Wrangler file fails with `publish.cloudflare.needsConfig`. The renderer then saves the Worker as hosting through the witnessed metadata transport.
 Studio exposes the same contract at `/studio/api/publish/worker`. A publish refused by that check fails
 with `publish.worker.setup.needed`, which the Publish dialog answers with a one-click setup.
 

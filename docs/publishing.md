@@ -282,6 +282,28 @@ This updates the local Wrangler login; managed Studio keeps server authenticatio
 the next publish creates it using the project’s existing Cloudflare configuration. It does not
 create a placeholder deployment or upload files during settings changes.
 
+### Sites on `@astrojs/cloudflare` 15
+
+The adapter installed in the site decides how it publishes, never a setting:
+
+| | Adapter up to 14, or no adapter | Adapter 15 |
+|---|---|---|
+| Settings file | `wrangler.jsonc`, `.json` or `.toml` | `cloudflare.config.ts` |
+| Build | The site's output folder | `.cloudflare/output/v1` |
+| Deploy | `wrangler deploy` | `cf deploy --prebuilt` (Cloudflare's own CLI) |
+| Staging | A Wrangler environment | A `--mode` the settings file answers to |
+
+- `cloudflare.config.ts` is code and Stacki never runs it to look inside. Before a build it is read as data, and anything
+  worked out by code counts as "can't tell". After the build, Stacki reads what the build wrote, and stops before the
+  upload when that doesn't fit the chosen destination.
+- The chosen account and Worker are written into the build output, never into the site's own files.
+- `cf` has a sign-in of its own, so Stacki passes it the sign-in from **Add account** in `CLOUDFLARE_API_TOKEN`, for the
+  length of the command.
+- `cf` is never taken from PATH: Cloud Foundry's CLI has the same name. The site's own copy is used, then Stacki's.
+- A site on 15 with only a Wrangler file is told so. Settings > Packages makes the new file (docs/packages.md).
+
+### The temporary Wrangler configuration
+
 Worker publishing applies the chosen account to a temporary sibling of the effective Wrangler
 configuration, including build-generated configurations. This is necessary because Wrangler can
 prefer the configuration’s account ID over the environment. Relative asset and entry paths are
