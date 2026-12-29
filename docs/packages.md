@@ -95,6 +95,27 @@ to have no unsaved changes against History (or no repository at all).
    so node_modules matches; after a failed build the site is built once more to say whether it built before. When
    putting back cannot finish, the files that differ are named and the toast says to run the project's own `npm install`, `pnpm install` or `bun install`.
 
+7. **Already broken?** When both builds ran to their end and failed, the person is asked: "Your site was already broken
+   before this change. Keep it anyway?", with both errors and whether they are the same (`sameBuildError`).
+
+| Built before | Builds after | What happens |
+|---|---|---|
+| yes | yes | Kept |
+| yes | no | Put back |
+| no | yes | Kept |
+| no | no | Asked: Keep or Undo |
+| not known (stopped, out of time, could not start) | no | Put back |
+
+The question is asked **after** everything was put back (`keepOffers.ts`), so while it is open the site is byte for byte
+as it was. Closing the window, quitting or changing project therefore needs no clean-up. In the same session, coming
+back to Packages asks again; after a quit the question is gone. **Keep** runs the reviewed commands and edits again,
+without another build, and is one undo step. It is refused when package.json or the lockfile changed since. Undo, Escape
+or a new change closes the question.
+
+**What goes with a change** (`companionEdits.ts`): edits to the project's own files that a new version needs, and notices
+to read first. Both show in Review changes, and a change with either never starts without it. The edits are written after
+the install and put back, undone, redone and kept with the packages.
+
 Undo and redo are runs of their own (put the files back, reinstall). Neither can reverse what an install script
 did. Progress shows as a status toast with Cancel and Show output, and a bar on the screen; the output view keeps
 the run's last 64 KiB.
