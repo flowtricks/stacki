@@ -4,6 +4,7 @@
 // Method: the shared corpus (test/helpers/feedCorpus.ts) states each case's result; the reader from dist runs on each.
 // Then focused tables pin the text rules (HTML to text, dates, links, page addresses), the bounds, and a seeded fuzz
 // over random XML-ish text and random valid feeds checks the invariants every result must keep.
+import { workGrowth } from '../../../../helpers/countedWork.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { FEED_LIMITS, feedProblemMessage, FEED_PROBLEM_CODES, FEED_PROBLEM_MESSAGES } from '#dist/shared/properties/dataSources/feed/feedLimits.js';
@@ -11,7 +12,6 @@ import { readFeed, suggestedIdSource, withIdSource, feedItemData, type FeedItem 
 import { feedDate, htmlToText, linkSlugOf, safeLink, slugOf } from '#dist/shared/properties/dataSources/feed/feedText.js';
 import { decodeEntities, parseXml } from '#dist/shared/properties/dataSources/feed/feedXml.js';
 import { FEED_CORPUS, randomFeedText, randomValidFeed, seededRandom } from '../../../../helpers/feedCorpus.ts';
-import { timeGrowth } from '../../../../helpers/scaleFixtures.ts';
 
 const encoder = new TextEncoder();
 const read = (text: string, idFrom: 'link' | 'guid' | 'title' = 'link') => readFeed(encoder.encode(text), { base: undefined, idFrom });
@@ -117,8 +117,8 @@ test('HTML becomes plain text: tags gone, hidden elements dropped, paragraphs ke
       htmlToText(text);
     }
   };
-  const growth = timeGrowth({ small: read(smallHtml), large: read(largeHtml) });
-  assert.ok(growth < 24, `hostile HTML is read in linear time (8x the text took ${growth.toFixed(1)}x as long)`);
+  const growth = workGrowth({ small: read(smallHtml), large: read(largeHtml) });
+  assert.ok(growth < 24, `hostile HTML is read in linear time (8x the text did ${growth.toFixed(1)}x the work)`);
 });
 
 test('links: http and https only, resolved against the feed, no credentials, bounded', () => {

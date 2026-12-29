@@ -16,6 +16,7 @@
 // an eighth of it and must grow about linearly (under 24x for 8x the input;
 // quadratic work reads about 64x). The line lookup the walks share is checked
 // against a newline scan.
+import { workGrowth } from '../../helpers/countedWork.ts';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -31,7 +32,6 @@ import { planPropertyRemoval } from '#dist/electron/properties/propertyRemoval.j
 import { renameComponentOptionValues, renameComponentReferences } from '#dist/electron/properties/propertyRename.js';
 import { instancesPassing } from '#dist/electron/properties/variantInstances.js';
 import { readVariantGroups } from '#dist/electron/properties/variantRuleModel.js';
-import { timeGrowth } from '../../helpers/scaleFixtures.ts';
 
 // The cap these paths used to assert: the generated frontmatter and tree are well past it.
 const OLD_NODES_MAX = 200_000;
@@ -120,8 +120,8 @@ test('a frontmatter past the old cap is walked once per node, in linear time', (
   assert.equal(nodes[0], frontmatter, 'the walk starts at the root');
   assert.equal(new Set(nodes).size, nodes.length, 'each node is listed once');
   const small = ts.createSourceFile('component.ts', SMALL_COMPONENT.split('\n---\n')[0] ?? '', ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
-  const growth = timeGrowth({ small: () => syntaxNodes(small), large: () => syntaxNodes(frontmatter), runs: 3 });
-  assert.ok(growth < GROWTH_MAX, `the walk grows linearly (8x the frontmatter took ${growth.toFixed(1)}x as long)`);
+  const growth = workGrowth({ small: () => syntaxNodes(small), large: () => syntaxNodes(frontmatter) });
+  assert.ok(growth < GROWTH_MAX, `the walk grows linearly (8x the frontmatter did ${growth.toFixed(1)}x the work)`);
 });
 
 test('Astro.props is found under any number of wrappers, where 128 was once asserted', () => {
@@ -141,8 +141,8 @@ test('a template tree past the old cap is counted and queued by its own size, in
   assert.equal(templateNodeCount(LARGE_TREE), nodes, 'the count is the walk');
   // A queue that outgrows the count it was given has reached a node twice.
   assert.throws(() => queueTemplateChildren([LARGE_TREE], [LARGE_TREE], 1, (child) => child), /a walk queues no more nodes than the template has/);
-  const growth = timeGrowth({ small: () => walk(SMALL_TREE), large: () => walk(LARGE_TREE), runs: 3 });
-  assert.ok(growth < GROWTH_MAX, `the walk grows linearly (8x the tree took ${growth.toFixed(1)}x as long)`);
+  const growth = workGrowth({ small: () => walk(SMALL_TREE), large: () => walk(LARGE_TREE) });
+  assert.ok(growth < GROWTH_MAX, `the walk grows linearly (8x the tree did ${growth.toFixed(1)}x the work)`);
 });
 
 test('a component past the old cap reads its props and edits a definition', () => {
@@ -155,8 +155,8 @@ test('a component past the old cap reads its props and edits a definition', () =
   const edited = value(editPropertyDefinition(LARGE_COMPONENT, { kind: 'options', name: 'tone', type: "'warm' | 'cool' | 'hot'" }));
   assert.ok(edited.includes("tone?: 'warm' | 'cool' | 'hot';"), 'the options edit is written');
   assert.equal(edited.length, LARGE_COMPONENT.length + " | 'hot'".length, 'nothing else changes');
-  const growth = timeGrowth({ small: () => readComponentProperties(SMALL_COMPONENT), large: () => readComponentProperties(LARGE_COMPONENT), runs: 3 });
-  assert.ok(growth < GROWTH_MAX, `reading props grows linearly (8x the source took ${growth.toFixed(1)}x as long)`);
+  const growth = workGrowth({ small: () => readComponentProperties(SMALL_COMPONENT), large: () => readComponentProperties(LARGE_COMPONENT) });
+  assert.ok(growth < GROWTH_MAX, `reading props grows linearly (8x the source did ${growth.toFixed(1)}x the work)`);
 });
 
 test('a component past the old cap finds every read of a prop, on the lines it is on', () => {
@@ -253,6 +253,6 @@ test('lines are found by offset as a scan for newlines finds them, in linear tim
     }
     sourceLineAt(`${source} `, 0);
   };
-  const growth = timeGrowth({ small: lineAll('row\n'.repeat(25_000)), large: lineAll('row\n'.repeat(200_000)), runs: 3 });
-  assert.ok(growth < GROWTH_MAX, `finding lines grows linearly (8x the source took ${growth.toFixed(1)}x as long)`);
+  const growth = workGrowth({ small: lineAll('row\n'.repeat(25_000)), large: lineAll('row\n'.repeat(200_000)) });
+  assert.ok(growth < GROWTH_MAX, `finding lines grows linearly (8x the source did ${growth.toFixed(1)}x the work)`);
 });

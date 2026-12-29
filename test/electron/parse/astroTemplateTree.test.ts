@@ -14,6 +14,7 @@
 // reading could place (an unclosed tag, comment, quote, backtick or brace) is
 // refused with its line, and stray close tags and unclosed elements are read
 // as HTML reads them. Last, the reader's time on 8x the page grows linearly.
+import { workGrowth } from '../../helpers/countedWork.ts';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -21,7 +22,6 @@ import test from 'node:test';
 import { parse } from '@astrojs/compiler/sync';
 import type { Node } from '@astrojs/compiler/types';
 import { parseTemplateTree, templateNodeCount, type TemplateNode } from '#dist/electron/parse/astroTemplateTree.js';
-import { timeGrowth } from '../../helpers/scaleFixtures.ts';
 
 // Suites run from the repository root.
 const ROOT = process.cwd();
@@ -226,6 +226,6 @@ test('a page eight times longer takes about eight times as long', () => {
   const page = (units: number) => `---\nconst a = 1, b = 2;\nconst items = [1];\n---\n<main>\n${unit.repeat(units)}</main>\n`;
   const small = page(500);
   const large = page(4_000);
-  const growth = timeGrowth({ small: () => tree(small), large: () => tree(large), runs: 3 });
-  assert.ok(growth < GROWTH_MAX, `reading grows linearly (8x the page took ${growth.toFixed(1)}x as long)`);
+  const growth = workGrowth({ small: () => tree(small), large: () => tree(large) });
+  assert.ok(growth < GROWTH_MAX, `reading grows linearly (8x the page did ${growth.toFixed(1)}x the work)`);
 });

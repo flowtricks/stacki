@@ -11,20 +11,22 @@
 // projection, the Navigator's structure model and the canvas move parser. The
 // same stages run again in a child process with half of a thread's stack, so
 // a walk that recurses once per level would show here before it shows in the
-// app. Speed is the machine against itself: the stages after the parse take
-// about eight times as long for a page eight times as deep, not sixty-four.
+// app. Growth is counted, not timed, so a busy machine cannot change it: for a
+// page eight times as deep the stages after the parse run about eight times the
+// code and take about twelve times the memory, not sixty-four times or more.
 // One level deeper fails at each boundary with the platform's number.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
+const loadRenderer = require('../../helpers/rendererModule');
+// Before the code it counts (see countedWork.ts).
+const { countWork } = loadRenderer('test/helpers/countedWork.ts');
 const { parsePage, serializePage, serializePageMarked } = require('#dist/electron/parse/astroParser.js');
 const { assertTreeInvariants, parsePageNode, parsePageResult } = require('#dist/shared/page/pageNode.js');
 const { projectPage } = require('#dist/shared/page/sourceProjection.js');
 const { parseCanvasMove } = require('#dist/shared/page/canvasMove.js');
 const { LIMITS, PLATFORM_LIMITS } = require('#dist/shared/core/limits.js');
-const loadRenderer = require('../../helpers/rendererModule');
 const structure = loadRenderer('src/features/structure/structureModel.ts');
-const { timeGrowth } = loadRenderer('test/helpers/scaleFixtures.ts');
 
 const FRONTMATTER = '---\nimport Card from "./Card.astro";\n---\n';
 const SHAPES = [
@@ -97,9 +99,11 @@ for (const shape of SHAPES) {
   });
 }
 
-test('the stages after the parse grow with the depth, not its square', () => {
-  // The preview writer once read every level's whole text again (markedGlue),
-  // which made a page 512 deep take fifty times as long as one 64 deep.
+// Growth between a page 64 deep and one 512 deep. Linear work reads about 8; work per level on everything under it, 64.
+const LEVELS_SMALL = Math.floor(LIMITS.treeDepthMax / 8);
+const GROWTH_MAX = 24;
+
+test('the code the stages after the parse run grows with the depth, not its square', () => {
   const afterParse = (levels) => {
     const source = nestedSource(SHAPES[0], levels);
     const parsed = parsePage(source, { locs: true });
@@ -113,10 +117,41 @@ test('the stages after the parse grow with the depth, not its square', () => {
       structure.collapseMap(parsed.model.nodes, { collapsed: true });
     };
   };
-  const levelsSmall = Math.floor(LIMITS.treeDepthMax / 8);
-  const growth = timeGrowth({ small: afterParse(levelsSmall), large: afterParse(LIMITS.treeDepthMax) });
-  // Linear work reads about 8 for eight times the depth, quadratic about 64.
-  assert.ok(growth < 24, `eight times as deep took ${growth.toFixed(1)} times as long`);
+  // Blocks only: a node's id and its indent are as long as it is deep, so the characters of a deep page grow faster.
+  const growth = countWork(afterParse(LIMITS.treeDepthMax)).blocks / countWork(afterParse(LEVELS_SMALL)).blocks;
+  assert.ok(growth < GROWTH_MAX, `eight times as deep ran ${growth.toFixed(1)} times the code`);
+});
+
+test('the memory the stages after the parse take grows with the depth, not its square', () => {
+  // The preview writer once read every level's whole text again (markedGlue). Reading joined text makes the engine copy
+  // it flat first, inside one step that no count of code sees; the copies take memory, over fifty times as much for this page.
+  // A process of its own, with room to finish before anything is collected, so what is in use is all that was taken.
+  const script = [
+    `const { parsePage, serializePage, serializePageMarked } = require(${JSON.stringify(require.resolve('#dist/electron/parse/astroParser.js'))});`,
+    `const { parsePageResult } = require(${JSON.stringify(require.resolve('#dist/shared/page/pageNode.js'))});`,
+    `const { projectPage } = require(${JSON.stringify(require.resolve('#dist/shared/page/sourceProjection.js'))});`,
+    'const pageOf = (source) => { const parsed = parsePage(source, { locs: true }); return { source, parsed, received: parsePageResult(parsed) }; };',
+    `const small = pageOf(${JSON.stringify(nestedSource(SHAPES[0], LEVELS_SMALL))});`,
+    `const large = pageOf(${JSON.stringify(nestedSource(SHAPES[0], LIMITS.treeDepthMax))});`,
+    'const stages = {',
+    '  wire: (page) => parsePageResult(page.parsed),',
+    '  write: (page) => serializePage(page.parsed.model),',
+    '  preview: (page) => serializePageMarked(page.parsed.model),',
+    '  project: (page) => projectPage(page.source, page.received),',
+    '};',
+    'const taken = (stage, page) => { const before = process.memoryUsage().heapUsed; stage(page); return process.memoryUsage().heapUsed - before; };',
+    'const output = {};',
+    'for (const [name, stage] of Object.entries(stages)) { stage(small); output[name] = { small: taken(stage, small), large: taken(stage, large) }; }',
+    'console.log(JSON.stringify(output));',
+  ].join('\n');
+  const roomy = ['--min-semi-space-size=256', '--max-semi-space-size=256'];
+  const output = JSON.parse(execFileSync(process.execPath, [...roomy, '--eval', script], { encoding: 'utf8' }));
+  assert.deepEqual(Object.keys(output), ['wire', 'write', 'preview', 'project']);
+  for (const [name, { small, large }] of Object.entries(output)) {
+    assert.ok(small > 0, `${name}: nothing was collected while the small page was measured (${small})`);
+    assert.ok(large > small, `${name}: nothing was collected while the large page was measured (${large})`);
+    assert.ok(large / small < GROWTH_MAX, `${name}: eight times as deep took ${(large / small).toFixed(1)} times the memory`);
+  }
 });
 
 test('a deep page needs no more than half of a thread stack', () => {

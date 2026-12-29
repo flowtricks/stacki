@@ -2,10 +2,10 @@
 // page (or its <base>), in page order, without repeats, within its bounds; it ignores everything else on the page.
 // Method: hand-written pages, including hostile ones (huge pages, thousands of link tags, javascript: and http feeds,
 // credentials, odd attribute quoting), run through the shipped scanner from dist.
+import { workGrowth } from '../../../../helpers/countedWork.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { discoverFeeds, FEED_DISCOVERY_LIMITS } from '#dist/shared/properties/dataSources/feed/feedDiscovery.js';
-import { timeGrowth } from '../../../../helpers/scaleFixtures.ts';
 
 const PAGE = 'https://site.example/blog/';
 
@@ -55,6 +55,6 @@ test('bounds: at most 8 feeds, 400 link tags and the first 512 KB of the page ar
       discoverFeeds(page, PAGE);
     }
   };
-  const growth = timeGrowth({ small: scan(smallPages), large: scan(largePages) });
-  assert.ok(growth < 24, `hostile pages are scanned in linear time (8x the page took ${growth.toFixed(1)}x as long)`);
+  const growth = workGrowth({ small: scan(smallPages), large: scan(largePages) });
+  assert.ok(growth < 24, `hostile pages are scanned in linear time (8x the page did ${growth.toFixed(1)}x the work)`);
 });
