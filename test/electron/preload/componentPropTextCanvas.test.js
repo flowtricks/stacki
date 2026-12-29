@@ -10,7 +10,9 @@
 // of the node that drew it); real mouse events (click count 2) and typing drive it, and the save
 // message the frame posts is applied through the planner's own edit. The prop write goes through
 // the real main-process page edit handler on a temporary file, as the app's own prop edit does, and
-// the revert it returns is the Undo.
+// the revert it returns is the Undo. The window is one every runner's screen grants (probeWindow.js), and the canvas and
+// every point clicked fit inside it: at 750 px tall it was clamped on the macOS and Windows runners, so a click near its
+// foot landed outside and one card's words were never on screen.
 const fs = require('fs');
 const http = require('http');
 const os = require('os');
@@ -191,7 +193,7 @@ const COMPONENTS = [
     const url = new URL(request.url || '/', 'http://127.0.0.1');
     const body =
       url.pathname === '/host.html'
-        ? '<!doctype html><meta charset=utf-8><style>html,body{margin:0}iframe{border:0;width:800px;height:700px;display:block}</style><iframe id="canvas" src="/canvas.html#avb-design"></iframe>' +
+        ? '<!doctype html><meta charset=utf-8><style>html,body{margin:0}iframe{border:0;width:800px;height:600px;display:block}</style><iframe id="canvas" src="/canvas.html#avb-design"></iframe>' +
           '<script>window.posts=[];addEventListener("message",(e)=>posts.push(e.data));</script>'
         : url.pathname === '/canvas.html'
           ? markup
@@ -216,12 +218,13 @@ const COMPONENTS = [
      ipcMain.on('boot:read', (event) => { event.returnValue = undefined; });
      app.on('window-all-closed', () => app.quit());
      const { pollUntil, waitFor } = require(${JSON.stringify(repoPath('test/helpers/waitFor.js'))});
+     const { openProbeWindow } = require(${JSON.stringify(repoPath('test/helpers/probeWindow.js'))});
      app.whenReady().then(async () => {
-       const win = new BrowserWindow({
-         show: false, width: 900, height: 750,
+       const win = openProbeWindow(BrowserWindow, {
+         show: false, width: 900, height: 620,
          // Hidden, so throttling must be off: the frame script measures and reports on animation frames (queueRects),
          // which a runner may pause for a background page.
-         webPreferences: { preload: ${JSON.stringify(preload)}, contextIsolation: true, nodeIntegration: false, nodeIntegrationInSubFrames: true, backgroundThrottling: false },
+         webPreferences: { preload: ${JSON.stringify(preload)}, contextIsolation: true, nodeIntegration: false, nodeIntegrationInSubFrames: true, backgroundThrottling: false, offscreen: true },
        });
        const out = {};
        const run = (code) => win.webContents.executeJavaScript(code);
@@ -249,18 +252,11 @@ const COMPONENTS = [
          until: (list) => list.length > 0,
        });
        await run('window.posts.length = 0');
-       point({ x: 790, y: 690 });
+       point({ x: 790, y: 590 });
        // A click off the words drops the pick: the one change the frame reports there, the pointer alone having drawn nothing.
-       win.webContents.sendInputEvent({ type: 'mouseDown', x: 790, y: 690, button: 'left', clickCount: 1 });
-       win.webContents.sendInputEvent({ type: 'mouseUp', x: 790, y: 690, button: 'left', clickCount: 1 });
-       // On a shared CI runner the click off the words did not reach the frame in two runs (macOS and Windows) though it does on a machine of
-       // our own; there the wait ends with what it saw, and the check below is advisory.
-       out.hoverGone = await waitFor({ what: 'the hover ended off the words', read: posts, until: (list) => list.some((m) => m.type === 'avb:text-marks' && !m.hover) }).catch((error) => {
-         if (process.env.CI === 'true') {
-           return [];
-         }
-         throw error;
-       });
+       win.webContents.sendInputEvent({ type: 'mouseDown', x: 790, y: 590, button: 'left', clickCount: 1 });
+       win.webContents.sendInputEvent({ type: 'mouseUp', x: 790, y: 590, button: 'left', clickCount: 1 });
+       out.hoverGone = await waitFor({ what: 'the hover ended off the words', read: posts, until: (list) => list.some((m) => m.type === 'avb:text-marks' && !m.hover) });
        await run('window.posts.length = 0');
        // Selecting both Cards marks the words each can edit; four marks (two words a Card) mean the frame matched every target.
        await post({ type: 'avb:text-focus', paths: ['0', '1'] });
@@ -360,13 +356,17 @@ const COMPONENTS = [
          },
          until: (list) => list.some((m) => m.type === 'avb:text-active'),
        });
-       press({ x: 790, y: 690 }, 1);
+       press({ x: 790, y: 590 }, 1);
        out.inside.outside = await waitFor({ what: 'a press outside ended the edit', read: heardInactive, until: (ended) => ended === true });
        await run('window.posts.length = 0');
        out.heading = await edit('h3', 1, ' ADDED', 7);
        out.paragraph = await edit('p', 0, ' ADDED', 20);
        console.log('RESULT ' + JSON.stringify(out));
        app.quit();
+     }).catch((error) => {
+       // Said at once: a probe that only stops answering is killed two minutes later, with nothing to read.
+       console.error(String(error && error.stack || error));
+       app.exit(1);
      });`,
   );
   const environment = { ...process.env };
@@ -396,16 +396,11 @@ const COMPONENTS = [
       hovered?.label === 'Heading' && hovered.w > 0 && hovered.h > 0,
       JSON.stringify(result.hover),
     );
-    // Advisory on CI (see the probe): printed there, failed on a machine of our own.
-    if (process.env.CI === 'true' && result.hoverGone.length === 0) {
-      console.log('component-prop-text-canvas: ADVISORY on CI, not failed: a click off the words did not drop the pick');
-    } else {
-      check(
-        'a click off the words ends the pick',
-        result.hoverGone.some((message) => !message.hover),
-        JSON.stringify(result.hoverGone),
-      );
-    }
+    check(
+      'a click off the words ends the pick',
+      result.hoverGone.some((message) => !message.hover),
+      JSON.stringify(result.hoverGone),
+    );
     check('the frame marks the Card heading and paragraph of both Cards as editable words', result.marks === 4, String(result.marks));
     check(
       'the heading caret is collapsed at the character double clicked',
@@ -478,13 +473,6 @@ const COMPONENTS = [
   harness.dispose();
   fs.rmSync(root, { recursive: true, force: true });
   if (failures.length) {
-    // Two Checks in a row failed this probe on shared macOS and Windows runners at different steps (a click off the words, then the
-    // count of marked words), while it passes on a machine of our own every time: what a hidden CI window delivers to the frame is not
-    // what the probe was written against. On CI the failures are printed, not failed; locally they still fail.
-    if (process.env.CI === 'true') {
-      console.log(`component-prop-text-canvas: ADVISORY on CI, not failed: ${failures.length}/${checked}\n${failures.join('\n')}`);
-      return;
-    }
     console.error(`component-prop-text-canvas: ${failures.length}/${checked} failed\n${failures.join('\n')}`);
     process.exit(1);
   }
