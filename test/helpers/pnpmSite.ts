@@ -3,14 +3,13 @@
 // the repository's development dependency (node_modules/pnpm), which `npm ci` installs on every machine and in CI;
 // STACKI_TEST_PNPM names another version's `.bin` folder to run the same suite on it.
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as http from 'node:http';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import * as zlib from 'node:zlib';
-import { commandNeedsShell } from '#dist/electron/lib/platform.js';
+import { runCreateCommand } from '#dist/electron/project/starter.js';
 import { programOnPath } from './packagesStandIn.ts';
 
 export interface FixtureVersion {
@@ -108,28 +107,6 @@ export function testPnpmFolder(): string {
   return process.env['STACKI_TEST_PNPM'] ?? path.resolve('node_modules/.bin');
 }
 
-function runPnpm(args: readonly string[], cwd: string): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const child = spawn('pnpm', [...args], {
-      cwd,
-      env: { ...process.env, CI: '1', NO_COLOR: '1' },
-      shell: commandNeedsShell('pnpm', process.platform),
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
-    let output = '';
-    child.stdout.on('data', (chunk: Buffer) => (output += chunk.toString()));
-    child.stderr.on('data', (chunk: Buffer) => (output += chunk.toString()));
-    child.on('error', reject);
-    child.on('close', (code) => {
-      if (code === 0) {
-        resolve(output);
-      } else {
-        reject(new Error(`pnpm ${args.join(' ')} exited with ${String(code)}:\n${output}`));
-      }
-    });
-  });
-}
-
 /** A temporary site, installed by the real pnpm from the local registry, with that pnpm first on PATH. */
 export async function pnpmSite(
   context: { readonly after: (run: () => void) => void },
@@ -189,7 +166,8 @@ export async function pnpmSite(
     '.npmrc': `registry=${registry.url}/\n`,
     ...options.files,
   });
-  const pnpm = (args: readonly string[], cwd = root): Promise<string> => runPnpm(args, cwd);
+  // The app's own runner, which finds pnpm.cmd through cmd.exe on Windows.
+  const pnpm = (args: readonly string[], cwd = root): Promise<string> => runCreateCommand('pnpm', args, cwd);
   const version = (await pnpm(['--version'], home)).trim();
   await pnpm(['install', '--no-frozen-lockfile', '--ignore-scripts', '--config.strict-dep-builds=false']);
   return { parent, root, version, pnpm };
