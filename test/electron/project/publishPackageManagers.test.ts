@@ -2,10 +2,9 @@
 // copy needs the packages where that manager put them, the site's own files when it sits inside a workspace, and its
 // scripts run by a program that agrees to run them.
 // Method: the copy is made by the app's own snapshot from real Git repositories, with node_modules laid out by hand as
-// npm, pnpm and Bun leave it, links and all, and a Node process in the copy then imports the packages. The scripts are
-// run by the real pnpm on a site it installed from a registry on this computer (test/helpers/pnpmSite.ts); Bun, which
-// is not installed everywhere, is checked by the command chosen and by a stand-in laid out as npm installs it.
-// The hand-built Bun layouts can move to the shared Bun helper (test/helpers/bunSite.ts) once it is here.
+// npm and pnpm leave it, links and all, and a Node process in the copy then imports the packages. The scripts are run
+// by the real pnpm and the real Bun, on sites they installed from a registry on this computer (test/helpers/pnpmSite.ts
+// and bunSite.ts), Bun in both of its layouts. Windows' ways of finding a manager are asked on every platform.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -17,6 +16,7 @@ import { runPublishScripts } from '#dist/electron/project/publishCommands.js';
 import { packageManagerInstalled, resolvePublishExecutable } from '#dist/electron/project/publishExecutable.js';
 import { siteScriptCommand } from '#dist/electron/project/publishScript.js';
 import { createPublishSnapshot, type PublishSnapshot } from '#dist/electron/project/publishSnapshot.js';
+import { BUN_LAYOUTS, bunSite } from '../../helpers/bunSite.ts';
 import { pnpmSite } from '../../helpers/pnpmSite.ts';
 import { buildProject, removeProject, type FixtureFiles } from '../../helpers/projectFixtures.ts';
 
@@ -74,7 +74,7 @@ async function commitAll(root: string): Promise<void> {
 const printed = (site: string): string => execFileSync(process.execPath, ['print.mjs'], { cwd: site, encoding: 'utf8' });
 
 test('a site in a workspace is copied with what it reads above its folder, and runs on hoisted packages', async (context) => {
-  // npm, Yarn and Bun's hoisted linker: everything is at the workspace's root, and the site has no node_modules.
+  // The hoisted layout of npm, Yarn and Bun: everything is at the workspace’s root, and the site has no node_modules.
   const root = build(context, { ...WORKSPACE, ...under('node_modules/direct', DIRECT), ...under('node_modules/indirect', INDIRECT) });
   await commitAll(root);
   const snapshot = await snapshotOf(context, path.join(root, 'apps', 'web'));
@@ -83,13 +83,43 @@ test('a site in a workspace is copied with what it reads above its folder, and r
   assert.equal(printed(snapshot.root), 'installed above');
 });
 
-test('a site in a pnpm or isolated Bun workspace runs on its own linked packages', async (context) => {
-  for (const store of ['node_modules/.pnpm/direct@1.0.0/node_modules', 'node_modules/.bun/direct@1.0.0/node_modules']) {
-    const files = { ...WORKSPACE, ...under(`${store}/direct`, DIRECT), ...under(`${store}/indirect`, INDIRECT) };
-    const root = build(context, files, { 'apps/web/node_modules/direct': `${store}/direct` });
-    await commitAll(root);
-    const snapshot = await snapshotOf(context, path.join(root, 'apps', 'web'));
-    assert.equal(printed(snapshot.root), 'installed above', store);
+test('a site in a pnpm workspace runs on its own linked packages', async (context) => {
+  const store = 'node_modules/.pnpm/direct@1.0.0/node_modules';
+  const files = { ...WORKSPACE, ...under(`${store}/direct`, DIRECT), ...under(`${store}/indirect`, INDIRECT) };
+  const root = build(context, files, { 'apps/web/node_modules/direct': `${store}/direct` });
+  await commitAll(root);
+  const snapshot = await snapshotOf(context, path.join(root, 'apps', 'web'));
+  assert.equal(printed(snapshot.root), 'installed above');
+});
+
+test('a site in a real Bun workspace is built by Bun in both layouts', async (context) => {
+  for (const layout of BUN_LAYOUTS) {
+    const site = await bunSite(context, {
+      layout,
+      library: {
+        direct: { '1.0.0': { manifest: { dependencies: { indirect: '1.0.0' } }, files: { 'index.js': "export { name } from 'indirect';\n" } } },
+        indirect: { '1.0.0': { files: { 'index.js': "export const name = 'installed';\n" } } },
+      },
+      manifest: { workspaces: ['apps/*'] },
+      files: {
+        '.gitignore': 'node_modules/\n',
+        'tools/shared.mjs': "export const shared = 'above';\n",
+        'apps/web/package.json': JSON.stringify({
+          name: 'web',
+          private: true,
+          type: 'module',
+          dependencies: { direct: '1.0.0' },
+          devEngines: { packageManager: { name: 'bun', onFail: 'error' } },
+          scripts: { prebuild: 'node build.mjs before', build: 'bun run inner', inner: 'node build.mjs built' },
+        }),
+        'apps/web/build.mjs':
+          "import { appendFileSync } from 'node:fs';\nimport { name } from 'direct';\nimport { shared } from '../../tools/shared.mjs';\nappendFileSync('steps.txt', [process.argv[2], name, shared].join(' ') + '\\n');\n",
+      },
+    });
+    await commitAll(site.root);
+    const snapshot = await snapshotOf(context, path.join(site.root, 'apps', 'web'));
+    await runPublishScripts(snapshot.root, ['build']);
+    assert.equal(fs.readFileSync(path.join(snapshot.root, 'steps.txt'), 'utf8'), 'before installed above\nbuilt installed above\n', layout);
   }
 });
 
