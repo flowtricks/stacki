@@ -16,7 +16,9 @@
 //      (the pre-push gate writes one), and checks the marker is there afterwards;
 //   4. says whether npm has a newer major of a package on the tested list than Stacki has been tested with
 //      (testedMajors.mts): a warning only, never a reason to stop, and one line without a network;
-//   5. ends with one line: `PREFLIGHT GREEN` and the next command, or `PREFLIGHT RED` and why.
+//   5. says whether the AI panel's pinned adapters and minimum CLI versions trail the latest models
+//      (agentPins.mts): a warning only, never a reason to stop, and one line without a network;
+//   6. ends with one line: `PREFLIGHT GREEN` and the next command, or `PREFLIGHT RED` and why.
 //
 // It writes nothing outside .git/stacki-gate (the gate's markers), dist/ and the gate's own output.
 
@@ -35,6 +37,8 @@ export const PREFLIGHT_LIMITS = {
   gateTimeoutMs: 45 * 60_000,
   // One small download per listed package, each with a 20-second limit of its own.
   testedMajorsTimeoutMs: 90_000,
+  // A handful of small downloads, each with a 20-second limit of its own.
+  agentPinsTimeoutMs: 90_000,
 } as const satisfies Record<string, number>;
 
 export type PreflightFacts = {
@@ -141,6 +145,8 @@ function main(): number {
   }
   // Its result is not read: a newer major on npm, or a check that could not run, never stops a release.
   run(process.execPath, ['--no-warnings', '--experimental-strip-types', 'scripts/release/testedMajors.mts'], PREFLIGHT_LIMITS.testedMajorsTimeoutMs);
+  // Its result is not read: a pin that trails, or a check that could not run, never stops a release.
+  run(process.execPath, ['--experimental-strip-types', 'scripts/release/agentPins.mts'], PREFLIGHT_LIMITS.agentPinsTimeoutMs);
   console.log(`preflight: Check runs the Windows risk set on GitHub (${WINDOWS_RISK_SUITES.length} suites); the Candidate builds, signs, notarizes and starts the app on macOS, Windows and Linux.`);
   console.log(`PREFLIGHT GREEN: ${after.detail}. Next: npm run release:ship -- --confirm`);
   return 0;

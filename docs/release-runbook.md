@@ -37,7 +37,7 @@ Fix a real or unconfirmed one on `main` like any bug.
 
 | Step | When | What | Time |
 |---|---|---|---|
-| preflight | before you start | Fetch, refuse unless HEAD is `origin/main` and clean, Windows risk scan, full gate (skipped if the push already proved this tree); warns, never blocks, when npm has a newer major than the tested list (`scripts/release/testedMajors.mts`, [tested versions](tested-versions.md)) | 0 to 7 min |
+| preflight | before you start | Fetch, refuse unless HEAD is `origin/main` and clean, Windows risk scan, full gate (skipped if the push already proved this tree); warns, never blocks, when npm has a newer major than the tested list (`scripts/release/testedMajors.mts`, [tested versions](tested-versions.md)), or when the AI panel's adapters or minimum CLI versions trail the latest models (`scripts/release/agentPins.mts`) | 0 to 7 min |
 | bump | the version on `main` is public, Check green on it, local gate proven | A GitHub commit `chore(release): version X.Y.Z` (next patch) on top of `origin/main`, fast-forward only | 1 min |
 | wait | Check or Candidate running | One line a minute; at minute 5 a forecast | 15 to 20 min |
 | rerun | a job failed with a known infrastructure signature, first attempt | `gh run rerun --failed`, once | |

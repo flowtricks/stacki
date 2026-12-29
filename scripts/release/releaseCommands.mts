@@ -12,7 +12,8 @@ import { fail, ok, type Result } from './releaseResult.mts';
 export const COMMAND_LIMITS = {
   timeoutMsDefault: 60_000,
   outputBytesMax: 8 * 1024 * 1024,
-  bodyCharsMax: 2 * 1024 * 1024,
+  // Claude Code's changelog, the largest answer read (agentPins.mts), was 1.7 million characters in December 2026.
+  bodyCharsMax: 17 * 1024 * 1024,
   httpTimeoutMs: 20_000,
   // Thirty minutes of 30-second retries is 61 attempts (verifyRelease.mts).
   pollAttemptsMax: 70,
