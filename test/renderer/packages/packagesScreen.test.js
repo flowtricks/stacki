@@ -466,6 +466,13 @@ app.whenReady().then(async () => { try {
   await shot('dialog-update-all', 'dialog[open] .modal');
   await js('document.querySelector("[data-pick][data-kind=major] input").click()');
   dialogs.updateAllButtonMajor = await until('document.querySelector("[data-action=update-all]").textContent.startsWith("Review") && document.querySelector("[data-action=update-all]").textContent');
+  // The review behind it: label, "?" and switch of "Allow install scripts" share one centre line, with room between.
+  await js('document.querySelector("[data-action=update-all]").click()');
+  await until('document.querySelector("dialog[open] [data-review] .packages-scripts .ui-switch")');
+  await motionSettled();
+  dialogs.review = await steady(DIALOG);
+  dialogs.scriptsRow = await steady('(() => { const row = document.querySelector("dialog[open] .packages-scripts"); const label = row.querySelector(".packages-scripts-label"); const range = document.createRange(); range.selectNode(label.firstChild); const middle = (r) => r.top + r.height / 2; const box = row.getBoundingClientRect(); const text = range.getBoundingClientRect(); const help = label.querySelector(".prop-tip-icon").getBoundingClientRect(); const toggle = row.querySelector(".ui-switch").getBoundingClientRect(); return { middles: [box, text, help, toggle].map(middle), gap: toggle.left - help.right, end: box.right - toggle.right, border: getComputedStyle(row).borderTopWidth }; })()');
+  await shot('dialog-review', 'dialog[open] .modal');
   await close();
   await js('document.querySelector("[data-panel=big-380] [data-package=lenis] .packages-row-head").click()');
   await until('document.querySelector("dialog[open] [data-links] [data-link=homepage]") && document.querySelector("dialog[open] [data-fact=license]")');
@@ -661,6 +668,7 @@ app.whenReady().then(async () => { try {
       const { dialogs } = seen;
       for (const [name, dialog] of Object.entries({
         updateAll: dialogs.updateAll,
+        review: dialogs.review,
         details: dialogs.details,
         add: dialogs.add,
         output: dialogs.output,
@@ -679,6 +687,12 @@ app.whenReady().then(async () => { try {
         '…small ones run at once; ticking a major one leads to the review',
         dialogs.updateAllButton === 'Update 2 packages' && dialogs.updateAllButtonMajor === 'Review 3 updates',
         JSON.stringify([dialogs.updateAllButton, dialogs.updateAllButtonMajor]),
+      );
+      const { scriptsRow } = dialogs;
+      check(
+        'review: "Allow install scripts", its "?" and its switch sit on one centre line, the switch at the row’s end',
+        Math.max(...scriptsRow.middles) - Math.min(...scriptsRow.middles) <= 1 && scriptsRow.gap >= 10 && scriptsRow.end <= 10 && scriptsRow.border === '0px',
+        JSON.stringify(scriptsRow),
       );
       check(
         'details: the README summary leads, three link buttons, a still-used Remove',

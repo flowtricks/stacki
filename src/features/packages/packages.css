@@ -825,6 +825,12 @@ button.packages-file-row:focus-visible {
   border-radius: var(--radius);
   background: var(--bg-hover);
 }
+/* Beats `.modal-body label { display: block }`, which stacked the switch above its label's centre line and ran it into
+   the help icon: the row stays a flex row, label and help first, switch at the end, on one centre line. */
+.modal-body label.packages-scripts {
+  display: flex;
+  margin-bottom: 0;
+}
 .packages-scripts-label {
   display: inline-flex;
   flex: 1 1 160px;
