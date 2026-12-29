@@ -45,8 +45,11 @@ test('only empty blocks at the very end go: words, mismatched tags and a block b
 });
 
 test('content with more than 20,000 blocks is tidied whole', () => {
-  const root = window.document.createElement('div');
-  root.innerHTML = Array.from({ length: 50_000 }, (_, index) => `<p>w${index}</p>`).join('');
+  // Parsed inside one element: parse5 8.1.1, which JSDOM parses with, takes the outermost blocks of a parsed text off one
+  // at a time from the end, and JSDOM counts all the blocks before each (50,000 took minutes, 490 s on a macOS runner).
+  const parsed = window.document.createElement('div');
+  parsed.innerHTML = `<div>${Array.from({ length: 50_000 }, (_, index) => `<p>w${index}</p>`).join('')}</div>`;
+  const root = parsed.firstElementChild;
   // The HTML parser already moves a list out of a paragraph; nest lists by hand, as the browser's commands do. Only a
   // few: JSDOM moves a sibling in time proportional to the siblings, which the browser does not.
   const paragraphs = Array.from(root.querySelectorAll('p'));
