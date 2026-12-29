@@ -56,6 +56,7 @@ export const messages = {
   'publish.cloudflare.noSettings': '{label}：cloudflare.config.ts 中没有 {environment} 的设置。',
   'publish.cloudflare.outputUnreadable': 'Stacki 无法读取构建为 Cloudflare 生成的内容，因此未发布任何内容。',
   'publish.cloudflare.signIn': 'Stacki 无法使用你的 Cloudflare 登录，因此未发布任何内容。请在发布设置中重新登录。',
+  'publish.cloudflare.wrongMode': '{label}：构建没有使用 {environment} 的设置，因此未发布任何内容。它的构建脚本应以 astro build 结尾。',
   'publish.command.exitFailed': '{executable} 失败（退出码 {code}）。请检查其配置。',
   'publish.command.exitFailedUntested': '{executable} 失败（退出码 {code}）。Stacki 尚未在 {name} {version} 上测试过，这可能是原因。',
   'publish.command.installTool': '请在此项目的开发依赖中安装 {executable}。',

@@ -61,6 +61,8 @@ export const messages = {
   'publish.cloudflare.outputUnreadable': 'Stacki non è riuscito a leggere ciò che la build ha prodotto per Cloudflare, quindi non è stato pubblicato nulla.',
   'publish.cloudflare.signIn':
     'Stacki non è riuscito a usare il tuo accesso a Cloudflare, quindi non è stato pubblicato nulla. Accedi di nuovo nelle impostazioni di pubblicazione.',
+  'publish.cloudflare.wrongMode':
+    '{label}: la build non ha usato le impostazioni per {environment}, quindi non è stato pubblicato nulla. Il suo script di build deve terminare con astro build.',
   'publish.command.exitFailed': '{executable} non è riuscito (uscita {code}). Controlla la sua configurazione.',
   'publish.command.exitFailedUntested':
     '{executable} non è riuscito (uscita {code}). Stacki non è ancora stato testato con {name} {version}, e questa potrebbe essere la causa.',

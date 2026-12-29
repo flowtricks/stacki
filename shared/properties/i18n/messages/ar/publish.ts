@@ -57,6 +57,7 @@ export const messages = {
   'publish.cloudflare.noSettings': '{label}: لا يحتوي cloudflare.config.ts على إعدادات لـ {environment}.',
   'publish.cloudflare.outputUnreadable': 'تعذّر على Stacki قراءة ما أنتجه البناء لـ Cloudflare، لذلك لم يُنشر شيء.',
   'publish.cloudflare.signIn': 'تعذّر على Stacki استخدام تسجيل دخولك إلى Cloudflare، لذلك لم يُنشر شيء. سجّل الدخول مرة أخرى من إعدادات النشر.',
+  'publish.cloudflare.wrongMode': '{label}: لم يستخدم البناء إعدادات {environment}، لذلك لم يُنشر شيء. يجب أن ينتهي سكربت البناء بالأمر astro build.',
   'publish.command.exitFailed': 'فشل {executable} (رمز الخروج {code}). تحقق من إعداده.',
   'publish.command.exitFailedUntested': 'فشل {executable} (رمز الخروج {code}). لم يُختبر Stacki مع {name} {version} بعد، وقد يكون هذا هو السبب.',
   'publish.command.installTool': 'ثبّت {executable} في تبعيات التطوير لهذا المشروع.',

@@ -721,11 +721,11 @@ export function vercelInstallArguments(home: string, platform: NodeJS.Platform):
   return platform === 'win32' ? ['install', '--global', 'vercel'] : ['install', '--global', '--prefix', vercelInstallPrefix(home), 'vercel'];
 }
 
-// Adds Wrangler as a development dependency with the site's manager, the newest release of the major Stacki is tested
+// Adds a deploy tool as a development dependency with the site's manager, the newest release of the major Stacki is tested
 // with: a new major can change what a deploy does. Sign-in no longer uses this (it installs
-// Stacki's own pinned copy); Worker setup still adds Wrangler to a site that deploys with it.
-export function wranglerInstallArguments(manager: PackageManager): readonly string[] {
-  const tool = `wrangler@${newestTestedMajor('wrangler')}`;
+// Stacki's own pinned copy); Worker setup still adds the tool to a site that deploys with it.
+export function deployToolInstallArguments(manager: PackageManager, name: 'wrangler' | 'cf'): readonly string[] {
+  const tool = `${name}@${newestTestedMajor(name)}`;
   switch (manager) {
     case 'npm':
       return ['install', '--save-dev', tool];

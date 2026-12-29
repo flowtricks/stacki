@@ -65,6 +65,8 @@ export const messages = {
   'publish.cloudflare.outputUnreadable': 'Stacki konnte nicht lesen, was der Build für Cloudflare erzeugt hat, deshalb wurde nichts veröffentlicht.',
   'publish.cloudflare.signIn':
     'Stacki konnte deine Cloudflare-Anmeldung nicht verwenden, deshalb wurde nichts veröffentlicht. Melde dich in den Veröffentlichungseinstellungen erneut an.',
+  'publish.cloudflare.wrongMode':
+    '{label}: Der Build hat die Einstellungen für {environment} nicht verwendet, deshalb wurde nichts veröffentlicht. Das Build-Skript sollte mit astro build enden.',
   'publish.command.exitFailed': '{executable} ist fehlgeschlagen (Exit-Code {code}). Prüfe die Einrichtung.',
   'publish.command.exitFailedUntested':
     '{executable} ist fehlgeschlagen (Exit-Code {code}). Stacki wurde noch nicht mit {name} {version} getestet. Daran könnte es liegen.',

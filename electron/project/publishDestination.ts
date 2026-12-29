@@ -30,25 +30,28 @@ import type { Hosting, PublishConfig } from '../../shared/properties/publishConf
 import { parseDeploymentURL } from '../../shared/properties/publishState';
 import { WORKER_SETUP_NEEDED_KEY } from '../../shared/properties/publishWorkerSetup';
 import { readProjectMetadata } from './projectMetadata';
-import { publishToolInstalled } from './publishExecutable';
-import { runPublishCommandOutput, runPublishScripts } from './publishCommands';
+import { deployCloudflareOutput, type CloudflareSignIn, wranglerSignIn } from './cloudflare/deployOutput';
+import { cloudflareWay } from './cloudflare/siteVersion';
+import { runPublishCommand, runPublishCommandOutput, runPublishScripts } from './publishCommands';
 import { netlifyBuildPlan, netlifyDeployCommand, netlifyDeployResult, requireBuildOutput, requireNetlifySite } from './publishNetlifyDeploy';
 import {
   checkWorkerDestination,
   claimsHost,
   knownProductionHosts,
+  planCloudflareDestination,
   planWorkerDestination,
   workerPlace,
   type WorkerCheck,
   type WorkerPlace,
 } from './publishDestinationWorker';
-import { withTemporaryWorkerConfig, workerConfigParse } from './publishWorkerConfig';
+import { withTemporaryWorkerConfig, workerConfigParse, workerToolInstalled } from './publishWorkerConfig';
 import { HOST_QUESTIONS, type HostQuestions } from './publishDestinationHost';
 import type { HostProject, HostRepository, NetlifyHosting, PagesHosting, VercelHosting } from './publishDestinationReplies';
 import { checkDeployScript } from './publishCustom';
 import { linkedPublishProject } from './publishLinkedProject';
 import { deployLinkBinding } from './deployLinkStore';
 import { siteFile } from './publishSiteBuild';
+import { siteScript, siteScriptCommand } from './publishScript';
 import type { ExecutableCommand } from './publishExecutable';
 
 type Problem = Pick<AppError, 'message' | 'messageRef'>;
@@ -58,13 +61,15 @@ type Checked = Result<undefined, Problem>;
 export interface DestinationServices extends HostQuestions {
   readonly workerToolInstalled: (root: string) => boolean;
   readonly run: (root: string, command: ExecutableCommand) => Promise<string>;
+  readonly cloudflareSignIn: CloudflareSignIn;
   readonly netlifySite: typeof requireNetlifySite;
 }
 
 export const DESTINATION_SERVICES: DestinationServices = {
   ...HOST_QUESTIONS,
-  workerToolInstalled: (root) => publishToolInstalled(root, 'wrangler'),
+  workerToolInstalled,
   run: runPublishCommandOutput,
+  cloudflareSignIn: wranglerSignIn,
   netlifySite: requireNetlifySite,
 };
 
@@ -110,6 +115,26 @@ export function destinationEnvironment(destination: Destination): Readonly<Recor
 
 export async function runDestinationScripts(root: string, destination: Destination, scripts: readonly string[]): Promise<void> {
   await runPublishScripts(root, scripts, destinationEnvironment(destination), WITHHELD);
+}
+
+/**
+ * Builds the copy for a destination. @astrojs/cloudflare 15 takes the environment as `astro build --mode`, not from a
+ * variable, so the build script is given it; a script that names a mode itself keeps its own. Whether the build took it
+ * is read from what it made (publishDestinationWorker.ts), never assumed.
+ */
+export async function runDestinationBuild(root: string, destination: Destination): Promise<void> {
+  const { target, buildScript } = destination;
+  const command = siteScriptCommand(root, buildScript);
+  const named = /(?:^|\s)--mode(?:[\s=]|$)/.test((await siteScript(root, buildScript)) ?? '');
+  const mode = target.kind === 'cloudflare-environment' && cloudflareWay(root) === 'cf' && !named ? ['--mode', target.environment] : [];
+  // Only npm needs `--` before options meant for the script; pnpm would hand the `--` itself on.
+  const separator = mode.length > 0 && command.executable === 'npm' ? ['--'] : [];
+  await runPublishCommand(root, {
+    ...command,
+    arguments: [...command.arguments, ...separator, ...mode],
+    environment: { ...command.environment, ...destinationEnvironment(destination) },
+    withheld: WITHHELD,
+  });
 }
 
 /** The destination's own readiness, asked before anything is built or pushed. Git and deploy links are checked apart. */
@@ -389,6 +414,16 @@ const NETLIFY_DRAFT_ADDRESS = /(?<="deploy_url":\s?")https:\/\/[a-z0-9.-]+\.netl
 const NETLIFY_SITE_ADDRESS = /(?<="(?:ssl_url|url)":\s?")https:\/\/[a-z0-9.-]+\.netlify\.app/g;
 
 async function deployWorker(job: DestinationJob, place: WorkerPlace, services: DestinationServices): Promise<{ readonly url?: string }> {
+  if (cloudflareWay(job.root) === 'cf') {
+    const target = await planCloudflareDestination(workerCheck(job, place));
+    if (!target.ok) {
+      throw new DescribedError(target.error);
+    }
+    const { CLOUDFLARE_ENV: unused, ...environment } = destinationEnvironment(job.destination);
+    void unused;
+    const run = (command: ExecutableCommand): Promise<string> => services.run(job.root, command);
+    return addressIn(await deployCloudflareOutput(job.root, { target: target.value, environment, signIn: services.cloudflareSignIn }, run), WORKER_ADDRESS);
+  }
   const plan = await planWorkerDestination(workerCheck(job, place));
   if (!plan.ok) {
     throw new DescribedError(plan.error);

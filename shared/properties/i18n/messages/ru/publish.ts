@@ -58,6 +58,8 @@ export const messages = {
   'publish.cloudflare.noSettings': '{label}: в cloudflare.config.ts нет настроек для {environment}.',
   'publish.cloudflare.outputUnreadable': 'Stacki не удалось прочитать то, что сборка создала для Cloudflare, поэтому ничего не опубликовано.',
   'publish.cloudflare.signIn': 'Stacki не удалось использовать ваш вход в Cloudflare, поэтому ничего не опубликовано. Войдите снова в настройках публикации.',
+  'publish.cloudflare.wrongMode':
+    '{label}: сборка не использовала настройки для {environment}, поэтому ничего не опубликовано. Скрипт сборки должен заканчиваться командой astro build.',
   'publish.command.exitFailed': '{executable} завершился с ошибкой (код {code}). Проверьте его настройку.',
   'publish.command.exitFailedUntested':
     '{executable} завершился с ошибкой (код {code}). Stacki ещё не тестировался с {name} {version}, возможно, причина в этом.',

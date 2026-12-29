@@ -32,6 +32,7 @@ import {
   checkDestination,
   deployDestination,
   readPublishDestinations,
+  runDestinationBuild,
   runDestinationScripts,
   type DestinationJob,
   type DestinationServices,
@@ -243,8 +244,12 @@ async function publishCaptured(
   const { destination } = job;
   const { label } = destination;
   publish.show(running(described('publish.destination.step.building', { label }), 1));
-  const build = destinationBuildsLocally(destination.target) ? [destination.buildScript] : [];
-  const built = await attempt(() => runDestinationScripts(directory, destination, [...destination.beforePublish, ...build]));
+  const built = await attempt(async () => {
+    await runDestinationScripts(directory, destination, destination.beforePublish);
+    if (destinationBuildsLocally(destination.target)) {
+      await runDestinationBuild(directory, destination);
+    }
+  });
   if (!built.ok) {
     return built;
   }

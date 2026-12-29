@@ -1,5 +1,6 @@
 import { PLATFORM_LIMITS } from '../../shared/core/limits';
 import { randomUUID } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { readFile, realpath, stat, writeFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { parse as parseTOML } from 'smol-toml';
@@ -10,20 +11,25 @@ import { err, ok, type Result } from '../../shared/core/result';
 import { described, type Described } from '../../shared/properties/i18n/messageRef';
 import { DescribedError } from '../../shared/properties/describedError';
 import { WORKER_SETUP_NEEDED_KEY } from '../../shared/properties/publishWorkerSetup';
-import { publishToolInstalled } from './publishExecutable';
+import { CLOUDFLARE_CONFIG, cloudflareWay, unmovedWranglerFile, WRANGLER_FILES } from './cloudflare/siteVersion';
+import { cfAvailable, publishToolInstalled } from './publishExecutable';
 
 // The site's own file, read whole: only the platform's string ceiling bounds it.
 const CONFIG_BYTES_MAX = PLATFORM_LIMITS.stringUnitsMax;
 
-/** The Wrangler config files a site may author, in the order Wrangler itself looks for them. */
-export const WORKER_CONFIG_NAMES = ['wrangler.json', 'wrangler.jsonc', 'wrangler.toml'] as const;
+export { WRANGLER_FILES as WORKER_CONFIG_NAMES };
 
 export interface WorkerReadinessSeams {
   /** Whether the deploy tool can run for this site; a test fakes it so a tool on the machine's PATH cannot decide the outcome. */
   readonly toolInstalled: (root: string) => boolean;
 }
 
-export const WORKER_READINESS_SEAMS: WorkerReadinessSeams = { toolInstalled: (root) => publishToolInstalled(root, 'wrangler') };
+export const WORKER_READINESS_SEAMS: WorkerReadinessSeams = { toolInstalled: workerToolInstalled };
+
+/** Whether what deploys this site as a Worker is here: `cf` from @astrojs/cloudflare 15 on, else Wrangler. */
+export function workerToolInstalled(root: string): boolean {
+  return cloudflareWay(root) === 'cf' ? cfAvailable(root) : publishToolInstalled(root, 'wrangler');
+}
 
 export interface WorkerConfig {
   readonly filename: string;
@@ -34,15 +40,25 @@ export interface WorkerConfig {
  * Whether a site can deploy to Cloudflare Workers right now: the one check Publish runs before it builds and Add Worker
  * runs after it sets a site up, so the two can never disagree. Call after ensureToolPath(), as publishToolInstalled asks.
  */
-export async function checkWorkerReady(root: string, seams: WorkerReadinessSeams = WORKER_READINESS_SEAMS): Promise<Result<WorkerConfig, Described>> {
-  const config = await readWorkerConfig(root);
-  if (!config.ok) {
-    return config;
+export async function checkWorkerReady(root: string, seams: WorkerReadinessSeams = WORKER_READINESS_SEAMS): Promise<Result<undefined, Described>> {
+  const configured = cloudflareWay(root) === 'cf' ? checkCloudflareConfig(root) : await readWorkerConfig(root);
+  if (!configured.ok) {
+    return configured;
   }
-  if (seams.toolInstalled(root)) {
-    return config;
+  return seams.toolInstalled(root) ? ok(undefined) : err(described(WORKER_SETUP_NEEDED_KEY));
+}
+
+/**
+ * Whether a site on @astrojs/cloudflare 15 or newer has the settings file it needs. What the file holds is not judged
+ * here: it is code, and the build that runs it says what is wrong with it. A site that still has only a Wrangler file is
+ * told so by name, since setting up again would not carry its settings over.
+ */
+function checkCloudflareConfig(root: string): Result<undefined, Described> {
+  const unmoved = unmovedWranglerFile(root);
+  if (unmoved !== undefined) {
+    return err(described('publish.cloudflare.needsConfig', { file: unmoved }));
   }
-  return err(described(WORKER_SETUP_NEEDED_KEY));
+  return existsSync(path.join(root, CLOUDFLARE_CONFIG)) ? ok(undefined) : err(described(WORKER_SETUP_NEEDED_KEY));
 }
 
 /**
@@ -83,7 +99,7 @@ export async function readWorkerConfig(root: string): Promise<Result<WorkerConfi
 
 /** The config the site's author wrote, never a build's generated one. Absent when the site has none. */
 export async function readAuthoredWorkerConfig(root: string): Promise<WorkerConfig | undefined> {
-  for (const name of WORKER_CONFIG_NAMES) {
+  for (const name of WRANGLER_FILES) {
     const filename = path.join(root, name);
     const source = await workerConfigSource(root, filename);
     if (source !== undefined) {
@@ -153,7 +169,7 @@ async function workerConfigPath(root: string): Promise<string | undefined> {
     }
     return path.resolve(path.dirname(redirect), relative);
   }
-  for (const name of WORKER_CONFIG_NAMES) {
+  for (const name of WRANGLER_FILES) {
     const filename = path.join(root, name);
     if ((await workerConfigSource(root, filename)) !== undefined) {
       return filename;

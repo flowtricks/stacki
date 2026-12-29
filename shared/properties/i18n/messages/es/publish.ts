@@ -59,6 +59,8 @@ export const messages = {
   'publish.cloudflare.noSettings': '{label}: cloudflare.config.ts no tiene ajustes para {environment}.',
   'publish.cloudflare.outputUnreadable': 'Stacki no pudo leer lo que la compilación generó para Cloudflare, así que no se publicó nada.',
   'publish.cloudflare.signIn': 'Stacki no pudo usar tu sesión de Cloudflare, así que no se publicó nada. Inicia sesión de nuevo en los ajustes de publicación.',
+  'publish.cloudflare.wrongMode':
+    '{label}: la compilación no usó los ajustes de {environment}, así que no se publicó nada. Su script de compilación debe terminar con astro build.',
   'publish.command.exitFailed': '{executable} falló (código de salida {code}). Revisa su configuración.',
   'publish.command.exitFailedUntested':
     '{executable} falló (código de salida {code}). Stacki aún no se ha probado con {name} {version}, y esa puede ser la causa.',

@@ -5,6 +5,8 @@ import type { PublishConfig } from '../../shared/properties/publishConfig';
 import { hostingCommand } from '../../shared/properties/publishCommands';
 import { resolvePublishExecutable, type ExecutableCommand } from './publishExecutable';
 import { siteScriptCommand } from './publishScript';
+import { cloudflareWay, untestedAdapter } from './cloudflare/siteVersion';
+import { deployCloudflareOutput } from './cloudflare/deployOutput';
 import { checkWorkerReady, withWorkerAccount } from './publishWorkerConfig';
 import { described, type Described } from '../../shared/properties/i18n/messageRef';
 import { ok, type Result } from '../../shared/core/result';
@@ -62,7 +64,12 @@ export async function deployHosting(root: string, config: PublishConfig, environ
     return;
   }
   const command = hostingCommand(config.hosting);
-  if (config.hosting.provider === 'cloudflare-workers') {
+  if (config.hosting.provider === 'cloudflare-workers' && cloudflareWay(root) === 'cf') {
+    const { accountId, project } = config.hosting;
+    await deployCloudflareOutput(root, { target: { account: accountId, worker: project, takes: 'everything' }, environment: {} }, (command) =>
+      runPublishCommandOutput(root, command),
+    );
+  } else if (config.hosting.provider === 'cloudflare-workers') {
     await withWorkerAccount(root, config.hosting.accountId, (configuration) =>
       runPublishCommand(root, {
         ...command,
@@ -82,7 +89,7 @@ export async function runPublishCommand(root: string, command: ExecutableCommand
   await runPublishProcess(root, command, 'discard');
 }
 
-/** The same run, returning standard output for a command that reports its result there. It stays in this process. */
+/** The same run, returning what the command prints as its result. It stays in this process. */
 export async function runPublishCommandOutput(root: string, command: ExecutableCommand): Promise<string> {
   return runPublishProcess(root, command, 'keep');
 }
@@ -124,7 +131,9 @@ async function runPublishProcess(root: string, command: ExecutableCommand, outpu
     };
     // A build may log a line per page, so output is read and dropped however long it is. Only what is kept as the
     // command's answer is held, up to what one string can hold.
-    child.stdout.on('data', (chunk: Buffer) => {
+    // Cloudflare's `cf` prints its report, with the address it published to, on the error stream.
+    const [answer, other] = command.executable === 'cf' ? [child.stderr, child.stdout] : [child.stdout, child.stderr];
+    answer.on('data', (chunk: Buffer) => {
       if (output === 'keep' && failure === undefined) {
         keptBytes += chunk.length;
         if (keptBytes > PLATFORM_LIMITS.stringUnitsMax) {
@@ -134,7 +143,7 @@ async function runPublishProcess(root: string, command: ExecutableCommand, outpu
         }
       }
     });
-    child.stderr.resume();
+    other.resume();
     const timer = setTimeout(() => stop(described('publish.command.timeLimit')), PUBLISH_LIMITS.commandTimeoutMs);
     child.once('error', () => {
       clearTimeout(timer);
@@ -145,10 +154,18 @@ async function runPublishProcess(root: string, command: ExecutableCommand, outpu
       if (code === 0 && failure === undefined) {
         resolve(Buffer.concat(printed).toString('utf8'));
       } else {
-        reject(new DescribedError(failure ?? described('publish.command.exitFailed', { executable: command.executable, code: String(code) })));
+        reject(new DescribedError(failure ?? exitFailed(root, command.executable, String(code))));
       }
     });
   });
+}
+
+/** A failed command; when the site's Cloudflare adapter is newer than Stacki has been tested with, that may be why. */
+function exitFailed(root: string, executable: string, code: string): Described {
+  const untested = untestedAdapter(root);
+  return untested === undefined
+    ? described('publish.command.exitFailed', { executable, code })
+    : described('publish.command.exitFailedUntested', { executable, code, ...untested });
 }
 
 export function stopPublishProcess(pid: number | undefined): void {

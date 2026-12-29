@@ -60,6 +60,8 @@ export const messages = {
   'publish.cloudflare.noSettings': '{label}: cloudflare.config.ts dosyasında {environment} için ayar yok.',
   'publish.cloudflare.outputUnreadable': 'Stacki derlemenin Cloudflare için ürettiklerini okuyamadığı için hiçbir şey yayımlanmadı.',
   'publish.cloudflare.signIn': 'Stacki Cloudflare oturumunuzu kullanamadığı için hiçbir şey yayımlanmadı. Yayımlama ayarlarında yeniden oturum açın.',
+  'publish.cloudflare.wrongMode':
+    '{label}: derleme {environment} ayarlarını kullanmadığı için hiçbir şey yayımlanmadı. Derleme betiği astro build ile bitmelidir.',
   'publish.command.exitFailed': '{executable} başarısız oldu (çıkış {code}). Kurulumunu kontrol edin.',
   'publish.command.exitFailedUntested': '{executable} başarısız oldu (çıkış {code}). Stacki henüz {name} {version} ile test edilmedi; neden bu olabilir.',
   'publish.command.installTool': '{executable} aracını bu projenin geliştirme bağımlılıklarına yükle.',

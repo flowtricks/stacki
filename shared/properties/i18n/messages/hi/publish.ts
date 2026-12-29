@@ -60,6 +60,8 @@ export const messages = {
   'publish.cloudflare.noSettings': '{label}: cloudflare.config.ts में {environment} के लिए कोई सेटिंग नहीं है।',
   'publish.cloudflare.outputUnreadable': 'बिल्ड ने Cloudflare के लिए जो बनाया, उसे Stacki पढ़ नहीं सका, इसलिए कुछ भी प्रकाशित नहीं हुआ।',
   'publish.cloudflare.signIn': 'Stacki आपका Cloudflare साइन-इन इस्तेमाल नहीं कर सका, इसलिए कुछ भी प्रकाशित नहीं हुआ। प्रकाशन सेटिंग में दोबारा साइन इन करें।',
+  'publish.cloudflare.wrongMode':
+    '{label}: बिल्ड ने {environment} की सेटिंग का उपयोग नहीं किया, इसलिए कुछ भी प्रकाशित नहीं हुआ। इसकी बिल्ड स्क्रिप्ट astro build पर खत्म होनी चाहिए।',
   'publish.command.exitFailed': '{executable} विफल रहा (exit {code})। उसका सेटअप जाँचें।',
   'publish.command.exitFailedUntested': '{executable} विफल रहा (exit {code})। Stacki को अभी {name} {version} के साथ परखा नहीं गया है, वजह यही हो सकती है।',
   'publish.command.installTool': '{executable} को इस प्रोजेक्ट की डेवलपमेंट डिपेंडेंसी में इंस्टॉल करें।',

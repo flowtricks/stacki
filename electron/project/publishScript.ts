@@ -3,6 +3,9 @@
 //
 // Why not npm for every site: `pnpm init` writes `devEngines.packageManager` into package.json, and npm then refuses to
 // run any script there (EBADDEVENGINES), so such a site could never be published.
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { toRecord } from '../../shared/core/record';
 import { scriptCommand } from '../../shared/properties/publishCommands';
 import { detectPackageManager } from './packageManager';
 import { packageManagerInstalled, type ExecutableCommand } from './publishExecutable';
@@ -23,6 +26,18 @@ const PNPM_SCRIPT_ENVIRONMENT: Readonly<Record<string, string>> = {
   pnpm_config_enable_pre_post_scripts: 'true',
   npm_config_enable_pre_post_scripts: 'true',
 };
+
+/** What package.json says a script runs; undefined when it cannot be read or has no such script. */
+export async function siteScript(root: string, script: string): Promise<string | undefined> {
+  try {
+    const manifest: unknown = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8'));
+    const command = toRecord(toRecord(manifest)?.['scripts'])?.[script];
+    return typeof command === 'string' ? command : undefined;
+  } catch {
+    // Running the script says what is wrong with the file.
+    return undefined;
+  }
+}
 
 /** The command that runs `script`. A site whose manager is not on this computer falls back to npm, which comes with Node. */
 export function siteScriptCommand(root: string, script: string, installed: typeof packageManagerInstalled = packageManagerInstalled): ExecutableCommand {

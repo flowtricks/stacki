@@ -12,6 +12,10 @@
 // - `WRANGLER_CI_OVERRIDE_NAME` replaces even `--name`, and `CLOUDFLARE_ENV` picks an environment when `--env`
 //   is absent, so neither is inherited by a destination's command.
 //
+// - From @astrojs/cloudflare 15 on, cloudflare.config.ts holds one full set of settings per mode and the deploy takes
+//   what the build resolved, so nothing is inherited; the same claims are checked on both. The file is code: when it
+//   cannot be read without running it, a destination is refused, because nothing can then be ruled out.
+//
 // Wrangler files are the site's own data: parsed with the same bounded parsers as production's, never executed. The
 // project's own file and the built copy's are both read, so a build cannot rename what production is.
 import path from 'node:path';
@@ -25,6 +29,9 @@ import { parseDestinationTarget, type Destination } from '../../shared/propertie
 import type { WorkerEnvironment } from '../../shared/properties/publishDestinationDefaults';
 import { destinationSiteHosts, productionSiteHosts } from '../../shared/properties/publishDestinationConflicts';
 import { parsePublishedSiteURL } from '../../shared/properties/publishSite';
+import { readCloudflareOutput, type OutputTarget } from './cloudflare/buildOutput';
+import { siteCloudflareSettings } from './cloudflare/siteSettings';
+import { cloudflareWay } from './cloudflare/siteVersion';
 import { readAuthoredWorkerConfig, readWorkerConfig, WORKER_CONFIG_NAMES, type WorkerConfig } from './publishWorkerConfig';
 
 type Table = Readonly<Record<string, unknown>>;
@@ -74,17 +81,18 @@ const ROOTS_MAX = 2;
 
 /** The Wrangler environments the settings can offer. Names that could not be passed to `--env` are left out. */
 export async function readWorkerEnvironments(root: string): Promise<readonly WorkerEnvironment[]> {
-  const authored = await readAuthoredWorkerConfig(root).catch(() => undefined);
+  const read = await authoredConfig(root, '').catch(() => undefined);
+  const authored = read?.ok === true ? read.value : undefined;
   if (authored === undefined) {
     return [];
   }
-  const environments = toRecord(authored.value['env']) ?? {};
+  const environments = toRecord(authored['env']) ?? {};
   return Object.entries(environments).flatMap(([name, input]) => {
     const section = toRecord(input);
     if (section === undefined || !isEnvironmentName(name)) {
       return [];
     }
-    const worker = environmentWorker(authored.value, section, name);
+    const worker = environmentWorker(authored, section, name);
     const siteUrl = ownSiteURL(section);
     return worker === undefined ? [] : [{ name, worker, ...(siteUrl === undefined ? {} : { siteUrl }) }];
   });
@@ -186,8 +194,8 @@ function wranglerProductionHosts(production: PublishConfig, files: readonly Tabl
  * a Worker. A route that cannot be read names nothing here; such a destination cannot take a Cloudflare route.
  */
 export async function knownProductionHosts(production: PublishConfig, root: string): Promise<readonly string[]> {
-  const authored = await authoredConfig(root);
-  const routed = authored.ok && authored.value !== undefined ? wranglerProductionHosts(production, [authored.value.value]) : undefined;
+  const authored = await authoredConfig(root, '');
+  const routed = authored.ok && authored.value !== undefined ? wranglerProductionHosts(production, [authored.value]) : undefined;
   const hosts = [...productionSiteHosts(production), ...(routed ?? [])];
   assert(
     hosts.every((host) => host !== ''),
@@ -236,6 +244,7 @@ function accountWideNames(table: Table): readonly string[] {
     ...named('workflow', workflows, 'name'),
     ...named('queue', entries(toRecord(table['queues'])?.['consumers']), 'queue'),
     ...named('container', entries(table['containers']), 'name'),
+    ...named('address', entries(table['addresses']), 'name'),
   ];
 }
 
@@ -291,12 +300,12 @@ async function readGuard(check: WorkerCheck): Promise<Result<Guard, Described>> 
   assert(check.roots.length <= ROOTS_MAX, 'Only the project and its built copy are read');
   const files: Table[] = [];
   for (const root of check.roots) {
-    const authored = await authoredConfig(root);
+    const authored = await authoredConfig(root, check.destination.label);
     if (!authored.ok) {
       return authored;
     }
     if (authored.value !== undefined) {
-      files.push(authored.value.value);
+      files.push(authored.value);
     }
   }
   const held = heldByOthers(check, files);
@@ -310,9 +319,14 @@ async function readGuard(check: WorkerCheck): Promise<Result<Guard, Described>> 
   return ok({ files, held, productionHosts, protectedHosts: [...new Set(protectedHosts)] });
 }
 
-async function authoredConfig(root: string): Promise<Result<WorkerConfig | undefined, Described>> {
+/** The settings the site's own file holds: cloudflare.config.ts or a Wrangler file, whichever its adapter reads. */
+async function authoredConfig(root: string, label: string): Promise<Result<WorkerConfig['value'] | undefined, Described>> {
+  if (cloudflareWay(root) === 'cf') {
+    const settings = await siteCloudflareSettings(root);
+    return settings.ok ? settings : err(described('publish.cloudflare.configCode', { label }));
+  }
   try {
-    return ok(await readAuthoredWorkerConfig(root));
+    return ok((await readAuthoredWorkerConfig(root))?.value);
   } catch (failure: unknown) {
     if (failure instanceof DescribedError) {
       return err(failure.problem);
@@ -372,11 +386,11 @@ export async function checkWorkerDestination(check: WorkerCheck): Promise<Result
   const { place, destination } = check;
   const deployed = check.roots.at(-1);
   assert(deployed !== undefined, 'There is a folder being deployed');
-  const read = await authoredConfig(deployed);
+  const read = await authoredConfig(deployed, destination.label);
   if (!read.ok) {
     return read;
   }
-  const value = read.value?.value ?? {};
+  const value = read.value ?? {};
   const { protectedHosts } = guard.value;
   if (place.kind === 'worker') {
     const refusal = workerRefusal(check, guard.value, place.project);
@@ -389,7 +403,8 @@ export async function checkWorkerDestination(check: WorkerCheck): Promise<Result
   }
   const section = toRecord(toRecord(value['env'])?.[place.environment]);
   if (section === undefined) {
-    return err(described('publish.destination.error.noEnvironment', { label: destination.label, environment: place.environment }));
+    const key = cloudflareWay(deployed) === 'cf' ? 'publish.cloudflare.noSettings' : 'publish.destination.error.noEnvironment';
+    return err(described(key, { label: destination.label, environment: place.environment }));
   }
   const worker = environmentWorker(value, section, place.environment);
   if (worker === undefined) {
@@ -457,6 +472,41 @@ export async function planWorkerDestination(check: WorkerCheck): Promise<Result<
     // The account is pinned in both places, so an environment cannot send a destination to another account.
     config: { ...value, account_id: place.account, env: { ...environments, [place.environment]: { ...section, account_id: place.account } } },
   });
+}
+
+/**
+ * The deploy for a copy built with @astrojs/cloudflare 15 or newer: the build has resolved every setting for one mode,
+ * so that, and not the file it came from, is what is judged here.
+ */
+export async function planCloudflareDestination(check: WorkerCheck): Promise<Result<OutputTarget, Described>> {
+  const checked = await checkWorkerDestination(check);
+  if (!checked.ok) {
+    return checked;
+  }
+  const root = check.roots.at(-1);
+  assert(root !== undefined, 'There is a folder being deployed');
+  const output = await readCloudflareOutput(root);
+  if (!output.ok) {
+    return output;
+  }
+  const { mode, table } = output.value;
+  const { worker } = checked.value;
+  const { place, destination } = check;
+  const { label } = destination;
+  if (place.kind === 'worker') {
+    return declaresSharedWork(table)
+      ? err(described('publish.destination.error.separateShared', { label }))
+      : ok({ account: place.account, worker, takes: 'alone' });
+  }
+  if (mode !== place.environment || table['name'] !== worker) {
+    return err(described('publish.cloudflare.wrongMode', { label, environment: place.environment }));
+  }
+  const guard = await readGuard(check);
+  if (!guard.ok) {
+    return guard;
+  }
+  const refusal = claimRefusal(check, guard.value, table, guard.value.files.at(-1) ?? {});
+  return refusal === undefined ? ok({ account: place.account, worker, takes: 'everything' }) : err(refusal);
 }
 
 /** A separate Worker takes the top-level config without anything that would reach production's traffic or jobs. */

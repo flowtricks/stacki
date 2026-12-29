@@ -12,9 +12,12 @@ import { err, ok, type Result } from '../../shared/core/result';
 import { described, type Described } from '../../shared/properties/i18n/messageRef';
 import { problemOf } from '../../shared/properties/describedError';
 import { WORKER_NAME_PATTERN, workerHosting, type WorkerSetupRequest, type WorkerSetupResult } from '../../shared/properties/publishWorkerSetup';
-import { installFolders } from '../lib/installFolders';
+import { installedPackageVersion } from '../lib/installFolders';
+import { parseVersion } from '../../shared/properties/packages/semver';
+import { convertWranglerConfig } from './cloudflare/convertConfig';
+import { adapterVersion, CLOUDFLARE_ADAPTER, CLOUDFLARE_CONFIG, cloudflareWay, unmovedWranglerFile } from './cloudflare/siteVersion';
 import { detectPackageManager } from './packageManager';
-import { wranglerInstallArguments } from './publishAccount';
+import { deployToolInstallArguments } from './publishAccount';
 import { runPublishCommand } from './publishCommands';
 import type { ExecutableCommand } from './publishExecutable';
 import { astroConfigSource, outputDirectory, siteFile } from './publishSiteBuild';
@@ -22,13 +25,14 @@ import { WORKER_CONFIG_NAMES, WORKER_READINESS_SEAMS, checkWorkerReady, readWork
 
 /** Astro adapters that build the site for another host; a site using one cannot deploy as a Worker without changing it. */
 const OTHER_HOST_ADAPTERS = ['@astrojs/node', '@astrojs/vercel', '@astrojs/netlify', '@deno/astro-adapter'] as const;
-const CLOUDFLARE_ADAPTER = '@astrojs/cloudflare';
-/** The config file setup writes: JSONC, so it can say who wrote it and why. */
+/** The config file setup writes for Wrangler: JSONC, so it can say who wrote it and why. */
 export const WORKER_CONFIG_WRITTEN = 'wrangler.jsonc';
 
 export interface WorkerSetupSeams extends WorkerReadinessSeams {
   /** Runs a package manager in the site; a test fakes it so no network or process is involved. */
   readonly install: (root: string, command: ExecutableCommand) => Promise<void>;
+  /** Makes cloudflare.config.ts with Cloudflare's own tool; a test stands in for it so nothing is downloaded. */
+  readonly convert: typeof convertWranglerConfig;
   /** Today, for the config's compatibility date. */
   readonly today: () => Date;
 }
@@ -36,6 +40,7 @@ export interface WorkerSetupSeams extends WorkerReadinessSeams {
 export const WORKER_SETUP_SEAMS: WorkerSetupSeams = {
   ...WORKER_READINESS_SEAMS,
   install: runPublishCommand,
+  convert: convertWranglerConfig,
   today: () => new Date(),
 };
 
@@ -43,7 +48,8 @@ export async function setUpWorkerHosting(root: string, request: WorkerSetupReque
   assert(path.isAbsolute(root), 'Worker setup runs on an absolute site folder');
   assert(WORKER_NAME_PATTERN.test(request.project), 'Worker setup has a valid Worker name');
   const hosting = workerHosting(request);
-  const configured = await ensureWorkerConfig(root, request.project, seams.today());
+  const configured =
+    cloudflareWay(root) === 'cf' ? await ensureCloudflareConfig(root, request.project, seams) : await ensureWorkerConfig(root, request.project, seams.today());
   if (!configured.ok) {
     return failed(configured.error);
   }
@@ -84,8 +90,41 @@ async function ensureWorkerConfig(root: string, project: string, today: Date): P
   return ok(undefined);
 }
 
+/**
+ * The same for a site on @astrojs/cloudflare 15 or newer: the smallest settings that deploy it, written as
+ * cloudflare.config.ts by Cloudflare's own tool. A Wrangler file it still has holds settings of its own, so nothing is
+ * made up beside it: Settings, then Packages, carries those over.
+ */
+async function ensureCloudflareConfig(root: string, project: string, seams: WorkerSetupSeams): Promise<Result<void, Described>> {
+  if (existsSync(path.join(root, CLOUDFLARE_CONFIG))) {
+    return ok(undefined);
+  }
+  const unmoved = unmovedWranglerFile(root);
+  if (unmoved !== undefined) {
+    return err(described('publish.cloudflare.needsConfig', { file: unmoved }));
+  }
+  const site = await inspectSite(root);
+  if (!site.ok) {
+    return site;
+  }
+  const converted = await seams.convert(WORKER_CONFIG_WRITTEN, workerConfigSource(project, compatibilityDate(seams.today()), site.value));
+  if (!converted.ok) {
+    return err(described('publish.worker.setup.writeFailed'));
+  }
+  assert(converted.value.left.length === 0, 'Stacki’s own settings all fit cloudflare.config.ts');
+  try {
+    await writeFile(path.join(root, CLOUDFLARE_CONFIG), converted.value.text, { encoding: 'utf8', flag: 'wx' });
+  } catch (failure: unknown) {
+    console.warn('Worker setup could not write cloudflare.config.ts.', problemOf(failure).message);
+    return err(described('publish.worker.setup.writeFailed'));
+  }
+  return ok(undefined);
+}
+
 async function ensureWorkerTool(root: string, seams: WorkerSetupSeams): Promise<Result<void, Described>> {
-  if (seams.toolInstalled(root)) {
+  // The settings file itself imports from `cf`, so there Stacki's own copy is enough to deploy but not to build.
+  const imported = cloudflareWay(root) === 'cf' && installedPackageVersion(root, 'cf') === undefined && (await importsCf(root));
+  if (seams.toolInstalled(root) && !imported) {
     return ok(undefined);
   }
   if (!existsSync(path.join(root, 'package.json'))) {
@@ -94,7 +133,7 @@ async function ensureWorkerTool(root: string, seams: WorkerSetupSeams): Promise<
   }
   const manager = detectPackageManager(root);
   try {
-    await seams.install(root, { executable: manager, arguments: wranglerInstallArguments(manager), environment: {} });
+    await seams.install(root, { executable: manager, arguments: deployToolInstallArguments(manager, cloudflareWay(root)), environment: {} });
   } catch (failure: unknown) {
     // The installer's own words can carry registry credentials; only a sanitized sentence leaves main.
     console.warn('Worker setup could not install the deploy tool.', problemOf(failure).message);
@@ -104,6 +143,10 @@ async function ensureWorkerTool(root: string, seams: WorkerSetupSeams): Promise<
     return ok(undefined);
   }
   return err(described('publish.worker.setup.installFailed'));
+}
+
+async function importsCf(root: string): Promise<boolean> {
+  return /['"]cf\/config['"]/.test((await siteFile(path.join(root, CLOUDFLARE_CONFIG))) ?? '');
 }
 
 /** How a site builds, read as data only: setup never runs site code to find out. */
@@ -132,7 +175,7 @@ export async function inspectSite(root: string): Promise<Result<SiteBuild, Descr
   }
   const adapter = dependencies[CLOUDFLARE_ADAPTER];
   if (adapter !== undefined) {
-    return ok({ kind: 'cloudflare-adapter', directory, adapterMajor: majorVersion(adapter) ?? (await installedMajorVersion(root, CLOUDFLARE_ADAPTER)) });
+    return ok({ kind: 'cloudflare-adapter', directory, adapterMajor: parseVersion(adapterVersion(root) ?? '')?.major });
   }
   if (OTHER_HOST_ADAPTERS.some((name) => dependencies[name] !== undefined)) {
     return err(described('publish.worker.setup.otherHost'));
@@ -165,33 +208,6 @@ export function workerConfigSource(project: string, date: string, site: SiteBuil
 export function compatibilityDate(today: Date): string {
   assert(Number.isFinite(today.getTime()), 'Today is a real date');
   return today.toISOString().slice(0, 10);
-}
-
-function majorVersion(range: unknown): number | undefined {
-  if (typeof range !== 'string') {
-    return undefined;
-  }
-  // The range can sit elsewhere with pnpm and Bun: `catalog:astro7` names a list in the workspace, not a version.
-  if (/^(?:catalog|workspace):/.test(range)) {
-    return undefined;
-  }
-  const match = /(\d+)/.exec(range);
-  return match?.[1] === undefined ? undefined : Number.parseInt(match[1], 10);
-}
-
-/** The major of the copy installed for the site, for a package.json that does not say: `catalog:` or `latest`. */
-async function installedMajorVersion(root: string, name: string): Promise<number | undefined> {
-  for (const folder of installFolders(root)) {
-    const manifest = await siteFile(path.join(folder, 'node_modules', name, 'package.json'));
-    if (manifest !== undefined) {
-      try {
-        return majorVersion(record(JSON.parse(manifest))['version']);
-      } catch {
-        return undefined;
-      }
-    }
-  }
-  return undefined;
 }
 
 function optionalRecord(input: unknown): Readonly<Record<string, unknown>> {

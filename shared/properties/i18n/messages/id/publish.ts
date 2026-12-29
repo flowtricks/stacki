@@ -59,6 +59,8 @@ export const messages = {
   'publish.cloudflare.outputUnreadable': 'Stacki tidak bisa membaca hasil build untuk Cloudflare, jadi tidak ada yang dipublikasikan.',
   'publish.cloudflare.signIn':
     'Stacki tidak bisa memakai proses masuk Cloudflare Anda, jadi tidak ada yang dipublikasikan. Masuk lagi di pengaturan Publikasi.',
+  'publish.cloudflare.wrongMode':
+    '{label}: build tidak memakai pengaturan untuk {environment}, jadi tidak ada yang dipublikasikan. Skrip build-nya harus diakhiri dengan astro build.',
   'publish.command.exitFailed': '{executable} gagal (kode keluar {code}). Periksa penyiapannya.',
   'publish.command.exitFailedUntested': '{executable} gagal (kode keluar {code}). Stacki belum diuji dengan {name} {version}, dan itu mungkin penyebabnya.',
   'publish.command.installTool': 'Instal {executable} di dependensi pengembangan proyek ini.',

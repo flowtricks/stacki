@@ -1,7 +1,8 @@
 // Where this site is published, as far as Redirects needs to know: whether its host reads a `_redirects` file
 // (Cloudflare Pages and Workers, Netlify), and which hosting adapter astro.config names. Cloudflare is found the
-// way the robots.txt editor finds it (its adapter package or a Wrangler file) and from the site's own
+// way the robots.txt editor finds it (its adapter package, a Wrangler file or cloudflare.config.ts) and from the site's own
 // publishing settings and destinations; a settings file that cannot be read is treated as saying nothing.
+import { CLOUDFLARE_CONFIG, WRANGLER_FILES } from '../cloudflare/siteVersion';
 import { readPublishConfig } from '../publishConfig';
 import { readPublishDestinations } from '../publishDestination';
 import { readProjectFile } from '../seo/seoFiles';
@@ -36,7 +37,7 @@ function present(root: string, file: string): boolean {
 /** The host that serves `_redirects` for this site, when there is one. */
 export function fileHostOf(model: Pick<SiteModel, 'root' | 'dependencies'>): FileHost | undefined {
   const providers = publishedTo(model.root);
-  const wrangler = ['wrangler.jsonc', 'wrangler.json', 'wrangler.toml'].some((file) => present(model.root, file));
+  const wrangler = [...WRANGLER_FILES, CLOUDFLARE_CONFIG].some((file) => present(model.root, file));
   if (providers.has('cloudflare') || providers.has('cloudflare-workers') || wrangler || model.dependencies.has('@astrojs/cloudflare')) {
     return 'cloudflare';
   }

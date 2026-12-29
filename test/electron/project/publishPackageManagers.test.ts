@@ -12,7 +12,7 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 import test, { type TestContext } from 'node:test';
 import { git, setToolPathHome } from '#dist/electron/lib/nodeTools.js';
-import { wranglerInstallArguments } from '#dist/electron/project/publishAccount.js';
+import { deployToolInstallArguments } from '#dist/electron/project/publishAccount.js';
 import { runPublishCommandOutput, runPublishScripts } from '#dist/electron/project/publishCommands.js';
 import { packageManagerInstalled, projectHasWrangler, resolvePublishExecutable } from '#dist/electron/project/publishExecutable.js';
 import { siteScriptCommand } from '#dist/electron/project/publishScript.js';
@@ -197,7 +197,7 @@ test('Wrangler is added by pnpm to a site that is also the root of a workspace',
     manifest: { dependencies: { tiny: '1.0.0' } },
     files: { 'pnpm-workspace.yaml': "packages:\n  - 'packages/*'\n" },
   });
-  const list = wranglerInstallArguments('pnpm');
+  const list = deployToolInstallArguments('pnpm', 'wrangler');
   assert.ok(list.includes('--config.ignore-workspace-root-check=true'));
   await runPublishCommandOutput(site.root, { executable: 'pnpm', arguments: list, environment: {} });
   assert.ok(projectHasWrangler(site.root));

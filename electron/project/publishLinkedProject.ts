@@ -6,6 +6,8 @@ import { record } from '../../shared/core/boundary';
 import type { Hosting } from '../../shared/properties/publishConfig';
 import { parsePublishedSiteURL } from '../../shared/properties/publishSite';
 import { discoveryIdentifier, discoveryList, type DiscoveryProvider, type PublishProject } from '../../shared/properties/publishDiscovery';
+import { siteCloudflareSettings } from './cloudflare/siteSettings';
+import { cloudflareWay } from './cloudflare/siteVersion';
 import { cloudflareProjects, cloudflareAccounts, cloudflareWorkers } from './publishDiscoveryCloudflare';
 
 // Read existing links only: discovery never creates or relinks a remote project.
@@ -95,7 +97,12 @@ export async function configuredWorkerSiteURL(
   return domains.sort()[0];
 }
 
-async function linkedWranglerConfig(root: string): Promise<Record<string, unknown> | undefined> {
+async function linkedWranglerConfig(root: string): Promise<Readonly<Record<string, unknown>> | undefined> {
+  if (cloudflareWay(root) === 'cf') {
+    // A config that cannot be read without running it links nothing; the person picks the project instead.
+    const settings = await siteCloudflareSettings(root);
+    return settings.ok ? settings.value : undefined;
+  }
   for (const filename of ['wrangler.json', 'wrangler.jsonc', 'wrangler.toml']) {
     const source = await linkedSource(root, filename);
     if (source !== undefined) {

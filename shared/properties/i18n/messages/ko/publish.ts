@@ -58,6 +58,8 @@ export const messages = {
   'publish.cloudflare.noSettings': '{label}: cloudflare.config.ts에 {environment} 설정이 없습니다.',
   'publish.cloudflare.outputUnreadable': 'Stacki가 Cloudflare용 빌드 결과를 읽지 못해 아무것도 게시되지 않았습니다.',
   'publish.cloudflare.signIn': 'Stacki가 Cloudflare 로그인 정보를 사용하지 못해 아무것도 게시되지 않았습니다. 게시 설정에서 다시 로그인하세요.',
+  'publish.cloudflare.wrongMode':
+    '{label}: 빌드가 {environment} 설정을 사용하지 않아 아무것도 게시되지 않았습니다. 빌드 스크립트는 astro build로 끝나야 합니다.',
   'publish.command.exitFailed': '{executable}이(가) 실패했습니다(종료 코드 {code}). 설정을 확인하세요.',
   'publish.command.exitFailedUntested':
     '{executable}이(가) 실패했습니다(종료 코드 {code}). Stacki는 아직 {name} {version}에서 테스트되지 않았으며, 이것이 원인일 수 있습니다.',

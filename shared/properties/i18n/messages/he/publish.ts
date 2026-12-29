@@ -57,6 +57,7 @@ export const messages = {
   'publish.cloudflare.noSettings': '{label}: ב-cloudflare.config.ts אין הגדרות עבור {environment}.',
   'publish.cloudflare.outputUnreadable': 'Stacki לא הצליח לקרוא את מה שה-build יצר עבור Cloudflare, ולכן שום דבר לא פורסם.',
   'publish.cloudflare.signIn': 'Stacki לא הצליח להשתמש בכניסה שלכם ל-Cloudflare, ולכן שום דבר לא פורסם. היכנסו שוב בהגדרות הפרסום.',
+  'publish.cloudflare.wrongMode': '{label}: ה-build לא השתמש בהגדרות של {environment}, ולכן שום דבר לא פורסם. סקריפט ה-build צריך להסתיים ב-astro build.',
   'publish.command.exitFailed': '{executable} נכשל (קוד יציאה {code}). יש לבדוק את ההגדרה שלו.',
   'publish.command.exitFailedUntested': '{executable} נכשל (קוד יציאה {code}). Stacki עדיין לא נבדק עם {name} {version}, וזו עשויה להיות הסיבה.',
   'publish.command.installTool': 'התקנת {executable} בתלויות הפיתוח של הפרויקט הזה.',

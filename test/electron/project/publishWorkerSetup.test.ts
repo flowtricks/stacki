@@ -8,7 +8,14 @@ import test, { type TestContext } from 'node:test';
 import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { setUpWorkerHosting, inspectSite, outputDirectory, workerConfigSource, compatibilityDate } from '#dist/electron/project/publishWorkerSetup.js';
+import {
+  setUpWorkerHosting,
+  inspectSite,
+  outputDirectory,
+  workerConfigSource,
+  compatibilityDate,
+  type WorkerSetupSeams,
+} from '#dist/electron/project/publishWorkerSetup.js';
 import { checkWorkerReady, workerConfigParse } from '#dist/electron/project/publishWorkerConfig.js';
 import { checkHostingReady } from '#dist/electron/project/publishCommands.js';
 import { DEFAULT_PUBLISH_CONFIG } from '#dist/shared/properties/publishConfig.js';
@@ -37,6 +44,7 @@ function fakeTool(options: { readonly installed: boolean; readonly installWorks:
     seams: {
       toolInstalled: () => installed,
       today,
+      convert: async () => assert.fail('A site on Wrangler never needs cloudflare.config.ts'),
       install: async (root: string, command: { readonly executable: string; readonly arguments: readonly string[] }) => {
         installs.push({ root, executable: command.executable, arguments: command.arguments });
         if (!options.installWorks) {
@@ -71,7 +79,7 @@ test('Add Worker sets up a static Astro site so Publish’s readiness check pass
     assets: { directory: './dist' },
   });
   // The deploy tool was added with the site's own package manager, as a development dependency.
-  assert.deepEqual(tool.installs, [{ root, executable: 'npm', arguments: ['install', '--save-dev', 'wrangler'] }]);
+  assert.deepEqual(tool.installs, [{ root, executable: 'npm', arguments: ['install', '--save-dev', 'wrangler@4'] }]);
   const ready = await checkWorkerReady(root, tool.seams);
   assert.ok(ready.ok);
   // Setting up again is a no-op that stays ready: the config is the site's now and is never rewritten.
@@ -170,6 +178,46 @@ test('An authored config that already deploys only needs the tool', async (conte
   assert.equal((await setUpWorkerHosting(root, request, tool.seams)).kind, 'ready');
   assert.equal(await readFile(path.join(root, 'wrangler.jsonc'), 'utf8'), authored);
   assert.equal(tool.installs.length, 1);
+});
+
+const adapter15 = {
+  'package.json': JSON.stringify({ dependencies: { astro: '^7.5.0', '@astrojs/cloudflare': '^15.0.0' } }),
+  'astro.config.mjs': 'export default {};\n',
+  'node_modules/@astrojs/cloudflare/package.json': JSON.stringify({ name: '@astrojs/cloudflare', version: '15.0.1' }),
+};
+
+test('A site on adapter 15 gets cloudflare.config.ts and the cf tool its config imports', async (context) => {
+  const root = await site(context, adapter15);
+  const tool = fakeTool({ installed: true, installWorks: true });
+  const given: unknown[] = [];
+  const convert: WorkerSetupSeams['convert'] = async (filename, source) => {
+    given.push(workerConfigParse(filename, source));
+    return { ok: true, value: { text: 'import { defineConfig } from "cf/config";\nexport default defineConfig({});\n', left: [] } };
+  };
+  assert.equal((await setUpWorkerHosting(root, request, { ...tool.seams, convert })).kind, 'ready');
+  assert.deepEqual(given, [
+    {
+      main: '@astrojs/cloudflare/entrypoints/server',
+      name: 'my-site',
+      compatibility_date: '2026-11-24',
+      compatibility_flags: ['nodejs_compat'],
+      assets: { binding: 'ASSETS', directory: './dist' },
+    },
+  ]);
+  assert.match(await readFile(path.join(root, 'cloudflare.config.ts'), 'utf8'), /cf\/config/);
+  await assert.rejects(readFile(path.join(root, 'wrangler.jsonc')), 'No Wrangler file is written, which the adapter would refuse');
+  // Stacki's own copy could deploy it, but the site's build imports from `cf`.
+  assert.deepEqual(tool.installs, [{ root, executable: 'npm', arguments: ['install', '--save-dev', 'cf@1'] }]);
+});
+
+test('A site on adapter 15 that still has a Wrangler file is told what it needs, not given a second set of settings', async (context) => {
+  const root = await site(context, { ...adapter15, 'wrangler.jsonc': '{"name":"mine","main":"./worker.js"}' });
+  const convert: WorkerSetupSeams['convert'] = async () => assert.fail('The person’s own settings are not replaced by made-up ones');
+  const result = await setUpWorkerHosting(root, request, { ...fakeTool({ installed: true, installWorks: true }).seams, convert });
+  assert.deepEqual(result.kind === 'failed' ? result.messageRef : undefined, {
+    key: 'publish.cloudflare.needsConfig',
+    params: { file: 'wrangler.jsonc' },
+  });
 });
 
 test('Setup helpers hold their bounds', () => {

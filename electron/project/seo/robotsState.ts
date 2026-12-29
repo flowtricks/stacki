@@ -15,6 +15,7 @@ import {
 } from '../../../shared/properties/seo/seoContract';
 import { SEO_LIMITS } from '../../../shared/properties/seo/seoLimits';
 import { hasControlCharacter } from '../../../shared/properties/seo/seoValues';
+import { CLOUDFLARE_CONFIG, WRANGLER_FILES } from '../cloudflare/siteVersion';
 import { literalOf } from '../astroConfig/configAst';
 import { readRobotsRoute, routeOutput } from './robotsRoute';
 import { builtFile, makerFiles, outsideSources, siteUrl, type SiteModel } from './siteModel';
@@ -151,7 +152,7 @@ function robotsNotes(model: SiteModel, sources: readonly SeoSource[], endpoint: 
   }
   const cloudflare =
     model.dependencies.has('@astrojs/cloudflare') ||
-    ['wrangler.jsonc', 'wrangler.json', 'wrangler.toml'].some((file) => readProjectFile(model.root, file).kind !== 'missing');
+    [...WRANGLER_FILES, CLOUDFLARE_CONFIG].some((file) => readProjectFile(model.root, file).kind !== 'missing');
   if (cloudflare) {
     notes.push({ code: 'cloudflare', detail: '' });
   }

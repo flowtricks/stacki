@@ -62,6 +62,8 @@ export const messages = {
   'publish.cloudflare.outputUnreadable': 'Stacki はビルドが Cloudflare 向けに生成した内容を読み込めなかったため、何も公開されませんでした。',
   'publish.cloudflare.signIn':
     'Stacki は Cloudflare のサインイン情報を使用できなかったため、何も公開されませんでした。公開設定でもう一度サインインしてください。',
+  'publish.cloudflare.wrongMode':
+    '{label}: ビルドで {environment} の設定が使われなかったため、何も公開されませんでした。ビルドスクリプトは astro build で終わる必要があります。',
   'publish.command.exitFailed': '{executable}が失敗しました（終了コード{code}）。セットアップを確認してください。',
   'publish.command.exitFailedUntested':
     '{executable}が失敗しました（終了コード{code}）。Stacki は {name} {version} でのテストがまだ済んでいないため、それが原因の可能性があります。',

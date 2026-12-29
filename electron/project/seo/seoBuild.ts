@@ -22,7 +22,18 @@ import { stopProcessTree } from '../../lib/nodeTools';
 export const SEO_BUILD_PREFIX = 'stacki-seo-build-';
 
 /** Folders of a project that are never copied: installed packages, history and what builds and tools write. */
-const NOT_COPIED: ReadonlySet<string> = new Set(['node_modules', '.git', '.astro', '.vercel', '.netlify', '.output', '.wrangler', '.cache', '.stacki']);
+const NOT_COPIED: ReadonlySet<string> = new Set([
+  'node_modules',
+  '.git',
+  '.astro',
+  '.vercel',
+  '.netlify',
+  '.output',
+  '.wrangler',
+  '.cloudflare',
+  '.cache',
+  '.stacki',
+]);
 
 export interface SeoBuildSeams {
   readonly temporaryRoot: () => string;
