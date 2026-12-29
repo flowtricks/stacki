@@ -16,7 +16,14 @@ export function usePageBackdrop(holderRef: RefObject<HTMLElement>): void {
         return;
       }
       const frame = [...holder.querySelectorAll('iframe')].find((candidate) => candidate.contentWindow === event.source);
-      if (frame !== undefined) {
+      if (frame === undefined) {
+        return;
+      }
+      if (message.covered === 'unknown') {
+        // Marked, so `loaded` below leaves the frame to its page. A page that replaces another in the same frame keeps
+        // the other's backdrop until it knows its own.
+        frame.dataset['pageBackdrop'] ??= 'unknown';
+      } else {
         frame.dataset['pageBackdrop'] = message.covered ? 'covered' : 'white';
       }
     };

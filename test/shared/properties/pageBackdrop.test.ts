@@ -6,7 +6,7 @@ import test from 'node:test';
 import { pageBackdropMessage, parsePageBackdropMessage } from '#dist/shared/properties/pageBackdrop.js';
 
 test('a frame’s message parses back to itself', () => {
-  for (const covered of [true, false]) {
+  for (const covered of [true, false, 'unknown'] as const) {
     assert.deepEqual(parsePageBackdropMessage(pageBackdropMessage({ covered })), { type: 'avb:page-backdrop', covered });
   }
 });

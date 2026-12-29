@@ -21,6 +21,9 @@ const DARK = '#103050';
 const COLORS = { white: [255, 255, 255], app: [25, 25, 25], page: [16, 48, 80], browserDark: [18, 18, 18] };
 // Loads of each dark page: a flash is a race between two processes, so one load proves little.
 const DARK_LOADS = 6;
+// How late the page's messages are in the late case: well past the load event, and short of SLOW_SHEET_MS, so what a page
+// says while its sheet is on its way is still heard before it loads.
+const LATE_MS = 80;
 const RESIZE_STEPS = 60;
 
 // A slow sheet, so the page is parsed (and announced) before its background is known.
@@ -75,8 +78,19 @@ function Harness() {
 }
 createRoot(document.getElementById('root')).render(<Harness />);
 `;
-const HOST =
-  '<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/harness.css"></head><body><div id="root" style="position:absolute;inset:0;background:var(--bg)"></div><script src="/harness.js"></script></body></html>';
+// What a page says and the frame's load event reach the app by two ways, in either order. Heard first in the host, each
+// message is handed on late while `window.lateMs` is set, so the order that a busy computer gives now and then is certain.
+const LATE_MESSAGES = `window.lateMs = 0;
+window.addEventListener('message', (event) => {
+  if (window.lateMs === 0 || !event.isTrusted) { return; }
+  event.stopImmediatePropagation();
+  setTimeout(() => window.dispatchEvent(new MessageEvent('message', { data: event.data, origin: event.origin, source: event.source })), window.lateMs);
+}, true);
+// Every backdrop a frame is given, however short: white behind a page shows only until its first picture is in.
+window.marks = [];
+new MutationObserver((changes) => window.marks.push(...changes.map((change) => change.target.dataset.pageBackdrop)))
+  .observe(document, { subtree: true, attributes: true, attributeFilter: ['data-page-backdrop'] });`;
+const HOST = `<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/harness.css"></head><body><div id="root" style="position:absolute;inset:0;background:var(--bg)"></div><script>${LATE_MESSAGES}</script><script src="/harness.js"></script></body></html>`;
 
 const PROBE = ({ directory, port }) => `
 const { app, BrowserWindow, ipcMain, nativeTheme } = require('electron');
@@ -100,7 +114,7 @@ app.whenReady().then(async () => {
   });
   const host = (code) => win.webContents.executeJavaScript(code);
   const frames = (count) => host('new Promise((resolve) => { let left = ' + count + '; const tick = () => { left -= 1; if (left > 0) { requestAnimationFrame(tick); } else { resolve(); } }; tick(); })');
-  const output = { colors: {}, flashes: {}, error: undefined };
+  const output = { colors: {}, flashes: {}, marks: {}, error: undefined };
   let view = 0;
   const show = (name, options) => { view += options.keep ? 0 : 1; return host('window.show(' + JSON.stringify({ view, mode: options.mode, device: options.device, url: 'http://localhost:${port}/' + name + '?' + Math.random() }) + ')'); };
   // The page's color once it stays put: the wanted one, or what is there when the wait ends.
@@ -143,7 +157,7 @@ app.whenReady().then(async () => {
             if (!keep) { await host('window.show(undefined)'); await settles('app'); }
             seen = [];
             await show(name, { mode, device: 'canvas', keep });
-            await waitFor({ what: name + ' loaded', read: () => host('[...document.querySelectorAll("iframe")].every((frame) => frame.dataset.pageBackdrop !== undefined) && document.querySelectorAll("iframe").length === 1'), until: (done) => done === true });
+            await waitFor({ what: name + ' loaded', read: () => host('[...document.querySelectorAll("iframe")].every((frame) => ["covered", "white"].includes(frame.dataset.pageBackdrop)) && document.querySelectorAll("iframe").length === 1'), until: (done) => done === true });
             await settles(wanted);
             flashes.push(...seen.filter((color) => color !== wanted && color !== 'app' && color !== 'browserDark'));
           }
@@ -151,6 +165,20 @@ app.whenReady().then(async () => {
         }
       }
     }
+    // The same dark page when the app hears its load event before what it says of itself.
+    await host('window.lateMs = ${LATE_MS}');
+    for (const mode of ['canvas', 'preview']) {
+      for (const keep of [false, true]) {
+        if (!keep) { await host('window.show(undefined)'); await settles('app'); }
+        seen = []; await host('window.marks = []');
+        await show('linked', { mode, device: 'canvas', keep });
+        await waitFor({ what: 'linked heard late', read: () => host('[...document.querySelectorAll("iframe")].every((frame) => frame.dataset.pageBackdrop === "covered") && document.querySelectorAll("iframe").length === 1'), until: (done) => done === true });
+        await settles('page');
+        output.marks[mode + (keep ? ' switched to' : ' opened')] = await host('window.marks');
+        output.flashes['linked ' + mode + (keep ? ' switched to' : ' opened') + ', heard late'] = seen.filter((color) => color !== 'page' && color !== 'app');
+      }
+    }
+    await host('window.lateMs = 0');
     // The frame's width moved every animation frame, faster than the page can lay itself out.
     await show('busy', { mode: 'canvas', device: 'phone' });
     await settles('page');
@@ -177,6 +205,11 @@ function check(output) {
   for (const [label, flashes] of Object.entries(output.flashes)) {
     if (flashes.length > 0) {
       failures.push(`${label}: no other color flashes (${flashes.join(' ')})`);
+    }
+  }
+  for (const [label, marks] of Object.entries(output.marks)) {
+    if (marks.includes('white')) {
+      failures.push(`linked ${label}, heard late: never given a white backdrop (${marks.join(' ')})`);
     }
   }
   if (output.whiteEdge !== 0) {

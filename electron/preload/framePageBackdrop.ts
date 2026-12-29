@@ -16,6 +16,9 @@ export function installPageBackdropReport(send: (message: unknown) => void): voi
     return;
   }
   post = send;
+  // Before the page is even parsed: the app hears a frame's load event and its messages in either order, and gives a
+  // frame that has said nothing by then a white backdrop, which flashed on a dark page whose answer came second.
+  post(pageBackdropMessage({ covered: 'unknown' }));
   // At once, not on the next animation frame: the app swaps a new page in as soon as it is mapped, right after this.
   document.addEventListener('readystatechange', () => {
     observePage();
@@ -77,7 +80,9 @@ function schedule(): void {
 }
 
 function report(): void {
-  const covered = pageCoversCanvas();
+  // Loaded and still unknown is a document with no <body> (an SVG file): it is given white, like any page without a
+  // background, because the app leaves the answer to this script.
+  const covered = pageCoversCanvas() ?? (loaded ? false : undefined);
   if (covered === undefined || covered === lastCovered) {
     return;
   }

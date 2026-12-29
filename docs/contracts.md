@@ -706,6 +706,8 @@ the value cache's selection and history invalidation and never becomes editable 
   is parsed and its style sheets are in, and when the answer changes: `covered` is true when the page paints its whole
   canvas (a background on `<html>` or `<body>`, or `color-scheme: dark`). Until it reports, and for a covered page, the
   app's dark canvas stays behind the frame, so white never flashes on a dark page. Nothing is written into the page.
+  Its first word, before the page is parsed, is `covered: 'unknown'`: a frame's load event and its messages arrive in
+  either order, and only a frame that has said nothing at all by its load event (no Stacki client) is given white then.
 - `avb:canvas-context` `{ id, component?, selection? }` (editor → frame, id a safe integer; `component` the
   project-relative file of the component the canvas shows, `selection` the selected node's path, each a plain path
   checked by `canvasContextComponent`/`canvasContextSelection`) asks the page's context for a component canvas
