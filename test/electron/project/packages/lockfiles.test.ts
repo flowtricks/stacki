@@ -173,6 +173,36 @@ test('Bun’s text lock, with its trailing commas', () => {
   assert.deepEqual(parseJsonWithCommas('{ "a": "x,]", "b": [1, 2,], }'), { a: 'x,]', b: [1, 2] });
 });
 
+test('Bun’s packages from elsewhere have no version to ask about, and do not make the read incomplete', () => {
+  const lock = readLockfile(
+    'bun.lock',
+    `{
+  "lockfileVersion": 3,
+  "workspaces": { "": { "name": "top" }, "apps/web": { "name": "web", "dependencies": { "astro": "^7.4.0" } } },
+  "packages": {
+    "@astrojs/mdx": ["@astrojs/mdx@4.0.1", "https://packages.example.com/@astrojs/mdx/-/mdx-4.0.1.tgz", {}, "sha512-a"],
+    "alias": ["real@1.0.0", "", {}, "sha512-b"],
+    "astro": ["astro@6.0.0", "", {}, "sha512-c"],
+    "web/astro": ["astro@7.4.13", "", {}, "sha512-d"],
+    "folder": ["folder@file:folder", {}],
+    "git-lib": ["git-lib@git+ssh://git@example.com/a/b.git#abc", {}, "abc"],
+    "hub-lib": ["hub-lib@github:a/b#abc", {}, "a-b-abc", "sha512-e"],
+    "tar-lib": ["tar-lib@./tar-lib.tgz", {}, "sha512-f"],
+    "web": ["web@workspace:apps/web"],
+  },
+}`,
+    { specs: new Map([...SPECS, ['alias', 'npm:real@1.0.0']]), importer: 'apps/web' },
+  );
+  assert.ok(lock.kind === 'read');
+  assert.equal(lock.complete, true);
+  assert.equal(lock.direct.get('astro'), '7.4.13', 'a workspace member’s own version goes before the shared one');
+  assert.equal(lock.direct.get('alias'), '1.0.0');
+  assert.equal(lock.entries.get('web/astro'), '7.4.13');
+  const sent = lock.all.filter((entry) => entry.registry).map((entry) => `${entry.name}@${entry.version}`);
+  assert.deepEqual(sent, ['real@1.0.0', 'astro@6.0.0', 'astro@7.4.13'], 'only packages of the public registry are ever sent');
+  assert.equal(lock.all.filter((entry) => !entry.registry).length, 5, 'the others are counted as not checked');
+});
+
 test('damaged, binary and oversized lockfiles are said to be so', () => {
   assert.equal(readLockfile('package-lock.json', '{ nope', CONTEXT).kind, 'unreadable');
   assert.equal(readLockfile('package-lock.json', '[]', CONTEXT).kind, 'unreadable');

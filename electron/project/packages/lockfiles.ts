@@ -13,6 +13,8 @@ import { parseVersion } from '../../../shared/properties/packages/semver';
 
 export const LOCKFILE_NAMES = ['package-lock.json', 'npm-shrinkwrap.json', 'pnpm-lock.yaml', 'yarn.lock', 'bun.lock', 'bun.lockb'] as const;
 export type LockfileName = (typeof LOCKFILE_NAMES)[number];
+/** Bun's: the text one first, which Bun reads when both are there. */
+export const BUN_LOCKFILES = ['bun.lock', 'bun.lockb'] as const satisfies readonly LockfileName[];
 
 export interface LockedPackage {
   readonly name: string;
@@ -30,6 +32,11 @@ export type LockfileRead =
       readonly all: readonly LockedPackage[];
       /** False when entries were skipped (unreadable, past a bound): what was not read is "Not checked". */
       readonly complete: boolean;
+      /**
+       * Bun only, else empty: every entry of bun.lock as it names it, `name` or `parent/name` where the parent has a
+       * version of its own. Bun installs missing peers itself, and in its isolated layout only this file shows them.
+       */
+      readonly entries: ReadonlyMap<string, string>;
     }
   | { readonly kind: 'binary' }
   | { readonly kind: 'unreadable' };
@@ -47,7 +54,22 @@ class Collector {
   readonly direct = new Map<string, string>();
   private readonly seen = new Set<string>();
   readonly all: LockedPackage[] = [];
+  readonly entries = new Map<string, string>();
   complete = true;
+
+  /** A package from Git, a folder or a file: it has no version to ask about, and is counted as not checked. */
+  addElsewhere(name: string, resolution: string): void {
+    const key = `${name}@${resolution}`;
+    if (this.seen.has(key)) {
+      return;
+    }
+    if (this.all.length >= PACKAGES_LIMITS.lockPackagesMax) {
+      this.complete = false;
+      return;
+    }
+    this.seen.add(key);
+    this.all.push({ name, version: resolution, registry: false });
+  }
 
   add(name: string | undefined, version: string | undefined, origin: { readonly registry: boolean }): void {
     if (name === undefined || version === undefined || parseVersion(version) === undefined) {
@@ -68,7 +90,7 @@ class Collector {
 
   result(): LockfileRead {
     assert(this.all.length <= PACKAGES_LIMITS.lockPackagesMax, 'A lockfile read is bounded');
-    return { kind: 'read', direct: this.direct, all: this.all, complete: this.complete };
+    return { kind: 'read', direct: this.direct, all: this.all, complete: this.complete, entries: this.entries };
   }
 }
 
@@ -303,12 +325,17 @@ export function parseJsonWithCommas(text: string): unknown {
   return parseJson(out);
 }
 
+/** How bun.lock writes a package that is not from a registry: a folder, a file, Git or an address. */
+const ELSEWHERE = /^(?:file:|git\+|git:|github:|gitlab:|bitbucket:|https?:|\.{0,2}\/)|\.(?:tgz|tar\.gz)$/;
+
 function readBun(text: string, context: LockContext): LockfileRead {
   const lock = toRecord(parseJsonWithCommas(text));
   if (lock === undefined) {
     return { kind: 'unreadable' };
   }
   const collector = new Collector();
+  // A workspace member's own version is under the member's name: `web/tiny-lib` beside the shared `tiny-lib`.
+  const member = toRecord(toRecord(lock['workspaces'])?.[context.importer])?.['name'];
   for (const [key, entry] of Object.entries(toRecord(lock['packages']) ?? {})) {
     if (!Array.isArray(entry)) {
       collector.complete = false;
@@ -320,13 +347,30 @@ function readBun(text: string, context: LockContext): LockfileRead {
       collector.complete = false;
       continue;
     }
-    const at = ident.lastIndexOf('@');
+    // After the name, not the last `@`: `lib@git+ssh://git@github.com/…` has a second one.
+    const at = ident.indexOf('@', 1);
     const name = at > 0 ? packageNameOf(ident.slice(0, at)) : undefined;
     const version = at > 0 ? ident.slice(at + 1) : undefined;
+    if (version !== undefined && /^(?:workspace|link):/.test(version)) {
+      continue; // The project's own folders, which no install brings in.
+    }
+    if (name !== undefined && version !== undefined && parseVersion(version) === undefined && ELSEWHERE.test(version)) {
+      collector.addElsewhere(name, version);
+      continue;
+    }
+    // The default registry is written as an empty address; a mirror or a private one in full.
     collector.add(name, version, { registry: registryField === '' });
-    // The top-level entry for a name is the one the project's own packages resolve to.
-    if (name !== undefined && version !== undefined && key === name && context.specs.has(name)) {
-      collector.direct.set(name, version);
+    if (name === undefined || version === undefined) {
+      continue;
+    }
+    collector.entries.set(key, version);
+    // The top-level entry for a name is the one the project's own packages resolve to. The key is the name
+    // package.json lists, which for an alias (`npm:other@1`) is not the package's own.
+    const own = typeof member === 'string' && context.importer !== '' && key.startsWith(`${member}/`) ? key.slice(member.length + 1) : undefined;
+    if (own !== undefined && context.specs.has(own)) {
+      collector.direct.set(own, version);
+    } else if (context.specs.has(key) && !collector.direct.has(key)) {
+      collector.direct.set(key, version);
     }
   }
   return collector.result();
