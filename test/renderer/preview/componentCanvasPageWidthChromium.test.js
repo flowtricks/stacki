@@ -176,7 +176,7 @@ const LABELS = \`(() => {
 app.on('window-all-closed', () => {});
 app.whenReady().then(async () => {
   const results = {};
-  const win = new BrowserWindow({ show: false, width: ${NARROW_PX}, height: ${HEIGHT_PX}, useContentSize: true, webPreferences: { backgroundThrottling: false } });
+  const win = new BrowserWindow({ show: false, width: ${NARROW_PX}, height: ${HEIGHT_PX}, useContentSize: true, webPreferences: { backgroundThrottling: false, offscreen: true } });
   try {
     for (const name of ${JSON.stringify(Object.keys(CASES))}) {
       await win.loadFile(path.join(DIRECTORY, name + '.html'));

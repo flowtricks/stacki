@@ -50,13 +50,7 @@ app.on('window-all-closed', () => {});
 app.whenReady().then(async () => {
   // The canvas page in a frame of the editor's, as in the app, with the app's own preload in it: its move drag listens
   // to the same presses the resize takes, and must start no move for them.
-  const win = new BrowserWindow({
-    show: false,
-    width: ${WINDOW.width},
-    height: ${WINDOW.height},
-    useContentSize: true,
-    webPreferences: { backgroundThrottling: false, preload: ${JSON.stringify(PRELOAD)}, nodeIntegrationInSubFrames: true, sandbox: false, contextIsolation: true },
-  });
+  const win = new BrowserWindow({ show: false, width: ${WINDOW.width}, height: ${WINDOW.height}, useContentSize: true, webPreferences: { backgroundThrottling: false, offscreen: true, preload: ${JSON.stringify(PRELOAD)}, nodeIntegrationInSubFrames: true, sandbox: false, contextIsolation: true } });
   try {
     await win.loadFile(path.join(DIRECTORY, 'host.html'));
     // The OS clamps a window to its screen: Linux CI's 1280 px Xvfb screen left the second group's right edge (near

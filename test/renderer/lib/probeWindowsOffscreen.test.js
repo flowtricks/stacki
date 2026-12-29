@@ -6,6 +6,8 @@
 // dictationSettingsChromium 25 s to 3 s, each passing both ways and on macOS. The scheduled full suite (run
 // 47518432764) then lost two more on Linux and Windows: robotsEditorChromium was killed at 120 s (17 s offscreen in
 // the image), and cmsTableGeometryChromium read a scroll before the frame that delivers its event.
+// The component canvas probes wait on hundreds of frames each: run 52430575436 drew about five a second for them on Linux
+// and Windows, 88 s and 95 s for componentCanvasPageWidthChromium's 400 frames with a kill at 120 s.
 // Method: read each listed suite's source and require offscreen rendering on every hidden window its probe opens, so
 // a later edit that drops it fails here, in a second, instead of slowing Linux CI toward the kill.
 
@@ -22,9 +24,14 @@ const OFFSCREEN_PROBES = [
   'test/renderer/app/dictationSettingsChromium.test.js',
   'test/renderer/robots/robotsEditorChromium.test.js',
   'test/renderer/cms/cmsTableGeometryChromium.test.js',
+  'test/renderer/preview/componentCanvasHugChromium.test.js',
+  'test/renderer/preview/componentCanvasPageWidthChromium.test.js',
+  'test/renderer/preview/componentCanvasFitChromium.test.js',
+  'test/renderer/preview/componentCanvasResizeChromium.test.js',
 ];
 
-const HIDDEN_WINDOW = /new BrowserWindow\(\{ show: false,[^\n]*/g;
+// Opened directly, or at a size every runner grants (test/helpers/probeWindow.js).
+const HIDDEN_WINDOW = /(?:new BrowserWindow\(|openProbeWindow\(BrowserWindow, )\{ show: false,[^\n]*/g;
 const WINDOWS_MAX = 10;
 
 test('every hidden window these probes open renders offscreen', () => {

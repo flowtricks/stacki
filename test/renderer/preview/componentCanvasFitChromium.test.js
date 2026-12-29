@@ -121,7 +121,7 @@ const MEASURE = \`(() => {
 app.on('window-all-closed', () => {});
 app.whenReady().then(async () => {
   const results = [];
-  const win = new BrowserWindow({ show: false, width: ${WINDOW.width}, height: ${WINDOW.height}, useContentSize: true, webPreferences: { backgroundThrottling: false } });
+  const win = new BrowserWindow({ show: false, width: ${WINDOW.width}, height: ${WINDOW.height}, useContentSize: true, webPreferences: { backgroundThrottling: false, offscreen: true } });
   try {
    for (const scene of ${JSON.stringify(Object.keys(SCENES))}) {
     await win.loadFile(path.join(DIRECTORY, 'canvas-' + scene + '.html'));
