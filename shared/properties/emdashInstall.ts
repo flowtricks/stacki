@@ -49,10 +49,39 @@ export const EMDASH_LIVE_CONFIG_TEXT = [
 /** The paths the guide says to keep out of git (EmDash's local database, its media folder and the key file). */
 export const EMDASH_IGNORE_LINES = ['data.db', 'uploads/', '.env'] as const;
 /** The guide's key command. Stacki runs it itself (its output is never shown, so a key is never on screen) only when the project has no .env yet. */
-export const EMDASH_SECRETS_COMMAND = 'npx emdash secrets generate --write .env';
+export const EMDASH_SECRETS_ARGUMENTS = ['emdash', 'secrets', 'generate', '--write', '.env'] as const;
 /** EmDash's own database setup: `emdash init` creates the local SQLite file and runs the core migrations (its CLI reference). */
 export const EMDASH_INIT_ARGUMENTS = ['emdash', 'init'] as const;
-export const EMDASH_SECRETS_ARGUMENTS = ['emdash', 'secrets', 'generate', '--write', '.env'] as const;
+
+/**
+ * How the project's own manager runs the EmDash command it installed. A project on pnpm or Bun may be on a computer
+ * with no npm, so no npx. The switch: from version 11 pnpm installs before it runs a command when it finds something
+ * changed, and the packages were installed a moment ago.
+ */
+export function emDashCli(manager: PackageManager, args: readonly string[]): { readonly program: string; readonly args: readonly string[] } {
+  switch (manager) {
+    case 'npm':
+    case 'yarn':
+      return { program: 'npx', args };
+    case 'pnpm':
+      return { program: 'pnpm', args: ['--config.verify-deps-before-run=false', 'exec', ...args] };
+    case 'bun':
+      return { program: 'bun', args: ['x', ...args] };
+    default: {
+      const exhaustive: never = manager;
+      return exhaustive;
+    }
+  }
+}
+
+/** The key command as a person types it, in the project's own manager. */
+export function emDashSecretsCommand(manager: PackageManager): string {
+  // Typed in a terminal, pnpm's switch adds nothing: the person sees and answers what pnpm says.
+  const { program, args } =
+    manager === 'pnpm' ? { program: 'pnpm', args: ['exec', ...EMDASH_SECRETS_ARGUMENTS] } : emDashCli(manager, EMDASH_SECRETS_ARGUMENTS);
+  return `${program} ${args.join(' ')}`;
+}
+
 /** The commit made first when the project has uncommitted work, so everything before EmDash stays one step back in History. */
 export const EMDASH_SAVE_MESSAGE = 'Before Adding EmDash';
 /** The guide's Astro config, shown for the person to merge. */

@@ -20,13 +20,14 @@ import { useTranslate } from '../../lib/i18n/useTranslate';
 import {
   EMDASH_CONFIG_EXAMPLE,
   EMDASH_LIVE_CONFIG_TEXT,
-  EMDASH_SECRETS_COMMAND,
+  emDashSecretsCommand,
   appendInstallLog,
   type EmDashInstallResult,
   type EmDashManualStep,
 } from '../../../shared/properties/emdashInstall';
 import type { EmDashInstallPlan } from '../../../shared/properties/emdashInstall';
 import { FAILURE_KEYS, REFUSAL_KEYS, WARNING_KEYS, logTail } from './emdashInstallModel';
+import type { PackageManager } from '../../../shared/properties/packageManager';
 import type { MessageKey } from '../../../shared/properties/i18n/messageRef';
 
 type Ready = Extract<EmDashInstallPlan, { readonly kind: 'ready' }>;
@@ -48,7 +49,7 @@ type Phase =
 export interface EmDashInstallProps {
   readonly projectPath: string;
   /** Called with the re-read project when the command succeeded. */
-  readonly onInstalled: (result: EmDashInstalled) => void;
+  readonly onInstalled: (result: EmDashInstalled, manager: PackageManager) => void;
   /** The preview's Cancel: closes the dialog without running anything. */
   readonly onDismiss: () => void;
   /** True from the confirm click until the run ends, so the dialog stays open. */
@@ -90,7 +91,7 @@ export function EmDashInstall({ projectPath, onDismiss, onInstalled, onRunningCh
           return;
         }
         if (result.kind === 'installed') {
-          onInstalled(result);
+          onInstalled(result, plan.manager);
         } else if (result.kind === 'refused') {
           setPhase({ kind: 'unavailable', reason: result.reason });
         } else {
@@ -269,12 +270,23 @@ const STEP_CODE: Readonly<Record<EmDashManualStep, { readonly text: string; read
   admin: undefined,
   astroConfig: { text: EMDASH_CONFIG_EXAMPLE, language: 'javascript' },
   liveConfig: { text: EMDASH_LIVE_CONFIG_TEXT, language: 'typescript' },
-  secrets: { text: EMDASH_SECRETS_COMMAND, language: 'shell' },
+  secrets: undefined, // The project's own manager decides the command (Check).
 };
 
 /** One line of the success checklist: a tick or an empty mark, the step in a few words, and the code behind it when it is still ahead. */
-export function Check({ done, label, step }: { readonly done: boolean; readonly label: string; readonly step?: EmDashManualStep | undefined }) {
-  const code = step === undefined ? undefined : STEP_CODE[step];
+export function Check({
+  done,
+  label,
+  step,
+  manager = 'npm',
+}: {
+  readonly done: boolean;
+  readonly label: string;
+  readonly step?: EmDashManualStep | undefined;
+  /** Whose command the key step shows. */
+  readonly manager?: PackageManager;
+}) {
+  const code = step === undefined ? undefined : step === 'secrets' ? ({ text: emDashSecretsCommand(manager), language: 'shell' } as const) : STEP_CODE[step];
   return (
     <li data-done={done}>
       <span className="emdash-check-mark" aria-hidden="true">

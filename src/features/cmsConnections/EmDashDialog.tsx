@@ -12,6 +12,7 @@ import Popup from '../../ui/Popup';
 import { SkeletonRows } from '../../ui/Skeleton';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import type { EmDashProject } from '../../../shared/properties/emdash';
+import type { PackageManager } from '../../../shared/properties/packageManager';
 import { ChangedFiles, Check, EmDashInstall, type EmDashInstalled } from './EmDashInstall';
 import { EmDashAbsent, EmDashAdminButton, EmDashCollections, EmDashPresent, EmDashPresentDetails, EmDashStatusLine } from './EmDashDetails';
 
@@ -27,7 +28,7 @@ export interface EmDashDialogProps {
 export function EmDashDialog({ projectPath, project, onProject, onClose }: EmDashDialogProps) {
   const translate = useTranslate();
   const [running, setRunning] = useState(false);
-  const [installed, setInstalled] = useState<EmDashInstalled | undefined>(undefined);
+  const [installed, setInstalled] = useState<{ readonly result: EmDashInstalled; readonly manager: PackageManager } | undefined>(undefined);
   return (
     <Popup className="modal emdash-dialog" label={translate('emdash.title')} onClose={onClose} dismissible={!running}>
       {({ close }) => (
@@ -48,7 +49,7 @@ export function EmDashDialog({ projectPath, project, onProject, onClose }: EmDas
             </button>
           </div>
           <div className="modal-body emdash-dialog-body">
-            {installed !== undefined && <Outcome installed={installed} projectPath={projectPath} />}
+            {installed !== undefined && <Outcome installed={installed.result} manager={installed.manager} projectPath={projectPath} />}
             {project === undefined && <SkeletonRows count={3} />}
             {project?.kind === 'absent' && (
               <EmDashAbsent>
@@ -57,8 +58,8 @@ export function EmDashDialog({ projectPath, project, onProject, onClose }: EmDas
                     projectPath={projectPath}
                     onDismiss={close}
                     onRunningChange={setRunning}
-                    onInstalled={(result) => {
-                      setInstalled(result);
+                    onInstalled={(result, manager) => {
+                      setInstalled({ result, manager });
                       onProject(result.project);
                     }}
                   />
@@ -77,7 +78,7 @@ export function EmDashDialog({ projectPath, project, onProject, onClose }: EmDas
 // admin on the preview's own address, and everything else behind one collapsed Details. What is still ahead appears only when
 // it is real (a config Stacki could not edit safely, a preview that did not come back), as one line with its code one
 // disclosure away. Nothing here claims more than the run did and detection found.
-function Outcome({ installed, projectPath }: { readonly installed: EmDashInstalled; readonly projectPath: string }) {
+function Outcome({ installed, manager, projectPath }: { readonly installed: EmDashInstalled; readonly manager: PackageManager; readonly projectPath: string }) {
   const translate = useTranslate();
   const configDone = installed.config === 'created' || installed.config === 'merged' || installed.config === 'unchanged';
   const configLabel =
@@ -98,6 +99,7 @@ function Outcome({ installed, projectPath }: { readonly installed: EmDashInstall
           done={installed.keyGenerated}
           label={translate(installed.keyGenerated ? 'emdash.install.check.key' : 'emdash.install.manual.secrets')}
           step={installed.keyGenerated ? undefined : 'secrets'}
+          manager={manager}
         />
         {installed.databaseReady && <Check done label={translate('emdash.install.check.database')} />}
       </ul>

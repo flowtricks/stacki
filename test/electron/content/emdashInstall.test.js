@@ -130,6 +130,56 @@ test('each package manager gets its own add command, from fixed package names', 
   }
 });
 
+// A computer with pnpm or Bun may have no npm, so no npx: EmDash's own commands go through the project's manager.
+for (const { manager, lockfile, through } of [
+  { manager: 'pnpm', lockfile: 'pnpm-lock.yaml', through: ['--config.verify-deps-before-run=false', 'exec'] },
+  { manager: 'bun', lockfile: 'bun.lock', through: ['x'] },
+]) {
+  test(`${manager}: EmDash's own commands run through ${manager}, and in a workspace its lockfile is the one named`, async () => {
+    const root = plainProject();
+    fs.writeFileSync(path.join(root, lockfile), '');
+    const { deps } = fakes(root);
+    const seen = [];
+    const runCommand = deps.runCommand;
+    deps.runCommand = async (program, args, ...rest) => {
+      seen.push([program, ...args].join(' '));
+      // The stand-in knows EmDash's own arguments, which follow the manager's.
+      const own = through.every((argument, index) => args[index] === argument);
+      return runCommand(program, own ? args.slice(through.length) : args, ...rest);
+    };
+    const result = await run(root, deps, [], installCommandText(manager));
+    assert.equal(result.kind, 'installed');
+    assert.equal(result.keyGenerated, true);
+    assert.equal(result.databaseReady, true);
+    const cli = [manager, ...through].join(' ');
+    assert.deepEqual(seen, [
+      installCommandText(manager),
+      `${cli} ${shared.EMDASH_SECRETS_ARGUMENTS.join(' ')}`,
+      `${cli} ${shared.EMDASH_INIT_ARGUMENTS.join(' ')}`,
+    ]);
+    assert.equal(
+      shared.emDashSecretsCommand(manager),
+      `${manager} ${manager === 'pnpm' ? 'exec' : 'x'} emdash secrets generate --write .env`,
+      'the command shown to a person',
+    );
+
+    const workspace = plainProject({ workspaces: ['apps/*'], dependencies: {} });
+    fs.writeFileSync(path.join(workspace, lockfile), '');
+    if (manager === 'pnpm') {
+      fs.writeFileSync(path.join(workspace, 'pnpm-workspace.yaml'), 'packages:\n  - apps/*\n');
+    }
+    fs.mkdirSync(path.join(workspace, 'node_modules', 'astro'), { recursive: true });
+    fs.writeFileSync(path.join(workspace, 'node_modules', 'astro', 'package.json'), JSON.stringify({ version: '5.9.0' }));
+    const member = path.join(workspace, 'apps', 'web');
+    fs.mkdirSync(member, { recursive: true });
+    fs.writeFileSync(path.join(member, 'package.json'), JSON.stringify({ name: 'web', dependencies: { astro: 'catalog:' } }));
+    assert.deepEqual(await planEmDashInstall(member, deps), { kind: 'unavailable', reason: 'astroTooOld' }, 'the Astro at the root is the one it runs');
+    fs.writeFileSync(path.join(workspace, 'node_modules', 'astro', 'package.json'), JSON.stringify({ version: '7.0.0' }));
+    const plan = await planEmDashInstall(member, deps);
+    assert.deepEqual(plan.files[1], { path: `../../${lockfile}`, change: 'edit' });
+  });
+}
+
 test('a project that is not ready is refused with the reason, and nothing is planned', async () => {
   const noManifest = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-emdash-install-')));
   assert.deepEqual(await planEmDashInstall(noManifest, fakes(noManifest).deps), { kind: 'unavailable', reason: 'noPackageJson' });

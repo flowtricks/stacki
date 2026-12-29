@@ -29,6 +29,7 @@ import {
   EMDASH_SECRETS_ARGUMENTS,
   EMDASH_PACKAGES,
   classifyInstallFailure,
+  emDashCli,
   emDashIsWired,
   manualStepsFor,
   type EmDashInstallFile,
@@ -39,7 +40,8 @@ import {
   type EmDashPreviewState,
 } from '../../shared/properties/emdashInstall';
 import { PNPM_TOLERATE_IGNORED_BUILDS, detectPackageManager } from '../project/packageManager';
-import type { PackageManager } from '../../shared/properties/packageManager';
+import { astroManifestPath, installFolders } from '../lib/installFolders';
+import { LOCKFILES_BY_MANAGER, PROJECT_LOCKFILES, type PackageManager } from '../../shared/properties/packageManager';
 import { RUN_CANCELLED, runCreateCommand } from '../project/starter';
 import { ensureToolPath, git } from '../lib/nodeTools';
 import { commit } from '../git/gitSnapshot';
@@ -50,12 +52,6 @@ import { detectEmDash } from '../content/emdashProject';
 
 const LIVE_CONFIG_FILES = ['src/live.config.ts', 'src/live.config.js', 'src/live.config.mjs', 'src/live.config.mts'] as const;
 const ASTRO_CONFIG_FILES = ['astro.config.mjs', 'astro.config.ts', 'astro.config.js', 'astro.config.mts', 'astro.config.cjs'] as const;
-const LOCKFILES: Readonly<Record<PackageManager, readonly string[]>> = {
-  npm: ['package-lock.json'],
-  pnpm: ['pnpm-lock.yaml'],
-  yarn: ['yarn.lock'],
-  bun: ['bun.lock', 'bun.lockb'],
-};
 /** The first major version of Astro the guide supports. */
 const ASTRO_MAJOR_MIN = 6;
 
@@ -156,8 +152,8 @@ export async function planEmDashInstall(root: string, deps: Pick<EmDashInstallDe
   }
   const manager = detectPackageManager(root);
   const files: EmDashInstallFile[] = [{ path: 'package.json', change: 'edit' }];
-  const lockfile = LOCKFILES[manager].find((name) => fs.existsSync(path.join(root, name)));
-  files.push({ path: lockfile ?? LOCKFILES[manager][0] ?? 'package-lock.json', change: lockfile === undefined ? 'create' : 'edit' });
+  const lockfile = existingLockfile(root, manager);
+  files.push({ path: lockfile ?? LOCKFILES_BY_MANAGER[manager][0], change: lockfile === undefined ? 'create' : 'edit' });
   const live = LIVE_CONFIG_FILES.find((name) => fs.existsSync(path.join(root, name)));
   const configFile = ASTRO_CONFIG_FILES.find((name) => fs.existsSync(path.join(root, name)));
   files.push({ path: configFile ?? ASTRO_CONFIG_FILES[0], change: configFile === undefined ? 'create' : 'edit' });
@@ -177,6 +173,16 @@ export async function planEmDashInstall(root: string, deps: Pick<EmDashInstallDe
   assert(files.length <= EMDASH_INSTALL_LIMITS.filesMax, 'The plan names a bounded number of files');
   return { kind: 'ready', manager, command: installCommandText(manager), files, saveFirst, warnings };
 }
+
+// The lockfile the add will change, from the project's folder: its own, or its workspace's, which has the only one.
+function existingLockfile(root: string, manager: PackageManager): string | undefined {
+  return installFolders(root)
+    .flatMap((folder) => LOCKFILES_BY_MANAGER[manager].map((name) => path.join(folder, name)))
+    .filter((file) => fs.existsSync(file))
+    .map((file) => relativePath(root, file))[0];
+}
+
+const relativePath = (root: string, file: string): string => path.relative(root, file).split(path.sep).join('/');
 
 // One run at a time, for the whole app: a second request while one is out is refused, not queued.
 let running: { readonly root: string; readonly controller: AbortController } | undefined;
@@ -300,9 +306,14 @@ async function install(
     readonly before: ReadonlyMap<string, string>;
   },
 ): Promise<InstallStep> {
-  const windows = process.platform === 'win32';
   let config: { readonly outcome: EmDashConfigOutcome; readonly onDemand: boolean } = { outcome: 'unchanged', onDemand: false };
   const options = { signal: context.controller.signal, timeoutMs: EMDASH_INSTALL_LIMITS.runMsMax };
+  const runCli = async (args: readonly string[], onLog: (text: string) => void): Promise<void> => {
+    const command = emDashCli(plan.manager, args);
+    // A manager's bare name is found through cmd.exe on Windows (commandNeedsShell); npx is named with its extension.
+    const program = command.program === 'npx' && process.platform === 'win32' ? 'npx.cmd' : command.program;
+    await context.deps.runCommand(program, command.args, root, onLog, options);
+  };
   try {
     context.onLog(`> ${plan.command}\n\n`);
     await context.deps.runCommand(plan.manager, addArguments(plan.manager), root, context.onLog, options);
@@ -322,7 +333,7 @@ async function install(
   let keyGenerated = false;
   if (!fs.existsSync(path.join(root, '.env'))) {
     try {
-      await context.deps.runCommand(windows ? 'npx.cmd' : 'npx', EMDASH_SECRETS_ARGUMENTS, root, () => undefined, options);
+      await runCli(EMDASH_SECRETS_ARGUMENTS, () => undefined);
       keyGenerated = fs.existsSync(path.join(root, '.env'));
     } catch {
       keyGenerated = false;
@@ -332,7 +343,7 @@ async function install(
   // run a server to get it. Not a failure if it does not finish: the preview creates the database on its first request.
   let databaseReady = false;
   try {
-    await context.deps.runCommand(windows ? 'npx.cmd' : 'npx', EMDASH_INIT_ARGUMENTS, root, context.onLog, options);
+    await runCli(EMDASH_INIT_ARGUMENTS, context.onLog);
     databaseReady = fs.existsSync(path.join(root, 'data.db'));
   } catch {
     databaseReady = false;
@@ -412,10 +423,9 @@ function missingIgnoreLines(root: string): readonly string[] {
 
 // What a run can change, by content hash before and after (a missing file is its own value).
 function watchedFiles(root: string): readonly string[] {
-  const lockfiles = Object.values(LOCKFILES).flat();
-  return ['package.json', '.env', ...lockfiles, ...LIVE_CONFIG_FILES, '.gitignore', ...ASTRO_CONFIG_FILES]
-    .filter((name, index, all) => all.indexOf(name) === index)
-    .map((name) => path.join(root, name));
+  const own = ['package.json', '.env', ...LIVE_CONFIG_FILES, '.gitignore', ...ASTRO_CONFIG_FILES].map((name) => path.join(root, name));
+  const lockfiles = installFolders(root).flatMap((folder) => PROJECT_LOCKFILES.map((name) => path.join(folder, name)));
+  return [...own, ...lockfiles];
 }
 
 function snapshot(root: string): ReadonlyMap<string, string> {
@@ -430,7 +440,7 @@ function changedSince(root: string, before: ReadonlyMap<string, string>): readon
   const changed: string[] = [];
   for (const [file, hash] of before) {
     if (hashOf(file) !== hash) {
-      changed.push(path.relative(root, file).split(path.sep).join('/'));
+      changed.push(relativePath(root, file));
     }
   }
   assert(changed.length <= EMDASH_INSTALL_LIMITS.filesMax, 'The changed files stay within the limit');
@@ -486,7 +496,8 @@ function recordOf(value: unknown): Record<string, unknown> {
 // The installed Astro when it is there, else the first number in the declared range ("^5.1.0" is 5); a range that names
 // none ("latest", "workspace:*") is unknown and does not block.
 function astroMajor(root: string, declared: unknown): number | undefined {
-  const installed = readJsonRecord(path.join(root, 'node_modules', 'astro', 'package.json'))?.['version'];
+  const manifest = astroManifestPath(root);
+  const installed = manifest === undefined ? undefined : readJsonRecord(manifest)?.['version'];
   const source = typeof installed === 'string' ? installed : typeof declared === 'string' ? declared : '';
   const match = /(\d+)\./.exec(source) ?? /^\D*(\d+)$/.exec(source);
   return match?.[1] === undefined ? undefined : Number.parseInt(match[1], 10);
