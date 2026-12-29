@@ -40,7 +40,7 @@ function registerPreviewAtCommitHandler({ ipcMain }: Pick<MainHost, 'ipcMain'>):
       }
     }
     // The same port and addresses serve every commit looked at, so images are asked for again each time.
-    const proc = spawnAstroServer(directory, localBin, ['dev', '--port', String(port), '--host', '127.0.0.1', ...imageCacheConfigArgs(directory)]);
+    const proc = spawnAstroServer(directory, localBin, ['dev', '--port', String(port), '--host', '127.0.0.1', ...imageCacheConfigArgs(directory, projectPath)]);
 
     const url = `http://127.0.0.1:${port}`;
     let log = '';

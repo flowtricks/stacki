@@ -15,6 +15,7 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { isFileServingAllowed, resolveConfig, type Plugin } from 'vite';
 import { forbidStoring, imageRoutesOf, isImageRequest, previewImageCachePlugin } from '#dist/electron/previewServer/previewImageCache.js';
 import { imageCacheConfigArgs, renderImageCacheConfig } from '#dist/electron/preview/imageCacheConfig.js';
 
@@ -181,7 +182,7 @@ test('a server without the canvas config gets the project config plus the image 
     assert.ok(Array.isArray(plugins), 'the config lists its plugins');
     assert.deepEqual(
       plugins.map((plugin: unknown) => child(plugin, 'name')),
-      ['stacki-preview-image-cache', 'own'],
+      ['stacki-preview-image-cache', 'stacki-installed-packages', 'own'],
     );
     assert.equal(fs.readFileSync(path.join(project, 'astro.config.mjs'), 'utf8'), own, 'the project config is not written');
   } finally {
@@ -189,8 +190,53 @@ test('a server without the canvas config gets the project config plus the image 
   }
 });
 
+/** The generated plugin, as Vite takes it. */
+function isPlugin(value: unknown): value is Plugin {
+  return typeof value === 'object' && value !== null && 'name' in value && typeof value.name === 'string';
+}
+
+test('an older version, which runs from a checkout inside the project, may serve the packages the project installed', async () => {
+  // Vite serves files of its own root only: without the plugin every island's script is answered with 403.
+  const folder = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-older-version-')));
+  try {
+    const project = path.join(folder, 'site');
+    const checkout = path.join(project, '.stacki', 'preview');
+    fs.mkdirSync(checkout, { recursive: true });
+    // The older version's own package.json: Vite takes the checkout for its root and looks no further up.
+    for (const place of [project, checkout]) {
+      fs.writeFileSync(path.join(place, 'package.json'), '{"name":"web"}');
+    }
+    const script = (...names: readonly string[]): string => {
+      const file = path.join(folder, ...names, 'client.js');
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, '');
+      return file;
+    };
+    // As npm and hoisted Bun leave a package, and in the stores of pnpm and isolated Bun, where links resolve to.
+    const own = script('site', 'node_modules', '@astrojs', 'react');
+    const pnpm = script('site', 'node_modules', '.pnpm', 'react@1.0.0', 'node_modules', 'react');
+    const bun = script('site', 'node_modules', '.bun', 'react@1.0.0', 'node_modules', 'react');
+    const elsewhere = script('elsewhere', 'node_modules', 'secret');
+    const args = imageCacheConfigArgs(checkout, project);
+    const generated: unknown = await import(pathToFileURL(path.join(checkout, args[1] ?? '')).href);
+    const listed = child(child(child(generated, 'default'), 'vite'), 'plugins');
+    assert.ok(Array.isArray(listed));
+    const plugins = listed.filter(isPlugin);
+    const served = await resolveConfig({ root: checkout, configFile: false, logLevel: 'silent', plugins }, 'serve');
+    const allowed = (file: string): boolean => isFileServingAllowed(served, `/@fs/${file.replaceAll('\\', '/').replace(/^\//, '')}`);
+    for (const file of [own, pnpm, bun]) {
+      assert.equal(allowed(file), true, file);
+    }
+    assert.equal(allowed(elsewhere), false, 'nothing but the packages is opened up');
+    const plain = await resolveConfig({ root: checkout, configFile: false, logLevel: 'silent' }, 'serve');
+    assert.equal(isFileServingAllowed(plain, `/@fs/${own.replaceAll('\\', '/').replace(/^\//, '')}`), false, 'the plugin is what allows them');
+  } finally {
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
+});
+
 test('a project with no config file gets one with the plugin alone', () => {
-  const source = renderImageCacheConfig(undefined, '/app/previewImageCache.js');
+  const source = renderImageCacheConfig(undefined, '/app/previewImageCache.js', []);
   assert.match(source, /const userConfig = \{\};/);
   assert.match(source, /previewImageCachePlugin\(base\.image\)/);
 });
