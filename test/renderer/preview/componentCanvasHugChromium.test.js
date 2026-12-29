@@ -17,10 +17,12 @@
 // editor posts them: the card's cover, each arrangement for every level, then Fit. After each, the probe waits (once per
 // animation frame, bounded) until the canvas holds still, then reads every frame's box and its component's box.
 //
-// Checked, per arrangement: the canvas holds still (no flicker); every component keeps its natural width and height
+// Checked: the canvas holds still after every change (no flicker: Fit once went between a zoom that hides the names and
+// one that draws them, on every frame). And per arrangement: every component keeps its natural width and height
 // (never squeezed by the room the canvas keeps for labels); every hugging frame is its component plus the frame's own
 // padding, no taller; a frame whose caption is not drawn keeps no caption room above it; and a box around a single frame
-// is never laid out as a row, column or wrap (a frame holds only its component, drawn as a block). A screenshot of each
+// is never laid out as a row, column or wrap (a frame holds only its component, drawn as a block). A probe that is stopped
+// reports the steps it had reached. A screenshot of each
 // arrangement goes to node_modules/.stacki-test/component-canvas-hug/.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -28,6 +30,8 @@ const { spawnSync } = require('node:child_process');
 const { buildSync } = require('esbuild');
 const { repoPath } = require('../../helpers/sources.js');
 
+// The probe's own log of its steps, in its folder.
+const STEPS_FILE = 'steps.txt';
 const ID = '6b1f2a9e-4c1d-4e0b-9a51-2f3d7c8e9a10';
 const COVER_PX = 324;
 // Within the content GitHub's 1024x768 Windows screen grants (test/helpers/probeWindow.js refuses more, and fails if a
@@ -151,8 +155,12 @@ const fs = require('fs');
 const path = require('path');
 const DIRECTORY = ${JSON.stringify(directory)};
 const ARRANGEMENTS = ${JSON.stringify(ARRANGEMENTS)};
+// What the probe is doing, written as it starts it, so a probe that is stopped still says where it was (stoppedReport).
+const startedMs = Date.now();
+const step = (what) => fs.appendFileSync(path.join(DIRECTORY, ${JSON.stringify(STEPS_FILE)}), ((Date.now() - startedMs) / 1000).toFixed(1) + ' s  ' + what + '\\n');
 // Holds still: the world's transform and every frame's size the same for ten animation frames running (bounded).
 const SETTLE = \`new Promise((resolve) => {
+  const beganMs = performance.now();
   let frames = 0, last = '', still = 0, changes = 0;
   const shape = () => document.body.style.transform + '|' + [...document.querySelectorAll('stacki-frame')].map((frame) => frame.offsetWidth + 'x' + frame.offsetHeight).join(',');
   const step = () => {
@@ -160,8 +168,8 @@ const SETTLE = \`new Promise((resolve) => {
     const now = shape();
     if (now === last) { still += 1; } else { still = 0; changes += 1; }
     last = now;
-    if (still >= 10 && document.fonts.status === 'loaded') { resolve({ settled: true, changes }); return; }
-    if (frames > 600) { resolve({ settled: false, changes }); return; }
+    if (still >= 10 && document.fonts.status === 'loaded') { resolve({ settled: true, changes, frames, ms: Math.round(performance.now() - beganMs) }); return; }
+    if (frames > 600) { resolve({ settled: false, changes, frames, ms: Math.round(performance.now() - beganMs) }); return; }
     requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
@@ -243,9 +251,26 @@ app.on('window-all-closed', () => {});
 app.whenReady().then(async () => {
   const results = [];
   try {
-    const win = openProbeWindow(BrowserWindow, { show: false, width: ${WINDOW.width}, height: ${WINDOW.height}, webPreferences: { backgroundThrottling: false } });
+    step('opening the window');
+    // Offscreen: this probe waits on more than a thousand frames, and a window that is only hidden draws about five a
+    // second on GitHub's Linux and Windows runners (test/renderer/lib/probeWindowsOffscreen.test.js), so it was stopped at 120 s.
+    const win = openProbeWindow(BrowserWindow, { show: false, width: ${WINDOW.width}, height: ${WINDOW.height}, webPreferences: { backgroundThrottling: false, offscreen: true } });
+    // Waits until the canvas holds still. The frames it took are written down: few a second means a throttled window.
+    const restless = [];
+    const settle = async (what) => {
+      step(what + ': waiting for the canvas to hold still');
+      const outcome = await win.webContents.executeJavaScript(SETTLE);
+      if (!outcome.settled) { restless.push(what + ' (' + outcome.changes + ' changes in ' + outcome.frames + ' frames)'); }
+      step(what + ': ' + (outcome.settled ? 'still' : 'never still') + ' after ' + outcome.frames + ' frames in ' + outcome.ms + ' ms');
+    };
+    const shot = async (name) => {
+      step('screenshot ' + name);
+      fs.writeFileSync(path.join(DIRECTORY, name + '.png'), (await capturePageRetrying(win.webContents)).toPNG());
+    };
+    step('measuring the natural sizes');
     await win.loadFile(path.join(DIRECTORY, 'natural.html'));
     const { widthPxMax, boxes: natural } = await win.webContents.executeJavaScript(NATURAL);
+    step('loading the canvas');
     await win.loadFile(path.join(DIRECTORY, 'canvas.html'));
     // The canvas page is drawn in the same window, so its width is the one the natural widths were capped at.
     const canvasWidthPx = await win.webContents.executeJavaScript('window.innerWidth');
@@ -257,14 +282,14 @@ app.whenReady().then(async () => {
     for (const arrangement of ARRANGEMENTS) {
       const levels = await win.webContents.executeJavaScript('Object.fromEntries([window.canvasLevel, ...[...document.querySelectorAll("stacki-group")].map((group) => group.getAttribute("data-group"))].map((level) => [level, ' + JSON.stringify(arrangement) + ']))');
       await post({ command: 'arrange', levels });
-      const settled = await win.webContents.executeJavaScript(SETTLE);
+      await settle(arrangement + ' at Fit');
       const frames = await win.webContents.executeJavaScript(MEASURE);
       const fitGaps = await win.webContents.executeJavaScript(GAPS);
       const fitZoom = await win.webContents.executeJavaScript(ZOOM);
       const headings = await win.webContents.executeJavaScript(HEADINGS);
       // A box around one frame lays nothing out: whatever is chosen, it is never drawn as a row, column or wrap.
       const laidLone = await win.webContents.executeJavaScript('[...document.querySelectorAll("stacki-group")].filter((group) => group.children.length < 2 && group.hasAttribute("data-arrange")).map((group) => group.getAttribute("data-group"))');
-      fs.writeFileSync(path.join(DIRECTORY, arrangement + '.png'), (await capturePageRetrying(win.webContents)).toPNG());
+      await shot(arrangement);
       // Zoom lays no component out again: every frame keeps its size in the canvas's own pixels (only the labels' rooms
       // follow the zoom), and the point of the first frame under the pointer stays under it, through wheel zooms.
       const positions = [await win.webContents.executeJavaScript(PLACES)];
@@ -273,39 +298,39 @@ app.whenReady().then(async () => {
       const under = await win.webContents.executeJavaScript(CANVAS_POINT(point));
       for (const deltaY of [-120, -120, -120, 120, -120]) {
         win.webContents.sendInputEvent({ type: 'mouseWheel', x: point.x, y: point.y, deltaX: 0, deltaY, wheelTicksY: deltaY < 0 ? 1 : -1, modifiers: ['control'] });
-        await win.webContents.executeJavaScript(SETTLE);
+        await settle(arrangement + ' after wheel ' + deltaY);
         positions.push(await win.webContents.executeJavaScript(PLACES));
         anchors.push(await win.webContents.executeJavaScript(SCREEN_POINT(under)));
       }
-      fs.writeFileSync(path.join(DIRECTORY, arrangement + '-zoomed.png'), (await capturePageRetrying(win.webContents)).toPNG());
+      await shot(arrangement + '-zoomed');
       // And at 100%, by the zoom button: the same layout, the room Fit kept for the labels at its zoom.
       await post({ command: 'zoom', action: 'reset', unit: 1 });
-      const zoomed = await win.webContents.executeJavaScript(SETTLE);
+      await settle(arrangement + ' at 100%');
       positions.push(await win.webContents.executeJavaScript(PLACES));
       const gaps = await win.webContents.executeJavaScript(GAPS);
-      fs.writeFileSync(path.join(DIRECTORY, arrangement + '-100.png'), (await capturePageRetrying(win.webContents)).toPNG());
-      results.push({ arrangement, settled, frames, laidLone, zoomed, gaps, fitGaps, fitZoom, headings, positions, point, anchors });
+      await shot(arrangement + '-100');
+      results.push({ arrangement, frames, laidLone, gaps, fitGaps, fitZoom, headings, positions, point, anchors });
     }
     // The owner's canvas: groups stacked in a column, each group's frames side by side. A group hugs what it holds, and
     // one size set at All frames (written on each box as canvasPage.ts writes it) makes every box at that depth exactly
     // that size, whatever group it sits in.
     const rows = await win.webContents.executeJavaScript('Object.fromEntries([...document.querySelectorAll("stacki-group")].map((group) => [group.getAttribute("data-group"), "row"]))');
     await post({ command: 'arrange', levels: { ...rows, [${JSON.stringify(CANVAS_LEVEL_KEY)}]: 'column' } });
-    await win.webContents.executeJavaScript(SETTLE);
+    await settle('the groups stacked');
     const stacked = await win.webContents.executeJavaScript(TOP_BOXES);
     const fix = (selector, pixels) =>
       win.webContents.executeJavaScript('document.querySelectorAll(' + JSON.stringify(selector) + ').forEach((box) => { box.setAttribute("data-fixed-width", ""); box.style.setProperty("width", "' + pixels + 'px", "important"); })');
     const unfix = (selector) =>
       win.webContents.executeJavaScript('document.querySelectorAll(' + JSON.stringify(selector) + ').forEach((box) => { box.removeAttribute("data-fixed-width"); box.style.removeProperty("width"); })');
     await fix('stacki-frame', ${ALL_FRAMES_PX});
-    await win.webContents.executeJavaScript(SETTLE);
+    await settle('every frame at one width');
     const leavesFixed = await win.webContents.executeJavaScript(WIDTHS_OF('stacki-frame'));
     await unfix('stacki-frame');
     await fix('stacki-group[data-depth="0"]', ${ALL_GROUPS_PX});
-    await win.webContents.executeJavaScript(SETTLE);
+    await settle('every group at one width');
     const groupsFixed = await win.webContents.executeJavaScript(TOP_BOXES);
-    fs.writeFileSync(path.join(DIRECTORY, 'groups-fixed.png'), (await capturePageRetrying(win.webContents)).toPNG());
-    console.log('RESULT ' + JSON.stringify({ natural, results, stacked, leavesFixed, groupsFixed }));
+    await shot('groups-fixed');
+    console.log('RESULT ' + JSON.stringify({ natural, restless, results, stacked, leavesFixed, groupsFixed }));
   } catch (error) {
     console.log('RESULT ' + JSON.stringify({ error: String((error && error.stack) || error) }));
   }
@@ -318,12 +343,6 @@ function check(natural, result) {
   const where = result.arrangement;
   for (const group of result.laidLone) {
     failures.push(`${where}: the box around one frame, ${group}, is laid out as ${where}`);
-  }
-  if (!result.settled.settled) {
-    failures.push(`${where}: the canvas never held still (${result.settled.changes} changes)`);
-  }
-  if (!result.zoomed.settled) {
-    failures.push(`${where} at 100%: the canvas never held still`);
   }
   failures.push(...checkGaps(`${where} at 100%`, result.gaps, 1));
   failures.push(...checkGaps(`${where} at Fit`, result.fitGaps, result.fitZoom >= 0.06 ? 1 / result.fitZoom : 0));
@@ -463,6 +482,15 @@ function checkGaps(where, groups, unit) {
   return failures;
 }
 
+// Why the probe gave no result: how it ended, its last steps, and what Electron printed. A probe stopped at its time limit
+// prints nothing itself, which left the nightly suite failing for weeks with no more to go on than that.
+function stoppedReport(run, stepsFile) {
+  const steps = fs.existsSync(stepsFile) ? fs.readFileSync(stepsFile, 'utf8').trim().split('\n') : ['no step: it never opened a window'];
+  const ended = run.error === undefined ? `ended with ${run.signal ?? `code ${run.status}`}` : `was stopped (${run.error.code ?? run.error.message})`;
+  const printed = (run.stderr || run.stdout || '').slice(0, 1500);
+  return `the browser probe gave no result: it ${ended} while on its last step\n    ${steps.slice(-6).join('\n    ')}\n    ${printed}`;
+}
+
 (async () => {
   let electronPath;
   try {
@@ -510,12 +538,15 @@ function checkGaps(where, groups, unit) {
   const line = (run.stdout || '').split('\n').find((text) => text.startsWith('RESULT '));
   const failures = [];
   if (line === undefined) {
-    failures.push(`the browser probe ran\n    ${(run.stderr || run.stdout || '').slice(0, 1500)}`);
+    failures.push(stoppedReport(run, path.join(directory, STEPS_FILE)));
   } else {
     const output = JSON.parse(line.slice('RESULT '.length));
     if (output.error !== undefined) {
       failures.push(`the probe ran to the end\n    ${output.error}`);
     } else {
+      // Every wait, not only each arrangement's first: a canvas that never held still where nobody looked used up the
+      // probe's whole time on a slow runner and was never reported.
+      failures.push(...output.restless.map((what) => `${what}: the canvas never held still`));
       for (const result of output.results) {
         failures.push(...check(output.natural, result));
       }

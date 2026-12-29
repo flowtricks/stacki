@@ -373,6 +373,16 @@ export function chromeScript(id: string, theme: 'light' | 'dark' = 'dark'): stri
     sizes.textContent = kept;
     return result;
   }
+  // What the layout is with every box named, whatever the zoom it is at now hides (crowd), read and put back. Fit starts
+  // from this and never from its own last answer: names hidden just under LABEL_ZOOM leave room for a zoom just over it,
+  // where they are drawn again and no longer fit, so the canvas went between the two on every frame.
+  function named(read) {
+    var hidden = [].slice.call(document.querySelectorAll('stacki-frame[data-unnamed], stacki-group[data-unnamed]'));
+    hidden.forEach(function (box) { flag(box, 'data-unnamed', false); });
+    var result = read();
+    hidden.forEach(function (box) { flag(box, 'data-unnamed', true); });
+    return result;
+  }
   // The largest zoom at which the frames fit the part of the canvas the popover leaves, centred there. A label takes the
   // same room on screen at every zoom, so what is drawn at zoom s is s times the boxes plus a fixed part for the labels:
   // read at two label units, that fixed part gives the zoom outright, and a few rounds settle rows whose tallest box
@@ -387,7 +397,8 @@ export function chromeScript(id: string, theme: 'light' | 'dark' = 'dark'): stri
     var room = Math.max(boxWidth - insetRight, boxWidth / 3);
     if (!room || !boxHeight) return;
     var roomWidth = Math.max(room - 2 * margin, 1), roomHeight = Math.max(boxHeight - 2 * margin, 1);
-    var one = atUnit(1, contentBox), two = atUnit(2, contentBox);
+    var drawn = named(function () { return { one: atUnit(1, contentBox), two: atUnit(2, contentBox) }; });
+    var one = drawn.one, two = drawn.two;
     if (!one || !two) return;
     var labelsWidth = two.width - one.width, labelsHeight = two.height - one.height;
     var solve = function (width, height) { return Math.min((roomWidth - labelsWidth) / width, (roomHeight - labelsHeight) / height); };
