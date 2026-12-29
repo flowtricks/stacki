@@ -41,13 +41,13 @@ function tarEntry(name: string, text: string): Buffer {
   return Buffer.concat([header, body, Buffer.alloc((TAR_BLOCK_BYTES - (body.length % TAR_BLOCK_BYTES)) % TAR_BLOCK_BYTES)]);
 }
 
-interface Registry {
+export interface Registry {
   readonly url: string;
   readonly close: () => void;
 }
 
 /** Serves the library the way the npm registry does: a packument per name, and each version's tarball. */
-async function startRegistry(library: FixtureLibrary): Promise<Registry> {
+export async function startRegistry(library: FixtureLibrary): Promise<Registry> {
   const answers = new Map<string, { readonly type: string; readonly body: Buffer | string }>();
   const server = http.createServer((request, response) => {
     const answer = answers.get(decodeURIComponent((request.url ?? '').split('?')[0] ?? ''));

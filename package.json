@@ -128,6 +128,7 @@
     "@vitejs/plugin-react": "^4.3.4",
     "@xterm/addon-fit": "^0.11.0",
     "@xterm/xterm": "^6.0.0",
+    "bun": "1.5.0",
     "codemirror": "^6.0.2",
     "concurrently": "^9.1.0",
     "electron": "44.11.6",

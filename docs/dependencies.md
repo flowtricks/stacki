@@ -170,6 +170,17 @@ not typescript-eslint's, so the tests would need type assertions (AGENTS.md non-
 **Does:** JSX transform and fast refresh for Vite. **Why not the platform:** browsers do not run
 JSX. **Cost:** build-time only.
 
+### `bun`
+
+**Does:** the real Bun that `test/helpers/bunSite.ts` installs small sites with, offline, in both layouts Bun has
+(hoisted, and isolated under `node_modules/.bun`); it is never shipped in the app. **Why not the platform:** Node.js has
+no Bun, a machine's own may be missing or any version, and a stand-in would only repeat our own idea of Bun. **Cost:**
+one program for the machine's own platform, about 140 to 160 MB on disk after `npm ci`; the other platforms' packages
+are locked and never downloaded. Its install script only links that program into `node_modules/bun` (with scripts off,
+a placeholder is left there and the helper says so). MIT, development only: electron-builder leaves out every package
+the lockfile marks `dev`, which `test/electron/project/bunSite.test.ts` holds. Pinned to an exact version because each
+release changes behaviour.
+
 ### `concurrently`, `wait-on`
 
 **Does:** the `dev` script: runs Vite and Electron together, and waits for the dev server port.
