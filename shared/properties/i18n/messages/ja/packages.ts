@@ -53,6 +53,9 @@ export const messages = {
   'packages.autoInstall.runningOutdated': '{manager} で依存関係を更新中…',
   'packages.autoInstall.tryAgain': '再試行',
   'packages.back': '戻る',
+  'packages.block.lockBinary': '古い形式の Bun ロックファイル',
+  'packages.block.lockBinaryHelp':
+    'Stacki は bun.lockb を読み取れないため、ここでは何も変更しません。テキスト形式のロックファイルに切り替えるには、プロジェクトのフォルダーで「bun install --save-text-lockfile --frozen-lockfile --lockfile-only」を実行してください。バージョンは変わりません。',
   'packages.block.lockConflict': 'ロックファイルが 2 種類あります',
   'packages.block.lockConflictHelp':
     'このプロジェクトには複数のパッケージマネージャーのロックファイルがあります。使うものを残して他を削除すると、ここで変更できます。',
@@ -69,9 +72,9 @@ export const messages = {
   'packages.block.notInstalledHelp': '先にプロジェクトのパッケージをインストールしてください。それまでこの画面は閲覧のみです。',
   'packages.block.otherManager': 'このパッケージマネージャーでは閲覧のみ',
   'packages.block.otherManagerHelp':
-    'Stacki は今のところ npm と pnpm でのみパッケージを変更します。このプロジェクトは別のパッケージマネージャーを使っているため、そちらで変更してください。',
+    'Stacki は今のところ npm、pnpm、Bun でのみパッケージを変更します。このプロジェクトは別のパッケージマネージャーを使っているため、そちらで変更してください。',
   'packages.block.toolMissing': '{manager} が見つかりません',
-  'packages.block.toolMissingHelp': 'このコンピューターで npm が見つかりません。npm は Node.js に含まれています。',
+  'packages.block.toolOld': '{manager} が古すぎます',
   'packages.block.workspace': 'ワークスペースの一部',
   'packages.block.workspaceHelp':
     'このサイトは、1 つのワークスペース内の他のサイトとパッケージを共有しています。すべてのサイトを確認できるよう、そちらで変更してください。',
@@ -208,6 +211,9 @@ export const messages = {
   'packages.health.managerConflictHelp': '使うものを残して他を削除すると、どのコンピューターでも同じバージョンが入ります。',
   'packages.health.managerMissing': 'このコンピューターに {manager} がインストールされていません',
   'packages.health.managerMissingHelp': 'パッケージのインストールと変更には {manager} が必要です。npm は Node.js に含まれています。',
+  'packages.health.managerOld': '{manager} {installed} は古すぎます',
+  'packages.health.managerOldHelp':
+    'Stacki がパッケージを変更するには {manager} {needed} 以上が必要です。更新するには、ターミナルで「bun upgrade」を実行してください。',
   'packages.health.noLockfile': 'ロックファイルがありません',
   'packages.health.noLockfileHelp': 'ないと、インストールのたびにバージョンが変わることがあります。{manager} install を一度実行して作成してください。',
   'packages.health.nodeMissing': 'このコンピューターで Node.js が見つかりません',
@@ -217,7 +223,7 @@ export const messages = {
   'packages.health.notInstalled': 'パッケージがまだインストールされていません',
   'packages.health.notInstalledHelp': 'プロジェクトのフォルダーで {manager} install を実行してください。',
   'packages.health.otherManager': 'このプロジェクトは {manager} を使っています',
-  'packages.health.otherManagerHelp': 'Stacki はパッケージを表示しますが、今のところ変更は npm と pnpm でのみ行います。',
+  'packages.health.otherManagerHelp': 'Stacki はパッケージを表示しますが、今のところ変更は npm、pnpm、Bun でのみ行います。',
   'packages.health.securityHelp': 'npm のセキュリティサービスからの情報です。警告が、サイトでのパッケージの使い方に必ず影響するとは限りません。',
   'packages.health.securityUnchecked': 'セキュリティ確認はオフです',
   'packages.health.show': '表示',

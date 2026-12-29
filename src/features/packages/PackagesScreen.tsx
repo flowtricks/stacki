@@ -8,7 +8,8 @@
 // build, and everything put back if it fails — with a progress row here and its output a click away.
 import { useEffect, useState } from 'react';
 import type { OnlineCheck, PackageChange, PackageRow, PackagesPlan, PackagesState, ScriptsChoice } from '../../../shared/properties/packages/packagesContract';
-import { packageManagerLabel } from '../../../shared/properties/packageManager';
+import { BUN_VERSION_MIN, packageManagerLabel } from '../../../shared/properties/packageManager';
+import { shortVersion } from '../../../shared/properties/packages/semver';
 import type { Translator } from '../../lib/i18n/localeContext';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import type { PackagesHost } from '../../lib/packagesHost';
@@ -60,7 +61,7 @@ function lookReason(
   if (state.block !== undefined) {
     const keys = blockKeys(state.block, state.manager.manager);
     const manager = packageManagerLabel(state.manager.manager);
-    return { label: translate(keys.label, { manager }), help: translate(keys.help, { manager }) };
+    return { label: translate(keys.label, { manager }), help: translate(keys.help, { manager, needed: shortVersion(BUN_VERSION_MIN) }) };
   }
   if (state.packageFiles === 'changed') {
     return { label: translate('packages.unsavedFiles'), help: translate('packages.unsavedFilesHelp') };

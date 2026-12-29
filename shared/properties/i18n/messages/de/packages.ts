@@ -54,6 +54,9 @@ export const messages = {
   'packages.autoInstall.runningOutdated': 'Abhängigkeiten werden mit {manager} aktualisiert …',
   'packages.autoInstall.tryAgain': 'Erneut versuchen',
   'packages.back': 'Zurück',
+  'packages.block.lockBinary': 'Älteres Bun-Lockfile',
+  'packages.block.lockBinaryHelp':
+    'Stacki kann bun.lockb nicht lesen und ändert hier deshalb nichts. Um auf das Text-Lockfile umzustellen, führe „bun install --save-text-lockfile --frozen-lockfile --lockfile-only“ im Projektordner aus. Die Versionen bleiben gleich.',
   'packages.block.lockConflict': 'Zwei Arten von Lockfile',
   'packages.block.lockConflictHelp':
     'Dieses Projekt hat Lockfiles von mehr als einem Paketmanager. Behalte das, das du verwendest, und lösche die anderen. Dann sind hier Änderungen möglich.',
@@ -70,9 +73,9 @@ export const messages = {
   'packages.block.notInstalledHelp': 'Installiere zuerst die Pakete des Projekts. Bis dahin kannst du diese Ansicht nur ansehen.',
   'packages.block.otherManager': 'Nur ansehen für diesen Paketmanager',
   'packages.block.otherManagerHelp':
-    'Stacki ändert Pakete vorerst nur mit npm und pnpm. Dieses Projekt nutzt einen anderen Paketmanager, nimm Änderungen also dort vor.',
+    'Stacki ändert Pakete vorerst nur mit npm, pnpm und Bun. Dieses Projekt nutzt einen anderen Paketmanager, nimm Änderungen also dort vor.',
   'packages.block.toolMissing': '{manager} nicht gefunden',
-  'packages.block.toolMissingHelp': 'Stacki findet npm auf diesem Computer nicht. Es wird mit Node.js geliefert.',
+  'packages.block.toolOld': '{manager} ist zu alt',
   'packages.block.workspace': 'Teil eines Workspace',
   'packages.block.workspaceHelp': 'Diese Website teilt ihre Pakete mit anderen Websites in einem Workspace. Ändere sie dort, damit jede Website geprüft wird.',
   'packages.cancel': 'Abbrechen',
@@ -214,6 +217,8 @@ export const messages = {
   'packages.health.managerConflictHelp': 'Behalte das, das du verwendest, und lösche die anderen, damit jeder Computer dieselben Versionen installiert.',
   'packages.health.managerMissing': '{manager} ist auf diesem Computer nicht installiert',
   'packages.health.managerMissingHelp': 'Installiere {manager}, um Pakete zu installieren und zu ändern. npm wird mit Node.js geliefert.',
+  'packages.health.managerOld': '{manager} {installed} ist zu alt',
+  'packages.health.managerOldHelp': 'Stacki ändert Pakete mit {manager} {needed} oder neuer. Führe zum Aktualisieren „bun upgrade“ im Terminal aus.',
   'packages.health.noLockfile': 'Kein Lockfile',
   'packages.health.noLockfileHelp':
     'Ohne Lockfile wählt jede Installation womöglich andere Versionen. Führe einmal {manager} install aus, um eines zu erzeugen.',
@@ -224,7 +229,7 @@ export const messages = {
   'packages.health.notInstalled': 'Pakete sind noch nicht installiert',
   'packages.health.notInstalledHelp': 'Führe {manager} install im Projektordner aus.',
   'packages.health.otherManager': 'Dieses Projekt nutzt {manager}',
-  'packages.health.otherManagerHelp': 'Stacki zeigt die Pakete an, ändert sie vorerst aber nur mit npm und pnpm.',
+  'packages.health.otherManagerHelp': 'Stacki zeigt die Pakete an, ändert sie vorerst aber nur mit npm, pnpm und Bun.',
   'packages.health.securityHelp': 'Vom Sicherheitsdienst von npm. Eine Warnung betrifft nicht immer, wie deine Website ein Paket verwendet.',
   'packages.health.securityUnchecked': 'Sicherheitsprüfung ist aus',
   'packages.health.show': 'Anzeigen',

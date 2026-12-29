@@ -25,7 +25,8 @@ import { previewOf, type ChangePreview } from '../../../shared/properties/siteSe
 import { addIntegration, quoted, styleOf } from '../astroConfig/configEdit';
 import { readSiteConfig } from '../siteSettings/siteSettingsState';
 import type { TextChange } from '../changeSteps/textSteps';
-import { predictedManifest, type VersionPrefix } from './manifestPreview';
+import { bunUpdateStyle, bunWritesExact } from './bunProject';
+import { predictedManifest, type ManifestWriter, type VersionPrefix } from './manifestPreview';
 import { commandText, installTarget, type ManagerAction } from './packageCommands';
 import { commandFor, type InstallerContext } from './packageInstaller';
 import { pnpmUpdateStyle } from './pnpmProject';
@@ -38,6 +39,8 @@ export interface PlannedChange {
   /** astro.config's change, written after the install, when an integration is switched on. */
   readonly config: TextChange | undefined;
   readonly scripts: ScriptsChoice;
+  /** package.json as the review shows it after the change, whole. */
+  readonly reviewedManifest: string | undefined;
 }
 
 function digestOf(value: unknown): Digest {
@@ -85,18 +88,34 @@ function configChange(
 
 /** How one listed package is updated: the kind of command, and how package.json's entry reads afterwards. */
 interface UpdateWay {
-  /** `update`: pnpm's own update, which keeps the section and the style. `add`: a command for one of each. */
+  /** `update`: pnpm's or Bun's own update, which keeps the section and the style. `add`: a command for one of each. */
   readonly by: 'add' | 'update';
   readonly section: PackageSection;
   readonly prefix: VersionPrefix;
 }
 
-function updateWay(manager: PackageManager, section: PackageSection, wanted: string, version: string): UpdateWay {
-  if (manager === 'pnpm') {
-    const { keeps, style } = pnpmUpdateStyle(wanted, version);
+function updateWay(project: ManagerWay, section: PackageSection, wanted: string, version: string): UpdateWay {
+  if (project.manager === 'pnpm' || project.manager === 'bun') {
+    const { keeps, style } = project.manager === 'pnpm' ? pnpmUpdateStyle(wanted, version) : bunUpdateStyle(wanted, version, { exact: project.exact });
     return { by: keeps ? 'update' : 'add', section, prefix: style === 'exact' ? '' : style };
   }
   return { by: 'add', section, prefix: parseVersion(wanted) !== undefined ? '' : '^' };
+}
+
+/** The manager, and whether the project's settings make it write every version exactly (Bun's `exact`). */
+interface ManagerWay {
+  readonly manager: PackageManager;
+  readonly exact: boolean;
+}
+
+function managerWay(read: ProjectRead, homePath: string | undefined): ManagerWay {
+  const { manager } = read.manager;
+  return { manager, exact: manager === 'bun' && bunWritesExact(read.root, homePath) };
+}
+
+/** Whose way of writing package.json the review follows. */
+function writerOf(manager: PackageManager, by: 'add' | 'update' | 'remove'): ManifestWriter {
+  return manager === 'bun' ? `bun-${by}` : 'sorts';
 }
 
 function updateAction(way: UpdateWay, targets: readonly string[]): ManagerAction {
@@ -112,11 +131,12 @@ interface UpdateBatch {
 /**
  * Splits "Update all" into commands: npm writes every package of one command into one section with one version
  * style, so a dev dependency or an exact version goes in a command of its own. One `pnpm update` takes them all,
- * except the entries whose style it does not keep. Refused when any package cannot be
+ * except the entries whose style it does not keep; so does one `bun update`. Refused when any package cannot be
  * updated (not listed, not from the public registry, or already at that version).
  */
-function updateBatches(read: ProjectRead, updates: readonly PackageUpdate[]): readonly UpdateBatch[] | undefined {
+function updateBatches(read: ProjectRead, updates: readonly PackageUpdate[], homePath: string | undefined): readonly UpdateBatch[] | undefined {
   assert(updates.length >= 2, 'Update all names at least two packages');
+  const project = managerWay(read, homePath);
   const batches = new Map<string, { readonly way: UpdateWay; readonly updates: { readonly update: PackageUpdate; readonly way: UpdateWay }[] }>();
   for (const update of updates) {
     const listed = sectionOf(read, update.name);
@@ -124,7 +144,7 @@ function updateBatches(read: ProjectRead, updates: readonly PackageUpdate[]): re
     if (listed === undefined || row === undefined || row.source !== 'registry' || row.installed === update.version) {
       return undefined;
     }
-    const way = updateWay(read.manager.manager, listed, row.wanted, update.version);
+    const way = updateWay(project, listed, row.wanted, update.version);
     const key = way.by === 'update' ? 'update' : `${listed}:${way.prefix}`;
     const batch = batches.get(key) ?? { way, updates: [] };
     batch.updates.push({ update, way });
@@ -136,12 +156,18 @@ function updateBatches(read: ProjectRead, updates: readonly PackageUpdate[]): re
 }
 
 /** package.json after every update of "Update all", one at a time, as the manager writes each. */
-function predictedAfterUpdates(text: string, batches: readonly UpdateBatch[]): string | undefined {
+function predictedAfterUpdates(text: string, batches: readonly UpdateBatch[], manager: PackageManager): string | undefined {
   let current: string | undefined = text;
   for (const batch of batches) {
     for (const { update, way } of batch.updates) {
       current =
-        current === undefined ? undefined : predictedManifest(current, { kind: 'update', ...update }, { section: way.section, prefix: way.prefix, extras: [] });
+        current === undefined
+          ? undefined
+          : predictedManifest(
+              current,
+              { kind: 'update', ...update },
+              { section: way.section, prefix: way.prefix, extras: [], writer: writerOf(manager, way.by) },
+            );
     }
   }
   return current;
@@ -165,8 +191,9 @@ export async function planChange(
   const row = read.rows.find((each) => each.name === change.name);
   let action: ManagerAction;
   let section: PackageSection;
-  // A version pnpm was given is written exactly; npm adds its `^`.
-  let prefix: VersionPrefix = read.manager.manager === 'pnpm' ? '' : '^';
+  // A version pnpm or Bun was given is written exactly; npm adds its `^`.
+  let prefix: VersionPrefix = read.manager.manager === 'pnpm' || read.manager.manager === 'bun' ? '' : '^';
+  let writer = writerOf(read.manager.manager, 'add');
   let extras: readonly string[] = [];
   let integration: ReturnType<typeof configChange> = { kind: 'none', config: undefined, snippet: undefined };
   switch (change.kind) {
@@ -194,8 +221,9 @@ export async function planChange(
         return err({ code: 'invalid' });
       }
       section = listed;
-      const way = updateWay(read.manager.manager, listed, row.wanted, change.version);
+      const way = updateWay(managerWay(read, context.homePath), listed, row.wanted, change.version);
       prefix = way.prefix;
+      writer = writerOf(read.manager.manager, way.by);
       action = updateAction(way, [installTarget(change.name, change.version)]);
       break;
     }
@@ -208,6 +236,7 @@ export async function planChange(
         return err({ code: 'in-use' });
       }
       section = listed;
+      writer = writerOf(read.manager.manager, 'remove');
       action = { kind: 'remove', names: [change.name] };
       break;
     }
@@ -219,7 +248,7 @@ export async function planChange(
   const command = commandFor(planningContext(read, context), action, request.scripts);
   const files: ChangePreview[] = [];
   const before = read.manifestText;
-  const predicted = before === undefined ? undefined : predictedManifest(before, change, { section, prefix, extras });
+  const predicted = before === undefined ? undefined : predictedManifest(before, change, { section, prefix, extras, writer });
   if (before !== undefined && predicted !== undefined && predicted !== before) {
     files.push(previewOf('package.json', before, predicted));
   }
@@ -241,7 +270,7 @@ export async function planChange(
     useFiles: change.kind === 'remove' && row !== undefined ? row.useFiles.map((file) => file.path) : [],
   };
   const plan: PackagesPlan = { digest: digestOf({ revision: read.revision, scripts: request.scripts, ...shown }), ...shown };
-  return ok({ plan, actions: [action], config: integration.config, scripts: request.scripts });
+  return ok({ plan, actions: [action], config: integration.config, scripts: request.scripts, reviewedManifest: predicted });
 }
 
 function targetsOf(action: ManagerAction): readonly string[] {
@@ -291,7 +320,7 @@ function planUpdates(
   request: { readonly change: Extract<PackageChange, { readonly kind: 'update-many' }>; readonly scripts: ScriptsChoice },
   context: PlanContext,
 ): Result<PlannedChange, PackagesError> {
-  const batches = updateBatches(read, request.change.updates);
+  const batches = updateBatches(read, request.change.updates, context.homePath);
   if (batches === undefined) {
     return err({ code: 'invalid' });
   }
@@ -305,7 +334,7 @@ function planUpdates(
   });
   const commands = actions.map((action) => commandText(commandFor(planningContext(read, context), action, request.scripts)));
   const before = read.manifestText;
-  const predicted = before === undefined ? undefined : predictedAfterUpdates(before, batches);
+  const predicted = before === undefined ? undefined : predictedAfterUpdates(before, batches, read.manager.manager);
   const files: ChangePreview[] = before !== undefined && predicted !== undefined && predicted !== before ? [previewOf('package.json', before, predicted)] : [];
   const major = request.change.updates.some((update) => {
     const installed = read.rows.find((row) => row.name === update.name)?.installed;
@@ -325,5 +354,5 @@ function planUpdates(
   };
   assert(shown.targets.length === request.change.updates.length, 'planUpdates: one target per update');
   const plan: PackagesPlan = { digest: digestOf({ revision: read.revision, scripts: request.scripts, ...shown }), ...shown };
-  return ok({ plan, actions, config: undefined, scripts: request.scripts });
+  return ok({ plan, actions, config: undefined, scripts: request.scripts, reviewedManifest: predicted });
 }

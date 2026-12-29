@@ -159,11 +159,13 @@ export const CHANGE_BLOCKS = [
   'no-lockfile',
   'lock-conflict',
   'lock-unreadable',
+  'lock-binary',
   'workspace',
   'not-installed',
   'tool-missing',
+  'tool-old',
 ] as const;
-/** Why the screen offers no changes, whatever the person's role (plan 4.3: npm and pnpm with a lockfile first). */
+/** Why the screen offers no changes, whatever the person's role (plan 4.3: npm, pnpm and Bun with a lockfile). */
 export type ChangeBlock = (typeof CHANGE_BLOCKS)[number];
 
 export const PACKAGE_FILES_STATES = ['clean', 'changed', 'no-history'] as const;

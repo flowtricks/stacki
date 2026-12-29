@@ -387,6 +387,7 @@ export class PackagesService {
       run: this.deps.run,
       ...(this.deps.homePath === undefined ? {} : { homePath: this.deps.homePath }),
       packageManagerField: read.manifest.kind === 'read' ? read.manifest.value.packageManager : undefined,
+      reviewedManifest: planned.value.planned.reviewedManifest,
     };
     const change = request.request.change;
     const names = changeNames(change);

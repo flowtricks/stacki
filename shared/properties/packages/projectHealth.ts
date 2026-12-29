@@ -15,6 +15,7 @@ export type HealthRow =
   | { readonly kind: 'node-old'; readonly installed: string; readonly needs: string; readonly lowest: string | undefined }
   | { readonly kind: 'astro-missing' }
   | { readonly kind: 'manager-missing'; readonly manager: PackageManager }
+  | { readonly kind: 'manager-old'; readonly manager: PackageManager; readonly installed: string }
   | { readonly kind: 'manager-conflict'; readonly manager: PackageManager; readonly conflicts: readonly PackageManager[] }
   | { readonly kind: 'manager-no-lockfile'; readonly manager: PackageManager }
   | { readonly kind: 'manager-not-installed'; readonly manager: PackageManager }
@@ -43,6 +44,7 @@ export function healthTone(row: HealthRow): HealthTone {
     case 'node-old':
     case 'astro-missing':
     case 'manager-missing':
+    case 'manager-old':
     case 'manager-conflict':
     case 'manager-no-lockfile':
     case 'manager-not-installed':
@@ -85,6 +87,8 @@ function managerRows(state: PackagesState): readonly HealthRow[] {
   const rows: HealthRow[] = [];
   if (facts.toolVersion === undefined) {
     rows.push({ kind: 'manager-missing', manager: facts.manager });
+  } else if (state.block === 'tool-old') {
+    rows.push({ kind: 'manager-old', manager: facts.manager, installed: facts.toolVersion });
   }
   if (facts.conflicts.length > 0) {
     rows.push({ kind: 'manager-conflict', manager: facts.manager, conflicts: facts.conflicts });

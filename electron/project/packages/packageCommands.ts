@@ -30,8 +30,8 @@ export type ManagerAction =
       readonly exact: boolean;
     }
   /**
-   * pnpm only: `pnpm update <name>@<version>`, which keeps each entry's own section and version style. `pnpm add` of
-   * an exact version drops the `^` from pnpm 11 on, so it is used only where no style is to be kept (pnpmProject.ts).
+   * pnpm and Bun: `update <name>@<version>`, which keeps each entry's own section and version style. Their `add` of an
+   * exact version drops the `^`, so it is used only where no style is to be kept (pnpmProject.ts, bunProject.ts).
    */
   | { readonly kind: 'update'; readonly targets: readonly InstallTarget[] }
   | { readonly kind: 'remove'; readonly names: readonly string[] }
@@ -84,7 +84,7 @@ export interface CommandOptions {
 }
 
 export function managerCommand(manager: PackageManager, action: ManagerAction, options: CommandOptions): ManagerCommand {
-  assert(action.kind !== 'update' || manager === 'pnpm', 'Only pnpm updates with a command of its own');
+  assert(action.kind !== 'update' || manager === 'pnpm' || manager === 'bun', 'Only pnpm and Bun update with a command of their own');
   const targets = checkedTargets(action);
   assert(targets.length <= Math.max(PACKAGES_LIMITS.changeNamesMax, PACKAGES_LIMITS.updateCommandNamesMax), 'One command names a bounded number of packages');
   assert(
@@ -137,19 +137,8 @@ function managerCommandUnchecked(manager: PackageManager, action: ManagerAction,
       }
       return { program: 'yarn', args: ['install', ...flags], env };
     }
-    case 'bun': {
-      if (action.kind === 'add') {
-        return {
-          program: 'bun',
-          args: ['add', ...targets, ...(action.section === 'devDependencies' ? ['--dev'] : []), ...(action.exact ? ['--exact'] : []), ...ignore],
-          env: {},
-        };
-      }
-      if (action.kind === 'remove') {
-        return { program: 'bun', args: ['remove', ...targets, ...ignore], env: {} };
-      }
-      return { program: 'bun', args: ['install', ...ignore], env: {} };
-    }
+    case 'bun':
+      return { program: 'bun', args: bunArguments(action, targets, options.scripts), env: {} };
     default: {
       const exhaustive: never = manager;
       return exhaustive;
@@ -210,6 +199,38 @@ function pnpmCommand(action: ManagerAction, targets: readonly string[], options:
 export const PNPM_AGREEMENT_CHECK: ManagerCommand = {
   program: 'pnpm',
   args: ['install', '--frozen-lockfile', '--lockfile-only', '--ignore-scripts', '--config.optimistic-repeat-install=false'],
+  env: {},
+};
+
+/**
+ * Bun's commands, each option tried on Bun 1.3 to 1.5. Without `--ignore-scripts` Bun runs only the install scripts
+ * of the packages it trusts: the project's `trustedDependencies`, or a list of its own. `--trust` runs those of the
+ * named packages; it also writes them into package.json, which the installer takes out again (bunInstall.ts), because
+ * the switch is for this one install.
+ */
+function bunArguments(action: ManagerAction, targets: readonly string[], choice: ScriptsChoice): readonly string[] {
+  const scripts = choice === 'blocked' ? ['--ignore-scripts'] : ['--trust'];
+  const block = choice === 'blocked' ? scripts : []; // Bun takes `--trust` only where packages are named to install.
+  switch (action.kind) {
+    case 'add':
+      return ['add', ...targets, ...(action.section === 'devDependencies' ? ['--dev'] : []), ...(action.exact ? ['--exact'] : []), ...scripts];
+    case 'update':
+      return ['update', ...targets, ...scripts];
+    case 'remove':
+      return ['remove', ...targets, ...block];
+    case 'install':
+      return ['install', ...block];
+    default: {
+      const exhaustive: never = action;
+      return exhaustive;
+    }
+  }
+}
+
+/** Only checks that Bun can read its lockfile and that it agrees with package.json: it writes and installs nothing. */
+export const BUN_AGREEMENT_CHECK: ManagerCommand = {
+  program: 'bun',
+  args: ['install', '--frozen-lockfile', '--lockfile-only', '--ignore-scripts'],
   env: {},
 };
 

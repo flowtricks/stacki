@@ -52,6 +52,9 @@ export const messages = {
   'packages.autoInstall.runningOutdated': 'Bağımlılıklar {manager} ile güncelleniyor…',
   'packages.autoInstall.tryAgain': 'Tekrar dene',
   'packages.back': 'Geri',
+  'packages.block.lockBinary': 'Eski Bun lockfile’ı',
+  'packages.block.lockBinaryHelp':
+    'Stacki bun.lockb dosyasını okuyamaz, bu yüzden burada hiçbir şeyi değiştirmez. Metin lockfile’a geçmek için proje klasöründe “bun install --save-text-lockfile --frozen-lockfile --lockfile-only” çalıştırın. Sürümler aynı kalır.',
   'packages.block.lockConflict': 'İki tür lockfile',
   'packages.block.lockConflictHelp':
     'Bu projede birden fazla paket yöneticisinden lockfile var. Kullandığınızı tutup diğerlerini silin, sonra değişiklikler buradan yapılabilir.',
@@ -68,9 +71,9 @@ export const messages = {
   'packages.block.notInstalledHelp': 'Önce projenin paketlerini kurun. Ondan önce bu ekran yalnızca görüntüleyebilir.',
   'packages.block.otherManager': 'Bu paket yöneticisi için yalnızca görüntüleme',
   'packages.block.otherManagerHelp':
-    'Stacki şimdilik paketleri npm ve pnpm ile değiştiriyor. Bu proje başka bir paket yöneticisi kullanıyor, bu yüzden değişiklikleri onunla yapın.',
+    'Stacki şimdilik paketleri npm, pnpm ve Bun ile değiştiriyor. Bu proje başka bir paket yöneticisi kullanıyor, bu yüzden değişiklikleri onunla yapın.',
   'packages.block.toolMissing': '{manager} bulunamadı',
-  'packages.block.toolMissingHelp': 'Stacki bu bilgisayarda npm’i bulamıyor. npm, Node.js ile birlikte gelir.',
+  'packages.block.toolOld': '{manager} çok eski',
   'packages.block.workspace': 'Bir çalışma alanının parçası',
   'packages.block.workspaceHelp':
     'Bu site paketlerini aynı çalışma alanındaki diğer sitelerle paylaşıyor. Tüm siteler denetlensin diye onları orada değiştirin.',
@@ -212,6 +215,8 @@ export const messages = {
   'packages.health.managerConflictHelp': 'Kullandığınızı tutup diğerlerini silin, böylece her bilgisayar aynı sürümleri kurar.',
   'packages.health.managerMissing': '{manager} bu bilgisayarda kurulu değil',
   'packages.health.managerMissingHelp': 'Paketleri kurmak ve değiştirmek için {manager} kurun. npm, Node.js ile birlikte gelir.',
+  'packages.health.managerOld': '{manager} {installed} çok eski',
+  'packages.health.managerOldHelp': 'Stacki paketleri {manager} {needed} veya daha yenisiyle değiştirir. Güncellemek için terminalde “bun upgrade” çalıştırın.',
   'packages.health.noLockfile': 'Lockfile yok',
   'packages.health.noLockfileHelp': 'Olmadan her kurulum farklı sürümler seçebilir. Bir tane oluşturmak için bir kez {manager} install çalıştırın.',
   'packages.health.nodeMissing': 'Stacki bu bilgisayarda Node.js’i bulamıyor',
@@ -221,7 +226,7 @@ export const messages = {
   'packages.health.notInstalled': 'Paketler henüz kurulu değil',
   'packages.health.notInstalledHelp': 'Proje klasöründe {manager} install çalıştırın.',
   'packages.health.otherManager': 'Bu proje {manager} kullanıyor',
-  'packages.health.otherManagerHelp': 'Stacki paketlerini gösterir, ancak şimdilik yalnızca npm ve pnpm ile değiştirir.',
+  'packages.health.otherManagerHelp': 'Stacki paketlerini gösterir, ancak şimdilik yalnızca npm, pnpm ve Bun ile değiştirir.',
   'packages.health.securityHelp': 'npm’in güvenlik hizmetinden. Bir uyarı, sitenizin bir paketi kullanma biçimini her zaman etkilemez.',
   'packages.health.securityUnchecked': 'Güvenlik denetimi kapalı',
   'packages.health.show': 'Göster',

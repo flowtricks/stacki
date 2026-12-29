@@ -5,7 +5,7 @@
 import { useState } from 'react';
 import type { HealthChecks } from '../../../shared/properties/packages/healthChecks';
 import type { HealthRow } from '../../../shared/properties/packages/projectHealth';
-import { packageManagerLabel } from '../../../shared/properties/packageManager';
+import { BUN_VERSION_MIN, packageManagerLabel } from '../../../shared/properties/packageManager';
 import { shortVersion } from '../../../shared/properties/packages/semver';
 import type { Translator } from '../../lib/i18n/localeContext';
 import { useFormat, useTranslate } from '../../lib/i18n/useTranslate';
@@ -57,6 +57,11 @@ function problemWords(
       return {
         text: translate('packages.health.managerMissing', { manager: packageManagerLabel(row.manager) }),
         help: translate('packages.health.managerMissingHelp', { manager: packageManagerLabel(row.manager) }),
+      };
+    case 'manager-old':
+      return {
+        text: translate('packages.health.managerOld', { manager: packageManagerLabel(row.manager), installed: row.installed }),
+        help: translate('packages.health.managerOldHelp', { manager: packageManagerLabel(row.manager), needed: shortVersion(BUN_VERSION_MIN) }),
       };
     case 'manager-conflict':
       return {

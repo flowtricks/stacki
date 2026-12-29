@@ -9,6 +9,12 @@ export type PackageManager = (typeof PACKAGE_MANAGERS)[number];
 export const CREATE_PACKAGE_MANAGERS = ['npm', 'pnpm', 'bun'] as const satisfies readonly PackageManager[];
 export type CreatePackageManager = (typeof CREATE_PACKAGE_MANAGERS)[number];
 
+/**
+ * The oldest Bun that changes a project's packages (docs/packages.md, Bun): older ones ignore bunfig.toml's minimum
+ * release age, a safety setting, and most of them ignore `linker = "isolated"`.
+ */
+export const BUN_VERSION_MIN = '1.3.0';
+
 const FIELD_CHARS_MAX = 256;
 
 export function parseCreatePackageManager(input: unknown): CreatePackageManager {

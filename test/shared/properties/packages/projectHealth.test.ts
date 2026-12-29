@@ -123,8 +123,13 @@ test('the package manager: missing tool, conflicting lockfiles, no lockfile, oth
   const conflictAndNoLock = kinds(state({ manager: { ...state().manager, lockfile: undefined, conflicts: ['yarn'] } }));
   assert.ok(conflictAndNoLock.includes('manager-conflict'));
   assert.ok(!conflictAndNoLock.includes('manager-no-lockfile'), 'one row for one cause');
+  const bun = { ...state().manager, manager: 'bun', lockfile: 'bun.lock', toolVersion: '1.2.23' } as const;
+  const oldBun = projectHealth(state({ block: 'tool-old', manager: bun }));
+  assert.deepEqual(oldBun.rows[0], { kind: 'manager-old', manager: 'bun', installed: '1.2.23' });
+  assert.equal(oldBun.calm, undefined, 'a Bun too old to change packages is said, not passed over');
+  assert.ok(!kinds(state({ manager: { ...bun, toolVersion: '1.5.0' } })).includes('changes-other-manager'), 'Bun is not look only');
   const yarn = projectHealth(state({ block: 'other-manager', manager: { ...state().manager, manager: 'yarn', lockfile: 'yarn.lock' } }));
-  assert.equal(yarn.calm, 'nothing-found', 'changes with npm and pnpm only is an offer, not a problem');
+  assert.equal(yarn.calm, 'nothing-found', 'a manager Stacki only looks at is an offer, not a problem');
   assert.ok(yarn.rows.some((each) => each.kind === 'changes-other-manager'));
 });
 

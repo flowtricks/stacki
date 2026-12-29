@@ -53,6 +53,9 @@ export const messages = {
   'packages.autoInstall.runningOutdated': 'Memperbarui dependensi dengan {manager}…',
   'packages.autoInstall.tryAgain': 'Coba lagi',
   'packages.back': 'Kembali',
+  'packages.block.lockBinary': 'Lockfile Bun lama',
+  'packages.block.lockBinaryHelp':
+    'Stacki tidak bisa membaca bun.lockb, jadi tidak mengubah apa pun di sini. Untuk beralih ke lockfile teks, jalankan “bun install --save-text-lockfile --frozen-lockfile --lockfile-only” di folder proyek. Versinya tetap sama.',
   'packages.block.lockConflict': 'Dua jenis lockfile',
   'packages.block.lockConflictHelp':
     'Proyek ini punya lockfile dari lebih dari satu manajer paket. Simpan yang Anda pakai dan hapus yang lain, lalu perubahan bisa dilakukan di sini.',
@@ -69,9 +72,9 @@ export const messages = {
   'packages.block.notInstalledHelp': 'Pasang dulu paket proyek. Sampai saat itu layar ini hanya bisa dilihat.',
   'packages.block.otherManager': 'Hanya lihat untuk manajer paket ini',
   'packages.block.otherManagerHelp':
-    'Untuk saat ini Stacki mengubah paket dengan npm dan pnpm. Proyek ini memakai manajer paket lain, jadi lakukan perubahan dengannya.',
+    'Untuk saat ini Stacki mengubah paket dengan npm, pnpm, dan Bun. Proyek ini memakai manajer paket lain, jadi lakukan perubahan dengannya.',
   'packages.block.toolMissing': '{manager} tidak ditemukan',
-  'packages.block.toolMissingHelp': 'Stacki tidak menemukan npm di komputer ini. npm datang bersama Node.js.',
+  'packages.block.toolOld': '{manager} terlalu lama',
   'packages.block.workspace': 'Bagian dari workspace',
   'packages.block.workspaceHelp': 'Situs ini berbagi paketnya dengan situs lain dalam satu workspace. Ubah di sana, agar setiap situs diperiksa.',
   'packages.cancel': 'Batal',
@@ -204,6 +207,9 @@ export const messages = {
   'packages.health.managerConflictHelp': 'Simpan yang Anda pakai dan hapus yang lain, agar setiap komputer memasang versi yang sama.',
   'packages.health.managerMissing': '{manager} belum dipasang di komputer ini',
   'packages.health.managerMissingHelp': 'Pasang {manager} untuk memasang dan mengubah paket. npm datang bersama Node.js.',
+  'packages.health.managerOld': '{manager} {installed} terlalu lama',
+  'packages.health.managerOldHelp':
+    'Stacki mengubah paket dengan {manager} {needed} atau lebih baru. Untuk memperbaruinya, jalankan “bun upgrade” di terminal.',
   'packages.health.noLockfile': 'Tidak ada lockfile',
   'packages.health.noLockfileHelp': 'Tanpa lockfile, setiap pemasangan bisa memilih versi berbeda. Jalankan {manager} install sekali untuk membuatnya.',
   'packages.health.nodeMissing': 'Stacki tidak menemukan Node.js di komputer ini',
@@ -213,7 +219,7 @@ export const messages = {
   'packages.health.notInstalled': 'Paket belum dipasang',
   'packages.health.notInstalledHelp': 'Jalankan {manager} install di folder proyek.',
   'packages.health.otherManager': 'Proyek ini memakai {manager}',
-  'packages.health.otherManagerHelp': 'Stacki menampilkan paketnya, tetapi untuk saat ini hanya mengubahnya dengan npm dan pnpm.',
+  'packages.health.otherManagerHelp': 'Stacki menampilkan paketnya, tetapi untuk saat ini hanya mengubahnya dengan npm, pnpm, dan Bun.',
   'packages.health.securityHelp': 'Dari layanan keamanan npm. Peringatan tidak selalu memengaruhi cara situs Anda memakai paket.',
   'packages.health.securityUnchecked': 'Pemeriksaan keamanan mati',
   'packages.health.show': 'Tampilkan',

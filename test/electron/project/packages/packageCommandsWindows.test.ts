@@ -13,7 +13,7 @@ import * as path from 'node:path';
 import { test } from 'node:test';
 import { resolveWindowsCommand, type CommandFileSystem } from '#dist/electron/handlers/ai/windowsCommand.js';
 import { commandNeedsShell } from '#dist/electron/lib/platform.js';
-import { managerCommand, PNPM_AGREEMENT_CHECK, type ManagerAction } from '#dist/electron/project/packages/packageCommands.js';
+import { BUN_AGREEMENT_CHECK, managerCommand, PNPM_AGREEMENT_CHECK, type ManagerAction } from '#dist/electron/project/packages/packageCommands.js';
 import { PLAIN_PNPM_PROJECT, type PnpmProject } from '#dist/electron/project/packages/pnpmProject.js';
 import { PACKAGE_MANAGERS } from '#dist/shared/properties/packageManager.js';
 import { programOnPath, standInLaunchers } from '../../../helpers/packagesStandIn.ts';
@@ -90,7 +90,46 @@ test('pnpm updates with its own command, and removes without the flag it refuses
     '--config.strict-dep-builds=false',
     '--config.ignore-scripts=true',
   ]);
-  assert.throws(() => managerCommand('npm', { kind: 'update', targets: ['astro@7.4.14'] }, options), /Only pnpm updates with a command of its own/);
+  assert.throws(() => managerCommand('npm', { kind: 'update', targets: ['astro@7.4.14'] }, options), /Only pnpm and Bun update with a command of their own/);
+});
+
+test('every Bun command passes cmd.exe unchanged and says what happens to install scripts', () => {
+  for (const [action, blocked, allowed] of [
+    [
+      { kind: 'add', targets: ['@astrojs/mdx@4.0.0'], section: 'devDependencies', exact: true },
+      'add @astrojs/mdx@4.0.0 --dev --exact --ignore-scripts',
+      'add @astrojs/mdx@4.0.0 --dev --exact --trust',
+    ],
+    [
+      { kind: 'update', targets: ['astro@7.4.14', 'sharp@1.0.0'] },
+      'update astro@7.4.14 sharp@1.0.0 --ignore-scripts',
+      'update astro@7.4.14 sharp@1.0.0 --trust',
+    ],
+    [{ kind: 'remove', names: ['astro'] }, 'remove astro --ignore-scripts', 'remove astro'],
+    [{ kind: 'install' }, 'install --ignore-scripts', 'install'],
+  ] as const) {
+    for (const [scripts, expected] of [
+      ['blocked', blocked],
+      ['allowed', allowed],
+    ] as const) {
+      const command = managerCommand('bun', action, { scripts, modernYarn: false });
+      assert.equal([command.program, ...command.args].join(' '), `bun ${expected}`);
+      assert.deepEqual(command.env, {}, 'nothing hides in a variable the review does not show');
+      assert.ok(command.args.every((argument) => !CMD_SYNTAX.test(argument)));
+    }
+  }
+  assert.ok(BUN_AGREEMENT_CHECK.args.every((argument) => !CMD_SYNTAX.test(argument)));
+});
+
+test('Windows finds Bun however it was installed: its own bun.exe, or npm’s bun.cmd', () => {
+  for (const file of ['C:\\Users\\person\\.bun\\bin\\bun.exe', 'C:\\Users\\person\\AppData\\Roaming\\npm\\bun.cmd']) {
+    const found = programOnPath('bun', {
+      platform: 'win32',
+      environment: { Path: `C:\\Program Files\\nodejs;${win.dirname(file)}`, PATHEXT: '.COM;.EXE;.BAT;.CMD' },
+      fileExists: (candidate) => candidate.toLowerCase() === file.toLowerCase(),
+    });
+    assert.equal(found?.toLowerCase(), file.toLowerCase());
+  }
 });
 
 test('Windows finds pnpm however it was installed: npm’s pnpm.cmd, or the standalone pnpm.exe', () => {

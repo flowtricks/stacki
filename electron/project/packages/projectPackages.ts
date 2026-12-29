@@ -35,6 +35,7 @@ import { readSiteConfig } from '../siteSettings/siteSettingsState';
 import { readLockfile, LOCKFILE_NAMES, type LockfileName, type LockfileRead } from './lockfiles';
 import { shipsSubpath } from './importParts';
 import { packageUses, type PartUse } from './packageUses';
+import { bunTooOld, bunWorkspaceAbove } from './bunProject';
 import { pnpmWorkspaceAbove } from './pnpmProject';
 
 const MANAGER_LOCKFILES: Readonly<Record<PackageManager, readonly LockfileName[]>> = {
@@ -200,8 +201,8 @@ function managerFacts(
       lockfile: lockfile === undefined ? undefined : relativeTo(root, lockfile),
       lockRead: 'missing' satisfies LockRead,
       conflicts: finding.conflicts,
-      // For a workspace, pnpm looks higher than Stacki does, and would write that folder's lockfile.
-      workspace: folders.length > 1 || (finding.manager === 'pnpm' && pnpmWorkspaceAbove(root)),
+      // For a workspace, pnpm and Bun look higher than Stacki does, and would write that folder's lockfile.
+      workspace: folders.length > 1 || (finding.manager === 'pnpm' && pnpmWorkspaceAbove(root)) || (finding.manager === 'bun' && bunWorkspaceAbove(root)),
       installed: manifest.read && installed,
     },
     lockfile,
@@ -217,19 +218,22 @@ export function changeBlockOf(read: Pick<ProjectRead, 'manifest' | 'manager'>, t
     return 'manifest-unreadable';
   }
   const manager = read.manager;
-  // Yarn and Bun are look only until their runs are tried end to end, as npm's and pnpm's are.
-  if (manager.manager !== 'npm' && manager.manager !== 'pnpm') {
+  // Yarn is look only until its runs are tried end to end, as the others' are.
+  if (manager.manager === 'yarn') {
     return 'other-manager';
   }
   if (manager.conflicts.length > 0) {
     return 'lock-conflict';
   }
-  if (manager.manager === 'pnpm' && manager.workspace) {
+  if ((manager.manager === 'pnpm' || manager.manager === 'bun') && manager.workspace) {
     // Before the lockfile: this site has none of its own, and an install here would write the workspace's.
     return 'workspace';
   }
   if (manager.lockfile === undefined) {
     return 'no-lockfile';
+  }
+  if (manager.lockRead === 'binary') {
+    return 'lock-binary';
   }
   if (manager.lockRead !== 'read') {
     return 'lock-unreadable';
@@ -240,7 +244,10 @@ export function changeBlockOf(read: Pick<ProjectRead, 'manifest' | 'manager'>, t
   if (!manager.installed) {
     return 'not-installed';
   }
-  return toolVersion === undefined ? 'tool-missing' : undefined;
+  if (toolVersion === undefined) {
+    return 'tool-missing';
+  }
+  return manager.manager === 'bun' && bunTooOld(toolVersion) ? 'tool-old' : undefined;
 }
 
 export function readProjectPackages(root: string, options: { readonly nodeVersion: string | undefined; readonly homePath?: string }): ProjectRead {
@@ -297,7 +304,15 @@ export function readProjectPackages(root: string, options: { readonly nodeVersio
     }
   }
   const lockedDirect = lock?.kind === 'read' ? lock.direct : new Map<string, string>();
-  const versionOf = (name: string): string | undefined => installed.get(name)?.version ?? installedManifest(folders, name)?.version ?? lockedDirect.get(name);
+  const lockEntries = lock?.kind === 'read' ? lock.entries : new Map<string, string>();
+  // `owner` is the package that asks: in Bun's isolated layout a peer Bun added itself is only beside its owner, and
+  // bun.lock names it as the owner's own or as the shared one.
+  const versionOf = (name: string, owner: string): string | undefined =>
+    installed.get(name)?.version ??
+    installedManifest(folders, name)?.version ??
+    lockedDirect.get(name) ??
+    lockEntries.get(`${owner}/${name}`) ??
+    lockEntries.get(name);
   const config = readSiteConfig(root);
   const uses = packageUses({
     root,
@@ -332,7 +347,7 @@ export function readProjectPackages(root: string, options: { readonly nodeVersio
         installedVersion: own?.version,
         modulesPresent: facts.installed,
         nodeVersion: options.nodeVersion,
-        versionOf,
+        versionOf: (name) => versionOf(name, entry.name),
       }),
       latest: sourceOfSpec(entry.wanted) === 'registry' ? { kind: 'not-checked' } : { kind: 'private' },
       integration: knownIntegration(entry.name) !== undefined || (own?.keywords.includes('astro-integration') ?? false),

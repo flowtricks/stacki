@@ -37,9 +37,11 @@ const BLOCK_KEYS: Readonly<Record<ChangeBlock, { readonly label: MessageKey; rea
   'no-lockfile': { label: 'packages.block.noLockfile', help: 'packages.block.noLockfileHelp' },
   'lock-conflict': { label: 'packages.block.lockConflict', help: 'packages.block.lockConflictHelp' },
   'lock-unreadable': { label: 'packages.block.lockUnreadable', help: 'packages.block.lockUnreadableHelp' },
+  'lock-binary': { label: 'packages.block.lockBinary', help: 'packages.block.lockBinaryHelp' },
   workspace: { label: 'packages.block.workspace', help: 'packages.block.workspaceHelp' },
   'not-installed': { label: 'packages.block.notInstalled', help: 'packages.block.notInstalledHelp' },
-  'tool-missing': { label: 'packages.block.toolMissing', help: 'packages.block.toolMissingHelp' },
+  'tool-missing': { label: 'packages.block.toolMissing', help: 'packages.health.managerMissingHelp' },
+  'tool-old': { label: 'packages.block.toolOld', help: 'packages.health.managerOldHelp' },
 };
 
 /** The words for a block. Only npm comes with Node.js: another manager that is missing has to be installed. */
